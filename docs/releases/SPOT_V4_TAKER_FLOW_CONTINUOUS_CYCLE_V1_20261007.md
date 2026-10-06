@@ -1,6 +1,6 @@
 # Spot V4 — Taker Flow Continuous Cycle V1
 
-Status: **SOURCE VALIDATED / RUNTIME DEPLOYMENT PENDING**
+Status: **SOURCE + MANUAL RUNTIME PASS / SYSTEMD ACTIVATION PENDING ROOT**
 
 Date: **2026-10-07**
 
@@ -238,3 +238,96 @@ then verify one natural timer cycle
 ```
 
 Runtime documentation must record the exact receipt and natural-cycle result.
+
+
+## 9. Manual runtime acceptance
+
+Exact merged source:
+
+```text
+aac790f7af4f5c4e38436ab9dca62410ee7b2ff7
+```
+
+The cycle was executed directly from the exact merged worktree because
+SentinelX does not have permission to install the new systemd unit under
+`/etc/systemd/system`.
+
+First manual cycle:
+
+```text
+duration = 14 sec
+new causal snapshots = 3
+causal rows = 214
+remaining missing = 0
+
+evaluator joined = 213
+A2_EXACT_OUTCOME_MISSING = 1
+```
+
+After the existing A2 `NEW_ANCHORS_ONLY` fast-path ingested the one missing
+exact outcome, a second manual cycle returned:
+
+```text
+status = PASS
+causal rows = 214
+new causal snapshots = 0
+remaining missing = 0
+
+evaluator joined = 214 / 214
+exclusions = {}
+```
+
+Final observed flow states:
+
+```text
+BUY_AGGRESSION          = 81
+MIXED_UNCALIBRATED      = 85
+SELL_AGGRESSION         = 26
+TURNING_BUY_AGGRESSION  = 6
+TURNING_SELL_AGGRESSION = 16
+```
+
+Primary review gate remains:
+
+```text
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+promotion authorized = false
+```
+
+Manual runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_taker_flow_forward_cohort_v1/cycle/
+manual_runtime_acceptance.receipt.json
+
+sha256 =
+e35f10dbd168b776ae2dc2ca018c108530551634a42d7ced298e70d22e67c5fd
+```
+
+## 10. Root activation pending
+
+Source unit/timer validation passed:
+
+```text
+py_compile = PASS
+cycle tests = 2 / 2 PASS
+systemd-analyze verify = PASS
+targeted GitHub CI = PASS
+Canonical Governance = PASS
+Documentation Sync = PASS
+```
+
+SentinelX privileged execution was denied by the host sudo policy, so the
+service/timer have **not** been installed or enabled yet.
+
+This is the only remaining operational step for the continuous cycle.
+
+Until root activation is performed:
+
+```text
+historical gap = CLOSED
+manual runtime logic = PASS
+continuous automatic collection = NOT ACTIVE
+```

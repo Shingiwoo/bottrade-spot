@@ -1611,3 +1611,26 @@ duplicate A2 scheduler = NO
 
 The treatment arm is still too small for threshold calibration. Continue
 collection without changing canonical BS authority.
+
+
+### Taker-flow continuous cycle manual runtime acceptance — 2026-10-07
+
+```text
+source merge = aac790f7af4f5c4e38436ab9dca62410ee7b2ff7
+
+manual cycle = PASS
+causal rows = 214
+remaining missing = 0
+evaluator joined = 214
+exclusions = {}
+
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+
+systemd source verify = PASS
+systemd activation = PENDING ROOT
+SentinelX sudo = DENIED
+```
+
+No trading authority changes are authorized. The only remaining operational
+step is root installation/enablement of the already-merged service/timer.

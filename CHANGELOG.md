@@ -1,3 +1,13 @@
+## 2026-10-07 — Taker-flow continuous cycle manual runtime acceptance
+
+- Manual runtime acceptance from exact merged SHA `aac790f7af4f5c4e38436ab9dca62410ee7b2ff7` passed.
+- The cycle collected 3 new causal snapshots, taking the cohort from 211 to 214 rows with zero remaining missing identities.
+- After the existing A2 fast-path ingested one missing exact outcome, evaluator coverage reached 214/214 with zero exclusions.
+- Final flow counts: 81 BUY_AGGRESSION, 85 MIXED_UNCALIBRATED, 26 SELL_AGGRESSION, 6 TURNING_BUY_AGGRESSION, 16 TURNING_SELL_AGGRESSION.
+- Review gate remains unmet: TURNING_BUY has 5 mature-complete 6H rows versus 30 required; control has 176. No promotion is authorized.
+- Source unit/timer validation and targeted CI passed, but SentinelX sudo policy denied installation under `/etc/systemd/system`; automatic systemd activation remains pending root.
+- Manual runtime receipt SHA256: `e35f10dbd168b776ae2dc2ca018c108530551634a42d7ced298e70d22e67c5fd`.
+
 ## 2026-10-07 — Taker-flow continuous forward cycle V1
 
 - Closed the historical taker-flow collection gap: incremental backfill advanced causal snapshots from 2 to 211 with zero collection errors and zero remaining missing identities at the checkpoint.
