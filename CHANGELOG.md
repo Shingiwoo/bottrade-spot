@@ -1,3 +1,13 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 10
+
+- Added official-source evidence for DIA, BICO, SUPER, RPL, SUSHI, CKB, JOE, and SPELL.
+- Proposed research sectors: DIA Oracle; BICO Infrastructure; SUPER Gaming + AI/Data/Compute + DeFi; RPL Staking; SUSHI/JOE DEX + DeFi; CKB L1/L2; SPELL DeFi + Staking.
+- Starting from Batch 09, T2 now previews 81 accepted evidence rows, 81 proposals, 0 rejects, 0 ambiguous, reaching exactly 20.0% proposal-evidence coverage of the frozen 405-symbol active universe.
+- T3 previews 81 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- The 20% milestone is research-only: canonical resolution remains 8.148148148148149%, canonical classification remains null, and no T1 mutation occurs.
+- Validation: targeted Batch 10 regression 17 PASS; runtime preview PASS; full Capital Rotation + Batch 10 suite 200 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 09
 
 - Added official-source evidence for STRK, ZK, MASK, YGG, ILV, ENJ, RONIN, and ALT.
