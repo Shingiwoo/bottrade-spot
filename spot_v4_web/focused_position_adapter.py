@@ -13,6 +13,7 @@ from typing import Any, Mapping
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
 from .focused_position_truth import build_position_truth
 from .focused_position_state import evaluate_shadow_state
+from .focused_position_watch_state import evaluate_watch_state
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_EVIDENCE_V1"
 SCHEMA_VERSION = "1.1.0"
@@ -1025,17 +1026,30 @@ class FocusedPositionEvidenceAdapter:
             candles=candles,
             data_quality=data_quality,
         )
-        state_shadow = evaluate_shadow_state(
-            position_truth=position_truth,
-            data_quality=data_quality,
-            candles=candles,
-            sonar=sonar,
-            market_reference=market_reference,
-            historical_fuel=historical_fuel,
-            positioning=positioning,
-            external_intelligence=external,
-            now=now,
-        )
+        if position_truth["position_type"] == "WATCH_ONLY":
+            state_shadow = evaluate_watch_state(
+                position_truth=position_truth,
+                data_quality=data_quality,
+                candles=candles,
+                sonar=sonar,
+                market_reference=market_reference,
+                historical_fuel=historical_fuel,
+                positioning=positioning,
+                external_intelligence=external,
+                now=now,
+            )
+        else:
+            state_shadow = evaluate_shadow_state(
+                position_truth=position_truth,
+                data_quality=data_quality,
+                candles=candles,
+                sonar=sonar,
+                market_reference=market_reference,
+                historical_fuel=historical_fuel,
+                positioning=positioning,
+                external_intelligence=external,
+                now=now,
+            )
         source_summary = [
             {
                 "source_id": source.get("source_id"),
@@ -1085,7 +1099,7 @@ class FocusedPositionEvidenceAdapter:
             "state_shadow": state_shadow,
             "recommendation": None,
             "state_engine_applied": position_truth["position_type"] != "WATCH_ONLY",
-            "watch_intelligence_applied": False,
+            "watch_intelligence_applied": position_truth["position_type"] == "WATCH_ONLY",
             "state_engine_shadow_only": True,
             "synthetic_evidence": False,
             "duplicate_derivatives_collector": False,

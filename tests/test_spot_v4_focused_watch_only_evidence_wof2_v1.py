@@ -163,8 +163,9 @@ def test_watch_only_packet_has_live_price_timeframes_and_bs_sonar_without_holder
     assert packet["schema_version"] == "1.1.0"
     assert packet["position_type"] == "WATCH_ONLY"
     assert packet["state_engine_applied"] is False
-    assert packet["watch_intelligence_applied"] is False
-    assert packet["state_shadow"]["engine_status"] == "NOT_APPLICABLE_WATCH_ONLY"
+    assert packet["watch_intelligence_applied"] is True
+    assert packet["state_shadow"]["engine_status"] == "EVALUATED"
+    assert packet["state_shadow"]["state"] == "WATCHING"
 
     watch = packet["watch_evidence"]
     assert watch["model"] == "SPOT_V4_FOCUSED_POSITION_WATCH_EVIDENCE_V1"
