@@ -15,7 +15,7 @@ from .focused_position_adapter import (
 from .focused_position_store import FocusedPositionStore
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_COMPACT_INTELLIGENCE_SHADOW_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 UI_STATE_MAP = {
     "HOLD_HEALTHY": "HOLD",
@@ -110,6 +110,13 @@ def project_shadow_packet(packet: Mapping[str, Any]) -> dict[str, Any]:
         truth = {}
 
     position_type = str(packet.get("position_type") or "")
+    watch_evidence = packet.get("watch_evidence")
+    if not isinstance(watch_evidence, Mapping):
+        watch_evidence = {}
+    watch_market_price = watch_evidence.get("market_price")
+    if not isinstance(watch_market_price, Mapping):
+        watch_market_price = {}
+
     if position_type == "WATCH_ONLY":
         ui_state = "WATCH"
         summary = "WATCH ONLY"
@@ -141,6 +148,15 @@ def project_shadow_packet(packet: Mapping[str, Any]) -> dict[str, Any]:
             else "SECOND_IGNITION_READY" if internal_state == "SECOND_IGNITION_READY"
             else None
         ),
+        "current_price": watch_market_price.get("price") if position_type == "WATCH_ONLY" else truth.get("current_price"),
+        "price_status": watch_market_price.get("status") if position_type == "WATCH_ONLY" else None,
+        "price_source": watch_market_price.get("source_id") if position_type == "WATCH_ONLY" else None,
+        "price_observed_at": watch_market_price.get("observed_at") if position_type == "WATCH_ONLY" else None,
+        "watch_evidence_status": watch_evidence.get("data_quality") if position_type == "WATCH_ONLY" else None,
+        "watch_intelligence_state": internal_state if position_type == "WATCH_ONLY" else None,
+        "watch_timeframes": deepcopy(watch_evidence.get("timeframes")) if position_type == "WATCH_ONLY" else None,
+        "watch_bs_context": deepcopy(watch_evidence.get("bs_context")) if position_type == "WATCH_ONLY" else None,
+        "watch_sonar": deepcopy(watch_evidence.get("sonar")) if position_type == "WATCH_ONLY" else None,
         "current_return_pct": truth.get("current_return_pct"),
         "mfe_pct": truth.get("mfe_pct"),
         "mae_pct": truth.get("mae_pct"),
@@ -175,20 +191,19 @@ def observe_once(
         symbol = str(position.get("symbol") or "")
         try:
             price_snapshot = None
-            if position.get("position_type") == "ACTIVE_MANUAL_POSITION":
-                raw = market_price_provider(symbol)
-                if isinstance(raw, Mapping):
-                    price_snapshot = {
-                        "symbol": symbol,
-                        "price": raw.get("price"),
-                        "source": raw.get("source"),
-                        "observed_at": (
-                            raw.get("observed_at")
-                            or raw.get("observed_at_utc")
-                            or raw.get("captured_at")
-                            or raw.get("updated_at")
-                        ),
-                    }
+            raw = market_price_provider(symbol)
+            if isinstance(raw, Mapping):
+                price_snapshot = {
+                    "symbol": symbol,
+                    "price": raw.get("price"),
+                    "source": raw.get("source"),
+                    "observed_at": (
+                        raw.get("observed_at")
+                        or raw.get("observed_at_utc")
+                        or raw.get("captured_at")
+                        or raw.get("updated_at")
+                    ),
+                }
             packet = adapter.build(
                 position,
                 market_price_snapshot=price_snapshot,

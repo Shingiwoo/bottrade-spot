@@ -2884,6 +2884,16 @@ def focused_positions_compact():
             row["shadow_intelligence_summary"] = item.get("intelligence_summary")
             row["shadow_sonar_state"] = item.get("sonar_state")
             row["shadow_continuation"] = item.get("continuation")
+            if row.get("position_type") == "WATCH_ONLY":
+                row["current_price"] = item.get("current_price")
+                row["price_status"] = item.get("price_status") or "UNAVAILABLE"
+                row["price_source"] = item.get("price_source")
+                row["price_observed_at"] = item.get("price_observed_at")
+                row["watch_evidence_status"] = item.get("watch_evidence_status")
+                row["watch_timeframes"] = item.get("watch_timeframes")
+                row["watch_bs_context"] = item.get("watch_bs_context")
+                row["watch_sonar"] = item.get("watch_sonar")
+                row["return_pct"] = None
             row["shadow_snapshot_observed_at"] = item.get("observed_at")
             row["shadow_snapshot_age_seconds"] = intelligence.get("age_seconds")
             row["shadow_only"] = True
@@ -2955,20 +2965,19 @@ def focused_position_detail(focused_position_id: str):
         store = _focused_position_store()
         position = store.get(focused_position_id)
         price_snapshot = None
-        if position.get("position_type") == "ACTIVE_MANUAL_POSITION":
-            raw = _focused_market_price_provider(str(position.get("symbol") or ""))
-            if isinstance(raw, dict):
-                price_snapshot = {
-                    "symbol": position.get("symbol"),
-                    "price": raw.get("price"),
-                    "source": raw.get("source"),
-                    "observed_at": (
-                        raw.get("observed_at")
-                        or raw.get("observed_at_utc")
-                        or raw.get("captured_at")
-                        or raw.get("updated_at")
-                    ),
-                }
+        raw = _focused_market_price_provider(str(position.get("symbol") or ""))
+        if isinstance(raw, dict):
+            price_snapshot = {
+                "symbol": position.get("symbol"),
+                "price": raw.get("price"),
+                "source": raw.get("source"),
+                "observed_at": (
+                    raw.get("observed_at")
+                    or raw.get("observed_at_utc")
+                    or raw.get("captured_at")
+                    or raw.get("updated_at")
+                ),
+            }
 
         now = datetime.now(timezone.utc)
         adapter = FocusedPositionEvidenceAdapter(

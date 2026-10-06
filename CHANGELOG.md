@@ -1,3 +1,29 @@
+## 2026-10-06 — WOF-3 WATCH_ONLY intelligence engine
+
+- Added dedicated WATCH_ONLY shadow engine with the WOF-1 frozen states: WATCHING, SETUP_BUILDING, IGNITION_READY, IGNITION_ACTIVE, SETUP_DEGRADED, DATA_STALE.
+- Uses causal closed-candle 1H/15M/5M structure/flow, RS, and internal Sonar; external intelligence and reservoir positioning remain secondary amplifiers only.
+- IGNITION_READY/ACTIVE require RS plus internal Sonar confirmation; stale evidence fails closed to DATA_STALE.
+- WATCH_ONLY continues to reject holder truth and never emits holder HOLD/PROTECT/EXIT/INVALID semantics.
+- Existing ACTIVE_MANUAL_POSITION state engine remains unchanged; UI/event semantics remain deferred to WOF-5.
+- No collector, scheduler, READY/PAPER/canonical Telegram/BE/LIVE authority change and no runtime cutover.
+
+## 2026-10-06 — WOF-2 WATCH_ONLY evidence/live-price path
+
+- Enabled WATCH_ONLY observer acquisition through the existing backend current-price provider; no new collector or browser exchange connection.
+- Added explicit bounded WATCH evidence for current price, 5M/15M/1H candle-source status, Unified BS context status, and Unified Attention Sonar context.
+- Compact API now consumes observer WATCH evidence while preserving return/MFE/MAE/giveback/P&L as non-applicable.
+- Bumped focused evidence, compact observer, and detail schemas to 1.1.0 for the additive WATCH evidence contract.
+- WOF-3 state intelligence remains intentionally not implemented; READY/PAPER/canonical Telegram/BE/LIVE are unchanged.
+- Validation: 46/46 targeted WOF-2 tests and 124/124 Focused Position regression PASS.
+
+## 2026-10-06 — WOF-1 WATCH_ONLY contract freeze
+
+- Froze WATCH_ONLY as market/opportunity observation, explicitly not an existing-holder position.
+- Added separate WATCH_ONLY state vocabulary: WATCHING, SETUP_BUILDING, IGNITION_READY, IGNITION_ACTIVE, SETUP_DEGRADED, DATA_STALE.
+- Reserved watch-only material event names so later Live Alert work cannot reuse holder PROTECT/EXIT semantics.
+- Preserved FPI advisory authority: NONE_CANONICAL, execution NONE, no READY/PAPER/Telegram/BE/LIVE mutation.
+- Added contract tests and clarified the original FPI-0 holder-state freeze. No runtime cutover.
+
 ## 2026-10-05 — A2 chunked maturity natural timer acceptance
 
 - Verified the active hourly timer executed A2 refresher 1.2.0 naturally with service exit 0/SUCCESS.
