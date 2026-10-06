@@ -1,3 +1,14 @@
+## 2026-10-06 — Spot V4 P0 entry-quality repair activated in canonical PAPER runtime
+
+- Operator explicitly chose direct PAPER activation after S9 isolated forward preflight so integration/runtime errors become visible in the real canonical scheduler instead of remaining shadow-only.
+- Deployed the 8 P0 source modules from exact Git SHA `bc1a1b3e6241fb1b59949bc994bb67fa19a6c3d0` as a versioned runtime overlay; source hash parity 8/8 PASS and runtime Python compile PASS.
+- Runtime safety manifest remains `4.0.0-rc1.1-paper` with `live_order_enabled=false`; no BE/live-order implementation change.
+- Manual Unified BS acceptance PASS with zero global errors, zero retroactive READY, and READY feed unchanged at 2423.
+- Signal Dev PAPER acceptance PASS (`PASS_WITH_BLOCKED_ROWS`): 698 signals, 0 new admissions, 0 duplicate open symbols, 0 duplicate-owner reconciliation, 0 lifecycle errors, `execution_effect=PAPER_ONLY`, `live_order_change=false`.
+- Custom Signal acceptance PASS with no file-count change or duplicate/replay evidence.
+- First automatic Unified BS scheduler cycle completed successfully. Natural runtime controls included ADXUSDT FAST and MEMEUSDT MEDIUM as qualified candidates; ADAUSDT/SKYUSDT remained fail-closed on missing Lane evidence.
+- Unified BS, Signal Dev PAPER and Custom Signal timers are active/enabled. Backup, rollback script and immutable deployment receipt were recorded.
+
 ## 2026-10-06 — P0 Spot V4 S9 merged forward-validation preflight
 
 - PR #865 merged at exact SHA `9969c237326b4827dd7ad9bba9e00f576632f59c` using expected-head protection.
