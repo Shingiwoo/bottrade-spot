@@ -44,7 +44,11 @@ def test_s7_scheduler_runs_after_s6_before_phase7_without_gating_phase7():
     regime_block = text[regime:target]
     assert 'upstream_status=str(lane_entry_timing_sidecar.get("status") or "")' in regime_block
 
-    target_block = text[target:target + 650]
+    target_end = text.index(
+        'print("FINAL_TARGET_EXIT_PLAN_SIDECAR="',
+        target,
+    )
+    target_block = text[target:target_end]
     assert 'upstream_status=str(qualification_sidecar.get("status") or "")' in target_block
     assert "lane_regime_room_sidecar.get" not in target_block
 
