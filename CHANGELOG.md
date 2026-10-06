@@ -1,3 +1,12 @@
+## 2026-10-06 — P0 Spot V4 S9 merged forward-validation preflight
+
+- PR #865 merged at exact SHA `9969c237326b4827dd7ad9bba9e00f576632f59c` using expected-head protection.
+- Reran the S8 regression gate from the merged exact SHA: 329 pytest PASS, 13 known-main baseline deselects, 0 PR-unique failures, Signal Dev 24/24 PASS, Phase9C consumer 4/4 PASS.
+- Ran one isolated non-live natural-snapshot preflight against 73 current Unified Opportunities and 4 Phase5 entryable candidates; production READY/PAPER/Telegram/BE/live-order state was not mutated.
+- Merged Phase6 result: ADXUSDT MEDIUM remained qualified; MEMEUSDT, SCRUSDT and WINUSDT waited on attributable active resistance. No all-WAIT collapse, identity drift, or global pipeline error was observed.
+- Forward validation remains `ACTIVE_COLLECTING` because the current natural snapshot did not contain a healthy FAST entryable control outside active/role-reversal resistance; runtime cutover remains blocked.
+- Added durable S9 evidence and forward-validation handoff documentation.
+
 ## 2026-10-06 — P0 Spot V4 S8 production-readiness closeout
 
 - Completed differential regression for PR #865 against exact current main `2e6124ca895cfecdd05fd8029d28528562cfd299`.
