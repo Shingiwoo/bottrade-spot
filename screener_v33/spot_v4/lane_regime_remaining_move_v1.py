@@ -412,8 +412,15 @@ def _remaining_move(
 
     coin = market.get("coin_context") if isinstance(market.get("coin_context"), Mapping) else {}
     from_4h_high = _float(coin.get("from_4h_high_pct"))
-    if from_4h_high is not None and from_4h_high < 0:
-        proxy_price = entry * (1.0 + (-from_4h_high) / 100.0)
+    latest_market_price = _float(coin.get("latest_closed_5m_price"))
+    if (
+        from_4h_high is not None
+        and from_4h_high < 0
+        and latest_market_price is not None
+        and latest_market_price > 0
+        and (1.0 + from_4h_high / 100.0) > 0
+    ):
+        proxy_price = latest_market_price / (1.0 + from_4h_high / 100.0)
         _add_level(
             levels,
             price=proxy_price,
