@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 21 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 20 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 20 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -43,7 +43,7 @@ EXPECTED_T2_PROPOSALS             = 169
 EXPECTED_T3_REVIEWED              = 169
 EXPECTED_REJECTED                 = 0
 EXPECTED_AMBIGUOUS                = 0
-EXPECTED_PROPOSAL_COVERAGE_PCT    = 41.72839506172839
+EXPECTED_PROPOSAL_COVERAGE_PCT    = 41.7283950617284
 CANONICAL_RESOLUTION_COVERAGE_PCT = 8.148148148148149
 CANONICAL_CLASSIFICATION          = null
 ~~~
@@ -72,6 +72,20 @@ ORCA and RAY are DEX-first because their official materials center swaps, AMMs a
 KAITO is AI/Data-first because Kaito indexes large volumes of Web3 information and uses AI/ML to turn unstructured data into searchable insights.
 
 WOO is DEX-first because WOOFi Pro is an order-book perpetual DEX, with broader DeFi trading and staking infrastructure.
+
+## Validation
+
+~~~text
+TARGETED_BATCH21_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH21        = 244 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 161 / 161
+EXPECTED_AFTER_CUTOVER      = 169 / 169
+COUNT_BOUNDARY_GUARD        = PASS
+~~~
+
+A pre-merge transform defect was detected and corrected before any runtime mutation: the previous-lock and post-batch acceptance counts had been mechanically swapped. The deploy regression now parses both sections separately and locks 161/161 before cutover and 169/169 after merge.
 
 ## Safety
 
