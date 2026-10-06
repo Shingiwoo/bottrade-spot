@@ -1,3 +1,9 @@
+## 2026-10-07 — Global Taxonomy V2 Batch 15 final safety label fix
+
+- Corrected the Batch 15 cutover FINAL SAFETY label from `BATCH=14` to `BATCH=15`.
+- Added a regression assertion that Batch 15 cutover contains two `echo "BATCH=15"` labels and no `echo "BATCH=14"`.
+- Runtime T2/T3 state, proposal/review counts, canonical registry, READY, PAPER, Telegram, BE, and LIVE behavior are unchanged.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 15
 
 - Added official-source evidence for ARB, OP, AIXBT, ARKM, ENA, BONK, CATI, and ACE.
