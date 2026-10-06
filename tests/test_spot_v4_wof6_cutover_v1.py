@@ -106,3 +106,21 @@ def test_wof6_final_status_is_explicit() -> None:
     assert "FINAL_STATUS=PASS_WOF6_FOCUSED_WATCH_ONLY_EXACT_SHA_CUTOVER" in text
     assert "RUNTIME_SOURCE_PARITY=" in text
     assert "DEPLOYMENT_RECEIPT=" in text
+
+
+def test_wof6_stop_writer_waits_for_systemd_inactive_state() -> None:
+    text = _text()
+    assert "wait_inactive()" in text
+    assert 'systemctl show fresh-rotation-web.service -p ActiveState --value' in text
+    step = text.index('echo "=== 7. STOP WRITER / MIGRATE LEGACY FALSE WATCH EVENTS ==="')
+    stopped_flag = text.index("SERVICE_STOPPED=1", step)
+    stop = text.index("systemctl stop fresh-rotation-web.service", stopped_flag)
+    wait = text.index("wait_inactive", stop)
+    passed = text.index('echo "FRESH_ROTATION_WEB_STOPPED=PASS"', wait)
+    migrate = text.index("LEGACY_REMOVED=0", passed)
+    assert step < stopped_flag < stop < wait < passed < migrate
+
+
+def test_wof6_stop_wait_emits_timeout_diagnostic() -> None:
+    text = _text()
+    assert "FRESH_ROTATION_WEB_STOP_TIMEOUT_ACTIVE_STATE=" in text

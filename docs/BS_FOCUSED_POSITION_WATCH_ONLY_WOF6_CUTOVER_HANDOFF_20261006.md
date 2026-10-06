@@ -194,3 +194,41 @@ The deployment is not complete until the receipt contains:
 - FINAL_STATUS=PASS_WOF6_FOCUSED_WATCH_ONLY_EXACT_SHA_CUTOVER
 
 Post-deploy documentation closeout remains mandatory after the root receipt is verified.
+
+
+## Failed root attempt 1 — 2026-10-06T11:26:24Z
+
+Exact deploy SHA:
+
+720c9c0e261ad1d99fe4214f9fa9fc7dc4e0cc14
+
+The attempt passed provenance, 161/161 predeploy regression, 52/52 stage parity, WOF-6 read-only preflight, and 52/52 release parity.
+
+It failed immediately after entering Step 7:
+
+STOP WRITER / MIGRATE LEGACY FALSE WATCH EVENTS
+
+No migration output was emitted and automatic rollback restored:
+
+d51134543f40412f78ae17d17d005283f91a7573
+
+The failure boundary was narrowed to the immediate systemd inactive-state assertion after stopping fresh-rotation-web.service. The previous helper performed a single direct is-active comparison. That check is timing-sensitive around service state transitions and supplied no timeout diagnostic.
+
+The retry helper now:
+
+- sets SERVICE_STOPPED before invoking systemctl stop;
+- polls systemctl show ActiveState for up to 30 seconds;
+- proceeds only after ActiveState becomes inactive;
+- emits FRESH_ROTATION_WEB_STOPPED=PASS;
+- emits FRESH_ROTATION_WEB_STOP_TIMEOUT_ACTIVE_STATE=<state> on timeout;
+- leaves the legacy event migration, backups, rollback, authority boundaries and acceptance gates unchanged.
+
+Retry validation:
+
+- WOF-6 cutover contract: 11/11 PASS
+- full Focused + WOF-6 regression: 163/163 PASS
+- bash syntax: PASS
+- Python compile: PASS
+- git diff --check: PASS
+
+The failed attempt is retained as audit evidence and is not a production activation.

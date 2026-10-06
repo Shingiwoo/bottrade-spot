@@ -1,3 +1,12 @@
+## 2026-10-06 — WOF-6 stop-state polling hotfix after safe rollback
+
+- Root attempt at exact SHA 720c9c0e261ad1d99fe4214f9fa9fc7dc4e0cc14 passed provenance/regression/stage/release gates but stopped safely at Step 7 and auto-rolled back to d51134543f40412f78ae17d17d005283f91a7573.
+- Replaced the one-shot fresh-rotation-web inactive assertion with bounded ActiveState polling and explicit timeout diagnostics.
+- SERVICE_STOPPED is now armed before systemctl stop so rollback can reliably restore service availability if stop handling fails.
+- Legacy WATCH event migration logic, exact-SHA parity, WOF-4/WOF-5 runtime gates, READY/PAPER/Telegram/BE/LIVE safety boundaries remain unchanged.
+- Retry validation: WOF-6 contract 11/11 PASS; full Focused + WOF-6 regression 163/163 PASS.
+- Production remains on the pre-WOF-6 presentation until a new merged exact-SHA retry succeeds.
+
 ## 2026-10-06 — WOF-6 exact-SHA production cutover preparation
 
 - Added root-only exact-SHA WOF-6 cutover helper with Git provenance, immutable release parity, rollback, final Focused regression, natural observer acceptance and deployment receipt.
