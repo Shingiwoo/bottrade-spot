@@ -120,6 +120,18 @@ def _sr_snapshot(frame: Any, *, timeframe: str, latest_close: float) -> dict[str
         {timeframe: zones},
         entry_reference=latest_close,
     )
+    short_invalid = None
+    nearest_resistance = (
+        merged.get("nearest_resistance")
+        if isinstance(merged.get("nearest_resistance"), Mapping)
+        else None
+    )
+    atr_value = _float(zones.get("atr"))
+    resistance_top = _float(nearest_resistance.get("top")) if nearest_resistance else None
+    if atr_value is not None and resistance_top is not None and atr_value >= 0:
+        short_invalid = resistance_top + atr_value * float(
+            snr.CONFIG.get("SNR_INVALIDATION_BUFFER_ATR_MULT", 0.25)
+        )
     return {
         "available": bool(merged.get("available")),
         "policy": merged.get("policy"),
@@ -129,6 +141,7 @@ def _sr_snapshot(frame: Any, *, timeframe: str, latest_close: float) -> dict[str
         "support_maturity_gate_pass": merged.get("support_maturity_gate_pass"),
         "inside_active_resistance": merged.get("inside_active_resistance"),
         "structural_invalid_long": merged.get("structural_invalid"),
+        "structural_invalid_short": round(short_invalid, 10) if short_invalid is not None else None,
         "active_zone_count": merged.get("active_zone_count"),
         "causal_boundary_verified": True,
     }
