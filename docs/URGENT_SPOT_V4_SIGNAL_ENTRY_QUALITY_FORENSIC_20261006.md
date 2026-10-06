@@ -750,3 +750,131 @@ The P0 is considered closed only when:
 - production Telegram/PAPER safety contracts remain intact.
 
 **Estimated implementation timebox:** 8 sessions x 20 minutes = ~160 minutes, excluding any additional production soak/forward-validation period required after the code repair.
+
+
+---
+
+## Session S1 closeout — exact authority-path trace + fixture freeze
+
+**Session status:** COMPLETE
+**Scope:** S1 only — no production behavior mutation.
+
+### Source-of-truth refresh
+
+The repair branch was refreshed against current `main` before tracing authority.
+
+    PR forensic head before refresh:
+    e11cd8107b07f58cc7de90b3e7224e475fc41f6a
+
+    current main observed:
+    2e6124ca895cfecdd05fd8029d28528562cfd299
+
+Runtime parity was checked against the frozen production snapshot under:
+
+    /home/coin_screener_v4_0_0_rc1_1/app
+
+The five authority-path files below are byte-identical between the refreshed
+branch and the active runtime snapshot:
+
+- `final_entry_policy_research_v1.py`
+- `final_qualification_research_v1.py`
+- `final_target_exit_plan_research_v1.py`
+- `canonical_bs_plan_ready_v1.py`
+- `canonical_signal_dev_paper_v1.py`
+
+This establishes that the traced invalidation defect is present in the actual
+runtime source and is not an artifact of a stale Git checkout.
+
+### Exact invalidation authority path
+
+The production path is now frozen as:
+
+    Unified Generation / Phase 4
+      ├─ generation_anchor_5m
+      └─ thesis_anchor_15m
+            ↓
+    Phase 5 — final_entry_policy_research_v1.py
+      candidate_invalidation
+        scope     = GENERATION
+        timeframe = 5m
+        anchor    = generation_anchor_5m
+
+      thesis_invalidation_reference
+        scope     = THESIS
+        timeframe = 15m
+        anchor    = thesis_anchor_15m
+            ↓
+    Phase 6 — final_qualification_research_v1.py
+      exact-generation Lane becomes available
+      BUT candidate_invalidation is copied unchanged
+            ↓
+    Phase 7 — final_target_exit_plan_research_v1.py
+      structural_invalidation =
+        candidate_invalidation.anchor.price
+            ↓
+    Phase 8 — canonical_bs_plan_ready_v1.py
+      target structural invalidation must equal
+      qualification candidate invalidation
+            ↓
+    Signal Dev PAPER — canonical_signal_dev_paper_v1.py
+      validates positive stop geometry / plan hash
+      but does not reselect structural invalidation by Lane
+
+Therefore the 23/23 `invalid_tf=5m` forensic result has a deterministic code
+cause:
+
+> **Lane is learned after Phase 5 freezes the 5M generation invalidation, but no
+> downstream canonical stage reselects invalidation authority using that Lane.**
+
+This is the primary implementation target for S2.
+
+### Canonical/SOP consistency
+
+The repair must preserve the separation:
+
+    setup / thesis authority
+    !=
+    entry structure
+    !=
+    execution precision
+    !=
+    structural invalidation authority
+
+The current P0 is specifically the final equality introduced by the existing
+Phase-5-to-Phase-8 path: execution/generation precision is effectively promoted
+into the canonical structural stop for every Lane.
+
+### Regression fixtures frozen
+
+Added:
+
+`tests/test_spot_v4_entry_quality_forensic_fixtures_v1.py`
+
+The test freezes:
+
+- the exact contiguous 23-signal cohort BS#900000793–BS#900000815;
+- the current 23/23 5M invalidation baseline;
+- RLC BS#900000806 as the primary bad-entry fixture;
+- WIN BS#900000809 as the execution-rejection negative control;
+- NOM BS#900000812 as the positive entry-quality control.
+
+These are evidence fixtures. They do not assert the future repaired decision yet;
+S2–S7 will add repaired-decision expectations without rewriting this baseline.
+
+### S1 exit criteria
+
+- exact READY/admission/invalidation authority path traced: **PASS**
+- latest main incorporated into repair worktree: **PASS**
+- active runtime source parity for authority path: **PASS**
+- RLC/NOM/WIN baseline fixtures frozen: **PASS**
+- production mutation: **NONE**
+- READY/PAPER/Telegram/BE/LIVE mutation: **NONE**
+
+### Next session
+
+**S2 — lane-aware invalidation.**
+
+S2 must not merely map every non-FAST Lane to 15M. It must make the selected
+canonical invalidation explicit, causal, and Lane/setup aware. Where the
+required structural timeframe evidence is absent, the safe behavior is
+fail-closed WAIT rather than inventing an anchor or silently falling back to 5M.
