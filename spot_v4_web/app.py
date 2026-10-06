@@ -60,6 +60,10 @@ FOCUSED_POSITION_ROOT = Path(os.environ.get(
 ))
 FOCUSED_INTELLIGENCE_SNAPSHOT = FOCUSED_POSITION_ROOT / "intelligence_latest.json"
 FOCUSED_EVENT_PROJECTION = FOCUSED_POSITION_ROOT / "live_alert_events.json"
+FOCUSED_MI_DEMAND = Path(os.environ.get(
+    "SPOT_V4_FOCUSED_MI_DEMAND_FILE",
+    str(FOCUSED_POSITION_ROOT / "mi_demand_latest.json"),
+))
 FOCUSED_OBSERVER_SECONDS = max(
     30,
     min(
@@ -2823,6 +2827,7 @@ def _focused_observer_cycle():
                 adapter=adapter,
                 output_path=FOCUSED_INTELLIGENCE_SNAPSHOT,
                 market_price_provider=_focused_market_price_provider,
+                demand_output_path=FOCUSED_MI_DEMAND,
             )
             record_material_events(
                 FOCUSED_EVENT_PROJECTION,

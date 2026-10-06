@@ -9,13 +9,15 @@ import tempfile
 from typing import Any, Callable, Mapping
 
 from .focused_position_adapter import (
+    DEMAND_MODEL,
     FocusedPositionEvidenceAdapter,
     FocusedPositionEvidenceError,
+    write_focused_demand,
 )
 from .focused_position_store import FocusedPositionStore
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_COMPACT_INTELLIGENCE_SHADOW_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 UI_STATE_MAP = {
     "HOLD_HEALTHY": "HOLD",
@@ -181,13 +183,27 @@ def observe_once(
     adapter: FocusedPositionEvidenceAdapter,
     output_path: Path,
     market_price_provider: Callable[[str], Mapping[str, Any] | None],
+    demand_output_path: Path | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     rows = []
     errors = []
+    active_positions = store.read_active()
 
-    for position in store.read_active():
+    demand_payload = None
+    demand_error = None
+    if demand_output_path is not None:
+        try:
+            demand_payload = write_focused_demand(
+                demand_output_path,
+                active_positions,
+                now=now,
+            )
+        except (FocusedPositionEvidenceError, OSError, TypeError, ValueError) as exc:
+            demand_error = type(exc).__name__
+
+    for position in active_positions:
         symbol = str(position.get("symbol") or "")
         try:
             price_snapshot = None
@@ -239,6 +255,23 @@ def observe_once(
         "execution_effect": "NONE",
         "browser_binance_connections": 0,
         "new_market_collector": False,
+        "focused_demand_continuity": {
+            "model": DEMAND_MODEL,
+            "status": (
+                "FRESH"
+                if demand_payload is not None
+                else "DISABLED"
+                if demand_output_path is None
+                else "UNAVAILABLE"
+            ),
+            "symbol_count": len(demand_payload.get("symbols") or []) if demand_payload else 0,
+            "symbols": list(demand_payload.get("symbols") or []) if demand_payload else [],
+            "source_name": "SPOT_FOCUSED_POSITIONS",
+            "priority_class": "CURRENT_MONITORED",
+            "priority_hint": 20,
+            "independent_of_discovery_ranking": True,
+            "error": demand_error,
+        },
         "ready_mutation": False,
         "paper_mutation": False,
         "canonical_telegram_signal_mutation": False,
