@@ -1,3 +1,14 @@
+## 2026-10-06 — P0 Spot V4 S4 active-resistance entry gate
+
+- Separated frozen generation-birth S/R used for stop safety from current admission-time S/R used for entry gating.
+- Promoted current `inside_active_resistance` into canonical qualification behavior. Entries inside active resistance, including role-reversal resistance from broken support, now fail closed to WAIT.
+- Latest-bar resistance touch/wick rejection below the zone waits for reclaim rather than being treated as breakout.
+- Legitimate breakout acceptance remains possible only from causal role-reversal-support evidence: accepted retest/maturity or a shallow hold above the reversed level after a completed bar.
+- RLC #806 raw causal replay: decision cut 0.5629 remains clear; later admission 0.5573 is inside 5M ROLE_REVERSAL resistance with room 0% and is blocked deterministically.
+- Frozen 23-signal cohort contains 15 decision-time active-resistance conflicts; the new policy deterministically classifies them as WAIT unless causal accepted-breakout/reclaim evidence proves the exception during replay.
+- Validation: S4 core/raw replay 77/77 PASS; downstream Phase7/8 regression 41 PASS with 3 known unrelated stale Target/Exit expectations deselected.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S4 is Git-only.
+
 ## 2026-10-06 — P0 Spot V4 S3 support-safe stop geometry
 
 - Added causal S/R geometry to Phase 3 using the existing ATR-normalized support/resistance engine and its existing invalidation buffer policy; no arbitrary fixed stop percentage was introduced.

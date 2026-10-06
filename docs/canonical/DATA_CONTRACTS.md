@@ -2866,3 +2866,12 @@ Schema changes: `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.1.0`, `SPOT_V4_UNIFI
 Generation-birth S/R evidence includes `policy`, `market_data_as_of`, `causal_boundary_verified`, `nearest_support`, `nearest_resistance`, `structural_invalid_long`, `structural_invalid_short`, and the corresponding ATR-derived invalidation buffers.
 
 Qualification extends `invalidation_selection` with `support_safety_policy`, `support_geometry_available`, `support_geometry_causal`, `support_safe_reselection`, `support_safe_status`, `structural_zone`, `required_structural_price`, and `original_selected_price` when applicable.
+
+
+## 2026-10-06 — S4 active-resistance data contract
+
+Schema changes: `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.2.0`, `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1@1.2.0`, `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.3.0`, and `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.5.0`.
+
+Phase 3 S/R geometry now exposes `inside_active_resistance`, `nearest_resistance_room_pct`, and `resistance_entry_gate`. The gate records state, pass/fail, nearest resistance, role-reversal status, accepted-breakout/reclaim status, acceptance mode, and causal room.
+
+Phase 4 carries the latest current S/R snapshot independently from the generation-birth frozen stop geometry. Phase 5 exports it as `entry_support_resistance_geometry`. Phase 6 exposes the final `active_resistance_gate` used for admission.

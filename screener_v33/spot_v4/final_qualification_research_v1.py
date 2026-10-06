@@ -17,7 +17,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -286,6 +286,52 @@ def _support_safe_invalidation(
     return replacement, result
 
 
+def _active_resistance_gate(row: Mapping[str, Any]) -> dict[str, Any]:
+    geometry = (
+        row.get("entry_support_resistance_geometry")
+        if isinstance(row.get("entry_support_resistance_geometry"), Mapping)
+        else {}
+    )
+    gate = (
+        geometry.get("resistance_entry_gate")
+        if isinstance(geometry.get("resistance_entry_gate"), Mapping)
+        else {}
+    )
+    if not geometry:
+        return {
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": True,
+            "state": "NO_SNR_EVIDENCE_FAIL_SOFT_COMPAT",
+            "causal_boundary_verified": None,
+        }
+    if geometry.get("causal_boundary_verified") is not True:
+        return {
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": False,
+            "state": "WAIT_NONCAUSAL_RESISTANCE_EVIDENCE",
+            "causal_boundary_verified": False,
+        }
+    if not gate:
+        inside = bool(geometry.get("inside_active_resistance"))
+        return {
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": not inside,
+            "state": (
+                "WAIT_INSIDE_ACTIVE_RESISTANCE"
+                if inside
+                else "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT"
+            ),
+            "inside_active_resistance": inside,
+            "nearest_resistance": geometry.get("nearest_resistance"),
+            "nearest_resistance_room_pct": geometry.get("nearest_resistance_room_pct"),
+            "causal_boundary_verified": True,
+        }
+    out = dict(gate)
+    out["causal_boundary_verified"] = True
+    out["market_data_as_of"] = geometry.get("market_data_as_of")
+    return out
+
+
 def _qid(opportunity_id: str, generation_id: str | None) -> str:
     raw = f"{MODEL}|{opportunity_id}|{generation_id or 'WAIT'}".encode()
     return "FQ-" + hashlib.sha256(raw).hexdigest()[:20]
@@ -486,6 +532,10 @@ def _classify(
         "phase5_thesis_invalidation_reference": row.get("thesis_invalidation_reference"),
         "phase5_invalidation_candidates": list(row.get("invalidation_candidates") or []),
         "support_resistance_geometry": dict(row.get("support_resistance_geometry") or {}),
+        "entry_support_resistance_geometry": dict(
+            row.get("entry_support_resistance_geometry") or {}
+        ),
+        "active_resistance_gate": None,
         "generation_risk_pct": row.get("generation_risk_pct"),
         "selected_structural_risk_pct": None,
         "invalidation_selection": None,
@@ -604,6 +654,15 @@ def _classify(
         )
     base["candidate_invalidation"] = selected_invalidation
 
+    resistance_gate = _active_resistance_gate(row)
+    base["active_resistance_gate"] = resistance_gate
+    if resistance_gate.get("gate_pass") is not True:
+        return _wait(
+            base,
+            "WAIT_ACTIVE_RESISTANCE",
+            str(resistance_gate.get("state") or "ACTIVE_RESISTANCE_NOT_ACCEPTED"),
+        )
+
     entry_reference = _float(row.get("candidate_entry_reference"))
     selected_price = _float(selected_invalidation["anchor"].get("price"))
     selected_risk = (
@@ -672,6 +731,7 @@ def _classify(
             "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
             "LANE_AWARE_STRUCTURAL_INVALIDATION_SELECTED",
             "SUPPORT_SAFE_STRUCTURAL_INVALIDATION_VALIDATED",
+            "ACTIVE_RESISTANCE_ENTRY_GATE_CLEAR_OR_ACCEPTED",
             "STRATEGY_PROFILE_RESEARCH_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "PHASE5_STRUCTURAL_RISK_VALID",
@@ -781,6 +841,7 @@ def build_qualification_registry(
             "minimum_tp1_policy": "DEFER_PHASE7_AT_LEAST_4PCT_AND_2R",
             "risk_policy": "PHASE6_LANE_AWARE_STRUCTURAL_INVALIDATION_V1_NO_RESEARCH_CAP",
             "invalidation_policy": LANE_INVALIDATION_POLICY_ID,
+            "active_resistance_policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
             "symbol_only_strategy_join": "FORBIDDEN",
             "liquidity": "CURRENT_PUBLIC_EXECUTABILITY_TELEMETRY_ONLY",
             "exchange_order_filters": "DEFER_TO_BE",

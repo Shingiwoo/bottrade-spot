@@ -233,3 +233,10 @@ Phase 3 now derives support/resistance from the same closed-candle 5M/15M bounda
 The causal snapshot is frozen into each generation at birth as `support_resistance_at_birth`, then propagated by Phase 5 as `support_resistance_geometry`. Later S/R movement cannot widen or trail an existing generation stop.
 
 The snapshot carries nearest support/resistance, buffered LONG/SHORT structural invalidation candidates, buffer values, source policy, and the exact market-data cutoff.
+
+
+## 2026-10-06 — S4 current admission S/R versus frozen stop S/R
+
+Entry now carries two distinct causal S/R snapshots. `support_resistance_geometry` remains the generation-birth snapshot used by S3 structural-stop safety. `entry_support_resistance_geometry` is refreshed from the current Phase-3 closed-candle cut and is used only for admission/entry resistance checks.
+
+This separation is intentional: a later role-reversal resistance may block a still-alive generation without retroactively widening or moving its frozen structural stop.

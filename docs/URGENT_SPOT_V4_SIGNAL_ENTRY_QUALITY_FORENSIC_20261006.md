@@ -975,3 +975,65 @@ Validation completed:
 Known scope boundary: the existing Unified Phase-3 swing-anchor producer is LONG-oriented. The S3 validator contains symmetric resistance-buffer handling when side-correct SHORT structural candidates are available, but this tranche does not invent a new SHORT swing-high producer.
 
 Next bounded session: **S4 — active-resistance entry gate**.
+
+
+## Session S4 closeout — active-resistance entry gate
+
+**Session status:** IMPLEMENTED_IN_PR / NOT_DEPLOYED
+
+S4 separates two S/R authorities that must not be conflated:
+
+    generation-birth S/R
+    -> frozen structural-stop safety (S3)
+
+    current admission S/R
+    -> active-resistance entry gate (S4)
+
+Current admission S/R is recomputed from the same causal closed-candle Phase-3 cut and propagated separately through Phase 4/5. It cannot retroactively widen the frozen generation stop.
+
+Gate semantics:
+
+    inside active resistance
+    -> WAIT_ACTIVE_RESISTANCE
+
+    latest-bar touch / wick rejection and close back below
+    -> WAIT_RESISTANCE_REJECTION_RECLAIM
+
+    broken resistance -> role-reversal support
+    + accepted retest/maturity
+    -> BREAKOUT_RETEST_ACCEPTED
+
+    broken resistance -> role-reversal support
+    + at least one completed bar shallow-holds above the reversed level
+    -> SHALLOW_BREAKOUT_HOLD_ACCEPTED
+
+    noncausal current S/R
+    -> WAIT
+
+This preserves the SOP rule that wick-through is not BOS and that breakout acceptance must be close/hold based, while avoiding an arbitrary deep-retest requirement for FAST continuation.
+
+RLC #806 raw causal replay was executed directly through the S4 classifier:
+
+    decision cut  = 0.5629
+    resistance    = 5M PIVOT
+    room          = 5.3626%
+    gate          = PASS
+
+    later admission = 0.5573
+    resistance      = 5M ROLE_REVERSAL from broken support
+    room            = 0.0%
+    gate            = WAIT_INSIDE_ACTIVE_RESISTANCE
+
+Therefore the later RLC rebound can no longer promote while trapped in the role-reversal resistance.
+
+The frozen BS#900000793–815 cohort contains exactly 15 decision-time `inside_active_resistance=true` conflicts. Under S4 these are deterministic WAIT candidates unless replay supplies causal accepted-breakout/reclaim evidence for the same cut. Full 23-signal policy replay remains part of the later aggregate replay session; S4 does not fabricate missing acceptance evidence from the summary dataset.
+
+Validation completed:
+
+- S4 core + frozen forensic + raw RLC causal replay tests: 77/77 PASS;
+- downstream Phase7/8 regression: 41 PASS / 3 known unrelated stale Target/Exit expectations deselected;
+- Python compile: PASS;
+- Git diff check: PASS before final documentation sync;
+- runtime deployment: NOT PERFORMED.
+
+Next bounded session: **S5 — 15M/5M execution-readiness gate**.

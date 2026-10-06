@@ -89,3 +89,14 @@ For LONG, the stop must be at or beyond the existing buffered structural invalid
 For SHORT, the same validator supports a buffered resistance boundary when an upstream side-correct structural candidate exists. The current Unified Phase-3 swing-anchor producer remains LONG-oriented, so S3 does not invent SHORT swing highs in this tranche.
 
 All support-safe decisions persist original stop, structural zone, required buffered price, re-selection state and provenance in `invalidation_selection`.
+
+
+## 2026-10-06 — S4 active-resistance entry gate
+
+Qualification promotes current `inside_active_resistance` from diagnostic evidence into an actionable entry gate through `CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1`.
+
+LONG behavior is fail-closed: current containment inside active resistance returns `WAIT_ACTIVE_RESISTANCE`; a latest-bar touch/wick rejection below the zone returns `WAIT_RESISTANCE_REJECTION_RECLAIM`; noncausal current S/R evidence also waits. Role-reversal resistance created from broken support is treated as real resistance and is not exempted.
+
+Breakout acceptance may pass only from causal role-reversal-support evidence produced by the existing S/R engine. Accepted retest/maturity yields `BREAKOUT_RETEST_ACCEPTED`. A shallow continuation may pass as `SHALLOW_BREAKOUT_HOLD_ACCEPTED` only after at least one completed bar holds above the role-reversal support; no deep-retest percentage is invented.
+
+After an accepted breakout the S/R engine's recomputed nearest resistance and room remain authoritative, so room is measured to the next active resistance rather than the already-broken level.

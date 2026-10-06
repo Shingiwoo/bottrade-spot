@@ -24,7 +24,7 @@ from screener_v33.smc import alternating_swing_chain
 from screener_v33 import support_resistance as snr
 
 MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -80,6 +80,116 @@ def _float(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def _resistance_entry_gate(
+    *,
+    by_timeframe: Mapping[str, Mapping[str, Any]],
+    merged: Mapping[str, Any],
+    reference: float,
+) -> dict[str, Any]:
+    nearest = (
+        merged.get("nearest_resistance")
+        if isinstance(merged.get("nearest_resistance"), Mapping)
+        else None
+    )
+    inside = bool(merged.get("inside_active_resistance"))
+    room_pct = _float(merged.get("nearest_resistance_room_pct"))
+
+    gate: dict[str, Any] = {
+        "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+        "gate_pass": True,
+        "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
+        "inside_active_resistance": inside,
+        "nearest_resistance": dict(nearest) if nearest else None,
+        "nearest_resistance_room_pct": room_pct,
+        "accepted_breakout_or_reclaim": False,
+        "acceptance_mode": None,
+        "role_reversal_resistance": bool(
+            nearest and nearest.get("role_reversed_from")
+        ),
+    }
+
+    if inside:
+        gate["gate_pass"] = False
+        gate["state"] = "WAIT_INSIDE_ACTIVE_RESISTANCE"
+        gate["reason"] = (
+            "ROLE_REVERSAL_RESISTANCE"
+            if gate["role_reversal_resistance"]
+            else "ACTIVE_RESISTANCE_CONTAINMENT"
+        )
+        return gate
+
+    # A touch/wick rejection on the latest closed bar is not a breakout.
+    if nearest:
+        tf = str(nearest.get("timeframe") or "")
+        payload = by_timeframe.get(tf) if isinstance(by_timeframe.get(tf), Mapping) else {}
+        latest_at = payload.get("latest_at")
+        last_touch_at = nearest.get("last_touch_at")
+        bottom = _float(nearest.get("bottom"))
+        if (
+            latest_at
+            and last_touch_at
+            and str(latest_at) == str(last_touch_at)
+            and bottom is not None
+            and reference < bottom
+        ):
+            gate["gate_pass"] = False
+            gate["state"] = "WAIT_RESISTANCE_REJECTION_RECLAIM"
+            gate["reason"] = (
+                "WICK_REJECTION"
+                if int(nearest.get("sweep_episodes") or 0) > 0
+                else "TOUCH_REJECTION"
+            )
+            return gate
+
+    # A broken resistance becomes support in the existing S/R engine. Use that
+    # role reversal as causal breakout/reclaim evidence; do not invent a new
+    # fixed retest depth.
+    reversal_supports: list[dict[str, Any]] = []
+    for payload in by_timeframe.values():
+        if not isinstance(payload, Mapping):
+            continue
+        for zone in payload.get("zones") or []:
+            if not isinstance(zone, Mapping):
+                continue
+            if (
+                zone.get("state") == "ACTIVE"
+                and zone.get("direction") == "SUPPORT"
+                and zone.get("role_reversed_from")
+            ):
+                top = _float(zone.get("top"))
+                bottom = _float(zone.get("bottom"))
+                if top is not None and bottom is not None and reference > bottom:
+                    reversal_supports.append(dict(zone))
+    reversal_supports.sort(
+        key=lambda z: (
+            -min(_float(z.get("top")) or 0.0, reference),
+            -(_float(z.get("strength_score")) or 0.0),
+        )
+    )
+    if reversal_supports:
+        support = reversal_supports[0]
+        top = _float(support.get("top"))
+        accepted_retest = support.get("accepted_retest") is True
+        maturity_pass = support.get("maturity_pass") is True
+        duration_bars = int(support.get("duration_bars") or 0)
+        if accepted_retest and maturity_pass:
+            gate["state"] = "BREAKOUT_RETEST_ACCEPTED"
+            gate["accepted_breakout_or_reclaim"] = True
+            gate["acceptance_mode"] = "ROLE_REVERSAL_RETEST_HOLD"
+            gate["accepted_support"] = support
+        elif top is not None and reference > top and duration_bars >= 1:
+            gate["state"] = "SHALLOW_BREAKOUT_HOLD_ACCEPTED"
+            gate["accepted_breakout_or_reclaim"] = True
+            gate["acceptance_mode"] = "ROLE_REVERSAL_SHALLOW_HOLD"
+            gate["accepted_support"] = support
+        else:
+            gate["gate_pass"] = False
+            gate["state"] = "WAIT_BREAKOUT_ACCEPTANCE"
+            gate["reason"] = "ROLE_REVERSAL_NOT_YET_ACCEPTED"
+            gate["accepted_support"] = support
+    return gate
+
+
 def _support_resistance_geometry(
     *,
     frame5: Any,
@@ -117,8 +227,13 @@ def _support_resistance_geometry(
                 snr.CONFIG.get("SNR_INVALIDATION_BUFFER_ATR_MULT", 0.25)
             )
             short_invalid = top + short_buffer
+    resistance_entry_gate = _resistance_entry_gate(
+        by_timeframe=by_tf,
+        merged=merged,
+        reference=reference,
+    )
     return {
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
         "market_data_as_of": _iso(as_of),
         "entry_reference": reference,
@@ -126,6 +241,10 @@ def _support_resistance_geometry(
         "causal_boundary_verified": True,
         "nearest_support": merged.get("nearest_support"),
         "nearest_resistance": merged.get("nearest_resistance"),
+        "inside_active_resistance": merged.get("inside_active_resistance"),
+        "nearest_resistance_room_pct": merged.get("nearest_resistance_room_pct"),
+        "room_gate_pass": merged.get("room_gate_pass"),
+        "resistance_entry_gate": resistance_entry_gate,
         "support_maturity_gate_pass": merged.get("support_maturity_gate_pass"),
         "structural_invalid_long": merged.get("structural_invalid"),
         "structural_invalid_short": (

@@ -546,3 +546,137 @@ def test_s3_nom_like_stop_already_below_buffered_support_is_preserved() -> None:
     assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(0.002410)
     assert cur["invalidation_selection"]["support_safe_reselection"] is False
     assert cur["invalidation_selection"]["support_safe_status"] == "SAFE_OUTSIDE_BUFFERED_ZONE"
+
+
+def _with_entry_resistance_gate(entry: dict, *, gate: dict, room_pct: float | None = 0.0) -> dict:
+    row = deepcopy(entry)
+    row["entry_support_resistance_geometry"] = {
+        "schema_version": "1.1.0",
+        "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+        "available": True,
+        "causal_boundary_verified": True,
+        "market_data_as_of": "2026-09-22T07:00:00Z",
+        "inside_active_resistance": bool(gate.get("inside_active_resistance")),
+        "nearest_resistance_room_pct": room_pct,
+        "nearest_resistance": gate.get("nearest_resistance"),
+        "resistance_entry_gate": gate,
+    }
+    return row
+
+
+def test_s4_rlc_like_role_reversal_resistance_blocks_current_admission() -> None:
+    entry = _entry_row()
+    entry = _with_entry_resistance_gate(
+        entry,
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": False,
+            "state": "WAIT_INSIDE_ACTIVE_RESISTANCE",
+            "inside_active_resistance": True,
+            "role_reversal_resistance": True,
+            "reason": "ROLE_REVERSAL_RESISTANCE",
+            "nearest_resistance": {
+                "zone_id": "5m:RESISTANCE:ROLE_REVERSAL:597:0.557666666667",
+                "bottom": 0.5483881667,
+                "top": 0.5603176667,
+                "timeframe": "5m",
+                "method": "ROLE_REVERSAL",
+                "role_reversed_from": "5m:SUPPORT:PIVOT:569:0.557666666667",
+            },
+            "nearest_resistance_room_pct": 0.0,
+            "accepted_breakout_or_reclaim": False,
+        },
+        room_pct=0.0,
+    )
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
+    assert cur["qualification_pass"] is False
+    assert cur["reason_codes"] == ["WAIT_INSIDE_ACTIVE_RESISTANCE"]
+    assert cur["active_resistance_gate"]["role_reversal_resistance"] is True
+    assert cur["active_resistance_gate"]["nearest_resistance_room_pct"] == pytest.approx(0.0)
+
+
+def test_s4_wick_rejection_waits_for_reclaim() -> None:
+    entry = _entry_row()
+    entry = _with_entry_resistance_gate(
+        entry,
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": False,
+            "state": "WAIT_RESISTANCE_REJECTION_RECLAIM",
+            "inside_active_resistance": False,
+            "reason": "WICK_REJECTION",
+            "nearest_resistance": {
+                "zone_id": "15m:RESISTANCE:PIVOT:test",
+                "bottom": 101.0,
+                "top": 102.0,
+                "timeframe": "15m",
+                "sweep_episodes": 1,
+            },
+            "nearest_resistance_room_pct": 1.0,
+            "accepted_breakout_or_reclaim": False,
+        },
+        room_pct=1.0,
+    )
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
+    assert cur["reason_codes"] == ["WAIT_RESISTANCE_REJECTION_RECLAIM"]
+
+
+def test_s4_breakout_retest_acceptance_does_not_overfilter() -> None:
+    entry = _entry_row()
+    entry = _with_entry_resistance_gate(
+        entry,
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": True,
+            "state": "BREAKOUT_RETEST_ACCEPTED",
+            "inside_active_resistance": False,
+            "accepted_breakout_or_reclaim": True,
+            "acceptance_mode": "ROLE_REVERSAL_RETEST_HOLD",
+            "nearest_resistance_room_pct": 6.0,
+            "accepted_support": {
+                "zone_id": "15m:SUPPORT:ROLE_REVERSAL:test",
+                "timeframe": "15m",
+                "accepted_retest": True,
+                "maturity_pass": True,
+            },
+        },
+        room_pct=6.0,
+    )
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["active_resistance_gate"]["state"] == "BREAKOUT_RETEST_ACCEPTED"
+    assert cur["active_resistance_gate"]["accepted_breakout_or_reclaim"] is True
+
+
+def test_s4_shallow_breakout_hold_is_minimum_sufficient_acceptance() -> None:
+    entry = _entry_row()
+    entry = _with_entry_resistance_gate(
+        entry,
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": True,
+            "state": "SHALLOW_BREAKOUT_HOLD_ACCEPTED",
+            "inside_active_resistance": False,
+            "accepted_breakout_or_reclaim": True,
+            "acceptance_mode": "ROLE_REVERSAL_SHALLOW_HOLD",
+            "nearest_resistance_room_pct": 5.0,
+        },
+        room_pct=5.0,
+    )
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["active_resistance_gate"]["state"] == "SHALLOW_BREAKOUT_HOLD_ACCEPTED"
+
+
+def test_s4_noncausal_current_resistance_evidence_fails_closed() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_support_resistance_geometry"] = {
+        "available": True,
+        "causal_boundary_verified": False,
+        "inside_active_resistance": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
+    assert cur["reason_codes"] == ["WAIT_NONCAUSAL_RESISTANCE_EVIDENCE"]

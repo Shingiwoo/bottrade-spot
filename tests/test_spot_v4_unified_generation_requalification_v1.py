@@ -58,7 +58,7 @@ def _phase3_row(
         "research_disposition": disposition,
         "micro_invalidation_guard": {"state": "CLEAR"},
         "support_resistance_geometry": support_geometry or {
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
             "available": True,
             "causal_boundary_verified": True,
@@ -70,6 +70,14 @@ def _phase3_row(
             },
             "structural_invalid_long": 93.5,
             "long_invalidation_buffer": 0.5,
+            "inside_active_resistance": False,
+            "nearest_resistance_room_pct": 8.0,
+            "resistance_entry_gate": {
+                "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+                "gate_pass": True,
+                "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
+                "inside_active_resistance": False,
+            },
         },
         "generation_invalidation": {
             "scope": "GENERATION",
@@ -181,6 +189,7 @@ def test_phase4_freezes_phase3_anchors_no_stop_widening():
     assert gen["thesis_anchor_15m"]["price"] == pytest.approx(95.0)
     assert gen["support_resistance_at_birth"]["structural_invalid_long"] == pytest.approx(93.5)
     assert gen["support_resistance_at_birth"]["nearest_support"]["timeframe"] == "15m"
+    assert state["contexts"][0]["current_support_resistance_geometry"]["resistance_entry_gate"]["gate_pass"] is True
     assert gen["origin_reference"] == pytest.approx(105.0)
 
 

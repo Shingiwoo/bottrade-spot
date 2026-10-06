@@ -220,7 +220,7 @@ def _contract_tuple(
             if canonical_active
             else f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_PENDING"
         ),
-        "upstream_entry_evidence": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.2.0",
+        "upstream_entry_evidence": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.3.0",
         "upstream_qualification_evidence": (
             f"{qualification_state.get('model')}@{qualification_state.get('schema_version')}"
         ),

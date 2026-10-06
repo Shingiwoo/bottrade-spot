@@ -77,6 +77,19 @@ def _row(
         "phase3_research_disposition": disposition,
         "anti_chase": {"state": "CLEAR", "canonical_threshold": False},
         "source_telemetry": {},
+        "current_support_resistance_geometry": {
+            "schema_version": "1.1.0",
+            "available": True,
+            "causal_boundary_verified": True,
+            "inside_active_resistance": False,
+            "nearest_resistance_room_pct": 8.0,
+            "resistance_entry_gate": {
+                "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+                "gate_pass": True,
+                "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
+                "inside_active_resistance": False,
+            },
+        },
     }
 
 
@@ -111,6 +124,7 @@ def test_phase5_post_activation_clean_generation_is_entryable_research_only():
     assert row["invalidation_candidates"][0]["provenance"] == "PHASE4_FROZEN_GENERATION_ANCHOR_5M"
     assert row["invalidation_candidates"][1]["provenance"] == "PHASE4_FROZEN_THESIS_ANCHOR_15M"
     assert row["support_resistance_geometry"]["structural_invalid_long"] == pytest.approx(93.5)
+    assert row["entry_support_resistance_geometry"]["resistance_entry_gate"]["gate_pass"] is True
     assert row["requires_final_qualification"] is True
     for key in (
         "entry_mutation", "ready_mutation", "paper_mutation", "telegram_mutation",
