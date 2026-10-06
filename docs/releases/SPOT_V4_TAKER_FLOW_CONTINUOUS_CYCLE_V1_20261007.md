@@ -1,0 +1,240 @@
+# Spot V4 — Taker Flow Continuous Cycle V1
+
+Status: **SOURCE VALIDATED / RUNTIME DEPLOYMENT PENDING**
+
+Date: **2026-10-07**
+
+## 1. Trigger
+
+The 2026-10-07 collection-gap audit found that the taker-flow causal runner had
+not been executing continuously after activation.
+
+After the incremental collector repair and bounded backfill, runtime reached:
+
+```text
+Causal Snapshot V1.1 rows = 211
+remaining missing = 0
+errors = 0
+```
+
+Final evaluator result:
+
+```text
+joined exact rows = 211
+exclusions = {}
+
+6H mature overall = 181
+
+TURNING_BUY_AGGRESSION:
+rows = 6
+6H mature-complete = 5
+
+NON_TURNING_BUY_CONTROL:
+6H mature-complete = 176
+```
+
+The evidence is now large enough overall, but the primary treatment state is
+still rare and remains below its declared review gate.
+
+## 2. Current evidence — no promotion
+
+At the final 211-row checkpoint:
+
+```text
+flow states:
+BUY_AGGRESSION          = 79
+MIXED_UNCALIBRATED      = 84
+SELL_AGGRESSION         = 26
+TURNING_BUY_AGGRESSION  = 6
+TURNING_SELL_AGGRESSION = 16
+```
+
+6H mature comparison:
+
+```text
+TURNING_BUY_AGGRESSION
+n = 5
+median MFE = 3.79146919%
+median MAE = -2.01421801%
++4% hit = 40.0%
++8% hit = 20.0%
++10% hit = 20.0%
+
+NON_TURNING_BUY_CONTROL
+n = 176
+median MFE = 2.56367028%
+median MAE = -1.66429830%
++4% hit = 26.136364%
++8% hit = 9.090909%
++10% hit = 6.25%
+```
+
+These treatment numbers are **descriptive only** because:
+
+```text
+TURNING_BUY mature 6H = 5 / 30 required
+```
+
+No threshold tuning or canonical promotion is authorized.
+
+## 3. Continuous cycle
+
+New owner:
+
+```text
+SPOT_V4_TAKER_FLOW_FORWARD_CYCLE_V1@1.0.0
+```
+
+One systemd timer runs the bounded research chain:
+
+```text
+Canonical READY
+↓
+incremental Causal Snapshot V1.1
+↓
+Taker Flow Forward Evaluator V1
+```
+
+A2 is deliberately **not** executed by this cycle.
+
+Existing owner remains:
+
+```text
+spot-v4-a2-incremental-refresh-v1.timer
+```
+
+Therefore:
+
+```text
+A2 market-outcome owner = unchanged
+duplicate A2 scheduler = NO
+```
+
+## 4. Schedule and bounds
+
+Timer:
+
+```text
+spot-v4-taker-flow-forward-cycle-v1.timer
+every 5 minutes
+RandomizedDelaySec = 10
+```
+
+Collector bound per cycle:
+
+```text
+--incremental
+--selection-order oldest
+--max-signals 20
+--runtime-max-sec 180
+--sleep 0.05
+--request-timeout 8
+```
+
+Systemd bounds:
+
+```text
+Nice = 10
+IOSchedulingClass = idle
+CPUQuota = 20%
+MemoryMax = 256M
+TimeoutStartSec = 240
+```
+
+A nonblocking cycle lock prevents overlapping executions.
+
+## 5. Outcome-lag behavior
+
+The cycle reads the existing A2 dataset after causal collection.
+
+If a new causal row does not yet have an exact A2 outcome:
+
+```text
+A2_EXACT_OUTCOME_MISSING
+```
+
+is retained as an evaluator exclusion.
+
+The row is not fabricated, dropped, or replaced.
+
+After the existing hourly A2 owner ingests the identity, a later 5-minute cycle
+joins it automatically.
+
+This keeps ownership separated:
+
+```text
+continuous flow evidence collection = this cycle
+market-path outcome ingestion = existing A2 scheduler
+```
+
+## 6. Safety boundary
+
+```text
+research_only = true
+decision_authority = NONE
+execution_effect = NONE
+automatic promotion = NO
+
+new market endpoint = NO
+A2 owner changed = NO
+
+Discovery mutation = NO
+Lane mutation = NO
+Strategy/Profile mutation = NO
+Entry mutation = NO
+Qualification mutation = NO
+Target/Exit mutation = NO
+
+READY mutation = NO
+PAPER mutation = NO
+Telegram mutation = NO
+BE mutation = NO
+LIVE order change = NO
+```
+
+## 7. Source validation
+
+Exact branch:
+
+```text
+b8188abbc729416dfe454dab2f98259ff27546d4
+```
+
+Validation:
+
+```text
+py_compile = PASS
+cycle contract tests = 2 / 2 PASS
+systemd-analyze verify = PASS
+```
+
+Repository targeted taker-flow CI must also pass before merge.
+
+## 8. Runtime acceptance plan
+
+After merge:
+
+```text
+deploy exact merged SHA:
+  forward cycle runner
+  service
+  timer
+
+write:
+  cycle.env with exact deploy SHA
+
+systemctl daemon-reload
+enable --now timer
+
+run one service cycle manually
+verify:
+  service exit = 0/SUCCESS
+  causal remaining missing = 0 or bounded new count
+  evaluator joined rows retained
+  no authority mutation
+  timer active/enabled
+
+then verify one natural timer cycle
+```
+
+Runtime documentation must record the exact receipt and natural-cycle result.
