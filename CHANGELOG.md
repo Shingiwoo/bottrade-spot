@@ -1,3 +1,10 @@
+## 2026-10-06 — Capital Rotation V1 cutover staging dependency fix
+
+- Fixed the Capital Rotation root cutover predeploy regression to stage the complete exact-SHA Git tree instead of only Capital Rotation/test/web paths.
+- The prior root attempt failed safely before APP or presentation mutation because pytest could not import shared Spot V4 dependencies (screener_v33.config, Major-Mover, and Sonar modules) from the partial stage.
+- Added a regression guard requiring full exact-SHA staging; targeted source validation is 86 PASS / 1 SKIP.
+- Trading authority remains unchanged: research/shadow only, no READY/PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-10-06 — Capital Rotation V1 shadow backend activation
 
 - Added Binance Spot Capital Rotation V1 as a research/shadow layer: resumable historical store, causal 4×30D memory, sector map, `ROTATION_POTENTIAL`, `IGNITION_NOW`, confidence/penalty state, causal replay, targeted fixture validation, and forward transition telemetry.
