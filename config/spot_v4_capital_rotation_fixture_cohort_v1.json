@@ -1,0 +1,105 @@
+{
+  "model": "SPOT_V4_CAPITAL_ROTATION_FIXTURE_COHORT_V1",
+  "schema_version": "1.0.0",
+  "selection_mode": "OUTCOME_SELECTED_FIXTURE_ONLY_NOT_HOLDOUT",
+  "source_note": "Historical fixture windows selected for deep case-study validation only. They must not tune holdout thresholds or create entry authority.",
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "fixtures": [
+    {
+      "symbol": "ONEUSDT",
+      "fixture_class": "REVERSAL_TO_MAJOR_MOVER",
+      "reference_at": "2026-09-16T21:00:00Z"
+    },
+    {
+      "symbol": "MOVRUSDT",
+      "fixture_class": "REVERSAL_TO_MAJOR_MOVER",
+      "reference_at": "2026-04-14T20:00:00Z"
+    },
+    {
+      "symbol": "SYNUSDT",
+      "fixture_class": "REVERSAL_TO_MAJOR_MOVER",
+      "reference_at": "2026-06-17T10:00:00Z"
+    },
+    {
+      "symbol": "GLMRUSDT",
+      "fixture_class": "REVERSAL_TO_MAJOR_MOVER",
+      "reference_at": "2026-04-14T14:00:00Z"
+    },
+    {
+      "symbol": "GTCUSDT",
+      "fixture_class": "REVERSAL_TO_MAJOR_MOVER",
+      "reference_at": "2026-05-08T20:00:00Z"
+    },
+    {
+      "symbol": "LSKUSDT",
+      "fixture_class": "BUILDING_TO_MAJOR_MOVER",
+      "reference_at": "2026-09-10T12:00:00Z"
+    },
+    {
+      "symbol": "RAYUSDT",
+      "fixture_class": "BUILDING_TO_MAJOR_MOVER",
+      "reference_at": "2026-09-04T14:00:00Z"
+    },
+    {
+      "symbol": "NEARUSDT",
+      "fixture_class": "BUILDING_TO_MAJOR_MOVER",
+      "reference_at": "2025-11-05T11:00:00Z"
+    },
+    {
+      "symbol": "NILUSDT",
+      "fixture_class": "BUILDING_TO_MAJOR_MOVER",
+      "reference_at": "2026-05-04T23:00:00Z"
+    },
+    {
+      "symbol": "KMNOUSDT",
+      "fixture_class": "BUILDING_TO_MAJOR_MOVER",
+      "reference_at": "2025-09-16T10:00:00Z"
+    },
+    {
+      "symbol": "APTUSDT",
+      "fixture_class": "ROTATION_WATCH_REFERENCE",
+      "reference_at": "2026-09-16T15:00:00Z"
+    },
+    {
+      "symbol": "OPUSDT",
+      "fixture_class": "ROTATION_WATCH_REFERENCE",
+      "reference_at": "2026-08-19T04:00:00Z"
+    },
+    {
+      "symbol": "UNIUSDT",
+      "fixture_class": "ROTATION_WATCH_REFERENCE",
+      "reference_at": "2025-11-09T03:00:00Z"
+    },
+    {
+      "symbol": "TAOUSDT",
+      "fixture_class": "ROTATION_WATCH_REFERENCE",
+      "reference_at": "2025-10-12T01:00:00Z"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "fixture_class": "ROTATION_WATCH_REFERENCE",
+      "reference_at": "2026-09-18T00:00:00Z"
+    },
+    {
+      "symbol": "RENDERUSDT",
+      "fixture_class": "ROTATION_WATCH_REFERENCE",
+      "reference_at": "2026-01-03T11:00:00Z"
+    },
+    {
+      "symbol": "DOTUSDT",
+      "fixture_class": "ROTATION_WATCH_REFERENCE",
+      "reference_at": "2026-02-24T13:00:00Z"
+    },
+    {
+      "symbol": "ZKUSDT",
+      "fixture_class": "ROTATION_WATCH_REFERENCE",
+      "reference_at": "2025-10-30T19:00:00Z"
+    },
+    {
+      "symbol": "QNTUSDT",
+      "fixture_class": "ADDITIONAL_OBSERVATION",
+      "reference_at": "2026-09-25T00:00:00Z"
+    }
+  ]
+}

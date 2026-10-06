@@ -1,3 +1,21 @@
+## 2026-10-06 — Capital Rotation V1 cutover staging dependency fix
+
+- Fixed the Capital Rotation root cutover predeploy regression to stage the complete exact-SHA Git tree instead of only Capital Rotation/test/web paths.
+- The prior root attempt failed safely before APP or presentation mutation because pytest could not import shared Spot V4 dependencies (screener_v33.config, Major-Mover, and Sonar modules) from the partial stage.
+- Added a regression guard requiring full exact-SHA staging; targeted source validation is 86 PASS / 1 SKIP.
+- Trading authority remains unchanged: research/shadow only, no READY/PAPER/Telegram/BE/LIVE mutation.
+
+## 2026-10-06 — Capital Rotation V1 shadow backend activation
+
+- Added Binance Spot Capital Rotation V1 as a research/shadow layer: resumable historical store, causal 4×30D memory, sector map, `ROTATION_POTENTIAL`, `IGNITION_NOW`, confidence/penalty state, causal replay, targeted fixture validation, and forward transition telemetry.
+- Historical store covered 604 discovered USDT symbols on 1H+1D with 1,208/1,208 tasks PASS and zero task failures; missing pre-listing/delisted archive periods remain explicit provenance gaps rather than synthesized history.
+- Primary replay covered 2026-01-01 through 2026-10-05 with no-lookahead PASS and no future-outcome feedback into scoring.
+- Targeted research depth covered 19 named fixtures on 5M+15M; fixture results remain explicitly outcome-selected case studies and are not holdout evidence.
+- Independent mature holdout remained not promotable: +5%/72h hit rate about 61%, +10% about 46%, +20% about 24%, with promotion blocked by non-exhaustive taxonomy, missing historical live-ignition Tier-B evidence, and insufficient forward-shadow history.
+- Deployed the shadow backend at exact runtime source SHA `66dcdae53a985991277a5a367ebf66f4fad1022b`; runtime Capital Rotation app blobs were 16/16 parity and the existing Canonical Signal Dev Paper timer naturally refreshed transition telemetry.
+- No new scheduler was added. READY, PAPER settlement, canonical Telegram, BE, and LIVE order authority remain unchanged; Capital Rotation has `DECISION_AUTHORITY=NONE` and `EXECUTION_EFFECT=NONE`.
+- Capital Rotation UI/API code passed isolated HTTP acceptance against real shadow data, but production presentation cutover was intentionally not forced because SentinelX exposes the presentation release tree read-only.
+
 ## 2026-10-06 — Telegram lifecycle semantics VNext production closeout
 
 - Closed production rollout for PR #835 at exact merge SHA `613481d775cc82382cacc448ae4098aa40b9bfe7`.

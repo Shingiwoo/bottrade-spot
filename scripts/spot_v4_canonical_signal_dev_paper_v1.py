@@ -2458,6 +2458,81 @@ def _run_sonar_entry_decision_sidecar() -> dict[str, Any]:
         }
 
 
+def _run_capital_rotation_shadow_sidecar() -> dict[str, Any]:
+    """Refresh Capital Rotation research/UI state and append transition telemetry.
+
+    This sidecar is strictly non-authoritative. It consumes existing Micro
+    Sonar / Unified Attention / Major-Mover evidence plus frozen historical
+    memory and may only write research artifacts.
+    """
+    runtime_root = APP_ROOT.parent
+    script = APP_ROOT / "scripts" / "spot_v4_capital_rotation_shadow_v1.py"
+    memory = (
+        Path("/mnt/bottrade-data")
+        / "market"
+        / "binance"
+        / "spot"
+        / "capital_rotation_v1"
+        / "memory"
+        / "latest.json"
+    )
+    if not script.is_file() or not memory.is_file():
+        return {
+            "status": "SKIP_SOURCE_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--runtime-root",
+                str(runtime_root),
+                "--data-root",
+                "/mnt/bottrade-data",
+                "--state-root",
+                str(runtime_root / "research" / "spot_v4_capital_rotation_v1"),
+            ],
+            cwd=str(APP_ROOT),
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-2200:],
+            "stderr_tail": (proc.stderr or "")[-1800:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+
+
 SONAR_LARGE_STATE_SIDECAR_TIMEOUT_SECONDS = 8
 
 
@@ -2674,6 +2749,26 @@ def main() -> int:
     print(
         "SONAR_ENTRY_DECISION_SIDECAR="
         + json.dumps(entry_decision, ensure_ascii=False, sort_keys=True)
+    )
+
+    if sidecar.get("status") == "PASS" and major_mover_precursor.get("status") == "PASS":
+        capital_rotation_shadow = _run_capital_rotation_shadow_sidecar()
+    else:
+        capital_rotation_shadow = {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "micro_status": sidecar.get("status"),
+            "major_mover_precursor_status": major_mover_precursor.get("status"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    print(
+        "CAPITAL_ROTATION_SHADOW_SIDECAR="
+        + json.dumps(capital_rotation_shadow, ensure_ascii=False, sort_keys=True)
     )
 
     if entry_decision.get("status") == "PASS":
