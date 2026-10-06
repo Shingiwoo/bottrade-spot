@@ -86,11 +86,11 @@ import json,sys
 from pathlib import Path
 t2=json.loads(Path(sys.argv[1]).read_text())
 t3=json.loads(Path(sys.argv[2]).read_text())
-assert t2["counts"]["evidence_rows_accepted"]==121
+assert t2["counts"]["evidence_rows_accepted"]==113
 assert t2["counts"]["evidence_rows_rejected"]==0
-assert t2["counts"]["proposals"]==121
+assert t2["counts"]["proposals"]==113
 assert t2["counts"]["ambiguous_proposals"]==0
-assert t3["counts"]["reviewed_symbols"]==121
+assert t3["counts"]["reviewed_symbols"]==113
 assert t3["counts"]["review_rows_rejected"]==0
 assert t3["counts"]["unreviewed_proposals"]==0
 print("PREVIOUS_T2_PROPOSALS=113")
@@ -182,11 +182,11 @@ r={row["symbol"]:row for row in t3["accepted_reviews"]}
 
 assert expected <= set(p)
 assert expected <= set(r)
-assert t2["counts"]["evidence_rows_accepted"]==113
+assert t2["counts"]["evidence_rows_accepted"]==121
 assert t2["counts"]["evidence_rows_rejected"]==0
-assert t2["counts"]["proposals"]==113
+assert t2["counts"]["proposals"]==121
 assert t2["counts"]["ambiguous_proposals"]==0
-assert t3["counts"]["reviewed_symbols"]==113
+assert t3["counts"]["reviewed_symbols"]==121
 assert t3["counts"]["review_rows_rejected"]==0
 assert t3["counts"]["unreviewed_proposals"]==0
 assert all(p[s]["canonical_write"] is False for s in expected)
