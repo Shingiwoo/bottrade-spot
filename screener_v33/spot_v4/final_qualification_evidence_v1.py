@@ -20,12 +20,13 @@ from datetime import UTC, datetime
 import math
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.dual_invalidation_v1 import build_native_htf_invalidation_candidates
 from screener_v33.spot_v4.lane_native_compatibility_v1 import evaluate_lane_native_compatibility
 from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 ENTRY_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 
@@ -442,6 +443,7 @@ def _evidence_for_row(
         "feature_status": None,
         "facts_snapshot": None,
         "native_htf_structure": None,
+        "lane_native_invalidation_candidates": [],
         "identity_frozen": False,
         "identity_frozen_at": None,
         "identity_source_market_context_id": None,
@@ -502,6 +504,10 @@ def _evidence_for_row(
         as_of=as_of,
     )
     base["native_htf_structure"] = native_htf_structure
+    base["lane_native_invalidation_candidates"] = build_native_htf_invalidation_candidates(
+        native_htf_structure=native_htf_structure,
+        side=row.get("side"),
+    )
 
     matrix = evaluate_matrix(facts)
     matched = sorted(
@@ -622,6 +628,7 @@ def _freeze_verified_identity(
         "candidate_lane",
         "candidate_strategy_id",
         "lane_structure_compatibility",
+        "lane_native_invalidation_candidates",
         "profile_id",
         "primary_cell",
         "profile_confidence",
@@ -794,6 +801,7 @@ def build_qualification_evidence_registry(
         "risk_policy": "LANE_STRUCTURAL_RISK_CAP_RESEARCH_V1",
         "native_htf_structure_policy": "CAUSAL_1H_4H_D1_STRUCTURE_EVIDENCE_ONLY_V1",
         "native_htf_structure_decision_dependency": "MEDIUM_SWING_LANE_OWNER_GATE_ACTIVE_S3",
+        "dual_invalidation_candidate_policy": "NATIVE_HTF_BUFFERED_STRUCTURE_CANDIDATES_V1",
         "future_source_read": False,
         "outcome_source_read": False,
         "retrospective_join": False,
