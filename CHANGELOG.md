@@ -1,3 +1,14 @@
+## 2026-10-06 — Capital Rotation Candidate Detail V2
+
+- Reorganized Candidate Detail into Rotation Context, Live Confirmation, Structure, and Downstream Authority sections using existing producer fields only.
+- Preserved null semantics: missing live metrics remain unavailable instead of becoming zero/down.
+- Labeled historical `latest_close` as Memory Close with its source timestamp; the UI does not misrepresent it as current spot price.
+- Added Sonar/Micro/Major-Mover states, context age, flow evidence, price persistence, structure evidence, and downstream hint where available.
+- Fundamental Capital Attractor remains deferred until its evidence producer/contract exists.
+- Validation: targeted Detail/UI regression 20 PASS / 1 SKIP, runtime preview PASS, full Capital Rotation regression 102 PASS / 1 SKIP.
+- Root cutover predeploy testset now includes the Candidate Detail V2 regression.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or browser market-fetch authority change.
+
 ## 2026-10-06 — Capital Rotation cutover predeploy testset V2
 
 - Expanded the exact-SHA Capital Rotation root cutover TEST_RELS to include deploy guard regression, UI Correctness V2 regression, and Infrastructure taxonomy regression.

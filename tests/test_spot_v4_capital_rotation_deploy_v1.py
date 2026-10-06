@@ -63,8 +63,8 @@ def test_cutover_asset_regex_matches_current_capital_rotation_html():
     html = (ROOT / "spot_v4_web" / "static" / "capital-rotation.html").read_text(encoding="utf-8")
     pattern = r'(?:src|href)="(/static/capital-rotation\.(?:js|css)\?v=[^"]+)"'
     refs = re.findall(pattern, html)
-    assert "/static/capital-rotation.js?v=2" in refs
-    assert "/static/capital-rotation.css?v=2" in refs
+    assert "/static/capital-rotation.js?v=3" in refs
+    assert "/static/capital-rotation.css?v=3" in refs
     assert "capital-rotation\\\\." not in script
     assert "capital-rotation\\.(?:js|css)\\?v=" in script
 
@@ -74,6 +74,7 @@ def test_cutover_predeploy_includes_current_ui_and_taxonomy_regressions():
     for test_path in (
         "tests/test_spot_v4_capital_rotation_deploy_v1.py",
         "tests/test_spot_v4_capital_rotation_ui_correctness_v2.py",
+        "tests/test_spot_v4_capital_rotation_candidate_detail_v2.py",
         "tests/test_spot_v4_capital_rotation_taxonomy_infrastructure_v1.py",
     ):
         assert test_path in text
