@@ -1,3 +1,14 @@
+## 2026-10-06 — WOF-6 exact-SHA production cutover preparation
+
+- Added root-only exact-SHA WOF-6 cutover helper with Git provenance, immutable release parity, rollback, final Focused regression, natural observer acceptance and deployment receipt.
+- WOF-6 deploy scope is limited to spot_v4_web changes from WOF-4 and WOF-5 relative to the current production presentation; no unrelated presentation commit is included.
+- Added strict migration for legacy false WATCH-only FOCUSED_DATA_STALE rows identified by WATCH ONLY + null holder truth + WATCH_ONLY_HAS_NO_POSITION_TRUTH.
+- Added runtime acceptance for SPOT_FOCUSED_POSITIONS / CURRENT_MONITORED demand output and separated WATCH material event taxonomy.
+- Market Intelligence runtime remains intentionally unchanged; BE timers, READY, PAPER, canonical Telegram and LIVE order authority remain unchanged.
+- Source validation: WOF-6 contract 9/9 PASS; full Focused + WOF-6 regression 161/161 PASS.
+- Root cutover remains pending; WOF-6 is not complete until exact merged SHA receipt and post-deploy closeout are verified.
+
+
 ## 2026-10-06 — Global Taxonomy V2 T3 review layer
 
 - Added a review-only T3 layer for ambiguous and multi-sector T2 proposals.
