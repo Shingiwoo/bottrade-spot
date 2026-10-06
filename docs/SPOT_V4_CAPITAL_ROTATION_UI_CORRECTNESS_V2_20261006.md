@@ -126,3 +126,18 @@ The cutover HTTP acceptance was repaired to discover the Capital Rotation JS/CSS
 Corrected Step 11 preview reproduction: PASS against real shadow runtime data.
 
 Full Capital Rotation regression after the acceptance repair: 92 PASS / 1 SKIP.
+
+## Asset-discovery regex hotfix
+
+The second root cutover attempt reached Step 11 and returned `AssertionError: []` because the new asset-discovery regex was double-escaped inside the Python raw string.
+
+The pattern was corrected from double escapes to the actual regex required for HTML asset references. A new executable regression applies the exact pattern to the checked-in Capital Rotation HTML and requires both:
+
+- `/static/capital-rotation.css?v=2`
+- `/static/capital-rotation.js?v=2`
+
+Regex runtime reproduction: PASS.
+
+Full Capital Rotation regression after the regex repair: 93 PASS / 1 SKIP.
+
+The failed attempt again auto-rolled back APP and presentation before leaving production changed.

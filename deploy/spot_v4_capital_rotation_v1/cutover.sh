@@ -338,7 +338,7 @@ assert "Global Taxonomy" in html
 # that the HTML points to the Capital Rotation assets and that those exact
 # served assets preserve the UI correctness contract.
 import re
-asset_refs=re.findall(r'(?:src|href)="(/static/capital-rotation\\.(?:js|css)\\?v=[^"]+)"',html)
+asset_refs=re.findall(r'(?:src|href)="(/static/capital-rotation\.(?:js|css)\?v=[^"]+)"',html)
 js_ref=next((x for x in asset_refs if "capital-rotation.js?v=" in x),None)
 css_ref=next((x for x in asset_refs if "capital-rotation.css?v=" in x),None)
 assert js_ref,asset_refs
