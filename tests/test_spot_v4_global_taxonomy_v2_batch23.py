@@ -9,16 +9,16 @@ from scripts.spot_v4_global_taxonomy_v2_merge_review_batch import merge_rows as 
 ROOT=Path(__file__).resolve().parents[1]
 BATCHES=tuple(range(1,24))
 FRAMEWORK=ROOT/"config"/"spot_v4_global_taxonomy_v2_sector_framework.json"
-EXPECTED={"SOLUSDT","DYMUSDT","SCRUSDT","SAGAUSDT","RENDERUSDT","NMRUSDT","QKCUSDT","DOGEUSDT"}
+EXPECTED={"GLMRUSDT","XTZUSDT","XRPUSDT","UNIUSDT","STGUSDT","TAOUSDT","LUNAUSDT","SUNUSDT"}
 EXPECTED_SOURCES={
-"SOLUSDT":"https://solana.com/docs/core",
-"DYMUSDT":"https://docs.dymension.xyz/",
-"SCRUSDT":"https://docs.scroll.io/en/developers/building-on-scroll/",
-"SAGAUSDT":"https://www.saga.xyz/innovators/nepla",
-"RENDERUSDT":"https://rendernetwork.com/participate-compute-clients",
-"NMRUSDT":"https://docs.numer.ai/",
-"QKCUSDT":"https://docs.quarkchain.io/",
-"DOGEUSDT":"https://dogecoin.com/",
+"GLMRUSDT":"https://docs.moonbeam.network/builders/get-started/quick-start/",
+"XTZUSDT":"https://docs.tezos.com/overview",
+"XRPUSDT":"https://xrpl.org/docs/introduction/what-is-the-xrp-ledger",
+"UNIUSDT":"https://developers.uniswap.org/docs",
+"STGUSDT":"https://docs.stargate.finance/introduction/overview",
+"TAOUSDT":"https://www.bittensor.com/docs",
+"LUNAUSDT":"https://docs.terra.money/",
+"SUNUSDT":"https://docs.sun.io/get-started/overview/",
 }
 def _path(kind,b):
     date="20261006" if b<=15 else "20261007"
