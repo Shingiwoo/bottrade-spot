@@ -1,11 +1,11 @@
 {
   "model": "SPOT_V4_CAPITAL_ROTATION_SECTOR_TAXONOMY_V1",
   "schema_version": "1.0.0",
-  "taxonomy_version": "SOP_V1_1_SEED_20261006",
+  "taxonomy_version": "SOP_V1_1_PLUS_INFRA_20261006",
   "taxonomy_mode": "RETROSPECTIVE_STATIC",
-  "status": "PARTIAL_CURATED_SEED",
-  "source_document": "docs/SOP_CRYPTO_CAPITAL_ROTATION_V1_1.md#15-sector-leader--follower-relationship",
-  "source_policy": "ONLY_MEMBERSHIPS_EXPLICITLY_DOCUMENTED_IN_CANONICAL_SOP_SEED",
+  "status": "PARTIAL_CURATED_SEED_PLUS_APPROVED_INFRA",
+  "source_document": "docs/SPOT_V4_CAPITAL_ROTATION_SECTOR_TAXONOMY_V1_2_20261006.md",
+  "source_policy": "ONLY_MEMBERSHIPS_EXPLICITLY_DOCUMENTED_IN_CANONICAL_SOP_SEED_OR_APPROVED_CAPITAL_ROTATION_REQUIREMENT",
   "exhaustive": false,
   "decision_authority": "NONE",
   "execution_effect": "NONE",
@@ -48,6 +48,19 @@
         "ORCA",
         "AAVE",
         "UNI"
+      ]
+    },
+    "INFRASTRUCTURE": {
+      "label": "Infrastructure / Web3 Infra",
+      "symbols": [
+        "QNT",
+        "GTC",
+        "ZRO",
+        "SYN",
+        "GRT",
+        "FLUX",
+        "VTHO",
+        "AR"
       ]
     }
   }
