@@ -8,11 +8,21 @@ from screener_v33.spot_v4.lane_native_compatibility_v1 import (
 from tests.test_spot_v4_final_qualification_evidence_v1 import _build
 
 
-def _tf(*, high="HH", low="HL", bias="BULLISH", direction="BULLISH", kind="BOS"):
+def _tf(
+    *,
+    high="HH",
+    low="HL",
+    bias="BULLISH",
+    direction="BULLISH",
+    kind="BOS",
+    long_invalid=97.0,
+    short_invalid=103.0,
+):
     return {
         "status": "PASS",
         "available": True,
         "causal_boundary_verified": True,
+        "closed_bar_cutoff": "2026-09-22T11:45:00Z",
         "structure": {
             "latest_high_label": high,
             "latest_low_label": low,
@@ -21,7 +31,20 @@ def _tf(*, high="HH", low="HL", bias="BULLISH", direction="BULLISH", kind="BOS")
                 "direction": direction,
                 "kind": kind,
                 "level": 100.0,
+                "event_at": "2026-09-22T11:30:00Z",
             },
+        },
+        "support_demand": {
+            "nearest_support": {
+                "origin_at": "2026-09-22T10:00:00Z",
+                "available_at": "2026-09-22T10:15:00Z",
+            },
+            "nearest_resistance": {
+                "origin_at": "2026-09-22T10:00:00Z",
+                "available_at": "2026-09-22T10:15:00Z",
+            },
+            "structural_invalid_long": long_invalid,
+            "structural_invalid_short": short_invalid,
         },
     }
 
@@ -136,6 +159,15 @@ def test_medium_candidate_is_promoted_only_after_native_htf_pass():
     assert row["causal_identity_verified"] is True
     assert row["evidence_status"] == "IDENTITY_EVIDENCE_VERIFIED"
     assert row["lane_structure_compatibility"]["status"] == "PASS"
+    assert [item["timeframe"] for item in row["lane_native_invalidation_candidates"]] == [
+        "1h",
+        "4h",
+        "1d",
+    ]
+    assert all(
+        item["provenance"] == "S2_NATIVE_HTF_SNR_BUFFERED_STRUCTURE"
+        for item in row["lane_native_invalidation_candidates"]
+    )
     assert "LANE_NATIVE_HTF_COMPATIBILITY_PASS" in row["reason_codes"]
 
 
