@@ -1,3 +1,15 @@
+## 2026-10-06 — Global Taxonomy V2 T3 review layer
+
+- Added a review-only T3 layer for ambiguous and multi-sector T2 proposals.
+- Review actions are explicit: ACCEPT_PROPOSAL, SELECT_PRIMARY, ACCEPT_EXCLUSION, REJECT_PROPOSAL, and NEED_MORE_EVIDENCE.
+- Selected sectors/exclusions must already exist in T2 evidence; T3 cannot invent new classifications during review.
+- Ambiguous proposals cannot use generic ACCEPT_PROPOSAL and require explicit reviewed selection.
+- All accepted reviews remain canonical_write=false and taxonomy_confidence=null; T4/T5 remain responsible for canonical PRIMARY/SECONDARY and exclusion semantics.
+- Current runtime baseline correctly emits 0 reviews because T2 currently has 0 proposals.
+- Added a research-only exact-SHA cutover preserving review_input.jsonl with no Web/Paper/scheduler changes.
+- Validation: T3 targeted regression 16 PASS, runtime preview PASS, and full Capital Rotation + T3 suite 134 PASS / 1 SKIP.
+- No Capital Rotation scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or execution authority change.
+
 ## 2026-10-06 — WOF-5 WATCH_ONLY Live Alert and UI semantics
 
 - Separated WATCH_ONLY material-event taxonomy from existing-holder FPI-8 events.
