@@ -59,7 +59,7 @@ def test_batch14_reviews_match():
     assert {r["symbol"] for r in rows}==EXPECTED
     assert all(r["action"]=="ACCEPT_PROPOSAL" for r in rows)
 
-def test_batches_01_through_13_builds_113_reviewed_noncanonical():
+def test_batches_01_through_14_builds_113_reviewed_noncanonical():
     e=_merged("evidence"); rr=_merged("review")
     assert len(e)==113 and len(rr)==113
     fw=json.loads(FRAMEWORK.read_text())
