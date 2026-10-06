@@ -1,0 +1,501 @@
+{
+  "be_mutation": false,
+  "cases": [
+    {
+      "assessment_only": {
+        "historical_highest_tp_hit": 0,
+        "historical_mae_pct": -0.6688963210702347,
+        "historical_mfe_pct": 2.954292084726864,
+        "historical_terminal": "OPEN",
+        "used_for_decision": false
+      },
+      "case_id": "MEDIUM_HEALTHY_ATOM_807",
+      "evidence_tier": "A_EXACT_CAUSAL_ENTRY_REPLAY",
+      "execution_invalidation": {
+        "note": "S7 replay selected lower-timeframe structural execution geometry; S4 current contract separates this from parent thesis invalidation.",
+        "price": 1.773,
+        "timeframe": "15m"
+      },
+      "future_leak_free": true,
+      "healthy_control": true,
+      "new_entry_decision": "READY_THROUGH_ENTRY_QUALITY__S7_S8_CONTRACT_CONTROL",
+      "new_lane": "MEDIUM",
+      "old_entry_decision": "READY",
+      "old_lane": "MEDIUM",
+      "parent_thesis_state": "ELIGIBLE_FOR_S5_PARENT_CREATION",
+      "pre_foundation_replay_decision": "READY",
+      "reason_code_delta": {
+        "current_foundation": [
+          "SUPPORT_SAFE_INVALIDATION",
+          "BREAKOUT_RETEST_ACCEPTED",
+          "15M_ENTRY_STRUCTURE_ACCEPTED",
+          "MIXED_CONFIRMATION_CAUTION_ALLOWED",
+          "NO_UNEXPLAINED_ENTRY_QUALITY_COLLAPSE"
+        ],
+        "old": [
+          "READY"
+        ],
+        "pre_foundation": [
+          "READY"
+        ]
+      },
+      "reentry_eligibility": "N/A_BEFORE_EXECUTION",
+      "source_parity_pass": true,
+      "symbol": "ATOMUSDT",
+      "target_exit_source": "NOT_REPLAYED_IN_ENTRY_QUALITY_SOURCE__S8_CONTRACT_TESTED_SEPARATELY",
+      "thesis_invalidation": {
+        "authority": "CURRENT_S4_DUAL_INVALIDATION_CONTRACT",
+        "exact_historical_anchor_reconstructed_in_this_source": false,
+        "lane_timeframes": [
+          "1h",
+          "4h"
+        ]
+      }
+    },
+    {
+      "assessment_only": {
+        "historical_highest_tp_hit": 0,
+        "historical_mae_pct": -2.064516129032264,
+        "historical_mfe_pct": 0.3870967741935416,
+        "historical_terminal": "INVALID",
+        "used_for_decision": false
+      },
+      "case_id": "SWING_BAD_ENTRY_PHA_803",
+      "evidence_tier": "A_EXACT_CAUSAL_ENTRY_REPLAY",
+      "execution_invalidation": {
+        "note": "S7 replay selected lower-timeframe structural execution geometry; S4 current contract separates this from parent thesis invalidation.",
+        "price": null,
+        "timeframe": null
+      },
+      "future_leak_free": true,
+      "healthy_control": false,
+      "new_entry_decision": "WAIT_15M_RESET",
+      "new_lane": "SWING",
+      "old_entry_decision": "READY",
+      "old_lane": "SWING",
+      "parent_thesis_state": "NOT_CREATED_ENTRY_BLOCKED",
+      "pre_foundation_replay_decision": "WAIT_INVALIDATION_AUTHORITY",
+      "reason_code_delta": {
+        "current_foundation": [
+          "SWING_PARENT_REQUIRES_LANE_NATIVE_HTF",
+          "15M_STRUCTURE_RESET_REQUIRED",
+          "FLOW_RS_DETERIORATION"
+        ],
+        "old": [
+          "READY"
+        ],
+        "pre_foundation": [
+          "LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING"
+        ]
+      },
+      "reentry_eligibility": "N/A_BEFORE_EXECUTION",
+      "source_parity_pass": true,
+      "symbol": "PHAUSDT",
+      "target_exit_source": "NOT_REPLAYED_IN_ENTRY_QUALITY_SOURCE__S8_CONTRACT_TESTED_SEPARATELY",
+      "thesis_invalidation": {
+        "authority": "CURRENT_S4_DUAL_INVALIDATION_CONTRACT",
+        "exact_historical_anchor_reconstructed_in_this_source": false,
+        "lane_timeframes": [
+          "4h",
+          "1d"
+        ]
+      }
+    },
+    {
+      "assessment_only": {
+        "historical_highest_tp_hit": 0,
+        "historical_mae_pct": -0.9835479256080223,
+        "historical_mfe_pct": 0.05364806866952199,
+        "historical_terminal": "INVALID",
+        "used_for_decision": false
+      },
+      "case_id": "SWING_BAD_ENTRY_RLC_806",
+      "evidence_tier": "A_EXACT_CAUSAL_ENTRY_REPLAY",
+      "execution_invalidation": {
+        "note": "S7 replay selected lower-timeframe structural execution geometry; S4 current contract separates this from parent thesis invalidation.",
+        "price": null,
+        "timeframe": null
+      },
+      "future_leak_free": true,
+      "healthy_control": false,
+      "new_entry_decision": "WAIT_5M_MICRO_EXECUTION",
+      "new_lane": "SWING",
+      "old_entry_decision": "READY",
+      "old_lane": "SWING",
+      "parent_thesis_state": "NOT_CREATED_ENTRY_BLOCKED",
+      "pre_foundation_replay_decision": "WAIT_INVALIDATION_AUTHORITY",
+      "reason_code_delta": {
+        "current_foundation": [
+          "SWING_PARENT_REQUIRES_LANE_NATIVE_HTF",
+          "5M_EXPLICIT_BEARISH_STRUCTURE_BLOCKS_CHILD_NOT_PARENT",
+          "WAIT_COOLING",
+          "ADMISSION_ACTIVE_RESISTANCE"
+        ],
+        "old": [
+          "READY"
+        ],
+        "pre_foundation": [
+          "LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING"
+        ]
+      },
+      "reentry_eligibility": "N/A_BEFORE_EXECUTION",
+      "source_parity_pass": true,
+      "symbol": "RLCUSDT",
+      "target_exit_source": "NOT_REPLAYED_IN_ENTRY_QUALITY_SOURCE__S8_CONTRACT_TESTED_SEPARATELY",
+      "thesis_invalidation": {
+        "authority": "CURRENT_S4_DUAL_INVALIDATION_CONTRACT",
+        "exact_historical_anchor_reconstructed_in_this_source": false,
+        "lane_timeframes": [
+          "4h",
+          "1d"
+        ]
+      }
+    },
+    {
+      "assessment_only": {
+        "g2_highest_tp_hit": 4,
+        "g2_mfe_pct": 17.2514619883041,
+        "used_for_decision": false
+      },
+      "case_id": "SWING_ALICE_FRESH_REQUALIFICATION",
+      "evidence_tier": "B_LIFECYCLE_FORENSIC",
+      "execution_invalidation": {
+        "g1": {
+          "invalid_at": "2026-10-01T17:41:00Z",
+          "price": 0.2011,
+          "timeframe": "5m"
+        },
+        "g2": {
+          "price": 0.2019,
+          "timeframe": "5m"
+        }
+      },
+      "future_leak_free": true,
+      "new_entry_decision": "G1_EXECUTION_FAILED_WAIT_REENTRY__G2_FRESH_CHILD_REENTRY_ACCEPTED",
+      "new_lane": "SWING",
+      "old_entry_decision": "READY_G1_THEN_5M_INVALID__LATER_INDEPENDENT_READY_G2",
+      "old_lane": "SWING",
+      "parent_thesis_state": "EXECUTION_FAILED_WAIT_REENTRY__THEN_ACTIVE_WITH_FRESH_G2",
+      "reason_code_delta": {
+        "current_foundation": [
+          "CHILD_EXECUTION_FAILED_PARENT_THESIS_PRESERVED",
+          "FRESH_GENERATION_REQUIRED_FOR_REENTRY",
+          "FRESH_CHILD_EXECUTION_REENTRY_ACCEPTED"
+        ],
+        "old": [
+          "5M_INVALID_COULD_END_SIGNAL"
+        ]
+      },
+      "reentry_eligibility": "TRUE_ONLY_WITH_FRESH_GENERATION",
+      "symbol": "ALICEUSDT",
+      "target_exit_source": "FULL_TP1_V1",
+      "thesis_invalidation": {
+        "authority": [
+          "4h",
+          "1d"
+        ],
+        "g1_runtime_invalid_state": "NOT_CONFIRMED_BROKEN"
+      }
+    },
+    {
+      "assessment_only": {
+        "max_return_7d_from_original_entry_pct": -6.29,
+        "used_for_decision": false
+      },
+      "case_id": "SWING_LSK_TRUE_LATER_THESIS_FAILURE",
+      "evidence_tier": "B_LIFECYCLE_FORENSIC",
+      "execution_invalidation": {
+        "invalid_at": "2026-09-26T20:58:00Z",
+        "price": 0.3596,
+        "timeframe": "5m"
+      },
+      "future_leak_free": true,
+      "new_entry_decision": "EXECUTION_FAILED_WAIT_REENTRY__THEN_PARENT_INVALID_AFTER_HTF_BREAK",
+      "new_lane": "SWING",
+      "old_entry_decision": "READY_THEN_5M_INVALID",
+      "old_lane": "SWING",
+      "parent_thesis_state": "INVALID_AFTER_LATER_HTF_CONFIRMATION",
+      "reason_code_delta": {
+        "current_foundation": [
+          "EXECUTION_FAILURE_NOT_AUTOMATIC_THESIS_FAILURE",
+          "LANE_NATIVE_PARENT_THESIS_INVALIDATED_LATER",
+          "NO_REENTRY_FROM_TERMINAL_PARENT_THESIS"
+        ],
+        "old": [
+          "5M_INVALID_SIGNAL_TERMINAL"
+        ]
+      },
+      "reentry_eligibility": "FALSE_AFTER_PARENT_INVALID",
+      "symbol": "LSKUSDT",
+      "target_exit_source": "FULL_TP1_V1",
+      "thesis_invalidation": {
+        "at_execution_invalid": "NO_4H_D1_THESIS_BREAK_CONFIRMED",
+        "authority": [
+          "4h",
+          "1d"
+        ],
+        "later": "4H_BREAK_THEN_D1_BREAK"
+      }
+    },
+    {
+      "assessment_only": {
+        "max_return_7d_from_original_entry_pct": 27.92,
+        "used_for_decision": false
+      },
+      "case_id": "SWING_ACE_SL_FIRST_LATER_RECOVERY",
+      "evidence_tier": "B_LIFECYCLE_FORENSIC",
+      "execution_invalidation": {
+        "price": 0.1835,
+        "timeframe": "5m"
+      },
+      "future_leak_free": true,
+      "new_entry_decision": "EXECUTION_FAILED_WAIT_REENTRY",
+      "new_lane": "SWING",
+      "old_entry_decision": "READY_THEN_5M_INVALID",
+      "old_lane": "SWING",
+      "parent_thesis_state": "EXECUTION_FAILED_WAIT_REENTRY",
+      "reason_code_delta": {
+        "current_foundation": [
+          "EXECUTION_FAILURE_NOT_AUTOMATIC_THESIS_FAILURE",
+          "FRESH_GENERATION_REQUIRED_FOR_REENTRY"
+        ],
+        "old": [
+          "SL_FIRST_TERMINAL"
+        ]
+      },
+      "reentry_eligibility": "TRUE_IF_FRESH_GENERATION_AND_CURRENT_HTF_REVALIDATES",
+      "symbol": "ACEUSDT",
+      "target_exit_source": "NOT_REPLAYED__LIFECYCLE_EVIDENCE_ONLY",
+      "thesis_invalidation": {
+        "at_execution_invalid": "NO_4H_D1_THESIS_BREAK_CONFIRMED",
+        "authority": [
+          "4h",
+          "1d"
+        ]
+      }
+    },
+    {
+      "assessment_only": {
+        "closed_15m_rows": 191,
+        "minutes_to_invalid": 14.63,
+        "post_invalid_48h_max_return_from_entry_pct": 16.558966,
+        "post_invalid_high": 0.08658,
+        "used_for_decision": false
+      },
+      "case_id": "MEDIUM_FAST_SL_SEI",
+      "evidence_tier": "C_MEDIUM_POST_INVALID_ASSESSMENT",
+      "execution_invalidation": {
+        "invalid_at": "2026-09-26T17:04:00Z",
+        "price": 0.07381,
+        "timeframe": "5m"
+      },
+      "future_leak_free": true,
+      "new_entry_decision": "EXECUTION_FAILURE_REQUIRES_1H_4H_PARENT_REVALIDATION__NO_STALE_REUSE",
+      "new_lane": "MEDIUM",
+      "old_entry_decision": "READY_THEN_5M_INVALID",
+      "old_lane": "MEDIUM",
+      "parent_thesis_state": "CANNOT_INFER_INVALID_FROM_5M_STOP_ALONE",
+      "reason_code_delta": {
+        "current_foundation": [
+          "EXECUTION_FAILURE_SEPARATE_FROM_PARENT_THESIS",
+          "FRESH_GENERATION_REQUIRED_FOR_REENTRY",
+          "HTF_REVALIDATION_REQUIRED"
+        ],
+        "old": [
+          "5M_INVALID_SIGNAL_TERMINAL"
+        ]
+      },
+      "reentry_eligibility": "REQUIRES_FRESH_GENERATION_PLUS_CURRENT_HTF_HEALTH",
+      "symbol": "SEIUSDT",
+      "target_exit_source": "FULL_TP1_V1",
+      "thesis_invalidation": {
+        "authority": [
+          "1h",
+          "4h"
+        ],
+        "exact_decision_time_anchor_reconstructed": false
+      }
+    },
+    {
+      "assessment_only": {
+        "closed_15m_rows": 191,
+        "minutes_to_invalid": 20.34,
+        "post_invalid_48h_max_return_from_entry_pct": 21.224871,
+        "post_invalid_high": 0.05186,
+        "used_for_decision": false
+      },
+      "case_id": "MEDIUM_FAST_SL_KMNO",
+      "evidence_tier": "C_MEDIUM_POST_INVALID_ASSESSMENT",
+      "execution_invalidation": {
+        "invalid_at": "2026-09-26T06:01:00Z",
+        "price": 0.04268,
+        "timeframe": "5m"
+      },
+      "future_leak_free": true,
+      "new_entry_decision": "EXECUTION_FAILURE_REQUIRES_1H_4H_PARENT_REVALIDATION__NO_STALE_REUSE",
+      "new_lane": "MEDIUM",
+      "old_entry_decision": "READY_THEN_5M_INVALID",
+      "old_lane": "MEDIUM",
+      "parent_thesis_state": "CANNOT_INFER_INVALID_FROM_5M_STOP_ALONE",
+      "reason_code_delta": {
+        "current_foundation": [
+          "EXECUTION_FAILURE_SEPARATE_FROM_PARENT_THESIS",
+          "FRESH_GENERATION_REQUIRED_FOR_REENTRY",
+          "HTF_REVALIDATION_REQUIRED"
+        ],
+        "old": [
+          "5M_INVALID_SIGNAL_TERMINAL"
+        ]
+      },
+      "reentry_eligibility": "REQUIRES_FRESH_GENERATION_PLUS_CURRENT_HTF_HEALTH",
+      "symbol": "KMNOUSDT",
+      "target_exit_source": "FULL_TP1_V1",
+      "thesis_invalidation": {
+        "authority": [
+          "1h",
+          "4h"
+        ],
+        "exact_decision_time_anchor_reconstructed": false
+      }
+    },
+    {
+      "assessment_only": {
+        "closed_15m_rows": 191,
+        "minutes_to_invalid": 66.32,
+        "post_invalid_48h_max_return_from_entry_pct": 39.15637,
+        "post_invalid_high": 0.003266,
+        "used_for_decision": false
+      },
+      "case_id": "MEDIUM_FAST_SL_NOM",
+      "evidence_tier": "C_MEDIUM_POST_INVALID_ASSESSMENT",
+      "execution_invalidation": {
+        "invalid_at": "2026-10-01T01:52:00Z",
+        "price": 0.002319,
+        "timeframe": "5m"
+      },
+      "future_leak_free": true,
+      "new_entry_decision": "EXECUTION_FAILURE_REQUIRES_1H_4H_PARENT_REVALIDATION__NO_STALE_REUSE",
+      "new_lane": "MEDIUM",
+      "old_entry_decision": "READY_THEN_5M_INVALID",
+      "old_lane": "MEDIUM",
+      "parent_thesis_state": "CANNOT_INFER_INVALID_FROM_5M_STOP_ALONE",
+      "reason_code_delta": {
+        "current_foundation": [
+          "EXECUTION_FAILURE_SEPARATE_FROM_PARENT_THESIS",
+          "FRESH_GENERATION_REQUIRED_FOR_REENTRY",
+          "HTF_REVALIDATION_REQUIRED"
+        ],
+        "old": [
+          "5M_INVALID_SIGNAL_TERMINAL"
+        ]
+      },
+      "reentry_eligibility": "REQUIRES_FRESH_GENERATION_PLUS_CURRENT_HTF_HEALTH",
+      "symbol": "NOMUSDT",
+      "target_exit_source": "FULL_TP1_V1",
+      "thesis_invalidation": {
+        "authority": [
+          "1h",
+          "4h"
+        ],
+        "exact_decision_time_anchor_reconstructed": false
+      }
+    },
+    {
+      "assessment_only": {
+        "highest_tp_hit": 10,
+        "mfe_pct": 51.25308859865869,
+        "used_for_decision": false
+      },
+      "case_id": "SWING_TP_FIRST_QNT_OUTCOME_CONTROL",
+      "evidence_tier": "D_TARGET_OUTCOME_CONTROL",
+      "execution_invalidation": {
+        "price": 83.36,
+        "timeframe": "5m"
+      },
+      "future_leak_free": true,
+      "new_entry_decision": "NOT_RECOMPUTED__OUTCOME_CONTROL_ONLY",
+      "new_lane": "SWING",
+      "old_entry_decision": "READY",
+      "old_lane": "SWING",
+      "parent_thesis_state": "NOT_REPLAYED",
+      "reason_code_delta": {
+        "current_foundation": [
+          "TARGET_COUNT_DOES_NOT_DEFINE_LANE",
+          "FULL_TP1_EXIT_BASELINE_PRESERVED",
+          "S8_LANE_NATIVE_TARGET_PROVENANCE_REQUIRED_FOR_LATER_MILESTONES"
+        ],
+        "old": [
+          "SWING_READY_WITH_5M_INVALIDATION"
+        ]
+      },
+      "reentry_eligibility": "N/A",
+      "symbol": "QNTUSDT",
+      "target_exit_source": "FULL_TP1_V1",
+      "thesis_invalidation": {
+        "authority": [
+          "4h",
+          "1d"
+        ],
+        "exact_anchor_reconstructed": false
+      }
+    }
+  ],
+  "coverage": {
+    "coverage_boundary": "S7/S8 exact historical recomputation is not claimed for every lifecycle/outcome control. Those layers are validated by current deterministic S2-S8 contract tests; future outcomes remain assessment-only.",
+    "tier_a_exact_causal_entry_replay": [
+      "MEDIUM_HEALTHY_ATOM_807",
+      "SWING_BAD_ENTRY_PHA_803",
+      "SWING_BAD_ENTRY_RLC_806"
+    ],
+    "tier_b_lifecycle_forensic": [
+      "SWING_ALICE_FRESH_REQUALIFICATION",
+      "SWING_LSK_TRUE_LATER_THESIS_FAILURE",
+      "SWING_ACE_SL_FIRST_LATER_RECOVERY"
+    ],
+    "tier_c_medium_post_invalid_assessment": [
+      "MEDIUM_FAST_SL_SEI",
+      "MEDIUM_FAST_SL_KMNO",
+      "MEDIUM_FAST_SL_NOM"
+    ],
+    "tier_d_target_outcome_control": [
+      "SWING_TP_FIRST_QNT_OUTCOME_CONTROL"
+    ]
+  },
+  "decision_logic_reads_historical_outcome": false,
+  "exact_entry_replay_source_parity_pass": true,
+  "future_leak_free": true,
+  "healthy_control_collapse_count": 0,
+  "live_order_change": false,
+  "model": "SPOT_V4_MEDIUM_SWING_FOUNDATION_S9_CAUSAL_REPLAY_V1",
+  "paper_mutation": false,
+  "post_865_causal_cohort": {
+    "changed_from_old_ready": 18,
+    "future_leak_free": true,
+    "likely_false_positive_prevented": 16,
+    "potential_false_negative_review": 1,
+    "remain_ready": 5,
+    "source_count": 23,
+    "source_feature_parity_pass": true
+  },
+  "ready_mutation": false,
+  "required_outcomes": {
+    "bad_thesis_or_bad_entry_blocks_or_waits": true,
+    "execution_failure_not_automatic_thesis_failure": true,
+    "future_leak_free": true,
+    "good_entry_control_remains_eligible": true,
+    "good_thesis_bad_timing_waits_for_fresh_execution": true,
+    "outcomes_assessment_only": true,
+    "true_later_thesis_failure_becomes_terminal": true
+  },
+  "runtime_mutation": false,
+  "schema_version": "1.0.0",
+  "source_manifest": {
+    "pr717_commit_sha": "a8f8d834dd938fd2e75d7de1eaa3c96396a68ce1",
+    "s7_replay_path": "research/spot_v4_signal_entry_quality_forensic_v1/S7_old_vs_new_causal_replay_v1.json",
+    "s7_replay_sha256": "93d2eb1929ea14ca4f617a95ac3a12dea818562b6b295a3605a683edcac891f7",
+    "supplemental_path": "research_inputs/spot_v4_medium_swing_foundation_s9/frozen_forensic_inputs_v1.json",
+    "supplemental_sha256": "7c01e3505713939ddbbb3aa1bbe0759b01070a6bb83ed413869a85c090c0ed8b"
+  },
+  "telegram_mutation": false,
+  "verdict": "PASS_S9_CAUSAL_REPLAY_REGRESSION"
+}

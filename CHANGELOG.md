@@ -5675,3 +5675,23 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Edit modal supports normal fields and Advanced JSON while reusing strict Custom Plan validation and fresh-source checks.
 - Added server action `EDIT` with independent `ARMED + trigger_count=0` guard; edits preserve public signal identity and increment `edit_revision`.
 - No BS, Canonical READY, BE, Telegram-event, or LIVE-order authority changes.
+
+## 2026-10-07 — MEDIUM/SWING lane-native foundation repair (#875)
+
+- Added causal native HTF structure for MEDIUM/SWING qualification evidence with
+  explicit 1H/4H/D1 provenance and closed-candle boundaries.
+- Split execution invalidation from lane-native thesis invalidation; MEDIUM uses
+  1H/4H thesis authority and SWING uses 4H/D1 thesis authority without widening
+  the economic stop.
+- Added persistent parent-thesis / fresh-child lifecycle semantics so a failed
+  micro execution does not automatically terminate a healthy HTF thesis and a
+  stale generation cannot be reused for re-entry.
+- Added lane-aware entry timing, regime/remaining-move interpretation and
+  lane-native target/exit research sidecars; these sidecars remain non-authoritative
+  for Canonical READY unless explicitly promoted later.
+- Preserved #865 support-safe stop, resistance, execution-readiness,
+  momentum/flow and current-state revalidation gates.
+- S9 causal replay/regression passed with 216 targeted/core tests, zero healthy
+  control collapse and zero novel broad-regression failure/error versus main.
+- S10 deployment policy remains exact merged SHA to canonical PAPER only;
+  LIVE order execution stays disabled.
