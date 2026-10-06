@@ -445,6 +445,37 @@ def test_phase6_medium_separates_15m_execution_from_1h_thesis_invalidation() -> 
     assert cur["thesis_invalidation_selection"]["automatic_stop_widening"] is False
 
 
+def test_phase6_medium_thesis_too_far_waits_better_entry_without_widening_execution_stop() -> None:
+    entry = _entry_row()
+    entry["candidate_invalidation"]["anchor"]["price"] = 99.0
+    entry["thesis_invalidation_reference"]["anchor"]["price"] = 98.0
+    entry["invalidation_candidates"][0]["anchor"]["price"] = 99.0
+    entry["invalidation_candidates"][1]["anchor"]["price"] = 98.0
+    entry["generation_risk_pct"] = 1.0
+    evidence = _evidence(
+        lane="MEDIUM",
+        risk_max_pct=3.5,
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("1h", 94.0),
+            _native_invalidation_candidate("4h", 92.0),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_BETTER_ENTRY"
+    assert cur["qualification_pass"] is False
+    assert cur["execution_invalidation"]["timeframe"] == "15m"
+    assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["thesis_invalidation"]["timeframe"] == "1h"
+    assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(94.0)
+    assert cur["thesis_structural_risk_pct"] == pytest.approx(6.0)
+    assert cur["thesis_invalidation_selection"]["status"] == "WAIT_BETTER_ENTRY"
+    assert cur["thesis_invalidation_selection"]["economic_stop_mutation"] is False
+    assert cur["risk_policy"]["risk_max_pct"] == pytest.approx(3.5)
+    assert cur["risk_policy"]["stop_widening"] == "FORBIDDEN"
+    assert cur["reason_codes"] == ["THESIS_STRUCTURAL_RISK_EXCEEDS_LANE_CAP"]
+
+
 def test_phase6_swing_without_4h_or_d1_thesis_anchor_waits_fail_closed() -> None:
     cur = _build(evidence=_evidence(lane="SWING"))["contexts"][0]
     assert cur["qualification_status"] == "WAIT_THESIS_INVALIDATION"
