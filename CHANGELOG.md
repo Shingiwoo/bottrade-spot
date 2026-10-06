@@ -1,3 +1,12 @@
+## 2026-10-06 — Capital Rotation UI Correctness V2
+
+- Fixed Capital Rotation presentation semantics so null/missing live evidence renders as unavailable instead of numeric zero or a bearish/down arrow.
+- Added visible component evidence coverage for ROTATION_POTENTIAL and IGNITION_NOW using existing causal producer metadata, including missing-component tooltip detail.
+- Separated sector member coverage from global taxonomy coverage; current live taxonomy remains partial at about 6.17%.
+- Tightened the Top Rotation Candidates table and added consistent internal padding/alignment for Candidate Detail and Historical Replay.
+- Validation: JS syntax PASS, 27 PASS / 1 SKIP targeted UI regression, 91 PASS / 1 SKIP full Capital Rotation regression, isolated real-runtime HTTP acceptance PASS, and null-vs-real-zero semantic check PASS.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or market-fetch authority change.
+
 ## 2026-10-06 — Spot V4 P0 entry-quality repair activated in canonical PAPER runtime
 
 - Operator explicitly chose direct PAPER activation after S9 isolated forward preflight so integration/runtime errors become visible in the real canonical scheduler instead of remaining shadow-only.
