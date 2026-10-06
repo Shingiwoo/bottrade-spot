@@ -4,7 +4,8 @@ CUTOVER=ROOT/"deploy"/"spot_v4_global_taxonomy_v2_batch15"/"cutover.sh"
 
 def test_batch15_cutover():
     text=CUTOVER.read_text()
-    assert "BATCH=15" in text
+    assert text.count('echo "BATCH=15"') == 2
+    assert 'echo "BATCH=14"' not in text
     assert "PREVIOUS_BATCH=14" in text
     assert "PREVIOUS_T2_PROPOSALS=113" in text
     assert "PREVIOUS_T3_REVIEWED=113" in text
