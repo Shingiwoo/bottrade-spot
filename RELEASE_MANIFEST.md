@@ -1,3 +1,35 @@
+## Global Taxonomy V2 Evidence + Review Batch 10
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH10
+STATUS                              = SOURCE_VALIDATED_RESEARCH_CUTOVER_PENDING
+SYMBOLS                             = DIA,BICO,SUPER,RPL,SUSHI,CKB,JOE,SPELL
+BATCH_ROWS                          = 8
+TOTAL_EVIDENCE_ROWS_AFTER_BATCH     = 81
+T2_EVIDENCE_ACCEPTED                = 81
+T2_EVIDENCE_REJECTED                = 0
+T2_PROPOSALS                        = 81
+T2_AMBIGUOUS                        = 0
+PROPOSAL_EVIDENCE_COVERAGE_PCT      = 20.0
+T3_REVIEWED_SYMBOLS                 = 81
+T3_REVIEW_REJECTED                  = 0
+T3_PROPOSAL_REVIEW_COVERAGE_PCT     = 100.0
+CANONICAL_RESOLUTION_COVERAGE_PCT   = 8.148148148148149
+CANONICAL_CLASSIFICATION_COVERAGE   = NULL_PENDING_ELIGIBILITY_RESOLUTION
+CANONICAL_REGISTRY_MUTATION         = NO
+CANONICAL_WRITE                     = NO
+RESEARCH_COVERAGE_MILESTONE         = 20_PERCENT
+CUTOVER_CUMULATIVE_COUNT_LOCK       = 81
+TARGETED_REGRESSION                 = 17_PASS
+RUNTIME_PREVIEW                     = PASS
+FULL_CR_PLUS_BATCH10_REGRESSION     = 200_PASS_1_SKIP
+WEB_RESTART                         = NO
+PAPER_TIMER_CHANGE                  = NO
+NEW_SCHEDULER                       = NO
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+~~~
+
 ## Global Taxonomy V2 Evidence + Review Batch 09
 
 ~~~text
