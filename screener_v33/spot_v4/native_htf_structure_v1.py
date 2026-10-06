@@ -1,0 +1,341 @@
+from __future__ import annotations
+
+"""Causal native HTF structure evidence for Spot V4 MEDIUM/SWING.
+
+This module is evidence-only. It computes closed-candle 1H/4H/D1 market
+structure using the existing SMC and Support/Resistance producers. It has no
+Lane, READY, PAPER, Telegram, BE, or LIVE authority.
+"""
+
+from datetime import UTC, datetime
+from typing import Any, Mapping
+
+from screener_v33 import support_resistance as snr
+from screener_v33.smc import alternating_swing_chain, structure_events
+
+
+MODEL = "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
+SCHEMA_VERSION = "1.0.0"
+DECISION_AUTHORITY = "NONE"
+EXECUTION_EFFECT = "NONE"
+
+HTF_SPECS: dict[str, dict[str, int]] = {
+    "1h": {"limit": 160, "left": 3, "right": 3},
+    "4h": {"limit": 180, "left": 3, "right": 3},
+    "1d": {"limit": 180, "left": 3, "right": 2},
+}
+MIN_BARS = 40
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        try:
+            dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return None
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def _iso(value: Any) -> str | None:
+    dt = _parse_dt(value)
+    return dt.isoformat().replace("+00:00", "Z") if dt else None
+
+
+def _latest_close_time(frame: Any) -> datetime | None:
+    if frame is None or getattr(frame, "empty", True):
+        return None
+    if "close_time" not in frame:
+        return None
+    value = frame["close_time"].iloc[-1]
+    if hasattr(value, "to_pydatetime"):
+        value = value.to_pydatetime()
+    return _parse_dt(value)
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number == number else None
+
+
+def _label(payload: Any) -> str | None:
+    if not isinstance(payload, Mapping):
+        return None
+    value = str(payload.get("label") or "").upper().strip()
+    return value or None
+
+
+def _active_leg(
+    chain: Mapping[str, Any],
+    events: Mapping[str, Any],
+    *,
+    latest_close: float,
+) -> dict[str, Any]:
+    points = [item for item in (chain.get("points") or []) if isinstance(item, Mapping)]
+    origin = points[-1] if points else None
+    last_event = events.get("last_event") if isinstance(events.get("last_event"), Mapping) else None
+
+    if isinstance(origin, Mapping):
+        kind = str(origin.get("kind") or "").upper()
+        origin_price = _float(origin.get("price"))
+        if kind == "LOW":
+            direction = "UP_FROM_CONFIRMED_LOW"
+        elif kind == "HIGH":
+            direction = "DOWN_FROM_CONFIRMED_HIGH"
+        else:
+            direction = "UNKNOWN"
+    else:
+        origin_price = None
+        direction = "UNKNOWN"
+
+    move_pct = None
+    if origin_price not in (None, 0):
+        move_pct = (latest_close / float(origin_price) - 1.0) * 100.0
+
+    return {
+        "direction": direction,
+        "origin": dict(origin) if isinstance(origin, Mapping) else None,
+        "latest_close": latest_close,
+        "move_pct_from_origin": round(move_pct, 6) if move_pct is not None else None,
+        "last_structure_event": dict(last_event) if isinstance(last_event, Mapping) else None,
+    }
+
+
+def _sr_snapshot(frame: Any, *, timeframe: str, latest_close: float) -> dict[str, Any]:
+    zones = snr.build_zones_for_frame(
+        frame,
+        timeframe=timeframe,
+        include_pivots=True,
+        include_donchian=False,
+    )
+    merged = snr.recompute_support_resistance(
+        {timeframe: zones},
+        entry_reference=latest_close,
+    )
+    return {
+        "available": bool(merged.get("available")),
+        "policy": merged.get("policy"),
+        "nearest_support": merged.get("nearest_support"),
+        "nearest_support_candidate": merged.get("nearest_support_candidate"),
+        "nearest_resistance": merged.get("nearest_resistance"),
+        "support_maturity_gate_pass": merged.get("support_maturity_gate_pass"),
+        "inside_active_resistance": merged.get("inside_active_resistance"),
+        "structural_invalid_long": merged.get("structural_invalid"),
+        "active_zone_count": merged.get("active_zone_count"),
+        "causal_boundary_verified": True,
+    }
+
+
+def _timeframe_snapshot(
+    frame: Any,
+    *,
+    timeframe: str,
+    left: int,
+    right: int,
+    as_of: datetime,
+) -> dict[str, Any]:
+    cutoff = _latest_close_time(frame)
+    if cutoff is None:
+        return {
+            "timeframe": timeframe,
+            "available": False,
+            "status": "WAIT_CLOSED_BAR_CUTOFF",
+            "causal_boundary_verified": False,
+        }
+    if cutoff > as_of:
+        return {
+            "timeframe": timeframe,
+            "available": False,
+            "status": "WAIT_FUTURE_CLOSED_BAR",
+            "closed_bar_cutoff": _iso(cutoff),
+            "causal_boundary_verified": False,
+        }
+    if frame is None or getattr(frame, "empty", True) or len(frame) < MIN_BARS:
+        return {
+            "timeframe": timeframe,
+            "available": False,
+            "status": "WAIT_INSUFFICIENT_CLOSED_BARS",
+            "closed_bar_cutoff": _iso(cutoff),
+            "bar_count": int(len(frame)) if frame is not None else 0,
+            "minimum_bars": MIN_BARS,
+            "causal_boundary_verified": True,
+        }
+
+    latest_close = _float(frame["close"].iloc[-1])
+    if latest_close is None or latest_close <= 0:
+        return {
+            "timeframe": timeframe,
+            "available": False,
+            "status": "WAIT_LATEST_CLOSE_INVALID",
+            "closed_bar_cutoff": _iso(cutoff),
+            "causal_boundary_verified": True,
+        }
+
+    chain = alternating_swing_chain(frame, left=left, right=right)
+    events = structure_events(frame, left=left, right=right)
+    latest_high = chain.get("latest_high") if isinstance(chain.get("latest_high"), Mapping) else None
+    latest_low = chain.get("latest_low") if isinstance(chain.get("latest_low"), Mapping) else None
+
+    snapshot = {
+        "timeframe": timeframe,
+        "available": bool(chain.get("available") or events.get("available")),
+        "status": "PASS",
+        "bar_count": int(len(frame)),
+        "closed_bar_cutoff": _iso(cutoff),
+        "causal_boundary_verified": True,
+        "latest_close": latest_close,
+        "structure": {
+            "policy": chain.get("policy"),
+            "latest_high": dict(latest_high) if latest_high else None,
+            "latest_low": dict(latest_low) if latest_low else None,
+            "latest_high_label": _label(latest_high),
+            "latest_low_label": _label(latest_low),
+            "bias": events.get("bias"),
+            "last_event": events.get("last_event"),
+            "fresh_bullish_choch_then_bos": bool(events.get("fresh_bullish_choch_then_bos")),
+        },
+        "active_leg": _active_leg(chain, events, latest_close=latest_close),
+        "support_demand": _sr_snapshot(frame, timeframe=timeframe, latest_close=latest_close),
+    }
+    return snapshot
+
+
+def _structure_signature(timeframes: Mapping[str, Any]) -> list[str]:
+    output: list[str] = []
+    for timeframe in ("1h", "4h", "1d"):
+        payload = timeframes.get(timeframe) if isinstance(timeframes.get(timeframe), Mapping) else {}
+        structure = payload.get("structure") if isinstance(payload.get("structure"), Mapping) else {}
+        event = structure.get("last_event") if isinstance(structure.get("last_event"), Mapping) else {}
+        output.append(
+            ":".join(
+                [
+                    timeframe,
+                    str(structure.get("latest_high_label") or "-"),
+                    str(structure.get("latest_low_label") or "-"),
+                    str(structure.get("bias") or "-"),
+                    str(event.get("direction") or "-"),
+                    str(event.get("kind") or "-"),
+                    str(event.get("level") or "-"),
+                ]
+            )
+        )
+    return output
+
+
+def build_native_htf_structure(
+    *,
+    client: Any,
+    symbol: str,
+    as_of: Any,
+) -> dict[str, Any]:
+    observed_at = _parse_dt(as_of)
+    normalized_symbol = str(symbol or "").upper().strip()
+    base: dict[str, Any] = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "symbol": normalized_symbol or None,
+        "market_data_as_of": _iso(observed_at),
+        "status": "WAIT_HTF_STRUCTURE",
+        "complete": False,
+        "causal_boundary_verified": False,
+        "timeframes": {},
+        "structure_signature": [],
+        "lane_decision_used": False,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "future_source_read": False,
+        "outcome_source_read": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    if not normalized_symbol or observed_at is None:
+        base["status"] = "WAIT_SYMBOL_OR_AS_OF"
+        return base
+
+    import pandas as pd
+
+    frames: dict[str, Any] = {}
+    try:
+        for timeframe, spec in HTF_SPECS.items():
+            frames[timeframe] = client.get_klines(
+                normalized_symbol,
+                timeframe,
+                int(spec["limit"]),
+                as_of=pd.Timestamp(observed_at),
+            )
+    except Exception as exc:
+        base["status"] = "WAIT_HTF_FETCH"
+        base["error"] = f"{type(exc).__name__}:{exc}"
+        return base
+
+    # Verify every HTF boundary before deriving any structure. A single future
+    # bar invalidates the whole packet so partial leaked evidence cannot escape.
+    cutoffs = {tf: _latest_close_time(frame) for tf, frame in frames.items()}
+    if any(value is not None and value > observed_at for value in cutoffs.values()):
+        base["status"] = "WAIT_INTEGRITY_FUTURE_CLOSED_BAR"
+        base["closed_bar_cutoffs"] = {tf: _iso(value) for tf, value in cutoffs.items()}
+        return base
+
+    snapshots: dict[str, Any] = {}
+    for timeframe, spec in HTF_SPECS.items():
+        snapshots[timeframe] = _timeframe_snapshot(
+            frames[timeframe],
+            timeframe=timeframe,
+            left=int(spec["left"]),
+            right=int(spec["right"]),
+            as_of=observed_at,
+        )
+
+    complete = all(
+        isinstance(snapshots.get(tf), Mapping)
+        and snapshots[tf].get("status") == "PASS"
+        and snapshots[tf].get("available") is True
+        and snapshots[tf].get("causal_boundary_verified") is True
+        for tf in HTF_SPECS
+    )
+    base.update({
+        "status": "PASS" if complete else "WAIT_HTF_STRUCTURE",
+        "complete": complete,
+        "causal_boundary_verified": complete,
+        "timeframes": snapshots,
+        "structure_signature": _structure_signature(snapshots),
+        "closed_bar_cutoffs": {
+            tf: snapshots[tf].get("closed_bar_cutoff")
+            for tf in HTF_SPECS
+        },
+        "thesis_roles": {
+            "MEDIUM": {
+                "setup": "4h",
+                "parent_thesis": "1h",
+                "entry_structure": "15m",
+                "execution_precision": "5m",
+            },
+            "SWING": {
+                "regime_reference": "1d",
+                "parent_thesis": "4h",
+                "confirmation": "1h",
+                "entry_precision": "15m",
+                "fill_precision": "5m",
+            },
+        },
+    })
+    return base
+
+
+__all__ = [
+    "MODEL",
+    "SCHEMA_VERSION",
+    "HTF_SPECS",
+    "build_native_htf_structure",
+]
