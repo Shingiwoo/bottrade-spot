@@ -74,6 +74,8 @@ PREVIOUS_RUNTIME            = 105 / 105
 EXPECTED_AFTER_CUTOVER      = 113 / 113
 ~~~
 
+PR governance manifest is recorded in PR #901; this source commit intentionally triggers a fresh governance run after the PR-body manifest was added.
+
 ## Safety
 
 ~~~text
