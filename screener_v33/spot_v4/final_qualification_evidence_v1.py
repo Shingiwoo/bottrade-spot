@@ -20,10 +20,11 @@ from datetime import UTC, datetime
 import math
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 ENTRY_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 
@@ -436,6 +437,7 @@ def _evidence_for_row(
         "context_compatibility_reasons": [],
         "feature_status": None,
         "facts_snapshot": None,
+        "native_htf_structure": None,
         "identity_frozen": False,
         "identity_frozen_at": None,
         "identity_source_market_context_id": None,
@@ -486,6 +488,16 @@ def _evidence_for_row(
         base["evidence_status"] = str(feature_meta.get("status") or "WAIT_FEATURES")
         base["reason_codes"] = [str(feature_meta.get("error") or "FEATURE_BUILD_FAILED")]
         return base
+
+    # S2 native HTF structure is evidence-only. It is attached to the exact
+    # generation but does not alter Lane ownership until S3 explicitly promotes
+    # compatible 4H/1H or D1/4H thesis rules.
+    native_htf_structure = build_native_htf_structure(
+        client=client,
+        symbol=str(row.get("symbol") or ""),
+        as_of=as_of,
+    )
+    base["native_htf_structure"] = native_htf_structure
 
     matrix = evaluate_matrix(facts)
     matched = sorted(
@@ -756,6 +768,8 @@ def build_qualification_evidence_registry(
         "profile_policy": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
         "room_policy": "CAUSAL_ROOM_TO_CURRENT_4H_HIGH_V1",
         "risk_policy": "LANE_STRUCTURAL_RISK_CAP_RESEARCH_V1",
+        "native_htf_structure_policy": "CAUSAL_1H_4H_D1_STRUCTURE_EVIDENCE_ONLY_V1",
+        "native_htf_structure_decision_dependency": "NONE_UNTIL_S3_EXPLICIT_PROMOTION",
         "future_source_read": False,
         "outcome_source_read": False,
         "retrospective_join": False,
@@ -781,6 +795,11 @@ def build_qualification_evidence_registry(
 
 def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
     room_policy = row.get("room_policy") if isinstance(row.get("room_policy"), Mapping) else {}
+    native_htf = (
+        row.get("native_htf_structure")
+        if isinstance(row.get("native_htf_structure"), Mapping)
+        else {}
+    )
     return (
         row.get("evidence_status"),
         row.get("causal_identity_verified"),
@@ -790,6 +809,8 @@ def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
         row.get("market_context_compatible"),
         room_policy.get("room_gate_pass"),
         row.get("risk_max_pct"),
+        native_htf.get("status"),
+        tuple(native_htf.get("structure_signature") or []),
         tuple(row.get("reason_codes") or []),
     )
 
