@@ -1,3 +1,15 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 16
+
+- Added official-source evidence for APT, AR, NEAR, OSMO, RLC, RUNE, TRX, and XLM.
+- Proposed research sectors: APT L1/L2; AR Storage + Web3 Infra; NEAR L1/L2; OSMO DEX + DeFi; RLC DePIN + AI/Data/Compute + Web3 Infra; RUNE DEX + Interoperability + DeFi; TRX L1/L2 + Payments; XLM Payments + L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime-based source preview: 129 accepted evidence rows, 129 proposals, 0 rejects, 0 ambiguous, and 31.851851851851855% proposal-evidence coverage.
+- T3 preview: 129 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 16 cutover is fail-closed on exact Batch 15 runtime state 121/121 before mutation.
+- Validation: targeted Batch 16 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 224 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 Batch 15 final safety label fix
 
 - Corrected the Batch 15 cutover FINAL SAFETY label from `BATCH=14` to `BATCH=15`.
