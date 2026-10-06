@@ -2,7 +2,8 @@
 
 ~~~text
 CHANGE_ID                           = SPOT_V4_FASTAPI_LIFESPAN_V1
-STATUS                              = SOURCE_VALIDATED_CUTOVER_PENDING
+STATUS                              = PRODUCTION_ACTIVE_VERIFIED
+DEPLOY_SHA                          = 11938a12ccb51c7bf0016b6d041530f945fd418e
 RUNTIME_BASELINE                    = f6e56065bfb8d35ff87b3a2492cb9cc547f27202
 FASTAPI_VERSION                     = 0.141.1
 OLD_LIFECYCLE                       = APP_ON_EVENT_STARTUP_SHUTDOWN
@@ -21,7 +22,12 @@ PAPER_MUTATION                      = NO
 CANONICAL_TELEGRAM_MUTATION         = NO
 BE_MUTATION                         = NO
 LIVE_ORDER_CHANGE                   = NO
-ROOT_CUTOVER                        = PENDING
+ROOT_CUTOVER                        = PASS
+RUNTIME_SOURCE_PARITY               = 52/52_PASS
+FOCUSED_OBSERVER_POST_LIFESPAN      = PASS
+WOF4_DEMAND_POST_LIFESPAN           = PASS
+FASTAPI_HTTP_ACCEPTANCE             = PASS
+FINAL_STATUS                        = PASS_FASTAPI_LIFESPAN_V1_EXACT_SHA_CUTOVER
 ~~~
 
 

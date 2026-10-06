@@ -1,3 +1,12 @@
+## 2026-10-06 — FastAPI lifespan migration V1 production closeout
+
+- Exact-SHA production cutover succeeded at 11938a12ccb51c7bf0016b6d041530f945fd418e.
+- Removed deprecated FastAPI on_event startup/shutdown wiring from production and activated lifespan context management.
+- Root acceptance passed: natural Focused observer cycle, WOF-4 demand continuity, HTTP health, zero FastAPI deprecation warning, and 52/52 runtime-source parity.
+- Independent post-cutover verification confirmed fresh-rotation-web active/success, canonical timers unchanged, MI inactive/disabled, and BE timers disabled.
+- READY/PAPER/canonical Telegram/BE/LIVE authority remained unchanged.
+- FastAPI on_event deprecation maintenance debt is now resolved.
+
 ## 2026-10-06 — FastAPI lifespan migration V1
 
 - Replaced deprecated FastAPI @app.on_event startup/shutdown wiring for the Focused observer with an async lifespan context manager.
