@@ -41,5 +41,5 @@ def test_compact_table_and_detail_replay_padding_are_present():
 
 def test_static_asset_version_bumped_for_correctness_release():
     html = HTML.read_text(encoding="utf-8")
-    assert "/static/capital-rotation.css?v=2" in html
-    assert "/static/capital-rotation.js?v=2" in html
+    assert "/static/capital-rotation.css?v=3" in html
+    assert "/static/capital-rotation.js?v=3" in html

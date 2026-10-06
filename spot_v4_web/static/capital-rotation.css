@@ -14,3 +14,19 @@
 .cr-replay-controls{padding:14px 16px 0;margin-bottom:0}
 .cr-evidence-grid{margin-bottom:2px}
 @media(max-width:1180px){.cr-table-wrap{overflow-x:auto}.cr-table{min-width:1040px}}
+
+/* Capital Rotation Candidate Detail V2 */
+.cr-detail-section{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.cr-section-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.cr-section-title>strong{font-size:11px;letter-spacing:.06em}
+.cr-section-title>small{color:var(--muted);font-size:9px;text-align:right}
+.cr-detail-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cr-detail-summary-grid>div{border:1px solid var(--border);border-radius:9px;padding:9px 10px;background:rgba(128,128,128,.045)}
+.cr-detail-summary-grid span{display:block;color:var(--muted);font-size:9px}
+.cr-detail-summary-grid strong{display:block;margin-top:3px;font-size:16px}
+.cr-detail-summary-grid small{display:block;margin-top:3px;color:var(--muted);font-size:8.5px;line-height:1.35}
+.cr-detail-section .cr-memory{margin-bottom:0}
+.cr-detail-section .cr-evidence-grid{margin-top:0}
+.cr-detail-section .cr-evidence-grid div{align-items:center}
+.cr-downstream .cr-section-title{margin-bottom:6px}
+@media(max-width:620px){.cr-detail-summary-grid{grid-template-columns:1fr}.cr-section-title{align-items:flex-start;flex-direction:column}.cr-section-title>small{text-align:left}}
