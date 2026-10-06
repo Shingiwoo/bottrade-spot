@@ -1,6 +1,6 @@
 # Spot V4 — Taker Flow Continuous Cycle V1
 
-Status: **SOURCE + MANUAL RUNTIME PASS / SYSTEMD ACTIVATION PENDING ROOT**
+Status: **RUNTIME ACTIVE / NATURAL TIMER PASS / KEEP_COLLECTING**
 
 Date: **2026-10-07**
 
@@ -331,3 +331,106 @@ historical gap = CLOSED
 manual runtime logic = PASS
 continuous automatic collection = NOT ACTIVE
 ```
+
+
+## 11. Root activation and natural timer closeout
+
+Operator root activation completed successfully on 2026-10-07.
+
+Installed exact source:
+
+```text
+DEPLOY_SHA = aac790f7af4f5c4e38436ab9dca62410ee7b2ff7
+
+cycle script parity = PASS
+service unit parity = PASS
+timer unit parity = PASS
+```
+
+Systemd state after activation:
+
+```text
+timer active = YES
+timer enabled = YES
+service type = oneshot
+service result = success
+service exit = 0
+```
+
+The first natural timer cycle ran at:
+
+```text
+started_at  = 2026-10-06T22:15:22.237432Z
+finished_at = 2026-10-06T22:15:29.242033Z
+
+status = PASS
+causal rows = 215
+new snapshots = 0
+remaining missing = 0
+joined = 214
+A2_EXACT_OUTCOME_MISSING = 1
+```
+
+That one exclusion was the expected asynchronous lag between the 5-minute
+flow cycle and the separately-owned hourly A2 outcome scheduler.
+
+A bounded existing A2 `NEW_ANCHORS_ONLY` refresh ingested the missing exact
+outcome without changing A2 ownership.
+
+The next **natural** flow timer cycle then produced the clean end-to-end
+acceptance:
+
+```text
+started_at  = 2026-10-06T22:20:21.809284Z
+finished_at = 2026-10-06T22:20:28.792440Z
+
+status = PASS
+
+causal rows = 215
+new snapshots = 0
+remaining missing = 0
+errors = {}
+
+evaluator joined = 215 / 215
+exclusions = {}
+
+timer active = YES
+timer enabled = YES
+service result = success
+service exit = 0
+```
+
+Final flow-state counts at this acceptance:
+
+```text
+BUY_AGGRESSION          = 81
+MIXED_UNCALIBRATED      = 86
+SELL_AGGRESSION         = 26
+TURNING_BUY_AGGRESSION  = 6
+TURNING_SELL_AGGRESSION = 16
+```
+
+The frozen review gate remains intentionally unmet:
+
+```text
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+
+promotion authorized = false
+```
+
+Natural runtime acceptance receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_taker_flow_forward_cohort_v1/cycle/
+natural_runtime_acceptance.receipt.json
+
+sha256 =
+b3470c96764d1176c42786919d6fcb0cdfc1e9595ba66c18b936ebbdaaff16be
+```
+
+The collection-gap repair and continuous-cycle activation are now
+operationally closed.
+
+No canonical trading authority changed.
