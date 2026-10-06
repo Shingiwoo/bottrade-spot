@@ -1,3 +1,15 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 19
+
+- Added official-source evidence for DCR, FLUX, JASMY, MAGIC, RVN, WAXP, ZEN, and LPT.
+- Proposed research sectors: DCR L1/L2; FLUX DePIN + Web3 Infra + AI/Data/Compute; JASMY Web3 Infra; MAGIC Gaming; RVN Web3 Infra + RWA; WAXP Gaming + Social/Consumer + Interoperability; ZEN Privacy + L1/L2; LPT DePIN + AI/Data/Compute + Web3 Infra.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime-based source preview: 153 accepted evidence rows, 153 proposals, 0 rejects, 0 ambiguous, and 37.77777777777778% proposal-evidence coverage.
+- T3 preview: 153 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 19 cutover is fail-closed on exact Batch 18 runtime state 145/145 before mutation.
+- Validation: targeted Batch 19 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 236 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 18
 
 - Added official-source evidence for KSM, IOST, ONT, QTUM, SKL, XEC, MINA, and ROSE.
