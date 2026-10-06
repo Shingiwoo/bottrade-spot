@@ -145,7 +145,7 @@ def _evidence(**updates):
 
 def _native_invalidation_candidate(timeframe: str, price: float):
     return {
-        "scope": "LANE_THESIS_STRUCTURE",
+        "scope": "NATIVE_HTF_STRUCTURE",
         "timeframe": timeframe,
         "anchor": {
             "price": price,
@@ -439,7 +439,7 @@ def test_phase6_medium_separates_15m_execution_from_1h_thesis_invalidation() -> 
     assert cur["execution_invalidation"]["timeframe"] == "15m"
     assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
     assert cur["thesis_invalidation"]["scope"] == "THESIS"
-    assert cur["thesis_invalidation"]["source_scope"] == "LANE_THESIS_STRUCTURE"
+    assert cur["thesis_invalidation"]["source_scope"] == "NATIVE_HTF_STRUCTURE"
     assert cur["thesis_invalidation"]["timeframe"] == "1h"
     assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(97.0)
     assert cur["selected_structural_risk_pct"] == pytest.approx(2.0)
