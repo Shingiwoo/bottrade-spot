@@ -249,3 +249,12 @@ Phase 3 now derives a causal execution-readiness snapshot from the same closed 1
 Authority remains hierarchical: 1H setup authority is not reassigned by S5; 15M is primary entry structure; 5M is execution precision. S5 may deny timing even while the higher-timeframe setup remains alive.
 
 The structure-only policy `ADAPTIVE_15M_5M_EXECUTION_READINESS_V1` does not consume rVol, taker flow, RS, OI, funding, RSI, or MACD. Those remain deferred to S6.
+
+
+## 2026-10-06 — S6 fresh-entry momentum/flow evidence
+
+Phase 3 now adds closed-candle 5M/15M RSI14, MACD(12,26,9), histogram slope, price-vs-EMA13, 1H spot rVol versus the prior 3H, and Binance Spot kline taker-buy ratio/persistence. Taker fields are explicitly a kline proxy and not literal net capital flow.
+
+`FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1` is additive to S4/S5 location and structure gates. It does not turn one MACD cross, one RSI level, one taker print, OI reservoir, or funding into standalone entry authority. OI/funding are not hard gates in S6 because same-cut decision impulse is not yet available on this canonical path.
+
+The guard is intentionally asymmetric against over-confirmation: convergent 15M+5M deterioration can pause a fresh entry, while isolated/mixed warnings remain `MIXED_CONFIRMATION_CAUTION` and do not automatically block an otherwise valid structural entry.

@@ -119,3 +119,10 @@ The immutable plan now carries structural invalidation provenance separately fro
 Canonical READY plan schema now persists `entry_plan.execution_mode`, plus `qualification.active_resistance_gate` and `qualification.execution_readiness_gate`.
 
 This makes the immutable plan auditable as NORMAL_RETEST, SHALLOW_ACCEPTANCE, or REACCELERATION instead of recording only a generic qualified state. READY does not recompute the gate; it adopts the exact Phase-6 evidence.
+
+
+## 2026-10-06 — S6 immutable momentum/flow provenance
+
+Canonical READY now persists `qualification.momentum_flow_gate` alongside S4 resistance and S5 execution-readiness provenance. The immutable plan therefore records whether the accepted entry was `MOMENTUM_FLOW_HEALTHY`, `RELOAD_READY`, or `MIXED_CONFIRMATION_CAUTION`.
+
+READY does not recompute RSI/MACD/flow/RS. It adopts the exact Phase-6 gate produced from closed-candle causal evidence.

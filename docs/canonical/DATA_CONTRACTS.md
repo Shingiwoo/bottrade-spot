@@ -2884,3 +2884,14 @@ Module schema versions: `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.3.0`, `SPOT_
 Phase 3 exposes `execution_readiness` with causal status, state, mode, 15M/5M latest structure labels, last structure-event directions, EMA13 acceptance fields, micro-high reclaim state, resistance-breakout acceptance, and explicit `uses_flow_or_momentum_inputs=false`.
 
 Phase 4 carries this as current execution evidence; Phase 5 exports `entry_execution_readiness`; Phase 6 writes `execution_readiness_gate`; Phase 8 stores the accepted gate and execution mode in the immutable READY plan.
+
+
+## 2026-10-06 — S6 momentum/flow data contract
+
+Schema versions: `SPOT_V4_CAUSAL_MARKET_CONTEXT_V1@1.2.0`, `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1@1.6.0`, `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.4.0`, `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1@1.4.0`, `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.5.0`, `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.7.0`, and `SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.4.0`.
+
+Phase 2 relative-strength evidence adds current/prior coin-minus-BTC 15M/1H values and `rs_slope_15m_pp` / `rs_slope_1h_pp` using already-fetched candles.
+
+Phase 3 `momentum_flow_guard` contains closed-candle 5M/15M RSI/MACD telemetry, spot-flow evidence (`rvol_1h_vs_prior3h`, `taker_buy_ratio_1h`, last-three-bar taker persistence), RS slope inputs, classification flags, state, and an explicit `uses_oi_or_funding_as_hard_gate=false` marker.
+
+Phase 4 carries it as current evidence, Phase 5 exports `entry_momentum_flow_guard`, Phase 6 writes `momentum_flow_gate`, and Phase 8 stores the accepted gate in the immutable plan.

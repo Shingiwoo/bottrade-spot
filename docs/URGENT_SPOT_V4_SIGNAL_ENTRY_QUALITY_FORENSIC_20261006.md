@@ -1118,3 +1118,82 @@ Validation completed:
 - runtime deployment: NOT PERFORMED.
 
 Next bounded session: **S6 — momentum / flow fresh-entry timing guard**.
+
+
+## Session S6 closeout — momentum / flow fresh-entry timing guard
+
+**Session status:** IMPLEMENTED_IN_PR / NOT_DEPLOYED
+
+S6 adds the missing timing distinction between structurally ready and momentum/flow ready. The guard consumes only same-cut closed-candle evidence.
+
+Evidence families:
+
+    MOMENTUM
+    - RSI14 5M / 15M + slope
+    - MACD(12,26,9) 5M / 15M
+    - histogram + histogram slope
+    - price vs EMA13
+
+    IMMEDIATE SPOT FLOW
+    - 1H quote-volume rVol versus prior 3H
+    - 1H taker-buy ratio from Binance Spot kline taker-buy quote
+    - last-3 closed-bar taker persistence
+
+    RELATIVE STRENGTH
+    - current coin-minus-BTC 1H
+    - RS slope 15M
+    - RS slope 1H
+
+RS slope is computed in Phase 2 from already-fetched current/previous coin/BTC returns; S6 adds no per-symbol Binance request.
+
+Hard-WAIT behavior is deliberately bounded:
+
+    15M MACD hist < 0
+    + 15M hist slope < 0
+    + 5M MACD hist < 0
+    -> WAIT_COOLING
+
+or:
+
+    momentum warning
+    + rVol < 1.0 and taker-buy ratio < 0.5
+    + RS slope deterioration
+    -> WAIT_FLOW_RS_DETERIORATION
+
+One MACD cross, one low rVol reading, one weak taker bar, one negative RS field, OI reservoir, or funding alone cannot block entry.
+
+Reload behavior avoids confirmation stacking:
+
+    5M MACD hist > 0
+    + 5M RSI slope > 0
+    + 15M histogram slope > 0
+    + immediate flow not weak
+    -> RELOAD_READY
+
+Healthy 15M+5M MACD remains `MOMENTUM_FLOW_HEALTHY`. Mixed evidence that does not satisfy a hard-WAIT combination remains `MIXED_CONFIRMATION_CAUTION`, so earlier S4/S5 structure/location authority is not overridden by excessive confirmation.
+
+OI/funding are intentionally not hard gates in S6. The SOP distinguishes OI reservoir from fresh decision impulse; the current canonical path does not yet carry same-cut OI impulse with sufficient provenance, so S6 does not promote historical futures reservoir into immediate entry authority.
+
+Frozen BS#900000793–815 summary-only reclassification:
+
+    MOMENTUM_FLOW_HEALTHY        = 14
+    MIXED_CONFIRMATION_CAUTION   = 7
+    WAIT_COOLING                 = 2
+
+The two summary-level hard blocks are:
+
+    BS#900000806 RLCUSDT
+    BS#900000810 C98USDT
+
+RLC #806 has negative/deteriorating 15M histogram, negative 5M histogram, below-baseline rVol, and sub-0.5 spot taker-buy ratio at the decision cut. It therefore becomes `WAIT_COOLING` even before the later S4 role-reversal-resistance block.
+
+ATOM #807 is an anti-overfilter control: despite mixed LTF momentum, rVol is strong and taker ratio is slightly buyer-dominant; it remains `MIXED_CONFIRMATION_CAUTION` rather than being hard-blocked. NOM #812 remains `MOMENTUM_FLOW_HEALTHY`.
+
+Validation completed:
+
+- Phase2→Phase8 S6/core/forensic: 132/132 PASS;
+- non-overlapping downstream Target/Exit runner/default-ladder regression: 25/25 PASS / 3 known unrelated stale Target/Exit expectations deselected;
+- Python compile: PASS;
+- runtime deployment: NOT PERFORMED.
+
+Next bounded session: **S7 — full 23-signal old-vs-new causal replay**.

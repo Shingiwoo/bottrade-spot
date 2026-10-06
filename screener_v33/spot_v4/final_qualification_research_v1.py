@@ -17,7 +17,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "1.7.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -284,6 +284,26 @@ def _support_safe_invalidation(
     result["selected_provenance"] = replacement["provenance"]
     result["selected_price"] = structural
     return replacement, result
+
+
+def _momentum_flow_gate(row: Mapping[str, Any]) -> dict[str, Any]:
+    evidence = (
+        row.get("entry_momentum_flow_guard")
+        if isinstance(row.get("entry_momentum_flow_guard"), Mapping)
+        else {}
+    )
+    if not evidence:
+        return {
+            "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+            "gate_pass": False,
+            "state": "WAIT_MOMENTUM_EVIDENCE_MISSING",
+            "closed_bar_only": True,
+        }
+    out = dict(evidence)
+    if out.get("closed_bar_only") is not True:
+        out["gate_pass"] = False
+        out["state"] = "WAIT_NONCAUSAL_MOMENTUM_EVIDENCE"
+    return out
 
 
 def _execution_readiness_gate(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -558,6 +578,8 @@ def _classify(
         "active_resistance_gate": None,
         "entry_execution_readiness": dict(row.get("entry_execution_readiness") or {}),
         "execution_readiness_gate": None,
+        "entry_momentum_flow_guard": dict(row.get("entry_momentum_flow_guard") or {}),
+        "momentum_flow_gate": None,
         "generation_risk_pct": row.get("generation_risk_pct"),
         "selected_structural_risk_pct": None,
         "invalidation_selection": None,
@@ -694,6 +716,15 @@ def _classify(
             str(execution_gate.get("state") or "EXECUTION_NOT_READY"),
         )
 
+    momentum_flow = _momentum_flow_gate(row)
+    base["momentum_flow_gate"] = momentum_flow
+    if momentum_flow.get("gate_pass") is not True:
+        return _wait(
+            base,
+            "WAIT_MOMENTUM_FLOW",
+            str(momentum_flow.get("state") or "MOMENTUM_FLOW_NOT_READY"),
+        )
+
     entry_reference = _float(row.get("candidate_entry_reference"))
     selected_price = _float(selected_invalidation["anchor"].get("price"))
     selected_risk = (
@@ -764,6 +795,7 @@ def _classify(
             "SUPPORT_SAFE_STRUCTURAL_INVALIDATION_VALIDATED",
             "ACTIVE_RESISTANCE_ENTRY_GATE_CLEAR_OR_ACCEPTED",
             "ADAPTIVE_15M_5M_EXECUTION_READINESS_CONFIRMED",
+            "FRESH_ENTRY_MOMENTUM_FLOW_CONFIRMED_OR_CAUTION",
             "STRATEGY_PROFILE_RESEARCH_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "PHASE5_STRUCTURAL_RISK_VALID",
@@ -875,6 +907,7 @@ def build_qualification_registry(
             "invalidation_policy": LANE_INVALIDATION_POLICY_ID,
             "active_resistance_policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
             "execution_readiness_policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "momentum_flow_policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
             "symbol_only_strategy_join": "FORBIDDEN",
             "liquidity": "CURRENT_PUBLIC_EXECUTABILITY_TELEMETRY_ONLY",
             "exchange_order_filters": "DEFER_TO_BE",

@@ -7,6 +7,7 @@ import pytest
 
 from screener_v33.spot_v4.unified_invalidation_research_v1 import (
     _classify_execution_readiness_snapshot,
+    _classify_momentum_flow_guard,
     _resistance_entry_gate,
 )
 
@@ -242,3 +243,75 @@ def test_s5_frozen_cohort_structure_only_reclassification_is_deterministic() -> 
         900000814,
         900000815,
     ]
+
+
+def _summary_momentum_flow(row: dict) -> dict:
+    diag = row["diagnostics"]
+    return _classify_momentum_flow_guard(
+        momentum5={
+            "available": True,
+            "macd_hist": diag.get("decision_5m_macd_hist"),
+            "macd_hist_slope": None,
+            "rsi_slope": None,
+        },
+        momentum15={
+            "available": True,
+            "macd_hist": diag.get("decision_15m_macd_hist"),
+            "macd_hist_slope": diag.get("decision_15m_macd_hist_slope"),
+            "rsi_slope": None,
+        },
+        flow={
+            "available": True,
+            "rvol_1h_vs_prior3h": diag.get("decision_rvol"),
+            "taker_buy_ratio_1h": diag.get("decision_taker_buy_ratio"),
+            "taker_positive_bars_last3": 0,
+        },
+        relative_strength={
+            "coin_vs_btc_1h_pct_points": diag.get("decision_rs_1h_pp"),
+            "rs_slope_15m_pp": None,
+            "rs_slope_1h_pp": None,
+        },
+    )
+
+
+def test_s6_rlc_summary_blocks_on_two_timeframe_macd_cooling() -> None:
+    row = _fixture(900000806)
+    gate = _summary_momentum_flow(row)
+    assert row["symbol"] == "RLCUSDT"
+    assert gate["gate_pass"] is False
+    assert gate["state"] == "WAIT_COOLING"
+    assert gate["severe_ltf_cooling"] is True
+    assert gate["flow_weak"] is True
+
+
+def test_s6_nom_summary_is_momentum_flow_healthy_positive_control() -> None:
+    row = _fixture(900000812)
+    gate = _summary_momentum_flow(row)
+    assert row["symbol"] == "NOMUSDT"
+    assert gate["gate_pass"] is True
+    assert gate["state"] == "MOMENTUM_FLOW_HEALTHY"
+    assert gate["flow_weak"] is False
+
+
+def test_s6_atom807_mixed_momentum_does_not_get_overblocked() -> None:
+    row = _fixture(900000807)
+    gate = _summary_momentum_flow(row)
+    assert row["symbol"] == "ATOMUSDT"
+    assert row["state"] == "OPEN"
+    assert gate["gate_pass"] is True
+    assert gate["state"] == "MIXED_CONFIRMATION_CAUTION"
+
+
+def test_s6_frozen_summary_reclassification_blocks_only_convergent_cooling() -> None:
+    rows = _rows()
+    states: dict[str, int] = {}
+    blocked: list[int] = []
+    for row in rows:
+        gate = _summary_momentum_flow(row)
+        states[gate["state"]] = states.get(gate["state"], 0) + 1
+        if not gate["gate_pass"]:
+            blocked.append(int(row["bs"]))
+    assert blocked == [900000806, 900000810]
+    assert states["WAIT_COOLING"] == 2
+    assert states["MOMENTUM_FLOW_HEALTHY"] >= 1
+    assert states["MIXED_CONFIRMATION_CAUTION"] >= 1

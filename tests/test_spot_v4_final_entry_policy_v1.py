@@ -77,6 +77,13 @@ def _row(
         "phase3_research_disposition": disposition,
         "anti_chase": {"state": "CLEAR", "canonical_threshold": False},
         "source_telemetry": {},
+        "current_momentum_flow_guard": {
+            "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+            "gate_pass": True,
+            "state": "MOMENTUM_FLOW_HEALTHY",
+            "closed_bar_only": True,
+            "uses_oi_or_funding_as_hard_gate": False,
+        },
         "current_execution_readiness": {
             "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
             "gate_pass": True,
@@ -137,6 +144,7 @@ def test_phase5_post_activation_clean_generation_is_entryable_research_only():
     assert row["support_resistance_geometry"]["structural_invalid_long"] == pytest.approx(93.5)
     assert row["entry_support_resistance_geometry"]["resistance_entry_gate"]["gate_pass"] is True
     assert row["entry_execution_readiness"]["state"] == "EXECUTION_READY_NORMAL_RETEST"
+    assert row["entry_momentum_flow_guard"]["state"] == "MOMENTUM_FLOW_HEALTHY"
     assert row["requires_final_qualification"] is True
     for key in (
         "entry_mutation", "ready_mutation", "paper_mutation", "telegram_mutation",

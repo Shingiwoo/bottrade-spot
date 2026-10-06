@@ -116,3 +116,18 @@ Default LONG semantics:
 - otherwise -> `WAIT_5M_RECLAIM_OR_HL` or `WAIT_15M_RECLAIM`.
 
 Missing or noncausal execution evidence fails closed as `WAIT_EXECUTION_READINESS`. This gate is structure/timing only and intentionally excludes S6 momentum/flow inputs.
+
+
+## 2026-10-06 — S6 momentum/flow fresh-entry gate
+
+After S4 active-resistance and S5 execution-readiness pass, Qualification consumes `entry_momentum_flow_guard`.
+
+Canonical states:
+
+- `WAIT_COOLING`: 15M MACD histogram is negative and still deteriorating while 5M histogram is also negative. This is a two-timeframe cooling condition, not a single-cross rule.
+- `WAIT_FLOW_RS_DETERIORATION`: momentum warning plus weak immediate spot flow plus deteriorating RS slope converge.
+- `RELOAD_READY`: 5M histogram positive, 5M RSI slope recovering, 15M histogram slope turning up, and immediate flow is not weak.
+- `MOMENTUM_FLOW_HEALTHY`: both 15M and 5M histograms non-negative without convergent flow+RS deterioration.
+- `MIXED_CONFIRMATION_CAUTION`: evidence is mixed but does not meet a hard-WAIT combination; entry remains eligible if all prior canonical gates pass.
+
+Weak immediate flow requires both below-baseline 1H rVol (`<1.0`) and seller-dominant 1H taker-buy ratio (`<0.5`). These are natural neutral boundaries, not optimization-fitted constants. Missing momentum evidence fails closed; OI/funding remain non-authoritative until same-cut impulse evidence is added and validated.

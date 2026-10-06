@@ -107,6 +107,12 @@ def _qualification_state():
                 "gate_pass": True,
                 "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
             },
+            "momentum_flow_gate": {
+                "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+                "gate_pass": True,
+                "state": "MOMENTUM_FLOW_HEALTHY",
+                "closed_bar_only": True,
+            },
             "execution_readiness_gate": {
                 "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
                 "gate_pass": True,
@@ -229,6 +235,7 @@ def test_complete_exact_generation_builds_pending_plan_not_ready():
     assert row["plan"]["entry_plan"]["execution_mode"] == "NORMAL_RETEST"
     assert row["plan"]["qualification"]["execution_readiness_gate"]["state"] == "EXECUTION_READY_NORMAL_RETEST"
     assert row["plan"]["qualification"]["active_resistance_gate"]["gate_pass"] is True
+    assert row["plan"]["qualification"]["momentum_flow_gate"]["state"] == "MOMENTUM_FLOW_HEALTHY"
     assert row["plan_hash"]
     assert row["signal_id"].startswith("BSP-")
 

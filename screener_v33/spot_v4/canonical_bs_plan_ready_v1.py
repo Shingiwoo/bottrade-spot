@@ -28,7 +28,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "2.3.0"
+SCHEMA_VERSION = "2.4.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -220,7 +220,7 @@ def _contract_tuple(
             if canonical_active
             else f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_PENDING"
         ),
-        "upstream_entry_evidence": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.4.0",
+        "upstream_entry_evidence": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.5.0",
         "upstream_qualification_evidence": (
             f"{qualification_state.get('model')}@{qualification_state.get('schema_version')}"
         ),
@@ -392,6 +392,9 @@ def _pending_plan(
             ),
             "execution_readiness_gate": deepcopy(
                 qualification_row.get("execution_readiness_gate") or {}
+            ),
+            "momentum_flow_gate": deepcopy(
+                qualification_row.get("momentum_flow_gate") or {}
             ),
         },
         "research_annotations": deepcopy(qualification_row.get("research_annotations") or {}),

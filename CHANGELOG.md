@@ -1,3 +1,14 @@
+## 2026-10-06 — P0 Spot V4 S6 momentum / flow fresh-entry timing guard
+
+- Added same-cut RS-slope telemetry to Unified Market Context using already-fetched Phase-2 candles; no per-symbol Binance request increase.
+- Added closed-candle 5M/15M RSI14, MACD(12,26,9), histogram slope, 1H spot rVol versus prior 3H, and Binance Spot kline taker-buy ratio/persistence to Phase 3.
+- Added `FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1`: two-timeframe cooling blocks fresh entry, convergent momentum+weak-flow+RS deterioration blocks, reload evidence can pass, and isolated/mixed warnings remain caution rather than hard WAIT.
+- OI/funding are explicitly not hard gates in S6 because same-cut decision impulse is not yet available on this canonical path; historical reservoir cannot substitute for immediate confirmation.
+- Frozen 23-signal summary-only classification: 14 MOMENTUM_FLOW_HEALTHY, 7 MIXED_CONFIRMATION_CAUTION, 2 WAIT_COOLING (RLC #806 and C98 #810). ATOM #807 OPEN remains caution/pass; NOM #812 remains healthy/pass.
+- Canonical READY now persists the accepted `momentum_flow_gate` for immutable auditability.
+- Validation: Phase2→Phase8 core/forensic 132/132 PASS; non-overlapping downstream Target/Exit runner/default-ladder regression 25/25 PASS with 3 known unrelated stale Target/Exit expectations deselected.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged; S6 is Git-only pending S7 causal replay.
+
 ## 2026-10-06 — P0 Spot V4 S5 adaptive 15M/5M execution-readiness gate
 
 - Added a causal structure-only timing gate that keeps 1H as setup authority, 15M as primary entry structure, and 5M as execution precision.

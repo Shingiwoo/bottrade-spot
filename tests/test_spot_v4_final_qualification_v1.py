@@ -61,6 +61,13 @@ def _entry_row(status="ENTRYABLE_RESEARCH_CANDIDATE", started=None):
             },
         ],
         "generation_risk_pct": 2.0,
+        "entry_momentum_flow_guard": {
+            "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+            "gate_pass": True,
+            "state": "MOMENTUM_FLOW_HEALTHY",
+            "closed_bar_only": True,
+            "uses_oi_or_funding_as_hard_gate": False,
+        },
         "entry_execution_readiness": {
             "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
             "gate_pass": True,
@@ -749,3 +756,60 @@ def test_s5_shallow_acceptance_and_reacceleration_modes_can_pass() -> None:
         cur = _build(entry=entry)["contexts"][0]
         assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
         assert cur["execution_readiness_gate"]["mode"] == mode
+
+
+def test_s6_missing_momentum_flow_evidence_fails_closed_after_s5_passes() -> None:
+    entry = deepcopy(_entry_row())
+    entry.pop("entry_momentum_flow_guard", None)
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_MOMENTUM_FLOW"
+    assert cur["reason_codes"] == ["WAIT_MOMENTUM_EVIDENCE_MISSING"]
+
+
+def test_s6_two_timeframe_cooling_blocks_fresh_entry() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_momentum_flow_guard"] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": False,
+        "state": "WAIT_COOLING",
+        "closed_bar_only": True,
+        "severe_ltf_cooling": True,
+        "flow_weak": True,
+        "uses_oi_or_funding_as_hard_gate": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_MOMENTUM_FLOW"
+    assert cur["reason_codes"] == ["WAIT_COOLING"]
+
+
+def test_s6_reload_ready_passes_without_confirmation_stacking() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_momentum_flow_guard"] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": True,
+        "state": "RELOAD_READY",
+        "closed_bar_only": True,
+        "reload_turn": True,
+        "flow_recovering": True,
+        "uses_oi_or_funding_as_hard_gate": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["momentum_flow_gate"]["state"] == "RELOAD_READY"
+
+
+def test_s6_mixed_single_family_warning_is_caution_not_hard_block() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_momentum_flow_guard"] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": True,
+        "state": "MIXED_CONFIRMATION_CAUTION",
+        "closed_bar_only": True,
+        "momentum_warning": True,
+        "flow_weak": False,
+        "rs_deteriorating": False,
+        "uses_oi_or_funding_as_hard_gate": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["momentum_flow_gate"]["state"] == "MIXED_CONFIRMATION_CAUTION"
