@@ -1682,7 +1682,7 @@ def capital_rotation_candidate(symbol: str):
 
 @app.get("/api/v2/capital-rotation/replay")
 def capital_rotation_replay(day: str):
-    model = "SPOT_V4_WEB_CAPITAL_ROTATION_REPLAY_V1"
+    model = "SPOT_V4_WEB_CAPITAL_ROTATION_REPLAY_V2"
     try:
         parsed = datetime.strptime(str(day), "%Y-%m-%d").date()
         if parsed < datetime(2026, 1, 1).date():
@@ -1698,8 +1698,65 @@ def capital_rotation_replay(day: str):
                     "day": parsed.isoformat(),
                 },
             )
+
+        evaluation_rows = []
+        validation_meta = {
+            "available": False,
+            "source_model": None,
+            "validation_type": None,
+            "outcome_horizon_hours": None,
+            "future_outcome_feedback_into_score": False,
+            "mature_only": True,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+        validation_path = CAPITAL_ROTATION_ROOT / "validation" / "holdout_latest.json"
+        if validation_path.is_file():
+            validation = _load_json_file(validation_path)
+            if validation:
+                if str(validation.get("decision_authority") or "NONE").upper() != "NONE":
+                    raise ValueError("CAPITAL_ROTATION_VALIDATION_AUTHORITY_INVALID")
+                if bool(validation.get("future_outcome_feedback_into_score")):
+                    raise ValueError("CAPITAL_ROTATION_VALIDATION_FEEDBACK_INVALID")
+                validation_meta.update({
+                    "available": True,
+                    "source_model": validation.get("model"),
+                    "validation_type": validation.get("validation_type"),
+                    "outcome_horizon_hours": validation.get("outcome_horizon_hours"),
+                })
+                for raw in validation.get("detection_rows") or []:
+                    if not isinstance(raw, dict):
+                        continue
+                    if str(raw.get("snapshot_day") or "") != parsed.isoformat():
+                        continue
+                    outcome = raw.get("outcome") if isinstance(raw.get("outcome"), dict) else {}
+                    if not bool(outcome.get("mature")):
+                        continue
+                    evaluation_rows.append({
+                        "symbol": raw.get("symbol"),
+                        "snapshot_at": raw.get("snapshot_at"),
+                        "rotation_potential": raw.get("rotation_potential"),
+                        "rotation_state": raw.get("rotation_state"),
+                        "component_coverage": raw.get("component_coverage"),
+                        "outcome": {
+                            "entry_price": outcome.get("entry_price"),
+                            "horizon_hours": outcome.get("horizon_hours"),
+                            "mfe_72h_pct": outcome.get("mfe_72h_pct"),
+                            "mae_72h_pct": outcome.get("mae_72h_pct"),
+                            "plus_5": outcome.get("plus_5"),
+                            "plus_10": outcome.get("plus_10"),
+                            "plus_20": outcome.get("plus_20"),
+                            "mature": True,
+                        },
+                    })
+
         projected = deepcopy(payload)
         projected["model"] = model
+        projected["evaluation"] = {
+            **validation_meta,
+            "detection_count": len(evaluation_rows),
+            "rows": evaluation_rows,
+        }
         projected["ui"] = {
             "status": "HISTORICAL",
             "presentation_only": True,
@@ -1708,6 +1765,8 @@ def capital_rotation_replay(day: str):
             "execution_effect": "NONE",
             "no_lookahead": bool(payload.get("no_lookahead")),
             "future_outcome_read": bool(payload.get("future_outcome_read")),
+            "evaluation_outcome_is_post_t0_only": True,
+            "evaluation_outcome_feedback_into_score": False,
         }
         return projected
     except ValueError as exc:

@@ -72,6 +72,7 @@ TEST_RELS=(
   tests/test_spot_v4_capital_rotation_ui_v1.py
   tests/test_spot_v4_capital_rotation_ui_correctness_v2.py
   tests/test_spot_v4_capital_rotation_candidate_detail_v2.py
+  tests/test_spot_v4_capital_rotation_replay_ui_v2.py
   tests/test_spot_v4_capital_rotation_taxonomy_infrastructure_v1.py
   tests/test_spot_v4_major_mover_precursor_v1.py
   tests/test_spot_v4_sonar_fast_qualification_v1.py
@@ -372,9 +373,14 @@ if api["candidates"]:
     assert detail["row"]["symbol"]==symbol
     assert detail["ui"]["decision_authority"]=="NONE"
 
-replay=json.loads(read("/api/v2/capital-rotation/replay?day=2026-09-16"))
+replay=json.loads(read("/api/v2/capital-rotation/replay?day=2026-09-25"))
+assert replay["model"]=="SPOT_V4_WEB_CAPITAL_ROTATION_REPLAY_V2"
 assert replay["ui"]["no_lookahead"] is True
 assert replay["ui"]["future_outcome_read"] is False
+assert replay["ui"]["evaluation_outcome_is_post_t0_only"] is True
+assert replay["ui"]["evaluation_outcome_feedback_into_score"] is False
+assert replay["evaluation"]["future_outcome_feedback_into_score"] is False
+assert all(bool((row.get("outcome") or {}).get("mature")) for row in replay["evaluation"]["rows"])
 print("HTTP_ACCEPTANCE=PASS")
 print("CANDIDATES="+str(len(api["candidates"])))
 print("UI_STATUS="+str(api["ui"]["status"]))

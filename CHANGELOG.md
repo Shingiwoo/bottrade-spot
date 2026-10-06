@@ -1,3 +1,13 @@
+## 2026-10-06 — Capital Rotation Historical Replay V2
+
+- Split Historical Replay presentation into causal Snapshot T0 and independent Outcome After T0 evaluation sections.
+- Replay scoring continues to read no future outcome; post-T0 outcomes are projected only from mature validation detection rows and are explicitly barred from feedback into score.
+- Outcome panel exposes only produced fields: +5/+10/+20 hit/time, MFE72, MAE72, and validation entry price.
+- Unsupported +3%, MFE 1H/6H/24H, and Top20/10/5 rank outcomes remain explicit unavailable rather than fabricated.
+- Asset version bumped to v4 and root cutover predeploy regression includes Replay UI V2.
+- Validation: targeted replay/UI regression 25 PASS, runtime preview PASS, full Capital Rotation regression 107 PASS / 1 SKIP.
+- No READY, PAPER, Telegram, BE, LIVE, scheduler, or scoring authority change.
+
 ## 2026-10-06 — Capital Rotation Candidate Detail V2
 
 - Reorganized Candidate Detail into Rotation Context, Live Confirmation, Structure, and Downstream Authority sections using existing producer fields only.
