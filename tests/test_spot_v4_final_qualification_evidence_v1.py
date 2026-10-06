@@ -138,7 +138,7 @@ def test_exact_generation_evidence_is_verified_without_symbol_join():
     assert row["market_context_compatible"] is True
     assert row["native_htf_structure"]["lane_decision_used"] is False
     assert state["native_htf_structure_policy"] == "CAUSAL_1H_4H_D1_STRUCTURE_EVIDENCE_ONLY_V1"
-    assert state["native_htf_structure_decision_dependency"] == "NONE_UNTIL_S3_EXPLICIT_PROMOTION"
+    assert state["native_htf_structure_decision_dependency"] == "MEDIUM_SWING_LANE_OWNER_GATE_ACTIVE_S3"
 
 
 def test_usdtd_rising_marks_context_incompatible_but_preserves_identity():
