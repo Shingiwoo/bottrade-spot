@@ -411,3 +411,342 @@ The requested fix should be developed and validated in shadow/replay first, then
 Replay artifacts were generated from closed Binance candles cut at each recorded decision/admission timestamp and the current production structure/S/R algorithms. The tracked JSON files contain exact evidence used in this report.
 
 No production service, live order, paper position, or Telegram state was mutated by this forensic replay.
+
+## Implementation plan — 8 sessions x 20 minutes
+
+**Total timebox:** 160 minutes (~2h40m)
+**Execution policy:** one bounded change per session; replay/regression evidence required before moving to the next session.
+**Excluded for this repair:** strategy_id/profile_id authority changes. They remain explicitly out of scope until the entry-quality defects below are closed.
+
+### Session 1 — Authority-path trace and repair map
+
+**Goal:** locate the exact production owner for every observed defect before changing behavior.
+
+Trace:
+
+    Unified Generation
+    -> Final Entry Policy
+    -> Final Qualification
+    -> Canonical READY
+    -> Signal Dev admission
+    -> Telegram lifecycle
+
+Required work:
+
+- identify the exact file/function that owns entryability;
+- identify the exact file/function that selects canonical invalidation;
+- identify where production S/R evidence is consumed or discarded;
+- identify where RSI/MACD/rVol/taker/RS are advisory vs authoritative;
+- identify the current admission-time revalidation path;
+- verify the already-merged stale READY/state-sync repair so this work does not duplicate or regress it;
+- freeze RLC #806, NOM #812, and WIN #809 as mandatory regression fixtures.
+
+**Exit criteria:**
+
+- documented owner map with exact files/functions;
+- no unresolved ambiguity about which layer should implement each P0 repair;
+- baseline outputs for RLC/NOM/WIN captured before code changes.
+
+### Session 2 — Lane-aware invalidation ownership
+
+**Goal:** stop conflating execution timeframe with structural invalidation timeframe.
+
+Current defect:
+
+    FAST/MEDIUM/SWING
+    -> canonical invalidation = 5M
+
+Required architecture:
+
+    setup authority
+    != entry-structure authority
+    != execution authority
+    != invalidation authority
+
+Expected direction:
+
+    FAST
+    -> 5M/15M structural invalidation as appropriate
+
+    MEDIUM
+    -> 15M/1H structural invalidation as appropriate
+
+    SWING
+    -> 1H/4H thesis invalidation as appropriate
+
+5M can still refine execution without automatically becoming the thesis kill-switch.
+
+Required work:
+
+- make invalidation selection lane/setup aware;
+- persist invalidation owner timeframe and provenance separately from execution timeframe;
+- preserve deeper structural anchor fallback;
+- reject any plan where the selected anchor is not causally confirmed.
+
+**Exit criteria:**
+
+- RLC/PHA SWING plans no longer inherit 5M invalidation automatically;
+- FAST behavior does not regress;
+- invalidation provenance is explicit in replay output.
+
+### Session 3 — Support-safe stop geometry
+
+**Goal:** prevent a LONG stop from being placed inside the support zone that is supposed to absorb the retest.
+
+Required rule:
+
+    LONG:
+    canonical SL must be below structural support bottom
+    with the system's existing structural/volatility buffer policy
+
+    SHORT:
+    canonical SL must be above structural resistance top
+    with equivalent policy
+
+Do not introduce an arbitrary fixed percentage if an existing ATR/structure buffer already exists.
+
+Required work:
+
+- compare proposed invalidation against active S/R geometry;
+- if stop is inside support/resistance, select a valid deeper anchor or remain WAIT;
+- prevent mathematical RR inflation caused by an unrealistically tiny stop;
+- retain the causal support/resistance provenance used for the decision.
+
+RLC fixture:
+
+    support = 0.55489-0.56438
+    old SL  = 0.5570
+    -> old plan must fail geometry validation
+
+**Exit criteria:**
+
+- RLC canonical SL cannot remain at 0.5570 under the same decision cut;
+- all cohort cases with stop-inside-support are either recomputed or withheld;
+- NOM positive-control geometry remains valid if structurally sound.
+
+### Session 4 — Active-resistance entry gate
+
+**Goal:** stop LONG promotion while price is inside active resistance unless breakout/reclaim acceptance is causally proven.
+
+Required LONG flow:
+
+    resistance touched only
+    -> WAIT
+
+    wick through but close back below
+    -> fake breakout / WAIT
+
+    close above
+    -> retest/reclaim required according to entry mode
+
+    reclaim holds
+    -> entry may become eligible
+
+For FAST/shallow acceptance, preserve minimum-sufficient-confirmation semantics; do not force a deep retest.
+
+Required work:
+
+- promote inside_active_resistance from diagnostic evidence to actionable gate;
+- allow explicit exceptions only when breakout/reclaim acceptance is proven;
+- support role-reversal resistance after a broken support;
+- preserve room calculation after the accepted breakout.
+
+**Exit criteria:**
+
+- RLC at the later admission cut is blocked while rebounding into role-reversal resistance;
+- 15/23 decision-time resistance conflicts are reclassified deterministically;
+- legitimate breakout-acceptance signals are not over-filtered.
+
+### Session 5 — 15M/5M execution-readiness gate
+
+**Goal:** distinguish "setup bullish" from "entry ready now."
+
+Default authority:
+
+    1H = setup authority
+    15M = primary entry structure
+    5M = execution precision
+
+Required fresh-LONG logic must support adaptive modes:
+
+    normal retest:
+    15M setup intact
+    -> pullback holds
+    -> 15M/5M HL or reclaim
+    -> entry
+
+    fast shallow acceptance:
+    breakout accepted
+    -> shallow pullback holds
+    -> 5M HL / EMA13 hold / micro-high reclaim
+    -> entry
+
+    reacceleration:
+    reset completes
+    -> micro structure turns
+    -> reclaim / BOS
+    -> entry
+
+RLC decision fixture:
+
+    15M bullish context
+    -> 5M LL
+    -> 5M LH
+    -> no fresh HL/reclaim
+    -> must remain WAIT
+
+**Exit criteria:**
+
+- RLC #806 becomes WAIT at its original decision cut;
+- PHA and other SWING/MEDIUM cases with bearish LTF structure are re-evaluated correctly;
+- NOM #812 remains a positive control if its 5M+15M HH/HL evidence is still valid.
+
+### Session 6 — Momentum / flow fresh-entry timing guard
+
+**Goal:** make deterioration actionable without requiring every indicator to be green.
+
+Inputs:
+
+- RSI14 per required timeframe;
+- MACD line/signal/histogram/slope;
+- EMA13/21/50 relationship;
+- spot rVol;
+- taker buy/sell flow;
+- RS vs BTC;
+- OI/futures positioning where causally available.
+
+Required semantics:
+
+    HTF bullish
+    + 15M/5M cooling
+    != bearish trend
+
+but:
+
+    fresh entry
+    + 15M/5M deterioration
+    + weak flow
+    -> WAIT momentum reload
+
+Reacceleration becomes valid when the minimum combination recovers:
+
+    RSI recovery
+    + MACD turn
+    + price reclaim
+    + buyer-flow persistence
+
+RLC fixture:
+
+    15M MACD negative/deteriorating
+    + 5M MACD negative
+    + rVol ~0.44x
+    + taker ~49.7%
+    -> no fresh LONG until reload
+
+**Exit criteria:**
+
+- RLC remains WAIT without turning the model into a universal "all indicators green" gate;
+- healthy FAST acceptance remains possible;
+- decision reasons expose which timing evidence blocked or enabled entry.
+
+### Session 7 — Full causal cohort replay
+
+**Goal:** measure the behavioral delta after the repairs.
+
+Mandatory replay:
+
+    BS#900000793
+    ...
+    BS#900000815
+
+Report per signal:
+
+- old decision;
+- new decision;
+- old/new invalidation owner;
+- old/new S/R state;
+- old/new execution-readiness state;
+- old/new momentum/flow state;
+- READY / WAIT / INVALID / EXECUTION_REJECTED delta;
+- expected false-positive reduction;
+- any newly introduced false-negative risk.
+
+Mandatory controls:
+
+    RLC #806
+    -> must no longer become fresh-entry READY at the bad cut
+
+    NOM #812
+    -> should remain eligible if evidence remains healthy
+
+    WIN #809
+    -> execution rejection must remain intact
+
+**Exit criteria:**
+
+- 23/23 replay completes without future leakage;
+- every changed decision has an attributable reason;
+- no unexplained regression in positive/negative controls.
+
+### Session 8 — Regression, safety closeout, and final fix PR
+
+**Goal:** prove the repair is production-safe before promotion.
+
+Regression scope:
+
+- Canonical READY lifecycle;
+- Telegram signal lifecycle;
+- PAPER execution;
+- execution geometry gate;
+- current-state revalidation;
+- historical READY handling;
+- no future leakage;
+- no live-order effect;
+- no duplicate/replayed Telegram episode;
+- no regression in existing FAST acceptance behavior.
+
+Required artifacts:
+
+- before/after cohort report;
+- RLC/NOM/WIN fixture results;
+- exact tests added;
+- exact changed files/functions;
+- production-risk assessment;
+- rollback plan;
+- deployment/cutover checklist.
+
+**Exit criteria:**
+
+- all targeted tests pass;
+- causal replay passes;
+- no production safety regression;
+- final implementation PR is ready for review/deploy.
+
+## Session order and dependency
+
+    S1 trace exact authority
+    -> S2 lane-aware invalidation
+    -> S3 support-safe stop geometry
+    -> S4 active-resistance gate
+    -> S5 execution readiness
+    -> S6 momentum/flow timing
+    -> S7 full causal replay
+    -> S8 regression + fix PR
+
+Do not reorder S2-S6 ahead of S1. The repair must follow the actual production authority path, not duplicate logic in a non-authoritative research layer.
+
+## Definition of done
+
+The P0 is considered closed only when:
+
+- RLC #806 is no longer READY at the bad decision/admission cuts;
+- SWING/MEDIUM invalidation is no longer implicitly forced to 5M;
+- canonical LONG stops cannot sit inside active support geometry;
+- active resistance / role reversal can block LONG until accepted reclaim;
+- fresh entry cannot promote through an unrecovered 15M/5M deterioration state;
+- NOM #812 remains a healthy positive control where appropriate;
+- WIN #809 execution rejection remains unchanged;
+- BS#900000793-815 replay is reproducible and future-leak free;
+- production Telegram/PAPER safety contracts remain intact.
+
+**Estimated implementation timebox:** 8 sessions x 20 minutes = ~160 minutes, excluding any additional production soak/forward-validation period required after the code repair.
