@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -96,7 +97,22 @@ TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
 TRANSIENT_SNAPSHOT_ATTEMPTS = 10
 TRANSIENT_SNAPSHOT_DELAY_SECONDS = 2.0
 
-app = FastAPI(title="Unified BS presentation", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def _app_lifespan(_app: FastAPI):
+    _start_focused_position_observer()
+    try:
+        yield
+    finally:
+        _stop_focused_position_observer()
+
+
+app = FastAPI(
+    title="Unified BS presentation",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    lifespan=_app_lifespan,
+)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -2842,7 +2858,6 @@ def _focused_observer_cycle():
         _FOCUSED_OBSERVER_STOP.wait(wait_for)
 
 
-@app.on_event("startup")
 def _start_focused_position_observer():
     global _FOCUSED_OBSERVER_THREAD
     with _FOCUSED_OBSERVER_LOCK:
@@ -2857,7 +2872,6 @@ def _start_focused_position_observer():
         _FOCUSED_OBSERVER_THREAD.start()
 
 
-@app.on_event("shutdown")
 def _stop_focused_position_observer():
     _FOCUSED_OBSERVER_STOP.set()
     thread = _FOCUSED_OBSERVER_THREAD
