@@ -670,7 +670,9 @@ def _run_lane_parent_thesis_lifecycle_sidecar(
     return {
         "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
         "execution_effect": "NONE",
-        "decision_authority": "RESEARCH_LIFECYCLE_ONLY",
+        "decision_authority": "CANONICAL_MEDIUM_SWING_PARENT_THESIS",
+        "canonical_dependency": "MEDIUM_SWING_PARENT_THESIS",
+        "canonical_consumer_gate": "NOT_CONNECTED_UNTIL_PR916_S4",
         "ready_mutation": False,
         "paper_mutation": False,
         "telegram_mutation": False,
