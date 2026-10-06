@@ -1,3 +1,14 @@
+## 2026-10-07 — Taker-flow continuous cycle natural runtime closeout
+
+- Root activation installed and enabled `spot-v4-taker-flow-forward-cycle-v1.timer` from exact source SHA `aac790f7af4f5c4e38436ab9dca62410ee7b2ff7`.
+- Runtime parity passed for the cycle script, service unit, and timer unit; timer is active/enabled and the oneshot service exits 0/SUCCESS.
+- The first natural cycle demonstrated the expected asynchronous A2 lag with one `A2_EXACT_OUTCOME_MISSING`; the existing A2 owner then ingested that exact identity without any ownership change.
+- The next natural 5-minute cycle completed cleanly with 215 causal snapshots, zero remaining missing identities, 215/215 exact evaluator joins, and zero exclusions.
+- Final flow counts at acceptance: 81 BUY_AGGRESSION, 86 MIXED_UNCALIBRATED, 26 SELL_AGGRESSION, 6 TURNING_BUY_AGGRESSION, and 16 TURNING_SELL_AGGRESSION.
+- Review gate remains unmet: TURNING_BUY has 5 mature-complete 6H rows versus 30 required; control has 176. Promotion remains unauthorized.
+- Natural runtime receipt SHA256: `b3470c96764d1176c42786919d6fcb0cdfc1e9595ba66c18b936ebbdaaff16be`.
+- The taker-flow collection-gap/continuous-cycle operational repair is closed; no READY/PAPER/Telegram/BE/LIVE authority changed.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 17
 
 - Added official-source evidence for DOT, ONE, QNT, VET, NEO, ZIL, LSK, and MOVR.
