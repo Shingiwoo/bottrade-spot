@@ -1,3 +1,12 @@
+## 2026-10-06 — WOF-3 WATCH_ONLY intelligence engine
+
+- Added dedicated WATCH_ONLY shadow engine with the WOF-1 frozen states: WATCHING, SETUP_BUILDING, IGNITION_READY, IGNITION_ACTIVE, SETUP_DEGRADED, DATA_STALE.
+- Uses causal closed-candle 1H/15M/5M structure/flow, RS, and internal Sonar; external intelligence and reservoir positioning remain secondary amplifiers only.
+- IGNITION_READY/ACTIVE require RS plus internal Sonar confirmation; stale evidence fails closed to DATA_STALE.
+- WATCH_ONLY continues to reject holder truth and never emits holder HOLD/PROTECT/EXIT/INVALID semantics.
+- Existing ACTIVE_MANUAL_POSITION state engine remains unchanged; UI/event semantics remain deferred to WOF-5.
+- No collector, scheduler, READY/PAPER/canonical Telegram/BE/LIVE authority change and no runtime cutover.
+
 ## 2026-10-06 — WOF-2 WATCH_ONLY evidence/live-price path
 
 - Enabled WATCH_ONLY observer acquisition through the existing backend current-price provider; no new collector or browser exchange connection.

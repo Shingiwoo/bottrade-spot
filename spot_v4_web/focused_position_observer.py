@@ -153,6 +153,7 @@ def project_shadow_packet(packet: Mapping[str, Any]) -> dict[str, Any]:
         "price_source": watch_market_price.get("source_id") if position_type == "WATCH_ONLY" else None,
         "price_observed_at": watch_market_price.get("observed_at") if position_type == "WATCH_ONLY" else None,
         "watch_evidence_status": watch_evidence.get("data_quality") if position_type == "WATCH_ONLY" else None,
+        "watch_intelligence_state": internal_state if position_type == "WATCH_ONLY" else None,
         "watch_timeframes": deepcopy(watch_evidence.get("timeframes")) if position_type == "WATCH_ONLY" else None,
         "watch_bs_context": deepcopy(watch_evidence.get("bs_context")) if position_type == "WATCH_ONLY" else None,
         "watch_sonar": deepcopy(watch_evidence.get("sonar")) if position_type == "WATCH_ONLY" else None,
