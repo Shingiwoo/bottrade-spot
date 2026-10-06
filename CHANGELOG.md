@@ -1,3 +1,16 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 24
+
+- Added official-source evidence for POL, ZRO, XAI, SLP, STEEM, VELODROME, BNSOL, and QI.
+- Proposed research sectors: POL L1/L2 + Web3 Infra; ZRO Interoperability + Web3 Infra; XAI Gaming + L1/L2; SLP Gaming; STEEM Social/Consumer + L1/L2; VELODROME DEX + DeFi; BNSOL Staking/Restaking + DeFi; QI DeFi + Staking/Restaking.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 193 accepted evidence rows, 193 proposals, 0 rejects, 0 ambiguous, and 47.654320987654316% proposal-evidence coverage.
+- T3 preview: 193 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 24 cutover is fail-closed on exact Batch 23 runtime state 185/185 before mutation.
+- Validation: targeted Batch 24 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 256 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 185/185, post 193/193.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 23
 
 - Added official-source evidence for GLMR, XTZ, XRP, UNI, STG, TAO, LUNA, and SUN.
