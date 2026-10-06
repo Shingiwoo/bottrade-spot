@@ -10,6 +10,12 @@ def test_batch21_cutover():
     assert "PREVIOUS_T2_PROPOSALS=161" in text
     assert "PREVIOUS_T3_REVIEWED=161" in text
     assert "PREVIOUS_BATCH_LOCK=PASS" in text
+    prev=text.split("=== 4B. PREVIOUS BATCH LOCK ===",1)[1].split("=== 5. BACKUP APP / T2 / T3 ===",1)[0]
+    accept=text.split("=== 9. BATCH ACCEPTANCE ===",1)[1].split("=== 10. ATOMIC RESEARCH CUTOVER ===",1)[0]
+    assert 't2["counts"]["proposals"]==161' in prev
+    assert 't3["counts"]["reviewed_symbols"]==161' in prev
+    assert 't2["counts"]["proposals"]==169' in accept
+    assert 't3["counts"]["reviewed_symbols"]==169' in accept
     assert "CANONICAL_REGISTRY_MUTATION=NO" in text
     assert "systemctl" not in text
     assert "evidence_batch_21_20261007.jsonl" in text
