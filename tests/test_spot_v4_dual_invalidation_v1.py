@@ -60,7 +60,7 @@ def test_native_htf_candidates_persist_timeframe_anchor_and_provenance():
     )
     assert [item["timeframe"] for item in candidates] == ["1h", "4h", "1d"]
     assert [item["anchor"]["price"] for item in candidates] == [97.0, 95.0, 90.0]
-    assert all(item["scope"] == "LANE_THESIS_STRUCTURE" for item in candidates)
+    assert all(item["scope"] == "NATIVE_HTF_STRUCTURE" for item in candidates)
     assert all(item["causal_boundary_verified"] is True for item in candidates)
     assert all(item["stop_widening"] == "FORBIDDEN" for item in candidates)
     assert all(item["automatic_stop_widening"] is False for item in candidates)
@@ -96,6 +96,8 @@ def test_medium_thesis_prefers_1h_and_passes_within_lane_cap():
     )
     assert selected is not None
     assert selected["timeframe"] == "1h"
+    assert selected["scope"] == "THESIS"
+    assert selected["source_scope"] == "NATIVE_HTF_STRUCTURE"
     assert selected["anchor"]["price"] == pytest.approx(97.0)
     assert meta["selected_risk_pct"] == pytest.approx(3.0)
     assert meta["status"] == "PASS"
