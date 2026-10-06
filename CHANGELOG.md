@@ -1,3 +1,15 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 15
+
+- Added official-source evidence for ARB, OP, AIXBT, ARKM, ENA, BONK, CATI, and ACE.
+- Proposed research sectors: ARB L1/L2; OP L1/L2 + Web3 Infra; AIXBT AI/Data/Compute; ARKM AI/Data/Compute + Web3 Infra; ENA DeFi; BONK Meme + Social/Consumer; CATI Gaming + Social/Consumer; ACE L1/L2 + Gaming + Social/Consumer.
+- JUP was explicitly excluded from this batch candidate set because JUPUSDT is not present in the frozen 405-symbol T1 active universe.
+- Runtime-based source preview: 121 accepted evidence rows, 121 proposals, 0 rejects, 0 ambiguous, and 29.876543209876544% proposal-evidence coverage.
+- T3 preview: 121 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 15 cutover is fail-closed on exact Batch 14 runtime state 113/113 before mutation.
+- Validation: targeted Batch 15 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 220 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 14
 
 - Added official-source evidence for CFG, CGPT, CHR, CTSI, C98, BTTC, DGB, and GRT.
