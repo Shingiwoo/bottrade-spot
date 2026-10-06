@@ -1,3 +1,14 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 04
+
+- Added official-source evidence for GMX, SNX, PENDLE, PYTH, IMX, STX, ZEC, and SSV.
+- Proposed research sectors: GMX DEX/Perps + DeFi; SNX DEX/Perps; PENDLE DeFi; PYTH Oracle; IMX Gaming + L1/L2; STX BTC Ecosystem + L1/L2; ZEC Privacy + Payments; SSV Staking + Infrastructure.
+- Starting from Batch 03, T2 now previews 33 accepted evidence rows, 33 proposals, 0 rejects, 0 ambiguous, and 8.148148148148149% proposal-evidence coverage.
+- T3 previews 33 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; the matching percentage is coincidental because the 33 reviewed pending symbols are separate from the 33 legacy T1 classifications. Canonical classification remains null and no T1 mutation occurs.
+- Batch 04 cutover fixes inherited batch section labels and adds exact cumulative 33-row acceptance checks to prevent partial merges from passing.
+- Validation: targeted Batch 04 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 04 suite 164 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — WOF-6 Focused WATCH_ONLY production closeout
 
 - Exact-SHA production cutover succeeded at f6e56065bfb8d35ff87b3a2492cb9cc547f27202 after the prior safe rollback attempt.
