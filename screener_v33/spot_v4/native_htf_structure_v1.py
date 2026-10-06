@@ -300,6 +300,7 @@ def build_native_htf_structure(
     complete = all(
         isinstance(snapshots.get(tf), Mapping)
         and snapshots[tf].get("status") == "PASS"
+        and snapshots[tf].get("available") is True
         and snapshots[tf].get("causal_boundary_verified") is True
         for tf in HTF_SPECS
     )
