@@ -61,6 +61,20 @@ wait_health() {
   return 1
 }
 
+wait_inactive() {
+  local state
+  for _ in $(seq 1 30); do
+    state="$(systemctl show fresh-rotation-web.service -p ActiveState --value 2>/dev/null || true)"
+    if [[ "$state" == inactive ]]; then
+      return 0
+    fi
+    sleep 1
+  done
+  state="$(systemctl show fresh-rotation-web.service -p ActiveState --value 2>/dev/null || true)"
+  echo "FRESH_ROTATION_WEB_STOP_TIMEOUT_ACTIVE_STATE=$state"
+  return 1
+}
+
 rollback() {
   rc=$?
   trap - ERR INT TERM
@@ -298,9 +312,10 @@ chmod 0700 "$ROLLBACK"
 echo
 echo "=== 7. STOP WRITER / MIGRATE LEGACY FALSE WATCH EVENTS ==="
 CUTOVER_STARTED=1
-systemctl stop fresh-rotation-web.service
 SERVICE_STOPPED=1
-[[ "$(systemctl is-active fresh-rotation-web.service)" == inactive ]]
+systemctl stop fresh-rotation-web.service
+wait_inactive
+echo "FRESH_ROTATION_WEB_STOPPED=PASS"
 
 LEGACY_REMOVED=0
 if [[ -f "$EVENT_FILE" ]]; then
