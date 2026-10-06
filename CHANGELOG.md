@@ -1,3 +1,15 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 14
+
+- Added official-source evidence for CFG, CGPT, CHR, CTSI, C98, BTTC, DGB, and GRT.
+- Proposed research sectors: CFG RWA; CGPT AI/Data/Compute + Web3 Infra; CHR Web3 Infra; CTSI L1/L2 + Web3 Infra; C98 DeFi; BTTC L1/L2 + Interoperability; DGB Payments + L1/L2; GRT Web3 Infra.
+- Runtime-based source preview: 113 accepted evidence rows, 113 proposals, 0 rejects, 0 ambiguous, and 27.901234567901234% proposal-evidence coverage.
+- T3 preview: 113 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 14 cutover is fail-closed on exact Batch 13 runtime state 105/105 before mutation.
+- Validation: targeted Batch 14 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 216 PASS / 1 SKIP; cutover bash syntax PASS; runtime-based source preview PASS.
+- BTC/ETH are deliberately deferred from this proposal batch because the current framework does not yet expose the newer BTC_CORE / L1_SMART_CONTRACT anchor semantics from the handoff.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 13
 
 - Added official-source evidence for AERO, HBAR, IOTA, LTC, DASH, HIVE, BNT, and BCH.
