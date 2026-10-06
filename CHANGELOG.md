@@ -1,3 +1,14 @@
+## 2026-10-07 — Taker-flow continuous forward cycle V1
+
+- Closed the historical taker-flow collection gap: incremental backfill advanced causal snapshots from 2 to 211 with zero collection errors and zero remaining missing identities at the checkpoint.
+- Final evaluator joined all 211 causal rows exactly; 181 rows were 6H mature-complete.
+- Flow states: 79 BUY_AGGRESSION, 84 MIXED_UNCALIBRATED, 26 SELL_AGGRESSION, 6 TURNING_BUY_AGGRESSION, 16 TURNING_SELL_AGGRESSION.
+- Primary review arm remains insufficient: TURNING_BUY has 5 mature-complete 6H rows versus the frozen 30-row minimum; control has 176. No promotion is authorized.
+- Added `SPOT_V4_TAKER_FLOW_FORWARD_CYCLE_V1@1.0.0`: one bounded 5-minute research timer runs incremental causal collection followed by evaluation.
+- Existing hourly A2 scheduler remains the sole market-path outcome owner; the continuous cycle does not duplicate A2 ingestion.
+- Cycle bounds: max 20 new READY anchors, 180-second collector budget, 20% CPU quota, 256 MB memory cap, nonblocking overlap lock.
+- No READY/PAPER/Telegram/BE/LIVE authority change.
+
 ## 2026-10-07 — Taker-flow incremental causal collector V1
 
 - Runtime audit found 208 Canonical READY rows after the taker-flow activation watermark but only 2 Causal Snapshot V1.1 / evaluator rows; the cohort was under-collected rather than merely immature.
