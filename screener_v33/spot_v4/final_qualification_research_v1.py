@@ -23,7 +23,7 @@ from screener_v33.spot_v4.dual_invalidation_v1 import (
 )
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.8.0"
+SCHEMA_VERSION = "1.9.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -814,17 +814,20 @@ def _classify(
             str(resistance_gate.get("state") or "ACTIVE_RESISTANCE_NOT_ACCEPTED"),
         )
 
+    # S6 needs the momentum/flow evidence even when the legacy 15M/5M timing
+    # gate is still waiting. Compute both first, but preserve the existing #865
+    # decision precedence: execution-readiness WAIT still wins before momentum.
     execution_gate = _execution_readiness_gate(row)
     base["execution_readiness_gate"] = execution_gate
+    momentum_flow = _momentum_flow_gate(row)
+    base["momentum_flow_gate"] = momentum_flow
+
     if execution_gate.get("gate_pass") is not True:
         return _wait(
             base,
             "WAIT_EXECUTION_READINESS",
             str(execution_gate.get("state") or "EXECUTION_NOT_READY"),
         )
-
-    momentum_flow = _momentum_flow_gate(row)
-    base["momentum_flow_gate"] = momentum_flow
     if momentum_flow.get("gate_pass") is not True:
         return _wait(
             base,
