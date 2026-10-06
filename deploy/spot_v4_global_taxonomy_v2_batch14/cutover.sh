@@ -86,15 +86,15 @@ import json,sys
 from pathlib import Path
 t2=json.loads(Path(sys.argv[1]).read_text())
 t3=json.loads(Path(sys.argv[2]).read_text())
-assert t2["counts"]["evidence_rows_accepted"]==113
+assert t2["counts"]["evidence_rows_accepted"]==105
 assert t2["counts"]["evidence_rows_rejected"]==0
-assert t2["counts"]["proposals"]==113
+assert t2["counts"]["proposals"]==105
 assert t2["counts"]["ambiguous_proposals"]==0
-assert t3["counts"]["reviewed_symbols"]==113
+assert t3["counts"]["reviewed_symbols"]==105
 assert t3["counts"]["review_rows_rejected"]==0
 assert t3["counts"]["unreviewed_proposals"]==0
-print("PREVIOUS_T2_PROPOSALS=113")
-print("PREVIOUS_T3_REVIEWED=113")
+print("PREVIOUS_T2_PROPOSALS=105")
+print("PREVIOUS_T3_REVIEWED=105")
 print("PREVIOUS_BATCH_LOCK=PASS")
 PY
 
