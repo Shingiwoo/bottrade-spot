@@ -842,6 +842,37 @@ def test_s5_5m_lh_ll_waits_even_when_15m_setup_is_hl() -> None:
     assert cur["reason_codes"] == ["WAIT_5M_BEARISH_STRUCTURE"]
 
 
+def test_s6_execution_wait_preserves_momentum_flow_evidence_for_lane_timing() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_execution_readiness"] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": False,
+        "state": "WAIT_5M_RECLAIM_OR_HL",
+        "causal_boundary_verified": True,
+        "latest_15m_high_label": "HH",
+        "latest_15m_low_label": "HL",
+        "last_15m_event_direction": "BULLISH",
+        "close_15m_above_ema13": True,
+        "ema13_hold_bars_15m": 4,
+        "latest_5m_high_label": "LH",
+        "latest_5m_low_label": "HL",
+        "last_5m_event_direction": None,
+        "close_5m_above_ema13": False,
+        "uses_flow_or_momentum_inputs": False,
+    }
+    entry["entry_momentum_flow_guard"] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": True,
+        "state": "MOMENTUM_FLOW_HEALTHY",
+        "closed_bar_only": True,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
+    assert cur["reason_codes"] == ["WAIT_5M_RECLAIM_OR_HL"]
+    assert cur["momentum_flow_gate"]["gate_pass"] is True
+    assert cur["momentum_flow_gate"]["state"] == "MOMENTUM_FLOW_HEALTHY"
+
+
 def test_s5_shallow_acceptance_and_reacceleration_modes_can_pass() -> None:
     for mode, state in (
         ("SHALLOW_ACCEPTANCE", "EXECUTION_READY_SHALLOW_ACCEPTANCE"),
