@@ -1,3 +1,17 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 25
+
+- Added official-source evidence for KAIA, BEAMX, SYN, XNO, TFUEL, POWR, GNO, and SXT.
+- Proposed research sectors: KAIA L1/L2; BEAMX L1/L2 + Gaming; SYN Interoperability + DeFi; XNO Payments; TFUEL DePIN + AI/Data/Compute + Web3 Infra; POWR DePIN + Web3 Infra; GNO L1/L2 + Staking/Restaking; SXT AI/Data/Compute + Web3 Infra + L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 201 accepted evidence rows, 201 proposals, 0 rejects, 0 ambiguous, and 49.629629629629626% proposal-evidence coverage.
+- T3 preview: 201 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 25 cutover is fail-closed on exact Batch 24 runtime state 193/193 before mutation.
+- Validation: targeted Batch 25 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 260 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 193/193, post 201/201.
+- Candidates were selected from live T1-minus-T2 after Batch 24 runtime validation.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 24
 
 - Added official-source evidence for POL, ZRO, XAI, SLP, STEEM, VELODROME, BNSOL, and QI.
