@@ -20,7 +20,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
 
@@ -351,6 +351,8 @@ def _classify(
         "candidate_entry_reference": row.get("candidate_entry_reference"),
         "candidate_invalidation": row.get("candidate_invalidation"),
         "generation_risk_pct": row.get("generation_risk_pct"),
+        "selected_structural_risk_pct": row.get("selected_structural_risk_pct"),
+        "invalidation_selection": row.get("invalidation_selection"),
         "room_evidence": row.get("room_evidence"),
         "target_plan": None,
         "exit_plan": None,
@@ -400,9 +402,9 @@ def _classify(
         return _wait(base, "WAIT_TARGET_GEOMETRY", "ENTRY_OR_STRUCTURAL_INVALIDATION_INVALID")
 
     risk_pct = (entry - invalid) / entry * 100.0
-    supplied_risk = _float(row.get("generation_risk_pct"))
+    supplied_risk = _float(row.get("selected_structural_risk_pct"))
     if supplied_risk is None or abs(supplied_risk - risk_pct) > 1e-6:
-        return _wait(base, "WAIT_TARGET_GEOMETRY", "RISK_GEOMETRY_MISMATCH")
+        return _wait(base, "WAIT_TARGET_GEOMETRY", "STRUCTURAL_RISK_GEOMETRY_MISMATCH")
 
     room_payload = row.get("room_evidence")
     room = _float(room_payload.get("room_pct")) if isinstance(room_payload, Mapping) else None
@@ -491,6 +493,7 @@ def _classify(
         "target_plan": {
             "entry_reference": entry,
             "structural_invalidation": invalid,
+            "structural_invalidation_selection": dict(row.get("invalidation_selection") or {}),
             "risk_pct": round(risk_pct, 6),
             "minimum_tp1_pct": round(min_tp1_pct, 6),
             "room_pct": round(room, 6) if room is not None else None,

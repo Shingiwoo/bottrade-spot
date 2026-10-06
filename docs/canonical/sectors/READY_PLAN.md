@@ -105,3 +105,10 @@ means TRIGGER_ONLY_NO_NEW_POSITION with additional_capital=0.
 Trigger-only consumption preserves the new READY identity as evidence and does
 not rewrite either immutable canonical plan. The trigger is consumed once; a
 later new position requires a fresh generation after the prior position closes.
+
+
+## 2026-10-06 — S2 structural invalidation provenance in immutable READY plan
+
+The immutable plan now carries structural invalidation provenance separately from execution/generation geometry through `invalidation.selected`, `invalidation.selection`, `invalidation.generation_candidate`, `invalidation.thesis_candidate`, `invalidation.structural_price`, and `invalidation.structural_risk_pct`.
+
+`invalidation.generation` is retained as a compatibility alias for the selected candidate during this migration. New consumers must use `selected` plus `selection` rather than infer stop ownership from execution timeframe. READY cannot invent or widen a stop; it only adopts the exact selected Qualification/Target geometry.

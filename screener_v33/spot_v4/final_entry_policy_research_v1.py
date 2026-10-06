@@ -19,7 +19,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -152,6 +152,8 @@ def _wait_policy(base: dict[str, Any], status: str, reason: str) -> dict[str, An
         "entry_method_candidate": None,
         "candidate_entry_reference": None,
         "candidate_invalidation": None,
+        "invalidation_candidates": [],
+        "thesis_invalidation_reference": None,
         "generation_risk_pct": None,
         "thesis_risk_pct": None,
         "entry_drift_pct_from_origin": None,
@@ -248,12 +250,36 @@ def _classify(
             "anchor": gen_anchor,
             "canonical_sl": False,
             "stop_widening": "FORBIDDEN",
+            "role": "EXECUTION_GENERATION_CANDIDATE_ONLY",
         },
+        "invalidation_candidates": [
+            {
+                "scope": "GENERATION",
+                "timeframe": "5m",
+                "anchor": gen_anchor,
+                "canonical_sl": False,
+                "stop_widening": "FORBIDDEN",
+                "provenance": "PHASE4_FROZEN_GENERATION_ANCHOR_5M",
+                "causal_boundary_verified": True,
+            },
+            {
+                "scope": "THESIS",
+                "timeframe": "15m",
+                "anchor": thesis_anchor,
+                "canonical_sl": False,
+                "stop_widening": "FORBIDDEN",
+                "provenance": "PHASE4_FROZEN_THESIS_ANCHOR_15M",
+                "causal_boundary_verified": True,
+            },
+        ],
         "thesis_invalidation_reference": {
             "scope": "THESIS",
             "timeframe": "15m",
             "anchor": thesis_anchor,
             "canonical_sl": False,
+            "stop_widening": "FORBIDDEN",
+            "provenance": "PHASE4_FROZEN_THESIS_ANCHOR_15M",
+            "causal_boundary_verified": True,
         },
         "generation_risk_pct": gen_risk,
         "thesis_risk_pct": thesis_risk,

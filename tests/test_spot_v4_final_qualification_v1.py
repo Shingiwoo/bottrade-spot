@@ -32,7 +32,34 @@ def _entry_row(status="ENTRYABLE_RESEARCH_CANDIDATE", started=None):
         "side": "LONG",
         "entry_policy_status": status,
         "candidate_entry_reference": 100.0,
-        "candidate_invalidation": {"anchor": {"price": 98.0}},
+        "candidate_invalidation": {
+            "scope": "GENERATION",
+            "timeframe": "5m",
+            "anchor": {"price": 98.0, "timeframe": "5m"},
+            "causal_boundary_verified": True,
+        },
+        "thesis_invalidation_reference": {
+            "scope": "THESIS",
+            "timeframe": "15m",
+            "anchor": {"price": 95.0, "timeframe": "15m"},
+            "causal_boundary_verified": True,
+        },
+        "invalidation_candidates": [
+            {
+                "scope": "GENERATION",
+                "timeframe": "5m",
+                "anchor": {"price": 98.0, "timeframe": "5m"},
+                "provenance": "TEST_GENERATION_5M",
+                "causal_boundary_verified": True,
+            },
+            {
+                "scope": "THESIS",
+                "timeframe": "15m",
+                "anchor": {"price": 95.0, "timeframe": "15m"},
+                "provenance": "TEST_THESIS_15M",
+                "causal_boundary_verified": True,
+            },
+        ],
         "generation_risk_pct": 2.0,
         "anti_chase": {"state": "CLEAR"},
         "source_telemetry": {},
@@ -133,6 +160,10 @@ def test_phase6_clean_exact_identity_candidate_qualifies_research_only():
     assert row["targets_exit_deferred_to_phase7"] is True
     assert row["canonical_ready_deferred_to_phase8"] is True
     assert row["lane"] == "FAST"
+    assert row["candidate_invalidation"]["timeframe"] == "5m"
+    assert row["candidate_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert row["selected_structural_risk_pct"] == pytest.approx(2.0)
+    assert row["invalidation_selection"]["policy_id"] == "LANE_AWARE_STRUCTURAL_INVALIDATION_V1"
     assert row["strategy_id"] is None
     assert row["profile_id"] is None
     assert row["lane_evidence_used_for_decision"] is True
@@ -343,3 +374,42 @@ def test_phase6_lane_promotion_requires_exact_lane_evidence():
     assert annotation["status"] == "AVAILABLE_EXACT_IDENTITY"
     assert annotation["used_for_decision"] is False
     assert annotation["lane_used_for_decision"] is True
+
+
+def test_phase6_medium_selects_15m_thesis_invalidation_not_5m_execution() -> None:
+    cur = _build(evidence=_evidence(lane="MEDIUM"))["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"]["timeframe"] == "15m"
+    assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(95.0)
+    assert cur["selected_structural_risk_pct"] == pytest.approx(5.0)
+    assert cur["invalidation_selection"]["allowed_structural_timeframes"] == ["15m", "1h"]
+    assert cur["invalidation_selection"]["selected_provenance"] == "TEST_THESIS_15M"
+
+
+def test_phase6_swing_without_1h_or_4h_anchor_waits_fail_closed() -> None:
+    cur = _build(evidence=_evidence(lane="SWING"))["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_INVALIDATION_AUTHORITY"
+    assert cur["qualification_pass"] is False
+    assert cur["candidate_invalidation"] is None
+    assert cur["reason_codes"] == ["LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING"]
+    assert cur["invalidation_selection"]["allowed_structural_timeframes"] == ["1h", "4h"]
+    assert cur["invalidation_selection"]["available_candidate_timeframes"] == ["15m", "5m"]
+    assert cur["invalidation_selection"]["fail_closed"] is True
+
+
+def test_phase6_swing_selects_causal_1h_anchor_when_supplied() -> None:
+    entry = _entry_row()
+    entry["invalidation_candidates"].append({
+        "scope": "THESIS",
+        "timeframe": "1h",
+        "anchor": {"price": 92.0, "timeframe": "1h"},
+        "provenance": "TEST_THESIS_1H",
+        "causal_boundary_verified": True,
+    })
+    cur = _build(entry=entry, evidence=_evidence(lane="SWING"))["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"]["timeframe"] == "1h"
+    assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(92.0)
+    assert cur["selected_structural_risk_pct"] == pytest.approx(8.0)
+    assert cur["invalidation_selection"]["selected_provenance"] == "TEST_THESIS_1H"
+    assert cur["invalidation_selection"]["strategy_profile_used_for_selection"] is False

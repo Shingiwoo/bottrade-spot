@@ -213,3 +213,14 @@ stop widening = FORBIDDEN
 future/outcome read = FORBIDDEN
 symbol-only join = FORBIDDEN
 ```
+
+
+## 2026-10-06 — S2 lane-aware structural invalidation candidate contract
+
+Phase 5 no longer implies that its 5M generation anchor is the final structural invalidation for every Lane. It exports causal invalidation candidates and preserves the separation between execution geometry and thesis geometry.
+
+Current candidates are `GENERATION_5M` from `PHASE4_FROZEN_GENERATION_ANCHOR_5M` and `THESIS_15M` from `PHASE4_FROZEN_THESIS_ANCHOR_15M`.
+
+The legacy `candidate_invalidation` field remains as the 5M generation/execution candidate for compatibility, but it is explicitly marked `EXECUTION_GENERATION_CANDIDATE_ONLY`. Final structural invalidation ownership is resolved only after exact-generation Canonical Lane is known in Qualification.
+
+No Strategy/Profile research annotation may choose the structural stop.

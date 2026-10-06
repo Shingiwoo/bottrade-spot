@@ -20,7 +20,7 @@ def _qualification_state() -> dict:
     now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     return {
         "model": "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1",
-        "schema_version": "1.0.0",
+        "schema_version": "1.3.0",
         "evaluated_at": now,
         "contexts": [{
             "qualification_id": "FQ-TEST",
@@ -41,6 +41,11 @@ def _qualification_state() -> dict:
                 "anchor": {"price": 98.0, "timeframe": "5m"},
             },
             "generation_risk_pct": 2.0,
+            "selected_structural_risk_pct": 2.0,
+            "invalidation_selection": {
+                "policy_id": "LANE_AWARE_STRUCTURAL_INVALIDATION_V1",
+                "selected_timeframe": "5m",
+            },
             "room_evidence": {"room_pct": 12.0},
         }],
     }

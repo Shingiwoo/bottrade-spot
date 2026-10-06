@@ -97,6 +97,11 @@ def _qualification_state():
                 "anchor": {"price": 98.0, "timeframe": "5m"},
             },
             "generation_risk_pct": 2.0,
+            "selected_structural_risk_pct": 2.0,
+            "invalidation_selection": {
+                "policy_id": "LANE_AWARE_STRUCTURAL_INVALIDATION_V1",
+                "selected_timeframe": "5m",
+            },
             "anti_chase": {"state": "CLEAR"},
             "room_evidence": {"room_pct": 12.0},
             "risk_policy": {"generation_risk_pct": 2.0, "risk_max_pct": 3.0},
@@ -206,6 +211,9 @@ def test_complete_exact_generation_builds_pending_plan_not_ready():
     assert row["plan"]["targets"][0]["price"] == pytest.approx(104.0)
     assert row["plan"]["exit_profile"] == "STANDARD_60_20_20_REFERENCE_V1"
     assert row["plan"]["entry_plan"]["entry_reference"] == pytest.approx(100.0)
+    assert row["plan"]["invalidation"]["selection"]["policy_id"] == "LANE_AWARE_STRUCTURAL_INVALIDATION_V1"
+    assert row["plan"]["invalidation"]["selection"]["selected_timeframe"] == "5m"
+    assert row["plan"]["invalidation"]["structural_risk_pct"] == pytest.approx(2.0)
     assert row["plan_hash"]
     assert row["signal_id"].startswith("BSP-")
 

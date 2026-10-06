@@ -67,3 +67,14 @@ CANONICAL_LANE_MISSING_OR_INVALID
 
 No rule in this clarification may bypass Lane, create READY, infer Strategy or
 Profile, or mutate an existing immutable plan.
+
+
+## 2026-10-06 — S2 lane-aware structural invalidation authority
+
+Qualification is the first stage where exact-generation Canonical Lane and causal Entry candidates coexist, so it owns structural invalidation selection for this repair.
+
+Policy: FAST permits 5M/15M; MEDIUM permits 15M/1H; SWING permits 1H/4H. Only candidates with explicit `causal_boundary_verified=true` are eligible, and the selected LONG structural price must be positive and below entry. Execution timeframe remains separately recorded as 5M.
+
+Selected timeframe, scope, source provenance, legal timeframe set, available candidate set and fallback state are persisted under `invalidation_selection`. Strategy/Profile research annotations remain forbidden as decision inputs.
+
+If no legal causal candidate exists for the Canonical Lane, qualification returns `WAIT_INVALIDATION_AUTHORITY` with `LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING`. Therefore a SWING candidate with only 5M/15M anchors waits for causal 1H/4H thesis evidence instead of silently inheriting a micro stop.

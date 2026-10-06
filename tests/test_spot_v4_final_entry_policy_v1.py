@@ -94,6 +94,9 @@ def test_phase5_post_activation_clean_generation_is_entryable_research_only():
     assert row["candidate_entry_reference"] == pytest.approx(105.0)
     assert row["candidate_invalidation"]["anchor"]["price"] == pytest.approx(100.0)
     assert row["candidate_invalidation"]["canonical_sl"] is False
+    assert [item["timeframe"] for item in row["invalidation_candidates"]] == ["5m", "15m"]
+    assert row["invalidation_candidates"][0]["provenance"] == "PHASE4_FROZEN_GENERATION_ANCHOR_5M"
+    assert row["invalidation_candidates"][1]["provenance"] == "PHASE4_FROZEN_THESIS_ANCHOR_15M"
     assert row["requires_final_qualification"] is True
     for key in (
         "entry_mutation", "ready_mutation", "paper_mutation", "telegram_mutation",

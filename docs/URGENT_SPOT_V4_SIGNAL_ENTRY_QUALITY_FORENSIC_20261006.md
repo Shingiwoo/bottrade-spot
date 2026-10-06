@@ -885,3 +885,46 @@ The PR body now carries the required non-canonical change manifest for this
 research/test-only tranche. CHANGELOG synchronization is also included so
 repository governance can validate the S1 fixture freeze without implying a
 canonical behavior change.
+
+
+## Session S2 closeout — lane-aware structural invalidation
+
+**Session status:** IMPLEMENTED_IN_PR / NOT_DEPLOYED
+
+S2 moves final structural invalidation selection to Phase 6, the first stage where exact-generation Canonical Lane and causal invalidation candidates coexist.
+
+Implemented policy:
+
+    FAST   -> 5M / 15M
+    MEDIUM -> 15M / 1H
+    SWING  -> 1H / 4H
+
+Phase 5 now exports the existing 5M generation and 15M thesis anchors as explicit causal candidates rather than implying the 5M anchor is universally structural. Phase 6 selects only Lane-legal candidates with explicit causal verification. A SWING generation that only has current 5M/15M evidence now returns `WAIT_INVALIDATION_AUTHORITY`; it cannot inherit the 5M stop and cannot silently downgrade to 15M.
+
+Phase 7 now derives RR/target risk geometry from `selected_structural_risk_pct`. Phase 8 preserves selected invalidation provenance separately from generation/execution candidates in the immutable plan.
+
+Validation completed in this session:
+
+- changed Phase5→Phase8 targeted set: 86 PASS / 3 deselected known unrelated stale expectations;
+- Phase7 runner + default-ladder fixtures after contract update: 10/10 PASS;
+- total S2-focused PASS count: 96;
+- Python compile: PASS;
+- git diff --check: PASS before documentation update;
+- no runtime mutation or deploy.
+
+Known unrelated baseline issues observed but not modified:
+
+- three `test_spot_v4_final_target_exit_plan_v1.py` expectations still assume a single-target legacy plan while current main builds the default lane ladder;
+- `test_spot_v4_canonical_bs_plan_ready_runner_v1.py::test_runner_writes_pending_state_without_ready_effect` lacks `consumer_state` in its SimpleNamespace fixture and fails before S2 semantics are exercised.
+
+S2 exit criteria result:
+
+- SWING no longer automatically inherits 5M invalidation: PASS in unit contract;
+- FAST behavior remains 5M when valid: PASS;
+- MEDIUM selects 15M thesis anchor when available: PASS;
+- SWING selects causal 1H when supplied, otherwise WAIT: PASS;
+- invalidation owner timeframe/provenance propagated to READY plan: PASS;
+- full RLC/PHA historical causal replay: DEFERRED TO S7 by plan;
+- runtime deployment: NOT PERFORMED.
+
+Next bounded session: **S3 — support-safe stop geometry**.

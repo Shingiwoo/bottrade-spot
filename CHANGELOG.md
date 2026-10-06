@@ -1,3 +1,13 @@
+## 2026-10-06 — P0 Spot V4 S2 lane-aware invalidation implementation
+
+- Implemented lane-aware structural invalidation selection on PR #865 without runtime deployment.
+- Phase 5 now exports explicit causal 5M generation and 15M thesis candidates; 5M is no longer implicitly the final structural stop.
+- Phase 6 selects only Lane-legal causal anchors: FAST 5M/15M, MEDIUM 15M/1H, SWING 1H/4H; missing legal evidence fails closed with WAIT_INVALIDATION_AUTHORITY.
+- Phase 7 computes RR/targets from selected structural risk rather than micro generation risk; Phase 8 persists invalidation owner/provenance in the immutable plan.
+- Targeted S2 regression: 96 PASS across the changed Phase5→Phase8 path, plus 10/10 PASS for Phase7 runner/default-ladder fixtures updated to the new structural-risk contract.
+- Three unrelated pre-existing Target/Exit expectation failures and one unrelated Canonical READY runner fixture issue were not changed.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged pending later replay/regression sessions.
+
 ## 2026-10-06 — P0 Spot V4 entry-quality forensic S1 authority trace
 
 - Refreshed PR #865 against current main and traced the active invalidation authority path from Unified Generation through Phase 5 Entry Policy, Phase 6 Qualification, Phase 7 Target/Exit, Phase 8 Canonical READY, and Signal Dev PAPER.

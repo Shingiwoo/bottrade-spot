@@ -2848,3 +2848,12 @@ Internal automation adds SPOT_V4_MACRO_M9E_EVENT_DISPATCH_V1. Due jobs bind
 frozen baseline week/event identity, checkpoint T0, exact UTC due time and an
 OFFICIAL_ACTUAL source requirement. M9E output remains the existing
 SPOT_V4_MACRO_EVENT_STATE_V1; no M2 schema fork is introduced.
+
+
+## 2026-10-06 — S2 lane-aware invalidation data contract
+
+Behavioral contract versions for the P0 S2 repair are: Entry Policy `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.1.0`; Qualification `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.3.0`; Target/Exit `SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1@1.3.0`; Canonical READY assembler `SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.2.0`.
+
+Phase 5 exposes `invalidation_candidates[]` with scope, timeframe, anchor, provenance, causal-boundary verification and stop-widening prohibition. Phase 6 adds `selected_structural_risk_pct` plus `invalidation_selection` fields for policy id, Lane, execution timeframe, legal structural timeframes, available candidates, selected timeframe/scope/provenance, fallback state, fail-closed state and selection authority.
+
+The structural stop may not be reconstructed from symbol-only data, future outcomes, execution fill, research Strategy/Profile, or a lower timeframe that is illegal for the Canonical Lane.
