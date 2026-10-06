@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+import importlib.util
+import json
+from pathlib import Path
 
 from screener_v33.spot_v4.capital_rotation_shadow_v1 import (
     build_shadow_snapshot,
@@ -172,3 +175,55 @@ def test_ui_projection_contains_all_required_read_models():
     assert files["summary.json"]["top_candidates"][0]["symbol"] == "AAAUSDT"
     assert files["sector_map.json"]["sectors"][0]["sector_id"] == "L1_L2"
     assert files["health.json"]["authority"]["decision_authority"] == "NONE"
+
+
+def _load_shadow_runner_module():
+    root = Path(__file__).resolve().parents[1]
+    path = root / "scripts" / "spot_v4_capital_rotation_shadow_v1.py"
+    spec = importlib.util.spec_from_file_location(
+        "spot_v4_capital_rotation_shadow_runner_test",
+        path,
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_forward_event_append_is_transition_only_and_idempotent(tmp_path):
+    runner = _load_shadow_runner_module()
+    first = build_shadow_snapshot(
+        memory_snapshot=_memory(),
+        sector_map=_sector(),
+        live_context=_live(),
+        fast_qualification=_qualification(),
+        entry_decision=_entry("WAIT_RETEST", False),
+        evaluated_at=NOW,
+    )
+    a = runner.append_transition_events(tmp_path, first)
+    assert a["events_appended"] == 1
+
+    b = runner.append_transition_events(tmp_path, first)
+    assert b["events_appended"] == 0
+
+    changed = build_shadow_snapshot(
+        memory_snapshot=_memory(),
+        sector_map=_sector(),
+        live_context=_live(),
+        fast_qualification=_qualification("BREAKOUT_CONFIRMATION"),
+        entry_decision=_entry("BREAKOUT_CONFIRMATION", True),
+        evaluated_at=datetime(2026, 10, 6, 1, 1, tzinfo=UTC),
+    )
+    c = runner.append_transition_events(tmp_path, changed)
+    assert c["events_appended"] == 1
+
+    lines = [
+        json.loads(line)
+        for line in (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(lines) == 2
+    assert lines[0]["event_reasons"] == ["FIRST_OBSERVED"]
+    assert "DOWNSTREAM_CHANGED" in lines[1]["event_reasons"]
+    assert lines[1]["downstream"]["action"] == "BREAKOUT_CONFIRMATION"
+    assert lines[1]["decision_authority"] == "NONE"

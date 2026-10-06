@@ -60,6 +60,131 @@ def atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
     os.replace(tmp, path)
 
 
+def _score_bucket(value: Any, size: float = 5.0) -> int | None:
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return int(parsed // size)
+
+
+def _append_jsonl(path: Path, payload: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
+            + "\n"
+        )
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
+def append_transition_events(
+    state_root: Path,
+    snapshot: Mapping[str, Any],
+) -> dict[str, Any]:
+    state_path = state_root / "state.json"
+    events_path = state_root / "events.jsonl"
+    prior = dict(load_json(state_path))
+    prior_symbols = (
+        dict(prior.get("symbols") or {})
+        if isinstance(prior.get("symbols"), Mapping)
+        else {}
+    )
+    current_symbols: dict[str, Any] = {}
+    appended = 0
+
+    for raw in snapshot.get("candidates") or []:
+        if not isinstance(raw, Mapping):
+            continue
+        symbol = str(raw.get("symbol") or "").upper()
+        if not symbol:
+            continue
+        scores = raw.get("scores") if isinstance(raw.get("scores"), Mapping) else {}
+        downstream = (
+            raw.get("downstream")
+            if isinstance(raw.get("downstream"), Mapping)
+            else {}
+        )
+        fingerprint = {
+            "rotation_state": raw.get("rotation_state"),
+            "rotation_bucket": _score_bucket(scores.get("rotation_potential")),
+            "ignition_bucket": _score_bucket(scores.get("ignition_now")),
+            "downstream_action": downstream.get("action"),
+            "health": raw.get("health"),
+        }
+        old = (
+            prior_symbols.get(symbol)
+            if isinstance(prior_symbols.get(symbol), Mapping)
+            else None
+        )
+        reasons: list[str] = []
+        if old is None:
+            reasons.append("FIRST_OBSERVED")
+        else:
+            for key, reason in (
+                ("rotation_state", "STATE_CHANGED"),
+                ("rotation_bucket", "ROTATION_BUCKET_CHANGED"),
+                ("ignition_bucket", "IGNITION_BUCKET_CHANGED"),
+                ("downstream_action", "DOWNSTREAM_CHANGED"),
+                ("health", "HEALTH_CHANGED"),
+            ):
+                if old.get(key) != fingerprint.get(key):
+                    reasons.append(reason)
+
+        if reasons:
+            _append_jsonl(
+                events_path,
+                {
+                    "model": "SPOT_V4_CAPITAL_ROTATION_FORWARD_EVENT_V1",
+                    "schema_version": "1.0.0",
+                    "evaluated_at": snapshot.get("evaluated_at"),
+                    "symbol": symbol,
+                    "event_reasons": reasons,
+                    "rotation_state": raw.get("rotation_state"),
+                    "scores": {
+                        "rotation_potential": scores.get("rotation_potential"),
+                        "ignition_now": scores.get("ignition_now"),
+                        "final_priority": scores.get("final_priority"),
+                        "confidence": scores.get("confidence"),
+                    },
+                    "latest_close": raw.get("latest_close"),
+                    "health": raw.get("health"),
+                    "downstream": {
+                        "action": downstream.get("action"),
+                        "actionable_entry_shadow": bool(
+                            downstream.get("actionable_entry_shadow")
+                        ),
+                    },
+                    "taxonomy_version": (
+                        snapshot.get("source") or {}
+                    ).get("taxonomy_version"),
+                    "decision_authority": DECISION_AUTHORITY,
+                    "execution_effect": EXECUTION_EFFECT,
+                },
+            )
+            appended += 1
+        current_symbols[symbol] = fingerprint
+
+    atomic_json(
+        state_path,
+        {
+            "model": "SPOT_V4_CAPITAL_ROTATION_FORWARD_STATE_V1",
+            "schema_version": "1.0.0",
+            "updated_at": snapshot.get("evaluated_at"),
+            "symbols": current_symbols,
+            "decision_authority": DECISION_AUTHORITY,
+            "execution_effect": EXECUTION_EFFECT,
+        },
+    )
+    return {
+        "events_appended": appended,
+        "tracked_symbols": len(current_symbols),
+        "events_path": str(events_path),
+        "state_path": str(state_path),
+    }
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=MODEL)
     p.add_argument("--runtime-root", type=Path, default=DEFAULT_RUNTIME_ROOT)
@@ -156,6 +281,7 @@ def main() -> int:
     for filename, payload in project_ui_files(snapshot).items():
         atomic_json(state_root / filename, payload)
     atomic_json(state_root / "live_context.json", live_context)
+    forward = append_transition_events(state_root, snapshot)
 
     candidates = snapshot.get("candidates") or []
     print(f"MODEL={MODEL}")
@@ -180,6 +306,8 @@ def main() -> int:
     print("TELEGRAM_MUTATION=NO")
     print("BE_MUTATION=NO")
     print("LIVE_ORDER_CHANGE=NO")
+    print(f"FORWARD_EVENTS_APPENDED={forward['events_appended']}")
+    print(f"FORWARD_TRACKED_SYMBOLS={forward['tracked_symbols']}")
     print(f"LATEST={state_root / 'latest.json'}")
     return 0
 
