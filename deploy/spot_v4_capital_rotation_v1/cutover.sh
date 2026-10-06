@@ -68,7 +68,10 @@ TEST_RELS=(
   tests/test_spot_v4_capital_rotation_shadow_v1.py
   tests/test_spot_v4_capital_rotation_validation_v1.py
   tests/test_spot_v4_capital_rotation_paper_sidecar_v1.py
+  tests/test_spot_v4_capital_rotation_deploy_v1.py
   tests/test_spot_v4_capital_rotation_ui_v1.py
+  tests/test_spot_v4_capital_rotation_ui_correctness_v2.py
+  tests/test_spot_v4_capital_rotation_taxonomy_infrastructure_v1.py
   tests/test_spot_v4_major_mover_precursor_v1.py
   tests/test_spot_v4_sonar_fast_qualification_v1.py
   tests/test_spot_v4_sonar_entry_decision_forward_validation_v1.py

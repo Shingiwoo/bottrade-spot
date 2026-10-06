@@ -1,3 +1,19 @@
+## Capital Rotation Cutover Predeploy Testset V2
+
+~~~text
+CHANGE_ID                     = SPOT_V4_CAPITAL_ROTATION_CUTOVER_TESTSET_V2
+STATUS                        = SOURCE_VALIDATED_ROOT_CUTOVER_PENDING
+ADDED_PREDEPLOY_TESTS         = DEPLOY_GUARD,UI_CORRECTNESS_V2,TAXONOMY_INFRA
+EXPANDED_PREDEPLOY_REGRESSION = 97_PASS_1_SKIP
+DECISION_AUTHORITY            = NONE
+EXECUTION_EFFECT              = NONE
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
+
 ## Capital Rotation Taxonomy V1.2 Infrastructure Expansion
 
 ~~~text

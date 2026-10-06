@@ -1,3 +1,9 @@
+## 2026-10-06 — Capital Rotation cutover predeploy testset V2
+
+- Expanded the exact-SHA Capital Rotation root cutover TEST_RELS to include deploy guard regression, UI Correctness V2 regression, and Infrastructure taxonomy regression.
+- Expanded predeploy regression now passes 97 tests with 1 skip before any APP or presentation mutation.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or authority change.
+
 ## 2026-10-06 — Capital Rotation taxonomy V1.2 Infrastructure expansion
 
 - Added the explicitly approved Infrastructure / Web3 Infra membership: QNT, GTC, ZRO, SYN, GRT, FLUX, VTHO, and AR.
