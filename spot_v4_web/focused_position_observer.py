@@ -17,7 +17,16 @@ from .focused_position_adapter import (
 from .focused_position_store import FocusedPositionStore
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_COMPACT_INTELLIGENCE_SHADOW_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
+
+WATCH_UI_STATE_MAP = {
+    "WATCHING": "WATCH",
+    "SETUP_BUILDING": "BUILDING",
+    "IGNITION_READY": "IGNITION READY",
+    "IGNITION_ACTIVE": "IGNITION ACTIVE",
+    "SETUP_DEGRADED": "DEGRADED",
+    "DATA_STALE": "DATA STALE",
+}
 
 UI_STATE_MAP = {
     "HOLD_HEALTHY": "HOLD",
@@ -53,6 +62,18 @@ def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
+
+
+def _watch_intelligence_summary(state: str | None) -> str:
+    state = str(state or "").upper()
+    return {
+        "WATCHING": "WATCHING",
+        "SETUP_BUILDING": "SETUP BUILDING",
+        "IGNITION_READY": "IGNITION READY",
+        "IGNITION_ACTIVE": "IGNITION ACTIVE",
+        "SETUP_DEGRADED": "SETUP DEGRADED",
+        "DATA_STALE": "WATCH DATA STALE",
+    }.get(state, "WATCH ONLY")
 
 
 def _intelligence_summary(state: str | None, features: Mapping[str, Any]) -> str:
@@ -120,8 +141,8 @@ def project_shadow_packet(packet: Mapping[str, Any]) -> dict[str, Any]:
         watch_market_price = {}
 
     if position_type == "WATCH_ONLY":
-        ui_state = "WATCH"
-        summary = "WATCH ONLY"
+        ui_state = WATCH_UI_STATE_MAP.get(str(internal_state or "").upper(), "WATCH")
+        summary = _watch_intelligence_summary(str(internal_state or ""))
     else:
         ui_state = UI_STATE_MAP.get(str(internal_state or ""), "WATCH")
         summary = _intelligence_summary(

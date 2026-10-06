@@ -10,6 +10,8 @@ FPI-8 projects only material Focused Position state transitions into the existin
 
 ## Material event taxonomy
 
+WOF-5 note (2026-10-06): the taxonomy below remains the ACTIVE_MANUAL_POSITION holder taxonomy. WATCH_ONLY uses its separate WOF-1/WOF-5 material-event vocabulary and no longer receives synthetic holder FOCUSED_DATA_STALE events from stale observer transport.
+
 - `SECOND_IGNITION_ACTIVE` → `SECOND IGNITION`
 - `PROFIT_PROTECTION` → `PROTECT`
 - `HOLD_DEGRADED` / `EXIT_WARNING` family → `EXIT WARN`

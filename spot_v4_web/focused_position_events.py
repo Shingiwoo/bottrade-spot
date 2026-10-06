@@ -15,16 +15,25 @@ from .focused_position_observer import read_compact_snapshot
 MODEL = "SPOT_V4_FOCUSED_POSITION_EVENT_PROJECTION_SHADOW_V1"
 EVENT_MODEL = "SPOT_V4_FOCUSED_POSITION_EVENT_SHADOW_V1"
 FEED_MODEL = "SPOT_V4_FOCUSED_POSITION_LIVE_ALERT_FEED_SHADOW_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 MAX_EVENTS = 100
 
-EVENT_LABELS = {
+HOLDER_EVENT_LABELS = {
     "FOCUSED_SECOND_IGNITION": "SECOND IGNITION",
     "FOCUSED_PROTECT": "PROTECT",
     "FOCUSED_EXIT_WARNING": "EXIT WARN",
     "FOCUSED_EXIT_RECOMMENDED": "EXIT",
     "FOCUSED_DATA_STALE": "DATA STALE",
 }
+
+WATCH_EVENT_LABELS = {
+    "FOCUSED_WATCH_IGNITION_READY": "IGNITION READY",
+    "FOCUSED_WATCH_IGNITION_ACTIVE": "IGNITION ACTIVE",
+    "FOCUSED_WATCH_SETUP_DEGRADED": "SETUP DEGRADED",
+    "FOCUSED_WATCH_DATA_STALE": "WATCH DATA STALE",
+}
+
+EVENT_LABELS = {**HOLDER_EVENT_LABELS, **WATCH_EVENT_LABELS}
 
 
 def _iso(dt: datetime) -> str:
@@ -49,8 +58,21 @@ def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
 
 
 def _material_event_type(row: Mapping[str, Any]) -> str | None:
+    position_type = str(row.get("position_type") or "").upper()
     internal = str(row.get("internal_state") or "").upper()
     data_quality = str(row.get("data_quality") or "").upper()
+
+    if position_type == "WATCH_ONLY":
+        if internal == "IGNITION_READY":
+            return "FOCUSED_WATCH_IGNITION_READY"
+        if internal == "IGNITION_ACTIVE":
+            return "FOCUSED_WATCH_IGNITION_ACTIVE"
+        if internal == "SETUP_DEGRADED":
+            return "FOCUSED_WATCH_SETUP_DEGRADED"
+        if internal == "DATA_STALE":
+            return "FOCUSED_WATCH_DATA_STALE"
+        return None
+
     if internal == "DATA_STALE" or data_quality == "DATA_STALE":
         return "FOCUSED_DATA_STALE"
     if internal == "SECOND_IGNITION_ACTIVE":
@@ -103,6 +125,7 @@ def _event_row(
         "public_signal_id": event_id,
         "focused_position_id": focused_position_id,
         "symbol": symbol,
+        "position_type": row.get("position_type"),
         "alert_type": "FOCUSED_POSITION_EVENT",
         "source": "FOCUSED_POSITION_MANUAL_EVENT",
         "badge": "FOCUSED POSITION · MANUAL",
@@ -155,6 +178,7 @@ def _cursor_row(row: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "focused_position_id": row.get("focused_position_id"),
         "symbol": row.get("symbol"),
+        "position_type": row.get("position_type"),
         "internal_state": row.get("internal_state"),
         "ui_state_shadow": row.get("ui_state_shadow"),
         "data_quality": row.get("data_quality"),
@@ -324,6 +348,11 @@ def focused_live_alert_feed(
             for raw in list(snapshot.get("rows") or []):
                 if not isinstance(raw, Mapping):
                     continue
+                # WATCH_ONLY stale transport must not be promoted into a
+                # synthetic holder-style DATA STALE event. WATCH_ONLY gets
+                # FOCUSED_WATCH_DATA_STALE only from its WOF-3 evidence state.
+                if str(raw.get("position_type") or "").upper() == "WATCH_ONLY":
+                    continue
                 previous = (store.get("cursor") or {}).get(
                     str(raw.get("focused_position_id") or "")
                 )
@@ -364,6 +393,8 @@ def focused_live_alert_feed(
         "snapshot_status": snapshot_status,
         "snapshot_age_seconds": snapshot_age_seconds,
         "material_event_types": list(EVENT_LABELS),
+        "holder_material_event_types": list(HOLDER_EVENT_LABELS),
+        "watch_material_event_types": list(WATCH_EVENT_LABELS),
         "badge": "FOCUSED POSITION · MANUAL",
         "shadow_only": True,
         "automatic_promotion": False,
@@ -433,6 +464,8 @@ def merge_live_alert_rows(
 
 __all__ = [
     "EVENT_LABELS",
+    "HOLDER_EVENT_LABELS",
+    "WATCH_EVENT_LABELS",
     "EVENT_MODEL",
     "FEED_MODEL",
     "MAX_EVENTS",

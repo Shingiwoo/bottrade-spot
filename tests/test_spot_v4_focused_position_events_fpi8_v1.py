@@ -8,6 +8,8 @@ import pytest
 
 from spot_v4_web.focused_position_events import (
     EVENT_LABELS,
+    HOLDER_EVENT_LABELS,
+    WATCH_EVENT_LABELS,
     focused_live_alert_feed,
     merge_live_alert_rows,
     record_material_events,
@@ -269,14 +271,21 @@ def test_custom_and_focused_rows_are_presentation_union_only() -> None:
     assert out["focused_event_canonical_signal_mixed"] is False
 
 
-def test_event_taxonomy_is_exactly_fpi8_material_scope() -> None:
-    assert EVENT_LABELS == {
+def test_event_taxonomy_preserves_fpi8_holder_scope_and_adds_separate_watch_scope() -> None:
+    assert HOLDER_EVENT_LABELS == {
         "FOCUSED_SECOND_IGNITION": "SECOND IGNITION",
         "FOCUSED_PROTECT": "PROTECT",
         "FOCUSED_EXIT_WARNING": "EXIT WARN",
         "FOCUSED_EXIT_RECOMMENDED": "EXIT",
         "FOCUSED_DATA_STALE": "DATA STALE",
     }
+    assert WATCH_EVENT_LABELS == {
+        "FOCUSED_WATCH_IGNITION_READY": "IGNITION READY",
+        "FOCUSED_WATCH_IGNITION_ACTIVE": "IGNITION ACTIVE",
+        "FOCUSED_WATCH_SETUP_DEGRADED": "SETUP DEGRADED",
+        "FOCUSED_WATCH_DATA_STALE": "WATCH DATA STALE",
+    }
+    assert EVENT_LABELS == {**HOLDER_EVENT_LABELS, **WATCH_EVENT_LABELS}
 
 
 def test_frontend_marks_focused_events_manual_and_ui_only() -> None:
