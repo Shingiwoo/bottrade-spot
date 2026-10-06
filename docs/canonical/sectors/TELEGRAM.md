@@ -869,7 +869,7 @@ CANONICAL_TELEGRAM_MUTATION=NO
 
 ## Signal Dev Lifecycle Semantics VNext — 2026-10-05
 
-Status: **DEPLOYMENT_CANDIDATE**
+Status: **ACTIVE_DEPLOYED_VALIDATED**
 
 Signal Dev keeps the Lifecycle V3 transport invariant: one canonical episode uses one Telegram message and lifecycle changes edit that same message.
 
@@ -895,3 +895,44 @@ Every Custom Signal Telegram card must identify `NON-CANONICAL` and `BUKAN CANON
 Presentation revision refresh is bounded to currently active Signal Dev (`READY`/`OPEN`) and active Custom Signal notifications. Historical terminal cards are not mass-rewritten; they adopt the new semantics only on a future material lifecycle edit.
 
 This revision is presentation-only. It does not change BS decision authority, Canonical READY, entry/SL/TP geometry, PAPER settlement, BE, or live orders.
+
+### Production acceptance — 2026-10-06
+
+Implementation PR: **#835**
+
+Exact merge SHA:
+
+```text
+613481d775cc82382cacc448ae4098aa40b9bfe7
+```
+
+Signal Dev runtime acceptance:
+
+```text
+runtime SHA-256 parity = PASS
+runtime SHA-256        = 3536dc2fd1e9456f5f746731c11d188882a4326c457c5fbb0487b6c753da5f7d
+service restart        = NO
+lifecycle_error_count  = 0
+presentation model     = CANONICAL_BS_SIGNAL_DEV_LIFECYCLE_SEMANTICS_V3
+```
+
+Custom Signal immutable-release acceptance:
+
+```text
+current release = /home/coin_screener_v4_0_0_rc1_1/custom_signal/releases/613481d775cc82382cacc448ae4098aa40b9bfe7
+SHA-256         = 61365378c08524beb0fd17aef5b69114a2c6a7fc7b779ef81b5e98c3f453505c
+presentation    = SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_SEMANTICS_V2
+service restart = NO
+```
+
+Natural post-cutover evidence at `2026-10-06T01:51Z`:
+
+- Custom Signal feed updated successfully with `active_notification_count=3`;
+- SAGA (`CS#000033`, TP2) edited existing Telegram message `19419`;
+- BIO (`CS#000034`, TP3) edited existing Telegram message `19422`;
+- both mappings persisted `SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_SEMANTICS_V2`;
+- Signal Dev cycle remained `PASS_WITH_BLOCKED_ROWS` with `lifecycle_error_count=0`;
+- no duplicate lifecycle Telegram message was created by the presentation revision.
+
+Production rollout remains presentation-only. BS/READY geometry, PAPER settlement, BE and LIVE-order semantics are unchanged.
+
