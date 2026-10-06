@@ -34,7 +34,7 @@ def _t1(symbols):
     }
 
 def test_batch12_exact_symbols_and_official_sources():
-    rows=_jsonl(_path("evidence",11))
+    rows=_jsonl(_path("evidence",12))
     assert len(rows)==8
     assert {r["symbol"] for r in rows}==EXPECTED
     assert all(r["source_type"].startswith("OFFICIAL_PROJECT_") for r in rows)
@@ -43,12 +43,12 @@ def test_batch12_exact_symbols_and_official_sources():
     assert all("OTHER" not in r.get("secondary_sector_claims",[]) for r in rows)
 
 def test_batch12_reviews_match():
-    rows=_jsonl(_path("review",11))
+    rows=_jsonl(_path("review",12))
     assert len(rows)==8
     assert {r["symbol"] for r in rows}==EXPECTED
     assert all(r["action"]=="ACCEPT_PROPOSAL" for r in rows)
 
-def test_batches_01_through_11_builds_97_reviewed_noncanonical():
+def test_batches_01_through_12_builds_97_reviewed_noncanonical():
     e=_merged("evidence"); rr=_merged("review")
     assert len(e)==97 and len(rr)==97
     fw=json.loads(FRAMEWORK.read_text())
