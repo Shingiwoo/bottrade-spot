@@ -16,8 +16,14 @@ import hashlib
 import math
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.dual_invalidation_v1 import (
+    LANE_EXECUTION_TIMEFRAMES,
+    LANE_THESIS_TIMEFRAMES,
+    select_thesis_invalidation,
+)
+
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.7.0"
+SCHEMA_VERSION = "1.8.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -26,12 +32,9 @@ EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "RESEARCH_ONLY"
 MIN_ROOM_PCT = 4.0
 CANONICAL_LANES = frozenset({"FAST", "MEDIUM", "SWING"})
-LANE_INVALIDATION_TIMEFRAMES = {
-    "FAST": ("5m", "15m"),
-    "MEDIUM": ("15m", "1h"),
-    "SWING": ("1h", "4h"),
-}
+LANE_INVALIDATION_TIMEFRAMES = LANE_EXECUTION_TIMEFRAMES
 LANE_INVALIDATION_POLICY_ID = "LANE_AWARE_STRUCTURAL_INVALIDATION_V1"
+LANE_THESIS_INVALIDATION_POLICY_ID = "LANE_NATIVE_THESIS_INVALIDATION_V1"
 NORMAL_LANE_REQUALIFICATION_REASONS = frozenset({
     "NO_REVIEWABLE_MATCH",
     "INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES",
@@ -93,7 +96,7 @@ def _normalized_invalidation_candidate(value: Any) -> dict[str, Any] | None:
         return None
     price = _float(anchor.get("price"))
     timeframe = str(value.get("timeframe") or anchor.get("timeframe") or "").lower()
-    if price is None or price <= 0 or timeframe not in {"5m", "15m", "1h", "4h"}:
+    if price is None or price <= 0 or timeframe not in {"5m", "15m", "1h", "4h", "1d"}:
         return None
     normalized_anchor = dict(anchor)
     normalized_anchor["price"] = price
@@ -109,7 +112,10 @@ def _normalized_invalidation_candidate(value: Any) -> dict[str, Any] | None:
     }
 
 
-def _invalidation_candidates(row: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _invalidation_candidates(
+    row: Mapping[str, Any],
+    evidence: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     values: list[Any] = []
     supplied = row.get("invalidation_candidates")
     if isinstance(supplied, list):
@@ -118,6 +124,10 @@ def _invalidation_candidates(row: Mapping[str, Any]) -> list[dict[str, Any]]:
         row.get("candidate_invalidation"),
         row.get("thesis_invalidation_reference"),
     ])
+    if isinstance(evidence, Mapping):
+        native = evidence.get("lane_native_invalidation_candidates")
+        if isinstance(native, list):
+            values.extend(native)
     result: list[dict[str, Any]] = []
     seen: set[tuple[str, float]] = set()
     for value in values:
@@ -136,10 +146,11 @@ def _select_lane_invalidation(
     row: Mapping[str, Any],
     *,
     lane: str,
+    evidence: Mapping[str, Any] | None = None,
 ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     allowed = LANE_INVALIDATION_TIMEFRAMES[lane]
     entry = _float(row.get("candidate_entry_reference"))
-    candidates = _invalidation_candidates(row)
+    candidates = _invalidation_candidates(row, evidence)
     valid = [
         candidate for candidate in candidates
         if candidate["timeframe"] in allowed
@@ -164,6 +175,30 @@ def _select_lane_invalidation(
         "selection_authority": "PHASE6_CANONICAL_LANE_ONLY",
     }
     return selected, provenance
+
+
+def _select_lane_thesis_invalidation(
+    row: Mapping[str, Any],
+    *,
+    lane: str,
+    evidence: Mapping[str, Any] | None,
+    risk_ceiling_pct: Any,
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    candidates = _invalidation_candidates(row, evidence)
+    selected, selection = select_thesis_invalidation(
+        lane=lane,
+        candidates=candidates,
+        entry_reference=row.get("candidate_entry_reference"),
+        side=row.get("side"),
+        risk_ceiling_pct=risk_ceiling_pct,
+    )
+    selection["policy_id"] = LANE_THESIS_INVALIDATION_POLICY_ID
+    selection["available_candidate_timeframes"] = sorted(
+        {candidate["timeframe"] for candidate in candidates}
+    )
+    selection["thesis_timeframes"] = list(LANE_THESIS_TIMEFRAMES[lane])
+    selection["stop_widening"] = "FORBIDDEN"
+    return selected, selection
 
 
 def _support_safe_invalidation(
@@ -568,6 +603,11 @@ def _classify(
         "entry_policy_status": row.get("entry_policy_status"),
         "candidate_entry_reference": row.get("candidate_entry_reference"),
         "candidate_invalidation": None,
+        "execution_invalidation": None,
+        "thesis_invalidation": None,
+        "execution_invalidation_selection": None,
+        "thesis_invalidation_selection": None,
+        "thesis_structural_risk_pct": None,
         "phase5_generation_invalidation": row.get("candidate_invalidation"),
         "phase5_thesis_invalidation_reference": row.get("thesis_invalidation_reference"),
         "phase5_invalidation_candidates": list(row.get("invalidation_candidates") or []),
@@ -675,6 +715,7 @@ def _classify(
     selected_invalidation, invalidation_selection = _select_lane_invalidation(
         row,
         lane=lane,
+        evidence=evidence,
     )
     base["invalidation_selection"] = invalidation_selection
     if selected_invalidation is None:
@@ -696,7 +737,73 @@ def _classify(
             "WAIT_SUPPORT_SAFE_INVALIDATION",
             "STRUCTURAL_STOP_NOT_SUPPORT_SAFE",
         )
-    base["candidate_invalidation"] = selected_invalidation
+    execution_invalidation = dict(selected_invalidation)
+    execution_invalidation["source_scope"] = execution_invalidation.get("scope")
+    execution_invalidation["scope"] = "EXECUTION"
+    execution_invalidation["role"] = "EXECUTION_INVALIDATION"
+    execution_invalidation["automatic_stop_widening"] = False
+    execution_invalidation["economic_stop_mutation"] = False
+    base["candidate_invalidation"] = execution_invalidation
+    base["execution_invalidation"] = dict(execution_invalidation)
+    invalidation_selection = dict(invalidation_selection)
+    invalidation_selection["effective_scope"] = "EXECUTION"
+    base["invalidation_selection"] = invalidation_selection
+    base["execution_invalidation_selection"] = dict(invalidation_selection)
+
+    thesis_invalidation, thesis_selection = _select_lane_thesis_invalidation(
+        row,
+        lane=lane,
+        evidence=evidence,
+        risk_ceiling_pct=lane_annotation.get("risk_max_pct"),
+    )
+    base["thesis_invalidation"] = dict(thesis_invalidation) if thesis_invalidation else None
+    base["thesis_invalidation_selection"] = thesis_selection
+    base["thesis_structural_risk_pct"] = (
+        thesis_selection.get("selected_risk_pct")
+        if isinstance(thesis_selection, Mapping)
+        else None
+    )
+    base["risk_policy"] = {
+        "generation_risk_pct": _float(row.get("generation_risk_pct")),
+        "execution_structural_risk_pct": (
+            invalidation_selection.get("selected_risk_pct")
+            if isinstance(invalidation_selection, Mapping)
+            else None
+        ),
+        "selected_structural_risk_pct": (
+            invalidation_selection.get("selected_risk_pct")
+            if isinstance(invalidation_selection, Mapping)
+            else None
+        ),
+        "thesis_structural_risk_pct": _float(base.get("thesis_structural_risk_pct")),
+        "risk_max_pct": (
+            _float(lane_annotation.get("risk_max_pct"))
+            if lane in {"MEDIUM", "SWING"}
+            else None
+        ),
+        "policy_source": "PHASE6_DUAL_INVALIDATION_V1",
+        "research_lane_cap_used": lane in {"MEDIUM", "SWING"},
+        "stop_widening": "FORBIDDEN",
+    }
+    if lane in {"MEDIUM", "SWING"}:
+        if thesis_invalidation is None:
+            return _wait(
+                base,
+                "WAIT_THESIS_INVALIDATION",
+                "LANE_NATIVE_THESIS_INVALIDATION_EVIDENCE_MISSING",
+            )
+        if thesis_selection.get("status") == "WAIT_BETTER_ENTRY":
+            return _wait(
+                base,
+                "WAIT_BETTER_ENTRY",
+                "THESIS_STRUCTURAL_RISK_EXCEEDS_LANE_CAP",
+            )
+        if thesis_selection.get("status") != "PASS":
+            return _wait(
+                base,
+                "WAIT_THESIS_INVALIDATION",
+                str(thesis_selection.get("reason") or thesis_selection.get("status") or "THESIS_INVALIDATION_NOT_VALID"),
+            )
 
     resistance_gate = _active_resistance_gate(row)
     base["active_resistance_gate"] = resistance_gate
@@ -750,12 +857,17 @@ def _classify(
 
     generation_risk = _float(row.get("generation_risk_pct"))
     structural_risk = _float(base.get("selected_structural_risk_pct"))
+    thesis_risk = _float(base.get("thesis_structural_risk_pct"))
+    lane_risk_cap = _float(lane_annotation.get("risk_max_pct"))
     base["risk_policy"] = {
         "generation_risk_pct": generation_risk,
+        "execution_structural_risk_pct": structural_risk,
         "selected_structural_risk_pct": structural_risk,
-        "risk_max_pct": None,
-        "policy_source": "PHASE6_LANE_AWARE_STRUCTURAL_INVALIDATION_V1",
-        "research_lane_cap_used": False,
+        "thesis_structural_risk_pct": thesis_risk,
+        "risk_max_pct": lane_risk_cap if lane in {"MEDIUM", "SWING"} else None,
+        "policy_source": "PHASE6_DUAL_INVALIDATION_V1",
+        "research_lane_cap_used": lane in {"MEDIUM", "SWING"},
+        "stop_widening": "FORBIDDEN",
     }
     if generation_risk is None or generation_risk <= 0:
         return _wait(base, "WAIT_RISK_POLICY", "GENERATION_RISK_INVALID")
@@ -791,7 +903,9 @@ def _classify(
             "POST_PHASE6_ACTIVATION_CANDIDATE",
             "MARKET_CONTEXT_CAUSAL_COMPLETE",
             "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
-            "LANE_AWARE_STRUCTURAL_INVALIDATION_SELECTED",
+            "DUAL_INVALIDATION_MODEL_ACTIVE",
+            "EXECUTION_INVALIDATION_SELECTED",
+            "LANE_NATIVE_THESIS_INVALIDATION_SELECTED" if lane in {"MEDIUM", "SWING"} else "FAST_THESIS_INVALIDATION_NON_BLOCKING",
             "SUPPORT_SAFE_STRUCTURAL_INVALIDATION_VALIDATED",
             "ACTIVE_RESISTANCE_ENTRY_GATE_CLEAR_OR_ACCEPTED",
             "ADAPTIVE_15M_5M_EXECUTION_READINESS_CONFIRMED",
@@ -903,8 +1017,9 @@ def build_qualification_registry(
             "research_sector_decision_dependency": "STRATEGY_PROFILE_FORBIDDEN_UNTIL_EXPLICIT_CANONICAL_PROMOTION",
             "room_policy": "RESEARCH_ANNOTATION_ONLY_UNTIL_EXPLICIT_PROMOTION",
             "minimum_tp1_policy": "DEFER_PHASE7_AT_LEAST_4PCT_AND_2R",
-            "risk_policy": "PHASE6_LANE_AWARE_STRUCTURAL_INVALIDATION_V1_NO_RESEARCH_CAP",
+            "risk_policy": "PHASE6_DUAL_INVALIDATION_V1_WAIT_BETTER_ENTRY_NO_STOP_WIDENING",
             "invalidation_policy": LANE_INVALIDATION_POLICY_ID,
+            "thesis_invalidation_policy": LANE_THESIS_INVALIDATION_POLICY_ID,
             "active_resistance_policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
             "execution_readiness_policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
             "momentum_flow_policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
@@ -936,9 +1051,33 @@ def build_qualification_registry(
 
 
 def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    execution = (
+        row.get("execution_invalidation")
+        if isinstance(row.get("execution_invalidation"), Mapping)
+        else {}
+    )
+    execution_anchor = (
+        execution.get("anchor")
+        if isinstance(execution.get("anchor"), Mapping)
+        else {}
+    )
+    thesis = (
+        row.get("thesis_invalidation")
+        if isinstance(row.get("thesis_invalidation"), Mapping)
+        else {}
+    )
+    thesis_anchor = (
+        thesis.get("anchor")
+        if isinstance(thesis.get("anchor"), Mapping)
+        else {}
+    )
     return (
         row.get("qualification_status"),
         row.get("generation_id"),
+        execution.get("timeframe"),
+        execution_anchor.get("price"),
+        thesis.get("timeframe"),
+        thesis_anchor.get("price"),
         tuple(row.get("reason_codes") or []),
     )
 
