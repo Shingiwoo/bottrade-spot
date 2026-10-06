@@ -1512,3 +1512,168 @@ download Sep-2025→present
 Canonical UI principle:
 
 > **SHOW THE MONEY FLOW, EXPLAIN THE STATE, BUT DO NOT MOVE ENTRY AUTHORITY INTO THE UI.**
+
+
+---
+
+## 25. Implementation closeout evidence — 2026-10-06
+
+The implementation described above has been built through the shadow-deploy gate.
+
+### 25.1 Historical store
+
+~~~text
+SELF_DOWNLOAD_START = 2025-09-01
+ARCHIVE_END          = 2026-10-04
+SYMBOLS_DISCOVERED   = 604
+FULL_UNIVERSE_TF     = 1H + 1D
+TASKS                = 1208
+TASKS_PASS           = 1208
+TASKS_FAIL           = 0
+NORMALIZED_ROWS      = 4,130,879
+~~~
+
+Archive-period misses for symbols that did not yet exist or no longer had an
+archive are stored as explicit source failures. They are not synthesized into
+historical candles.
+
+### 25.2 4M memory + causal replay
+
+Latest 4M memory snapshot:
+
+~~~text
+SERIES                    = 604
+ROWS_WITH_HISTORY         = 465
+ACTIVE_AT_SNAPSHOT        = 405
+ROTATION_HISTORY_ELIGIBLE = 392
+NO_LOOKAHEAD              = TRUE
+~~~
+
+Primary replay:
+
+~~~text
+2026-01-01 → 2026-10-04
+DAYS                  = 277
+NO_LOOKAHEAD_ALL      = TRUE
+FUTURE_OUTCOME_READ   = FALSE
+~~~
+
+Historical broad replay intentionally leaves live `IGNITION_NOW` components
+unavailable when Tier-B point-in-time evidence is not present.
+
+### 25.3 Taxonomy boundary
+
+The currently source-backed taxonomy is intentionally non-exhaustive.
+
+~~~text
+ACTIVE_UNIVERSE              ≈ 405
+CLASSIFIED_ACTIVE_SYMBOLS    = 25
+LATEST_TAXONOMY_COVERAGE     ≈ 6.17%
+TAXONOMY_COVERAGE_STATE      = PARTIAL_EXPLICIT_UNCLASSIFIED
+PROMOTION_ELIGIBLE           = FALSE
+PROMOTION_BLOCKED_REASON     = NON_EXHAUSTIVE_TAXONOMY
+~~~
+
+Unclassified assets remain explicit. No sector membership is guessed.
+
+### 25.4 Targeted fixture depth
+
+A bounded 5M/15M cache was downloaded for 19 named research fixtures, including
+the reversal/major-mover, building/major-mover, rotation-watch cohorts and QNT.
+
+~~~text
+FIXTURES                  = 19
+TARGETED_TF               = 5M + 15M
+DOWNLOAD_TASKS            = 38
+DOWNLOAD_PASS             = 38
+DOWNLOAD_FAIL             = 0
+TARGETED_MICRO_ROWS       = 65,664
+PRE_REFERENCE_CAPTURE     = 19 / 19
+~~~
+
+The fixture windows are outcome-selected case studies and are explicitly marked
+`NOT_HOLDOUT`; they cannot be used to tune thresholds.
+
+Historical derivatives evidence is explicitly unavailable in this fixture
+dataset and is not fabricated.
+
+### 25.5 Independent holdout
+
+Frozen historical detector threshold:
+
+~~~text
+ROTATION_POTENTIAL >= 60
+~~~
+
+Independent mature holdout:
+
+~~~text
+HOLDOUT                = 2026-07-01 → 2026-10-02
+DETECTIONS             = 84
++5% / 72H HIT RATE     = 60.71%
++10% / 72H HIT RATE    = 45.24%
++20% / 72H HIT RATE    = 22.62%
+FALSE ROTATION (<+5%)  = 39.29%
+MEDIAN MFE 72H         = +7.50%
+MEDIAN MAE 72H         = -4.46%
++10% EPISODE RECALL    = 18.91%
+MEDIAN LEAD TO +10%    ≈ 3,720 min
+~~~
+
+These measurements do **not** satisfy a promotion gate.
+
+~~~text
+PROMOTION_STATUS = BLOCKED_SHADOW_ONLY
+
+BLOCKERS:
+- NON_EXHAUSTIVE_TAXONOMY
+- HISTORICAL_REPLAY_HAS_NO_LIVE_IGNITION_TIER
+- FORWARD_SHADOW_REQUIRED_BEFORE_PROMOTION
+~~~
+
+### 25.6 Forward shadow collection
+
+Capital Rotation reuses the existing Canonical Signal Dev Paper cycle. No new
+scheduler is introduced.
+
+Every successful cycle may write:
+
+~~~text
+research/spot_v4_capital_rotation_v1/
+    latest.json
+    sector_map.json
+    candidates.json
+    summary.json
+    health.json
+    live_context.json
+    state.json
+    events.jsonl
+~~~
+
+`events.jsonl` is transition-only and records changes in:
+
+- rotation state;
+- 5-point rotation score bucket;
+- 5-point ignition score bucket;
+- downstream display action;
+- source health.
+
+Identical reruns do not append duplicate events.
+
+### 25.7 Deployment rule
+
+The production cutover remains shadow-only:
+
+~~~text
+READY_MUTATION      = NO
+PAPER_MUTATION      = NO
+TELEGRAM_MUTATION   = NO
+BE_MUTATION         = NO
+LIVE_ORDER_CHANGE   = NO
+NEW_SCHEDULER       = NO
+DECISION_AUTHORITY  = NONE
+EXECUTION_EFFECT    = NONE
+~~~
+
+Canonical promotion remains blocked until a later independent review explicitly
+removes the recorded blockers.
