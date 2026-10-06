@@ -1,3 +1,15 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 20
+
+- Added official-source evidence for AUDIO, BAT, CYBER, DUSK, HOT, PHA, REQ, and RIF.
+- Proposed research sectors: AUDIO Social/Consumer; BAT Social/Consumer + Payments; CYBER L1/L2 + Social/Consumer + AI/Data/Compute; DUSK Privacy + RWA + L1/L2; HOT DePIN + Web3 Infra; PHA DePIN + AI/Data/Compute + Privacy; REQ Payments + Web3 Infra; RIF BTC Ecosystem + Web3 Infra + DeFi.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 161 accepted evidence rows, 161 proposals, 0 rejects, 0 ambiguous, 39.75308641975309% proposal-evidence coverage.
+- T3 preview: 161 reviewed symbols, 0 rejects, 0 unreviewed proposals, 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 20 cutover is fail-closed on exact Batch 19 runtime state 153/153 before mutation.
+- Validation: targeted Batch 20 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 240 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 19
 
 - Added official-source evidence for DCR, FLUX, JASMY, MAGIC, RVN, WAXP, ZEN, and LPT.
