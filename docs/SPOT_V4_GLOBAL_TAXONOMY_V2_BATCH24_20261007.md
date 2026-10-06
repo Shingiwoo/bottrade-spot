@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 24 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 23 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 23 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -43,7 +43,7 @@ EXPECTED_T2_PROPOSALS             = 193
 EXPECTED_T3_REVIEWED              = 193
 EXPECTED_REJECTED                 = 0
 EXPECTED_AMBIGUOUS                = 0
-EXPECTED_PROPOSAL_COVERAGE_PCT    = 47.65432098765432
+EXPECTED_PROPOSAL_COVERAGE_PCT    = 47.654320987654316
 CANONICAL_RESOLUTION_COVERAGE_PCT = 8.148148148148149
 CANONICAL_CLASSIFICATION          = null
 ~~~
@@ -76,6 +76,21 @@ VELODROME is DEX-first with DeFi secondary because official documentation center
 BNSOL is Staking/Restaking-first because Binance defines it as a liquid staking token representing staked SOL and accrued rewards; DeFi utility is secondary.
 
 QI is DeFi-first because BENQI spans lending/borrowing and other DeFi primitives; liquid staking is secondary.
+
+## Validation
+
+~~~text
+TARGETED_BATCH24_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH24        = 256 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 185 / 185
+EXPECTED_AFTER_CUTOVER      = 193 / 193
+COUNT_BOUNDARY_GUARD        = PASS
+LIVE_T1_MINUS_T2_GUARD      = PASS
+~~~
+
+Batch 24 candidates were selected from the live T1-minus-T2 set after Batch 23 was confirmed at 185/185, preventing reuse of stale unresolved symbols.
 
 ## Safety
 
