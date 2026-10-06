@@ -434,8 +434,12 @@ def test_phase6_medium_separates_15m_execution_from_1h_thesis_invalidation() -> 
     cur = _build(entry=entry, evidence=evidence)["contexts"][0]
     assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
     assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["execution_invalidation"]["scope"] == "EXECUTION"
+    assert cur["execution_invalidation"]["source_scope"] == "THESIS"
     assert cur["execution_invalidation"]["timeframe"] == "15m"
     assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert cur["thesis_invalidation"]["scope"] == "THESIS"
+    assert cur["thesis_invalidation"]["source_scope"] == "LANE_THESIS_STRUCTURE"
     assert cur["thesis_invalidation"]["timeframe"] == "1h"
     assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(97.0)
     assert cur["selected_structural_risk_pct"] == pytest.approx(2.0)
