@@ -1,3 +1,13 @@
+## 2026-10-06 — WOF-5 WATCH_ONLY Live Alert and UI semantics
+
+- Separated WATCH_ONLY material-event taxonomy from existing-holder FPI-8 events.
+- WATCH_ONLY now emits only IGNITION READY, IGNITION ACTIVE, SETUP DEGRADED, and WATCH DATA STALE material events; WATCHING/SETUP BUILDING remain non-material.
+- Stale compact observer transport no longer synthesizes holder-style FOCUSED_DATA_STALE for WATCH_ONLY; root UI renders WATCH ONLY · OBSERVER STALE instead.
+- WATCH_ONLY compact UI now reflects WOF-3 state semantics and may display current price without creating P/L/MFE/MAE holder truth.
+- Preserved ACTIVE_MANUAL_POSITION event behavior and all authority boundaries.
+- Bumped browser asset cache-buster to wof5v1.
+- Validation: targeted WOF-5 47/47 PASS; full Focused Position regression 152/152 PASS.
+
 ## 2026-10-06 — WOF-4 Focused → MI demand continuity
 
 - Wired the existing registry-driven SPOT_V4_FOCUSED_POSITION_DEMAND_V1 writer into the Focused observer cycle.
