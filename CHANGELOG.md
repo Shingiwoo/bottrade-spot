@@ -1,3 +1,16 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 22
+
+- Added official-source evidence for SOL, DYM, SCR, SAGA, RENDER, NMR, QKC, and DOGE.
+- Proposed research sectors: SOL L1/L2; DYM L1/L2 + Web3 Infra; SCR L1/L2; SAGA L1/L2 + Web3 Infra; RENDER DePIN + AI/Data/Compute; NMR AI/Data/Compute; QKC L1/L2 + Web3 Infra; DOGE Payments + Meme/Meme Infra.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 177 accepted evidence rows, 177 proposals, 0 rejects, 0 ambiguous, and 43.7037037037037% proposal-evidence coverage.
+- T3 preview: 177 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 22 cutover is fail-closed on exact Batch 21 runtime state 169/169 before mutation.
+- Validation: targeted Batch 22 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 248 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 169/169, post 177/177.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 21
 
 - Added official-source evidence for AAVE, FIDA, TRB, UMA, ORCA, RAY, KAITO, and WOO.
