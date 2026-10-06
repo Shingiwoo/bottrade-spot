@@ -246,6 +246,14 @@ def build_sector_map(
                 if work["leader_reference"] is not None and r30 is not None
                 else None
             )
+            move_consumed_pct = None
+            if work["leader_reference"] is not None and r30 is not None:
+                denominator = max(float(work["leader_reference"]), 1.0)
+                move_consumed_pct = (
+                    max(0.0, min(float(r30) / denominator, 1.5))
+                    / 1.5
+                    * 100.0
+                )
             member_rows.append({
                 "symbol": row["symbol"],
                 "return_30d": r30,
@@ -253,6 +261,7 @@ def build_sector_map(
                 "rs30_accel_raw": rs_accel,
                 "trajectory_raw": trajectory,
                 "capital_gap_pct": gap,
+                "move_consumed_pct": move_consumed_pct,
                 "historical_state": state,
             })
 

@@ -117,3 +117,22 @@ def test_multi_sector_membership_preserved_in_index():
     index = build_membership_index(taxonomy)
     assert index["ONEUSDT"] == ["A", "B"]
     assert index["TWOUSDT"] == ["B"]
+
+
+def test_move_consumed_uses_robust_sector_leader_reference():
+    rows = [
+        _row("AUSDT", 100, 50, 10, 1, 1),
+        _row("BUSDT", 50, 20, 5, 1, 1),
+        _row("CUSDT", 25, 10, 3, 1, 1),
+        _row("DUSDT", 10, 5, 1, 1, 1),
+        _row("EUSDT", 5, 2, 0, 0, 0),
+        _row("FUSDT", 0, 0, 0, 0, 0),
+        _row("GUSDT", -5, 0, -1, -1, -1),
+        _row("HUSDT", -10, 0, -2, -1, -1),
+    ]
+    snap = build_sector_map(_memory(rows), _taxonomy(list("ABCDEFGH")))
+    sector = snap["sectors"][0]
+    by_symbol = {row["symbol"]: row for row in sector["members"]}
+    assert sector["leader_reference"] == 75.0
+    assert by_symbol["AUSDT"]["move_consumed_pct"] > 70.0
+    assert by_symbol["CUSDT"]["move_consumed_pct"] < 30.0

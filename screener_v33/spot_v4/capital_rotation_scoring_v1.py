@@ -389,7 +389,11 @@ def build_scored_snapshot(
             trigger_accepted=trigger_accepted,
             penalties=penalty["penalties"],
             leader_history=bool(live.get("leader_history")),
-            move_consumed_pct=_num(live.get("move_consumed_pct")),
+            move_consumed_pct=(
+                _num(live.get("move_consumed_pct"))
+                if _num(live.get("move_consumed_pct")) is not None
+                else _num(chosen_member.get("move_consumed_pct"))
+            ),
         )
         conf = confidence(
             history_periods_available=int(history.get("periods_available") or 0),

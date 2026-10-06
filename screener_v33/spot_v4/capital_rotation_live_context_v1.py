@@ -268,12 +268,12 @@ def build_live_context(
         precursor = precursor_idx.get(symbol) or {}
         structure_score, trigger_accepted = _structure_trigger_score(sonar, precursor)
         buy_score = _buy_flow_raw(sonar, precursor)
+        # Freshness must follow per-symbol evidence timestamps, not producer
+        # evaluation timestamps. A producer can refresh an empty/unchanged row.
         age = _age_seconds(
             now,
             sonar.get("last_seen_at"),
-            sonar.get("evaluated_at"),
             micro.get("observed_at"),
-            precursor.get("evaluated_at"),
         )
         rows[symbol] = {
             "symbol": symbol,
@@ -291,7 +291,9 @@ def build_live_context(
             "flow_present_factor": _flow_present_factor(sonar, micro, precursor),
             "trigger_accepted": trigger_accepted,
             "leader_history": bool(
-                _map(_map(sonar.get("features")).get("leader_memory")).get("prior_top10_leader")
+                _map(_map(sonar.get("features")).get("leader_memory")).get(
+                    "reacceleration_context"
+                )
             ),
             "penalties": _penalties(sonar, precursor),
             "source_states": {

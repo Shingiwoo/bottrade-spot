@@ -111,6 +111,32 @@ def test_live_context_reuses_upstream_sonar_without_downstream_feedback():
     assert a["base_structure_score"] == 100.0
     assert a["trigger_accepted"] is False
     assert a["structure_trigger_score"] == 85.0
-    assert b["leader_history"] is True
+    # Historical Top-10 alone is not enough to force SECOND_LEG.
+    assert b["leader_history"] is False
     assert any(x["type"] == "RS_DETERIORATION" for x in b["penalties"])
     assert any(x["type"] == "INSIDE_MAJOR_SUPPLY" for x in b["penalties"])
+
+
+def test_producer_timestamp_does_not_fake_per_symbol_freshness():
+    precursor = {
+        "model": "SPOT_V4_MAJOR_MOVER_PRECURSOR_V1",
+        "evaluated_at": "2026-10-05T23:59:59Z",
+        "rows": [{
+            "symbol": "ONLYUSDT",
+            "evaluated_at": "2026-10-05T23:59:59Z",
+            "state": "NONE",
+            "availability": {},
+            "immediate_flow": {},
+            "reservoir_flow": {},
+            "room": {},
+            "trigger": {},
+        }],
+    }
+    result = build_live_context(
+        unified_sonar={"model": "S", "rows": []},
+        micro_sonar={"model": "M", "rows": []},
+        major_mover=precursor,
+        evaluated_at=NOW,
+    )
+    row = result["rows"]["ONLYUSDT"]
+    assert row["age_seconds"] is None
