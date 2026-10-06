@@ -1,3 +1,16 @@
+## 2026-10-06 — P0 Spot V4 S7 full old-vs-new causal cohort replay
+
+- Replayed BS#900000793–815 (23 signals) against the current S2–S6 policy head using public Binance historical closed klines plus frozen signal identity; no historical MFE/MAE/terminal outcome is read until after each policy decision is complete.
+- Replay completed 23/23 with `FUTURE_LEAK_FREE=true` and source market/feature parity PASS.
+- Admission-cut result: 5 remain READY, 18 become WAIT. Breakdown: 5 WAIT_ACTIVE_RESISTANCE, 9 WAIT_EXECUTION_READINESS, 2 WAIT_INVALIDATION_AUTHORITY, 2 WAIT_SUPPORT_SAFE_INVALIDATION.
+- Estimated false-positive reduction: 16 historical INVALID/no-TP signals are blocked before admission. This is a forensic estimate, not a forward win-rate claim.
+- RLC #806 is blocked persistently by S2 because SWING has no causal 1H/4H structural invalidation candidate; the old 5M stop can no longer own invalidation.
+- NOM #812 remains READY at the original decision cut, then later revalidates to WAIT after a real 15M resistance rejection; historical MFE after admission was ~1.89% with no TP1, so it is retained as a bounded false-negative review rather than treated as a proven regression.
+- WIN #809 historical execution terminal remains EXECUTION_REJECTED; repaired entry policy preempts it earlier on active resistance while the execution validator remains unchanged.
+- ATOM #807 remains READY at both cuts and OPEN historically, serving as an anti-overfilter control.
+- Added reproducible replay script, 23 compact source forensic files, JSON/CSV/Markdown cohort report, SHA256 manifest, and focused S7 regression tests.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged; S7 is research/replay only and not deployed.
+
 ## 2026-10-06 — P0 Spot V4 S6 momentum / flow fresh-entry timing guard
 
 - Added same-cut RS-slope telemetry to Unified Market Context using already-fetched Phase-2 candles; no per-symbol Binance request increase.

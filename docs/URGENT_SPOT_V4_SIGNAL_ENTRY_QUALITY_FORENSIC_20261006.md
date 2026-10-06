@@ -1197,3 +1197,139 @@ Validation completed:
 - runtime deployment: NOT PERFORMED.
 
 Next bounded session: **S7 — full 23-signal old-vs-new causal replay**.
+
+
+## Session S7 closeout — full 23-signal old-vs-new causal replay
+
+**Session status:** COMPLETE / RESEARCH ONLY / NOT DEPLOYED
+
+S7 replays BS#900000793–815 against the exact S2–S6 policy head. The replay uses public Binance historical closed klines at each original decision/admission timestamp plus the frozen signal identity/provenance from the original forensic cohort.
+
+Decision construction is outcome-blind:
+
+    frozen signal identity + lane + entry reference
+    + Binance closed candles at original cut
+    -> current Phase-2 RS / RS slope
+    -> current Phase-3 S/R + invalidation anchors + S5/S6 evidence
+    -> exact S2/S3/S4/S5/S6 helpers
+    -> new policy state
+
+Only after the new policy state is complete are historical terminal state, MFE/MAE, and TP-hit data attached for assessment. They are never decision inputs.
+
+Replay integrity:
+
+    signals                       = 23 / 23
+    future leakage                = 0
+    FUTURE_LEAK_FREE              = true
+    source market/feature parity  = PASS
+
+Source parity requires exact historical 5M close and 1H RS parity, plus matching MACD direction. Absolute MACD values are allowed tiny numeric drift because the new S6 implementation intentionally uses a bounded 120-bar EMA warm-up while the original forensic extractor used longer history.
+
+### Old vs new admission state
+
+    OLD READY                     = 23
+
+    NEW READY                     = 5
+    NEW WAIT                      = 18
+
+    WAIT_ACTIVE_RESISTANCE        = 5
+    WAIT_EXECUTION_READINESS      = 9
+    WAIT_INVALIDATION_AUTHORITY   = 2
+    WAIT_SUPPORT_SAFE_INVALIDATION= 2
+
+Signals still READY at the admission cut:
+
+    BS#900000793 SEIUSDT   FAST
+    BS#900000794 AXSUSDT   MEDIUM
+    BS#900000807 ATOMUSDT  MEDIUM
+    BS#900000813 ZROUSDT   MEDIUM
+    BS#900000814 STGUSDT   MEDIUM
+
+The detailed 23-row before/after table is tracked in:
+
+- `research/spot_v4_signal_entry_quality_forensic_v1/S7_old_vs_new_causal_replay_v1.md`
+- `research/spot_v4_signal_entry_quality_forensic_v1/S7_old_vs_new_causal_replay_v1.csv`
+- `research/spot_v4_signal_entry_quality_forensic_v1/S7_old_vs_new_causal_replay_v1.json`
+
+### Invalidation ownership delta
+
+Old cohort:
+
+    23 / 23 canonical invalidation owner = 5M
+
+New replay:
+
+- FAST may retain 5M where legal or select 15M fallback;
+- MEDIUM selects 15M where causal/structurally legal;
+- SWING RLC #806 and PHA #803 fail closed because the current generation evidence path does not supply a causal 1H/4H invalidation candidate;
+- PORTAL #798 and ALICE #805 fail closed because their selected structural stop is not support-safe under the Lane-legal frozen geometry.
+
+This proves the original universal 5M invalidation defect is removed in the S2–S3 policy head.
+
+### Expected false-positive reduction
+
+Of 20 historical `INVALID` cohort members, 16 are blocked before admission and had no TP hit. S7 records these as `likely_false_positive_prevented=true`.
+
+This is a retrospective forensic estimate only. It is **not** a forward win-rate claim and must not be used as production promotion evidence without S8 regression plus forward validation.
+
+### Mandatory controls
+
+**RLC #806 — PASS**
+
+    old = READY / SWING / 5M invalidation
+    new decision = WAIT_INVALIDATION_AUTHORITY
+    new admission = WAIT_INVALIDATION_AUTHORITY
+
+SWING has no causal 1H/4H invalidation candidate on the existing generation evidence path, therefore the bad 5M stop cannot inherit structural ownership. S4/S5/S6 no longer need to rescue this specific case, although their replay evidence remains available.
+
+**NOM #812 — PASS WITH BOUNDED REVALIDATION REVIEW**
+
+At original decision cut:
+
+    S2/S3 invalidation = PASS
+    S4 resistance      = PASS
+    S5 execution       = EXECUTION_READY_NORMAL_RETEST
+    S6 momentum/flow   = MOMENTUM_FLOW_HEALTHY
+    result             = READY
+
+At the later admission cut (~41 minutes later), 15M had touched resistance and closed back below it. Current S4 correctly produces:
+
+    WAIT_RESISTANCE_REJECTION_RECLAIM
+
+Historical post-admission MFE was only ~1.89% with no TP1. Therefore this is retained as a bounded false-negative review item, not a proven positive-control regression. The initial healthy decision remains eligible as required.
+
+**WIN #809 — PASS / EXECUTION VALIDATOR UNCHANGED**
+
+Historical terminal state remains `EXECUTION_REJECTED`. The new policy preempts the candidate earlier on active resistance. No execution-validator source was modified by S7; S8 must retain the execution-rejection regression test.
+
+**ATOM #807 — PASS ANTI-OVERFILTER CONTROL**
+
+    decision = READY
+    admission = READY
+    historical state = OPEN
+
+ATOM #807 survives all S2–S6 gates, proving the repaired policy is not a universal all-indicators-green filter.
+
+### Reproducibility artifacts
+
+S7 adds:
+
+- 23 compact per-signal forensic replay source files;
+- reproducible `run_s7_causal_policy_replay_v1.py`;
+- JSON / CSV / Markdown old-vs-new result artifacts;
+- SHA256 manifest for the research evidence;
+- focused frozen regression test `test_spot_v4_entry_quality_s7_replay_v1.py`.
+
+### S7 exit criteria
+
+- 23/23 replay: PASS;
+- future leakage: PASS / zero detected;
+- every changed admission decision has an attributable S2–S6 blocker: PASS;
+- RLC #806 bad admission prevented: PASS;
+- NOM #812 healthy original decision preserved: PASS;
+- WIN #809 execution validator semantics preserved: PASS;
+- anti-overfilter control ATOM #807 remains READY: PASS;
+- unexplained positive-control regression: NONE;
+- runtime deployment: NOT PERFORMED.
+
+Next bounded session: **S8 — full regression, production-risk assessment, rollback/cutover checklist, and final PR readiness decision**.
