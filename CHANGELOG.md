@@ -1,3 +1,11 @@
+## 2026-10-06 — P0 Spot V4 entry-quality forensic S1 authority trace
+
+- Refreshed PR #865 against current main and traced the active invalidation authority path from Unified Generation through Phase 5 Entry Policy, Phase 6 Qualification, Phase 7 Target/Exit, Phase 8 Canonical READY, and Signal Dev PAPER.
+- Verified byte parity for the five authority-path source files between the refreshed Git branch and the active runtime snapshot.
+- Confirmed the deterministic defect: Phase 5 freezes the 5M generation anchor as candidate invalidation before exact-generation Lane is available, while downstream canonical stages propagate it without lane-aware invalidation reselection.
+- Added regression fixtures freezing the 23-signal BS#900000793–815 cohort, RLC #806 bad-entry fixture, WIN #809 execution-rejection control, and NOM #812 positive entry-quality control.
+- Research/test/documentation only: no canonical behavior, READY, PAPER, Telegram, BE, LIVE order, runtime, or scheduler mutation.
+
 ## 2026-10-06 — Capital Rotation V1 cutover staging dependency fix
 
 - Fixed the Capital Rotation root cutover predeploy regression to stage the complete exact-SHA Git tree instead of only Capital Rotation/test/web paths.
