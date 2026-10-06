@@ -23,6 +23,36 @@ BE_MUTATION                   = NO
 LIVE_ORDER_CHANGE             = NO
 RUNTIME_CUTOVER               = NO
 NEXT_SCOPE                    = WOF-6_FINAL_CUTOVER
+
+## Global Taxonomy V2 T2 Proposal Evidence Layer
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_T2
+STATUS                              = SOURCE_VALIDATED_RESEARCH_DEPLOY_PENDING
+PROPOSAL_ONLY                       = YES
+CANONICAL_REGISTRY_MUTATION         = NO
+SECTOR_FRAMEWORK_COUNT              = 18
+OTHER_BUCKET                        = PROHIBITED
+CURRENT_EVIDENCE_ROWS               = 0
+CURRENT_PROPOSALS                   = 0
+PROPOSAL_EVIDENCE_COVERAGE_PCT      = 0.0
+CANONICAL_RESOLUTION_COVERAGE_PCT   = 8.148148148148149
+CANONICAL_CLASSIFICATION_COVERAGE   = NULL_PENDING_ELIGIBILITY_RESOLUTION
+SOURCE_GAP                          = NO_EVIDENCE_BUNDLE_ROWS
+TARGETED_REGRESSION                 = 17_PASS
+RUNTIME_PREVIEW                     = PASS
+FULL_CR_PLUS_T2_REGRESSION          = 124_PASS_1_SKIP
+EVIDENCE_INPUT_PRESERVED            = YES
+WEB_RESTART                         = NO
+PAPER_TIMER_CHANGE                  = NO
+NEW_SCHEDULER                       = NO
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+READY_MUTATION                      = NO
+PAPER_MUTATION                      = NO
+CANONICAL_TELEGRAM_MUTATION         = NO
+BE_MUTATION                         = NO
+LIVE_ORDER_CHANGE                   = NO
 ~~~
 
 ## WOF-4 Focused → MI Demand Continuity
