@@ -1,3 +1,12 @@
+## 2026-10-06 — WOF-4 Focused → MI demand continuity
+
+- Wired the existing registry-driven SPOT_V4_FOCUSED_POSITION_DEMAND_V1 writer into the Focused observer cycle.
+- Active WATCH_ONLY and ACTIVE_MANUAL_POSITION symbols are exported as SPOT_FOCUSED_POSITIONS / CURRENT_MONITORED / priority 20 before per-symbol evidence evaluation.
+- Demand therefore survives temporary evidence-adapter failure and remains independent of discovery ranking.
+- Coordinated MI Dynamic Consumer Universe source wiring is implemented in Shingiwoo/market-intelligence; legacy standalone MI runtime remains disabled.
+- No new collector, Binance endpoint, scheduler, READY/PAPER/Telegram/BE/LIVE mutation, or production cutover.
+
+
 ## 2026-10-06 — Capital Rotation Historical Replay V2
 
 - Split Historical Replay presentation into causal Snapshot T0 and independent Outcome After T0 evaluation sections.
