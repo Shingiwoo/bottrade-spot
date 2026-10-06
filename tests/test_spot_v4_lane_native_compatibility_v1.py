@@ -50,7 +50,7 @@ def _matrix(cell):
         "MEDIUM_BREAKOUT": {"matched": cell == "MEDIUM_BREAKOUT"},
         "MEDIUM_PULLBACK": {"matched": False},
         "MEDIUM_MOMENTUM": {"matched": cell == "MEDIUM_MOMENTUM"},
-        "MEDIUM_TREND_FOLLOWING": {"matched": False},
+        "MEDIUM_TREND_FOLLOWING": {"matched": cell == "MEDIUM_TREND_FOLLOWING"},
         "SWING_BREAKOUT": {"matched": cell == "SWING_BREAKOUT"},
         "SWING_PULLBACK": {"matched": False},
         "SWING_MOMENTUM": {"matched": cell == "SWING_MOMENTUM"},
@@ -122,7 +122,7 @@ def test_medium_candidate_is_promoted_only_after_native_htf_pass():
     with (
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_matrix",
-            return_value=_matrix("MEDIUM_MOMENTUM"),
+            return_value=_matrix("MEDIUM_TREND_FOLLOWING"),
         ),
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1.build_native_htf_structure",
@@ -144,7 +144,7 @@ def test_medium_candidate_waits_when_native_4h_is_bearish():
     with (
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_matrix",
-            return_value=_matrix("MEDIUM_MOMENTUM"),
+            return_value=_matrix("MEDIUM_TREND_FOLLOWING"),
         ),
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1.build_native_htf_structure",
@@ -154,7 +154,7 @@ def test_medium_candidate_waits_when_native_4h_is_bearish():
         row = _build()["contexts"][0]
 
     assert row["candidate_lane"] == "MEDIUM"
-    assert row["candidate_strategy_id"] == "MOMENTUM"
+    assert row["candidate_strategy_id"] == "TREND_FOLLOWING"
     assert row["lane"] is None
     assert row["strategy_id"] is None
     assert row["causal_identity_verified"] is False
