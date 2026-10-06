@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 18 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 17 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 17 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -74,6 +74,17 @@ XEC is payments-first because eCash explicitly defines itself as internet-native
 MINA is L1/scaling because Mina documentation explicitly identifies Mina as a Layer 1 blockchain.
 
 ROSE is privacy-first because Oasis documentation explicitly identifies Oasis as a privacy-first Layer 1 network with confidential smart-contract execution.
+
+## Validation
+
+~~~text
+TARGETED_BATCH18_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH18        = 232 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 137 / 137
+EXPECTED_AFTER_CUTOVER      = 145 / 145
+~~~
 
 ## Safety
 
