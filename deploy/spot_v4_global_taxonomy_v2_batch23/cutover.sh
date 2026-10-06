@@ -175,7 +175,7 @@ from pathlib import Path
 
 t2=json.loads(Path(sys.argv[1]).read_text())
 t3=json.loads(Path(sys.argv[2]).read_text())
-expected={"SOLUSDT","DYMUSDT","SCRUSDT","SAGAUSDT","RENDERUSDT","NMRUSDT","QKCUSDT","DOGEUSDT"}
+expected={"GLMRUSDT","XTZUSDT","XRPUSDT","UNIUSDT","STGUSDT","TAOUSDT","LUNAUSDT","SUNUSDT"}
 
 p={row["symbol"]:row for row in t2["proposals"]}
 r={row["symbol"]:row for row in t3["accepted_reviews"]}
