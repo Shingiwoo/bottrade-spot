@@ -19,7 +19,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.5.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -125,6 +125,18 @@ def _base(row: Mapping[str, Any], *, evaluated_at: datetime) -> dict[str, Any]:
         "anti_chase": dict(row.get("anti_chase") or {}),
         "entry_reference_observed": _float(row.get("entry_reference_observed")),
         "source_telemetry": dict(row.get("source_telemetry") or {}),
+        "support_resistance_geometry": dict(
+            generation.get("support_resistance_at_birth") or {}
+        ),
+        "entry_support_resistance_geometry": dict(
+            row.get("current_support_resistance_geometry") or {}
+        ),
+        "entry_execution_readiness": dict(
+            row.get("current_execution_readiness") or {}
+        ),
+        "entry_momentum_flow_guard": dict(
+            row.get("current_momentum_flow_guard") or {}
+        ),
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
@@ -152,6 +164,8 @@ def _wait_policy(base: dict[str, Any], status: str, reason: str) -> dict[str, An
         "entry_method_candidate": None,
         "candidate_entry_reference": None,
         "candidate_invalidation": None,
+        "invalidation_candidates": [],
+        "thesis_invalidation_reference": None,
         "generation_risk_pct": None,
         "thesis_risk_pct": None,
         "entry_drift_pct_from_origin": None,
@@ -248,12 +262,36 @@ def _classify(
             "anchor": gen_anchor,
             "canonical_sl": False,
             "stop_widening": "FORBIDDEN",
+            "role": "EXECUTION_GENERATION_CANDIDATE_ONLY",
         },
+        "invalidation_candidates": [
+            {
+                "scope": "GENERATION",
+                "timeframe": "5m",
+                "anchor": gen_anchor,
+                "canonical_sl": False,
+                "stop_widening": "FORBIDDEN",
+                "provenance": "PHASE4_FROZEN_GENERATION_ANCHOR_5M",
+                "causal_boundary_verified": True,
+            },
+            {
+                "scope": "THESIS",
+                "timeframe": "15m",
+                "anchor": thesis_anchor,
+                "canonical_sl": False,
+                "stop_widening": "FORBIDDEN",
+                "provenance": "PHASE4_FROZEN_THESIS_ANCHOR_15M",
+                "causal_boundary_verified": True,
+            },
+        ],
         "thesis_invalidation_reference": {
             "scope": "THESIS",
             "timeframe": "15m",
             "anchor": thesis_anchor,
             "canonical_sl": False,
+            "stop_widening": "FORBIDDEN",
+            "provenance": "PHASE4_FROZEN_THESIS_ANCHOR_15M",
+            "causal_boundary_verified": True,
         },
         "generation_risk_pct": gen_risk,
         "thesis_risk_pct": thesis_risk,

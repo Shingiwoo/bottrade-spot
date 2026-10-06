@@ -135,6 +135,11 @@ def test_phase2_preserves_opportunity_identity_and_has_no_decision_authority(tmp
         row["relative_strength"]["relative_strength_1h_state"] == "OUTPERFORMING"
         for row in state["contexts"]
     )
+    assert all(
+        row["relative_strength"]["rs_slope_15m_pp"] is not None
+        and row["relative_strength"]["rs_slope_1h_pp"] is not None
+        for row in state["contexts"]
+    )
 
 
 def test_phase2_uses_only_causal_usdt_sample(tmp_path):
@@ -376,7 +381,7 @@ def test_m4_unavailable_macro_does_not_fail_core_context(tmp_path):
         current_macro_context=_macro_context(),
     )
     row=state["contexts"][0]
-    assert state["schema_version"]=="1.5.0"
+    assert state["schema_version"]=="1.6.0"
     assert state["current_macro_context"]["status"]=="UNAVAILABLE"
     assert row["context_complete"] is True
     assert row["macro_context_ref"]["status"]=="UNAVAILABLE"

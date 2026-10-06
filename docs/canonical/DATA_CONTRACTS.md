@@ -2848,3 +2848,50 @@ Internal automation adds SPOT_V4_MACRO_M9E_EVENT_DISPATCH_V1. Due jobs bind
 frozen baseline week/event identity, checkpoint T0, exact UTC due time and an
 OFFICIAL_ACTUAL source requirement. M9E output remains the existing
 SPOT_V4_MACRO_EVENT_STATE_V1; no M2 schema fork is introduced.
+
+
+## 2026-10-06 — S2 lane-aware invalidation data contract
+
+Behavioral contract versions for the P0 S2 repair are: Entry Policy `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.1.0`; Qualification `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.3.0`; Target/Exit `SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1@1.3.0`; Canonical READY assembler `SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.2.0`.
+
+Phase 5 exposes `invalidation_candidates[]` with scope, timeframe, anchor, provenance, causal-boundary verification and stop-widening prohibition. Phase 6 adds `selected_structural_risk_pct` plus `invalidation_selection` fields for policy id, Lane, execution timeframe, legal structural timeframes, available candidates, selected timeframe/scope/provenance, fallback state, fail-closed state and selection authority.
+
+The structural stop may not be reconstructed from symbol-only data, future outcomes, execution fill, research Strategy/Profile, or a lower timeframe that is illegal for the Canonical Lane.
+
+
+## 2026-10-06 — S3 support-safe stop data contract
+
+Schema changes: `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.1.0`, `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1@1.1.0`, `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.2.0`, and `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.4.0`.
+
+Generation-birth S/R evidence includes `policy`, `market_data_as_of`, `causal_boundary_verified`, `nearest_support`, `nearest_resistance`, `structural_invalid_long`, `structural_invalid_short`, and the corresponding ATR-derived invalidation buffers.
+
+Qualification extends `invalidation_selection` with `support_safety_policy`, `support_geometry_available`, `support_geometry_causal`, `support_safe_reselection`, `support_safe_status`, `structural_zone`, `required_structural_price`, and `original_selected_price` when applicable.
+
+
+## 2026-10-06 — S4 active-resistance data contract
+
+Schema changes: `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.2.0`, `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1@1.2.0`, `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.3.0`, and `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.5.0`.
+
+Phase 3 S/R geometry now exposes `inside_active_resistance`, `nearest_resistance_room_pct`, and `resistance_entry_gate`. The gate records state, pass/fail, nearest resistance, role-reversal status, accepted-breakout/reclaim status, acceptance mode, and causal room.
+
+Phase 4 carries the latest current S/R snapshot independently from the generation-birth frozen stop geometry. Phase 5 exports it as `entry_support_resistance_geometry`. Phase 6 exposes the final `active_resistance_gate` used for admission.
+
+
+## 2026-10-06 — S5 execution-readiness data contract
+
+Module schema versions: `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.3.0`, `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1@1.3.0`, `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.4.0`, `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.6.0`, and `SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.3.0`.
+
+Phase 3 exposes `execution_readiness` with causal status, state, mode, 15M/5M latest structure labels, last structure-event directions, EMA13 acceptance fields, micro-high reclaim state, resistance-breakout acceptance, and explicit `uses_flow_or_momentum_inputs=false`.
+
+Phase 4 carries this as current execution evidence; Phase 5 exports `entry_execution_readiness`; Phase 6 writes `execution_readiness_gate`; Phase 8 stores the accepted gate and execution mode in the immutable READY plan.
+
+
+## 2026-10-06 — S6 momentum/flow data contract
+
+Schema versions: `SPOT_V4_CAUSAL_MARKET_CONTEXT_V1@1.2.0`, `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1@1.6.0`, `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.4.0`, `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1@1.4.0`, `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.5.0`, `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.7.0`, and `SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.4.0`.
+
+Phase 2 relative-strength evidence adds current/prior coin-minus-BTC 15M/1H values and `rs_slope_15m_pp` / `rs_slope_1h_pp` using already-fetched candles.
+
+Phase 3 `momentum_flow_guard` contains closed-candle 5M/15M RSI/MACD telemetry, spot-flow evidence (`rvol_1h_vs_prior3h`, `taker_buy_ratio_1h`, last-three-bar taker persistence), RS slope inputs, classification flags, state, and an explicit `uses_oi_or_funding_as_hard_gate=false` marker.
+
+Phase 4 carries it as current evidence, Phase 5 exports `entry_momentum_flow_guard`, Phase 6 writes `momentum_flow_gate`, and Phase 8 stores the accepted gate in the immutable plan.

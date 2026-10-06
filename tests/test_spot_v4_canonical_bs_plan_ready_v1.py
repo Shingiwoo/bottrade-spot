@@ -97,6 +97,29 @@ def _qualification_state():
                 "anchor": {"price": 98.0, "timeframe": "5m"},
             },
             "generation_risk_pct": 2.0,
+            "selected_structural_risk_pct": 2.0,
+            "invalidation_selection": {
+                "policy_id": "LANE_AWARE_STRUCTURAL_INVALIDATION_V1",
+                "selected_timeframe": "5m",
+            },
+            "active_resistance_gate": {
+                "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+                "gate_pass": True,
+                "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
+            },
+            "momentum_flow_gate": {
+                "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+                "gate_pass": True,
+                "state": "MOMENTUM_FLOW_HEALTHY",
+                "closed_bar_only": True,
+            },
+            "execution_readiness_gate": {
+                "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+                "gate_pass": True,
+                "state": "EXECUTION_READY_NORMAL_RETEST",
+                "mode": "NORMAL_RETEST",
+                "causal_boundary_verified": True,
+            },
             "anti_chase": {"state": "CLEAR"},
             "room_evidence": {"room_pct": 12.0},
             "risk_policy": {"generation_risk_pct": 2.0, "risk_max_pct": 3.0},
@@ -206,6 +229,13 @@ def test_complete_exact_generation_builds_pending_plan_not_ready():
     assert row["plan"]["targets"][0]["price"] == pytest.approx(104.0)
     assert row["plan"]["exit_profile"] == "STANDARD_60_20_20_REFERENCE_V1"
     assert row["plan"]["entry_plan"]["entry_reference"] == pytest.approx(100.0)
+    assert row["plan"]["invalidation"]["selection"]["policy_id"] == "LANE_AWARE_STRUCTURAL_INVALIDATION_V1"
+    assert row["plan"]["invalidation"]["selection"]["selected_timeframe"] == "5m"
+    assert row["plan"]["invalidation"]["structural_risk_pct"] == pytest.approx(2.0)
+    assert row["plan"]["entry_plan"]["execution_mode"] == "NORMAL_RETEST"
+    assert row["plan"]["qualification"]["execution_readiness_gate"]["state"] == "EXECUTION_READY_NORMAL_RETEST"
+    assert row["plan"]["qualification"]["active_resistance_gate"]["gate_pass"] is True
+    assert row["plan"]["qualification"]["momentum_flow_gate"]["state"] == "MOMENTUM_FLOW_HEALTHY"
     assert row["plan_hash"]
     assert row["signal_id"].startswith("BSP-")
 

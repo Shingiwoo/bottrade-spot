@@ -19,7 +19,7 @@ def _qualification(lane=None):
     invalid = 0.96
     return {
         "model": UPSTREAM_MODEL,
-        "schema_version": "1.1.0",
+        "schema_version": "1.3.0",
         "evaluated_at": (NOW - timedelta(seconds=20)).isoformat(),
         "contexts": [
             {
@@ -41,6 +41,11 @@ def _qualification(lane=None):
                     }
                 },
                 "generation_risk_pct": 4.0,
+                "selected_structural_risk_pct": 4.0,
+                "invalidation_selection": {
+                    "policy_id": "LANE_AWARE_STRUCTURAL_INVALIDATION_V1",
+                    "selected_timeframe": "5m",
+                },
                 "room_evidence": None,
                 "evaluated_at": (NOW - timedelta(seconds=20)).isoformat(),
             }

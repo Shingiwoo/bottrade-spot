@@ -20,10 +20,11 @@ import hashlib
 import math
 from typing import Any, Mapping
 
-from screener_v33.smc import alternating_swing_chain
+from screener_v33.smc import alternating_swing_chain, structure_events
+from screener_v33 import support_resistance as snr
 
 MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.4.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -77,6 +78,564 @@ def _float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _rsi14(values: list[float]) -> float | None:
+    period = 14
+    if len(values) < period + 1:
+        return None
+    gains = losses = 0.0
+    for index in range(len(values) - period, len(values)):
+        delta = values[index] - values[index - 1]
+        if delta >= 0:
+            gains += delta
+        else:
+            losses -= delta
+    if losses == 0:
+        return 100.0
+    rs = (gains / period) / (losses / period)
+    return 100.0 - (100.0 / (1.0 + rs))
+
+
+def _momentum_snapshot(frame: Any) -> dict[str, Any]:
+    if frame is None or getattr(frame, "empty", True) or "close" not in frame.columns:
+        return {"available": False}
+    close = frame["close"].astype(float)
+    if len(close) < 35:
+        return {"available": False, "bars": len(close)}
+    ema12 = close.ewm(span=12, adjust=False).mean()
+    ema26 = close.ewm(span=26, adjust=False).mean()
+    line = ema12 - ema26
+    signal = line.ewm(span=9, adjust=False).mean()
+    hist = line - signal
+    ema13 = close.ewm(span=13, adjust=False).mean()
+    values = close.tolist()
+    rsi = _rsi14(values)
+    rsi_prev = _rsi14(values[:-1])
+    return {
+        "available": True,
+        "bars": len(close),
+        "rsi14": rsi,
+        "rsi_slope": (
+            rsi - rsi_prev
+            if rsi is not None and rsi_prev is not None
+            else None
+        ),
+        "macd_line": float(line.iloc[-1]),
+        "macd_signal": float(signal.iloc[-1]),
+        "macd_hist": float(hist.iloc[-1]),
+        "macd_hist_prev": float(hist.iloc[-2]),
+        "macd_hist_slope": float(hist.iloc[-1] - hist.iloc[-2]),
+        "price_vs_ema13_pct": (
+            (float(close.iloc[-1]) / float(ema13.iloc[-1]) - 1.0) * 100.0
+            if float(ema13.iloc[-1]) != 0.0
+            else None
+        ),
+        "closed_bar_only": True,
+    }
+
+
+def _flow_snapshot(frame5: Any) -> dict[str, Any]:
+    required = {"quote_volume", "taker_buy_quote"}
+    if (
+        frame5 is None
+        or getattr(frame5, "empty", True)
+        or not required.issubset(set(frame5.columns))
+        or len(frame5) < 48
+    ):
+        return {
+            "available": False,
+            "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+            "closed_bar_only": True,
+        }
+    quote = frame5["quote_volume"].astype(float).tolist()
+    buy = frame5["taker_buy_quote"].astype(float).tolist()
+    current_1h = sum(quote[-12:])
+    prior_3h = sum(quote[-48:-12])
+    rvol = (
+        current_1h / (prior_3h / 3.0)
+        if prior_3h > 0
+        else None
+    )
+    buy_1h = sum(buy[-12:])
+    taker_ratio = buy_1h / current_1h if current_1h > 0 else None
+    last3 = [
+        (b / q if q > 0 else None)
+        for b, q in zip(buy[-3:], quote[-3:])
+    ]
+    valid_last3 = [x for x in last3 if x is not None]
+    positive_last3 = sum(x > 0.5 for x in valid_last3)
+    negative_last3 = sum(x < 0.5 for x in valid_last3)
+    return {
+        "available": True,
+        "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+        "closed_bar_only": True,
+        "rvol_1h_vs_prior3h": rvol,
+        "taker_buy_ratio_1h": taker_ratio,
+        "taker_positive_bars_last3": positive_last3,
+        "taker_negative_bars_last3": negative_last3,
+        "taker_last3_complete": len(valid_last3) == 3,
+        "literal_net_capital_flow": False,
+    }
+
+
+def _classify_momentum_flow_guard(
+    *,
+    momentum5: Mapping[str, Any],
+    momentum15: Mapping[str, Any],
+    flow: Mapping[str, Any],
+    relative_strength: Mapping[str, Any],
+) -> dict[str, Any]:
+    h5 = _float(momentum5.get("macd_hist"))
+    h15 = _float(momentum15.get("macd_hist"))
+    s15 = _float(momentum15.get("macd_hist_slope"))
+    rsi5_slope = _float(momentum5.get("rsi_slope"))
+    rsi15_slope = _float(momentum15.get("rsi_slope"))
+    rvol = _float(flow.get("rvol_1h_vs_prior3h"))
+    taker = _float(flow.get("taker_buy_ratio_1h"))
+    rs15 = _float(relative_strength.get("rs_slope_15m_pp"))
+    rs1h = _float(relative_strength.get("rs_slope_1h_pp"))
+    rs1h_static = _float(relative_strength.get("coin_vs_btc_1h_pct_points"))
+
+    out: dict[str, Any] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": False,
+        "state": "WAIT_MOMENTUM_EVIDENCE",
+        "momentum_5m": dict(momentum5),
+        "momentum_15m": dict(momentum15),
+        "flow": dict(flow),
+        "relative_strength": {
+            "rs_1h_static_pp": rs1h_static,
+            "rs_slope_15m_pp": rs15,
+            "rs_slope_1h_pp": rs1h,
+        },
+        "uses_oi_or_funding_as_hard_gate": False,
+        "closed_bar_only": True,
+    }
+    if momentum5.get("available") is not True or momentum15.get("available") is not True:
+        out["state"] = "WAIT_MOMENTUM_EVIDENCE_MISSING"
+        return out
+
+    severe_ltf_cooling = bool(
+        h15 is not None and h15 < 0
+        and s15 is not None and s15 < 0
+        and h5 is not None and h5 < 0
+    )
+    flow_weak = bool(
+        flow.get("available") is True
+        and rvol is not None and rvol < 1.0
+        and taker is not None and taker < 0.5
+    )
+    flow_recovering = bool(
+        flow.get("available") is True
+        and (
+            (rvol is not None and rvol >= 1.0)
+            or (taker is not None and taker > 0.5)
+        )
+        and int(flow.get("taker_positive_bars_last3") or 0) >= 2
+    )
+    rs_deteriorating = bool(
+        rs15 is not None and rs1h is not None and rs15 < 0 and rs1h < 0
+    ) or bool(
+        rs1h_static is not None and rs1h_static < 0
+        and ((rs15 is not None and rs15 < 0) or (rs1h is not None and rs1h < 0))
+    )
+    momentum_warning = bool(
+        (h15 is not None and h15 < 0)
+        or (s15 is not None and s15 < 0)
+        or (h5 is not None and h5 < 0)
+    )
+    reload_turn = bool(
+        h5 is not None and h5 > 0
+        and rsi5_slope is not None and rsi5_slope > 0
+        and s15 is not None and s15 > 0
+        and (rsi15_slope is None or rsi15_slope >= 0)
+    )
+
+    out.update({
+        "severe_ltf_cooling": severe_ltf_cooling,
+        "flow_weak": flow_weak,
+        "flow_recovering": flow_recovering,
+        "rs_deteriorating": rs_deteriorating,
+        "momentum_warning": momentum_warning,
+        "reload_turn": reload_turn,
+    })
+
+    # Two-timeframe MACD deterioration is sufficient to pause fresh entry.
+    # This is not a one-indicator cross rule: it requires 15M negative +
+    # deteriorating histogram and 5M negative histogram.
+    if severe_ltf_cooling:
+        out["state"] = "WAIT_COOLING"
+        return out
+
+    # Otherwise require cross-family convergence before blocking.
+    if momentum_warning and flow_weak and rs_deteriorating:
+        out["state"] = "WAIT_FLOW_RS_DETERIORATION"
+        return out
+
+    # Negative histogram that is narrowing plus micro RSI recovery and buyer
+    # persistence is a reload candidate, not an over-defensive wait.
+    if reload_turn and not flow_weak:
+        out["gate_pass"] = True
+        out["state"] = "RELOAD_READY"
+        return out
+
+    healthy_macd = bool(
+        h15 is not None and h15 >= 0
+        and h5 is not None and h5 >= 0
+    )
+    if healthy_macd and not (flow_weak and rs_deteriorating):
+        out["gate_pass"] = True
+        out["state"] = "MOMENTUM_FLOW_HEALTHY"
+        return out
+
+    # Mixed evidence remains actionable with caution; S5 structure and S4
+    # resistance gates still own location/timing. This avoids confirmation
+    # stacking that would make entries systematically late.
+    out["gate_pass"] = True
+    out["state"] = "MIXED_CONFIRMATION_CAUTION"
+    return out
+
+
+def _label(structure: Mapping[str, Any], key: str) -> str | None:
+    value = structure.get(key)
+    if isinstance(value, Mapping):
+        label = str(value.get("label") or "").upper().strip()
+        return label or None
+    return None
+
+
+def _event_direction(structure: Mapping[str, Any]) -> str | None:
+    event = structure.get("last_event")
+    if not isinstance(event, Mapping):
+        return None
+    value = str(event.get("direction") or "").upper().strip()
+    return value or None
+
+
+def _classify_execution_readiness_snapshot(
+    *,
+    tf5: Mapping[str, Any],
+    tf15: Mapping[str, Any],
+    resistance_gate: Mapping[str, Any] | None = None,
+    causal_boundary_verified: bool = True,
+) -> dict[str, Any]:
+    s5 = tf5.get("structure") if isinstance(tf5.get("structure"), Mapping) else {}
+    s15 = tf15.get("structure") if isinstance(tf15.get("structure"), Mapping) else {}
+    high5 = _label(s5, "latest_high")
+    low5 = _label(s5, "latest_low")
+    high15 = _label(s15, "latest_high")
+    low15 = _label(s15, "latest_low")
+    event5 = _event_direction(s5)
+    event15 = _event_direction(s15)
+    close5 = _float(tf5.get("last_close"))
+    close15 = _float(tf15.get("last_close"))
+    ema5 = _float(tf5.get("ema13"))
+    ema15 = _float(tf15.get("ema13"))
+    hold15 = int(tf15.get("ema13_hold_bars") or 0)
+    high5_price = _float(
+        (s5.get("latest_high") or {}).get("price")
+        if isinstance(s5.get("latest_high"), Mapping)
+        else None
+    )
+    micro_high_reclaim = bool(
+        close5 is not None
+        and high5_price is not None
+        and close5 > high5_price
+    )
+    above_ema5 = bool(close5 is not None and ema5 is not None and close5 > ema5)
+    above_ema15 = bool(close15 is not None and ema15 is not None and close15 > ema15)
+    resistance = dict(resistance_gate or {})
+    breakout_accepted = bool(resistance.get("accepted_breakout_or_reclaim"))
+
+    out: dict[str, Any] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": False,
+        "state": "WAIT_EXECUTION_EVIDENCE",
+        "mode": None,
+        "setup_authority_timeframe": "1h",
+        "entry_structure_timeframe": "15m",
+        "execution_timeframe": "5m",
+        "causal_boundary_verified": causal_boundary_verified,
+        "latest_5m_high_label": high5,
+        "latest_5m_low_label": low5,
+        "latest_15m_high_label": high15,
+        "latest_15m_low_label": low15,
+        "last_5m_event_direction": event5,
+        "last_15m_event_direction": event15,
+        "close_5m_above_ema13": above_ema5,
+        "close_15m_above_ema13": above_ema15,
+        "ema13_hold_bars_15m": hold15,
+        "micro_high_reclaim_5m": micro_high_reclaim,
+        "resistance_breakout_accepted": breakout_accepted,
+        "uses_flow_or_momentum_inputs": False,
+    }
+    if not causal_boundary_verified:
+        out["state"] = "WAIT_NONCAUSAL_EXECUTION_EVIDENCE"
+        return out
+
+    # 15M is the primary entry structure. A confirmed LL is not an entry-ready
+    # LONG structure even if the 1H setup remains alive; wait for a fresh
+    # reclaim/HL sequence rather than treating setup validity as timing.
+    if low15 == "LL":
+        out["state"] = "WAIT_15M_STRUCTURE_RESET"
+        return out
+
+    # The primary P0 case: bullish 15M context with 5M LH+LL is not fresh
+    # execution readiness. A prior bullish event cannot override the newer
+    # confirmed micro deterioration.
+    if high5 == "LH" and low5 == "LL":
+        out["state"] = "WAIT_5M_BEARISH_STRUCTURE"
+        return out
+
+    # Normal retest: 15M structure has not broken and 5M has confirmed HH+HL.
+    if low15 == "HL" and high5 == "HH" and low5 == "HL":
+        out["gate_pass"] = True
+        out["state"] = "EXECUTION_READY_NORMAL_RETEST"
+        out["mode"] = "NORMAL_RETEST"
+        return out
+
+    # FAST/shallow continuation is allowed without a deep retest only when the
+    # resistance gate already proved causal breakout/reclaim acceptance and
+    # EMA13 acceptance + micro structure still hold.
+    if (
+        breakout_accepted
+        and above_ema15
+        and hold15 >= 4
+        and above_ema5
+        and (low5 == "HL" or micro_high_reclaim)
+    ):
+        out["gate_pass"] = True
+        out["state"] = "EXECUTION_READY_SHALLOW_ACCEPTANCE"
+        out["mode"] = "SHALLOW_ACCEPTANCE"
+        return out
+
+    # Re-acceleration: after a reset, a new bullish micro event plus HL and
+    # EMA13 reclaim can restore timing without requiring HH+HL to be fully
+    # printed first.
+    if (
+        low15 != "LL"
+        and event5 == "BULLISH"
+        and low5 == "HL"
+        and above_ema5
+    ):
+        out["gate_pass"] = True
+        out["state"] = "EXECUTION_READY_REACCELERATION"
+        out["mode"] = "REACCELERATION"
+        return out
+
+    if event15 == "BEARISH" and not breakout_accepted:
+        out["state"] = "WAIT_15M_RECLAIM"
+    else:
+        out["state"] = "WAIT_5M_RECLAIM_OR_HL"
+    return out
+
+
+def _technical_execution_snapshot(
+    *,
+    frame: Any,
+    chain: Mapping[str, Any],
+    events: Mapping[str, Any],
+) -> dict[str, Any]:
+    close = frame["close"].astype(float)
+    ema13 = close.ewm(span=13, adjust=False).mean()
+    latest_close = float(close.iloc[-1])
+    latest_ema = float(ema13.iloc[-1])
+    hold_bars = 0
+    for price, ema in zip(reversed(close.tolist()), reversed(ema13.tolist())):
+        if float(price) >= float(ema):
+            hold_bars += 1
+        else:
+            break
+    return {
+        "last_close": latest_close,
+        "ema13": latest_ema,
+        "ema13_hold_bars": min(hold_bars, 120),
+        "structure": {
+            "latest_high": chain.get("latest_high"),
+            "latest_low": chain.get("latest_low"),
+            "last_event": events.get("last_event"),
+            "bias": events.get("bias"),
+        },
+    }
+
+
+def _resistance_entry_gate(
+    *,
+    by_timeframe: Mapping[str, Mapping[str, Any]],
+    merged: Mapping[str, Any],
+    reference: float,
+) -> dict[str, Any]:
+    nearest = (
+        merged.get("nearest_resistance")
+        if isinstance(merged.get("nearest_resistance"), Mapping)
+        else None
+    )
+    inside = bool(merged.get("inside_active_resistance"))
+    room_pct = _float(merged.get("nearest_resistance_room_pct"))
+
+    gate: dict[str, Any] = {
+        "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+        "gate_pass": True,
+        "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
+        "inside_active_resistance": inside,
+        "nearest_resistance": dict(nearest) if nearest else None,
+        "nearest_resistance_room_pct": room_pct,
+        "accepted_breakout_or_reclaim": False,
+        "acceptance_mode": None,
+        "role_reversal_resistance": bool(
+            nearest and nearest.get("role_reversed_from")
+        ),
+    }
+
+    if inside:
+        gate["gate_pass"] = False
+        gate["state"] = "WAIT_INSIDE_ACTIVE_RESISTANCE"
+        gate["reason"] = (
+            "ROLE_REVERSAL_RESISTANCE"
+            if gate["role_reversal_resistance"]
+            else "ACTIVE_RESISTANCE_CONTAINMENT"
+        )
+        return gate
+
+    # A touch/wick rejection on the latest closed bar is not a breakout.
+    if nearest:
+        tf = str(nearest.get("timeframe") or "")
+        payload = by_timeframe.get(tf) if isinstance(by_timeframe.get(tf), Mapping) else {}
+        latest_at = payload.get("latest_at")
+        last_touch_at = nearest.get("last_touch_at")
+        bottom = _float(nearest.get("bottom"))
+        if (
+            latest_at
+            and last_touch_at
+            and str(latest_at) == str(last_touch_at)
+            and bottom is not None
+            and reference < bottom
+        ):
+            gate["gate_pass"] = False
+            gate["state"] = "WAIT_RESISTANCE_REJECTION_RECLAIM"
+            gate["reason"] = (
+                "WICK_REJECTION"
+                if int(nearest.get("sweep_episodes") or 0) > 0
+                else "TOUCH_REJECTION"
+            )
+            return gate
+
+    # A broken resistance becomes support in the existing S/R engine. Use that
+    # role reversal as causal breakout/reclaim evidence; do not invent a new
+    # fixed retest depth.
+    reversal_supports: list[dict[str, Any]] = []
+    for payload in by_timeframe.values():
+        if not isinstance(payload, Mapping):
+            continue
+        for zone in payload.get("zones") or []:
+            if not isinstance(zone, Mapping):
+                continue
+            if (
+                zone.get("state") == "ACTIVE"
+                and zone.get("direction") == "SUPPORT"
+                and zone.get("role_reversed_from")
+            ):
+                top = _float(zone.get("top"))
+                bottom = _float(zone.get("bottom"))
+                if top is not None and bottom is not None and reference > bottom:
+                    reversal_supports.append(dict(zone))
+    reversal_supports.sort(
+        key=lambda z: (
+            -min(_float(z.get("top")) or 0.0, reference),
+            -(_float(z.get("strength_score")) or 0.0),
+        )
+    )
+    if reversal_supports:
+        support = reversal_supports[0]
+        top = _float(support.get("top"))
+        accepted_retest = support.get("accepted_retest") is True
+        maturity_pass = support.get("maturity_pass") is True
+        duration_bars = int(support.get("duration_bars") or 0)
+        if accepted_retest and maturity_pass:
+            gate["state"] = "BREAKOUT_RETEST_ACCEPTED"
+            gate["accepted_breakout_or_reclaim"] = True
+            gate["acceptance_mode"] = "ROLE_REVERSAL_RETEST_HOLD"
+            gate["accepted_support"] = support
+        elif top is not None and reference > top and duration_bars >= 1:
+            gate["state"] = "SHALLOW_BREAKOUT_HOLD_ACCEPTED"
+            gate["accepted_breakout_or_reclaim"] = True
+            gate["acceptance_mode"] = "ROLE_REVERSAL_SHALLOW_HOLD"
+            gate["accepted_support"] = support
+        else:
+            gate["gate_pass"] = False
+            gate["state"] = "WAIT_BREAKOUT_ACCEPTANCE"
+            gate["reason"] = "ROLE_REVERSAL_NOT_YET_ACCEPTED"
+            gate["accepted_support"] = support
+    return gate
+
+
+def _support_resistance_geometry(
+    *,
+    frame5: Any,
+    frame15: Any,
+    reference: float | None,
+    as_of: datetime,
+) -> dict[str, Any]:
+    if reference is None or reference <= 0:
+        return {
+            "available": False,
+            "causal_boundary_verified": False,
+            "reason": "ENTRY_REFERENCE_INVALID",
+        }
+    by_tf = {
+        "5m": snr.build_zones_for_frame(frame5, timeframe="5m"),
+        "15m": snr.build_zones_for_frame(frame15, timeframe="15m"),
+    }
+    merged = snr.recompute_support_resistance(
+        by_tf,
+        entry_reference=reference,
+    )
+    nearest_resistance = (
+        merged.get("nearest_resistance")
+        if isinstance(merged.get("nearest_resistance"), Mapping)
+        else None
+    )
+    short_invalid = None
+    short_buffer = None
+    if nearest_resistance:
+        tf = str(nearest_resistance.get("timeframe") or "")
+        atr_value = _float((by_tf.get(tf) or {}).get("atr"))
+        top = _float(nearest_resistance.get("top"))
+        if atr_value is not None and top is not None and atr_value >= 0:
+            short_buffer = atr_value * float(
+                snr.CONFIG.get("SNR_INVALIDATION_BUFFER_ATR_MULT", 0.25)
+            )
+            short_invalid = top + short_buffer
+    resistance_entry_gate = _resistance_entry_gate(
+        by_timeframe=by_tf,
+        merged=merged,
+        reference=reference,
+    )
+    return {
+        "schema_version": "1.1.0",
+        "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+        "market_data_as_of": _iso(as_of),
+        "entry_reference": reference,
+        "available": bool(merged.get("available")),
+        "causal_boundary_verified": True,
+        "nearest_support": merged.get("nearest_support"),
+        "nearest_resistance": merged.get("nearest_resistance"),
+        "inside_active_resistance": merged.get("inside_active_resistance"),
+        "nearest_resistance_room_pct": merged.get("nearest_resistance_room_pct"),
+        "room_gate_pass": merged.get("room_gate_pass"),
+        "resistance_entry_gate": resistance_entry_gate,
+        "support_maturity_gate_pass": merged.get("support_maturity_gate_pass"),
+        "structural_invalid_long": merged.get("structural_invalid"),
+        "structural_invalid_short": (
+            round(short_invalid, 10) if short_invalid is not None else None
+        ),
+        "long_invalidation_buffer": merged.get("invalidation_buffer"),
+        "short_invalidation_buffer": (
+            round(short_buffer, 10) if short_buffer is not None else None
+        ),
+        "source_policy": merged.get("policy"),
+    }
 
 
 def _risk_pct(reference: float | None, anchor: float | None) -> float | None:
@@ -255,8 +814,47 @@ def _build_one(
 
         chain5 = alternating_swing_chain(frame5, left=2, right=2)
         chain15 = alternating_swing_chain(frame15, left=3, right=2)
+        events5 = structure_events(frame5, left=2, right=2)
+        events15 = structure_events(frame15, left=3, right=2)
         generation_anchor = _anchor(chain5, "5m")
         thesis_anchor = _anchor(chain15, "15m")
+        support_resistance_geometry = _support_resistance_geometry(
+            frame5=frame5,
+            frame15=frame15,
+            reference=reference,
+            as_of=as_of,
+        )
+
+        technical5 = _technical_execution_snapshot(
+            frame=frame5,
+            chain=chain5,
+            events=events5,
+        )
+        technical15 = _technical_execution_snapshot(
+            frame=frame15,
+            chain=chain15,
+            events=events15,
+        )
+        momentum5 = _momentum_snapshot(frame5)
+        momentum15 = _momentum_snapshot(frame15)
+        flow_snapshot = _flow_snapshot(frame5)
+        relative_strength = (
+            context.get("relative_strength")
+            if isinstance(context.get("relative_strength"), Mapping)
+            else {}
+        )
+        momentum_flow_guard = _classify_momentum_flow_guard(
+            momentum5=momentum5,
+            momentum15=momentum15,
+            flow=flow_snapshot,
+            relative_strength=relative_strength,
+        )
+        execution_readiness = _classify_execution_readiness_snapshot(
+            tf5=technical5,
+            tf15=technical15,
+            resistance_gate=support_resistance_geometry.get("resistance_entry_gate"),
+            causal_boundary_verified=True,
+        )
 
         generation_risk = _risk_pct(
             reference,
@@ -289,8 +887,27 @@ def _build_one(
     except Exception as exc:
         chain5 = {}
         chain15 = {}
+        events5 = {}
+        events15 = {}
+        execution_readiness = {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": False,
+            "state": "WAIT_NONCAUSAL_EXECUTION_EVIDENCE",
+            "causal_boundary_verified": False,
+        }
+        momentum_flow_guard = {
+            "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+            "gate_pass": False,
+            "state": "WAIT_MOMENTUM_EVIDENCE_MISSING",
+            "closed_bar_only": True,
+        }
         generation_anchor = None
         thesis_anchor = None
+        support_resistance_geometry = {
+            "available": False,
+            "causal_boundary_verified": False,
+            "reason": f"{type(exc).__name__}:{exc}",
+        }
         generation_risk = None
         thesis_risk = None
         guard = "NOT_EVALUABLE"
@@ -316,6 +933,9 @@ def _build_one(
             "risk_pct_from_reference": thesis_risk,
             "canonical_sl": False,
         },
+        "support_resistance_geometry": support_resistance_geometry,
+        "execution_readiness": execution_readiness,
+        "momentum_flow_guard": momentum_flow_guard,
         "micro_invalidation_guard": {
             "state": guard,
             "research_bands_pct": [0.50, 0.75, 1.00, 1.25],

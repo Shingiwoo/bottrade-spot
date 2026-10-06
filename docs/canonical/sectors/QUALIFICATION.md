@@ -67,3 +67,67 @@ CANONICAL_LANE_MISSING_OR_INVALID
 
 No rule in this clarification may bypass Lane, create READY, infer Strategy or
 Profile, or mutate an existing immutable plan.
+
+
+## 2026-10-06 — S2 lane-aware structural invalidation authority
+
+Qualification is the first stage where exact-generation Canonical Lane and causal Entry candidates coexist, so it owns structural invalidation selection for this repair.
+
+Policy: FAST permits 5M/15M; MEDIUM permits 15M/1H; SWING permits 1H/4H. Only candidates with explicit `causal_boundary_verified=true` are eligible, and the selected LONG structural price must be positive and below entry. Execution timeframe remains separately recorded as 5M.
+
+Selected timeframe, scope, source provenance, legal timeframe set, available candidate set and fallback state are persisted under `invalidation_selection`. Strategy/Profile research annotations remain forbidden as decision inputs.
+
+If no legal causal candidate exists for the Canonical Lane, qualification returns `WAIT_INVALIDATION_AUTHORITY` with `LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING`. Therefore a SWING candidate with only 5M/15M anchors waits for causal 1H/4H thesis evidence instead of silently inheriting a micro stop.
+
+
+## 2026-10-06 — S3 support-safe structural stop gate
+
+After Lane-aware invalidation selection, Qualification validates the selected structural stop against the generation-birth S/R snapshot.
+
+For LONG, the stop must be at or beyond the existing buffered structural invalidation below mature support. If the selected stop is too shallow, Qualification may replace it only with the precomputed buffered S/R invalidation when that support timeframe is legal for the Canonical Lane. Otherwise it returns `WAIT_SUPPORT_SAFE_INVALIDATION` with `STRUCTURAL_STOP_NOT_SUPPORT_SAFE`.
+
+For SHORT, the same validator supports a buffered resistance boundary when an upstream side-correct structural candidate exists. The current Unified Phase-3 swing-anchor producer remains LONG-oriented, so S3 does not invent SHORT swing highs in this tranche.
+
+All support-safe decisions persist original stop, structural zone, required buffered price, re-selection state and provenance in `invalidation_selection`.
+
+
+## 2026-10-06 — S4 active-resistance entry gate
+
+Qualification promotes current `inside_active_resistance` from diagnostic evidence into an actionable entry gate through `CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1`.
+
+LONG behavior is fail-closed: current containment inside active resistance returns `WAIT_ACTIVE_RESISTANCE`; a latest-bar touch/wick rejection below the zone returns `WAIT_RESISTANCE_REJECTION_RECLAIM`; noncausal current S/R evidence also waits. Role-reversal resistance created from broken support is treated as real resistance and is not exempted.
+
+Breakout acceptance may pass only from causal role-reversal-support evidence produced by the existing S/R engine. Accepted retest/maturity yields `BREAKOUT_RETEST_ACCEPTED`. A shallow continuation may pass as `SHALLOW_BREAKOUT_HOLD_ACCEPTED` only after at least one completed bar holds above the role-reversal support; no deep-retest percentage is invented.
+
+After an accepted breakout the S/R engine's recomputed nearest resistance and room remain authoritative, so room is measured to the next active resistance rather than the already-broken level.
+
+
+## 2026-10-06 — S5 adaptive 15M/5M execution-readiness gate
+
+Qualification now requires causal `entry_execution_readiness` after the active-resistance gate passes.
+
+Default LONG semantics:
+
+- `15M latest low = LL` -> `WAIT_15M_STRUCTURE_RESET`;
+- `5M LH + LL` -> `WAIT_5M_BEARISH_STRUCTURE`, even if 15M/1H setup context is still bullish;
+- `15M HL + 5M HH/HL` -> `EXECUTION_READY_NORMAL_RETEST`;
+- causal breakout/reclaim acceptance + 15M EMA13 hold >=4 closed candles + 5M EMA13 acceptance + 5M HL or micro-high reclaim -> `EXECUTION_READY_SHALLOW_ACCEPTANCE`;
+- bullish 5M structure event + 5M HL + EMA13 reclaim while 15M has not printed LL -> `EXECUTION_READY_REACCELERATION`;
+- otherwise -> `WAIT_5M_RECLAIM_OR_HL` or `WAIT_15M_RECLAIM`.
+
+Missing or noncausal execution evidence fails closed as `WAIT_EXECUTION_READINESS`. This gate is structure/timing only and intentionally excludes S6 momentum/flow inputs.
+
+
+## 2026-10-06 — S6 momentum/flow fresh-entry gate
+
+After S4 active-resistance and S5 execution-readiness pass, Qualification consumes `entry_momentum_flow_guard`.
+
+Canonical states:
+
+- `WAIT_COOLING`: 15M MACD histogram is negative and still deteriorating while 5M histogram is also negative. This is a two-timeframe cooling condition, not a single-cross rule.
+- `WAIT_FLOW_RS_DETERIORATION`: momentum warning plus weak immediate spot flow plus deteriorating RS slope converge.
+- `RELOAD_READY`: 5M histogram positive, 5M RSI slope recovering, 15M histogram slope turning up, and immediate flow is not weak.
+- `MOMENTUM_FLOW_HEALTHY`: both 15M and 5M histograms non-negative without convergent flow+RS deterioration.
+- `MIXED_CONFIRMATION_CAUTION`: evidence is mixed but does not meet a hard-WAIT combination; entry remains eligible if all prior canonical gates pass.
+
+Weak immediate flow requires both below-baseline 1H rVol (`<1.0`) and seller-dominant 1H taker-buy ratio (`<0.5`). These are natural neutral boundaries, not optimization-fitted constants. Missing momentum evidence fails closed; OI/funding remain non-authoritative until same-cut impulse evidence is added and validated.

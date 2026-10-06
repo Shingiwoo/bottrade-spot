@@ -341,3 +341,10 @@ Other PAPER close events participate in the same first-event ordering:
 execution rejection, duplicate-owner reconciliation, and PRE_TP1_FAILURE. The
 immutable Canonical READY plan, target ladder, and observation history are not
 rewritten.
+
+
+## 2026-10-06 — S2 selected structural-risk propagation
+
+Target/Exit consumes the structural invalidation selected by Qualification. Risk geometry is checked against `selected_structural_risk_pct`; the older 5M `generation_risk_pct` remains execution-candidate observability and may not define target RR for a deeper MEDIUM/SWING structural stop.
+
+`target_plan.structural_invalidation_selection` preserves the Lane-aware selection provenance. Missing or mismatched selected structural risk fails closed as `WAIT_TARGET_GEOMETRY`.

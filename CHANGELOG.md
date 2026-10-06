@@ -1,3 +1,88 @@
+## 2026-10-06 — P0 Spot V4 S8 production-readiness closeout
+
+- Completed differential regression for PR #865 against exact current main `2e6124ca895cfecdd05fd8029d28528562cfd299`.
+- Clean S8 gate: 324 pytest PASS with 13 exact-main baseline failures explicitly deselected; Signal Dev self-runner 24/24 PASS; Phase9C consumer self-runner 4/4 PASS; effective clean assertions 352 with zero PR-unique regression failures.
+- All 13 deselected failures reproduce identically on current main and are existing repository debt, not PR #865 regressions.
+- Runtime-Python import probe passes for all 8 changed source modules; static source-diff scan found no newly added order/network/Telegram action path; no scripts or systemd units changed.
+- S7 causal evidence remains 23/23 future-leak free with source feature parity PASS.
+- Final S8 decision: PR review/merge READY; canonical runtime cutover BLOCKED pending reviewed merged exact SHA, forward validation, exact-SHA staging/parity, deployment receipt, and existing Spot V4 cutover gates.
+- Added durable S8 regression/readiness JSON and production-readiness closeout documentation with rollback/cutover checklist.
+- Runtime remains unchanged at `851e6ed825f59e2dd470e81956a220a84fe9269d`.
+
+## 2026-10-06 — P0 Spot V4 S7 full old-vs-new causal cohort replay
+
+- Replayed BS#900000793–815 (23 signals) against the current S2–S6 policy head using public Binance historical closed klines plus frozen signal identity; no historical MFE/MAE/terminal outcome is read until after each policy decision is complete.
+- Replay completed 23/23 with `FUTURE_LEAK_FREE=true` and source market/feature parity PASS.
+- Admission-cut result: 5 remain READY, 18 become WAIT. Breakdown: 5 WAIT_ACTIVE_RESISTANCE, 9 WAIT_EXECUTION_READINESS, 2 WAIT_INVALIDATION_AUTHORITY, 2 WAIT_SUPPORT_SAFE_INVALIDATION.
+- Estimated false-positive reduction: 16 historical INVALID/no-TP signals are blocked before admission. This is a forensic estimate, not a forward win-rate claim.
+- RLC #806 is blocked persistently by S2 because SWING has no causal 1H/4H structural invalidation candidate; the old 5M stop can no longer own invalidation.
+- NOM #812 remains READY at the original decision cut, then later revalidates to WAIT after a real 15M resistance rejection; historical MFE after admission was ~1.89% with no TP1, so it is retained as a bounded false-negative review rather than treated as a proven regression.
+- WIN #809 historical execution terminal remains EXECUTION_REJECTED; repaired entry policy preempts it earlier on active resistance while the execution validator remains unchanged.
+- ATOM #807 remains READY at both cuts and OPEN historically, serving as an anti-overfilter control.
+- Added reproducible replay script, 23 compact source forensic files, JSON/CSV/Markdown cohort report, SHA256 manifest, and focused S7 regression tests.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged; S7 is research/replay only and not deployed.
+
+## 2026-10-06 — P0 Spot V4 S6 momentum / flow fresh-entry timing guard
+
+- Added same-cut RS-slope telemetry to Unified Market Context using already-fetched Phase-2 candles; no per-symbol Binance request increase.
+- Added closed-candle 5M/15M RSI14, MACD(12,26,9), histogram slope, 1H spot rVol versus prior 3H, and Binance Spot kline taker-buy ratio/persistence to Phase 3.
+- Added `FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1`: two-timeframe cooling blocks fresh entry, convergent momentum+weak-flow+RS deterioration blocks, reload evidence can pass, and isolated/mixed warnings remain caution rather than hard WAIT.
+- OI/funding are explicitly not hard gates in S6 because same-cut decision impulse is not yet available on this canonical path; historical reservoir cannot substitute for immediate confirmation.
+- Frozen 23-signal summary-only classification: 14 MOMENTUM_FLOW_HEALTHY, 7 MIXED_CONFIRMATION_CAUTION, 2 WAIT_COOLING (RLC #806 and C98 #810). ATOM #807 OPEN remains caution/pass; NOM #812 remains healthy/pass.
+- Canonical READY now persists the accepted `momentum_flow_gate` for immutable auditability.
+- Validation: Phase2→Phase8 core/forensic 132/132 PASS; non-overlapping downstream Target/Exit runner/default-ladder regression 25/25 PASS with 3 known unrelated stale Target/Exit expectations deselected.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged; S6 is Git-only pending S7 causal replay.
+
+## 2026-10-06 — P0 Spot V4 S5 adaptive 15M/5M execution-readiness gate
+
+- Added a causal structure-only timing gate that keeps 1H as setup authority, 15M as primary entry structure, and 5M as execution precision.
+- Phase 3 now classifies NORMAL_RETEST, SHALLOW_ACCEPTANCE, REACCELERATION, or WAIT from closed 15M/5M structure and EMA13 acceptance only; momentum/flow inputs remain excluded for S6.
+- Phase 6 now fails closed when execution evidence is missing/noncausal or when 15M/5M structure is not entry-ready.
+- RLC #806 raw decision cut: 15M HH/HL but 5M LH/LL => WAIT_5M_BEARISH_STRUCTURE. PHA #803 => WAIT_15M_STRUCTURE_RESET. NOM #812 remains EXECUTION_READY_NORMAL_RETEST.
+- Frozen 23-signal structure-only reclassification: 7 WAIT_15M_STRUCTURE_RESET, 5 WAIT_5M_BEARISH_STRUCTURE, 4 WAIT_5M_RECLAIM_OR_HL, 7 EXECUTION_READY_NORMAL_RETEST.
+- Canonical READY now persists execution mode, active-resistance gate, and execution-readiness gate for immutable auditability.
+- Validation: S5 core/forensic 85/85 PASS; Phase7/8 regression 41 PASS with 3 known unrelated stale Target/Exit expectations deselected; Phase7 runner/default-ladder 10/10 PASS.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S5 is Git-only pending later replay/regression sessions.
+
+## 2026-10-06 — P0 Spot V4 S4 active-resistance entry gate
+
+- Separated frozen generation-birth S/R used for stop safety from current admission-time S/R used for entry gating.
+- Promoted current `inside_active_resistance` into canonical qualification behavior. Entries inside active resistance, including role-reversal resistance from broken support, now fail closed to WAIT.
+- Latest-bar resistance touch/wick rejection below the zone waits for reclaim rather than being treated as breakout.
+- Legitimate breakout acceptance remains possible only from causal role-reversal-support evidence: accepted retest/maturity or a shallow hold above the reversed level after a completed bar.
+- RLC #806 raw causal replay: decision cut 0.5629 remains clear; later admission 0.5573 is inside 5M ROLE_REVERSAL resistance with room 0% and is blocked deterministically.
+- Frozen 23-signal cohort contains 15 decision-time active-resistance conflicts; the new policy deterministically classifies them as WAIT unless causal accepted-breakout/reclaim evidence proves the exception during replay.
+- Validation: S4 core/raw replay 77/77 PASS; downstream Phase7/8 regression 41 PASS with 3 known unrelated stale Target/Exit expectations deselected.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S4 is Git-only.
+
+## 2026-10-06 — P0 Spot V4 S3 support-safe stop geometry
+
+- Added causal S/R geometry to Phase 3 using the existing ATR-normalized support/resistance engine and its existing invalidation buffer policy; no arbitrary fixed stop percentage was introduced.
+- Frozen S/R geometry is stored at generation birth and propagated through Entry Policy, preventing later market movement from widening or redefining the generation stop.
+- Qualification now validates the Lane-selected structural stop against buffered support/resistance geometry. A shallow LONG stop is reselected to the existing buffered structural invalidation only when that timeframe is Lane-legal; otherwise the candidate fails closed to WAIT_SUPPORT_SAFE_INVALIDATION.
+- RLC-like 0.5570 stop inside 0.55489–0.56438 support is no longer admissible under the same causal geometry. MEDIUM may use the existing 0.54956 buffered 15M invalidation when legal; SWING remains WAIT when the only buffered replacement is 15M.
+- NOM-like structurally safe geometry remains unchanged.
+- Validation: Phase3→Phase6 core 64/64 PASS; downstream Phase5→Phase8 regression 89 PASS / 3 known unrelated stale Target/Exit expectations deselected; Phase7 runner/default-ladder 10/10 PASS.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S3 is Git-only pending later replay/regression sessions.
+
+## 2026-10-06 — P0 Spot V4 S2 lane-aware invalidation implementation
+
+- Implemented lane-aware structural invalidation selection on PR #865 without runtime deployment.
+- Phase 5 now exports explicit causal 5M generation and 15M thesis candidates; 5M is no longer implicitly the final structural stop.
+- Phase 6 selects only Lane-legal causal anchors: FAST 5M/15M, MEDIUM 15M/1H, SWING 1H/4H; missing legal evidence fails closed with WAIT_INVALIDATION_AUTHORITY.
+- Phase 7 computes RR/targets from selected structural risk rather than micro generation risk; Phase 8 persists invalidation owner/provenance in the immutable plan.
+- Targeted S2 regression: 96 PASS across the changed Phase5→Phase8 path, plus 10/10 PASS for Phase7 runner/default-ladder fixtures updated to the new structural-risk contract.
+- Three unrelated pre-existing Target/Exit expectation failures and one unrelated Canonical READY runner fixture issue were not changed.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged pending later replay/regression sessions.
+
+## 2026-10-06 — P0 Spot V4 entry-quality forensic S1 authority trace
+
+- Refreshed PR #865 against current main and traced the active invalidation authority path from Unified Generation through Phase 5 Entry Policy, Phase 6 Qualification, Phase 7 Target/Exit, Phase 8 Canonical READY, and Signal Dev PAPER.
+- Verified byte parity for the five authority-path source files between the refreshed Git branch and the active runtime snapshot.
+- Confirmed the deterministic defect: Phase 5 freezes the 5M generation anchor as candidate invalidation before exact-generation Lane is available, while downstream canonical stages propagate it without lane-aware invalidation reselection.
+- Added regression fixtures freezing the 23-signal BS#900000793–815 cohort, RLC #806 bad-entry fixture, WIN #809 execution-rejection control, and NOM #812 positive entry-quality control.
+- Research/test/documentation only: no canonical behavior, READY, PAPER, Telegram, BE, LIVE order, runtime, or scheduler mutation.
+
 ## 2026-10-06 — Capital Rotation V1 cutover staging dependency fix
 
 - Fixed the Capital Rotation root cutover predeploy regression to stage the complete exact-SHA Git tree instead of only Capital Rotation/test/web paths.
