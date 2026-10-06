@@ -130,10 +130,33 @@ def _evidence(**updates):
         "risk_max_pct": 3.0,
     }
     row.update(updates)
+    if "risk_max_pct" not in updates:
+        row["risk_max_pct"] = {
+            "FAST": 3.0,
+            "MEDIUM": 3.5,
+            "SWING": 5.0,
+        }.get(str(row.get("lane") or "").upper(), 3.0)
     return {
         "model": "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1",
         "schema_version": "1.0.0",
         "contexts": [row],
+    }
+
+
+def _native_invalidation_candidate(timeframe: str, price: float):
+    return {
+        "scope": "LANE_THESIS_STRUCTURE",
+        "timeframe": timeframe,
+        "anchor": {
+            "price": price,
+            "timeframe": timeframe,
+            "label": f"{timeframe.upper()}_THESIS_BUFFERED_INVALIDATION",
+            "confirmed_at": "2026-09-22T06:30:00Z",
+        },
+        "canonical_sl": False,
+        "stop_widening": "FORBIDDEN",
+        "provenance": "TEST_NATIVE_HTF_STRUCTURE",
+        "causal_boundary_verified": True,
     }
 
 
@@ -394,43 +417,72 @@ def test_phase6_lane_promotion_requires_exact_lane_evidence():
     assert annotation["lane_used_for_decision"] is True
 
 
-def test_phase6_medium_selects_15m_thesis_invalidation_not_5m_execution() -> None:
-    cur = _build(evidence=_evidence(lane="MEDIUM"))["contexts"][0]
+def test_phase6_medium_separates_15m_execution_from_1h_thesis_invalidation() -> None:
+    entry = _entry_row()
+    entry["candidate_invalidation"]["anchor"]["price"] = 99.0
+    entry["thesis_invalidation_reference"]["anchor"]["price"] = 98.0
+    entry["invalidation_candidates"][0]["anchor"]["price"] = 99.0
+    entry["invalidation_candidates"][1]["anchor"]["price"] = 98.0
+    entry["generation_risk_pct"] = 1.0
+    evidence = _evidence(
+        lane="MEDIUM",
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("1h", 97.0),
+            _native_invalidation_candidate("4h", 96.0),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
     assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
-    assert cur["candidate_invalidation"]["timeframe"] == "15m"
-    assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(95.0)
-    assert cur["selected_structural_risk_pct"] == pytest.approx(5.0)
-    assert cur["invalidation_selection"]["allowed_structural_timeframes"] == ["15m", "1h"]
-    assert cur["invalidation_selection"]["selected_provenance"] == "TEST_THESIS_15M"
+    assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["execution_invalidation"]["timeframe"] == "15m"
+    assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert cur["thesis_invalidation"]["timeframe"] == "1h"
+    assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(97.0)
+    assert cur["selected_structural_risk_pct"] == pytest.approx(2.0)
+    assert cur["thesis_structural_risk_pct"] == pytest.approx(3.0)
+    assert cur["invalidation_selection"]["allowed_structural_timeframes"] == ["15m", "5m"]
+    assert cur["thesis_invalidation_selection"]["thesis_timeframes"] == ["1h", "4h"]
+    assert cur["thesis_invalidation_selection"]["automatic_stop_widening"] is False
 
 
-def test_phase6_swing_without_1h_or_4h_anchor_waits_fail_closed() -> None:
+def test_phase6_swing_without_4h_or_d1_thesis_anchor_waits_fail_closed() -> None:
     cur = _build(evidence=_evidence(lane="SWING"))["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_INVALIDATION_AUTHORITY"
+    assert cur["qualification_status"] == "WAIT_THESIS_INVALIDATION"
     assert cur["qualification_pass"] is False
-    assert cur["candidate_invalidation"] is None
-    assert cur["reason_codes"] == ["LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING"]
-    assert cur["invalidation_selection"]["allowed_structural_timeframes"] == ["1h", "4h"]
-    assert cur["invalidation_selection"]["available_candidate_timeframes"] == ["15m", "5m"]
-    assert cur["invalidation_selection"]["fail_closed"] is True
+    assert cur["execution_invalidation"]["timeframe"] == "15m"
+    assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["thesis_invalidation"] is None
+    assert cur["reason_codes"] == ["LANE_NATIVE_THESIS_INVALIDATION_EVIDENCE_MISSING"]
+    assert cur["thesis_invalidation_selection"]["thesis_timeframes"] == ["4h", "1d"]
+    assert cur["thesis_invalidation_selection"]["fail_closed"] is True
 
 
-def test_phase6_swing_selects_causal_1h_anchor_when_supplied() -> None:
+def test_phase6_swing_selects_1h_execution_and_4h_thesis_when_supplied() -> None:
     entry = _entry_row()
     entry["invalidation_candidates"].append({
-        "scope": "THESIS",
+        "scope": "EXECUTION_STRUCTURE",
         "timeframe": "1h",
-        "anchor": {"price": 92.0, "timeframe": "1h"},
-        "provenance": "TEST_THESIS_1H",
+        "anchor": {"price": 98.0, "timeframe": "1h"},
+        "provenance": "TEST_EXECUTION_1H",
         "causal_boundary_verified": True,
     })
-    cur = _build(entry=entry, evidence=_evidence(lane="SWING"))["contexts"][0]
+    evidence = _evidence(
+        lane="SWING",
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("4h", 95.0),
+            _native_invalidation_candidate("1d", 90.0),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
     assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
-    assert cur["candidate_invalidation"]["timeframe"] == "1h"
-    assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(92.0)
-    assert cur["selected_structural_risk_pct"] == pytest.approx(8.0)
-    assert cur["invalidation_selection"]["selected_provenance"] == "TEST_THESIS_1H"
-    assert cur["invalidation_selection"]["strategy_profile_used_for_selection"] is False
+    assert cur["execution_invalidation"]["timeframe"] == "1h"
+    assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert cur["thesis_invalidation"]["timeframe"] == "4h"
+    assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(95.0)
+    assert cur["selected_structural_risk_pct"] == pytest.approx(2.0)
+    assert cur["thesis_structural_risk_pct"] == pytest.approx(5.0)
+    assert cur["invalidation_selection"]["selected_provenance"] == "TEST_EXECUTION_1H"
+    assert cur["thesis_invalidation_selection"]["selected_provenance"] == "TEST_NATIVE_HTF_STRUCTURE"
 
 
 def _with_support_geometry(entry: dict, *, bottom: float, top: float, structural: float, timeframe: str = "15m") -> dict:
@@ -485,7 +537,14 @@ def test_s3_medium_stop_inside_support_reselects_existing_buffered_structural_in
         structural=0.54956,
         timeframe="15m",
     )
-    cur = _build(entry=entry, evidence=_evidence(lane="MEDIUM"))["contexts"][0]
+    evidence = _evidence(
+        lane="MEDIUM",
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("1h", 0.5450),
+            _native_invalidation_candidate("4h", 0.5400),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
     assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
     assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(0.54956)
     assert cur["candidate_invalidation"]["timeframe"] == "15m"
@@ -497,7 +556,7 @@ def test_s3_medium_stop_inside_support_reselects_existing_buffered_structural_in
     )
 
 
-def test_s3_rlc_swing_like_stop_inside_15m_support_waits_when_replacement_not_lane_legal() -> None:
+def test_s4_swing_execution_can_reselect_to_15m_support_while_4h_thesis_stays_separate() -> None:
     entry = _entry_row()
     entry["candidate_entry_reference"] = 0.5629
     entry["candidate_invalidation"] = {
@@ -531,13 +590,22 @@ def test_s3_rlc_swing_like_stop_inside_15m_support_waits_when_replacement_not_la
         structural=0.54956,
         timeframe="15m",
     )
-    cur = _build(entry=entry, evidence=_evidence(lane="SWING"))["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_SUPPORT_SAFE_INVALIDATION"
-    assert cur["qualification_pass"] is False
-    assert cur["candidate_invalidation"] is None
-    assert cur["reason_codes"] == ["STRUCTURAL_STOP_NOT_SUPPORT_SAFE"]
-    assert cur["invalidation_selection"]["support_safe_status"] == "UNSAFE_NO_LANE_LEGAL_BUFFERED_REPLACEMENT"
-    assert cur["invalidation_selection"]["original_selected_price"] == pytest.approx(0.5570)
+    evidence = _evidence(
+        lane="SWING",
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("4h", 0.5400),
+            _native_invalidation_candidate("1d", 0.5300),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["execution_invalidation"]["timeframe"] == "15m"
+    assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(0.54956)
+    assert cur["invalidation_selection"]["support_safe_reselection"] is True
+    assert cur["thesis_invalidation"]["timeframe"] == "4h"
+    assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(0.5400)
+    assert cur["thesis_invalidation_selection"]["automatic_stop_widening"] is False
 
 
 def test_s3_nom_like_stop_already_below_buffered_support_is_preserved() -> None:
