@@ -573,7 +573,7 @@ def test_parent_thesis_events_distinguish_execution_failure_reentry_and_terminal
     events = classify_parent_thesis_changes(first, failed)
     assert [event["event"] for event in events] == ["EXECUTION_FAILED_PARENT_THESIS_ALIVE"]
 
-    fresh_row = _generation_row(generation_id="UG-2", reference=99.0)
+    fresh_row = _generation_row(generation_id="UG-2", reference=99.0, market_context_id="MC-2")
     fresh_row["generation"]["generation_seq"] = 2
     fresh = _build(
         generation_row=fresh_row,
