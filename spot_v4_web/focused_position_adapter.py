@@ -15,7 +15,7 @@ from .focused_position_truth import build_position_truth
 from .focused_position_state import evaluate_shadow_state
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_EVIDENCE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DEMAND_MODEL = "SPOT_V4_FOCUSED_POSITION_DEMAND_V1"
 FUEL_MODEL = "SPOT_V4_FOCUSED_POSITION_FUEL_HISTORY_V1"
 
@@ -681,6 +681,72 @@ def _data_quality(
     return "DATA_FRESH"
 
 
+def _watch_evidence_projection(
+    *,
+    position_type: str,
+    market_price: Mapping[str, Any],
+    opportunity: Mapping[str, Any],
+    market_context: Mapping[str, Any],
+    qualification: Mapping[str, Any],
+    sonar: Mapping[str, Any],
+    candles: Mapping[str, Mapping[str, Any]],
+    data_quality: str,
+) -> dict[str, Any] | None:
+    if position_type != "WATCH_ONLY":
+        return None
+
+    price_data = market_price.get("data") if isinstance(market_price, Mapping) else None
+    price_data = price_data if isinstance(price_data, Mapping) else {}
+    sonar_data = sonar.get("data") if isinstance(sonar, Mapping) else None
+    sonar_data = sonar_data if isinstance(sonar_data, Mapping) else {}
+
+    timeframes = {}
+    for interval in CANDLE_INTERVALS:
+        source = candles.get(interval) if isinstance(candles, Mapping) else None
+        source = source if isinstance(source, Mapping) else {}
+        data = source.get("data")
+        data = data if isinstance(data, Mapping) else {}
+        timeframes[interval] = {
+            "status": source.get("status"),
+            "source_id": source.get("source_id"),
+            "observed_at": source.get("observed_at"),
+            "age_seconds": source.get("age_seconds"),
+            "candle_count": data.get("candle_count"),
+        }
+
+    return {
+        "model": "SPOT_V4_FOCUSED_POSITION_WATCH_EVIDENCE_V1",
+        "schema_version": "1.0.0",
+        "position_type": "WATCH_ONLY",
+        "data_quality": data_quality,
+        "market_price": {
+            "status": market_price.get("status"),
+            "source_id": market_price.get("source_id"),
+            "observed_at": market_price.get("observed_at"),
+            "age_seconds": market_price.get("age_seconds"),
+            "price": price_data.get("price"),
+        },
+        "timeframes": timeframes,
+        "bs_context": {
+            "opportunity_status": opportunity.get("status"),
+            "market_context_status": market_context.get("status"),
+            "qualification_status": qualification.get("status"),
+        },
+        "sonar": {
+            "status": sonar.get("status"),
+            "observed_at": sonar.get("observed_at"),
+            "state": sonar_data.get("sonar_state") or sonar_data.get("current_state"),
+            "attention_score": sonar_data.get("attention_score") or sonar_data.get("sonar_score"),
+            "pulse_count": sonar_data.get("sonar_pulse_count") or sonar_data.get("pulse_count"),
+        },
+        "holder_position_truth_applicable": False,
+        "holder_pnl_metrics_applicable": False,
+        "mfe_mae_applicable": False,
+        "decision_authority": "NONE_CANONICAL",
+        "execution_effect": "NONE",
+    }
+
+
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp: Path | None = None
@@ -949,6 +1015,16 @@ class FocusedPositionEvidenceAdapter:
             market_price=market_price,
             candles=candles,
         )
+        watch_evidence = _watch_evidence_projection(
+            position_type=position_truth["position_type"],
+            market_price=market_price,
+            opportunity=opportunity,
+            market_context=market_context,
+            qualification=qualification,
+            sonar=sonar,
+            candles=candles,
+            data_quality=data_quality,
+        )
         state_shadow = evaluate_shadow_state(
             position_truth=position_truth,
             data_quality=data_quality,
@@ -1005,9 +1081,11 @@ class FocusedPositionEvidenceAdapter:
             "source_priority_contract": deepcopy(SOURCE_PRIORITY_CONTRACT),
             "source_summary": source_summary,
             "data_quality": data_quality,
+            "watch_evidence": watch_evidence,
             "state_shadow": state_shadow,
             "recommendation": None,
-            "state_engine_applied": True,
+            "state_engine_applied": position_truth["position_type"] != "WATCH_ONLY",
+            "watch_intelligence_applied": False,
             "state_engine_shadow_only": True,
             "synthetic_evidence": False,
             "duplicate_derivatives_collector": False,

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_DETAIL_SHADOW_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 
 class FocusedPositionDetailError(ValueError):
@@ -215,6 +215,7 @@ def build_focused_position_detail(
             raise FocusedPositionDetailError(f"DETAIL_PACKET_{key.upper()}_INVALID")
 
     truth = _mapping(packet.get("position_truth"))
+    watch_evidence = _mapping(packet.get("watch_evidence"))
     state_shadow = _mapping(packet.get("state_shadow"))
     features = _mapping(state_shadow.get("features"))
     structure_1h = _mapping(features.get("structure_1h_shadow_proxy"))
@@ -291,10 +292,16 @@ def build_focused_position_detail(
             "reason_codes": reason_codes,
             "trace": _decision_trace(internal_state, reason_codes),
         },
+        "watch_evidence": dict(watch_evidence) if position.get("position_type") == "WATCH_ONLY" else None,
+        "holder_lifecycle_applicable": position.get("position_type") != "WATCH_ONLY",
         "current_position": {
             "actual_entry": position.get("actual_entry"),
             "entry_at": position.get("entry_at"),
-            "current_price": truth.get("current_price"),
+            "current_price": (
+                _mapping(watch_evidence.get("market_price")).get("price")
+                if position.get("position_type") == "WATCH_ONLY"
+                else truth.get("current_price")
+            ),
             "current_return_pct": truth.get("current_return_pct"),
             "mfe_pct": truth.get("mfe_pct"),
             "mae_pct": truth.get("mae_pct"),
