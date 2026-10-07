@@ -5878,3 +5878,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Added a fail-closed frozen-T1 membership / pending-status / T2-absence guard before runtime mutation.
 - Kept canonical taxonomy coverage, T4/T5 and all trading authority unchanged.
 - SentinelX recovered; frozen-T1 preflight, cutover syntax, 18 targeted tests, 227 broad CR/taxonomy tests (+1 skip), and 209/209 runtime source preview all passed. Cutover remains pending merge/exact SHA.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 27 Fan Token tranche
+
+- Added eight official Chiliz-source T2/T3 research proposals: ACM, ASR, ATM, BAR, CITY, JUV, OG and PSG.
+- Classified the tranche as SOCIAL_CONSUMER based on documented fan voting, rewards, experiences and community engagement use.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Validation passed: 18 targeted tests, 232 broad CR/taxonomy tests (+1 skip), cutover syntax, and 217/217 runtime source preview.
+- Proposal-evidence coverage reaches 53.58024691358024%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
