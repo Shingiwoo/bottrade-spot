@@ -2030,3 +2030,88 @@ TELEGRAM_MUTATION  = NO
 BE_MUTATION        = NO
 LIVE_ORDER_CHANGE  = NO
 ~~~
+
+### B2 structure adapter activation
+
+B2 activates the B1 adapter inside Capital Rotation research live-context
+scoring.
+
+Production research path:
+
+~~~text
+Fast Qualification + Unified Sonar
+        ↓
+B1 Structure Adapter
+        ↓
+Capital Rotation Live Context
+        ↓
+structure_trigger_score / trigger_accepted / structure penalties
+        ↓
+Capital Rotation research state
+~~~
+
+The previous Capital Rotation-only heuristic is no longer the source owner:
+
+~~~text
+Unified Sonar BREAKOUT_HOLD
+Major-Mover IGNITION_READY / HYPER_ARMED
+Major-Mover trigger near / very_near
+→ old partial structure scores
+~~~
+
+B2 does not fall back to that heuristic when adapter evidence is missing.
+
+Deterministic score semantics:
+
+~~~text
+adapter trigger_accepted = true
+→ structure_trigger_score = 100
+
+failed_breakout = true
+or failed_reclaim = true
+→ structure_trigger_score = 0
+→ matching failure penalty emitted
+
+adapter available but trigger not accepted
+→ structure_trigger_score = null
+
+adapter missing / stale / future
+→ structure_trigger_score = null
+→ trigger_accepted = null
+~~~
+
+Structure source freshness reuses the existing Capital Rotation 900-second
+STALE_LIVE boundary; no new timing threshold is introduced.
+
+trigger_accepted remains tri-state through the scoring snapshot rather than
+being coerced to false. A null trigger can never produce IGNITION_READY.
+
+Schema changes:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1 1.2.0 -> 1.3.0
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1      1.0.0 -> 1.1.0
+~~~
+
+The shadow runner persists structure_adapter.json alongside live_context.json
+for source-lineage inspection.
+
+Current bounded VPS dry-run:
+
+~~~text
+Capital Rotation candidates = 390
+Structure adapter rows       = 6
+Structure accepted           = 2
+Structure explicit false     = 2
+Structure unknown/null       = 2
+Structure score non-null     = 3
+Failed structure penalties   = 1
+
+Research IGNITION_READY      = 1
+Downstream actions           = unchanged
+READY authority              = unchanged
+~~~
+
+The single research IGNITION_READY observed in the dry-run remained downstream
+WAIT_RETEST with actionable_entry_shadow=false. Capital Rotation therefore
+gains structure evidence without taking over entry authority.

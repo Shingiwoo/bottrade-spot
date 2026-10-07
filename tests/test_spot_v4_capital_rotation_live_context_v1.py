@@ -142,8 +142,8 @@ def test_live_context_reuses_upstream_sonar_without_downstream_feedback():
     assert a["flow_present_factor"] == 1.0
     assert a["room_score"] == 100.0
     assert a["base_structure_score"] == 100.0
-    assert a["trigger_accepted"] is False
-    assert a["structure_trigger_score"] == 85.0
+    assert a["trigger_accepted"] is None
+    assert a["structure_trigger_score"] is None
     # Historical Top-10 alone is not enough to force SECOND_LEG.
     assert b["leader_history"] is False
     assert any(x["type"] == "RS_DETERIORATION" for x in b["penalties"])

@@ -16,6 +16,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from screener_v33.spot_v4.capital_rotation_live_context_v1 import build_live_context
+from screener_v33.spot_v4.capital_rotation_structure_adapter_v1 import (
+    build_structure_adapter_snapshot,
+)
 from screener_v33.spot_v4.capital_rotation_sector_map_v1 import build_sector_map
 from screener_v33.spot_v4.capital_rotation_shadow_v1 import (
     DECISION_AUTHORITY,
@@ -268,11 +271,16 @@ def main() -> int:
     evaluated_at = parse_evaluated_at(args.evaluated_at)
 
     sector_map = build_sector_map(memory, taxonomy)
+    structure_adapter = build_structure_adapter_snapshot(
+        fast_qualification=qualification,
+        unified_sonar=unified,
+    )
     live_context = build_live_context(
         unified_sonar=unified,
         micro_sonar=micro,
         major_mover=major,
         unified_market_context=market_context,
+        structure_adapter=structure_adapter,
         evaluated_at=evaluated_at,
     )
     snapshot = build_shadow_snapshot(
@@ -292,6 +300,7 @@ def main() -> int:
     for filename, payload in project_ui_files(snapshot).items():
         atomic_json(state_root / filename, payload)
     atomic_json(state_root / "live_context.json", live_context)
+    atomic_json(state_root / "structure_adapter.json", structure_adapter)
     forward = append_transition_events(state_root, snapshot)
 
     candidates = snapshot.get("candidates") or []
@@ -312,6 +321,7 @@ def main() -> int:
     )
     print(f"DECISION_AUTHORITY={DECISION_AUTHORITY}")
     print(f"EXECUTION_EFFECT={EXECUTION_EFFECT}")
+    print(f"STRUCTURE_ADAPTER_SYMBOLS={structure_adapter.get('symbol_count')}")
     print("READY_MUTATION=NO")
     print("PAPER_MUTATION=NO")
     print("TELEGRAM_MUTATION=NO")
