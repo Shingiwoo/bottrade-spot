@@ -417,6 +417,28 @@ def test_phase6_lane_promotion_requires_exact_lane_evidence():
     assert annotation["lane_used_for_decision"] is True
 
 
+def test_phase6_resolved_lane_does_not_require_strategy_or_profile_annotation():
+    cur = _build(
+        evidence=_evidence(
+            lane="FAST",
+            strategy_id=None,
+            profile_id=None,
+        )
+    )["contexts"][0]
+
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["lane"] == "FAST"
+    assert cur["strategy_id"] is None
+    assert cur["profile_id"] is None
+    assert cur["lane_evidence_used_for_decision"] is True
+    annotation = cur["research_annotations"]["strategy_profile"]
+    assert annotation["status"] == "AVAILABLE_EXACT_IDENTITY"
+    assert annotation["lane"] == "FAST"
+    assert annotation["strategy_id"] is None
+    assert annotation["profile_id"] is None
+    assert annotation["used_for_decision"] is False
+
+
 def test_phase6_medium_separates_15m_execution_from_1h_thesis_invalidation() -> None:
     entry = _entry_row()
     entry["candidate_invalidation"]["anchor"]["price"] = 99.0
