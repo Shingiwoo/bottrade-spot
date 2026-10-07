@@ -1,3 +1,36 @@
+## Global Taxonomy V2 T7 Confidence + Provenance
+
+~~~text
+CHANGE_ID                          = SPOT_V4_GLOBAL_TAXONOMY_V2_T7_CONFIDENCE_PROVENANCE
+STATUS                             = SOURCE_T7_PASS_EXHAUSTIVE_FALSE
+ACTIVE_UNIVERSE                    = 405
+AUDITED_ACTIVE_ROWS                = 405
+CONFIDENCE_COVERAGE_PCT            = 100.0
+PROVENANCE_COMPLETENESS_PCT        = 100.0
+PROVENANCE_FAILURES                = 0
+CONFIDENCE_HIGH                    = 277
+CONFIDENCE_MEDIUM                  = 127
+CONFIDENCE_LOW                     = 1
+HIGH_PLUS_MEDIUM                   = 404
+HIGH_PLUS_MEDIUM_PCT               = 99.75308641975309
+LOW_PCT                            = 0.24691358024691357
+HIGH_MEDIUM_THRESHOLD              = GE_95_PASS
+LOW_THRESHOLD                      = LE_5_PASS
+ONLY_LOW_SYMBOL                    = DOGSUSDT_OFFICIAL_PROJECT_SOCIAL
+EXTERNAL_ANCHORS_AUDITED           = 1
+BTC_ANCHOR_CONFIDENCE              = HIGH
+ETH_POLICY_OVERRIDE_AUDITED        = YES
+EVIDENCE_HASH_INTEGRITY            = PASS
+UNKNOWN_SOURCE_TYPE_POLICY         = FAIL_CLOSED
+T7_TARGETED_REGRESSION             = 14_PASS
+FULL_CR_PLUS_TAXONOMY_REGRESSION   = 389_PASS_1_SKIP
+TAXONOMY_EXHAUSTIVE                = FALSE
+RUNTIME_MUTATION                   = NO
+DECISION_AUTHORITY                 = NONE
+EXECUTION_EFFECT                   = NONE
+NEXT                               = T8_HISTORICAL_SECTOR_REPLAY
+~~~
+
 ## Global Taxonomy V2 T6 Breadth Guards
 
 ~~~text
