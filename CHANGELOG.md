@@ -5887,3 +5887,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Added a fail-closed frozen-T1 membership / pending-status / T2-absence guard before runtime mutation.
 - Kept canonical taxonomy coverage, T4/T5 and all trading authority unchanged.
 - SentinelX recovered; frozen-T1 preflight, cutover syntax, 18 targeted tests, 227 broad CR/taxonomy tests (+1 skip), and 209/209 runtime source preview all passed. Cutover remains pending merge/exact SHA.
+
+## 2026-10-07 — PR #916 S3 Lane Entry Timing promotion
+
+- Promoted `SPOT_V4_LANE_ENTRY_TIMING_V1` to schema `1.1.0`.
+- Lane Timing becomes the canonical MEDIUM/SWING timing-state authority while its downstream admission consumer remains explicitly disconnected until PR #916 S4.
+- Preserved timing policy: MEDIUM `4H -> 1H -> 15M primary -> optional 5M precision`; SWING `D1/4H -> 1H -> 15M primary -> optional 5M precision`.
+- Timing now requires an exact canonical active Parent Thesis for the same opportunity, generation, market context, lane, and thesis ID.
+- Final Qualification evidence identity is fail-closed across opportunity, generation, market context, symbol, side, and lane.
+- Explicit 5M opposition still blocks only the child execution attempt; it does not invalidate the Parent Thesis.
+- No Phase-7/READY/PAPER/Telegram/BE/runtime deployment change in S3; FAST and LIVE remain unchanged.
