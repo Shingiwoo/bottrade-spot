@@ -1,3 +1,13 @@
+## 2026-10-07 — Capital Rotation Copy All + glossary UI
+
+- Added independent Copy All controls to Candidate Detail and Historical Replay.
+- Copy payloads are human-readable structured text, not raw JSON.
+- Added a Capital Rotation-specific Arti Istilah modal covering scores, states, evidence, replay terms, MFE/MAE, Canonical READY and authority boundaries.
+- Copy buttons stay disabled until their source detail/replay exists; modal supports backdrop/Escape close and responsive layout.
+- Capital Rotation asset cache-busters advance to v6.
+- Cutover HTTP acceptance now requires Copy All, glossary modal, and human-readable copy builders.
+- Validation: focused UI/deploy 15/15 PASS; broader Capital Rotation non-FastAPI regression 77/77 PASS.
+- Presentation only; no scoring, taxonomy, READY/PAPER/Telegram/BE, or LIVE-order authority change.
 ## 2026-10-07 — READY starvation root env safety verified
 
 - Operator root verification confirmed `PAPER_TRADING=true`, `LIVE_TRADING=false`, and `BLOCK_LIVE_ORDER=true`.
