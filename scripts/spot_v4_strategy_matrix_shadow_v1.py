@@ -717,7 +717,9 @@ def _run_lane_entry_timing_sidecar(
     return {
         "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
         "execution_effect": "NONE",
-        "decision_authority": "RESEARCH_TIMING_ONLY",
+        "decision_authority": "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING",
+        "canonical_dependency": "MEDIUM_SWING_LANE_ENTRY_TIMING",
+        "canonical_consumer_gate": "NOT_CONNECTED_UNTIL_PR916_S4",
         "ready_mutation": False,
         "paper_mutation": False,
         "telegram_mutation": False,
