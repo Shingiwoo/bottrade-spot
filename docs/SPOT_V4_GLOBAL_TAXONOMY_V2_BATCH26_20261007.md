@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 26 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / RUNTIME VALIDATION REQUIRED**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 25 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -89,11 +89,11 @@ LIVE_T1_MINUS_T2_GUARD=PASS_REQUIRED
 OFFICIAL_SOURCE_REVIEW            = 8 / 8
 GIT_BASE_MAIN_SHA                 = 65d9dc39d708224f0cfe31845d3dc68bbd6ad8f2
 SOURCE_BRANCH                     = feat/global-taxonomy-v2-evidence-batch26
-TARGETED_PYTEST                   = NOT_RUN
-FULL_REGRESSION                   = NOT_RUN
-RUNTIME_PREVIEW                   = NOT_RUN
-SENTINELX_RUNTIME_ACCESS          = CONNECTOR_INTERNAL_ERROR
-CUTOVER                           = NOT_RUN
+TARGETED_PYTEST                   = 18 PASS
+FULL_REGRESSION                   = 227 PASS / 1 SKIP
+RUNTIME_PREVIEW                   = PASS 209 / 209
+SENTINELX_RUNTIME_ACCESS          = PASS / OPERATIONAL
+CUTOVER_BASH_SYNTAX               = PASS\nFROZEN_T1_MINUS_T2_PREFLIGHT       = PASS\nCUTOVER                           = NOT_RUN
 MERGE                             = NOT_RUN
 ~~~
 
