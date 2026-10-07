@@ -881,3 +881,22 @@ Next allowed work is Session 4 only: complete the confirmed SOP Analysis Data
 Packet MACD multi-timeframe gap and wire existing evidence sources into the
 reconciliation schema without duplicating upstream engines.
 \n
+
+### Session 3 post-main sync closure
+
+~~~text
+SYNCED_MAIN_SHA=15bd66f4d062e22f4a40eb935a4441a68feb6698
+SESSION3_MAIN_SYNC=PASS
+POST_MAIN_MERGE_TARGETED_TESTS=33/33_PASS
+PRESERVED_SOURCE_SHA256=fb847cae104fc1b8740359edbd8eee06f8e342dc5198c0f951ad1f4bc5763df1
+MERGE_MAIN_COMMIT=d11556c4c571d510e65c22af52754e541fa87c1e
+~~~
+
+The branch was merged forward from current main without force-push. PR #950–#953
+changes were reviewed for overlap before synchronization. They concern Global
+Taxonomy V2 and one READY-starvation planning document; none replaces the
+Session-2 contract or Session-3 Trendline adapter.
+
+After the main merge, all 33 targeted test bodies passed again and the
+preserved Trendline20 source hash remained unchanged.
+\n
