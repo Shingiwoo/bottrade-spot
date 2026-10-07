@@ -1,3 +1,12 @@
+## 2026-10-07 — Core Qualification false-WAIT audit
+
+- Re-audited every Phase-6 blocker after the Lane/Profile and exact-handoff repairs; no additional core false-WAIT was proven.
+- Preserved #865 active-resistance, support-safe invalidation, 15M/5M execution-readiness and momentum/flow gates, plus #875/#916 MEDIUM/SWING thesis/timing controls.
+- Confirmed Phase-6 room proxy remains annotation-only; minimum target feasibility stays owned by Phase 7 rather than a duplicate Phase-6 hard gate.
+- Read-only candidate dry-run: 3 natural ENTRYABLE rows, all valid `WAIT_LANE_EVIDENCE` due no reviewable canonical Lane owner.
+- Focused core regression: candidate 152/152 PASS; current-main baseline 142/142 PASS.
+- No production-source behavior, threshold, READY/PAPER/Telegram/BE, or LIVE-order change in Session 5.
+
 ## 2026-10-07 — Exact Lane evidence phase-handoff hardening candidate
 
 - Reconciled PR #955 onto current main `3571123242cd896b8aa80fe8af2c6b65f9168745`.
