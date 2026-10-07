@@ -113,6 +113,7 @@ def _evidence(
     generation_id="UG-2",
     market_context_id="MC-2",
     lane="MEDIUM",
+    side="LONG",
     one_h=None,
 ):
     return {
@@ -120,6 +121,7 @@ def _evidence(
         "generation_id": generation_id,
         "market_context_id": market_context_id,
         "symbol": "TESTUSDT",
+        "side": side,
         "lane": lane,
         "lane_structure_compatibility": {
             "status": "PASS",
