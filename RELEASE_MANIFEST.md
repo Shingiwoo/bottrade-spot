@@ -1,3 +1,32 @@
+## Global Taxonomy V2 T10 Final Exhaustive Gate
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_T10_EXHAUSTIVE_GATE
+STATUS                              = SOURCE_T10_PASS_EXHAUSTIVE_TRUE
+ACTIVE_UNIVERSE                     = 405
+CLASSIFIED                          = 390
+EXPLICITLY_EXCLUDED                 = 15
+RESOLVED                            = 405
+PENDING                             = 0
+AUDITED_ACTIVE_ROWS                 = 405
+EXTERNAL_ANCHORS                    = 1
+NEGATIVE_CONTROLS                   = 5
+NEGATIVE_CONTROLS_PASSED            = 5
+ALL_T1_T9_GATES                     = PASS
+SOURCE_PRE_T10_TAXONOMY_SHA256      = e346deef5411a1cd9c86930537433b50a587047ca23d7ea952901e4155e52262
+FINAL_EXHAUSTIVE_TAXONOMY_SHA256    = 3b7be0040540a23d4cfacbe383d82bc454225d41d239c370fe4590ecbac6b8f6
+T10_TARGETED_REGRESSION              = 5_PASS
+TARGETED_T6_T7_T8_T9_T10_CR          = 47_PASS
+FULL_CR_PLUS_TAXONOMY_REGRESSION     = 404_PASS_1_SKIP
+NEW_LISTING_INVALIDATES_EXHAUSTIVE  = TRUE
+PENDING_NEW_LISTING_BREADTH_EFFECT  = NONE
+TAXONOMY_EXHAUSTIVE                 = TRUE
+RUNTIME_MUTATION                    = NO
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+RUNTIME_ADOPTION                    = SEPARATE_GIT_FIRST_CUTOVER
+~~~
+
 ## Global Taxonomy V2 T9 Negative Controls
 
 ~~~text
