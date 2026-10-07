@@ -1,3 +1,21 @@
+## 2026-10-07 — FPI inactive-event Live filter production acceptance
+
+- Deployed presentation SHA `d286801223f5b675e6860313fd2c7b71cc8a60ba`.
+- Live Alert now projects Focused Position events only when their `focused_position_id` remains ACTIVE in the current Focused Position registry.
+- Production acceptance: 0 active Focused positions, 0 Focused rows visible in Live, 17 historical events retained, 17 inactive events suppressed.
+- Registry failure policy is fail-closed for Focused presentation only; independent Custom Signal rows are not coupled to this filter.
+- Health, Focused Positions API, and Live/custom-signal feed returned HTTP 200; source/runtime parity 2/2 PASS; fresh-rotation-web active.
+- No event-history deletion, BS/READY/PAPER/BE mutation, Telegram delivery change, or LIVE-order authority change.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_FPI_LIVE_ACTIVE_FILTER-d2868012-20261007T003936Z/deploy.receipt.txt`.
+
+## 2026-10-07 — Focused Position inactive-event Live filter
+
+- Fixed Live Alert accumulation of historical Focused Position events after the owning manual position was stopped.
+- Focused event history remains durable; Live projection now filters by the current ACTIVE Focused Position registry.
+- Added fail-closed Focused presentation when the registry is unavailable, without suppressing independent Custom Signal rows.
+- Added audit metadata for stored events, suppressed inactive events, active position count, and filter status.
+- No Focused observer logic, BS/READY/PAPER/BE, Telegram delivery, or LIVE-order authority changes.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 25
 
 - Added official-source evidence for KAIA, BEAMX, SYN, XNO, TFUEL, POWR, GNO, and SXT.
@@ -5917,3 +5935,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - FAST explicitly bypasses the new dependency and its immutable plan shape does not gain MEDIUM/SWING admission metadata.
 - Already-emitted Canonical READY remains immutable and is not retroactively revoked by later Parent/Timing changes.
 - Regime/Remaining Move, Lane-native Target/Exit policy, Strategy/Profile, PAPER settlement, Telegram, BE and LIVE execution remain unchanged.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 28 gaming/community tranche
+
+- Added eight official/first-party-source T2/T3 proposals: BIGTIME, NXPC, HMSTR, ANIME, NOT, PORTAL, DOGS and PENGU.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Validation passed: 18 targeted tests, 237 broad CR/taxonomy tests (+1 skip), cutover syntax, and 225/225 runtime source preview.
+- Proposal-evidence coverage reaches 55.55555555555556%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
