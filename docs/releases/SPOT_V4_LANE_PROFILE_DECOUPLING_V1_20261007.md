@@ -561,3 +561,27 @@ LIVE_ORDER_CHANGE=NO
 ```
 
 Next planned session: Session 6 — Phase 7 Target/Exit -> READY continuity audit.
+
+
+## Session 6 — Phase 7 Target/Exit -> READY continuity audit
+
+Branch was reconciled with `main@4882778a4550ed554698460e36bf1cec30319206` before audit.
+
+Phase 7 already excludes research Target/Exit evidence from decision authority. Canonical fallback remains TP1=`max(4%,2R)` with Binance tick normalization, deterministic Lane-capacity ladder, and FULL_TP1_V1 fail-closed exit.
+
+Phase 8 false-WAIT found: Strategy/Profile research annotation parity was still a hard READY identity check. This was removed; canonical/core identity checks remain unchanged. Canonical READY schema advances `2.5.0 -> 2.6.0`.
+
+Validation:
+
+```text
+focused Phase7+Phase8 = 54/54 PASS
+focused source controls = 52/52 PASS
+broad Phase5->Phase8 candidate = 207/207 PASS
+current-main baseline = 186 PASS / 3 FAIL
+```
+
+The three baseline failures are stale pre-ladder Phase-7 fixtures; candidate corrects them to test the actual invariant that research evidence cannot change the canonical fallback plan.
+
+Natural runtime read-only audit: Phase7 70/70 WAIT_FINAL_QUALIFICATION; Phase8 68 WAIT_TARGET_EXIT_PLAN + 2 immutable CANONICAL_READY (QUICKUSDT, VTHOUSDT), both with Strategy/Profile null.
+
+No merge or runtime deployment in Session 6.
