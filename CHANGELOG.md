@@ -1,3 +1,13 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 49
+
+- Added sourced taxonomy evidence for AGPUB, CYPHB, AT, A, GENIUS, GRAM, OPG, and CHIP.
+- AGPUB/CYPHB are explicit tokenized-security exclusions; AT maps to ORACLE; A to L1; GENIUS to on-chain trading; GRAM preserves TON identity; OPG maps to AI infrastructure; CHIP maps to GPU-backed RWA/DeFi credit.
+- Source cumulative preview: 393 T2 proposals / 393 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 97.03703703703704%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 353 PASS / 1 SKIP; bash syntax PASS.
+- Batch 49 cutover is fail-closed on exact Batch 48 state 385/385; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 48
 
 - Added sourced taxonomy evidence for 1000SATS, ACT, BARD, MEGA, XPL, ESP, ORDI, and ZKC.
