@@ -47,6 +47,16 @@
 - Broader candidate: 191 PASS / 3 baseline failures; exact main baseline: 186 PASS / the same 3 failures; novel failures = 0.
 - No runtime deployment, READY/PAPER/Telegram/BE mutation, threshold change, or LIVE-order change in this candidate.
 
+## 2026-10-07 — Capital Rotation T10 taxonomy consumer binding
+
+- Capital Rotation shadow no longer defaults to the legacy static sector taxonomy; it resolves the final runtime T10 primary taxonomy under research/spot_v4_global_taxonomy_v2/t10.
+- Canonical paper sidecar and Capital Rotation first-cycle deploy path now pass the T10 taxonomy explicitly.
+- Sector-map exhaustive status is now effective/fail-closed: a declared exhaustive taxonomy with any active unclassified symbol is treated as non-exhaustive and promotion-ineligible.
+- Shadow/UI projections now expose declared/effective exhaustive state, invalidation-by-unclassified, coverage state, promotion eligibility, and block reason.
+- Real integration dry-run against runtime T10: coverage 100%, effective exhaustive TRUE, promotion eligible TRUE, unclassified active 0, authority NONE.
+- Validation: targeted 23 PASS; full Global Taxonomy + Capital Rotation 409 PASS / 1 SKIP.
+- Canonical Data Contracts bumped to 2.6.10. No READY/PAPER/Telegram/BE/live-order authority added.
+
 ## 2026-10-07 — Batch 49 cutover acceptance fix
 
 - Fixed Batch 49 runtime acceptance logic: AGPUBUSDT and CYPHBUSDT are canonical EXCLUSION proposals, not CLASSIFICATION proposals.

@@ -1,3 +1,26 @@
+## Capital Rotation T10 Taxonomy Consumer Binding
+
+~~~text
+CHANGE_ID                               = SPOT_V4_CAPITAL_ROTATION_T10_TAXONOMY_CONSUMER
+LEGACY_RUNTIME_TAXONOMY_DEFAULT         = RETIRED_AS_DEFAULT
+FINAL_RUNTIME_TAXONOMY                  = research/spot_v4_global_taxonomy_v2/t10/primary_breadth_taxonomy.json
+REAL_INTEGRATION_TAXONOMY_COVERAGE_PCT  = 100.0
+REAL_EFFECTIVE_EXHAUSTIVE                = TRUE
+REAL_PROMOTION_ELIGIBLE                  = TRUE
+REAL_UNCLASSIFIED_ACTIVE                 = 0
+NEW_LISTING_FAIL_CLOSED                  = TRUE
+TARGETED_REGRESSION                      = 23_PASS
+FULL_CR_PLUS_TAXONOMY_REGRESSION         = 409_PASS_1_SKIP
+DATA_CONTRACTS_VERSION                   = 2.6.10
+DECISION_AUTHORITY                       = NONE
+EXECUTION_EFFECT                         = NONE
+READY_MUTATION                           = NO
+PAPER_MUTATION                           = NO
+TELEGRAM_MUTATION                        = NO
+BE_MUTATION                              = NO
+LIVE_ORDER_CHANGE                        = NO
+~~~
+
 ## Global Taxonomy V2 Batch 49 Cutover Acceptance Fix
 
 ~~~text

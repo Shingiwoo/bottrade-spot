@@ -354,7 +354,11 @@ def build_sector_map(
     eligible_active = active_symbols - excluded_active - anchor_only_active
     unclassified = sorted(eligible_active - classified_active)
 
-    taxonomy_exhaustive = bool(taxonomy.get("exhaustive"))
+    taxonomy_declared_exhaustive = bool(taxonomy.get("exhaustive"))
+    taxonomy_exhaustive = taxonomy_declared_exhaustive and not unclassified
+    exhaustive_invalidated_by_unclassified = (
+        taxonomy_declared_exhaustive and bool(unclassified)
+    )
     if taxonomy_exhaustive:
         coverage_state = "EXHAUSTIVE"
     elif unclassified:
@@ -371,7 +375,11 @@ def build_sector_map(
         "taxonomy_mode": taxonomy.get("taxonomy_mode"),
         "taxonomy_status": taxonomy.get("status"),
         "taxonomy_source": taxonomy.get("source_document"),
+        "taxonomy_declared_exhaustive": taxonomy_declared_exhaustive,
         "taxonomy_exhaustive": taxonomy_exhaustive,
+        "taxonomy_exhaustive_invalidated_by_unclassified": (
+            exhaustive_invalidated_by_unclassified
+        ),
         "taxonomy_coverage_state": coverage_state,
         "promotion_eligible": taxonomy_exhaustive,
         "promotion_blocked_reason": (

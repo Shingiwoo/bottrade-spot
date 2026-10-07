@@ -147,3 +147,20 @@ def test_non_exhaustive_taxonomy_blocks_promotion_without_faking_coverage():
     assert snap["promotion_eligible"] is False
     assert snap["promotion_blocked_reason"] == "NON_EXHAUSTIVE_TAXONOMY"
     assert snap["unclassified_symbols"] == ["BUSDT"]
+
+
+def test_declared_exhaustive_is_invalidated_by_new_unclassified_active_symbol():
+    rows = [
+        _row("AUSDT", 20, 10, 5, 1, 1),
+        _row("NEWUSDT", 10, 5, 2, 1, 1),
+    ]
+    taxonomy = _taxonomy(["A"])
+    taxonomy["exhaustive"] = True
+    snap = build_sector_map(_memory(rows), taxonomy)
+
+    assert snap["taxonomy_declared_exhaustive"] is True
+    assert snap["taxonomy_exhaustive"] is False
+    assert snap["taxonomy_exhaustive_invalidated_by_unclassified"] is True
+    assert snap["taxonomy_coverage_state"] == "PARTIAL_EXPLICIT_UNCLASSIFIED"
+    assert snap["promotion_eligible"] is False
+    assert snap["unclassified_symbols"] == ["NEWUSDT"]
