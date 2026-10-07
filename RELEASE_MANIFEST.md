@@ -5906,3 +5906,34 @@ TELEGRAM_MUTATION               = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 NEW_SCHEDULER                   = NO
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 28 source candidate
+
+CHANGE_ID                       = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH28
+STATUS                          = SOURCE_VALIDATED_MERGE_CUTOVER_PENDING
+BASE_MAIN_SHA                   = 9b022d24133481bbedab67bcb8d7fdf298d15721
+SOURCE_BRANCH                   = feat/global-taxonomy-v2-evidence-batch28
+PREVIOUS_T2_T3                  = 217_OF_217
+EXPECTED_T2_T3                  = 225_OF_225
+EXPECTED_PROPOSAL_COVERAGE_PCT  = 55.55555555555556
+CANONICAL_RESOLUTION_COVERAGE   = 8.148148148148149
+CANONICAL_CLASSIFICATION        = NULL
+PROPOSAL_ONLY                   = YES
+REVIEW_ONLY                     = YES
+FROZEN_T1_MINUS_T2_GUARD        = PASS
+TARGETED_PYTEST                 = 18_PASS
+FULL_REGRESSION                 = 237_PASS_1_SKIP
+CUTOVER_BASH_SYNTAX             = PASS
+RUNTIME_PREVIEW                 = PASS_225_OF_225
+MERGE                           = PENDING
+RUNTIME_CUTOVER                 = PENDING
+CANONICAL_REGISTRY_MUTATION     = NO
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+NEW_SCHEDULER                   = NO
