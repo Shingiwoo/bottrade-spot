@@ -1,3 +1,12 @@
+## 2026-10-07 — Capital Rotation Copy/Glossary production cutover complete
+
+- Deployed exact SHA `348e8408265277aa4278ae1ffda20d27427aaafd` after the first attempt rolled back cleanly on an over-broad BE timer guard.
+- Guard hotfix PR #964 classified the demo-only custom-signal intake by actual hard-block authority rather than name prefix.
+- Exact cutover: 116 passed / 1 skipped, app parity PASS, presentation parity 52/52 PASS, shadow first cycle PASS, HTTP acceptance PASS.
+- Live page serves Capital Rotation asset v6 with Copy All on Candidate Detail and Historical Replay plus the Arti Istilah modal.
+- Live API remains decision_authority=NONE, execution_effect=NONE, and all READY/PAPER/Telegram/BE/LIVE mutation flags false.
+- Existing PAPER scheduler reused; no new Capital Rotation scheduler created.
+
 ## 2026-10-07 — Capital Rotation cutover BE guard hotfix
 
 - First Copy/Glossary production cutover aborted safely before app/presentation mutation because the deployment guard rejected the enabled demo-only custom-signal intake timer.
