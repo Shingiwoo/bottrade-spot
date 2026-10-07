@@ -1,3 +1,13 @@
+## 2026-10-07 — Capital Rotation candidate coin search
+
+- Added a client-side coin search field to Top Rotation Candidates.
+- Search is case-insensitive and accepts base ticker or full USDT symbol, e.g. ARB / arbusdt / CELR.
+- Coin search composes with the existing State filter.
+- No API, scoring, taxonomy, candidate ordering, or downstream decision logic changed.
+- Added responsive styling and bumped Capital Rotation static assets to v5.
+- HTTP deployment acceptance now verifies the search field and input listener.
+- Targeted Capital Rotation UI/deploy regression: 23 PASS; full Capital Rotation regression: 75 PASS / 1 SKIP.
+
 ## 2026-10-07 — READY starvation Session 7 causal replay
 
 - Added successor causal replay artifact binding the #865/#875/#916 frozen controls to the current Session-3..6 source without rewriting historical evidence.
