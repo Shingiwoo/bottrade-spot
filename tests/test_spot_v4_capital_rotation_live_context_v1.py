@@ -92,10 +92,43 @@ def test_live_context_reuses_upstream_sonar_without_downstream_feedback():
         ],
     }
 
+    market_context = {
+        "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+        "schema_version": "1.6.0",
+        "contexts": [
+            {
+                "symbol": "AAAUSDT",
+                "opportunity_id": "UO-AAA",
+                "market_context_id": "MC-AAA",
+                "observed_at": "2026-10-05T23:59:50Z",
+                "market_data_as_of": "2026-10-05T23:59:50Z",
+                "causal_boundary_verified": True,
+                "relative_strength": {"coin_vs_btc_1h_pct_points": 4.0},
+                "source_cutoffs": {
+                    "coin_closed_bar_cutoff_at": "2026-10-05T23:59:49Z",
+                    "btc_closed_bar_cutoff_at": "2026-10-05T23:59:49Z",
+                },
+            },
+            {
+                "symbol": "BBBUSDT",
+                "opportunity_id": "UO-BBB",
+                "market_context_id": "MC-BBB",
+                "observed_at": "2026-10-05T23:59:50Z",
+                "market_data_as_of": "2026-10-05T23:59:50Z",
+                "causal_boundary_verified": True,
+                "relative_strength": {"coin_vs_btc_1h_pct_points": -1.0},
+                "source_cutoffs": {
+                    "coin_closed_bar_cutoff_at": "2026-10-05T23:59:49Z",
+                    "btc_closed_bar_cutoff_at": "2026-10-05T23:59:49Z",
+                },
+            },
+        ],
+    }
     result = build_live_context(
         unified_sonar=sonar,
         micro_sonar=micro,
         major_mover=precursor,
+        unified_market_context=market_context,
         evaluated_at=NOW,
     )
     a = result["rows"]["AAAUSDT"]

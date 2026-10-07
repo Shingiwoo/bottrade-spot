@@ -231,6 +231,12 @@ def main() -> int:
             / "spot_v4_micro_sonar_observer_v1"
             / "latest.json"
         ),
+        "unified_market_context": (
+            runtime_root
+            / "research"
+            / "spot_v4_unified_market_context_v1"
+            / "latest.json"
+        ),
         "major_mover": (
             runtime_root
             / "research"
@@ -255,6 +261,7 @@ def main() -> int:
     taxonomy = load_json(taxonomy_path, required=True)
     unified = load_json(paths["unified_sonar"], required=True)
     micro = load_json(paths["micro_sonar"], required=True)
+    market_context = load_json(paths["unified_market_context"])
     major = load_json(paths["major_mover"], required=True)
     qualification = load_json(paths["fast_qualification"])
     entry = load_json(paths["entry_decision"])
@@ -265,6 +272,7 @@ def main() -> int:
         unified_sonar=unified,
         micro_sonar=micro,
         major_mover=major,
+        unified_market_context=market_context,
         evaluated_at=evaluated_at,
     )
     snapshot = build_shadow_snapshot(

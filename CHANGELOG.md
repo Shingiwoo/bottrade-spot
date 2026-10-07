@@ -1,3 +1,14 @@
+## 2026-10-08 — Capital Rotation V2 A2 causal Live RS adapter
+
+- Rewired Capital Rotation Live RS to reuse SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 instead of the sparse Unified Attention Sonar RS path.
+- Capital Rotation live-context schema advances 1.0.0 -> 1.1.0 and emits raw 1H RS plus field-level source provenance.
+- The adapter rejects source rows that are stale beyond the existing 900-second stale-live boundary, future-dated, causally unverified, or have invalid/future coin/BTC closed-bar cutoffs.
+- Missing RS remains explicit null; no zero fill, rank proxy, 24H proxy, duplicate calculator, or Futures runtime dependency is introduced.
+- Frozen same-input VPS parity check: old Sonar RS coverage 0 -> A2 live-context RS coverage 73; bounded full-shadow dry-run exposed RS on 72/390 eligible candidates.
+- Full Capital Rotation + Unified Market Context regression: 97 PASS / 1 SKIP; downstream action counts remained unchanged in the bounded dry-run.
+- Decision authority NONE; execution effect NONE; no READY/PAPER/Telegram/BE/live-order authority change.
+- Production runtime is not mutated by this source PR; runtime adoption remains Git-first after merge.
+
 ## 2026-10-08 — Capital Rotation V2 A1 Live RS source-path audit
 
 - Completed Session 01 / A1 from PR #965 without production/runtime mutation.
