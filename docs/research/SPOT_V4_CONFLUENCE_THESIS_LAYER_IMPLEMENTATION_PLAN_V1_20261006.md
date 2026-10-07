@@ -900,3 +900,41 @@ Session-2 contract or Session-3 Trendline adapter.
 After the main merge, all 33 targeted test bodies passed again and the
 preserved Trendline20 source hash remained unchanged.
 \n
+---
+
+## Session 4 execution record — 2026-10-07
+
+FINAL_STATUS=PASS_SESSION4_CAUSAL_MULTI_TF_MACD_PACKET
+
+SOP_PACKET_FAMILY=SOP_ANALYSIS_DATA_PACKET_V2
+SOP_PACKET_SCHEMA=2.2.0
+MOMENTUM_TFS=D1,12H,8H,6H,4H,1H,15M,5M
+CLOSED_CANDLE_AUTHORITY=YES
+LIVE_CANDLE_AUTHORITY=NO
+ALL_TIMEFRAMES_MUST_AGREE=NO
+
+SESSION2_CONTRACT_TESTS=14/14_PASS
+EXISTING_PACKET_TESTS=10/10_PASS
+SESSION4_MOMENTUM_TESTS=4/4_PASS
+SESSION4_ADAPTER_TESTS=4/4_PASS
+TOTAL_TARGETED_TESTS=32/32_PASS
+LIVE_BTCUSDT_PACKET_SMOKE=PASS
+
+RUNTIME_DEPLOY=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+
+Session 4 closes the SOP v2.1 multi-timeframe MACD gap and establishes closed-candle authority by using Binance close_time <= decision time.
+
+New modules:
+screener_v33/spot_v4/sop_momentum_packet_v1.py
+screener_v33/spot_v4/confluence_momentum_evidence_v1.py
+
+Session 4 does not implement a thesis resolver, score, vote, or all-green gate.
+
+Authoritative detail: docs/research/SPOT_V4_CONFLUENCE_MOMENTUM_PACKET_SESSION4_20261007.md
+
+Next allowed work is Session 5 only: shadow thesis/confluence reconciler.
