@@ -338,6 +338,14 @@ assert "Capital Rotation" in html
 assert "ROTATION_POTENTIAL / IGNITION_NOW / FINAL_PRIORITY ≠ BUY" in html
 assert "Global Taxonomy" in html
 assert 'id="coinSearch"' in html
+assert 'id="copyCandidateBtn"' in html
+assert 'id="copyReplayBtn"' in html
+assert 'id="termsBtn"' in html
+assert 'id="termsModal"' in html
+assert html.count(">Copy All<")==2
+assert "Rotation Potential" in html
+assert "No-lookahead" in html
+assert "Canonical READY" in html
 
 # Do not hard-code a cache-buster version here. The immutable presentation
 # release already has exact-SHA file parity; HTTP acceptance should verify
@@ -355,6 +363,13 @@ assert 'if(v===null||v===undefined||v==="")return null' in js
 assert "component_coverage" in js
 assert "Member coverage" in js
 assert '$("coinSearch").addEventListener("input",renderCandidates)' in js
+assert "function candidateCopyText(row)" in js
+assert "function replayCopyText(p)" in js
+assert "CAPITAL ROTATION — CANDIDATE DETAIL" in js
+assert "CAPITAL ROTATION — HISTORICAL REPLAY" in js
+assert "setTermsOpen(true)" in js
+assert "JSON.stringify(row)" not in js
+assert "JSON.stringify(p)" not in js
 
 api=json.loads(read("/api/v2/capital-rotation"))
 assert api["model"]=="SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"

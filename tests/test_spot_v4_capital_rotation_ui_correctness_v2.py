@@ -41,8 +41,8 @@ def test_compact_table_and_detail_replay_padding_are_present():
 
 def test_static_asset_version_bumped_for_correctness_release():
     html = HTML.read_text(encoding="utf-8")
-    assert "/static/capital-rotation.css?v=5" in html
-    assert "/static/capital-rotation.js?v=5" in html
+    assert "/static/capital-rotation.css?v=6" in html
+    assert "/static/capital-rotation.js?v=6" in html
 
 
 def test_top_rotation_candidates_has_coin_search_and_combined_filtering():
@@ -58,3 +58,52 @@ def test_top_rotation_candidates_has_coin_search_and_combined_filtering():
     assert '$("coinSearch").addEventListener("input",renderCandidates)' in js
     assert ".cr-candidate-controls" in css
     assert ".cr-search input" in css
+
+
+def test_candidate_and_replay_have_human_readable_copy_all_controls():
+    html = HTML.read_text(encoding="utf-8")
+    js = JS.read_text(encoding="utf-8")
+
+    assert 'id="copyCandidateBtn"' in html
+    assert 'id="copyReplayBtn"' in html
+    assert html.count(">Copy All<") == 2
+    assert "function candidateCopyText(row)" in js
+    assert "function replayCopyText(p)" in js
+    assert '"CAPITAL ROTATION — CANDIDATE DETAIL"' in js
+    assert '"CAPITAL ROTATION — HISTORICAL REPLAY"' in js
+    assert '"ROTATION CONTEXT"' in js
+    assert '"LIVE CONFIRMATION"' in js
+    assert '"DOWNSTREAM AUTHORITY"' in js
+    assert '"OUTCOME AFTER T0"' in js
+    assert 'JSON.stringify(row)' not in js
+    assert 'JSON.stringify(p)' not in js
+    assert 'copyText(candidateCopyText(selectedDetailRow)' in js
+    assert 'copyText(replayCopyText(replaySnapshot)' in js
+
+
+def test_capital_rotation_has_page_local_glossary_modal():
+    html = HTML.read_text(encoding="utf-8")
+    js = JS.read_text(encoding="utf-8")
+    css = CSS.read_text(encoding="utf-8")
+
+    assert 'id="termsBtn"' in html
+    assert 'id="termsModal"' in html
+    assert 'id="termsCloseBtn"' in html
+    assert 'aria-labelledby="termsTitle"' in html
+    for term in (
+        "Rotation Potential",
+        "Ignition Now",
+        "Final Priority",
+        "RS30 Acceleration",
+        "OI Reservoir",
+        "No-lookahead",
+        "MFE",
+        "MAE",
+        "Canonical READY",
+        "Authority NONE",
+    ):
+        assert term in html
+    assert 'setTermsOpen(true)' in js
+    assert 'e.key==="Escape"' in js
+    assert ".cr-modal-dialog" in css
+    assert ".cr-glossary" in css

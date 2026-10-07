@@ -56,6 +56,11 @@ def test_cutover_http_acceptance_tracks_served_assets_not_fixed_cache_buster():
     assert 'assert "component_coverage" in js' in text
     assert 'assert "Member coverage" in js' in text
     assert 'coinSearch").addEventListener("input",renderCandidates)' in text
+    assert 'assert \'id="copyCandidateBtn"\' in html' in text
+    assert 'assert \'id="copyReplayBtn"\' in html' in text
+    assert 'assert \'id="termsModal"\' in html' in text
+    assert 'assert "function candidateCopyText(row)" in js' in text
+    assert 'assert "function replayCopyText(p)" in js' in text
 
 
 def test_cutover_asset_regex_matches_current_capital_rotation_html():
@@ -65,8 +70,8 @@ def test_cutover_asset_regex_matches_current_capital_rotation_html():
     html = (ROOT / "spot_v4_web" / "static" / "capital-rotation.html").read_text(encoding="utf-8")
     pattern = r'(?:src|href)="(/static/capital-rotation\.(?:js|css)\?v=[^"]+)"'
     refs = re.findall(pattern, html)
-    assert "/static/capital-rotation.js?v=5" in refs
-    assert "/static/capital-rotation.css?v=5" in refs
+    assert "/static/capital-rotation.js?v=6" in refs
+    assert "/static/capital-rotation.css?v=6" in refs
     assert "capital-rotation\\\\." not in script
     assert "capital-rotation\\.(?:js|css)\\?v=" in script
 
