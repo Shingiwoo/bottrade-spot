@@ -864,3 +864,11 @@ Regime/Remaining Move
 Lane-native Target/Exit
 LIVE execution
 ```
+
+
+### S2 governance manifest sync
+
+The PR description now carries the mandatory canonical change manifest for
+`SPOT_V4_PR916_S2_PARENT_THESIS_PROMOTION_V1`. Canonical change-control,
+release manifest, changelog, and this execution record are synchronized before
+advancing to S3.
