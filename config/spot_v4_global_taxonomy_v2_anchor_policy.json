@@ -1,0 +1,32 @@
+{
+  "model": "SPOT_V4_GLOBAL_TAXONOMY_V2_CANONICAL_ANCHOR_POLICY",
+  "schema_version": "1.0.0",
+  "taxonomy_version": "GLOBAL_TAXONOMY_V2_CANONICAL_20261007",
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "source_policy": "CANONICAL_HANDOFF_20261006",
+  "external_anchors": {
+    "BTCUSDT": {
+      "primary_sector": "BTC_CORE",
+      "secondary_sectors": [],
+      "role": "MARKET_ANCHOR_RS_BENCHMARK",
+      "eligible_for_rotation": false,
+      "rotation_scoring": "ANCHOR_ONLY",
+      "rs_benchmark": true,
+      "review_status": "CANONICAL_POLICY_ANCHOR"
+    }
+  },
+  "active_symbol_overrides": {
+    "ETHUSDT": {
+      "primary_sector": "L1_SMART_CONTRACT",
+      "secondary_sectors": [
+        "STAKING_RESTAKING"
+      ],
+      "role": "MARKET_ANCHOR_SECTOR_LEADER",
+      "eligible_for_rotation": true,
+      "rotation_scoring": "YES",
+      "rs_benchmark": false,
+      "review_status": "CANONICAL_POLICY_OVERRIDE"
+    }
+  }
+}
