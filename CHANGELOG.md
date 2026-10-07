@@ -1,3 +1,12 @@
+## 2026-10-07 — Capital Rotation cutover BE guard hotfix
+
+- First Copy/Glossary production cutover aborted safely before app/presentation mutation because the deployment guard rejected the enabled demo-only custom-signal intake timer.
+- Audited timer is demo-only and hard-blocked from live Spot/Futures orders, with PrivateNetwork=yes and AF_UNIX-only networking.
+- Cutover now allows only that exact timer when all hard-block properties match; any other enabled bottrade-execute timer still aborts.
+- Live host guard preflight: SAFE_DEMO_BE_GUARD=PASS, UNSAFE_BE_COUNT=0, LIVE_CAPABLE_BE_TIMERS_ENABLED=0.
+- Regression after hotfix: 78/78 Capital Rotation tests PASS.
+- No trading authority or runtime behavior change; deployment safety logic only.
+
 ## 2026-10-07 — Capital Rotation Copy All + glossary UI
 
 - Added independent Copy All controls to Candidate Detail and Historical Replay.
