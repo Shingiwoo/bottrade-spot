@@ -347,3 +347,18 @@ LIVE_ORDER_CHANGE=NO
 ```
 
 Next planned session is Session 5: core Qualification false-WAIT audit.
+
+
+### Post-validation main drift
+
+After Session-4 validation completed, `main` advanced again to
+`2fd9d18708c1d033f748ed860d08d54570fdf867` via Global Taxonomy V2 T9 work.
+
+The two new main-only commits modify Global Taxonomy T9, RELEASE_MANIFEST and
+CHANGELOG only; they do not touch Final Qualification, Qualification Evidence,
+Entry Policy, Target/Exit, Canonical READY, Parent Thesis, or Lane Timing.
+
+Therefore Session-4 technical evidence remains valid, but PR #955 is
+intentionally left behind current main by two commits. Session 5 must reconcile
+the implementation branch with then-current main before any additional code
+work or merge.
