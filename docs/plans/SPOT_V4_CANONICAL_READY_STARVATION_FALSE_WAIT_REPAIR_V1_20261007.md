@@ -796,3 +796,185 @@ ENTRY_THRESHOLD_CHANGE         = NO
 Session 1 intentionally makes no production-code change. Session 2 must now audit the single canonical Lane owner and build the required positive/negative controls before any repair is written.
 
 Before Session 2 code work, rebase or otherwise reconcile PR #951 with the current `main`, because `main` advanced after this plan branch was created.
+
+## 14. Session 2 checkpoint — Canonical Lane vs Strategy/Profile authority audit — 2026-10-07
+
+Status:
+
+    SESSION=2_CANONICAL_LANE_VS_STRATEGY_PROFILE_AUTHORITY_AUDIT
+    VERDICT=PASS_OWNERSHIP_VIOLATION_PROVEN
+    PRODUCTION_CODE_CHANGE=NO
+    THRESHOLD_CHANGE=NO
+    READY_MUTATION=NO
+    PAPER_MUTATION=NO
+    LIVE_ORDER_CHANGE=NO
+
+### Current source-of-truth
+
+    MAIN_HEAD=15bd66f4d062e22f4a40eb935a4441a68feb6698
+    PR_951_HEAD_BEFORE_CHECKPOINT=da1f259f579f34043fe3876d87837aa2a761e1b9
+    PR_951_VS_MAIN=DIVERGED
+    MAIN_UNIQUE_COMMITS=18
+    PR951_UNIQUE_COMMITS=2
+    MERGE_BASE=68b503a1cbdc2712530ddaee7a2f3153cead8b42
+
+PR #220 and PR #266 were re-read against current main.
+
+PR #220 freezes the generic rule:
+
+    CANONICAL / CORE -> may block
+    UNPROMOTED Strategy/Profile research -> annotation only -> may not block qualification
+
+PR #266 later explicitly promotes Lane only, with the current Lane source defined as:
+
+    exact generation
+    -> Phase-6 evidence
+    -> closed-candle Strategy Matrix recompute
+    -> frozen Arbitrator V2 ownership policy
+    -> canonical FAST | MEDIUM | SWING Lane
+
+Therefore the Session-1 hypothesis needs one important refinement:
+
+- a Strategy Matrix NO_REVIEWABLE_MATCH or unresolved Arbitrator-V2 owner does not automatically mean false WAIT;
+- under PR #266 that can be a legitimate inability to resolve the promoted canonical Lane;
+- Strategy/Profile values themselves remain unpromoted.
+
+### Five authority questions — result
+
+#### 1. Which module currently owns canonical Lane?
+
+The causal Lane producer is screener_v33/spot_v4/final_qualification_evidence_v1.py.
+It recomputes closed-candle Strategy Matrix evidence and calls the frozen _reviewable_owner(...) policy. Final Qualification consumes the resulting exact-generation Lane, and Phase 8 carries that Lane into Canonical READY.
+There is no second independent canonical Lane value in Phase 5 / Entry Policy.
+
+#### 2. Is Final Qualification Evidence recomputing Lane from Strategy Matrix research?
+
+YES, intentionally under the PR #266 Lane-promotion contract.
+This is not by itself a defect. The defect boundary is whether an unpromoted Strategy/Profile requirement is allowed to invalidate an already-resolved Lane.
+
+#### 3. Can Strategy/Profile conflict null a canonical Lane?
+
+Two different cases must be separated.
+
+    A. NO_REVIEWABLE_MATCH / incompatible owner before Lane resolution
+       -> canonical Lane has not been resolved by Arbitrator V2
+       -> WAIT_LANE_EVIDENCE is valid fail-closed behavior under PR #266
+
+    B. Lane owner already resolved
+       + unpromoted Profile is not reviewable
+       -> current evidence producer still returns WAIT_STRATEGY_PROFILE
+       -> causal_identity_verified=false
+       -> Final Qualification converts it into WAIT_LANE_EVIDENCE
+       -> resolved Lane is effectively discarded
+       -> FALSE_WAIT_RESEARCH_DEPENDENCY
+
+Case B is a deterministic ownership violation.
+
+#### 4. Can profile_id null/unreviewable block qualification?
+
+YES, at the evidence-producer boundary.
+
+Current source contains the equivalent rule:
+
+    if profile_id in INVALID_PROFILE_IDS:
+        evidence_status = WAIT_STRATEGY_PROFILE
+        return
+
+This check executes after _reviewable_owner(...) may already have resolved candidate_lane / candidate_strategy_id / lane.
+Final Qualification itself does not require Strategy/Profile once valid Lane evidence is available. The blockage is introduced upstream by the evidence producer.
+
+A concrete deterministic control exists in current policy:
+
+    MEDIUM_BREAKOUT only
+    or
+    MEDIUM_MOMENTUM only
+
+These are reviewable Strategy Matrix cells and can resolve candidate_lane = MEDIUM, but current profile classification has no profile family for a standalone MEDIUM_BREAKOUT / MEDIUM_MOMENTUM match, producing:
+
+    profile_id = NO_EDGE_UNCLASSIFIED
+    -> PROFILE_NOT_REVIEWABLE
+    -> WAIT_STRATEGY_PROFILE
+    -> WAIT_LANE_EVIDENCE
+
+That is the forbidden dependency: Profile is unpromoted but erases an otherwise resolvable canonical Lane.
+
+#### 5. Is a research-only owner being consumed as a canonical dependency?
+
+Nuanced result:
+
+    Strategy Matrix / Arbitrator V2 as Lane evidence = explicitly promoted by PR #266 = ALLOWED
+    strategy_id itself = unpromoted annotation = must not be required
+    profile_id itself = unpromoted annotation = must not be required
+
+The current Profile-reviewability check violates this boundary.
+
+### Existing tests encode both the valid and invalid behavior
+
+Current tests correctly preserve valid Lane fail-closed behavior:
+
+    missing Lane evidence -> WAIT_LANE_EVIDENCE
+    stale Lane evidence   -> WAIT_LANE_EVIDENCE
+    future Lane evidence  -> WAIT_LANE_EVIDENCE
+    NO_REVIEWABLE_MATCH   -> WAIT_LANE_EVIDENCE
+
+However there is no positive control proving:
+
+    resolved canonical Lane + strategy/profile unresolved or null
+    -> Lane remains usable
+    -> downstream core qualification continues
+
+The evidence-producer tests currently assert that verified identities always have a non-null reviewable Profile, which preserves the accidental coupling.
+
+### Repair boundary authorized for Session 3
+
+Session 3 must be narrow.
+
+Required code rule:
+
+    Arbitrator V2 fails to resolve Lane
+    -> WAIT_LANE_EVIDENCE remains valid
+
+    Arbitrator V2 resolves FAST/MEDIUM/SWING Lane
+    + lane-native compatibility passes
+    + exact identity valid
+    + Profile is null / NO_EDGE_UNCLASSIFIED / otherwise unresolved
+    -> preserve Lane
+    -> mark Strategy/Profile as unresolved research annotation
+    -> do NOT fail Lane evidence solely because Profile is unpromoted
+
+The repair must not:
+
+- invent a Lane when Arbitrator V2 has no reviewable owner;
+- convert NO_REVIEWABLE_MATCH into READY;
+- change static Lane priority;
+- promote strategy_id;
+- promote profile_id;
+- bypass MEDIUM/SWING native HTF compatibility;
+- change resistance, execution-readiness, momentum/flow, anti-chase, support-safe invalidation, room, or TP policy.
+
+Required new regression controls:
+
+    POSITIVE: resolved FAST/MEDIUM/SWING Lane + profile unresolved -> Lane retained; Strategy/Profile remain annotation-only
+    NEGATIVE: NO_REVIEWABLE_MATCH -> no Lane guessed -> WAIT_LANE_EVIDENCE preserved
+    NEGATIVE: stale/future/mismatched exact identity -> WAIT_LANE_EVIDENCE preserved
+
+### Binance documentation recheck
+
+Current Binance Spot documentation was rechecked before authorizing code work:
+
+- Spot PRICE_FILTER.tickSize remains an exchange-validity requirement;
+- Spot market-data REST endpoints remain the external candle/exchange-info source contract;
+- this Session-3 repair does not alter exchange filters, candle boundary semantics, order sizing, or execution.
+
+### Branch strategy for Session 3
+
+Do not implement the fix directly on the stale PR #951 plan history.
+Use current main 15bd66f4d062e22f4a40eb935a4441a68feb6698 as the implementation base, then keep PR #951 as the forensic/plan handoff.
+This avoids mixing 18 newer main commits with a stale plan branch before the actual regression patch is built.
+
+Session 2 exit condition is satisfied:
+
+    EXACT_OWNERSHIP_VIOLATION=PROVEN
+    PROFILE_RESEARCH_CAN_ERASE_RESOLVED_LANE=YES
+    NO_REVIEWABLE_MATCH_AUTOMATIC_FALSE_WAIT=NO
+    CODE_REPAIR_SCOPE=BOUNDED
