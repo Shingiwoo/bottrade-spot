@@ -296,3 +296,120 @@ research_dependency_used_for_decision = false
 
 Symbol-only joins, future/outcome evidence, and retrospective research backfill
 remain forbidden.
+
+
+## Exact Lane evidence phase-handoff contract — schema 1.10.0 — 2026-10-07
+
+The historical `opportunity_id + generation_id` evidence index remains an
+internal lookup key only. It is **not sufficient** to authorize the current
+canonical Lane handoff.
+
+Current Final Qualification now requires an exact envelope match between the
+Phase-5 row and the Lane evidence on:
+
+```text
+opportunity_id
+generation_id
+market_context_id
+entry_policy_id
+symbol
+side
+```
+
+A mismatch fails closed as:
+
+```text
+WAIT_LANE_EVIDENCE
+CANONICAL_LANE_EVIDENCE_EXACT_BINDING_MISMATCH
+```
+
+with the mismatched fields recorded in
+`lane_evidence_binding_mismatches`.
+
+This is distinct from the generation identity freeze in
+`SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1`.
+
+The freeze intentionally preserves the first verified Lane for a still-active
+generation across normal Market Context refreshes. Since Market Context IDs are
+cycle-scoped, the freeze archive remains bound by generation/entry/symbol/side
+while the **fresh evidence envelope** carries the current `market_context_id`.
+
+Therefore:
+
+```text
+identity_source_market_context_id may be older
+current evidence.market_context_id must match current Phase-5 market_context_id
+```
+
+This closes stale/manual Phase-6 handoff without breaking valid same-generation
+Lane continuity.
+
+Validation:
+
+```text
+focused Evidence + Final Qualification = 74/74 PASS
+broader candidate suite = 196 PASS / 3 baseline failures
+current main baseline = 186 PASS / the same 3 failures
+differential novel failures = 0
+```
+
+No strategy/profile promotion, threshold change, Target/Exit change, READY
+authority change, Paper/Telegram/BE mutation, or LIVE-order change is included.
+
+
+## Core false-WAIT audit — 2026-10-07
+
+Session 5 re-audited every Phase-6 blocker after the Lane/Profile decoupling and
+exact-handoff repairs.
+
+Verdict:
+
+```text
+NEW_CORE_FALSE_WAIT_FOUND=NO
+NEW_PRODUCTION_CODE_CHANGE=NO
+THRESHOLD_CHANGE=NO
+AUTHORITY_CHANGE=NO
+```
+
+Validated blocker families remain:
+
+```text
+Phase5 non-entryable
+market-context integrity
+canonical Lane evidence
+anti-chase
+lane-aware execution invalidation
+support-safe invalidation
+MEDIUM/SWING thesis invalidation
+active / role-reversal resistance
+15M/5M execution readiness
+fresh-entry momentum/flow deterioration
+risk geometry
+single-symbol owner arbitration
+current Spot executability
+```
+
+Important authority clarification:
+
+```text
+Phase6 room proxy = RESEARCH_ANNOTATION_ONLY
+used_for_decision = false
+minimum target feasibility = Phase7 responsibility
+```
+
+Therefore Session 5 does not restore the retired Phase-6 room hard gate.
+
+Read-only candidate dry-run against natural runtime state, using Evidence 1.6.0
+and Final Qualification 1.10.0, found three current ENTRYABLE rows. ACMUSDT,
+BARUSDT and INJUSDT all had no reviewable Arbitrator-V2 Lane owner and therefore
+remained `WAIT_LANE_EVIDENCE`. No Lane was guessed.
+
+Focused core regression:
+
+```text
+PR955 candidate = 152/152 PASS
+current-main baseline = 142/142 PASS
+```
+
+The extra candidate controls are the Session-3/4 exact identity and authority
+tests. No Session-5 source behavior was changed.

@@ -181,6 +181,71 @@ def test_no_promotable_strategy_fails_closed():
     assert "NO_REVIEWABLE_MATCH" in row["reason_codes"]
 
 
+def test_resolved_medium_lane_survives_natural_unclassified_profile():
+    with (
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_matrix",
+            return_value={"MEDIUM_BREAKOUT": {"matched": True}},
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_lane_native_compatibility",
+            return_value={"compatible": True, "status": "PASS", "reason_codes": []},
+        ),
+    ):
+        row = _build()["contexts"][0]
+
+    assert row["candidate_lane"] == "MEDIUM"
+    assert row["lane"] == "MEDIUM"
+    assert row["strategy_id"] == "BREAKOUT"
+    assert row["profile_id"] == "NO_EDGE_UNCLASSIFIED"
+    assert row["strategy_profile_status"] == "UNRESOLVED_RESEARCH"
+    assert row["causal_identity_verified"] is True
+    assert row["evidence_status"] == "IDENTITY_EVIDENCE_VERIFIED"
+    assert "PROFILE_RESEARCH_UNRESOLVED_NON_BLOCKING" in row["reason_codes"]
+
+
+@pytest.mark.parametrize(
+    ("cell", "lane", "strategy"),
+    [
+        ("FAST_MOMENTUM", "FAST", "MOMENTUM"),
+        ("MEDIUM_BREAKOUT", "MEDIUM", "BREAKOUT"),
+        ("SWING_BREAKOUT", "SWING", "BREAKOUT"),
+    ],
+)
+def test_resolved_lane_is_not_erased_by_unpromoted_profile(cell, lane, strategy):
+    unresolved_profile = {
+        "primary_profile": "NO_EDGE_UNCLASSIFIED",
+        "profile_confidence": "NONE",
+        "profile_support": [],
+        "candidate_profiles": [],
+        "selection_uses_outcome": False,
+        "policy_basis": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
+    }
+    with (
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_matrix",
+            return_value={cell: {"matched": True}},
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1._classify_profile",
+            return_value=unresolved_profile,
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_lane_native_compatibility",
+            return_value={"compatible": True, "status": "PASS", "reason_codes": []},
+        ),
+    ):
+        row = _build()["contexts"][0]
+
+    assert row["candidate_lane"] == lane
+    assert row["lane"] == lane
+    assert row["strategy_id"] == strategy
+    assert row["profile_id"] == "NO_EDGE_UNCLASSIFIED"
+    assert row["strategy_profile_status"] == "UNRESOLVED_RESEARCH"
+    assert row["causal_identity_verified"] is True
+    assert row["evidence_status"] == "IDENTITY_EVIDENCE_VERIFIED"
+
+
 def test_market_context_id_mismatch_fails_closed():
     market = _market_state()
     market["contexts"][0]["market_context_id"] = "MC-WRONG"

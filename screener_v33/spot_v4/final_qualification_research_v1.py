@@ -23,7 +23,7 @@ from screener_v33.spot_v4.dual_invalidation_v1 import (
 )
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.9.0"
+SCHEMA_VERSION = "1.10.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -636,6 +636,7 @@ def _classify(
         "research_annotations": {},
         "research_dependency_used_for_decision": False,
         "lane_evidence_used_for_decision": False,
+        "lane_evidence_binding_mismatches": [],
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
@@ -677,6 +678,34 @@ def _classify(
         return _wait(base, "WAIT_MARKET_CONTEXT", "MARKET_CONTEXT_ID_MISMATCH")
     if not bool(market.get("context_complete")) or not bool(market.get("causal_boundary_verified")):
         return _wait(base, "WAIT_MARKET_CONTEXT", "MARKET_CONTEXT_INCOMPLETE_OR_NONCAUSAL")
+
+    # Phase handoff must be exact for the current Phase-5 generation/context.
+    # The evidence producer may preserve the first verified Lane snapshot for
+    # the same generation across market-context refreshes, but every fresh
+    # evidence envelope still carries the *current* handoff identity. This
+    # prevents a prior-cycle (< freshness TTL) evidence file from being reused
+    # when Phase 6 is invoked independently of the same-cycle orchestrator.
+    if isinstance(evidence, Mapping):
+        binding_fields = (
+            "opportunity_id",
+            "generation_id",
+            "market_context_id",
+            "entry_policy_id",
+            "symbol",
+            "side",
+        )
+        mismatches = [
+            field
+            for field in binding_fields
+            if str(evidence.get(field) or "") != str(row.get(field) or "")
+        ]
+        if mismatches:
+            base["lane_evidence_binding_mismatches"] = mismatches
+            return _wait(
+                base,
+                "WAIT_LANE_EVIDENCE",
+                "CANONICAL_LANE_EVIDENCE_EXACT_BINDING_MISMATCH",
+            )
 
     anti_state = str((row.get("anti_chase") or {}).get("state") or "NOT_EVALUATED")
     if anti_state == "CHASE_PREMIUM_WITHOUT_REBASE":

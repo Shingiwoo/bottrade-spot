@@ -115,6 +115,19 @@ def test_new_post_activation_qualified_can_build_plan():
     assert item["target_exit_status"] == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
 
 
+def test_phase7_unpromoted_strategy_profile_null_do_not_block_target_exit_plan():
+    state = _build(_row(strategy_id=None, profile_id=None))
+    item = state["contexts"][0]
+
+    assert item["target_exit_status"] == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    assert item["target_exit_complete"] is True
+    assert item["strategy_id"] is None
+    assert item["profile_id"] is None
+    assert item["target_plan"]["target_count"] == 3
+    assert item["exit_plan"]["exit_policy_id"] == "FULL_TP1_V1"
+    assert item["target_plan"]["structural_target_evidence_used"] is False
+
+
 def test_tp1_is_at_least_four_percent_or_two_r():
     state = _build()
     item = state["contexts"][0]
@@ -195,12 +208,17 @@ def test_research_structural_targets_are_annotation_only():
             ],
         }],
     }
+    control = _build()
     state = _build(target_exit_evidence_state=evidence)
     plan = state["contexts"][0]["target_plan"]
-    assert plan["target_count"] == 1
+    control_plan = control["contexts"][0]["target_plan"]
+    assert plan["target_count"] == control_plan["target_count"] == 3
     assert plan["max_targets_for_lane"] == 3
-    assert [x["price"] for x in plan["targets"]] == pytest.approx([104.0])
+    assert [x["price"] for x in plan["targets"]] == pytest.approx(
+        [x["price"] for x in control_plan["targets"]]
+    )
     assert plan["structural_target_evidence_used"] is False
+    assert plan["default_lane_ladder_used"] is True
 
 
 def test_research_structural_target_spacing_does_not_change_plan():
@@ -217,6 +235,12 @@ def test_research_structural_target_spacing_does_not_change_plan():
             ],
         }],
     }
+    control = build_target_exit_registry(
+        qualification_state=_state(),
+        tick_size_by_symbol={"TESTUSDT": 0.05},
+        evaluated_at=NOW,
+        prior_state=_post_activation_prior(),
+    )
     state = build_target_exit_registry(
         qualification_state=_state(),
         tick_size_by_symbol={"TESTUSDT": 0.05},
@@ -225,7 +249,9 @@ def test_research_structural_target_spacing_does_not_change_plan():
         prior_state=_post_activation_prior(),
     )
     prices = [x["price"] for x in state["contexts"][0]["target_plan"]["targets"]]
-    assert prices == pytest.approx([104.0])
+    control_prices = [x["price"] for x in control["contexts"][0]["target_plan"]["targets"]]
+    assert prices == pytest.approx(control_prices)
+    assert state["contexts"][0]["target_plan"]["structural_target_evidence_used"] is False
 
 
 def test_default_exit_policy_is_full_tp1_fail_closed():
@@ -285,9 +311,14 @@ def test_stale_or_mismatched_evidence_is_ignored_not_symbol_joined():
             "exit_policy_id": "STANDARD_60_20_20_REFERENCE_V1",
         }],
     }
+    control = _build()
     state = _build(target_exit_evidence_state=evidence)
     item = state["contexts"][0]
-    assert item["target_plan"]["target_count"] == 1
+    control_item = control["contexts"][0]
+    assert item["target_plan"]["target_count"] == control_item["target_plan"]["target_count"]
+    assert [x["price"] for x in item["target_plan"]["targets"]] == pytest.approx(
+        [x["price"] for x in control_item["target_plan"]["targets"]]
+    )
     assert item["exit_plan"]["exit_policy_id"] == "FULL_TP1_V1"
     assert item["symbol_only_join"] is False
 

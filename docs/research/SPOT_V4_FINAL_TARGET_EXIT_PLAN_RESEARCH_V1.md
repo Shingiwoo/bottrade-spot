@@ -239,3 +239,27 @@ Phase 7 schema is 1.1.0. Research room may be recorded as `room_pct`, but
 
 A research sector can affect target/exit behavior only after explicit
 canonical promotion with evidence, regression and change-control.
+
+
+## Session 6 continuity audit — 2026-10-07
+
+Current Phase-7 implementation is schema 1.4.0. The audit confirms that unpromoted Target/Exit research is not a canonical dependency.
+
+Canonical/core construction remains:
+
+```text
+Phase6 QUALIFIED
++ canonical Lane
++ qualified entry
++ structural invalidation
++ Binance PRICE_FILTER.tickSize
+-> TP1 >= max(4%, 2R), rounded upward to tick
+-> deterministic Lane-capacity default ladder
+-> FULL_TP1_V1 fail-closed exit
+```
+
+Research structural targets, room/resistance and research exit-profile evidence remain annotation-only. The regression fixtures now compare plans with and without research evidence rather than asserting the obsolete pre-ladder target_count=1.
+
+Explicit positive control: `strategy_id=null` and `profile_id=null` with a valid FAST Lane still produces a complete target/exit plan using the default FAST ladder and FULL_TP1_V1.
+
+No Phase-7 production-source behavior or numeric threshold changed in Session 6.

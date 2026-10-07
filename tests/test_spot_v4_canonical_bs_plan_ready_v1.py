@@ -371,6 +371,45 @@ def test_requires_market_context_id_parity():
     assert "MARKET_CONTEXT_ID_MISMATCH" in row["reason_codes"]
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("strategy_id", None),
+        ("strategy_id", "BREAKOUT"),
+        ("profile_id", None),
+        ("profile_id", "NO_EDGE_UNCLASSIFIED"),
+    ],
+)
+def test_phase8_unpromoted_strategy_profile_mismatch_does_not_block_ready_assembly(field, value):
+    q = _qualification_state()
+    q["contexts"][0][field] = value
+
+    row = _build(qualification=q)["contexts"][0]
+
+    assert row["plan_status"] == "CANONICAL_PLAN_CANDIDATE"
+    assert row["plan_complete"] is True
+    assert "PLAN_ASSEMBLED_CANONICAL_PENDING" in row["reason_codes"]
+    assert not any(code in {"STRATEGY_IDENTITY_MISMATCH", "PROFILE_IDENTITY_MISMATCH"} for code in row["reason_codes"])
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("symbol", "OTHERUSDT", "SYMBOL_IDENTITY_MISMATCH"),
+        ("side", "SHORT", "SIDE_IDENTITY_MISMATCH"),
+        ("lane", "MEDIUM", "LANE_IDENTITY_MISMATCH"),
+    ],
+)
+def test_phase8_promoted_canonical_identity_mismatch_still_blocks(field, value, reason):
+    q = _qualification_state()
+    q["contexts"][0][field] = value
+
+    row = _build(qualification=q)["contexts"][0]
+
+    assert row["plan_status"] == "WAIT_PLAN_INTEGRITY"
+    assert row["reason_codes"] == [reason]
+
+
 def test_rejects_entry_geometry_mismatch():
     t = _target_state()
     t["contexts"][0]["target_plan"]["entry_reference"] = 101.0

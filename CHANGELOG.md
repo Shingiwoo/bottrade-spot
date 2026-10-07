@@ -1,3 +1,52 @@
+## 2026-10-07 — READY starvation Session 7 causal replay
+
+- Added successor causal replay artifact binding the #865/#875/#916 frozen controls to the current Session-3..6 source without rewriting historical evidence.
+- Replay required outcomes: 11/11 PASS; future leakage 0; healthy-control collapse 0; unexplained all-WAIT collapse false.
+- ATOM healthy MEDIUM remains reachable; RLC/PHA WAITs remain preserved; NOM current-state resistance revalidation remains valid; ALICE fresh-generation lineage and LSK terminal-parent guards remain intact.
+- #942 temporary merge is conflict-free; Sonar Generation Request tests 11/11 PASS. Signal-Dev fixture errors reproduce without #942 and remain baseline test-harness debt.
+- Broad executable non-web Spot-V4 regression: 2943 PASS / 11 FAIL / 7 ERROR / 1 deselected; exact 11 FAIL + 7 ERROR reproduce on current main, so novel failures = 0.
+- Reconciled replay/core suite after latest-main drift: 243 PASS / 1 historical exact-hash test deselected.
+- Runtime remains undeployed; latest read-only READY owner reports duplicate_ready_owner=false and retroactive READY=0.
+
+## 2026-10-07 — Phase 7/8 READY continuity hardening candidate
+
+- Confirmed Phase-7 Target/Exit research evidence is non-authoritative; canonical fallback remains TP1 >= max(4%,2R), Binance tick-normalized, with default Lane ladder and FULL_TP1_V1.
+- Fixed Phase-8 false-WAIT where Strategy/Profile research annotation mismatch was treated as canonical READY identity.
+- Canonical READY schema advances 2.5.0 -> 2.6.0; hard parity remains qualification ID, symbol, side, canonical Lane, market context, admission identity and plan geometry.
+- Corrected three stale Phase-7 regression fixtures that still expected pre-ladder target_count=1.
+- Validation: Phase7/8 54/54 PASS; broad Phase5->8 candidate 207/207 PASS; current-main baseline 186 PASS / 3 stale-fixture FAIL.
+- Runtime remains undeployed; no PAPER/Telegram/BE/LIVE mutation.
+
+## 2026-10-07 — Core Qualification false-WAIT audit
+
+- Re-audited every Phase-6 blocker after the Lane/Profile and exact-handoff repairs; no additional core false-WAIT was proven.
+- Preserved #865 active-resistance, support-safe invalidation, 15M/5M execution-readiness and momentum/flow gates, plus #875/#916 MEDIUM/SWING thesis/timing controls.
+- Confirmed Phase-6 room proxy remains annotation-only; minimum target feasibility stays owned by Phase 7 rather than a duplicate Phase-6 hard gate.
+- Read-only candidate dry-run: 3 natural ENTRYABLE rows, all valid `WAIT_LANE_EVIDENCE` due no reviewable canonical Lane owner.
+- Focused core regression: candidate 152/152 PASS; current-main baseline 142/142 PASS.
+- No production-source behavior, threshold, READY/PAPER/Telegram/BE, or LIVE-order change in Session 5.
+
+## 2026-10-07 — Exact Lane evidence phase-handoff hardening candidate
+
+- Reconciled PR #955 onto current main `3571123242cd896b8aa80fe8af2c6b65f9168745`.
+- Hardened Final Qualification so current Lane evidence must exactly match opportunity, generation, market context, entry-policy ID, symbol and side.
+- Preserved generation-scoped Lane freeze semantics: `identity_source_market_context_id` may be older while the fresh evidence envelope must match the current market-context ID.
+- Final Qualification schema advances from 1.9.0 to 1.10.0.
+- Focused Evidence + Qualification regression: 74/74 PASS.
+- Broader candidate: 196 PASS / 3 baseline failures; current-main baseline: 186 PASS / the same 3 failures; novel failures = 0.
+- Natural runtime read-only audit found 0 handoff-binding mismatches in the current joined evidence snapshot.
+- No runtime deployment, threshold change, READY/PAPER/Telegram/BE mutation, Target/Exit change, or LIVE-order change.
+
+## 2026-10-07 — Canonical Lane / unpromoted Profile decoupling candidate
+
+- Fixed a Phase-6 evidence authority regression where an unresolved research Profile could erase an already-resolved canonical FAST/MEDIUM/SWING Lane.
+- Preserved fail-closed `NO_REVIEWABLE_MATCH`, owner conflict, stale/future identity, FAST Strength isolation, and MEDIUM/SWING native-HTF compatibility.
+- Added `strategy_profile_status=RESOLVED_RESEARCH|UNRESOLVED_RESEARCH`; Strategy/Profile remain annotation-only and are not promoted.
+- Evidence schema advances from 1.5.0 to 1.6.0.
+- Focused regression: 69/69 PASS.
+- Broader candidate: 191 PASS / 3 baseline failures; exact main baseline: 186 PASS / the same 3 failures; novel failures = 0.
+- No runtime deployment, READY/PAPER/Telegram/BE mutation, threshold change, or LIVE-order change in this candidate.
+
 ## 2026-10-07 — Capital Rotation T10 taxonomy consumer binding
 
 - Capital Rotation shadow no longer defaults to the legacy static sector taxonomy; it resolves the final runtime T10 primary taxonomy under research/spot_v4_global_taxonomy_v2/t10.
