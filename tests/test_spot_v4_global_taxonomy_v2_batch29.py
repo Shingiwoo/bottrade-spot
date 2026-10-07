@@ -16,7 +16,7 @@ EXPECTED_SOURCES={
 "PLUMEUSDT":"https://docs.plume.org/plume",
 "HUMAUSDT":"https://docs.huma.finance/about-huma/what-is-huma",
 "KERNELUSDT":"https://kerneldao.gitbook.io/kernel",
-"LAYERUSDT":"https://solayer-labs.gitbook.io/solayer-docs",
+"LAYERUSDT":"https://solayer.org/",
 "SAHARAUSDT":"https://docs.saharaai.com/blockchain-developer-docs",
 "GPSUSDT":"https://docs.gopluslabs.io/docs/getting-started",
 }
