@@ -1391,3 +1391,85 @@ VERDICT=PASS_PR916_S6_CAUSAL_REPLAY_REGRESSION
 No source behavior is promoted or deployed in S6. S7 remains the only remaining
 session for final merge, exact-SHA canonical PAPER cutover, parity/first-cycle
 validation, and documentation closeout.
+
+
+---
+
+## S7 execution record — 2026-10-07
+
+```text
+FINAL_STATUS=PASS_PR916_S7_CANONICAL_PAPER_CUTOVER
+DEPLOY_SHA=61b4d212e365d2b9a74ad166236d87d002291165
+SOURCE_RUNTIME_PARITY=10/10 PASS
+PYTHON_COMPILE=PASS
+UNIFIED_BS_MANUAL_RESULT=success
+UNIFIED_BS_MANUAL_EXIT=0
+NATURAL_UNIFIED_BS_CYCLE=PASS
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+Runtime versions:
+
+```text
+Parent Thesis = 1.1.0 / CANONICAL_MEDIUM_SWING_PARENT_THESIS
+Lane Timing   = 1.1.0 / CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING
+Phase7        = 1.4.0 / RESEARCH_ONLY
+Phase8        = 2.5.0 / SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+```
+
+READY acceptance:
+
+```text
+registry before = 2450
+registry after  = 2450
+existing rows rewritten/deleted = 0
+new READY during controlled cutover = 0
+duplicate READY owner = NO
+```
+
+PAPER consumers:
+
+```text
+Signal Dev service = success / exit 0
+canonical_ready_feed_count = 2450
+admitted_count = 0
+duplicate_open_symbol_count = 0
+
+Custom Signal service = success / exit 0
+Custom Signal count = 51
+```
+
+Timer restoration:
+
+```text
+spot-v4-unified-bs-v1.timer                  = active / enabled
+spot-v4-canonical-signal-dev-paper-v1.timer = active / enabled
+spot-v4-custom-signal-v1.timer              = active / enabled
+```
+
+Natural first-cycle state:
+
+```text
+Parent active                    = 0
+Parent canonical eligible        = 0
+Timing contexts                  = 0
+Timing READY                     = 0
+Phase7 opportunities             = 73
+Phase7 WAIT_FINAL_QUALIFICATION  = 73
+Phase8 opportunities             = 73
+Phase8 WAIT_TARGET_EXIT_PLAN     = 73
+Canonical READY current          = 0
+Canonical READY registry         = 2450
+```
+
+This means S7 proves the canonical dependency wiring and operational cutover but
+does not claim a new natural MEDIUM/SWING READY occurred during the acceptance
+window. Future natural evidence should be observed without weakening the
+qualification, Parent Thesis, or Lane Timing gates.
+
+Receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR916_PARENT_TIMING_CANONICAL-61b4d212-20261007T025829Z/deploy.receipt.txt`
+
+PR #916 S1-S7 is complete.
