@@ -6015,3 +6015,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 267 broad CR/taxonomy tests (+1 skip), cutover syntax, and 265/265 runtime source preview.
 - Proposal-evidence coverage reaches 65.4320987654321%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 34 interoperability/staking/trading tranche
+
+- Added eight official/issuer-source T2/T3 proposals: W, MOVE, HEMI, MTL, WBETH, QUICK, HAEDAL and AUCTION.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 273 broad CR/taxonomy tests (+1 skip), cutover syntax, and 273/273 runtime source preview.
+- Proposal-evidence coverage reaches 67.4074074074074%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
