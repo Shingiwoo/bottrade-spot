@@ -23,6 +23,9 @@
     "BTC_ECOSYSTEM": "BTC Ecosystem",
     "STAKING_RESTAKING": "Staking / Restaking",
     "SOCIAL_CONSUMER": "Social / Consumer",
-    "EXCHANGE_LAUNCHPAD_ECOSYSTEM": "Exchange / Launchpad Ecosystem"
-  }
+    "EXCHANGE_LAUNCHPAD_ECOSYSTEM": "Exchange / Launchpad Ecosystem",
+    "BTC_CORE": "Bitcoin Core / Market Anchor",
+    "L1_SMART_CONTRACT": "L1 Smart Contract Platform"
+  },
+  "anchor_semantics_version": "GLOBAL_TAXONOMY_V2_ANCHOR_POLICY_20261007"
 }

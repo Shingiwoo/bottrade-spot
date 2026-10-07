@@ -1,3 +1,15 @@
+## 2026-10-07 — Global Taxonomy V2 T4/T5 canonical foundation
+
+- Added source-only T4/T5 canonical registry builder and canonical BTC/ETH anchor policy.
+- Extended taxonomy framework with BTC_CORE and L1_SMART_CONTRACT; OTHER remains prohibited.
+- BTC is represented as external MARKET_ANCHOR_RS_BENCHMARK / ANCHOR_ONLY because Capital Rotation memory intentionally excludes BTC follower rows and uses BTC as RS benchmark.
+- ETH canonical semantics are L1_SMART_CONTRACT + STAKING_RESTAKING with MARKET_ANCHOR_SECTOR_LEADER role.
+- Canonical preview from frozen T1 + all 397 T3 reviews: 382 classified, 15 explicitly excluded, 8 pending canonical review, 397 resolved / 405 = 98.0246913580247%.
+- Eight legacy-only symbols remain fail-visible rather than copied into canonical taxonomy without review: GTC, KMNO, NIGHT, NIL, SENT, VTHO, WLD, ZAMA.
+- taxonomy_confidence remains null / PENDING_T7_AUDIT; taxonomy_exhaustive remains false.
+- Validation: targeted 22 PASS; full Capital Rotation + Global Taxonomy 363 PASS / 1 SKIP.
+- Runtime production remains unchanged; decision authority NONE and execution effect NONE.
+
 ## 2026-10-07 — Global Taxonomy V2 final T2/T3 Batch 50 + cutover-chain repair
 
 - Resolved final T1-pending symbols BIO, FTT, KAT, and YB.
