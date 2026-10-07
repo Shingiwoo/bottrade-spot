@@ -1,3 +1,30 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 25
+
+- Added official-source evidence for KAIA, BEAMX, SYN, XNO, TFUEL, POWR, GNO, and SXT.
+- Proposed research sectors: KAIA L1/L2; BEAMX L1/L2 + Gaming; SYN Interoperability + DeFi; XNO Payments; TFUEL DePIN + AI/Data/Compute + Web3 Infra; POWR DePIN + Web3 Infra; GNO L1/L2 + Staking/Restaking; SXT AI/Data/Compute + Web3 Infra + L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 201 accepted evidence rows, 201 proposals, 0 rejects, 0 ambiguous, and 49.629629629629626% proposal-evidence coverage.
+- T3 preview: 201 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 25 cutover is fail-closed on exact Batch 24 runtime state 193/193 before mutation.
+- Validation: targeted Batch 25 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 260 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 193/193, post 201/201.
+- Candidates were selected from live T1-minus-T2 after Batch 24 runtime validation.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 24
+
+- Added official-source evidence for POL, ZRO, XAI, SLP, STEEM, VELODROME, BNSOL, and QI.
+- Proposed research sectors: POL L1/L2 + Web3 Infra; ZRO Interoperability + Web3 Infra; XAI Gaming + L1/L2; SLP Gaming; STEEM Social/Consumer + L1/L2; VELODROME DEX + DeFi; BNSOL Staking/Restaking + DeFi; QI DeFi + Staking/Restaking.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 193 accepted evidence rows, 193 proposals, 0 rejects, 0 ambiguous, and 47.654320987654316% proposal-evidence coverage.
+- T3 preview: 193 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 24 cutover is fail-closed on exact Batch 23 runtime state 185/185 before mutation.
+- Validation: targeted Batch 24 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 256 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 185/185, post 193/193.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 23
 
 - Added official-source evidence for GLMR, XTZ, XRP, UNI, STG, TAO, LUNA, and SUN.
@@ -5852,3 +5879,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Thesis-timeframe closed-bar cutoff is now checked against the evaluation cutoff to prevent future evidence from preserving eligibility.
 - Existing child-failure vs thesis-failure separation, fresh-generation re-entry, stale-generation rejection, and FAST isolation are preserved.
 - No READY/PAPER/Telegram/BE/runtime deployment change in S2; LIVE remains disabled.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 26 source preparation
+
+- Added eight official-source T2/T3 research proposals: AGLD, BOME, GMT, DEXE, GAS, EDU, FLOKI and BLUR.
+- Expected source-cumulative proposal/review count is 209/209, crossing the 50% proposal-evidence milestone only.
+- Added a fail-closed frozen-T1 membership / pending-status / T2-absence guard before runtime mutation.
+- Kept canonical taxonomy coverage, T4/T5 and all trading authority unchanged.
+- SentinelX recovered; frozen-T1 preflight, cutover syntax, 18 targeted tests, 227 broad CR/taxonomy tests (+1 skip), and 209/209 runtime source preview all passed. Cutover remains pending merge/exact SHA.
