@@ -1,3 +1,14 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 45
+
+- Added first-party taxonomy evidence for NOM, OPN, ZBT, ROBO, RE, T, KGST, and U.
+- NOM uses current Nomina identity; OPN uses current Opinion prediction-market identity; ROBO uses current Fabric Protocol identity.
+- KGST and U are proposed/reviewed as explicit fiat-backed stablecoin exclusions so stable settlement assets cannot contaminate directional sector breadth.
+- Source cumulative preview: 361 T2 proposals / 361 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 89.13580246913581%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 333 PASS / 1 SKIP; bash syntax PASS.
+- Batch 45 cutover is fail-closed on exact Batch 44 state 353/353; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 44
 
 - Added first-party taxonomy evidence for AVA, FF, G, HOLO, HYPER, C, EPIC, and USTC.
