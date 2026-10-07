@@ -2496,6 +2496,14 @@ def _run_capital_rotation_shadow_sidecar() -> dict[str, Any]:
                 str(runtime_root),
                 "--data-root",
                 "/mnt/bottrade-data",
+                "--taxonomy",
+                str(
+                    runtime_root
+                    / "research"
+                    / "spot_v4_global_taxonomy_v2"
+                    / "t10"
+                    / "primary_breadth_taxonomy.json"
+                ),
                 "--state-root",
                 str(runtime_root / "research" / "spot_v4_capital_rotation_v1"),
             ],

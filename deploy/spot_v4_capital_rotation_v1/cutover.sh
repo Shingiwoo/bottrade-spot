@@ -280,7 +280,7 @@ echo "PRESENTATION_RELEASE_PARITY=$WEB_PASS/$WEB_TOTAL PASS"
 echo
 echo "=== 9. SHADOW FIRST CYCLE + VALIDATION ==="
 mkdir -p "$RESEARCH"
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$APP" "$COREPY"   "$APP/scripts/spot_v4_capital_rotation_shadow_v1.py"   --runtime-root "$BASE"   --data-root "$DATA"   --state-root "$RESEARCH"
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$APP" "$COREPY"   "$APP/scripts/spot_v4_capital_rotation_shadow_v1.py"   --runtime-root "$BASE"   --data-root "$DATA"   --taxonomy "$BASE/research/spot_v4_global_taxonomy_v2/t10/primary_breadth_taxonomy.json"   --state-root "$RESEARCH"
 
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$APP" "$COREPY"   "$APP/scripts/spot_v4_capital_rotation_validate_v1.py"   --data-root "$DATA"   --output-root "$RESEARCH/validation"
 
