@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Capital Rotation · ROBOTSIGNAL</title>
   <link rel="stylesheet" href="/static/app.css?v=10a40">
-  <link rel="stylesheet" href="/static/capital-rotation.css?v=4">
+  <link rel="stylesheet" href="/static/capital-rotation.css?v=5">
 </head>
 <body>
 <div class="shell cr-shell">
@@ -64,18 +64,29 @@
         <h2>Top Rotation Candidates</h2>
         <p class="muted">Urut berdasarkan FINAL_PRIORITY; downstream decision ditampilkan terpisah.</p>
       </div>
-      <label class="cr-filter">State
-        <select id="stateFilter">
-          <option value="ALL">Semua</option>
-          <option value="ROTATION_WATCH">ROTATION WATCH</option>
-          <option value="PRE_HYPER_WATCH">PRE-HYPER</option>
-          <option value="HYPER_ARMED">HYPER ARMED</option>
-          <option value="IGNITION_READY">IGNITION READY</option>
-          <option value="SECOND_LEG_WATCH">SECOND LEG</option>
-          <option value="CHASE">CHASE</option>
-          <option value="LAGGARD_WEAK">WEAK</option>
-        </select>
-      </label>
+      <div class="cr-candidate-controls">
+        <label class="cr-search">Cari coin
+          <input
+            id="coinSearch"
+            type="search"
+            placeholder="Contoh: ARB, ONE, CELR"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Cari coin pada Top Rotation Candidates">
+        </label>
+        <label class="cr-filter">State
+          <select id="stateFilter">
+            <option value="ALL">Semua</option>
+            <option value="ROTATION_WATCH">ROTATION WATCH</option>
+            <option value="PRE_HYPER_WATCH">PRE-HYPER</option>
+            <option value="HYPER_ARMED">HYPER ARMED</option>
+            <option value="IGNITION_READY">IGNITION READY</option>
+            <option value="SECOND_LEG_WATCH">SECOND LEG</option>
+            <option value="CHASE">CHASE</option>
+            <option value="LAGGARD_WEAK">WEAK</option>
+          </select>
+        </label>
+      </div>
     </div>
     <div class="table-wrap cr-table-wrap">
       <table class="performance-table cr-table">
@@ -114,6 +125,6 @@
     <span id="crWatermark">—</span>
   </footer>
 </div>
-<script src="/static/capital-rotation.js?v=4"></script>
+<script src="/static/capital-rotation.js?v=5"></script>
 </body>
 </html>

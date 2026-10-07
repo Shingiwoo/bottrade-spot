@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-10-07 — Canonical READY starvation repair deployed
 
 - Merged PR #955 at exact SHA `bf9087f2cf2ade551f068e281afb580fdbfed131`.
@@ -10,6 +11,17 @@
 - Runtime rollback bundle and receipt are stored under `research/sentinelx/deployments/SPOT_V4_READY_STARVATION_V1-bf9087f2-20261007T130402Z`.
 - Legacy global SOURCE_GIT_SHA was intentionally not rewritten because the global app manifest is not full-tree parity with the component deployment; exact provenance is the merged SHA plus explicit 3/3 component hashes.
 - No BE authority or LIVE-order change.
+=======
+## 2026-10-07 — Capital Rotation candidate coin search
+
+- Added a client-side coin search field to Top Rotation Candidates.
+- Search is case-insensitive and accepts base ticker or full USDT symbol, e.g. ARB / arbusdt / CELR.
+- Coin search composes with the existing State filter.
+- No API, scoring, taxonomy, candidate ordering, or downstream decision logic changed.
+- Added responsive styling and bumped Capital Rotation static assets to v5.
+- HTTP deployment acceptance now verifies the search field and input listener.
+- Targeted Capital Rotation UI/deploy regression: 23 PASS; full Capital Rotation regression: 75 PASS / 1 SKIP.
+>>>>>>> origin/main
 
 ## 2026-10-07 — READY starvation Session 7 causal replay
 

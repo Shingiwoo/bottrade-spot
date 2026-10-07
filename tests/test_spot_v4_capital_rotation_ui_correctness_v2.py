@@ -41,5 +41,20 @@ def test_compact_table_and_detail_replay_padding_are_present():
 
 def test_static_asset_version_bumped_for_correctness_release():
     html = HTML.read_text(encoding="utf-8")
-    assert "/static/capital-rotation.css?v=4" in html
-    assert "/static/capital-rotation.js?v=4" in html
+    assert "/static/capital-rotation.css?v=5" in html
+    assert "/static/capital-rotation.js?v=5" in html
+
+
+def test_top_rotation_candidates_has_coin_search_and_combined_filtering():
+    html = HTML.read_text(encoding="utf-8")
+    js = JS.read_text(encoding="utf-8")
+    css = CSS.read_text(encoding="utf-8")
+
+    assert 'id="coinSearch"' in html
+    assert 'type="search"' in html
+    assert "Contoh: ARB, ONE, CELR" in html
+    assert '$("coinSearch")?.value' in js
+    assert 'symbol.includes(q)||base.includes(q)' in js
+    assert '$("coinSearch").addEventListener("input",renderCandidates)' in js
+    assert ".cr-candidate-controls" in css
+    assert ".cr-search input" in css
