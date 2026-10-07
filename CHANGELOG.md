@@ -8,6 +8,17 @@
 - Broader candidate: 191 PASS / 3 baseline failures; exact main baseline: 186 PASS / the same 3 failures; novel failures = 0.
 - No runtime deployment, READY/PAPER/Telegram/BE mutation, threshold change, or LIVE-order change in this candidate.
 
+## 2026-10-07 — Global Taxonomy V2 T8 historical sector replay
+
+- Added T8 historical sector replay audit using frozen T6 canonical PRIMARY-only taxonomy and causal Capital Rotation history.
+- T8 explicitly labels taxonomy application as FROZEN_RETROSPECTIVE_CANONICAL_PRIMARY_ONLY and does not claim the October 2026 taxonomy was known historically.
+- Corrected replay universe source to frozen T1 active universe: 405 active symbols plus BTC external RS anchor = 406 history series audited.
+- Real history manifest audit: 1D 406/406 PASS, 1H 406/406 PASS, partition gaps 0, overlaps 0, missing manifests 0, missing partition files 0.
+- Broad replay 2026-01-01 through 2026-10-05: 278/278 days PASS, historical unclassified max 0, market no-lookahead TRUE, future outcome read FALSE.
+- Replay fingerprint 46f56ee986541c525edcf70dec4c6b8a12fb33a04ce294c59fad15f1521922e3; independent rerun produced the exact same fingerprint.
+- Validation: T8 targeted 7 PASS; targeted T6/T7/Capital Rotation/T8 39 PASS; full Global Taxonomy + Capital Rotation 396 PASS / 1 SKIP.
+- taxonomy_exhaustive remains false; next gate is T9 negative controls. No READY/PAPER/Telegram/BE/live-order/scheduler mutation.
+
 ## 2026-10-07 — Global Taxonomy V2 T7 confidence + provenance audit
 
 - Added deterministic T7 confidence/provenance audit and CLI.

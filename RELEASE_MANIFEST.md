@@ -1,3 +1,38 @@
+## Global Taxonomy V2 T8 Historical Sector Replay
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_T8_HISTORICAL_SECTOR_REPLAY
+STATUS                              = SOURCE_T8_PASS_EXHAUSTIVE_FALSE
+FROZEN_T1_ACTIVE_UNIVERSE           = 405
+BTC_EXTERNAL_RS_ANCHOR              = 1
+HISTORY_SERIES_AUDITED              = 406
+MANIFEST_1D                         = 406_406_PASS
+MANIFEST_1H                         = 406_406_PASS
+PARTITION_GAPS                      = 0
+PARTITION_OVERLAPS                  = 0
+MISSING_MANIFESTS                   = 0
+MISSING_PARTITION_FILES             = 0
+REPLAY_START                        = 2026-01-01
+REPLAY_END                          = 2026-10-05
+REPLAY_DAYS                         = 278
+HISTORICAL_UNCLASSIFIED_MAX         = 0
+HISTORICAL_MARKET_NO_LOOKAHEAD_ALL  = TRUE
+FUTURE_OUTCOME_READ_ANY             = FALSE
+TAXONOMY_FROZEN_SINGLE_VERSION      = TRUE
+TAXONOMY_APPLICATION_MODE           = FROZEN_RETROSPECTIVE_CANONICAL_PRIMARY_ONLY
+TAXONOMY_POINT_IN_TIME_CLAIMED      = FALSE
+SECTOR_REPLAY_SHA256                = 46f56ee986541c525edcf70dec4c6b8a12fb33a04ce294c59fad15f1521922e3
+DETERMINISM_RERUN                   = PASS_SAME_SHA256
+T8_TARGETED_REGRESSION              = 7_PASS
+TARGETED_T6_T7_CR_T8_REGRESSION     = 39_PASS
+FULL_CR_PLUS_TAXONOMY_REGRESSION    = 396_PASS_1_SKIP
+TAXONOMY_EXHAUSTIVE                 = FALSE
+RUNTIME_MUTATION                    = NO
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+NEXT                                = T9_NEGATIVE_CONTROLS
+~~~
+
 ## Global Taxonomy V2 T7 Confidence + Provenance
 
 ~~~text
