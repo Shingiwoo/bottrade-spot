@@ -3066,3 +3066,44 @@ per-symbol request family. Capital Rotation projects RS
 Existing Capital Rotation live_rs_score remains based on 1H RS only.
 Missing values remain explicit null. No score-weight, threshold, state-gate,
 READY, Paper, Telegram, BE, or live-order authority change is introduced.
+
+## 2026-10-08 — Capital Rotation B1 research structure adapter
+
+Research-only schema:
+SPOT_V4_CAPITAL_ROTATION_STRUCTURE_ADAPTER_V1@1.0.0.
+
+The adapter projects existing Fast Qualification and Unified Sonar evidence
+into a stable Capital Rotation structure contract without becoming a new
+structure owner.
+
+Fields:
+
+~~~text
+trigger_type
+trigger_price
+trigger_distance_pct
+breakout_detected
+breakout_close_accepted
+reclaim_detected
+retest_detected
+retest_held
+failed_breakout
+failed_reclaim
+trigger_accepted
+~~~
+
+Source semantics remain explicit:
+
+- 1H/15M/5M structure, breakout, reclaim and resistance evidence come from
+  SPOT_V4_SONAR_FAST_QUALIFICATION_V1.
+- failed_breakout comes only from explicit Unified Sonar FAILED_BREAKOUT decay
+  evidence.
+- S/R retest telemetry uses existing accepted-retest zone semantics.
+- Exact trigger price/distance are not synthesized from current/decision
+  price; absent source fields remain null.
+- Trigger acceptance is fail-closed when required structure/failure evidence
+  is unknown.
+
+B1 has DECISION_AUTHORITY=NONE and is not consumed by Capital Rotation
+scoring/state. B2 owns any later research activation.
+
