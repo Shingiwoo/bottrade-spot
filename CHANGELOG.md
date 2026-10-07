@@ -1,3 +1,16 @@
+## 2026-10-08 — Capital Rotation V2 B1 Fast Qualification structure adapter
+
+- Added research-only SPOT_V4_CAPITAL_ROTATION_STRUCTURE_ADAPTER_V1@1.0.0.
+- Reuses existing SPOT_V4_SONAR_FAST_QUALIFICATION_V1 structure evidence instead of creating a second 1H/15M/5M structure engine.
+- Maps breakout/reclaim/retest/failure evidence into the Capital Rotation B1 contract while preserving explicit nulls for unavailable evidence.
+- Explicit FAILED_BREAKOUT is sourced from Unified Sonar decay evidence; it is not inferred from generic structure weakness.
+- trigger_price and trigger_distance_pct are populated only from explicit upstream trigger fields; price_at_decision is never relabeled as a trigger level.
+- trigger_accepted is fail-closed and requires 1H setup pass + 15M acceptance + 5M execution pass + breakout/reclaim event, with no explicit failed breakout/reclaim.
+- Current VPS read-only dry-run: 6 Fast Qualification rows, 0 trigger accepted, 4 explicit false, 2 explicit null due missing matching Sonar failure evidence; trigger-price coverage remains 0/6.
+- Regression: 113 PASS / 1 SKIP.
+- No Capital Rotation live-context/scoring/state wiring in B1; activation remains B2.
+- Decision authority NONE; no READY/PAPER/Telegram/BE/live-order mutation and no production runtime mutation.
+
 ## 2026-10-08 — Capital Rotation V2 A3 multi-horizon RS projection
 
 - Extended the existing causal market-context source instead of creating a second RS collector.
