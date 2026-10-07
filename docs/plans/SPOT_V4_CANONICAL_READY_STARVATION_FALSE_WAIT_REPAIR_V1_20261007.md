@@ -1036,3 +1036,66 @@ Git documentation updated in PR #955:
 Session 3 is complete. Session 4 remains exact-identity continuity / stale
 handoff audit. No merge or canonical PAPER deployment is authorized by this
 checkpoint.
+
+
+## 16. Session 4 checkpoint — exact identity / stale phase handoff — 2026-10-07
+
+```text
+SESSION=4_EXACT_IDENTITY_STALE_HANDOFF
+STATUS=IMPLEMENTED_VALIDATED_NOT_DEPLOYED
+IMPLEMENTATION_PR=#955
+CURRENT_MAIN=3571123242cd896b8aa80fe8af2c6b65f9168745
+```
+
+Branch #955 was reconciled with current main before the audit.
+
+Audit result:
+
+```text
+generation freeze across normal market-context refresh = VALID
+new generation inheritance = BLOCKED
+entry binding mismatch = BLOCKED
+stale/future evidence freshness = BLOCKED
+standalone prior-cycle Lane evidence handoff = DEFECT_FOUND_AND_FIXED
+```
+
+Market Context IDs are cycle-scoped, so `market_context_id` is intentionally
+not part of the frozen generation archive key. Instead, every **fresh Phase-6
+handoff envelope** must now exactly match:
+
+```text
+opportunity_id
+generation_id
+market_context_id
+entry_policy_id
+symbol
+side
+```
+
+Mismatch result:
+
+```text
+WAIT_LANE_EVIDENCE
+CANONICAL_LANE_EVIDENCE_EXACT_BINDING_MISMATCH
+```
+
+The original Lane source provenance may remain older through
+`identity_source_market_context_id` for the same still-active generation.
+
+Validation:
+
+```text
+PYTHON_COMPILE=PASS
+FOCUSED=74/74 PASS
+CANDIDATE_BROAD=196 PASS / 3 FAIL
+CURRENT_MAIN_BASELINE=186 PASS / SAME 3 FAIL
+DIFFERENTIAL_NOVEL_FAILURES=0
+NATURAL_RUNTIME_CURRENT_HANDOFF_MISMATCHES=0
+```
+
+Final Qualification schema advances `1.9.0 -> 1.10.0`.
+
+No runtime deployment, READY/PAPER/Telegram/BE mutation, Target/Exit change, or
+LIVE-order change occurred.
+
+Session 4 complete. Next planned session: Session 5 core Qualification false-WAIT audit.
