@@ -248,6 +248,66 @@ live_rs_score remains normalized only from the existing 1H RS value. A3 adds
 research projection/observability only; it does not change score weights,
 thresholds, state gates, or downstream trading authority.
 
+
+### B1 Fast Qualification structure adapter contract
+
+B1 introduces a research-only adapter around existing Spot structure evidence.
+It does not recalculate candles, BOS/CHoCH, EMA acceptance, S/R, reclaim, or
+execution structure.
+
+Primary source:
+
+~~~text
+SPOT_V4_SONAR_FAST_QUALIFICATION_V1
+  setup_1h.pass
+  structure_15m.pass / accepted
+  execution_5m.pass / breakout / reclaim
+  decision_snapshot.breakout_1h / breakout_15m / breakout_5m
+  decision_snapshot.current_reclaim_failure
+  support_resistance.fast_resistance_authority
+  S/R accepted_retest evidence
+
+SPOT_V4_UNIFIED_ATTENTION_SONAR_V1
+  decay_flags.FAILED_BREAKOUT
+~~~
+
+Projected B1 contract:
+
+~~~text
+trigger_type
+trigger_price
+trigger_distance_pct
+breakout_detected
+breakout_close_accepted
+reclaim_detected
+retest_detected
+retest_held
+failed_breakout
+failed_reclaim
+trigger_accepted
+~~~
+
+trigger_price is never copied from price_at_decision. It remains null unless
+an upstream source emits an explicit trigger level.
+
+trigger_accepted is structure-only and fail-closed:
+
+~~~text
+1H setup pass
++ 15M accepted
++ 5M execution pass
++ breakout or reclaim event
++ no explicit failed breakout
++ no explicit failed reclaim
+→ trigger_accepted = true
+~~~
+
+If the explicit failed-breakout source is unavailable, acceptance remains
+null rather than assuming no failure.
+
+B1 only defines and validates the adapter contract. It does not wire the
+contract into Capital Rotation scoring/state; that boundary belongs to B2.
+
 ---
 
 ## 6. Sector breadth
