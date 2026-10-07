@@ -5915,3 +5915,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 18 targeted tests, 237 broad CR/taxonomy tests (+1 skip), cutover syntax, and 225/225 runtime source preview.
 - Proposal-evidence coverage reaches 55.55555555555556%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 29 AI/RWA/infra tranche
+
+- Added eight official-project-source T2/T3 proposals: IO, AWE, PLUME, HUMA, KERNEL, LAYER, SAHARA and GPS.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Updated LAYER to current project positioning: L1/L2 scaling primary, restaking/infrastructure secondary.
+- Hardened exact-SHA cutover acceptance so current batch symbols are explicitly verified; prevents a stale expected-symbol set inherited from older templates.
+- Validation passed: 19 targeted tests, 243 broad CR/taxonomy tests (+1 skip), cutover syntax, and 233/233 runtime source preview.
+- Proposal-evidence coverage reaches 57.53086419753086%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
