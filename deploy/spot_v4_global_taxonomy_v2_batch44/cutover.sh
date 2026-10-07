@@ -207,7 +207,10 @@ assert t3["counts"]["review_rows_rejected"]==0
 assert t3["counts"]["unreviewed_proposals"]==0
 assert all(p[s]["canonical_write"] is False for s in expected)
 assert all(r[s]["canonical_write"] is False for s in expected)
-assert all(r[s]["taxonomy_confidence"] is None for s in expected)\nassert p["USTCUSDT"]["proposal_type"]=="EXCLUSION"\nassert r["USTCUSDT"]["disposition"]=="REVIEWED_EXCLUSION"\nassert r["USTCUSDT"]["selected_exclusion_reason"]=="DEPEGGED_HISTORICAL_FIAT_ASSET_NON_ROTATION"
+assert all(r[s]["taxonomy_confidence"] is None for s in expected)
+assert p["USTCUSDT"]["proposal_type"]=="EXCLUSION"
+assert r["USTCUSDT"]["disposition"]=="REVIEWED_EXCLUSION"
+assert r["USTCUSDT"]["selected_exclusion_reason"]=="DEPEGGED_HISTORICAL_FIAT_ASSET_NON_ROTATION"
 assert t2["canonical_registry_mutation"] is False
 assert t3["canonical_registry_mutation"] is False
 assert t2["decision_authority"]=="NONE"
