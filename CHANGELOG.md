@@ -1,3 +1,14 @@
+## 2026-10-07 — Exact Lane evidence phase-handoff hardening candidate
+
+- Reconciled PR #955 onto current main `3571123242cd896b8aa80fe8af2c6b65f9168745`.
+- Hardened Final Qualification so current Lane evidence must exactly match opportunity, generation, market context, entry-policy ID, symbol and side.
+- Preserved generation-scoped Lane freeze semantics: `identity_source_market_context_id` may be older while the fresh evidence envelope must match the current market-context ID.
+- Final Qualification schema advances from 1.9.0 to 1.10.0.
+- Focused Evidence + Qualification regression: 74/74 PASS.
+- Broader candidate: 196 PASS / 3 baseline failures; current-main baseline: 186 PASS / the same 3 failures; novel failures = 0.
+- Natural runtime read-only audit found 0 handoff-binding mismatches in the current joined evidence snapshot.
+- No runtime deployment, threshold change, READY/PAPER/Telegram/BE mutation, Target/Exit change, or LIVE-order change.
+
 ## 2026-10-07 — Canonical Lane / unpromoted Profile decoupling candidate
 
 - Fixed a Phase-6 evidence authority regression where an unresolved research Profile could erase an already-resolved canonical FAST/MEDIUM/SWING Lane.
