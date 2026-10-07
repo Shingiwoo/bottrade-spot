@@ -207,7 +207,11 @@ assert t3["counts"]["review_rows_rejected"]==0
 assert t3["counts"]["unreviewed_proposals"]==0
 assert all(p[s]["canonical_write"] is False for s in expected)
 assert all(r[s]["canonical_write"] is False for s in expected)
-assert all(r[s]["taxonomy_confidence"] is None for s in expected)\nfor symbol in ("KGSTUSDT","UUSDT"):\n    assert p[symbol]["proposal_type"]=="EXCLUSION"\n    assert r[symbol]["disposition"]=="REVIEWED_EXCLUSION"\n    assert r[symbol]["selected_exclusion_reason"]=="FIAT_BACKED_STABLECOIN_NON_ROTATION"
+assert all(r[s]["taxonomy_confidence"] is None for s in expected)
+for symbol in ("KGSTUSDT","UUSDT"):
+    assert p[symbol]["proposal_type"]=="EXCLUSION"
+    assert r[symbol]["disposition"]=="REVIEWED_EXCLUSION"
+    assert r[symbol]["selected_exclusion_reason"]=="FIAT_BACKED_STABLECOIN_NON_ROTATION"
 assert t2["canonical_registry_mutation"] is False
 assert t3["canonical_registry_mutation"] is False
 assert t2["decision_authority"]=="NONE"

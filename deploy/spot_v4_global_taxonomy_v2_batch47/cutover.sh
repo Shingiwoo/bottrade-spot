@@ -207,7 +207,9 @@ assert t3["counts"]["review_rows_rejected"]==0
 assert t3["counts"]["unreviewed_proposals"]==0
 assert all(p[s]["canonical_write"] is False for s in expected)
 assert all(r[s]["canonical_write"] is False for s in expected)
-assert all(r[s]["taxonomy_confidence"] is None for s in expected)\nassert all(p[symbol]["proposal_type"]=="CLASSIFICATION" for symbol in expected)\nassert all(r[symbol]["disposition"]=="REVIEWED_CLASSIFICATION" for symbol in expected)
+assert all(r[s]["taxonomy_confidence"] is None for s in expected)
+assert all(p[symbol]["proposal_type"]=="CLASSIFICATION" for symbol in expected)
+assert all(r[symbol]["disposition"]=="REVIEWED_CLASSIFICATION" for symbol in expected)
 assert t2["canonical_registry_mutation"] is False
 assert t3["canonical_registry_mutation"] is False
 assert t2["decision_authority"]=="NONE"
