@@ -208,8 +208,15 @@ assert t3["counts"]["unreviewed_proposals"]==0
 assert all(p[s]["canonical_write"] is False for s in expected)
 assert all(r[s]["canonical_write"] is False for s in expected)
 assert all(r[s]["taxonomy_confidence"] is None for s in expected)
-assert all(p[symbol]["proposal_type"]=="CLASSIFICATION" for symbol in expected)
-assert all(r[symbol]["disposition"]=="REVIEWED_CLASSIFICATION" for symbol in expected)
+exclusions={"AGPUBUSDT","CYPHBUSDT"}
+classifications=expected-exclusions
+for symbol in exclusions:
+    assert p[symbol]["proposal_type"]=="EXCLUSION"
+    assert r[symbol]["disposition"]=="REVIEWED_EXCLUSION"
+    assert r[symbol]["selected_exclusion_reason"]=="TOKENIZED_SECURITY_NON_CRYPTO_ROTATION"
+for symbol in classifications:
+    assert p[symbol]["proposal_type"]=="CLASSIFICATION"
+    assert r[symbol]["disposition"]=="REVIEWED_CLASSIFICATION"
 assert t2["canonical_registry_mutation"] is False
 assert t3["canonical_registry_mutation"] is False
 assert t2["decision_authority"]=="NONE"
