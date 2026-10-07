@@ -1,3 +1,13 @@
+## 2026-10-07 — Canonical Lane / unpromoted Profile decoupling candidate
+
+- Fixed a Phase-6 evidence authority regression where an unresolved research Profile could erase an already-resolved canonical FAST/MEDIUM/SWING Lane.
+- Preserved fail-closed `NO_REVIEWABLE_MATCH`, owner conflict, stale/future identity, FAST Strength isolation, and MEDIUM/SWING native-HTF compatibility.
+- Added `strategy_profile_status=RESOLVED_RESEARCH|UNRESOLVED_RESEARCH`; Strategy/Profile remain annotation-only and are not promoted.
+- Evidence schema advances from 1.5.0 to 1.6.0.
+- Focused regression: 69/69 PASS.
+- Broader candidate: 191 PASS / 3 baseline failures; exact main baseline: 186 PASS / the same 3 failures; novel failures = 0.
+- No runtime deployment, READY/PAPER/Telegram/BE mutation, threshold change, or LIVE-order change in this candidate.
+
 ## 2026-10-07 — Global Taxonomy V2 T7 confidence + provenance audit
 
 - Added deterministic T7 confidence/provenance audit and CLI.
