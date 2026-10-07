@@ -2571,3 +2571,46 @@ rather than READY.
 
 FAST bypasses Parent/Timing admission. Already-emitted Canonical READY remains
 immutable and is not revoked by later Parent/Timing changes.
+
+
+## SPOT_V4_PR916_S5_REENTRY_NEGATIVE_CONTROLS_V1 — 2026-10-07
+
+Status: CANONICAL CANDIDATE / NOT DEPLOYED
+
+S5 hardens the S4 MEDIUM/SWING admission boundary against inconsistent or stale
+re-entry state without changing the trading policy.
+
+ADMISSION_MODEL              = SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1
+SCHEMA_BEFORE                = 1.0.0
+SCHEMA_AFTER                 = 1.1.0
+STALE_FAILED_GENERATION      = REJECT
+FRESH_GENERATION_REQUIRED    = REJECT
+TERMINAL_PARENT              = REJECT_REQUIRE_NEW_THESIS
+FRESH_CHILD_NEW_GENERATION   = ALLOW_IF_EXACT_PARENT_AND_TIMING_PASS
+TIMING_WAIT_PROVENANCE       = PRESERVE
+FAST_CHANGE                  = NO
+TARGET_EXIT_POLICY_CHANGE    = NO
+REGIME_ROOM_CHANGE           = NO
+STRATEGY_PROFILE_CHANGE      = NO
+PAPER_SETTLEMENT_CHANGE      = NO
+TELEGRAM_CHANGE              = NO
+BE_CHANGE                    = NO
+LIVE_ORDER_CHANGE            = NO
+
+Defense-in-depth applies even if a malformed producer row simultaneously claims
+canonical_parent_eligible=true. Admission independently rejects the current
+child when its generation equals the recorded failed execution generation.
+
+An ALICE-style fresh G2 remains eligible when:
+
+failed generation = G1
+current generation = G2
+parent thesis_id unchanged
+parent ACTIVE
+fresh_generation_required = false
+canonical_parent_eligible = true
+Lane Timing exact/open for G2
+
+An LSK-style terminal parent remains ineligible and requires a new thesis.
+PHA/RLC timing waits remain child-entry waits and do not terminate a healthy
+parent thesis.

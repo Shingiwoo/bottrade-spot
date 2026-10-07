@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 PARENT_MODEL = "SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1"
 PARENT_AUTHORITY = "CANONICAL_MEDIUM_SWING_PARENT_THESIS"
@@ -231,20 +231,48 @@ def evaluate_admission(
             "reason_code": "PARENT_THESIS_IDENTITY_MISMATCH",
             "identity": None,
         }
-    if str(parent.get("thesis_state") or "") != "ACTIVE":
+    parent_thesis_state = str(parent.get("thesis_state") or "")
+    if parent_thesis_state == "INVALID" or parent.get("new_thesis_required") is True:
+        return {
+            "required": True,
+            "eligible": False,
+            "status": "WAIT_PARENT_THESIS_DEPENDENCY",
+            "reason_code": "PARENT_THESIS_TERMINAL_NEW_THESIS_REQUIRED",
+            "dependency_state": parent_thesis_state or None,
+            "identity": None,
+        }
+    if parent_thesis_state != "ACTIVE":
         return {
             "required": True,
             "eligible": False,
             "status": "WAIT_PARENT_THESIS_DEPENDENCY",
             "reason_code": "PARENT_THESIS_NOT_ACTIVE",
+            "dependency_state": parent_thesis_state or None,
             "identity": None,
         }
-    if (
-        parent.get("canonical_parent_eligible") is not True
-        or parent.get("fresh_generation_required") is True
-        or parent.get("stale_generation_reuse_blocked") is True
-        or parent.get("new_thesis_required") is True
+
+    failed_gid = str(parent.get("execution_failed_generation_id") or "")
+    if parent.get("stale_generation_reuse_blocked") is True or (
+        failed_gid and failed_gid == gid
     ):
+        return {
+            "required": True,
+            "eligible": False,
+            "status": "WAIT_PARENT_THESIS_DEPENDENCY",
+            "reason_code": "STALE_EXECUTION_GENERATION_REUSE_FORBIDDEN",
+            "failed_generation_id": failed_gid or None,
+            "identity": None,
+        }
+    if parent.get("fresh_generation_required") is True:
+        return {
+            "required": True,
+            "eligible": False,
+            "status": "WAIT_PARENT_THESIS_DEPENDENCY",
+            "reason_code": "FRESH_GENERATION_REQUIRED_FOR_REENTRY",
+            "failed_generation_id": failed_gid or None,
+            "identity": None,
+        }
+    if parent.get("canonical_parent_eligible") is not True:
         return {
             "required": True,
             "eligible": False,
@@ -297,8 +325,14 @@ def evaluate_admission(
             "reason_code": "LANE_ENTRY_TIMING_IDENTITY_MISMATCH",
             "identity": None,
         }
+    current_timing_status = str(timing.get("timing_status") or "")
+    timing_reason_codes = [
+        str(value)
+        for value in (timing.get("reason_codes") or [])
+        if value
+    ]
     if (
-        str(timing.get("timing_status") or "") != "ENTRY_TIMING_READY"
+        current_timing_status != "ENTRY_TIMING_READY"
         or timing.get("entry_window_open") is not True
         or timing.get("canonical_timing_eligible") is not True
     ):
@@ -307,6 +341,8 @@ def evaluate_admission(
             "eligible": False,
             "status": "WAIT_LANE_ENTRY_TIMING_DEPENDENCY",
             "reason_code": "LANE_ENTRY_TIMING_NOT_OPEN",
+            "dependency_state": current_timing_status or None,
+            "dependency_reason_codes": timing_reason_codes,
             "identity": None,
         }
 

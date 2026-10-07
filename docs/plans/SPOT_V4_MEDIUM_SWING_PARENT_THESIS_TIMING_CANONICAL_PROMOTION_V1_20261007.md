@@ -1191,3 +1191,94 @@ LSK terminal parent failure
 RLC/PHA bad timing remains WAIT
 stale generation reuse forbidden
 ~~~
+
+
+---
+
+## S5 execution record — 2026-10-07
+
+FINAL_STATUS=PASS_S5_REENTRY_LIFECYCLE_NEGATIVE_CONTROLS
+RUNTIME_DEPLOYED=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+
+### Admission hardening
+
+SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1:
+
+schema 1.0.0 -> 1.1.0
+
+S5 adds defense-in-depth for re-entry lineage:
+
+current generation == execution_failed_generation
+-> STALE_EXECUTION_GENERATION_REUSE_FORBIDDEN
+
+fresh_generation_required == true
+-> FRESH_GENERATION_REQUIRED_FOR_REENTRY
+
+parent INVALID or new_thesis_required == true
+-> PARENT_THESIS_TERMINAL_NEW_THESIS_REQUIRED
+
+These checks are independent of canonical_parent_eligible, so an internally
+inconsistent producer row cannot reopen a stale child.
+
+### ALICE control
+
+G1 failed
+parent thesis survives
+execution_failed_generation_id = G1
+
+G2 fresh + exact
+same thesis_id
+parent ACTIVE
+timing open
+-> Phase7 candidate
+-> Phase8 first READY allowed
+
+Stale G1 reuse remains forbidden.
+
+### LSK control
+
+later lane-native HTF failure
+-> parent INVALID
+-> new_thesis_required = true
+-> old parent cannot admit any child
+
+### PHA / RLC controls
+
+PHA -> WAIT_15M_RESET
+RLC -> WAIT_5M_MICRO_EXECUTION
+
+Both remain admission WAIT. The admission artifact now preserves the upstream
+timing dependency_state and dependency_reason_codes, including the RLC
+5M_EXPLICIT_BEARISH_STRUCTURE_BLOCKS_CHILD_NOT_PARENT boundary.
+
+### Validation
+
+Focused S5 controls:
+6 PASS / 0 FAIL
+
+Plain Parent/Timing/Admission/S9 regression:
+64 PASS / 0 FAIL
+
+Broad executable differential:
+108 PASS
+3 known baseline FAIL
+0 skipped
+NOVEL_S5_FAILURES = 0
+
+The three known failures are unchanged Phase-7 target-count expectation debt
+already present before S4/S5. S5 does not modify target-ladder policy.
+
+### Next bounded session
+
+S6 = full causal replay + regression
+- MEDIUM controls
+- PR717 SWING cohort
+- RLC/PHA/ALICE/LSK
+- FAST controls
+- future leakage = 0
+- no unexplained all-WAIT collapse
+- #865 behavior preserved

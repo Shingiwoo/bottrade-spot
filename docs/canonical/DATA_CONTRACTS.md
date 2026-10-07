@@ -2932,3 +2932,30 @@ Lane Entry Timing:
 Missing, stale, future, duplicate, mismatched, or noncanonical producer state
 cannot authorize MEDIUM/SWING plan admission. FAST does not consume this
 dependency.
+
+
+## PR #916 S5 re-entry negative-control semantics
+
+The MEDIUM/SWING admission contract applies independent defensive checks on
+re-entry lineage.
+
+Rejected parent/admission states include:
+
+generation_id == execution_failed_generation_id
+-> STALE_EXECUTION_GENERATION_REUSE_FORBIDDEN
+
+fresh_generation_required = true
+-> FRESH_GENERATION_REQUIRED_FOR_REENTRY
+
+thesis_state = INVALID
+or new_thesis_required = true
+-> PARENT_THESIS_TERMINAL_NEW_THESIS_REQUIRED
+
+A prior failed generation does not permanently block the surviving thesis. A
+different exact fresh generation may be admitted when the Parent Thesis and Lane
+Timing producers both revalidate it.
+
+When Lane Timing is not open, the admission artifact preserves dependency_state
+and dependency_reason_codes so controls such as WAIT_15M_RESET and
+WAIT_5M_MICRO_EXECUTION remain auditable at the Phase-7/Phase-8 boundary instead
+of collapsing into an unattributed generic wait.

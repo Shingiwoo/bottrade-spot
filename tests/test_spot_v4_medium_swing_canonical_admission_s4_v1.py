@@ -350,3 +350,135 @@ def test_disconnected_parent_consumer_gate_fails_closed():
     row = target["contexts"][0]
     assert row["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
     assert row["reason_codes"] == ["PARENT_CONSUMER_GATE_NOT_CONNECTED"]
+
+
+def test_s5_alice_failed_generation_reuse_is_forbidden_even_if_parent_flag_is_malformed():
+    parent = _parent_state("SWING")
+    row = parent["contexts"][0]
+    row["execution_failed_generation_id"] = "UG-2"
+    row["canonical_parent_eligible"] = True
+    row["fresh_generation_required"] = False
+    row["stale_generation_reuse_blocked"] = False
+
+    target = _phase7(
+        "SWING",
+        parent=parent,
+        timing=_timing_state("SWING"),
+    )
+    item = target["contexts"][0]
+
+    assert item["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
+    assert item["reason_codes"] == ["STALE_EXECUTION_GENERATION_REUSE_FORBIDDEN"]
+    assert item["canonical_admission"]["failed_generation_id"] == "UG-2"
+
+
+def test_s5_alice_fresh_g2_reentry_keeps_parent_thesis_and_can_reach_ready():
+    parent = _parent_state("SWING")
+    row = parent["contexts"][0]
+    row["execution_failed_generation_id"] = "UG-1"
+    row["last_execution_generation_id"] = "UG-2"
+    row["successful_reentry_count"] = 1
+    row["canonical_parent_eligible"] = True
+    row["fresh_generation_required"] = False
+    row["stale_generation_reuse_blocked"] = False
+
+    timing = _timing_state("SWING")
+    target = _phase7("SWING", parent=parent, timing=timing)
+    phase7 = target["contexts"][0]
+
+    assert phase7["target_exit_status"] == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    assert phase7["canonical_admission"]["eligible"] is True
+    assert phase7["canonical_admission"]["identity"]["generation_id"] == "UG-2"
+    assert phase7["canonical_admission"]["identity"]["parent_thesis_id"] == "TH-1"
+
+    ready = _phase8(target, "SWING", parent=parent, timing=timing)
+    item = ready["contexts"][0]
+    assert item["plan_status"] == "CANONICAL_READY"
+    assert item["plan"]["canonical_admission"]["identity"]["generation_id"] == "UG-2"
+    assert item["plan"]["canonical_admission"]["identity"]["parent_thesis_id"] == "TH-1"
+
+
+def test_s5_fresh_generation_required_state_cannot_admit_same_child():
+    parent = _parent_state("MEDIUM")
+    row = parent["contexts"][0]
+    row["execution_failed_generation_id"] = "UG-1"
+    row["fresh_generation_required"] = True
+    row["canonical_parent_eligible"] = True
+
+    target = _phase7(
+        "MEDIUM",
+        parent=parent,
+        timing=_timing_state("MEDIUM"),
+    )
+    item = target["contexts"][0]
+
+    assert item["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
+    assert item["reason_codes"] == ["FRESH_GENERATION_REQUIRED_FOR_REENTRY"]
+    assert item["canonical_admission"]["failed_generation_id"] == "UG-1"
+
+
+def test_s5_lsk_terminal_parent_requires_new_thesis_and_blocks_admission():
+    parent = _parent_state("SWING", state="INVALID", eligible=False)
+    row = parent["contexts"][0]
+    row["new_thesis_required"] = True
+    row["canonical_parent_eligible"] = False
+
+    target = _phase7(
+        "SWING",
+        parent=parent,
+        timing=_timing_state("SWING"),
+    )
+    item = target["contexts"][0]
+
+    assert item["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
+    assert item["reason_codes"] == ["PARENT_THESIS_TERMINAL_NEW_THESIS_REQUIRED"]
+    assert item["canonical_admission"]["dependency_state"] == "INVALID"
+
+
+def test_s5_pha_15m_reset_remains_wait_and_preserves_timing_reason():
+    timing = _timing_state("SWING", ready=False)
+    row = timing["contexts"][0]
+    row["timing_status"] = "WAIT_15M_RESET"
+    row["reason_codes"] = ["15M_STRUCTURE_RESET_REQUIRED"]
+
+    target = _phase7(
+        "SWING",
+        parent=_parent_state("SWING"),
+        timing=timing,
+    )
+    item = target["contexts"][0]
+
+    assert item["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
+    assert item["reason_codes"] == ["LANE_ENTRY_TIMING_NOT_OPEN"]
+    assert item["canonical_admission"]["dependency_state"] == "WAIT_15M_RESET"
+    assert item["canonical_admission"]["dependency_reason_codes"] == [
+        "15M_STRUCTURE_RESET_REQUIRED"
+    ]
+
+
+def test_s5_rlc_5m_opposition_blocks_child_not_parent_and_preserves_reason():
+    parent = _parent_state("SWING")
+    timing = _timing_state("SWING", ready=False)
+    row = timing["contexts"][0]
+    row["timing_status"] = "WAIT_5M_MICRO_EXECUTION"
+    row["reason_codes"] = [
+        "5M_EXPLICIT_BEARISH_STRUCTURE_BLOCKS_CHILD_NOT_PARENT",
+        "WAIT_COOLING",
+    ]
+
+    target = _phase7(
+        "SWING",
+        parent=parent,
+        timing=timing,
+    )
+    item = target["contexts"][0]
+
+    assert parent["contexts"][0]["thesis_state"] == "ACTIVE"
+    assert parent["contexts"][0]["canonical_parent_eligible"] is True
+    assert item["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
+    assert item["reason_codes"] == ["LANE_ENTRY_TIMING_NOT_OPEN"]
+    assert item["canonical_admission"]["dependency_state"] == "WAIT_5M_MICRO_EXECUTION"
+    assert item["canonical_admission"]["dependency_reason_codes"] == [
+        "5M_EXPLICIT_BEARISH_STRUCTURE_BLOCKS_CHILD_NOT_PARENT",
+        "WAIT_COOLING",
+    ]

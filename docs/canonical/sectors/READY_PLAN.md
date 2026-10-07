@@ -157,3 +157,26 @@ The immutability rule remains stronger after emission: an already-emitted
 CANONICAL_READY is returned from the immutable registry before new upstream
 admission checks. Later Parent/Timing changes cannot rewrite or revoke that
 historical READY artifact.
+
+
+## PR #916 S5 re-entry lineage guard — 2026-10-07
+
+Before first MEDIUM/SWING READY, the admission dependency additionally verifies
+that the current generation is not the execution-failed generation recorded by
+the Parent Thesis.
+
+G1 execution fails
++ parent thesis survives
+-> G1 cannot become READY again
+
+fresh exact G2
++ same healthy parent thesis
++ current timing open
+-> G2 may proceed to first READY
+
+A terminal Parent Thesis (INVALID / new_thesis_required=true) cannot be re-entered
+by attaching a fresh child to the old thesis ID. A genuinely new thesis lifecycle
+is required.
+
+This guard is pre-READY only. Existing immutable READY registry semantics remain
+unchanged.
