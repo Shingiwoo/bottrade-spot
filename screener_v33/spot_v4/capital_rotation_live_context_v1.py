@@ -16,7 +16,9 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import clamp, percentile_map
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
+RS_SOURCE_MAX_AGE_SECONDS = 900.0
+RS_SEMANTICS = "COIN_RETURN_MINUS_BTC_RETURN_1H_PCT_POINTS"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -88,9 +90,111 @@ def _volume_raw(
     return sum(w * float(v) for w, v in available) / denom
 
 
-def _live_rs_raw(sonar: Mapping[str, Any]) -> float | None:
-    features = _map(sonar.get("features"))
-    return _num(features.get("rs_1h_vs_btc_pct"))
+def _rs_source_row(
+    row: Mapping[str, Any] | None,
+    *,
+    source_model: Any,
+    source_schema_version: Any,
+    now: datetime,
+) -> dict[str, Any]:
+    base = {
+        "status": "MISSING",
+        "value": None,
+        "source_model": source_model,
+        "source_schema_version": source_schema_version,
+        "opportunity_id": None,
+        "market_context_id": None,
+        "observed_at": None,
+        "market_data_as_of": None,
+        "coin_closed_bar_cutoff_at": None,
+        "btc_closed_bar_cutoff_at": None,
+        "age_seconds": None,
+        "semantics": RS_SEMANTICS,
+    }
+    if not row:
+        return base
+
+    base["opportunity_id"] = row.get("opportunity_id")
+    base["market_context_id"] = row.get("market_context_id")
+    base["observed_at"] = row.get("observed_at")
+    base["market_data_as_of"] = row.get("market_data_as_of")
+    cutoffs = _map(row.get("source_cutoffs"))
+    base["coin_closed_bar_cutoff_at"] = cutoffs.get("coin_closed_bar_cutoff_at")
+    base["btc_closed_bar_cutoff_at"] = cutoffs.get("btc_closed_bar_cutoff_at")
+
+    observed_at = _dt(row.get("observed_at"))
+    market_data_as_of = _dt(row.get("market_data_as_of"))
+    if observed_at is None or market_data_as_of is None:
+        base["status"] = "TIMESTAMP_INVALID"
+        return base
+    if observed_at > now or market_data_as_of > now:
+        base["status"] = "FUTURE_REJECTED"
+        return base
+
+    age = max(0.0, (now - market_data_as_of).total_seconds())
+    base["age_seconds"] = age
+    if age > RS_SOURCE_MAX_AGE_SECONDS:
+        base["status"] = "STALE_REJECTED"
+        return base
+    if row.get("causal_boundary_verified") is not True:
+        base["status"] = "CAUSAL_BOUNDARY_UNVERIFIED"
+        return base
+
+    for key in ("coin_closed_bar_cutoff_at", "btc_closed_bar_cutoff_at"):
+        stamp = _dt(base[key])
+        if stamp is None:
+            base["status"] = f"{key.upper()}_INVALID"
+            return base
+        if stamp > market_data_as_of or stamp > now:
+            base["status"] = "FUTURE_CUTOFF_REJECTED"
+            return base
+
+    strength = _map(row.get("relative_strength"))
+    value = _num(strength.get("coin_vs_btc_1h_pct_points"))
+    if value is None:
+        base["status"] = "RS_VALUE_MISSING"
+        return base
+
+    base["status"] = "AVAILABLE"
+    base["value"] = value
+    return base
+
+
+def _index_rs_sources(
+    payload: Mapping[str, Any],
+    *,
+    now: datetime,
+) -> dict[str, dict[str, Any]]:
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    for row in payload.get("contexts") or []:
+        if not isinstance(row, Mapping):
+            continue
+        symbol = str(row.get("symbol") or "").upper().strip()
+        if symbol:
+            grouped.setdefault(symbol, []).append(row)
+
+    result: dict[str, dict[str, Any]] = {}
+    for symbol, rows in grouped.items():
+        evaluated = [
+            _rs_source_row(
+                row,
+                source_model=payload.get("model"),
+                source_schema_version=payload.get("schema_version"),
+                now=now,
+            )
+            for row in rows
+        ]
+        available = [item for item in evaluated if item["status"] == "AVAILABLE"]
+        pool = available or evaluated
+        pool.sort(
+            key=lambda item: (
+                _dt(item.get("observed_at")) or datetime.min.replace(tzinfo=UTC),
+                str(item.get("opportunity_id") or ""),
+            ),
+            reverse=True,
+        )
+        result[symbol] = pool[0]
+    return result
 
 
 def _price_persistence_raw(micro: Mapping[str, Any]) -> float | None:
@@ -229,13 +333,16 @@ def build_live_context(
     unified_sonar: Mapping[str, Any],
     micro_sonar: Mapping[str, Any],
     major_mover: Mapping[str, Any],
+    unified_market_context: Mapping[str, Any] | None = None,
     evaluated_at: datetime | None = None,
 ) -> dict[str, Any]:
     now = (evaluated_at or datetime.now(UTC)).astimezone(UTC)
     sonar_idx = _index(unified_sonar)
     micro_idx = _index(micro_sonar)
     precursor_idx = _index(major_mover)
-    symbols = sorted(set(sonar_idx) | set(micro_idx) | set(precursor_idx))
+    market_context = unified_market_context or {}
+    rs_sources = _index_rs_sources(market_context, now=now)
+    symbols = sorted(set(sonar_idx) | set(micro_idx) | set(precursor_idx) | set(rs_sources))
 
     rank_raw = {}
     volume_raw = {}
@@ -249,7 +356,7 @@ def build_live_context(
         precursor = precursor_idx.get(symbol) or {}
         rank_raw[symbol] = _rank_raw(sonar, micro)
         volume_raw[symbol] = _volume_raw(sonar, micro, precursor)
-        live_rs_raw[symbol] = _live_rs_raw(sonar)
+        live_rs_raw[symbol] = (rs_sources.get(symbol) or {}).get("value")
         persistence_raw[symbol] = _price_persistence_raw(micro)
         reservoir_raw[symbol] = _reservoir_raw(precursor)
         oi_impulse_raw[symbol] = _oi_impulse_raw(precursor)
@@ -268,6 +375,12 @@ def build_live_context(
         precursor = precursor_idx.get(symbol) or {}
         structure_score, trigger_accepted = _structure_trigger_score(sonar, precursor)
         buy_score = _buy_flow_raw(sonar, precursor)
+        rs_source = rs_sources.get(symbol) or _rs_source_row(
+            None,
+            source_model=market_context.get("model"),
+            source_schema_version=market_context.get("schema_version"),
+            now=now,
+        )
         # Freshness must follow per-symbol evidence timestamps, not producer
         # evaluation timestamps. A producer can refresh an empty/unchanged row.
         age = _age_seconds(
@@ -279,6 +392,7 @@ def build_live_context(
             "symbol": symbol,
             "age_seconds": age,
             "live_rs_score": live_rs_score.get(symbol),
+            "live_rs_1h_pct_points": rs_source.get("value"),
             "rank_velocity_score": rank_score.get(symbol),
             "volume_acceleration_score": volume_score.get(symbol),
             "oi_impulse_score": oi_impulse_score.get(symbol),
@@ -308,6 +422,19 @@ def build_live_context(
                 "unified_sonar_evaluated_at": unified_sonar.get("evaluated_at"),
                 "micro_sonar_evaluated_at": micro_sonar.get("evaluated_at"),
                 "major_mover_evaluated_at": major_mover.get("evaluated_at"),
+                "rs_source_model": rs_source.get("source_model"),
+                "rs_source_schema_version": rs_source.get("source_schema_version"),
+                "rs_source_status": rs_source.get("status"),
+                "rs_source_opportunity_id": rs_source.get("opportunity_id"),
+                "rs_source_market_context_id": rs_source.get("market_context_id"),
+                "rs_observed_at": rs_source.get("observed_at"),
+                "rs_market_data_as_of": rs_source.get("market_data_as_of"),
+                "rs_coin_closed_bar_cutoff_at": rs_source.get("coin_closed_bar_cutoff_at"),
+                "rs_btc_closed_bar_cutoff_at": rs_source.get("btc_closed_bar_cutoff_at"),
+                "rs_source_age_seconds": rs_source.get("age_seconds"),
+                "rs_source_max_age_seconds": RS_SOURCE_MAX_AGE_SECONDS,
+                "rs_semantics": rs_source.get("semantics"),
+                "rs_value_1h_pct_points": rs_source.get("value"),
             },
             "decision_authority": DECISION_AUTHORITY,
             "execution_effect": EXECUTION_EFFECT,
@@ -321,8 +448,26 @@ def build_live_context(
             "unified_sonar": unified_sonar.get("model"),
             "micro_sonar": micro_sonar.get("model"),
             "major_mover": major_mover.get("model"),
+            "unified_market_context": market_context.get("model"),
         },
         "symbol_count": len(rows),
+        "rs_source_counts": {
+            status: sum(
+                1
+                for row in rows.values()
+                if str(_map(row.get("source_provenance")).get("rs_source_status") or "MISSING")
+                == status
+            )
+            for status in sorted(
+                {
+                    str(
+                        _map(row.get("source_provenance")).get("rs_source_status")
+                        or "MISSING"
+                    )
+                    for row in rows.values()
+                }
+            )
+        },
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "fast_qualification_used_for_scoring": False,

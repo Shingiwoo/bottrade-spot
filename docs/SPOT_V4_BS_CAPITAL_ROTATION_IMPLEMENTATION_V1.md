@@ -183,6 +183,37 @@ percentile_rank(RS_ACCEL_RAW) × 100
 
 Live RS slope is separate and belongs to IGNITION_NOW.
 
+### A2 live RS source contract
+
+For the current 1H live RS component, Capital Rotation reuses the existing
+SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 causal market-context output. It does not
+recalculate coin/BTC returns inside Capital Rotation and does not use Futures
+as a runtime dependency.
+
+~~~text
+Unified Market Context
+  relative_strength.coin_vs_btc_1h_pct_points
+        ↓
+Capital Rotation live context
+  live_rs_1h_pct_points
+        ↓
+percentile normalization
+        ↓
+live_rs_score
+~~~
+
+A row is admissible only when the Unified Market Context source is causal,
+not future-dated, both coin/BTC closed-bar cutoffs are valid, and
+market_data_as_of is no older than the existing Capital Rotation stale-live
+boundary of 900 seconds. Missing, stale, future, unverified, or invalid source
+data remains explicit null; there is no zero fill and no rank/24H proxy.
+
+Field-level provenance records the source model/schema, opportunity/context
+identity, observed/data-as-of timestamps, coin/BTC closed-bar cutoffs, age,
+semantics, and the raw 1H RS value.
+
+A3 is responsible for exposing the broader live multi-horizon RS projection.
+
 ---
 
 ## 6. Sector breadth
