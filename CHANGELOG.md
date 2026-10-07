@@ -1,3 +1,13 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 48
+
+- Added sourced taxonomy evidence for 1000SATS, ACT, BARD, MEGA, XPL, ESP, ORDI, and ZKC.
+- 1000SATS keeps SATS multiplier semantics; ACT remains MEME-only because AI-compute is not inferred from naming; ORDI is classified from direct BRC-20/Bitcoin evidence.
+- Source cumulative preview: 385 T2 proposals / 385 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 95.06172839506173%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 348 PASS / 1 SKIP; bash syntax PASS.
+- Batch 48 cutover is fail-closed on exact Batch 47 state 377/377; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 47
 
 - Added sourced taxonomy evidence for 1000CAT, 1000CHEEMS, BANANAS31, MUBARAK, TST, GIGGLE, MARSCOIN, and BROCCOLI714.
