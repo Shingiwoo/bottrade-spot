@@ -13,15 +13,24 @@ def main() -> int:
     ap.add_argument("--t3",required=True)
     ap.add_argument("--sector-framework",required=True)
     ap.add_argument("--anchor-policy",required=True)
+    ap.add_argument("--legacy-canonical-reviews")
     ap.add_argument("--output-dir",required=True)
     args=ap.parse_args()
 
     load=lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
+    legacy_rows=[]
+    if args.legacy_canonical_reviews:
+        legacy_rows=[
+            json.loads(line)
+            for line in Path(args.legacy_canonical_reviews).read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
     payload=build_t45_canonical_registry(
         t1=load(args.t1),
         t3=load(args.t3),
         sector_framework=load(args.sector_framework),
         anchor_policy=load(args.anchor_policy),
+        legacy_review_rows=legacy_rows,
     )
     out=Path(args.output_dir)
     write_t45_outputs(payload,out)
