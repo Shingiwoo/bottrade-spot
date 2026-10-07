@@ -1,3 +1,63 @@
+## 2026-10-07 — Global Taxonomy V2 T7 confidence + provenance audit
+
+- Added deterministic T7 confidence/provenance audit and CLI.
+- Confidence grades are source-authority based: direct first-party technical sources HIGH; official project website/exchange/ecosystem sources MEDIUM; official social-only evidence LOW; unknown source types fail closed.
+- Real 405-symbol audit: HIGH 277, MEDIUM 127, LOW 1; HIGH+MEDIUM 99.75308641975309%; LOW 0.24691358024691357%.
+- Confidence coverage and provenance completeness are both 100%; provenance failures 0.
+- DOGS remains LOW because its canonical evidence is official project social/community material; no metric-driven confidence inflation was applied.
+- T3 evidence SHA256 values are recomputed and linked back to accepted evidence; legacy-review hashes, reviewer metadata, ETH policy override, and BTC external-anchor policy are also audited.
+- BTC external anchor audits HIGH through canonical project policy; ETH policy override is explicitly provenance-audited.
+- Validation: T7 targeted 14 PASS; full Capital Rotation + Global Taxonomy 389 PASS / 1 SKIP.
+- taxonomy_exhaustive remains false pending T8 historical replay and T9 negative controls.
+- No production runtime, READY, PAPER, Telegram, BE, live-order, or scheduler mutation.
+
+## 2026-10-07 — Global Taxonomy V2 T6 breadth / no-double-count safeguards
+
+- Added T6 canonical primary-only breadth adapter and preview CLI.
+- Secondary sectors remain context-only and are never inserted into the breadth / leader-density denominator.
+- Added fail-closed guards for excluded-symbol overlap, active/external anchor overlap, and duplicate primary membership.
+- Sector-map coverage denominator now uses rotation-eligible active symbols rather than all active symbols when explicit exclusions are provided.
+- Corrected non-exhaustive coverage state: zero unclassified + exhaustive=false now reports COMPLETE_COVERAGE_AUDIT_PENDING, not PARTIAL_EXPLICIT_UNCLASSIFIED.
+- Real 405-symbol preview: 390 eligible/classified, 15 excluded, 0 unclassified, coverage 100%, primary double-count 0, 335 secondary context assignments with zero denominator effect.
+- BTC_CORE remains empty in follower breadth because BTC is an external ANCHOR_ONLY RS benchmark.
+- Validation: targeted 15 PASS; full Capital Rotation + Global Taxonomy 375 PASS / 1 SKIP.
+- taxonomy_exhaustive remains false; decision authority NONE; execution effect NONE; runtime unchanged.
+
+## 2026-10-07 — Global Taxonomy V2 T4/T5 canonical closure
+
+- Reviewed the eight legacy-only taxonomy symbols from first-party evidence instead of copying legacy primary labels: GTC, KMNO, NIGHT, NIL, SENT, VTHO, WLD, ZAMA.
+- Added a guarded one-time legacy canonical review path that only accepts active T1 LEGACY_CARRIED_FORWARD symbols with no T3 review; T3 overlaps, non-legacy rows, unknown sectors, OTHER, duplicates, and missing provenance fail closed.
+- Final canonical preview: 390 classified + 15 explicitly excluded = 405/405 resolved; pending canonical review 0; universe-resolution coverage 100%; taxonomy-classification coverage 100%.
+- BTC remains separate BTC_CORE / ANCHOR_ONLY RS benchmark; ETH remains L1_SMART_CONTRACT + STAKING_RESTAKING sector leader.
+- taxonomy_confidence remains unassessed pending T7; taxonomy_exhaustive remains false pending T6-T9 validation.
+- Validation: T45 targeted 8 PASS; full Capital Rotation + Global Taxonomy 367 PASS / 1 SKIP.
+- Production runtime remains unchanged at 297/297; no READY/PAPER/Telegram/BE/LIVE/scheduler mutation.
+
+## 2026-10-07 — Global Taxonomy V2 T4/T5 canonical foundation
+
+- Added source-only T4/T5 canonical registry builder and canonical BTC/ETH anchor policy.
+- Extended taxonomy framework with BTC_CORE and L1_SMART_CONTRACT; OTHER remains prohibited.
+- BTC is represented as external MARKET_ANCHOR_RS_BENCHMARK / ANCHOR_ONLY because Capital Rotation memory intentionally excludes BTC follower rows and uses BTC as RS benchmark.
+- ETH canonical semantics are L1_SMART_CONTRACT + STAKING_RESTAKING with MARKET_ANCHOR_SECTOR_LEADER role.
+- Canonical preview from frozen T1 + all 397 T3 reviews: 382 classified, 15 explicitly excluded, 8 pending canonical review, 397 resolved / 405 = 98.0246913580247%.
+- Eight legacy-only symbols remain fail-visible rather than copied into canonical taxonomy without review: GTC, KMNO, NIGHT, NIL, SENT, VTHO, WLD, ZAMA.
+- taxonomy_confidence remains null / PENDING_T7_AUDIT; taxonomy_exhaustive remains false.
+- Validation: targeted 22 PASS; full Capital Rotation + Global Taxonomy 363 PASS / 1 SKIP.
+- Runtime production remains unchanged; decision authority NONE and execution effect NONE.
+
+## 2026-10-07 — Global Taxonomy V2 final T2/T3 Batch 50 + cutover-chain repair
+
+- Resolved final T1-pending symbols BIO, FTT, KAT, and YB.
+- BIO maps to EXCHANGE_LAUNCHPAD_ECOSYSTEM; KAT to L1_L2_SCALING + DEFI + STAKING_RESTAKING; YB to DEFI; FTT is explicitly excluded as DEFUNCT_EXCHANGE_TOKEN_NO_ACTIVE_PROTOCOL.
+- Source cumulative state reaches 397 T2 proposals / 397 T3 reviews with rejects 0, ambiguous 0, unreviewed 0.
+- Frozen T1 PENDING_CLASSIFICATION set is fully covered: FINAL_PENDING_T2=0 and FINAL_PENDING_T3=0.
+- Proposal-evidence coverage is 98.0246913580247% of active universe because 33 active symbols were already resolved outside the T1 pending set; this is not an unresolved gap.
+- Repaired latent literal escaped-newline defects in exact-SHA cutover scripts Batch 43 through Batch 49; runtime was unaffected because production remains Batch 37.
+- Added regression preventing literal escaped Python newline sequences in Batch 43–50 cutover acceptance blocks.
+- Validation: targeted 19 PASS; full Capital Rotation + Global Taxonomy suite 359 PASS / 1 SKIP; Batch 43–50 bash syntax PASS.
+- T2/T3 source research is complete; next phase is T4/T5 canonicalization and exhaustive audited coverage.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 49
 
 - Added sourced taxonomy evidence for AGPUB, CYPHB, AT, A, GENIUS, GRAM, OPG, and CHIP.
