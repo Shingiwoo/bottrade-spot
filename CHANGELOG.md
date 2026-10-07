@@ -1,3 +1,13 @@
+## 2026-10-07 — READY starvation Session 7 causal replay
+
+- Added successor causal replay artifact binding the #865/#875/#916 frozen controls to the current Session-3..6 source without rewriting historical evidence.
+- Replay required outcomes: 11/11 PASS; future leakage 0; healthy-control collapse 0; unexplained all-WAIT collapse false.
+- ATOM healthy MEDIUM remains reachable; RLC/PHA WAITs remain preserved; NOM current-state resistance revalidation remains valid; ALICE fresh-generation lineage and LSK terminal-parent guards remain intact.
+- #942 temporary merge is conflict-free; Sonar Generation Request tests 11/11 PASS. Signal-Dev fixture errors reproduce without #942 and remain baseline test-harness debt.
+- Broad executable non-web Spot-V4 regression: 2943 PASS / 11 FAIL / 7 ERROR / 1 deselected; exact 11 FAIL + 7 ERROR reproduce on current main, so novel failures = 0.
+- Reconciled replay/core suite after latest-main drift: 243 PASS / 1 historical exact-hash test deselected.
+- Runtime remains undeployed; latest read-only READY owner reports duplicate_ready_owner=false and retroactive READY=0.
+
 ## 2026-10-07 — Phase 7/8 READY continuity hardening candidate
 
 - Confirmed Phase-7 Target/Exit research evidence is non-authoritative; canonical fallback remains TP1 >= max(4%,2R), Binance tick-normalized, with default Lane ladder and FULL_TP1_V1.
