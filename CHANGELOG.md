@@ -1,3 +1,16 @@
+## 2026-10-07 — Canonical READY starvation repair deployed
+
+- Merged PR #955 at exact SHA `bf9087f2cf2ade551f068e281afb580fdbfed131`.
+- Exact merged-SHA runtime-path gate: 186/186 PASS.
+- Deployed only Final Qualification Evidence, Final Qualification, and Canonical READY modules at a verified inactive/dead Unified-BS boundary; Python compile and component source/runtime parity 3/3 PASS.
+- First natural Unified-BS cycle succeeded with Evidence 1.6.0, Qualification 1.10.0, READY 2.6.0.
+- Natural funnel: 6 verified evidence rows, 1 qualified row, 1 Target/Exit complete row, 2 current CANONICAL_READY rows (CITYUSDT and OGNUSDT).
+- Safety: duplicate READY owner false, duplicate current READY identity/symbol 0, retroactive READY 0.
+- Signal Dev remained PAPER_ONLY and fail-closed; CITY/OGN were not admitted because existing FAST gate reported SONAR_DECISION_MISSING.
+- Runtime rollback bundle and receipt are stored under `research/sentinelx/deployments/SPOT_V4_READY_STARVATION_V1-bf9087f2-20261007T130402Z`.
+- Legacy global SOURCE_GIT_SHA was intentionally not rewritten because the global app manifest is not full-tree parity with the component deployment; exact provenance is the merged SHA plus explicit 3/3 component hashes.
+- No BE authority or LIVE-order change.
+
 ## 2026-10-07 — Capital Rotation candidate coin search
 
 - Added a client-side coin search field to Top Rotation Candidates.
