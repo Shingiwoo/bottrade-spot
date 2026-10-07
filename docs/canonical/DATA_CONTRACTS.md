@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.9**
+Version: **2.6.10**
 
 ## Identity
 
@@ -130,6 +130,53 @@ pending breadth effect = NONE
 The state returns to exhaustive only after the new active symbol receives
 reviewed canonical PRIMARY membership or an explicit exclusion with
 provenance.
+
+## Capital Rotation T10 taxonomy-consumer contract — 2026-10-07
+
+Capital Rotation shadow/UI must consume the final runtime T10 taxonomy:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/
+  research/spot_v4_global_taxonomy_v2/
+  t10/primary_breadth_taxonomy.json
+```
+
+The legacy static config
+`config/spot_v4_capital_rotation_sector_taxonomy_v1.json` is not the default
+runtime taxonomy after T10 promotion.
+
+Consumer output must preserve:
+
+```text
+taxonomy_declared_exhaustive
+taxonomy_exhaustive
+taxonomy_exhaustive_invalidated_by_unclassified
+taxonomy_coverage_state
+taxonomy_coverage_pct
+promotion_eligible
+promotion_blocked_reason
+```
+
+Effective exhaustive status is fail-closed:
+
+```text
+declared exhaustive TRUE
++ active unclassified count = 0
+→ effective exhaustive TRUE
+
+declared exhaustive TRUE
++ any active unclassified symbol
+→ effective exhaustive FALSE
+→ promotion_eligible FALSE
+```
+
+This is still research/UI context only:
+
+```text
+decision_authority = NONE
+execution_effect   = NONE
+READY/PAPER/Telegram/BE/live-order mutation = NO
+```
 
 ## Immutable BS plan minimum
 

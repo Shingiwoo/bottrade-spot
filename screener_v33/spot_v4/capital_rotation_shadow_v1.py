@@ -225,7 +225,17 @@ def build_shadow_snapshot(
             "health": dict(sorted(health_counts.items())),
             "downstream": dict(sorted(downstream_counts.items())),
         },
+        "taxonomy_declared_exhaustive": sector_map.get(
+            "taxonomy_declared_exhaustive"
+        ),
+        "taxonomy_exhaustive": sector_map.get("taxonomy_exhaustive"),
+        "taxonomy_exhaustive_invalidated_by_unclassified": sector_map.get(
+            "taxonomy_exhaustive_invalidated_by_unclassified"
+        ),
+        "taxonomy_coverage_state": sector_map.get("taxonomy_coverage_state"),
         "taxonomy_coverage_pct": sector_map.get("taxonomy_coverage_pct"),
+        "promotion_eligible": sector_map.get("promotion_eligible"),
+        "promotion_blocked_reason": sector_map.get("promotion_blocked_reason"),
         "sectors": sectors_sorted,
         "candidates": candidates,
         "unclassified_symbols": list(
@@ -245,7 +255,17 @@ def project_ui_files(snapshot: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
         "source": snapshot.get("source") or {},
         "authority": snapshot.get("authority") or {},
         "counts": snapshot.get("counts") or {},
+        "taxonomy_declared_exhaustive": snapshot.get(
+            "taxonomy_declared_exhaustive"
+        ),
+        "taxonomy_exhaustive": snapshot.get("taxonomy_exhaustive"),
+        "taxonomy_exhaustive_invalidated_by_unclassified": snapshot.get(
+            "taxonomy_exhaustive_invalidated_by_unclassified"
+        ),
+        "taxonomy_coverage_state": snapshot.get("taxonomy_coverage_state"),
         "taxonomy_coverage_pct": snapshot.get("taxonomy_coverage_pct"),
+        "promotion_eligible": snapshot.get("promotion_eligible"),
+        "promotion_blocked_reason": snapshot.get("promotion_blocked_reason"),
         "top_sectors": [
             {
                 "sector_id": row.get("sector_id"),
@@ -278,7 +298,11 @@ def project_ui_files(snapshot: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
         "schema_version": SCHEMA_VERSION,
         "evaluated_at": snapshot.get("evaluated_at"),
         "authority": snapshot.get("authority") or {},
+        "taxonomy_exhaustive": snapshot.get("taxonomy_exhaustive"),
+        "taxonomy_coverage_state": snapshot.get("taxonomy_coverage_state"),
         "taxonomy_coverage_pct": snapshot.get("taxonomy_coverage_pct"),
+        "promotion_eligible": snapshot.get("promotion_eligible"),
+        "promotion_blocked_reason": snapshot.get("promotion_blocked_reason"),
         "candidate_health": (snapshot.get("counts") or {}).get("health") or {},
         "source": snapshot.get("source") or {},
         "status": (
@@ -294,7 +318,17 @@ def project_ui_files(snapshot: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
             "model": "SPOT_V4_CAPITAL_ROTATION_UI_SECTOR_MAP_V1",
             "schema_version": SCHEMA_VERSION,
             "evaluated_at": snapshot.get("evaluated_at"),
+            "taxonomy_declared_exhaustive": snapshot.get(
+                "taxonomy_declared_exhaustive"
+            ),
+            "taxonomy_exhaustive": snapshot.get("taxonomy_exhaustive"),
+            "taxonomy_exhaustive_invalidated_by_unclassified": snapshot.get(
+                "taxonomy_exhaustive_invalidated_by_unclassified"
+            ),
+            "taxonomy_coverage_state": snapshot.get("taxonomy_coverage_state"),
             "taxonomy_coverage_pct": snapshot.get("taxonomy_coverage_pct"),
+            "promotion_eligible": snapshot.get("promotion_eligible"),
+            "promotion_blocked_reason": snapshot.get("promotion_blocked_reason"),
             "sectors": sectors,
             "unclassified_symbols": snapshot.get("unclassified_symbols") or [],
             "authority": snapshot.get("authority") or {},
