@@ -1,3 +1,13 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 43
+
+- Added first-party taxonomy evidence for MIRA, MET, FORM, TURTLE, PEOPLE, TUT, ALLO, and LA.
+- PEOPLE is explicitly proposed/reviewed as an exclusion because the official ConstitutionDAO project is wound down and no active protocol sector remains; no generic OTHER bucket is used.
+- Source cumulative preview: 345 T2 proposals / 345 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 85.18518518518519%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 323 PASS / 1 SKIP; bash syntax PASS.
+- Batch 43 cutover is fail-closed on exact Batch 42 state 337/337; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 42
 
 - Added first-party taxonomy evidence for AI, BB, BANK, EDEN, BMT, WIF, PNUT, and NEIRO.
