@@ -6004,3 +6004,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 261 broad CR/taxonomy tests (+1 skip), cutover syntax, and 257/257 runtime source preview.
 - Proposal-evidence coverage reaches 63.456790123456784%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 33 AI/scaling/RWA tranche
+
+- Added eight official-project-source T2/T3 proposals: 0G, AIGENSYN, COOKIE, ERA, FOGO, LUMIA, OPEN and PARTI.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Reconciled onto latest main after PR #916 MEDIUM/SWING parent-timing movement, then reran taxonomy/Capital Rotation regression.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 267 broad CR/taxonomy tests (+1 skip), cutover syntax, and 265/265 runtime source preview.
+- Proposal-evidence coverage reaches 65.4320987654321%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
