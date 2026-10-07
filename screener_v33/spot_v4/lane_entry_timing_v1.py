@@ -351,6 +351,8 @@ def _classify(
         return _wait(base, "WAIT_PARENT_THESIS", "PARENT_GENERATION_ID_MISMATCH")
     if str(p.get("market_context_id") or "") != market_context_id:
         return _wait(base, "WAIT_PARENT_THESIS", "PARENT_MARKET_CONTEXT_ID_MISMATCH")
+    if str(p.get("thesis_state") or "") in {"INVALID", "DEGRADED"}:
+        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_THESIS_NOT_HEALTHY")
     if str(p.get("thesis_state") or "") != "ACTIVE":
         return _wait(base, "WAIT_PARENT_THESIS", "PARENT_THESIS_NOT_ACTIVE")
     if p.get("stale_generation_reuse_blocked") is True:
