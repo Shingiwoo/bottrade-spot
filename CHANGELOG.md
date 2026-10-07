@@ -5974,3 +5974,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 249 broad CR/taxonomy tests (+1 skip), cutover syntax, and 241/241 runtime source preview.
 - Proposal-evidence coverage reaches 59.50617283950618%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — PR #916 S6 full causal replay + regression
+
+- Added frozen replay SPOT_V4_PR916_S6_CAUSAL_REPLAY_REGRESSION_V1.
+- Replay binds the current PR #916 candidate source hashes to the existing #865 causal cohort, the #875 S9 frozen replay, and the PR #717 SWING forensic source.
+- MEDIUM healthy ATOM remains eligible; PHA/RLC remain timing waits; ALICE stale G1 is rejected while fresh G2 is admitted; LSK terminal parent is rejected; ACE child failure remains a re-entry lifecycle state.
+- FAST controls preserve #865 entry-quality decisions: SEI READY, NEIRO/PENGU WAIT_EXECUTION_READINESS, ACE WAIT_ACTIVE_RESISTANCE. Parent/Timing only bypasses for FAST and does not override those entry-quality gates.
+- future_leakage_count=0, healthy_control_collapse_count=0, all_wait_collapse=false.
+- Full executable regression: 191 PASS / 3 known pre-existing Phase-7 target-count failures / 0 skipped; novel S6 failures = 0.
+- S6 is validation-only: no runtime, READY, PAPER, Telegram, BE, or LIVE mutation.

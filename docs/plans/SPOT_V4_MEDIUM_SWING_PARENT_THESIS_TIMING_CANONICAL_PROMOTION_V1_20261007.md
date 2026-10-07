@@ -1282,3 +1282,112 @@ S6 = full causal replay + regression
 - future leakage = 0
 - no unexplained all-WAIT collapse
 - #865 behavior preserved
+
+
+---
+
+## S6 execution record — 2026-10-07
+
+FINAL_STATUS=PASS_S6_FULL_CAUSAL_REPLAY_REGRESSION
+RUNTIME_DEPLOYED=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+
+### Replay artifact
+
+Added:
+research/spot_v4_pr916_s6_causal_replay_v1.py
+
+Frozen output:
+research/fixtures/spot_v4_pr916_s6_causal_replay_v1.json
+
+Model:
+SPOT_V4_PR916_S6_CAUSAL_REPLAY_REGRESSION_V1
+schema 1.0.0
+
+The replay source manifest pins:
+
+- #865 S7 causal replay SHA-256;
+- #875 S9 frozen replay SHA-256;
+- S9 supplemental forensic SHA-256;
+- PR #717 forensic commit a8f8d834dd938fd2e75d7de1eaa3c96396a68ce1;
+- SHA-256 of the current PR #916 Parent, Timing, Admission, Phase7 and Phase8
+  candidate source files.
+
+### Candidate control outcomes
+
+MEDIUM:
+- ATOM 807 healthy control -> canonical admission PASS.
+- healthy_control_collapse_count = 0.
+
+SWING:
+- PHA 803 -> WAIT_15M_RESET remains blocked.
+- RLC 806 -> WAIT_5M_MICRO_EXECUTION remains blocked.
+- ALICE G1 -> stale failed-generation rejected.
+- ALICE fresh G2 -> accepted under same surviving thesis.
+- LSK -> terminal parent rejects old thesis.
+- ACE -> execution-failed parent remains in re-entry lifecycle, not READY.
+
+FAST / #865:
+- SEI -> READY preserved.
+- NEIRO -> WAIT_EXECUTION_READINESS preserved.
+- PENGU -> WAIT_EXECUTION_READINESS preserved.
+- ACE -> WAIT_ACTIVE_RESISTANCE preserved.
+- Parent/Timing dependency only bypasses for FAST; it does not replace or
+  weaken #865 entry-quality gates.
+
+### Causality and collapse checks
+
+future_leakage_count = 0
+decision_logic_reads_historical_outcome = false
+assessment_outcomes_used_for_decision = false
+healthy_control_collapse_count = 0
+all_wait_collapse = false
+
+#865 post-replay cohort remains:
+- source_count = 23
+- remain_ready = 5
+- changed_from_old_ready = 18
+- likely_false_positive_prevented = 16
+- potential_false_negative_review = 1
+- source_feature_parity_pass = true
+
+### Tests
+
+Frozen replay regeneration:
+11 PASS / 0 FAIL
+
+Full executable regression across:
+- S6 replay;
+- #865 forensic fixtures;
+- #865 S7 replay;
+- #865 S8 closeout;
+- Final Qualification;
+- Phase7;
+- Phase8;
+- Parent Thesis;
+- Lane Timing;
+- S4/S5 admission;
+- #875 S9 replay.
+
+Result:
+191 PASS / 3 known baseline FAIL / 0 skipped
+
+Known failures:
+- test_research_structural_target_spacing_does_not_change_plan
+- test_research_structural_targets_are_annotation_only
+- test_stale_or_mismatched_evidence_is_ignored_not_symbol_joined
+
+These are unchanged pre-existing Phase-7 target-count expectation debt.
+NOVEL_S6_FAILURES = 0.
+
+### S6 conclusion
+
+VERDICT=PASS_PR916_S6_CAUSAL_REPLAY_REGRESSION
+
+No source behavior is promoted or deployed in S6. S7 remains the only remaining
+session for final merge, exact-SHA canonical PAPER cutover, parity/first-cycle
+validation, and documentation closeout.

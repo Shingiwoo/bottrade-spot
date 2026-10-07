@@ -2614,3 +2614,43 @@ Lane Timing exact/open for G2
 An LSK-style terminal parent remains ineligible and requires a new thesis.
 PHA/RLC timing waits remain child-entry waits and do not terminate a healthy
 parent thesis.
+
+
+## SPOT_V4_PR916_S6_CAUSAL_REPLAY_REGRESSION_V1 — 2026-10-07
+
+Status: VALIDATION PASS / NOT DEPLOYED
+
+S6 performs no canonical behavior change. It validates the S2-S5 candidate
+against frozen causal/forensic evidence before the S7 merge and PAPER cutover.
+
+Evidence chain:
+
+- #865 causal entry-quality replay: 23 rows, future-leak free, source parity pass.
+- #875 S9 frozen replay: PASS_S9_CAUSAL_REPLAY_REGRESSION.
+- PR #717 SWING forensic source pinned to commit
+  a8f8d834dd938fd2e75d7de1eaa3c96396a68ce1.
+- Current PR #916 candidate source files are SHA-256 pinned in the S6 frozen
+  replay artifact.
+
+Required outcomes all pass:
+
+- MEDIUM healthy ATOM remains eligible.
+- PHA remains WAIT_15M_RESET.
+- RLC remains WAIT_5M_MICRO_EXECUTION.
+- ALICE failed G1 cannot be reused; fresh G2 under the surviving parent can pass.
+- LSK terminal parent blocks the old thesis.
+- ACE child failure remains a re-entry lifecycle dependency rather than an
+  automatic healthy-parent READY path.
+- FAST Parent/Timing bypass does not override #865 entry-quality decisions.
+- future leakage = 0.
+- unexplained all-WAIT collapse = 0.
+
+Full executable regression result:
+
+191 PASS / 3 known baseline FAIL / 0 skipped
+
+The three failures are the same pre-existing Phase-7 target-count expectation
+debt established before S4/S5. No S6 production policy or target-ladder code is
+changed to mask that debt.
+
+S6 has no runtime, READY, PAPER, Telegram, BE, or LIVE mutation.
