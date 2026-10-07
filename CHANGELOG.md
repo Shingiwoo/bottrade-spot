@@ -1,3 +1,12 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 40
+
+- Added first-party evidence for BABY, TRUMP, ME, MEME, TURBO, LUNC, GUN, and 1MBABYDOGE.
+- Source cumulative preview: 321 T2 proposals / 321 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 79.25925925925927%; canonical classification remains null.
+- Batch 40 cutover is fail-closed on exact Batch 39 runtime/source dependency 313/313; active production remains Batch 37 at 297/297 because root privilege is unavailable.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 308 PASS / 1 SKIP; bash syntax PASS.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 39
 
 - Added first-party evidence for ARK, PROM, STRAX, HEI, TREE, DOLO, RARE, and NEXO.
