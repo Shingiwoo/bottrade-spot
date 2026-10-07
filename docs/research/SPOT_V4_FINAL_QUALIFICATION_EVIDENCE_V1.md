@@ -347,3 +347,76 @@ Binance documentation checked 2026-09-22:
 
 The fix changes persistence only; closed-candle boundaries and tick-size
 normalization remain owned by their existing components.
+
+
+## Canonical Lane / unpromoted Profile decoupling — schema 1.6.0 — 2026-10-07
+
+PR #266 promoted the exact-generation Lane produced by the frozen
+Strategy-Matrix / Arbitrator-V2 chain, but did not promote Strategy or Profile.
+
+A later authority audit found one stale coupling in this evidence producer:
+after the owner had already resolved a valid Lane, an unclassified Profile
+(`NO_EDGE_UNCLASSIFIED` / `DATA_INCOMPLETE`) could still return
+`WAIT_STRATEGY_PROFILE`. Final Qualification then observed no verified Lane
+evidence and returned `WAIT_LANE_EVIDENCE`.
+
+Schema 1.6.0 removes only that Profile hard dependency.
+
+```text
+owner unresolved / NO_REVIEWABLE_MATCH
+-> Lane unresolved
+-> fail closed
+-> unchanged
+
+owner resolves FAST|MEDIUM|SWING
++ lane-native compatibility PASS
++ exact identity valid
++ Profile unresolved
+-> Lane remains verified
+-> strategy_profile_status = UNRESOLVED_RESEARCH
+-> Profile remains annotation-only
+```
+
+A resolved Profile is recorded as:
+
+```text
+strategy_profile_status = RESOLVED_RESEARCH
+```
+
+This does not promote `strategy_id` or `profile_id` into canonical decision
+authority. Final Qualification still consumes only the promoted Lane from this
+annotation object; Strategy/Profile remain `used_for_decision=false`.
+
+The previous statement that `NO_EDGE_UNCLASSIFIED` is not accepted as verified
+Phase-6 **profile** evidence remains true as a research-quality statement, but it
+no longer invalidates an already-resolved canonical Lane.
+
+Validation for this repair:
+
+```text
+Python compile = PASS
+focused evidence + qualification tests = 69/69 PASS
+broader candidate regression = 191 PASS / 3 baseline failures
+exact main baseline = 186 PASS / the same 3 failures
+differential novel failures = 0
+```
+
+The three baseline failures are the already-known Phase-7 target-count fixture
+mismatches recorded by PR #916 S6. No target/exit code is changed here.
+
+Safety remains:
+
+```text
+LANE_GUESSING=FORBIDDEN
+STRATEGY_PROMOTION=NO
+PROFILE_PROMOTION=NO
+SYMBOL_ONLY_JOIN=FORBIDDEN
+FUTURE_READ=FORBIDDEN
+OUTCOME_READ=FORBIDDEN
+ENTRY_THRESHOLD_CHANGE=NO
+TARGET_EXIT_CHANGE=NO
+READY_OWNER_CHANGE=NO
+PAPER_CHANGE=NO
+BE_CHANGE=NO
+LIVE_ORDER_CHANGE=NO
+```
