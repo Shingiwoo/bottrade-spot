@@ -337,6 +337,7 @@ html=read("/capital-rotation").decode()
 assert "Capital Rotation" in html
 assert "ROTATION_POTENTIAL / IGNITION_NOW / FINAL_PRIORITY ≠ BUY" in html
 assert "Global Taxonomy" in html
+assert 'id="coinSearch"' in html
 
 # Do not hard-code a cache-buster version here. The immutable presentation
 # release already has exact-SHA file parity; HTTP acceptance should verify
@@ -353,6 +354,7 @@ read(css_ref)
 assert 'if(v===null||v===undefined||v==="")return null' in js
 assert "component_coverage" in js
 assert "Member coverage" in js
+assert '$("coinSearch").addEventListener("input",renderCandidates)' in js
 
 api=json.loads(read("/api/v2/capital-rotation"))
 assert api["model"]=="SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"
