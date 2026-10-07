@@ -278,3 +278,18 @@ live_order_change = false
 ```
 
 Signal Dev / Paper / Telegram / UI consumer cutover is not part of Phase 8D.
+
+
+## Session 6 READY continuity hardening — schema 2.6.0 — 2026-10-07
+
+A Phase-7 -> Phase-8 false-WAIT was found in READY integrity parity. Schema 2.5.0 treated `strategy_id` and `profile_id` parity as hard identity requirements even though both remain unpromoted research annotations.
+
+Before repair, a research-only annotation refresh could keep the same opportunity/generation, qualification ID, symbol, side, canonical Lane, entry/invalidation and target/exit geometry but still return `WAIT_PLAN_INTEGRITY` solely because Strategy/Profile changed or became null.
+
+Schema 2.6.0 restricts hard READY parity to promoted/core fields: exact qualification ID, symbol, side, canonical Lane, market context, entry/invalidation geometry, MEDIUM/SWING parent/timing admission identity where required, and valid target/exit geometry.
+
+Strategy/Profile are annotation-only and no longer READY identity. Negative controls remain fail-closed for symbol, side and Lane mismatch.
+
+Pre-fix reproduction: 4/4 Strategy/Profile mismatch controls returned `WAIT_PLAN_INTEGRITY`. Post-fix: 4/4 proceed to plan assembly, while 3/3 symbol/side/Lane mismatch controls still wait.
+
+Active runtime remains schema 2.5.0 and was not deployed in Session 6.
