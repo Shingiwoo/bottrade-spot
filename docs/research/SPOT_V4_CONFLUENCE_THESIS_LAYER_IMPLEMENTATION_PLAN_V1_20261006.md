@@ -938,3 +938,46 @@ Session 4 does not implement a thesis resolver, score, vote, or all-green gate.
 Authoritative detail: docs/research/SPOT_V4_CONFLUENCE_MOMENTUM_PACKET_SESSION4_20261007.md
 
 Next allowed work is Session 5 only: shadow thesis/confluence reconciler.
+
+---
+
+## Session 5 execution record — 2026-10-07
+
+    FINAL_STATUS=PASS_SESSION5_SHADOW_THESIS_RECONCILER
+
+    THESIS_RESOLVER=SPOT_V4_CONFLUENCE_THESIS_RECONCILER_V1
+    DECISION_AUTHORITY=RESEARCH_SHADOW_ONLY
+    EXECUTION_EFFECT=NONE
+
+    SESSION2_CONTRACT_TESTS=14/14_PASS
+    SESSION3_TRENDLINE_ADAPTER_TESTS=12/12_PASS
+    SESSION4_MOMENTUM_ADAPTER_TESTS=4/4_PASS
+    SESSION5_RECONCILER_TESTS=13/13_PASS
+    TOTAL_TARGETED_TESTS=43/43_PASS
+
+    SCORE=NONE
+    VOTE=NONE
+    ALL_INDICATORS_MUST_AGREE=NO
+    MINIMUM_SUFFICIENT_CONFIRMATION=YES
+
+    RUNTIME_DEPLOY=NO
+    READY_MUTATION=NO
+    PAPER_MUTATION=NO
+    TELEGRAM_MUTATION=NO
+    BE_MUTATION=NO
+    LIVE_ORDER_CHANGE=NO
+
+Session 5 adds only the shadow semantic reconciler. Existing structure, parent
+thesis, lane timing, flow, market context, Trendline, and momentum producers
+remain the data owners.
+
+Hard blockers produce an explicit unresolved state and are never converted into
+fake bullish/bearish evidence. Non-hard contradictions remain visible as risks.
+
+Authoritative detail:
+
+    docs/research/SPOT_V4_CONFLUENCE_THESIS_RECONCILER_V1_20261007.md
+
+Next allowed work is Session 6 only: historical causal validation with frozen
+Session-5 rules and no outcome-driven retuning.
+
