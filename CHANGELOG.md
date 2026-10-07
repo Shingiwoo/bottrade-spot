@@ -1,3 +1,13 @@
+## 2026-10-08 — Capital Rotation V2 A1 Live RS source-path audit
+
+- Completed Session 01 / A1 from PR #965 without production/runtime mutation.
+- Runtime audit confirmed Capital Rotation Live RS coverage was 1/390 candidates; median IGNITION component coverage was 45%, with 378/390 candidates below 50%.
+- Root cause: current Capital Rotation Live RS depends on Unified Attention Sonar `features.rs_1h_vs_btc_pct`, while that field is only populated through nested Fresh Rotation early-expansion evidence.
+- Reuse decision: Unified/Causal Market Context is the existing Spot semantic owner for point-in-time RS 15M/1H/4H plus RS slope 15M/1H and closed-bar provenance.
+- Futures remains semantic/parity reference only; no Futures runtime dependency or duplicate Spot RS calculator was introduced.
+- Focused regression: 26/26 PASS.
+- Decision authority NONE; execution effect NONE; no scoring/state/READY/PAPER/Telegram/BE/live-order mutation.
+
 ## 2026-10-07 — Capital Rotation Copy/Glossary production cutover complete
 
 - Deployed exact SHA `348e8408265277aa4278ae1ffda20d27427aaafd` after the first attempt rolled back cleanly on an over-broad BE timer guard.
