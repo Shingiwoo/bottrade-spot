@@ -32,7 +32,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "2.5.0"
+SCHEMA_VERSION = "2.6.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -569,12 +569,13 @@ def _classify(
     if str(qualification_row.get("qualification_id") or "") != str(target_row.get("qualification_id") or ""):
         return _wait(base, "WAIT_PLAN_INTEGRITY", "QUALIFICATION_ID_MISMATCH")
 
+    # READY identity is restricted to promoted canonical/core fields.
+    # Strategy/Profile remain unpromoted research annotations and must not
+    # become a hard Phase-7 -> Phase-8 continuity dependency.
     for field, left, right in (
         ("symbol", target_row.get("symbol"), qualification_row.get("symbol")),
         ("side", target_row.get("side"), qualification_row.get("side")),
         ("lane", target_row.get("lane"), qualification_row.get("lane")),
-        ("strategy", target_row.get("strategy_id"), qualification_row.get("strategy_id")),
-        ("profile", target_row.get("profile_id"), qualification_row.get("profile_id")),
     ):
         if str(left or "") != str(right or ""):
             return _wait(base, "WAIT_PLAN_INTEGRITY", f"{field.upper()}_IDENTITY_MISMATCH")
