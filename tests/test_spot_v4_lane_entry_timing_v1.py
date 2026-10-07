@@ -151,30 +151,52 @@ def _parent(
     *,
     lane="MEDIUM",
     generation_id="UG-2",
+    market_context_id="MC-2",
     state="ACTIVE",
     failed_generation_id="UG-1",
     fresh_required=False,
     stale_reuse=False,
+    canonical_parent_eligible=None,
 ):
+    eligible = (
+        state == "ACTIVE"
+        and not fresh_required
+        and not stale_reuse
+        if canonical_parent_eligible is None
+        else canonical_parent_eligible
+    )
+    thesis_id = "TH-1"
     return {
         "opportunity_id": "UO-1",
+        "market_context_id": market_context_id,
         "symbol": "TESTUSDT",
         "lane": lane,
-        "thesis_id": "TH-1",
+        "thesis_id": thesis_id,
         "thesis_state": state,
         "generation_id": generation_id,
         "execution_failed_generation_id": failed_generation_id,
         "fresh_generation_required": fresh_required,
         "stale_generation_reuse_blocked": stale_reuse,
         "reentry_eligible": False,
+        "canonical_parent_eligible": eligible,
+        "canonical_identity": {
+            "opportunity_id": "UO-1",
+            "generation_id": generation_id,
+            "market_context_id": market_context_id,
+            "lane": lane,
+            "thesis_id": thesis_id,
+        },
     }
 
 
 def _parent_state(row=None, *, at=NOW):
     return {
         "model": "SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1",
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "evaluated_at": at.isoformat(),
+        "decision_authority": "CANONICAL_MEDIUM_SWING_PARENT_THESIS",
+        "canonical_dependency": "MEDIUM_SWING_PARENT_THESIS",
+        "shadow_only": False,
         "contexts": [row or _parent()],
     }
 
@@ -334,8 +356,86 @@ def test_registry_exposes_lane_authority_contract_without_execution_effect():
     assert state["authority_contract"]["MEDIUM"]["execution_precision"].startswith("5M_OPTIONAL")
     assert state["authority_contract"]["SWING"]["confirmation"] == "1H"
     assert state["authority_contract"]["SWING"]["entry_structure"] == "15M"
-    assert state["decision_authority"] == "RESEARCH_TIMING_ONLY"
+    assert state["decision_authority"] == "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING"
+    assert state["canonical_dependency"] == "MEDIUM_SWING_LANE_ENTRY_TIMING"
+    assert state["canonical_consumer_gate"] == "NOT_CONNECTED_UNTIL_PR916_S4"
+    assert state["shadow_only"] is False
     assert state["execution_effect"] == "NONE"
     assert state["ready_mutation"] is False
     assert state["paper_mutation"] is False
     assert state["live_order_change"] is False
+
+
+def test_canonical_timing_exposes_exact_identity_and_eligibility():
+    row = _build()["contexts"][0]
+
+    assert row["canonical_timing_eligible"] is True
+    assert row["canonical_dependency_status"] == "LANE_ENTRY_TIMING_OPEN_EXACT_CHILD"
+    assert row["canonical_identity"] == {
+        "opportunity_id": "UO-1",
+        "generation_id": "UG-2",
+        "market_context_id": "MC-2",
+        "lane": "MEDIUM",
+        "timing_id": row["timing_id"],
+        "parent_thesis_id": "TH-1",
+    }
+
+
+def test_parent_generation_and_market_context_must_match_current_child():
+    wrong_generation = _build(
+        p=_parent(generation_id="UG-OLD", market_context_id="MC-2")
+    )["contexts"][0]
+    assert wrong_generation["timing_status"] == "WAIT_PARENT_THESIS"
+    assert wrong_generation["reason_codes"] == ["PARENT_GENERATION_ID_MISMATCH"]
+    assert wrong_generation["canonical_timing_eligible"] is False
+
+    wrong_context = _build(
+        p=_parent(generation_id="UG-2", market_context_id="MC-OLD")
+    )["contexts"][0]
+    assert wrong_context["timing_status"] == "WAIT_PARENT_THESIS"
+    assert wrong_context["reason_codes"] == ["PARENT_MARKET_CONTEXT_ID_MISMATCH"]
+    assert wrong_context["canonical_timing_eligible"] is False
+
+
+def test_parent_must_be_canonical_active_and_eligible():
+    waiting = _build(
+        p=_parent(state="WAIT_ENTRY", canonical_parent_eligible=False)
+    )["contexts"][0]
+    assert waiting["reason_codes"] == ["PARENT_THESIS_NOT_ACTIVE"]
+
+    not_eligible = _build(
+        p=_parent(state="ACTIVE", canonical_parent_eligible=False)
+    )["contexts"][0]
+    assert not_eligible["reason_codes"] == ["PARENT_CANONICAL_ELIGIBILITY_REQUIRED"]
+
+
+def test_evidence_lane_symbol_and_side_are_exact_identity_fields():
+    wrong_lane = _evidence(lane="SWING")
+    row = _build(e=wrong_lane)["contexts"][0]
+    assert row["timing_status"] == "WAIT_IDENTITY"
+
+    wrong_symbol = _evidence()
+    wrong_symbol["symbol"] = "OTHERUSDT"
+    row = _build(e=wrong_symbol)["contexts"][0]
+    assert row["timing_status"] == "WAIT_IDENTITY"
+
+    wrong_side = _evidence()
+    wrong_side["side"] = "SHORT"
+    row = _build(e=wrong_side)["contexts"][0]
+    assert row["timing_status"] == "WAIT_IDENTITY"
+
+
+def test_noncanonical_parent_registry_fails_closed():
+    parent = _parent_state()
+    parent["decision_authority"] = "RESEARCH_LIFECYCLE_ONLY"
+    try:
+        build_lane_entry_timing_registry(
+            qualification_state=_qualification_state(),
+            qualification_evidence_state=_evidence_state(),
+            parent_thesis_state=parent,
+            evaluated_at=NOW + timedelta(seconds=5),
+        )
+    except ValueError as exc:
+        assert str(exc) == "LANE_TIMING_PARENT_AUTHORITY_NOT_CANONICAL"
+    else:
+        raise AssertionError("noncanonical parent authority must fail closed")
