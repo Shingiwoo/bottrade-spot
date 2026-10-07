@@ -1099,3 +1099,79 @@ No runtime deployment, READY/PAPER/Telegram/BE mutation, Target/Exit change, or
 LIVE-order change occurred.
 
 Session 4 complete. Next planned session: Session 5 core Qualification false-WAIT audit.
+
+
+## 17. Session 5 checkpoint — Core Qualification false-WAIT audit — 2026-10-07
+
+```text
+SESSION=5_CORE_QUALIFICATION_FALSE_WAIT_AUDIT
+VERDICT=PASS_NO_ADDITIONAL_CORE_FALSE_WAIT_PROVEN
+PRODUCTION_CODE_CHANGE=NO
+THRESHOLD_CHANGE=NO
+AUTHORITY_CHANGE=NO
+RUNTIME_DEPLOYED=NO
+```
+
+PR #955 was reconciled through `main@2fd9d18708c1d033f748ed860d08d54570fdf867`
+before the audit.
+
+Every Phase-6 blocker was traced. Valid canonical/core waits remain:
+
+```text
+WAIT_ENTRY_POLICY
+WAIT_INTEGRITY
+OBSERVE_PRE_ACTIVATION_ENTRY_CANDIDATE
+WAIT_MARKET_CONTEXT
+WAIT_LANE_EVIDENCE
+WAIT_ANTI_CHASE
+WAIT_INVALIDATION_AUTHORITY
+WAIT_SUPPORT_SAFE_INVALIDATION
+WAIT_THESIS_INVALIDATION
+WAIT_BETTER_ENTRY
+WAIT_ACTIVE_RESISTANCE
+WAIT_EXECUTION_READINESS
+WAIT_MOMENTUM_FLOW
+WAIT_RISK_POLICY
+WAIT_OWNER_CONFLICT
+WAIT_LIQUIDITY
+REJECT_RESEARCH_CANDIDATE when Spot is not TRADING
+```
+
+No remaining blocker depends on an unpromoted Profile after Session 3.
+No stale current-phase handoff survives Session 4.
+
+Phase-6 room proxy remains intentionally annotation-only. Minimum target
+feasibility is a Phase-7 responsibility and must not be duplicated here.
+
+Read-only candidate dry-run against current runtime sources:
+
+```text
+EVIDENCE_SCHEMA=1.6.0
+FINAL_QUALIFICATION_SCHEMA=1.10.0
+ENTRYABLE=3
+
+ACMUSDT -> NO_REVIEWABLE_MATCH -> WAIT_LANE_EVIDENCE
+BARUSDT -> NO_REVIEWABLE_MATCH -> WAIT_LANE_EVIDENCE
+INJUSDT -> NO_REVIEWABLE_MATCH -> WAIT_LANE_EVIDENCE
+
+WAIT_ENTRY_POLICY=67
+WAIT_LANE_EVIDENCE=3
+QUALIFIED=0
+```
+
+These are valid PR #266 canonical-Lane waits; no Lane is guessed.
+
+Focused deterministic regression:
+
+```text
+PR955_CANDIDATE=152/152 PASS
+CURRENT_MAIN_BASELINE=142/142 PASS
+SESSION5_NOVEL_FAILURES=0
+```
+
+After validation, main advanced through Global Taxonomy V2 T10. The new main-only
+changes do not touch the audited Qualification implementation paths. Reconcile
+again at the start of Session 6.
+
+Session 5 complete. Next planned session: Session 6 — Phase 7 Target/Exit ->
+READY continuity audit.
