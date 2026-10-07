@@ -2459,3 +2459,32 @@ S8_TARGET_EXIT_AUTHORITY: RESEARCH_TARGET_EXIT_ONLY
 CANONICAL_TARGET_EXIT_OWNER_CHANGE: NO
 STALE_GENERATION_REUSE: FORBIDDEN
 ECONOMIC_STOP_AUTO_WIDENING: FORBIDDEN
+
+
+## SPOT_V4_PR916_S2_PARENT_THESIS_PROMOTION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+PR #916 S2 promotes the MEDIUM/SWING Parent Thesis lifecycle producer from a research-only state owner to the canonical Parent Thesis state authority.
+
+```text
+COMPONENT                = SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1
+SCHEMA_BEFORE            = 1.0.0
+SCHEMA_AFTER             = 1.1.0
+DECISION_AUTHORITY       = CANONICAL_MEDIUM_SWING_PARENT_THESIS
+CANONICAL_DEPENDENCY     = MEDIUM_SWING_PARENT_THESIS
+CONSUMER_GATE            = NOT_CONNECTED_UNTIL_PR916_S4
+FAST_CHANGE              = NO
+STRATEGY_PROFILE_CHANGE  = NO
+REGIME_ROOM_CHANGE       = NO
+TARGET_EXIT_CHANGE       = NO
+READY_MUTATION           = NO
+PAPER_MUTATION           = NO
+TELEGRAM_MUTATION        = NO
+BE_MUTATION              = NO
+LIVE_ORDER_CHANGE        = NO
+```
+
+Required exact identity is `opportunity_id + generation_id + market_context_id`, with persistent `thesis_id` across valid fresh child generations. Missing/mismatched qualification evidence and future thesis-timeframe closed-bar cutoffs fail closed. Child execution failure cannot directly invalidate a healthy lane-native HTF parent thesis.
+
+The promotion is intentionally staged: S2 owns Parent Thesis state semantics, while Phase-7/Phase-8 consumption is not connected until PR #916 S4.
