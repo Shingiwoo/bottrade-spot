@@ -1,11 +1,11 @@
 # Capital Rotation V2 — A1 Live RS Source-Path Audit
 
-**Date:** 2026-10-07  
-**Scope:** Session 01 / PR A1 from PR #965  
-**Base main:** `d861d2704a9bc00637cc325db12d4a881b205fb3`  
-**Runtime:** `/home/coin_screener_v4_0_0_rc1_1`  
-**Decision authority:** NONE  
-**Execution effect:** NONE  
+**Date:** 2026-10-07
+**Scope:** Session 01 / PR A1 from PR #965
+**Base main:** `d861d2704a9bc00637cc325db12d4a881b205fb3`
+**Runtime:** `/home/coin_screener_v4_0_0_rc1_1`
+**Decision authority:** NONE
+**Execution effect:** NONE
 **Scoring/state mutation:** NONE
 
 ## 1. Purpose
