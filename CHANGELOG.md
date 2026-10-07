@@ -5926,3 +5926,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 243 broad CR/taxonomy tests (+1 skip), cutover syntax, and 233/233 runtime source preview.
 - Proposal-evidence coverage reaches 57.53086419753086%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 30 L1/storage/infra tranche
+
+- Added eight official-project-source T2/T3 proposals: BERA, INIT, WAL, WCT, SKY, SOLV, MANTRA and S.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained Batch29 current-symbol acceptance hardening in both live guard and final acceptance.
+- Validation passed: 19 targeted tests, 249 broad CR/taxonomy tests (+1 skip), cutover syntax, and 241/241 runtime source preview.
+- Proposal-evidence coverage reaches 59.50617283950618%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
