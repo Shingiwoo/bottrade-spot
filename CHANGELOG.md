@@ -1,3 +1,9 @@
+## 2026-10-07 — READY starvation root env safety verified
+
+- Operator root verification confirmed `PAPER_TRADING=true`, `LIVE_TRADING=false`, and `BLOCK_LIVE_ORDER=true`.
+- This closes the final literal-env safety evidence gap from Session 8.
+- Runtime source was not changed; deployed repair remains pinned to `bf9087f2cf2ade551f068e281afb580fdbfed131`.
+
 ## 2026-10-07 — Canonical READY starvation repair deployed
 
 - Merged PR #955 at exact SHA `bf9087f2cf2ade551f068e281afb580fdbfed131`.
