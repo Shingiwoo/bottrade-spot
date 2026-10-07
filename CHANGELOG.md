@@ -1,3 +1,14 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 44
+
+- Added first-party taxonomy evidence for AVA, FF, G, HOLO, HYPER, C, EPIC, and USTC.
+- EPIC uses its current official crypto-travel identity instead of stale historical sector framing.
+- USTC is proposed/reviewed as an explicit exclusion: depegged historical fiat-denominated asset, not forced into a rotation sector.
+- Source cumulative preview: 353 T2 proposals / 353 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 87.1604938271605%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 328 PASS / 1 SKIP; bash syntax PASS.
+- Batch 44 cutover is fail-closed on exact Batch 43 state 345/345; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 43
 
 - Added first-party taxonomy evidence for MIRA, MET, FORM, TURTLE, PEOPLE, TUT, ALLO, and LA.
