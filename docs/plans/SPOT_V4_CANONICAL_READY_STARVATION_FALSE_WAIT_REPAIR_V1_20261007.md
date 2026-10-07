@@ -1175,3 +1175,59 @@ again at the start of Session 6.
 
 Session 5 complete. Next planned session: Session 6 — Phase 7 Target/Exit ->
 READY continuity audit.
+
+
+## 18. Session 6 checkpoint — Phase 7 Target/Exit -> READY continuity — 2026-10-07
+
+```text
+SESSION=6_PHASE7_PHASE8_CONTINUITY
+STATUS=IMPLEMENTED_VALIDATED_NOT_DEPLOYED
+IMPLEMENTATION_PR=#955
+BASE_MAIN=4882778a4550ed554698460e36bf1cec30319206
+```
+
+Phase 7 audit result: unpromoted Target/Exit research is already excluded from canonical decision authority. The canonical fallback uses qualified entry + structural invalidation, TP1 >= max(4%,2R), Binance tick normalization, deterministic Lane-capacity ladder, and FULL_TP1_V1.
+
+Three recurring Phase-7 test failures were stale pre-ladder fixtures. They were corrected to assert the actual invariant: research structural-target evidence cannot alter the canonical fallback plan.
+
+Phase 8 defect proven and repaired: Strategy/Profile research annotation parity was still a hard READY identity dependency. Pre-fix 4/4 Strategy/Profile mismatch controls returned WAIT_PLAN_INTEGRITY. Schema 2.6.0 removes only those two research fields from READY parity.
+
+Hard checks preserved:
+
+```text
+qualification_id
+symbol
+side
+canonical Lane
+market_context_id
+entry/invalidation geometry
+MEDIUM/SWING parent/timing admission identity where required
+target ladder / exit allocation integrity
+```
+
+Validation:
+
+```text
+PHASE7_PHASE8_FOCUSED=54/54 PASS
+SOURCE_CONTROLS=52/52 PASS
+CANDIDATE_BROAD_PHASE5_TO_PHASE8=207/207 PASS
+CURRENT_MAIN_BASELINE=186 PASS / 3 STALE_FIXTURE FAIL
+SESSION6_NOVEL_FAILURES=0
+```
+
+Natural runtime read-only state at audit cut:
+
+```text
+Phase7 schema=1.4.0
+WAIT_FINAL_QUALIFICATION=70
+
+Phase8 schema=2.5.0
+WAIT_TARGET_EXIT_PLAN=68
+CANONICAL_READY=2
+READY symbols=QUICKUSDT,VTHOUSDT
+both Strategy/Profile=null
+```
+
+No runtime deployment, READY/PAPER/Telegram/BE consumer mutation, threshold change, or LIVE-order change occurred.
+
+Session 6 complete. Next planned session: Session 7 causal replay + full regression.
