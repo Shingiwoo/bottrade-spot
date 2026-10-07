@@ -978,3 +978,61 @@ Session 2 exit condition is satisfied:
     PROFILE_RESEARCH_CAN_ERASE_RESOLVED_LANE=YES
     NO_REVIEWABLE_MATCH_AUTOMATIC_FALSE_WAIT=NO
     CODE_REPAIR_SCOPE=BOUNDED
+
+
+## 15. Session 3 checkpoint — Lane/Profile decoupling implementation — 2026-10-07
+
+Implementation moved to a fresh branch based on current main rather than rebasing
+the stale planning branch.
+
+```text
+IMPLEMENTATION_BRANCH=fix/spot-v4-lane-profile-decouple-v1
+IMPLEMENTATION_PR=#955
+BASE_MAIN_SHA=15bd66f4d062e22f4a40eb935a4441a68feb6698
+CANDIDATE_HEAD=e13b1a0f7befcce0c9c94367fd2971285a0b78b9
+RUNTIME_DEPLOYED=NO
+```
+
+Repair completed:
+
+```text
+resolved Lane + unresolved unpromoted Profile
+-> Lane retained
+-> IDENTITY_EVIDENCE_VERIFIED
+-> strategy_profile_status=UNRESOLVED_RESEARCH
+```
+
+Preserved:
+
+```text
+NO_REVIEWABLE_MATCH -> no Lane guessed / fail closed
+owner conflict -> fail closed
+stale/future/mismatched identity -> fail closed
+MEDIUM/SWING native HTF compatibility -> required
+Strategy/Profile promotion -> NO
+threshold change -> NO
+```
+
+Validation:
+
+```text
+PYTHON_COMPILE=PASS
+FOCUSED=69/69 PASS
+
+CANDIDATE_BROAD=191 PASS / 3 FAIL
+MAIN_BASELINE=186 PASS / same 3 FAIL
+DIFFERENTIAL_NOVEL_FAILURES=0
+```
+
+The three common failures are the pre-existing Phase-7 target-count fixture
+failures already recorded by PR #916 S6. No Target/Exit code was changed.
+
+Git documentation updated in PR #955:
+
+- `docs/releases/SPOT_V4_LANE_PROFILE_DECOUPLING_V1_20261007.md`
+- `docs/research/SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1.md`
+- `CHANGELOG.md`
+
+Session 3 is complete. Session 4 remains exact-identity continuity / stale
+handoff audit. No merge or canonical PAPER deployment is authorized by this
+checkpoint.
