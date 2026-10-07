@@ -817,3 +817,24 @@ reuse preserved Trendline20 research implementation
 
 MACD multi-timeframe SOP packet completion remains Session 4.
 
+### Session 2 closure drift check
+
+Before session close, `main` advanced again to:
+
+```text
+d90e1b2ea9899308924ce52a40ed56072ec5e5e6
+Merge PR #949 — Global Taxonomy V2 T4/T5 canonical foundation
+```
+
+PR #949 changed only Global Taxonomy V2 T4/T5 config/module/script/tests/docs plus
+CHANGELOG and RELEASE_MANIFEST. It did not touch the Session-2 confluence
+contract, Parent Thesis, Lane Entry Timing, canonical identity contract, READY
+plan, or Trendline research paths.
+
+Therefore:
+
+```text
+SESSION2_CONTRACT_INVALIDATED_BY_MAIN_DRIFT=NO
+REBASE_OR_LATEST_MAIN_RECHECK_BEFORE_FUTURE_MERGE=REQUIRED
+```
+
