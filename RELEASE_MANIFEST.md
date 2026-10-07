@@ -5849,7 +5849,7 @@ DOCUMENTATION_SYNC              = DECLARED_AND_TRACKED
 ## 2026-10-07 — Global Taxonomy V2 Batch 26 source candidate — NOT MERGED / NOT DEPLOYED
 
 CHANGE_ID                       = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH26
-STATUS                          = SOURCE_PREPARED_RUNTIME_VALIDATION_REQUIRED
+STATUS                          = SOURCE_VALIDATED_MERGE_CUTOVER_PENDING
 BASE_MAIN_SHA                   = 65d9dc39d708224f0cfe31845d3dc68bbd6ad8f2
 SOURCE_BRANCH                   = feat/global-taxonomy-v2-evidence-batch26
 PREVIOUS_T2_T3                  = 201_OF_201
@@ -5860,10 +5860,10 @@ CANONICAL_CLASSIFICATION        = NULL
 PROPOSAL_ONLY                   = YES
 REVIEW_ONLY                     = YES
 FROZEN_T1_MINUS_T2_GUARD        = REQUIRED
-TARGETED_PYTEST                 = NOT_RUN
-FULL_REGRESSION                 = NOT_RUN
-RUNTIME_PREVIEW                 = NOT_RUN
-SENTINELX_RUNTIME_ACCESS        = CONNECTOR_INTERNAL_ERROR
+TARGETED_PYTEST                 = 18_PASS
+FULL_REGRESSION                 = 227_PASS_1_SKIP
+RUNTIME_PREVIEW                 = PASS_209_OF_209
+SENTINELX_RUNTIME_ACCESS        = PASS_OPERATIONAL
 MERGE                           = NO
 RUNTIME_CUTOVER                 = NO
 CANONICAL_REGISTRY_MUTATION     = NO
