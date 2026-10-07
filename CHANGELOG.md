@@ -6069,3 +6069,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Natural closeout state contained no eligible MEDIUM/SWING Parent/Timing contexts yet; Phase7 remained 73 WAIT_FINAL_QUALIFICATION and Phase8 73 WAIT_TARGET_EXIT_PLAN. No threshold was weakened to manufacture a READY.
 - Final runtime receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR916_PARENT_TIMING_CANONICAL-61b4d212-20261007T025829Z/deploy.receipt.txt`.
 - BE and LIVE-order behavior remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 38 payments/infra/trading/meme tranche
+
+- Added eight official first-party T2/T3 proposals: AMP, RAD, BANANA, XVG, CTK, ONG, TNSR and SHIB.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 297 broad CR/taxonomy tests (+1 skip), cutover syntax, and 305/305 runtime source preview.
+- Proposal-evidence coverage reaches 75.30864197530865%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
