@@ -18,8 +18,8 @@ DEPLOY_DIR="$BASE/research/sentinelx/deployments/SPOT_V4_GLOBAL_TAXONOMY_V2_BATC
 STAGE="$DEPLOY_DIR/stage"
 BACKUP="$DEPLOY_DIR/backup"
 
-EVIDENCE_BATCH_REL=research_inputs/spot_v4_global_taxonomy_v2/evidence_batch_25_20261007.jsonl
-REVIEW_BATCH_REL=research_inputs/spot_v4_global_taxonomy_v2/review_batch_25_20261007.jsonl
+EVIDENCE_BATCH_REL=research_inputs/spot_v4_global_taxonomy_v2/evidence_batch_26_20261007.jsonl
+REVIEW_BATCH_REL=research_inputs/spot_v4_global_taxonomy_v2/review_batch_26_20261007.jsonl
 
 FILES=(
   scripts/spot_v4_global_taxonomy_v2_merge_evidence_batch.py
@@ -86,15 +86,15 @@ import json,sys
 from pathlib import Path
 t2=json.loads(Path(sys.argv[1]).read_text())
 t3=json.loads(Path(sys.argv[2]).read_text())
-assert t2["counts"]["evidence_rows_accepted"]==209
+assert t2["counts"]["evidence_rows_accepted"]==201
 assert t2["counts"]["evidence_rows_rejected"]==0
-assert t2["counts"]["proposals"]==209
+assert t2["counts"]["proposals"]==201
 assert t2["counts"]["ambiguous_proposals"]==0
-assert t3["counts"]["reviewed_symbols"]==209
+assert t3["counts"]["reviewed_symbols"]==201
 assert t3["counts"]["review_rows_rejected"]==0
 assert t3["counts"]["unreviewed_proposals"]==0
-print("PREVIOUS_T2_PROPOSALS=209")
-print("PREVIOUS_T3_REVIEWED=209")
+print("PREVIOUS_T2_PROPOSALS=201")
+print("PREVIOUS_T3_REVIEWED=201")
 print("PREVIOUS_BATCH_LOCK=PASS")
 PY
 
@@ -170,7 +170,7 @@ done
 echo "APP_PARITY=PASS"
 
 echo
-echo "=== 7. MERGE EVIDENCE BATCH 25 ==="
+echo "=== 7. MERGE EVIDENCE BATCH 26 ==="
 TMP="$DEPLOY_DIR/build"
 mkdir -p "$TMP/t2" "$TMP/t3"
 PYTHONPATH="$APP" "$TESTPY" "$APP/scripts/spot_v4_global_taxonomy_v2_merge_evidence_batch.py"   --existing "$T2/evidence_input.jsonl"   --batch "$STAGE/$EVIDENCE_BATCH_REL"   --output "$TMP/evidence_input.jsonl"
@@ -178,7 +178,7 @@ PYTHONPATH="$APP" "$TESTPY" "$APP/scripts/spot_v4_global_taxonomy_v2_merge_evide
 PYTHONPATH="$APP" "$TESTPY" "$APP/scripts/spot_v4_global_taxonomy_v2_t2.py"   --t1 "$T1/latest.json"   --sector-framework "$APP/config/spot_v4_global_taxonomy_v2_sector_framework.json"   --evidence "$TMP/evidence_input.jsonl"   --output-dir "$TMP/t2"
 
 echo
-echo "=== 8. MERGE REVIEW BATCH 25 ==="
+echo "=== 8. MERGE REVIEW BATCH 26 ==="
 PYTHONPATH="$APP" "$TESTPY" "$APP/scripts/spot_v4_global_taxonomy_v2_merge_review_batch.py"   --existing "$T3/review_input.jsonl"   --batch "$STAGE/$REVIEW_BATCH_REL"   --output "$TMP/review_input.jsonl"
 
 PYTHONPATH="$APP" "$TESTPY" "$APP/scripts/spot_v4_global_taxonomy_v2_t3.py"   --t2 "$TMP/t2/latest.json"   --reviews "$TMP/review_input.jsonl"   --output-dir "$TMP/t3"
@@ -244,8 +244,8 @@ for f in latest.json accepted_reviews.jsonl rejected_reviews.jsonl; do
   mv "$T3/$f.new" "$T3/$f"
 done
 mkdir -p "$T2/evidence_batches" "$T3/review_batches"
-cp -a "$STAGE/$EVIDENCE_BATCH_REL" "$T2/evidence_batches/evidence_batch_25_20261007.jsonl"
-cp -a "$STAGE/$REVIEW_BATCH_REL" "$T3/review_batches/review_batch_25_20261007.jsonl"
+cp -a "$STAGE/$EVIDENCE_BATCH_REL" "$T2/evidence_batches/evidence_batch_26_20261007.jsonl"
+cp -a "$STAGE/$REVIEW_BATCH_REL" "$T3/review_batches/review_batch_26_20261007.jsonl"
 echo "RESEARCH_CUTOVER=PASS"
 
 echo
@@ -273,8 +273,8 @@ rm -f "$T2/latest.json" "$T2/proposals.jsonl" "$T2/accepted_evidence.jsonl" "$T2
 rm -f "$T3/latest.json" "$T3/accepted_reviews.jsonl" "$T3/rejected_reviews.jsonl"
 cp -a "$BACKUP/t2/." "$T2/"
 cp -a "$BACKUP/t3/." "$T3/"
-rm -f "$T2/evidence_batches/evidence_batch_25_20261007.jsonl"
-rm -f "$T3/review_batches/review_batch_25_20261007.jsonl"
+rm -f "$T2/evidence_batches/evidence_batch_26_20261007.jsonl"
+rm -f "$T3/review_batches/review_batch_26_20261007.jsonl"
 echo "ROLLBACK_STATUS=PASS_GLOBAL_TAXONOMY_V2_BATCH26"
 ROLLBACK
 chmod 0700 "$DEPLOY_DIR/rollback.sh"
