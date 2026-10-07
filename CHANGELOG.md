@@ -1,3 +1,12 @@
+## 2026-10-07 — Phase 7/8 READY continuity hardening candidate
+
+- Confirmed Phase-7 Target/Exit research evidence is non-authoritative; canonical fallback remains TP1 >= max(4%,2R), Binance tick-normalized, with default Lane ladder and FULL_TP1_V1.
+- Fixed Phase-8 false-WAIT where Strategy/Profile research annotation mismatch was treated as canonical READY identity.
+- Canonical READY schema advances 2.5.0 -> 2.6.0; hard parity remains qualification ID, symbol, side, canonical Lane, market context, admission identity and plan geometry.
+- Corrected three stale Phase-7 regression fixtures that still expected pre-ladder target_count=1.
+- Validation: Phase7/8 54/54 PASS; broad Phase5->8 candidate 207/207 PASS; current-main baseline 186 PASS / 3 stale-fixture FAIL.
+- Runtime remains undeployed; no PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-10-07 — Core Qualification false-WAIT audit
 
 - Re-audited every Phase-6 blocker after the Lane/Profile and exact-handoff repairs; no additional core false-WAIT was proven.
