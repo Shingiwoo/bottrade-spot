@@ -3159,3 +3159,63 @@ snapshot. It is never promoted to true by coercion.
 
 This research activation does not alter READY, Paper, Telegram, BE, or live
 order authority.
+
+## 2026-10-08 — Capital Rotation B3 room / resistance evidence
+
+Schemas:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_ROOM_ADAPTER_V1@1.0.0
+SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1@1.4.0
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1@1.2.0
+~~~
+
+Capital Rotation room evidence is sourced from existing Spot Fast Qualification
+and SNR output.
+
+Room adapter contract:
+
+~~~text
+nearest_supply
+major_htf_supply
+room_pct
+inside_active_resistance
+resistance_gate_pass
+resistance_authority_state
+hard_block
+open_room_no_active_resistance
+target_feasibility_status
+target_edge_pct
+tp1_floor_pct
+structural_risk_pct
+room_distance_hard_gate
+~~~
+
+nearest_supply preserves the exact upstream nearest-resistance zone.
+major_htf_supply may be populated only when that same zone is 4H-or-higher.
+Missing HTF evidence remains null.
+
+Live-context room source states:
+
+~~~text
+AVAILABLE
+MISSING
+TIMESTAMP_INVALID
+FUTURE_REJECTED
+STALE_REJECTED
+~~~
+
+The existing 900-second stale-live boundary is reused.
+
+Capital Rotation does not fall back to Major-Mover room telemetry when B3 room
+evidence is absent. The prior Major-Mover room path currently has no usable
+room_pct coverage on the observed VPS snapshot and is explicitly marked not
+used for room scoring.
+
+Room remains context, not universal BUY authority. Mature active resistance can
+lower the research score and emit the existing INSIDE_MAJOR_SUPPLY penalty, but
+does not grant execution authority.
+
+move_consumed_pct is not a room measurement. It remains owned by
+SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1 and is exposed separately in the scored
+candidate contract.

@@ -140,14 +140,16 @@ def test_live_context_reuses_upstream_sonar_without_downstream_feedback():
     assert a["volume_acceleration_score"] > b["volume_acceleration_score"]
     assert a["live_rs_score"] > b["live_rs_score"]
     assert a["flow_present_factor"] == 1.0
-    assert a["room_score"] == 100.0
+    assert a["room_score"] is None
+    assert result["room_adapter_used_for_scoring"] is False
+    assert result["major_mover_room_used_for_scoring"] is False
     assert a["base_structure_score"] == 100.0
     assert a["trigger_accepted"] is None
     assert a["structure_trigger_score"] is None
     # Historical Top-10 alone is not enough to force SECOND_LEG.
     assert b["leader_history"] is False
     assert any(x["type"] == "RS_DETERIORATION" for x in b["penalties"])
-    assert any(x["type"] == "INSIDE_MAJOR_SUPPLY" for x in b["penalties"])
+    assert all(x["type"] != "INSIDE_MAJOR_SUPPLY" for x in b["penalties"])
 
 
 def test_producer_timestamp_does_not_fake_per_symbol_freshness():

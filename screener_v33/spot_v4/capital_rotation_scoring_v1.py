@@ -10,7 +10,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SCORING_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -392,17 +392,18 @@ def build_scored_snapshot(
             if isinstance(live.get("trigger_accepted"), bool)
             else None
         )
+        move_consumed_pct = (
+            _num(live.get("move_consumed_pct"))
+            if _num(live.get("move_consumed_pct")) is not None
+            else _num(chosen_member.get("move_consumed_pct"))
+        )
         state = classify_rotation_state(
             rotation_score=rotation["rotation_potential"],
             ignition_score=ignition["ignition_now"],
             trigger_accepted=trigger_accepted,
             penalties=penalty["penalties"],
             leader_history=bool(live.get("leader_history")),
-            move_consumed_pct=(
-                _num(live.get("move_consumed_pct"))
-                if _num(live.get("move_consumed_pct")) is not None
-                else _num(chosen_member.get("move_consumed_pct"))
-            ),
+            move_consumed_pct=move_consumed_pct,
         )
         conf = confidence(
             history_periods_available=int(history.get("periods_available") or 0),
@@ -431,6 +432,7 @@ def build_scored_snapshot(
             "state_before_penalty": state["state_before_penalty"],
             "downstream_hint": state["downstream_hint"],
             "trigger_accepted": trigger_accepted,
+            "move_consumed_pct": move_consumed_pct,
             "decision_authority": DECISION_AUTHORITY,
             "execution_effect": EXECUTION_EFFECT,
         })

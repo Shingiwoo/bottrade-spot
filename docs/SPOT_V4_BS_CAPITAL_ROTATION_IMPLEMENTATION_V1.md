@@ -2115,3 +2115,101 @@ READY authority              = unchanged
 The single research IGNITION_READY observed in the dry-run remained downstream
 WAIT_RETEST with actionable_entry_shadow=false. Capital Rotation therefore
 gains structure evidence without taking over entry authority.
+
+### B3 Spot room / resistance authority
+
+B3 replaces the empty Capital Rotation Major-Mover room proxy with existing
+Spot Fast Qualification / SNR room evidence.
+
+Source path:
+
+~~~text
+Spot SNR
+  nearest_resistance_room_pct
+  nearest_resistance
+        ↓
+Fast Qualification
+  fast_resistance_authority
+  fast_resistance_gate_pass
+  target_feasibility
+        ↓
+Capital Rotation Room Adapter
+        ↓
+Capital Rotation Live Context
+  room_score
+  nearest_supply
+  major_htf_supply
+  room_pct
+~~~
+
+The adapter does not recalculate S/R zones.
+
+Research-only adapter:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_ROOM_ADAPTER_V1@1.0.0
+~~~
+
+Freshness reuses the existing Capital Rotation stale-live boundary:
+
+~~~text
+ROOM_SOURCE_MAX_AGE_SECONDS = 900
+~~~
+
+Room score semantics preserve the existing Capital Rotation 20 percent
+normalization scale:
+
+~~~text
+finite room_pct
+→ clamp(room_pct / 20, 0..1) * 100
+
+hard_block mature resistance
+→ room_score = 0
+→ INSIDE_MAJOR_SUPPLY penalty
+
+explicit open room with no active/nearest resistance
+→ room_score = 100
+
+missing / stale / future
+→ room_score = null
+~~~
+
+There is no fallback to Major-Mover room when the B3 adapter is absent.
+
+Supply semantics are conservative:
+
+~~~text
+nearest_supply
+= exact existing nearest_resistance zone
+
+major_htf_supply
+= that same zone only when its timeframe is 4H-or-higher
+~~~
+
+A 15M/1H resistance is never relabeled as HTF supply.
+
+move_consumed_pct remains a separate Capital Rotation Sector Map metric based
+on the historical leader-relative move-consumed model. B3 exposes that existing
+metric at candidate level but does not derive it from room/resistance.
+
+Frozen same-input VPS A/B evidence:
+
+~~~text
+Fast Qualification room rows = 6
+eligible candidate matches   = 4
+
+room_score before B3         = 0 non-null
+room_score after B3          = 6 live rows
+
+nearest_supply               = 6
+major_htf_supply             = 2
+hard mature resistance       = 4
+move_consumed candidate      = 389 / 390
+
+state counts                 = unchanged
+downstream counts            = unchanged
+~~~
+
+The two 4H supplies were exact existing SNR zones; one was outside the eligible
+Capital Rotation candidate universe. B3 therefore preserves evidence instead of
+inventing broader HTF supply coverage.

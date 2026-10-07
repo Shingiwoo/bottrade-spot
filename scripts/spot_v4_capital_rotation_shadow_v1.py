@@ -16,6 +16,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from screener_v33.spot_v4.capital_rotation_live_context_v1 import build_live_context
+from screener_v33.spot_v4.capital_rotation_room_adapter_v1 import (
+    build_room_adapter_snapshot,
+)
 from screener_v33.spot_v4.capital_rotation_structure_adapter_v1 import (
     build_structure_adapter_snapshot,
 )
@@ -275,12 +278,16 @@ def main() -> int:
         fast_qualification=qualification,
         unified_sonar=unified,
     )
+    room_adapter = build_room_adapter_snapshot(
+        fast_qualification=qualification,
+    )
     live_context = build_live_context(
         unified_sonar=unified,
         micro_sonar=micro,
         major_mover=major,
         unified_market_context=market_context,
         structure_adapter=structure_adapter,
+        room_adapter=room_adapter,
         evaluated_at=evaluated_at,
     )
     snapshot = build_shadow_snapshot(
@@ -301,6 +308,7 @@ def main() -> int:
         atomic_json(state_root / filename, payload)
     atomic_json(state_root / "live_context.json", live_context)
     atomic_json(state_root / "structure_adapter.json", structure_adapter)
+    atomic_json(state_root / "room_adapter.json", room_adapter)
     forward = append_transition_events(state_root, snapshot)
 
     candidates = snapshot.get("candidates") or []
@@ -322,6 +330,7 @@ def main() -> int:
     print(f"DECISION_AUTHORITY={DECISION_AUTHORITY}")
     print(f"EXECUTION_EFFECT={EXECUTION_EFFECT}")
     print(f"STRUCTURE_ADAPTER_SYMBOLS={structure_adapter.get('symbol_count')}")
+    print(f"ROOM_ADAPTER_SYMBOLS={room_adapter.get('symbol_count')}")
     print("READY_MUTATION=NO")
     print("PAPER_MUTATION=NO")
     print("TELEGRAM_MUTATION=NO")
