@@ -1,3 +1,13 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 46
+
+- Added official Binance bStocks eligibility evidence for ADBEB, AMCB, FWDIB, HPEB, PDDB, SHAZB, WENB, and ZMB.
+- All eight are proposed/reviewed as TOKENIZED_SECURITY_NON_CRYPTO_ROTATION exclusions; none contribute to crypto sector breadth.
+- Source cumulative preview: 369 T2 proposals / 369 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 91.11111111111111%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 338 PASS / 1 SKIP; bash syntax PASS.
+- Batch 46 cutover is fail-closed on exact Batch 45 state 361/361; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 45
 
 - Added first-party taxonomy evidence for NOM, OPN, ZBT, ROBO, RE, T, KGST, and U.
