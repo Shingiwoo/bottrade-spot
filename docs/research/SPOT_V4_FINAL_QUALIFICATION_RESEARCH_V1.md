@@ -355,3 +355,61 @@ differential novel failures = 0
 
 No strategy/profile promotion, threshold change, Target/Exit change, READY
 authority change, Paper/Telegram/BE mutation, or LIVE-order change is included.
+
+
+## Core false-WAIT audit — 2026-10-07
+
+Session 5 re-audited every Phase-6 blocker after the Lane/Profile decoupling and
+exact-handoff repairs.
+
+Verdict:
+
+```text
+NEW_CORE_FALSE_WAIT_FOUND=NO
+NEW_PRODUCTION_CODE_CHANGE=NO
+THRESHOLD_CHANGE=NO
+AUTHORITY_CHANGE=NO
+```
+
+Validated blocker families remain:
+
+```text
+Phase5 non-entryable
+market-context integrity
+canonical Lane evidence
+anti-chase
+lane-aware execution invalidation
+support-safe invalidation
+MEDIUM/SWING thesis invalidation
+active / role-reversal resistance
+15M/5M execution readiness
+fresh-entry momentum/flow deterioration
+risk geometry
+single-symbol owner arbitration
+current Spot executability
+```
+
+Important authority clarification:
+
+```text
+Phase6 room proxy = RESEARCH_ANNOTATION_ONLY
+used_for_decision = false
+minimum target feasibility = Phase7 responsibility
+```
+
+Therefore Session 5 does not restore the retired Phase-6 room hard gate.
+
+Read-only candidate dry-run against natural runtime state, using Evidence 1.6.0
+and Final Qualification 1.10.0, found three current ENTRYABLE rows. ACMUSDT,
+BARUSDT and INJUSDT all had no reviewable Arbitrator-V2 Lane owner and therefore
+remained `WAIT_LANE_EVIDENCE`. No Lane was guessed.
+
+Focused core regression:
+
+```text
+PR955 candidate = 152/152 PASS
+current-main baseline = 142/142 PASS
+```
+
+The extra candidate controls are the Session-3/4 exact identity and authority
+tests. No Session-5 source behavior was changed.
