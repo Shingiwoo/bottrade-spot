@@ -42,7 +42,13 @@ def _sector():
         "model": "SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1",
         "taxonomy_version": "TEST",
         "taxonomy_mode": "RETROSPECTIVE_STATIC",
+        "taxonomy_declared_exhaustive": True,
+        "taxonomy_exhaustive": True,
+        "taxonomy_exhaustive_invalidated_by_unclassified": False,
+        "taxonomy_coverage_state": "EXHAUSTIVE",
         "taxonomy_coverage_pct": 100.0,
+        "promotion_eligible": True,
+        "promotion_blocked_reason": None,
         "counts": {
             "classified_active_symbols": 1,
             "unclassified_active_symbols": 0,
@@ -227,3 +233,33 @@ def test_forward_event_append_is_transition_only_and_idempotent(tmp_path):
     assert "DOWNSTREAM_CHANGED" in lines[1]["event_reasons"]
     assert lines[1]["downstream"]["action"] == "BREAKOUT_CONFIRMATION"
     assert lines[1]["decision_authority"] == "NONE"
+
+
+def test_shadow_runner_defaults_to_runtime_t10_taxonomy():
+    runner = _load_shadow_runner_module()
+    args = runner.parser().parse_args([])
+    assert args.taxonomy is None
+    assert str(runner.FINAL_TAXONOMY_REL) == (
+        "research/spot_v4_global_taxonomy_v2/t10/"
+        "primary_breadth_taxonomy.json"
+    )
+
+
+def test_taxonomy_exhaustive_metadata_reaches_ui_projection():
+    snapshot = build_shadow_snapshot(
+        memory_snapshot=_memory(),
+        sector_map=_sector(),
+        live_context=_live(),
+        fast_qualification=_qualification(),
+        entry_decision=_entry(),
+        evaluated_at=NOW,
+    )
+    assert snapshot["taxonomy_exhaustive"] is True
+    assert snapshot["taxonomy_coverage_state"] == "EXHAUSTIVE"
+    assert snapshot["promotion_eligible"] is True
+
+    files = project_ui_files(snapshot)
+    for name in ("summary.json", "sector_map.json", "health.json"):
+        assert files[name]["taxonomy_exhaustive"] is True
+        assert files[name]["taxonomy_coverage_state"] == "EXHAUSTIVE"
+        assert files[name]["promotion_eligible"] is True

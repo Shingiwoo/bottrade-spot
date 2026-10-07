@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.8**
+Version: **2.6.10**
 
 ## Identity
 
@@ -89,6 +89,94 @@ outcome_fields NOT READ by decision path
 ```
 
 Incomplete/stale provenance fails closed or waits according to the owning sector contract; it must not be silently reconstructed from future data.
+
+## Global Taxonomy V2 exhaustive contract — 2026-10-07
+
+Global Taxonomy V2 may advertise `taxonomy_exhaustive=true` only through the
+T10 final gate artifact after every required upstream audit passes.
+
+```text
+T1 deterministic active universe
++ T4/T5 100% canonical resolution
++ T6 primary-only breadth / no double-count
++ T7 confidence + provenance PASS
++ T8 causal historical replay PASS
++ T9 negative controls PASS
+→ T10 taxonomy_exhaustive = true
+```
+
+The exhaustive flag is a **taxonomy coverage/audit state**, not trading
+authority.
+
+```text
+decision_authority = NONE
+execution_effect   = NONE
+runtime_mutation   = false
+```
+
+PRIMARY membership is the only breadth/leader-density denominator.
+SECONDARY membership remains context-only. Explicit exclusions and external
+anchors remain outside the primary denominator.
+
+Exhaustive state is not permanent. A newly-active symbol absent from the final
+audited registry must immediately produce:
+
+```text
+PENDING_CLASSIFICATION
+taxonomy_exhaustive = false
+pending breadth effect = NONE
+```
+
+The state returns to exhaustive only after the new active symbol receives
+reviewed canonical PRIMARY membership or an explicit exclusion with
+provenance.
+
+## Capital Rotation T10 taxonomy-consumer contract — 2026-10-07
+
+Capital Rotation shadow/UI must consume the final runtime T10 taxonomy:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/
+  research/spot_v4_global_taxonomy_v2/
+  t10/primary_breadth_taxonomy.json
+```
+
+The legacy static config
+`config/spot_v4_capital_rotation_sector_taxonomy_v1.json` is not the default
+runtime taxonomy after T10 promotion.
+
+Consumer output must preserve:
+
+```text
+taxonomy_declared_exhaustive
+taxonomy_exhaustive
+taxonomy_exhaustive_invalidated_by_unclassified
+taxonomy_coverage_state
+taxonomy_coverage_pct
+promotion_eligible
+promotion_blocked_reason
+```
+
+Effective exhaustive status is fail-closed:
+
+```text
+declared exhaustive TRUE
++ active unclassified count = 0
+→ effective exhaustive TRUE
+
+declared exhaustive TRUE
++ any active unclassified symbol
+→ effective exhaustive FALSE
+→ promotion_eligible FALSE
+```
+
+This is still research/UI context only:
+
+```text
+decision_authority = NONE
+execution_effect   = NONE
+READY/PAPER/Telegram/BE/live-order mutation = NO
+```
 
 ## Immutable BS plan minimum
 

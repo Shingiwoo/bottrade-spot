@@ -26,7 +26,7 @@ from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_struct
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 ENTRY_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 
@@ -430,6 +430,7 @@ def _evidence_for_row(
         "lane": None,
         "strategy_id": None,
         "profile_id": None,
+        "strategy_profile_status": None,
         "market_context_compatible": None,
         "room_pct": None,
         "risk_max_pct": None,
@@ -544,6 +545,11 @@ def _evidence_for_row(
         "strategy_id": owner.get("strategy_id") if lane_structure_pass else None,
         "lane_structure_compatibility": lane_structure_compatibility,
         "profile_id": profile_id or None,
+        "strategy_profile_status": (
+            "UNRESOLVED_RESEARCH"
+            if profile_id in INVALID_PROFILE_IDS
+            else "RESOLVED_RESEARCH"
+        ),
         "profile_confidence": profile.get("profile_confidence"),
         "market_context_compatible": compatible,
         "room_pct": room,
@@ -561,10 +567,9 @@ def _evidence_for_row(
         base["evidence_status"] = "WAIT_STRATEGY_PROFILE"
         base["reason_codes"] = [str(owner.get("owner_conflict") or "STRATEGY_OWNER_UNRESOLVED")]
         return base
-    if profile_id in INVALID_PROFILE_IDS:
-        base["evidence_status"] = "WAIT_STRATEGY_PROFILE"
-        base["reason_codes"] = ["PROFILE_NOT_REVIEWABLE"]
-        return base
+    # Profile remains an unpromoted research annotation. Once the frozen
+    # Arbitrator-V2 owner has resolved a canonical Lane, an unresolved profile
+    # must not erase that Lane or turn it into WAIT_LANE_EVIDENCE downstream.
     if not lane_structure_pass:
         base["evidence_status"] = "WAIT_LANE_STRUCTURE"
         base["reason_codes"] = list(
@@ -591,6 +596,8 @@ def _evidence_for_row(
         "POINT_IN_TIME_PROFILE_RECOMPUTE",
         "OUTCOME_FEEDBACK_FORBIDDEN",
     ]
+    if profile_id in INVALID_PROFILE_IDS:
+        base["reason_codes"].append("PROFILE_RESEARCH_UNRESOLVED_NON_BLOCKING")
     return base
 
 
@@ -630,6 +637,7 @@ def _freeze_verified_identity(
         "lane_structure_compatibility",
         "lane_native_invalidation_candidates",
         "profile_id",
+        "strategy_profile_status",
         "primary_cell",
         "profile_confidence",
         "matched_cells",

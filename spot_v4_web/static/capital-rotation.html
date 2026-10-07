@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Capital Rotation · ROBOTSIGNAL</title>
   <link rel="stylesheet" href="/static/app.css?v=10a40">
-  <link rel="stylesheet" href="/static/capital-rotation.css?v=4">
+  <link rel="stylesheet" href="/static/capital-rotation.css?v=6">
 </head>
 <body>
 <div class="shell cr-shell">
@@ -23,7 +23,10 @@
         <a class="btn primary" href="/capital-rotation">Capital Rotation</a>
         <a class="btn secondary" href="/performance">Performance</a>
       </nav>
-      <div class="actions"><button class="btn secondary" id="refreshBtn">Refresh</button></div>
+      <div class="actions">
+        <button class="btn secondary" id="termsBtn" type="button">Arti Istilah</button>
+        <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
+      </div>
       <div class="refresh-status"><span class="live-dot"></span><span id="refreshMode">Auto 60s · shadow</span></div>
     </div>
   </header>
@@ -64,18 +67,29 @@
         <h2>Top Rotation Candidates</h2>
         <p class="muted">Urut berdasarkan FINAL_PRIORITY; downstream decision ditampilkan terpisah.</p>
       </div>
-      <label class="cr-filter">State
-        <select id="stateFilter">
-          <option value="ALL">Semua</option>
-          <option value="ROTATION_WATCH">ROTATION WATCH</option>
-          <option value="PRE_HYPER_WATCH">PRE-HYPER</option>
-          <option value="HYPER_ARMED">HYPER ARMED</option>
-          <option value="IGNITION_READY">IGNITION READY</option>
-          <option value="SECOND_LEG_WATCH">SECOND LEG</option>
-          <option value="CHASE">CHASE</option>
-          <option value="LAGGARD_WEAK">WEAK</option>
-        </select>
-      </label>
+      <div class="cr-candidate-controls">
+        <label class="cr-search">Cari coin
+          <input
+            id="coinSearch"
+            type="search"
+            placeholder="Contoh: ARB, ONE, CELR"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Cari coin pada Top Rotation Candidates">
+        </label>
+        <label class="cr-filter">State
+          <select id="stateFilter">
+            <option value="ALL">Semua</option>
+            <option value="ROTATION_WATCH">ROTATION WATCH</option>
+            <option value="PRE_HYPER_WATCH">PRE-HYPER</option>
+            <option value="HYPER_ARMED">HYPER ARMED</option>
+            <option value="IGNITION_READY">IGNITION READY</option>
+            <option value="SECOND_LEG_WATCH">SECOND LEG</option>
+            <option value="CHASE">CHASE</option>
+            <option value="LAGGARD_WEAK">WEAK</option>
+          </select>
+        </label>
+      </div>
     </div>
     <div class="table-wrap cr-table-wrap">
       <table class="performance-table cr-table">
@@ -93,13 +107,17 @@
 
   <div class="cr-two-col">
     <section class="panel">
-      <div class="panel-head"><div><h2>Candidate Detail</h2><p class="muted">4M memory → live evidence → downstream status.</p></div></div>
+      <div class="panel-head cr-detail-panel-head">
+        <div><h2>Candidate Detail</h2><p class="muted">4M memory → live evidence → downstream status.</p></div>
+        <button class="btn secondary cr-copy-btn" id="copyCandidateBtn" type="button" disabled>Copy All</button>
+      </div>
       <div id="candidateDetail" class="detail-empty">Klik coin pada tabel.</div>
     </section>
 
     <section class="panel">
-      <div class="panel-head">
+      <div class="panel-head cr-detail-panel-head">
         <div><h2>Historical Replay</h2><p class="muted">Snapshot causal; future outcome tidak boleh masuk scoring.</p></div>
+        <button class="btn secondary cr-copy-btn" id="copyReplayBtn" type="button" disabled>Copy All</button>
       </div>
       <div class="cr-replay-controls">
         <input id="replayDay" type="date" min="2026-01-01">
@@ -109,11 +127,71 @@
     </section>
   </div>
 
+
+  <div class="cr-modal" id="termsModal" hidden aria-hidden="true">
+    <div class="cr-modal-backdrop" data-close-terms></div>
+    <section class="cr-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+      <div class="cr-modal-head">
+        <div>
+          <div class="eyebrow">CAPITAL ROTATION</div>
+          <h2 id="termsTitle">Arti Istilah</h2>
+          <p class="muted">Ringkasan istilah yang digunakan pada halaman ini.</p>
+        </div>
+        <button class="btn secondary cr-modal-close" id="termsCloseBtn" type="button" aria-label="Tutup arti istilah">Tutup</button>
+      </div>
+      <div class="cr-glossary">
+        <section><h3>Skor & State</h3>
+          <dl>
+            <div><dt>Rotation Potential</dt><dd>Potensi rotasi modal berdasarkan memory historis, relative strength, sector, dan evidence yang tersedia. Bukan sinyal BUY.</dd></div>
+            <div><dt>Ignition Now</dt><dd>Kekuatan indikasi bahwa akselerasi sedang terjadi sekarang dari evidence live. Bukan authority entry.</dd></div>
+            <div><dt>Final Priority</dt><dd>Prioritas turunan untuk mengurutkan candidate; semakin tinggi berarti semakin layak diperiksa lebih dulu.</dd></div>
+            <div><dt>Confidence</dt><dd>Tingkat keyakinan berdasarkan kelengkapan dan kualitas source evidence yang tersedia.</dd></div>
+            <div><dt>Rotation Watch</dt><dd>Candidate mulai menunjukkan karakter rotasi, tetapi belum cukup kuat untuk fase lanjutan.</dd></div>
+            <div><dt>Pre-Hyper</dt><dd>Rotasi menguat dan mendekati kondisi ekspansi, namun belum ignition-ready.</dd></div>
+            <div><dt>Hyper Armed</dt><dd>Evidence rotasi sudah kuat dan siap dipantau untuk ignition/entry downstream.</dd></div>
+            <div><dt>Ignition Ready</dt><dd>Evidence akselerasi paling siap pada layer Capital Rotation; entry tetap harus lolos downstream.</dd></div>
+            <div><dt>Second Leg</dt><dd>Pemantauan potensi impuls lanjutan setelah leg pertama.</dd></div>
+            <div><dt>Chase / Weak</dt><dd>CHASE berarti pergerakan terlalu extended untuk dikejar; WEAK berarti evidence rotasi melemah/laggard.</dd></div>
+          </dl>
+        </section>
+        <section><h3>Evidence</h3>
+          <dl>
+            <div><dt>Sector Strength</dt><dd>Kekuatan agregat sector, tidak ditentukan oleh satu coin saja.</dd></div>
+            <div><dt>RS30 Acceleration</dt><dd>Percepatan relative strength historis dibanding baseline market pada memory 30-hari.</dd></div>
+            <div><dt>Live RS</dt><dd>Relative strength live saat ini.</dd></div>
+            <div><dt>Rank Velocity</dt><dd>Kecepatan perubahan ranking coin dalam universe pemantauan.</dd></div>
+            <div><dt>Volume Acceleration</dt><dd>Percepatan aktivitas volume relatif terhadap kondisi pembanding.</dd></div>
+            <div><dt>Price Persistence</dt><dd>Konsistensi harga mempertahankan arah/pergerakan, bukan satu spike sesaat.</dd></div>
+            <div><dt>OI Reservoir</dt><dd>Evidence kapasitas/open-interest yang tersedia sebagai konteks, bukan trigger entry tunggal.</dd></div>
+            <div><dt>OI Impulse</dt><dd>Perubahan/akselerasi open interest terbaru.</dd></div>
+            <div><dt>Immediate Buy Flow</dt><dd>Evidence flow beli jangka sangat dekat dari source live yang tersedia.</dd></div>
+            <div><dt>Flow Evidence</dt><dd>Persentase evidence flow yang tersedia/present untuk scoring.</dd></div>
+            <div><dt>Base Structure</dt><dd>Skor kondisi struktur dasar sebelum trigger.</dd></div>
+            <div><dt>Structure Trigger</dt><dd>Skor evidence trigger struktur; tetap bukan authority entry final.</dd></div>
+            <div><dt>Trigger Accepted</dt><dd>Menandakan trigger struktur memenuhi rule pada layer sumbernya.</dd></div>
+            <div><dt>Room Score</dt><dd>Proxy ruang gerak yang tersedia. Feasibility target final tetap ditentukan downstream.</dd></div>
+          </dl>
+        </section>
+        <section><h3>Replay & Authority</h3>
+          <dl>
+            <div><dt>No-lookahead</dt><dd>Replay hanya memakai data yang sudah tersedia pada snapshot T0; future data dilarang masuk scoring.</dd></div>
+            <div><dt>MFE</dt><dd>Maximum Favorable Excursion: kenaikan terbaik setelah T0 dalam horizon evaluasi.</dd></div>
+            <div><dt>MAE</dt><dd>Maximum Adverse Excursion: penurunan terburuk setelah T0 dalam horizon evaluasi.</dd></div>
+            <div><dt>Fast Qualification</dt><dd>Layer downstream yang menilai apakah candidate FAST layak diteruskan menuju keputusan entry.</dd></div>
+            <div><dt>Canonical READY</dt><dd>Plan BS yang lengkap dan lolos authority canonical. Ini masih berbeda dari eksekusi exchange.</dd></div>
+            <div><dt>Authority NONE</dt><dd>Capital Rotation hanya research/presentation layer; skor rotasi tidak memiliki authority BUY/entry/order.</dd></div>
+          </dl>
+        </section>
+      </div>
+      <div class="cr-modal-boundary"><strong>Boundary:</strong> Capital Rotation mendeteksi dan memprioritaskan rotasi. Entry tetap diputuskan oleh pipeline BS downstream; eksekusi exchange tetap domain BE.</div>
+    </section>
+  </div>
+
   <footer>
     <span>Presentation only · UI tidak melakukan market fetch</span>
     <span id="crWatermark">—</span>
   </footer>
 </div>
-<script src="/static/capital-rotation.js?v=4"></script>
+<script src="/static/capital-rotation.js?v=6"></script>
 </body>
 </html>

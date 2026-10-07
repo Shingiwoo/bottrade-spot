@@ -1,3 +1,159 @@
+## 2026-10-07 — Capital Rotation Copy/Glossary production cutover complete
+
+- Deployed exact SHA `348e8408265277aa4278ae1ffda20d27427aaafd` after the first attempt rolled back cleanly on an over-broad BE timer guard.
+- Guard hotfix PR #964 classified the demo-only custom-signal intake by actual hard-block authority rather than name prefix.
+- Exact cutover: 116 passed / 1 skipped, app parity PASS, presentation parity 52/52 PASS, shadow first cycle PASS, HTTP acceptance PASS.
+- Live page serves Capital Rotation asset v6 with Copy All on Candidate Detail and Historical Replay plus the Arti Istilah modal.
+- Live API remains decision_authority=NONE, execution_effect=NONE, and all READY/PAPER/Telegram/BE/LIVE mutation flags false.
+- Existing PAPER scheduler reused; no new Capital Rotation scheduler created.
+
+## 2026-10-07 — Capital Rotation cutover BE guard hotfix
+
+- First Copy/Glossary production cutover aborted safely before app/presentation mutation because the deployment guard rejected the enabled demo-only custom-signal intake timer.
+- Audited timer is demo-only and hard-blocked from live Spot/Futures orders, with PrivateNetwork=yes and AF_UNIX-only networking.
+- Cutover now allows only that exact timer when all hard-block properties match; any other enabled bottrade-execute timer still aborts.
+- Live host guard preflight: SAFE_DEMO_BE_GUARD=PASS, UNSAFE_BE_COUNT=0, LIVE_CAPABLE_BE_TIMERS_ENABLED=0.
+- Regression after hotfix: 78/78 Capital Rotation tests PASS.
+- No trading authority or runtime behavior change; deployment safety logic only.
+
+## 2026-10-07 — Capital Rotation Copy All + glossary UI
+
+- Added independent Copy All controls to Candidate Detail and Historical Replay.
+- Copy payloads are human-readable structured text, not raw JSON.
+- Added a Capital Rotation-specific Arti Istilah modal covering scores, states, evidence, replay terms, MFE/MAE, Canonical READY and authority boundaries.
+- Copy buttons stay disabled until their source detail/replay exists; modal supports backdrop/Escape close and responsive layout.
+- Capital Rotation asset cache-busters advance to v6.
+- Cutover HTTP acceptance now requires Copy All, glossary modal, and human-readable copy builders.
+- Validation: focused UI/deploy 15/15 PASS; broader Capital Rotation non-FastAPI regression 77/77 PASS.
+- Presentation only; no scoring, taxonomy, READY/PAPER/Telegram/BE, or LIVE-order authority change.
+## 2026-10-07 — READY starvation root env safety verified
+
+- Operator root verification confirmed `PAPER_TRADING=true`, `LIVE_TRADING=false`, and `BLOCK_LIVE_ORDER=true`.
+- This closes the final literal-env safety evidence gap from Session 8.
+- Runtime source was not changed; deployed repair remains pinned to `bf9087f2cf2ade551f068e281afb580fdbfed131`.
+
+## 2026-10-07 — Canonical READY starvation repair deployed
+
+- Merged PR #955 at exact SHA `bf9087f2cf2ade551f068e281afb580fdbfed131`.
+- Exact merged-SHA runtime-path gate: 186/186 PASS.
+- Deployed only Final Qualification Evidence, Final Qualification, and Canonical READY modules at a verified inactive/dead Unified-BS boundary; Python compile and component source/runtime parity 3/3 PASS.
+- First natural Unified-BS cycle succeeded with Evidence 1.6.0, Qualification 1.10.0, READY 2.6.0.
+- Natural funnel: 6 verified evidence rows, 1 qualified row, 1 Target/Exit complete row, 2 current CANONICAL_READY rows (CITYUSDT and OGNUSDT).
+- Safety: duplicate READY owner false, duplicate current READY identity/symbol 0, retroactive READY 0.
+- Signal Dev remained PAPER_ONLY and fail-closed; CITY/OGN were not admitted because existing FAST gate reported SONAR_DECISION_MISSING.
+- Runtime rollback bundle and receipt are stored under `research/sentinelx/deployments/SPOT_V4_READY_STARVATION_V1-bf9087f2-20261007T130402Z`.
+- Legacy global SOURCE_GIT_SHA was intentionally not rewritten because the global app manifest is not full-tree parity with the component deployment; exact provenance is the merged SHA plus explicit 3/3 component hashes.
+- No BE authority or LIVE-order change.
+
+## 2026-10-07 — Capital Rotation candidate coin search
+
+- Added a client-side coin search field to Top Rotation Candidates.
+- Search is case-insensitive and accepts base ticker or full USDT symbol, e.g. ARB / arbusdt / CELR.
+- Coin search composes with the existing State filter.
+- No API, scoring, taxonomy, candidate ordering, or downstream decision logic changed.
+- Added responsive styling and bumped Capital Rotation static assets to v5.
+- HTTP deployment acceptance now verifies the search field and input listener.
+- Targeted Capital Rotation UI/deploy regression: 23 PASS; full Capital Rotation regression: 75 PASS / 1 SKIP.
+
+## 2026-10-07 — READY starvation Session 7 causal replay
+
+- Added successor causal replay artifact binding the #865/#875/#916 frozen controls to the current Session-3..6 source without rewriting historical evidence.
+- Replay required outcomes: 11/11 PASS; future leakage 0; healthy-control collapse 0; unexplained all-WAIT collapse false.
+- ATOM healthy MEDIUM remains reachable; RLC/PHA WAITs remain preserved; NOM current-state resistance revalidation remains valid; ALICE fresh-generation lineage and LSK terminal-parent guards remain intact.
+- #942 temporary merge is conflict-free; Sonar Generation Request tests 11/11 PASS. Signal-Dev fixture errors reproduce without #942 and remain baseline test-harness debt.
+- Broad executable non-web Spot-V4 regression: 2943 PASS / 11 FAIL / 7 ERROR / 1 deselected; exact 11 FAIL + 7 ERROR reproduce on current main, so novel failures = 0.
+- Reconciled replay/core suite after latest-main drift: 243 PASS / 1 historical exact-hash test deselected.
+- Runtime remains undeployed; latest read-only READY owner reports duplicate_ready_owner=false and retroactive READY=0.
+
+## 2026-10-07 — Phase 7/8 READY continuity hardening candidate
+
+- Confirmed Phase-7 Target/Exit research evidence is non-authoritative; canonical fallback remains TP1 >= max(4%,2R), Binance tick-normalized, with default Lane ladder and FULL_TP1_V1.
+- Fixed Phase-8 false-WAIT where Strategy/Profile research annotation mismatch was treated as canonical READY identity.
+- Canonical READY schema advances 2.5.0 -> 2.6.0; hard parity remains qualification ID, symbol, side, canonical Lane, market context, admission identity and plan geometry.
+- Corrected three stale Phase-7 regression fixtures that still expected pre-ladder target_count=1.
+- Validation: Phase7/8 54/54 PASS; broad Phase5->8 candidate 207/207 PASS; current-main baseline 186 PASS / 3 stale-fixture FAIL.
+- Runtime remains undeployed; no PAPER/Telegram/BE/LIVE mutation.
+
+## 2026-10-07 — Core Qualification false-WAIT audit
+
+- Re-audited every Phase-6 blocker after the Lane/Profile and exact-handoff repairs; no additional core false-WAIT was proven.
+- Preserved #865 active-resistance, support-safe invalidation, 15M/5M execution-readiness and momentum/flow gates, plus #875/#916 MEDIUM/SWING thesis/timing controls.
+- Confirmed Phase-6 room proxy remains annotation-only; minimum target feasibility stays owned by Phase 7 rather than a duplicate Phase-6 hard gate.
+- Read-only candidate dry-run: 3 natural ENTRYABLE rows, all valid `WAIT_LANE_EVIDENCE` due no reviewable canonical Lane owner.
+- Focused core regression: candidate 152/152 PASS; current-main baseline 142/142 PASS.
+- No production-source behavior, threshold, READY/PAPER/Telegram/BE, or LIVE-order change in Session 5.
+
+## 2026-10-07 — Exact Lane evidence phase-handoff hardening candidate
+
+- Reconciled PR #955 onto current main `3571123242cd896b8aa80fe8af2c6b65f9168745`.
+- Hardened Final Qualification so current Lane evidence must exactly match opportunity, generation, market context, entry-policy ID, symbol and side.
+- Preserved generation-scoped Lane freeze semantics: `identity_source_market_context_id` may be older while the fresh evidence envelope must match the current market-context ID.
+- Final Qualification schema advances from 1.9.0 to 1.10.0.
+- Focused Evidence + Qualification regression: 74/74 PASS.
+- Broader candidate: 196 PASS / 3 baseline failures; current-main baseline: 186 PASS / the same 3 failures; novel failures = 0.
+- Natural runtime read-only audit found 0 handoff-binding mismatches in the current joined evidence snapshot.
+- No runtime deployment, threshold change, READY/PAPER/Telegram/BE mutation, Target/Exit change, or LIVE-order change.
+
+## 2026-10-07 — Canonical Lane / unpromoted Profile decoupling candidate
+
+- Fixed a Phase-6 evidence authority regression where an unresolved research Profile could erase an already-resolved canonical FAST/MEDIUM/SWING Lane.
+- Preserved fail-closed `NO_REVIEWABLE_MATCH`, owner conflict, stale/future identity, FAST Strength isolation, and MEDIUM/SWING native-HTF compatibility.
+- Added `strategy_profile_status=RESOLVED_RESEARCH|UNRESOLVED_RESEARCH`; Strategy/Profile remain annotation-only and are not promoted.
+- Evidence schema advances from 1.5.0 to 1.6.0.
+- Focused regression: 69/69 PASS.
+- Broader candidate: 191 PASS / 3 baseline failures; exact main baseline: 186 PASS / the same 3 failures; novel failures = 0.
+- No runtime deployment, READY/PAPER/Telegram/BE mutation, threshold change, or LIVE-order change in this candidate.
+
+## 2026-10-07 — Capital Rotation T10 taxonomy consumer binding
+
+- Capital Rotation shadow no longer defaults to the legacy static sector taxonomy; it resolves the final runtime T10 primary taxonomy under research/spot_v4_global_taxonomy_v2/t10.
+- Canonical paper sidecar and Capital Rotation first-cycle deploy path now pass the T10 taxonomy explicitly.
+- Sector-map exhaustive status is now effective/fail-closed: a declared exhaustive taxonomy with any active unclassified symbol is treated as non-exhaustive and promotion-ineligible.
+- Shadow/UI projections now expose declared/effective exhaustive state, invalidation-by-unclassified, coverage state, promotion eligibility, and block reason.
+- Real integration dry-run against runtime T10: coverage 100%, effective exhaustive TRUE, promotion eligible TRUE, unclassified active 0, authority NONE.
+- Validation: targeted 23 PASS; full Global Taxonomy + Capital Rotation 409 PASS / 1 SKIP.
+- Canonical Data Contracts bumped to 2.6.10. No READY/PAPER/Telegram/BE/live-order authority added.
+
+## 2026-10-07 — Batch 49 cutover acceptance fix
+
+- Fixed Batch 49 runtime acceptance logic: AGPUBUSDT and CYPHBUSDT are canonical EXCLUSION proposals, not CLASSIFICATION proposals.
+- Cutover now verifies 2 reviewed exclusions with TOKENIZED_SECURITY_NON_CRYPTO_ROTATION and 6 reviewed classifications explicitly.
+- Strengthened Batch 49 deploy regression so exclusion/classification semantics are checked inside the exact-SHA cutover acceptance block.
+- Runtime failure was fail-closed and auto-rolled back to 385/385 before this fix; no canonical/trading runtime mutation survived the failed attempt.
+- Validation: targeted Batch49/50/T10 16 PASS; full Global Taxonomy + Capital Rotation 404 PASS / 1 SKIP.
+
+## 2026-10-07 — Global Taxonomy V2 T10 final exhaustive gate
+
+- Added the only final gate permitted to promote Global Taxonomy V2 to taxonomy_exhaustive=true.
+- Real T10 gate PASS: active universe 405, classified 390, explicitly excluded 15, resolved 405, pending 0, audited rows 405, external anchors 1, T9 negative controls 5/5.
+- T10 revalidates T1/T45/T6/T7/T8/T9, exact taxonomy version/hash continuity, no-double-count, provenance/confidence, historical no-lookahead, negative controls, and authority boundary before promotion.
+- Source pre-T10 taxonomy SHA256 e346deef5411a1cd9c86930537433b50a587047ca23d7ea952901e4155e52262; final exhaustive taxonomy SHA256 3b7be0040540a23d4cfacbe383d82bc454225d41d239c370fe4590ecbac6b8f6.
+- Added fail-closed maintenance: any new active symbol absent from the final audited registry immediately invalidates exhaustive status until canonical PRIMARY classification or explicit exclusion.
+- Canonical Data Contracts bumped to 2.6.9 for the exhaustive taxonomy contract.
+- Validation: T10 targeted 5 PASS; targeted T6/T7/T8/T9/T10 + Capital Rotation 47 PASS; full Global Taxonomy + Capital Rotation 404 PASS / 1 SKIP.
+- taxonomy_exhaustive=true does not grant trading authority: decision_authority NONE, execution_effect NONE, runtime_mutation FALSE.
+- No READY/PAPER/Telegram/BE/live-order/scheduler mutation. Runtime adoption remains a separate Git-first cutover.
+
+## 2026-10-07 — Global Taxonomy V2 T9 negative controls
+
+- Added T9 adversarial taxonomy controls gated by a passing T8 artifact and exact T8↔T9 taxonomy SHA match.
+- Real negative controls 5/5 PASS: secondary-context poisoning has zero breadth effect; duplicate-primary injection is rejected; explicit-exclusion injection is rejected; cross-sector relabel changes sector metrics and is detected; pre-listing relabel has zero historical effect.
+- Real controls used 406 history series from frozen T1 405 active symbols plus BTC external RS anchor.
+- T9 remains research-only: taxonomy_exhaustive FALSE, decision_authority NONE, execution_effect NONE.
+- Validation: T9 synthetic 3 PASS; targeted T6/T7/T8/T9 + Capital Rotation 42 PASS; full Global Taxonomy + Capital Rotation 399 PASS / 1 SKIP.
+- No READY/PAPER/Telegram/BE/live-order/scheduler mutation. Next gate is T10 final exhaustive evaluation.
+
+## 2026-10-07 — Global Taxonomy V2 T8 historical sector replay
+
+- Added T8 historical sector replay audit using frozen T6 canonical PRIMARY-only taxonomy and causal Capital Rotation history.
+- T8 explicitly labels taxonomy application as FROZEN_RETROSPECTIVE_CANONICAL_PRIMARY_ONLY and does not claim the October 2026 taxonomy was known historically.
+- Corrected replay universe source to frozen T1 active universe: 405 active symbols plus BTC external RS anchor = 406 history series audited.
+- Real history manifest audit: 1D 406/406 PASS, 1H 406/406 PASS, partition gaps 0, overlaps 0, missing manifests 0, missing partition files 0.
+- Broad replay 2026-01-01 through 2026-10-05: 278/278 days PASS, historical unclassified max 0, market no-lookahead TRUE, future outcome read FALSE.
+- Replay fingerprint 46f56ee986541c525edcf70dec4c6b8a12fb33a04ce294c59fad15f1521922e3; independent rerun produced the exact same fingerprint.
+- Validation: T8 targeted 7 PASS; targeted T6/T7/Capital Rotation/T8 39 PASS; full Global Taxonomy + Capital Rotation 396 PASS / 1 SKIP.
+- taxonomy_exhaustive remains false; next gate is T9 negative controls. No READY/PAPER/Telegram/BE/live-order/scheduler mutation.
+
 ## 2026-10-07 — Global Taxonomy V2 T7 confidence + provenance audit
 
 - Added deterministic T7 confidence/provenance audit and CLI.

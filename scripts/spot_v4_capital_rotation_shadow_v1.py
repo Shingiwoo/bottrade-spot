@@ -27,7 +27,9 @@ from screener_v33.spot_v4.capital_rotation_shadow_v1 import (
 
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
 DEFAULT_DATA_ROOT = Path("/mnt/bottrade-data")
-DEFAULT_TAXONOMY = ROOT / "config/spot_v4_capital_rotation_sector_taxonomy_v1.json"
+FINAL_TAXONOMY_REL = Path(
+    "research/spot_v4_global_taxonomy_v2/t10/primary_breadth_taxonomy.json"
+)
 CAPITAL_DATA_REL = Path("market/binance/spot/capital_rotation_v1")
 
 
@@ -190,7 +192,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--runtime-root", type=Path, default=DEFAULT_RUNTIME_ROOT)
     p.add_argument("--data-root", type=Path, default=DEFAULT_DATA_ROOT)
     p.add_argument("--memory-latest", type=Path)
-    p.add_argument("--taxonomy", type=Path, default=DEFAULT_TAXONOMY)
+    p.add_argument("--taxonomy", type=Path)
     p.add_argument("--state-root", type=Path)
     p.add_argument("--evaluated-at")
     return p
@@ -214,6 +216,7 @@ def main() -> int:
     state_root = args.state_root or (
         runtime_root / "research" / "spot_v4_capital_rotation_v1"
     )
+    taxonomy_path = args.taxonomy or (runtime_root / FINAL_TAXONOMY_REL)
 
     paths = {
         "unified_sonar": (
@@ -249,7 +252,7 @@ def main() -> int:
     }
 
     memory = load_json(memory_path, required=True)
-    taxonomy = load_json(args.taxonomy, required=True)
+    taxonomy = load_json(taxonomy_path, required=True)
     unified = load_json(paths["unified_sonar"], required=True)
     micro = load_json(paths["micro_sonar"], required=True)
     major = load_json(paths["major_mover"], required=True)
@@ -276,7 +279,7 @@ def main() -> int:
         key: str(path) for key, path in paths.items()
     }
     snapshot["memory_source"] = str(memory_path)
-    snapshot["taxonomy_source"] = str(args.taxonomy)
+    snapshot["taxonomy_source"] = str(taxonomy_path)
 
     for filename, payload in project_ui_files(snapshot).items():
         atomic_json(state_root / filename, payload)

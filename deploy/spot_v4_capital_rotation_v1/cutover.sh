@@ -167,12 +167,48 @@ echo "=== 2. PRE-CUTOVER SAFETY BOUNDARY ==="
 [[ "$(systemctl is-active spot-v4-canonical-signal-dev-paper-v1.timer)" == active ]]
 [[ "$(systemctl is-active fresh-rotation-web.service)" == active ]]
 PAPER_TIMER_WAS_ACTIVE=1
-BE_ENABLED="$(systemctl list-unit-files 'bottrade-execute*.timer' --no-legend --no-pager 2>/dev/null | awk '$2=="enabled"{print $1}' || true)"
-[[ -z "$BE_ENABLED" ]]
+
+# BE boundary is authority-aware, not name-prefix-only.
+# The durable custom-signal intake timer is allowed to remain enabled only
+# while systemd proves it is demo-only, network-isolated, and hard-blocked
+# from both Spot and Futures live orders. Any other enabled bottrade-execute
+# timer remains a cutover blocker.
+SAFE_DEMO_BE_TIMER="bottrade-execute-custom-signal-intake.timer"
+SAFE_DEMO_BE_SERVICE="bottrade-execute-custom-signal-intake.service"
+mapfile -t BE_ENABLED < <(
+  systemctl list-unit-files 'bottrade-execute*.timer' --no-legend --no-pager 2>/dev/null |
+    awk '$2=="enabled"{print $1}'
+)
+UNSAFE_BE_ENABLED=()
+SAFE_DEMO_BE_PRESENT=0
+for unit in "${BE_ENABLED[@]}"; do
+  if [[ "$unit" == "$SAFE_DEMO_BE_TIMER" ]]; then
+    SAFE_DEMO_BE_PRESENT=1
+    env_line="$(systemctl show "$SAFE_DEMO_BE_SERVICE" -p Environment --value)"
+    [[ " $env_line " == *" EXECUTION_ENV=demo "* ]]
+    [[ " $env_line " == *" SPOT_LIVE_ENABLED=false "* ]]
+    [[ " $env_line " == *" FUTURES_LIVE_ENABLED=false "* ]]
+    [[ " $env_line " == *" BLOCK_SPOT_LIVE_ORDER=true "* ]]
+    [[ " $env_line " == *" BLOCK_FUTURES_LIVE_ORDER=true "* ]]
+    [[ "$(systemctl show "$SAFE_DEMO_BE_SERVICE" -p PrivateNetwork --value)" == yes ]]
+    [[ "$(systemctl show "$SAFE_DEMO_BE_SERVICE" -p RestrictAddressFamilies --value)" == AF_UNIX ]]
+    [[ "$(systemctl show "$SAFE_DEMO_BE_SERVICE" -p User --value)" == bottrade-execute ]]
+  else
+    UNSAFE_BE_ENABLED+=("$unit")
+  fi
+done
+[[ "${#UNSAFE_BE_ENABLED[@]}" -eq 0 ]]
+
 echo "UNIFIED_BS_TIMER=ACTIVE"
 echo "PAPER_TIMER=ACTIVE"
 echo "WEB_SERVICE=ACTIVE"
-echo "BE_TIMERS_ENABLED=0"
+echo "LIVE_CAPABLE_BE_TIMERS_ENABLED=0"
+if [[ "$SAFE_DEMO_BE_PRESENT" -eq 1 ]]; then
+  echo "SAFE_DEMO_BE_TIMER=$SAFE_DEMO_BE_TIMER"
+  echo "SAFE_DEMO_BE_ENV=demo"
+  echo "SAFE_DEMO_BE_LIVE_ORDER_BLOCK=PASS"
+  echo "SAFE_DEMO_BE_NETWORK_ISOLATION=PASS"
+fi
 
 echo
 echo "=== 3. STAGE EXACT GIT BLOBS ==="
@@ -280,7 +316,7 @@ echo "PRESENTATION_RELEASE_PARITY=$WEB_PASS/$WEB_TOTAL PASS"
 echo
 echo "=== 9. SHADOW FIRST CYCLE + VALIDATION ==="
 mkdir -p "$RESEARCH"
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$APP" "$COREPY"   "$APP/scripts/spot_v4_capital_rotation_shadow_v1.py"   --runtime-root "$BASE"   --data-root "$DATA"   --state-root "$RESEARCH"
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$APP" "$COREPY"   "$APP/scripts/spot_v4_capital_rotation_shadow_v1.py"   --runtime-root "$BASE"   --data-root "$DATA"   --taxonomy "$BASE/research/spot_v4_global_taxonomy_v2/t10/primary_breadth_taxonomy.json"   --state-root "$RESEARCH"
 
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$APP" "$COREPY"   "$APP/scripts/spot_v4_capital_rotation_validate_v1.py"   --data-root "$DATA"   --output-root "$RESEARCH/validation"
 
@@ -337,6 +373,15 @@ html=read("/capital-rotation").decode()
 assert "Capital Rotation" in html
 assert "ROTATION_POTENTIAL / IGNITION_NOW / FINAL_PRIORITY ≠ BUY" in html
 assert "Global Taxonomy" in html
+assert 'id="coinSearch"' in html
+assert 'id="copyCandidateBtn"' in html
+assert 'id="copyReplayBtn"' in html
+assert 'id="termsBtn"' in html
+assert 'id="termsModal"' in html
+assert html.count(">Copy All<")==2
+assert "Rotation Potential" in html
+assert "No-lookahead" in html
+assert "Canonical READY" in html
 
 # Do not hard-code a cache-buster version here. The immutable presentation
 # release already has exact-SHA file parity; HTTP acceptance should verify
@@ -353,6 +398,14 @@ read(css_ref)
 assert 'if(v===null||v===undefined||v==="")return null' in js
 assert "component_coverage" in js
 assert "Member coverage" in js
+assert '$("coinSearch").addEventListener("input",renderCandidates)' in js
+assert "function candidateCopyText(row)" in js
+assert "function replayCopyText(p)" in js
+assert "CAPITAL ROTATION — CANDIDATE DETAIL" in js
+assert "CAPITAL ROTATION — HISTORICAL REPLAY" in js
+assert "setTermsOpen(true)" in js
+assert "JSON.stringify(row)" not in js
+assert "JSON.stringify(p)" not in js
 
 api=json.loads(read("/api/v2/capital-rotation"))
 assert api["model"]=="SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"

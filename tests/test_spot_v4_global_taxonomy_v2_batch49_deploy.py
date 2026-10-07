@@ -19,6 +19,12 @@ def test_batch49_cutover():
     assert 't3["counts"]["reviewed_symbols"]==385' in prev
     assert 't2["counts"]["proposals"]==393' in accept
     assert 't3["counts"]["reviewed_symbols"]==393' in accept
+    assert 'exclusions={"AGPUBUSDT","CYPHBUSDT"}' in accept
+    assert 'p[symbol]["proposal_type"]=="EXCLUSION"' in accept
+    assert 'r[symbol]["disposition"]=="REVIEWED_EXCLUSION"' in accept
+    assert 'r[symbol]["selected_exclusion_reason"]=="TOKENIZED_SECURITY_NON_CRYPTO_ROTATION"' in accept
+    assert 'p[symbol]["proposal_type"]=="CLASSIFICATION"' in accept
+    assert 'r[symbol]["disposition"]=="REVIEWED_CLASSIFICATION"' in accept
     assert "FINAL_STATUS=PASS_GLOBAL_TAXONOMY_V2_BATCH49_CUTOVER" in text
 
 def test_batch49_live_t1_minus_t2_guard_is_fail_closed():

@@ -120,6 +120,10 @@ def _evidence(**updates):
     row = {
         "opportunity_id": "UO-A",
         "generation_id": "UG-A",
+        "market_context_id": "MC-A",
+        "entry_policy_id": "EP-A",
+        "symbol": "AAAUSDT",
+        "side": "LONG",
         "evidence_as_of": (NOW + timedelta(minutes=1)).isoformat(),
         "causal_identity_verified": True,
         "lane": "FAST",
@@ -248,6 +252,38 @@ def test_phase6_wrong_generation_lane_evidence_is_not_symbol_joined_and_waits():
     assert cur["qualification_status"] == "WAIT_LANE_EVIDENCE"
     assert cur["research_annotations"]["strategy_profile"]["status"] == "ABSENT"
     assert cur["symbol_only_strategy_join"] is False
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("market_context_id", "MC-OLD"),
+        ("entry_policy_id", "EP-OLD"),
+        ("symbol", "OTHERUSDT"),
+        ("side", "SHORT"),
+    ],
+)
+def test_phase6_lane_evidence_exact_handoff_binding_mismatch_waits(field, value):
+    cur = _build(evidence=_evidence(**{field: value}))["contexts"][0]
+
+    assert cur["qualification_status"] == "WAIT_LANE_EVIDENCE"
+    assert cur["reason_codes"] == ["CANONICAL_LANE_EVIDENCE_EXACT_BINDING_MISMATCH"]
+    assert cur["lane_evidence_binding_mismatches"] == [field]
+    assert cur["lane_evidence_used_for_decision"] is False
+
+
+def test_phase6_frozen_lane_source_context_may_be_older_when_current_envelope_is_exact():
+    cur = _build(
+        evidence=_evidence(
+            market_context_id="MC-A",
+            identity_source_market_context_id="MC-ORIGINAL",
+        )
+    )["contexts"][0]
+
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["lane"] == "FAST"
+    assert cur["lane_evidence_used_for_decision"] is True
+    assert cur["lane_evidence_binding_mismatches"] == []
 
 
 def test_phase6_stale_lane_evidence_waits_fail_closed():
@@ -415,6 +451,28 @@ def test_phase6_lane_promotion_requires_exact_lane_evidence():
     assert annotation["status"] == "AVAILABLE_EXACT_IDENTITY"
     assert annotation["used_for_decision"] is False
     assert annotation["lane_used_for_decision"] is True
+
+
+def test_phase6_resolved_lane_does_not_require_strategy_or_profile_annotation():
+    cur = _build(
+        evidence=_evidence(
+            lane="FAST",
+            strategy_id=None,
+            profile_id=None,
+        )
+    )["contexts"][0]
+
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["lane"] == "FAST"
+    assert cur["strategy_id"] is None
+    assert cur["profile_id"] is None
+    assert cur["lane_evidence_used_for_decision"] is True
+    annotation = cur["research_annotations"]["strategy_profile"]
+    assert annotation["status"] == "AVAILABLE_EXACT_IDENTITY"
+    assert annotation["lane"] == "FAST"
+    assert annotation["strategy_id"] is None
+    assert annotation["profile_id"] is None
+    assert annotation["used_for_decision"] is False
 
 
 def test_phase6_medium_separates_15m_execution_from_1h_thesis_invalidation() -> None:
