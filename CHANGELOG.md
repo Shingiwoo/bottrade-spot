@@ -1,3 +1,16 @@
+## 2026-10-07 — Global Taxonomy V2 T7 confidence + provenance audit
+
+- Added deterministic T7 confidence/provenance audit and CLI.
+- Confidence grades are source-authority based: direct first-party technical sources HIGH; official project website/exchange/ecosystem sources MEDIUM; official social-only evidence LOW; unknown source types fail closed.
+- Real 405-symbol audit: HIGH 277, MEDIUM 127, LOW 1; HIGH+MEDIUM 99.75308641975309%; LOW 0.24691358024691357%.
+- Confidence coverage and provenance completeness are both 100%; provenance failures 0.
+- DOGS remains LOW because its canonical evidence is official project social/community material; no metric-driven confidence inflation was applied.
+- T3 evidence SHA256 values are recomputed and linked back to accepted evidence; legacy-review hashes, reviewer metadata, ETH policy override, and BTC external-anchor policy are also audited.
+- BTC external anchor audits HIGH through canonical project policy; ETH policy override is explicitly provenance-audited.
+- Validation: T7 targeted 14 PASS; full Capital Rotation + Global Taxonomy 389 PASS / 1 SKIP.
+- taxonomy_exhaustive remains false pending T8 historical replay and T9 negative controls.
+- No production runtime, READY, PAPER, Telegram, BE, live-order, or scheduler mutation.
+
 ## 2026-10-07 — Global Taxonomy V2 T6 breadth / no-double-count safeguards
 
 - Added T6 canonical primary-only breadth adapter and preview CLI.
