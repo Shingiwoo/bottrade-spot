@@ -1,0 +1,232 @@
+{
+  "all_wait_collapse": false,
+  "assessment_outcomes_used_for_decision": false,
+  "be_mutation": false,
+  "decision_logic_reads_historical_outcome": false,
+  "fast_865_controls": [
+    {
+      "bs": 900000793,
+      "expected_entry_quality_state": "READY",
+      "parent_timing_admission": {
+        "eligible": true,
+        "identity": null,
+        "reason_code": "FAST_PARENT_TIMING_BYPASS",
+        "required": false,
+        "status": "FAST_PARENT_TIMING_BYPASS"
+      },
+      "pass": true,
+      "source_entry_quality_state": "READY",
+      "symbol": "SEIUSDT"
+    },
+    {
+      "bs": 900000796,
+      "expected_entry_quality_state": "WAIT_EXECUTION_READINESS",
+      "parent_timing_admission": {
+        "eligible": true,
+        "identity": null,
+        "reason_code": "FAST_PARENT_TIMING_BYPASS",
+        "required": false,
+        "status": "FAST_PARENT_TIMING_BYPASS"
+      },
+      "pass": true,
+      "source_entry_quality_state": "WAIT_EXECUTION_READINESS",
+      "symbol": "NEIROUSDT"
+    },
+    {
+      "bs": 900000797,
+      "expected_entry_quality_state": "WAIT_EXECUTION_READINESS",
+      "parent_timing_admission": {
+        "eligible": true,
+        "identity": null,
+        "reason_code": "FAST_PARENT_TIMING_BYPASS",
+        "required": false,
+        "status": "FAST_PARENT_TIMING_BYPASS"
+      },
+      "pass": true,
+      "source_entry_quality_state": "WAIT_EXECUTION_READINESS",
+      "symbol": "PENGUUSDT"
+    },
+    {
+      "bs": 900000800,
+      "expected_entry_quality_state": "WAIT_ACTIVE_RESISTANCE",
+      "parent_timing_admission": {
+        "eligible": true,
+        "identity": null,
+        "reason_code": "FAST_PARENT_TIMING_BYPASS",
+        "required": false,
+        "status": "FAST_PARENT_TIMING_BYPASS"
+      },
+      "pass": true,
+      "source_entry_quality_state": "WAIT_ACTIVE_RESISTANCE",
+      "symbol": "ACEUSDT"
+    }
+  ],
+  "future_leakage_count": 0,
+  "healthy_control_collapse_count": 0,
+  "live_order_change": false,
+  "medium_swing_cases": [
+    {
+      "candidate_admission": {
+        "eligible": true,
+        "identity": {
+          "generation_id": "G1",
+          "lane": "MEDIUM",
+          "lane_entry_timing_id": "LT-ATOM",
+          "market_context_id": "MC1",
+          "opportunity_id": "S6-ATOM",
+          "parent_thesis_id": "TH-ATOM"
+        },
+        "reason_code": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS",
+        "required": true,
+        "status": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS"
+      },
+      "case_id": "MEDIUM_HEALTHY_ATOM_807",
+      "expected": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS",
+      "future_outcome_used": false,
+      "pass": true,
+      "source_decision": "READY_THROUGH_ENTRY_QUALITY__S7_S8_CONTRACT_CONTROL"
+    },
+    {
+      "candidate_admission": {
+        "dependency_reason_codes": [
+          "15M_STRUCTURE_RESET_REQUIRED"
+        ],
+        "dependency_state": "WAIT_15M_RESET",
+        "eligible": false,
+        "identity": null,
+        "reason_code": "LANE_ENTRY_TIMING_NOT_OPEN",
+        "required": true,
+        "status": "WAIT_LANE_ENTRY_TIMING_DEPENDENCY"
+      },
+      "case_id": "SWING_BAD_ENTRY_PHA_803",
+      "expected": "LANE_ENTRY_TIMING_NOT_OPEN",
+      "future_outcome_used": false,
+      "pass": true,
+      "source_decision": "WAIT_15M_RESET"
+    },
+    {
+      "candidate_admission": {
+        "dependency_reason_codes": [
+          "5M_EXPLICIT_BEARISH_STRUCTURE_BLOCKS_CHILD_NOT_PARENT",
+          "WAIT_COOLING"
+        ],
+        "dependency_state": "WAIT_5M_MICRO_EXECUTION",
+        "eligible": false,
+        "identity": null,
+        "reason_code": "LANE_ENTRY_TIMING_NOT_OPEN",
+        "required": true,
+        "status": "WAIT_LANE_ENTRY_TIMING_DEPENDENCY"
+      },
+      "case_id": "SWING_BAD_ENTRY_RLC_806",
+      "expected": "LANE_ENTRY_TIMING_NOT_OPEN",
+      "future_outcome_used": false,
+      "pass": true,
+      "source_decision": "WAIT_5M_MICRO_EXECUTION"
+    },
+    {
+      "candidate_g1_admission": {
+        "eligible": false,
+        "failed_generation_id": "G1",
+        "identity": null,
+        "reason_code": "STALE_EXECUTION_GENERATION_REUSE_FORBIDDEN",
+        "required": true,
+        "status": "WAIT_PARENT_THESIS_DEPENDENCY"
+      },
+      "candidate_g2_admission": {
+        "eligible": true,
+        "identity": {
+          "generation_id": "G2",
+          "lane": "SWING",
+          "lane_entry_timing_id": "LT-ALICE-G2",
+          "market_context_id": "MC2",
+          "opportunity_id": "S6-ALICE",
+          "parent_thesis_id": "TH-ALICE"
+        },
+        "reason_code": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS",
+        "required": true,
+        "status": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS"
+      },
+      "case_id": "SWING_ALICE_FRESH_REQUALIFICATION",
+      "expected": "G1_STALE_REJECT__G2_PASS_SAME_THESIS",
+      "future_outcome_used": false,
+      "pass": true,
+      "source_decision": "G1_EXECUTION_FAILED_WAIT_REENTRY__G2_FRESH_CHILD_REENTRY_ACCEPTED"
+    },
+    {
+      "candidate_admission": {
+        "dependency_state": "INVALID",
+        "eligible": false,
+        "identity": null,
+        "reason_code": "PARENT_THESIS_TERMINAL_NEW_THESIS_REQUIRED",
+        "required": true,
+        "status": "WAIT_PARENT_THESIS_DEPENDENCY"
+      },
+      "case_id": "SWING_LSK_TRUE_LATER_THESIS_FAILURE",
+      "expected": "PARENT_THESIS_TERMINAL_NEW_THESIS_REQUIRED",
+      "future_outcome_used": false,
+      "pass": true,
+      "source_decision": "EXECUTION_FAILED_WAIT_REENTRY__THEN_PARENT_INVALID_AFTER_HTF_BREAK"
+    },
+    {
+      "candidate_admission": {
+        "dependency_state": "EXECUTION_FAILED_WAIT_REENTRY",
+        "eligible": false,
+        "identity": null,
+        "reason_code": "PARENT_THESIS_NOT_ACTIVE",
+        "required": true,
+        "status": "WAIT_PARENT_THESIS_DEPENDENCY"
+      },
+      "case_id": "SWING_ACE_SL_FIRST_LATER_RECOVERY",
+      "expected": "WAIT_PARENT_THESIS_DEPENDENCY",
+      "future_outcome_used": false,
+      "pass": true,
+      "source_decision": "EXECUTION_FAILED_WAIT_REENTRY"
+    }
+  ],
+  "model": "SPOT_V4_PR916_S6_CAUSAL_REPLAY_REGRESSION_V1",
+  "paper_mutation": false,
+  "post_865_causal_cohort": {
+    "changed_from_old_ready": 18,
+    "future_leak_free": true,
+    "likely_false_positive_prevented": 16,
+    "potential_false_negative_review": 1,
+    "remain_ready": 5,
+    "source_count": 23,
+    "source_feature_parity_pass": true
+  },
+  "ready_mutation": false,
+  "required_outcomes": {
+    "ace_execution_failure_requires_reentry_lifecycle": true,
+    "alice_stale_g1_rejected_fresh_g2_allowed": true,
+    "all_candidate_controls_pass": true,
+    "fast_865_entry_quality_preserved": true,
+    "future_leakage_zero": true,
+    "lsk_terminal_parent_blocks_old_thesis": true,
+    "medium_healthy_control_remains_eligible": true,
+    "no_unexplained_all_wait_collapse": true,
+    "pha_rlc_bad_timing_remains_wait": true,
+    "pr717_source_pinned": true,
+    "s9_baseline_pass": true,
+    "source_feature_parity_pass": true
+  },
+  "runtime_mutation": false,
+  "schema_version": "1.0.0",
+  "source_manifest": {
+    "candidate_source_sha256": {
+      "screener_v33/spot_v4/canonical_bs_plan_ready_v1.py": "34ae61689336148e18db46f0a41485a46ff06fe50e0ab8ddfe66a26f134b242a",
+      "screener_v33/spot_v4/canonical_medium_swing_admission_v1.py": "3b04a2d5def7b1ed0b3fc1b5929c30d2957a62bc8dfa7df1ef23e0a0fabf4a2e",
+      "screener_v33/spot_v4/final_target_exit_plan_research_v1.py": "8416fb4dcb7af0f0088fefa702a913eb35d409a1bb2492b534c3c4f72fd7fa8b",
+      "screener_v33/spot_v4/lane_entry_timing_v1.py": "755641523b4104b7e9cb174133b32dea5fd04ac96c3ea6eee5aef55b79ff2ad3",
+      "screener_v33/spot_v4/lane_parent_thesis_lifecycle_v1.py": "63db21c42cd4d53b824b6befcd80b5d7d236a5e3fcc830b35173eea98065cd60"
+    },
+    "pr717_commit_sha": "a8f8d834dd938fd2e75d7de1eaa3c96396a68ce1",
+    "s7_replay_path": "research/spot_v4_signal_entry_quality_forensic_v1/S7_old_vs_new_causal_replay_v1.json",
+    "s7_replay_sha256": "93d2eb1929ea14ca4f617a95ac3a12dea818562b6b295a3605a683edcac891f7",
+    "s9_replay_path": "research/fixtures/spot_v4_medium_swing_foundation_s9_replay_v1.json",
+    "s9_replay_sha256": "d36eab693d48f016fb811b5419e28261cc1c9a767862ca47bddc0fe2db60ce15",
+    "s9_supplemental_path": "research_inputs/spot_v4_medium_swing_foundation_s9/frozen_forensic_inputs_v1.json",
+    "s9_supplemental_sha256": "7c01e3505713939ddbbb3aa1bbe0759b01070a6bb83ed413869a85c090c0ed8b"
+  },
+  "telegram_mutation": false,
+  "verdict": "PASS_PR916_S6_CAUSAL_REPLAY_REGRESSION"
+}

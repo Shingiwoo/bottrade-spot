@@ -23,6 +23,12 @@ DEFAULT_QUALIFICATION_STATE = (
 DEFAULT_EVIDENCE_STATE = (
     APP_ROOT / "research" / "spot_v4_final_target_exit_inputs_v1" / "latest.json"
 )
+DEFAULT_PARENT_STATE = (
+    APP_ROOT / "research" / "spot_v4_lane_parent_thesis_lifecycle_v1" / "latest.json"
+)
+DEFAULT_TIMING_STATE = (
+    APP_ROOT / "research" / "spot_v4_lane_entry_timing_v1" / "latest.json"
+)
 DEFAULT_STATE_ROOT = APP_ROOT / "research" / "spot_v4_final_target_exit_plan_v1"
 
 
@@ -114,6 +120,8 @@ def _run_once(args) -> int:
     prior = _read_optional(latest_path)
     qualification_state = _read_json(args.qualification_state)
     evidence_state = _read_optional(args.evidence_state)
+    parent_state = _read_optional(args.parent_state)
+    timing_state = _read_optional(args.timing_state)
 
     client = BinancePublicClient()
     try:
@@ -133,9 +141,12 @@ def _run_once(args) -> int:
         qualification_state=qualification_state,
         tick_size_by_symbol=tick_sizes,
         target_exit_evidence_state=evidence_state,
+        parent_thesis_state=parent_state,
+        lane_entry_timing_state=timing_state,
         prior_state=prior,
         upstream_max_age_minutes=args.upstream_max_age_min,
         evidence_max_age_minutes=args.evidence_max_age_min,
+        dependency_max_age_minutes=args.dependency_max_age_min,
     )
     events = classify_target_exit_changes(prior, current)
 
@@ -166,6 +177,9 @@ def _run_once(args) -> int:
         "exchange_info_status": exchange_info_status,
         "exchange_info_error_type": exchange_info_error_type,
         "canonical_ready": "DEFER_PHASE8",
+        "medium_swing_admission": "REQUIRE_CANONICAL_PARENT_PLUS_TIMING_FAST_BYPASS",
+        "parent_thesis_status": current["upstream"].get("parent_thesis_status"),
+        "lane_entry_timing_status": current["upstream"].get("lane_entry_timing_status"),
         "decision_authority": "RESEARCH_ONLY",
         "execution_effect": "NONE",
         "shadow_only": True,
@@ -194,9 +208,12 @@ def main() -> int:
         default=DEFAULT_QUALIFICATION_STATE,
     )
     parser.add_argument("--evidence-state", type=Path, default=DEFAULT_EVIDENCE_STATE)
+    parser.add_argument("--parent-state", type=Path, default=DEFAULT_PARENT_STATE)
+    parser.add_argument("--timing-state", type=Path, default=DEFAULT_TIMING_STATE)
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     parser.add_argument("--upstream-max-age-min", type=float, default=15.0)
     parser.add_argument("--evidence-max-age-min", type=float, default=15.0)
+    parser.add_argument("--dependency-max-age-min", type=float, default=15.0)
     args = parser.parse_args()
     with _exclusive_state_lock(args.state_root):
         return _run_once(args)

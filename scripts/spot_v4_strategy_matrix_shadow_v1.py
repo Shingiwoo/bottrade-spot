@@ -670,7 +670,9 @@ def _run_lane_parent_thesis_lifecycle_sidecar(
     return {
         "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
         "execution_effect": "NONE",
-        "decision_authority": "RESEARCH_LIFECYCLE_ONLY",
+        "decision_authority": "CANONICAL_MEDIUM_SWING_PARENT_THESIS",
+        "canonical_dependency": "MEDIUM_SWING_PARENT_THESIS",
+        "canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION",
         "ready_mutation": False,
         "paper_mutation": False,
         "telegram_mutation": False,
@@ -715,7 +717,9 @@ def _run_lane_entry_timing_sidecar(
     return {
         "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
         "execution_effect": "NONE",
-        "decision_authority": "RESEARCH_TIMING_ONLY",
+        "decision_authority": "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING",
+        "canonical_dependency": "MEDIUM_SWING_LANE_ENTRY_TIMING",
+        "canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION",
         "ready_mutation": False,
         "paper_mutation": False,
         "telegram_mutation": False,
@@ -1510,8 +1514,9 @@ def main() -> int:
     print("LANE_REGIME_REMAINING_MOVE_SIDECAR=" + json.dumps(lane_regime_room_sidecar, ensure_ascii=False, sort_keys=True))
     target_exit_sidecar = _run_final_target_exit_plan_sidecar(
         args.app_root,
-        # S5/S6/S7 remain research-only and must not gate Phase-7 until an
-        # explicit later promotion after causal replay/regression.
+        # PR916 S4: Parent Thesis + Lane Timing gate MEDIUM/SWING inside
+        # Phase-7 by exact row identity. Keep process-level gating on Phase-6
+        # so FAST remains an explicit dependency bypass.
         upstream_status=str(qualification_sidecar.get("status") or ""),
     )
     print("FINAL_TARGET_EXIT_PLAN_SIDECAR=" + json.dumps(target_exit_sidecar, ensure_ascii=False, sort_keys=True))
@@ -1523,8 +1528,9 @@ def main() -> int:
     print("LANE_NATIVE_TARGET_EXIT_SIDECAR=" + json.dumps(lane_native_target_exit_sidecar, ensure_ascii=False, sort_keys=True))
     canonical_plan_sidecar = _run_canonical_bs_plan_ready_sidecar(
         args.app_root,
-        # S8 is research-only. Canonical READY still depends on Phase-7,
-        # not S8, until S9 replay and S10 explicit cutover.
+        # Regime/Remaining Move and lane-native Target/Exit remain research-only.
+        # Phase-8 itself revalidates canonical Parent Thesis + Lane Timing for
+        # MEDIUM/SWING before first READY; FAST bypass is preserved.
         upstream_status=str(target_exit_sidecar.get("status") or ""),
     )
     print("CANONICAL_BS_PLAN_READY_SIDECAR=" + json.dumps(canonical_plan_sidecar, ensure_ascii=False, sort_keys=True))

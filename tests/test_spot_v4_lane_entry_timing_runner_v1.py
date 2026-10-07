@@ -19,7 +19,7 @@ def _load_runner():
     return module
 
 
-def test_s6_runner_defaults_are_isolated_research_state():
+def test_s6_runner_defaults_are_promoted_timing_dependency_state():
     runner = _load_runner()
     assert runner.DEFAULT_STATE_ROOT.name == "spot_v4_lane_entry_timing_v1"
     assert runner.DEFAULT_QUALIFICATION_STATE.name == "latest.json"
@@ -48,7 +48,7 @@ def test_s6_scheduler_runs_after_parent_before_phase7_without_gating_phase7():
     assert "lane_entry_timing_sidecar.get" not in target_block
 
 
-def test_s6_sidecar_is_research_only_and_fail_open():
+def test_s6_sidecar_is_canonical_producer_connected_to_s4_admission_gate():
     path = (
         Path(__file__).resolve().parents[1]
         / "scripts"
@@ -60,7 +60,9 @@ def test_s6_sidecar_is_research_only_and_fail_open():
     fn = text[start:end]
 
     assert '"status": "FAIL_OPEN"' in fn
-    assert '"decision_authority": "RESEARCH_TIMING_ONLY"' in fn
+    assert '"decision_authority": "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING"' in fn
+    assert '"canonical_dependency": "MEDIUM_SWING_LANE_ENTRY_TIMING"' in fn
+    assert '"canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION"' in fn
     assert '"ready_mutation": False' in fn
     assert '"paper_mutation": False' in fn
     assert '"telegram_mutation": False' in fn

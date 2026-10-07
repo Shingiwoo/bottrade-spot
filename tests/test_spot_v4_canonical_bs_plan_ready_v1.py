@@ -195,12 +195,88 @@ def _authority(cutover_at="2026-09-22T10:59:59Z"):
     )
 
 
+def _admission_states(lane):
+    thesis_id = "TH-1"
+    timing_id = "LT-1"
+    parent = {
+        "model": "SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1",
+        "schema_version": "1.1.0",
+        "evaluated_at": "2026-09-22T10:59:50Z",
+        "decision_authority": "CANONICAL_MEDIUM_SWING_PARENT_THESIS",
+        "canonical_dependency": "MEDIUM_SWING_PARENT_THESIS",
+        "canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION",
+        "shadow_only": False,
+        "contexts": [{
+            "opportunity_id": "UO-1",
+            "generation_id": "UG-1",
+            "market_context_id": "MC-1",
+            "symbol": "TESTUSDT",
+            "side": "LONG",
+            "lane": lane,
+            "thesis_id": thesis_id,
+            "thesis_state": "ACTIVE",
+            "canonical_parent_eligible": True,
+            "fresh_generation_required": False,
+            "stale_generation_reuse_blocked": False,
+            "new_thesis_required": False,
+            "canonical_identity": {
+                "opportunity_id": "UO-1",
+                "generation_id": "UG-1",
+                "market_context_id": "MC-1",
+                "lane": lane,
+                "thesis_id": thesis_id,
+            },
+        }],
+    }
+    timing = {
+        "model": "SPOT_V4_LANE_ENTRY_TIMING_V1",
+        "schema_version": "1.1.0",
+        "evaluated_at": "2026-09-22T10:59:50Z",
+        "decision_authority": "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING",
+        "canonical_dependency": "MEDIUM_SWING_LANE_ENTRY_TIMING",
+        "canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION",
+        "shadow_only": False,
+        "contexts": [{
+            "opportunity_id": "UO-1",
+            "generation_id": "UG-1",
+            "market_context_id": "MC-1",
+            "symbol": "TESTUSDT",
+            "side": "LONG",
+            "lane": lane,
+            "timing_id": timing_id,
+            "parent_thesis_id": thesis_id,
+            "timing_status": "ENTRY_TIMING_READY",
+            "entry_window_open": True,
+            "canonical_timing_eligible": True,
+            "canonical_identity": {
+                "opportunity_id": "UO-1",
+                "generation_id": "UG-1",
+                "market_context_id": "MC-1",
+                "lane": lane,
+                "timing_id": timing_id,
+                "parent_thesis_id": thesis_id,
+            },
+        }],
+    }
+    identity = {
+        "opportunity_id": "UO-1",
+        "generation_id": "UG-1",
+        "market_context_id": "MC-1",
+        "lane": lane,
+        "parent_thesis_id": thesis_id,
+        "lane_entry_timing_id": timing_id,
+    }
+    return parent, timing, identity
+
+
 def _build(
     *,
     target=None,
     qualification=None,
     market=None,
     opportunity=None,
+    parent=None,
+    timing=None,
     prior="default",
     authority=None,
     now=NOW,
@@ -210,6 +286,8 @@ def _build(
         qualification_state=qualification or _qualification_state(),
         market_context_state=market or _market_state(),
         opportunity_state=opportunity or _opportunity_state(),
+        parent_thesis_state=parent,
+        lane_entry_timing_state=timing,
         prior_state=_prior_empty() if prior == "default" else prior,
         authority_state=authority,
         evaluated_at=now,
@@ -436,7 +514,26 @@ def test_phase8d_preserves_promoted_canonical_lane(lane):
     t["contexts"][0]["lane"] = lane
     t["contexts"][0]["strategy_id"] = None
     t["contexts"][0]["profile_id"] = None
-    state = _build(target=t, qualification=q, authority=_authority())
+    parent = timing = None
+    if lane in {"MEDIUM", "SWING"}:
+        parent, timing, identity = _admission_states(lane)
+        t["contexts"][0]["market_context_id"] = "MC-1"
+        t["contexts"][0]["canonical_parent_thesis_id"] = identity["parent_thesis_id"]
+        t["contexts"][0]["canonical_lane_entry_timing_id"] = identity["lane_entry_timing_id"]
+        t["contexts"][0]["canonical_admission"] = {
+            "required": True,
+            "eligible": True,
+            "status": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS",
+            "reason_code": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS",
+            "identity": identity,
+        }
+    state = _build(
+        target=t,
+        qualification=q,
+        parent=parent,
+        timing=timing,
+        authority=_authority(),
+    )
     row = state["contexts"][0]
     assert row["plan_status"] == "CANONICAL_READY"
     assert row["lane"] == lane

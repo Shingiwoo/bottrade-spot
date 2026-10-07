@@ -5889,6 +5889,15 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   LIVE order execution stays disabled.
 
 
+## 2026-10-07 — PR #916 S2 Parent Thesis Lifecycle promotion
+
+- Promoted `SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1` to schema `1.1.0`.
+- Parent Thesis becomes the canonical MEDIUM/SWING parent-state authority, while the consumer admission gate remains explicitly disconnected until PR #916 S4.
+- Exact `opportunity_id + generation_id + market_context_id` evidence is required; missing or mismatched evidence fails closed.
+- Thesis-timeframe closed-bar cutoff is now checked against the evaluation cutoff to prevent future evidence from preserving eligibility.
+- Existing child-failure vs thesis-failure separation, fresh-generation re-entry, stale-generation rejection, and FAST isolation are preserved.
+- No READY/PAPER/Telegram/BE/runtime deployment change in S2; LIVE remains disabled.
+
 ## 2026-10-07 — Global Taxonomy V2 Batch 26 source preparation
 
 - Added eight official-source T2/T3 research proposals: AGLD, BOME, GMT, DEXE, GAS, EDU, FLOKI and BLUR.
@@ -5897,6 +5906,15 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Kept canonical taxonomy coverage, T4/T5 and all trading authority unchanged.
 - SentinelX recovered; frozen-T1 preflight, cutover syntax, 18 targeted tests, 227 broad CR/taxonomy tests (+1 skip), and 209/209 runtime source preview all passed. Cutover remains pending merge/exact SHA.
 
+## 2026-10-07 — PR #916 S3 Lane Entry Timing promotion
+
+- Promoted `SPOT_V4_LANE_ENTRY_TIMING_V1` to schema `1.1.0`.
+- Lane Timing becomes the canonical MEDIUM/SWING timing-state authority while its downstream admission consumer remains explicitly disconnected until PR #916 S4.
+- Preserved timing policy: MEDIUM `4H -> 1H -> 15M primary -> optional 5M precision`; SWING `D1/4H -> 1H -> 15M primary -> optional 5M precision`.
+- Timing now requires an exact canonical active Parent Thesis for the same opportunity, generation, market context, lane, and thesis ID.
+- Final Qualification evidence identity is fail-closed across opportunity, generation, market context, symbol, side, and lane.
+- Explicit 5M opposition still blocks only the child execution attempt; it does not invalidate the Parent Thesis.
+- No Phase-7/READY/PAPER/Telegram/BE/runtime deployment change in S3; FAST and LIVE remain unchanged.
 
 ## 2026-10-07 — Global Taxonomy V2 Batch 27 Fan Token tranche
 
@@ -5907,6 +5925,16 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Proposal-evidence coverage reaches 53.58024691358024%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
 
+
+## 2026-10-07 — PR #916 S4 Canonical MEDIUM/SWING admission integration
+
+- Connected canonical Parent Thesis and Lane Entry Timing to Phase-7/Phase-8 admission for MEDIUM/SWING.
+- Phase-7 Target/Exit policy remains RESEARCH_ONLY; it may materialize a MEDIUM/SWING plan only when the exact current Parent Thesis and Lane Timing dependencies are eligible.
+- Phase-8 independently revalidates the current Parent/Timing identity before first READY and rejects Phase7→Phase8 races.
+- Exact admission identity is opportunity_id + generation_id + market_context_id + lane + parent_thesis_id + lane_entry_timing_id.
+- FAST explicitly bypasses the new dependency and its immutable plan shape does not gain MEDIUM/SWING admission metadata.
+- Already-emitted Canonical READY remains immutable and is not retroactively revoked by later Parent/Timing changes.
+- Regime/Remaining Move, Lane-native Target/Exit policy, Strategy/Profile, PAPER settlement, Telegram, BE and LIVE execution remain unchanged.
 
 ## 2026-10-07 — Global Taxonomy V2 Batch 28 gaming/community tranche
 
@@ -5928,6 +5956,16 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
 
 
+## 2026-10-07 — PR #916 S5 re-entry lifecycle negative controls
+
+- Hardened SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1 from schema 1.0.0 to 1.1.0.
+- A current child whose generation_id equals execution_failed_generation_id is rejected even if an inconsistent producer accidentally marks the parent canonical-eligible.
+- fresh_generation_required=true receives an explicit fail-closed admission reason and cannot be bypassed by a malformed eligibility flag.
+- Terminal Parent Thesis / new_thesis_required=true now exposes an explicit terminal-new-thesis admission reason.
+- Fresh ALICE-style G2 re-entry remains valid when G1 failed, the same parent thesis survives, G2 is exact/current, and timing is open.
+- PHA WAIT_15M_RESET and RLC WAIT_5M_MICRO_EXECUTION remain blocked while preserving lane-timing dependency state/reason provenance.
+- FAST, Target/Exit policy, Regime/Room, Strategy/Profile, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged.
+
 ## 2026-10-07 — Global Taxonomy V2 Batch 30 L1/storage/infra tranche
 
 - Added eight official-project-source T2/T3 proposals: BERA, INIT, WAL, WCT, SKY, SOLV, MANTRA and S.
@@ -5937,6 +5975,16 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Proposal-evidence coverage reaches 59.50617283950618%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
 
+
+## 2026-10-07 — PR #916 S6 full causal replay + regression
+
+- Added frozen replay SPOT_V4_PR916_S6_CAUSAL_REPLAY_REGRESSION_V1.
+- Replay binds the current PR #916 candidate source hashes to the existing #865 causal cohort, the #875 S9 frozen replay, and the PR #717 SWING forensic source.
+- MEDIUM healthy ATOM remains eligible; PHA/RLC remain timing waits; ALICE stale G1 is rejected while fresh G2 is admitted; LSK terminal parent is rejected; ACE child failure remains a re-entry lifecycle state.
+- FAST controls preserve #865 entry-quality decisions: SEI READY, NEIRO/PENGU WAIT_EXECUTION_READINESS, ACE WAIT_ACTIVE_RESISTANCE. Parent/Timing only bypasses for FAST and does not override those entry-quality gates.
+- future_leakage_count=0, healthy_control_collapse_count=0, all_wait_collapse=false.
+- Full executable regression: 191 PASS / 3 known pre-existing Phase-7 target-count failures / 0 skipped; novel S6 failures = 0.
+- S6 is validation-only: no runtime, READY, PAPER, Telegram, BE, or LIVE mutation.
 
 ## 2026-10-07 — Global Taxonomy V2 Batch 31 wallet/payments/storage/oracle tranche
 

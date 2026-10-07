@@ -12,6 +12,8 @@ import time
 from typing import Any
 
 from screener_v33.spot_v4.lane_entry_timing_v1 import (
+    CANONICAL_CONSUMER_GATE,
+    CANONICAL_DEPENDENCY,
     build_lane_entry_timing_registry,
 )
 
@@ -84,6 +86,8 @@ def _run_once(args) -> int:
         "authority_contract": current["authority_contract"],
         "parent_contract": current["parent_contract"],
         "legacy_timing_contract": current["legacy_timing_contract"],
+        "canonical_dependency": CANONICAL_DEPENDENCY,
+        "canonical_consumer_gate": CANONICAL_CONSUMER_GATE,
         "runtime_seconds": round(time.monotonic() - started, 6),
         "runner_lock": "EXCLUSIVE_FLOCK",
         "market_fetch": False,

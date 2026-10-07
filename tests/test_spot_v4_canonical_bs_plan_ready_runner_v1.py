@@ -132,9 +132,13 @@ def test_runner_writes_pending_state_without_ready_effect(tmp_path):
         qualification_state=qualification,
         market_context_state=market,
         opportunity_state=opp,
+        parent_state=tmp_path / "missing-parent.json",
+        timing_state=tmp_path / "missing-timing.json",
         state_root=root,
         authority_state=tmp_path / "authority.json",
+        consumer_state=tmp_path / "consumer.json",
         upstream_max_age_min=15.0,
+        dependency_max_age_min=15.0,
     )
 
     assert runner._run_once(args) == 0

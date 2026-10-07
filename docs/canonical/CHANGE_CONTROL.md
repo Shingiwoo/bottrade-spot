@@ -2459,3 +2459,198 @@ S8_TARGET_EXIT_AUTHORITY: RESEARCH_TARGET_EXIT_ONLY
 CANONICAL_TARGET_EXIT_OWNER_CHANGE: NO
 STALE_GENERATION_REUSE: FORBIDDEN
 ECONOMIC_STOP_AUTO_WIDENING: FORBIDDEN
+
+
+## SPOT_V4_PR916_S2_PARENT_THESIS_PROMOTION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+PR #916 S2 promotes the MEDIUM/SWING Parent Thesis lifecycle producer from a research-only state owner to the canonical Parent Thesis state authority.
+
+```text
+COMPONENT                = SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1
+SCHEMA_BEFORE            = 1.0.0
+SCHEMA_AFTER             = 1.1.0
+DECISION_AUTHORITY       = CANONICAL_MEDIUM_SWING_PARENT_THESIS
+CANONICAL_DEPENDENCY     = MEDIUM_SWING_PARENT_THESIS
+CONSUMER_GATE            = NOT_CONNECTED_UNTIL_PR916_S4
+FAST_CHANGE              = NO
+STRATEGY_PROFILE_CHANGE  = NO
+REGIME_ROOM_CHANGE       = NO
+TARGET_EXIT_CHANGE       = NO
+READY_MUTATION           = NO
+PAPER_MUTATION           = NO
+TELEGRAM_MUTATION        = NO
+BE_MUTATION              = NO
+LIVE_ORDER_CHANGE        = NO
+```
+
+Required exact identity is `opportunity_id + generation_id + market_context_id`, with persistent `thesis_id` across valid fresh child generations. Missing/mismatched qualification evidence and future thesis-timeframe closed-bar cutoffs fail closed. Child execution failure cannot directly invalidate a healthy lane-native HTF parent thesis.
+
+The promotion is intentionally staged: S2 owns Parent Thesis state semantics, while Phase-7/Phase-8 consumption is not connected until PR #916 S4.
+
+
+## SPOT_V4_PR916_S3_LANE_ENTRY_TIMING_PROMOTION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+PR #916 S3 promotes `SPOT_V4_LANE_ENTRY_TIMING_V1` from research timing state to the canonical MEDIUM/SWING Lane Entry Timing authority.
+
+```text
+SCHEMA_BEFORE            = 1.0.0
+SCHEMA_AFTER             = 1.1.0
+DECISION_AUTHORITY       = CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING
+CANONICAL_DEPENDENCY     = MEDIUM_SWING_LANE_ENTRY_TIMING
+CONSUMER_GATE            = NOT_CONNECTED_UNTIL_PR916_S4
+PARENT_DEPENDENCY        = MEDIUM_SWING_PARENT_THESIS
+FAST_CHANGE              = NO
+STRATEGY_PROFILE_CHANGE  = NO
+REGIME_ROOM_CHANGE       = NO
+TARGET_EXIT_CHANGE       = NO
+READY_MUTATION           = NO
+PAPER_MUTATION           = NO
+TELEGRAM_MUTATION        = NO
+BE_MUTATION              = NO
+LIVE_ORDER_CHANGE        = NO
+```
+
+Canonical timing eligibility requires the exact current Parent Thesis and exact Final Qualification evidence identity. The preserved policy is 15M primary acceptance with optional 5M precision; explicit 5M opposition may block the child execution attempt but cannot terminate the healthy HTF parent thesis.
+
+S3 remains staged: the timing-state owner is canonical, while Phase-7/Phase-8 admission does not consume it until PR #916 S4.
+
+
+## SPOT_V4_PR916_S4_CANONICAL_MEDIUM_SWING_ADMISSION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+S4 connects the canonical Parent Thesis and Lane Entry Timing producers promoted
+in S2/S3 to the canonical MEDIUM/SWING admission path.
+
+~~~text
+ADMISSION_MODEL                 = SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1
+ADMISSION_SCHEMA                = 1.0.0
+PARENT_CONSUMER_GATE            = PHASE7_PHASE8_CANONICAL_ADMISSION
+TIMING_CONSUMER_GATE            = PHASE7_PHASE8_CANONICAL_ADMISSION
+PHASE7_SCHEMA_BEFORE            = 1.3.0
+PHASE7_SCHEMA_AFTER             = 1.4.0
+PHASE8_SCHEMA_BEFORE            = 2.4.0
+PHASE8_SCHEMA_AFTER             = 2.5.0
+TARGET_EXIT_SECTOR_VERSION      = 1.6.0
+READY_PLAN_SECTOR_VERSION       = 1.4.0
+FAST_CHANGE                     = NO_DECISION_POLICY_CHANGE
+STRATEGY_PROFILE_CHANGE         = NO
+REGIME_ROOM_CHANGE              = NO
+LANE_NATIVE_TARGET_EXIT_CHANGE  = NO
+TARGET_EXIT_POLICY_PROMOTION    = NO
+PAPER_SETTLEMENT_CHANGE         = NO
+TELEGRAM_CHANGE                 = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+~~~
+
+For MEDIUM/SWING, Phase 7 requires an exact current admission tuple:
+
+~~~text
+opportunity_id
+generation_id
+market_context_id
+lane
+parent_thesis_id
+lane_entry_timing_id
+~~~
+
+The Parent Thesis must be ACTIVE, canonical-eligible, and bound to the current
+generation. Lane Timing must be ENTRY_TIMING_READY, have
+entry_window_open=true, and be canonical-eligible for the same parent thesis.
+
+Phase 8 does not trust the Phase-7 snapshot alone. Before first READY it reads
+the current Parent Thesis and Lane Timing state again and requires the current
+tuple to equal the tuple admitted by Phase 7. A Parent/Timing change between
+Phase 7 and Phase 8 therefore returns WAIT_CANONICAL_ADMISSION_DEPENDENCY
+rather than READY.
+
+FAST bypasses Parent/Timing admission. Already-emitted Canonical READY remains
+immutable and is not revoked by later Parent/Timing changes.
+
+
+## SPOT_V4_PR916_S5_REENTRY_NEGATIVE_CONTROLS_V1 — 2026-10-07
+
+Status: CANONICAL CANDIDATE / NOT DEPLOYED
+
+S5 hardens the S4 MEDIUM/SWING admission boundary against inconsistent or stale
+re-entry state without changing the trading policy.
+
+ADMISSION_MODEL              = SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1
+SCHEMA_BEFORE                = 1.0.0
+SCHEMA_AFTER                 = 1.1.0
+STALE_FAILED_GENERATION      = REJECT
+FRESH_GENERATION_REQUIRED    = REJECT
+TERMINAL_PARENT              = REJECT_REQUIRE_NEW_THESIS
+FRESH_CHILD_NEW_GENERATION   = ALLOW_IF_EXACT_PARENT_AND_TIMING_PASS
+TIMING_WAIT_PROVENANCE       = PRESERVE
+FAST_CHANGE                  = NO
+TARGET_EXIT_POLICY_CHANGE    = NO
+REGIME_ROOM_CHANGE           = NO
+STRATEGY_PROFILE_CHANGE      = NO
+PAPER_SETTLEMENT_CHANGE      = NO
+TELEGRAM_CHANGE              = NO
+BE_CHANGE                    = NO
+LIVE_ORDER_CHANGE            = NO
+
+Defense-in-depth applies even if a malformed producer row simultaneously claims
+canonical_parent_eligible=true. Admission independently rejects the current
+child when its generation equals the recorded failed execution generation.
+
+An ALICE-style fresh G2 remains eligible when:
+
+failed generation = G1
+current generation = G2
+parent thesis_id unchanged
+parent ACTIVE
+fresh_generation_required = false
+canonical_parent_eligible = true
+Lane Timing exact/open for G2
+
+An LSK-style terminal parent remains ineligible and requires a new thesis.
+PHA/RLC timing waits remain child-entry waits and do not terminate a healthy
+parent thesis.
+
+
+## SPOT_V4_PR916_S6_CAUSAL_REPLAY_REGRESSION_V1 — 2026-10-07
+
+Status: VALIDATION PASS / NOT DEPLOYED
+
+S6 performs no canonical behavior change. It validates the S2-S5 candidate
+against frozen causal/forensic evidence before the S7 merge and PAPER cutover.
+
+Evidence chain:
+
+- #865 causal entry-quality replay: 23 rows, future-leak free, source parity pass.
+- #875 S9 frozen replay: PASS_S9_CAUSAL_REPLAY_REGRESSION.
+- PR #717 SWING forensic source pinned to commit
+  a8f8d834dd938fd2e75d7de1eaa3c96396a68ce1.
+- Current PR #916 candidate source files are SHA-256 pinned in the S6 frozen
+  replay artifact.
+
+Required outcomes all pass:
+
+- MEDIUM healthy ATOM remains eligible.
+- PHA remains WAIT_15M_RESET.
+- RLC remains WAIT_5M_MICRO_EXECUTION.
+- ALICE failed G1 cannot be reused; fresh G2 under the surviving parent can pass.
+- LSK terminal parent blocks the old thesis.
+- ACE child failure remains a re-entry lifecycle dependency rather than an
+  automatic healthy-parent READY path.
+- FAST Parent/Timing bypass does not override #865 entry-quality decisions.
+- future leakage = 0.
+- unexplained all-WAIT collapse = 0.
+
+Full executable regression result:
+
+191 PASS / 3 known baseline FAIL / 0 skipped
+
+The three failures are the same pre-existing Phase-7 target-count expectation
+debt established before S4/S5. No S6 production policy or target-ladder code is
+changed to mask that debt.
+
+S6 has no runtime, READY, PAPER, Telegram, BE, or LIVE mutation.

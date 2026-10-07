@@ -21,7 +21,7 @@ from typing import Any, Mapping
 
 
 MODEL = "SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 GENERATION_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -37,8 +37,10 @@ PARENT_STATES = frozenset({
     "INVALID",
 })
 
-DECISION_AUTHORITY = "RESEARCH_LIFECYCLE_ONLY"
+DECISION_AUTHORITY = "CANONICAL_MEDIUM_SWING_PARENT_THESIS"
 EXECUTION_EFFECT = "NONE"
+CANONICAL_DEPENDENCY = "MEDIUM_SWING_PARENT_THESIS"
+CANONICAL_CONSUMER_GATE = "PHASE7_PHASE8_CANONICAL_ADMISSION"
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -173,18 +175,22 @@ def _htf_packet(
     symbol: str,
     opportunity_id: str,
     generation_id: str | None,
+    market_context_id: str | None,
     evidence_index: Mapping[tuple[str, str], Mapping[str, Any]],
     current_htf_by_symbol: Mapping[str, Mapping[str, Any]] | None,
 ) -> tuple[dict[str, Any] | None, str]:
     external = (current_htf_by_symbol or {}).get(symbol)
     if isinstance(external, Mapping):
         return dict(external), "CURRENT_HTF_BY_SYMBOL"
-    if generation_id:
+    if generation_id and market_context_id:
         evidence = evidence_index.get((opportunity_id, generation_id))
-        if isinstance(evidence, Mapping):
+        if (
+            isinstance(evidence, Mapping)
+            and str(evidence.get("market_context_id") or "") == str(market_context_id)
+        ):
             packet = evidence.get("native_htf_structure")
             if isinstance(packet, Mapping):
-                return dict(packet), "EXACT_GENERATION_QUALIFICATION_EVIDENCE"
+                return dict(packet), "EXACT_GENERATION_MARKET_CONTEXT_QUALIFICATION_EVIDENCE"
     return None, "UNAVAILABLE"
 
 
@@ -193,6 +199,7 @@ def _thesis_health(
     parent: Mapping[str, Any],
     htf_packet: Mapping[str, Any] | None,
     current_reference: Any,
+    evaluated_at: datetime,
 ) -> dict[str, Any]:
     invalidation = _normalized_thesis_invalidation(parent.get("thesis_invalidation"))
     side = str(parent.get("side") or "").upper()
@@ -251,6 +258,19 @@ def _thesis_health(
             "reason": "THESIS_TIMEFRAME_NOT_CAUSAL_OR_AVAILABLE",
         }
 
+    closed_bar_cutoff = _parse_dt(snapshot.get("closed_bar_cutoff"))
+    if closed_bar_cutoff is None or closed_bar_cutoff > evaluated_at:
+        return {
+            "state": "DEGRADED" if degraded else "UNKNOWN",
+            "confirmed_invalid": False,
+            "degraded": degraded,
+            "timeframe": timeframe,
+            "anchor_price": anchor,
+            "latest_close": _float(snapshot.get("latest_close")),
+            "closed_bar_cutoff": _iso(closed_bar_cutoff),
+            "reason": "THESIS_TIMEFRAME_CAUSAL_CUTOFF_INVALID",
+        }
+
     latest_close = _float(snapshot.get("latest_close"))
     if latest_close is None:
         return {
@@ -306,7 +326,9 @@ def _base(
         "entry_reference_observed": _float(generation_row.get("entry_reference_observed")),
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
-        "shadow_only": True,
+        "shadow_only": False,
+        "canonical_dependency": CANONICAL_DEPENDENCY,
+        "canonical_consumer_gate": CANONICAL_CONSUMER_GATE,
         "future_source_read": False,
         "outcome_source_read": False,
         "ready_mutation": False,
@@ -321,6 +343,8 @@ def _open_parent(
     *,
     generation_row: Mapping[str, Any],
     qualification: Mapping[str, Any],
+    evidence_index: Mapping[tuple[str, str], Mapping[str, Any]],
+    current_htf_by_symbol: Mapping[str, Mapping[str, Any]] | None,
     evaluated_at: datetime,
 ) -> dict[str, Any] | None:
     lane = str(qualification.get("lane") or "").upper()
@@ -353,8 +377,39 @@ def _open_parent(
     )
     status = str(qualification.get("qualification_status") or "")
     qualified = qualification.get("qualification_pass") is True
+    packet, packet_source = _htf_packet(
+        symbol=str(base.get("symbol") or ""),
+        opportunity_id=str(base.get("opportunity_id") or ""),
+        generation_id=generation_id,
+        market_context_id=market_context_id,
+        evidence_index=evidence_index,
+        current_htf_by_symbol=current_htf_by_symbol,
+    )
+    health = (
+        _thesis_health(
+            parent={
+                "thesis_invalidation": invalidation,
+                "side": base.get("side"),
+            },
+            htf_packet=packet,
+            current_reference=generation_row.get("entry_reference_observed"),
+            evaluated_at=evaluated_at,
+        )
+        if invalidation is not None
+        else {
+            "state": "UNKNOWN",
+            "confirmed_invalid": False,
+            "degraded": False,
+            "reason": "PARENT_THESIS_INVALIDATION_MISSING",
+        }
+    )
+    health["source"] = packet_source
     if invalidation is None:
         state = "BUILDING"
+    elif health.get("confirmed_invalid") is True:
+        state = "INVALID"
+    elif health.get("state") != "HEALTHY":
+        state = "WAIT_ENTRY"
     elif qualified:
         state = "ACTIVE"
     else:
@@ -372,30 +427,91 @@ def _open_parent(
         "thesis_state": state,
         "thesis_started_at": _iso(evaluated_at),
         "thesis_confirmed_at": _iso(evaluated_at) if invalidation is not None else None,
-        "thesis_invalidated_at": None,
-        "thesis_health": {
-            "state": "UNASSESSED_AT_CREATION",
-            "confirmed_invalid": False,
-            "degraded": False,
-        },
+        "thesis_invalidated_at": _iso(evaluated_at) if state == "INVALID" else None,
+        "thesis_health": health,
         "execution_attempt_count": 1 if qualified else 0,
         "successful_reentry_count": 0,
         "last_execution_generation_id": generation_id if qualified else None,
         "execution_failed_generation_id": None,
         "execution_failed_at": None,
-        "fresh_generation_required": False,
+        "fresh_generation_required": state == "INVALID",
         "reentry_eligible": False,
         "reentry_reason": None,
         "stale_generation_reuse_blocked": False,
-        "new_thesis_required": False,
+        "new_thesis_required": state == "INVALID",
         "qualification_status": status,
         "qualification_pass": qualified,
-        "reason_codes": [
-            "LANE_NATIVE_PARENT_THESIS_CREATED",
-            "FROZEN_PARENT_THESIS_INVALIDATION" if invalidation else "WAIT_PARENT_THESIS_INVALIDATION",
-        ],
+        "reason_codes": (
+            [
+                "LANE_NATIVE_PARENT_THESIS_INVALID_AT_CREATION",
+                "NO_REENTRY_FROM_TERMINAL_PARENT_THESIS",
+            ]
+            if state == "INVALID"
+            else [
+                "LANE_NATIVE_PARENT_THESIS_CREATED",
+                "FROZEN_PARENT_THESIS_INVALIDATION"
+                if invalidation
+                else "WAIT_PARENT_THESIS_INVALIDATION",
+                "CURRENT_LANE_NATIVE_HTF_EVIDENCE_CONFIRMED"
+                if health.get("state") == "HEALTHY"
+                else "WAIT_EXACT_CAUSAL_PARENT_THESIS_EVIDENCE",
+            ]
+        ),
     })
     return base
+
+
+def _decorate_canonical_dependency(row: Mapping[str, Any]) -> dict[str, Any]:
+    result = dict(row)
+    lane = str(result.get("lane") or "").upper()
+    state = str(result.get("thesis_state") or "")
+    identity = {
+        "opportunity_id": result.get("opportunity_id"),
+        "generation_id": result.get("generation_id"),
+        "market_context_id": result.get("market_context_id"),
+        "lane": lane or None,
+        "thesis_id": result.get("thesis_id"),
+    }
+    exact_identity = bool(
+        identity["opportunity_id"]
+        and identity["generation_id"]
+        and identity["market_context_id"]
+        and identity["thesis_id"]
+        and lane in PARENT_LANES
+    )
+
+    if state == "INVALID" or result.get("new_thesis_required") is True:
+        dependency_status = "PARENT_THESIS_INVALID_NEW_THESIS_REQUIRED"
+    elif state == "DEGRADED":
+        dependency_status = "WAIT_PARENT_HTF_REVALIDATION"
+    elif result.get("stale_generation_reuse_blocked") is True:
+        dependency_status = "WAIT_FRESH_GENERATION_STALE_CHILD_BLOCKED"
+    elif state == "EXECUTION_FAILED_WAIT_REENTRY":
+        dependency_status = "WAIT_FRESH_GENERATION"
+    elif state == "CONFIRMED":
+        dependency_status = "WAIT_FRESH_CHILD_GENERATION"
+    elif state == "BUILDING":
+        dependency_status = "WAIT_PARENT_THESIS_CONFIRMATION"
+    elif state == "WAIT_ENTRY":
+        dependency_status = "WAIT_CURRENT_CHILD_ENTRY_QUALIFICATION"
+    elif state == "ACTIVE" and not exact_identity:
+        dependency_status = "WAIT_EXACT_PARENT_CHILD_IDENTITY"
+    elif state == "ACTIVE":
+        dependency_status = "PARENT_THESIS_ACTIVE_EXACT_CHILD"
+    else:
+        dependency_status = "WAIT_PARENT_THESIS_STATE"
+
+    result["canonical_parent_eligible"] = bool(
+        state == "ACTIVE"
+        and exact_identity
+        and result.get("fresh_generation_required") is not True
+        and result.get("stale_generation_reuse_blocked") is not True
+        and result.get("new_thesis_required") is not True
+        and (result.get("thesis_health") or {}).get("state") == "HEALTHY"
+    )
+    result["canonical_dependency_status"] = dependency_status
+    result["canonical_identity"] = identity
+    return result
 
 
 def _transition_parent(
@@ -463,6 +579,7 @@ def _transition_parent(
         symbol=symbol,
         opportunity_id=oid,
         generation_id=current_generation_id or None,
+        market_context_id=str(generation_row.get("market_context_id") or "") or None,
         evidence_index=evidence_index,
         current_htf_by_symbol=current_htf_by_symbol,
     )
@@ -470,6 +587,7 @@ def _transition_parent(
         parent=prior,
         htf_packet=packet,
         current_reference=generation_row.get("entry_reference_observed"),
+        evaluated_at=evaluated_at,
     )
     health["source"] = packet_source
     row["thesis_health"] = health
@@ -499,6 +617,15 @@ def _transition_parent(
         row["fresh_generation_required"] = True
         row["reentry_reason"] = "AWAIT_LANE_NATIVE_HTF_CLOSE_CONFIRMATION"
         row["reason_codes"] = ["PARENT_THESIS_DEGRADED_NOT_TERMINAL"]
+        return row
+
+    if health.get("state") != "HEALTHY":
+        row["thesis_state"] = "WAIT_ENTRY"
+        row["generation_id"] = current_generation_id or None
+        row["reentry_eligible"] = False
+        row["fresh_generation_required"] = bool(prior.get("fresh_generation_required"))
+        row["reentry_reason"] = "WAIT_EXACT_CAUSAL_PARENT_THESIS_EVIDENCE"
+        row["reason_codes"] = ["PARENT_THESIS_CURRENT_HTF_EVIDENCE_NOT_CONFIRMED"]
         return row
 
     failure_states = {
@@ -629,18 +756,22 @@ def build_parent_thesis_registry(
         raise ValueError("PARENT_THESIS_GENERATION_MODEL_MISMATCH")
     if str(qualification_state.get("model") or "") != QUALIFICATION_MODEL:
         raise ValueError("PARENT_THESIS_QUALIFICATION_MODEL_MISMATCH")
-    if (
-        qualification_evidence_state is not None
-        and str(qualification_evidence_state.get("model") or "") != EVIDENCE_MODEL
-    ):
+    if qualification_evidence_state is None:
+        raise ValueError("PARENT_THESIS_EVIDENCE_REQUIRED")
+    if str(qualification_evidence_state.get("model") or "") != EVIDENCE_MODEL:
         raise ValueError("PARENT_THESIS_EVIDENCE_MODEL_MISMATCH")
 
     now = _parse_dt(evaluated_at) or datetime.now(UTC)
     source_time = _parse_dt(generation_state.get("evaluated_at"))
     qualification_time = _parse_dt(qualification_state.get("evaluated_at"))
-    if source_time is None or qualification_time is None:
+    evidence_time = _parse_dt(qualification_evidence_state.get("evaluated_at"))
+    if source_time is None or qualification_time is None or evidence_time is None:
         raise ValueError("PARENT_THESIS_UPSTREAM_TIME_MISSING")
-    for label, stamp in (("GENERATION", source_time), ("QUALIFICATION", qualification_time)):
+    for label, stamp in (
+        ("GENERATION", source_time),
+        ("QUALIFICATION", qualification_time),
+        ("EVIDENCE", evidence_time),
+    ):
         age = (now - stamp).total_seconds()
         if age < -1.0:
             raise ValueError(f"PARENT_THESIS_{label}_FROM_FUTURE")
@@ -685,7 +816,7 @@ def build_parent_thesis_registry(
                 current_htf_by_symbol=current_htf_by_symbol,
                 evaluated_at=now,
             )
-            contexts.append(current)
+            contexts.append(_decorate_canonical_dependency(current))
             continue
 
         if not isinstance(qualification, Mapping):
@@ -693,13 +824,19 @@ def build_parent_thesis_registry(
         opened = _open_parent(
             generation_row=generation_row,
             qualification=qualification,
+            evidence_index=evidence_index,
+            current_htf_by_symbol=current_htf_by_symbol,
             evaluated_at=now,
         )
         if opened is not None:
-            contexts.append(opened)
+            contexts.append(_decorate_canonical_dependency(opened))
 
     contexts.sort(key=lambda row: (str(row.get("symbol") or ""), str(row.get("opportunity_id") or "")))
     state_counts = Counter(str(row.get("thesis_state") or "UNKNOWN") for row in contexts)
+    dependency_counts = Counter(
+        str(row.get("canonical_dependency_status") or "UNKNOWN")
+        for row in contexts
+    )
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -720,15 +857,21 @@ def build_parent_thesis_registry(
                 for row in contexts
             ),
             "invalid": sum(row.get("thesis_state") == "INVALID" for row in contexts),
+            "canonical_parent_eligible": sum(
+                row.get("canonical_parent_eligible") is True for row in contexts
+            ),
+            "canonical_dependency_statuses": dict(sorted(dependency_counts.items())),
         },
         "identity_contract": "THESIS_ID_PERSISTS_ACROSS_FRESH_CHILD_GENERATIONS",
         "reentry_contract": "EXECUTION_FAILURE_REQUIRES_FRESH_GENERATION",
         "terminal_contract": "PARENT_INVALID_ONLY_ON_LANE_NATIVE_HTF_CLOSE_CONFIRMATION",
         "legacy_phase4_15m_thesis_semantics": "EXECUTION_SCALE_ONLY_FOR_MEDIUM_SWING_PARENT",
         "stop_widening": "FORBIDDEN",
+        "canonical_dependency": CANONICAL_DEPENDENCY,
+        "canonical_consumer_gate": CANONICAL_CONSUMER_GATE,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
-        "shadow_only": True,
+        "shadow_only": False,
         "ready_mutation": False,
         "paper_mutation": False,
         "telegram_mutation": False,
@@ -802,6 +945,9 @@ __all__ = [
     "SCHEMA_VERSION",
     "PARENT_LANES",
     "PARENT_STATES",
+    "DECISION_AUTHORITY",
+    "CANONICAL_DEPENDENCY",
+    "CANONICAL_CONSUMER_GATE",
     "build_parent_thesis_registry",
     "classify_parent_thesis_changes",
 ]

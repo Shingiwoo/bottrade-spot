@@ -26,15 +26,19 @@ from typing import Any, Mapping
 
 
 MODEL = "SPOT_V4_LANE_ENTRY_TIMING_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
 PARENT_MODEL = "SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1"
 
 LANES = frozenset({"MEDIUM", "SWING"})
 ENTRY_READY = "ENTRY_TIMING_READY"
-DECISION_AUTHORITY = "RESEARCH_TIMING_ONLY"
+DECISION_AUTHORITY = "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING"
 EXECUTION_EFFECT = "NONE"
+CANONICAL_DEPENDENCY = "MEDIUM_SWING_LANE_ENTRY_TIMING"
+CANONICAL_CONSUMER_GATE = "PHASE7_PHASE8_CANONICAL_ADMISSION"
+REQUIRED_PARENT_AUTHORITY = "CANONICAL_MEDIUM_SWING_PARENT_THESIS"
+REQUIRED_PARENT_DEPENDENCY = "MEDIUM_SWING_PARENT_THESIS"
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -234,10 +238,15 @@ def _base(q: Mapping[str, Any], *, evaluated_at: datetime) -> dict[str, Any]:
         "parent_thesis_id": None,
         "parent_thesis_state": None,
         "parent_reentry_eligible": None,
+        "canonical_timing_eligible": False,
+        "canonical_dependency_status": "WAIT_INTEGRITY",
+        "canonical_identity": None,
         "reason_codes": [],
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
-        "shadow_only": True,
+        "shadow_only": False,
+        "canonical_dependency": CANONICAL_DEPENDENCY,
+        "canonical_consumer_gate": CANONICAL_CONSUMER_GATE,
         "ready_mutation": False,
         "paper_mutation": False,
         "telegram_mutation": False,
@@ -246,11 +255,36 @@ def _base(q: Mapping[str, Any], *, evaluated_at: datetime) -> dict[str, Any]:
     }
 
 
+def _finalize_canonical_dependency(base: dict[str, Any]) -> dict[str, Any]:
+    identity = {
+        "opportunity_id": base.get("opportunity_id"),
+        "generation_id": base.get("generation_id"),
+        "market_context_id": base.get("market_context_id"),
+        "lane": base.get("lane"),
+        "timing_id": base.get("timing_id"),
+        "parent_thesis_id": base.get("parent_thesis_id"),
+    }
+    exact_identity = all(identity.values())
+    eligible = bool(
+        base.get("entry_window_open") is True
+        and base.get("timing_status") == ENTRY_READY
+        and exact_identity
+    )
+    base["canonical_identity"] = identity
+    base["canonical_timing_eligible"] = eligible
+    base["canonical_dependency_status"] = (
+        "LANE_ENTRY_TIMING_OPEN_EXACT_CHILD"
+        if eligible
+        else str(base.get("timing_status") or "WAIT_INTEGRITY")
+    )
+    return base
+
+
 def _wait(base: dict[str, Any], status: str, *reasons: str) -> dict[str, Any]:
     base["timing_status"] = status
     base["entry_window_open"] = False
     base["reason_codes"] = [reason for reason in reasons if reason]
-    return base
+    return _finalize_canonical_dependency(base)
 
 
 def _classify(
@@ -276,13 +310,24 @@ def _classify(
 
     gid = str(base.get("generation_id") or "")
     oid = str(base.get("opportunity_id") or "")
-    if not gid or not oid:
+    market_context_id = str(base.get("market_context_id") or "")
+    symbol = str(base.get("symbol") or "")
+    if not gid or not oid or not market_context_id or not symbol:
         return _wait(base, "WAIT_IDENTITY", "EXACT_GENERATION_IDENTITY_MISSING")
 
     ev = evidence if isinstance(evidence, Mapping) else {}
+    ev_side = str(ev.get("side") or "").upper()
+    if ev_side == "BUY":
+        ev_side = "LONG"
+    elif ev_side == "SELL":
+        ev_side = "SHORT"
     if (
-        str(ev.get("generation_id") or "") != gid
-        or str(ev.get("market_context_id") or "") != str(base.get("market_context_id") or "")
+        str(ev.get("opportunity_id") or "") != oid
+        or str(ev.get("generation_id") or "") != gid
+        or str(ev.get("market_context_id") or "") != market_context_id
+        or str(ev.get("symbol") or "") != symbol
+        or str(ev.get("lane") or "").upper() != lane
+        or ev_side != side
     ):
         return _wait(base, "WAIT_IDENTITY", "QUALIFICATION_EVIDENCE_IDENTITY_MISMATCH")
 
@@ -300,18 +345,34 @@ def _classify(
     base["parent_reentry_eligible"] = p.get("reentry_eligible")
     if not p or str(p.get("lane") or "").upper() != lane:
         return _wait(base, "WAIT_PARENT_THESIS", "EXACT_PARENT_THESIS_MISSING")
+    if str(p.get("opportunity_id") or "") != oid:
+        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_OPPORTUNITY_ID_MISMATCH")
+    if str(p.get("generation_id") or "") != gid:
+        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_GENERATION_ID_MISMATCH")
+    if str(p.get("market_context_id") or "") != market_context_id:
+        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_MARKET_CONTEXT_ID_MISMATCH")
     if str(p.get("thesis_state") or "") in {"INVALID", "DEGRADED"}:
         return _wait(base, "WAIT_PARENT_THESIS", "PARENT_THESIS_NOT_HEALTHY")
+    if str(p.get("thesis_state") or "") != "ACTIVE":
+        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_THESIS_NOT_ACTIVE")
     if p.get("stale_generation_reuse_blocked") is True:
         return _wait(base, "WAIT_PARENT_THESIS", "STALE_GENERATION_REUSE_BLOCKED")
     failed_gid = str(p.get("execution_failed_generation_id") or "")
     if failed_gid and gid == failed_gid:
         return _wait(base, "WAIT_PARENT_THESIS", "FRESH_GENERATION_REQUIRED")
+    if p.get("fresh_generation_required") is True:
+        return _wait(base, "WAIT_PARENT_THESIS", "FRESH_GENERATION_REQUIRED")
+    if p.get("canonical_parent_eligible") is not True:
+        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_CANONICAL_ELIGIBILITY_REQUIRED")
+    parent_identity = p.get("canonical_identity") if isinstance(p.get("canonical_identity"), Mapping) else {}
     if (
-        p.get("fresh_generation_required") is True
-        and str(p.get("generation_id") or "") != gid
+        str(parent_identity.get("opportunity_id") or "") != oid
+        or str(parent_identity.get("generation_id") or "") != gid
+        or str(parent_identity.get("market_context_id") or "") != market_context_id
+        or str(parent_identity.get("lane") or "").upper() != lane
+        or str(parent_identity.get("thesis_id") or "") != str(p.get("thesis_id") or "")
     ):
-        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_NOT_BOUND_TO_CURRENT_FRESH_GENERATION")
+        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_CANONICAL_IDENTITY_MISMATCH")
 
     execution_invalid = (
         q.get("execution_invalidation")
@@ -430,7 +491,7 @@ def _classify(
         "ACTIVE_RESISTANCE_GATE_PRESERVED",
         "MOMENTUM_FLOW_GATE_PRESERVED",
     ]
-    return base
+    return _finalize_canonical_dependency(base)
 
 
 def build_lane_entry_timing_registry(
@@ -447,6 +508,12 @@ def build_lane_entry_timing_registry(
         raise ValueError("LANE_TIMING_EVIDENCE_MODEL_MISMATCH")
     if str(parent_thesis_state.get("model") or "") != PARENT_MODEL:
         raise ValueError("LANE_TIMING_PARENT_MODEL_MISMATCH")
+    if str(parent_thesis_state.get("decision_authority") or "") != REQUIRED_PARENT_AUTHORITY:
+        raise ValueError("LANE_TIMING_PARENT_AUTHORITY_NOT_CANONICAL")
+    if str(parent_thesis_state.get("canonical_dependency") or "") != REQUIRED_PARENT_DEPENDENCY:
+        raise ValueError("LANE_TIMING_PARENT_DEPENDENCY_MISMATCH")
+    if parent_thesis_state.get("shadow_only") is not False:
+        raise ValueError("LANE_TIMING_PARENT_STILL_SHADOW")
 
     now = _parse_dt(evaluated_at) or datetime.now(UTC)
     for label, state in (
@@ -486,6 +553,10 @@ def build_lane_entry_timing_registry(
 
     contexts.sort(key=lambda row: (str(row.get("symbol") or ""), str(row.get("opportunity_id") or "")))
     statuses = Counter(str(row.get("timing_status") or "UNKNOWN") for row in contexts)
+    dependency_statuses = Counter(
+        str(row.get("canonical_dependency_status") or "UNKNOWN")
+        for row in contexts
+    )
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -493,7 +564,11 @@ def build_lane_entry_timing_registry(
         "counts": {
             "contexts": len(contexts),
             "entry_timing_ready": sum(row.get("entry_window_open") is True for row in contexts),
+            "canonical_timing_eligible": sum(
+                row.get("canonical_timing_eligible") is True for row in contexts
+            ),
             "statuses": dict(sorted(statuses.items())),
+            "canonical_dependency_statuses": dict(sorted(dependency_statuses.items())),
         },
         "authority_contract": {
             "MEDIUM": {
@@ -510,11 +585,13 @@ def build_lane_entry_timing_registry(
                 "execution_precision": "5M_OPTIONAL_EXPLICIT_OPPOSITION_BLOCKS_CHILD",
             },
         },
-        "parent_contract": "S5_HEALTHY_PARENT_REQUIRED_FOR_CHILD_ENTRY",
+        "parent_contract": "CANONICAL_ACTIVE_EXACT_PARENT_REQUIRED_FOR_CHILD_ENTRY",
         "legacy_timing_contract": "15M_PRIMARY_5M_REFINEMENT_PRESERVED_AND_LANE_SPECIALIZED",
+        "canonical_dependency": CANONICAL_DEPENDENCY,
+        "canonical_consumer_gate": CANONICAL_CONSUMER_GATE,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
-        "shadow_only": True,
+        "shadow_only": False,
         "ready_mutation": False,
         "paper_mutation": False,
         "telegram_mutation": False,
@@ -528,5 +605,8 @@ __all__ = [
     "MODEL",
     "SCHEMA_VERSION",
     "ENTRY_READY",
+    "DECISION_AUTHORITY",
+    "CANONICAL_DEPENDENCY",
+    "CANONICAL_CONSUMER_GATE",
     "build_lane_entry_timing_registry",
 ]
