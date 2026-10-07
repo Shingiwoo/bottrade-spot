@@ -697,3 +697,123 @@ canonical behavior. The old pre-foundation A/B/C/D baseline must not be reused
 as the control for the new hypothesis.
 
 Next allowed work is Session 2 schema/ownership contract only.
+
+---
+
+## Session 2 execution record — 2026-10-07
+
+Status:
+
+```text
+FINAL_STATUS=PASS_SESSION2_EVIDENCE_RECONCILIATION_CONTRACT
+
+CURRENT_MAIN_AT_SESSION_START=
+08231c1babeaf0f65cdc1a2edecec804cac355c8
+
+CONTRACT_MODEL=
+SPOT_V4_CONFLUENCE_EVIDENCE_RECONCILIATION_CONTRACT_V1
+
+SCHEMA_VERSION=1.0.0
+TARGETED_CONTRACT_TESTS=14/14_PASS
+
+RUNTIME_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+Session 2 froze the evidence-reconciliation schema and ownership contract only.
+No Trendline, MACD, thesis-resolver, READY, PAPER, Telegram, BE, or runtime
+behavior was changed.
+
+Implemented research-only contract:
+
+```text
+screener_v33/spot_v4/confluence_evidence_contract_v1.py
+```
+
+Contract tests:
+
+```text
+tests/test_spot_v4_confluence_evidence_contract_v1.py
+```
+
+Authoritative Session-2 documentation:
+
+```text
+docs/research/
+SPOT_V4_CONFLUENCE_EVIDENCE_RECONCILIATION_CONTRACT_V1_20261007.md
+```
+
+Frozen semantics:
+
+```text
+UNAVAILABLE != CONTRADICT
+NEUTRAL != CONFIRM
+DEVELOPING != CONFIRM
+CONTEXT CONTRADICTION != HARD BLOCK
+
+HARD_REQUIREMENT contradiction
+-> blocking
+
+CONFIRMATION / CONTEXT_RISK_MODIFIER contradiction
+-> non-blocking risk
+
+stale hard requirement
+-> fail closed as stale evidence
+   (not rewritten as CONTRADICT)
+```
+
+Exact current-generation identity is required using the current canonical
+identity family:
+
+```text
+opportunity_id
+generation_id
+market_context_id
+symbol
+lane
+side
+```
+
+Stronger producer identities such as `generation_instance_id`,
+`entry_plan_id`, `parent_thesis_id`, and `lane_entry_timing_id` are
+preserved when present and are never fabricated by the confluence contract.
+
+Lane ownership remains post-#875/#916 native:
+
+```text
+FAST:
+  1H context -> 15M structure -> 5M execution
+
+MEDIUM:
+  4H setup -> 1H parent thesis -> 15M entry
+  -> optional 5M precision
+
+SWING:
+  D1/4H parent thesis -> 1H confirmation
+  -> 15M entry -> optional 5M precision
+```
+
+The contract deliberately contains no score, vote, or all-timeframes-green
+logic. It validates causal/provenance semantics and separates blocking conflicts
+from non-blocking risks.
+
+Current `main` was also compared with the Session-1 main baseline. The newer
+commits through PR #948 touched Global Taxonomy Batch-50 evidence/deploy/docs
+and release documentation, not this confluence contract surface.
+
+Next allowed work is **Session 3 only**:
+
+```text
+reuse preserved Trendline20 research implementation
+-> current causal frames
+-> TF-tagged confluence evidence adapter
+-> no universal hard gate
+-> no READY authority
+```
+
+MACD multi-timeframe SOP packet completion remains Session 4.
+
