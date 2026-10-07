@@ -6025,3 +6025,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 273 broad CR/taxonomy tests (+1 skip), cutover syntax, and 273/273 runtime source preview.
 - Proposal-evidence coverage reaches 67.4074074074074%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 35 fan/community/exchange tranche
+
+- Added eight official-project/issuer-source T2/T3 proposals: ALPINE, LAZIO, PORTO, SANTOS, TKO, CVC, MBL and IQ.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Fan-token classifications use conservative SOCIAL_CONSUMER primary; TKO is exchange-ecosystem primary, CVC is Web3 identity infrastructure, MBL/IQ are consumer/community ecosystems.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 279 broad CR/taxonomy tests (+1 skip), cutover syntax, and 281/281 runtime source preview.
+- Proposal-evidence coverage reaches 69.38271604938272%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
