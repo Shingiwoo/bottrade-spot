@@ -179,3 +179,10 @@ A3 remains responsible for broader multi-horizon RS exposure/coverage after A2 p
 - [x] A2 scope frozen narrowly.
 
 **A1 verdict: PASS_AUDIT — proceed to A2 adapter repair in the next bounded session.**
+
+## 11. Governance / documentation gate
+
+PR A1 carries the repository change manifest with `CANONICAL_BEHAVIOR_CHANGE: NO`.
+`CHANGELOG.md` is updated because the repository documentation-sync policy treats
+the diagnostic test fixture as a material repository change. This remains an
+audit/test/documentation-only PR and does not alter any runtime contract.
