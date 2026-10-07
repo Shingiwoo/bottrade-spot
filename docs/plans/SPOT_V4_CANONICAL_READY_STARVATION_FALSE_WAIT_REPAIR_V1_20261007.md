@@ -651,3 +651,148 @@ Final acceptance target:
     RETROACTIVE_READY                   = 0
     LIFECYCLE_ERROR                     = 0
     LIVE_ORDER                          = DISABLED
+
+
+## 13. Session 1 checkpoint — 2026-10-07
+
+Status:
+
+```text
+SESSION=1_FULL_CURRENT_READY_FUNNEL_FORENSIC
+VERDICT=PASS_FORENSIC_ATTRIBUTION
+CODE_CHANGE=NO
+THRESHOLD_CHANGE=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+Source-of-truth reviewed before the runtime audit:
+
+```text
+MAIN_HEAD=15bd66f4d062e22f4a40eb935a4441a68feb6698
+MAIN_HEAD_INCLUDES=PR_953
+PR_951_HEAD=99de99b67468a5e3b19ec757b2fa88159d9b1711
+SOP=SOP-ANALISIS-CRYPTO-v2.1.md
+RUNTIME=/home/coin_screener_v4_0_0_rc1_1
+```
+
+The local preparation checkout `/home/bottrade-spot-sync` was not used as source authority because it was still on an older September branch. GitHub current `main` plus current VPS runtime evidence were used instead.
+
+### Frozen natural funnel snapshot
+
+The internally consistent Phase-5/Phase-6 cycle around 10:25–10:26 UTC produced:
+
+```text
+Unified opportunities = 71
+
+Phase 5 Entry Policy:
+  ENTRYABLE_RESEARCH_CANDIDATE = 9
+  WAIT_RETEST                  = 21
+  WAIT_GEOMETRY                = 15
+  WAIT_REQUALIFICATION         = 12
+  WAIT_THESIS_RESET            = 14
+
+Phase 6 Evidence:
+  IDENTITY_EVIDENCE_VERIFIED = 3
+  WAIT_STRATEGY_PROFILE      = 6
+
+Phase 6 Qualification:
+  WAIT_ENTRY_POLICY          = 62
+  WAIT_LANE_EVIDENCE         = 6
+  WAIT_ACTIVE_RESISTANCE     = 2
+  WAIT_EXECUTION_READINESS   = 1
+  QUALIFIED                  = 0
+
+Phase 7:
+  WAIT_FINAL_QUALIFICATION   = 71
+
+Phase 8 current registry view:
+  CANONICAL_READY current    = 2
+  WAIT_TARGET_EXIT_PLAN      = 69
+```
+
+Therefore every Phase-6 row in this cycle has an attributable primary blocker:
+
+```text
+62 -> Phase-5 Entry Policy owner
+ 6 -> Phase-6 Lane evidence unavailable because upstream evidence stopped at WAIT_STRATEGY_PROFILE
+ 2 -> canonical active-resistance gate
+ 1 -> canonical execution-readiness gate
+
+UNATTRIBUTED = 0
+CURRENT_ROWS_ATTRIBUTED = 100%
+```
+
+The two current READY rows are existing immutable/current registry rows; this cycle did not manufacture a new Qualification PASS.
+
+### Deterministic authority defect proven in current main
+
+Current `screener_v33/spot_v4/final_qualification_evidence_v1.py` still:
+
+1. recomputes Strategy Matrix research matches;
+2. calls the research `_reviewable_owner(...)`;
+3. derives `candidate_lane` / `lane` from that research owner;
+4. returns `WAIT_STRATEGY_PROFILE` when the research owner is unresolved/conflicting;
+5. also returns `WAIT_STRATEGY_PROFILE` when the research profile is not reviewable.
+
+Current `screener_v33/spot_v4/final_qualification_research_v1.py` then converts the unavailable research-derived Lane annotation into canonical `WAIT_LANE_EVIDENCE`.
+
+This conflicts with the current canonical contracts that simultaneously state:
+
+```text
+canonical Lane     = FAST | MEDIUM | SWING
+canonical Strategy = null
+canonical Profile  = null
+
+STRATEGY_PROFILE_FORBIDDEN_UNTIL_EXPLICIT_CANONICAL_PROMOTION
+```
+
+The defect is therefore not a numeric gate problem. It is an authority/dependency problem:
+
+```text
+UNPROMOTED Strategy/Profile research
+-> can prevent Lane evidence from becoming available
+-> Phase 6 WAIT_LANE_EVIDENCE
+-> false-WAIT starvation
+```
+
+### Natural follow-up confirms the defect is active
+
+A later natural evidence cycle at approximately 10:34 UTC moved to:
+
+```text
+entryable_candidates       = 10
+identity_evidence_verified = 3
+WAIT_STRATEGY_PROFILE      = 7
+```
+
+The current research-blocked symbols observed in that cycle were:
+
+```text
+BEAMXUSDT
+FETUSDT
+IOTXUSDT
+RAYUSDT
+SANDUSDT
+SYNUSDT
+TRBUSDT
+```
+
+The point-in-time reason was `NO_REVIEWABLE_MATCH` for these rows. Several still had causal room at or above the current 4% minimum (for example RAY, SAND, SYN), but they never reached the room decision because Strategy/Profile research stopped Lane evidence first. This is evidence of dependency starvation, not evidence that those symbols should automatically become READY.
+
+### Session 1 classification
+
+```text
+FALSE_WAIT_RESEARCH_DEPENDENCY = PROVEN_PRESENT
+FALSE_WAIT_CANONICAL_OWNER_GAP = SUSPECTED / SESSION_2
+VALID_ACTIVE_RESISTANCE_WAIT   = PRESERVED
+VALID_EXECUTION_READINESS_WAIT = PRESERVED
+PHASE5_TECHNICAL_WAITS         = ATTRIBUTED; NOT RELAXED
+STRATEGY_PROFILE_PROMOTION     = NO
+ENTRY_THRESHOLD_CHANGE         = NO
+```
+
+Session 1 intentionally makes no production-code change. Session 2 must now audit the single canonical Lane owner and build the required positive/negative controls before any repair is written.
+
+Before Session 2 code work, rebase or otherwise reconcile PR #951 with the current `main`, because `main` advanced after this plan branch was created.
