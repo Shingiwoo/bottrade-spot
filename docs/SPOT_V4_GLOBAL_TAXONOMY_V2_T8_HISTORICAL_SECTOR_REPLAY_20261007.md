@@ -91,7 +91,7 @@ Future candles appended after snapshot T must not alter the fingerprint for T.
 ## Fixture validation
 
 ```text
-T8 targeted fixtures = 6 PASS
+T8 targeted fixtures = 7 PASS
 ```
 
 Covered:
@@ -190,9 +190,9 @@ A second full 278-day run produced the exact same fingerprint.
 ## Validation closure
 
 ```text
-T8 targeted fixtures                       = 6 PASS
-T6 + T7 + Capital Rotation + T8 targeted  = 38 PASS
-Full Global Taxonomy + Capital Rotation    = 395 PASS / 1 SKIP
+T8 targeted fixtures                       = 7 PASS
+T6 + T7 + Capital Rotation + T8 targeted  = 39 PASS
+Full Global Taxonomy + Capital Rotation    = 396 PASS / 1 SKIP
 Real 1D/1H manifest audit                  = PASS
 Real 278-day replay                        = PASS
 Determinism rerun                          = PASS

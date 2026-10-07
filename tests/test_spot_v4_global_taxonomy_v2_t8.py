@@ -13,6 +13,7 @@ from screener_v33.spot_v4.global_taxonomy_v2_t8 import (
     audit_history_manifests,
     build_t8_replay_day,
     freeze_t6_primary_taxonomy,
+    history_symbols_from_t1,
 )
 
 
@@ -233,3 +234,25 @@ def test_manifest_audit_fails_closed_on_missing_symbol(tmp_path: Path):
     assert out["pass"] is False
     assert out["intervals"]["1d"]["missing_manifest_count"] == 1
     assert out["intervals"]["1h"]["missing_manifest_count"] == 1
+
+
+def test_history_symbols_are_derived_from_frozen_t1_plus_btc_anchor():
+    t1 = {
+        "counts": {"active_universe": 2},
+        "registry": [
+            {"symbol": "AAAUSDT", "active_at_snapshot": True},
+            {"symbol": "BBBUSDT", "active_at_snapshot": True},
+            {"symbol": "OLDUSDT", "active_at_snapshot": False},
+        ],
+    }
+    assert history_symbols_from_t1(t1) == ["AAAUSDT", "BBBUSDT", "BTCUSDT"]
+
+    broken = {
+        "counts": {"active_universe": 3},
+        "registry": [
+            {"symbol": "AAAUSDT", "active_at_snapshot": True},
+            {"symbol": "BBBUSDT", "active_at_snapshot": True},
+        ],
+    }
+    with pytest.raises(ValueError, match="T1_ACTIVE_UNIVERSE_MISMATCH"):
+        history_symbols_from_t1(broken)

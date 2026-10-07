@@ -82,6 +82,27 @@ def freeze_t6_primary_taxonomy(t6: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+
+def history_symbols_from_t1(t1: Mapping[str, Any]) -> list[str]:
+    counts = t1.get("counts") if isinstance(t1.get("counts"), Mapping) else {}
+    expected_active = int(counts.get("active_universe") or 0)
+    rows = [
+        row for row in (t1.get("registry") or [])
+        if isinstance(row, Mapping) and bool(row.get("active_at_snapshot"))
+    ]
+    if expected_active <= 0 or len(rows) != expected_active:
+        raise ValueError("T1_ACTIVE_UNIVERSE_MISMATCH")
+    symbols = {
+        normalize_symbol(str(row.get("symbol") or ""))
+        for row in rows
+        if str(row.get("symbol") or "").strip()
+    }
+    if len(symbols) != expected_active:
+        raise ValueError("T1_ACTIVE_SYMBOL_DUPLICATE_OR_EMPTY")
+    symbols.add("BTCUSDT")
+    return sorted(symbols)
+
+
 def _active_symbols(memory_snapshot: Mapping[str, Any]) -> set[str]:
     return {
         normalize_symbol(str(row.get("symbol") or ""))

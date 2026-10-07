@@ -25,6 +25,7 @@ from screener_v33.spot_v4.global_taxonomy_v2_t8 import (
     TAXONOMY_APPLICATION_MODE,
     audit_history_manifests,
     build_t8_replay_day,
+    history_symbols_from_t1,
     replay_day_summary,
 )
 
@@ -80,18 +81,10 @@ def main() -> int:
     t6 = load_json(args.t6)
     capital_root = args.data_root / CAPITAL_REL
     t1 = load_json(args.t1)
-    active_rows = [
-        row for row in (t1.get("registry") or [])
-        if isinstance(row, Mapping) and bool(row.get("active_at_snapshot"))
-    ]
-    symbols = sorted({
-        str(row.get("symbol") or "").strip().upper()
-        for row in active_rows
-        if str(row.get("symbol") or "").strip()
-    } | {"BTCUSDT"})
-    expected_active = int((t1.get("counts") or {}).get("active_universe") or 0)
-    if expected_active <= 0 or len(active_rows) != expected_active:
-        raise SystemExit("T1_ACTIVE_UNIVERSE_MISMATCH")
+    try:
+        symbols = history_symbols_from_t1(t1)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     if not symbols:
         raise SystemExit("UNIVERSE_EMPTY")
 

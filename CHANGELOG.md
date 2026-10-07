@@ -6,7 +6,7 @@
 - Real history manifest audit: 1D 406/406 PASS, 1H 406/406 PASS, partition gaps 0, overlaps 0, missing manifests 0, missing partition files 0.
 - Broad replay 2026-01-01 through 2026-10-05: 278/278 days PASS, historical unclassified max 0, market no-lookahead TRUE, future outcome read FALSE.
 - Replay fingerprint 46f56ee986541c525edcf70dec4c6b8a12fb33a04ce294c59fad15f1521922e3; independent rerun produced the exact same fingerprint.
-- Validation: T8 targeted 6 PASS; targeted T6/T7/Capital Rotation/T8 38 PASS; full Global Taxonomy + Capital Rotation 395 PASS / 1 SKIP.
+- Validation: T8 targeted 7 PASS; targeted T6/T7/Capital Rotation/T8 39 PASS; full Global Taxonomy + Capital Rotation 396 PASS / 1 SKIP.
 - taxonomy_exhaustive remains false; next gate is T9 negative controls. No READY/PAPER/Telegram/BE/live-order/scheduler mutation.
 
 ## 2026-10-07 — Global Taxonomy V2 T7 confidence + provenance audit
