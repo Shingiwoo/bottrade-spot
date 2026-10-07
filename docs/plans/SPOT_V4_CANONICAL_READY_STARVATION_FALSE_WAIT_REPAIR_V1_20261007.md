@@ -1304,3 +1304,133 @@ active READY owner=SPOT_V4_CANONICAL_BS_PLAN_READY_V1
 No runtime deployment, PAPER/Telegram/BE mutation, or LIVE-order change occurred.
 
 Session 7 complete. Session 8 is the merge + exact-SHA canonical PAPER cutover.
+
+
+## 20. Session 8 final checkpoint — merge + canonical PAPER cutover — 2026-10-07
+
+```text
+SESSION=8_MERGE_EXACT_SHA_CANONICAL_PAPER_CUTOVER
+FINAL_STATUS=PASS_READY_STARVATION_CANONICAL_PAPER_CUTOVER
+IMPLEMENTATION_PR=#955
+IMPLEMENTATION_HEAD=5b8b6234db6977c20a7f7d60f75f6cfe4bf6d31f
+MERGED_EXACT_SHA=bf9087f2cf2ade551f068e281afb580fdbfed131
+RUNTIME_DEPLOYED=YES
+```
+
+Pre-merge/current-main reconcile:
+
+```text
+behind=0
+mergeable=true
+pre-merge regression=259 PASS / 1 historical exact-hash test deselected
+merged-SHA runtime-path gate=186/186 PASS
+```
+
+Runtime mapping was proven before deployment:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app
+spot-v4-unified-bs-v1.service
+5-minute natural timer
+```
+
+Only three BS modules were changed:
+
+```text
+final_qualification_evidence_v1.py
+final_qualification_research_v1.py
+canonical_bs_plan_ready_v1.py
+```
+
+Cutover occurred at an exact `inactive/dead` Unified-BS boundary with 162
+seconds remaining before the next five-minute slot. No service restart and no
+timer mutation was used.
+
+Exact postdeploy component hashes:
+
+```text
+final_qualification_evidence_v1.py
+c23097729ab63c77ffbc73c5f9114d38ec55a3ded30cccac62fe1bfbe94449b0
+
+final_qualification_research_v1.py
+df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e
+
+canonical_bs_plan_ready_v1.py
+b2b0ae571edc776a7935467b91f6f0618ef9ba2d8ce7c3b61935d64332472bdf
+
+COMPONENT_SOURCE_RUNTIME_PARITY=3/3 PASS
+PY_COMPILE=PASS
+```
+
+First natural Unified-BS cycle:
+
+```text
+start=2026-10-07T13:10:06Z
+end=2026-10-07T13:11:58Z
+Result=success
+ExecMainStatus=0
+
+Evidence schema=1.6.0
+entryable=6
+IDENTITY_EVIDENCE_VERIFIED=6
+
+Qualification schema=1.10.0
+QUALIFIED_RESEARCH_CANDIDATE=1
+WAIT_ENTRY_POLICY=64
+WAIT_ACTIVE_RESISTANCE=2
+WAIT_EXECUTION_READINESS=3
+
+Target/Exit schema=1.4.0
+canonical_admission_pass=1
+target_exit_complete=1
+
+READY schema=2.6.0
+canonical_ready_current=2
+canonical_ready_registry=2463
+READY=CITYUSDT,OGNUSDT
+```
+
+Safety:
+
+```text
+duplicate_ready_owner=false
+duplicate exact READY=0
+duplicate READY symbol=0
+retroactive READY=0
+ACTIVE_OWNER.live_order_enabled=false
+Signal Dev execution_effect=PAPER_ONLY
+Signal Dev live_order_change=false
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+Signal Dev observed the new READY registry but admitted no new PAPER position:
+
+```text
+CITYUSDT -> SONAR_DECISION_MISSING
+OGNUSDT  -> SONAR_DECISION_MISSING
+```
+
+This is an existing downstream FAST admission gate and is not relaxed by the BS
+READY repair.
+
+Deployment/rollback evidence:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_READY_STARVATION_V1-bf9087f2-20261007T130402Z
+
+rollback sha256=
+aa522b5ca6a111f7349da8fc2fda248b77e7791c415e16f25e0ccb9078fd2f96
+```
+
+Global runtime `SOURCE_GIT_SHA` is intentionally not rewritten because the
+legacy full-app manifest is componentized and does not have full-tree parity
+with the merged SHA. Exact cutover provenance is the immutable merged SHA plus
+3/3 component source/runtime hashes and the deployment receipt.
+
+Production closeout is merged in documentation PR #961. Runtime remains pinned
+to the implementation merge SHA `bf9087f2...`; the later documentation merge
+is not a new deployment SHA.
+
+The Canonical READY starvation repair plan is complete.
