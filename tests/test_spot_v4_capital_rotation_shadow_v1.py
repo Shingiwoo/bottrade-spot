@@ -68,6 +68,7 @@ def _sector():
                         "symbol": "AAAUSDT",
                         "capital_gap_pct": 20.0,
                         "rs30_accel_raw": 5.0,
+                        "move_consumed_pct": 42.0,
                     }
                 ],
             }
@@ -159,6 +160,7 @@ def test_downstream_decision_is_display_only_and_cannot_change_rotation_score():
     assert b["downstream"]["actionable_entry_shadow"] is True
     assert wait["authority"]["downstream_decision_is_display_only"] is True
     assert wait["authority"]["rotation_score_is_entry_authority"] is False
+    assert a["move_consumed_pct"] == 42.0
 
 
 def test_ui_projection_contains_all_required_read_models():

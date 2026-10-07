@@ -1,3 +1,17 @@
+## 2026-10-08 — Capital Rotation V2 B3 Spot room / resistance authority adapter
+
+- Added research-only SPOT_V4_CAPITAL_ROTATION_ROOM_ADAPTER_V1@1.0.0.
+- Rewired Capital Rotation room evidence from the currently empty Major-Mover room proxy to existing Fast Qualification / Spot SNR evidence.
+- Capital Rotation Live Context advances 1.3.0 -> 1.4.0; Capital Rotation Scoring advances 1.1.0 -> 1.2.0.
+- Reuses nearest_resistance_room_pct, nearest_resistance zone, fast_resistance_authority, fast_resistance_gate_pass, and target_feasibility; no new room detector or Binance request.
+- Exact nearest_supply is preserved from SNR. major_htf_supply is emitted only when that same nearest resistance is 4H-or-higher; otherwise it remains null.
+- Room freshness reuses the existing 900-second STALE_LIVE boundary. Missing/stale/future room evidence remains null with no Major-Mover fallback.
+- Existing room score scaling is preserved: finite room is normalized against the existing 20% research scale; explicit mature-resistance hard block scores 0 and emits the existing INSIDE_MAJOR_SUPPLY penalty; explicit open-room/no-resistance can score 100.
+- move_consumed_pct remains owned by Capital Rotation Sector Map and is now exposed in scored candidate output; it is not relabeled as resistance room.
+- Frozen same-input VPS A/B: room score coverage 0 -> 6 live rows / 4 eligible candidates; state counts and downstream counts unchanged; 2 exact 4H major_htf_supply rows existed, one inside the eligible candidate universe.
+- Broad regression: 142 PASS / 1 SKIP.
+- Decision authority NONE; READY/PAPER/Telegram/BE/live-order authority unchanged; production runtime not mutated.
+
 ## 2026-10-08 — Capital Rotation V2 B2 structure adapter activation
 
 - Activated the B1 research-only structure adapter as the sole Capital Rotation structure-trigger evidence owner.
