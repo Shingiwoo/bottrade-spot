@@ -1,3 +1,12 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 42
+
+- Added first-party taxonomy evidence for AI, BB, BANK, EDEN, BMT, WIF, PNUT, and NEIRO.
+- Source cumulative preview: 337 T2 proposals / 337 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 83.20987654320989%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 318 PASS / 1 SKIP; bash syntax PASS.
+- Batch 42 cutover is fail-closed on exact Batch 41 state 329/329; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 41
 
 - Added documented taxonomy evidence for HOME, F, STO, MMT, MITO, ADX, BEL, and PEPE.
