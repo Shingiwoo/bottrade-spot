@@ -36,6 +36,15 @@
 - Focused regression: 69/69 PASS.
 - Broader candidate: 191 PASS / 3 baseline failures; exact main baseline: 186 PASS / the same 3 failures; novel failures = 0.
 - No runtime deployment, READY/PAPER/Telegram/BE mutation, threshold change, or LIVE-order change in this candidate.
+
+## 2026-10-07 — Batch 49 cutover acceptance fix
+
+- Fixed Batch 49 runtime acceptance logic: AGPUBUSDT and CYPHBUSDT are canonical EXCLUSION proposals, not CLASSIFICATION proposals.
+- Cutover now verifies 2 reviewed exclusions with TOKENIZED_SECURITY_NON_CRYPTO_ROTATION and 6 reviewed classifications explicitly.
+- Strengthened Batch 49 deploy regression so exclusion/classification semantics are checked inside the exact-SHA cutover acceptance block.
+- Runtime failure was fail-closed and auto-rolled back to 385/385 before this fix; no canonical/trading runtime mutation survived the failed attempt.
+- Validation: targeted Batch49/50/T10 16 PASS; full Global Taxonomy + Capital Rotation 404 PASS / 1 SKIP.
+
 ## 2026-10-07 — Global Taxonomy V2 T10 final exhaustive gate
 
 - Added the only final gate permitted to promote Global Taxonomy V2 to taxonomy_exhaustive=true.
