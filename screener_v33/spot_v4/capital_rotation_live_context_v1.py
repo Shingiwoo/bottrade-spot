@@ -2,11 +2,10 @@ from __future__ import annotations
 
 """Adapt existing causal Sonar telemetry into Capital Rotation live evidence.
 
-Only upstream research sources are used for Capital Rotation score components:
-Micro Sonar, Unified Attention Sonar, and Major-Mover Precursor.
-
-Fast Qualification / Entry Decision are deliberately excluded from scoring to
-avoid circular authority. They may be attached separately for UI observability.
+Capital Rotation score components reuse existing upstream research evidence.
+B2 activates the research-only structure adapter built from Fast Qualification
+and explicit Unified Sonar failure evidence. Entry Decision remains excluded
+from scoring and no downstream trading authority is introduced.
 """
 
 from datetime import UTC, datetime
@@ -16,8 +15,9 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import clamp, percentile_map
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 RS_SOURCE_MAX_AGE_SECONDS = 900.0
+STRUCTURE_SOURCE_MAX_AGE_SECONDS = 900.0
 RS_SEMANTICS = "COIN_RETURN_MINUS_BTC_RETURN_1H_PCT_POINTS"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
@@ -50,9 +50,11 @@ def _dt(value: Any) -> datetime | None:
 
 
 def _index(payload: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+    raw = payload.get("rows") or []
+    rows = raw.values() if isinstance(raw, Mapping) else raw
     return {
         str(row.get("symbol") or "").upper(): row
-        for row in (payload.get("rows") or [])
+        for row in rows
         if isinstance(row, Mapping) and str(row.get("symbol") or "")
     }
 
@@ -301,35 +303,60 @@ def _buy_flow_raw(sonar: Mapping[str, Any], precursor: Mapping[str, Any]) -> flo
     return None
 
 
-def _structure_trigger_score(
+def _structure_source_row(
+    row: Mapping[str, Any] | None,
+    *,
+    now: datetime,
+) -> dict[str, Any]:
+    base = {
+        "status": "MISSING",
+        "score": None,
+        "trigger_accepted": None,
+        "age_seconds": None,
+        "row": {},
+    }
+    if not row:
+        return base
+
+    observed_at = _dt(row.get("source_evaluated_at"))
+    if observed_at is None:
+        base["status"] = "TIMESTAMP_INVALID"
+        return base
+    if observed_at > now:
+        base["status"] = "FUTURE_REJECTED"
+        return base
+    age = max(0.0, (now - observed_at).total_seconds())
+    base["age_seconds"] = age
+    if age > STRUCTURE_SOURCE_MAX_AGE_SECONDS:
+        base["status"] = "STALE_REJECTED"
+        return base
+
+    failed_breakout = row.get("failed_breakout")
+    failed_reclaim = row.get("failed_reclaim")
+    accepted = row.get("trigger_accepted")
+    base["status"] = "AVAILABLE"
+    base["row"] = dict(row)
+    if failed_breakout is True or failed_reclaim is True:
+        base["score"] = 0.0
+        base["trigger_accepted"] = False
+    elif accepted is True:
+        base["score"] = 100.0
+        base["trigger_accepted"] = True
+    elif accepted is False:
+        base["trigger_accepted"] = False
+    else:
+        base["trigger_accepted"] = None
+    return base
+
+
+def _penalties(
     sonar: Mapping[str, Any],
     precursor: Mapping[str, Any],
-) -> tuple[float | None, bool]:
-    flags = {str(x).upper() for x in (sonar.get("evidence_flags") or [])}
-    pstate = str(precursor.get("state") or "").upper()
-    accepted = bool(
-        {"BREAKOUT_HOLD", "IGNITION_ACTIVE"} & flags
-        or pstate == "IGNITION_ACTIVE"
-    )
-    if accepted:
-        return 100.0, True
-    if pstate == "IGNITION_READY":
-        return 85.0, False
-    if pstate == "HYPER_ARMED":
-        return 70.0, False
-    trigger = _map(precursor.get("trigger"))
-    if trigger.get("very_near") is True:
-        return 65.0, False
-    if trigger.get("near") is True:
-        return 55.0, False
-    return None, False
-
-
-def _penalties(sonar: Mapping[str, Any], precursor: Mapping[str, Any]) -> list[dict[str, Any]]:
+    structure: Mapping[str, Any],
+) -> list[dict[str, Any]]:
     flags = {str(x).upper() for x in (sonar.get("decay_flags") or [])}
     rows: list[dict[str, Any]] = []
     mapping = {
-        "FAILED_BREAKOUT": ("FAILED_BREAKOUT", 10.0),
         "MOVER_1H_DETERIORATION": ("RS_DETERIORATION", 8.0),
         "MOVER_LOSER_TRANSITION": ("RANK_DETERIORATION", 10.0),
         "WINDOW_ALIGNED_DOWN": ("RS_DETERIORATION", 8.0),
@@ -337,6 +364,18 @@ def _penalties(sonar: Mapping[str, Any], precursor: Mapping[str, Any]) -> list[d
     for flag, (penalty_type, points) in mapping.items():
         if flag in flags:
             rows.append({"type": penalty_type, "points": points, "source": flag})
+    if structure.get("failed_breakout") is True:
+        rows.append({
+            "type": "FAILED_BREAKOUT",
+            "points": 10.0,
+            "source": "STRUCTURE_ADAPTER",
+        })
+    if structure.get("failed_reclaim") is True:
+        rows.append({
+            "type": "FAILED_RECLAIM",
+            "points": 10.0,
+            "source": "STRUCTURE_ADAPTER",
+        })
     room = _map(precursor.get("room"))
     if room.get("blocked") is True:
         rows.append({"type": "INSIDE_MAJOR_SUPPLY", "points": 10.0, "source": "PRECURSOR_ROOM"})
@@ -357,6 +396,7 @@ def build_live_context(
     micro_sonar: Mapping[str, Any],
     major_mover: Mapping[str, Any],
     unified_market_context: Mapping[str, Any] | None = None,
+    structure_adapter: Mapping[str, Any] | None = None,
     evaluated_at: datetime | None = None,
 ) -> dict[str, Any]:
     now = (evaluated_at or datetime.now(UTC)).astimezone(UTC)
@@ -364,8 +404,17 @@ def build_live_context(
     micro_idx = _index(micro_sonar)
     precursor_idx = _index(major_mover)
     market_context = unified_market_context or {}
+    structure_payload = structure_adapter or {}
+    structure_adapter_active = bool(structure_payload.get("model"))
+    structure_idx = _index(structure_payload)
     rs_sources = _index_rs_sources(market_context, now=now)
-    symbols = sorted(set(sonar_idx) | set(micro_idx) | set(precursor_idx) | set(rs_sources))
+    symbols = sorted(
+        set(sonar_idx)
+        | set(micro_idx)
+        | set(precursor_idx)
+        | set(rs_sources)
+        | set(structure_idx)
+    )
 
     rank_raw = {}
     volume_raw = {}
@@ -396,7 +445,13 @@ def build_live_context(
         sonar = sonar_idx.get(symbol) or {}
         micro = micro_idx.get(symbol) or {}
         precursor = precursor_idx.get(symbol) or {}
-        structure_score, trigger_accepted = _structure_trigger_score(sonar, precursor)
+        structure_source = _structure_source_row(
+            structure_idx.get(symbol),
+            now=now,
+        )
+        structure_row = _map(structure_source.get("row"))
+        structure_score = structure_source.get("score")
+        trigger_accepted = structure_source.get("trigger_accepted")
         buy_score = _buy_flow_raw(sonar, precursor)
         rs_source = rs_sources.get(symbol) or _rs_source_row(
             None,
@@ -428,12 +483,15 @@ def build_live_context(
             "base_structure_score": _base_structure_score(precursor),
             "flow_present_factor": _flow_present_factor(sonar, micro, precursor),
             "trigger_accepted": trigger_accepted,
+            "structure_trigger_evidence": dict(structure_row),
+            "structure_source_status": structure_source.get("status"),
+            "structure_source_age_seconds": structure_source.get("age_seconds"),
             "leader_history": bool(
                 _map(_map(sonar.get("features")).get("leader_memory")).get(
                     "reacceleration_context"
                 )
             ),
-            "penalties": _penalties(sonar, precursor),
+            "penalties": _penalties(sonar, precursor, structure_row),
             "source_states": {
                 "sonar_state": sonar.get("sonar_state"),
                 "micro_state": micro.get("micro_state"),
@@ -446,6 +504,12 @@ def build_live_context(
                 "unified_sonar_evaluated_at": unified_sonar.get("evaluated_at"),
                 "micro_sonar_evaluated_at": micro_sonar.get("evaluated_at"),
                 "major_mover_evaluated_at": major_mover.get("evaluated_at"),
+                "structure_adapter_model": structure_payload.get("model"),
+                "structure_adapter_schema_version": structure_payload.get("schema_version"),
+                "structure_adapter_source_evaluated_at": structure_payload.get("source_evaluated_at"),
+                "structure_source_status": structure_source.get("status"),
+                "structure_source_age_seconds": structure_source.get("age_seconds"),
+                "structure_source_max_age_seconds": STRUCTURE_SOURCE_MAX_AGE_SECONDS,
                 "rs_source_model": rs_source.get("source_model"),
                 "rs_source_schema_version": rs_source.get("source_schema_version"),
                 "rs_source_status": rs_source.get("status"),
@@ -474,6 +538,7 @@ def build_live_context(
             "micro_sonar": micro_sonar.get("model"),
             "major_mover": major_mover.get("model"),
             "unified_market_context": market_context.get("model"),
+            "structure_adapter": structure_payload.get("model"),
         },
         "symbol_count": len(rows),
         "rs_projection_fields": [
@@ -504,7 +569,8 @@ def build_live_context(
         },
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
-        "fast_qualification_used_for_scoring": False,
+        "fast_qualification_used_for_scoring": structure_adapter_active,
+        "structure_adapter_used_for_scoring": structure_adapter_active,
         "entry_decision_used_for_scoring": False,
         "rows": rows,
     }

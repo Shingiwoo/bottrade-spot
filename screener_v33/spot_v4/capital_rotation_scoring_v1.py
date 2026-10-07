@@ -10,7 +10,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SCORING_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -201,7 +201,7 @@ def classify_rotation_state(
     *,
     rotation_score: float | None,
     ignition_score: float | None,
-    trigger_accepted: bool,
+    trigger_accepted: bool | None,
     penalties: Sequence[Mapping[str, Any]] | None = None,
     leader_history: bool = False,
     move_consumed_pct: float | None = None,
@@ -221,11 +221,16 @@ def classify_rotation_state(
             "penalty_override": "CHASE",
         }
     if "FAILED_BREAKOUT" in penalty_types or "FAILED_RECLAIM" in penalty_types:
+        failure = (
+            "FAILED_RECLAIM"
+            if "FAILED_RECLAIM" in penalty_types
+            else "FAILED_BREAKOUT"
+        )
         return {
             "state": "ROTATION_WATCH",
             "state_before_penalty": None,
             "downstream_hint": "WAIT_RECLAIM",
-            "penalty_override": "FAILED_RECLAIM",
+            "penalty_override": failure,
         }
 
     if leader_history or (consumed is not None and consumed >= 70.0):
@@ -382,7 +387,11 @@ def build_scored_snapshot(
         penalty = normalize_penalties(
             live.get("penalties") if isinstance(live.get("penalties"), Sequence) else None
         )
-        trigger_accepted = bool(live.get("trigger_accepted"))
+        trigger_accepted = (
+            live.get("trigger_accepted")
+            if isinstance(live.get("trigger_accepted"), bool)
+            else None
+        )
         state = classify_rotation_state(
             rotation_score=rotation["rotation_potential"],
             ignition_score=ignition["ignition_now"],

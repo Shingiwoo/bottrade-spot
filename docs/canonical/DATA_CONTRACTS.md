@@ -3107,3 +3107,55 @@ Source semantics remain explicit:
 B1 has DECISION_AUTHORITY=NONE and is not consumed by Capital Rotation
 scoring/state. B2 owns any later research activation.
 
+## 2026-10-08 — Capital Rotation B2 structure activation
+
+Schema versions:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_STRUCTURE_ADAPTER_V1@1.0.0
+SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1@1.3.0
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1@1.1.0
+~~~
+
+Capital Rotation research structure evidence is now sourced from the B1
+structure adapter. The adapter is built from existing Fast Qualification and
+explicit Unified Sonar failure evidence.
+
+Live-context structure contract:
+
+~~~text
+structure_trigger_evidence
+structure_source_status
+structure_source_age_seconds
+structure_trigger_score
+trigger_accepted
+~~~
+
+Source-status semantics:
+
+~~~text
+AVAILABLE
+MISSING
+TIMESTAMP_INVALID
+FUTURE_REJECTED
+STALE_REJECTED
+~~~
+
+Score semantics are fail-closed:
+
+~~~text
+accepted structure      -> 100
+failed breakout/reclaim -> 0 + penalty
+not accepted            -> null
+missing/stale/future    -> null
+~~~
+
+The previous Capital Rotation local heuristic based on Sonar breakout-hold,
+Major-Mover state, or trigger proximity is not used as a fallback when the B1
+adapter is active.
+
+trigger_accepted is tri-state and null remains null through the scoring
+snapshot. It is never promoted to true by coercion.
+
+This research activation does not alter READY, Paper, Telegram, BE, or live
+order authority.

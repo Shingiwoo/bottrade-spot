@@ -1,3 +1,17 @@
+## 2026-10-08 — Capital Rotation V2 B2 structure adapter activation
+
+- Activated the B1 research-only structure adapter as the sole Capital Rotation structure-trigger evidence owner.
+- Removed the production research path legacy structure heuristic based on Unified Sonar BREAKOUT_HOLD, Major-Mover IGNITION state, and trigger proximity.
+- Capital Rotation Live Context advances 1.2.0 -> 1.3.0; Capital Rotation Scoring advances 1.0.0 -> 1.1.0.
+- Structure score is fail-closed: accepted structure = 100; explicit failed breakout/reclaim = 0 plus penalty; incomplete/non-accepted structure = null.
+- Structure evidence older than the existing 900-second STALE_LIVE boundary, future-dated, or missing remains null.
+- trigger_accepted remains tri-state through scoring; null is no longer coerced to false.
+- Existing FAILED_BREAKOUT/FAILED_RECLAIM state override now reports the actual failure type.
+- Shadow runner now builds and persists structure_adapter.json before live-context scoring.
+- Current VPS bounded dry-run: 390 candidates, 6 structure adapter rows, 2 accepted, 2 explicit false, 2 null; 1 research IGNITION_READY; downstream action counts unchanged.
+- Broad regression: 132 PASS / 1 SKIP.
+- READY/PAPER/Telegram/BE/live-order authority remains unchanged; production runtime not mutated by this source PR.
+
 ## 2026-10-08 — Capital Rotation V2 B1 Fast Qualification structure adapter
 
 - Added research-only SPOT_V4_CAPITAL_ROTATION_STRUCTURE_ADAPTER_V1@1.0.0.
