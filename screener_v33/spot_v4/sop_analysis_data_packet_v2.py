@@ -19,6 +19,19 @@ PACKET_CLASS = "SOP_V2_1_DATA_REQUIREMENTS_PACKET"
 REQUIREMENTS_DOC = "SOP-ANALISIS-CRYPTO-v2.1.md"
 REQUIREMENTS_DOC_DATE = "2026-09-30"
 
+MOMENTUM_TIMEFRAMES = ("D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M")
+MOMENTUM_REQUIRED_FIELDS = (
+    "rsi14",
+    "rsi_slope",
+    "macd_line",
+    "macd_signal",
+    "macd_histogram",
+    "macd_histogram_prev",
+    "macd_histogram_slope",
+    "macd_zero_line_state",
+    "candle_closed",
+)
+
 SECTION_ORDER = (
     "market_regime",
     "candidate_stage_inputs",
@@ -78,6 +91,9 @@ REQUIREMENTS_MANIFEST: dict[str, list[str]] = {
         "HH/HL/LH/LL",
         "CHoCH/BOS inputs",
         "support/demand/resistance/supply inputs",
+        "RSI14 + RSI slope per D1/12H/8H/6H/4H/1H/15M/5M",
+        "MACD(12,26,9) line/signal/histogram/histogram slope per TF",
+        "closed-candle momentum authority; live candle provisional only",
     ],
     "relative_strength_vs_btc": [
         "RS 1H",
@@ -709,6 +725,30 @@ def validate_packet(packet: Mapping[str, Any]) -> None:
     for key in SECTION_ORDER:
         if not isinstance(packet.get(key), Mapping):
             raise ValueError(f"SOP_DATA_PACKET_SECTION_INVALID:{key}")
+
+    technical = _mapping(packet.get("technical_smc"))
+    momentum = technical.get("momentum")
+    if not isinstance(momentum, Mapping):
+        raise ValueError("SOP_DATA_PACKET_MOMENTUM_MISSING")
+    if technical.get("momentum_status") not in {"COMPLETE", "MOMENTUM_DATA_PARTIAL"}:
+        raise ValueError("SOP_DATA_PACKET_MOMENTUM_STATUS_INVALID")
+    contract = _mapping(technical.get("momentum_contract"))
+    if contract.get("closed_candle_authority") is not True:
+        raise ValueError("SOP_DATA_PACKET_MOMENTUM_CLOSED_CANDLE_AUTHORITY_INVALID")
+    if contract.get("all_timeframes_must_agree") is not False:
+        raise ValueError("SOP_DATA_PACKET_MOMENTUM_ALL_GREEN_RULE_FORBIDDEN")
+    if contract.get("decision_authority") != "NONE" or contract.get("execution_effect") != "NONE":
+        raise ValueError("SOP_DATA_PACKET_MOMENTUM_AUTHORITY_INVALID")
+    for tf in MOMENTUM_TIMEFRAMES:
+        row = momentum.get(tf)
+        if not isinstance(row, Mapping):
+            raise ValueError(f"SOP_DATA_PACKET_MOMENTUM_TF_MISSING:{tf}")
+        for field in MOMENTUM_REQUIRED_FIELDS:
+            if field not in row:
+                raise ValueError(f"SOP_DATA_PACKET_MOMENTUM_FIELD_MISSING:{tf}:{field}")
+        if row.get("status") == "COMPLETE" and row.get("candle_closed") is not True:
+            raise ValueError(f"SOP_DATA_PACKET_MOMENTUM_COMPLETE_NOT_CLOSED:{tf}")
+
     for key in ("sonar_context", "sonar_transition"):
         block = _mapping(packet.get(key))
         if not block:
@@ -726,6 +766,8 @@ __all__ = [
     "REQUIREMENTS_DOC",
     "REQUIREMENTS_MANIFEST",
     "SECTION_ORDER",
+    "MOMENTUM_TIMEFRAMES",
+    "MOMENTUM_REQUIRED_FIELDS",
     "build_packet",
     "extract_unified_bs_context",
     "extract_sonar_handoff",

@@ -28,6 +28,9 @@ MODEL_PATH = ROOT / "screener_v33" / "spot_v4" / "sop_analysis_data_packet_v2.py
 FLOW_MODEL_PATH = (
     ROOT / "screener_v33" / "spot_v4" / "binance_spot_taker_flow_evidence_v1.py"
 )
+MOMENTUM_MODEL_PATH = (
+    ROOT / "screener_v33" / "spot_v4" / "sop_momentum_packet_v1.py"
+)
 
 DEFAULT_RESEARCH_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research")
 DEFAULT_DISCOVERY = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
@@ -74,6 +77,10 @@ MODEL = _load_module(MODEL_PATH, "spot_v4_sop_analysis_data_packet_v2_model")
 FLOW_MODEL = _load_module(
     FLOW_MODEL_PATH,
     "spot_v4_binance_spot_taker_flow_evidence_v1_model",
+)
+MOMENTUM_MODEL = _load_module(
+    MOMENTUM_MODEL_PATH,
+    "spot_v4_sop_momentum_packet_v1_model",
 )
 
 
@@ -512,6 +519,11 @@ def collect_live_data(
         raise RuntimeError("SOP_DATA_PACKET_CORE_SPOT_KLINES_UNAVAILABLE")
 
     flow_decision_at = datetime.now(UTC)
+    momentum_packet = MOMENTUM_MODEL.build_momentum_packet(
+        tech_bars,
+        decision_at=flow_decision_at,
+    )
+    MOMENTUM_MODEL.validate_momentum_packet(momentum_packet)
     spot_taker_flow = FLOW_MODEL.build_symbol_evidence(
         symbol=symbol,
         bars_5m=tech_bars["5m"],
@@ -555,6 +567,17 @@ def collect_live_data(
         "status": technical_status,
         "timeframes": technical_timeframes,
         "required_order": ["D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M"],
+        "momentum": momentum_packet["timeframes"],
+        "momentum_status": momentum_packet["status"],
+        "momentum_contract": {
+            "model": momentum_packet["model"],
+            "schema_version": momentum_packet["schema_version"],
+            "closed_candle_authority": momentum_packet["closed_candle_authority"],
+            "live_candle_role": momentum_packet["live_candle_role"],
+            "all_timeframes_must_agree": momentum_packet["all_timeframes_must_agree"],
+            "decision_authority": momentum_packet["decision_authority"],
+            "execution_effect": momentum_packet["execution_effect"],
+        },
         "setup_authority_tf": "1H",
         "entry_structure_tf": "15M",
         "precision_execution_tf": "5M",
