@@ -362,3 +362,202 @@ Therefore Session-4 technical evidence remains valid, but PR #955 is
 intentionally left behind current main by two commits. Session 5 must reconcile
 the implementation branch with then-current main before any additional code
 work or merge.
+
+
+## Session 5 — Core Qualification false-WAIT audit
+
+Session 5 is an **audit / validation session only**. No new production-source
+behavior change was authorized because no additional core false-WAIT was proven.
+
+The implementation branch was reconciled through
+`main@2fd9d18708c1d033f748ed860d08d54570fdf867` before the audit.
+
+### SOP v2.1 alignment
+
+The current core qualification gates remain aligned with the mandatory analysis
+rules:
+
+```text
+1H = setup authority
+15M = primary entry structure
+5M = execution refinement
+
+fresh entry + 15M/5M deterioration -> WAIT
+bearish divergence + weakening flow + resistance rejection -> block fresh chase
+vertical/chase -> WAIT
+invalid / unsafe structural stop -> WAIT
+```
+
+The momentum guard does **not** require every indicator family to be green:
+
+```text
+single/mixed warning
+-> MIXED_CONFIRMATION_CAUTION
+-> gate_pass=true
+
+two-timeframe severe cooling
+or momentum warning + weak flow + deteriorating RS
+-> WAIT
+```
+
+This preserves minimum-sufficient confirmation and avoids confirmation stacking.
+
+### Phase-6 blocker classification
+
+Every current Phase-6 blocker path was traced.
+
+| Phase-6 result | Classification | Authority / rationale |
+|---|---|---|
+| `WAIT_ENTRY_POLICY` | VALID_UPSTREAM_WAIT | Phase 5 is not ENTRYABLE |
+| `WAIT_INTEGRITY` | VALID_DATA_WAIT | generation start / exact identity integrity missing |
+| `OBSERVE_PRE_ACTIVATION_ENTRY_CANDIDATE` | VALID_NO_RETROACTIVE_GUARD | pre-activation generation cannot be retro-qualified |
+| `WAIT_MARKET_CONTEXT` | VALID_CANONICAL_WAIT | current causal Market Context missing / mismatched / incomplete |
+| `WAIT_LANE_EVIDENCE` | VALID_AFTER_S3_S4_HARDENING | canonical Lane missing/unresolved/stale/future/unverified/exact-handoff mismatch |
+| `WAIT_ANTI_CHASE` | VALID_ENTRY_QUALITY_WAIT | chase premium without rebase |
+| `WAIT_INVALIDATION_AUTHORITY` | VALID_ENTRY_QUALITY_WAIT | lane-aware structural invalidation missing/invalid |
+| `WAIT_SUPPORT_SAFE_INVALIDATION` | VALID_ENTRY_QUALITY_WAIT | proposed stop is not structurally support-safe |
+| `WAIT_THESIS_INVALIDATION` | VALID_MEDIUM_SWING_WAIT | lane-native thesis invalidation unavailable |
+| `WAIT_BETTER_ENTRY` | VALID_MEDIUM_SWING_WAIT | thesis structural risk exceeds existing lane cap; no stop widening |
+| `WAIT_ACTIVE_RESISTANCE` | VALID_ENTRY_QUALITY_WAIT | active/role-reversal resistance not causally accepted |
+| `WAIT_EXECUTION_READINESS` | VALID_ENTRY_TIMING_WAIT | 15M reset / 5M opposition / reclaim not ready |
+| `WAIT_MOMENTUM_FLOW` | VALID_FRESH_ENTRY_WAIT | severe LTF cooling or cross-family deterioration |
+| `WAIT_RISK_POLICY` | VALID_RISK_WAIT | generation / structural risk invalid |
+| `WAIT_OWNER_CONFLICT` | VALID_SINGLE_OWNER_WAIT | active canonical symbol owner already exists |
+| `WAIT_LIQUIDITY` | VALID_EXECUTABILITY_WAIT | public Spot liquidity snapshot or bid/ask invalid |
+| `REJECT_RESEARCH_CANDIDATE` | VALID_EXECUTABILITY_REJECT | Spot symbol is not currently TRADING / allowed |
+
+No blocker was found to depend on an unpromoted Strategy/Profile field after the
+Session-3 repair.
+
+No blocker was found to reuse a stale phase handoff after the Session-4 repair.
+
+### Room authority clarification
+
+The Session-5 plan lists narrow room as a valid safety condition, but current
+canonical architecture intentionally does **not** enforce the old 4H-high room
+proxy as a Phase-6 hard gate.
+
+Current Phase 6 behavior:
+
+```text
+room proxy
+-> research annotation only
+-> used_for_decision=false
+```
+
+This is intentional and already regression-tested:
+
+```text
+missing room proxy -> can still qualify
+sub-4% room proxy -> can still qualify
+```
+
+Minimum target feasibility is owned downstream by Phase 7 Target/Exit. Session 5
+therefore does not reintroduce a duplicate Phase-6 room gate.
+
+### Natural candidate dry-run
+
+A read-only candidate dry-run was executed against the current runtime
+Entry Policy and Market Context, with all output isolated under
+`/mnt/spot/ext/tmp`.
+
+Candidate schemas:
+
+```text
+Final Qualification Evidence = 1.6.0
+Final Qualification          = 1.10.0
+```
+
+Current natural entryable set at the captured cut:
+
+```text
+ENTRYABLE = 3
+ACMUSDT
+BARUSDT
+INJUSDT
+```
+
+All three produced:
+
+```text
+candidate_lane = null
+reviewable_matches = []
+reason = NO_REVIEWABLE_MATCH
+-> CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE
+-> WAIT_LANE_EVIDENCE
+```
+
+This is a valid canonical Lane wait under PR #266. Session 3 must not invent a
+Lane for these rows.
+
+Using the real runtime activation watermark, the candidate dry-run produced:
+
+```text
+WAIT_ENTRY_POLICY = 67
+WAIT_LANE_EVIDENCE = 3
+QUALIFIED = 0
+```
+
+No row reached a downstream core gate naturally at that snapshot, so no natural
+core false-WAIT can be claimed from this cut.
+
+### Deterministic regression
+
+Focused core authority suite:
+
+```text
+candidate PR #955 = 152/152 PASS
+current-main baseline = 142/142 PASS
+```
+
+The 10 additional candidate tests are Session-3/4 positive and negative
+identity controls.
+
+The suite includes:
+
+- #865 entry-quality forensic fixtures;
+- RLC active-resistance / bad timing negatives;
+- NOM healthy support-safe positive control;
+- WIN execution-rejection preservation;
+- lane-aware structural invalidation;
+- active / role-reversal resistance;
+- 15M/5M adaptive execution readiness;
+- momentum/flow reload and mixed-caution behavior;
+- MEDIUM/SWING dual invalidation;
+- Parent Thesis;
+- Lane Timing;
+- canonical MEDIUM/SWING admission controls.
+
+```text
+SESSION5_NEW_PRODUCTION_CODE_CHANGE=NO
+SESSION5_FALSE_WAIT_FOUND=NO
+SESSION5_THRESHOLD_CHANGE=NO
+SESSION5_AUTHORITY_CHANGE=NO
+```
+
+### Post-validation main drift
+
+After Session-5 candidate validation, `main` advanced to
+`4882778a...` through Global Taxonomy V2 T10.
+
+The main-only diff is Global Taxonomy T10 plus its manifest/changelog and
+canonical DATA_CONTRACTS update. It does not modify Final Qualification,
+Qualification Evidence, Entry Policy, invalidation, Parent Thesis, Lane Timing,
+Target/Exit, or Canonical READY implementation paths.
+
+PR #955 is therefore left behind current main at the end of Session 5 rather
+than chasing a moving unrelated taxonomy branch. Reconcile again at the start
+of Session 6.
+
+### Session 5 deployment state
+
+```text
+RUNTIME_DEPLOYED=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+Next planned session: Session 6 — Phase 7 Target/Exit -> READY continuity audit.
