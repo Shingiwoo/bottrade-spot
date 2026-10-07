@@ -1,3 +1,15 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 39
+
+- Added first-party evidence for ARK, PROM, STRAX, HEI, TREE, DOLO, RARE, and NEXO.
+- Proposed research sectors: ARK L1/L2 + Web3 Infra; PROM L1/L2 + Web3 Infra; STRAX L1/L2 + Web3 Infra + Staking/Restaking; HEI Interoperability + L1/L2 + Web3 Infra; TREE DeFi + Staking/Restaking; DOLO DeFi + DEX/Trading; RARE Social/Consumer; NEXO Exchange Ecosystem + Payments.
+- All 8 symbols are present in frozen T1, still pending classification, and absent from active production T2 at preparation time.
+- Source preview: 313 accepted evidence rows, 313 proposals, 0 rejects, 0 ambiguous, and 77.28395061728395% proposal-evidence coverage.
+- T3 preview: 313 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Runtime remains Batch 37 at 297/297 because SentinelX root privilege is unavailable; Batch 39 is fail-closed on Batch 38 runtime state 305/305.
+- Validation: targeted Batch 39 regression 19 PASS; full Capital Rotation + Global Taxonomy suite 303 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview 313/313 PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — FPI inactive-event Live filter production acceptance
 
 - Deployed presentation SHA `d286801223f5b675e6860313fd2c7b71cc8a60ba`.
