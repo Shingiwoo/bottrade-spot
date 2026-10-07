@@ -637,6 +637,7 @@ def _freeze_verified_identity(
         "lane_structure_compatibility",
         "lane_native_invalidation_candidates",
         "profile_id",
+        "strategy_profile_status",
         "primary_cell",
         "profile_confidence",
         "matched_cells",
