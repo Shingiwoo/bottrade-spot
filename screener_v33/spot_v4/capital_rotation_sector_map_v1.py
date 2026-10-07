@@ -355,11 +355,12 @@ def build_sector_map(
     unclassified = sorted(eligible_active - classified_active)
 
     taxonomy_exhaustive = bool(taxonomy.get("exhaustive"))
-    coverage_state = (
-        "EXHAUSTIVE"
-        if taxonomy_exhaustive
-        else "PARTIAL_EXPLICIT_UNCLASSIFIED"
-    )
+    if taxonomy_exhaustive:
+        coverage_state = "EXHAUSTIVE"
+    elif unclassified:
+        coverage_state = "PARTIAL_EXPLICIT_UNCLASSIFIED"
+    else:
+        coverage_state = "COMPLETE_COVERAGE_AUDIT_PENDING"
 
     return {
         "model": MODEL,
