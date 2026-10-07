@@ -1,3 +1,13 @@
+## 2026-10-07 — FPI inactive-event Live filter production acceptance
+
+- Deployed presentation SHA `d286801223f5b675e6860313fd2c7b71cc8a60ba`.
+- Live Alert now projects Focused Position events only when their `focused_position_id` remains ACTIVE in the current Focused Position registry.
+- Production acceptance: 0 active Focused positions, 0 Focused rows visible in Live, 17 historical events retained, 17 inactive events suppressed.
+- Registry failure policy is fail-closed for Focused presentation only; independent Custom Signal rows are not coupled to this filter.
+- Health, Focused Positions API, and Live/custom-signal feed returned HTTP 200; source/runtime parity 2/2 PASS; fresh-rotation-web active.
+- No event-history deletion, BS/READY/PAPER/BE mutation, Telegram delivery change, or LIVE-order authority change.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_FPI_LIVE_ACTIVE_FILTER-d2868012-20261007T003936Z/deploy.receipt.txt`.
+
 ## 2026-10-07 — Focused Position inactive-event Live filter
 
 - Fixed Live Alert accumulation of historical Focused Position events after the owning manual position was stopped.
