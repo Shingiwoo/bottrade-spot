@@ -658,3 +658,42 @@ It is complete only when BS can causally produce, for one exact generation:
 and the resulting timing behavior is supported by historical and forward evidence without degrading the existing safety guardrails.
 
 Until then the thesis layer remains research/shadow only.
+
+
+---
+
+## Session 1 execution record — 2026-10-07
+
+Status:
+
+```text
+FINAL_STATUS=PASS_SESSION1_REUSE_FIRST_GAP_MATRIX
+RUNTIME_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+Session 1 was rerun against current `main` after PR #865, #875 and #916.
+
+The key change versus the original plan assumption is that MEDIUM/SWING
+Parent Thesis and Lane Entry Timing are now already canonical PAPER
+dependencies. They must therefore be reused, not recreated.
+
+The authoritative gap matrix is:
+
+`docs/research/SPOT_V4_CONFLUENCE_EVIDENCE_GAP_MATRIX_V1_20261007.md`
+
+Confirmed remaining implementation gaps are only:
+
+1. current-main adapter for the already-existing Trendline20 research engine;
+2. SOP Data Packet MACD multi-TF completeness;
+3. one shadow evidence-reconciliation/thesis consumer.
+
+The new historical replay baseline is frozen as current post-#865/#875/#916
+canonical behavior. The old pre-foundation A/B/C/D baseline must not be reused
+as the control for the new hypothesis.
+
+Next allowed work is Session 2 schema/ownership contract only.
