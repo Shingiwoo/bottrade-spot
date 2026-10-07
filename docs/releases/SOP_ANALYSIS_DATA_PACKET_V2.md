@@ -327,3 +327,18 @@ Rollback:
 /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SOP_ANALYSIS_DATA_PACKET_V2_2-da590e3e-20260930T084038Z/rollback.sh
 
 No service/timer restart, no new scheduler, no Sonar detector/capacity change, and no READY/PAPER/Telegram/BE/LIVE-order mutation.
+---
+
+## 2026-10-07 — V2.1 RSI/MACD multi-TF momentum contract completion
+
+Session 4 adds the mandatory SOP v2.1 momentum block to SOP_ANALYSIS_DATA_PACKET_V2 schema 2.2.0.
+
+technical_smc now requires momentum_status, momentum for D1/12H/8H/6H/4H/1H/15M/5M, and momentum_contract.
+
+Each TF carries RSI14, RSI slope, MACD(12,26,9) line/signal/histogram, previous histogram, histogram slope, zero-line state, and closed-candle authority.
+
+Live candles are provisional/developing only and are excluded from authoritative momentum calculations using Binance close_time.
+
+Decision authority remains NONE, execution effect remains NONE, and all_timeframes_must_agree remains false.
+
+Research validation: 32/32 targeted tests PASS plus a read-only BTCUSDT live smoke packet with all eight momentum TF complete.

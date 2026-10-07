@@ -107,6 +107,97 @@
         }
       },
       "additionalProperties": true
+    },
+    "momentumTf": {
+      "type": "object",
+      "required": [
+        "status",
+        "rsi14",
+        "rsi_slope",
+        "macd_line",
+        "macd_signal",
+        "macd_histogram",
+        "macd_histogram_prev",
+        "macd_histogram_slope",
+        "macd_zero_line_state",
+        "candle_closed",
+        "source_event_at"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "UNAVAILABLE"
+          ]
+        },
+        "rsi14": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rsi_slope": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "macd_line": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "macd_signal": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "macd_histogram": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "macd_histogram_prev": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "macd_histogram_slope": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "macd_zero_line_state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ABOVE_ZERO",
+            "BELOW_ZERO",
+            "AT_ZERO",
+            "UNAVAILABLE",
+            null
+          ]
+        },
+        "candle_closed": {
+          "type": "boolean"
+        },
+        "source_event_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
     }
   },
   "properties": {
@@ -305,7 +396,10 @@
           "type": "object",
           "required": [
             "timeframes",
-            "required_order"
+            "required_order",
+            "momentum",
+            "momentum_status",
+            "momentum_contract"
           ],
           "properties": {
             "timeframes": {
@@ -322,6 +416,89 @@
                 "15M",
                 "5M"
               ]
+            },
+            "momentum_status": {
+              "type": "string",
+              "enum": [
+                "COMPLETE",
+                "MOMENTUM_DATA_PARTIAL"
+              ]
+            },
+            "momentum": {
+              "type": "object",
+              "required": [
+                "D1",
+                "12H",
+                "8H",
+                "6H",
+                "4H",
+                "1H",
+                "15M",
+                "5M"
+              ],
+              "properties": {
+                "D1": {
+                  "$ref": "#/$defs/momentumTf"
+                },
+                "12H": {
+                  "$ref": "#/$defs/momentumTf"
+                },
+                "8H": {
+                  "$ref": "#/$defs/momentumTf"
+                },
+                "6H": {
+                  "$ref": "#/$defs/momentumTf"
+                },
+                "4H": {
+                  "$ref": "#/$defs/momentumTf"
+                },
+                "1H": {
+                  "$ref": "#/$defs/momentumTf"
+                },
+                "15M": {
+                  "$ref": "#/$defs/momentumTf"
+                },
+                "5M": {
+                  "$ref": "#/$defs/momentumTf"
+                }
+              },
+              "additionalProperties": false
+            },
+            "momentum_contract": {
+              "type": "object",
+              "required": [
+                "model",
+                "schema_version",
+                "closed_candle_authority",
+                "live_candle_role",
+                "all_timeframes_must_agree",
+                "decision_authority",
+                "execution_effect"
+              ],
+              "properties": {
+                "model": {
+                  "const": "SPOT_V4_SOP_MOMENTUM_PACKET_V1"
+                },
+                "schema_version": {
+                  "const": "1.0.0"
+                },
+                "closed_candle_authority": {
+                  "const": true
+                },
+                "live_candle_role": {
+                  "const": "PROVISIONAL_DEVELOPING_ONLY"
+                },
+                "all_timeframes_must_agree": {
+                  "const": false
+                },
+                "decision_authority": {
+                  "const": "NONE"
+                },
+                "execution_effect": {
+                  "const": "NONE"
+                }
+              },
+              "additionalProperties": true
             }
           }
         }

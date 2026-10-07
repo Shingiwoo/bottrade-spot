@@ -12,6 +12,25 @@ from screener_v33.spot_v4.sop_analysis_data_packet_v2 import (
 )
 
 
+def _momentum_fixture():
+    rows = {}
+    for tf in ("D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M"):
+        rows[tf] = {
+            "status": "COMPLETE",
+            "rsi14": 58.0,
+            "rsi_slope": 1.0,
+            "macd_line": 0.4,
+            "macd_signal": 0.3,
+            "macd_histogram": 0.1,
+            "macd_histogram_prev": 0.08,
+            "macd_histogram_slope": 0.02,
+            "macd_zero_line_state": "ABOVE_ZERO",
+            "candle_closed": True,
+            "source_event_at": "2026-10-07T08:00:00Z",
+        }
+    return rows
+
+
 def live_fixture():
     payload = {}
     for key in SECTION_ORDER:
@@ -20,6 +39,17 @@ def live_fixture():
         "status": "COMPLETE",
         "required_order": ["D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M"],
         "timeframes": {"1H": {"status": "COMPLETE"}},
+        "momentum": _momentum_fixture(),
+        "momentum_status": "COMPLETE",
+        "momentum_contract": {
+            "model": "SPOT_V4_SOP_MOMENTUM_PACKET_V1",
+            "schema_version": "1.0.0",
+            "closed_candle_authority": True,
+            "live_candle_role": "PROVISIONAL_DEVELOPING_ONLY",
+            "all_timeframes_must_agree": False,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        },
     }
     return payload
 
@@ -293,3 +323,21 @@ def test_unsafe_sonar_authority_fails_closed():
     sources["entry_decision"]["decision_authority"] = "ACTIVE"
     with pytest.raises(ValueError, match="SOP_DATA_PACKET_SONAR_AUTHORITY_INVALID"):
         build_packet(symbol="TESTUSDT", live_data=live_fixture(), sonar_sources=sources)
+
+
+def test_v22_momentum_packet_is_mandatory_and_closed_candle_only():
+    packet = build_packet(symbol="TESTUSDT", live_data=live_fixture())
+    validate_packet(packet)
+    technical = packet["technical_smc"]
+    assert technical["momentum_status"] == "COMPLETE"
+    assert technical["momentum_contract"]["closed_candle_authority"] is True
+    assert technical["momentum_contract"]["all_timeframes_must_agree"] is False
+    assert list(technical["momentum"]) == ["D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M"]
+    assert technical["momentum"]["15M"]["macd_histogram_slope"] == 0.02
+
+
+def test_missing_momentum_packet_fails_closed():
+    live = live_fixture()
+    del live["technical_smc"]["momentum"]
+    with pytest.raises(ValueError, match="SOP_DATA_PACKET_MOMENTUM_MISSING"):
+        validate_packet(build_packet(symbol="TESTUSDT", live_data=live))
