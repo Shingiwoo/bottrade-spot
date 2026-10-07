@@ -296,3 +296,62 @@ research_dependency_used_for_decision = false
 
 Symbol-only joins, future/outcome evidence, and retrospective research backfill
 remain forbidden.
+
+
+## Exact Lane evidence phase-handoff contract — schema 1.10.0 — 2026-10-07
+
+The historical `opportunity_id + generation_id` evidence index remains an
+internal lookup key only. It is **not sufficient** to authorize the current
+canonical Lane handoff.
+
+Current Final Qualification now requires an exact envelope match between the
+Phase-5 row and the Lane evidence on:
+
+```text
+opportunity_id
+generation_id
+market_context_id
+entry_policy_id
+symbol
+side
+```
+
+A mismatch fails closed as:
+
+```text
+WAIT_LANE_EVIDENCE
+CANONICAL_LANE_EVIDENCE_EXACT_BINDING_MISMATCH
+```
+
+with the mismatched fields recorded in
+`lane_evidence_binding_mismatches`.
+
+This is distinct from the generation identity freeze in
+`SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1`.
+
+The freeze intentionally preserves the first verified Lane for a still-active
+generation across normal Market Context refreshes. Since Market Context IDs are
+cycle-scoped, the freeze archive remains bound by generation/entry/symbol/side
+while the **fresh evidence envelope** carries the current `market_context_id`.
+
+Therefore:
+
+```text
+identity_source_market_context_id may be older
+current evidence.market_context_id must match current Phase-5 market_context_id
+```
+
+This closes stale/manual Phase-6 handoff without breaking valid same-generation
+Lane continuity.
+
+Validation:
+
+```text
+focused Evidence + Final Qualification = 74/74 PASS
+broader candidate suite = 196 PASS / 3 baseline failures
+current main baseline = 186 PASS / the same 3 failures
+differential novel failures = 0
+```
+
+No strategy/profile promotion, threshold change, Target/Exit change, READY
+authority change, Paper/Telegram/BE mutation, or LIVE-order change is included.
