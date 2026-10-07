@@ -1,3 +1,14 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 47
+
+- Added sourced taxonomy evidence for 1000CAT, 1000CHEEMS, BANANAS31, MUBARAK, TST, GIGGLE, MARSCOIN, and BROCCOLI714.
+- 1000CAT/1000CHEEMS retain underlying CAT/CHEEMS identity instead of treating Binance multiplier units as separate projects.
+- Seven meme/community assets map to MEME_MEME_INFRA; Marscoin maps to PAYMENTS with L1_L2_SCALING secondary based on its independent PoW blockchain/currency design.
+- Source cumulative preview: 377 T2 proposals / 377 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 93.08641975308643%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 343 PASS / 1 SKIP; bash syntax PASS.
+- Batch 47 cutover is fail-closed on exact Batch 46 state 369/369; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 46
 
 - Added official Binance bStocks eligibility evidence for ADBEB, AMCB, FWDIB, HPEB, PDDB, SHAZB, WENB, and ZMB.
