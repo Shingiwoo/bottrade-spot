@@ -332,3 +332,30 @@ ROLLBACK_READY=YES
 ```
 
 No further source change is required for the READY-starvation repair itself.
+
+
+## Operator root environment verification
+
+After the Session-8 closeout, the operator executed the requested root-only
+read of the runtime environment and returned:
+
+```text
+PAPER_TRADING=true
+LIVE_TRADING=false
+BLOCK_LIVE_ORDER=true
+```
+
+Therefore the remaining literal environment safety gate is closed:
+
+```text
+PAPER_MODE_LITERAL_ENV=PASS
+LIVE_TRADING_DISABLED=PASS
+LIVE_ORDER_HARD_BLOCK=PASS
+```
+
+This verification does not change runtime source or deployment SHA. The
+deployed READY-starvation repair remains pinned to:
+
+```text
+bf9087f2cf2ade551f068e281afb580fdbfed131
+```
