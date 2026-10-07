@@ -5842,3 +5842,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   control collapse and zero novel broad-regression failure/error versus main.
 - S10 deployment policy remains exact merged SHA to canonical PAPER only;
   LIVE order execution stays disabled.
+
+
+## 2026-10-07 — PR #916 S2 Parent Thesis Lifecycle promotion
+
+- Promoted `SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1` to schema `1.1.0`.
+- Parent Thesis becomes the canonical MEDIUM/SWING parent-state authority, while the consumer admission gate remains explicitly disconnected until PR #916 S4.
+- Exact `opportunity_id + generation_id + market_context_id` evidence is required; missing or mismatched evidence fails closed.
+- Thesis-timeframe closed-bar cutoff is now checked against the evaluation cutoff to prevent future evidence from preserving eligibility.
+- Existing child-failure vs thesis-failure separation, fresh-generation re-entry, stale-generation rejection, and FAST isolation are preserved.
+- No READY/PAPER/Telegram/BE/runtime deployment change in S2; LIVE remains disabled.
