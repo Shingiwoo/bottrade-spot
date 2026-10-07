@@ -5897,3 +5897,23 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Final Qualification evidence identity is fail-closed across opportunity, generation, market context, symbol, side, and lane.
 - Explicit 5M opposition still blocks only the child execution attempt; it does not invalidate the Parent Thesis.
 - No Phase-7/READY/PAPER/Telegram/BE/runtime deployment change in S3; FAST and LIVE remain unchanged.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 27 Fan Token tranche
+
+- Added eight official Chiliz-source T2/T3 research proposals: ACM, ASR, ATM, BAR, CITY, JUV, OG and PSG.
+- Classified the tranche as SOCIAL_CONSUMER based on documented fan voting, rewards, experiences and community engagement use.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Validation passed: 18 targeted tests, 232 broad CR/taxonomy tests (+1 skip), cutover syntax, and 217/217 runtime source preview.
+- Proposal-evidence coverage reaches 53.58024691358024%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — PR #916 S4 Canonical MEDIUM/SWING admission integration
+
+- Connected canonical Parent Thesis and Lane Entry Timing to Phase-7/Phase-8 admission for MEDIUM/SWING.
+- Phase-7 Target/Exit policy remains RESEARCH_ONLY; it may materialize a MEDIUM/SWING plan only when the exact current Parent Thesis and Lane Timing dependencies are eligible.
+- Phase-8 independently revalidates the current Parent/Timing identity before first READY and rejects Phase7→Phase8 races.
+- Exact admission identity is opportunity_id + generation_id + market_context_id + lane + parent_thesis_id + lane_entry_timing_id.
+- FAST explicitly bypasses the new dependency and its immutable plan shape does not gain MEDIUM/SWING admission metadata.
+- Already-emitted Canonical READY remains immutable and is not retroactively revoked by later Parent/Timing changes.
+- Regime/Remaining Move, Lane-native Target/Exit policy, Strategy/Profile, PAPER settlement, Telegram, BE and LIVE execution remain unchanged.

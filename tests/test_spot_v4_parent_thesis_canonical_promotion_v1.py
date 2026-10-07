@@ -103,7 +103,7 @@ def test_parent_thesis_is_promoted_dependency_but_does_not_mutate_ready():
 
     assert DECISION_AUTHORITY == "CANONICAL_MEDIUM_SWING_PARENT_THESIS"
     assert state["shadow_only"] is False
-    assert state["canonical_consumer_gate"] == "NOT_CONNECTED_UNTIL_PR916_S4"
+    assert state["canonical_consumer_gate"] == "PHASE7_PHASE8_CANONICAL_ADMISSION"
     assert state["ready_mutation"] is False
     assert row["canonical_parent_eligible"] is True
     assert row["canonical_dependency_status"] == "PARENT_THESIS_ACTIVE_EXACT_CHILD"

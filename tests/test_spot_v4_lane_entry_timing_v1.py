@@ -360,7 +360,7 @@ def test_registry_exposes_lane_authority_contract_without_execution_effect():
     assert state["authority_contract"]["SWING"]["entry_structure"] == "15M"
     assert state["decision_authority"] == "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING"
     assert state["canonical_dependency"] == "MEDIUM_SWING_LANE_ENTRY_TIMING"
-    assert state["canonical_consumer_gate"] == "NOT_CONNECTED_UNTIL_PR916_S4"
+    assert state["canonical_consumer_gate"] == "PHASE7_PHASE8_CANONICAL_ADMISSION"
     assert state["shadow_only"] is False
     assert state["execution_effect"] == "NONE"
     assert state["ready_mutation"] is False

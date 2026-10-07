@@ -19,8 +19,13 @@ import hashlib
 import math
 from typing import Any, Mapping
 
+from .canonical_medium_swing_admission_v1 import (
+    evaluate_admission,
+    prepare_admission_dependencies,
+)
+
 MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
 
@@ -330,6 +335,7 @@ def _classify(
     evidence: Mapping[str, Any] | None,
     evidence_max_age_minutes: float,
     pre_activation_qualified_keys: set[str],
+    admission_dependencies: Mapping[str, Any],
 ) -> dict[str, Any]:
     oid = str(row.get("opportunity_id") or "")
     gid = str(row.get("generation_id") or "")
@@ -341,6 +347,7 @@ def _classify(
         "opportunity_id": oid,
         "generation_id": gid or None,
         "generation_seq": row.get("generation_seq"),
+        "market_context_id": row.get("market_context_id"),
         "symbol": row.get("symbol"),
         "side": row.get("side"),
         "lane": row.get("lane"),
@@ -356,6 +363,9 @@ def _classify(
         "room_evidence": row.get("room_evidence"),
         "target_plan": None,
         "exit_plan": None,
+        "canonical_admission": None,
+        "canonical_parent_thesis_id": None,
+        "canonical_lane_entry_timing_id": None,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
@@ -394,6 +404,18 @@ def _classify(
             base,
             "OBSERVE_PRE_ACTIVATION_QUALIFIED_CANDIDATE",
             "PRE_PHASE7_QUALIFICATION_NO_RETROACTIVE_TARGET_PLAN",
+        )
+
+    admission = evaluate_admission(row, admission_dependencies)
+    base["canonical_admission"] = admission
+    identity = admission.get("identity") if isinstance(admission.get("identity"), Mapping) else {}
+    base["canonical_parent_thesis_id"] = identity.get("parent_thesis_id")
+    base["canonical_lane_entry_timing_id"] = identity.get("lane_entry_timing_id")
+    if admission.get("eligible") is not True:
+        return _wait(
+            base,
+            "WAIT_CANONICAL_ADMISSION_DEPENDENCY",
+            str(admission.get("reason_code") or "CANONICAL_ADMISSION_NOT_ELIGIBLE"),
         )
 
     entry = _float(row.get("candidate_entry_reference"))
@@ -530,6 +552,7 @@ def _classify(
             "STRATEGY_PROFILE_NULL_DO_NOT_BLOCK_TARGET_LADDER",
             "DEFAULT_RISK_SPACING_LADDER_FORWARD_ONLY",
             "EXIT_FAIL_CLOSED_NO_UNVALIDATED_HTF_RUNNER_ROUTING",
+            str(admission.get("reason_code") or "FAST_PARENT_TIMING_BYPASS"),
         ],
     })
     return base
@@ -540,11 +563,14 @@ def build_target_exit_registry(
     qualification_state: Mapping[str, Any],
     tick_size_by_symbol: Mapping[str, Any] | None = None,
     target_exit_evidence_state: Mapping[str, Any] | None = None,
+    parent_thesis_state: Mapping[str, Any] | None = None,
+    lane_entry_timing_state: Mapping[str, Any] | None = None,
     prior_state: Mapping[str, Any] | None = None,
     evaluated_at: Any = None,
     activation_watermark: Any = None,
     upstream_max_age_minutes: float = 15.0,
     evidence_max_age_minutes: float = 15.0,
+    dependency_max_age_minutes: float = 15.0,
 ) -> dict[str, Any]:
     if str(qualification_state.get("model") or "") != UPSTREAM_MODEL:
         raise ValueError("PHASE7_QUALIFICATION_MODEL_MISMATCH")
@@ -561,6 +587,13 @@ def build_target_exit_registry(
 
     inherited = _parse_dt((prior_state or {}).get("activation_watermark"))
     activation = _parse_dt(activation_watermark) or inherited or now
+
+    admission_dependencies = prepare_admission_dependencies(
+        parent_thesis_state=parent_thesis_state,
+        lane_entry_timing_state=lane_entry_timing_state,
+        evaluated_at=now,
+        max_age_minutes=dependency_max_age_minutes,
+    )
 
     evidence = _evidence_index(target_exit_evidence_state)
     tick_size_by_symbol = tick_size_by_symbol or {}
@@ -600,6 +633,7 @@ def build_target_exit_registry(
             evidence=evidence.get((oid, gid)),
             evidence_max_age_minutes=evidence_max_age_minutes,
             pre_activation_qualified_keys=inherited_pre_activation,
+            admission_dependencies=admission_dependencies,
         ))
 
     contexts.sort(key=lambda row: (str(row.get("symbol") or ""), str(row.get("opportunity_id") or "")))
@@ -622,6 +656,18 @@ def build_target_exit_registry(
                 if isinstance(target_exit_evidence_state, Mapping)
                 else None
             ),
+            "parent_thesis_model": (
+                parent_thesis_state.get("model")
+                if isinstance(parent_thesis_state, Mapping)
+                else None
+            ),
+            "parent_thesis_status": admission_dependencies.get("parent_status"),
+            "lane_entry_timing_model": (
+                lane_entry_timing_state.get("model")
+                if isinstance(lane_entry_timing_state, Mapping)
+                else None
+            ),
+            "lane_entry_timing_status": admission_dependencies.get("timing_status"),
         },
         "counts": {
             "opportunities": len(contexts),
@@ -630,6 +676,11 @@ def build_target_exit_registry(
                 for row in contexts
             ),
             "target_exit_statuses": dict(sorted(statuses.items())),
+            "canonical_admission_pass": sum(
+                isinstance(row.get("canonical_admission"), Mapping)
+                and row["canonical_admission"].get("eligible") is True
+                for row in contexts
+            ),
         },
         "target_exit_semantics": {
             "tp1_minimum_pct": MIN_TP1_PCT,
@@ -645,6 +696,7 @@ def build_target_exit_registry(
             "advanced_runner_router": "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR",
             "default_exit_policy": "FULL_TP1_V1_FAIL_CLOSED",
             "canonical_ready": "DEFER_PHASE8",
+            "medium_swing_admission": "REQUIRE_CANONICAL_PARENT_PLUS_TIMING_FAST_BYPASS",
         },
         "opportunity_identity_preserved": True,
         "generation_identity_preserved": True,

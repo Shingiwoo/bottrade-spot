@@ -71,7 +71,7 @@ def test_s5_scheduler_runs_parent_after_phase6_but_does_not_gate_phase7():
     fn = text[text.index("def _run_lane_parent_thesis_lifecycle_sidecar"):text.index("def _run_final_target_exit_plan_sidecar")]
     assert '"decision_authority": "CANONICAL_MEDIUM_SWING_PARENT_THESIS"' in fn
     assert '"canonical_dependency": "MEDIUM_SWING_PARENT_THESIS"' in fn
-    assert '"canonical_consumer_gate": "NOT_CONNECTED_UNTIL_PR916_S4"' in fn
+    assert '"canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION"' in fn
     assert '"ready_mutation": False' in fn
     assert '"paper_mutation": False' in fn
     assert '"live_order_change": False' in fn

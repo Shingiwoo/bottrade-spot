@@ -2895,3 +2895,40 @@ Phase 2 relative-strength evidence adds current/prior coin-minus-BTC 15M/1H valu
 Phase 3 `momentum_flow_guard` contains closed-candle 5M/15M RSI/MACD telemetry, spot-flow evidence (`rvol_1h_vs_prior3h`, `taker_buy_ratio_1h`, last-three-bar taker persistence), RS slope inputs, classification flags, state, and an explicit `uses_oi_or_funding_as_hard_gate=false` marker.
 
 Phase 4 carries it as current evidence, Phase 5 exports `entry_momentum_flow_guard`, Phase 6 writes `momentum_flow_gate`, and Phase 8 stores the accepted gate in the immutable plan.
+
+
+## MEDIUM/SWING canonical admission identity — PR #916 S4
+
+The Phase-7/Phase-8 MEDIUM/SWING admission join is exact and may not fall back
+to symbol-only matching.
+
+Required identity:
+
+~~~text
+opportunity_id
+generation_id
+market_context_id
+lane
+parent_thesis_id
+lane_entry_timing_id
+~~~
+
+Producer contracts:
+
+~~~text
+Parent Thesis:
+  decision_authority = CANONICAL_MEDIUM_SWING_PARENT_THESIS
+  canonical_dependency = MEDIUM_SWING_PARENT_THESIS
+  canonical_consumer_gate = PHASE7_PHASE8_CANONICAL_ADMISSION
+  shadow_only = false
+
+Lane Entry Timing:
+  decision_authority = CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING
+  canonical_dependency = MEDIUM_SWING_LANE_ENTRY_TIMING
+  canonical_consumer_gate = PHASE7_PHASE8_CANONICAL_ADMISSION
+  shadow_only = false
+~~~
+
+Missing, stale, future, duplicate, mismatched, or noncanonical producer state
+cannot authorize MEDIUM/SWING plan admission. FAST does not consume this
+dependency.

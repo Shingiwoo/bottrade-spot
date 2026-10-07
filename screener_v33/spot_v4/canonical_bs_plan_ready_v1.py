@@ -19,6 +19,10 @@ import json
 import math
 from typing import Any, Mapping
 
+from .canonical_medium_swing_admission_v1 import (
+    evaluate_admission,
+    prepare_admission_dependencies,
+)
 from .ready_authority_cutover_v1 import (
     LEGACY_READY_OWNER,
     NEW_READY_OWNER,
@@ -28,7 +32,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "2.4.0"
+SCHEMA_VERSION = "2.5.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -339,7 +343,7 @@ def _pending_plan(
     structural_invalidation = float(target_row["target_plan"]["structural_invalidation"])
     exit_plan = deepcopy(dict(target_row["exit_plan"]))
 
-    return {
+    plan = {
         "signal_id": base["signal_id"],
         "plan_candidate_id": base["plan_candidate_id"],
         "opportunity_id": base["opportunity_id"],
@@ -405,6 +409,11 @@ def _pending_plan(
         "canonical_ready": False,
         "authority_mode": AUTHORITY_MODE_PENDING,
     }
+    if str(target_row.get("lane") or "").upper() in {"MEDIUM", "SWING"}:
+        plan["canonical_admission"] = deepcopy(
+            dict(target_row.get("canonical_admission") or {})
+        )
+    return plan
 
 
 def _promote_plan(
@@ -464,6 +473,7 @@ def _classify(
     pending_contract_versions: Mapping[str, Any],
     active_contract_versions: Mapping[str, Any],
     authority_state: Mapping[str, Any] | None,
+    admission_dependencies: Mapping[str, Any],
 ) -> dict[str, Any]:
     oid = str(target_row.get("opportunity_id") or "")
     gid = str(target_row.get("generation_id") or "")
@@ -509,6 +519,7 @@ def _classify(
         "live_order_change": False,
         "canonical_ready": False,
         "immutable": False,
+        "canonical_admission": None,
         "contract_versions": (
             dict(active_contract_versions) if active_now else dict(pending_contract_versions)
         ),
@@ -570,6 +581,45 @@ def _classify(
 
     if str(target_row.get("lane") or "").upper() not in {"FAST", "MEDIUM", "SWING"}:
         return _wait(base, "WAIT_PLAN_INTEGRITY", "CANONICAL_LANE_MISSING_OR_INVALID")
+
+    admission = evaluate_admission(qualification_row, admission_dependencies)
+    base["canonical_admission"] = admission
+    if admission.get("eligible") is not True:
+        return _wait(
+            base,
+            "WAIT_CANONICAL_ADMISSION_DEPENDENCY",
+            str(admission.get("reason_code") or "CANONICAL_ADMISSION_NOT_ELIGIBLE"),
+        )
+
+    if admission.get("required") is True:
+        current_identity = (
+            admission.get("identity")
+            if isinstance(admission.get("identity"), Mapping)
+            else {}
+        )
+        phase7_admission = (
+            target_row.get("canonical_admission")
+            if isinstance(target_row.get("canonical_admission"), Mapping)
+            else {}
+        )
+        phase7_identity = (
+            phase7_admission.get("identity")
+            if isinstance(phase7_admission.get("identity"), Mapping)
+            else {}
+        )
+        if (
+            phase7_admission.get("eligible") is not True
+            or str(target_row.get("canonical_parent_thesis_id") or "")
+            != str(current_identity.get("parent_thesis_id") or "")
+            or str(target_row.get("canonical_lane_entry_timing_id") or "")
+            != str(current_identity.get("lane_entry_timing_id") or "")
+            or phase7_identity != current_identity
+        ):
+            return _wait(
+                base,
+                "WAIT_CANONICAL_ADMISSION_DEPENDENCY",
+                "PHASE7_CURRENT_ADMISSION_IDENTITY_MISMATCH",
+            )
 
     if not isinstance(opportunity_row, Mapping):
         return _wait(base, "WAIT_PLAN_INTEGRITY", "EXACT_OPPORTUNITY_PROVENANCE_MISSING")
@@ -640,6 +690,7 @@ def _classify(
                 "POST_CUTOVER_FIRST_ASSEMBLY",
                 "CANONICAL_READY_IMMUTABLE",
                 "CANONICAL_LANE_PROMOTED_EXACT_GENERATION",
+                str(admission.get("reason_code") or "FAST_PARENT_TIMING_BYPASS"),
                 "STRATEGY_PROFILE_RESEARCH_SECTORS_EXPLICIT_NULL",
                 "PAPER_TELEGRAM_BE_NOT_CONNECTED",
             ],
@@ -659,6 +710,7 @@ def _classify(
             "EXACT_PHASE6_QUALIFICATION_JOIN",
             "EXACT_PHASE2_MARKET_CONTEXT_JOIN",
             "EXACT_PHASE1_OPPORTUNITY_PROVENANCE_JOIN",
+            str(admission.get("reason_code") or "FAST_PARENT_TIMING_BYPASS"),
             "PLAN_ASSEMBLED_CANONICAL_PENDING",
             "READY_AUTHORITY_NOT_GRANTED",
         ],
@@ -672,11 +724,14 @@ def build_canonical_plan_registry(
     qualification_state: Mapping[str, Any],
     market_context_state: Mapping[str, Any],
     opportunity_state: Mapping[str, Any],
+    parent_thesis_state: Mapping[str, Any] | None = None,
+    lane_entry_timing_state: Mapping[str, Any] | None = None,
     prior_state: Mapping[str, Any] | None = None,
     authority_state: Mapping[str, Any] | None = None,
     evaluated_at: Any = None,
     activation_watermark: Any = None,
     upstream_max_age_minutes: float = 15.0,
+    dependency_max_age_minutes: float = 15.0,
 ) -> dict[str, Any]:
     if str(target_exit_state.get("model") or "") != TARGET_EXIT_MODEL:
         raise ValueError("PHASE8_TARGET_EXIT_MODEL_MISMATCH")
@@ -696,6 +751,13 @@ def build_canonical_plan_registry(
         raise ValueError("PHASE8_UPSTREAM_FROM_FUTURE")
     if age > float(upstream_max_age_minutes) * 60.0:
         raise ValueError("PHASE8_UPSTREAM_STALE")
+
+    admission_dependencies = prepare_admission_dependencies(
+        parent_thesis_state=parent_thesis_state,
+        lane_entry_timing_state=lane_entry_timing_state,
+        evaluated_at=now,
+        max_age_minutes=dependency_max_age_minutes,
+    )
 
     authority = validate_authority_state(authority_state)
     if authority_state is not None and authority is None:
@@ -787,6 +849,7 @@ def build_canonical_plan_registry(
             pending_contract_versions=pending_contracts,
             active_contract_versions=active_contracts,
             authority_state=authority,
+            admission_dependencies=admission_dependencies,
         )
         contexts.append(context)
 
@@ -833,6 +896,18 @@ def build_canonical_plan_registry(
             "qualification_model": qualification_state.get("model"),
             "market_context_model": market_context_state.get("model"),
             "opportunity_model": opportunity_state.get("model"),
+            "parent_thesis_model": (
+                parent_thesis_state.get("model")
+                if isinstance(parent_thesis_state, Mapping)
+                else None
+            ),
+            "parent_thesis_status": admission_dependencies.get("parent_status"),
+            "lane_entry_timing_model": (
+                lane_entry_timing_state.get("model")
+                if isinstance(lane_entry_timing_state, Mapping)
+                else None
+            ),
+            "lane_entry_timing_status": admission_dependencies.get("timing_status"),
         },
         "counts": {
             "opportunities": len(contexts),
@@ -845,6 +920,10 @@ def build_canonical_plan_registry(
                 for row in contexts
             ),
             "canonical_ready_registry": len(registry_rows),
+            "canonical_admission_wait": sum(
+                row.get("plan_status") == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
+                for row in contexts
+            ),
             "plan_statuses": dict(sorted(statuses.items())),
         },
         "contract_versions": active_contracts if canonical_active else pending_contracts,

@@ -2517,3 +2517,57 @@ LIVE_ORDER_CHANGE        = NO
 Canonical timing eligibility requires the exact current Parent Thesis and exact Final Qualification evidence identity. The preserved policy is 15M primary acceptance with optional 5M precision; explicit 5M opposition may block the child execution attempt but cannot terminate the healthy HTF parent thesis.
 
 S3 remains staged: the timing-state owner is canonical, while Phase-7/Phase-8 admission does not consume it until PR #916 S4.
+
+
+## SPOT_V4_PR916_S4_CANONICAL_MEDIUM_SWING_ADMISSION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+S4 connects the canonical Parent Thesis and Lane Entry Timing producers promoted
+in S2/S3 to the canonical MEDIUM/SWING admission path.
+
+~~~text
+ADMISSION_MODEL                 = SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1
+ADMISSION_SCHEMA                = 1.0.0
+PARENT_CONSUMER_GATE            = PHASE7_PHASE8_CANONICAL_ADMISSION
+TIMING_CONSUMER_GATE            = PHASE7_PHASE8_CANONICAL_ADMISSION
+PHASE7_SCHEMA_BEFORE            = 1.3.0
+PHASE7_SCHEMA_AFTER             = 1.4.0
+PHASE8_SCHEMA_BEFORE            = 2.4.0
+PHASE8_SCHEMA_AFTER             = 2.5.0
+TARGET_EXIT_SECTOR_VERSION      = 1.6.0
+READY_PLAN_SECTOR_VERSION       = 1.4.0
+FAST_CHANGE                     = NO_DECISION_POLICY_CHANGE
+STRATEGY_PROFILE_CHANGE         = NO
+REGIME_ROOM_CHANGE              = NO
+LANE_NATIVE_TARGET_EXIT_CHANGE  = NO
+TARGET_EXIT_POLICY_PROMOTION    = NO
+PAPER_SETTLEMENT_CHANGE         = NO
+TELEGRAM_CHANGE                 = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+~~~
+
+For MEDIUM/SWING, Phase 7 requires an exact current admission tuple:
+
+~~~text
+opportunity_id
+generation_id
+market_context_id
+lane
+parent_thesis_id
+lane_entry_timing_id
+~~~
+
+The Parent Thesis must be ACTIVE, canonical-eligible, and bound to the current
+generation. Lane Timing must be ENTRY_TIMING_READY, have
+entry_window_open=true, and be canonical-eligible for the same parent thesis.
+
+Phase 8 does not trust the Phase-7 snapshot alone. Before first READY it reads
+the current Parent Thesis and Lane Timing state again and requires the current
+tuple to equal the tuple admitted by Phase 7. A Parent/Timing change between
+Phase 7 and Phase 8 therefore returns WAIT_CANONICAL_ADMISSION_DEPENDENCY
+rather than READY.
+
+FAST bypasses Parent/Timing admission. Already-emitted Canonical READY remains
+immutable and is not revoked by later Parent/Timing changes.

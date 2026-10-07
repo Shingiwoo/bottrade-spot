@@ -48,7 +48,7 @@ def test_s6_scheduler_runs_after_parent_before_phase7_without_gating_phase7():
     assert "lane_entry_timing_sidecar.get" not in target_block
 
 
-def test_s6_sidecar_is_canonical_producer_but_not_yet_admission_gate():
+def test_s6_sidecar_is_canonical_producer_connected_to_s4_admission_gate():
     path = (
         Path(__file__).resolve().parents[1]
         / "scripts"
@@ -62,7 +62,7 @@ def test_s6_sidecar_is_canonical_producer_but_not_yet_admission_gate():
     assert '"status": "FAIL_OPEN"' in fn
     assert '"decision_authority": "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING"' in fn
     assert '"canonical_dependency": "MEDIUM_SWING_LANE_ENTRY_TIMING"' in fn
-    assert '"canonical_consumer_gate": "NOT_CONNECTED_UNTIL_PR916_S4"' in fn
+    assert '"canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION"' in fn
     assert '"ready_mutation": False' in fn
     assert '"paper_mutation": False' in fn
     assert '"telegram_mutation": False' in fn

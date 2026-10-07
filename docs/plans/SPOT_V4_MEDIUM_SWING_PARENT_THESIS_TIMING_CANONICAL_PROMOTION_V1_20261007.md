@@ -1014,3 +1014,180 @@ Regime/Remaining Move
 Lane-native Target/Exit policy
 LIVE execution
 ```
+
+
+---
+
+## S4 execution record — 2026-10-07
+
+~~~text
+FINAL_STATUS=PASS_S4_CANONICAL_ADMISSION_SOURCE_AND_LOCAL_REGRESSION
+RUNTIME_DEPLOYED=NO
+READY_CONSUMER_WIRING=SOURCE_CONNECTED
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+~~~
+
+### Canonical admission integration
+
+S4 adds one shared fail-closed contract:
+
+~~~text
+SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1
+schema = 1.0.0
+~~~
+
+For MEDIUM/SWING, Phase 7 now requires:
+
+~~~text
+Phase6 exact qualified generation
++ canonical ACTIVE Parent Thesis
++ canonical-open Lane Entry Timing
++ exact current identity
+-> existing Phase7 Target/Exit policy may materialize
+~~~
+
+Exact identity:
+
+~~~text
+opportunity_id
+generation_id
+market_context_id
+lane
+parent_thesis_id
+lane_entry_timing_id
+~~~
+
+FAST remains an explicit Parent/Timing bypass.
+
+### Phase-8 race guard
+
+Phase 8 now re-reads the current Parent Thesis and Lane Timing state before
+first MEDIUM/SWING READY. The current tuple must equal the exact tuple captured
+by Phase 7.
+
+Therefore:
+
+~~~text
+parent degrades after Phase7
+-> WAIT_CANONICAL_ADMISSION_DEPENDENCY
+
+timing closes after Phase7
+-> WAIT_CANONICAL_ADMISSION_DEPENDENCY
+
+timing_id changes after Phase7
+-> WAIT_CANONICAL_ADMISSION_DEPENDENCY
+
+stale generation
+-> WAIT_CANONICAL_ADMISSION_DEPENDENCY
+~~~
+
+An already-emitted Canonical READY remains immutable and is returned from the
+append-only READY registry before new admission checks.
+
+### Producer consumer-gate transition
+
+Both promoted producers now expose:
+
+~~~text
+canonical_consumer_gate = PHASE7_PHASE8_CANONICAL_ADMISSION
+~~~
+
+The staged S2/S3 NOT_CONNECTED state is therefore superseded by S4 source
+integration.
+
+### Target/Exit policy remains unchanged
+
+~~~text
+SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1
+schema 1.3.0 -> 1.4.0
+
+decision_authority = RESEARCH_ONLY
+target ladder policy = unchanged
+TP1 floor = unchanged
+exit allocation = unchanged
+runner policy = unchanged
+stop widening = forbidden
+~~~
+
+The Phase-7 schema change records the new admission dependency; it is not a
+Target/Exit policy promotion.
+
+### READY assembler
+
+~~~text
+SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+schema 2.4.0 -> 2.5.0
+~~~
+
+MEDIUM/SWING immutable plans include the admitted dependency snapshot for
+auditability. FAST plans do not gain that MEDIUM/SWING-only object.
+
+### Local validation
+
+Focused S4 controls:
+
+~~~text
+8 PASS / 0 FAIL
+~~~
+
+Coverage:
+
+~~~text
+FAST dependency bypass
+MEDIUM exact Parent+Timing -> Phase7 plan -> READY
+SWING closed timing -> no Phase7 plan
+stale parent generation -> no Phase7 plan
+Phase7->Phase8 timing-id race -> no READY
+parent degradation after Phase7 -> no READY
+already-emitted READY -> immutable
+consumer gate disconnected -> fail closed
+~~~
+
+Broad executable regression across Phase7, Phase8, runners, Parent Thesis,
+Lane Timing and PR875 S9:
+
+~~~text
+101 PASS
+3 FAIL
+0 skipped
+NOVEL_S4_FAILURES = 0
+~~~
+
+The three failures are verified pre-existing at PR916 pre-S4 head
+3422045032bde016d3df035bdb778ecd2e007e89:
+
+~~~text
+test_research_structural_target_spacing_does_not_change_plan
+test_research_structural_targets_are_annotation_only
+test_stale_or_mismatched_evidence_is_ignored_not_symbol_joined
+~~~
+
+Those tests still expect a one-target research artifact while the existing
+baseline Phase-7 implementation already materializes the default lane risk-
+spacing ladder. S4 does not alter that unrelated policy or rewrite those tests.
+
+### Current source boundary
+
+~~~text
+Parent Thesis     = canonical producer / Phase7+Phase8 consumer connected
+Lane Entry Timing = canonical producer / Phase7+Phase8 consumer connected
+Regime/Room       = RESEARCH_ONLY
+Lane Target/Exit  = RESEARCH_ONLY
+Strategy/Profile  = unpromoted
+FAST              = no decision-policy change
+runtime deploy    = NO
+LIVE              = disabled
+~~~
+
+### Next bounded session
+
+~~~text
+S5 = re-entry lifecycle + negative controls
+ALICE fresh generation
+LSK terminal parent failure
+RLC/PHA bad timing remains WAIT
+stale generation reuse forbidden
+~~~

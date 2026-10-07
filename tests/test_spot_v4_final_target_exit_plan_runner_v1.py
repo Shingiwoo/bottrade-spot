@@ -78,9 +78,12 @@ def test_exchange_info_failure_degrades_to_wait_not_runner_failure(tmp_path):
     args = SimpleNamespace(
         qualification_state=qualification_path,
         evidence_state=tmp_path / "missing-evidence.json",
+        parent_state=tmp_path / "missing-parent.json",
+        timing_state=tmp_path / "missing-timing.json",
         state_root=state_root,
         upstream_max_age_min=15.0,
         evidence_max_age_min=15.0,
+        dependency_max_age_min=15.0,
     )
 
     assert runner._run_once(args) == 0
