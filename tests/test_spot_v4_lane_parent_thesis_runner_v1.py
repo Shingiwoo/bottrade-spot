@@ -19,7 +19,7 @@ def _load_runner():
     return module
 
 
-def test_s5_runner_defaults_are_isolated_research_state():
+def test_s5_runner_defaults_are_promoted_parent_dependency_state():
     runner = _load_runner()
     assert runner.DEFAULT_STATE_ROOT.name == "spot_v4_lane_parent_thesis_lifecycle_v1"
     assert runner.DEFAULT_GENERATION_STATE.name == "latest.json"
@@ -69,7 +69,9 @@ def test_s5_scheduler_runs_parent_after_phase6_but_does_not_gate_phase7():
     assert "parent_thesis_sidecar.get" not in target_block
 
     fn = text[text.index("def _run_lane_parent_thesis_lifecycle_sidecar"):text.index("def _run_final_target_exit_plan_sidecar")]
-    assert '"decision_authority": "RESEARCH_LIFECYCLE_ONLY"' in fn
+    assert '"decision_authority": "CANONICAL_MEDIUM_SWING_PARENT_THESIS"' in fn
+    assert '"canonical_dependency": "MEDIUM_SWING_PARENT_THESIS"' in fn
+    assert '"canonical_consumer_gate": "NOT_CONNECTED_UNTIL_PR916_S4"' in fn
     assert '"ready_mutation": False' in fn
     assert '"paper_mutation": False' in fn
     assert '"live_order_change": False' in fn
