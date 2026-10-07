@@ -3047,3 +3047,22 @@ When Lane Timing is not open, the admission artifact preserves dependency_state
 and dependency_reason_codes so controls such as WAIT_15M_RESET and
 WAIT_5M_MICRO_EXECUTION remain auditable at the Phase-7/Phase-8 boundary instead
 of collapsing into an unattributed generic wait.
+
+## 2026-10-08 — Capital Rotation A3 multi-horizon RS telemetry
+
+Schema versions: SPOT_V4_CAUSAL_MARKET_CONTEXT_V1@1.3.0,
+SPOT_V4_UNIFIED_MARKET_CONTEXT_V1@1.7.0, and
+SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1@1.2.0.
+
+The existing causal market-context collector extends relative-strength
+telemetry with 24H coin-minus-BTC RS and 4H RS slope. Existing RS 15M/1H/4H
+and slope 15M/1H semantics are preserved.
+
+The same Binance Spot kline collector is reused. The 15M request window is
+widened from 60 to 120 closed bars; there is no additional endpoint or
+per-symbol request family. Capital Rotation projects RS
+15M/1H/4H/24H and slope 15M/1H/4H as research telemetry.
+
+Existing Capital Rotation live_rs_score remains based on 1H RS only.
+Missing values remain explicit null. No score-weight, threshold, state-gate,
+READY, Paper, Telegram, BE, or live-order authority change is introduced.

@@ -108,6 +108,12 @@ def test_generation_context_is_source_neutral_and_point_in_time(tmp_path):
     assert context["usdt_d"]["usdt_d_source"] == "TEST"
     assert all(call[3] == pd.Timestamp(DECISION) for call in client.calls)
     assert len(client.calls) == 5
+    assert ("BTCUSDT", "15m", 120, pd.Timestamp(DECISION)) in client.calls
+    assert ("ZRXUSDT", "15m", 120, pd.Timestamp(DECISION)) in client.calls
+    rs = context["relative_strength"]
+    assert rs["coin_vs_btc_24h_pct_points"] is not None
+    assert rs["rs_slope_4h_pp"] is not None
+    assert rs["relative_strength_multi_horizon_complete"] is True
 
 
 def test_future_market_bar_is_rejected(tmp_path):

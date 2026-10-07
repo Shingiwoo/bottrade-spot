@@ -1,3 +1,15 @@
+## 2026-10-08 — Capital Rotation V2 A3 multi-horizon RS projection
+
+- Extended the existing causal market-context source instead of creating a second RS collector.
+- SPOT_V4_CAUSAL_MARKET_CONTEXT_V1 advances 1.2.0 -> 1.3.0; SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 advances 1.6.0 -> 1.7.0; Capital Rotation live context advances 1.1.0 -> 1.2.0.
+- The existing 15M Binance kline request is widened from 60 to 120 bars so the same collector can derive causal 24H return; request count and endpoint are unchanged.
+- Existing 5M history now also provides previous-4H return, enabling causal 4H RS slope without another request.
+- Capital Rotation now exposes research-only RS 15M/1H/4H/24H plus RS slope 15M/1H/4H while preserving 1H RS as the only existing Live RS scoring input.
+- Missing projection fields remain explicit null; no synthetic fallback and no Futures runtime dependency.
+- Full Capital Rotation + Causal/Unified Market Context regression: 106 PASS / 1 SKIP.
+- Decision authority NONE; no READY/PAPER/Telegram/BE/live-order authority change.
+- Production runtime is not mutated by this source PR.
+
 ## 2026-10-08 — Capital Rotation V2 A2 causal Live RS adapter
 
 - Rewired Capital Rotation Live RS to reuse SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 instead of the sparse Unified Attention Sonar RS path.

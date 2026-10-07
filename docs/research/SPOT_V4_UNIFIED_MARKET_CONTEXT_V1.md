@@ -36,7 +36,7 @@ before that boundary:
 - Binance Spot BTCUSDT closed candles;
 - Binance Spot coin closed candles;
 - causal USDT.D history sample at or before the same boundary;
-- 15m / 1h / 4h returns;
+- 15m / 1h / 4h / 24h returns;
 - EMA13 distance telemetry;
 - distance from recent 1h / 4h high;
 - coin-vs-BTC relative strength;
@@ -171,3 +171,40 @@ Targeted staging coverage includes:
 
 The implementation is not a strategy or qualification policy. Phase 3 may
 consume this context only after its own contract and validation.
+
+## 2026-10-08 — A3 causal multi-horizon RS projection
+
+Phase 2 extends its existing closed-candle feature set without introducing a
+new collector or additional Binance request family.
+
+Schema versions:
+
+~~~text
+SPOT_V4_CAUSAL_MARKET_CONTEXT_V1  1.2.0 -> 1.3.0
+SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 1.6.0 -> 1.7.0
+~~~
+
+The existing per-symbol 15M kline request is widened from 60 to 120 bars. This
+provides enough closed history for a causal 24H return while preserving the
+same /api/v3/klines endpoint and request count. Existing 5M history provides
+current and previous 4H returns.
+
+Relative-strength telemetry now includes:
+
+~~~text
+coin_vs_btc_15m_pct_points
+coin_vs_btc_1h_pct_points
+coin_vs_btc_4h_pct_points
+coin_vs_btc_24h_pct_points
+rs_slope_15m_pp
+rs_slope_1h_pp
+rs_slope_4h_pp
+relative_strength_multi_horizon_complete
+~~~
+
+relative_strength_complete keeps its prior 15M/1H/4H semantics so this
+additive telemetry does not tighten the existing Phase-2 context gate.
+Missing new fields remain null.
+
+No opportunity, strategy, READY, Paper, Telegram, BE, or live-order authority
+is added.
