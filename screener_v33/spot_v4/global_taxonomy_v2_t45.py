@@ -4,7 +4,7 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_GLOBAL_TAXONOMY_V2_T45_CANONICAL"
 SCHEMA_VERSION = "2.1.0"
@@ -31,6 +31,62 @@ def _review_index(t3: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
     }
 
 
+
+def _canonical_legacy_review_index(
+    rows: Iterable[Mapping[str, Any]],
+    *,
+    registry: Mapping[str, Mapping[str, Any]],
+    t3_reviews: Mapping[str, Mapping[str, Any]],
+    allowed: set[str],
+) -> dict[str, Mapping[str, Any]]:
+    out: dict[str, Mapping[str, Any]] = {}
+    required = (
+        "symbol", "decision_id", "reviewer_id", "reviewed_at", "review_basis",
+        "primary_sector", "source_url", "source_type", "claim_basis",
+    )
+    for idx, raw in enumerate(rows):
+        row = dict(raw)
+        symbol = str(row.get("symbol") or "").upper()
+        if any(row.get(key) in (None, "") for key in required):
+            raise ValueError(f"LEGACY_CANONICAL_REVIEW_MISSING_FIELD:{idx}:{symbol}")
+        if symbol in out:
+            raise ValueError(f"LEGACY_CANONICAL_REVIEW_DUPLICATE:{symbol}")
+        if symbol not in registry:
+            raise ValueError(f"LEGACY_CANONICAL_REVIEW_NOT_IN_T1:{symbol}")
+        if symbol in t3_reviews:
+            raise ValueError(f"LEGACY_CANONICAL_REVIEW_OVERLAPS_T3:{symbol}")
+        t1_row = registry[symbol]
+        if str(t1_row.get("review_status") or "") != "LEGACY_CARRIED_FORWARD":
+            raise ValueError(f"LEGACY_CANONICAL_REVIEW_NOT_LEGACY:{symbol}")
+        primary = str(row.get("primary_sector") or "")
+        secondary = sorted(set(row.get("secondary_sectors") or []))
+        _validate_sectors(primary, secondary, allowed)
+        evidence = {
+            "symbol": symbol,
+            "source_url": str(row["source_url"]),
+            "source_type": str(row["source_type"]),
+            "claim_basis": str(row["claim_basis"]),
+            "primary_sector": primary,
+            "secondary_sectors": secondary,
+        }
+        out[symbol] = {
+            "symbol": symbol,
+            "decision_id": str(row["decision_id"]),
+            "reviewer_id": str(row["reviewer_id"]),
+            "reviewed_at": str(row["reviewed_at"]),
+            "review_basis": str(row["review_basis"]),
+            "disposition": "REVIEWED_CLASSIFICATION",
+            "selected_primary_sector": primary,
+            "selected_secondary_sectors": secondary,
+            "selected_exclusion_reason": None,
+            "source_evidence_sha256": [_sha256_json(evidence)],
+            "source_layer": "T45_LEGACY_CANONICAL_REVIEW",
+            "source_url": str(row["source_url"]),
+            "source_type": str(row["source_type"]),
+            "claim_basis": str(row["claim_basis"]),
+        }
+    return out
+
 def _validate_sectors(primary: str | None, secondary: list[str], allowed: set[str]) -> None:
     if primary is None:
         raise ValueError("CANONICAL_PRIMARY_REQUIRED")
@@ -51,6 +107,7 @@ def build_t45_canonical_registry(
     t3: Mapping[str, Any],
     sector_framework: Mapping[str, Any],
     anchor_policy: Mapping[str, Any],
+    legacy_review_rows: Iterable[Mapping[str, Any]] = (),
     generated_at: str | None = None,
 ) -> dict[str, Any]:
     generated_at = generated_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -59,6 +116,15 @@ def build_t45_canonical_registry(
     allowed = set((sector_framework.get("sectors") or {}).keys())
     if "OTHER" in allowed:
         raise ValueError("OTHER_SECTOR_PROHIBITED")
+
+    legacy_reviews = _canonical_legacy_review_index(
+        legacy_review_rows,
+        registry=registry,
+        t3_reviews=reviews,
+        allowed=allowed,
+    )
+    canonical_reviews = dict(reviews)
+    canonical_reviews.update(legacy_reviews)
 
     rejected_reviews = int((t3.get("counts") or {}).get("review_rows_rejected") or 0)
     unreviewed = int((t3.get("counts") or {}).get("unreviewed_proposals") or 0)
@@ -83,12 +149,12 @@ def build_t45_canonical_registry(
 
     for symbol in sorted(registry):
         t1_row = registry[symbol]
-        review = reviews.get(symbol)
+        review = canonical_reviews.get(symbol)
 
         if review is None:
             unresolved.append({
                 "symbol": symbol,
-                "reason": "NO_T3_CANONICAL_REVIEW",
+                "reason": "NO_CANONICAL_REVIEW",
                 "t1_resolution_status": t1_row.get("resolution_status"),
                 "legacy_primary_sector": t1_row.get("primary_sector"),
                 "legacy_review_status": t1_row.get("review_status"),
@@ -124,11 +190,16 @@ def build_t45_canonical_registry(
         if disposition == "REVIEWED_CLASSIFICATION":
             primary = review.get("selected_primary_sector")
             secondary = sorted(set(review.get("selected_secondary_sectors") or []))
+            source_layer = str(review.get("source_layer") or "T3_REVIEW")
             role = "ROTATION_MEMBER"
             eligible = True
             rotation_scoring = "YES"
             rs_benchmark = False
-            review_status = "T4_CANONICAL_REVIEWED"
+            review_status = (
+                "T4_CANONICAL_LEGACY_REVIEWED"
+                if source_layer == "T45_LEGACY_CANONICAL_REVIEW"
+                else "T4_CANONICAL_REVIEWED"
+            )
 
             override = overrides.get(symbol)
             override_provenance = None
@@ -157,7 +228,11 @@ def build_t45_canonical_registry(
                 "secondary_sectors": secondary,
                 "taxonomy_confidence": None,
                 "confidence_status": "PENDING_T7_AUDIT",
-                "taxonomy_source": f"T3:{review.get('decision_id')}",
+                "taxonomy_source": (
+                    f"T45_LEGACY:{review.get('decision_id')}"
+                    if source_layer == "T45_LEGACY_CANONICAL_REVIEW"
+                    else f"T3:{review.get('decision_id')}"
+                ),
                 "taxonomy_version": str(anchor_policy.get("taxonomy_version") or "GLOBAL_TAXONOMY_V2_CANONICAL"),
                 "valid_from": t1.get("snapshot_at"),
                 "exclusion_reason": None,
@@ -167,11 +242,14 @@ def build_t45_canonical_registry(
                 "rotation_scoring": rotation_scoring,
                 "rs_benchmark": rs_benchmark,
                 "provenance": {
-                    "source_layer": "T3_REVIEW",
+                    "source_layer": source_layer,
                     "decision_id": review.get("decision_id"),
                     "reviewer_id": review.get("reviewer_id"),
                     "reviewed_at": review.get("reviewed_at"),
                     "source_evidence_sha256": list(review.get("source_evidence_sha256") or []),
+                    "source_url": review.get("source_url"),
+                    "source_type": review.get("source_type"),
+                    "claim_basis": review.get("claim_basis"),
                     "policy_override": override_provenance,
                 },
             })
@@ -288,6 +366,8 @@ def build_t45_canonical_registry(
             "resolved": resolved,
             "external_anchors": len(anchor_rows),
             "t3_reviewed_inputs": len(reviews),
+            "legacy_canonical_reviewed_inputs": len(legacy_reviews),
+            "canonical_reviewed_inputs": len(canonical_reviews),
         },
         "coverage": {
             "universe_resolution_coverage_pct": resolution_pct,

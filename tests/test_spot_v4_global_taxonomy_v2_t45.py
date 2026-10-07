@@ -53,6 +53,8 @@ def test_t45_applies_eth_policy_preserves_btc_external_anchor_and_exposes_legacy
         "resolved":2,
         "external_anchors":1,
         "t3_reviewed_inputs":2,
+        "legacy_canonical_reviewed_inputs":0,
+        "canonical_reviewed_inputs":2,
     }
     assert abs(out["coverage"]["universe_resolution_coverage_pct"]-(2/3*100))<1e-12
     assert out["coverage"]["taxonomy_classification_coverage_pct"] is None

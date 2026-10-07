@@ -1,3 +1,36 @@
+## Global Taxonomy V2 T4/T5 Canonical Closure
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_T45_CANONICAL_CLOSURE
+STATUS                              = SOURCE_CANONICAL_RESOLUTION_100_EXHAUSTIVE_FALSE
+ACTIVE_UNIVERSE                     = 405
+T3_REVIEWED_INPUTS                  = 397
+LEGACY_CANONICAL_REVIEWED_INPUTS    = 8
+CANONICAL_REVIEWED_INPUTS           = 405
+CANONICAL_CLASSIFIED                = 390
+CANONICAL_EXPLICITLY_EXCLUDED       = 15
+CANONICAL_PENDING_REVIEW            = 0
+CANONICAL_RESOLVED                  = 405
+UNIVERSE_RESOLUTION_COVERAGE_PCT    = 100.0
+TAXONOMY_CLASSIFICATION_COVERAGE    = 100.0
+CANONICAL_GAPS                      = 0
+BTC_PRIMARY                         = BTC_CORE
+BTC_ROTATION_SCORING                = ANCHOR_ONLY
+BTC_RS_BENCHMARK                    = YES
+ETH_PRIMARY                         = L1_SMART_CONTRACT
+ETH_SECONDARY                       = STAKING_RESTAKING
+TAXONOMY_CONFIDENCE                 = PENDING_T7_AUDIT
+TAXONOMY_EXHAUSTIVE                 = FALSE
+OTHER_BUCKET                        = PROHIBITED
+TARGETED_T45_REGRESSION             = 8_PASS
+FULL_CR_PLUS_TAXONOMY_REGRESSION    = 367_PASS_1_SKIP
+RUNTIME_MUTATION                    = NO
+PRODUCTION_T2_T3                    = 297_297
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+NEXT                                = T6_BREADTH_DOUBLE_COUNT_GUARDS
+~~~
+
 ## Global Taxonomy V2 T4/T5 Canonical Foundation
 
 ~~~text

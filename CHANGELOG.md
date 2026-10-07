@@ -1,3 +1,13 @@
+## 2026-10-07 — Global Taxonomy V2 T4/T5 canonical closure
+
+- Reviewed the eight legacy-only taxonomy symbols from first-party evidence instead of copying legacy primary labels: GTC, KMNO, NIGHT, NIL, SENT, VTHO, WLD, ZAMA.
+- Added a guarded one-time legacy canonical review path that only accepts active T1 LEGACY_CARRIED_FORWARD symbols with no T3 review; T3 overlaps, non-legacy rows, unknown sectors, OTHER, duplicates, and missing provenance fail closed.
+- Final canonical preview: 390 classified + 15 explicitly excluded = 405/405 resolved; pending canonical review 0; universe-resolution coverage 100%; taxonomy-classification coverage 100%.
+- BTC remains separate BTC_CORE / ANCHOR_ONLY RS benchmark; ETH remains L1_SMART_CONTRACT + STAKING_RESTAKING sector leader.
+- taxonomy_confidence remains unassessed pending T7; taxonomy_exhaustive remains false pending T6-T9 validation.
+- Validation: T45 targeted 8 PASS; full Capital Rotation + Global Taxonomy 367 PASS / 1 SKIP.
+- Production runtime remains unchanged at 297/297; no READY/PAPER/Telegram/BE/LIVE/scheduler mutation.
+
 ## 2026-10-07 — Global Taxonomy V2 T4/T5 canonical foundation
 
 - Added source-only T4/T5 canonical registry builder and canonical BTC/ETH anchor policy.
