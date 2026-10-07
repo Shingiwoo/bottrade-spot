@@ -872,3 +872,145 @@ The PR description now carries the mandatory canonical change manifest for
 `SPOT_V4_PR916_S2_PARENT_THESIS_PROMOTION_V1`. Canonical change-control,
 release manifest, changelog, and this execution record are synchronized before
 advancing to S3.
+
+
+---
+
+## S3 execution record — 2026-10-07
+
+```text
+FINAL_STATUS=PASS_S3_LANE_ENTRY_TIMING_PROMOTION_SOURCE_AND_LOCAL_REGRESSION
+RUNTIME_DEPLOYED=NO
+CANONICAL_CONSUMER_GATE_CONNECTED=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+### Promotion implemented
+
+`SPOT_V4_LANE_ENTRY_TIMING_V1`:
+
+```text
+schema_version           = 1.1.0
+decision_authority       = CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING
+canonical_dependency     = MEDIUM_SWING_LANE_ENTRY_TIMING
+canonical_consumer_gate  = NOT_CONNECTED_UNTIL_PR916_S4
+shadow_only              = false
+execution_effect         = NONE
+```
+
+The producer is canonical, but Phase-7/Phase-8 consumption is still intentionally
+disconnected until S4.
+
+### Preserved timing policy
+
+```text
+MEDIUM:
+4H setup
+-> 1H parent thesis
+-> 15M primary acceptance
+-> optional 5M precision
+
+SWING:
+D1/4H parent thesis
+-> 1H confirmation/reacceleration
+-> 15M primary acceptance
+-> optional 5M precision
+```
+
+5M confirmation is **not mandatory**. Explicit opposing 5M structure can block
+the current child execution attempt, but cannot invalidate the Parent Thesis.
+
+### Exact identity / fail-closed rules
+
+Final Qualification evidence must match:
+
+```text
+opportunity_id
+generation_id
+market_context_id
+symbol
+side
+lane
+```
+
+Parent Thesis must be:
+
+```text
+decision_authority = CANONICAL_MEDIUM_SWING_PARENT_THESIS
+canonical_dependency = MEDIUM_SWING_PARENT_THESIS
+shadow_only = false
+thesis_state = ACTIVE
+canonical_parent_eligible = true
+```
+
+and its canonical identity must match:
+
+```text
+opportunity_id
+generation_id
+market_context_id
+lane
+thesis_id
+```
+
+Timing outputs now expose:
+
+```text
+canonical_identity
+canonical_timing_eligible
+canonical_dependency_status
+```
+
+A timing row is canonical-eligible only when the entry window is open and all
+current child/parent identity fields are exact.
+
+### Runtime packet compatibility check
+
+The live PAPER evidence packet was inspected before closing S3. The current
+MEDIUM/SWING row carried exact non-null values for:
+
+```text
+symbol
+opportunity_id
+generation_id
+market_context_id
+side
+lane
+```
+
+and the matching Final Qualification evidence row had identical values.
+
+### Validation
+
+```text
+Python compile = PASS
+
+Lane Entry Timing tests
++ Lane Timing runner tests
++ Parent Thesis promotion controls
++ PR875 S9 replay
+= 38 PASS / 0 FAIL
+```
+
+FAST remains outside S3 ownership.
+
+### S3 conclusion / next session
+
+```text
+S3 = SOURCE COMPLETE / LOCAL REGRESSION PASS
+
+NEXT = S4
+wire canonical Parent Thesis + Lane Entry Timing
+into Phase7/Phase8 admission with current-state revalidation
+
+DO NOT TOUCH:
+FAST
+Strategy/Profile
+Regime/Remaining Move
+Lane-native Target/Exit policy
+LIVE execution
+```
