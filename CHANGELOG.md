@@ -27,6 +27,18 @@
 - Focused regression: 69/69 PASS.
 - Broader candidate: 191 PASS / 3 baseline failures; exact main baseline: 186 PASS / the same 3 failures; novel failures = 0.
 - No runtime deployment, READY/PAPER/Telegram/BE mutation, threshold change, or LIVE-order change in this candidate.
+## 2026-10-07 — Global Taxonomy V2 T10 final exhaustive gate
+
+- Added the only final gate permitted to promote Global Taxonomy V2 to taxonomy_exhaustive=true.
+- Real T10 gate PASS: active universe 405, classified 390, explicitly excluded 15, resolved 405, pending 0, audited rows 405, external anchors 1, T9 negative controls 5/5.
+- T10 revalidates T1/T45/T6/T7/T8/T9, exact taxonomy version/hash continuity, no-double-count, provenance/confidence, historical no-lookahead, negative controls, and authority boundary before promotion.
+- Source pre-T10 taxonomy SHA256 e346deef5411a1cd9c86930537433b50a587047ca23d7ea952901e4155e52262; final exhaustive taxonomy SHA256 3b7be0040540a23d4cfacbe383d82bc454225d41d239c370fe4590ecbac6b8f6.
+- Added fail-closed maintenance: any new active symbol absent from the final audited registry immediately invalidates exhaustive status until canonical PRIMARY classification or explicit exclusion.
+- Canonical Data Contracts bumped to 2.6.9 for the exhaustive taxonomy contract.
+- Validation: T10 targeted 5 PASS; targeted T6/T7/T8/T9/T10 + Capital Rotation 47 PASS; full Global Taxonomy + Capital Rotation 404 PASS / 1 SKIP.
+- taxonomy_exhaustive=true does not grant trading authority: decision_authority NONE, execution_effect NONE, runtime_mutation FALSE.
+- No READY/PAPER/Telegram/BE/live-order/scheduler mutation. Runtime adoption remains a separate Git-first cutover.
+
 ## 2026-10-07 — Global Taxonomy V2 T9 negative controls
 
 - Added T9 adversarial taxonomy controls gated by a passing T8 artifact and exact T8↔T9 taxonomy SHA match.
