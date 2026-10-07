@@ -330,11 +330,25 @@ def focused_live_alert_feed(
     compact_snapshot_path: Path,
     limit: int = 20,
     now: datetime | None = None,
+    active_position_ids: set[str] | frozenset[str] | None = None,
+    active_position_filter_status: str = "NOT_APPLIED",
 ) -> dict[str, Any]:
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     limit = max(1, min(int(limit), 100))
     store = read_event_projection(event_path)
     rows = [dict(row) for row in list(store.get("rows") or [])]
+    stored_event_count = len(rows)
+    active_ids = (
+        {str(value) for value in active_position_ids if str(value)}
+        if active_position_ids is not None
+        else None
+    )
+    if active_ids is not None:
+        rows = [
+            row for row in rows
+            if str(row.get("focused_position_id") or "") in active_ids
+        ]
+    inactive_event_suppressed_count = stored_event_count - len(rows)
 
     snapshot = read_compact_snapshot(compact_snapshot_path, now=now)
     snapshot_status = "UNAVAILABLE"
@@ -352,6 +366,11 @@ def focused_live_alert_feed(
                 # synthetic holder-style DATA STALE event. WATCH_ONLY gets
                 # FOCUSED_WATCH_DATA_STALE only from its WOF-3 evidence state.
                 if str(raw.get("position_type") or "").upper() == "WATCH_ONLY":
+                    continue
+                if (
+                    active_ids is not None
+                    and str(raw.get("focused_position_id") or "") not in active_ids
+                ):
                     continue
                 previous = (store.get("cursor") or {}).get(
                     str(raw.get("focused_position_id") or "")
@@ -390,6 +409,10 @@ def focused_live_alert_feed(
         "updated_at": store.get("updated_at"),
         "rows": rows,
         "event_count": len(rows),
+        "stored_event_count": stored_event_count,
+        "inactive_event_suppressed_count": inactive_event_suppressed_count,
+        "active_position_count": len(active_ids) if active_ids is not None else None,
+        "active_position_filter_status": active_position_filter_status,
         "snapshot_status": snapshot_status,
         "snapshot_age_seconds": snapshot_age_seconds,
         "material_event_types": list(EVENT_LABELS),
@@ -451,6 +474,10 @@ def merge_live_alert_rows(
     out["rows"] = combined[:max(1, min(int(limit), 100))]
     out["focused_events_included"] = True
     out["focused_event_count"] = len(list(focused_payload.get("rows") or []))
+    out["focused_event_stored_count"] = focused_payload.get("stored_event_count")
+    out["focused_event_inactive_suppressed_count"] = focused_payload.get("inactive_event_suppressed_count")
+    out["focused_active_position_count"] = focused_payload.get("active_position_count")
+    out["focused_active_position_filter_status"] = focused_payload.get("active_position_filter_status")
     out["focused_event_status"] = focused_payload.get("status")
     out["focused_event_snapshot_status"] = focused_payload.get("snapshot_status")
     out["focused_event_badge"] = "FOCUSED POSITION · MANUAL"

@@ -1,3 +1,11 @@
+## 2026-10-07 — Focused Position inactive-event Live filter
+
+- Fixed Live Alert accumulation of historical Focused Position events after the owning manual position was stopped.
+- Focused event history remains durable; Live projection now filters by the current ACTIVE Focused Position registry.
+- Added fail-closed Focused presentation when the registry is unavailable, without suppressing independent Custom Signal rows.
+- Added audit metadata for stored events, suppressed inactive events, active position count, and filter status.
+- No Focused observer logic, BS/READY/PAPER/BE, Telegram delivery, or LIVE-order authority changes.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 25
 
 - Added official-source evidence for KAIA, BEAMX, SYN, XNO, TFUEL, POWR, GNO, and SXT.
