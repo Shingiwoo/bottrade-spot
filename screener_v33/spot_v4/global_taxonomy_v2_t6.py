@@ -42,13 +42,16 @@ def build_t6_primary_breadth_taxonomy(
     if not allowed or "OTHER" in allowed:
         raise ValueError("INVALID_SECTOR_FRAMEWORK")
 
-    sectors={
-        sector_id:{
-            "label":str((framework.get(sector_id) or {}).get("label") or sector_id),
-            "symbols":[],
-        }
-        for sector_id in sorted(allowed)
-    }
+    sectors={}
+    for sector_id in sorted(allowed):
+        raw_label=framework.get(sector_id)
+        if isinstance(raw_label, Mapping):
+            label=str(raw_label.get("label") or sector_id)
+        elif raw_label not in (None, ""):
+            label=str(raw_label)
+        else:
+            label=sector_id
+        sectors[sector_id]={"label":label,"symbols":[]}
     secondary_context: dict[str,list[str]]=defaultdict(list)
     excluded: list[str]=[]
     active_anchor_only: list[str]=[]
