@@ -203,3 +203,39 @@ def test_t6_stays_non_exhaustive_and_has_no_authority():
     assert out["execution_effect"]=="NONE"
     assert out["runtime_mutation"] is False
     assert out["primary_breadth_taxonomy"]["exhaustive"] is False
+
+
+def test_t6_accepts_string_sector_labels_used_by_real_framework():
+    framework={
+        "sectors":{
+            "DEFI":"DeFi",
+            "AI_DATA_COMPUTE":"AI / Data / Compute",
+            "INFRASTRUCTURE_WEB3_INFRA":"Infrastructure / Web3 Infra",
+            "BTC_CORE":"Bitcoin Core / Market Anchor",
+        }
+    }
+    out=build_t6_primary_breadth_taxonomy(
+        canonical=_canonical(),
+        sector_framework=framework,
+    )
+    assert out["primary_breadth_taxonomy"]["sectors"]["DEFI"]["label"]=="DeFi"
+    assert out["primary_breadth_taxonomy"]["sectors"]["BTC_CORE"]["label"]=="Bitcoin Core / Market Anchor"
+
+
+def test_sector_map_complete_coverage_but_non_exhaustive_is_audit_pending_not_unclassified():
+    out=build_t6_primary_breadth_taxonomy(
+        canonical=_canonical(),
+        sector_framework=_framework(),
+    )
+    snap=build_sector_map(
+        {
+            "model":"MEM",
+            "snapshot_at":"T",
+            "rows":[_row("AUSDT",20),_row("BUSDT",30),_row("CUSDT",100),_row("DUSDT",200)],
+        },
+        out["primary_breadth_taxonomy"],
+    )
+    assert snap["taxonomy_coverage_state"]=="COMPLETE_COVERAGE_AUDIT_PENDING"
+    assert snap["promotion_eligible"] is False
+    assert snap["promotion_blocked_reason"]=="NON_EXHAUSTIVE_TAXONOMY"
+    assert snap["counts"]["unclassified_active_symbols"]==0
