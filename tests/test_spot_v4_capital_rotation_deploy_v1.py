@@ -31,6 +31,23 @@ def test_cutover_is_shadow_only_and_reuses_existing_timer():
     assert "spot-v4-canonical-signal-dev-paper-v1.timer" in text
 
 
+
+
+def test_cutover_allows_only_hard_blocked_demo_be_intake_timer():
+    text = CUTOVER.read_text(encoding="utf-8")
+    assert 'SAFE_DEMO_BE_TIMER="bottrade-execute-custom-signal-intake.timer"' in text
+    assert 'SAFE_DEMO_BE_SERVICE="bottrade-execute-custom-signal-intake.service"' in text
+    assert 'EXECUTION_ENV=demo' in text
+    assert 'SPOT_LIVE_ENABLED=false' in text
+    assert 'FUTURES_LIVE_ENABLED=false' in text
+    assert 'BLOCK_SPOT_LIVE_ORDER=true' in text
+    assert 'BLOCK_FUTURES_LIVE_ORDER=true' in text
+    assert 'PrivateNetwork --value)" == yes' in text
+    assert 'RestrictAddressFamilies --value)" == AF_UNIX' in text
+    assert '[[ "${#UNSAFE_BE_ENABLED[@]}" -eq 0 ]]' in text
+    assert 'LIVE_CAPABLE_BE_TIMERS_ENABLED=0' in text
+    assert 'SAFE_DEMO_BE_LIVE_ORDER_BLOCK=PASS' in text
+    assert 'echo "BE_TIMERS_ENABLED=0"' not in text
 def test_cutover_has_transactional_backup_and_rollback():
     text = CUTOVER.read_text(encoding="utf-8")
     assert "APP_BACKUP=PASS" in text
