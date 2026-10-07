@@ -108,3 +108,111 @@ git diff --check = PASS
 
 No UI/scoring/taxonomy/READY/PAPER/Telegram/BE/LIVE-order behavior changed by
 this hotfix; only deployment safety classification changed.
+
+
+## Production cutover closeout
+
+Exact deployed SHA:
+
+```text
+348e8408265277aa4278ae1ffda20d27427aaafd
+```
+
+The first cutover attempt at UI SHA `6b11cc29...` aborted safely in the
+pre-cutover boundary and auto-rolled back before any app or presentation
+mutation. Production remained on asset v5.
+
+The guard hotfix in PR #964 made the BE safety boundary authority-aware. The
+retry at `348e8408...` completed successfully.
+
+### Exact cutover evidence
+
+```text
+CUTOVER_SCRIPT_EXACT_SHA=PASS
+STAGE_APP_TEST_PARITY=PASS
+PREDEPLOY_REGRESSION=PASS
+116 passed / 1 skipped
+WEB_IMPORT_PREFLIGHT=PASS
+APP_BACKUP=PASS
+PAPER_QUIESCED=PASS
+APP_RUNTIME_PARITY=PASS
+PRESENTATION_RELEASE_PARITY=52/52 PASS
+SHADOW_FIRST_CYCLE=PASS
+PRESENTATION_CUTOVER=PASS
+HTTP_ACCEPTANCE=PASS
+PAPER_TIMER=ACTIVE
+EXISTING_PAPER_SCHEDULER_REUSED=YES
+NEW_CAPITAL_ROTATION_TIMER=NO
+APP_PARITY=PASS
+PRESENTATION_PARITY=PASS
+FINAL_STATUS=PASS_CAPITAL_ROTATION_V1_SHADOW_CUTOVER
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_CAPITAL_ROTATION_V1-348e8408-20261007T142314Z/deploy.receipt.txt
+```
+
+Rollback command retained by the deployment:
+
+```text
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_CAPITAL_ROTATION_V1-348e8408-20261007T142314Z/rollback.sh
+```
+
+### Live served UI verification
+
+The active immutable presentation release is:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+348e8408265277aa4278ae1ffda20d27427aaafd
+```
+
+The live Capital Rotation page now serves:
+
+```text
+/static/capital-rotation.css?v=6
+/static/capital-rotation.js?v=6
+```
+
+HTML verification confirms:
+
+```text
+termsBtn
+copyCandidateBtn
+copyReplayBtn
+termsModal
+```
+
+Served JavaScript confirms:
+
+```text
+candidateCopyText(row)
+replayCopyText(p)
+CAPITAL ROTATION — CANDIDATE DETAIL
+CAPITAL ROTATION — HISTORICAL REPLAY
+setTermsOpen(true)
+```
+
+Served CSS confirms the copy-button and glossary-modal styles are active.
+
+### Post-cutover authority verification
+
+The live Capital Rotation API still reports:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+ready_mutation=false
+paper_mutation=false
+telegram_mutation=false
+be_mutation=false
+live_order_change=false
+rotation_score_is_entry_authority=false
+```
+
+Therefore the UI enhancement and cutover-guard hotfix do not change trading
+authority.
