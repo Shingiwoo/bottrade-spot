@@ -6056,3 +6056,16 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 291 broad CR/taxonomy tests (+1 skip), cutover syntax, and 297/297 runtime source preview.
 - Proposal-evidence coverage reaches 73.33333333333333%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — PR #916 S7 canonical MEDIUM/SWING Parent/Timing PAPER cutover
+
+- Merged PR #916 and deployed exact merged SHA `61b4d212e365d2b9a74ad166236d87d002291165` to Spot V4 PAPER runtime.
+- Exact source/runtime parity passed 10/10 and Python compile passed.
+- Manual Unified BS acceptance passed with Parent Thesis 1.1.0 canonical authority, Lane Entry Timing 1.1.0 canonical authority, Phase7 1.4.0, and Phase8 2.5.0.
+- Existing READY registry remained immutable: 2450 existing rows, 0 rewritten/deleted, 0 new during controlled acceptance.
+- Signal Dev PAPER and Custom Signal acceptance passed; duplicate open symbol count remained 0.
+- All three Spot V4 timers were restored active+enabled and one natural Unified BS cycle completed successfully.
+- Natural closeout state contained no eligible MEDIUM/SWING Parent/Timing contexts yet; Phase7 remained 73 WAIT_FINAL_QUALIFICATION and Phase8 73 WAIT_TARGET_EXIT_PLAN. No threshold was weakened to manufacture a READY.
+- Final runtime receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR916_PARENT_TIMING_CANONICAL-61b4d212-20261007T025829Z/deploy.receipt.txt`.
+- BE and LIVE-order behavior remain unchanged.
