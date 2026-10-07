@@ -18,6 +18,14 @@
 - Focused regression: 69/69 PASS.
 - Broader candidate: 191 PASS / 3 baseline failures; exact main baseline: 186 PASS / the same 3 failures; novel failures = 0.
 - No runtime deployment, READY/PAPER/Telegram/BE mutation, threshold change, or LIVE-order change in this candidate.
+## 2026-10-07 — Global Taxonomy V2 T9 negative controls
+
+- Added T9 adversarial taxonomy controls gated by a passing T8 artifact and exact T8↔T9 taxonomy SHA match.
+- Real negative controls 5/5 PASS: secondary-context poisoning has zero breadth effect; duplicate-primary injection is rejected; explicit-exclusion injection is rejected; cross-sector relabel changes sector metrics and is detected; pre-listing relabel has zero historical effect.
+- Real controls used 406 history series from frozen T1 405 active symbols plus BTC external RS anchor.
+- T9 remains research-only: taxonomy_exhaustive FALSE, decision_authority NONE, execution_effect NONE.
+- Validation: T9 synthetic 3 PASS; targeted T6/T7/T8/T9 + Capital Rotation 42 PASS; full Global Taxonomy + Capital Rotation 399 PASS / 1 SKIP.
+- No READY/PAPER/Telegram/BE/live-order/scheduler mutation. Next gate is T10 final exhaustive evaluation.
 
 ## 2026-10-07 — Global Taxonomy V2 T8 historical sector replay
 
