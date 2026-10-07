@@ -12,14 +12,14 @@ def test_batch26_cutover():
     assert "PREVIOUS_BATCH_LOCK=PASS" in text
     assert "CANONICAL_REGISTRY_MUTATION=NO" in text
     assert "systemctl" not in text
-    assert "evidence_batch_25_20261007.jsonl" in text
-    assert "review_batch_25_20261007.jsonl" in text
-    assert "MERGE EVIDENCE BATCH 25" in text
-    assert "MERGE REVIEW BATCH 25" in text
+    assert "evidence_batch_26_20261007.jsonl" in text
+    assert "review_batch_26_20261007.jsonl" in text
+    assert "MERGE EVIDENCE BATCH 26" in text
+    assert "MERGE REVIEW BATCH 26" in text
     prev=text.split("=== 4B. PREVIOUS BATCH LOCK ===",1)[1].split("=== 5. BACKUP APP / T2 / T3 ===",1)[0]
     accept=text.split("=== 9. BATCH ACCEPTANCE ===",1)[1].split("=== 10. ATOMIC RESEARCH CUTOVER ===",1)[0]
-    assert 't2["counts"]["proposals"]==209' in prev
-    assert 't3["counts"]["reviewed_symbols"]==209' in prev
+    assert 't2["counts"]["proposals"]==201' in prev
+    assert 't3["counts"]["reviewed_symbols"]==201' in prev
     assert 't2["counts"]["proposals"]==209' in accept
     assert 't3["counts"]["reviewed_symbols"]==209' in accept
     assert "FINAL_STATUS=PASS_GLOBAL_TAXONOMY_V2_BATCH26_CUTOVER" in text
