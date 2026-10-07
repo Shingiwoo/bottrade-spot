@@ -36,6 +36,146 @@ Masalah berikutnya adalah evidence quality dan timing fidelity Capital Rotation.
 
 ---
 
+# 0.1 Reuse-first implementation policy
+
+Audit source/runtime confirms most Capital Rotation inputs already exist somewhere in Bottrade Spot, with several proven reference implementations also present in Futures.
+
+Mandatory implementation order:
+
+~~~text
+AUDIT EXISTING SOURCE
+→ REUSE EXISTING CANONICAL DATA
+→ ADAPTER / WIRING
+→ EXTEND ONLY WHERE NEEDED
+→ BUILD NEW ONLY WHEN NO CANONICAL SOURCE EXISTS
+~~~
+
+Do **not** create a second implementation of the same concept when a canonical or proven source already exists.
+
+## Existing Spot sources to reuse
+
+~~~text
+Global Taxonomy V2 T10
+→ canonical sector membership / 100% resolved universe
+
+Fresh Rotation / Market Movers
+→ rank, rank movement, current mover context, existing RS evidence path
+
+Micro Sonar
+→ micro rank, micro persistence, micro volume
+
+Unified Sonar
+→ current attention / motion / evidence aggregation
+
+Major Mover Context / Precursor
+→ OI 1H/8H/24H/since-base
+→ funding
+→ taker buy/sell
+→ global/top-account/top-position long-short context
+
+Fast Qualification
+→ 1H/15M/5M structure
+→ reclaim / failed reclaim
+→ accepted continuation
+→ resistance authority
+→ room / target feasibility
+→ current RS / flow gates
+
+SNR / resistance data
+→ nearest resistance / room context
+
+Capital Rotation replay/events
+→ historical outcomes and forward raw telemetry
+~~~
+
+## Futures code is reference/reusable logic, not a runtime dependency
+
+Useful proven Futures implementations include:
+
+~~~text
+opportunity_lifecycle.py
+→ relative_strength_15m / relative_strength_1h
+→ reclaim semantics
+
+fast_room_filter.py
+→ deterministic 5M/15M opposing-level room calculation
+
+strategy_engine.py
+→ open-interest context
+
+funding.py / scan modules
+→ funding context
+~~~
+
+Preferred pattern:
+
+~~~text
+Futures proven logic
+→ semantic/parity reference
+→ extract pure/shared helper where justified
+OR
+→ small Spot-native adapter with parity tests
+~~~
+
+Prohibited pattern:
+
+~~~text
+Spot Capital Rotation
+→ runtime import/call into Futures application
+~~~
+
+Capital Rotation must not become operationally coupled to the Futures runtime.
+
+## Reuse classification
+
+### REUSE DIRECTLY
+
+~~~text
+taxonomy
+sector membership
+rank
+volume
+micro persistence
+Fresh Rotation
+market-mover memory
+~~~
+
+### ADAPTER / WIRING
+
+~~~text
+RS vs BTC
+structure
+reclaim / failed reclaim
+room
+base / re-accumulation
+OI
+funding
+taker
+long-short positioning
+~~~
+
+### EXTEND EXISTING
+
+~~~text
+sector 1H/4H/24H/7D aggregation
+historical replay
+forward validation
+~~~
+
+### GENUINELY NEW
+
+~~~text
+coin-specific Fundamental Capital Attractor
+per-coin Capital Sensitivity provider/cache
+Detection Episode aggregator
+~~~
+
+Sector work must **reuse T10 taxonomy as the only canonical sector base**. No new parallel taxonomy or sector-classification engine is allowed.
+
+New coin-specific fundamental data must be produced as a cached/research provider with timestamp + provenance. Capital Rotation must not perform arbitrary web fetches every scoring cycle.
+
+---
+
 # 1. Session execution rule
 
 Setiap sesi maksimum ±20 menit dan harus berhenti pada boundary yang jelas:
@@ -63,56 +203,74 @@ STOP
 
 # 2. PR sequence — maksimum ±20 menit per sesi
 
-## Session 01 / PR A1 — Live RS source-path audit + contract
+## Session 01 / PR A1 — Live RS wiring audit
 
-**Target:** memastikan kenapa rs_1h_vs_btc_pct saat ini null di Unified Sonar.
+**Target:** trace and document the existing RS path; do not build a new RS engine.
+
+Reuse candidates already present:
+
+~~~text
+Spot Fresh Rotation
+→ rs_1h_vs_btc_pct
+
+Unified Sonar
+→ features.rs_1h_vs_btc_pct contract
+
+Futures opportunity_lifecycle.py
+→ relative_strength_15m / relative_strength_1h reference implementation
+~~~
 
 Scope:
 
 ~~~text
-- trace source RS dari producer sampai Capital Rotation
-- dokumentasikan field/source timestamp
-- tambah failing/diagnostic fixture bila perlu
-- belum ubah state/scoring
+- identify where Spot RS becomes null
+- verify source timestamps/provenance
+- compare Spot semantics with proven Futures implementation
+- add diagnostic/parity fixture
+- no scoring/state behavior change
 ~~~
 
 Acceptance:
 
 ~~~text
-root cause tertulis
-source path deterministic
-missing tetap null
-no behavior change
+root cause documented
+existing canonical source chosen
+no duplicate RS implementation
+missing remains explicit null
+next repair PR is narrowly defined
 ~~~
 
 ---
 
-## Session 02 / PR A2 — Live RS 1H repair
+## Session 02 / PR A2 — Repair existing RS 1H adapter
 
-**Target:** isi rs_1h_vs_btc_pct secara benar di upstream yang canonical.
+**Target:** restore the existing Spot RS evidence path into Unified Sonar / Capital Rotation.
 
-Scope:
+Preferred flow:
 
 ~~~text
-- repair rs_1h_vs_btc_pct
-- source timestamp/provenance
-- tests untuk BTC-relative calculation
-- no state threshold change
+existing Spot market/fresh-rotation evidence
+→ Unified Sonar RS field
+→ Capital Rotation adapter
 ~~~
+
+Futures may be used only for parity/reference tests.
 
 Acceptance:
 
 ~~~text
-promoted cohort RS1H coverage materially improves
+promoted-cohort rs_1h_vs_btc_pct coverage materially improves
 no synthetic fallback
+no Futures runtime dependency
 null semantics preserved
+source timestamp/provenance emitted
 ~~~
 
 ---
 
-## Session 03 / PR A3 — RS multi-horizon projection
+## Session 03 / PR A3 — Extend existing RS to multi-horizon projection
 
-**Target:** tambah RS 15M / 4H / 24H + slope sebagai research evidence.
+**Target:** reuse existing candle/market context and expose research RS horizons without creating a second market-data collector.
 
 Fields:
 
@@ -126,15 +284,31 @@ rs_1h_slope
 rs_4h_slope
 ~~~
 
-Belum mengubah promotion state.
+Reuse Spot data first; Futures RS implementation remains a parity reference.
+
+No state-promotion threshold change in this PR.
 
 ---
 
-## Session 04 / PR B1 — Structure trigger contract
+## Session 04 / PR B1 — Adapt existing Fast Qualification structure evidence
 
-**Target:** mapping evidence existing Sonar/Major-Mover ke structure fields.
+**Target:** map existing Spot structure evidence into Capital Rotation; do not create a new structure engine.
 
-Fields:
+Primary source:
+
+~~~text
+sonar_fast_qualification_v1
+→ structure_1h_pass
+→ structure_15m_pass
+→ execution_5m_pass
+→ breakout_1h / breakout_15m / break5
+→ reclaim5
+→ failed_reclaim
+→ accepted_15m
+→ resistance_authority
+~~~
+
+Output contract:
 
 ~~~text
 trigger_type
@@ -150,46 +324,66 @@ failed_reclaim
 trigger_accepted
 ~~~
 
-Acceptance: presentation/research only, no state gate yet.
+This PR is adapter/contract work only; no new authority.
 
 ---
 
-## Session 05 / PR B2 — Structure trigger calculation
+## Session 05 / PR B2 — Capital Rotation structure adapter activation
 
-**Target:** Capital Rotation menerima structure_trigger_score yang nyata.
+**Target:** consume the existing Fast Qualification / Sonar evidence to produce Capital Rotation structure-trigger evidence.
+
+Do not independently recalculate 1H/15M/5M structure unless a required field truly does not exist.
 
 Acceptance:
 
 ~~~text
 accepted breakout/reclaim deterministic
-failed breakout deterministic
+failed breakout/reclaim deterministic
+source lineage visible
 missing remains null
+no disagreement-producing parallel structure engine
 ~~~
 
 ---
 
-## Session 06 / PR B3 — Room evidence
+## Session 06 / PR B3 — Reuse Spot room / resistance authority
 
-**Target:** isi room_pct dan supply reference.
+**Target:** map existing Spot room evidence before considering any new room calculation.
 
-Fields:
+Primary Spot sources:
+
+~~~text
+SNR nearest_resistance_room_pct
+Fast Qualification resistance_authority
+target_feasibility
+~~~
+
+Futures `fast_room_filter.py` is a parity/reference implementation for:
+
+~~~text
+nearest 5M/15M opposing level
+room_pct
+room_atr
+~~~
+
+Capital Rotation output:
 
 ~~~text
 nearest_supply
-major_htf_supply
+major_htf_supply where existing evidence supports it
 room_pct
 move_consumed_pct
 ~~~
 
-Room tetap context, bukan universal hard blocker.
+Do not introduce Futures runtime coupling. Room remains context, not universal BUY authority.
 
 ---
 
-## Session 07 / PR B4 — Base / re-accumulation evidence
+## Session 07 / PR B4 — Adapt existing base / re-accumulation evidence
 
-**Target:** isi base_structure_score dari evidence causal.
+**Target:** locate and reuse current Major-Mover / Sonar base-reset evidence before adding any new detector.
 
-Fields:
+Output:
 
 ~~~text
 base_type
@@ -198,61 +392,88 @@ base_valid
 reaccumulation_state
 ~~~
 
-Insufficient history harus explicit.
+If an exact field is missing, add the smallest adapter/derived field from existing causal evidence.
+
+Insufficient history remains explicit; do not fabricate a base.
 
 ---
 
-## Session 08 / PR C1 — Derivatives enrichment admission
+## Session 08 / PR C1 — Reuse Major Mover derivatives admission
 
-**Target:** tentukan cohort 30–50 symbol yang boleh deep-check derivatives.
+**Target:** reuse the existing Major Mover selection/admission path for bounded derivatives enrichment.
 
-Admission examples:
+Existing Spot Major Mover Context already fetches:
 
 ~~~text
-ROT threshold
-sector follower acceleration
-rank/volume anomaly
-Major-Mover precursor
+premiumIndex
+openInterestHist
+globalLongShortAccountRatio
+topLongShortAccountRatio
+topLongShortPositionRatio
+takerlongshortRatio
 ~~~
 
-Belum fetch OI/taker pada PR ini.
+This PR decides how Capital Rotation promoted candidates reuse that bounded source.
+
+Do not create a second full-universe derivatives scanner.
 
 ---
 
-## Session 09 / PR C2 — OI multi-horizon enrichment
+## Session 09 / PR C2 — Wire existing OI reservoir evidence into Capital Rotation
 
-**Target:** OI hanya untuk admitted cohort.
-
-Fields:
+**Target:** reuse existing Major Mover Context fields:
 
 ~~~text
-oi_1h
-oi_4h
-oi_8h
-oi_24h
-oi_since_base
-oi_reservoir
-oi_impulse
+oi_delta_1h_pct
+oi_delta_8h_pct
+oi_delta_24h_pct
+oi_since_base_pct
+open_interest_value
 ~~~
 
-Spot-only symbols tetap valid.
+Capital Rotation must preserve the distinction:
+
+~~~text
+OI_RESERVOIR != OI_IMPULSE
+~~~
+
+Spot-only/futures-unavailable symbols remain eligible and explicit unavailable.
+
+No new Binance OI fetcher unless audit proves the existing source cannot satisfy the contract.
 
 ---
 
-## Session 10 / PR C3 — Taker/funding persistence
+## Session 10 / PR C3 — Extend existing taker/funding context with persistence
 
-**Target:** immediate buy-flow tidak berasal dari satu print.
-
-Fields:
+**Target:** reuse Major Mover Context for current:
 
 ~~~text
-funding
+funding_rate_pct
+taker_buy_sell_ratio
+global_long_short_ratio
+top_account_long_short_ratio
+top_position_long_short_ratio
+~~~
+
+New work should be limited primarily to **persistence/sequence semantics**, not another market-data fetch path.
+
+Output example:
+
+~~~text
 taker_ratio_latest
 taker_ratio_persistence
 buy_flow_state
+funding_context
 ~~~
 
-Acceptance: one print != persistent confirmation.
+Acceptance:
+
+~~~text
+one taker print != persistent confirmation
+existing source freshness carried through
+no duplicate fetcher
+no Futures runtime dependency
+~~~
 
 ---
 
