@@ -353,6 +353,13 @@ def _classify(
         return _wait(base, "WAIT_PARENT_THESIS", "PARENT_MARKET_CONTEXT_ID_MISMATCH")
     if str(p.get("thesis_state") or "") != "ACTIVE":
         return _wait(base, "WAIT_PARENT_THESIS", "PARENT_THESIS_NOT_ACTIVE")
+    if p.get("stale_generation_reuse_blocked") is True:
+        return _wait(base, "WAIT_PARENT_THESIS", "STALE_GENERATION_REUSE_BLOCKED")
+    failed_gid = str(p.get("execution_failed_generation_id") or "")
+    if failed_gid and gid == failed_gid:
+        return _wait(base, "WAIT_PARENT_THESIS", "FRESH_GENERATION_REQUIRED")
+    if p.get("fresh_generation_required") is True:
+        return _wait(base, "WAIT_PARENT_THESIS", "FRESH_GENERATION_REQUIRED")
     if p.get("canonical_parent_eligible") is not True:
         return _wait(base, "WAIT_PARENT_THESIS", "PARENT_CANONICAL_ELIGIBILITY_REQUIRED")
     parent_identity = p.get("canonical_identity") if isinstance(p.get("canonical_identity"), Mapping) else {}
@@ -364,16 +371,6 @@ def _classify(
         or str(parent_identity.get("thesis_id") or "") != str(p.get("thesis_id") or "")
     ):
         return _wait(base, "WAIT_PARENT_THESIS", "PARENT_CANONICAL_IDENTITY_MISMATCH")
-    if p.get("stale_generation_reuse_blocked") is True:
-        return _wait(base, "WAIT_PARENT_THESIS", "STALE_GENERATION_REUSE_BLOCKED")
-    failed_gid = str(p.get("execution_failed_generation_id") or "")
-    if failed_gid and gid == failed_gid:
-        return _wait(base, "WAIT_PARENT_THESIS", "FRESH_GENERATION_REQUIRED")
-    if (
-        p.get("fresh_generation_required") is True
-        and str(p.get("generation_id") or "") != gid
-    ):
-        return _wait(base, "WAIT_PARENT_THESIS", "PARENT_NOT_BOUND_TO_CURRENT_FRESH_GENERATION")
 
     execution_invalid = (
         q.get("execution_invalidation")
