@@ -1,3 +1,33 @@
+## Global Taxonomy V2 Evidence + Review Batch 49
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH49
+STATUS                              = SOURCE_VALIDATED_RUNTIME_WAIT_BATCH38
+SYMBOLS                             = AGPUB,CYPHB,AT,A,GENIUS,GRAM,OPG,CHIP
+BATCH_ROWS                          = 8
+SOURCE_TOTAL_EVIDENCE_AFTER_BATCH   = 393
+T2_PROPOSALS                        = 393
+T2_EVIDENCE_REJECTED                = 0
+T2_AMBIGUOUS                        = 0
+PROPOSAL_EVIDENCE_COVERAGE_PCT      = 97.03703703703704
+T3_REVIEWED_SYMBOLS                 = 393
+T3_REVIEW_REJECTED                  = 0
+T3_PROPOSAL_REVIEW_COVERAGE_PCT     = 100.0
+BSTOCK_EXCLUSIONS                   = 2
+CANONICAL_REGISTRY_MUTATION         = NO
+CANONICAL_WRITE                     = NO
+CUTOVER_PREVIOUS_BATCH              = 48
+CUTOVER_PREVIOUS_T2_LOCK            = 385
+CUTOVER_PREVIOUS_T3_LOCK            = 385
+CUTOVER_CUMULATIVE_COUNT_LOCK       = 393
+PRODUCTION_AT_PREPARATION           = BATCH37_297_297
+PRODUCTION_DEPENDENCY_READY         = NO
+FULL_CR_PLUS_BATCH49_REGRESSION     = 353_PASS_1_SKIP
+CUTOVER_BASH_SYNTAX                 = PASS
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+~~~
+
 ## Global Taxonomy V2 Evidence + Review Batch 48
 
 ~~~text
