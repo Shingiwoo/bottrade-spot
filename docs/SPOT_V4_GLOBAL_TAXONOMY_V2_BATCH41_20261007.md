@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 41 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / RUNTIME WAIT BATCH 38**
+Status: **SOURCE GOVERNANCE VALIDATED / RESEARCH ONLY / VPS FULL REGRESSION DEFERRED / RUNTIME WAIT BATCH 38**
 
 ## G0 Change Manifest
 
@@ -92,3 +92,17 @@ WEB_RESTART = NO
 PAPER_TIMER_CHANGE = NO
 NEW_SCHEDULER = NO
 ```
+
+## Validation checkpoint
+
+```text
+GITHUB_CANONICAL_GOVERNANCE = PASS
+GITHUB_DOCUMENTATION_SYNC = PASS
+BATCH41_SECTOR_SCHEMA_STATIC_CHECK = PASS_8_OF_8
+EXPECTED_SOURCE_CUMULATIVE = 329 / 329
+EXPECTED_PROPOSAL_EVIDENCE_COVERAGE_PCT = 81.23456790123457
+SENTINELX_FULL_PYTEST = DEFERRED_MAXMEMORY_GUARD
+RUNTIME_MUTATION = NONE
+```
+
+The exact-SHA cutover remains fail-closed and runs its predeploy regression before any T2/T3 runtime mutation. Therefore the deferred VPS test cannot silently promote this source batch into runtime.
