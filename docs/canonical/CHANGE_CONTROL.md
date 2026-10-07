@@ -2488,3 +2488,32 @@ LIVE_ORDER_CHANGE        = NO
 Required exact identity is `opportunity_id + generation_id + market_context_id`, with persistent `thesis_id` across valid fresh child generations. Missing/mismatched qualification evidence and future thesis-timeframe closed-bar cutoffs fail closed. Child execution failure cannot directly invalidate a healthy lane-native HTF parent thesis.
 
 The promotion is intentionally staged: S2 owns Parent Thesis state semantics, while Phase-7/Phase-8 consumption is not connected until PR #916 S4.
+
+
+## SPOT_V4_PR916_S3_LANE_ENTRY_TIMING_PROMOTION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+PR #916 S3 promotes `SPOT_V4_LANE_ENTRY_TIMING_V1` from research timing state to the canonical MEDIUM/SWING Lane Entry Timing authority.
+
+```text
+SCHEMA_BEFORE            = 1.0.0
+SCHEMA_AFTER             = 1.1.0
+DECISION_AUTHORITY       = CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING
+CANONICAL_DEPENDENCY     = MEDIUM_SWING_LANE_ENTRY_TIMING
+CONSUMER_GATE            = NOT_CONNECTED_UNTIL_PR916_S4
+PARENT_DEPENDENCY        = MEDIUM_SWING_PARENT_THESIS
+FAST_CHANGE              = NO
+STRATEGY_PROFILE_CHANGE  = NO
+REGIME_ROOM_CHANGE       = NO
+TARGET_EXIT_CHANGE       = NO
+READY_MUTATION           = NO
+PAPER_MUTATION           = NO
+TELEGRAM_MUTATION        = NO
+BE_MUTATION              = NO
+LIVE_ORDER_CHANGE        = NO
+```
+
+Canonical timing eligibility requires the exact current Parent Thesis and exact Final Qualification evidence identity. The preserved policy is 15M primary acceptance with optional 5M precision; explicit 5M opposition may block the child execution attempt but cannot terminate the healthy HTF parent thesis.
+
+S3 remains staged: the timing-state owner is canonical, while Phase-7/Phase-8 admission does not consume it until PR #916 S4.
