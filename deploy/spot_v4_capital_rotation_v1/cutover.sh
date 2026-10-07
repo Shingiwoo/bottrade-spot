@@ -167,12 +167,48 @@ echo "=== 2. PRE-CUTOVER SAFETY BOUNDARY ==="
 [[ "$(systemctl is-active spot-v4-canonical-signal-dev-paper-v1.timer)" == active ]]
 [[ "$(systemctl is-active fresh-rotation-web.service)" == active ]]
 PAPER_TIMER_WAS_ACTIVE=1
-BE_ENABLED="$(systemctl list-unit-files 'bottrade-execute*.timer' --no-legend --no-pager 2>/dev/null | awk '$2=="enabled"{print $1}' || true)"
-[[ -z "$BE_ENABLED" ]]
+
+# BE boundary is authority-aware, not name-prefix-only.
+# The durable custom-signal intake timer is allowed to remain enabled only
+# while systemd proves it is demo-only, network-isolated, and hard-blocked
+# from both Spot and Futures live orders. Any other enabled bottrade-execute
+# timer remains a cutover blocker.
+SAFE_DEMO_BE_TIMER="bottrade-execute-custom-signal-intake.timer"
+SAFE_DEMO_BE_SERVICE="bottrade-execute-custom-signal-intake.service"
+mapfile -t BE_ENABLED < <(
+  systemctl list-unit-files 'bottrade-execute*.timer' --no-legend --no-pager 2>/dev/null |
+    awk '$2=="enabled"{print $1}'
+)
+UNSAFE_BE_ENABLED=()
+SAFE_DEMO_BE_PRESENT=0
+for unit in "${BE_ENABLED[@]}"; do
+  if [[ "$unit" == "$SAFE_DEMO_BE_TIMER" ]]; then
+    SAFE_DEMO_BE_PRESENT=1
+    env_line="$(systemctl show "$SAFE_DEMO_BE_SERVICE" -p Environment --value)"
+    [[ " $env_line " == *" EXECUTION_ENV=demo "* ]]
+    [[ " $env_line " == *" SPOT_LIVE_ENABLED=false "* ]]
+    [[ " $env_line " == *" FUTURES_LIVE_ENABLED=false "* ]]
+    [[ " $env_line " == *" BLOCK_SPOT_LIVE_ORDER=true "* ]]
+    [[ " $env_line " == *" BLOCK_FUTURES_LIVE_ORDER=true "* ]]
+    [[ "$(systemctl show "$SAFE_DEMO_BE_SERVICE" -p PrivateNetwork --value)" == yes ]]
+    [[ "$(systemctl show "$SAFE_DEMO_BE_SERVICE" -p RestrictAddressFamilies --value)" == AF_UNIX ]]
+    [[ "$(systemctl show "$SAFE_DEMO_BE_SERVICE" -p User --value)" == bottrade-execute ]]
+  else
+    UNSAFE_BE_ENABLED+=("$unit")
+  fi
+done
+[[ "${#UNSAFE_BE_ENABLED[@]}" -eq 0 ]]
+
 echo "UNIFIED_BS_TIMER=ACTIVE"
 echo "PAPER_TIMER=ACTIVE"
 echo "WEB_SERVICE=ACTIVE"
-echo "BE_TIMERS_ENABLED=0"
+echo "LIVE_CAPABLE_BE_TIMERS_ENABLED=0"
+if [[ "$SAFE_DEMO_BE_PRESENT" -eq 1 ]]; then
+  echo "SAFE_DEMO_BE_TIMER=$SAFE_DEMO_BE_TIMER"
+  echo "SAFE_DEMO_BE_ENV=demo"
+  echo "SAFE_DEMO_BE_LIVE_ORDER_BLOCK=PASS"
+  echo "SAFE_DEMO_BE_NETWORK_ISOLATION=PASS"
+fi
 
 echo
 echo "=== 3. STAGE EXACT GIT BLOBS ==="

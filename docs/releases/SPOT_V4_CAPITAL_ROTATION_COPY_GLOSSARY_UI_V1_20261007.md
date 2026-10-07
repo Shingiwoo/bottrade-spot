@@ -42,3 +42,69 @@ The modal repeats the architecture boundary: Capital Rotation is research/presen
 - The live cutover script now asserts Copy All, glossary modal, and human-readable copy builders over HTTP.
 
 Authority remains NONE. READY/PAPER/Telegram/BE/LIVE-order mutation: NO.
+
+
+## Cutover retry note — authority-aware BE safety guard
+
+The first production cutover attempt for merged UI SHA
+`6b11cc29793b84c0061510776062bce769ed09fd` aborted in step 2 before any app
+or presentation mutation.
+
+Observed state:
+
+```text
+FINAL_STATUS=FAIL_CAPITAL_ROTATION_V1_ROLLED_BACK
+current presentation remained v5
+app/presentation partial mutation = none
+```
+
+Root cause: the deployment guard treated every enabled
+`bottrade-execute*.timer` as a live-order risk. The host intentionally has:
+
+```text
+bottrade-execute-custom-signal-intake.timer
+```
+
+enabled.
+
+That timer was audited from systemd and is not a live executor:
+
+```text
+EXECUTION_ENV=demo
+SPOT_LIVE_ENABLED=false
+FUTURES_LIVE_ENABLED=false
+BLOCK_SPOT_LIVE_ORDER=true
+BLOCK_FUTURES_LIVE_ORDER=true
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+User=bottrade-execute
+```
+
+The cutover guard is therefore changed from name-prefix blocking to
+authority-aware blocking.
+
+The one known durable custom-signal intake timer may remain enabled only if all
+of the hard-block properties above are still true. Any other enabled
+`bottrade-execute*.timer` still aborts the cutover.
+
+Live host preflight after the repair:
+
+```text
+SAFE_DEMO_BE_PRESENT=1
+ENABLED_BE_TIMERS=bottrade-execute-custom-signal-intake.timer
+UNSAFE_BE_COUNT=0
+LIVE_CAPABLE_BE_TIMERS_ENABLED=0
+SAFE_DEMO_BE_GUARD=PASS
+```
+
+Validation after the hotfix:
+
+```text
+cutover deploy tests = 8/8 PASS
+Capital Rotation regression = 78/78 PASS
+JavaScript syntax = PASS
+git diff --check = PASS
+```
+
+No UI/scoring/taxonomy/READY/PAPER/Telegram/BE/LIVE-order behavior changed by
+this hotfix; only deployment safety classification changed.
