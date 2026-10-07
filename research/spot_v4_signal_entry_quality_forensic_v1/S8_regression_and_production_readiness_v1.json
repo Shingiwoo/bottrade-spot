@@ -1,0 +1,94 @@
+{
+  "base_main_sha": "2e6124ca895cfecdd05fd8029d28528562cfd299",
+  "causal_replay": {
+    "changed_to_wait": 18,
+    "future_leak_free": true,
+    "likely_false_positive_prevented": 16,
+    "potential_false_negative_review": 1,
+    "remain_ready": 5,
+    "signals": 23,
+    "source_feature_parity_pass": true
+  },
+  "changed_source_files": [
+    "screener_v33/spot_v4/canonical_bs_plan_ready_v1.py",
+    "screener_v33/spot_v4/causal_market_context_v1.py",
+    "screener_v33/spot_v4/final_entry_policy_research_v1.py",
+    "screener_v33/spot_v4/final_qualification_research_v1.py",
+    "screener_v33/spot_v4/final_target_exit_plan_research_v1.py",
+    "screener_v33/spot_v4/unified_generation_requalification_v1.py",
+    "screener_v33/spot_v4/unified_invalidation_research_v1.py",
+    "screener_v33/spot_v4/unified_market_context_v1.py"
+  ],
+  "date": "2026-10-06",
+  "decision": {
+    "next_action": "MERGE_AFTER_REVIEW_THEN_RUN_CONTROLLED_FORWARD_VALIDATION_AND_EXACT_SHA_PAPER_CUTOVER_GATES",
+    "pr_review_merge": "READY",
+    "runtime_cutover": "BLOCKED",
+    "runtime_cutover_blockers": [
+      "PR_NOT_MERGED_TO_REVIEWED_EXACT_SHA",
+      "FORWARD_VALIDATION_NOT_COMPLETED",
+      "RUNTIME_PARITY_NOT_APPLICABLE_UNTIL_CONTROLLED_DEPLOY",
+      "DEPLOYMENT_RECEIPT_NOT_YET_CREATED"
+    ]
+  },
+  "head_sha": "d6078f5b973de6ad2938e0a74d40d7ba9d9272bb",
+  "mergeable_at_assessment": true,
+  "model": "SPOT_V4_P0_ENTRY_QUALITY_S8_PRODUCTION_READINESS_V1",
+  "network_or_order_action_tokens_added_to_changed_source_diff": false,
+  "pr": 865,
+  "regression": {
+    "all_known_failures_reproduced_on_exact_main": true,
+    "clean_pytest": {
+      "deselected_known_main_baseline": 13,
+      "failed": 0,
+      "passed": 324
+    },
+    "effective_clean_assertions": 352,
+    "known_main_baseline_failures": [
+      "tests/test_spot_v4_final_target_exit_plan_v1.py::test_research_structural_targets_are_annotation_only",
+      "tests/test_spot_v4_final_target_exit_plan_v1.py::test_research_structural_target_spacing_does_not_change_plan",
+      "tests/test_spot_v4_final_target_exit_plan_v1.py::test_stale_or_mismatched_evidence_is_ignored_not_symbol_joined",
+      "tests/test_spot_v4_canonical_bs_plan_ready_runner_v1.py::test_runner_writes_pending_state_without_ready_effect",
+      "tests/test_spot_v4_phase9d_presentation_v1.py::test_fresh_projection_is_read_only_and_keeps_null_sectors",
+      "tests/test_spot_v4_phase9d_presentation_v1.py::test_open_positions_are_distinct_from_observation_active",
+      "tests/test_spot_v4_phase9d_presentation_v1.py::test_closed_is_terminal_and_history_survives",
+      "tests/test_spot_v4_phase9d_presentation_v1.py::test_api_retries_only_transient_snapshot_commit_window",
+      "tests/test_spot_v4_phase9d_presentation_v1.py::test_health_reports_updating_for_transient_snapshot_commit_window",
+      "tests/test_spot_v4_phase9d_presentation_v1.py::test_api_failure_and_legacy_route_are_closed",
+      "tests/test_spot_v4_phase9d_presentation_v1.py::test_active_signal_web_surface_contains_trigger_and_lane_badges",
+      "tests/test_spot_v4_multi_strategy_paper_lifecycle_v1.py::test_tp_first_hit_times_highest_tp_and_mfe_mae",
+      "tests/test_spot_v4_multi_strategy_paper_lifecycle_v1.py::test_same_bar_target_and_invalid_resolves_conservatively"
+    ],
+    "phase9c_consumer_self_runner": {
+      "passed": 4,
+      "total": 4
+    },
+    "pr_unique_regression_failures": 0,
+    "signal_dev_self_runner": {
+      "passed": 24,
+      "total": 24
+    }
+  },
+  "risk": {
+    "behavioral_filtering": "MEDIUM_REQUIRES_FORWARD_VALIDATION",
+    "code_correctness": "LOW_AFTER_TARGETED_AND_DIFFERENTIAL_REGRESSION",
+    "deployment": "MEDIUM_UNTIL_MERGED_EXACT_SHA_PARITY_RECEIPT",
+    "profitability": "UNPROVEN_FORWARD_VALIDATION_REQUIRED"
+  },
+  "runtime_python_import_probe": {
+    "passed": 8,
+    "total": 8
+  },
+  "runtime_source_sha": "851e6ed825f59e2dd470e81956a220a84fe9269d",
+  "safety": {
+    "be_handoff_code_changed": false,
+    "live_order_change": false,
+    "paper_execution_code_changed": false,
+    "runtime_mutated": false,
+    "software_pass_is_profitability_evidence": false,
+    "telegram_delivery_code_changed": false
+  },
+  "schema_version": "1.0.0",
+  "scripts_changed": false,
+  "systemd_changed": false
+}

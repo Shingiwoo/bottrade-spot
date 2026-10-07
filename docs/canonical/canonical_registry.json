@@ -51,7 +51,7 @@
       ]
     },
     "market_context": {
-      "version": "1.2.0",
+      "version": "1.3.0",
       "contract_owner": "v4_market_context_authority",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/MARKET_CONTEXT.md",
@@ -82,7 +82,7 @@
       ]
     },
     "entry": {
-      "version": "1.0.0",
+      "version": "1.5.0",
       "contract_owner": "v4_rc1_paper_entry_plan",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/ENTRY.md",
@@ -94,7 +94,7 @@
       ]
     },
     "qualification": {
-      "version": "1.0.0",
+      "version": "1.5.0",
       "contract_owner": "v4_canonical_paper_qualification",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/QUALIFICATION.md",
@@ -103,7 +103,7 @@
       ]
     },
     "target_exit": {
-      "version": "1.4.0",
+      "version": "1.6.0",
       "contract_owner": "v4_target_and_paper_management",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/TARGET_EXIT.md",
@@ -113,7 +113,7 @@
       ]
     },
     "ready_plan": {
-      "version": "1.0.0",
+      "version": "1.4.0",
       "contract_owner": "v4_canonical_ready_owner",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/READY_PLAN.md",

@@ -105,3 +105,78 @@ means TRIGGER_ONLY_NO_NEW_POSITION with additional_capital=0.
 Trigger-only consumption preserves the new READY identity as evidence and does
 not rewrite either immutable canonical plan. The trigger is consumed once; a
 later new position requires a fresh generation after the prior position closes.
+
+
+## 2026-10-06 — S2 structural invalidation provenance in immutable READY plan
+
+The immutable plan now carries structural invalidation provenance separately from execution/generation geometry through `invalidation.selected`, `invalidation.selection`, `invalidation.generation_candidate`, `invalidation.thesis_candidate`, `invalidation.structural_price`, and `invalidation.structural_risk_pct`.
+
+`invalidation.generation` is retained as a compatibility alias for the selected candidate during this migration. New consumers must use `selected` plus `selection` rather than infer stop ownership from execution timeframe. READY cannot invent or widen a stop; it only adopts the exact selected Qualification/Target geometry.
+
+
+## 2026-10-06 — S5 immutable execution-readiness provenance
+
+Canonical READY plan schema now persists `entry_plan.execution_mode`, plus `qualification.active_resistance_gate` and `qualification.execution_readiness_gate`.
+
+This makes the immutable plan auditable as NORMAL_RETEST, SHALLOW_ACCEPTANCE, or REACCELERATION instead of recording only a generic qualified state. READY does not recompute the gate; it adopts the exact Phase-6 evidence.
+
+
+## 2026-10-06 — S6 immutable momentum/flow provenance
+
+Canonical READY now persists `qualification.momentum_flow_gate` alongside S4 resistance and S5 execution-readiness provenance. The immutable plan therefore records whether the accepted entry was `MOMENTUM_FLOW_HEALTHY`, `RELOAD_READY`, or `MIXED_CONFIRMATION_CAUTION`.
+
+READY does not recompute RSI/MACD/flow/RS. It adopts the exact Phase-6 gate produced from closed-candle causal evidence.
+
+
+## PR #916 S4 current-state Parent/Timing revalidation — 2026-10-07
+
+For a **new MEDIUM/SWING first READY**, Phase 8 now requires both:
+
+1. the exact Parent Thesis + Lane Timing tuple recorded by Phase 7; and
+2. a fresh read of the current canonical Parent Thesis + Lane Timing producers.
+
+The current tuple must match the Phase-7 tuple exactly:
+
+~~~text
+opportunity_id
+generation_id
+market_context_id
+lane
+parent_thesis_id
+lane_entry_timing_id
+~~~
+
+A changed/degraded parent, closed timing window, stale generation, or a new
+timing identity between Phase 7 and Phase 8 is fail-closed as
+WAIT_CANONICAL_ADMISSION_DEPENDENCY.
+
+FAST is an explicit Parent/Timing bypass and does not receive the
+MEDIUM/SWING-only canonical_admission object inside its immutable plan.
+
+The immutability rule remains stronger after emission: an already-emitted
+CANONICAL_READY is returned from the immutable registry before new upstream
+admission checks. Later Parent/Timing changes cannot rewrite or revoke that
+historical READY artifact.
+
+
+## PR #916 S5 re-entry lineage guard — 2026-10-07
+
+Before first MEDIUM/SWING READY, the admission dependency additionally verifies
+that the current generation is not the execution-failed generation recorded by
+the Parent Thesis.
+
+G1 execution fails
++ parent thesis survives
+-> G1 cannot become READY again
+
+fresh exact G2
++ same healthy parent thesis
++ current timing open
+-> G2 may proceed to first READY
+
+A terminal Parent Thesis (INVALID / new_thesis_required=true) cannot be re-entered
+by attaching a fresh child to the old thesis ID. A genuinely new thesis lifecycle
+is required.
+
+This guard is pre-READY only. Existing immutable READY registry semantics remain
+unchanged.

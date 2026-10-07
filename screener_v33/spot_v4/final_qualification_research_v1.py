@@ -16,8 +16,14 @@ import hashlib
 import math
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.dual_invalidation_v1 import (
+    LANE_EXECUTION_TIMEFRAMES,
+    LANE_THESIS_TIMEFRAMES,
+    select_thesis_invalidation,
+)
+
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.2.1"
+SCHEMA_VERSION = "1.9.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -26,6 +32,9 @@ EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "RESEARCH_ONLY"
 MIN_ROOM_PCT = 4.0
 CANONICAL_LANES = frozenset({"FAST", "MEDIUM", "SWING"})
+LANE_INVALIDATION_TIMEFRAMES = LANE_EXECUTION_TIMEFRAMES
+LANE_INVALIDATION_POLICY_ID = "LANE_AWARE_STRUCTURAL_INVALIDATION_V1"
+LANE_THESIS_INVALIDATION_POLICY_ID = "LANE_NATIVE_THESIS_INVALIDATION_V1"
 NORMAL_LANE_REQUALIFICATION_REASONS = frozenset({
     "NO_REVIEWABLE_MATCH",
     "INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES",
@@ -77,6 +86,325 @@ def _float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _normalized_invalidation_candidate(value: Any) -> dict[str, Any] | None:
+    if not isinstance(value, Mapping):
+        return None
+    anchor = value.get("anchor")
+    if not isinstance(anchor, Mapping):
+        return None
+    price = _float(anchor.get("price"))
+    timeframe = str(value.get("timeframe") or anchor.get("timeframe") or "").lower()
+    if price is None or price <= 0 or timeframe not in {"5m", "15m", "1h", "4h", "1d"}:
+        return None
+    normalized_anchor = dict(anchor)
+    normalized_anchor["price"] = price
+    normalized_anchor["timeframe"] = timeframe
+    return {
+        "scope": value.get("scope"),
+        "timeframe": timeframe,
+        "anchor": normalized_anchor,
+        "canonical_sl": False,
+        "stop_widening": "FORBIDDEN",
+        "provenance": value.get("provenance"),
+        "causal_boundary_verified": value.get("causal_boundary_verified"),
+    }
+
+
+def _invalidation_candidates(
+    row: Mapping[str, Any],
+    evidence: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    values: list[Any] = []
+    supplied = row.get("invalidation_candidates")
+    if isinstance(supplied, list):
+        values.extend(supplied)
+    values.extend([
+        row.get("candidate_invalidation"),
+        row.get("thesis_invalidation_reference"),
+    ])
+    if isinstance(evidence, Mapping):
+        native = evidence.get("lane_native_invalidation_candidates")
+        if isinstance(native, list):
+            values.extend(native)
+    result: list[dict[str, Any]] = []
+    seen: set[tuple[str, float]] = set()
+    for value in values:
+        candidate = _normalized_invalidation_candidate(value)
+        if candidate is None:
+            continue
+        key = (candidate["timeframe"], float(candidate["anchor"]["price"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(candidate)
+    return result
+
+
+def _select_lane_invalidation(
+    row: Mapping[str, Any],
+    *,
+    lane: str,
+    evidence: Mapping[str, Any] | None = None,
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    allowed = LANE_INVALIDATION_TIMEFRAMES[lane]
+    entry = _float(row.get("candidate_entry_reference"))
+    candidates = _invalidation_candidates(row, evidence)
+    valid = [
+        candidate for candidate in candidates
+        if candidate["timeframe"] in allowed
+        and entry is not None
+        and 0 < float(candidate["anchor"]["price"]) < entry
+        and candidate.get("causal_boundary_verified") is True
+    ]
+    by_tf = {candidate["timeframe"]: candidate for candidate in valid}
+    selected = next((by_tf[tf] for tf in allowed if tf in by_tf), None)
+    provenance = {
+        "policy_id": LANE_INVALIDATION_POLICY_ID,
+        "lane": lane,
+        "execution_timeframe": "5m",
+        "allowed_structural_timeframes": list(allowed),
+        "available_candidate_timeframes": sorted({c["timeframe"] for c in candidates}),
+        "selected_timeframe": selected.get("timeframe") if selected else None,
+        "selected_scope": selected.get("scope") if selected else None,
+        "selected_provenance": selected.get("provenance") if selected else None,
+        "fallback_used": bool(selected and selected.get("timeframe") != allowed[0]),
+        "fail_closed": selected is None,
+        "strategy_profile_used_for_selection": False,
+        "selection_authority": "PHASE6_CANONICAL_LANE_ONLY",
+    }
+    return selected, provenance
+
+
+def _select_lane_thesis_invalidation(
+    row: Mapping[str, Any],
+    *,
+    lane: str,
+    evidence: Mapping[str, Any] | None,
+    risk_ceiling_pct: Any,
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    candidates = _invalidation_candidates(row, evidence)
+    selected, selection = select_thesis_invalidation(
+        lane=lane,
+        candidates=candidates,
+        entry_reference=row.get("candidate_entry_reference"),
+        side=row.get("side"),
+        risk_ceiling_pct=risk_ceiling_pct,
+    )
+    selection["policy_id"] = LANE_THESIS_INVALIDATION_POLICY_ID
+    selection["available_candidate_timeframes"] = sorted(
+        {candidate["timeframe"] for candidate in candidates}
+    )
+    selection["thesis_timeframes"] = list(LANE_THESIS_TIMEFRAMES[lane])
+    selection["stop_widening"] = "FORBIDDEN"
+    return selected, selection
+
+
+def _support_safe_invalidation(
+    row: Mapping[str, Any],
+    *,
+    lane: str,
+    selected: Mapping[str, Any],
+    selection: Mapping[str, Any],
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    geometry = (
+        row.get("support_resistance_geometry")
+        if isinstance(row.get("support_resistance_geometry"), Mapping)
+        else {}
+    )
+    result = dict(selection)
+    result["support_safety_policy"] = "FROZEN_SNR_STRUCTURAL_BUFFER_V1"
+    result["support_geometry_available"] = bool(geometry.get("available"))
+    result["support_geometry_causal"] = (
+        geometry.get("causal_boundary_verified") is True
+    )
+    result["support_safe_reselection"] = False
+    result["support_safe_status"] = "NOT_APPLICABLE"
+
+    if not geometry or not geometry.get("available"):
+        result["support_safe_status"] = "NO_ACTIVE_SNR_GEOMETRY"
+        return dict(selected), result
+    if geometry.get("causal_boundary_verified") is not True:
+        result["support_safe_status"] = "NONCAUSAL_SNR_GEOMETRY"
+        return None, result
+
+    side = str(row.get("side") or "LONG").upper()
+    entry = _float(row.get("candidate_entry_reference"))
+    selected_price = _float((selected.get("anchor") or {}).get("price"))
+    if entry is None or selected_price is None:
+        result["support_safe_status"] = "INVALID_ENTRY_OR_STOP"
+        return None, result
+
+    allowed = LANE_INVALIDATION_TIMEFRAMES[lane]
+    if side == "LONG":
+        zone = (
+            geometry.get("nearest_support")
+            if isinstance(geometry.get("nearest_support"), Mapping)
+            else None
+        )
+        structural = _float(geometry.get("structural_invalid_long"))
+        boundary_name = "support"
+        unsafe = bool(
+            zone
+            and structural is not None
+            and selected_price > structural
+        )
+        valid_replacement = bool(
+            zone
+            and structural is not None
+            and 0 < structural < entry
+            and str(zone.get("timeframe") or "").lower() in allowed
+        )
+    elif side == "SHORT":
+        zone = (
+            geometry.get("nearest_resistance")
+            if isinstance(geometry.get("nearest_resistance"), Mapping)
+            else None
+        )
+        structural = _float(geometry.get("structural_invalid_short"))
+        boundary_name = "resistance"
+        unsafe = bool(
+            zone
+            and structural is not None
+            and selected_price < structural
+        )
+        valid_replacement = bool(
+            zone
+            and structural is not None
+            and structural > entry
+            and str(zone.get("timeframe") or "").lower() in allowed
+        )
+    else:
+        result["support_safe_status"] = "UNSUPPORTED_SIDE"
+        return None, result
+
+    if not zone or structural is None:
+        result["support_safe_status"] = f"NO_ACTIVE_{boundary_name.upper()}_BOUNDARY"
+        return dict(selected), result
+
+    result["structural_zone"] = dict(zone)
+    result["required_structural_price"] = structural
+    result["original_selected_price"] = selected_price
+
+    if not unsafe:
+        result["support_safe_status"] = "SAFE_OUTSIDE_BUFFERED_ZONE"
+        return dict(selected), result
+
+    if not valid_replacement:
+        result["support_safe_status"] = "UNSAFE_NO_LANE_LEGAL_BUFFERED_REPLACEMENT"
+        return None, result
+
+    tf = str(zone.get("timeframe") or "").lower()
+    replacement = {
+        "scope": "STRUCTURAL_SUPPORT" if side == "LONG" else "STRUCTURAL_RESISTANCE",
+        "timeframe": tf,
+        "anchor": {
+            "price": structural,
+            "timeframe": tf,
+            "label": boundary_name.upper() + "_BUFFERED_INVALIDATION",
+            "pivot_at": zone.get("origin_at"),
+            "confirmed_at": zone.get("available_at"),
+            "policy": geometry.get("policy"),
+        },
+        "canonical_sl": False,
+        "stop_widening": "FORBIDDEN",
+        "provenance": "PHASE4_FROZEN_SNR_STRUCTURAL_BUFFER",
+        "causal_boundary_verified": True,
+    }
+    result["support_safe_reselection"] = True
+    result["support_safe_status"] = "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY"
+    result["selected_timeframe"] = tf
+    result["selected_scope"] = replacement["scope"]
+    result["selected_provenance"] = replacement["provenance"]
+    result["selected_price"] = structural
+    return replacement, result
+
+
+def _momentum_flow_gate(row: Mapping[str, Any]) -> dict[str, Any]:
+    evidence = (
+        row.get("entry_momentum_flow_guard")
+        if isinstance(row.get("entry_momentum_flow_guard"), Mapping)
+        else {}
+    )
+    if not evidence:
+        return {
+            "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+            "gate_pass": False,
+            "state": "WAIT_MOMENTUM_EVIDENCE_MISSING",
+            "closed_bar_only": True,
+        }
+    out = dict(evidence)
+    if out.get("closed_bar_only") is not True:
+        out["gate_pass"] = False
+        out["state"] = "WAIT_NONCAUSAL_MOMENTUM_EVIDENCE"
+    return out
+
+
+def _execution_readiness_gate(row: Mapping[str, Any]) -> dict[str, Any]:
+    evidence = (
+        row.get("entry_execution_readiness")
+        if isinstance(row.get("entry_execution_readiness"), Mapping)
+        else {}
+    )
+    if not evidence:
+        return {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": False,
+            "state": "WAIT_EXECUTION_EVIDENCE_MISSING",
+            "causal_boundary_verified": False,
+        }
+    out = dict(evidence)
+    if out.get("causal_boundary_verified") is not True:
+        out["gate_pass"] = False
+        out["state"] = "WAIT_NONCAUSAL_EXECUTION_EVIDENCE"
+    return out
+
+
+def _active_resistance_gate(row: Mapping[str, Any]) -> dict[str, Any]:
+    geometry = (
+        row.get("entry_support_resistance_geometry")
+        if isinstance(row.get("entry_support_resistance_geometry"), Mapping)
+        else {}
+    )
+    gate = (
+        geometry.get("resistance_entry_gate")
+        if isinstance(geometry.get("resistance_entry_gate"), Mapping)
+        else {}
+    )
+    if not geometry:
+        return {
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": True,
+            "state": "NO_SNR_EVIDENCE_FAIL_SOFT_COMPAT",
+            "causal_boundary_verified": None,
+        }
+    if geometry.get("causal_boundary_verified") is not True:
+        return {
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": False,
+            "state": "WAIT_NONCAUSAL_RESISTANCE_EVIDENCE",
+            "causal_boundary_verified": False,
+        }
+    if not gate:
+        inside = bool(geometry.get("inside_active_resistance"))
+        return {
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": not inside,
+            "state": (
+                "WAIT_INSIDE_ACTIVE_RESISTANCE"
+                if inside
+                else "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT"
+            ),
+            "inside_active_resistance": inside,
+            "nearest_resistance": geometry.get("nearest_resistance"),
+            "nearest_resistance_room_pct": geometry.get("nearest_resistance_room_pct"),
+            "causal_boundary_verified": True,
+        }
+    out = dict(gate)
+    out["causal_boundary_verified"] = True
+    out["market_data_as_of"] = geometry.get("market_data_as_of")
+    return out
 
 
 def _qid(opportunity_id: str, generation_id: str | None) -> str:
@@ -274,8 +602,27 @@ def _classify(
         "upstream_evaluated_at": row.get("evaluated_at"),
         "entry_policy_status": row.get("entry_policy_status"),
         "candidate_entry_reference": row.get("candidate_entry_reference"),
-        "candidate_invalidation": row.get("candidate_invalidation"),
+        "candidate_invalidation": None,
+        "execution_invalidation": None,
+        "thesis_invalidation": None,
+        "execution_invalidation_selection": None,
+        "thesis_invalidation_selection": None,
+        "thesis_structural_risk_pct": None,
+        "phase5_generation_invalidation": row.get("candidate_invalidation"),
+        "phase5_thesis_invalidation_reference": row.get("thesis_invalidation_reference"),
+        "phase5_invalidation_candidates": list(row.get("invalidation_candidates") or []),
+        "support_resistance_geometry": dict(row.get("support_resistance_geometry") or {}),
+        "entry_support_resistance_geometry": dict(
+            row.get("entry_support_resistance_geometry") or {}
+        ),
+        "active_resistance_gate": None,
+        "entry_execution_readiness": dict(row.get("entry_execution_readiness") or {}),
+        "execution_readiness_gate": None,
+        "entry_momentum_flow_guard": dict(row.get("entry_momentum_flow_guard") or {}),
+        "momentum_flow_gate": None,
         "generation_risk_pct": row.get("generation_risk_pct"),
+        "selected_structural_risk_pct": None,
+        "invalidation_selection": None,
         "anti_chase": dict(row.get("anti_chase") or {}),
         "market_context_id": row.get("market_context_id"),
         "lane": None,
@@ -365,21 +712,170 @@ def _classify(
     lane_annotation["lane_used_for_decision"] = True
     lane_annotation["lane_authority"] = "CANONICAL_INPUT"
 
+    selected_invalidation, invalidation_selection = _select_lane_invalidation(
+        row,
+        lane=lane,
+        evidence=evidence,
+    )
+    base["invalidation_selection"] = invalidation_selection
+    if selected_invalidation is None:
+        return _wait(
+            base,
+            "WAIT_INVALIDATION_AUTHORITY",
+            "LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING",
+        )
+    selected_invalidation, invalidation_selection = _support_safe_invalidation(
+        row,
+        lane=lane,
+        selected=selected_invalidation,
+        selection=invalidation_selection,
+    )
+    base["invalidation_selection"] = invalidation_selection
+    if selected_invalidation is None:
+        return _wait(
+            base,
+            "WAIT_SUPPORT_SAFE_INVALIDATION",
+            "STRUCTURAL_STOP_NOT_SUPPORT_SAFE",
+        )
+    execution_invalidation = dict(selected_invalidation)
+    execution_invalidation["source_scope"] = execution_invalidation.get("scope")
+    execution_invalidation["scope"] = "EXECUTION"
+    execution_invalidation["role"] = "EXECUTION_INVALIDATION"
+    execution_invalidation["automatic_stop_widening"] = False
+    execution_invalidation["economic_stop_mutation"] = False
+    base["candidate_invalidation"] = execution_invalidation
+    base["execution_invalidation"] = dict(execution_invalidation)
+    invalidation_selection = dict(invalidation_selection)
+    invalidation_selection["effective_scope"] = "EXECUTION"
+    base["invalidation_selection"] = invalidation_selection
+    base["execution_invalidation_selection"] = dict(invalidation_selection)
+
+    thesis_invalidation, thesis_selection = _select_lane_thesis_invalidation(
+        row,
+        lane=lane,
+        evidence=evidence,
+        risk_ceiling_pct=lane_annotation.get("risk_max_pct"),
+    )
+    base["thesis_invalidation"] = dict(thesis_invalidation) if thesis_invalidation else None
+    base["thesis_invalidation_selection"] = thesis_selection
+    base["thesis_structural_risk_pct"] = (
+        thesis_selection.get("selected_risk_pct")
+        if isinstance(thesis_selection, Mapping)
+        else None
+    )
+    base["risk_policy"] = {
+        "generation_risk_pct": _float(row.get("generation_risk_pct")),
+        "execution_structural_risk_pct": (
+            invalidation_selection.get("selected_risk_pct")
+            if isinstance(invalidation_selection, Mapping)
+            else None
+        ),
+        "selected_structural_risk_pct": (
+            invalidation_selection.get("selected_risk_pct")
+            if isinstance(invalidation_selection, Mapping)
+            else None
+        ),
+        "thesis_structural_risk_pct": _float(base.get("thesis_structural_risk_pct")),
+        "risk_max_pct": (
+            _float(lane_annotation.get("risk_max_pct"))
+            if lane in {"MEDIUM", "SWING"}
+            else None
+        ),
+        "policy_source": "PHASE6_DUAL_INVALIDATION_V1",
+        "research_lane_cap_used": lane in {"MEDIUM", "SWING"},
+        "stop_widening": "FORBIDDEN",
+    }
+    if lane in {"MEDIUM", "SWING"}:
+        if thesis_invalidation is None:
+            return _wait(
+                base,
+                "WAIT_THESIS_INVALIDATION",
+                "LANE_NATIVE_THESIS_INVALIDATION_EVIDENCE_MISSING",
+            )
+        if thesis_selection.get("status") == "WAIT_BETTER_ENTRY":
+            return _wait(
+                base,
+                "WAIT_BETTER_ENTRY",
+                "THESIS_STRUCTURAL_RISK_EXCEEDS_LANE_CAP",
+            )
+        if thesis_selection.get("status") != "PASS":
+            return _wait(
+                base,
+                "WAIT_THESIS_INVALIDATION",
+                str(thesis_selection.get("reason") or thesis_selection.get("status") or "THESIS_INVALIDATION_NOT_VALID"),
+            )
+
+    resistance_gate = _active_resistance_gate(row)
+    base["active_resistance_gate"] = resistance_gate
+    if resistance_gate.get("gate_pass") is not True:
+        return _wait(
+            base,
+            "WAIT_ACTIVE_RESISTANCE",
+            str(resistance_gate.get("state") or "ACTIVE_RESISTANCE_NOT_ACCEPTED"),
+        )
+
+    # S6 needs the momentum/flow evidence even when the legacy 15M/5M timing
+    # gate is still waiting. Compute both first, but preserve the existing #865
+    # decision precedence: execution-readiness WAIT still wins before momentum.
+    execution_gate = _execution_readiness_gate(row)
+    base["execution_readiness_gate"] = execution_gate
+    momentum_flow = _momentum_flow_gate(row)
+    base["momentum_flow_gate"] = momentum_flow
+
+    if execution_gate.get("gate_pass") is not True:
+        return _wait(
+            base,
+            "WAIT_EXECUTION_READINESS",
+            str(execution_gate.get("state") or "EXECUTION_NOT_READY"),
+        )
+    if momentum_flow.get("gate_pass") is not True:
+        return _wait(
+            base,
+            "WAIT_MOMENTUM_FLOW",
+            str(momentum_flow.get("state") or "MOMENTUM_FLOW_NOT_READY"),
+        )
+
+    entry_reference = _float(row.get("candidate_entry_reference"))
+    selected_price = _float(selected_invalidation["anchor"].get("price"))
+    selected_risk = (
+        (entry_reference - selected_price) / entry_reference * 100.0
+        if entry_reference not in (None, 0)
+        and selected_price is not None
+        and 0 < selected_price < entry_reference
+        else None
+    )
+    if selected_risk is None or selected_risk <= 0:
+        return _wait(
+            base,
+            "WAIT_INVALIDATION_AUTHORITY",
+            "LANE_STRUCTURAL_INVALIDATION_RISK_INVALID",
+        )
+    base["selected_structural_risk_pct"] = selected_risk
+
     room = _room_snapshot(market)
     room["authority"] = "RESEARCH_ANNOTATION"
     room["used_for_decision"] = False
     base["room_evidence"] = room
     base["research_annotations"]["room_proxy"] = dict(room)
 
-    risk = _float(row.get("generation_risk_pct"))
+    generation_risk = _float(row.get("generation_risk_pct"))
+    structural_risk = _float(base.get("selected_structural_risk_pct"))
+    thesis_risk = _float(base.get("thesis_structural_risk_pct"))
+    lane_risk_cap = _float(lane_annotation.get("risk_max_pct"))
     base["risk_policy"] = {
-        "generation_risk_pct": risk,
-        "risk_max_pct": None,
-        "policy_source": "PHASE5_STRUCTURAL_RISK_VALIDITY_ONLY",
-        "research_lane_cap_used": False,
+        "generation_risk_pct": generation_risk,
+        "execution_structural_risk_pct": structural_risk,
+        "selected_structural_risk_pct": structural_risk,
+        "thesis_structural_risk_pct": thesis_risk,
+        "risk_max_pct": lane_risk_cap if lane in {"MEDIUM", "SWING"} else None,
+        "policy_source": "PHASE6_DUAL_INVALIDATION_V1",
+        "research_lane_cap_used": lane in {"MEDIUM", "SWING"},
+        "stop_widening": "FORBIDDEN",
     }
-    if risk is None or risk <= 0:
+    if generation_risk is None or generation_risk <= 0:
         return _wait(base, "WAIT_RISK_POLICY", "GENERATION_RISK_INVALID")
+    if structural_risk is None or structural_risk <= 0:
+        return _wait(base, "WAIT_RISK_POLICY", "STRUCTURAL_RISK_INVALID")
 
     owner_state = str((owner or {}).get("state") or "")
     conflict = owner_state in CONFLICT_STATES
@@ -410,6 +906,13 @@ def _classify(
             "POST_PHASE6_ACTIVATION_CANDIDATE",
             "MARKET_CONTEXT_CAUSAL_COMPLETE",
             "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+            "DUAL_INVALIDATION_MODEL_ACTIVE",
+            "EXECUTION_INVALIDATION_SELECTED",
+            "LANE_NATIVE_THESIS_INVALIDATION_SELECTED" if lane in {"MEDIUM", "SWING"} else "FAST_THESIS_INVALIDATION_NON_BLOCKING",
+            "SUPPORT_SAFE_STRUCTURAL_INVALIDATION_VALIDATED",
+            "ACTIVE_RESISTANCE_ENTRY_GATE_CLEAR_OR_ACCEPTED",
+            "ADAPTIVE_15M_5M_EXECUTION_READINESS_CONFIRMED",
+            "FRESH_ENTRY_MOMENTUM_FLOW_CONFIRMED_OR_CAUTION",
             "STRATEGY_PROFILE_RESEARCH_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "PHASE5_STRUCTURAL_RISK_VALID",
@@ -517,7 +1020,12 @@ def build_qualification_registry(
             "research_sector_decision_dependency": "STRATEGY_PROFILE_FORBIDDEN_UNTIL_EXPLICIT_CANONICAL_PROMOTION",
             "room_policy": "RESEARCH_ANNOTATION_ONLY_UNTIL_EXPLICIT_PROMOTION",
             "minimum_tp1_policy": "DEFER_PHASE7_AT_LEAST_4PCT_AND_2R",
-            "risk_policy": "PHASE5_STRUCTURAL_RISK_VALIDITY_ONLY_NO_RESEARCH_CAP",
+            "risk_policy": "PHASE6_DUAL_INVALIDATION_V1_WAIT_BETTER_ENTRY_NO_STOP_WIDENING",
+            "invalidation_policy": LANE_INVALIDATION_POLICY_ID,
+            "thesis_invalidation_policy": LANE_THESIS_INVALIDATION_POLICY_ID,
+            "active_resistance_policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "execution_readiness_policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "momentum_flow_policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
             "symbol_only_strategy_join": "FORBIDDEN",
             "liquidity": "CURRENT_PUBLIC_EXECUTABILITY_TELEMETRY_ONLY",
             "exchange_order_filters": "DEFER_TO_BE",
@@ -546,9 +1054,33 @@ def build_qualification_registry(
 
 
 def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    execution = (
+        row.get("execution_invalidation")
+        if isinstance(row.get("execution_invalidation"), Mapping)
+        else {}
+    )
+    execution_anchor = (
+        execution.get("anchor")
+        if isinstance(execution.get("anchor"), Mapping)
+        else {}
+    )
+    thesis = (
+        row.get("thesis_invalidation")
+        if isinstance(row.get("thesis_invalidation"), Mapping)
+        else {}
+    )
+    thesis_anchor = (
+        thesis.get("anchor")
+        if isinstance(thesis.get("anchor"), Mapping)
+        else {}
+    )
     return (
         row.get("qualification_status"),
         row.get("generation_id"),
+        execution.get("timeframe"),
+        execution_anchor.get("price"),
+        thesis.get("timeframe"),
+        thesis_anchor.get("price"),
         tuple(row.get("reason_codes") or []),
     )
 

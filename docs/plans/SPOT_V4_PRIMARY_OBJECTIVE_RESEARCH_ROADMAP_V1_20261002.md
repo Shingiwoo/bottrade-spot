@@ -1545,3 +1545,127 @@ The A2 full non-final scaling blocker is closed.
 
 Next research priority returns to forward taker-flow evidence collection and
 maturity evaluation; no threshold promotion is authorized.
+
+
+### Taker-flow incremental collection gap repair — 2026-10-07
+
+```text
+runtime audit:
+Canonical READY post-watermark = 208
+Causal Snapshot V1.1 = 2
+evaluator joined = 2
+
+root cause:
+causal runner = bounded rebuild/overwrite
+continuous incremental collection = absent
+
+repair:
+SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_COLLECTOR_V1@1.0.0
+--incremental
+--activation-at
+exact identity preservation
+identity drift fail-closed
+atomic merged dataset publication
+
+snapshot schema = unchanged 1.1.0
+canonical authority = NONE
+new scheduler = NO
+```
+
+Immediate runtime acceptance after merge:
+
+```text
+backfill all missing post-watermark READY exact identities
+-> refresh exact A2 outcomes when required
+-> rerun forward evaluator
+-> inspect real mature-complete 6H cohort
+```
+
+
+### Taker-flow continuous cycle checkpoint — 2026-10-07
+
+```text
+historical collection gap = CLOSED
+causal rows = 211
+exact joined rows = 211
+6H mature overall = 181
+
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+
+promotion = NO
+```
+
+Next operational repair:
+
+```text
+SPOT_V4_TAKER_FLOW_FORWARD_CYCLE_V1
+every 5 minutes
+incremental causal collector
++
+forward evaluator
+
+A2 owner remains existing hourly scheduler
+duplicate A2 scheduler = NO
+```
+
+The treatment arm is still too small for threshold calibration. Continue
+collection without changing canonical BS authority.
+
+
+### Taker-flow continuous cycle manual runtime acceptance — 2026-10-07
+
+```text
+source merge = aac790f7af4f5c4e38436ab9dca62410ee7b2ff7
+
+manual cycle = PASS
+causal rows = 214
+remaining missing = 0
+evaluator joined = 214
+exclusions = {}
+
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+
+systemd source verify = PASS
+systemd activation = PENDING ROOT
+SentinelX sudo = DENIED
+```
+
+No trading authority changes are authorized. The only remaining operational
+step is root installation/enablement of the already-merged service/timer.
+
+
+### Taker-flow natural timer operational closeout — 2026-10-07
+
+```text
+SPOT_V4_TAKER_FLOW_FORWARD_CYCLE_V1 = ACTIVE / NATURAL PASS
+
+DEPLOY_SHA = aac790f7af4f5c4e38436ab9dca62410ee7b2ff7
+
+runtime parity:
+cycle script = PASS
+service unit = PASS
+timer unit = PASS
+
+timer active/enabled = YES
+natural service result = SUCCESS
+natural service exit = 0
+
+clean natural acceptance:
+causal rows = 215
+remaining missing = 0
+joined = 215 / 215
+exclusions = {}
+
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+promotion = NO
+```
+
+The historical/continuous collection blocker is closed.
+
+The next research action is **continued forward collection**, not new
+infrastructure and not threshold tuning. Review only when the declared
+TURNING_BUY treatment gate is satisfied or a separately preregistered rarity
+decision is approved.

@@ -1,0 +1,1107 @@
+{
+  "bs": 900000808,
+  "public_id": "BS#900000808",
+  "signal_id": "BSP-d16d598bc0653189fef5bbd0",
+  "symbol": "MAGICUSDT",
+  "lane": "MEDIUM",
+  "generation_id": "UG-cc6797f08981b3d6a7ae",
+  "opportunity_id": "UO-a82771b8d579a67a6da8",
+  "decision_at": "2026-10-05T18:01:19.457981Z",
+  "admitted_at": "2026-10-05T18:11:46.958041Z",
+  "entry_reference": 0.0627,
+  "admission_price": 0.0627,
+  "invalid_below": 0.0611,
+  "invalid_tf": "5m",
+  "state": "INVALID",
+  "fill_at": "2026-10-05T18:12:00Z",
+  "invalid_at": "2026-10-05T22:32:00Z",
+  "mfe_pct": 0.47846889952152266,
+  "mae_pct": -2.551834130781506,
+  "highest_tp_hit": 0,
+  "entry_policy_events": [
+    {
+      "at": "2026-10-05T17:50:41.139130Z",
+      "status": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "event": "ENTRY_POLICY_INITIALIZED",
+      "entry": 0.0627
+    }
+  ],
+  "invalidation_events": [
+    {
+      "at": "2026-10-05T17:50:30.951496Z",
+      "geometry_complete": true,
+      "micro_guard_state": "CLEAR",
+      "disposition": "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE",
+      "event": "INVALIDATION_GEOMETRY_INITIALIZED"
+    }
+  ],
+  "cuts": {
+    "decision": {
+      "timeframes": {
+        "4h": {
+          "close": 0.062,
+          "close_time": "2026-10-05T15:59:59.999000+00:00",
+          "ema13": 0.060336615804818354,
+          "ema21": 0.05931043375246633,
+          "ema50": 0.05647992497070149,
+          "vs_ema13_pct": 2.756840391185489,
+          "vs_ema21_pct": 4.534726990462845,
+          "rsi14": 63.821868931282,
+          "macd": {
+            "line": 0.001742699699333744,
+            "signal": 0.0016879497679995392,
+            "hist": 5.474993133420484e-05,
+            "hist_slope": 2.68281920068141e-06
+          },
+          "structure": {
+            "latest_high": {
+              "kind": "HIGH",
+              "index": 232,
+              "confirmed_index": 234,
+              "price": 0.0657,
+              "time": "2026-10-04T15:59:59.999000+00:00",
+              "confirmed_at": "2026-10-04T23:59:59.999000+00:00",
+              "label": "LH",
+              "previous_same_side_price": 0.0692
+            },
+            "latest_low": {
+              "kind": "LOW",
+              "index": 236,
+              "confirmed_index": 238,
+              "price": 0.0602,
+              "time": "2026-10-05T07:59:59.999000+00:00",
+              "confirmed_at": "2026-10-05T15:59:59.999000+00:00",
+              "label": "HL",
+              "previous_same_side_price": 0.0561
+            },
+            "latest_points": [
+              {
+                "kind": "HIGH",
+                "index": 210,
+                "confirmed_index": 212,
+                "price": 0.0552,
+                "time": "2026-09-30T23:59:59.999000+00:00",
+                "confirmed_at": "2026-10-01T07:59:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0538
+              },
+              {
+                "kind": "LOW",
+                "index": 214,
+                "confirmed_index": 216,
+                "price": 0.0519,
+                "time": "2026-10-01T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-01T23:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0502
+              },
+              {
+                "kind": "HIGH",
+                "index": 220,
+                "confirmed_index": 222,
+                "price": 0.0692,
+                "time": "2026-10-02T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-02T23:59:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0552
+              },
+              {
+                "kind": "LOW",
+                "index": 225,
+                "confirmed_index": 227,
+                "price": 0.0561,
+                "time": "2026-10-03T11:59:59.999000+00:00",
+                "confirmed_at": "2026-10-03T19:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0519
+              },
+              {
+                "kind": "HIGH",
+                "index": 232,
+                "confirmed_index": 234,
+                "price": 0.0657,
+                "time": "2026-10-04T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-04T23:59:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0692
+              },
+              {
+                "kind": "LOW",
+                "index": 236,
+                "confirmed_index": 238,
+                "price": 0.0602,
+                "time": "2026-10-05T07:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T15:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0561
+              }
+            ],
+            "bias": "BULLISH",
+            "last_event": {
+              "direction": "BULLISH",
+              "kind": "BOS",
+              "level": 0.0593,
+              "pivot_index": 215,
+              "pivot_confirmed_at": "2026-10-02T03:59:59.999000+00:00",
+              "event_index": 219,
+              "event_at": "2026-10-02T11:59:59.999000+00:00",
+              "close": 0.061,
+              "break_pct": 2.866779
+            }
+          }
+        },
+        "1h": {
+          "close": 0.0628,
+          "close_time": "2026-10-05T17:59:59.999000+00:00",
+          "ema13": 0.061513954806188806,
+          "ema21": 0.06130602954148857,
+          "ema50": 0.06039160776381267,
+          "vs_ema13_pct": 2.09065601108418,
+          "vs_ema21_pct": 2.436906238562364,
+          "rsi14": 64.55136028959633,
+          "macd": {
+            "line": 0.0003780500553577093,
+            "signal": 0.00032522167977346765,
+            "hist": 5.282837558424165e-05,
+            "hist_slope": 8.460690148184684e-05
+          },
+          "structure": {
+            "latest_high": {
+              "kind": "HIGH",
+              "index": 283,
+              "confirmed_index": 285,
+              "price": 0.0623,
+              "time": "2026-10-05T02:59:59.999000+00:00",
+              "confirmed_at": "2026-10-05T04:59:59.999000+00:00",
+              "label": "LH",
+              "previous_same_side_price": 0.0657
+            },
+            "latest_low": {
+              "kind": "LOW",
+              "index": 285,
+              "confirmed_index": 287,
+              "price": 0.0602,
+              "time": "2026-10-05T04:59:59.999000+00:00",
+              "confirmed_at": "2026-10-05T06:59:59.999000+00:00",
+              "label": "LL",
+              "previous_same_side_price": 0.0604
+            },
+            "latest_points": [
+              {
+                "kind": "HIGH",
+                "index": 249,
+                "confirmed_index": 251,
+                "price": 0.0575,
+                "time": "2026-10-03T16:59:59.999000+00:00",
+                "confirmed_at": "2026-10-03T18:59:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0609
+              },
+              {
+                "kind": "LOW",
+                "index": 257,
+                "confirmed_index": 259,
+                "price": 0.0568,
+                "time": "2026-10-04T00:59:59.999000+00:00",
+                "confirmed_at": "2026-10-04T02:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0561
+              },
+              {
+                "kind": "HIGH",
+                "index": 270,
+                "confirmed_index": 272,
+                "price": 0.0657,
+                "time": "2026-10-04T13:59:59.999000+00:00",
+                "confirmed_at": "2026-10-04T15:59:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0575
+              },
+              {
+                "kind": "LOW",
+                "index": 274,
+                "confirmed_index": 276,
+                "price": 0.0604,
+                "time": "2026-10-04T17:59:59.999000+00:00",
+                "confirmed_at": "2026-10-04T19:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0568
+              },
+              {
+                "kind": "HIGH",
+                "index": 283,
+                "confirmed_index": 285,
+                "price": 0.0623,
+                "time": "2026-10-05T02:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T04:59:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0657
+              },
+              {
+                "kind": "LOW",
+                "index": 285,
+                "confirmed_index": 287,
+                "price": 0.0602,
+                "time": "2026-10-05T04:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T06:59:59.999000+00:00",
+                "label": "LL",
+                "previous_same_side_price": 0.0604
+              }
+            ],
+            "bias": "BULLISH",
+            "last_event": {
+              "direction": "BULLISH",
+              "kind": "BOS",
+              "level": 0.0623,
+              "pivot_index": 283,
+              "pivot_confirmed_at": "2026-10-05T04:59:59.999000+00:00",
+              "event_index": 298,
+              "event_at": "2026-10-05T17:59:59.999000+00:00",
+              "close": 0.0628,
+              "break_pct": 0.802568
+            }
+          }
+        },
+        "15m": {
+          "close": 0.0628,
+          "close_time": "2026-10-05T17:59:59.999000+00:00",
+          "ema13": 0.06182161623164699,
+          "ema21": 0.06166380101201253,
+          "ema50": 0.061420198591106416,
+          "vs_ema13_pct": 1.5825917017228797,
+          "vs_ema21_pct": 1.8425704697738743,
+          "rsi14": 69.53707134080759,
+          "macd": {
+            "line": 0.0002510582406384937,
+            "signal": 0.00014202447487599967,
+            "hist": 0.00010903376576249402,
+            "hist_slope": 4.945976073786218e-05
+          },
+          "structure": {
+            "latest_high": {
+              "kind": "HIGH",
+              "index": 390,
+              "confirmed_index": 392,
+              "price": 0.0623,
+              "time": "2026-10-05T15:59:59.999000+00:00",
+              "confirmed_at": "2026-10-05T16:29:59.999000+00:00",
+              "label": "HH",
+              "previous_same_side_price": 0.0616
+            },
+            "latest_low": {
+              "kind": "LOW",
+              "index": 393,
+              "confirmed_index": 395,
+              "price": 0.0611,
+              "time": "2026-10-05T16:44:59.999000+00:00",
+              "confirmed_at": "2026-10-05T17:14:59.999000+00:00",
+              "label": "LL",
+              "previous_same_side_price": 0.0612
+            },
+            "latest_points": [
+              {
+                "kind": "HIGH",
+                "index": 360,
+                "confirmed_index": 362,
+                "price": 0.0616,
+                "time": "2026-10-05T08:29:59.999000+00:00",
+                "confirmed_at": "2026-10-05T08:59:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0613
+              },
+              {
+                "kind": "LOW",
+                "index": 361,
+                "confirmed_index": 363,
+                "price": 0.0608,
+                "time": "2026-10-05T08:44:59.999000+00:00",
+                "confirmed_at": "2026-10-05T09:14:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0604
+              },
+              {
+                "kind": "HIGH",
+                "index": 370,
+                "confirmed_index": 372,
+                "price": 0.0616,
+                "time": "2026-10-05T10:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T11:29:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0616
+              },
+              {
+                "kind": "LOW",
+                "index": 374,
+                "confirmed_index": 376,
+                "price": 0.0612,
+                "time": "2026-10-05T11:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T12:29:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0608
+              },
+              {
+                "kind": "HIGH",
+                "index": 390,
+                "confirmed_index": 392,
+                "price": 0.0623,
+                "time": "2026-10-05T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T16:29:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0616
+              },
+              {
+                "kind": "LOW",
+                "index": 393,
+                "confirmed_index": 395,
+                "price": 0.0611,
+                "time": "2026-10-05T16:44:59.999000+00:00",
+                "confirmed_at": "2026-10-05T17:14:59.999000+00:00",
+                "label": "LL",
+                "previous_same_side_price": 0.0612
+              }
+            ],
+            "bias": "BULLISH",
+            "last_event": {
+              "direction": "BULLISH",
+              "kind": "BOS",
+              "level": 0.0623,
+              "pivot_index": 390,
+              "pivot_confirmed_at": "2026-10-05T16:29:59.999000+00:00",
+              "event_index": 397,
+              "event_at": "2026-10-05T17:44:59.999000+00:00",
+              "close": 0.0625,
+              "break_pct": 0.321027
+            }
+          }
+        },
+        "5m": {
+          "close": 0.0628,
+          "close_time": "2026-10-05T17:59:59.999000+00:00",
+          "ema13": 0.062230075782177784,
+          "ema21": 0.062035966149808816,
+          "ema50": 0.0617334039728062,
+          "vs_ema13_pct": 0.9158340411107746,
+          "vs_ema21_pct": 1.231598212472651,
+          "rsi14": 73.16169650538465,
+          "macd": {
+            "line": 0.00030780896461240354,
+            "signal": 0.00017821104838264295,
+            "hist": 0.00012959791622976059,
+            "hist_slope": -2.4967410994277274e-06
+          },
+          "structure": {
+            "latest_high": {
+              "kind": "HIGH",
+              "index": 585,
+              "confirmed_index": 587,
+              "price": 0.0618,
+              "time": "2026-10-05T16:54:59.999000+00:00",
+              "confirmed_at": "2026-10-05T17:04:59.999000+00:00",
+              "label": "LH",
+              "previous_same_side_price": 0.0623
+            },
+            "latest_low": {
+              "kind": "LOW",
+              "index": 583,
+              "confirmed_index": 585,
+              "price": 0.0611,
+              "time": "2026-10-05T16:44:59.999000+00:00",
+              "confirmed_at": "2026-10-05T16:54:59.999000+00:00",
+              "label": "HL",
+              "previous_same_side_price": 0.0609
+            },
+            "latest_points": [
+              {
+                "kind": "LOW",
+                "index": 547,
+                "confirmed_index": 549,
+                "price": 0.0609,
+                "time": "2026-10-05T13:44:59.999000+00:00",
+                "confirmed_at": "2026-10-05T13:54:59.999000+00:00",
+                "label": "LL",
+                "previous_same_side_price": 0.0612
+              },
+              {
+                "kind": "HIGH",
+                "index": 557,
+                "confirmed_index": 559,
+                "price": 0.0619,
+                "time": "2026-10-05T14:34:59.999000+00:00",
+                "confirmed_at": "2026-10-05T14:44:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0614
+              },
+              {
+                "kind": "LOW",
+                "index": 558,
+                "confirmed_index": 560,
+                "price": 0.0609,
+                "time": "2026-10-05T14:39:59.999000+00:00",
+                "confirmed_at": "2026-10-05T14:49:59.999000+00:00",
+                "label": "LL",
+                "previous_same_side_price": 0.0609
+              },
+              {
+                "kind": "HIGH",
+                "index": 574,
+                "confirmed_index": 576,
+                "price": 0.0623,
+                "time": "2026-10-05T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T16:09:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0619
+              },
+              {
+                "kind": "LOW",
+                "index": 583,
+                "confirmed_index": 585,
+                "price": 0.0611,
+                "time": "2026-10-05T16:44:59.999000+00:00",
+                "confirmed_at": "2026-10-05T16:54:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0609
+              },
+              {
+                "kind": "HIGH",
+                "index": 585,
+                "confirmed_index": 587,
+                "price": 0.0618,
+                "time": "2026-10-05T16:54:59.999000+00:00",
+                "confirmed_at": "2026-10-05T17:04:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0623
+              }
+            ],
+            "bias": "BULLISH",
+            "last_event": {
+              "direction": "BULLISH",
+              "kind": "BOS",
+              "level": 0.0618,
+              "pivot_index": 585,
+              "pivot_confirmed_at": "2026-10-05T17:04:59.999000+00:00",
+              "event_index": 593,
+              "event_at": "2026-10-05T17:34:59.999000+00:00",
+              "close": 0.0624,
+              "break_pct": 0.970874
+            }
+          }
+        }
+      },
+      "flow": {
+        "rvol_1h_vs_prior3h": 1.1372185821556597,
+        "taker_buy_ratio_1h": 0.4364316870724152
+      },
+      "rs_vs_btc_pp": {
+        "5m": -0.07173648205416328,
+        "15m": 0.36197382516724996,
+        "1h": 1.9623088287154644,
+        "4h": 4.111003266149127
+      },
+      "snr": {
+        "support": {
+          "zone_id": "15m:SUPPORT:ROLE_REVERSAL:397:0.06218625",
+          "direction": "SUPPORT",
+          "top": 0.06231925,
+          "bottom": 0.06214825,
+          "base_price": 0.06218625,
+          "timeframe": "15m",
+          "method": "ROLE_REVERSAL",
+          "origin_index": 397,
+          "available_index": 397,
+          "origin_at": "2026-10-05T17:44:59.999000+00:00",
+          "available_at": "2026-10-05T17:44:59.999000+00:00",
+          "state": "ACTIVE",
+          "mitigated_at": null,
+          "role_reversed_from": "15m:RESISTANCE:DONCHIAN+PIVOT:325:0.06218625",
+          "touch_episodes": 1,
+          "sweep_episodes": 0,
+          "traded_quote_volume": 13822.9864,
+          "duration_bars": 1,
+          "last_touch_at": "2026-10-05T17:59:59.999000+00:00",
+          "strength_score": 34.275,
+          "role_reversal": true,
+          "accepted_retest": true,
+          "maturity_pass": true,
+          "maturity_reason": "MATURE",
+          "minimum_maturity_age_bars": 1,
+          "minimum_maturity_touch_episodes": 1
+        },
+        "resistance": {
+          "zone_id": "5m:RESISTANCE:ROLE_REVERSAL:278:0.0638",
+          "direction": "RESISTANCE",
+          "top": 0.0638704,
+          "bottom": 0.0635536,
+          "base_price": 0.0638,
+          "timeframe": "5m",
+          "method": "ROLE_REVERSAL",
+          "origin_index": 278,
+          "available_index": 278,
+          "origin_at": "2026-10-04T15:19:59.999000+00:00",
+          "available_at": "2026-10-04T15:19:59.999000+00:00",
+          "state": "ACTIVE",
+          "mitigated_at": null,
+          "role_reversed_from": "5m:SUPPORT:PIVOT:275:0.0638",
+          "touch_episodes": 1,
+          "sweep_episodes": 0,
+          "traded_quote_volume": 16673.0982,
+          "duration_bars": 320,
+          "last_touch_at": "2026-10-04T15:24:59.999000+00:00",
+          "strength_score": 25.386,
+          "role_reversal": true,
+          "accepted_retest": true,
+          "maturity_pass": true,
+          "maturity_reason": "MATURE",
+          "minimum_maturity_age_bars": 1,
+          "minimum_maturity_touch_episodes": 1
+        },
+        "inside_active_resistance": false,
+        "room_pct": 1.3614,
+        "structural_invalid": 0.06205175,
+        "support_maturity_gate_pass": true
+      }
+    },
+    "admission": {
+      "timeframes": {
+        "4h": {
+          "close": 0.062,
+          "close_time": "2026-10-05T15:59:59.999000+00:00",
+          "ema13": 0.060336615804818354,
+          "ema21": 0.05931043375246633,
+          "ema50": 0.05647992497070149,
+          "vs_ema13_pct": 2.756840391185489,
+          "vs_ema21_pct": 4.534726990462845,
+          "rsi14": 63.821868931282,
+          "macd": {
+            "line": 0.001742699699333744,
+            "signal": 0.0016879497679995392,
+            "hist": 5.474993133420484e-05,
+            "hist_slope": 2.68281920068141e-06
+          },
+          "structure": {
+            "latest_high": {
+              "kind": "HIGH",
+              "index": 232,
+              "confirmed_index": 234,
+              "price": 0.0657,
+              "time": "2026-10-04T15:59:59.999000+00:00",
+              "confirmed_at": "2026-10-04T23:59:59.999000+00:00",
+              "label": "LH",
+              "previous_same_side_price": 0.0692
+            },
+            "latest_low": {
+              "kind": "LOW",
+              "index": 236,
+              "confirmed_index": 238,
+              "price": 0.0602,
+              "time": "2026-10-05T07:59:59.999000+00:00",
+              "confirmed_at": "2026-10-05T15:59:59.999000+00:00",
+              "label": "HL",
+              "previous_same_side_price": 0.0561
+            },
+            "latest_points": [
+              {
+                "kind": "HIGH",
+                "index": 210,
+                "confirmed_index": 212,
+                "price": 0.0552,
+                "time": "2026-09-30T23:59:59.999000+00:00",
+                "confirmed_at": "2026-10-01T07:59:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0538
+              },
+              {
+                "kind": "LOW",
+                "index": 214,
+                "confirmed_index": 216,
+                "price": 0.0519,
+                "time": "2026-10-01T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-01T23:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0502
+              },
+              {
+                "kind": "HIGH",
+                "index": 220,
+                "confirmed_index": 222,
+                "price": 0.0692,
+                "time": "2026-10-02T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-02T23:59:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0552
+              },
+              {
+                "kind": "LOW",
+                "index": 225,
+                "confirmed_index": 227,
+                "price": 0.0561,
+                "time": "2026-10-03T11:59:59.999000+00:00",
+                "confirmed_at": "2026-10-03T19:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0519
+              },
+              {
+                "kind": "HIGH",
+                "index": 232,
+                "confirmed_index": 234,
+                "price": 0.0657,
+                "time": "2026-10-04T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-04T23:59:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0692
+              },
+              {
+                "kind": "LOW",
+                "index": 236,
+                "confirmed_index": 238,
+                "price": 0.0602,
+                "time": "2026-10-05T07:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T15:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0561
+              }
+            ],
+            "bias": "BULLISH",
+            "last_event": {
+              "direction": "BULLISH",
+              "kind": "BOS",
+              "level": 0.0593,
+              "pivot_index": 215,
+              "pivot_confirmed_at": "2026-10-02T03:59:59.999000+00:00",
+              "event_index": 219,
+              "event_at": "2026-10-02T11:59:59.999000+00:00",
+              "close": 0.061,
+              "break_pct": 2.866779
+            }
+          }
+        },
+        "1h": {
+          "close": 0.0628,
+          "close_time": "2026-10-05T17:59:59.999000+00:00",
+          "ema13": 0.061513954806188806,
+          "ema21": 0.06130602954148857,
+          "ema50": 0.06039160776381267,
+          "vs_ema13_pct": 2.09065601108418,
+          "vs_ema21_pct": 2.436906238562364,
+          "rsi14": 64.55136028959633,
+          "macd": {
+            "line": 0.0003780500553577093,
+            "signal": 0.00032522167977346765,
+            "hist": 5.282837558424165e-05,
+            "hist_slope": 8.460690148184684e-05
+          },
+          "structure": {
+            "latest_high": {
+              "kind": "HIGH",
+              "index": 283,
+              "confirmed_index": 285,
+              "price": 0.0623,
+              "time": "2026-10-05T02:59:59.999000+00:00",
+              "confirmed_at": "2026-10-05T04:59:59.999000+00:00",
+              "label": "LH",
+              "previous_same_side_price": 0.0657
+            },
+            "latest_low": {
+              "kind": "LOW",
+              "index": 285,
+              "confirmed_index": 287,
+              "price": 0.0602,
+              "time": "2026-10-05T04:59:59.999000+00:00",
+              "confirmed_at": "2026-10-05T06:59:59.999000+00:00",
+              "label": "LL",
+              "previous_same_side_price": 0.0604
+            },
+            "latest_points": [
+              {
+                "kind": "HIGH",
+                "index": 249,
+                "confirmed_index": 251,
+                "price": 0.0575,
+                "time": "2026-10-03T16:59:59.999000+00:00",
+                "confirmed_at": "2026-10-03T18:59:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0609
+              },
+              {
+                "kind": "LOW",
+                "index": 257,
+                "confirmed_index": 259,
+                "price": 0.0568,
+                "time": "2026-10-04T00:59:59.999000+00:00",
+                "confirmed_at": "2026-10-04T02:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0561
+              },
+              {
+                "kind": "HIGH",
+                "index": 270,
+                "confirmed_index": 272,
+                "price": 0.0657,
+                "time": "2026-10-04T13:59:59.999000+00:00",
+                "confirmed_at": "2026-10-04T15:59:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0575
+              },
+              {
+                "kind": "LOW",
+                "index": 274,
+                "confirmed_index": 276,
+                "price": 0.0604,
+                "time": "2026-10-04T17:59:59.999000+00:00",
+                "confirmed_at": "2026-10-04T19:59:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0568
+              },
+              {
+                "kind": "HIGH",
+                "index": 283,
+                "confirmed_index": 285,
+                "price": 0.0623,
+                "time": "2026-10-05T02:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T04:59:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0657
+              },
+              {
+                "kind": "LOW",
+                "index": 285,
+                "confirmed_index": 287,
+                "price": 0.0602,
+                "time": "2026-10-05T04:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T06:59:59.999000+00:00",
+                "label": "LL",
+                "previous_same_side_price": 0.0604
+              }
+            ],
+            "bias": "BULLISH",
+            "last_event": {
+              "direction": "BULLISH",
+              "kind": "BOS",
+              "level": 0.0623,
+              "pivot_index": 283,
+              "pivot_confirmed_at": "2026-10-05T04:59:59.999000+00:00",
+              "event_index": 298,
+              "event_at": "2026-10-05T17:59:59.999000+00:00",
+              "close": 0.0628,
+              "break_pct": 0.802568
+            }
+          }
+        },
+        "15m": {
+          "close": 0.0628,
+          "close_time": "2026-10-05T17:59:59.999000+00:00",
+          "ema13": 0.06182161623164699,
+          "ema21": 0.06166380101201253,
+          "ema50": 0.061420198591106416,
+          "vs_ema13_pct": 1.5825917017228797,
+          "vs_ema21_pct": 1.8425704697738743,
+          "rsi14": 69.53707134080759,
+          "macd": {
+            "line": 0.0002510582406384937,
+            "signal": 0.00014202447487599967,
+            "hist": 0.00010903376576249402,
+            "hist_slope": 4.945976073786218e-05
+          },
+          "structure": {
+            "latest_high": {
+              "kind": "HIGH",
+              "index": 390,
+              "confirmed_index": 392,
+              "price": 0.0623,
+              "time": "2026-10-05T15:59:59.999000+00:00",
+              "confirmed_at": "2026-10-05T16:29:59.999000+00:00",
+              "label": "HH",
+              "previous_same_side_price": 0.0616
+            },
+            "latest_low": {
+              "kind": "LOW",
+              "index": 393,
+              "confirmed_index": 395,
+              "price": 0.0611,
+              "time": "2026-10-05T16:44:59.999000+00:00",
+              "confirmed_at": "2026-10-05T17:14:59.999000+00:00",
+              "label": "LL",
+              "previous_same_side_price": 0.0612
+            },
+            "latest_points": [
+              {
+                "kind": "HIGH",
+                "index": 360,
+                "confirmed_index": 362,
+                "price": 0.0616,
+                "time": "2026-10-05T08:29:59.999000+00:00",
+                "confirmed_at": "2026-10-05T08:59:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0613
+              },
+              {
+                "kind": "LOW",
+                "index": 361,
+                "confirmed_index": 363,
+                "price": 0.0608,
+                "time": "2026-10-05T08:44:59.999000+00:00",
+                "confirmed_at": "2026-10-05T09:14:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0604
+              },
+              {
+                "kind": "HIGH",
+                "index": 370,
+                "confirmed_index": 372,
+                "price": 0.0616,
+                "time": "2026-10-05T10:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T11:29:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0616
+              },
+              {
+                "kind": "LOW",
+                "index": 374,
+                "confirmed_index": 376,
+                "price": 0.0612,
+                "time": "2026-10-05T11:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T12:29:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0608
+              },
+              {
+                "kind": "HIGH",
+                "index": 390,
+                "confirmed_index": 392,
+                "price": 0.0623,
+                "time": "2026-10-05T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T16:29:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0616
+              },
+              {
+                "kind": "LOW",
+                "index": 393,
+                "confirmed_index": 395,
+                "price": 0.0611,
+                "time": "2026-10-05T16:44:59.999000+00:00",
+                "confirmed_at": "2026-10-05T17:14:59.999000+00:00",
+                "label": "LL",
+                "previous_same_side_price": 0.0612
+              }
+            ],
+            "bias": "BULLISH",
+            "last_event": {
+              "direction": "BULLISH",
+              "kind": "BOS",
+              "level": 0.0623,
+              "pivot_index": 390,
+              "pivot_confirmed_at": "2026-10-05T16:29:59.999000+00:00",
+              "event_index": 397,
+              "event_at": "2026-10-05T17:44:59.999000+00:00",
+              "close": 0.0625,
+              "break_pct": 0.321027
+            }
+          }
+        },
+        "5m": {
+          "close": 0.0628,
+          "close_time": "2026-10-05T18:09:59.999000+00:00",
+          "ema13": 0.062381280166497965,
+          "ema21": 0.06216856706595769,
+          "ema50": 0.0618154182770887,
+          "vs_ema13_pct": 0.6712267404331174,
+          "vs_ema21_pct": 1.0156787647564558,
+          "rsi14": 73.16169650538465,
+          "macd": {
+            "line": 0.00033960148932767054,
+            "signal": 0.0002344120474214036,
+            "hist": 0.00010518944190626695,
+            "hist_slope": -1.4425112342508707e-05
+          },
+          "structure": {
+            "latest_high": {
+              "kind": "HIGH",
+              "index": 583,
+              "confirmed_index": 585,
+              "price": 0.0618,
+              "time": "2026-10-05T16:54:59.999000+00:00",
+              "confirmed_at": "2026-10-05T17:04:59.999000+00:00",
+              "label": "LH",
+              "previous_same_side_price": 0.0623
+            },
+            "latest_low": {
+              "kind": "LOW",
+              "index": 581,
+              "confirmed_index": 583,
+              "price": 0.0611,
+              "time": "2026-10-05T16:44:59.999000+00:00",
+              "confirmed_at": "2026-10-05T16:54:59.999000+00:00",
+              "label": "HL",
+              "previous_same_side_price": 0.0609
+            },
+            "latest_points": [
+              {
+                "kind": "LOW",
+                "index": 545,
+                "confirmed_index": 547,
+                "price": 0.0609,
+                "time": "2026-10-05T13:44:59.999000+00:00",
+                "confirmed_at": "2026-10-05T13:54:59.999000+00:00",
+                "label": "LL",
+                "previous_same_side_price": 0.0612
+              },
+              {
+                "kind": "HIGH",
+                "index": 555,
+                "confirmed_index": 557,
+                "price": 0.0619,
+                "time": "2026-10-05T14:34:59.999000+00:00",
+                "confirmed_at": "2026-10-05T14:44:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0614
+              },
+              {
+                "kind": "LOW",
+                "index": 556,
+                "confirmed_index": 558,
+                "price": 0.0609,
+                "time": "2026-10-05T14:39:59.999000+00:00",
+                "confirmed_at": "2026-10-05T14:49:59.999000+00:00",
+                "label": "LL",
+                "previous_same_side_price": 0.0609
+              },
+              {
+                "kind": "HIGH",
+                "index": 572,
+                "confirmed_index": 574,
+                "price": 0.0623,
+                "time": "2026-10-05T15:59:59.999000+00:00",
+                "confirmed_at": "2026-10-05T16:09:59.999000+00:00",
+                "label": "HH",
+                "previous_same_side_price": 0.0619
+              },
+              {
+                "kind": "LOW",
+                "index": 581,
+                "confirmed_index": 583,
+                "price": 0.0611,
+                "time": "2026-10-05T16:44:59.999000+00:00",
+                "confirmed_at": "2026-10-05T16:54:59.999000+00:00",
+                "label": "HL",
+                "previous_same_side_price": 0.0609
+              },
+              {
+                "kind": "HIGH",
+                "index": 583,
+                "confirmed_index": 585,
+                "price": 0.0618,
+                "time": "2026-10-05T16:54:59.999000+00:00",
+                "confirmed_at": "2026-10-05T17:04:59.999000+00:00",
+                "label": "LH",
+                "previous_same_side_price": 0.0623
+              }
+            ],
+            "bias": "BULLISH",
+            "last_event": {
+              "direction": "BULLISH",
+              "kind": "BOS",
+              "level": 0.0618,
+              "pivot_index": 583,
+              "pivot_confirmed_at": "2026-10-05T17:04:59.999000+00:00",
+              "event_index": 591,
+              "event_at": "2026-10-05T17:34:59.999000+00:00",
+              "close": 0.0624,
+              "break_pct": 0.970874
+            }
+          }
+        }
+      },
+      "flow": {
+        "rvol_1h_vs_prior3h": 1.1372185821556597,
+        "taker_buy_ratio_1h": 0.4364316870724152
+      },
+      "rs_vs_btc_pp": {
+        "5m": -0.02331979746561519,
+        "15m": -0.03515368756441539,
+        "1h": 1.7513732520282987,
+        "4h": 3.5429360549193434
+      },
+      "snr": {
+        "support": {
+          "zone_id": "15m:SUPPORT:ROLE_REVERSAL:397:0.06218625",
+          "direction": "SUPPORT",
+          "top": 0.06231925,
+          "bottom": 0.06214825,
+          "base_price": 0.06218625,
+          "timeframe": "15m",
+          "method": "ROLE_REVERSAL",
+          "origin_index": 397,
+          "available_index": 397,
+          "origin_at": "2026-10-05T17:44:59.999000+00:00",
+          "available_at": "2026-10-05T17:44:59.999000+00:00",
+          "state": "ACTIVE",
+          "mitigated_at": null,
+          "role_reversed_from": "15m:RESISTANCE:DONCHIAN+PIVOT:325:0.06218625",
+          "touch_episodes": 1,
+          "sweep_episodes": 0,
+          "traded_quote_volume": 13822.9864,
+          "duration_bars": 1,
+          "last_touch_at": "2026-10-05T17:59:59.999000+00:00",
+          "strength_score": 34.275,
+          "role_reversal": true,
+          "accepted_retest": true,
+          "maturity_pass": true,
+          "maturity_reason": "MATURE",
+          "minimum_maturity_age_bars": 1,
+          "minimum_maturity_touch_episodes": 1
+        },
+        "resistance": {
+          "zone_id": "5m:RESISTANCE:ROLE_REVERSAL:276:0.0638",
+          "direction": "RESISTANCE",
+          "top": 0.0638704,
+          "bottom": 0.0635536,
+          "base_price": 0.0638,
+          "timeframe": "5m",
+          "method": "ROLE_REVERSAL",
+          "origin_index": 276,
+          "available_index": 276,
+          "origin_at": "2026-10-04T15:19:59.999000+00:00",
+          "available_at": "2026-10-04T15:19:59.999000+00:00",
+          "state": "ACTIVE",
+          "mitigated_at": null,
+          "role_reversed_from": "5m:SUPPORT:PIVOT:273:0.0638",
+          "touch_episodes": 1,
+          "sweep_episodes": 0,
+          "traded_quote_volume": 16673.0982,
+          "duration_bars": 322,
+          "last_touch_at": "2026-10-04T15:24:59.999000+00:00",
+          "strength_score": 25.021,
+          "role_reversal": true,
+          "accepted_retest": true,
+          "maturity_pass": true,
+          "maturity_reason": "MATURE",
+          "minimum_maturity_age_bars": 1,
+          "minimum_maturity_touch_episodes": 1
+        },
+        "inside_active_resistance": false,
+        "room_pct": 1.3614,
+        "structural_invalid": 0.06205175,
+        "support_maturity_gate_pass": true
+      }
+    }
+  },
+  "diagnostics": {
+    "canonical_stop_inside_decision_support": false,
+    "canonical_stop_vs_snr_structural_pct": -1.5338004165877717,
+    "decision_5m_latest_high_label": "LH",
+    "decision_5m_latest_low_label": "HL",
+    "decision_15m_latest_high_label": "HH",
+    "decision_15m_latest_low_label": "LL",
+    "admission_inside_active_resistance": false,
+    "decision_inside_active_resistance": false,
+    "decision_rvol": 1.1372185821556597,
+    "decision_taker_buy_ratio": 0.4364316870724152,
+    "decision_15m_macd_hist": 0.00010903376576249402,
+    "decision_15m_macd_hist_slope": 4.945976073786218e-05,
+    "decision_5m_macd_hist": 0.00012959791622976059,
+    "admission_5m_macd_line": 0.00033960148932767054,
+    "admission_15m_macd_hist": 0.00010903376576249402,
+    "decision_rs_1h_pp": 1.9623088287154644,
+    "admission_rs_1h_pp": 1.7513732520282987
+  }
+}

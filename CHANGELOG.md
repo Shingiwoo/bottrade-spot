@@ -1,3 +1,750 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 49
+
+- Added sourced taxonomy evidence for AGPUB, CYPHB, AT, A, GENIUS, GRAM, OPG, and CHIP.
+- AGPUB/CYPHB are explicit tokenized-security exclusions; AT maps to ORACLE; A to L1; GENIUS to on-chain trading; GRAM preserves TON identity; OPG maps to AI infrastructure; CHIP maps to GPU-backed RWA/DeFi credit.
+- Source cumulative preview: 393 T2 proposals / 393 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 97.03703703703704%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 353 PASS / 1 SKIP; bash syntax PASS.
+- Batch 49 cutover is fail-closed on exact Batch 48 state 385/385; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 48
+
+- Added sourced taxonomy evidence for 1000SATS, ACT, BARD, MEGA, XPL, ESP, ORDI, and ZKC.
+- 1000SATS keeps SATS multiplier semantics; ACT remains MEME-only because AI-compute is not inferred from naming; ORDI is classified from direct BRC-20/Bitcoin evidence.
+- Source cumulative preview: 385 T2 proposals / 385 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 95.06172839506173%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 348 PASS / 1 SKIP; bash syntax PASS.
+- Batch 48 cutover is fail-closed on exact Batch 47 state 377/377; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 47
+
+- Added sourced taxonomy evidence for 1000CAT, 1000CHEEMS, BANANAS31, MUBARAK, TST, GIGGLE, MARSCOIN, and BROCCOLI714.
+- 1000CAT/1000CHEEMS retain underlying CAT/CHEEMS identity instead of treating Binance multiplier units as separate projects.
+- Seven meme/community assets map to MEME_MEME_INFRA; Marscoin maps to PAYMENTS with L1_L2_SCALING secondary based on its independent PoW blockchain/currency design.
+- Source cumulative preview: 377 T2 proposals / 377 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 93.08641975308643%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 343 PASS / 1 SKIP; bash syntax PASS.
+- Batch 47 cutover is fail-closed on exact Batch 46 state 369/369; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 46
+
+- Added official Binance bStocks eligibility evidence for ADBEB, AMCB, FWDIB, HPEB, PDDB, SHAZB, WENB, and ZMB.
+- All eight are proposed/reviewed as TOKENIZED_SECURITY_NON_CRYPTO_ROTATION exclusions; none contribute to crypto sector breadth.
+- Source cumulative preview: 369 T2 proposals / 369 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 91.11111111111111%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 338 PASS / 1 SKIP; bash syntax PASS.
+- Batch 46 cutover is fail-closed on exact Batch 45 state 361/361; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 45
+
+- Added first-party taxonomy evidence for NOM, OPN, ZBT, ROBO, RE, T, KGST, and U.
+- NOM uses current Nomina identity; OPN uses current Opinion prediction-market identity; ROBO uses current Fabric Protocol identity.
+- KGST and U are proposed/reviewed as explicit fiat-backed stablecoin exclusions so stable settlement assets cannot contaminate directional sector breadth.
+- Source cumulative preview: 361 T2 proposals / 361 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 89.13580246913581%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 333 PASS / 1 SKIP; bash syntax PASS.
+- Batch 45 cutover is fail-closed on exact Batch 44 state 353/353; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 44
+
+- Added first-party taxonomy evidence for AVA, FF, G, HOLO, HYPER, C, EPIC, and USTC.
+- EPIC uses its current official crypto-travel identity instead of stale historical sector framing.
+- USTC is proposed/reviewed as an explicit exclusion: depegged historical fiat-denominated asset, not forced into a rotation sector.
+- Source cumulative preview: 353 T2 proposals / 353 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 87.1604938271605%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 328 PASS / 1 SKIP; bash syntax PASS.
+- Batch 44 cutover is fail-closed on exact Batch 43 state 345/345; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 43
+
+- Added first-party taxonomy evidence for MIRA, MET, FORM, TURTLE, PEOPLE, TUT, ALLO, and LA.
+- PEOPLE is explicitly proposed/reviewed as an exclusion because the official ConstitutionDAO project is wound down and no active protocol sector remains; no generic OTHER bucket is used.
+- Source cumulative preview: 345 T2 proposals / 345 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 85.18518518518519%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 323 PASS / 1 SKIP; bash syntax PASS.
+- Batch 43 cutover is fail-closed on exact Batch 42 state 337/337; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 42
+
+- Added first-party taxonomy evidence for AI, BB, BANK, EDEN, BMT, WIF, PNUT, and NEIRO.
+- Source cumulative preview: 337 T2 proposals / 337 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 83.20987654320989%; canonical classification remains null.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 318 PASS / 1 SKIP; bash syntax PASS.
+- Batch 42 cutover is fail-closed on exact Batch 41 state 329/329; production remains Batch 37 at 297/297.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 41
+
+- Added documented taxonomy evidence for HOME, F, STO, MMT, MITO, ADX, BEL, and PEPE.
+- Expected source cumulative state: 329 T2 proposals / 329 T3 reviews; proposal-evidence coverage 81.23456790123457%.
+- ADX uses current official heyAura identity rather than stale AdEx-only sector framing.
+- Batch 41 cutover is fail-closed on exact Batch 40 runtime/source dependency 321/321; active production remains Batch 37 at 297/297.
+- Capital Rotation / taxonomy authority remains research-only with no READY/PAPER/Telegram/BE/LIVE or scheduler mutation.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 40
+
+- Added first-party evidence for BABY, TRUMP, ME, MEME, TURBO, LUNC, GUN, and 1MBABYDOGE.
+- Source cumulative preview: 321 T2 proposals / 321 T3 reviews; rejects 0; ambiguous 0; unreviewed 0.
+- Proposal-evidence coverage increases to 79.25925925925927%; canonical classification remains null.
+- Batch 40 cutover is fail-closed on exact Batch 39 runtime/source dependency 313/313; active production remains Batch 37 at 297/297 because root privilege is unavailable.
+- Validation: targeted 18 PASS; full Capital Rotation + Global Taxonomy suite 308 PASS / 1 SKIP; bash syntax PASS.
+- No READY/PAPER/Telegram/BE/LIVE or scheduler authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 39
+
+- Added first-party evidence for ARK, PROM, STRAX, HEI, TREE, DOLO, RARE, and NEXO.
+- Proposed research sectors: ARK L1/L2 + Web3 Infra; PROM L1/L2 + Web3 Infra; STRAX L1/L2 + Web3 Infra + Staking/Restaking; HEI Interoperability + L1/L2 + Web3 Infra; TREE DeFi + Staking/Restaking; DOLO DeFi + DEX/Trading; RARE Social/Consumer; NEXO Exchange Ecosystem + Payments.
+- All 8 symbols are present in frozen T1, still pending classification, and absent from active production T2 at preparation time.
+- Source preview: 313 accepted evidence rows, 313 proposals, 0 rejects, 0 ambiguous, and 77.28395061728395% proposal-evidence coverage.
+- T3 preview: 313 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Runtime remains Batch 37 at 297/297 because SentinelX root privilege is unavailable; Batch 39 is fail-closed on Batch 38 runtime state 305/305.
+- Validation: targeted Batch 39 regression 19 PASS; full Capital Rotation + Global Taxonomy suite 303 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview 313/313 PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — FPI inactive-event Live filter production acceptance
+
+- Deployed presentation SHA `d286801223f5b675e6860313fd2c7b71cc8a60ba`.
+- Live Alert now projects Focused Position events only when their `focused_position_id` remains ACTIVE in the current Focused Position registry.
+- Production acceptance: 0 active Focused positions, 0 Focused rows visible in Live, 17 historical events retained, 17 inactive events suppressed.
+- Registry failure policy is fail-closed for Focused presentation only; independent Custom Signal rows are not coupled to this filter.
+- Health, Focused Positions API, and Live/custom-signal feed returned HTTP 200; source/runtime parity 2/2 PASS; fresh-rotation-web active.
+- No event-history deletion, BS/READY/PAPER/BE mutation, Telegram delivery change, or LIVE-order authority change.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_FPI_LIVE_ACTIVE_FILTER-d2868012-20261007T003936Z/deploy.receipt.txt`.
+
+## 2026-10-07 — Focused Position inactive-event Live filter
+
+- Fixed Live Alert accumulation of historical Focused Position events after the owning manual position was stopped.
+- Focused event history remains durable; Live projection now filters by the current ACTIVE Focused Position registry.
+- Added fail-closed Focused presentation when the registry is unavailable, without suppressing independent Custom Signal rows.
+- Added audit metadata for stored events, suppressed inactive events, active position count, and filter status.
+- No Focused observer logic, BS/READY/PAPER/BE, Telegram delivery, or LIVE-order authority changes.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 25
+
+- Added official-source evidence for KAIA, BEAMX, SYN, XNO, TFUEL, POWR, GNO, and SXT.
+- Proposed research sectors: KAIA L1/L2; BEAMX L1/L2 + Gaming; SYN Interoperability + DeFi; XNO Payments; TFUEL DePIN + AI/Data/Compute + Web3 Infra; POWR DePIN + Web3 Infra; GNO L1/L2 + Staking/Restaking; SXT AI/Data/Compute + Web3 Infra + L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 201 accepted evidence rows, 201 proposals, 0 rejects, 0 ambiguous, and 49.629629629629626% proposal-evidence coverage.
+- T3 preview: 201 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 25 cutover is fail-closed on exact Batch 24 runtime state 193/193 before mutation.
+- Validation: targeted Batch 25 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 260 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 193/193, post 201/201.
+- Candidates were selected from live T1-minus-T2 after Batch 24 runtime validation.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 24
+
+- Added official-source evidence for POL, ZRO, XAI, SLP, STEEM, VELODROME, BNSOL, and QI.
+- Proposed research sectors: POL L1/L2 + Web3 Infra; ZRO Interoperability + Web3 Infra; XAI Gaming + L1/L2; SLP Gaming; STEEM Social/Consumer + L1/L2; VELODROME DEX + DeFi; BNSOL Staking/Restaking + DeFi; QI DeFi + Staking/Restaking.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 193 accepted evidence rows, 193 proposals, 0 rejects, 0 ambiguous, and 47.654320987654316% proposal-evidence coverage.
+- T3 preview: 193 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 24 cutover is fail-closed on exact Batch 23 runtime state 185/185 before mutation.
+- Validation: targeted Batch 24 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 256 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 185/185, post 193/193.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 23
+
+- Added official-source evidence for GLMR, XTZ, XRP, UNI, STG, TAO, LUNA, and SUN.
+- Proposed research sectors: GLMR L1/L2 + Interoperability; XTZ L1/L2; XRP Payments; UNI DEX + DeFi; STG Interoperability + DeFi; TAO AI/Data/Compute; LUNA L1/L2; SUN DEX + DeFi.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- A stale pre-Batch22 unresolved candidate set was detected before regression/PR and replaced; no runtime mutation occurred from the stale draft.
+- Runtime preview: 185 accepted evidence rows, 185 proposals, 0 rejects, 0 ambiguous, and 45.67901234567901% proposal-evidence coverage.
+- T3 preview: 185 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 23 cutover is fail-closed on exact Batch 22 runtime state 177/177 before mutation.
+- Validation: targeted Batch 23 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 252 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 177/177, post 185/185.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 22
+
+- Added official-source evidence for SOL, DYM, SCR, SAGA, RENDER, NMR, QKC, and DOGE.
+- Proposed research sectors: SOL L1/L2; DYM L1/L2 + Web3 Infra; SCR L1/L2; SAGA L1/L2 + Web3 Infra; RENDER DePIN + AI/Data/Compute; NMR AI/Data/Compute; QKC L1/L2 + Web3 Infra; DOGE Payments + Meme/Meme Infra.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 177 accepted evidence rows, 177 proposals, 0 rejects, 0 ambiguous, and 43.7037037037037% proposal-evidence coverage.
+- T3 preview: 177 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 22 cutover is fail-closed on exact Batch 21 runtime state 169/169 before mutation.
+- Validation: targeted Batch 22 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 248 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 169/169, post 177/177.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 21
+
+- Added official-source evidence for AAVE, FIDA, TRB, UMA, ORCA, RAY, KAITO, and WOO.
+- Proposed research sectors: AAVE DeFi; FIDA Web3 Infra; TRB Oracle; UMA Oracle + DeFi; ORCA/RAY/WOO DEX + DeFi; KAITO AI/Data/Compute + Web3 Infra.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 169 accepted evidence rows, 169 proposals, 0 rejects, 0 ambiguous, and 41.7283950617284% proposal-evidence coverage.
+- T3 preview: 169 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 21 cutover is fail-closed on exact Batch 20 runtime state 161/161 before mutation.
+- Validation: targeted Batch 21 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 244 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Fixed a pre-merge count-boundary transform defect found during audit: previous lock 161/161 and post-batch acceptance 169/169 are now section-locked by regression tests.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 20
+
+- Added official-source evidence for AUDIO, BAT, CYBER, DUSK, HOT, PHA, REQ, and RIF.
+- Proposed research sectors: AUDIO Social/Consumer; BAT Social/Consumer + Payments; CYBER L1/L2 + Social/Consumer + AI/Data/Compute; DUSK Privacy + RWA + L1/L2; HOT DePIN + Web3 Infra; PHA DePIN + AI/Data/Compute + Privacy; REQ Payments + Web3 Infra; RIF BTC Ecosystem + Web3 Infra + DeFi.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 161 accepted evidence rows, 161 proposals, 0 rejects, 0 ambiguous, 39.75308641975309% proposal-evidence coverage.
+- T3 preview: 161 reviewed symbols, 0 rejects, 0 unreviewed proposals, 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 20 cutover is fail-closed on exact Batch 19 runtime state 153/153 before mutation.
+- Validation: targeted Batch 20 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 240 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 19
+
+- Added official-source evidence for DCR, FLUX, JASMY, MAGIC, RVN, WAXP, ZEN, and LPT.
+- Proposed research sectors: DCR L1/L2; FLUX DePIN + Web3 Infra + AI/Data/Compute; JASMY Web3 Infra; MAGIC Gaming; RVN Web3 Infra + RWA; WAXP Gaming + Social/Consumer + Interoperability; ZEN Privacy + L1/L2; LPT DePIN + AI/Data/Compute + Web3 Infra.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime-based source preview: 153 accepted evidence rows, 153 proposals, 0 rejects, 0 ambiguous, and 37.77777777777778% proposal-evidence coverage.
+- T3 preview: 153 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 19 cutover is fail-closed on exact Batch 18 runtime state 145/145 before mutation.
+- Validation: targeted Batch 19 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 236 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 18
+
+- Added official-source evidence for KSM, IOST, ONT, QTUM, SKL, XEC, MINA, and ROSE.
+- Proposed research sectors: KSM Interoperability + L1/L2; IOST L1/L2 + RWA; ONT L1/L2 + Web3 Infra; QTUM L1/L2; SKL L1/L2 + Web3 Infra + Interoperability; XEC Payments + L1/L2; MINA L1/L2; ROSE Privacy + L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime-based source preview: 145 accepted evidence rows, 145 proposals, 0 rejects, 0 ambiguous, and 35.80246913580247% proposal-evidence coverage.
+- T3 preview: 145 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 18 cutover is fail-closed on exact Batch 17 runtime state 137/137 before mutation.
+- Validation: targeted Batch 18 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 232 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Taker-flow continuous cycle natural runtime closeout
+
+- Root activation installed and enabled `spot-v4-taker-flow-forward-cycle-v1.timer` from exact source SHA `aac790f7af4f5c4e38436ab9dca62410ee7b2ff7`.
+- Runtime parity passed for the cycle script, service unit, and timer unit; timer is active/enabled and the oneshot service exits 0/SUCCESS.
+- The first natural cycle demonstrated the expected asynchronous A2 lag with one `A2_EXACT_OUTCOME_MISSING`; the existing A2 owner then ingested that exact identity without any ownership change.
+- The next natural 5-minute cycle completed cleanly with 215 causal snapshots, zero remaining missing identities, 215/215 exact evaluator joins, and zero exclusions.
+- Final flow counts at acceptance: 81 BUY_AGGRESSION, 86 MIXED_UNCALIBRATED, 26 SELL_AGGRESSION, 6 TURNING_BUY_AGGRESSION, and 16 TURNING_SELL_AGGRESSION.
+- Review gate remains unmet: TURNING_BUY has 5 mature-complete 6H rows versus 30 required; control has 176. Promotion remains unauthorized.
+- Natural runtime receipt SHA256: `b3470c96764d1176c42786919d6fcb0cdfc1e9595ba66c18b936ebbdaaff16be`.
+- The taker-flow collection-gap/continuous-cycle operational repair is closed; no READY/PAPER/Telegram/BE/LIVE authority changed.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 17
+
+- Added official-source evidence for DOT, ONE, QNT, VET, NEO, ZIL, LSK, and MOVR.
+- Proposed research sectors: DOT Interoperability + L1/L2; ONE L1/L2; QNT Interoperability + Web3 Infra; VET/NEO/ZIL/LSK/MOVR L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime-based source preview: 137 accepted evidence rows, 137 proposals, 0 rejects, 0 ambiguous, and 33.827160493827165% proposal-evidence coverage.
+- T3 preview: 137 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 17 cutover is fail-closed on exact Batch 16 runtime state 129/129 before mutation.
+- Validation: targeted Batch 17 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 228 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Taker-flow continuous cycle manual runtime acceptance
+
+- Manual runtime acceptance from exact merged SHA `aac790f7af4f5c4e38436ab9dca62410ee7b2ff7` passed.
+- The cycle collected 3 new causal snapshots, taking the cohort from 211 to 214 rows with zero remaining missing identities.
+- After the existing A2 fast-path ingested one missing exact outcome, evaluator coverage reached 214/214 with zero exclusions.
+- Final flow counts: 81 BUY_AGGRESSION, 85 MIXED_UNCALIBRATED, 26 SELL_AGGRESSION, 6 TURNING_BUY_AGGRESSION, 16 TURNING_SELL_AGGRESSION.
+- Review gate remains unmet: TURNING_BUY has 5 mature-complete 6H rows versus 30 required; control has 176. No promotion is authorized.
+- Source unit/timer validation and targeted CI passed, but SentinelX sudo policy denied installation under `/etc/systemd/system`; automatic systemd activation remains pending root.
+- Manual runtime receipt SHA256: `e35f10dbd168b776ae2dc2ca018c108530551634a42d7ced298e70d22e67c5fd`.
+
+## 2026-10-07 — Taker-flow continuous forward cycle V1
+
+- Closed the historical taker-flow collection gap: incremental backfill advanced causal snapshots from 2 to 211 with zero collection errors and zero remaining missing identities at the checkpoint.
+- Final evaluator joined all 211 causal rows exactly; 181 rows were 6H mature-complete.
+- Flow states: 79 BUY_AGGRESSION, 84 MIXED_UNCALIBRATED, 26 SELL_AGGRESSION, 6 TURNING_BUY_AGGRESSION, 16 TURNING_SELL_AGGRESSION.
+- Primary review arm remains insufficient: TURNING_BUY has 5 mature-complete 6H rows versus the frozen 30-row minimum; control has 176. No promotion is authorized.
+- Added `SPOT_V4_TAKER_FLOW_FORWARD_CYCLE_V1@1.0.0`: one bounded 5-minute research timer runs incremental causal collection followed by evaluation.
+- Existing hourly A2 scheduler remains the sole market-path outcome owner; the continuous cycle does not duplicate A2 ingestion.
+- Cycle bounds: max 20 new READY anchors, 180-second collector budget, 20% CPU quota, 256 MB memory cap, nonblocking overlap lock.
+- No READY/PAPER/Telegram/BE/LIVE authority change.
+
+## 2026-10-07 — Taker-flow incremental causal collector V1
+
+- Runtime audit found 208 Canonical READY rows after the taker-flow activation watermark but only 2 Causal Snapshot V1.1 / evaluator rows; the cohort was under-collected rather than merely immature.
+- Added opt-in incremental causal collection with activation cutoff, exact identity preservation, already-collected exclusion, same-signal identity-drift fail-closed behavior, selection order, and bounded runtime support.
+- Existing validated snapshots are preserved and successful missing snapshots are merged atomically; snapshot schema remains `SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1@1.1.0`.
+- Added collector metadata `SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_COLLECTOR_V1@1.0.0` and collector-specific regression coverage.
+- Latest Binance Spot kline contract and Library `SOP-ANALISIS-CRYPTO-v2.1.md` were rechecked; no new endpoint or canonical flow authority is introduced.
+- No scheduler, READY/PAPER/Telegram/BE/LIVE mutation or threshold promotion is included in this source tranche.
+
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 16
+
+- Added official-source evidence for APT, AR, NEAR, OSMO, RLC, RUNE, TRX, and XLM.
+- Proposed research sectors: APT L1/L2; AR Storage + Web3 Infra; NEAR L1/L2; OSMO DEX + DeFi; RLC DePIN + AI/Data/Compute + Web3 Infra; RUNE DEX + Interoperability + DeFi; TRX L1/L2 + Payments; XLM Payments + L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime-based source preview: 129 accepted evidence rows, 129 proposals, 0 rejects, 0 ambiguous, and 31.851851851851855% proposal-evidence coverage.
+- T3 preview: 129 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 16 cutover is fail-closed on exact Batch 15 runtime state 121/121 before mutation.
+- Validation: targeted Batch 16 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 224 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 15 final safety label fix
+
+- Corrected the Batch 15 cutover FINAL SAFETY label from `BATCH=14` to `BATCH=15`.
+- Added a regression assertion that Batch 15 cutover contains two `echo "BATCH=15"` labels and no `echo "BATCH=14"`.
+- Runtime T2/T3 state, proposal/review counts, canonical registry, READY, PAPER, Telegram, BE, and LIVE behavior are unchanged.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 15
+
+- Added official-source evidence for ARB, OP, AIXBT, ARKM, ENA, BONK, CATI, and ACE.
+- Proposed research sectors: ARB L1/L2; OP L1/L2 + Web3 Infra; AIXBT AI/Data/Compute; ARKM AI/Data/Compute + Web3 Infra; ENA DeFi; BONK Meme + Social/Consumer; CATI Gaming + Social/Consumer; ACE L1/L2 + Gaming + Social/Consumer.
+- JUP was explicitly excluded from this batch candidate set because JUPUSDT is not present in the frozen 405-symbol T1 active universe.
+- Runtime-based source preview: 121 accepted evidence rows, 121 proposals, 0 rejects, 0 ambiguous, and 29.876543209876544% proposal-evidence coverage.
+- T3 preview: 121 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 15 cutover is fail-closed on exact Batch 14 runtime state 113/113 before mutation.
+- Validation: targeted Batch 15 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 220 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 14
+
+- Added official-source evidence for CFG, CGPT, CHR, CTSI, C98, BTTC, DGB, and GRT.
+- Proposed research sectors: CFG RWA; CGPT AI/Data/Compute + Web3 Infra; CHR Web3 Infra; CTSI L1/L2 + Web3 Infra; C98 DeFi; BTTC L1/L2 + Interoperability; DGB Payments + L1/L2; GRT Web3 Infra.
+- Runtime-based source preview: 113 accepted evidence rows, 113 proposals, 0 rejects, 0 ambiguous, and 27.901234567901234% proposal-evidence coverage.
+- T3 preview: 113 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 14 cutover is fail-closed on exact Batch 13 runtime state 105/105 before mutation.
+- Validation: targeted Batch 14 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 216 PASS / 1 SKIP; cutover bash syntax PASS; runtime-based source preview PASS.
+- BTC/ETH are deliberately deferred from this proposal batch because the current framework does not yet expose the newer BTC_CORE / L1_SMART_CONTRACT anchor semantics from the handoff.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 13
+
+- Added official-source evidence for AERO, HBAR, IOTA, LTC, DASH, HIVE, BNT, and BCH.
+- Proposed research sectors: AERO/BNT DEX + DeFi; HBAR/IOTA L1/L2; LTC/BCH Payments; DASH Payments + Privacy; HIVE Social/Consumer + L1/L2.
+- Source-cumulative T2 now previews 105 accepted evidence rows, 105 proposals, 0 rejects, 0 ambiguous, and 25.925925925925924% proposal-evidence coverage.
+- T3 previews 105 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- The 25% milestone is research-only: canonical resolution remains 8.148148148148149%, canonical classification remains null, and no T1 mutation occurs.
+- Added a fail-closed Batch 12 dependency lock: Batch 13 cutover requires production T2/T3 to be exactly 97/97 before any mutation.
+- Validation: targeted Batch 13 regression 17 PASS; source-cumulative preview PASS; full Capital Rotation + Batch 13 suite 212 PASS / 1 SKIP; cutover bash syntax PASS.
+- At preparation time production remained Batch 11 (89/89), so Batch 13 runtime cutover is correctly blocked until Batch 12 is applied.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 12
+
+- Added official-source evidence for HYPE, LINEA, METIS, MANTA, EUL, MORPHO, CETUS, and ETC.
+- Proposed research sectors: HYPE DEX/Trading/Perps + L1/L2; LINEA/METIS/ETC L1/L2; MANTA L1/L2 + Privacy; EUL/MORPHO DeFi; CETUS DEX + DeFi.
+- Starting from deployed Batch 11, T2 now previews 97 accepted evidence rows, 97 proposals, 0 rejects, 0 ambiguous, and 23.950617283950617% proposal-evidence coverage.
+- T3 previews 97 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 12 regression 17 PASS; runtime preview PASS; full Capital Rotation + Batch 12 suite 208 PASS / 1 SKIP; cutover bash syntax PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 11
+
+- Added official-source evidence for MAV, AEVO, YFI, LISTA, ARPA, RSR, PIXEL, and ALICE.
+- Proposed research sectors: MAV DEX + DeFi; AEVO DEX/Derivatives + L1/L2; YFI DeFi; LISTA DeFi + Staking; ARPA Infrastructure; RSR DeFi + Staking; PIXEL Gaming; ALICE Gaming + Social/Consumer.
+- Starting from Batch 10, T2 now previews 89 accepted evidence rows, 89 proposals, 0 rejects, 0 ambiguous, and 21.975308641975307% proposal-evidence coverage.
+- T3 previews 89 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 11 regression 17 PASS; runtime preview PASS; full Capital Rotation + Batch 11 suite 204 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 10
+
+- Added official-source evidence for DIA, BICO, SUPER, RPL, SUSHI, CKB, JOE, and SPELL.
+- Proposed research sectors: DIA Oracle; BICO Infrastructure; SUPER Gaming + AI/Data/Compute + DeFi; RPL Staking; SUSHI/JOE DEX + DeFi; CKB L1/L2; SPELL DeFi + Staking.
+- Starting from Batch 09, T2 now previews 81 accepted evidence rows, 81 proposals, 0 rejects, 0 ambiguous, reaching exactly 20.0% proposal-evidence coverage of the frozen 405-symbol active universe.
+- T3 previews 81 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- The 20% milestone is research-only: canonical resolution remains 8.148148148148149%, canonical classification remains null, and no T1 mutation occurs.
+- Validation: targeted Batch 10 regression 17 PASS; runtime preview PASS; full Capital Rotation + Batch 10 suite 200 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 09
+
+- Added official-source evidence for STRK, ZK, MASK, YGG, ILV, ENJ, RONIN, and ALT.
+- Proposed research sectors: STRK/ZK L1-L2 scaling; MASK Social/Consumer + Privacy; YGG AI/Data/Compute + Gaming; ILV Gaming; ENJ/RONIN Gaming + L1/L2; ALT L1/L2 + Infrastructure.
+- YGG uses its current 2026 official positioning around AI/human-feedback/data evaluation rather than historical gaming-only classification.
+- Starting from Batch 08, T2 now previews 73 accepted evidence rows, 73 proposals, 0 rejects, 0 ambiguous, and 18.02469135802469% proposal-evidence coverage.
+- T3 previews 73 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 09 regression 17 PASS; runtime preview PASS; full Capital Rotation + Batch 09 suite 196 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 08
+
+- Added official-source evidence for ONDO, POLYX, COTI, ACH, ZRX, DODO, XVS, and ID.
+- Proposed research sectors: ONDO/POLYX RWA; COTI Privacy + L1/L2; ACH Payments; ZRX/DODO DEX + DeFi; XVS DeFi + Staking; ID Infrastructure + Social/Consumer.
+- Starting from Batch 07, T2 now previews 65 accepted evidence rows, 65 proposals, 0 rejects, 0 ambiguous, and 16.049382716049383% proposal-evidence coverage.
+- T3 previews 65 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 08 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 08 suite 192 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 07
+
+- Added official-source evidence for AXL, ANKR, GLM, CVX, GNS, INJ, KNC, and LQTY.
+- Proposed research sectors: AXL Interoperability; ANKR Infrastructure; GLM AI/Data/Compute; CVX DeFi + Staking; GNS DEX/Perps + DeFi; INJ L1/L2 + DEX/Perps; KNC DEX/Perps + DeFi; LQTY DeFi.
+- Starting from Batch 06, T2 now previews 57 accepted evidence rows, 57 proposals, 0 rejects, 0 ambiguous, and 14.074074074074074% proposal-evidence coverage.
+- T3 previews 57 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 07 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 07 suite 185 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 06
+
+- Added official-source evidence for API3, BAND, CELR, 1INCH, COW, JTO, ETHFI, and IOTX.
+- Proposed research sectors: API3/BAND Oracle; CELR Interoperability + L1/L2; 1INCH/COW DEX + DeFi; JTO Staking; ETHFI Staking + DeFi; IOTX DePIN + L1/L2.
+- Starting from Batch 05, T2 now previews 49 accepted evidence rows, 49 proposals, 0 rejects, 0 ambiguous, and 12.098765432098766% proposal-evidence coverage.
+- T3 previews 49 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 06 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 06 suite 178 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — FastAPI lifespan migration V1 production closeout
+
+- Exact-SHA production cutover succeeded at 11938a12ccb51c7bf0016b6d041530f945fd418e.
+- Removed deprecated FastAPI on_event startup/shutdown wiring from production and activated lifespan context management.
+- Root acceptance passed: natural Focused observer cycle, WOF-4 demand continuity, HTTP health, zero FastAPI deprecation warning, and 52/52 runtime-source parity.
+- Independent post-cutover verification confirmed fresh-rotation-web active/success, canonical timers unchanged, MI inactive/disabled, and BE timers disabled.
+- READY/PAPER/canonical Telegram/BE/LIVE authority remained unchanged.
+- FastAPI on_event deprecation maintenance debt is now resolved.
+
+## 2026-10-06 — FastAPI lifespan migration V1
+
+- Replaced deprecated FastAPI @app.on_event startup/shutdown wiring for the Focused observer with an async lifespan context manager.
+- Preserved the existing observer start/stop functions, thread idempotency, stop event, join timeout, WOF-4 demand writer and WOF-5/WOF-6 semantics.
+- Added lifecycle regression for single startup, guaranteed cleanup, duplicate-start protection and shutdown join.
+- Added exact-SHA cutover helper with natural post-restart observer/demand acceptance and zero-deprecation-warning gate.
+- Real Uvicorn startup/health/SIGTERM/shutdown acceptance passed with FASTAPI_ON_EVENT_DEPRECATION_WARNING=0.
+- Relevant Focused/WOF-6/lifespan regression: 172/172 PASS with no prior FastAPI on_event warnings.
+- No trading authority, scheduler, collector, BE/LIVE, or Python dependency change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 05
+
+- Added official-source evidence for FET, THETA, ICP, ENS, CHZ, MANA, SAND, and APE.
+- Proposed research sectors: FET AI/Data/Compute; THETA AI/Data/Compute + DePIN; ICP/ENS Infrastructure; CHZ Social/Consumer + L1/L2; MANA Gaming + Social/Consumer; SAND Gaming; APE Gaming + Social/Consumer.
+- Starting from Batch 04, T2 now previews 41 accepted evidence rows, 41 proposals, 0 rejects, 0 ambiguous, and 10.123456790123457% proposal-evidence coverage.
+- T3 previews 41 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 05 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 05 suite 171 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 04
+
+- Added official-source evidence for GMX, SNX, PENDLE, PYTH, IMX, STX, ZEC, and SSV.
+- Proposed research sectors: GMX DEX/Perps + DeFi; SNX DEX/Perps; PENDLE DeFi; PYTH Oracle; IMX Gaming + L1/L2; STX BTC Ecosystem + L1/L2; ZEC Privacy + Payments; SSV Staking + Infrastructure.
+- Starting from Batch 03, T2 now previews 33 accepted evidence rows, 33 proposals, 0 rejects, 0 ambiguous, and 8.148148148148149% proposal-evidence coverage.
+- T3 previews 33 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; the matching percentage is coincidental because the 33 reviewed pending symbols are separate from the 33 legacy T1 classifications. Canonical classification remains null and no T1 mutation occurs.
+- Batch 04 cutover fixes inherited batch section labels and adds exact cumulative 33-row acceptance checks to prevent partial merges from passing.
+- Validation: targeted Batch 04 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 04 suite 164 PASS / 1 SKIP.
+- Validation: targeted Batch 05 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 05 suite 171 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — WOF-6 Focused WATCH_ONLY production closeout
+
+- Exact-SHA production cutover succeeded at f6e56065bfb8d35ff87b3a2492cb9cc547f27202 after the prior safe rollback attempt.
+- Final receipt: PASS_WOF6_FOCUSED_WATCH_ONLY_EXACT_SHA_CUTOVER with 52/52 runtime-source parity.
+- Natural observer cycle, WOF-4 demand contract, WOF-5 event-store contract and HTTP/UI acceptance all passed.
+- Four strict legacy false WATCH stale rows were removed after backup; holder event semantics were preserved.
+- Unified BS / Signal Dev / Custom Signal timers remained active/enabled; MI stayed inactive/disabled; BE timers remained disabled.
+- READY/PAPER/canonical Telegram/BE/LIVE authority remained unchanged.
+- FastAPI on_event deprecation warning is recorded as separate maintenance debt and is not part of WOF-6 acceptance.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 03
+
+- Added official-source evidence for TIA, ATOM, AXS, GALA, CAKE, CRV, COMP, and LDO.
+- Proposed research sectors: TIA Infrastructure/Web3 Infra; ATOM Interoperability; AXS/GALA Gaming; CAKE/CRV DEX + DeFi; COMP DeFi; LDO Staking/Restaking.
+- Starting from Batch 02, T2 now previews 25 accepted evidence rows, 25 proposals, 0 rejects, 0 ambiguous, and 6.172839506172839% proposal-evidence coverage.
+- T3 previews 25 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 03 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 03 suite 157 PASS / 1 SKIP.
+- Validation: targeted Batch 05 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 05 suite 171 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — WOF-6 stop-state polling hotfix after safe rollback
+
+- Root attempt at exact SHA 720c9c0e261ad1d99fe4214f9fa9fc7dc4e0cc14 passed provenance/regression/stage/release gates but stopped safely at Step 7 and auto-rolled back to d51134543f40412f78ae17d17d005283f91a7573.
+- Replaced the one-shot fresh-rotation-web inactive assertion with bounded ActiveState polling and explicit timeout diagnostics.
+- SERVICE_STOPPED is now armed before systemctl stop so rollback can reliably restore service availability if stop handling fails.
+- Legacy WATCH event migration logic, exact-SHA parity, WOF-4/WOF-5 runtime gates, READY/PAPER/Telegram/BE/LIVE safety boundaries remain unchanged.
+- Retry validation: WOF-6 contract 11/11 PASS; full Focused + WOF-6 regression 163/163 PASS.
+- Production remains on the pre-WOF-6 presentation until a new merged exact-SHA retry succeeds.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 02
+
+- Added official-source evidence for SUI, SEI, KAVA, FLOW, DYDX, EIGEN, FIL, and LINK.
+- Proposed research sectors: SUI L1; SEI L1 + Trading/Perps; KAVA L1 + Interoperability; FLOW L1 + Social/Consumer; DYDX Trading/Perps + L1; EIGEN Restaking; FIL Storage; LINK Oracle.
+- Starting from Batch 01, T2 now previews 17 accepted evidence rows, 17 proposals, 0 rejects, 0 ambiguous, and 4.197530864197531% proposal-evidence coverage.
+- T3 previews 17 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 02 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 02 suite 150 PASS / 1 SKIP.
+- Validation: targeted Batch 05 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 05 suite 171 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
+## 2026-10-06 — WOF-6 exact-SHA production cutover preparation
+
+- Added root-only exact-SHA WOF-6 cutover helper with Git provenance, immutable release parity, rollback, final Focused regression, natural observer acceptance and deployment receipt.
+- WOF-6 deploy scope is limited to spot_v4_web changes from WOF-4 and WOF-5 relative to the current production presentation; no unrelated presentation commit is included.
+- Added strict migration for legacy false WATCH-only FOCUSED_DATA_STALE rows identified by WATCH ONLY + null holder truth + WATCH_ONLY_HAS_NO_POSITION_TRUTH.
+- Added runtime acceptance for SPOT_FOCUSED_POSITIONS / CURRENT_MONITORED demand output and separated WATCH material event taxonomy.
+- Market Intelligence runtime remains intentionally unchanged; BE timers, READY, PAPER, canonical Telegram and LIVE order authority remain unchanged.
+- Source validation: WOF-6 contract 9/9 PASS; full Focused + WOF-6 regression 161/161 PASS.
+- Root cutover remains pending; WOF-6 is not complete until exact merged SHA receipt and post-deploy closeout are verified.
+
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 01
+
+- Added the first bounded source-backed Global Taxonomy V2 evidence batch for ADA, ALGO, ASTR, AVAX, BNB, CELO, CFX, EGLD, and ETH using official project documentation.
+- T2 preview: 9 evidence rows accepted, 0 rejected, 9 proposals, 0 ambiguous, proposal-evidence coverage 2.2222222222222223%; canonical resolution remains 8.148148148148149% and canonical classification remains null.
+- Added Review Batch 01: all 9 non-ambiguous proposals accepted for research review only; T3 review coverage for the current proposal set is 100%, with canonical_write=false and taxonomy_confidence=null.
+- Added deterministic idempotent merge helpers for evidence and review JSONL inputs.
+- Added an exact-SHA research-only batch cutover that rebuilds T2/T3 together, preserves canonical coverage, stores batch provenance, and has rollback.
+- Validation: Batch 01 targeted regression 22 PASS; full research preview PASS; full Capital Rotation + Batch 01 suite 143 PASS / 1 SKIP.
+- No Capital Rotation scoring, canonical taxonomy mutation, READY, PAPER, Telegram, BE, LIVE, Web, or scheduler authority change.
+
+## 2026-10-06 — Global Taxonomy V2 T3 review layer
+
+- Added a review-only T3 layer for ambiguous and multi-sector T2 proposals.
+- Review actions are explicit: ACCEPT_PROPOSAL, SELECT_PRIMARY, ACCEPT_EXCLUSION, REJECT_PROPOSAL, and NEED_MORE_EVIDENCE.
+- Selected sectors/exclusions must already exist in T2 evidence; T3 cannot invent new classifications during review.
+- Ambiguous proposals cannot use generic ACCEPT_PROPOSAL and require explicit reviewed selection.
+- All accepted reviews remain canonical_write=false and taxonomy_confidence=null; T4/T5 remain responsible for canonical PRIMARY/SECONDARY and exclusion semantics.
+- Current runtime baseline correctly emits 0 reviews because T2 currently has 0 proposals.
+- Added a research-only exact-SHA cutover preserving review_input.jsonl with no Web/Paper/scheduler changes.
+- Validation: T3 targeted regression 16 PASS, runtime preview PASS, and full Capital Rotation + T3 suite 134 PASS / 1 SKIP.
+- No Capital Rotation scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or execution authority change.
+
+## 2026-10-06 — WOF-5 WATCH_ONLY Live Alert and UI semantics
+
+- Separated WATCH_ONLY material-event taxonomy from existing-holder FPI-8 events.
+- WATCH_ONLY now emits only IGNITION READY, IGNITION ACTIVE, SETUP DEGRADED, and WATCH DATA STALE material events; WATCHING/SETUP BUILDING remain non-material.
+- Stale compact observer transport no longer synthesizes holder-style FOCUSED_DATA_STALE for WATCH_ONLY; root UI renders WATCH ONLY · OBSERVER STALE instead.
+- WATCH_ONLY compact UI now reflects WOF-3 state semantics and may display current price without creating P/L/MFE/MAE holder truth.
+- Preserved ACTIVE_MANUAL_POSITION event behavior and all authority boundaries.
+- Bumped browser asset cache-buster to wof5v1.
+- Validation: targeted WOF-5 47/47 PASS; full Focused Position regression 152/152 PASS.
+
+## 2026-10-06 — Global Taxonomy V2 T2 proposal evidence layer
+
+- Added the Section 26.4 sector framework and a strict evidence schema for proposal-only taxonomy research.
+- Added a T2 proposal engine that accepts explicit documented evidence and produces CLASSIFICATION, EXCLUSION, or AMBIGUOUS_REVIEW_REQUIRED proposals without mutating the canonical T1 registry.
+- Generic OTHER, unknown sectors, ticker-name heuristics, price-behavior sector identity, and unsourced model guesses are prohibited.
+- Conflicting primary-sector evidence or simultaneous classification/exclusion evidence is surfaced as ambiguous review rather than auto-resolved.
+- Current runtime baseline has no evidence bundle rows, so T2 correctly emits 0 proposals and SOURCE_GAP=NO_EVIDENCE_BUNDLE_ROWS while canonical resolution remains 8.148148148148149% and canonical classification coverage remains null.
+- Added a research-only exact-SHA cutover that preserves evidence_input.jsonl byte-for-byte and does not restart Web, touch Paper, or add a scheduler.
+- Validation: T2 targeted regression 17 PASS; empty-evidence runtime preview PASS; full Capital Rotation + T2 suite 124 PASS / 1 SKIP.
+- No Capital Rotation scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or execution authority change.
+
+## 2026-10-06 — WOF-4 Focused → MI demand continuity
+
+- Wired the existing registry-driven SPOT_V4_FOCUSED_POSITION_DEMAND_V1 writer into the Focused observer cycle.
+- Active WATCH_ONLY and ACTIVE_MANUAL_POSITION symbols are exported as SPOT_FOCUSED_POSITIONS / CURRENT_MONITORED / priority 20 before per-symbol evidence evaluation.
+- Demand therefore survives temporary evidence-adapter failure and remains independent of discovery ranking.
+- Coordinated MI Dynamic Consumer Universe source wiring is implemented in Shingiwoo/market-intelligence; legacy standalone MI runtime remains disabled.
+- No new collector, Binance endpoint, scheduler, READY/PAPER/Telegram/BE/LIVE mutation, or production cutover.
+
+## 2026-10-06 — Global Taxonomy V2 T1 universe-resolution baseline
+
+- Added the Global Taxonomy V2 schema and deterministic T1 registry builder for the current active universe.
+- T1 freezes every active symbol as CLASSIFIED, EXCLUDED, or PENDING_CLASSIFICATION; unresolved symbols are never assigned to a generic OTHER bucket.
+- Current runtime preview: 405 active, 33 legacy-classified, 0 explicitly excluded, 372 pending, universe-resolution coverage 8.148148148148149%.
+- Canonical taxonomy-classification coverage remains null/PENDING_ELIGIBILITY_RESOLUTION until the eligible-rotation denominator is fully resolved.
+- Legacy classifications carry forward with null V2 confidence and LEGACY_CARRIED_FORWARD review status; no confidence is fabricated.
+- CLI emits latest.json, registry.jsonl, pending_review.jsonl, input provenance hashes, and a deterministic registry SHA256.
+- Added an exact-SHA research-only T1 cutover with rollback; it does not restart Web/Paper, add a scheduler, or change trading authority.
+- Validation: targeted T1 regression 18 PASS; full Capital Rotation + T1 suite 115 PASS / 1 SKIP.
+- No Capital Rotation scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or execution authority change.
+
+## 2026-10-06 — Capital Rotation Historical Replay V2
+
+- Split Historical Replay presentation into causal Snapshot T0 and independent Outcome After T0 evaluation sections.
+- Replay scoring continues to read no future outcome; post-T0 outcomes are projected only from mature validation detection rows and are explicitly barred from feedback into score.
+- Outcome panel exposes only produced fields: +5/+10/+20 hit/time, MFE72, MAE72, and validation entry price.
+- Unsupported +3%, MFE 1H/6H/24H, and Top20/10/5 rank outcomes remain explicit unavailable rather than fabricated.
+- Asset version bumped to v4 and root cutover predeploy regression includes Replay UI V2.
+- Validation: targeted replay/UI regression 25 PASS, runtime preview PASS, full Capital Rotation regression 107 PASS / 1 SKIP.
+- No READY, PAPER, Telegram, BE, LIVE, scheduler, or scoring authority change.
+
+## 2026-10-06 — Capital Rotation Candidate Detail V2
+
+- Reorganized Candidate Detail into Rotation Context, Live Confirmation, Structure, and Downstream Authority sections using existing producer fields only.
+- Preserved null semantics: missing live metrics remain unavailable instead of becoming zero/down.
+- Labeled historical `latest_close` as Memory Close with its source timestamp; the UI does not misrepresent it as current spot price.
+- Added Sonar/Micro/Major-Mover states, context age, flow evidence, price persistence, structure evidence, and downstream hint where available.
+- Fundamental Capital Attractor remains deferred until its evidence producer/contract exists.
+- Validation: targeted Detail/UI regression 20 PASS / 1 SKIP, runtime preview PASS, full Capital Rotation regression 102 PASS / 1 SKIP.
+- Root cutover predeploy testset now includes the Candidate Detail V2 regression.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or browser market-fetch authority change.
+
+## 2026-10-06 — Capital Rotation cutover predeploy testset V2
+
+- Expanded the exact-SHA Capital Rotation root cutover TEST_RELS to include deploy guard regression, UI Correctness V2 regression, and Infrastructure taxonomy regression.
+- Expanded predeploy regression now passes 97 tests with 1 skip before any APP or presentation mutation.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or authority change.
+
+## 2026-10-06 — Capital Rotation taxonomy V1.2 Infrastructure expansion
+
+- Added the explicitly approved Infrastructure / Web3 Infra membership: QNT, GTC, ZRO, SYN, GRT, FLUX, VTHO, and AR.
+- Current frozen-memory measurement moves classified active symbols from 25 to 33 of 405 and global taxonomy coverage from about 6.17% to about 8.15%.
+- Taxonomy remains non-exhaustive; unclassified symbols stay explicit and promotion remains blocked by NON_EXHAUSTIVE_TAXONOMY. Validation: isolated shadow/UI preview PASS, targeted regression 15 PASS / 1 SKIP, full Capital Rotation regression 96 PASS / 1 SKIP.
+- No other sector membership was invented. Multi-horizon breadth, ALT excess strength, and capital-flow state remain deferred until their causal metric/data contract is explicitly defined.
+- No scoring authority, READY, PAPER, Telegram, BE, LIVE, scheduler, or browser market-fetch change.
+
+## 2026-10-06 — Capital Rotation UI V2 asset regex hotfix
+
+- Fixed the Capital Rotation root cutover asset-discovery regex; the prior pattern was double-escaped and returned an empty asset list during Step 11.
+- Added an executable regression test that applies the exact regex to the current Capital Rotation HTML and requires both served v2 JS/CSS references to be discovered; regex runtime reproduction PASS and full Capital Rotation regression 93 PASS / 1 SKIP.
+- The failed operator cutover auto-rolled back APP and presentation as designed; production stayed on the prior release.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or browser market-fetch authority change.
+
+## 2026-10-06 — Capital Rotation UI Correctness V2 cutover acceptance fix
+
+- Fixed the Capital Rotation root cutover HTTP acceptance so it no longer hard-codes the previous `capital-rotation.js?v=1` cache-buster.
+- HTTP acceptance now discovers the served Capital Rotation JS/CSS asset references from the exact-SHA HTML, verifies both assets return HTTP 200, and checks the UI Correctness V2 contract (null-safe formatter, evidence coverage, and distinct member coverage).
+- The failed root attempt auto-rolled back APP and presentation as designed; production remained on the previous release with Web, Unified BS, and Paper active and BE timers disabled.
+- Preview reproduction of the corrected Step 11 passed against real shadow data with 25 candidates and authority NONE; full Capital Rotation regression is 92 PASS / 1 SKIP.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or browser market-fetch authority change.
+
+## 2026-10-06 — Capital Rotation UI Correctness V2
+
+- Fixed Capital Rotation presentation semantics so null/missing live evidence renders as unavailable instead of numeric zero or a bearish/down arrow.
+- Added visible component evidence coverage for ROTATION_POTENTIAL and IGNITION_NOW using existing causal producer metadata, including missing-component tooltip detail.
+- Separated sector member coverage from global taxonomy coverage; current live taxonomy remains partial at about 6.17%.
+- Tightened the Top Rotation Candidates table and added consistent internal padding/alignment for Candidate Detail and Historical Replay.
+- Validation: JS syntax PASS, 27 PASS / 1 SKIP targeted UI regression, 91 PASS / 1 SKIP full Capital Rotation regression, isolated real-runtime HTTP acceptance PASS, and null-vs-real-zero semantic check PASS.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or market-fetch authority change.
+
+## 2026-10-06 — Spot V4 P0 entry-quality repair activated in canonical PAPER runtime
+
+- Operator explicitly chose direct PAPER activation after S9 isolated forward preflight so integration/runtime errors become visible in the real canonical scheduler instead of remaining shadow-only.
+- Deployed the 8 P0 source modules from exact Git SHA `bc1a1b3e6241fb1b59949bc994bb67fa19a6c3d0` as a versioned runtime overlay; source hash parity 8/8 PASS and runtime Python compile PASS.
+- Runtime safety manifest remains `4.0.0-rc1.1-paper` with `live_order_enabled=false`; no BE/live-order implementation change.
+- Manual Unified BS acceptance PASS with zero global errors, zero retroactive READY, and READY feed unchanged at 2423.
+- Signal Dev PAPER acceptance PASS (`PASS_WITH_BLOCKED_ROWS`): 698 signals, 0 new admissions, 0 duplicate open symbols, 0 duplicate-owner reconciliation, 0 lifecycle errors, `execution_effect=PAPER_ONLY`, `live_order_change=false`.
+- Custom Signal acceptance PASS with no file-count change or duplicate/replay evidence.
+- First automatic Unified BS scheduler cycle completed successfully. Natural runtime controls included ADXUSDT FAST and MEMEUSDT MEDIUM as qualified candidates; ADAUSDT/SKYUSDT remained fail-closed on missing Lane evidence.
+- Unified BS, Signal Dev PAPER and Custom Signal timers are active/enabled. Backup, rollback script and immutable deployment receipt were recorded.
+
+## 2026-10-06 — P0 Spot V4 S9 merged forward-validation preflight
+
+- PR #865 merged at exact SHA `9969c237326b4827dd7ad9bba9e00f576632f59c` using expected-head protection.
+- Reran the S8 regression gate from the merged exact SHA: 329 pytest PASS, 13 known-main baseline deselects, 0 PR-unique failures, Signal Dev 24/24 PASS, Phase9C consumer 4/4 PASS.
+- Ran one isolated non-live natural-snapshot preflight against 73 current Unified Opportunities and 4 Phase5 entryable candidates; production READY/PAPER/Telegram/BE/live-order state was not mutated.
+- Merged Phase6 result: ADXUSDT MEDIUM remained qualified; MEMEUSDT, SCRUSDT and WINUSDT waited on attributable active resistance. No all-WAIT collapse, identity drift, or global pipeline error was observed.
+- Forward validation remains `ACTIVE_COLLECTING` because the current natural snapshot did not contain a healthy FAST entryable control outside active/role-reversal resistance; runtime cutover remains blocked.
+- Added durable S9 evidence and forward-validation handoff documentation.
+
+## 2026-10-06 — P0 Spot V4 S8 production-readiness closeout
+
+- Completed differential regression for PR #865 against exact current main `2e6124ca895cfecdd05fd8029d28528562cfd299`.
+- Clean S8 gate: 324 pytest PASS with 13 exact-main baseline failures explicitly deselected; Signal Dev self-runner 24/24 PASS; Phase9C consumer self-runner 4/4 PASS; effective clean assertions 352 with zero PR-unique regression failures.
+- All 13 deselected failures reproduce identically on current main and are existing repository debt, not PR #865 regressions.
+- Runtime-Python import probe passes for all 8 changed source modules; static source-diff scan found no newly added order/network/Telegram action path; no scripts or systemd units changed.
+- S7 causal evidence remains 23/23 future-leak free with source feature parity PASS.
+- Final S8 decision: PR review/merge READY; canonical runtime cutover BLOCKED pending reviewed merged exact SHA, forward validation, exact-SHA staging/parity, deployment receipt, and existing Spot V4 cutover gates.
+- Added durable S8 regression/readiness JSON and production-readiness closeout documentation with rollback/cutover checklist.
+- Runtime remains unchanged at `851e6ed825f59e2dd470e81956a220a84fe9269d`.
+
+## 2026-10-06 — P0 Spot V4 S7 full old-vs-new causal cohort replay
+
+- Replayed BS#900000793–815 (23 signals) against the current S2–S6 policy head using public Binance historical closed klines plus frozen signal identity; no historical MFE/MAE/terminal outcome is read until after each policy decision is complete.
+- Replay completed 23/23 with `FUTURE_LEAK_FREE=true` and source market/feature parity PASS.
+- Admission-cut result: 5 remain READY, 18 become WAIT. Breakdown: 5 WAIT_ACTIVE_RESISTANCE, 9 WAIT_EXECUTION_READINESS, 2 WAIT_INVALIDATION_AUTHORITY, 2 WAIT_SUPPORT_SAFE_INVALIDATION.
+- Estimated false-positive reduction: 16 historical INVALID/no-TP signals are blocked before admission. This is a forensic estimate, not a forward win-rate claim.
+- RLC #806 is blocked persistently by S2 because SWING has no causal 1H/4H structural invalidation candidate; the old 5M stop can no longer own invalidation.
+- NOM #812 remains READY at the original decision cut, then later revalidates to WAIT after a real 15M resistance rejection; historical MFE after admission was ~1.89% with no TP1, so it is retained as a bounded false-negative review rather than treated as a proven regression.
+- WIN #809 historical execution terminal remains EXECUTION_REJECTED; repaired entry policy preempts it earlier on active resistance while the execution validator remains unchanged.
+- ATOM #807 remains READY at both cuts and OPEN historically, serving as an anti-overfilter control.
+- Added reproducible replay script, 23 compact source forensic files, JSON/CSV/Markdown cohort report, SHA256 manifest, and focused S7 regression tests.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged; S7 is research/replay only and not deployed.
+
+## 2026-10-06 — P0 Spot V4 S6 momentum / flow fresh-entry timing guard
+
+- Added same-cut RS-slope telemetry to Unified Market Context using already-fetched Phase-2 candles; no per-symbol Binance request increase.
+- Added closed-candle 5M/15M RSI14, MACD(12,26,9), histogram slope, 1H spot rVol versus prior 3H, and Binance Spot kline taker-buy ratio/persistence to Phase 3.
+- Added `FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1`: two-timeframe cooling blocks fresh entry, convergent momentum+weak-flow+RS deterioration blocks, reload evidence can pass, and isolated/mixed warnings remain caution rather than hard WAIT.
+- OI/funding are explicitly not hard gates in S6 because same-cut decision impulse is not yet available on this canonical path; historical reservoir cannot substitute for immediate confirmation.
+- Frozen 23-signal summary-only classification: 14 MOMENTUM_FLOW_HEALTHY, 7 MIXED_CONFIRMATION_CAUTION, 2 WAIT_COOLING (RLC #806 and C98 #810). ATOM #807 OPEN remains caution/pass; NOM #812 remains healthy/pass.
+- Canonical READY now persists the accepted `momentum_flow_gate` for immutable auditability.
+- Validation: Phase2→Phase8 core/forensic 132/132 PASS; non-overlapping downstream Target/Exit runner/default-ladder regression 25/25 PASS with 3 known unrelated stale Target/Exit expectations deselected.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged; S6 is Git-only pending S7 causal replay.
+
+## 2026-10-06 — P0 Spot V4 S5 adaptive 15M/5M execution-readiness gate
+
+- Added a causal structure-only timing gate that keeps 1H as setup authority, 15M as primary entry structure, and 5M as execution precision.
+- Phase 3 now classifies NORMAL_RETEST, SHALLOW_ACCEPTANCE, REACCELERATION, or WAIT from closed 15M/5M structure and EMA13 acceptance only; momentum/flow inputs remain excluded for S6.
+- Phase 6 now fails closed when execution evidence is missing/noncausal or when 15M/5M structure is not entry-ready.
+- RLC #806 raw decision cut: 15M HH/HL but 5M LH/LL => WAIT_5M_BEARISH_STRUCTURE. PHA #803 => WAIT_15M_STRUCTURE_RESET. NOM #812 remains EXECUTION_READY_NORMAL_RETEST.
+- Frozen 23-signal structure-only reclassification: 7 WAIT_15M_STRUCTURE_RESET, 5 WAIT_5M_BEARISH_STRUCTURE, 4 WAIT_5M_RECLAIM_OR_HL, 7 EXECUTION_READY_NORMAL_RETEST.
+- Canonical READY now persists execution mode, active-resistance gate, and execution-readiness gate for immutable auditability.
+- Validation: S5 core/forensic 85/85 PASS; Phase7/8 regression 41 PASS with 3 known unrelated stale Target/Exit expectations deselected; Phase7 runner/default-ladder 10/10 PASS.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S5 is Git-only pending later replay/regression sessions.
+
+## 2026-10-06 — P0 Spot V4 S4 active-resistance entry gate
+
+- Separated frozen generation-birth S/R used for stop safety from current admission-time S/R used for entry gating.
+- Promoted current `inside_active_resistance` into canonical qualification behavior. Entries inside active resistance, including role-reversal resistance from broken support, now fail closed to WAIT.
+- Latest-bar resistance touch/wick rejection below the zone waits for reclaim rather than being treated as breakout.
+- Legitimate breakout acceptance remains possible only from causal role-reversal-support evidence: accepted retest/maturity or a shallow hold above the reversed level after a completed bar.
+- RLC #806 raw causal replay: decision cut 0.5629 remains clear; later admission 0.5573 is inside 5M ROLE_REVERSAL resistance with room 0% and is blocked deterministically.
+- Frozen 23-signal cohort contains 15 decision-time active-resistance conflicts; the new policy deterministically classifies them as WAIT unless causal accepted-breakout/reclaim evidence proves the exception during replay.
+- Validation: S4 core/raw replay 77/77 PASS; downstream Phase7/8 regression 41 PASS with 3 known unrelated stale Target/Exit expectations deselected.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S4 is Git-only.
+
+## 2026-10-06 — P0 Spot V4 S3 support-safe stop geometry
+
+- Added causal S/R geometry to Phase 3 using the existing ATR-normalized support/resistance engine and its existing invalidation buffer policy; no arbitrary fixed stop percentage was introduced.
+- Frozen S/R geometry is stored at generation birth and propagated through Entry Policy, preventing later market movement from widening or redefining the generation stop.
+- Qualification now validates the Lane-selected structural stop against buffered support/resistance geometry. A shallow LONG stop is reselected to the existing buffered structural invalidation only when that timeframe is Lane-legal; otherwise the candidate fails closed to WAIT_SUPPORT_SAFE_INVALIDATION.
+- RLC-like 0.5570 stop inside 0.55489–0.56438 support is no longer admissible under the same causal geometry. MEDIUM may use the existing 0.54956 buffered 15M invalidation when legal; SWING remains WAIT when the only buffered replacement is 15M.
+- NOM-like structurally safe geometry remains unchanged.
+- Validation: Phase3→Phase6 core 64/64 PASS; downstream Phase5→Phase8 regression 89 PASS / 3 known unrelated stale Target/Exit expectations deselected; Phase7 runner/default-ladder 10/10 PASS.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S3 is Git-only pending later replay/regression sessions.
+
+## 2026-10-06 — P0 Spot V4 S2 lane-aware invalidation implementation
+
+- Implemented lane-aware structural invalidation selection on PR #865 without runtime deployment.
+- Phase 5 now exports explicit causal 5M generation and 15M thesis candidates; 5M is no longer implicitly the final structural stop.
+- Phase 6 selects only Lane-legal causal anchors: FAST 5M/15M, MEDIUM 15M/1H, SWING 1H/4H; missing legal evidence fails closed with WAIT_INVALIDATION_AUTHORITY.
+- Phase 7 computes RR/targets from selected structural risk rather than micro generation risk; Phase 8 persists invalidation owner/provenance in the immutable plan.
+- Targeted S2 regression: 96 PASS across the changed Phase5→Phase8 path, plus 10/10 PASS for Phase7 runner/default-ladder fixtures updated to the new structural-risk contract.
+- Three unrelated pre-existing Target/Exit expectation failures and one unrelated Canonical READY runner fixture issue were not changed.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged pending later replay/regression sessions.
+
+## 2026-10-06 — P0 Spot V4 entry-quality forensic S1 authority trace
+
+- Refreshed PR #865 against current main and traced the active invalidation authority path from Unified Generation through Phase 5 Entry Policy, Phase 6 Qualification, Phase 7 Target/Exit, Phase 8 Canonical READY, and Signal Dev PAPER.
+- Verified byte parity for the five authority-path source files between the refreshed Git branch and the active runtime snapshot.
+- Confirmed the deterministic defect: Phase 5 freezes the 5M generation anchor as candidate invalidation before exact-generation Lane is available, while downstream canonical stages propagate it without lane-aware invalidation reselection.
+- Added regression fixtures freezing the 23-signal BS#900000793–815 cohort, RLC #806 bad-entry fixture, WIN #809 execution-rejection control, and NOM #812 positive entry-quality control.
+- Research/test/documentation only: no canonical behavior, READY, PAPER, Telegram, BE, LIVE order, runtime, or scheduler mutation.
+
+## 2026-10-06 — Capital Rotation V1 cutover staging dependency fix
+
+- Fixed the Capital Rotation root cutover predeploy regression to stage the complete exact-SHA Git tree instead of only Capital Rotation/test/web paths.
+- The prior root attempt failed safely before APP or presentation mutation because pytest could not import shared Spot V4 dependencies (screener_v33.config, Major-Mover, and Sonar modules) from the partial stage.
+- Added a regression guard requiring full exact-SHA staging; targeted source validation is 86 PASS / 1 SKIP.
+- Trading authority remains unchanged: research/shadow only, no READY/PAPER/Telegram/BE/LIVE mutation.
+
+## 2026-10-06 — Capital Rotation V1 shadow backend activation
+
+- Added Binance Spot Capital Rotation V1 as a research/shadow layer: resumable historical store, causal 4×30D memory, sector map, `ROTATION_POTENTIAL`, `IGNITION_NOW`, confidence/penalty state, causal replay, targeted fixture validation, and forward transition telemetry.
+- Historical store covered 604 discovered USDT symbols on 1H+1D with 1,208/1,208 tasks PASS and zero task failures; missing pre-listing/delisted archive periods remain explicit provenance gaps rather than synthesized history.
+- Primary replay covered 2026-01-01 through 2026-10-05 with no-lookahead PASS and no future-outcome feedback into scoring.
+- Targeted research depth covered 19 named fixtures on 5M+15M; fixture results remain explicitly outcome-selected case studies and are not holdout evidence.
+- Independent mature holdout remained not promotable: +5%/72h hit rate about 61%, +10% about 46%, +20% about 24%, with promotion blocked by non-exhaustive taxonomy, missing historical live-ignition Tier-B evidence, and insufficient forward-shadow history.
+- Deployed the shadow backend at exact runtime source SHA `66dcdae53a985991277a5a367ebf66f4fad1022b`; runtime Capital Rotation app blobs were 16/16 parity and the existing Canonical Signal Dev Paper timer naturally refreshed transition telemetry.
+- No new scheduler was added. READY, PAPER settlement, canonical Telegram, BE, and LIVE order authority remain unchanged; Capital Rotation has `DECISION_AUTHORITY=NONE` and `EXECUTION_EFFECT=NONE`.
+- Capital Rotation UI/API code passed isolated HTTP acceptance against real shadow data, but production presentation cutover was intentionally not forced because SentinelX exposes the presentation release tree read-only.
+
 ## 2026-10-06 — Telegram lifecycle semantics VNext production closeout
 
 - Closed production rollout for PR #835 at exact merge SHA `613481d775cc82382cacc448ae4098aa40b9bfe7`.
@@ -5231,3 +5978,215 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Edit modal supports normal fields and Advanced JSON while reusing strict Custom Plan validation and fresh-source checks.
 - Added server action `EDIT` with independent `ARMED + trigger_count=0` guard; edits preserve public signal identity and increment `edit_revision`.
 - No BS, Canonical READY, BE, Telegram-event, or LIVE-order authority changes.
+
+## 2026-10-07 — MEDIUM/SWING lane-native foundation repair (#875)
+
+- Added causal native HTF structure for MEDIUM/SWING qualification evidence with
+  explicit 1H/4H/D1 provenance and closed-candle boundaries.
+- Split execution invalidation from lane-native thesis invalidation; MEDIUM uses
+  1H/4H thesis authority and SWING uses 4H/D1 thesis authority without widening
+  the economic stop.
+- Added persistent parent-thesis / fresh-child lifecycle semantics so a failed
+  micro execution does not automatically terminate a healthy HTF thesis and a
+  stale generation cannot be reused for re-entry.
+- Added lane-aware entry timing, regime/remaining-move interpretation and
+  lane-native target/exit research sidecars; these sidecars remain non-authoritative
+  for Canonical READY unless explicitly promoted later.
+- Preserved #865 support-safe stop, resistance, execution-readiness,
+  momentum/flow and current-state revalidation gates.
+- S9 causal replay/regression passed with 216 targeted/core tests, zero healthy
+  control collapse and zero novel broad-regression failure/error versus main.
+- S10 deployment policy remains exact merged SHA to canonical PAPER only;
+  LIVE order execution stays disabled.
+
+
+## 2026-10-07 — PR #916 S2 Parent Thesis Lifecycle promotion
+
+- Promoted `SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1` to schema `1.1.0`.
+- Parent Thesis becomes the canonical MEDIUM/SWING parent-state authority, while the consumer admission gate remains explicitly disconnected until PR #916 S4.
+- Exact `opportunity_id + generation_id + market_context_id` evidence is required; missing or mismatched evidence fails closed.
+- Thesis-timeframe closed-bar cutoff is now checked against the evaluation cutoff to prevent future evidence from preserving eligibility.
+- Existing child-failure vs thesis-failure separation, fresh-generation re-entry, stale-generation rejection, and FAST isolation are preserved.
+- No READY/PAPER/Telegram/BE/runtime deployment change in S2; LIVE remains disabled.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 26 source preparation
+
+- Added eight official-source T2/T3 research proposals: AGLD, BOME, GMT, DEXE, GAS, EDU, FLOKI and BLUR.
+- Expected source-cumulative proposal/review count is 209/209, crossing the 50% proposal-evidence milestone only.
+- Added a fail-closed frozen-T1 membership / pending-status / T2-absence guard before runtime mutation.
+- Kept canonical taxonomy coverage, T4/T5 and all trading authority unchanged.
+- SentinelX recovered; frozen-T1 preflight, cutover syntax, 18 targeted tests, 227 broad CR/taxonomy tests (+1 skip), and 209/209 runtime source preview all passed. Cutover remains pending merge/exact SHA.
+
+## 2026-10-07 — PR #916 S3 Lane Entry Timing promotion
+
+- Promoted `SPOT_V4_LANE_ENTRY_TIMING_V1` to schema `1.1.0`.
+- Lane Timing becomes the canonical MEDIUM/SWING timing-state authority while its downstream admission consumer remains explicitly disconnected until PR #916 S4.
+- Preserved timing policy: MEDIUM `4H -> 1H -> 15M primary -> optional 5M precision`; SWING `D1/4H -> 1H -> 15M primary -> optional 5M precision`.
+- Timing now requires an exact canonical active Parent Thesis for the same opportunity, generation, market context, lane, and thesis ID.
+- Final Qualification evidence identity is fail-closed across opportunity, generation, market context, symbol, side, and lane.
+- Explicit 5M opposition still blocks only the child execution attempt; it does not invalidate the Parent Thesis.
+- No Phase-7/READY/PAPER/Telegram/BE/runtime deployment change in S3; FAST and LIVE remain unchanged.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 27 Fan Token tranche
+
+- Added eight official Chiliz-source T2/T3 research proposals: ACM, ASR, ATM, BAR, CITY, JUV, OG and PSG.
+- Classified the tranche as SOCIAL_CONSUMER based on documented fan voting, rewards, experiences and community engagement use.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Validation passed: 18 targeted tests, 232 broad CR/taxonomy tests (+1 skip), cutover syntax, and 217/217 runtime source preview.
+- Proposal-evidence coverage reaches 53.58024691358024%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — PR #916 S4 Canonical MEDIUM/SWING admission integration
+
+- Connected canonical Parent Thesis and Lane Entry Timing to Phase-7/Phase-8 admission for MEDIUM/SWING.
+- Phase-7 Target/Exit policy remains RESEARCH_ONLY; it may materialize a MEDIUM/SWING plan only when the exact current Parent Thesis and Lane Timing dependencies are eligible.
+- Phase-8 independently revalidates the current Parent/Timing identity before first READY and rejects Phase7→Phase8 races.
+- Exact admission identity is opportunity_id + generation_id + market_context_id + lane + parent_thesis_id + lane_entry_timing_id.
+- FAST explicitly bypasses the new dependency and its immutable plan shape does not gain MEDIUM/SWING admission metadata.
+- Already-emitted Canonical READY remains immutable and is not retroactively revoked by later Parent/Timing changes.
+- Regime/Remaining Move, Lane-native Target/Exit policy, Strategy/Profile, PAPER settlement, Telegram, BE and LIVE execution remain unchanged.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 28 gaming/community tranche
+
+- Added eight official/first-party-source T2/T3 proposals: BIGTIME, NXPC, HMSTR, ANIME, NOT, PORTAL, DOGS and PENGU.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Validation passed: 18 targeted tests, 237 broad CR/taxonomy tests (+1 skip), cutover syntax, and 225/225 runtime source preview.
+- Proposal-evidence coverage reaches 55.55555555555556%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 29 AI/RWA/infra tranche
+
+- Added eight official-project-source T2/T3 proposals: IO, AWE, PLUME, HUMA, KERNEL, LAYER, SAHARA and GPS.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Updated LAYER to current project positioning: L1/L2 scaling primary, restaking/infrastructure secondary.
+- Hardened exact-SHA cutover acceptance so current batch symbols are explicitly verified; prevents a stale expected-symbol set inherited from older templates.
+- Validation passed: 19 targeted tests, 243 broad CR/taxonomy tests (+1 skip), cutover syntax, and 233/233 runtime source preview.
+- Proposal-evidence coverage reaches 57.53086419753086%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — PR #916 S5 re-entry lifecycle negative controls
+
+- Hardened SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1 from schema 1.0.0 to 1.1.0.
+- A current child whose generation_id equals execution_failed_generation_id is rejected even if an inconsistent producer accidentally marks the parent canonical-eligible.
+- fresh_generation_required=true receives an explicit fail-closed admission reason and cannot be bypassed by a malformed eligibility flag.
+- Terminal Parent Thesis / new_thesis_required=true now exposes an explicit terminal-new-thesis admission reason.
+- Fresh ALICE-style G2 re-entry remains valid when G1 failed, the same parent thesis survives, G2 is exact/current, and timing is open.
+- PHA WAIT_15M_RESET and RLC WAIT_5M_MICRO_EXECUTION remain blocked while preserving lane-timing dependency state/reason provenance.
+- FAST, Target/Exit policy, Regime/Room, Strategy/Profile, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 30 L1/storage/infra tranche
+
+- Added eight official-project-source T2/T3 proposals: BERA, INIT, WAL, WCT, SKY, SOLV, MANTRA and S.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained Batch29 current-symbol acceptance hardening in both live guard and final acceptance.
+- Validation passed: 19 targeted tests, 249 broad CR/taxonomy tests (+1 skip), cutover syntax, and 241/241 runtime source preview.
+- Proposal-evidence coverage reaches 59.50617283950618%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — PR #916 S6 full causal replay + regression
+
+- Added frozen replay SPOT_V4_PR916_S6_CAUSAL_REPLAY_REGRESSION_V1.
+- Replay binds the current PR #916 candidate source hashes to the existing #865 causal cohort, the #875 S9 frozen replay, and the PR #717 SWING forensic source.
+- MEDIUM healthy ATOM remains eligible; PHA/RLC remain timing waits; ALICE stale G1 is rejected while fresh G2 is admitted; LSK terminal parent is rejected; ACE child failure remains a re-entry lifecycle state.
+- FAST controls preserve #865 entry-quality decisions: SEI READY, NEIRO/PENGU WAIT_EXECUTION_READINESS, ACE WAIT_ACTIVE_RESISTANCE. Parent/Timing only bypasses for FAST and does not override those entry-quality gates.
+- future_leakage_count=0, healthy_control_collapse_count=0, all_wait_collapse=false.
+- Full executable regression: 191 PASS / 3 known pre-existing Phase-7 target-count failures / 0 skipped; novel S6 failures = 0.
+- S6 is validation-only: no runtime, READY, PAPER, Telegram, BE, or LIVE mutation.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 31 wallet/payments/storage/oracle tranche
+
+- Added eight official-project-source T2/T3 proposals: SFP, TWT, PUNDIX, JST, OGN, TLM, SC and WIN.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in both live guard and final acceptance.
+- Validation passed: 19 targeted tests, 255 broad CR/taxonomy tests (+1 skip), cutover syntax, and 249/249 runtime source preview.
+- Proposal-evidence coverage reaches 61.48148148148148%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 32 AI/DeFi/infra tranche
+
+- Added eight official-project-source T2/T3 proposals: VANA, VIRTUAL, SOPH, SIGN, SPK, RESOLV, REZ and THE.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 261 broad CR/taxonomy tests (+1 skip), cutover syntax, and 257/257 runtime source preview.
+- Proposal-evidence coverage reaches 63.456790123456784%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 33 AI/scaling/RWA tranche
+
+- Added eight official-project-source T2/T3 proposals: 0G, AIGENSYN, COOKIE, ERA, FOGO, LUMIA, OPEN and PARTI.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Reconciled onto latest main after PR #916 MEDIUM/SWING parent-timing movement, then reran taxonomy/Capital Rotation regression.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 267 broad CR/taxonomy tests (+1 skip), cutover syntax, and 265/265 runtime source preview.
+- Proposal-evidence coverage reaches 65.4320987654321%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 34 interoperability/staking/trading tranche
+
+- Added eight official/issuer-source T2/T3 proposals: W, MOVE, HEMI, MTL, WBETH, QUICK, HAEDAL and AUCTION.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 273 broad CR/taxonomy tests (+1 skip), cutover syntax, and 273/273 runtime source preview.
+- Proposal-evidence coverage reaches 67.4074074074074%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 35 fan/community/exchange tranche
+
+- Added eight official-project/issuer-source T2/T3 proposals: ALPINE, LAZIO, PORTO, SANTOS, TKO, CVC, MBL and IQ.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Fan-token classifications use conservative SOCIAL_CONSUMER primary; TKO is exchange-ecosystem primary, CVC is Web3 identity infrastructure, MBL/IQ are consumer/community ecosystems.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 279 broad CR/taxonomy tests (+1 skip), cutover syntax, and 281/281 runtime source preview.
+- Proposal-evidence coverage reaches 69.38271604938272%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 36 AI/infra/social/oracle tranche
+
+- Added eight official first-party T2/T3 proposals: KITE, TOWNS, ZKP, BREV, SHELL, PROVE, ENSO and RED.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 285 broad CR/taxonomy tests (+1 skip), cutover syntax, and 289/289 runtime source preview.
+- Proposal-evidence coverage reaches 71.35802469135803%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 37 perps/launchpad/AI/DePIN tranche
+
+- Added eight official first-party T2/T3 proposals: ASTER, AVNT, PUMP, WLFI, SOMI, SAPIEN, NEWT and 2Z.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 291 broad CR/taxonomy tests (+1 skip), cutover syntax, and 297/297 runtime source preview.
+- Proposal-evidence coverage reaches 73.33333333333333%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — PR #916 S7 canonical MEDIUM/SWING Parent/Timing PAPER cutover
+
+- Merged PR #916 and deployed exact merged SHA `61b4d212e365d2b9a74ad166236d87d002291165` to Spot V4 PAPER runtime.
+- Exact source/runtime parity passed 10/10 and Python compile passed.
+- Manual Unified BS acceptance passed with Parent Thesis 1.1.0 canonical authority, Lane Entry Timing 1.1.0 canonical authority, Phase7 1.4.0, and Phase8 2.5.0.
+- Existing READY registry remained immutable: 2450 existing rows, 0 rewritten/deleted, 0 new during controlled acceptance.
+- Signal Dev PAPER and Custom Signal acceptance passed; duplicate open symbol count remained 0.
+- All three Spot V4 timers were restored active+enabled and one natural Unified BS cycle completed successfully.
+- Natural closeout state contained no eligible MEDIUM/SWING Parent/Timing contexts yet; Phase7 remained 73 WAIT_FINAL_QUALIFICATION and Phase8 73 WAIT_TARGET_EXIT_PLAN. No threshold was weakened to manufacture a READY.
+- Final runtime receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR916_PARENT_TIMING_CANONICAL-61b4d212-20261007T025829Z/deploy.receipt.txt`.
+- BE and LIVE-order behavior remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 38 payments/infra/trading/meme tranche
+
+- Added eight official first-party T2/T3 proposals: AMP, RAD, BANANA, XVG, CTK, ONG, TNSR and SHIB.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 297 broad CR/taxonomy tests (+1 skip), cutover syntax, and 305/305 runtime source preview.
+- Proposal-evidence coverage reaches 75.30864197530865%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.

@@ -1,0 +1,443 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from screener_v33.spot_v4.lane_entry_timing_v1 import (
+    ENTRY_READY,
+    build_lane_entry_timing_registry,
+)
+
+
+NOW = datetime(2026, 10, 6, 14, 0, tzinfo=UTC)
+
+
+def _tf(*, high="HH", low="HL", bias="BULLISH", direction="BULLISH"):
+    return {
+        "status": "PASS",
+        "available": True,
+        "causal_boundary_verified": True,
+        "latest_close": 100.0,
+        "structure": {
+            "latest_high_label": high,
+            "latest_low_label": low,
+            "bias": bias,
+            "last_event": {
+                "direction": direction,
+                "kind": "BOS",
+            },
+        },
+    }
+
+
+def _execution(
+    *,
+    high5="HH",
+    low5="HL",
+    event5="BULLISH",
+    high15="HH",
+    low15="HL",
+    event15="BULLISH",
+    above5=True,
+    above15=True,
+    hold15=4,
+    breakout=False,
+):
+    return {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": True,
+        "state": "EXECUTION_READY_NORMAL_RETEST",
+        "causal_boundary_verified": True,
+        "latest_5m_high_label": high5,
+        "latest_5m_low_label": low5,
+        "latest_15m_high_label": high15,
+        "latest_15m_low_label": low15,
+        "last_5m_event_direction": event5,
+        "last_15m_event_direction": event15,
+        "close_5m_above_ema13": above5,
+        "close_15m_above_ema13": above15,
+        "ema13_hold_bars_15m": hold15,
+        "resistance_breakout_accepted": breakout,
+    }
+
+
+def _qualification(
+    *,
+    lane="MEDIUM",
+    generation_id="UG-2",
+    market_context_id="MC-2",
+    execution=None,
+    resistance_pass=True,
+    momentum_pass=True,
+    support_status="SAFE_OUTSIDE_BUFFERED_ZONE",
+):
+    return {
+        "opportunity_id": "UO-1",
+        "generation_id": generation_id,
+        "market_context_id": market_context_id,
+        "symbol": "TESTUSDT",
+        "side": "LONG",
+        "lane": lane,
+        "qualification_status": "QUALIFIED_RESEARCH_CANDIDATE",
+        "qualification_pass": True,
+        "execution_invalidation": {
+            "scope": "EXECUTION",
+            "timeframe": "15m",
+            "anchor": {"price": 97.0, "timeframe": "15m"},
+        },
+        "execution_invalidation_selection": {
+            "support_safe_status": support_status,
+        },
+        "active_resistance_gate": {
+            "gate_pass": resistance_pass,
+            "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT" if resistance_pass else "WAIT_INSIDE_ACTIVE_RESISTANCE",
+        },
+        "momentum_flow_gate": {
+            "gate_pass": momentum_pass,
+            "state": "MOMENTUM_FLOW_HEALTHY" if momentum_pass else "WAIT_COOLING",
+        },
+        "execution_readiness_gate": execution or _execution(),
+    }
+
+
+def _qualification_state(row=None, *, at=NOW):
+    return {
+        "model": "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1",
+        "schema_version": "1.8.0",
+        "evaluated_at": at.isoformat(),
+        "contexts": [row or _qualification()],
+    }
+
+
+def _evidence(
+    *,
+    generation_id="UG-2",
+    market_context_id="MC-2",
+    lane="MEDIUM",
+    side="LONG",
+    one_h=None,
+):
+    return {
+        "opportunity_id": "UO-1",
+        "generation_id": generation_id,
+        "market_context_id": market_context_id,
+        "symbol": "TESTUSDT",
+        "side": side,
+        "lane": lane,
+        "lane_structure_compatibility": {
+            "status": "PASS",
+            "compatible": True,
+        },
+        "native_htf_structure": {
+            "status": "PASS",
+            "complete": True,
+            "causal_boundary_verified": True,
+            "timeframes": {
+                "1h": one_h or _tf(),
+                "4h": _tf(),
+                "1d": _tf(),
+            },
+        },
+    }
+
+
+def _evidence_state(row=None, *, at=NOW):
+    return {
+        "model": "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1",
+        "schema_version": "1.5.0",
+        "evaluated_at": at.isoformat(),
+        "contexts": [row or _evidence()],
+    }
+
+
+def _parent(
+    *,
+    lane="MEDIUM",
+    generation_id="UG-2",
+    market_context_id="MC-2",
+    state="ACTIVE",
+    failed_generation_id="UG-1",
+    fresh_required=False,
+    stale_reuse=False,
+    canonical_parent_eligible=None,
+):
+    eligible = (
+        state == "ACTIVE"
+        and not fresh_required
+        and not stale_reuse
+        if canonical_parent_eligible is None
+        else canonical_parent_eligible
+    )
+    thesis_id = "TH-1"
+    return {
+        "opportunity_id": "UO-1",
+        "market_context_id": market_context_id,
+        "symbol": "TESTUSDT",
+        "lane": lane,
+        "thesis_id": thesis_id,
+        "thesis_state": state,
+        "generation_id": generation_id,
+        "execution_failed_generation_id": failed_generation_id,
+        "fresh_generation_required": fresh_required,
+        "stale_generation_reuse_blocked": stale_reuse,
+        "reentry_eligible": False,
+        "canonical_parent_eligible": eligible,
+        "canonical_identity": {
+            "opportunity_id": "UO-1",
+            "generation_id": generation_id,
+            "market_context_id": market_context_id,
+            "lane": lane,
+            "thesis_id": thesis_id,
+        },
+    }
+
+
+def _parent_state(row=None, *, at=NOW):
+    return {
+        "model": "SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1",
+        "schema_version": "1.1.0",
+        "evaluated_at": at.isoformat(),
+        "decision_authority": "CANONICAL_MEDIUM_SWING_PARENT_THESIS",
+        "canonical_dependency": "MEDIUM_SWING_PARENT_THESIS",
+        "shadow_only": False,
+        "contexts": [row or _parent()],
+    }
+
+
+def _build(*, q=None, e=None, p=None, at=NOW):
+    return build_lane_entry_timing_registry(
+        qualification_state=_qualification_state(q, at=at),
+        qualification_evidence_state=_evidence_state(e, at=at),
+        parent_thesis_state=_parent_state(p, at=at),
+        evaluated_at=at + timedelta(seconds=5),
+    )
+
+
+def test_medium_uses_4h_1h_then_15m_primary_with_5m_precision():
+    row = _build()["contexts"][0]
+
+    assert row["timing_status"] == ENTRY_READY
+    assert row["entry_window_open"] is True
+    assert row["setup_authority"]["timeframe"] == "4h"
+    assert row["thesis_authority"]["timeframe"] == "1h"
+    assert row["entry_structure_authority"]["timeframe"] == "15m"
+    assert row["entry_structure_authority"]["accepted"] is True
+    assert row["execution_precision_authority"]["timeframe"] == "5m"
+    assert row["execution_precision_authority"]["required"] is False
+    assert row["execution_precision_authority"]["precision_confirmed"] is True
+    assert row["entry_timing_mode"] == "15M_PRIMARY_WITH_5M_PRECISION"
+
+
+def test_medium_allows_optional_5m_when_15m_is_accepted_and_micro_is_not_bearish():
+    execution = _execution(
+        high5="LH",
+        low5="HL",
+        event5="",
+        above5=False,
+    )
+    q = _qualification(execution=execution)
+    row = _build(q=q)["contexts"][0]
+
+    assert row["timing_status"] == ENTRY_READY
+    assert row["entry_window_open"] is True
+    assert row["entry_timing_mode"] == "15M_PRIMARY_5M_OPTIONAL"
+    assert row["execution_precision_authority"]["precision_confirmed"] is False
+    assert row["execution_precision_authority"]["explicit_micro_opposition"] is False
+
+
+def test_medium_explicit_5m_lh_ll_blocks_child_execution_not_parent():
+    execution = _execution(
+        high5="LH",
+        low5="LL",
+        event5="BEARISH",
+        above5=False,
+    )
+    q = _qualification(execution=execution)
+    row = _build(q=q)["contexts"][0]
+
+    assert row["timing_status"] == "WAIT_5M_MICRO_EXECUTION"
+    assert row["entry_window_open"] is False
+    assert row["parent_thesis_state"] == "ACTIVE"
+    assert row["reason_codes"] == [
+        "5M_EXPLICIT_BEARISH_STRUCTURE_BLOCKS_CHILD_NOT_PARENT"
+    ]
+
+
+def test_medium_15m_ll_requires_reset_even_when_parent_is_healthy():
+    q = _qualification(
+        execution=_execution(low15="LL", event15="BEARISH")
+    )
+    row = _build(q=q)["contexts"][0]
+
+    assert row["timing_status"] == "WAIT_15M_RESET"
+    assert row["parent_thesis_state"] == "ACTIVE"
+    assert row["entry_window_open"] is False
+
+
+def test_swing_requires_1h_confirmation_before_15m_entry_acceptance():
+    mixed_1h = _tf(high="HH", low="LL", bias="NEUTRAL", direction="")
+    q = _qualification(lane="SWING")
+    e = _evidence(lane="SWING", one_h=mixed_1h)
+    p = _parent(lane="SWING")
+    row = _build(q=q, e=e, p=p)["contexts"][0]
+
+    assert row["timing_status"] == "WAIT_1H_CONFIRMATION"
+    assert row["setup_authority"]["timeframe"] == "1d+4h"
+    assert row["thesis_authority"]["timeframe"] == "4h"
+    assert row["confirmation_authority"]["timeframe"] == "1h"
+    assert row["entry_window_open"] is False
+
+
+def test_swing_1h_support_plus_15m_acceptance_opens_entry_window():
+    q = _qualification(lane="SWING")
+    e = _evidence(lane="SWING", one_h=_tf())
+    p = _parent(lane="SWING")
+    row = _build(q=q, e=e, p=p)["contexts"][0]
+
+    assert row["timing_status"] == ENTRY_READY
+    assert row["confirmation_authority"]["supportive"] is True
+    assert row["entry_structure_authority"]["accepted"] is True
+    assert row["entry_window_open"] is True
+
+
+def test_parent_invalid_or_degraded_blocks_child_timing():
+    for state in ("INVALID", "DEGRADED"):
+        row = _build(p=_parent(state=state))["contexts"][0]
+        assert row["timing_status"] == "WAIT_PARENT_THESIS"
+        assert row["entry_window_open"] is False
+        assert row["reason_codes"] == ["PARENT_THESIS_NOT_HEALTHY"]
+
+
+def test_failed_generation_cannot_be_reused_for_timing():
+    p = _parent(
+        generation_id="UG-1",
+        failed_generation_id="UG-1",
+        fresh_required=True,
+        stale_reuse=True,
+    )
+    q = _qualification(generation_id="UG-1")
+    e = _evidence(generation_id="UG-1")
+    row = _build(q=q, e=e, p=p)["contexts"][0]
+
+    assert row["timing_status"] == "WAIT_PARENT_THESIS"
+    assert "STALE_GENERATION_REUSE_BLOCKED" in row["reason_codes"]
+
+
+def test_exact_generation_market_context_identity_is_required():
+    e = _evidence(market_context_id="MC-OLD")
+    row = _build(e=e)["contexts"][0]
+
+    assert row["timing_status"] == "WAIT_IDENTITY"
+    assert row["entry_window_open"] is False
+
+
+def test_support_safe_resistance_and_momentum_gates_remain_blocking():
+    support = _build(
+        q=_qualification(support_status="UNSAFE_NO_LANE_LEGAL_BUFFERED_REPLACEMENT")
+    )["contexts"][0]
+    assert support["timing_status"] == "WAIT_SUPPORT_SAFE"
+
+    resistance = _build(q=_qualification(resistance_pass=False))["contexts"][0]
+    assert resistance["timing_status"] == "WAIT_RESISTANCE"
+
+    momentum = _build(q=_qualification(momentum_pass=False))["contexts"][0]
+    assert momentum["timing_status"] == "WAIT_MOMENTUM_FLOW"
+
+
+def test_fast_is_not_reowned_by_s6():
+    state = _build(
+        q=_qualification(lane="FAST"),
+        e=_evidence(lane="FAST"),
+        p=_parent(lane="FAST"),
+    )
+    assert state["contexts"] == []
+
+
+def test_registry_exposes_lane_authority_contract_without_execution_effect():
+    state = _build()
+    assert state["authority_contract"]["MEDIUM"]["entry_structure"] == "15M"
+    assert state["authority_contract"]["MEDIUM"]["execution_precision"].startswith("5M_OPTIONAL")
+    assert state["authority_contract"]["SWING"]["confirmation"] == "1H"
+    assert state["authority_contract"]["SWING"]["entry_structure"] == "15M"
+    assert state["decision_authority"] == "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING"
+    assert state["canonical_dependency"] == "MEDIUM_SWING_LANE_ENTRY_TIMING"
+    assert state["canonical_consumer_gate"] == "PHASE7_PHASE8_CANONICAL_ADMISSION"
+    assert state["shadow_only"] is False
+    assert state["execution_effect"] == "NONE"
+    assert state["ready_mutation"] is False
+    assert state["paper_mutation"] is False
+    assert state["live_order_change"] is False
+
+
+def test_canonical_timing_exposes_exact_identity_and_eligibility():
+    row = _build()["contexts"][0]
+
+    assert row["canonical_timing_eligible"] is True
+    assert row["canonical_dependency_status"] == "LANE_ENTRY_TIMING_OPEN_EXACT_CHILD"
+    assert row["canonical_identity"] == {
+        "opportunity_id": "UO-1",
+        "generation_id": "UG-2",
+        "market_context_id": "MC-2",
+        "lane": "MEDIUM",
+        "timing_id": row["timing_id"],
+        "parent_thesis_id": "TH-1",
+    }
+
+
+def test_parent_generation_and_market_context_must_match_current_child():
+    wrong_generation = _build(
+        p=_parent(generation_id="UG-OLD", market_context_id="MC-2")
+    )["contexts"][0]
+    assert wrong_generation["timing_status"] == "WAIT_PARENT_THESIS"
+    assert wrong_generation["reason_codes"] == ["PARENT_GENERATION_ID_MISMATCH"]
+    assert wrong_generation["canonical_timing_eligible"] is False
+
+    wrong_context = _build(
+        p=_parent(generation_id="UG-2", market_context_id="MC-OLD")
+    )["contexts"][0]
+    assert wrong_context["timing_status"] == "WAIT_PARENT_THESIS"
+    assert wrong_context["reason_codes"] == ["PARENT_MARKET_CONTEXT_ID_MISMATCH"]
+    assert wrong_context["canonical_timing_eligible"] is False
+
+
+def test_parent_must_be_canonical_active_and_eligible():
+    waiting = _build(
+        p=_parent(state="WAIT_ENTRY", canonical_parent_eligible=False)
+    )["contexts"][0]
+    assert waiting["reason_codes"] == ["PARENT_THESIS_NOT_ACTIVE"]
+
+    not_eligible = _build(
+        p=_parent(state="ACTIVE", canonical_parent_eligible=False)
+    )["contexts"][0]
+    assert not_eligible["reason_codes"] == ["PARENT_CANONICAL_ELIGIBILITY_REQUIRED"]
+
+
+def test_evidence_lane_symbol_and_side_are_exact_identity_fields():
+    wrong_lane = _evidence(lane="SWING")
+    row = _build(e=wrong_lane)["contexts"][0]
+    assert row["timing_status"] == "WAIT_IDENTITY"
+
+    wrong_symbol = _evidence()
+    wrong_symbol["symbol"] = "OTHERUSDT"
+    row = _build(e=wrong_symbol)["contexts"][0]
+    assert row["timing_status"] == "WAIT_IDENTITY"
+
+    wrong_side = _evidence()
+    wrong_side["side"] = "SHORT"
+    row = _build(e=wrong_side)["contexts"][0]
+    assert row["timing_status"] == "WAIT_IDENTITY"
+
+
+def test_noncanonical_parent_registry_fails_closed():
+    parent = _parent_state()
+    parent["decision_authority"] = "RESEARCH_LIFECYCLE_ONLY"
+    try:
+        build_lane_entry_timing_registry(
+            qualification_state=_qualification_state(),
+            qualification_evidence_state=_evidence_state(),
+            parent_thesis_state=parent,
+            evaluated_at=NOW + timedelta(seconds=5),
+        )
+    except ValueError as exc:
+        assert str(exc) == "LANE_TIMING_PARENT_AUTHORITY_NOT_CANONICAL"
+    else:
+        raise AssertionError("noncanonical parent authority must fail closed")

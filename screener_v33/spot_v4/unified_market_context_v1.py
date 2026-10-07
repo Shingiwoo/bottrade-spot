@@ -28,7 +28,7 @@ from screener_v33.spot_v4.causal_market_context_v1 import (
 )
 
 MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -95,7 +95,9 @@ def _relative_strength_from_features(
     result: dict[str, Any] = {
         "coin_ret_5m_pct": coin.get("ret_5m_pct"),
         "coin_ret_15m_pct": coin.get("ret_15m_pct"),
+        "coin_ret_15m_prev_pct": coin.get("ret_15m_prev_pct"),
         "coin_ret_1h_pct": coin.get("ret_1h_pct"),
+        "coin_ret_1h_prev_pct": coin.get("ret_1h_prev_pct"),
         "coin_ret_4h_pct": coin.get("ret_4h_pct"),
         "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
     }
@@ -121,6 +123,22 @@ def _relative_strength_from_features(
             else "UNDERPERFORMING"
             if rs_value is not None and rs_value < 0.0
             else "FLAT_OR_UNKNOWN"
+        )
+
+    for label in ("15m", "1h"):
+        current = _float(result.get(f"coin_vs_btc_{label}_pct_points"))
+        coin_prev = _float(coin.get(f"ret_{label}_prev_pct"))
+        btc_prev = _float(btc.get(f"btc_ret_{label}_prev_pct"))
+        previous = (
+            coin_prev - btc_prev
+            if coin_prev is not None and btc_prev is not None
+            else None
+        )
+        result[f"coin_vs_btc_{label}_prev_pct_points"] = previous
+        result[f"rs_slope_{label}_pp"] = (
+            current - previous
+            if current is not None and previous is not None
+            else None
         )
 
     rs_1h = _float(result.get("coin_vs_btc_1h_pct_points"))

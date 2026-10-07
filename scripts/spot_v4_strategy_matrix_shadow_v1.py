@@ -628,6 +628,163 @@ def _run_final_qualification_sidecar(
     return {"status": "PASS" if proc.returncode == 0 else "FAIL_OPEN", "execution_effect": "NONE", "returncode": int(proc.returncode), "stdout_tail": (proc.stdout or "")[-2000:], "stderr_tail": (proc.stderr or "")[-2000:]}
 
 
+def _run_lane_parent_thesis_lifecycle_sidecar(
+    app_root: Path,
+    *,
+    upstream_status: str,
+) -> dict[str, Any]:
+    """Persist MEDIUM/SWING parent thesis state after same-cycle Phase-6."""
+    if upstream_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "upstream_status": upstream_status,
+        }
+    script = (
+        app_root
+        / "app"
+        / "scripts"
+        / "spot_v4_lane_parent_thesis_lifecycle_v1.py"
+    )
+    state_root = (
+        app_root
+        / "research"
+        / "spot_v4_lane_parent_thesis_lifecycle_v1"
+    )
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--state-root", str(state_root)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "CANONICAL_MEDIUM_SWING_PARENT_THESIS",
+        "canonical_dependency": "MEDIUM_SWING_PARENT_THESIS",
+        "canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
+def _run_lane_entry_timing_sidecar(
+    app_root: Path,
+    *,
+    upstream_status: str,
+) -> dict[str, Any]:
+    """Evaluate lane-aware MEDIUM/SWING entry timing after S5 parent state."""
+    if upstream_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "upstream_status": upstream_status,
+        }
+    script = app_root / "app" / "scripts" / "spot_v4_lane_entry_timing_v1.py"
+    state_root = app_root / "research" / "spot_v4_lane_entry_timing_v1"
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--state-root", str(state_root)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING",
+        "canonical_dependency": "MEDIUM_SWING_LANE_ENTRY_TIMING",
+        "canonical_consumer_gate": "PHASE7_PHASE8_CANONICAL_ADMISSION",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
+def _run_lane_regime_remaining_move_sidecar(
+    app_root: Path,
+    *,
+    upstream_status: str,
+) -> dict[str, Any]:
+    """Evaluate S7 regime + causal remaining move after S6 timing."""
+    if upstream_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "upstream_status": upstream_status,
+        }
+    script = (
+        app_root
+        / "app"
+        / "scripts"
+        / "spot_v4_lane_regime_remaining_move_v1.py"
+    )
+    state_root = (
+        app_root
+        / "research"
+        / "spot_v4_lane_regime_remaining_move_v1"
+    )
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--state-root", str(state_root)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "RESEARCH_REGIME_ROOM_ONLY",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_final_target_exit_plan_sidecar(
     app_root: Path,
     *,
@@ -1154,6 +1311,53 @@ def _run_p4_fast_pullback_holdout_sidecar(
     }
 
 
+def _run_lane_native_target_exit_sidecar(
+    app_root: Path,
+    *,
+    s7_status: str,
+    phase7_status: str,
+) -> dict[str, Any]:
+    """Evaluate S8 lane-native target/exit semantics after Phase-7."""
+    if s7_status != "PASS" or phase7_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "s7_status": s7_status,
+            "phase7_status": phase7_status,
+        }
+    script = app_root / "app" / "scripts" / "spot_v4_lane_native_target_exit_v1.py"
+    state_root = app_root / "research" / "spot_v4_lane_native_target_exit_v1"
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--state-root", str(state_root)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "RESEARCH_TARGET_EXIT_ONLY",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_canonical_bs_plan_ready_sidecar(
     app_root: Path,
     *,
@@ -1293,13 +1497,40 @@ def main() -> int:
         upstream_status=str(qualification_evidence_sidecar.get("status") or ""),
     )
     print("FINAL_QUALIFICATION_SIDECAR=" + json.dumps(qualification_sidecar, ensure_ascii=False, sort_keys=True))
-    target_exit_sidecar = _run_final_target_exit_plan_sidecar(
+    parent_thesis_sidecar = _run_lane_parent_thesis_lifecycle_sidecar(
         args.app_root,
         upstream_status=str(qualification_sidecar.get("status") or ""),
     )
+    print("LANE_PARENT_THESIS_LIFECYCLE_SIDECAR=" + json.dumps(parent_thesis_sidecar, ensure_ascii=False, sort_keys=True))
+    lane_entry_timing_sidecar = _run_lane_entry_timing_sidecar(
+        args.app_root,
+        upstream_status=str(parent_thesis_sidecar.get("status") or ""),
+    )
+    print("LANE_ENTRY_TIMING_SIDECAR=" + json.dumps(lane_entry_timing_sidecar, ensure_ascii=False, sort_keys=True))
+    lane_regime_room_sidecar = _run_lane_regime_remaining_move_sidecar(
+        args.app_root,
+        upstream_status=str(lane_entry_timing_sidecar.get("status") or ""),
+    )
+    print("LANE_REGIME_REMAINING_MOVE_SIDECAR=" + json.dumps(lane_regime_room_sidecar, ensure_ascii=False, sort_keys=True))
+    target_exit_sidecar = _run_final_target_exit_plan_sidecar(
+        args.app_root,
+        # PR916 S4: Parent Thesis + Lane Timing gate MEDIUM/SWING inside
+        # Phase-7 by exact row identity. Keep process-level gating on Phase-6
+        # so FAST remains an explicit dependency bypass.
+        upstream_status=str(qualification_sidecar.get("status") or ""),
+    )
     print("FINAL_TARGET_EXIT_PLAN_SIDECAR=" + json.dumps(target_exit_sidecar, ensure_ascii=False, sort_keys=True))
+    lane_native_target_exit_sidecar = _run_lane_native_target_exit_sidecar(
+        args.app_root,
+        s7_status=str(lane_regime_room_sidecar.get("status") or ""),
+        phase7_status=str(target_exit_sidecar.get("status") or ""),
+    )
+    print("LANE_NATIVE_TARGET_EXIT_SIDECAR=" + json.dumps(lane_native_target_exit_sidecar, ensure_ascii=False, sort_keys=True))
     canonical_plan_sidecar = _run_canonical_bs_plan_ready_sidecar(
         args.app_root,
+        # Regime/Remaining Move and lane-native Target/Exit remain research-only.
+        # Phase-8 itself revalidates canonical Parent Thesis + Lane Timing for
+        # MEDIUM/SWING before first READY; FAST bypass is preserved.
         upstream_status=str(target_exit_sidecar.get("status") or ""),
     )
     print("CANONICAL_BS_PLAN_READY_SIDECAR=" + json.dumps(canonical_plan_sidecar, ensure_ascii=False, sort_keys=True))

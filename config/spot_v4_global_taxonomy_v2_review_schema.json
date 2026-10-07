@@ -1,0 +1,35 @@
+{
+  "model": "SPOT_V4_GLOBAL_TAXONOMY_V2_T3_REVIEW_SCHEMA",
+  "schema_version": "2.0.0",
+  "review_only": true,
+  "canonical_write": false,
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "required_fields": [
+    "symbol",
+    "decision_id",
+    "reviewer_id",
+    "reviewed_at",
+    "action",
+    "review_basis"
+  ],
+  "allowed_actions": [
+    "ACCEPT_PROPOSAL",
+    "SELECT_PRIMARY",
+    "ACCEPT_EXCLUSION",
+    "REJECT_PROPOSAL",
+    "NEED_MORE_EVIDENCE"
+  ],
+  "optional_fields": [
+    "selected_primary_sector",
+    "selected_secondary_sectors",
+    "selected_exclusion_reason"
+  ],
+  "constraints": {
+    "review_must_reference_existing_t2_proposal": true,
+    "selected_sector_must_exist_in_t2_evidence": true,
+    "selected_exclusion_must_exist_in_t2_evidence": true,
+    "duplicate_symbol_reviews_rejected": true,
+    "canonical_mutation": false
+  }
+}

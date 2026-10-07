@@ -8,6 +8,8 @@ import pytest
 
 from spot_v4_web.focused_position_events import (
     EVENT_LABELS,
+    HOLDER_EVENT_LABELS,
+    WATCH_EVENT_LABELS,
     focused_live_alert_feed,
     merge_live_alert_rows,
     record_material_events,
@@ -224,6 +226,58 @@ def test_stale_observer_snapshot_projects_ui_only_data_stale(tmp_path: Path) -> 
     assert row["reason_codes"] == ["FOCUSED_OBSERVER_SNAPSHOT_STALE"]
 
 
+def test_stopped_position_history_is_hidden_from_live_but_retained_as_evidence(tmp_path: Path) -> None:
+    event_path = tmp_path / "events.json"
+    compact_path = tmp_path / "compact.json"
+    record_material_events(event_path, _snapshot("HOLD_HEALTHY", when=NOW), now=NOW)
+    later = NOW + timedelta(minutes=1)
+    transition = _snapshot("EXIT_WARNING", when=later)
+    stored = record_material_events(event_path, transition, now=later)
+    assert stored["event_count"] == 1
+    _write_snapshot(compact_path, transition)
+
+    feed = focused_live_alert_feed(
+        event_path=event_path,
+        compact_snapshot_path=compact_path,
+        limit=20,
+        now=later,
+        active_position_ids=set(),
+        active_position_filter_status="ACTIVE_REGISTRY_FRESH",
+    )
+
+    assert feed["rows"] == []
+    assert feed["event_count"] == 0
+    assert feed["stored_event_count"] == 1
+    assert feed["inactive_event_suppressed_count"] == 1
+    assert feed["active_position_count"] == 0
+    assert feed["active_position_filter_status"] == "ACTIVE_REGISTRY_FRESH"
+    assert json.loads(event_path.read_text())["event_count"] == 1
+
+
+def test_active_position_history_remains_visible_in_live_feed(tmp_path: Path) -> None:
+    event_path = tmp_path / "events.json"
+    compact_path = tmp_path / "compact.json"
+    record_material_events(event_path, _snapshot("HOLD_HEALTHY", when=NOW), now=NOW)
+    later = NOW + timedelta(minutes=1)
+    transition = _snapshot("EXIT_WARNING", when=later)
+    record_material_events(event_path, transition, now=later)
+    _write_snapshot(compact_path, transition)
+
+    feed = focused_live_alert_feed(
+        event_path=event_path,
+        compact_snapshot_path=compact_path,
+        limit=20,
+        now=later,
+        active_position_ids={"FP-TEST-AAAUSDT-0001"},
+        active_position_filter_status="ACTIVE_REGISTRY_FRESH",
+    )
+
+    assert len(feed["rows"]) == 1
+    assert feed["rows"][0]["focused_position_id"] == "FP-TEST-AAAUSDT-0001"
+    assert feed["inactive_event_suppressed_count"] == 0
+    assert feed["active_position_count"] == 1
+
+
 def test_custom_and_focused_rows_are_presentation_union_only() -> None:
     custom = {
         "model": "SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
@@ -269,14 +323,21 @@ def test_custom_and_focused_rows_are_presentation_union_only() -> None:
     assert out["focused_event_canonical_signal_mixed"] is False
 
 
-def test_event_taxonomy_is_exactly_fpi8_material_scope() -> None:
-    assert EVENT_LABELS == {
+def test_event_taxonomy_preserves_fpi8_holder_scope_and_adds_separate_watch_scope() -> None:
+    assert HOLDER_EVENT_LABELS == {
         "FOCUSED_SECOND_IGNITION": "SECOND IGNITION",
         "FOCUSED_PROTECT": "PROTECT",
         "FOCUSED_EXIT_WARNING": "EXIT WARN",
         "FOCUSED_EXIT_RECOMMENDED": "EXIT",
         "FOCUSED_DATA_STALE": "DATA STALE",
     }
+    assert WATCH_EVENT_LABELS == {
+        "FOCUSED_WATCH_IGNITION_READY": "IGNITION READY",
+        "FOCUSED_WATCH_IGNITION_ACTIVE": "IGNITION ACTIVE",
+        "FOCUSED_WATCH_SETUP_DEGRADED": "SETUP DEGRADED",
+        "FOCUSED_WATCH_DATA_STALE": "WATCH DATA STALE",
+    }
+    assert EVENT_LABELS == {**HOLDER_EVENT_LABELS, **WATCH_EVENT_LABELS}
 
 
 def test_frontend_marks_focused_events_manual_and_ui_only() -> None:
@@ -314,10 +375,15 @@ def test_app_feed_endpoint_merges_focused_events_without_authority_change(monkey
             "signal_dev_mixed": False,
         },
     )
-    monkeypatch.setattr(
-        web_app,
-        "focused_live_alert_feed",
-        lambda **kwargs: {
+    class _FocusedStoreStub:
+        def read_active(self):
+            return [{"focused_position_id": "FP-ACTIVE-1", "status": "ACTIVE"}]
+
+    monkeypatch.setattr(web_app, "_focused_position_store", lambda: _FocusedStoreStub())
+    captured = {}
+    def _focused_feed_stub(**kwargs):
+        captured.update(kwargs)
+        return {
             "model": "SPOT_V4_FOCUSED_POSITION_LIVE_ALERT_FEED_SHADOW_V1",
             "schema_version": "1.0.0",
             "status": "FRESH",
@@ -335,10 +401,12 @@ def test_app_feed_endpoint_merges_focused_events_without_authority_change(monkey
             "execution_effect": "NONE",
             "canonical_signal_mixed": False,
             "signal_dev_mixed": False,
-        },
-    )
+        }
+    monkeypatch.setattr(web_app, "focused_live_alert_feed", _focused_feed_stub)
 
     payload = web_app.custom_signal_notifications(limit=20)
+    assert captured["active_position_ids"] == {"FP-ACTIVE-1"}
+    assert captured["active_position_filter_status"] == "ACTIVE_REGISTRY_FRESH"
     assert payload["rows"][0]["public_signal_id"] == "FPIE-ENDPOINT"
     assert payload["focused_events_included"] is True
     assert payload["decision_authority"] == "NONE"
@@ -346,3 +414,54 @@ def test_app_feed_endpoint_merges_focused_events_without_authority_change(monkey
     assert payload["signal_dev_mixed"] is False
     assert payload["focused_event_decision_authority"] == "NONE_CANONICAL"
     assert payload["focused_event_telegram_delivery"] is False
+
+
+def test_app_feed_fails_closed_for_focused_history_when_registry_unavailable(monkeypatch) -> None:
+    from spot_v4_web import app as web_app
+
+    monkeypatch.setattr(
+        web_app,
+        "custom_signal_feed",
+        lambda root, limit: {
+            "model": "SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
+            "schema_version": "1.0.0",
+            "status": "FRESH",
+            "updated_at": None,
+            "rows": [],
+            "active_alerts": [],
+            "active_alert_count": 0,
+            "alert_states": {},
+            "evaluation": {},
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "signal_dev_mixed": False,
+        },
+    )
+
+    class _BrokenStore:
+        def read_active(self):
+            raise web_app.FocusedPositionStoreError("REGISTRY_UNAVAILABLE")
+
+    monkeypatch.setattr(web_app, "_focused_position_store", lambda: _BrokenStore())
+    captured = {}
+
+    def _focused_feed_stub(**kwargs):
+        captured.update(kwargs)
+        return {
+            "model": "SPOT_V4_FOCUSED_POSITION_LIVE_ALERT_FEED_SHADOW_V1",
+            "status": "EMPTY",
+            "rows": [],
+            "shadow_only": True,
+            "automatic_promotion": False,
+            "telegram_delivery": False,
+            "decision_authority": "NONE_CANONICAL",
+            "execution_effect": "NONE",
+            "canonical_signal_mixed": False,
+            "signal_dev_mixed": False,
+        }
+
+    monkeypatch.setattr(web_app, "focused_live_alert_feed", _focused_feed_stub)
+    payload = web_app.custom_signal_notifications(limit=20)
+    assert payload["rows"] == []
+    assert captured["active_position_ids"] == set()
+    assert captured["active_position_filter_status"] == "ACTIVE_REGISTRY_UNAVAILABLE_FAIL_CLOSED"

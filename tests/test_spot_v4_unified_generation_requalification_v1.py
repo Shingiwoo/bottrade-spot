@@ -40,6 +40,7 @@ def _phase3_row(
     points5=None,
     points15=None,
     geometry_complete=True,
+    support_geometry=None,
 ):
     return {
         "model": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
@@ -56,6 +57,46 @@ def _phase3_row(
         "geometry_complete": geometry_complete,
         "research_disposition": disposition,
         "micro_invalidation_guard": {"state": "CLEAR"},
+        "momentum_flow_guard": {
+            "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+            "gate_pass": True,
+            "state": "MOMENTUM_FLOW_HEALTHY",
+            "closed_bar_only": True,
+            "uses_oi_or_funding_as_hard_gate": False,
+        },
+        "execution_readiness": {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": True,
+            "state": "EXECUTION_READY_NORMAL_RETEST",
+            "mode": "NORMAL_RETEST",
+            "causal_boundary_verified": True,
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL",
+            "uses_flow_or_momentum_inputs": False,
+        },
+        "support_resistance_geometry": support_geometry or {
+            "schema_version": "1.1.0",
+            "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+            "available": True,
+            "causal_boundary_verified": True,
+            "nearest_support": {
+                "bottom": 94.0,
+                "top": 96.0,
+                "timeframe": "15m",
+                "zone_id": "15m:SUPPORT:test",
+            },
+            "structural_invalid_long": 93.5,
+            "long_invalidation_buffer": 0.5,
+            "inside_active_resistance": False,
+            "nearest_resistance_room_pct": 8.0,
+            "resistance_entry_gate": {
+                "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+                "gate_pass": True,
+                "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
+                "inside_active_resistance": False,
+            },
+        },
         "generation_invalidation": {
             "scope": "GENERATION",
             "timeframe": "5m",
@@ -164,6 +205,11 @@ def test_phase4_freezes_phase3_anchors_no_stop_widening():
     gen = state["contexts"][0]["generation"]
     assert gen["generation_anchor_5m"]["price"] == pytest.approx(100.0)
     assert gen["thesis_anchor_15m"]["price"] == pytest.approx(95.0)
+    assert gen["support_resistance_at_birth"]["structural_invalid_long"] == pytest.approx(93.5)
+    assert gen["support_resistance_at_birth"]["nearest_support"]["timeframe"] == "15m"
+    assert state["contexts"][0]["current_support_resistance_geometry"]["resistance_entry_gate"]["gate_pass"] is True
+    assert state["contexts"][0]["current_execution_readiness"]["state"] == "EXECUTION_READY_NORMAL_RETEST"
+    assert state["contexts"][0]["current_momentum_flow_guard"]["state"] == "MOMENTUM_FLOW_HEALTHY"
     assert gen["origin_reference"] == pytest.approx(105.0)
 
 

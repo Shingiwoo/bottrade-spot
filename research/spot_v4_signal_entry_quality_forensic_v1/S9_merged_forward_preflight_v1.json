@@ -1,0 +1,969 @@
+{
+  "be_mutation": false,
+  "entryable_rows": [
+    {
+      "active_resistance_gate": null,
+      "execution_readiness_gate": null,
+      "generation_id": "UG-7f2573aabbeb12fd1547",
+      "invalidation_selection": null,
+      "lane": null,
+      "momentum_flow_gate": null,
+      "opportunity_id": "UO-5f5097d2a890aed86174",
+      "reason_codes": [
+        "POST_ACTIVATION_GENERATION",
+        "THESIS_ALIVE",
+        "FROZEN_5M_INVALIDATION_ACCEPTED",
+        "MICRO_GUARD_CLEAR",
+        "ANTI_CHASE_NOT_BLOCKING"
+      ],
+      "status": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "symbol": "ADXUSDT"
+    },
+    {
+      "active_resistance_gate": null,
+      "execution_readiness_gate": null,
+      "generation_id": "UG-c4c57c908cbca6f87b8f",
+      "invalidation_selection": null,
+      "lane": null,
+      "momentum_flow_gate": null,
+      "opportunity_id": "UO-1ac024d6c9ba1c137cae",
+      "reason_codes": [
+        "POST_ACTIVATION_GENERATION",
+        "THESIS_ALIVE",
+        "FROZEN_5M_INVALIDATION_ACCEPTED",
+        "MICRO_GUARD_CLEAR",
+        "ANTI_CHASE_NOT_BLOCKING"
+      ],
+      "status": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "symbol": "MEMEUSDT"
+    },
+    {
+      "active_resistance_gate": null,
+      "execution_readiness_gate": null,
+      "generation_id": "UG-a648809f1da5aa20d53e",
+      "invalidation_selection": null,
+      "lane": null,
+      "momentum_flow_gate": null,
+      "opportunity_id": "UO-381851b5e768841efcea",
+      "reason_codes": [
+        "POST_ACTIVATION_GENERATION",
+        "THESIS_ALIVE",
+        "FROZEN_5M_INVALIDATION_ACCEPTED",
+        "MICRO_GUARD_CLEAR",
+        "ANTI_CHASE_NOT_BLOCKING"
+      ],
+      "status": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "symbol": "SCRUSDT"
+    },
+    {
+      "active_resistance_gate": null,
+      "execution_readiness_gate": null,
+      "generation_id": "UG-cc70fd288191e57b01c7",
+      "invalidation_selection": null,
+      "lane": null,
+      "momentum_flow_gate": null,
+      "opportunity_id": "UO-04c32797cee66e6f1d2f",
+      "reason_codes": [
+        "POST_ACTIVATION_GENERATION",
+        "THESIS_ALIVE",
+        "FROZEN_5M_INVALIDATION_ACCEPTED",
+        "MICRO_GUARD_CLEAR",
+        "ANTI_CHASE_NOT_BLOCKING"
+      ],
+      "status": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "symbol": "WINUSDT"
+    }
+  ],
+  "evaluated_at": "2026-10-06T07:24:19.806581Z",
+  "exact_merged_regression": {
+    "known_main_baseline_deselected": 13,
+    "phase9c_consumer_self_runner": "4/4 PASS",
+    "pr_unique_failures": 0,
+    "pytest_passed": 329,
+    "signal_dev_self_runner": "24/24 PASS"
+  },
+  "forward_gate": {
+    "all_wait_collapse": false,
+    "cutover_blocker": "NATURAL_FAST_HEALTHY_CONTROL_NOT_YET_OBSERVED_AND_FORWARD_SAMPLE_INSUFFICIENT",
+    "cutover_gate_pass": false,
+    "fast_entryable_waits": {
+      "SCRUSDT": "WAIT_INSIDE_ACTIVE_RESISTANCE_ROLE_REVERSAL",
+      "WINUSDT": "WAIT_INSIDE_ACTIVE_RESISTANCE"
+    },
+    "fast_healthy_control_available": false,
+    "global_pipeline_errors_detected": false,
+    "identity_drift_detected": false,
+    "medium_healthy_control": "ADXUSDT",
+    "medium_healthy_control_progressed": true,
+    "other_entryable_waits": {
+      "MEMEUSDT": "WAIT_INSIDE_ACTIVE_RESISTANCE"
+    }
+  },
+  "forward_validation_status": "ACTIVE_COLLECTING",
+  "global_errors": {
+    "entry": null,
+    "generation": null,
+    "invalidation": null,
+    "market": [],
+    "qualification": null,
+    "ready": null,
+    "target": null
+  },
+  "live_order_change": false,
+  "merged_exact_sha": "9969c237326b4827dd7ad9bba9e00f576632f59c",
+  "merged_sha": "9969c237326b4827dd7ad9bba9e00f576632f59c",
+  "mode": "NON_LIVE_ISOLATED_ONE_SHOT",
+  "model": "SPOT_V4_ENTRY_QUALITY_S9_MERGED_FORWARD_PREFLIGHT_V1",
+  "new_counts": {
+    "entry": {
+      "ENTRYABLE_RESEARCH_CANDIDATE": 4,
+      "WAIT_GEOMETRY": 6,
+      "WAIT_REQUALIFICATION": 16,
+      "WAIT_RETEST": 37,
+      "WAIT_THESIS_RESET": 10
+    },
+    "generation": {
+      "NULL": 73
+    },
+    "invalidation": {
+      "NULL": 73
+    },
+    "market": {
+      "NULL": 73
+    },
+    "qualification": {
+      "QUALIFIED_RESEARCH_CANDIDATE": 1,
+      "WAIT_ACTIVE_RESISTANCE": 3,
+      "WAIT_ENTRY_POLICY": 69
+    },
+    "ready": {
+      "CANONICAL_READY": 12,
+      "WAIT_TARGET_EXIT_PLAN": 61
+    },
+    "target": {
+      "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE": 1,
+      "WAIT_FINAL_QUALIFICATION": 72
+    }
+  },
+  "old_counts": {
+    "entry": {
+      "ENTRYABLE_RESEARCH_CANDIDATE": 4,
+      "WAIT_GEOMETRY": 6,
+      "WAIT_REQUALIFICATION": 16,
+      "WAIT_RETEST": 37,
+      "WAIT_THESIS_RESET": 10
+    },
+    "qualification": {
+      "QUALIFIED_RESEARCH_CANDIDATE": 4,
+      "WAIT_ENTRY_POLICY": 69
+    },
+    "ready": {
+      "CANONICAL_READY": 12,
+      "WAIT_TARGET_EXIT_PLAN": 61
+    },
+    "target": {
+      "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE": 4,
+      "WAIT_FINAL_QUALIFICATION": 69
+    }
+  },
+  "opportunities": 73,
+  "paper_mutation": false,
+  "production_state_mutation": false,
+  "promotion_decision": "WAIT_MORE_NATURAL_FORWARD_EVIDENCE",
+  "qual_evidence_rows": 4,
+  "qualified_rows": [
+    {
+      "active_resistance_gate": {
+        "acceptance_mode": "ROLE_REVERSAL_SHALLOW_HOLD",
+        "accepted_breakout_or_reclaim": true,
+        "accepted_support": {
+          "accepted_retest": false,
+          "available_at": "2026-10-06T06:59:59.999000+00:00",
+          "available_index": 115,
+          "base_price": 0.0691,
+          "bottom": 0.0690678,
+          "direction": "SUPPORT",
+          "duration_bars": 4,
+          "last_touch_at": null,
+          "maturity_pass": false,
+          "maturity_reason": "ROLE_REVERSAL_RETEST_MISSING",
+          "method": "ROLE_REVERSAL",
+          "minimum_maturity_age_bars": 1,
+          "minimum_maturity_touch_episodes": 1,
+          "mitigated_at": null,
+          "origin_at": "2026-10-06T06:59:59.999000+00:00",
+          "origin_index": 115,
+          "role_reversal": true,
+          "role_reversed_from": "5m:RESISTANCE:PIVOT:106:0.0691",
+          "state": "ACTIVE",
+          "strength_score": 17.8,
+          "sweep_episodes": 0,
+          "timeframe": "5m",
+          "top": 0.0692127,
+          "touch_episodes": 0,
+          "traded_quote_volume": 0.0,
+          "zone_id": "5m:SUPPORT:ROLE_REVERSAL:115:0.0691"
+        },
+        "causal_boundary_verified": true,
+        "gate_pass": true,
+        "inside_active_resistance": false,
+        "market_data_as_of": "2026-10-06T07:24:19.806581Z",
+        "nearest_resistance": {
+          "accepted_retest": true,
+          "available_at": "2026-10-05T21:54:59.999000+00:00",
+          "available_index": 6,
+          "base_price": 0.0705666667,
+          "bottom": 0.0703838,
+          "direction": "RESISTANCE",
+          "duration_bars": 113,
+          "last_touch_at": "2026-10-06T04:44:59.999000+00:00",
+          "maturity_pass": true,
+          "maturity_reason": "MATURE",
+          "method": "PIVOT",
+          "minimum_maturity_age_bars": 1,
+          "minimum_maturity_touch_episodes": 1,
+          "mitigated_at": null,
+          "origin_at": "2026-10-05T21:44:59.999000+00:00",
+          "origin_index": 4,
+          "role_reversal": false,
+          "role_reversed_from": null,
+          "state": "ACTIVE",
+          "strength_score": 38.35,
+          "sweep_episodes": 1,
+          "timeframe": "5m",
+          "top": 0.0706228571,
+          "touch_episodes": 1,
+          "traded_quote_volume": 19349.0644,
+          "zone_id": "5m:RESISTANCE:PIVOT:4:0.0705666666667"
+        },
+        "nearest_resistance_room_pct": 0.6921,
+        "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+        "role_reversal_resistance": false,
+        "state": "SHALLOW_BREAKOUT_HOLD_ACCEPTED"
+      },
+      "execution_readiness_gate": {
+        "causal_boundary_verified": true,
+        "close_15m_above_ema13": true,
+        "close_5m_above_ema13": true,
+        "ema13_hold_bars_15m": 5,
+        "entry_structure_timeframe": "15m",
+        "execution_timeframe": "5m",
+        "gate_pass": true,
+        "last_15m_event_direction": "BULLISH",
+        "last_5m_event_direction": "BULLISH",
+        "latest_15m_high_label": "HH",
+        "latest_15m_low_label": "HL",
+        "latest_5m_high_label": "LH",
+        "latest_5m_low_label": "HL",
+        "micro_high_reclaim_5m": true,
+        "mode": "SHALLOW_ACCEPTANCE",
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "resistance_breakout_accepted": true,
+        "setup_authority_timeframe": "1h",
+        "state": "EXECUTION_READY_SHALLOW_ACCEPTANCE",
+        "uses_flow_or_momentum_inputs": false
+      },
+      "generation_id": "UG-7f2573aabbeb12fd1547",
+      "invalidation_selection": {
+        "allowed_structural_timeframes": [
+          "15m",
+          "1h"
+        ],
+        "available_candidate_timeframes": [
+          "15m",
+          "5m"
+        ],
+        "execution_timeframe": "5m",
+        "fail_closed": false,
+        "fallback_used": false,
+        "lane": "MEDIUM",
+        "policy_id": "LANE_AWARE_STRUCTURAL_INVALIDATION_V1",
+        "selected_provenance": "PHASE4_FROZEN_THESIS_ANCHOR_15M",
+        "selected_scope": "THESIS",
+        "selected_timeframe": "15m",
+        "selection_authority": "PHASE6_CANONICAL_LANE_ONLY",
+        "strategy_profile_used_for_selection": false,
+        "support_geometry_available": false,
+        "support_geometry_causal": false,
+        "support_safe_reselection": false,
+        "support_safe_status": "NO_ACTIVE_SNR_GEOMETRY",
+        "support_safety_policy": "FROZEN_SNR_STRUCTURAL_BUFFER_V1"
+      },
+      "lane": "MEDIUM",
+      "momentum_flow_gate": {
+        "closed_bar_only": true,
+        "flow": {
+          "available": true,
+          "closed_bar_only": true,
+          "literal_net_capital_flow": false,
+          "rvol_1h_vs_prior3h": 0.46619962340242654,
+          "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+          "taker_buy_ratio_1h": 0.704814032753533,
+          "taker_last3_complete": true,
+          "taker_negative_bars_last3": 2,
+          "taker_positive_bars_last3": 1
+        },
+        "flow_recovering": false,
+        "flow_weak": false,
+        "gate_pass": true,
+        "momentum_15m": {
+          "available": true,
+          "bars": 120,
+          "closed_bar_only": true,
+          "macd_hist": 9.465951186363752e-05,
+          "macd_hist_prev": 7.1721071155412e-05,
+          "macd_hist_slope": 2.293844070822553e-05,
+          "macd_line": 0.00016248940821605995,
+          "macd_signal": 6.782989635242242e-05,
+          "price_vs_ema13_pct": 0.8812563127998274,
+          "rsi14": 61.42857142857138,
+          "rsi_slope": 3.0952380952380523
+        },
+        "momentum_5m": {
+          "available": true,
+          "bars": 120,
+          "closed_bar_only": true,
+          "macd_hist": 0.00010385142231206885,
+          "macd_hist_prev": 8.215041273127702e-05,
+          "macd_hist_slope": 2.1701009580791836e-05,
+          "macd_line": 0.00022618506029864482,
+          "macd_signal": 0.00012233363798657597,
+          "price_vs_ema13_pct": 0.9694576818126244,
+          "rsi14": 73.68421052631575,
+          "rsi_slope": -1.9895196601282805e-13
+        },
+        "momentum_warning": false,
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "relative_strength": {
+          "rs_1h_static_pp": 1.5293507070495371,
+          "rs_slope_15m_pp": 0.35813163349343036,
+          "rs_slope_1h_pp": 1.0573408175775123
+        },
+        "reload_turn": false,
+        "rs_deteriorating": false,
+        "severe_ltf_cooling": false,
+        "state": "MOMENTUM_FLOW_HEALTHY",
+        "uses_oi_or_funding_as_hard_gate": false
+      },
+      "opportunity_id": "UO-5f5097d2a890aed86174",
+      "reason_codes": [
+        "PHASE5_ENTRYABLE",
+        "POST_PHASE6_ACTIVATION_CANDIDATE",
+        "MARKET_CONTEXT_CAUSAL_COMPLETE",
+        "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+        "LANE_AWARE_STRUCTURAL_INVALIDATION_SELECTED",
+        "SUPPORT_SAFE_STRUCTURAL_INVALIDATION_VALIDATED",
+        "ACTIVE_RESISTANCE_ENTRY_GATE_CLEAR_OR_ACCEPTED",
+        "ADAPTIVE_15M_5M_EXECUTION_READINESS_CONFIRMED",
+        "FRESH_ENTRY_MOMENTUM_FLOW_CONFIRMED_OR_CAUTION",
+        "STRATEGY_PROFILE_RESEARCH_EXCLUDED_FROM_DECISION_DEPENDENCY",
+        "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
+        "PHASE5_STRUCTURAL_RISK_VALID",
+        "ANTI_CHASE_CLEAR_OR_NOT_APPLICABLE",
+        "NO_ACTIVE_CANONICAL_SYMBOL_CONFLICT",
+        "SPOT_MARKET_EXECUTABILITY_VISIBLE"
+      ],
+      "status": "QUALIFIED_RESEARCH_CANDIDATE",
+      "symbol": "ADXUSDT"
+    }
+  ],
+  "ready_mutation": false,
+  "ready_rows": [],
+  "runtime_cutover": "BLOCKED",
+  "runtime_source_sha": "851e6ed825f59e2dd470e81956a220a84fe9269d",
+  "telegram_mutation": false,
+  "usdt_refresh": {
+    "appended": false,
+    "coingecko_key_configured": false,
+    "credential_mode": "DEMO_KEY",
+    "execution_effect": "NONE",
+    "last_sample_at": "2026-10-06T07:20:25.485639Z",
+    "model": "SPOT_V4_USDTD_PROVIDER_V1",
+    "observed_at": "2026-10-06T07:24:20.314371Z",
+    "provider": "COINGECKO",
+    "refresh_owner": "UNIFIED_MARKET_CONTEXT",
+    "sample_age_sec": 234.828732,
+    "schema_version": "1.0.0",
+    "source": "coingecko_global_market_cap_percentage_usdt",
+    "source_mode": "FALLBACK",
+    "status": "REUSE_FRESH_LOCAL_SAMPLE"
+  },
+  "wait_qualification": [
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ADAUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "AIUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ALPINEUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "API3USDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ARKUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ASRUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "AXSUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "BATUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "BEAMXUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "BMTUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "BOMEUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "C98USDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "CHIPUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "DIAUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "EDUUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ENAUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ESPUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "FETUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "FILUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "FLUXUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "GLMRUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "GMXUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "GTCUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "IOTAUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "IOUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "JTOUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "KAITOUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "LINEAUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "MAGICUSDT"
+    },
+    {
+      "lane": "MEDIUM",
+      "reason_codes": [
+        "WAIT_INSIDE_ACTIVE_RESISTANCE"
+      ],
+      "status": "WAIT_ACTIVE_RESISTANCE",
+      "symbol": "MEMEUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "MOVRUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "MUBARAKUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "NIGHTUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "NILUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "NOMUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "OGNUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "OGUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ONEUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ORCAUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "PARTIUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "PHAUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "PORTALUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "PROVEUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "PUMPUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "QIUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "RADUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "RAREUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "RAYUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "REDUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "RLCUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "RUNEUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "RVNUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "SAGAUSDT"
+    },
+    {
+      "lane": "FAST",
+      "reason_codes": [
+        "WAIT_INSIDE_ACTIVE_RESISTANCE"
+      ],
+      "status": "WAIT_ACTIVE_RESISTANCE",
+      "symbol": "SCRUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "SENTUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "SKYUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "STGUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "SUPERUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "SUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "TOWNSUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "TSTUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "UUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "VIRTUALUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "VTHOUSDT"
+    },
+    {
+      "lane": "FAST",
+      "reason_codes": [
+        "WAIT_INSIDE_ACTIVE_RESISTANCE"
+      ],
+      "status": "WAIT_ACTIVE_RESISTANCE",
+      "symbol": "WINUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "WLFIUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "WUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ZAMAUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ZKCUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ZKUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "ZROUSDT"
+    },
+    {
+      "lane": null,
+      "reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "status": "WAIT_ENTRY_POLICY",
+      "symbol": "\u5e01\u5b89\u4eba\u751fUSDT"
+    }
+  ]
+}

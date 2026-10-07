@@ -3684,6 +3684,7 @@ function openLiveAlertDetail(row) {
   if (family === "FOCUSED POSITION · MANUAL") {
     summary.append(
       liveAlertDetailItem("Focused Position", row.focused_position_id),
+      liveAlertDetailItem("Position Type", row.position_type),
       liveAlertDetailItem("Event", row.event_label),
       liveAlertDetailItem("Previous State", row.previous_internal_state),
       liveAlertDetailItem("Current State", row.internal_state),
@@ -3968,7 +3969,11 @@ function renderFocusedPositions(payload) {
       coin.appendChild(symbol);
       const entry = document.createElement("small");
       entry.textContent = row.position_type === "WATCH_ONLY"
-        ? "WATCH ONLY"
+        ? "WATCH ONLY" + (
+            row.price_status === "FRESH" && row.current_price != null
+              ? " · Now " + fmtPrice(row.current_price)
+              : ""
+          )
         : "Entry " + fmtPrice(row.actual_entry);
       coin.appendChild(entry);
 
@@ -4008,7 +4013,11 @@ function renderFocusedPositions(payload) {
       const advisory = document.createElement("small");
       advisory.className = "focused-shadow-intelligence";
       const summary = intelligenceStatus === "SHADOW_STALE"
-        ? "SHADOW · DATA STALE"
+        ? (
+            row.position_type === "WATCH_ONLY"
+              ? "WATCH ONLY · OBSERVER STALE"
+              : "SHADOW · DATA STALE"
+          )
         : intelligenceStatus === "SHADOW_FRESH"
           ? "SHADOW · " + String(row.shadow_intelligence_summary || "OBSERVING")
           : "SHADOW · WARMING UP";

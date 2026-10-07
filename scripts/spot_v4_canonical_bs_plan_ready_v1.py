@@ -23,6 +23,8 @@ DEFAULT_TARGET_EXIT_STATE = APP_ROOT / "research" / "spot_v4_final_target_exit_p
 DEFAULT_QUALIFICATION_STATE = APP_ROOT / "research" / "spot_v4_unified_final_qualification_v1" / "latest.json"
 DEFAULT_MARKET_CONTEXT_STATE = APP_ROOT / "research" / "spot_v4_unified_market_context_v1" / "latest.json"
 DEFAULT_OPPORTUNITY_STATE = APP_ROOT / "research" / "spot_v4_unified_opportunity_v1" / "latest.json"
+DEFAULT_PARENT_STATE = APP_ROOT / "research" / "spot_v4_lane_parent_thesis_lifecycle_v1" / "latest.json"
+DEFAULT_TIMING_STATE = APP_ROOT / "research" / "spot_v4_lane_entry_timing_v1" / "latest.json"
 DEFAULT_STATE_ROOT = APP_ROOT / "research" / "spot_v4_canonical_bs_plan_ready_v1"
 DEFAULT_CONSUMER_STATE = (
     APP_ROOT / "research" / "spot_v4_phase9_consumer_cutover_v1" / "state.json"
@@ -86,9 +88,12 @@ def _run_once(args) -> int:
         qualification_state=_read_json(args.qualification_state),
         market_context_state=_read_json(args.market_context_state),
         opportunity_state=_read_json(args.opportunity_state),
+        parent_thesis_state=_read_optional(args.parent_state),
+        lane_entry_timing_state=_read_optional(args.timing_state),
         prior_state=prior,
         authority_state=_read_optional(args.authority_state),
         upstream_max_age_minutes=args.upstream_max_age_min,
+        dependency_max_age_minutes=args.dependency_max_age_min,
     )
     events = classify_canonical_plan_changes(prior, current)
 
@@ -124,6 +129,9 @@ def _run_once(args) -> int:
         "be_mutation": current["be_mutation"],
         "live_order_change": current["live_order_change"],
         "ready_feed": str(ready_feed_path),
+        "parent_thesis_status": current["upstream"].get("parent_thesis_status"),
+        "lane_entry_timing_status": current["upstream"].get("lane_entry_timing_status"),
+        "medium_swing_admission": "CURRENT_STATE_REVALIDATED_BEFORE_FIRST_READY_FAST_BYPASS",
         "next_gate": (
             "PHASE9_PRESENTATION_PAPER_BE_CUTOVER"
             if current["promotion_state"] == "CANONICAL_ACTIVE"
@@ -141,10 +149,13 @@ def main() -> int:
     parser.add_argument("--qualification-state", type=Path, default=DEFAULT_QUALIFICATION_STATE)
     parser.add_argument("--market-context-state", type=Path, default=DEFAULT_MARKET_CONTEXT_STATE)
     parser.add_argument("--opportunity-state", type=Path, default=DEFAULT_OPPORTUNITY_STATE)
+    parser.add_argument("--parent-state", type=Path, default=DEFAULT_PARENT_STATE)
+    parser.add_argument("--timing-state", type=Path, default=DEFAULT_TIMING_STATE)
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     parser.add_argument("--authority-state", type=Path, default=DEFAULT_AUTHORITY_PATH)
     parser.add_argument("--consumer-state", type=Path, default=DEFAULT_CONSUMER_STATE)
     parser.add_argument("--upstream-max-age-min", type=float, default=15.0)
+    parser.add_argument("--dependency-max-age-min", type=float, default=15.0)
     args = parser.parse_args()
     with _exclusive_state_lock(args.state_root):
         return _run_once(args)

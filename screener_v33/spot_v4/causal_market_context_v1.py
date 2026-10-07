@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_CAUSAL_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 EXECUTION_EFFECT = "NONE"
 USDTD_MAX_SAMPLE_AGE_MIN = 15.0
 USDTD_DELTA_LOOKBACKS_MIN = (5, 15, 60, 240, 1440)
@@ -119,7 +119,9 @@ def market_features(client: Any, symbol: str, decision_at: datetime) -> dict[str
         "latest_closed_5m_price": latest5,
         "ret_5m_pct": _horizon_return(closes5, 1),
         "ret_15m_pct": _horizon_return(closes5, 3),
+        "ret_15m_prev_pct": _horizon_return(closes5[:-1], 3),
         "ret_1h_pct": _horizon_return(closes5, 12),
+        "ret_1h_prev_pct": _horizon_return(closes5[:-1], 12),
         "ret_4h_pct": _horizon_return(closes5, 48),
         "vs_ema13_5m_pct": _pct(latest5, ema5),
         "vs_ema13_15m_pct": _pct(latest15, ema15),
@@ -183,7 +185,9 @@ def btc_context(client: Any, decision_at: datetime) -> dict[str, Any]:
     return {
         "btc_ret_5m_pct": r5,
         "btc_ret_15m_pct": base.get("ret_15m_pct"),
+        "btc_ret_15m_prev_pct": base.get("ret_15m_prev_pct"),
         "btc_ret_1h_pct": r1,
+        "btc_ret_1h_prev_pct": base.get("ret_1h_prev_pct"),
         "btc_ret_4h_pct": r4,
         "btc_vs_ema13_5m_pct": e5,
         "btc_vs_ema13_15m_pct": base.get("vs_ema13_15m_pct"),

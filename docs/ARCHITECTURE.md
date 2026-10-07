@@ -322,3 +322,19 @@ Focused Position state remains SHADOW advisory. FPI-8 adds a presentation-only e
 Only SECOND IGNITION, PROTECT, EXIT WARN, EXIT, and DATA STALE are event-worthy. The first observed state is a baseline, not an event, and equal material-state families are deduplicated. Every projected row is marked `FOCUSED POSITION · MANUAL`, with Telegram disabled and no Canonical Signal / Signal Dev identity.
 
 The projector reuses the existing 60-second Web observer and existing evidence sources. It introduces no systemd timer, new market collector, browser Binance connection, READY/PAPER mutation, BE path, or live-order authority.
+
+## WATCH_ONLY WOF-5 event/presentation boundary — 2026-10-06
+
+WATCH_ONLY uses a separate presentation event edge from existing-holder FPI:
+
+WOF-3 watch state -> WATCH material-transition projector -> existing Live Alert feed.
+
+Material WATCH events are only IGNITION_READY, IGNITION_ACTIVE,
+SETUP_DEGRADED, and evidence-state DATA_STALE. WATCHING and SETUP_BUILDING are
+non-material. A stale compact observer transport does not synthesize a
+holder-style FOCUSED_DATA_STALE event for WATCH_ONLY; observer transport
+staleness is presented separately as WATCH ONLY · OBSERVER STALE.
+
+Existing-holder SECOND IGNITION / PROTECT / EXIT WARN / EXIT / DATA STALE
+semantics remain unchanged. Both branches remain SHADOW/UI-only with no
+READY/PAPER/Telegram/BE/LIVE authority.

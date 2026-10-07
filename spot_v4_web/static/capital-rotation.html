@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Capital Rotation · ROBOTSIGNAL</title>
+  <link rel="stylesheet" href="/static/app.css?v=10a40">
+  <link rel="stylesheet" href="/static/capital-rotation.css?v=4">
+</head>
+<body>
+<div class="shell cr-shell">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">ROBOTSIGNAL · CAPITAL ROTATION · SHADOW ONLY</div>
+      <h1>Capital Rotation</h1>
+      <p id="crStatus" class="muted" role="status">Memuat capital flow…</p>
+    </div>
+    <div class="action-block">
+      <nav class="page-tabs">
+        <a class="btn secondary" href="/">Live Monitor</a>
+        <a class="btn secondary" href="/sonar">Sonar</a>
+        <a class="btn secondary" href="/sonar-v2">SonarV2</a>
+        <a class="btn primary" href="/capital-rotation">Capital Rotation</a>
+        <a class="btn secondary" href="/performance">Performance</a>
+      </nav>
+      <div class="actions"><button class="btn secondary" id="refreshBtn">Refresh</button></div>
+      <div class="refresh-status"><span class="live-dot"></span><span id="refreshMode">Auto 60s · shadow</span></div>
+    </div>
+  </header>
+
+  <section class="cr-boundary">
+    <strong>Boundary:</strong>
+    <span>ROTATION_POTENTIAL / IGNITION_NOW / FINAL_PRIORITY ≠ BUY</span>
+    <span>Entry tetap diputuskan downstream: Fast Qualification → Entry Decision → Canonical READY.</span>
+  </section>
+
+  <section class="metrics cr-kpis">
+    <article><span>Candidate</span><strong id="kCandidates">—</strong></article>
+    <article><span>Sector</span><strong id="kSectors">—</strong></article>
+    <article><span>Pre-Hyper</span><strong id="kPreHyper">—</strong></article>
+    <article><span>Hyper Armed</span><strong id="kArmed">—</strong></article>
+    <article><span>Ignition Ready</span><strong id="kIgnition">—</strong></article>
+    <article><span>Global Taxonomy</span><strong id="kCoverage">—</strong></article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Hot Sectors</h2>
+        <p class="muted">Sector strength + breadth. Satu coin vertical tidak otomatis membuat sector hot.</p>
+      </div>
+    </div>
+    <div id="sectorGrid" class="cr-sector-grid"><div class="loading">Memuat sector map…</div></div>
+  </section>
+
+  <section class="panel cr-pipeline-panel">
+    <div class="panel-head"><div><h2>Rotation Pipeline</h2><p class="muted">Jumlah candidate per state saat ini.</p></div></div>
+    <div id="pipeline" class="cr-pipeline"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head performance-table-head">
+      <div>
+        <h2>Top Rotation Candidates</h2>
+        <p class="muted">Urut berdasarkan FINAL_PRIORITY; downstream decision ditampilkan terpisah.</p>
+      </div>
+      <label class="cr-filter">State
+        <select id="stateFilter">
+          <option value="ALL">Semua</option>
+          <option value="ROTATION_WATCH">ROTATION WATCH</option>
+          <option value="PRE_HYPER_WATCH">PRE-HYPER</option>
+          <option value="HYPER_ARMED">HYPER ARMED</option>
+          <option value="IGNITION_READY">IGNITION READY</option>
+          <option value="SECOND_LEG_WATCH">SECOND LEG</option>
+          <option value="CHASE">CHASE</option>
+          <option value="LAGGARD_WEAK">WEAK</option>
+        </select>
+      </label>
+    </div>
+    <div class="table-wrap cr-table-wrap">
+      <table class="performance-table cr-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Coin</th><th>Sector</th><th>State</th>
+            <th>ROT</th><th>IGN</th><th>Priority</th><th>Conf</th>
+            <th>RS</th><th>OI</th><th>Room</th><th>Downstream</th><th>Health</th>
+          </tr>
+        </thead>
+        <tbody id="candidateRows"><tr><td colspan="13" class="loading">Memuat candidates…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="cr-two-col">
+    <section class="panel">
+      <div class="panel-head"><div><h2>Candidate Detail</h2><p class="muted">4M memory → live evidence → downstream status.</p></div></div>
+      <div id="candidateDetail" class="detail-empty">Klik coin pada tabel.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>Historical Replay</h2><p class="muted">Snapshot causal; future outcome tidak boleh masuk scoring.</p></div>
+      </div>
+      <div class="cr-replay-controls">
+        <input id="replayDay" type="date" min="2026-01-01">
+        <button class="btn secondary" id="loadReplay">Load Replay</button>
+      </div>
+      <div id="replayDetail" class="detail-empty">Pilih tanggal replay.</div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Presentation only · UI tidak melakukan market fetch</span>
+    <span id="crWatermark">—</span>
+  </footer>
+</div>
+<script src="/static/capital-rotation.js?v=4"></script>
+</body>
+</html>

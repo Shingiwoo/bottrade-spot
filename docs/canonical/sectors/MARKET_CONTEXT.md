@@ -432,3 +432,10 @@ at T0 from reviewed official-source adapters. Missing actuals remain
 WAIT_OFFICIAL. Unsupported sources remain unresolved. No result may be inferred
 from consensus, market price, calendar provider or another non-official source.
 Authority remains NONE.
+
+
+## 2026-10-06 — S6 causal RS-slope extension
+
+Unified Market Context now exports short-horizon relative-strength change without adding per-symbol Binance requests. Existing Phase-2 coin/BTC candle fetches compute current and immediately-prior 15M/1H returns; the adapter derives `rs_slope_15m_pp` and `rs_slope_1h_pp` from coin-minus-BTC return change.
+
+Static RS remains descriptive context. Negative static RS or negative RS slope alone does not create a BUY/SELL decision; the values are consumed downstream only as one evidence family in the fresh-entry momentum/flow guard.

@@ -2173,3 +2173,524 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 FPI-7 exposes existing shadow evidence as a lazy operator detail view. It does not redefine any canonical BS sector rule or promote FPI thresholds. FPI-8 alert routing is intentionally outside this change.
+
+
+## P0 S2 — Lane-aware structural invalidation — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_LANE_AWARE_INVALIDATION_S2_V1
+PLAN: P0_SIGNAL_ENTRY_QUALITY_REPAIR_SESSION_2
+SECTOR_OWNER: ENTRY+QUALIFICATION+TARGET_EXIT+READY_PLAN
+CHANGE_TYPE: CANONICAL_STRUCTURAL_INVALIDATION_SELECTION_REPAIR
+CANONICAL_BEHAVIOR_CHANGE: YES
+DIRECTLY_AFFECTED: Phase5 invalidation candidates; Phase6 invalidation selection; Phase7 structural risk; Phase8 invalidation provenance
+INDIRECTLY_AFFECTED: Canonical READY eligibility for MEDIUM/SWING generations
+EXPLICITLY_UNCHANGED: Universe; Discovery; Opportunity; Market Context; Canonical Lane assignment; Strategy/Profile authority; Telegram routing; PAPER settlement; BE; LIVE order block
+INPUT_CONTRACT_CHANGE: YES_ADDITIVE_INVALIDATION_CANDIDATES
+OUTPUT_CONTRACT_CHANGE: YES_LANE_AWARE_SELECTED_INVALIDATION
+SCHEMA_VERSION_BEFORE: EntryPolicy=1.0.0; Qualification=1.2.1; TargetExit=1.2.0; ReadyPlan=2.1.1
+SCHEMA_VERSION_AFTER: EntryPolicy=1.1.0; Qualification=1.3.0; TargetExit=1.3.0; ReadyPlan=2.2.0
+RESEARCH_EVIDENCE: PR865_BS900000793_TO_BS900000815_FORENSIC
+HOLDOUT: RLC806_BAD_ENTRY; NOM812_POSITIVE_CONTROL; WIN809_EXECUTION_REJECTION
+FORWARD_VALIDATION: REQUIRED_BEFORE_RUNTIME_CUTOVER
+REPLACED_RULE: ALL_LANES_INHERIT_PHASE5_5M_GENERATION_INVALIDATION
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: PRE_S2_PR865_HEAD_5EFBA6B233C5D6268D8BB408726034B921754763
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: CODE_PATH_CHANGE_NOT_DEPLOYED
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+
+
+## P0 S3 — Support-safe stop geometry — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_SUPPORT_SAFE_STOP_S3_V1
+PLAN: P0_SIGNAL_ENTRY_QUALITY_REPAIR_SESSION_3
+SECTOR_OWNER: ENTRY+QUALIFICATION
+CHANGE_TYPE: CANONICAL_STRUCTURAL_STOP_GEOMETRY_REPAIR
+CANONICAL_BEHAVIOR_CHANGE: YES
+DIRECTLY_AFFECTED: Phase3 causal S/R snapshot; Phase4 generation freeze; Phase5 propagation; Phase6 support-safe invalidation gate
+INDIRECTLY_AFFECTED: structural risk and downstream READY eligibility
+EXPLICITLY_UNCHANGED: Universe; Discovery; Opportunity; Market Context; Lane assignment; Strategy/Profile authority; target formula; Telegram routing; PAPER settlement; BE; LIVE order block
+INPUT_CONTRACT_CHANGE: YES_CAUSAL_SNR_GEOMETRY
+OUTPUT_CONTRACT_CHANGE: YES_SUPPORT_SAFE_INVALIDATION_SELECTION
+SCHEMA_VERSION_BEFORE: Phase3=1.0.0; Phase4=1.0.0; EntryPolicy=1.1.0; Qualification=1.3.0
+SCHEMA_VERSION_AFTER: Phase3=1.1.0; Phase4=1.1.0; EntryPolicy=1.2.0; Qualification=1.4.0
+RESEARCH_EVIDENCE: PR865_RLC806_SUPPORT_0.55489_0.56438_OLD_SL_0.5570
+HOLDOUT: RLC806_BAD_ENTRY; NOM812_POSITIVE_CONTROL
+FORWARD_VALIDATION: REQUIRED_BEFORE_RUNTIME_CUTOVER
+REPLACED_RULE: SELECTED_STOP_ACCEPTED_WITHOUT_BUFFERED_SUPPORT_GEOMETRY_CHECK
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: 9d7ced98111ead8618740a0365ab1b9abd447878
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: CODE_PATH_CHANGE_NOT_DEPLOYED
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+
+
+## P0 S4 — Active-resistance entry gate — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_ACTIVE_RESISTANCE_GATE_S4_V1
+PLAN: P0_SIGNAL_ENTRY_QUALITY_REPAIR_SESSION_4
+SECTOR_OWNER: ENTRY+QUALIFICATION
+CHANGE_TYPE: CANONICAL_ENTRY_RESISTANCE_GATE_REPAIR
+CANONICAL_BEHAVIOR_CHANGE: YES
+DIRECTLY_AFFECTED: Phase3 current S/R classifier; Phase4 current S/R propagation; Phase5 entry S/R evidence; Phase6 resistance gate
+INDIRECTLY_AFFECTED: Canonical READY eligibility for entries inside/rejecting active resistance
+EXPLICITLY_UNCHANGED: generation-birth structural stop freeze; Lane assignment; Strategy/Profile authority; target formula; PAPER settlement; Telegram; BE; LIVE order block
+INPUT_CONTRACT_CHANGE: YES_CURRENT_CAUSAL_RESISTANCE_EVIDENCE
+OUTPUT_CONTRACT_CHANGE: YES_ACTIVE_RESISTANCE_GATE
+SCHEMA_VERSION_BEFORE: Phase3=1.1.0; Phase4=1.1.0; EntryPolicy=1.2.0; Qualification=1.4.0
+SCHEMA_VERSION_AFTER: Phase3=1.2.0; Phase4=1.2.0; EntryPolicy=1.3.0; Qualification=1.5.0
+RESEARCH_EVIDENCE: PR865_RLC806_RAW_CAUSAL_REPLAY_AND_23_SIGNAL_FORENSIC
+HOLDOUT: RLC806_LATER_ROLE_REVERSAL; NOM812_POSITIVE_CONTROL
+FORWARD_VALIDATION: REQUIRED_BEFORE_RUNTIME_CUTOVER
+REPLACED_RULE: ACTIVE_RESISTANCE_DIAGNOSTIC_ONLY
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: 1798f1d8035dc453cce4540033cba4cacbfb3b82
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: CODE_PATH_CHANGE_NOT_DEPLOYED
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+
+
+## P0 S5 — 15M/5M execution-readiness gate — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_EXECUTION_READINESS_S5_V1
+PLAN: P0_SIGNAL_ENTRY_QUALITY_REPAIR_SESSION_5
+SECTOR_OWNER: ENTRY+QUALIFICATION+READY_PLAN
+CHANGE_TYPE: CANONICAL_ENTRY_TIMING_GATE_REPAIR
+CANONICAL_BEHAVIOR_CHANGE: YES
+DIRECTLY_AFFECTED: Phase3 current structure timing; Phase4 propagation; Phase5 entry evidence; Phase6 execution gate; Phase8 provenance
+INDIRECTLY_AFFECTED: Canonical READY eligibility when setup is valid but lower-timeframe timing is not ready
+EXPLICITLY_UNCHANGED: 1H setup ownership; Lane assignment; structural stop freeze; target formula; momentum/flow rules; PAPER settlement; Telegram; BE; LIVE order block
+INPUT_CONTRACT_CHANGE: YES_CURRENT_15M_5M_STRUCTURE_EVIDENCE
+OUTPUT_CONTRACT_CHANGE: YES_EXECUTION_READINESS_GATE_AND_READY_PROVENANCE
+SCHEMA_VERSION_BEFORE: Phase3=1.2.0; Phase4=1.2.0; EntryPolicy=1.3.0; Qualification=1.5.0; ReadyPlan=2.2.0
+SCHEMA_VERSION_AFTER: Phase3=1.3.0; Phase4=1.3.0; EntryPolicy=1.4.0; Qualification=1.6.0; ReadyPlan=2.3.0
+RESEARCH_EVIDENCE: PR865_RLC806_RAW_CAUSAL_REPLAY_AND_23_SIGNAL_STRUCTURE_SUMMARY
+HOLDOUT: RLC806_5M_LH_LL; PHA803_15M_LL; NOM812_HH_HL_POSITIVE_CONTROL
+FORWARD_VALIDATION: REQUIRED_BEFORE_RUNTIME_CUTOVER
+REPLACED_RULE: SETUP_VALIDITY_IMPLIED_ENTRY_READINESS
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: 105ea8a451e76525feec9ab599ad886e7ce10c52
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: CODE_PATH_CHANGE_NOT_DEPLOYED
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+
+
+## P0 S6 — Momentum / flow fresh-entry timing guard — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_MOMENTUM_FLOW_GUARD_S6_V1
+PLAN: P0_SIGNAL_ENTRY_QUALITY_REPAIR_SESSION_6
+SECTOR_OWNER: MARKET_CONTEXT+ENTRY+QUALIFICATION+READY_PLAN
+CHANGE_TYPE: CANONICAL_FRESH_ENTRY_MOMENTUM_FLOW_GATE
+CANONICAL_BEHAVIOR_CHANGE: YES
+DIRECTLY_AFFECTED: Phase2 RS slopes; Phase3 momentum/spot-flow classifier; Phase4/5 propagation; Phase6 gate; Phase8 provenance
+INDIRECTLY_AFFECTED: Canonical READY eligibility during LTF cooling/deterioration
+EXPLICITLY_UNCHANGED: setup/Lane authority; S/R location gate; structural stop; target formula; exit policy; PAPER settlement; Telegram; BE; LIVE order block
+INPUT_CONTRACT_CHANGE: YES_RS_SLOPE_AND_CLOSED_CANDLE_MOMENTUM_FLOW
+OUTPUT_CONTRACT_CHANGE: YES_MOMENTUM_FLOW_GATE_AND_READY_PROVENANCE
+SCHEMA_VERSION_BEFORE: CausalMarket=1.1.0; UnifiedMarket=1.5.0; Phase3=1.3.0; Phase4=1.3.0; EntryPolicy=1.4.0; Qualification=1.6.0; ReadyPlan=2.3.0
+SCHEMA_VERSION_AFTER: CausalMarket=1.2.0; UnifiedMarket=1.6.0; Phase3=1.4.0; Phase4=1.4.0; EntryPolicy=1.5.0; Qualification=1.7.0; ReadyPlan=2.4.0
+RESEARCH_EVIDENCE: PR865_RLC806_C98_810_COOLING; ATOM807_OPEN_NEGATIVE_CONTROL; NOM812_POSITIVE_CONTROL
+HOLDOUT: RLC806; C98_810; ATOM807; NOM812
+FORWARD_VALIDATION: REQUIRED_BEFORE_RUNTIME_CUTOVER
+REPLACED_RULE: STRUCTURE_READY_COULD_IGNORE_CONVERGENT_LTF_MOMENTUM_FLOW_DETERIORATION
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: 16ff2c371fbf32de57c91e988b699c49aae7b182
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: CODE_PATH_CHANGE_NOT_DEPLOYED
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+
+
+## P0 S7 — Full causal cohort replay — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_CAUSAL_COHORT_REPLAY_S7_V1
+PLAN: P0_SIGNAL_ENTRY_QUALITY_REPAIR_SESSION_7
+SECTOR_OWNER: RESEARCH_EVIDENCE
+CHANGE_TYPE: CAUSAL_OLD_VS_NEW_REPLAY
+CANONICAL_BEHAVIOR_CHANGE: NO
+DIRECTLY_AFFECTED: research replay artifacts; regression fixtures; P0 evidence
+INDIRECTLY_AFFECTED: S8 production-risk decision
+EXPLICITLY_UNCHANGED: all runtime sectors; READY runtime; PAPER; Telegram; BE; LIVE order block
+INPUT_CONTRACT_CHANGE: NO
+OUTPUT_CONTRACT_CHANGE: NO
+SCHEMA_VERSION_BEFORE: N/A
+SCHEMA_VERSION_AFTER: N/A
+RESEARCH_EVIDENCE: S7_old_vs_new_causal_replay_v1.json|csv|md + 23 compact per-signal forensic sources
+HOLDOUT: RLC806; NOM812; WIN809; ATOM807
+FORWARD_VALIDATION: REQUIRED_BEFORE_RUNTIME_CUTOVER
+REPLACED_RULE: NONE
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: 96cefadc1e4fea889315a8b141848d75e36da529
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: NO
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+
+
+## P0 S8 — Production-readiness closeout — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_PRODUCTION_READINESS_S8_V1
+PLAN: P0_SIGNAL_ENTRY_QUALITY_REPAIR_SESSION_8
+SECTOR_OWNER: CHANGE_CONTROL+RESEARCH_EVIDENCE
+CHANGE_TYPE: DIFFERENTIAL_REGRESSION_AND_CUTOVER_READINESS
+CANONICAL_BEHAVIOR_CHANGE: NO
+DIRECTLY_AFFECTED: S8 regression evidence; production-risk assessment; rollback/cutover checklist
+INDIRECTLY_AFFECTED: merge and future controlled PAPER cutover decision
+EXPLICITLY_UNCHANGED: all S2-S6 canonical behavior; runtime; scheduler; Signal Dev; Telegram delivery; PAPER settlement; BE; live-order hard block
+INPUT_CONTRACT_CHANGE: NO
+OUTPUT_CONTRACT_CHANGE: NO
+SCHEMA_VERSION_BEFORE: N/A
+SCHEMA_VERSION_AFTER: N/A
+RESEARCH_EVIDENCE: S8_regression_and_production_readiness_v1.json; SPOT_V4_ENTRY_QUALITY_P0_S8_PRODUCTION_READINESS_20261006.md
+HOLDOUT: RLC806; NOM812; WIN809; ATOM807
+FORWARD_VALIDATION: REQUIRED_BEFORE_CANONICAL_RUNTIME_CUTOVER
+REPLACED_RULE: NONE
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: 851e6ed825f59e2dd470e81956a220a84fe9269d_RUNTIME_PROVENANCE
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: NO_S8
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+PR_REVIEW_MERGE: READY
+RUNTIME_CUTOVER: BLOCKED_PENDING_MERGED_EXACT_SHA_FORWARD_VALIDATION_PARITY_RECEIPT
+
+
+## P0 S9 — Merged forward-validation preflight — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_FORWARD_PREFLIGHT_S9_V1
+PLAN: P0_SIGNAL_ENTRY_QUALITY_REPAIR_SESSION_9
+SECTOR_OWNER: RESEARCH_EVIDENCE
+CHANGE_TYPE: POST_MERGE_NONLIVE_FORWARD_PREFLIGHT
+CANONICAL_BEHAVIOR_CHANGE: NO
+DIRECTLY_AFFECTED: forward-validation evidence; deployment gate status
+INDIRECTLY_AFFECTED: future canonical PAPER cutover decision
+EXPLICITLY_UNCHANGED: merged S2-S6 behavior; runtime; scheduler; READY production state; PAPER; Telegram; BE; live-order hard block
+INPUT_CONTRACT_CHANGE: NO
+OUTPUT_CONTRACT_CHANGE: NO
+SCHEMA_VERSION_BEFORE: N/A
+SCHEMA_VERSION_AFTER: N/A
+RESEARCH_EVIDENCE: S9_merged_forward_preflight_v1.json; SPOT_V4_ENTRY_QUALITY_P0_S9_FORWARD_VALIDATION_20261006.md
+HOLDOUT: ADXUSDT_MEDIUM_PASS; MEMEUSDT_ACTIVE_RESISTANCE; SCRUSDT_ROLE_REVERSAL_RESISTANCE; WINUSDT_ACTIVE_RESISTANCE
+FORWARD_VALIDATION: ACTIVE_COLLECTING
+REPLACED_RULE: NONE
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: 851e6ed825f59e2dd470e81956a220a84fe9269d_RUNTIME_PROVENANCE
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: NO
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+RUNTIME_CUTOVER: BLOCKED_FAST_HEALTHY_CONTROL_NOT_YET_NATURALLY_OBSERVED
+
+
+## P0 Entry Quality — Canonical PAPER runtime activation — 2026-10-06
+
+CHANGE_ID: SPOT_V4_P0_ENTRY_QUALITY_PAPER_DEPLOY_V1
+PLAN: DIRECT_PAPER_ACTIVATION_AFTER_S9_OPERATOR_DECISION
+SECTOR_OWNER: MARKET_CONTEXT+ENTRY+QUALIFICATION+READY_PLAN
+CHANGE_TYPE: EXACT_SHA_PAPER_RUNTIME_OVERLAY_ACTIVATION
+CANONICAL_BEHAVIOR_CHANGE: NO_NEW_RULES_BEYOND_MERGED_S2_S6
+DIRECTLY_AFFECTED: canonical PAPER runtime source for Phase2/3/4/5/6/7/8 entry-quality path
+INDIRECTLY_AFFECTED: Signal Dev PAPER observes resulting canonical READY feed
+EXPLICITLY_UNCHANGED: discovery authority; Telegram implementation; PAPER settlement implementation; BE handoff implementation; live-order implementation
+INPUT_CONTRACT_CHANGE: NO_BEYOND_ALREADY_MERGED_CONTRACTS
+OUTPUT_CONTRACT_CHANGE: NO_BEYOND_ALREADY_MERGED_CONTRACTS
+RESEARCH_EVIDENCE: S7 causal replay; S8 differential regression; S9 isolated forward preflight; PAPER runtime acceptance
+FORWARD_VALIDATION: CONTINUES_IN_CANONICAL_PAPER_RUNTIME
+ROLLBACK_TARGET: /mnt/spot/backup/SPOT_V4_ENTRY_QUALITY_P0_PAPER-bc1a1b3e-20261006T074808Z
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION_AT_DEPLOY: NO
+PAPER_ENGINE: EXISTING_CANONICAL_SIGNAL_DEV_PAPER
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+DEPLOYMENT_RECEIPT_SHA256: 898fe7e678fab2f25d8b844264002f9fa8d33efa34919f6cda5e335f23c2fde0
+
+
+## MEDIUM/SWING lane-native foundation repair — PR #875 — 2026-10-07
+
+CHANGE_ID: SPOT_V4_MEDIUM_SWING_FOUNDATION_REPAIR_V1
+PLAN: SPOT_V4_MEDIUM_SWING_FOUNDATION_REPAIR_PLAN_V1_20261006
+SECTOR_OWNER: LANE_STRATEGY+ENTRY+QUALIFICATION+TARGET_EXIT+READY_PLAN
+CHANGE_TYPE: CANONICAL_QUALIFICATION_FOUNDATION_REPAIR_PLUS_NONAUTHORITATIVE_LANE_SIDECARS
+CANONICAL_BEHAVIOR_CHANGE: YES
+DIRECTLY_AFFECTED: Phase6 MEDIUM/SWING qualification evidence and dual invalidation selection; strategy-matrix research scheduler sidecars for parent thesis, timing, regime/room and lane-native target/exit
+INDIRECTLY_AFFECTED: Canonical READY eligibility for MEDIUM/SWING generations through stricter Phase6 thesis-invalidation requirements
+EXPLICITLY_UNCHANGED: canonical Lane owner; Strategy/Profile promotion authority; Phase7 canonical target/exit authority; Canonical READY ownership; PAPER settlement logic; Telegram routing; BE handoff; LIVE order hard block
+INPUT_CONTRACT_CHANGE: YES_ADDITIVE_NATIVE_HTF_AND_LANE_NATIVE_INVALIDATION_EVIDENCE
+OUTPUT_CONTRACT_CHANGE: YES_PHASE6_EXPLICIT_EXECUTION_AND_THESIS_INVALIDATION_FIELDS
+SCHEMA_VERSION_BEFORE: FinalQualificationEvidence=1.2.0; FinalQualification=1.7.0
+SCHEMA_VERSION_AFTER: FinalQualificationEvidence=1.5.0; FinalQualification=1.9.0
+RESEARCH_EVIDENCE: PR875_S1_TO_S9; SPOT_V4_MEDIUM_SWING_FOUNDATION_S9_CAUSAL_REPLAY_V1; PR717_SWING_LANE_NATIVE_INVALIDATION_FORENSIC
+HOLDOUT: ATOM807_MEDIUM_HEALTHY; RLC806_BAD_ENTRY; PHA803_BAD_ENTRY; ALICE_G1_G2_REQUALIFICATION; LSK_LATER_HTF_FAILURE; ACE_SL_RECOVERY
+FORWARD_VALIDATION: DIRECT_CANONICAL_PAPER_AFTER_EXACT_MERGED_SHA_WITH_ABORT_ROLLBACK_GATES
+REPLACED_RULE: MEDIUM_SWING_QUALIFICATION_COULD_LACK_EXPLICIT_LANE_NATIVE_THESIS_INVALIDATION_AND_COLLAPSE_EXECUTION_FAILURE_INTO_SIGNAL_FAILURE
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: PRE_PR875_MAIN_5E50D67620EB6E80701D69F0D8F2A8166D81D1A2
+DOCUMENTATION_UPDATED: YES
+READY_MUTATION: INDIRECT_VIA_PHASE6_QUALIFICATION_ONLY
+PAPER_MUTATION: NO_SETTLEMENT_LOGIC_CHANGE
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+S5_PARENT_THESIS_AUTHORITY: RESEARCH_LIFECYCLE_ONLY
+S6_LANE_TIMING_AUTHORITY: RESEARCH_TIMING_ONLY
+S7_REGIME_ROOM_AUTHORITY: RESEARCH_REGIME_ROOM_ONLY
+S8_TARGET_EXIT_AUTHORITY: RESEARCH_TARGET_EXIT_ONLY
+CANONICAL_TARGET_EXIT_OWNER_CHANGE: NO
+STALE_GENERATION_REUSE: FORBIDDEN
+ECONOMIC_STOP_AUTO_WIDENING: FORBIDDEN
+
+
+## SPOT_V4_PR916_S2_PARENT_THESIS_PROMOTION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+PR #916 S2 promotes the MEDIUM/SWING Parent Thesis lifecycle producer from a research-only state owner to the canonical Parent Thesis state authority.
+
+```text
+COMPONENT                = SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1
+SCHEMA_BEFORE            = 1.0.0
+SCHEMA_AFTER             = 1.1.0
+DECISION_AUTHORITY       = CANONICAL_MEDIUM_SWING_PARENT_THESIS
+CANONICAL_DEPENDENCY     = MEDIUM_SWING_PARENT_THESIS
+CONSUMER_GATE            = NOT_CONNECTED_UNTIL_PR916_S4
+FAST_CHANGE              = NO
+STRATEGY_PROFILE_CHANGE  = NO
+REGIME_ROOM_CHANGE       = NO
+TARGET_EXIT_CHANGE       = NO
+READY_MUTATION           = NO
+PAPER_MUTATION           = NO
+TELEGRAM_MUTATION        = NO
+BE_MUTATION              = NO
+LIVE_ORDER_CHANGE        = NO
+```
+
+Required exact identity is `opportunity_id + generation_id + market_context_id`, with persistent `thesis_id` across valid fresh child generations. Missing/mismatched qualification evidence and future thesis-timeframe closed-bar cutoffs fail closed. Child execution failure cannot directly invalidate a healthy lane-native HTF parent thesis.
+
+The promotion is intentionally staged: S2 owns Parent Thesis state semantics, while Phase-7/Phase-8 consumption is not connected until PR #916 S4.
+
+
+## SPOT_V4_PR916_S3_LANE_ENTRY_TIMING_PROMOTION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+PR #916 S3 promotes `SPOT_V4_LANE_ENTRY_TIMING_V1` from research timing state to the canonical MEDIUM/SWING Lane Entry Timing authority.
+
+```text
+SCHEMA_BEFORE            = 1.0.0
+SCHEMA_AFTER             = 1.1.0
+DECISION_AUTHORITY       = CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING
+CANONICAL_DEPENDENCY     = MEDIUM_SWING_LANE_ENTRY_TIMING
+CONSUMER_GATE            = NOT_CONNECTED_UNTIL_PR916_S4
+PARENT_DEPENDENCY        = MEDIUM_SWING_PARENT_THESIS
+FAST_CHANGE              = NO
+STRATEGY_PROFILE_CHANGE  = NO
+REGIME_ROOM_CHANGE       = NO
+TARGET_EXIT_CHANGE       = NO
+READY_MUTATION           = NO
+PAPER_MUTATION           = NO
+TELEGRAM_MUTATION        = NO
+BE_MUTATION              = NO
+LIVE_ORDER_CHANGE        = NO
+```
+
+Canonical timing eligibility requires the exact current Parent Thesis and exact Final Qualification evidence identity. The preserved policy is 15M primary acceptance with optional 5M precision; explicit 5M opposition may block the child execution attempt but cannot terminate the healthy HTF parent thesis.
+
+S3 remains staged: the timing-state owner is canonical, while Phase-7/Phase-8 admission does not consume it until PR #916 S4.
+
+
+## SPOT_V4_PR916_S4_CANONICAL_MEDIUM_SWING_ADMISSION_V1 — 2026-10-07
+
+Status: **CANONICAL CANDIDATE / NOT DEPLOYED**
+
+S4 connects the canonical Parent Thesis and Lane Entry Timing producers promoted
+in S2/S3 to the canonical MEDIUM/SWING admission path.
+
+~~~text
+ADMISSION_MODEL                 = SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1
+ADMISSION_SCHEMA                = 1.0.0
+PARENT_CONSUMER_GATE            = PHASE7_PHASE8_CANONICAL_ADMISSION
+TIMING_CONSUMER_GATE            = PHASE7_PHASE8_CANONICAL_ADMISSION
+PHASE7_SCHEMA_BEFORE            = 1.3.0
+PHASE7_SCHEMA_AFTER             = 1.4.0
+PHASE8_SCHEMA_BEFORE            = 2.4.0
+PHASE8_SCHEMA_AFTER             = 2.5.0
+TARGET_EXIT_SECTOR_VERSION      = 1.6.0
+READY_PLAN_SECTOR_VERSION       = 1.4.0
+FAST_CHANGE                     = NO_DECISION_POLICY_CHANGE
+STRATEGY_PROFILE_CHANGE         = NO
+REGIME_ROOM_CHANGE              = NO
+LANE_NATIVE_TARGET_EXIT_CHANGE  = NO
+TARGET_EXIT_POLICY_PROMOTION    = NO
+PAPER_SETTLEMENT_CHANGE         = NO
+TELEGRAM_CHANGE                 = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+~~~
+
+For MEDIUM/SWING, Phase 7 requires an exact current admission tuple:
+
+~~~text
+opportunity_id
+generation_id
+market_context_id
+lane
+parent_thesis_id
+lane_entry_timing_id
+~~~
+
+The Parent Thesis must be ACTIVE, canonical-eligible, and bound to the current
+generation. Lane Timing must be ENTRY_TIMING_READY, have
+entry_window_open=true, and be canonical-eligible for the same parent thesis.
+
+Phase 8 does not trust the Phase-7 snapshot alone. Before first READY it reads
+the current Parent Thesis and Lane Timing state again and requires the current
+tuple to equal the tuple admitted by Phase 7. A Parent/Timing change between
+Phase 7 and Phase 8 therefore returns WAIT_CANONICAL_ADMISSION_DEPENDENCY
+rather than READY.
+
+FAST bypasses Parent/Timing admission. Already-emitted Canonical READY remains
+immutable and is not revoked by later Parent/Timing changes.
+
+
+## SPOT_V4_PR916_S5_REENTRY_NEGATIVE_CONTROLS_V1 — 2026-10-07
+
+Status: CANONICAL CANDIDATE / NOT DEPLOYED
+
+S5 hardens the S4 MEDIUM/SWING admission boundary against inconsistent or stale
+re-entry state without changing the trading policy.
+
+ADMISSION_MODEL              = SPOT_V4_MEDIUM_SWING_CANONICAL_ADMISSION_V1
+SCHEMA_BEFORE                = 1.0.0
+SCHEMA_AFTER                 = 1.1.0
+STALE_FAILED_GENERATION      = REJECT
+FRESH_GENERATION_REQUIRED    = REJECT
+TERMINAL_PARENT              = REJECT_REQUIRE_NEW_THESIS
+FRESH_CHILD_NEW_GENERATION   = ALLOW_IF_EXACT_PARENT_AND_TIMING_PASS
+TIMING_WAIT_PROVENANCE       = PRESERVE
+FAST_CHANGE                  = NO
+TARGET_EXIT_POLICY_CHANGE    = NO
+REGIME_ROOM_CHANGE           = NO
+STRATEGY_PROFILE_CHANGE      = NO
+PAPER_SETTLEMENT_CHANGE      = NO
+TELEGRAM_CHANGE              = NO
+BE_CHANGE                    = NO
+LIVE_ORDER_CHANGE            = NO
+
+Defense-in-depth applies even if a malformed producer row simultaneously claims
+canonical_parent_eligible=true. Admission independently rejects the current
+child when its generation equals the recorded failed execution generation.
+
+An ALICE-style fresh G2 remains eligible when:
+
+failed generation = G1
+current generation = G2
+parent thesis_id unchanged
+parent ACTIVE
+fresh_generation_required = false
+canonical_parent_eligible = true
+Lane Timing exact/open for G2
+
+An LSK-style terminal parent remains ineligible and requires a new thesis.
+PHA/RLC timing waits remain child-entry waits and do not terminate a healthy
+parent thesis.
+
+
+## SPOT_V4_PR916_S6_CAUSAL_REPLAY_REGRESSION_V1 — 2026-10-07
+
+Status: VALIDATION PASS / NOT DEPLOYED
+
+S6 performs no canonical behavior change. It validates the S2-S5 candidate
+against frozen causal/forensic evidence before the S7 merge and PAPER cutover.
+
+Evidence chain:
+
+- #865 causal entry-quality replay: 23 rows, future-leak free, source parity pass.
+- #875 S9 frozen replay: PASS_S9_CAUSAL_REPLAY_REGRESSION.
+- PR #717 SWING forensic source pinned to commit
+  a8f8d834dd938fd2e75d7de1eaa3c96396a68ce1.
+- Current PR #916 candidate source files are SHA-256 pinned in the S6 frozen
+  replay artifact.
+
+Required outcomes all pass:
+
+- MEDIUM healthy ATOM remains eligible.
+- PHA remains WAIT_15M_RESET.
+- RLC remains WAIT_5M_MICRO_EXECUTION.
+- ALICE failed G1 cannot be reused; fresh G2 under the surviving parent can pass.
+- LSK terminal parent blocks the old thesis.
+- ACE child failure remains a re-entry lifecycle dependency rather than an
+  automatic healthy-parent READY path.
+- FAST Parent/Timing bypass does not override #865 entry-quality decisions.
+- future leakage = 0.
+- unexplained all-WAIT collapse = 0.
+
+Full executable regression result:
+
+191 PASS / 3 known baseline FAIL / 0 skipped
+
+The three failures are the same pre-existing Phase-7 target-count expectation
+debt established before S4/S5. No S6 production policy or target-ladder code is
+changed to mask that debt.
+
+S6 has no runtime, READY, PAPER, Telegram, BE, or LIVE mutation.
+
+
+## SPOT_V4_PR916_S7_CANONICAL_PAPER_CUTOVER — 2026-10-07
+
+Status: **DEPLOYED / ACCEPTED IN PAPER**
+
+Exact deployed SHA:
+
+`61b4d212e365d2b9a74ad166236d87d002291165`
+
+Runtime acceptance:
+
+```text
+SOURCE_RUNTIME_PARITY           = 10/10 PASS
+PYTHON_COMPILE                  = PASS
+UNIFIED_BS_MANUAL               = success / exit 0
+PARENT_THESIS                   = 1.1.0 / CANONICAL_MEDIUM_SWING_PARENT_THESIS
+LANE_ENTRY_TIMING               = 1.1.0 / CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING
+PHASE7                          = 1.4.0 / RESEARCH_ONLY
+PHASE8                          = 2.5.0 / SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+READY_IMMUTABILITY              = 2450 existing / 0 new / PASS
+SIGNAL_DEV_PAPER                = PASS
+CUSTOM_SIGNAL                   = PASS
+NATURAL_UNIFIED_BS_CYCLE        = PASS
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+The natural closeout cycle had no active MEDIUM/SWING Parent Thesis or open Lane
+Entry Timing context. All 73 Phase7 rows were WAIT_FINAL_QUALIFICATION and all
+73 Phase8 rows were WAIT_TARGET_EXIT_PLAN. This is accepted as a healthy
+fail-closed state; S7 does not weaken qualification/timing gates to manufacture
+post-cutover READY volume.
+
+Receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR916_PARENT_TIMING_CANONICAL-61b4d212-20261007T025829Z/deploy.receipt.txt`
+
+Three prior root cutover attempts failed only in deployment/acceptance tooling
+and were automatically rolled back. None was counted as an active deployment.

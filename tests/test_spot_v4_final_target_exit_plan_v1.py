@@ -37,6 +37,7 @@ def _row(**overrides):
             "anchor": {"price": 98.0, "timeframe": "5m"},
         },
         "generation_risk_pct": 2.0,
+        "selected_structural_risk_pct": 2.0,
         "room_evidence": {"room_pct": 12.0, "room_source": "IDENTITY_EVIDENCE"},
     }
     row.update(overrides)
@@ -127,6 +128,7 @@ def test_tp1_expands_when_two_r_exceeds_four_percent():
     row = _row(
         candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 97.0}},
         generation_risk_pct=3.0,
+        selected_structural_risk_pct=3.0,
         room_evidence={"room_pct": 10.0},
     )
     state = _build(row)
@@ -139,6 +141,7 @@ def test_room_annotation_below_two_r_does_not_block_target():
     row = _row(
         candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 97.0}},
         generation_risk_pct=3.0,
+        selected_structural_risk_pct=3.0,
         room_evidence={"room_pct": 5.5},
     )
     state = _build(row)
@@ -153,6 +156,7 @@ def test_tp1_ceils_to_tick_and_preserves_lower_bound():
         candidate_entry_reference=1.0,
         candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 0.98}},
         generation_risk_pct=2.0,
+        selected_structural_risk_pct=2.0,
         room_evidence={"room_pct": 10.0},
     )
     state = build_target_exit_registry(

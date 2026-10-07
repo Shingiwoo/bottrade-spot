@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+from screener_v33.spot_v4.capital_rotation_sector_map_v1 import (
+    build_membership_index,
+    build_sector_map,
+)
+
+
+def _row(symbol: str, r0: float, r1: float, rs0: float, rs_accel: float, traj: float):
+    return {
+        "symbol": symbol,
+        "active_at_snapshot": True,
+        "history": {
+            "return_30d_0": r0,
+            "return_30d_1": r1,
+            "trajectory_raw": traj,
+        },
+        "relative_strength": {
+            "rs30_0": rs0,
+            "rs30_accel_raw": rs_accel,
+        },
+    }
+
+
+def _memory(rows):
+    return {
+        "model": "SPOT_V4_BS_CAPITAL_ROTATION_V1",
+        "snapshot_at": "2026-06-30T23:59:59Z",
+        "rows": rows,
+    }
+
+
+def _taxonomy(symbols):
+    return {
+        "taxonomy_version": "TEST_V1",
+        "taxonomy_mode": "RETROSPECTIVE_STATIC",
+        "status": "TEST",
+        "source_document": "TEST",
+        "exhaustive": False,
+        "sectors": {"TEST": {"label": "Test", "symbols": symbols}},
+    }
+
+
+def test_breadth_uses_canonical_sop_v11_weights():
+    rows = [
+        _row("AUSDT", 110, 0, 10, 1, 1),
+        _row("BUSDT", 55, 0, 9, 1, 1),
+        _row("CUSDT", 35, 0, 8, 1, 1),
+        _row("DUSDT", 25, 0, 7, 1, 1),
+        _row("EUSDT", 15, 0, 6, 1, 1),
+        _row("FUSDT", 5, 0, 5, 1, 1),
+        _row("GUSDT", 0, 0, 4, 1, 1),
+        _row("HUSDT", -5, 0, 3, 1, 1),
+    ]
+    snap = build_sector_map(_memory(rows), _taxonomy(list("ABCDEFGH")))
+    sector = snap["sectors"][0]
+    assert sector["breadth_10"] == 62.5
+    assert sector["breadth_20"] == 50.0
+    assert sector["breadth_30"] == 37.5
+    assert sector["breadth_50"] == 25.0
+    assert sector["breadth_100"] == 12.5
+    expected = (
+        0.30 * 62.5
+        + 0.25 * 50.0
+        + 0.20 * 37.5
+        + 0.15 * 25.0
+        + 0.10 * 12.5
+    )
+    assert sector["breadth_raw"] == expected
+    assert sector["sector_coverage"] == 1.0
+
+
+def test_one_vertical_coin_does_not_automatically_make_sector_broad():
+    rows = [_row("AUSDT", 120, 0, 10, 1, 1)]
+    rows.extend(
+        _row(f"{letter}USDT", 0, 0, -1, -1, -1)
+        for letter in "BCDEFGH"
+    )
+    snap = build_sector_map(_memory(rows), _taxonomy(list("ABCDEFGH")))
+    sector = snap["sectors"][0]
+    assert sector["leader_density"] == 12.5
+    assert sector["breadth_20"] == 12.5
+    assert sector["sector_state"] == "NARROW_OR_ISOLATED"
+
+
+def test_small_sector_is_coverage_dampened():
+    rows = [
+        _row("AUSDT", 60, 0, 5, 1, 1),
+        _row("BUSDT", 30, 0, 4, 1, 1),
+    ]
+    snap = build_sector_map(_memory(rows), _taxonomy(["A", "B"]))
+    sector = snap["sectors"][0]
+    assert sector["sector_coverage"] == 0.25
+    assert sector["breadth_score"] == sector["breadth_raw"] * 0.25
+    assert sector["sector_strength_score"] <= 25.0
+
+
+def test_unclassified_symbols_are_explicit_not_silently_assigned():
+    rows = [
+        _row("AUSDT", 20, 0, 5, 1, 1),
+        _row("UNKNOWNUSDT", 30, 0, 4, 1, 1),
+    ]
+    snap = build_sector_map(_memory(rows), _taxonomy(["A"]))
+    assert snap["counts"]["active_symbols"] == 2
+    assert snap["counts"]["classified_active_symbols"] == 1
+    assert snap["unclassified_symbols"] == ["UNKNOWNUSDT"]
+    assert snap["taxonomy_coverage_pct"] == 50.0
+
+
+def test_multi_sector_membership_preserved_in_index():
+    taxonomy = {
+        "sectors": {
+            "A": {"symbols": ["ONE"]},
+            "B": {"symbols": ["ONE", "TWO"]},
+        }
+    }
+    index = build_membership_index(taxonomy)
+    assert index["ONEUSDT"] == ["A", "B"]
+    assert index["TWOUSDT"] == ["B"]
+
+
+def test_move_consumed_uses_robust_sector_leader_reference():
+    rows = [
+        _row("AUSDT", 100, 50, 10, 1, 1),
+        _row("BUSDT", 50, 20, 5, 1, 1),
+        _row("CUSDT", 25, 10, 3, 1, 1),
+        _row("DUSDT", 10, 5, 1, 1, 1),
+        _row("EUSDT", 5, 2, 0, 0, 0),
+        _row("FUSDT", 0, 0, 0, 0, 0),
+        _row("GUSDT", -5, 0, -1, -1, -1),
+        _row("HUSDT", -10, 0, -2, -1, -1),
+    ]
+    snap = build_sector_map(_memory(rows), _taxonomy(list("ABCDEFGH")))
+    sector = snap["sectors"][0]
+    by_symbol = {row["symbol"]: row for row in sector["members"]}
+    assert sector["leader_reference"] == 75.0
+    assert by_symbol["AUSDT"]["move_consumed_pct"] > 70.0
+    assert by_symbol["CUSDT"]["move_consumed_pct"] < 30.0
+
+
+def test_non_exhaustive_taxonomy_blocks_promotion_without_faking_coverage():
+    rows = [_row("AUSDT", 20, 10, 5, 1, 1), _row("BUSDT", 10, 5, 2, 1, 1)]
+    taxonomy = _taxonomy(["A"])
+    taxonomy["exhaustive"] = False
+    snap = build_sector_map(_memory(rows), taxonomy)
+    assert snap["taxonomy_coverage_state"] == "PARTIAL_EXPLICIT_UNCLASSIFIED"
+    assert snap["promotion_eligible"] is False
+    assert snap["promotion_blocked_reason"] == "NON_EXHAUSTIVE_TAXONOMY"
+    assert snap["unclassified_symbols"] == ["BUSDT"]

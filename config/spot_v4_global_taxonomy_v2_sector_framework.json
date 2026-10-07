@@ -1,0 +1,28 @@
+{
+  "model": "SPOT_V4_GLOBAL_TAXONOMY_V2_SECTOR_FRAMEWORK",
+  "schema_version": "2.0.0",
+  "source_section": "26.4",
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "anti_other_bucket_rule": true,
+  "sectors": {
+    "L1_L2_SCALING": "L1 / L2 / Scaling",
+    "AI_DATA_COMPUTE": "AI / Data / Compute",
+    "DEFI": "DeFi",
+    "DEX_TRADING_PERPS": "DEX / Trading / Perps",
+    "INFRASTRUCTURE_WEB3_INFRA": "Infrastructure / Web3 Infra",
+    "INTEROPERABILITY_BRIDGES": "Interoperability / Bridges",
+    "STORAGE": "Storage",
+    "ORACLE": "Oracle",
+    "DEPIN": "DePIN",
+    "RWA": "RWA",
+    "GAMING_METAVERSE": "Gaming / Metaverse",
+    "MEME_MEME_INFRA": "Meme / Meme Infra",
+    "PRIVACY": "Privacy",
+    "PAYMENTS": "Payments",
+    "BTC_ECOSYSTEM": "BTC Ecosystem",
+    "STAKING_RESTAKING": "Staking / Restaking",
+    "SOCIAL_CONSUMER": "Social / Consumer",
+    "EXCHANGE_LAUNCHPAD_ECOSYSTEM": "Exchange / Launchpad Ecosystem"
+  }
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Spot V4 Taker Flow Forward Research Cycle every 5 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:20
+Persistent=false
+RandomizedDelaySec=10
+AccuracySec=5s
+Unit=spot-v4-taker-flow-forward-cycle-v1.service
+
+[Install]
+WantedBy=timers.target

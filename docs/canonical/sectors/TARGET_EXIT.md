@@ -341,3 +341,49 @@ Other PAPER close events participate in the same first-event ordering:
 execution rejection, duplicate-owner reconciliation, and PRE_TP1_FAILURE. The
 immutable Canonical READY plan, target ladder, and observation history are not
 rewritten.
+
+
+## 2026-10-06 — S2 selected structural-risk propagation
+
+Target/Exit consumes the structural invalidation selected by Qualification. Risk geometry is checked against `selected_structural_risk_pct`; the older 5M `generation_risk_pct` remains execution-candidate observability and may not define target RR for a deeper MEDIUM/SWING structural stop.
+
+`target_plan.structural_invalidation_selection` preserves the Lane-aware selection provenance. Missing or mismatched selected structural risk fails closed as `WAIT_TARGET_GEOMETRY`.
+
+
+## PR #916 S4 MEDIUM/SWING admission dependency — 2026-10-07
+
+Phase-7 Target/Exit remains RESEARCH_ONLY; S4 does **not** promote Regime/Room,
+lane-native Target/Exit research, runner policy, or a new exit policy.
+
+The additional canonical admission rule is only:
+
+~~~text
+FAST
+-> Parent/Timing dependency BYPASS
+-> existing Target/Exit behavior
+
+MEDIUM/SWING
+-> Phase6 qualified exact generation
+-> canonical Parent Thesis exact/current/eligible
+-> canonical Lane Entry Timing exact/current/open
+-> then existing Phase7 Target/Exit policy may materialize
+~~~
+
+The exact MEDIUM/SWING admission tuple is:
+
+~~~text
+opportunity_id
+generation_id
+market_context_id
+lane
+parent_thesis_id
+lane_entry_timing_id
+~~~
+
+If that tuple is missing, stale, mismatched, the parent is not ACTIVE, or the
+timing window is not open, Phase 7 emits
+WAIT_CANONICAL_ADMISSION_DEPENDENCY and does not create a complete target/exit
+plan.
+
+This gate does not alter the existing target ladder formula, TP1 floor, exit
+allocation, runner prohibition, stop-widening prohibition, or FAST behavior.

@@ -29,6 +29,19 @@ def _generation(started=None, gen_anchor=100.0, thesis_anchor=95.0, origin=105.0
         "origin_reference": origin,
         "generation_anchor_5m": {"price": gen_anchor, "timeframe": "5m", "label": "HL"},
         "thesis_anchor_15m": {"price": thesis_anchor, "timeframe": "15m", "label": "HL"},
+        "support_resistance_at_birth": {
+            "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+            "available": True,
+            "causal_boundary_verified": True,
+            "nearest_support": {
+                "bottom": 94.0,
+                "top": 96.0,
+                "timeframe": "15m",
+                "zone_id": "15m:SUPPORT:test",
+            },
+            "structural_invalid_long": 93.5,
+            "long_invalidation_buffer": 0.5,
+        },
         "status": "ACTIVE_RESEARCH",
     }
 
@@ -64,6 +77,37 @@ def _row(
         "phase3_research_disposition": disposition,
         "anti_chase": {"state": "CLEAR", "canonical_threshold": False},
         "source_telemetry": {},
+        "current_momentum_flow_guard": {
+            "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+            "gate_pass": True,
+            "state": "MOMENTUM_FLOW_HEALTHY",
+            "closed_bar_only": True,
+            "uses_oi_or_funding_as_hard_gate": False,
+        },
+        "current_execution_readiness": {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": True,
+            "state": "EXECUTION_READY_NORMAL_RETEST",
+            "mode": "NORMAL_RETEST",
+            "causal_boundary_verified": True,
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL",
+            "uses_flow_or_momentum_inputs": False,
+        },
+        "current_support_resistance_geometry": {
+            "schema_version": "1.1.0",
+            "available": True,
+            "causal_boundary_verified": True,
+            "inside_active_resistance": False,
+            "nearest_resistance_room_pct": 8.0,
+            "resistance_entry_gate": {
+                "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+                "gate_pass": True,
+                "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
+                "inside_active_resistance": False,
+            },
+        },
     }
 
 
@@ -94,6 +138,13 @@ def test_phase5_post_activation_clean_generation_is_entryable_research_only():
     assert row["candidate_entry_reference"] == pytest.approx(105.0)
     assert row["candidate_invalidation"]["anchor"]["price"] == pytest.approx(100.0)
     assert row["candidate_invalidation"]["canonical_sl"] is False
+    assert [item["timeframe"] for item in row["invalidation_candidates"]] == ["5m", "15m"]
+    assert row["invalidation_candidates"][0]["provenance"] == "PHASE4_FROZEN_GENERATION_ANCHOR_5M"
+    assert row["invalidation_candidates"][1]["provenance"] == "PHASE4_FROZEN_THESIS_ANCHOR_15M"
+    assert row["support_resistance_geometry"]["structural_invalid_long"] == pytest.approx(93.5)
+    assert row["entry_support_resistance_geometry"]["resistance_entry_gate"]["gate_pass"] is True
+    assert row["entry_execution_readiness"]["state"] == "EXECUTION_READY_NORMAL_RETEST"
+    assert row["entry_momentum_flow_guard"]["state"] == "MOMENTUM_FLOW_HEALTHY"
     assert row["requires_final_qualification"] is True
     for key in (
         "entry_mutation", "ready_mutation", "paper_mutation", "telegram_mutation",

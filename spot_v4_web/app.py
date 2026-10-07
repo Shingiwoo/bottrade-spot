@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -60,6 +61,10 @@ FOCUSED_POSITION_ROOT = Path(os.environ.get(
 ))
 FOCUSED_INTELLIGENCE_SNAPSHOT = FOCUSED_POSITION_ROOT / "intelligence_latest.json"
 FOCUSED_EVENT_PROJECTION = FOCUSED_POSITION_ROOT / "live_alert_events.json"
+FOCUSED_MI_DEMAND = Path(os.environ.get(
+    "SPOT_V4_FOCUSED_MI_DEMAND_FILE",
+    str(FOCUSED_POSITION_ROOT / "mi_demand_latest.json"),
+))
 FOCUSED_OBSERVER_SECONDS = max(
     30,
     min(
@@ -79,11 +84,35 @@ ACCOUNT_PERFORMANCE_V2_ENABLED = os.environ.get(
     "BS_ACCOUNT_PERFORMANCE_V2_ENABLED", "0"
 ).strip().lower() in {"1", "true", "yes", "on"}
 
+CAPITAL_ROTATION_ROOT = Path(os.environ.get(
+    "SPOT_V4_CAPITAL_ROTATION_ROOT",
+    str(RESEARCH / "spot_v4_capital_rotation_v1"),
+))
+CAPITAL_ROTATION_REPLAY_ROOT = Path(os.environ.get(
+    "SPOT_V4_CAPITAL_ROTATION_REPLAY_ROOT",
+    "/mnt/bottrade-data/market/binance/spot/capital_rotation_v1/replay",
+))
+
 TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
 TRANSIENT_SNAPSHOT_ATTEMPTS = 10
 TRANSIENT_SNAPSHOT_DELAY_SECONDS = 2.0
 
-app = FastAPI(title="Unified BS presentation", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def _app_lifespan(_app: FastAPI):
+    _start_focused_position_observer()
+    try:
+        yield
+    finally:
+        _stop_focused_position_observer()
+
+
+app = FastAPI(
+    title="Unified BS presentation",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    lifespan=_app_lifespan,
+)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -135,6 +164,11 @@ def sonar():
 @app.get("/research")
 def research():
     return FileResponse(STATIC / "research.html")
+
+
+@app.get("/capital-rotation")
+def capital_rotation():
+    return FileResponse(STATIC / "capital-rotation.html")
 
 
 @app.get("/sonar-v2")
@@ -1504,6 +1538,277 @@ def performance_latest(
 
 
 
+
+
+def _capital_rotation_read(filename: str):
+    path = CAPITAL_ROTATION_ROOT / filename
+    payload = _load_json_file(path)
+    authority = payload.get("authority") if isinstance(payload.get("authority"), dict) else {}
+    if authority and str(authority.get("decision_authority") or "NONE").upper() != "NONE":
+        raise ValueError("CAPITAL_ROTATION_AUTHORITY_INVALID")
+    return payload
+
+
+def _capital_rotation_ui(payload):
+    projected = deepcopy(payload)
+    evaluated_at = _parse_utc(projected.get("evaluated_at"))
+    age_seconds = None
+    if evaluated_at is not None:
+        age_seconds = max(
+            0.0,
+            (datetime.now(timezone.utc) - evaluated_at).total_seconds(),
+        )
+    if age_seconds is None:
+        status = "UNKNOWN"
+    elif age_seconds <= 300:
+        status = "FRESH"
+    elif age_seconds <= 900:
+        status = "DEGRADED"
+    else:
+        status = "STALE"
+    projected["ui"] = {
+        "status": status,
+        "source_age_seconds": age_seconds,
+        "presentation_only": True,
+        "market_fetch": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "rotation_score_is_entry_authority": False,
+    }
+    return projected
+
+
+@app.get("/api/v2/capital-rotation")
+def capital_rotation_latest():
+    model = "SPOT_V4_WEB_CAPITAL_ROTATION_READ_MODEL_V1"
+    try:
+        payload = _capital_rotation_read("latest.json")
+        if payload.get("model") != "SPOT_V4_CAPITAL_ROTATION_SHADOW_V1":
+            raise ValueError("CAPITAL_ROTATION_MODEL_INVALID")
+        return _capital_rotation_ui(payload)
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "schema_version": "1.0.0",
+                "detail": f"CAPITAL_ROTATION_UNAVAILABLE:{type(exc).__name__}",
+                "candidates": [],
+                "sectors": [],
+                "ui": {
+                    "status": "UNAVAILABLE",
+                    "presentation_only": True,
+                    "market_fetch": False,
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                },
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/sectors")
+def capital_rotation_sectors():
+    try:
+        return _capital_rotation_ui(_capital_rotation_read("sector_map.json"))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": f"CAPITAL_ROTATION_SECTORS_UNAVAILABLE:{type(exc).__name__}",
+                "sectors": [],
+                "ui": {"status": "UNAVAILABLE", "decision_authority": "NONE"},
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/candidates")
+def capital_rotation_candidates():
+    try:
+        return _capital_rotation_ui(_capital_rotation_read("candidates.json"))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": f"CAPITAL_ROTATION_CANDIDATES_UNAVAILABLE:{type(exc).__name__}",
+                "candidates": [],
+                "ui": {"status": "UNAVAILABLE", "decision_authority": "NONE"},
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/health")
+def capital_rotation_health():
+    try:
+        return _capital_rotation_ui(_capital_rotation_read("health.json"))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": f"CAPITAL_ROTATION_HEALTH_UNAVAILABLE:{type(exc).__name__}",
+                "status": "UNAVAILABLE",
+                "ui": {"status": "UNAVAILABLE", "decision_authority": "NONE"},
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/candidate/{symbol}")
+def capital_rotation_candidate(symbol: str):
+    model = "SPOT_V4_WEB_CAPITAL_ROTATION_CANDIDATE_V1"
+    try:
+        source = _capital_rotation_read("candidates.json")
+        wanted = str(symbol or "").strip().upper()
+        if not wanted.endswith("USDT"):
+            wanted += "USDT"
+        row = next(
+            (
+                item for item in (source.get("candidates") or [])
+                if isinstance(item, dict)
+                and str(item.get("symbol") or "").upper() == wanted
+            ),
+            None,
+        )
+        if row is None:
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "model": model,
+                    "detail": "CAPITAL_ROTATION_CANDIDATE_NOT_FOUND",
+                    "symbol": wanted,
+                },
+            )
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "evaluated_at": source.get("evaluated_at"),
+            "row": row,
+            "ui": {
+                "status": "FRESH",
+                "presentation_only": True,
+                "market_fetch": False,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        }
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"CAPITAL_ROTATION_CANDIDATE_UNAVAILABLE:{type(exc).__name__}",
+                "symbol": str(symbol or "").upper(),
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/replay")
+def capital_rotation_replay(day: str):
+    model = "SPOT_V4_WEB_CAPITAL_ROTATION_REPLAY_V2"
+    try:
+        parsed = datetime.strptime(str(day), "%Y-%m-%d").date()
+        if parsed < datetime(2026, 1, 1).date():
+            raise ValueError("REPLAY_BEFORE_PRIMARY_WINDOW")
+        path = CAPITAL_ROTATION_REPLAY_ROOT / "summary" / f"{parsed.isoformat()}.json"
+        payload = _load_json_file(path)
+        if not payload:
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "model": model,
+                    "detail": "CAPITAL_ROTATION_REPLAY_NOT_FOUND",
+                    "day": parsed.isoformat(),
+                },
+            )
+
+        evaluation_rows = []
+        validation_meta = {
+            "available": False,
+            "source_model": None,
+            "validation_type": None,
+            "outcome_horizon_hours": None,
+            "future_outcome_feedback_into_score": False,
+            "mature_only": True,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+        validation_path = CAPITAL_ROTATION_ROOT / "validation" / "holdout_latest.json"
+        if validation_path.is_file():
+            validation = _load_json_file(validation_path)
+            if validation:
+                if str(validation.get("decision_authority") or "NONE").upper() != "NONE":
+                    raise ValueError("CAPITAL_ROTATION_VALIDATION_AUTHORITY_INVALID")
+                if bool(validation.get("future_outcome_feedback_into_score")):
+                    raise ValueError("CAPITAL_ROTATION_VALIDATION_FEEDBACK_INVALID")
+                validation_meta.update({
+                    "available": True,
+                    "source_model": validation.get("model"),
+                    "validation_type": validation.get("validation_type"),
+                    "outcome_horizon_hours": validation.get("outcome_horizon_hours"),
+                })
+                for raw in validation.get("detection_rows") or []:
+                    if not isinstance(raw, dict):
+                        continue
+                    if str(raw.get("snapshot_day") or "") != parsed.isoformat():
+                        continue
+                    outcome = raw.get("outcome") if isinstance(raw.get("outcome"), dict) else {}
+                    if not bool(outcome.get("mature")):
+                        continue
+                    evaluation_rows.append({
+                        "symbol": raw.get("symbol"),
+                        "snapshot_at": raw.get("snapshot_at"),
+                        "rotation_potential": raw.get("rotation_potential"),
+                        "rotation_state": raw.get("rotation_state"),
+                        "component_coverage": raw.get("component_coverage"),
+                        "outcome": {
+                            "entry_price": outcome.get("entry_price"),
+                            "horizon_hours": outcome.get("horizon_hours"),
+                            "mfe_72h_pct": outcome.get("mfe_72h_pct"),
+                            "mae_72h_pct": outcome.get("mae_72h_pct"),
+                            "plus_5": outcome.get("plus_5"),
+                            "plus_10": outcome.get("plus_10"),
+                            "plus_20": outcome.get("plus_20"),
+                            "mature": True,
+                        },
+                    })
+
+        projected = deepcopy(payload)
+        projected["model"] = model
+        projected["evaluation"] = {
+            **validation_meta,
+            "detection_count": len(evaluation_rows),
+            "rows": evaluation_rows,
+        }
+        projected["ui"] = {
+            "status": "HISTORICAL",
+            "presentation_only": True,
+            "market_fetch": False,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "no_lookahead": bool(payload.get("no_lookahead")),
+            "future_outcome_read": bool(payload.get("future_outcome_read")),
+            "evaluation_outcome_is_post_t0_only": True,
+            "evaluation_outcome_feedback_into_score": False,
+        }
+        return projected
+    except ValueError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": model,
+                "detail": str(exc),
+                "day": str(day),
+            },
+        )
+    except (OSError, json.JSONDecodeError, TypeError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"CAPITAL_ROTATION_REPLAY_UNAVAILABLE:{type(exc).__name__}",
+                "day": str(day),
+            },
+        )
+
+
 @app.get("/api/v2/account/performance")
 def account_performance_latest():
     model = "SPOT_V4_WEB_ACCOUNT_PERFORMANCE_READ_MODEL_V1"
@@ -2482,10 +2787,32 @@ async def custom_signal_manual_event(
 def custom_signal_notifications(limit: int = 20):
     try:
         custom_payload = custom_signal_feed(CUSTOM_SIGNAL_ROOT, limit=limit)
+        try:
+            active_focused = _focused_position_store().read_active()
+            active_focused_ids = {
+                str(row.get("focused_position_id") or "")
+                for row in active_focused
+                if str(row.get("focused_position_id") or "")
+            }
+            active_filter_status = "ACTIVE_REGISTRY_FRESH"
+        except (
+            FocusedPositionStoreError,
+            FocusedPositionValidationError,
+            OSError,
+            json.JSONDecodeError,
+            TypeError,
+            ValueError,
+        ):
+            # Fail closed for Focused presentation only. Custom Signal rows
+            # remain available even if the manual-position registry is unreadable.
+            active_focused_ids = set()
+            active_filter_status = "ACTIVE_REGISTRY_UNAVAILABLE_FAIL_CLOSED"
         focused_payload = focused_live_alert_feed(
             event_path=FOCUSED_EVENT_PROJECTION,
             compact_snapshot_path=FOCUSED_INTELLIGENCE_SNAPSHOT,
             limit=limit,
+            active_position_ids=active_focused_ids,
+            active_position_filter_status=active_filter_status,
         )
         return merge_live_alert_rows(
             custom_payload,
@@ -2538,6 +2865,7 @@ def _focused_observer_cycle():
                 adapter=adapter,
                 output_path=FOCUSED_INTELLIGENCE_SNAPSHOT,
                 market_price_provider=_focused_market_price_provider,
+                demand_output_path=FOCUSED_MI_DEMAND,
             )
             record_material_events(
                 FOCUSED_EVENT_PROJECTION,
@@ -2552,7 +2880,6 @@ def _focused_observer_cycle():
         _FOCUSED_OBSERVER_STOP.wait(wait_for)
 
 
-@app.on_event("startup")
 def _start_focused_position_observer():
     global _FOCUSED_OBSERVER_THREAD
     with _FOCUSED_OBSERVER_LOCK:
@@ -2567,7 +2894,6 @@ def _start_focused_position_observer():
         _FOCUSED_OBSERVER_THREAD.start()
 
 
-@app.on_event("shutdown")
 def _stop_focused_position_observer():
     _FOCUSED_OBSERVER_STOP.set()
     thread = _FOCUSED_OBSERVER_THREAD

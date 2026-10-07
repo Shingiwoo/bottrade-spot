@@ -9,13 +9,24 @@ import tempfile
 from typing import Any, Callable, Mapping
 
 from .focused_position_adapter import (
+    DEMAND_MODEL,
     FocusedPositionEvidenceAdapter,
     FocusedPositionEvidenceError,
+    write_focused_demand,
 )
 from .focused_position_store import FocusedPositionStore
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_COMPACT_INTELLIGENCE_SHADOW_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.3.0"
+
+WATCH_UI_STATE_MAP = {
+    "WATCHING": "WATCH",
+    "SETUP_BUILDING": "BUILDING",
+    "IGNITION_READY": "IGNITION READY",
+    "IGNITION_ACTIVE": "IGNITION ACTIVE",
+    "SETUP_DEGRADED": "DEGRADED",
+    "DATA_STALE": "DATA STALE",
+}
 
 UI_STATE_MAP = {
     "HOLD_HEALTHY": "HOLD",
@@ -51,6 +62,18 @@ def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
+
+
+def _watch_intelligence_summary(state: str | None) -> str:
+    state = str(state or "").upper()
+    return {
+        "WATCHING": "WATCHING",
+        "SETUP_BUILDING": "SETUP BUILDING",
+        "IGNITION_READY": "IGNITION READY",
+        "IGNITION_ACTIVE": "IGNITION ACTIVE",
+        "SETUP_DEGRADED": "SETUP DEGRADED",
+        "DATA_STALE": "WATCH DATA STALE",
+    }.get(state, "WATCH ONLY")
 
 
 def _intelligence_summary(state: str | None, features: Mapping[str, Any]) -> str:
@@ -118,8 +141,8 @@ def project_shadow_packet(packet: Mapping[str, Any]) -> dict[str, Any]:
         watch_market_price = {}
 
     if position_type == "WATCH_ONLY":
-        ui_state = "WATCH"
-        summary = "WATCH ONLY"
+        ui_state = WATCH_UI_STATE_MAP.get(str(internal_state or "").upper(), "WATCH")
+        summary = _watch_intelligence_summary(str(internal_state or ""))
     else:
         ui_state = UI_STATE_MAP.get(str(internal_state or ""), "WATCH")
         summary = _intelligence_summary(
@@ -181,13 +204,27 @@ def observe_once(
     adapter: FocusedPositionEvidenceAdapter,
     output_path: Path,
     market_price_provider: Callable[[str], Mapping[str, Any] | None],
+    demand_output_path: Path | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     rows = []
     errors = []
+    active_positions = store.read_active()
 
-    for position in store.read_active():
+    demand_payload = None
+    demand_error = None
+    if demand_output_path is not None:
+        try:
+            demand_payload = write_focused_demand(
+                demand_output_path,
+                active_positions,
+                now=now,
+            )
+        except (FocusedPositionEvidenceError, OSError, TypeError, ValueError) as exc:
+            demand_error = type(exc).__name__
+
+    for position in active_positions:
         symbol = str(position.get("symbol") or "")
         try:
             price_snapshot = None
@@ -239,6 +276,23 @@ def observe_once(
         "execution_effect": "NONE",
         "browser_binance_connections": 0,
         "new_market_collector": False,
+        "focused_demand_continuity": {
+            "model": DEMAND_MODEL,
+            "status": (
+                "FRESH"
+                if demand_payload is not None
+                else "DISABLED"
+                if demand_output_path is None
+                else "UNAVAILABLE"
+            ),
+            "symbol_count": len(demand_payload.get("symbols") or []) if demand_payload else 0,
+            "symbols": list(demand_payload.get("symbols") or []) if demand_payload else [],
+            "source_name": "SPOT_FOCUSED_POSITIONS",
+            "priority_class": "CURRENT_MONITORED",
+            "priority_hint": 20,
+            "independent_of_discovery_ranking": True,
+            "error": demand_error,
+        },
         "ready_mutation": False,
         "paper_mutation": False,
         "canonical_telegram_signal_mutation": False,

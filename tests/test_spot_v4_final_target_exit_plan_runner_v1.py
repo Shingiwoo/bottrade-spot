@@ -20,7 +20,7 @@ def _qualification_state() -> dict:
     now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     return {
         "model": "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1",
-        "schema_version": "1.0.0",
+        "schema_version": "1.3.0",
         "evaluated_at": now,
         "contexts": [{
             "qualification_id": "FQ-TEST",
@@ -41,6 +41,11 @@ def _qualification_state() -> dict:
                 "anchor": {"price": 98.0, "timeframe": "5m"},
             },
             "generation_risk_pct": 2.0,
+            "selected_structural_risk_pct": 2.0,
+            "invalidation_selection": {
+                "policy_id": "LANE_AWARE_STRUCTURAL_INVALIDATION_V1",
+                "selected_timeframe": "5m",
+            },
             "room_evidence": {"room_pct": 12.0},
         }],
     }
@@ -73,9 +78,12 @@ def test_exchange_info_failure_degrades_to_wait_not_runner_failure(tmp_path):
     args = SimpleNamespace(
         qualification_state=qualification_path,
         evidence_state=tmp_path / "missing-evidence.json",
+        parent_state=tmp_path / "missing-parent.json",
+        timing_state=tmp_path / "missing-timing.json",
         state_root=state_root,
         upstream_max_age_min=15.0,
         evidence_max_age_min=15.0,
+        dependency_max_age_min=15.0,
     )
 
     assert runner._run_once(args) == 0

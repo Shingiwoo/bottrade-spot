@@ -32,8 +32,53 @@ def _entry_row(status="ENTRYABLE_RESEARCH_CANDIDATE", started=None):
         "side": "LONG",
         "entry_policy_status": status,
         "candidate_entry_reference": 100.0,
-        "candidate_invalidation": {"anchor": {"price": 98.0}},
+        "candidate_invalidation": {
+            "scope": "GENERATION",
+            "timeframe": "5m",
+            "anchor": {"price": 98.0, "timeframe": "5m"},
+            "causal_boundary_verified": True,
+        },
+        "thesis_invalidation_reference": {
+            "scope": "THESIS",
+            "timeframe": "15m",
+            "anchor": {"price": 95.0, "timeframe": "15m"},
+            "causal_boundary_verified": True,
+        },
+        "invalidation_candidates": [
+            {
+                "scope": "GENERATION",
+                "timeframe": "5m",
+                "anchor": {"price": 98.0, "timeframe": "5m"},
+                "provenance": "TEST_GENERATION_5M",
+                "causal_boundary_verified": True,
+            },
+            {
+                "scope": "THESIS",
+                "timeframe": "15m",
+                "anchor": {"price": 95.0, "timeframe": "15m"},
+                "provenance": "TEST_THESIS_15M",
+                "causal_boundary_verified": True,
+            },
+        ],
         "generation_risk_pct": 2.0,
+        "entry_momentum_flow_guard": {
+            "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+            "gate_pass": True,
+            "state": "MOMENTUM_FLOW_HEALTHY",
+            "closed_bar_only": True,
+            "uses_oi_or_funding_as_hard_gate": False,
+        },
+        "entry_execution_readiness": {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": True,
+            "state": "EXECUTION_READY_NORMAL_RETEST",
+            "mode": "NORMAL_RETEST",
+            "causal_boundary_verified": True,
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL",
+            "uses_flow_or_momentum_inputs": False,
+        },
         "anti_chase": {"state": "CLEAR"},
         "source_telemetry": {},
         "evaluated_at": (NOW + timedelta(minutes=1)).isoformat(),
@@ -85,10 +130,33 @@ def _evidence(**updates):
         "risk_max_pct": 3.0,
     }
     row.update(updates)
+    if "risk_max_pct" not in updates:
+        row["risk_max_pct"] = {
+            "FAST": 3.0,
+            "MEDIUM": 3.5,
+            "SWING": 5.0,
+        }.get(str(row.get("lane") or "").upper(), 3.0)
     return {
         "model": "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1",
         "schema_version": "1.0.0",
         "contexts": [row],
+    }
+
+
+def _native_invalidation_candidate(timeframe: str, price: float):
+    return {
+        "scope": "NATIVE_HTF_STRUCTURE",
+        "timeframe": timeframe,
+        "anchor": {
+            "price": price,
+            "timeframe": timeframe,
+            "label": f"{timeframe.upper()}_THESIS_BUFFERED_INVALIDATION",
+            "confirmed_at": "2026-09-22T06:30:00Z",
+        },
+        "canonical_sl": False,
+        "stop_widening": "FORBIDDEN",
+        "provenance": "TEST_NATIVE_HTF_STRUCTURE",
+        "causal_boundary_verified": True,
     }
 
 
@@ -133,6 +201,10 @@ def test_phase6_clean_exact_identity_candidate_qualifies_research_only():
     assert row["targets_exit_deferred_to_phase7"] is True
     assert row["canonical_ready_deferred_to_phase8"] is True
     assert row["lane"] == "FAST"
+    assert row["candidate_invalidation"]["timeframe"] == "5m"
+    assert row["candidate_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert row["selected_structural_risk_pct"] == pytest.approx(2.0)
+    assert row["invalidation_selection"]["policy_id"] == "LANE_AWARE_STRUCTURAL_INVALIDATION_V1"
     assert row["strategy_id"] is None
     assert row["profile_id"] is None
     assert row["lane_evidence_used_for_decision"] is True
@@ -343,3 +415,535 @@ def test_phase6_lane_promotion_requires_exact_lane_evidence():
     assert annotation["status"] == "AVAILABLE_EXACT_IDENTITY"
     assert annotation["used_for_decision"] is False
     assert annotation["lane_used_for_decision"] is True
+
+
+def test_phase6_medium_separates_15m_execution_from_1h_thesis_invalidation() -> None:
+    entry = _entry_row()
+    entry["candidate_invalidation"]["anchor"]["price"] = 99.0
+    entry["thesis_invalidation_reference"]["anchor"]["price"] = 98.0
+    entry["invalidation_candidates"][0]["anchor"]["price"] = 99.0
+    entry["invalidation_candidates"][1]["anchor"]["price"] = 98.0
+    entry["generation_risk_pct"] = 1.0
+    evidence = _evidence(
+        lane="MEDIUM",
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("1h", 97.0),
+            _native_invalidation_candidate("4h", 96.0),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["execution_invalidation"]["scope"] == "EXECUTION"
+    assert cur["execution_invalidation"]["source_scope"] == "THESIS"
+    assert cur["execution_invalidation"]["timeframe"] == "15m"
+    assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert cur["thesis_invalidation"]["scope"] == "THESIS"
+    assert cur["thesis_invalidation"]["source_scope"] == "NATIVE_HTF_STRUCTURE"
+    assert cur["thesis_invalidation"]["timeframe"] == "1h"
+    assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(97.0)
+    assert cur["selected_structural_risk_pct"] == pytest.approx(2.0)
+    assert cur["thesis_structural_risk_pct"] == pytest.approx(3.0)
+    assert cur["invalidation_selection"]["allowed_structural_timeframes"] == ["15m", "5m"]
+    assert cur["thesis_invalidation_selection"]["thesis_timeframes"] == ["1h", "4h"]
+    assert cur["thesis_invalidation_selection"]["automatic_stop_widening"] is False
+
+
+def test_phase6_medium_thesis_too_far_waits_better_entry_without_widening_execution_stop() -> None:
+    entry = _entry_row()
+    entry["candidate_invalidation"]["anchor"]["price"] = 99.0
+    entry["thesis_invalidation_reference"]["anchor"]["price"] = 98.0
+    entry["invalidation_candidates"][0]["anchor"]["price"] = 99.0
+    entry["invalidation_candidates"][1]["anchor"]["price"] = 98.0
+    entry["generation_risk_pct"] = 1.0
+    evidence = _evidence(
+        lane="MEDIUM",
+        risk_max_pct=3.5,
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("1h", 94.0),
+            _native_invalidation_candidate("4h", 92.0),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_BETTER_ENTRY"
+    assert cur["qualification_pass"] is False
+    assert cur["execution_invalidation"]["timeframe"] == "15m"
+    assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["thesis_invalidation"]["timeframe"] == "1h"
+    assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(94.0)
+    assert cur["thesis_structural_risk_pct"] == pytest.approx(6.0)
+    assert cur["thesis_invalidation_selection"]["status"] == "WAIT_BETTER_ENTRY"
+    assert cur["thesis_invalidation_selection"]["economic_stop_mutation"] is False
+    assert cur["risk_policy"]["risk_max_pct"] == pytest.approx(3.5)
+    assert cur["risk_policy"]["stop_widening"] == "FORBIDDEN"
+    assert cur["reason_codes"] == ["THESIS_STRUCTURAL_RISK_EXCEEDS_LANE_CAP"]
+
+
+def test_phase6_swing_without_4h_or_d1_thesis_anchor_waits_fail_closed() -> None:
+    cur = _build(evidence=_evidence(lane="SWING"))["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_THESIS_INVALIDATION"
+    assert cur["qualification_pass"] is False
+    assert cur["execution_invalidation"]["timeframe"] == "15m"
+    assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["thesis_invalidation"] is None
+    assert cur["reason_codes"] == ["LANE_NATIVE_THESIS_INVALIDATION_EVIDENCE_MISSING"]
+    assert cur["thesis_invalidation_selection"]["thesis_timeframes"] == ["4h", "1d"]
+    assert cur["thesis_invalidation_selection"]["fail_closed"] is True
+
+
+def test_phase6_swing_selects_1h_execution_and_4h_thesis_when_supplied() -> None:
+    entry = _entry_row()
+    entry["invalidation_candidates"].append({
+        "scope": "EXECUTION_STRUCTURE",
+        "timeframe": "1h",
+        "anchor": {"price": 98.0, "timeframe": "1h"},
+        "provenance": "TEST_EXECUTION_1H",
+        "causal_boundary_verified": True,
+    })
+    evidence = _evidence(
+        lane="SWING",
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("4h", 95.0),
+            _native_invalidation_candidate("1d", 90.0),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["execution_invalidation"]["timeframe"] == "1h"
+    assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(98.0)
+    assert cur["thesis_invalidation"]["timeframe"] == "4h"
+    assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(95.0)
+    assert cur["selected_structural_risk_pct"] == pytest.approx(2.0)
+    assert cur["thesis_structural_risk_pct"] == pytest.approx(5.0)
+    assert cur["invalidation_selection"]["selected_provenance"] == "TEST_EXECUTION_1H"
+    assert cur["thesis_invalidation_selection"]["selected_provenance"] == "TEST_NATIVE_HTF_STRUCTURE"
+
+
+def _with_support_geometry(entry: dict, *, bottom: float, top: float, structural: float, timeframe: str = "15m") -> dict:
+    row = deepcopy(entry)
+    row["support_resistance_geometry"] = {
+        "schema_version": "1.0.0",
+        "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+        "available": True,
+        "causal_boundary_verified": True,
+        "nearest_support": {
+            "bottom": bottom,
+            "top": top,
+            "base_price": (bottom + top) / 2.0,
+            "timeframe": timeframe,
+            "zone_id": f"{timeframe}:SUPPORT:fixture",
+            "origin_at": "2026-09-22T06:00:00Z",
+            "available_at": "2026-09-22T06:15:00Z",
+        },
+        "structural_invalid_long": structural,
+        "long_invalidation_buffer": bottom - structural,
+    }
+    return row
+
+
+def test_s3_medium_stop_inside_support_reselects_existing_buffered_structural_invalid() -> None:
+    entry = _entry_row()
+    entry["candidate_entry_reference"] = 0.5629
+    entry["candidate_invalidation"] = {
+        "scope": "GENERATION",
+        "timeframe": "5m",
+        "anchor": {"price": 0.5590, "timeframe": "5m"},
+        "causal_boundary_verified": True,
+    }
+    entry["thesis_invalidation_reference"] = {
+        "scope": "THESIS",
+        "timeframe": "15m",
+        "anchor": {"price": 0.5570, "timeframe": "15m"},
+        "causal_boundary_verified": True,
+    }
+    entry["invalidation_candidates"] = [
+        entry["candidate_invalidation"],
+        {
+            **entry["thesis_invalidation_reference"],
+            "provenance": "TEST_THESIS_15M",
+        },
+    ]
+    entry["generation_risk_pct"] = (0.5629 - 0.5590) / 0.5629 * 100.0
+    entry = _with_support_geometry(
+        entry,
+        bottom=0.55489,
+        top=0.56438,
+        structural=0.54956,
+        timeframe="15m",
+    )
+    evidence = _evidence(
+        lane="MEDIUM",
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("1h", 0.5450),
+            _native_invalidation_candidate("4h", 0.5400),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(0.54956)
+    assert cur["candidate_invalidation"]["timeframe"] == "15m"
+    assert cur["invalidation_selection"]["support_safe_reselection"] is True
+    assert cur["invalidation_selection"]["support_safe_status"] == "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY"
+    assert cur["invalidation_selection"]["original_selected_price"] == pytest.approx(0.5570)
+    assert cur["selected_structural_risk_pct"] == pytest.approx(
+        (0.5629 - 0.54956) / 0.5629 * 100.0
+    )
+
+
+def test_s4_swing_execution_can_reselect_to_15m_support_while_4h_thesis_stays_separate() -> None:
+    entry = _entry_row()
+    entry["candidate_entry_reference"] = 0.5629
+    entry["candidate_invalidation"] = {
+        "scope": "GENERATION",
+        "timeframe": "5m",
+        "anchor": {"price": 0.5590, "timeframe": "5m"},
+        "causal_boundary_verified": True,
+    }
+    entry["thesis_invalidation_reference"] = {
+        "scope": "THESIS",
+        "timeframe": "15m",
+        "anchor": {"price": 0.5570, "timeframe": "15m"},
+        "causal_boundary_verified": True,
+    }
+    entry["invalidation_candidates"] = [
+        entry["candidate_invalidation"],
+        entry["thesis_invalidation_reference"],
+        {
+            "scope": "THESIS",
+            "timeframe": "1h",
+            "anchor": {"price": 0.5570, "timeframe": "1h"},
+            "provenance": "TEST_SWING_1H_MICRO_EQUIVALENT",
+            "causal_boundary_verified": True,
+        },
+    ]
+    entry["generation_risk_pct"] = (0.5629 - 0.5590) / 0.5629 * 100.0
+    entry = _with_support_geometry(
+        entry,
+        bottom=0.55489,
+        top=0.56438,
+        structural=0.54956,
+        timeframe="15m",
+    )
+    evidence = _evidence(
+        lane="SWING",
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("4h", 0.5400),
+            _native_invalidation_candidate("1d", 0.5300),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"] == cur["execution_invalidation"]
+    assert cur["execution_invalidation"]["timeframe"] == "15m"
+    assert cur["execution_invalidation"]["anchor"]["price"] == pytest.approx(0.54956)
+    assert cur["invalidation_selection"]["support_safe_reselection"] is True
+    assert cur["thesis_invalidation"]["timeframe"] == "4h"
+    assert cur["thesis_invalidation"]["anchor"]["price"] == pytest.approx(0.5400)
+    assert cur["thesis_invalidation_selection"]["automatic_stop_widening"] is False
+
+
+def test_s3_nom_like_stop_already_below_buffered_support_is_preserved() -> None:
+    entry = _entry_row()
+    entry["candidate_entry_reference"] = 0.002445
+    entry["candidate_invalidation"] = {
+        "scope": "GENERATION",
+        "timeframe": "5m",
+        "anchor": {"price": 0.002410, "timeframe": "5m"},
+        "provenance": "NOM_SAFE_5M",
+        "causal_boundary_verified": True,
+    }
+    entry["invalidation_candidates"] = [entry["candidate_invalidation"]]
+    entry["generation_risk_pct"] = (0.002445 - 0.002410) / 0.002445 * 100.0
+    entry = _with_support_geometry(
+        entry,
+        bottom=0.002420,
+        top=0.002435,
+        structural=0.002415,
+        timeframe="5m",
+    )
+    cur = _build(entry=entry, evidence=_evidence(lane="FAST"))["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(0.002410)
+    assert cur["invalidation_selection"]["support_safe_reselection"] is False
+    assert cur["invalidation_selection"]["support_safe_status"] == "SAFE_OUTSIDE_BUFFERED_ZONE"
+
+
+def _with_entry_resistance_gate(entry: dict, *, gate: dict, room_pct: float | None = 0.0) -> dict:
+    row = deepcopy(entry)
+    row["entry_support_resistance_geometry"] = {
+        "schema_version": "1.1.0",
+        "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+        "available": True,
+        "causal_boundary_verified": True,
+        "market_data_as_of": "2026-09-22T07:00:00Z",
+        "inside_active_resistance": bool(gate.get("inside_active_resistance")),
+        "nearest_resistance_room_pct": room_pct,
+        "nearest_resistance": gate.get("nearest_resistance"),
+        "resistance_entry_gate": gate,
+    }
+    return row
+
+
+def test_s4_rlc_like_role_reversal_resistance_blocks_current_admission() -> None:
+    entry = _entry_row()
+    entry = _with_entry_resistance_gate(
+        entry,
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": False,
+            "state": "WAIT_INSIDE_ACTIVE_RESISTANCE",
+            "inside_active_resistance": True,
+            "role_reversal_resistance": True,
+            "reason": "ROLE_REVERSAL_RESISTANCE",
+            "nearest_resistance": {
+                "zone_id": "5m:RESISTANCE:ROLE_REVERSAL:597:0.557666666667",
+                "bottom": 0.5483881667,
+                "top": 0.5603176667,
+                "timeframe": "5m",
+                "method": "ROLE_REVERSAL",
+                "role_reversed_from": "5m:SUPPORT:PIVOT:569:0.557666666667",
+            },
+            "nearest_resistance_room_pct": 0.0,
+            "accepted_breakout_or_reclaim": False,
+        },
+        room_pct=0.0,
+    )
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
+    assert cur["qualification_pass"] is False
+    assert cur["reason_codes"] == ["WAIT_INSIDE_ACTIVE_RESISTANCE"]
+    assert cur["active_resistance_gate"]["role_reversal_resistance"] is True
+    assert cur["active_resistance_gate"]["nearest_resistance_room_pct"] == pytest.approx(0.0)
+
+
+def test_s4_wick_rejection_waits_for_reclaim() -> None:
+    entry = _entry_row()
+    entry = _with_entry_resistance_gate(
+        entry,
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": False,
+            "state": "WAIT_RESISTANCE_REJECTION_RECLAIM",
+            "inside_active_resistance": False,
+            "reason": "WICK_REJECTION",
+            "nearest_resistance": {
+                "zone_id": "15m:RESISTANCE:PIVOT:test",
+                "bottom": 101.0,
+                "top": 102.0,
+                "timeframe": "15m",
+                "sweep_episodes": 1,
+            },
+            "nearest_resistance_room_pct": 1.0,
+            "accepted_breakout_or_reclaim": False,
+        },
+        room_pct=1.0,
+    )
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
+    assert cur["reason_codes"] == ["WAIT_RESISTANCE_REJECTION_RECLAIM"]
+
+
+def test_s4_breakout_retest_acceptance_does_not_overfilter() -> None:
+    entry = _entry_row()
+    entry = _with_entry_resistance_gate(
+        entry,
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": True,
+            "state": "BREAKOUT_RETEST_ACCEPTED",
+            "inside_active_resistance": False,
+            "accepted_breakout_or_reclaim": True,
+            "acceptance_mode": "ROLE_REVERSAL_RETEST_HOLD",
+            "nearest_resistance_room_pct": 6.0,
+            "accepted_support": {
+                "zone_id": "15m:SUPPORT:ROLE_REVERSAL:test",
+                "timeframe": "15m",
+                "accepted_retest": True,
+                "maturity_pass": True,
+            },
+        },
+        room_pct=6.0,
+    )
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["active_resistance_gate"]["state"] == "BREAKOUT_RETEST_ACCEPTED"
+    assert cur["active_resistance_gate"]["accepted_breakout_or_reclaim"] is True
+
+
+def test_s4_shallow_breakout_hold_is_minimum_sufficient_acceptance() -> None:
+    entry = _entry_row()
+    entry = _with_entry_resistance_gate(
+        entry,
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": True,
+            "state": "SHALLOW_BREAKOUT_HOLD_ACCEPTED",
+            "inside_active_resistance": False,
+            "accepted_breakout_or_reclaim": True,
+            "acceptance_mode": "ROLE_REVERSAL_SHALLOW_HOLD",
+            "nearest_resistance_room_pct": 5.0,
+        },
+        room_pct=5.0,
+    )
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["active_resistance_gate"]["state"] == "SHALLOW_BREAKOUT_HOLD_ACCEPTED"
+
+
+def test_s4_noncausal_current_resistance_evidence_fails_closed() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_support_resistance_geometry"] = {
+        "available": True,
+        "causal_boundary_verified": False,
+        "inside_active_resistance": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
+    assert cur["reason_codes"] == ["WAIT_NONCAUSAL_RESISTANCE_EVIDENCE"]
+
+
+def test_s5_missing_execution_readiness_fails_closed() -> None:
+    entry = deepcopy(_entry_row())
+    entry.pop("entry_execution_readiness", None)
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
+    assert cur["reason_codes"] == ["WAIT_EXECUTION_EVIDENCE_MISSING"]
+
+
+def test_s5_noncausal_execution_readiness_fails_closed() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_execution_readiness"] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": True,
+        "state": "EXECUTION_READY_NORMAL_RETEST",
+        "causal_boundary_verified": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
+    assert cur["reason_codes"] == ["WAIT_NONCAUSAL_EXECUTION_EVIDENCE"]
+
+
+def test_s5_5m_lh_ll_waits_even_when_15m_setup_is_hl() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_execution_readiness"] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": False,
+        "state": "WAIT_5M_BEARISH_STRUCTURE",
+        "causal_boundary_verified": True,
+        "latest_15m_high_label": "HH",
+        "latest_15m_low_label": "HL",
+        "latest_5m_high_label": "LH",
+        "latest_5m_low_label": "LL",
+        "uses_flow_or_momentum_inputs": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
+    assert cur["reason_codes"] == ["WAIT_5M_BEARISH_STRUCTURE"]
+
+
+def test_s6_execution_wait_preserves_momentum_flow_evidence_for_lane_timing() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_execution_readiness"] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": False,
+        "state": "WAIT_5M_RECLAIM_OR_HL",
+        "causal_boundary_verified": True,
+        "latest_15m_high_label": "HH",
+        "latest_15m_low_label": "HL",
+        "last_15m_event_direction": "BULLISH",
+        "close_15m_above_ema13": True,
+        "ema13_hold_bars_15m": 4,
+        "latest_5m_high_label": "LH",
+        "latest_5m_low_label": "HL",
+        "last_5m_event_direction": None,
+        "close_5m_above_ema13": False,
+        "uses_flow_or_momentum_inputs": False,
+    }
+    entry["entry_momentum_flow_guard"] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": True,
+        "state": "MOMENTUM_FLOW_HEALTHY",
+        "closed_bar_only": True,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
+    assert cur["reason_codes"] == ["WAIT_5M_RECLAIM_OR_HL"]
+    assert cur["momentum_flow_gate"]["gate_pass"] is True
+    assert cur["momentum_flow_gate"]["state"] == "MOMENTUM_FLOW_HEALTHY"
+
+
+def test_s5_shallow_acceptance_and_reacceleration_modes_can_pass() -> None:
+    for mode, state in (
+        ("SHALLOW_ACCEPTANCE", "EXECUTION_READY_SHALLOW_ACCEPTANCE"),
+        ("REACCELERATION", "EXECUTION_READY_REACCELERATION"),
+    ):
+        entry = deepcopy(_entry_row())
+        entry["entry_execution_readiness"] = {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": True,
+            "state": state,
+            "mode": mode,
+            "causal_boundary_verified": True,
+            "uses_flow_or_momentum_inputs": False,
+        }
+        cur = _build(entry=entry)["contexts"][0]
+        assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+        assert cur["execution_readiness_gate"]["mode"] == mode
+
+
+def test_s6_missing_momentum_flow_evidence_fails_closed_after_s5_passes() -> None:
+    entry = deepcopy(_entry_row())
+    entry.pop("entry_momentum_flow_guard", None)
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_MOMENTUM_FLOW"
+    assert cur["reason_codes"] == ["WAIT_MOMENTUM_EVIDENCE_MISSING"]
+
+
+def test_s6_two_timeframe_cooling_blocks_fresh_entry() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_momentum_flow_guard"] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": False,
+        "state": "WAIT_COOLING",
+        "closed_bar_only": True,
+        "severe_ltf_cooling": True,
+        "flow_weak": True,
+        "uses_oi_or_funding_as_hard_gate": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_MOMENTUM_FLOW"
+    assert cur["reason_codes"] == ["WAIT_COOLING"]
+
+
+def test_s6_reload_ready_passes_without_confirmation_stacking() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_momentum_flow_guard"] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": True,
+        "state": "RELOAD_READY",
+        "closed_bar_only": True,
+        "reload_turn": True,
+        "flow_recovering": True,
+        "uses_oi_or_funding_as_hard_gate": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["momentum_flow_gate"]["state"] == "RELOAD_READY"
+
+
+def test_s6_mixed_single_family_warning_is_caution_not_hard_block() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_momentum_flow_guard"] = {
+        "policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
+        "gate_pass": True,
+        "state": "MIXED_CONFIRMATION_CAUTION",
+        "closed_bar_only": True,
+        "momentum_warning": True,
+        "flow_weak": False,
+        "rs_deteriorating": False,
+        "uses_oi_or_funding_as_hard_gate": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["momentum_flow_gate"]["state"] == "MIXED_CONFIRMATION_CAUTION"

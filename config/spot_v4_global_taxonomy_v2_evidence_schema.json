@@ -1,0 +1,34 @@
+{
+  "model": "SPOT_V4_GLOBAL_TAXONOMY_V2_EVIDENCE_SCHEMA",
+  "schema_version": "2.0.0",
+  "proposal_only": true,
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "required_fields": [
+    "symbol",
+    "source_id",
+    "source_url",
+    "source_type",
+    "retrieved_at",
+    "claim_type",
+    "claim_basis"
+  ],
+  "claim_types": [
+    "SECTOR_MEMBERSHIP",
+    "EXCLUSION"
+  ],
+  "membership_fields": [
+    "primary_sector_claim",
+    "secondary_sector_claims"
+  ],
+  "exclusion_fields": [
+    "exclusion_reason_claim"
+  ],
+  "prohibited_derivation": [
+    "TICKER_NAME_HEURISTIC",
+    "GENERIC_OTHER_BUCKET",
+    "PRICE_BEHAVIOR_AS_SECTOR_IDENTITY",
+    "UNSOURCED_MODEL_GUESS"
+  ],
+  "canonical_write": false
+}

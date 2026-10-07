@@ -43,6 +43,10 @@ def _zigzag_frame(as_of: pd.Timestamp, interval: str, *, future: bool = False):
             "high": [v + 0.25 for v in values],
             "low": [v - 0.25 for v in values],
             "close": values,
+            "quote_volume": [1000.0 + index * 10.0 for index in range(count)],
+            "taker_buy_quote": [
+                (1000.0 + index * 10.0) * 0.56 for index in range(count)
+            ],
         }
     )
 
@@ -80,6 +84,11 @@ def _context(
         "coin_context": {
             "latest_closed_5m_price": 105.0,
             "closed_bar_cutoff_at": (observed_at - timedelta(minutes=1)).isoformat(),
+        },
+        "relative_strength": {
+            "coin_vs_btc_1h_pct_points": 0.5,
+            "rs_slope_15m_pp": 0.1,
+            "rs_slope_1h_pp": 0.1,
         },
         "decision_authority": "NONE",
         "execution_effect": "NONE",
@@ -137,6 +146,20 @@ def test_phase3_separates_generation_and_thesis_invalidation():
     assert thesis["timeframe"] == "15m"
     assert thesis["canonical_sl"] is False
     assert row["micro_invalidation_guard"]["canonical_threshold"] is False
+    sr = row["support_resistance_geometry"]
+    assert sr["causal_boundary_verified"] is True
+    assert sr["market_data_as_of"] == NOW.isoformat().replace("+00:00", "Z")
+    assert sr["policy"] == "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1"
+    assert sr["resistance_entry_gate"]["policy"] == "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1"
+    assert isinstance(sr["resistance_entry_gate"]["gate_pass"], bool)
+    er = row["execution_readiness"]
+    assert er["policy"] == "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1"
+    assert er["causal_boundary_verified"] is True
+    assert er["uses_flow_or_momentum_inputs"] is False
+    mf = row["momentum_flow_guard"]
+    assert mf["policy"] == "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1"
+    assert mf["closed_bar_only"] is True
+    assert mf["flow"]["available"] is True
     assert row["research_thesis_risk_ceiling_pct"] == pytest.approx(3.0)
 
 
