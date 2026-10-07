@@ -196,3 +196,52 @@ canonical READY mutation = NO
 BE mutation = NO
 LIVE order mutation = NO
 ```
+
+
+## Production closeout — active-registry Live projection filter — 2026-10-07
+
+~~~text
+FINAL_STATUS = PASS_FPI_LIVE_ACTIVE_FILTER_CUTOVER
+DEPLOY_SHA = d286801223f5b675e6860313fd2c7b71cc8a60ba
+PREVIOUS_PRESENTATION = 11938a12ccb51c7bf0016b6d041530f945fd418e
+CURRENT_PRESENTATION = d286801223f5b675e6860313fd2c7b71cc8a60ba
+FOCUSED_LIVE_FILTER = ACTIVE_REGISTRY
+INACTIVE_FOCUSED_EVENTS_VISIBLE = NO
+FOCUSED_EVENT_HISTORY_DELETE = NO
+REGISTRY_FAILURE_POLICY = FAIL_CLOSED_FOCUSED_ONLY
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed:
+
+~~~text
+Focused active positions = 0
+Focused Live rows = 0
+Focused stored events = 17
+Focused visible events = 0
+Focused suppressed inactive events = 17
+active_position_filter_status = ACTIVE_REGISTRY_FRESH
+health HTTP = 200
+focused positions API HTTP = 200
+custom-signal/live feed HTTP = 200
+source/runtime parity = 2/2 PASS
+fresh-rotation-web = active
+Custom Signal timer = active + enabled
+~~~
+
+The fix is presentation-only: historical Focused Position events remain durable evidence, while Live Alert now suppresses any event whose `focused_position_id` is no longer present in the current ACTIVE Focused Position registry.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_FPI_LIVE_ACTIVE_FILTER-d2868012-20261007T003936Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+fpi-live-active-position-filter-20261007T003936.611815Z-3125533
+canonical/frix log sha256 = 207b21d03747a750dd60035128752de2f0da98f64e503681ed88c7c10ed927ae
+~~~
