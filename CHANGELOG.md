@@ -6046,3 +6046,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 285 broad CR/taxonomy tests (+1 skip), cutover syntax, and 289/289 runtime source preview.
 - Proposal-evidence coverage reaches 71.35802469135803%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 37 perps/launchpad/AI/DePIN tranche
+
+- Added eight official first-party T2/T3 proposals: ASTER, AVNT, PUMP, WLFI, SOMI, SAPIEN, NEWT and 2Z.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained current-symbol acceptance hardening in live guard and final acceptance.
+- Validation passed: 19 targeted tests, 291 broad CR/taxonomy tests (+1 skip), cutover syntax, and 297/297 runtime source preview.
+- Proposal-evidence coverage reaches 73.33333333333333%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
