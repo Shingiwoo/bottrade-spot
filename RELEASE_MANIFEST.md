@@ -6119,3 +6119,66 @@ PAPER_MUTATION=NO
 TELEGRAM_MUTATION=NO
 BE_MUTATION=NO
 LIVE_ORDER_CHANGE=NO
+
+## 2026-10-07 — Global Taxonomy V2 Batch 31 source candidate
+
+CHANGE_ID                       = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH31
+STATUS                          = SOURCE_VALIDATED_MERGE_CUTOVER_PENDING
+BASE_MAIN_SHA                   = c64126e919e2b344717a53dec48f948a020d7f3b
+SOURCE_BRANCH                   = feat/global-taxonomy-v2-evidence-batch31
+PREVIOUS_T2_T3                  = 241_OF_241
+EXPECTED_T2_T3                  = 249_OF_249
+EXPECTED_PROPOSAL_COVERAGE_PCT  = 61.48148148148148
+CANONICAL_RESOLUTION_COVERAGE   = 8.148148148148149
+CANONICAL_CLASSIFICATION        = NULL
+PROPOSAL_ONLY                   = YES
+REVIEW_ONLY                     = YES
+FROZEN_T1_MINUS_T2_GUARD        = PASS
+CURRENT_BATCH_ACCEPTANCE_LOCK   = PASS
+TARGETED_PYTEST                 = 19_PASS
+FULL_REGRESSION                 = 255_PASS_1_SKIP
+CUTOVER_BASH_SYNTAX             = PASS
+RUNTIME_PREVIEW                 = PASS_249_OF_249
+MERGE                           = PENDING
+RUNTIME_CUTOVER                 = PENDING
+CANONICAL_REGISTRY_MUTATION     = NO
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+NEW_SCHEDULER                   = NO
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 32 source candidate
+
+CHANGE_ID                       = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH32
+STATUS                          = SOURCE_VALIDATED_MERGE_CUTOVER_PENDING
+BASE_MAIN_SHA                   = 2bbbdf8ef0046d079225b55efda7f25f6631fc27
+SOURCE_BRANCH                   = feat/global-taxonomy-v2-evidence-batch32
+PREVIOUS_T2_T3                  = 249_OF_249
+EXPECTED_T2_T3                  = 257_OF_257
+EXPECTED_PROPOSAL_COVERAGE_PCT  = 63.456790123456784
+CANONICAL_RESOLUTION_COVERAGE   = 8.148148148148149
+CANONICAL_CLASSIFICATION        = NULL
+PROPOSAL_ONLY                   = YES
+REVIEW_ONLY                     = YES
+FROZEN_T1_MINUS_T2_GUARD        = PASS
+CURRENT_BATCH_ACCEPTANCE_LOCK   = PASS
+TARGETED_PYTEST                 = 19_PASS
+FULL_REGRESSION                 = 261_PASS_1_SKIP
+CUTOVER_BASH_SYNTAX             = PASS
+RUNTIME_PREVIEW                 = PASS_257_OF_257
+MERGE                           = PENDING
+RUNTIME_CUTOVER                 = PENDING
+CANONICAL_REGISTRY_MUTATION     = NO
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+NEW_SCHEDULER                   = NO
