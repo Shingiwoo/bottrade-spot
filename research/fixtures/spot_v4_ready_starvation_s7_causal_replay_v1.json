@@ -1,0 +1,115 @@
+{
+  "be_mutation": false,
+  "coverage": {
+    "current_runtime_controls_recorded_in_session_docs": [
+      "VTHO",
+      "ADX",
+      "FIL",
+      "MEGA",
+      "SCR",
+      "RAY"
+    ],
+    "exact_frozen_controls": [
+      "NOM812",
+      "ATOM807",
+      "PHA803",
+      "RLC806",
+      "ALICE",
+      "LSK"
+    ],
+    "not_claimed_without_exact_frozen_evidence": [
+      "MEME_CURRENT"
+    ],
+    "ready_identity_strategy_profile_dependency": "REMOVED_SCHEMA_2_6_0",
+    "strategy_profile_authority": "RESEARCH_ANNOTATION_ONLY",
+    "target_exit_research_authority": "ANNOTATION_ONLY"
+  },
+  "decision_logic_reads_historical_outcome": false,
+  "future_source_read": false,
+  "historical_controls": {
+    "ALICE": {
+      "future_leak_free": true,
+      "g1_admission": "STALE_EXECUTION_GENERATION_REUSE_FORBIDDEN",
+      "g2_admission": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS",
+      "interpretation": "STALE_GENERATION_REJECTED_FRESH_GENERATION_ALLOWED",
+      "lane": "SWING"
+    },
+    "ATOM807": {
+      "admission_cut": "READY",
+      "canonical_admission": "CANONICAL_MEDIUM_SWING_ADMISSION_PASS",
+      "decision_cut": "READY",
+      "future_leak_free": true,
+      "interpretation": "HEALTHY_MEDIUM_REACHABILITY_CONTROL",
+      "lane": "MEDIUM",
+      "old_decision": "READY"
+    },
+    "LSK": {
+      "admission": "PARENT_THESIS_TERMINAL_NEW_THESIS_REQUIRED",
+      "future_leak_free": true,
+      "interpretation": "TERMINAL_PARENT_THESIS_REUSE_BLOCKED",
+      "lane": "SWING"
+    },
+    "NOM812": {
+      "admission_blocker": "WAIT_RESISTANCE_REJECTION_RECLAIM",
+      "admission_cut": "WAIT_ACTIVE_RESISTANCE",
+      "decision_cut": "READY",
+      "future_leak_free": true,
+      "interpretation": "DECISION_READY_THEN_VALID_CURRENT_STATE_RESISTANCE_WAIT_AT_ADMISSION",
+      "lane": "MEDIUM",
+      "old_decision": "READY"
+    },
+    "PHA803": {
+      "future_leak_free": true,
+      "interpretation": "VALID_WAIT_PRESERVED",
+      "lane": "SWING",
+      "new_blocker": "LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING",
+      "old_decision": "READY",
+      "timing_admission": "LANE_ENTRY_TIMING_NOT_OPEN"
+    },
+    "RLC806": {
+      "future_leak_free": true,
+      "interpretation": "VALID_WAIT_PRESERVED",
+      "lane": "SWING",
+      "new_blocker": "LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING",
+      "old_decision": "READY",
+      "timing_admission": "LANE_ENTRY_TIMING_NOT_OPEN"
+    }
+  },
+  "live_order_change": false,
+  "model": "SPOT_V4_READY_STARVATION_S7_CAUSAL_REPLAY_V1",
+  "paper_mutation": false,
+  "ready_mutation": false,
+  "required_outcomes": {
+    "alice_exact_lineage_preserved": true,
+    "all_wait_collapse_false": true,
+    "atom_healthy_reachable": true,
+    "future_leakage_zero": true,
+    "healthy_control_collapse_zero": true,
+    "lsk_terminal_parent_preserved": true,
+    "nom_revalidation_preserved": true,
+    "pha_wait_preserved": true,
+    "pr916_decision_payload_parity": true,
+    "rlc_wait_preserved": true,
+    "source_feature_parity_pass": true
+  },
+  "schema_version": "1.0.0",
+  "source_manifest": {
+    "candidate_source_sha256": {
+      "screener_v33/spot_v4/canonical_bs_plan_ready_v1.py": "b2b0ae571edc776a7935467b91f6f0618ef9ba2d8ce7c3b61935d64332472bdf",
+      "screener_v33/spot_v4/canonical_medium_swing_admission_v1.py": "3b04a2d5def7b1ed0b3fc1b5929c30d2957a62bc8dfa7df1ef23e0a0fabf4a2e",
+      "screener_v33/spot_v4/final_qualification_evidence_v1.py": "c23097729ab63c77ffbc73c5f9114d38ec55a3ded30cccac62fe1bfbe94449b0",
+      "screener_v33/spot_v4/final_qualification_research_v1.py": "df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e",
+      "screener_v33/spot_v4/final_target_exit_plan_research_v1.py": "8416fb4dcb7af0f0088fefa702a913eb35d409a1bb2492b534c3c4f72fd7fa8b",
+      "screener_v33/spot_v4/lane_entry_timing_v1.py": "755641523b4104b7e9cb174133b32dea5fd04ac96c3ea6eee5aef55b79ff2ad3",
+      "screener_v33/spot_v4/lane_parent_thesis_lifecycle_v1.py": "63db21c42cd4d53b824b6befcd80b5d7d236a5e3fcc830b35173eea98065cd60"
+    },
+    "pr916_s6_frozen_path": "research/fixtures/spot_v4_pr916_s6_causal_replay_v1.json",
+    "pr916_s6_frozen_sha256": "e95d01b8ec7a45466debbf5619050c41a18df4762ac3134c3b94574f7792e69e",
+    "s7_path": "research/spot_v4_signal_entry_quality_forensic_v1/S7_old_vs_new_causal_replay_v1.json",
+    "s7_sha256": "93d2eb1929ea14ca4f617a95ac3a12dea818562b6b295a3605a683edcac891f7",
+    "s9_path": "research/fixtures/spot_v4_medium_swing_foundation_s9_replay_v1.json",
+    "s9_sha256": "d36eab693d48f016fb811b5419e28261cc1c9a767862ca47bddc0fe2db60ce15"
+  },
+  "telegram_mutation": false,
+  "verdict": "PASS_READY_STARVATION_S7_CAUSAL_REPLAY"
+}
