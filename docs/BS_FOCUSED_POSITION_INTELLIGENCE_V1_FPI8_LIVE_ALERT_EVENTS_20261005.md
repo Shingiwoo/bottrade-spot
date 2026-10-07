@@ -154,3 +154,45 @@ FPI-8 is now **PRODUCTION_ACTIVE_VERIFIED**.
 Independent post-cutover verification confirmed the exact runtime pointer, healthy Web service, fresh compact observer state, non-canonical Live Alert authority, static FPI-8 markers, deployment receipt, and rollback script.
 
 Full closeout: `docs/BS_FOCUSED_POSITION_INTELLIGENCE_V1_FPI8_PRODUCTION_CLOSEOUT_20261005.md`.
+
+## Active-registry Live projection filter — 2026-10-07
+
+Focused Position material-event history remains durable evidence, but the Live Alert surface must not project events belonging to a position that is no longer ACTIVE in the Focused Position registry.
+
+Canonical presentation rule:
+
+```text
+focused event history
+        ↓
+current Focused Position registry
+        ↓
+focused_position_id ACTIVE?
+        ├─ YES → eligible for Live Alert projection
+        └─ NO  → suppress from Live; retain evidence on disk
+```
+
+The active-position registry is the presentation owner for this filter. Observer/intelligence snapshot freshness does not keep a stopped position visible.
+
+`focused_live_alert_feed()` now accepts the active focused-position id set and reports:
+
+```text
+stored_event_count
+event_count
+inactive_event_suppressed_count
+active_position_count
+active_position_filter_status
+```
+
+If the active registry cannot be read, Focused Position event presentation fails closed (`ACTIVE_REGISTRY_UNAVAILABLE_FAIL_CLOSED`) while Custom Signal rows remain independently available. No historical event file is deleted or rewritten by the filter.
+
+Production incident that motivated this guard: SAGAUSDT had already left Focused Positions, while 16 historical `FOCUSED POSITION · MANUAL` events were still being unioned into Live Alert. The correction suppresses those rows from Live without deleting SAGA event evidence.
+
+Authority remains advisory-only:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+canonical READY mutation = NO
+BE mutation = NO
+LIVE order mutation = NO
+```

@@ -2787,10 +2787,32 @@ async def custom_signal_manual_event(
 def custom_signal_notifications(limit: int = 20):
     try:
         custom_payload = custom_signal_feed(CUSTOM_SIGNAL_ROOT, limit=limit)
+        try:
+            active_focused = _focused_position_store().read_active()
+            active_focused_ids = {
+                str(row.get("focused_position_id") or "")
+                for row in active_focused
+                if str(row.get("focused_position_id") or "")
+            }
+            active_filter_status = "ACTIVE_REGISTRY_FRESH"
+        except (
+            FocusedPositionStoreError,
+            FocusedPositionValidationError,
+            OSError,
+            json.JSONDecodeError,
+            TypeError,
+            ValueError,
+        ):
+            # Fail closed for Focused presentation only. Custom Signal rows
+            # remain available even if the manual-position registry is unreadable.
+            active_focused_ids = set()
+            active_filter_status = "ACTIVE_REGISTRY_UNAVAILABLE_FAIL_CLOSED"
         focused_payload = focused_live_alert_feed(
             event_path=FOCUSED_EVENT_PROJECTION,
             compact_snapshot_path=FOCUSED_INTELLIGENCE_SNAPSHOT,
             limit=limit,
+            active_position_ids=active_focused_ids,
+            active_position_filter_status=active_filter_status,
         )
         return merge_live_alert_rows(
             custom_payload,
