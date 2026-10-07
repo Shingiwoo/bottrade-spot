@@ -190,3 +190,160 @@ LIVE_ORDER_CHANGE=NO
 
 Next step after review is Session 4 exact identity / stale-handoff audit before
 any canonical PAPER cutover.
+
+
+## Session 4 — exact identity / stale phase-handoff hardening
+
+The implementation branch was first reconciled with current main:
+
+```text
+PREVIOUS_BASE=15bd66f4d062e22f4a40eb935a4441a68feb6698
+CURRENT_MAIN=3571123242cd896b8aa80fe8af2c6b65f9168745
+RECONCILED_HEAD=8ba58d05d4244544259c7dcaddbfe6cd64a0a9b7
+SOURCE_CONFLICTS=0
+DOCUMENTATION_CONFLICTS=CHANGELOG_ONLY_RESOLVED
+```
+
+Current Market Context deliberately creates a new `market_context_id` on each
+cycle from `opportunity_id + observed_at`. Therefore the generation identity
+freeze must **not** use current `market_context_id` as its archive key.
+
+The intended split is:
+
+```text
+FROZEN GENERATION IDENTITY
+opportunity_id
++ generation_id
++ entry_policy_id
++ symbol
++ side
+
+CURRENT PHASE HANDOFF ENVELOPE
+opportunity_id
++ generation_id
++ market_context_id
++ entry_policy_id
++ symbol
++ side
+```
+
+The frozen Lane may therefore originate from an earlier market-context snapshot
+of the same generation. That provenance remains visible through
+`identity_source_market_context_id`.
+
+### Defect found
+
+Final Qualification indexed Lane evidence only by:
+
+```text
+opportunity_id + generation_id
+```
+
+and then relied on the evidence freshness TTL.
+
+The normal Unified BS scheduler is protected because Phase 6 Final
+Qualification only runs when the same-cycle Qualification Evidence sidecar
+returns PASS. However a direct/manual Final Qualification invocation could
+consume a prior-cycle evidence file that was still younger than the 15-minute
+TTL.
+
+That created a stale phase-handoff acceptance path.
+
+### Repair
+
+`SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1` advances:
+
+```text
+1.9.0 -> 1.10.0
+```
+
+Before canonical Lane evidence can be used, the evidence envelope must now match
+the current Phase-5 row on all of:
+
+```text
+opportunity_id
+generation_id
+market_context_id
+entry_policy_id
+symbol
+side
+```
+
+Any mismatch produces:
+
+```text
+qualification_status = WAIT_LANE_EVIDENCE
+reason = CANONICAL_LANE_EVIDENCE_EXACT_BINDING_MISMATCH
+```
+
+and records the mismatched fields in
+`lane_evidence_binding_mismatches`.
+
+This check intentionally compares the **current evidence envelope**
+`market_context_id`, not `identity_source_market_context_id`. The latter may
+remain older for a valid same-generation frozen Lane.
+
+### Regression controls
+
+Added:
+
+```text
+old market_context_id + same opportunity/generation -> WAIT_LANE_EVIDENCE
+old entry_policy_id   + same opportunity/generation -> WAIT_LANE_EVIDENCE
+wrong symbol          + same opportunity/generation -> WAIT_LANE_EVIDENCE
+wrong side            + same opportunity/generation -> WAIT_LANE_EVIDENCE
+
+current evidence envelope exact
++ identity_source_market_context_id older
+-> QUALIFIED path remains eligible
+```
+
+Validation:
+
+```text
+Python compile = PASS
+focused Evidence + Final Qualification = 74/74 PASS
+
+candidate broader Phase5->8 / MEDIUM-SWING:
+196 PASS / 3 FAIL
+
+current main@35711232 same suite:
+186 PASS / the same 3 FAIL
+
+DIFFERENTIAL_NOVEL_FAILURES=0
+```
+
+The three common failures remain the existing Phase-7 target-count fixture
+failures. No Target/Exit code was modified.
+
+### Natural runtime read-only audit
+
+The active runtime remains on Evidence schema 1.5.0 because this PR has not been
+deployed.
+
+Latest natural snapshot inspected during Session 4:
+
+```text
+ENTRY_CONTEXTS=71
+EVIDENCE_CONTEXTS=1
+JOINED_EXACT_OPP_GEN=1
+HANDOFF_BINDING_MISMATCHES=0
+EVIDENCE_SCHEMA=1.5.0
+```
+
+No active handoff corruption was observed. The repair closes the deterministic
+stale/manual-invocation path before deployment.
+
+### Session 4 deployment state
+
+```text
+MERGED=NO
+RUNTIME_DEPLOYED=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+Next planned session is Session 5: core Qualification false-WAIT audit.
