@@ -3219,3 +3219,60 @@ does not grant execution authority.
 move_consumed_pct is not a room measurement. It remains owned by
 SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1 and is exposed separately in the scored
 candidate contract.
+
+## 2026-10-08 — Capital Rotation B4 base / re-accumulation evidence
+
+Schemas:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_BASE_ADAPTER_V1@1.0.0
+SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1@1.5.0
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1@1.3.0
+~~~
+
+Capital Rotation base evidence is sourced from existing Fast Qualification
+support/retest and current structure evidence, with Unified Sonar providing
+reacceleration/second-leg context.
+
+Required output:
+
+~~~text
+base_type
+base_timestamp
+base_valid
+reaccumulation_state
+~~~
+
+base_valid is tri-state:
+
+~~~text
+true  = accepted active/unmitigated support retest + 15M acceptance + micro HL
+false = accepted retest exists but current structure explicitly fails
+null  = no accepted retest / insufficient confirmation
+~~~
+
+base_timestamp is the upstream accepted-retest last_touch_at only. Missing
+confirmation time remains null.
+
+Source states:
+
+~~~text
+AVAILABLE
+MISSING
+TIMESTAMP_INVALID
+FUTURE_REJECTED
+STALE_REJECTED
+~~~
+
+The existing 900-second stale-live boundary is reused.
+
+Reacceleration and second-leg evidence may classify reaccumulation_state but
+cannot set base_valid=true without the structural base evidence.
+
+Breakout origin is not promoted to a base by this contract.
+
+The prior Major-Mover base field is not used as a fallback because current VPS
+coverage is empty. Missing evidence stays explicit null.
+
+Base/reaccumulation remains research context and cannot write READY, Paper,
+Telegram, BE, or live orders.

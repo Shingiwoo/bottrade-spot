@@ -2213,3 +2213,133 @@ downstream counts            = unchanged
 The two 4H supplies were exact existing SNR zones; one was outside the eligible
 Capital Rotation candidate universe. B3 therefore preserves evidence instead of
 inventing broader HTF supply coverage.
+
+### B4 base / re-accumulation evidence
+
+B4 replaces the empty Major-Mover base path with a narrow adapter over existing
+causal Spot evidence.
+
+Source path:
+
+~~~text
+Fast Qualification
+  nearest_support.accepted_retest
+  nearest_support.state / mitigated_at
+  nearest_support.last_touch_at
+  15M acceptance
+  micro higher-low 5M
+        +
+Unified Sonar
+  REACCEL / SECOND_LEG context
+        ↓
+Capital Rotation Base Adapter
+        ↓
+Capital Rotation Live Context
+  base_structure_score
+  base_type
+  base_timestamp
+  base_valid
+  reaccumulation_state
+~~~
+
+New research-only adapter:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_BASE_ADAPTER_V1@1.0.0
+~~~
+
+B4 does not run a new candle base detector.
+
+Base-valid semantics are fail-closed and tri-state:
+
+~~~text
+accepted support retest
++ support ACTIVE and unmitigated
++ 15M accepted
++ micro higher-low 5M
+→ base_valid = true
+→ base_structure_score = 100
+
+accepted support retest exists
+but current structural acceptance fails
+→ base_valid = false
+→ base_structure_score = 0
+
+no accepted support retest
+→ base_valid = null
+→ base_structure_score = null
+~~~
+
+base_timestamp is only the existing accepted-retest last_touch_at. The adapter
+does not replace a missing confirmation timestamp with support origin time.
+
+base_type preserves the upstream support/retest method:
+
+~~~text
+ROLE_REVERSAL_RETEST
+SUPPORT_RETEST
+null when no accepted retest
+~~~
+
+Reacceleration state is context on top of base evidence:
+
+~~~text
+valid base + REACCEL/SECOND_LEG context
+→ REACCUMULATION_CONFIRMED
+
+valid base without reacceleration context
+→ STRUCTURAL_BASE_CONFIRMED
+
+reacceleration context without confirmed base
+→ REACCUMULATION_WATCH_NO_CONFIRMED_BASE
+
+explicit invalid base in reacceleration context
+→ RESET_INVALIDATED
+~~~
+
+Reacceleration context cannot manufacture base_valid=true.
+
+Breakout-origin is intentionally not treated as a base in B4. Existing project
+research treats breakout-origin as secondary/noisy evidence; B4 preserves that
+boundary instead of creating a new base owner.
+
+Freshness reuses:
+
+~~~text
+BASE_SOURCE_MAX_AGE_SECONDS = 900
+~~~
+
+No Major-Mover base fallback is used.
+
+Frozen same-input VPS A/B:
+
+~~~text
+Base adapter rows             = 6
+Eligible candidate matches    = 5
+
+base_valid true               = 3
+base_valid false              = 1
+base_valid null               = 2
+
+baseline base score non-null  = 0
+B4 base score non-null        = 4 live rows
+eligible scored bases         = 3
+~~~
+
+Research state counts changed only by one candidate:
+
+~~~text
+B3 baseline:
+LAGGARD_WEAK      184
+ROTATION_WATCH    118
+
+B4:
+LAGGARD_WEAK      183
+ROTATION_WATCH    119
+~~~
+
+TIAUSDT moved to ROTATION_WATCH because an existing 15M role-reversal support
+retest was active, accepted, unmitigated, with 15M acceptance and micro HL.
+Its downstream action remained WAIT_RECLAIM.
+
+All downstream counts remained unchanged.

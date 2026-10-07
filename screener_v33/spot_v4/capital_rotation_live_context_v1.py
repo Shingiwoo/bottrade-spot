@@ -15,10 +15,11 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import clamp, percentile_map
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 RS_SOURCE_MAX_AGE_SECONDS = 900.0
 STRUCTURE_SOURCE_MAX_AGE_SECONDS = 900.0
 ROOM_SOURCE_MAX_AGE_SECONDS = 900.0
+BASE_SOURCE_MAX_AGE_SECONDS = 900.0
 RS_SEMANTICS = "COIN_RETURN_MINUS_BTC_RETURN_1H_PCT_POINTS"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
@@ -251,21 +252,6 @@ def _oi_impulse_raw(precursor: Mapping[str, Any]) -> float | None:
     return _num(reservoir.get("oi_delta_1h_pct"))
 
 
-def _base_structure_score(precursor: Mapping[str, Any]) -> float | None:
-    availability = _map(precursor.get("availability"))
-    if str(availability.get("base") or "").upper() == "UNAVAILABLE":
-        return None
-    base = _map(precursor.get("base"))
-    if not base:
-        return None
-    valid = base.get("valid")
-    if valid is True:
-        return 100.0
-    if valid is False:
-        return 0.0
-    return 50.0
-
-
 def _flow_present_factor(
     sonar: Mapping[str, Any],
     micro: Mapping[str, Any],
@@ -339,6 +325,48 @@ def _structure_source_row(
         base["trigger_accepted"] = False
     else:
         base["trigger_accepted"] = None
+    return base
+
+
+def _base_source_row(
+    row: Mapping[str, Any] | None,
+    *,
+    now: datetime,
+) -> dict[str, Any]:
+    base = {
+        "status": "MISSING",
+        "score": None,
+        "age_seconds": None,
+        "row": {},
+    }
+    if not row:
+        return base
+
+    observed_at = _dt(row.get("source_evaluated_at"))
+    if observed_at is None:
+        base["status"] = "TIMESTAMP_INVALID"
+        return base
+    if observed_at > now:
+        base["status"] = "FUTURE_REJECTED"
+        return base
+
+    age = max(0.0, (now - observed_at).total_seconds())
+    base["age_seconds"] = age
+    if age > BASE_SOURCE_MAX_AGE_SECONDS:
+        base["status"] = "STALE_REJECTED"
+        return base
+
+    status = str(row.get("source_status") or "AVAILABLE").upper()
+    base["status"] = status
+    if status != "AVAILABLE":
+        return base
+
+    base["row"] = dict(row)
+    valid = row.get("base_valid")
+    if valid is True:
+        base["score"] = 100.0
+    elif valid is False:
+        base["score"] = 0.0
     return base
 
 
@@ -437,6 +465,7 @@ def build_live_context(
     unified_market_context: Mapping[str, Any] | None = None,
     structure_adapter: Mapping[str, Any] | None = None,
     room_adapter: Mapping[str, Any] | None = None,
+    base_adapter: Mapping[str, Any] | None = None,
     evaluated_at: datetime | None = None,
 ) -> dict[str, Any]:
     now = (evaluated_at or datetime.now(UTC)).astimezone(UTC)
@@ -450,6 +479,9 @@ def build_live_context(
     room_payload = room_adapter or {}
     room_adapter_active = bool(room_payload.get("model"))
     room_idx = _index(room_payload)
+    base_payload = base_adapter or {}
+    base_adapter_active = bool(base_payload.get("model"))
+    base_idx = _index(base_payload)
     rs_sources = _index_rs_sources(market_context, now=now)
     symbols = sorted(
         set(sonar_idx)
@@ -458,6 +490,7 @@ def build_live_context(
         | set(rs_sources)
         | set(structure_idx)
         | set(room_idx)
+        | set(base_idx)
     )
 
     rank_raw = {}
@@ -501,6 +534,11 @@ def build_live_context(
             now=now,
         )
         room_row = _map(room_source.get("row"))
+        base_source = _base_source_row(
+            base_idx.get(symbol),
+            now=now,
+        )
+        base_row = _map(base_source.get("row"))
         buy_score = _buy_flow_raw(sonar, precursor)
         rs_source = rs_sources.get(symbol) or _rs_source_row(
             None,
@@ -535,7 +573,14 @@ def build_live_context(
             "nearest_supply": room_row.get("nearest_supply"),
             "major_htf_supply": room_row.get("major_htf_supply"),
             "room_pct": room_row.get("room_pct"),
-            "base_structure_score": _base_structure_score(precursor),
+            "base_structure_score": base_source.get("score"),
+            "base_evidence": dict(base_row),
+            "base_source_status": base_source.get("status"),
+            "base_source_age_seconds": base_source.get("age_seconds"),
+            "base_type": base_row.get("base_type"),
+            "base_timestamp": base_row.get("base_timestamp"),
+            "base_valid": base_row.get("base_valid"),
+            "reaccumulation_state": base_row.get("reaccumulation_state"),
             "flow_present_factor": _flow_present_factor(sonar, micro, precursor),
             "trigger_accepted": trigger_accepted,
             "structure_trigger_evidence": dict(structure_row),
@@ -572,6 +617,13 @@ def build_live_context(
                 "room_source_age_seconds": room_source.get("age_seconds"),
                 "room_source_max_age_seconds": ROOM_SOURCE_MAX_AGE_SECONDS,
                 "room_source_semantics": "FAST_QUALIFICATION_SNR_NEAREST_RESISTANCE",
+                "base_adapter_model": base_payload.get("model"),
+                "base_adapter_schema_version": base_payload.get("schema_version"),
+                "base_adapter_source_evaluated_at": base_payload.get("source_evaluated_at"),
+                "base_source_status": base_source.get("status"),
+                "base_source_age_seconds": base_source.get("age_seconds"),
+                "base_source_max_age_seconds": BASE_SOURCE_MAX_AGE_SECONDS,
+                "base_source_semantics": "FAST_QUALIFICATION_ACCEPTED_SUPPORT_RETEST_PLUS_STRUCTURE",
                 "rs_source_model": rs_source.get("source_model"),
                 "rs_source_schema_version": rs_source.get("source_schema_version"),
                 "rs_source_status": rs_source.get("status"),
@@ -602,6 +654,7 @@ def build_live_context(
             "unified_market_context": market_context.get("model"),
             "structure_adapter": structure_payload.get("model"),
             "room_adapter": room_payload.get("model"),
+            "base_adapter": base_payload.get("model"),
         },
         "symbol_count": len(rows),
         "rs_projection_fields": [
@@ -633,11 +686,15 @@ def build_live_context(
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "fast_qualification_used_for_scoring": (
-            structure_adapter_active or room_adapter_active
+            structure_adapter_active
+            or room_adapter_active
+            or base_adapter_active
         ),
         "structure_adapter_used_for_scoring": structure_adapter_active,
         "room_adapter_used_for_scoring": room_adapter_active,
         "major_mover_room_used_for_scoring": False,
+        "base_adapter_used_for_scoring": base_adapter_active,
+        "major_mover_base_used_for_scoring": False,
         "entry_decision_used_for_scoring": False,
         "rows": rows,
     }
