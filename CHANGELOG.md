@@ -5877,4 +5877,4 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Expected source-cumulative proposal/review count is 209/209, crossing the 50% proposal-evidence milestone only.
 - Added a fail-closed frozen-T1 membership / pending-status / T2-absence guard before runtime mutation.
 - Kept canonical taxonomy coverage, T4/T5 and all trading authority unchanged.
-- Runtime validation and cutover remain pending because SentinelX access returned an internal connector error; no alternate VPS path was used.
+- SentinelX recovered; frozen-T1 preflight, cutover syntax, 18 targeted tests, 227 broad CR/taxonomy tests (+1 skip), and 209/209 runtime source preview all passed. Cutover remains pending merge/exact SHA.
