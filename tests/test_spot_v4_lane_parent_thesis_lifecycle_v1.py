@@ -125,6 +125,24 @@ def _qualification_state(row, *, at=NOW):
     }
 
 
+def _evidence_state(qualification_row, *, at=NOW):
+    generation_id = qualification_row.get("generation_id")
+    contexts = []
+    if generation_id:
+        contexts.append({
+            "opportunity_id": qualification_row.get("opportunity_id"),
+            "generation_id": generation_id,
+            "market_context_id": qualification_row.get("market_context_id"),
+            "native_htf_structure": _htf(),
+        })
+    return {
+        "model": "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1",
+        "schema_version": "1.5.0",
+        "evaluated_at": at.isoformat(),
+        "contexts": contexts,
+    }
+
+
 def _htf(*, close_4h=98.0, close_1h=99.0, close_1d=101.0):
     def snap(close, tf):
         return {
@@ -156,13 +174,19 @@ def _build(
     htf=None,
     at=NOW,
 ):
+    generation_row = generation_row or _generation_row()
+    qualification_row = qualification_row or _qualification_row()
     return build_parent_thesis_registry(
         generation_state=_generation_state(
-            generation_row or _generation_row(),
+            generation_row,
             at=at,
         ),
         qualification_state=_qualification_state(
-            qualification_row or _qualification_row(),
+            qualification_row,
+            at=at,
+        ),
+        qualification_evidence_state=_evidence_state(
+            qualification_row,
             at=at,
         ),
         prior_state=prior,
