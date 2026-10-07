@@ -5896,3 +5896,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 18 targeted tests, 232 broad CR/taxonomy tests (+1 skip), cutover syntax, and 217/217 runtime source preview.
 - Proposal-evidence coverage reaches 53.58024691358024%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 28 gaming/community tranche
+
+- Added eight official/first-party-source T2/T3 proposals: BIGTIME, NXPC, HMSTR, ANIME, NOT, PORTAL, DOGS and PENGU.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Validation passed: 18 targeted tests, 237 broad CR/taxonomy tests (+1 skip), cutover syntax, and 225/225 runtime source preview.
+- Proposal-evidence coverage reaches 55.55555555555556%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
