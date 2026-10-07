@@ -838,3 +838,46 @@ SESSION2_CONTRACT_INVALIDATED_BY_MAIN_DRIFT=NO
 REBASE_OR_LATEST_MAIN_RECHECK_BEFORE_FUTURE_MERGE=REQUIRED
 ```
 
+---
+
+## Session 3 execution record — 2026-10-07
+
+~~~text
+FINAL_STATUS=PASS_SESSION3_REUSED_TRENDLINE_EVIDENCE_ADAPTER
+
+PRESERVED_SOURCE_BRANCH=research/timing-advisor-v3-mtf-trendline-stack-20261004
+PRESERVED_SOURCE_COMMIT=f8858715bfe3055c6967702f313817baf87df4e7
+PRESERVED_SOURCE_SHA256=fb847cae104fc1b8740359edbd8eee06f8e342dc5198c0f951ad1f4bc5763df1
+
+PRESERVED_REFERENCE_TESTS=7/7_PASS
+SESSION2_CONTRACT_TESTS=14/14_PASS
+SESSION3_ADAPTER_TESTS=12/12_PASS
+TOTAL_TARGETED_TESTS=33/33_PASS
+
+RUNTIME_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+~~~
+
+Session 3 restored the preserved Trendline20 Close-Body engine byte-for-byte and
+added only the research/shadow evidence adapter
+screener_v33/spot_v4/confluence_trendline_evidence_v1.py.
+
+Trendline evidence uses role=CONFIRMATION, so it cannot become a universal hard
+gate. Existing horizontal S/R remains authoritative and is not replaced.
+Trendline touch never equals BUY.
+
+The preserved engine has no native failed-retest event. Session 3 records that
+field as explicitly unavailable rather than inventing a detector.
+
+Authoritative detail:
+
+docs/research/SPOT_V4_CONFLUENCE_TRENDLINE_ADAPTER_V1_20261007.md
+
+Next allowed work is Session 4 only: complete the confirmed SOP Analysis Data
+Packet MACD multi-timeframe gap and wire existing evidence sources into the
+reconciliation schema without duplicating upstream engines.
+\n
