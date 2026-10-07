@@ -1,3 +1,11 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 41
+
+- Added documented taxonomy evidence for HOME, F, STO, MMT, MITO, ADX, BEL, and PEPE.
+- Expected source cumulative state: 329 T2 proposals / 329 T3 reviews; proposal-evidence coverage 81.23456790123457%.
+- ADX uses current official heyAura identity rather than stale AdEx-only sector framing.
+- Batch 41 cutover is fail-closed on exact Batch 40 runtime/source dependency 321/321; active production remains Batch 37 at 297/297.
+- Capital Rotation / taxonomy authority remains research-only with no READY/PAPER/Telegram/BE/LIVE or scheduler mutation.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 40
 
 - Added first-party evidence for BABY, TRUMP, ME, MEME, TURBO, LUNC, GUN, and 1MBABYDOGE.
