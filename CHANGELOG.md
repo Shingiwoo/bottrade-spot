@@ -5869,3 +5869,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   control collapse and zero novel broad-regression failure/error versus main.
 - S10 deployment policy remains exact merged SHA to canonical PAPER only;
   LIVE order execution stays disabled.
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 26 source preparation
+
+- Added eight official-source T2/T3 research proposals: AGLD, BOME, GMT, DEXE, GAS, EDU, FLOKI and BLUR.
+- Expected source-cumulative proposal/review count is 209/209, crossing the 50% proposal-evidence milestone only.
+- Added a fail-closed frozen-T1 membership / pending-status / T2-absence guard before runtime mutation.
+- Kept canonical taxonomy coverage, T4/T5 and all trading authority unchanged.
+- SentinelX recovered; frozen-T1 preflight, cutover syntax, 18 targeted tests, 227 broad CR/taxonomy tests (+1 skip), and 209/209 runtime source preview all passed. Cutover remains pending merge/exact SHA.
