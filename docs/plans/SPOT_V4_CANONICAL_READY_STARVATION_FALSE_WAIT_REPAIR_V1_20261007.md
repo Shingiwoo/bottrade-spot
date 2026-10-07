@@ -1231,3 +1231,76 @@ both Strategy/Profile=null
 No runtime deployment, READY/PAPER/Telegram/BE consumer mutation, threshold change, or LIVE-order change occurred.
 
 Session 6 complete. Next planned session: Session 7 causal replay + full regression.
+
+
+## 19. Session 7 checkpoint — causal replay + full regression — 2026-10-07
+
+```text
+SESSION=7_CAUSAL_REPLAY_FULL_REGRESSION
+STATUS=PASS_READY_TO_MERGE_NOT_DEPLOYED
+IMPLEMENTATION_PR=#955
+TESTED_RECONCILED_CODE_SHA=70fd0881c1b546bdfb9c9fd68d9f958d8af9e80a
+```
+
+Session-7 successor artifact:
+
+```text
+research/fixtures/spot_v4_ready_starvation_s7_causal_replay_v1.json
+fixture_sha256=006cbe74d09d723aaa8d5ea7c6e356d0aaa84cd5a64f13baed577337cc949cdb
+required_outcomes=11/11 PASS
+```
+
+Historical evidence from #865/#875/#916 is not rewritten. PR916 replay
+regeneration differs from its frozen artifact only in the current
+`canonical_bs_plan_ready_v1.py` source hash; decision payload parity is PASS.
+
+Core controls:
+
+```text
+ATOM807 healthy MEDIUM -> admission PASS
+NOM812 decision READY -> later valid WAIT_ACTIVE_RESISTANCE at admission
+PHA803 -> valid WAIT preserved
+RLC806 -> valid WAIT preserved
+ALICE G1 stale -> rejected; fresh G2 -> PASS
+LSK terminal parent -> reuse blocked
+future leakage = 0
+healthy control collapse = 0
+all-WAIT collapse = false
+```
+
+#942 compatibility:
+
+```text
+temporary merge conflicts = 0
+Sonar Generation Request = 11/11 PASS
+Signal Dev legacy test fixture gap = baseline/reproduces without #942
+```
+
+Regression:
+
+```text
+reconciled replay + core + Batch49 = 243 PASS / 1 deselected
+broad non-web candidate = 2943 PASS / 11 FAIL / 7 ERROR / 1 deselected
+same failing/error files on current main = exact 11 FAIL / 7 ERROR
+SESSION7_NOVEL_FAILURES=0
+```
+
+Full 543-file Spot-V4 collection is not claimable in the installed test
+environment because FastAPI/Starlette are absent for seven UI/web modules.
+This gap is documented rather than hidden.
+
+Latest runtime read-only safety cut:
+
+```text
+canonical_ready_current=0
+canonical_ready_registry=2461
+duplicate exact READY identity=0
+duplicate current READY symbol=0
+retroactive READY=0
+duplicate_ready_owner=false
+active READY owner=SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+```
+
+No runtime deployment, PAPER/Telegram/BE mutation, or LIVE-order change occurred.
+
+Session 7 complete. Session 8 is the merge + exact-SHA canonical PAPER cutover.
