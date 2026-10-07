@@ -653,3 +653,214 @@ PROMOTE = Parent Thesis Lifecycle semantics for MEDIUM/SWING
 DO NOT TOUCH = FAST, Strategy/Profile, Regime/Remaining Move,
                Lane-native Target/Exit, LIVE execution
 ```
+
+
+---
+
+## S2 execution record — 2026-10-07
+
+Status at session close:
+
+```text
+FINAL_STATUS=PASS_S2_PARENT_THESIS_PROMOTION_SOURCE_AND_LOCAL_REGRESSION
+RUNTIME_DEPLOYED=NO
+CANONICAL_CONSUMER_GATE_CONNECTED=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+### Promotion implemented
+
+`SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1` schema is promoted from
+`1.0.0` to `1.1.0`.
+
+Authority metadata is now:
+
+```text
+decision_authority      = CANONICAL_MEDIUM_SWING_PARENT_THESIS
+canonical_dependency    = MEDIUM_SWING_PARENT_THESIS
+shadow_only             = false
+canonical_consumer_gate = NOT_CONNECTED_UNTIL_PR916_S4
+execution_effect        = NONE
+```
+
+This distinction is intentional. S2 promotes the **Parent Thesis state owner**,
+but does not yet wire the producer into Phase-7/Phase-8 admission. That
+integration remains S4, so S2 cannot silently change READY/PAPER behavior.
+
+### Fail-closed identity and causal evidence
+
+Canonical Parent Thesis now requires the current qualification evidence packet.
+
+Required evidence identity is:
+
+```text
+opportunity_id
++ generation_id
++ market_context_id
+```
+
+The HTF packet fallback no longer accepts an exact generation whose
+`market_context_id` differs from the current generation/qualification context.
+
+Missing qualification evidence is a hard producer error:
+
+```text
+PARENT_THESIS_EVIDENCE_REQUIRED
+```
+
+Evidence freshness is validated together with Generation and Final
+Qualification freshness.
+
+For the thesis-owning timeframe, the closed-bar cutoff must also satisfy:
+
+```text
+closed_bar_cutoff <= parent evaluation cutoff
+```
+
+A missing or future cutoff cannot keep a Parent Thesis canonically eligible.
+
+### Initial parent creation is now revalidated
+
+A newly created MEDIUM/SWING Parent Thesis no longer becomes ACTIVE solely
+because an invalidation object and Qualification PASS exist.
+
+Creation now evaluates current lane-native HTF evidence:
+
+```text
+confirmed HTF breach
+-> INVALID
+-> new thesis required
+
+HTF evidence missing / noncausal / future
+-> WAIT_ENTRY
+-> canonical_parent_eligible = false
+
+HTF healthy + exact current child + Qualification PASS
+-> ACTIVE
+-> canonical_parent_eligible = true
+```
+
+### Canonical dependency projection
+
+Each Parent Thesis row now exposes:
+
+```text
+canonical_identity:
+  opportunity_id
+  generation_id
+  market_context_id
+  lane
+  thesis_id
+
+canonical_parent_eligible
+canonical_dependency_status
+```
+
+Eligibility requires all of:
+
+```text
+thesis_state == ACTIVE
+exact current child identity exists
+thesis_health == HEALTHY
+fresh_generation_required == false
+stale_generation_reuse_blocked == false
+new_thesis_required == false
+```
+
+Representative fail-closed statuses include:
+
+```text
+WAIT_PARENT_HTF_REVALIDATION
+WAIT_FRESH_GENERATION
+WAIT_FRESH_GENERATION_STALE_CHILD_BLOCKED
+WAIT_FRESH_CHILD_GENERATION
+WAIT_PARENT_THESIS_CONFIRMATION
+WAIT_CURRENT_CHILD_ENTRY_QUALIFICATION
+WAIT_EXACT_PARENT_CHILD_IDENTITY
+PARENT_THESIS_INVALID_NEW_THESIS_REQUIRED
+```
+
+### Preserved lifecycle semantics
+
+The PR #875 lifecycle invariants remain unchanged:
+
+```text
+child execution failure != parent thesis failure
+5M/15M execution-scale failure cannot directly kill the HTF parent
+stale failed generation cannot be reused
+fresh generation is mandatory for re-entry
+thesis_id persists across valid fresh child generations
+terminal parent never resurrects implicitly
+only lane-native causal HTF thesis failure terminates the parent
+stop widening remains forbidden
+```
+
+FAST still produces no Parent Thesis context and is not re-owned by this
+component.
+
+### S2 local validation
+
+The VPS project environment does not provide `pytest`, so no package was
+installed or runtime dependency mutated. Existing plain-assert test functions
+were executed with the already-installed project Python environment.
+
+Focused Parent Thesis validation:
+
+```text
+19 PASS
+0 FAIL
+```
+
+Coverage includes:
+
+```text
+ALICE execution failure -> parent survives -> fresh G2 re-entry
+stale G1 reuse blocked
+LSK later 4H thesis failure -> terminal parent
+legacy 15M child/thesis failure does not kill SWING parent
+price breach without HTF close -> DEGRADED
+terminal parent cannot resurrect
+exact market-context re-entry binding
+missing evidence fail-closed
+market-context evidence mismatch fail-closed
+future HTF closed-bar cutoff fail-closed
+FAST no-parent control
+```
+
+Downstream tests executable without pytest:
+
+```text
+Lane Entry Timing       = PASS
+PR875 S9 replay         = PASS
+29 PASS / 0 logic FAIL
+```
+
+The Final Qualification test module itself imports `pytest`, which is absent
+from the active project Python environment. This is recorded as an environment
+test-runner limitation, not converted into a fake PASS. Full GitHub Actions
+remains the independent suite gate.
+
+### S2 boundary / next session
+
+```text
+S2 = SOURCE COMPLETE / LOCAL REGRESSION PASS
+
+S3 NEXT:
+promote SPOT_V4_LANE_ENTRY_TIMING_V1
+for MEDIUM/SWING only
+
+S4 STILL REQUIRED:
+wire Parent Thesis + Lane Timing into Phase7/Phase8 canonical admission
+and perform current-state revalidation before first READY
+
+UNCHANGED:
+FAST
+Strategy/Profile
+Regime/Remaining Move
+Lane-native Target/Exit
+LIVE execution
+```
