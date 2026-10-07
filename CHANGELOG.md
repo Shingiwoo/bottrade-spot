@@ -5852,3 +5852,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Thesis-timeframe closed-bar cutoff is now checked against the evaluation cutoff to prevent future evidence from preserving eligibility.
 - Existing child-failure vs thesis-failure separation, fresh-generation re-entry, stale-generation rejection, and FAST isolation are preserved.
 - No READY/PAPER/Telegram/BE/runtime deployment change in S2; LIVE remains disabled.
+
+
+## 2026-10-07 — PR #916 S3 Lane Entry Timing promotion
+
+- Promoted `SPOT_V4_LANE_ENTRY_TIMING_V1` to schema `1.1.0`.
+- Lane Timing becomes the canonical MEDIUM/SWING timing-state authority while its downstream admission consumer remains explicitly disconnected until PR #916 S4.
+- Preserved timing policy: MEDIUM `4H -> 1H -> 15M primary -> optional 5M precision`; SWING `D1/4H -> 1H -> 15M primary -> optional 5M precision`.
+- Timing now requires an exact canonical active Parent Thesis for the same opportunity, generation, market context, lane, and thesis ID.
+- Final Qualification evidence identity is fail-closed across opportunity, generation, market context, symbol, side, and lane.
+- Explicit 5M opposition still blocks only the child execution attempt; it does not invalidate the Parent Thesis.
+- No Phase-7/READY/PAPER/Telegram/BE/runtime deployment change in S3; FAST and LIVE remain unchanged.
