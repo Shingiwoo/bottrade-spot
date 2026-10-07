@@ -5965,3 +5965,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Fresh ALICE-style G2 re-entry remains valid when G1 failed, the same parent thesis survives, G2 is exact/current, and timing is open.
 - PHA WAIT_15M_RESET and RLC WAIT_5M_MICRO_EXECUTION remain blocked while preserving lane-timing dependency state/reason provenance.
 - FAST, Target/Exit policy, Regime/Room, Strategy/Profile, PAPER settlement, Telegram, BE and LIVE behavior remain unchanged.
+
+## 2026-10-07 — Global Taxonomy V2 Batch 30 L1/storage/infra tranche
+
+- Added eight official-project-source T2/T3 proposals: BERA, INIT, WAL, WCT, SKY, SOLV, MANTRA and S.
+- Runtime preflight confirmed all eight are frozen-T1 PENDING symbols absent from production T2.
+- Retained Batch29 current-symbol acceptance hardening in both live guard and final acceptance.
+- Validation passed: 19 targeted tests, 249 broad CR/taxonomy tests (+1 skip), cutover syntax, and 241/241 runtime source preview.
+- Proposal-evidence coverage reaches 59.50617283950618%; canonical resolution remains 8.148148148148149%.
+- T4/T5 and all READY/PAPER/Telegram/BE/LIVE authority remain unchanged.
