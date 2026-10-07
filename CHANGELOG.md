@@ -1,3 +1,15 @@
+## 2026-10-07 — Global Taxonomy V2 T6 breadth / no-double-count safeguards
+
+- Added T6 canonical primary-only breadth adapter and preview CLI.
+- Secondary sectors remain context-only and are never inserted into the breadth / leader-density denominator.
+- Added fail-closed guards for excluded-symbol overlap, active/external anchor overlap, and duplicate primary membership.
+- Sector-map coverage denominator now uses rotation-eligible active symbols rather than all active symbols when explicit exclusions are provided.
+- Corrected non-exhaustive coverage state: zero unclassified + exhaustive=false now reports COMPLETE_COVERAGE_AUDIT_PENDING, not PARTIAL_EXPLICIT_UNCLASSIFIED.
+- Real 405-symbol preview: 390 eligible/classified, 15 excluded, 0 unclassified, coverage 100%, primary double-count 0, 335 secondary context assignments with zero denominator effect.
+- BTC_CORE remains empty in follower breadth because BTC is an external ANCHOR_ONLY RS benchmark.
+- Validation: targeted 15 PASS; full Capital Rotation + Global Taxonomy 375 PASS / 1 SKIP.
+- taxonomy_exhaustive remains false; decision authority NONE; execution effect NONE; runtime unchanged.
+
 ## 2026-10-07 — Global Taxonomy V2 T4/T5 canonical closure
 
 - Reviewed the eight legacy-only taxonomy symbols from first-party evidence instead of copying legacy primary labels: GTC, KMNO, NIGHT, NIL, SENT, VTHO, WLD, ZAMA.

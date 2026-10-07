@@ -56,6 +56,14 @@ def normalize_symbol(raw: str) -> str:
     return value + "USDT"
 
 
+def _normalized_symbol_set(values: Any) -> set[str]:
+    return {
+        normalize_symbol(str(value))
+        for value in (values or [])
+        if str(value or "").strip()
+    }
+
+
 def build_membership_index(taxonomy: Mapping[str, Any]) -> dict[str, list[str]]:
     sectors = taxonomy.get("sectors") if isinstance(taxonomy.get("sectors"), Mapping) else {}
     index: dict[str, list[str]] = defaultdict(list)
@@ -149,6 +157,24 @@ def build_sector_map(
     }
     index = build_membership_index(taxonomy)
     sectors_cfg = taxonomy.get("sectors") if isinstance(taxonomy.get("sectors"), Mapping) else {}
+    membership_policy = str(taxonomy.get("membership_policy") or "LEGACY_MULTI_SECTOR")
+    excluded_symbols = _normalized_symbol_set(taxonomy.get("excluded_symbols"))
+    active_anchor_only_symbols = _normalized_symbol_set(taxonomy.get("active_anchor_only_symbols"))
+    external_anchor_symbols = _normalized_symbol_set(taxonomy.get("external_anchor_symbols"))
+
+    excluded_overlap = sorted(excluded_symbols & set(index))
+    if excluded_overlap:
+        raise ValueError("EXCLUDED_SYMBOL_IN_SECTOR:" + ",".join(excluded_overlap))
+    active_anchor_overlap = sorted(active_anchor_only_symbols & set(index))
+    if active_anchor_overlap:
+        raise ValueError("ANCHOR_ONLY_SYMBOL_IN_SECTOR:" + ",".join(active_anchor_overlap))
+    external_anchor_overlap = sorted(external_anchor_symbols & set(index))
+    if external_anchor_overlap:
+        raise ValueError("EXTERNAL_ANCHOR_IN_SECTOR:" + ",".join(external_anchor_overlap))
+    if membership_policy == "PRIMARY_ONLY":
+        duplicates = sorted(symbol for symbol, sector_ids in index.items() if len(sector_ids) != 1)
+        if duplicates:
+            raise ValueError("PRIMARY_ONLY_MEMBERSHIP_VIOLATION:" + ",".join(duplicates))
 
     sector_work: dict[str, dict[str, Any]] = {}
     for sector_id, raw_sector in sectors_cfg.items():
@@ -323,14 +349,18 @@ def build_sector_map(
         symbol for symbol, row in by_symbol.items()
         if bool(row.get("active_at_snapshot"))
     }
-    unclassified = sorted(active_symbols - classified_active)
+    excluded_active = active_symbols & excluded_symbols
+    anchor_only_active = active_symbols & active_anchor_only_symbols
+    eligible_active = active_symbols - excluded_active - anchor_only_active
+    unclassified = sorted(eligible_active - classified_active)
 
     taxonomy_exhaustive = bool(taxonomy.get("exhaustive"))
-    coverage_state = (
-        "EXHAUSTIVE"
-        if taxonomy_exhaustive
-        else "PARTIAL_EXPLICIT_UNCLASSIFIED"
-    )
+    if taxonomy_exhaustive:
+        coverage_state = "EXHAUSTIVE"
+    elif unclassified:
+        coverage_state = "PARTIAL_EXPLICIT_UNCLASSIFIED"
+    else:
+        coverage_state = "COMPLETE_COVERAGE_AUDIT_PENDING"
 
     return {
         "model": MODEL,
@@ -349,16 +379,22 @@ def build_sector_map(
         ),
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
+        "membership_policy": membership_policy,
         "counts": {
             "sectors": len(sectors),
             "active_symbols": len(active_symbols),
+            "eligible_active_symbols": len(eligible_active),
             "classified_active_symbols": len(classified_active),
+            "excluded_active_symbols": len(excluded_active),
+            "anchor_only_active_symbols": len(anchor_only_active),
             "unclassified_active_symbols": len(unclassified),
         },
         "taxonomy_coverage_pct": (
-            len(classified_active) / len(active_symbols) * 100.0
-            if active_symbols else 0.0
+            len(classified_active) / len(eligible_active) * 100.0
+            if eligible_active else 100.0
         ),
+        "excluded_symbols": sorted(excluded_active),
+        "anchor_only_symbols": sorted(anchor_only_active),
         "sectors": sectors,
         "unclassified_symbols": unclassified,
     }
