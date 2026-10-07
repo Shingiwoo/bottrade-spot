@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_CAUSAL_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 EXECUTION_EFFECT = "NONE"
 USDTD_MAX_SAMPLE_AGE_MIN = 15.0
 USDTD_DELTA_LOOKBACKS_MIN = (5, 15, 60, 240, 1440)
@@ -100,7 +100,7 @@ def market_features(client: Any, symbol: str, decision_at: datetime) -> dict[str
 
     as_of = pd.Timestamp(decision_at)
     frame5 = client.get_klines(str(symbol).upper(), "5m", 100, as_of=as_of)
-    frame15 = client.get_klines(str(symbol).upper(), "15m", 60, as_of=as_of)
+    frame15 = client.get_klines(str(symbol).upper(), "15m", 120, as_of=as_of)
 
     closes5 = _frame_values(frame5, "close")
     highs5 = _frame_values(frame5, "high")
@@ -123,6 +123,8 @@ def market_features(client: Any, symbol: str, decision_at: datetime) -> dict[str
         "ret_1h_pct": _horizon_return(closes5, 12),
         "ret_1h_prev_pct": _horizon_return(closes5[:-1], 12),
         "ret_4h_pct": _horizon_return(closes5, 48),
+        "ret_4h_prev_pct": _horizon_return(closes5[:-1], 48),
+        "ret_24h_pct": _horizon_return(closes15, 96),
         "vs_ema13_5m_pct": _pct(latest5, ema5),
         "vs_ema13_15m_pct": _pct(latest15, ema15),
         "from_1h_high_pct": _pct(latest5, high1h),
@@ -189,6 +191,8 @@ def btc_context(client: Any, decision_at: datetime) -> dict[str, Any]:
         "btc_ret_1h_pct": r1,
         "btc_ret_1h_prev_pct": base.get("ret_1h_prev_pct"),
         "btc_ret_4h_pct": r4,
+        "btc_ret_4h_prev_pct": base.get("ret_4h_prev_pct"),
+        "btc_ret_24h_pct": base.get("ret_24h_pct"),
         "btc_vs_ema13_5m_pct": e5,
         "btc_vs_ema13_15m_pct": base.get("vs_ema13_15m_pct"),
         "btc_from_1h_high_pct": from1,
@@ -212,6 +216,8 @@ def relative_strength(
         "coin_ret_15m_pct": coin.get("ret_15m_pct"),
         "coin_ret_1h_pct": coin.get("ret_1h_pct"),
         "coin_ret_4h_pct": coin.get("ret_4h_pct"),
+        "coin_ret_4h_prev_pct": coin.get("ret_4h_prev_pct"),
+        "coin_ret_24h_pct": coin.get("ret_24h_pct"),
         "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
     }
     for label, coin_key, btc_key in (
@@ -219,6 +225,7 @@ def relative_strength(
         ("15m", "ret_15m_pct", "btc_ret_15m_pct"),
         ("1h", "ret_1h_pct", "btc_ret_1h_pct"),
         ("4h", "ret_4h_pct", "btc_ret_4h_pct"),
+        ("24h", "ret_24h_pct", "btc_ret_24h_pct"),
     ):
         coin_return = _float(coin.get(coin_key))
         btc_return = _float(btc.get(btc_key))
@@ -227,6 +234,22 @@ def relative_strength(
             if coin_return is not None and btc_return is not None
             else None
         )
+    for label in ("15m", "1h", "4h"):
+        current = _float(result.get(f"coin_vs_btc_{label}_pct_points"))
+        coin_prev = _float(coin.get(f"ret_{label}_prev_pct"))
+        btc_prev = _float(btc.get(f"btc_ret_{label}_prev_pct"))
+        previous = (
+            coin_prev - btc_prev
+            if coin_prev is not None and btc_prev is not None
+            else None
+        )
+        result[f"coin_vs_btc_{label}_prev_pct_points"] = previous
+        result[f"rs_slope_{label}_pp"] = (
+            current - previous
+            if current is not None and previous is not None
+            else None
+        )
+
     result["relative_strength_complete"] = all(
         result.get(key) is not None
         for key in (
@@ -234,6 +257,18 @@ def relative_strength(
             "coin_vs_btc_15m_pct_points",
             "coin_vs_btc_1h_pct_points",
             "coin_vs_btc_4h_pct_points",
+        )
+    )
+    result["relative_strength_multi_horizon_complete"] = all(
+        result.get(key) is not None
+        for key in (
+            "coin_vs_btc_15m_pct_points",
+            "coin_vs_btc_1h_pct_points",
+            "coin_vs_btc_4h_pct_points",
+            "coin_vs_btc_24h_pct_points",
+            "rs_slope_15m_pp",
+            "rs_slope_1h_pp",
+            "rs_slope_4h_pp",
         )
     )
     return result

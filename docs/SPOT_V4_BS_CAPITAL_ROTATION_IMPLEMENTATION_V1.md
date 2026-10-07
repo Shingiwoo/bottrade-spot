@@ -212,7 +212,41 @@ Field-level provenance records the source model/schema, opportunity/context
 identity, observed/data-as-of timestamps, coin/BTC closed-bar cutoffs, age,
 semantics, and the raw 1H RS value.
 
-A3 is responsible for exposing the broader live multi-horizon RS projection.
+### A3 multi-horizon live RS projection
+
+A3 extends the same causal source; it does not add a parallel market-data
+collector.
+
+~~~text
+existing 5M closed candles
+→ RS 15M / 1H / 4H
+→ previous 15M / 1H / 4H
+→ slope 15M / 1H / 4H
+
+existing 15M closed-candle request
+60 bars → 120 bars
+→ RS 24H
+~~~
+
+The Binance endpoint and request count do not change. The wider 15M payload
+stays below the documented 1000-kline maximum and retains the same request
+weight class.
+
+Capital Rotation exposes:
+
+~~~text
+live_rs_projection.rs_15m_vs_btc_pct
+live_rs_projection.rs_1h_vs_btc_pct
+live_rs_projection.rs_4h_vs_btc_pct
+live_rs_projection.rs_24h_vs_btc_pct
+live_rs_projection.rs_15m_slope
+live_rs_projection.rs_1h_slope
+live_rs_projection.rs_4h_slope
+~~~
+
+live_rs_score remains normalized only from the existing 1H RS value. A3 adds
+research projection/observability only; it does not change score weights,
+thresholds, state gates, or downstream trading authority.
 
 ---
 

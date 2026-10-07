@@ -16,7 +16,7 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import clamp, percentile_map
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 RS_SOURCE_MAX_AGE_SECONDS = 900.0
 RS_SEMANTICS = "COIN_RETURN_MINUS_BTC_RETURN_1H_PCT_POINTS"
 DECISION_AUTHORITY = "NONE"
@@ -110,6 +110,16 @@ def _rs_source_row(
         "btc_closed_bar_cutoff_at": None,
         "age_seconds": None,
         "semantics": RS_SEMANTICS,
+        "projection": {
+            "rs_15m_vs_btc_pct": None,
+            "rs_1h_vs_btc_pct": None,
+            "rs_4h_vs_btc_pct": None,
+            "rs_24h_vs_btc_pct": None,
+            "rs_15m_slope": None,
+            "rs_1h_slope": None,
+            "rs_4h_slope": None,
+        },
+        "projection_complete": False,
     }
     if not row:
         return base
@@ -150,13 +160,26 @@ def _rs_source_row(
             return base
 
     strength = _map(row.get("relative_strength"))
-    value = _num(strength.get("coin_vs_btc_1h_pct_points"))
+    projection = {
+        "rs_15m_vs_btc_pct": _num(strength.get("coin_vs_btc_15m_pct_points")),
+        "rs_1h_vs_btc_pct": _num(strength.get("coin_vs_btc_1h_pct_points")),
+        "rs_4h_vs_btc_pct": _num(strength.get("coin_vs_btc_4h_pct_points")),
+        "rs_24h_vs_btc_pct": _num(strength.get("coin_vs_btc_24h_pct_points")),
+        "rs_15m_slope": _num(strength.get("rs_slope_15m_pp")),
+        "rs_1h_slope": _num(strength.get("rs_slope_1h_pp")),
+        "rs_4h_slope": _num(strength.get("rs_slope_4h_pp")),
+    }
+    value = projection["rs_1h_vs_btc_pct"]
     if value is None:
         base["status"] = "RS_VALUE_MISSING"
         return base
 
     base["status"] = "AVAILABLE"
     base["value"] = value
+    base["projection"] = projection
+    base["projection_complete"] = all(
+        item is not None for item in projection.values()
+    )
     return base
 
 
@@ -393,6 +416,7 @@ def build_live_context(
             "age_seconds": age,
             "live_rs_score": live_rs_score.get(symbol),
             "live_rs_1h_pct_points": rs_source.get("value"),
+            "live_rs_projection": dict(_map(rs_source.get("projection"))),
             "rank_velocity_score": rank_score.get(symbol),
             "volume_acceleration_score": volume_score.get(symbol),
             "oi_impulse_score": oi_impulse_score.get(symbol),
@@ -435,6 +459,7 @@ def build_live_context(
                 "rs_source_max_age_seconds": RS_SOURCE_MAX_AGE_SECONDS,
                 "rs_semantics": rs_source.get("semantics"),
                 "rs_value_1h_pct_points": rs_source.get("value"),
+                "rs_projection_complete": rs_source.get("projection_complete"),
             },
             "decision_authority": DECISION_AUTHORITY,
             "execution_effect": EXECUTION_EFFECT,
@@ -451,6 +476,15 @@ def build_live_context(
             "unified_market_context": market_context.get("model"),
         },
         "symbol_count": len(rows),
+        "rs_projection_fields": [
+            "rs_15m_vs_btc_pct",
+            "rs_1h_vs_btc_pct",
+            "rs_4h_vs_btc_pct",
+            "rs_24h_vs_btc_pct",
+            "rs_15m_slope",
+            "rs_1h_slope",
+            "rs_4h_slope",
+        ],
         "rs_source_counts": {
             status: sum(
                 1

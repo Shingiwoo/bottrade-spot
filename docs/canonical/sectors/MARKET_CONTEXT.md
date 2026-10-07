@@ -439,3 +439,20 @@ Authority remains NONE.
 Unified Market Context now exports short-horizon relative-strength change without adding per-symbol Binance requests. Existing Phase-2 coin/BTC candle fetches compute current and immediately-prior 15M/1H returns; the adapter derives `rs_slope_15m_pp` and `rs_slope_1h_pp` from coin-minus-BTC return change.
 
 Static RS remains descriptive context. Negative static RS or negative RS slope alone does not create a BUY/SELL decision; the values are consumed downstream only as one evidence family in the fresh-entry momentum/flow guard.
+
+## 2026-10-08 — A3 multi-horizon RS telemetry
+
+Market Context may expose additive causal RS telemetry for
+15M/1H/4H/24H and RS slope for 15M/1H/4H from the existing Spot closed-candle
+collector. The extension does not create a decision gate by itself.
+
+The prior relative_strength_complete gate remains unchanged; the broader
+projection has its own relative_strength_multi_horizon_complete flag.
+Missing projection fields remain unresolved/null rather than inferred.
+
+Capital Rotation may consume this projection for research observability.
+Its existing Live RS score continues to use the 1H RS field only until a
+separate validated calibration/promotion change explicitly says otherwise.
+
+Authority remains DECISION_AUTHORITY=NONE for the research projection, with
+no READY/Paper/Telegram/BE/LIVE-order mutation.

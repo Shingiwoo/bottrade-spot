@@ -28,7 +28,7 @@ from screener_v33.spot_v4.causal_market_context_v1 import (
 )
 
 MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "1.7.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -99,6 +99,8 @@ def _relative_strength_from_features(
         "coin_ret_1h_pct": coin.get("ret_1h_pct"),
         "coin_ret_1h_prev_pct": coin.get("ret_1h_prev_pct"),
         "coin_ret_4h_pct": coin.get("ret_4h_pct"),
+        "coin_ret_4h_prev_pct": coin.get("ret_4h_prev_pct"),
+        "coin_ret_24h_pct": coin.get("ret_24h_pct"),
         "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
     }
     for label, coin_key, btc_key in (
@@ -106,6 +108,7 @@ def _relative_strength_from_features(
         ("15m", "ret_15m_pct", "btc_ret_15m_pct"),
         ("1h", "ret_1h_pct", "btc_ret_1h_pct"),
         ("4h", "ret_4h_pct", "btc_ret_4h_pct"),
+        ("24h", "ret_24h_pct", "btc_ret_24h_pct"),
     ):
         coin_return = _float(coin.get(coin_key))
         btc_return = _float(btc.get(btc_key))
@@ -125,7 +128,7 @@ def _relative_strength_from_features(
             else "FLAT_OR_UNKNOWN"
         )
 
-    for label in ("15m", "1h"):
+    for label in ("15m", "1h", "4h"):
         current = _float(result.get(f"coin_vs_btc_{label}_pct_points"))
         coin_prev = _float(coin.get(f"ret_{label}_prev_pct"))
         btc_prev = _float(btc.get(f"btc_ret_{label}_prev_pct"))
@@ -155,6 +158,18 @@ def _relative_strength_from_features(
             "coin_vs_btc_15m_pct_points",
             "coin_vs_btc_1h_pct_points",
             "coin_vs_btc_4h_pct_points",
+        )
+    )
+    result["relative_strength_multi_horizon_complete"] = all(
+        result.get(key) is not None
+        for key in (
+            "coin_vs_btc_15m_pct_points",
+            "coin_vs_btc_1h_pct_points",
+            "coin_vs_btc_4h_pct_points",
+            "coin_vs_btc_24h_pct_points",
+            "rs_slope_15m_pp",
+            "rs_slope_1h_pp",
+            "rs_slope_4h_pp",
         )
     )
     return result
@@ -801,7 +816,7 @@ def build_market_context_registry(
         def _warm_symbol(symbol: str) -> str | None:
             try:
                 client.get_klines(symbol, "5m", 100, as_of=as_of)
-                client.get_klines(symbol, "15m", 60, as_of=as_of)
+                client.get_klines(symbol, "15m", 120, as_of=as_of)
             except Exception:
                 return symbol
             return None
