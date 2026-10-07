@@ -5844,3 +5844,34 @@ LIVE_ORDER_CHANGE               = NO
 LIVE_ORDER_ENABLED              = false
 PR_CHANGE_MANIFEST              = DECLARED_IN_PR_BODY
 DOCUMENTATION_SYNC              = DECLARED_AND_TRACKED
+
+
+## 2026-10-07 — Global Taxonomy V2 Batch 26 source candidate — NOT MERGED / NOT DEPLOYED
+
+CHANGE_ID                       = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH26
+STATUS                          = SOURCE_PREPARED_RUNTIME_VALIDATION_REQUIRED
+BASE_MAIN_SHA                   = 65d9dc39d708224f0cfe31845d3dc68bbd6ad8f2
+SOURCE_BRANCH                   = feat/global-taxonomy-v2-evidence-batch26
+PREVIOUS_T2_T3                  = 201_OF_201
+EXPECTED_T2_T3                  = 209_OF_209
+EXPECTED_PROPOSAL_COVERAGE_PCT  = 51.60493827160494
+CANONICAL_RESOLUTION_COVERAGE   = 8.148148148148149
+CANONICAL_CLASSIFICATION        = NULL
+PROPOSAL_ONLY                   = YES
+REVIEW_ONLY                     = YES
+FROZEN_T1_MINUS_T2_GUARD        = REQUIRED
+TARGETED_PYTEST                 = NOT_RUN
+FULL_REGRESSION                 = NOT_RUN
+RUNTIME_PREVIEW                 = NOT_RUN
+SENTINELX_RUNTIME_ACCESS        = CONNECTOR_INTERNAL_ERROR
+MERGE                           = NO
+RUNTIME_CUTOVER                 = NO
+CANONICAL_REGISTRY_MUTATION     = NO
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+NEW_SCHEDULER                   = NO
