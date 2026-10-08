@@ -29,10 +29,24 @@ SIGNAL = {
     "SPOT_V4_FAST_FAIL_CLOSED_ON_DECISION_MISSING": "true",
     "SPOT_V4_FAST_DECISION_MAX_AGE_SECONDS": "120",
 }
+# Selected service entrypoints do not consume the legacy PAPER_TRADING,
+# LIVE_TRADING or BLOCK_LIVE_ORDER keys directly. Discovery subprocess
+# wrappers set LIVE_TRADING=false/BLOCK_LIVE_ORDER=true separately; full
+# transitive order-capability proof remains a separate deployment blocker.
+# SAFE/SIGNAL legacy fixture dictionaries are intentionally retained.
 EXPECT = {
-    "spot-v4-unified-bs-v1.service": SAFE,
-    "spot-v4-canonical-signal-dev-paper-v1.service": SIGNAL,
+    "spot-v4-unified-bs-v1.service": {
+        "PYTHONPATH": APP,
+    },
+    "spot-v4-canonical-signal-dev-paper-v1.service": {
+        "PYTHONPATH": APP,
+        "SPOT_V4_FAST_STRENGTH_FIRST_MODE": "PAPER_ENFORCE",
+        "SPOT_V4_FAST_REQUIRE_SONAR_ACTIONABLE": "true",
+        "SPOT_V4_FAST_FAIL_CLOSED_ON_DECISION_MISSING": "true",
+        "SPOT_V4_FAST_DECISION_MAX_AGE_SECONDS": "120",
+    },
 }
+LEGACY_WRAPPER_ONLY_FLAGS = ("PAPER_TRADING", "LIVE_TRADING", "BLOCK_LIVE_ORDER")
 UNIQUE_KEYS = set(SIGNAL)
 FILES_RE = re.compile(r"(/\S+?)(?:\s+\(ignore_errors=(?:yes|no)\))?(?=\s|$)")
 
@@ -121,6 +135,8 @@ def attest_unit(unit: str, expected: dict[str, str]) -> dict[str, Any]:
         "unit": unit, "unit_metadata_verified": False,
         "environment_files_complete": False,
         "key_checks": status, "unit_result": "BLOCKED_UNVERIFIED",
+        "check_scope": "DECLARED_SELECTED_SERVICE_ENTRYPOINT_FLAGS_ONLY",
+        "exchange_live_order_capability": "NOT_ATTESTED",
     }
     if not success or fields.get("LoadState") != "loaded":
         return report
@@ -193,10 +209,14 @@ def inspect() -> dict[str, Any]:
         "evaluated_at": datetime.now(UTC).isoformat(),
         "root_authorized": True,
         "units": units,
-        "verdict": ("DECLARED_ENV_MATCH_NOT_RUNTIME_ACCEPTANCE" if complete
+        "verdict": ("DECLARED_ENTRYPOINT_ENV_MATCH_NOT_RUNTIME_OR_ORDER_ACCEPTANCE" if complete
                     else "BLOCKED_UNVERIFIED_SERVICE_ENVIRONMENT"),
         "deployment_acceptance": "NOT_AUTHORIZED",
         "natural_actionable_consumption": "NOT_ATTESTED",
+        "legacy_wrapper_flags_not_entrypoint_requirements": list(LEGACY_WRAPPER_ONLY_FLAGS),
+        "environment_attestation_scope": "SELECTED_SERVICE_ENTRYPOINT_DECLARATIONS_ONLY",
+        "downstream_subprocess_order_capability": "NOT_ATTESTED",
+        "exchange_live_order_capability": "NOT_ATTESTED",
         "mutates_state": False,
         "calls_exchange": False,
         "starts_or_stops_services": False,
