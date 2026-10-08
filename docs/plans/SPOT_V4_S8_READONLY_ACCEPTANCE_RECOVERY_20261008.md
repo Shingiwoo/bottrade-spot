@@ -934,3 +934,36 @@ NEXT_SAFE_SESSION=S8R-4K_ISOLATED_HOTPATH_CODE_ORIGIN_NEGATIVE_FIXTURES
 #### S8R-4J terminal receipt — 07:10:05 UTC
 
 Read-only SentinelX terminal check at `2026-10-08T07:10:05Z` verified runtime source `851e6ed825f59e2dd470e81956a220a84fe9269d` unchanged, both normal timers active, and old S8 cutover `S8_CUTOVER_BLOCKED`. Session **07:05:04–07:10:05 UTC = 5m01s**, within the user's maximum 20-minute window. Git changes are draft-only; no installation under `/opt`, root operation, permission/ACL/ENV change, service restart, runtime writer, READY/PAPER/Telegram/BE/LIVE action, or Binance order. `S8R4J_COMPLETED=YES`; `S8R4K` potential next design-only session. **S8R-5 remains BLOCKED.**
+
+
+### S8R-4K checkpoint — 2026-10-08 07:44 UTC
+
+**Session objective:** verify old-runtime import fallback using negative fixtures and exact merged #942 source, not activate S8. SentinelX nonroot read-only start receipt `2026-10-08T07:44:05Z`: active SOURCE_GIT_SHA `851e6ed825f59e2dd470e81956a220a84fe9269d`, Git preparation checkout `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean, both timers active, old S8 cutover `S8_CUTOVER_BLOCKED`.
+
+**Git-only implementation:**
+- `scripts/spot_v4_s8_candidate_import_origin_probe_v1.py` commit `3868128ced0a29da26c06d8fb8143ceb84e9eb79` plus synthetic negative tests `tests/test_spot_v4_s8_candidate_import_origin_probe_v1.py` commit `26eeff8d56ecae98eb6d39a9cd20b30c42246ed8`. Passive `importlib.machinery.PathFinder.find_spec` inspector for `screener_v33`/client specs only. It never imports/executes target package and **never approves deployment**.
+- `tests/test_spot_v4_s8_code_root_paths_v1.py` new symlink-alias and state-link tests `050902cd3bfeebf93a99611150097d5106d3adaa`; `scripts/spot_v4_s8_code_root_paths_v1.py` added resolved code/state root alias block `9e1c9eadd98777420356dcec319258431fb53e0a`.
+- Exact merged #942 `screener_v33` archived into disposable `/tmp`, and the unchanged rolled-back runtime app used as an alternate **search path only**, no code import/exec. `[legacy, release]` resolves client to OLD `.../app/screener_v33/client.py` and blocks; `[release, legacy]` finds release client but blocks residual old mutable path; `[release]` resolves release origin but still `deployment_authorized=false` because root ACL, interpreter/dependencies/hooks, downstream subprocess and business-cycle safety are NOT attested. This directly supports the known hardcoded `APP_ROOT` import-priority risk in #942 Signal Dev.
+- **Genuine isolated pytest:** six exact branch blobs (three source/test pairs) copied into temporary SentinelX virtual environment. `30 passed, 0 failed` at `07:47:57Z`, including 9 prior S8R-4I compatibility regression cases. Synthetic fixture source never executed actual trading modules. All files cleaned from `/tmp`.
+- Detailed root-code design record extended in `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md`, section 7 (commit `15844e2a2ee77ae1cddf1838a545ac3cc8a95344`).
+
+**Nonclaims/remaining blockers:** This is not a migration. No `/opt` release installed, no Signal Dev or Unified BS wiring changed, no root env/ACL/unit modification, no PAPER/Telegram/BE/LIVE activity, no Binance order, and no natural actionable Sonar request→fresh Generation consumption proven. `PathFinder` search origins are not full import capability, runtime process state or source ownership proof; interpreter/site-packages/`.pth` hooks and Micro Sonar external worktree not attested. PR #988 remains DRAFT; S8R-5 **hard BLOCKED**. Next bounded session may be **S8R-4L candidate hotpath opt-in design** under exact Git + isolated tests only.
+
+```text
+SESSION_ID=S8R-4K
+START_UTC=2026-10-08T07:44:05Z
+SOURCE_SHA_PR942=0e964f822a0e43780b243b5b06d51778a0139f5d
+RUNTIME_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d
+LEGACY_FIRST_IMPORT_ORIGIN=OLD_RUNTIME_AND_BLOCKED
+RELEASE_FIRST_WITH_LEGACY_PRESENT=BLOCKED
+RELEASE_ONLY_IMPORT_ORIGIN=RELEASE_BUT_NO_DEPLOY
+CANDIDATE_SYMLINK_CODE_STATE_ALIAS=BLOCKED
+REAL_ISOLATED_PYTEST=30_PASS_0_FAIL
+RUNTIME_CODE_MUTATION=NO
+ROOT_ACTION=NO
+SERVICE_RESTART=NO
+PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+PR988_MERGED=NO
+S8_CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4L_CANDIDATE_HOTPATH_OPT_IN_DESIGN
+```
