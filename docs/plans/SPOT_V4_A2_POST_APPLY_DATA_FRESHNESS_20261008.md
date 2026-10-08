@@ -73,3 +73,14 @@ This follow-up is a **new observational snapshot**, not a second memory fix, A2 
 At or after 18:25 WIB, read only the **new** `systemctl show` effective status, `last_refresh_attempt.finished_at/status`, `manifest` raw dataset digest, `latest_summary`, row/unique identity count, and cursor. Recalculate new A2 eligibility gap from the **new** READY feed, not the prior 47-count snapshot. Accept `RECOVERED` only if the natural cycle actually finishes and advances appropriate receipts/data without integrity drift. If `ExecMainStatus=9` recurs at 512MiB, use a bounded forensic session to profile memory and the 300-row chunk; do not raise limits blindly.
 
 **Git policy:** this checkpoint records additional read-only evidence. DQ1B/D1/7D source recovery and S8R/PR #988 remain separate pending work. The BS→BE execution boundary is unchanged.
+
+## Second A2 session — 2026-10-08 18:04–18:22 WIB (rolling checkpoint)
+
+Scope: one bounded read-only A2 recovery/quality session. This checkpoint is **not** a claim of completed natural refresh while the oneshot service remains active.
+
+- At 18:00–18:09 WIB, the exact deployed A2 `BASE.extract_anchor` yielded current READY feed 2,498 entries, 2,344 A2-eligible, 154 `LANE_INVALID`; A2 had 2,296 unique IDs; **48 new eligible IDs** absent from A2, no old A2 ID absent from current eligible feed. Latest dataset+summary+manifest raw SHA agreement PASS and uniqueness PASS.
+- Missing ages (from that feed): 11 over 24h, 26 between 6h and 24h, 10 between 1h and 6h, 1 under 1h. This is a historical snapshot, not an immutable final backlog count.
+- Frozen A2 `MATURE_COMPLETE` by horizon: 24h = 2,099 (FAST 1,974; MEDIUM 99; SWING 26); 72h = 1,655 (1,556/75/24); 7d = 728 (666/45/17). These are descriptive market-path outcome samples, **not** trade WR/PnL.
+- Natural timer **did fire at 18:18:34 WIB** with effective `MemoryMax=512MiB`, `MemoryHigh=448MiB`, bounded `Restart=on-failure`; no manual launch. At 18:22:00 WIB the oneshot was still `activating/start`, observed `MemoryPeak=402,620,416 B`, `NRestarts=0`. **No post-512MiB PASS receipt, dataset publish or cursor advance had yet been verified at this checkpoint.** `Result=success` while active does not establish completion.
+- Read current official Binance Spot market data documentation for `GET /api/v3/klines` (1m interval, request weight 2, max limit 1000); API request semantics were NOT modified. No DQ1B work, READY/Telegram/BE/PAPER/LIVE mutation, restart or new producer/guard.
+- If timebox ends while natural A2 still runs: record `WAIT_NATURAL_A2_COMPLETION`; let the timer-managed job finish; in next bounded session inspect `ExecMainStatus`, `Result`, new `last_refresh_attempt`, cursor, raw checksum parity and **recompute new feed-to-dataset identity gap**. Do not count mere service startup or old status PASS as recovery.
