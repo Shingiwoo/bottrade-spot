@@ -245,3 +245,37 @@ POWER_LOSS_DURABILITY=NOT_ATTESTED
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4T_CONCURRENT_WRITERS_AND_DURABILITY_FAILURE_REVIEW
 ```
+
+
+## S8R-4T — Concurrent writers, syscall failure injection and rollback limitation (2026-10-08)
+
+**Scope:** nonroot, Git-only code and disposable `/tmp` VPS sandbox. No changes to real runtime, Micro Sonar observer/production research spool, systemd, root/ACL, BS/BE/READY/PAPER/Telegram, exchange orders or Binance API. PR #988 remains DRAFT. Official Binance Spot REST Request Security reviewed: public `NONE` market-data endpoints are distinct from `TRADE` order endpoints (https://developers.binance.com/en/docs/products/spot/rest-api#request-security).
+
+**Code fix:** `scripts/spot_v4_s8_sandbox_checkpoint_fsync_v1.py` updated Git blob `1a67927d1c1e9e5fdac7b7b3d4dc4eba4b1a1b4a`. During file write or `os.fsync(file_fd)` exceptions, a previous nested `try/finally` closed the fd but could bypass temporary-file cleanup. Reworked outer cleanup to apply on all post-creation failures; bounded positive-write check rejects `os.write(...)=0` instead of infinite spinning. This is fixture-only, not an installed protected consumer.
+
+**New adversarial tests:** `tests/test_spot_v4_s8_checkpoint_concurrency_durability_v1.py` Git blob `7098dfd991a435f87b99be32413e2e41f9fc027d`. Two true processes use a start barrier against the same prior head: exactly **one** wins under `flock`, and losing process is rejected `STALE_CAS`; repeated independent cohorts also pass. Other cases: write exception, zero-byte write, file fsync exception, replacement exception, directory fsync exception, forced exceptions at each simulated crash boundary, replay, corrupted/missing/oversized head, symlink/hardlinked lock, world-writable lock, path ancestor symlink, and absent order/live consumer interface.
+
+**VPS evidence:** exact Git source/test blobs staged under an automatically cleaned `/tmp/s8r4t-verified.*` via SentinelX nonroot. Genuine Python stdlib unittest: **25/25 existing S8R-4S regression PASS + 24/24 new S8R-4T tests PASS = 49/49**. Direct sandbox module invocation `exit 4` (fail closed). Real `fsync` calls occur only against temporary local fixture files; exception-injection proves branches taken but **does not validate actual host reboot or power-loss durability**.
+
+**Critical discovered limitation (confirmed with negative control):** a caller who can rewrite the checkpoint file **and** its in-band SHA256 can replace generation 9 with a self-consistent older generation 8; the reader accepts that older head. This is intentionally captured by `test_19_backup_rollback_without_independent_anchor_not_detected`. A standalone checksum, file mode, and `flock` do not constitute an immutable monotonic ledger or independent producer authentication. Even same-UID adversaries within fixture directory can tamper the data; there is **no protected storage principal**.
+
+**Directory fsync ambiguity:** on simulated `os.fsync(dir_fd)` error, the renamed newer head can be visible even though durability was not confirmed. The call returns failure rather than claiming success; subsequent old-head CAS rejects replay. This is not evidence of reboot durability or exactly-once external trading side effects.
+
+**Remaining gates:** separately authenticated immutable source/dependencies, rootless producer without Binance TRADE/BE credentials, independent consumer-protected monotonic state with separate principal, authenticated epoch/reset, cross-UID ACL and actual service review, absence of order reachability, and natural Sonar→Generation→READY→PAPER evidence. Do not merge or deploy until independently demonstrated.
+
+```text
+SESSION=S8R-4T_COMPLETE_GIT_ONLY
+VPS_REGRESSION=25_PASS
+VPS_ADVERSARIAL=24_PASS
+VPS_TOTAL=49_PASS_0_FAIL
+DIRECT_CLI_EXIT=4
+TWO_PROCESS_RACE=ONE_WINNER_ONE_STALE_CAS
+FILE_FSYNC_FAILURE_TEMP_CLEANUP=FIXED_PASS
+ZERO_WRITE_SPIN=FIXED_PASS
+ROLLBACK_INBAND_SHA_DEFENSE=FAIL_BY_DESIGN_CONFIRMED
+POWERLOSS_DURABILITY=NOT_TESTED
+INDEPENDENT_PROTECTED_STATE=NOT_INSTALLED
+PRODUCTION_MUTATION=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4U_INDEPENDENT_CONSUMER_ANCHOR_AND_ROLLBACK_NEGATIVES
+```
