@@ -591,3 +591,60 @@ NEXT_SAFE_SESSION=S8R4D_OPERATOR_ROOT_ATTESTATION_REVIEW_NEW_CUTOVER_PREFLIGHT_O
 #### S8R-4C terminal receipt — 05:12:47Z
 
 At `2026-10-08T05:12:47Z`, SentinelX reconfirmed active runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`, both natural systemd timers `active`, and legacy S8 cutover file still present (prior guard confirmed). One-session observed duration **05:08:52–05:12:47Z = 3m55s**, within the operator's 20-minute limit. No deploy/root actions. `S8R4C_COMPLETED=YES`; `LIBRARY_HANDOFF_UPDATE` tracked separately; `S8R4D` is next safe review session, **not** authorized PAPER activation.
+
+
+### S8R-4D checkpoint — 2026-10-08 05:21 UTC
+
+**Scope:** Root attestation forensic response supplied by operator and read-only S8R-4D code repair, timeboxed <=20m. No root commands invoked by automation, service stop/restart, module overlay, PAPER/Telegram/BE/LIVE order effects. Operative project: `Shingiwoo/bottrade-spot`, PR #988 **DRAFT, unmerged**, source #942 exact SHA `0e964f822a0e43780b243b5b06d51778a0139f5d`. Runtime source `851e6ed825f59e2dd470e81956a220a84fe9269d` unchanged at S8R-4D start.
+
+#### Root evidence received from operator
+
+At `2026-10-08T05:21:30.272355Z`, operator executed pinned old root attester from commit `59f784ad4dbb62bcd5653e86ef308fcd7a1e3cf3`. It reported `root_authorized=true`, two loaded service units with valid metadata, `PYTHONPATH=MATCH` for both, but `PAPER_TRADING`, `LIVE_TRADING`, `BLOCK_LIVE_ORDER` `UNVERIFIED_OR_MISMATCH` for both; Signal Dev also falsely appeared to lack all FAST mode/anti-open safeguards. Verdict `BLOCKED_UNVERIFIED_SERVICE_ENVIRONMENT`, `deployment_acceptance=NOT_AUTHORIZED`; never treat as proof that LIVE is enabled or trading safety is actually off.
+
+#### Confirmed code defect in prior root attestation
+
+The `systemctl show --no-pager -p EnvironmentFiles` response on real VPS contains **multiple lines with the same key** for Signal Dev:
+`EnvironmentFiles=.../app/.env (ignore_errors=yes)` and `EnvironmentFiles=/etc/spot-v4-major-mover-telegram-v1.env (ignore_errors=yes)`. The old `_exec_show()` used `dict(line.split("=", 1) ...)`, overwriting the first line and **silently discarding the app/.env declaration**. This is a verified diagnostics parsing bug and explains why known readable FAST flags returned `UNVERIFIED` even with root access. It does **not** establish the root safety flags are correct; they may be missing or overridden.
+
+Root attester on PR #988 changed:
+- `_exec_show()` preserves repeated `EnvironmentFiles` entries in the real **systemd declared order**, and repeated inline `Environment`, `UnsetEnvironment`, `PassEnvironment` entries;
+- per-service `key_presence` reports `DECLARED` versus `NOT_DECLARED` without exposing values and `declared_environment_file_count` verifies file count;
+- override behavior and fail-closed results remain mandatory: a later unsafe `LIVE_TRADING=true` overrides an earlier safe value and **cannot** receive `MATCH`;
+- untouched control: script always returns `exit=4`, `deployment_acceptance=NOT_AUTHORIZED`; no trading/READY/Telegram/network writer, no file or service modification.
+
+**Source Git commit:** `17221a7605ca435069ee2aa669c864f83c8ce33d`, tests `dbb73c800f34fa793a2a893023a1633e72df33cd`. Tests from the **exact branch file blobs** were run with genuine isolated pytest on SentinelX `/tmp`, no host Python/production changes: **12/12 PASS**. Four new tests verify repeated property lines, earlier `app/.env` preservation, safe later-file precedence, missing-key status and no secret exposure. On real nonroot systemd metadata, corrected parser now returns `file_count=1` for Unified BS and `file_count=2` for Signal Dev (`app/.env` plus root-owned Telegram env file), `syntax_ok=true` for both. Actual *root* re-attestation with corrected code **still pending**; nonroot result remains `BLOCKED_UNVERIFIED` as designed.
+
+Crosschecked systemd `EnvironmentFile=` precedence and `UnsetEnvironment=` with maintained upstream documentation: https://github.com/systemd/systemd/blob/main/man/systemd.exec.xml (multiple files, later declarations override earlier ones; UnsetEnvironment applied last). **No changes to service environment**. Root-only read-only recheck must be executed explicitly by the operator:
+
+```bash
+set -o pipefail
+git -C /home/bottrade-spot-sync fetch origin fix/spot-v4-s8-readonly-acceptance-v1
+git -C /home/bottrade-spot-sync show dbb73c800f34fa793a2a893023a1633e72df33cd:scripts/spot_v4_s8_root_env_attestation_readonly_v1.py | sudo /usr/bin/python3 -
+```
+
+Pinned commit contains the reviewed corrected attester and tests. The intentional `exit=4` is **not** a command failure that authorizes another cutover. Operator should share **only JSON nonsecret key_checks/key_presence/verdict**, never environment values. If keys remain NOT_DECLARED/UNVERIFIED_OR_MISMATCH then classify as actual missing or policy mismatch, but **do not auto-edit root config**.
+
+#### Unchanged deployment blockers and session outcome
+
+Genuine targeted source regressions remain `203/203 PASS` for #942 nine selected suites, `27/27 PASS` for #988 prior suites; this S8R-4D added `12/12 PASS` tests of the corrected root diagnostic, not necessarily additive to prior 27 because earlier eight are included in the 12. Full whole-repository test run remains not performed. No natural actionable Sonar request→fresh Generation consumption was observed in prior frozen cohorts; PR #988 remains DRAFT/unmerged; exact runtime target parity remains blocked; no new cutover, no production acceptance.
+
+```text
+SESSION_ID=S8R-4D
+SOURCE_OPERATOR_ROOT_RECEIPT_UTC=2026-10-08T05:21:30.272355Z
+SESSION_START_UTC=2026-10-08T05:22:17Z
+DISCOVERED_BUG=SYSTEMCTL_SHOW_REPEATED_ENVIRONMENTFILES_LOST
+SCRIPT_BLOB=dce1a21b7dc76f0a4c28157ba40fba632ba91b2b
+TEST_BLOB=04259e39abdb99e93c291fdb1e4f8322cfa6ec77
+ROOT_ATTESTATION_REGRESSION=12_PASS_0_FAIL
+REAL_NONROOT_SYSTEMD_PATH_COUNTS=UNIFIED_BS_1_SIGNAL_DEV_2
+ROOT_RETEST_CORRECTED_ATTESTER=REQUIRES_OPERATOR
+RUNTIME_DEPLOY=NO
+LIVE_ORDER_CHANGE=NO
+PAPER_ADMISSION_MUTATION=NO
+NATURAL_ACTIONABLE_CONSUMPTION=NOT_PROVEN
+PR988_MERGED=NO
+FINAL_STATUS=PASS_DIAGNOSTIC_ROOT_ATTESTATION_PARSER_REPAIR_BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4E_OPERATOR_CORRECTED_ROOT_RECEIPT_AND_PREDEPLOY_REVIEW
+```
+
+**S8R-5 remains forbidden** without independent verified safe runtime env, operator approval, reviewed PR/merge, exact-source deployment/backup receipts and natural actionable causality. Prior S8 cutover remains `S8_CUTOVER_BLOCKED`.
