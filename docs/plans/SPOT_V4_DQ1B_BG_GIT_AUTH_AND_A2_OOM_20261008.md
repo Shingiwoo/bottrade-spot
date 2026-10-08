@@ -29,8 +29,11 @@ Modified `scripts/spot_v4_capital_rotation_dq1b_temporary_oneoff_20261008.sh`:
 2. Requires `refs/remotes/origin/main` and the requested immutable source SHA
    to be locally present and proves that SHA is an ancestor of fetched origin/main.
 3. `git clone --no-local --no-checkout` from local repository to isolated root
-   temp tree. Checks exact commit object and ancestry again, then checks out detached
-   SHA, matches HEAD and ensures clean tracked tree.
+   temp tree, then explicit **local-only** `git fetch --no-tags "$SOURCE_MIRROR" refs/remotes/origin/main`
+   because Git does not replicate source remote-tracking refs automatically into the new clone.
+   The fetched head must byte-match the mirror's origin/main. Checks pinned commit
+   ancestry against this fetched head, checks out detached SHA, matches HEAD and
+   ensures clean tracked tree. Local clone+fetch+checkout integration PASS on VPS.
 4. No root GitHub network authentication, no token propagation, no SSH key setup,
    no mutable repository execution. The existing unprivileged owner does a
    `git fetch origin main` **before** running this root one-off to ensure objects
