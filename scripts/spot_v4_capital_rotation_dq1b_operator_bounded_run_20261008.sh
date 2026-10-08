@@ -63,12 +63,25 @@ preview=$("$PY" "$wrapper" --symbols "${SYMBOLS[@]}" --expected-last-date 2026-1
 }
 printf '%s\n' "$preview"
 printf '%s\n' "$preview" | "$PY" -c '
-import json,sys
+import json,re,sys
 raw=sys.stdin.read()
 assert "\nDRY_RUN=YES; NO_NETWORK=YES; NO_WRITES=YES" in raw, "PREVIEW_TRAILER_MISSING"
 payload=json.loads(raw.split("\nDRY_RUN=",1)[0])
 assert payload["eligible_to_execute"] is True, "D1_CUTOFF_GUARD_BLOCKED"
-assert payload["resource_guard"]["passed"] is True, "RESOURCE_GUARD_BLOCKED"
+resource_guard = payload.get("resource_guard")
+if not isinstance(resource_guard, dict) or resource_guard.get("passed") is not True:
+    reasons = resource_guard.get("reasons", []) if isinstance(resource_guard, dict) else []
+    if not isinstance(reasons, list):
+        reasons = []
+    reason = next(
+        (r for r in reasons if isinstance(r, str) and re.fullmatch(r"[A-Z0-9_]+", r)),
+        "RESOURCE_GUARD_BLOCKED",
+    )
+    print("FINAL_STATUS=WAIT_RESOURCE")
+    print("REASON=" + reason)
+    print("ARCHIVE_WRITES=NO")
+    print("ACTION=RETRY_PREFLIGHT")
+    sys.exit(21)
 assert payload["target_last_closed_date"] == "2026-10-07", "TARGET_DATE_CHANGED"
 assert len(payload["symbols"]) == 4, "COHORT_CHANGED"
 print("OPERATOR_PREFLIGHT_PASS=YES")
