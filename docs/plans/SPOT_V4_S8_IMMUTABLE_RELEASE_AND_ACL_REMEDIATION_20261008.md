@@ -93,3 +93,55 @@ NEXT=S8R-4I_RELEASE_PATH_COMPATIBILITY_AND_OPERATOR_ROOT_ACL_ATTESTATION
 ```
 
 S8R-4I should remain a separate bounded session. It must not proceed to S8R-5 solely because this design document or ACL audit exists.
+
+
+## 5. S8R-4I — Exact-source compatibility results (2026-10-08)
+
+**Mode:** Git-only read-only inventory + SentinelX **unprivileged** staging tests. NOT a migration. The source examined was exact merged #942 (`0e964f822a0e43780b243b5b06d51778a0139f5d`) and separately the active rolled-back runtime (`SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`). The two sources are **not** the same deployment generation.
+
+### Evidence separated by source versus active call chain
+
+A new `scripts/spot_v4_s8_release_path_compatibility_readonly_v1.py` and `tests/test_spot_v4_s8_release_path_compatibility_readonly_v1.py` are reviewable on draft PR #988. They only use static AST parsing and file reads, never import the production modules, never call their subprocesses, write runtime, use Binance APIs or accept cutover. CLI always exits `4`, verdict `BLOCKED_RELEASE_PATH_COMPATIBILITY_NO_DEPLOY`.
+
+| Literal/call inventory (not all called in production) | Exact #942 | Current rolled-back runtime |
+|---|---:|---:|
+| Python files scanned in `scripts` / `screener_v33` | 500 | 471 |
+| Literal old mutable `.../app` code lookup | 11 | 12 |
+| Literal old `.venv` Python executable lookup | 1 | 1 |
+| Runtime-root string requiring code/state classification | 160 | 161 |
+| `sys.path.insert/append` call sites | 141 | 125 |
+| Dynamic subprocess/import review call sites | 69 | 62 |
+| `/mnt/spot/ext` literals (potential writable staging/data) | 22 | 2 |
+| External market-data root literals | 15 | 11 |
+
+The counts are **source occurrence counts**, not executed trading paths and not separate vulnerabilities. The scanner's `hotpath_findings` focuses on the two real systemd entrypoints and immediate reviewed discovery call-chain hypotheses (not proof they run on each cycle). Source/sandbox AST reports zero missing/parse-error paths; `max_files` bounded and truncation blocks acceptance. Genuine isolated `pytest` suite: **9/9 PASS**, no production Python package installation.
+
+**High-priority concrete blockers before relocating source:**
+
+1. `scripts/spot_v4_canonical_signal_dev_paper_v1.py:18–23` sets hardcoded `APP_ROOT=Path("/home/coin_screener_v4_0_0_rc1_1/app")` and calls `sys.path.insert(0,str(APP_ROOT))` at module import time; a future `/opt` entrypoint could still load **mutable old** `screener_v33` modules. **Do not cut over without tested code-root injection correction**.
+2. `scripts/spot_v4_bs_fresh_rotation_refresh_v1.py:17–25` pins scanner script and `screener_v33/client.py` to the mutable old `app`; also points to old `.venv/bin/python`. Distinguish a pinned independently verified interpreter from an old-code fallback; scanner+client path require release-local code parity.
+3. `scripts/spot_v4_bs_pure_discovery_refresh_v1.py:36` has `DEFAULT_APP_ROOT` under old writable source; its `DEFAULT_RUNTIME_ROOT` at line 37 refers to **state/data namespace**, which may remain old only with explicit compatibility and no executable lookup.
+4. `scripts/spot_v4_canonical_signal_dev_paper_v1.py:164–167` bootstraps env from runtime-root `.env`, `APP_ROOT/.env`, and a root-owned Telegram env. Root credentials are not to be copied into release or Git; evaluate override and fallback ordering separately in root-only verification. It also uses research/READY files under the old runtime, which are **state/data references** and not automatically source-path failures.
+5. `scripts/spot_v4_canonical_signal_dev_paper_v1.py:2187–2216` invokes independently pinned Micro Sonar sidecar using a separate expected Git worktree SHA; that component needs an explicit **second provenance boundary**, not a blind substitution with proposed `/opt` path. Lines 2509–2561 invoke Capital Rotation shadow from `APP_ROOT/scripts`, which must resolve to exact release-local code while preserving its external `/mnt/bottrade-data` research input.
+6. Unified BS orchestrator `scripts/spot_v4_strategy_matrix_shadow_v1.py` invokes many subprocess sidecars via resolved paths. Its `--app-root` default at line 1431 means the **runtime root** rather than the future immutable code root; must split `TRUSTED_CODE_ROOT` and `MUTABLE_RUNTIME_ROOT` explicitly and preserve output state and dedup.
+7. Existing discovery shell `scripts/run_spot_v4_discovery_rc1.sh` sources `$RUNTIME_ROOT/.env` before invoking `spot_v4_discovery_cycle_rc1.py`. That script had four-file exact #942 parity in prior read-only audit but still reads executable shell configuration. Do not execute or re-point without the reviewed security boundary.
+
+### Next minimal, reviewable design change — NOT implemented yet
+
+Create a separate, **tested** code-root resolution policy that treats `TRUSTED_CODE_ROOT` as immutable executable lookup and `MUTABLE_RUNTIME_ROOT` as legacy state/research/logger/credential namespace. Build a deterministic allowlist for historical `app` and `.venv` source lookups, and fail closed for any root-owned service importing a mutable source after path relocation. Do not replace all occurrences of the legacy root text (most may be legitimate data paths). Preserve Sidecar #865/#916, Signal Dev delivery dedup, strategy policies and the root-owned Git exact-SHA release contract. Run replay and live service environment parity in an isolated candidate before any operator-controlled cutover.
+
+```text
+S8R4I_VERDICT=BLOCKED_RELEASE_PATH_COMPATIBILITY_NO_DEPLOY
+EXACT942_SOURCE_PY=500
+EXACT942_LEGACY_APP_LITERAL_COUNT=11
+EXACT942_LEGACY_PYTHON_LOOKUP_COUNT=1
+EXACT942_DYNAMIC_EXEC_CALLS=69
+EXACT942_SYSPATH_MUTATION_CALLS=141
+TARGETED_GENUINE_PYTEST=9_PASS_0_FAIL
+IMMUTABLE_RELEASE_INSTALLED=NO
+ROOT_ACL_CHANGE=NO
+LIVE/PAPER/TELEGRAM/BE_MUTATION=NO
+NEXT_SAFE_SESSION=S8R-4J_CODE_ROOT_RESOLUTION_CONTRACT_RESEARCH
+```
+
+**Do not proceed to S8R-5.** PR #988 remains DRAFT; root-code trust boundary, exact-source cutover, natural Sonar actionable request/Generation and order-path security remain independent blockers.
