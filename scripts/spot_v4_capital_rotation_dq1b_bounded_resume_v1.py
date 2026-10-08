@@ -135,6 +135,24 @@ def producer_command(repo_root: Path, symbols: list[str], plan: dict,
     ]
 
 
+def verify_recovered(data_root: Path, symbols: list[str],
+                     target_date: date, now: datetime) -> dict[str, bool]:
+    """Verify completed UTC D1 cutoffs and 8-day continuity after writes."""
+    verified: dict[str, bool] = {}
+    for symbol in symbols:
+        try:
+            bars = _read_current_daily_cutoffs(data_root, symbol, now)
+            latest = max(bars) if bars else None
+            verified[symbol] = bool(
+                latest is not None
+                and _day_from_cutoff(latest) == target_date
+                and all(latest - n * DAY_MS in bars for n in range(8))
+            )
+        except (OSError, ValueError, KeyError, csv.Error, EOFError):
+            verified[symbol] = False
+    return verified
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--symbols", nargs="+", required=True)
@@ -186,19 +204,8 @@ def main() -> int:
     # Fail closed even if the legacy producer reports PASS with missing
     # sources; a successful subprocess exit is not proof of fresh D1.
     target_date = date.fromisoformat(plan["target_last_closed_date"])
-    post = {}
-    for symbol in args.symbols:
-        try:
-            bars = _read_current_daily_cutoffs(DEFAULT_DATA_ROOT, symbol,
-                                                datetime.now(UTC))
-            latest = max(bars) if bars else None
-            post[symbol] = bool(
-                latest is not None
-                and _day_from_cutoff(latest) == target_date
-                and all(latest - n * DAY_MS in bars for n in range(8))
-            )
-        except (OSError, ValueError, KeyError, csv.Error, EOFError):
-            post[symbol] = False
+    post = verify_recovered(DEFAULT_DATA_ROOT, args.symbols, target_date,
+                            datetime.now(UTC))
     print("POST_RUN_D1_CLOSED_BAR_VERIFICATION=" +
           json.dumps(post, sort_keys=True), flush=True)
     return 0 if all(post.values()) else 3
