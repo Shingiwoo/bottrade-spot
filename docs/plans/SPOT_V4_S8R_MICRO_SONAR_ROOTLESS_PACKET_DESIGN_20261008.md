@@ -436,7 +436,7 @@ NEXT=S8R-4X_ROOT_APPROVED_DISPOSABLE_SECOND_UID_TEST
 
 **Git-only / test-only completion, NO root operation was executed by assistant.** PR #988 remains DRAFT/unmerged, `S8_CUTOVER_BLOCKED` and S8R-5 `BLOCKED_NO_DEPLOY`.
 
-- New standalone stdlib script `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`, Git blob `d40924d3fa4944b95fe68b23ee45c29e01318f61`, source SHA256 `a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8`. Source lives ONLY in Git, never in Library or live runtime.
+- New standalone stdlib script `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`, Git blob `d40924d3fa4944b95fe68b23ee45c29e01318f61`, source SHA256 `16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e`. Source lives ONLY in Git, never in Library or live runtime.
 - New `tests/test_spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`, Git blob `e41d6f358e1f6c3faad91bfcfedfa7eaf4be7e26`. Exact Git blobs staged in auto-cleaned VPS `/tmp` by SentinelX UID994: **20/20 genuine stdlib unittest PASS**; unprivileged `--preflight` PASS; nonroot `--execute-root-fixture` EXIT 4, `BLOCKED_PREFLIGHT`.
 - Current VPS read-only preflight at 2026-10-08 14:09:30 UTC: UID61231/GID61231 and UID61232/GID61232 not registered in NSS; `gh`, `git`, `sudo`, `python3` and `sha256sum` installed. The root step has **not** been run. The script repeats NSS and `/tmp` safety checks before running.
 - Root-execution mode is **explicit opt-in**. It only creates a random root-owned `/tmp/s8r4x_two_uid_*` directory (mode 0711), a subdirectory owned by numeric test consumer UID/GID61232 mode0700, and one random 32-byte data-only file, mode0600. Forked short-lived children drop groups and switch UID/GID: consumer creates/reads file; test producer UID/GID61231 attempts read, append, create, unlink, rename, hardlink, symlink and rename of consumer directory. Each must be denied by kernel `EACCES/EPERM`; unchanged original bytes are checked. `finally` removes exact disposable directory. No user/group records or ACL are created/changed, no service, no production path or trading/credential file is accessed.
@@ -445,21 +445,49 @@ NEXT=S8R-4X_ROOT_APPROVED_DISPOSABLE_SECOND_UID_TEST
 
 ### Operator command to run separately after review (NOT executed)
 
-Use the immutable exact commit SHA recorded in the active handoff when this session closes (it includes this file); verify source SHA256 `a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8`. A root-protected staging path and `env -i` are mandatory. Never apply these operations to real BS/BE worktrees or services.
+Use the immutable exact commit SHA recorded in the active handoff when this session closes (it includes this file); verify source SHA256 `16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e`. A root-protected staging path and `env -i` are mandatory. Never apply these operations to real BS/BE worktrees or services.
 
 ```bash
-set -euo pipefail
-PINNED_COMMIT=<FILL_FROM_CURRENT_HANDOFF_GIT_HEAD>
-EXPECTED=a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8
-STAGING=$(mktemp /tmp/s8r4x-reviewed.XXXXXXXX.py)
-cleanup() { rm -f -- "$STAGING"; sudo rm -f -- /root/s8r4x_two_uid_reviewed.py; }
+# Entire block runs in a CHILD shell. Errors will not close the SSH session.
+bash <<'S8R4X_REVIEWED_TEST'
+COMMIT=dc98c22a5298628c01c7c849953f8825fc217e29
+EXPECTED=16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e
+
+WORK=$(mktemp -d /tmp/s8r4x-reviewed.XXXXXXXX)
+if [ -z "$WORK" ]; then echo "ERROR: cannot create private staging"; exit 1; fi
+INSTALLED=0
+cleanup() {
+  if [ "$INSTALLED" = 1 ]; then
+    sudo rm -f -- /root/s8r4x_two_uid_reviewed.py
+  fi
+  rm -rf -- "$WORK"
+}
 trap cleanup EXIT
-gh api -X GET "repos/Shingiwoo/bottrade-spot/contents/scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py?ref=$PINNED_COMMIT" --jq .content | base64 -d > "$STAGING"
-printf '%s  %s\n' "$EXPECTED" "$STAGING" | sha256sum -c -
-sudo install -o root -g root -m 0700 "$STAGING" /root/s8r4x_two_uid_reviewed.py
-printf '%s  %s\n' "$EXPECTED" /root/s8r4x_two_uid_reviewed.py | sudo sha256sum -c -
-sudo env -i PATH=/usr/bin:/bin /usr/bin/python3 /root/s8r4x_two_uid_reviewed.py --preflight
-sudo env -i PATH=/usr/bin:/bin /usr/bin/python3 /root/s8r4x_two_uid_reviewed.py --execute-root-fixture
+
+if ! gh api "repos/Shingiwoo/bottrade-spot/contents/scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py?ref=$COMMIT" --jq '.content' > "$WORK/source.b64"; then
+  echo "STOP: GitHub API download failed"; exit 1
+fi
+if ! base64 -d "$WORK/source.b64" > "$WORK/probe.py"; then
+  echo "STOP: base64 decode failed"; exit 1
+fi
+if ! printf '%s  %s\n' "$EXPECTED" "$WORK/probe.py" | sha256sum -c -; then
+  echo "STOP: source SHA256 mismatch; no root action"; exit 1
+fi
+if ! sudo install -o root -g root -m 0700 "$WORK/probe.py" /root/s8r4x_two_uid_reviewed.py; then
+  echo "STOP: root-only staging failed"; exit 1
+fi
+INSTALLED=1
+if ! printf '%s  %s\n' "$EXPECTED" /root/s8r4x_two_uid_reviewed.py | sudo sha256sum -c -; then
+  echo "STOP: staged root file SHA256 mismatch"; exit 1
+fi
+if ! sudo env -i PATH=/usr/bin:/bin /usr/bin/python3 /root/s8r4x_two_uid_reviewed.py --preflight; then
+  echo "STOP: root preflight blocked"; exit 1
+fi
+if ! sudo env -i PATH=/usr/bin:/bin /usr/bin/python3 /root/s8r4x_two_uid_reviewed.py --execute-root-fixture; then
+  echo "FAIL: review test receipt before any further action"; exit 1
+fi
+echo "DONE: disposable two-UID test only; production not authorized"
+S8R4X_REVIEWED_TEST
 ```
 
 The root command is for user-run manual execution only. Explicit success `PASS_TEST_ONLY_KERNEL_DAC_DENIAL` still has `deployment_authorized=false` and all production attestation flags false. On failure STOP and inspect; do not repeat against production.
@@ -471,11 +499,36 @@ PYTHON_STDLIB_UNITTEST=20_PASS
 NONROOT_PREFLIGHT=PASS
 NONROOT_ROOT_MODE_DENIED_EXIT=4
 REAL_TWO_UID_ROOT_EXECUTION=NOT_RUN
-SCRIPT_SOURCE_SHA256=a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8
+SCRIPT_SOURCE_SHA256=16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e
 GIT_ONLY=YES
 RUNTIME_MUTATION=NO
 ROOT_ACTION_BY_ASSISTANT=NO
 PR988=DRAFT
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=OPERATOR_RUN_TEST_ONLY_ROOT_UID_DAC_RECEIPT
+```
+
+
+### S8R-4X Plan 2 checksum and SSH abort erratum — 2026-10-08
+
+The originally supplied `EXPECTED` SHA256 was wrong: a connector-to-heredoc test appended one newline (9,931 bytes) to the actual Git object (9,930 bytes). Its hash corresponded to the **extra-newline copy**, not the pinned GitHub blob `d40924d3fa4944b95fe68b23ee45c29e01318f61`. Read-only VPS verification of the GitHub API download at commit `dc98c22a5298628c01c7c849953f8825fc217e29`:
+
+- API metadata: blob `d40924d3fa4944b95fe68b23ee45c29e01318f61`, size **9,930**.
+- API-decoded SHA256: **`16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e`**.
+- Connector content placed via heredoc: **9,931 bytes**, different SHA256 due to trailing newline.
+- Updated corrected checksum check against GitHub API download: **PASS** (sha256sum -c returns 0); unprivileged `--preflight`: PASS.
+- **No root DAC test executed**, real second-UID proof still NOT_TESTED. Earlier user command stopped after checksum mismatch; no `sudo install` or root fixture was reached.
+- Operator command above now runs in a child `bash` without `set -e`, with **explicit stop gates** and private staging cleanup. Exit of child Bash does not close interactive SSH. NEVER ignore a failed checksum to continue.
+- This erratum supersedes the wrong SHA in prior chat or archived handoffs; use updated value and pinned exact commit in the command block here.
+
+```text
+SESSION=S8R4X_CHECKSUM_ERRATUM
+GH_API_BYTE_COUNT=9930
+PINNED_GIT_BLOB=d40924d3fa4944b95fe68b23ee45c29e01318f61
+CORRECT_SHA256=16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e
+SHA256_VERIFIED_VPS=PASS
+ROOT_TWO_UID_TEST=NOT_RUN
+INTERACTIVE_SSH_ABORT_AVOIDED=CHILD_BASH_NO_SET_E
+PR988=DRAFT
+S8R5=BLOCKED_NO_DEPLOY
 ```
