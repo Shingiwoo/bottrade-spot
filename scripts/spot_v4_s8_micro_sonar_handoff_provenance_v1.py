@@ -12,6 +12,11 @@ import json
 import re
 from typing import Any, Mapping
 
+# Standalone invocation is always blocked before importing any module.
+if __name__ == "__main__":
+    print("S8R-4P: fixture-only module; no production reader or runtime switch")
+    raise SystemExit(4)
+
 from scripts.spot_v4_s8_micro_sonar_packet_validator_v1 import (
     RejectedPacket, validate_bytes,
 )
@@ -203,7 +208,3 @@ def inspect_handoff(envelope: Mapping[str, Any] | None,
             "deployment_authorized": False,
         }
 
-
-if __name__ == "__main__":
-    print("S8R-4P: pure fixture-only; no production reader or runtime switch")
-    raise SystemExit(4)
