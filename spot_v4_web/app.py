@@ -27,6 +27,7 @@ from .custom_signal_store import (
 )
 from .custom_focused_handoff_v1 import (
     ManualHandoffError,
+    current_btc_watch_gate,
     handoff_candidates,
     link_manual_position,
     read_manual_links,
@@ -2853,8 +2854,12 @@ def custom_signal_focused_candidates(focused_position_id: str):
         if position is None:
             raise ManualHandoffError("FOCUSED_POSITION_NOT_FOUND")
         rows = handoff_candidates(CUSTOM_SIGNAL_ROOT, position)
+        btc_watch = current_btc_watch_gate(
+            read_compact_snapshot(FOCUSED_INTELLIGENCE_SNAPSHOT)
+        )
         return {
             "model": "SPOT_V4_CUSTOM_FOCUSED_MANUAL_HANDOFF_V1",
+            "btc_watch_current": btc_watch,
             "status": "REVIEW_REQUIRED",
             "focused_position_id": focused_position_id,
             "symbol": position["symbol"],
