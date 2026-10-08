@@ -47,9 +47,25 @@ def _info(p: Path, uid: int) -> dict[str, Any]:
     except OSError:
         return {"accessible": False, "status": "UNKNOWN"}
     mode = stat.S_IMODE(st.st_mode)
+    # Linux directory W+X permits unlink/rename/replacement of a child even
+    # when the child file itself is readonly. A sticky directory restricts
+    # deletion for nonowners; fail closed when ownership is unclear.
+    try:
+        parent_stat = p.parent.stat()
+        parent_replace = (
+            os.access(p.parent, os.W_OK | os.X_OK)
+            and (
+                not bool(parent_stat.st_mode & stat.S_ISVTX)
+                or st.st_uid == uid
+                or parent_stat.st_uid == uid
+            )
+        )
+    except OSError:
+        parent_replace = None
     return {
         "accessible": True,
         "status": "OBSERVED",
+        "parent_replaceable_by_auditor": parent_replace,
         "owner_uid": st.st_uid,
         "owner_gid": st.st_gid,
         "mode": oct(mode),
@@ -66,17 +82,18 @@ def inspect(app: Path = DEFAULT_APP) -> dict[str, Any]:
     app = app.resolve()
     units: dict[str, dict[str, Any]] = {}
     writable_privileged_entrypoint = False
+    replaceable_privileged_entrypoint = False
     unknown_services = False
     for unit, rel in UNITS.items():
         service_user = _service_user(unit)
         metadata = _info(app / rel, uid)
         if service_user != "root":
             unknown_services = True
-        if (
-            uid != 0 and service_user == "root"
-            and metadata.get("auditor_can_write")
-        ):
-            writable_privileged_entrypoint = True
+        if uid != 0 and service_user == "root":
+            if metadata.get("auditor_can_write"):
+                writable_privileged_entrypoint = True
+            if metadata.get("parent_replaceable_by_auditor"):
+                replaceable_privileged_entrypoint = True
         units[unit] = {
             "service_user": service_user or "UNVERIFIED",
             "entrypoint": rel,
@@ -84,7 +101,10 @@ def inspect(app: Path = DEFAULT_APP) -> dict[str, Any]:
             "trust_boundary": (
                 "ROOT_EXECUTES_NONROOT_WRITABLE_SOURCE"
                 if uid != 0 and service_user == "root"
-                and metadata.get("auditor_can_write")
+                and (
+                    metadata.get("auditor_can_write")
+                    or metadata.get("parent_replaceable_by_auditor")
+                )
                 else "NOT_CLEARED_BY_THIS_CHECK"
             ),
         }
@@ -128,8 +148,12 @@ def inspect(app: Path = DEFAULT_APP) -> dict[str, Any]:
         blockers.append("UNIT_SERVICE_IDENTITY_NOT_VERIFIED")
     if writable_privileged_entrypoint:
         blockers.append("ROOT_ENTRYPOINT_WRITABLE_BY_NONROOT_AUDITOR")
+    if replaceable_privileged_entrypoint:
+        blockers.append("ROOT_ENTRYPOINT_REPLACEABLE_THROUGH_NONROOT_WRITABLE_PARENT")
     if counts["writable_by_auditor"]:
         blockers.append("TRANSITIVE_SOURCE_TREE_WRITABLE_BY_NONROOT_AUDITOR")
+    if script_meta.get("auditor_can_write"):
+        blockers.append("SCRIPTS_DIRECTORY_WRITABLE_BY_NONROOT_AUDITOR")
     if counts["missing_scanned_directory"] or counts["unreadable_or_unstatable"]:
         blockers.append("SOURCE_SCOPE_INCOMPLETE")
     return {
