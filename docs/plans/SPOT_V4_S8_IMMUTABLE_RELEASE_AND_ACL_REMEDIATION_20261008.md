@@ -602,3 +602,10 @@ ORDER_ISOLATION=NOT_ATTESTED
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4S_DURABLE_CHECKPOINT_TEST_ONLY_FILESYSTEM_DESIGN
 ```
+
+
+## 17. S8R-4S — Filesystem checkpoint fsync sandbox only (2026-10-08)
+
+Implemented and validated a **test-only** Python file-backed checkpoint under a private `/tmp` sandbox. Uses O_NOFOLLOW directory traversal, lock, bounded regular file, checksum, compare-and-swap, file fsync, atomic replace and directory fsync; injects simulated exceptions at three crash boundaries. Full details in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`. Exact Git-blobs nonroot SentinelX run after CLI correction: **25/25 PASS**, standalone exit **4**. Neither exceptions nor file fsync in temporary sandbox demonstrate power-loss durability or producer authenticity. Micro Sonar writable source/output unchanged. No deploy, merge, root, service restart, LIVE, BE, order or Telegram action. PR #988 DRAFT; `S8_CUTOVER_BLOCKED` and S8R-5 block remain.
+
+Next <=20-minute session: `S8R-4T_CONCURRENT_WRITERS_AND_DURABILITY_FAILURE_REVIEW`. Maintain single rolling Library handoff; archive remains separate, no Python files in Library.
