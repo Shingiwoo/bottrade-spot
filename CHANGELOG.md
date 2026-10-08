@@ -8,7 +8,7 @@
 ## 2026-10-08 — DQ1B background root-Git auth + A2 incremental service OOM
 
 - Root-owned transient DQ1B service `spot-dq1b-btcusdt-once-20261008` failed at exit 128 due to missing HTTPS GitHub credential; no archive writes. New owner script clones the already-fetched local Git mirror with exact SHA/ancestry verification instead of needing remote root credentials.
-- A2 incremental refresh was OOM-killed at its own 256MiB `MemoryMax` while VPS RAM remained available. New opt-in root operator script creates only the A2 service memory drop-in (`MemoryHigh=448M`, `MemoryMax=512M`) with strict unit/quota verification; does not restart services.
+- A2 incremental refresh was OOM-killed at its own 256MiB `MemoryMax` while VPS RAM remained available. New root-ACK operator script creates the A2-only drop-in (`MemoryHigh=448M`, `MemoryMax=512M`) and guarded automatic OOM recovery (`Restart=on-failure`, 300s delay, at most 2 starts per 3600s, `RestartPreventExitStatus=2` for non-retriable data errors). No immediate service restart.
 - No D1 backfill or A2 runtime mutation by this Git PR. Exact owner-root apply is separately required. See `docs/plans/SPOT_V4_DQ1B_BG_GIT_AUTH_AND_A2_OOM_20261008.md`.
 
 ## 2026-10-08 — Custom Signal → Focused Positions manual lineage + BTC post-alert review (source only)

@@ -54,6 +54,10 @@ class OwnerFixTests(unittest.TestCase):
                       "ROOT_OWNER_REQUIRED", "OLD_MAX=268435456",
                       "NEW_MAX=536870912", "NEW_HIGH=469762048",
                       "MemoryHigh=448M", "MemoryMax=512M",
+                      "Restart=on-failure", "RestartSec=300s",
+                      "StartLimitIntervalSec=3600", "StartLimitBurst=2",
+                      "RestartPreventExitStatus=2",
+                      "A2_OOM_RESTART=ON_FAILURE_DELAY_300S_MAX_TWO_STARTS_PER_3600S",
                       "MIN_MEM_KIB=3145728", "MIN_FREE_BYTES=128849018880",
                       "A2_ALREADY_APPLIED=YES", "A2_APPLY_VERIFY_FAILED",
                       "CPUQuotaPerSecUSec", "A2_TIMER",
@@ -79,6 +83,26 @@ class OwnerFixTests(unittest.TestCase):
             p=subprocess.run(["bash",str(A2),*args],capture_output=True,text=True,timeout=8)
             self.assertEqual(p.returncode,65,p.stderr)
             self.assertIn("EXPLICIT_A2_MEMORY_ACK_REQUIRED",p.stderr)
+
+    def test_a2_service_recovery_guard_systemd_verify(self):
+        import shutil
+        import tempfile
+        if not shutil.which("systemd-analyze"):
+            self.skipTest("systemd-analyze not installed")
+        contents=(
+            "[Unit]\nDescription=Fixture A2 auto-recovery validation\n"
+            "StartLimitIntervalSec=3600\nStartLimitBurst=2\n"
+            "[Service]\nType=oneshot\nExecStart=/usr/bin/true\n"
+            "MemoryHigh=448M\nMemoryMax=512M\n"
+            "Restart=on-failure\nRestartSec=300s\n"
+            "RestartPreventExitStatus=2\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"a2-test.service"
+            p.write_text(contents)
+            r=subprocess.run(["systemd-analyze","verify",str(p)],
+                             capture_output=True,text=True,timeout=10)
+            self.assertEqual(r.returncode,0,r.stderr)
 
     def test_a2_readonly_host_preview(self):
         p=subprocess.run(["bash",str(A2),"--preview"],capture_output=True,text=True,timeout=15)

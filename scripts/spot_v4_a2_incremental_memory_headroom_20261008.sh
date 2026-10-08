@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BOTTRADE Spot V4 A2 incremental outcome refresh: bounded memory-only remediation.
+# BOTTRADE Spot V4 A2 incremental: bounded memory and OOM retry remediation.
 # Preview by default; root apply with explicit acknowledgement, NO service restart.
 set -Eeuo pipefail
 
@@ -11,6 +11,8 @@ DROPIN=$DROPIN_DIR/50-memory-headroom.conf
 OLD_MAX=268435456
 NEW_MAX=536870912
 NEW_HIGH=469762048
+MAX_RETRY_BURST=2
+RESTART_DELAY_SECONDS=300
 MIN_MEM_KIB=3145728
 MIN_FREE_BYTES=128849018880
 MODE=${1:---preview}
@@ -50,13 +52,16 @@ if [ -n "$cur_dropins" ] && [ "$cur_dropins" != "$DROPIN" ]; then
     echo "A2_EXISTING_DIFFERENT_DROPIN_REVIEW_REQUIRED"; exit 71
 fi
 if [ -e "$DROPIN" ] || [ -L "$DROPIN" ]; then
-    expected=$(printf '[Service]\nMemoryHigh=448M\nMemoryMax=512M\n')
+    expected=$(printf '[Unit]\nStartLimitIntervalSec=3600\nStartLimitBurst=2\n\n[Service]\nMemoryHigh=448M\nMemoryMax=512M\nRestart=on-failure\nRestartSec=300s\nRestartPreventExitStatus=2\n')
     current=$(cat "$DROPIN" 2>/dev/null) || { echo "DROPIN_UNREADABLE"; exit 71; }
     if [ "$current" != "$expected" ]; then
         echo "A2_CONFLICTING_DROPIN_REVIEW_REQUIRED"; exit 71
     fi
-    if [ "$cur_max" = "$NEW_MAX" ]; then
-        echo "A2_ALREADY_APPLIED=YES; NO_SERVICE_RESTART=YES"
+    if [ "$cur_max" = "$NEW_MAX" ] &&
+       [ "$(systemctl show "$UNIT" -p Restart --value)" = on-failure ] &&
+       [ "$(systemctl show "$UNIT" -p StartLimitBurst --value)" = "$MAX_RETRY_BURST" ] &&
+       [ "$(systemctl show "$UNIT" -p RestartPreventExitStatus --value)" = "2" ]; then
+        echo "A2_ALREADY_APPLIED=YES; AUTO_RETRY_GUARD=PASS; NO_SERVICE_RESTART=YES"
         exit 0
     fi
     echo "DROPIN_EXISTS_BUT_NOT_EFFECTIVE"; exit 71
@@ -77,6 +82,11 @@ echo "A2_MEM_AVAILABLE_KIB=$mem_available"
 echo "A2_DATA_FREE_BYTES=$data_free"
 echo "PROPOSED_MEMORY_HIGH_BYTES=$NEW_HIGH"
 echo "PROPOSED_MEMORY_MAX_BYTES=$NEW_MAX"
+echo "PROPOSED_RESTART=on-failure"
+echo "PROPOSED_RESTART_DELAY_SECONDS=$RESTART_DELAY_SECONDS"
+echo "PROPOSED_RESTART_LIMIT_BURST=$MAX_RETRY_BURST"
+echo "PROPOSED_START_LIMIT_INTERVAL_SECONDS=3600"
+echo "PROPOSED_RESTART_PREVENT_EXIT_STATUS=2"
 if [ "$MODE" = "--preview" ]; then
     echo "A2_PREVIEW_PASS=YES; NO_WRITES=YES"
     exit 0
@@ -88,7 +98,7 @@ fi
 install -d -o root -g root -m 0755 "$DROPIN_DIR"
 temp=$(mktemp "$DROPIN_DIR/.50-memory-headroom.XXXXXXXX")
 trap 'rm -f -- "$temp"' EXIT
-printf '[Service]\nMemoryHigh=448M\nMemoryMax=512M\n' > "$temp"
+printf '[Unit]\nStartLimitIntervalSec=3600\nStartLimitBurst=2\n\n[Service]\nMemoryHigh=448M\nMemoryMax=512M\nRestart=on-failure\nRestartSec=300s\nRestartPreventExitStatus=2\n' > "$temp"
 chmod 0644 "$temp"
 chown root:root "$temp"
 mv -n "$temp" "$DROPIN"
@@ -97,11 +107,23 @@ new_max=$(systemctl show "$UNIT" -p MemoryMax --value)
 new_high=$(systemctl show "$UNIT" -p MemoryHigh --value)
 new_cpu=$(systemctl show "$UNIT" -p CPUQuotaPerSecUSec --value)
 new_timer=$(systemctl show "$TIMER" -p ActiveState --value)
+new_restart=$(systemctl show "$UNIT" -p Restart --value)
+new_burst=$(systemctl show "$UNIT" -p StartLimitBurst --value)
+new_prevent=$(systemctl show "$UNIT" -p RestartPreventExitStatus --value)
+new_restart_sec=$(systemctl show "$UNIT" -p RestartUSec --value)
+new_start_limit=$(systemctl show "$UNIT" -p StartLimitIntervalUSec --value)
 if [ "$new_max" != "$NEW_MAX" ] || [ "$new_high" != "$NEW_HIGH" ] ||
-   [ "$new_cpu" != "$cur_cpu" ] || [ "$new_timer" != active ]; then
+   [ "$new_cpu" != "$cur_cpu" ] || [ "$new_timer" != active ] ||
+   [ "$new_restart" != "on-failure" ] || [ "$new_burst" != "$MAX_RETRY_BURST" ] ||
+   [ "$new_prevent" != "2" ] ||
+   { [ "$new_restart_sec" != "5min" ] && [ "$new_restart_sec" != "5min 0s" ]; } ||
+   { [ "$new_start_limit" != "1h" ] && [ "$new_start_limit" != "1h 0min" ]; }; then
+    echo "RETRY_GUARD_ACTUAL=Restart:$new_restart,Delay:$new_restart_sec,Burst:$new_burst,Window:$new_start_limit,Prevent:$new_prevent"
     echo "A2_APPLY_VERIFY_FAILED_DROPIN_PRESENT_REVIEW_REQUIRED"
     exit 72
 fi
 systemctl reset-failed "$UNIT" || echo "A2_RESET_FAILED_STATUS_NOT_CLEARED"
-echo "FINAL_STATUS=PASS_A2_MEMORY_HEADROOM_APPLIED"
+echo "FINAL_STATUS=PASS_A2_MEMORY_HEADROOM_AND_BOUNDED_OOM_RETRY_APPLIED"
+echo "A2_OOM_RESTART=ON_FAILURE_DELAY_300S_MAX_TWO_STARTS_PER_3600S"
+echo "A2_DATA_FAILURE_EXIT_2=NO_RESTART"
 echo "NO_SERVICE_RESTART=YES; NO_SCHEDULER_CHANGE=YES; NO_TRADING_MUTATION=YES"
