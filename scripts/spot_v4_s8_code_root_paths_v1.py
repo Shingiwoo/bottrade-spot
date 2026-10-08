@@ -15,6 +15,10 @@ def plan(sha, code_root, state_root, release_base):
         raise PathContractError("code path mismatches SHA")
     if code.is_relative_to(state) or state.is_relative_to(base) or base.is_relative_to(state):
         raise PathContractError("code and state must be disjoint")
+    real_code = code.resolve(strict=False)
+    real_state = state.resolve(strict=False)
+    if real_code.is_relative_to(real_state) or real_state.is_relative_to(real_code):
+        raise PathContractError("resolved code and state roots overlap")
     if any(x.is_symlink() for x in (code, *code.parents)):
         raise PathContractError("symbolic link in code path")
     return {"code": code, "state": state, "sha": sha, "ready": False}
