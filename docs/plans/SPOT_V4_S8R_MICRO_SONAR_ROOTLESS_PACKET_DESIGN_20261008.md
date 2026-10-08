@@ -165,3 +165,8 @@ PRODUCTION_MUTATIONS=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4Q_TRUSTED_ANCHOR_AND_MONOTONIC_RECEIPT_DESIGN
 ```
+
+
+## S8R-4Q continuation — source organization and monotonic checkpoint
+
+S8R-4Q local Python fixtures must live in reviewed Git source, not the persistent Library or a production runtime. VPS test execution is allowed only in temporary, automatically cleaned sandbox. Matching writer-provided hash, UID and epoch fields does not authenticate a producer; consumer-owned monotonic state and independently approved immutable manifest are still required. No deploy authorization. Status: work in progress.
