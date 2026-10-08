@@ -85,7 +85,6 @@ build_release() {
     [[ "$(git -C "$REPO" hash-object "$stage/$f")" == "$blob" ]] ||
       { echo "BLOCKED: source hash mismatch $f" >&2; return 1; }
   done
-  chmod -R a+rX "$stage"
   (cd "$stage" && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$stage" \
     /home/market-intelligence-research/fresh-rotation-ui-venv/bin/python \
     -c 'import spot_v4_web.app; import spot_v4_web.custom_focused_handoff_v1')
@@ -152,6 +151,15 @@ rollback_failure() {
     echo "DEPLOY_FAIL: restoring previous presentation release" >&2
     swap "$old"
     systemctl restart "$SERVICE" || true
+    for n in {1..15}; do
+      if systemctl is-active --quiet "$SERVICE" &&
+         curl --fail --silent --max-time 3 "$LIVE/health" >/dev/null; then
+        echo "AUTO_ROLLBACK_HEALTH=PASS"
+        exit "$code"
+      fi
+      sleep 1
+    done
+    echo "AUTO_ROLLBACK_HEALTH=FAIL: operator must inspect web service" >&2
   fi
   exit "$code"
 }
