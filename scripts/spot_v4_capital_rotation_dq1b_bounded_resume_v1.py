@@ -11,6 +11,7 @@ import argparse
 import csv
 from datetime import UTC, date, datetime, timedelta
 import gzip
+import hashlib
 import json
 import math
 import os
@@ -124,6 +125,19 @@ def build_plan(
     }
 
 
+def isolated_receipt_root(symbols: list[str], plan: dict,
+                          approved_source_sha: str) -> Path:
+    """Keep bounded batch control receipts away from the global 604-symbol manifest."""
+    stable = "\\n".join(
+        [*sorted(symbols), plan["required_existing_cutoff_date"],
+         plan["target_last_closed_date"], approved_source_sha]
+    )
+    digest = hashlib.sha256(stable.encode("utf-8")).hexdigest()[:16]
+    root = (DEFAULT_DATA_ROOT / "market/binance/spot/capital_rotation_v1"
+            / "control/dq1b_batches")
+    return root / f'{plan["target_last_closed_date"]}-{digest}'
+
+
 def producer_command(repo_root: Path, symbols: list[str], plan: dict,
                      approved_source_sha: str) -> list[str]:
     if not plan["eligible_to_execute"]:
@@ -132,6 +146,9 @@ def producer_command(repo_root: Path, symbols: list[str], plan: dict,
         sys.executable,
         str(repo_root / "scripts/spot_v4_capital_rotation_backfill_v1.py"),
         "--data-root", str(DEFAULT_DATA_ROOT),
+        "--state-root", str(isolated_receipt_root(
+            symbols, plan, approved_source_sha
+        )),
         "--start", plan["required_existing_cutoff_date"],
         "--archive-end", plan["target_last_closed_date"],
         "--intervals", "1d", "--workers", "1",
@@ -260,6 +277,8 @@ def main() -> int:
         raise SystemExit("EXECUTION_REFUSED_RESOURCE_GUARD")
     command = producer_command(repo_root, args.symbols, plan, actual_sha)
     print("EXECUTION_SCOPE=D1_ONLY; WORKERS=1; MAX_SYMBOLS=10", flush=True)
+    print("BATCH_RECEIPT_ROOT=" +
+          str(isolated_receipt_root(args.symbols, plan, actual_sha)), flush=True)
     status = subprocess.run(command, cwd=repo_root, check=False).returncode
     if status:
         print("PRODUCER_FAILED_EXIT_CODE=" + str(status), flush=True)

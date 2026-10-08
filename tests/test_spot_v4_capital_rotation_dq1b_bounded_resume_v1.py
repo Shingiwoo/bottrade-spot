@@ -71,6 +71,43 @@ class BoundedResumeTests(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--archive-end") + 1], "2026-10-07")
         self.assertEqual(cmd[-1], "BTCUSDT")
 
+    def test_isolated_batch_receipts_do_not_overwrite_global_universe(self):
+        self.write_days("BTCUSDT", date(2026, 9, 27), 9)
+        plan = GATE.build_plan(
+            self.root, ["BTCUSDT"], self.now, expected_last_date=self.cutoff
+        )
+        command = GATE.producer_command(
+            ROOT, ["BTCUSDT"], plan, "1" * 40
+        )
+        self.assertIn("--state-root", command)
+        receipt_root = Path(command[command.index("--state-root") + 1])
+        global_control = (GATE.DEFAULT_DATA_ROOT /
+                          "market/binance/spot/capital_rotation_v1/control")
+        self.assertNotEqual(receipt_root, global_control)
+        self.assertEqual(receipt_root.parent, global_control / "dq1b_batches")
+        self.assertNotEqual(receipt_root / "universe.json",
+                            global_control / "universe.json")
+        self.assertTrue(receipt_root.name.startswith("2026-10-07-"))
+        self.assertEqual(
+            command[command.index("--intervals") + 1], "1d"
+        )
+
+    def test_receipts_are_deterministic_and_separate_between_cohorts(self):
+        self.write_days("BTCUSDT", date(2026, 9, 27), 9)
+        plan = GATE.build_plan(
+            self.root, ["BTCUSDT"], self.now, expected_last_date=self.cutoff
+        )
+        root1 = GATE.isolated_receipt_root(["BTCUSDT"], plan, "a" * 40)
+        self.assertEqual(
+            root1, GATE.isolated_receipt_root(["BTCUSDT"], plan, "a" * 40)
+        )
+        self.assertNotEqual(root1,
+                            GATE.isolated_receipt_root(["ETHUSDT"], plan,
+                                                       "a" * 40))
+        self.assertNotEqual(root1,
+                            GATE.isolated_receipt_root(["BTCUSDT"], plan,
+                                                       "b" * 40))
+
     def test_mixed_cutoffs_fail_closed_no_partial_write(self):
         self.write_days("BTCUSDT", date(2026, 9, 27), 9)
         self.write_days("ETHUSDT", date(2026, 9, 28), 9)

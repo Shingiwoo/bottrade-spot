@@ -1,3 +1,9 @@
+## 2026-10-08 — Capital Rotation DQ1B receipt isolation (source only)
+
+- Protect 604-symbol global producer control/universe.json from replacement during a 4-symbol bounded D1 recovery.
+- Route batch `--state-root` to deterministic isolated `control/dq1b_batches/` path; existing resource guards and archive scope unchanged.
+- Synthetic targeted 22/22 PASS; no archive write or production runtime cutover. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_ISOLATED_BATCH_RECEIPT_20261008.md`.
+
 ## 2026-10-08 — Capital Rotation V2 DQ1B bounded daily archive preflight (research only)
 
 - Reconciled DQ1A operator evidence: 409/466 stale, 57/466 missing;
