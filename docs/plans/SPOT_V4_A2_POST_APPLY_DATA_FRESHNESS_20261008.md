@@ -55,3 +55,21 @@ cat /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_multi_horizon_outcome_data
 ```
 
 Rollback: none (docs-only PR). The prior runtime A2 memory drop-in was applied by owner and must not be reverted solely as a consequence of these documentation changes.
+
+## Follow-up read-only checkpoint — 2026-10-08T10:55Z (~17:55 WIB)
+
+This follow-up is a **new observational snapshot**, not a second memory fix, A2 run, or deployment. Before creating any change, the existing A2 post-apply documentation and canonical architecture boundary were read.
+
+- `spot-v4-a2-incremental-refresh-v1.service`: effective 512 MiB max / 448 MiB high, restart on failure after 300s, 2 starts per hour, exit 2 excluded from restart, 20% CPU. `Result=success` coexists with historical `ExecMainStatus=9`; this **does not** establish a successful 512 MiB cycle. Last natural start visible: 2026-10-08 10:18:03 UTC / 17:18:03 WIB, exit 10:22:04 UTC; service idle when observed. A2 timer remains enabled, next 2026-10-08 11:18:32 UTC / **18:18:32 WIB**.
+- Latest published A2 `last_refresh_attempt.json` is still `PASS` at 2026-10-07T02:22:45.602958Z, with 2,296 rows, 300 existing non-final refreshed, one new anchor, 728 completed 7d preserved, 1,567 non-final candidates and cursor at 2026-10-05T11:59:08.748593Z. Cursor and dataset publication **have not advanced** during this checkpoint. The previously audited 47 missing eligible signals is a **17:36 WIB point-in-time baseline**, not a fresh recount; do not silently carry it as the new live gap.
+- Canonical Unified BS is running normally by natural timer; last observed `spot-v4-unified-bs-v1.service` result `success`, exit 0. At 2026-10-08T10:51:09Z, READY owner summary reported 69 opportunities, **2 current `CANONICAL_READY`**, **67 `WAIT_TARGET_EXIT_PLAN`**, registry total 2,498. Research final qualification separately reported 1 `QUALIFIED_RESEARCH_CANDIDATE`, 67 `WAIT_ENTRY_POLICY`, 1 `WAIT_LANE_EVIDENCE`. **These different sector statuses/denominators are not interchangeable and do not prove a regression.**
+- Unified Market Context processed 69/69 opportunities without context-incomplete errors at 10:50Z; provider status indicated a `COINGECKO` `FALLBACK` after `GLOBAL_HTTP_403` for USDT.D. Treat the global provider response as degraded-source telemetry, not as proof that the inferred market context is externally independently verified.
+- **Causal boundary:** A2 has `decision_authority=NONE`, `research_only=true`, `ready_mutation=false`. Therefore recovering A2 outcome freshness improves evaluation but **cannot by itself be attributed to** the 67 `WAIT_TARGET_EXIT_PLAN` decisions or guarantee higher trading profit. Follow up on READY/Target-Exit only as a separate evidence-backed issue, not as an A2 resource patch.
+
+### One-session decision and next safe step
+
+**Verdict:** `WAIT_NEXT_NATURAL_A2_CYCLE`. No manual A2 start, DQ1B retry, runtime mutation, order, Telegram or READY logic change. Existing 512MiB bounded policy is kept unchanged.
+
+At or after 18:25 WIB, read only the **new** `systemctl show` effective status, `last_refresh_attempt.finished_at/status`, `manifest` raw dataset digest, `latest_summary`, row/unique identity count, and cursor. Recalculate new A2 eligibility gap from the **new** READY feed, not the prior 47-count snapshot. Accept `RECOVERED` only if the natural cycle actually finishes and advances appropriate receipts/data without integrity drift. If `ExecMainStatus=9` recurs at 512MiB, use a bounded forensic session to profile memory and the 300-row chunk; do not raise limits blindly.
+
+**Git policy:** this checkpoint records additional read-only evidence. DQ1B/D1/7D source recovery and S8R/PR #988 remain separate pending work. The BS→BE execution boundary is unchanged.
