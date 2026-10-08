@@ -69,13 +69,13 @@ class OwnerFixTests(unittest.TestCase):
         p=subprocess.run(["bash",str(A2),"--apply","--ack-a2-memory-512m"],
                          capture_output=True,text=True,timeout=8)
         self.assertEqual(p.returncode,77,p.stderr)
-        self.assertIn("ROOT_OWNER_REQUIRED",p.stdout)
+        self.assertIn("ROOT_OWNER_REQUIRED",p.stderr)
 
     def test_a2_missing_ack_refused(self):
         for args in (["--apply"],["--apply","--not-authorized"]):
             p=subprocess.run(["bash",str(A2),*args],capture_output=True,text=True,timeout=8)
             self.assertEqual(p.returncode,65,p.stderr)
-            self.assertIn("EXPLICIT_A2_MEMORY_ACK_REQUIRED",p.stdout)
+            self.assertIn("EXPLICIT_A2_MEMORY_ACK_REQUIRED",p.stderr)
 
     def test_a2_readonly_host_preview(self):
         p=subprocess.run(["bash",str(A2),"--preview"],capture_output=True,text=True,timeout=15)
