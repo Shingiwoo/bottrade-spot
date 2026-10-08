@@ -129,6 +129,25 @@ class OneOffWaitTests(unittest.TestCase):
         self.assertIn("MICROBATCH_CAPACITY_EXCEPTION_PREFLIGHT_PASS=YES", p.stdout)
         self.assertIn("LOOP_ACCEPTED", p.stdout)
 
+    def test_permanent_storage_failure_aborts_without_waiting(self):
+        p, count = self._run_extracted_wait([
+            {"eligible": True, "passed": False,
+             "reasons": ["ORIGINAL_NONLOAD_RESOURCE_BLOCKED"]},
+        ])
+        self.assertEqual(p.returncode, 71)
+        self.assertEqual(count, 1)
+        self.assertIn("REASONS=ORIGINAL_NONLOAD_RESOURCE_BLOCKED", p.stdout)
+        self.assertNotIn("LOOP_ACCEPTED", p.stdout)
+
+    def test_unknown_guard_failure_aborts_without_waiting(self):
+        p, count = self._run_extracted_wait([
+            {"eligible": True, "passed": False,
+             "reasons": ["TEMP_EXCEPTION_EXPIRED"]},
+        ])
+        self.assertEqual(p.returncode, 71)
+        self.assertEqual(count, 1)
+        self.assertNotIn("LOOP_ACCEPTED", p.stdout)
+
     def test_does_not_retry_blocked_archive_data(self):
         p, count = self._run_extracted_wait([
             {"eligible": False, "passed": False,
