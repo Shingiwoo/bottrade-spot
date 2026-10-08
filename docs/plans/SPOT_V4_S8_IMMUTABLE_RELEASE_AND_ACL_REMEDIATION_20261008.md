@@ -277,3 +277,54 @@ RUNTIME_DEPLOY=NO
 CUTOVER=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4M_TRANSITIVE_IMPORT_INTERPRETER_AND_ENV_PROVENANCE_TEST
 ```
+
+
+## 9. S8R-4M — Candidate Python provenance and Fresh Rotation root pinning
+
+**Recorded:** 2026-10-08, bounded Git-only/SentinelX sandbox session. This supplements S8R-4L; **not installed or active on VPS**. PR #988 is still DRAFT. No root command, service restart, ACL chmod, env-secret read, exchange request, Telegram action, PAPER or BE mutation.
+
+### Confirmed code-origin bypass, corrected in opt-in only
+
+The exact merged #942 `scripts/spot_v4_bs_fresh_rotation_top10_v1.py` has an old-runtime `DEFAULT_SPOT_ROOT=/home/coin_screener_v4_0_0_rc1_1/app` and its `_load_spot_runtime(spot_root)` explicitly `sys.path.insert(0, str(root))` before importing `screener_v33.client/config`. Therefore S8R-4L only pointing Fresh Rotation *launcher* scanner/client to the release was **insufficient** to guarantee the spawned scanner avoided mutable old source.
+
+**Fix** `scripts/spot_v4_bs_fresh_rotation_refresh_v1.py`, commit `c5c0b5a9ce71cc6d1c062b07ecce81c5ccfeb27f`: in `SPOT_V4_S8_TRUSTED_CODE_ROOT` opt-in only, append **`--spot-root <exact_release_app>`** when invoking Fresh Rotation scanner, overriding the scanner's hardcoded legacy default. Disabled mode passes the **unchanged original command**. New runner-mock integration asserts both subprocess `argv` and sanitized env, `test_spot_v4_s8_python_startup_audit_readonly_v1.py` commit `aeb15f9294738673687ffcd8a51c27dc78e3fc1d`. Do not claim all child scripts are attested: only this specific scanner default fallback was closed.
+
+### Candidate-only inherited Python startup and linker environment hardening
+
+`scripts/spot_v4_s8_hotpath_opt_in_v1.py` now provides `candidate_child_environment(selected,inherited,external_code_root=...)`, commit `de86b50ee452b480d1efe7d89875c26bde8b7d1a`. It removes inherited `PYTHON*` variables and known `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `BASH_ENV`, `ENV`, etc.; then sets only `PYTHONPATH` to exact release app (or a separately specified existing external Micro Sonar root), `PYTHONNOUSERSITE=1`, and `PYTHONDONTWRITEBYTECODE=1`. A malformed/missing/legacy external code root blocks in candidate mode. **This does not attest `site-packages`, system site hooks or external Micro Sonar's pinned worktree.**
+
+Both call sites now use the candidate-only sanitizer without touching no-opt-in behavior:
+- Fresh Rotation `scripts/spot_v4_bs_fresh_rotation_refresh_v1.py` commit `60b84dcf486a2635986c2fa018669bae6ae67007`; candidate child subprocess passes sanitized `env`. Legacy `run()` still omits the `env` kwarg as before.
+- Signal Dev `scripts/spot_v4_canonical_signal_dev_paper_v1.py` commits `a5c94383dbd3f1cbbaac9f0915ce7f5460e85e71`, `043b992a1e0367149ad86c489dadea023911aa97`: sidecar subprocess envs call `_spot_s8_child_env()`. Micro Sonar's separate worktree uses `_spot_s8_child_env(MICRO_SONAR_RUNTIME)` before its existing explicit external `PYTHONPATH` assignment. Default mode produces `dict(os.environ)` exactly like before. No Signal Dev `main`, Telegram send, or PAPER write invoked.
+
+### Read-only Python provenance inventory
+
+New branch-only `scripts/spot_v4_s8_python_startup_audit_readonly_v1.py` `dfd5e1c503aa8a773fc3b85d3c0993daef239429`, tests initial `6971bae30143150707783c498278b7b89e1a33a1`, final runner regression `6f34e98bc7de0a3e896aac7987914d4556321e03`. It statically inspects selected interpreter, symlink, venv configuration, observed `site-packages`, `.pth` files (detects executable import statements and additional paths), `sitecustomize.py`, `usercustomize.py`, and risky inherited env **without executing inspected interpreter or importing hooks**. Never emits sensitive env values, never approves deployment.
+
+**Actual VPS metadata receipt `08:30:43Z`:** active `/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python` is a symlink to `/usr/bin/python3.14`, the resolved binary owned by root; its **logical interpreter and site-packages paths live inside mutable runtime** and therefore policy blockers `INTERPRETER_UNDER_MUTABLE_RUNTIME` and `SITE_PACKAGES_UNDER_MUTABLE_RUNTIME` remain. One site-packages location observed; `0` *.pth files in scanned site-packages, **not** a general conclusion about all interpreter launch hooks. `app/.env` metadata observed owned UID 994, writable by that account, **contents were not read**. The opt-in candidate already avoids this legacy writable app env, but actual legacy service remains unmodified. The full system interpreter/site-packages/dynamic imports/host ACL provenance is NOT attested.
+
+Up-to-date Python references (checked 2026-10-08): `site` documents that `.pth` lines starting with `import` can execute at Python startup, and `-I` ignores all `PYTHON*` variables, unlike the retained `PYTHONPATH` mechanism in this candidate: https://docs.python.org/3/library/site.html and https://docs.python.org/3/using/cmdline.html. `PYTHONNOUSERSITE=1` does **not** disable system/site venv `.pth` execution. Binance Spot TRADE `POST /api/v3/order` remains outside this BS source-path work; official reference https://developers.binance.com/en/docs/products/spot/rest-api ; no exchange API call performed.
+
+### Tests, confidence and next gate
+
+1. Exact PR #988 source+tests under ephemeral `/tmp` with isolated `pytest`: **39/39 PASS**, no source AST syntax errors, final receipt `08:34:46Z`. Includes synthetic `.pth` injection, env sanitization, mutable interpreter detection, actual mocked Fresh Rotation `run()` argv and child `env`, previous S8R-4L opt-in contract tests. Mocked runner did **not execute** the real scanner or call Binance.
+2. Default-mode frozen regression using exact Git #942 source fixtures with **only a sandbox-local replacement of Signal Dev `_LEGACY_APP_ROOT`** to avoid accidental live import: Fresh Rotation genuine pytest **6/6 PASS** and Signal Dev manual test driver **24/24 PASS**, `08:35:41Z`. These tests are not full repo regression and not byte-identical root service environment.
+3. Production `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d` remains deployed; no `/opt` candidate release installed, both existing timers remain normal, old S8 cutover must stay guarded.
+
+```text
+S8R4M_MODE=GIT_BRANCH_AND_SANDBOX_ONLY
+SOURCE_TRUST_HELPER=PATCHED_NOT_DEPLOYED
+CHILD_ENV_PYTHON_AND_LINKER_INJECTION=SCRUBBED_ON_CANDIDATE_ONLY
+FRESH_ROTATION_SCANNER_SPOT_ROOT_LEGACY_FALLBACK=FIXED_CANDIDATE_ONLY
+PYTHON_STARTUP_PROVENANCE_INSPECTOR=READ_ONLY_NO_DEPLOY
+TARGETED_GENUINE_PYTEST=39_PASS_0_FAIL
+DEFAULT_FRESH_ROTATION_TESTS=6_PASS_0_FAIL
+DEFAULT_SIGNAL_DEV_MANUAL_TESTS=24_PASS_0_FAIL
+ACTUAL_PYTHON_INTERPRETER_SITE_PACKAGE_TRUST=NOT_ATTESTED
+EXTERNAL_MICRO_SONAR_WORKTREE_TRUST=NOT_ATTESTED
+ROOT_CODE_ACL_IMMUTABILITY=UNREMEDIATED
+REVIEWED_PR_AND_CUTOVER=NOT_AUTHORIZED
+NATURAL_SONAR_ACTIONABLE_TO_PAPER=NOT_PROVEN
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4N_EXTERNAL_SIDE_CAR_AND_INTERPRETER_TRUST_REVIEW
+```
