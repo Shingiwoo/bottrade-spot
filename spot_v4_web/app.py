@@ -2843,6 +2843,54 @@ def custom_signal_notifications(limit: int = 20):
 
 
 
+@app.get("/api/v2/custom-signal/revalidation/{custom_alert_id}")
+def custom_signal_post_alert_revalidation(custom_alert_id: str):
+    """Fail-closed manual pre-BUY review; historical macro != current market."""
+    try:
+        # Resolve the actual immutable server record, not a browser-only trigger.
+        from .custom_focused_handoff_v1 import _read_signal, _triggered_custom_plan, macro_at_trigger
+        signal = _read_signal(CUSTOM_SIGNAL_ROOT, custom_alert_id)
+        if not _triggered_custom_plan(signal):
+            raise ManualHandoffError("ALERT_NOT_TRIGGERED_CUSTOM_PLAN")
+        current_btc = current_btc_watch_gate(
+            read_compact_snapshot(FOCUSED_INTELLIGENCE_SNAPSHOT)
+        )
+        at_trigger = macro_at_trigger(signal)
+        btc_status = current_btc["status"]
+        # Neither fresh BTC nor an old historical snapshot proves alt entry quality.
+        return {
+            "model": "SPOT_V4_CUSTOM_POST_ALERT_REVALIDATION_V1",
+            "custom_alert_id": signal["custom_signal_id"],
+            "symbol": signal["symbol"],
+            "triggered_at": signal["triggered_at"],
+            "historical_btc": at_trigger,
+            "current_btc": current_btc,
+            "status": "DATA_STALE" if btc_status == "DATA_STALE" else (
+                "WAIT_BTC" if btc_status == "WAIT_BTC" or
+                at_trigger["btc_gate_at_trigger"] in {"WAIT_BTC", "BLOCKED", "DATA_STALE"}
+                else "COIN_REVALIDATION_REQUIRED"
+            ),
+            "coin_revalidation": "REQUIRED_NOT_COMPUTED",
+            "coin_checks_missing": [
+                "LIVE_STRUCTURE", "FORWARD_RS_VS_BTC",
+                "IMMEDIATE_BUYER_FLOW", "OI_IMPULSE_OR_UNAVAILABLE",
+                "REMAINING_TARGET_ROOM", "INVALIDATION",
+            ],
+            "entry_authorized": False,
+            "manual_buy_only": True,
+            "decision_authority": "NONE_CANONICAL",
+            "execution_effect": "NONE",
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except ManualHandoffError as exc:
+        return JSONResponse(status_code=400, content={
+            "status": "REJECTED", "detail": str(exc),
+            "entry_authorized": False, "execution_effect": "NONE",
+            "be_mutation": False,
+        })
+
+
 @app.get("/api/v2/custom-signal/focused-candidates/{focused_position_id}")
 def custom_signal_focused_candidates(focused_position_id: str):
     """Triggered CUSTOM_PLAN candidates for an actual manually entered position.
