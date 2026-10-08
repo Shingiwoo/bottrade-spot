@@ -2220,6 +2220,20 @@ def _detached_worktree_head(path: Path) -> str | None:
 
 def _run_micro_sonar_sidecar() -> dict[str, Any]:
     """Run research-only Micro Sonar after a successful primary paper cycle."""
+    # S8R-4N: source SHA parity is NOT a code integrity boundary when the
+    # detached worktree is writable by the ops identity but executed via a
+    # root-owned Signal Dev unit. Candidate S8 MUST NOT execute it until the
+    # external worktree has a separate immutable-code/ACL provenance gate.
+    # Unmodified default path preserves existing legacy-paper behavior.
+    if _S8_TRUSTED_ROOT:
+        return {
+            "status": "SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "reason": "EXTERNAL_WORKTREE_ACL_PROVENANCE_NOT_ATTESTED",
+        }
     if not MICRO_SONAR_RUNNER.is_file():
         return {
             "status": "SKIP_RUNNER_MISSING",
