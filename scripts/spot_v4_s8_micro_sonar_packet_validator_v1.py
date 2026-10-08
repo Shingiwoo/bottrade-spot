@@ -32,6 +32,16 @@ NON_MUTATION_FLAGS = (
     "live_order_change", "paper_mutation", "ready_mutation",
     "telegram_mutation",
 )
+ROW_KEYS = {
+    "be_mutation", "buy_sell_imbalance", "buy_sell_imbalance_status",
+    "change_1m_pct", "changes_admission", "changes_score",
+    "decision_authority", "evidence_flags", "execution_effect",
+    "history_sample_count", "live_order_change", "micro_state",
+    "observed_at", "paper_mutation", "persistence_5m", "price",
+    "prior_rank_1m", "quote_volume_1m", "rank_1m", "rank_cutoff",
+    "rank_delta_1m", "ready_mutation", "symbol", "telegram_mutation",
+    "volume_median_prior_samples", "volume_ratio_vs_prior_median",
+}
 ROOT_KEYS = {
     "counts", "decision_authority", "evaluated_at", "execution_effect",
     "fetch_telemetry", "model", "policy", "rows", "schema_version",
@@ -134,6 +144,7 @@ def validate_bytes(data: bytes, *, now: datetime) -> dict[str, Any]:
     unique_symbols: set[str] = set()
     for row in rows:
         _deny(not isinstance(row, dict), "ROW_NOT_OBJECT")
+        _deny(set(row) != ROW_KEYS, "ROW_SCHEMA_MISMATCH")
         symbol = row.get("symbol")
         _deny(not isinstance(symbol, str) or SYMBOL.fullmatch(symbol) is None,
               "INVALID_SYMBOL")
