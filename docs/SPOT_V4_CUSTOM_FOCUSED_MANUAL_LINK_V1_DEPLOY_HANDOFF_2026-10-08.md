@@ -10,46 +10,63 @@ PR: https://github.com/Shingiwoo/bottrade-spot/pull/1020
 
 **Gate:** PR #1020 harus lebih dahulu di-merge melalui alur governance. Jangan menjalankan skrip dari commit PR yang belum masuk main. GitHub Actions saat audit terakhir menunjukkan status failure tanpa langkah yang bisa diperiksa; pemeriksaan Governance + Documentation Sync di VPS PASS, tetapi ini tidak otomatis membuat CI hijau.
 
-**Root quickstart setelah PR merged** (dijalankan dalam Bash):
+**Peringatan SSH (8 Oktober 2026):** Perintah yang ditempel langsung ke shell SSH interaktif **dilarang memakai `set -e`, `set -euo pipefail`, `exit`, `logout`, atau `exec`**. Ketika `git cat-file` gagal, `set -e` pada shell interaktif dapat memutus sesi SSH. Skrip deployment mandiri yang dieksekusi sebagai proses anak memiliki penanganan error sendiri; ini berbeda dari menempel `set -e` ke shell login.
+
+**Saat PR belum merge, cukup cek status (aman bagi koneksi SSH):**
 
 ```bash
-set -euo pipefail
 REPO=/home/bottrade-spot-sync
-SCRIPT=ops/spot_v4_custom_focused_web_release_v1.sh
-
 sudo git -c safe.directory="$REPO" -C "$REPO" fetch --no-tags origin main
-SHA=$(sudo git -c safe.directory="$REPO" -C "$REPO" rev-parse refs/remotes/origin/main)
-echo "EXACT_MAIN_SHA=$SHA"
 
-# Gate awal. Berhenti tanpa membuat file kosong jika skrip belum ada di main.
-sudo git -c safe.directory="$REPO" -C "$REPO" cat-file -e "$SHA:$SCRIPT" || {
-  echo "STOP_PR_NOT_MERGED_OR_SCRIPT_NOT_ON_MAIN"
-  exit 2
-}
-
-sudo git -c safe.directory="$REPO" -C "$REPO" show "$SHA:$SCRIPT" |
-  sudo tee /root/spot-v4-custom-focused-web-release-v1.sh >/dev/null
-sudo chmod 0700 /root/spot-v4-custom-focused-web-release-v1.sh
-sudo test -s /root/spot-v4-custom-focused-web-release-v1.sh
-sudo bash -n /root/spot-v4-custom-focused-web-release-v1.sh
-
-sudo /root/spot-v4-custom-focused-web-release-v1.sh preflight "$SHA"
-# STOP HERE; continue only after PREFLIGHT_PASS
+if sudo git -c safe.directory="$REPO" -C "$REPO" cat-file -e \
+"refs/remotes/origin/main:ops/spot_v4_custom_focused_web_release_v1.sh" 2>/dev/null; then
+  echo "SCRIPT_SUDAH_ADA_DI_MAIN"
+else
+  echo "STOP_BELUM_MERGE_PR_1020"
+fi
 ```
 
-If preflight passes, **separate explicit operator action**:
+Tidak ada `set -e`, `exit`, ataupun deployment dalam pemeriksaan di atas. Jika muncul `STOP_BELUM_MERGE_PR_1020`, **jangan lanjut**.
+
+**Quickstart setelah PR #1020 benar-benar merged (setiap tahap tetap menjaga shell SSH):**
+
+```bash
+REPO=/home/bottrade-spot-sync
+SCRIPT=ops/spot_v4_custom_focused_web_release_v1.sh
+SHA=$(sudo git -c safe.directory="$REPO" -C "$REPO" rev-parse refs/remotes/origin/main)
+
+if sudo git -c safe.directory="$REPO" -C "$REPO" cat-file -e "$SHA:$SCRIPT" 2>/dev/null; then
+  echo "MERGED_SCRIPT_CONFIRMED_SHA=$SHA"
+  sudo git -c safe.directory="$REPO" -C "$REPO" show "$SHA:$SCRIPT" |
+    sudo tee /root/spot-v4-custom-focused-web-release-v1.sh >/dev/null
+  sudo chmod 0700 /root/spot-v4-custom-focused-web-release-v1.sh
+
+  if sudo test -s /root/spot-v4-custom-focused-web-release-v1.sh &&
+     sudo bash -n /root/spot-v4-custom-focused-web-release-v1.sh; then
+    sudo /root/spot-v4-custom-focused-web-release-v1.sh preflight "$SHA"
+  else
+    echo "STOP_SCRIPT_MISSING_OR_INVALID"
+  fi
+else
+  echo "STOP_SCRIPT_NOT_ON_MERGED_MAIN"
+fi
+```
+
+**Berhenti setelah preflight.** Hanya jika hasilnya `PREFLIGHT_PASS`, aksi operator berikutnya secara terpisah:
 
 ```bash
 sudo /root/spot-v4-custom-focused-web-release-v1.sh deploy "$SHA"
 ```
 
-**Rollback** (same deployed SHA):
+**Rollback** (hanya untuk rilis yang sama):
 
 ```bash
 sudo /root/spot-v4-custom-focused-web-release-v1.sh rollback "$SHA"
 ```
 
-Never run the old `scripts/manage_spot_v4_rc1_1_presentation_hotfix.sh` for this UI feature because it also manages scheduler/runtime. The dedicated helper performs a Git archive presentation-only deploy, one web service restart, health checks, and rollback. A short web interruption is possible; trading schedulers, BE and Binance orders are outside scope.
+Skrip deploy di atas dijalankan sebagai proses terpisah dan menggunakan pemeriksaan error internal. Skrip dapat keluar dengan status gagal tetapi tidak menjalankan `exit` di shell login SSH milik operator.
+
+Never run the old `scripts/manage_spot_v4_rc1_1_presentation_hotfix.sh` for this UI feature because it also modifies scheduler/runtime. The dedicated helper deploys presentation-only, restarts one web service, checks health, and provides rollback. A short web interruption is possible; trading schedulers, BE and Binance orders remain outside scope.
 
 ## Implemented in isolated Git branch
 
@@ -93,29 +110,7 @@ BE automatic TP/SL and manual Binance fill reconciliation are **NOT** implemente
 
 ## Operator commands (ROOT — ONLY AFTER PR IS MERGED)
 
-Use the normal GitHub review/merge process. **Do not deploy a PR head directly**; the script rejects a commit not included in fetched origin/main. Run from the VPS:
-
-```bash
-# 1. Fetch the accepted merged main SHA.
-sudo git -c safe.directory=/home/bottrade-spot-sync -C /home/bottrade-spot-sync fetch --no-tags origin main
-SHA=$(sudo git -c safe.directory=/home/bottrade-spot-sync -C /home/bottrade-spot-sync rev-parse origin/main)
-echo "REVIEW_DEPLOY_SHA=$SHA"
-
-# 2. Install the immutable script from THAT exact source commit into root ownership.
-sudo git -c safe.directory=/home/bottrade-spot-sync -C /home/bottrade-spot-sync \
-  show "$SHA:ops/spot_v4_custom_focused_web_release_v1.sh" \
-  | sudo tee /root/spot-v4-custom-focused-web-release-v1.sh >/dev/null
-sudo chmod 0700 /root/spot-v4-custom-focused-web-release-v1.sh
-
-# 3. Read-only live checks + isolated preflight (no service restarts).
-sudo /root/spot-v4-custom-focused-web-release-v1.sh preflight "$SHA"
-
-# 4. If and ONLY if PREFLIGHT_PASS, run this in a separate operator action.
-sudo /root/spot-v4-custom-focused-web-release-v1.sh deploy "$SHA"
-
-# 5. Roll back the web presentation if needed.
-sudo /root/spot-v4-custom-focused-web-release-v1.sh rollback "$SHA"
-```
+Gunakan hanya bagian **START HERE** di atas. Contoh lama yang berisiko menutup shell telah diganti dengan urutan pemeriksaan menggunakan `if`/ `else` dan tanpa `set -e` atau `exit` pada shell SSH.
 
 The deployment touches only the root-owned presentation release directory/current symlink and restarts **fresh-rotation-web.service only**, causing a short web-only connection interruption. It does not offer zero downtime. It must not touch cron, BS pipeline, BE or Binance orders.
 
