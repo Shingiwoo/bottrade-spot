@@ -103,3 +103,21 @@ Next: **E5B** separate one-PR session; expose
 `SECTOR_STRENGTH_EQUAL`, `STATE_EQUAL`, `DOWNSTREAM_EQUAL`.
 The multi-horizon source sample is non-random; DQ1/DQ2/DQ3 still own
 freshness/representativeness. No scoring promotion is authorized.
+
+## Test receipt (isolated, exact PR branch SHA)
+
+```text
+SOURCE_COMMIT_TESTED=18a508753ea57bc29fe77b4cb67cb24d39fabd3d
+TEST_ENVIRONMENT=SentinelX connected host, ephemeral /tmp checkout
+ISOLATION=source module copied byte-for-byte into temporary minimal package
+TARGETED_E5A_PLUS_EXISTING_SECTOR_MAP=24 PASS / 0 FAIL
+PYTEST_SYSTEM_ENV=UNAVAILABLE (no pytest/pandas in host system Python)
+TEMP_PYTEST=installed only under disposable /tmp
+FULL_REGRESSION=NOT_RUN (PR audit + fixture only)
+PRODUCTION_RUNTIME_MUTATION=NO
+RUNTIME_E4_CUTOVER=NO
+```
+
+This is **targeted test evidence**, not a claim that the 196-test
+suite or autonomous scheduler was rerun. No production package,
+Python environment, service or data was modified.
