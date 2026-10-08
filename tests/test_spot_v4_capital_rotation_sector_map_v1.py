@@ -234,3 +234,48 @@ def test_e1_missing_short_horizon_is_null_not_zero():
     assert sector["sector_median_return_4h"] is None
     assert sector["observed_member_count_1h"] == 0
     assert sector["short_horizon_used_for_sector_strength"] is False
+
+
+def test_e2_24h_and_7d_breadth_excludes_unobserved_and_future_rows():
+    from datetime import UTC, datetime
+    import pytest
+
+    evaluated = datetime(2026, 10, 8, 0, 30, tzinfo=UTC)
+    memory = _memory([
+        _row("AUSDT", 10, 5, 1, 1, 1),
+        _row("BUSDT", 10, 5, 1, 1, 1),
+        _row("CUSDT", 10, 5, 1, 1, 1),
+    ])
+    sonar = {
+        "model": "SPOT_V4_UNIFIED_ATTENTION_SONAR_V1",
+        "rows": [
+            {"symbol": "AUSDT", "last_seen_at": "2026-10-08T00:29:00Z",
+             "features": {"change_24h_pct": 3.0}},
+            {"symbol": "BUSDT", "last_seen_at": "2026-10-08T00:29:00Z",
+             "features": {"change_24h_pct": -1.0}},
+            {"symbol": "CUSDT", "last_seen_at": "2026-10-08T00:31:00Z",
+             "features": {"change_24h_pct": 99.0}},
+        ],
+    }
+    daily = {
+        "model": "SPOT_V4_CAPITAL_ROTATION_DAILY_RETURN_CACHE_V1",
+        "rows": {
+            "AUSDT": {"source_status": "AVAILABLE", "return_7d_pct": 5.0},
+            "BUSDT": {"source_status": "AVAILABLE", "return_7d_pct": -2.0},
+            "CUSDT": {"source_status": "STALE_REJECTED", "return_7d_pct": None},
+        },
+    }
+    sector = build_sector_map(
+        memory, _taxonomy(["A", "B", "C"]),
+        unified_sonar=sonar, daily_return_cache=daily, evaluated_at=evaluated
+    )["sectors"][0]
+
+    assert sector["breadth_positive_24h"] == 50.0
+    assert sector["breadth_positive_7d"] == 50.0
+    assert sector["sector_median_return_24h"] == 1.0
+    assert sector["sector_median_return_7d"] == 1.5
+    assert sector["observed_member_count_24h"] == 2
+    assert sector["observed_member_count_7d"] == 2
+    assert sector["short_horizon_coverage_24h"] == pytest.approx(2/3)
+    assert sector["short_horizon_coverage_7d"] == pytest.approx(2/3)
+    assert sector["short_horizon_used_for_sector_strength"] is False

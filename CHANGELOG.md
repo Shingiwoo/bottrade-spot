@@ -1,3 +1,14 @@
+## 2026-10-08 — Capital Rotation V2 E2 sector breadth 24H / 7D
+
+- Sector Map 1.1.0 -> 1.2.0; Shadow 1.4.0 -> 1.5.0.
+- Added breadth and median returns at 24H and 7D plus observed-member counts/coverage.
+- Reused Unified Sonar rolling 24H data with 900s freshness; local-only
+  normalized Spot 1D archive with 8 contiguous closed D1 bars and <=36h freshness.
+- Missing/stale/future remains null. No Binance requests added.
+- Frozen 24H: 104 observed members / 18 sectors, median 26.67% coverage.
+- Frozen 7D: 405/405 archive rows stale, so 0 valid 7D breadth members.
+- Frozen sector strength, state and downstream identical. No runtime mutation.
+
 ## 2026-10-08 — PR #942 S8 controlled-runner environment defect / ledger cleanup
 
 - Fourth cutover attempt again reached exact-source overlay and natural Unified cycles but controlled Signal Dev did not inherit the systemd EnvironmentFile.
