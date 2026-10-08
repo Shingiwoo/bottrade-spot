@@ -31,6 +31,7 @@ FILES=(
   screener_v33/spot_v4/macro_weekly_source_packet_v1.py
   screener_v33/spot_v4/macro_fred_daily_history_v1.py
   screener_v33/spot_v4/macro_fred_daily_cache_v1.py
+  screener_v33/spot_v4/macro_fred_daily_momentum_v1.py
   scripts/spot_v4_macro_weekly_source_packet_v1.py
 )
 for file in "${FILES[@]}";do

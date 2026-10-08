@@ -17,6 +17,7 @@ def test_fred_m9b_readonly_operator_probe_exact_sha_and_flags():
     assert "macro_baseline_active.json" in body
     assert "macro_revision_active.json" in body
     assert "FRED_NETWORK_REQUESTS=0" in body
+    assert "macro_fred_daily_momentum_v1.py" in body
     assert "PASS_M9B_FRED_HISTORY_READ_ONLY_PREVIEW" in body
     assert "systemctl restart" not in body
     assert "systemctl enable" not in body
