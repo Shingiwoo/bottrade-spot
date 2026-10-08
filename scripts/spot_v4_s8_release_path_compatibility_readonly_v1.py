@@ -24,6 +24,13 @@ ENTRYPOINTS = (
     "scripts/spot_v4_strategy_matrix_shadow_v1.py",
     "scripts/spot_v4_canonical_signal_dev_paper_v1.py",
 )
+# Curated immediate call-chain hypotheses grounded in reviewed source;
+# still not proof every listed module runs in a particular timer cycle.
+HOTPATH_CANDIDATES = ENTRYPOINTS + (
+    "scripts/spot_v4_bs_pure_discovery_refresh_v1.py",
+    "scripts/spot_v4_bs_fresh_rotation_refresh_v1.py",
+    "scripts/spot_v4_discovery_cycle_rc1.py",
+)
 ALWAYS_REVIEW = ("subprocess.run", "subprocess.Popen", "os.system",
                  "os.execve", "importlib.import_module", "__import__")
 CODE_EXTENSIONS = (".py", ".sh", ".so", ".pth")
@@ -95,6 +102,7 @@ def scan(root: Path, *, max_files: int = MAX_FILES) -> dict[str, Any]:
     counts["python_files_scanned"] = len(file_paths)
     sha = hashlib.sha256()
     parse_errors: list[str] = []
+    hotpath_findings: list[dict[str, Any]] = []
     for path in file_paths:
         rel = str(path.relative_to(root))
         try:
@@ -115,6 +123,8 @@ def scan(root: Path, *, max_files: int = MAX_FILES) -> dict[str, Any]:
             counts[result["kind"]] += 1
             if len(entries) < 240:
                 entries.append(result)
+            if rel in HOTPATH_CANDIDATES and len(hotpath_findings) < 80:
+                hotpath_findings.append(result)
     high_risk = {
         "LEGACY_MUTABLE_APP_CODE_LOOKUP",
         "LEGACY_RUNTIME_PYTHON_LOOKUP",
@@ -139,6 +149,9 @@ def scan(root: Path, *, max_files: int = MAX_FILES) -> dict[str, Any]:
         "source_digest_sha256": sha.hexdigest(),
         "counts": dict(sorted(counts.items())),
         "examples": entries[:MAX_EXAMPLES],
+        "selected_hotpath_candidates": list(HOTPATH_CANDIDATES),
+        "hotpath_findings": hotpath_findings,
+        "hotpath_evidence_is_not_execution_proof": True,
         "missing_paths": missing[:30],
         "unreadable_or_parse_error": parse_errors[:30],
         "scan_truncated": truncated,
