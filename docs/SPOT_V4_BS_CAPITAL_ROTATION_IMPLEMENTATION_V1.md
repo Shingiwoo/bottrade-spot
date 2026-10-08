@@ -3004,3 +3004,28 @@ close-to-close. Neither affects sector_strength_score in E2.
 Frozen evidence: 24H 104 members in 18/20 sectors, median coverage 26.67%.
 7D cache 405/405 stale rejected, valid sector 7D observations zero.
 State/downstream/sector strength are unchanged versus E1.
+
+### E3 sector excess versus BTC
+
+Sector output now contains sector_excess_vs_btc_1h/4h/24h/7d
+(percentage points) and excess_matched_member_count_1h/4h/24h/7d.
+
+1H/4H excess: median of valid paired UMC coin-vs-BTC RS values,
+requiring matching coin/BTC closed candle cutoff and causal
+timestamp, source freshness <=900s. These are **not** recomputed
+through separate or stale BTC market snapshots.
+
+24H excess: E2 rolling 24H Sonar sector return minus the **same
+Sonar source's fresh BTCUSDT rolling 24H return**.
+
+7D excess: E2 completed closed D1 sector return minus the **same
+D1 cache's valid BTCUSDT 7D return**. BTC is read for benchmarking
+but not added to eligible sector membership.
+
+Missing BTC benchmark leaves excess null, not zero. Neither horizon
+changes sector_strength_score or D1-D3 research-state gates.
+
+Frozen E3 evidence: 1H/4H excess available at 70 matched members
+across 17/20 sectors. 24H rolling BTC benchmark absent, 7D daily
+archive stale (406/406 rows including BTC), so 24H/7D excess null.
+Sector strength, state and downstream parity versus E2 PASS.

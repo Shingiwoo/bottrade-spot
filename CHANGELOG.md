@@ -1,3 +1,15 @@
+## 2026-10-08 — Capital Rotation V2 E3 sector excess vs BTC
+
+- Capital Rotation Sector Map 1.2.0 -> 1.3.0; Shadow 1.5.0 -> 1.6.0.
+- Added sector_excess_vs_btc_1h/4h/24h/7d and matched-source member counts.
+- 1H/4H reuse paired causal UMC coin/BTC closed-bar RS with cutoff/time/freshness guards; no duplicate RS collector.
+- 24H and 7D require corresponding same-source BTC benchmark; absent/stale stays null.
+- E3 daily-cache intake adds BTCUSDT as benchmark only (not as sector member).
+- Frozen cohort: 17/20 sectors and 70 matched RS members at 1H/4H;
+  24H has no same-Sonar BTC row; 7D cache 406/406 stale including BTC.
+- Frozen sector strength, research state and downstream parity unchanged.
+- Broad relevant regression 193 PASS / 1 SKIP; no Binance request, trading authority or production runtime change.
+
 ## 2026-10-08 — Capital Rotation V2 E2 sector breadth 24H / 7D
 
 - Sector Map 1.1.0 -> 1.2.0; Shadow 1.4.0 -> 1.5.0.

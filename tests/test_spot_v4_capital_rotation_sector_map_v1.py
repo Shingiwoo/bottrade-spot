@@ -279,3 +279,124 @@ def test_e2_24h_and_7d_breadth_excludes_unobserved_and_future_rows():
     assert sector["short_horizon_coverage_24h"] == pytest.approx(2/3)
     assert sector["short_horizon_coverage_7d"] == pytest.approx(2/3)
     assert sector["short_horizon_used_for_sector_strength"] is False
+
+
+def _e3_umc(symbol, *, rs1, rs4, coin_cutoff="2026-10-08T00:54:59Z",
+            btc_cutoff="2026-10-08T00:54:59Z", observed="2026-10-08T00:56:20Z"):
+    return {
+        "symbol": symbol,
+        "observed_at": observed,
+        "market_data_as_of": "2026-10-08T00:56:00Z",
+        "causal_boundary_verified": True,
+        "future_source_read": False,
+        "source_cutoffs": {
+            "coin_closed_bar_cutoff_at": coin_cutoff,
+            "btc_closed_bar_cutoff_at": btc_cutoff,
+        },
+        "relative_strength": {
+            "coin_vs_btc_1h_pct_points": rs1,
+            "coin_vs_btc_4h_pct_points": rs4,
+        },
+    }
+
+
+def test_e3_uses_paired_causal_rs_and_rejects_unmatched_btc_cutoff():
+    from datetime import UTC, datetime
+
+    memory = _memory([
+        _row("AUSDT", 10, 5, 1, 1, 1),
+        _row("BUSDT", 10, 5, 1, 1, 1),
+        _row("CUSDT", 10, 5, 1, 1, 1),
+    ])
+    umc = {"model": "UMC", "contexts": [
+        _e3_umc("AUSDT", rs1=3.0, rs4=7.0),
+        _e3_umc("BUSDT", rs1=-1.0, rs4=1.0),
+        _e3_umc(
+            "CUSDT", rs1=80.0, rs4=80.0,
+            btc_cutoff="2026-10-08T00:39:59Z",
+        ),
+    ]}
+    snap = build_sector_map(
+        memory, _taxonomy(["A", "B", "C"]),
+        unified_market_context=umc,
+        evaluated_at=datetime(2026, 10, 8, 0, 57, tzinfo=UTC),
+    )
+    sec = snap["sectors"][0]
+    assert sec["sector_excess_vs_btc_1h"] == 1.0
+    assert sec["sector_excess_vs_btc_4h"] == 4.0
+    assert sec["excess_matched_member_count_1h"] == 2
+    assert sec["excess_matched_member_count_4h"] == 2
+    assert sec["sector_excess_vs_btc_24h"] is None
+    assert sec["sector_excess_vs_btc_7d"] is None
+    assert sec["sector_strength_score"] == build_sector_map(
+        memory, _taxonomy(["A", "B", "C"])
+    )["sectors"][0]["sector_strength_score"]
+
+
+def test_e3_rejects_future_and_stale_rs_rows():
+    from datetime import UTC, datetime
+
+    memory = _memory([_row("AUSDT", 10, 5, 1, 1, 1)])
+    future = _e3_umc(
+        "AUSDT", rs1=9.0, rs4=9.0,
+        observed="2026-10-08T00:59:00Z",
+    )
+    stale = _e3_umc(
+        "AUSDT", rs1=7.0, rs4=7.0,
+        observed="2026-10-08T00:30:00Z",
+    )
+    for source in (future, stale):
+        sec = build_sector_map(
+            memory, _taxonomy(["A"]),
+            unified_market_context={"contexts": [source]},
+            evaluated_at=datetime(2026, 10, 8, 0, 57, tzinfo=UTC),
+        )["sectors"][0]
+        assert sec["sector_excess_vs_btc_1h"] is None
+        assert sec["sector_excess_vs_btc_4h"] is None
+
+
+def test_e3_24h_7d_require_matching_btc_in_same_source():
+    from datetime import UTC, datetime
+
+    memory = _memory([
+        _row("AUSDT", 10, 5, 1, 1, 1),
+        _row("BUSDT", 10, 5, 1, 1, 1),
+    ])
+    def sonar(symbols):
+        return {"model": "SONAR", "rows": [
+            {"symbol": sym, "last_seen_at": "2026-10-08T00:56:00Z",
+             "features": {"change_24h_pct": value}}
+            for sym, value in symbols.items()
+        ]}
+    daily = {"rows": {
+        "AUSDT": {"source_status": "AVAILABLE", "return_7d_pct": 12.0},
+        "BUSDT": {"source_status": "AVAILABLE", "return_7d_pct": 4.0},
+        "BTCUSDT": {"source_status": "AVAILABLE", "return_7d_pct": 3.0},
+    }}
+    now = datetime(2026, 10, 8, 0, 57, tzinfo=UTC)
+    sec = build_sector_map(
+        memory, _taxonomy(["A", "B"]),
+        unified_sonar=sonar({"AUSDT": 6, "BUSDT": 2, "BTCUSDT": 1}),
+        daily_return_cache=daily, evaluated_at=now,
+    )["sectors"][0]
+    assert sec["sector_excess_vs_btc_24h"] == 3.0
+    assert sec["sector_excess_vs_btc_7d"] == 5.0
+    assert sec["excess_matched_member_count_24h"] == 2
+    assert sec["excess_matched_member_count_7d"] == 2
+
+    missing_btc = build_sector_map(
+        memory, _taxonomy(["A", "B"]),
+        unified_sonar=sonar({"AUSDT": 6, "BUSDT": 2}),
+        daily_return_cache={"rows": {
+            **daily["rows"],
+            "BTCUSDT": {
+                "source_status": "STALE_REJECTED",
+                "return_7d_pct": None,
+            },
+        }},
+        evaluated_at=now,
+    )["sectors"][0]
+    assert missing_btc["sector_excess_vs_btc_24h"] is None
+    assert missing_btc["sector_excess_vs_btc_7d"] is None
+    assert missing_btc["sector_median_return_24h"] == 4.0
+    assert missing_btc["sector_median_return_7d"] == 8.0
