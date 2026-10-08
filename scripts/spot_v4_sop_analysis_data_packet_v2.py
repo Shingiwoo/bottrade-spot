@@ -290,6 +290,10 @@ def _tf_payload(interval: str, bars: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _orderbook_summary(symbol: str) -> dict[str, Any]:
     book = _spot("/api/v3/depth", symbol=symbol, limit=100)
+    # This is LOCAL retrieval time, never Binance exchange execution
+    # time. lastUpdateId is a sequence number, NOT a timestamp.
+    captured_utc = datetime.now(UTC).isoformat()
+    update_id = book.get("lastUpdateId")
     bids = [[float(x[0]), float(x[1])] for x in book.get("bids", [])]
     asks = [[float(x[0]), float(x[1])] for x in book.get("asks", [])]
     if not bids or not asks:
@@ -317,6 +321,13 @@ def _orderbook_summary(symbol: str) -> dict[str, Any]:
         }
     return {
         "status": "COMPLETE",
+        "source_id": "BINANCE_SPOT_BTCUSDT_DEPTH_L100" if symbol == "BTCUSDT" else "BINANCE_SPOT_DEPTH_L100",
+        "observed_at_utc": captured_utc,
+        "timestamp_origin": "LOCAL_CLIENT_RESPONSE_RECEIVED_AT_NOT_EXCHANGE_EVENT_TIME",
+        "exchange_last_update_id": update_id,
+        "exchange_last_update_id_kind": "ORDER_BOOK_SEQUENCE_NOT_TIMESTAMP",
+        "source_endpoint": "/api/v3/depth",
+        "requested_depth_limit": 100,
         "best_bid": best_bid,
         "best_ask": best_ask,
         "spread_pct": (best_ask - best_bid) / mid * 100.0 if mid else None,
