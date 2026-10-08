@@ -179,3 +179,111 @@ unchanged execution ownership, and `DEPLOY_SHA=PENDING_NOT_DEPLOYED`.
 The PR must remain draft until no-writer natural convergence and the required
 regression/forward evidence can be reviewed; do not equate a green CI check
 with approval to run the legacy S8 cutover.
+
+## S8R Supplemental Plan — Causal Coverage and Safe Cutover
+
+Added: 2026-10-08. STATUS: PLAN ONLY; runtime unchanged.
+Related merged PR: #942; draft recovery PR: #988.
+Timebox: FIVE recovery sessions, maximum 20 minutes each. This is an effort estimate; it does not promise a natural actionable market event within 100 minutes. Each session must checkpoint and stop at its limit.
+No additional BS READY rewrite, policy loosening, LIVE enablement or old S8 cutover reuse.
+
+### Evidence and open questions
+
+- PR #942 is merged at 0e964f822a0e43780b243b5b06d51778a0139f5d; source merge is not a deployed exact-SHA runtime.
+- PR #988 documented two S8 frozen snapshots: covered 7/10 with missing-counter 0 (CRV/LDO/RLC), then covered 10/13 with explicit missing 3 (ACE/LDO/WIN).
+- The active_decision_missing counter only counts SONAR_DECISION_MISSING; it does not count all uncovered cases such as stale or episode-mismatch.
+- A previous direct Signal Dev call inherited incorrect environment: FAST mode OFF and import failures. The old script is blocked and must remain blocked.
+- These frozen missing symbols do not prove three currently actionable signals. Determine exact event, timestamp, READY generation and strength episode before repair.
+
+### S8R-1: Time-synchronized FAST coverage forensic (<=20m)
+
+Freeze read-only snapshots of Canonical READY feed, activation, consumed signals, FAST Strength episodes, Sonar fresh_registry and latest, pending Sonar allocation, FAST gate and Signal Dev lifecycle, with source timestamps.
+
+For each latest FAST READY row record opportunity_id, generation_id, ready_at, current strength episode_id, episode_started_at, Sonar decision_id/action/evaluated_at, pending reason, gate reason and source ages.
+
+Classify every row into exactly one primary state:
+- SAME_EPISODE_ACTIONABLE_DECISION
+- SAME_EPISODE_WAIT_DECISION
+- NO_CURRENT_STRENGTH_EPISODE
+- OLD_READY_NEW_EPISODE_FRESH_PLAN_REQUIRED
+- PENDING_OR_ALLOCATION_GAP
+- STALE_DECISION_OR_SNAPSHOT
+- EXACT_LINEAGE_MISMATCH
+- TRUE_MISSING_DECISION
+
+Report separate counts for immutable READY registry, post-activation eligible FAST latest generations, genuinely current episode-eligible FAST, covered, missing, stale and ineligible. Zero unexplained rows required; never shrink the denominator just to claim 100% coverage.
+
+### S8R-2: Sandbox request-to-Generation consumption (<=20m)
+
+Use exact merged #942 source, a temporary isolated copy of frozen causal market snapshots, and explicit service-equivalent environment. No script may write to active PAPER state or invoke Signal Dev stateful run_cycle for acceptance.
+
+Prove:
+  FAST strength exact episode
+  -> internal Sonar actionable
+  -> Sonar Generation request created
+  -> Unified Opportunity exact binding
+  -> Phase4 consumes request_id
+  -> fresh/rearmed generation_id
+  -> Phase5 Entry Policy
+  -> Phase6 Qualification and #865
+  -> Phase7 Target/Exit
+  -> READY
+  -> pure FAST admission evaluation
+
+Save request_id, opportunity_id, generation_id, strength_episode_id, decision_id, and timestamps at each step. Replaying the same request must create 0 duplicate Generations. Missing/stale/mismatch/WAIT inputs must not mint a request.
+
+If no natural actionable evidence exists, demonstrate the functional path with a labeled closed-candle fixture and retain NATURAL_ACTIONABLE_CONSUMPTION=WAIT_OBSERVATION; do not invent natural success.
+
+### S8R-3: Probe hardening and regression (<=20m)
+
+Improve validator only where evidence proves a defect:
+- compare covered to denominator, not just active_decision_missing;
+- separate true missing from stale / pending / episode mismatch / old-READY-new-episode;
+- stale-source snapshots must be INCONCLUSIVE, not confident current FAIL/PASS without provenance;
+- zero eligible denominator must be INCONCLUSIVE, never PASS;
+- CLI exit status must not allow INCONCLUSIVE to be mistaken for deployment approval;
+- PASS_COVERAGE_ONLY is never deployment permission.
+
+Regression fixtures: exact current actionable, WAIT_RECLAIM, stale input, future timestamp, missing request, duplicate request, new-episode old READY, identity mismatch, allocation deferred. Preserve #865, #916, original #942 S2-S7 and PAPER/Telegram source authority. No threshold loosening.
+
+### S8R-4: New exact-SHA controlled-cutover preflight (<=20m)
+
+Build a NEW reviewed script; do not unblock the old S8 root cutover.
+- backup ten controlled runtime component blobs and relevant state;
+- verify executable environment from systemd unit/EnvironmentFile, not shell defaults;
+- assert PYTHONPATH imports, PAPER_ENFORCE, PAPER_TRADING=true, LIVE_TRADING=false, BLOCK_LIVE_ORDER=true;
+- never run a mutating Signal Dev against active PAPER for validation;
+- verify services/timers, source hashes, schema contract, scheduler order, rollback;
+- require approved root/operator cutover action only after all preflight gates pass.
+
+Block cutover on source mismatch, uncertain LIVE safety, unproven request consumption, unexplained coverage defect, duplicate, lookahead or regression failure.
+
+### S8R-5: Controlled PAPER activation and natural acceptance (<=20m checkpoint)
+
+After reviewed merge/deploy: verify exact component source parity, service runtime env, two natural timer cycles, request->Generation consumption, READY->Sonar decision->FAST gate->PAPER, and valid non-actionable WAIT suppression.
+
+Recheck event ledger contamination, duplicate Generation/PAPER=0, retroactive admission=0, lifecycle errors=0, Telegram hash/admission parity, safety env and Git deployment receipt.
+
+If no genuinely actionable natural event happens in the observation window, record WAIT_NATURAL_ACTIONABLE_EVIDENCE and schedule another observation checkpoint. Do NOT report natural acceptance PASS from a synthetic fixture or empty denominator.
+
+### Final required evidence
+
+  MERGED_PR942_SOURCE_PARITY = PASS
+  PR988_VALIDATOR_MERGED = PASS
+  EXACT_ELIGIBLE_DECISION_COVERAGE = 100% ATTRIBUTABLE
+  UNEXPLAINED_DECISION_MISSING = 0
+  PENDING_STALE_MISMATCH_CLASSIFICATION = PASS
+  SONAR_REQUEST_TO_GENERATION_CONSUMED = PASS
+  OLD_READY_NEW_EPISODE_REBOUND = 0
+  FUTURE_LEAK = 0
+  DUPLICATE_GENERATION = 0
+  DUPLICATE_PAPER = 0
+  INVALID_PAPER_CONTROLLED_EVENTS = 0
+  PAPER_ENFORCE = TRUE
+  PAPER_TRADING = TRUE
+  LIVE_TRADING = FALSE
+  BLOCK_LIVE_ORDER = TRUE
+  HASH_PARITY_AND_RECEIPT = PASS
+  NATURAL_PAPER_ACCEPTANCE = PASS or WAIT_NATURAL_EVENT (not PASS)
+
+This is a deterministic conversion/observability recovery, not an authorization to promote WAIT, bypass Sonar, or fabricate READY/PAPER.
