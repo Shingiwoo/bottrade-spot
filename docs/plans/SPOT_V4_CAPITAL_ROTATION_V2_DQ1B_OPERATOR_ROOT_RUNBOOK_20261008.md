@@ -69,3 +69,23 @@ Next step = owner provides preview output or approved bounded execution receipt;
 then verify isolated batch control manifest, unchanged global control hash and
 four sample `AVAILABLE` readings from 7D consumer. Then T10-wide DQ1
 recovery requires its own cohort-safe plan and audit.
+
+
+## DQ1B preview resource-status clarification — 2026-10-08
+
+The owner preview of 2026-10-08T05:35:49Z evaluated four BTC/ETH/ONE/LSK symbols as eligible but load1=1.638671875 exceeded the fail-closed limit of 1.5. No write occurred; the previous owner runbook produced an unhelpful Python `AssertionError: RESOURCE_GUARD_BLOCKED` from an inline preview parser.
+
+This PR makes the output deterministic and operator-readable. On blocked resources the inline preview validator now emits:
+
+```text
+FINAL_STATUS=WAIT_RESOURCE
+REASON=LOAD1_ABOVE_1_5
+ARCHIVE_WRITES=NO
+ACTION=RETRY_PREFLIGHT
+```
+
+The validator exits 21, and `set -e -o pipefail` prevents execution. Missing/invalid resource data similarly fails closed with `REASON=RESOURCE_GUARD_BLOCKED`. A passing validator still prints `OPERATOR_PREFLIGHT_PASS=YES`. It does **not** change load/memory/disk thresholds, signal authority, the four-symbol D1 producer, isolated receipt root, pinned SHA, scheduler, or any downstream data.
+
+Testing (isolated SentinelX Git clone at commit `35e637674ad58c382be3330dd150806ffbb50f9e` before doc updates): **30/30 PASS** (8 operator runbook including blocked/missing/pass validation +16 DQ1B +6 DQ1A), `bash -n` PASS. The first test attempt exposed a test-only inline-code extractor error; fixed in subsequent commit and the full relevant suite passed. Full repository regression not run. No root execution, archive write, production deploy, LIVE/READY/PAPER/Telegram/BE change.
+
+Next: run exact merged-SHA runbook in root-owned VPS SSH in `--preview` mode only; do not run `--execute` until a fresh resource PASS and explicit owner approval. If the UTC date changes, the existing date guard requires a new reviewed recovery plan. Four sample symbols do not establish valid T10-wide 7D coverage.
