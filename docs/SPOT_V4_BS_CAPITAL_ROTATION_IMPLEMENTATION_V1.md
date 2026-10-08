@@ -3055,3 +3055,14 @@ Frozen: 390 eligible alt symbols, 70 valid 1H/4H observations
 Sector excess valid 17/20 at 1H/4H; 18/20 at 24H; 0 at 7D.
 Breadth velocity valid for 17/20 sectors.
 Sector-strength/state/downstream parity with E3 remains true.
+
+### E5B — Small-N observability, no score calibration (8 October 2026)
+
+E5A PR #989 froze the legacy double-coverage penalty: breadth contribution
+is proportional to c^2 while other components use c, c=min(observed_n/8,1).
+E5B (SectorMap 1.5.0 / Shadow 1.8.0) adds sample size/coverage,
+confidence tier, shrinkage reference, and normalization mode diagnostics
+to sector records and Shadow/UI. No scoring/ranking/sector-state modification.
+Frozen same-input evidence 41 targeted+existing tests PASS; full suite
+NOT RUN; runtime E4/E5B not cutover. Next DQ1A producer freshness audit.
+See docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_E5B_SMALL_N_OBSERVABILITY_20261008.md.
