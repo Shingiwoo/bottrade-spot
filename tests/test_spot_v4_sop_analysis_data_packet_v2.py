@@ -293,3 +293,53 @@ def test_unsafe_sonar_authority_fails_closed():
     sources["entry_decision"]["decision_authority"] = "ACTIVE"
     with pytest.raises(ValueError, match="SOP_DATA_PACKET_SONAR_AUTHORITY_INVALID"):
         build_packet(symbol="TESTUSDT", live_data=live_fixture(), sonar_sources=sources)
+
+
+
+def _load_collector():
+    from importlib.util import spec_from_file_location, module_from_spec
+    from pathlib import Path
+    import sys
+    path=Path(__file__).resolve().parents[1]/"scripts/spot_v4_sop_analysis_data_packet_v2.py"
+    spec=spec_from_file_location("sop_btc_funding_snapshot_test",path)
+    obj=module_from_spec(spec)
+    sys.modules[spec.name]=obj
+    spec.loader.exec_module(obj)
+    return obj
+
+
+def test_premium_snapshot_preserves_exchange_clock_not_funding_settlement():
+    collector=_load_collector()
+    payload={
+      "symbol":"BTCUSDT",
+      "markPrice":"50000.00",
+      "indexPrice":"49999.00",
+      "lastFundingRate":"0.00000000",
+      "time":1791448325000,
+      "nextFundingTime":1791460800000,
+    }
+    row=collector._premium_funding_snapshot(payload)
+    assert row["status"]=="COMPLETE"
+    assert row["last_funding_rate"]==0.0
+    assert row["last_funding_rate_pct"]==0.0
+    assert row["premium_snapshot_exchange_time_ms"]==payload["time"]
+    assert row["premium_snapshot_time_source"]=="BINANCE_USDM_PREMIUM_INDEX.time"
+    assert row["last_funding_settlement_observed"] is False
+    assert row["last_funding_settlement_time_ms"] is None
+    assert row["next_funding_time"]==payload["nextFundingTime"]
+
+
+@pytest.mark.parametrize("bad",[None,0,"0",True,"invalid"])
+def test_premium_missing_or_invalid_exchange_clock_fails_closed(bad):
+    collector=_load_collector()
+    row=collector._premium_funding_snapshot({"lastFundingRate":"-0.00002000","time":bad})
+    assert row["premium_snapshot_exchange_time_ms"] is None
+    assert row["premium_snapshot_time_source"] is None
+    assert row["last_funding_rate_pct"]==pytest.approx(-0.002)
+
+
+def test_missing_premium_data_does_not_claim_funding():
+    collector=_load_collector()
+    row=collector._premium_funding_snapshot({})
+    assert row["status"]=="UNAVAILABLE"
+    assert row["premium_snapshot_exchange_time_ms"] is None
