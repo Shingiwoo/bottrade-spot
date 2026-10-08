@@ -71,6 +71,17 @@ def test_api_manual_link_and_watch_only_gate_do_not_mutate_positions():
         with patch.object(app_module, "CUSTOM_SIGNAL_ROOT", alert_root), patch.object(
             app_module, "FOCUSED_POSITION_ROOT", focused_root
         ), patch.object(app_module, "FOCUSED_INTELLIGENCE_SNAPSHOT", root / "missing.json"):
+            review = app_module.custom_signal_post_alert_revalidation(signal_id)
+            assert review["status"] == "DATA_STALE"
+            assert review["entry_authorized"] is False
+            assert review["coin_revalidation"] == "REQUIRED_NOT_COMPUTED"
+            assert review["historical_btc"]["btc_gate_at_trigger"] == "WAIT_BTC"
+            assert review["execution_effect"] == "NONE"
+            assert review["be_mutation"] is False
+            missing = app_module.custom_signal_post_alert_revalidation("not-present")
+            assert isinstance(missing, JSONResponse)
+            assert missing.status_code == 400
+
             preview = app_module.custom_signal_focused_candidates(holder["focused_position_id"])
             assert preview["status"] == "REVIEW_REQUIRED"
             assert preview["rows"][0]["btc_gate_at_trigger"] == "WAIT_BTC"
