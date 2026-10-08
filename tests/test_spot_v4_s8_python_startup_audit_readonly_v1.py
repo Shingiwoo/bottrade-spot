@@ -161,6 +161,7 @@ def test_fresh_rotation_runner_receives_only_sanitized_env(tmp_path, monkeypatch
     argv,kwargs=calls[0]
     assert argv[0]==str(executable)
     assert argv[1]==str(scanner)
+    assert argv[argv.index("--spot-root") + 1] == str(release)
     assert kwargs["env"]["PYTHONPATH"]==str(release)
     assert kwargs["env"]["PYTHONNOUSERSITE"]=="1"
     assert "PYTHONHOME" not in kwargs["env"]
