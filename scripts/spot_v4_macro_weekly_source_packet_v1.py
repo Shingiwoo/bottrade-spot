@@ -19,6 +19,7 @@ from screener_v33.spot_v4.macro_m9b_calendar_overlay_bridge_v1 import load_m9e_c
 from screener_v33.spot_v4.macro_m9b_btc_quality_v1 import assess_m9b_btc_sop_quality
 from screener_v33.spot_v4.macro_m9b_bea_week_discovery_v1 import audit_bea_week
 from screener_v33.spot_v4.macro_m9b_census_fed_week_audit_v1 import audit_census_fed_week
+from screener_v33.spot_v4.macro_m9b_official_calendar_reconciliation_v1 import reconcile_official_week_discovery
 from screener_v33.spot_v4.macro_m9b_treasury_fred_daily_crosscheck_v1 import (
     compare_treasury_with_fred, derive_fred_daily_2s10s_context, MAX_XML_BYTES,
 )
@@ -196,6 +197,12 @@ def main() -> int:
         as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
         overlay_events=calendar_rows,
     ) if args.census_fed_live_calendar_probe else None)
+    calendar_reconciliation=(
+        reconcile_official_week_discovery(
+            week_id=args.week_id,bea_audit=bea_audit,
+            census_fed_audit=census_fed_audit,
+        ) if (bea_audit is not None or census_fed_audit is not None) else None
+    )
     btc_quality = None
     if btc_packet is not None and (args.btc_quality_preview or args.fred_cache_root is not None or args.calendar_overlay_root is not None):
         btc_quality=assess_m9b_btc_sop_quality(
@@ -286,6 +293,13 @@ def main() -> int:
                 } for provider,row in census_fed_audit["providers"].items()
             } if census_fed_audit else None),
             "census_fed_http_network_calls":census_fed_audit["network_call_count"] if census_fed_audit else 0,
+            "official_calendar_reconciliation_status":calendar_reconciliation["status"] if calendar_reconciliation else None,
+            "official_calendar_raw_unmatched_rows":calendar_reconciliation["raw_unmatched_official_rows"] if calendar_reconciliation else None,
+            "official_calendar_distinct_unmatched_candidates":calendar_reconciliation["distinct_unmatched_candidate_count"] if calendar_reconciliation else None,
+            "official_calendar_confirmed_cross_provider_duplicates":calendar_reconciliation["confirmed_cross_provider_duplicate_count"] if calendar_reconciliation else None,
+            "official_calendar_unresolved_source_reasons":calendar_reconciliation["unresolved_source_reasons"] if calendar_reconciliation else None,
+            "official_calendar_candidate_events":calendar_reconciliation["candidate_events"] if calendar_reconciliation else None,
+            "official_calendar_weekend_inventory_verified":False if calendar_reconciliation else None,
             "calendar_overlay_sha256":calendar_audit["overlay_sha256"] if calendar_audit else None,
             "calendar_overlay_event_count":calendar_audit["event_count"] if calendar_audit else None,
             "calendar_inventory_verified":False if calendar_audit else None,
