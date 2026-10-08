@@ -118,6 +118,11 @@ def assess_m9b_btc_sop_quality(
     if errors:
         return make(unavailable,errors,source_packet_sha256=claimed or None)
     assert captured is not None
+    from .macro_m9b_btc_visible_spot_depth_v1 import analyze_btc_visible_spot_depth
+    visible_spot_depth=analyze_btc_visible_spot_depth(
+        _mapping(_mapping(packet.get("flow_positioning")).get("order_book")),
+        as_of=captured,
+    )
     stage=_mapping(packet.get("candidate_stage_inputs"))
     technical=_mapping(packet.get("technical_smc"))
     tfs=_mapping(technical.get("timeframes"))
@@ -265,6 +270,7 @@ def assess_m9b_btc_sop_quality(
         closed_bar_evidence=closed_bar_evidence,
         causal_swing_evidence=causal_swing_evidence,
         closed_15m_flow_evidence=dict(closed_15m_flow),
+        visible_spot_orderbook_evidence=visible_spot_depth,
         exchange_source_times=srcs,
         forming_candle_timeframes=sorted(forming),
         price_value=float(stage_price) if _positive(stage_price) else None,
