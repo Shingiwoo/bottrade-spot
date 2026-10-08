@@ -180,3 +180,15 @@ def test_existing_sonar_runner_has_no_new_timer_or_entry_logic():
     assert opts.disable_independent_leader_shadow is True
     assert opts.independent_leader_shadow_root is None
     assert opts.unified_market_context_latest is None
+
+
+def test_shadow_executes_before_heavy_forward_tracker_and_output_writes():
+    from pathlib import Path
+    source=(Path(__file__).resolve().parents[1] /
+            "scripts/spot_v4_unified_attention_sonar_v1.py").read_text()
+    a=source.index("    # Same cycle, no additional process")
+    b=source.index("    prior_forward_state = load_json")
+    c=source.index("    atomic_json(args.latest, snapshot)")
+    assert a<b<c
+    assert source.count("independent_leader_cycle(")==1
+    assert "INDEPENDENT_LEADER_SHADOW_DEGRADED" in source

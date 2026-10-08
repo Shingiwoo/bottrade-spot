@@ -143,6 +143,35 @@ def main() -> int:
         micro_sonar_payload=micro_sonar or None,
     )
 
+    # Same cycle, no additional process, API request, timer, READY or BE mutation.
+    # Isolated failure cannot interrupt existing Unified Sonar output publishing.
+    if not args.disable_independent_leader_shadow:
+        shadow_root = args.independent_leader_shadow_root or (
+            state_root.parent / "spot_v4_independent_leader_cycle_shadow_v2"
+        )
+        market_context_path = args.unified_market_context_latest or (
+            state_root.parent / "spot_v4_unified_market_context_v1" / "latest.json"
+        )
+        try:
+            independent_snapshot, independent_state = independent_leader_cycle(
+                fresh_rotation,
+                load_json(market_context_path),
+                sonar=snapshot,
+                state=load_json(shadow_root / "forward_state.json"),
+            )
+            atomic_json(shadow_root / "latest.json", independent_snapshot)
+            atomic_json(shadow_root / "forward_state.json", independent_state)
+            print(
+                "INDEPENDENT_LEADER_SHADOW="
+                + str(independent_snapshot["registered_this_cycle"])
+                + ":"
+                + independent_snapshot["btc_alignment"]["status"]
+            )
+        except Exception as exc:
+            # Optional shadow is fault-isolated: do not break canonical Sonar publishing.
+            print("INDEPENDENT_LEADER_SHADOW_DEGRADED=" + type(exc).__name__)
+
+
     market_prices, market_price_observed_at = extract_fresh_rotation_market_prices(
         fresh_rotation
     ) if fresh_rotation else ({}, None)
@@ -219,34 +248,6 @@ def main() -> int:
     }
     if args.audit_output:
         atomic_json(args.audit_output, audit)
-
-    # Same cycle, no additional process, API request, timer, READY or BE mutation.
-    # Isolated failure cannot interrupt existing Unified Sonar output publishing.
-    if not args.disable_independent_leader_shadow:
-        shadow_root = args.independent_leader_shadow_root or (
-            state_root.parent / "spot_v4_independent_leader_cycle_shadow_v2"
-        )
-        market_context_path = args.unified_market_context_latest or (
-            state_root.parent / "spot_v4_unified_market_context_v1" / "latest.json"
-        )
-        try:
-            independent_snapshot, independent_state = independent_leader_cycle(
-                fresh_rotation,
-                load_json(market_context_path),
-                sonar=snapshot,
-                state=load_json(shadow_root / "forward_state.json"),
-            )
-            atomic_json(shadow_root / "latest.json", independent_snapshot)
-            atomic_json(shadow_root / "forward_state.json", independent_state)
-            print(
-                "INDEPENDENT_LEADER_SHADOW="
-                + str(independent_snapshot["registered_this_cycle"])
-                + ":"
-                + independent_snapshot["btc_alignment"]["status"]
-            )
-        except Exception as exc:
-            # Optional shadow is fault-isolated: do not break canonical Sonar publishing.
-            print("INDEPENDENT_LEADER_SHADOW_DEGRADED=" + type(exc).__name__)
 
     print(f"MODEL={MODEL}")
     print(f"ROWS={snapshot['counts']['total']}")

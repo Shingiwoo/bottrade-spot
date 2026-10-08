@@ -33,3 +33,7 @@ Minimum 30 correctly sampled 180m outcomes before review; do not promote until c
 Existing Unified Sonar script is owned by sentinelx and matches main historical Git blob before this patch. The approved deployment path is: exact merged Git SHA -> preflight/hash guard -> scoped atomic replacement of only existing runner and new additive module -> observe natural cycle -> inspect isolated shadow status. Do not restart, alter or remove existing systemd/cron. Preserve backup of previous runner and rollback if natural cycle throws an exception or canonical Sonar output ceases advancing.
 
 Out of scope: Custom Signal JSON, entry candidates, BE, Binance broker fill/TP/SL, any automatic order, dashboard UI.
+
+## Natural cycle placement hotfix
+
+Post-merge natural cycle observation showed original sidecar call placed after existing forward tracker (which may approach caller timeout 15s), therefore radar output was missing despite canonical Sonar updating. Fix places radar immediately after initial Sonar build_snapshot and **before** heavier forward-v2 computation and artifact writes; preserves complete fail-open isolation of the old canonical processing. No changes to decision authority. Code verified with exact-SHA source parity and natural cycle evidence required.
