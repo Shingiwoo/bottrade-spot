@@ -124,5 +124,43 @@ class DisposableUIDTests(unittest.TestCase):
         self.assertFalse(x["authorizes_deployment"])
 
 
+    def test_21_fork_transport_is_synthetic_only(self):
+        from pathlib import Path
+        response={"operation":"read", "status":"DENIED_BY_KERNEL", "errno":errno.EACCES}
+        with patch.object(probe, "_child", return_value=response):
+            out=probe._fork_as(61231, Path("/tmp"), Path("/tmp"), "read", b"")
+        self.assertEqual(out,response)
+        # Mocked child outcome is a transport test, never UID isolation proof.
+
+    def test_22_stuck_child_killed_with_bounded_wait(self):
+        import time
+        from pathlib import Path
+        def blocked(*_a):
+            time.sleep(4.0)
+            return {"operation":"read","status":"UNEXPECTED_ALLOWED"}
+        before=time.monotonic()
+        with patch.object(probe, "_child", side_effect=blocked),patch.object(probe,"MAX_CHILD_SECONDS",0.12):
+            out=probe._fork_as(61231,Path("/tmp"),Path("/tmp"),"read",b"")
+        self.assertEqual(out["status"],"CHILD_TIMEOUT")
+        self.assertLess(time.monotonic()-before,2.0)
+
+    def test_23_fork_setup_error_closed(self):
+        from pathlib import Path
+        with patch.object(probe.os,"fork",side_effect=OSError(errno.EAGAIN,"resource")):
+            out=probe._fork_as(61231,Path("/tmp"),Path("/tmp"),"read",b"")
+        self.assertEqual(out["status"],"CHILD_FORK_FAILED")
+
+    def test_24_timeout_positive_short_bound(self):
+        self.assertTrue(0 < probe.MAX_CHILD_SECONDS <= 5)
+
+    def test_25_root_execution_permission_remains_explicit(self):
+        import inspect
+        code=inspect.getsource(probe.execute_root_fixture)
+        self.assertIn('before["root_execution_available"]',code)
+        self.assertIn('os.chown(inner, CONSUMER_ID, CONSUMER_ID)',code)
+        self.assertIn('shutil.rmtree(name)',code)
+        self.assertFalse(probe.preflight(uid=994)["authorizes_deployment"])
+
+
 if __name__=="__main__":
     unittest.main()
