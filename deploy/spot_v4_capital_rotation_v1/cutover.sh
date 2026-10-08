@@ -44,6 +44,12 @@ APP_RELS=(
   config/spot_v4_capital_rotation_fixture_cohort_v1.json
   screener_v33/spot_v4/capital_rotation_history_v1.py
   screener_v33/spot_v4/capital_rotation_v1.py
+  screener_v33/spot_v4/capital_rotation_base_adapter_v1.py
+  screener_v33/spot_v4/capital_rotation_daily_return_cache_v1.py
+  screener_v33/spot_v4/capital_rotation_flow_adapter_v1.py
+  screener_v33/spot_v4/capital_rotation_oi_adapter_v1.py
+  screener_v33/spot_v4/capital_rotation_room_adapter_v1.py
+  screener_v33/spot_v4/capital_rotation_structure_adapter_v1.py
   screener_v33/spot_v4/capital_rotation_sector_map_v1.py
   screener_v33/spot_v4/capital_rotation_scoring_v1.py
   screener_v33/spot_v4/capital_rotation_replay_v1.py
@@ -60,6 +66,14 @@ APP_RELS=(
 
 TEST_RELS=(
   tests/test_spot_v4_capital_rotation_history_v1.py
+  tests/test_spot_v4_capital_rotation_base_adapter_v1.py
+  tests/test_spot_v4_capital_rotation_daily_return_cache_v1.py
+  tests/test_spot_v4_capital_rotation_flow_adapter_v1.py
+  tests/test_spot_v4_capital_rotation_oi_adapter_v1.py
+  tests/test_spot_v4_capital_rotation_room_adapter_v1.py
+  tests/test_spot_v4_capital_rotation_structure_adapter_v1.py
+  tests/test_spot_v4_capital_rotation_e5a_small_n_audit.py
+  tests/test_spot_v4_capital_rotation_e5b_small_n_observability.py
   tests/test_spot_v4_capital_rotation_v1.py
   tests/test_spot_v4_capital_rotation_sector_map_v1.py
   tests/test_spot_v4_capital_rotation_scoring_v1.py
@@ -153,8 +167,13 @@ echo "NEW_SCHEDULER=NO"
 
 echo
 echo "=== 1. EXACT SHA / DEPLOY SCRIPT PROVENANCE ==="
-gitc fetch origin docs/bs-capital-rotation-v1-20261006
+# Bring the latest canonical main into this otherwise stale deployment clone.
+# Do not update its checkout; the supplied commit remains the ONLY deploy source.
+# Fail closed if the SHA is not reachable from canonical main.
+gitc fetch --no-tags origin main
 gitc cat-file -e "$SHA^{commit}"
+gitc merge-base --is-ancestor "$SHA" FETCH_HEAD
+echo "EXACT_SHA_IS_MERGED_MAIN_ANCESTOR=PASS"
 EXPECTED_SCRIPT_BLOB="$(gitc rev-parse "$SHA:$SCRIPT_REL")"
 ACTUAL_SCRIPT_BLOB="$(gitc hash-object "$0")"
 [[ "$EXPECTED_SCRIPT_BLOB" == "$ACTUAL_SCRIPT_BLOB" ]]
@@ -328,6 +347,13 @@ latest=json.loads((root/"latest.json").read_text())
 summary=json.loads((root/"validation/summary.json").read_text())
 state=json.loads((root/"state.json").read_text())
 assert latest["model"]=="SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"
+assert latest["schema_version"]=="1.8.0", "SHADOW_SCHEMA_NOT_E5B"
+assert len(latest["sectors"])==20, "SECTOR_COUNT_DRIFT"
+assert latest["counts"]["candidates"]==390, "ELIGIBLE_CANDIDATE_DRIFT"
+assert latest["taxonomy_coverage_pct"]==100.0, "TAXONOMY_COVERAGE_DRIFT"
+assert all("small_n_confidence" in row for row in latest["sectors"]), "E5B_MISSING"
+assert all("sector_excess_vs_alt_universe" in row for row in latest["sectors"]), "E4_MISSING"
+assert all("breadth_velocity" in row for row in latest["sectors"]), "E4_BREADTH_VELOCITY_MISSING"
 assert latest["authority"]["decision_authority"]=="NONE"
 assert latest["authority"]["execution_effect"]=="NONE"
 assert latest["authority"]["ready_mutation"] is False
