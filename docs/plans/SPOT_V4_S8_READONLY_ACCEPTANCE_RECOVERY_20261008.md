@@ -1016,3 +1016,42 @@ NEXT_SAFE_SESSION=S8R-4M_INTERPRETER_DEPENDENCY_AND_IMPORT_HOOK_PROVENANCE
 #### S8R-4L terminal receipt — 08:18:48 UTC
 
 Final SentinelX read-only evidence `2026-10-08T08:18:48Z`: runtime still `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`; Unified BS and Signal Dev timers `active`; legacy S8 cutover guard `S8_CUTOVER_BLOCKED` present. S8R-4L session ran **08:04:15–08:18:48 UTC = 14m33s**, inside strict 20-minute limit including Git tests and checkpoints. **The branch changes are NOT deployed**; no `/opt` release installed, no root privilege actions, ACL/systemd changes, source overlay, restart, PAPER/READY/Telegram/BE/LIVE calls or exchange-order submission. Targeted sandbox regressions and candidate-only startup import were verified as recorded above. **S8R-5 stays BLOCKED**; next S8R-4M must independently attest interpreter/site-packages/import hooks and imported helper origins before root-controlled exact-SHA release review.
+
+
+### S8R-4M checkpoint — 2026-10-08 08:24 UTC
+
+**Read-only start:** `2026-10-08T08:24:51Z` SentinelX UID 994, Git prep checkout `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean, active runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`; Unified BS and Signal Dev timers both active. S8R-5 and old blocked cutover were not invoked. Scope Git branch PR #988 and ephemeral `/tmp` tests only.
+
+**Confirmed and patched three opt-in provenance gaps** (DRAFT PR #988, NOT active production):
+1. Inherited child `PYTHON*` / `LD_PRELOAD`, `LD_LIBRARY_PATH`, shell-env import injection could persist from parent despite S8R-4L setting `PYTHONPATH`. `candidate_child_environment` strips those risky vars and pins exact release `PYTHONPATH`, user site off, no bytecode. Helper `de86b50e`; Fresh Rotation integration `60b84dcf`; Signal Dev subprocess integrations `a5c94383` + last uncovered child `043b992a`.
+2. **Important newly discovered executable old-code fallback:** merged #942 `scripts/spot_v4_bs_fresh_rotation_top10_v1.py` sets legacy `DEFAULT_SPOT_ROOT`, then its `_load_spot_runtime` does `sys.path.insert(0, spot_root)` when importing `screener_v33`. Merely pinning scanner script/client SHA in S8R-4L did not prevent that implicit fallback. Fixed in opt-in Fresh Rotation wrapper `c5c0b5a9`: explicit `--spot-root <exact_release_app>` passed to scanner. Legacy mode argv is unchanged. Test `aeb15f92` checks the mocked invocation arguments + sanitized env.
+3. Python interpreter's own `site-packages`/`.pth`, `sitecustomize` and venv path were never audited. Added read-only `scripts/spot_v4_s8_python_startup_audit_readonly_v1.py` `dfd5e1c5`; tests `6971bae3` + `6f34e98b`. The source-only checker does not invoke inspected interpreter/import hooks or reveal env values, and always sets `deployment_authorized=false`. Actual VPS metadata `08:30:43Z`: `.venv/bin/python` symlink → root-owned `/usr/bin/python3.14`, yet logical venv/site-packages reside in mutable runtime, so `INTERPRETER_UNDER_MUTABLE_RUNTIME` and `SITE_PACKAGES_UNDER_MUTABLE_RUNTIME` remain **BLOCKED**. `app/.env` owner UID994 writable, contents **NOT READ**; candidate-only environment bootstrapping already skips this app env, but default runtime remains unchanged.
+
+**Genuine isolated test evidence:** **39/39** targeted pytest on exact new branch source blobs (candidate helper + Python startup scanner + opt-in regression; mock child runner, no live child scanner) at `08:34:46Z`. Existing default path preserved: exact merged #942 source fixtures under `/tmp`, single **sandbox-only** legacy `APP_ROOT` redirect to avoid accidental live-import; Fresh Rotation **6/6** native pytest and Signal Dev **24/24** manual driver PASS at `08:35:41Z`. No full repository test run or runtime deployment claimed.
+
+**Relevant external specs verified:** Python `site` `.pth` executable import behavior https://docs.python.org/3/library/site.html ; Python `-I` isolated mode and Python env semantics https://docs.python.org/3/using/cmdline.html ; Binance Spot order endpoint `POST /api/v3/order` remains BE scope and NO order call was made https://developers.binance.com/en/docs/products/spot/rest-api . `PYTHONNOUSERSITE` does not guarantee absence of interpreter/site-package hooks or mutable shared libraries; root ownership/ACL, external Micro Sonar worktree, root environment provenance and site-package contents still need an independent no-LIVE-order capability audit.
+
+**Git detailed plan and evidence:** `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md` section 9, commit `77a06f9011e906bb7a1744fedda837e135b042ef`.
+
+```text
+SESSION_ID=S8R-4M
+START_UTC=2026-10-08T08:24:51Z
+MODE=GIT_BRANCH_ONLY_SENTINELX_NONROOT_ISOLATED_SANDBOX
+NEW_REMEDIATION=PYTHON_CHILD_ENV_SCRUB_AND_FRESH_ROTATION_SPOT_ROOT_PIN
+EXACT_PR942_SCANNER_OLD_SPOT_ROOT_FALLBACK=CONFIRMED_SOURCE_AND_FIXED_CANDIDATE
+TARGETED_REAL_PYTEST=39_PASS_0_FAIL
+DEFAULT_FRESH_ROTATION_REAL_PYTEST=6_PASS_0_FAIL
+DEFAULT_SIGNAL_DEV_MANUAL_TEST_DRIVER=24_PASS_0_FAIL
+ROOT_RUNTIME_CODE_ACL_UNSAFE=STILL_BLOCKED
+INTERPRETER_VENV_TRUST=NOT_ATTESTED
+MICRO_SONAR_TRANSITIVE_ORIGIN=NOT_ATTESTED
+NATURAL_ACTIONABLE_GENERATION_PAPER=NOT_PROVEN
+PR988_STATUS=DRAFT
+RUNTIME_DEPLOY=NO
+ROOT_ENV_OR_ACL_MUTATION=NO
+TELEGRAM_BE_LIVE_ORDER=NO
+CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4N_MICRO_SONAR_AND_INTERPRETER_ORIGIN_TRUST
+```
+
+**Decision:** S8R-5 remains blocked. Do not chmod/chown root service source or alter `.env` during an unsupervised phase; require a separate root-controlled reviewed immutable release with rollback and independent causal paper acceptance. No root command was needed for the read-only scope of S8R-4M.
