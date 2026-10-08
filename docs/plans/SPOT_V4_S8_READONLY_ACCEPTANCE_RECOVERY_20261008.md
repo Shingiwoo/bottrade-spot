@@ -170,3 +170,12 @@ LIVE_ORDER_CHANGE=NO
 TELEGRAM_MUTATION_BY_PROBE=NO
 PAPER_ADMISSION_MUTATION_BY_PROBE=NO
 ~~~
+
+## Pull-request governance checkpoint
+
+The change is submitted as draft PR #988. Its change manifest explicitly
+records `CANONICAL_BEHAVIOR_CHANGE=NO`, the read-only research scope,
+unchanged execution ownership, and `DEPLOY_SHA=PENDING_NOT_DEPLOYED`.
+The PR must remain draft until no-writer natural convergence and the required
+regression/forward evidence can be reviewed; do not equate a green CI check
+with approval to run the legacy S8 cutover.
