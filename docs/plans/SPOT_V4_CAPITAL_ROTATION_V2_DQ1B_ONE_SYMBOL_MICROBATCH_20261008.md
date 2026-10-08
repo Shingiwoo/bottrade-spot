@@ -124,3 +124,8 @@ cutoff and 8 candles. Then audit 7D coverage for exact T10 390
 cohort and only later evaluate E4/E5B runtime cutover.
 Rollback source: git revert this single PR. No runtime rollback
 unless a separately authorized archive run actually occurred.
+
+
+## Storage-first evidence shadow (2026-10-08)
+
+Storage and I/O forensic checks found filesystem available space around 200GiB, only ~6% inodes used, and IO PSI some avg60 ~0.61%. A separate **read-only nonauthoritative** capacity profile probe compares this evidence to the fixed legacy load1<=1.5 gate without changing this microbatch source or allowing execution. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_STORAGE_FIRST_CAPACITY_SHADOW_20261008.md`. The canonical resource gate remains unchanged and any shadow PASS must never be used as operator authorization.
