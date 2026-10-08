@@ -897,3 +897,35 @@ NEXT_SAFE_SESSION=S8R-4J_TRUSTED_CODE_ROOT_RESOLUTION_CONTRACT
 #### S8R-4I terminal receipt — 06:25:19Z
 
 At `2026-10-08T06:25:19Z`, SentinelX reaffirmed active runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`, Unified BS and Signal Dev timers both `active`, and the legacy S8 cutover guard `S8_CUTOVER_BLOCKED` present. Session `06:19:53–06:25:19Z = 5m26s`, within 20-minute cap. Current immutable release `/opt/bottrade-spot` **not installed**; migration notes and static scanner stay confined to draft PR #988. No root command, no permission/ACL/service changes, no source deploy or state mutations, no Telegram/BE/Binance order actions. **S8R-5 remains BLOCKED**; S8R-4J is a separate potential design-only bounded session, not automatic activation.
+
+
+### S8R-4J checkpoint — 2026-10-08 07:05 UTC
+
+**Single-session scope:** pure Git-branch contract creation and ephemeral SentinelX test, **maximum 20 minutes**. At `2026-10-08T07:05:04Z` nonroot SentinelX UID 994 saw active global SHA `851e6ed825f59e2dd470e81956a220a84fe9269d`, Git preparation checkout `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean, two systemd timers `active`, and old cutover guard `S8_CUTOVER_BLOCKED` still present.
+
+Added to draft PR #988 only:
+- `scripts/spot_v4_s8_code_root_paths_v1.py`, commit `45144c572f1a16d6eabcb32f313e33c3189acbdc`: a **pure candidate path contract** requiring 40-character lowercase exact SHA and `trusted_code_root=release_base/<SHA>/app`. Explicit `code` namespace restricted to `scripts/` and `screener_v33/`, allowed code extensions `.py/.sh/.so`, and separate `state` namespace limited to `research/`, `state/`, `logs/`. Rejects overlapping declared roots, invalid absolute/relative path syntax, traversal, symlink ancestors for code and lookup escapes. Returns `ready=False` unconditionally.
+- `tests/test_spot_v4_s8_code_root_paths_v1.py`, commit `00cb04552bda1b7421ed59db7c8da4aefdd7cd57`: exact SHA, code/state namespace, invalid SHA, root collision, unsafe suffix, existing symlink and fail-closed candidate.
+- **Genuine targeted pytest** on exact PR #988 source/test blobs under disposable SentinelX `/tmp` venv: **19 passed / 0 failed** in 0.06s at `2026-10-08T07:07:34Z`; includes S8R-4J new pure contract and unchanged S8R-4I auditor regression. No host package install or runtime writes. A subsequent hardening attempt for state-root alias and inherited Python environment was blocked by the connector tool and **did NOT land**; leave those concerns **NOT_ATTESTED**, not falsely PASS.
+
+**Strict limitations:** No real immutable release created under `/opt`; no branch code imported by active Signal Dev or Unified BS. The merged #942 source still contains hardcoded mutable old `APP_ROOT`, scanner/client and interpreter fallbacks. Candidate lexical path planning does **not** prove root ownership, ACL source trust, namespace/mount behavior, executable interpreter and `site-packages`, dynamic subprocess behavior, inherited `PYTHONPATH` / shell imports, or the lack of physical symlink aliases across roots. **Do not claim code-origin remediation or runtime PAPER success.** Operator approval, reviewed PR/merge, exact-SHA backup/rollback, no-LIVE-order evidence, and natural actionable Sonar request→fresh Generation→READY→PAPER all remain required.
+
+**Detailed design record:** `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md` updated with section 6 (commit `447bfac2752ed5dcd40a289c987abdd770a17f36`). Full integrated candidate test should be a separate S8R-4K session, not an automatic cutover.
+
+```text
+SESSION_ID=S8R-4J
+SESSION_START_UTC=2026-10-08T07:05:04Z
+MODE=GIT_BRANCH_ONLY_SANDBOX
+NEW_CODE_ROOT_POLICY=CREATED_NOT_WIRED
+NEW_CONTRACT_DEPLOYMENT_AUTHORIZED=FALSE
+EXACT_SHA_REQUIRED=TRUE
+CODE_DATA_NAMESPACES_SEPARATE=TRUE
+TESTS_NEW_PLUS_PRIOR_GENUINE_PYTEST=19_PASS_0_FAIL
+ROOT_SOURCE_ACL_ATTESTED=NO
+EXCHANGE_LIVE_ORDER_CAPABILITY=NOT_ATTESTED
+NATURAL_SONAR_ACTIONABLE_CONSUMPTION=NOT_PROVEN
+RUNTIME_CHANGE=NO
+PR988_MERGED=NO
+S8R5_CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4K_ISOLATED_HOTPATH_CODE_ORIGIN_NEGATIVE_FIXTURES
+```
