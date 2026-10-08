@@ -1,3 +1,9 @@
+## 2026-10-08 — A2 post-apply runtime evidence (documentation only)
+
+- Owner-applied A2 cgroup MemoryMax 512MiB and MemoryHigh 448MiB, guarded restart 5min/2 starts per hour; verified effective systemd unit and timer active. No successful cycle under new limit yet (next 18:18 WIB).
+- Verified 2,296 intact A2 dataset rows, raw-file hash matches manifest and summary. Current BS feed has 2,343 A2-eligible signals, **47 not yet in A2**. No DQ1B producer execution and no LIVE/READY/PAPER/Telegram/BE changes.
+- See `docs/plans/SPOT_V4_A2_POST_APPLY_DATA_FRESHNESS_20261008.md`.
+
 ## 2026-10-08 — Focused Position detail Custom Signal button and explicit post-monitor linking (presentation only)
 
 - Expose Hubungkan Custom Signal directly in an unlinked ACTIVE_MANUAL_POSITION detail modal; no link action on BTC WATCH_ONLY or already linked positions.
