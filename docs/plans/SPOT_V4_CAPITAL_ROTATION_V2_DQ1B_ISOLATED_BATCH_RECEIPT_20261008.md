@@ -39,3 +39,8 @@ Prepare a clean exact-merge-SHA checkout in a private root-owned temporary direc
 DECISION_AUTHORITY=NONE; EXECUTION_EFFECT=NONE; LIVE/READY/PAPER/Telegram/BE unchanged.
 PRODUCTION_ARCHIVE_WRITE=NO; PRODUCER_EXECUTION=NO; SCHEDULER_CHANGE=NO.
 Rollback source: revert this PR merge; no production rollback needed.
+
+
+## Owner-only runbook after receipt isolation (2026-10-08)
+
+PR follow-up adds `scripts/spot_v4_capital_rotation_dq1b_operator_bounded_run_20261008.sh` and `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_OPERATOR_ROOT_RUNBOOK_20261008.md`. It defaults to read-only preview. With explicit operator approval, it prepares a root-owned exact #996 source checkout and refuses on wrong UTC date, resource guard failure, data scope mismatch, or global control receipt mutation. It uses the existing venv and 10-minute low-priority capped execution; no production archive write was performed when preparing the runbook. Do not infer T10 7D availability from four symbol samples.

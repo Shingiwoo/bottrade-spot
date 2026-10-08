@@ -1,0 +1,71 @@
+# BOTTRADE Spot V4 — Capital Rotation V2 DQ1B Root-Local Operator Handoff
+
+**Date:** 2026-10-08 WIB. **Scope:** one PR, operator procedure only.  
+**Source baseline:** Git main 04a7749bdb30c89d8d3f424f46affb85670e1a98.  
+**Canonical bounded wrapper pin:** 26a55c057b73dc4a0659682c92db451b434c29e9 (PR #996).  
+**Work mode:** research archive maintenance, no trading authority, no runtime cutover.
+
+## Status at last read-only audit
+
+- DQ1B operator proof dated 2026-10-08T05:05:13Z: BTCUSDT, ETHUSDT, ONEUSDT and LSKUSDT eligible; 8 contiguous D1 closes, cutoff Oct 5, target Oct 7; load1 1.088 and resource guard pass **at that instant only**.
+- SentinelX latest read-only 2026-10-08T05:26:00Z: load1=1.37, MemAvailable=7,627,560 KiB, archive disk free=214,355,804,160 bytes, no known backfill process; source main had moved to 04a7749bdb30c89d8d3f424f46affb85670e1a98 with unrelated Macro Calendar changes.
+- Runtime research output still predates E4/E5B cutover; no fresh D1 archive recovery yet.
+- DQ1A diagnostics had 466 folder symbols, 409 stale, 57 missing; prior global producer manifest has 604 symbols. Taxonomy T10 frozen count 390, not interchangeable with archive cohort.
+
+## Exact-SHA root operator procedure
+
+New file: `scripts/spot_v4_capital_rotation_dq1b_operator_bounded_run_20261008.sh`. Operator runs **from owned VPS SSH shell**, fetching the operator shell script from its exact Git **merge SHA** after this PR merges. Example shape (replace MERGE_SHA with confirmed merge SHA):
+
+```bash
+set -o pipefail
+git -C /home/bottrade-spot-sync fetch --quiet origin main &&
+git -C /home/bottrade-spot-sync show <MERGE_SHA>:scripts/spot_v4_capital_rotation_dq1b_operator_bounded_run_20261008.sh |
+  sudo -H bash -s -- --preview
+```
+
+`--preview` is the safe default and does not run the producer. For an explicitly
+authorized write (separate owner decision), replace the final mode with:
+
+```text
+sudo -H bash -s -- --execute --ack-research-writes
+```
+
+This **does write research-only D1 archive/manifest files** if and only if all
+guards pass. Do not execute it automatically from ChatGPT or SentinelX;
+operator's authorized root SSH access is the intended boundary.
+
+### Hard stops and confinement
+
+- Root only; UTC date must equal **2026-10-08**. If the command is run on a later date, stop; this older cutoff should not be reused unreviewed.
+- Clones Git into root-owned `/tmp/spot-dq1b-operator-XXXXXXXX`, verifies and detaches exactly commit `26a55c05...`, checks clean tracked working tree, cleans only this temporary directory at exit.
+- Imports canonical producer through existing project Python
+  `/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python`; does not install packages.
+- Preview requires `eligible_to_execute=true`, `resource_guard.passed=true`,
+  exact target `2026-10-07`, and exactly four symbols.
+- Explicit execute mode refuses another active canonical producer, snapshots
+  hashes of the **global** `control/universe.json` and `control/latest_summary.json` (or their ABSENT state), invokes wrapper in 10-minute timeout with CPU niceness 15.
+- Wrapper rechecks load1 <=1.5, MemAvailable >=3GiB, data free >=120GiB immediately before producer, and enforces 1D-only, one worker, isolated `control/dq1b_batches/` receipts, exact SHA, no mixed or missing bars.
+- Even if legacy producer exits 0, wrapper checks Oct 7 completed daily cutoff and eight-bar continuity for all four symbols. Any failure is nonzero. No automatic retry.
+- Operator script compares global control receipt hashes after producer and hard-fails if altered. This proves nonmutation only for this batch's observed run.
+- No scheduler, service, trading orders, READY/PAPER/Telegram/BE/live, E4/E5B cutover or new network collector.
+- SUCCESS on **four symbols is not T10 7D recovery**. Do not generalize.
+
+## Test evidence
+
+Initial source HEAD: `79fe798ee0f085c986594f35e3b0beff4fe2a994`.
+Isolated SentinelX temporary Git clone:
+- Operator shell: 5/5 PASS (`bash -n`, required ACK, nonroot preview refuses, pinned guard wiring, no unconditional service commands).
+- DQ1B producer wrapper: 16/16 PASS.
+- Exact pinned #996 checkout and canonical producer import with existing project venv: PASS (previous verified).
+- **Actual root operator execution: NOT RUN**; **archive writes: NONE**;
+  full suite/forward validation: NOT RUN.
+
+## Source documentation and rollback
+
+Previously merged #991/#992/#993/#995/#996 should not be reopened or rerun.
+Operator-only runbook added here, source backfill and resource guards unchanged.
+Rollback = revert this docs/script/tests-only PR. No runtime rollback needed.
+Next step = owner provides preview output or approved bounded execution receipt;
+then verify isolated batch control manifest, unchanged global control hash and
+four sample `AVAILABLE` readings from 7D consumer. Then T10-wide DQ1
+recovery requires its own cohort-safe plan and audit.
