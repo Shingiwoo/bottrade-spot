@@ -436,3 +436,158 @@ AND
 all 10 target blobs remain identical to the reviewed merge SHA
 ~~~
 
+## Fourth cutover attempt — controlled Signal Dev environment mismatch
+
+The fourth cutover attempt again reached exact-source overlay and natural
+Unified cycles, but the controlled Signal Dev runner was not equivalent to the
+systemd unit environment.
+
+Observed controlled output:
+
+~~~text
+NATURAL_UNIFIED_A=PASS
+NATURAL_SIGNAL_DEV_A=PASS
+A_FAST_DEN=11
+A_FAST_COVERED=0
+A_FAST_MISSING=0
+A_GATE_ADMITTED=1644
+A_GATE_SUPPRESSED=0
+NATURAL_UNIFIED_B=PASS
+~~~
+
+Forensic source review confirmed:
+
+~~~text
+FastStrengthFirstConfig default mode = OFF
+systemd runtime .env:
+SPOT_V4_FAST_STRENGTH_FIRST_MODE=PAPER_ENFORCE
+SPOT_V4_FAST_REQUIRE_SONAR_ACTIONABLE=true
+SPOT_V4_FAST_DECISION_MAX_AGE_SECONDS=120
+SPOT_V4_FAST_FAIL_CLOSED_ON_DECISION_MISSING=true
+~~~
+
+The direct validation runner did not inherit the service EnvironmentFile, so
+the FAST admission gate ran in OFF/legacy-admit mode.
+
+The same environment mismatch also broke research-only sidecars:
+
+~~~text
+FAST_STRENGTH_MINUTE_SIDECAR
+  status = FAIL_OPEN
+  error  = ModuleNotFoundError: No module named 'screener_v33'
+
+SONAR_GENERATION_REQUEST_SIDECAR
+  status = FAIL_OPEN
+  error  = ModuleNotFoundError: No module named 'screener_v33'
+~~~
+
+The missing request bridge `latest.json` was therefore expected: the request
+producer never successfully ran.
+
+A read-only isolated sidecar test with the correct environment proved:
+
+~~~text
+PYTHONPATH=<exact SHA staged repo>
+FAST_STRENGTH sidecar       = PASS
+GENERATION_REQUEST sidecar  = PASS
+request latest.json created = YES
+request model               = SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1@1.0.0
+
+FAST mode                    = PAPER_ENFORCE
+require Sonar actionable     = true
+decision max age             = 120
+fail closed                  = true
+~~~
+
+## Invalid controlled-event cleanup
+
+Because the invalid controlled runner admitted PAPER candidates with FAST mode
+OFF, append-only PAPER telemetry was contaminated even though mutable state
+was rolled back.
+
+Exact invalid timestamps from this attempt:
+
+~~~text
+2026-10-08T01:39:26.943733Z
+2026-10-08T01:47:55.226797Z
+2026-10-08T01:53:11.677098Z
+2026-10-08T01:53:52.080864Z
+~~~
+
+Operational ledgers were cleaned under an exclusive Signal Dev runner lock.
+Only rows carrying those exact timestamps were removed.
+
+~~~text
+admission.jsonl                  removed  695
+execution_geometry_gate.jsonl    removed 2243
+fast_strength_first.jsonl        removed 6143
+lifecycle.jsonl                  removed   78
+fast_admission_forward_quality   removed    4
+------------------------------------------------
+total removed                    = 9163
+residual invalid rows            = 0
+~~~
+
+A complete forensic copy of every removed row and every pre-clean ledger was
+preserved at:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1-0e964f82-20261008T013337Z/
+invalid-controlled-run-events/
+~~~
+
+Cleanup manifest:
+
+~~~text
+invalid-controlled-run-events/cleanup-manifest.json
+~~~
+
+No Telegram message state was changed by the invalid controlled run.
+
+## Cutover blocked pending validator redesign
+
+The current root cutover script is intentionally fail-closed before any
+staging or runtime mutation.
+
+~~~text
+S8_CUTOVER_BLOCKED=CONTROLLED_SIGNAL_DEV_VALIDATOR_REDESIGN_REQUIRED
+exit code = 88 after root/exact-SHA guards
+script =
+/mnt/spot/ext/tmp/spot_v4_sonar_bridge_s8_cutover_0e964f82.sh
+sha256 =
+aaa5111390c1c819f9b3b545400d617e1d29d3df88bdc97caf2fafcddd0bd8ae
+~~~
+
+Current runtime after rollback/cleanup:
+
+~~~text
+Unified BS timer       = active
+Signal Dev PAPER timer = active
+Unified service        = inactive
+Signal Dev service     = inactive
+Sonar bridge state     = absent
+runtime PR #942 deploy = NO
+~~~
+
+### Required next design
+
+Do not run another root cutover until controlled acceptance is redesigned to
+avoid direct mutation of production PAPER state.
+
+Preferred next validation shape:
+
+~~~text
+exact source overlay
+-> natural Unified cycle
+-> explicit research-only Sonar/Fast/request refresh with service-equivalent env
+-> optional Unified request consumption when request_ready > 0
+-> read-only exact-#942 admission replay against current READY/Sonar/Fast state
+-> require no unexplained current decision gap
+-> no Telegram mutation
+-> no PAPER admission/trigger ledger mutation during validation
+-> enable normal scheduler only after acceptance PASS
+~~~
+
+No further root cutover should be attempted from the blocked script.
+
