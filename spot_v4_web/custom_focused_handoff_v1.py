@@ -222,3 +222,43 @@ def link_manual_position(
             if tmp and os.path.exists(tmp):
                 os.unlink(tmp)
         return linked, False
+
+
+def current_btc_watch_gate(snapshot: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Bounded, current WATCH_ONLY BTC sensor; no new collector and no BUY authority."""
+    base = {
+        "market": "BTCUSDT",
+        "status": "DATA_STALE",
+        "reason_codes": ["BTC_WATCH_SNAPSHOT_MISSING_OR_STALE"],
+        "current_price": None,
+        "watch_observed_at": None,
+        "entry_authorized": False,
+        "execution_effect": "NONE",
+    }
+    if not isinstance(snapshot, Mapping) or snapshot.get("snapshot_fresh") is not True:
+        return base
+    for row in snapshot.get("rows") or []:
+        if not isinstance(row, Mapping) or row.get("symbol") != "BTCUSDT":
+            continue
+        if row.get("position_type") != "WATCH_ONLY" or row.get("execution_effect") != "NONE":
+            return {**base, "reason_codes": ["BTC_NOT_WATCH_ONLY_FAIL_CLOSED"]}
+        if (
+            row.get("data_quality") == "DATA_STALE"
+            or row.get("price_status") not in {"FRESH", None}
+            or row.get("current_price") in (None, 0)
+        ):
+            return {**base, "reason_codes": ["BTC_WATCH_DATA_STALE_OR_PRICE_MISSING"]}
+        watch_state = str(row.get("internal_state") or "").upper()
+        stressed = any(token in watch_state for token in ("DEGRADED", "INVALID", "BROKEN", "RISK_OFF"))
+        return {
+            **base,
+            "status": "WAIT_BTC" if stressed else "MANUAL_REVIEW",
+            "reason_codes": [
+                "BTC_WATCH_DEGRADED" if stressed else "BTC_WATCH_OBSERVING",
+                "COIN_RS_FLOW_STRUCTURE_AND_ROOM_RECHECK_REQUIRED",
+            ],
+            "current_price": row.get("current_price"),
+            "watch_observed_at": row.get("observed_at"),
+            "watch_state": watch_state,
+        }
+    return {**base, "reason_codes": ["BTC_WATCH_ONLY_NOT_FOUND"]}
