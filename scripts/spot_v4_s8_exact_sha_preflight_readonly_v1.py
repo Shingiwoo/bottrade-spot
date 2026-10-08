@@ -184,6 +184,7 @@ def inspect(repo: Path = REPO_ROOT, runtime: Path = RUNTIME_ROOT) -> dict[str, A
         "FULL_S2_S7_AND_865_916_REGRESSION_NOT_ATTESTED",
         "NATURAL_ACTIONABLE_REQUEST_CONSUMED_NOT_ATTESTED",
         "BACKUP_RESTORE_AND_ROLLBACK_NOT_EXECUTED",
+        "PER_SERVICE_ROOT_ENV_ATTESTATION_NOT_PROVEN",
         "ROOT_OPERATOR_AUTHORIZATION_REQUIRED",
     ]
     return {
@@ -197,6 +198,8 @@ def inspect(repo: Path = REPO_ROOT, runtime: Path = RUNTIME_ROOT) -> dict[str, A
         "component_parity_denominator": len(MODULES),
         "systemd_unit_metadata": units,
         "expected_effective_environment": config,
+        "environment_observation_scope": "AGGREGATE_READONLY_HINT_NOT_PER_SERVICE_ATTESTATION",
+        "per_service_root_attestation": "PENDING_OPERATOR_READONLY",
         "old_s8_cutover_guard_present": old_guard_present,
         "backup_free_gib": free_gib,
         "natural_request_file_observed": request_file.is_file(),
