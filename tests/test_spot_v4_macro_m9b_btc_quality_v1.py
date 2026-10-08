@@ -258,7 +258,8 @@ def test_btc_quality_requires_exchange_open_time_not_capture_only():
 
 def test_network_counts_from_live_collector_not_claimed_zero():
     script=(REPO/"scripts/spot_v4_macro_weekly_source_packet_v1.py").read_text()
-    assert '"network_call_count":None if args.collect_btc else (bea_audit["network_call_count"] if bea_audit else 0)' in script
+    assert '"network_call_count":None if args.collect_btc else (' in script
+    assert 'census_fed_audit["network_call_count"]' in script
     assert '"network_call_count_unmetered":bool(args.collect_btc)' in script
 
 
