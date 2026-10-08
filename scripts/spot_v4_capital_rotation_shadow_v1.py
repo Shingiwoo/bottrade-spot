@@ -289,7 +289,7 @@ def main() -> int:
     entry = load_json(paths["entry_decision"])
     evaluated_at = parse_evaluated_at(args.evaluated_at)
 
-    sector_map = build_sector_map(memory, taxonomy)
+    sector_map = build_sector_map(memory, taxonomy, market_context)
     structure_adapter = build_structure_adapter_snapshot(
         fast_qualification=qualification,
         unified_sonar=unified,

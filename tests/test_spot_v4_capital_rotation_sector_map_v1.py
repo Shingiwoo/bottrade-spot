@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from screener_v33.spot_v4.capital_rotation_sector_map_v1 import (
     build_membership_index,
     build_sector_map,
@@ -164,3 +166,71 @@ def test_declared_exhaustive_is_invalidated_by_new_unclassified_active_symbol():
     assert snap["taxonomy_coverage_state"] == "PARTIAL_EXPLICIT_UNCLASSIFIED"
     assert snap["promotion_eligible"] is False
     assert snap["unclassified_symbols"] == ["NEWUSDT"]
+
+
+def test_e1_sector_breadth_1h_4h_uses_causal_observed_members_only():
+    rows = [
+        _row("AUSDT", 10, 5, 1, 1, 1),
+        _row("BUSDT", 20, 5, 1, 1, 1),
+        _row("CUSDT", 30, 5, 1, 1, 1),
+        _row("DUSDT", 40, 5, 1, 1, 1),
+    ]
+    umc = {
+        "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+        "schema_version": "1.6.0",
+        "rows": [
+            {
+                "symbol": "AUSDT",
+                "observed_at": "2026-10-08T00:00:00Z",
+                "causal_boundary_verified": True,
+                "future_source_read": False,
+                "coin_context": {"ret_1h_pct": 2.0, "ret_4h_pct": 4.0},
+            },
+            {
+                "symbol": "BUSDT",
+                "observed_at": "2026-10-08T00:00:00Z",
+                "causal_boundary_verified": True,
+                "future_source_read": False,
+                "coin_context": {"ret_1h_pct": -1.0, "ret_4h_pct": 3.0},
+            },
+            {
+                "symbol": "CUSDT",
+                "observed_at": "2026-10-08T00:00:00Z",
+                "causal_boundary_verified": True,
+                "future_source_read": False,
+                "coin_context": {"ret_1h_pct": 1.0, "ret_4h_pct": -2.0},
+            },
+            {
+                "symbol": "DUSDT",
+                "observed_at": "2026-10-08T00:00:00Z",
+                "causal_boundary_verified": False,
+                "future_source_read": False,
+                "coin_context": {"ret_1h_pct": 99.0, "ret_4h_pct": 99.0},
+            },
+        ],
+    }
+    snap = build_sector_map(_memory(rows), _taxonomy(list("ABCD")), umc)
+    sector = snap["sectors"][0]
+
+    assert sector["breadth_positive_1h"] == pytest.approx(100.0 * 2 / 3)
+    assert sector["breadth_positive_4h"] == pytest.approx(100.0 * 2 / 3)
+    assert sector["sector_median_return_1h"] == 1.0
+    assert sector["sector_median_return_4h"] == 3.0
+    assert sector["observed_member_count_1h"] == 3
+    assert sector["observed_member_count_4h"] == 3
+    assert sector["short_horizon_coverage_1h"] == 0.75
+    assert sector["short_horizon_coverage_4h"] == 0.75
+    assert sector["short_horizon_used_for_sector_strength"] is False
+
+
+def test_e1_missing_short_horizon_is_null_not_zero():
+    rows = [_row("AUSDT", 10, 5, 1, 1, 1)]
+    snap = build_sector_map(_memory(rows), _taxonomy(["A"]), None)
+    sector = snap["sectors"][0]
+
+    assert sector["breadth_positive_1h"] is None
+    assert sector["breadth_positive_4h"] is None
+    assert sector["sector_median_return_1h"] is None
+    assert sector["sector_median_return_4h"] is None
+    assert sector["observed_member_count_1h"] == 0
+    assert sector["short_horizon_used_for_sector_strength"] is False

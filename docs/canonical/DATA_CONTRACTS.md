@@ -3661,3 +3661,45 @@ D3 does not modify the D2 IGNITION_READY gate.
 Score weights and numeric score thresholds remain unchanged. The gate controls
 the confidence state assigned to an already-computed score, not the score
 formula itself.
+
+## 2026-10-08 — Capital Rotation E1 sector breadth 1H / 4H
+
+Schemas:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1 1.0.0 -> 1.1.0
+SPOT_V4_CAPITAL_ROTATION_SHADOW_V1     1.3.0 -> 1.4.0
+~~~
+
+Short-horizon source contract:
+
+~~~text
+source = SPOT_V4_UNIFIED_MARKET_CONTEXT_V1
+required:
+  causal_boundary_verified == true
+  future_source_read != true
+
+values:
+  coin_context.ret_1h_pct
+  coin_context.ret_4h_pct
+~~~
+
+Sector output:
+
+~~~text
+breadth_positive_1h
+breadth_positive_4h
+sector_median_return_1h
+sector_median_return_4h
+observed_member_count_1h
+observed_member_count_4h
+short_horizon_coverage_1h
+short_horizon_coverage_4h
+short_horizon_used_for_sector_strength = false
+~~~
+
+Missing short-horizon evidence remains null / absent from the denominator; it is
+never zero-filled.
+
+E1 does not change sector_strength_score, state thresholds, D1-D3 gates, READY,
+PAPER, Telegram, BE, or live-order authority.

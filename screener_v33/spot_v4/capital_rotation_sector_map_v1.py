@@ -12,7 +12,7 @@ import statistics
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -142,9 +142,53 @@ def _member_state(
     return "ROTATION_WATCH"
 
 
+def _short_horizon_index(
+    unified_market_context: Mapping[str, Any] | None,
+) -> dict[str, dict[str, float | None]]:
+    payload = unified_market_context or {}
+    raw_rows = payload.get("rows") or payload.get("contexts") or []
+    if isinstance(raw_rows, Mapping):
+        raw_rows = list(raw_rows.values())
+    if not isinstance(raw_rows, list):
+        return {}
+
+    out: dict[str, dict[str, float | None]] = {}
+    observed: dict[str, str] = {}
+    for row in raw_rows:
+        if not isinstance(row, Mapping):
+            continue
+        if row.get("causal_boundary_verified") is not True:
+            continue
+        if row.get("future_source_read") is True:
+            continue
+        symbol = str(row.get("symbol") or "").upper().strip()
+        if not symbol:
+            continue
+        coin = row.get("coin_context")
+        if not isinstance(coin, Mapping):
+            continue
+        r1 = _num(coin.get("ret_1h_pct"))
+        r4 = _num(coin.get("ret_4h_pct"))
+        if r1 is None and r4 is None:
+            continue
+        stamp = str(row.get("observed_at") or "")
+        if symbol in out and stamp < observed.get(symbol, ""):
+            continue
+        out[symbol] = {"return_1h_pct": r1, "return_4h_pct": r4}
+        observed[symbol] = stamp
+    return out
+
+
+def _positive_breadth(values: Sequence[float]) -> float | None:
+    if not values:
+        return None
+    return sum(value > 0.0 for value in values) / len(values) * 100.0
+
+
 def build_sector_map(
     memory_snapshot: Mapping[str, Any],
     taxonomy: Mapping[str, Any],
+    unified_market_context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     rows = [
         row for row in (memory_snapshot.get("rows") or [])
@@ -161,6 +205,7 @@ def build_sector_map(
     excluded_symbols = _normalized_symbol_set(taxonomy.get("excluded_symbols"))
     active_anchor_only_symbols = _normalized_symbol_set(taxonomy.get("active_anchor_only_symbols"))
     external_anchor_symbols = _normalized_symbol_set(taxonomy.get("external_anchor_symbols"))
+    short_horizon = _short_horizon_index(unified_market_context)
 
     excluded_overlap = sorted(excluded_symbols & set(index))
     if excluded_overlap:
@@ -203,6 +248,18 @@ def build_sector_map(
             for value in [_num((row.get("relative_strength") or {}).get("rs30_0"))]
             if value is not None
         ]
+        returns_1h = [
+            float(short_horizon[row["symbol"]]["return_1h_pct"])
+            for row in members
+            if row["symbol"] in short_horizon
+            and short_horizon[row["symbol"]].get("return_1h_pct") is not None
+        ]
+        returns_4h = [
+            float(short_horizon[row["symbol"]]["return_4h_pct"])
+            for row in members
+            if row["symbol"] in short_horizon
+            and short_horizon[row["symbol"]].get("return_4h_pct") is not None
+        ]
         breadth_now = _breadth(r0)
         breadth_prev = _breadth(r1)
         observed_n = len(r0)
@@ -230,6 +287,18 @@ def build_sector_map(
             "leader_density": leader_density,
             "leader_reference": leader_reference,
             "leader_reference_k": leader_k,
+            "breadth_positive_1h": _positive_breadth(returns_1h),
+            "breadth_positive_4h": _positive_breadth(returns_4h),
+            "sector_median_return_1h": _median(returns_1h),
+            "sector_median_return_4h": _median(returns_4h),
+            "observed_member_count_1h": len(returns_1h),
+            "observed_member_count_4h": len(returns_4h),
+            "short_horizon_coverage_1h": (
+                len(returns_1h) / len(members) if members else None
+            ),
+            "short_horizon_coverage_4h": (
+                len(returns_4h) / len(members) if members else None
+            ),
         }
 
     rs_pct = _percentile_ranks({
@@ -333,6 +402,15 @@ def build_sector_map(
             "leader_density": work["leader_density"],
             "leader_reference": work["leader_reference"],
             "leader_reference_k": work["leader_reference_k"],
+            "breadth_positive_1h": work["breadth_positive_1h"],
+            "breadth_positive_4h": work["breadth_positive_4h"],
+            "sector_median_return_1h": work["sector_median_return_1h"],
+            "sector_median_return_4h": work["sector_median_return_4h"],
+            "observed_member_count_1h": work["observed_member_count_1h"],
+            "observed_member_count_4h": work["observed_member_count_4h"],
+            "short_horizon_coverage_1h": work["short_horizon_coverage_1h"],
+            "short_horizon_coverage_4h": work["short_horizon_coverage_4h"],
+            "short_horizon_used_for_sector_strength": False,
             "leaders": select("LEADER_FUNDED"),
             "followers_activating": select("FOLLOWER_ACTIVATING"),
             "rotation_watch": select("ROTATION_WATCH"),
@@ -371,6 +449,16 @@ def build_sector_map(
         "schema_version": SCHEMA_VERSION,
         "snapshot_at": memory_snapshot.get("snapshot_at"),
         "source_memory_model": memory_snapshot.get("model"),
+        "source_short_horizon_model": (
+            (unified_market_context or {}).get("model")
+        ),
+        "source_short_horizon_schema_version": (
+            (unified_market_context or {}).get("schema_version")
+        ),
+        "short_horizon_source_semantics": (
+            "CAUSAL_CLOSED_SPOT_CANDLES_UNIFIED_MARKET_CONTEXT"
+        ),
+        "short_horizon_used_for_sector_strength": False,
         "taxonomy_version": taxonomy.get("taxonomy_version"),
         "taxonomy_mode": taxonomy.get("taxonomy_mode"),
         "taxonomy_status": taxonomy.get("status"),
