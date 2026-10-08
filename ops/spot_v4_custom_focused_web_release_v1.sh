@@ -72,16 +72,30 @@ baseline_check() {
   [[ "$got" == "$BASE_JS" ]] || { echo "BLOCKED: deployed app.js differs from audited base" >&2; return 1; }
   got="$(git -C "$REPO" hash-object "$old/spot_v4_web/focused_position_store.py")"
   [[ "$got" == "$BASE_STORE" ]] || { echo "BLOCKED: Focused Position store drift" >&2; return 1; }
+  # Every unchanged source file must remain byte-identical; never replace incidental drift.
+  local f blob
+  while IFS= read -r f; do
+    if [[ "$f" == "spot_v4_web/app.py" ||
+          "$f" == "spot_v4_web/static/app.js" ||
+          "$f" == "spot_v4_web/custom_focused_handoff_v1.py" ]]; then
+      continue
+    fi
+    [[ -f "$old/$f" ]] || { echo "BLOCKED: live source missing $f" >&2; return 1; }
+    blob="$(git -C "$REPO" rev-parse "$SHA:$f")"
+    [[ "$(git -C "$REPO" hash-object "$old/$f")" == "$blob" ]] ||
+      { echo "BLOCKED: unrelated live/source drift $f" >&2; return 1; }
+  done < <(git -C "$REPO" ls-tree -r --name-only "$SHA" spot_v4_web)
 }
 build_release() {
   local stage="$1"
   [[ ! -e "$stage" ]] || { echo "BLOCKED: stage exists" >&2; return 1; }
   mkdir -p "$stage"
-  cp -a "$old/." "$stage/"
+  # Build the whole web release from immutable Git content; never patch in-place.
+  git -C "$REPO" archive --format=tar "$SHA" spot_v4_web | tar -xf - -C "$stage"
   local f blob
   for f in "${CHECK_FILES[@]}"; do
     blob="$(git -C "$REPO" rev-parse "$SHA:$f")"
-    git -C "$REPO" show "$SHA:$f" > "$stage/$f"
+    [[ -f "$stage/$f" ]] || { echo "BLOCKED: Git archive lacks $f" >&2; return 1; }
     [[ "$(git -C "$REPO" hash-object "$stage/$f")" == "$blob" ]] ||
       { echo "BLOCKED: source hash mismatch $f" >&2; return 1; }
   done
