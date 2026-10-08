@@ -170,3 +170,29 @@ NEXT=S8R-4Q_TRUSTED_ANCHOR_AND_MONOTONIC_RECEIPT_DESIGN
 ## S8R-4Q continuation — source organization and monotonic checkpoint
 
 S8R-4Q local Python fixtures must live in reviewed Git source, not the persistent Library or a production runtime. VPS test execution is allowed only in temporary, automatically cleaned sandbox. Matching writer-provided hash, UID and epoch fields does not authenticate a producer; consumer-owned monotonic state and independently approved immutable manifest are still required. No deploy authorization. Status: work in progress.
+
+## S8R-4Q completion — Git-owned synthetic monotonic gate (2026-10-08)
+
+**Why Git, not Library / runtime:** Previous session could not write Git, so two Python prototype files were created locally and surfaced as Library attachments. That was a temporary fallback, not a deployment layout. The reviewed form is now committed under `scripts/` and `tests/` on PR #988. Tests execute through the SentinelX disposable VPS workspace; production source, systemd units, observer, research output and scheduling stay untouched.
+
+**Code:** `scripts/spot_v4_s8_trusted_anchor_monotonic_fixture_v1.py`; **tests:** `tests/test_spot_v4_s8_trusted_anchor_monotonic_fixture_v1.py`.
+
+**Verified receipt:** The exact Git blobs were fetched from branch `fix/spot-v4-s8-readonly-acceptance-v1` and staged in an automatically cleaned `/tmp/s8r4q-git-tests.*` sandbox through SentinelX nonroot. `python3 -B -m unittest discover`: **26/26 PASS, 0 FAIL**. Direct script invocation returns **exit 4**, no runtime activation. Source file Git blob `a72b8d8f29bdc333fccf7708531914c820939398`; tests Git blob `e0822ff3e57281a4a13fb55973449b932c800987`.
+
+**Scope and negative controls:** The pure synthetic checker compares only caller-supplied manifest, checkpoint, envelope, source SHA, stream/boot ID, nonroot UID, invocation ID, predecessor digest, strict +1 generation and UTC monotonic time. It rejects replay, rollback, jumps, same invocation, identity drift, lost checkpoint, bad hash/type, naive/nonmonotonic timestamps and an order-authorization field. A forged *matching* full chain still yields `HOLD_UNAUTHENTICATED`. A caller-provided `release_approved=true` or `allow_epoch_reset=true` is **never independent approval**. All verdicts preserve `independent_manifest_attested=false`, `protected_store_attested=false`, `deployment_authorized=false`, `ready_authorized=false`, `paper_authorized=false`, `exchange_order_authorized=false`. Code does not read/write files or import application/runtime modules.
+
+**Unfinished security boundary:** Real immutable release manifest authentication, consumer-owned monotonic durable checkpoint, rootless service isolation, ACL/dependency pinning, packet producer generation fields, absence of exchange-order capability and natural actionable Sonar→Generation→READY→PAPER lineage remain **NOT ATTESTED / NOT DEPLOYED**. Do not interpret local/VPS sandbox test pass as approval to remove `S8_CUTOVER_BLOCKED` or merge PR #988.
+
+**Next limited session:** `S8R-4R_CONSUMER_PROTECTED_CHECKPOINT_CRASH_RECOVERY_DESIGN`—first design an independent consumer-owned durable checkpoint with crash replay, atomic state promotion and boot-reset behavior under no production change. Only if its threat model and tests pass should an isolated rootless shadow feasibility review be proposed.
+
+```text
+SESSION=S8R-4Q_GIT_VPS_SANDBOX_COMPLETE
+SYNTHETIC_GIT_TESTS=26_PASS_0_FAIL
+DIRECT_CLI_EXIT=4
+PYTHON_SOURCE_IN_GIT=YES
+PYTHON_SOURCE_DEPLOYED=NO
+PRODUCTION_RUNTIME_CHANGE=NO
+ROOT_OR_ACL_CHANGE=NO
+TRUSTED_MANIFEST_AND_CHECKPOINT=NOT_ATTESTED
+S8R5=BLOCKED_NO_DEPLOY
+```
