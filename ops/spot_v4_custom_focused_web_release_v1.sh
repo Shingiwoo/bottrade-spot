@@ -32,16 +32,16 @@ if [[ "$EUID" -ne 0 ]]; then
   echo "BLOCKED: root required (operator must run with sudo)" >&2
   exit 2
 fi
-if ! git -C "$REPO" cat-file -e "$SHA^{commit}"; then
+if ! git -c safe.directory="$REPO" -C "$REPO" cat-file -e "$SHA^{commit}"; then
   echo "BLOCKED: commit unavailable in local Git clone" >&2
   exit 2
 fi
-if ! git -C "$REPO" merge-base --is-ancestor "$SHA" refs/remotes/origin/main; then
+if ! git -c safe.directory="$REPO" -C "$REPO" merge-base --is-ancestor "$SHA" refs/remotes/origin/main; then
   echo "BLOCKED: exact SHA is not part of fetched origin/main; do not deploy an unmerged PR" >&2
   exit 3
 fi
-EXPECTED_SCRIPT_BLOB="$(git -C "$REPO" rev-parse "$SHA:$SCRIPT_GIT_PATH" 2>/dev/null || true)"
-if [[ -z "$EXPECTED_SCRIPT_BLOB" || "$(git -C "$REPO" hash-object "$0")" != "$EXPECTED_SCRIPT_BLOB" ]]; then
+EXPECTED_SCRIPT_BLOB="$(git -c safe.directory="$REPO" -C "$REPO" rev-parse "$SHA:$SCRIPT_GIT_PATH" 2>/dev/null || true)"
+if [[ -z "$EXPECTED_SCRIPT_BLOB" || "$(git -c safe.directory="$REPO" -C "$REPO" hash-object "$0")" != "$EXPECTED_SCRIPT_BLOB" ]]; then
   echo "BLOCKED: script bytes do not match exact Git SHA (or target commit lacks deploy helper)" >&2
   exit 3
 fi
@@ -66,11 +66,11 @@ live_check() {
 }
 baseline_check() {
   local got
-  got="$(git -C "$REPO" hash-object "$old/spot_v4_web/app.py")"
+  got="$(git -c safe.directory="$REPO" -C "$REPO" hash-object "$old/spot_v4_web/app.py")"
   [[ "$got" == "$BASE_APP" ]] || { echo "BLOCKED: deployed app.py differs from audited base" >&2; return 1; }
-  got="$(git -C "$REPO" hash-object "$old/spot_v4_web/static/app.js")"
+  got="$(git -c safe.directory="$REPO" -C "$REPO" hash-object "$old/spot_v4_web/static/app.js")"
   [[ "$got" == "$BASE_JS" ]] || { echo "BLOCKED: deployed app.js differs from audited base" >&2; return 1; }
-  got="$(git -C "$REPO" hash-object "$old/spot_v4_web/focused_position_store.py")"
+  got="$(git -c safe.directory="$REPO" -C "$REPO" hash-object "$old/spot_v4_web/focused_position_store.py")"
   [[ "$got" == "$BASE_STORE" ]] || { echo "BLOCKED: Focused Position store drift" >&2; return 1; }
   # Every unchanged source file must remain byte-identical; never replace incidental drift.
   local f blob
@@ -81,22 +81,22 @@ baseline_check() {
       continue
     fi
     [[ -f "$old/$f" ]] || { echo "BLOCKED: live source missing $f" >&2; return 1; }
-    blob="$(git -C "$REPO" rev-parse "$SHA:$f")"
-    [[ "$(git -C "$REPO" hash-object "$old/$f")" == "$blob" ]] ||
+    blob="$(git -c safe.directory="$REPO" -C "$REPO" rev-parse "$SHA:$f")"
+    [[ "$(git -c safe.directory="$REPO" -C "$REPO" hash-object "$old/$f")" == "$blob" ]] ||
       { echo "BLOCKED: unrelated live/source drift $f" >&2; return 1; }
-  done < <(git -C "$REPO" ls-tree -r --name-only "$SHA" spot_v4_web)
+  done < <(git -c safe.directory="$REPO" -C "$REPO" ls-tree -r --name-only "$SHA" spot_v4_web)
 }
 build_release() {
   local stage="$1"
   [[ ! -e "$stage" ]] || { echo "BLOCKED: stage exists" >&2; return 1; }
   mkdir -p "$stage"
   # Build the whole web release from immutable Git content; never patch in-place.
-  git -C "$REPO" archive --format=tar "$SHA" spot_v4_web | tar -xf - -C "$stage"
+  git -c safe.directory="$REPO" -C "$REPO" archive --format=tar "$SHA" spot_v4_web | tar -xf - -C "$stage"
   local f blob
   for f in "${CHECK_FILES[@]}"; do
-    blob="$(git -C "$REPO" rev-parse "$SHA:$f")"
+    blob="$(git -c safe.directory="$REPO" -C "$REPO" rev-parse "$SHA:$f")"
     [[ -f "$stage/$f" ]] || { echo "BLOCKED: Git archive lacks $f" >&2; return 1; }
-    [[ "$(git -C "$REPO" hash-object "$stage/$f")" == "$blob" ]] ||
+    [[ "$(git -c safe.directory="$REPO" -C "$REPO" hash-object "$stage/$f")" == "$blob" ]] ||
       { echo "BLOCKED: source hash mismatch $f" >&2; return 1; }
   done
   (cd "$stage" && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$stage" \
@@ -141,7 +141,7 @@ baseline_check
 if [[ "$MODE" == "preflight" ]]; then
   local_stage="$(mktemp -d /tmp/custom-focused-web-preflight.XXXXXXXX)"
   trap 'rm -rf "$local_stage"' EXIT
-  build_release "$local_stage"
+  build_release "$local_stage/candidate"
   for endpoint in /health /api/v2/focused-positions /api/v2/custom-signal/feed; do
     [[ "$(curl --silent --max-time 4 -o /dev/null -w '%{http_code}' "$LIVE$endpoint")" == "200" ]] ||
       { echo "PREFLIGHT_FAIL: $endpoint" >&2; exit 4; }

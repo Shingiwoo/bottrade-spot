@@ -30,6 +30,9 @@ def test_root_release_helper_has_explicit_guard_and_valid_bash():
         else:
             assert gate in data
     assert "archive --format=tar" in data
+    assert 'git -c safe.directory="$REPO" -C "$REPO"' in data
+    assert 'build_release "$local_stage/candidate"' in data
+    assert 'build_release "$local_stage"' not in data
     assert "unrelated live/source drift" in data
     assert "cp -a" not in data
     assert "crontab" not in data
