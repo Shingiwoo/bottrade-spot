@@ -232,3 +232,48 @@ RUNTIME_DEPLOY=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4L_CANDIDATE_HOTPATH_OPT_IN_DESIGN
 ```
+
+
+## 8. S8R-4L — Candidate-only hotpath opt-in (2026-10-08)
+
+**Implemented strictly on DRAFT PR #988; NOT enabled on current VPS.** Session start `2026-10-08T08:04:15Z`, nonroot SentinelX, live active rollback SHA `851e6ed825f59e2dd470e81956a220a84fe9269d`; both normal systemd timers remain active. No systemd `Environment`/unit/ACL/owner/permission/runtime/source overlay changes. The opt-in environment variable **`SPOT_V4_S8_TRUSTED_CODE_ROOT` is unset in production**; deployment acceptance is still BLOCKED.
+
+### Candidate opt-in contract and exact modified code
+
+- **Pure helper** `scripts/spot_v4_s8_hotpath_opt_in_v1.py`, initially committed `7ec63cf465faabeee208f84e5cdfbfabf1550970`, symlink-entrypoint hardening `8d96ce9ed04508a5f811e920b3564adcbcf691e8`. It uses the separate `spot_v4_s8_code_root_paths_v1.plan/lookup` contract from S8R-4J/K. Absent opt-in: returns original `APP_ROOT=/home/coin_screener_v4_0_0_rc1_1/app` and `MUTABLE_RUNTIME_ROOT=APP_ROOT.parent`. Enabled: requires `SPOT_V4_S8_EXACT_MERGED_SHA` (lowercase 40 hex), `SPOT_V4_S8_TRUSTED_CODE_ROOT`, and optionally explicit `SPOT_V4_S8_RELEASE_BASE` / `SPOT_V4_S8_MUTABLE_RUNTIME_ROOT`; code root must exactly equal `<release_base>/<SHA>/app`. Rejects executing an entrypoint from outside the candidate, symlinked entrypoint, old runtime anywhere in `sys.path`, already-loaded `screener_v33` from outside release, old scanner/client overrides and mutable old Python interpreter. Helper only plans/validates paths; has no trading or deployment I/O.
+- **Signal Dev** `scripts/spot_v4_canonical_signal_dev_paper_v1.py` script patched opt-in at top, commit `7c9c76882d4ac218579eee15941a805b84c3a1c2`, root-env correction `59db9d1940b3178fda171dbd9a3347db4b960c5e`. The opt-in selection occurs before any `screener_v33` imports; candidate changes `APP_ROOT` to trusted release and defines independent `MUTABLE_RUNTIME_ROOT` to retain state/research. A candidate Python interpreter under the old mutable runtime is rejected. Candidate `PYTHONPATH` for child processes points to trusted code. **Five** previously `runtime_root=APP_ROOT.parent` assignments now instead use independent `MUTABLE_RUNTIME_ROOT` for FAST ingress, major-mover and capital-rotation sidecar data roots. Candidate does **not** read legacy writable `app/.env` (legacy mode still reads it unchanged); root-owned `runtime/.env` and Telegram provider env remain separate, and their precedence/ownership must be further audited. No `run_cycle` or Telegram call was triggered during this session.
+- **Fresh Rotation** `scripts/spot_v4_bs_fresh_rotation_refresh_v1.py` opt-in commit `00b94728c0321408e04ca2187b94d43091bddf4f`. In candidate mode, CLI defaults for scanner and `screener_v33/client.py` become exact release-local; Python path must be independently supplied by `SPOT_V4_S8_TRUSTED_PYTHON` or explicit safe override. `run()` checks scanner/client/interpreter before reading blobs, writing diagnostics, reading snapshot, or invoking runner; any explicit old-code override fails closed. When it actually invokes candidate scanner, it supplies `PYTHONPATH=<candidate_app>` and `PYTHONNOUSERSITE=1`. No opt-in retains original hardcoded defaults, expected scanner/client blob contracts and runner kwargs unchanged.
+- Tests `tests/test_spot_v4_s8_hotpath_opt_in_v1.py`, commit `026f0ddc75ee39239fbe44044ea1e9bdc609bcac`, cover no-opt-in defaults, malformed SHA/release, script mismatch, legacy import path, preloaded old package, symlink, scanner/client/interpreter overrides and static ordering before import and writer.
+
+### Test receipts — staged source, never production execution
+
+1. **New isolated targeted pytest:** actual PR #988 helper/path contract/modified scripts from exact GitHub blobs were copied into disposable `/tmp` venv. `27 passed / 0 failed`; Python AST compile/parse all changed scripts PASS, `2026-10-08T08:09:58Z`.
+2. **Baseline legacy regression:** first attempt lacked two exact fixture assets and used `pytest` directly on a legacy Signal Dev file whose **real test driver** is `run_all()`, not native pytest fixtures. Marked **environment/invocation incomplete**, not pass. Retried in an isolated full exact #942 `screener_v33` archive plus real Fresh Rotation scanner and scheduler file. For additional safety the single hardcoded `_LEGACY_APP_ROOT` string of the sandbox-only Signal Dev script was replaced with the disposable archive root to ensure imports do **not** touch the active VPS `app`; the actual Git source is unchanged. Results at `08:13:29Z`: Fresh Rotation **6/6 native pytest PASS**, Signal Dev **24/24 targeted manual driver PASS**. These validate default business behavior with an explicit test-only root substitution, not byte-for-byte production runtime parity.
+3. **Actual candidate positive import / negative override:** copies of candidate entrypoint scripts and pure helpers plus unchanged exact #942 `screener_v33` into disposable `/tmp/releases/<SHA>/app`, with independent `/tmp/mutable_runtime` and `/tmp/venv`. An isolated child interpreter **imported the candidate Signal Dev module without invoking its `main`/paper cycle**, then imported candidate Fresh Rotation. Assertions at `08:15:14Z`: Signal Dev `APP_ROOT` and child `PYTHONPATH` equal candidate source, `MUTABLE_RUNTIME_ROOT` equals separate data root; Fresh Rotation scanner/client use candidate source and independently configured Python; deliberately supplied legacy scanner override was **BLOCKED before runner and state write**. `returncode=0`, no active order, Telegram, or service changes. This proves only these startup and rejection fixtures, not full execution causality.
+
+### Remaining gates / explicit nonclaims
+
+- **Git branch only**: no `/opt` release created or deployed, PR #988 still DRAFT/unmerged, no service configuration activated. The imported candidate source is a synthetic disposable tree, not a root-owned immutable production release.
+- The code-root helper rejects specified mutable paths and common imports but does **not** attest helper-module provenance, all `sys.modules` third-party names, `sys.meta_path` or `.pth` hooks, Python interpreter/site-packages and runtime ACLs. Fresh Rotation allows a separately configured interpreter outside legacy runtime but does **not** prove its root ownership or dependency provenance. These remain independent hard blockers.
+- The shared root-owned `runtime/.env` and Micro Sonar external worktree are separate provenance contracts and are not to be blindly moved/copied. Some sidecars still call `sys.executable`; all child processes need a broader no-legacy-import integration proof before root cutover.
+- **Do not claim S8 natural admission acceptance** from any of these tests. Positive natural Sonar actionable request → exact fresh Generation → Canonical READY → Signal Dev PAPER is still NOT PROVEN. S8R-5 remains blocked; old `S8_CUTOVER_BLOCKED` script never invoked.
+
+```text
+S8R4L_MODE=GIT_ONLY_OPT_IN_AND_SANDBOX
+SOURCE_GITHUB_BRANCH_PR=988_DRAFT
+NEW_OPT_IN_HELPER=COMMITTED_NOT_DEPLOYED
+SIGNAL_DEV_CANDIDATE_CODE_DATA_SPLIT=STAGED_ONLY
+FRESH_ROTATION_RELEASE_LOCAL_SCANNER_CLIENT=STAGED_ONLY
+OPT_IN_ENV_PRODUCTION=UNSET
+NEW_TARGETED_PYTEST=27_PASS_0_FAIL
+BASELINE_FRESH_ROTATION_PYTEST=6_PASS_0_FAIL
+BASELINE_SIGNAL_DEV_MANUAL_TEST_DRIVER=24_PASS_0_FAIL
+POSITIVE_CANDIDATE_IMPORT_WITHOUT_CYCLE=PASS
+NEGATIVE_LEGACY_SCANNER_OVERRIDE_BEFORE_WRITER=BLOCKED
+ROOT_RELEASE_INTEGRITY_ACL=NOT_ATTESTED
+FULL_TRANSITIVE_SUBPROCESS_CODE_ORIGIN=NOT_ATTESTED
+NATURAL_SONAR_TO_GENERATION_TO_PAPER=NOT_PROVEN
+RUNTIME_DEPLOY=NO
+CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4M_TRANSITIVE_IMPORT_INTERPRETER_AND_ENV_PROVENANCE_TEST
+```
