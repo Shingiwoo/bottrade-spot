@@ -576,3 +576,29 @@ MONOTONIC_CONSUMER_STATE=NOT_INSTALLED
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4R_CONSUMER_PROTECTED_CHECKPOINT_CRASH_RECOVERY_DESIGN
 ```
+
+## 16. S8R-4R — Consumer-owned checkpoint abstract crash model, synthetic only
+
+**Date:** 2026-10-08, WIB. **DRAFT PR #988; Git-only; S8R-5 BLOCKED.** S8R-4Q produced independent monotonic claim-validation fixtures (26/26 PASS). This session focused on the next boundary: consumer checkpoint recovery across interrupted commit, not on deploying rootless production.
+
+**Implementation:** `scripts/spot_v4_s8_consumer_checkpoint_crash_model_v1.py` and `tests/test_spot_v4_s8_consumer_checkpoint_crash_model_v1.py`. The script has no disk/network/trading IO; models an immutable committed head, prepared proposal, crash before prepare, crash after prepare and crash after head commit. On recovery, uncommitted prepare is discarded, committed head remains, replay after acknowledged commit holds, stale CAS rejects, source/boot/UID/stream identity changes and missing checkpoint hold. Reset never auto-reseeds. **All verdicts retain `deployment_authorized=false` and no READY/PAPER/exchange authority.**
+
+**Validation:** genuine stdlib unittest executed with **exact two Git source blobs** in nonroot SentinelX VPS auto-cleaned temporary workspace: **33/33 PASS**. Direct script invocation exits **4**. Live read-only path metadata still showed external Micro Sonar source UID994 writable and state/latest research outputs writable. Production runtime untouched. This demonstrates an **in-memory model**, not actual durable checkpoint / fsync behavior or signed attestations.
+
+**Root and security constraints:** Do not install or run external UID994-writable Micro Sonar source with root permissions; no root command was requested or needed. Filesystem crash safety, independently protected monotonic receipts, trusted manifest, rootless producer identity/no-order reachability and natural causal evidence remain unproven. Continued shadow-only work must be test-only until approvals and evidence are in place. Official current Binance Spot REST docs maintain `NONE` public data vs `TRADE` authenticated order permission separation; no APIs used in this session.
+
+**Documentation and handoff:** detailed S8R-4R model receipt is appended to `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`. Keep one compact rolling active Library handoff at `/BOTTRADE-SPOT-S8R-HANDOFF-AKTIF.md`, referencing archived canonical `BOTTRADE-SPOT-V4-PR942-PR988-S8R-HANDOFF-CANONICAL-2026-10-08.md`; never copy its full history or put Python source in Library. Keep original `S8_CUTOVER_BLOCKED` unchanged.
+
+```text
+SESSION_ID=S8R-4R
+SYNTHETIC_CRASH_CAS_TESTS=33_PASS
+CLI_EXIT=4
+GIT_ONLY_FILES=2
+PRODUCTION_MUTATION=NO
+PROTECTED_DURABLE_STORAGE=NOT_INSTALLED
+REAL_FSYNC_CRASH_TEST=NOT_RUN
+INDEPENDENT_PRODUCER_AUTH=NOT_ATTESTED
+ORDER_ISOLATION=NOT_ATTESTED
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4S_DURABLE_CHECKPOINT_TEST_ONLY_FILESYSTEM_DESIGN
+```
