@@ -1,0 +1,58 @@
+{
+  "schema": "SPOT_V4_WEEKLY_MACRO_CALENDAR_REVIEW_INPUT_V1",
+  "schema_version": "1.0.0",
+  "baseline_id": "MW-2026-W41-CANARY-v1",
+  "baseline_content_hash": "35cf04628bf43ac18c8ea481945fdc329146a9fe4cdfbe8346e47d98b256f7ea",
+  "week_id": "2026-10-05/2026-10-11",
+  "status": "REVIEW_ONLY_NOT_PUBLISHED",
+  "note": "Git-first reviewed calendar input. Not an active M7 revision, M9E due job, or M2 official actual. Never mutate frozen baseline or R1.",
+  "scheduled_events": [
+    {
+      "event_id": "DOL-INITIAL-CLAIMS-2026-10-08",
+      "event_name": "Initial Jobless Claims",
+      "event_category": "LABOR",
+      "importance": "HIGH",
+      "event_risk": "HIGH",
+      "scheduled_at_utc": "2026-10-08T12:30:00+00:00",
+      "release_time_wib": "2026-10-08T19:30:00+07:00",
+      "source_schedule": "https://www.dol.gov/newsroom/releases",
+      "verification_status": "SCHEDULE_VERIFIED",
+      "previous_original": null,
+      "previous_revised": null,
+      "consensus": null,
+      "actual": null,
+      "actual_status": "WAIT_OFFICIAL",
+      "source_consensus": null,
+      "notes": "Schedule only. Verify final official DOL release and numeric fields independently at T0. Consensus/previous unknown; do not infer."
+    },
+    {
+      "event_id": "UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09",
+      "event_name": "University of Michigan Consumer Sentiment - October preliminary",
+      "event_category": "CONSUMER",
+      "importance": "HIGH",
+      "event_risk": "HIGH",
+      "scheduled_at_utc": "2026-10-09T14:00:00+00:00",
+      "release_time_wib": "2026-10-09T21:00:00+07:00",
+      "source_schedule": "https://www.sca.isr.umich.edu/",
+      "verification_status": "SCHEDULE_VERIFIED",
+      "previous_original": null,
+      "previous_revised": null,
+      "consensus": null,
+      "actual": null,
+      "actual_status": "WAIT_OFFICIAL",
+      "source_consensus": null,
+      "notes": "Official preliminary release 10 AM Eastern Daylight Time Oct 9 = 21:00 WIB. Verify values from official release after publication."
+    }
+  ],
+  "authority": {
+    "decision_authority": "NONE",
+    "ready_effect": "NONE",
+    "execution_effect": "NONE"
+  },
+  "required_followup": [
+    "Build immutable calendar-overlay publication without overwriting active R1",
+    "Make M9E dispatcher read approved overlay event identity and implement DOL and UMich official adapters",
+    "Build and test automatic M9F reaction dispatcher with complete cross-market evidence and causal checkpoint handling",
+    "Run exact SHA root-authorized staged deployment and natural canary before enabling flags"
+  ]
+}
