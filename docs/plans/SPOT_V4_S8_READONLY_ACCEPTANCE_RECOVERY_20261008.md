@@ -892,3 +892,8 @@ NEXT_SAFE_SESSION=S8R-4J_TRUSTED_CODE_ROOT_RESOLUTION_CONTRACT
 ```
 
 **Do not merge a purported immutable runtime cutover just by editing systemd paths.** Next bounded work should build/test a pure code-root resolution contract in Git, not activate it, followed by separate root-authorized integration preflight. S8R-5 still blocked on nonroot-writable privileged source, reviewed PR, exact SHA/rollback, natural actionable episode→Generation→PAPER proof and exchange-order boundary.
+
+
+#### S8R-4I terminal receipt — 06:25:19Z
+
+At `2026-10-08T06:25:19Z`, SentinelX reaffirmed active runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`, Unified BS and Signal Dev timers both `active`, and the legacy S8 cutover guard `S8_CUTOVER_BLOCKED` present. Session `06:19:53–06:25:19Z = 5m26s`, within 20-minute cap. Current immutable release `/opt/bottrade-spot` **not installed**; migration notes and static scanner stay confined to draft PR #988. No root command, no permission/ACL/service changes, no source deploy or state mutations, no Telegram/BE/Binance order actions. **S8R-5 remains BLOCKED**; S8R-4J is a separate potential design-only bounded session, not automatic activation.
