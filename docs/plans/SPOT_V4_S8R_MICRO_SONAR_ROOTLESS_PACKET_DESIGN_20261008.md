@@ -399,3 +399,34 @@ PRODUCTION_MUTATION=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4X_SEPARATE_IDENTITY_TEST_ONLY_PERMISSION_PROOF_DESIGN
 ```
+
+
+## S8R-4X — Actual second-UID denial feasibility gate (2026-10-08; <=20 min)
+
+**Session result: BLOCKED_REQUIRE_EXPLICIT_ROOT_TEST.** No deployment/merge/systemd restart/permission or ACL mutation, no trading order, no source modification or production-file write. Git DRAFT PR #988 stays unmerged; `S8_CUTOVER_BLOCKED` unchanged.
+
+Actual VPS nonroot SentinelX probe at 2026-10-08 13:57:25 UTC, UID994 groups [982,1001], inspected only availability of identity-transition tools and unprivileged namespace controls. `unshare` and `setpriv` installed; `newuidmap`/`newgidmap` missing. `/proc/sys/kernel/unprivileged_userns_clone=1`, `user/max_user_namespaces=42203`; however current UID994 has **no subordinate UID/GID allocations** in `/etc/subuid` or `/etc/subgid`. Actual nonroot `unshare --user --map-root-user id -u` returned **exit 1** with `write failed /proc/self/uid_map: Operation not permitted`. No namespaces or test account were established. This result is NOT proof any producer/consumer account permissions are secure.
+
+### Safe two-principal test-only acceptance plan (NOT executed)
+
+1. Require separate operator approval for ONE root-run, short-lived disposable fixture (never alter existing account/ACL, production service, runtime research directory or secrets). Use two **distinct existing low-privilege test identities** or approved ephemeral identities whose primary/supplemental groups do not overlap the producer/consumer protected store. Verify identities and existing privileges first, abort if unsuitable. Do not reuse UID994 as trusted consumer.
+2. Create a freshly generated restrictive `/tmp` directory owned by test consumer, `0700`, file `0600` containing only randomized nonsecret test data; ensure canonical parent inode and no symlinks, carefully trap cleanup. Never point the fixture at `/home/coin_screener...`, `/etc/systemd...`, or Micro Sonar output.
+3. Run a consumer UID read and intended atomic write PASS. Run producer UID direct open/write/rename/symlink/hardlink attempt to consumer file and parent: all must fail with kernel `EACCES/EPERM`. Validate effective UID/GID, supplementary groups, file owner/mode/ACL, and parent replacement denial, and confirm original bytes unchanged. Even with PASS, protected test-only filesystem DAC does **not** attest network, Unix sockets, Binance TRADE keys or the installed service.
+4. Capture compact receipts without secrets or untrusted command execution. Require explicit abort on root, mixed UID, unintended supplemental group membership, permissions inherited from host, failed cleanup, unexpected writable target, or ACL grants. No `sudo` delegation to assistant, no root commands auto-run. Operator must approve and run a reviewed root-only test fixture in a separate session.
+5. Only after static and actual DAC proof, independently attest untrusted source replacement protection, systemd effective identity, externally held immutable release, separate signed/trusted consumer monotonic anchor, and BE/order/credential denial before proposing S8R-5.
+
+**Evidence status:** Rootless usernamespace feasibility FAIL; actual separate-UID DAC DENIAL=NOT_TESTED; root needed for a distinct local real UID under current agent scope. The previous S8R-4W `30/30` tests are synthetic only, not rerun or changed in S8R-4X. Source and output still previously observed UID994-writable. No permission probe to production data or credentials was attempted.
+
+```text
+SESSION=S8R-4X_FEASIBILITY_REVIEW
+NONROOT_UID=994
+UNPRIVILEGED_USERNS_CLONE=1
+CURRENT_UID_SUBUID_SUBGID=NONE
+NAMESPACE_UID_MAP_PROBE=DENIED_OPERATION_NOT_PERMITTED
+DISTINCT_SECOND_UID_REAL_DENIAL=NOT_TESTED
+PRIVILEGED_MUTATIONS=NO
+PRODUCTION_RUNTIME_CHANGE=NO
+GIT_DOC_CHECKPOINT=YES
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4X_ROOT_APPROVED_DISPOSABLE_SECOND_UID_TEST
+```
