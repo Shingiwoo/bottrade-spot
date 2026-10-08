@@ -1093,3 +1093,10 @@ ROOT_ACL_MIGRATION=NO
 PAPER_PRODUCTION_CUTOVER=BLOCKED
 NEXT_SAFE_SESSION=S8R-4O_ROOTLESS_SHADOW_OBSERVER_PACKET
 ```
+
+
+### S8R-4N — 2026-10-08 Plan 1 shadow prerequisite
+
+At 09:14 UTC active runtime remains rollback SHA `851e6ed825f59e2dd470e81956a220a84fe9269d`; BS/Signal Dev timers active. S8R-4N **nonroot, no deploy** audited actual external Micro Sonar worktree at `/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1`. Git HEAD `994abf0419d26959135771616f858107d65877b7`, clean worktree and observer blob match PASS. However root service invokes a sidecar source directory, scripts directory and observer file owned by nonroot UID994 and writable or replaceable by that same account. Static SHA parity **cannot establish immutable executable trust**. Current sidecar/worktree also has group/other write permission. Detailed evidence in `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md` section 10, Git commit `a5df206ddbd71a7d31e3c0ece1f0cb71c9a3b8bb`.
+
+New Git-only `scripts/spot_v4_s8_micro_sonar_provenance_readonly_v1.py` + six negative tests, commits `5b0f22e3ee4ec61399cfa86873a38799fbf11d24`, `f3034fc36d9d3437e89451444f73c7792e2e976c`. Genuine isolated pytest on SentinelX `/tmp`: **6/6 PASS** at `09:16:25 UTC`. Real passive check: Git SHA, worktree clean, observer blob parity PASS but `BLOCKED_NO_DEPLOY` for nonroot writable observer/parents. No live service, env, ACL, source, order, PAPER, Telegram or BE mutation. **Plan 1 remains IN_PROGRESS**, not fully completed: interpreter/site-packages and transitive observer output boundary remain unverified. Next safe session continue S8R-4N or move to narrowly-scoped Plan 1 continuation; S8 Shadow is NOT deployed, S8R-5 remains blocked.
