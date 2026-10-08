@@ -66,6 +66,10 @@ def test_m9b_fred_cache_preview_four_series_provenance_no_publication(tmp_path,m
     assert set(output["historical_sources"])=={"DGS2","DGS10","DTWEXBGS","DCOILWTICO"}
     assert all(row["source_id"].startswith("FRED:") for row in output["historical_sources"].values())
     assert output["m9b_core_cross_market_status"]=="PARTIAL"
+    assert output["fred_daily_curve_status"]=="FRED_DAILY_RATE_CURVE_CONTEXT_AVAILABLE"
+    assert output["fred_daily_curve_observation_date"]=="2026-10-06"
+    assert output["fred_daily_2s10s_spread_bp"]==48
+    assert output["dxy_true_index_status"]=="UNAVAILABLE"
     assert all(row["change_5_obs_direction"]=="UNDETERMINED"
                for row in output["historical_sources"].values())
     assert all(row["change_5_obs"] is None

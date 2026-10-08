@@ -17,6 +17,9 @@ from screener_v33.spot_v4.macro_fred_daily_cache_v1 import load_fred_m9b_histori
 from screener_v33.spot_v4.macro_fred_daily_momentum_v1 import summarize_fred_daily_history
 from screener_v33.spot_v4.macro_m9b_calendar_overlay_bridge_v1 import load_m9e_calendar_subset
 from screener_v33.spot_v4.macro_m9b_btc_quality_v1 import assess_m9b_btc_sop_quality
+from screener_v33.spot_v4.macro_m9b_treasury_fred_daily_crosscheck_v1 import (
+    compare_treasury_with_fred, derive_fred_daily_2s10s_context, MAX_XML_BYTES,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STATE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1")
@@ -77,6 +80,8 @@ def main() -> int:
     historical.add_argument("--fred-cache-root", type=Path,
         help="Read FRED historical cache for M9B evidence-only preview; never publish")
     parser.add_argument("--cross-market", type=Path)
+    parser.add_argument("--treasury-yield-xml",type=Path,
+        help="Off-line operator-supplied official Treasury daily Atom XML. Requires FRED cache. Never intraday.")
     parser.add_argument("--liquidity", type=Path)
     parser.add_argument("--institutional", type=Path)
     parser.add_argument("--pre-pricing", type=Path)
@@ -97,7 +102,9 @@ def main() -> int:
 
     # This opt-in FRED-to-M9B preview cannot publish or create packet files.
     # Canonical M9B publication must be approved as a separate reviewed phase.
-    if (args.fred_cache_root is not None or args.calendar_overlay_root is not None or args.btc_quality_preview) and (args.publish or args.output is not None):
+    if args.treasury_yield_xml is not None and args.fred_cache_root is None:
+        parser.error("TREASURY_DAILY_CROSSCHECK_REQUIRES_FRED_CACHE")
+    if (args.fred_cache_root is not None or args.calendar_overlay_root is not None or args.btc_quality_preview or args.treasury_yield_xml is not None) and (args.publish or args.output is not None):
         parser.error("MACRO_EVIDENCE_PREVIEW_IS_READ_ONLY_NO_PUBLISH_OR_OUTPUT")
 
     if args.collect_btc:
@@ -137,6 +144,20 @@ def main() -> int:
             historical_rows[sid]=item
     else:
         historical_rows=_read(args.historical, {})
+    fred_daily_rate_curve=(
+        derive_fred_daily_2s10s_context(
+            historical_rows,snapshot_sha256=fred_audit["source_snapshot_sha256"],
+        ) if fred_audit else None
+    )
+    treasury_audit=None
+    if args.treasury_yield_xml is not None:
+        source=args.treasury_yield_xml
+        if source.is_symlink() or not source.is_file() or source.stat().st_size>MAX_XML_BYTES:
+            parser.error("TREASURY_XML_INVALID_INPUT_FILE")
+        treasury_audit=compare_treasury_with_fred(
+            source.read_bytes(),historical_rows,
+            as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+        )
     calendar_audit = None
     if args.calendar_overlay_root is not None:
         calendar_audit = load_m9e_calendar_subset(
@@ -170,6 +191,7 @@ def main() -> int:
         calendar_events=calendar_rows,
         historical_macro_series=historical_rows,
         cross_market=_read(args.cross_market, {}),
+        treasury_fred_daily_crosscheck=treasury_audit,
         liquidity_context=_read(args.liquidity, None),
         institutional_context=_read(args.institutional, None),
         pre_pricing_state=_read(args.pre_pricing, None),
@@ -241,6 +263,15 @@ def main() -> int:
             "m9b_required_gap_reasons":packet["completeness"]["required_gap_reasons"],
             "m9b_stale_families":packet["completeness"]["stale_families"],
             "m9b_core_cross_market_status":packet["completeness"]["section_status"]["rates_dxy_transmission"] if "section_status" in packet["completeness"] else None,
+            "fred_daily_curve_status":fred_daily_rate_curve.get("status") if fred_daily_rate_curve else None,
+            "fred_daily_curve_observation_date":fred_daily_rate_curve.get("observation_date") if fred_daily_rate_curve else None,
+            "fred_daily_2s10s_spread_bp":fred_daily_rate_curve.get("spread_2s10s_basis_points") if fred_daily_rate_curve else None,
+            "treasury_fred_daily_crosscheck_status":treasury_audit.get("status") if treasury_audit else None,
+            "treasury_fred_daily_crosscheck_date":treasury_audit.get("observation_date") if treasury_audit else None,
+            "treasury_fred_daily_spread_bp":treasury_audit.get("fred_2s10s_spread_basis_points") if treasury_audit else None,
+            "treasury_fred_xml_sha256":treasury_audit.get("treasury_xml_sha256") if treasury_audit else None,
+            "treasury_official_origin_verified":False if treasury_audit else None,
+            "dxy_true_index_status":packet["rates_dxy_transmission"]["dxy"]["status"],
             "weekly_source_packet_published":False,
             "canonical_macro_pointer_mutation":False,
             "baseline_mutation":False,

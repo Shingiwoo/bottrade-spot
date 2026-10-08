@@ -21,6 +21,11 @@ def test_fred_m9b_readonly_operator_probe_exact_sha_and_flags():
     assert "PASS_M9B_FRED_M9E_CALENDAR_READ_ONLY_PREVIEW" in body
     assert '--calendar-overlay-root "$STATE"' in body
     assert 'macro_m9b_calendar_overlay_bridge_v1.py' in body
+    assert 'macro_m9b_btc_quality_v1.py' in body
+    assert 'macro_m9b_btc_causal_swing_v1.py' in body
+    assert 'macro_m9b_btc_closed_bars_v1.py' in body
+    assert 'macro_m9b_btc_closed_15m_flow_v1.py' in body
+    assert 'macro_m9b_treasury_fred_daily_crosscheck_v1.py' in body
     assert 'CALENDAR_WEEK_INVENTORY=UNVERIFIED' in body
     assert "systemctl restart" not in body
     assert "systemctl enable" not in body

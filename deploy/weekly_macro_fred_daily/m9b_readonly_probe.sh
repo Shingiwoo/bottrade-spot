@@ -36,6 +36,11 @@ FILES=(
   screener_v33/spot_v4/macro_revision_v1.py
   screener_v33/spot_v4/macro_calendar_overlay_v1.py
   screener_v33/spot_v4/macro_m9b_calendar_overlay_bridge_v1.py
+  screener_v33/spot_v4/macro_m9b_btc_quality_v1.py
+  screener_v33/spot_v4/macro_m9b_btc_closed_bars_v1.py
+  screener_v33/spot_v4/macro_m9b_btc_closed_15m_flow_v1.py
+  screener_v33/spot_v4/macro_m9b_btc_causal_swing_v1.py
+  screener_v33/spot_v4/macro_m9b_treasury_fred_daily_crosscheck_v1.py
   scripts/spot_v4_macro_weekly_source_packet_v1.py
 )
 for file in "${FILES[@]}";do
@@ -69,6 +74,10 @@ assert set(data["historical_sources"])=={"DGS2","DGS10","DTWEXBGS","DCOILWTICO"}
 assert data["calendar_inventory_verified"] is False
 assert data["calendar_overlay_event_count"]>=1
 assert data["calendar_status"]=="PARTIAL"
+assert data["fred_daily_curve_status"]=="FRED_DAILY_RATE_CURVE_CONTEXT_AVAILABLE"
+assert data["fred_daily_curve_observation_date"] is not None
+assert isinstance(data["fred_daily_2s10s_spread_bp"],(int,float))
+assert data["dxy_true_index_status"]=="UNAVAILABLE"
 assert data["m9b_gate_status"]!="READY_FOR_REASONING"
 assert data["weekly_source_packet_published"] is False
 assert data["canonical_macro_pointer_mutation"] is False
