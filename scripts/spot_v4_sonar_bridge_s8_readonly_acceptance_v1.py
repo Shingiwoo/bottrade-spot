@@ -137,7 +137,7 @@ def validate_snapshot(
         status = "WAIT_FRESH_SONAR_STRENGTH_SNAPSHOT"
     elif denominator and covered != denominator:
         status = "WAIT_CURRENT_DECISION_COVERAGE"
-    elif requests_ready and not exact_consumed:
+    elif requests_ready and (consumed == 0 or not exact_consumed):
         status = "WAIT_NATURAL_GENERATION_CONSUMPTION"
     elif not denominator and not requests_ready:
         status = "WAIT_NATURAL_ACTIONABLE_EVIDENCE"
