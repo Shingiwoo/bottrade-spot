@@ -3337,3 +3337,42 @@ misclassified as proof that a new episode exists.
 
 No realized outcome data participates in this binding. MEDIUM/SWING identity
 contracts and Binance execution/filter authority are unchanged.
+
+## 2026-10-08 — Major-Mover Context C1 derivatives admission
+
+Schema:
+
+~~~text
+SPOT_V4_MAJOR_MOVER_CONTEXT_V1 1.0.0 -> 1.1.0
+~~~
+
+New admission metadata:
+
+~~~text
+selected_symbol_sources
+derivatives_admission
+  policy
+  max_symbols
+  capital_rotation_reserved_slots
+  native_symbols
+  capital_rotation_source_path
+  capital_rotation_status
+  capital_rotation_source_model
+  capital_rotation_source_schema_version
+  capital_rotation_source_evaluated_at
+  capital_rotation_source_age_seconds
+  capital_rotation_source_max_age_seconds
+  capital_rotation_eligible_states
+  capital_rotation_promoted_symbols
+  full_universe_derivatives_scan
+  prior_cycle_semantics
+~~~
+
+Capital Rotation input is research-only and prior-cycle by scheduler order.
+Freshness states are AVAILABLE, MISSING, TIMESTAMP_INVALID, FUTURE_REJECTED,
+and STALE_REJECTED.
+
+The collector remains bounded to 6 symbols. Capital Rotation may reserve at most
+3 slots; native Sonar/Micro selection retains the remaining budget. This
+contract changes admission only, not OI scoring, funding/taker interpretation,
+READY authority, BE, or execution.

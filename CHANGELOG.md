@@ -1,3 +1,16 @@
+## 2026-10-08 — Capital Rotation V2 C1 derivatives admission reuse
+
+- Extended SPOT_V4_MAJOR_MOVER_CONTEXT_V1 from schema 1.0.0 to 1.1.0.
+- Reused the existing bounded Major-Mover derivatives collector for Capital Rotation promoted candidates; no second derivatives scanner was created.
+- Major-Mover Context now reads the prior-cycle Capital Rotation research snapshot with a 900-second freshness gate.
+- Eligible Capital Rotation states are IGNITION_READY, HYPER_ARMED, SECOND_LEG_WATCH, and PRE_HYPER_WATCH, preserving existing canonical candidate ordering.
+- At most half of the 6-symbol Major-Mover budget, capped at 3 slots, is reserved for fresh Capital Rotation promoted candidates; remaining slots preserve native Sonar/Micro selection.
+- Missing/stale/future Capital Rotation input falls back to the previous native selector exactly.
+- Snapshot now records selected_symbol_sources and derivatives_admission provenance, including prior-cycle semantics and explicit full_universe_derivatives_scan=false.
+- Bounded VPS dry-run selected ARK/KSM/BIGTIME from Capital Rotation plus CFG/CVX/W from native Sonar/Micro; all 6 returned derivatives AVAILABLE with zero fetch errors.
+- Regression: 154 PASS / 1 SKIP.
+- No score/state threshold change and no READY/PAPER/Telegram/BE/live-order mutation; production runtime not mutated.
+
 ## 2026-10-08 — PR #942 Session 7 affected + broad regression / governance
 
 - Reconciled PR #942 onto current main before S7; Capital Rotation B3 changes were preserved.

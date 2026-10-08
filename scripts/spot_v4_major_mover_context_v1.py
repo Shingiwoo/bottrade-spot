@@ -13,11 +13,24 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 MODEL = "SPOT_V4_MAJOR_MOVER_CONTEXT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
 MAX_SYMBOLS = 6
+CAPITAL_ROTATION_MAX_SLOTS = 3
+CAPITAL_ROTATION_MAX_AGE_SECONDS = 900
+CAPITAL_ROTATION_PROMOTED_STATES = {
+    "IGNITION_READY",
+    "HYPER_ARMED",
+    "SECOND_LEG_WATCH",
+    "PRE_HYPER_WATCH",
+}
+CAPITAL_ROTATION_BLOCKED_HEALTH = {
+    "STALE_LIVE",
+    "HISTORICAL_ONLY",
+    "NO_HISTORY",
+}
 CACHE_SECONDS = 285
 HTTP_TIMEOUT = 6
 USER_AGENT = "bottrade-spot-major-mover-context-v1/1.0"
@@ -161,6 +174,125 @@ def _candidate_symbols(sonar: Mapping[str,Any], micro: Mapping[str,Any], max_sym
     return out
 
 
+def _capital_rotation_promoted(
+    capital_rotation: Mapping[str, Any],
+    *,
+    now: datetime,
+    max_symbols: int,
+) -> dict[str, Any]:
+    source_at = _parse(capital_rotation.get("evaluated_at"))
+    base = {
+        "status": "MISSING",
+        "source_model": capital_rotation.get("model"),
+        "source_schema_version": capital_rotation.get("schema_version"),
+        "source_evaluated_at": capital_rotation.get("evaluated_at"),
+        "source_age_seconds": None,
+        "eligible_states": sorted(CAPITAL_ROTATION_PROMOTED_STATES),
+        "symbols": [],
+    }
+    if not capital_rotation:
+        return base
+    if source_at is None:
+        base["status"] = "TIMESTAMP_INVALID"
+        return base
+    if source_at > now:
+        base["status"] = "FUTURE_REJECTED"
+        return base
+    age = max(0.0, (now - source_at).total_seconds())
+    base["source_age_seconds"] = age
+    if age > CAPITAL_ROTATION_MAX_AGE_SECONDS:
+        base["status"] = "STALE_REJECTED"
+        return base
+
+    out = []
+    for raw in capital_rotation.get("candidates") or []:
+        row = _map(raw)
+        symbol = str(row.get("symbol") or "").upper().strip()
+        state = str(row.get("rotation_state") or "").upper()
+        health = str(row.get("health") or "").upper()
+        if (
+            not symbol
+            or symbol == "BTCUSDT"
+            or state not in CAPITAL_ROTATION_PROMOTED_STATES
+            or health in CAPITAL_ROTATION_BLOCKED_HEALTH
+        ):
+            continue
+        if symbol not in out:
+            out.append(symbol)
+        if len(out) >= max_symbols:
+            break
+    base["status"] = "AVAILABLE"
+    base["symbols"] = out
+    return base
+
+
+def _admitted_symbols(
+    sonar: Mapping[str, Any],
+    micro: Mapping[str, Any],
+    capital_rotation: Mapping[str, Any],
+    *,
+    now: datetime,
+    max_symbols: int,
+) -> dict[str, Any]:
+    limit = max(1, min(max_symbols, MAX_SYMBOLS))
+    native = _candidate_symbols(sonar, micro, limit)
+    rotation = _capital_rotation_promoted(
+        capital_rotation,
+        now=now,
+        max_symbols=limit,
+    )
+    cr_symbols = list(rotation.get("symbols") or [])
+    cr_slots = min(
+        len(cr_symbols),
+        CAPITAL_ROTATION_MAX_SLOTS,
+        max(1, limit // 2),
+    )
+
+    selected: list[str] = []
+    sources: dict[str, list[str]] = {}
+
+    def add(symbol: str, source: str) -> None:
+        if symbol not in sources:
+            sources[symbol] = []
+        if source not in sources[symbol]:
+            sources[symbol].append(source)
+        if symbol not in selected and len(selected) < limit:
+            selected.append(symbol)
+
+    for symbol in cr_symbols[:cr_slots]:
+        add(symbol, "CAPITAL_ROTATION_PROMOTED_PRIOR_CYCLE")
+    for symbol in native:
+        add(symbol, "MAJOR_MOVER_NATIVE_SONAR_MICRO")
+    if len(selected) < limit:
+        for symbol in cr_symbols[cr_slots:]:
+            add(symbol, "CAPITAL_ROTATION_PROMOTED_PRIOR_CYCLE")
+            if len(selected) >= limit:
+                break
+
+    # Mark overlaps even if the symbol was already selected by the other source.
+    for symbol in selected:
+        if symbol in native:
+            add(symbol, "MAJOR_MOVER_NATIVE_SONAR_MICRO")
+        if symbol in cr_symbols:
+            add(symbol, "CAPITAL_ROTATION_PROMOTED_PRIOR_CYCLE")
+
+    return {
+        "selected_symbols": selected,
+        "selected_symbol_sources": {
+            symbol: sources.get(symbol) or []
+            for symbol in selected
+        },
+        "native_symbols": native,
+        "capital_rotation": rotation,
+        "capital_rotation_reserved_slots": cr_slots,
+        "max_symbols": limit,
+        "policy": (
+            "UP_TO_HALF_SLOTS_CAP3_CAPITAL_ROTATION_PRIOR_CYCLE_"
+            "THEN_NATIVE_SONAR_MICRO"
+        ),
+    }
+
+
 def _fetch_symbol(symbol:str) -> dict[str,Any]:
     errors=[]
     def get(path,**params):
@@ -250,10 +382,21 @@ def main() -> int:
 
     sonar=_read(root/"research/spot_v4_unified_attention_sonar_v1/latest.json")
     micro=_read(root/"research/spot_v4_micro_sonar_observer_v1/latest.json")
+    capital_rotation_path=(
+        root/"research/spot_v4_capital_rotation_v1/latest.json"
+    )
+    capital_rotation=_read(capital_rotation_path)
     if not sonar and not micro:
         print("ERROR=SONAR_AND_MICRO_SOURCE_UNAVAILABLE")
         return 2
-    symbols=_candidate_symbols(sonar,micro,max(1,min(args.max_symbols,MAX_SYMBOLS)))
+    admission=_admitted_symbols(
+        sonar,
+        micro,
+        capital_rotation,
+        now=datetime.now(UTC),
+        max_symbols=max(1,min(args.max_symbols,MAX_SYMBOLS)),
+    )
+    symbols=list(admission.get("selected_symbols") or [])
     rows=[]
     with ThreadPoolExecutor(max_workers=min(6,max(1,len(symbols)))) as ex:
         futures={ex.submit(_fetch_symbol,s):s for s in symbols}
@@ -283,6 +426,24 @@ def main() -> int:
         "max_symbols":MAX_SYMBOLS,
         "cache_seconds":CACHE_SECONDS,
         "selected_symbols":symbols,
+        "selected_symbol_sources":admission.get("selected_symbol_sources") or {},
+        "derivatives_admission":{
+            "policy":admission.get("policy"),
+            "max_symbols":admission.get("max_symbols"),
+            "capital_rotation_reserved_slots":admission.get("capital_rotation_reserved_slots"),
+            "native_symbols":admission.get("native_symbols") or [],
+            "capital_rotation_source_path":str(capital_rotation_path),
+            "capital_rotation_status":_map(admission.get("capital_rotation")).get("status"),
+            "capital_rotation_source_model":_map(admission.get("capital_rotation")).get("source_model"),
+            "capital_rotation_source_schema_version":_map(admission.get("capital_rotation")).get("source_schema_version"),
+            "capital_rotation_source_evaluated_at":_map(admission.get("capital_rotation")).get("source_evaluated_at"),
+            "capital_rotation_source_age_seconds":_map(admission.get("capital_rotation")).get("source_age_seconds"),
+            "capital_rotation_source_max_age_seconds":CAPITAL_ROTATION_MAX_AGE_SECONDS,
+            "capital_rotation_eligible_states":_map(admission.get("capital_rotation")).get("eligible_states") or [],
+            "capital_rotation_promoted_symbols":_map(admission.get("capital_rotation")).get("symbols") or [],
+            "full_universe_derivatives_scan":False,
+            "prior_cycle_semantics":True,
+        },
         "market_reference":_market_reference(root),
         "catalyst_context":{
             "availability":"AVAILABLE" if catalyst_index else "UNAVAILABLE_EXTERNAL_RESEARCH_REQUIRED",
@@ -296,6 +457,10 @@ def main() -> int:
     print(f"MODEL={MODEL}")
     print("STATUS=PASS_REFRESHED")
     print("SYMBOLS="+",".join(symbols))
+    print(
+        "DERIVATIVES_ADMISSION="
+        + json.dumps(snapshot.get("derivatives_admission") or {},sort_keys=True)
+    )
     print("DERIVATIVES_AVAILABLE="+str(sum(_map(r.get("derivatives")).get("availability")=="AVAILABLE" for r in rows)))
     print("CATALYST_CONTEXT="+snapshot["catalyst_context"]["availability"])
     print("DECISION_AUTHORITY=NONE")
