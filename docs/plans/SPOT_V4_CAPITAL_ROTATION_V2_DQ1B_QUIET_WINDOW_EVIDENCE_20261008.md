@@ -113,3 +113,8 @@ or direct launch permitted by this PR.
 
 Rollback: revert this single source/test/docs-only audit PR. No
 production runtime or data rollback needed.
+
+
+## Observer evidence span guard follow-up (2026-10-08)
+
+The original V1 observer checked **requested** 900-second duration but did not prove the 900-second span was observed. Follow-up adds actual UTC timestamp coverage validation (31 expected samples at 30s, 892.5s minimum observed span, bounded gaps and timezone-aware timestamps). Source-only 42/42 targeted tests PASS. An incomplete 3-sample input with claimed 900-second duration can no longer be labeled `OBSERVATION_COMPLETE_REVIEW_REQUIRED`; it returns `INSUFFICIENT_EVIDENCE`. The new `actual_time_coverage` JSON object records reason/elapsed/gap/sample expectation. No production recovery, new network collector, scheduler mutation or 1.5 load threshold change. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_QUIET_WINDOW_SPAN_INTEGRITY_20261008.md`.

@@ -1,3 +1,10 @@
+## 2026-10-08 — DQ1B observed-span proof for quiet-window review
+
+- Repair observer completeness logic: verify real UTC sample span, expected count and cadence gaps, not just requested 900s duration.
+- Fail closed on incomplete/invalid timestamps; even valid observation is review-only, not permission to recover D1.
+- Targeted tests 42/42 PASS; no runtime deploy, archive write, service or strategy change.
+- See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_QUIET_WINDOW_SPAN_INTEGRITY_20261008.md`.
+
 ## 2026-10-08 — Capital Rotation DQ1B quiet-window cycle evidence (read-only)
 
 - Added bounded 15-minute operator probe for host load, CPU PSI and Unified BS timer/service cycles; progress to stderr and machine-readable JSON to stdout.

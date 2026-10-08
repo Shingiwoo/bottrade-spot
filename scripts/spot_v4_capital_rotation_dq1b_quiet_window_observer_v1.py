@@ -102,6 +102,49 @@ def sample_at(utc_now: datetime | None = None) -> dict:
     }
 
 
+
+def actual_coverage(samples: list[dict], duration: float, interval: float) -> dict:
+    """Use actual UTC sample timestamps, not the requested duration, as evidence."""
+    result = {
+        "complete": False,
+        "elapsed_seconds": None,
+        "max_gap_seconds": None,
+        "required_samples": None,
+        "reason": "INVALID_OR_MISSING_TIMESTAMPS",
+    }
+    if not samples or duration < 900 or interval <= 0:
+        result["reason"] = "INSUFFICIENT_REQUESTED_DURATION"
+        return result
+    result["required_samples"] = math.floor(duration / interval) + 1
+    times = []
+    for row in samples:
+        raw = row.get("utc")
+        if not isinstance(raw, str):
+            return result
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                return result
+            times.append(parsed.astimezone(timezone.utc))
+        except ValueError:
+            return result
+    elapsed = (times[-1] - times[0]).total_seconds()
+    gaps = [(b - a).total_seconds() for a, b in zip(times, times[1:])]
+    result["elapsed_seconds"] = round(elapsed, 3)
+    result["max_gap_seconds"] = round(max(gaps), 3) if gaps else None
+    if len(samples) < result["required_samples"]:
+        result["reason"] = "TOO_FEW_SAMPLES"
+    elif any(gap <= 0 or gap > interval * 1.5 + 3 for gap in gaps):
+        result["reason"] = "NONCONTIGUOUS_SAMPLE_TIMES"
+    elif elapsed < duration - min(10, interval * 0.25):
+        result["reason"] = "OBSERVATION_TIME_SPAN_TOO_SHORT"
+    else:
+        result["complete"] = True
+        result["reason"] = "ACTUAL_UTC_TIME_SPAN_VERIFIED"
+    return result
+
+
+
 def summarize(samples: list[dict], duration: float, interval: float) -> dict:
     completed = bool(samples) and all(
         row.get("timer", {}).get("accessible") and
@@ -110,6 +153,7 @@ def summarize(samples: list[dict], duration: float, interval: float) -> dict:
         row.get("cpu_psi_some_avg60_pct") is not None
         for row in samples
     )
+    coverage = actual_coverage(samples, duration, interval)
     below = sum(1 for row in samples if row.get("load1_at_or_below_existing_limit"))
     triggers = []
     last = None
@@ -130,7 +174,7 @@ def summarize(samples: list[dict], duration: float, interval: float) -> dict:
     status = "INSUFFICIENT_EVIDENCE"
     if not completed:
         status = "INCOMPLETE_OBSERVABILITY"
-    elif duration >= 900 and len(triggers) >= 2:
+    elif coverage["complete"] and len(triggers) >= 2:
         status = "OBSERVATION_COMPLETE_REVIEW_REQUIRED"
     return {
         "final_status": status,
@@ -144,6 +188,7 @@ def summarize(samples: list[dict], duration: float, interval: float) -> dict:
         "unified_bs_timer_trigger_transitions_observed": len(triggers),
         "unified_bs_timer_transitions": triggers,
         "data_complete_per_sample": completed,
+        "actual_time_coverage": coverage,
         "interpretation": (
             "Discrete observation only; passing load1 samples do not prove "
             "a continuous quiet window, timer safety or backfill authorization. "
