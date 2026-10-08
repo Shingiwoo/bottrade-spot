@@ -721,3 +721,21 @@ HANDOFF_ROLLING_POLICY=PRESERVED
 PRODUCTION_MUTATION=NO
 S8R5=BLOCKED_NO_DEPLOY
 ```
+
+## 25. S8R-4X Plan 3 — Hardened root-only fixture watchdog and corrected new SHA (2026-10-08)
+
+**GIT-ONLY safety fix; operator root test remains PENDING.** The previous root-only disposable UID probe was modified to enforce a 5-second watchdog on each forked child. Hangs now cause `CHILD_TIMEOUT`, with child SIGKILL/reap; failed fork returns `CHILD_FORK_FAILED`. The safety tests now cover **25/25 PASS** (5 new tests plus original 20) in an auto-cleaned nonroot SentinelX VPS sandbox. Nonroot preflight PASS; nonroot root-mode returns exit 4 fail-closed. No root, service, account/ACL, trading order or runtime action in this session.
+
+Current exact source: `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`, Git blob `29eeddf3804608e980922df35e32624b83b43407`, **raw GitHub API 10,897 bytes**, SHA256 `33072396969e90bddbaa43f37034f9dbf5c799c28945d0dce0e28ae8b7101d6c`. Code pinned at commit `b4f5b091a73bda2dd623417e4be2f2c925cd9c26`; test blob `93251680946b957b03de49be62ac9790d1b25e0e`. **Old source checksum `16196f40...` must not be used with this newly updated script**. Earlier checksum correction remains historically valid for the **prior file revision** only. Do not infer current hash from connector/heredoc copies with altered newline count.
+
+The reviewed operator root command in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` now uses the correct newly pinned commit/SHA256, guarded child Bash, no top-level `set -e`. It stages root-owned script, verifies hash, does root preflight, then optional disposable two-UID kernel DAC test and cleanup. Operator alone must run it; no root proof has been supplied so `S8R5=BLOCKED_NO_DEPLOY`. Do not treat passing fixture safety tests as proof of installed producer/consumer separation, BE socket isolation, credentials, trusted release, or canonical readiness.
+
+```text
+SESSION=S8R4X_PLAN3_GIT_ONLY
+NEW_TEST_COUNT=25_PASS
+RAW_CODE_SHA256=33072396969e90bddbaa43f37034f9dbf5c799c28945d0dce0e28ae8b7101d6c
+PINNED_CODE_COMMIT=b4f5b091a73bda2dd623417e4be2f2c925cd9c26
+CROSS_UID_ROOT_RECEIPT=WAIT_OPERATOR
+PRODUCTION_CHANGE=NO
+S8R5=BLOCKED_NO_DEPLOY
+```
