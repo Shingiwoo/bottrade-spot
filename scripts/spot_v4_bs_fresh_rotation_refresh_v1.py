@@ -39,6 +39,7 @@ MODEL_PREFIX = "FRESH_ROTATION_TOP10_"
 _S8_CODE_ROOT_OPT_IN = bool(os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip())
 if _S8_CODE_ROOT_OPT_IN:
     from spot_v4_s8_hotpath_opt_in_v1 import (
+        candidate_child_environment as _s8_candidate_child_environment,
         child_code_path as _s8_child_code_path,
         select as _s8_select,
     )
@@ -151,9 +152,9 @@ def run(
             _S8_ROOTS, scanner=scanner_path, client=client_path,
             interpreter=runtime_python,
         )
-        _s8_child_env = dict(os.environ)
-        _s8_child_env["PYTHONPATH"] = str(_S8_ROOTS["code_root"])
-        _s8_child_env["PYTHONNOUSERSITE"] = "1"
+        _s8_child_env = _s8_candidate_child_environment(
+            _S8_ROOTS, os.environ
+        )
     now = (now or datetime.now(UTC)).astimezone(UTC)
     scanner_blob = blob_fn(scanner_path)
     client_blob = blob_fn(client_path)
