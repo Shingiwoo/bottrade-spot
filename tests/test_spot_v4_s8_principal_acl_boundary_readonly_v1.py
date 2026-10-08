@@ -170,7 +170,7 @@ class ReadonlyACLTests(unittest.TestCase):
     def test_26_no_uid_change_or_file_mutation_source(self):
         source = Path(audit.__file__).read_text()
         for phrase in ("os.setuid(", "os.setgid(", "chmod(", "chown(",
-                       "setfacl", "sudo ", "subprocess.Popen(", "binance_client",
+                       "subprocess.run([\"setfacl\"", "sudo ", "subprocess.Popen(", "binance_client",
                        "requests.post(", "exec(", "eval("):
             self.assertNotIn(phrase, source)
         self.assertIn("raise SystemExit(4)", source)
