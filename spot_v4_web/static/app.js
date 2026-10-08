@@ -4133,9 +4133,13 @@ async function linkFocusedManualSignal(row) {
       choice = rows[n - 1];
     }
     const gate = String(choice.btc_gate_at_trigger || "DATA_STALE");
+    const currentBtcGate = String(payload?.btc_watch_current?.status || "DATA_STALE");
+    const currentBtcPrice = payload?.btc_watch_current?.current_price == null
+      ? "—" : fmtPrice(payload.btc_watch_current.current_price);
     const confirmed = window.confirm(
       "Hubungkan alarm " + choice.alert_id + " ke posisi " + row.symbol +
-      "?\n\nStatus BTC saat alarm: " + gate +
+      "?\n\nBTC saat alarm: " + gate +
+      "\nBTC watch terbaru: " + currentBtcGate + " · " + currentBtcPrice +
       "\nBTC & coin terbaru masih perlu evaluasi ulang." +
       "\n\nSaya mengonfirmasi posisi ini memang SUDAH dibeli manual." +
       "\nTidak ada order, BE, TP/SL otomatis, atau transaksi baru."
