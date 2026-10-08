@@ -1,3 +1,9 @@
+## 2026-10-08 — DQ1B storage-first capacity profile shadow
+
+- Add read-only disk/inode/readonly, memory, I/O PSI, CPU PSI/interval busy and vCPU-normalized load comparison to old load1<=1.5 policy; shadow profile has no execution authority.
+- VPS evidence: ext4 root/data 387GiB, 200GiB free, ~6% inodes used, Capital Rotation footprint ~246MiB, low disk I/O pressure. Legacy load blocked at a sample where nonauthoritative experimental profile passed.
+- 30/30 targeted tests PASS; no canonical threshold, archive, runtime, scheduler or trading change. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_STORAGE_FIRST_CAPACITY_SHADOW_20261008.md`.
+
 ## 2026-10-08 — DQ1B guarded one-symbol 60-second operator microbatch (source-only)
 
 - Alternative to the 10-minute four-symbol D1 batch after H14 30/31 high-load samples. Explicit root owner only; single allowed symbol; original exact #996 source, one worker, original load1<=1.5/memory/disk guards and unchanged BTC/ETH/ONE/LSK cutoff.
