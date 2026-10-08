@@ -3602,3 +3602,62 @@ WAIT_RECLAIM
 
 D2 changes no score weight or score threshold. It hardens the already-existing
 structure requirement and makes the gate reason observable.
+
+## 2026-10-08 — Capital Rotation D3 HYPER_ARMED evidence gate
+
+Schemas:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1 1.5.0 -> 1.6.0
+SPOT_V4_CAPITAL_ROTATION_SHADOW_V1  1.2.0 -> 1.3.0
+~~~
+
+HYPER_ARMED invariant:
+
+~~~text
+rotation_state == HYPER_ARMED
+→ ignition_evidence_coverage >= 0.60
+→ LIVE_RS_MISSING not in critical_evidence_flags
+~~~
+
+If the raw score classifier produces HYPER_ARMED but this invariant fails:
+
+~~~text
+state_before_evidence_gate = HYPER_ARMED
+rotation_state             = PRE_HYPER_WATCH
+~~~
+
+Candidate contract:
+
+~~~text
+hyper_armed_evidence_gate
+  applied: boolean
+  passed: boolean|null
+  reasons: list[string]
+  min_ignition_evidence_coverage: 0.60
+  live_rs_required: true
+  state_before_gate
+  state_after_gate
+  cap_state: PRE_HYPER_WATCH
+
+state_before_evidence_gate
+~~~
+
+Allowed D3 gate reasons:
+
+~~~text
+IGNITION_EVIDENCE_COVERAGE_BELOW_MINIMUM
+LIVE_RS_MISSING
+~~~
+
+The D1 marker now reflects active use:
+
+~~~text
+evidence_coverage_contract.state_gate_applied = true
+~~~
+
+D3 does not modify the D2 IGNITION_READY gate.
+
+Score weights and numeric score thresholds remain unchanged. The gate controls
+the confidence state assigned to an already-computed score, not the score
+formula itself.

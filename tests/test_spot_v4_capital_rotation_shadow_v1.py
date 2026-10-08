@@ -287,7 +287,7 @@ def test_d1_candidate_exposes_evidence_coverage_without_state_mutation():
     assert row["rotation_evidence_coverage"] == row["rotation_components"]["component_coverage"]
     assert row["ignition_evidence_coverage"] == row["ignition_components"]["component_coverage"]
     assert isinstance(row["critical_evidence_flags"], list)
-    assert row["evidence_coverage_contract"]["state_gate_applied"] is False
+    assert row["evidence_coverage_contract"]["state_gate_applied"] is True
 
 
 def test_d2_candidate_exports_ignition_ready_gate_contract():
@@ -301,3 +301,19 @@ def test_d2_candidate_exports_ignition_ready_gate_contract():
 
     assert row["ignition_ready_gate"]["required_trigger_accepted"] is True
     assert row["ignition_ready_gate"]["passed"] is (row["trigger_accepted"] is True)
+
+
+
+def test_d3_candidate_exports_hyper_armed_evidence_gate_contract():
+    snapshot = build_shadow_snapshot(
+        memory_snapshot=_memory(),
+        sector_map=_sector(),
+        live_context=_live(),
+        evaluated_at=NOW,
+    )
+    row = next(item for item in snapshot["candidates"] if item["symbol"] == "AAAUSDT")
+
+    gate = row["hyper_armed_evidence_gate"]
+    assert gate["min_ignition_evidence_coverage"] == 0.60
+    assert gate["live_rs_required"] is True
+    assert row["state_before_evidence_gate"] is not None

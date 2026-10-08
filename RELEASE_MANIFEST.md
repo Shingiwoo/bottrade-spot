@@ -1,3 +1,36 @@
+## Capital Rotation V2 D3 HYPER_ARMED Evidence Gate
+
+~~~text
+CHANGE_ID                         = CAPITAL_ROTATION_V2_D3_HYPER_EVIDENCE_GATE_20261008
+STATUS                            = SOURCE_PASS_RUNTIME_NOT_MUTATED
+CANONICAL_BEHAVIOR_CHANGE         = YES_RESEARCH_STATE_QUALITY_ONLY
+BASE_MAIN                         = e3f9bf60b4e4dc81255f279f3f033f423d727135
+SCORING_SCHEMA                    = 1.6.0
+SHADOW_SCHEMA                     = 1.3.0
+MIN_IGNITION_EVIDENCE_COVERAGE    = 0.60
+LIVE_RS_REQUIRED                  = TRUE
+FAIL_CAP_STATE                    = PRE_HYPER_WATCH
+FROZEN_D2_HYPER_ARMED             = 9
+FROZEN_D3_HYPER_ARMED             = 4
+FROZEN_D2_PRE_HYPER_WATCH         = 57
+FROZEN_D3_PRE_HYPER_WATCH         = 62
+FROZEN_IGNITION_READY             = 1_UNCHANGED
+INVALID_HYPER_AFTER_GATE          = 0
+DOWNSTREAM_COUNTS_CHANGE          = NONE
+BROAD_REGRESSION                  = 184_PASS_1_SKIP
+DECISION_AUTHORITY                = NONE
+EXECUTION_EFFECT                  = NONE
+READY_MUTATION                    = NO
+PAPER_MUTATION                    = NO
+TELEGRAM_MUTATION                 = NO
+BE_MUTATION                       = NO
+LIVE_ORDER_CHANGE                 = NO
+PRODUCTION_RUNTIME_MUTATION       = NO
+RUNTIME_ADOPTION                  = SEPARATE_GIT_FIRST_CUTOVER
+ROLLBACK_TARGET                   = e3f9bf60b4e4dc81255f279f3f033f423d727135
+NEXT                              = E1_SECTOR_BREADTH_1H_4H
+~~~
+
 ## PR #942 Sonar Canonical Generation Bridge V1 — S8 predeploy checkpoint
 
 ~~~text

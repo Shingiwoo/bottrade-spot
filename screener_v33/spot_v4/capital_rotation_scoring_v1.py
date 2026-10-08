@@ -10,7 +10,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SCORING_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -35,6 +35,7 @@ IGNITION_WEIGHTS = {
 }
 
 PENALTY_CAP = 40.0
+HYPER_ARMED_MIN_IGNITION_EVIDENCE_COVERAGE = 0.60
 
 CRITICAL_ROTATION_EVIDENCE = {
     "oi_reservoir_score": "OI_RESERVOIR_MISSING",
@@ -126,6 +127,7 @@ def evidence_coverage_contract(
     rotation: Mapping[str, Any],
     ignition: Mapping[str, Any],
     trigger_accepted: bool | None,
+    state_gate_applied: bool = False,
 ) -> dict[str, Any]:
     rotation_missing = {
         str(x) for x in (rotation.get("missing_components") or [])
@@ -157,7 +159,51 @@ def evidence_coverage_contract(
         "ignition_evidence_coverage": _num(ignition.get("component_coverage")),
         "critical_evidence_flags": sorted(set(flags)),
         "coverage_semantics": "WEIGHTED_AVAILABLE_COMPONENT_FRACTION",
-        "state_gate_applied": False,
+        "state_gate_applied": bool(state_gate_applied),
+    }
+
+
+def hyper_armed_evidence_gate(
+    *,
+    state: str,
+    ignition_evidence_coverage: Any,
+    critical_evidence_flags: Sequence[str] | None,
+) -> dict[str, Any]:
+    flags = {str(item).upper() for item in (critical_evidence_flags or [])}
+    coverage = _num(ignition_evidence_coverage)
+    applied = str(state or "").upper() == "HYPER_ARMED"
+
+    reasons: list[str] = []
+    if applied:
+        if (
+            coverage is None
+            or coverage < HYPER_ARMED_MIN_IGNITION_EVIDENCE_COVERAGE
+        ):
+            reasons.append("IGNITION_EVIDENCE_COVERAGE_BELOW_MINIMUM")
+        if "LIVE_RS_MISSING" in flags:
+            reasons.append("LIVE_RS_MISSING")
+
+    passed: bool | None
+    if not applied:
+        passed = None
+    else:
+        passed = not reasons
+
+    return {
+        "applied": applied,
+        "passed": passed,
+        "reasons": reasons,
+        "min_ignition_evidence_coverage": (
+            HYPER_ARMED_MIN_IGNITION_EVIDENCE_COVERAGE
+        ),
+        "live_rs_required": True,
+        "state_before_gate": state,
+        "state_after_gate": (
+            "PRE_HYPER_WATCH"
+            if applied and passed is False
+            else state
+        ),
+        "cap_state": "PRE_HYPER_WATCH",
     }
 
 
@@ -507,6 +553,7 @@ def build_scored_snapshot(
             rotation=rotation,
             ignition=ignition,
             trigger_accepted=trigger_accepted,
+            state_gate_applied=True,
         )
         state = classify_rotation_state(
             rotation_score=rotation["rotation_potential"],
@@ -516,6 +563,18 @@ def build_scored_snapshot(
             leader_history=bool(live.get("leader_history")),
             move_consumed_pct=move_consumed_pct,
         )
+        state_before_evidence_gate = state["state"]
+        hyper_gate = hyper_armed_evidence_gate(
+            state=state_before_evidence_gate,
+            ignition_evidence_coverage=evidence["ignition_evidence_coverage"],
+            critical_evidence_flags=evidence["critical_evidence_flags"],
+        )
+        if hyper_gate["applied"] and hyper_gate["passed"] is False:
+            state = {
+                **state,
+                "state": "PRE_HYPER_WATCH",
+                "downstream_hint": "WATCH_IMMEDIATE_FLOW",
+            }
         conf = confidence(
             history_periods_available=int(history.get("periods_available") or 0),
             sector_member_count=int(sector.get("observed_member_count") or 0),
@@ -548,8 +607,10 @@ def build_scored_snapshot(
             "penalties": penalty["penalties"],
             "rotation_state": state["state"],
             "state_before_penalty": state["state_before_penalty"],
+            "state_before_evidence_gate": state_before_evidence_gate,
             "downstream_hint": state["downstream_hint"],
             "ignition_ready_gate": state["ignition_ready_gate"],
+            "hyper_armed_evidence_gate": hyper_gate,
             "trigger_accepted": trigger_accepted,
             "move_consumed_pct": move_consumed_pct,
             "base_type": live.get("base_type"),
