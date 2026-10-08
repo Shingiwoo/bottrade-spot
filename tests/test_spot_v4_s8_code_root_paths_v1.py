@@ -53,3 +53,22 @@ def test_existing_code_symlink_rejected(tmp_path):
     (p["code"]/"scripts").symlink_to(p["state"], target_is_directory=True)
     with pytest.raises(mod.PathContractError):
         mod.lookup(p, "code", "scripts/entry.py")
+
+
+def test_mutable_root_symlink_alias_into_code_is_rejected(tmp_path):
+    base = tmp_path / "releases"
+    release = base / SHA / "app"
+    release.mkdir(parents=True)
+    state_alias = tmp_path / "mutable_alias"
+    state_alias.symlink_to(release, target_is_directory=True)
+    with pytest.raises(mod.PathContractError):
+        mod.plan(SHA, release, state_alias, base)
+
+
+def test_mutable_state_lookup_symlink_escape_is_rejected(tmp_path):
+    p = scenario(tmp_path)
+    p["state"].mkdir(parents=True)
+    alias = p["state"] / "research"
+    alias.symlink_to(p["code"], target_is_directory=True)
+    with pytest.raises(mod.PathContractError):
+        mod.lookup(p, "state", "research/latest.json")
