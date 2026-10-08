@@ -3976,6 +3976,12 @@ function renderFocusedPositions(payload) {
           )
         : "Entry " + fmtPrice(row.actual_entry);
       coin.appendChild(entry);
+      if (row.position_type === "ACTIVE_MANUAL_POSITION" && row.manual_custom_signal_link) {
+        const linked = document.createElement("small");
+        linked.textContent = "CUSTOM LINKED · " + String(row.manual_custom_signal_link.btc_gate_at_trigger || "REVIEW");
+        linked.title = "Alarm tertaut · tetap advisory only. BTC terbaru wajib diperiksa sebelum tindakan.";
+        coin.appendChild(linked);
+      }
 
       const pnl = document.createElement("td");
       pnl.textContent = row.return_pct == null ? "—" : fmtPct(row.return_pct, 2);
@@ -4054,6 +4060,19 @@ function renderFocusedPositions(payload) {
       stopButton.setAttribute("aria-label", "Hapus " + String(row.symbol || "position") + " dari Focused Monitoring");
       stopButton.addEventListener("click", (event) => { event.stopPropagation(); openFocusedPositionStopDialog(row); });
 
+      if (row.position_type === "ACTIVE_MANUAL_POSITION" && !row.manual_custom_signal_link) {
+        const linkButton = document.createElement("button");
+        linkButton.type = "button";
+        linkButton.className = "btn mini focused-link-btn";
+        linkButton.textContent = "↗";
+        linkButton.title = "Hubungkan alarm Custom yang terpicu ke posisi manual ini (tanpa order)";
+        linkButton.setAttribute("aria-label", "Hubungkan alarm ke " + String(row.symbol));
+        linkButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          void linkFocusedManualSignal(row);
+        });
+        action.appendChild(linkButton);
+      }
       action.append(editButton, stopButton);
 
       [coin, pnl, typeMode, monitoring, updated, action].forEach(td => tr.appendChild(td));
@@ -4078,6 +4097,73 @@ function renderFocusedPositions(payload) {
     (partial ? " · price partial" : "") +
     " · SHADOW";
   state.focusedPositionPayload = payload;
+}
+
+async function linkFocusedManualSignal(row) {
+  // Explicit user action only. Tracker OPEN/filled_at is NOT an actual exchange fill.
+  if (row?.position_type !== "ACTIVE_MANUAL_POSITION" || !row?.focused_position_id) return;
+  try {
+    const id = encodeURIComponent(String(row.focused_position_id));
+    const reply = await fetch("/api/v2/custom-signal/focused-candidates/" + id, { cache: "no-store" });
+    const payload = await reply.json();
+    if (!reply.ok) throw new Error(payload?.detail || "HANDOFF_CANDIDATES_UNAVAILABLE");
+    if (
+      payload?.execution_effect !== "NONE" || payload?.be_mutation !== false
+      || payload?.live_order_change !== false
+    ) throw new Error("HANDOFF_AUTHORITY_INVALID");
+    if (Array.isArray(payload.linked) && payload.linked.length) {
+      showToast("Posisi ini sudah terhubung dengan Custom Signal", 4000);
+      return;
+    }
+    const rows = Array.isArray(payload.rows) ? payload.rows : [];
+    if (!rows.length) {
+      showToast("Belum ada CUSTOM_PLAN terpicu yang cocok untuk " + row.symbol, 5500);
+      return;
+    }
+    let choice = rows[0];
+    if (rows.length > 1) {
+      const answer = window.prompt(
+        "Pilih alarm yang benar (nomor):\n" +
+        rows.map((item, i) => (i + 1) + ". " + item.alert_id + " · " + String(item.triggered_at)).join("\n"),
+        "1"
+      );
+      if (answer === null) return;
+      const n = Number(answer);
+      if (!Number.isInteger(n) || n < 1 || n > rows.length) throw new Error("PILIHAN_ALARM_TIDAK_VALID");
+      choice = rows[n - 1];
+    }
+    const gate = String(choice.btc_gate_at_trigger || "DATA_STALE");
+    const confirmed = window.confirm(
+      "Hubungkan alarm " + choice.alert_id + " ke posisi " + row.symbol +
+      "?\n\nStatus BTC saat alarm: " + gate +
+      "\nBTC & coin terbaru masih perlu evaluasi ulang." +
+      "\n\nSaya mengonfirmasi posisi ini memang SUDAH dibeli manual." +
+      "\nTidak ada order, BE, TP/SL otomatis, atau transaksi baru."
+    );
+    if (!confirmed) return;
+    const response = await fetch("/api/v2/custom-signal/focused-link", {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        focused_position_id: row.focused_position_id,
+        custom_alert_id: choice.alert_id,
+        confirmed_manual_entry: true,
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.detail || "HANDOFF_LINK_FAILED");
+    if (
+      !["LINKED", "ALREADY_LINKED"].includes(result?.status) ||
+      result?.execution_effect !== "NONE" ||
+      result?.be_mutation !== false ||
+      result?.created_new_position !== false
+    ) throw new Error("HANDOFF_LINK_AUTHORITY_INVALID");
+    showToast("Custom Signal terhubung · " + row.symbol + " · tanpa order", 4500);
+    await loadFocusedPositions();
+  } catch (error) {
+    showToast("Gagal hubungkan alarm: " + String(error?.message || error), 5500);
+  }
 }
 
 async function loadFocusedPositions() {
