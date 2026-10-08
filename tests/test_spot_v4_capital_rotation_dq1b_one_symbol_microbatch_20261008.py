@@ -70,11 +70,12 @@ class MicrobatchTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout="ActiveState=active\n")
             return SimpleNamespace(returncode=0, stdout=(
                 "ActiveState=inactive\nResult=success\nExecMainStatus=0\n"))
-        with mock.patch("subprocess.run", side_effect=run_ok), (
-            mock.patch("time.time", return_value=1000.0)
-        ), io.StringIO() as output, contextlib.redirect_stdout(output):
-            exec(compile(code, "<timer_gate>", "exec"), {"__name__": "__main__"})
-            self.assertIn("PROTECTED_TIMER_GATE=PASS", output.getvalue())
+        with mock.patch("subprocess.run", side_effect=run_ok):
+            with mock.patch("time.time", return_value=1000.0):
+                with io.StringIO() as output:
+                    with contextlib.redirect_stdout(output):
+                        exec(compile(code, "<timer_gate>", "exec"), {"__name__": "__main__"})
+                    self.assertIn("PROTECTED_TIMER_GATE=PASS", output.getvalue())
 
     def test_timer_gate_denies_active_service_and_insufficient_slice(self):
         code = timer_guard_code()
@@ -92,17 +93,17 @@ class MicrobatchTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout=(
                     "ActiveState="+("activating" if service_active else "inactive")+
                     "\nResult=success\nExecMainStatus=0\n"))
-            with self.subTest(current_time=current_time, active=service_active), (
-                mock.patch("subprocess.run", side_effect=fake_run)
-            ), mock.patch("time.time", return_value=current_time), (
-                io.StringIO() as output
-            ), contextlib.redirect_stdout(output):
-                with self.assertRaises(SystemExit) as caught:
-                    exec(compile(code, "<timer_gate>", "exec"),
-                         {"__name__": "__main__"})
-                self.assertEqual(caught.exception.code, 34)
-                self.assertIn(expected_reason, output.getvalue())
-                self.assertIn("ARCHIVE_WRITES=NO", output.getvalue())
+            with self.subTest(current_time=current_time, active=service_active):
+                with mock.patch("subprocess.run", side_effect=fake_run):
+                    with mock.patch("time.time", return_value=current_time):
+                        with io.StringIO() as output:
+                            with contextlib.redirect_stdout(output):
+                                with self.assertRaises(SystemExit) as caught:
+                                    exec(compile(code, "<timer_gate>", "exec"),
+                                         {"__name__": "__main__"})
+                            self.assertEqual(caught.exception.code, 34)
+                            self.assertIn(expected_reason, output.getvalue())
+                            self.assertIn("ARCHIVE_WRITES=NO", output.getvalue())
 
     def test_scheduler_not_manipulated(self):
         s=OPERATOR.read_text(encoding="utf-8")
