@@ -119,3 +119,49 @@ DEPLOYMENT_AUTHORIZED=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4P_ROOTLESS_PROVENANCE_AND_HANDOFF_SHADOW_FEASIBILITY
 ```
+
+
+## S8R-4P checkpoint — synthetic handoff provenance, replay and lineage (2026-10-08)
+
+**Status:** Git-only/fixture-only implementation; DRAFT PR #988 remains unmerged. No service, timer, permission, ACL, root or exchange operations. This extends S8R-4O's 40/40 fixture packet decoder tests without changing the existing validator.
+
+### Fresh read-only host evidence
+
+- On 2026-10-08 10:43Z, the external Micro Sonar runner remained UID 994-owned, mode 0674, **writable by UID994**. Both research `latest.json` and `state.json` were still auditor-writable; a new 10:46Z `latest.json` passive metadata read retained the original nine top-level keys.
+- The actual packet at `evaluated_at=2026-10-08T10:46:00.611683+00:00` had **no** `generation`, `boot_id`, `receipt_sha256`, or `trusted_anchor`. Therefore the real producer **cannot** satisfy the newly proposed handoff contract without an approved, separately designed producer/consumer boundary. This was *metadata-only inspection*, not execution of the S8R-4O/4P validator on a live spool.
+- Latest Binance Spot REST documentation still distinguishes public market-data `NONE` and authenticated `TRADE` endpoint permissions (https://developers.binance.com/en/docs/products/spot/rest-api). No Binance API call was required/performed for this provenance proof.
+
+### Added on Git review branch
+
+- `scripts/spot_v4_s8_micro_sonar_handoff_provenance_v1.py` is a **pure in-memory candidate** checker. It composes the S8R-4O in-memory payload validator with a strict synthetic envelope containing stream/boot identity, generation, unique invocation ID, pinned source-commit claim, nonroot producer-UID claim, packet-byte SHA256, link to preceding receipt, UTC timestamp and deterministic receipt hash. All envelope fields are proposed test contract **not** present in the real producer.
+- Caller-provided `independent_expectation` and `previous_receipt` are **structural test inputs only**. Their authenticity is **never attested**, even when source SHA, producer UID, stream ID and boot ID match; a mutable attacker can submit a forged anchor and complete valid-looking hash chain. This is explicitly covered by a negative-control test.
+- Genesis must be generation 1 linked to a zero predecessor. Continuations require exactly +1 generation, strictly increasing evaluation time, unique invocation, same source/producer/stream/boot and exact previous receipt link. Missing payload, predecessor, hash mismatch, skipped generation, duplicate/replayed generation, rollback, identity change and wrong authority all HOLD.
+- A syntactically valid synthetic chain returns `STRUCTURAL_SEQUENCE_OK_BUT_UNAUTHENTICATED` with all permission fields false: `independent_anchor_authenticated=false`, `candidate_producer_identity_attested=false`, `no_order_capability_attested=false`, `canonical_ready_authorized=false`, `paper_mutation_authorized=false`, `exchange_order_authorized=false`, `deployment_authorized=false`. Failure returns `HOLD_PROVENANCE_OR_PACKET_INVALID` and also never grants authority.
+- Test module `tests/test_spot_v4_s8_micro_sonar_handoff_provenance_v1.py`: **37/37 real stdlib unittest PASS** with exact current Git blobs in auto-cleaned SentinelX UID994 temporary workspace; standalone script **exit 4** verified. Cases include forged entire chain and matching fake expectation (remains unauthenticated), packet digest swap, source UID/commit and boot mismatch, revoked invocation, gap/replay/rollback, false generation/UID types, missing packet or anchor, stale data, source manifest claims, order-path mutation, epoch reset and previous-receipt schema.
+- The first test run had **34/34 assertions PASS but CLI exit 1**, because direct filename execution could not resolve the package import. Fixed by an immediate fail-closed CLI exit **before** package imports; re-run verified final 37/37 PASS and direct exit 4. Record initial failure as resolved; no production path touched.
+- **Neither the S8R-4O nor 4P code was imported by production or tested as a rootless runtime deployment**; claims of natural episode/actionable/READY/PAPER evidence remain NOT VERIFIED.
+
+### Gates for subsequent review
+
+1. Independent pinned immutable release manifest must originate from a root-controlled reviewed deployment process; self-reported commit hash from a UID994-owned worktree cannot authenticate.
+2. Demonstrate dedicated **nonroot** process identity and isolation (no credential envs, no BE/order APIs), nonroot spool and safe directory-fd handoff with a bounded schema, no root execution of writable code.
+3. Design **trusted monotonic state** owned by a distinct verified consumer; packet-side previous receipt is not a replay defense if attacker can rewrite both packet and predecessor. Boot/session resets must be explicitly authorized by that distinct trust anchor, not implicit generation=1.
+4. Only after source/dependency/ACL/rootless isolation and causal natural Sonar→Generation→READY→PAPER evidence can a reviewed activation proposal be considered. S8R-5 remains **BLOCKED_NO_DEPLOY**.
+
+```text
+SESSION=S8R-4P
+NEW_CODE=scripts/spot_v4_s8_micro_sonar_handoff_provenance_v1.py
+NEW_TESTS=tests/test_spot_v4_s8_micro_sonar_handoff_provenance_v1.py
+VPS_STDLIB_TESTS=37_PASS
+FIRST_CLI_IMPORT_FAILURE=RESOLVED
+FINAL_STANDALONE_EXIT=4
+LIVE_PACKET_GENERATION_RECEIPT_FIELDS=ABSENT
+LIVE_PACKET_VALIDATOR_EXECUTION=NOT_TESTED
+ANCHOR_AND_HASH_AUTHENTICATION=NOT_ATTESTED
+SOURCE_UID994_WRITABLE=YES
+OUTPUT_UID994_WRITABLE=YES
+ROOTLESS_HANDOFF=DESIGN_ONLY
+PRODUCTION_MUTATIONS=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4Q_TRUSTED_ANCHOR_AND_MONOTONIC_RECEIPT_DESIGN
+```
