@@ -61,7 +61,7 @@ def _path(path: Path, *, include_acl: bool = True) -> dict[str, Any]:
         "path": str(path), "available": True, "owner_uid": item.st_uid,
         "mode": oct(mode), "symlink": stat.S_ISLNK(item.st_mode),
         "auditor_writable": os.access(path, os.W_OK),
-        "group_other_write_mode": bool(mode & 0o022),
+        "group_other_write_mode": bool(mode & 0o022) and not stat.S_ISLNK(item.st_mode),
     }
     if out["symlink"]:
         out["resolved_path"] = str(path.resolve(strict=False))
