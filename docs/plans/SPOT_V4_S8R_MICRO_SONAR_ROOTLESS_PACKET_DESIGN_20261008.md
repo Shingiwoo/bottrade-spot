@@ -450,8 +450,8 @@ Use the immutable exact commit SHA recorded in the active handoff when this sess
 ```bash
 # Entire block runs in a CHILD shell. Errors will not close the SSH session.
 bash <<'S8R4X_REVIEWED_TEST'
-COMMIT=dc98c22a5298628c01c7c849953f8825fc217e29
-EXPECTED=16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e
+COMMIT=b4f5b091a73bda2dd623417e4be2f2c925cd9c26
+EXPECTED=33072396969e90bddbaa43f37034f9dbf5c799c28945d0dce0e28ae8b7101d6c
 
 WORK=$(mktemp -d /tmp/s8r4x-reviewed.XXXXXXXX)
 if [ -z "$WORK" ]; then echo "ERROR: cannot create private staging"; exit 1; fi
@@ -531,4 +531,28 @@ ROOT_TWO_UID_TEST=NOT_RUN
 INTERACTIVE_SSH_ABORT_AVOIDED=CHILD_BASH_NO_SET_E
 PR988=DRAFT
 S8R5=BLOCKED_NO_DEPLOY
+```
+
+## S8R-4X Plan 3 — Root-test fixture watchdog and verified raw Git hash (2026-10-08)
+
+**Status:** REVIEWED GIT-ONLY / OPERATOR ROOT EXECUTION STILL PENDING. Hardened the root-only two-UID test harness *before* suggesting it be executed. This session does not authorize a root action, production service restart, ACL change, or runtime deployment.
+
+- `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py` Git blob `29eeddf3804608e980922df35e32624b83b43407`. Each forked UID test child has an explicit **5-second monotonic watchdog**. Parent polls `waitpid(WNOHANG)`, kills a non-terminating child with SIGKILL, reaps it and returns `CHILD_TIMEOUT` instead of hanging the reviewed operator root session. Fork allocation errors return `CHILD_FORK_FAILED`, no implicit PASS.
+- `tests/test_spot_v4_s8_two_uid_dac_disposable_fixture_v1.py` Git blob `93251680946b957b03de49be62ac9790d1b25e0e`. Added tests for timed-out child cleanup, mocked child IPC, fork setup failure, timeout bound, and persistent root-only execution gate. All **25/25 stdlib unittest PASS on nonroot SentinelX VPS**, initial 20 regressions preserved. Nonroot `--preflight` succeeds; nonroot `--execute-root-fixture` **exit 4 BLOCKED_PREFLIGHT**.
+- Critical previous error avoided: **never hash a connector heredoc copy**. Exact GitHub API raw source at pinned **`b4f5b091a73bda2dd623417e4be2f2c925cd9c26`** has size **10,897 bytes**, Git blob `29eeddf3804608e980922df35e32624b83b43407`, verified SHA256 `33072396969e90bddbaa43f37034f9dbf5c799c28945d0dce0e28ae8b7101d6c`. The operator command above now pins that exact commit and checksum (not the stale prior 9,930-byte version).
+- The operator command **does not include `set -e`**. It runs in a child Bash heredoc; every download/decode/hash/install/preflight/test step uses explicit guarded exit. A failing step terminates only the child Bash, not the interactive SSH session. Do not disable checksum enforcement or run root directly from mutable checked-out worktree.
+- The reviewed script is a temporary DAC probe; **successful eight-operation denial does not attest Binance credentials or BE Unix socket unreachability**, exact immutable trading source or a production independent checkpoint.
+- Actual root run **NOT PERFORMED**. In line with operator preference, privileged execution remains a command for the user, not for the assistant or SentinelX.
+
+```text
+SESSION=S8R4X_PLAN3_WATCHDOG_AND_HASH
+STDLIB_TESTS=25_PASS_0_FAIL
+NONROOT_PRECHECK=PASS
+ROOT_REQUIRED_NONROOT=BLOCKED_PREFLIGHT_EXIT4
+RAW_GITHUB_SOURCE_SHA256=33072396969e90bddbaa43f37034f9dbf5c799c28945d0dce0e28ae8b7101d6c
+PINNED_CODE_COMMIT=b4f5b091a73bda2dd623417e4be2f2c925cd9c26
+REAL_CROSS_UID_PROOF=NOT_RUN
+RUNTIME_MUTATIONS=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=USER_OPERATOR_ROOT_TEST_RECEIPT
 ```
