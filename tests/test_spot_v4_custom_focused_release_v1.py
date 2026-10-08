@@ -29,6 +29,9 @@ def test_root_release_helper_has_explicit_guard_and_valid_bash():
             assert gate not in data
         else:
             assert gate in data
+    assert "archive --format=tar" in data
+    assert "unrelated live/source drift" in data
+    assert "cp -a" not in data
     assert "crontab" not in data
     assert "bottrade-execute" not in data
     assert "LIVE_ORDER" not in data or "LIVE_ORDER_MUTATION=false" not in data
