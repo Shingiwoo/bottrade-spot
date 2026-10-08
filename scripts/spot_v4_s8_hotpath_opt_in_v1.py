@@ -106,3 +106,42 @@ def reject_legacy_executable(
         raise PathContractError("legacy mutable interpreter prohibited")
     # An external Python venv is not declared trusted just because it isn't
     # inside the old runtime: separate interpreter/site-packages ACL required.
+
+
+# Only used when a S8 candidate release is explicitly selected.
+# Do not carry Python/import/linker startup injection into child processes.
+_CANDIDATE_DENIED_ENV = frozenset({
+    "LD_PRELOAD", "LD_LIBRARY_PATH", "LD_AUDIT", "LD_DEBUG",
+    "BASH_ENV", "ENV", "GCONV_PATH",
+})
+
+
+def candidate_child_environment(
+    selected: Mapping[str, object], inherited: Mapping[str, str],
+    *, external_code_root: Path | None = None,
+) -> dict[str, str]:
+    """Return a proposed scrubbed child env; never starts a subprocess.
+
+    External Micro Sonar uses its own separately pinned worktree; supplying
+    external_code_root is a separate provenance obligation, not a pass.
+    The parent must separately audit the interpreter, hooks, site-packages,
+    shared libraries and the target script before any candidate activation.
+    """
+    if not selected.get("enabled"):
+        raise PathContractError("candidate child env requires explicit opt-in")
+    code = Path(selected["code_root"])
+    target = code if external_code_root is None else Path(external_code_root)
+    if not target.is_absolute() or ".." in target.parts or not target.is_dir():
+        raise PathContractError("child import root must be an existing absolute directory")
+    if target.resolve(strict=False).is_relative_to(
+        Path(selected["runtime_root"]).resolve(strict=False)
+    ):
+        raise PathContractError("mutable runtime may not be a child import root")
+    result = {
+        k: v for k, v in inherited.items()
+        if not k.startswith("PYTHON") and k not in _CANDIDATE_DENIED_ENV
+    }
+    result["PYTHONPATH"] = str(target)
+    result["PYTHONNOUSERSITE"] = "1"
+    result["PYTHONDONTWRITEBYTECODE"] = "1"
+    return result
