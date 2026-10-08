@@ -14,6 +14,7 @@ from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     publish_weekly_source_packet,
 )
 from screener_v33.spot_v4.macro_fred_daily_cache_v1 import load_fred_m9b_historical_records
+from screener_v33.spot_v4.macro_fred_daily_momentum_v1 import summarize_fred_daily_history
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STATE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1")
@@ -124,6 +125,7 @@ def main() -> int:
                 **dict(item["data"]),
                 "source_snapshot_sha256":fred_audit["source_snapshot_sha256"],
                 "source_cache_as_of_utc":fred_audit["source_as_of_utc"],
+                "historical_momentum":summarize_fred_daily_history(sid,item["data"]),
             }
             historical_rows[sid]=item
     else:
@@ -161,6 +163,8 @@ def main() -> int:
                     "freshness":item["freshness"],
                     "source_id":item["source_id"],
                     "observation_date":item["data"].get("latest_observation_date"),
+                    "change_5_obs_direction":item["data"]["historical_momentum"]["windows"]["5"]["direction"],
+                    "change_5_obs":item["data"]["historical_momentum"]["windows"]["5"]["change"],
                 } for key,item in packet["historical_macro_series"].items()
             },
             "m9b_gate_status":packet["completeness"]["gate_status"],
