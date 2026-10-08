@@ -440,3 +440,52 @@ IMMUTABLE_RELEASE_INSTALL=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4N_PLAN3_INTERPRETER_DEPENDENCY_AND_ROOTLESS_OUTPUT_DESIGN
 ```
+
+
+## 12. S8R-4N Plan 3 — Interpreter/dependency source trust and rootless protocol checkpoint
+
+**Date:** 2026-10-08; read-only SentinelX UID994 inspection. **Status:** Git-only test/design, no production deploy. This continuation was based on PR #988 DRAFT latest branch and canonical handoff v2.7; root service units were parsed as text without opening the `EnvironmentFile` contents.
+
+### Confirmed actual environment
+
+| Evidence | Observed |
+|---|---|
+| Both root service `ExecStart` interpreter | `/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python` |
+| Resolved interpreter | `/usr/bin/python3.14` |
+| `pyvenv.cfg` | Python 3.14.4; `include-system-site-packages=false` |
+| venv and selected path owner | root-owned, no nonroot effective writes for UID994 |
+| recursive site-packages entries (bounded) | 7,406 of 7,406 scanned |
+| site `.pth`, `.egg-link`, `sitecustomize`/startup hooks | 0 observed |
+| site symlinks | 0 observed |
+| site files/dirs writable by UID994 | 0 observed |
+| Environment file contents | not read; root service environment unverified |
+| Full dependency/system library hash + other-UID ACL | NOT ATTESTED |
+
+A **false positive was corrected** in the first auditor iteration: `venv/bin/python` is a legitimate symlink with POSIX symlink mode `0777`, which does **not** imply writable target/inode. The fix excludes symlink mode bits when evaluating file writes, while preserving symlink-target and ancestor replacement checks. Post-fix real VPS audit no longer reports `TRUSTED_PATH_NONROOT_WRITE_POSSIBLE`. This does **not** mean a root-trust pass; the Micro Sonar external worktree from Plans 1/2 remains demonstrably UID994-writable.
+
+**New Git-only auditor:** `scripts/spot_v4_s8_python_dependency_provenance_readonly_v1.py`. It parses both unit files and `pyvenv.cfg` without sourcing envs; reads selected ACL, uses bounded recursive site tree inventory and metadata, does not import app modules, start observer, modify state or authorize deployment. **Tests:** `tests/test_spot_v4_s8_python_dependency_provenance_readonly_v1.py` — **15/15 stdlib unittest PASS**, exact reviewed Git blobs staged to temporary VPS workspace, auto-cleaned, real auditor CLI exit 4 as required. No dependencies installed.
+
+**Proposed rootless future contract:** `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`. Treat Micro Sonar output as untrusted data, never root executable source. Candidate dedicated nonroot producer, separate bounded research spool, safe validated read-only consumer and no order/READY/PAPER authority; isolated negative-control packet validation precedes any service install. Recommended row count, size and freshness values in design are **proposed limits, not production-tested acceptance**.
+
+Remaining unproven: complete interpreter/system shared library binary hashes, dependency wheel hashes, other principals' effective ACL, service environment content/security without disclosing secrets, immutable external Micro Sonar source mirror (or rootless equivalent), safe fd-based output handoff, and separate order reachability attestation. No root command is currently required because no permission or runtime modification is requested.
+
+```text
+SESSION_ID=S8R-4N_PLAN3
+VPS_AUDITOR_UID=994
+BOTH_ROOT_SERVICES_VENV_PYTHON_MATCH=YES
+RESOLVED_PYTHON=/usr/bin/python3.14
+VENV_SYSTEM_SITE_PACKAGES=FALSE
+SITE_FILES_INVENTORIED=7406_COMPLETE
+SITE_PTH_EGGLINK_STARTUP_HOOKS=0_OBSERVED
+SITE_UID994_WRITABLE=0_OBSERVED
+SYMLINK_MODE_FALSE_POSITIVE=CORRECTED
+GENUINE_STDLIB_UNITTEST=15_PASS_0_FAIL
+REAL_AUDITOR_EXIT=4
+DEPENDENCY_FULL_ROOT_TRUST=NOT_ATTESTED
+MICRO_SONAR_SOURCE_WRITE_BLOCKER=STILL_PRESENT
+ROOTLESS_DESIGN=GIT_ONLY
+PRODUCTION_RUNTIME_MUTATION=NO
+NO_ROOT_COMMAND_REQUIRED=YES
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4O_ROOTLESS_PACKET_VALIDATION_SYNTHETIC_ONLY
+```
