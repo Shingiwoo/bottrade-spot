@@ -41,6 +41,29 @@ def _parse_timestamp(raw: Any) -> datetime | None:
     return value.astimezone(UTC)
 
 
+
+def _uncovered_cause(row: Mapping[str, Any]) -> str:
+    """Attribute an uncovered FAST decision without silently promoting WAIT."""
+    reasons = {str(x).upper() for x in (
+        (row.get("gate_reason_codes") or [])
+        + (row.get("pending_reason_codes") or [])
+    )}
+    if "FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN" in reasons:
+        return "OLD_READY_NEW_EPISODE_FRESH_PLAN_REQUIRED"
+    if any("STALE" in x or "FROM_FUTURE" in x for x in reasons):
+        return "STALE_DECISION_OR_SNAPSHOT"
+    if any("MISMATCH" in x or "IDENTITY" in x for x in reasons):
+        return "EXACT_LINEAGE_MISMATCH"
+    if "SONAR_DECISION_MISSING" in reasons:
+        return "TRUE_MISSING_DECISION"
+    if reasons.intersection({"PENDING", "ALLOCATION_DEFERRED", "SONAR_DECISION_ALLOCATION_DEFERRED"}) or any(
+        "PENDING" in x or "DEFERRED" in x or "ALLOCATION" in x for x in reasons
+    ):
+        return "PENDING_OR_ALLOCATION_GAP"
+    return "UNCLASSIFIED_UNCOVERED"
+
+
+
 def inspect(runtime_root: Path, now: datetime | None = None) -> dict[str, Any]:
     # Import only the pure evaluators, never the Signal Dev CLI runner.
     from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (
@@ -129,16 +152,31 @@ def inspect(runtime_root: Path, now: datetime | None = None) -> dict[str, Any]:
     strength_fresh = strength_age is not None and -5 <= strength_age <= 120
     decision_fresh = decision_age is not None and -5 <= decision_age <= 120
 
+    # A stale/future upstream snapshot cannot support a *current* coverage FAIL
+    # or PASS; evaluate source provenance before using dynamic denominators.
     if not valid_feed or feed_errors or invalid_rows:
         verdict = "FAIL_CONTRACT"
-    elif missing or (denominator > 0 and covered != denominator):
-        verdict = "FAIL_ACTIVE_DECISION_COVERAGE"
     elif not strength_fresh or not decision_fresh:
         verdict = "INCONCLUSIVE_STALE_INPUT"
     elif denominator == 0:
         verdict = "INCONCLUSIVE_NO_ACTIVE_FAST_READY"
+    elif (denominator < 0 or covered < 0 or covered > denominator
+          or missing < 0 or missing > denominator):
+        verdict = "FAIL_COVERAGE_COUNTS_INCONSISTENT"
+    elif missing or covered != denominator:
+        verdict = "FAIL_ACTIVE_DECISION_COVERAGE"
     else:
         verdict = "PASS_COVERAGE_ONLY"
+
+    uncovered = [
+        row for row in lifecycle.get("rows") or []
+        if row.get("active_coverage_denominator")
+        and not row.get("decision_covered")
+    ]
+    uncovered_cause_counts: dict[str, int] = {}
+    for row in uncovered:
+        cause = _uncovered_cause(row)
+        uncovered_cause_counts[cause] = uncovered_cause_counts.get(cause, 0) + 1
 
     return {
         "model": "SPOT_V4_S8_READONLY_FAST_ADMISSION_PROBE_V1",
@@ -165,6 +203,7 @@ def inspect(runtime_root: Path, now: datetime | None = None) -> dict[str, Any]:
             if row.get("active_coverage_denominator")
             and not row.get("decision_covered")
         }),
+        "uncovered_cause_counts": dict(sorted(uncovered_cause_counts.items())),
         "uncovered_details": [
             {
                 "symbol": row.get("symbol"),
@@ -172,11 +211,12 @@ def inspect(runtime_root: Path, now: datetime | None = None) -> dict[str, Any]:
                 "decision_id": row.get("decision_id"),
                 "reason_codes": row.get("gate_reason_codes") or [],
                 "pending_reasons": row.get("pending_reason_codes") or [],
+                "primary_cause": _uncovered_cause(row),
             }
-            for row in lifecycle.get("rows") or []
-            if row.get("active_coverage_denominator")
-            and not row.get("decision_covered")
+            for row in uncovered
         ][:25],
+        "natural_request_consumption": "NOT_EVALUATED",
+        "production_acceptance": "BLOCKED_NOT_EVALUATED",
         "contract_errors": feed_errors,
         "invalid_ready_rows": invalid_rows[:25],
         "verdict": verdict,
@@ -205,11 +245,13 @@ def main() -> int:
             "deployment_acceptance": "NOT_EVALUATED",
         }
     print(json.dumps(report, indent=2, sort_keys=True, default=str))
-    return 0 if report["verdict"] in (
-        "PASS_COVERAGE_ONLY",
-        "INCONCLUSIVE_NO_ACTIVE_FAST_READY",
-        "INCONCLUSIVE_STALE_INPUT",
-    ) else 2
+    # Exit 0 means read-only coverage check completed, NOT deploy approval.
+    # Inconclusive must never signal success to callers using shell exit status.
+    if report["verdict"] == "PASS_COVERAGE_ONLY":
+        return 0
+    if report["verdict"].startswith("INCONCLUSIVE_"):
+        return 3
+    return 2
 
 
 if __name__ == "__main__":
