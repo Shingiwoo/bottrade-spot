@@ -648,3 +648,53 @@ NEXT_SAFE_SESSION=S8R-4E_OPERATOR_CORRECTED_ROOT_RECEIPT_AND_PREDEPLOY_REVIEW
 ```
 
 **S8R-5 remains forbidden** without independent verified safe runtime env, operator approval, reviewed PR/merge, exact-source deployment/backup receipts and natural actionable causality. Prior S8 cutover remains `S8_CUTOVER_BLOCKED`.
+
+
+### S8R-4E checkpoint — 2026-10-08 05:30 UTC
+
+**Operator root receipt received:** `2026-10-08T05:29:51.232891Z`, corrected S8R-4D attester ran read-only as root. It counted one Unified BS EnvironmentFile and two Signal Dev EnvironmentFiles, all existing files readable; `PYTHONPATH=MATCH` for both. Signal Dev's four actual `SPOT_V4_FAST_*` settings `MATCH`. For both units `PAPER_TRADING`, `LIVE_TRADING`, `BLOCK_LIVE_ORDER` were **`NOT_DECLARED`**, not present with a conflicting unsafe value. `verdict=BLOCKED_UNVERIFIED_SERVICE_ENVIRONMENT` was an appropriate outcome under the old **overbroad** audit contract, NOT evidence that real LIVE orders had become enabled. No secrets were supplied and the user did not request changing root configuration.
+
+**S8R-4E read-only source investigation:** Actual systemd ExecStart:
+- `spot-v4-unified-bs-v1.service` → `app/scripts/spot_v4_strategy_matrix_shadow_v1.py --app-root ...`;
+- `spot-v4-canonical-signal-dev-paper-v1.service` → `app/scripts/spot_v4_canonical_signal_dev_paper_v1.py --telegram-mode live`.
+
+Neither selected entrypoint's reviewed source reads `PAPER_TRADING`, `LIVE_TRADING`, or `BLOCK_LIVE_ORDER` directly. Controlled source audit using exact merged PR #942 plus readable rolled-back runtime corroborated it. In contrast, `spot_v4_bs_pure_discovery_refresh_v1.py` and `spot_v4_discovery_cycle_rc1.py` explicitly set child-process `LIVE_TRADING=false`, `BLOCK_LIVE_ORDER=true` before discovery subprocess calls. The `--telegram-mode live` flag enables Telegram message send/edit via `https://api.telegram.org`; it is not a Binance LIVE-order switch. This is **limited source-path inspection, NOT exhaustive transitive import/dependency/network/order-capability attestation**. Other Binance account intelligence code paths exist elsewhere in the repository and must be audited independently. Official Spot TRADE new order `POST /api/v3/order` is signed; see https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/trade. No Binance order API requests were made. systemd ordered EnvironmentFile overrides documented at https://github.com/systemd/systemd/blob/main/man/systemd.exec.xml.
+
+**Confirmed false blocking assumption:** The previous root attester imposed generic deployment-wrapper variables on these two selected systemd entrypoints **even though they are not directly consumed here**, causing perpetual FAIL when their actual relevant flags were already matching. **Do not fix this by adding decorative or potentially dangerous root `.env` settings**. Keep LIVE-order safety a separate explicit blocker.
+
+**Narrow Git changes in draft PR #988:**
+
+- `scripts/spot_v4_s8_root_env_attestation_readonly_v1.py`: scope EXPECT to per-service **actually relevant** declared environment: Unified BS `PYTHONPATH`; Signal Dev `PYTHONPATH` plus the four `SPOT_V4_FAST_*` flags. Original `SAFE` and `SIGNAL` legacy strict test fixtures retained. Report includes `legacy_wrapper_flags_not_entrypoint_requirements`, `environment_attestation_scope=SELECTED_SERVICE_ENTRYPOINT_DECLARATIONS_ONLY`, `downstream_subprocess_order_capability=NOT_ATTESTED`, `exchange_live_order_capability=NOT_ATTESTED`; fully matched key declarations result only in `DECLARED_ENTRYPOINT_ENV_MATCH_NOT_RUNTIME_OR_ORDER_ACCEPTANCE`, **NEVER production acceptance**. Always exit code **4**. Script change commit `78d8c6fb37a3d4c0eaeaa5d1fb136b119424bcc8`; new regression tests commit `0cb64f1498a1c84df36ad35b49641a63e918f4a5`.
+- `scripts/spot_v4_s8_exact_sha_preflight_readonly_v1.py`: removed three irrelevant legacy flags from the aggregate **non-authoritative** env hint and renamed its corresponding blocker `ENTRYPOINT_ENV_AGGREGATE_HINT_INCOMPLETE`. Explicit `live_order_capability=NOT_ATTESTED`; per-service root attestation remains mandatory. **Always** `BLOCKED_NO_DEPLOY`, independent of environment checks, and cannot authorize a deployment. Commit `2de72269f02efc489a415e431418fad9a46014d2`.
+- `tests/test_spot_v4_s8_exact_sha_preflight_readonly_v1.py`: replace obsolete assertions on nonexistent hint keys, add fail-closed non-deploy proof even under simulated all-green hints. Commit `bf080be82ade1ed24d27928e839a63ce024d8169`.
+
+**Regression verification:** exact PR #988 source/test blobs copied into ephemeral `/tmp` on SentinelX and run under genuine isolated `pytest`, no host packages changed. Initial check **23 PASS / 2 FAIL**, both failures obsolete test assertions for removed legacy hint keys; resolved in test update. **Final two suites: 26/26 PASS, 0 FAIL** at `2026-10-08T05:35:25Z`. Real-host read-only preflight still `BLOCKED_NO_DEPLOY`, **0/10** exact #942 controlled-component parity on intentionally rolled-back runtime, no natural bridge request. Default Python/production environment untouched. No root env files written, no service action, no PAPER/Telegram/BE/LIVE behavior changed.
+
+**Next operator-only attestation (read-only, no secrets):** after reviewing the newly scoped source, use this exact pinned Git commit (includes updated script) and share only the output JSON:
+
+```bash
+set -o pipefail
+git -C /home/bottrade-spot-sync fetch origin fix/spot-v4-s8-readonly-acceptance-v1
+git -C /home/bottrade-spot-sync show bf080be82ade1ed24d27928e839a63ce024d8169:scripts/spot_v4_s8_root_env_attestation_readonly_v1.py | sudo /usr/bin/python3 -
+```
+
+Expected program **exit code 4** and `deployment_acceptance=NOT_AUTHORIZED` even if all selected unit key checks now `MATCH`; no CLI return may be interpreted as cutover approval.
+
+```text
+SESSION_ID=S8R-4E
+SESSION_START_UTC=2026-10-08T05:30:40Z
+OPERATOR_ROOT_RECEIPT=ACTUAL_FAST_FLAGS_MATCH_LEGACY_GENERIC_FLAGS_NOT_DECLARED
+ROOT_CONFIG_MUTATION=NO
+ATTTESTATION_CONTRACT=SELECTED_SERVICE_ENTRYPOINT_ONLY
+ORDER_CAPABILITY=NOT_ATTESTED
+PR988_REGRESSION_ISOLATED_PYTEST=26_PASS_0_FAIL_FINAL
+ORIGINAL_942_REGRESSION=203_PASS_0_FAIL_PRIOR_S8R4C
+PR988_DRAFT=YES
+NATURAL_ACTIONABLE_REQUEST_TO_GENERATION=NOT_PROVEN
+RUNTIME_DEPLOY=NO
+PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4F_ROOT_RECHECK_AND_TRANSITIVE_ORDER_BOUNDARY_REVIEW
+```
+
+**S8R-5 is still BLOCKED** pending review/merge, exact-SHA deployment+rollback plan, operator root config receipt, *transitive* exchange-order capability audit and positive natural request→Generation→PAPER acceptance. This scoped safety classification is a diagnostic correction only and is not a claim of order-path proof.
