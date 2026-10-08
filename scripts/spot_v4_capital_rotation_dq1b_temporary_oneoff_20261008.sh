@@ -27,8 +27,8 @@ if [ "$MODE" = "--preview" ]; then
     fi
 elif [ "$MODE" = "--execute" ]; then
     if { [ "$#" -ne 5 ] && [ "$#" -ne 6 ]; } || \
-       [ "\${2:-}" != "--ack-research-writes" ] || \
-       [ "\${3:-}" != "--ack-temporary-load-exception" ]; then
+       [ "${2:-}" != "--ack-research-writes" ] || \
+       [ "${3:-}" != "--ack-temporary-load-exception" ]; then
         echo "EXECUTION_REFUSED_EXPLICIT_DUAL_ACK_REQUIRED" >&2; exit 65
     fi
     SYMBOL=$4
@@ -90,60 +90,60 @@ if [ "$WAIT_FOR_SAFE" = YES ]; then
     echo "BOUNDED_WAIT_MODE=YES; WAIT_LIMIT_SECONDS=$MAX_WAIT_SECONDS; INTERVAL_SECONDS=$WAIT_INTERVAL_SECONDS"
 fi
 while :; do
-    attempt_count=$((attempt_count + 1))
-    if [ "$(date -u +%F)" != "$EXPECTED_UTC_DATE" ]; then
-        echo "FINAL_STATUS=TEMP_EXCEPTION_EXPIRED; ARCHIVE_WRITES=NO"
-        exit 76
-    fi
-    preview_status=0
-    preview=$("$PY" "$wrapper" --symbols "$SYMBOL" \
-        --expected-last-date "$EXPECTED_CUTOFF" --temporary-load-exception) || preview_status=$?
-    if [ "$WAIT_FOR_SAFE" = NO ]; then printf '%s\n' "$preview"; fi
-    validation_status=0
-    printf '%s\n' "$preview" | python3 -c '
-    import json,sys
-    raw=sys.stdin.read()
-    try:
-        j=json.loads(raw.split("\nDRY_RUN=",1)[0])
-    except (ValueError,TypeError):
-        print("FINAL_STATUS=BLOCKED_PREVIEW_INVALID");sys.exit(30)
-    if "\nDRY_RUN=YES; NO_NETWORK=YES; NO_WRITES=YES" not in raw:
-        print("FINAL_STATUS=BLOCKED_PREVIEW_TRAILER");sys.exit(30)
-    if j.get("target_last_closed_date") != "2026-10-07" or j.get("required_existing_cutoff_date") != "2026-10-05":
-        print("FINAL_STATUS=BLOCKED_D1_SCOPE");sys.exit(31)
-    if len(j.get("symbols",[])) != 1 or j["symbols"][0].get("symbol") not in ("BTCUSDT","ETHUSDT","ONEUSDT","LSKUSDT"):
-        print("FINAL_STATUS=BLOCKED_SYMBOL_SCOPE");sys.exit(31)
-    if j.get("eligible_to_execute") is not True:
-        print("FINAL_STATUS=WAIT_DATA");sys.exit(32)
-    g=j.get("temporary_capacity")
-    if not isinstance(g,dict) or g.get("passed") is not True:
-        print("FINAL_STATUS=WAIT_TEMP_CAPACITY")
-        print("REASONS="+",".join(g.get("reasons",["CAPACITY_UNKNOWN"])) if isinstance(g,dict) else "REASONS=CAPACITY_UNKNOWN")
-        print("ARCHIVE_WRITES=NO")
-        sys.exit(33)
-    print("MICROBATCH_CAPACITY_EXCEPTION_PREFLIGHT_PASS=YES")
-    print("CANONICAL_LOAD1_1_5_LIMIT_UNCHANGED=YES")
-    ' || validation_status=$?
-    if [ "$preview_status" -eq 0 ] && [ "$validation_status" -eq 0 ]; then
-        printf '%s\n' "$preview"
-        break
-    fi
-    if [ "$WAIT_FOR_SAFE" != YES ] || [ "$preview_status" -ne 0 ] ||
-       [ "$validation_status" -ne 33 ]; then
-        echo "ARCHIVE_WRITES=NO"; exit 71
-    fi
-    elapsed=$(( $(date +%s) - wait_started ))
-    if [ "$elapsed" -ge "$MAX_WAIT_SECONDS" ]; then
-        echo "FINAL_STATUS=WAIT_WINDOW_TIMEOUT"
-        echo "WAIT_SECONDS=$elapsed; ARCHIVE_WRITES=NO; PRODUCER_RUNS=0"
-        exit 75
-    fi
-    if [ "$(date -u +%F)" != "$EXPECTED_UTC_DATE" ]; then
-        echo "FINAL_STATUS=TEMP_EXCEPTION_EXPIRED; ARCHIVE_WRITES=NO"
-        exit 76
-    fi
-    echo "WAIT_FOR_SAFE_ELAPSED_SECONDS=$elapsed; NEXT_READ_ONLY_CHECK_SECONDS=$WAIT_INTERVAL_SECONDS; ARCHIVE_WRITES=NO" >&2
-    sleep "$WAIT_INTERVAL_SECONDS"
+attempt_count=$((attempt_count + 1))
+if [ "$(date -u +%F)" != "$EXPECTED_UTC_DATE" ]; then
+    echo "FINAL_STATUS=TEMP_EXCEPTION_EXPIRED; ARCHIVE_WRITES=NO"
+    exit 76
+fi
+preview_status=0
+preview=$("$PY" "$wrapper" --symbols "$SYMBOL" \
+    --expected-last-date "$EXPECTED_CUTOFF" --temporary-load-exception) || preview_status=$?
+if [ "$WAIT_FOR_SAFE" = NO ]; then printf '%s\n' "$preview"; fi
+validation_status=0
+printf '%s\n' "$preview" | python3 -c '
+import json,sys
+raw=sys.stdin.read()
+try:
+    j=json.loads(raw.split("\nDRY_RUN=",1)[0])
+except (ValueError,TypeError):
+    print("FINAL_STATUS=BLOCKED_PREVIEW_INVALID");sys.exit(30)
+if "\nDRY_RUN=YES; NO_NETWORK=YES; NO_WRITES=YES" not in raw:
+    print("FINAL_STATUS=BLOCKED_PREVIEW_TRAILER");sys.exit(30)
+if j.get("target_last_closed_date") != "2026-10-07" or j.get("required_existing_cutoff_date") != "2026-10-05":
+    print("FINAL_STATUS=BLOCKED_D1_SCOPE");sys.exit(31)
+if len(j.get("symbols",[])) != 1 or j["symbols"][0].get("symbol") not in ("BTCUSDT","ETHUSDT","ONEUSDT","LSKUSDT"):
+    print("FINAL_STATUS=BLOCKED_SYMBOL_SCOPE");sys.exit(31)
+if j.get("eligible_to_execute") is not True:
+    print("FINAL_STATUS=WAIT_DATA");sys.exit(32)
+g=j.get("temporary_capacity")
+if not isinstance(g,dict) or g.get("passed") is not True:
+    print("FINAL_STATUS=WAIT_TEMP_CAPACITY")
+    print("REASONS="+",".join(g.get("reasons",["CAPACITY_UNKNOWN"])) if isinstance(g,dict) else "REASONS=CAPACITY_UNKNOWN")
+    print("ARCHIVE_WRITES=NO")
+    sys.exit(33)
+print("MICROBATCH_CAPACITY_EXCEPTION_PREFLIGHT_PASS=YES")
+print("CANONICAL_LOAD1_1_5_LIMIT_UNCHANGED=YES")
+' || validation_status=$?
+if [ "$preview_status" -eq 0 ] && [ "$validation_status" -eq 0 ]; then
+    printf '%s\n' "$preview"
+    break
+fi
+if [ "$WAIT_FOR_SAFE" != YES ] || [ "$preview_status" -ne 0 ] ||
+   [ "$validation_status" -ne 33 ]; then
+    echo "ARCHIVE_WRITES=NO"; exit 71
+fi
+elapsed=$(( $(date +%s) - wait_started ))
+if [ "$elapsed" -ge "$MAX_WAIT_SECONDS" ]; then
+    echo "FINAL_STATUS=WAIT_WINDOW_TIMEOUT"
+    echo "WAIT_SECONDS=$elapsed; ARCHIVE_WRITES=NO; PRODUCER_RUNS=0"
+    exit 75
+fi
+if [ "$(date -u +%F)" != "$EXPECTED_UTC_DATE" ]; then
+    echo "FINAL_STATUS=TEMP_EXCEPTION_EXPIRED; ARCHIVE_WRITES=NO"
+    exit 76
+fi
+echo "WAIT_FOR_SAFE_ELAPSED_SECONDS=$elapsed; NEXT_READ_ONLY_CHECK_SECONDS=$WAIT_INTERVAL_SECONDS; ARCHIVE_WRITES=NO" >&2
+sleep "$WAIT_INTERVAL_SECONDS"
 
 done
 
