@@ -591,3 +591,39 @@ exact source overlay
 
 No further root cutover should be attempted from the blocked script.
 
+
+
+## S8 validator redesign checkpoint — 2026-10-09 (read-only source stage)
+
+**Scope:** replace the unsafe validation action; preserve all trading decisions.
+The old root cutover script at /mnt/spot/ext/tmp/spot_v4_sonar_bridge_s8_cutover_0e964f82.sh remains **blocked (exit 88)**. Do not remove its hard stop or run the obsolete controlled Signal Dev PAPER writer.
+
+### Implementation in this branch
+
+- scripts/spot_v4_sonar_bridge_s8_readonly_acceptance_v1.py
+- tests/test_spot_v4_sonar_bridge_s8_readonly_acceptance_v1.py
+
+The new tool consumes saved READY, PAPER, Sonar, FAST Strength, and optional request/generation snapshots. It calls pure evaluate_fast_admission with explicitly enforced PAPER_ENFORCE, required Sonar actionability, 120-second freshness and fail-closed missing-decision policy. It does **not** invoke Signal Dev run_cycle, create signals, send Telegram, fetch Binance data, change timers, or write the PAPER/READY ledger. It verifies pre/post SHA-256 for PAPER admission and FAST event logs and Telegram messages; concurrent changes fail acceptance.
+
+Explicit WAIT outcomes include WAIT_BRIDGE_NOT_DEPLOYED, WAIT_FRESH_SONAR_STRENGTH_SNAPSHOT, WAIT_CURRENT_DECISION_COVERAGE, WAIT_NATURAL_GENERATION_CONSUMPTION, and WAIT_NATURAL_ACTIONABLE_EVIDENCE. Quality WAIT does not become an approved PAPER trade. WAIT and FAIL return nonzero.
+
+### Verified stage evidence
+
+- Isolated staging directory: /mnt/spot/ext/tmp/sonar_s8_readonly_acceptance_20261009.
+- Python compilation: PASS.
+- Ten isolated test functions with assertions: 10 PASS / 0 FAIL, using the active Python interpreter directly because that Spot venv has no pytest.
+- Production read-only dry run: WAIT as expected before PR #942 deployment. Snapshot showed 9 active FAST READY candidates, 7 covered decisions, 2 currently missing decisions. No PAPER cycle was invoked.
+- Git implementation: BRANCH ONLY, NOT MERGED, NOT DEPLOYED.
+- Runtime PR #942 Sonar bridge: NOT DEPLOYED. Active Unified BS/Signal Dev scheduling unchanged.
+- No entry threshold/target/Strategy/Profile/BE/LIVE-order change.
+
+### Next bounded session (requires a NEW root cutover procedure)
+
+1. Review/merge validator and recheck exact main and PR #942 blob compatibility.
+2. Write and review a new root operator cutover script; never reuse/unblock the old exit-88 script.
+3. Under root-owned safety and quiescence gates, stage exact Git SHA, back up affected runtime state, overlay only PR #942 target modules, prove 10/10 SHA parity, then resume the existing natural systemd timers. **Do not manually run the PAPER writer to validate.**
+4. Observe natural Unified/Signal Dev cycles. Run the read-only validator on frozen data, verify exact Sonar request-to-generation identity and READY-to-PAPER gate, and confirm no duplicate READY, corrupted PAPER/Telegram, or LIVE mutation.
+5. Report WAIT_NATURAL_ACTIONABLE_EVIDENCE when no natural actionable decision exists; do not claim successful PAPER conversion. Roll back upon safety, source parity or owner failure.
+
+Final checkpoint: SOURCE_READONLY_VALIDATOR_IMPLEMENTED_TESTED.
+Runtime checkpoint: NOT_DEPLOYED_PR942_S8_BLOCKED.
