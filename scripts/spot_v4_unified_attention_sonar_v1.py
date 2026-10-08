@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from screener_v33.spot_v4.independent_leader_cycle_shadow_v2 import (
+    cycle as independent_leader_cycle,
+)
+
 from screener_v33.spot_v4.unified_attention_sonar_v1 import (
     MODEL,
     build_snapshot,
@@ -109,6 +113,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--fresh-rotation-latest", type=Path)
     p.add_argument("--micro-sonar-latest", type=Path)
     p.add_argument("--audit-output", type=Path)
+    p.add_argument("--independent-leader-shadow-root", type=Path)
+    p.add_argument("--unified-market-context-latest", type=Path)
+    p.add_argument("--disable-independent-leader-shadow", action="store_true")
     return p
 
 
@@ -212,6 +219,34 @@ def main() -> int:
     }
     if args.audit_output:
         atomic_json(args.audit_output, audit)
+
+    # Same cycle, no additional process, API request, timer, READY or BE mutation.
+    # Isolated failure cannot interrupt existing Unified Sonar output publishing.
+    if not args.disable_independent_leader_shadow:
+        shadow_root = args.independent_leader_shadow_root or (
+            state_root.parent / "spot_v4_independent_leader_cycle_shadow_v2"
+        )
+        market_context_path = args.unified_market_context_latest or (
+            state_root.parent / "spot_v4_unified_market_context_v1" / "latest.json"
+        )
+        try:
+            independent_snapshot, independent_state = independent_leader_cycle(
+                fresh_rotation,
+                load_json(market_context_path),
+                sonar=snapshot,
+                state=load_json(shadow_root / "forward_state.json"),
+            )
+            atomic_json(shadow_root / "latest.json", independent_snapshot)
+            atomic_json(shadow_root / "forward_state.json", independent_state)
+            print(
+                "INDEPENDENT_LEADER_SHADOW="
+                + str(independent_snapshot["registered_this_cycle"])
+                + ":"
+                + independent_snapshot["btc_alignment"]["status"]
+            )
+        except Exception as exc:
+            # Optional shadow is fault-isolated: do not break canonical Sonar publishing.
+            print("INDEPENDENT_LEADER_SHADOW_DEGRADED=" + type(exc).__name__)
 
     print(f"MODEL={MODEL}")
     print(f"ROWS={snapshot['counts']['total']}")

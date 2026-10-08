@@ -1,3 +1,10 @@
+## 2026-10-08 — Independent Leader Radar V2: native Sonar cycle shadow with BTC time alignment
+
+- Integrated existing Market Movers leader radar as observational sidecar inside the existing Unified Sonar cycle: no new timer or Binance requests.
+- Added fail-closed same-clock BTC 1H matching using Unified Market Context and bounded prior BTC sample memory; no look-ahead or retroactive registration.
+- Added causal forward 15/60/180m outcome tracking, missing/late data censoring, duplicate capture deduplication, and six-hour episode expiry; no automatic READY, paper, BE or order mutation.
+- Added focused regression tests and deployment rollback handoff; no incremental conversion/uplift claim before forward validation.
+
 ## 2026-10-08 — OGN independent-leader radar shadow forensic (research only)
 
 - Audited OGN missed leader versus ERA and NOM under weak BTC. Distinguished historical Capital Rotation D1 latest_close from live Market Movers price and Sonar old Pure BS anchor.
