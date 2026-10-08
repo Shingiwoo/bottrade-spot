@@ -35,9 +35,13 @@ STRENGTH = {
     "rows": [{"symbol": "AAAUSDT", "active": True, "episode_id": "FSI1"}],
 }
 REQUEST = {"model": "SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1",
-           "counts": {"generation_requests_ready": 1}}
+           "counts": {"generation_requests_ready": 1},
+           "rows": [{"request_ready": True, "request_id": "SGR1"}]}
 GENERATION = {"model": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
-              "counts": {"sonar_generation_requests_consumed": 1}}
+              "counts": {"sonar_generation_requests_consumed": 1},
+              "contexts": [{"sonar_generation_request": {
+                  "request_id": "SGR1",
+                  "consumption_state": "GENERATION_REQUEST_CONSUMED"}}]}
 CONFIG = SimpleNamespace(mode="PAPER_ENFORCE", require_sonar_actionable=True,
                          fail_closed_on_decision_missing=True)
 
@@ -115,3 +119,11 @@ def test_existing_paper_signal_not_counted_as_new_admission():
 def test_live_order_claim_fails_closed():
     paper = {**PAPER, "live_order_change": True}
     assert run(paper=paper)["status"] == "FAIL_CONTRACT"
+
+def test_unrelated_generation_consumption_does_not_prove_exact_bridge():
+    gen = {**GENERATION, "contexts": [{"sonar_generation_request": {
+        "request_id": "SGR-OLD",
+        "consumption_state": "GENERATION_REQUEST_CONSUMED"}}]}
+    res = run(generation=gen)
+    assert res["status"] == "WAIT_NATURAL_GENERATION_CONSUMPTION"
+    assert res["exact_consumed_request_ids"] == []
