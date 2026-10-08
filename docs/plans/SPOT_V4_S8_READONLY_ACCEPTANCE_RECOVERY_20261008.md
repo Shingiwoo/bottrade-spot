@@ -287,3 +287,62 @@ If no genuinely actionable natural event happens in the observation window, reco
   NATURAL_PAPER_ACCEPTANCE = PASS or WAIT_NATURAL_EVENT (not PASS)
 
 This is a deterministic conversion/observability recovery, not an authorization to promote WAIT, bypass Sonar, or fabricate READY/PAPER.
+
+---
+
+## S8R-1 Checkpoint — 2026-10-08 03:13–03:16 UTC
+
+**Mode:** READ_ONLY FORENSIC / NO runtime mutation. **Operator timebox:** <=20m.
+**Source:** SentinelX `vmi3305168`; Git main observed `33217d71418d5c8d132482d3b6778091894868da` (other-sector #989); PR #988 remains a separate review branch. Runtime global `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`, NOT exact component parity with PR #942. Git preparation checkout `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean, NOT the frozen runtime. No deploy.
+
+### Immutable historic vs dynamic current denominator
+
+- Canonical READY feed: 2,485 immutable historical signal rows; ~47.9 MB, last recorded mtime `03:05:56Z`. Signal Dev activation `2026-09-22T18:53:19Z`.
+- Natural Signal Dev lifecycle @ `03:13:54Z`: 1,646 post-activation FAST candidate rows / 279 unique symbols; **active latest-generation denominator 7, covered 3, missing 4**. Missing rows: BAT, LPT, MOVR, 牛来, each `SONAR_DECISION_MISSING`; *not* proof of actionable candidates.
+- Subsequent natural cycle @ `03:14:47Z`: denominator **6**, covered **6**, missing **0**, all six `TEMPORARY_WAIT`, `gate_admitted=0`, `mode=PAPER_ENFORCE`. Current six: ACE, CVX, BAT, 牛来, WIN, MOVR. `fast_ready_pending_decision.json`: pending=0, bounded allocation contract max_symbols_per_cycle=6 / strength_hot_slots=3 / pending_slots=2 / fairness_slots=1.
+- This is **inter-cycle convergence**, NOT proof of synchronous atomic coverage, natural actionable conversion or deploy acceptance. The Sonar latest/fresh_registry and Strength update on different scheduler timestamps (sample `03:14:47Z` vs `03:14:59Z`); a join from different clock cuts MUST carry the timestamps and be INCONCLUSIVE for ambiguous episode membership.
+- Sonar cycle @ `03:14:08Z` contained `WAIT_RECLAIM=4`, `WAIT_RETEST=2`, zero actionable. No valid Sonar entry action or request consumption observed. `spot_v4_sonar_generation_request_v1/latest.json` absent in rolled-back runtime.
+
+### Cause attribution for the four missing rows at 03:13:54Z
+
+| FAST row | Follow-up evidence | Attribution |
+|---|---|---|
+| BATUSDT | Sonar exact `FSI-5fd2...` arrived @ 03:14:08Z, `WAIT_RETEST` | **PENDING_OR_ALLOCATION_GAP** at prior cycle; later valid WAIT |
+| MOVRUSDT | Sonar exact `FSI-95ac...` arrived @ 03:14:08Z, `WAIT_RECLAIM` | **PENDING_OR_ALLOCATION_GAP** at prior cycle; later valid WAIT |
+| 牛来USDT | Sonar exact `FSI-aa3f...` arrived @ 03:14:08Z, `WAIT_RECLAIM` | **PENDING_OR_ALLOCATION_GAP** at prior cycle; later valid WAIT |
+| LPTUSDT | Prior Sonar `FSI-971ae...` `WAIT_RETEST` @ 03:11:08Z; strength by 03:14:59Z advanced to **new** `FSI-a3b898...`, different episode | **EXACT_LINEAGE_MISMATCH / EPISODE_TURNOVER**, no retroactive join |
+
+**Historical missing triad:** ACE has current Sonar `WAIT_RETEST` (re-evaluated at 03:15:12Z); WIN `WAIT_PULLBACK` (03:13:11Z); LDO Strength state `active=false` at 03:15:40Z, and historical Sonar `FSI-b5c928...` differs from current state episode `FSI-b46635...`. No one of these authorizes PAPER entry.
+
+### Critical invariant from six covered rows
+
+Each of the six READY `ready_decision_at` timestamps is **earlier** than its current Fast Strength episode started 2026-10-08: ACE (Oct 1), CVX (Oct 4), BAT (Oct 5), 牛来 (Oct 5), WIN (Oct 6), MOVR (Oct 7). The lifecycle correctly contains `FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN` for each. Thus **decision_covered=TRUE does not mean fresh plan eligible**, and all six must remain suppressed until a **new exact-lineage Generation + qualification**. Three earlier `WAIT` rows also had valid technical reasons, including resistance, weak immediate flow and TP1 already passed. No admission threshold was loosened.
+
+Fresh-registry decisions can also persist longer than the **120s** decision_age contract (sampled ACE ~231s, CVX ~829s at 03:14:59Z); `evaluated_at` of registry does not refresh `decision_at` without a new decision. These are distinct from missing rows.
+
+### S8R-1 receipt and limitation
+
+```text
+SESSION_ID=S8R-1
+SESSION_START_UTC=2026-10-08T03:13:40Z
+LAST_SAMPLED_UTC=2026-10-08T03:16:27Z
+MODE=READ_ONLY
+RUNTIME_SOURCE_SHA_OBSERVED=851e6ed825f59e2dd470e81956a220a84fe9269d
+GIT_MAIN_OBSERVED=33217d71418d5c8d132482d3b6778091894868da
+FAST_CYCLE_A=3/7; UNCOVERED=BAT,LPT,MOVR,牛来
+FAST_CYCLE_B=6/6; GATE_ADMITTED=0
+UNEXPLAINED_OBSERVED_CYCLE_A_MISSING=0 (subsequent lineage classified)
+NATURAL_ACTIONABLE_CONSUMPTION=NOT_PROVEN
+PR942_RUNTIME_PARITY=NOT_PROVEN
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+ROOT_ACTION=NO
+TESTS_EXECUTED=NONE_READ_ONLY
+STATUS=PASS_OBSERVED_S8R1_FORENSIC; S8_CUTOVER_STILL_BLOCKED
+NEXT_SESSION=S8R-2_ISOLATED_SANDBOX
+```
+
+Observed natural timers `spot-v4-unified-bs-v1.timer` and `spot-v4-canonical-signal-dev-paper-v1.timer` remain active; the obsolete cutover file still contains `S8_CUTOVER_BLOCKED`. The actual systemd service environment includes `EnvironmentFiles`; no root-owned secret env file was read or altered. **PAPER_TRADING/LIVE_TRADING/BLOCK_LIVE_ORDER** exact effective env must be verified at S8R-4; current Signal Dev evidence confirms `PAPER_ENFORCE` but does not replace future deploy safety checks.
+
+**Next safe step:** S8R-2 only; isolate exact source + frozen genuine snapshots into a **temp sandbox** and verify request creation/Phase4 consumption with negative fixtures. Do not call the active Signal Dev `run_cycle`. If no natural actionable event, report `WAIT_NATURAL_ACTIONABLE_EVIDENCE`. Maintain PR #988 DRAFT; no merge/deploy now.
