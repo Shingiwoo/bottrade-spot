@@ -244,6 +244,10 @@ def run(
             str(scanner_path),
             "--json-out",
             str(snapshot_path),
+            *(
+                ["--spot-root", str(_S8_ROOTS["code_root"])]
+                if _S8_CODE_ROOT_OPT_IN else []
+            ),
         ],
         check=False,
         capture_output=True,
