@@ -120,3 +120,50 @@ def test_signal_dev_all_sidecars_use_scrubber_candidate_only():
     assert "env = _spot_s8_child_env(" in source
     assert "env = dict(os.environ)" not in source
     assert "if not _S8_TRUSTED_ROOT:\n        return dict(os.environ)" in source
+
+
+def test_fresh_rotation_runner_receives_only_sanitized_env(tmp_path, monkeypatch):
+    import subprocess
+    import os
+    selection, executable, site = fixture(tmp_path)
+    release = selection["code_root"]
+    scripts = release / "scripts"
+    source = DIR / "spot_v4_bs_fresh_rotation_refresh_v1.py"
+    target = scripts / source.name
+    target.write_text(source.read_text())
+    scanner = scripts / "spot_v4_bs_fresh_rotation_top10_v1.py"
+    scanner.write_text("print('test only')\n")
+    client = release / "screener_v33" / "client.py"
+    client.parent.mkdir(parents=True)
+    client.write_text("print('test only')\n")
+    sha = selection["sha"]
+    monkeypatch.setenv("SPOT_V4_S8_TRUSTED_CODE_ROOT", str(release))
+    monkeypatch.setenv("SPOT_V4_S8_EXACT_MERGED_SHA", sha)
+    monkeypatch.setenv("SPOT_V4_S8_RELEASE_BASE", str(release.parent.parent))
+    monkeypatch.setenv("SPOT_V4_S8_MUTABLE_RUNTIME_ROOT", str(selection["runtime_root"]))
+    monkeypatch.setenv("SPOT_V4_S8_TRUSTED_PYTHON", str(executable))
+    monkeypatch.setenv("PYTHONHOME", "DO_NOT_INHERIT")
+    monkeypatch.setenv("LD_PRELOAD", "DO_NOT_INHERIT")
+    module = _load("s8r4m_candidate_rotation", target)
+    calls = []
+    def runner(argv, **kwargs):
+        calls.append((argv,kwargs))
+        return subprocess.CompletedProcess(argv,2,stdout="",stderr="synthetic failure")
+    snapshot = tmp_path / "fresh_rotation_snapshot.json"
+    summary = module.run(
+        scanner_path=scanner, client_path=client, runtime_python=executable,
+        snapshot_path=snapshot,
+        state_root=tmp_path / "sandbox_output",
+        expected_scanner_blob="fixture", expected_client_blob="fixture",
+        blob_fn=lambda _: "fixture", runner=runner,
+    )
+    assert len(calls)==1
+    argv,kwargs=calls[0]
+    assert argv[0]==str(executable)
+    assert argv[1]==str(scanner)
+    assert kwargs["env"]["PYTHONPATH"]==str(release)
+    assert kwargs["env"]["PYTHONNOUSERSITE"]=="1"
+    assert "PYTHONHOME" not in kwargs["env"]
+    assert "LD_PRELOAD" not in kwargs["env"]
+    assert summary["refreshed"] is False
+    assert summary["paper_mutation"] is False
