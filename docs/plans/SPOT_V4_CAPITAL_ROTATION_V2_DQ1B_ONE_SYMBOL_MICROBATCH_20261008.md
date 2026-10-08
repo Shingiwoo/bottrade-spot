@@ -129,3 +129,8 @@ unless a separately authorized archive run actually occurred.
 ## Storage-first evidence shadow (2026-10-08)
 
 Storage and I/O forensic checks found filesystem available space around 200GiB, only ~6% inodes used, and IO PSI some avg60 ~0.61%. A separate **read-only nonauthoritative** capacity profile probe compares this evidence to the fixed legacy load1<=1.5 gate without changing this microbatch source or allowing execution. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_STORAGE_FIRST_CAPACITY_SHADOW_20261008.md`. The canonical resource gate remains unchanged and any shadow PASS must never be used as operator authorization.
+
+
+## Explicit one-day load1 exception follow-up (2026-10-08)
+
+An independent, root-owner double-acknowledged one-day pathway is available in `scripts/spot_v4_capital_rotation_dq1b_temporary_oneoff_20261008.sh`. It does **not** modify this original microbatch operator script, the default DQ1B MAX_LOAD1=1.5, or service cadence. The temporary exception applies **only** to the `LOAD1_ABOVE_1_5` reason, expires after 2026-10-08 UTC, has one-symbol scope, rechecks memory/disk, CPU/load-per-core and CPU/IO PSI, requires an idle healthy protected Unified BS timer slice, and uses the unchanged 60-second low-priority cap plus archive-only mode. See `docs/plans/SPOT_V4_DQ1B_TEMPORARY_LOAD_EXCEPTION_ONEOFF_20261008.md` for the two explicit operator ACKs and separate root commands. The PR itself does not execute producer; source readiness is not data recovery.
