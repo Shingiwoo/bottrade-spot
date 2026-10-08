@@ -170,9 +170,38 @@ def main() -> int:
     ).stdout.strip()
     if actual_sha != args.approved_source_sha:
         raise SystemExit("EXECUTION_REFUSED_GIT_SHA_MISMATCH")
+    clean = subprocess.run(
+        ["git", "-C", str(repo_root), "status", "--porcelain",
+         "--untracked-files=no"],
+        text=True, capture_output=True, check=True, timeout=5,
+    ).stdout.strip()
+    if clean:
+        raise SystemExit("EXECUTION_REFUSED_DIRTY_SOURCE_TREE")
     command = producer_command(repo_root, args.symbols, plan, actual_sha)
     print("EXECUTION_SCOPE=D1_ONLY; WORKERS=1; MAX_SYMBOLS=10", flush=True)
-    return subprocess.run(command, cwd=repo_root, check=False).returncode
+    status = subprocess.run(command, cwd=repo_root, check=False).returncode
+    if status:
+        print("PRODUCER_FAILED_EXIT_CODE=" + str(status), flush=True)
+        return status
+    # Fail closed even if the legacy producer reports PASS with missing
+    # sources; a successful subprocess exit is not proof of fresh D1.
+    target_date = date.fromisoformat(plan["target_last_closed_date"])
+    post = {}
+    for symbol in args.symbols:
+        try:
+            bars = _read_current_daily_cutoffs(DEFAULT_DATA_ROOT, symbol,
+                                                datetime.now(UTC))
+            latest = max(bars) if bars else None
+            post[symbol] = bool(
+                latest is not None
+                and _day_from_cutoff(latest) == target_date
+                and all(latest - n * DAY_MS in bars for n in range(8))
+            )
+        except (OSError, ValueError, KeyError, csv.Error, EOFError):
+            post[symbol] = False
+    print("POST_RUN_D1_CLOSED_BAR_VERIFICATION=" +
+          json.dumps(post, sort_keys=True), flush=True)
+    return 0 if all(post.values()) else 3
 
 
 if __name__ == "__main__":
