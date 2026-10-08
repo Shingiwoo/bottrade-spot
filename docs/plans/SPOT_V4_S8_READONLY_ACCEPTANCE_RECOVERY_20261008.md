@@ -1011,3 +1011,8 @@ NATURAL_ACTIONABLE_ADMISSION=NOT_PROVEN
 CUTOVER=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4M_INTERPRETER_DEPENDENCY_AND_IMPORT_HOOK_PROVENANCE
 ```
+
+
+#### S8R-4L terminal receipt — 08:18:48 UTC
+
+Final SentinelX read-only evidence `2026-10-08T08:18:48Z`: runtime still `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`; Unified BS and Signal Dev timers `active`; legacy S8 cutover guard `S8_CUTOVER_BLOCKED` present. S8R-4L session ran **08:04:15–08:18:48 UTC = 14m33s**, inside strict 20-minute limit including Git tests and checkpoints. **The branch changes are NOT deployed**; no `/opt` release installed, no root privilege actions, ACL/systemd changes, source overlay, restart, PAPER/READY/Telegram/BE/LIVE calls or exchange-order submission. Targeted sandbox regressions and candidate-only startup import were verified as recorded above. **S8R-5 stays BLOCKED**; next S8R-4M must independently attest interpreter/site-packages/import hooks and imported helper origins before root-controlled exact-SHA release review.
