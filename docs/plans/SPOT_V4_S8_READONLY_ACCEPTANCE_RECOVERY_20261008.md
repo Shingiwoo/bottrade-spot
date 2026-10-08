@@ -1060,3 +1060,36 @@ NEXT_SAFE_SESSION=S8R-4N_MICRO_SONAR_AND_INTERPRETER_ORIGIN_TRUST
 #### S8R-4M terminal receipt — 08:38:26 UTC
 
 Final SentinelX read-only receipt `2026-10-08T08:38:26Z`: global runtime source still `851e6ed825f59e2dd470e81956a220a84fe9269d`, Unified BS timer `active`, Signal Dev timer `active`, legacy `S8_CUTOVER_BLOCKED` present, and `/opt/bottrade-spot` release path absent. Wall-clock **08:24:51–08:38:26 UTC = 13m35s**, under user's 20-minute maximum. No production code or ACL changed, no unit reload/restart, no root or service environment modifications, no PAPER/READY/Telegram/BE/Binance order actions. S8R-4M ended with **39 isolated pytest + 6 baseline Fresh Rotation pytest + 24 manual Signal Dev contract assertions PASS**, rooted sandbox import redirect to prevent active app import; not a full repository test run. **S8R-5 remains BLOCKED**. Next safe bounded stage `S8R-4N` is an external sidecar/interpreter provenance review, with separate operator-approved immutable release planning; do not roll S8R-5 automatically.
+
+
+### S8R-4N checkpoint — 2026-10-08 08:56 UTC
+
+**Plan 1 provenance/security session** under 20-minute cap; no approval for any paper cutover. At start `2026-10-08T08:56:59Z`, SentinelX UID994 observed active runtime source SHA `851e6ed825f59e2dd470e81956a220a84fe9269d`, Git prep `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean, two Spot V4 timers active, old cutover `S8_CUTOVER_BLOCKED`.
+
+**Read-only findings:** Detached Micro Sonar worktree `/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1` HEAD exact `994abf0419d26959135771616f858107d65877b7`, `git status --porcelain` empty; matching expected SHA in candidate Signal Dev. **Nevertheless UID994 can write/replace runner file, `scripts`, `screener_v33`, and ancestor**, while Signal Dev's current service identity is root. Static Git parity cannot secure future imports/execution of that code. This is a **hard privilege boundary risk**; no exploit allegation. Current `.venv` root-owned 0755 and site-packages root-owned 0755; `pyvenv.cfg` root-owned 0644 declares `include-system-site-packages=false`; zero `.pth` in that observed directory. Interpreter/dependency/full dynamic capability **not attested**.
+
+**Branch-only patch:** candidate S8 opt-in `_run_micro_sonar_sidecar()` now emits `SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED` before any external runner check or subprocess; decision/order/READY/PAPER effects NONE. Commit `c2b17b08dbb5189a43f0b7523ff20e2ce8f76a16`, five genuine AST function checks in `tests/test_spot_v4_s8_micro_sonar_external_trust_gate_v1.py` `d1483e5254012054fb71415e7dbac1473b6d4b17`. Default legacy behavior **unchanged**. Crucial: existing Signal Dev only runs minute FAST-strength ingress on Micro Sonar PASS, so candidate Micro Sonar skip also **skips** that ingress (`SKIP_MICRO_NOT_PASS`). Do **not** deploy candidate Signal Dev and claim natural S8 collection works.
+
+**Test receipts:** exact branch source copied to isolated SentinelX `/tmp`; **44/44 PASS** across four targeted real pytest suites at `2026-10-08T09:02:13Z`. Default-mode safety regressions with test-only Signal Dev APP_ROOT redirect: Fresh Rotation `6/6` real pytest and Signal Dev `24/24` manual driver PASS `2026-10-08T09:03:29Z`. No real order/Telegram/runner call; no full repo regression claimed.
+
+**Plan 2 decision:** S8 shadow should operate as an **independent nonroot, read-only observer** over timely, causally tagged approved production snapshots, with isolated output namespace and explicit `WAIT/NOT_PROVEN` when no actionable natural event. Do not activate root candidate Signal Dev or its dependent minute ingress. No `/opt` release installed; root code ACL remains unsafe, separate immutable release is still mandatory for eventual PAPER production. Nonroot shadow design/tests and real forward observations are separate acceptance gates. Detailed record in `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md` section 10, commit `d63ef0c3bad84dea0386f9a06fed40ce8bf68249`.
+
+```text
+SESSION_ID=S8R-4N
+SESSION_START_UTC=2026-10-08T08:56:59Z
+ROLE=PLAN_1_PROVENANCE_FOR_NONROOT_SHADOW
+MICRO_SONAR_SHA=994abf0419d26959135771616f858107d65877b7
+MICRO_SONAR_WORKTREE_CLEAN=YES
+MICRO_SONAR_EXECUTABLE_WRITABLE_BY_UID994=YES
+ROOT_SIGNAL_DEV_MICRO_BOUNDARY=FAIL
+S8_CANDIDATE_MICRO=SKIP_UNTRUSTED_SOURCE
+S8_CANDIDATE_FAST_MINUTE_AFTER_MICRO_SKIP=SKIP_MICRO_NOT_PASS
+PYTEST_TARGETED=44_PASS_0_FAIL
+PYTEST_LEGACY_FRESH_ROTATION=6_PASS_0_FAIL
+MANUAL_LEGACY_SIGNAL_DEV=24_PASS_0_FAIL
+ROOTLESS_SHADOW_SAFE_DESIGN=SEPARATE_NONROOT_READONLY
+S8_SHADOW_DEPLOYED=NO
+ROOT_ACL_MIGRATION=NO
+PAPER_PRODUCTION_CUTOVER=BLOCKED
+NEXT_SAFE_SESSION=S8R-4O_ROOTLESS_SHADOW_OBSERVER_PACKET
+```
