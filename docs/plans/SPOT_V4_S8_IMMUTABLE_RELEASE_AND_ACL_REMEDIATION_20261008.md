@@ -551,3 +551,28 @@ ORDER_OR_LIVE_MUTATION=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4Q_TRUSTED_ANCHOR_AND_MONOTONIC_RECEIPT_DESIGN
 ```
+
+## 15. S8R-4Q resumed — monotonic fixture Git test / handoff normalization (2026-10-08)
+
+**Result:** Git-only test complete; **26/26 stdlib tests PASS via nonroot SentinelX VPS temporary sandbox**, direct module exit 4. PR #988 stays DRAFT; no merge, no root, no production/runtime write, no service/timer restart, no Binance/Telegram/BE order operation. Earlier local 24/24 prototype was **not deployed**: Git connector writes were blocked in that session. This continuation restored Git updates.
+
+**Committed source of truth (not Library):**
+- `scripts/spot_v4_s8_trusted_anchor_monotonic_fixture_v1.py` (Git blob `a72b8d8f29bdc333fccf7708531914c820939398`);
+- `tests/test_spot_v4_s8_trusted_anchor_monotonic_fixture_v1.py` (Git blob `e0822ff3e57281a4a13fb55973449b932c800987`).
+No module was installed into live runtime; the tools loaded exact Git blob contents into auto-deleted `/tmp` on VPS for tests. Test-only constraints include strict +1 generation, matching receipt SHA, monotonic UTC, expected stream/boot/UID/source claims, forced HOLD for lost checkpoint, and forced HOLD for forged-but-consistent packet ancestry. Calling `allow_epoch_reset` does not grant reset; caller-provided `release_approved` does not attest a manifest. Every output retains all trade/deployment permissions false.
+
+**Outstanding:** consumer-owned protected durable monotonic state and independently root-controlled immutable release manifest are NOT PRESENT. Real Micro Sonar external source remains UID994-writable (previous audit). No producer authentication, no order-path proof and no natural actionable → READY → PAPER evidence; `S8_CUTOVER_BLOCKED` remains mandatory. Next review `S8R-4R_CONSUMER_PROTECTED_CHECKPOINT_CRASH_RECOVERY_DESIGN`, maximum one 20-minute session.
+
+**Handoff organization:** Keep the full historical handoff v3.0 archived in Library and link it from one compact rolling active handoff. The Python prototype files from the local fallback are superseded by the exact Git versions; do not use Library attachments or /mnt/data as operational code. Avoid accumulating duplicated handoff files.
+
+```text
+SESSION_ID=S8R-4Q_RESUMED
+GIT_COMMITTED_SYNTHETIC_MONOTONIC_FIXTURE=YES
+VPS_STDLIB=26_PASS_0_FAIL
+VPS_DIRECT_CLI_EXIT=4
+PRODUCTION_DEPLOY=NO
+IMMUTABLE_RELEASE_ATTESTATION=NOT_PASS
+MONOTONIC_CONSUMER_STATE=NOT_INSTALLED
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4R_CONSUMER_PROTECTED_CHECKPOINT_CRASH_RECOVERY_DESIGN
+```
