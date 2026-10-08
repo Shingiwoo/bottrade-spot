@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_DQ1B_QUIET_WINDOW_OBSERVATION_V1"
@@ -168,6 +169,17 @@ def observe(duration: float = 900.0, interval: float = 30.0) -> dict:
     next_tick = start
     while True:
         samples.append(sample_at())
+        # Progress on stderr keeps long owner SSH sessions visibly active;
+        # stdout remains one machine-readable JSON document at completion.
+        item = samples[-1]
+        print(
+            f'OBS_PROGRESS count={len(samples)} '
+            f'utc={item["utc"]} load1={item["load1"]} '
+            f'cpu_psi_avg60={item["cpu_psi_some_avg60_pct"]} '
+            f'timer={item["timer"]["fields"].get("ActiveState", "UNKNOWN")} '
+            f'service={item["service"]["fields"].get("ActiveState", "UNKNOWN")}',
+            file=sys.stderr, flush=True,
+        )
         next_tick += interval
         remaining = start + duration - time.monotonic()
         if remaining <= 0 or next_tick > start + duration:
