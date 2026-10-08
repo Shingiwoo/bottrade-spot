@@ -237,3 +237,80 @@ def build_m9f_btc_binance_5m_evidence(
         "m3_published":False,
         **AUTHORITY,
     }
+
+
+def project_btc_binance_5m_to_m3_evidence(sample: Mapping[str, Any]) -> dict[str, Any]:
+    """Pure bridge into existing M3 builder; does NOT publish an M3 snapshot.
+
+    The M3 observed_at is the last completed *spot candle close*, not the
+    time at which HTTP happened or this function was called. Each other
+    exchange source retains its native clock in source_manifest.
+    """
+    if sample.get("schema") != SCHEMA or sample.get("status") != "SOURCE_READY":
+        raise M9FBinanceSourceError("M9F_BTC_VALIDATED_SOURCE_REQUIRED")
+    if sample.get("symbol") != "BTCUSDT" or sample.get("decision_authority") != "NONE":
+        raise M9FBinanceSourceError("M9F_BTC_AUTHORITY_OR_SYMBOL_INVALID")
+    legs = sample.get("source_manifest")
+    if not isinstance(legs, Mapping) or len(legs) < 4:
+        raise M9FBinanceSourceError("M9F_BTC_SOURCE_MANIFEST_INCOMPLETE")
+    expected = ("spot_5m", "futures_funding", "futures_taker_5m")
+    if any(k not in legs for k in expected) or not ({"futures_oi_5m", "futures_oi_live"} & set(legs)):
+        raise M9FBinanceSourceError("M9F_BTC_SOURCE_LEGS_INCOMPLETE")
+    captured = datetime.fromisoformat(str(sample.get("as_of")).replace("Z","+00:00"))
+    if captured.utcoffset() is None:
+        raise M9FBinanceSourceError("M9F_BTC_CAPTURE_TIMESTAMP_INVALID")
+    freshness = []
+    for key,raw in legs.items():
+        if not isinstance(raw, Mapping) or not raw.get("source") or not raw.get("source_record_id"):
+            raise M9FBinanceSourceError("M9F_BTC_LEG_PROVENANCE_MISSING")
+        try:
+            observed = datetime.fromisoformat(str(raw.get("source_observed_at")).replace("Z","+00:00"))
+            retrieved = datetime.fromisoformat(str(raw.get("retrieved_at")).replace("Z","+00:00"))
+            if observed.utcoffset() is None or retrieved.utcoffset() is None:
+                raise ValueError("timezone")
+        except (ValueError,TypeError) as exc:
+            raise M9FBinanceSourceError("M9F_BTC_LEG_TIMESTAMP_INVALID") from exc
+        age=(captured-observed).total_seconds()
+        if observed>retrieved or retrieved>captured or not 0<=age<=MAX_SOURCE_AGE_SECONDS:
+            raise M9FBinanceSourceError("M9F_BTC_LEG_NOT_CAUSAL")
+        freshness.append({
+            "source_id":str(raw["source_record_id"]),
+            "source_type":"BINANCE_PUBLIC_MARKET_DATA",
+            "reference":str(raw["source"]),
+            "observed_at":observed.astimezone(UTC).isoformat(),
+            "retrieved_at":retrieved.astimezone(UTC).isoformat(),
+            "measurement":key,
+        })
+    data=sample.get("btc_flow")
+    if not isinstance(data,Mapping):
+        raise M9FBinanceSourceError("M9F_BTC_FLOW_INCOMPLETE")
+    spot=data.get("spot") or {}
+    oi=data.get("open_interest") or {}
+    funding=data.get("funding") or {}
+    taker=data.get("futures_taker") or {}
+    price=_number(spot.get("price_closed_5m"),"btc.price",positive=True)
+    volume=_number(spot.get("volume_1h_quote"),"spot.volume_1h_quote",positive=True)
+    spot_ratio=_number(spot.get("taker_buy_ratio_1h"),"spot.taker_ratio")
+    oi_value=_number(oi.get("current_open_interest_value"),"futures.open_interest",positive=True)
+    funding_rate=_number(funding.get("last_funding_rate_pct"),"futures.funding",allow_negative=True)
+    taker_ratio=_number(taker.get("buy_sell_ratio"),"futures.taker_ratio")
+    if not 0<=spot_ratio<=1 or not 0<taker_ratio<100:
+        raise M9FBinanceSourceError("M9F_BTC_FLOW_RATIO_OUT_OF_RANGE")
+    spot_time = legs["spot_5m"]["source_observed_at"]
+    return {
+        "observed_at":str(spot_time),
+        "source":SCHEMA,
+        "btc":{"price":price,"return_1h_pct":None,"return_4h_pct":None,"return_24h_pct":None},
+        "spot":{"volume_1h_quote":volume,"taker_buy_ratio_1h":spot_ratio,
+                "last_closed_5m_at":spot_time},
+        "futures":{
+            "open_interest":{"current_value":oi_value,
+                             "value_kind":oi.get("value_kind","NATIVE_BINANCE_5M_QUOTE_VALUE")},
+            "funding_rate_pct":funding_rate,
+            "taker_buy_sell_ratio":taker_ratio,
+            "taker_ratio_value_kind":taker.get("value_kind","NATIVE_BINANCE_5M_TAKER_RATIO"),
+        },
+        "technical":{"status":"UNAVAILABLE_NOT_IN_SOURCE_CANARY"},
+        "source_manifest":freshness,
+        "decision_authority":"NONE","ready_effect":"NONE","execution_effect":"NONE",
+    }
