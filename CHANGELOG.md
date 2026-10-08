@@ -1,3 +1,16 @@
+## 2026-10-08 — PR #942 S8 second cutover validator rollback/fix
+
+- Corrected component-compatible cutover reached runtime overlay and natural validation successfully through four controlled cycles.
+- Runtime hash parity was 10/10 PASS before natural validation.
+- Natural Unified BS A/B and Signal Dev A/B all PASS.
+- Post-cutover acceptance failed on the validator's first assertion because it expected the wrong Sonar request model name.
+- Canonical source defines `SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1@1.0.0`; the validator incorrectly expected `SPOT_V4_SONAR_CANONICAL_GENERATION_REQUEST_V1`.
+- Auto-rollback restored source parity 10/10, both PAPER timers active, bridge state absent; no partial deployment remained.
+- Validator corrected and strengthened to assert model+schema identities for request, generation, entry, qualification, target/exit, READY, and Signal Dev.
+- Request WAIT telemetry now derives from `counts.states[WAIT_*]` per the actual request snapshot contract.
+- Corrected cutover script syntax and acceptance Python compile PASS.
+- Runtime deployment remains pending; LIVE-order change remains NO.
+
 ## 2026-10-08 — Capital Rotation V2 C2 OI reservoir adapter
 
 - Added research-only SPOT_V4_CAPITAL_ROTATION_OI_ADAPTER_V1@1.0.0.
