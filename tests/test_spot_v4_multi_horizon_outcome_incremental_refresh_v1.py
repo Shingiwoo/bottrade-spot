@@ -390,3 +390,34 @@ def test_interior_gap_shared_request_budget_across_symbols():
             assert calls==["AAAUSDT"]
         finally:
             BASE.MAX_INTERIOR_GAP_REQUESTS_PER_PROVIDER=old_limit
+
+def test_internal_gap_healing_respects_existing_a2_completeness_gate():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)
+        start=datetime(2026,10,5,0,0,tzinfo=UTC)
+        rows=bars(start,start+timedelta(hours=1))
+        BASE._write_bar_cache(root/"AAAUSDT.jsonl",rows[:10]+rows[15:])
+        anchor={
+            "signal_id":"BSP-TEST","opportunity_id":"UO-TEST",
+            "generation_id":"UG-TEST","plan_hash":"p",
+            "symbol":"AAAUSDT","side":"LONG","lane":"FAST",
+            "strategy":None,"profile":None,
+            "ready_at":start.isoformat().replace("+00:00","Z"),
+            "first_full_bar_at":start.isoformat().replace("+00:00","Z"),
+            "entry_reference":100.0,"anchor_policy":"CANONICAL_READY_ENTRY_REFERENCE"
+        }
+        absent=BASE.cached_binance_1m_provider(
+            root,fetcher=lambda *args,**kwargs: []
+        )("AAAUSDT",start,start+timedelta(hours=1))
+        incomplete=BASE.compute_outcome_row(
+            anchor,absent,evaluated_at=start+timedelta(hours=1)
+        )
+        assert incomplete["horizons"]["1h"]["state"]=="MATURE_INCOMPLETE"
+        complete_bars=BASE.cached_binance_1m_provider(
+            root,fetcher=lambda symbol,s,e,**kw: bars(s,e)
+        )("AAAUSDT",start,start+timedelta(hours=1))
+        complete=BASE.compute_outcome_row(
+            anchor,complete_bars,evaluated_at=start+timedelta(hours=1)
+        )
+        assert complete["horizons"]["1h"]["state"]=="MATURE_COMPLETE"
+        assert complete["horizons"]["1h"]["observed_closed_bars"]==60
