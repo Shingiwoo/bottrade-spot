@@ -25,6 +25,12 @@ from .custom_signal_store import (
     enqueue as enqueue_custom_signal,
     feed as custom_signal_feed,
 )
+from .custom_focused_handoff_v1 import (
+    ManualHandoffError,
+    handoff_candidates,
+    link_manual_position,
+    read_manual_links,
+)
 from .focused_position_store import (
     FocusedPositionStore,
     FocusedPositionStoreError,
@@ -2835,6 +2841,84 @@ def custom_signal_notifications(limit: int = 20):
         )
 
 
+
+@app.get("/api/v2/custom-signal/focused-candidates/{focused_position_id}")
+def custom_signal_focused_candidates(focused_position_id: str):
+    """Triggered CUSTOM_PLAN candidates for an actual manually entered position.
+
+    Returns a historical BTC-at-trigger review, never a BUY instruction.
+    """
+    try:
+        position = _focused_position_store().get(focused_position_id)
+        if position is None:
+            raise ManualHandoffError("FOCUSED_POSITION_NOT_FOUND")
+        rows = handoff_candidates(CUSTOM_SIGNAL_ROOT, position)
+        return {
+            "model": "SPOT_V4_CUSTOM_FOCUSED_MANUAL_HANDOFF_V1",
+            "status": "REVIEW_REQUIRED",
+            "focused_position_id": focused_position_id,
+            "symbol": position["symbol"],
+            "rows": rows,
+            "linked": [
+                dict(link)
+                for link in read_manual_links(FOCUSED_POSITION_ROOT)
+                if link.get("focused_position_id") == focused_position_id
+            ],
+            "btc_current_revalidation_required": True,
+            "coin_current_revalidation_required": True,
+            "manual_entry_confirmation_required": True,
+            "decision_authority": "NONE_CANONICAL",
+            "execution_effect": "NONE",
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except (ManualHandoffError, FocusedPositionValidationError, FocusedPositionStoreError) as exc:
+        return JSONResponse(status_code=400, content={
+            "status": "REJECTED", "detail": str(exc),
+            "execution_effect": "NONE", "be_mutation": False,
+        })
+
+
+@app.post("/api/v2/custom-signal/focused-link")
+async def custom_signal_focused_link(request: Request, body: dict[str, object] = Body(...)):
+    """Explicit manual-provenance link; never an order or a Focused Position creation."""
+    if not _same_origin_manual_action(request):
+        return JSONResponse(status_code=403, content={
+            "status": "REJECTED", "detail": "SAME_ORIGIN_REQUIRED",
+            "execution_effect": "NONE",
+        })
+    try:
+        position_id = str(body.get("focused_position_id") or "")
+        position = _focused_position_store().get(position_id)
+        if position is None:
+            raise ManualHandoffError("FOCUSED_POSITION_NOT_FOUND")
+        link, reused = link_manual_position(
+            CUSTOM_SIGNAL_ROOT,
+            FOCUSED_POSITION_ROOT,
+            position,
+            str(body.get("custom_alert_id") or ""),
+            confirmed_manual_entry=body.get("confirmed_manual_entry") is True,
+        )
+        return {
+            "model": "SPOT_V4_CUSTOM_FOCUSED_MANUAL_HANDOFF_V1",
+            "status": "ALREADY_LINKED" if reused else "LINKED",
+            "link": link,
+            "created_new_position": False,
+            "exchange_fill_verified": False,
+            "decision_authority": "USER_MANUAL_ADVISORY",
+            "execution_effect": "NONE",
+            "canonical_ready_mutation": False,
+            "paper_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except (ManualHandoffError, FocusedPositionValidationError, FocusedPositionStoreError) as exc:
+        return JSONResponse(status_code=400, content={
+            "status": "REJECTED", "detail": str(exc),
+            "execution_effect": "NONE", "be_mutation": False,
+        })
+
+
 def _focused_position_store():
     return FocusedPositionStore(FOCUSED_POSITION_ROOT)
 
@@ -2963,6 +3047,23 @@ def focused_positions_compact():
     try:
         store = _focused_position_store()
         rows = [_focused_position_compact_row(row) for row in store.read_active()]
+
+        try:
+            active_links = {
+                str(link.get("focused_position_id")): link
+                for link in read_manual_links(FOCUSED_POSITION_ROOT)
+            }
+            for row in rows:
+                link = active_links.get(str(row.get("focused_position_id")))
+                if link and row.get("position_type") == "ACTIVE_MANUAL_POSITION":
+                    row["manual_custom_signal_link"] = {
+                        "custom_alert_id": link["custom_alert_id"],
+                        "triggered_at": link["triggered_at"],
+                        "btc_gate_at_trigger": link["market_review"]["btc_gate_at_trigger"],
+                    }
+        except ManualHandoffError:
+            for row in rows:
+                row["manual_custom_signal_link_status"] = "UNAVAILABLE"
 
         intelligence = read_compact_snapshot(FOCUSED_INTELLIGENCE_SNAPSHOT)
         intelligence_rows = {}
