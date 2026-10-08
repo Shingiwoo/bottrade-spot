@@ -2866,10 +2866,12 @@ def custom_signal_post_alert_revalidation(custom_alert_id: str):
             "historical_btc": at_trigger,
             "current_btc": current_btc,
             "status": "DATA_STALE" if btc_status == "DATA_STALE" else (
-                "WAIT_BTC" if btc_status == "WAIT_BTC" or
-                at_trigger["btc_gate_at_trigger"] in {"WAIT_BTC", "BLOCKED", "DATA_STALE"}
+                "WAIT_BTC" if btc_status == "WAIT_BTC"
                 else "COIN_REVALIDATION_REQUIRED"
             ),
+            "historical_risk_retained": at_trigger["btc_gate_at_trigger"] in {
+                "WAIT_BTC", "BLOCKED", "DATA_STALE"
+            },
             "coin_revalidation": "REQUIRED_NOT_COMPUTED",
             "coin_checks_missing": [
                 "LIVE_STRUCTURE", "FORWARD_RS_VS_BTC",
