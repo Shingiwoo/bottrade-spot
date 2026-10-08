@@ -83,6 +83,13 @@ def _qualification_state():
             "opportunity_id": "UO-1",
             "generation_id": "UG-1",
             "generation_seq": 1,
+            "generation_source": "SONAR_ACTIONABLE_CANONICAL_BRIDGE",
+            "sonar_request_id": "SGR-S5",
+            "sonar_decision_id": "SD-S5",
+            "fast_strength_episode_id": "FSI-S5",
+            "sonar_action": "DIRECT_ENTRY",
+            "sonar_decision_at": "2026-09-22T10:59:45Z",
+            "sonar_evaluated_at": "2026-09-22T10:59:50Z",
             "entry_policy_id": "EP-1",
             "market_context_id": "MC-1",
             "symbol": "TESTUSDT",
@@ -686,3 +693,17 @@ def test_phase8d_new_generation_after_cutover_can_promote_while_old_candidate_st
     assert row["generation_id"] == "UG-2"
     assert row["plan_status"] == "CANONICAL_READY"
     assert second["counts"]["canonical_ready_registry"] == 1
+
+def test_s5_canonical_ready_freezes_exact_sonar_lineage_without_ready_authority():
+    row = _build(authority=_authority())["contexts"][0]
+    assert row["plan_status"] == "CANONICAL_READY"
+    lineage = row["plan"]["sonar_lineage"]
+    assert lineage["generation_source"] == "SONAR_ACTIONABLE_CANONICAL_BRIDGE"
+    assert lineage["opportunity_id"] == "UO-1"
+    assert lineage["generation_id"] == "UG-1"
+    assert lineage["sonar_request_id"] == "SGR-S5"
+    assert lineage["sonar_decision_id"] == "SD-S5"
+    assert lineage["fast_strength_episode_id"] == "FSI-S5"
+    assert lineage["decision_authority"] == "NONE"
+    assert lineage["used_for_ready_decision"] is False
+

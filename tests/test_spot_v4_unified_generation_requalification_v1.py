@@ -10,6 +10,9 @@ import sys
 import pytest
 
 from screener_v33.spot_v4.unified_generation_requalification_v1 import (
+    GENERATION_REQUEST_CONSUMED,
+    GENERATION_REQUEST_MODEL,
+    GENERATION_SOURCE_SONAR,
     MODEL,
     build_generation_registry,
     classify_generation_changes,
@@ -138,24 +141,40 @@ def _phase3_state(*rows, observed=NOW):
     }
 
 
-def _opp(oid="UO-A", symbol="AAAUSDT", first_seen=None, current_move=1.0, peak_move=2.0):
+def _opp(
+    oid="UO-A",
+    symbol="AAAUSDT",
+    first_seen=None,
+    current_move=1.0,
+    peak_move=2.0,
+    fsi_episode_id=None,
+):
     first_seen = first_seen or (NOW - timedelta(hours=1))
+    provenance = [{
+        "source": "PURE_BS",
+        "price": 100.0,
+        "payload": {
+            "generation_id": "SG-upstream",
+            "generation_trigger_at": first_seen.isoformat(),
+            "current_move_pct": current_move,
+            "peak_move_pct": peak_move,
+        },
+    }]
+    sources = ["PURE_BS"]
+    if fsi_episode_id:
+        sources.append("FAST_STRENGTH")
+        provenance.append({
+            "source": "FAST_STRENGTH",
+            "price": 100.0,
+            "payload": {"episode_id": fsi_episode_id},
+        })
     return {
         "opportunity_id": oid,
         "symbol": symbol,
         "side": "LONG",
         "first_seen_at": first_seen.isoformat(),
-        "sources": ["PURE_BS"],
-        "source_provenance": [{
-            "source": "PURE_BS",
-            "price": 100.0,
-            "payload": {
-                "generation_id": "SG-upstream",
-                "generation_trigger_at": first_seen.isoformat(),
-                "current_move_pct": current_move,
-                "peak_move_pct": peak_move,
-            },
-        }],
+        "sources": sources,
+        "source_provenance": provenance,
     }
 
 
@@ -168,15 +187,66 @@ def _opp_state(*rows):
     }
 
 
-def _build(row=None, prior=None, opportunity=None, now=None):
+def _build(
+    row=None,
+    prior=None,
+    opportunity=None,
+    now=None,
+    generation_request_state=None,
+):
     row = row or _phase3_row()
     opportunity = opportunity or _opp()
     return build_generation_registry(
         invalidation_state=_phase3_state(row, observed=_dt(row["market_data_as_of"])),
         opportunity_state=_opp_state(opportunity),
         prior_state=prior,
+        generation_request_state=generation_request_state,
         evaluated_at=now or _dt(row["market_data_as_of"]) + timedelta(seconds=5),
     )
+
+
+def _request_state(
+    *,
+    request_id="SGR-A",
+    oid="UO-A",
+    symbol="AAAUSDT",
+    episode_id="FSI-A",
+    decision_id="SD-A",
+    action="DIRECT_ENTRY",
+    observed=NOW,
+):
+    payload = {
+        "request_id": request_id,
+        "symbol": symbol,
+        "opportunity_id": oid,
+        "fast_strength_episode_id": episode_id,
+        "sonar_decision_id": decision_id,
+        "sonar_decision_at": observed.isoformat(),
+        "sonar_evaluated_at": observed.isoformat(),
+        "sonar_action": action,
+        "generation_source": GENERATION_SOURCE_SONAR,
+    }
+    return {
+        "model": GENERATION_REQUEST_MODEL,
+        "schema_version": "1.0.0",
+        "evaluated_at": observed.isoformat(),
+        "rows": [{
+            "model": GENERATION_REQUEST_MODEL,
+            "schema_version": "1.0.0",
+            "evaluated_at": observed.isoformat(),
+            "symbol": symbol,
+            "state": "GENERATION_REQUEST_READY",
+            "request_ready": True,
+            "request_id": request_id,
+            "opportunity_id": oid,
+            "fast_strength_episode_id": episode_id,
+            "sonar_decision_id": decision_id,
+            "sonar_decision_at": observed.isoformat(),
+            "sonar_evaluated_at": observed.isoformat(),
+            "sonar_action": action,
+            "generation_request": payload,
+        }],
+    }
 
 
 def _dt(value):
@@ -352,6 +422,144 @@ def test_phase4_stale_upstream_fails_closed():
             opportunity_state=_opp_state(_opp()),
             evaluated_at=NOW,
         )
+
+
+def test_s3_exact_request_provenance_is_frozen_into_initial_generation():
+    request = _request_state()
+    state = _build(opportunity=_opp(fsi_episode_id="FSI-A"), generation_request_state=request)
+    row = state["contexts"][0]
+    generation = row["generation"]
+    assert generation["generation_source"] == GENERATION_SOURCE_SONAR
+    assert generation["request_id"] == "SGR-A"
+    assert generation["sonar_decision_id"] == "SD-A"
+    assert generation["fast_strength_episode_id"] == "FSI-A"
+    assert row["sonar_generation_request"]["consumption_state"] == GENERATION_REQUEST_CONSUMED
+    assert state["counts"]["sonar_generation_requests_ready"] == 1
+    assert state["counts"]["sonar_generation_requests_consumed"] == 1
+    assert state["ready_mutation"] is False
+    assert state["paper_mutation"] is False
+    assert state["live_order_change"] is False
+
+
+def test_s3_same_request_is_idempotent_and_reuses_generation():
+    request = _request_state()
+    first = _build(opportunity=_opp(fsi_episode_id="FSI-A"), generation_request_state=request)
+    later = NOW + timedelta(minutes=1)
+    second = _build(
+        row=_phase3_row(reference=105.2, observed=later),
+        prior=first,
+        opportunity=_opp(fsi_episode_id="FSI-A"),
+        generation_request_state=_request_state(observed=later),
+        now=later + timedelta(seconds=5),
+    )
+    assert second["contexts"][0]["generation_seq"] == 1
+    assert second["contexts"][0]["generation"]["generation_id"] == first["contexts"][0]["generation"]["generation_id"]
+    assert second["contexts"][0]["sonar_generation_request"]["reason"] == "IDEMPOTENT_EXISTING_GENERATION_REUSE"
+
+
+def test_s3_new_actionable_episode_supersedes_active_generation_with_fresh_identity():
+    first = _build(opportunity=_opp(fsi_episode_id="FSI-OLD"))
+    old_generation_id = first["contexts"][0]["generation"]["generation_id"]
+    later = NOW + timedelta(minutes=2)
+    request = _request_state(request_id="SGR-B", episode_id="FSI-NEW", decision_id="SD-B", observed=later)
+    second = _build(
+        row=_phase3_row(reference=106.0, generation_anchor=101.0, thesis_anchor=96.0, observed=later),
+        prior=first,
+        opportunity=_opp(fsi_episode_id="FSI-NEW"),
+        generation_request_state=request,
+        now=later + timedelta(seconds=5),
+    )
+    row = second["contexts"][0]
+    assert row["generation_seq"] == 2
+    assert row["generation"]["generation_id"] != old_generation_id
+    assert row["generation"]["parent_generation_id"] == old_generation_id
+    assert row["generation"]["request_id"] == "SGR-B"
+    assert row["last_terminal_generation"]["terminal_reason"] == "SUPERSEDED_BY_SONAR_ACTIONABLE_EPISODE"
+    assert row["generation"]["generation_anchor_5m"]["price"] == pytest.approx(101.0)
+    assert row["sonar_generation_request"]["consumption_state"] == GENERATION_REQUEST_CONSUMED
+
+
+def test_s3_new_episode_does_not_bypass_existing_anti_chase_rebase_rule():
+    first = _build(opportunity=_opp(fsi_episode_id="FSI-OLD"))
+    old_generation_id = first["contexts"][0]["generation"]["generation_id"]
+    later = NOW + timedelta(minutes=2)
+    request = _request_state(request_id="SGR-CHASE", episode_id="FSI-NEW", decision_id="SD-CHASE", observed=later)
+    second = _build(
+        row=_phase3_row(reference=110.0, generation_anchor=104.0, thesis_anchor=99.0, observed=later, points15=[]),
+        prior=first,
+        opportunity=_opp(fsi_episode_id="FSI-NEW"),
+        generation_request_state=request,
+        now=later + timedelta(seconds=5),
+    )
+    row = second["contexts"][0]
+    assert row["generation_seq"] == 1
+    assert row["generation"]["generation_id"] == old_generation_id
+    assert row["anti_chase"]["state"] == "CHASE_PREMIUM_WITHOUT_REBASE"
+    assert row["sonar_generation_request"]["consumption_state"] == "WAIT_PHASE4_ANTI_CHASE"
+
+
+def test_s3_request_cannot_symbol_only_rebind_to_current_opportunity():
+    state = _build(
+        opportunity=_opp(fsi_episode_id="FSI-OLD"),
+        generation_request_state=_request_state(episode_id="FSI-NEW"),
+    )
+    row = state["contexts"][0]
+    assert row["generation_seq"] == 1
+    assert row["generation"].get("request_id") is None
+    assert row["sonar_generation_request"]["consumption_state"] == "WAIT_CURRENT_OPPORTUNITY_BINDING"
+    assert row["sonar_generation_request"]["reason"] == "SONAR_REQUEST_CURRENT_OPPORTUNITY_EPISODE_MISMATCH"
+
+
+def test_s3_terminal_generation_still_requires_existing_fresh_5m_requalification():
+    prior = _wait_requalification_state(origin=100.0)
+    later = NOW + timedelta(minutes=1)
+    waiting = _build(
+        row=_phase3_row(reference=101.0, observed=later, points5=[]),
+        prior=prior,
+        opportunity=_opp(fsi_episode_id="FSI-A"),
+        generation_request_state=_request_state(observed=later),
+        now=later + timedelta(seconds=5),
+    )
+    assert waiting["contexts"][0]["generation_alive"] is False
+    assert waiting["contexts"][0]["sonar_generation_request"]["consumption_state"] == "WAIT_PHASE4_REQUALIFICATION"
+
+    later2 = NOW + timedelta(minutes=20)
+    low = _point("LOW", "HL", 97.5, NOW + timedelta(minutes=5))
+    hh = _point("HIGH", "HH", 101.0, NOW + timedelta(minutes=10))
+    opened = _build(
+        row=_phase3_row(reference=101.5, generation_anchor=97.5, thesis_anchor=95.0, observed=later2, points5=[low, hh]),
+        prior=waiting,
+        opportunity=_opp(fsi_episode_id="FSI-A"),
+        generation_request_state=_request_state(observed=later2),
+        now=later2 + timedelta(seconds=5),
+    )
+    row = opened["contexts"][0]
+    assert row["generation_seq"] == 2
+    assert row["generation"]["request_id"] == "SGR-A"
+    assert row["sonar_generation_request"]["consumption_state"] == GENERATION_REQUEST_CONSUMED
+
+
+def test_s3_duplicate_ready_requests_for_one_opportunity_fail_closed():
+    request = _request_state()
+    duplicate = deepcopy(request["rows"][0])
+    duplicate["request_id"] = "SGR-B"
+    duplicate["generation_request"] = dict(duplicate["generation_request"])
+    duplicate["generation_request"]["request_id"] = "SGR-B"
+    request["rows"].append(duplicate)
+    with pytest.raises(ValueError, match="PHASE4_SONAR_REQUEST_OPPORTUNITY_DUPLICATE"):
+        _build(opportunity=_opp(fsi_episode_id="FSI-A"), generation_request_state=request)
+
+
+def test_s3_stale_request_is_ignored_without_mutating_native_generation():
+    old = NOW - timedelta(minutes=10)
+    state = _build(
+        opportunity=_opp(fsi_episode_id="FSI-A"),
+        generation_request_state=_request_state(observed=old),
+    )
+    row = state["contexts"][0]
+    assert row["generation_alive"] is True
+    assert row["generation"].get("request_id") is None
+    assert state["counts"]["sonar_generation_requests_ready"] == 0
 
 
 def test_phase4_event_semantics_track_lifecycle_not_jitter():

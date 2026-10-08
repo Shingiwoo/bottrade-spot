@@ -32,7 +32,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "2.6.0"
+SCHEMA_VERSION = "2.7.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -413,6 +413,22 @@ def _pending_plan(
         plan["canonical_admission"] = deepcopy(
             dict(target_row.get("canonical_admission") or {})
         )
+
+    if str(qualification_row.get("generation_source") or "") == "SONAR_ACTIONABLE_CANONICAL_BRIDGE":
+        plan["sonar_lineage"] = {
+            "generation_source": "SONAR_ACTIONABLE_CANONICAL_BRIDGE",
+            "opportunity_id": base["opportunity_id"],
+            "generation_id": base["generation_id"],
+            "sonar_request_id": qualification_row.get("sonar_request_id"),
+            "sonar_decision_id": qualification_row.get("sonar_decision_id"),
+            "fast_strength_episode_id": qualification_row.get("fast_strength_episode_id"),
+            "sonar_action": qualification_row.get("sonar_action"),
+            "sonar_decision_at": qualification_row.get("sonar_decision_at"),
+            "sonar_evaluated_at": qualification_row.get("sonar_evaluated_at"),
+            "decision_authority": "NONE",
+            "used_for_ready_decision": False,
+            "ready_binding_policy": "EXACT_OPPORTUNITY_GENERATION_FAST_EPISODE_SONAR_DECISION_V1",
+        }
     return plan
 
 

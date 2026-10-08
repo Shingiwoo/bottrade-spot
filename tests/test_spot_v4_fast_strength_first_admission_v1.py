@@ -409,3 +409,141 @@ def test_current_fast_episode_requires_decision_identity():
     )
     assert out["gate_admitted"] is False
     assert "FAST_STRENGTH_EPISODE_IDENTITY_MISSING" in out["reason_codes"]
+
+def _sonar_ready(*, decision_id="SD-1", episode_id="FSI-1", ready_at=None):
+    row = ready(ready_at=ready_at)
+    row["opportunity_id"] = "UO-SONAR"
+    row["signal_id"] = "BSP-S5"
+    row["plan_hash"] = "PLANHASH-S5"
+    row["plan"]["signal_id"] = "BSP-S5"
+    row["plan"]["opportunity_id"] = "UO-SONAR"
+    row["plan"]["sonar_lineage"] = {
+        "generation_source": "SONAR_ACTIONABLE_CANONICAL_BRIDGE",
+        "opportunity_id": "UO-SONAR",
+        "generation_id": "UG-1",
+        "sonar_request_id": "SGR-1",
+        "sonar_decision_id": decision_id,
+        "fast_strength_episode_id": episode_id,
+        "sonar_action": "DIRECT_ENTRY",
+        "decision_authority": "NONE",
+        "used_for_ready_decision": False,
+    }
+    return row
+
+
+def _decision_with_episode(*, decision_id="SD-1", episode_id="FSI-1", action="DIRECT_ENTRY", actionable=True, age=30):
+    payload = decision(action, actionable=actionable, age=age)
+    payload["rows"][0]["decision_id"] = decision_id
+    payload["rows"][0]["fast_strength_episode_id"] = episode_id
+    payload["rows"][0]["fast_strength_context"] = {"active": True, "episode_id": episode_id}
+    return payload
+
+
+def test_s5_sonar_ready_exact_decision_lineage_admits():
+    out = evaluate_fast_admission(
+        _sonar_ready(),
+        _decision_with_episode(),
+        fast_strength_payload=_strength_payload("FSI-1"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is True
+    assert out["lineage_match_mode"] == "EXACT_DECISION"
+    assert out["decision_lookup_mode"] == "SYMBOL_CANDIDATE_EXACT_LINEAGE_VALIDATED"
+    assert out["exact_lineage_binding"] == "UO-SONAR|UG-1|FSI-1|SD-1"
+    assert out["canonical_ready_signal_id"] == "BSP-S5"
+    assert out["canonical_plan_hash"] == "PLANHASH-S5"
+    assert out["source_generation_id"] == "UG-1"
+    assert out["opportunity_id"] == "UO-SONAR"
+    assert out["admission_evaluated_at"] == NOW.isoformat().replace("+00:00", "Z")
+
+
+def test_s5_same_episode_superseding_actionable_decision_is_allowed():
+    out = evaluate_fast_admission(
+        _sonar_ready(decision_id="SD-OLD"),
+        _decision_with_episode(decision_id="SD-NEW"),
+        fast_strength_payload=_strength_payload("FSI-1"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is True
+    assert out["lineage_match_mode"] == "SAME_EPISODE_SUPERSEDING_DECISION"
+    assert out["lineage_source_decision_id"] == "SD-OLD"
+    assert out["decision_id"] == "SD-NEW"
+
+
+def test_s5_current_wait_same_episode_remains_suppressed():
+    out = evaluate_fast_admission(
+        _sonar_ready(),
+        _decision_with_episode(action="WAIT_RECLAIM", actionable=False),
+        fast_strength_payload=_strength_payload("FSI-1"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert "SONAR_CURRENTLY_NOT_ACTIONABLE" in out["reason_codes"]
+
+
+def test_s5_stale_current_decision_has_explicit_reason():
+    out = evaluate_fast_admission(
+        _sonar_ready(),
+        _decision_with_episode(age=121),
+        fast_strength_payload=_strength_payload("FSI-1"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert "SONAR_DECISION_STALE" in out["reason_codes"]
+
+
+def test_s5_new_strength_episode_requires_fresh_generation():
+    out = evaluate_fast_admission(
+        _sonar_ready(episode_id="FSI-OLD"),
+        _decision_with_episode(decision_id="SD-NEW", episode_id="FSI-NEW"),
+        fast_strength_payload=_strength_payload("FSI-NEW"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert "SONAR_EPISODE_MISMATCH" in out["reason_codes"]
+    assert "FAST_PLAN_REQUIRES_FRESH_GENERATION" in out["reason_codes"]
+
+
+def test_s5_sonar_generation_missing_exact_lineage_fails_closed():
+    row = _sonar_ready()
+    row["plan"]["sonar_lineage"]["fast_strength_episode_id"] = None
+    out = evaluate_fast_admission(
+        row,
+        _decision_with_episode(),
+        fast_strength_payload=_strength_payload("FSI-1"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert "SONAR_LINEAGE_MISSING" in out["reason_codes"]
+
+
+def test_s5_legacy_fast_ready_semantics_remain_compatible():
+    out = evaluate_fast_admission(
+        ready(),
+        _decision_with_episode(),
+        fast_strength_payload=_strength_payload("FSI-1"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is True
+    assert out["sonar_lineage_required"] is False
+    assert out["decision_lookup_mode"] == "SYMBOL_CURRENT_DECISION"
+
+def test_s5_missing_current_strength_episode_does_not_claim_fresh_generation_required():
+    out = evaluate_fast_admission(
+        _sonar_ready(),
+        _decision_with_episode(),
+        fast_strength_payload={"model": "SPOT_V4_FAST_STRENGTH_INGRESS_V1", "evaluated_at": NOW.isoformat(), "rows": []},
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert "FAST_STRENGTH_CURRENT_EPISODE_MISSING" in out["reason_codes"]
+    assert "FAST_PLAN_REQUIRES_FRESH_GENERATION" not in out["reason_codes"]
+

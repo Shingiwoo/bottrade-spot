@@ -27,6 +27,14 @@ def _entry_row(status="ENTRYABLE_RESEARCH_CANDIDATE", started=None):
         "generation_id": "UG-A",
         "generation_seq": 1,
         "generation_started_at": (started or (ACT + timedelta(minutes=1))).isoformat(),
+        "generation_source": "SONAR_ACTIONABLE_CANONICAL_BRIDGE",
+        "sonar_request_id": "SGR-S4",
+        "sonar_decision_id": "SD-S4",
+        "fast_strength_episode_id": "FSI-S4",
+        "sonar_action": "DIRECT_ENTRY",
+        "sonar_decision_at": (started or (ACT + timedelta(minutes=1))).isoformat(),
+        "sonar_evaluated_at": (started or (ACT + timedelta(minutes=1))).isoformat(),
+        "sonar_lineage_decision_authority": "NONE",
         "market_context_id": "MC-A",
         "symbol": "AAAUSDT",
         "side": "LONG",
@@ -213,6 +221,13 @@ def test_phase6_clean_exact_identity_candidate_qualifies_research_only():
     assert row["profile_id"] is None
     assert row["lane_evidence_used_for_decision"] is True
     assert row["research_annotations"]["strategy_profile"]["lane_used_for_decision"] is True
+    assert row["generation_source"] == "SONAR_ACTIONABLE_CANONICAL_BRIDGE"
+    assert row["sonar_request_id"] == "SGR-S4"
+    assert row["sonar_decision_id"] == "SD-S4"
+    assert row["fast_strength_episode_id"] == "FSI-S4"
+    assert row["sonar_action"] == "DIRECT_ENTRY"
+    assert row["sonar_lineage_decision_authority"] == "NONE"
+    assert row["sonar_lineage_used_for_qualification"] is False
 
 
 def test_phase6_pre_activation_candidate_is_observation_only():
@@ -771,6 +786,8 @@ def test_s4_rlc_like_role_reversal_resistance_blocks_current_admission() -> None
     assert cur["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
     assert cur["qualification_pass"] is False
     assert cur["reason_codes"] == ["WAIT_INSIDE_ACTIVE_RESISTANCE"]
+    assert cur["sonar_request_id"] == "SGR-S4"
+    assert cur["sonar_lineage_used_for_qualification"] is False
     assert cur["active_resistance_gate"]["role_reversal_resistance"] is True
     assert cur["active_resistance_gate"]["nearest_resistance_room_pct"] == pytest.approx(0.0)
 
@@ -867,6 +884,8 @@ def test_s5_missing_execution_readiness_fails_closed() -> None:
     cur = _build(entry=entry)["contexts"][0]
     assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
     assert cur["reason_codes"] == ["WAIT_EXECUTION_EVIDENCE_MISSING"]
+    assert cur["sonar_request_id"] == "SGR-S4"
+    assert cur["sonar_lineage_used_for_qualification"] is False
 
 
 def test_s5_noncausal_execution_readiness_fails_closed() -> None:
@@ -956,6 +975,8 @@ def test_s6_missing_momentum_flow_evidence_fails_closed_after_s5_passes() -> Non
     cur = _build(entry=entry)["contexts"][0]
     assert cur["qualification_status"] == "WAIT_MOMENTUM_FLOW"
     assert cur["reason_codes"] == ["WAIT_MOMENTUM_EVIDENCE_MISSING"]
+    assert cur["sonar_request_id"] == "SGR-S4"
+    assert cur["sonar_lineage_used_for_qualification"] is False
 
 
 def test_s6_two_timeframe_cooling_blocks_fresh_entry() -> None:

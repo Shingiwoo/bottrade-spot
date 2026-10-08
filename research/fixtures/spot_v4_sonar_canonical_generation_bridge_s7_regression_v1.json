@@ -1,0 +1,111 @@
+{
+  "model": "SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_S7_REGRESSION_V1",
+  "schema_version": "1.0.0",
+  "date": "2026-10-08",
+  "pr": 942,
+  "base_main": "2076d8a5dde45926ee28b83a336d6154ba062377",
+  "reviewed_source_head": "ddd9c57c350d3c9f400be4cae617052d3534aa39",
+  "dependency_policy": {
+    "installed_new_packages": false,
+    "system_pytest_available": false,
+    "existing_pytest_env": "/home/ai-binance-futures-paper-trading-v3.1.4_r3.4.1-paper/.venv/bin/python",
+    "pandas_available": false,
+    "numpy_available": false,
+    "strategy": "existing pytest + temporary import isolation/stubs only where dependency is irrelevant to tested behavior"
+  },
+  "executed": {
+    "affected_s2_s6": {
+      "passed": 192,
+      "failed": 0,
+      "scope": [
+        "sonar_generation_request",
+        "unified_generation_requalification",
+        "final_entry_policy",
+        "final_qualification",
+        "final_target_exit",
+        "canonical_ready",
+        "fast_strength_first_admission",
+        "s6_causal_replay"
+      ]
+    },
+    "broad_cross_contract": {
+      "passed": 69,
+      "failed": 0,
+      "scope": [
+        "entry_quality_s7_replay",
+        "entry_quality_s8_closeout",
+        "medium_swing_canonical_admission",
+        "pr916_s6_causal_replay",
+        "lane_native_target_exit",
+        "ready_authority_cutover",
+        "final_signal_telegram_dryrun",
+        "sonar_generation_entry_timing"
+      ]
+    },
+    "signal_dev_manual_harness": {
+      "passed": 24,
+      "failed": 0
+    },
+    "telegram_bf_style": {
+      "passed": 10,
+      "failed": 0
+    },
+    "total_passed": 295,
+    "total_failed": 0
+  },
+  "dependency_blocked_not_claimed_pass": [
+    {
+      "scope": "raw entry-quality forensic fixture collector",
+      "reason": "numpy unavailable in existing test environments",
+      "substitute_evidence": "entry_quality_s7/s8 replay + Phase6 gate tests + PR916 FAST #865 controls"
+    },
+    {
+      "scope": "telegram initial-detection/presentation direct pytest",
+      "reason": "pandas unavailable through screener_v33.config dependency",
+      "substitute_evidence": "Signal Dev Telegram surface test + final Signal Telegram dryrun + telegram BF style 10/10"
+    },
+    {
+      "scope": "lane_native_compatibility direct pytest",
+      "reason": "imports qualification evidence test that requires pandas",
+      "substitute_evidence": "medium/swing canonical admission + PR916 replay + unchanged owner hashes"
+    }
+  ],
+  "pr916_provenance_refresh": {
+    "behavioral_parity": "PASS",
+    "medium_swing_cases_equal": true,
+    "fast_865_controls_equal": true,
+    "required_outcomes_equal": true,
+    "refreshed_hashes_only": [
+      "screener_v33/spot_v4/canonical_bs_plan_ready_v1.py",
+      "screener_v33/spot_v4/final_target_exit_plan_research_v1.py"
+    ]
+  },
+  "invariants": {
+    "python_compile_changed": "PASS",
+    "medium_swing_owner_source_hash_parity": "PASS",
+    "direct_order_writer_scan": "PASS",
+    "direct_telegram_writer_scan": "PASS",
+    "signal_dev_paper_owner_preserved": "PASS",
+    "future_leakage": 0,
+    "duplicate_generation": 0,
+    "duplicate_paper_signal_identity": 0,
+    "retroactive_ready": 0,
+    "stale_ready_rebind": 0,
+    "live_order_change": false,
+    "runtime_deployment": false
+  },
+  "binance_verification": {
+    "checked_official_docs": true,
+    "new_order_endpoint": "POST /api/v3/order",
+    "signed_trade_endpoint": true,
+    "exchange_filter_authority_preserved": [
+      "PRICE_FILTER",
+      "LOT_SIZE",
+      "MIN_NOTIONAL",
+      "NOTIONAL"
+    ],
+    "execution_semantics_changed_by_pr942": false
+  },
+  "verdict": "PASS_S7_PREMERGE_REGRESSION",
+  "next": "S8_MERGE_EXACT_SHA_DEPLOY_PAPER_ACCEPTANCE"
+}

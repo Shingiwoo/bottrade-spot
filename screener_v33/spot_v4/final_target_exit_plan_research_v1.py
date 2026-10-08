@@ -25,7 +25,7 @@ from .canonical_medium_swing_admission_v1 import (
 )
 
 MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
 
@@ -347,6 +347,15 @@ def _classify(
         "opportunity_id": oid,
         "generation_id": gid or None,
         "generation_seq": row.get("generation_seq"),
+        "generation_source": row.get("generation_source"),
+        "sonar_request_id": row.get("sonar_request_id"),
+        "sonar_decision_id": row.get("sonar_decision_id"),
+        "fast_strength_episode_id": row.get("fast_strength_episode_id"),
+        "sonar_action": row.get("sonar_action"),
+        "sonar_decision_at": row.get("sonar_decision_at"),
+        "sonar_evaluated_at": row.get("sonar_evaluated_at"),
+        "sonar_lineage_decision_authority": "NONE",
+        "sonar_lineage_used_for_target_exit": False,
         "market_context_id": row.get("market_context_id"),
         "symbol": row.get("symbol"),
         "side": row.get("side"),

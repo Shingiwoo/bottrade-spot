@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.11**
+Version: **2.5.12**
 
 ## Primary system objective
 
@@ -408,6 +408,63 @@ MEDIUM and SWING are not subject to this gate. Canonical READY is not deleted
 or rewritten. BE and LIVE-order authority remain unchanged. Major-Mover
 classification is provenance, never an override: a detected mover that is
 VERTICAL/CHASE or failed-reclaim remains non-entryable.
+
+#### FAST Sonar-derived READY exact-lineage admission — PR #942 S5
+
+A FAST Canonical READY created from
+`SONAR_ACTIONABLE_CANONICAL_BRIDGE` carries immutable admission lineage:
+
+~~~text
+opportunity_id
+generation_id
+sonar_request_id
+sonar_decision_id
+fast_strength_episode_id
+sonar_action
+~~~
+
+This lineage is provenance only while the plan is assembled:
+
+~~~text
+decision_authority = NONE
+used_for_ready_decision = false
+~~~
+
+At Signal Dev PAPER admission, the current Sonar/strength state must still
+validate the frozen READY lineage. Symbol equality alone is insufficient.
+
+~~~text
+same current FAST episode + same decision id
+-> EXACT_DECISION
+
+same current FAST episode + newer current actionable decision
+-> SAME_EPISODE_SUPERSEDING_DECISION
+
+current Sonar WAIT / non-actionable
+-> SONAR_CURRENTLY_NOT_ACTIONABLE
+-> suppress PAPER
+
+stale current decision
+-> SONAR_DECISION_STALE
+-> suppress PAPER
+
+current FAST episode differs from frozen READY lineage
+-> SONAR_EPISODE_MISMATCH
+-> FAST_PLAN_REQUIRES_FRESH_GENERATION
+-> suppress PAPER
+
+Sonar-derived READY missing exact lineage
+-> SONAR_LINEAGE_MISSING
+-> suppress PAPER
+~~~
+
+A newer decision may supersede the frozen decision id only inside the **same
+frozen FAST Strength episode** and only when all existing current admission
+gates pass. A later strength episode can never rebind an older READY plan.
+
+Legacy/non-Sonar FAST plans retain their pre-PR-#942 V2 admission semantics.
+MEDIUM/SWING are unchanged. Signal Dev remains the only PAPER writer; this
+contract grants no READY, Telegram, BE, or LIVE-order authority to Sonar.
 
 
 ### PAPER execution ownership — PRE_TP1_FAILURE_V1
