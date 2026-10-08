@@ -66,6 +66,10 @@ def test_m9b_fred_cache_preview_four_series_provenance_no_publication(tmp_path,m
     assert set(output["historical_sources"])=={"DGS2","DGS10","DTWEXBGS","DCOILWTICO"}
     assert all(row["source_id"].startswith("FRED:") for row in output["historical_sources"].values())
     assert output["m9b_core_cross_market_status"]=="PARTIAL"
+    assert all(row["change_5_obs_direction"]=="UNDETERMINED"
+               for row in output["historical_sources"].values())
+    assert all(row["change_5_obs"] is None
+               for row in output["historical_sources"].values())
     assert output["m9b_gate_status"]!="READY_FOR_REASONING"
     assert output["weekly_source_packet_published"] is False
     assert output["canonical_macro_pointer_mutation"] is False
@@ -155,3 +159,38 @@ def test_m9b_cli_historical_input_is_mutually_exclusive_with_fred(tmp_path,monke
     with pytest.raises(SystemExit) as err:
         script.main()
     assert err.value.code==2
+
+
+def test_m9b_fred_real_observation_window_momentum_preview(tmp_path,monkeypatch,capsys):
+    from datetime import date
+    from screener_v33.spot_v4.macro_fred_daily_history_v1 import (
+        assemble_fred_daily_macro_history,SERIES,
+    )
+    sources={}
+    for sid in SERIES:
+        start=date(2026,10,6)
+        values=[
+            {"date":(start-timedelta(days=i)).isoformat(),
+             "value":str(4.5-0.01*i if sid.startswith("DGS") else 120-.5*i)}
+            for i in range(25)
+        ]
+        sources[sid]={
+            "realtime_start":"2026-10-08","realtime_end":"2026-10-08",
+            "observations":values,
+        }
+    fred=assemble_fred_daily_macro_history(
+        sources,as_of=NOW-timedelta(minutes=3),
+        retrieved_at={sid:NOW-timedelta(minutes=3,seconds=2) for sid in SERIES},
+    )
+    assert fred["status"]=="DAILY_HISTORY_READY"
+    root=tmp_path/DIRECTORY
+    write_fred_daily_cache_snapshot(prepare_fred_daily_cache_snapshot(fred),
+                                    root=root,enable_cache_write=True)
+    code,out,err=_run(monkeypatch,capsys,root)
+    assert code==0,err
+    assert all(x["change_5_obs_direction"]=="RISING"
+               for x in out["historical_sources"].values())
+    assert out["historical_sources"]["DGS2"]["change_5_obs"]==pytest.approx(.05)
+    assert out["historical_sources"]["DTWEXBGS"]["change_5_obs"]==pytest.approx(2.5)
+    assert out["m9f_reaction_eligible"] is False
+    assert out["m9b_gate_status"]!="READY_FOR_REASONING"
