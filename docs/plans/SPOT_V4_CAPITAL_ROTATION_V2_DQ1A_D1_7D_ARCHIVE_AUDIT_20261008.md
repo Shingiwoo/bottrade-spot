@@ -73,3 +73,17 @@ The operator should separately inspect `systemctl list-timers --all`, appropriat
 - No lookahead constraint preserved; no source edits; rollback Git revert this docs-only merge SHA.
 - DQ1A verdict: PARTIAL_AUDIT_BLOCKED_ARCHIVE_ACCESS; do not call root cause confirmed.
 - Next action: obtain authorized metadata-only archive + scheduling evidence. Only THEN DQ1B one bounded existing-producer repair PR, not before.
+
+
+## Follow-up DQ1A-OPS — operator evidence acquisition (2026-10-08)
+
+A separate read-only operator probe now exists at
+`scripts/spot_v4_capital_rotation_dq1a_operator_audit_v1.py`, with
+synthetic acceptance in
+`tests/test_spot_v4_capital_rotation_dq1a_operator_audit_v1.py`.
+Run only from the operator's authorized SSH terminal; it prints metadata
+and scheduler hints but does not alter data or permissions.
+Pinned-SHA usage and interpretation are documented at
+`docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1A_OPERATOR_READONLY_DIAGNOSTIC_20261008.md`.
+This does not resolve the DQ1A archive-access/root-cause blocker until
+operator output is obtained and reconciled. DQ1B remains prohibited.
