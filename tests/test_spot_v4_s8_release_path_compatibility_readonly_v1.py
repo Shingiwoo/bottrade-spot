@@ -98,3 +98,17 @@ def test_cli_exit_four_even_when_no_findings():
         report=json.loads(out.getvalue())
     assert rc==4
     assert report["deployment_acceptance"]=="NOT_AUTHORIZED"
+
+
+def test_hotpath_examples_are_not_hidden_by_alphabetical_source_inventory():
+    with tempfile.TemporaryDirectory(prefix="s8r4i_hotpath_") as td:
+        p=Path(td);_tree(p)
+        for j in range(45):
+            (p/"scripts"/f"aaa_early_{j:03d}.py").write_text(
+                "import sys\nsys.path.insert(0, '/tmp/test')\n"
+            )
+        r=aud.scan(p)
+    assert r["hotpath_findings"]
+    assert any(x["kind"]=="LEGACY_MUTABLE_APP_CODE_LOOKUP" for x in r["hotpath_findings"])
+    assert r["hotpath_evidence_is_not_execution_proof"] is True
+    assert aud.ENTRYPOINTS[1] in r["selected_hotpath_candidates"]
