@@ -6,14 +6,14 @@ Consumes a frozen historical-memory snapshot plus a versioned taxonomy.
 Research/observability only; no trading authority.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 import math
 from datetime import UTC, datetime
 import statistics
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -243,6 +243,9 @@ def _matched_btc_rs_index(
         out[symbol] = {
             "excess_1h_pct_points": rs1,
             "excess_4h_pct_points": rs4,
+            "matched_cutoff_at": coin_cutoff.isoformat(),
+            "coin_return_1h_pct": _num(rs.get("coin_ret_1h_pct")),
+            "coin_return_4h_pct": _num(rs.get("coin_ret_4h_pct")),
         }
     return out
 
@@ -303,6 +306,52 @@ def _daily_7d_index(
     }
 
 
+def _alt_universe_reference(
+    *,
+    symbols: set[str],
+    paired_rs: Mapping[str, Mapping[str, Any]],
+    rolling_24h: Mapping[str, float],
+    daily_7d: Mapping[str, float],
+) -> dict[str, dict[str, Any]]:
+    """Only active classified non-anchor symbols; matched closed-bar cohort."""
+    reference: dict[str, dict[str, Any]] = {}
+    for horizon in ("1h", "4h"):
+        field = f"excess_{horizon}_pct_points"
+        eligible = {
+            symbol: row for symbol, row in paired_rs.items()
+            if symbol in symbols and _num(row.get(field)) is not None
+            and str(row.get("matched_cutoff_at") or "")
+        }
+        cutoff_counts = Counter(
+            str(row["matched_cutoff_at"]) for row in eligible.values()
+        )
+        # Largest aligned cohort; deterministic latest cutoff breaks ties.
+        cutoff = max(
+            cutoff_counts, key=lambda value: (cutoff_counts[value], value),
+            default=None,
+        )
+        selected = {
+            symbol: row for symbol, row in eligible.items()
+            if cutoff is not None and row["matched_cutoff_at"] == cutoff
+        }
+        values = [float(row[field]) for row in selected.values()]
+        reference[horizon] = {
+            "median": _median(values),
+            "observed_member_count": len(values),
+            "matching_cutoff_at": cutoff,
+            "members": selected,
+        }
+    for horizon, source in (("24h", rolling_24h), ("7d", daily_7d)):
+        values = [float(source[symbol]) for symbol in symbols if symbol in source]
+        reference[horizon] = {
+            "median": _median(values),
+            "observed_member_count": len(values),
+            "matching_cutoff_at": None,
+            "members": {},
+        }
+    return reference
+
+
 def _positive_breadth(values: Sequence[float]) -> float | None:
     if not values:
         return None
@@ -340,6 +389,20 @@ def build_sector_map(
     )
     btc_rolling_24h = rolling_24h.get("BTCUSDT")
     btc_daily_7d = daily_7d.get("BTCUSDT")
+    active_primary_alts = {
+        symbol for symbol, row in by_symbol.items()
+        if symbol in index and bool(row.get("active_at_snapshot"))
+        and symbol not in excluded_symbols
+        and symbol not in active_anchor_only_symbols
+        and symbol not in external_anchor_symbols
+        and symbol != "BTCUSDT"
+    }
+    alt_reference = _alt_universe_reference(
+        symbols=active_primary_alts,
+        paired_rs=matched_btc_rs,
+        rolling_24h=rolling_24h,
+        daily_7d=daily_7d,
+    )
 
     excluded_overlap = sorted(excluded_symbols & set(index))
     if excluded_overlap:
@@ -422,6 +485,57 @@ def build_sector_map(
             [x - btc_daily_7d for x in returns_7d]
             if btc_daily_7d is not None else []
         )
+        alt_excess: dict[str, float | None] = {}
+        alt_matched: dict[str, int] = {}
+        for horizon in ("1h", "4h"):
+            universe = alt_reference[horizon]
+            cohort = universe["members"]
+            value_key = f"excess_{horizon}_pct_points"
+            compared = [
+                float(cohort[row["symbol"]][value_key])
+                for row in members if row["symbol"] in cohort
+            ]
+            benchmark = universe["median"]
+            alt_excess[horizon] = (
+                _median(compared) - benchmark
+                if compared and benchmark is not None else None
+            )
+            alt_matched[horizon] = len(compared)
+        for horizon, source in (("24h", rolling_24h), ("7d", daily_7d)):
+            compared = [
+                source[row["symbol"]]
+                for row in members if row["symbol"] in source
+            ]
+            benchmark = alt_reference[horizon]["median"]
+            alt_excess[horizon] = (
+                _median(compared) - benchmark
+                if compared and benchmark is not None else None
+            )
+            alt_matched[horizon] = len(compared)
+
+        # E4 "velocity" is participation breadth differential across nested
+        # 1H/4H windows using the identical eligible matched-member cohort.
+        # It is NOT the temporal derivative of breadth.
+        aligned_1h = alt_reference["1h"]["members"]
+        aligned_4h = alt_reference["4h"]["members"]
+        paired = [
+            (
+                _num(aligned_1h[row["symbol"]].get("coin_return_1h_pct")),
+                _num(aligned_4h[row["symbol"]].get("coin_return_4h_pct")),
+            )
+            for row in members
+            if row["symbol"] in aligned_1h
+            and row["symbol"] in aligned_4h
+        ]
+        paired = [(one, four) for one, four in paired
+                  if one is not None and four is not None]
+        breadth_velocity = (
+            100.0 * (
+                sum(one > 0 for one, _ in paired)
+                - sum(four > 0 for _, four in paired)
+            ) / len(paired)
+            if paired else None
+        )
         breadth_now = _breadth(r0)
         breadth_prev = _breadth(r1)
         observed_n = len(r0)
@@ -449,6 +563,10 @@ def build_sector_map(
             "leader_density": leader_density,
             "leader_reference": leader_reference,
             "leader_reference_k": leader_k,
+            "sector_excess_vs_alt_universe": dict(alt_excess),
+            "alt_universe_matched_member_counts": dict(alt_matched),
+            "breadth_velocity": breadth_velocity,
+            "breadth_velocity_member_count": len(paired),
             "sector_excess_vs_btc_1h": _median(excess_1h),
             "sector_excess_vs_btc_4h": _median(excess_4h),
             "sector_excess_vs_btc_24h": _median(excess_24h),
@@ -584,6 +702,10 @@ def build_sector_map(
             "leader_density": work["leader_density"],
             "leader_reference": work["leader_reference"],
             "leader_reference_k": work["leader_reference_k"],
+            "sector_excess_vs_alt_universe": work["sector_excess_vs_alt_universe"],
+            "breadth_velocity": work["breadth_velocity"],
+            "breadth_velocity_member_count": work["breadth_velocity_member_count"],
+            "alt_universe_matched_member_counts": work["alt_universe_matched_member_counts"],
             "sector_excess_vs_btc_1h": work["sector_excess_vs_btc_1h"],
             "sector_excess_vs_btc_4h": work["sector_excess_vs_btc_4h"],
             "sector_excess_vs_btc_24h": work["sector_excess_vs_btc_24h"],
@@ -647,6 +769,27 @@ def build_sector_map(
         "schema_version": SCHEMA_VERSION,
         "snapshot_at": memory_snapshot.get("snapshot_at"),
         "source_memory_model": memory_snapshot.get("model"),
+        "alt_universe_benchmark": {
+            "eligible_active_primary_members": len(active_primary_alts),
+            "self_inclusive": True,
+            "per_horizon": {
+                horizon: {
+                    "median": value["median"],
+                    "observed_member_count": value["observed_member_count"],
+                    "matching_cutoff_at": value["matching_cutoff_at"],
+                    "coverage": (
+                        value["observed_member_count"] / len(active_primary_alts)
+                        if active_primary_alts else None
+                    ),
+                }
+                for horizon, value in alt_reference.items()
+            },
+        },
+        "alt_universe_excess_used_for_sector_strength": False,
+        "breadth_velocity_semantics": (
+            "PAIRED_MEMBER_POSITIVE_BREADTH_1H_MINUS_4H_PERCENTAGE_POINTS"
+            "_NOT_TIME_DERIVATIVE"
+        ),
         "excess_vs_btc_source_semantics": {
             "1h": "MATCHED_CAUSAL_CLOSED_CANDLE_COIN_MINUS_BTC_RETURN",
             "4h": "MATCHED_CAUSAL_CLOSED_CANDLE_COIN_MINUS_BTC_RETURN",

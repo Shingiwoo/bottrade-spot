@@ -400,3 +400,134 @@ def test_e3_24h_7d_require_matching_btc_in_same_source():
     assert missing_btc["sector_excess_vs_btc_7d"] is None
     assert missing_btc["sector_median_return_24h"] == 4.0
     assert missing_btc["sector_median_return_7d"] == 8.0
+
+
+def test_e4_alt_universe_benchmark_uses_active_primary_nonanchor_members():
+    from datetime import UTC, datetime
+    from screener_v33.spot_v4.capital_rotation_sector_map_v1 import build_sector_map
+
+    rows = [
+        _row("AUSDT", 20, 5, 1, 1, 1),
+        _row("BUSDT", 10, 5, 1, 1, 1),
+        _row("CUSDT", 5, 5, 1, 1, 1),
+    ]
+    taxonomy = {
+        "taxonomy_version": "T10_FIXTURE",
+        "membership_policy": "PRIMARY_ONLY",
+        "sectors": {
+            "FOCUS": {"symbols": ["A", "B"]},
+            "OTHER": {"symbols": ["C"]},
+        },
+    }
+    umc_rows = []
+    values = {
+        "AUSDT": (3.0, 7.0, 2.0, 1.0),
+        "BUSDT": (1.0, 3.0, -1.0, 2.0),
+        "CUSDT": (-2.0, -1.0, 3.0, -4.0),
+    }
+    for symbol, (rs1, rs4, ret1, ret4) in values.items():
+        row = _e3_umc(symbol, rs1=rs1, rs4=rs4)
+        row["relative_strength"].update({
+            "coin_ret_1h_pct": ret1,
+            "coin_ret_4h_pct": ret4,
+        })
+        umc_rows.append(row)
+
+    sonar = {
+        "model": "SONAR",
+        "rows": [
+            {
+                "symbol": symbol,
+                "last_seen_at": "2026-10-08T00:56:00Z",
+                "features": {"change_24h_pct": value},
+            }
+            for symbol, value in {
+                "AUSDT": 10.0, "BUSDT": 2.0, "CUSDT": -2.0,
+                "BTCUSDT": 99.0,
+            }.items()
+        ],
+    }
+    daily = {"model": "DAILY", "rows": {
+        symbol: {"source_status": "AVAILABLE", "return_7d_pct": value}
+        for symbol, value in {
+            "AUSDT": 30.0, "BUSDT": 6.0, "CUSDT": -10.0,
+            "BTCUSDT": 100.0,
+        }.items()
+    }}
+    snapshot = build_sector_map(
+        _memory(rows), taxonomy,
+        unified_market_context={"contexts": umc_rows},
+        unified_sonar=sonar,
+        daily_return_cache=daily,
+        evaluated_at=datetime(2026, 10, 8, 0, 57, tzinfo=UTC),
+    )
+    sector = next(s for s in snapshot["sectors"] if s["sector_id"] == "FOCUS")
+    excess = sector["sector_excess_vs_alt_universe"]
+    assert excess["1h"] == 1.0
+    assert excess["4h"] == 2.0
+    assert excess["24h"] == 4.0
+    assert excess["7d"] == 12.0
+    assert sector["breadth_velocity"] == -50.0
+    assert sector["breadth_velocity_member_count"] == 2
+    assert sector["alt_universe_matched_member_counts"] == {
+        "1h": 2, "4h": 2, "24h": 2, "7d": 2,
+    }
+    reference = snapshot["alt_universe_benchmark"]
+    assert reference["eligible_active_primary_members"] == 3
+    assert reference["self_inclusive"] is True
+    assert all(reference["per_horizon"][h]["observed_member_count"] == 3
+               for h in ("1h", "4h", "24h", "7d"))
+    assert reference["per_horizon"]["1h"]["median"] == 1.0
+    assert reference["per_horizon"]["4h"]["median"] == 3.0
+    assert reference["per_horizon"]["24h"]["median"] == 2.0
+    assert reference["per_horizon"]["7d"]["median"] == 6.0
+
+
+def test_e4_alt_universe_missing_and_cutoff_mismatch_remain_null():
+    from datetime import UTC, datetime
+
+    rows = [_row("AUSDT", 10, 5, 1, 1, 1),
+            _row("BUSDT", 10, 5, 1, 1, 1)]
+    taxonomy = _taxonomy(["A", "B"])
+    context = _e3_umc(
+        "AUSDT", rs1=2.0, rs4=3.0,
+        btc_cutoff="2026-10-08T00:39:59Z",
+    )
+    snap = build_sector_map(
+        _memory(rows), taxonomy,
+        unified_market_context={"contexts": [context]},
+        evaluated_at=datetime(2026, 10, 8, 0, 57, tzinfo=UTC),
+    )
+    sector = snap["sectors"][0]
+    assert sector["sector_excess_vs_alt_universe"] == {
+        "1h": None, "4h": None, "24h": None, "7d": None
+    }
+    assert sector["breadth_velocity"] is None
+    assert sector["breadth_velocity_member_count"] == 0
+    assert snap["alt_universe_benchmark"]["per_horizon"]["1h"]["median"] is None
+
+
+def test_e4_alt_universe_uses_single_matched_cutoff_cohort():
+    from datetime import UTC, datetime
+
+    rows = [_row("AUSDT", 10, 5, 1, 1, 1),
+            _row("BUSDT", 10, 5, 1, 1, 1),
+            _row("CUSDT", 10, 5, 1, 1, 1)]
+    source = []
+    for symbol, val, cutoff in (
+        ("AUSDT", 1.0, "2026-10-08T00:54:59Z"),
+        ("BUSDT", 3.0, "2026-10-08T00:54:59Z"),
+        ("CUSDT", 99.0, "2026-10-08T00:49:59Z"),
+    ):
+        source.append(_e3_umc(symbol, rs1=val, rs4=val,
+            coin_cutoff=cutoff, btc_cutoff=cutoff))
+    snap = build_sector_map(
+        _memory(rows), _taxonomy(["A", "B", "C"]),
+        unified_market_context={"contexts": source},
+        evaluated_at=datetime(2026, 10, 8, 0, 57, tzinfo=UTC),
+    )
+    reference = snap["alt_universe_benchmark"]["per_horizon"]["1h"]
+    assert reference["observed_member_count"] == 2
+    assert reference["median"] == 2.0
+    assert snap["sectors"][0]["alt_universe_matched_member_counts"]["1h"] == 2
+    assert snap["sectors"][0]["sector_excess_vs_alt_universe"]["1h"] == 0.0

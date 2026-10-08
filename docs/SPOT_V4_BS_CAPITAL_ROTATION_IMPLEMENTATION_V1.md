@@ -3029,3 +3029,29 @@ Frozen E3 evidence: 1H/4H excess available at 70 matched members
 across 17/20 sectors. 24H rolling BTC benchmark absent, 7D daily
 archive stale (406/406 rows including BTC), so 24H/7D excess null.
 Sector strength, state and downstream parity versus E2 PASS.
+
+### E4 Sector Excess vs Alt-Universe and Breadth Velocity
+
+E4 uses the active unique classified T10 PRIMARY alt-universe (BTC and
+excluded/anchor-only symbols removed) and exposes an excess-vs-alt map
+for horizons 1h/4h/24h/7d plus matched-member denominators.
+
+1H/4H compare median sector paired causal BTC-relative RS to median
+universe paired RS on exactly the same dominant closed-bar cutoff.
+24H compares same-Sonar rolling-ticker sector and alt returns.
+7D compares same-archive completed-D1 sector and alt returns.
+Missing/stale values remain null, never backfilled.
+
+The alt_universe_benchmark snapshot/UI field records denominators,
+coverage, cutoff, and median for every horizon; the benchmark is
+self-inclusive. E5 small-N confidence/shrinkage is not yet applied.
+
+breadth_velocity is the 1H minus 4H positive participation breadth
+for the SAME paired sector members, measured in percentage points.
+It is NOT a chronological derivative or a BUY/SELL indicator.
+
+Frozen: 390 eligible alt symbols, 70 valid 1H/4H observations
+(17.95% coverage), 104 valid 24H (26.67%), 0 valid 7D.
+Sector excess valid 17/20 at 1H/4H; 18/20 at 24H; 0 at 7D.
+Breadth velocity valid for 17/20 sectors.
+Sector-strength/state/downstream parity with E3 remains true.
