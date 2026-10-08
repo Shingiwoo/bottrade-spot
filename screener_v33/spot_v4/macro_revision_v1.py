@@ -49,6 +49,7 @@ OVERRIDE_FIELDS = {
     "btc_base_path", "btc_bull_path", "btc_bear_path",
     "btc_bull_switch", "btc_bear_switch", "btc_path_state",
     "major_support", "major_resistance", "macro_alignment", "macro_risk",
+    "scheduled_events", "main_high_risk_windows_wib",
 }
 REQUIRED = (
     "schema", "schema_version", "revision_id", "baseline_id", "week_id",
