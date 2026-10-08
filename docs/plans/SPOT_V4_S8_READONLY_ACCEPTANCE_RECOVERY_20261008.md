@@ -747,3 +747,64 @@ NEXT_SAFE_SESSION=S8R-4G_UNRESOLVED_DYNAMIC_SHELL_BOUNDARY_AND_REVIEW
 Reviewed the 56-line runtime `scripts/run_spot_v4_discovery_rc1.sh` without executing it: it **sources a configurable ENV_FILE** (dynamic, not attested) and calls `scripts/spot_v4_discovery_cycle_rc1.py` using the configured Python interpreter. An exact #942 Git version of this shell script exists. This reduces the identity ambiguity of one shell edge but does not prove that its sourced environment or nested Python imports are safe. Continue to report `SHELL_RUNTIME_UNRESOLVED` and `exchange_live_order_capability=NOT_ATTESTED`.
 
 Final SentinelX read-only receipt `2026-10-08T05:44:57Z`: runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d` unchanged; Unified BS and Signal Dev timers both active; old cutover file remains in place and guard last previously confirmed. Session 05:40:22Z to 05:44:57Z = **4m35s**, within 20-minute limit. No root call, env writes, timers changed, PAPER/READY/Telegram/BE/LIVE actions or deployed source changes. Git artifacts are draft-only; **S8R-5 remains BLOCKED**.
+
+
+### S8R-4G checkpoint — 2026-10-08 05:52 UTC
+
+**Reason for work:** the preceding S8R-4F order-capability AST found one unresolved shell runner. This session traced that wrapper and found a **new confirmed privileged-code trust boundary defect**, substantially more important than absence of generic PAPER/LIVE flags. This is a **read-only audit checkpoint**, not a deployment.
+
+#### Read-only source and shell findings
+
+- `scripts/run_spot_v4_discovery_rc1.sh` is a **56-line exact Git #942 blob match** at live runtime (`e634eb42ceca...`). It sets `ENV_FILE="$RUNTIME_ROOT/.env"`, performs `set -a; source "$ENV_FILE"; set +a` (arbitrary shell expressions in the root-controlled file are executable, not mere passive data), then calls `scripts/spot_v4_discovery_cycle_rc1.py` under the specified Python runtime. It also writes its discovery log/tracker state **when run**, which is why we ONLY READ this script and never execute it as a test.
+- The wrapper's caller `scripts/spot_v4_bs_pure_discovery_refresh_v1.py` explicitly inserts `LIVE_TRADING=false` and `BLOCK_LIVE_ORDER=true` into subprocess env, and `spot_v4_discovery_cycle_rc1.py` **reapplies both safe flags** for the legacy scanner process. Yet shell `source` happens between those stages, and could override inherited shell variables or execute statements; therefore `SHELL_RUNTIME_UNRESOLVED` is still a valid constraint. `RUNTIME_ROOT/.env` is stat-observed **root:root mode 0600**, regular file, not a symlink; its contents were NOT printed or executed. The two Python wrappers and scanner itself also match exact merge #942 blobs (4/4 audited discovery subset), **not the ten S8 cutover blobs**, whose target/runtime mismatch is still 0/10.
+
+#### Confirmed new privilege boundary blocker
+
+Systemd metadata: `spot-v4-unified-bs-v1.service` and `spot-v4-canonical-signal-dev-paper-v1.service` run under **User=root**. SentinelX forensic account is **uid=994**, gid=982 (supplementary gid=1001). Runtime project `app/scripts` and `app/screener_v33` paths are **writable to this non-root account**, confirmed by OS `os.access` (potentially ACL-mediated). Code metadata:
+
+- `scripts/spot_v4_strategy_matrix_shadow_v1.py`: **owner UID 994, mode 0660, writable by uid 994**; root Unified BS service runs it.
+- `scripts/spot_v4_canonical_signal_dev_paper_v1.py`: owner UID 0, mode 0755, not directly writable by uid 994; **parent directory `app/scripts` writable+searchable by uid 994, nonsticky**, so pathname may be replaceable even though existing file is readonly. Thus both root-run entrypoints have a non-root-controlled source replacement path.
+- Within runtime `scripts/**/*.py` + `screener_v33/**/*.py` metadata: **471 files scanned, 219 owned by UID 994, 433 writable by UID 994, 399 with group/other write mode**. These are measured counts, not a statement that each file is currently on the precise live import path; still a substantive transitive source integrity risk.
+- The non-root writable root-executed source boundary is **not proof of an exploit or current compromise**. But a source hash match at one point in time does not guarantee integrity when the code can be replaced before root executes it; **independent no-live-order capability attestation cannot close this issue alone**.
+
+#### New Git artifacts / tests
+
+- `scripts/spot_v4_s8_runtime_code_trust_boundary_readonly_v1.py` and `tests/test_spot_v4_s8_runtime_code_trust_boundary_readonly_v1.py` in **DRAFT PR #988**, commits `1ab3e8d15ca4c99f5f2b8829534d863598fef8b9`, `5af1a7b0351c155f4342a5d8d245085339b04b0e`, hardening `a02e4d38b700c2f76167bedb6738afef112a0146`, final tests `b3b34981e11b24c3512f9ad554081b84a33f2e1b`. It audits units' configured root identity, entrypoint ownership and effective write access from unprivileged account, **parent-directory replaceability despite readonly files**, and bounded app source-tree writable counts. Only `stat/os.access/systemctl show` plus passive source iteration; no `chown/chmod` or order endpoint access. Returns `BLOCKED_RUNTIME_CODE_TRUST_BOUNDARY_NO_DEPLOY`, always exit 4, `deployment_acceptance=NOT_AUTHORIZED`.
+- Real host verified using exact fetched PR #988 sources in a disposable `/tmp` package: **10/10 genuine isolated pytest PASS, 0 FAIL** for trust auditor; combined with prior S8R-4F static order scanner **18/18 PASS**. Tests include readonly child file replaceable by writable directory, non-writable directory, root-auditor access cannot prove independent safety, unknown service identity, no modification of fixture bytes, and nonzero exit.
+- Host read-only auditor reports `ROOT_ENTRYPOINT_WRITABLE_BY_NONROOT_AUDITOR`, `ROOT_ENTRYPOINT_REPLACEABLE_THROUGH_NONROOT_WRITABLE_PARENT`, `TRANSITIVE_SOURCE_TREE_WRITABLE_BY_NONROOT_AUDITOR`, `SCRIPTS_DIRECTORY_WRITABLE_BY_NONROOT_AUDITOR`. **Both root services remain active under their unchanged timer schedules**. Prior static order scanner result `0 recognized order endpoints, 1 unresolved shell` remains `INCONCLUSIVE`, not `NO_LIVE_ORDER_PATH=PROVEN`.
+
+#### Proposed remediation (NOT EXECUTED)
+
+1. **Do not apply broad `chmod -R` or `chown -R` in live runtime.** It could break SentinelX/Git/sidecars and cause service disruption. Do not directly restart either timer or rerun the obsolete cutover.
+2. Next `S8R-4H` should audit ACL and directory traversal/ownership with operator-approved read-only root metadata, then design a **Git exact-SHA immutable production code area** (e.g. a root-controlled release/worktree) separated from writable ops staging/data/logs and secret env. Review permissions for the *entire* Python import chain and source directories, and maintain deterministic backup/rollback. An alternative dedicated unprivileged systemd runtime identity with **read-only code access** may reduce the impact, but must be tested for data-write and Telegram side effects before changing `User=root`.
+3. Require preflight that both privileged entrypoints and traversed modules **cannot be modified or atomically replaced by the unprivileged tool account**, not just SHA parity and env flags. Freeze source during receipt+activation; only root-authorized exact-SHA deploy can release it.
+4. Independent review/merge PR #988, actual source environment/ACL trust boundary, full runtime imports/exchange method reachability, natural actionable Sonar→fresh Generation→PAPER and operator authorization must all remain mandatory. No order endpoints, Telegram, BE, LIVE, strategy thresholds, READY semantics were changed.
+
+```text
+SESSION_ID=S8R-4G
+SESSION_START_UTC=2026-10-08T05:52:42Z
+SHELL_SOURCE_EXECUTED=NO
+SHELL_ENV_SOURCE_ROOT_MODE=0600
+DISCOVERY_SOURCE_SHA_PARITY=4_OF_4_MATCH_ONLY_SUBSET
+ROOT_SYSTEMD_UNITS=2
+NONROOT_AUDIT_UID=994
+ROOT_UNIFIED_BS_ENTRYPOINT_DIRECT_WRITABLE=YES
+ROOT_SIGNAL_DEV_ENTRYPOINT_PARENT_REPLACEABLE=YES
+REACHABLE_SOURCE_TREE_FILES=NOT_ENTIRE_FILE_TREE_PROVEN
+SOURCE_TREE_PY_FILES_SCANNED=471
+NONROOT_WRITABLE_PY_FILES=433
+SOURCE_TRUST_AUDITOR_TESTS=10_PASS_0_FAIL
+S8R4F_STATIC_AUDITOR_TESTS=8_PASS_0_FAIL
+COMBINED_TARGETED_AUDITOR_TESTS=18_PASS_0_FAIL
+ROOT_ENV_FILE_MUTATION=NO
+RUNTIME_SOURCE_MUTATION=NO
+ROOT_SERVICE_RESTART=NO
+EXCHANGE_ORDER_CAPABILITY=NOT_ATTESTED
+LIVE_ORDER_ACTIVITY=NO
+PR988_DRAFT=YES
+NATURAL_ACTIONABLE_REQUEST_CONSUMPTION=NOT_PROVEN
+FINAL_STATUS=BLOCKED_ROOT_EXECUTED_NONROOT_WRITABLE_SOURCE_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4H_ROOT_ACL_FORENSIC_AND_IMMUTABLE_RELEASE_PLAN
+```
+
+**This privilege boundary is now a hard S8R-5 cutover BLOCKER**, independently of Sonar freshness, positive fixtures and env-contract evidence.
