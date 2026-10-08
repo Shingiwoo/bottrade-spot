@@ -430,3 +430,52 @@ GIT_DOC_CHECKPOINT=YES
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4X_ROOT_APPROVED_DISPOSABLE_SECOND_UID_TEST
 ```
+
+
+## S8R-4X Plan 2 — Verified operator-only disposable two-real-UID test fixture (2026-10-08)
+
+**Git-only / test-only completion, NO root operation was executed by assistant.** PR #988 remains DRAFT/unmerged, `S8_CUTOVER_BLOCKED` and S8R-5 `BLOCKED_NO_DEPLOY`.
+
+- New standalone stdlib script `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`, Git blob `d40924d3fa4944b95fe68b23ee45c29e01318f61`, source SHA256 `a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8`. Source lives ONLY in Git, never in Library or live runtime.
+- New `tests/test_spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`, Git blob `e41d6f358e1f6c3faad91bfcfedfa7eaf4be7e26`. Exact Git blobs staged in auto-cleaned VPS `/tmp` by SentinelX UID994: **20/20 genuine stdlib unittest PASS**; unprivileged `--preflight` PASS; nonroot `--execute-root-fixture` EXIT 4, `BLOCKED_PREFLIGHT`.
+- Current VPS read-only preflight at 2026-10-08 14:09:30 UTC: UID61231/GID61231 and UID61232/GID61232 not registered in NSS; `gh`, `git`, `sudo`, `python3` and `sha256sum` installed. The root step has **not** been run. The script repeats NSS and `/tmp` safety checks before running.
+- Root-execution mode is **explicit opt-in**. It only creates a random root-owned `/tmp/s8r4x_two_uid_*` directory (mode 0711), a subdirectory owned by numeric test consumer UID/GID61232 mode0700, and one random 32-byte data-only file, mode0600. Forked short-lived children drop groups and switch UID/GID: consumer creates/reads file; test producer UID/GID61231 attempts read, append, create, unlink, rename, hardlink, symlink and rename of consumer directory. Each must be denied by kernel `EACCES/EPERM`; unchanged original bytes are checked. `finally` removes exact disposable directory. No user/group records or ACL are created/changed, no service, no production path or trading/credential file is accessed.
+- **Security limits:** numeric IDs free in NSS does not alone prove absence of subordinate allocations or active mapped identities; the operator must inspect/review UID assignment and host policy before executing. Test proves only DAC on a disposable fixture, not production isolation, no socket credentials or BE/order reachability, no authenticated source or protected monotonic receipt.
+- Failure policy: any consumer permission or producer denial failure returns nonzero; no mutation outside disposable test scope. If cleanup fails, operator manually checks exact disposable pathname. The script emits minimal nonsecret receipts. Don't run unreviewed or mutable Git worktree source directly as root; download by **exact Git commit** and validate file SHA256 *after* placing it in root-only directory.
+
+### Operator command to run separately after review (NOT executed)
+
+Use the immutable exact commit SHA recorded in the active handoff when this session closes (it includes this file); verify source SHA256 `a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8`. A root-protected staging path and `env -i` are mandatory. Never apply these operations to real BS/BE worktrees or services.
+
+```bash
+set -euo pipefail
+PINNED_COMMIT=<FILL_FROM_CURRENT_HANDOFF_GIT_HEAD>
+EXPECTED=a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8
+STAGING=$(mktemp /tmp/s8r4x-reviewed.XXXXXXXX.py)
+cleanup() { rm -f -- "$STAGING"; sudo rm -f -- /root/s8r4x_two_uid_reviewed.py; }
+trap cleanup EXIT
+gh api -X GET "repos/Shingiwoo/bottrade-spot/contents/scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py?ref=$PINNED_COMMIT" --jq .content | base64 -d > "$STAGING"
+printf '%s  %s\n' "$EXPECTED" "$STAGING" | sha256sum -c -
+sudo install -o root -g root -m 0700 "$STAGING" /root/s8r4x_two_uid_reviewed.py
+printf '%s  %s\n' "$EXPECTED" /root/s8r4x_two_uid_reviewed.py | sudo sha256sum -c -
+sudo env -i PATH=/usr/bin:/bin /usr/bin/python3 /root/s8r4x_two_uid_reviewed.py --preflight
+sudo env -i PATH=/usr/bin:/bin /usr/bin/python3 /root/s8r4x_two_uid_reviewed.py --execute-root-fixture
+```
+
+The root command is for user-run manual execution only. Explicit success `PASS_TEST_ONLY_KERNEL_DAC_DENIAL` still has `deployment_authorized=false` and all production attestation flags false. On failure STOP and inspect; do not repeat against production.
+Next: consume the operator's exact console receipt; if absent, keep `ACTUAL_SECOND_UID_DENIAL=NOT_TESTED`.
+
+```text
+SESSION=S8R-4X_PLAN2_ROOT_FIXTURE_PREPARED
+PYTHON_STDLIB_UNITTEST=20_PASS
+NONROOT_PREFLIGHT=PASS
+NONROOT_ROOT_MODE_DENIED_EXIT=4
+REAL_TWO_UID_ROOT_EXECUTION=NOT_RUN
+SCRIPT_SOURCE_SHA256=a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8
+GIT_ONLY=YES
+RUNTIME_MUTATION=NO
+ROOT_ACTION_BY_ASSISTANT=NO
+PR988=DRAFT
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=OPERATOR_RUN_TEST_ONLY_ROOT_UID_DAC_RECEIPT
+```
