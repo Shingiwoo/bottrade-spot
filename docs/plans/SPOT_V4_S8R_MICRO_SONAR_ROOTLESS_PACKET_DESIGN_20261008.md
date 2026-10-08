@@ -196,3 +196,33 @@ ROOT_OR_ACL_CHANGE=NO
 TRUSTED_MANIFEST_AND_CHECKPOINT=NOT_ATTESTED
 S8R5=BLOCKED_NO_DEPLOY
 ```
+
+## S8R-4R — Consumer checkpoint crash recovery model (2026-10-08)
+
+**Status:** GIT-ONLY SYNTHETIC MODEL TEST PASS; production trust remains BLOCKED_NO_DEPLOY. This work continues the Plan 4Q in-memory monotonic gate; no root permission change, service modification, exchange request, Telegram/PAPER write, merge or runtime deployment.
+
+**Exact new Git sources:** `scripts/spot_v4_s8_consumer_checkpoint_crash_model_v1.py` (blob `42944f1ed374a979a91f3a81ba8132b881103136`) and `tests/test_spot_v4_s8_consumer_checkpoint_crash_model_v1.py` (blob `3f77ac0136438dc9887604e099611d435a70b08d`).
+
+**VPS isolated validation:** exact Git blobs staged in automatically cleaned `/tmp/s8r4r-git-tests.*` with nonroot SentinelX. Genuine `unittest` **33/33 PASS**, direct CLI exits **4**, explicitly no production IO. Read-only live metadata at 18:46 WIB remained negative: Micro Sonar runner UID994 mode 0674 writable; output latest.json root-owned but auditor-writable; research state.json likewise writable. Source path and output path are **not** root-immutable or authenticated.
+
+**Abstract design tested:** An in-memory `Head` represents the consumer-held committed checkpoint; an immutable `Proposal` contains observed predecessor and suggested next head. Proposal requires an independently supplied pinned source SHA claim, identical stream/boot/UID, strict +1 generation, preceding SHA receipt, unique invocation and strictly increasing UTC. The model checks a compare-and-swap head before committing, simulates preparation and atomic head replacement, and simulates interruption before prepare, after prepare, and after commit. Recovery discards uncommitted prepare; completed commit rejects replay. Missing/corrupt checkpoint, changed epoch/boot, unknown crash stage, invalid clock and stale CAS all HOLD. Synthetic structural advancement stays `HOLD_UNAUTHENTICATED` and every deployment/READY/PAPER/order permission is false.
+
+**Not established by in-memory model:** NO actual file-backed independent consumer exists, no separate principal/ACL has been audited, no fsync or directory fsync has been invoked or tested, no hardware or power-loss durability, no multiprocess locking, no real anchored code/dependency provenance, no authenticated packet producer, no bounded real consumer packet load, no BE/order-path isolation, no live incident recovery and no causal Sonar→Generation→READY→PAPER. Do not interpret `synthetic_checkpoint_advanced=true` as permission to promote a signal.
+
+**Production-safe design constraints for later separate review:** consumer-held checkpoint must reside outside writer-controlled research subtree, with protected ownership and non-following pathname/open-fd access; stage state with controlled temporary write, file fsync, atomic replace, directory fsync and verified reread. Define explicit compare-and-swap serialization and crash injection against REAL protected test-only filesystem, including checkpoints lost before/after atomic replace, torn data, rolled-back backup, stale writer, two parallel candidates and recovery order. Never bootstrap generation 1 or change epoch from Micro Sonar's self-declared JSON. Verify a root-held exact SHA manifest independently, separate nonroot producer credentials (Binance public `NONE` endpoint only, no `TRADE` capabilities), and operator-approved reset ceremony. Official Spot REST endpoint permissions: https://developers.binance.com/en/docs/products/spot/rest-api#request-security
+
+**Next maximum 20-minute session:** `S8R-4S_DURABLE_CHECKPOINT_TEST_ONLY_FILESYSTEM_DESIGN`. First implement a bounded *sandbox-only* durable file fixture with crash and malicious write tests **without access to production**; rootless deployment only considered after real ACL/release attestation and natural evidence. Keep `S8_CUTOVER_BLOCKED`, PR #988 DRAFT, S8R-5 BLOCKED.
+
+```text
+SESSION=S8R-4R_COMPLETE_GIT_ONLY
+VPS_SYNTHETIC_UNITTEST=33_PASS
+STANDALONE_CLI_EXIT=4
+CHECKPOINT_BACKEND=IN_MEMORY_ONLY
+PROTECTED_PERSISTENT_CHECKPOINT=NOT_INSTALLED
+REAL_FSYNC_CRASH_EVIDENCE=NOT_TESTED
+PRODUCTION_RUNTIME_MUTATION=NO
+ROOT_CHANGES=NO
+PR988=DRAFT
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4S_DURABLE_CHECKPOINT_TEST_ONLY_FILESYSTEM_DESIGN
+```
