@@ -155,3 +155,98 @@ RUNTIME_DEPLOYED                     = NO
 LIVE_ORDER_CHANGE                    = NO
 NEXT                                 = rerun corrected root cutover
 ~~~
+
+## Second cutover attempt — acceptance-validator defect
+
+The second root cutover used the corrected component-compatibility guard and
+advanced substantially further:
+
+~~~text
+CURRENT_MAIN_TARGET_COMPONENT_PARITY = 10/10 PASS
+STAGE_PARITY                         = 10/10 PASS
+SAFETY_BOUNDARY                      = PASS
+BACKUP                               = PASS
+PIPELINE_QUIESCED                    = PASS
+APP_OVERLAY                          = PASS
+RUNTIME_HASH_PARITY                  = 10/10 PASS
+NATURAL_UNIFIED_A                    = PASS
+NATURAL_SIGNAL_DEV_A                 = PASS
+NATURAL_UNIFIED_B                    = PASS
+NATURAL_SIGNAL_DEV_B                 = PASS
+~~~
+
+The post-cutover acceptance then stopped on the first Python assertion.
+
+Forensic mapping of the here-doc line number proved the failed assertion was:
+
+~~~python
+assert req.get("model") == "SPOT_V4_SONAR_CANONICAL_GENERATION_REQUEST_V1"
+~~~
+
+The exact merged source defines:
+
+~~~python
+MODEL = "SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1"
+SCHEMA_VERSION = "1.0.0"
+~~~
+
+Therefore the failure was in the **S8 validator expectation**, not in the
+runtime bridge or the natural cycles.
+
+Auto-rollback executed immediately.
+
+Post-rollback verification:
+
+~~~text
+rollback source parity = 10/10 PASS
+Unified BS timer       = active
+Signal Dev PAPER timer = active
+Sonar bridge root      = absent
+partial runtime deploy = NO
+~~~
+
+The validator was corrected to use the canonical model name and was strengthened
+to validate all deployed model/schema identities before the operational
+invariants:
+
+~~~text
+Sonar Generation Request = SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1@1.0.0
+Generation               = SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1@1.5.0
+Entry Policy             = SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.6.0
+Final Qualification      = SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.11.0
+Target / Exit            = SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1@1.5.0
+Canonical READY          = SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.7.0
+Signal Dev PAPER         = SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1@1.6.0
+~~~
+
+The request WAIT count was also corrected to derive from
+`counts.states[WAIT_*]`, which is the actual request snapshot contract.
+
+Corrected validator checks:
+
+~~~text
+bash -n                         = PASS
+acceptance validator py_compile = PASS
+rollback source parity          = 10/10 PASS
+~~~
+
+Current corrected script:
+
+~~~text
+/mnt/spot/ext/tmp/spot_v4_sonar_bridge_s8_cutover_0e964f82.sh
+SHA256=cfa57d973d2f237ed9f6a3ca3a715bcdc12d9d366a37bd22d28492307d3df672
+~~~
+
+### Updated S8 status
+
+~~~text
+FIRST_CUTOVER_SAFE_ABORT             = PASS_MAIN_ADVANCED
+SECOND_CUTOVER_NATURAL_CYCLES        = 4/4_PASS
+SECOND_CUTOVER_ACCEPTANCE            = FAIL_VALIDATOR_MODEL_NAME
+SECOND_CUTOVER_AUTO_ROLLBACK         = PASS_10_OF_10
+VALIDATOR_DEFECT                     = FIXED
+RUNTIME_DEPLOYED                     = NO
+LIVE_ORDER_CHANGE                    = NO
+NEXT                                 = rerun corrected validator cutover
+~~~
+
