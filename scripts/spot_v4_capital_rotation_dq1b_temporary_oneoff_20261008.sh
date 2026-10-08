@@ -11,14 +11,14 @@ TARGETS=(BTCUSDT ETHUSDT ONEUSDT LSKUSDT)
 MAX_RUN_SECONDS=60
 
 # Exact Git source SHA must be supplied by operator, no mutable source.
-MODE=\${1:---preview}
+MODE=${1:---preview}
 if [ "$MODE" = "--preview" ]; then
     [ "$#" -eq 3 ] || { echo "USAGE: --preview SYMBOL MERGE_SHA" >&2; exit 64; }
     SYMBOL=$2
     PINNED_SOURCE_SHA=$3
 elif [ "$MODE" = "--execute" ]; then
-    [ "$#" -eq 5 ] && [ "\${2:-}" = "--ack-research-writes" ] && \
-        [ "\${3:-}" = "--ack-temporary-load-exception" ] || {
+    [ "$#" -eq 5 ] && [ "${2:-}" = "--ack-research-writes" ] && \
+        [ "${3:-}" = "--ack-temporary-load-exception" ] || {
         echo "EXECUTION_REFUSED_EXPLICIT_DUAL_ACK_REQUIRED" >&2; exit 65;
     }
     SYMBOL=$4
