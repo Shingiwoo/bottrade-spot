@@ -689,3 +689,16 @@ NEXT_SAFE_SESSION=S8R-4X_SEPARATE_IDENTITY_TEST_ONLY_PERMISSION_PROOF_DESIGN
 ## 22. S8R-4X — Nonroot second-UID test feasibility (2026-10-08)
 
 **STOP at safe boundary.** Continued S8R-4W plan within 20-minute session: nonroot SentinelX UID994 probe of user-namespace capability, no source/runtime/ACL/systemd changes. `unshare --user --map-root-user id -u` denied by kernel with `Operation not permitted`, despite `unprivileged_userns_clone=1`; no UID994 subordinate UID/GID allocation and missing `newuidmap/newgidmap`. **Not an actual two-principal write-denial test.** Distinct UID test requires a separately reviewed and operator-executed root test-only disposable fixture; avoid any live permission remediation until trust decisions reviewed. Safe acceptance steps and abort criteria recorded in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` (S8R-4X). Prior 30/30 fixture PASS from S8R-4W is NOT a new test result. PR #988 DRAFT and S8R-5 BLOCKED_NO_DEPLOY. Roll forward only with explicit root-executed sandbox proof; keep rolling Library handoff compact.
+
+
+## 23. S8R-4X Plan 2 — disposable kernel two-UID test harness prepared (2026-10-08)
+
+Reviewed exact-Git script `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py` SHA256 `a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8` and `tests/test_spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`. Nonroot SentinelX sandbox **20/20 unittest PASS**; `--preflight` PASS; actual `--execute-root-fixture` fails closed exit 4 for UID994. **Actual root-run distinct UID61231/61232 denial proof NOT RUN**. Root-execution command with pinned SHA, SHA256 verified staging, disposable /tmp fixture, and cleanup are in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` S8R-4X Plan2, to be executed manually by operator after reviewing. No root/ACL/user creation/deploy/service/order action performed. Keep PR #988 DRAFT, S8R5 BLOCKED_NO_DEPLOY.
+
+```text
+SESSION=S8R4X_PLAN2_GIT_ONLY
+TESTS=20_PASS
+ACTUAL_SECOND_UID_PROOF=WAIT_OPERATOR_ROOT_TEST
+RUNTIME_MUTATION=NO
+S8R5=BLOCKED_NO_DEPLOY
+```
