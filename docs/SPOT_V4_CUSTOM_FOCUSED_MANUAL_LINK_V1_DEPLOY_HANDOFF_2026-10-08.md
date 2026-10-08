@@ -4,6 +4,53 @@ Date: 8 October 2026 (WIB). Project: BOTTRADE-SPOT.
 Repository: Shingiwoo/bottrade-spot.
 PR: https://github.com/Shingiwoo/bottrade-spot/pull/1020
 
+## START HERE — jangan deploy PR yang belum di-merge
+
+**Masalah 8 Oktober 2026:** `origin/main=92bc6ae12c15f45356d89ab1ad3ab2aebdd79d06` belum memiliki `ops/spot_v4_custom_focused_web_release_v1.sh`. Karena itu `git show "$SHA:ops/..."` gagal dengan `fatal: path ... does not exist`. Ini bukan masalah root, bukan masalah website, dan bukan alasan untuk mengulang `git fetch main`.
+
+**Gate:** PR #1020 harus lebih dahulu di-merge melalui alur governance. Jangan menjalankan skrip dari commit PR yang belum masuk main. GitHub Actions saat audit terakhir menunjukkan status failure tanpa langkah yang bisa diperiksa; pemeriksaan Governance + Documentation Sync di VPS PASS, tetapi ini tidak otomatis membuat CI hijau.
+
+**Root quickstart setelah PR merged** (dijalankan dalam Bash):
+
+```bash
+set -euo pipefail
+REPO=/home/bottrade-spot-sync
+SCRIPT=ops/spot_v4_custom_focused_web_release_v1.sh
+
+sudo git -c safe.directory="$REPO" -C "$REPO" fetch --no-tags origin main
+SHA=$(sudo git -c safe.directory="$REPO" -C "$REPO" rev-parse refs/remotes/origin/main)
+echo "EXACT_MAIN_SHA=$SHA"
+
+# Gate awal. Berhenti tanpa membuat file kosong jika skrip belum ada di main.
+sudo git -c safe.directory="$REPO" -C "$REPO" cat-file -e "$SHA:$SCRIPT" || {
+  echo "STOP_PR_NOT_MERGED_OR_SCRIPT_NOT_ON_MAIN"
+  exit 2
+}
+
+sudo git -c safe.directory="$REPO" -C "$REPO" show "$SHA:$SCRIPT" |
+  sudo tee /root/spot-v4-custom-focused-web-release-v1.sh >/dev/null
+sudo chmod 0700 /root/spot-v4-custom-focused-web-release-v1.sh
+sudo test -s /root/spot-v4-custom-focused-web-release-v1.sh
+sudo bash -n /root/spot-v4-custom-focused-web-release-v1.sh
+
+sudo /root/spot-v4-custom-focused-web-release-v1.sh preflight "$SHA"
+# STOP HERE; continue only after PREFLIGHT_PASS
+```
+
+If preflight passes, **separate explicit operator action**:
+
+```bash
+sudo /root/spot-v4-custom-focused-web-release-v1.sh deploy "$SHA"
+```
+
+**Rollback** (same deployed SHA):
+
+```bash
+sudo /root/spot-v4-custom-focused-web-release-v1.sh rollback "$SHA"
+```
+
+Never run the old `scripts/manage_spot_v4_rc1_1_presentation_hotfix.sh` for this UI feature because it also manages scheduler/runtime. The dedicated helper performs a Git archive presentation-only deploy, one web service restart, health checks, and rollback. A short web interruption is possible; trading schedulers, BE and Binance orders are outside scope.
+
 ## Implemented in isolated Git branch
 
 - `spot_v4_web/custom_focused_handoff_v1.py` — immutable, idempotent alert-to-existing-position link; BTC macro at trigger; current BTC WATCH_ONLY observer risk; never an order.
