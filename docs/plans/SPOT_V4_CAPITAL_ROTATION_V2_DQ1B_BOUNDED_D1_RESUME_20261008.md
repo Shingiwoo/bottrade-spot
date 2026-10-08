@@ -67,3 +67,8 @@ NEXT: separate operator-approved, single-symbol or <=10 symbol dry-run proof on 
 ## Subsequent DQ1B resource-gate hardening (2026-10-08)
 
 Production recovery remains **NOT RUN**. The operator preflight showed four sample symbols eligible, but SentinelX observed load1 1.55 then 2.16. A separate follow-up PR adds resource safety limits to the DQ1B wrapper (load1 <= 1.5, MemAvailable >= 3 GiB, disk free >= 120 GiB) and rechecks immediately before producer execution; fail-closed and no threshold override. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_RESOURCE_GUARD_20261008.md`. No archive writes, runtime restart, service mutation or data promotion.
+
+
+## DQ1B control-plane receipt isolation correction (2026-10-08)
+
+Backfill CLI defaults to global producer state-root even if called for a four-symbol batch. Bounded DQ1B wrapper now explicitly passes a deterministic cohort-specific receipt folder under `control/dq1b_batches/` so neither global `control/universe.json` nor global `control/latest_summary.json` is overwritten. Existing /usr/bin/python3 lacks pandas; root operator should use the existing project venv Python when separately authorized. Refer to `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_ISOLATED_BATCH_RECEIPT_20261008.md`. No producer run in this source PR.
