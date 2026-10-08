@@ -279,3 +279,34 @@ PRODUCTION_MUTATION=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4U_INDEPENDENT_CONSUMER_ANCHOR_AND_ROLLBACK_NEGATIVES
 ```
+
+
+## S8R-4U — Independent consumer anchor fixture and rollback negative controls (2026-10-08)
+
+**Scope:** Git-only review and **nonroot SentinelX VPS disposable /tmp fixture**. No production imports or service installation. No root, ACL, systemd, BS/BE, LIVE/order, Telegram, PAPER or READY mutation. PR #988 remains DRAFT; S8R5 BLOCKED_NO_DEPLOY.
+
+**New candidate code:** `scripts/spot_v4_s8_independent_anchor_fixture_v1.py`, Git blob `d28881357bd2f16843aae6be0d38d218d8bdfb8d`. Stores a `FixtureAnchor` in a *caller-held in-memory* frozen dataclass, not in the writer-controlled `/tmp` directory. Compares the on-disk test-only checkpoint with anchor identity, generation, receipt, invocation, timestamp, and a deterministic serialized SHA256. If the checkpoint generation is lower, `ROLLBACK_BELOW_CONSUMER_ANCHOR`; if greater, `UNANCHORED_GENERATION_ADVANCE`; if equal but changed, `SAME_GENERATION_RECEIPT_TAMPER`. Missing/corrupt anchor or checkpoint fail closed. `reconcile_ambiguous_commit` distinguishes an old visible head from a new visible head after simulated `os.replace`/dir-fsync failure; the latter remains `NEW_HEAD_VISIBLE_DURABILITY_UNCONFIRMED` and **never advances the anchor or authorizes effects**.
+
+**New tests:** `tests/test_spot_v4_s8_independent_anchor_fixture_v1.py`, final Git blob `c8249afff33fc5dda25776177f18166922d408d9`. **30/30 PASS** on the VPS after correcting one test's expected fail-closed reason from `CHECKPOINT_PATH_OR_IO_INVALID` to the actual `CHECKPOINT_FIXTURE_ROOT_ONLY`. Initial 29/30 did NOT pass, then repaired and retested 30/30 PASS; tested prohibition is preserved. Together with prior sandbox cases: **30 + 24 (S8R-4T) + 25 (S8R-4S) = 79/79 genuine stdlib unittest PASS** from exact fetched Git blobs. Direct new standalone script invocation exits **4**. All workspaces auto-cleaned.
+
+**Critical negative controls:** If the writer replaces a generation-9 file with a generation-8 file and valid in-band checksum, a separately held generation-9 fixture anchor detects rollback. Without that newer anchor, the old generation-8 file appears self-consistent and is not recognized as rollback. When both file **and** supplied anchor are forged to agree, structural match again looks valid but `independent_anchor_authenticated=false` and `deployment_authorized=false`. The in-memory anchor is **NOT a protected consumer process, durable monotonic ledger, TPM, signature, secure counter, or separately authenticated producer**. Do not portray structural tests as actual security attestation. Path refusal, malformed file, symlink, source/boot/UID drift, equal-generation tampering, ambiguous crash stages and lack of autonomous reseeding have explicit negative tests.
+
+**Operational blockers unchanged:** External Micro Sonar source and research output were UID994-writable at previous host read-only audit. Independently controlled root-held exact SHA manifest, isolated nonroot producer, separate durable consumer storage/principal, ACL and systemd proof, real fsync/powerloss proof, absence of order path, and natural Sonar→Generation→READY→PAPER all remain NOT ATTESTED. This session did not use Binance APIs or live market prices; the Spot REST `NONE` vs `TRADE` permission split remains authoritative (https://developers.binance.com/en/docs/products/spot/rest-api#request-security).
+
+**Next bounded session:** `S8R-4V_CONSUMER_ANCHOR_SEPARATE_PRINCIPAL_FEASIBILITY` — read-only UID/ACL/service reachability review and design of two-identity test-only denial fixture. Do not deploy/merge, change runtime ownership, or start services without source trust and explicit approval.
+
+```text
+SESSION=S8R-4U_COMPLETE_GIT_ONLY
+VPS_NEW_ANCHOR_TESTS=30_PASS
+VPS_PREVIOUS_CONCURRENCY=24_PASS
+VPS_PREVIOUS_FSYNC=25_PASS
+VPS_TOTAL=79_PASS
+CLI_EXIT=4
+ROLLBACK_WITH_PRESERVED_ANCHOR=DETECTED_FIXTURE_ONLY
+ROLLBACK_WITH_COMPROMISED_ANCHOR=NOT_AUTHENTICATED
+PROTECTED_CONSUMER_ANCHOR=NOT_INSTALLED
+ROOTLESS_SERVICE_ISOLATION=NOT_ATTESTED
+PRODUCTION_MUTATION=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4V_CONSUMER_ANCHOR_SEPARATE_PRINCIPAL_FEASIBILITY
+```
