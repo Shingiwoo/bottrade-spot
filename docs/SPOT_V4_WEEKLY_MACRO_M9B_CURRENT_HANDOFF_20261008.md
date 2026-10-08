@@ -1,0 +1,209 @@
+# BOTTRADE Spot V4 — Weekly Macro BTC M9B Source Readiness Handoff
+**Updated:** 2026-10-08 (WIB)  
+**Scope:** source-evidence research only, Git-first, production trading unchanged  
+**SOP basis:** `SOP-ANALISIS-CRYPTO-v2.1.md` and `SOP-Weekly-Macro-BTC.md` v1.3
+
+## 1. Current decision
+
+**M9B overall: WAIT_SOURCE. Do not publish a weekly macro baseline.**
+
+The source-evidence implementation is advancing, but it is NOT a validated
+full US calendar, DXY/rates real-time or institutional positioning system.
+The M9F automated reaction gate is still OFF. Never infer that individual
+available inputs justify COMPLETE for the entire M9B evidence family.
+
+This handoff supersedes older M9B *status descriptions*, not original
+source docs or historic frozen baselines. Do not delete earlier reports.
+
+## 2. Git and runtime identity
+
+Repository: `Shingiwoo/bottrade-spot`.  
+Development/test-only VPS checkout:
+`/mnt/spot/ext/repos/weekly-macro-m9ef-20261008`.  
+Active runtime (DO NOT copy development files in):
+`/home/coin_screener_v4_0_0_rc1_1`.  
+Bare Git sync: `/home/bottrade-spot-sync`.
+
+Latest completed prior baseline:
+- PR #1016–#1018: root-only FRED daily historical cache and approved
+  M9E 2-event overlay read-only preview, with exact SHA operator probe.
+- PR #1026: closed-candle causally confirmed BTC swing inputs.
+- PR #1027: FRED daily 2s10s curve, DXY identity guard and offline
+  US Treasury XML adapter.
+- PR #1031: BEA official weekly schedule discovery.
+- PR #1032: official Census and date-only FOMC minutes discovery.
+- PR #1036: BEA/Census trade event reconciliation (no double count).
+- PR #1045: BTC Spot Binance visible L2 depth provenance + strict audit;
+  merge SHA `fc3cbe71d8cca62ac909308be10b5774c69d7904`.
+
+**Current session merged as PR #1046:** BTC Binance USD-M participant-
+positioning evidence using existing SOP V2 data. Exact merged SHA:
+`d47e6ee8259651ae0cf52b24b4f2a2002d3f24f7`. The corresponding
+production code was **NOT** deployed to the active trading runtime.
+
+No new timers, paid providers, hidden network calls, or authority changes
+were requested. All changes must be committed, reviewed and merged
+from exact Git SHA, with independent post-merge tests.
+
+## 3. Proven source inputs vs missing authority
+
+| Evidence family | Latest independent evidence | M9B section status |
+|---|---|---|
+| BTC current | Binance SOP V2, BTCUSDT, SHA-checked | COMPLETE on fresh canary |
+| BTC spot/futures | closed 15M aligned taker quote flow, OI/funding | COMPLETE on fresh canary |
+| BTC technical | 8 TF closed candle/swing inputs, classification pending | PARTIAL |
+| FRED history | DGS2, DGS10, DTWEXBGS, DCOILWTICO daily cache | historical COMPLETE |
+| Calendar | M9E 2 approved rows plus official BEA/Census/Fed discovery | PARTIAL / full week UNVERIFIED |
+| DXY / rates transmission | FRED daily historical rates; **no ICE DXY or authenticated intraday rates** | PARTIAL |
+| Liquidity | BTC Spot L2 100-level snapshot and quoted depth bands | UNAVAILABLE overall |
+| Institutional | Binance USD-M top trader / global ratios / OI **participant proxies only** | UNAVAILABLE overall |
+| Pre-pricing | no verified pre-event price/flow baseline matched to full calendar, consensus, cross market | UNAVAILABLE |
+| Consensus/nowcast, macro clusters and weekend catalysts | incomplete independently verified source coverage | WAIT / PARTIAL / UNAVAILABLE |
+
+For calendar week 2026-10-05 to 2026-10-11, the combined official probe
+found **5 unmatched source rows, 1 BEA/Census cross-provider duplicate,
+4 unique unapproved candidate discoveries**. This does not establish a
+complete US events inventory. BLS public .ics returned HTTP 403 from VPS;
+do not bypass. FOMC minutes release page proved date only, not an exact
+WIB announcement clock.
+
+FRED DTWEXBGS is **NOT ICE DXY**; FRED DGS2/DGS10 are **DAILY historical
+yield observations, not intraday quotes**. The US Treasury daily XML
+source retrieval from VPS timed out; its parser is synthetic fixture
+verified, not authenticated live crosschecked.
+
+## 4. Participant positioning — new bounded input
+
+SOP collector already requests Binance USD-M 1h:
+- `/futures/data/globalLongShortAccountRatio`
+- `/futures/data/topLongShortAccountRatio`
+- `/futures/data/topLongShortPositionRatio`
+- `/futures/data/openInterestHist`
+
+The new pure validator `macro_m9b_btc_participant_positioning_v1.py`
+uses no new Binance request. It validates finite positive ratios,
+where supplied consistent long/short-account fractions, proper exchange
+series millisecond timestamps (<=2 hours from SOP capture), positive
+open-interest value and last OI history alignment.
+
+Evidence is re-derived only after SOP packet SHA/provenance admission;
+it is embedded within M9B's `institutional_context` as an **additive
+proxy input**, without changing the parent's UNAVAILABLE section status.
+
+Do NOT equate Binance 'top trader' with institutional identity.
+No named owners, spot ETF creations/redemptions, prime broker flow,
+capital origin, verified accumulation, or pre-event priced-in conclusion
+can be obtained from these aggregate public derivatives ratios.
+
+## 5. Safe read-only checks (run through SentinelX)
+
+Run on isolated Git development checkout only:
+```bash
+R=/mnt/spot/ext/repos/weekly-macro-m9ef-20261008
+PYTHONPATH="$R/.testdeps:$R" \
+ /home/coin_screener_v4_0_0_rc1_1/.venv/bin/python \
+ "$R/scripts/spot_v4_macro_weekly_source_packet_v1.py" \
+ --week-id 2026-10-05/2026-10-11 \
+ --collect-btc --btc-quality-preview
+```
+Expected: M9B BTC QUALITY preview only, status fields for
+`btc_participant_positioning_proxy_status`,
+`btc_visible_spot_depth_status`, `m9b_gate_status=WAIT_SOURCE`,
+`weekly_source_packet_published=false`, no pointer mutation.
+Exact network calls from full SOP collector are unmetered, so do not
+claim network_call_count=0 in that mode.
+
+For official BEA+Census/Fed check, use the existing **read-only**
+`--calendar-overlay-root`, `--bea-live-calendar-probe`,
+`--census-fed-live-calendar-probe` together. These add three explicit
+official HTTPS fetches and do not approve events.
+
+Never pass `--publish` or `--output` to root FRED, calendar or strict
+BTC quality preview. Do not invoke root-only FRED key/cache without an
+authorized operator run. The real FRED data root is mode 0700 root;
+SentinelX nonroot MUST NOT circumvent it.
+
+## 6. Operational boundaries
+
+- `SPOT_V4_MACRO_WEEKLY_AUTO=false`.
+- `SPOT_V4_MACRO_REACTION_AUTO=false`.
+- No FRED/M9E timer or active trading runtime service restart.
+- No M1 baseline, M7 revision, M9B canonical pointer publication.
+- No READY, Paper, Telegram, BE, LIVE or position management change.
+- BTC source data packet and macro reasoning stay distinct. Macro source
+  data does not authorize entry or forecast, however convincing the
+  BTC positioning snapshot appears.
+
+## 7. Next prioritized work
+
+1. **Manual-analysis packet usability:** extract a readable source gap
+   checklist from full weekly packet, preserving statuses and event
+   source timestamps; do not hide missing sections or promote READY.
+2. **Pre-pricing:** require true event-specific PRE-EVENT baseline and
+   source cutoff for BTC, spot/futures flow, DXY and rates; must not infer
+   'priced in' from one post-event snapshot, top-trader ratio or order book.
+3. **Institutional:** verify a genuine issuer/official ETF or comparable
+   independently sourced flow before considering institutional COMPLETE;
+   no inference from Binance 'top trader' labels alone.
+4. **Liquidity:** expand only with verified and legally accessible
+   historical/depth/liquidation evidence; public 100-level L2 is limited.
+5. **Remaining macro:** BLS lawful official access, weekend inventory,
+   real ICE DXY and rates intraday, verified consensus; run end-to-end
+   quality and root operator canaries before discussing automated M9B.
+6. Keep Git-first and validate EXACT merge SHA via SentinelX on every
+   session. Do not deploy automatically.
+
+## 8. FINAL session receipt (2026-10-08 21:15 WIB)
+
+### GitHub and regression
+- **Code PR:** https://github.com/Shingiwoo/bottrade-spot/pull/1046
+- **Exact merged SHA:** `d47e6ee8259651ae0cf52b24b4f2a2002d3f24f7`.
+- Branch exact GitHub SHA `2a78cd7ed6aa3b5e7ceac284d8574550c8467fb2`.
+- **483/483 PASS** source-branch regression and independently
+  re-tested **483/483 PASS on the exact merge SHA**. Python syntax
+  compilation, operator Bash syntax and Git whitespace checks PASS.
+- Independent synthetic negatives cover missing/NaN ratios,
+  stale/future exchange-series timestamps, wrong account percentage,
+  incorrect OI last history value, unavailable futures, forged
+  SOP packet hash, institutional/pre-pricing false COMPLETE.
+- No source use of simulated input was mislabeled as live.
+
+### Live BTC evidence, one-time research preview
+- Timestamp: 2026-10-08 ~14:08 UTC (~21:08 WIB).
+- `btc_participant_positioning_proxy_status=PARTICIPANT_POSITIONING_PROXY_AVAILABLE`.
+- `btc_visible_spot_depth_status=VISIBLE_SPOT_DEPTH_SNAPSHOT_AVAILABLE`.
+- `btc_closed_15m_flow_status=CLOSED_FLOW_AVAILABLE`;
+  `btc_causal_swing_status=CAUSAL_STRUCTURE_INPUTS_AVAILABLE`.
+- M9B section: BTC current COMPLETE, BTC spot/futures COMPLETE,
+  BTC technical PARTIAL, liquidity UNAVAILABLE, institutional
+  UNAVAILABLE, pre-pricing UNAVAILABLE.
+- **M9B overall WAIT_SOURCE**; `weekly_source_packet_published=false`,
+  `canonical_macro_pointer_mutation=false`.
+- `network_call_count` for existing multi-source SOP collector
+  is unmetered, therefore no fabricated numeric HTTP count.
+
+### Last live VPS read-only audit (2026-10-08 ~21:15 WIB)
+- FRED daily timer ACTIVE/waiting. FRED unit latest service result
+  SUCCESS; natural first scheduled run and privileged FRED cache
+  refresh still require separate operator proof.
+- Unified BS timer ACTIVE and latest service result SUCCESS.
+- M9E macro automation HEALTHY.
+- API: First check temporarily timed out on `/api/v3/live-root`
+  (HTTP 000), while other two were HTTP 200. Immediate controlled
+  second check returned **3/3 HTTP 200** with approximately 0.039,
+  0.005 and 0.017 seconds elapsed, respectively. This single timeout
+  is NOT proof of an outage; investigate if repeated.
+- `SPOT_V4_MACRO_WEEKLY_AUTO=false`;
+  `SPOT_V4_MACRO_REACTION_AUTO=false`.
+- Existing baseline/revision pointer files present.
+- NO active runtime deployment, service restart, trading mutation or
+  M9B canonical publication.
+- Root-only FRED daily data cache was not independently reread by
+  the nonroot SentinelX agent. The latest verified earlier FRED
+  historical evidence remains historical and is not a DXY quote.
+
+### Handoff change itself
+This document is committed in a separate Git-first documentation PR
+after the code merge, preserving the actual code merge SHA above.
+Subsequent sessions must update the handoff after new evidence and
+tests rather than overwriting the historical receipts.
