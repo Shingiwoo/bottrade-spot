@@ -1,3 +1,10 @@
+## 2026-10-08 — Capital Rotation DQ1B preview status hardening
+
+- Replace inline preview resource AssertionError with deterministic `FINAL_STATUS=WAIT_RESOURCE`, safe `REASON`, `ARCHIVE_WRITES=NO` and `ACTION=RETRY_PREFLIGHT`; nonzero exit still blocks producer.
+- Resource thresholds, preflight constraints, exact-SHA pin, LIVE/READY/PAPER/Telegram/BE and archive content unchanged.
+- 30/30 targeted tests PASS in isolated SentinelX checkout; no deploy or real producer run.
+- Details: `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_OPERATOR_ROOT_RUNBOOK_20261008.md`.
+
 ## 2026-10-08 — Capital Rotation V2 DQ1B operator-controlled root recovery runbook
 
 - Adds owner-only, exact-SHA pinned research D1 recovery runbook and tests; preview is the default.
