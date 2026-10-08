@@ -5,6 +5,9 @@ from __future__ import annotations
 from datetime import UTC, datetime, date, timedelta
 import csv
 import gzip
+import io
+from types import SimpleNamespace
+from unittest import mock
 import importlib.util
 import json
 from pathlib import Path
@@ -152,6 +155,45 @@ class BoundedResumeTests(unittest.TestCase):
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("EXECUTION_REFUSED_NONCANONICAL_ROOT", proc.stderr)
+
+    def resource_gate(self, *, load=0.8, available_gib=8.0, disk_gib=200.0):
+        memory_kib = int(available_gib * 1024 * 1024)
+        with mock.patch.object(GATE.os, "getloadavg", return_value=(load, 1.0, 1.0)), (
+            mock.patch("builtins.open", return_value=io.StringIO(
+                f"MemAvailable: {memory_kib} kB\\n"
+            ))
+        ), mock.patch.object(GATE.shutil, "disk_usage", return_value=SimpleNamespace(
+            free=int(disk_gib * 1024 ** 3)
+        )):
+            return GATE.check_host_resources(self.root)
+
+    def test_resource_guard_passes_at_limits(self):
+        report = self.resource_gate(load=1.5, available_gib=3.0, disk_gib=120.0)
+        self.assertTrue(report["passed"], report["reasons"])
+        self.assertEqual(report["gate_semantics"],
+                         "READ_ONLY_FAIL_CLOSED_EXECUTION_GATE")
+
+    def test_resource_guard_refuses_load_above_threshold(self):
+        report = self.resource_gate(load=2.16)
+        self.assertFalse(report["passed"])
+        self.assertIn("LOAD1_ABOVE_1_5", report["reasons"])
+        self.assertEqual(report["max_load1"], 1.5)
+
+    def test_resource_guard_refuses_memory_or_disk_shortage(self):
+        self.assertIn("MEM_AVAILABLE_BELOW_3_GIB",
+                      self.resource_gate(available_gib=2.9)["reasons"])
+        self.assertIn("DISK_FREE_BELOW_120_GIB",
+                      self.resource_gate(disk_gib=119.9)["reasons"])
+
+    def test_resource_guard_fails_closed_without_memory_evidence(self):
+        with mock.patch.object(GATE.os, "getloadavg", return_value=(0.7, 1, 1)), (
+            mock.patch("builtins.open", side_effect=OSError("restricted"))
+        ), mock.patch.object(GATE.shutil, "disk_usage", return_value=SimpleNamespace(
+            free=200 * 1024 ** 3
+        )):
+            report = GATE.check_host_resources(self.root)
+        self.assertFalse(report["passed"])
+        self.assertIn("MEM_AVAILABLE_UNKNOWN", report["reasons"])
 
     def test_naive_datetime_and_future_cutoff_rejected(self):
         with self.assertRaises(ValueError):

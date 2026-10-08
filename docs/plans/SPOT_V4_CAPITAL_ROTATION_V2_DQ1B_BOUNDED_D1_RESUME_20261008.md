@@ -62,3 +62,8 @@ RUNTIME_DEPLOY=NO; ARCHIVE_WRITES=NO; SCHEDULER_CHANGES=NO; NEW_COLLECTOR=NO.
 Rollback: revert this PR merge; no runtime rollback required.
 
 NEXT: separate operator-approved, single-symbol or <=10 symbol dry-run proof on the owner VPS; then an independently authorized bounded producer execution with post-run cutoff validation and T10 coverage remeasurement. Producer scheduler design only after verifying provenance and resource guards. E4/E5B source remains not cutover.
+
+
+## Subsequent DQ1B resource-gate hardening (2026-10-08)
+
+Production recovery remains **NOT RUN**. The operator preflight showed four sample symbols eligible, but SentinelX observed load1 1.55 then 2.16. A separate follow-up PR adds resource safety limits to the DQ1B wrapper (load1 <= 1.5, MemAvailable >= 3 GiB, disk free >= 120 GiB) and rechecks immediately before producer execution; fail-closed and no threshold override. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_RESOURCE_GUARD_20261008.md`. No archive writes, runtime restart, service mutation or data promotion.

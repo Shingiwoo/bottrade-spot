@@ -13,6 +13,8 @@ from datetime import UTC, date, datetime, timedelta
 import gzip
 import json
 import math
+import os
+import shutil
 from pathlib import Path
 import re
 import subprocess
@@ -21,6 +23,9 @@ import sys
 MODEL = "SPOT_V4_CAPITAL_ROTATION_DQ1B_BOUNDED_D1_RESUME_V1"
 MAX_SYMBOLS = 10
 MAX_MISSING_DAYS = 4
+MAX_LOAD1 = 1.5
+MIN_AVAILABLE_MEMORY_GIB = 3.0
+MIN_FREE_DISK_GIB = 120.0
 DAY_MS = 86_400_000
 DEFAULT_DATA_ROOT = Path("/mnt/bottrade-data")
 SYMBOL_RE = re.compile(r"^[A-Z0-9]+USDT$")
@@ -153,6 +158,56 @@ def verify_recovered(data_root: Path, symbols: list[str],
     return verified
 
 
+def check_host_resources(data_root: Path) -> dict:
+    """Read-only fail-closed resource gate, same conservative H2.3 limits.
+
+    No override CLI flags: elevated operator actions should not weaken limits
+    without a distinct reviewed change. Check at launch, immediately before
+    the existing producer is invoked.
+    """
+    reasons: list[str] = []
+    load1 = None
+    try:
+        load1 = float(os.getloadavg()[0])
+        if not math.isfinite(load1) or load1 > MAX_LOAD1:
+            reasons.append("LOAD1_ABOVE_1_5")
+    except (OSError, ValueError):
+        reasons.append("LOAD1_UNAVAILABLE")
+
+    available = None
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("MemAvailable:"):
+                    available = int(line.split()[1]) * 1024
+                    break
+    except (OSError, ValueError, IndexError):
+        pass
+    if available is None:
+        reasons.append("MEM_AVAILABLE_UNKNOWN")
+    elif available < int(MIN_AVAILABLE_MEMORY_GIB * 1024 ** 3):
+        reasons.append("MEM_AVAILABLE_BELOW_3_GIB")
+
+    disk_free = None
+    try:
+        disk_free = shutil.disk_usage(data_root).free
+    except OSError:
+        reasons.append("DATA_ROOT_DISK_UNAVAILABLE")
+    if disk_free is not None and disk_free < int(MIN_FREE_DISK_GIB * 1024 ** 3):
+        reasons.append("DISK_FREE_BELOW_120_GIB")
+    return {
+        "passed": not reasons,
+        "reasons": reasons,
+        "load1": load1,
+        "max_load1": MAX_LOAD1,
+        "available_memory_bytes": available,
+        "min_available_memory_gib": MIN_AVAILABLE_MEMORY_GIB,
+        "data_free_bytes": disk_free,
+        "min_data_free_gib": MIN_FREE_DISK_GIB,
+        "gate_semantics": "READ_ONLY_FAIL_CLOSED_EXECUTION_GATE",
+    }
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--symbols", nargs="+", required=True)
@@ -169,6 +224,7 @@ def main() -> int:
              if args.evaluated_at else datetime.now(UTC))
     plan = build_plan(args.data_root, args.symbols, stamp,
                       expected_last_date=args.expected_last_date)
+    plan["resource_guard"] = check_host_resources(args.data_root)
     print(json.dumps(plan, indent=2, sort_keys=True), flush=True)
     if not args.execute:
         print("DRY_RUN=YES; NO_NETWORK=YES; NO_WRITES=YES", flush=True)
@@ -195,6 +251,13 @@ def main() -> int:
     ).stdout.strip()
     if clean:
         raise SystemExit("EXECUTION_REFUSED_DIRTY_SOURCE_TREE")
+    # Gate again immediately before the producer call; preview eligibility is
+    # not authorization and an earlier resource check may already be stale.
+    final_resource_gate = check_host_resources(DEFAULT_DATA_ROOT)
+    print("RESOURCE_GATE_BEFORE_PRODUCER=" +
+          json.dumps(final_resource_gate, sort_keys=True), flush=True)
+    if not final_resource_gate["passed"]:
+        raise SystemExit("EXECUTION_REFUSED_RESOURCE_GUARD")
     command = producer_command(repo_root, args.symbols, plan, actual_sha)
     print("EXECUTION_SCOPE=D1_ONLY; WORKERS=1; MAX_SYMBOLS=10", flush=True)
     status = subprocess.run(command, cwd=repo_root, check=False).returncode
