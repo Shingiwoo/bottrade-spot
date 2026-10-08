@@ -40,6 +40,7 @@ FILES=(
   screener_v33/spot_v4/macro_m9b_btc_closed_bars_v1.py
   screener_v33/spot_v4/macro_m9b_btc_closed_15m_flow_v1.py
   screener_v33/spot_v4/macro_m9b_btc_causal_swing_v1.py
+  screener_v33/spot_v4/macro_m9b_btc_visible_spot_depth_v1.py
   screener_v33/spot_v4/macro_m9b_treasury_fred_daily_crosscheck_v1.py
   screener_v33/spot_v4/macro_m9b_bea_week_discovery_v1.py
   screener_v33/spot_v4/macro_m9b_census_calendar_v1.py
