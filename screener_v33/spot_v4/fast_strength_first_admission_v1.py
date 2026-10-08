@@ -6,7 +6,7 @@ import os
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FAST_STRENGTH_FIRST_ADMISSION_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 
 MODE_OFF = "OFF"
 MODE_SHADOW = "SHADOW"
@@ -115,7 +115,18 @@ def evaluate_fast_admission(
 
     lane = ready_lane(ready_row)
     symbol = str(ready_row.get("symbol") or "").upper()
-    generation_id = str(ready_row.get("generation_id") or _map(ready_row.get("plan")).get("generation_id") or "")
+    plan = _map(ready_row.get("plan"))
+    generation_id = str(ready_row.get("generation_id") or plan.get("generation_id") or "")
+    opportunity_id = str(ready_row.get("opportunity_id") or plan.get("opportunity_id") or "")
+    sonar_lineage = _map(plan.get("sonar_lineage"))
+    sonar_lineage_required = (
+        str(sonar_lineage.get("generation_source") or "")
+        == "SONAR_ACTIONABLE_CANONICAL_BRIDGE"
+    )
+    lineage_opportunity_id = str(sonar_lineage.get("opportunity_id") or "")
+    lineage_generation_id = str(sonar_lineage.get("generation_id") or "")
+    lineage_episode_id = str(sonar_lineage.get("fast_strength_episode_id") or "")
+    lineage_decision_id = str(sonar_lineage.get("sonar_decision_id") or "")
     is_fast = lane == "FAST"
 
     base = {
@@ -125,6 +136,15 @@ def evaluate_fast_admission(
         "symbol": symbol,
         "lane": lane or None,
         "generation_id": generation_id or None,
+        "opportunity_id": opportunity_id or None,
+        "source_generation_id": generation_id or None,
+        "canonical_ready_signal_id": (
+            ready_row.get("signal_id") or plan.get("signal_id")
+        ),
+        "canonical_plan_hash": ready_row.get("plan_hash"),
+        "admission_evaluated_at": stamp.isoformat().replace("+00:00", "Z"),
+        "sonar_lineage_required": sonar_lineage_required,
+        "sonar_lineage": dict(sonar_lineage) if sonar_lineage else None,
         "legacy_would_admit": True,
         "is_fast": is_fast,
         "require_sonar_actionable": cfg.require_sonar_actionable,
@@ -158,6 +178,20 @@ def evaluate_fast_admission(
     payload = _map(decision_payload)
     decisions = decision_by_symbol(payload)
     decision = decisions.get(symbol)
+    lineage_reasons: list[str] = []
+    if sonar_lineage_required:
+        required_lineage = (
+            opportunity_id,
+            generation_id,
+            lineage_opportunity_id,
+            lineage_generation_id,
+            lineage_episode_id,
+            lineage_decision_id,
+        )
+        if not all(required_lineage):
+            lineage_reasons.append("SONAR_LINEAGE_MISSING")
+        elif lineage_opportunity_id != opportunity_id or lineage_generation_id != generation_id:
+            lineage_reasons.append("SONAR_LINEAGE_IDENTITY_MISMATCH")
     strength_payload = _map(fast_strength_payload)
     strength_by_symbol = decision_by_symbol(strength_payload)
     current_strength = strength_by_symbol.get(symbol)
@@ -175,7 +209,7 @@ def evaluate_fast_admission(
         else None
     )
     fast_strength_payload_age = _age_seconds(strength_payload.get("evaluated_at"), stamp)
-    reasons: list[str] = []
+    reasons: list[str] = list(lineage_reasons)
     payload_age = _age_seconds(payload.get("evaluated_at"), stamp)
     if payload_age is None:
         reasons.append("SONAR_DECISION_SNAPSHOT_TIMESTAMP_MISSING")
@@ -183,9 +217,13 @@ def evaluate_fast_admission(
         reasons.append("SONAR_DECISION_SNAPSHOT_FROM_FUTURE")
     elif payload_age > cfg.decision_max_age_seconds:
         reasons.append("SONAR_DECISION_SNAPSHOT_STALE")
+        if sonar_lineage_required:
+            reasons.append("SONAR_DECISION_STALE")
 
     if not decision:
         reasons.append("SONAR_DECISION_MISSING")
+        if sonar_lineage_required and not lineage_reasons:
+            reasons.append("SONAR_CURRENT_DECISION_MISSING")
         shadow_admit = not cfg.fail_closed_on_decision_missing
         gate_admit = shadow_admit if cfg.mode == MODE_PAPER_ENFORCE else True
         return {
@@ -202,6 +240,17 @@ def evaluate_fast_admission(
             "major_mover_fast": None,
             "fast_strength_episode_id": current_strength_episode_id or None,
             "decision_fast_strength_episode_id": None,
+            "exact_lineage_binding": (
+                f"{opportunity_id}|{generation_id}|{lineage_episode_id}|{lineage_decision_id}"
+                if sonar_lineage_required and not lineage_reasons
+                else None
+            ),
+            "lineage_match_mode": None,
+            "decision_lookup_mode": (
+                "SYMBOL_CANDIDATE_EXACT_LINEAGE_REQUIRED"
+                if sonar_lineage_required
+                else "SYMBOL_CURRENT_DECISION"
+            ),
         }
 
     action = str(decision.get("action") or "")
@@ -233,7 +282,6 @@ def evaluate_fast_admission(
         or ""
     )
     decision_price = _float(_map(decision.get("decision_snapshot")).get("price_at_decision"))
-    plan = _map(ready_row.get("plan"))
     targets = plan.get("targets") if isinstance(plan.get("targets"), list) else []
     tp1_price = _float(_map(targets[0]).get("price")) if targets else None
     invalid_price = _float(_map(plan.get("invalidation")).get("structural_price"))
@@ -244,6 +292,8 @@ def evaluate_fast_admission(
         reasons.append("SONAR_DECISION_EVALUATED_AT_FROM_FUTURE")
     elif evaluated_age > cfg.decision_max_age_seconds:
         reasons.append("SONAR_DECISION_EVALUATION_STALE")
+        if sonar_lineage_required:
+            reasons.append("SONAR_DECISION_STALE")
 
     # decision_at identifies the stable Sonar episode. It may be older than
     # the freshness window while evaluated_at remains fresh. That alone does
@@ -260,6 +310,27 @@ def evaluate_fast_admission(
         reasons.append("SONAR_DECISION_ID_MISSING")
     if not generation_id:
         reasons.append("READY_GENERATION_ID_MISSING")
+    lineage_match_mode = None
+    if sonar_lineage_required:
+        if (
+            lineage_episode_id
+            and current_strength_episode_id
+            and current_strength_episode_id != lineage_episode_id
+        ):
+            reasons.extend(["SONAR_EPISODE_MISMATCH", "FAST_PLAN_REQUIRES_FRESH_GENERATION"])
+        if lineage_episode_id and decision_fast_strength_episode_id != lineage_episode_id:
+            reasons.append("SONAR_EPISODE_MISMATCH")
+        if (
+            lineage_episode_id
+            and decision_fast_strength_episode_id == lineage_episode_id
+            and decision_id
+        ):
+            lineage_match_mode = (
+                "EXACT_DECISION"
+                if decision_id == lineage_decision_id
+                else "SAME_EPISODE_SUPERSEDING_DECISION"
+            )
+
     if current_strength_episode_id:
         if fast_strength_payload_age is None:
             reasons.append("FAST_STRENGTH_INGRESS_TIMESTAMP_MISSING")
@@ -290,8 +361,12 @@ def evaluate_fast_admission(
         reasons.append("FAST_PLAN_INVALIDATION_ALREADY_BREACHED_BEFORE_ADMISSION")
     if cfg.require_sonar_actionable and not actionable:
         reasons.append("SONAR_NOT_ACTIONABLE")
+        if sonar_lineage_required:
+            reasons.append("SONAR_CURRENTLY_NOT_ACTIONABLE")
     if action not in ACTIONABLE_ACTIONS:
         reasons.append("SONAR_ACTION_NOT_ENTRY")
+        if sonar_lineage_required:
+            reasons.append("SONAR_CURRENTLY_NOT_ACTIONABLE")
     if flow.get("pass") is not True:
         reasons.append("FAST_IMMEDIATE_FLOW_NOT_ACTIVE")
     if str(relative_strength.get("verdict") or "") != "STRONG":
@@ -356,7 +431,30 @@ def evaluate_fast_admission(
             round(float(episode_age), 3) if episode_age is not None else None
         ),
         "episode_binding": episode_binding,
-        "episode_binding_policy": "READY_GENERATION_CAUSAL_FAST_STRENGTH_EPISODE_PLUS_FRESH_SONAR_DECISION_V2",
+        "exact_lineage_binding": (
+            f"{opportunity_id}|{generation_id}|{lineage_episode_id}|{decision_id}"
+            if sonar_lineage_required
+            and opportunity_id
+            and generation_id
+            and lineage_episode_id
+            and decision_id
+            else None
+        ),
+        "lineage_match_mode": lineage_match_mode,
+        "decision_lookup_mode": (
+            "SYMBOL_CANDIDATE_EXACT_LINEAGE_VALIDATED"
+            if sonar_lineage_required and lineage_match_mode
+            else "SYMBOL_CANDIDATE_EXACT_LINEAGE_REQUIRED"
+            if sonar_lineage_required
+            else "SYMBOL_CURRENT_DECISION"
+        ),
+        "lineage_source_decision_id": lineage_decision_id or None,
+        "lineage_fast_strength_episode_id": lineage_episode_id or None,
+        "episode_binding_policy": (
+            "READY_GENERATION_CAUSAL_FAST_STRENGTH_EPISODE_PLUS_FRESH_SONAR_DECISION_V3"
+            if sonar_lineage_required
+            else "READY_GENERATION_CAUSAL_FAST_STRENGTH_EPISODE_PLUS_FRESH_SONAR_DECISION_V2"
+        ),
         "ready_at": (
             ready_at.isoformat().replace("+00:00", "Z")
             if ready_at is not None

@@ -1,3 +1,48 @@
+## PR #942 Sonar Canonical Generation Bridge V1 — S7 premerge candidate
+
+~~~text
+CHANGE_ID                         = SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1
+STATUS                            = S7_PASS_PREMERGE_REGRESSION
+CANONICAL_BEHAVIOR_CHANGE         = YES_PAPER_ADMISSION_LINEAGE_REPAIR
+BASE_MAIN                         = 6a67e917f91a156ee8c55ed2dadfc2ad6c6546de
+REVIEWED_SOURCE_HEAD              = ddd9c57c350d3c9f400be4cae617052d3534aa39
+RUNTIME_DEPLOYED                  = NO
+PHASE4_SCHEMA                     = 1.5.0
+PHASE5_SCHEMA                     = 1.6.0
+PHASE6_SCHEMA                     = 1.11.0
+PHASE7_SCHEMA                     = 1.5.0
+CANONICAL_READY_SCHEMA            = 2.7.0
+FAST_ADMISSION_SCHEMA             = 1.4.0
+S2_REQUEST_CONTRACT               = 11_PASS
+S3_GENERATION_ASSERTION           = 7_PASS
+S4_LINEAGE_REGRESSION             = 9_PASS
+S5_ADMISSION_REGRESSION           = 13_PASS
+S6_CAUSAL_REPLAY                  = 9_PASS
+S7_AFFECTED_REGRESSION            = 192_PASS
+S7_BROAD_CROSS_CONTRACT           = 69_PASS
+S7_SIGNAL_DEV                     = 24_PASS
+S7_TELEGRAM_BF_STYLE              = 10_PASS
+S7_EXECUTED_TOTAL                 = 295_PASS_0_FAIL
+PR916_BEHAVIORAL_PARITY           = PASS
+PR916_SOURCE_HASH_REFRESH_ONLY    = YES
+FUTURE_LEAKAGE                    = 0
+DUPLICATE_GENERATION              = 0
+DUPLICATE_SIGNAL                  = 0
+RETROACTIVE_READY                 = 0
+STALE_READY_REBIND                = 0
+DIRECT_SONAR_READY                = FORBIDDEN
+DIRECT_SONAR_PAPER                = FORBIDDEN
+SIGNAL_DEV_PAPER_OWNER            = PRESERVED
+LEGACY_FAST_V2_SEMANTICS          = PRESERVED
+MEDIUM_SWING                      = UNCHANGED
+ENTRY_QUALITY_865                 = PRESERVED
+TELEGRAM_OWNER                    = UNCHANGED
+BE_OWNER                          = UNCHANGED
+LIVE_ORDER_CHANGE                 = NO
+NEW_DEPENDENCY_INSTALL            = NO
+NEXT                              = S8_MERGE_EXACT_SHA_DEPLOY_PAPER_ACCEPTANCE
+~~~
+
 ## Capital Rotation Candidate Coin Search
 
 ~~~text

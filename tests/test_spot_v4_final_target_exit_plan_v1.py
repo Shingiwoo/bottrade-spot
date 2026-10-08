@@ -23,6 +23,13 @@ def _row(**overrides):
         "opportunity_id": "UO-1",
         "generation_id": "UG-1",
         "generation_seq": 1,
+        "generation_source": "SONAR_ACTIONABLE_CANONICAL_BRIDGE",
+        "sonar_request_id": "SGR-S5",
+        "sonar_decision_id": "SD-S5",
+        "fast_strength_episode_id": "FSI-S5",
+        "sonar_action": "DIRECT_ENTRY",
+        "sonar_decision_at": QUALIFIED_AT,
+        "sonar_evaluated_at": QUALIFIED_AT,
         "symbol": "TESTUSDT",
         "side": "LONG",
         "lane": "FAST",
@@ -372,3 +379,14 @@ def test_upstream_model_mismatch_fails_closed():
             tick_size_by_symbol={"TESTUSDT": 0.01},
             evaluated_at=NOW,
         )
+
+def test_s5_phase7_preserves_sonar_generation_lineage_without_authority():
+    item = _build()["contexts"][0]
+    assert item["target_exit_status"] == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    assert item["generation_source"] == "SONAR_ACTIONABLE_CANONICAL_BRIDGE"
+    assert item["sonar_request_id"] == "SGR-S5"
+    assert item["sonar_decision_id"] == "SD-S5"
+    assert item["fast_strength_episode_id"] == "FSI-S5"
+    assert item["sonar_lineage_decision_authority"] == "NONE"
+    assert item["sonar_lineage_used_for_target_exit"] is False
+

@@ -1,3 +1,65 @@
+## 2026-10-08 — PR #942 Session 7 affected + broad regression / governance
+
+- Reconciled PR #942 onto current main before S7; Capital Rotation B3 changes were preserved.
+- Official Binance Spot docs were rechecked: `POST /api/v3/order` remains signed TRADE authority and exchange filters remain external execution authority; PR #942 does not change exchange execution semantics.
+- Affected S2-S6 regression: 192/192 PASS using an existing pytest environment without installing packages.
+- Broad cross-contract regression: 69/69 PASS across #865 entry-quality replay/closeout, #875/#916 MEDIUM/SWING, lane target-exit, READY authority, Telegram dryrun, and Sonar generation timing.
+- Signal Dev manual regression harness: 24/24 PASS.
+- Telegram BF-style contract: 10/10 PASS.
+- Total executed S7 assertions/tests: 295 PASS / 0 failed.
+- PR #916 replay source-hash drift was isolated to the two PR #942-modified source files; MEDIUM/SWING cases, FAST #865 controls, and required outcomes were behaviorally identical. Frozen provenance hashes were refreshed only.
+- Changed Python compile PASS; MEDIUM/SWING owner source hashes equal to main; direct order/Telegram writer scan PASS; Signal Dev remains sole PAPER owner.
+- No new dependency was installed. Suites requiring unavailable pandas/numpy are explicitly recorded as dependency-blocked and not claimed PASS.
+- Future leakage 0, duplicate Generation 0, duplicate PAPER identity 0, retroactive READY 0, stale READY rebind 0, LIVE-order change NO.
+- No runtime deployment/restart in S7.
+
+## 2026-10-08 — PR #942 Session 6 causal replay / conversion fixtures
+
+- Added an executable S6 causal replay covering the Sonar request producer through Generation, Entry Policy, Final Qualification, Target/Exit, Canonical READY and FAST PAPER admission.
+- Replay uses no post-selection MFE/MAE as entry input; future leakage count is zero.
+- SAND/MANA/ENJ/MINA/AXS repair classes are reachable through the canonical chain when current exact identity and all existing gates pass.
+- MANA source-clock skew waits at the request producer until Unified Opportunity exposes the same FAST Strength episode, then may mint a fresh Generation; symbol-only binding remains forbidden.
+- Actual frozen SEB5 HEMI remains PAPER-suppressed on SONAR_DECISION_MISSING.
+- Actual frozen SEB5 MOVR remains safely suppressed; its old READY cannot rearm against the newer FAST Strength episode.
+- ALGO WAIT_RECLAIM remains suppressed.
+- COTI/PENDLE/PYTH/GRT/ACT remain forensic outcome controls only; historical MFE/MAE is not promoted into decision evidence.
+- Current natural KAVA WAIT_RECLAIM and ORDI WAIT_RETEST remain non-entryable; no actionable current natural case existed in the inspected runtime snapshot, so none was synthesized.
+- No-dependency SentinelX S6 replay: 9/9 PASS; duplicate Generation/PAPER identity 0; runtime deployment NO.
+
+## 2026-10-08 — PR #942 Session 5 Signal Dev exact Sonar-lineage admission candidate
+
+- Phase 7 now preserves Sonar generation lineage (schema 1.4.0 -> 1.5.0) without using it for Target/Exit decisions.
+- Canonical READY schema advances 2.6.0 -> 2.7.0 and freezes exact Sonar lineage only for generations sourced from `SONAR_ACTIONABLE_CANONICAL_BRIDGE`.
+- FAST Strength-First admission schema advances 1.3.0 -> 1.4.0 and validates current Sonar/FAST-strength evidence against frozen READY lineage before PAPER admission.
+- Same decision is `EXACT_DECISION`; a newer actionable decision may supersede only inside the same frozen FAST Strength episode.
+- Current WAIT/non-actionable, stale decision, episode mismatch, and missing lineage fail closed with explicit S5 reason codes.
+- A later FAST Strength episode cannot rebind an old READY; it requires a fresh generation/plan.
+- Legacy/non-Sonar FAST keeps V2 admission semantics; MEDIUM/SWING unchanged.
+- Signal Dev remains the only PAPER writer. No READY/Telegram/BE/LIVE-order authority is granted to Sonar.
+- Python compile PASS; no-dependency SentinelX selected regression 13/13 PASS.
+- No runtime deployment in S5.
+
+## 2026-10-08 — PR #942 Session 4 Phase-5/6 Sonar lineage continuity candidate
+
+- Reconciled PR #942 onto latest main before Session 4; the branch was cleanly ahead of main with no missing base commits at the S4 start point.
+- Phase 5 Entry Policy schema advances 1.5.0 -> 1.6.0 and carries Sonar generation provenance from the exact Phase-4 generation.
+- Phase 6 Final Qualification schema advances 1.10.0 -> 1.11.0 and preserves that provenance only as non-authoritative lineage.
+- `sonar_lineage_decision_authority=NONE` and `sonar_lineage_used_for_qualification=false`; Sonar does not set Qualification PASS.
+- Existing #865 resistance, execution-readiness, momentum/flow, anti-chase, invalidation, Lane and owner gates remain authoritative.
+- No-dependency SentinelX selected regression: 9/9 PASS after Python compile PASS.
+- No runtime deployment; READY/PAPER/Telegram/BE/LIVE-order authority unchanged.
+
+## 2026-10-07 — PR #942 Session 3 Phase-4 Sonar Generation consumer candidate
+
+- Added an optional request consumer to `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1` (schema 1.4.0 -> 1.5.0) for exact `GENERATION_REQUEST_READY` records from the request-only Sonar bridge.
+- Consumption is bound to the current `opportunity_id + FAST Strength episode`; symbol-only rebinding is forbidden.
+- Same request is idempotent; a different current actionable Sonar episode may mint a fresh Generation identity under the same opportunity while freezing current Phase-3 geometry.
+- Existing Phase-4 geometry, WAIT_RETEST, fresh-5m requalification, 15m reset and anti-chase rules remain authoritative; Sonar cannot manufacture entry/SL/TP or bypass them.
+- Focused SentinelX assertion harness: PASS across exact provenance, idempotency, fresh-episode supersession, anti-chase, current-opportunity binding, stale-request handling and terminal requalification.
+- Python compile PASS; host system Python has no pytest package, so full repository regression is not claimed in this session.
+- No runtime deployment and no READY/PAPER/Telegram/BE/LIVE-order mutation.
+- PR branch reconciled onto current main before further Session-4 work.
+
 ## 2026-10-08 — Capital Rotation V2 B4 base / re-accumulation adapter
 
 - Added research-only SPOT_V4_CAPITAL_ROTATION_BASE_ADAPTER_V1@1.0.0.

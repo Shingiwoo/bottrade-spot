@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.10**
+Version: **2.6.11**
 
 ## Identity
 
@@ -3276,3 +3276,64 @@ coverage is empty. Missing evidence stays explicit null.
 
 Base/reaccumulation remains research context and cannot write READY, Paper,
 Telegram, BE, or live orders.
+
+## 2026-10-08 — PR #942 S5 Sonar-to-PAPER exact-lineage data contract
+
+Schema versions introduced by the S5 candidate:
+
+~~~text
+SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1@1.5.0
+SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.7.0
+SPOT_V4_FAST_STRENGTH_FIRST_ADMISSION_V1@1.4.0
+~~~
+
+For a generation whose source is `SONAR_ACTIONABLE_CANONICAL_BRIDGE`, the
+immutable Canonical READY plan adds `sonar_lineage`:
+
+~~~text
+generation_source
+opportunity_id
+generation_id
+sonar_request_id
+sonar_decision_id
+fast_strength_episode_id
+sonar_action
+sonar_decision_at
+sonar_evaluated_at
+decision_authority = NONE
+used_for_ready_decision = false
+ready_binding_policy = EXACT_OPPORTUNITY_GENERATION_FAST_EPISODE_SONAR_DECISION_V1
+~~~
+
+FAST Strength-First admission exposes:
+
+~~~text
+source_generation_id
+opportunity_id
+canonical_ready_signal_id
+canonical_plan_hash
+admission_evaluated_at
+lineage_source_decision_id
+lineage_fast_strength_episode_id
+lineage_match_mode
+decision_lookup_mode
+exact_lineage_binding
+~~~
+
+For Sonar-derived READY, symbol-only acceptance is forbidden. The current
+symbol row is only a lookup candidate and must be validated against the frozen
+episode lineage before PAPER can be admitted.
+
+Valid match modes are:
+
+~~~text
+EXACT_DECISION
+SAME_EPISODE_SUPERSEDING_DECISION
+~~~
+
+A strength-episode transition requires a fresh canonical generation/plan.
+Missing current-strength evidence remains a current-evidence WAIT and is not
+misclassified as proof that a new episode exists.
+
+No realized outcome data participates in this binding. MEDIUM/SWING identity
+contracts and Binance execution/filter authority are unchanged.

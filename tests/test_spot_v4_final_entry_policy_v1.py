@@ -29,6 +29,13 @@ def _generation(started=None, gen_anchor=100.0, thesis_anchor=95.0, origin=105.0
         "origin_reference": origin,
         "generation_anchor_5m": {"price": gen_anchor, "timeframe": "5m", "label": "HL"},
         "thesis_anchor_15m": {"price": thesis_anchor, "timeframe": "15m", "label": "HL"},
+        "generation_source": "SONAR_ACTIONABLE_CANONICAL_BRIDGE",
+        "request_id": "SGR-S4",
+        "sonar_decision_id": "SD-S4",
+        "fast_strength_episode_id": "FSI-S4",
+        "sonar_action": "DIRECT_ENTRY",
+        "sonar_decision_at": started.isoformat(),
+        "sonar_evaluated_at": started.isoformat(),
         "support_resistance_at_birth": {
             "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
             "available": True,
@@ -145,6 +152,12 @@ def test_phase5_post_activation_clean_generation_is_entryable_research_only():
     assert row["entry_support_resistance_geometry"]["resistance_entry_gate"]["gate_pass"] is True
     assert row["entry_execution_readiness"]["state"] == "EXECUTION_READY_NORMAL_RETEST"
     assert row["entry_momentum_flow_guard"]["state"] == "MOMENTUM_FLOW_HEALTHY"
+    assert row["generation_source"] == "SONAR_ACTIONABLE_CANONICAL_BRIDGE"
+    assert row["sonar_request_id"] == "SGR-S4"
+    assert row["sonar_decision_id"] == "SD-S4"
+    assert row["fast_strength_episode_id"] == "FSI-S4"
+    assert row["sonar_action"] == "DIRECT_ENTRY"
+    assert row["sonar_lineage_decision_authority"] == "NONE"
     assert row["requires_final_qualification"] is True
     for key in (
         "entry_mutation", "ready_mutation", "paper_mutation", "telegram_mutation",

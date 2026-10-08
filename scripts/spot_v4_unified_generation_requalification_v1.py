@@ -23,6 +23,10 @@ DEFAULT_OPPORTUNITY_STATE = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
     "spot_v4_unified_opportunity_v1/latest.json"
 )
+DEFAULT_GENERATION_REQUEST_STATE = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_sonar_canonical_generation_bridge_v1/latest.json"
+)
 DEFAULT_STATE_ROOT = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
     "spot_v4_unified_generation_requalification_v1"
@@ -34,6 +38,10 @@ def _read_json(path: Path) -> dict:
     if not isinstance(value, dict):
         raise ValueError(f"JSON_OBJECT_REQUIRED:{path}")
     return value
+
+
+def _read_json_optional(path: Path) -> dict | None:
+    return _read_json(path) if path.exists() else None
 
 
 def _atomic_json(path: Path, payload: dict) -> None:
@@ -85,11 +93,14 @@ def _run_once(args) -> int:
     prior = _read_json(latest_path) if latest_path.exists() else None
     invalidation = _read_json(args.invalidation_state)
     opportunity = _read_json(args.opportunity_state)
+    generation_request = _read_json_optional(args.generation_request_state)
     current = build_generation_registry(
         invalidation_state=invalidation,
         opportunity_state=opportunity,
         prior_state=prior,
+        generation_request_state=generation_request,
         upstream_max_age_minutes=args.upstream_max_age_min,
+        generation_request_max_age_minutes=args.generation_request_max_age_min,
     )
     events = classify_generation_changes(prior, current)
     _atomic_json(latest_path, current)
@@ -105,6 +116,8 @@ def _run_once(args) -> int:
         "runner_lock": "EXCLUSIVE_FLOCK",
         "stop_widening": "FORBIDDEN",
         "reentry_premium_watch_pct": current["reentry_premium_watch_pct"],
+        "sonar_generation_requests_ready": current["counts"].get("sonar_generation_requests_ready", 0),
+        "sonar_generation_requests_consumed": current["counts"].get("sonar_generation_requests_consumed", 0),
         "decision_authority": "NONE",
         "execution_effect": "NONE",
         "shadow_only": True,
@@ -128,8 +141,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--invalidation-state", type=Path, default=DEFAULT_INVALIDATION_STATE)
     parser.add_argument("--opportunity-state", type=Path, default=DEFAULT_OPPORTUNITY_STATE)
+    parser.add_argument("--generation-request-state", type=Path, default=DEFAULT_GENERATION_REQUEST_STATE)
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     parser.add_argument("--upstream-max-age-min", type=float, default=15.0)
+    parser.add_argument("--generation-request-max-age-min", type=float, default=3.0)
     args = parser.parse_args()
     with _exclusive_state_lock(args.state_root):
         return _run_once(args)

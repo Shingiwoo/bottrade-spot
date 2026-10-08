@@ -2458,6 +2458,54 @@ def _run_sonar_entry_decision_sidecar() -> dict[str, Any]:
         }
 
 
+def _run_sonar_generation_request_sidecar() -> dict[str, Any]:
+    """Build request-only exact-lineage Sonar -> canonical Generation intent."""
+    script = APP_ROOT / "scripts" / "spot_v4_sonar_generation_request_v1.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "REQUEST_ONLY",
+            "execution_effect": "NONE",
+            "creates_generation": False,
+            "creates_ready": False,
+            "creates_paper_signal": False,
+            "live_order_change": False,
+        }
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=str(APP_ROOT),
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-1600:],
+            "stderr_tail": (proc.stderr or "")[-1600:],
+            "decision_authority": "REQUEST_ONLY",
+            "execution_effect": "NONE",
+            "creates_generation": False,
+            "creates_ready": False,
+            "creates_paper_signal": False,
+            "live_order_change": False,
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "REQUEST_ONLY",
+            "execution_effect": "NONE",
+            "creates_generation": False,
+            "creates_ready": False,
+            "creates_paper_signal": False,
+            "live_order_change": False,
+        }
+
+
 def _run_capital_rotation_shadow_sidecar() -> dict[str, Any]:
     """Refresh Capital Rotation research/UI state and append transition telemetry.
 
@@ -2757,6 +2805,24 @@ def main() -> int:
     print(
         "SONAR_ENTRY_DECISION_SIDECAR="
         + json.dumps(entry_decision, ensure_ascii=False, sort_keys=True)
+    )
+
+    if entry_decision.get("status") == "PASS":
+        generation_request = _run_sonar_generation_request_sidecar()
+    else:
+        generation_request = {
+            "status": "SKIP_SONAR_ENTRY_DECISION_NOT_PASS",
+            "sonar_entry_decision_status": entry_decision.get("status"),
+            "decision_authority": "REQUEST_ONLY",
+            "execution_effect": "NONE",
+            "creates_generation": False,
+            "creates_ready": False,
+            "creates_paper_signal": False,
+            "live_order_change": False,
+        }
+    print(
+        "SONAR_GENERATION_REQUEST_SIDECAR="
+        + json.dumps(generation_request, ensure_ascii=False, sort_keys=True)
     )
 
     if sidecar.get("status") == "PASS" and major_mover_precursor.get("status") == "PASS":

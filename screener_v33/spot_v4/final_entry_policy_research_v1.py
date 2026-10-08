@@ -19,7 +19,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -117,6 +117,14 @@ def _base(row: Mapping[str, Any], *, evaluated_at: datetime) -> dict[str, Any]:
         "generation_id": generation_id,
         "parent_generation_id": generation.get("parent_generation_id"),
         "generation_started_at": generation.get("started_at"),
+        "generation_source": generation.get("generation_source"),
+        "sonar_request_id": generation.get("request_id"),
+        "sonar_decision_id": generation.get("sonar_decision_id"),
+        "fast_strength_episode_id": generation.get("fast_strength_episode_id"),
+        "sonar_action": generation.get("sonar_action"),
+        "sonar_decision_at": generation.get("sonar_decision_at"),
+        "sonar_evaluated_at": generation.get("sonar_evaluated_at"),
+        "sonar_lineage_decision_authority": "NONE",
         "thesis_alive": bool(row.get("thesis_alive")),
         "generation_alive": bool(row.get("generation_alive")),
         "phase3_geometry_complete": bool(row.get("phase3_geometry_complete")),

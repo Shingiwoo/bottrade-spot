@@ -1,0 +1,292 @@
+{
+  "model": "SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_S6_CAUSAL_REPLAY_V1",
+  "schema_version": "1.0.0",
+  "replay_date": "2026-10-08",
+  "decision_input_policy": {
+    "point_in_time_only": true,
+    "outcome_used_for_selection": false,
+    "future_leakage": 0,
+    "historical_mfe_mae_annotation_only": true,
+    "s2_request_producer_executed": true
+  },
+  "evidence_sources": [
+    "docs/plans/SPOT_V4_SONAR_TO_SIGNAL_CONVERSION_FORENSIC_V1_20261002.md",
+    "docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB5_AUDIT_20261002.md",
+    "docs/releases/SIGNAL_DEV_FAST_STALE_PLAN_REARM_GUARD_V1.md",
+    "read-only runtime snapshot 2026-10-07T22:32Z",
+    "actual S2 sonar_generation_request_v1 producer in replay"
+  ],
+  "positive_repair_replays": [
+    {
+      "fixture": "SAND",
+      "symbol": "SANDUSDT",
+      "historical_class": "POSITIVE_CONTROL",
+      "historical_identity": {
+        "opportunity_id": "UO-16f24c23be80d35e2891",
+        "generation_id": "UG-2555bc66e3f647b68b4e",
+        "signal_id": "BSP-71910f9545bef06df0c1eee9"
+      },
+      "replay_identity": {
+        "opportunity_id": "UO-SAND",
+        "strength_episode": "FSI-SAND",
+        "generation_after": "UG-3d910703c2f64d916ced"
+      },
+      "sonar_action": "DIRECT_ENTRY",
+      "entry_policy_result": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "qualification_result": "QUALIFIED_RESEARCH_CANDIDATE",
+      "ready_result": "CANONICAL_READY",
+      "paper_admission_result": "PAPER_ELIGIBLE",
+      "reason_codes": [
+        "FAST_STRENGTH_FIRST_ACTIONABLE_FRESH"
+      ],
+      "future_leakage": false,
+      "duplicate_generation": false,
+      "duplicate_signal": false
+    },
+    {
+      "fixture": "MANA",
+      "symbol": "MANAUSDT",
+      "historical_class": "LATE_PROMOTION_CONVERSION_GAP",
+      "historical_identity": {
+        "opportunity_id": null,
+        "generation_id": null,
+        "signal_id": null
+      },
+      "replay_identity": {
+        "opportunity_id": "UO-MANA",
+        "strength_episode": "FSI-MANA",
+        "generation_after": "UG-7a978998b826174d244a"
+      },
+      "sonar_action": "DIRECT_ENTRY",
+      "entry_policy_result": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "qualification_result": "QUALIFIED_RESEARCH_CANDIDATE",
+      "ready_result": "CANONICAL_READY",
+      "paper_admission_result": "PAPER_ELIGIBLE",
+      "reason_codes": [
+        "FAST_STRENGTH_FIRST_ACTIONABLE_FRESH"
+      ],
+      "future_leakage": false,
+      "duplicate_generation": false,
+      "duplicate_signal": false,
+      "causal_control": "old UO episode -> WAIT_OPPORTUNITY_BINDING/request_ready=false; matching UO episode -> request ready -> GENERATION_REQUEST_CONSUMED"
+    },
+    {
+      "fixture": "ENJ",
+      "symbol": "ENJUSDT",
+      "historical_class": "IDENTITY_REVALIDATION_GAP",
+      "historical_identity": {
+        "opportunity_id": null,
+        "generation_id": null,
+        "signal_id": null
+      },
+      "replay_identity": {
+        "opportunity_id": "UO-ENJ",
+        "strength_episode": "FSI-ENJ",
+        "generation_after": "UG-d2f66cf4758260d17ef3"
+      },
+      "sonar_action": "DIRECT_ENTRY",
+      "entry_policy_result": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "qualification_result": "QUALIFIED_RESEARCH_CANDIDATE",
+      "ready_result": "CANONICAL_READY",
+      "paper_admission_result": "PAPER_ELIGIBLE",
+      "reason_codes": [
+        "FAST_STRENGTH_FIRST_ACTIONABLE_FRESH"
+      ],
+      "future_leakage": false,
+      "duplicate_generation": false,
+      "duplicate_signal": false
+    },
+    {
+      "fixture": "MINA",
+      "symbol": "MINAUSDT",
+      "historical_class": "ENTRYABLE_TO_QUALIFICATION_CONTINUITY_GAP",
+      "historical_identity": {
+        "opportunity_id": "UO-aeaead30f87efed08bd4",
+        "generation_id": "UG-70e052cbcb2c9a54da40",
+        "signal_id": null
+      },
+      "replay_identity": {
+        "opportunity_id": "UO-MINA",
+        "strength_episode": "FSI-MINA",
+        "generation_after": "UG-92dbf26010ca0840a3bd"
+      },
+      "sonar_action": "DIRECT_ENTRY",
+      "entry_policy_result": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "qualification_result": "QUALIFIED_RESEARCH_CANDIDATE",
+      "ready_result": "CANONICAL_READY",
+      "paper_admission_result": "PAPER_ELIGIBLE",
+      "reason_codes": [
+        "FAST_STRENGTH_FIRST_ACTIONABLE_FRESH"
+      ],
+      "future_leakage": false,
+      "duplicate_generation": false,
+      "duplicate_signal": false,
+      "caveat": "Historical MINA owner-conflict/WAIT conditions are not bypassed; this replay is all-current-gates-pass only."
+    },
+    {
+      "fixture": "AXS",
+      "symbol": "AXSUSDT",
+      "historical_class": "EARLY_SONAR_NO_EARLY_ACTIVE_GENERATION",
+      "historical_identity": {
+        "opportunity_id": null,
+        "generation_id": null,
+        "signal_id": null
+      },
+      "replay_identity": {
+        "opportunity_id": "UO-AXS",
+        "strength_episode": "FSI-AXS",
+        "generation_after": "UG-2ceb6d3c14bdbb12a2d9"
+      },
+      "sonar_action": "DIRECT_ENTRY",
+      "entry_policy_result": "ENTRYABLE_RESEARCH_CANDIDATE",
+      "qualification_result": "QUALIFIED_RESEARCH_CANDIDATE",
+      "ready_result": "CANONICAL_READY",
+      "paper_admission_result": "PAPER_ELIGIBLE",
+      "reason_codes": [
+        "FAST_STRENGTH_FIRST_ACTIONABLE_FRESH"
+      ],
+      "future_leakage": false,
+      "duplicate_generation": false,
+      "duplicate_signal": false
+    }
+  ],
+  "negative_controls": [
+    {
+      "fixture": "HEMI",
+      "symbol": "HEMIUSDT",
+      "historical_class": "CANONICAL_READY_WITHOUT_CURRENT_FAST_EPISODE",
+      "historical_identity": {
+        "opportunity_id": "UO-1b6370576ee86a534606",
+        "signal_id": "BSP-728cb4772399f040d8f064c4"
+      },
+      "paper_admission_result": "SUPPRESSED",
+      "historical_reason_codes": [
+        "SONAR_DECISION_MISSING"
+      ],
+      "replay_reason_codes": [
+        "SONAR_DECISION_MISSING"
+      ],
+      "future_leakage": false,
+      "replay_source": "actual preserved SEB5 frozen ready_feed + sonar_decision + fast_strength packet"
+    },
+    {
+      "fixture": "MOVR",
+      "symbol": "MOVRUSDT",
+      "historical_class": "HISTORICAL_READY_NEW_EPISODE",
+      "historical_identity": {
+        "current_opportunity_id": "UO-093540a3255ab1294951",
+        "historical_ready_opportunity_id": "UO-9def9dd2ad58bd2357f5",
+        "historical_generation_id": "UG-4ebb4e6786f5b5489fb5",
+        "historical_signal_id": "BSP-538babd8a117516eb5fbfd5c"
+      },
+      "sonar_action": "WAIT_RECLAIM",
+      "paper_admission_result": "SUPPRESSED",
+      "replay_reason_codes": [
+        "FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN",
+        "FAST_STRENGTH_FIRST_SUPPRESSED",
+        "SONAR_ACTION_NOT_ENTRY",
+        "SONAR_NOT_ACTIONABLE",
+        "SONAR_STAGE_NOT_ENTRYABLE"
+      ],
+      "future_leakage": false,
+      "replay_source": "actual preserved SEB5 frozen ready_feed + sonar_decision + fast_strength packet"
+    },
+    {
+      "fixture": "ALGO",
+      "symbol": "ALGOUSDT",
+      "historical_class": "READY_PAPER_SUPPRESSED",
+      "historical_identity": {
+        "generation_id": "UG-0d553f0b5ffd67dc4bb5",
+        "signal_id": "BSP-6b1f7495e740e6b40804b868"
+      },
+      "sonar_action": "WAIT_RECLAIM",
+      "paper_admission_result": "SUPPRESSED",
+      "replay_reason_codes": [
+        "FAST_STRENGTH_FIRST_SUPPRESSED",
+        "SONAR_ACTION_NOT_ENTRY",
+        "SONAR_NOT_ACTIONABLE"
+      ],
+      "future_leakage": false
+    },
+    {
+      "fixture": "COTI/PENDLE/PYTH/GRT/ACT",
+      "historical_class": "OUTCOME_NEGATIVE_OR_BORDERLINE_CONTROLS",
+      "decision_input": "NO_CURRENT_ACTIONABLE_LINEAGE_ASSUMED",
+      "result": "NO_AUTOMATIC_PROMOTION_FROM_HISTORICAL_OUTCOME",
+      "documented_outcomes_annotation_only": {
+        "COTI": {
+          "mfe_pct": 3.535,
+          "mae_pct": -1.154
+        },
+        "PENDLE": {
+          "mfe_pct": 2.988,
+          "mae_pct": -0.498
+        },
+        "PYTH": {
+          "mfe_pct": 3.453,
+          "mae_pct": -0.43
+        },
+        "GRT": {
+          "mfe_pct": 2.982,
+          "mae_pct": -1.368
+        },
+        "ACT": {
+          "mfe_pct": 4.75,
+          "mae_pct": -3.972
+        }
+      },
+      "future_leakage": false,
+      "request_producer_state": "WAIT_NOT_ACTIONABLE",
+      "request_ready": false,
+      "request_reason_codes": [
+        "SONAR_DECISION_NOT_ACTIONABLE"
+      ],
+      "event_exact_historical_reconstruction": false
+    },
+    {
+      "fixture": "CURRENT_NATURAL_WAIT",
+      "symbol": "KAVAUSDT",
+      "snapshot_at": "2026-10-07T22:32:10.632783Z",
+      "sonar_action": "WAIT_RECLAIM",
+      "strength_episode": "FSI-43fbf4995eee3e26dcba",
+      "paper_admission_result": "SUPPRESSED",
+      "reason_codes": [
+        "FAST_STRENGTH_FIRST_SUPPRESSED",
+        "SONAR_ACTION_NOT_ENTRY",
+        "SONAR_NOT_ACTIONABLE"
+      ],
+      "future_leakage": false
+    },
+    {
+      "fixture": "CURRENT_NATURAL_WAIT",
+      "symbol": "ORDIUSDT",
+      "snapshot_at": "2026-10-07T22:32:10.632783Z",
+      "sonar_action": "WAIT_RETEST",
+      "strength_episode": "FSI-2955d0d0a86db96f99f4",
+      "paper_admission_result": "SUPPRESSED",
+      "reason_codes": [
+        "FAST_STRENGTH_FIRST_SUPPRESSED",
+        "SONAR_ACTION_NOT_ENTRY",
+        "SONAR_NOT_ACTIONABLE"
+      ],
+      "future_leakage": false
+    }
+  ],
+  "current_natural_actionable_case": {
+    "available": false,
+    "reason": "Runtime snapshot contained WAIT_RECLAIM/WAIT_RETEST/INVALID decisions only; no actionable current case was fabricated."
+  },
+  "acceptance": {
+    "causal_replay": "PASS",
+    "replay_tests_passed": 9,
+    "replay_tests_failed": 0,
+    "positive_chain_reachable_when_all_current_canonical_gates_pass": true,
+    "negative_controls_remain_blocked": true,
+    "future_leakage": 0,
+    "duplicate_generation": 0,
+    "duplicate_signal": 0,
+    "runtime_deployment": false,
+    "live_order_change": false,
+    "s2_request_producer_path": "PASS"
+  }
+}
