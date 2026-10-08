@@ -45,7 +45,7 @@ class OneOffOperatorTests(unittest.TestCase):
         for token in (
             "PINNED_SHA_NOT_ANCESTOR_OF_LOCAL_ORIGIN_MAIN",
             "TEMP_EXCEPTION_SOURCE_NOT_PRESENT",
-            'merge-base --is-ancestor "$PINNED_SOURCE_SHA" origin/main',
+            'merge-base --is-ancestor "$PINNED_SOURCE_SHA" "$mirror_head"',
             'EXPECTED_UTC_DATE=2026-10-08',
             'EXPECTED_CUTOFF=2026-10-05',
             "MAX_RUN_SECONDS=60",
