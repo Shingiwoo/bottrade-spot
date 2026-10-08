@@ -9,6 +9,7 @@ import unittest
 
 from spot_v4_web.custom_focused_handoff_v1 import (
     ManualHandoffError,
+    current_btc_watch_gate,
     handoff_candidates,
     link_manual_position,
     macro_at_trigger,
@@ -78,6 +79,31 @@ class ManualCustomHandoffTests(unittest.TestCase):
         signal = deepcopy(self.signal)
         signal["macro_context_at_trigger"] = None
         self.assertEqual(macro_at_trigger(signal)["btc_gate_at_trigger"], "DATA_STALE")
+
+    def test_current_btc_watch_only_gate_never_authorizes_entry(self):
+        fresh = {
+            "snapshot_fresh": True,
+            "rows": [{
+                "symbol": "BTCUSDT",
+                "position_type": "WATCH_ONLY",
+                "execution_effect": "NONE",
+                "current_price": 83045,
+                "price_status": "FRESH",
+                "data_quality": "FRESH",
+                "observed_at": "2026-10-08T09:00:00Z",
+                "internal_state": "SETUP_DEGRADED",
+            }],
+        }
+        stressed = current_btc_watch_gate(fresh)
+        self.assertEqual(stressed["status"], "WAIT_BTC")
+        self.assertFalse(stressed["entry_authorized"])
+        fresh["rows"][0]["internal_state"] = "WATCHING"
+        self.assertEqual(current_btc_watch_gate(fresh)["status"], "MANUAL_REVIEW")
+        fresh["snapshot_fresh"] = False
+        self.assertEqual(current_btc_watch_gate(fresh)["status"], "DATA_STALE")
+        fresh["snapshot_fresh"] = True
+        fresh["rows"][0]["position_type"] = "ACTIVE_MANUAL_POSITION"
+        self.assertEqual(current_btc_watch_gate(fresh)["status"], "DATA_STALE")
 
     def test_candidates_show_actual_trigger_but_no_synthetic_fill(self):
         candidates = handoff_candidates(self.alert_root, self.holder)
