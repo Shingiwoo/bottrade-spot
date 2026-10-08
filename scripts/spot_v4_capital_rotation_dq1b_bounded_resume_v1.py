@@ -238,7 +238,7 @@ def _temporary_psi_some_avg60(path: str) -> float | None:
             for line in stream:
                 if not line.startswith("some "):
                     continue
-                match = re.search(r"(?:^|\\s)avg60=([0-9]+(?:\\.[0-9]+)?)", line)
+                match = re.search(r"(?:^|\s)avg60=([0-9]+(?:\.[0-9]+)?)", line)
                 if match:
                     value = float(match.group(1))
                     return value if math.isfinite(value) and 0 <= value <= 100 else None
