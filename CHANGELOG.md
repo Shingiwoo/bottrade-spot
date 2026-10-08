@@ -1,3 +1,12 @@
+## 2026-10-08 — Spot V4 S8 read-only acceptance and invalid PAPER event cleanup
+
+- S8 cutover remains blocked; prior attempts were rolled back and the old root script deliberately exits before staging.
+- Fourth cutover root cause: direct Signal Dev validation did not inherit systemd `PYTHONPATH` or `PAPER_ENFORCE`, causing `FAST mode OFF`, sidecar import failures, and invalid PAPER event generation.
+- Preserved full forensic ledger copies and quarantined exactly 9,163 invalid controlled-run event rows; residual invalid timestamps 0. Normal later `PAPER_ENFORCE` events were retained.
+- Added a no-writer, no- Telegram, no-order FAST admission probe using canonical pure evaluators with explicit `PAPER_ENFORCE` config. Unit regression 3/3 PASS; live snapshot inspection made no Telegram/admission mutations.
+- Found a counter mismatch: active FAST covered 7/10 with `active_decision_missing=0`; probe now fails closed on `covered != denominator`. A later 10/13 snapshot found three explicit `SONAR_DECISION_MISSING` symbols.
+- S8 deployment and natural request-consumption acceptance remain pending. No new root action, no source runtime mutation and no LIVE-order change.
+
 ## 2026-10-08 — Capital Rotation V2 E4 alt-universe excess and breadth velocity
 
 - Sector Map 1.3.0 -> 1.4.0; Shadow 1.6.0 -> 1.7.0.
