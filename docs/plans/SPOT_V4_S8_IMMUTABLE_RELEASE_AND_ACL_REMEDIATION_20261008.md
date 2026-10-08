@@ -693,12 +693,31 @@ NEXT_SAFE_SESSION=S8R-4X_SEPARATE_IDENTITY_TEST_ONLY_PERMISSION_PROOF_DESIGN
 
 ## 23. S8R-4X Plan 2 — disposable kernel two-UID test harness prepared (2026-10-08)
 
-Reviewed exact-Git script `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py` SHA256 `a11494b773102f598f252b62569274a7f1c83717b5314c659a5d014a67cb26b8` and `tests/test_spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`. Nonroot SentinelX sandbox **20/20 unittest PASS**; `--preflight` PASS; actual `--execute-root-fixture` fails closed exit 4 for UID994. **Actual root-run distinct UID61231/61232 denial proof NOT RUN**. Root-execution command with pinned SHA, SHA256 verified staging, disposable /tmp fixture, and cleanup are in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` S8R-4X Plan2, to be executed manually by operator after reviewing. No root/ACL/user creation/deploy/service/order action performed. Keep PR #988 DRAFT, S8R5 BLOCKED_NO_DEPLOY.
+Reviewed exact-Git script `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py` SHA256 `16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e` and `tests/test_spot_v4_s8_two_uid_dac_disposable_fixture_v1.py`. Nonroot SentinelX sandbox **20/20 unittest PASS**; `--preflight` PASS; actual `--execute-root-fixture` fails closed exit 4 for UID994. **Actual root-run distinct UID61231/61232 denial proof NOT RUN**. Root-execution command with pinned SHA, SHA256 verified staging, disposable /tmp fixture, and cleanup are in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` S8R-4X Plan2, to be executed manually by operator after reviewing. No root/ACL/user creation/deploy/service/order action performed. Keep PR #988 DRAFT, S8R5 BLOCKED_NO_DEPLOY.
 
 ```text
 SESSION=S8R4X_PLAN2_GIT_ONLY
 TESTS=20_PASS
 ACTUAL_SECOND_UID_PROOF=WAIT_OPERATOR_ROOT_TEST
 RUNTIME_MUTATION=NO
+S8R5=BLOCKED_NO_DEPLOY
+```
+
+
+## 24. S8R-4X Plan2 correction — Git blob checksum and SSH safety (2026-10-08)
+
+**Actual failure received from user:** The operator command stopped at `sha256sum -c`; the SSH connection then closed after the top-level `set -euo pipefail` shell setting. **No privileged install or two-UID root proof was reached**, and the test receipt remains pending. This was an assistant-provided checksum error, not a VPS/trading bug.
+
+**Root cause independently reproduced:** The GitHub blob at exact pinned commit `dc98c22a5298628c01c7c849953f8825fc217e29` has **9930 bytes**, blob SHA `d40924d3fa4944b95fe68b23ee45c29e01318f61`, correct SHA256 **`16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e`**. Previous SHA256 was derived from a temporary heredoc copy **9931 bytes** with one extra trailing newline, and therefore not valid for `gh api .content | base64 -d`. Rechecked GitHub API exact bytes and `sha256sum -c` through nonroot SentinelX: **PASS**. No root action taken.
+
+**Safer operator instruction:** Superseded command replaced in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`. Use child `bash <<'...'` execution (never top-level `set -e`), private temp dir, fetch/decode as separate gated steps, correct pin, verify again after installing in root-only staging, test root preflight, and then optional disposable test. A failed gate exits only the child shell and skips root execution. Never bypass a mismatch. Current PR remains DRAFT. Preserve production/no-order and S8R-5 `BLOCKED_NO_DEPLOY`.
+
+```text
+SESSION=S8R4X_CHECKSUM_CORRECTION
+CORRECT_RAW_SOURCE_SHA256=16196f40a2e3e2ec6110c14f3e987ba501dea4d8031f9fc3fe373dd72127bb1e
+REAL_TWO_UID_ROOT_PROOF=NOT_RUN
+GIT_DOCS_UPDATED=YES
+HANDOFF_ROLLING_POLICY=PRESERVED
+PRODUCTION_MUTATION=NO
 S8R5=BLOCKED_NO_DEPLOY
 ```
