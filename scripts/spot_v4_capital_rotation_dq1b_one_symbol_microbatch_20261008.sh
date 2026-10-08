@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# Research-only DQ1B one-symbol operator microbatch; preview is default.
+# UTC date pinned, no automatic retry, scheduler/start/stop or LIVE changes.
+set -Eeuo pipefail
+
+PINNED_SOURCE_SHA=26a55c057b73dc4a0659682c92db451b434c29e9
+EXPECTED_UTC_DATE=2026-10-08
+EXPECTED_CUTOFF=2026-10-05
+PY=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python
+CONTROL=/mnt/bottrade-data/market/binance/spot/capital_rotation_v1/control
+TARGETS=(BTCUSDT ETHUSDT ONEUSDT LSKUSDT)
+MAX_RUN_SECONDS=60
+
+MODE=${1:---preview}
+if [ "$MODE" = "--preview" ]; then
+    [ "$#" -le 2 ] || { echo "INVALID_PREVIEW_ARGS" >&2; exit 64; }
+    SYMBOL=${2:-BTCUSDT}
+elif [ "$MODE" = "--execute" ]; then
+    [ "$#" -eq 3 ] && [ "${2:-}" = "--ack-research-writes" ] || {
+        echo "EXECUTION_REFUSED_ACK_REQUIRED" >&2; exit 65;
+    }
+    SYMBOL=$3
+else
+    echo "USAGE: --preview [BTCUSDT|ETHUSDT|ONEUSDT|LSKUSDT] | --execute --ack-research-writes SYMBOL" >&2
+    exit 64
+fi
+case "$SYMBOL" in
+ BTCUSDT|ETHUSDT|ONEUSDT|LSKUSDT) ;;
+ *) echo "EXECUTION_REFUSED_SYMBOL_NOT_IN_COHORT" >&2; exit 66 ;;
+esac
+[ "$(id -u)" -eq 0 ] || { echo "OWNER_ROOT_TERMINAL_REQUIRED" >&2; exit 77; }
+[ "$(date -u +%F)" = "$EXPECTED_UTC_DATE" ] || {
+    echo "STOP_DATE_GUARD_NEW_REVIEW_REQUIRED" >&2; exit 76;
+}
+for tool in git mktemp timeout nice ionice sha256sum python3; do
+    command -v "$tool" >/dev/null || {
+        echo "MISSING_DEPENDENCY:$tool" >&2; exit 69;
+    }
+done
+[ -x "$PY" ] || { echo "PROJECT_VENV_NOT_AVAILABLE" >&2; exit 69; }
+
+# Owner-root isolated exact-source checkout; never use active application tree.
+work=$(mktemp -d /tmp/spot-dq1b-microbatch-XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+umask 077
+git clone -q --depth 160 --single-branch --branch main \
+    https://github.com/Shingiwoo/bottrade-spot.git "$work/source"
+git -C "$work/source" cat-file -e "$PINNED_SOURCE_SHA^{commit}"
+git -C "$work/source" -c advice.detachedHead=false checkout -q --detach "$PINNED_SOURCE_SHA"
+[ "$(git -C "$work/source" rev-parse HEAD)" = "$PINNED_SOURCE_SHA" ] || {
+    echo "SOURCE_PIN_MISMATCH" >&2; exit 70;
+}
+[ -z "$(git -C "$work/source" status --porcelain --untracked-files=no)" ] || {
+    echo "DIRTY_SOURCE_TREE" >&2; exit 70;
+}
+cd "$work/source"
+"$PY" -c 'from screener_v33.spot_v4.capital_rotation_history_v1 import backfill_symbol_interval;print("PRODUCER_IMPORT_PASS")'
+wrapper="scripts/spot_v4_capital_rotation_dq1b_bounded_resume_v1.py"
+echo "MICROBATCH_SYMBOL=$SYMBOL; MODE=$MODE; SOURCE_SHA=$PINNED_SOURCE_SHA"
+
+preview_status=0
+preview=$("$PY" "$wrapper" --symbols "$SYMBOL" \
+    --expected-last-date "$EXPECTED_CUTOFF") || preview_status=$?
+printf '%s\n' "$preview"
+validation_status=0
+printf '%s\n' "$preview" | python3 -c '
+import json,sys
+raw=sys.stdin.read()
+try:
+    j=json.loads(raw.split("\nDRY_RUN=",1)[0])
+except (ValueError,TypeError):
+    print("FINAL_STATUS=BLOCKED_PREVIEW_INVALID");sys.exit(30)
+if "\nDRY_RUN=YES; NO_NETWORK=YES; NO_WRITES=YES" not in raw:
+    print("FINAL_STATUS=BLOCKED_PREVIEW_TRAILER");sys.exit(30)
+if j.get("target_last_closed_date") != "2026-10-07" or j.get("required_existing_cutoff_date") != "2026-10-05":
+    print("FINAL_STATUS=BLOCKED_D1_SCOPE");sys.exit(31)
+if len(j.get("symbols",[])) != 1 or j["symbols"][0].get("symbol") not in ("BTCUSDT","ETHUSDT","ONEUSDT","LSKUSDT"):
+    print("FINAL_STATUS=BLOCKED_SYMBOL_SCOPE");sys.exit(31)
+if j.get("eligible_to_execute") is not True:
+    print("FINAL_STATUS=WAIT_DATA");sys.exit(32)
+g=j.get("resource_guard")
+if not isinstance(g,dict) or g.get("passed") is not True:
+    print("FINAL_STATUS=WAIT_RESOURCE")
+    print("REASON="+str((g or {}).get("reasons",["RESOURCE_GUARD_BLOCKED"])[0] if isinstance(g,dict) and g.get("reasons") else "RESOURCE_GUARD_BLOCKED"))
+    print("ARCHIVE_WRITES=NO")
+    sys.exit(33)
+print("MICROBATCH_PREFLIGHT_PASS=YES")
+' || validation_status=$?
+if [ "$preview_status" -ne 0 ] || [ "$validation_status" -ne 0 ]; then
+    echo "ARCHIVE_WRITES=NO"; exit 71
+fi
+if [ "$MODE" = "--preview" ]; then
+    echo "PREVIEW_ONLY_NO_NETWORK_AND_ARCHIVE_WRITES=YES"
+    exit 0
+fi
+
+# Fixed OnCalendar spec observed on VPS; reject changed timer configuration.
+# A 60-second job requires >90 seconds until next nominal 5-min boundary,
+# and >70 seconds since previous boundary (AccuracySec=1min + random 10s).
+# This is a pre-run collision filter, not a guarantee of systemd timing.
+timer_result=0
+timer_check=$(python3 - <<'PY'
+import datetime,subprocess,sys,time
+
+def show(unit,props):
+    try:
+        p=subprocess.run(["systemctl","show",unit,"--no-pager",
+                          *["-p"+v for v in props]],
+                         capture_output=True,text=True,timeout=4)
+    except (OSError,subprocess.TimeoutExpired):
+        return {}
+    if p.returncode:
+        return {}
+    return dict(line.split("=",1) for line in p.stdout.splitlines() if "=" in line)
+
+def blocked(why):
+    print("FINAL_STATUS=WAIT_PROTECTED_TIMER")
+    print("REASON="+why)
+    print("ARCHIVE_WRITES=NO")
+    sys.exit(34)
+
+timer=show("spot-v4-unified-bs-v1.timer",["ActiveState"])
+service=show("spot-v4-unified-bs-v1.service",
+             ["ActiveState","Result","ExecMainStatus"])
+if timer.get("ActiveState")!="active":
+    blocked("TIMER_NOT_ACTIVE")
+if (service.get("ActiveState")!="inactive" or
+    service.get("Result")!="success" or
+    service.get("ExecMainStatus")!="0"):
+    blocked("PROTECTED_SERVICE_NOT_IDLE_HEALTHY")
+try:
+    p=subprocess.run(["systemctl","cat","spot-v4-unified-bs-v1.timer"],
+                     capture_output=True,text=True,timeout=4)
+except (OSError,subprocess.TimeoutExpired):
+    blocked("TIMER_CONTRACT_UNREADABLE")
+if p.returncode!=0 or "OnCalendar=*-*-* *:00/5:00" not in p.stdout or "RandomizedDelaySec=10" not in p.stdout:
+    blocked("TIMER_CONTRACT_CHANGED")
+now=time.time()
+since=now%300
+until=300-since
+if since<=70 or until<=90:
+    blocked("NO_SIXTY_SECOND_SLICE")
+print("PROTECTED_TIMER_GATE=PASS")
+print("SECONDS_TO_NEXT_NOMINAL="+str(round(until,1)))
+PY
+) || timer_result=$?
+printf '%s\n' "$timer_check"
+if [ "$timer_result" -ne 0 ]; then exit 72; fi
+if pgrep -af '[s]pot_v4_capital_rotation_backfill_v1.py' >/dev/null; then
+    echo "STOP_CONCURRENT_PRODUCER" >&2; exit 72
+fi
+[ -f "$CONTROL/universe.json" ] || { echo "GLOBAL_RECEIPT_MISSING"; exit 73; }
+global_before=$(sha256sum "$CONTROL/universe.json" | cut -d' ' -f1)
+global_summary_before=ABSENT
+[ ! -f "$CONTROL/latest_summary.json" ] || \
+    global_summary_before=$(sha256sum "$CONTROL/latest_summary.json" | cut -d' ' -f1)
+
+echo "EXECUTION_SCOPE=ONE_SYMBOL_ONE_WORKER_D1_ONLY; TIMEOUT_SECONDS=$MAX_RUN_SECONDS"
+code=0
+timeout --signal=INT --kill-after=10s "${MAX_RUN_SECONDS}s" \
+    nice -n 19 ionice -c 3 "$PY" "$wrapper" \
+      --symbols "$SYMBOL" --expected-last-date "$EXPECTED_CUTOFF" \
+      --execute --ack-research-writes --approved-source-sha "$PINNED_SOURCE_SHA" || code=$?
+global_after=$(sha256sum "$CONTROL/universe.json" | cut -d' ' -f1)
+global_summary_after=ABSENT
+[ ! -f "$CONTROL/latest_summary.json" ] || \
+    global_summary_after=$(sha256sum "$CONTROL/latest_summary.json" | cut -d' ' -f1)
+[ "$global_before" = "$global_after" ] && \
+[ "$global_summary_before" = "$global_summary_after" ] || {
+    echo "CRITICAL_GLOBAL_CONTROL_RECEIPT_CHANGED" >&2; exit 74;
+}
+echo "GLOBAL_CONTROL_RECEIPTS_UNCHANGED=YES"
+echo "MICROBATCH_WRAPPER_EXIT_CODE=$code"
+if [ "$code" -ne 0 ]; then
+    echo "FINAL_STATUS=RECOVERY_NOT_VERIFIED_DO_NOT_AUTORETRY"
+    exit "$code"
+fi
+echo "FINAL_STATUS=ONE_SYMBOL_D1_VERIFIED"
+echo "OTHER_THREE_SYMBOLS_NOT_VERIFIED=YES"
+echo "T10_7D_COHORT_NOT_VERIFIED=YES"
