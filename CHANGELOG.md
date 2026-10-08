@@ -1,3 +1,15 @@
+## 2026-10-08 — PR #942 S8 controlled-runner environment defect / ledger cleanup
+
+- Fourth cutover attempt again reached exact-source overlay and natural Unified cycles but controlled Signal Dev did not inherit the systemd EnvironmentFile.
+- FAST admission therefore ran with default mode `OFF` instead of canonical `PAPER_ENFORCE`; observed gate_admitted=1644, gate_suppressed=0.
+- Fast Strength and Sonar Generation Request sidecars also failed open with `ModuleNotFoundError: screener_v33` because direct runner lacked runtime `PYTHONPATH`.
+- Isolated dry-run with explicit `PYTHONPATH` and FAST PAPER_ENFORCE env passed: Fast Strength sidecar PASS, Generation Request sidecar PASS, request state created as `SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1@1.0.0`.
+- Invalid controlled PAPER telemetry was removed under the Signal Dev runner lock using exact attempt timestamps only: 9,163 rows removed; residual invalid rows 0.
+- Full forensic pre-clean copies and removed rows are preserved under the failed deployment directory.
+- Telegram message state was unchanged.
+- Current cutover script is intentionally blocked with exit 88 before any staging/runtime mutation until S8 validation is redesigned as research/read-only rather than direct production PAPER mutation.
+- Runtime remains rolled back; Unified BS and Signal Dev PAPER timers active; Sonar bridge state absent; LIVE-order change NO.
+
 ## 2026-10-08 — Capital Rotation V2 E1 sector breadth 1H / 4H
 
 - Capital Rotation Sector Map advances 1.0.0 -> 1.1.0; Capital Rotation Shadow advances 1.3.0 -> 1.4.0.
