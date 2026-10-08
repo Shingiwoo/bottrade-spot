@@ -11,7 +11,7 @@ The owner launched transient service `spot-dq1b-btcusdt-once-20261008.service`, 
 - `ActiveState=failed`, `Result=exit-code`, `ExecMainStatus=128`;
 - `/var/log/dq1b-btcusdt-20261008.log` said `fatal: could not read Username for 'https://github.com': No such device or address`;
 - the root service never reached producer; **BTCUSDT D1 archive remains stale at Oct 5, 2026** (five rows in the Oct partition), no recovery success and no restart.
-- Local `/home/bottrade-spot-sync` already contains the pinned Git commit and remote-tracking `origin/main`; `git clone --no-local --no-checkout` of this **local repo** works for unprivileged SentinelX and exact commit object lookup. The owner-root systemd transient service has neither HTTPS credentials nor SSH key. GitHub token/SSH identity is **not** installed in root and need not be.
+- Local `/home/bottrade-spot-sync` already contains the pinned Git commit and remote-tracking `origin/main`; `git clone --no-local --no-checkout` of this **local repo** works for unprivileged SentinelX and exact commit object lookup. The owner-root systemd transient service has neither HTTPS credentials nor SSH key. GitHub CLI is authenticated **for sentinelx**, not automatically for root. We do not duplicate tokens, grant root extra GitHub credentials or bypass Git file ownership. Local mirror access and exact SHA verification make a permission exception unnecessary.
 
 Separately, `spot-v4-a2-incremental-refresh-v1.service` is `failed`,
 `Result=oom-kill`, `ExecMainStatus=9` at 2026-10-08 11:23:39 CEST.
@@ -56,19 +56,38 @@ New `scripts/spot_v4_a2_incremental_memory_headroom_20261008.sh`:
   >=3GiB and disk free >=120GiB.
 - Creates **only** root-owned `/etc/systemd/system/spot-v4-a2-incremental-refresh-v1.service.d/50-memory-headroom.conf`:
   ```ini
+  [Unit]
+  StartLimitIntervalSec=3600
+  StartLimitBurst=2
+
   [Service]
   MemoryHigh=448M
   MemoryMax=512M
+  Restart=on-failure
+  RestartSec=300s
+  RestartPreventExitStatus=2
   ```
+- **On OOM/systemd failure only**, systemd waits 5 minutes before retrying.
+  Start rate is limited to **2 starts per 3600s** (normally the initial start
+  and at most one retry in that window). Exit status `2` represents the
+  application's `STALE_ERROR` and is explicitly excluded to prevent an
+  invalid-data retry loop. The pre-existing A2 exclusive `flock` prevents
+  concurrent refresh runs; dataset JSONL and cursor are written through
+  atomic replacements. These files are not an all-or-nothing database
+  transaction across artifacts: audit manifest/cursor coherence after failures.
 - Reloads systemd unit definitions and verifies `MemoryHigh=469762048`,
-  `MemoryMax=536870912`, original CPU quota unchanged and timer active.
-  Resets **only A2's failed marker**, without starting/restarting A2, Unified BS,
-  any producer, or timer.
-- Idempotent if the exact override is already active. Unknown unit drift,
-  changed quotas, filesystem mismatch or insufficient memory fails closed.
-  The 512MiB limit is an **initial bounded increase** (2x), not a guarantee
-  against a future OOM; check `MemoryPeak`, result, and completion on the
-  **next natural A2 timer cycle**, revisit A2 chunking if it still OOM-kills.
+  `MemoryMax=536870912`, `Restart=on-failure`, `RestartSec=300s`,
+  `StartLimitBurst=2`, `StartLimitIntervalSec=3600`,
+  `RestartPreventExitStatus=2`, original CPU quota unchanged and timer active.
+  Clears **only A2's failed marker**, without immediately starting or restarting
+  A2, Unified BS, any producer, or timer.
+- Idempotent if the exact override and restart settings are already active.
+  Unknown unit drift, changed quotas, filesystem mismatch or insufficient
+  memory fail closed. The 512 MiB ceiling is an **initial bounded increase**,
+  not a guarantee against a future OOM. If a second OOM occurs, the start
+  limit stops further automatic retries in that window. Check MemoryPeak,
+  service Result, dataset/manifest and cursor after the **next natural
+  A2 timer cycle**; consider memory chunking if it still OOM-kills.
 - No LIVE/READY/PAPER/Telegram/BE changes and no A2 pipeline algorithm changes.
 
 ## Commands for owner SSH after exact PR merge SHA is known
