@@ -89,3 +89,8 @@ The validator exits 21, and `set -e -o pipefail` prevents execution. Missing/inv
 Testing (isolated SentinelX Git clone at commit `35e637674ad58c382be3330dd150806ffbb50f9e` before doc updates): **30/30 PASS** (8 operator runbook including blocked/missing/pass validation +16 DQ1B +6 DQ1A), `bash -n` PASS. The first test attempt exposed a test-only inline-code extractor error; fixed in subsequent commit and the full relevant suite passed. Full repository regression not run. No root execution, archive write, production deploy, LIVE/READY/PAPER/Telegram/BE change.
 
 Next: run exact merged-SHA runbook in root-owned VPS SSH in `--preview` mode only; do not run `--execute` until a fresh resource PASS and explicit owner approval. If the UTC date changes, the existing date guard requires a new reviewed recovery plan. Four sample symbols do not establish valid T10-wide 7D coverage.
+
+
+## Follow-up: DQ1B capacity evidence audit (2026-10-08)
+
+A separate research-only PR adds `scripts/spot_v4_capital_rotation_dq1b_capacity_audit_v1.py` to observe host 1m load, 6-CPU headroom, CPU/IO/memory PSI, and service cgroup quota/throttling without authorizing D1 recovery. Point samples showed load1 roughly 0.96–2.04 and CPU PSI some avg60 roughly 21.82–30.32%, sometimes with 60–79% CPU idle; these metrics are **not** a basis for raising the conservative load1<=1.5 guard. Keep owner-only exact SHA and resource/archival fail-closed preflight. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_CAPACITY_AUDIT_20261008.md`. No producer execution, archive writes or runtime cutover.

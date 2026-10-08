@@ -1,3 +1,10 @@
+## 2026-10-08 — Capital Rotation V2 DQ1B capacity audit (read-only)
+
+- Added repeatable stdlib-only host CPU PSI, CPU delta and cgroup pressure evidence probe. Does not authorize the D1 producer.
+- Evidence: CPU contention can coexist with idle capacity; load1 fluctuates around the current 1.5 gate. **No resource threshold change.**
+- 7 new +16 existing DQ1B targeted unit tests PASS in isolated checkout; full regression not run.
+- No archive writes, deployment, READY/PAPER/Telegram/BE/LIVE or scheduler change. Details in `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_CAPACITY_AUDIT_20261008.md`.
+
 ## 2026-10-08 — Capital Rotation DQ1B preview status hardening
 
 - Replace inline preview resource AssertionError with deterministic `FINAL_STATUS=WAIT_RESOURCE`, safe `REASON`, `ARCHIVE_WRITES=NO` and `ACTION=RETRY_PREFLIGHT`; nonzero exit still blocks producer.
