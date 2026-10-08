@@ -739,3 +739,24 @@ CROSS_UID_ROOT_RECEIPT=WAIT_OPERATOR
 PRODUCTION_CHANGE=NO
 S8R5=BLOCKED_NO_DEPLOY
 ```
+
+
+## 26. S8R-4X operator root test receipt — PASS sandbox kernel DAC, production remains BLOCKED (2026-10-08)
+
+Operator submitted complete output of pinned and verified `scripts/spot_v4_s8_two_uid_dac_disposable_fixture_v1.py` with `--execute-root-fixture`. SHA256 checks of unprivileged staging and root staging `OK`; effective root preflight `current_uid=0`; temporary producer UID61231 and consumer UID61232. Consumer create/read `ALLOWED`, all eight producer operations (`read`, `append`, `create`, `unlink`, `rename`, `hardlink`, `symlink`, `rename_dir`) **DENIED_BY_KERNEL / EACCES errno 13**; `original_payload_unchanged=true`; receipt `status=PASS_TEST_ONLY_KERNEL_DAC_DENIAL` and `real_two_uid_kernel_test=true`. Actual **test-only DAC gate PASSED**. The operator's own receipt explicitly says `deployment_authorized=false`, `production_isolation_attested=false`, `consumer_anchor_protected_in_production=false`, `order_path_unreachable_attested=false`.
+
+After the operator run, nonroot SentinelX observed no remaining matching `/tmp/s8r4x_two_uid_*`, `/tmp/s8r4x-run.*` or `/tmp/s8r4x-reviewed.*` at 14:49 UTC; root staging path cleanup cannot be separately verified by UID994 and is NOT ATTESTED. No runtime deployment, systemd restart, root/ACL production adjustment, Binance API call or BE/Telegram/READY/PAPER modification in this assistant session.
+
+**Close the former S8R-4X WAIT_OPERATOR_ROOT_TEST blocker. Do not close the overall S8R-5 safety gate.** The two-UID kernel experiment did not touch production principal ownership, source/immutable manifest, protected on-disk checkpoint, BE/TRADE credential access or AF_UNIX socket reachability. Plan next phase to inspect real service/data/order isolation read-only, then review an explicit migration with rollback before deployment. Detailed evidence: `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`, S8R-4X Plan 4.
+
+```text
+SESSION_ID=S8R4X_OPERATOR_KERNEL_PROOF_ACCEPTED
+ACTUAL_TEST_ONLY_TWO_UID_DAC=PASS
+CONSUMER_CREATE_AND_READ=PASS
+PRODUCER_EACCES_DENIALS=8_OF_8
+PAYLOAD_INTACT=YES
+PRODUCTION_SEPARATE_CONSUMER=NOT_ATTESTED
+PRODUCTION_ORDER_ISOLATION=NOT_ATTESTED
+PR988=DRAFT_UNMERGED
+S8R5=BLOCKED_NO_DEPLOY
+```
