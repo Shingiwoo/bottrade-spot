@@ -143,7 +143,9 @@ def test_live_context_reuses_upstream_sonar_without_downstream_feedback():
     assert a["room_score"] is None
     assert result["room_adapter_used_for_scoring"] is False
     assert result["major_mover_room_used_for_scoring"] is False
-    assert a["base_structure_score"] == 100.0
+    assert a["base_structure_score"] is None
+    assert result["base_adapter_used_for_scoring"] is False
+    assert result["major_mover_base_used_for_scoring"] is False
     assert a["trigger_accepted"] is None
     assert a["structure_trigger_score"] is None
     # Historical Top-10 alone is not enough to force SECOND_LEG.

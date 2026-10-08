@@ -10,7 +10,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SCORING_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -433,6 +433,14 @@ def build_scored_snapshot(
             "downstream_hint": state["downstream_hint"],
             "trigger_accepted": trigger_accepted,
             "move_consumed_pct": move_consumed_pct,
+            "base_type": live.get("base_type"),
+            "base_timestamp": live.get("base_timestamp"),
+            "base_valid": (
+                live.get("base_valid")
+                if isinstance(live.get("base_valid"), bool)
+                else None
+            ),
+            "reaccumulation_state": live.get("reaccumulation_state"),
             "decision_authority": DECISION_AUTHORITY,
             "execution_effect": EXECUTION_EFFECT,
         })

@@ -1,3 +1,17 @@
+## 2026-10-08 — Capital Rotation V2 B4 base / re-accumulation adapter
+
+- Added research-only SPOT_V4_CAPITAL_ROTATION_BASE_ADAPTER_V1@1.0.0.
+- Replaced the empty Major-Mover base path in Capital Rotation with a minimal adapter over existing Fast Qualification support-retest/15M/micro-HL evidence plus Unified Sonar reacceleration context.
+- Capital Rotation Live Context advances 1.4.0 -> 1.5.0; Capital Rotation Scoring advances 1.2.0 -> 1.3.0.
+- Base validity is tri-state: accepted active/unmitigated support retest + 15M acceptance + micro higher-low = true; explicit accepted retest that fails current structure = false; no accepted retest = null.
+- base_timestamp uses accepted-retest last_touch_at only; origin_at is never substituted as confirmation time.
+- Reacceleration/second-leg context can classify a confirmed base or watch state but cannot manufacture a base.
+- Breakout origin is explicitly not promoted to base in B4.
+- Base freshness reuses the existing 900-second STALE_LIVE boundary. Missing/stale/future base evidence remains null with no Major-Mover fallback.
+- Frozen same-input VPS A/B: base score coverage 0 -> 4 live rows / 3 eligible candidates; state shift only TIAUSDT LAGGARD_WEAK -> ROTATION_WATCH; downstream counts unchanged and TIA remained WAIT_RECLAIM.
+- Broad regression: 154 PASS / 1 SKIP.
+- Decision authority NONE; READY/PAPER/Telegram/BE/live-order authority unchanged; production runtime not mutated.
+
 ## 2026-10-08 — Capital Rotation V2 B3 Spot room / resistance authority adapter
 
 - Added research-only SPOT_V4_CAPITAL_ROTATION_ROOM_ADAPTER_V1@1.0.0.

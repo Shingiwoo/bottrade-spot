@@ -94,6 +94,10 @@ def _live():
                 "oi_reservoir_score": 70.0,
                 "room_score": 90.0,
                 "base_structure_score": 80.0,
+                "base_type": "ROLE_REVERSAL_RETEST",
+                "base_timestamp": "2026-10-06T00:59:00Z",
+                "base_valid": True,
+                "reaccumulation_state": "STRUCTURAL_BASE_CONFIRMED",
                 "flow_present_factor": 1.0,
                 "trigger_accepted": False,
                 "leader_history": False,
@@ -161,6 +165,10 @@ def test_downstream_decision_is_display_only_and_cannot_change_rotation_score():
     assert wait["authority"]["downstream_decision_is_display_only"] is True
     assert wait["authority"]["rotation_score_is_entry_authority"] is False
     assert a["move_consumed_pct"] == 42.0
+    assert a["base_type"] == "ROLE_REVERSAL_RETEST"
+    assert a["base_timestamp"] == "2026-10-06T00:59:00Z"
+    assert a["base_valid"] is True
+    assert a["reaccumulation_state"] == "STRUCTURAL_BASE_CONFIRMED"
 
 
 def test_ui_projection_contains_all_required_read_models():
