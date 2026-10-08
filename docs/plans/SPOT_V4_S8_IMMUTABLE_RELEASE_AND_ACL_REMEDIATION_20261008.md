@@ -629,3 +629,29 @@ See `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` for 
 **Unresolved:** This is **not independently authenticated** because anchor is a caller-provided dataclass in the same synthetic test context, not a durable consumer under a separate UID or trust root. Rollback attack on both file and anchor remains possible and unproven as safe. Immutable release, independent identity/ACL, no-order reachability, genuine replay-resistant persistent checkpoint, and natural actionable Sonar→Generation→READY→PAPER remain missing. PR #988 stays DRAFT and `S8_CUTOVER_BLOCKED` stays in effect. No root commands required. Max 20-min sessions; next `S8R-4V_CONSUMER_ANCHOR_SEPARATE_PRINCIPAL_FEASIBILITY`.
 
 **Handoff policy:** overwrite only the existing rolling Library file `BOTTRADE-SPOT-S8R-HANDOFF-AKTIF.md` (canonical library id `libfile_6e4e103e2ba48191b9299c2d3a7c6576`). Historical v3.0 stays archived and linked; no extra Python files/handoff versions in Library.
+
+
+## 20. S8R-4V — Separate producer/consumer UID and ACL feasibility audit (2026-10-08)
+
+**Status: GIT-ONLY AUDIT PASS / TRUST BOUNDARY FAIL / S8R5 BLOCKED.** Existing DRAFT PR #988 remains unmerged. Added `scripts/spot_v4_s8_principal_acl_boundary_readonly_v1.py` and `tests/test_spot_v4_s8_principal_acl_boundary_readonly_v1.py`. Exact Git-blob tests via nonroot SentinelX VPS disposable workdir: **26/26 real stdlib unittest PASS, 0 FAIL**; direct CLI exit **4**. First run failed 1/26 tests on a self-documenting forbidden-operation keyword; corrected assertion from raw word matching to actual forbidden invocation, then reran all 26 PASS. Real live read-only metadata inspection returned `BLOCKED_NO_DEPLOY`.
+
+**Evidence:** Worktree and observer source UID994 with named/default POSIX ACL write; research directory UID994 write; root-owned output `latest.json`/`state.json` still effectively writable via named `sentinelx` ACL. Both inspected base BS and Signal Dev units explicitly set `User=root`, `NoNewPrivileges=true` and declare environment files (contents not read); neither declares `ProtectSystem=strict`. Base units' `PrivateTmp` are BS=false, Signal Dev=true. No effective running service drop-ins or transitive BE/order credentials/IPC access were attested. A root service and user-writable code are a failed principal separation gate; owner root on an output file does not make it immutable when ACL permits writes or the parent permits replacement.
+
+**Decision:** Distinct observer/consumer accounts, independently held monotonic consumer receipt, no access to BE/TRADE credentials or IPC, immutable source/dependencies and complete service policy MUST be reviewed and tested separately. These are design requirements **not implemented**. The fixture tests simulate ACL/UID negatives, **not real second-UID authorization denial**. No root commands required this session because no permission changes or privileged tests were attempted. Binance Spot public `NONE` vs `TRADE` confirmed in current API docs; systemd.exec warns read-only paths alone do not isolate AF_UNIX sockets. Full security notes in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`.
+
+**Production:** No service/timer restart, ACL/chown/chmod, live runtime deployment, Git merge, Binance call, READY/PAPER/Telegram/BE/order mutation. Keep `S8_CUTOVER_BLOCKED`. Next session `S8R-4W_EFFECTIVE_SERVICE_AND_SECOND_UID_DENIAL_DESIGN`, <=20min, read-only unit drop-in and actual identity feasibility (do not use sudo without a user-executed reviewed root command).
+
+```text
+SESSION_ID=S8R-4V
+STATIC_UID_ACL_UNIT_AUDIT=COMPLETE_READONLY
+TESTS_SYNTHETIC_STDLIB=26_PASS
+ACTUAL_CROSS_UID_DENIAL=NOT_TESTED
+SERVICE_USERS_IN_BASE_UNITS=ROOT
+SOURCE_WRITABLE_UID994=YES
+OUTPUT_WRITABLE_UID994=YES
+SYSTEMD_ORDER_REACHABILITY=NOT_ATTESTED
+PR988=DRAFT
+RUNTIME_MUTATION=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4W_EFFECTIVE_SERVICE_AND_SECOND_UID_DENIAL_DESIGN
+```
