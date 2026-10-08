@@ -458,3 +458,63 @@ NEXT_SAFE_SESSION=S8R4B_ROOT_ENV_ATTESTATION_AND_FULL_REGRESSION_NOT_CUTOVER
 ```
 
 **Required before ANY deployment:** PR #988 reviewed/merged, effective root-owned environment attested safely without disclosing secrets, full relevant S2–S7 plus #865/#916 regressions, reviewed new exact-SHA controlled-cutover/restore artifact and verified backups, independent natural actionable request consumption evidence, and operator-approved root execution. Until then **do not proceed to S8R-5 PAPER activation**. Keep existing two timers and rollback untouched. No automatic services or cron changes. Root-controlled steps must be given to the operator as explicit commands for approval, never implicitly executed via shell with guessed environment.
+
+
+### S8R-4B checkpoint — 2026-10-08T04:17Z
+
+**Mode:** 1 isolated session (max 20m) using SentinelX + exact-source GitHub. No root execution, runtime overlay, service stop/restart, state write, real PAPER action, Telegram, BE or LIVE exchange call. Source: merged #942 `0e964f822a0e43780b243b5b06d51778a0139f5d`; active rolled-back runtime `851e6ed825f59e2dd470e81956a220a84fe9269d`. PR #988 remains DRAFT and NOT DEPLOYED. Binance Spot API docs (https://developers.binance.com/en/docs/products/spot/rest-api) verified only for exchange-permission boundary; no API calls or LIVE settings changed.
+
+#### Relevant regression broader than S2/S6
+
+Isolated `git archive` of exact merge #942 ran 9 source test modules: Sonar request, Phase4 Generation, Phase5 Entry Policy, Phase6 Qualification, Phase7 Target/Exit, Canonical READY, Sonar full S6 bridge, FAST gate, and PR #916 S6 control replay. Host default Python lacks installed `pytest` and `pandas`; no dependencies installed or production `PYTHONPATH` changed. Direct no-argument test functions ran using in-memory minimal `pytest.raises/approx` compatibility, **not** full `pytest`.
+
+- Initial sandbox omitted runners/frozen fixtures: 167 PASS / 13 error due unavailable paths (NOT a source bug). Exact Git source runners and fixture files were subsequently added to disposable sandbox and retested.
+- Improved S2–S7 sandbox: **178 PASS / 2 unavailable**: one Phase6 runner test imports missing `pandas`; one PR #916 replay required an additional frozen input file not yet copied. Eight tests needing pytest fixtures/parameters were not attempted.
+- PR #916 S6 replay re-run separately with its complete exact Git frozen fixture and `research_inputs/spot_v4_medium_swing_foundation_s9/frozen_forensic_inputs_v1.json`: **11/11 PASS**, including `test_s6_fast_865_controls_preserve_entry_quality_and_only_bypass_parent_timing`.
+- Non-duplicate accounting of the nine source test modules: **179 PASS / 1 unavailable due pandas / 8 not exercised (external pytest fixture/parameter needs) / 0 verified logic failures**. This is valid **partial direct-function evidence** only, NOT `FULL_S2_S7_REGRESSION=PASS`; blocked for signoff until a real dependency-complete suite is run in a reviewed isolated environment. All tmp directories removed.
+
+#### Per-service root-environment gate (root not executed)
+
+The previous S8R-4 preflight's visible `expected_effective_environment` is a **combined read-only hint** that may merge keys from two services; it is NOT authoritative per-service effective runtime proof. It cannot authorize a cutover. This is now explicitly marked and blocked in `scripts/spot_v4_s8_exact_sha_preflight_readonly_v1.py` (`environment_observation_scope=AGGREGATE_READONLY_HINT_NOT_PER_SERVICE_ATTESTATION`, new `PER_SERVICE_ROOT_ENV_ATTESTATION_NOT_PROVEN` blocker). Regression **9/9 PASS**, real preflight `BLOCKED_NO_DEPLOY`, both timers active.
+
+Added `scripts/spot_v4_s8_root_env_attestation_readonly_v1.py` and `tests/test_spot_v4_s8_root_env_attestation_readonly_v1.py`. Root-only helper independently examines both services' declared `Environment`/`EnvironmentFiles`, `UnsetEnvironment` and `PassEnvironment`, whitelists only safety keys and returns **statuses instead of values**. Requires per-service `PAPER_TRADING=true`, `LIVE_TRADING=false`, `BLOCK_LIVE_ORDER=true`, `PYTHONPATH` correct; additional FAST mode, Sonar-actionable, fail-closed and freshness-age contract on Signal Dev. Missing/unreadable files, unknown values, unsafe LIVE, unsupported quoting/paths or nonroot all fail closed. It **always exits 4**, even if declared env matches, and reports `deployment_acceptance=NOT_AUTHORIZED` because running-service provenance is separate. **8/8 isolated tests PASS**, no root files actually read and no service actions performed.
+
+Operator must explicitly authorize and run a pinned reviewed script if this attestation is required. Never ask operator to paste environment file or secrets. Safe read-only root command after Git auth/fetch:
+
+```bash
+set -o pipefail
+git -C /home/bottrade-spot-sync fetch origin fix/spot-v4-s8-readonly-acceptance-v1
+git -C /home/bottrade-spot-sync show 59f784ad4dbb62bcd5653e86ef308fcd7a1e3cf3:scripts/spot_v4_s8_root_env_attestation_readonly_v1.py | sudo /usr/bin/python3 -
+```
+
+Expected exit status `4` is intentional, never a cutover permission. Only share the nonsecret JSON statuses (`key_checks`, `verdict`), never actual env values. The command does not deploy, restart or reconfigure anything. The PINNED_SHA above fixes the exact attester+tests commit; later PR commits do not affect the operator-read script.
+
+#### Backup forensic and rollback source parity
+
+Read-only audit of deployment backup `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1-0e964f82-20261008T013337Z`: preserved `app-backup` (eight original files + two `.absent` markers), `state-backup`, `deploy.receipt.txt`, invalid controlled-run event quarantine, and a Signal Dev mutable pre-cutover archive. **SHA256 compare of current runtime to 8 app-backup files + exact absence of 2 absent markers = 10/10 rollback-source parity PASS; 0 mismatches**, consistent with safe rollback. Prior receipt ends `FINAL_STATUS=FAIL_S8_AUTO_ROLLED_BACK`, not deployment success. Backup free disk prior audit ~199.5 GiB. **No backup restoration was executed** and no fresh cutover backup was created.
+
+#### Blocking conclusion
+
+```text
+SESSION_ID=S8R-4B
+SESSION_START_UTC=2026-10-08T04:17:17Z
+MODE=READ_ONLY_GIT_SANDBOX_AND_VPS_ATTESTATION_DESIGN
+SOURCE=PR942_MERGED_EXACT_0e964f82
+REGRESSION_DIRECT_FUNCTIONS=179_PASS_0_LOGIC_FAIL
+REGRESSION_UNAVAILABLE_DEPENDENCY=1_PANDAS
+REGRESSION_NOT_RUN_PYTEST_FIXTURES=8
+PR916_S6_FULL_FROZEN_REPLAY=11_PASS_0_FAIL
+ROOT_ATTESTATION_TESTS=8_PASS_0_FAIL
+S8R4_PREFLIGHT_RETEST=9_PASS_0_FAIL
+ROOT_PER_SERVICE_ENV=UNATTESTED_REQUIRES_OPERATOR
+RUNTIME_ROLLBACK_APP_SOURCE_PARITY=10_OF_10_PASS
+RUNTIME_PR942_TARGET_PARITY=0_OF_10_NOT_DEPLOYED
+NATURAL_ACTIONABLE_REQUEST_CONSUMED=NOT_PROVEN
+PR988_MERGED=NO
+DEPLOY=NO
+PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+FINAL_STATUS=PASS_S8R4B_RESEARCH_BLOCKED_NO_DEPLOY
+NEXT=S8R4C_OPERATOR_ATTESTATION_AND_FULL_PYTEST_ISOLATED
+```
+
+**NO S8R-5 cutover** until reviewed PR/merge, root attestation, real `pytest`/relevant dependency-complete regression, natural causal request consumption and fresh exact-SHA backup/rollback deployment contract all PASS. S8R-5 activation remains blocked. Keep both timers active and obsolete cutover guarded. One session limit preserved.
