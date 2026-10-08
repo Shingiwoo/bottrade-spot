@@ -1,3 +1,10 @@
+## 2026-10-08 — Capital Rotation V2 DQ1B operator-controlled root recovery runbook
+
+- Adds owner-only, exact-SHA pinned research D1 recovery runbook and tests; preview is the default.
+- Only an explicitly approved operator root action may update BTCUSDT, ETHUSDT, ONEUSDT and LSKUSDT D1, with 10-minute cap, runtime resource recheck, isolated batch receipts and post-run bar verification.
+- Source and runtime trading contracts unchanged. No archive write, deploy, service change or Binance producer call performed during PR preparation.
+- See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_OPERATOR_ROOT_RUNBOOK_20261008.md`.
+
 ## 2026-10-08 — Capital Rotation DQ1B receipt isolation (source only)
 
 - Protect 604-symbol global producer control/universe.json from replacement during a 4-symbol bounded D1 recovery.
