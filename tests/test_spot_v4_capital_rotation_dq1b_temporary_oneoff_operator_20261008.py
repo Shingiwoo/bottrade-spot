@@ -43,7 +43,7 @@ class OneOffOperatorTests(unittest.TestCase):
     def test_source_exact_sha_and_single_symbol_scope(self):
         source=SCRIPT.read_text()
         for token in (
-            "SOURCE_NOT_MERGED_MAIN",
+            "PINNED_SHA_NOT_ANCESTOR_OF_LOCAL_ORIGIN_MAIN",
             "TEMP_EXCEPTION_SOURCE_NOT_PRESENT",
             'merge-base --is-ancestor "$PINNED_SOURCE_SHA" origin/main',
             'EXPECTED_UTC_DATE=2026-10-08',
