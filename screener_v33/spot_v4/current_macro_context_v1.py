@@ -9,6 +9,7 @@ context.
 """
 
 from datetime import UTC, datetime
+import math
 import hashlib
 import json
 from pathlib import Path
@@ -90,6 +91,9 @@ def _unavailable(as_of: datetime, reason: str, degraded: Sequence[str] = ()) -> 
         "sop_version": None,
         "event_state_id": None,
         "reaction_snapshot_id": None,
+        "reaction_source_status": "NO_SNAPSHOT",
+        "reaction_source_complete": False,
+        "reaction_missing_sources": [],
         "weekly_regime": None,
         "macro_cluster_state": {},
         "macro_consistency": None,
@@ -363,6 +367,44 @@ def build_current_macro_context(
             "age_seconds": max(0.0, (point-_parse_dt(overlay["published_at"])).total_seconds()),
         })
 
+    # A complete weekly M1/M7 macro context does not mean M3 market reaction
+    # has complete cross-market evidence. Keep independent status families.
+    reaction_missing: list[str] = []
+    if reaction:
+        reaction_at = _parse_dt(reaction.get("observed_at"))
+        for instrument in ("us2y", "us10y", "dxy", "oil"):
+            row = _mapping(cross.get(instrument))
+            value = row.get("value")
+            source_at = _parse_dt(row.get("observed_at"))
+            source_causal = (
+                reaction_at is not None and source_at is not None
+                and 0 <= (reaction_at - source_at).total_seconds() <= 600
+            )
+            try:
+                value_ok = not isinstance(value, bool) and math.isfinite(float(value))
+            except (TypeError, ValueError):
+                value_ok = False
+            if (str(row.get("status") or "") != "AVAILABLE"
+                    or not value_ok or not row.get("source")
+                    or not source_causal):
+                reaction_missing.append("M3_" + instrument.upper() + "_MISSING")
+        for value, label in (
+            (spot.get("volume_1h_quote"), "M3_BTC_SPOT_VOLUME_MISSING"),
+            (spot.get("taker_buy_ratio_1h"), "M3_BTC_SPOT_TAKER_MISSING"),
+            (_mapping(futures.get("open_interest")).get("current_value"), "M3_BTC_OI_MISSING"),
+            (futures.get("funding_rate_pct"), "M3_BTC_FUNDING_MISSING"),
+            (futures.get("taker_buy_sell_ratio"), "M3_BTC_FUTURES_TAKER_MISSING"),
+        ):
+            try:
+                good = not isinstance(value, bool) and math.isfinite(float(value))
+            except (TypeError, ValueError):
+                good = False
+            if not good:
+                reaction_missing.append(label)
+    reaction_source_status = (
+        "NO_SNAPSHOT" if not reaction else
+        "PARTIAL" if reaction_missing else "COMPLETE"
+    )
     reforecast = evaluate_reforecast_requirement(
         event,
         reaction,
@@ -383,6 +425,9 @@ def build_current_macro_context(
         "sop_version": base.get("sop_version"),
         "event_state_id": event.get("event_state_id") if event else None,
         "reaction_snapshot_id": reaction.get("reaction_snapshot_id") if reaction else None,
+        "reaction_source_status": reaction_source_status,
+        "reaction_source_complete": reaction_source_status == "COMPLETE",
+        "reaction_missing_sources": reaction_missing,
         "weekly_regime": revision.get("weekly_regime", base.get("weekly_regime")),
         "macro_cluster_state": revision.get("macro_cluster_state", base.get("macro_cluster_state")),
         "macro_consistency": revision.get("macro_consistency", base.get("macro_consistency")),
@@ -558,6 +603,9 @@ def macro_context_ref(context: Mapping[str, Any], *, observed_at: Any) -> dict[s
         "active_revision_id": context.get("active_revision_id"),
         "event_state_id": context.get("event_state_id"),
         "reaction_snapshot_id": context.get("reaction_snapshot_id"),
+        "reaction_source_status": context.get("reaction_source_status", "NO_SNAPSHOT"),
+        "reaction_source_complete": bool(context.get("reaction_source_complete")),
+        "reaction_missing_sources": list(context.get("reaction_missing_sources") or []),
         "source_complete": bool(context.get("source_complete")),
         "degraded_sources": list(context.get("degraded_sources") or []),
         "decision_authority": DECISION_AUTHORITY,
