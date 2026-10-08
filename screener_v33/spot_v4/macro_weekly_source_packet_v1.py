@@ -718,6 +718,7 @@ def build_weekly_source_packet(
             "price_kind":btc_source_quality.get("btc_price_kind"),
             "exchange_source_times":dict(btc_source_quality.get("exchange_source_times") or {}),
             "closed_bar_evidence":dict(btc_source_quality.get("closed_bar_evidence") or {}),
+            "closed_15m_flow_evidence":dict(btc_source_quality.get("closed_15m_flow_evidence") or {}),
         }
         btc["status"]=quality_sections["btc_current_state"]
         if btc["status"]=="UNAVAILABLE":
@@ -925,6 +926,10 @@ def build_weekly_source_packet(
         },
         "btc_spot_futures_flow": {
             "status": section_status["btc_spot_futures_flow"],
+            "closed_15m_flow_evidence":(
+                btc.get("quality_admission",{}).get("closed_15m_flow_evidence")
+                if btc_source_quality is not None else None
+            ),
             "source": "SOP_ANALYSIS_DATA_PACKET_V2",
             "spot": btc.get("spot"),
             "futures": btc.get("futures"),

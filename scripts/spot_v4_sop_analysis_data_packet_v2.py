@@ -28,6 +28,9 @@ MODEL_PATH = ROOT / "screener_v33" / "spot_v4" / "sop_analysis_data_packet_v2.py
 FLOW_MODEL_PATH = (
     ROOT / "screener_v33" / "spot_v4" / "binance_spot_taker_flow_evidence_v1.py"
 )
+CLOSED_15M_MODEL_PATH = (
+    ROOT / "screener_v33" / "spot_v4" / "macro_m9b_btc_closed_15m_flow_v1.py"
+)
 
 DEFAULT_RESEARCH_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research")
 DEFAULT_DISCOVERY = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
@@ -74,6 +77,10 @@ MODEL = _load_module(MODEL_PATH, "spot_v4_sop_analysis_data_packet_v2_model")
 FLOW_MODEL = _load_module(
     FLOW_MODEL_PATH,
     "spot_v4_binance_spot_taker_flow_evidence_v1_model",
+)
+CLOSED_15M_MODEL = _load_module(
+    CLOSED_15M_MODEL_PATH,
+    "spot_v4_m9b_btc_closed_15m_flow_v1_model",
 )
 
 
@@ -803,7 +810,7 @@ def collect_live_data(
     futures_15m = _safe(
         errors,
         f"binance.futures.klines.{symbol}.15m",
-        lambda: _futures_klines(symbol, "15m", 16),
+        lambda: _futures_klines(symbol, "15m", 20),
         [],
     )
 
@@ -812,6 +819,19 @@ def collect_live_data(
     futures_last4 = futures_15m[-4:] if futures_15m else []
     spot_q = _sum(spot_last4, "quote_volume")
     fut_q = _sum(futures_last4, "quote_volume")
+    # Uses only original Binance candle timestamps; no additional HTTP
+    # request. Existing rolling stats remain as legacy SOP V2 fields.
+    closed_15m_flow = (
+        CLOSED_15M_MODEL.summarize_m9b_closed_15m_flow(
+            spot_15m,futures_15m,as_of=datetime.now(UTC),
+        ) if symbol=="BTCUSDT" else {
+            "schema":CLOSED_15M_MODEL.SCHEMA,
+            "status":"NOT_APPLICABLE_NON_BTC",
+            "uses_forming_candles":False,
+            "decision_authority":"NONE",
+            "execution_effect":"NONE",
+        }
+    )
     futures_available = bool(premium) and bool(oi_hist)
     funding = _premium_funding_snapshot(premium)
     flow = {
@@ -824,6 +844,9 @@ def collect_live_data(
         },
         "futures": {
             "available": futures_available,
+            # Original Binance USD-M rows allow the M9B reader to
+            # recompute/verify closed-15M taker flow, not trust a claim.
+            "klines_15m": futures_15m,
             "open_interest": _oi_summary(oi_hist),
             "funding": funding,
             "global_long_short": _latest_ratio(global_ls),
@@ -851,6 +874,7 @@ def collect_live_data(
             if futures_15m
             else None,
         },
+        "closed_15m_flow": closed_15m_flow,
         "spot_vs_futures": {
             "spot_quote_volume_1h": spot_q,
             "futures_quote_volume_1h": fut_q if futures_last4 else None,
