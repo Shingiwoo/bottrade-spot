@@ -58,10 +58,9 @@ class OperatorRunbookTests(unittest.TestCase):
     def _validator_script() -> str:
         """Extract inline preview validator without ever running the root shell."""
         content = OPERATOR.read_text()
-        start = content.index('printf \'%s\\n\' "$preview" | "$PY" -c \'\\n')
-        code_start = start + len('printf \'%s\\n\' "$preview" | "$PY" -c \'\\n')
-        code_end = content.index("\\n'\\n", code_start)
-        return content[code_start:code_end]
+        marker = '| "$PY" -c ' + "'\\n"
+        assert content.count(marker) == 1
+        return content.split(marker, 1)[1].split("\\n'\\n", 1)[0]
 
     def _check_validator(self, payload: dict):
         raw = json.dumps(payload) + "\\nDRY_RUN=YES; NO_NETWORK=YES; NO_WRITES=YES\\n"
