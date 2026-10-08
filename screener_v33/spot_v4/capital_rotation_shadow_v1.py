@@ -13,7 +13,7 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import build_scored_snapshot
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "1.7.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -237,6 +237,8 @@ def build_shadow_snapshot(
         "promotion_eligible": sector_map.get("promotion_eligible"),
         "promotion_blocked_reason": sector_map.get("promotion_blocked_reason"),
         "sectors": sectors_sorted,
+        "alt_universe_benchmark": sector_map.get("alt_universe_benchmark"),
+        "breadth_velocity_semantics": sector_map.get("breadth_velocity_semantics"),
         "candidates": candidates,
         "unclassified_symbols": list(
             sector_map.get("unclassified_symbols") or []
@@ -332,6 +334,8 @@ def project_ui_files(snapshot: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
         "latest.json": dict(snapshot),
         "sector_map.json": {
             "model": "SPOT_V4_CAPITAL_ROTATION_UI_SECTOR_MAP_V1",
+            "alt_universe_benchmark": snapshot.get("alt_universe_benchmark"),
+            "breadth_velocity_semantics": snapshot.get("breadth_velocity_semantics"),
             "schema_version": SCHEMA_VERSION,
             "evaluated_at": snapshot.get("evaluated_at"),
             "taxonomy_declared_exhaustive": snapshot.get(

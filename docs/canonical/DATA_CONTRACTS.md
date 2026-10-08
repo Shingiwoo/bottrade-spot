@@ -3750,3 +3750,36 @@ from identical 24H source.
 7D: observed 7D D1 cached return minus BTC closed-D1 cached return.
 No BTC source => null. Stale BTC source => null.
 Missing is not zero. No changed sector-strength score or state authority.
+
+## 2026-10-08 — Capital Rotation E4 Alt-Universe/Breadth Velocity
+
+SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1 schema 1.3.0 -> 1.4.0
+SPOT_V4_CAPITAL_ROTATION_SHADOW_V1 schema 1.6.0 -> 1.7.0
+
+Sector contract:
+sector_excess_vs_alt_universe = {1h,4h,24h,7d}: number|null
+alt_universe_matched_member_counts = {1h,4h,24h,7d}: int
+breadth_velocity: number|null (percentage points)
+breadth_velocity_member_count: int
+
+Snapshot/UI provenance:
+alt_universe_benchmark:
+  eligible_active_primary_members: int
+  self_inclusive: true
+  per_horizon:
+    1h/4h/24h/7d:
+      median: number|null
+      observed_member_count: int
+      matching_cutoff_at: ISO8601|null
+      coverage: ratio|null
+
+breadth_velocity_semantics =
+  PAIRED_MEMBER_POSITIVE_BREADTH_1H_MINUS_4H_PERCENTAGE_POINTS_NOT_TIME_DERIVATIVE
+alt_universe_excess_used_for_sector_strength = false
+
+1H/4H reuse paired UMC causal RS at same BTC closed-candle cutoff,
+<=900s. 24H uses same-Sonar rolling ticker returns; 7D uses
+same completed daily cache. Universe includes unique active PRIMARY
+members excluding BTC and excluded/anchor-only symbols.
+
+Unknown or stale remains null. No new scoring/trading authority.

@@ -1,3 +1,19 @@
+## 2026-10-08 — Capital Rotation V2 E4 alt-universe excess and breadth velocity
+
+- Sector Map 1.3.0 -> 1.4.0; Shadow 1.6.0 -> 1.7.0.
+- Added per-horizon sector_excess_vs_alt_universe (1H/4H/24H/7D)
+  and matched denominators using unique active T10 PRIMARY alt members.
+- 1H/4H reuse paired causal UMC RS at matching closed-bar cutoff;
+  24H uses same-Sonar rolling returns, 7D same completed-D1 archive.
+- Added paired-member breadth_velocity: positive breadth 1H minus 4H
+  in percentage points; descriptive cross-horizon differential.
+- Alt benchmark median, coverage and cutoff projected into Shadow latest
+  and UI sector_map. Missing/stale remains null.
+- Frozen: n=70 benchmark 1H/4H (17.95% coverage), n=104 at 24H
+  (26.67%), n=0 at 7D; sectors with alt excess 17/17/18/0.
+- Frozen sector strength/state/downstream unchanged; no collector,
+  exchange request or production runtime mutation.
+
 ## 2026-10-08 — Capital Rotation V2 E3 sector excess vs BTC
 
 - Capital Rotation Sector Map 1.2.0 -> 1.3.0; Shadow 1.5.0 -> 1.6.0.
