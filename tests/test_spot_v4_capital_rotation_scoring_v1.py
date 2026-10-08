@@ -209,3 +209,62 @@ def test_d1_known_rejected_trigger_is_flagged_but_not_a_new_state_gate():
         "STRUCTURE_TRIGGER_NOT_ACCEPTED"
     ]
     assert evidence["state_gate_applied"] is False
+
+
+def test_d2_ignition_ready_gate_requires_exact_true_boolean():
+    from screener_v33.spot_v4.capital_rotation_scoring_v1 import (
+        ignition_ready_gate,
+    )
+
+    accepted = ignition_ready_gate(trigger_accepted=True, penalties=[])
+    rejected = ignition_ready_gate(trigger_accepted=False, penalties=[])
+    unknown = ignition_ready_gate(trigger_accepted=None, penalties=[])
+    truthy_string = ignition_ready_gate(trigger_accepted="true", penalties=[])
+
+    assert accepted == {
+        "passed": True,
+        "reason": "STRUCTURE_ACCEPTED",
+        "required_trigger_accepted": True,
+    }
+    assert rejected["passed"] is False
+    assert rejected["reason"] == "STRUCTURE_TRIGGER_NOT_ACCEPTED"
+    assert unknown["passed"] is False
+    assert unknown["reason"] == "STRUCTURE_TRIGGER_UNKNOWN"
+    assert truthy_string["passed"] is False
+    assert truthy_string["reason"] == "STRUCTURE_TRIGGER_UNKNOWN"
+
+
+def test_d2_high_scores_cannot_be_ignition_ready_without_exact_structure_acceptance():
+    for trigger in (False, None, "true", 1):
+        state = classify_rotation_state(
+            rotation_score=95.0,
+            ignition_score=95.0,
+            trigger_accepted=trigger,
+            penalties=[],
+        )
+        assert state["state"] != "IGNITION_READY"
+        assert state["ignition_ready_gate"]["passed"] is False
+
+    accepted = classify_rotation_state(
+        rotation_score=95.0,
+        ignition_score=95.0,
+        trigger_accepted=True,
+        penalties=[],
+    )
+    assert accepted["state"] == "IGNITION_READY"
+    assert accepted["ignition_ready_gate"]["passed"] is True
+    assert accepted["ignition_ready_gate"]["reason"] == "STRUCTURE_ACCEPTED"
+
+
+def test_d2_failed_breakout_and_reclaim_force_wait_reclaim_even_with_accepted_trigger():
+    for penalty_type in ("FAILED_BREAKOUT", "FAILED_RECLAIM"):
+        state = classify_rotation_state(
+            rotation_score=95.0,
+            ignition_score=95.0,
+            trigger_accepted=True,
+            penalties=[{"type": penalty_type, "points": 10}],
+        )
+        assert state["state"] == "ROTATION_WATCH"
+        assert state["downstream_hint"] == "WAIT_RECLAIM"
+        assert state["ignition_ready_gate"]["passed"] is False
+        assert state["ignition_ready_gate"]["reason"] == penalty_type
