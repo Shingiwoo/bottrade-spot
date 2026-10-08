@@ -529,3 +529,60 @@ A **second temporary read-only sandbox** copied real producer snapshots at diffe
 - Unified Opportunity evaluated `04:20:16.318016Z`, 68 rows, SHA256 prefix `8bec5b8d56dd0d8d0c`.
 - Result: `generation_requests_ready=0`, **6/6 `WAIT_NOT_ACTIONABLE`**. ALLO/JTO/LAZI/PROVE/WLD/W have only WAIT_RECLAIM or WAIT_RETEST. Current input snapshots are **not atomic** and the older Opportunity snapshot may already be stale; this is a **negative observed cohort**, not evidence of missing actionable conversion and not production acceptance. The sandbox computed 6 in-memory diagnostic events but wrote **0 events/requests** to runtime; `creates_generation=false`, `creates_ready=false`, `creates_paper_signal=false`, `live_order_change=false`.
 - Newer natural actionable evidence still unavailable; **S8R-5 activation remains BLOCKED**. No new strategy or threshold changes.
+
+
+### S8R-4C checkpoint — 2026-10-08 05:08Z
+
+**Scope:** Single bounded read-only S8R-4C session, no deployment. Host `vmi3305168` via SentinelX as unprivileged user. At `2026-10-08T05:08:52Z` verified live `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`, staging checkout `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean, Unified BS and Signal Dev timers `active`, and old S8 cutover `S8_CUTOVER_BLOCKED`. Current main observed `6a2943cfa4c4333d5c67bc370d5ed4c5e88e1c01`, independent of draft PR #988. PR #988 **DRAFT / NOT MERGED**; merged #942 code remains **not runtime-accepted**.
+
+#### Genuine isolated pytest regression resolves S8R-4B gaps
+
+Using the **exact merged #942 git archive** `0e964f822a0e43780b243b5b06d51778a0139f5d`, constructed a fresh ephemeral `/tmp/spot_s8r4c_pytest_*` virtual environment on the host. Installed `pytest==9.1.1`, `pandas==3.0.6`, `requests==2.34.2` **only in that disposable venv**; Python 3.14.4. Included the exact runner scripts and frozen Git fixtures. Invoked genuine `python -m pytest` against **nine selected source test modules**:
+
+- `tests/test_spot_v4_sonar_generation_request_v1.py`
+- `tests/test_spot_v4_unified_generation_requalification_v1.py`
+- `tests/test_spot_v4_final_entry_policy_v1.py`
+- `tests/test_spot_v4_final_qualification_v1.py`
+- `tests/test_spot_v4_final_target_exit_plan_v1.py`
+- `tests/test_spot_v4_canonical_bs_plan_ready_v1.py`
+- `tests/test_spot_v4_sonar_canonical_generation_bridge_s6_replay.py`
+- `tests/test_spot_v4_fast_strength_first_admission_v1.py`
+- `tests/test_spot_v4_pr916_s6_causal_replay_v1.py`
+
+First attempt intentionally surfaced missing `requests` in the temporary venv (`201 passed / 2 failed` on imports, **not** trading-logic assertion errors). Rebuilt the sandbox with the complete three libraries and reran **all nine suites**: `203 passed in 1.25s`, `PYTEST_EXIT=0`, UTC `05:10:21Z`. This includes real pytest fixture/parameter handling and frozen #916 replay / #865 FAST safeguards; no longer rely on the prior in-process pytest stub. The nine suites form a **targeted relevant regression**, not every test in the repository or runtime acceptance. The venv, cache disabled installation, and archived source were deleted with a trap. No system Python dependencies installed or modified.
+
+Separately fetched **exact current six Git blobs** from draft PR #988 (S8 validator/test, exact-SHA preflight/test, root-env attester/test). Ran **genuine isolated `pytest`** in a second disposable venv: `27 passed in 0.10s`, `PYTEST_EXIT=0`, UTC `05:10:53Z`. The root-attestation tests use mocks; **no root-owned configuration file was read, no actual root attestation performed**. This is 203 + 27 = **230 passing tests across two targeted runs**, not a single monolithic repository suite.
+
+#### Unresolved deployment gates (still block)
+
+1. **Root per-service environment not attested.** Unit-specific declared `PAPER_TRADING=true / LIVE_TRADING=false / BLOCK_LIVE_ORDER=true / PYTHONPATH` and FAST policy flags must be checked with operator-controlled root via reviewed read-only `scripts/spot_v4_s8_root_env_attestation_readonly_v1.py`. It always exits `4` and prints only key-match statuses. The safe pinned command, **not executed here**, is:
+   ```bash
+   set -o pipefail
+   git -C /home/bottrade-spot-sync fetch origin fix/spot-v4-s8-readonly-acceptance-v1
+   git -C /home/bottrade-spot-sync show 59f784ad4dbb62bcd5653e86ef308fcd7a1e3cf3:scripts/spot_v4_s8_root_env_attestation_readonly_v1.py | sudo /usr/bin/python3 -
+   ```
+   This command is **read-only**, does not call Signal Dev `run_cycle`, place orders or change service state; the operator must review/approve it and only return the non-secret summary, not raw env. A `DECLARED_ENV_MATCH_NOT_RUNTIME_ACCEPTANCE` result is **not** approval to deploy.
+2. **No natural actionable Sonar request consumed→fresh Generation** evidenced; S8R-4B frozen six Sonar decisions were all `WAIT_NOT_ACTIONABLE`. No current positive acceptance evidence obtained in S8R-4C; do not invent it.
+3. **PR #988 remains DRAFT / unmerged**, runtime source is still rolled back; 10/10 prior backup app-source parity is rollback preservation, **not** 10/10 exact #942 deployed parity. No fresh cutover backup/restore test or reviewed new cutover artifact.
+4. Binance Spot documentation reference `https://developers.binance.com/en/docs/products/spot/rest-api` confirms trading endpoints are permission-scoped; this work made **zero Binance order API calls**. No change to PAPER admission authority, READY, Telegram, #865 qualification, #916 MEDIUM/SWING, BE or LIVE.
+
+```text
+SESSION_ID=S8R-4C
+SESSION_START_UTC=2026-10-08T05:08:52Z
+SOURCE_PR942=0e964f822a0e43780b243b5b06d51778a0139f5d
+PR942_TARGETED_NINE_SUITES_REAL_PYTEST=203_PASS_0_FAIL
+PR988_TARGETED_THREE_SUITES_REAL_PYTEST=27_PASS_0_FAIL
+FULL_REPOSITORY_SUITE=NOT_RUN
+ROOT_PER_SERVICE_ATTESTATION=REQUIRES_OPERATOR
+PR988_MERGED=NO
+RUNTIME_SOURCE_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d
+NATURAL_ACTIONABLE_CONSUMPTION=NOT_PROVEN
+OLD_CUTOVER_GUARD=PRESENT
+RUNTIME_DEPLOY=NO
+ROOT_ACTION=NO
+PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+VERDICT=PASS_TARGETED_FULL_PYTEST_BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R4D_OPERATOR_ROOT_ATTESTATION_REVIEW_NEW_CUTOVER_PREFLIGHT_ONLY
+```
+
+**S8R-5 deployment is not authorized.** S8R-4D may review/prepare an operator-gated new exact-source cutover checklist, but it MUST NOT start an active cutover while root safety, natural actionable request consumption, PR review/merge, fresh backup and restore are unproven. Old cutover script remains blocked.
