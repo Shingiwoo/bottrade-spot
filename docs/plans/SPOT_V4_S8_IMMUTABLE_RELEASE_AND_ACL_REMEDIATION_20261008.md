@@ -520,3 +520,34 @@ DEPLOYMENT_AUTHORIZED=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4P_ROOTLESS_PROVENANCE_AND_HANDOFF_SHADOW_FEASIBILITY
 ```
+
+
+## 14. S8R-4P — Untrusted Micro Sonar provenance and monotonic handoff fixture tests (2026-10-08)
+
+**Status:** GIT ONLY / 37 synthetic unittest PASS / S8R-5 BLOCKED; PR #988 remains DRAFT. Session kept within 20-minute limit. No root/sudo, runtime deployment, observer run, scheduler/service restart, Telegram, paper, READY, BE or order mutation. Branch update limited to test candidate and docs.
+
+**Host nonroot evidence:** At 10:43Z, external observer source remained UID994-owned mode 0674 and writable by UID994. Both `latest.json` and `state.json` remained writable by the audit identity even though individual output files were owned by root. At 10:46Z, passive `latest.json` metadata retained only the original nine root keys and **lacked any** generation, boot ID, receipt SHA or external trusted anchor. This is proof that the current producer *does not emit the proposed handoff fields*, not proof it is safe to adapt/activate.
+
+**Git candidate code:** `scripts/spot_v4_s8_micro_sonar_handoff_provenance_v1.py` statically/purely composes candidate S8R-4O `validate_bytes` (already 40/40 tested) and proposed envelope, source/UID/boot/stream declaration checks, strict +1 generation, timestamp monotonicity and SHA256 receipt linking. `tests/test_spot_v4_s8_micro_sonar_handoff_provenance_v1.py` provides **37 synthetic test cases**, including missing data/anchors, replay/gaps/rollback, forged matching entire chain, UID/source mismatch, epoch reset, unauthorized order changes and invalid state. **All 37/37 unittest PASS** on exact Git blobs staged temporarily via SentinelX; standalone CLI exit=4 after fixing first-test direct-import failure (first 34/34 assertions PASS but standalone exit=1, fixed/retested). No test-only root files persisted.
+
+**Fundamental security limitation:** even an apparently correct, self-reported hash chain and matching `independent_expectation` does **not** establish producer authenticity. No externally verified root-owned manifest or independently held monotonic receipt exists. Candidate deliberately returns `STRUCTURAL_SEQUENCE_OK_BUT_UNAUTHENTICATED`, never READY/PAPER/BE permissions or deployment acceptance, with every authority flag false. Previous receipt passed as untrusted data can itself be rewritten; chain-consistency checks are only preliminary control.
+
+**Architecture / follow-up:** full detail and negative-control evidence appended to `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`. Next session <=20 minutes: `S8R-4Q_TRUSTED_ANCHOR_AND_MONOTONIC_RECEIPT_DESIGN` with separately owned, read-only attestation inputs, immutable manifest and independent consumer monotonic counter contract. Strictly no service install/merge/deploy until rootless isolation, complete trusted source dependency/ACL attestation, no-order capability proof and causal natural evidence are independently PASS. Old `S8_CUTOVER_BLOCKED` remains preserved.
+
+```text
+SESSION_ID=S8R-4P
+GIT_ONLY_LINEAGE_MODULE=ADDED
+SYNTHETIC_TESTS=37_PASS_0_FAIL
+FIRST_CLI_EXIT_ONE=CORRECTED
+FINAL_CLI_EXIT=4
+REAL_PRODUCER_GENERATION_FIELD=ABSENT
+REAL_PRODUCER_ROOTLESS_RECEIPT=ABSENT
+REAL_PACKET_COMPAT_TEST=NOT_TESTED
+MICRO_SONAR_SOURCE_UID994_WRITABLE=YES
+ROOT_CONTROLLED_INDEPENDENT_ANCHOR=ABSENT
+AUTHENTICATED_MONOTONIC_STATE=ABSENT
+PRODUCTION_RUNTIME_MUTATION=NO
+ORDER_OR_LIVE_MUTATION=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4Q_TRUSTED_ANCHOR_AND_MONOTONIC_RECEIPT_DESIGN
+```
