@@ -464,6 +464,9 @@ def main() -> int:
     elif not final_resource_gate["passed"]:
         raise SystemExit("EXECUTION_REFUSED_RESOURCE_GUARD")
     command = producer_command(repo_root, args.symbols, plan, actual_sha)
+    if args.temporary_load_exception:
+        # Daily archive-only recovery: avoid REST tail API workload during exception.
+        command.append("--no-rest-tail")
     print("EXECUTION_SCOPE=D1_ONLY; WORKERS=1; MAX_SYMBOLS=10", flush=True)
     print("BATCH_RECEIPT_ROOT=" +
           str(isolated_receipt_root(args.symbols, plan, actual_sha)), flush=True)
