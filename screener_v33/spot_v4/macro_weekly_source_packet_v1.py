@@ -718,6 +718,7 @@ def build_weekly_source_packet(
             "price_kind":btc_source_quality.get("btc_price_kind"),
             "exchange_source_times":dict(btc_source_quality.get("exchange_source_times") or {}),
             "closed_bar_evidence":dict(btc_source_quality.get("closed_bar_evidence") or {}),
+            "causal_swing_evidence":dict(btc_source_quality.get("causal_swing_evidence") or {}),
             "closed_15m_flow_evidence":dict(btc_source_quality.get("closed_15m_flow_evidence") or {}),
         }
         btc["status"]=quality_sections["btc_current_state"]
@@ -921,6 +922,10 @@ def build_weekly_source_packet(
             "technical": btc.get("technical"),
             "closed_bar_evidence": (
                 btc.get("quality_admission",{}).get("closed_bar_evidence")
+                if btc_source_quality is not None else None
+            ),
+            "causal_swing_evidence":(
+                btc.get("quality_admission",{}).get("causal_swing_evidence")
                 if btc_source_quality is not None else None
             ),
         },
