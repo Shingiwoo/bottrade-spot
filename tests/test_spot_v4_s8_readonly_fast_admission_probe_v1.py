@@ -129,3 +129,90 @@ def test_stale_input_never_claims_pass(monkeypatch, tmp_path):
     _patch_pure(monkeypatch, denominator=0, covered=0, missing=0)
     result = probe.inspect(tmp_path, now=now)
     assert result["verdict"] == "INCONCLUSIVE_STALE_INPUT"
+
+
+# S8R-3 validator regressions: strict provenance and nonzero INCONCLUSIVE.
+
+def test_s8r3_uncovered_cause_taxonomy():
+    cases = (
+        (["SONAR_DECISION_MISSING"], "TRUE_MISSING_DECISION"),
+        (["SONAR_DECISION_EVALUATION_STALE"], "STALE_DECISION_OR_SNAPSHOT"),
+        (["FAST_STRENGTH_EPISODE_IDENTITY_MISMATCH"], "EXACT_LINEAGE_MISMATCH"),
+        (["FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN"],
+         "OLD_READY_NEW_EPISODE_FRESH_PLAN_REQUIRED"),
+        (["SONAR_DECISION_ALLOCATION_DEFERRED"], "PENDING_OR_ALLOCATION_GAP"),
+        (["WAIT_RECLAIM"], "UNCLASSIFIED_UNCOVERED"),
+        ([], "UNCLASSIFIED_UNCOVERED"),
+    )
+    for reasons, expected in cases:
+        assert probe._uncovered_cause({
+            "gate_reason_codes": reasons, "pending_reason_codes": [],
+        }) == expected
+
+
+def test_s8r3_inconclusive_exit_nonzero():
+    from io import StringIO
+    from contextlib import redirect_stdout
+    from unittest.mock import patch
+    for verdict, expected in (
+        ("INCONCLUSIVE_STALE_INPUT", 3),
+        ("INCONCLUSIVE_NO_ACTIVE_FAST_READY", 3),
+        ("FAIL_ACTIVE_DECISION_COVERAGE", 2),
+        ("FAIL_CONTRACT", 2),
+        ("PASS_COVERAGE_ONLY", 0),
+    ):
+        with patch.object(probe, "inspect", return_value={
+            "verdict": verdict, "deployment_acceptance": "NOT_EVALUATED",
+        }), patch.object(sys, "argv", ["probe"]), redirect_stdout(StringIO()) as output:
+            assert probe.main() == expected
+            assert json.loads(output.getvalue())["deployment_acceptance"] == "NOT_EVALUATED"
+
+
+def test_s8r3_stale_source_precedes_coverage_gap(monkeypatch, tmp_path):
+    now = datetime(2026, 10, 8, 3, 0, tzinfo=UTC)
+    _snapshot(tmp_path, now - timedelta(minutes=5))
+    _patch_pure(monkeypatch, denominator=10, covered=7, missing=3)
+    report = probe.inspect(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_STALE_INPUT"
+    assert report["uncovered_cause_counts"] == {"STALE_DECISION_OR_SNAPSHOT": 1}
+    assert report["natural_request_consumption"] == "NOT_EVALUATED"
+    assert report["production_acceptance"] == "BLOCKED_NOT_EVALUATED"
+
+
+def test_s8r3_future_snapshot_is_inconclusive(monkeypatch, tmp_path):
+    now = datetime(2026, 10, 8, 3, 0, tzinfo=UTC)
+    _snapshot(tmp_path, now + timedelta(seconds=6))
+    _patch_pure(monkeypatch, denominator=10, covered=7, missing=0)
+    report = probe.inspect(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_STALE_INPUT"
+    assert report["decision_age_seconds"] < -5
+    assert report["strength_age_seconds"] < -5
+
+
+def test_s8r3_no_active_denominator_is_never_pass(monkeypatch, tmp_path):
+    now = datetime(2026, 10, 8, 3, 0, tzinfo=UTC)
+    _snapshot(tmp_path, now)
+    _patch_pure(monkeypatch, denominator=0, covered=0, missing=0)
+    report = probe.inspect(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_NO_ACTIVE_FAST_READY"
+    assert report["deployment_acceptance"] == "NOT_EVALUATED"
+
+
+def test_s8r3_covered_exceeds_denominator_fails_contract(monkeypatch, tmp_path):
+    now = datetime(2026, 10, 8, 3, 0, tzinfo=UTC)
+    _snapshot(tmp_path, now)
+    _patch_pure(monkeypatch, denominator=3, covered=4, missing=0)
+    report = probe.inspect(tmp_path, now=now)
+    assert report["verdict"] == "FAIL_COVERAGE_COUNTS_INCONSISTENT"
+
+
+def test_s8r3_no_writer_new_fields(monkeypatch, tmp_path):
+    now = datetime(2026, 10, 8, 3, 0, tzinfo=UTC)
+    _snapshot(tmp_path, now)
+    _patch_pure(monkeypatch, denominator=10, covered=7, missing=0)
+    before = _hashes(tmp_path)
+    report = probe.inspect(tmp_path, now=now)
+    assert report["verdict"] == "FAIL_ACTIVE_DECISION_COVERAGE"
+    assert report["uncovered_details"][0]["primary_cause"] == "STALE_DECISION_OR_SNAPSHOT"
+    assert report["uncovered_cause_counts"] == {"STALE_DECISION_OR_SNAPSHOT": 1}
+    assert _hashes(tmp_path) == before
