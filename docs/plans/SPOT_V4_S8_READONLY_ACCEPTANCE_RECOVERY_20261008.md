@@ -972,3 +972,42 @@ NEXT_SAFE_SESSION=S8R-4L_CANDIDATE_HOTPATH_OPT_IN_DESIGN
 #### S8R-4K terminal receipt — 07:50:10 UTC
 
 Final SentinelX read-only receipt `2026-10-08T07:50:10Z`: SOURCE_GIT_SHA still `851e6ed825f59e2dd470e81956a220a84fe9269d`, both systemd timers `active`, old S8 cutover guard `S8_CUTOVER_BLOCKED`. Observed session **07:44:05–07:50:10 UTC = 6m05s**, within max 20 minutes. All tests under disposable `/tmp`; Git artifacts only in draft PR #988. No actual executable module imported from production, no root/ACL/env change, no service restart, no runtime/source overlay, no PAPER/Telegram/BE/LIVE order, no natural actionable event claim. Immutable `/opt` release not installed, root code integrity still blocked. Next S8R-4L is a separate candidate-only review session, **not an authorized S8R-5**.
+
+
+### S8R-4L checkpoint — 2026-10-08 08:04 UTC
+
+**One bounded candidate-only session, no runtime mutation.** At 08:04:15Z SentinelX UID 994 observed active rollback `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`, prep checkout `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean, and Unified BS plus Signal Dev timers both active. Both S8 old cutover and S8R-5 remain **BLOCKED**; no root action/ACL/systemd/restart/PAPER/Telegram/BE/Binance order.
+
+**Git branch-only S8R-4L changes** (all on DRAFT PR #988, not in production):
+- New pure opt-in helper `scripts/spot_v4_s8_hotpath_opt_in_v1.py` at `7ec63cf465faabeee208f84e5cdfbfabf1550970`, symlink check `8d96ce9ed04508a5f811e920b3564adcbcf691e8`. Disabled absent `SPOT_V4_S8_TRUSTED_CODE_ROOT`, candidate requires SHA-based release root and rejects old code paths/import caches/scanner overrides/interpreter under mutable runtime.
+- Signal Dev `scripts/spot_v4_canonical_signal_dev_paper_v1.py` opt-in source root and separate `MUTABLE_RUNTIME_ROOT`: commit `7c9c76882d4ac218579eee15941a805b84c3a1c2`; avoids sourcing ACL-writable legacy `app/.env` when candidate enabled in `59db9d1940b3178fda171dbd9a3347db4b960c5e`. Legacy path behavior remains default. Five sidecar runtime-root assignments use independent mutable state root, so script paths remain under candidate code root.
+- Fresh Rotation `scripts/spot_v4_bs_fresh_rotation_refresh_v1.py` candidate scanner/client/explicit Python source guard and child `PYTHONPATH` `00b94728c0321408e04ca2187b94d43091bddf4f`. A legacy scanner/client passed during opt-in is rejected **before blob read, state writer and runner**.
+- Negative tests `tests/test_spot_v4_s8_hotpath_opt_in_v1.py` `026f0ddc75ee39239fbe44044ea1e9bdc609bcac`. No activation wiring in systemd or active VPS; if this branch ever merges, opt-in remains absent unless explicitly controlled and independently approved.
+
+**Evidence and limitations:**
+- `27/27` isolated genuine `pytest` PASS across new helper + S8R-4J code root contract; AST parse changed scripts PASS. Exact branch Git blobs in temporary `/tmp`, no host package mutations (08:09:58Z).
+- Baseline first test harness incomplete (missing scanner/scheduler fixture files; a manual-driver test treated as ordinary pytest fixtures). Corrected harness copied exact #942 fixtures/source into disposable archive, patched **only its sandbox copy** of `_LEGACY_APP_ROOT` to avoid importing production app: Fresh Rotation `6/6` genuine pytest PASS; Signal Dev manual `run_all()` `24/24` PASS (08:13:29Z). These prove baseline behavior in a path-isolated fixture; not full repository regression and not byte-identical production import environment.
+- Candidate-only import fixture built `/tmp/releases/<SHA>/app` from exact #942 `screener_v33` + branch scripts. Signal Dev import (no `main`/cycle) and Fresh Rotation import selected candidate code, independent mutable data, and candidate `PYTHONPATH`. Negative old scanner override blocked with no state write/runner (08:15:14Z). Full transitive imports, Python interpreter/venv permissions/third-party dependencies/implicit hooks, external sidecars, root source ACL, cross-system state and natural admission remain **NOT ATTESTED**.
+- No `/opt` release has been installed. No actual root process or S8 code path was restarted or activated. `PAPER`, Telegram, BE and LIVE behavior remains unchanged.
+
+**Detailed design/receipts** appended to `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md` section 8 in commit `da73240fa5a96fa7db0e7f9f7e2add6ec8f3599f`.
+
+```text
+SESSION_ID=S8R-4L
+SESSION_START_UTC=2026-10-08T08:04:15Z
+OPERATOR_ROOT_SOURCE_ACL=STILL_BLOCKED_FROM_S8R4H
+PR988_CANDIDATE_OPT_IN=GIT_ONLY_UNSET_ON_RUNTIME
+SIGNAL_DEV_CODE_STATE_SPLIT=CANDIDATE_ONLY
+FRESH_ROTATION_SCANNER_CLIENT_INTERPRETER_GUARD=CANDIDATE_ONLY
+NEW_HELPER_PLUS_CONTRACT_TESTS=27_PASS_0_FAIL
+LEGACY_FRESH_ROTATION_REGRESSION=6_PASS_0_FAIL
+LEGACY_SIGNAL_DEV_MANUAL_DRIVER=24_PASS_0_FAIL
+DISPOSABLE_CANDIDATE_IMPORT=PASS_NO_MAIN_NO_CYCLE
+NEGATIVE_OLD_SCANNER=BLOCKED_BEFORE_WRITER
+FULL_CODE_ORIGIN_ATTESTATION=NOT_DONE
+RUNTIME_DEPLOY=NO
+PR988_MERGED=NO
+NATURAL_ACTIONABLE_ADMISSION=NOT_PROVEN
+CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4M_INTERPRETER_DEPENDENCY_AND_IMPORT_HOOK_PROVENANCE
+```
