@@ -47,9 +47,10 @@ EXPECTED_ENV = {
     "SPOT_V4_FAST_FAIL_CLOSED_ON_DECISION_MISSING": "true",
     "SPOT_V4_FAST_DECISION_MAX_AGE_SECONDS": "120",
     "PYTHONPATH": str(RUNTIME_ROOT / "app"),
-    "PAPER_TRADING": "true",
-    "LIVE_TRADING": "false",
-    "BLOCK_LIVE_ORDER": "true",
+    # These are only aggregate HINT keys. The selected two service
+    # entrypoints do not consume legacy PAPER_TRADING / LIVE_TRADING /
+    # BLOCK_LIVE_ORDER directly. Per-service root attestation and a distinct
+    # full order-capability proof are separate mandatory blockers.
 }
 
 def _run(*argv: str) -> tuple[bool, str]:
@@ -173,7 +174,7 @@ def inspect(repo: Path = REPO_ROOT, runtime: Path = RUNTIME_ROOT) -> dict[str, A
     if not ok or kind != "commit": blockers.append("SOURCE_COMMIT_NOT_VERIFIED")
     if match != len(MODULES): blockers.append("TEN_COMPONENT_EXACT_SOURCE_PARITY_NOT_MET")
     if any(item != "MATCH" for k, item in config.items() if not k.startswith("_")) or config["_environment_files_complete"] != "READABLE":
-        blockers.append("EFFECTIVE_PAPER_LIVE_SAFETY_ENV_NOT_VERIFIED")
+        blockers.append("ENTRYPOINT_ENV_AGGREGATE_HINT_INCOMPLETE")
     if any(not units[u]["loaded"] for u in SERVICES + TIMERS) or any(not units[u]["active"] for u in TIMERS):
         blockers.append("SERVICE_OR_TIMER_LOAD_ACTIVE_NOT_VERIFIED")
     if not old_guard_present: blockers.append("OLD_CUTOVER_GUARD_NOT_VERIFIED")
@@ -198,7 +199,8 @@ def inspect(repo: Path = REPO_ROOT, runtime: Path = RUNTIME_ROOT) -> dict[str, A
         "component_parity_denominator": len(MODULES),
         "systemd_unit_metadata": units,
         "expected_effective_environment": config,
-        "environment_observation_scope": "AGGREGATE_READONLY_HINT_NOT_PER_SERVICE_ATTESTATION",
+        "environment_observation_scope": "AGGREGATE_ENTRYPOINT_HINT_NOT_PER_SERVICE_ATTESTATION",
+        "live_order_capability": "NOT_ATTESTED",
         "per_service_root_attestation": "PENDING_OPERATOR_READONLY",
         "old_s8_cutover_guard_present": old_guard_present,
         "backup_free_gib": free_gib,
