@@ -13,11 +13,11 @@ from pathlib import Path
 import stat
 import uuid
 from dataclasses import asdict
-from scripts.spot_v4_s8_consumer_checkpoint_crash_model_v1 import Head, ModelStore
-
 if __name__ == "__main__":
-    print("S8R-4S fixture-only, no production entrypoint")
+    print("S8R-4S fixture-only")
     raise SystemExit(4)
+
+from scripts.spot_v4_s8_consumer_checkpoint_crash_model_v1 import Head, ModelStore, _well_formed
 
 NAME = "checkpoint.json"
 LOCK = ".checkpoint.lock"
@@ -105,10 +105,7 @@ def _read(dirfd: int) -> Head | None:
         if hashlib.sha256(canonical).hexdigest() != obj["sha256"]:
             raise Hold("CHECKPOINT_DIGEST_MISMATCH")
         value = Head(**data)
-        if not ModelStore(value).propose(value, previous_hash=value.receipt_sha256,
-                                         pinned_source_sha=value.source_sha)[1]["reason"] in (
-            "REPLAY_ROLLBACK_OR_GENERATION_GAP", "CLOCK_NOT_MONOTONIC"
-        ):
+        if not _well_formed(value):
             raise Hold("INVALID_CHECKPOINT_FIELDS")
         return value
     except (UnicodeError, ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
