@@ -120,9 +120,10 @@ class S8R4PHandoffTests(unittest.TestCase):
         self.assertFalse(r["deployment_authorized"])
 
     def test_03_missing_packet_holds(self):
-        self.hold("MISSING_PACKET", data=None) if False else self.assertEqual(
-            mod.inspect_handoff(self.e,None,self.a,None,now=NOW)["reason"],
-            "MISSING_PACKET")
+        report = mod.inspect_handoff(self.e, None, self.a, None, now=NOW)
+        self.assertEqual(report["status"], "HOLD_PROVENANCE_OR_PACKET_INVALID")
+        self.assertEqual(report["reason"], "MISSING_PACKET")
+        self.assertFalse(report["deployment_authorized"])
 
     def test_04_missing_envelope_holds(self):
         self.assertEqual(mod.inspect_handoff(None,self.data,self.a,None,now=NOW)["reason"],
@@ -289,6 +290,45 @@ class S8R4PHandoffTests(unittest.TestCase):
         later=NOW+timedelta(seconds=30);raw=packet(later)
         e=envelope(raw,generation=2,at=later)
         self.hold("MISSING_PREDECESSOR",e=e,data=raw,now=later)
+
+    def test_35_entire_forged_self_matching_chain_still_not_trust(self):
+        fake=anchor()
+        fake["expected_source_commit"]="b"*40
+        fake["expected_producer_uid"]=1001
+        raw=packet()
+        e=envelope(raw)
+        e["source_commit"]="b"*40
+        e["producer_uid"]=1001
+        reseal(e)
+        first=mod.inspect_handoff(e,raw,fake,None,now=NOW)
+        self.assertEqual(first["status"],
+                         "STRUCTURAL_SEQUENCE_OK_BUT_UNAUTHENTICATED")
+        later=NOW+timedelta(seconds=30)
+        raw2=packet(later)
+        e2=envelope(raw2,generation=2,previous=first["receipt"],at=later)
+        e2["source_commit"]="b"*40
+        e2["producer_uid"]=1001
+        reseal(e2)
+        second=mod.inspect_handoff(e2,raw2,fake,first["receipt"],now=later)
+        self.assertEqual(second["status"],
+                         "STRUCTURAL_SEQUENCE_OK_BUT_UNAUTHENTICATED")
+        self.assertFalse(second["independent_anchor_authenticated"])
+        self.assertFalse(second["deployment_authorized"])
+
+    def test_36_unknown_previous_receipt_hash_rejected(self):
+        prev=self.runcheck()["receipt"]
+        later=NOW+timedelta(seconds=30)
+        raw=packet(later)
+        e=envelope(raw,generation=2,previous=prev,at=later)
+        prev=dict(prev)
+        prev["receipt_sha256"]="f"*64
+        self.hold("CHAIN_LINK_MISMATCH",e=e,data=raw,prev=prev,now=later)
+
+    def test_37_envelope_packet_time_diverges(self):
+        e=deepcopy(self.e)
+        e["evaluated_at"]=(NOW+timedelta(seconds=1)).isoformat()
+        reseal(e)
+        self.hold("ENVELOPE_PACKET_TIMESTAMP_MISMATCH",e=e)
 
     def test_34_no_exec_or_io_paths_in_module(self):
         code=Path(mod.__file__).read_text()
