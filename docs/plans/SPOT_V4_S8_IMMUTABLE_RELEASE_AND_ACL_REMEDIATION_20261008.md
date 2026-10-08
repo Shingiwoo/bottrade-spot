@@ -145,3 +145,44 @@ NEXT_SAFE_SESSION=S8R-4J_CODE_ROOT_RESOLUTION_CONTRACT_RESEARCH
 ```
 
 **Do not proceed to S8R-5.** PR #988 remains DRAFT; root-code trust boundary, exact-source cutover, natural Sonar actionable request/Generation and order-path security remain independent blockers.
+
+
+## 6. S8R-4J — Pure code/data path contract (2026-10-08)
+
+**Source (branch PR #988, not active):** `scripts/spot_v4_s8_code_root_paths_v1.py` created at commit `45144c572f1a16d6eabcb32f313e33c3189acbdc`; isolated tests `tests/test_spot_v4_s8_code_root_paths_v1.py` at `00cb04552bda1b7421ed59db7c8da4aefdd7cd57`. The module is **not imported/wired** by Unified BS, Signal Dev or any root service.
+
+### Contract design
+
+- `plan(exact_git_sha, trusted_code_root, mutable_state_root, release_base)` accepts **40 lowercase hexadecimal characters only** and requires `trusted_code_root = release_base / exact_sha / "app"`. Release and mutable roots must be absolute, lexically separated; candidate source root rejects existing symlink ancestors.
+- `lookup(candidate, "code", "scripts/worker.py")` or `lookup(candidate, "code", "screener_v33/client.py")`: code is constrained to these namespaces and Python/shell/shared-object extensions, with traversal/escaping/symlink checks. No fallback to the old mutable runtime app.
+- `lookup(candidate, "state", "research/latest.json")` (also `state/`, `logs/`): data is resolved under its separately named mutable runtime root. This lookup is **not** an executable/import namespace.
+- The contract always reports `ready=False` and has **no** `deploy`, `run`, `import`, `chown`, `chmod`, `systemctl`, Telegram or exchange I/O. This is a **candidate path policy**, not ACL attestation or actual release installation.
+- Preserves existing research/READY/state/log destinations. Does **not** modify strategy thresholds, Signal Dev sidecar scheduling, #865/#916 quality logic or BE exchange execution ownership.
+
+**Validation performed on SentinelX as uid 994:** exact GitHub file blobs copied only into a temporary Python virtual environment, genuine isolated `pytest` against the new contract suite plus S8R-4I path auditor suite: **19 passed / 0 failed** at `2026-10-08T07:07:34Z`. The source and tests were the branch Git blobs; no real release root or state directory was created, no host packages installed, no root access invoked.
+
+**Critical limitations, do not assert migration readiness:**
+
+1. The candidate plan performs lexical path isolation and checks executable lookup symlink traversal. It is **not** proof of immutable root ownership, effective ACL, default inherited ACL, group write, ancestor rename, dynamically resolved import origins, trust of the Python interpreter/venv/site-packages or absence of a state symlink alias. Treat all separately as **NOT_ATTESTED**.
+2. `Signal Dev` still prepends hardcoded legacy `APP_ROOT` in merged #942 source. `Fresh Rotation` still pins mutable old scanner/client and old interpreter. The new API is **not wired** into those call sites. A `/opt` systemd ExecStart change alone remains unsafe.
+3. Inherited Python execution environment (`PYTHONPATH`, `PYTHONHOME`, `.pth`, user site-packages), shell-sourced env, external Micro Sonar worktree, and dynamic subprocess interpreter/runner provenance remain **NOT_ATTESTED**. Future review must sanitize/attest them before invoking child processes.
+4. GitHub attempted follow-up code hardening was blocked by connector safety checks and **was not committed**. Do not claim extra symlink alias protection or sanitized child environment helper exists in this Git artifact.
+
+**Next safe session (S8R-4K) proposal:** design and test a **pure negative migration fixture** that rewrites/overrides only selected hotpath resolution in a disposable Git archive; verify the old mutable module origin is never selected, including interpreter/runtime-env contamination. Require independent root code ACL verification, exact source manifest and rollback planning before any approved production integration. S8R-5 **still forbidden**.
+
+```text
+S8R4J_SCOPE=GIT_ONLY_PATH_CONTRACT_AND_SANDBOX
+CODE_ROOT_CONTRACT_COMMITTED=YES
+EXACT_SHA_REQUIRED=YES
+CODE_STATE_NAMESPACES_SEPARATE=YES
+ACTIVE_ENTRYPOINT_WIRING=NO
+ACTUAL_RELEASE_INSTALLED=NO
+CODE_ACL_ATTESTED=NO
+TRANSITIVE_IMPORT_PROVENANCE=NOT_ATTESTED
+PYTHON_CHILD_ENV_PROVENANCE=NOT_ATTESTED
+NATURAL_ACTIONABLE_GENERATION=NOT_PROVEN
+REAL_PYTEST_NEW_AND_PRIOR=19_PASS_0_FAIL
+DEPLOY=NO
+CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4K_ISOLATED_HOTPATH_ORIGIN_NEGATIVE_FIXTURES
+```
