@@ -684,3 +684,8 @@ PRODUCTION_CHANGE=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4X_SEPARATE_IDENTITY_TEST_ONLY_PERMISSION_PROOF_DESIGN
 ```
+
+
+## 22. S8R-4X — Nonroot second-UID test feasibility (2026-10-08)
+
+**STOP at safe boundary.** Continued S8R-4W plan within 20-minute session: nonroot SentinelX UID994 probe of user-namespace capability, no source/runtime/ACL/systemd changes. `unshare --user --map-root-user id -u` denied by kernel with `Operation not permitted`, despite `unprivileged_userns_clone=1`; no UID994 subordinate UID/GID allocation and missing `newuidmap/newgidmap`. **Not an actual two-principal write-denial test.** Distinct UID test requires a separately reviewed and operator-executed root test-only disposable fixture; avoid any live permission remediation until trust decisions reviewed. Safe acceptance steps and abort criteria recorded in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` (S8R-4X). Prior 30/30 fixture PASS from S8R-4W is NOT a new test result. PR #988 DRAFT and S8R-5 BLOCKED_NO_DEPLOY. Roll forward only with explicit root-executed sandbox proof; keep rolling Library handoff compact.
