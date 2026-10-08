@@ -15,12 +15,13 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import clamp, percentile_map
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "1.7.0"
 RS_SOURCE_MAX_AGE_SECONDS = 900.0
 STRUCTURE_SOURCE_MAX_AGE_SECONDS = 900.0
 ROOM_SOURCE_MAX_AGE_SECONDS = 900.0
 BASE_SOURCE_MAX_AGE_SECONDS = 900.0
 OI_SOURCE_MAX_AGE_SECONDS = 900.0
+FLOW_SOURCE_MAX_AGE_SECONDS = 900.0
 RS_SEMANTICS = "COIN_RETURN_MINUS_BTC_RETURN_1H_PCT_POINTS"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
@@ -251,16 +252,14 @@ def _flow_present_factor(
     return max(values)
 
 
-def _buy_flow_raw(sonar: Mapping[str, Any], precursor: Mapping[str, Any]) -> float | None:
-    flags = {str(x).upper() for x in (sonar.get("evidence_flags") or [])}
-    immediate = _map(precursor.get("immediate_flow"))
-    ratio = _num(immediate.get("taker_buy_sell_ratio"))
-    if ratio is not None:
-        # ratio 1.0 is neutral; clip a useful research range 0..2 to 0..100.
-        return clamp(ratio / 2.0, 0.0, 1.0) * 100.0
-    if "TAKER_BUY_DOMINANT" in flags:
-        return 75.0
-    return None
+def _persistent_buy_flow_score(flow: Mapping[str, Any]) -> float | None:
+    latest = _num(flow.get("taker_ratio_latest"))
+    status = str(flow.get("taker_sequence_status") or "").upper()
+    if latest is None or status != "COMPLETE":
+        return None
+    if str(flow.get("buy_flow_state") or "").upper() != "PERSISTENT_BUY":
+        return 0.0
+    return clamp(latest / 2.0, 0.0, 1.0) * 100.0
 
 
 def _structure_source_row(
@@ -306,6 +305,33 @@ def _structure_source_row(
         base["trigger_accepted"] = False
     else:
         base["trigger_accepted"] = None
+    return base
+
+
+def _flow_source_row(
+    row: Mapping[str, Any] | None,
+    *,
+    now: datetime,
+) -> dict[str, Any]:
+    base = {"status": "MISSING", "age_seconds": None, "row": {}}
+    if not row:
+        return base
+    observed_at = _dt(row.get("source_observed_at"))
+    if observed_at is None:
+        base["status"] = "TIMESTAMP_INVALID"
+        return base
+    if observed_at > now:
+        base["status"] = "FUTURE_REJECTED"
+        return base
+    age = max(0.0, (now - observed_at).total_seconds())
+    base["age_seconds"] = age
+    if age > FLOW_SOURCE_MAX_AGE_SECONDS:
+        base["status"] = "STALE_REJECTED"
+        return base
+    status = str(row.get("source_status") or "MISSING").upper()
+    base["status"] = status
+    if status in {"AVAILABLE", "PARTIAL", "UNAVAILABLE_FUTURES"}:
+        base["row"] = dict(row)
     return base
 
 
@@ -482,6 +508,7 @@ def build_live_context(
     room_adapter: Mapping[str, Any] | None = None,
     base_adapter: Mapping[str, Any] | None = None,
     oi_adapter: Mapping[str, Any] | None = None,
+    flow_adapter: Mapping[str, Any] | None = None,
     evaluated_at: datetime | None = None,
 ) -> dict[str, Any]:
     now = (evaluated_at or datetime.now(UTC)).astimezone(UTC)
@@ -501,6 +528,9 @@ def build_live_context(
     oi_payload = oi_adapter or {}
     oi_adapter_active = bool(oi_payload.get("model"))
     oi_idx = _index(oi_payload)
+    flow_payload = flow_adapter or {}
+    flow_adapter_active = bool(flow_payload.get("model"))
+    flow_idx = _index(flow_payload)
     rs_sources = _index_rs_sources(market_context, now=now)
     symbols = sorted(
         set(sonar_idx)
@@ -511,6 +541,7 @@ def build_live_context(
         | set(room_idx)
         | set(base_idx)
         | set(oi_idx)
+        | set(flow_idx)
     )
 
     rank_raw = {}
@@ -519,6 +550,10 @@ def build_live_context(
     persistence_raw = {}
     oi_sources = {
         symbol: _oi_source_row(oi_idx.get(symbol), now=now)
+        for symbol in symbols
+    }
+    flow_sources = {
+        symbol: _flow_source_row(flow_idx.get(symbol), now=now)
         for symbol in symbols
     }
     reservoir_raw = {}
@@ -566,7 +601,9 @@ def build_live_context(
         base_row = _map(base_source.get("row"))
         oi_source = oi_sources.get(symbol) or _oi_source_row(None, now=now)
         oi_row = _map(oi_source.get("row"))
-        buy_score = _buy_flow_raw(sonar, precursor)
+        flow_source = flow_sources.get(symbol) or _flow_source_row(None, now=now)
+        flow_row = _map(flow_source.get("row"))
+        buy_score = _persistent_buy_flow_score(flow_row)
         rs_source = rs_sources.get(symbol) or _rs_source_row(
             None,
             source_model=market_context.get("model"),
@@ -591,6 +628,20 @@ def build_live_context(
             "oi_impulse_score": oi_impulse_score.get(symbol),
             "oi_impulse_raw": oi_row.get("oi_impulse_raw"),
             "immediate_buy_flow_score": buy_score,
+            "flow_evidence": dict(flow_row),
+            "flow_source_status": flow_source.get("status"),
+            "flow_source_age_seconds": flow_source.get("age_seconds"),
+            "taker_ratio_latest": flow_row.get("taker_ratio_latest"),
+            "taker_ratio_previous": flow_row.get("taker_ratio_previous"),
+            "taker_ratio_persistence": flow_row.get("taker_ratio_persistence"),
+            "taker_sequence_status": flow_row.get("taker_sequence_status"),
+            "buy_flow_state": flow_row.get("buy_flow_state"),
+            "persistent_buy_confirmed": flow_row.get("persistent_buy_confirmed"),
+            "funding_rate_pct": flow_row.get("funding_rate_pct"),
+            "funding_context": flow_row.get("funding_context"),
+            "global_long_short_ratio": flow_row.get("global_long_short_ratio"),
+            "top_account_long_short_ratio": flow_row.get("top_account_long_short_ratio"),
+            "top_position_long_short_ratio": flow_row.get("top_position_long_short_ratio"),
             "structure_trigger_score": structure_score,
             "price_persistence_score": persistence_score.get(symbol),
             "oi_reservoir_score": reservoir_score.get(symbol),
@@ -673,6 +724,16 @@ def build_live_context(
                 "oi_reservoir_semantics": "WEIGHTED_OI_1H_8H_24H_SINCE_BASE_AVAILABLE_COMPONENTS",
                 "oi_impulse_semantics": "OI_DELTA_1H_ONLY",
                 "oi_reservoir_equals_oi_impulse": False,
+                "flow_adapter_model": flow_payload.get("model"),
+                "flow_adapter_schema_version": flow_payload.get("schema_version"),
+                "flow_adapter_source_model": flow_payload.get("source_model"),
+                "flow_adapter_source_schema_version": flow_payload.get("source_schema_version"),
+                "flow_adapter_source_observed_at": flow_payload.get("source_observed_at"),
+                "flow_source_status": flow_source.get("status"),
+                "flow_source_age_seconds": flow_source.get("age_seconds"),
+                "flow_source_max_age_seconds": FLOW_SOURCE_MAX_AGE_SECONDS,
+                "single_taker_print_is_confirmation": False,
+                "taker_persistence_semantics": "TWO_CONSECUTIVE_1H_TAKER_RATIOS_ABOVE_ONE",
                 "rs_source_model": rs_source.get("source_model"),
                 "rs_source_schema_version": rs_source.get("source_schema_version"),
                 "rs_source_status": rs_source.get("status"),
@@ -705,6 +766,7 @@ def build_live_context(
             "room_adapter": room_payload.get("model"),
             "base_adapter": base_payload.get("model"),
             "oi_adapter": oi_payload.get("model"),
+            "flow_adapter": flow_payload.get("model"),
         },
         "symbol_count": len(rows),
         "rs_projection_fields": [
@@ -716,6 +778,15 @@ def build_live_context(
             "rs_1h_slope",
             "rs_4h_slope",
         ],
+        "flow_source_counts": {
+            status: sum(
+                1 for row in rows.values()
+                if str(row.get("flow_source_status") or "MISSING") == status
+            )
+            for status in sorted(
+                {str(row.get("flow_source_status") or "MISSING") for row in rows.values()}
+            )
+        },
         "oi_source_counts": {
             status: sum(
                 1
@@ -757,6 +828,9 @@ def build_live_context(
         "major_mover_base_used_for_scoring": False,
         "oi_adapter_used_for_scoring": oi_adapter_active,
         "major_mover_precursor_oi_used_for_scoring": False,
+        "flow_adapter_used_for_scoring": flow_adapter_active,
+        "major_mover_precursor_taker_used_for_scoring": False,
+        "unified_sonar_taker_fallback_used_for_scoring": False,
         "entry_decision_used_for_scoring": False,
         "rows": rows,
     }

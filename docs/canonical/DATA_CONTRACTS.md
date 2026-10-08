@@ -3435,3 +3435,61 @@ invalid timestamp, future and stale sources remain null.
 
 The active C2 path has no fallback to Major-Mover Precursor reservoir_flow,
 which prevents duplicate OI source ownership.
+
+## 2026-10-08 — Capital Rotation C3 flow persistence
+
+Schemas:
+
+~~~text
+SPOT_V4_MAJOR_MOVER_CONTEXT_V1       1.1.0 -> 1.2.0
+SPOT_V4_CAPITAL_ROTATION_FLOW_ADAPTER_V1@1.0.0
+SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1 1.6.0 -> 1.7.0
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1  1.3.0 unchanged
+~~~
+
+Flow adapter contract:
+
+~~~text
+taker_ratio_latest
+taker_ratio_previous
+taker_ratio_persistence
+taker_sequence_status
+buy_flow_state
+persistent_buy_confirmed
+
+funding_rate_pct
+funding_context
+
+global_long_short_ratio
+global_long_short_ratio_previous
+global_long_short_ratio_delta
+
+top_account_long_short_ratio
+top_account_long_short_ratio_previous
+top_account_long_short_ratio_delta
+
+top_position_long_short_ratio
+top_position_long_short_ratio_previous
+top_position_long_short_ratio_delta
+~~~
+
+Persistent buy confirmation requires two consecutive valid 1H taker ratios above
+1.0. A single latest buy-dominant print is not confirmation.
+
+Source states:
+
+~~~text
+AVAILABLE
+PARTIAL
+UNAVAILABLE_FUTURES
+MISSING
+TIMESTAMP_INVALID
+FUTURE_REJECTED
+STALE_REJECTED
+~~~
+
+Capital Rotation immediate_buy_flow_score has one source owner in C3: the flow
+adapter. Major-Mover Precursor and Unified Sonar are not score fallbacks.
+
+Funding and long/short ratios are context-only in C3 and cannot write READY,
+PAPER, Telegram, BE or live orders.

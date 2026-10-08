@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 MODEL = "SPOT_V4_MAJOR_MOVER_CONTEXT_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
@@ -132,14 +132,91 @@ def _ratio(rows: Any) -> dict[str, Any]:
     if not isinstance(rows,list) or not rows or not isinstance(rows[-1],Mapping):
         return {"status":"UNAVAILABLE"}
     raw=rows[-1]
+    previous=rows[-2] if len(rows)>=2 and isinstance(rows[-2],Mapping) else {}
+    latest_ratio=_float(raw.get("longShortRatio"))
+    previous_ratio=_float(previous.get("longShortRatio"))
     long_account=_float(raw.get("longAccount"))
     short_account=_float(raw.get("shortAccount"))
     return {
         "status":"COMPLETE",
         "timestamp":raw.get("timestamp"),
-        "long_short_ratio":_float(raw.get("longShortRatio")),
+        "previous_timestamp":previous.get("timestamp"),
+        "sample_count":sum(
+            1 for item in rows[-2:]
+            if isinstance(item,Mapping) and _float(item.get("longShortRatio")) is not None
+        ),
+        "long_short_ratio":latest_ratio,
+        "previous_long_short_ratio":previous_ratio,
+        "ratio_delta":(
+            None
+            if latest_ratio is None or previous_ratio is None
+            else latest_ratio-previous_ratio
+        ),
         "long_pct": None if long_account is None else long_account*100.0,
         "short_pct": None if short_account is None else short_account*100.0,
+    }
+
+
+def _taker_summary(rows: Any) -> dict[str, Any]:
+    if not isinstance(rows,list) or not rows:
+        return {
+            "status":"UNAVAILABLE",
+            "sample_count":0,
+            "latest_ratio":None,
+            "previous_ratio":None,
+            "persistence":None,
+            "state":"UNAVAILABLE",
+        }
+    parsed=[]
+    for raw in rows[-2:]:
+        if not isinstance(raw,Mapping):
+            continue
+        ratio=_float(raw.get("buySellRatio"))
+        if ratio is None:
+            continue
+        parsed.append({
+            "ratio":ratio,
+            "timestamp":raw.get("timestamp"),
+            "buy_volume":_float(raw.get("buyVol")),
+            "sell_volume":_float(raw.get("sellVol")),
+        })
+    if not parsed:
+        return {
+            "status":"UNAVAILABLE",
+            "sample_count":0,
+            "latest_ratio":None,
+            "previous_ratio":None,
+            "persistence":None,
+            "state":"UNAVAILABLE",
+        }
+    latest=parsed[-1]
+    previous=parsed[-2] if len(parsed)>=2 else {}
+    sample_count=len(parsed)
+    buy_count=sum(1 for item in parsed if item["ratio"]>1.0)
+    persistence=buy_count/sample_count if sample_count>=2 else None
+    if sample_count>=2 and all(item["ratio"]>1.0 for item in parsed):
+        state="PERSISTENT_BUY"
+    elif sample_count>=2 and all(item["ratio"]<1.0 for item in parsed):
+        state="PERSISTENT_SELL"
+    elif latest["ratio"]>1.0:
+        state="LATEST_BUY_UNCONFIRMED"
+    elif latest["ratio"]<1.0:
+        state="LATEST_SELL_UNCONFIRMED"
+    else:
+        state="NEUTRAL"
+    return {
+        "status":"COMPLETE" if sample_count>=2 else "PARTIAL",
+        "sample_count":sample_count,
+        "latest_ratio":latest["ratio"],
+        "previous_ratio":previous.get("ratio"),
+        "latest_timestamp":latest.get("timestamp"),
+        "previous_timestamp":previous.get("timestamp"),
+        "latest_buy_volume":latest.get("buy_volume"),
+        "latest_sell_volume":latest.get("sell_volume"),
+        "persistence":persistence,
+        "state":state,
+        "persistent_buy":state=="PERSISTENT_BUY",
+        "persistent_sell":state=="PERSISTENT_SELL",
     }
 
 
@@ -309,7 +386,7 @@ def _fetch_symbol(symbol:str) -> dict[str,Any]:
     taker=get("/futures/data/takerlongshortRatio",period="1h",limit=2) or []
     oi_s=_oi_summary(oi)
     g=_ratio(global_ls); a=_ratio(top_accounts); pos=_ratio(top_positions)
-    tak=_map(taker[-1]) if isinstance(taker,list) and taker else {}
+    tak=_taker_summary(taker)
     funding_rate=_float(premium.get("lastFundingRate"))
     available=bool(premium) and oi_s.get("status")=="COMPLETE"
     return {
@@ -327,13 +404,26 @@ def _fetch_symbol(symbol:str) -> dict[str,Any]:
             "global_long_pct":g.get("long_pct"),
             "global_short_pct":g.get("short_pct"),
             "global_long_short_ratio":g.get("long_short_ratio"),
+            "global_long_short_ratio_previous":g.get("previous_long_short_ratio"),
+            "global_long_short_ratio_delta":g.get("ratio_delta"),
             "top_account_long_pct":a.get("long_pct"),
             "top_account_short_pct":a.get("short_pct"),
             "top_account_long_short_ratio":a.get("long_short_ratio"),
+            "top_account_long_short_ratio_previous":a.get("previous_long_short_ratio"),
+            "top_account_long_short_ratio_delta":a.get("ratio_delta"),
             "top_position_long_pct":pos.get("long_pct"),
             "top_position_short_pct":pos.get("short_pct"),
             "top_position_long_short_ratio":pos.get("long_short_ratio"),
-            "taker_buy_sell_ratio":_float(tak.get("buySellRatio")),
+            "top_position_long_short_ratio_previous":pos.get("previous_long_short_ratio"),
+            "top_position_long_short_ratio_delta":pos.get("ratio_delta"),
+            "taker_buy_sell_ratio":tak.get("latest_ratio"),
+            "taker_buy_sell_ratio_previous":tak.get("previous_ratio"),
+            "taker_ratio_persistence":tak.get("persistence"),
+            "taker_sequence_state":tak.get("state"),
+            "taker_sequence_status":tak.get("status"),
+            "taker_sequence_sample_count":tak.get("sample_count"),
+            "taker_latest_timestamp":tak.get("latest_timestamp"),
+            "taker_previous_timestamp":tak.get("previous_timestamp"),
         },
         "errors":errors,
     }

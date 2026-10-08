@@ -94,3 +94,50 @@ takerlongshortRatio as IP weight 0 and premiumIndex as IP weight 1 when a
 symbol is supplied. Current docs also mark top-trader account/position ratio
 endpoints as requiring X-MBX-APIKEY. C1 does not change authentication handling;
 the bounded VPS dry-run completed all six symbols with zero fetch errors.
+
+## 2026-10-08 — C3 two-sample flow sequence preservation
+
+Schema:
+
+~~~text
+SPOT_V4_MAJOR_MOVER_CONTEXT_V1 1.1.0 -> 1.2.0
+~~~
+
+No endpoint or request count is added.
+
+Existing calls already use:
+
+~~~text
+globalLongShortAccountRatio period=1h limit=2
+topLongShortAccountRatio    period=1h limit=2
+topLongShortPositionRatio   period=1h limit=2
+takerlongshortRatio         period=1h limit=2
+~~~
+
+C3 now retains previous-sample information:
+
+~~~text
+global_long_short_ratio_previous
+global_long_short_ratio_delta
+
+top_account_long_short_ratio_previous
+top_account_long_short_ratio_delta
+
+top_position_long_short_ratio_previous
+top_position_long_short_ratio_delta
+
+taker_buy_sell_ratio_previous
+taker_ratio_persistence
+taker_sequence_state
+taker_sequence_status
+taker_sequence_sample_count
+taker_latest_timestamp
+taker_previous_timestamp
+~~~
+
+One taker print is explicitly not persistence.
+
+Official Binance USD-M market-data documentation was rechecked on 2026-10-08.
+The taker endpoint supports period=1h, default 30 / max 500, latest 30 days and
+IP weight 0. Current top-trader account and position ratio documentation marks
+X-MBX-APIKEY as required. C3 does not alter authentication or endpoint usage.

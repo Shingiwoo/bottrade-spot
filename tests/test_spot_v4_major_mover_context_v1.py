@@ -1,4 +1,5 @@
 import importlib.util
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -209,3 +210,73 @@ def test_overlap_keeps_one_symbol_and_records_both_sources():
         "MAJOR_MOVER_NATIVE_SONAR_MICRO",
     ]
     assert len(out["selected_symbols"]) == 6
+
+
+def test_taker_summary_requires_two_samples_for_persistence():
+    one = mod._taker_summary([
+        {
+            "buySellRatio": "1.20",
+            "buyVol": "120",
+            "sellVol": "100",
+            "timestamp": 1,
+        }
+    ])
+    assert one["status"] == "PARTIAL"
+    assert one["state"] == "LATEST_BUY_UNCONFIRMED"
+    assert one["persistence"] is None
+
+    two = mod._taker_summary([
+        {
+            "buySellRatio": "1.10",
+            "buyVol": "110",
+            "sellVol": "100",
+            "timestamp": 1,
+        },
+        {
+            "buySellRatio": "1.20",
+            "buyVol": "120",
+            "sellVol": "100",
+            "timestamp": 2,
+        },
+    ])
+    assert two["status"] == "COMPLETE"
+    assert two["sample_count"] == 2
+    assert two["latest_ratio"] == 1.2
+    assert two["previous_ratio"] == 1.1
+    assert two["persistence"] == 1.0
+    assert two["state"] == "PERSISTENT_BUY"
+    assert two["persistent_buy"] is True
+
+
+def test_taker_summary_mixed_sequence_is_not_persistent_confirmation():
+    out = mod._taker_summary([
+        {"buySellRatio": "0.90", "timestamp": 1},
+        {"buySellRatio": "1.20", "timestamp": 2},
+    ])
+
+    assert out["status"] == "COMPLETE"
+    assert out["persistence"] == 0.5
+    assert out["state"] == "LATEST_BUY_UNCONFIRMED"
+    assert out["persistent_buy"] is False
+
+
+def test_ratio_preserves_previous_and_delta_without_extra_fetch():
+    out = mod._ratio([
+        {
+            "timestamp": 1,
+            "longShortRatio": "1.20",
+            "longAccount": "0.55",
+            "shortAccount": "0.45",
+        },
+        {
+            "timestamp": 2,
+            "longShortRatio": "1.35",
+            "longAccount": "0.57",
+            "shortAccount": "0.43",
+        },
+    ])
+
+    assert out["sample_count"] == 2
+    assert out["long_short_ratio"] == 1.35
+    assert out["previous_long_short_ratio"] == 1.2
+    assert out["ratio_delta"] == pytest.approx(0.15)
