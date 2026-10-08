@@ -250,3 +250,189 @@ LIVE_ORDER_CHANGE                    = NO
 NEXT                                 = rerun corrected validator cutover
 ~~~
 
+## Third cutover attempt — READY feed contract validator defect
+
+The third root cutover again passed all source/runtime safety gates and all four
+controlled natural cycles:
+
+~~~text
+CURRENT_MAIN_TARGET_COMPONENT_PARITY = 10/10 PASS
+STAGE_PARITY                         = 10/10 PASS
+SAFETY_BOUNDARY                      = PASS
+BACKUP                               = PASS
+PIPELINE_QUIESCED                    = PASS
+APP_OVERLAY                          = PASS
+RUNTIME_HASH_PARITY                  = 10/10 PASS
+NATURAL_UNIFIED_A                    = PASS
+NATURAL_SIGNAL_DEV_A                 = PASS
+NATURAL_UNIFIED_B                    = PASS
+NATURAL_SIGNAL_DEV_B                 = PASS
+~~~
+
+The validator then printed:
+
+~~~text
+REQUEST_MODEL       = SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1
+REQUEST_SCHEMA      = 1.0.0
+GENERATION_MODEL    = SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1
+GENERATION_SCHEMA   = 1.5.0
+ENTRY_POLICY_MODEL  = SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1
+ENTRY_POLICY_SCHEMA = 1.6.0
+QUALIFICATION_MODEL = SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1
+QUALIFICATION_SCHEMA= 1.11.0
+TARGET_EXIT_MODEL   = SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1
+TARGET_EXIT_SCHEMA  = 1.5.0
+READY_MODEL         = SPOT_V4_CANONICAL_READY_FEED_V1
+READY_SCHEMA        = 1.1.0
+SIGNAL_DEV_MODEL    = SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1
+SIGNAL_DEV_SCHEMA   = 1.6.0
+~~~
+
+The failed assertion expected the internal registry identity
+`SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.7.0` on the consumer feed.
+
+The actual consumer contract is intentionally:
+
+~~~text
+SPOT_V4_CANONICAL_READY_FEED_V1@1.1.0
+ready_owner    = SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+authority_mode = CANONICAL_ACTIVE
+live_order_change = false
+~~~
+
+This matches both `build_ready_feed()` and Signal Dev's own
+`validate_ready_feed()` contract.
+
+Auto-rollback again restored source parity 10/10 and both timers.
+
+## Natural coverage reconstruction after rollback
+
+A read-only replay using the exact PR #942 admission module against current
+READY/Sonar/FAST snapshots found one transient snapshot:
+
+~~~text
+active FAST READY denominator = 7
+decision covered              = 5
+decision missing              = 2
+coverage                      = 71.43%
+missing symbols               = EIGENUSDT, GTCUSDT
+~~~
+
+The existing pending-decision allocation then demonstrated the intended
+convergence behavior. EIGEN was inserted into the pending queue, selected by
+Sonar qualification, and received an exact same-episode decision:
+
+~~~text
+EIGENUSDT
+pending selected = YES
+decision         = WAIT_RETEST
+decision id      = SD-a1d98270d4679710e2ce
+episode          = FSI-4c80434b1a0c9cbc95e9
+~~~
+
+GTC left the active FAST Strength set before the next evaluation and therefore
+no longer belonged to the active coverage denominator.
+
+A later read-only exact-#942 replay returned:
+
+~~~text
+active denominator = 0
+covered            = 0
+missing            = 0
+~~~
+
+This proves the pending-decision mechanism can converge, but also exposed a
+problem in the controlled cutover sequencing: Signal Dev refreshes
+Micro/Fast/Sonar sidecars after the primary PAPER gate. Running a long Unified
+cycle between refresh and the next PAPER gate can make the 120-second Sonar
+snapshot stale again.
+
+## Corrected controlled acceptance sequencing
+
+The cutover script now uses:
+
+~~~text
+Unified A
+-> Signal Dev A with Telegram disabled
+   - gate current state
+   - refresh Micro/Fast/Sonar
+   - build request-only bridge
+-> Unified B
+   - consume exact Generation request
+-> Signal Dev convergence loop (max 3)
+   - Telegram disabled
+   - pending FAST READY -> Sonar priority
+   - immediate next gate sees refreshed decision
+   - require active_decision_missing = 0
+-> post-cutover acceptance
+~~~
+
+The convergence loop does not relax any Sonar/FAST gate. It only allows the
+existing bounded pending-decision queue to perform its designed current-state
+refresh.
+
+Additional fail-closed acceptance:
+
+~~~text
+active_decision_missing = 0
+if active_coverage_denominator > 0:
+    active_decision_covered == active_coverage_denominator
+if generation_requests_ready > 0:
+    sonar_generation_requests_consumed > 0
+~~~
+
+## Rollback / Telegram hardening
+
+The next cutover also changes controlled PAPER acceptance to
+`--telegram-mode disabled`.
+
+Before overlay it snapshots the complete non-event Signal Dev mutable state.
+On rollback that state is restored in addition to source and canonical phase
+snapshots.
+
+During controlled acceptance:
+
+~~~text
+Telegram messages hash before == Telegram messages hash after
+~~~
+
+The failed third cutover was audited:
+
+~~~text
+telegram/messages.json mtime = unchanged from 2026-10-07
+admission.jsonl mtime         = unchanged from 2026-10-06
+new Telegram delivery         = 0 observed
+new admission event           = 0 observed
+~~~
+
+Append-only FAST gate telemetry from failed attempts is retained deliberately
+as an audit trail. One existing PAPER observation row was naturally updated;
+no new PAPER admission was created.
+
+## Corrected cutover artifact
+
+~~~text
+script =
+/mnt/spot/ext/tmp/spot_v4_sonar_bridge_s8_cutover_0e964f82.sh
+
+bash syntax             = PASS
+acceptance pycompile    = PASS
+script sha256           = f2fd002640efb97d1dc95159522ebb58b97fd2187c4bae68ce206b0129dd0155
+controlled Telegram     = disabled
+coverage convergence    = bounded max 3 cycles
+runtime deployment      = NO
+live order change       = NO
+~~~
+
+### Updated stop point
+
+Do not rerun the old command using an earlier script hash.
+
+The next root attempt must use the script hash above and is allowed only while:
+
+~~~text
+PR #942 merge SHA is ancestor of current main
+AND
+all 10 target blobs remain identical to the reviewed merge SHA
+~~~
+
