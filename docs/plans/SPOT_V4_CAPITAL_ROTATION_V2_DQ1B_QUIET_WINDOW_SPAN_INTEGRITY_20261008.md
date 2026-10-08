@@ -99,3 +99,8 @@ unaltered global control receipts. T10 390-cohort coverage and
 E4/E5B runtime cutover remain later separate tasks.
 
 Rollback source: revert this PR; no production service/data rollback.
+
+
+## Single-symbol bounded operator alternative (2026-10-08)
+
+Full H14 read-only evidence showed 30/31 load1 samples >1.5 across three Unified BS timer transitions, hence no proven quiet window for the 10-minute four-symbol batch. A separate source-only proposal `scripts/spot_v4_capital_rotation_dq1b_one_symbol_microbatch_20261008.sh` uses the **same unchanged 1.5 DQ1B fail-closed resource guard**, adds an idle-healthy Unified BS timer slice check, and bounds one authorized symbol to 60 seconds under CPU/IO low priority. This is **not an automatic bypass or approval**, may fail to find any qualifying window, and is not executed by the Git PR. Details: `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_ONE_SYMBOL_MICROBATCH_20261008.md`. No archive writes or runtime changes during preparation.
