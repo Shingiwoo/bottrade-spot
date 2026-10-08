@@ -2896,3 +2896,90 @@ The remaining HYPER_ARMED rows all satisfy both requirements.
 D3 changes state quality, not score calculation. Rotation Potential, Ignition
 Now, final priority, component weights and numeric score thresholds are
 unchanged.
+
+### E1 sector breadth 1H / 4H
+
+E1 extends the existing sector map rather than creating a new sector engine.
+
+Source:
+
+~~~text
+Global Taxonomy V2 T10 PRIMARY membership
++
+SPOT_V4_UNIFIED_MARKET_CONTEXT_V1
+  coin_context.ret_1h_pct
+  coin_context.ret_4h_pct
+~~~
+
+Only causal market-context rows are accepted:
+
+~~~text
+causal_boundary_verified = true
+future_source_read        = false
+~~~
+
+For each sector E1 adds:
+
+~~~text
+breadth_positive_1h
+breadth_positive_4h
+sector_median_return_1h
+sector_median_return_4h
+
+observed_member_count_1h
+observed_member_count_4h
+short_horizon_coverage_1h
+short_horizon_coverage_4h
+~~~
+
+Breadth semantics:
+
+~~~text
+breadth_positive_1h
+= percent of observed 1H members with return_1h > 0
+
+breadth_positive_4h
+= percent of observed 4H members with return_4h > 0
+~~~
+
+Missing members are not converted to zero.
+
+E1 explicitly emits:
+
+~~~text
+short_horizon_used_for_sector_strength = false
+~~~
+
+because current Unified Market Context is a bounded causal cohort rather than a
+full 390-symbol short-horizon universe.
+
+Frozen E1 evidence:
+
+~~~text
+sectors                     = 20
+sectors with 1H evidence    = 17
+sectors with 4H evidence    = 17
+observed 1H member rows     = 70
+observed 4H member rows     = 70
+median sector coverage 1H   = 0.16
+median sector coverage 4H   = 0.16
+~~~
+
+Examples from the frozen cohort:
+
+~~~text
+STORAGE
+  observed 2 / 4
+  breadth_positive_1h = 100%
+  breadth_positive_4h = 100%
+
+DEFI
+  observed 8 / 31
+  breadth_positive_1h = 87.5%
+  breadth_positive_4h = 75%
+~~~
+
+Because coverage is still partial, these values are evidence/telemetry only.
+E2 adds 24H/7D breadth, E3 adds excess vs BTC, and E5 handles sector-size /
+small-N confidence before multi-horizon breadth can affect canonical sector
+strength.

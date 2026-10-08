@@ -1,3 +1,16 @@
+## 2026-10-08 — Capital Rotation V2 E1 sector breadth 1H / 4H
+
+- Capital Rotation Sector Map advances 1.0.0 -> 1.1.0; Capital Rotation Shadow advances 1.3.0 -> 1.4.0.
+- Added breadth_positive_1h, breadth_positive_4h, sector_median_return_1h, and sector_median_return_4h.
+- Reused existing SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 causal closed-candle coin returns; no sector engine or market-data collector was added.
+- Only causal_boundary_verified rows with future_source_read=false are eligible; duplicate symbols prefer the latest observed row.
+- Missing short-horizon members remain missing, not zero. Each sector exposes observed_member_count_1h/4h and short_horizon_coverage_1h/4h.
+- Short-horizon breadth is observability-only in E1: short_horizon_used_for_sector_strength=false, so existing 30D sector_strength_score and all D1-D3 state gates remain unchanged.
+- Frozen same-input result: 20 sectors, 17 with 1H/4H evidence, 70 observed 1H members, 70 observed 4H members, median per-sector coverage 0.16.
+- Frozen D3 -> E1 state counts and downstream counts are identical.
+- Broad relevant regression: 186 PASS / 1 SKIP.
+- No Binance request/auth/order change and no production runtime mutation.
+
 ## 2026-10-08 — Capital Rotation V2 D3 HYPER_ARMED evidence gate
 
 - Capital Rotation Scoring advances 1.5.0 -> 1.6.0; Capital Rotation Shadow advances 1.2.0 -> 1.3.0.
