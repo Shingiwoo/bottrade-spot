@@ -8,6 +8,7 @@ from screener_v33.spot_v4.current_macro_context_v1 import (
     build_current_macro_context_from_state_root,
 )
 from screener_v33.spot_v4.macro_baseline_v1 import prepare_baseline
+from screener_v33.spot_v4.macro_revision_v1 import prepare_revision
 
 AS_OF=datetime(2026,10,9,13,30,tzinfo=UTC)
 
@@ -97,3 +98,45 @@ def test_state_root_selects_latest_causal_not_future(tmp_path: Path):
     c=build_current_macro_context_from_state_root(root,as_of=AS_OF)
     assert c["event_state_id"]=="MES-1"
     assert c["reaction_snapshot_id"]=="MRS-1"
+
+
+def revision_calendar_overlay():
+    b=baseline()
+    row={
+      "schema":"SPOT_V4_MACRO_REVISION_V1","schema_version":"1.0.0","revision_id":"MW-M4-R1",
+      "baseline_id":"MW-M4","week_id":"2026-10-05/2026-10-11","revision_number":1,
+      "parent_revision_id":None,"parent_content_hash":b["content_hash"],
+      "generated_at":"2026-10-09T13:00:00+00:00","generated_at_wib":"2026-10-09T20:00:00+07:00",
+      "sop_version":"SOP_WEEKLY_MACRO_BTC_V1_1","path_status":"MINOR_REVISE",
+      "reforecast_required":False,"rebase_reason":None,
+      "reasoning_summary":"Add verified future calendar after frozen baseline.",
+      "reasoning_provenance":{"operator":"test","reasoning_mode":"TEST","created_from":"M4_FIXTURE"},
+      "source_macro_context_id":"CMC-SOURCE","source_macro_context_as_of":"2026-10-09T12:59:00+00:00",
+      "source_event_state_id":None,"source_reaction_snapshot_id":None,
+      "btc_path_state":"PULLBACK_NEAR_REBASE",
+      "scheduled_events":[{
+        "event_id":"EV-OVERLAY","event_name":"Overlay Future Event","event_category":"LABOR",
+        "importance":"HIGH","source_schedule":"CAL-2","scheduled_at_utc":"2026-10-09T14:30:00+00:00",
+        "release_time_wib":"2026-10-09T21:30:00+07:00","verification_status":"VERIFIED",
+        "previous_original":None,"previous_revised":None,"consensus":None
+      }],
+      "authority":{"decision_authority":"NONE","ready_effect":"NONE","execution_effect":"NONE"},
+    }
+    prepared=prepare_revision(row,baseline=b)
+    prepared["activated_at"]="2026-10-09T13:01:00+00:00"
+    return prepared
+
+
+def test_revision_calendar_overlay_supplies_next_event_without_mutating_baseline():
+    b=baseline()
+    c=build_current_macro_context(
+      baseline=b,
+      as_of=AS_OF,
+      active_revision=revision_calendar_overlay(),
+    )
+    assert b["scheduled_events"][0]["event_id"]=="EV-FUTURE"
+    assert c["active_revision_id"]=="MW-M4-R1"
+    assert c["btc_path_state"]=="PULLBACK_NEAR_REBASE"
+    assert c["next_event_id"]=="EV-OVERLAY"
+    assert c["next_event_name"]=="Overlay Future Event"
+    assert c["next_event_at_wib"]=="2026-10-09T21:30:00+07:00"
