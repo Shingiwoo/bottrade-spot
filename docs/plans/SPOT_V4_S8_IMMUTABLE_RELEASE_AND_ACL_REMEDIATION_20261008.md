@@ -406,3 +406,37 @@ INTERPRETER_DEPENDENCY_IMMUTABILITY=NOT_ATTESTED
 S8_SHADOW_DEPLOY=NO
 S8R5_CUTOVER=BLOCKED
 ```
+
+
+## 11. S8R-4N Plan 2 — Micro Sonar output/writer trust boundary (2026-10-08)
+
+**Scope:** Source-backed nonroot read-only forensic plus Git-only audit code; production remains unchanged, PR #988 remains DRAFT. This checkpoint builds on Section 10's SHA/UID provenance failure. No root ACL mutation, service restart, LIVE/PAPER/Telegram/exchange action, source overlay, or S8 shadow activation.
+
+**Exact observed Signal Dev subprocess call:** `scripts/spot_v4_canonical_signal_dev_paper_v1.py` runs the external observer with `[sys.executable, str(MICRO_SONAR_RUNNER)]`, `cwd=MICRO_SONAR_RUNTIME`, `PYTHONPATH=MICRO_SONAR_RUNTIME`, and a 15-second timeout. Candidate opt-in `_S8_TRUSTED_ROOT` already skips the external Micro Sonar with `SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED`; normal legacy behavior is preserved. This is only a candidate guard, not proof of an isolated release.
+
+**Independent observer read:** pinned external runner imports `screener_v33.spot_v4.micro_sonar_observer_v1`; `build_live_snapshot` calls the Spot public Binance client for ticker/rolling market data. Its wrapper writes exactly `latest.json` and `state.json` under `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1` using `path.parent.mkdir()`, `temp.write_text()`, and `os.replace(temp,path)`. Source states `DECISION_AUTHORITY=NONE`, `EXECUTION_EFFECT=NONE`, but those labels are not proof of transitive order impossibility or safe root execution.
+
+**Live metadata from nonroot SentinelX UID994:** output root is `sentinelx:sentinelx` mode `0775` with named/default `user:sentinelx:rwx` ACL; `state.json` and `latest.json` are `root:root` mode `0664`. Parent-directory replace/writer control is **independent of** owner of individual output files. No symlink was shown in the inspected `namei -l` path, but point-in-time path inspection is not a TOCTOU protection. Root writer on a nonroot-controlled output directory still needs fd-pinned/non-following atomic write design (or an unprivileged isolated observer with strictly validated data handoff), not blind recursive ownership changes.
+
+**Added to the PR #988 branch:** `scripts/spot_v4_s8_micro_sonar_io_boundary_readonly_v1.py` and `tests/test_spot_v4_s8_micro_sonar_io_boundary_readonly_v1.py`. Auditor uses static AST, metadata and current auditor-UID access only; does not import/execute external observer, call Binance, open `.env`, modify files, or clear any deployment gate. It detects unexpected/dynamic output root, unexpected output filenames, changed external module import, missing writer pattern, direct subprocess calls, output path symlinks, nonroot-writable output ancestors, and missing root. It always returns `BLOCKED_NO_DEPLOY`, `deployment_authorized=false` and CLI exit 4. Because imports and indirect behavior are not exhaustively resolved, a static PASS would still not authorize deploy.
+
+**Validation:** local isolated Python compile and genuine `pytest -q`: **9/9 PASS**. The VPS `/usr/bin/python3` lacks `pytest` (`No module named pytest`); rather than installing any package, the **exact two Git blob contents** were staged in automatically deleted `/tmp` and run as an isolated stdlib assertion harness: **9/9 PASS**, compile PASS. Executing only the read-only auditor as UID994 against the real source and metadata exited 4, with blockers `OUTPUT_ANCESTOR_AUDITOR_WRITABLE` and `ROOT_OUTPUT_WRITER_DIRFD_SAFETY_NOT_ATTESTED`. The tool-created temp workspace was cleaned up. These results are not a production acceptance test.
+
+**Next work:** independent interpreter, venv/site-packages, source subtree, `.pth` and all imported helper provenance under a root-controlled immutable code root; separately design bounded Micro Sonar nonroot reader/writer path, output schema/size/freshness constraints, and S8 rootless shadow packet. Root-only metadata attestation, when required, must be read-only and operator initiated. Preserve the old `S8_CUTOVER_BLOCKED` guard. No merge/cutover until reviewed immutable exact-SHA staging, permission/ACL and order-path proof, regression parity, and natural actionable Sonar → Generation → READY → PAPER evidence.
+
+```text
+SESSION_ID=S8R-4N_PLAN2
+GIT_ONLY_IO_AUDITOR=ADDED_TO_DRAFT_PR988
+GIT_ONLY_TESTS=9_PASS
+VPS_STDLIB_ASSERTIONS=9_PASS
+VPS_PYTEST=UNAVAILABLE_NOT_INSTALLED
+VPS_REAL_READONLY_AUDITOR_EXIT=4
+MICRO_SONAR_SOURCE_TRUST=FAIL_NONROOT_WRITABLE
+MICRO_SONAR_OUTPUT_ANCESTOR_TRUST=FAIL_NONROOT_WRITABLE
+MICRO_SONAR_ROOT_WRITER_DIRFD_SAFETY=NOT_ATTESTED
+ROOT_INTERPRETER_DEPENDENCY_TRUST=NOT_ATTESTED
+PRODUCTION_RUNTIME_CHANGE=NO
+IMMUTABLE_RELEASE_INSTALL=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4O_ROOTLESS_SHADOW_PACKET_AND_DRY_RUN
+```
