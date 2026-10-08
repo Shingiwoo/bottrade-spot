@@ -124,3 +124,8 @@ T10 390-symbol 7D coverage requires a separate data completeness audit.
 Rollback code: revert the PR in Git; default load guard never changed.
 Runtime rollback: none unless separately operator-executed research
 archive writes occurred.
+
+
+## Bounded owner wait option (2026-10-08)
+
+An optional `--wait-until-safe` mode has been added to `scripts/spot_v4_capital_rotation_dq1b_temporary_oneoff_20261008.sh`. It repeats only DQ1B **read-only** eligibility and temporary capacity preflight (every 15s for at most 600s), ceasing immediately on bad data, disk/RAM/inode/scope or expired date. A dual-ACK explicitly selected execution makes **one** 60-second archive-only producer attempt if the protected timer and capacity checks pass again; no automatic retry after writes. All guard numbers, exact source SHA requirements and live runtime remain unchanged. See `docs/plans/SPOT_V4_DQ1B_BOUNDED_WAIT_UNTIL_SAFE_20261008.md`. Tests 44/44 PASS in disposable Git checkout; real root execution NOT RUN.
