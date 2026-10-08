@@ -125,7 +125,7 @@ print("MICROBATCH_CAPACITY_EXCEPTION_PREFLIGHT_PASS=YES")
 print("CANONICAL_LOAD1_1_5_LIMIT_UNCHANGED=YES")
 ' || validation_status=$?
 if [ "$preview_status" -eq 0 ] && [ "$validation_status" -eq 0 ]; then
-    printf '%s\n' "$preview"
+    if [ "$WAIT_FOR_SAFE" = YES ]; then printf '%s\n' "$preview"; fi
     break
 fi
 if [ "$WAIT_FOR_SAFE" != YES ] || [ "$preview_status" -ne 0 ] ||
