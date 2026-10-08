@@ -103,3 +103,78 @@ def test_cutover_predeploy_includes_current_ui_and_taxonomy_regressions():
         "tests/test_spot_v4_capital_rotation_taxonomy_infrastructure_v1.py",
     ):
         assert test_path in text
+
+
+def _cutover_array(script: str, name: str) -> set[str]:
+    import re
+    import shlex
+
+    match = re.search(rf"(?m)^{name}=\\(\\s*([\\s\\S]*?)^\\)", script)
+    assert match is not None, f"MISSING_ARRAY:{name}"
+    result = shlex.split(match.group(1), comments=True)
+    assert len(result) == len(set(result)), f"DUPLICATE_ARRAY_ENTRY:{name}"
+    return set(result)
+
+
+def test_cutover_manifest_includes_all_direct_capital_rotation_runner_imports():
+    import ast
+
+    from screener_v33.spot_v4 import capital_rotation_sector_map_v1
+
+    script = CUTOVER.read_text(encoding="utf-8")
+    manifest = _cutover_array(script, "APP_RELS")
+    runner = ROOT / "scripts" / "spot_v4_capital_rotation_shadow_v1.py"
+    parsed = ast.parse(runner.read_text(encoding="utf-8"))
+    imports = {
+        node.module.replace(".", "/") + ".py"
+        for node in ast.walk(parsed)
+        if isinstance(node, ast.ImportFrom)
+        and node.module
+        and node.module.startswith("screener_v33.spot_v4.capital_rotation_")
+    }
+    missing = sorted(imports - manifest)
+    assert not missing, f"CUTOVER_IMPORTS_NOT_STAGED:{missing}"
+    assert capital_rotation_sector_map_v1.SCHEMA_VERSION == "1.5.0"
+    assert len(imports) >= 6
+
+
+def test_cutover_predeploy_covers_all_new_adapters_and_e5a_e5b_tests():
+    script = CUTOVER.read_text(encoding="utf-8")
+    manifest = _cutover_array(script, "TEST_RELS")
+    wanted = {
+        "tests/test_spot_v4_capital_rotation_base_adapter_v1.py",
+        "tests/test_spot_v4_capital_rotation_daily_return_cache_v1.py",
+        "tests/test_spot_v4_capital_rotation_flow_adapter_v1.py",
+        "tests/test_spot_v4_capital_rotation_oi_adapter_v1.py",
+        "tests/test_spot_v4_capital_rotation_room_adapter_v1.py",
+        "tests/test_spot_v4_capital_rotation_structure_adapter_v1.py",
+        "tests/test_spot_v4_capital_rotation_e5a_small_n_audit.py",
+        "tests/test_spot_v4_capital_rotation_e5b_small_n_observability.py",
+    }
+    assert wanted <= manifest
+    assert all((ROOT / path).is_file() for path in manifest)
+
+
+def test_cutover_refuses_non_main_or_missing_exact_sha():
+    script = CUTOVER.read_text(encoding="utf-8")
+    assert 'gitc fetch --no-tags origin main' in script
+    assert 'gitc cat-file -e "$SHA^{commit}"' in script
+    assert 'gitc merge-base --is-ancestor "$SHA" FETCH_HEAD' in script
+    assert "docs/bs-capital-rotation-v1-20261006" not in script
+    assert 'EXPECTED_SCRIPT_BLOB="$(gitc rev-parse "$SHA:$SCRIPT_REL")"' in script
+
+
+def test_cutover_acceptance_requires_e4_e5b_contract_without_trading_change():
+    script = CUTOVER.read_text(encoding="utf-8")
+    for item in (
+        'assert latest["schema_version"]=="1.8.0"',
+        'len(latest["sectors"])==20',
+        'latest["counts"]["candidates"]==390',
+        '"small_n_confidence" in row',
+        '"sector_excess_vs_alt_universe" in row',
+        '"breadth_velocity" in row',
+        'assert latest["authority"]["decision_authority"]=="NONE"',
+    ):
+        assert item in script
+    assert "READY_MUTATION=NO" in script
+    assert "BE_MUTATION=NO" in script
