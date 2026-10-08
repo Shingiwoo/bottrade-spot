@@ -255,6 +255,13 @@ def main() -> int:
             "btc_closed_bar_timeframes_confirmed":(
                 btc_quality.get("closed_bar_evidence",{}).get("complete_timeframe_count") if btc_quality else None
             ),
+            "btc_visible_spot_depth_status":(
+                btc_quality.get("visible_spot_orderbook_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_visible_spot_depth_local_observed_utc":(
+                btc_quality.get("visible_spot_orderbook_evidence",{}).get("snapshot_observed_at_utc") if btc_quality else None
+            ),
+            "btc_visible_spot_depth_liquidity_auto_complete":False,
             "btc_closed_15m_flow_status":(
                 btc_quality.get("closed_15m_flow_evidence",{}).get("status") if btc_quality else None
             ),
