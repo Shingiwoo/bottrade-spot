@@ -310,3 +310,50 @@ PRODUCTION_MUTATION=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4V_CONSUMER_ANCHOR_SEPARATE_PRINCIPAL_FEASIBILITY
 ```
+
+
+## S8R-4V — Live read-only principal/ACL audit + fixture denial matrix (2026-10-08)
+
+**Scope:** PR #988 DRAFT/Git-only. The new `scripts/spot_v4_s8_principal_acl_boundary_readonly_v1.py` (blob `ddde72bc32671053c9e377db4bf6f0bf8e63c52e`) inspects only selected fixed path metadata, named/default POSIX ACL, and *sanitised* systemd unit directives. It does **not** open EnvironmentFile contents or run the observer, switch UID, alter permissions, change service state, or inspect secrets. Direct script call always exits **4**, and all audit outcomes set `deploy_authorized=false`.
+
+**Fixtures:** `tests/test_spot_v4_s8_principal_acl_boundary_readonly_v1.py` (final blob `9a46ba4b29d3819449b5429d7d27eb7906c241c8`). Tests include UID994 owner write, named/default ACL write, mask `#effective:` semantics, root-owned output writable by named ACL, symlinks, incomplete ACL, root/default user unit, incomplete `ProtectSystem`/NoNewPrivileges, secret-path redaction and absent paths. Exact Git blobs ran on VPS via SentinelX nonroot in auto-cleaned `/tmp`: **26/26 real Python stdlib unittest PASS**, CLI exit **4**, runtime live read-only audit `BLOCKED_NO_DEPLOY`. Initial 25/26 fixture test failed because the test matched the word `setfacl` in explanatory documentation rather than a mutation call; corrected the assertion and re-ran to 26/26 PASS. No code in production was executed.
+
+**Actual observed host metadata at ~19:43 WIB, 8 Oct 2026:**
+
+| Resource | UID | Mode | ACL / exposure |
+|---|---:|---|---|
+| external Micro Sonar worktree | 994 | 0775 | named/default `user:sentinelx:rwx`, owner writable |
+| `scripts/` and observer `.py` | 994 | 0775 / 0674 | ACL allows UID994 write; observer named `user:sentinelx:rw-` |
+| research output directory | 994 | 0775 | default ACL grants UID994 write |
+| `latest.json` and `state.json` | 0 | 0664 | named ACL effective `rw-` to UID994 despite root ownership |
+| BS and Signal Dev service unit files | 0 | 0644 | unit definitions root-owned, not the running service proof |
+
+Both `spot-v4-unified-bs-v1.service` and `spot-v4-canonical-signal-dev-paper-v1.service` files explicitly declare `User=root`, `NoNewPrivileges=true`, and environment-file directives. No `ProtectSystem=strict` was declared in the base units read here. Their `PrivateTmp` values differ: BS `false`, Signal Dev `true`. Environment contents are **not** read or interpreted; Binance TRADE credentials, BE socket reachability, effective live drop-in overrides and process state were **not** inspected. The static audit cannot prove actual service execution identity after override.
+
+**Authoritative external references checked for review:** Binance Spot [REST Request Security](https://developers.binance.com/en/docs/products/spot/rest-api#request-security) distinguishes public `NONE` from signed `TRADE` (orders). Current systemd [systemd.exec](https://github.com/systemd/systemd/blob/main/man/systemd.exec.xml) explains `User=`, `ProtectSystem=strict`, `ReadWritePaths=`, `NoNewPrivileges=`, and warns that read-only paths alone do **not** restrict IPC via AF_UNIX sockets. Hardening directives require a separate service compatibility review; don't assume adding them alone isolates order capability.
+
+### Separate-principal target design (NOT deployed)
+
+1. Release authority independently verifies a root-controlled exact-merged-Git-SHA code/dependency manifest. Neither the UID994 worktree nor a signed-looking writer-created packet constitutes that source.
+2. A dedicated **nonroot producer** operates public market-data-only research, isolated from BS/Signal Dev environment files, Binance `TRADE` keys, BE IPC/socket, and canonical READY/PAPER/Telegram state. Its writable spool is explicitly bounded; no modification permission on immutable code or trusted checkpoints.
+3. A distinct **nonroot consumer** validates untrusted JSON and maintains an independently protected monotonic anchor in a separate owner-controlled store. Producer must have no writer permissions (including inherited ACL, supplemental-group routes, pathname parent rename or symlink substitutions) over the anchor.
+4. Need test-only *actual* cross-UID write-denial verification, direct UID/GID and ACL proof, protected service sandbox and effective systemd unit inspection, Unix socket and network order reachability denial, and crash/rollback recovery. **This session only ran one UID (SentinelX UID994)**; synthetic role/ACL fixture negatives are not an actual two-principal isolation demonstration.
+5. Runtime cutover remains blocked until source and order path attestation, causal natural Sonar→Generation→READY→PAPER evidence and a separate approved manifest/receipt; review on PR #988 DRAFT only.
+
+```text
+SESSION=S8R-4V_COMPLETE_GIT_ONLY
+AUDIT_USER=UID994_SENTINELX
+REAL_UNIT_USER=ROOT_BOTH_BASE_UNITS
+SOURCE_UID994_WRITE=YES
+OUTPUT_UID994_WRITE=YES
+FULL_CROSS_UID_WRITE_DENIAL=NOT_TESTED
+LIVE_EFFECTIVE_SERVICE_OVERRIDE=NOT_ATTESTED
+ORDER_PATH_UNREACHABLE=NOT_ATTESTED
+VPS_UNITTEST=26_PASS_0_FAIL
+VPS_REAL_READONLY_INSPECT=BLOCKED_NO_DEPLOY
+DIRECT_CLI_EXIT=4
+PRODUCTION_MUTATION=NO
+ROOT_OR_ACL_CHANGE=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4W_EFFECTIVE_SERVICE_AND_SECOND_UID_DENIAL_DESIGN
+```
