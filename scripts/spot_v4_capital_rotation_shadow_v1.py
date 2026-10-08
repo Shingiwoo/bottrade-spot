@@ -18,6 +18,9 @@ if str(ROOT) not in sys.path:
 from screener_v33.spot_v4.capital_rotation_base_adapter_v1 import (
     build_base_adapter_snapshot,
 )
+from screener_v33.spot_v4.capital_rotation_flow_adapter_v1 import (
+    build_flow_adapter_snapshot,
+)
 from screener_v33.spot_v4.capital_rotation_live_context_v1 import build_live_context
 from screener_v33.spot_v4.capital_rotation_oi_adapter_v1 import (
     build_oi_adapter_snapshot,
@@ -301,6 +304,9 @@ def main() -> int:
     oi_adapter = build_oi_adapter_snapshot(
         major_mover_context=major_context,
     )
+    flow_adapter = build_flow_adapter_snapshot(
+        major_mover_context=major_context,
+    )
     live_context = build_live_context(
         unified_sonar=unified,
         micro_sonar=micro,
@@ -310,6 +316,7 @@ def main() -> int:
         room_adapter=room_adapter,
         base_adapter=base_adapter,
         oi_adapter=oi_adapter,
+        flow_adapter=flow_adapter,
         evaluated_at=evaluated_at,
     )
     snapshot = build_shadow_snapshot(
@@ -333,6 +340,7 @@ def main() -> int:
     atomic_json(state_root / "room_adapter.json", room_adapter)
     atomic_json(state_root / "base_adapter.json", base_adapter)
     atomic_json(state_root / "oi_adapter.json", oi_adapter)
+    atomic_json(state_root / "flow_adapter.json", flow_adapter)
     forward = append_transition_events(state_root, snapshot)
 
     candidates = snapshot.get("candidates") or []
@@ -357,6 +365,7 @@ def main() -> int:
     print(f"ROOM_ADAPTER_SYMBOLS={room_adapter.get('symbol_count')}")
     print(f"BASE_ADAPTER_SYMBOLS={base_adapter.get('symbol_count')}")
     print(f"OI_ADAPTER_SYMBOLS={oi_adapter.get('symbol_count')}")
+    print(f"FLOW_ADAPTER_SYMBOLS={flow_adapter.get('symbol_count')}")
     print("READY_MUTATION=NO")
     print("PAPER_MUTATION=NO")
     print("TELEGRAM_MUTATION=NO")

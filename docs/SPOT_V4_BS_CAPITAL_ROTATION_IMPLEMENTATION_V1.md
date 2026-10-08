@@ -2492,3 +2492,123 @@ unchanged
 
 The A/B isolates adapter influence; it is not a claim that the pre-C2 runtime
 had zero OI, because the legacy Precursor path separately exposed 5 rows.
+
+### C3 taker persistence / funding-positioning context
+
+C3 reuses SPOT_V4_MAJOR_MOVER_CONTEXT_V1 for current taker, funding and
+long/short positioning evidence.
+
+The Major-Mover collector already requested the last two 1H records for taker
+and long/short endpoints. Before C3 it normalized only the last record and
+discarded the previous sample. C3 preserves both samples; it adds no request.
+
+Source path:
+
+~~~text
+Major-Mover Context
+  taker ratio latest + previous
+  funding rate
+  global long/short latest + previous
+  top account long/short latest + previous
+  top position long/short latest + previous
+        ↓
+Capital Rotation Flow Adapter
+        ↓
+Capital Rotation Live Context
+~~~
+
+New research-only adapter:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_FLOW_ADAPTER_V1@1.0.0
+~~~
+
+Taker persistence semantics:
+
+~~~text
+2 valid 1H samples, both ratio > 1.0
+→ PERSISTENT_BUY
+
+2 valid 1H samples, both ratio < 1.0
+→ PERSISTENT_SELL
+
+latest > 1.0 but two-sample persistence fails
+→ LATEST_BUY_UNCONFIRMED
+
+latest < 1.0 but two-sample persistence fails
+→ LATEST_SELL_UNCONFIRMED
+
+only one valid sample
+→ PARTIAL
+→ never persistent confirmation
+~~~
+
+taker_ratio_persistence is the fraction of the two valid samples whose ratio is
+above 1.0. It is null when fewer than two valid samples exist.
+
+Immediate buy-flow scoring is now persistence-aware:
+
+~~~text
+COMPLETE + PERSISTENT_BUY
+→ existing latest taker ratio / 2 normalization to 0..100
+
+COMPLETE but not PERSISTENT_BUY
+→ score 0
+
+PARTIAL / MISSING / STALE / FUTURE
+→ score null
+~~~
+
+The component weight remains unchanged at 15 percent of Ignition Now.
+
+There is no fallback to Major-Mover Precursor single-print taker evidence or
+Unified Sonar TAKER_BUY_DOMINANT for immediate_buy_flow_score once C3 is active.
+
+Funding context is descriptive only:
+
+~~~text
+funding < 0 → NEGATIVE
+funding = 0 → FLAT
+funding > 0 → POSITIVE
+missing     → UNAVAILABLE
+~~~
+
+C3 does not convert funding sign into BUY/SELL authority.
+
+Long/short positioning fields carry latest, previous and delta context. They are
+not scored in C3.
+
+Freshness reuses:
+
+~~~text
+FLOW_SOURCE_MAX_AGE_SECONDS = 900
+~~~
+
+Bounded live collector evidence:
+
+~~~text
+selected symbols       = 6
+derivatives available  = 6
+fetch errors           = 0
+
+PERSISTENT_BUY              = 1
+LATEST_SELL_UNCONFIRMED     = 4
+LATEST_BUY_UNCONFIRMED      = 1
+~~~
+
+Frozen same-input Capital Rotation A/B:
+
+~~~text
+flow adapter OFF:
+immediate_buy_flow_score non-null = 0
+
+flow adapter ON:
+immediate_buy_flow_score non-null = 6
+persistent_buy_confirmed          = 1
+
+research state counts             = unchanged
+downstream counts                 = unchanged
+~~~
+
+The adapter-off branch isolates C3 influence; it is not a historical statement
+about older Precursor single-print flow coverage.

@@ -1,3 +1,20 @@
+## 2026-10-08 — Capital Rotation V2 C3 taker persistence + funding/positioning context
+
+- Extended SPOT_V4_MAJOR_MOVER_CONTEXT_V1 from 1.1.0 to 1.2.0 without adding any Binance request.
+- The existing taker and long/short requests already used limit=2; C3 now preserves the previous sample instead of discarding it.
+- Added research-only SPOT_V4_CAPITAL_ROTATION_FLOW_ADAPTER_V1@1.0.0.
+- Capital Rotation Live Context advances 1.6.0 -> 1.7.0; Capital Rotation Scoring remains 1.3.0 because component weights and state thresholds are unchanged.
+- Taker persistence requires two consecutive 1H buy/sell ratios above 1.0 for PERSISTENT_BUY. One latest buy-dominant print is LATEST_BUY_UNCONFIRMED and cannot produce persistent confirmation.
+- immediate_buy_flow_score now uses the flow adapter directly: persistent buy keeps the existing latest-ratio scaling; complete non-persistent sequence scores 0; partial/missing/stale sequence stays null.
+- No fallback to Major-Mover Precursor single-print taker or Unified Sonar TAKER_BUY_DOMINANT for this score.
+- Funding is exposed as sign-only descriptive context (NEGATIVE / FLAT / POSITIVE / UNAVAILABLE); global/top account/top position long-short ratios expose latest/previous/delta context and are not BUY authority.
+- Flow source freshness reuses the existing 900-second stale-live boundary.
+- Bounded live Major-Mover dry-run: 6/6 derivatives available; 1 PERSISTENT_BUY, 4 LATEST_SELL_UNCONFIRMED, 1 LATEST_BUY_UNCONFIRMED; zero fetch errors.
+- Frozen same-input A/B: immediate buy-flow evidence 0 -> 6 explicit rows; state counts and downstream counts unchanged.
+- Full integration remains 390 candidates, 20 sectors, 100% taxonomy coverage.
+- Relevant regression: 174 PASS / 1 SKIP.
+- Production runtime not mutated.
+
 ## 2026-10-08 — PR #942 S8 second cutover validator rollback/fix
 
 - Corrected component-compatible cutover reached runtime overlay and natural validation successfully through four controlled cycles.
