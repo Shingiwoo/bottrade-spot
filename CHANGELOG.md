@@ -1,3 +1,17 @@
+## 2026-10-08 — Capital Rotation V2 D2 IGNITION_READY hard gate
+
+- Capital Rotation Scoring advances 1.4.0 -> 1.5.0; Capital Rotation Shadow advances 1.1.0 -> 1.2.0.
+- Audited the existing classifier and confirmed IGNITION_READY already required trigger acceptance and failed breakout/reclaim already forced ROTATION_WATCH / WAIT_RECLAIM.
+- Hardened the requirement from generic truthiness to exact boolean trigger_accepted is True.
+- Added ignition_ready_gate contract with passed/reason/required_trigger_accepted.
+- Gate reasons are STRUCTURE_ACCEPTED, STRUCTURE_TRIGGER_NOT_ACCEPTED, STRUCTURE_TRIGGER_UNKNOWN, FAILED_BREAKOUT, or FAILED_RECLAIM.
+- High Rotation/Ignition scores cannot produce IGNITION_READY when trigger acceptance is false, unknown, or non-boolean.
+- Failed breakout/reclaim remains an earlier hard override to ROTATION_WATCH / WAIT_RECLAIM.
+- Frozen D1 same-input result: 1 accepted gate, 4 explicitly not accepted, 385 unknown; 1 IGNITION_READY candidate and zero IGNITION_READY rows without exact trigger_accepted=true.
+- Frozen state counts and downstream counts remain unchanged versus D1.
+- Broad relevant regression: 181 PASS / 1 SKIP.
+- No score-weight change, no threshold tuning, no Binance request/auth change, and no production runtime mutation.
+
 ## 2026-10-08 — Capital Rotation V2 D1 evidence coverage state contract
 
 - Capital Rotation Scoring advances 1.3.0 -> 1.4.0; Capital Rotation Shadow advances 1.0.0 -> 1.1.0.

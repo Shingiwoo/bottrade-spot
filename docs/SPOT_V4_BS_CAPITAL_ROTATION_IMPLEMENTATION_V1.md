@@ -2706,3 +2706,79 @@ LIVE_RS_MISSING              = 320
 
 State counts and downstream counts were unchanged versus the exact frozen C3
 snapshot.
+
+### D2 IGNITION_READY hard gate
+
+D2 audits and hardens the existing IGNITION_READY structure requirement.
+
+The classifier already required trigger acceptance before entering
+IGNITION_READY and already handled FAILED_BREAKOUT / FAILED_RECLAIM as
+ROTATION_WATCH + WAIT_RECLAIM overrides. D2 therefore does not introduce a
+second state machine.
+
+The hardened contract is:
+
+~~~text
+trigger_accepted is True
+→ structure gate passes
+
+trigger_accepted is False
+→ cannot IGNITION_READY
+
+trigger_accepted is None
+→ cannot IGNITION_READY
+
+truthy non-boolean value
+→ cannot IGNITION_READY
+~~~
+
+This removes reliance on generic Python truthiness and makes the state contract
+schema-explicit.
+
+Candidate output now includes:
+
+~~~text
+ignition_ready_gate
+  passed
+  reason
+  required_trigger_accepted
+~~~
+
+Reasons:
+
+~~~text
+STRUCTURE_ACCEPTED
+STRUCTURE_TRIGGER_NOT_ACCEPTED
+STRUCTURE_TRIGGER_UNKNOWN
+FAILED_BREAKOUT
+FAILED_RECLAIM
+~~~
+
+FAILED_BREAKOUT and FAILED_RECLAIM remain hard overrides:
+
+~~~text
+failed breakout/reclaim
+→ rotation_state = ROTATION_WATCH
+→ downstream_hint = WAIT_RECLAIM
+→ ignition_ready_gate.passed = false
+~~~
+
+D2 does not change Rotation/Ignition weights or numeric state thresholds.
+
+Frozen same-input evidence from the D1 cohort:
+
+~~~text
+gate pass STRUCTURE_ACCEPTED          = 1
+gate fail STRUCTURE_TRIGGER_NOT_ACCEPTED = 4
+gate fail STRUCTURE_TRIGGER_UNKNOWN   = 385
+
+IGNITION_READY                        = 1
+IGNITION_READY without exact True     = 0
+~~~
+
+The one IGNITION_READY row was WUSDT with trigger_accepted=true and
+ignition_ready_gate.reason=STRUCTURE_ACCEPTED.
+
+State counts and downstream counts remained identical to D1. D2 therefore
+hardens the contract and regression boundary without introducing a new
+promotion path.

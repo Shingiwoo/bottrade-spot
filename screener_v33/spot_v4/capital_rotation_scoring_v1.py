@@ -10,7 +10,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SCORING_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -250,6 +250,47 @@ def final_priority(
     )
 
 
+def ignition_ready_gate(
+    *,
+    trigger_accepted: Any,
+    penalties: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    penalty_types = {
+        str(item.get("type") or "").strip().upper()
+        for item in (penalties or [])
+        if isinstance(item, Mapping)
+    }
+    if "FAILED_RECLAIM" in penalty_types:
+        return {
+            "passed": False,
+            "reason": "FAILED_RECLAIM",
+            "required_trigger_accepted": True,
+        }
+    if "FAILED_BREAKOUT" in penalty_types:
+        return {
+            "passed": False,
+            "reason": "FAILED_BREAKOUT",
+            "required_trigger_accepted": True,
+        }
+    if trigger_accepted is True:
+        return {
+            "passed": True,
+            "reason": "STRUCTURE_ACCEPTED",
+            "required_trigger_accepted": True,
+        }
+    if trigger_accepted is False:
+        return {
+            "passed": False,
+            "reason": "STRUCTURE_TRIGGER_NOT_ACCEPTED",
+            "required_trigger_accepted": True,
+        }
+    return {
+        "passed": False,
+        "reason": "STRUCTURE_TRIGGER_UNKNOWN",
+        "required_trigger_accepted": True,
+    }
+
+
 def classify_rotation_state(
     *,
     rotation_score: float | None,
@@ -265,6 +306,10 @@ def classify_rotation_state(
         if isinstance(item, Mapping)
     }
     consumed = _num(move_consumed_pct)
+    ignition_gate = ignition_ready_gate(
+        trigger_accepted=trigger_accepted,
+        penalties=penalties,
+    )
 
     if "VERTICAL_CHASE" in penalty_types or "CHASE" in penalty_types:
         return {
@@ -272,6 +317,7 @@ def classify_rotation_state(
             "state_before_penalty": None,
             "downstream_hint": "CHASE",
             "penalty_override": "CHASE",
+            "ignition_ready_gate": ignition_gate,
         }
     if "FAILED_BREAKOUT" in penalty_types or "FAILED_RECLAIM" in penalty_types:
         failure = (
@@ -284,6 +330,7 @@ def classify_rotation_state(
             "state_before_penalty": None,
             "downstream_hint": "WAIT_RECLAIM",
             "penalty_override": failure,
+            "ignition_ready_gate": ignition_gate,
         }
 
     if leader_history or (consumed is not None and consumed >= 70.0):
@@ -293,6 +340,7 @@ def classify_rotation_state(
             "state_before_penalty": state,
             "downstream_hint": "REACCELERATION_REQUALIFICATION",
             "penalty_override": None,
+            "ignition_ready_gate": ignition_gate,
         }
 
     if rotation_score is None:
@@ -301,7 +349,11 @@ def classify_rotation_state(
         base = "LAGGARD_WEAK"
     elif ignition_score is None:
         base = "PRE_HYPER_WATCH" if rotation_score >= 60.0 else "ROTATION_WATCH"
-    elif rotation_score >= 60.0 and ignition_score >= 75.0 and trigger_accepted:
+    elif (
+        rotation_score >= 60.0
+        and ignition_score >= 75.0
+        and ignition_gate["passed"] is True
+    ):
         base = "IGNITION_READY"
     elif rotation_score >= 65.0 and ignition_score >= 60.0:
         base = "HYPER_ARMED"
@@ -336,6 +388,7 @@ def classify_rotation_state(
         "state_before_penalty": base,
         "downstream_hint": hint,
         "penalty_override": override,
+        "ignition_ready_gate": ignition_gate,
     }
 
 
@@ -496,6 +549,7 @@ def build_scored_snapshot(
             "rotation_state": state["state"],
             "state_before_penalty": state["state_before_penalty"],
             "downstream_hint": state["downstream_hint"],
+            "ignition_ready_gate": state["ignition_ready_gate"],
             "trigger_accepted": trigger_accepted,
             "move_consumed_pct": move_consumed_pct,
             "base_type": live.get("base_type"),

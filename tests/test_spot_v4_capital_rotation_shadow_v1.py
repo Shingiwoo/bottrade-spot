@@ -288,3 +288,16 @@ def test_d1_candidate_exposes_evidence_coverage_without_state_mutation():
     assert row["ignition_evidence_coverage"] == row["ignition_components"]["component_coverage"]
     assert isinstance(row["critical_evidence_flags"], list)
     assert row["evidence_coverage_contract"]["state_gate_applied"] is False
+
+
+def test_d2_candidate_exports_ignition_ready_gate_contract():
+    snapshot = build_shadow_snapshot(
+        memory_snapshot=_memory(),
+        sector_map=_sector(),
+        live_context=_live(),
+        evaluated_at=NOW,
+    )
+    row = next(item for item in snapshot["candidates"] if item["symbol"] == "AAAUSDT")
+
+    assert row["ignition_ready_gate"]["required_trigger_accepted"] is True
+    assert row["ignition_ready_gate"]["passed"] is (row["trigger_accepted"] is True)

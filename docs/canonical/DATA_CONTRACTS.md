@@ -3552,3 +3552,53 @@ TRIGGER_ACCEPTANCE_UNKNOWN
 
 D2/D3 may consume these fields as gate inputs in later bounded sessions, but
 D1 itself has no READY, PAPER, Telegram, BE or live-order authority.
+
+## 2026-10-08 — Capital Rotation D2 IGNITION_READY gate
+
+Schemas:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1 1.4.0 -> 1.5.0
+SPOT_V4_CAPITAL_ROTATION_SHADOW_V1  1.1.0 -> 1.2.0
+~~~
+
+New candidate contract:
+
+~~~text
+ignition_ready_gate
+  passed: boolean
+  reason: enum
+  required_trigger_accepted: true
+~~~
+
+Allowed reasons:
+
+~~~text
+STRUCTURE_ACCEPTED
+STRUCTURE_TRIGGER_NOT_ACCEPTED
+STRUCTURE_TRIGGER_UNKNOWN
+FAILED_BREAKOUT
+FAILED_RECLAIM
+~~~
+
+Hard invariant:
+
+~~~text
+rotation_state == IGNITION_READY
+→ trigger_accepted is True
+→ ignition_ready_gate.passed is True
+→ ignition_ready_gate.reason == STRUCTURE_ACCEPTED
+~~~
+
+False, unknown, or non-boolean trigger acceptance cannot satisfy the gate.
+
+FAILED_BREAKOUT and FAILED_RECLAIM override an otherwise accepted trigger and
+force:
+
+~~~text
+ROTATION_WATCH
+WAIT_RECLAIM
+~~~
+
+D2 changes no score weight or score threshold. It hardens the already-existing
+structure requirement and makes the gate reason observable.
