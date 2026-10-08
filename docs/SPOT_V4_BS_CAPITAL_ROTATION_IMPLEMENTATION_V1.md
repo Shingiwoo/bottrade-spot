@@ -2782,3 +2782,117 @@ ignition_ready_gate.reason=STRUCTURE_ACCEPTED.
 State counts and downstream counts remained identical to D1. D2 therefore
 hardens the contract and regression boundary without introducing a new
 promotion path.
+
+### D3 HYPER_ARMED evidence gate
+
+D3 converts the D1 evidence-quality observability contract into a bounded
+research-state gate for HYPER_ARMED.
+
+The gate is intentionally separate from the D2 IGNITION_READY structure gate.
+
+Required HYPER_ARMED evidence:
+
+~~~text
+ignition_evidence_coverage >= 0.60
+AND
+LIVE_RS_MISSING not present
+~~~
+
+If a candidate otherwise classifies as HYPER_ARMED but fails either condition:
+
+~~~text
+state_before_evidence_gate = HYPER_ARMED
+rotation_state             = PRE_HYPER_WATCH
+downstream_hint             = WATCH_IMMEDIATE_FLOW
+~~~
+
+The gate does not apply to IGNITION_READY, SECOND_LEG_WATCH, ROTATION_WATCH,
+LAGGARD_WEAK or INSUFFICIENT_DATA.
+
+Candidate output adds:
+
+~~~text
+hyper_armed_evidence_gate
+  applied
+  passed
+  reasons
+  min_ignition_evidence_coverage
+  live_rs_required
+  state_before_gate
+  state_after_gate
+  cap_state
+
+state_before_evidence_gate
+~~~
+
+Gate reasons:
+
+~~~text
+IGNITION_EVIDENCE_COVERAGE_BELOW_MINIMUM
+LIVE_RS_MISSING
+~~~
+
+D3 also changes the current evidence coverage contract marker to:
+
+~~~text
+evidence_coverage_contract.state_gate_applied = true
+~~~
+
+because D1 coverage is now consumed by a state-quality gate.
+
+Threshold validation was performed before promotion on the exact frozen D2
+cohort:
+
+~~~text
+baseline HYPER_ARMED = 9
+
+threshold 0.50 + Live RS mandatory
+  keep = 4
+  cap  = 5
+
+threshold 0.60 + Live RS mandatory
+  keep = 4
+  cap  = 5
+
+threshold 0.70 + Live RS mandatory
+  keep = 0
+  cap  = 9
+~~~
+
+0.60 was selected because it matches the documented state-quality reference,
+does not exclude additional candidates versus 0.50 in this cohort, and avoids
+the blanket elimination produced by 0.70.
+
+Frozen same-input D2 -> D3:
+
+~~~text
+HYPER_ARMED       9 -> 4
+PRE_HYPER_WATCH  57 -> 62
+IGNITION_READY    1 -> 1
+all other states  unchanged
+downstream counts unchanged
+~~~
+
+Capped symbols:
+
+~~~text
+AVAXUSDT
+BERAUSDT
+DOTUSDT
+HBARUSDT
+SUIUSDT
+~~~
+
+BERAUSDT is an important independent RS example:
+
+~~~text
+ignition_evidence_coverage = 0.70
+LIVE_RS_MISSING            = true
+HYPER_ARMED                -> PRE_HYPER_WATCH
+~~~
+
+The remaining HYPER_ARMED rows all satisfy both requirements.
+
+D3 changes state quality, not score calculation. Rotation Potential, Ignition
+Now, final priority, component weights and numeric score thresholds are
+unchanged.

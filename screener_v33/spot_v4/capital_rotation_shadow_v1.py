@@ -13,7 +13,7 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import build_scored_snapshot
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -295,6 +295,12 @@ def project_ui_files(snapshot: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
                     "critical_evidence_flags"
                 ) or [],
                 "ignition_ready_gate": row.get("ignition_ready_gate") or {},
+                "hyper_armed_evidence_gate": row.get(
+                    "hyper_armed_evidence_gate"
+                ) or {},
+                "state_before_evidence_gate": row.get(
+                    "state_before_evidence_gate"
+                ),
                 "health": row.get("health"),
                 "downstream": row.get("downstream") or {},
             }

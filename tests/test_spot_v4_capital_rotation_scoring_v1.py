@@ -268,3 +268,58 @@ def test_d2_failed_breakout_and_reclaim_force_wait_reclaim_even_with_accepted_tr
         assert state["downstream_hint"] == "WAIT_RECLAIM"
         assert state["ignition_ready_gate"]["passed"] is False
         assert state["ignition_ready_gate"]["reason"] == penalty_type
+
+
+def test_d3_hyper_armed_gate_requires_60pct_ignition_coverage_and_live_rs():
+    from screener_v33.spot_v4.capital_rotation_scoring_v1 import (
+        HYPER_ARMED_MIN_IGNITION_EVIDENCE_COVERAGE,
+        hyper_armed_evidence_gate,
+    )
+
+    assert HYPER_ARMED_MIN_IGNITION_EVIDENCE_COVERAGE == 0.60
+
+    passed = hyper_armed_evidence_gate(
+        state="HYPER_ARMED",
+        ignition_evidence_coverage=0.60,
+        critical_evidence_flags=["ROOM_MISSING"],
+    )
+    assert passed["applied"] is True
+    assert passed["passed"] is True
+    assert passed["state_after_gate"] == "HYPER_ARMED"
+
+    low_coverage = hyper_armed_evidence_gate(
+        state="HYPER_ARMED",
+        ignition_evidence_coverage=0.59,
+        critical_evidence_flags=[],
+    )
+    assert low_coverage["passed"] is False
+    assert low_coverage["state_after_gate"] == "PRE_HYPER_WATCH"
+    assert (
+        "IGNITION_EVIDENCE_COVERAGE_BELOW_MINIMUM"
+        in low_coverage["reasons"]
+    )
+
+    no_live_rs = hyper_armed_evidence_gate(
+        state="HYPER_ARMED",
+        ignition_evidence_coverage=0.80,
+        critical_evidence_flags=["LIVE_RS_MISSING"],
+    )
+    assert no_live_rs["passed"] is False
+    assert no_live_rs["state_after_gate"] == "PRE_HYPER_WATCH"
+    assert "LIVE_RS_MISSING" in no_live_rs["reasons"]
+
+
+def test_d3_hyper_gate_is_not_applied_to_ignition_ready():
+    from screener_v33.spot_v4.capital_rotation_scoring_v1 import (
+        hyper_armed_evidence_gate,
+    )
+
+    gate = hyper_armed_evidence_gate(
+        state="IGNITION_READY",
+        ignition_evidence_coverage=0.45,
+        critical_evidence_flags=["LIVE_RS_MISSING"],
+    )
+
+    assert gate["applied"] is False
+    assert gate["passed"] is None
+    assert gate["state_after_gate"] == "IGNITION_READY"

@@ -1,3 +1,17 @@
+## 2026-10-08 — Capital Rotation V2 D3 HYPER_ARMED evidence gate
+
+- Capital Rotation Scoring advances 1.5.0 -> 1.6.0; Capital Rotation Shadow advances 1.2.0 -> 1.3.0.
+- Promoted the D1 evidence coverage contract into a research-state gate for HYPER_ARMED only.
+- HYPER_ARMED now requires ignition_evidence_coverage >= 0.60 and live RS evidence present.
+- Candidates that would otherwise be HYPER_ARMED but fail either requirement are capped at PRE_HYPER_WATCH; IGNITION_READY remains governed separately by the D2 structure gate.
+- Threshold sensitivity was checked on the frozen D2 cohort before promotion: 0.50 and 0.60 both keep 4/cap 5, while 0.70 caps all 9 HYPER_ARMED; 0.60 matches the documented SOP/project reference without adding extra exclusions versus 0.50.
+- BERA demonstrates the RS gate independently: ignition coverage 0.70 but LIVE_RS_MISSING, therefore HYPER_ARMED -> PRE_HYPER_WATCH.
+- Frozen same-input state counts: HYPER_ARMED 9 -> 4, PRE_HYPER_WATCH 57 -> 62; IGNITION_READY remains 1 and downstream counts are unchanged.
+- After D3 there are zero HYPER_ARMED rows with ignition coverage <0.60 or LIVE_RS_MISSING.
+- Broad relevant regression: 184 PASS / 1 SKIP.
+- Score weights, numeric ROT/IGN score thresholds, source collectors, Binance API use, READY/PAPER/Telegram/BE/live-order authority remain unchanged.
+- Production runtime not mutated.
+
 ## 2026-10-08 — PR #942 S8 READY-feed validator + natural coverage convergence hardening
 
 - Third cutover reached exact-SHA overlay, runtime parity 10/10, and four controlled natural cycles PASS, then failed only because the S8 validator expected the internal READY registry identity on `ready_feed.json`.
