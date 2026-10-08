@@ -98,7 +98,11 @@ echo "M9_FLAGS_AFTER:"
 grep '^SPOT_V4_MACRO_' "$ENV_FILE" | sort || true
 
 PRE=$(systemctl show spot-v4-unified-bs-v1.service -p ExecMainStartTimestampMonotonic --value)
-DEADLINE=$((SECONDS+420))
+# Unified BS can take >5 minutes per natural cycle. If cutover begins mid-cycle,
+# wait for the first *subsequent completed* run instead of false rollback at 7m.
+# The 15-minute bound allows the in-flight cycle + the next full run.
+DEADLINE=$((SECONDS+900))
+LAST_WAIT_NOTICE=$SECONDS
 while [[ "$SECONDS" -lt "$DEADLINE" ]]; do
   START=$(systemctl show spot-v4-unified-bs-v1.service -p ExecMainStartTimestampMonotonic --value)
   EXIT=$(systemctl show spot-v4-unified-bs-v1.service -p ExecMainExitTimestampMonotonic --value)
@@ -107,6 +111,10 @@ while [[ "$SECONDS" -lt "$DEADLINE" ]]; do
   STATUS=$(systemctl show spot-v4-unified-bs-v1.service -p ExecMainStatus --value)
   if [[ "$START" -gt "$PRE" && "$ACTIVE" == inactive && "$EXIT" -gt "$START" && "$RESULT" == success && "$STATUS" == 0 ]]; then
     break
+  fi
+  if (( SECONDS - LAST_WAIT_NOTICE >= 30 )); then
+    echo "WAIT_NATURAL_UNIFIED_BS_CYCLE=IN_PROGRESS elapsed=${SECONDS}s active=$ACTIVE result=$RESULT"
+    LAST_WAIT_NOTICE=$SECONDS
   fi
   sleep 2
 done
