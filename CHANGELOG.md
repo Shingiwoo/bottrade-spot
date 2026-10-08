@@ -1,3 +1,10 @@
+## 2026-10-08 — DQ1B guarded one-symbol 60-second operator microbatch (source-only)
+
+- Alternative to the 10-minute four-symbol D1 batch after H14 30/31 high-load samples. Explicit root owner only; single allowed symbol; original exact #996 source, one worker, original load1<=1.5/memory/disk guards and unchanged BTC/ETH/ONE/LSK cutoff.
+- Requires idle healthy Unified BS service and conservative 5-minute nominal timer slice; hard 60s process timeout, nice 19 and ionice idle. No scheduled execution, no retries; partial research writes on timeout remain a documented caveat.
+- Canonical global control hash protection and per-symbol D1 verification retained. Actual archive recovery **NOT RUN**, E4/E5B and LIVE/READY/PAPER/Telegram/BE unchanged.
+- See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_ONE_SYMBOL_MICROBATCH_20261008.md`.
+
 ## 2026-10-08 — DQ1B observed-span proof for quiet-window review
 
 - Repair observer completeness logic: verify real UTC sample span, expected count and cadence gaps, not just requested 900s duration.
