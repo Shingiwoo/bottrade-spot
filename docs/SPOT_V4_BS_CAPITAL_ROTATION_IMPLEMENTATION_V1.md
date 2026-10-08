@@ -2343,3 +2343,58 @@ retest was active, accepted, unmitigated, with 15M acceptance and micro HL.
 Its downstream action remained WAIT_RECLAIM.
 
 All downstream counts remained unchanged.
+
+### C1 bounded derivatives admission reuse
+
+C1 does not create a Capital Rotation derivatives fetcher. It reuses the
+existing SPOT_V4_MAJOR_MOVER_CONTEXT_V1 bounded collector.
+
+Cycle ordering is important:
+
+~~~text
+Micro / Unified Sonar
+→ Major-Mover Context
+→ Major-Mover Precursor
+→ Fast Qualification / Entry Decision
+→ Capital Rotation
+~~~
+
+Because Major-Mover Context runs before Capital Rotation in the same cycle, C1
+uses the latest Capital Rotation snapshot from the prior cycle only.
+
+Capital Rotation source freshness:
+
+~~~text
+max age = 900 seconds
+future snapshot = rejected
+stale snapshot  = rejected
+missing snapshot = native selector only
+~~~
+
+Eligible prior-cycle research states:
+
+~~~text
+IGNITION_READY
+HYPER_ARMED
+SECOND_LEG_WATCH
+PRE_HYPER_WATCH
+~~~
+
+ROTATION_WATCH and LAGGARD_WEAK do not consume derivatives slots.
+
+Admission remains bounded:
+
+~~~text
+Major-Mover maximum symbols = 6
+Capital Rotation reserved   = at most half, cap 3
+remaining slots             = native Sonar/Micro selector
+full-universe scan          = false
+~~~
+
+Capital Rotation candidates keep their existing canonical ordering; C1 does not
+add another ranking formula.
+
+Bounded VPS dry-run selected ARKUSDT/KSMUSDT/BIGTIMEUSDT from Capital Rotation
+and CFGUSDT/CVXUSDT/WUSDT from native Sonar/Micro. All 6 returned derivatives
+AVAILABLE with zero fetch errors. C1 changes admission only; C2 owns OI wiring
+and C3 owns taker/funding persistence.

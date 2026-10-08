@@ -76,3 +76,21 @@ is surfaced in `latest_summary.json` through:
 - `observability_history_error`
 
 The canonical Spot READY and execution paths remain unchanged.
+
+## 2026-10-08 — C1 bounded Capital Rotation admission
+
+Major-Mover derivatives context keeps MAX_SYMBOLS=6 and remains the single
+bounded derivatives collector. Up to 3 slots may come from a fresh prior-cycle
+Capital Rotation snapshot; remaining capacity stays with native Sonar/Micro.
+
+Eligible Capital Rotation states are IGNITION_READY, HYPER_ARMED,
+SECOND_LEG_WATCH, and PRE_HYPER_WATCH. Missing, future, or older-than-900s
+Capital Rotation input restores the previous native selector.
+
+No derivatives query is issued for the full 390-symbol rotation universe.
+
+Latest Binance USD-M documentation confirms openInterestHist and
+takerlongshortRatio as IP weight 0 and premiumIndex as IP weight 1 when a
+symbol is supplied. Current docs also mark top-trader account/position ratio
+endpoints as requiring X-MBX-APIKEY. C1 does not change authentication handling;
+the bounded VPS dry-run completed all six symbols with zero fetch errors.

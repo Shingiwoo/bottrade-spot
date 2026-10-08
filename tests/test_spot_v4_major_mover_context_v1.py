@@ -55,3 +55,157 @@ def test_candidate_selection_is_bounded_and_non_global():
     selected = mod._candidate_symbols(sonar, micro, 6)
     assert len(selected) == 6
     assert "BTCUSDT" not in selected
+
+
+def _capital_rotation_fixture(
+    evaluated_at="2026-10-08T00:00:00Z",
+    states=None,
+):
+    states = states or [
+        ("KAIAUSDT", "HYPER_ARMED", "FRESH"),
+        ("ARKUSDT", "PRE_HYPER_WATCH", "FRESH"),
+        ("SANDUSDT", "SECOND_LEG_WATCH", "LOW_CONFIDENCE"),
+        ("OLDUSDT", "HYPER_ARMED", "STALE_LIVE"),
+        ("WATCHUSDT", "ROTATION_WATCH", "FRESH"),
+    ]
+    return {
+        "model": "SPOT_V4_CAPITAL_ROTATION_SHADOW_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": evaluated_at,
+        "candidates": [
+            {
+                "symbol": symbol,
+                "rotation_state": state,
+                "health": health,
+                "scores": {"final_priority": 90 - index},
+            }
+            for index, (symbol, state, health) in enumerate(states)
+        ],
+    }
+
+
+def _native_fixture():
+    sonar = {"rows": []}
+    micro = {"rows": []}
+    for i in range(8):
+        symbol = f"N{i:02d}USDT"
+        sonar["rows"].append({
+            "symbol": symbol,
+            "sonar_state": "BUILDING",
+            "attention_score": 50 + i,
+            "active_pulse_15m": 1,
+            "features": {"micro_rank_delta_1m": i},
+        })
+        micro["rows"].append({
+            "symbol": symbol,
+            "micro_state": "BUILDING",
+            "rank_delta_1m": i,
+        })
+    return sonar, micro
+
+
+def test_capital_rotation_promotion_reuses_canonical_candidate_order():
+    from datetime import UTC, datetime
+
+    out = mod._capital_rotation_promoted(
+        _capital_rotation_fixture(),
+        now=datetime(2026, 10, 8, 0, 1, tzinfo=UTC),
+        max_symbols=6,
+    )
+
+    assert out["status"] == "AVAILABLE"
+    assert out["symbols"] == ["KAIAUSDT", "ARKUSDT", "SANDUSDT"]
+    assert "WATCHUSDT" not in out["symbols"]
+    assert "OLDUSDT" not in out["symbols"]
+
+
+def test_capital_rotation_stale_source_is_rejected():
+    from datetime import UTC, datetime
+
+    out = mod._capital_rotation_promoted(
+        _capital_rotation_fixture(
+            evaluated_at="2026-10-07T23:30:00Z",
+        ),
+        now=datetime(2026, 10, 8, 0, 0, tzinfo=UTC),
+        max_symbols=6,
+    )
+
+    assert out["status"] == "STALE_REJECTED"
+    assert out["symbols"] == []
+
+
+def test_derivatives_admission_reserves_at_most_half_for_capital_rotation():
+    from datetime import UTC, datetime
+
+    sonar, micro = _native_fixture()
+    out = mod._admitted_symbols(
+        sonar,
+        micro,
+        _capital_rotation_fixture(),
+        now=datetime(2026, 10, 8, 0, 1, tzinfo=UTC),
+        max_symbols=6,
+    )
+
+    assert len(out["selected_symbols"]) == 6
+    assert out["capital_rotation_reserved_slots"] == 3
+    assert out["selected_symbols"][:3] == [
+        "KAIAUSDT",
+        "ARKUSDT",
+        "SANDUSDT",
+    ]
+    assert all(
+        "CAPITAL_ROTATION_PROMOTED_PRIOR_CYCLE"
+        in out["selected_symbol_sources"][symbol]
+        for symbol in out["selected_symbols"][:3]
+    )
+    native_selected = [
+        symbol
+        for symbol in out["selected_symbols"]
+        if "MAJOR_MOVER_NATIVE_SONAR_MICRO"
+        in out["selected_symbol_sources"][symbol]
+    ]
+    assert len(native_selected) >= 3
+
+
+def test_missing_or_stale_capital_rotation_preserves_native_selector():
+    from datetime import UTC, datetime
+
+    sonar, micro = _native_fixture()
+    native = mod._candidate_symbols(sonar, micro, 6)
+    stale = mod._admitted_symbols(
+        sonar,
+        micro,
+        _capital_rotation_fixture(
+            evaluated_at="2026-10-07T23:00:00Z",
+        ),
+        now=datetime(2026, 10, 8, 0, 0, tzinfo=UTC),
+        max_symbols=6,
+    )
+
+    assert stale["selected_symbols"] == native
+    assert stale["capital_rotation"]["status"] == "STALE_REJECTED"
+
+
+def test_overlap_keeps_one_symbol_and_records_both_sources():
+    from datetime import UTC, datetime
+
+    sonar, micro = _native_fixture()
+    capital = _capital_rotation_fixture(states=[
+        ("N07USDT", "HYPER_ARMED", "FRESH"),
+        ("KAIAUSDT", "HYPER_ARMED", "FRESH"),
+        ("ARKUSDT", "PRE_HYPER_WATCH", "FRESH"),
+    ])
+    out = mod._admitted_symbols(
+        sonar,
+        micro,
+        capital,
+        now=datetime(2026, 10, 8, 0, 1, tzinfo=UTC),
+        max_symbols=6,
+    )
+
+    assert out["selected_symbols"].count("N07USDT") == 1
+    assert sorted(out["selected_symbol_sources"]["N07USDT"]) == [
+        "CAPITAL_ROTATION_PROMOTED_PRIOR_CYCLE",
+        "MAJOR_MOVER_NATIVE_SONAR_MICRO",
+    ]
+    assert len(out["selected_symbols"]) == 6
