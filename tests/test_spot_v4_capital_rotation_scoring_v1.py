@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from screener_v33.spot_v4.capital_rotation_scoring_v1 import (
+    ROTATION_WEIGHTS,
+    IGNITION_WEIGHTS,
     classify_rotation_state,
     confidence,
     final_priority,
@@ -144,3 +146,66 @@ def test_second_leg_state_is_separate_from_follower_lane():
     )
     assert state["state"] == "SECOND_LEG_WATCH"
     assert state["downstream_hint"] == "REACCELERATION_REQUALIFICATION"
+
+
+def test_d1_evidence_contract_reuses_weighted_component_coverage_without_state_gate():
+    from screener_v33.spot_v4.capital_rotation_scoring_v1 import (
+        evidence_coverage_contract,
+    )
+
+    rotation = rotation_potential({
+        "sector_strength_score": 80,
+        "trajectory_score": 80,
+        "rs_acceleration_score": 80,
+        "laggard_gap_score": 80,
+        "oi_reservoir_score": None,
+        "room_score": None,
+        "base_structure_score": None,
+    })
+    ignition = ignition_now({
+        "live_rs_score": None,
+        "rank_velocity_score": 90,
+        "volume_acceleration_score": 90,
+        "oi_impulse_score": None,
+        "immediate_buy_flow_score": None,
+        "structure_trigger_score": None,
+        "price_persistence_score": 90,
+    })
+    evidence = evidence_coverage_contract(
+        rotation=rotation,
+        ignition=ignition,
+        trigger_accepted=None,
+    )
+
+    assert evidence["rotation_evidence_coverage"] == rotation["component_coverage"]
+    assert evidence["ignition_evidence_coverage"] == ignition["component_coverage"]
+    assert evidence["state_gate_applied"] is False
+    assert "LIVE_RS_MISSING" in evidence["critical_evidence_flags"]
+    assert "STRUCTURE_TRIGGER_MISSING" in evidence["critical_evidence_flags"]
+    assert "ROOM_MISSING" in evidence["critical_evidence_flags"]
+    assert "BASE_STRUCTURE_MISSING" in evidence["critical_evidence_flags"]
+    assert "OI_RESERVOIR_MISSING" in evidence["critical_evidence_flags"]
+    assert "OI_IMPULSE_MISSING" in evidence["critical_evidence_flags"]
+    assert "IMMEDIATE_BUY_FLOW_MISSING" in evidence["critical_evidence_flags"]
+    assert "TRIGGER_ACCEPTANCE_UNKNOWN" in evidence["critical_evidence_flags"]
+
+
+def test_d1_known_rejected_trigger_is_flagged_but_not_a_new_state_gate():
+    from screener_v33.spot_v4.capital_rotation_scoring_v1 import (
+        evidence_coverage_contract,
+    )
+
+    rotation = rotation_potential({k: 80 for k in ROTATION_WEIGHTS})
+    ignition = ignition_now({k: 80 for k in IGNITION_WEIGHTS})
+    evidence = evidence_coverage_contract(
+        rotation=rotation,
+        ignition=ignition,
+        trigger_accepted=False,
+    )
+
+    assert evidence["rotation_evidence_coverage"] == 1.0
+    assert evidence["ignition_evidence_coverage"] == 1.0
+    assert evidence["critical_evidence_flags"] == [
+        "STRUCTURE_TRIGGER_NOT_ACCEPTED"
+    ]
+    assert evidence["state_gate_applied"] is False

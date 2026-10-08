@@ -1,3 +1,16 @@
+## 2026-10-08 — Capital Rotation V2 D1 evidence coverage state contract
+
+- Capital Rotation Scoring advances 1.3.0 -> 1.4.0; Capital Rotation Shadow advances 1.0.0 -> 1.1.0.
+- Promoted existing weighted component_coverage into explicit candidate fields: rotation_evidence_coverage and ignition_evidence_coverage.
+- Added critical_evidence_flags for missing live RS, structure trigger, room, base, OI reservoir/impulse, immediate buy flow, unknown/rejected trigger acceptance, and incomplete rotation/ignition evidence.
+- Evidence coverage semantics are the existing available-weight / canonical-weight fraction, not a second formula or raw field-count ratio.
+- Added evidence_coverage_contract.state_gate_applied=false. D1 is observability-only and does not change state thresholds, weights, penalties, or classification.
+- Frozen C3 same-input comparison: median rotation coverage 0.60, median ignition coverage 0.45, ignition coverage <0.50 for 320/390 candidates, full rotation coverage 0/390, full ignition coverage 0/390.
+- Frozen state counts and downstream counts are byte-equivalent by value between C3 and D1.
+- D1 exposes high-state/low-evidence cases for D2/D3 rather than gating them early.
+- Broad relevant regression: 177 PASS / 1 SKIP.
+- No Binance endpoint, request, auth, READY/PAPER/Telegram/BE/live-order or production-runtime change.
+
 ## 2026-10-08 — Capital Rotation V2 C3 taker persistence + funding/positioning context
 
 - Extended SPOT_V4_MAJOR_MOVER_CONTEXT_V1 from 1.1.0 to 1.2.0 without adding any Binance request.

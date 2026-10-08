@@ -2612,3 +2612,97 @@ downstream counts                 = unchanged
 
 The adapter-off branch isolates C3 influence; it is not a historical statement
 about older Precursor single-print flow coverage.
+
+### D1 evidence coverage state contract
+
+D1 separates score magnitude from evidence completeness without changing the
+current state machine.
+
+Capital Rotation already computed weighted component coverage inside:
+
+~~~text
+rotation_components.component_coverage
+ignition_components.component_coverage
+~~~
+
+D1 does not invent another coverage formula. It promotes those existing values
+to stable candidate-level contract fields:
+
+~~~text
+rotation_evidence_coverage
+ignition_evidence_coverage
+critical_evidence_flags
+~~~
+
+Coverage semantics:
+
+~~~text
+coverage = available canonical component weight / total canonical component weight
+range    = 0.0 .. 1.0
+~~~
+
+This is intentionally weight-aware rather than a raw number-of-fields ratio.
+
+The existing generic confidence_score is not the same thing. confidence_score
+primarily describes history coverage, sector sample size and live freshness.
+Evidence coverage describes whether the actual Rotation/Ignition score
+components are present.
+
+Critical evidence flags include:
+
+~~~text
+ROTATION_EVIDENCE_INCOMPLETE
+IGNITION_EVIDENCE_INCOMPLETE
+
+LIVE_RS_MISSING
+STRUCTURE_TRIGGER_MISSING
+STRUCTURE_TRIGGER_NOT_ACCEPTED
+TRIGGER_ACCEPTANCE_UNKNOWN
+
+OI_RESERVOIR_MISSING
+OI_IMPULSE_MISSING
+IMMEDIATE_BUY_FLOW_MISSING
+
+ROOM_MISSING
+BASE_STRUCTURE_MISSING
+~~~
+
+D1 explicitly emits:
+
+~~~text
+evidence_coverage_contract.state_gate_applied = false
+~~~
+
+Therefore a candidate may still be HYPER_ARMED with incomplete evidence in D1.
+That visibility is intentional. D2 owns IGNITION_READY structure gating and D3
+owns HYPER_ARMED evidence gating.
+
+Frozen same-input evidence using the C3 cohort:
+
+~~~text
+rotation median coverage = 0.60
+ignition median coverage = 0.45
+
+rotation coverage < 0.60 = 3 / 390
+ignition coverage < 0.50 = 320 / 390
+
+rotation full coverage = 0 / 390
+ignition full coverage = 0 / 390
+~~~
+
+Most common critical gaps:
+
+~~~text
+IGNITION_EVIDENCE_INCOMPLETE = 390
+ROTATION_EVIDENCE_INCOMPLETE = 390
+STRUCTURE_TRIGGER_MISSING    = 389
+BASE_STRUCTURE_MISSING       = 384
+ROOM_MISSING                 = 384
+OI_RESERVOIR_MISSING         = 385
+OI_IMPULSE_MISSING           = 385
+IMMEDIATE_BUY_FLOW_MISSING   = 385
+LIVE_RS_MISSING              = 320
+~~~
+
+State counts and downstream counts were unchanged versus the exact frozen C3
+snapshot.
