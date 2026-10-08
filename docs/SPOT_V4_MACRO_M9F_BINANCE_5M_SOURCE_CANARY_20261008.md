@@ -72,3 +72,24 @@ T0/+5m/+15m/+1h/+4h snapshots from the current quote.
    then `SPOT_V4_MACRO_REACTION_AUTO=0`.
 
 No paid provider is introduced in this phase.
+
+## Addendum: M3 builder compatibility (same research session)
+
+A pure function `project_btc_binance_5m_to_m3_evidence()` now maps
+a validated `SOURCE_READY` BTC sample into the existing
+`build_reaction_snapshot()` argument shape without writing/publishing
+anything. Every exchange source leg remains in M3 `source_manifest`.
+`observed_at` is the exchange's last completed spot 5M candle close,
+NOT the time the CLI downloaded the JSON. The OI estimate and
+quote-derived taker definitions survive projection as `value_kind`
+metadata.
+
+A controlled T+5M event test successfully builds a read-only M3
+snapshot with four `UNAVAILABLE` cross-market rows. This confirms
+interoperability **only**, and illustrates why the automatic M9F
+dispatcher must not publish or enable reaction under the current
+source gaps. The M9F checkpoint and official M2 event gates remain
+separate mandatory admission controls before any production integration.
+
+**No production runtime modification, network polling timer or M3
+automatic publication was introduced in this addendum.**
