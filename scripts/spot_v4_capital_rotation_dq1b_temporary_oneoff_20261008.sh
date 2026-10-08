@@ -86,10 +86,21 @@ git -C "$SOURCE_MIRROR" merge-base --is-ancestor "$PINNED_SOURCE_SHA" "$mirror_h
 git clone -q --no-local --no-checkout "$SOURCE_MIRROR" "$work/source" || {
     echo "LOCAL_GIT_CLONE_FAILED" >&2; exit 70;
 }
+# A normal local clone transfers branches, not the source's remote-tracking
+# origin/main ref. Explicitly fetch that commit FROM THE LOCAL MIRROR only.
+git -C "$work/source" fetch -q --no-tags "$SOURCE_MIRROR" refs/remotes/origin/main || {
+    echo "LOCAL_ORIGIN_MAIN_COPY_FAILED" >&2; exit 70;
+}
+cloned_mirror_head=$(git -C "$work/source" rev-parse --verify FETCH_HEAD) || {
+    echo "LOCAL_ORIGIN_MAIN_COPY_UNAVAILABLE" >&2; exit 70;
+}
+[ "$cloned_mirror_head" = "$mirror_head" ] || {
+    echo "LOCAL_MIRROR_HEAD_COPY_MISMATCH" >&2; exit 70;
+}
 git -C "$work/source" cat-file -e "$PINNED_SOURCE_SHA^{commit}" || {
     echo "PINNED_SHA_MISSING_FROM_ISOLATED_CLONE" >&2; exit 70;
 }
-git -C "$work/source" merge-base --is-ancestor "$PINNED_SOURCE_SHA" "$mirror_head" || {
+git -C "$work/source" merge-base --is-ancestor "$PINNED_SOURCE_SHA" "$cloned_mirror_head" || {
     echo "PINNED_SHA_NOT_IN_CLONED_ORIGIN_MAIN" >&2; exit 70;
 }
 git -C "$work/source" -c advice.detachedHead=false checkout -q --detach "$PINNED_SOURCE_SHA"
