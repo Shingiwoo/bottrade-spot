@@ -131,12 +131,16 @@ def _atomic(dirfd: int, head: Head, *, crash: str | None) -> None:
     fd = os.open(temp, os.O_CREAT | os.O_EXCL | os.O_WRONLY |
                  os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=dirfd)
     try:
-        while raw:
-            raw = raw[os.write(fd, raw):]
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-    try:
+        try:
+            offset = 0
+            while offset < len(raw):
+                wrote = os.write(fd, raw[offset:])
+                if wrote <= 0:
+                    raise Hold("ZERO_OR_NEGATIVE_WRITE")
+                offset += wrote
+            os.fsync(fd)
+        finally:
+            os.close(fd)
         if crash == "after_file_fsync":
             raise SimulatedCrash(crash)
         os.replace(temp, NAME, src_dir_fd=dirfd, dst_dir_fd=dirfd)
@@ -146,6 +150,7 @@ def _atomic(dirfd: int, head: Head, *, crash: str | None) -> None:
         if crash == "after_dir_fsync":
             raise SimulatedCrash(crash)
     finally:
+        # This must run even if the initial file write/fsync fails.
         try:
             os.unlink(temp, dir_fd=dirfd)
         except FileNotFoundError:
