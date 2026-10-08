@@ -120,6 +120,12 @@ class PythonTrustBoundaryTests(unittest.TestCase):
         with patch.object(audit.subprocess,"run",side_effect=OSError("not installed")):
             self.assertFalse(audit._acl(self.site)["verified"])
 
+    def test_symlink_permission_bits_are_not_directory_write_grant(self):
+        meta = audit._path(self.python, include_acl=False)
+        self.assertTrue(meta["symlink"])
+        self.assertFalse(meta["group_other_write_mode"])
+        self.assertFalse(meta["auditor_writable"])
+
     def test_no_startup_or_external_interpreter_execution(self):
         code = SRC.read_text()
         self.assertNotIn("import screener_v33", code)
