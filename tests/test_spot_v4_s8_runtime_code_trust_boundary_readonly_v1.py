@@ -123,3 +123,34 @@ def test_source_contains_no_mutation_runners():
     for marker in ("os.chmod(", "os.chown(", "subprocess.Popen(", "systemctl restart",
                    "systemctl stop", "requests.post(", "os.system("):
         assert marker not in t
+
+
+def test_root_service_readonly_file_still_replaceable_via_writable_parent():
+    with tempfile.TemporaryDirectory(prefix="s8r4g_parent_") as d:
+        p=Path(d)
+        _root_fixture(p,writable=False)
+        with patch.object(audit,"_service_user",return_value="root"), \
+             patch.object(audit.os,"geteuid",return_value=os.geteuid()):
+            result=audit.inspect(p)
+    assert result["deployment_acceptance"]=="NOT_AUTHORIZED"
+    assert "ROOT_ENTRYPOINT_WRITABLE_BY_NONROOT_AUDITOR" not in result["blockers"]
+    assert "ROOT_ENTRYPOINT_REPLACEABLE_THROUGH_NONROOT_WRITABLE_PARENT" in result["blockers"]
+    assert all(unit["entrypoint_metadata"]["parent_replaceable_by_auditor"] is True
+               for unit in result["root_services"].values())
+
+
+def test_readonly_parent_disallows_replacement_without_clearing_live_gate():
+    with tempfile.TemporaryDirectory(prefix="s8r4g_parent_") as d:
+        p=Path(d)
+        _root_fixture(p,writable=False)
+        scripts=p/"scripts"
+        scripts.chmod(0o555)
+        try:
+            with patch.object(audit,"_service_user",return_value="root"), \
+                 patch.object(audit.os,"geteuid",return_value=os.geteuid()):
+                result=audit.inspect(p)
+        finally:
+            scripts.chmod(0o755)
+    assert "ROOT_ENTRYPOINT_REPLACEABLE_THROUGH_NONROOT_WRITABLE_PARENT" not in result["blockers"]
+    assert result["deployment_acceptance"]=="NOT_AUTHORIZED"
+    assert result["order_capability"]=="NOT_ATTESTED"
