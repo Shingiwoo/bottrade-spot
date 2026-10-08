@@ -126,6 +126,8 @@ def assess_m9b_btc_sop_quality(
     oi=_mapping(futures.get("open_interest"))
     taker=_mapping(futures.get("taker_long_short"))
     funding=_mapping(futures.get("funding"))
+    from .macro_m9b_btc_closed_bars_v1 import summarize_m9b_closed_btc_bars
+    closed_bar_evidence=summarize_m9b_closed_btc_bars(technical,as_of=captured)
     leg_errors={"btc_current_state":[],"btc_technical_geometry":[],"btc_spot_futures_flow":[]}
     srcs={}
     forming=[]
@@ -193,9 +195,16 @@ def assess_m9b_btc_sop_quality(
         leg_errors["btc_spot_futures_flow"].append("FUTURES_TAKER_TIMESTAMP_STALE_OR_MISSING")
     if funding.get("status")!="COMPLETE" or not _finite(funding.get("last_funding_rate_pct")):
         leg_errors["btc_spot_futures_flow"].append("FUNDING_UNAVAILABLE")
-    # The existing SOP mapping does not preserve the premiumIndex exchange
-    # observation time: a valid funding value is not a timestamped M9F tick.
-    leg_errors["btc_spot_futures_flow"].append("FUNDING_EXCHANGE_TIMESTAMP_NOT_IN_SOP_MAPPING")
+    # Native Binance premiumIndex.time dates the mark-price/funding
+    # *snapshot*, never the funding settlement. nextFundingTime is future
+    # schedule, not proof of a previous paid funding event.
+    premium_at=_source_millis(funding.get("premium_snapshot_exchange_time_ms"))
+    srcs["futures_premium_snapshot"]=premium_at.isoformat() if premium_at else None
+    if (funding.get("premium_snapshot_time_source")!="BINANCE_USDM_PREMIUM_INDEX.time"
+            or not _current(premium_at,captured,120)):
+        leg_errors["btc_spot_futures_flow"].append("FUNDING_PREMIUM_SNAPSHOT_TIME_MISSING_OR_STALE")
+    if funding.get("last_funding_settlement_observed") not in (False,None):
+        leg_errors["btc_spot_futures_flow"].append("FUNDING_SETTLEMENT_PROVENANCE_INVALID")
     if not _positive(futures.get("volume_1h_quote")):
         leg_errors["btc_spot_futures_flow"].append("FUTURES_VOLUME_UNAVAILABLE")
     statuses={
@@ -212,6 +221,7 @@ def assess_m9b_btc_sop_quality(
     return make(
         statuses,blockers,
         source_packet_sha256=claimed,
+        closed_bar_evidence=closed_bar_evidence,
         exchange_source_times=srcs,
         forming_candle_timeframes=sorted(forming),
         price_value=float(stage_price) if _positive(stage_price) else None,

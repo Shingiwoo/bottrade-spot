@@ -240,7 +240,7 @@ def test_zero_funding_rate_is_valid_but_exchange_clock_unverified():
     ).encode("utf-8")).hexdigest()
     report=assess_m9b_btc_sop_quality(obj,as_of=NOW)
     assert "FUNDING_UNAVAILABLE" not in str(report["blockers"])
-    assert "FUNDING_EXCHANGE_TIMESTAMP_NOT_IN_SOP_MAPPING" in str(report["blockers"])
+    assert "FUNDING_PREMIUM_SNAPSHOT_TIME_MISSING_OR_STALE" in str(report["blockers"])
     assert report["section_status"]["btc_spot_futures_flow"]=="PARTIAL"
 
 
@@ -260,3 +260,39 @@ def test_network_counts_from_live_collector_not_claimed_zero():
     script=(REPO/"scripts/spot_v4_macro_weekly_source_packet_v1.py").read_text()
     assert '"network_call_count":None if args.collect_btc else 0' in script
     assert '"network_call_count_unmetered":bool(args.collect_btc)' in script
+
+
+def test_native_funding_snapshot_clock_is_admitted_but_settlement_not_inferred():
+    obj=packet()
+    f=obj["flow_positioning"]["futures"]["funding"]
+    f.update({
+      "premium_snapshot_exchange_time_ms":int((NOW-timedelta(seconds=10)).timestamp()*1000),
+      "premium_snapshot_time_source":"BINANCE_USDM_PREMIUM_INDEX.time",
+      "last_funding_settlement_time_ms":None,
+      "last_funding_settlement_observed":False,
+    })
+    obj["provenance"].pop("packet_sha256")
+    obj["provenance"]["packet_sha256"]=hashlib.sha256(json.dumps(
+      obj,sort_keys=True,separators=(",",":"),ensure_ascii=False,default=str
+    ).encode()).hexdigest()
+    rep=assess_m9b_btc_sop_quality(obj,as_of=NOW)
+    assert "FUNDING_PREMIUM_SNAPSHOT_TIME_MISSING_OR_STALE" not in str(rep["blockers"])
+    assert rep["exchange_source_times"]["futures_premium_snapshot"]
+    assert rep["section_status"]["btc_spot_futures_flow"]=="PARTIAL"
+
+
+def test_old_or_future_funding_clock_fails_closed():
+    for seconds in (-500,5):
+        obj=packet()
+        f=obj["flow_positioning"]["futures"]["funding"]
+        f.update({
+          "premium_snapshot_exchange_time_ms":int((NOW+timedelta(seconds=seconds)).timestamp()*1000),
+          "premium_snapshot_time_source":"BINANCE_USDM_PREMIUM_INDEX.time",
+          "last_funding_settlement_observed":False,
+        })
+        obj["provenance"].pop("packet_sha256")
+        obj["provenance"]["packet_sha256"]=hashlib.sha256(json.dumps(
+          obj,sort_keys=True,separators=(",",":"),ensure_ascii=False,default=str
+        ).encode()).hexdigest()
+        rep=assess_m9b_btc_sop_quality(obj,as_of=NOW)
+        assert "FUNDING_PREMIUM_SNAPSHOT_TIME_MISSING_OR_STALE" in str(rep["blockers"])
