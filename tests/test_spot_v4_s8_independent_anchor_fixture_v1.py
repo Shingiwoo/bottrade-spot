@@ -200,7 +200,7 @@ class AnchoredRollbackTests(unittest.TestCase):
             Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1"),
             self.old_anchor,
         )
-        self.assertEqual(output["reason"], "CHECKPOINT_PATH_OR_IO_INVALID")
+        self.assertEqual(output["reason"], "CHECKPOINT_FIXTURE_ROOT_ONLY")
         self.assertFalse(output["deployment_authorized"])
 
     def test_30_no_direct_runtime_activation(self):
