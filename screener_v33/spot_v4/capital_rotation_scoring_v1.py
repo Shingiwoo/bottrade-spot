@@ -10,7 +10,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SCORING_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -35,6 +35,19 @@ IGNITION_WEIGHTS = {
 }
 
 PENALTY_CAP = 40.0
+
+CRITICAL_ROTATION_EVIDENCE = {
+    "oi_reservoir_score": "OI_RESERVOIR_MISSING",
+    "room_score": "ROOM_MISSING",
+    "base_structure_score": "BASE_STRUCTURE_MISSING",
+}
+
+CRITICAL_IGNITION_EVIDENCE = {
+    "live_rs_score": "LIVE_RS_MISSING",
+    "oi_impulse_score": "OI_IMPULSE_MISSING",
+    "immediate_buy_flow_score": "IMMEDIATE_BUY_FLOW_MISSING",
+    "structure_trigger_score": "STRUCTURE_TRIGGER_MISSING",
+}
 
 
 def _num(value: Any) -> float | None:
@@ -105,6 +118,46 @@ def weighted_score(
         "component_coverage": round(coverage, 10),
         "missing_components": missing,
         "calculation_mode": mode,
+    }
+
+
+def evidence_coverage_contract(
+    *,
+    rotation: Mapping[str, Any],
+    ignition: Mapping[str, Any],
+    trigger_accepted: bool | None,
+) -> dict[str, Any]:
+    rotation_missing = {
+        str(x) for x in (rotation.get("missing_components") or [])
+    }
+    ignition_missing = {
+        str(x) for x in (ignition.get("missing_components") or [])
+    }
+    flags: list[str] = []
+
+    if rotation_missing:
+        flags.append("ROTATION_EVIDENCE_INCOMPLETE")
+    if ignition_missing:
+        flags.append("IGNITION_EVIDENCE_INCOMPLETE")
+
+    for component, flag in CRITICAL_ROTATION_EVIDENCE.items():
+        if component in rotation_missing:
+            flags.append(flag)
+    for component, flag in CRITICAL_IGNITION_EVIDENCE.items():
+        if component in ignition_missing:
+            flags.append(flag)
+
+    if trigger_accepted is None:
+        flags.append("TRIGGER_ACCEPTANCE_UNKNOWN")
+    elif trigger_accepted is False:
+        flags.append("STRUCTURE_TRIGGER_NOT_ACCEPTED")
+
+    return {
+        "rotation_evidence_coverage": _num(rotation.get("component_coverage")),
+        "ignition_evidence_coverage": _num(ignition.get("component_coverage")),
+        "critical_evidence_flags": sorted(set(flags)),
+        "coverage_semantics": "WEIGHTED_AVAILABLE_COMPONENT_FRACTION",
+        "state_gate_applied": False,
     }
 
 
@@ -397,6 +450,11 @@ def build_scored_snapshot(
             if _num(live.get("move_consumed_pct")) is not None
             else _num(chosen_member.get("move_consumed_pct"))
         )
+        evidence = evidence_coverage_contract(
+            rotation=rotation,
+            ignition=ignition,
+            trigger_accepted=trigger_accepted,
+        )
         state = classify_rotation_state(
             rotation_score=rotation["rotation_potential"],
             ignition_score=ignition["ignition_now"],
@@ -427,6 +485,13 @@ def build_scored_snapshot(
             },
             "rotation_components": rotation,
             "ignition_components": ignition,
+            "rotation_evidence_coverage": evidence["rotation_evidence_coverage"],
+            "ignition_evidence_coverage": evidence["ignition_evidence_coverage"],
+            "critical_evidence_flags": evidence["critical_evidence_flags"],
+            "evidence_coverage_contract": {
+                "coverage_semantics": evidence["coverage_semantics"],
+                "state_gate_applied": evidence["state_gate_applied"],
+            },
             "penalties": penalty["penalties"],
             "rotation_state": state["state"],
             "state_before_penalty": state["state_before_penalty"],

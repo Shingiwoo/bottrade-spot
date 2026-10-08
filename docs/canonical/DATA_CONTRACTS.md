@@ -3493,3 +3493,62 @@ adapter. Major-Mover Precursor and Unified Sonar are not score fallbacks.
 
 Funding and long/short ratios are context-only in C3 and cannot write READY,
 PAPER, Telegram, BE or live orders.
+
+## 2026-10-08 — Capital Rotation D1 evidence coverage contract
+
+Schemas:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1 1.3.0 -> 1.4.0
+SPOT_V4_CAPITAL_ROTATION_SHADOW_V1  1.0.0 -> 1.1.0
+~~~
+
+Candidate fields:
+
+~~~text
+rotation_evidence_coverage
+ignition_evidence_coverage
+critical_evidence_flags
+
+evidence_coverage_contract
+  coverage_semantics
+  state_gate_applied
+~~~
+
+Coverage semantics are canonical weighted availability:
+
+~~~text
+available component weight / total component weight
+~~~
+
+The values reuse the scoring engine's existing component_coverage and must equal:
+
+~~~text
+rotation_evidence_coverage
+== rotation_components.component_coverage
+
+ignition_evidence_coverage
+== ignition_components.component_coverage
+~~~
+
+D1 does not change state classification:
+
+~~~text
+state_gate_applied = false
+~~~
+
+Critical flags are evidence observability. They do not themselves mutate
+rotation_state in D1.
+
+Missing evidence remains distinct from explicit negative evidence:
+
+~~~text
+STRUCTURE_TRIGGER_MISSING
+!= STRUCTURE_TRIGGER_NOT_ACCEPTED
+
+TRIGGER_ACCEPTANCE_UNKNOWN
+!= trigger_accepted=false
+~~~
+
+D2/D3 may consume these fields as gate inputs in later bounded sessions, but
+D1 itself has no READY, PAPER, Telegram, BE or live-order authority.

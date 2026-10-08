@@ -273,3 +273,18 @@ def test_taxonomy_exhaustive_metadata_reaches_ui_projection():
         assert files[name]["taxonomy_exhaustive"] is True
         assert files[name]["taxonomy_coverage_state"] == "EXHAUSTIVE"
         assert files[name]["promotion_eligible"] is True
+
+
+def test_d1_candidate_exposes_evidence_coverage_without_state_mutation():
+    snapshot = build_shadow_snapshot(
+        memory_snapshot=_memory(),
+        sector_map=_sector(),
+        live_context=_live(),
+        evaluated_at=NOW,
+    )
+    row = next(item for item in snapshot["candidates"] if item["symbol"] == "AAAUSDT")
+
+    assert row["rotation_evidence_coverage"] == row["rotation_components"]["component_coverage"]
+    assert row["ignition_evidence_coverage"] == row["ignition_components"]["component_coverage"]
+    assert isinstance(row["critical_evidence_flags"], list)
+    assert row["evidence_coverage_contract"]["state_gate_applied"] is False
