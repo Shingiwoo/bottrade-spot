@@ -1,3 +1,11 @@
+## 2026-10-08 — DQ1B explicit one-day load1-only recovery exception
+
+- Operator requested a temporary exception to absolute load1<=1.5 after repeated stalls despite VPS RAM/storage/CPU headroom.
+- Added owner-root-only, one-symbol, UTC-2026-10-08-only DQ1B exception with two explicit acknowledgements; capacity/PSI/disk/inodes and protected Unified BS timer remain fail-closed at preview and immediately before producer.
+- Original default load1 threshold **remains 1.5**. No cron restart, no LIVE/READY/PAPER/Telegram/BE mutation.
+- Temporary path adds D1 public archive-only `--no-rest-tail`, one-worker, max 60 seconds, nice/ionice and isolated control receipts; timed-out partial research writes are possible and require audit before reattempt.
+- Source/tests only in PR; no actual archive write or deployment. See `docs/plans/SPOT_V4_DQ1B_TEMPORARY_LOAD_EXCEPTION_ONEOFF_20261008.md`.
+
 ## 2026-10-08 — DQ1B storage-first capacity profile shadow
 
 - Add read-only disk/inode/readonly, memory, I/O PSI, CPU PSI/interval busy and vCPU-normalized load comparison to old load1<=1.5 policy; shadow profile has no execution authority.
