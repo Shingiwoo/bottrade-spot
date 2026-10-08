@@ -41,9 +41,6 @@ def _acl(path: Path) -> dict[str, Any]:
         return {"verified": False, "nonroot_write_grant": None}
     entries = [line.strip() for line in p.stdout.splitlines() if line and not line.startswith("#")]
     # A named user or group with w in its grant is conservatively dangerous.
-    grants = [line for line in entries if re.match(
-        r"^(default:)?(?:user|group):[^:]+:[r-][w-][x-](?:\\s|$)", line
-    ) and ":w" not in line]  # availability of group names does not imply danger alone
     unsafe = any(
         bool(re.match(r"^(default:)?(?:user|group):[^:]+:[rw-]{2}[x-]", line))
         and line.split(":")[-1][:2].endswith("w")
@@ -180,7 +177,7 @@ def inspect(runtime: Path = RUNTIME, *, max_entries: int = 12000,
     if cfg_values.get("include-system-site-packages") != "false":
         blockers.add("VENV_SYSTEM_SITE_PACKAGES_NOT_DISABLED")
     version = cfg_values.get("version", "")
-    m = re.fullmatch(r"(\\d+)\\.(\\d+)(?:\\.\\d+)?", version)
+    m = re.fullmatch(r"(\d+)\.(\d+)(?:\.\d+)?", version)
     if not m:
         blockers.add("VENV_PYTHON_VERSION_UNVERIFIED")
         pyver = "UNKNOWN"
