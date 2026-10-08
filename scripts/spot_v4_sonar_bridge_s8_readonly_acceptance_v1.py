@@ -116,6 +116,19 @@ def validate_snapshot(
     covered = sum(bool(x["covered"]) for x in considered)
     requests_ready = int(_map(_map(request).get("counts")).get("generation_requests_ready") or 0)
     consumed = int(_map(_map(generation).get("counts")).get("sonar_generation_requests_consumed") or 0)
+    request_ids = {
+        str(row.get("request_id"))
+        for row in _map(request).get("rows") or []
+        if row.get("request_ready") is True and row.get("request_id")
+    }
+    consumed_ids = {
+        str(_map(row.get("sonar_generation_request")).get("request_id"))
+        for row in _map(generation).get("contexts") or []
+        if _map(row.get("sonar_generation_request")).get("consumption_state")
+        == "GENERATION_REQUEST_CONSUMED"
+        and _map(row.get("sonar_generation_request")).get("request_id")
+    }
+    exact_consumed = sorted(request_ids.intersection(consumed_ids))
     if errors:
         status = "FAIL_CONTRACT"
     elif request is None:
@@ -124,7 +137,7 @@ def validate_snapshot(
         status = "WAIT_FRESH_SONAR_STRENGTH_SNAPSHOT"
     elif denominator and covered != denominator:
         status = "WAIT_CURRENT_DECISION_COVERAGE"
-    elif requests_ready and consumed == 0:
+    elif requests_ready and not exact_consumed:
         status = "WAIT_NATURAL_GENERATION_CONSUMPTION"
     elif not denominator and not requests_ready:
         status = "WAIT_NATURAL_ACTIONABLE_EVIDENCE"
@@ -139,6 +152,7 @@ def validate_snapshot(
         "active_decision_missing": denominator - covered,
         "generation_requests_ready": requests_ready,
         "generation_requests_consumed": consumed,
+        "exact_consumed_request_ids": exact_consumed,
         "latest_ready_registry": len(signal_rows),
         "candidates": considered,
         "paper_mutation": False, "telegram_mutation": False,
