@@ -3723,3 +3723,30 @@ Missing/stale/invalid/future evidence is null, not zero.
 Horizon denominator includes only valid observed active PRIMARY members.
 short_horizon_used_for_sector_strength=false. Research only, no BS/BE
 authority, no order, READY/PAPER/Telegram, or live-order mutations.
+
+## 2026-10-08 — Capital Rotation E3 sector excess vs BTC
+
+Schemas:
+SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1 1.2.0 -> 1.3.0
+SPOT_V4_CAPITAL_ROTATION_SHADOW_V1 1.5.0 -> 1.6.0
+
+Fields (percentage points):
+sector_excess_vs_btc_1h
+sector_excess_vs_btc_4h
+sector_excess_vs_btc_24h
+sector_excess_vs_btc_7d
+
+Provenance:
+excess_matched_member_count_1h/4h/24h/7d
+excess_vs_btc_source_semantics
+btc_anchor_24h_status / btc_anchor_7d_status
+excess_used_for_sector_strength=false
+
+1H/4H: median of paired UMC RS for causal same-cutoff coin/BTC
+closed Spot candles; observed/market-data timestamps <= evaluation,
+age <=900 seconds.
+24H: observed rolling-24H Sonar coin returns minus BTC ticker return
+from identical 24H source.
+7D: observed 7D D1 cached return minus BTC closed-D1 cached return.
+No BTC source => null. Stale BTC source => null.
+Missing is not zero. No changed sector-strength score or state authority.

@@ -298,7 +298,9 @@ def main() -> int:
         if isinstance(row, dict) and row.get("active_at_snapshot")
     ]
     daily_return_cache = read_closed_daily_returns_7d(
-        data_root=args.data_root, symbols=active_symbols, evaluated_at=evaluated_at,
+        data_root=args.data_root,
+        symbols=sorted(set(active_symbols) | {"BTCUSDT"}),
+        evaluated_at=evaluated_at,
     )
     sector_map = build_sector_map(
         memory, taxonomy, market_context,

@@ -13,7 +13,7 @@ import statistics
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -180,6 +180,73 @@ def _short_horizon_index(
     return out
 
 
+def _parse_utc(value: Any) -> datetime | None:
+    try:
+        result = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return result.astimezone(UTC) if result.tzinfo is not None else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _matched_btc_rs_index(
+    unified_market_context: Mapping[str, Any] | None,
+    evaluated_at: datetime | None,
+) -> dict[str, dict[str, float | None]]:
+    """Reuse paired coin-minus-BTC causal returns; never mix unrelated cutoffs."""
+    if evaluated_at is None or evaluated_at.tzinfo is None:
+        return {}
+    now = evaluated_at.astimezone(UTC)
+    payload = unified_market_context or {}
+    rows = payload.get("rows") or payload.get("contexts") or []
+    if isinstance(rows, Mapping):
+        rows = list(rows.values())
+    if not isinstance(rows, list):
+        return {}
+
+    out: dict[str, dict[str, float | None]] = {}
+    selected_at: dict[str, datetime] = {}
+    for row in rows:
+        if not isinstance(row, Mapping):
+            continue
+        if row.get("causal_boundary_verified") is not True:
+            continue
+        if row.get("future_source_read") is True:
+            continue
+        symbol = str(row.get("symbol") or "").upper().strip()
+        observed = _parse_utc(row.get("observed_at"))
+        market_asof = _parse_utc(row.get("market_data_as_of"))
+        cutoffs = row.get("source_cutoffs") or {}
+        if not isinstance(cutoffs, Mapping):
+            continue
+        coin_cutoff = _parse_utc(cutoffs.get("coin_closed_bar_cutoff_at"))
+        btc_cutoff = _parse_utc(cutoffs.get("btc_closed_bar_cutoff_at"))
+        if not all((symbol, observed, market_asof, coin_cutoff, btc_cutoff)):
+            continue
+        if coin_cutoff != btc_cutoff:
+            continue
+        if any(t > now for t in (observed, market_asof, coin_cutoff)):
+            continue
+        if market_asof < coin_cutoff or observed < market_asof:
+            continue
+        if (now - observed).total_seconds() > 900:
+            continue
+        rs = row.get("relative_strength") or {}
+        if not isinstance(rs, Mapping):
+            continue
+        rs1 = _num(rs.get("coin_vs_btc_1h_pct_points"))
+        rs4 = _num(rs.get("coin_vs_btc_4h_pct_points"))
+        if rs1 is None and rs4 is None:
+            continue
+        if symbol in selected_at and observed < selected_at[symbol]:
+            continue
+        selected_at[symbol] = observed
+        out[symbol] = {
+            "excess_1h_pct_points": rs1,
+            "excess_4h_pct_points": rs4,
+        }
+    return out
+
+
 def _sonar_24h_index(
     unified_sonar: Mapping[str, Any] | None, evaluated_at: datetime | None,
 ) -> dict[str, float]:
@@ -268,6 +335,11 @@ def build_sector_map(
     short_horizon = _short_horizon_index(unified_market_context)
     rolling_24h = _sonar_24h_index(unified_sonar, evaluated_at)
     daily_7d = _daily_7d_index(daily_return_cache)
+    matched_btc_rs = _matched_btc_rs_index(
+        unified_market_context, evaluated_at,
+    )
+    btc_rolling_24h = rolling_24h.get("BTCUSDT")
+    btc_daily_7d = daily_7d.get("BTCUSDT")
 
     excluded_overlap = sorted(excluded_symbols & set(index))
     if excluded_overlap:
@@ -330,6 +402,26 @@ def build_sector_map(
             daily_7d[row["symbol"]] for row in members
             if row["symbol"] in daily_7d
         ]
+        excess_1h = [
+            float(matched_btc_rs[row["symbol"]]["excess_1h_pct_points"])
+            for row in members
+            if row["symbol"] in matched_btc_rs
+            and matched_btc_rs[row["symbol"]].get("excess_1h_pct_points") is not None
+        ]
+        excess_4h = [
+            float(matched_btc_rs[row["symbol"]]["excess_4h_pct_points"])
+            for row in members
+            if row["symbol"] in matched_btc_rs
+            and matched_btc_rs[row["symbol"]].get("excess_4h_pct_points") is not None
+        ]
+        excess_24h = (
+            [x - btc_rolling_24h for x in returns_24h]
+            if btc_rolling_24h is not None else []
+        )
+        excess_7d = (
+            [x - btc_daily_7d for x in returns_7d]
+            if btc_daily_7d is not None else []
+        )
         breadth_now = _breadth(r0)
         breadth_prev = _breadth(r1)
         observed_n = len(r0)
@@ -357,6 +449,14 @@ def build_sector_map(
             "leader_density": leader_density,
             "leader_reference": leader_reference,
             "leader_reference_k": leader_k,
+            "sector_excess_vs_btc_1h": _median(excess_1h),
+            "sector_excess_vs_btc_4h": _median(excess_4h),
+            "sector_excess_vs_btc_24h": _median(excess_24h),
+            "sector_excess_vs_btc_7d": _median(excess_7d),
+            "excess_matched_member_count_1h": len(excess_1h),
+            "excess_matched_member_count_4h": len(excess_4h),
+            "excess_matched_member_count_24h": len(excess_24h),
+            "excess_matched_member_count_7d": len(excess_7d),
             "breadth_positive_24h": _positive_breadth(returns_24h),
             "breadth_positive_7d": _positive_breadth(returns_7d),
             "sector_median_return_24h": _median(returns_24h),
@@ -484,6 +584,14 @@ def build_sector_map(
             "leader_density": work["leader_density"],
             "leader_reference": work["leader_reference"],
             "leader_reference_k": work["leader_reference_k"],
+            "sector_excess_vs_btc_1h": work["sector_excess_vs_btc_1h"],
+            "sector_excess_vs_btc_4h": work["sector_excess_vs_btc_4h"],
+            "sector_excess_vs_btc_24h": work["sector_excess_vs_btc_24h"],
+            "sector_excess_vs_btc_7d": work["sector_excess_vs_btc_7d"],
+            "excess_matched_member_count_1h": work["excess_matched_member_count_1h"],
+            "excess_matched_member_count_4h": work["excess_matched_member_count_4h"],
+            "excess_matched_member_count_24h": work["excess_matched_member_count_24h"],
+            "excess_matched_member_count_7d": work["excess_matched_member_count_7d"],
             "breadth_positive_24h": work["breadth_positive_24h"],
             "breadth_positive_7d": work["breadth_positive_7d"],
             "sector_median_return_24h": work["sector_median_return_24h"],
@@ -539,6 +647,19 @@ def build_sector_map(
         "schema_version": SCHEMA_VERSION,
         "snapshot_at": memory_snapshot.get("snapshot_at"),
         "source_memory_model": memory_snapshot.get("model"),
+        "excess_vs_btc_source_semantics": {
+            "1h": "MATCHED_CAUSAL_CLOSED_CANDLE_COIN_MINUS_BTC_RETURN",
+            "4h": "MATCHED_CAUSAL_CLOSED_CANDLE_COIN_MINUS_BTC_RETURN",
+            "24h": "SAME_SONAR_ROLLING_TICKER_COIN_MINUS_BTC_RETURN",
+            "7d": "SAME_CLOSED_D1_CACHE_COIN_MINUS_BTC_7D_RETURN",
+        },
+        "btc_anchor_24h_status": (
+            "AVAILABLE" if btc_rolling_24h is not None else "MISSING"
+        ),
+        "btc_anchor_7d_status": (
+            "AVAILABLE" if btc_daily_7d is not None else "MISSING_OR_STALE"
+        ),
+        "excess_used_for_sector_strength": False,
         "source_rolling_24h_model": (unified_sonar or {}).get("model"),
         "source_daily_7d_model": (daily_return_cache or {}).get("model"),
         "return_24h_semantics": "SONAR_ROLLING_TICKER_24H_SNAPSHOT_MAX_900S",
