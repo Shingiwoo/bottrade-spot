@@ -15,11 +15,13 @@ import grp
 import json
 import os
 import pathlib
+import signal
 import pwd
 import secrets
 import shutil
 import stat
 import sys
+import time
 import tempfile
 
 PRODUCER_ID = 61231
@@ -28,6 +30,7 @@ TMP_PARENT = pathlib.Path("/tmp")
 EXPECTED_ABSENT = (PRODUCER_ID, CONSUMER_ID)
 DENIED = frozenset((errno.EACCES, errno.EPERM))
 OPERATIONS = ("read", "append", "create", "unlink", "rename", "hardlink", "symlink", "rename_dir")
+MAX_CHILD_SECONDS = 5.0
 
 
 def _free_numeric_id(number: int) -> bool:
@@ -134,9 +137,14 @@ def _child(test_uid: int, consumer_dir: pathlib.Path, root: pathlib.Path,
 
 def _fork_as(test_uid: int, consumer_dir: pathlib.Path, root: pathlib.Path,
              op: str, payload: bytes) -> dict[str, object]:
-    """One child per operation; parent never drops privileges."""
+    """One bounded child per operation; never block the privileged parent."""
     rfd, wfd = os.pipe()
-    pid = os.fork()
+    try:
+        pid = os.fork()
+    except OSError:
+        os.close(rfd)
+        os.close(wfd)
+        return {"operation": op, "status": "CHILD_FORK_FAILED"}
     if pid == 0:
         os.close(rfd)
         result = _child(test_uid, consumer_dir, root, op, payload)
@@ -146,18 +154,39 @@ def _fork_as(test_uid: int, consumer_dir: pathlib.Path, root: pathlib.Path,
         finally:
             os._exit(0)
     os.close(wfd)
+    reaped = False
     try:
-        with os.fdopen(rfd, "rb") as reader:
-            data = reader.read(4096)
-        _, status = os.waitpid(pid, 0)
-        if not os.WIFEXITED(status) or os.WEXITSTATUS(status) != 0:
-            return {"operation": op, "status": "CHILD_FAILED"}
-        parsed = json.loads(data)
-        if parsed.get("operation") != op:
-            return {"operation": op, "status": "CHILD_BAD_REPORT"}
-        return parsed
-    except (OSError, ValueError, TypeError):
-        return {"operation": op, "status": "CHILD_COMMUNICATION_ERROR"}
+        deadline = time.monotonic() + MAX_CHILD_SECONDS
+        while time.monotonic() < deadline:
+            try:
+                waited, status = os.waitpid(pid, os.WNOHANG)
+            except InterruptedError:
+                continue
+            if waited == pid:
+                reaped = True
+                if not os.WIFEXITED(status) or os.WEXITSTATUS(status) != 0:
+                    return {"operation": op, "status": "CHILD_FAILED"}
+                try:
+                    raw = os.read(rfd, 4096)
+                    parsed = json.loads(raw)
+                except (OSError, UnicodeError, ValueError, TypeError):
+                    return {"operation": op, "status": "CHILD_COMMUNICATION_ERROR"}
+                if not isinstance(parsed, dict) or parsed.get("operation") != op:
+                    return {"operation": op, "status": "CHILD_BAD_REPORT"}
+                return parsed
+            time.sleep(0.02)
+        return {"operation": op, "status": "CHILD_TIMEOUT"}
+    finally:
+        if not reaped:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            try:
+                os.waitpid(pid, 0)
+            except ChildProcessError:
+                pass
+        os.close(rfd)
 
 
 def execute_root_fixture() -> dict[str, object]:
