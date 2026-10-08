@@ -128,6 +128,10 @@ def assess_m9b_btc_sop_quality(
     tfs=_mapping(technical.get("timeframes"))
     spot_flow=_mapping(_mapping(packet.get("flow_positioning")).get("spot"))
     futures=_mapping(_mapping(packet.get("flow_positioning")).get("futures"))
+    from .macro_m9b_btc_participant_positioning_v1 import summarize_btc_participant_positioning_proxy
+    participant_positioning=summarize_btc_participant_positioning_proxy(
+        futures,as_of=captured,
+    )
     oi=_mapping(futures.get("open_interest"))
     taker=_mapping(futures.get("taker_long_short"))
     funding=_mapping(futures.get("funding"))
@@ -271,6 +275,7 @@ def assess_m9b_btc_sop_quality(
         causal_swing_evidence=causal_swing_evidence,
         closed_15m_flow_evidence=dict(closed_15m_flow),
         visible_spot_orderbook_evidence=visible_spot_depth,
+        participant_positioning_proxy_evidence=participant_positioning,
         exchange_source_times=srcs,
         forming_candle_timeframes=sorted(forming),
         price_value=float(stage_price) if _positive(stage_price) else None,
