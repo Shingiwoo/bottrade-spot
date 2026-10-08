@@ -55,3 +55,10 @@ def test_refresh_cli_default_network_disabled(monkeypatch,capsys):
     data=json.loads(capsys.readouterr().out)
     assert data["status"]=="DRY_RUN_NO_FETCH_NO_WRITE"
     assert data["network_call_count"]==0
+
+def test_cutover_requires_live_hardened_service_validation():
+    body=(REPO/"deploy/weekly_macro_fred_daily/cutover_daily_refresh.sh").read_text()
+    assert 'systemctl start "$SERVICE"' in body
+    assert 'FRED_HARDENED_SERVICE_CANARY=PASS' in body
+    assert 'HARDENED_SERVICE_CANARY=PASS' in body
+    assert 'ExecMainStatus --value' in body

@@ -63,9 +63,12 @@ and the exact 40-character GitHub merge SHA. It:
 5. Runs a one-time 4-series read-only FRED HTTP canary, writes one isolated
    cache snapshot and audits its immutable digest.
 6. Installs only the new FRED module code and the new service + timer.
-7. Enables timer, verifies it is active, checks three existing web APIs
+7. Enables the timer and launches one explicit hardened systemd service
+   canary to verify real sandbox permissions and successful cache refresh.
+   That adds four one-time FRED reads, with no new subscriptions.
+8. Verifies active timer, checks three existing web APIs
    and the Unified BS timer, issues a receipt.
-8. If installation fails, disables/removes the newly installed FRED
+9. If installation fails, disables/removes the newly installed FRED
    timer/service and its staged code. The successfully audited isolated
    cache is not deleted; no canonical pointers were ever modified.
 
