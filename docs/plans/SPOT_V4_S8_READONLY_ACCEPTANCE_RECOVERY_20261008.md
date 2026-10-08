@@ -740,3 +740,10 @@ NEXT_SAFE_SESSION=S8R-4G_UNRESOLVED_DYNAMIC_SHELL_BOUNDARY_AND_REVIEW
 ```
 
 **Do not assert `NO_LIVE_ORDER_PATH` as a proven property.** Next safe bounded session S8R-4G may inspect the exact shell wrapper, subprocess targets and actual worker's scope, with no state-changing calls. Before any cutover require reviewed/merged PR, controlled exact-SHA deployment/backup/rollback artifact, independent no-LIVE-exchange-authority attestation, natural actionable Sonar request→fresh Generation/PAPER causal evidence, and explicit operator authorization. Keep old `S8_CUTOVER_BLOCKED` in place.
+
+
+#### S8R-4F terminal receipt — 05:44:57Z
+
+Reviewed the 56-line runtime `scripts/run_spot_v4_discovery_rc1.sh` without executing it: it **sources a configurable ENV_FILE** (dynamic, not attested) and calls `scripts/spot_v4_discovery_cycle_rc1.py` using the configured Python interpreter. An exact #942 Git version of this shell script exists. This reduces the identity ambiguity of one shell edge but does not prove that its sourced environment or nested Python imports are safe. Continue to report `SHELL_RUNTIME_UNRESOLVED` and `exchange_live_order_capability=NOT_ATTESTED`.
+
+Final SentinelX read-only receipt `2026-10-08T05:44:57Z`: runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d` unchanged; Unified BS and Signal Dev timers both active; old cutover file remains in place and guard last previously confirmed. Session 05:40:22Z to 05:44:57Z = **4m35s**, within 20-minute limit. No root call, env writes, timers changed, PAPER/READY/Telegram/BE/LIVE actions or deployed source changes. Git artifacts are draft-only; **S8R-5 remains BLOCKED**.
