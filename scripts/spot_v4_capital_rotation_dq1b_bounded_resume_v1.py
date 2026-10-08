@@ -412,8 +412,6 @@ def main() -> int:
     if not args.execute:
         print("DRY_RUN=YES; NO_NETWORK=YES; NO_WRITES=YES", flush=True)
         return 0 if plan["eligible_to_execute"] else 2
-    if not plan["eligible_to_execute"]:
-        raise SystemExit("EXECUTION_REFUSED_BLOCKED_PLAN")
     if args.temporary_load_exception and (
         not args.ack_temporary_load_exception or
         os.geteuid() != 0 or
@@ -425,6 +423,8 @@ def main() -> int:
         raise SystemExit("EXECUTION_REFUSED_TEMP_ACK_WITHOUT_EXCEPTION")
     if args.temporary_load_exception and not plan["temporary_capacity"]["passed"]:
         raise SystemExit("EXECUTION_REFUSED_TEMP_CAPACITY_GUARD")
+    if not plan["eligible_to_execute"]:
+        raise SystemExit("EXECUTION_REFUSED_BLOCKED_PLAN")
     if args.data_root.resolve() != DEFAULT_DATA_ROOT:
         raise SystemExit("EXECUTION_REFUSED_NONCANONICAL_ROOT")
     if not args.ack_research_writes:
