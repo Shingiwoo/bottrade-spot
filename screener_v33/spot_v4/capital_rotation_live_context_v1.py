@@ -15,11 +15,12 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import clamp, percentile_map
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 RS_SOURCE_MAX_AGE_SECONDS = 900.0
 STRUCTURE_SOURCE_MAX_AGE_SECONDS = 900.0
 ROOM_SOURCE_MAX_AGE_SECONDS = 900.0
 BASE_SOURCE_MAX_AGE_SECONDS = 900.0
+OI_SOURCE_MAX_AGE_SECONDS = 900.0
 RS_SEMANTICS = "COIN_RETURN_MINUS_BTC_RETURN_1H_PCT_POINTS"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
@@ -232,26 +233,6 @@ def _price_persistence_raw(micro: Mapping[str, Any]) -> float | None:
     return value
 
 
-def _reservoir_raw(precursor: Mapping[str, Any]) -> float | None:
-    reservoir = _map(precursor.get("reservoir_flow"))
-    values = [
-        (0.15, _num(reservoir.get("oi_delta_1h_pct"))),
-        (0.20, _num(reservoir.get("oi_delta_8h_pct"))),
-        (0.30, _num(reservoir.get("oi_delta_24h_pct"))),
-        (0.35, _num(reservoir.get("oi_since_base_pct"))),
-    ]
-    available = [(w, v) for w, v in values if v is not None]
-    if not available:
-        return None
-    denom = sum(w for w, _ in available)
-    return sum(w * float(v) for w, v in available) / denom
-
-
-def _oi_impulse_raw(precursor: Mapping[str, Any]) -> float | None:
-    reservoir = _map(precursor.get("reservoir_flow"))
-    return _num(reservoir.get("oi_delta_1h_pct"))
-
-
 def _flow_present_factor(
     sonar: Mapping[str, Any],
     micro: Mapping[str, Any],
@@ -325,6 +306,40 @@ def _structure_source_row(
         base["trigger_accepted"] = False
     else:
         base["trigger_accepted"] = None
+    return base
+
+
+def _oi_source_row(
+    row: Mapping[str, Any] | None,
+    *,
+    now: datetime,
+) -> dict[str, Any]:
+    base = {
+        "status": "MISSING",
+        "age_seconds": None,
+        "row": {},
+    }
+    if not row:
+        return base
+
+    observed_at = _dt(row.get("source_observed_at"))
+    if observed_at is None:
+        base["status"] = "TIMESTAMP_INVALID"
+        return base
+    if observed_at > now:
+        base["status"] = "FUTURE_REJECTED"
+        return base
+
+    age = max(0.0, (now - observed_at).total_seconds())
+    base["age_seconds"] = age
+    if age > OI_SOURCE_MAX_AGE_SECONDS:
+        base["status"] = "STALE_REJECTED"
+        return base
+
+    status = str(row.get("source_status") or "MISSING").upper()
+    base["status"] = status
+    if status in {"AVAILABLE", "UNAVAILABLE_FUTURES"}:
+        base["row"] = dict(row)
     return base
 
 
@@ -466,6 +481,7 @@ def build_live_context(
     structure_adapter: Mapping[str, Any] | None = None,
     room_adapter: Mapping[str, Any] | None = None,
     base_adapter: Mapping[str, Any] | None = None,
+    oi_adapter: Mapping[str, Any] | None = None,
     evaluated_at: datetime | None = None,
 ) -> dict[str, Any]:
     now = (evaluated_at or datetime.now(UTC)).astimezone(UTC)
@@ -482,6 +498,9 @@ def build_live_context(
     base_payload = base_adapter or {}
     base_adapter_active = bool(base_payload.get("model"))
     base_idx = _index(base_payload)
+    oi_payload = oi_adapter or {}
+    oi_adapter_active = bool(oi_payload.get("model"))
+    oi_idx = _index(oi_payload)
     rs_sources = _index_rs_sources(market_context, now=now)
     symbols = sorted(
         set(sonar_idx)
@@ -491,24 +510,30 @@ def build_live_context(
         | set(structure_idx)
         | set(room_idx)
         | set(base_idx)
+        | set(oi_idx)
     )
 
     rank_raw = {}
     volume_raw = {}
     live_rs_raw = {}
     persistence_raw = {}
+    oi_sources = {
+        symbol: _oi_source_row(oi_idx.get(symbol), now=now)
+        for symbol in symbols
+    }
     reservoir_raw = {}
     oi_impulse_raw = {}
     for symbol in symbols:
         sonar = sonar_idx.get(symbol) or {}
         micro = micro_idx.get(symbol) or {}
         precursor = precursor_idx.get(symbol) or {}
+        oi_row = _map((oi_sources.get(symbol) or {}).get("row"))
         rank_raw[symbol] = _rank_raw(sonar, micro)
         volume_raw[symbol] = _volume_raw(sonar, micro, precursor)
         live_rs_raw[symbol] = (rs_sources.get(symbol) or {}).get("value")
         persistence_raw[symbol] = _price_persistence_raw(micro)
-        reservoir_raw[symbol] = _reservoir_raw(precursor)
-        oi_impulse_raw[symbol] = _oi_impulse_raw(precursor)
+        reservoir_raw[symbol] = _num(oi_row.get("oi_reservoir_raw"))
+        oi_impulse_raw[symbol] = _num(oi_row.get("oi_impulse_raw"))
 
     rank_score = percentile_map(rank_raw)
     volume_score = percentile_map(volume_raw)
@@ -539,6 +564,8 @@ def build_live_context(
             now=now,
         )
         base_row = _map(base_source.get("row"))
+        oi_source = oi_sources.get(symbol) or _oi_source_row(None, now=now)
+        oi_row = _map(oi_source.get("row"))
         buy_score = _buy_flow_raw(sonar, precursor)
         rs_source = rs_sources.get(symbol) or _rs_source_row(
             None,
@@ -562,10 +589,21 @@ def build_live_context(
             "rank_velocity_score": rank_score.get(symbol),
             "volume_acceleration_score": volume_score.get(symbol),
             "oi_impulse_score": oi_impulse_score.get(symbol),
+            "oi_impulse_raw": oi_row.get("oi_impulse_raw"),
             "immediate_buy_flow_score": buy_score,
             "structure_trigger_score": structure_score,
             "price_persistence_score": persistence_score.get(symbol),
             "oi_reservoir_score": reservoir_score.get(symbol),
+            "oi_reservoir_raw": oi_row.get("oi_reservoir_raw"),
+            "oi_reservoir_evidence": dict(oi_row),
+            "oi_source_status": oi_source.get("status"),
+            "oi_source_age_seconds": oi_source.get("age_seconds"),
+            "derivatives_availability": oi_row.get("derivatives_availability"),
+            "oi_delta_1h_pct": oi_row.get("oi_delta_1h_pct"),
+            "oi_delta_8h_pct": oi_row.get("oi_delta_8h_pct"),
+            "oi_delta_24h_pct": oi_row.get("oi_delta_24h_pct"),
+            "oi_since_base_pct": oi_row.get("oi_since_base_pct"),
+            "open_interest_value": oi_row.get("open_interest_value"),
             "room_score": room_source.get("score"),
             "room_evidence": dict(room_row),
             "room_source_status": room_source.get("status"),
@@ -624,6 +662,17 @@ def build_live_context(
                 "base_source_age_seconds": base_source.get("age_seconds"),
                 "base_source_max_age_seconds": BASE_SOURCE_MAX_AGE_SECONDS,
                 "base_source_semantics": "FAST_QUALIFICATION_ACCEPTED_SUPPORT_RETEST_PLUS_STRUCTURE",
+                "oi_adapter_model": oi_payload.get("model"),
+                "oi_adapter_schema_version": oi_payload.get("schema_version"),
+                "oi_adapter_source_model": oi_payload.get("source_model"),
+                "oi_adapter_source_schema_version": oi_payload.get("source_schema_version"),
+                "oi_adapter_source_observed_at": oi_payload.get("source_observed_at"),
+                "oi_source_status": oi_source.get("status"),
+                "oi_source_age_seconds": oi_source.get("age_seconds"),
+                "oi_source_max_age_seconds": OI_SOURCE_MAX_AGE_SECONDS,
+                "oi_reservoir_semantics": "WEIGHTED_OI_1H_8H_24H_SINCE_BASE_AVAILABLE_COMPONENTS",
+                "oi_impulse_semantics": "OI_DELTA_1H_ONLY",
+                "oi_reservoir_equals_oi_impulse": False,
                 "rs_source_model": rs_source.get("source_model"),
                 "rs_source_schema_version": rs_source.get("source_schema_version"),
                 "rs_source_status": rs_source.get("status"),
@@ -655,6 +704,7 @@ def build_live_context(
             "structure_adapter": structure_payload.get("model"),
             "room_adapter": room_payload.get("model"),
             "base_adapter": base_payload.get("model"),
+            "oi_adapter": oi_payload.get("model"),
         },
         "symbol_count": len(rows),
         "rs_projection_fields": [
@@ -666,6 +716,16 @@ def build_live_context(
             "rs_1h_slope",
             "rs_4h_slope",
         ],
+        "oi_source_counts": {
+            status: sum(
+                1
+                for row in rows.values()
+                if str(row.get("oi_source_status") or "MISSING") == status
+            )
+            for status in sorted(
+                {str(row.get("oi_source_status") or "MISSING") for row in rows.values()}
+            )
+        },
         "rs_source_counts": {
             status: sum(
                 1
@@ -695,6 +755,8 @@ def build_live_context(
         "major_mover_room_used_for_scoring": False,
         "base_adapter_used_for_scoring": base_adapter_active,
         "major_mover_base_used_for_scoring": False,
+        "oi_adapter_used_for_scoring": oi_adapter_active,
+        "major_mover_precursor_oi_used_for_scoring": False,
         "entry_decision_used_for_scoring": False,
         "rows": rows,
     }

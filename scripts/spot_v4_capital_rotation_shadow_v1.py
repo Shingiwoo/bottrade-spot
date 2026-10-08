@@ -19,6 +19,9 @@ from screener_v33.spot_v4.capital_rotation_base_adapter_v1 import (
     build_base_adapter_snapshot,
 )
 from screener_v33.spot_v4.capital_rotation_live_context_v1 import build_live_context
+from screener_v33.spot_v4.capital_rotation_oi_adapter_v1 import (
+    build_oi_adapter_snapshot,
+)
 from screener_v33.spot_v4.capital_rotation_room_adapter_v1 import (
     build_room_adapter_snapshot,
 )
@@ -252,6 +255,12 @@ def main() -> int:
             / "spot_v4_major_mover_precursor_v1"
             / "latest.json"
         ),
+        "major_mover_context": (
+            runtime_root
+            / "research"
+            / "spot_v4_major_mover_context_v1"
+            / "latest.json"
+        ),
         "fast_qualification": (
             runtime_root
             / "research"
@@ -272,6 +281,7 @@ def main() -> int:
     micro = load_json(paths["micro_sonar"], required=True)
     market_context = load_json(paths["unified_market_context"])
     major = load_json(paths["major_mover"], required=True)
+    major_context = load_json(paths["major_mover_context"])
     qualification = load_json(paths["fast_qualification"])
     entry = load_json(paths["entry_decision"])
     evaluated_at = parse_evaluated_at(args.evaluated_at)
@@ -288,6 +298,9 @@ def main() -> int:
         fast_qualification=qualification,
         unified_sonar=unified,
     )
+    oi_adapter = build_oi_adapter_snapshot(
+        major_mover_context=major_context,
+    )
     live_context = build_live_context(
         unified_sonar=unified,
         micro_sonar=micro,
@@ -296,6 +309,7 @@ def main() -> int:
         structure_adapter=structure_adapter,
         room_adapter=room_adapter,
         base_adapter=base_adapter,
+        oi_adapter=oi_adapter,
         evaluated_at=evaluated_at,
     )
     snapshot = build_shadow_snapshot(
@@ -318,6 +332,7 @@ def main() -> int:
     atomic_json(state_root / "structure_adapter.json", structure_adapter)
     atomic_json(state_root / "room_adapter.json", room_adapter)
     atomic_json(state_root / "base_adapter.json", base_adapter)
+    atomic_json(state_root / "oi_adapter.json", oi_adapter)
     forward = append_transition_events(state_root, snapshot)
 
     candidates = snapshot.get("candidates") or []
@@ -341,6 +356,7 @@ def main() -> int:
     print(f"STRUCTURE_ADAPTER_SYMBOLS={structure_adapter.get('symbol_count')}")
     print(f"ROOM_ADAPTER_SYMBOLS={room_adapter.get('symbol_count')}")
     print(f"BASE_ADAPTER_SYMBOLS={base_adapter.get('symbol_count')}")
+    print(f"OI_ADAPTER_SYMBOLS={oi_adapter.get('symbol_count')}")
     print("READY_MUTATION=NO")
     print("PAPER_MUTATION=NO")
     print("TELEGRAM_MUTATION=NO")

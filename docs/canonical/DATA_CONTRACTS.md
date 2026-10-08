@@ -3376,3 +3376,62 @@ The collector remains bounded to 6 symbols. Capital Rotation may reserve at most
 3 slots; native Sonar/Micro selection retains the remaining budget. This
 contract changes admission only, not OI scoring, funding/taker interpretation,
 READY authority, BE, or execution.
+
+## 2026-10-08 — Capital Rotation C2 OI evidence
+
+Schemas:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_OI_ADAPTER_V1@1.0.0
+SPOT_V4_CAPITAL_ROTATION_LIVE_CONTEXT_V1@1.6.0
+SPOT_V4_CAPITAL_ROTATION_SCORING_V1@1.3.0 unchanged
+~~~
+
+OI adapter input owner:
+
+~~~text
+SPOT_V4_MAJOR_MOVER_CONTEXT_V1
+~~~
+
+Required output:
+
+~~~text
+derivatives_availability
+oi_delta_1h_pct
+oi_delta_8h_pct
+oi_delta_24h_pct
+oi_since_base_pct
+open_interest_value
+oi_reservoir_raw
+oi_impulse_raw
+source_status
+source_provenance
+~~~
+
+Semantic invariant:
+
+~~~text
+OI_RESERVOIR != OI_IMPULSE
+
+oi_reservoir_raw
+= weighted available OI 1H / 8H / 24H / since-base context
+
+oi_impulse_raw
+= OI 1H only
+~~~
+
+Futures-unavailable is explicit:
+
+~~~text
+source_status = UNAVAILABLE_FUTURES
+OI values      = null
+symbol remains eligible
+~~~
+
+No zero substitution is allowed.
+
+Live-context freshness reuses the 900-second stale-live boundary. Missing,
+invalid timestamp, future and stale sources remain null.
+
+The active C2 path has no fallback to Major-Mover Precursor reservoir_flow,
+which prevents duplicate OI source ownership.
