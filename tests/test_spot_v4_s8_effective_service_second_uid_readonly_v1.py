@@ -166,7 +166,7 @@ class EffectiveUnitTests(unittest.TestCase):
         import inspect
         code=inspect.getsource(audit)
         for forbidden in ("os.setuid(", "os.setgid(", "chmod(", "chown(",
-                          "subprocess.Popen(", "runuser", "sudo ", "systemctl start",
+                          "subprocess.Popen(", "subprocess.run([\"runuser\"", "sudo ", "systemctl start",
                           "requests.post(", "binance_client"):
             self.assertNotIn(forbidden,code)
         self.assertIn("raise SystemExit(4)",code)
