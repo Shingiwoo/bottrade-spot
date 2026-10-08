@@ -50,7 +50,21 @@ def _exec_show(unit: str) -> tuple[dict[str, str], bool]:
         return {}, False
     if cp.returncode:
         return {}, False
-    return dict(line.split("=", 1) for line in cp.stdout.splitlines() if "=" in line), True
+    # systemctl show may print one EnvironmentFiles= LINE PER FILE. A dict
+    # comprehension silently retains only the last line, dropping app/.env.
+    # Preserve all entries in systemd's declared order, including repeated
+    # Environment=/UnsetEnvironment=/PassEnvironment= properties.
+    fields: dict[str, str] = {}
+    multiple = {"EnvironmentFiles", "Environment", "UnsetEnvironment", "PassEnvironment"}
+    for line in cp.stdout.splitlines():
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        if key in multiple and key in fields and value:
+            fields[key] = (fields[key] + " " + value).strip()
+        else:
+            fields[key] = value
+    return fields, True
 
 
 def _whitelisted_pairs(tokens: list[str], allowed: set[str]) -> dict[str, str]:
@@ -139,6 +153,13 @@ def attest_unit(unit: str, expected: dict[str, str]) -> dict[str, Any]:
     # independently attest an inherited environment without a running process.
     if set(expected).intersection(passenv):
         return report
+    # Diagnostic fields carry ONLY presence and source counts, never values.
+    # Absence and mismatch must not be confused with a verified safe setting.
+    report["declared_environment_file_count"] = len(locations)
+    report["key_presence"] = {
+        key: ("DECLARED" if key in values else "NOT_DECLARED")
+        for key in expected
+    }
     for key, wanted in expected.items():
         actual = values.get(key)
         status[key] = ("MATCH" if key not in unset
