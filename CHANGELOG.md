@@ -1,3 +1,8 @@
+## 2026-10-08 — Early-cycle Independent Leader Radar sidecar placement hotfix
+
+- Moved Independent Leader Radar V2 sidecar invocation before heavy Unified Sonar forward-tracker writes to keep research output within the upstream 15-second sidecar budget; no additional timer/API/READY/BE/order actions.
+- Preserved old canonical Sonar pipeline and fault isolation, added a source-order regression test and natural-cycle acceptance requirement.
+
 ## 2026-10-08 — Independent Leader Radar V2: native Sonar cycle shadow with BTC time alignment
 
 - Integrated existing Market Movers leader radar as observational sidecar inside the existing Unified Sonar cycle: no new timer or Binance requests.
