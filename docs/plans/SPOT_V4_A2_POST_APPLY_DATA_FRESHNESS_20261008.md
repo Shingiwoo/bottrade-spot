@@ -224,3 +224,33 @@ Official Binance Spot REST Kline documentation (https://github.com/binance/binan
 **Final session verdict:** `PASS_GIT_EXACT_SHA_ATOMIC_DEPLOY_AND_FIRST_NATURAL_A2_CYCLE; GAP_RECOVERY_EFFECTIVENESS_WAIT_FORWARD_COHORT; DQ1B_PAUSED`.
 
 Next session (max 20min): compare **actual candidate identities** refreshed since deploy, bounded internal gaps filled (if any), `MATURE_INCOMPLETE` reasons and 72h/7d overdue PARTIAL after next cycles. Avoid new scripts/shadows/guards, forced runs or unreviewed source changes. If full 512MiB cycle fails or parity drifts, use verified backup and existing rollback gate with `ActiveState=inactive`.
+
+## 2026-10-08 21:47–21:53 WIB — Post-cutover read-only gap debt / next-cycle gate
+
+**Scope / no mutation:** Reviewed latest exact Git main, deployed PR#1044 A2 base provider, runtime publication/cache, selector, existing Git docs, and current official Binance Spot REST Klines documentation. No service start/restart, no cache rewrite, no new daemon/script/guard, no strategy/READY/BE/PAPER/LIVE/DQ1B changes. Do **not** confuse observations from first post-cutover cycle with proof that all historical gaps are healed.
+
+### Runtime and published state, observed 21:48–21:52 WIB
+
+- Latest natural successful A2 timer is still **21:19:40–21:25:13 WIB**, receipt `status=PASS`, finished `2026-10-08T14:25:13.427670Z`; effective service `Result=success`, exit 0, zero restarts, `MemoryPeak=426,508,288 B` vs `MemoryMax=536,870,912 B` (512 MiB), `MemoryHigh=469,762,048 B` (448 MiB). Next natural timer predicted ~**22:19 WIB** and had **not** fired yet.
+- Deployed base-module SHA256 remains `d71af51970ca28715e71235bf503178378d154c84ed1d1957aa46f674106816c` from merged PR#1044 (`8655a7077524e5ab305bc2f12670eac40eed6e32`). Incremental runner `F3_DEPLOY_SHA=c9fa4b224c8fd52da2a0dcc645d54afa3710afd9` unchanged.
+- A2 2,349 rows / unique IDs 2,349; raw dataset SHA matches both manifest and summary. READY feed evaluated at `2026-10-08T14:51:04.621199Z`: raw 2,503, A2-eligible 2,349, exclusions `LANE_INVALID=154`; eligible missing from A2 **0**, older A2 IDs absent from eligible feed **0**. These are **point-in-time** counts.
+- Snapshot 24h: **2,222 mature complete / 85 mature incomplete / 42 partial**; 72h: **1,661 / 38 / 650**, 7d: **1,048 / 109 / 1,192**. At 21:52 WIB (with an age>horizon+1h buffer), **24h overdue partial=2**, **72h overdue partial=383**, **7d overdue partial=1**. Overdue counts drift with the clock between natural refresh publications; report timestamps, not just totals.
+
+### What remains missing, and why it is not proof of failed patch
+
+- Among the **127 symbols whose rows were evaluated during the last natural cycle** (302 selected rows), a read-only check of their current cache windows still found **27 symbols with at least one interior 1m gap**. The algorithm budgets at most **8 supplemental gap requests for the whole provider instance** per cycle. This is a **post-cycle outstanding-debt snapshot**, not a before/after comparison and does not establish how many gaps were attempted, skipped for budget, or healed.
+- Missing-minute samples inside the ADXUSDT, ARKUSDT and ESPUSDT cache windows were independently returned by **public** Binance Spot `GET /api/v3/klines`; therefore **sampled candle availability** is verified. No additional archive/API fetching or manual cache repair was performed. Under the official Spot endpoint spec (weight 2, 1m interval and <=1000 per request), the gap repair cap stays a maximum nominal **16 additional IP weight units per A2 cycle**, excluding existing tail/other requests.
+- Existing runner groups selected A2 anchors by symbol then processes them in sorted-symbol order. The bounded gap requests are not guaranteed to reach all symbols in one cycle. `fetch_error_symbol_count=0` means the cycle raised no fetch error; it **does not measure successful internal-hole recovery** because per-attempt gap telemetry is not currently published.
+- Static projection using existing `_select_existing_chunk` and current cursor: **1,301 nonfinal candidates**, 300 projected in next window / 118 symbols, and **0 current 7d-incomplete or 72h-incomplete rows** in that projected selection. This is conditional on unchanged candidate membership; new READY arrivals, maturity changes and the cursor may change actual selection. Thus an unchanged 7d incomplete count after the next cycle is not automatically a defect or failed patch.
+- Backlog reduction cannot be proven without *comparable pre/post gap sets for the same symbol/window and the selected anchor identity*. Do not extrapolate from 27 outstanding symbols to 27 failed repair requests.
+
+### Decision and next measured gate
+
+**Verdict:** `PASS_A2_RESEARCH_PIPELINE_AND_EXACT_READY_COVERAGE; INTERNAL_GAP_RECOVERY_PROGRESS_UNQUANTIFIED; WAIT_FOLLOWING_NATURAL_CYCLE`.
+
+1. Observe the **22:19 WIB natural cycle** when completed (not via manual start): status/exit/MemoryPeak/restarts, new `last_refresh_attempt` and cursor, dataset SHA parity, eligible feed identity gap, horizon overdue counts and affected cache windows.
+2. Compare gap presence on the **same documented 1m timestamps** (ONEUSDT, ALGOUSDT, PROMUSDT, NMRUSDT, plus ADXUSDT/ARKUSDT/ESPUSDT) and correlate with **actual selected anchors**. Recompute gaps only with actual UTC candle open times and completed-bar rules; never synthesize bars or override `MATURE_INCOMPLETE`.
+3. If after sufficient selected-symbol opportunities no known recoverable gaps shrink, investigate bounded shared-budget starvation and consider **read-only telemetry in the existing A2 summary** to count attempted/successful/empty gap fetches. Only implement with independent regression tests, exact Git SHA deploy, fixed rate/memory budget, and proper rollback; do **not** spawn another producer or raise RAM preemptively.
+4. No source patch justified at this checkpoint; DQ1B/D1/7D archive remains **PAUSED**. A2 evidence is not trading win-rate, entry-quality or BE performance evidence.
+
+Official Binance documentation: https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market — `GET /api/v3/klines` remains weight 2, interval 1m, limit max 1000, timestamps UTC. No Binance API semantic changes were implemented in this session.
