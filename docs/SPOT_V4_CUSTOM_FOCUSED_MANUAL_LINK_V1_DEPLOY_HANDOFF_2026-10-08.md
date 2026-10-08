@@ -42,3 +42,40 @@ The process can write Focused root via `ReadWritePaths`; SentinelX agent cannot 
 
 Historical BTC-at-trigger macro snapshot + current BTC WATCH_ONLY risk are advisory, not an automatic entry approval. Full coin RS/taker/OI/room revalidation is not implemented in this V1 and remains a mandatory human decision.
 BE automatic TP/SL and manual Binance fill reconciliation are **NOT** implemented or authorized. Future BE shadow/testnet stages require a separate design, testing and approval.
+
+
+## Operator commands (ROOT — ONLY AFTER PR IS MERGED)
+
+Use the normal GitHub review/merge process. **Do not deploy a PR head directly**; the script rejects a commit not included in fetched origin/main. Run from the VPS:
+
+```bash
+# 1. Fetch the accepted merged main SHA.
+sudo git -c safe.directory=/home/bottrade-spot-sync -C /home/bottrade-spot-sync fetch --no-tags origin main
+SHA=$(sudo git -c safe.directory=/home/bottrade-spot-sync -C /home/bottrade-spot-sync rev-parse origin/main)
+echo "REVIEW_DEPLOY_SHA=$SHA"
+
+# 2. Install the immutable script from THAT exact source commit into root ownership.
+sudo git -c safe.directory=/home/bottrade-spot-sync -C /home/bottrade-spot-sync \
+  show "$SHA:ops/spot_v4_custom_focused_web_release_v1.sh" \
+  | sudo tee /root/spot-v4-custom-focused-web-release-v1.sh >/dev/null
+sudo chmod 0700 /root/spot-v4-custom-focused-web-release-v1.sh
+
+# 3. Read-only live checks + isolated preflight (no service restarts).
+sudo /root/spot-v4-custom-focused-web-release-v1.sh preflight "$SHA"
+
+# 4. If and ONLY if PREFLIGHT_PASS, run this in a separate operator action.
+sudo /root/spot-v4-custom-focused-web-release-v1.sh deploy "$SHA"
+
+# 5. Roll back the web presentation if needed.
+sudo /root/spot-v4-custom-focused-web-release-v1.sh rollback "$SHA"
+```
+
+The deployment touches only the root-owned presentation release directory/current symlink and restarts **fresh-rotation-web.service only**, causing a short web-only connection interruption. It does not offer zero downtime. It must not touch cron, BS pipeline, BE or Binance orders.
+
+The manual script requires the original audited presentation app.js, app.py and Focused Store Git blobs to match before replacing them; it does not silently overwrite files if they have drifted. It also requires health (HTTP 200) for /health, /api/v2/focused-positions, /api/v2/custom-signal/feed and /static/app.js, plus an expected fail-closed 400 on the new revalidation endpoint. On cutover failure, it atomically restores the prior symlink and restarts the same web service.
+
+### Updated scoped evidence
+
+- 83/83 scoped tests pass in the isolated VPS worktree at commit `75e4da9f9fd01f52428acec1b05264449025a99d` (post-alert endpoint, BTC recovery non-permanent veto, root helper guards).
+- JS and Python compilation, `bash -n` release script PASS.
+- Existing GitHub Actions failures still block claiming CI PASS; treat deployment as pending merge and reviewed release.
