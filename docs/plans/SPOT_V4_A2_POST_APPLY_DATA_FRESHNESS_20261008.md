@@ -166,3 +166,33 @@ Scope: **read-only observation and documentation**, no code/runtime changes, no 
 **Verdict:** `PASS_A2_SECOND_NATURAL_512M_CYCLE_AND_SNAPSHOT_COVERAGE; PASS_7D_MATURITY_CATCHUP; WAIT_72H_LATER_CURSOR_WINDOWS`.
 
 Decision: **no scheduler patch, no memory increase, no force-run, no strategy promotion or BE/READY/Telegram changes**. Continue the existing hourly A2 owner for remaining cursor windows, monitor memory peak and incomplete coverage; DQ1B remains paused. A2 market-path MFE and these counts do not establish trade win rate or realized profit.
+
+## Research-only A2 internal candle gap recovery — 2026-10-08 20:34–20:44 WIB
+
+**Change status:** SOURCE PATCH TESTED; **NOT DEPLOYED TO A2 PRODUCTION RUNTIME**. Existing business/trading contract unchanged.
+
+### Root cause and verified source
+
+Current `cached_binance_1m_provider` only requests missing left/right tails; a hole between two otherwise current cache bars stays absent indefinitely. The 7D `MATURE_INCOMPLETE` cohort (85 A2 rows at preceding snapshot) included 31 symbols examined; **28** symbols had a single contiguous internal 1m hole and **3** had multiple internal holes. Example cache holes: ONEUSDT 41 minutes, ALGOUSDT 46, PROMUSDT 12, NMRUSDT 271. Read-only Binance Spot public `GET /api/v3/klines` queries returned the sampled missing minutes for these four symbols. This demonstrates recoverable internal omissions for sampled intervals, not that every historical missing candle is available.
+
+Official Binance Spot REST Kline documentation (https://github.com/binance/binance-spot-api-docs/blob/master/rest-api.md): interval 1m, max 1000 candles per request, request weight 2, timestamps UTC. No API change.
+
+### Proposed patch and fixed operational ceilings
+
+- Change **only** `scripts/spot_v4_multi_horizon_outcome_dataset_v1.py`, the existing A2 public 1m cache provider. Reuse the incremental runner, cache files, summary/manifest and published cursor without schema or decision-authority changes.
+- After ordinary cold/warm fetch and missing-tail handling, inspect gaps between actual cached candle opening times; request **at most one interior gap span per symbol call**, **at most 1000 missing 1m bars per gap request**, and a **shared maximum of 8 supplemental requests per provider instance / A2 incremental cycle**. The supplemental Binance nominal request-weight ceiling is 16 per cycle (8 × weight 2), exclusive of existing tail fetching.
+- Persist **only actually returned closed 1m klines** inside requested gap range; empty response does not invent candles or upgrade completeness. Failure raises to existing A2 fail-closed `FETCH_ERRORS` path, preserving published dataset/cursor.
+- In-place cached-row sort avoids an unnecessary second full cache list near the 512MiB memory policy. Existing cold/warm-tail fetch still operates.
+- Data schema remains `SPOT_V4_MULTI_HORIZON_OUTCOME_DATASET_V1` 1.0.0; unchanged decision authority NONE, READY/PAPER/Telegram/BE/LIVE mutations NONE. Improved history completeness may change only **research** outcome classification after a natural refresh, not prospective historical identities or trading behavior.
+
+### Validation and deployment gate
+
+- Git source branch `fix/a2-bounded-internal-kline-gap-recovery-20261008` at tested commit `84b911fae56b1f59f91211be49cabdc16edad4af`.
+- Exact three source/test blobs obtained using authenticated GitHub API at that SHA; Git blob SHA verification **PASS**.
+- The entire relevant module's **13/13** `test_*` functions **PASS** from disposable sentinelx temp directory using Python 3; including existing rotation/dataset/cursor fail-closed tests and added gap recovery, budget, no fabrication, and completeness-gating tests. No `pytest` binary was required/used, and **no full repository test suite is claimed**.
+- Root A2 runtime was NOT modified: production incremental env still `F3_DEPLOY_SHA=c9fa4b224c8fd52da2a0dcc645d54afa3710afd9`; the base A2 provider on VPS is still the old SHA until separate owner-controlled exact-Git-SHA deployment.
+- The A2 last natural cycle at ~20:17–20:24 WIB remained PASS: dataset 2347 rows, 2347 unique IDs, raw/semantic checksum parity PASS, 2 new anchors plus 300 old refreshed, no identity drift, 7D 1048 complete/109 incomplete/1190 partial. The latest memory peak was 457453568 B (less than MemoryHigh 469762048 B and MemoryMax 536870912 B). Do not present these existing stats as post-patch evidence.
+- **Deployment remains PENDING root-owner approval** and must use exact merged Git SHA, backup of original `app/scripts/spot_v4_multi_horizon_outcome_dataset_v1.py`, atomic installation without forced A2 restart, script SHA parity, recording composite provenance (existing incremental F3 SHA + new base provider patch SHA), and rollback path. Do not overwrite F3 deployed source SHA with the base-script patch SHA.
+- Next natural timer cycle after deployment must pass status/exit, memory peak/restarts, published dataset integrity, cursor, new eligible READY gap, and per-symbol internal gap reduction. If resource constraints or request errors appear, roll back the base script and let the scheduler operate under its existing bounded policy.
+
+**Verdict:** `GIT_SOURCE_PATCH_TESTED; WAIT_ROOT_CONTROLLED_RUNTIME_DEPLOY; NO_TRADING_MUTATION; DQ1B_PAUSED`. Do not claim cache gap recovery is in production until owner apply and next natural-cycle evidence.
