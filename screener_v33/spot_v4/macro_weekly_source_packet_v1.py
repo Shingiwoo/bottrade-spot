@@ -717,6 +717,7 @@ def build_weekly_source_packet(
             "forming_candle_timeframes":list(btc_source_quality.get("forming_candle_timeframes") or []),
             "price_kind":btc_source_quality.get("btc_price_kind"),
             "exchange_source_times":dict(btc_source_quality.get("exchange_source_times") or {}),
+            "closed_bar_evidence":dict(btc_source_quality.get("closed_bar_evidence") or {}),
         }
         btc["status"]=quality_sections["btc_current_state"]
         if btc["status"]=="UNAVAILABLE":
@@ -913,7 +914,14 @@ def build_weekly_source_packet(
         "btc_technical_geometry": {
             "status": section_status["btc_technical_geometry"],
             "source": "SOP_ANALYSIS_DATA_PACKET_V2",
+            # Previous SOP technical fields may include *forming* candles.
+            # Closed-bar geometry is independently sourced/validated and
+            # MUST NOT be silently promoted to an entry/BOS/CHoCH signal.
             "technical": btc.get("technical"),
+            "closed_bar_evidence": (
+                btc.get("quality_admission",{}).get("closed_bar_evidence")
+                if btc_source_quality is not None else None
+            ),
         },
         "btc_spot_futures_flow": {
             "status": section_status["btc_spot_futures_flow"],
