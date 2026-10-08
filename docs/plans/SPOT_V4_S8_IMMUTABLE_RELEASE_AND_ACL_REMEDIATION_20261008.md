@@ -655,3 +655,32 @@ RUNTIME_MUTATION=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4W_EFFECTIVE_SERVICE_AND_SECOND_UID_DENIAL_DESIGN
 ```
+
+
+## 21. S8R-4W — Effective systemd properties and hypothetical two-UID denial (2026-10-08)
+
+**Status:** GIT-ONLY / 30 PASS / NO DEPLOY. PR #988 remains DRAFT and the existing `S8_CUTOVER_BLOCKED` must remain unchanged.
+
+Effective (manager-loaded) `systemctl show` for `spot-v4-unified-bs-v1.service` and `spot-v4-canonical-signal-dev-paper-v1.service` returned `User=root`, `ProtectSystem=no`, `NoNewPrivileges=yes`, `DynamicUser=no`, `PrivateNetwork=no`, no `DropInPaths`, no pending daemon reload. `PrivateTmp`: Unified BS no / Signal Dev yes. Activity statuses were transient across snapshots and **not** scheduler-failure evidence. Excluded `Environment`, `EnvironmentFile` contents, credentials, command arguments, secret values, and direct process environment from inspection.
+
+New Git: `scripts/spot_v4_s8_effective_service_second_uid_readonly_v1.py` plus `tests/test_spot_v4_s8_effective_service_second_uid_readonly_v1.py`. Exact Git blobs tested in nonroot SentinelX disposable VPS sandbox: **30/30 stdlib unittest PASS**, direct CLI **exit 4**; actual read-only inspector verdict `BLOCKED_NO_DEPLOY`. An initial 29/30 failure was a test assertion matching an explanatory word `runuser` rather than actual invocation; test corrected and suite rerun PASS. The simulated other-UID mode/ACL cases are **not an actual two-UID permission-denial test**, and cannot establish systemd namespace/credential or BE socket isolation.
+
+No installed separate producer/consumer trust boundary was attested. Previous root writable external Micro Sonar source/output evidence remains. Rootless identity, protected monotonic anchor, immutable source/dependencies, effective deny of AF_UNIX / TRADE credentials, no-order path reachability, and causal natural Sonar→Generation→READY→PAPER remain blocked. systemd.exec notes read-only filesystem restrictions alone do not deny AF_UNIX IPC; Binance Spot docs separate public NONE from signed TRADE. No service/permissions/ACL/runtime/order mutations or root command were used.
+
+Details: `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`, S8R-4W section. Next maximum 20-minute session: `S8R-4X_SEPARATE_IDENTITY_TEST_ONLY_PERMISSION_PROOF_DESIGN` with concrete implementation review before any privileged test; never deploy or merge PR #988 by passing synthetic tests alone.
+
+```text
+SESSION_ID=S8R-4W
+REAL_EFFECTIVE_SERVICE_INSPECTION=PASS_READONLY
+SOURCE_UID994_WRITABLE=YES_PREVIOUSLY_OBSERVED
+USER_BOTH_EFFECTIVE_ROOT=YES
+PROTECTSYSTEM_BOTH_NO=YES
+UNIT_DROPINS=NONE
+VPS_SYNTHETIC_STDLIB=30_PASS_0_FAIL
+STANDALONE_CLI_EXIT=4
+SECOND_UID_DENIAL_ACTUAL=NOT_TESTED
+ORDER_CREDENTIAL_ISOLATION=NOT_ATTESTED
+PRODUCTION_CHANGE=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4X_SEPARATE_IDENTITY_TEST_ONLY_PERMISSION_PROOF_DESIGN
+```
