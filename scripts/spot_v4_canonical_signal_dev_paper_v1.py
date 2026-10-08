@@ -15,7 +15,25 @@ from typing import Any, Mapping
 
 import requests
 
-APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
+# S8R-4L opt-in: do not alter the legacy code path unless explicitly
+# selected by a reviewed, independently attested immutable release.
+_LEGACY_APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
+_S8_TRUSTED_ROOT = os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
+if _S8_TRUSTED_ROOT:
+    from spot_v4_s8_hotpath_opt_in_v1 import select as _select_s8_hotpath  # noqa: E402
+
+    _s8_candidate = _select_s8_hotpath(__file__)
+    APP_ROOT = Path(_s8_candidate["code_root"])
+    MUTABLE_RUNTIME_ROOT = Path(_s8_candidate["runtime_root"])
+    # Source and interpreter must NOT silently return to mutable legacy code.
+    if Path(sys.executable).resolve(strict=False).is_relative_to(
+        MUTABLE_RUNTIME_ROOT.resolve(strict=False)
+    ):
+        raise RuntimeError("S8 candidate Python interpreter remains in legacy runtime")
+    os.environ["PYTHONPATH"] = str(APP_ROOT)
+else:
+    APP_ROOT = _LEGACY_APP_ROOT
+    MUTABLE_RUNTIME_ROOT = APP_ROOT.parent
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
 
@@ -163,7 +181,7 @@ def _load_env_file(path: Path) -> None:
 
 def _bootstrap_env() -> None:
     _load_env_file(Path("/home/coin_screener_v4_0_0_rc1_1/.env"))
-    _load_env_file(APP_ROOT / ".env")
+    _load_env_file(_LEGACY_APP_ROOT / ".env")
     _load_env_file(Path("/etc/spot-v4-major-mover-telegram-v1.env"))
 
 
@@ -2239,7 +2257,7 @@ def _run_fast_strength_ingress_minute_sidecar() -> dict[str, Any]:
     This keeps the existing causal one-cycle boundary while preventing the
     5-minute Unified-BS cadence from violating the 120-second freshness contract.
     """
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_fast_strength_ingress_v1.py"
     state_root = runtime_root / "research" / "spot_v4_fast_strength_ingress_v1"
     if not script.is_file():
@@ -2290,7 +2308,7 @@ def _run_fast_strength_ingress_minute_sidecar() -> dict[str, Any]:
 
 def _run_major_mover_context_sidecar() -> dict[str, Any]:
     """Refresh bounded OI/funding/positioning context; fail-open and cached."""
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_major_mover_context_v1.py"
     if not script.is_file():
         return {
@@ -2335,7 +2353,7 @@ def _run_major_mover_context_sidecar() -> dict[str, Any]:
 
 def _run_major_mover_precursor_sidecar() -> dict[str, Any]:
     """Classify non-blocking Pre-Hyper/Major-Mover precursor context."""
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_major_mover_precursor_v1.py"
     if not script.is_file():
         return {
@@ -2380,7 +2398,7 @@ def _run_major_mover_precursor_sidecar() -> dict[str, Any]:
 
 def _run_sonar_fast_qualification_sidecar() -> dict[str, Any]:
     """Run bounded research-only fast qualification after fresh Micro Sonar."""
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_sonar_fast_qualification_v1.py"
     if not script.is_file():
         return {
@@ -2513,7 +2531,7 @@ def _run_capital_rotation_shadow_sidecar() -> dict[str, Any]:
     Sonar / Unified Attention / Major-Mover evidence plus frozen historical
     memory and may only write research artifacts.
     """
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_capital_rotation_shadow_v1.py"
     memory = (
         Path("/mnt/bottrade-data")
