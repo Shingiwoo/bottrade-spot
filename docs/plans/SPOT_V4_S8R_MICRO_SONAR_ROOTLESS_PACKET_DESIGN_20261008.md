@@ -357,3 +357,45 @@ ROOT_OR_ACL_CHANGE=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4W_EFFECTIVE_SERVICE_AND_SECOND_UID_DENIAL_DESIGN
 ```
+
+
+## S8R-4W — Effective systemd manager properties and second-UID synthetic denial (2026-10-08)
+
+**Scope:** review-branch-only read-only VPS audit, 20-minute timebox. No service/timer restart, privileged UID switching, root/ACL, environment-file content inspection, actual Binance order/API calls, BS/BE/Telegram/PAPER/READY mutations, merge, or runtime deployment.
+
+### Live effective systemd snapshot (20:40 WIB, not a scheduler health verdict)
+
+`/usr/bin/systemctl show` returned `LoadState=loaded`, `User=root`, `ProtectSystem=no`, `NoNewPrivileges=yes`, `PrivateNetwork=no`, `DynamicUser=no`, empty `DropInPaths`, and `NeedDaemonReload=no` for both `spot-v4-unified-bs-v1.service` and `spot-v4-canonical-signal-dev-paper-v1.service`. Unified BS `PrivateTmp=no`; Signal Dev PAPER `PrivateTmp=yes`. At one instantaneous observation, Unified BS was `inactive/dead` and Signal Dev `activating/start`; a later observation showed **both activating**, so these are **transient service states, not proof of failed timers**. Neither effective unit uses `ProtectSystem=strict`. File and credential paths, execution arguments, `Environment`, `EnvironmentFiles`, process environment and order credentials were deliberately omitted.
+
+The prior S8R-4V ACL audit remains material: external Micro Sonar source UID994 writable, research directory writable, root-owned JSON outputs also UID994-writable through ACL. No separate installed producer or consumer services were identified by this narrow two-unit audit; **absence elsewhere is not attested**.
+
+### Git-only regression
+
+Added `scripts/spot_v4_s8_effective_service_second_uid_readonly_v1.py`, blob `ed4e8a7668d4dd579ab44343e839235c6fd2b195`. The auditor requests **only allowlisted** effective systemd properties. It excludes environment/credential data and sanitises `MainPID` to a presence flag. It models hypothetical file DAC for a distinct UID (owner/group/other, named user ACL and mask) solely as a negative-control thought experiment; it does not access files under another identity, consider parent replace ability comprehensively, validate all POSIX ACL group entries, or establish actual write-denial.
+
+Added `tests/test_spot_v4_s8_effective_service_second_uid_readonly_v1.py`, final blob `3dae5f1d23803ae579f84b3f39d94452cd3f10bb`. **30/30 genuine stdlib unittest PASS** from exact Git blobs in automatically cleaned SentinelX UID994 VPS sandbox; standalone CLI exit **4**. First run had 29/30 PASS and a self-inflicted test false positive matching `runuser` in a documentation string; corrected the forbidden-*call* assertion, re-ran **30/30 PASS**. The read-only effective manager audit returned `BLOCKED_NO_DEPLOY`, with missing separate rootless identities, no protected monotonic anchor, root service exposure and no demonstrated BE/order-path denial.
+
+### Review boundary / next session
+
+Actual `runuser`, `setpriv` or `setuid`-based testing as another real UID was **not performed**: nonroot SentinelX cannot authorize a distinct principal and there is no approved dedicated second-UID fixture/service. No root changes were requested or used. A proper future review needs a separately authorized test-only producer/consumer identity, exact immutable source/dependency release, protected checkpoint ACL and ancestor ownership, observed file-write denied under real second UID, observed socket/credential denial (including AF_UNIX), and natural actionable Sonar → Generation → READY → PAPER provenance **before** any S8R-5 cutover.
+
+External documentation: [systemd.exec](https://github.com/systemd/systemd/blob/main/man/systemd.exec.xml) cautions `ProtectSystem=` read-only mount restrictions do **not** deny AF_UNIX socket access; [Binance Spot REST request security](https://developers.binance.com/en/docs/products/spot/rest-api#request-security) distinguishes public `NONE` market data from signed `TRADE` orders. This session made no order call.
+
+```text
+SESSION=S8R-4W_COMPLETE_GIT_ONLY
+EFFECTIVE_UNIT_QUERY=PASS_READONLY
+EFFECTIVE_UNIFIED_BS_USER=ROOT
+EFFECTIVE_SIGNAL_DEV_USER=ROOT
+EFFECTIVE_PROTECT_SYSTEM=BOTH_NO
+SYSTEMD_DROPINS=NONE_FOR_BOTH
+STDLIB_TESTS=30_PASS_0_FAIL
+FIRST_TEST_FALSE_POSITIVE=FIXED_AND_RETESTED
+DIRECT_CLI_EXIT=4
+ACTUAL_SECOND_UID_DENIAL=NOT_TESTED
+TRADE_CREDENTIAL_SOCKET_ISOLATION=NOT_ATTESTED
+ROOTLESS_SERVICES=NOT_INSTALLED
+SOURCE_WRITE_TRUST=FAIL_UID994_WRITABLE
+PRODUCTION_MUTATION=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4X_SEPARATE_IDENTITY_TEST_ONLY_PERMISSION_PROOF_DESIGN
+```
