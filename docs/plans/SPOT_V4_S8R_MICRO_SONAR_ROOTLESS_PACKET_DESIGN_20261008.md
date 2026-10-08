@@ -226,3 +226,22 @@ PR988=DRAFT
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4S_DURABLE_CHECKPOINT_TEST_ONLY_FILESYSTEM_DESIGN
 ```
+
+
+## S8R-4S — Disposable filesystem checkpoint fsync fixture (2026-10-08)
+
+**Scope:** Git-only, VPS disposable nonroot sandbox. Created `scripts/spot_v4_s8_sandbox_checkpoint_fsync_v1.py` and `tests/test_spot_v4_s8_sandbox_checkpoint_fsync_v1.py`. Exact current Git blobs `171df12302d260f604e01153b6df9f438f9dd22a` and `2554d246dd699f12d294661a5e06234da44e72c9`. Test-only code opens only a private absolute `/tmp` fixture dir, uses `O_NOFOLLOW` for each ancestor and checkpoint, exclusive lock via `flock`, bounded JSON plus SHA256 accidental-corruption checksum (NOT authenticity), CAS checks, temporary file `fsync`, atomic replace, and directory `fsync`. Simulates errors after file fsync, after replacement and after directory fsync.
+
+**Validation:** exact Git blobs staged into auto-cleaned nonroot SentinelX VPS sandbox: **25/25 stdlib unittest PASS**; direct CLI **exit 4**. Initial run had 25/25 assertions PASS but direct CLI exit 1 due package import; fixed fail-closed exit and validated the persisted head, then retested: PASS including exit 4. Failures tested: replay, generation gap, wrong link/source/boot, missing/corrupt checkpoint, symlink/hardlink, public directory, wrong root path, checksum mismatch, stale CAS, and three crash injection stages.
+
+**Limitations:** Real file/dir fsync system calls occurred only inside temporary sandbox, but simulated exceptions are **not real host power-loss tests**. Checksum is forgeable, not independent attestation. No production trust, rootless process isolation, protected independent durable store, multiprocess adversarial proof or natural trading evidence. External Micro Sonar source and latest output still UID994-writable at 19:01 WIB. No production writes, root, restart, or exchange call.
+
+```text
+S8R4S=COMPLETE_GIT_ONLY
+VPS_STDLIB=25_PASS
+DIRECT_CLI_EXIT=4
+PROTECTED_PRODUCTION_STORE=NOT_INSTALLED
+POWER_LOSS_DURABILITY=NOT_ATTESTED
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4T_CONCURRENT_WRITERS_AND_DURABILITY_FAILURE_REVIEW
+```
