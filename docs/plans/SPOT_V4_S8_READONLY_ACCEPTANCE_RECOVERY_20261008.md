@@ -374,3 +374,42 @@ NEXT_SESSION=S8R-3_VALIDATOR_HARDENING_AND_REGRESSION
 ```
 
 PR #988 stays DRAFT, runtime rollback unchanged; merged code is not runtime acceptance. No technical WAIT/anti-chase/room gate changes. **S8R-3 next**, still no controlled cutover until natural exact-lineage actionable and forward acceptance proven.
+
+
+### S8R-3 checkpoint (2026-10-08 03:37 UTC)
+
+**Mode:** read-only production inspection + isolated temporary sandbox tests. Started `2026-10-08T03:37:28Z`; no root, no deploy, no live PAPER writer. Git main last observed `fbc7ad568c065b2fa869fa0f43c063835661fcd3`; runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d` unchanged. Both natural timers active. Prior cutover script remains `S8_CUTOVER_BLOCKED`.
+
+**Verified defects (pre-fix read-only validator only):**
+
+1. Probe formerly tested `missing > 0` or `covered != denominator` **before** evaluating Sonar/Strength source age. Stale/future mixed snapshots could produce a confident current-coverage FAIL when the only defensible result is `INCONCLUSIVE_STALE_INPUT`.
+2. CLI formerly returned exit `0` for `INCONCLUSIVE_STALE_INPUT` and `INCONCLUSIVE_NO_ACTIVE_FAST_READY`, exposing automation to false success.
+3. Uncovered rows had raw reason codes but no separate primary attribution, making true missing decisions indistinguishable from stale/pending/mismatch/old-READY/new-episode. The previous probe already handled `covered != denominator` and zero denominator in non-stale cases; these protections were preserved, not reimplemented as new behavior.
+
+**Narrow code change, PR #988 only:** `scripts/spot_v4_s8_readonly_fast_admission_probe_v1.py` now returns source-stale/future `INCONCLUSIVE` before interpreting dynamic denominator, disallows zero-denominator PASS, rejects impossible negative/excess coverage counts, and adds `uncovered_cause_counts` and per-row `primary_cause` using explicit reason-code taxonomy: `TRUE_MISSING_DECISION`, `STALE_DECISION_OR_SNAPSHOT`, `EXACT_LINEAGE_MISMATCH`, `OLD_READY_NEW_EPISODE_FRESH_PLAN_REQUIRED`, `PENDING_OR_ALLOCATION_GAP`, `UNCLASSIFIED_UNCOVERED`. Unknown causes stay unclassified; no WAIT is promoted. Added `natural_request_consumption=NOT_EVALUATED` and `production_acceptance=BLOCKED_NOT_EVALUATED` to prevent coverage-only success being read as deploy approval.
+
+**CLI exit contract:** `PASS_COVERAGE_ONLY → 0` (**read-only coverage success only, NOT deployment acceptance**), `INCONCLUSIVE_* → 3`, `FAIL_* → 2`. No new runner, sidecar writer, Telegram, exchange, or BE action.
+
+**Validation:** On SentinelX host, fetched exact GitHub blobs of modified probe/tests into an isolated `/tmp` fixture using default Python, after default runtime had no `pytest`/ `pandas`. Compiled both modules; directly executed 3 original and 7 newly added test functions with isolated mock `tmp_path`/`monkeypatch`: **10 PASS / 0 FAIL**. Tests cover no-writer invariant, 0 missing with uncovered gap, stale/future source precedence, empty denominator, inconsistent counts, uncovered cause taxonomy, output authority markers and CLI exit codes. Separately `git archive` exact merged #942 source and direct-executed unchanged S2/S6 no-fixture functions: **20 PASS / 0 FAIL**. These are direct function suites, **not full pytest nor all S2–S7 regression**. No dependencies installed and no runtime Python packages altered.
+
+**Remaining limitations:** A Sonar natural actionable event was NOT demonstrated in this session; frozen latest real evidence from S8R-2 remains 0/6 actionable. A direct test-function success cannot establish independent coverage of #865/#916 or all live environment/sidecar imports. Runtime exact-component SHA parity and service environment need independent preflight. Do not repeat the obsolete S8 cutover.
+
+```text
+SESSION_ID=S8R-3
+SESSION_START_UTC=2026-10-08T03:37:28Z
+MODE=GIT_BRANCH_VALIDATOR_HARDENING_ISOLATED_TEST
+PROBE_REGRESSION=10_PASS_0_FAIL
+CORE_942_S2_S6_REGRESSION=20_PASS_0_FAIL
+STANDARD_PYTEST_AND_FULL_S2_S7=NOT_EXECUTED
+PYTHON_COMPILE=PASS
+LIVE_RUNTIME_MUTATION=NO
+PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+ROOT_ACTION=NO
+DEPLOY=NO
+NATURAL_ACTIONABLE_CONSUMPTION=NOT_PROVEN
+CUTOVER_BLOCKED=YES
+RESULT=PASS_S8R3_READONLY_VALIDATOR_HARDENING
+NEXT_SESSION=S8R-4_SAFE_CUTOVER_PREFLIGHT_ONLY
+```
+
+**Gate to next session:** S8R-4 cannot authorize production cutover without actual merge/review, full relevant regression, source/env parity, and natural actionable request→Generation evidence. If these remain unavailable, S8R-4 should end as `BLOCKED_NO_DEPLOY` with a safe documented artifact, not execute a root cutover.
