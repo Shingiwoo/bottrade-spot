@@ -1055,3 +1055,8 @@ NEXT_SAFE_SESSION=S8R-4N_MICRO_SONAR_AND_INTERPRETER_ORIGIN_TRUST
 ```
 
 **Decision:** S8R-5 remains blocked. Do not chmod/chown root service source or alter `.env` during an unsupervised phase; require a separate root-controlled reviewed immutable release with rollback and independent causal paper acceptance. No root command was needed for the read-only scope of S8R-4M.
+
+
+#### S8R-4M terminal receipt — 08:38:26 UTC
+
+Final SentinelX read-only receipt `2026-10-08T08:38:26Z`: global runtime source still `851e6ed825f59e2dd470e81956a220a84fe9269d`, Unified BS timer `active`, Signal Dev timer `active`, legacy `S8_CUTOVER_BLOCKED` present, and `/opt/bottrade-spot` release path absent. Wall-clock **08:24:51–08:38:26 UTC = 13m35s**, under user's 20-minute maximum. No production code or ACL changed, no unit reload/restart, no root or service environment modifications, no PAPER/READY/Telegram/BE/Binance order actions. S8R-4M ended with **39 isolated pytest + 6 baseline Fresh Rotation pytest + 24 manual Signal Dev contract assertions PASS**, rooted sandbox import redirect to prevent active app import; not a full repository test run. **S8R-5 remains BLOCKED**. Next safe bounded stage `S8R-4N` is an external sidecar/interpreter provenance review, with separate operator-approved immutable release planning; do not roll S8R-5 automatically.
