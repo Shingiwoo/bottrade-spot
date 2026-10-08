@@ -138,6 +138,8 @@ def assess_m9b_btc_sop_quality(
     )
     from .macro_m9b_btc_closed_bars_v1 import summarize_m9b_closed_btc_bars
     closed_bar_evidence=summarize_m9b_closed_btc_bars(technical,as_of=captured)
+    from .macro_m9b_btc_causal_swing_v1 import summarize_m9b_btc_causal_swings
+    causal_swing_evidence=summarize_m9b_btc_causal_swings(technical,as_of=captured)
     leg_errors={"btc_current_state":[],"btc_technical_geometry":[],"btc_spot_futures_flow":[]}
     srcs={}
     forming=[]
@@ -261,6 +263,7 @@ def assess_m9b_btc_sop_quality(
         statuses,blockers,
         source_packet_sha256=claimed,
         closed_bar_evidence=closed_bar_evidence,
+        causal_swing_evidence=causal_swing_evidence,
         closed_15m_flow_evidence=dict(closed_15m_flow),
         exchange_source_times=srcs,
         forming_candle_timeframes=sorted(forming),

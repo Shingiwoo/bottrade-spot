@@ -199,6 +199,12 @@ def main() -> int:
             "btc_closed_bar_evidence_status":(
                 btc_quality.get("closed_bar_evidence",{}).get("status") if btc_quality else None
             ),
+            "btc_causal_swing_status":(
+                btc_quality.get("causal_swing_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_causal_swing_timeframes":(
+                btc_quality.get("causal_swing_evidence",{}).get("timeframe_count_with_pivots") if btc_quality else None
+            ),
             "btc_closed_bar_timeframes_confirmed":(
                 btc_quality.get("closed_bar_evidence",{}).get("complete_timeframe_count") if btc_quality else None
             ),
