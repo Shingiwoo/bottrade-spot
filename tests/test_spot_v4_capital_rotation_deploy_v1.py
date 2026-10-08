@@ -109,7 +109,7 @@ def _cutover_array(script: str, name: str) -> set[str]:
     import re
     import shlex
 
-    match = re.search(rf"(?m)^{name}=\\(\\s*([\\s\\S]*?)^\\)", script)
+    match = re.search(rf"(?ms)^{re.escape(name)}=\(\s*(.*?)^\)", script)
     assert match is not None, f"MISSING_ARRAY:{name}"
     result = shlex.split(match.group(1), comments=True)
     assert len(result) == len(set(result)), f"DUPLICATE_ARRAY_ENTRY:{name}"
