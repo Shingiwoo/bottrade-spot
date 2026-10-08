@@ -618,3 +618,14 @@ Next <=20-minute session: `S8R-4T_CONCURRENT_WRITERS_AND_DURABILITY_FAILURE_REVI
 **Risk not solved:** an attacker replacing the whole writable file plus its self-consistent checksum can restore old generation undetected, as a negative test confirms. Checkpoint authentication requires separate consumer-controlled state, immutable release and ACL/process attestations; absence of these keeps **S8R-5 BLOCKED_NO_DEPLOY**. On directory fsync failure, newer file is visible but durability unconfirmed; failed write must not be interpreted as a durable commit.
 
 See `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` for full receipts and negatives. Next one-session <=20min: `S8R-4U_INDEPENDENT_CONSUMER_ANCHOR_AND_ROLLBACK_NEGATIVES`. Maintain rolling handoff *same Library ID* and preserve canonical archive without copied history.
+
+
+## 19. S8R-4U — Independent anchor rollback fixture evidence (2026-10-08)
+
+**Review branch only, no deployment or merge:** Added `scripts/spot_v4_s8_independent_anchor_fixture_v1.py` plus `tests/test_spot_v4_s8_independent_anchor_fixture_v1.py`. Compared disposable /tmp writer checkpoint data against a separately supplied **RAM test anchor**. Held anchor detects restored old generation and same-generation receipt tampering; a forged/corrupted/missing anchor still fails authentication. Ambiguous visible new head after simulated directory `fsync` failure is explicitly `NEW_HEAD_VISIBLE_DURABILITY_UNCONFIRMED`.
+
+**VPS verified via SentinelX:** exact Git blobs, auto-cleaned sandbox, new fixture **30/30 PASS**, regression concurrent-writers **24/24 PASS**, filesystem checkpoint **25/25 PASS**, total **79/79 PASS**, standalone exit 4. Initial first test run 29/30 with test assertion mismatch on path refusal; corrected only expected refusal code, reran and passed. No real production code or source deployment performed. See detailed S8R-4U Section in `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md`.
+
+**Unresolved:** This is **not independently authenticated** because anchor is a caller-provided dataclass in the same synthetic test context, not a durable consumer under a separate UID or trust root. Rollback attack on both file and anchor remains possible and unproven as safe. Immutable release, independent identity/ACL, no-order reachability, genuine replay-resistant persistent checkpoint, and natural actionable Sonar→Generation→READY→PAPER remain missing. PR #988 stays DRAFT and `S8_CUTOVER_BLOCKED` stays in effect. No root commands required. Max 20-min sessions; next `S8R-4V_CONSUMER_ANCHOR_SEPARATE_PRINCIPAL_FEASIBILITY`.
+
+**Handoff policy:** overwrite only the existing rolling Library file `BOTTRADE-SPOT-S8R-HANDOFF-AKTIF.md` (canonical library id `libfile_6e4e103e2ba48191b9299c2d3a7c6576`). Historical v3.0 stays archived and linked; no extra Python files/handoff versions in Library.
