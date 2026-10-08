@@ -413,3 +413,48 @@ NEXT_SESSION=S8R-4_SAFE_CUTOVER_PREFLIGHT_ONLY
 ```
 
 **Gate to next session:** S8R-4 cannot authorize production cutover without actual merge/review, full relevant regression, source/env parity, and natural actionable request→Generation evidence. If these remain unavailable, S8R-4 should end as `BLOCKED_NO_DEPLOY` with a safe documented artifact, not execute a root cutover.
+
+
+### S8R-4 verified checkpoint — 2026-10-08T03:49Z
+
+**Outcome: `PASS_READONLY_PREFLIGHT_IMPLEMENTED__BLOCKED_NO_DEPLOY`.** One session, limited to Git branch and ephemeral SentinelX forensic probes. No service stop/restart, module overlay, backup rewrite, Signal Dev `run_cycle`, PAPER mutation, Telegram, BE or LIVE order activity. This checkpoint is **not** cutover acceptance or a rollback exercise.
+
+#### Verified read-only host evidence (UTC 03:49–03:52)
+
+- Control plane `vmi3305168` via SentinelX (non-root `uid=994`). Preparation checkout `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean; exact merged #942 source Git object exists. Active runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`; must not call it a deployed #942 SHA.
+- Ten S8 controlled overlay component paths were recovered from the still-blocked historical cutover script. **Runtime exact blob parity: 0/10 match** against #942; **8 different, 2 missing or inaccessible**. These are not the same cohort as S8R-4 initial eight exploratory Python-module checks, which had 1/8 match (fast admission lifecycle was not among the controlled ten). This mismatch is expected on the intentionally rolled-back runtime but fails the deployment acceptance gate.
+- Both Unified BS and Signal Dev systemd services are `loaded`, `static`, last `Result=success`, scheduled through **active enabled timers** (Unified BS about every 5 min; Signal Dev every minute at second :45). `inactive` between oneshot timer runs is not a service failure. Both WorkingDirectory paths point to active `/home/coin_screener_v4_0_0_rc1_1/app`; service user `root`.
+- Unit EnvironmentFiles: Unified BS `/etc/bottrade-spot/spot-v4-unified-bs.env` **ACCESS_DENIED** for SentinelX account (do not mislabel as missing); Signal Dev `app/.env` readable, plus `/etc/spot-v4-major-mover-telegram-v1.env` root-owned unreadable. The readable app environment confirms `SPOT_V4_FAST_STRENGTH_FIRST_MODE=PAPER_ENFORCE`, fail-closed and Sonar-actionable flags `true`, age `120`, `PYTHONPATH` equal app root. **PAPER_TRADING=true / LIVE_TRADING=false / BLOCK_LIVE_ORDER=true are UNVERIFIED**, not presumed from absence or previous reports. Never log secrets or infer effective environment from one file.
+- Obsolete cutover script still starts with `S8_CUTOVER_BLOCKED` guard. Existing backup/staging mount free space about **199.5 GiB**, but **no fresh backup, restore simulation, or quiesce** was performed; free space is not backup validity.
+- Runtime `research/spot_v4_sonar_generation_request_v1/latest.json` **not present** on the rolled-back runtime; cannot establish a natural request from absence. Natural actionable request consumed → fresh Generation → PAPER remains **NOT PROVEN**; do not fabricate it.
+- Binance official Spot REST API documentation reviewed for API/security boundary (https://developers.binance.com/en/docs/products/spot/rest-api); S8R-4 adds **no exchange HTTP/API calls or order permissions**.
+
+#### New safely reviewable Git artifacts in DRAFT PR #988
+
+- `scripts/spot_v4_s8_exact_sha_preflight_readonly_v1.py` — **new read-only NO-DEPLOY preflight**, not the old S8 cutover. It validates the ten exact SHA blobs, systemd metadata, named effective PAPER/LIVE env **without emitting secret values**, old-cutover guard, backup free space and bridge input presence, while keeping merge/review, regression, natural event and operator/root approval as independent blockers. Its CLI **always returns exit 4** / `BLOCKED_NO_DEPLOY`; never stop/start services, place orders, mutate files, or interpret a successful check as deploy authorization. Source labels `MATCH`, `MISMATCH_OR_UNVERIFIABLE`, `RUNTIME_NOT_PRESENT_OR_INACCESSIBLE` without asserting which missing/inaccessible cause applies.
+- `tests/test_spot_v4_s8_exact_sha_preflight_readonly_v1.py` — nine standard-library isolated tests for ten-member manifest, source mismatch, root env unreadable, unsafe LIVE flags, secret redaction, in-memory simulated all-good still blocked, nonzero CLI exit and no stateful entrypoint.
+- SentinelX isolated test: **9/9 PASS, 0 FAIL**, compiled from exact GitHub PR #988 contents into `/tmp`, then **ran preflight inspect read-only** against real host. Output `BLOCKED_NO_DEPLOY`, source parity 0/10, secret env unresolved, bridge absent, safety and acceptance `NOT_AUTHORIZED`. Full pytest / complete #942 S2–S7 / #865 / #916 regression **not performed** in this session. All temp test files deleted after execution.
+
+```text
+SESSION_ID=S8R-4
+SESSION_START_UTC=2026-10-08T03:49:31Z
+MODE=READONLY_PREFLIGHT_GIT_BRANCH_AND_SENTINELX_SANDBOX
+MERGED_942_SHA=0e964f822a0e43780b243b5b06d51778a0139f5d
+RUNTIME_GLOBAL_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d
+SOURCE_PARITY_CONTROLLED_10=0_MATCH_8_DIFF_2_UNAVAILABLE
+ENV_PAPER_ENFORCE=CONFIGURED_IN_READABLE_APP_ENV
+ENV_PAPER_TRADING_LIVE_TRADING_BLOCK_LIVE_ORDER=UNVERIFIED_ROOT_ENV
+OLD_CUTOVER_BLOCKED=YES
+S8_REQUEST_LATEST_PRESENT=NO
+NATURAL_ACTIONABLE_CONSUMPTION=NOT_PROVEN
+S8R4_PREFLIGHT_TESTS=9_PASS_0_FAIL
+RUNTIME_DEPLOY=NO
+BACKUP_RESTORE=NOT_EXECUTED
+ROOT_ACTION=NO
+PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+S8_CUTOVER_ALLOWED=NO
+FINAL_STATUS=PASS_READONLY_PREFLIGHT_IMPLEMENTED_BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R4B_ROOT_ENV_ATTESTATION_AND_FULL_REGRESSION_NOT_CUTOVER
+```
+
+**Required before ANY deployment:** PR #988 reviewed/merged, effective root-owned environment attested safely without disclosing secrets, full relevant S2–S7 plus #865/#916 regressions, reviewed new exact-SHA controlled-cutover/restore artifact and verified backups, independent natural actionable request consumption evidence, and operator-approved root execution. Until then **do not proceed to S8R-5 PAPER activation**. Keep existing two timers and rollback untouched. No automatic services or cron changes. Root-controlled steps must be given to the operator as explicit commands for approval, never implicitly executed via shell with guessed environment.
