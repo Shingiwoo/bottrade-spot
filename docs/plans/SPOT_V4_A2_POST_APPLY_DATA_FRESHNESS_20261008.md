@@ -196,3 +196,17 @@ Official Binance Spot REST Kline documentation (https://github.com/binance/binan
 - Next natural timer cycle after deployment must pass status/exit, memory peak/restarts, published dataset integrity, cursor, new eligible READY gap, and per-symbol internal gap reduction. If resource constraints or request errors appear, roll back the base script and let the scheduler operate under its existing bounded policy.
 
 **Verdict:** `GIT_SOURCE_PATCH_TESTED; WAIT_ROOT_CONTROLLED_RUNTIME_DEPLOY; NO_TRADING_MUTATION; DQ1B_PAUSED`. Do not claim cache gap recovery is in production until owner apply and next natural-cycle evidence.
+
+## 2026-10-08 21:18 WIB — Exact merged-source A2 base-provider deployment
+
+**Deployment:** owner-permitted `sentinelx` account, single research-only base module replacement (no root, service restart, timer mutation or trading mutation); this updates/supersedes the prior 'NOT DEPLOYED' status in the research patch section. The incremental runner/source-Git-SHA remains unchanged.
+
+- Git repository `Shingiwoo/bottrade-spot`; merged PR **#1044** exact commit `8655a7077524e5ab305bc2f12670eac40eed6e32`; source path `scripts/spot_v4_multi_horizon_outcome_dataset_v1.py`; Git blob SHA `7ef7ddbb5b1f2a5b74663055630a35d3e155a93e`. Verified with GitHub authenticated content API at **this exact commit**.
+- VPS `vmi3305168` target `/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_multi_horizon_outcome_dataset_v1.py`. Previous runtime SHA256 `4886daa95fc3a2998d7c39a27e3e832ae5d42557c53066cd4a3d86d531967dda`, new SHA256 `d71af51970ca28715e71235bf503178378d154c84ed1d1957aa46f674106816c`.
+- Preflight: A2 systemd oneshot `ActiveState=inactive`, expected previous byte hash, file safe/regular, target writable by owner; required merged blob and exact constants verified; Python compilation passed. Atomic same-directory `os.replace` preserved file owner/mode and post-install SHA256 parity passed.
+- Backup: `/mnt/spot/ext/backups/spot-v4-a2-base-provider-20261008T141833Z-before-PR1044.py` (verified original SHA256, mode 0600). Receipt: `/mnt/spot/ext/tmp/spot-v4-a2-gap-recovery-pr1044-20261008T141833Z.deploy.receipt.json` (SHA provenance and rollback reference).
+- Existing incremental env `F3_DEPLOY_SHA=c9fa4b224c8fd52da2a0dcc645d54afa3710afd9` intentionally unchanged; this is **composite code provenance**: runner F3 + base-provider patch PR#1044 SHA. Do not overwrite F3_SHA with base module commit or confuse them.
+- Existing A2 `MemoryMax=512MiB`, `MemoryHigh=448MiB`, and timer remain untouched. `systemctl` shows a *natural* new oneshot start at **21:19:40 WIB** (after deployment); an **old** receipt still reported PASS while service was activating at 21:20 WIB. **Old receipt cannot prove the new run passed.** Await new finished_at, exit status and bounded memory.
+- Operational rollback (only if post-deploy evidence fails): require `ActiveState=inactive`, verify current source SHA256 equals patched SHA and backup SHA256 equals expected original, atomically restore **that exact verified backup** preserving mode/owner. No restart. Record both hashes and rollback receipt. Never restore while the service is running.
+
+**Provisional verdict:** `PASS_EXACT_SHA_PROVIDER_DEPLOY; WAIT_FIRST_NATURAL_POST_DEPLOY_A2_CYCLE`; no DQ1B/BE/READY/Telegram/PAPER/LIVE changes. Data completeness/reclassification must be measured after the natural refresh, not assumed from unit start.
