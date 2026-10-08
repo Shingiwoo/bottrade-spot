@@ -856,3 +856,8 @@ NEXT_SAFE_SESSION=S8R-4I_RELEASE_PATH_COMPATIBILITY_AND_OPERATOR_ROOT_ACL_ATTEST
 ```
 
 **Decision:** Do not do blanket root `chown/chmod/setfacl` on the active runtime. Next work must review exact-source release migration and writer paths before root-authorized, reversible change. S8R-5 remains hard BLOCKED regardless of 203/203 S2–S7 tests, 26/26 prior admission tests or matching FAST entrypoint env.
+
+
+#### S8R-4H terminal receipt — 06:08:29Z
+
+Final VPS read-only SentinelX receipt `2026-10-08T06:08:29Z`: source SHA remains `851e6ed825f59e2dd470e81956a220a84fe9269d`, both systemd timers `active`, and obsolete cutover guard `S8_CUTOVER_BLOCKED` still present. Observed session interval **06:02:32–06:08:29Z = 5m57s**, within 20 minutes. S8R-4H completed only ACL forensic, source-trust read-only auditor (8/8 genuine pytest PASS), prior trust regression (10/10 PASS), and a Git-only immutable release plan. Root `.env` was never read or logged. `/opt/bottrade-spot` was **not** created; no `chmod`, `chown`, `setfacl`, systemd change, restart, PAPER, Telegram, BE or Binance order. **Definitive security status** `BLOCKED_NO_DEPLOY_ACL_AND_SOURCE_TRUST`; **next S8R-4I** only for further read-only release path compatibility/approved root ACL metadata, never automatic S8R-5.
