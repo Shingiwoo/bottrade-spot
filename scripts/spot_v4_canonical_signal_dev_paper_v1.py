@@ -2675,7 +2675,7 @@ def _run_sonar_clean_forward_cohort_v2_sidecar() -> dict[str, Any]:
             "historical_backfill": False,
         }
     try:
-        env = dict(os.environ)
+        env = _spot_s8_child_env()
         proc = subprocess.run(
             [sys.executable, str(script)],
             cwd=str(APP_ROOT),
