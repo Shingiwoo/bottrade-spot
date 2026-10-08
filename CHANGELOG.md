@@ -1,3 +1,15 @@
+## 2026-10-08 — PR #942 S8 first cutover safe-abort / guard correction
+
+- PR #942 merged at `0e964f822a0e43780b243b5b06d51778a0139f5d`.
+- Exact merge-SHA predeploy regression: 295 PASS / 0 FAIL.
+- First root cutover aborted before runtime overlay because `origin/main` advanced to unrelated commits.
+- Post-abort runtime verification: Unified BS/PAPER timers active, source provenance unchanged, Sonar bridge state absent; no partial activation.
+- All 10 PR #942 runtime target blobs are identical between merge SHA and the advanced main.
+- Current-main compatibility regression also passed 295 / 0.
+- Cutover guard corrected from strict `origin/main == DEPLOY_SHA` to: reviewed merge SHA must be an ancestor of current main **and** all 10 target component blobs must remain identical.
+- Any target-component drift still fails closed.
+- Runtime deployment remains pending; LIVE-order change remains NO.
+
 ## 2026-10-08 — Capital Rotation V2 C1 derivatives admission reuse
 
 - Extended SPOT_V4_MAJOR_MOVER_CONTEXT_V1 from schema 1.0.0 to 1.1.0.
