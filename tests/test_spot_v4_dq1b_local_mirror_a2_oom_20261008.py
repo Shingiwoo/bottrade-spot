@@ -25,6 +25,9 @@ class OwnerFixTests(unittest.TestCase):
             'git clone -q --no-local --no-checkout "$SOURCE_MIRROR" "$work/source"',
             "PINNED_SHA_NOT_ANCESTOR_OF_LOCAL_ORIGIN_MAIN",
             "PINNED_SHA_MISSING_FROM_ISOLATED_CLONE",
+            "LOCAL_ORIGIN_MAIN_COPY_FAILED",
+            'fetch -q --no-tags "$SOURCE_MIRROR" refs/remotes/origin/main',
+            "LOCAL_MIRROR_HEAD_COPY_MISMATCH",
             "ROOT_OWNER_REQUIRED",
         ):
             if phrase=="ROOT_OWNER_REQUIRED":
