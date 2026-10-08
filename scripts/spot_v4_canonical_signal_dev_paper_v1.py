@@ -181,7 +181,10 @@ def _load_env_file(path: Path) -> None:
 
 def _bootstrap_env() -> None:
     _load_env_file(Path("/home/coin_screener_v4_0_0_rc1_1/.env"))
-    _load_env_file(_LEGACY_APP_ROOT / ".env")
+    # Legacy app/ is ACL-writable; an opt-in trusted release MUST NOT read
+    # executable environment statements from that mutable source directory.
+    if not _S8_TRUSTED_ROOT:
+        _load_env_file(_LEGACY_APP_ROOT / ".env")
     _load_env_file(Path("/etc/spot-v4-major-mover-telegram-v1.env"))
 
 
