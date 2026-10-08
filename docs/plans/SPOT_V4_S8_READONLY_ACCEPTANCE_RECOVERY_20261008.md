@@ -698,3 +698,45 @@ NEXT_SAFE_SESSION=S8R-4F_ROOT_RECHECK_AND_TRANSITIVE_ORDER_BOUNDARY_REVIEW
 ```
 
 **S8R-5 is still BLOCKED** pending review/merge, exact-SHA deployment+rollback plan, operator root config receipt, *transitive* exchange-order capability audit and positive natural request→Generation→PAPER acceptance. This scoped safety classification is a diagnostic correction only and is not a claim of order-path proof.
+
+
+### S8R-4F checkpoint — 2026-10-08 05:40 UTC
+
+**Operator root attestation accepted as evidence of selected service declarations, NOT execution safety.** At `2026-10-08T05:39:36.502664Z` the user ran the corrected S8R-4E pinned attester as root. Both units report `environment_files_complete=true`, `unit_metadata_verified=true`, and every **relevant** `key_checks=MATCH`; Unified BS `PYTHONPATH` and Signal Dev `PYTHONPATH` plus all four `SPOT_V4_FAST_*` flags. The attester verdict was `DECLARED_ENTRYPOINT_ENV_MATCH_NOT_RUNTIME_OR_ORDER_ACCEPTANCE`, with `deployment_acceptance=NOT_AUTHORIZED`, `downstream_subprocess_order_capability=NOT_ATTESTED`, `exchange_live_order_capability=NOT_ATTESTED`. This **closes the root *declaration* gap only**; it does not justify making environment edits, runtime writer changes, or activating S8R-5.
+
+#### Independent read-only transitive inventory: what was and was not checked
+
+- Git code and service identification: `spot-v4-unified-bs-v1.service` runs `scripts/spot_v4_strategy_matrix_shadow_v1.py`; `spot-v4-canonical-signal-dev-paper-v1.service` runs `scripts/spot_v4_canonical_signal_dev_paper_v1.py --telegram-mode live`. The `telegram-mode live` name is **Telegram presentation delivery**, not Binance order authority.
+- New `scripts/spot_v4_s8_exchange_order_boundary_readonly_v1.py` and `tests/test_spot_v4_s8_exchange_order_boundary_readonly_v1.py` on **draft PR #988**, source commit `331bedd811056a359b1c8bbf749578a94f0ac708`, tests commit `a9f5ebbadcb36756734252174760c49bb4acd0aa`. Scanner uses Python stdlib AST and file reads only. It conservatively follows recognized `screener_v33` imports, literal `scripts/*.py`/shell runner names from two service entrypoints, inventories call sites, searches signed-trade endpoint literals and explicit common client order methods, and does **not** execute subprocesses, import the scanned modules, make HTTP requests, read secrets, emit orders or mutate state. `exit=4` always; `verdict=INCONCLUSIVE_STATIC_EVIDENCE_ONLY_NO_DEPLOY`, `transitive_order_capability=NOT_ATTESTED`, `deployment_acceptance=NOT_AUTHORIZED` regardless of zero findings.
+- Exact current runtime pinned globally to `851e6ed825f59e2dd470e81956a220a84fe9269d`: static scan **103 Python files, 118 resolved literal/import edges, 44 `subprocess.run` calls, four Telegram HTTP POSTs, zero explicit order-endpoint literals and zero explicitly detected order-method calls** in reached sources; **one shell runner** `scripts/run_spot_v4_discovery_rc1.sh` requires separate examination. Scanner does not resolve every computed target, imports outside declared prefixes, code executed by a shell, third-party SDK behavior, process environment, network routing, or loaded dynamic code; absence of a recognized trade call is NOT proof of impossibility.
+- Separately `git archive` exact merged #942 source `0e964f822a0e43780b243b5b06d51778a0139f5d` into disposable temporary sandbox and ran the **same scanner**. **110 Python files, 126 resolved edges, 45 subprocess calls, four Telegram POSTs, zero recognized explicit Spot/Futures order endpoints or order methods, one unresolved shell runner**. Every unknown path remains explicitly `NOT_ATTESTED`. Do not merge this finding with runtime component SHA parity; the live runtime remains rollback configuration and is not #942 cutover.
+- Official Binance Spot developer reference checked live: https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/trade. `New order (TRADE)` is `POST /api/v3/order` with signature and API-key requirements, but an SDK/dynamic route may construct the endpoint without an easily recognizable static literal. **No exchange HTTP/API calls were made**. Likewise, scanning a few signed/read-only account-intelligence paths elsewhere in the repo does not imply those modules are invoked by these service entrypoints.
+- New eight dedicated positive/negative/fail-closed scanner tests using **genuine isolated pytest**: **8/8 PASS, 0 FAIL** on SentinelX temporary sandbox (2026-10-08T05:42:59Z), including malicious-style order literal and `exchange.create_order()` fixtures, dynamic request not mistaken for Telegram, shell uncertainty, nonexistent service source, truncated graph, and unconditional `NO_DEPLOY`. Sandbox disposed. Current source and #942 exact source static scans used the verified same scanner code. Prior S8R-4C 203/203 and S8R-4E 26/26 remain separately valid *targeted* suites; no full repository suite claimed.
+
+#### Safety decision, independent of environment
+
+```text
+SESSION_ID=S8R-4F
+SESSION_START_UTC=2026-10-08T05:40:22Z
+OPERATOR_ROOT_SELECTED_ENTRYPOINT_ENV=DECLARED_MATCH
+OPERATOR_ROOT_RUNTIME_ORDER_CAPABILITY=NOT_ATTESTED
+STATIC_SCAN_TESTS=8_PASS_0_FAIL
+RUNTIME_SCANNED_FILES=103
+RUNTIME_SUBPROCESS_SITES=44
+PR942_SCANNED_FILES=110
+PR942_SUBPROCESS_SITES=45
+STATIC_RECOGNIZED_ORDER_ENDPOINTS=0
+UNRESOLVED_SHELL_RUNNERS=1
+STATIC_SCAN_VERDICT=INCONCLUSIVE_STATIC_EVIDENCE_ONLY_NO_DEPLOY
+EXCHANGE_ORDER_BOUNDARY=NOT_ATTESTED
+LIVE_EXECUTION_SAFETY=NOT_ATTESTED
+PR988_DRAFT=YES
+NATURAL_ACTIONABLE_TO_FRESH_GENERATION=NOT_PROVEN
+RUNTIME_DEPLOY=NO
+ROOT_ENV_MODIFICATION=NO
+TELEGRAM_BE_LIVE_MUTATION=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4G_UNRESOLVED_DYNAMIC_SHELL_BOUNDARY_AND_REVIEW
+```
+
+**Do not assert `NO_LIVE_ORDER_PATH` as a proven property.** Next safe bounded session S8R-4G may inspect the exact shell wrapper, subprocess targets and actual worker's scope, with no state-changing calls. Before any cutover require reviewed/merged PR, controlled exact-SHA deployment/backup/rollback artifact, independent no-LIVE-exchange-authority attestation, natural actionable Sonar request→fresh Generation/PAPER causal evidence, and explicit operator authorization. Keep old `S8_CUTOVER_BLOCKED` in place.
