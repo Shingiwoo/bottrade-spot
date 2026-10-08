@@ -611,8 +611,8 @@ Explicit WAIT outcomes include WAIT_BRIDGE_NOT_DEPLOYED, WAIT_FRESH_SONAR_STRENG
 
 - Isolated staging directory: /mnt/spot/ext/tmp/sonar_s8_readonly_acceptance_20261009.
 - Python compilation: PASS.
-- Ten isolated test functions with assertions: 10 PASS / 0 FAIL, using the active Python interpreter directly because that Spot venv has no pytest.
-- Production read-only dry run: WAIT as expected before PR #942 deployment. Snapshot showed 9 active FAST READY candidates, 7 covered decisions, 2 currently missing decisions. No PAPER cycle was invoked.
+- Eleven isolated test functions with assertions: 11 PASS / 0 FAIL, using the active Python interpreter directly because that Spot venv has no pytest; exact request identity is required for consumption parity.
+- Production read-only dry run at 2026-10-09 05:05 WIB: WAIT_BRIDGE_NOT_DEPLOYED (exit 2). Registry contained 2510 READY rows. Of 8 current FAST READY candidates with active strength episodes, 5 had covered decisions and 3 had missing coverage. Pre/post PAPER/Telegram SHA-256 parity was TRUE. No PAPER cycle was invoked.
 - Git implementation: BRANCH ONLY, NOT MERGED, NOT DEPLOYED.
 - Runtime PR #942 Sonar bridge: NOT DEPLOYED. Active Unified BS/Signal Dev scheduling unchanged.
 - No entry threshold/target/Strategy/Profile/BE/LIVE-order change.
