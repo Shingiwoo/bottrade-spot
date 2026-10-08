@@ -163,11 +163,43 @@ def _choose_causal(rows: Sequence[Mapping[str, Any]], *, as_of: datetime, schema
     return eligible[-1][1]
 
 
-def _next_event(baseline: Mapping[str, Any], as_of: datetime) -> dict[str, Any] | None:
+def _calendar_events(
+    baseline: Mapping[str, Any],
+    revision: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Return the active calendar without mutating the frozen baseline.
+
+    A revision may add/replace scheduled events discovered after the baseline
+    was frozen. Rows are merged by event_id; revision rows win. This keeps
+    baseline immutability while allowing CURRENT_MACRO_CONTEXT to present the
+    next verified event instead of going blank after the original calendar is
+    exhausted.
+    """
+    merged: dict[str, dict[str, Any]] = {}
+    anonymous: list[dict[str, Any]] = []
+    for source in (
+        baseline.get("scheduled_events") or [],
+        (revision or {}).get("scheduled_events") or [],
+    ):
+        for raw in source:
+            if not isinstance(raw, Mapping):
+                continue
+            row = dict(raw)
+            event_id = str(row.get("event_id") or "").strip()
+            if event_id:
+                merged[event_id] = row
+            else:
+                anonymous.append(row)
+    return [*merged.values(), *anonymous]
+
+
+def _next_event(
+    baseline: Mapping[str, Any],
+    as_of: datetime,
+    revision: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
     candidates: list[tuple[datetime, dict[str, Any]]] = []
-    for raw in baseline.get("scheduled_events") or []:
-        if not isinstance(raw, Mapping):
-            continue
+    for raw in _calendar_events(baseline, revision):
         stamp = _parse_dt(raw.get("scheduled_at_utc"))
         if stamp is None or stamp < as_of:
             continue
@@ -241,7 +273,7 @@ def build_current_macro_context(
             revision_at = None
 
     path = _mapping(base.get("btc_path"))
-    next_event = _next_event(base, point)
+    next_event = _next_event(base, point, revision)
     next_at = _parse_dt(next_event.get("scheduled_at_utc")) if next_event else None
     minutes_to_event = (
         round((next_at - point).total_seconds() / 60.0, 3)
