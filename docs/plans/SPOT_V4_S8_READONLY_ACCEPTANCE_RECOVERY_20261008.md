@@ -518,3 +518,14 @@ NEXT=S8R4C_OPERATOR_ATTESTATION_AND_FULL_PYTEST_ISOLATED
 ```
 
 **NO S8R-5 cutover** until reviewed PR/merge, root attestation, real `pytest`/relevant dependency-complete regression, natural causal request consumption and fresh exact-SHA backup/rollback deployment contract all PASS. S8R-5 activation remains blocked. Keep both timers active and obsolete cutover guarded. One session limit preserved.
+
+
+#### S8R-4B frozen current evidence — 04:24 UTC
+
+A **second temporary read-only sandbox** copied real producer snapshots at different timestamps and used the **unchanged exact #942 pure** Sonar→request function; **no active PAPER/READY writer**.
+
+- Sonar evaluated `2026-10-08T04:24:08.420412Z`, 6 decisions, frozen SHA256 prefix `82f1bafec0b271f545`.
+- FAST Strength evaluated `04:23:59.594854Z`, 3 rows, SHA256 prefix `afafcd9c43a47c286f`.
+- Unified Opportunity evaluated `04:20:16.318016Z`, 68 rows, SHA256 prefix `8bec5b8d56dd0d8d0c`.
+- Result: `generation_requests_ready=0`, **6/6 `WAIT_NOT_ACTIONABLE`**. ALLO/JTO/LAZI/PROVE/WLD/W have only WAIT_RECLAIM or WAIT_RETEST. Current input snapshots are **not atomic** and the older Opportunity snapshot may already be stale; this is a **negative observed cohort**, not evidence of missing actionable conversion and not production acceptance. The sandbox computed 6 in-memory diagnostic events but wrote **0 events/requests** to runtime; `creates_generation=false`, `creates_ready=false`, `creates_paper_signal=false`, `live_order_change=false`.
+- Newer natural actionable evidence still unavailable; **S8R-5 activation remains BLOCKED**. No new strategy or threshold changes.
