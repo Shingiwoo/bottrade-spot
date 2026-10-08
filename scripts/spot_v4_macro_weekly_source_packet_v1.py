@@ -16,6 +16,7 @@ from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
 from screener_v33.spot_v4.macro_fred_daily_cache_v1 import load_fred_m9b_historical_records
 from screener_v33.spot_v4.macro_fred_daily_momentum_v1 import summarize_fred_daily_history
 from screener_v33.spot_v4.macro_m9b_calendar_overlay_bridge_v1 import load_m9e_calendar_subset
+from screener_v33.spot_v4.macro_m9b_btc_quality_v1 import assess_m9b_btc_sop_quality
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STATE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1")
@@ -65,6 +66,8 @@ def main() -> int:
     btc = parser.add_mutually_exclusive_group()
     btc.add_argument("--btc-packet", type=Path)
     btc.add_argument("--collect-btc", action="store_true")
+    parser.add_argument("--btc-quality-preview",action="store_true",
+                        help="One-time strict BTC quality preview; never publish or write")
     calendar = parser.add_mutually_exclusive_group()
     calendar.add_argument("--calendar", type=Path)
     calendar.add_argument("--calendar-overlay-root", type=Path,
@@ -94,7 +97,7 @@ def main() -> int:
 
     # This opt-in FRED-to-M9B preview cannot publish or create packet files.
     # Canonical M9B publication must be approved as a separate reviewed phase.
-    if (args.fred_cache_root is not None or args.calendar_overlay_root is not None) and (args.publish or args.output is not None):
+    if (args.fred_cache_root is not None or args.calendar_overlay_root is not None or args.btc_quality_preview) and (args.publish or args.output is not None):
         parser.error("MACRO_EVIDENCE_PREVIEW_IS_READ_ONLY_NO_PUBLISH_OR_OUTPUT")
 
     if args.collect_btc:
@@ -154,10 +157,16 @@ def main() -> int:
         calendar_rows=calendar_audit["calendar_events"]
     else:
         calendar_rows=_read(args.calendar,[])
+    btc_quality = None
+    if btc_packet is not None and (args.btc_quality_preview or args.fred_cache_root is not None or args.calendar_overlay_root is not None):
+        btc_quality=assess_m9b_btc_sop_quality(
+            btc_packet,as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+        )
     packet = build_weekly_source_packet(
         week_id=args.week_id,
         generated_at=generated,
         btc_sop_packet=btc_packet,
+        btc_source_quality=btc_quality,
         calendar_events=calendar_rows,
         historical_macro_series=historical_rows,
         cross_market=_read(args.cross_market, {}),
@@ -171,16 +180,25 @@ def main() -> int:
         weekend_deadline_reached=args.weekend_deadline_reached,
         weekend_deadline_policy=args.weekend_deadline_policy,
     )
-    if fred_audit is not None or calendar_audit is not None:
+    if fred_audit is not None or calendar_audit is not None or args.btc_quality_preview:
         # Print only source identity, provenance and completeness. No price
         # histories, secret, or hidden canonical file write.
         print(json.dumps({
             "schema":"SPOT_V4_M9B_SOURCE_EVIDENCE_PREVIEW_V1",
             "status":(
-                "M9B_FRED_CALENDAR_PREVIEW_READY" if fred_audit and calendar_audit
+                "M9B_FRED_CALENDAR_BTC_PREVIEW_READY" if fred_audit and calendar_audit and btc_quality
+                else "M9B_FRED_CALENDAR_PREVIEW_READY" if fred_audit and calendar_audit
                 else "M9B_FRED_HISTORICAL_PREVIEW_READY" if fred_audit
-                else "M9B_CALENDAR_SUBSET_PREVIEW_READY"
+                else "M9B_CALENDAR_SUBSET_PREVIEW_READY" if calendar_audit
+                else "M9B_BTC_QUALITY_PREVIEW_READY"
             ),
+            "btc_source_quality_status":btc_quality["status"] if btc_quality else None,
+            "btc_source_packet_sha256":btc_quality.get("source_packet_sha256") if btc_quality else None,
+            "btc_exchange_source_times":btc_quality.get("exchange_source_times") if btc_quality else None,
+            "btc_forming_timeframes":btc_quality.get("forming_candle_timeframes") if btc_quality else None,
+            "btc_quality_blockers":btc_quality["blockers"] if btc_quality else None,
+            "btc_price_kind":btc_quality["btc_price_kind"] if btc_quality else None,
+            "btc_last_trade_verified":btc_quality.get("price_last_trade_verified") if btc_quality else None,
             "packet_schema":packet["schema"],
             "packet_id":packet["packet_id"],
             "fred_cache_sha256":fred_audit["source_snapshot_sha256"] if fred_audit else None,
@@ -210,7 +228,11 @@ def main() -> int:
             "baseline_mutation":False,
             "revision_mutation":False,
             "m9f_reaction_eligible":False,
-            "network_call_count":0,
+            # Existing SOP collector performs multiple Binance/public HTTP
+            # requests; the exact count is not exposed by that runner.
+            "network_call_count":None if args.collect_btc else 0,
+            "binance_live_collection_performed":bool(args.collect_btc),
+            "network_call_count_unmetered":bool(args.collect_btc),
             "decision_authority":"NONE",
             "execution_effect":"NONE",
         },sort_keys=True,ensure_ascii=False))

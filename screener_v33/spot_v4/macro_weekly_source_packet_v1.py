@@ -653,6 +653,7 @@ def build_weekly_source_packet(
     week_id: str,
     generated_at: str | datetime,
     btc_sop_packet: Mapping[str, Any] | None = None,
+    btc_source_quality: Mapping[str, Any] | None = None,
     calendar_events: Sequence[Mapping[str, Any]] | None = None,
     historical_macro_series: Mapping[str, Mapping[str, Any]] | None = None,
     cross_market: Mapping[str, Mapping[str, Any]] | None = None,
@@ -689,6 +690,44 @@ def build_weekly_source_packet(
     btc, btc_manifest = _extract_btc(
         btc_sop_packet, cutoff=cutoff, policy=policy, errors=errors
     )
+    if btc_source_quality is not None:
+        from .macro_m9b_btc_quality_v1 import (
+            SCHEMA as BTC_QUALITY_SCHEMA, assess_m9b_btc_sop_quality,
+        )
+        expected_quality=assess_m9b_btc_sop_quality(btc_sop_packet,as_of=cutoff)
+        if (dict(btc_source_quality)!=expected_quality
+                or btc_source_quality.get("schema")!=BTC_QUALITY_SCHEMA
+                or btc_source_quality.get("source_packet_sha256")!=(
+                    (btc.get("source_packet_sha256") if btc_sop_packet else None)
+                )
+                or btc_source_quality.get("authority",{}).get("decision_authority")!="NONE"):
+            raise MacroWeeklySourceValidationError(("btc_source_quality:SCHEMA_OR_SOURCE_HASH_INVALID",))
+        quality_sections=btc_source_quality.get("section_status") or {}
+        if set(quality_sections)!={"btc_current_state","btc_technical_geometry","btc_spot_futures_flow"}:
+            raise MacroWeeklySourceValidationError(("btc_source_quality:SECTION_SET_INVALID",))
+        if any(value not in {"COMPLETE","PARTIAL","UNAVAILABLE"} for value in quality_sections.values()):
+            raise MacroWeeklySourceValidationError(("btc_source_quality:SECTION_STATUS_INVALID",))
+        if btc.get("status")!="COMPLETE" and "COMPLETE" in quality_sections.values():
+            raise MacroWeeklySourceValidationError(("btc_source_quality:CANNOT_UPGRADE_STALE_SOURCE",))
+        btc["quality_admission"]={
+            "schema":btc_source_quality["schema"],
+            "section_status":dict(quality_sections),
+            "source_packet_sha256":btc_source_quality.get("source_packet_sha256"),
+            "blockers":list(btc_source_quality.get("blockers") or []),
+            "forming_candle_timeframes":list(btc_source_quality.get("forming_candle_timeframes") or []),
+            "price_kind":btc_source_quality.get("btc_price_kind"),
+            "exchange_source_times":dict(btc_source_quality.get("exchange_source_times") or {}),
+        }
+        btc["status"]=quality_sections["btc_current_state"]
+        if btc["status"]=="UNAVAILABLE":
+            # A rejected/tampered source cannot leak untrusted numeric
+            # measurements into the published packet body, even as PARTIAL.
+            btc["btc"]={"price":None,"return_1h_pct":None,
+                        "return_4h_pct":None,"return_24h_pct":None}
+            btc["spot"]={}
+            btc["futures"]={}
+            btc["technical"]={}
+            btc["freshness"]="UNAVAILABLE"
     cross, cross_manifest = _normalize_cross_market(
         cross_market, cutoff=cutoff, policy=policy, errors=errors
     )
@@ -793,8 +832,14 @@ def build_weekly_source_packet(
         ) else "PARTIAL",
         "liquidity_context": normalized_context["liquidity_context"]["status"],
         "institutional_context": normalized_context["institutional_context"]["status"],
-        "btc_technical_geometry": btc.get("status", "UNAVAILABLE"),
-        "btc_spot_futures_flow": btc.get("status", "UNAVAILABLE"),
+        "btc_technical_geometry": (
+            btc["quality_admission"]["section_status"]["btc_technical_geometry"]
+            if btc_source_quality is not None else btc.get("status", "UNAVAILABLE")
+        ),
+        "btc_spot_futures_flow": (
+            btc["quality_admission"]["section_status"]["btc_spot_futures_flow"]
+            if btc_source_quality is not None else btc.get("status", "UNAVAILABLE")
+        ),
         "pre_pricing_state": normalized_context["pre_pricing_state"]["status"],
         "event_clusters": "COMPLETE" if normalized_event_clusters else "UNAVAILABLE",
     }
@@ -866,12 +911,12 @@ def build_weekly_source_packet(
         "liquidity_context": normalized_context["liquidity_context"],
         "institutional_context": normalized_context["institutional_context"],
         "btc_technical_geometry": {
-            "status": btc.get("status", "UNAVAILABLE"),
+            "status": section_status["btc_technical_geometry"],
             "source": "SOP_ANALYSIS_DATA_PACKET_V2",
             "technical": btc.get("technical"),
         },
         "btc_spot_futures_flow": {
-            "status": btc.get("status", "UNAVAILABLE"),
+            "status": section_status["btc_spot_futures_flow"],
             "source": "SOP_ANALYSIS_DATA_PACKET_V2",
             "spot": btc.get("spot"),
             "futures": btc.get("futures"),
