@@ -346,3 +346,31 @@ NEXT_SESSION=S8R-2_ISOLATED_SANDBOX
 Observed natural timers `spot-v4-unified-bs-v1.timer` and `spot-v4-canonical-signal-dev-paper-v1.timer` remain active; the obsolete cutover file still contains `S8_CUTOVER_BLOCKED`. The actual systemd service environment includes `EnvironmentFiles`; no root-owned secret env file was read or altered. **PAPER_TRADING/LIVE_TRADING/BLOCK_LIVE_ORDER** exact effective env must be verified at S8R-4; current Signal Dev evidence confirms `PAPER_ENFORCE` but does not replace future deploy safety checks.
 
 **Next safe step:** S8R-2 only; isolate exact source + frozen genuine snapshots into a **temp sandbox** and verify request creation/Phase4 consumption with negative fixtures. Do not call the active Signal Dev `run_cycle`. If no natural actionable event, report `WAIT_NATURAL_ACTIONABLE_EVIDENCE`. Maintain PR #988 DRAFT; no merge/deploy now.
+
+
+### S8R-2 checkpoint (2026-10-08 03:29 UTC)
+
+**Scope:** One isolated S8R-2 session, Git-first and read-only production. Exact source Git merge #942 `0e964f822a0e43780b243b5b06d51778a0139f5d` was archived into disposable `/tmp/spot_s8r2_*`, never overlaid onto live runtime. Natural timers remained enabled. Old cutover `S8_CUTOVER_BLOCKED` retained.
+
+**Tests:** Default Python lacks `pytest` and `pandas`; no dependencies installed. Direct execution of the unchanged archived S2 and S6 test functions under isolated Python package namespace gave **20 PASS, 0 FAIL**. This is explicitly **not** a full pytest run. Synthetic closed-fixture S6 chain generated a deterministic Sonar request, Phase4 `GENERATION_REQUEST_CONSUMED`, fresh Generation `UG-71a1995893b62bb7e2f4`, P5 `ENTRYABLE_RESEARCH_CANDIDATE`, P6 `QUALIFIED_RESEARCH_CANDIDATE`, P7 Target/Exit, one in-memory `CANONICAL_READY`, and pure FAST gate `PAPER_ELIGIBLE`. **No active PAPER writer, no actual order, no Telegram, no LIVE**. Positive evidence is **SYNTHETIC ONLY**.
+
+**Frozen real snapshot:** Read-only local copies analyzed with the same exact-source pure Sonar request evaluator. Sonar evaluated 03:32:09Z (SHA256 prefix `1d27672b02ba44ca5ff941`, 6 rows); Strength 03:32:00Z (`5b126e275c1830a970cf88`, 8 rows); Unified Opportunity 03:30:32Z (`3eef57d1cd2153a5d9b1ca`, 72 rows). Result `generation_requests_ready=0`, all six real Sonar rows `WAIT_NOT_ACTIONABLE` (AUDIO, CHIP, CVX, GMX, LISTA, SC). Timestamps are not atomic; use only as labeled read-only negative cohort. No real actionable consumption proven.
+
+```text
+SESSION_ID=S8R-2
+SESSION_START_UTC=2026-10-08T03:29:12Z
+LAST_EVIDENCE_UTC=2026-10-08T03:32:12Z
+SOURCE_SHA=0e964f822a0e43780b243b5b06d51778a0139f5d
+TESTS_DIRECT_S2_S6=20_PASS_0_FAIL
+STANDARD_PYTEST=UNAVAILABLE_NO_DEP_INSTALL
+SYNTHETIC_REQUEST_TO_GENERATION_TO_READY_TO_PURE_PAPER_GATE=PASS
+REAL_FROZEN_REQUEST_READY=0_OF_6
+NATURAL_ACTIONABLE_CONSUMPTION=NOT_PROVEN
+RUNTIME_DEPLOY=NO
+PAPER_TELEGRAM_BE_LIVE_MUTATION_BY_TEST=NO
+ROOT_ACTION=NO
+FINAL_STATUS=PASS_ISOLATED_SYNTHETIC_CHAIN_WAIT_NATURAL_EVENT
+NEXT_SESSION=S8R-3_VALIDATOR_HARDENING_AND_REGRESSION
+```
+
+PR #988 stays DRAFT, runtime rollback unchanged; merged code is not runtime acceptance. No technical WAIT/anti-chase/room gate changes. **S8R-3 next**, still no controlled cutover until natural exact-lineage actionable and forward acceptance proven.
