@@ -74,3 +74,48 @@ CANDIDATE_DEPLOY=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=S8R-4O_ROOTLESS_PACKET_VALIDATION_SYNTHETIC_ONLY
 ```
+
+
+## S8R-4O checkpoint — synthetic-only packet validator (2026-10-08)
+
+**Scope:** DRAFT PR #988 branch only; `scripts/spot_v4_s8_micro_sonar_packet_validator_v1.py` and `tests/test_spot_v4_s8_micro_sonar_packet_validator_v1.py`. These are **not wired into runtime**. Neither the production spool nor Micro Sonar observer was modified or executed. No systemd, permission, ACL, root, Telegram, READY, PAPER, BE or exchange-order change.
+
+### Grounded producer shape (nonroot SentinelX read-only inspection)
+
+- `latest.json` observed size **408,188 bytes**, **340 unique symbols**, evaluated_at **2026-10-08T10:30:04.621228+00:00**, model `SPOT_V4_MICRO_SONAR_OBSERVER_V1`, schema `1.0.0`.
+- Exact top-level keys: `counts, decision_authority, evaluated_at, execution_effect, fetch_telemetry, model, policy, rows, schema_version`. Counts in that snapshot: normal=132, micro_watch=160, building=38, early_armed=10, total=340. Row schema observed and pinned at **26 keys** (e.g. symbol, micro_state, observed_at, volume/rank evidence plus the explicit no-mutation flags).
+- `policy.profile=RESEARCH_V0`, `policy.automatic_promotion=false`, `policy.cadence_target_seconds=60`. `decision_authority=NONE` and `execution_effect=NONE` occur on the snapshot, fetch telemetry and sample rows. These are data assertions only; they do not constitute transitive isolation proof.
+- Candidate limits remain **2 MiB, 2,000 rows, 120 seconds freshness, 10 seconds future skew**. The observed cohort fits the size/row design bounds, but those limits have **not** been validated by an authenticated producer or an operational S8 shadow.
+- Binance Spot official REST docs reconfirm separate public `NONE` vs signed `TRADE` security classes (https://developers.binance.com/en/docs/products/spot/rest-api); this session called **no** Binance API, changed **no** endpoint, and made **no** order.
+
+### Implemented fail-closed synthetic validator
+
+- In-memory untrusted JSON decoder rejects non-UTF8/malformed JSON, **duplicate JSON keys**, NaN/Infinity, oversized buffers, unexpected root or row fields, unknown model/version, invalid authority, automatic promotion, all explicit mutation flags, duplicate/invalid symbols, inconsistent state counts, invalid/missing/old/future timestamps and row count excess.
+- Research candidate file reader can open **only absolute disposable `/tmp/` or `/var/tmp/` directories**; performs component-by-component pinned dirfd directory traversal with `O_NOFOLLOW`, then opens the literal `latest.json` via `O_NOFOLLOW|O_NONBLOCK`, regular-file/nlink checks, bounded read and pre/post dev/inode/size/mtime comparison. This reduces common symlink/path/race risks **in the fixture reader**; not a proof of a complete production TOCTOU or security boundary.
+- On valid *synthetic* payload the return is `CANDIDATE_JSON_SHAPE_OK_UNTRUSTED` and every authority/deploy field remains false. On failure `REJECTED_SYNTHETIC_PACKET` with explicit reason. Direct CLI always exits 4 and never reads production.
+- Source code imports no mutable observer, trading client, API credentials, network client, subprocess launcher or exchange API. It provides no native entrypoint that can run a production consumer.
+- Exact branch Git blobs staged into a disposable directory on VPS and **40/40 real stdlib unittest PASS, 0 FAIL** (including race replacement/truncation, FIFO, hardlink, symlink parent/leaf, direct production path refusal, missing mutation flag, malicious row key); direct CLI exit **4** confirmed. Fixture and test workdir automatically removed.
+- A supplementary **read-only compatibility execution on the real snapshot was not run** because the connector's safety gate blocked the attempted staging call. The earlier passive metadata inspection is real, but **does not imply validator passes the live packet**. Treat operational acceptance as **NOT_TESTED** rather than PASS.
+
+### Outstanding trust / next checkpoint
+
+- Mutable external Micro Sonar Git worktree still writable UID994; existing root observer execution cannot be approved. The real current `latest.json` producer UID and data authenticity are not cryptographically attested. A JSON packet digest only detects byte changes within the read session and does not establish trusted provenance.
+- No production rootless producer, protected spool, authenticated consumer, runtime schedule/freshness integration, record-level causal lineage, root-owned pinned release, system/venv hashes or order-unreachability proof.
+- Next bounded session: `S8R-4P_ROOTLESS_PROVENANCE_AND_HANDOFF_SHADOW_FEASIBILITY`. Remain **Git-only / synthetic-only** until immutable source and nonroot boundary are reviewed; do not merge, deploy, enable S8R-5, change services or allow READY/PAPER/order mutations.
+
+```text
+S8R4O_SYNTHETIC_PACKET_VALIDATOR=ADDED_GIT_ONLY
+S8R4O_TESTS=40_PASS_0_FAIL
+DIRECT_CLI_EXIT=4
+MAX_JSON_BYTES_CANDIDATE=2097152
+MAX_ROWS_CANDIDATE=2000
+FRESHNESS_CANDIDATE_SECONDS=120
+ACTUAL_SNAPSHOT_METADATA_SIZE=408188
+ACTUAL_SNAPSHOT_METADATA_ROWS=340
+ACTUAL_PACKET_VALIDATOR_EXECUTION=NOT_TESTED_CONNECTOR_GATE
+MICRO_SONAR_SOURCE_TRUST=FAIL_UID994_WRITABLE
+PRODUCTION_CHANGE=NO
+DEPLOYMENT_AUTHORIZED=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=S8R-4P_ROOTLESS_PROVENANCE_AND_HANDOFF_SHADOW_FEASIBILITY
+```
