@@ -114,3 +114,89 @@ def test_main_never_exit_zero_even_when_attested():
         code=attest.main()
     assert code == 4
     assert json.loads(output.getvalue())["deployment_acceptance"]=="NOT_AUTHORIZED"
+
+
+# S8R-4D: real systemctl show emits multiple EnvironmentFiles= lines.
+# Never collapse these lines into a dict's final occurrence.
+def test_systemctl_show_repeated_environmentfiles_are_preserved():
+    from types import SimpleNamespace
+    output = (
+        "LoadState=loaded\n"
+        "User=root\n"
+        "EnvironmentFiles=/tmp/first.env (ignore_errors=yes)\n"
+        "EnvironmentFiles=/tmp/second.env (ignore_errors=yes)\n"
+        "Environment=PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/app\n"
+        "Environment=SPOT_V4_FAST_STRENGTH_FIRST_MODE=PAPER_ENFORCE\n"
+        "WorkingDirectory=" + attest.APP + "\n"
+        "ExecStart={ path=/usr/bin/python3 }\n"
+    )
+    with patch.object(attest.subprocess, "run", return_value=SimpleNamespace(
+        returncode=0, stdout=output, stderr=""
+    )):
+        fields, good = attest._exec_show("dummy.service")
+    assert good is True
+    paths, syntax_ok = attest._parse_files(fields["EnvironmentFiles"])
+    assert syntax_ok is True
+    assert [p.name for p in paths] == ["first.env", "second.env"]
+    assert "SPOT_V4_FAST_STRENGTH_FIRST_MODE=PAPER_ENFORCE" in fields["Environment"]
+
+
+def test_repeated_envfiles_preserve_earlier_settings_and_no_secret_leak():
+    from types import SimpleNamespace
+    with tempfile.TemporaryDirectory(prefix="s8r4d_env_") as d:
+        a = Path(d)/"app.env"
+        b = Path(d)/"root.env"
+        a.write_text(_env() + "PRIVATE_API_KEY=NEVER_EXPOSE_THIS_SECRET\n")
+        b.write_text("# last file intentionally lacks these keys\n")
+        output = (
+            "LoadState=loaded\n"
+            "User=root\n"
+            f"WorkingDirectory={attest.APP}\n"
+            "ExecStart={ path=/usr/bin/python3 }\n"
+            f"EnvironmentFiles={a} (ignore_errors=yes)\n"
+            f"EnvironmentFiles={b} (ignore_errors=yes)\n"
+        )
+        with patch.object(attest.subprocess, "run", return_value=SimpleNamespace(
+            returncode=0, stdout=output, stderr=""
+        )):
+            unit = attest.attest_unit("test.service", attest.SIGNAL)
+    assert unit["environment_files_complete"] is True
+    assert unit["declared_environment_file_count"] == 2
+    assert all(value == "MATCH" for value in unit["key_checks"].values())
+    assert all(value == "DECLARED" for value in unit["key_presence"].values())
+    assert "NEVER_EXPOSE_THIS_SECRET" not in json.dumps(unit)
+    assert unit["unit_result"].startswith("DECLARED_ENV_MATCH")
+
+
+def test_repeated_envfiles_later_unsafe_override_blocks():
+    from types import SimpleNamespace
+    with tempfile.TemporaryDirectory(prefix="s8r4d_env_") as d:
+        a = Path(d)/"app.env"
+        b = Path(d)/"override.env"
+        a.write_text(_env())
+        b.write_text("LIVE_TRADING=true\n")
+        output = (
+            "LoadState=loaded\nUser=root\n"
+            f"WorkingDirectory={attest.APP}\n"
+            "ExecStart={ path=/usr/bin/python3 }\n"
+            f"EnvironmentFiles={a} (ignore_errors=yes)\n"
+            f"EnvironmentFiles={b} (ignore_errors=yes)\n"
+        )
+        with patch.object(attest.subprocess, "run", return_value=SimpleNamespace(
+            returncode=0, stdout=output, stderr=""
+        )):
+            unit = attest.attest_unit("test.service", attest.SIGNAL)
+    assert unit["key_checks"]["LIVE_TRADING"] == "UNVERIFIED_OR_MISMATCH"
+    assert unit["key_presence"]["LIVE_TRADING"] == "DECLARED"
+    assert unit["unit_result"] == "BLOCKED_UNVERIFIED"
+
+
+def test_missing_key_is_reported_without_value():
+    with tempfile.TemporaryDirectory(prefix="s8r4d_env_") as d:
+        p = Path(d)/"partial.env"
+        p.write_text("PYTHONPATH=" + attest.APP + "\n")
+        with patch.object(attest, "_exec_show", return_value=(_fields(p), True)):
+            unit = attest.attest_unit("test.service", attest.SIGNAL)
+    assert unit["key_presence"]["LIVE_TRADING"] == "NOT_DECLARED"
+    assert unit["key_checks"]["LIVE_TRADING"] == "UNVERIFIED_OR_MISMATCH"
+    assert unit["unit_result"] == "BLOCKED_UNVERIFIED"
