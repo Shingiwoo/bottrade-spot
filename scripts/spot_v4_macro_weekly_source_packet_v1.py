@@ -18,6 +18,7 @@ from screener_v33.spot_v4.macro_fred_daily_momentum_v1 import summarize_fred_dai
 from screener_v33.spot_v4.macro_m9b_calendar_overlay_bridge_v1 import load_m9e_calendar_subset
 from screener_v33.spot_v4.macro_m9b_btc_quality_v1 import assess_m9b_btc_sop_quality
 from screener_v33.spot_v4.macro_m9b_bea_week_discovery_v1 import audit_bea_week
+from screener_v33.spot_v4.macro_m9b_census_fed_week_audit_v1 import audit_census_fed_week
 from screener_v33.spot_v4.macro_m9b_treasury_fred_daily_crosscheck_v1 import (
     compare_treasury_with_fred, derive_fred_daily_2s10s_context, MAX_XML_BYTES,
 )
@@ -82,6 +83,8 @@ def main() -> int:
         help="Read FRED historical cache for M9B evidence-only preview; never publish")
     parser.add_argument("--bea-live-calendar-probe",action="store_true",
         help="Optional one-shot BEA official schedule comparison; never write/approve")
+    parser.add_argument("--census-fed-live-calendar-probe",action="store_true",
+        help="Two official HTTPS reads (Census annual calendar + FOMC minutes date-only); read-only")
     parser.add_argument("--cross-market", type=Path)
     parser.add_argument("--treasury-yield-xml",type=Path,
         help="Off-line operator-supplied official Treasury daily Atom XML. Requires FRED cache. Never intraday.")
@@ -105,11 +108,13 @@ def main() -> int:
 
     # This opt-in FRED-to-M9B preview cannot publish or create packet files.
     # Canonical M9B publication must be approved as a separate reviewed phase.
+    if args.census_fed_live_calendar_probe and args.calendar_overlay_root is None:
+        parser.error("CENSUS_FED_PROBE_REQUIRES_M9E_OVERLAY")
     if args.bea_live_calendar_probe and args.calendar_overlay_root is None:
         parser.error("BEA_PROBE_REQUIRES_M9E_OVERLAY")
     if args.treasury_yield_xml is not None and args.fred_cache_root is None:
         parser.error("TREASURY_DAILY_CROSSCHECK_REQUIRES_FRED_CACHE")
-    if (args.fred_cache_root is not None or args.calendar_overlay_root is not None or args.btc_quality_preview or args.treasury_yield_xml is not None or args.bea_live_calendar_probe) and (args.publish or args.output is not None):
+    if (args.fred_cache_root is not None or args.calendar_overlay_root is not None or args.btc_quality_preview or args.treasury_yield_xml is not None or args.bea_live_calendar_probe or args.census_fed_live_calendar_probe) and (args.publish or args.output is not None):
         parser.error("MACRO_EVIDENCE_PREVIEW_IS_READ_ONLY_NO_PUBLISH_OR_OUTPUT")
 
     if args.collect_btc:
@@ -186,6 +191,11 @@ def main() -> int:
     bea_audit=(audit_bea_week(week_id=args.week_id,
         as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
         overlay_events=calendar_rows) if args.bea_live_calendar_probe else None)
+    census_fed_audit=(audit_census_fed_week(
+        week_id=args.week_id,
+        as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+        overlay_events=calendar_rows,
+    ) if args.census_fed_live_calendar_probe else None)
     btc_quality = None
     if btc_packet is not None and (args.btc_quality_preview or args.fred_cache_root is not None or args.calendar_overlay_root is not None):
         btc_quality=assess_m9b_btc_sop_quality(
@@ -260,6 +270,22 @@ def main() -> int:
             ),
             "bea_official_source_sha256":bea_audit.get("source_sha256") if bea_audit else None,
             "bea_http_network_calls":bea_audit["network_call_count"] if bea_audit else 0,
+            "census_fed_official_probe_status":census_fed_audit["status"] if census_fed_audit else None,
+            "census_fed_calendar_provider_statuses":({
+                provider: {"status": row["status"], "source_sha256":row.get("source_sha256"),
+                    "discovery_count":row["discovery_count"],
+                    "unmatched_count":row["unmatched_count"],
+                    "reason":row.get("reason"),
+                    "unmatched_events":[{
+                        "event_name":e["event_name"],
+                        "release_time_wib":e.get("release_time_wib"),
+                        "release_date_us_eastern":e.get("release_date_us_eastern"),
+                        "precision":e.get("precision"),
+                        "source_schedule":e["source_schedule"],
+                    } for e in row.get("unmatched_events",[])],
+                } for provider,row in census_fed_audit["providers"].items()
+            } if census_fed_audit else None),
+            "census_fed_http_network_calls":census_fed_audit["network_call_count"] if census_fed_audit else 0,
             "calendar_overlay_sha256":calendar_audit["overlay_sha256"] if calendar_audit else None,
             "calendar_overlay_event_count":calendar_audit["event_count"] if calendar_audit else None,
             "calendar_inventory_verified":False if calendar_audit else None,
@@ -296,7 +322,10 @@ def main() -> int:
             "m9f_reaction_eligible":False,
             # Existing SOP collector performs multiple Binance/public HTTP
             # requests; the exact count is not exposed by that runner.
-            "network_call_count":None if args.collect_btc else (bea_audit["network_call_count"] if bea_audit else 0),
+            "network_call_count":None if args.collect_btc else (
+                (bea_audit["network_call_count"] if bea_audit else 0)
+                +(census_fed_audit["network_call_count"] if census_fed_audit else 0)
+            ),
             "binance_live_collection_performed":bool(args.collect_btc),
             "network_call_count_unmetered":bool(args.collect_btc),
             "decision_authority":"NONE",
