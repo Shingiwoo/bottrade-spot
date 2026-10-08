@@ -747,6 +747,7 @@ def build_weekly_source_packet(
             "causal_swing_evidence":dict(btc_source_quality.get("causal_swing_evidence") or {}),
             "closed_15m_flow_evidence":dict(btc_source_quality.get("closed_15m_flow_evidence") or {}),
             "visible_spot_orderbook_evidence":dict(btc_source_quality.get("visible_spot_orderbook_evidence") or {}),
+            "participant_positioning_proxy_evidence":dict(btc_source_quality.get("participant_positioning_proxy_evidence") or {}),
         }
         btc["status"]=quality_sections["btc_current_state"]
         if btc["status"]=="UNAVAILABLE":
@@ -965,7 +966,13 @@ def build_weekly_source_packet(
                 if btc_source_quality is not None else None
             ),
         },
-        "institutional_context": normalized_context["institutional_context"],
+        "institutional_context": {
+            **normalized_context["institutional_context"],
+            "btc_derivatives_participant_proxy_evidence":(
+                btc.get("quality_admission",{}).get("participant_positioning_proxy_evidence")
+                if btc_source_quality is not None else None
+            ),
+        },
         "btc_technical_geometry": {
             "status": section_status["btc_technical_geometry"],
             "source": "SOP_ANALYSIS_DATA_PACKET_V2",
