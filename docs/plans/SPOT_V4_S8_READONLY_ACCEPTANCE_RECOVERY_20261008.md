@@ -808,3 +808,8 @@ NEXT_SAFE_SESSION=S8R-4H_ROOT_ACL_FORENSIC_AND_IMMUTABLE_RELEASE_PLAN
 ```
 
 **This privilege boundary is now a hard S8R-5 cutover BLOCKER**, independently of Sonar freshness, positive fixtures and env-contract evidence.
+
+
+#### S8R-4G terminal receipt — 05:59:01Z
+
+Terminal SentinelX receipt `2026-10-08T05:59:01Z`: active runtime source SHA unchanged `851e6ed825f59e2dd470e81956a220a84fe9269d`, both timers `active`, old cutover `S8_CUTOVER_BLOCKED` guard `PRESENT`. Elapsed **05:52:42–05:59:01 UTC = 6m19s**, within user 20-minute session cap including Git checkpoint. All security-source inspection and tests were **read-only to active production**; no mode/owner/ACL change, no Git deployment, no timer/service change and no Binance order call. The new branch-only audit reports **both** root-unit executable entrypoints potentially replaceable via writable parent, even where `stat` mode 0755 prevents directly writing the existing file. Operator authority is required for any future ACL or immutable-code remediation; avoid generic `chmod -R`. **S8R-4H is a separate future bounded session, S8R-5 is BLOCKED.**
