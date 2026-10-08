@@ -1,0 +1,12 @@
+[Unit]
+Description=Spot V4 FRED Daily History Refresh Timer — 12:15 WIB
+
+[Timer]
+OnCalendar=*-*-* 05:15:00 UTC
+AccuracySec=1min
+RandomizedDelaySec=10min
+Persistent=true
+Unit=spot-v4-fred-daily-v1.service
+
+[Install]
+WantedBy=timers.target

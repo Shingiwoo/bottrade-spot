@@ -1,0 +1,87 @@
+# FRED Daily Historical Macro Auto-Refresh — isolated production design
+
+Date: 2026-10-08 (Asia/Jakarta)
+SOP basis: `SOP-Weekly-Macro-BTC.md`; `SOP-ANALISIS-CRYPTO-v2.1.md`.
+Scope: read-only FRED network operations; **isolated local daily cache writes only**.
+
+## Data contract
+
+Official FRED daily series:
+- DGS2 — US Treasury constant maturity 2Y (% annual yield)
+- DGS10 — US Treasury constant maturity 10Y (% annual yield)
+- DTWEXBGS — broad trade-weighted USD index, **not ICE DXY**
+- DCOILWTICO — Cushing WTI daily spot price, **not CL futures**
+
+Each FRED row retains its **original daily observation date**, separate
+FRED vintage date and UTC fetch time. A successful fetch is not proof of an
+intraday observation. Data is usable as historical fundamental context
+only. No M9F reaction provider is implied, and `REACTION_AUTO=0` remains.
+
+## Low-load automated refresh
+
+- One systemd timer: `spot-v4-fred-daily-v1.timer`.
+- `OnCalendar=*-*-* 05:15:00 UTC`, corresponding to 12:15 WIB,
+  `RandomizedDelaySec=10min`, `Persistent=true`.
+- One service invocation runs **four** allowlisted FRED HTTPS GETs and exits.
+  No continuous process, no new Python dependency and no paid service.
+- Reads existing root-owned 0600 key from
+  `/etc/bottrade-spot/secrets/fred_api_key`. It never prints this key or
+  request URLs containing it.
+- Service runs with `ProtectSystem=strict`, `ReadWritePaths` restricted to
+  the isolated cache, `NoNewPrivileges=true`, root because the existing key
+  is root-readable only. No app trading config or unit modified.
+
+## Cache (not canonical macro state)
+
+Isolated state root:
+`/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_fred_daily_history_v1`
+
+- `snapshots/YYYY-MM-DD/<sha256>.json`: write-once content hash.
+- `latest.json`: points only to the latest fully validated FRED cache.
+- `deploy.receipt.txt`: status written by operator cutover only.
+- `.refresh.lock`: flock prevents overlapping jobs.
+
+Only complete four-source reads may advance the cache pointer. Missing
+FRED values, stale observations, corrupt payloads, wrong source family or
+HTTP errors never overwrite a previous valid snapshot. Audit verifies
+content hashes and fails closed on pointer path traversal or tampering.
+
+An explicit `load_fred_m9b_historical_records()` helper exposes only
+`historical_macro_series` for M9B, bounded by a 48-hour cache age.
+It **does not** publish a new M9B weekly packet, change M1 frozen baseline,
+alter active M7 revision, create M3 snapshots or mutate READY/Paper/Telegram/BE/LIVE.
+
+## Safe operator cutover
+
+`deploy/weekly_macro_fred_daily/cutover_daily_refresh.sh` requires root
+and the exact 40-character GitHub merge SHA. It:
+
+1. Confirms the existing root FRED secret and existing macro feature flags.
+2. Refuses to overwrite an existing FRED service or install directory.
+3. Stages code and unit files from **exact Git SHA**.
+4. Proves Python syntax and dry-run with network disabled.
+5. Runs a one-time 4-series read-only FRED HTTP canary, writes one isolated
+   cache snapshot and audits its immutable digest.
+6. Installs only the new FRED module code and the new service + timer.
+7. Enables timer, verifies it is active, checks three existing web APIs
+   and the Unified BS timer, issues a receipt.
+8. If installation fails, disables/removes the newly installed FRED
+   timer/service and its staged code. The successfully audited isolated
+   cache is not deleted; no canonical pointers were ever modified.
+
+**Do not run this script through an unprivileged SentinelX agent.** Use a
+root-authorized interactive operator terminal; do not paste FRED key.
+Do not start the FRED service manually while an automatic run is active.
+
+Expected success receipt:
+`FINAL_STATUS=PASS_FRED_DAILY_ISOLATED_REFRESH_TIMER`
+
+## Remaining work
+
+- Live root-authorized exact-SHA cutover and an audited natural daily timer
+  firing must pass before claiming scheduled refresh is active.
+- M9B can consume isolated FRED history using the helper as a distinct
+  evidence source during a future audited weekly packet build. This PR does
+  not switch the M9B canonical source pointer.
+- M9F live reaction sources US2Y/US10Y/DXY/WTI still require separate,
+  timestamped, licensed intraday providers and five real event canaries.

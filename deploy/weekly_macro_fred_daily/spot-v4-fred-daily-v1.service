@@ -1,0 +1,27 @@
+[Unit]
+Description=Spot V4 FRED Daily Historical Macro Cache (isolated evidence-only)
+Documentation=https://fred.stlouisfed.org/docs/api/fred/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/spot-v4-macro-fred-daily-v1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/opt/spot-v4-macro-fred-daily-v1
+ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /opt/spot-v4-macro-fred-daily-v1/scripts/spot_v4_macro_fred_daily_refresh_v1.py --refresh --root /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_fred_daily_history_v1 --secret-file /etc/bottrade-spot/secrets/fred_api_key
+TimeoutStartSec=90
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_fred_daily_history_v1
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+MemoryMax=256M
+TasksMax=32
+Restart=no
