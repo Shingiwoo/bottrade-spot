@@ -20,7 +20,10 @@ import requests
 _LEGACY_APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
 _S8_TRUSTED_ROOT = os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
 if _S8_TRUSTED_ROOT:
-    from spot_v4_s8_hotpath_opt_in_v1 import select as _select_s8_hotpath  # noqa: E402
+    from spot_v4_s8_hotpath_opt_in_v1 import (  # noqa: E402
+        candidate_child_environment as _s8_candidate_child_environment,
+        select as _select_s8_hotpath,
+    )
 
     _s8_candidate = _select_s8_hotpath(__file__)
     APP_ROOT = Path(_s8_candidate["code_root"])
@@ -36,6 +39,16 @@ else:
     MUTABLE_RUNTIME_ROOT = APP_ROOT.parent
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
+
+
+def _spot_s8_child_env(external_code_root: Path | None = None) -> dict[str, str]:
+    # Disabled mode is intentionally byte-for-byte equivalent to old env copy.
+    if not _S8_TRUSTED_ROOT:
+        return dict(os.environ)
+    return _s8_candidate_child_environment(
+        _s8_candidate, os.environ, external_code_root=external_code_root
+    )
+
 
 from screener_v33.client import BinancePublicClient  # noqa: E402
 from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
@@ -2224,7 +2237,9 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
                 "execution_effect": "NONE",
             }
 
-        env = dict(os.environ)
+        env = _spot_s8_child_env(
+            MICRO_SONAR_RUNTIME if _S8_TRUSTED_ROOT else None
+        )
         env["PYTHONPATH"] = str(MICRO_SONAR_RUNTIME)
         proc = subprocess.run(
             [sys.executable, str(MICRO_SONAR_RUNNER)],
@@ -2278,7 +2293,7 @@ def _run_fast_strength_ingress_minute_sidecar() -> dict[str, Any]:
                 str(state_root),
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2329,7 +2344,7 @@ def _run_major_mover_context_sidecar() -> dict[str, Any]:
                 str(runtime_root),
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2374,7 +2389,7 @@ def _run_major_mover_precursor_sidecar() -> dict[str, Any]:
                 str(runtime_root),
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2420,7 +2435,7 @@ def _run_sonar_fast_qualification_sidecar() -> dict[str, Any]:
                 "6",
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2456,7 +2471,7 @@ def _run_sonar_entry_decision_sidecar() -> dict[str, Any]:
         proc = subprocess.run(
             [sys.executable, str(script)],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2496,7 +2511,7 @@ def _run_sonar_generation_request_sidecar() -> dict[str, Any]:
         proc = subprocess.run(
             [sys.executable, str(script)],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2577,7 +2592,7 @@ def _run_capital_rotation_shadow_sidecar() -> dict[str, Any]:
                 str(runtime_root / "research" / "spot_v4_capital_rotation_v1"),
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2626,7 +2641,7 @@ def _run_sonar_forward_validation_sidecar() -> dict[str, Any]:
         proc = subprocess.run(
             [sys.executable, str(script)],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
