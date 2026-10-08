@@ -556,3 +556,47 @@ RUNTIME_MUTATIONS=NO
 S8R5=BLOCKED_NO_DEPLOY
 NEXT=USER_OPERATOR_ROOT_TEST_RECEIPT
 ```
+
+
+## S8R-4X Plan 4 — Operator root two-UID kernel DAC receipt ACCEPTED (2026-10-08)
+
+**Update status:** The operator has now **actually run** the previously reviewed root-only disposable test using the pinned and SHA256-verified script. The earlier entries saying \`ROOT_TEST=NOT_RUN\` are historical timestamps **superseded by this receipt**; do not repeat the UID test.
+
+### Operator-supplied exact stdout evidence
+
+- Staging and root staging: both \`sha256sum -c\` outputs were **OK**.
+- Root preflight: \`current_uid=0\`, \`producer_uid=61231\`, \`consumer_uid=61232\`, \`ids_unallocated_in_passwd_group=true\`, \`root_execution_available=true\`, \`tmp_parent_root_sticky_dir=true\`.
+- Consumer seed: \`ALLOWED\`; consumer read: \`ALLOWED\`.
+- Producer \`61231\` attempted **eight** operations against consumer \`61232\` disposable \`/tmp\` checkpoint: \`read\`, \`append\`, \`create\`, \`unlink\`, \`rename\`, \`hardlink\`, \`symlink\`, \`rename_dir\`. **All eight: \`DENIED_BY_KERNEL\`, \`errno=13\` (\`EACCES\`)**.
+- Original payload: \`original_payload_unchanged=true\`.
+- \`real_two_uid_kernel_test=true\`; operator command printed \`status=PASS_TEST_ONLY_KERNEL_DAC_DENIAL\`.
+- Receipt expressly sets \`production_isolation_attested=false\`, \`consumer_anchor_protected_in_production=false\`, \`order_path_unreachable_attested=false\`, \`deployment_authorized=false\`. These **remain FALSE**.
+
+**Independent nonroot read-only aftermath check:** SentinelX auditor UID994 at 2026-10-08 14:49:11Z found 0 matches for \`/tmp/s8r4x_two_uid_*\`, \`/tmp/s8r4x-run.*\`, and \`/tmp/s8r4x-reviewed.*\`. This checks those disposable \`/tmp\` artifacts **only**; \`/root/s8r4x_two_uid_reviewed.py\` is not independently inspectable from UID994 (\`NOT_VISIBLE_OR_ACCESS_DENIED\`), so do not claim independent verification of root staging cleanup.
+
+### Acceptance scope and promotion prohibition
+
+**CLOSE ONLY:** \`S8R4X_OPERATOR_TEST_ONLY_TWO_REAL_UID_KERNEL_DAC=PASS\`. This proves Linux DAC denial for the specified operations, under an isolated /tmp fixture and the two numeric identities, as reported by the operator. It is **not** a production service identity/ACL acceptance test, rootless producer deployment, transitive code/dependency attestation, durable consumer anchor, security of environment credentials, Binance \`TRADE\` isolation, or AF_UNIX/BE order capability proof. Prior active BS and Signal Dev units remained root-owned/run as root and Micro Sonar source/output were UID994 writable in previous audits; no change made here.
+
+**Next real blocker:** Audit intended rootless release/consumer ownership transition and actual production order/credential/IPC reachability **read-only**, then propose reviewed migration/rollback operations. Prefer one bounded stage rather than repeating completed fixture tests. Maintain \`S8_CUTOVER_BLOCKED\`, PR #988 DRAFT, \`S8R5=BLOCKED_NO_DEPLOY\`.
+
+\`\`\`text
+SESSION=S8R4X_OPERATOR_RECEIPT_ACCEPTED
+PINNED_SCRIPT_SOURCE_SHA256=33072396969e90bddbaa43f37034f9dbf5c799c28945d0dce0e28ae8b7101d6c
+OPERATOR_ROOT_PREFLIGHT=PASS
+CONSUMER_UID=61232
+PRODUCER_UID=61231
+CONSUMER_READ_WRITE=PASS
+PRODUCER_DENIAL=8_OF_8_ERRNO13_EACCES
+ORIGINAL_PAYLOAD_UNCHANGED=YES
+TWO_UID_TEST_ONLY_KERNEL_DAC=PASS
+TMP_RESIDUE_PATTERNS=0_READONLY_UID994
+ROOT_STAGING_CLEANUP=NOT_INDEPENDENTLY_ATTESTED
+PRODUCTION_TWO_UID_ISOLATION=NOT_ATTESTED
+PRODUCTION_ANCHOR=NOT_INSTALLED
+BE_ORDER_UNREACHABLE=NOT_ATTESTED
+PRODUCTION_MUTATION=NO
+PR988=DRAFT
+S8R5=BLOCKED_NO_DEPLOY
+NEXT=PRODUCTION_TRUST_AND_ORDER_ISOLATION_READONLY_AUDIT
+\`\`\`
