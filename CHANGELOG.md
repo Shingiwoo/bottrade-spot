@@ -1,3 +1,12 @@
+## 2026-10-08 — Custom Signal → Focused Positions manual lineage + BTC post-alert review (source only)
+
+- Added an immutable, idempotent user-confirmed link from a triggered Custom Plan to an **already existing** ACTIVE_MANUAL_POSITION. BTCUSDT WATCH_ONLY cannot be linked as a holder or emit BE order/TP/SL authority.
+- Added the fail-closed current BTC WATCH_ONLY and historical macro-at-trigger review, including a pre-BUY advisory endpoint and browser action. Historical macro risk is retained but does not permanently veto a fresh recovery; coin RS/flow/OI/structure/room remain manual revalidation requirements.
+- Corrected UI labelling of simulated tracker Fill to avoid confusing it with actual Binance fills; preserved user-entered actual entry price and all Focused registry records. No automatic position creation.
+- Added exact-Git-SHA root operator presentation-only release helper with source-drift protection, health checks and rollback. PR must be merged before deployment; root commands are explicitly operator-owned.
+- Scoped VPS regression 83/83 PASS; Python/JS/Bash syntax and isolated canonical web-source import PASS. Canonical Governance local PASS; Documentation Sync local check being re-run after this changelog entry.
+- **NO runtime deploy, live-order mutation, canonical READY/PAPER mutation, scheduler restart, BE activation or real Binance execution.** See `docs/SPOT_V4_CUSTOM_FOCUSED_MANUAL_HANDOFF_V1.md` and `docs/SPOT_V4_CUSTOM_FOCUSED_MANUAL_LINK_V1_DEPLOY_HANDOFF_2026-10-08.md`.
+
 ## 2026-10-08 — DQ1B guarded one-symbol 60-second operator microbatch (source-only)
 
 - Alternative to the 10-minute four-symbol D1 batch after H14 30/31 high-load samples. Explicit root owner only; single allowed symbol; original exact #996 source, one worker, original load1<=1.5/memory/disk guards and unchanged BTC/ETH/ONE/LSK cutoff.
