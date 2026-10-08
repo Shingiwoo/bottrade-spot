@@ -120,6 +120,16 @@ if not isinstance(g,dict) or g.get("passed") is not True:
     print("FINAL_STATUS=WAIT_TEMP_CAPACITY")
     print("REASONS="+",".join(g.get("reasons",["CAPACITY_UNKNOWN"])) if isinstance(g,dict) else "REASONS=CAPACITY_UNKNOWN")
     print("ARCHIVE_WRITES=NO")
+    # Retry only transient load/PSI/timer conditions. Missing storage,
+    # expired scope and unknown non-load guard failures are terminal.
+    transient = {"NORMALIZED_LOAD_HIGH", "CPU_BUSY_HIGH_OR_UNKNOWN",
+                 "CPU_PSI_HIGH_OR_UNKNOWN", "IO_PSI_HIGH_OR_UNKNOWN",
+                 "UNIFIED_BS_TIMER_NOT_PROTECTED"}
+    reasons = g.get("reasons", []) if isinstance(g, dict) else []
+    if not isinstance(reasons, list) or not reasons or any(
+        reason not in transient for reason in reasons
+    ):
+        sys.exit(34)
     sys.exit(33)
 print("MICROBATCH_CAPACITY_EXCEPTION_PREFLIGHT_PASS=YES")
 print("CANONICAL_LOAD1_1_5_LIMIT_UNCHANGED=YES")
