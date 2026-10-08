@@ -42,7 +42,10 @@ def select(
     script = Path(script_file)
     # Prevent setting /opt code root while actually running executable code
     # from the old mutable source directory.
-    if script.resolve(strict=False) != (code / "scripts" / script.name).resolve(strict=False):
+    expected_script = code / "scripts" / script.name
+    if script.is_symlink() or expected_script.is_symlink():
+        raise PathContractError("symlinked entrypoint is not trusted")
+    if script.resolve(strict=False) != expected_script.resolve(strict=False):
         raise PathContractError("the currently executing script is outside the exact release")
     if not script.is_file():
         raise PathContractError("candidate executable not present")
