@@ -200,3 +200,68 @@ def test_missing_key_is_reported_without_value():
     assert unit["key_presence"]["LIVE_TRADING"] == "NOT_DECLARED"
     assert unit["key_checks"]["LIVE_TRADING"] == "UNVERIFIED_OR_MISMATCH"
     assert unit["unit_result"] == "BLOCKED_UNVERIFIED"
+
+
+def test_s8r4e_service_contract_scoped_to_consumed_environment():
+    assert attest.EXPECT["spot-v4-unified-bs-v1.service"] == {
+        "PYTHONPATH": attest.APP
+    }
+    signal = attest.EXPECT["spot-v4-canonical-signal-dev-paper-v1.service"]
+    assert len(signal) == 5
+    assert signal["SPOT_V4_FAST_STRENGTH_FIRST_MODE"] == "PAPER_ENFORCE"
+    assert not set(attest.LEGACY_WRAPPER_ONLY_FLAGS) & set(signal)
+    assert not set(attest.LEGACY_WRAPPER_ONLY_FLAGS) & set(attest.EXPECT["spot-v4-unified-bs-v1.service"])
+    # Existing stricter legacy test fixtures still provide fail-closed checks.
+    assert all(k in attest.SAFE for k in attest.LEGACY_WRAPPER_ONLY_FLAGS)
+
+
+def test_s8r4e_operator_root_receipt_reinterpreted_without_fake_live_safety():
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory(prefix="s8r4e_receipt_") as d:
+        directory = Path(d)
+        bs_env = directory / "bs.env"
+        bs_env.write_text("PYTHONPATH=" + attest.APP + "\n")
+        signal_env = directory / "signal.env"
+        signal_env.write_text("".join(
+            f"{k}={v}\n" for k,v in attest.EXPECT[
+                "spot-v4-canonical-signal-dev-paper-v1.service"
+            ].items()))
+        def mocked_exec_show(unit):
+            path = bs_env if "unified-bs" in unit else signal_env
+            return _fields(path), True
+        with patch.object(attest, "_exec_show", side_effect=mocked_exec_show), \
+             patch.object(attest.os, "geteuid", return_value=0):
+            report = attest.inspect()
+    assert report["verdict"] == "DECLARED_ENTRYPOINT_ENV_MATCH_NOT_RUNTIME_OR_ORDER_ACCEPTANCE"
+    assert report["deployment_acceptance"] == "NOT_AUTHORIZED"
+    assert report["exchange_live_order_capability"] == "NOT_ATTESTED"
+    assert report["downstream_subprocess_order_capability"] == "NOT_ATTESTED"
+    assert report["legacy_wrapper_flags_not_entrypoint_requirements"] == [
+        "PAPER_TRADING", "LIVE_TRADING", "BLOCK_LIVE_ORDER"
+    ]
+    assert all(u["exchange_live_order_capability"] == "NOT_ATTESTED" for u in report["units"])
+
+
+def test_s8r4e_missing_actual_fast_flag_remains_blocked():
+    with tempfile.TemporaryDirectory(prefix="s8r4e_partial_") as d:
+        env = Path(d) / "signal.env"
+        expected = attest.EXPECT["spot-v4-canonical-signal-dev-paper-v1.service"]
+        env.write_text("".join(f"{k}={v}\n" for k,v in expected.items()
+                               if k != "SPOT_V4_FAST_FAIL_CLOSED_ON_DECISION_MISSING"))
+        with patch.object(attest, "_exec_show", return_value=(_fields(env), True)):
+            unit = attest.attest_unit("spot-v4-canonical-signal-dev-paper-v1.service", expected)
+    assert unit["unit_result"] == "BLOCKED_UNVERIFIED"
+    assert unit["key_presence"]["SPOT_V4_FAST_FAIL_CLOSED_ON_DECISION_MISSING"] == "NOT_DECLARED"
+
+
+def test_s8r4e_root_attestation_remains_nonzero_even_with_scoped_flags():
+    report = {
+        "verdict": "DECLARED_ENTRYPOINT_ENV_MATCH_NOT_RUNTIME_OR_ORDER_ACCEPTANCE",
+        "deployment_acceptance": "NOT_AUTHORIZED",
+        "exchange_live_order_capability": "NOT_ATTESTED"
+    }
+    with patch.object(attest, "inspect", return_value=report), \
+         contextlib.redirect_stdout(StringIO()) as output:
+        status = attest.main()
+    assert status == 4
+    assert json.loads(output.getvalue())["deployment_acceptance"] == "NOT_AUTHORIZED"
