@@ -32,6 +32,10 @@ FILES=(
   screener_v33/spot_v4/macro_fred_daily_history_v1.py
   screener_v33/spot_v4/macro_fred_daily_cache_v1.py
   screener_v33/spot_v4/macro_fred_daily_momentum_v1.py
+  screener_v33/spot_v4/macro_baseline_v1.py
+  screener_v33/spot_v4/macro_revision_v1.py
+  screener_v33/spot_v4/macro_calendar_overlay_v1.py
+  screener_v33/spot_v4/macro_m9b_calendar_overlay_bridge_v1.py
   scripts/spot_v4_macro_weekly_source_packet_v1.py
 )
 for file in "${FILES[@]}";do
@@ -54,7 +58,26 @@ BEFORE_REV=$(sha256sum "$STATE/macro_revision_active.json" | cut -d' ' -f1)
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$TEMP" "$PY" \
   "$TEMP/scripts/spot_v4_macro_weekly_source_packet_v1.py" \
   --week-id "$WEEK" \
-  --fred-cache-root "$CACHE"
+  --fred-cache-root "$CACHE" \
+  --calendar-overlay-root "$STATE" > "$TEMP/preview.json"
+PYTHONDONTWRITEBYTECODE=1 "$PY" - "$TEMP/preview.json" <<'PYRECEIPT'
+import json,sys
+from pathlib import Path
+data=json.loads(Path(sys.argv[1]).read_text())
+assert data["status"]=="M9B_FRED_CALENDAR_PREVIEW_READY"
+assert set(data["historical_sources"])=={"DGS2","DGS10","DTWEXBGS","DCOILWTICO"}
+assert data["calendar_inventory_verified"] is False
+assert data["calendar_overlay_event_count"]>=1
+assert data["calendar_status"]=="PARTIAL"
+assert data["m9b_gate_status"]!="READY_FOR_REASONING"
+assert data["weekly_source_packet_published"] is False
+assert data["canonical_macro_pointer_mutation"] is False
+assert data["m9f_reaction_eligible"] is False
+assert data["network_call_count"]==0
+print(json.dumps(data,sort_keys=True,ensure_ascii=False))
+print("CALENDAR_WEEK_INVENTORY=UNVERIFIED")
+print("FRED_AND_M9E_SCHEDULE_SUBSET=PASS")
+PYRECEIPT
 test "$(sha256sum "$STATE/macro_baseline_active.json" | cut -d' ' -f1)" = "$BEFORE_BASE"
 test "$(sha256sum "$STATE/macro_revision_active.json" | cut -d' ' -f1)" = "$BEFORE_REV"
 echo "BASELINE_AND_ACTIVE_REVISION=UNCHANGED"
@@ -62,4 +85,4 @@ echo "M9B_CANONICAL_POINTER_MUTATION=NO"
 echo "M9F_REACTION_AUTO=OFF"
 echo "FRED_NETWORK_REQUESTS=0"
 echo "READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NO"
-echo "FINAL_STATUS=PASS_M9B_FRED_HISTORY_READ_ONLY_PREVIEW"
+echo "FINAL_STATUS=PASS_M9B_FRED_M9E_CALENDAR_READ_ONLY_PREVIEW"

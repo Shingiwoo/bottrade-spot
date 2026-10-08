@@ -20,6 +20,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_DQ1B_BOUNDED_D1_RESUME_V1"
 MAX_SYMBOLS = 10
@@ -30,6 +31,12 @@ MIN_FREE_DISK_GIB = 120.0
 DAY_MS = 86_400_000
 DEFAULT_DATA_ROOT = Path("/mnt/bottrade-data")
 SYMBOL_RE = re.compile(r"^[A-Z0-9]+USDT$")
+TEMP_EXCEPTION_DATE = date(2026, 10, 8)
+TEMP_SYMBOLS = frozenset(("BTCUSDT", "ETHUSDT", "ONEUSDT", "LSKUSDT"))
+TEMP_MAX_LOAD_PER_CPU = 0.75
+TEMP_MAX_CPU_PSI_AVG60 = 25.0
+TEMP_MAX_IO_PSI_AVG60 = 5.0
+TEMP_MAX_CPU_BUSY = 65.0
 
 
 def _day_from_cutoff(cutoff: int) -> date:
@@ -225,6 +232,158 @@ def check_host_resources(data_root: Path) -> dict:
     }
 
 
+def _temporary_psi_some_avg60(path: str) -> float | None:
+    try:
+        with open(path, encoding="utf-8") as stream:
+            for line in stream:
+                if not line.startswith("some "):
+                    continue
+                match = re.search(r"(?:^|\s)avg60=([0-9]+(?:\.[0-9]+)?)", line)
+                if match:
+                    value = float(match.group(1))
+                    return value if math.isfinite(value) and 0 <= value <= 100 else None
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _temporary_cpu_ticks() -> tuple[int, int, int] | None:
+    try:
+        with open("/proc/stat", encoding="utf-8") as stream:
+            line = stream.readline().split()
+        if not line or line[0] != "cpu" or len(line) < 9:
+            return None
+        values = [int(v) for v in line[1:]]
+        if any(v < 0 for v in values):
+            return None
+        return sum(values), values[3], values[4]
+    except (OSError, ValueError):
+        return None
+
+
+def _protected_unified_bs_timer_ok(now: datetime) -> tuple[bool, str]:
+    """Read-only fixed allowlist. Never stops, delays or modifies Unified BS."""
+    def systemd_props(unit: str) -> dict[str, str] | None:
+        try:
+            result = subprocess.run(
+                ["systemctl", "show", unit, "--no-pager",
+                 "-pActiveState", "-pResult", "-pExecMainStatus"],
+                capture_output=True, text=True, timeout=4, check=False,
+            )
+            if result.returncode:
+                return None
+            return dict(row.split("=", 1) for row in result.stdout.splitlines() if "=" in row)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+
+    timer = systemd_props("spot-v4-unified-bs-v1.timer")
+    service = systemd_props("spot-v4-unified-bs-v1.service")
+    if not timer or timer.get("ActiveState") != "active":
+        return False, "PROTECTED_TIMER_NOT_ACTIVE"
+    if not service or any((
+        service.get("ActiveState") != "inactive",
+        service.get("Result") != "success",
+        service.get("ExecMainStatus") != "0",
+    )):
+        return False, "UNIFIED_BS_NOT_IDLE_HEALTHY"
+    try:
+        unit = subprocess.run(
+            ["systemctl", "cat", "spot-v4-unified-bs-v1.timer"],
+            capture_output=True, text=True, timeout=4, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False, "TIMER_CONTRACT_UNREADABLE"
+    if (unit.returncode or "OnCalendar=*-*-* *:00/5:00" not in unit.stdout
+            or "RandomizedDelaySec=10" not in unit.stdout):
+        return False, "TIMER_CONTRACT_CHANGED"
+    since = now.timestamp() % 300
+    if since <= 70 or 300 - since <= 90:
+        return False, "NO_60S_PROTECTED_TIMER_SLICE"
+    return True, "PROTECTED_TIMER_SLICE_CONFIRMED"
+
+
+def assess_temporary_capacity(
+    resource: dict, *, now: datetime, symbols: list[str],
+    allowed_cpus: int | None, cpu_busy_pct: float | None,
+    cpu_psi_avg60_pct: float | None, io_psi_avg60_pct: float | None,
+    free_inodes: int | None, filesystem_writable: bool,
+    protected_timer_ok: bool,
+) -> dict:
+    """Temporary alternative ONLY to LOAD1_ABOVE_1_5; never to disk/RAM/scope."""
+    reasons: list[str] = []
+    if now.astimezone(UTC).date() != TEMP_EXCEPTION_DATE:
+        reasons.append("TEMP_EXCEPTION_EXPIRED")
+    if len(symbols) != 1 or symbols[0] not in TEMP_SYMBOLS:
+        reasons.append("TEMP_SINGLE_SYMBOL_SCOPE_REQUIRED")
+    if set(resource.get("reasons", [])) - {"LOAD1_ABOVE_1_5"}:
+        reasons.append("ORIGINAL_NONLOAD_RESOURCE_BLOCKED")
+    load = resource.get("load1")
+    if not isinstance(load, (int, float)) or not math.isfinite(load) or load < 0:
+        reasons.append("LOAD_UNKNOWN")
+    if not isinstance(allowed_cpus, int) or allowed_cpus < 1:
+        reasons.append("ALLOWED_CPU_UNKNOWN")
+    elif isinstance(load, (int, float)) and math.isfinite(load) and load / allowed_cpus > TEMP_MAX_LOAD_PER_CPU:
+        reasons.append("NORMALIZED_LOAD_HIGH")
+    if not isinstance(cpu_busy_pct, (float, int)) or not math.isfinite(cpu_busy_pct) or cpu_busy_pct > TEMP_MAX_CPU_BUSY:
+        reasons.append("CPU_BUSY_HIGH_OR_UNKNOWN")
+    if not isinstance(cpu_psi_avg60_pct, (float, int)) or not math.isfinite(cpu_psi_avg60_pct) or cpu_psi_avg60_pct > TEMP_MAX_CPU_PSI_AVG60:
+        reasons.append("CPU_PSI_HIGH_OR_UNKNOWN")
+    if not isinstance(io_psi_avg60_pct, (float, int)) or not math.isfinite(io_psi_avg60_pct) or io_psi_avg60_pct > TEMP_MAX_IO_PSI_AVG60:
+        reasons.append("IO_PSI_HIGH_OR_UNKNOWN")
+    if free_inodes is None or free_inodes <= 0 or not filesystem_writable:
+        reasons.append("FILESYSTEM_UNSAFE_OR_UNKNOWN")
+    if not protected_timer_ok:
+        reasons.append("UNIFIED_BS_TIMER_NOT_PROTECTED")
+    return {
+        "passed": not reasons, "reasons": reasons,
+        "expiry_date_utc": TEMP_EXCEPTION_DATE.isoformat(),
+        "scope": "ONE_EXPLICIT_SPOT_D1_SYMBOL_NO_SCHEDULER_MUTATION",
+        "load_per_allowed_cpu": round(load / allowed_cpus, 4)
+            if isinstance(load, (int, float)) and math.isfinite(load) and allowed_cpus and allowed_cpus > 0 else None,
+        "cpu_busy_pct": cpu_busy_pct,
+        "cpu_psi_avg60_pct": cpu_psi_avg60_pct,
+        "io_psi_avg60_pct": io_psi_avg60_pct,
+        "free_inodes": free_inodes,
+        "decision_authority": "OWNER_ROOT_EXPLICIT_ONLY",
+        "auto_execute": False,
+        "original_load_limit_changed": False,
+    }
+
+
+def check_temporary_capacity(resource: dict, *, now: datetime,
+                             symbols: list[str], data_root: Path) -> dict:
+    # Bounded one-second interval; all missing measurements are fail-closed.
+    try:
+        allowed = len(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        allowed = None
+    initial = _temporary_cpu_ticks()
+    time.sleep(1.0)
+    final = _temporary_cpu_ticks()
+    cpu_busy = None
+    if initial is not None and final is not None:
+        total, idle, wait = [end - start for start, end in zip(initial, final)]
+        if total > 0 and idle >= 0 and wait >= 0 and idle + wait <= total:
+            cpu_busy = round(100 * (total - idle - wait) / total, 2)
+    try:
+        st = os.statvfs(data_root)
+        free_inodes = st.f_favail
+        writable = not bool(st.f_flag & getattr(os, "ST_RDONLY", 1))
+    except OSError:
+        free_inodes, writable = None, False
+    timer_ok, timer_reason = _protected_unified_bs_timer_ok(datetime.now(UTC))
+    evaluation = assess_temporary_capacity(
+        resource, now=now, symbols=symbols, allowed_cpus=allowed,
+        cpu_busy_pct=cpu_busy,
+        cpu_psi_avg60_pct=_temporary_psi_some_avg60("/proc/pressure/cpu"),
+        io_psi_avg60_pct=_temporary_psi_some_avg60("/proc/pressure/io"),
+        free_inodes=free_inodes, filesystem_writable=writable,
+        protected_timer_ok=timer_ok,
+    )
+    evaluation["protected_timer_reason"] = timer_reason
+    return evaluation
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--symbols", nargs="+", required=True)
@@ -233,6 +392,8 @@ def main() -> int:
     p.add_argument("--execute", action="store_true")
     p.add_argument("--ack-research-writes", action="store_true")
     p.add_argument("--approved-source-sha")
+    p.add_argument("--temporary-load-exception", action="store_true")
+    p.add_argument("--ack-temporary-load-exception", action="store_true")
     p.add_argument("--evaluated-at", help="UTC ISO8601 fixture-only; cannot execute")
     args = p.parse_args()
     if args.execute and args.evaluated_at:
@@ -242,10 +403,26 @@ def main() -> int:
     plan = build_plan(args.data_root, args.symbols, stamp,
                       expected_last_date=args.expected_last_date)
     plan["resource_guard"] = check_host_resources(args.data_root)
+    if args.temporary_load_exception:
+        plan["temporary_capacity"] = check_temporary_capacity(
+            plan["resource_guard"], now=stamp, symbols=args.symbols,
+            data_root=args.data_root,
+        )
     print(json.dumps(plan, indent=2, sort_keys=True), flush=True)
     if not args.execute:
         print("DRY_RUN=YES; NO_NETWORK=YES; NO_WRITES=YES", flush=True)
         return 0 if plan["eligible_to_execute"] else 2
+    if args.temporary_load_exception and (
+        not args.ack_temporary_load_exception or
+        os.geteuid() != 0 or
+        stamp.astimezone(UTC).date() != TEMP_EXCEPTION_DATE or
+        len(args.symbols) != 1 or args.symbols[0] not in TEMP_SYMBOLS
+    ):
+        raise SystemExit("EXECUTION_REFUSED_TEMP_EXPLICIT_ROOT_ONE_DAY_SCOPE")
+    if args.ack_temporary_load_exception and not args.temporary_load_exception:
+        raise SystemExit("EXECUTION_REFUSED_TEMP_ACK_WITHOUT_EXCEPTION")
+    if args.temporary_load_exception and not plan["temporary_capacity"]["passed"]:
+        raise SystemExit("EXECUTION_REFUSED_TEMP_CAPACITY_GUARD")
     if not plan["eligible_to_execute"]:
         raise SystemExit("EXECUTION_REFUSED_BLOCKED_PLAN")
     if args.data_root.resolve() != DEFAULT_DATA_ROOT:
@@ -273,9 +450,23 @@ def main() -> int:
     final_resource_gate = check_host_resources(DEFAULT_DATA_ROOT)
     print("RESOURCE_GATE_BEFORE_PRODUCER=" +
           json.dumps(final_resource_gate, sort_keys=True), flush=True)
-    if not final_resource_gate["passed"]:
+    if args.temporary_load_exception:
+        temp_gate = check_temporary_capacity(
+            final_resource_gate, now=datetime.now(UTC),
+            symbols=args.symbols, data_root=DEFAULT_DATA_ROOT,
+        )
+        print("TEMPORARY_CAPACITY_GATE_BEFORE_PRODUCER=" +
+              json.dumps(temp_gate, sort_keys=True), flush=True)
+        if not temp_gate["passed"]:
+            raise SystemExit("EXECUTION_REFUSED_TEMP_CAPACITY_GUARD_RECHECK")
+        print("TEMP_LOAD1_ONLY_EXCEPTION_ACCEPTED=YES; ORIGINAL_MAX_LOAD1_UNCHANGED=1.5",
+              flush=True)
+    elif not final_resource_gate["passed"]:
         raise SystemExit("EXECUTION_REFUSED_RESOURCE_GUARD")
     command = producer_command(repo_root, args.symbols, plan, actual_sha)
+    if args.temporary_load_exception:
+        # Daily archive-only recovery: avoid REST tail API workload during exception.
+        command.append("--no-rest-tail")
     print("EXECUTION_SCOPE=D1_ONLY; WORKERS=1; MAX_SYMBOLS=10", flush=True)
     print("BATCH_RECEIPT_ROOT=" +
           str(isolated_receipt_root(args.symbols, plan, actual_sha)), flush=True)
