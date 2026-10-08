@@ -305,3 +305,88 @@ def test_chunk_failure_preserves_dataset_and_cursor():
             assert (state/"incremental_refresh_cursor.json").read_bytes()==before_cursor
         finally:
             MOD.BASE.cached_binance_1m_provider=old
+
+def test_warm_cache_heals_only_bounded_internal_gap_and_persists():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)
+        start=datetime(2026,10,5,15,0,tzinfo=UTC)
+        full=bars(start,start+timedelta(minutes=20))
+        gap={r["open_ms"] for r in full[5:9]}
+        BASE._write_bar_cache(root/"AAAUSDT.jsonl",[
+            r for r in full if r["open_ms"] not in gap
+        ])
+        calls=[]
+        def fetcher(symbol,s,e,**kw):
+            calls.append((symbol,s,e))
+            return bars(s,e)
+        provider=BASE.cached_binance_1m_provider(root,fetcher=fetcher)
+        recovered=provider("AAAUSDT",start,start+timedelta(minutes=20))
+        assert len(recovered)==20
+        assert calls==[("AAAUSDT",start+timedelta(minutes=5),start+timedelta(minutes=9))]
+        assert len(BASE._read_bar_cache(root/"AAAUSDT.jsonl"))==20
+        assert len(provider("AAAUSDT",start,start+timedelta(minutes=20)))==20
+        assert len(calls)==1
+
+
+def test_internal_gap_backfill_is_capped_and_does_not_fabricate_missing_bars():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)
+        start=datetime(2026,10,5,0,0,tzinfo=UTC)
+        full=bars(start,start+timedelta(minutes=1100))
+        # A gap longer than a maximum Binance response.
+        BASE._write_bar_cache(root/"AAAUSDT.jsonl",[full[0],full[-1]])
+        calls=[]
+        def fetcher(symbol,s,e,**kw):
+            calls.append((symbol,s,e))
+            return bars(s,e)
+        provider=BASE.cached_binance_1m_provider(root,fetcher=fetcher)
+        got=provider("AAAUSDT",start,start+timedelta(minutes=1100))
+        assert len(calls)==1
+        assert calls[0][1]==start+timedelta(minutes=1)
+        assert calls[0][2]==start+timedelta(minutes=1001)
+        assert len(got)==1002  # Still incomplete: 98 minutes never fetched.
+        assert len(BASE._read_bar_cache(root/"AAAUSDT.jsonl"))==1002
+
+        # A fresh provider can resume the still-bounded remaining gap.
+        nxt=BASE.cached_binance_1m_provider(root,fetcher=fetcher)
+        assert len(nxt("AAAUSDT",start,start+timedelta(minutes=1100)))==1100
+        assert len(calls)==2
+
+
+def test_unavailable_internal_gap_remains_incomplete_with_bounded_attempt():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)
+        start=datetime(2026,10,5,0,0,tzinfo=UTC)
+        full=bars(start,start+timedelta(minutes=10))
+        BASE._write_bar_cache(root/"AAAUSDT.jsonl",full[:3]+full[5:])
+        calls=[]
+        def empty_fetch(symbol,s,e,**kw):
+            calls.append((s,e))
+            return []
+        provider=BASE.cached_binance_1m_provider(root,fetcher=empty_fetch)
+        got=provider("AAAUSDT",start,start+timedelta(minutes=10))
+        assert len(got)==8
+        assert len(calls)==1
+        assert len(BASE._read_bar_cache(root/"AAAUSDT.jsonl"))==8
+
+
+def test_interior_gap_shared_request_budget_across_symbols():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)
+        start=datetime(2026,10,5,0,0,tzinfo=UTC)
+        full=bars(start,start+timedelta(minutes=10))
+        for symbol in ("AAAUSDT","BBBUSDT"):
+            BASE._write_bar_cache(root/f"{symbol}.jsonl",full[:3]+full[5:])
+        old_limit=BASE.MAX_INTERIOR_GAP_REQUESTS_PER_PROVIDER
+        BASE.MAX_INTERIOR_GAP_REQUESTS_PER_PROVIDER=1
+        calls=[]
+        try:
+            def fetcher(symbol,s,e,**kw):
+                calls.append(symbol)
+                return bars(s,e)
+            provider=BASE.cached_binance_1m_provider(root,fetcher=fetcher)
+            assert len(provider("AAAUSDT",start,start+timedelta(minutes=10)))==10
+            assert len(provider("BBBUSDT",start,start+timedelta(minutes=10)))==8
+            assert calls==["AAAUSDT"]
+        finally:
+            BASE.MAX_INTERIOR_GAP_REQUESTS_PER_PROVIDER=old_limit
