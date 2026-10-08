@@ -1,3 +1,12 @@
+## 2026-10-08 — Capital Rotation V2 DQ1B bounded daily archive preflight (research only)
+
+- Reconciled DQ1A operator evidence: 409/466 stale, 57/466 missing;
+  the majority of archive D1 bars ended October 5 UTC.
+- Added source-only preview-first D1 recovery guard, <=10 symbols, matched
+  existing cutoff, 8 daily bars, <=4 missing days, no automatic scheduler.
+- No producer run, archive writes, E4/E5B cutover or trading mutations.
+- Details: `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_BOUNDED_D1_RESUME_20261008.md`.
+
 ## 2026-10-08 — Capital Rotation V2 E5B small-N observability (research only)
 
 - SectorMap 1.5.0 / Shadow 1.8.0: add five diagnostic small-N fields,
