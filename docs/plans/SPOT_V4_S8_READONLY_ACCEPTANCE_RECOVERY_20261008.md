@@ -586,3 +586,8 @@ NEXT_SAFE_SESSION=S8R4D_OPERATOR_ROOT_ATTESTATION_REVIEW_NEW_CUTOVER_PREFLIGHT_O
 ```
 
 **S8R-5 deployment is not authorized.** S8R-4D may review/prepare an operator-gated new exact-source cutover checklist, but it MUST NOT start an active cutover while root safety, natural actionable request consumption, PR review/merge, fresh backup and restore are unproven. Old cutover script remains blocked.
+
+
+#### S8R-4C terminal receipt — 05:12:47Z
+
+At `2026-10-08T05:12:47Z`, SentinelX reconfirmed active runtime `SOURCE_GIT_SHA=851e6ed825f59e2dd470e81956a220a84fe9269d`, both natural systemd timers `active`, and legacy S8 cutover file still present (prior guard confirmed). One-session observed duration **05:08:52–05:12:47Z = 3m55s**, within the operator's 20-minute limit. No deploy/root actions. `S8R4C_COMPLETED=YES`; `LIBRARY_HANDOFF_UPDATE` tracked separately; `S8R4D` is next safe review session, **not** authorized PAPER activation.
