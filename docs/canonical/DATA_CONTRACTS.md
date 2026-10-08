@@ -3783,3 +3783,18 @@ same completed daily cache. Universe includes unique active PRIMARY
 members excluding BTC and excluded/anchor-only symbols.
 
 Unknown or stale remains null. No new scoring/trading authority.
+
+## 2026-10-08 — Capital Rotation E5B small-N diagnostics
+
+Sector Map 1.5.0, Shadow 1.8.0 (formerly 1.4.0 / 1.7.0).
+Per-sector diagnostic fields: effective_observed_n (valid current 30D returns),
+sample_coverage (valid / active configured, null when no active members),
+small_n_confidence (NO_SAMPLE, LOW_N, PARTIAL_N, REFERENCE_MET),
+shrinkage_reference (reference 8, current coverage factor, penalty exponents
+breadth=2 and other=1, additional_shrinkage_applied=false), and
+normalization_mode (E4_LEGACY_SCORE_UNCHANGED_E5B_OBSERVABILITY_ONLY).
+These fields propagate through Shadow sector, UI sector_map, UI top_sectors,
+and candidate sector metadata. sample_coverage differs from legacy
+sector_coverage=min(N/8,1), and neither is source availability for 1H/4H/24H/7D.
+Existing score formula, ranking/state, downstream and decision authority
+remain unchanged. Full semantics and tests: docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_E5B_SMALL_N_OBSERVABILITY_20261008.md.

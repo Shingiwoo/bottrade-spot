@@ -1,3 +1,11 @@
+## 2026-10-08 — Capital Rotation V2 E5B small-N observability (research only)
+
+- SectorMap 1.5.0 / Shadow 1.8.0: add five diagnostic small-N fields,
+  forwarded to Shadow and UI. Existing score/state/downstream unchanged.
+- Same-input E5B parity PASS, isolated targeted and relevant 41 tests PASS.
+- No runtime/READY/PAPER/Telegram/BE/LIVE cutover; next DQ1A read-only.
+- Reference: docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_E5B_SMALL_N_OBSERVABILITY_20261008.md.
+
 ## 2026-10-08 — Capital Rotation V2 E4 alt-universe excess and breadth velocity
 
 - Sector Map 1.3.0 -> 1.4.0; Shadow 1.6.0 -> 1.7.0.
