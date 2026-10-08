@@ -7,6 +7,20 @@
 - Scoped VPS regression 83/83 PASS; Python/JS/Bash syntax and isolated canonical web-source import PASS. Canonical Governance local PASS; Documentation Sync local check being re-run after this changelog entry.
 - **NO runtime deploy, live-order mutation, canonical READY/PAPER mutation, scheduler restart, BE activation or real Binance execution.** See `docs/SPOT_V4_CUSTOM_FOCUSED_MANUAL_HANDOFF_V1.md` and `docs/SPOT_V4_CUSTOM_FOCUSED_MANUAL_LINK_V1_DEPLOY_HANDOFF_2026-10-08.md`.
 
+## 2026-10-08 — DQ1B explicit one-day load1-only recovery exception
+
+- Operator requested a temporary exception to absolute load1<=1.5 after repeated stalls despite VPS RAM/storage/CPU headroom.
+- Added owner-root-only, one-symbol, UTC-2026-10-08-only DQ1B exception with two explicit acknowledgements; capacity/PSI/disk/inodes and protected Unified BS timer remain fail-closed at preview and immediately before producer.
+- Original default load1 threshold **remains 1.5**. No cron restart, no LIVE/READY/PAPER/Telegram/BE mutation.
+- Temporary path adds D1 public archive-only `--no-rest-tail`, one-worker, max 60 seconds, nice/ionice and isolated control receipts; timed-out partial research writes are possible and require audit before reattempt.
+- Source/tests only in PR; no actual archive write or deployment. See `docs/plans/SPOT_V4_DQ1B_TEMPORARY_LOAD_EXCEPTION_ONEOFF_20261008.md`.
+
+## 2026-10-08 — DQ1B storage-first capacity profile shadow
+
+- Add read-only disk/inode/readonly, memory, I/O PSI, CPU PSI/interval busy and vCPU-normalized load comparison to old load1<=1.5 policy; shadow profile has no execution authority.
+- VPS evidence: ext4 root/data 387GiB, 200GiB free, ~6% inodes used, Capital Rotation footprint ~246MiB, low disk I/O pressure. Legacy load blocked at a sample where nonauthoritative experimental profile passed.
+- 30/30 targeted tests PASS; no canonical threshold, archive, runtime, scheduler or trading change. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_STORAGE_FIRST_CAPACITY_SHADOW_20261008.md`.
+
 ## 2026-10-08 — DQ1B guarded one-symbol 60-second operator microbatch (source-only)
 
 - Alternative to the 10-minute four-symbol D1 batch after H14 30/31 high-load samples. Explicit root owner only; single allowed symbol; original exact #996 source, one worker, original load1<=1.5/memory/disk guards and unchanged BTC/ETH/ONE/LSK cutoff.
