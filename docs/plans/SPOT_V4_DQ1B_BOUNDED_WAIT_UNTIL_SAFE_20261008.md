@@ -138,3 +138,8 @@ three symbols and the 390-symbol T10 7D cohort.
 
 Rollback: revert this one source/test/docs PR. No runtime or archive
 rollback because no production writes are performed by the PR.
+
+
+## Follow-up — background root HTTPS authentication failure and A2 OOM (2026-10-08)
+
+The first owner transient DQ1B unit failed before producer exit=128 because root lacked GitHub HTTPS credentials; it must not be labeled recovered. The operator now clones the local owner-fetched repository `/home/bottrade-spot-sync`, requires the requested exact SHA to be an ancestor of `refs/remotes/origin/main`, and checks detached clean HEAD. CPU/IO/timer guards and maximum wait remain unchanged. A2 incremental outcome refresh simultaneously reached its own 256MiB cgroup hard limit, so a separate root-only A2 memory headroom drop-in runbook was added (not applied by Git). Details in `docs/plans/SPOT_V4_DQ1B_BG_GIT_AUTH_AND_A2_OOM_20261008.md`.
