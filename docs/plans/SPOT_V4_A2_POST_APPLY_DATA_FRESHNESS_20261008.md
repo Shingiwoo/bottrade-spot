@@ -90,3 +90,52 @@ Scope: one bounded read-only A2 recovery/quality session. This checkpoint is **n
 The previously in-progress timer-managed service **completed successfully** at 18:22:46 WIB: `Result=success`, `ExecMainStatus=0`, `NRestarts=0`, `MemoryPeak=468,434,944 bytes` below effective `MemoryMax=536,870,912 bytes` (512 MiB). No manual restart, DQ1B work or trading mutation.
 
 Fresh `last_refresh_attempt.status=PASS` finished at `2026-10-08T11:22:45.819070Z`; dataset grew 2,296 → **2,344** rows with **2,344 unique signal_id**, **48 new anchors + 300 existing non-final refreshed**. The new raw dataset SHA matches **both** `manifest.dataset_file_sha256` and `latest_summary.dataset_file_sha256`. Cursor was republished with `updated_at=2026-10-08T11:18:34.910017Z` and `after_key=[2026-09-30T01:25:53.046749Z, BSP-5af1de85695472568de6976b]`; `cursor_wrapped` must be interpreted from its state because a wrap can move the lexicographic key backward. 7D outcomes now 758 complete, 41 incomplete, 1,545 partial. This is **PASS_NATURAL_A2_512M_RECOVERY_AND_INTEGRITY**. No claim that current-ready gap is zero without comparing post-cycle READY feed. A2 remains research-only, not proof of signal trading edge.
+
+## A2 post-recovery outcome quality — 2026-10-08 ~18:46–18:52 WIB
+
+**Session scope:** bounded, read-only forensic audit. No code patch, new shadow/producer, service restart, exchange order or DQ1B recovery. This section supersedes older live gap and A2 recovery-pending statements; older checkpoints remain historical evidence.
+
+### Exact READY-to-A2 coverage
+
+At READY feed evaluated_at 2026-10-08T11:46:12.960327Z:
+- Raw READY registry **2,499**; using exact deployed BASE.extract_anchor: **2,345 eligible**, **154 excluded LANE_INVALID**.
+- Published A2 **2,344 rows / 2,344 unique signal IDs**; exactly **1** eligible ID missing, **0** older A2 IDs absent from current eligible set.
+- The pending ID BSP-9882c3fb99a73e22bffdf081 has ready_at 2026-10-08T11:29:17.208292Z, **after** the last successful A2 natural publication (11:22:45Z). This is an expected post-cycle arrival, not an unexplained historical loss.
+- Last receipt PASS, **48 new + 300 existing refreshed**, identity drift zero, persistent cursor wrapped=true. A2 raw file SHA-256 matches manifest and latest_summary.
+- Last natural service: exit=0, Result=success, NRestarts=0, peak **468,434,944 B**; MemoryHigh **469,762,048 B** and MemoryMax **536,870,912 B**. Peak is only **1,327,104 B below MemoryHigh**. One successful cycle does not guarantee sustained future memory headroom.
+
+### Causal market-path maturity, not trading win rate
+
+| Horizon | MATURE_COMPLETE | MATURE_INCOMPLETE | PARTIAL | Overdue PARTIAL (age > horizon+1h) |
+|---|---:|---:|---:|---:|
+| 24h | 2,222 | 85 | 37 | 0 |
+| 72h | 1,655 | 44 | 645 | 357 |
+| 7d | 758 | 41 | 1,545 | 337 |
+
+Overdue counts were checked around 18:52 WIB on the same 2,344-row dataset. The historical 300-existing-per-cycle limit can cause temporarily overdue PARTIAL outcomes following outage. It does NOT itself establish Binance candle corruption or a trading loss. Of 7d MATURE_INCOMPLETE rows, median candle coverage ratio is about 0.9937; do not override completeness flags. Do not change scheduler from one observed successful 512MiB cycle.
+
+A2 lane/side distribution: **FAST 2,210 / MEDIUM 106 / SWING 28; LONG 2,344**. All **2,344 strategy and profile fields are null**; A2 alone cannot measure strategy or profile edge. Of 2,222 fully complete 24h market paths, **1,114 had MFE>=4%**, while **917 had MAE<=-4%**. Neither aggregate carries intrabar first-hit ordering or trade PnL.
+
+### Frozen A4 exact-lineage outcome comparison
+
+The A4 v2 research overlay was last evaluated on **2026-10-02** (NOT an updated forward sample). All **25/25** rows matched A2 on exact signal_id, generation_id, opportunity_id, and plan_hash (0 identity/hash mismatches). A4 first-edge labels: **5 TP1_FIRST, 18 STOP_FIRST, 2 WAIT_MATURITY**.
+
+| A4 strategy cell | TP1_FIRST | STOP_FIRST | WAIT_MATURITY |
+|---|---:|---:|---:|
+| FAST_BREAKOUT | 2 | 1 | 0 |
+| FAST_PULLBACK | 2 | 15 | 2 |
+| MEDIUM_BREAKOUT | 0 | 1 | 0 |
+| MEDIUM_PULLBACK | 1 | 1 | 0 |
+
+This is a small selected frozen cohort, not proof of profitability of the entire A2 dataset. A3.2 calibration snapshot is dated **2026-09-26**, A4 overlay **2026-10-02**; neither is a live Oct 8 global model recalibration. No automatic promotion or canonical READY/entry/exit change.
+
+### Verdict and next measured gate
+
+**PASS_A2_NATURAL_RECOVERY_AND_READY_COVERAGE; WAIT_LONG_HORIZON_MATURITY_CATCHUP; NO_STRATEGY_PROMOTION.**
+
+1. Observe **two more natural A2 hourly cycles**: exit, memory peak/restarts, 72h/7d overdue-partial counts, eligible post-cycle READY gap. Differentiate newly created READY from genuinely old missing anchors.
+2. If overdue cohorts persist after successful catch-up cycles, propose one bounded change to the **existing** chunk policy, with fairness/cursor tests and memory budget before deploy. Do NOT create a new producer or increase RAM blindly.
+3. Profitability work should follow the existing exact-lineage R4/A4 research cohort, especially FAST_PULLBACK stop-first cases; expand independent unseen samples before promotion. A2 raw MFE is not TP-first win rate.
+4. DQ1B/D1/7D recovery remains **PAUSED**, S8R/PR #988 separate. No LIVE/BE/Telegram/PAPER/READY mutation.
+
+**Validation:** read-only runtime checks passed uniqueness, current exact ID gap, dataset SHA parity, 25/25 exact A4 identity+plan hash linkage. No source code changed, no source regression suite run and no VPS deployment.
