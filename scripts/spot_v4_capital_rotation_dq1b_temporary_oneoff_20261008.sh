@@ -9,22 +9,36 @@ PY=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python
 CONTROL=/mnt/bottrade-data/market/binance/spot/capital_rotation_v1/control
 TARGETS=(BTCUSDT ETHUSDT ONEUSDT LSKUSDT)
 MAX_RUN_SECONDS=60
+MAX_WAIT_SECONDS=600
+WAIT_INTERVAL_SECONDS=15
+WAIT_FOR_SAFE=NO
 
 # Exact Git source SHA must be supplied by operator, no mutable source.
 MODE=${1:---preview}
 if [ "$MODE" = "--preview" ]; then
-    [ "$#" -eq 3 ] || { echo "USAGE: --preview SYMBOL MERGE_SHA" >&2; exit 64; }
+    if [ "$#" -ne 3 ] && [ "$#" -ne 4 ]; then
+        echo "USAGE: --preview SYMBOL MERGE_SHA [--wait-until-safe]" >&2; exit 64
+    fi
     SYMBOL=$2
     PINNED_SOURCE_SHA=$3
+    if [ "$#" -eq 4 ]; then
+        [ "$4" = "--wait-until-safe" ] || { echo "WAIT_OPTION_INVALID" >&2; exit 64; }
+        WAIT_FOR_SAFE=YES
+    fi
 elif [ "$MODE" = "--execute" ]; then
-    [ "$#" -eq 5 ] && [ "${2:-}" = "--ack-research-writes" ] && \
-        [ "${3:-}" = "--ack-temporary-load-exception" ] || {
-        echo "EXECUTION_REFUSED_EXPLICIT_DUAL_ACK_REQUIRED" >&2; exit 65;
-    }
+    if { [ "$#" -ne 5 ] && [ "$#" -ne 6 ]; } || \
+       [ "${2:-}" != "--ack-research-writes" ] || \
+       [ "${3:-}" != "--ack-temporary-load-exception" ]; then
+        echo "EXECUTION_REFUSED_EXPLICIT_DUAL_ACK_REQUIRED" >&2; exit 65
+    fi
     SYMBOL=$4
     PINNED_SOURCE_SHA=$5
+    if [ "$#" -eq 6 ]; then
+        [ "$6" = "--wait-until-safe" ] || { echo "WAIT_OPTION_INVALID" >&2; exit 64; }
+        WAIT_FOR_SAFE=YES
+    fi
 else
-    echo "USAGE: --preview SYMBOL SHA | --execute --ack-research-writes --ack-temporary-load-exception SYMBOL SHA" >&2
+    echo "USAGE: --preview SYMBOL SHA [--wait-until-safe] | --execute --ack-research-writes --ack-temporary-load-exception SYMBOL SHA [--wait-until-safe]" >&2
     exit 64
 fi
 [[ "$PINNED_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
@@ -70,10 +84,21 @@ grep -Fq -- '--temporary-load-exception' "$wrapper" || {
 }
 echo "MICROBATCH_SYMBOL=$SYMBOL; MODE=$MODE; SOURCE_SHA=$PINNED_SOURCE_SHA"
 
+wait_started=$(date +%s)
+attempt_count=0
+if [ "$WAIT_FOR_SAFE" = YES ]; then
+    echo "BOUNDED_WAIT_MODE=YES; WAIT_LIMIT_SECONDS=$MAX_WAIT_SECONDS; INTERVAL_SECONDS=$WAIT_INTERVAL_SECONDS"
+fi
+while :; do
+attempt_count=$((attempt_count + 1))
+if [ "$(date -u +%F)" != "$EXPECTED_UTC_DATE" ]; then
+    echo "FINAL_STATUS=TEMP_EXCEPTION_EXPIRED; ARCHIVE_WRITES=NO"
+    exit 76
+fi
 preview_status=0
 preview=$("$PY" "$wrapper" --symbols "$SYMBOL" \
     --expected-last-date "$EXPECTED_CUTOFF" --temporary-load-exception) || preview_status=$?
-printf '%s\n' "$preview"
+if [ "$WAIT_FOR_SAFE" = NO ]; then printf '%s\n' "$preview"; fi
 validation_status=0
 printf '%s\n' "$preview" | python3 -c '
 import json,sys
@@ -95,13 +120,43 @@ if not isinstance(g,dict) or g.get("passed") is not True:
     print("FINAL_STATUS=WAIT_TEMP_CAPACITY")
     print("REASONS="+",".join(g.get("reasons",["CAPACITY_UNKNOWN"])) if isinstance(g,dict) else "REASONS=CAPACITY_UNKNOWN")
     print("ARCHIVE_WRITES=NO")
+    # Retry only transient load/PSI/timer conditions. Missing storage,
+    # expired scope and unknown non-load guard failures are terminal.
+    transient = {"NORMALIZED_LOAD_HIGH", "CPU_BUSY_HIGH_OR_UNKNOWN",
+                 "CPU_PSI_HIGH_OR_UNKNOWN", "IO_PSI_HIGH_OR_UNKNOWN",
+                 "UNIFIED_BS_TIMER_NOT_PROTECTED"}
+    reasons = g.get("reasons", []) if isinstance(g, dict) else []
+    if not isinstance(reasons, list) or not reasons or any(
+        reason not in transient for reason in reasons
+    ):
+        sys.exit(34)
     sys.exit(33)
 print("MICROBATCH_CAPACITY_EXCEPTION_PREFLIGHT_PASS=YES")
 print("CANONICAL_LOAD1_1_5_LIMIT_UNCHANGED=YES")
 ' || validation_status=$?
-if [ "$preview_status" -ne 0 ] || [ "$validation_status" -ne 0 ]; then
+if [ "$preview_status" -eq 0 ] && [ "$validation_status" -eq 0 ]; then
+    if [ "$WAIT_FOR_SAFE" = YES ]; then printf '%s\n' "$preview"; fi
+    break
+fi
+if [ "$WAIT_FOR_SAFE" != YES ] || [ "$preview_status" -ne 0 ] ||
+   [ "$validation_status" -ne 33 ]; then
     echo "ARCHIVE_WRITES=NO"; exit 71
 fi
+elapsed=$(( $(date +%s) - wait_started ))
+if [ "$elapsed" -ge "$MAX_WAIT_SECONDS" ]; then
+    echo "FINAL_STATUS=WAIT_WINDOW_TIMEOUT"
+    echo "WAIT_SECONDS=$elapsed; ARCHIVE_WRITES=NO; PRODUCER_RUNS=0"
+    exit 75
+fi
+if [ "$(date -u +%F)" != "$EXPECTED_UTC_DATE" ]; then
+    echo "FINAL_STATUS=TEMP_EXCEPTION_EXPIRED; ARCHIVE_WRITES=NO"
+    exit 76
+fi
+echo "WAIT_FOR_SAFE_ELAPSED_SECONDS=$elapsed; NEXT_READ_ONLY_CHECK_SECONDS=$WAIT_INTERVAL_SECONDS; ARCHIVE_WRITES=NO" >&2
+sleep "$WAIT_INTERVAL_SECONDS"
+
+done
+
 if [ "$MODE" = "--preview" ]; then
     echo "PREVIEW_ONLY_NO_NETWORK_AND_ARCHIVE_WRITES=YES"
     exit 0

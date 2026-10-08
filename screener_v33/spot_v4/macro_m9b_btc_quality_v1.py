@@ -126,6 +126,18 @@ def assess_m9b_btc_sop_quality(
     oi=_mapping(futures.get("open_interest"))
     taker=_mapping(futures.get("taker_long_short"))
     funding=_mapping(futures.get("funding"))
+    claimed_15m_flow=_mapping(_mapping(packet.get("flow_positioning")).get("closed_15m_flow"))
+    from .macro_m9b_btc_closed_15m_flow_v1 import summarize_m9b_closed_15m_flow
+    # Independently recalculate the receipt from original exchange rows,
+    # with the verified SOP packet capture cutoff. Source hash checks above
+    # protect the packet body; receipt claims are NOT source authority.
+    closed_15m_flow=summarize_m9b_closed_15m_flow(
+        _mapping(tfs.get("15M")).get("bars"),
+        futures.get("klines_15m"),
+        as_of=captured,
+    )
+    from .macro_m9b_btc_closed_bars_v1 import summarize_m9b_closed_btc_bars
+    closed_bar_evidence=summarize_m9b_closed_btc_bars(technical,as_of=captured)
     leg_errors={"btc_current_state":[],"btc_technical_geometry":[],"btc_spot_futures_flow":[]}
     srcs={}
     forming=[]
@@ -157,12 +169,40 @@ def assess_m9b_btc_sop_quality(
         open_at=_source_millis(_mapping(_mapping(tfs.get(label)).get("last_bar")).get("open_time"))
         if not _current(open_at,captured,TIMES[label]+60):
             leg_errors["btc_current_state"].append("BTC_PRICE_CANDLE_STALE_OR_FUTURE_"+label)
-    if not _positive(spot_flow.get("volume_1h_quote")):
-        leg_errors["btc_spot_futures_flow"].append("SPOT_VOLUME_MISSING")
-    if not _positive(spot_flow.get("rvol_1h_vs_prior3h")):
-        leg_errors["btc_spot_futures_flow"].append("SPOT_RVOL_MISSING")
-    if not _finite(spot_flow.get("taker_buy_ratio_1h")) or not 0<=float(spot_flow["taker_buy_ratio_1h"])<=1:
-        leg_errors["btc_spot_futures_flow"].append("SPOT_TAKER_RATIO_MISSING")
+    closed_spot=_mapping(closed_15m_flow.get("spot"))
+    closed_futures=_mapping(closed_15m_flow.get("futures"))
+    if (claimed_15m_flow.get("status")=="CLOSED_FLOW_AVAILABLE"
+            and closed_15m_flow.get("status")=="CLOSED_FLOW_AVAILABLE"):
+        for venue in ("spot","futures"):
+            source=_mapping(claimed_15m_flow.get(venue))
+            verified=_mapping(closed_15m_flow.get(venue))
+            for field in ("last_closed_candle_utc","latest_closed_open_times_ms",
+                          "recent_4bar_quote_volume","prior_12bar_quote_volume",
+                          "taker_buy_quote_volume_4bar","taker_buy_ratio_4bar"):
+                if source.get(field)!=verified.get(field):
+                    leg_errors["btc_spot_futures_flow"].append(
+                        "CLOSED_15M_SUMMARY_SOURCE_MISMATCH")
+                    break
+    if (closed_15m_flow.get("schema")!="SPOT_V4_MACRO_M9B_BTC_CLOSED_15M_FLOW_V1"
+        or closed_15m_flow.get("status")!="CLOSED_FLOW_AVAILABLE"
+        or closed_15m_flow.get("btc_15m_source_window_aligned") is not True
+        or closed_15m_flow.get("uses_forming_candles") is not False
+        or closed_spot.get("status")!="COMPLETE"
+        or closed_futures.get("status")!="COMPLETE"):
+        leg_errors["btc_spot_futures_flow"].append("CLOSED_15M_FLOW_UNAVAILABLE_OR_INVALID")
+    else:
+        if not _positive(closed_spot.get("recent_4bar_quote_volume")):
+            leg_errors["btc_spot_futures_flow"].append("CLOSED_SPOT_VOLUME_INVALID")
+        if not _positive(closed_spot.get("rvol_4_vs_prior12")):
+            leg_errors["btc_spot_futures_flow"].append("CLOSED_SPOT_RVOL_INVALID")
+        if not _finite(closed_spot.get("taker_buy_ratio_4bar")) or not 0<=float(closed_spot["taker_buy_ratio_4bar"])<=1:
+            leg_errors["btc_spot_futures_flow"].append("CLOSED_SPOT_TAKER_INVALID")
+        if not _positive(closed_futures.get("recent_4bar_quote_volume")):
+            leg_errors["btc_spot_futures_flow"].append("CLOSED_FUTURES_VOLUME_INVALID")
+        if not _finite(closed_futures.get("taker_buy_ratio_4bar")) or not 0<=float(closed_futures["taker_buy_ratio_4bar"])<=1:
+            leg_errors["btc_spot_futures_flow"].append("CLOSED_FUTURES_TAKER_INVALID")
+        srcs["last_closed_spot_15m"]=closed_spot.get("last_closed_candle_utc")
+        srcs["last_closed_futures_15m"]=closed_futures.get("last_closed_candle_utc")
     if futures.get("available") is not True:
         leg_errors["btc_spot_futures_flow"].append("FUTURES_UNAVAILABLE")
     if oi.get("status")!="COMPLETE" or not _positive(oi.get("current_open_interest_value")):
@@ -193,10 +233,17 @@ def assess_m9b_btc_sop_quality(
         leg_errors["btc_spot_futures_flow"].append("FUTURES_TAKER_TIMESTAMP_STALE_OR_MISSING")
     if funding.get("status")!="COMPLETE" or not _finite(funding.get("last_funding_rate_pct")):
         leg_errors["btc_spot_futures_flow"].append("FUNDING_UNAVAILABLE")
-    # The existing SOP mapping does not preserve the premiumIndex exchange
-    # observation time: a valid funding value is not a timestamped M9F tick.
-    leg_errors["btc_spot_futures_flow"].append("FUNDING_EXCHANGE_TIMESTAMP_NOT_IN_SOP_MAPPING")
-    if not _positive(futures.get("volume_1h_quote")):
+    # Native Binance premiumIndex.time dates the mark-price/funding
+    # *snapshot*, never the funding settlement. nextFundingTime is future
+    # schedule, not proof of a previous paid funding event.
+    premium_at=_source_millis(funding.get("premium_snapshot_exchange_time_ms"))
+    srcs["futures_premium_snapshot"]=premium_at.isoformat() if premium_at else None
+    if (funding.get("premium_snapshot_time_source")!="BINANCE_USDM_PREMIUM_INDEX.time"
+            or not _current(premium_at,captured,120)):
+        leg_errors["btc_spot_futures_flow"].append("FUNDING_PREMIUM_SNAPSHOT_TIME_MISSING_OR_STALE")
+    if funding.get("last_funding_settlement_observed") not in (False,None):
+        leg_errors["btc_spot_futures_flow"].append("FUNDING_SETTLEMENT_PROVENANCE_INVALID")
+    if not _positive(futures.get("volume_1h_quote")) and closed_futures.get("status")!="COMPLETE":
         leg_errors["btc_spot_futures_flow"].append("FUTURES_VOLUME_UNAVAILABLE")
     statuses={
         key:("COMPLETE" if not reasons else "PARTIAL")
@@ -205,13 +252,16 @@ def assess_m9b_btc_sop_quality(
     if forming:
         statuses["btc_technical_geometry"]="PARTIAL"
         leg_errors["btc_technical_geometry"].append("UNCONFIRMED_FORMING_TF_CANDLES")
-    if "15M" in forming or "5M" in forming:
+    # The old rolling legacy fields may include forming candles. The M9B
+    # admission uses ONLY the separately verified aligned closed-15M subset.
+    if closed_15m_flow.get("status")!="CLOSED_FLOW_AVAILABLE":
         statuses["btc_spot_futures_flow"]="PARTIAL"
-        leg_errors["btc_spot_futures_flow"].append("ROLLING_SPOT_VOLUME_INCLUDES_FORMING_CANDLES")
     blockers=[key+":"+detail for key,values in leg_errors.items() for detail in values]
     return make(
         statuses,blockers,
         source_packet_sha256=claimed,
+        closed_bar_evidence=closed_bar_evidence,
+        closed_15m_flow_evidence=dict(closed_15m_flow),
         exchange_source_times=srcs,
         forming_candle_timeframes=sorted(forming),
         price_value=float(stage_price) if _positive(stage_price) else None,

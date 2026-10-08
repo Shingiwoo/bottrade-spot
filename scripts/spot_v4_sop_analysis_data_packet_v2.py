@@ -28,6 +28,9 @@ MODEL_PATH = ROOT / "screener_v33" / "spot_v4" / "sop_analysis_data_packet_v2.py
 FLOW_MODEL_PATH = (
     ROOT / "screener_v33" / "spot_v4" / "binance_spot_taker_flow_evidence_v1.py"
 )
+CLOSED_15M_MODEL_PATH = (
+    ROOT / "screener_v33" / "spot_v4" / "macro_m9b_btc_closed_15m_flow_v1.py"
+)
 
 DEFAULT_RESEARCH_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research")
 DEFAULT_DISCOVERY = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
@@ -74,6 +77,10 @@ MODEL = _load_module(MODEL_PATH, "spot_v4_sop_analysis_data_packet_v2_model")
 FLOW_MODEL = _load_module(
     FLOW_MODEL_PATH,
     "spot_v4_binance_spot_taker_flow_evidence_v1_model",
+)
+CLOSED_15M_MODEL = _load_module(
+    CLOSED_15M_MODEL_PATH,
+    "spot_v4_m9b_btc_closed_15m_flow_v1_model",
 )
 
 
@@ -314,6 +321,51 @@ def _orderbook_summary(symbol: str) -> dict[str, Any]:
         "best_ask": best_ask,
         "spread_pct": (best_ask - best_bid) / mid * 100.0 if mid else None,
         "depth": depths,
+    }
+
+
+def _premium_funding_snapshot(raw: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Normalize Binance USD-M premiumIndex without losing native clock.
+
+    premiumIndex.time is the mark/funding *quote snapshot* timestamp, not
+    the previous funding payment's settlement timestamp. nextFundingTime
+    is forward-looking. Rate 0.0 is a legitimate numeric observation.
+    """
+    premium = raw if isinstance(raw, Mapping) else {}
+    exchange_time = premium.get("time")
+    if isinstance(exchange_time, bool) or not isinstance(exchange_time, (int, str)):
+        exchange_time = None
+    else:
+        try:
+            exchange_time = int(exchange_time)
+            if exchange_time < 946684800000:
+                exchange_time = None
+        except (ValueError, TypeError, OverflowError):
+            exchange_time = None
+
+    def amount(field: str) -> float | None:
+        value = premium.get(field)
+        if value is None or value == "":
+            return None
+        try:
+            return float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+    rate = amount("lastFundingRate")
+    return {
+        "status": "COMPLETE" if premium else "UNAVAILABLE",
+        "mark_price": amount("markPrice"),
+        "index_price": amount("indexPrice"),
+        "last_funding_rate": rate,
+        "last_funding_rate_pct": rate * 100 if rate is not None else None,
+        "next_funding_time": premium.get("nextFundingTime"),
+        "premium_snapshot_exchange_time_ms": exchange_time,
+        "premium_snapshot_time_source": (
+            "BINANCE_USDM_PREMIUM_INDEX.time" if exchange_time is not None else None
+        ),
+        "last_funding_settlement_time_ms": None,
+        "last_funding_settlement_observed": False,
     }
 
 
@@ -758,7 +810,7 @@ def collect_live_data(
     futures_15m = _safe(
         errors,
         f"binance.futures.klines.{symbol}.15m",
-        lambda: _futures_klines(symbol, "15m", 16),
+        lambda: _futures_klines(symbol, "15m", 20),
         [],
     )
 
@@ -767,21 +819,21 @@ def collect_live_data(
     futures_last4 = futures_15m[-4:] if futures_15m else []
     spot_q = _sum(spot_last4, "quote_volume")
     fut_q = _sum(futures_last4, "quote_volume")
+    # Uses only original Binance candle timestamps; no additional HTTP
+    # request. Existing rolling stats remain as legacy SOP V2 fields.
+    closed_15m_flow = (
+        CLOSED_15M_MODEL.summarize_m9b_closed_15m_flow(
+            spot_15m,futures_15m,as_of=datetime.now(UTC),
+        ) if symbol=="BTCUSDT" else {
+            "schema":CLOSED_15M_MODEL.SCHEMA,
+            "status":"NOT_APPLICABLE_NON_BTC",
+            "uses_forming_candles":False,
+            "decision_authority":"NONE",
+            "execution_effect":"NONE",
+        }
+    )
     futures_available = bool(premium) and bool(oi_hist)
-    funding = {
-        "status": "COMPLETE" if premium else "UNAVAILABLE",
-        "mark_price": float(premium["markPrice"]) if premium.get("markPrice") else None,
-        "index_price": float(premium["indexPrice"]) if premium.get("indexPrice") else None,
-        "last_funding_rate": (
-            float(premium["lastFundingRate"]) if premium.get("lastFundingRate") else None
-        ),
-        "last_funding_rate_pct": (
-            float(premium["lastFundingRate"]) * 100.0
-            if premium.get("lastFundingRate")
-            else None
-        ),
-        "next_funding_time": premium.get("nextFundingTime"),
-    }
+    funding = _premium_funding_snapshot(premium)
     flow = {
         "status": "COMPLETE" if futures_available and order_book.get("status") == "COMPLETE" else "PARTIAL",
         "spot": {
@@ -792,6 +844,9 @@ def collect_live_data(
         },
         "futures": {
             "available": futures_available,
+            # Original Binance USD-M rows allow the M9B reader to
+            # recompute/verify closed-15M taker flow, not trust a claim.
+            "klines_15m": futures_15m,
             "open_interest": _oi_summary(oi_hist),
             "funding": funding,
             "global_long_short": _latest_ratio(global_ls),
@@ -819,6 +874,7 @@ def collect_live_data(
             if futures_15m
             else None,
         },
+        "closed_15m_flow": closed_15m_flow,
         "spot_vs_futures": {
             "spot_quote_volume_1h": spot_q,
             "futures_quote_volume_1h": fut_q if futures_last4 else None,

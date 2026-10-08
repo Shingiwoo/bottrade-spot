@@ -196,6 +196,18 @@ def main() -> int:
             "btc_source_packet_sha256":btc_quality.get("source_packet_sha256") if btc_quality else None,
             "btc_exchange_source_times":btc_quality.get("exchange_source_times") if btc_quality else None,
             "btc_forming_timeframes":btc_quality.get("forming_candle_timeframes") if btc_quality else None,
+            "btc_closed_bar_evidence_status":(
+                btc_quality.get("closed_bar_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_closed_bar_timeframes_confirmed":(
+                btc_quality.get("closed_bar_evidence",{}).get("complete_timeframe_count") if btc_quality else None
+            ),
+            "btc_closed_15m_flow_status":(
+                btc_quality.get("closed_15m_flow_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_closed_15m_flow_aligned":(
+                btc_quality.get("closed_15m_flow_evidence",{}).get("btc_15m_source_window_aligned") if btc_quality else None
+            ),
             "btc_quality_blockers":btc_quality["blockers"] if btc_quality else None,
             "btc_price_kind":btc_quality["btc_price_kind"] if btc_quality else None,
             "btc_last_trade_verified":btc_quality.get("price_last_trade_verified") if btc_quality else None,

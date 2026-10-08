@@ -7,6 +7,13 @@
 - Scoped VPS regression 83/83 PASS; Python/JS/Bash syntax and isolated canonical web-source import PASS. Canonical Governance local PASS; Documentation Sync local check being re-run after this changelog entry.
 - **NO runtime deploy, live-order mutation, canonical READY/PAPER mutation, scheduler restart, BE activation or real Binance execution.** See `docs/SPOT_V4_CUSTOM_FOCUSED_MANUAL_HANDOFF_V1.md` and `docs/SPOT_V4_CUSTOM_FOCUSED_MANUAL_LINK_V1_DEPLOY_HANDOFF_2026-10-08.md`.
 
+## 2026-10-08 — DQ1B bounded read-only wait for simultaneous guarded window
+
+- Extend existing exact-SHA one-off root operator script with opt-in `--wait-until-safe`, at most 600s of 15-second read-only preflight retries; never auto-launch without both explicit owner write ACKs.
+- Retries only transient load, CPU/IO PSI and protected Unified BS timer conditions. Fails closed immediately for bad archive plan, storage and expired UTC date; retains original 60s low-priority single-symbol producer cap and all resource thresholds.
+- **44/44** targeted regressions PASS. No producer or archive writes, scheduler edits, LIVE/READY/PAPER/Telegram/BE changes or E4/E5B cutover.
+- Runbook: `docs/plans/SPOT_V4_DQ1B_BOUNDED_WAIT_UNTIL_SAFE_20261008.md`.
+
 ## 2026-10-08 — DQ1B explicit one-day load1-only recovery exception
 
 - Operator requested a temporary exception to absolute load1<=1.5 after repeated stalls despite VPS RAM/storage/CPU headroom.
