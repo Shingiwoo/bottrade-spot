@@ -578,6 +578,31 @@ def _normalize_cross_market(
             errors=errors,
             required=family in {"us2y", "us10y", "dxy"},
         )
+        # Known historical dollar indexes/futures ETFs are not ICE DXY.
+        # A provider record with a value and a retrieval time alone
+        # cannot upgrade a WRONG instrument to official DXY evidence.
+        if family=="dxy" and record.get("status") not in (
+                "UNAVAILABLE","REQUIRES_EXTERNAL_VERIFICATION","WAIT_OFFICIAL"):
+            identity=" ".join(str(x or "") for x in (
+                record.get("source_id"),record.get("reference"),
+                (record.get("data") or {}).get("instrument") if isinstance(record.get("data"),Mapping) else None,
+                (record.get("data") or {}).get("series_id") if isinstance(record.get("data"),Mapping) else None,
+            )).upper()
+            invalid_proxies=("DTWEXBGS","DTWEXAFEGS","TWEXB","BROAD_TRADE_WEIGHTED",
+                             "TRADE_WEIGHTED_US_DOLLAR","DOLLAR_ETF_UUP","FRED:DXY_PROXY")
+            if any(proxy in identity for proxy in invalid_proxies):
+                record["status"]="UNAVAILABLE"
+                record["freshness"]="UNAVAILABLE"
+                record["data"]=None
+                record["error"]="KNOWN_NON_ICE_DXY_INSTRUMENT"
+        if family in {"us2y","us10y"} and record.get("status")=="COMPLETE":
+            data=record.get("data")
+            if isinstance(data,Mapping) and (
+                    data.get("frequency")=="DAILY" or data.get("intraday_eligible") is False):
+                # DAILY yields stay context, never original intraday ticks.
+                record["status"]="PARTIAL"
+                record["delayed"]=True
+                record["data"]={**data,"intraday_eligible":False}
         out[family] = record
         row = _manifest_row(record)
         if row:
@@ -657,6 +682,7 @@ def build_weekly_source_packet(
     calendar_events: Sequence[Mapping[str, Any]] | None = None,
     historical_macro_series: Mapping[str, Mapping[str, Any]] | None = None,
     cross_market: Mapping[str, Mapping[str, Any]] | None = None,
+    treasury_fred_daily_crosscheck: Mapping[str,Any] | None = None,
     liquidity_context: Mapping[str, Any] | None = None,
     institutional_context: Mapping[str, Any] | None = None,
     pre_pricing_state: Mapping[str, Any] | None = None,
@@ -734,6 +760,18 @@ def build_weekly_source_packet(
     cross, cross_manifest = _normalize_cross_market(
         cross_market, cutoff=cutoff, policy=policy, errors=errors
     )
+    if treasury_fred_daily_crosscheck is not None:
+        audit=dict(treasury_fred_daily_crosscheck)
+        if (audit.get("schema")!="SPOT_V4_M9B_TREASURY_FRED_DAILY_RATES_CROSSCHECK_V1"
+                or audit.get("source_origin_verified") is not False
+                or audit.get("intraday_eligible") is not False
+                or audit.get("m9b_core_cross_market_promotion") is not False
+                or audit.get("dxy_status")!="UNAVAILABLE"
+                or audit.get("decision_authority")!="NONE"):
+            raise MacroWeeklySourceValidationError(("treasury_fred_daily_crosscheck:NO_CROSS_MARKET_PROMOTION_ALLOWED",))
+        # Purely descriptive, offline source comparison. This never fills
+        # genuine DXY or intraday US2Y/US10Y quote fields or readiness.
+        cross["treasury_fred_daily_crosscheck"]=audit
     historical, historical_manifest = _normalize_historical(
         historical_macro_series, cutoff=cutoff, policy=policy, errors=errors
     )
@@ -815,7 +853,13 @@ def build_weekly_source_packet(
         gate_status = weekend_gate["status"]
     elif required_gap_reasons:
         gate_status = "PARTIAL_READY_FOR_REASONING"
-    elif calendar_status != "COMPLETE" or stale_families:
+    elif (calendar_status != "COMPLETE" or stale_families
+            or any(cross[key].get("status")!="COMPLETE"
+                   or cross[key].get("freshness")!="FRESH"
+                   for key in ("us2y","us10y","dxy"))):
+        # Presence of a value is not enough: DAILY historical rate data,
+        # known USD proxy indexes and stale quotes cannot grant the
+        # comprehensive weekly source packet its READY_FOR_REASONING gate.
         gate_status = "PARTIAL_READY_FOR_REASONING"
     else:
         gate_status = "READY_FOR_REASONING"
