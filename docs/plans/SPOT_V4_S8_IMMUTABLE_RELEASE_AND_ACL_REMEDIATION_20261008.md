@@ -489,3 +489,34 @@ NO_ROOT_COMMAND_REQUIRED=YES
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4O_ROOTLESS_PACKET_VALIDATION_SYNTHETIC_ONLY
 ```
+
+
+## 13. S8R-4O — Micro Sonar candidate packet validation, synthetic-only
+
+**Date 2026-10-08. Status: GIT-ONLY TEST PASS / DEPLOY GATE BLOCKED.** Continues from Plan 3 Section 12 and preserved prior decision `S8_CUTOVER_BLOCKED`; PR #988 stays DRAFT/unmerged. No root/VPS production writes, permission/ACL, timer/service, Telegram, READY/PAPER, BE/LIVE or exchange order action.
+
+**Producer format directly observed read-only:** Micro Sonar `latest.json` snapshot 408,188 bytes / 340 unique rows at 2026-10-08T10:30:04.621228Z, schema_version 1.0.0, model `SPOT_V4_MICRO_SONAR_OBSERVER_V1`, cadence target 60 s; count groups 132 NORMAL, 160 MICRO_WATCH, 38 BUILDING, 10 EARLY_ARMED. Observed no-authority/no-mutation fields motivated strict schema gates. This is passive metadata inspection, not proof producer is safe or data authenticated.
+
+**New code:** `scripts/spot_v4_s8_micro_sonar_packet_validator_v1.py`; **new isolated tests:** `tests/test_spot_v4_s8_micro_sonar_packet_validator_v1.py`. Strict pinned nine top-level keys, 26 row keys, model/version, time freshness, bound 2 MiB/2,000 rows, normalized UTC, finite numeric, duplicate key/symbol rejection, counts cross-check, non-mutation invariants. Safe *fixture-only* reader uses dirfd `O_NOFOLLOW` per ancestor, regular-file no-hardlink check and atomic-read fingerprint. Fixture-only path restriction to `/tmp` and `/var/tmp`; refuses production path; CLI always exits 4. All results contain `deployment_authorized=false`, `canonical_ready_authorized=false` and `exchange_order_authorized=false`.
+
+**Exact Git branch blobs validated in nonroot SentinelX disposable VPS sandbox:** **40/40 genuine stdlib unittest PASS, 0 FAIL**. Symlink parent/file, FIFO, hardlink, overwritten/truncated in-flight reads, stale/future timestamps, malformed/oversized/duplicate JSON, unexpected order key, mutation flags, model/authority negatives tested. Direct CLI exit 4 expected. No pytest install, no observer run, no Binance API calls. Temporary workspace auto-cleaned.
+
+**Read-only actual-packet validator invocation:** An attempted separate direct compatibility check was blocked by the connector safety gate before execution. **NOT_TESTED**; do not report live packet validator PASS. Already observed field metadata does not replace that missing evidence. Rootless handoff remains a *design*, not production acceptance.
+
+**Details and next steps:** See `docs/plans/SPOT_V4_S8R_MICRO_SONAR_ROOTLESS_PACKET_DESIGN_20261008.md` appended S8R-4O checkpoint. Next <=20-minute session `S8R-4P_ROOTLESS_PROVENANCE_AND_HANDOFF_SHADOW_FEASIBILITY`: pure/test-only producer/consumer provenance contract, manifest trust/pinned source digest, negative fixture ordering/replay/missing data. Must preserve legacy production and S8R5 blocked until fully independent immutable exact SHA + rootless identity/ACL checks, no-order capability proof, and natural actionable Sonar→Generation→READY→PAPER chain.
+
+```text
+SESSION_ID=S8R-4O
+ACTUAL_PASSIVE_SNAPSHOT_METADATA=340_ROWS_408188_BYTES
+REAL_PACKET_VALIDATOR_RUN=NOT_TESTED_CONNECTOR_SAFETY_GATE
+STRICT_SCHEMA_FIXTURE_REVIEW=COMPLETE_GIT_ONLY
+TESTS_SYNTHETIC_STDLIB=40_PASS
+DIRECT_CLI_EXIT=4
+PRODUCTION_CHANGE=NO
+MICRO_SONAR_SOURCE_TRUST=FAIL_UID994_WRITABLE
+ROOTLESS_PRODUCTION_HANDOFF=NOT_INSTALLED
+ORDER_PATH_ISOLATION=NOT_ATTESTED
+DEPLOYMENT_AUTHORIZED=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4P_ROOTLESS_PROVENANCE_AND_HANDOFF_SHADOW_FEASIBILITY
+```
