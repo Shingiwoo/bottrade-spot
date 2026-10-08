@@ -186,3 +186,49 @@ DEPLOY=NO
 CUTOVER=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4K_ISOLATED_HOTPATH_ORIGIN_NEGATIVE_FIXTURES
 ```
+
+
+## 7. S8R-4K — Negative import-origin fixtures (2026-10-08)
+
+**Scope:** Git-only source improvements and isolated read-only sandbox; no root command or real service/import execution. This checks the *exact merged #942* `screener_v33` source via nonexecuting `importlib.machinery.PathFinder.find_spec`, not by loading `screener_v33` Python package, invoking Signal Dev, or replaying PAPER signals. The active runtime remains rolled back on `851e6ed825f59e2dd470e81956a220a84fe9269d`.
+
+### New fail-closed origin evidence
+
+New file `scripts/spot_v4_s8_candidate_import_origin_probe_v1.py` (commit `3868128ced0a29da26c06d8fb8143ceb84e9eb79`) inspects import spec origins for `screener_v33` and `screener_v33.client` using **explicit search path lists** in memory. It inventories unresolved, cached legacy, symlink-alias, external and relative paths. Its report **always** includes `deployment_authorized=false`, `interpreter_and_site_packages_attested=false`, `acl_and_import_hooks_attested=false`, `imports_target_package=false`. These findings are **not** permissions or runtime proof; the module is not wired into a service. Tests: `tests/test_spot_v4_s8_candidate_import_origin_probe_v1.py` (commit `26eeff8d56ecae98eb6d39a9cd20b30c42246ed8`).
+
+**Real-path negative experiment in disposable `/tmp`, using unchanged merged #942 `screener_v33` Git archive:**
+
+| In-memory candidate sys.path order | Resolved `screener_v33.client` origin | Gate |
+|---|---|---|
+| `[legacy_app, exact_942_archive]` | **legacy active runtime** `.../app/screener_v33/client.py` | `MODULE_ORIGIN_OUTSIDE_RELEASE` + `MUTABLE_RUNTIME_IN_PYTHON_SEARCH_PATH` |
+| `[exact_942_archive, legacy_app]` | exact Git archive | still BLOCK: `MUTABLE_RUNTIME_IN_PYTHON_SEARCH_PATH` |
+| `[exact_942_archive]` | exact Git archive | origin PASS for those two modules *only*, `deployment_authorized=false` |
+
+**Nothing from the source archive was imported/executed:** `PathFinder.find_spec` read module path specs only. The experiment supports why the #942 Signal Dev hardcoded `APP_ROOT` insertion must be corrected before code-root migration. It cannot establish whether the real root process currently has loaded a particular module, nor whether all downstream imports/SDKs resolve safely. Old `screener_v33.client` SHA parity, immutable code ACLs, interpreter `.venv`, `.pth` hooks, third-party site-packages, subprocess env overrides and external Micro Sonar pinned worktree **are not attested**.
+
+**Hardening of previous S8R-4J path contract:**
+
+- Added a negative test for `mutable_root` symlink alias that resolves into `trusted_code_root`, and for state lookup symlink escape (commit `050902cd3bfeebf93a99611150097d5106d3adaa`).
+- Patched `scripts/spot_v4_s8_code_root_paths_v1.py` to reject overlapping **resolved** code/data roots, in addition to previous lexical overlap checks (commit `9e1c9eadd98777420356dcec319258431fb53e0a`). This closes a concrete candidate planning bypass; it does **not** freeze directories, check ACL ownership, or prevent later TOCTOU replacement.
+
+**Genuine isolated pytest** on six exact branch blobs (origin probe/test, path contract/test, S8R-4I compatibility auditor/test) in disposable SentinelX venv: **30 PASS, 0 FAIL** at `2026-10-08T07:47:57Z`. This number includes previous 9 path compatibility tests and 12 code-root contract tests; it does not imply full repository regression. No external system order, Telegram, state writes, package installation outside `/tmp`, or runtime code integration.
+
+### Remaining implementation order
+
+1. In a **new bounded session S8R-4L**, design candidate-only opt-in code-root resolution in actual hotpath scripts, **without** executing the S8 real cutover. Must safely separate immutable executable source from mutable research/state/log and root-owned env, while preserving existing behavior when opt-in is absent. Verify import origins of direct+transitive modules from exact Git source under a read-only fixture.
+2. Make the Fresh Rotation scanner/client and interpreter origin explicit. Include child `PYTHONPATH`/Python user-site/cached module origin and external sidecar worktree checks. Do not treat a clean `PathFinder` result as proof about C-extensions, `.pth` files, subprocesses or environment file contents.
+3. Only after full exact-SHA manifest, root ACL/systemd hardening, backup/rollback, reviewed PR, and positive natural Sonar→Generation→READY→PAPER evidence may an operator authorize a **separate** deployment phase. Old S8 cutover remains blocked; both existing timers must stay active.
+
+```text
+S8R4K_SOURCE_EXPERIMENT=PASS_OLD_ORIGIN_CONFIRMED_WHEN_LEGACY_FIRST
+S8R4K_LEGACY_SEARCH_PATH_RETAINED=BLOCKED_EVEN_IF_RELEASE_FIRST
+S8R4K_RELEASE_ONLY=ORIGIN_EVIDENCE_NOT_DEPLOY_AUTHORIZATION
+S8R4K_REAL_PYTEST=30_PASS_0_FAIL
+RESOLVED_STATE_SYMLINK_ROOT_ALIAS=BLOCKED
+ACTUAL_MODULES_IMPORTED_OR_ORDER_API_CALLED=NO
+IMMUTABLE_RELEASE_INSTALLED=NO
+ROOT_CODE_TRUST_ACL=UNREMEDIATED
+RUNTIME_DEPLOY=NO
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4L_CANDIDATE_HOTPATH_OPT_IN_DESIGN
+```
