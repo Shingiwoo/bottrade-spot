@@ -108,6 +108,12 @@ systemctl daemon-reload
 systemctl enable --now "$TIMER" >/dev/null
 test "$(systemctl is-active "$TIMER")" = active
 echo FRED_TIMER_ACTIVE=PASS
+# Verify systemd sandbox permissions and code isolation, not just a direct
+# root CLI canary. One additional 4-series read occurs once during install.
+systemctl start "$SERVICE"
+test "$(systemctl show "$SERVICE" -p Result --value)" = success
+test "$(systemctl show "$SERVICE" -p ExecMainStatus --value)" = 0
+echo FRED_HARDENED_SERVICE_CANARY=PASS
 systemctl list-timers --all --no-pager | grep -F "$TIMER" || true
 for endpoint in /api/v3/live-root /candidate /api/v2/custom-signal/feed; do
   code=$(curl --max-time 8 -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8877$endpoint")
@@ -120,6 +126,7 @@ cat > "$CACHE/deploy.receipt.txt" <<RECEIPT
 SPOT_V4_MACRO_FRED_DAILY_ISOLATED_CUTOVER
 DEPLOY_SHA=$SHA
 CACHE_CANARY=PASS
+HARDENED_SERVICE_CANARY=PASS
 RUNTIME_PARITY=4/4_PASS
 DAILY_TIMER=ACTIVE
 SCHEDULE_UTC=05:15
