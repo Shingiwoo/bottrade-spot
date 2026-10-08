@@ -105,3 +105,8 @@ decide whether scheduling a bounded recovery during a documented
 quiet window is sufficient. Never auto-start producer based on this
 probe. Then separately perform owner-authorized D1 repair and
 re-measure T10 7D coverage before E4/E5B cutover.
+
+
+## Bounded Unified BS cycle observer follow-up (2026-10-08)
+
+Follow-up source-only work adds `scripts/spot_v4_capital_rotation_dq1b_quiet_window_observer_v1.py` to obtain up to 15 minutes of **read-only** load, CPU PSI and protected Unified BS service/timer cycle evidence. In a 3-second live functional check, four load samples were all above 1.5 and timer metadata accessible; this is **not** proof of a quiet window or justification to alter the existing resource gate. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_QUIET_WINDOW_EVIDENCE_20261008.md`. No producer run, archive write, scheduler changes or runtime cutover.

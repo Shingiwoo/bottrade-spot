@@ -1,3 +1,9 @@
+## 2026-10-08 — Capital Rotation DQ1B quiet-window cycle evidence (read-only)
+
+- Added bounded 15-minute operator probe for host load, CPU PSI and Unified BS timer/service cycles; progress to stderr and machine-readable JSON to stdout.
+- 3-second SentinelX functional check observed four load-gate failures and accessible systemd timer metadata; **15-minute evidence not yet gathered**.
+- Does not relax load1 <=1.5, authorize archive writes or change protected runtime. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_QUIET_WINDOW_EVIDENCE_20261008.md`.
+
 ## 2026-10-08 — Capital Rotation V2 DQ1B capacity audit (read-only)
 
 - Added repeatable stdlib-only host CPU PSI, CPU delta and cgroup pressure evidence probe. Does not authorize the D1 producer.
