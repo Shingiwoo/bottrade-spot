@@ -2983,3 +2983,24 @@ Because coverage is still partial, these values are evidence/telemetry only.
 E2 adds 24H/7D breadth, E3 adds excess vs BTC, and E5 handles sector-size /
 small-N confidence before multi-horizon breadth can affect canonical sector
 strength.
+
+### E2 24H / 7D Sector Breadth
+
+E2 reuses 24H rolling ticker changes already in Unified Attention Sonar
+and locally stored normalized 1D closed candles for exact 7-calendar-day
+daily-close returns. It does not fetch new Binance market data.
+
+Sector fields: breadth_positive_24h, breadth_positive_7d,
+sector_median_return_24h/7d, observed_member_count_24h/7d and
+short_horizon_coverage_24h/7d.
+
+24H: max source age 900 seconds, no future last_seen_at.
+7D: eight contiguous completed D1 bars, max latest-close age 36 hours,
+no future close, no missing-to-zero substitution.
+
+Source semantics differ: 24H rolling ticker versus 7D completed daily
+close-to-close. Neither affects sector_strength_score in E2.
+
+Frozen evidence: 24H 104 members in 18/20 sectors, median coverage 26.67%.
+7D cache 405/405 stale rejected, valid sector 7D observations zero.
+State/downstream/sector strength are unchanged versus E1.

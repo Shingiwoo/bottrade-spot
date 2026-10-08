@@ -3703,3 +3703,23 @@ never zero-filled.
 
 E1 does not change sector_strength_score, state thresholds, D1-D3 gates, READY,
 PAPER, Telegram, BE, or live-order authority.
+
+## 2026-10-08 — Capital Rotation E2 24H/7D sector breadth
+
+Schemas:
+SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1 1.1.0 -> 1.2.0
+SPOT_V4_CAPITAL_ROTATION_SHADOW_V1 1.4.0 -> 1.5.0
+SPOT_V4_CAPITAL_ROTATION_DAILY_RETURN_CACHE_V1 new 1.0.0
+
+Output: breadth_positive_24h/7d, sector_median_return_24h/7d,
+observed_member_count_24h/7d, short_horizon_coverage_24h/7d.
+
+24H: Unified Sonar rolling 24h ticker return; last_seen <= evaluation;
+age <=900 seconds.
+7D: archived normalized Spot D1 close-to-close seven-calendar-day return;
+eight consecutive completed bars; latest close age <=36 hours.
+
+Missing/stale/invalid/future evidence is null, not zero.
+Horizon denominator includes only valid observed active PRIMARY members.
+short_horizon_used_for_sector_strength=false. Research only, no BS/BE
+authority, no order, READY/PAPER/Telegram, or live-order mutations.

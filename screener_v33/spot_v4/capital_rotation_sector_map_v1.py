@@ -8,11 +8,12 @@ Research/observability only; no trading authority.
 
 from collections import defaultdict
 import math
+from datetime import UTC, datetime
 import statistics
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -179,6 +180,62 @@ def _short_horizon_index(
     return out
 
 
+def _sonar_24h_index(
+    unified_sonar: Mapping[str, Any] | None, evaluated_at: datetime | None,
+) -> dict[str, float]:
+    if evaluated_at is None:
+        return {}
+    now = evaluated_at.astimezone(UTC)
+    payload = unified_sonar or {}
+    rows = payload.get("rows") or []
+    if isinstance(rows, Mapping):
+        rows = list(rows.values())
+    if not isinstance(rows, list):
+        return {}
+    latest: dict[str, tuple[datetime, float]] = {}
+    for row in rows:
+        if not isinstance(row, Mapping):
+            continue
+        symbol = str(row.get("symbol") or "").upper()
+        features = row.get("features") or {}
+        if not isinstance(features, Mapping):
+            continue
+        value = _num(features.get("change_24h_pct"))
+        if not symbol or value is None:
+            continue
+        try:
+            observed = datetime.fromisoformat(
+                str(row.get("last_seen_at") or "").replace("Z", "+00:00")
+            )
+            if observed.tzinfo is None:
+                continue
+            observed = observed.astimezone(UTC)
+        except ValueError:
+            continue
+        age = (now - observed).total_seconds()
+        if age < 0 or age > 900:
+            continue
+        if symbol not in latest or observed > latest[symbol][0]:
+            latest[symbol] = (observed, value)
+    return {symbol: value for symbol, (_, value) in latest.items()}
+
+
+def _daily_7d_index(
+    daily_return_cache: Mapping[str, Any] | None,
+) -> dict[str, float]:
+    rows = (daily_return_cache or {}).get("rows") or {}
+    if not isinstance(rows, Mapping):
+        return {}
+    return {
+        str(symbol).upper(): float(value)
+        for symbol, row in rows.items()
+        if isinstance(row, Mapping)
+        and row.get("source_status") == "AVAILABLE"
+        for value in [_num(row.get("return_7d_pct"))]
+        if value is not None
+    }
+
+
 def _positive_breadth(values: Sequence[float]) -> float | None:
     if not values:
         return None
@@ -189,6 +246,9 @@ def build_sector_map(
     memory_snapshot: Mapping[str, Any],
     taxonomy: Mapping[str, Any],
     unified_market_context: Mapping[str, Any] | None = None,
+    unified_sonar: Mapping[str, Any] | None = None,
+    daily_return_cache: Mapping[str, Any] | None = None,
+    evaluated_at: datetime | None = None,
 ) -> dict[str, Any]:
     rows = [
         row for row in (memory_snapshot.get("rows") or [])
@@ -206,6 +266,8 @@ def build_sector_map(
     active_anchor_only_symbols = _normalized_symbol_set(taxonomy.get("active_anchor_only_symbols"))
     external_anchor_symbols = _normalized_symbol_set(taxonomy.get("external_anchor_symbols"))
     short_horizon = _short_horizon_index(unified_market_context)
+    rolling_24h = _sonar_24h_index(unified_sonar, evaluated_at)
+    daily_7d = _daily_7d_index(daily_return_cache)
 
     excluded_overlap = sorted(excluded_symbols & set(index))
     if excluded_overlap:
@@ -260,6 +322,14 @@ def build_sector_map(
             if row["symbol"] in short_horizon
             and short_horizon[row["symbol"]].get("return_4h_pct") is not None
         ]
+        returns_24h = [
+            rolling_24h[row["symbol"]] for row in members
+            if row["symbol"] in rolling_24h
+        ]
+        returns_7d = [
+            daily_7d[row["symbol"]] for row in members
+            if row["symbol"] in daily_7d
+        ]
         breadth_now = _breadth(r0)
         breadth_prev = _breadth(r1)
         observed_n = len(r0)
@@ -287,6 +357,18 @@ def build_sector_map(
             "leader_density": leader_density,
             "leader_reference": leader_reference,
             "leader_reference_k": leader_k,
+            "breadth_positive_24h": _positive_breadth(returns_24h),
+            "breadth_positive_7d": _positive_breadth(returns_7d),
+            "sector_median_return_24h": _median(returns_24h),
+            "sector_median_return_7d": _median(returns_7d),
+            "observed_member_count_24h": len(returns_24h),
+            "observed_member_count_7d": len(returns_7d),
+            "short_horizon_coverage_24h": (
+                len(returns_24h) / len(members) if members else None
+            ),
+            "short_horizon_coverage_7d": (
+                len(returns_7d) / len(members) if members else None
+            ),
             "breadth_positive_1h": _positive_breadth(returns_1h),
             "breadth_positive_4h": _positive_breadth(returns_4h),
             "sector_median_return_1h": _median(returns_1h),
@@ -402,6 +484,14 @@ def build_sector_map(
             "leader_density": work["leader_density"],
             "leader_reference": work["leader_reference"],
             "leader_reference_k": work["leader_reference_k"],
+            "breadth_positive_24h": work["breadth_positive_24h"],
+            "breadth_positive_7d": work["breadth_positive_7d"],
+            "sector_median_return_24h": work["sector_median_return_24h"],
+            "sector_median_return_7d": work["sector_median_return_7d"],
+            "observed_member_count_24h": work["observed_member_count_24h"],
+            "observed_member_count_7d": work["observed_member_count_7d"],
+            "short_horizon_coverage_24h": work["short_horizon_coverage_24h"],
+            "short_horizon_coverage_7d": work["short_horizon_coverage_7d"],
             "breadth_positive_1h": work["breadth_positive_1h"],
             "breadth_positive_4h": work["breadth_positive_4h"],
             "sector_median_return_1h": work["sector_median_return_1h"],
@@ -449,6 +539,13 @@ def build_sector_map(
         "schema_version": SCHEMA_VERSION,
         "snapshot_at": memory_snapshot.get("snapshot_at"),
         "source_memory_model": memory_snapshot.get("model"),
+        "source_rolling_24h_model": (unified_sonar or {}).get("model"),
+        "source_daily_7d_model": (daily_return_cache or {}).get("model"),
+        "return_24h_semantics": "SONAR_ROLLING_TICKER_24H_SNAPSHOT_MAX_900S",
+        "return_7d_semantics": (
+            "LAST_COMPLETED_1D_CLOSE_TO_CLOSE_7_CALENDAR_DAYS"
+        ),
+        "short_horizon_used_for_sector_strength": False,
         "source_short_horizon_model": (
             (unified_market_context or {}).get("model")
         ),

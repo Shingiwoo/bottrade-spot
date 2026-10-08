@@ -31,6 +31,9 @@ from screener_v33.spot_v4.capital_rotation_room_adapter_v1 import (
 from screener_v33.spot_v4.capital_rotation_structure_adapter_v1 import (
     build_structure_adapter_snapshot,
 )
+from screener_v33.spot_v4.capital_rotation_daily_return_cache_v1 import (
+    read_closed_daily_returns_7d,
+)
 from screener_v33.spot_v4.capital_rotation_sector_map_v1 import build_sector_map
 from screener_v33.spot_v4.capital_rotation_shadow_v1 import (
     DECISION_AUTHORITY,
@@ -289,7 +292,20 @@ def main() -> int:
     entry = load_json(paths["entry_decision"])
     evaluated_at = parse_evaluated_at(args.evaluated_at)
 
-    sector_map = build_sector_map(memory, taxonomy, market_context)
+    active_symbols = [
+        str(row.get("symbol") or "").upper()
+        for row in (memory.get("rows") or [])
+        if isinstance(row, dict) and row.get("active_at_snapshot")
+    ]
+    daily_return_cache = read_closed_daily_returns_7d(
+        data_root=args.data_root, symbols=active_symbols, evaluated_at=evaluated_at,
+    )
+    sector_map = build_sector_map(
+        memory, taxonomy, market_context,
+        unified_sonar=unified,
+        daily_return_cache=daily_return_cache,
+        evaluated_at=evaluated_at,
+    )
     structure_adapter = build_structure_adapter_snapshot(
         fast_qualification=qualification,
         unified_sonar=unified,
@@ -339,6 +355,7 @@ def main() -> int:
     atomic_json(state_root / "structure_adapter.json", structure_adapter)
     atomic_json(state_root / "room_adapter.json", room_adapter)
     atomic_json(state_root / "base_adapter.json", base_adapter)
+    atomic_json(state_root / "daily_return_cache.json", daily_return_cache)
     atomic_json(state_root / "oi_adapter.json", oi_adapter)
     atomic_json(state_root / "flow_adapter.json", flow_adapter)
     forward = append_transition_events(state_root, snapshot)

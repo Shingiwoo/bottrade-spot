@@ -13,7 +13,7 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import build_scored_snapshot
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
