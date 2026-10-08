@@ -328,3 +328,56 @@ NATURAL_SONAR_ACTIONABLE_TO_PAPER=NOT_PROVEN
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4N_EXTERNAL_SIDE_CAR_AND_INTERPRETER_TRUST_REVIEW
 ```
+
+
+## 10. S8R-4N — Micro Sonar external code boundary and rootless shadow prerequisite
+
+**Date:** 2026-10-08; one session capped to 20 minutes; Git-only patch, SentinelX nonroot forensic inspection and isolated regression testing. PR #988 remains DRAFT, not accepted for any S8 cutover. Current VPS source still `851e6ed825f59e2dd470e81956a220a84fe9269d`.
+
+### Verified actual external sidecar provenance
+
+- The exact PR #988 Signal Dev source refers to `MICRO_SONAR_RUNTIME=/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1`, expected Git SHA `994abf0419d26959135771616f858107d65877b7`, and runner `scripts/spot_v4_micro_sonar_observer_v1.py`. It runs the sidecar as `sys.executable` in a separate subprocess **after the primary paper cycle**. The parent systemd service is `User=root`.
+- SentinelX UID 994 observed **actual detached sidecar worktree HEAD equals expected SHA**; `git status --porcelain` empty and tracked runner diff empty. **But worktree, `scripts/`, the runner Python file and `screener_v33/` are all writable by UID 994**. Parent directory `/home/sentinelx-bot-worktrees` is also writable by SentinelX. The runner file owner uid 994, mode `0674`; write/replaceability defeats reliance on clean Git status as a stable root-executed code boundary. This is a **proven code-integrity risk**, not proof of compromise.
+- Existing candidate preflight from S8R-4M that sanitizes Python env is necessary but **insufficient**: caller still runs writable external Micro Sonar source. The normal legacy paper runtime remains unchanged.
+- Python venv metadata under legacy runtime: `.venv` and `lib/python3.14/site-packages` root:root `0755`, `pyvenv.cfg` root:root `0644` with `include-system-site-packages=false`; `site-packages` has **zero observed `.pth` files** at this precise location. Its logical path remains in the mutable legacy tree and full interpreter/shared-library provenance is **not attested**. Interpreter and package isolation must be checked independently for the planned rootless shadow. Official Python reference https://docs.python.org/3/library/site.html .
+- Current Binance Spot trade routes such as `POST /api/v3/order` are signed authenticated endpoints (official reference https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/trade). No Binance API calls occurred during this session, and this static evidence does NOT claim no possible order capability from all future descendants.
+
+### Candidate-only fix and its critical dependency
+
+`scripts/spot_v4_canonical_signal_dev_paper_v1.py`, commit `c2b17b08dbb5189a43f0b7523ff20e2ce8f76a16`, now **fail-closes the external sidecar before touching the worktree** whenever `SPOT_V4_S8_TRUSTED_CODE_ROOT` opt-in is present. It reports `SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED`, `decision_authority=NONE`, `execution_effect=NONE`, `ready_mutation=false`, `paper_mutation=false`; no user-defined bypass flag. **Legacy default behavior is unchanged**. Exact function-only AST tests `tests/test_spot_v4_s8_micro_sonar_external_trust_gate_v1.py`, commit `d1483e5254012054fb71415e7dbac1473b6d4b17`, verify the candidate branch cannot even call the external runner's `is_file()`, and the old default missing-runner behavior stays intact.
+
+**Important downstream coupling:** In Signal Dev `main()`, `_run_fast_strength_ingress_minute_sidecar()` runs **only when Micro Sonar status == PASS**. A candidate `SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED` therefore causes `SKIP_MICRO_NOT_PASS` for FAST minute ingress. **DO NOT misrepresent this safety skip as a fully functional S8 natural-data pipeline.** Plan 2 must deploy a **separate, explicitly nonroot/read-only S8 shadow observer** using approved current snapshots and an independent observation/data-refresh contract; no root Signal Dev service cutover or fake READY events.
+
+### Test evidence
+
+- **44/44 PASS**: genuine isolated pytest on 4 targeted suites (five new Micro Sonar AST tests + prior 39 S8R-4M candidate/env/contract regressions), source files read from exact PR #988 branch Git blobs into ephemeral `/tmp` venv, no production import, no child Micro Sonar or network call. At `2026-10-08T09:02:13Z`.
+- **6/6 PASS**: default Fresh Rotation genuine pytest. **24/24 PASS**: default Signal Dev manual contract driver; exact #942 fixtures and **test-only** redirected legacy `APP_ROOT` inside isolated `/tmp`, avoiding loading active VPS app. At `2026-10-08T09:03:29Z`.
+- These are **targeted unit/fixture regressions**, not full package, scheduler acceptance, deployment or natural trading outcomes.
+
+### Specific next actions to accelerate evidence
+
+1. **Plan 2 / S8R-4O:** no root required for design/test. Build isolated `S8_SHADOW_READ_ONLY` process with a dedicated nonroot identity, no Telegram, no canonical event writer, no exchange API credentials; ingest copied/time-stamped approved snapshots with causal provenance, then emit a namespaced report only. Treat missing Sonar actionable as `WAIT/NO_EVIDENCE`, not invented positives. This can collect forward evidence **without requiring Micro Sonar root execution**. Confirm interpreter dependency origins and no loaded old module before scheduling.
+2. A **separate root-controlled immutable source release** and privilege/ACL fix will still be required for full PAPER Production Signal Dev cutover (Plans 4–6). A writable Git worktree is never an acceptable root-executed code source, even with correct detached HEAD or SHA. No recursive chmod/chown on active runtime.
+3. Shadow acceptance must show **natural timestamped outputs**, progress/WAIT counts, exact cohort provenance, no duplicate PAPER/Telegram effects, and verified no write to canonical production state. Normal production timers remain unchanged.
+
+```text
+S8R4N_MODE=GIT_ONLY_NONROOT_FORENSIC_SANDBOX
+EXTERNAL_MICRO_GIT_SHA_MATCH=YES
+EXTERNAL_MICRO_WORKTREE_CLEAN=YES
+EXTERNAL_MICRO_ROOT_EXECUTION_CODE_TRUST=FAIL_WRITABLE_BY_UID994
+CANDIDATE_MICRO_SONAR=SKIP_FAIL_CLOSED_NOT_EXECUTED
+LEGACY_MICRO_SONAR=UNCHANGED
+CANDIDATE_MINUTE_INGRESS_AFTER_MICRO_SKIP=SKIP_MICRO_NOT_PASS
+VENV_ROOT_OWNED=YES
+VENV_INCLUDE_SYSTEM_SITE_PACKAGES=FALSE
+SITE_PACKAGES_PTH_OBSERVED=0
+INTERPRETER_FULL_TRUST=NOT_ATTESTED
+GENUINE_PYTEST_TARGETED=44_PASS_0_FAIL
+DEFAULT_FRESH_ROTATION=6_PASS_0_FAIL
+DEFAULT_SIGNAL_DEV=24_PASS_0_FAIL
+RUNTIME_DEPLOY=NO
+ROOT_ACL_MUTATION=NO
+S8_SHADOW_SAFE_ROUTE=INDEPENDENT_NONROOT_READONLY_PROCESS_DESIGN
+S8R5=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4O_ROOTLESS_SHADOW_PACKET_AND_DRY_RUN
+```
