@@ -29,6 +29,8 @@ from .macro_automation_v1 import (
     schedule_retry,
 )
 from .macro_baseline_v1 import validate_baseline
+from .macro_calendar_overlay_v1 import load_active_overlay, validate_overlay
+from .macro_revision_v1 import _active_revision, validate_revision
 from .macro_event_state_v1 import build_event_state, publish_event_state
 
 MODEL = "SPOT_V4_MACRO_M9E_EVENT_DISPATCH_V1"
@@ -156,11 +158,18 @@ def schedule_m2_event_jobs(
     baseline: Mapping[str, Any],
     max_attempts: int = DEFAULT_EVENT_MAX_ATTEMPTS,
     expiry_hours: int = DEFAULT_EVENT_EXPIRY_HOURS,
+    calendar_overlay: Mapping[str, Any] | None = None,
+    active_revision: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     data = validate_baseline(baseline, require_content_hash=True)
+    approved = None
+    if calendar_overlay is not None:
+        if active_revision is None:
+            raise MacroEventDispatcherError("ACTIVE_REVISION_REQUIRED_FOR_OVERLAY")
+        approved = validate_overlay(calendar_overlay, baseline=data, revision=active_revision)
     created = 0
     job_ids: list[str] = []
-    for event in data.get("scheduled_events") or []:
+    for event in _event_map(data, approved).values():
         due_at = _parse_ts(event["scheduled_at_utc"])
         job = build_due_job(
             job_type=JOB_TYPE,
@@ -411,12 +420,18 @@ def poll_official_actual(
     }
 
 
-def _event_map(baseline: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    return {
+def _event_map(
+    baseline: Mapping[str, Any],
+    calendar_overlay: Mapping[str, Any] | None = None,
+) -> dict[str, dict[str, Any]]:
+    merged = {
         str(row["event_id"]): dict(row)
         for row in baseline.get("scheduled_events") or []
         if isinstance(row, Mapping) and row.get("event_id")
     }
+    for row in (calendar_overlay or {}).get("scheduled_events") or []:
+        merged[str(row["event_id"])] = dict(row)
+    return merged
 
 
 def _latest_event_state(state_root: Path | str, event_id: str) -> dict[str, Any] | None:
@@ -429,6 +444,8 @@ def _publish_wait_official_once(
     baseline: Mapping[str, Any],
     event_id: str,
     now: datetime,
+    calendar_overlay: Mapping[str, Any] | None = None,
+    active_revision: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     latest = _latest_event_state(state_root, event_id)
     if (
@@ -446,6 +463,8 @@ def _publish_wait_official_once(
         event_id=event_id,
         observed_at=now,
         official_actual=None,
+        calendar_overlay=calendar_overlay,
+        active_revision=active_revision,
     )
     published = publish_event_state(state, state_root=state_root)
     return {
@@ -507,12 +526,22 @@ def automation_event_tick(
             **_authority(),
         }
 
+    revision = _active_revision(Path(state_root))
+    if revision is not None:
+        validate_revision(revision, baseline=baseline, require_content_hash=True)
+    overlay = load_active_overlay(
+        state_root, baseline=baseline, revision=revision or {},
+        as_of=now,
+    ) if (Path(state_root) / "macro_calendar_overlay_active.json").exists() else None
+
     scheduled = schedule_m2_event_jobs(
         state_root=state_root,
         baseline=baseline,
         max_attempts=default_max_attempts,
+        calendar_overlay=overlay,
+        active_revision=revision,
     )
-    events = _event_map(baseline)
+    events = _event_map(baseline, overlay)
     due = [
         job
         for job in list_due_jobs(state_root, now=now)
@@ -538,6 +567,8 @@ def automation_event_tick(
                 event_id=event_id,
                 observed_at=now,
                 official_actual=poll["official_actual"],
+                calendar_overlay=overlay,
+                active_revision=revision,
             )
             published = publish_event_state(state, state_root=state_root)
             mark_job_pass(state_root, job_id=str(job["job_id"]), now=now)
@@ -557,6 +588,8 @@ def automation_event_tick(
                 baseline=baseline,
                 event_id=event_id,
                 now=now,
+                calendar_overlay=overlay,
+                active_revision=revision,
             )
             pointer_mutation = pointer_mutation or bool(wait["pointer_mutation"])
             if poll.get("status") == "INVALID_SOURCE_PAYLOAD":

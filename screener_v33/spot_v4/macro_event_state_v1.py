@@ -390,12 +390,25 @@ def build_event_state(
     event_id: str,
     observed_at: str | datetime,
     official_actual: Mapping[str, Any] | None = None,
+    calendar_overlay: Mapping[str, Any] | None = None,
+    active_revision: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     data = validate_calendar_contract(baseline)
     events = _event_map(data)
+    approved_overlay = None
+    if calendar_overlay is not None:
+        if active_revision is None:
+            raise MacroEventValidationError(("calendar_overlay:ACTIVE_REVISION_REQUIRED",))
+        from .macro_calendar_overlay_v1 import validate_overlay
+        approved_overlay = validate_overlay(
+            calendar_overlay, baseline=data, revision=active_revision,
+        )
+        for row in approved_overlay["scheduled_events"]:
+            events[str(row["event_id"])] = dict(row)
     if event_id not in events:
         raise MacroEventValidationError((f"event_id:UNKNOWN:{event_id}",))
     event = events[event_id]
+    from_overlay = event_id not in _event_map(data)
 
     errors: list[str] = []
     if isinstance(observed_at, datetime):
@@ -430,7 +443,7 @@ def build_event_state(
 
     surprise = classify_surprise(event, actual_value)
     previous_history = [
-        {"source":"BASELINE","kind":"ORIGINAL","value":event.get("previous_original")},
+        {"source":"CALENDAR_OVERLAY" if from_overlay else "BASELINE","kind":"ORIGINAL","value":event.get("previous_original")},
     ]
     if event.get("previous_revised") is not None:
         previous_history.append({"source":"BASELINE","kind":"REVISED","value":event.get("previous_revised")})
@@ -479,6 +492,12 @@ def build_event_state(
         "actual_source": actual_payload,
         **surprise,
         "source_manifest": [
+            *([{
+                "source_id": "CALENDAR_OVERLAY:" + str(approved_overlay["content_hash"]),
+                "source_type": "OPERATOR_APPROVED_CALENDAR",
+                "reference": approved_overlay["reviewed_source_id"],
+                "retrieved_at": approved_overlay["published_at"],
+            }] if from_overlay and approved_overlay else []),
             {
                 "source_id": event.get("source_schedule"),
                 "source_type": "SCHEDULE",
