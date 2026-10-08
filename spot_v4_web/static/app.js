@@ -3698,6 +3698,40 @@ function openLiveAlertDetail(row) {
   }
 
   const plan = row.custom_plan && typeof row.custom_plan === "object" ? row.custom_plan : null;
+  // An alert's tracker OPEN / entry_filled_at does NOT mean an actual Binance BUY.
+  if (plan && Number(row.trigger_count || 0) > 0 && row.custom_signal_id) {
+    const btcReview = document.createElement("button");
+    btcReview.type = "button";
+    btcReview.className = "btn mini";
+    btcReview.textContent = "Cek BTC Gate (sebelum entry)";
+    btcReview.addEventListener("click", async () => {
+      btcReview.disabled = true;
+      try {
+        const response = await fetch(
+          "/api/v2/custom-signal/revalidation/" + encodeURIComponent(String(row.custom_signal_id)),
+          { cache: "no-store" }
+        );
+        const result = await response.json();
+        if (!response.ok) throw new Error(result?.detail || "REVALIDATION_FAILED");
+        if (result?.entry_authorized !== false || result?.execution_effect !== "NONE"
+            || result?.be_mutation !== false) throw new Error("AUTHORITY_INVALID");
+        const label = document.createElement("p");
+        label.className = "muted";
+        const current = result.current_btc || {};
+        const historical = result.historical_btc || {};
+        label.textContent = "BTC Gate: " + String(result.status) +
+          " · BTC sekarang " + (current.current_price == null ? "DATA STALE" : fmtPrice(current.current_price)) +
+          " · Saat alarm " + String(historical.btc_gate_at_trigger || "UNKNOWN") +
+          " · Coin RS/flow/OI/room BELUM divalidasi. BUKAN izin entry.";
+        summary.appendChild(label);
+      } catch (error) {
+        showToast("BTC gate tidak tersedia: " + String(error?.message || error), 5500);
+      } finally {
+        btcReview.disabled = false;
+      }
+    });
+    summary.appendChild(btcReview);
+  }
   planSection.hidden = !plan;
   planBox.replaceChildren();
   targetBox.replaceChildren();
@@ -3707,7 +3741,7 @@ function openLiveAlertDetail(row) {
       liveAlertDetailItem("Side", plan.side),
       liveAlertDetailItem("Timeframe", plan.timeframe),
       liveAlertDetailItem("Entry Zone", fmtPrice(entry.low) + " – " + fmtPrice(entry.high)),
-      liveAlertDetailItem("Fill", fmtPrice(row.fill_price)),
+      liveAlertDetailItem("Tracker Fill (SIM, bukan Binance)", fmtPrice(row.fill_price)),
       liveAlertDetailItem("Invalidation / SL", fmtPrice(plan.invalidation)),
       liveAlertDetailItem("TP Progress", "TP" + Number(row.highest_tp_hit || 0) + " / " + Number((plan.targets || []).length)),
       liveAlertDetailItem("MFE", fmtPct(row.mfe_pct || 0)),
