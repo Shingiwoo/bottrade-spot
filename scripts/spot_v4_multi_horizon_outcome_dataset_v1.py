@@ -564,8 +564,10 @@ def cached_binance_1m_provider(
         # bounded request budget for the entire provider lifetime. Any absent
         # candles remain absent and fail the existing completeness gate.
         if cached and interior_gap_requests < MAX_INTERIOR_GAP_REQUESTS_PER_PROVIDER:
-            ordered = sorted(cached, key=lambda row: int(row["open_ms"]))
-            for left, right in zip(ordered, ordered[1:]):
+            # Sort in place; avoid a second full cache list near the 512MiB cap.
+            cached.sort(key=lambda row: int(row["open_ms"]))
+            for idx in range(1, len(cached)):
+                left, right = cached[idx - 1], cached[idx]
                 gap_start_ms = max(start_ms, int(left["open_ms"]) + BAR_INTERVAL_MS)
                 gap_stop_ms = min(
                     end_ms,
