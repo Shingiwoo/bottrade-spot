@@ -1,3 +1,18 @@
+## 2026-10-08 — Capital Rotation V2 C2 OI reservoir adapter
+
+- Added research-only SPOT_V4_CAPITAL_ROTATION_OI_ADAPTER_V1@1.0.0.
+- Rewired Capital Rotation OI evidence directly from existing bounded SPOT_V4_MAJOR_MOVER_CONTEXT_V1 derivatives output instead of using Major-Mover Precursor as the OI source owner.
+- Capital Rotation Live Context advances 1.5.0 -> 1.6.0; scoring schema remains 1.3.0 because weights/thresholds/formulas are unchanged.
+- Adapter exposes oi_delta_1h_pct, oi_delta_8h_pct, oi_delta_24h_pct, oi_since_base_pct, open_interest_value, explicit derivatives availability, and admission provenance.
+- OI reservoir preserves the existing 15/20/30/35 percent weighted available-component formula; OI impulse remains oi_delta_1h_pct only.
+- Explicit contract: OI_RESERVOIR != OI_IMPULSE.
+- Spot-only/futures-unavailable symbols remain eligible with UNAVAILABLE_FUTURES and null OI scores; no zero fill and no exclusion.
+- OI freshness reuses the existing 900-second stale-live boundary. Missing/stale/future evidence is null and there is no Precursor OI fallback.
+- Bounded C1 cohort dry-run produced 6/6 OI adapter rows AVAILABLE. Same-process causal A/B changed one research state (KSM PRE_HYPER_WATCH -> ROTATION_WATCH) while downstream counts stayed identical.
+- Full integration dry-run remained 390 candidates, 20 sectors, 100% taxonomy coverage and no trading authority.
+- Relevant regression: 145 PASS / 1 SKIP.
+- No new Binance OI fetcher and no production runtime mutation.
+
 ## 2026-10-08 — PR #942 S8 first cutover safe-abort / guard correction
 
 - PR #942 merged at `0e964f822a0e43780b243b5b06d51778a0139f5d`.

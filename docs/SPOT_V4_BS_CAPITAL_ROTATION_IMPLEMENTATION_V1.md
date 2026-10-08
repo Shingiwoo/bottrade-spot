@@ -2398,3 +2398,97 @@ Bounded VPS dry-run selected ARKUSDT/KSMUSDT/BIGTIMEUSDT from Capital Rotation
 and CFGUSDT/CVXUSDT/WUSDT from native Sonar/Micro. All 6 returned derivatives
 AVAILABLE with zero fetch errors. C1 changes admission only; C2 owns OI wiring
 and C3 owns taker/funding persistence.
+
+### C2 OI reservoir / impulse wiring
+
+C2 makes the existing bounded Major-Mover Context derivatives payload the
+direct OI evidence owner for Capital Rotation.
+
+~~~text
+Major-Mover Context
+  derivatives.oi_delta_1h_pct
+  derivatives.oi_delta_8h_pct
+  derivatives.oi_delta_24h_pct
+  derivatives.oi_since_base_pct
+  derivatives.open_interest_value
+        ↓
+Capital Rotation OI Adapter
+        ↓
+Capital Rotation Live Context
+        ├─ oi_reservoir_score
+        └─ oi_impulse_score
+~~~
+
+New research-only adapter:
+
+~~~text
+SPOT_V4_CAPITAL_ROTATION_OI_ADAPTER_V1@1.0.0
+~~~
+
+The distinction is explicit:
+
+~~~text
+OI_RESERVOIR != OI_IMPULSE
+~~~
+
+Reservoir preserves the existing historical Capital Rotation formula:
+
+~~~text
+15% * OI 1H
+20% * OI 8H
+30% * OI 24H
+35% * OI since base
+~~~
+
+Only available components are renormalized, matching the prior implementation.
+
+Impulse remains:
+
+~~~text
+oi_impulse_raw = oi_delta_1h_pct
+~~~
+
+A symbol can therefore have a meaningful reservoir while current OI impulse is
+missing or weak. The two fields are never aliases.
+
+Source freshness:
+
+~~~text
+OI_SOURCE_MAX_AGE_SECONDS = 900
+~~~
+
+Source states include AVAILABLE, UNAVAILABLE_FUTURES, MISSING,
+TIMESTAMP_INVALID, FUTURE_REJECTED and STALE_REJECTED.
+
+Spot-only/futures-unavailable symbols remain in the Capital Rotation universe.
+Their OI evidence is null rather than zero and they receive no OI-based
+exclusion or penalty.
+
+The old Major-Mover Precursor reservoir_flow path is not used as an OI fallback
+once C2 is active. Precursor remains an upstream source for non-OI Major-Mover
+context until later sessions.
+
+Observed runtime before source cutover had 5 usable OI rows through the legacy
+Precursor path. The bounded C1 dry-run context used for C2 contained 6
+derivatives-AVAILABLE rows and C2 mapped all 6 without another Binance request.
+
+A same-process causal A/B with identical loaded inputs produced:
+
+~~~text
+adapter OFF:
+OI reservoir scores = 0
+OI impulse scores   = 0
+
+adapter ON:
+OI reservoir scores = 6
+OI impulse scores   = 6
+
+state delta:
+KSMUSDT PRE_HYPER_WATCH -> ROTATION_WATCH
+
+downstream counts:
+unchanged
+~~~
+
+The A/B isolates adapter influence; it is not a claim that the pre-C2 runtime
+had zero OI, because the legacy Precursor path separately exposed 5 rows.
