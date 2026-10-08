@@ -132,6 +132,27 @@ class BoundedResumeTests(unittest.TestCase):
         report = json.loads(proc.stdout.split("\nDRY_RUN=")[0])
         self.assertTrue(report["eligible_to_execute"])
 
+    def test_post_run_requires_latest_completed_target_and_contiguity(self):
+        self.write_days("BTCUSDT", date(2026, 9, 30), 8)
+        self.write_days("ONEUSDT", date(2026, 9, 27), 9)
+        accepted = GATE.verify_recovered(
+            self.root, ["BTCUSDT", "ONEUSDT"], date(2026, 10, 7),
+            self.now,
+        )
+        self.assertEqual(accepted, {"BTCUSDT": True, "ONEUSDT": False})
+
+    def test_execute_denied_for_noncanonical_data_root(self):
+        self.write_days("BTCUSDT", date(2026, 9, 27), 9)
+        cmd = [
+            sys.executable, str(FILE), "--data-root", str(self.root),
+            "--symbols", "BTCUSDT", "--expected-last-date", "2026-10-05",
+            "--execute", "--ack-research-writes",
+            "--approved-source-sha", "a" * 40,
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("EXECUTION_REFUSED_NONCANONICAL_ROOT", proc.stderr)
+
     def test_naive_datetime_and_future_cutoff_rejected(self):
         with self.assertRaises(ValueError):
             GATE.build_plan(self.root, ["BTCUSDT"], datetime(2026, 10, 8),
