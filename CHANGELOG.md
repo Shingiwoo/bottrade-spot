@@ -1,3 +1,10 @@
+## 2026-10-08 — OGN independent-leader radar shadow forensic (research only)
+
+- Audited OGN missed leader versus ERA and NOM under weak BTC. Distinguished historical Capital Rotation D1 latest_close from live Market Movers price and Sonar old Pure BS anchor.
+- Added independent-leader watch research classifier on current Market Movers price/time, early versus second-leg versus extended and gap diagnostics; BTC unverified stays explicit.
+- Manual one-shot CLI only, no cron, no live/paper/BE/order changes, no canonical READY modification.
+- Added causal synthetic fixtures, stale-data and no-chase regression; wrote forensic evidence and required forward validation before promotion.
+
 ## 2026-10-08 — A2 post-apply runtime evidence (documentation only)
 
 - Owner-applied A2 cgroup MemoryMax 512MiB and MemoryHigh 448MiB, guarded restart 5min/2 starts per hour; verified effective systemd unit and timer active. No successful cycle under new limit yet (next 18:18 WIB).
