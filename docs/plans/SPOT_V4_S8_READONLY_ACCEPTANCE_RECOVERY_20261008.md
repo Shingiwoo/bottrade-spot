@@ -861,3 +861,34 @@ NEXT_SAFE_SESSION=S8R-4I_RELEASE_PATH_COMPATIBILITY_AND_OPERATOR_ROOT_ACL_ATTEST
 #### S8R-4H terminal receipt — 06:08:29Z
 
 Final VPS read-only SentinelX receipt `2026-10-08T06:08:29Z`: source SHA remains `851e6ed825f59e2dd470e81956a220a84fe9269d`, both systemd timers `active`, and obsolete cutover guard `S8_CUTOVER_BLOCKED` still present. Observed session interval **06:02:32–06:08:29Z = 5m57s**, within 20 minutes. S8R-4H completed only ACL forensic, source-trust read-only auditor (8/8 genuine pytest PASS), prior trust regression (10/10 PASS), and a Git-only immutable release plan. Root `.env` was never read or logged. `/opt/bottrade-spot` was **not** created; no `chmod`, `chown`, `setfacl`, systemd change, restart, PAPER, Telegram, BE or Binance order. **Definitive security status** `BLOCKED_NO_DEPLOY_ACL_AND_SOURCE_TRUST`; **next S8R-4I** only for further read-only release path compatibility/approved root ACL metadata, never automatic S8R-5.
+
+
+### S8R-4I checkpoint — 2026-10-08 06:19 UTC
+
+**Scope:** one bounded (<=20 min) read-only source compatibility session. Root-code boundary from S8R-4H is still broken; **no immutable release was built** and no production file/service/env/ACL/order action was performed. At `2026-10-08T06:19:53Z`, SentinelX UID 994 saw runtime SHA `851e6ed825f59e2dd470e81956a220a84fe9269d`, two timers active, Git preparation `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean and old cutover guard `S8_CUTOVER_BLOCKED` present.
+
+**Source-level discovery:** checking **exact Git merged #942** in a disposable archive shows that simply changing systemd ExecStart to `/opt/bottrade-spot/releases/<SHA>/app` is unsafe: Signal Dev `scripts/spot_v4_canonical_signal_dev_paper_v1.py:18–23` forcibly prepends the mutable old `APP_ROOT` to `sys.path`; Fresh Rotation `spot_v4_bs_fresh_rotation_refresh_v1.py:17–25` pins two code paths and an interpreter under old runtime; Pure Discovery has hardcoded `DEFAULT_APP_ROOT`; several sidecars dynamically resolve subprocess targets and/or external pinned worktrees. These are supported direct source findings, **not** live execution evidence. Legacy `research`, `/mnt/bottrade-data` and root-owned `.env` paths are state/market/credential references requiring separate classification, **not** to be blindly rewritten.
+
+**Git additions in DRAFT PR #988:** `scripts/spot_v4_s8_release_path_compatibility_readonly_v1.py` (new `0eb87e87d8948a6ffeba364303cb82700c441d38`, hotspot repair `5fec95f778ce6c9d900b146f50e551e1efd6ebd2`) and `tests/test_spot_v4_s8_release_path_compatibility_readonly_v1.py` (new `e92a98365ded7c00e2d53aba30a81628afbe5a3d`, hotspot test `fea3234d82dd8200e31abfe373a45969d0d54809`). Scanner uses AST/file reads only, does not import modules/execute subprocesses, always reports `BLOCKED_RELEASE_PATH_COMPATIBILITY_NO_DEPLOY` and returns exit code 4. `hotpath_findings` separates curated active-entrypoint/call-chain references from broad historical/replay counts.
+
+**Verification:** exact branch source/tests fetched from Git and genuine isolated `pytest` executed on SentinelX in automatically removed temporary venv: **9 PASS, 0 FAIL**. Exact #942 source: 500 Python files; 11 legacy mutable-app literals; one old interpreter lookup; 160 runtime-root references; 141 `sys.path` mutation call sites; 69 dynamic subprocess/import sites; 22 writable-staging literal refs. Rolled-back runtime separately: 471 Python files; 12 mutable-app literals; one old interpreter lookup; 161 runtime-root refs; 125 `sys.path` mutation sites; 62 dynamic sites; two writable staging refs. **These are AST occurrences across entire trees, not proven active call frequency.** Documented detailed path inventory and root ACL migration plan in `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md` updated in commit `5efd1f4309a154463e58c6fa1050ce71d243444d`.
+
+```text
+SESSION_ID=S8R-4I
+SESSION_START_UTC=2026-10-08T06:19:53Z
+METHOD=READ_ONLY_GIT_EXACT_ARCHIVE_AND_SENTINELX_AST
+SOURCE_PR942_EXACT=0e964f822a0e43780b243b5b06d51778a0139f5d
+ROLLEDBACK_RUNTIME_SOURCE=851e6ed825f59e2dd470e81956a220a84fe9269d
+PYTEST_ISOLATED=9_PASS_0_FAIL
+EXACT_942_SOURCE_AST_FILES=500
+EXACT_942_LEGACY_MUTABLE_APP_LOOKUPS=11
+EXACT_942_LEGACY_INTERPRETER_LOOKUPS=1
+OLD_CODE_ROOT_FALLBACK=CONFIRMED_IN_SOURCE
+ALL_SUBPROCESS_TARGETS_RELEASE_LOCAL=NOT_PROVEN
+ROOT_ACL_TRUST_BOUNDARY=CURRENTLY_FAIL
+SERVICE_RUNTIME_SOURCE_MUTATION=NO
+CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4J_TRUSTED_CODE_ROOT_RESOLUTION_CONTRACT
+```
+
+**Do not merge a purported immutable runtime cutover just by editing systemd paths.** Next bounded work should build/test a pure code-root resolution contract in Git, not activate it, followed by separate root-authorized integration preflight. S8R-5 still blocked on nonroot-writable privileged source, reviewed PR, exact SHA/rollback, natural actionable episode→Generation→PAPER proof and exchange-order boundary.
