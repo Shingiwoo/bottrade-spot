@@ -4411,6 +4411,13 @@ async function openFocusedPositionDetailDialog(row) {
   if (!id) return;
   state.focusedDetailTarget = row;
   state.focusedDetailPayload = null;
+  const manualLink = $("focusedPositionDetailLinkBtn");
+  if (manualLink) {
+    const canLink = row.position_type === "ACTIVE_MANUAL_POSITION"
+      && !row.manual_custom_signal_link;
+    manualLink.hidden = !canLink;
+    manualLink.style.display = canLink ? "" : "none";
+  }
   const dialog = $("focusedPositionDetailDialog");
   const error = $("focusedPositionDetailError");
   if (error) {
@@ -5518,6 +5525,13 @@ $("focusedPositionDetailWorkspaceBtn")?.addEventListener("click", () => {
 });
 $("focusedPositionDetailCopyBtn")?.addEventListener("click", () => {
   if (state.focusedDetailPayload) void copyText(focusedDetailAnalysisText(state.focusedDetailPayload));
+});
+$("focusedPositionDetailLinkBtn")?.addEventListener("click", () => {
+  const row = state.focusedDetailTarget;
+  if (!row || row.position_type !== "ACTIVE_MANUAL_POSITION"
+      || row.manual_custom_signal_link) return;
+  closeFocusedPositionDetailDialog();
+  void linkFocusedManualSignal(row);
 });
 $("focusedPositionDetailEditBtn")?.addEventListener("click", () => {
   const row = state.focusedDetailTarget;

@@ -1,3 +1,10 @@
+## 2026-10-08 — Focused Position detail Custom Signal button and explicit post-monitor linking (presentation only)
+
+- Expose Hubungkan Custom Signal directly in an unlinked ACTIVE_MANUAL_POSITION detail modal; no link action on BTC WATCH_ONLY or already linked positions.
+- Retain existing explicit operator confirmation of prior manual BUY and backend audit sidecar; Add Position now explains link after Start Monitoring.
+- Bump JS asset query version to force current browser UI. No Custom Plan JSON/schema change, signal decision, position registry mutation, execution order or BE activation.
+- Add root-only exact-SHA presentation V2 preflight/deploy/rollback helper targeting the audited current web release; isolated UI regression and governance checks required before root action.
+
 ## 2026-10-08 — DQ1B background root-Git auth + A2 incremental service OOM
 
 - Root-owned transient DQ1B service `spot-dq1b-btcusdt-once-20261008` failed at exit 128 due to missing HTTPS GitHub credential; no archive writes. New owner script clones the already-fetched local Git mirror with exact SHA/ancestry verification instead of needing remote root credentials.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=wof5v1">
+  <link rel="stylesheet" href="/static/app.css?v=focused-link-detail-v1-20261008">
 </head>
 <body>
   <div class="shell">
@@ -398,6 +398,7 @@
       <div class="focused-position-dialog-actions focused-detail-actions">
         <button id="focusedPositionDetailWorkspaceBtn" class="btn secondary" type="button">Open Candidate Workspace</button>
         <button id="focusedPositionDetailCopyBtn" class="btn secondary" type="button">Copy Analysis</button>
+        <button id="focusedPositionDetailLinkBtn" class="btn secondary" type="button" hidden>Hubungkan Custom Signal</button>
         <button id="focusedPositionDetailEditBtn" class="btn secondary" type="button">Edit Position</button>
         <button id="focusedPositionDetailStopBtn" class="btn secondary" type="button">Stop Monitoring</button>
         <button id="focusedPositionDetailDoneBtn" class="btn primary" type="button">Close</button>
@@ -469,6 +470,7 @@
         </label>
       </div>
 
+      <p class="muted focused-detail-safety">Alarm Custom dapat dihubungkan setelah posisi manual tersimpan: Start Monitoring → buka detail posisi → Hubungkan Custom Signal. WATCH_ONLY tidak dapat ditautkan sebagai posisi beli.</p>
       <div id="focusedPositionFormError" class="focused-position-form-error" hidden></div>
       <div class="focused-position-dialog-actions">
         <button id="focusedPositionAddCancelBtn" class="btn secondary" type="button">Batal</button>
@@ -603,6 +605,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=wof5v1"></script>
+  <script src="/static/app.js?v=focused-link-detail-v1-20261008"></script>
 </body>
 </html>
