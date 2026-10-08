@@ -44,6 +44,7 @@ FILES=(
   screener_v33/spot_v4/macro_m9b_bea_week_discovery_v1.py
   screener_v33/spot_v4/macro_m9b_census_calendar_v1.py
   screener_v33/spot_v4/macro_m9b_census_fed_week_audit_v1.py
+  screener_v33/spot_v4/macro_m9b_official_calendar_reconciliation_v1.py
   scripts/spot_v4_macro_weekly_source_packet_v1.py
 )
 for file in "${FILES[@]}";do
