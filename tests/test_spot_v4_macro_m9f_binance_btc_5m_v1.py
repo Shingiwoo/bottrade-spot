@@ -7,6 +7,7 @@ import pytest
 from screener_v33.spot_v4.macro_m9f_binance_btc_5m_v1 import (
     build_m9f_btc_binance_5m_evidence,
     M9FBinanceSourceError,
+    project_btc_binance_5m_to_m3_evidence,
 )
 
 AT=datetime(2026,10,8,6,5,40,tzinfo=UTC)
@@ -268,3 +269,55 @@ def test_both_live_fallbacks_are_explicit_not_fabricated():
     assert result["btc_flow"]["futures_taker"]["value_kind"]=="KLINE_QUOTE_TAKER_BUY_SELL_RATIO"
     assert result["btc_flow"]["open_interest"]["value_kind"]=="ESTIMATED_USDT_NOTIONAL_AT_MARK_PRICE"
     assert result["m3_published"] is False
+
+def test_m9f_binance_source_pure_projection_to_existing_m3_builder():
+    from screener_v33.spot_v4.macro_reaction_snapshot_v1 import build_reaction_snapshot
+    captured=evaluate(_live_oi_fallback_raw())
+    assert captured["status"]=="SOURCE_READY"
+    btc=project_btc_binance_5m_to_m3_evidence(captured)
+    assert btc["btc"]["price"]>0
+    assert len(btc["source_manifest"])==4
+    assert btc["futures"]["open_interest"]["value_kind"]=="ESTIMATED_USDT_NOTIONAL_AT_MARK_PRICE"
+    assert btc["futures"]["taker_ratio_value_kind"]=="KLINE_QUOTE_TAKER_BUY_SELL_RATIO"
+    event_at=AT-timedelta(minutes=5,seconds=10)
+    event={
+        "schema":"SPOT_V4_MACRO_EVENT_STATE_V1",
+        "event_state_id":"MES-CONTROLLED-M9F",
+        "baseline_id":"MW-CONTROLLED",
+        "event_id":"M9F-CONTROLLED-EVENT",
+        "scheduled_at_utc":event_at.isoformat(),
+        "event_cluster_id":None,
+    }
+    reaction=build_reaction_snapshot(
+        event,checkpoint="T+5M",observed_at=AT.isoformat(),
+        btc_evidence=btc,cross_market_evidence={},
+        technical_acceptance="UNRESOLVED",
+    )
+    assert reaction["checkpoint"]=="T+5M"
+    assert reaction["event_id"]=="M9F-CONTROLLED-EVENT"
+    assert reaction["btc"]["price"]==btc["btc"]["price"]
+    assert all(reaction["cross_market"][k]["status"]=="UNAVAILABLE" for k in ("us2y","us10y","dxy","oil"))
+    assert len(reaction["source_manifest"])==4
+    assert reaction["decision_authority"]==reaction["ready_effect"]==reaction["execution_effect"]=="NONE"
+
+
+def test_m9f_projection_rejects_wait_source_without_printing_prices():
+    sample=evaluate()
+    sample["status"]="WAIT_SOURCE"
+    sample["btc_flow"]=None
+    with pytest.raises(M9FBinanceSourceError,match="VALIDATED_SOURCE_REQUIRED"):
+        project_btc_binance_5m_to_m3_evidence(sample)
+
+
+def test_m9f_projection_rejects_source_timestamp_future():
+    sample=evaluate()
+    sample["source_manifest"]["spot_5m"]["source_observed_at"]=(AT+timedelta(seconds=2)).isoformat()
+    with pytest.raises(M9FBinanceSourceError,match="LEG_NOT_CAUSAL"):
+        project_btc_binance_5m_to_m3_evidence(sample)
+
+
+def test_m9f_projection_rejects_missing_cross_source_binding():
+    sample=evaluate()
+    sample["source_manifest"].pop("futures_funding")
+    with pytest.raises(M9FBinanceSourceError,match="SOURCE_MANIFEST_INCOMPLETE"):
+        project_btc_binance_5m_to_m3_evidence(sample)
