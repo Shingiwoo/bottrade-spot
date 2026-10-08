@@ -381,3 +381,28 @@ S8_SHADOW_SAFE_ROUTE=INDEPENDENT_NONROOT_READONLY_PROCESS_DESIGN
 S8R5=BLOCKED_NO_DEPLOY
 NEXT_SAFE_SESSION=S8R-4O_ROOTLESS_SHADOW_PACKET_AND_DRY_RUN
 ```
+
+
+## 10. S8R-4N — Micro Sonar executable trust boundary
+
+**Plan 1 toward S8 shadow, read-only forensic checkpoint (2026-10-08).** On VPS `control-plane`, at `09:14:04Z`, active rollback source SHA remained `851e6ed825f59e2dd470e81956a220a84fe9269d` with Unified BS and Signal Dev timers both active. Git preparation checkout remained `19428752c9bc23ba4de57a9330b7a57b1c46fa4e`. Nothing here is a production deploy.
+
+The Signal Dev Micro Sonar observer uses external `/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1`; pinned Git SHA `994abf0419d26959135771616f858107d65877b7`. **Actual nonroot SentinelX audit** at `09:14:36Z`: Git HEAD matches pinned SHA; `git status --porcelain` empty, shallow clone; however worktree directory, `scripts/` directory and `scripts/spot_v4_micro_sonar_observer_v1.py` owned by UID 994 and effectively writable by UID 994. The observer file mode is `0674` and both directories `0775`. Exact Git status/hash does not secure a root-executed mutable script against replacement between checks and use.
+
+**New Git-only auditor:** `scripts/spot_v4_s8_micro_sonar_provenance_readonly_v1.py`, commit `5b0f22e3ee4ec61399cfa86873a38799fbf11d24`, and `tests/test_spot_v4_s8_micro_sonar_provenance_readonly_v1.py` commit `f3034fc36d9d3437e89451444f73c7792e2e976c`. Checks external worktree Git SHA, dirty status, observer Git blob parity, UID/mode, effective nonroot write and parent-entry replace permission; has no Micro Sonar invocation, no secrets, no exchange requests or service changes, **always** `deployment_authorized=false`. Real isolated pytest on exact branch blobs **6 passed, 0 failed** at `09:16:25Z`. Real read-only audit output: `head_matches=true`, `worktree_clean=true`, `runner_blob_matches=true`, but `RUNNER_MODIFIABLE_BY_NONROOT`, `SCRIPT_DIRECTORY_MODIFIABLE_BY_NONROOT`, `WORKTREE_MODIFIABLE_BY_NONROOT` plus group/other-writable findings. Thus `BLOCKED_NO_DEPLOY` despite Git parity.
+
+**Required remediation before S8 shadow**: allow Micro Sonar observer only as either a read-only no-root sidecar isolated from canonical writes with audited data outputs, or use a separate exact-Git-SHA root-controlled, nonroot-nonreplaceable source mirror. Keep its mutable research and logs in the old external worktree only if no executable import is performed from there. No `chmod -R` or `chown -R` on the live worktree; do not break existing SentinelX operations. The next safe work should cover interpreter/`site-packages` trust and specific Micro Sonar child behavior in isolated synthetic staging, then a minimal no-root shadow deployment plan.
+
+```text
+SESSION_ID=S8R-4N
+MICRO_SONAR_GIT_SHA=994abf0419d26959135771616f858107d65877b7
+MICRO_SONAR_HEAD_MATCH=YES
+MICRO_SONAR_GIT_CLEAN=YES
+MICRO_SONAR_OBSERVER_BLOB_MATCH=YES
+MICRO_SONAR_NONROOT_SOURCE_WRITABLE=YES
+AUDITOR_PYTEST=6_PASS_0_FAIL
+IMMUTABLE_OR_NONROOT_ISOLATED_SIDECAR=NOT_DEPLOYED
+INTERPRETER_DEPENDENCY_IMMUTABILITY=NOT_ATTESTED
+S8_SHADOW_DEPLOY=NO
+S8R5_CUTOVER=BLOCKED
+```
