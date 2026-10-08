@@ -78,6 +78,21 @@ def test_api_manual_link_and_watch_only_gate_do_not_mutate_positions():
             assert review["historical_btc"]["btc_gate_at_trigger"] == "WAIT_BTC"
             assert review["execution_effect"] == "NONE"
             assert review["be_mutation"] is False
+            fresh_btc = {
+                "snapshot_fresh": True,
+                "rows": [{
+                    "symbol": "BTCUSDT", "position_type": "WATCH_ONLY",
+                    "execution_effect": "NONE", "current_price": 83510,
+                    "price_status": "FRESH", "data_quality": "FRESH",
+                    "observed_at": "2026-10-08T09:00:00Z",
+                    "internal_state": "WATCHING",
+                }],
+            }
+            with patch.object(app_module, "read_compact_snapshot", return_value=fresh_btc):
+                updated = app_module.custom_signal_post_alert_revalidation(signal_id)
+            assert updated["status"] == "COIN_REVALIDATION_REQUIRED"
+            assert updated["historical_risk_retained"] is True
+            assert updated["entry_authorized"] is False
             missing = app_module.custom_signal_post_alert_revalidation("not-present")
             assert isinstance(missing, JSONResponse)
             assert missing.status_code == 400
