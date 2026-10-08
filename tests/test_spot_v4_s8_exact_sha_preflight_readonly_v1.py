@@ -65,7 +65,7 @@ def test_unreadable_root_env_is_fail_closed():
     with patch.object(probe, "_unit_metadata", return_value=({}, "EnvironmentFile=/root/unreadable_S8R4_test.env")):
         report = probe._effective_config()
     assert report["_environment_files_complete"] == "UNVERIFIED_ACCESS"
-    assert report["LIVE_TRADING"] == "UNVERIFIED_OR_MISMATCH"
+    assert "LIVE_TRADING" not in report
 
 
 def test_false_env_rejected():
@@ -74,8 +74,8 @@ def test_false_env_rejected():
         env.write_text("LIVE_TRADING=true\nBLOCK_LIVE_ORDER=false\n")
         with patch.object(probe, "_unit_metadata", return_value=({}, f"EnvironmentFile={env}")):
             report = probe._effective_config()
-    assert report["LIVE_TRADING"] == "UNVERIFIED_OR_MISMATCH"
-    assert report["BLOCK_LIVE_ORDER"] == "UNVERIFIED_OR_MISMATCH"
+    assert "LIVE_TRADING" not in report
+    assert "BLOCK_LIVE_ORDER" not in report
 
 
 def test_inspect_always_blocks_even_if_simulated_inputs_pass():
@@ -121,3 +121,25 @@ def test_script_has_no_stateful_entrypoints():
     for unsafe in ("os.system(", "subprocess.Popen(", "systemctl stop",
                    "systemctl restart", "send_telegram(", "run_cycle(", "place_order("):
         assert unsafe not in source
+
+
+def test_s8r4e_preflight_does_not_claim_order_safety_from_env_hint():
+    assert "LIVE_TRADING" not in probe.EXPECTED_ENV
+    assert "PAPER_TRADING" not in probe.EXPECTED_ENV
+    assert "BLOCK_LIVE_ORDER" not in probe.EXPECTED_ENV
+    with patch.object(probe, "_run", return_value=(True, "commit")), \
+         patch.object(probe, "_parity", return_value={p: "MATCH" for p in probe.MODULES}), \
+         patch.object(probe, "_unit_metadata", return_value=({
+             "loaded": True, "active": True,
+             "readable": True, "workdir_matches": True,
+             "user_is_root": True
+         }, "")), \
+         patch.object(probe, "_effective_config", return_value={
+             **{k: "MATCH" for k in probe.EXPECTED_ENV},
+             "_environment_files_complete": "READABLE"
+         }):
+        report = probe.inspect()
+    assert report["verdict"] == "BLOCKED_NO_DEPLOY"
+    assert report["live_order_capability"] == "NOT_ATTESTED"
+    assert report["deployment_acceptance"] == "NOT_AUTHORIZED"
+    assert "PER_SERVICE_ROOT_ENV_ATTESTATION_NOT_PROVEN" in report["blockers"]
