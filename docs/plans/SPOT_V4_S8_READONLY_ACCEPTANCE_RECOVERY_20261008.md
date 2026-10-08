@@ -813,3 +813,46 @@ NEXT_SAFE_SESSION=S8R-4H_ROOT_ACL_FORENSIC_AND_IMMUTABLE_RELEASE_PLAN
 #### S8R-4G terminal receipt — 05:59:01Z
 
 Terminal SentinelX receipt `2026-10-08T05:59:01Z`: active runtime source SHA unchanged `851e6ed825f59e2dd470e81956a220a84fe9269d`, both timers `active`, old cutover `S8_CUTOVER_BLOCKED` guard `PRESENT`. Elapsed **05:52:42–05:59:01 UTC = 6m19s**, within user 20-minute session cap including Git checkpoint. All security-source inspection and tests were **read-only to active production**; no mode/owner/ACL change, no Git deployment, no timer/service change and no Binance order call. The new branch-only audit reports **both** root-unit executable entrypoints potentially replaceable via writable parent, even where `stat` mode 0755 prevents directly writing the existing file. Operator authority is required for any future ACL or immutable-code remediation; avoid generic `chmod -R`. **S8R-4H is a separate future bounded session, S8R-5 is BLOCKED.**
+
+
+### S8R-4H checkpoint — 2026-10-08 06:02 UTC
+
+**Read-only trust boundary session (under 20-minute cap):** At start `06:02:32Z`, VPS source `851e6ed825f59e2dd470e81956a220a84fe9269d`, both Unified BS and Signal Dev timers active, repo preparation `19428752c9bc23ba4de57a9330b7a57b1c46fa4e` clean. Nonroot SentinelX UID 994 performed a native POSIX ACL audit (`getfacl -cp`, `stat`, `os.access`, `systemctl show`) and sampled root/code/data paths. **No root-execution, ACL edits, restart, service env reveal, Telegram or Binance API call.**
+
+**Conclusive results:**
+- `/home/coin_screener_v4_0_0_rc1_1/app` root-owned 0775, named SentinelX `rwx` and default inherited `rwx`. `app/scripts` root-owned 0770, explicit `user:sentinelx:rwx` + `user:svpsa-agent:rwx`, both default ACL grants. `app/screener_v33` and `.../spot_v4` root-owned 0775, same two nonroot write grants/default ACLs. ACL effective-mask restrictions properly considered.
+- Root Unified BS unit entrypoint `scripts/spot_v4_strategy_matrix_shadow_v1.py` uid 994 mode 0660, directly writable and replaceable; Signal Dev `scripts/spot_v4_canonical_signal_dev_paper_v1.py` root-owned 0755, direct file write denied but **parent pathname replaceable**. Common `screener_v33/client.py` root-owned 0664 yet writable to SentinelX. Thus a point-in-time Git hash does not secure the next root invocation.
+- Import source-tree Python file inventory (not a reachability proof): **471 scanned, 219 not root-owned, 433 effectively writable by UID 994**. No current compromise proven.
+- Both root systemd units report `ProtectSystem=no`, `ProtectHome=no`, `NoNewPrivileges=yes`; no `ReadOnlyPaths`/`ReadWritePaths` grants. Systemd documented mount namespacing is orthogonal to host ACL: https://github.com/systemd/systemd/blob/main/man/systemd.exec.xml. `NoNewPrivileges` is not immutable source.
+- Root code release root candidate `/opt` stat root:root 0755, not SentinelX writable; `/opt/bottrade-spot` **absent**. Current `research` and `/mnt/spot/ext` are mutable state/staging and must never become trusted root import paths.
+- Exact #942 source search demonstrates compatibility risk: 10 files explicitly refer to old `.../app` path, 121 to runtime root; counted across `scripts` + `screener_v33` with overlap. A simple systemd ExecStart switch to `/opt` is **NOT** sufficient to prove code/runtime separation.
+
+**Git-only new artifacts in draft PR #988:**
+1. `scripts/spot_v4_s8_root_source_acl_readonly_v1.py` (commit `8a286d5565c4f657ebadcc320a1d15b5e1421721`): emit nonsecret selected ACL principal names, mode/UID, effective auditor write and path replacement, systemd hardening and source-tree counts. Fail closed, **exit 4**, `BLOCKED_NO_DEPLOY_ACL_AND_SOURCE_TRUST`.
+2. `tests/test_spot_v4_s8_root_source_acl_readonly_v1.py` (commit `d2f15324bfdc961121d81aa005a5d0fa54317c4d`): ACL effective-mask and default ACL safety, unknown identity, root-auditor must not fake independent access proof, no file mutation, unconditional no-deploy.
+3. `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md` (commit `7d07594b224e1d90779b19f20beb58cd7b47c8ac`): exact-SHA trusted code release under proposed `/opt/bottrade-spot/releases/<SHA>/app`, independent mutable state/data/secrets, import-path compatibility blocker, preflight, backup/rollback and operator safety gates. **DESIGN ONLY — no release path created.**
+
+**Validation:** Genuine isolated `pytest` using exact fetched GitHub branch source files in throwaway `/tmp` venv: **18/18 PASS, 0 FAIL** across new ACL suite (8) and previous trusted-source suite (10); host audit returns `BLOCKED_NO_DEPLOY_ACL_AND_SOURCE_TRUST` as designed. No host packages, permissions, owners, ACLs, unit content, timers or runtime files changed. Old S8 cutover remains guarded.
+
+```text
+SESSION_ID=S8R-4H
+SESSION_START_UTC=2026-10-08T06:02:32Z
+AUDITOR_UID=994
+ROOT_UNIFIED_BS_ENTRYPOINT_DIRECT_WRITE=YES
+ROOT_SIGNAL_DEV_ENTRYPOINT_REPLACE_VIA_PARENT=YES
+SOURCE_PY_COUNT=471
+AUDITOR_WRITABLE_SOURCE_PY=433
+NAMED_ACL_WRITE_PRINCIPALS=sentinelx,svpsa-agent
+BOTH_UNITS_USER=root
+BOTH_UNITS_PROTECTSYSTEM=no
+S8R4H_ACL_TESTS=8_PASS_0_FAIL
+PREVIOUS_TRUST_TESTS=10_PASS_0_FAIL
+COMBINED_ISOLATED_PYTEST=18_PASS_0_FAIL
+IMMUTABLE_RELEASE=DESIGN_ONLY_NOT_INSTALLED
+RUNTIME_MUTATION=NO
+RUNTIME_ROOT_SECRET_READ=NO
+CUTOVER=BLOCKED_NO_DEPLOY
+NEXT_SAFE_SESSION=S8R-4I_RELEASE_PATH_COMPATIBILITY_AND_OPERATOR_ROOT_ACL_ATTESTATION
+```
+
+**Decision:** Do not do blanket root `chown/chmod/setfacl` on the active runtime. Next work must review exact-source release migration and writer paths before root-authorized, reversible change. S8R-5 remains hard BLOCKED regardless of 203/203 S2–S7 tests, 26/26 prior admission tests or matching FAST entrypoint env.
