@@ -63,11 +63,34 @@ done
 work=$(mktemp -d /tmp/spot-dq1b-microbatch-XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 umask 077
-git clone -q --depth 160 --single-branch --branch main \
-    https://github.com/Shingiwoo/bottrade-spot.git "$work/source"
-git -C "$work/source" cat-file -e "$PINNED_SOURCE_SHA^{commit}"
-git -C "$work/source" merge-base --is-ancestor "$PINNED_SOURCE_SHA" origin/main || {
-    echo "SOURCE_NOT_MERGED_MAIN" >&2; exit 70;
+# Use the existing owner-fetched local Git mirror: root has no HTTPS/SSH
+# GitHub credentials. No root network auth or alternate unaudited remote.
+SOURCE_MIRROR=/home/bottrade-spot-sync
+mirror_remote=$(git -C "$SOURCE_MIRROR" remote get-url origin) || {
+    echo "LOCAL_GIT_MIRROR_UNAVAILABLE" >&2; exit 70;
+}
+case "$mirror_remote" in
+    https://github.com/Shingiwoo/bottrade-spot.git|git@github.com:Shingiwoo/bottrade-spot.git)
+        ;;
+    *) echo "LOCAL_GIT_MIRROR_ORIGIN_MISMATCH" >&2; exit 70 ;;
+esac
+mirror_head=$(git -C "$SOURCE_MIRROR" rev-parse --verify refs/remotes/origin/main) || {
+    echo "LOCAL_GIT_ORIGIN_MAIN_MISSING" >&2; exit 70;
+}
+git -C "$SOURCE_MIRROR" cat-file -e "$PINNED_SOURCE_SHA^{commit}" || {
+    echo "PINNED_SHA_NOT_FETCHED_IN_LOCAL_GIT" >&2; exit 70;
+}
+git -C "$SOURCE_MIRROR" merge-base --is-ancestor "$PINNED_SOURCE_SHA" "$mirror_head" || {
+    echo "PINNED_SHA_NOT_ANCESTOR_OF_LOCAL_ORIGIN_MAIN" >&2; exit 70;
+}
+git clone -q --no-local --no-checkout "$SOURCE_MIRROR" "$work/source" || {
+    echo "LOCAL_GIT_CLONE_FAILED" >&2; exit 70;
+}
+git -C "$work/source" cat-file -e "$PINNED_SOURCE_SHA^{commit}" || {
+    echo "PINNED_SHA_MISSING_FROM_ISOLATED_CLONE" >&2; exit 70;
+}
+git -C "$work/source" merge-base --is-ancestor "$PINNED_SOURCE_SHA" "$mirror_head" || {
+    echo "PINNED_SHA_NOT_IN_CLONED_ORIGIN_MAIN" >&2; exit 70;
 }
 git -C "$work/source" -c advice.detachedHead=false checkout -q --detach "$PINNED_SOURCE_SHA"
 [ "$(git -C "$work/source" rev-parse HEAD)" = "$PINNED_SOURCE_SHA" ] || {
