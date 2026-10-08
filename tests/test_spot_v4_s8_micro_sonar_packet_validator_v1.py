@@ -30,6 +30,11 @@ def fixture():
         "ready_mutation": False, "telegram_mutation": False,
         "price": 0.00125, "volume_ratio_vs_prior_median": 1.2,
         "evidence_flags": [], "persistence_5m": {},
+        "buy_sell_imbalance": None, "buy_sell_imbalance_status": "UNAVAILABLE",
+        "change_1m_pct": 0.1, "history_sample_count": 10,
+        "prior_rank_1m": 12, "quote_volume_1m": 1000.0,
+        "rank_1m": 11, "rank_cutoff": 250, "rank_delta_1m": 1,
+        "volume_median_prior_samples": 900.0,
     }
     return {
         "counts": {"normal": 0, "micro_watch": 1, "building": 0,
@@ -254,7 +259,11 @@ class SyntheticPacketTests(unittest.TestCase):
 
     def test_038_missing_mutation_flag_rejected(self):
         del self.obj["rows"][0]["telegram_mutation"]
-        self.reject("ROW_MUTATION_FORBIDDEN")
+        self.reject("ROW_SCHEMA_MISMATCH")
+
+    def test_040_unexpected_row_order_key_rejected(self):
+        self.obj["rows"][0]["submit_order"] = True
+        self.reject("ROW_SCHEMA_MISMATCH")
 
     def test_039_source_module_has_no_live_import(self):
         source = SRC.read_text(encoding="utf-8")
