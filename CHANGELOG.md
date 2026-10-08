@@ -1,3 +1,16 @@
+## 2026-10-08 — PR #942 S8 READY-feed validator + natural coverage convergence hardening
+
+- Third cutover reached exact-SHA overlay, runtime parity 10/10, and four controlled natural cycles PASS, then failed only because the S8 validator expected the internal READY registry identity on `ready_feed.json`.
+- Canonical consumer contract confirmed as `SPOT_V4_CANONICAL_READY_FEED_V1@1.1.0` with `ready_owner=SPOT_V4_CANONICAL_BS_PLAN_READY_V1` and `authority_mode=CANONICAL_ACTIVE`.
+- Auto-rollback restored source parity 10/10 and both PAPER timers.
+- Read-only exact-#942 replay found transient active FAST READY coverage 5/7 with EIGEN/GTC missing; EIGEN was then selected through the existing pending-decision queue and received an exact same-episode WAIT_RETEST decision, while GTC left the active FAST Strength denominator.
+- Controlled S8 sequencing corrected to Unified A -> Telegram-disabled Signal Dev refresh/request -> Unified B consume -> bounded Signal Dev convergence (max 3) -> strict coverage acceptance.
+- Acceptance now requires active decision missing=0, 100% coverage for any non-empty active denominator, and consumed Sonar Generation request whenever request_ready>0.
+- Controlled acceptance now uses Telegram disabled and requires Telegram messages hash unchanged.
+- Rollback backup expanded to full non-event Signal Dev mutable state. Append-only gate telemetry remains audit evidence.
+- Failed-attempt audit found no Telegram state mutation and no new admission event.
+- Runtime deployment remains pending; LIVE-order change remains NO.
+
 ## 2026-10-08 — Capital Rotation V2 D2 IGNITION_READY hard gate
 
 - Capital Rotation Scoring advances 1.4.0 -> 1.5.0; Capital Rotation Shadow advances 1.1.0 -> 1.2.0.
