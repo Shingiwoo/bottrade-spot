@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p1-20261009">
+  <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p1-v4-20261009">
 </head>
 <body>
   <div class="shell">
@@ -67,7 +67,7 @@
     </div>
 
 
-    <div class="alert-focused-grid" aria-label="Live alerts and focused positions">
+    <div class="alert-focused-grid ops-trio" aria-label="Live alerts, focused positions, and market movers">
     <section class="panel custom-signal-panel" aria-label="Live alert and signal notifications">
       <div class="panel-head">
         <div>
@@ -119,6 +119,45 @@
             <tr><td colspan="6" class="loading">Memuat focused positions…</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="panel mover-panel" aria-label="Market Movers Top 10 Gainers and Top 10 Losers">
+      <div class="panel-head">
+        <div>
+          <h2>Market Movers · Gainer / Loser</h2>
+          <p class="muted">Rolling window Binance Spot. Observational only — bukan BUY / SELL / READY.</p>
+        </div>
+        <div class="mover-window-tabs" role="group" aria-label="Market mover window">
+          <button class="btn mini secondary mover-window-btn active" data-mover-window="1h">1H</button>
+          <button class="btn mini secondary mover-window-btn" data-mover-window="4h">4H</button>
+          <button class="btn mini secondary mover-window-btn" data-mover-window="24h">24H</button>
+        </div>
+      </div>
+      <p id="moverStatus" class="performance-note">Memuat Market Movers…</p>
+      <div class="mover-grid">
+        <div class="mover-card">
+          <div class="mover-card-head"><strong>Top Gainers</strong><span class="mover-head-actions"><button id="gainerCopyAll" class="btn mini icon-only mover-copy-all" type="button" title="Copy semua nama Top Gainers" aria-label="Copy semua nama Top Gainers">⧉</button><span class="mover-up">▲</span></span></div>
+          <div class="table-wrap">
+            <table class="mover-table">
+              <thead>
+                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
+              </thead>
+              <tbody id="gainerRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="mover-card">
+          <div class="mover-card-head"><strong>Top Losers</strong><span class="mover-head-actions"><button id="loserCopyAll" class="btn mini icon-only mover-copy-all" type="button" title="Copy semua nama Top Losers" aria-label="Copy semua nama Top Losers">⧉</button><span class="mover-down">▼</span></span></div>
+          <div class="table-wrap">
+            <table class="mover-table">
+              <thead>
+                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
+              </thead>
+              <tbody id="loserRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -229,45 +268,6 @@
         </div>
       </section>
     </div>
-
-    <section class="panel mover-panel">
-      <div class="panel-head">
-        <div>
-          <h2>Market Movers · Gainer / Loser</h2>
-          <p class="muted">Rolling window Binance Spot. Observational only — bukan BUY / SELL / READY.</p>
-        </div>
-        <div class="mover-window-tabs" role="group" aria-label="Market mover window">
-          <button class="btn mini secondary mover-window-btn active" data-mover-window="1h">1H</button>
-          <button class="btn mini secondary mover-window-btn" data-mover-window="4h">4H</button>
-          <button class="btn mini secondary mover-window-btn" data-mover-window="24h">24H</button>
-        </div>
-      </div>
-      <p id="moverStatus" class="performance-note">Memuat Market Movers…</p>
-      <div class="mover-grid">
-        <div class="mover-card">
-          <div class="mover-card-head"><strong>Top Gainers</strong><span class="mover-head-actions"><button id="gainerCopyAll" class="btn mini icon-only mover-copy-all" title="Copy semua nama Top Gainers" aria-label="Copy semua nama Top Gainers">⧉</button><span class="mover-up">▲</span></span></div>
-          <div class="table-wrap">
-            <table class="mover-table">
-              <thead>
-                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
-              </thead>
-              <tbody id="gainerRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="mover-card">
-          <div class="mover-card-head"><strong>Top Losers</strong><span class="mover-down">▼</span></div>
-          <div class="table-wrap">
-            <table class="mover-table">
-              <thead>
-                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
-              </thead>
-              <tbody id="loserRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <div class="comparison-row candidate-workflow-stack" aria-label="Rotation candidates">
 
@@ -612,6 +612,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=spot-live-ui-p1-20261009"></script>
+  <script src="/static/app.js?v=spot-live-ui-p1-v4-20261009"></script>
 </body>
 </html>
