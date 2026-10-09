@@ -38,3 +38,9 @@ Do not merge or deploy out of order. Run P1 → P2 → P3 staged acceptance, exa
 - Headless Chromium browser with isolated source + **GET-only read-only production API proxy**: **1440px and 390px PASS smoke**; no current READY; direct READY simulation missing provenance returns WAIT; SKIP filter clickable and active, no document overflow, **0 browser page errors**. Note that this used the older production read-model API, so it is **not an end-to-end P3 current READY parity test**.
 - Current Spot official docs reviewed: `GET /api/v3/ticker/bookTicker` returns `bidPrice`, `askPrice` and quantities, whereas `/api/v3/ticker/price` supplies last price. Neither endpoint was called from UI, no new data fetch or rate-limit cost. Future Web read-model must carry authoritative capture time and executable quote provenance before `ENTRY NOW` can be enabled.
 - Overall **P3_PENDING_ACCEPTANCE / SOURCE_ONLY**. P3-S02 quote/plan-hash parity, P3-S03 NEAR/source WHY/NEXT/detail-copy parity, visual end-to-end and release cutover remain pending.
+
+## Final focused regression after cache-version alignment
+- Git source SHA tested: `37064f9ecc2299e492ef62952ce97e66ac39ad45`.
+- **55/55 focused pytest PASS**, Python compilation PASS, Node syntax PASS, `git diff --check origin/main...HEAD` PASS.
+- Live UI stylesheet and JavaScript cache tokens set to `spot-live-ui-p3-20261009`; corresponding existing FUI2B/WIB tests updated. This avoids reusing P2's immutable-cache JS when P3 is eventually deployed.
+- Real executable Binance Spot quote source is NOT in the current Live root. All paths of `decisionActionForReady` correctly remain WAIT/SKIP (no ENTRY NOW); this is an intentional interim safety state, **not P3 acceptance**.
