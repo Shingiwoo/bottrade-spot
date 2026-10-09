@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from hashlib import sha256
+from math import isfinite
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_TIMING_RECHECK_ADVISORY_V22"
@@ -90,8 +91,11 @@ def timing_recheck(
         event, reasons = "WAIT_MARKET", ["BTC_CONTEXT_FAIL"]
     elif feasibility.get("status") == "BLOCKED_MATURE_ACTIVE_RESISTANCE":
         event, reasons = "WAIT_RESISTANCE", ["ACTIVE_RESISTANCE_HARD_BLOCK"]
-    elif (_n(feasibility.get("structural_risk_pct")) or 0.0) > 5.0 and lane == "FAST":
-        event, reasons = "WAIT_RISK", ["STRUCTURAL_RISK_TOO_WIDE_FAST"]
+    elif lane == "FAST" and (
+        (risk := _n(feasibility.get("structural_risk_pct"))) is None
+        or not isfinite(risk) or risk <= 0 or risk > 5.0
+    ):
+        event, reasons = "WAIT_RISK", ["STRUCTURAL_RISK_MISSING_OR_TOO_WIDE_FAST"]
     elif lane == "FAST":
         # Early advisory: do not require 1H trend + 4/6 15M EMA acceptance
         # solely to report a closed 5M breakout or micro-reclaim opportunity.
