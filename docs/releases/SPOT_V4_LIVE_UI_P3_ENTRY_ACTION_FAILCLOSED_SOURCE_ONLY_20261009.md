@@ -44,3 +44,28 @@ Do not merge or deploy out of order. Run P1 → P2 → P3 staged acceptance, exa
 - **55/55 focused pytest PASS**, Python compilation PASS, Node syntax PASS, `git diff --check origin/main...HEAD` PASS.
 - Live UI stylesheet and JavaScript cache tokens set to `spot-live-ui-p3-20261009`; corresponding existing FUI2B/WIB tests updated. This avoids reusing P2's immutable-cache JS when P3 is eventually deployed.
 - Real executable Binance Spot quote source is NOT in the current Live root. All paths of `decisionActionForReady` correctly remain WAIT/SKIP (no ENTRY NOW); this is an intentional interim safety state, **not P3 acceptance**.
+
+
+## P3-S03 follow-up — 2026-10-09, generation-aware NEAR and Copy parity
+
+### New read-only runtime evidence
+- At `2026-10-09T05:02:36Z`, production root (older Web SHA) returned **37 `current_disposition=NEAR_ENTRY` reconciliation rows and 0 containing `generation_id`**, with **0 ready_pending_positions**. A `NEAR_ENTRY` *disposition* alone cannot prove a current accepted generation or entryable trigger.
+- Later isolated browser at source SHA `05656e083e0bf47eee92f1876bad95abefc8e605`, using GET-only loopback API proxy, saw **36 `NEAR_ENTRY` rows, 1 with generation ID, 0 READY**. These are changing independent snapshots, not a trend comparison.
+- Important: `CURRENT_CANONICAL_PLAN` source membership and exact opportunity identity do not establish accepted retest by themselves; `root_blocker.blocker_class=RESEARCH` must not promote action.
+
+### Patch scope
+1. Existing `app.js` checks `decisionCurrentGenerationForCandidate(c,payload)`: exact current symbol + opportunity, one unique accepted reconciliation owner with nonempty generation, matching candidate generation when supplied, `identity_quality=EXACT_OPPORTUNITY`, `CURRENT_CANONICAL_PLAN` membership, nonhistorical/nonstale disposition, both current root and reconciliation evaluation times within 300 s. Null/stale/ambiguous/symbol-only → no current generation.
+2. Existing `decisionActionForCandidate` can label `NEAR ENTRY` **only** if that current generation has `NEAR_ENTRY` disposition, owner/blocker WAIT_RETEST or WAIT_REQUALIFICATION specific evidence, no current READY/plan, non-RESEARCH root blocker and supportive timing/flow. Previous FAST horizon/flow-only “NEAR” now becomes WATCH or WAIT; unchanged anti-chase/INVALID SKIP authority.
+3. Verified NEAR WHY/NEXT use exact reconciliation `operational_explanation.why/next` (HTML-escaped); research-only and unverified rows retain observational status, not synthetic canonical trigger.
+4. `detailPlanEvidenceSafe(plan)` now hides actionable entry reference, invalidation, TP and risk/edge in existing Candidate Detail **and Copy Detail** when READY actionability is not verified; OPEN management remains visible. Stale selection identity continues to invalidate its detail/copy. This is a UI-only display guard, not deletion/mutation of immutable canonical plans.
+5. Action filter empty messages explicitly explain absence of validated NEAR or executable ENTRY rather than generic “No rows”. `ENTRY NOW` remains disabled until true executable best ask/available quantity and independent current-plan parity are available; **no new Binance API calls or WebSocket subscription**.
+
+### Tests and browser receipt
+- Actual isolated `pytest` at SHA `33dfaff6e394b558de6d4464630ea2953729bb20`: **59/59 PASS** across P1/P2/P3/FUI2B/Reconciliation K1/K2/FPI6/WIB macro compact. `node --check`, Python compile, and `git diff --check origin/main...HEAD` PASS.
+- Expanded P3 deterministic negative suite: accepted exact current generation fixture → NEAR; null/wrong/ambiguous/current-vs-historical generation, research-only blocker, stale root/owner, wrong opportunity, missing trigger → WATCH/WAIT; no synthetic READY. Separate Detail/Copy tests reject unverified READY geometry but allow OPEN position information.
+- Disposable Chromium Headless browser (Ubuntu 24.04 compatibility fallback on Ubuntu 26.04) at prior code SHA `05656e083e0bf47eee92f1876bad95abefc8e605`, viewport **1440 and 390 px**, read-only GET loopback production API: **0 actionable NEAR**, 0 READY, NEAR filter activated, no document-level overflow, no JS page errors, no POST/PUT/DELETE requests. Browser test preceded final *copy-only empty-text* patch; that text has static regression coverage, but not a repeat screenshot on final SHA.
+- All staging dependencies, browser binaries, server, worktrees and QA temp files cleaned after tests. No root, no service restart, no production Web source mutation.
+
+### Binance Spot source verification and remaining blockers
+- Official Binance Spot REST general documentation checked `https://developers.binance.com/en/docs/products/spot/rest-api` (general REST API, modified 2026-06-26) and Spot WebSocket spec `<symbol>@bookTicker` (best bid/ask price and qty, update ID). Current Web mover stream uses observational price rather than verified executable ask/qty. Design of any live executable market quote feed must be separately accepted for resource/latency/provenance/freshness; not smuggled into this UI patch.
+- **P3 status: SOURCE_ONLY / PARTIAL_PASS / PENDING_ACCEPTANCE**. Real current READY positive acceptance still NATURAL_READY_NOT_OBSERVED, current executable quote gate blocked, broad full pytest and full operator Add/Edit/Stop/UI accessibility E2E pending. Parent P1/P2 PRs still Draft; no merge or deploy.
