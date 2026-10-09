@@ -19,16 +19,22 @@ Class: PRESENTATION ONLY, read-only action status and board/detail rendering. **
 4. Guard tolerates malformed/null source lists without JavaScript exceptions.
 
 ## Test scenarios (deterministic/decision-time only)
-- Positive controlled fixture: exact current source identity + frozen plan hash + recent observational last price within a verified entry zone (UI action simulation only; **not** evidence of live executable quote availability).
+- Controlled all-identities-pass fixture: exact current source identity + frozen plan hash + recent observational last price within a verified entry zone. **Expected result is still WAIT**, explicitly `EXECUTABLE BUY QUOTE NOT VERIFIED`. No synthetic fixture may produce ENTRY NOW until real executable quote provenance is available.
 - Negative controls: no READY, missing ID/hash, wrong generation, wrong hash, historical/dead owner, ambiguous owner, stale BS, stale/missing/wrong-symbol/conflicting market price, absent/far zone, invalidated structure, consumed TP1, already OPEN.
 - Existing P1/P2/FUI2B/K1/K2/FPI6/Macro compact suites must remain passing.
 - All quote and plan fixtures are synthetic test data; they were **never injected into production**.
 
 ## Remaining acceptance BLOCKERS
-- **P3-S01/S02 PARTIAL**: Observational mover price does not prove actual executable best ask/book depth. A truly executable `ENTRY NOW` must not be promoted until a sanctioned current quote source and explicit plan-zone authority/parity are mapped in the existing read-model and verified end-to-end. No additional REST writer, new producer or service is authorized by this patch.
+- **P3-S01/S02 PARTIAL**: Observational mover price does not prove actual executable best ask/book depth. A truly executable `ENTRY NOW` is **not produced anywhere by this partial P3 source patch**; it must not be promoted until a sanctioned current quote source and explicit plan-zone authority/parity are mapped in the existing read-model and verified end-to-end. No additional REST writer, new producer or service is authorized by this patch.
 - **P3-S02/S03 PENDING**: Complete source/copy-detail parity and external detail/workspace validation, current stale supersession, and current `NEAR ENTRY` strict generation provenance; negative cases for NEAR have not yet been enforced.
 - **P1/P2 VISUAL STAGING only**: Browser QA at 1440/1200/768/390 and staged P2 root completed as documented on P2 branch, but P1/P2 not merged/deployed; production Web source remains older.
 - `FULL_PYTEST`, full Add/Edit/Stop workflow E2E, natural READY parity, review, controlled Web cutover, hash receipt still PENDING.
 
 ## Deployment policy
 Do not merge or deploy out of order. Run P1 → P2 → P3 staged acceptance, exact SHA, reversible Web-only cutover, parity and smoke checks. Retain all BS/PAPER/BE safety flags.
+
+## QA receipt — P3 fail-closed, 2026-10-09
+- Tested source `748d9eec0cd1ab59a024097192a3657f6df9843b` via actual isolated `pytest`: **55 passed**, 0 failed across P1/P2/P3/FUI2B/Reconciliation K1/K2/FPI6/Macro compact modules. `node --check`, `python -m py_compile` and `git diff --check origin/main...HEAD` PASS.
+- Headless Chromium browser with isolated source + **GET-only read-only production API proxy**: **1440px and 390px PASS smoke**; no current READY; direct READY simulation missing provenance returns WAIT; SKIP filter clickable and active, no document overflow, **0 browser page errors**. Note that this used the older production read-model API, so it is **not an end-to-end P3 current READY parity test**.
+- Current Spot official docs reviewed: `GET /api/v3/ticker/bookTicker` returns `bidPrice`, `askPrice` and quantities, whereas `/api/v3/ticker/price` supplies last price. Neither endpoint was called from UI, no new data fetch or rate-limit cost. Future Web read-model must carry authoritative capture time and executable quote provenance before `ENTRY NOW` can be enabled.
+- Overall **P3_PENDING_ACCEPTANCE / SOURCE_ONLY**. P3-S02 quote/plan-hash parity, P3-S03 NEAR/source WHY/NEXT/detail-copy parity, visual end-to-end and release cutover remain pending.
