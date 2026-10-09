@@ -288,7 +288,7 @@ function renderCandidateDetail(payload) {
 
   const verifiedPlan = workspacePlanGeometryVerified(payload);
   const planHtml = verifiedPlan
-    ? "<ul>" + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
+    ? '<p class="muted">PAPER plan geometry · observational only. BS/BE ENTRY authorization NOT verified.</p><ul>' + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
         "</strong> · " + escapeHtml(fmtPrice(t.price)) + " · " + escapeHtml(fmtPct(t.return_pct)) + "</li>").join("") + "</ul>"
     : '<div class="detail-empty">CURRENT PLAN GEOMETRY = NOT VERIFIED · plan identity or freshness missing/mismatched. No Entry / SL / TP from this observation.</div>';
 
@@ -327,7 +327,7 @@ function renderCandidateDetail(payload) {
         ])}</dl>
       </section>
       <section class="workspace-detail-card">
-        <h3>Current Canonical Plan</h3>
+        <h3>PAPER Plan Geometry · Read-only</h3>
         ${planHtml}
       </section>
     </div>
