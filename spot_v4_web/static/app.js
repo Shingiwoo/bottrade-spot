@@ -650,14 +650,43 @@ function currentSessionPrior(payload) {
   };
 }
 
-function quickLensMatches(row) {
+// P3 presentation guard: K2 NEAR_ENTRY is a reconciliation proximity
+// disposition, not an independently verified current BS entry opportunity.
+// Share the exact-generation NEAR verdict with Trade Decision Board rather
+// than elevating symbol-only or historical K2 rows in Primary-4/Quick Lens.
+function verifiedNearForPresentation(row, payload, nowMs=Date.now()) {
+  if (String(row?.current_disposition || "") !== "NEAR_ENTRY"
+      || row?.canonical_lane_source !== "CURRENT_BS_EXACT_GENERATION"
+      || !["FAST","MEDIUM","SWING"].includes(row?.canonical_lane)
+      || !row?.opportunity_id || !row?.generation_id) return false;
+  const candidates = Array.isArray(payload?.rotation_candidates) ? payload.rotation_candidates : [];
+  const matches = candidates.filter(c => c?.symbol === row.symbol
+    && c?.opportunity_id === row.opportunity_id);
+  if (matches.length !== 1) return false;
+  const owner = decisionCurrentGenerationForCandidate(matches[0], payload, nowMs);
+  return Boolean(owner && owner.generation_id === row.generation_id
+    && decisionActionForCandidate(matches[0], decisionPrimaryMode(matches[0]), owner).filter === "NEAR");
+}
+
+function operatorReconciliationDisposition(row, payload) {
+  if (row?.current_disposition === "NEAR_ENTRY" && !verifiedNearForPresentation(row, payload)) {
+    return {label:"WATCH · BS NEAR UNVERIFIED", className:"watch_building", verified:false};
+  }
+  return {
+    label:statusLabel(row?.current_disposition),
+    className:String(row?.current_disposition || "watch_building").toLowerCase(),
+    verified:true
+  };
+}
+
+function quickLensMatches(row, payload) {
   if (!state.quickLenses.size) return true;
   const disposition = String(row?.current_disposition || "");
   const sources = new Set(row?.source_membership || []);
   const blockers = Array.isArray(row?.current_blockers) ? row.current_blockers : [];
   for (const lens of state.quickLenses) {
     if (lens === "BEST_NOW" && row?.included_in_primary_4 !== true) return false;
-    if (lens === "NEAR_ENTRY" && !["PRIORITY_NOW", "NEAR_ENTRY"].includes(disposition)) return false;
+    if (lens === "NEAR_ENTRY" && !verifiedNearForPresentation(row, payload)) return false;
     if (lens === "ONE_BLOCKER" && blockers.length !== 1) return false;
     if (lens === "MULTI_SOURCE" && sources.size < 2) return false;
     if (lens === "NON_CHASE" && (disposition === "CAPTURED_BUT_EXTENDED" || row?.extension_flag)) return false;
@@ -925,13 +954,14 @@ function renderPrimary4(payload) {
       continue;
     }
 
-    if (!quickLensMatches(row)) card.classList.add("lens-dim");
-    const disposition = statusLabel(row.current_disposition);
+    if (!quickLensMatches(row, payload)) card.classList.add("lens-dim");
+    const presentation = operatorReconciliationDisposition(row, payload);
+    const disposition = presentation.label;
     const op = operationalExplanation(row);
     card.innerHTML = `
       <div class="primary-card-top">
         <span class="primary-slot">#${slot}</span>
-        <span class="primary-disposition ${String(row.current_disposition || "").toLowerCase()}">${safeText(disposition)}</span>
+        <span class="primary-disposition ${presentation.className}">${safeText(disposition)}</span>
       </div>
       <div class="primary-symbol">${safeText(row.symbol)}</div>
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
@@ -942,7 +972,7 @@ function renderPrimary4(payload) {
       </dl>
       <div class="operational-codes">${safeText(op.blockerCode)} · ${safeText(op.nextCondition)}</div>
       <div class="primary-card-footer">
-        <span class="muted">${safeText(row.plan_status || "Presentation priority")} · BS authority unchanged</span>
+        <span class="muted">${safeText(presentation.verified ? (row.plan_status || "Presentation priority") : "Reconciliation proximity only · no entry authority")} · BS authority unchanged</span>
         <div class="primary-card-actions">
           <button class="btn mini primary-arm-alert" type="button">${blockerAlertSpec(row) ? "ARM ALERT" : "ALERT N/A"}</button>
           <button class="btn mini primary-open-candidate" type="button">OPEN</button>
@@ -996,7 +1026,7 @@ function renderReconciliationGroups(payload) {
   if (!target) return;
   const rows = reconciliationRows(payload)
     .filter(row => row?.included_in_primary_4 !== true)
-    .filter(quickLensMatches)
+    .filter(row => quickLensMatches(row, payload))
     .sort((a, b) => {
       const order = {"REENTRY": 0, "WATCH": 1, "CAPTURED": 2, "NOT NOW": 3};
       const delta = order[reconciliationGroup(a)] - order[reconciliationGroup(b)];
@@ -1010,10 +1040,11 @@ function renderReconciliationGroups(payload) {
     item.type = "button";
     item.className = "reconciliation-mini-row";
     const op = operationalExplanation(row);
+    const presentation = operatorReconciliationDisposition(row, payload);
     item.innerHTML = `
       <span class="reconciliation-group">${safeText(reconciliationGroup(row))}</span>
       <strong>${safeText(row.symbol)}</strong>
-      <span>${safeText(statusLabel(row.current_disposition))}</span>
+      <span>${safeText(presentation.label)}</span>
       <small><b>WHY</b> ${safeText(op.why)}</small>
       <small><b>BLOCKER</b> ${safeText(op.blocker)}</small>
       <small><b>NEXT</b> ${safeText(op.next)}</small>`;
