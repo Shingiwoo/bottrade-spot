@@ -261,3 +261,10 @@ On exact source `spot_v4_web/static/app.js`, added shared `focusedPositionMutati
 4. Existing P4 Focus Watch/P5 Macro/P6/P7/P8 remain on separate phase ownership and should not be started as another subsystem to fix P3.
 
 **Status:** P3-S06 `SOURCE_ONLY / OPERATOR_MOCK_E2E_PASS / NATURAL_READY_WAIT / BROAD_TESTS_BASELINE_FAIL / PENDING_DEPLOY`. No PAPER/BE/Telegram/LIVE order mutation.
+
+### P3-S06 supplemental closeout — 2026-10-09 ~17:10 WIB
+
+- **Focused Position Detail → Copy Analysis browser acceptance:** at source SHA `bcba4a676f12e2ddd05a772427649c29f53f403b` (doc-only since code tested), Chromium 1440 and 390 px from isolated P3 static worktree + pure fixture GETs: valid `shadow_only=true`, `deep_evidence_loaded=true`, `decision_authority=NONE_CANONICAL`, `execution_effect=NONE` detail displayed WATCH · SHADOW and copied exactly one descriptive human-readable analysis. Negative `execution_effect=LIVE_ORDER` was rejected with `DETAIL_AUTHORITY_INVARIANT_FAILED` and clicking Copy produced **no second clipboard write**. No page JS errors or horizontal overflow, and local test server HTTP 405 for non-GET requests. These are simulated user interactions, not evidence of real exchange execution or natural READY.
+- **Legacy baseline final recheck at documented P3 branch head `bcba4a67...` vs latest unchanged `main=1b589bf4...`:** 102 historical tests both **78 PASS / 24 FAIL**, failure-name sets identical, `NEW_FAILURE_NAMES=0`. Do not remove the 24 failures from P8 exit gates.
+- Separate Candidate Workspace read-only from actual live `ACEUSDT` current reconciliation already showed `Plan NOT VERIFIED` and ARM disabled. Its absence of old inline root `copyDetailBtn` is a historic UI split, not proof Copy Analysis of Focused Detail is missing.
+- **No new UI program change** for this supplement; P3 remains `SOURCE_ONLY / DRAFT`. No production writes, producer changes, additional Binance traffic, BS/BE/PAPER/Telegram changes, or LIVE order.
