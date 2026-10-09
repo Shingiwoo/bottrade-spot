@@ -5781,7 +5781,7 @@ function renderSelectedDetail() {
 
 function candidateWorkspaceUrl(selection) {
   const symbol = String(selection?.symbol || "").trim().toUpperCase();
-  if (!symbol || !/^[\\p{L}\\p{N}]+USDT$/u.test(symbol) || symbol.length > 36) return null;
+  if (!symbol || !/^[\p{L}\p{N}]+USDT$/u.test(symbol) || symbol.length > 36) return null;
   const source = String(selection?.source || "SEARCH");
   const params = new URLSearchParams({ symbol, source });
   const identity = selection?.selectionIdentity || selection?.identity || {};
