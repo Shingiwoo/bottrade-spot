@@ -159,7 +159,7 @@ console.log(JSON.stringify({all,entry,rotation}));
     result = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
     data = json.loads(result.stdout)
     assert any(row[:3] == ["READYUSDT", "READY", "WAIT"] for row in data["all"])
-    assert any(row[0] == "NEARUSDT" and row[2] == "NEAR ENTRY" for row in data["all"])
+    assert any(row[0] == "NEARUSDT" and row[2] == "WATCH" for row in data["all"])  # Legacy rotation has no verified generation.
     assert any(row[0] == "WAITUSDT" and row[2] == "WAIT" for row in data["all"])
     assert any(row[0] == "CHASEUSDT" and row[2] == "EXTENDED" for row in data["all"])
     assert all(row[0] != "OPENUSDT" for row in data["all"])
