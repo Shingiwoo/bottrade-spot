@@ -103,3 +103,48 @@ console.log(JSON.stringify(test));
 """
     result = subprocess.run(["node","-e",script],cwd=ROOT,check=True,capture_output=True,text=True)
     assert json.loads(result.stdout) == ["MEDIUM","FAST",None,None,None,"SWING",None]
+
+
+def test_p2_board_displays_canonical_wait_outside_rotation_without_entry():
+    js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
+    block = js.split("function readyPendingRows(payload)", 1)[1].split("function renderActiveRows(payload)", 1)[0]
+    script = """
+const state={decisionMode:"ALL",decisionLane:"ALL",decisionAction:"ALL",liveSonarPayload:{rows:[]}};
+const safeText=v=>String(v);
+const openPositionRows=p=>p.open_positions||[];
+const planHasValidGeometry=p=>Boolean(p&&Number(p.entry_reference)>0&&Number(p.invalid_below)>0&&(p.targets||[]).some(t=>Number.isFinite(Number(t.price))));
+const horizonNum=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
+const horizonExpectedStart=(c,h)=>(c.starts||{})[h]||{label:"WAIT",velocity:"LOW"};
+const horizonPotential=c=>({label:"UNVERIFIED"});
+const currentSonarForSymbol=s=>null;
+const candidateRotationStrength=c=>({antiChase:Boolean(c?.antiChase)});
+const rootBlocker=c=>c?.root||null;
+const positionRotationHealth=p=>p.health||{state:"HOLD_HEALTHY"};
+const canonicalLane=p=>p.lane||"—";
+const fmtPrice=v=>String(v);
+const fmtPct=v=>String(v);
+""" + "function readyPendingRows(payload)" + block + """
+const payload={
+ open_positions:[],
+ rotation_candidates:[{symbol:"ROTUSDT",opportunity_id:"OPP-ROT",presentation_rank:1,starts:{}}],
+ ready_pending_positions:[],
+ candidate_reconciliation:{rows:[
+  {symbol:"CANUSDT",opportunity_id:"OPP-CAN",generation_id:"GEN-CAN",canonical_lane:"FAST",canonical_lane_source:"CURRENT_BS_EXACT_GENERATION",canonical_ready:false,plan_status:"WAIT_TARGET_EXIT_PLAN",operational_explanation:{why:{text:"BS WAIT target evidence"},next:{text:"Wait Phase7"}}},
+  {symbol:"STALEUSDT",opportunity_id:"OPP-STALE",generation_id:"GEN-S",canonical_lane:null,canonical_lane_source:null,plan_status:"WAIT_TARGET_EXIT_PLAN"},
+  {symbol:"OLDUSDT",opportunity_id:"OPP-OLD",generation_id:"GEN-O",canonical_lane:"SWING",canonical_lane_source:"CURRENT_BS_EXACT_GENERATION",canonical_ready:false,plan_status:"CANONICAL_READY"}
+ ]}};
+state.decisionLane="FAST";
+const fast=decisionBoardView(payload).map(r=>[r.symbol,r.kind,r.lane,r.action.status,decisionWhy(r),decisionNext(r)]);
+state.decisionLane="MEDIUM";
+const medium=decisionBoardView(payload).map(r=>r.symbol);
+state.decisionLane="ALL";
+const all=decisionBoardView(payload).map(r=>[r.symbol,r.kind,r.action.status]);
+console.log(JSON.stringify({fast,medium,all}));
+"""
+    result = subprocess.run(["node","-e",script],cwd=ROOT,check=True,capture_output=True,text=True)
+    data = json.loads(result.stdout)
+    assert data["fast"] == [["CANUSDT","CANONICAL_WAIT","FAST","WAIT","BS WAIT target evidence","Wait Phase7"]]
+    assert data["medium"] == []
+    assert [row[0] for row in data["all"]].count("CANUSDT") == 1
+    assert not any(row[0] == "OLDUSDT" for row in data["all"])
+    assert not any(row[2] == "ENTRY NOW" for row in data["all"])
