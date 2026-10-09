@@ -373,7 +373,7 @@ function renderCandidateDetail(payload) {
   const blocker = structure.root_blocker || {};
   const targetRows = Array.isArray(targets.targets) ? targets.targets : [];
 
-  $("candidateDetailSummary").textContent = "Candidate Detail / BS Plan — " + (payload?.symbol || "—");
+  $("candidateDetailSummary").textContent = "Candidate Detail / BS Context — " + (payload?.symbol || "—");
 
   const verifiedPlan = workspacePlanGeometryVerified(payload);
   const planHtml = verifiedPlan
@@ -2175,9 +2175,12 @@ function renderWorkspace(payload, source) {
   $("cwSymbol").textContent = payload.symbol;
   $("cwProvenance").textContent = "source=" + workspaceState.source + " · presentation provenance only";
   $("cwSource").textContent = "source " + workspaceState.source;
-  $("cwValidation").textContent = payload?.symbol_status?.supported ? "BINANCE SPOT USDT · VALID" : "FAIL CLOSED";
+  const sourceFresh = workspaceSourcesFresh(payload);
+  $("cwValidation").textContent = payload?.symbol_status?.supported
+    ? (sourceFresh ? "BINANCE SPOT USDT · VALID" : "BINANCE SPOT USDT · VALID · SOURCE STALE")
+    : "FAIL CLOSED";
   $("cwBsCandidate").textContent = payload?.bs?.current_candidate ? "YES" : "NO";
-  $("cwCurrentPlan").textContent = payload?.bs?.current_plan || "NONE";
+  $("cwCurrentPlan").textContent = sourceFresh ? (payload?.bs?.current_plan || "NONE") : "SOURCE STALE";
   $("openCandidateDetailBtn").disabled = false;
   renderMarketContext(payload);
   renderCandidateDetail(payload);
