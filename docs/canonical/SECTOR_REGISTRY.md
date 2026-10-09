@@ -3,6 +3,15 @@
 Status: **CANONICAL_ACTIVE**  
 Governance contract: `G0_CANONICAL_GOVERNANCE_V1`
 
+**FINAL ARCHITECTURE FREEZE:** [FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md](FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md).
+This registry remains the **actual/current sector authority table**. The final
+architecture defines permitted component groups only; it does not create owners,
+promote Strategy/Profile, connect BE or override runtime evidence.
+No new parallel decision owner, independent READY/PAPER path, or standalone
+research/observation subsystem is permitted. Future improvements stay inside
+these existing sectors and follow canonical change control.
+
+
 ## Authority rule
 
 Each decision sector has exactly one active authority. Research/challenger
