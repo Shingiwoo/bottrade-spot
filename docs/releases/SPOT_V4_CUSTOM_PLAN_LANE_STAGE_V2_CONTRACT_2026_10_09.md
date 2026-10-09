@@ -41,7 +41,7 @@ V1 expiry stays 0.25–72h. V2 expires 0.25–12/24/168 hours by lane. V2 post-T
 Before accepting an entry alert, **V2 strict validator and server pretrigger** both require:
 1. Exactly one `PRICE_IN_ZONE`.
 2. At least one `CANDLE_CLOSE_ABOVE` (LONG) or `CANDLE_CLOSE_BELOW` (SHORT) on the lane timeframe.
-3. At least one `HL_CONFIRMED` or `HH_CONFIRMED` (LONG), `LH_CONFIRMED` or `LL_CONFIRMED` (SHORT) on the lane timeframe.
+3. At least one `HL_CONFIRMED` or `HH_CONFIRMED` (LONG), `LH_CONFIRMED` or `LL_CONFIRMED` (SHORT) at a **lane-allowed refinement TF**: FAST 5M; MEDIUM 5M or 15M; SWING 15M or 1H. The closed-candle requirement remains on the lane's primary timeframe. This prevents MEDIUM first-ignition from being forced to wait for a new 15M pivot when a valid 5M HL already exists.
 4. The candle-close trigger threshold must be capable of overlapping the entry zone: for LONG, close threshold ≤ zone high; for SHORT, close threshold ≥ zone low.
 5. All V1 geometry, target ordering, authority and supported primitive checks remain in force.
 
@@ -74,7 +74,7 @@ V2 metadata identifies the expected setup and makes wrong-lane JSON fail closed.
 
 To turn this into FRESH, use `movement_stage=FRESH` and `entry_mode=FIRST_IGNITION`, but **rederive** entry zone and levels from a fresh base, not by editing labels alone. For SECOND_LEG, use `movement_stage=SECOND_LEG` and `entry_mode=REACCELERATION`, and require actual pullback/reclaim evidence before ARM.
 
-MEDIUM changes: `trading_lane=MEDIUM`, `timeframe=15M`, and both candle and HL conditions `timeframe=15M`; targets and expiry must be recomputed. SWING uses `trading_lane=SWING`, `timeframe=1H`, and both condition timeframes `1H`, with a newly validated 1D/4H setup.
+MEDIUM changes: `trading_lane=MEDIUM`, `timeframe=15M`; the candle condition is 15M while HL may be 5M or 15M. SWING uses `trading_lane=SWING`, `timeframe=1H`; close must be 1H and structural refinement may be 15M or 1H. Prices, setup, targets and expiry must always be recalculated for the lane.
 
 ## 4. Operational controls and known gaps
 
