@@ -166,7 +166,9 @@ def test_p3_detail_copy_never_exposes_unverified_ready_plan_numbers():
     assert 'function detailSignalPlanHtml(plan) {\n  if (!detailPlanEvidenceSafe(plan)) return "";' in js
     assert 'function detailRiskHtml(c, plan) {\n  if (!detailPlanEvidenceSafe(plan) || !planHasValidGeometry(plan)) return "";' in js
     assert 'if (detailPlanEvidenceSafe(plan)) {\n    const targets' in js
-    assert 'if (detailPlanEvidenceSafe(plan) && planHasValidGeometry(plan)) {' in js
+    copy_block = js.split("function candidateHumanReadableDetailText(selection) {",1)[1].split("function renderCandidateDetailV2(",1)[0]
+    assert 'if (detailPlanEvidenceSafe(plan) && planHasValidGeometry(plan)) {' in copy_block
+    assert 'if (currentRealPlan(plan) && planHasValidGeometry(plan)) {' not in copy_block
     block = "function detailPlanEvidenceSafe(plan, payload=state.payload || {})" + js.split(
         "function detailPlanEvidenceSafe(plan, payload=state.payload || {})",1
     )[1].split("function detailExpectedMoveText(",1)[0]
