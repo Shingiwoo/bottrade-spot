@@ -2,7 +2,7 @@
 
 Fixtures are synthetic and decision-time only. No PAPER/BS mutations.
 """
-from spot_v4_web.candidate_reconciliation import build_candidate_reconciliation
+from spot_v4_web.candidate_reconciliation import SCHEMA_VERSION, build_candidate_reconciliation
 
 OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 NOW = "2026-10-09T05:20:00Z"
@@ -101,3 +101,7 @@ def test_p3_additive_read_model_keeps_original_disposition_without_ready():
     assert row["current_ready_identity_source"] is None
     assert row["canonical_ready"] is False
     assert row["current_plan_available"] is True  # Existing context projection stays unchanged.
+
+
+def test_p3_additive_identity_projection_schema_versioned():
+    assert SCHEMA_VERSION == "1.2.1"
