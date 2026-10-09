@@ -15,7 +15,8 @@ Date: 2026-10-09 WIB.
 4. No change to `ENTRY NOW` authority, market quote freshness, action filter, Strategy/Profile, or Candidate Detail. Those remain P3 and are NOT claimed complete.
 
 ## Gate, test, rollback
-- P2 is stacked source-only behind unaccepted P1. Browser/visual tests pending. P2 dynamic tests must pass on exact checkout; P0/P1 acceptance remains independent and mandatory.
+- P2 is stacked source-only behind unaccepted P1. Browser/visual tests pending; P0/P1 acceptance remains independent and mandatory.
+- QA exact checkout `4ec0463d1314e48080529d878b430f8ea763e947`: Python compile PASS; Node syntax PASS; **51/51 parameterless deterministic tests PASS** across seven relevant test files (including P2 negative Lane identity/authority tests). No full pytest or browser visual acceptance; production unchanged.
 - No source deployed, no restart. Rollback = close/drop P2 branch without impact to P1 or production.
 - READY/PAPER/Telegram/BE/LIVE mutations = NO.
 - NEXT = P1 visual acceptance; P2 deterministic negative suite & source QA; P3 exact READY+price freshness after P2 acceptance.
