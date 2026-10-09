@@ -113,8 +113,17 @@ def test_ui7_copy_detail_is_human_readable_plain_text_not_json():
     assert "Cache Identity:" not in block
     assert "NOT ACTIVE / NO CURRENT PLAN GEOMETRY" in block
     assert "Detection / ranking ≠ BUY / READY / execution" in block
-    assert "const text = candidateHumanReadableDetailText(state.selected);" in js
-    assert "copyText(text);" in js
+    # V4 retains six-section human-readable semantics, but the actual Copy
+    # action now belongs to /candidate rather than the retired inline control.
+    workspace = _read("spot_v4_web/static/candidate-workspace.js")
+    html = _read("spot_v4_web/static/candidate.html")
+    assert 'id="copyCandidateDetailBtn"' in html
+    assert "function candidateWorkspaceCopyText(payload, nowMs=Date.now())" in workspace
+    assert '"BOTTRADE SPOT — CANDIDATE DETAIL"' in workspace
+    assert 'lines.join("\\n")' in workspace
+    assert "ENTRY NOW: NOT AUTHORIZED" in workspace
+    assert "NO CURRENT PLAN GEOMETRY" in workspace
+    assert "copyCandidateWorkspaceDetail()" in workspace
 
 
 def test_ui7_deep_detail_separates_detection_structure_targets_without_identity_panel():
