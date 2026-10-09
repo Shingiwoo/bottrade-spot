@@ -77,8 +77,18 @@ def test_p3_board_does_not_claim_unverified_ready_is_entry():
     assert "row.action?.filter !== \"ENTRY\" ? \"VERIFY CURRENT PLAN\"" in js
     assert 'if (row.kind === "READY") return row.action?.reason' in js
     assert 'if (row.kind === "READY") return row.action?.next' in js
-    assert 'const quotes = [...(movers.gainers || []), ...(movers.losers || [])]' in js
+    assert 'Array.isArray(movers.gainers) ? movers.gainers : []' in js
+    assert 'Array.isArray(movers.losers) ? movers.losers : []' in js
     assert "plan.entry_zone_low" in js and "plan.entry_zone_high" in js
     assert 'entryNow: verdict.filter === "ENTRY" ? "YES · CURRENT PLAN" : "NO · VERIFY CURRENT PRICE / PLAN"' in js
     assert 'const verdict = decisionActionForReady(plan, state.payload || {});' in js
     assert 'if (verdict.filter !== "ENTRY") return [' in js
+
+
+def test_p3_skip_filter_keeps_existing_invalid_extended_reasons():
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    js = JS.read_text(encoding="utf-8")
+    assert 'data-decision-action="SKIP"' in html
+    assert '{status:"INVALID",filter:"SKIP",className:"invalid"}' in js
+    assert '{status:"EXTENDED",filter:"SKIP",className:"extended"}' in js
+    assert 'return skip("ENTRY INVALIDATED OR TP1 CONSUMED"' in js
