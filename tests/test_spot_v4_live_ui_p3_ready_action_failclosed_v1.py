@@ -154,3 +154,35 @@ def test_p3_near_why_next_use_only_verified_reconciliation():
     assert "decisionActionForCandidate(row.candidate,renderMode,currentGeneration)" in js
     assert 'row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.why?.text' in js
     assert 'row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.next?.text' in js
+
+
+def test_p3_detail_copy_never_exposes_unverified_ready_plan_numbers():
+    js = JS.read_text(encoding="utf-8")
+    assert 'function detailPlanEvidenceSafe(plan, payload=state.payload || {})' in js
+    assert 'return decisionActionForReady(plan, payload).filter === "ENTRY"' in js
+    assert 'function detailSignalPlanHtml(plan) {\n  if (!detailPlanEvidenceSafe(plan)) return "";' in js
+    assert 'function detailRiskHtml(c, plan) {\n  if (!detailPlanEvidenceSafe(plan) || !planHasValidGeometry(plan)) return "";' in js
+    assert 'if (detailPlanEvidenceSafe(plan)) {\n    const targets' in js
+    assert 'if (detailPlanEvidenceSafe(plan) && planHasValidGeometry(plan)) {' in js
+    block = "function detailPlanEvidenceSafe(plan, payload=state.payload || {})" + js.split(
+        "function detailPlanEvidenceSafe(plan, payload=state.payload || {})",1
+    )[1].split("function detailExpectedMoveText(",1)[0]
+    script = """
+const state={payload:{}};
+const currentRealPlan=p=>Boolean(p&&["READY","OPEN"].includes(p.position_state)&&p.signal_id);
+const decisionActionForReady=(p,payload)=>({filter:payload.quoteValid?"ENTRY":"WAIT"});
+""" + block + """
+const ready={signal_id:"BSP-test",position_state:"READY"};
+const open={signal_id:"BSP-open",position_state:"OPEN"};
+console.log(JSON.stringify({
+ missing:detailPlanEvidenceSafe(null),
+ unverified:detailPlanEvidenceSafe(ready,{quoteValid:false}),
+ verified_fixture:detailPlanEvidenceSafe(ready,{quoteValid:true}),
+ open_position:detailPlanEvidenceSafe(open,{quoteValid:false}),
+ archived:detailPlanEvidenceSafe({...ready,position_state:"CLOSED"},{quoteValid:true})
+}));
+"""
+    proc = subprocess.run(["node","-e",script], cwd=ROOT, capture_output=True, text=True, check=True)
+    data = json.loads(proc.stdout)
+    assert data == {"missing":False,"unverified":False,"verified_fixture":True,
+                    "open_position":True,"archived":False}
