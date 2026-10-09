@@ -5684,15 +5684,22 @@ function candidateWorkspaceUrl(selection) {
   if (!symbol) return null;
   const params = new URLSearchParams({ symbol });
   if (selection?.source) params.set("source", String(selection.source));
-  const opportunityId = selection?.opportunity_id || selection?.opportunityId || selection?.identity?.opportunity_id;
-  if (opportunityId) params.set("opportunity_id", String(opportunityId));
+  const identity = selection?.selectionIdentity || selection?.identity || {};
+  const values = {
+    opportunity_id: selection?.opportunity_id || selection?.opportunityId || identity.opportunity_id || identity.opportunityId,
+    generation_id: selection?.generation_id || selection?.generationId || identity.generation_id || identity.generationId,
+    signal_id: selection?.signal_id || selection?.signalId || identity.signal_id || identity.signalId,
+    plan_hash: selection?.plan_hash || selection?.planHash || identity.plan_hash || identity.planHash,
+  };
+  for (const [key,value] of Object.entries(values)) {
+    if (value) params.set(key, String(value));
+  }
   return "/candidate?" + params.toString();
 }
 
 function openCandidateWorkspace(row, source) {
   const symbol = String(row?.symbol || row?.identity?.symbol || "").toUpperCase();
-  const opportunityId = row?.opportunity_id || row?.identity?.opportunity_id || "";
-  const href = candidateWorkspaceUrl({ symbol, source, opportunity_id: opportunityId });
+  const href = candidateWorkspaceUrl({ ...(row || {}), symbol, source });
   if (!href) return;
   window.location.assign(href);
 }
