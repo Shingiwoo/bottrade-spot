@@ -2037,8 +2037,9 @@ function decisionActionForReady(plan, payload, nowMs=Date.now()) {
 
   // Require the current reconciliation owner to independently agree on the
   // same symbol, generation, signal ID and immutable plan hash.
-  const owners = (payload?.candidate_reconciliation?.rows || [])
-    .filter(r => r?.symbol === plan.symbol && r?.canonical_ready === true);
+  const reconciled = Array.isArray(payload?.candidate_reconciliation?.rows)
+    ? payload.candidate_reconciliation.rows : [];
+  const owners = reconciled.filter(r => r?.symbol === plan.symbol && r?.canonical_ready === true);
   const owner = owners.length === 1 ? owners[0] : null;
   if (!owner || owner.opportunity_id !== plan.opportunity_id || owner.generation_id !== plan.generation_id
       || owner.signal_id !== plan.signal_id || owner.plan_hash !== plan.plan_hash
@@ -2055,8 +2056,10 @@ function decisionActionForReady(plan, payload, nowMs=Date.now()) {
   // Observational mover price is not sufficient without a timestamp and
   // exact symbol; never use PAPER fill/PnL or future high as a live quote.
   const movers = payload?.market_movers || {};
-  const quotes = [...(movers.gainers || []), ...(movers.losers || [])]
-    .filter(r => r?.symbol === plan.symbol && Number.isFinite(Number(r.price)) && Number(r.price) > 0)
+  const quotes = [
+    ...(Array.isArray(movers.gainers) ? movers.gainers : []),
+    ...(Array.isArray(movers.losers) ? movers.losers : [])
+  ].filter(r => r?.symbol === plan.symbol && Number.isFinite(Number(r.price)) && Number(r.price) > 0)
     .map(r => Number(r.price));
   if (!fresh(movers.captured_at_utc, 120000) || !quotes.length
       || !quotes.every(price => price === quotes[0]))
