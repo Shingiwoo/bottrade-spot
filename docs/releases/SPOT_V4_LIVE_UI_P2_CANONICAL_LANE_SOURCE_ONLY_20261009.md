@@ -20,3 +20,11 @@ Date: 2026-10-09 WIB.
 - No source deployed, no restart. Rollback = close/drop P2 branch without impact to P1 or production.
 - READY/PAPER/Telegram/BE/LIVE mutations = NO.
 - NEXT = P1 visual acceptance; P2 deterministic negative suite & source QA; P3 exact READY+price freshness after P2 acceptance.
+
+## Follow-up verification — 2026-10-09 (separate read-only QA snapshot)
+- Current source reconciliation replay at QA: 72 Unified opportunities, 72 canonical contexts, 72 reconciled rows, 4 **exact** verified FAST lanes (CGPT, CRV, MIRA, PROM). None were inferred from horizon and zero untrusted source flags. This is a different cycle from earlier 73/7 and not a conversion rate.
+- Existing production `/api/v3/live-root` snapshot: 83 reconciliation rows, 10 Rotation candidates, 20 early evidence candidates, 0 READY. Before P2, board only rendered Rotation and early; therefore valid current BS WAIT Lane rows outside Top-10 could be absent.
+- Repair: project **only** exact canonical WAIT rows absent from current board, keyed by opportunity+generation, while refusing colliding symbol records, active OPEN and historical/old READY. They appear as `WAIT` with existing BS Why/Next, without fabricated entry/SL/TP or executable action. Candidate click links to existing Workspace with exact opportunity ID.
+- Test added for out-of-Rotation canonical WAIT, empty Lane, historical READY exclusion and zero synthetic ENTRY.
+- Regression at `c7dd3f08a0f3ab6fd5158e3c8249c297e9cfec31`: Python compile PASS; Node syntax PASS; **52/52 parameterless deterministic tests PASS**, seven suites. This is *not* a full pytest run and not browser visual acceptance.
+- Browser 1440/1200/768/390 still `VISUAL_NOT_RUN` (no installed headless browser on control-plane host). No staging or deploy; P1 and P2 remain Draft.
