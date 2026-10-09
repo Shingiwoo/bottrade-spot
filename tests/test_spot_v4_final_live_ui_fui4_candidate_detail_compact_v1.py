@@ -82,7 +82,7 @@ def test_fui4_current_real_plan_is_distinct_from_valid_geometry():
 def test_fui4_signal_plan_requires_real_current_plan_and_omits_missing_fields():
     _, js, _ = _assets()
     block = _between(js, "function detailSignalPlanHtml(plan) {", "function detailRiskHtml(c, plan)")
-    assert 'if (!currentRealPlan(plan)) return "";' in block
+    assert 'if (!detailPlanEvidenceSafe(plan)) return "";' in block
     assert "detailKvRows(rows)" in block
     assert '["Fill", Number.isFinite(fill) && fill > 0 ? fmtPrice(fill) : null]' in block
     assert '["Strategy", plan.strategy_id || null]' in block
@@ -94,13 +94,14 @@ const canonicalLane=p=>String(p.lane||"");
 const fmtPrice=v=>String(v);
 const fmtPct=v=>String(v);
 const localTime=v=>String(v);
+const detailPlanEvidenceSafe=p=>Boolean(p&&p.position_state==="READY"&&p.verified===true);
 """ + "function currentRealPlan(plan) {" + _between(js, "function currentRealPlan(plan) {", "function currentRealPlanForSymbol") + \
         "function detailKvRows(rows) {" + _between(js, "function detailKvRows(rows) {", "function detailAntiChaseText") + \
         "function detailSignalPlanHtml(plan) {" + block
 
     script = helpers + r"""
 const wait={position_state:"WAIT",signal_id:"S",entry_reference:1,invalid_below:.9,targets:[{price:1.1,return_pct:10}]};
-const ready={position_state:"READY",signal_id:"S",lane:"FAST",entry_reference:1,fill_price:null,invalid_below:.9,targets:[{label:"TP1",price:1.04,return_pct:4},{label:"TP2",price:1.08,return_pct:8}],observed_at:"now"};
+const ready={position_state:"READY",verified:true,signal_id:"S",lane:"FAST",entry_reference:1,fill_price:null,invalid_below:.9,targets:[{label:"TP1",price:1.04,return_pct:4},{label:"TP2",price:1.08,return_pct:8}],observed_at:"now"};
 console.log(JSON.stringify({wait:detailSignalPlanHtml(wait),ready:detailSignalPlanHtml(ready)}));
 """
     result = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
@@ -119,7 +120,7 @@ console.log(JSON.stringify({wait:detailSignalPlanHtml(wait),ready:detailSignalPl
 def test_fui4_risk_section_requires_real_plan_plus_valid_geometry():
     _, js, _ = _assets()
     block = _between(js, "function detailRiskHtml(c, plan) {", "function currentDeepDetail(symbol)")
-    assert 'if (!currentRealPlan(plan) || !planHasValidGeometry(plan)) return "";' in block
+    assert 'if (!detailPlanEvidenceSafe(plan) || !planHasValidGeometry(plan)) return "";' in block
     assert "Math.abs(entry - invalid) / entry * 100" in block
     assert "TP1 Edge" in block
 
@@ -148,6 +149,7 @@ const fmtPrice=v=>String(v);
 const fmtPct=v=>String(v);
 const fmtNum=v=>String(v);
 const localTime=v=>String(v);
+const detailPlanEvidenceSafe=p=>Boolean(p&&p.position_state==="READY"&&p.verified===true);
 """ + current + geometry + kv + plan_html + risk_html + r"""
 const fake={position_state:"WAIT",signal_id:"S",entry_reference:1,invalid_below:.9,targets:[{price:1.1,return_pct:10}],highest_tp_hit:0,target_count:1,mfe_pct:0,mae_pct:0};
 console.log(JSON.stringify({p:detailSignalPlanHtml(fake),r:detailRiskHtml(null,fake)}));
