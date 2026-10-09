@@ -26,7 +26,7 @@ def test_p1_reuses_one_board_between_primary_and_movers():
     assert html.index('class="panel comparison-panel trade-decision-panel"') < html.index('class="panel mover-panel"')
     assert html.index('class="panel mover-panel"') < html.index('class="panel comparison-panel rotation-source-panel"')
     assert html.index('class="panel comparison-panel rotation-source-panel"') < html.index('<h2>Open PAPER Positions</h2>')
-    ids = re.findall(r'\\bid="([^"]+)"', html)
+    ids = re.findall(r'\bid="([^"]+)"', html)
     assert len(ids) == len(set(ids)), "Duplicated operator element IDs"
     for selector in (
         "btcRefPrice", "usdtRef", "marketFreshnessCompact", "bsFreshnessCompact", "activeCount",
