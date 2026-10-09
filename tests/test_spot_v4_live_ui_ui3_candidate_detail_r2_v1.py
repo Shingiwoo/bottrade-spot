@@ -35,8 +35,8 @@ def test_ui3_signal_and_risk_sections_require_current_real_plan_and_geometry():
     _, js, _ = _assets()
     assert "function currentRealPlan(plan)" in js
     assert "function planHasValidGeometry(plan)" in js
-    assert 'if (!currentRealPlan(plan)) return "";' in js
-    assert 'if (!currentRealPlan(plan) || !planHasValidGeometry(plan)) return "";' in js
+    assert 'if (!detailPlanEvidenceSafe(plan)) return "";' in js
+    assert 'if (!detailPlanEvidenceSafe(plan) || !planHasValidGeometry(plan)) return "";' in js
     assert "currentRealPlanForSymbol(symbol)" in js
     assert "entry_reference" in js
     assert "invalid_below" in js
