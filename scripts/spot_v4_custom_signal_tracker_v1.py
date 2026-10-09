@@ -30,6 +30,13 @@ CUSTOM_MAX_HOLD_HOURS = 72.0
 CUSTOM_TIMEOUT_TERMINALS = {"TIMEOUT_AFTER_TP", "MAX_HOLD_REACHED"}
 TELEGRAM_PRESENTATION_MODEL = "SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_SEMANTICS_V2"
 TF_MAP = {"5M":"5m","15M":"15m","30M":"30m","1H":"1h","4H":"4h","1D":"1d"}
+CUSTOM_PLAN_V2_SCHEMA = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V2"
+CUSTOM_PLAN_V2_LANES = {"FAST":"5M","MEDIUM":"15M","SWING":"1H"}
+CUSTOM_PLAN_V2_STAGES = {
+    "FRESH":"FIRST_IGNITION",
+    "CONTINUATION":"SHALLOW_ACCEPTANCE",
+    "SECOND_LEG":"REACCELERATION",
+}
 
 
 def _utc(value: datetime | None = None) -> datetime:
@@ -617,6 +624,59 @@ def _condition(
     return False, False, "UNSUPPORTED_CONDITION"
 
 
+def _v2_plan_reject_reason(plan: Mapping[str, Any]) -> str | None:
+    """Fail closed on V2 lane/stage mismatch, independent of UI validation.
+
+    The underlying CUSTOM_PLAN V1 price/closed candle/pivot primitives remain
+    unchanged. V2 is not a historical sequence detector or permission to BUY.
+    """
+    if str(plan.get("schema") or "") != CUSTOM_PLAN_V2_SCHEMA:
+        return None
+    lane = str(plan.get("trading_lane") or "").upper()
+    stage = str(plan.get("movement_stage") or "").upper()
+    mode = str(plan.get("entry_mode") or "").upper()
+    timeframe = CUSTOM_PLAN_V2_LANES.get(lane)
+    if timeframe is None:
+        return "TRADING_LANE_INVALID"
+    if stage == "CHASE":
+        return "CHASE_IS_SKIP_NOT_ENTRY"
+    if CUSTOM_PLAN_V2_STAGES.get(stage) != mode:
+        return "ENTRY_MODE_STAGE_MISMATCH"
+    if str(plan.get("timeframe") or "").upper() != timeframe:
+        return "TRADING_LANE_TRIGGER_TIMEFRAME_MISMATCH"
+    side = str(plan.get("side") or "").upper()
+    if side not in {"LONG","SHORT"}:
+        return "SIDE_INVALID"
+    entry = plan.get("entry") or {}
+    if not isinstance(entry, Mapping):
+        return "ENTRY_ZONE_INVALID"
+    try:
+        low, high = float(entry["low"]), float(entry["high"])
+    except (KeyError, TypeError, ValueError):
+        return "ENTRY_ZONE_INVALID"
+    if not (0 < low < high):
+        return "ENTRY_ZONE_INVALID"
+    wrapper = plan.get("conditions") or {}
+    conditions = wrapper.get("all") if isinstance(wrapper, Mapping) else None
+    if not isinstance(conditions, list) or not all(isinstance(c, Mapping) for c in conditions):
+        return "CONDITIONS_INVALID"
+    if sum(str(c.get("type") or "") == "PRICE_IN_ZONE" for c in conditions) != 1:
+        return "PRICE_IN_ZONE_REQUIRED_EXACTLY_ONCE"
+    close_type = "CANDLE_CLOSE_ABOVE" if side == "LONG" else "CANDLE_CLOSE_BELOW"
+    pivots = {"HL_CONFIRMED","HH_CONFIRMED"} if side == "LONG" else {"LH_CONFIRMED","LL_CONFIRMED"}
+    close_conditions = [c for c in conditions if c.get("type") == close_type and str(c.get("timeframe") or "").upper() == timeframe]
+    if not close_conditions:
+        return "V2_LANE_CLOSE_TRIGGER_REQUIRED"
+    if not any(c.get("type") in pivots and str(c.get("timeframe") or "").upper() == timeframe for c in conditions):
+        return "V2_LANE_STRUCTURE_REQUIRED"
+    try:
+        if any(float(c["price"]) > high if side == "LONG" else float(c["price"]) < low for c in close_conditions):
+            return "V2_TRIGGER_OUTSIDE_ZONE"
+    except (KeyError, TypeError, ValueError):
+        return "V2_TRIGGER_PRICE_INVALID"
+    return None
+
+
 def _evaluate_pretrigger(
     record: dict[str, Any],
     snapshot: Mapping[str, Any],
@@ -685,6 +745,11 @@ def _evaluate_pretrigger(
             return False, details, "BLOCKER_CHANGED_NOT_REQUALIFIED"
         return True, details, "BLOCKER_CLEARED"
     plan = record.get("custom_plan") or {}
+    if not isinstance(plan, Mapping):
+        return False, [], "CUSTOM_PLAN_INVALID"
+    rejection = _v2_plan_reject_reason(plan)
+    if rejection:
+        return False, [], rejection
     details = []
     for condition in (plan.get("conditions") or {}).get("all") or []:
         ok, value, note = _condition(condition, record, snapshot, chart_cache, now=now)
