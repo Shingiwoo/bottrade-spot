@@ -69,3 +69,10 @@ Do not merge or deploy out of order. Run P1 → P2 → P3 staged acceptance, exa
 ### Binance Spot source verification and remaining blockers
 - Official Binance Spot REST general documentation checked `https://developers.binance.com/en/docs/products/spot/rest-api` (general REST API, modified 2026-06-26) and Spot WebSocket spec `<symbol>@bookTicker` (best bid/ask price and qty, update ID). Current Web mover stream uses observational price rather than verified executable ask/qty. Design of any live executable market quote feed must be separately accepted for resource/latency/provenance/freshness; not smuggled into this UI patch.
 - **P3 status: SOURCE_ONLY / PARTIAL_PASS / PENDING_ACCEPTANCE**. Real current READY positive acceptance still NATURAL_READY_NOT_OBSERVED, current executable quote gate blocked, broad full pytest and full operator Add/Edit/Stop/UI accessibility E2E pending. Parent P1/P2 PRs still Draft; no merge or deploy.
+
+### Provenance hardening addendum — 2026-10-09T05:10Z
+Code inspection found `candidate_reconciliation.py` also accepts `generation_id` from external Early Evidence (`current_generation_id`) and same-opportunity recent historical signals, besides the current canonical BS context. Requiring a non-null reconciliation `generation_id` and `CURRENT_CANONICAL_PLAN` membership alone was **insufficient to prove generation origin**.
+
+The new P3 NEAR verifier now additionally **requires `canonical_lane_source == CURRENT_BS_EXACT_GENERATION` and exact FAST/MEDIUM/SWING lane**, projected by P2 only after active canonical authority and exact matching generation. Legacy horizon and early/historical generation provenance cannot promote NEAR. Test fixtures now include early-only generation and legacy horizon rejection.
+
+Focused pytest rerun at SHA `8f184cf8f7690fd8d6641cd4e7fb29663c1a1397`: **59/59 PASS**; Python compile, Node syntax, and Git diff check PASS. Still source-only. No real accepted current NEAR/READY naturally evidenced in browser smoke.
