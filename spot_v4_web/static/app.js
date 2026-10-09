@@ -2846,10 +2846,11 @@ function detailActionability(c, plan) {
   }
 
   if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    const verdict = decisionActionForReady(plan, state.payload || {});
     return {
-      entryNow: "YES · CURRENT PLAN",
+      entryNow: verdict.filter === "ENTRY" ? "YES · CURRENT PLAN" : "NO · VERIFY CURRENT PRICE / PLAN",
       status: statusLabel(plan.ui_status || plan.lifecycle_state || "READY"),
-      reason: "Current canonical READY plan memiliki geometry valid; keputusan entry tetap manual."
+      reason: verdict.reason || "Current plan actionability not verified."
     };
   }
 
@@ -2882,6 +2883,10 @@ function detailNextConditions(c, plan) {
   }
 
   if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    const verdict = decisionActionForReady(plan, state.payload || {});
+    if (verdict.filter !== "ENTRY") return [
+      verdict.next || "Verify current canonical plan", "No actionable entry until fresh quote and exact plan parity"
+    ];
     return [
       `Current canonical entry reference ${fmtPrice(plan.entry_reference)}`,
       `Invalidation ${fmtPrice(plan.invalid_below)}`,
