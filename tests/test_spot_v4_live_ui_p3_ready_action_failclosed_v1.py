@@ -116,6 +116,7 @@ const c={symbol:"TOKENUSDT",opportunity_id:"UO-exact",root:{
  status:"WAIT_RETEST",code:"STRUCTURAL_RETEST_REQUIRED",blocker_class:"ACCEPTED"
 },rs_24h_vs_btc_pct:2};
 const owner={symbol:"TOKENUSDT",opportunity_id:"UO-exact",generation_id:"UG-current",
+ canonical_lane_source:"CURRENT_BS_EXACT_GENERATION",canonical_lane:"FAST",
  identity_quality:"EXACT_OPPORTUNITY",source_membership:["CURRENT_CANONICAL_PLAN"],
  current_disposition:"NEAR_ENTRY",canonical_ready:false,current_plan_available:false,
  operational_explanation:{blocker:{code:"WAIT_RETEST",specific:true}},
@@ -132,6 +133,8 @@ const statuses={
  ambiguous_generation:get(c,{...p,candidate_reconciliation:{rows:[owner,owner]}}),
  symbol_only:get(c,{...p,candidate_reconciliation:{rows:[{...owner,identity_quality:"SYMBOL_ONLY"}]}}),
  research_only:get({...c,root:{...c.root,blocker_class:"RESEARCH"}}),
+ early_generation_only:get(c,{...p,candidate_reconciliation:{rows:[{...owner,canonical_lane_source:null}]}}),
+ legacy_horizon_only:get(c,{...p,candidate_reconciliation:{rows:[{...owner,canonical_lane:null}]}}),
  owner_only_historical:get(c,{...p,candidate_reconciliation:{rows:[{...owner,current_disposition:"HISTORY_ONLY"}]}}),
  already_ready:get(c,{...p,candidate_reconciliation:{rows:[{...owner,canonical_ready:true}]}}),
  no_specific_trigger:get(c,{...p,candidate_reconciliation:{rows:[{...owner,operational_explanation:{blocker:{code:"WAIT_GEOMETRY",specific:false}}}]}}),
