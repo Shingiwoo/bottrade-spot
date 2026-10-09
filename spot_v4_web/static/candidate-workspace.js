@@ -2070,8 +2070,19 @@ function renderWorkspace(payload, source) {
   renderError("");
 }
 
-function workspaceSelectionIdentityMatches(payload, expected) {
+function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now()) {
+  // Standalone symbol browsing remains observational. Explicit Board-origin
+  // identity requires a fresh source at both the root and detail level.
   if (!expected || !Object.values(expected).some(Boolean)) return true;
+  const fresh = timestamp => {
+    const received = Date.parse(String(timestamp || ""));
+    return Number.isFinite(received)
+      && received <= nowMs + 60000
+      && nowMs - received <= 300000;
+  };
+  if (!fresh(payload?.source_evaluated_at)
+      || !fresh(payload?.bs?.source_evaluated_at)
+      || !fresh(payload?.candidate_detail?.source_evaluated_at)) return false;
   const current = payload?.candidate_detail?.identity || {};
   for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
     if (expected[key] && String(current[key] || "") !== String(expected[key])) return false;
@@ -2121,7 +2132,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
       workspaceState.source = source;
       $("candidateSearchInput").value = normalized;
       $("workspaceTitle").textContent = normalized + " · Candidate Workspace";
-      $("workspaceSubtitle").textContent = "Selected opportunity/generation no longer matches current BS.";
+      $("workspaceSubtitle").textContent = "Selected opportunity/generation is stale or does not match current BS.";
       $("cwSymbol").textContent = normalized;
       $("cwProvenance").textContent = "SELECTION STALE · EXACT IDENTITY MISMATCH";
       $("cwSource").textContent = "source " + source;
@@ -2130,9 +2141,9 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
       $("cwCurrentPlan").textContent = "NOT VERIFIED";
       $("openCandidateDetailBtn").disabled = true;
       $("armAlertBtn").disabled = true;
-      $("workspaceDetail").textContent = "Current BS identity differs from the selected plan; search again to inspect the latest opportunity.";
+      $("workspaceDetail").textContent = "Current BS identity or freshness does not verify the selected plan; search again for current evidence.";
       resetAllCharts("Charts blocked · selected generation changed.");
-      renderError("SELECTED BS PLAN STALE · opportunity/generation/plan identity mismatch. Search again for current data.");
+      renderError("SELECTED BS PLAN STALE · identity mismatch or old/missing BS snapshot. Search again for current data.");
       return;
     }
     renderWorkspace(payload, source);
