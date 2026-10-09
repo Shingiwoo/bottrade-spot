@@ -94,7 +94,7 @@ def test_fui2b_rotation_is_open_context_only_and_no_auto_rotate():
     assert 'modes:["ROTATION"]' in block
     assert "decisionRotationAnchor(payload)" in block
     assert '"compare vs "' in block
-    assert '"manual verification of canonical plan; no automatic order"' in block
+    assert '"verify a fresh Binance Spot best ask and available quantity before entry"' in block
 
 
 def test_fui2b_ready_detail_is_current_plan_and_stale_ready_selection_fails_closed():
