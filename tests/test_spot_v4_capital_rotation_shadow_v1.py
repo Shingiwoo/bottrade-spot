@@ -317,3 +317,32 @@ def test_d3_candidate_exports_hyper_armed_evidence_gate_contract():
     assert gate["min_ignition_evidence_coverage"] == 0.60
     assert gate["live_rs_required"] is True
     assert row["state_before_evidence_gate"] is not None
+
+
+def test_ui_evidence_quality_reports_missing_live_gates_without_promoting():
+    live = _live()
+    row = live["rows"]["AAAUSDT"]
+    row["live_rs_score"] = None
+    row["immediate_buy_flow_score"] = None
+    row["oi_impulse_score"] = None
+    row["structure_trigger_score"] = None
+
+    snapshot = build_shadow_snapshot(
+        memory_snapshot=_memory(),
+        sector_map=_sector(),
+        live_context=live,
+        evaluated_at=NOW,
+    )
+    files = project_ui_files(snapshot)
+    quality = files["summary.json"]["evidence_quality"]
+
+    assert quality["candidate_count"] == 1
+    assert quality["ignition_coverage_below_60pct_count"] == 1
+    assert quality["ignition_coverage_unavailable_count"] == 0
+    assert quality["missing_critical_component_counts"]["LIVE_RS_MISSING"] == 1
+    assert quality["missing_critical_component_counts"]["IMMEDIATE_BUY_FLOW_MISSING"] == 1
+    assert quality["missing_critical_component_counts"]["OI_IMPULSE_MISSING"] == 1
+    assert quality["missing_critical_component_counts"]["STRUCTURE_TRIGGER_MISSING"] == 1
+    assert quality["no_downstream_decision_count"] == 1
+    assert quality["scope"] == "OBSERVATIONAL_DISCOVERY_ONLY"
+    assert files["summary.json"]["authority"]["decision_authority"] == "NONE"
