@@ -2082,9 +2082,11 @@ function decisionActionForReady(plan, payload, nowMs=Date.now()) {
     return wait("ENTRY ZONE NOT VERIFIED", "verify frozen canonical entry zone");
   if (price < zoneLow || price > zoneHigh)
     return wait("PRICE OUTSIDE ENTRY ZONE", "wait price inside frozen entry zone");
-  return {status:"ENTRY NOW",filter:"ENTRY",className:"entry-now",
-    reason:"CURRENT BS ✓ · EXACT PLAN ✓ · FRESH QUOTE ✓",
-    next:"manual verification of canonical plan; no automatic order"};
+  // The current mover stream exposes observational last price, not a
+  // validated Spot best ask/available quantity. Even perfect plan parity
+  // cannot authorize ENTRY NOW from this feed alone (P3 executable-quote gap).
+  return wait("EXECUTABLE BUY QUOTE NOT VERIFIED",
+    "verify a fresh Binance Spot best ask and available quantity before entry");
 }
 
 function decisionActionForOpen(plan) {
