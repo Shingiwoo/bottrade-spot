@@ -85,5 +85,5 @@ def test_fui1_does_not_change_backend_or_trading_authority():
 
 def test_fui1_assets_are_versioned_after_root_contract_change():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a40" in html
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.js?v=spot-live-ui-p3-20261009" in html
+    assert "/static/app.css?v=spot-live-ui-p3-20261009" in html
