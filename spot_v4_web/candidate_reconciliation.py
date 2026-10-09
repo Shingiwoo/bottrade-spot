@@ -621,6 +621,11 @@ def build_candidate_reconciliation(
     now = _utc(evaluated_at) or datetime.now(timezone.utc)
     rows: dict[tuple[str, str], dict] = {}
     by_symbol = _opportunity_rows(_as_list(unified_opportunities), rows)
+    active_opportunity_ids = {
+        str(raw.get("opportunity_id"))
+        for raw in _as_list(unified_opportunities)
+        if isinstance(raw, dict) and raw.get("opportunity_id")
+    }
 
     contexts = {
         str(raw.get("opportunity_id")): raw
@@ -648,6 +653,7 @@ def build_candidate_reconciliation(
         lane_authorized = (
             lane in {"FAST", "MEDIUM", "SWING"}
             and bool(source_generation)
+            and opportunity_id in active_opportunity_ids
             and str(row.get("opportunity_id") or "") == opportunity_id
             and row.get("symbol") == symbol
             and context.get("authority_mode") == "CANONICAL_ACTIVE"
