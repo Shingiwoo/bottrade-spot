@@ -363,3 +363,35 @@ Source PR #1060 stays DRAFT. Unverified executable Spot best ask, order size/dep
 - Both source-level Copy tests and Chromium evidence used 1440/390 GET-only staging; the code was unchanged by the subsequent asset query-version correction. No browser production cache interaction was performed. For P8, repeat all operator/browser cases after the final approved merge SHA.
 
 **Stop:** `P3-S09 PARTIAL_PASS SOURCE_ONLY`. No merge to main, deployment, restart, new quote producer, BS/PAPER/Telegram/BE/LIVE order mutation; 14 historic test blockers and natural READY/executable quote remain.
+
+
+## P3-S10 / P8 Cross-Page Source Identity — 2026-10-09 21:47–22:02 WIB
+
+**Authority:** Library `screener` Master Plan v1.1, P0–P3 V4 runbook and P4–P6 handoff. Reviewed existing release notes and canonical BS/PAPER/BE separation. `main=1b589bf4b06f613958e9875bc47627138b9cc4e6`; P1 #1057, P2 #1058 and P3 #1060 remain stacked **Draft**. VPS `control-plane` presentation at `1b589bf4...`, Web/Unified BS/PAPER active, GET live-root HTTP 200. SentinelX read-only inspection after one brief reconnect. Official Binance Spot REST market/depth/bookTicker docs inspected; no exchange call, quote producer, timer or data-collection change was necessary for UI-only source continuity.
+
+### Root cause and exact presentation contract
+
+On the existing V4 root, `openCandidateWorkspace` was already the correct navigation path for Market Movers, Sonar, Rotation Source and Rotation Review. However `candidateWorkspaceUrl` forwarded **any partial** `opportunity_id / generation_id / signal_id / plan_hash` supplied in a discovery row; the Workspace's `workspaceSelectionIdentityMatches` accepted **partial expected identity** (e.g. matching only `opportunity_id`). This is insufficient evidence for an immutable canonical plan.
+
+**Live read-only root sample:** 10 current Rotation candidates, each of the first five carried `symbol + opportunity_id` but not generation/signal/hash; natural current READY count **0**. That explains why a generic full-identity rule must **not** block ordinary discovery navigation.
+
+Changes in the **existing** `spot_v4_web/static/app.js` and `candidate-workspace.js`, no new subsystem:
+
+1. **Discovery-only sources** (`MARKET_GAINER`, `MARKET_LOSER`, `ROTATION_SOURCE`, `ROTATION_REVIEW`, `SONAR_*`, `PRIMARY4`, FOCUSED etc) now navigate to `/candidate` with **symbol and source only**, never attaching the partial/full row's non-authoritative immutable tuple. These remain observational: no automatic READY, entry/SL/TP authority, or invented generation.
+2. **Explicit plan sources** `READY_PENDING` and `OPEN_PAPER_POSITION` must carry all four immutable identity values; their URLs include `require_exact_identity=1`. If any value is absent, the strict marker remains but no partial plan tuple is sent. The Workspace rejects the request as `SELECTION STALE · FAIL CLOSED`, disables Detail and ARM and clears chart/copy context rather than silently downgrading to unqualified symbol browsing.
+3. `DECISION_*` routes preserve a complete four-field tuple for exact read-only source reconciliation; incomplete tuples become **observational symbol navigation**, not a false exact generation claim. They do **not** acquire READY or BE authority.
+4. `workspaceSelectionIdentityMatches` rejects every *partial* explicit expectation and checks current Workspace symbol plus exact four-field identity and root/BS/detail source freshness. The strict query flag survives URL canonicalization and initial page load. Manual symbol searches stay observational.
+5. Root URL symbol is validated as Unicode alphanumeric with USDT suffix and bounded length; invalid/blank symbols yield no navigation. No BE/telegram/API write was introduced.
+
+### Evidence and tests
+
+- **Exact tested source SHA `8fc9c7f3730987d05414e196fb704cfe8ac16b48`**: **196/196 focused integration tests PASS** (P1 V4, P2 canonical FAST/MEDIUM/SWING, P3 exact plan / READY guards, Focused Position, current Candidate Copy, Custom Plan V2, reconciliation); `node --check` both UI JS files, Python compile and `git diff --check origin/main...HEAD` PASS.
+- Added `tests/test_spot_v4_live_ui_p8_workspace_source_continuity_v1.py`: Node-evaluated navigation contracts for full READY/PAPER, incomplete READY, independent Rotation Review, Market Gainers/Losers, incomplete/complete Decision, focused symbol-only and malformed symbols; Workspace exact/partial/strict and selected-symbol negatives. Updated existing P3 exact identity test to reject partial identity and include the strict query flag.
+- Disposable Chromium browser **1440 and 390 px**, isolated P3 HTML/CSS/JS with production API root **GET-only**, Workspace GET fulfilled with deterministic observational fixture, **ALL POST/PATCH/PUT/DELETE HTTP 405**. On actual Rotation Source row `CYBERUSDT` carrying only `opportunity_id` in current root, click navigated to `/candidate?symbol=CYBERUSDT&source=ROTATION_SOURCE` (no partial immutable tuple), with valid observational symbol and no fake plan. Synthetic `READY_PENDING` with only opportunity ID created `require_exact_identity=1` and was rejected with `SELECTION STALE · FAIL CLOSED`, Detail/ARM disabled. A full synthetic tuple remained complete in the generated URL. Both viewports: **zero JS exceptions, no horizontal overflow**. Coin/synthetic IDs are QA evidence, not trading recommendations or a natural READY positive.
+- Only after browser evidence, migrated two **previously failing** retired inline-select assertions to current `openCandidateWorkspace` in `tests/test_spot_v4_final_live_ui_fui2a_one_screen_layout_v1.py` and `tests/test_spot_v4_live_ui_ui6_rotation_review_v1.py`; the real selection/identity behavior is now covered by positive/negative P8 tests and Chromium. No test removal or broad skip.
+- **Historical 102 FUI/UI suite on final tested SHA: 90 PASS / 12 FAIL**, down from 88/14. Test exit is **nonzero**. Outstanding failures: FUI1(2), FUI2A(1), FUI5(1), FUI7(3), UI1(2), UI3(1), UI7(2), primarily obsolete inline/Deep Detail and layout expectations; need behavior-level audits, **not blanket test rewriting**.
+- One preliminary remote QA bash syntax issue and one unit assertion omission of new strict URL marker were corrected; final full runs above PASS. Every disposable worktree/test dependency/localhost server was cleaned by traps.
+
+### Release decision / stop
+
+**`P3-S10 SOURCE_PASS / P8 HISTORICAL_12_FAIL / PROD_NOT_DEPLOYED`**. Production, BS, PAPER, BE, Telegram, scheduler and LIVE orders were not changed. Executable quote/size/depth and naturally observed canonical READY still block any `ENTRY NOW` positive. Next accepted unit of work: verify relocated Deep Detail/three-section interaction and desktop/mobile layout against final V4 design, then triage 12 remaining historical failures. Before P8 cutover, review stacked PR integration and use Git exact SHA with reversible deployment receipt.
