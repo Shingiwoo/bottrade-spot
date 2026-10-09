@@ -8,11 +8,13 @@ CLOSED = '2026-10-09T05:30:00Z'
 
 def ctsi(**overrides):
     x = {
+        # Spot closed-bar flow/RS values from Binance as of 12:30 WIB.
+        # Status/stage/risk/room-authority fields are synthetic for rule isolation.
         'symbol': 'CTSIUSDT', 'qualification_status': 'WAIT_RETEST',
         'candidate_stage': 'HEALTHY_CONTINUATION',
         'decision_snapshot': {'breakout_5m': True, 'reclaim_5m': False},
-        'relative_strength': {'rs_15m_vs_btc_pp': 2.7},
-        'flow': {'taker_buy_ratio_5m_3bar': 0.552, 'volume_ratio_5m': 2.15},
+        'relative_strength': {'rs_15m_vs_btc_pp': 8.296064},
+        'flow': {'taker_buy_ratio_5m_3bar': 0.575358, 'volume_ratio_5m': 6.048296},
         'btc_context': {'verdict': 'MIXED'},
         'support_resistance': {
             'inside_active_resistance': False, 'nearest_resistance_room_pct': 5.2,
@@ -99,6 +101,10 @@ class TimingAdvisoryTests(unittest.TestCase):
     def test_btc_fail_and_risk_block(self):
         self.assertEqual(self.call(ctsi(btc_context={'verdict': 'FAIL'}))['event'], 'WAIT_MARKET')
         self.assertEqual(self.call(ctsi(target_feasibility={'structural_risk_pct': 6.1, 'status': 'STRUCTURALLY_FEASIBLE'}))['event'], 'WAIT_RISK')
+
+    def test_no_invalidation_risk_data_never_recheck(self):
+        row = ctsi(target_feasibility={'status': 'STRUCTURALLY_FEASIBLE'})
+        self.assertEqual(self.call(row)['event'], 'WAIT_RISK')
 
     def test_idempotent_event_key(self):
         self.assertEqual(self.call()['event_id'], self.call()['event_id'])
