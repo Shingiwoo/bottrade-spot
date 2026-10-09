@@ -3492,7 +3492,7 @@ function candidateHumanReadableDetailText(selection) {
     copyDetailSection(lines, "05 SIGNAL / TRADE PLAN", planRows);
   }
 
-  if (currentRealPlan(plan) && planHasValidGeometry(plan)) {
+  if (detailPlanEvidenceSafe(plan) && planHasValidGeometry(plan)) {
     const entry = Number(plan.entry_reference);
     const invalid = Number(plan.invalid_below);
     const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
