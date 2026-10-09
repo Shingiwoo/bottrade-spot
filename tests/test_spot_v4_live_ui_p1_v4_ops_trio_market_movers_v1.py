@@ -50,7 +50,6 @@ def test_v4_unique_mover_within_three_panel_row_and_preserved_green_areas():
         "windowMacroState", "windowMacroEventRisk",
     )
     assert all(p.ids.count(k) == 1 for k in must)
-    assert html.index('class="custom-signal-panel"') if False else True
     assert (html.index('class="panel custom-signal-panel"')
             < html.index('class="panel focused-position-panel"')
             < html.index('class="panel mover-panel"')
