@@ -18,7 +18,7 @@ def test_root_and_workspace_share_current_global_css_version():
         assert "/static/app.css?v=10a41" not in html
     assert root.count(f"/static/app.js?v={VERSION}") == 1
     assert root.count("/static/app.js?v=") == 1
-    assert workspace.count("/static/candidate-workspace.js?v=p3-exact-identity-v2-20261009") == 1
+    assert workspace.count("/static/candidate-workspace.js?v=p3-copy-evidence-v4-20261009") == 1
 
 
 def test_asset_change_preserves_v4_markers_and_original_navigation():
