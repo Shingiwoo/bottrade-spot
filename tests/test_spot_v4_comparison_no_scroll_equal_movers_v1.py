@@ -13,7 +13,9 @@ def _block(text, start, end):
 
 def test_comparison_desktop_panels_are_auto_height_without_internal_scroll():
     css = _read("spot_v4_web/static/app.css")
-    panel = _block(css, ".comparison-panel {", "}")
+    # First occurrence only sets width; the second is the desktop auto-height
+    # contract. Later matching selectors are deliberately mobile overrides.
+    panel = css.split(".comparison-panel {", 2)[2].split("}", 1)[0]
     wrap = _block(css, ".comparison-table-wrap {", "}")
     assert "height:auto;" in panel
     assert "height:348px;" not in panel
@@ -63,4 +65,4 @@ def test_market_mover_both_sides_still_render_exact_top_10():
 
 def test_layout_fix_css_asset_is_versioned():
     html = _read("spot_v4_web/static/index.html")
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html

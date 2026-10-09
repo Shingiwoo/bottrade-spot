@@ -1,19 +1,16 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
+# The adapter has legitimate relative imports from spot_v4_web. Import it as
+# its real package instead of executing the file under an unrelated module name.
+from spot_v4_web import adapter as ADAPTER
+
 ROOT = Path(__file__).resolve().parents[1]
-ADAPTER_PATH = ROOT / "spot_v4_web/adapter.py"
-SPEC = importlib.util.spec_from_file_location("seb3_adapter_tested", ADAPTER_PATH)
-ADAPTER = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = ADAPTER
-SPEC.loader.exec_module(ADAPTER)
 
 NOW = datetime(2026, 10, 1, 12, 0, tzinfo=timezone.utc)
 NOW_ISO = "2026-10-01T12:00:00+00:00"
@@ -273,8 +270,13 @@ console.log(JSON.stringify({all,entry,near,watch,medium,fast}));
     data = json.loads(result.stdout)
 
     all_by_symbol = {row["symbol"]: row for row in data["all"]}
-    assert all_by_symbol["READYUSDT"]["status"] == "ENTRY NOW"
-    assert all_by_symbol["NEARUSDT"]["status"] == "NEAR ENTRY"
+    # A legacy READY row with no exact identity/executable quote is WAIT, never ENTRY NOW.
+    assert all_by_symbol["READYUSDT"]["status"] == "WAIT"
+    assert all_by_symbol["READYUSDT"]["filter"] == "WAIT"
+    # A visual retest candidate without exact current BS generation can WATCH,
+    # but cannot be promoted to NEAR as a substitute for canonical validation.
+    assert all_by_symbol["NEARUSDT"]["status"] == "WATCH"
+    assert all_by_symbol["NEARUSDT"]["filter"] == "WATCH"
 
     assert all_by_symbol["EXTUSDT"]["kind"] == "EARLY_EVIDENCE"
     assert all_by_symbol["EXTUSDT"]["status"] == "WATCH"
@@ -288,8 +290,9 @@ console.log(JSON.stringify({all,entry,near,watch,medium,fast}));
     assert "EXT↑" in all_by_symbol["MATCHUSDT"]["why"]
     assert "PERSIST✓" in all_by_symbol["MATCHUSDT"]["why"]
 
-    assert [row["symbol"] for row in data["entry"]] == ["READYUSDT"]
-    assert [row["symbol"] for row in data["near"]] == ["NEARUSDT"]
+    assert data["entry"] == []
+    assert all(row["status"] != "ENTRY NOW" for row in data["all"])
+    assert data["near"] == []
     assert all(row["kind"] != "EARLY_EVIDENCE" for row in data["near"])
     assert {"EXTUSDT", "SINGLEUSDT"}.issubset({row["symbol"] for row in data["watch"]})
     assert "EXTUSDT" not in {row["symbol"] for row in data["medium"]}
@@ -304,6 +307,6 @@ def test_seb3_early_only_rows_remain_attention_only_after_seb4_detail_click_supp
     assert '"WAIT CURRENT BS QUALIFICATION"' in block
     assert 'row.kind === "EARLY_EVIDENCE"' in block
     assert 'tr.classList.add("attention-only")' in block
-    assert 'selectExternalCandidate(row.earlyEvidence,"EARLY_EVIDENCE")' in block
+    assert 'openCandidateWorkspace(row.earlyEvidence,"EARLY_EVIDENCE")' in block
     assert 'row.kind === "CANDIDATE"' in block
-    assert "selectCandidate(row.candidate" in block
+    assert 'openCandidateWorkspace(row.candidate,"DECISION_" + row.renderMode)' in block
