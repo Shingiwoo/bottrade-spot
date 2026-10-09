@@ -646,6 +646,27 @@ const ALERT_TYPES = {
 };
 
 const CUSTOM_PLAN_SCHEMA = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1";
+const CUSTOM_PLAN_SCHEMA_V2 = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V2";
+const CUSTOM_PLAN_LANES = Object.freeze({
+  FAST:"5M",
+  MEDIUM:"15M",
+  SWING:"1H",
+});
+const CUSTOM_PLAN_LANE_EXPIRES_MAX = Object.freeze({
+  FAST:12,
+  MEDIUM:24,
+  SWING:168,
+});
+const CUSTOM_PLAN_STRUCTURE_TFS = Object.freeze({
+  FAST:["5M"],
+  MEDIUM:["5M","15M"],
+  SWING:["15M","1H"],
+});
+const CUSTOM_PLAN_PHASE_MODES = Object.freeze({
+  FRESH:"FIRST_IGNITION",
+  CONTINUATION:"SHALLOW_ACCEPTANCE",
+  SECOND_LEG:"REACCELERATION",
+});
 const CUSTOM_PLAN_MODEL = "SPOT_V4_BROWSER_LOCAL_ALERT2_V1";
 const CUSTOM_PLAN_TF = new Map([
   ["5M","5m"], ["15M","15m"], ["30M","30m"],
@@ -767,14 +788,32 @@ function validateCustomCondition(raw, planTimeframe) {
 }
 
 function validateCustomPlanObject(raw) {
+  if (!plainObject(raw)) return {ok:false,error:"PLAN_MUST_BE_OBJECT"};
+  const isV2 = raw.schema === CUSTOM_PLAN_SCHEMA_V2;
+  const baseFields = ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat","note"];
+  const v2Fields = ["trading_lane","movement_stage","entry_mode"];
   const topError = strictKeys(
     raw,
-    ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat","note"],
-    ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat"],
+    isV2 ? [...baseFields,...v2Fields] : baseFields,
+    isV2
+      ? ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat",...v2Fields]
+      : ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat"],
     "PLAN"
   );
   if (topError) return {ok:false,error:topError};
-  if (raw.schema !== CUSTOM_PLAN_SCHEMA) return {ok:false,error:"SCHEMA_MISMATCH"};
+  if (raw.schema !== CUSTOM_PLAN_SCHEMA && !isV2) return {ok:false,error:"SCHEMA_MISMATCH"};
+  const lane = isV2 ? String(raw.trading_lane || "").trim().toUpperCase() : null;
+  const movementStage = isV2 ? String(raw.movement_stage || "").trim().toUpperCase() : null;
+  const entryMode = isV2 ? String(raw.entry_mode || "").trim().toUpperCase() : null;
+  if (isV2) {
+    if (!Object.hasOwn(CUSTOM_PLAN_LANES,lane)) return {ok:false,error:"TRADING_LANE_INVALID"};
+    if (movementStage === "CHASE") return {ok:false,error:"CHASE_IS_SKIP_NOT_ENTRY"};
+    if (!Object.hasOwn(CUSTOM_PLAN_PHASE_MODES,movementStage)) return {ok:false,error:"MOVEMENT_STAGE_INVALID"};
+    if (entryMode !== CUSTOM_PLAN_PHASE_MODES[movementStage]) return {ok:false,error:"ENTRY_MODE_STAGE_MISMATCH"};
+    if (String(raw.timeframe || "").trim().toUpperCase() !== CUSTOM_PLAN_LANES[lane]) {
+      return {ok:false,error:"TRADING_LANE_TRIGGER_TIMEFRAME_MISMATCH"};
+    }
+  }
 
   const symbol = normalizeCandidateSymbol(raw.symbol);
   if (!symbol) return {ok:false,error:"SYMBOL_INVALID"};
@@ -841,8 +880,30 @@ function validateCustomPlanObject(raw) {
   }
   if (zoneConditionCount !== 1) return {ok:false,error:"PRICE_IN_ZONE_REQUIRED_EXACTLY_ONCE"};
 
+  // V2 uses the lane's execution timeframe and an evaluable, simultaneous
+  // price/closed-candle/structure conjunction. This does NOT imply a stored
+  // breakout -> pullback -> reclaim sequence; it remains an advisory alert.
+  if (isV2) {
+    const closeType = side === "LONG" ? "CANDLE_CLOSE_ABOVE" : "CANDLE_CLOSE_BELOW";
+    const structureTypes = side === "LONG"
+      ? new Set(["HL_CONFIRMED","HH_CONFIRMED"])
+      : new Set(["LH_CONFIRMED","LL_CONFIRMED"]);
+    const laneTf = CUSTOM_PLAN_LANES[lane];
+    const closeConditions = conditions.filter(c => c.type === closeType && c.timeframe === laneTf);
+    if (!closeConditions.length) return {ok:false,error:"V2_LANE_CLOSE_TRIGGER_REQUIRED"};
+    const refinementTfs = CUSTOM_PLAN_STRUCTURE_TFS[lane];
+    if (!conditions.some(c => structureTypes.has(c.type) && refinementTfs.includes(c.timeframe))) {
+      return {ok:false,error:"V2_LANE_STRUCTURE_REQUIRED"};
+    }
+    // Otherwise PRICE_IN_ZONE and the candle-close test may never overlap.
+    if (closeConditions.some(c => side === "LONG" ? c.price > high : c.price < low)) {
+      return {ok:false,error:"V2_TRIGGER_OUTSIDE_ZONE"};
+    }
+  }
+
   const expiresHours = Number(raw.expires_in_hours);
-  if (!Number.isFinite(expiresHours) || expiresHours < 0.25 || expiresHours > 72) {
+  const expiryMax = isV2 ? CUSTOM_PLAN_LANE_EXPIRES_MAX[lane] : 72;
+  if (!Number.isFinite(expiresHours) || expiresHours < 0.25 || expiresHours > expiryMax) {
     return {ok:false,error:"EXPIRES_IN_HOURS_OUT_OF_RANGE"};
   }
   if (typeof raw.repeat !== "boolean") return {ok:false,error:"REPEAT_MUST_BE_BOOLEAN"};
@@ -850,10 +911,11 @@ function validateCustomPlanObject(raw) {
   if (note.length > 500) return {ok:false,error:"NOTE_TOO_LONG"};
 
   return {ok:true,plan:{
-    schema:CUSTOM_PLAN_SCHEMA,
+    schema:raw.schema,
     symbol,
     side,
     timeframe,
+    ...(isV2 ? {trading_lane:lane,movement_stage:movementStage,entry_mode:entryMode} : {}),
     entry:{type:"ZONE",low,high},
     conditions:{all:conditions},
     invalidation,
@@ -1163,7 +1225,7 @@ function alertRuleText(row) {
   }
   if (row.alert_type === "CUSTOM_PLAN") {
     const plan = row.custom_plan || {};
-    return "CUSTOM PLAN · " + String(plan.side || "—") + " · ZONE " +
+    return "CUSTOM PLAN" + (plan.trading_lane ? " · " + plan.trading_lane + "/" + plan.movement_stage : "") + " · " + String(plan.side || "—") + " · ZONE " +
       fmtPrice(plan?.entry?.low) + " – " + fmtPrice(plan?.entry?.high);
   }
   return "Canonical BS = READY";
@@ -1220,8 +1282,14 @@ function renderAlertRows() {
 }
 
 function editableCustomPlanShape(plan) {
+  const isV2 = plan?.schema === CUSTOM_PLAN_SCHEMA_V2;
   return {
-    schema:CUSTOM_PLAN_SCHEMA,
+    schema:isV2 ? CUSTOM_PLAN_SCHEMA_V2 : CUSTOM_PLAN_SCHEMA,
+    ...(isV2 ? {
+      trading_lane:String(plan?.trading_lane || ""),
+      movement_stage:String(plan?.movement_stage || ""),
+      entry_mode:String(plan?.entry_mode || ""),
+    } : {}),
     symbol:String(plan?.symbol || ""),
     side:String(plan?.side || "LONG"),
     timeframe:String(plan?.timeframe || "15M"),
@@ -1265,7 +1333,12 @@ function buildEditCustomPlanFromForm() {
   const base = workspaceState.alerts.editingCustomPlanBase;
   if (!base) return {ok:false,error:"EDIT_BASE_MISSING"};
   const raw = {
-    schema:CUSTOM_PLAN_SCHEMA,
+    schema:base.schema === CUSTOM_PLAN_SCHEMA_V2 ? CUSTOM_PLAN_SCHEMA_V2 : CUSTOM_PLAN_SCHEMA,
+    ...(base.schema === CUSTOM_PLAN_SCHEMA_V2 ? {
+      trading_lane:base.trading_lane,
+      movement_stage:base.movement_stage,
+      entry_mode:base.entry_mode,
+    } : {}),
     symbol:String($("editCustomSymbol").value || ""),
     side:String($("editCustomSide").value || ""),
     timeframe:String($("editCustomTimeframe").value || ""),
@@ -1997,9 +2070,6 @@ function renderWorkspace(payload, source) {
   renderError("");
 }
 
-// The source Board may link to one exact BS plan; a same-symbol newer
-// opportunity must NEVER be shown as if it were the selected immutable plan.
-// Standalone symbol search is observational, with no expected plan identity.
 function workspaceSelectionIdentityMatches(payload, expected) {
   if (!expected || !Object.values(expected).some(Boolean)) return true;
   const current = payload?.candidate_detail?.identity || {};
