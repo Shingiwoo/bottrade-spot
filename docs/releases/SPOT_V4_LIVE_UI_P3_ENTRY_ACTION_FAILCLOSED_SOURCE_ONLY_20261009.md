@@ -292,3 +292,39 @@ Source PR #1060 stays DRAFT. Unverified executable Spot best ask, order size/dep
 
 
 **P3-S07 final legacy test verification (2026-10-09 18:17 WIB):** ran exactly the 102 historical FUI/UI tests in two disposable detached worktrees with identical isolated dependencies, at `main=1b589bf4b06f613958e9875bc47627138b9cc4e6` and P3 documentation HEAD `632562350f69d0f66ccef9a078a4c909dbb86282` (doc-only over tested source code). Both **78 PASS / 24 FAIL**; failing test-name sets **identical**, `NEW_FAILURE_NAMES=0`. Broad suite remains explicitly FAIL and must be triaged against accepted V4 semantics, not waived. QA worktrees and dependencies removed.
+
+## P3-S08 / P8 regression baseline triage — 2026-10-09 18:20–18:27 WIB
+
+**Scope:** incrementally reconcile V4's already approved visual contract with 102 legacy FUI/UI regression tests. No BS/PAPER/BE/Telegram, Binance market source, scheduler, order, READY or quote authority changes. Production remains a separate Git source SHA and is not to be cut over in this session.
+
+### Pre-change facts
+- Latest `main=1b589bf4b06f613958e9875bc47627138b9cc4e6`; PR #1057 (P1) / #1058 (P2) / #1060 (P3) all Draft with stacked ancestry. VPS presentation still at `1b589bf4...`, fresh-rotation-web + Unified BS timer + PAPER timer active, root HTTP 200.
+- Historical **102 FUI/UI tests** on existing P3 before edits: **78 PASS / 24 FAIL**. Their failed names matched latest untouched main.
+- Failures included exactly **eight** old static-asset tests expecting superseded JS/CSS query strings `10a40`, `10a35`, `10a41`, `custom1a3`. These cache strings do NOT identify the current V4 P3 JS and CSS deployed together; updating the asset pin is legitimate only when tested against the current actual files.
+- **Real source issue found:** `spot_v4_web/static/candidate.html` still loaded shared global `/static/app.css?v=10a41` while root `index.html` loaded `/static/app.css?v=spot-live-ui-p3-20261009`. This can serve stale cached global styling on Candidate Workspace despite V4 current CSS. No new stylesheet is needed.
+
+### Source-only implementation
+1. Updated Candidate Workspace global CSS URL to **`/static/app.css?v=spot-live-ui-p3-20261009`**; did not replace or remove its independent `candidate-workspace.css?v=lwc1a2` or the P3 exact identity workspace JS. Original root global CSS/JS remain paired on the same existing V4 P3 query string.
+2. In exactly eight legacy `test_spot_v4_final_live_ui_fui{1,2a,2c,3,4,5,6,7}*.py` files, **only** obsolete asset-cache test function expectations were pinned to the approved P3 root JS/CSS version. All unrelated selectors, copy/selection/geometry assertions retained—failures elsewhere in the old tests remain visible.
+3. New `tests/test_spot_v4_live_ui_p8_asset_contract_v1.py` performs positive and negative assertions: both pages must load **exactly one** copy of the same versioned global CSS, root must load its current JS exactly once, Workspace exact-identity JS remains unchanged, V4 ops trio is unique, Market Movers sits before Primary-4/Decision Board, FAST/MEDIUM/SWING Lane controls, two independent copy controls, search/detail/alert IDs still exist.
+4. No new module, query producer, cron, on-chain/exchange connection, trading or READY logic. Changes made in a throwaway Git worktree and pushed to original **Draft P3 branch non-force**, not merged into main. Initial new test incorrectly escaped a URL regex and failed; corrected test to strict substring/count checks, fully reran before commit. No test failure hidden or suppressed.
+
+### Evidence, reproducibility, and remaining strict gates
+- **Exact tested and committed source SHA:** `260cce8b783499a5dd2a46b4debaee50e66edcda`. `node --check` both Web JS files, Python compile `app.py` / reconciliation, `git diff --check origin/main...HEAD` **PASS**. Combined selected P1/P2/P3/FPI6/FPI7/Custom Plan V2 tests plus new P8 asset contract: **190/190 PASS**.
+- Historic 102 FUI/UI tests on updated P3: **86 PASS / 16 FAIL** (eight migrated version-only assertions newly pass). Including the 2 new P8 asset tests, the 104-test total is **88 PASS / 16 FAIL**. This is *not* 8 repaired UI capabilities—only 8 obsolete version assertions migrated after verifying actual assets. Broad suite remains **FAIL**. Main remains **78 PASS / 24 FAIL** under its existing, unchanged old tests; the counts are no longer directly equivalent assertion-for-assertion.
+- Remaining 16 historical failures **unchanged substantive tests**, grouped:
+  - FUI1: 2 old five-panel/inline-selection assertions.
+  - FUI2A: 2 old comparison order/inline rotation selector assertions.
+  - FUI5: 1 old embedded three-button deep-detail assertion.
+  - FUI6: 1 old embedded Copy Detail guard assertion.
+  - FUI7: 3 old two-column desktop + inline candidate-panel/mobile/standalone-tables assertions.
+  - UI1: 2 previous inline root cards/selection assertions.
+  - UI3: 1 old inline Candidate Detail 01–06 assertion.
+  - UI6: 1 old inline rotation selection assertion.
+  - UI7: 3 old embedded lazy detail/copy action assertions.
+  Each requires **behavior-level review against actual separate `/candidate` workspace**; do not drop, automatically rewrite, or mark them green without evidence.
+- Disposable Chromium 1440 and 390 px at **same source SHA**, local-only static server and GET-only proxy to current production API, all non-GET HTTP 405: root and Candidate Workspace `app.css?v=spot-live-ui-p3-20261009` loaded HTTP 200 at both widths, original Workspace-specific stylesheet still present, current V4 three-panel layout (1440: three columns; 390: stacked), unique Market Movers, no horizontal overflow or JavaScript page errors. **Candidate 1440 response still `VALIDATING...` when evidence was sampled**; this is asset/layout smoke only, not full deep-detail acceptance or current READY.
+- All QA worktrees, temporary Python packages, Chromium/browser files and localhost proxy removed via traps. There was no server route mutation, no form submit, no live order or deployment.
+
+### Stop/go
+**Current status:** `P3_S08_ASSET_CACHE_PARITY_FIXED_SOURCE_ONLY / P8_LEGACY_16_FAIL_PENDING`. Keep Draft PR #1060 unmerged and undeployed. Before eventual P8 cutover, validate relocated Candidate Workspace selection/detail/copy behavior, executable quote/size/depth and natural canonical READY, complete baseline triage with regression evidence, then Git-exact production cutover and rollback receipt.
