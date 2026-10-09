@@ -206,3 +206,29 @@ Introduced small reusable fail-closed presentation guards:
 - The source and deployment remain isolated; next step is a reviewed merge acceptance and a bounded, authorization-approved quote acquisition design with natural READY forward evidence.
 
 **Status: P3 DRAFT / SOURCE_ONLY / PARTIAL_PASS.**
+
+## V4 3-PANEL INTEGRATION — 2026-10-09 16:35–16:53 WIB (P1→P2→P3, source-only)
+
+**Authority:** updated Library `BOTTRADE_SPOT_FINAL_LIVE_UI_TRADING_LANE_MASTER_PLAN_2026-10-09.md` **v1.1**, `BOTTRADE_SPOT_P0_P3_IMPLEMENTATION_RUNBOOK_TRADING_LANE_UI_2026-10-09.md` V4, `BOTTRADE_SPOT_P4_P6_FOCUS_WATCH_TO_CANONICAL_SIGNAL_HANDOFF_2026-10-09.md`. V4 supersedes the previous **visual order only**; canonical BS/PAPER/BE authority still follows Git freeze.
+
+### Exact source ancestry, no force/deploy
+- Git `main=1b589bf4b06f613958e9875bc47627138b9cc4e6`, production Web deployed same SHA at session start; Web, BS and PAPER active, `GET /api/v3/live-root` HTTP 200.
+- **P1 #1057**: existing Menu + operational Live Alerts + Focused Positions retained; physically relocated the single Market Movers node into top `.alert-focused-grid.ops-trio` (desktop columns `1fr/1fr/1.3fr` at >=1160px). Primary-4/Watch then Board/Rotation/Open PAPER follow. Added `loserCopyAll`; existing `gainerCopyAll` and 1H/4H/24H source windows preserved. Renderer uses actual `market_movers.windows`, current horizon list membership and up to ten source rows per side. Clipboard-denied falls back to a manual copy dialog without a false success toast. Fixed older Menu/QuickLens/window event listeners accumulating during periodic Mover refresh. CSS locally scrolls table, stacks on tablet/mobile. Code/test SHA `fd0be7008b3e6a90425ca5068b47c889341bb671`; **39/39 P1/FUI2B/FPI6/WIB focused PASS**.
+- **P2 #1058** merged updated P1 in a reviewed isolated worktree then pushed **non-force** merge SHA `13d3c9e514c403fff31b9a12ca516fc9b383bf7f`, preserving FAST/MEDIUM/SWING canonical exact generation filters and P2 asset versions; 46/46 focused PASS before commit. See P2 release note for 3 examined conflicts.
+- **P3 #1060** then cleanly merged updated P2 branch in a separate isolated worktree; non-force merge SHA `b203334855dab6066a7ead48deb6acb4431b5bd0`. **115/115 focused tests PASS** across P1 V4 + P2 canonical Lane + P3 exact READY/Workspace safety + Custom Plan Alert V2 + reconciliation and prior FUI tests. `node --check` both Web JS entrypoints, Python reconciliation compile and staged diff check PASS. All three PRs remain DRAFT, not merged to main or deployed; P3 source has current canonical V4 layout and P3 guards.
+
+### Real P3 read-model/browser QA at merged SHA b2033348...
+A disposable Chromium headless test served P3 HTML/CSS/JS with an **isolated P3 adapter compact root constructed from current read-only BS artifacts** and GET-only proxy to existing Web APIs; POST/PUT/DELETE returned HTTP 405. Root **378465 bytes** (below 500KB target), 79 reconciliation rows, **0 naturally READY**. No fake READY added.
+- **Viewport 1440:** top y Live Alert = Focused Positions = Movers = 164, each as a separate CSS grid column (width ~407/407/529); Primary-4 begins y=802, Board after Primary y=1633. Ten Gainers and ten Losers loaded, **one Movers DOM**, Copy All returns **10 names each**, 4H horizon tab changes successfully.
+- **Viewport 1200:** same-row y=164 (width ~335/335/435); 10+10, two copies 10 each, Primary and Board below.
+- **Viewport 768 and 390:** operational sections stacked in order, 10+10 source rows, copies 10+10, no horizontal document overflow.
+- All four widths: canonical Lane `ALL/FAST/MEDIUM/SWING` present, **0 page JS exceptions**. Current Movers producer windows `1h/4h/24h` reported 304 eligible with independent 10+10 members in runtime snapshot; no synthetic 10 rows when source missing. One browser QA run before P2 merge had 1440 placeholder still loading after 1s; this final **merged-P3 browser run waited until 10+10 rows loaded**, resolving that coverage gap.
+- Existing menu, green operational panel IDs, FPI dialog and old pages preserved by static checks. Browser positive Edit/Stop submit has NOT been run; there were **no writes**.
+
+### Regression / outstanding release gates
+- Latest 102-test legacy historical FUI/UI comparison `main=1b589bf4...` vs merged P3 SHA `b203334855dab6066a7ead48deb6acb4431b5bd0`: **both 78 PASS / 24 FAIL, same failing test names, 0 newly failing tests**. Broad legacy suite still FAIL; not waived.
+- P3 stronger fail-closed READY remains unchanged; unverified executable Spot quote/quantity/depth and natural READY (currently zero) still BLOCKED. V4 Movers remains **observational**; cannot bypass READY or grant Entry Now.
+- Verified no forced PR merge to `main`, no Web runtime deploy, no BS/PAPER/Telegram/BE/OCO/LIVE order changes, no new market-data upstream calls, no new timer/service. Source-only rollback is a reviewed revert of the three Draft branch merges; production was never cut over.
+- The source S02/S03 UI is **ready for review**, not P8 accepted; broad legacy 24 failures and full operator workflow acceptance pending. P4 Focus Watch and P6 bridge work only after their separate gates as stated in Library.
+
+**SESSION STOP:** `P1_V4_SOURCE_PASS / P2_V4_INHERITED_PASS / P3_V4_INHERITED_PASS / RUNTIME_NOT_DEPLOYED`. Exact test source `b203334855dab6066a7ead48deb6acb4431b5bd0`; HEAD after this doc-only amendment will be distinct and requires SHA readback.
