@@ -56,7 +56,8 @@ const tests={
  invalidated_quote:run(plan,{...root,market_movers:{...root.market_movers,gainers:[{symbol:"FIXUSDT",price:8.99}]}}),
  consumed_tp1:run(plan,{...root,market_movers:{...root.market_movers,gainers:[{symbol:"FIXUSDT",price:10.51}]}}),
  consumed_history:run({...plan,highest_tp_hit:1}),
- open_duplicate:run(plan,{...root,open_positions:[{symbol:"FIXUSDT",position_state:"OPEN"}]})
+ open_duplicate:run(plan,{...root,open_positions:[{symbol:"FIXUSDT",position_state:"OPEN"}]}),
+ malformed_open_source:run(plan,{...root,open_positions:{symbol:"FIXUSDT"}})
 };
 console.log(JSON.stringify(tests));
 """
