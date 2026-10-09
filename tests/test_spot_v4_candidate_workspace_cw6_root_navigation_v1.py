@@ -47,8 +47,12 @@ def test_cw6_workspace_url_preserves_symbol_and_presentation_source():
     block = js.split("function candidateWorkspaceUrl(selection)", 1)[1].split(
         "function syncCandidateWorkspaceButton", 1
     )[0]
-    assert 'const params = new URLSearchParams({ symbol });' in block
-    assert 'params.set("source", String(selection.source))' in block
+    assert 'const source = String(selection?.source || "SEARCH");' in block
+    assert 'const params = new URLSearchParams({ symbol, source });' in block
+    # Observational rows never synthesize immutable READY identity.
+    assert 'const exactPlanSource = source === "READY_PENDING" || source === "OPEN_PAPER_POSITION";' in block
+    assert 'if (exactPlanSource) params.set("require_exact_identity", "1");' in block
+    assert 'if (tupleComplete && (exactPlanSource || decisionSource)) {' in block
     assert 'return "/candidate?" + params.toString();' in block
     assert "function openCandidateWorkspace(row, source)" in block
     assert "window.location.assign(href);" in block

@@ -147,7 +147,7 @@ def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring
     js = _js()
     css = _css()
 
-    assert "/static/app.js?v=spot-live-ui-p3-20261009" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
     assert "shadow_ui_state" in js
     assert "shadow_intelligence_summary" in js
     assert "SHADOW · WARMING UP" in js
@@ -197,8 +197,8 @@ def test_fpi7_root_adds_lazy_focused_detail_modal_without_execution_actions():
 
 def test_fpi7_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=spot-live-ui-p3-20261009" in html
-    assert "/static/app.css?v=spot-live-ui-p3-20261009" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
@@ -236,15 +236,20 @@ def test_fpi6_focused_table_has_compact_proportional_columns_and_two_line_wib_ti
     assert 'updatedTime.className = "focused-updated-time"' in js
 
 
-def test_fpi6_focused_table_has_no_horizontal_scroll_contract():
+def test_fpi6_focused_table_uses_v4_local_horizontal_scroll_no_document_overflow():
     css = _css()
-
+    html = _html()
+    # FPI6 retained the base compact table, but V4 ops-trio overrides it for
+    # narrower desktop cards; scrolling is local, keyboard-accessible.
     assert ".focused-position-table-wrap" in css
     assert "overflow-y: auto;" in css
-    assert "overflow-x: hidden;" in css
     assert "min-width: 0;" in css
-    assert "min-width: 660px;" not in css
-    assert "min-width: 620px;" not in css
+    scroll_block = css.split(".ops-trio .focused-position-table-wrap {", 1)[1].split("}", 1)[0]
+    assert "overflow-x: auto;" in scroll_block
+    assert "overscroll-behavior-x: contain;" in scroll_block
+    table_block = css.split(".ops-trio .focused-position-table {", 1)[1].split("}", 1)[0]
+    assert "min-width: 620px;" in table_block
+    assert 'class="table-wrap focused-position-table-wrap" role="region" tabindex="0"' in html
     assert ".focused-position-table td {" in css
     assert "overflow-wrap: anywhere;" in css
     assert ".focused-position-actions {" in css
