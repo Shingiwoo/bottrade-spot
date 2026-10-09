@@ -48,9 +48,11 @@ def test_p3_workspace_selected_plan_accepts_only_exact_identity():
         "function workspaceSelectionIdentityMatches", 1
     )[1].split("async function loadWorkspaceSymbol", 1)[0]
     script = snippet + """
+const NOW=Date.parse("2026-10-09T06:05:00Z");
+const fresh="2026-10-09T06:04:40Z";
 const exact={opportunity_id:"OPP-X",generation_id:"GEN-A",signal_id:"BSP-A",plan_hash:"HASH-A"};
-const current={candidate_detail:{identity:exact}};
-const get=(payload,selected)=>workspaceSelectionIdentityMatches(payload,selected);
+const current={source_evaluated_at:fresh,bs:{source_evaluated_at:fresh},candidate_detail:{source_evaluated_at:fresh,identity:exact}};
+const get=(payload,selected)=>workspaceSelectionIdentityMatches(payload,selected,NOW);
 const cases={
  exact:get(current,exact),
  noExpectation:get(current,null),
@@ -63,7 +65,13 @@ const cases={
  blankIdentity:get({candidate_detail:{identity:{}}},exact),
  noDetail:get({},exact),
  onlySymbol:get({symbol:"AAAUSDT"},exact),
- nullPayload:get(null,exact)
+ nullPayload:get(null,exact),
+ staleRoot:get({...current,source_evaluated_at:"2026-10-09T05:30:00Z"},exact),
+ staleBs:get({...current,bs:{source_evaluated_at:"2026-10-09T05:30:00Z"}},exact),
+ staleDetail:get({...current,candidate_detail:{...current.candidate_detail,source_evaluated_at:"2026-10-09T05:30:00Z"}},exact),
+ missingTimestamp:get({...current,source_evaluated_at:null},exact),
+ futureRoot:get({...current,source_evaluated_at:"2026-10-09T06:10:00Z"},exact),
+ exactlyFiveMinutes:get({...current,source_evaluated_at:"2026-10-09T06:00:00Z",bs:{source_evaluated_at:"2026-10-09T06:00:00Z"},candidate_detail:{...current.candidate_detail,source_evaluated_at:"2026-10-09T06:00:00Z"}},exact)
 };
 console.log(JSON.stringify(cases));
 """
@@ -71,17 +79,30 @@ console.log(JSON.stringify(cases));
     assert data["exact"] is True
     assert data["noExpectation"] is True
     assert data["partialExact"] is True
+    assert data["exactlyFiveMinutes"] is True
     assert all(value is False for key,value in data.items()
-               if key not in {"exact","noExpectation","partialExact"})
+               if key not in {"exact","noExpectation","partialExact","exactlyFiveMinutes"})
 
 
 def test_p3_workspace_stale_plan_never_renders_legacy_plan_and_search_resets():
     js = WORKSPACE.read_text(encoding="utf-8")
     assert "workspaceSelectionIdentityMatches(payload, expectedIdentity)" in js
-    assert '$("workspaceDetail").textContent = "Current BS identity differs from the selected plan;' in js
+    assert '$("workspaceDetail").textContent = "Current BS identity or freshness does not verify the selected plan;' in js
     assert '$("openCandidateDetailBtn").disabled = true;' in js
     assert '$("armAlertBtn").disabled = true;' in js
     assert 'resetAllCharts("Charts blocked · selected generation changed.")' in js
     assert 'void loadWorkspaceSymbol(value, "SEARCH", {updateUrl:true})' in js
     assert 'void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true, expectedIdentity})' in js
     assert 'if (expectedIdentity?.[key]) params.set(key, String(expectedIdentity[key]));' in js
+
+
+def test_p3_workspace_freshness_requires_source_root_bs_and_detail():
+    js = WORKSPACE.read_text(encoding="utf-8")
+    block = js.split("function workspaceSelectionIdentityMatches",1)[1].split(
+        "async function loadWorkspaceSymbol",1
+    )[0]
+    assert 'fresh(payload?.source_evaluated_at)' in block
+    assert 'fresh(payload?.bs?.source_evaluated_at)' in block
+    assert 'fresh(payload?.candidate_detail?.source_evaluated_at)' in block
+    assert 'nowMs - received <= 300000' in block
+    assert 'received <= nowMs + 60000' in block
