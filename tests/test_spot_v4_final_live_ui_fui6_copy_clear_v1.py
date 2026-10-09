@@ -87,8 +87,8 @@ console.log(JSON.stringify([
 def test_fui6_copy_real_plan_and_geometry_sections_are_independently_gated():
     _, js = _assets()
     block = _block(js, "function candidateHumanReadableDetailText(selection) {", "function renderCandidateDetailV2")
-    assert "if (currentRealPlan(plan)) {" in block
-    assert "if (currentRealPlan(plan) && planHasValidGeometry(plan)) {" in block
+    assert "if (detailPlanEvidenceSafe(plan)) {" in block
+    assert "if (detailPlanEvidenceSafe(plan) && planHasValidGeometry(plan)) {" in block
     assert block.index("05 SIGNAL / TRADE PLAN") < block.index("06 RISK / TARGET / ROOM")
 
 
