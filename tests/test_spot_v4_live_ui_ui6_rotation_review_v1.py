@@ -96,7 +96,8 @@ def test_ui6_no_open_position_is_explicit_and_discovery_continues():
 
 def test_ui6_candidate_click_reuses_candidate_detail_and_source_label():
     _, js, _ = _assets()
-    assert 'selectCandidate(candidate, candidate.presentation_rank || candidate.rotation_rank || 1, "ROTATION_REVIEW")' in js
+    assert 'openCandidateWorkspace(candidate, "ROTATION_REVIEW")' in js
+    assert 'function candidateWorkspaceUrl(selection)' in js
     assert 'ROTATION_REVIEW: "Rotation / Replacement Review"' in js
     assert 'source === "ROTATION_REVIEW"' in js
 
