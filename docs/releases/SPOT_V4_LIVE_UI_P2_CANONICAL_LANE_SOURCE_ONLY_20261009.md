@@ -28,3 +28,9 @@ Date: 2026-10-09 WIB.
 - Test added for out-of-Rotation canonical WAIT, empty Lane, historical READY exclusion and zero synthetic ENTRY.
 - Regression at `c7dd3f08a0f3ab6fd5158e3c8249c297e9cfec31`: Python compile PASS; Node syntax PASS; **52/52 parameterless deterministic tests PASS**, seven suites. This is *not* a full pytest run and not browser visual acceptance.
 - Browser 1440/1200/768/390 still `VISUAL_NOT_RUN` (no installed headless browser on control-plane host). No staging or deploy; P1 and P2 remain Draft.
+
+## QA receipt extension — 2026-10-09 04:17 UTC
+- In disposable non-production QA worktree with isolated disposable pytest dependency, **actual `python3 -m pytest -q` passed 52/52** across P1/P2/FUI2B/Reconciliation K1/K2/FPI6/WIB Macro compact suites at source SHA `8528b3a0d25722d6efc74a22184963fb4d908661`. Previously these tests used only a parameterless runner; now pytest confirms they also pass under actual collection. `git diff --check origin/main...HEAD` PASS.
+- Two additional runbook suites were attempted and **not accepted**: SEB3 fixture imports `adapter.py` as an isolated module despite relative imports; Web filter cohort suite requires FastAPI missing from QA system/venv. Both errored during collection, **not** counted as PASS. No production deps changed. Full broad regression still PENDING.
+- Read-only production smoke at 2026-10-09T04:17Z: all seven preserved routes HTTP 200; compact Live root HTTP 200, 328869 bytes; Web service and BS/PAPER timers active. Production remains `60bf3dc2e23f54352fd09861ca9d532a31e82ce1`; this validates unchanged live baseline, **not** P2 cutover.
+- VISUAL_NOT_RUN (desktop/tablet/mobile). Merge, staging and deploy remain blocked pending P1 then P2 acceptance. No trading mutation.
