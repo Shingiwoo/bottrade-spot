@@ -62,7 +62,7 @@ console.log(JSON.stringify(tests));
 """
     proc = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
     result = json.loads(proc.stdout)
-    assert result["good"] == "ENTRY NOW"
+    assert result["good"] == "WAIT"  # All identity/zone checks pass, but source lacks executable best ask.
     assert result["invalidated_quote"] == "SKIP"
     assert result["consumed_tp1"] == "SKIP"
     assert result["consumed_history"] == "SKIP"
@@ -80,6 +80,8 @@ def test_p3_board_does_not_claim_unverified_ready_is_entry():
     assert 'Array.isArray(movers.gainers) ? movers.gainers : []' in js
     assert 'Array.isArray(movers.losers) ? movers.losers : []' in js
     assert "plan.entry_zone_low" in js and "plan.entry_zone_high" in js
+    assert "EXECUTABLE BUY QUOTE NOT VERIFIED" in js
+    assert 'status:"ENTRY NOW"' not in js.split("function decisionActionForReady(",1)[1].split("function decisionActionForOpen(",1)[0]
     assert 'entryNow: verdict.filter === "ENTRY" ? "YES · CURRENT PLAN" : "NO · VERIFY CURRENT PRICE / PLAN"' in js
     assert 'const verdict = decisionActionForReady(plan, state.payload || {});' in js
     assert 'if (verdict.filter !== "ENTRY") return [' in js
