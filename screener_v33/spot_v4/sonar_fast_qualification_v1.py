@@ -851,6 +851,14 @@ def qualify_candidate(
         "fast_strength_context": fast_strength_context,
         "candidate_stage": stage,
         "decision_snapshot": {
+            # BinancePublicClient.get_klines() returns CLOSED bars only.
+            # Preserve the real 5M bar finality for informational rechecks.
+            "verified_closed_5m_at": (
+                m5["close_time"].iloc[-1].isoformat()
+                if "close_time" in m5.columns and pd.notna(m5["close_time"].iloc[-1])
+                else None
+            ),
+            "verified_closed_5m_source": "BINANCE_KLINES_CLOSED_ONLY",
             "price_at_decision": price,
             "recent_expansion_high": recent_high_1h,
             "bars_1h_since_high": bars_since_high,
