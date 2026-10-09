@@ -2437,7 +2437,13 @@ function renderDecisionBoard(payload) {
   });
 
   if (!rows.length) tbody.innerHTML = '<tr><td colspan="6" class="loading">' +
-    (state.decisionLane !== "ALL" ? "Belum ada kandidat dengan Lane canonical yang valid untuk filter ini." : "Tidak ada row untuk filter current evidence.") +
+    (state.decisionLane !== "ALL"
+      ? "Belum ada kandidat dengan Lane canonical yang valid untuk filter ini."
+      : state.decisionAction === "NEAR"
+        ? "Belum ada NEAR dengan generation, freshness, dan trigger BS yang terverifikasi. Pantau WATCH/WAIT."
+        : state.decisionAction === "ENTRY"
+          ? "Belum ada ENTRY NOW: current immutable plan dan executable quote belum terverifikasi."
+          : "Tidak ada row untuk filter current evidence.") +
     '</td></tr>';
   const status = $("decisionBoardStatus");
   if (status) {
