@@ -5780,10 +5780,10 @@ function renderSelectedDetail() {
 }
 
 function candidateWorkspaceUrl(selection) {
-  const symbol = String(selection?.symbol || "").toUpperCase();
-  if (!symbol) return null;
-  const params = new URLSearchParams({ symbol });
-  if (selection?.source) params.set("source", String(selection.source));
+  const symbol = String(selection?.symbol || "").trim().toUpperCase();
+  if (!symbol || !/^[\\p{L}\\p{N}]+USDT$/u.test(symbol) || symbol.length > 36) return null;
+  const source = String(selection?.source || "SEARCH");
+  const params = new URLSearchParams({ symbol, source });
   const identity = selection?.selectionIdentity || selection?.identity || {};
   const values = {
     opportunity_id: selection?.opportunity_id || selection?.opportunityId || identity.opportunity_id || identity.opportunityId,
@@ -5791,9 +5791,17 @@ function candidateWorkspaceUrl(selection) {
     signal_id: selection?.signal_id || selection?.signalId || identity.signal_id || identity.signalId,
     plan_hash: selection?.plan_hash || selection?.planHash || identity.plan_hash || identity.planHash,
   };
-  for (const [key,value] of Object.entries(values)) {
-    if (value) params.set(key, String(value));
+  const tupleComplete = Object.values(values).every(value => String(value || "").trim());
+  // Market Movers, Sonar and Rotation are discovery, NOT immutable-plan
+  // authority. Never forward a partial historical tuple as a canonical join.
+  const exactPlanSource = source === "READY_PENDING" || source === "OPEN_PAPER_POSITION";
+  const decisionSource = source.startsWith("DECISION_");
+  if (exactPlanSource) params.set("require_exact_identity", "1");
+  if (tupleComplete && (exactPlanSource || decisionSource)) {
+    for (const [key, value] of Object.entries(values)) params.set(key, String(value).trim());
   }
+  // Missing READY/PAPER identity stays explicitly strict: the Workspace must
+  // reject it, not silently reinterpret it as observational symbol browsing.
   return "/candidate?" + params.toString();
 }
 
