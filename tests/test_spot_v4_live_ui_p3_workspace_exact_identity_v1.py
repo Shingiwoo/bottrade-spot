@@ -35,7 +35,8 @@ console.log(JSON.stringify({path:url.split("?")[0],params:Object.fromEntries(par
     assert result["params"] == {
         "symbol":"AAAUSDT", "source":"READY_PENDING",
         "opportunity_id":"OPP-X", "generation_id":"GEN-A",
-        "signal_id":"BSP-A", "plan_hash":"HASH-A"
+        "signal_id":"BSP-A", "plan_hash":"HASH-A",
+        "require_exact_identity":"1"
     }
     assert result["selectedQuery"]["generation_id"] == "GEN-Y"
     assert result["selectedQuery"]["plan_hash"] == "HASH-Y"
