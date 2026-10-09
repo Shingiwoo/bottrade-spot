@@ -145,3 +145,26 @@ def test_v2_is_advisory_and_no_fake_causal_sequence():
     assert "_v2_plan_reject_reason(plan)" in tracker
     assert "execution_effect:\"NONE\"" in js
     assert 'decision_authority:"NONE"' in js
+
+
+@pytest.mark.parametrize("lane,max_hours",[
+    ("FAST",12),
+    ("MEDIUM",24),
+    ("SWING",168),
+])
+def test_v2_expiry_respects_lane(lane,max_hours):
+    v=plan(lane,"CONTINUATION")
+    v["expires_in_hours"]=max_hours
+    assert validate(v)["ok"] is True
+    assert server_reason(v) is None
+    v["expires_in_hours"]=max_hours+0.25
+    assert validate(v)["error"]=="EXPIRES_IN_HOURS_OUT_OF_RANGE"
+    assert server_reason(v)=="EXPIRES_IN_HOURS_OUT_OF_RANGE"
+
+
+def test_v2_lifecycle_tracking_horizon_matches_lane():
+    spec=importlib.util.spec_from_file_location("tracker_lane_expiry",TRACKER)
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.CUSTOM_PLAN_V2_HOLD_HOURS=={"FAST":12.0,"MEDIUM":24.0,"SWING":168.0}
+    assert module.CUSTOM_PLAN_V2_POST_TP_INACTIVITY=={"FAST":4.0,"MEDIUM":12.0,"SWING":48.0}
