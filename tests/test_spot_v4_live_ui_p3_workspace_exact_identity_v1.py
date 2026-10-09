@@ -57,6 +57,11 @@ const cases={
  exact:get(current,exact),
  noExpectation:get(current,null),
  partialExact:get(current,{opportunity_id:"OPP-X"}),
+ samePlan:get({...current,candidate_detail:{...current.candidate_detail,extended_targets:{available:true,plan_identity:exact}}},exact),
+ mixedPlanGeneration:get({...current,candidate_detail:{...current.candidate_detail,extended_targets:{available:true,plan_identity:{...exact,generation_id:"GEN-OLD"}}}},exact),
+ mixedPlanHash:get({...current,candidate_detail:{...current.candidate_detail,extended_targets:{available:true,plan_identity:{...exact,plan_hash:"HASH-OLD"}}}},exact),
+ planSourceUnknown:get({...current,candidate_detail:{...current.candidate_detail,extended_targets:{available:true}}},exact),
+ planSourceIncomplete:get({...current,candidate_detail:{...current.candidate_detail,extended_targets:{available:true,plan_identity:{opportunity_id:"OPP-X",generation_id:"GEN-A"}}}},exact),
  changedOpportunity:get(current,{...exact,opportunity_id:"OPP-NEW"}),
  changedGeneration:get(current,{...exact,generation_id:"GEN-NEW"}),
  changedSignal:get(current,{...exact,signal_id:"BSP-NEW"}),
@@ -79,9 +84,10 @@ console.log(JSON.stringify(cases));
     assert data["exact"] is True
     assert data["noExpectation"] is True
     assert data["partialExact"] is True
+    assert data["samePlan"] is True
     assert data["exactlyFiveMinutes"] is True
     assert all(value is False for key,value in data.items()
-               if key not in {"exact","noExpectation","partialExact","exactlyFiveMinutes"})
+               if key not in {"exact","noExpectation","partialExact","exactlyFiveMinutes","samePlan"})
 
 
 def test_p3_workspace_stale_plan_never_renders_legacy_plan_and_search_resets():
@@ -106,3 +112,53 @@ def test_p3_workspace_freshness_requires_source_root_bs_and_detail():
     assert 'fresh(payload?.candidate_detail?.source_evaluated_at)' in block
     assert 'nowMs - received <= 300000' in block
     assert 'received <= nowMs + 60000' in block
+
+
+def test_p3_backend_workspace_separates_rotation_identity_from_paper_plan(monkeypatch):
+    import spot_v4_web.app as appmod
+    ready = {
+        "symbol": "AAAUSDT", "opportunity_id": "OPP-PAPER",
+        "generation_id": "GEN-PAPER", "signal_id": "BSP-PAPER",
+        "plan_hash": "HASH-PAPER", "position_state": "READY",
+        "entry_reference": 1.0, "invalid_below": 0.9,
+        "targets": [{"level": 1, "label": "TP1", "price": 1.1, "return_pct": 10}],
+    }
+    payload = {
+        "rotation_candidates": [
+            {"symbol": "AAAUSDT", "opportunity_id": "OPP-ROTATION",
+             "generation_id": "GEN-ROTATION"}
+        ],
+        "open_positions": [],
+        "ready_pending_positions": [ready],
+        "market_movers": {"rank_index": {}},
+        "ui": {"source_evaluated_at": "2026-10-09T06:00:00Z"},
+    }
+    monkeypatch.setattr(appmod, "_snapshot_cached", lambda: payload)
+    monkeypatch.setattr(appmod, "_sonar_latest_only_cached", lambda: {"rows": []})
+    monkeypatch.setattr(appmod, "_sonar_recent_cached", lambda _: ({}, {}))
+    detail = appmod._candidate_deep_detail_payload("AAAUSDT")
+    assert detail["identity"]["opportunity_id"] == "OPP-ROTATION"
+    assert detail["identity"]["generation_id"] == "GEN-ROTATION"
+    assert detail["extended_targets"]["available"] is True
+    assert detail["extended_targets"]["plan_identity"] == {
+        "opportunity_id": "OPP-PAPER",
+        "generation_id": "GEN-PAPER",
+        "signal_id": "BSP-PAPER",
+        "plan_hash": "HASH-PAPER",
+    }
+
+
+def test_p3_backend_workspace_does_not_invent_plan_identity_without_ready(monkeypatch):
+    import spot_v4_web.app as appmod
+    payload = {
+        "rotation_candidates": [{"symbol":"AAAUSDT","opportunity_id":"OPP-X"}],
+        "open_positions": [], "ready_pending_positions": [],
+        "market_movers":{"rank_index":{}},
+        "ui":{"source_evaluated_at":"2026-10-09T06:00:00Z"},
+    }
+    monkeypatch.setattr(appmod, "_snapshot_cached", lambda: payload)
+    monkeypatch.setattr(appmod, "_sonar_latest_only_cached", lambda: {"rows": []})
+    monkeypatch.setattr(appmod, "_sonar_recent_cached", lambda _: ({}, {}))
+    detail = appmod._candidate_deep_detail_payload("AAAUSDT")
+    assert detail["extended_targets"]["available"] is False
+    assert detail["extended_targets"]["plan_identity"] is None
