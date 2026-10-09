@@ -2484,6 +2484,10 @@ def candidate_workspace_context(symbol: str):
                 "alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1",
                 "custom_plan_active": True,
                 "custom_plan_model": "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1",
+                "custom_plan_supported_schemas": [
+                    "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1",
+                    "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V2",
+                ],
                 "browser_binance_connections": 0,
             },
         }
