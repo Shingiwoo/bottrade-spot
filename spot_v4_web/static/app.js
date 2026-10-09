@@ -2001,10 +2001,10 @@ function decisionActionForCandidate(c, mode) {
   const blocker = rootBlocker(c);
   const code = String(blocker?.code || "").toUpperCase();
   const gate = String(blocker?.status || "").toUpperCase();
-  if (code.includes("INVALID") || gate.includes("INVALID")) return {status:"INVALID",filter:"OTHER",className:"invalid"};
+  if (code.includes("INVALID") || gate.includes("INVALID")) return {status:"INVALID",filter:"SKIP",className:"invalid"};
 
   const antiChase = candidateRotationStrength(c).antiChase;
-  if (antiChase) return {status:"EXTENDED",filter:"OTHER",className:"extended"};
+  if (antiChase) return {status:"EXTENDED",filter:"SKIP",className:"extended"};
 
   const expected = decisionExpectedStart(c, mode);
   const immediate = decisionImmediateFlow(c);
