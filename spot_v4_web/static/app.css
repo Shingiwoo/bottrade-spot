@@ -3798,3 +3798,51 @@ footer {
     text-align: left;
   }
 }
+
+/* P1: collapse header navigation without hiding critical operator actions. */
+.nav-menu {
+  position: relative;
+  z-index: 30;
+}
+.nav-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  user-select: none;
+}
+.nav-menu > summary::-webkit-details-marker { display: none; }
+.nav-menu > summary:focus-visible,
+.nav-menu .page-tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nav-menu .page-tabs {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(230px, calc(100vw - 24px));
+  box-sizing: border-box;
+  max-height: min(70vh, 470px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 7px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 31;
+}
+.nav-menu .page-tabs a {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  white-space: normal;
+}
+@media (max-width: 620px) {
+  .nav-menu .page-tabs { right: auto; left: 0; }
+}
