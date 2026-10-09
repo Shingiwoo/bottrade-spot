@@ -175,6 +175,9 @@ def test_open_positions_are_distinct_from_observation_active(sources):
         state="OPEN",
         position_state="CLOSED_PRE_TP1_FAILURE",
         position_closed_at=TS,
+        # Consumer must reconstruct same economic event as producer. A closed
+        # status without this event is refused, never guessed as an exit.
+        pre_tp1_failure_exit_at=TS,
         pre_tp1_failure_exit_reason="PRE_TP1_STALL_AFTER_PROGRESS_180M",
         pre_tp1_failure_exit_mode="STALL_AFTER_PROGRESS",
     )
@@ -190,9 +193,20 @@ def test_open_positions_are_distinct_from_observation_active(sources):
     assert data["ui"]["observation_monitoring_count"] == 1
 
 
+def test_persisted_pre_tp1_close_without_causal_event_fails_closed(sources):
+    root, discovery, _ = sources
+    signal_path = root / "spot_v4_signal_dev_paper_v1/signals/BSP-test.json"
+    mutate(signal_path, state="OPEN", fill_at=TS, fill_price=10.0,
+           position_state="CLOSED_PRE_TP1_FAILURE", position_closed_at=TS)
+    with pytest.raises(Unavailable, match="PAPER_ECONOMIC_STATE_MISMATCH"):
+        snapshot(root, discovery, now=NOW)
+
+
 def test_closed_is_terminal_and_history_survives(sources):
     root, discovery, _ = sources
-    mutate(root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json", state="CLOSED")
+    mutate(root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json",
+           state="CLOSED", position_state="CLOSED", position_closed_at=TS,
+           fill_at=TS, fill_price=10.0)
     mutate(root/"spot_v4_signal_dev_paper_v1/latest_status.json", active_signal_count=0)
     data=snapshot(root, discovery, now=NOW)
     assert data["active_signals"] == []
