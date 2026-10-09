@@ -1997,7 +1997,35 @@ function decisionRoomRank(c) {
   return 2;
 }
 
-function decisionActionForCandidate(c, mode) {
+// Exact current opportunity+generation is necessary before a "NEAR ENTRY"
+// operator label. Legacy horizon/flow and symbol-only Sonar cannot grant it.
+function decisionCurrentGenerationForCandidate(c, payload, nowMs=Date.now()) {
+  const symbol = String(c?.symbol || "").toUpperCase();
+  const opportunityId = String(c?.opportunity_id || "");
+  if (!symbol || !opportunityId) return null;
+  const fresh = timestamp => {
+    const at = Date.parse(String(timestamp || ""));
+    return Number.isFinite(at) && at <= nowMs + 60000 && nowMs - at <= 300000;
+  };
+  if (!fresh(payload?.ui?.source_evaluated_at)) return null;
+  const candidates = Array.isArray(payload?.candidate_reconciliation?.rows)
+    ? payload.candidate_reconciliation.rows : [];
+  const matches = candidates.filter(row =>
+    row?.symbol === symbol
+    && row?.opportunity_id === opportunityId
+    && typeof row?.generation_id === "string" && row.generation_id.length > 0
+    && (!c?.generation_id || row.generation_id === c.generation_id)
+    && row?.identity_quality === "EXACT_OPPORTUNITY"
+    && Array.isArray(row?.source_membership)
+    && row.source_membership.includes("CURRENT_CANONICAL_PLAN")
+    && row.current_disposition !== "STALE_OR_SUPERSEDED"
+    && row.current_disposition !== "HISTORY_ONLY"
+    && fresh(row.evaluated_at)
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function decisionActionForCandidate(c, mode, currentGeneration=null) {
   const blocker = rootBlocker(c);
   const code = String(blocker?.code || "").toUpperCase();
   const gate = String(blocker?.status || "").toUpperCase();
@@ -2008,10 +2036,20 @@ function decisionActionForCandidate(c, mode) {
 
   const expected = decisionExpectedStart(c, mode);
   const immediate = decisionImmediateFlow(c);
-  if (["WAIT_RETEST","WAIT_REQUALIFICATION"].includes(gate) && decisionStartRank(expected) <= 5 && immediate.rank <= 1) {
+  const ownerBlocker = currentGeneration?.operational_explanation?.blocker || {};
+  const acceptedNear = currentGeneration?.current_disposition === "NEAR_ENTRY"
+    && currentGeneration?.canonical_ready !== true
+    && currentGeneration?.current_plan_available !== true
+    && ["WAIT_RETEST","WAIT_REQUALIFICATION"].includes(gate)
+    && ["WAIT_RETEST","WAIT_REQUALIFICATION"].includes(String(ownerBlocker?.code || "").toUpperCase())
+    && ownerBlocker?.specific === true
+    && String(blocker?.blocker_class || "").toUpperCase() !== "RESEARCH";
+  if (acceptedNear && decisionStartRank(expected) <= 5 && immediate.rank <= 1) {
     return {status:"NEAR ENTRY",filter:"NEAR",className:"near-entry"};
   }
 
+  // Strong flow without exact current generation can still warrant attention,
+  // but can never be promoted to NEAR/READY.
   const rsPositive = horizonNum(c?.rs_24h_vs_btc_pct) > 0;
   const structureSupport = decisionStructureRank(c) <= 1;
   if ((immediate.rank <= 1 && (rsPositive || structureSupport)) || decisionSonarSupport(c)) {
@@ -2116,6 +2154,8 @@ function decisionWhy(row) {
   if (row.kind === "READY") return row.action?.reason || "CURRENT PLAN UNVERIFIED";
   if (row.kind === "OPEN_CONTEXT") return "OPEN · " + (row.action?.health?.state || positionRotationHealth(row.plan).state);
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceWhy(row.earlyEvidence);
+  if (row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.why?.text)
+    return safeText(row.reconciliation.operational_explanation.why.text);
   const flow = decisionImmediateFlow(row.candidate).label;
   const rs = horizonNum(row.candidate?.rs_24h_vs_btc_pct);
   const rsLabel = rs > 0 ? "RS↑" : rs < 0 ? "RS↓" : "RS—";
@@ -2140,6 +2180,8 @@ function decisionNext(row) {
   }
   if (row.action?.status === "EXTENDED") return "avoid chase";
   if (row.action?.status === "INVALID") return "wait valid setup";
+  if (row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.next?.text)
+    return safeText(row.reconciliation.operational_explanation.next.text);
   if (row.rotationAnchor) return "compare vs " + row.rotationAnchor.plan.symbol + " · " + row.rotationAnchor.health.state;
   const code = String(rootBlocker(row.candidate)?.code || "").toUpperCase();
   if (code.includes("FRESH_5M_REQUALIFICATION")) return "fresh 5M reclaim";
@@ -2312,6 +2354,8 @@ function decisionBoardView(payload) {
   const rotationAnchor = mode === "ROTATION" ? decisionRotationAnchor(payload) : null;
   rows = rows.map(row => {
     const renderMode = mode === "ALL" ? row.primaryMode : mode === "ROTATION" ? (row.kind === "OPEN_CONTEXT" ? "ROTATION" : row.primaryMode) : mode;
+    const currentGeneration = row.kind === "CANDIDATE"
+      ? decisionCurrentGenerationForCandidate(row.candidate, payload) : null;
     const action = row.kind === "CANONICAL_WAIT"
       ? {status:"WAIT",filter:"WAIT",className:"wait"}
       : row.kind === "READY"
@@ -2320,14 +2364,16 @@ function decisionBoardView(payload) {
         ? decisionActionForOpen(row.plan)
         : row.kind === "EARLY_EVIDENCE"
           ? decisionActionForEarlyEvidence(row.earlyEvidence)
-          : decisionActionForCandidate(row.candidate,renderMode);
+          : decisionActionForCandidate(row.candidate,renderMode,currentGeneration);
     const expectedStart = row.kind === "CANONICAL_WAIT" ? "WAIT BS"
       : row.kind === "READY" || row.kind === "OPEN_CONTEXT"
       ? "ACTIVE NOW"
       : row.kind === "EARLY_EVIDENCE"
         ? "WAIT BS"
         : decisionExpectedStart(row.candidate,renderMode);
-    return {...row,renderMode,action,expectedStart,rotationAnchor: row.kind === "OPEN_CONTEXT" ? null : rotationAnchor};
+    return {...row,renderMode,action,expectedStart,
+      reconciliation: currentGeneration || row.reconciliation || null,
+      rotationAnchor: row.kind === "OPEN_CONTEXT" ? null : rotationAnchor};
   });
 
   if (actionFilter !== "ALL") rows = rows.filter(row => row.action.filter === actionFilter);
