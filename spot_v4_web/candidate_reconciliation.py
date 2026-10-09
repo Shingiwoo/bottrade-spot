@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.2.1"
 
 DISPOSITIONS = {
     "PRIORITY_NOW",
