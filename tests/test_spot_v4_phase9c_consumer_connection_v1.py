@@ -2,11 +2,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from screener_v33.spot_v4.canonical_bs_plan_ready_v1 import build_ready_feed
 from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (
     MODEL as SIGNAL_DEV_MODEL,
     validate_ready_feed,
 )
+
+
+@pytest.fixture
+def repo_root() -> Path:
+    return Path(__file__).resolve().parents[1]
 
 
 READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"

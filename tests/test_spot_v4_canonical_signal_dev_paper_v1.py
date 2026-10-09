@@ -9,6 +9,29 @@ from pathlib import Path
 import sys
 import tempfile
 
+import pytest
+
+
+@pytest.fixture
+def mod():
+    # Import repo-local Paper decision module under its real package name,
+    # not an application runtime copy. Tests never call production services.
+    from screener_v33.spot_v4 import canonical_signal_dev_paper_v1
+    return canonical_signal_dev_paper_v1
+
+
+@pytest.fixture
+def runner_mod(mod):
+    # Same script under test as run_all() with the already imported repo-local
+    # canonical module in sys.modules. Import only; no scheduler or network.
+    root = Path(__file__).resolve().parents[1]
+    script = root / "scripts" / "spot_v4_canonical_signal_dev_paper_v1.py"
+    spec = importlib.util.spec_from_file_location("canonical_signal_dev_runner_tested", script)
+    assert spec and spec.loader
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    return runner
+
 
 def _sha(value):
     return hashlib.sha256(
