@@ -2020,10 +2020,68 @@ function decisionActionForCandidate(c, mode) {
   return {status:"WAIT",filter:"WAIT",className:"wait"};
 }
 
-function decisionActionForReady(plan) {
-  return planHasValidGeometry(plan) && String(plan?.position_state || "").toUpperCase() === "READY"
-    ? {status:"ENTRY NOW",filter:"ENTRY",className:"entry-now"}
-    : {status:"WAIT",filter:"WAIT",className:"wait"};
+// P3 read-only execution guard: READY is an immutable BS/PAPER state, but
+// actionability additionally requires exact current identity + executable quote.
+// Missing provenance must suppress ENTRY NOW rather than guessing.
+function decisionActionForReady(plan, payload, nowMs=Date.now()) {
+  const wait = (reason, next) => ({status:"WAIT",filter:"WAIT",className:"wait",reason,next});
+  const skip = (reason, next) => ({status:"SKIP",filter:"SKIP",className:"invalid",reason,next});
+  if (String(plan?.position_state || "").toUpperCase() !== "READY" || !planHasValidGeometry(plan))
+    return wait("READY PLAN / GEOMETRY UNVERIFIED", "verify current canonical plan");
+  if (!plan?.symbol || !plan?.opportunity_id || !plan?.generation_id || !plan?.signal_id || !plan?.plan_hash)
+    return wait("PLAN IDENTITY INCOMPLETE", "verify exact generation / plan hash");
+  if ((payload?.open_positions || []).some(p => p?.symbol === plan.symbol))
+    return wait("ALREADY OPEN", "review existing PAPER position");
+  if (plan.invalid_at || Number(plan.highest_tp_hit || 0) > 0)
+    return skip("PLAN NO LONGER ENTRYABLE", "review terminal / consumed TP");
+
+  // Require the current reconciliation owner to independently agree on the
+  // same symbol, generation, signal ID and immutable plan hash.
+  const owners = (payload?.candidate_reconciliation?.rows || [])
+    .filter(r => r?.symbol === plan.symbol && r?.canonical_ready === true);
+  const owner = owners.length === 1 ? owners[0] : null;
+  if (!owner || owner.opportunity_id !== plan.opportunity_id || owner.generation_id !== plan.generation_id
+      || owner.signal_id !== plan.signal_id || owner.plan_hash !== plan.plan_hash
+      || owner.current_plan_available !== true)
+    return wait("CURRENT BS PLAN NOT VERIFIED", "wait exact current BS authority / plan parity");
+
+  const fresh = (timestamp, maxAgeMs) => {
+    const at = Date.parse(String(timestamp || ""));
+    return Number.isFinite(at) && at <= nowMs + 60000 && nowMs - at <= maxAgeMs;
+  };
+  if (!fresh(payload?.ui?.source_evaluated_at, 300000) || !fresh(owner.evaluated_at, 300000))
+    return wait("CURRENT BS SOURCE STALE", "refresh current BS evidence");
+
+  // Observational mover price is not sufficient without a timestamp and
+  // exact symbol; never use PAPER fill/PnL or future high as a live quote.
+  const movers = payload?.market_movers || {};
+  const quotes = [...(movers.gainers || []), ...(movers.losers || [])]
+    .filter(r => r?.symbol === plan.symbol && Number.isFinite(Number(r.price)) && Number(r.price) > 0)
+    .map(r => Number(r.price));
+  if (!fresh(movers.captured_at_utc, 120000) || !quotes.length
+      || !quotes.every(price => price === quotes[0]))
+    return wait("CURRENT QUOTE NOT VERIFIED", "verify fresh market price");
+
+  const price = quotes[0];
+  const entry = Number(plan.entry_reference);
+  const invalid = Number(plan.invalid_below);
+  const tp1 = Number(plan.targets?.[0]?.price);
+  if (!(entry > invalid && tp1 > entry))
+    return wait("ENTRY / TP1 STRUCTURE INVALID", "verify canonical entry / invalidation / target");
+  if (price <= invalid || price >= tp1)
+    return skip("ENTRY INVALIDATED OR TP1 CONSUMED", "wait new canonical opportunity");
+  // A reference is not an executable zone. Accept only an explicit zone
+  // from the immutable plan; never synthesize a band around entry_reference.
+  const zoneLow = Number(plan.entry_zone_low);
+  const zoneHigh = Number(plan.entry_zone_high);
+  if (!Number.isFinite(zoneLow) || !Number.isFinite(zoneHigh)
+      || !(zoneLow > invalid && zoneHigh >= zoneLow && zoneHigh < tp1))
+    return wait("ENTRY ZONE NOT VERIFIED", "verify frozen canonical entry zone");
+  if (price < zoneLow || price > zoneHigh)
+    return wait("PRICE OUTSIDE ENTRY ZONE", "wait price inside frozen entry zone");
+  return {status:"ENTRY NOW",filter:"ENTRY",className:"entry-now",
+    reason:"CURRENT BS ✓ · EXACT PLAN ✓ · FRESH QUOTE ✓",
+    next:"manual verification of canonical plan; no automatic order"};
 }
 
 function decisionActionForOpen(plan) {
@@ -2050,7 +2108,7 @@ function decisionWhy(row) {
   if (row.kind === "CANONICAL_WAIT") {
     return safeText(row.reconciliation?.operational_explanation?.why?.text || "Canonical BS belum READY");
   }
-  if (row.kind === "READY") return "PLAN✓ · " + canonicalLane(row.plan);
+  if (row.kind === "READY") return row.action?.reason || "CURRENT PLAN UNVERIFIED";
   if (row.kind === "OPEN_CONTEXT") return "OPEN · " + (row.action?.health?.state || positionRotationHealth(row.plan).state);
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceWhy(row.earlyEvidence);
   const flow = decisionImmediateFlow(row.candidate).label;
@@ -2067,7 +2125,7 @@ function decisionNext(row) {
   if (row.kind === "CANONICAL_WAIT") {
     return safeText(row.reconciliation?.operational_explanation?.next?.text || "Tunggu evaluasi BS berikutnya");
   }
-  if (row.kind === "READY") return "manual entry decision";
+  if (row.kind === "READY") return row.action?.next || "verify current plan";
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceNext(row.earlyEvidence);
   if (row.kind === "OPEN_CONTEXT") {
     const health = row.action?.health || positionRotationHealth(row.plan);
@@ -2252,7 +2310,7 @@ function decisionBoardView(payload) {
     const action = row.kind === "CANONICAL_WAIT"
       ? {status:"WAIT",filter:"WAIT",className:"wait"}
       : row.kind === "READY"
-      ? decisionActionForReady(row.plan)
+      ? decisionActionForReady(row.plan, payload)
       : row.kind === "OPEN_CONTEXT"
         ? decisionActionForOpen(row.plan)
         : row.kind === "EARLY_EVIDENCE"
@@ -2287,6 +2345,7 @@ function renderDecisionBoard(payload) {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
     const potential = row.kind === "CANONICAL_WAIT" ? "BELUM ADA READY PLAN"
+      : row.kind === "READY" && row.action?.filter !== "ENTRY" ? "VERIFY CURRENT PLAN"
       : row.kind === "READY"
       ? decisionPlanPotential(row.plan)
       : row.kind === "OPEN_CONTEXT"
