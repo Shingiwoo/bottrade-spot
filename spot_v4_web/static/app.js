@@ -2015,6 +2015,11 @@ function decisionCurrentGenerationForCandidate(c, payload, nowMs=Date.now()) {
     && row?.opportunity_id === opportunityId
     && typeof row?.generation_id === "string" && row.generation_id.length > 0
     && (!c?.generation_id || row.generation_id === c.generation_id)
+    // Reconciliation generation can also originate from external early
+    // evidence or recent historical signals. Require P2's independent
+    // exact-generation canonical BS lane authority, not mere membership.
+    && row?.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION"
+    && ["FAST","MEDIUM","SWING"].includes(row?.canonical_lane)
     && row?.identity_quality === "EXACT_OPPORTUNITY"
     && Array.isArray(row?.source_membership)
     && row.source_membership.includes("CURRENT_CANONICAL_PLAN")
