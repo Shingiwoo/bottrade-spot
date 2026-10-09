@@ -1,3 +1,11 @@
+## 2026-10-09 — Custom Plan JSON V2: lane and movement-stage validation (manual advisory only)
+
+- Introduced backward-compatible V2 custom entry alert with FAST/Scalping, MEDIUM/Day Trading, SWING/Swing Trading and FRESH, CONTINUATION, SECOND_LEG stages; stage-specific modes and CHASE fail-closed.
+- Added lane-specific candle-close and microstructure-refinement validation, price-in-zone overlap checks, expiry and paper observation horizons; V1 alerts and execution authority unchanged.
+- Candidate Workspace preview/editor and Custom Signal Tracker carry V2 metadata; documented known limits: no historical sequence engine, no automatic momentum or missed-entry Telegram.
+- Regression evidence: 40/40 isolated assertions; separate formal targeted pytest and Git-first staging; CI unavailable owing to GitHub billing rather than executed test failure.
+- Rollback: restore prior presentation/current and custom_signal/current release symlinks. No canonical READY, execution, BE, live orders, Telegram routes or scheduler changes.
+
 ## 2026-10-08 — Early-cycle Independent Leader Radar sidecar placement hotfix
 
 - Moved Independent Leader Radar V2 sidecar invocation before heavy Unified Sonar forward-tracker writes to keep research output within the upstream 15-second sidecar budget; no additional timer/API/READY/BE/order actions.
