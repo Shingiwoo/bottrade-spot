@@ -3,6 +3,19 @@
 Status: **CANONICAL_ACTIVE**
 Version: **2.5.12**
 
+## Final architectural boundary — frozen 2026-10-09
+
+The permitted **complete end-to-end system structure** is frozen in
+[FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md](FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md).
+This document continues to govern detailed sector semantics; the freeze prevents
+creation of new logical components, independent decision paths/READY owners,
+permanent parallel research collectors or redundant schedulers. Future changes
+must **complete, repair, integrate, consolidate or optimize existing components**.
+No Trading/READY/PAPER/BE authority or current Binance execution behavior
+changes merely from the freeze. Strategy/Profile remain UNPROMOTED until
+their normal explicit promotion gates pass.
+
+
 ## Primary system objective
 
 The current first program objective is defined by
