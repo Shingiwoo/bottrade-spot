@@ -1614,6 +1614,25 @@ function renderMoverSide(rows, side, windowName, targetId) {
   }
 }
 
+// Use currently visible per-horizon symbols only. If clipboard permission
+// is denied, offer a manual copy dialog and never report false success.
+async function copyMoverSymbols(symbols, label) {
+  const text = (Array.isArray(symbols) ? symbols : [])
+    .map(copyCoinSymbol).filter(Boolean).slice(0, 10).join("\n");
+  if (!text) return false;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
+    await navigator.clipboard.writeText(text);
+    showToast("Copied " + label);
+    return true;
+  } catch (_) {
+    if (typeof window.prompt === "function") {
+      window.prompt("Salin manual " + label + " (clipboard tidak tersedia)", text);
+    }
+    return false;
+  }
+}
+
 function renderMarketMovers(payload) {
   const movers = effectiveMarketMovers(payload);
   const windowName = state.moverWindow || "1h";
@@ -1621,61 +1640,26 @@ function renderMarketMovers(payload) {
   renderMoverSide(selected.gainers, "gainer", windowName, "gainerRows");
   renderMoverSide(selected.losers, "loser", windowName, "loserRows");
 
-  const copyAll = $("gainerCopyAll");
-  if (copyAll) {
-    const topNames = (selected.gainers || [])
+  for (const [side, control, rows, label] of [
+    ["gainer", "gainerCopyAll", selected.gainers, "Top Gainers"],
+    ["loser", "loserCopyAll", selected.losers, "Top Losers"]
+  ]) {
+    const button = $(control);
+    if (!button) continue;
+    const symbols = (Array.isArray(rows) ? rows : [])
       .slice(0, 10)
-      .map((row) => copyCoinSymbol(row?.symbol))
+      .map(row => copyCoinSymbol(row?.symbol))
       .filter(Boolean);
-    copyAll.disabled = topNames.length === 0;
-    copyAll.title = `Copy ${topNames.length} nama Top Gainers ${windowName.toUpperCase()}`;
-    copyAll.setAttribute(
-      "aria-label",
-      `Copy ${topNames.length} nama Top Gainers ${windowName.toUpperCase()}`
-    );
-    copyAll.onclick = (ev) => {
-      ev.stopPropagation();
-      copyText(topNames.join("\n"));
+    button.disabled = symbols.length === 0;
+    button.title = `Copy ${symbols.length} nama ${label} ${windowName.toUpperCase()}`;
+    button.setAttribute("aria-label", button.title);
+    button.onclick = event => {
+      event.stopPropagation();
+      void copyMoverSymbols(symbols, label + " " + windowName.toUpperCase());
     };
   }
 
-  $("windowContextToggle")?.addEventListener("click", () => {
-  state.windowDetailOpen = !state.windowDetailOpen;
-  renderWindowContext(state.payload || {});
-});
-
-document.querySelectorAll("[data-quick-lens]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const lens = button.dataset.quickLens;
-    if (!lens) return;
-    if (state.quickLenses.has(lens)) state.quickLenses.delete(lens);
-    else state.quickLenses.add(lens);
-    renderLiveFunnel(state.payload || {});
-  });
-});
-
-$("quickLensReset")?.addEventListener("click", () => {
-  state.quickLenses.clear();
-  renderLiveFunnel(state.payload || {});
-});
-
-// P1 navigation: native <details> preserves keyboard semantics; close on Escape/outside.
-const navMenu = $("navMenu");
-const navMenuTrigger = $("navMenuTrigger");
-navMenu?.addEventListener("toggle", () => {
-  navMenuTrigger?.setAttribute("aria-expanded", String(navMenu.open));
-});
-document.addEventListener("pointerdown", (event) => {
-  if (navMenu?.open && !navMenu.contains(event.target)) navMenu.open = false;
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && navMenu?.open) {
-    navMenu.open = false;
-    navMenuTrigger?.focus();
-  }
-});
-
-document.querySelectorAll("[data-mover-window]").forEach((button) => {
+  document.querySelectorAll("[data-mover-window]").forEach((button) => {
     button.classList.toggle("active", button.dataset.moverWindow === windowName);
   });
 
@@ -1712,6 +1696,44 @@ document.querySelectorAll("[data-mover-window]").forEach((button) => {
   }
   if (compactDetail) compactDetail.textContent = ageText;
 }
+
+// Bind operator actions once: never from the 30s Movers re-render.
+  $("windowContextToggle")?.addEventListener("click", () => {
+  state.windowDetailOpen = !state.windowDetailOpen;
+  renderWindowContext(state.payload || {});
+});
+
+document.querySelectorAll("[data-quick-lens]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const lens = button.dataset.quickLens;
+    if (!lens) return;
+    if (state.quickLenses.has(lens)) state.quickLenses.delete(lens);
+    else state.quickLenses.add(lens);
+    renderLiveFunnel(state.payload || {});
+  });
+});
+
+$("quickLensReset")?.addEventListener("click", () => {
+  state.quickLenses.clear();
+  renderLiveFunnel(state.payload || {});
+});
+
+// P1 navigation: native <details> preserves keyboard semantics; close on Escape/outside.
+const navMenu = $("navMenu");
+const navMenuTrigger = $("navMenuTrigger");
+navMenu?.addEventListener("toggle", () => {
+  navMenuTrigger?.setAttribute("aria-expanded", String(navMenu.open));
+});
+document.addEventListener("pointerdown", (event) => {
+  if (navMenu?.open && !navMenu.contains(event.target)) navMenu.open = false;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && navMenu?.open) {
+    navMenu.open = false;
+    navMenuTrigger?.focus();
+  }
+});
+
 
 function rotationSourceContract(row) {
   const scope = String(row?.presentation_scope || "").toUpperCase();
