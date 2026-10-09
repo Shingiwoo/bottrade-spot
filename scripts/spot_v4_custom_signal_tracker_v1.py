@@ -32,6 +32,9 @@ TELEGRAM_PRESENTATION_MODEL = "SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_SEMANTICS_V2"
 TF_MAP = {"5M":"5m","15M":"15m","30M":"30m","1H":"1h","4H":"4h","1D":"1d"}
 CUSTOM_PLAN_V2_SCHEMA = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V2"
 CUSTOM_PLAN_V2_LANES = {"FAST":"5M","MEDIUM":"15M","SWING":"1H"}
+CUSTOM_PLAN_V2_EXPIRY_MAX = {"FAST":12.0,"MEDIUM":24.0,"SWING":168.0}
+CUSTOM_PLAN_V2_HOLD_HOURS = {"FAST":12.0,"MEDIUM":24.0,"SWING":168.0}
+CUSTOM_PLAN_V2_POST_TP_INACTIVITY = {"FAST":4.0,"MEDIUM":12.0,"SWING":48.0}
 CUSTOM_PLAN_V2_STAGES = {
     "FRESH":"FIRST_IGNITION",
     "CONTINUATION":"SHALLOW_ACCEPTANCE",
@@ -387,8 +390,16 @@ def _new_record(root: Path, alert: Mapping[str, Any], *, now: datetime) -> dict[
         "invalid_at": None,
         "timeout_at": None,
         "timeout_reason": None,
-        "post_tp_inactivity_hours": CUSTOM_POST_TP_INACTIVITY_HOURS,
-        "max_hold_hours": CUSTOM_MAX_HOLD_HOURS,
+        "post_tp_inactivity_hours": (
+            CUSTOM_PLAN_V2_POST_TP_INACTIVITY.get(str(plan.get("trading_lane") or ""))
+            if plan and plan.get("schema") == CUSTOM_PLAN_V2_SCHEMA
+            else CUSTOM_POST_TP_INACTIVITY_HOURS
+        ),
+        "max_hold_hours": (
+            CUSTOM_PLAN_V2_HOLD_HOURS.get(str(plan.get("trading_lane") or ""))
+            if plan and plan.get("schema") == CUSTOM_PLAN_V2_SCHEMA
+            else CUSTOM_MAX_HOLD_HOURS
+        ),
         "state": "ARMED",
         "tracker_state": "WAIT_TRIGGER",
         "mfe_pct": 0.0,
@@ -644,6 +655,12 @@ def _v2_plan_reject_reason(plan: Mapping[str, Any]) -> str | None:
         return "ENTRY_MODE_STAGE_MISMATCH"
     if str(plan.get("timeframe") or "").upper() != timeframe:
         return "TRADING_LANE_TRIGGER_TIMEFRAME_MISMATCH"
+    try:
+        expires = float(plan["expires_in_hours"])
+    except (KeyError, TypeError, ValueError):
+        return "EXPIRES_IN_HOURS_OUT_OF_RANGE"
+    if not (0.25 <= expires <= CUSTOM_PLAN_V2_EXPIRY_MAX[lane]):
+        return "EXPIRES_IN_HOURS_OUT_OF_RANGE"
     side = str(plan.get("side") or "").upper()
     if side not in {"LONG","SHORT"}:
         return "SIDE_INVALID"
