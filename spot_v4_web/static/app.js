@@ -4728,6 +4728,22 @@ function focusedLocalDateTimeValue(value) {
   ].join("");
 }
 
+// UI acknowledgment is not an exchange fill: enforce the actual Web
+// Focused Position intake/edit/stop read-model contract before showing success.
+function focusedPositionMutationReceiptValid(result, model, status, requireHistory=false) {
+  if (!result || result.model !== model || result.status !== status
+      || result.decision_authority !== "NONE_CANONICAL"
+      || result.execution_effect !== "NONE"
+      || result.canonical_ready_mutation !== false
+      || result.paper_mutation !== false
+      || result.be_mutation !== false
+      || result.live_order_change !== false) return false;
+  if (requireHistory && (result.history_preserved !== true
+      || result.exchange_position_changed !== false
+      || result.canonical_telegram_signal_mutation !== false)) return false;
+  return true;
+}
+
 function focusedEditFormSnapshot() {
   return {
     actual_entry: String($("focusedPositionEditEntry")?.value || ""),
@@ -4844,12 +4860,7 @@ async function submitFocusedPositionEdit(event) {
     );
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
-    if (
-      result?.status !== "UPDATED"
-      || result?.history_preserved !== true
-      || result?.exchange_position_changed !== false
-      || result?.execution_effect !== "NONE"
-    ) {
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_EDIT_V1", "UPDATED", true)) {
       throw new Error("EDIT_POSITION_AUTHORITY_INVARIANT");
     }
 
@@ -4923,12 +4934,7 @@ async function submitFocusedPositionStop(event) {
     );
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
-    if (
-      result?.status !== "STOPPED"
-      || result?.history_preserved !== true
-      || result?.exchange_position_changed !== false
-      || result?.execution_effect !== "NONE"
-    ) {
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_STOP_V1", "STOPPED", true)) {
       throw new Error("STOP_MONITORING_AUTHORITY_INVARIANT");
     }
 
@@ -5066,6 +5072,8 @@ async function submitFocusedPosition(event) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_INTAKE_V1", "ADDED"))
+      throw new Error("ADD_POSITION_AUTHORITY_INVARIANT");
 
     closeFocusedPositionAddDialog();
     await loadFocusedPositions();
