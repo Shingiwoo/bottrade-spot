@@ -34,3 +34,8 @@ Date: 2026-10-09 WIB.
 - Two additional runbook suites were attempted and **not accepted**: SEB3 fixture imports `adapter.py` as an isolated module despite relative imports; Web filter cohort suite requires FastAPI missing from QA system/venv. Both errored during collection, **not** counted as PASS. No production deps changed. Full broad regression still PENDING.
 - Read-only production smoke at 2026-10-09T04:17Z: all seven preserved routes HTTP 200; compact Live root HTTP 200, 328869 bytes; Web service and BS/PAPER timers active. Production remains `60bf3dc2e23f54352fd09861ca9d532a31e82ce1`; this validates unchanged live baseline, **not** P2 cutover.
 - VISUAL_NOT_RUN (desktop/tablet/mobile). Merge, staging and deploy remain blocked pending P1 then P2 acceptance. No trading mutation.
+
+### Baseline differential for additional Web cohort test
+- Tested `tests/test_spot_v4_web_filter_cohort_consistency_v1.py` on both P2 `57d8618eb86fea11d52f243d54367ee1a029a9a8` and untouched `main` `89c1f33ddfb54557c859159d33e94d76ef935e85` in disposable isolated `pytest+fastapi` environments.
+- **Both returned 4 passed / 1 failed** at the same `test_performance_summary_uses_period_status_and_lane_filtered_cohort` assertion: expected `tp1_count == 1`, got `0`. Classified `PRE_EXISTING_BASELINE_FAILURE`, not introduced by P1/P2, and not marked PASS. A separate future test/contract repair must own it; no unrelated production performance logic changed in this UI patch.
+- SEB3 module-loading fixture remains `COLLECTION_BLOCKED`. Do not count it as executed or passing.
