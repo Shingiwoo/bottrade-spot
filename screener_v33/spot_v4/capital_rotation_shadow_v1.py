@@ -255,9 +255,50 @@ def project_ui_files(snapshot: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     candidates = list(snapshot.get("candidates") or [])
     sectors = list(snapshot.get("sectors") or [])
 
+    # Existing evidence only: no new fetch, score, admission or READY authority.
+    critical_flags = (
+        "LIVE_RS_MISSING",
+        "IMMEDIATE_BUY_FLOW_MISSING",
+        "OI_IMPULSE_MISSING",
+        "STRUCTURE_TRIGGER_MISSING",
+        "ROOM_MISSING",
+        "BASE_STRUCTURE_MISSING",
+    )
+    evidence_quality = {
+        "scope": "OBSERVATIONAL_DISCOVERY_ONLY",
+        "confidence_semantics": "HISTORY_SECTOR_FRESHNESS_NOT_DATA_COMPLETENESS",
+        "candidate_count": len(candidates),
+        "missing_critical_component_counts": {
+            flag: sum(
+                flag in (row.get("critical_evidence_flags") or [])
+                for row in candidates
+                if isinstance(row, Mapping)
+            )
+            for flag in critical_flags
+        },
+        "ignition_coverage_below_60pct_count": sum(
+            isinstance(row, Mapping)
+            and isinstance(row.get("ignition_evidence_coverage"), (int, float))
+            and row["ignition_evidence_coverage"] < 0.60
+            for row in candidates
+        ),
+        "ignition_coverage_unavailable_count": sum(
+            isinstance(row, Mapping)
+            and row.get("ignition_evidence_coverage") is None
+            for row in candidates
+        ),
+        "no_downstream_decision_count": sum(
+            isinstance(row, Mapping)
+            and not (row.get("downstream") or {}).get("entry_decision_available")
+            for row in candidates
+        ),
+        "does_not_change_ready_or_paper": True,
+    }
+
     summary = {
         "model": "SPOT_V4_CAPITAL_ROTATION_UI_SUMMARY_V1",
         "schema_version": SCHEMA_VERSION,
+        "evidence_quality": evidence_quality,
         "evaluated_at": snapshot.get("evaluated_at"),
         "source": snapshot.get("source") or {},
         "authority": snapshot.get("authority") or {},
