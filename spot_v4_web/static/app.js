@@ -2047,6 +2047,9 @@ function decisionCandidatePotential(c) {
 }
 
 function decisionWhy(row) {
+  if (row.kind === "CANONICAL_WAIT") {
+    return safeText(row.reconciliation?.operational_explanation?.why?.text || "Canonical BS belum READY");
+  }
   if (row.kind === "READY") return "PLAN✓ · " + canonicalLane(row.plan);
   if (row.kind === "OPEN_CONTEXT") return "OPEN · " + (row.action?.health?.state || positionRotationHealth(row.plan).state);
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceWhy(row.earlyEvidence);
@@ -2061,6 +2064,9 @@ function decisionWhy(row) {
 }
 
 function decisionNext(row) {
+  if (row.kind === "CANONICAL_WAIT") {
+    return safeText(row.reconciliation?.operational_explanation?.next?.text || "Tunggu evaluasi BS berikutnya");
+  }
   if (row.kind === "READY") return "manual entry decision";
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceNext(row.earlyEvidence);
   if (row.kind === "OPEN_CONTEXT") {
@@ -2151,6 +2157,22 @@ function decisionBoardBaseRows(payload) {
       primaryMode:laneMode, sourceRank:Number(candidate?.presentation_rank ?? candidate?.rotation_rank ?? (index + 1))
     });
   });
+  // P2: the canonical Lane owner may qualify WAIT rows beyond the rotation Top-10.
+  // Add only exact-identity current BS WAIT evidence, never anonymous market movers
+  // or historical READY, and never collide with a symbol already represented.
+  const reconciliationRows = Array.isArray(payload?.candidate_reconciliation?.rows)
+    ? payload.candidate_reconciliation.rows : [];
+  reconciliationRows.forEach((row, index) => {
+    if (!row?.symbol || !row?.opportunity_id || !row?.generation_id
+        || row?.canonical_lane_source !== "CURRENT_BS_EXACT_GENERATION"
+        || !["FAST", "MEDIUM", "SWING"].includes(row?.canonical_lane)
+        || !String(row?.plan_status || "").startsWith("WAIT_")
+        || row?.canonical_ready === true
+        || openSymbols.has(row.symbol) || bySymbol.has(row.symbol)) return;
+    bySymbol.set(row.symbol, {kind:"CANONICAL_WAIT", symbol:row.symbol, candidate:null,
+      plan:null, reconciliation:row, lane:row.canonical_lane, modes:[],
+      primaryMode:"UNKNOWN", sourceRank:2000 + index});
+  });
   return [...bySymbol.values()];
 }
 
@@ -2227,14 +2249,17 @@ function decisionBoardView(payload) {
   const rotationAnchor = mode === "ROTATION" ? decisionRotationAnchor(payload) : null;
   rows = rows.map(row => {
     const renderMode = mode === "ALL" ? row.primaryMode : mode === "ROTATION" ? (row.kind === "OPEN_CONTEXT" ? "ROTATION" : row.primaryMode) : mode;
-    const action = row.kind === "READY"
+    const action = row.kind === "CANONICAL_WAIT"
+      ? {status:"WAIT",filter:"WAIT",className:"wait"}
+      : row.kind === "READY"
       ? decisionActionForReady(row.plan)
       : row.kind === "OPEN_CONTEXT"
         ? decisionActionForOpen(row.plan)
         : row.kind === "EARLY_EVIDENCE"
           ? decisionActionForEarlyEvidence(row.earlyEvidence)
           : decisionActionForCandidate(row.candidate,renderMode);
-    const expectedStart = row.kind === "READY" || row.kind === "OPEN_CONTEXT"
+    const expectedStart = row.kind === "CANONICAL_WAIT" ? "WAIT BS"
+      : row.kind === "READY" || row.kind === "OPEN_CONTEXT"
       ? "ACTIVE NOW"
       : row.kind === "EARLY_EVIDENCE"
         ? "WAIT BS"
@@ -2261,7 +2286,8 @@ function renderDecisionBoard(payload) {
   rows.forEach((row,index) => {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
-    const potential = row.kind === "READY"
+    const potential = row.kind === "CANONICAL_WAIT" ? "BELUM ADA READY PLAN"
+      : row.kind === "READY"
       ? decisionPlanPotential(row.plan)
       : row.kind === "OPEN_CONTEXT"
         ? "OPEN POSITION"
@@ -2276,14 +2302,18 @@ function renderDecisionBoard(payload) {
       "<td>" + decisionWhy(row) + "</td>" +
       "<td>" + decisionNext(row) + "</td>";
 
-    tr.title = row.kind === "OPEN_CONTEXT"
+    tr.title = row.kind === "CANONICAL_WAIT"
+      ? "Exact current BS generation, pre-READY · WAIT only"
+      : row.kind === "OPEN_CONTEXT"
       ? "Current OPEN position · rotation context only"
       : row.kind === "READY"
         ? "Current canonical READY plan · manual decision only"
         : row.kind === "EARLY_EVIDENCE"
           ? "Early evidence attention only · open Candidate Workspace explanation"
           : "PRE-SIGNAL decision support · canonical gate unchanged";
-    if (row.kind === "READY") {
+    if (row.kind === "CANONICAL_WAIT") {
+      tr.addEventListener("click", () => openCandidateWorkspace(row.reconciliation,"DECISION_CANONICAL_WAIT"));
+    } else if (row.kind === "READY") {
       tr.addEventListener("click", () => openCandidateWorkspace(row.plan,"READY_PENDING"));
     } else if (row.kind === "OPEN_CONTEXT") {
       tr.addEventListener("click", () => openCandidateWorkspace(row.plan,"OPEN_PAPER_POSITION"));
