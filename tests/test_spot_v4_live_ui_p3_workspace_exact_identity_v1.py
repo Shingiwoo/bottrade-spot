@@ -110,8 +110,8 @@ def test_p3_workspace_freshness_requires_source_root_bs_and_detail():
     assert 'fresh(payload?.source_evaluated_at)' in block
     assert 'fresh(payload?.bs?.source_evaluated_at)' in block
     assert 'fresh(payload?.candidate_detail?.source_evaluated_at)' in block
-    assert 'nowMs - received <= 300000' in block
-    assert 'received <= nowMs + 60000' in block
+    assert 'nowMs - at <= 300000' in block
+    assert 'at <= nowMs + 60000' in block
 
 
 def test_p3_backend_workspace_separates_rotation_identity_from_paper_plan(monkeypatch):
