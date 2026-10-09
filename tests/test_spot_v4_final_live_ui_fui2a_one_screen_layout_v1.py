@@ -28,7 +28,7 @@ def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
 def test_fui2a_shell_is_preserved_and_activated_only_by_fui2b_read_model():
     html, js, _ = _assets()
     assert 'id="decisionBoardRows"' in html
-    assert 'data-decision-mode="ROTATION"' in html
+    assert 'data-decision-lane="FAST"' in html\n    assert 'data-decision-lane="MEDIUM"' in html\n    assert 'data-decision-lane="SWING"' in html\n    assert 'data-decision-mode="ROTATION"' not in html
     assert 'data-decision-action="ENTRY"' in html
     decision_shell = html.split('class="decision-filter-shell"', 1)[1].split('class="table-wrap comparison-table-wrap"', 1)[0]
     assert "disabled>" not in decision_shell
