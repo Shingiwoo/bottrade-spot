@@ -186,3 +186,11 @@ console.log(JSON.stringify({
     data = json.loads(proc.stdout)
     assert data == {"missing":False,"unverified":False,"verified_fixture":True,
                     "open_position":True,"archived":False}
+
+
+def test_p3_empty_action_tabs_explain_why_no_actionable_signal():
+    js = JS.read_text(encoding="utf-8")
+    assert "Belum ada NEAR dengan generation, freshness, dan trigger BS yang terverifikasi." in js
+    assert "Belum ada ENTRY NOW: current immutable plan dan executable quote belum terverifikasi." in js
+    assert 'state.decisionAction === "NEAR"' in js
+    assert 'state.decisionAction === "ENTRY"' in js
