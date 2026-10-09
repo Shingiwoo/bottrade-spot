@@ -72,6 +72,9 @@ def _base_row(symbol: str, opportunity_id: Any = None) -> dict:
         "opportunity_id": opportunity_id,
         "generation_id": None,
         "generation_instance_id": None,
+        "_canonical_lane": None,
+        "_canonical_lane_generation_id": None,
+        "_canonical_lane_opportunity_id": None,
         "source_membership": set(),
         "protected_reason": set(),
         "source_freshness": {},
@@ -638,6 +641,26 @@ def build_candidate_reconciliation(
         _mark_source(row, "CURRENT_CANONICAL_PLAN", "CURRENT_CANONICAL_CONTEXT")
         row["plan_status"] = context.get("plan_status")
         row["current_plan_available"] = bool(context.get("entry_reference") or context.get("entry"))
+        # Projection only: exact current BS context, opportunity AND generation.
+        # Never infer Lane from a symbol, price velocity, research or HOLD urgency.
+        source_generation = str(context.get("generation_id") or "")
+        lane = str(context.get("lane") or "").upper()
+        lane_authorized = (
+            lane in {"FAST", "MEDIUM", "SWING"}
+            and bool(source_generation)
+            and str(row.get("opportunity_id") or "") == opportunity_id
+            and row.get("symbol") == symbol
+            and context.get("authority_mode") == "CANONICAL_ACTIVE"
+            and context.get("decision_authority") == "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
+            and context.get("shadow_only") is False
+            and context.get("symbol_only_join") is False
+            and context.get("retrospective_join") is False
+        )
+        if lane_authorized and str(row.get("generation_id") or "") in {"", source_generation}:
+            row["generation_id"] = source_generation
+            row["_canonical_lane"] = lane
+            row["_canonical_lane_generation_id"] = source_generation
+            row["_canonical_lane_opportunity_id"] = opportunity_id
         blockers = context.get("reason_codes") or context.get("failures")
         _set_blockers(row, blockers)
         _flag_from_text(row, context.get("plan_status"), blockers)
@@ -757,6 +780,13 @@ def build_candidate_reconciliation(
             continue
         disposition, reason = _final_disposition(row)
         operational_explanation = _operational_explanation(row, disposition)
+        lane_verified = bool(
+            row.get("_canonical_lane") in {"FAST", "MEDIUM", "SWING"}
+            and row.get("_canonical_lane_opportunity_id")
+            and str(row.get("_canonical_lane_opportunity_id")) == str(row.get("opportunity_id"))
+            and row.get("_canonical_lane_generation_id")
+            and str(row.get("_canonical_lane_generation_id")) == str(row.get("generation_id"))
+        )
         if disposition not in DISPOSITIONS:
             raise ValueError(f"INVALID_RECONCILIATION_DISPOSITION:{disposition}")
         rendered.append({
@@ -764,6 +794,8 @@ def build_candidate_reconciliation(
             "opportunity_id": row.get("opportunity_id"),
             "generation_id": row.get("generation_id"),
             "generation_instance_id": row.get("generation_instance_id"),
+            "canonical_lane": row.get("_canonical_lane") if lane_verified else None,
+            "canonical_lane_source": "CURRENT_BS_EXACT_GENERATION" if lane_verified else None,
             "source_membership": sorted(row["source_membership"]),
             "protected_reason": sorted(row["protected_reason"]),
             "current_disposition": disposition,
