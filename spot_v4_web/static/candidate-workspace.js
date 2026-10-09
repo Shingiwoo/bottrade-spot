@@ -284,7 +284,7 @@ function candidateWorkspaceCopyText(payload, nowMs=Date.now()) {
       || detail?.identity?.symbol !== symbol
       || payload?.symbol_status?.supported !== true
       || !workspaceSourcesFresh(payload, nowMs)) return "";
-  const clean = value => String(value ?? "—").replace(/[\\r\\n]+/g, " ").trim();
+  const clean = value => String(value ?? "—").replace(/[\r\n]+/g, " ").trim();
   const structure = detail.full_structure || {};
   const detection = detail.detection_evidence || {};
   const early = detection.early_evidence || {};
@@ -333,7 +333,7 @@ function candidateWorkspaceCopyText(payload, nowMs=Date.now()) {
     lines.push("SL / TP: NOT VERIFIED (no plan geometry copied)");
   }
   lines.push("", "No LIVE order, BE execution, or canonical READY authorization from this copy.");
-  return lines.join("\\n");
+  return lines.join("\n");
 }
 
 async function copyCandidateWorkspaceDetail() {
