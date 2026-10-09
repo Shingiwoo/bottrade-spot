@@ -34,6 +34,11 @@ CUSTOM_PLAN_V2_SCHEMA = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V2"
 CUSTOM_PLAN_V2_LANES = {"FAST":"5M","MEDIUM":"15M","SWING":"1H"}
 CUSTOM_PLAN_V2_EXPIRY_MAX = {"FAST":12.0,"MEDIUM":24.0,"SWING":168.0}
 CUSTOM_PLAN_V2_HOLD_HOURS = {"FAST":12.0,"MEDIUM":24.0,"SWING":168.0}
+CUSTOM_PLAN_V2_STRUCTURE_TFS = {
+    "FAST":{"5M"},
+    "MEDIUM":{"5M","15M"},
+    "SWING":{"15M","1H"},
+}
 CUSTOM_PLAN_V2_POST_TP_INACTIVITY = {"FAST":4.0,"MEDIUM":12.0,"SWING":48.0}
 CUSTOM_PLAN_V2_STAGES = {
     "FRESH":"FIRST_IGNITION",
@@ -684,7 +689,8 @@ def _v2_plan_reject_reason(plan: Mapping[str, Any]) -> str | None:
     close_conditions = [c for c in conditions if c.get("type") == close_type and str(c.get("timeframe") or "").upper() == timeframe]
     if not close_conditions:
         return "V2_LANE_CLOSE_TRIGGER_REQUIRED"
-    if not any(c.get("type") in pivots and str(c.get("timeframe") or "").upper() == timeframe for c in conditions):
+    refinement_tfs = CUSTOM_PLAN_V2_STRUCTURE_TFS[lane]
+    if not any(c.get("type") in pivots and str(c.get("timeframe") or "").upper() in refinement_tfs for c in conditions):
         return "V2_LANE_STRUCTURE_REQUIRED"
     try:
         if any(float(c["price"]) > high if side == "LONG" else float(c["price"]) < low for c in close_conditions):
