@@ -2073,7 +2073,8 @@ function decisionActionForReady(plan, payload, nowMs=Date.now()) {
     return wait("READY PLAN / GEOMETRY UNVERIFIED", "verify current canonical plan");
   if (!plan?.symbol || !plan?.opportunity_id || !plan?.generation_id || !plan?.signal_id || !plan?.plan_hash)
     return wait("PLAN IDENTITY INCOMPLETE", "verify exact generation / plan hash");
-  if ((payload?.open_positions || []).some(p => p?.symbol === plan.symbol))
+  const currentOpen = Array.isArray(payload?.open_positions) ? payload.open_positions : [];
+  if (currentOpen.some(p => p?.symbol === plan.symbol))
     return wait("ALREADY OPEN", "review existing PAPER position");
   if (plan.invalid_at || Number(plan.highest_tp_hit || 0) > 0)
     return skip("PLAN NO LONGER ENTRYABLE", "review terminal / consumed TP");
