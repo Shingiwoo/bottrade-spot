@@ -129,3 +129,10 @@ Focused pytest rerun at SHA `8f184cf8f7690fd8d6641cd4e7fb29663c1a1397`: **59/59 
 - New `main` code/PR #1059 requires a **reviewed staged merge/rebase of P1, P2 and P3** before release; copying the V2 compatibility files into P3 is source-preservation, not a full ancestry reconciliation. Do not force-push or merge Draft PRs without gates.
 - Old full FUI/UI suite still has **24 known baseline failures** (78 PASS, 24 FAIL on both previously tested `main` and P3); broad tests on the new `main` SHA and complete non-mutating Candidate Copy, Edit/Stop **submit** behavior still pending. Form submit was deliberately not attempted in browser QA.
 - No changes to BS canonical authority, PAPER, Telegram, BE, exchange trading, new logical components, or production.
+
+### 2026-10-09 12:54 WIB — newest-main broad baseline confirmation
+- Re-ran the exact same **102 historical FUI/UI tests** in two disposable, detached Git worktrees with equal dependency environment:
+  - `main=1b589bf4b06f613958e9875bc47627138b9cc4e6`: **78 PASS / 24 FAIL**.
+  - `P3=78ba38a0f6a0455b3e56854ab96bbb48d77212bc` (doc-only over tested code): **78 PASS / 24 FAIL**.
+  - Machine-compared all failed test names: **SAME_FAILED_NAMES=YES**, `NEW_ONLY_FAILURES=0`, `FIXED_BASELINE_FAILURES=0`. This proves only no *additional failures within this selected historical 102-test subset*, not full suite acceptance. Broad regression is still explicitly FAIL, due to old UI markup/assets/assumptions.
+- No production actions; QA worktrees and temporary dependencies removed. The 106 PASS focused+V2 count above refers to the previous tested code SHA, and current P3 HEAD changed only the release document.
