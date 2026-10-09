@@ -48,8 +48,9 @@ def test_fui2b_entry_now_requires_real_ready_geometry_only():
     assert "CURRENT BS PLAN NOT VERIFIED" in block
     assert "CURRENT QUOTE NOT VERIFIED" in block
     assert "ENTRY ZONE NOT VERIFIED" in block
-    assert 'status:"ENTRY NOW"' in block
-    assert 'filter:"ENTRY"' in block
+    assert 'status:"ENTRY NOW"' not in block
+    assert "EXECUTABLE BUY QUOTE NOT VERIFIED" in block
+    assert 'filter:"ENTRY"' not in block
     assert "horizonProjectionScore" not in block
     assert "rotationCandidateRankScore" not in block
 
