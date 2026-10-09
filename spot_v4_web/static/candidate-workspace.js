@@ -1997,7 +1997,19 @@ function renderWorkspace(payload, source) {
   renderError("");
 }
 
-async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={}) {
+// The source Board may link to one exact BS plan; a same-symbol newer
+// opportunity must NEVER be shown as if it were the selected immutable plan.
+// Standalone symbol search is observational, with no expected plan identity.
+function workspaceSelectionIdentityMatches(payload, expected) {
+  if (!expected || !Object.values(expected).some(Boolean)) return true;
+  const current = payload?.candidate_detail?.identity || {};
+  for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
+    if (expected[key] && String(current[key] || "") !== String(expected[key])) return false;
+  }
+  return true;
+}
+
+async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, expectedIdentity=null}={}) {
   const normalized = normalizeCandidateSymbol(symbol);
   if (!normalized) {
     renderError("INVALID SYMBOL · gunakan format seperti MOVR atau MOVRUSDT.");
@@ -2009,6 +2021,9 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
   $("cwValidation").textContent = "VALIDATING…";
   if (updateUrl) {
     const params = new URLSearchParams({symbol: normalized, source});
+    for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
+      if (expectedIdentity?.[key]) params.set(key, String(expectedIdentity[key]));
+    }
     history.replaceState(null, "", "/candidate?" + params.toString());
   }
 
@@ -2027,6 +2042,27 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
       workspaceState.symbol = normalized;
       $("armAlertBtn").disabled = true;
       resetAllCharts("Charts blocked · invalid/unsupported symbol.");
+      return;
+    }
+    if (!workspaceSelectionIdentityMatches(payload, expectedIdentity)) {
+      // No stale plan numbers, alert CTA or chart context associated with the
+      // original Board selection. A fresh manual search clears this identity.
+      workspaceState.symbol = normalized;
+      workspaceState.source = source;
+      $("candidateSearchInput").value = normalized;
+      $("workspaceTitle").textContent = normalized + " · Candidate Workspace";
+      $("workspaceSubtitle").textContent = "Selected opportunity/generation no longer matches current BS.";
+      $("cwSymbol").textContent = normalized;
+      $("cwProvenance").textContent = "SELECTION STALE · EXACT IDENTITY MISMATCH";
+      $("cwSource").textContent = "source " + source;
+      $("cwValidation").textContent = "SELECTION STALE · FAIL CLOSED";
+      $("cwBsCandidate").textContent = "—";
+      $("cwCurrentPlan").textContent = "NOT VERIFIED";
+      $("openCandidateDetailBtn").disabled = true;
+      $("armAlertBtn").disabled = true;
+      $("workspaceDetail").textContent = "Current BS identity differs from the selected plan; search again to inspect the latest opportunity.";
+      resetAllCharts("Charts blocked · selected generation changed.");
+      renderError("SELECTED BS PLAN STALE · opportunity/generation/plan identity mismatch. Search again for current data.");
       return;
     }
     renderWorkspace(payload, source);
@@ -2118,7 +2154,12 @@ const initialParams = new URLSearchParams(window.location.search);
 const initialSymbol = initialParams.get("symbol");
 const initialSource = initialParams.get("source") || "SEARCH";
 if (initialSymbol) {
-  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true});
+  const expectedIdentity = {};
+  for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
+    const value = initialParams.get(key);
+    if (value) expectedIdentity[key] = value;
+  }
+  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true, expectedIdentity});
 } else {
   $("candidateSearchInput").focus();
 }
