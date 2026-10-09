@@ -352,3 +352,14 @@ Source PR #1060 stays DRAFT. Unverified executable Spot best ask, order size/dep
 
 ### Decision / next session
 **`P3_S09_COPY_WORKSPACE_FUNCTION_RESTORED_SOURCE_PASS`**, **`P8_LEGACY_14_FAIL_PENDING`**, `PR1060_DRAFT`, `PRODUCTION_UNCHANGED`. Next focus should be Source Selection/Rotation deep-detail contract, then FUI7 layout assertions and P8 broad acceptance. Only reviewed Git exact-SHA production cutover after all gates and reversible receipt. All staging/browser/Python dependencies/worktrees cleaned by traps.
+
+
+### P3-S09 final asset-cache and regression closeout (2026-10-09 18:45 WIB)
+
+**This addendum supersedes the preliminary S09 SHA above**; Copy implementation and the modal did not change after the browser QA, but its linked JS asset version was corrected:
+- `candidate.html` now uses **`/static/candidate-workspace.js?v=p3-copy-evidence-v4-20261009`**, not old `p3-exact-identity-v2-20261009`. This avoids a browser reusing pre-Copy JS with new Copy markup. Exact matching cache-version assertions were updated in `tests/test_spot_v4_candidate_workspace_alert2_custom_plan_v1.py` and `tests/test_spot_v4_live_ui_p8_asset_contract_v1.py`. No CSS/routing/backend/producer changes.
+- **Final tested source SHA `52a6d049055bf66979b45a82720f2e0fa84b43e6`**: full selected P1/P2/P3/FPI/Custom Plan V2 suite **193/193 PASS**, Node syntax both JS assets, Python compile, Git diff check PASS on detached VPS QA worktree.
+- Reran selected legacy FUI/UI subset on **exact final source SHA**: **14 failed / 93 passed** including P8 asset (2) and new P8 Candidate Copy (3) tests; excluding those five added tests, historical original 102 = **88 pass / 14 fail**. Failure families: FUI1 (2), FUI2A (2), FUI5 (1), FUI7 (3), UI1 (2), UI3 (1), UI6 (1), UI7 (2). Test process returns nonzero: **P8 BROAD = FAIL**; do not present 193 focused PASS as a release acceptance.
+- Both source-level Copy tests and Chromium evidence used 1440/390 GET-only staging; the code was unchanged by the subsequent asset query-version correction. No browser production cache interaction was performed. For P8, repeat all operator/browser cases after the final approved merge SHA.
+
+**Stop:** `P3-S09 PARTIAL_PASS SOURCE_ONLY`. No merge to main, deployment, restart, new quote producer, BS/PAPER/Telegram/BE/LIVE order mutation; 14 historic test blockers and natural READY/executable quote remain.
