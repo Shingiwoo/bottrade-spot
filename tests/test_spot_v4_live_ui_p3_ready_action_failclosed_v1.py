@@ -79,3 +79,6 @@ def test_p3_board_does_not_claim_unverified_ready_is_entry():
     assert 'if (row.kind === "READY") return row.action?.next' in js
     assert 'const quotes = [...(movers.gainers || []), ...(movers.losers || [])]' in js
     assert "plan.entry_zone_low" in js and "plan.entry_zone_high" in js
+    assert 'entryNow: verdict.filter === "ENTRY" ? "YES · CURRENT PLAN" : "NO · VERIFY CURRENT PRICE / PLAN"' in js
+    assert 'const verdict = decisionActionForReady(plan, state.payload || {});' in js
+    assert 'if (verdict.filter !== "ENTRY") return [' in js
