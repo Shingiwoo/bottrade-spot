@@ -14,21 +14,21 @@ def _block(text, start, end):
 def test_ui7_candidate_detail_has_explicit_lazy_controls_and_no_initial_deep_fetch():
     html = _read("spot_v4_web/static/index.html")
     js = _read("spot_v4_web/static/app.js")
-    for button_id, label in (
-        ("showDetectionEvidenceBtn", "Show Detection Evidence"),
-        ("showFullStructureBtn", "Show Full Structure"),
-        ("showExtendedTargetsBtn", "Show Extended Targets"),
-    ):
-        assert f'id="{button_id}"' in html
-        assert label in html
-    assert 'id="loadDeepDetailBtn"' not in html
-    assert 'id="expandAllDetailBtn"' not in html
-    assert 'fetch("/api/v2/candidate-detail/"' in js
+    candidate = _read("spot_v4_web/static/candidate.html")
+    workspace_js = _read("spot_v4_web/static/candidate-workspace.js")
+    assert 'id="showDetectionEvidenceBtn"' not in html
+    assert 'id="openCandidateDetailBtn"' in candidate
+    assert 'id="candidateDetailModal"' in candidate
+    assert 'id="workspaceDetail"' in candidate
+    assert 'fetch("/api/v2/candidate-detail/"' in js  # legacy function, not root startup
     tail = js.split('loadData().finally(scheduleAutoRefresh);', 1)[1]
     assert "loadCandidateDeepDetail(" not in tail
     load_data = _block(js, "async function loadData", "function horizonNum")
     assert "/api/v2/candidate-detail/" not in load_data
-
+    # Modal itself opens only after an explicit operator click.
+    assert '$("openCandidateDetailBtn").addEventListener("click"' in workspace_js
+    assert 'if ($("openCandidateDetailBtn").disabled) return;' in workspace_js
+    assert 'openWorkspaceModal("candidateDetailModal"' in workspace_js
 
 def test_ui7_deep_endpoint_is_read_only_bounded_and_not_history_dump():
     app = _read("spot_v4_web/app.py")
@@ -85,15 +85,18 @@ def test_ui7_stale_or_superseded_symbol_request_cannot_overwrite_detail():
 
 
 def test_ui7_deep_actions_are_exactly_three_and_render_one_explicit_section():
-    js = _read("spot_v4_web/static/app.js")
-    assert 'const DEEP_DETAIL_ACTIONS = new Set(["detection", "structure", "targets"]);' in js
-    assert 'data-deep-section="${section}"' in js
-    assert 'loadCandidateDeepDetail("detection")' in js
-    assert 'loadCandidateDeepDetail("structure")' in js
-    assert 'loadCandidateDeepDetail("targets")' in js
-    assert "DEEP_DETAIL_MAX_SECTIONS" not in js
-    assert "Cache / Version Identity" not in _block(js, "function renderDeepDetailPayload", "function setDeepActionButtonsDisabled")
-
+    js = _read("spot_v4_web/static/candidate-workspace.js")
+    html = _read("spot_v4_web/static/candidate.html")
+    body = _block(js,"function renderCandidateDetail(payload)", "const CHART_SLOTS =")
+    # V4's modal shows four clearly separated observational evidence cards,
+    # not V3's three root deep-action buttons.
+    assert body.count('<section class="workspace-detail-card">') == 4
+    for title in ("Current BS", "Structure / Qualification", "Detection Evidence", "PAPER Plan Geometry · Read-only"):
+        assert f"<h3>{title}</h3>" in body
+    assert 'const verifiedPlan = workspacePlanGeometryVerified(payload)' in body
+    assert "CURRENT PLAN GEOMETRY = NOT VERIFIED" in body
+    assert 'id="candidateDetailModal"' in html
+    assert 'id="copyCandidateDetailBtn"' in html
 
 def test_ui7_copy_detail_is_human_readable_plain_text_not_json():
     js = _read("spot_v4_web/static/app.js")
@@ -135,3 +138,8 @@ def test_ui7_deep_detail_separates_detection_structure_targets_without_identity_
     assert "MAGNITUDE ROOM bukan ACTIVE TARGET PATH." in block
     assert "Root Blocker:" in block
     assert "Blocker Chain:" in block
+
+def test_v4_chart_legend_has_no_literal_escaped_newline_between_overlay_badges():
+    candidate = _read("spot_v4_web/static/candidate.html")
+    assert 'CANDLE PROJECTION · NO BS AUTHORITY</span>\\n' not in candidate
+    assert 'CANDLE PROJECTION · NO BS AUTHORITY</span>\n' in candidate

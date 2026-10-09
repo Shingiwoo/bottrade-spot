@@ -12,15 +12,20 @@ def _assets():
 
 def test_fui1_simplification_remains_and_v3_adds_comparison_board_without_diagnostics():
     html, _, _ = _assets()
-    assert html.count('<section class="panel') == 5
-    movers = html.index("Market Movers · Gainer / Loser")
-    decision = html.index("<h2>Trade Decision Board</h2>")
-    rotation = html.index("<h2>Rotation Candidates</h2>")
-    paper = html.index("<h2>Open PAPER Positions</h2>")
-    detail = html.index('id="candidateDetailTitle"')
-    assert movers < decision < rotation < paper < detail
-    assert 'class="comparison-row"' in html
-
+    # V4 keeps the three operator panels together, with decision/rotation
+    # below Primary-4; Candidate Detail lives in the separate Workspace.
+    alert = html.index('<h2>Live Alert / Signal Notifications</h2>')
+    focused = html.index('<h2>Focused Positions</h2>')
+    movers = html.index('Market Movers · Gainer / Loser')
+    priority = html.index('<h2>Four Priority Candidates</h2>')
+    decision = html.index('<h2>Trade Decision Board</h2>')
+    rotation = html.index('<h2>Rotation Candidates</h2>')
+    paper = html.index('<h2>Open PAPER Positions</h2>')
+    assert alert < focused < movers < priority < decision < rotation < paper
+    assert html.count('class="panel mover-panel"') == 1
+    assert 'class="alert-focused-grid ops-trio"' in html
+    assert 'class="comparison-row candidate-workflow-stack"' in html
+    assert 'id="candidateDetailTitle"' not in html
 
 def test_fui1_removes_standalone_diagnostic_surfaces_from_root_only():
     html, js, _ = _assets()
@@ -66,11 +71,19 @@ def test_fui1_navigation_and_four_surface_selection_capability_are_preserved():
     html, js, _ = _assets()
     for href in ("/", "/observation", "/performance", "/sonar", "/research"):
         assert f'href="{href}"' in html
-    assert 'selectExternalCandidate(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER")' in js
-    assert 'selectCandidate(c, rank, "ROTATION_SOURCE")' in js
-    assert 'selectExternalCandidate(s, "OPEN_PAPER_POSITION")' in js
-    assert 'id="candidateDetailTitle"' in html
-
+    assert 'id="navMenu"' in html
+    assert 'function candidateWorkspaceUrl(selection)' in js
+    assert 'function openCandidateWorkspace(row, source)' in js
+    for selector in (
+        'openCandidateWorkspace(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER")',
+        'openCandidateWorkspace(c, "ROTATION_SOURCE")',
+        'openCandidateWorkspace(s, "OPEN_PAPER_POSITION")',
+    ):
+        assert selector in js
+    assert 'if (exactPlanSource) params.set("require_exact_identity", "1")' in js
+    assert 'if (tupleComplete && (exactPlanSource || decisionSource))' in js
+    # A symbol-only discovery click cannot masquerade as an immutable plan.
+    assert 'return "/candidate?" + params.toString()' in js
 
 def test_fui1_does_not_change_backend_or_trading_authority():
     _, js, _ = _assets()

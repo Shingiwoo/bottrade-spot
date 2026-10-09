@@ -12,18 +12,24 @@ def _assets():
 
 def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
     html, _, _ = _assets()
-    movers = html.index("Market Movers · Gainer / Loser")
-    decision = html.index("<h2>Trade Decision Board</h2>")
-    rotation = html.index("<h2>Rotation Candidates</h2>")
-    paper = html.index("<h2>Open PAPER Positions</h2>")
-    detail = html.index('id="candidateDetailTitle"')
-    assert movers < decision < rotation < paper < detail
+    movers = html.index('Market Movers · Gainer / Loser')
+    primary = html.index('<h2>Four Priority Candidates</h2>')
+    decision = html.index('<h2>Trade Decision Board</h2>')
+    rotation = html.index('<h2>Rotation Candidates</h2>')
+    paper = html.index('<h2>Open PAPER Positions</h2>')
+    assert movers < primary < decision < rotation < paper
+    assert 'class="alert-focused-grid ops-trio"' in html
+    assert html.count('class="panel mover-panel"') == 1
+    assert html.count('class="comparison-row candidate-workflow-stack"') == 2
     assert 'class="comparison-row candidate-workflow-stack"' in html
     assert "Prioritas operator dari current causal evidence + Early Evidence attention." in html
     assert "External-only dibatasi WATCH/DETECTED" in html
     assert "Full-width detailed source candidate view." in html
     assert "Broader current BS/Fresh Rotation pool" in html
-
+    workspace = (ROOT / "spot_v4_web/static/candidate.html").read_text(encoding="utf-8")
+    assert 'id="candidateDetailModal"' in workspace
+    assert 'id="workspaceDetail"' in workspace
+    assert 'id="candidateDetailTitle"' not in html
 
 def test_fui2a_shell_is_preserved_and_activated_only_by_fui2b_read_model():
     html, js, _ = _assets()
