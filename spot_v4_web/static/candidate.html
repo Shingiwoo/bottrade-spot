@@ -181,14 +181,14 @@
           <div>
             <div class="eyebrow">ALERT-2 · USER MANUAL ALERT</div>
             <h3>Import Custom Plan</h3>
-            <p class="muted">Paste SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1 JSON. Validate first, review normalized preview, then explicitly ARM CUSTOM PLAN.</p>
+            <p class="muted">Paste V1 (legacy) or V2 Custom Plan JSON. V2 separates FAST / MEDIUM / SWING and FRESH / CONTINUATION / SECOND_LEG; CHASE is rejected. Validate first, review normalized preview, then explicitly ARM CUSTOM PLAN.</p>
           </div>
           <span class="overlay-chip custom-plan-label">CUSTOM PLAN · NOT CANONICAL READY</span>
         </div>
 
         <label class="candidate-custom-plan-input">
           Custom Plan JSON
-          <textarea id="customPlanInput" rows="14" spellcheck="false" placeholder='{"schema":"SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1",...}'></textarea>
+          <textarea id="customPlanInput" rows="14" spellcheck="false" placeholder='{"schema":"SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V2","trading_lane":"FAST","movement_stage":"CONTINUATION","entry_mode":"SHALLOW_ACCEPTANCE",...}'></textarea>
         </label>
 
         <div class="candidate-custom-plan-actions">
