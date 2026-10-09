@@ -2073,9 +2073,17 @@ function decisionActionForReady(plan, payload, nowMs=Date.now()) {
     return wait("READY PLAN / GEOMETRY UNVERIFIED", "verify current canonical plan");
   if (!plan?.symbol || !plan?.opportunity_id || !plan?.generation_id || !plan?.signal_id || !plan?.plan_hash)
     return wait("PLAN IDENTITY INCOMPLETE", "verify exact generation / plan hash");
-  const currentOpen = Array.isArray(payload?.open_positions) ? payload.open_positions : [];
-  if (currentOpen.some(p => p?.symbol === plan.symbol))
+  // Two independent current read-model collections must be present. A
+  // missing/malformed OPEN feed is UNKNOWN, not proof that no position exists.
+  if (!Array.isArray(payload?.open_positions) || !Array.isArray(payload?.ready_pending_positions))
+    return wait("CURRENT POSITION SOURCE UNVERIFIED", "verify OPEN and READY read-model collections");
+  if (payload.open_positions.some(p => p?.symbol === plan.symbol))
     return wait("ALREADY OPEN", "review existing PAPER position");
+  const peers = payload.ready_pending_positions.filter(p =>
+    p?.symbol === plan.symbol && String(p?.position_state || "").toUpperCase() === "READY");
+  if (peers.length !== 1 || !["opportunity_id","generation_id","signal_id","plan_hash"].every(
+    key => String(peers[0][key] || "") === String(plan[key] || "")))
+    return wait("AMBIGUOUS PAPER READY PLAN", "verify unique exact current READY owner");
   if (plan.invalid_at || Number(plan.highest_tp_hit || 0) > 0)
     return skip("PLAN NO LONGER ENTRYABLE", "review terminal / consumed TP");
 
@@ -2087,8 +2095,15 @@ function decisionActionForReady(plan, payload, nowMs=Date.now()) {
   const owner = owners.length === 1 ? owners[0] : null;
   if (!owner || owner.opportunity_id !== plan.opportunity_id || owner.generation_id !== plan.generation_id
       || owner.signal_id !== plan.signal_id || owner.plan_hash !== plan.plan_hash
-      || owner.current_plan_available !== true)
-    return wait("CURRENT BS PLAN NOT VERIFIED", "wait exact current BS authority / plan parity");
+      || owner.current_plan_available !== true
+      || owner.plan_status !== "CANONICAL_READY"
+      || owner.current_ready_identity_source !== "EXACT_ACTIVE_BS_AND_PAPER_READY"
+      || owner.canonical_lane_source !== "CURRENT_BS_EXACT_GENERATION"
+      || !["FAST","MEDIUM","SWING"].includes(owner.canonical_lane)
+      || owner.identity_quality !== "EXACT_OPPORTUNITY"
+      || !Array.isArray(owner.source_membership)
+      || !owner.source_membership.includes("CURRENT_CANONICAL_PLAN"))
+    return wait("CURRENT BS PLAN NOT VERIFIED", "wait exact active BS/PAPER plan provenance");
 
   const fresh = (timestamp, maxAgeMs) => {
     const at = Date.parse(String(timestamp || ""));
