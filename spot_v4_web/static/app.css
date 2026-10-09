@@ -3900,3 +3900,21 @@ footer {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* P3-S14: V4 narrow Focused Positions must not overlap date/action columns.
+   Keep controls usable via local horizontal scrolling; never widen the page. */
+.ops-trio .focused-position-table-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.ops-trio .focused-position-table {
+  min-width: 620px;
+}
+.ops-trio .focused-position-table th:nth-child(1),
+.ops-trio .focused-position-table td:nth-child(1) { width: 22%; }
+.ops-trio .focused-position-table th:nth-child(2),
+.ops-trio .focused-position-table td:nth-child(2) { width: 12%; }
+.ops-trio .focused-position-table th:nth-child(3),
+.ops-trio .focused-position-table td:nth-child(3) { width: 16%; }
+.ops-trio .focused-position-table th:nth-child(6),
+.ops-trio .focused-position-table td:nth-child(6) { width: 15%; }

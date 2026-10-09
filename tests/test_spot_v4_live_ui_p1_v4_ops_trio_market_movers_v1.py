@@ -125,3 +125,16 @@ def test_v4_no_event_handler_accumulation_on_market_refresh():
     assert js.count('$("windowContextToggle")?.addEventListener') == 1
     assert js.count('$("quickLensReset")?.addEventListener') == 1
     assert '["loser", "loserCopyAll", selected.losers, "Top Losers"]' in js
+
+
+def test_p3_s14_focused_positions_columns_scroll_locally_without_overlap():
+    html = HTML.read_text(encoding="utf-8")
+    css = CSS.read_text(encoding="utf-8")
+    assert 'class="table-wrap focused-position-table-wrap" role="region" tabindex="0"' in html
+    assert 'aria-label="Focused Positions table, geser horizontal untuk kolom Action"' in html
+    assert ".ops-trio .focused-position-table-wrap {" in css
+    assert "overflow-x: auto;" in css.split(".ops-trio .focused-position-table-wrap {", 1)[1].split("}", 1)[0]
+    assert "min-width: 620px;" in css.split(".ops-trio .focused-position-table {", 1)[1].split("}", 1)[0]
+    assert ".ops-trio .focused-position-table td:nth-child(6) { width: 15%; }" in css
+    # The responsive root remains three panels/one mover; the table is a local scroll region.
+    assert html.count('class="panel mover-panel"') == 1

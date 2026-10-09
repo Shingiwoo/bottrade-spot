@@ -6,7 +6,7 @@ expectations still run independently.
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "spot-live-ui-p3-20261009"
+VERSION = "spot-live-ui-p3-s14-20261010"
 
 
 def test_root_and_workspace_share_current_global_css_version():

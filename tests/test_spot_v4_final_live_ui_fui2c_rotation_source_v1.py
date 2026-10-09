@@ -147,5 +147,5 @@ def test_fui2c_does_not_create_ready_or_execution_authority():
 
 def test_fui2c_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-live-ui-p3-20261009" in html
-    assert "/static/app.css?v=spot-live-ui-p3-20261009" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
