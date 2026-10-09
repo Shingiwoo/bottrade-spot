@@ -44,7 +44,10 @@ def test_fui2b_entry_now_requires_real_ready_geometry_only():
     _, js, _ = _assets()
     block = _board_block(js)
     assert "planHasValidGeometry(plan)" in block
-    assert 'String(plan?.position_state || "").toUpperCase() === "READY"' in block
+    assert 'String(plan?.position_state || "").toUpperCase() !== "READY"' in block
+    assert "CURRENT BS PLAN NOT VERIFIED" in block
+    assert "CURRENT QUOTE NOT VERIFIED" in block
+    assert "ENTRY ZONE NOT VERIFIED" in block
     assert 'status:"ENTRY NOW"' in block
     assert 'filter:"ENTRY"' in block
     assert "horizonProjectionScore" not in block
@@ -90,7 +93,7 @@ def test_fui2b_rotation_is_open_context_only_and_no_auto_rotate():
     assert 'modes:["ROTATION"]' in block
     assert "decisionRotationAnchor(payload)" in block
     assert '"compare vs "' in block
-    assert '"manual entry decision"' in block
+    assert '"manual verification of canonical plan; no automatic order"' in block
 
 
 def test_fui2b_ready_detail_is_current_plan_and_stale_ready_selection_fails_closed():
@@ -154,13 +157,13 @@ console.log(JSON.stringify({all,entry,rotation}));
 """
     result = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
     data = json.loads(result.stdout)
-    assert data["all"][0] == ["READYUSDT", "READY", "ENTRY NOW", "ENTRY"]
+    assert any(row[:3] == ["READYUSDT", "READY", "WAIT"] for row in data["all"])
     assert any(row[0] == "NEARUSDT" and row[2] == "NEAR ENTRY" for row in data["all"])
     assert any(row[0] == "WAITUSDT" and row[2] == "WAIT" for row in data["all"])
     assert any(row[0] == "CHASEUSDT" and row[2] == "EXTENDED" for row in data["all"])
     assert all(row[0] != "OPENUSDT" for row in data["all"])
     assert all(row[0] != "BADREADY" for row in data["all"])
-    assert data["entry"] == [["READYUSDT", "READY", "ENTRY NOW", "ENTRY"]]
+    assert data["entry"] == []  # The legacy fixture has no verified exact plan/quote and must never be actionable.
     assert data["rotation"][0][0] == "OPENUSDT"
     assert data["rotation"][0][1] == "OPEN_CONTEXT"
 
