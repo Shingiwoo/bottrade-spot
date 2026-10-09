@@ -1659,6 +1659,22 @@ $("quickLensReset")?.addEventListener("click", () => {
   renderLiveFunnel(state.payload || {});
 });
 
+// P1 navigation: native <details> preserves keyboard semantics; close on Escape/outside.
+const navMenu = $("navMenu");
+const navMenuTrigger = $("navMenuTrigger");
+navMenu?.addEventListener("toggle", () => {
+  navMenuTrigger?.setAttribute("aria-expanded", String(navMenu.open));
+});
+document.addEventListener("pointerdown", (event) => {
+  if (navMenu?.open && !navMenu.contains(event.target)) navMenu.open = false;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && navMenu?.open) {
+    navMenu.open = false;
+    navMenuTrigger?.focus();
+  }
+});
+
 document.querySelectorAll("[data-mover-window]").forEach((button) => {
     button.classList.toggle("active", button.dataset.moverWindow === windowName);
   });
