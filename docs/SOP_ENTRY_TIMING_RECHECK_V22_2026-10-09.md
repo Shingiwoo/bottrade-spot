@@ -46,7 +46,7 @@ Data yang tersedia di percakapan tanggal 9 Okt (WIB):
 | 12.43 | Spot sekitar 0,03900 | Kelanjutan gerak; **tidak boleh** digunakan untuk meloloskan kondisi pada 12.20/12.30 |
 | 12.46 | Spot sekitar 0,04057 | Bukan bukti bahwa setiap early alert itu profit |
 
-**Catatan kejujuran:** fixture unit test CTSI memakai nilai flow/RS yang **disintesis dari konteks** untuk menguji perilaku rule; ia BUKAN frozen replay seluruh data pada 12.30. Validasi causal harus mengambil timestamp dan nilai historis yang benar-benar sudah tersedia pada T0.
+**Replay terbatas Binance pada 12.30 WIB (hanya closed-bar as-of T0):** 5M close 0,03668 > enam high sebelumnya 0,03500; taker spot buyer tiga candle 5M **57,54%**; RVOL 5M **6,05×**; RS 15M vs BTC **+8,30 pp**; room ke 0,03859 sekitar **+5,21%**. Ini mendukung **RECHECK FAST NOW** pada waktu itu. **Tetap belum merupakan replay seluruh BS:** `qualification_status`, candidate stage, S/R authority, intrabar availability, event scheduling dan BTC/USDT.D lengkap belum direkonstruksi. Fixture unit memakai data flow/RS terverifikasi tetapi field stage/status/risk disimulasikan untuk uji fungsi. Jangan menganggap hasil ini sebagai bukti READY atau return strategy.
 
 ## 3. Contoh alur keputusan
 
