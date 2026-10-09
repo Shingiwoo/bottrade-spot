@@ -44,14 +44,14 @@ console.log(JSON.stringify({path:url.split("?")[0],params:Object.fromEntries(par
 
 def test_p3_workspace_selected_plan_accepts_only_exact_identity():
     js = WORKSPACE.read_text(encoding="utf-8")
-    snippet = "function workspaceSelectionIdentityMatches" + js.split(
-        "function workspaceSelectionIdentityMatches", 1
+    snippet = "function workspaceSourcesFresh" + js.split(
+        "function workspaceSourcesFresh", 1
     )[1].split("async function loadWorkspaceSymbol", 1)[0]
     script = snippet + """
 const NOW=Date.parse("2026-10-09T06:05:00Z");
 const fresh="2026-10-09T06:04:40Z";
 const exact={opportunity_id:"OPP-X",generation_id:"GEN-A",signal_id:"BSP-A",plan_hash:"HASH-A"};
-const current={source_evaluated_at:fresh,bs:{source_evaluated_at:fresh},candidate_detail:{source_evaluated_at:fresh,identity:exact}};
+const current={symbol:"AAAUSDT",source_evaluated_at:fresh,bs:{source_evaluated_at:fresh},candidate_detail:{source_evaluated_at:fresh,identity:{symbol:"AAAUSDT",...exact}}};
 const get=(payload,selected)=>workspaceSelectionIdentityMatches(payload,selected,NOW);
 const cases={
  exact:get(current,exact),
@@ -104,8 +104,8 @@ def test_p3_workspace_stale_plan_never_renders_legacy_plan_and_search_resets():
 
 def test_p3_workspace_freshness_requires_source_root_bs_and_detail():
     js = WORKSPACE.read_text(encoding="utf-8")
-    block = js.split("function workspaceSelectionIdentityMatches",1)[1].split(
-        "async function loadWorkspaceSymbol",1
+    block = js.split("function workspaceSourcesFresh",1)[1].split(
+        "function workspacePlanGeometryVerified",1
     )[0]
     assert 'fresh(payload?.source_evaluated_at)' in block
     assert 'fresh(payload?.bs?.source_evaluated_at)' in block
@@ -162,3 +162,41 @@ def test_p3_backend_workspace_does_not_invent_plan_identity_without_ready(monkey
     detail = appmod._candidate_deep_detail_payload("AAAUSDT")
     assert detail["extended_targets"]["available"] is False
     assert detail["extended_targets"]["plan_identity"] is None
+
+
+
+def test_p3_manual_workspace_never_renders_mixed_or_stale_plan_geometry():
+    js = WORKSPACE.read_text(encoding="utf-8")
+    block = "function workspaceSourcesFresh" + js.split(
+        "function workspaceSourcesFresh", 1
+    )[1].split("function renderCandidateDetail(", 1)[0]
+    script = block + """
+const NOW=Date.parse("2026-10-09T06:15:00Z");
+const at="2026-10-09T06:14:40Z";
+const expected={opportunity_id:"OPP-A",generation_id:"GEN-A",signal_id:"BSP-A",plan_hash:"HASH-A"};
+const valid={symbol:"AAAUSDT",source_evaluated_at:at,bs:{source_evaluated_at:at},
+ candidate_detail:{identity:{symbol:"AAAUSDT",...expected},source_evaluated_at:at,
+ extended_targets:{available:true,plan_identity:{...expected},targets:[{label:"TP1",price:1.2}]}}};
+const get=p=>workspacePlanGeometryVerified(p,NOW);
+console.log(JSON.stringify({
+ exact:get(valid),
+ changedRotation:get({...valid,candidate_detail:{...valid.candidate_detail,
+   identity:{...valid.candidate_detail.identity,generation_id:"GEN-B"}}}),
+ sameSymbolOnly:get({...valid,candidate_detail:{...valid.candidate_detail,
+   identity:{symbol:"AAAUSDT"}}}),
+ mismatchedPlan:get({...valid,candidate_detail:{...valid.candidate_detail,
+   extended_targets:{available:true,plan_identity:{...expected,plan_hash:"HASH-B"}}}}),
+ sourceStale:get({...valid,source_evaluated_at:"2026-10-09T06:00:00Z"}),
+ detailStale:get({...valid,candidate_detail:{...valid.candidate_detail,source_evaluated_at:null}}),
+ missingPlanIdentity:get({...valid,candidate_detail:{...valid.candidate_detail,extended_targets:{available:true}}}),
+ noCurrentPlan:get({...valid,candidate_detail:{...valid.candidate_detail,extended_targets:{available:false}}}),
+ symbolMismatch:get({...valid,symbol:"BBBUSDT"})
+}));
+"""
+    result = _run(script)
+    assert result["exact"] is True
+    assert all(value is False for key, value in result.items() if key != "exact")
+    assert 'const verifiedPlan = workspacePlanGeometryVerified(payload);' in js
+    assert 'const planHtml = verifiedPlan' in js
+    assert '["Plan", verifiedPlan ? (payload?.bs?.current_plan || "AVAILABLE") : "NOT VERIFIED"]' in js
+    assert 'CURRENT PLAN GEOMETRY = NOT VERIFIED' in js
