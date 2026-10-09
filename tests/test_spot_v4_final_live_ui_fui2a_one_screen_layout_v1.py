@@ -51,7 +51,7 @@ def test_fui2a_rotation_source_table_is_compact_and_bounded():
     assert "change_1h_pct" in block
     assert "change_4h_pct" in block
     assert "room_to_30d_high_pct" in block
-    assert 'selectCandidate(c, rank, "ROTATION_SOURCE")' in block
+    assert 'openCandidateWorkspace(c, "ROTATION_SOURCE")' in block
     assert 'rotationSourceStatus' in block
 
 
