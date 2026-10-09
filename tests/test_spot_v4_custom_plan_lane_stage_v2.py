@@ -168,3 +168,24 @@ def test_v2_lifecycle_tracking_horizon_matches_lane():
     spec.loader.exec_module(module)
     assert module.CUSTOM_PLAN_V2_HOLD_HOURS=={"FAST":12.0,"MEDIUM":24.0,"SWING":168.0}
     assert module.CUSTOM_PLAN_V2_POST_TP_INACTIVITY=={"FAST":4.0,"MEDIUM":12.0,"SWING":48.0}
+
+
+@pytest.mark.parametrize("lane,refinement_tf",[
+    ("FAST","5M"),
+    ("MEDIUM","5M"),
+    ("MEDIUM","15M"),
+    ("SWING","15M"),
+    ("SWING","1H"),
+])
+def test_v2_microstructure_refinement_does_not_force_slow_pivots(lane,refinement_tf):
+    v=plan(lane,"FRESH")
+    v["conditions"]["all"][2]["timeframe"]=refinement_tf
+    assert validate(v)["ok"] is True
+    assert server_reason(v) is None
+
+
+def test_v2_swing_does_not_accept_only_5m_structure():
+    v=plan("SWING","SECOND_LEG")
+    v["conditions"]["all"][2]["timeframe"]="5M"
+    assert validate(v)["error"]=="V2_LANE_STRUCTURE_REQUIRED"
+    assert server_reason(v)=="V2_LANE_STRUCTURE_REQUIRED"
