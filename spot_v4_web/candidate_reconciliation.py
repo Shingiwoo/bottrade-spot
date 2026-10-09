@@ -627,6 +627,11 @@ def build_candidate_reconciliation(
         if isinstance(raw, dict) and raw.get("opportunity_id")
     }
 
+    context_identity_counts = Counter(
+        str(raw.get("opportunity_id"))
+        for raw in _as_list(canonical_contexts)
+        if isinstance(raw, dict) and raw.get("opportunity_id")
+    )
     contexts = {
         str(raw.get("opportunity_id")): raw
         for raw in _as_list(canonical_contexts)
@@ -809,6 +814,7 @@ def build_candidate_reconciliation(
         ready = ready_matches[0] if len(ready_matches) == 1 else {}
         exact_ready_identity = bool(
             lane_verified
+            and context_identity_counts.get(str(row.get("opportunity_id") or ""), 0) == 1
             and context.get("plan_status") == "CANONICAL_READY"
             and context.get("canonical_ready") is True
             and context.get("authority_mode") == "CANONICAL_ACTIVE"
