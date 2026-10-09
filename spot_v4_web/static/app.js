@@ -4860,7 +4860,9 @@ async function submitFocusedPositionEdit(event) {
     );
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
-    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_EDIT_V1", "UPDATED", true)) {
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_EDIT_V1", "UPDATED", true)
+        || String(result?.row?.focused_position_id || "") !== String(target.focused_position_id)
+        || String(result?.row?.symbol || "").toUpperCase() !== String(target.symbol).toUpperCase()) {
       throw new Error("EDIT_POSITION_AUTHORITY_INVARIANT");
     }
 
@@ -4934,7 +4936,9 @@ async function submitFocusedPositionStop(event) {
     );
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
-    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_STOP_V1", "STOPPED", true)) {
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_STOP_V1", "STOPPED", true)
+        || String(result?.row?.focused_position_id || "") !== String(target.focused_position_id)
+        || String(result?.row?.symbol || "").toUpperCase() !== String(target.symbol).toUpperCase()) {
       throw new Error("STOP_MONITORING_AUTHORITY_INVARIANT");
     }
 
@@ -5072,7 +5076,10 @@ async function submitFocusedPosition(event) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
-    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_INTAKE_V1", "ADDED"))
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_INTAKE_V1", "ADDED")
+        || !String(result?.row?.focused_position_id || "").trim()
+        || String(result?.row?.symbol || "").toUpperCase() !== payload.symbol
+        || result?.row?.position_type !== payload.position_type)
       throw new Error("ADD_POSITION_AUTHORITY_INVARIANT");
 
     closeFocusedPositionAddDialog();
