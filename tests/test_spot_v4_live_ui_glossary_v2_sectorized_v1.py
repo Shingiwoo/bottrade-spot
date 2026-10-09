@@ -113,8 +113,15 @@ def test_glossary_v2_css_is_grouped_and_mobile_safe():
 
 def test_glossary_v2_assets_are_cache_busted_together():
     html = _read("spot_v4_web/static/index.html")
-    assert '/static/app.js?v=glossary2a1' in html
-    assert '/static/app.css?v=glossary2a1' in html
+    # The current V4 release owns the asset version. Require paired JS/CSS
+    # cache keys instead of pinning a superseded glossary release token.
+    import re
+
+    js = re.search(r'/static/app\.js\?v=([A-Za-z0-9_-]+)', html)
+    css = re.search(r'/static/app\.css\?v=([A-Za-z0-9_-]+)', html)
+    assert js is not None and css is not None
+    assert js.group(1) == css.group(1), 'JS/CSS must roll forward together'
+    assert js.group(1).startswith('spot-live-ui-p3-')
     assert 'uiwib1a1' not in html
     assert 'app.css?v=macro5a1' not in html
 

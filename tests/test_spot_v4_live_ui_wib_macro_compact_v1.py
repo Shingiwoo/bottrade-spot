@@ -64,7 +64,7 @@ def test_ui1_asset_cache_bust_present():
 
 def test_ui1_does_not_add_macro_authority_to_selector_or_alert():
     js = _js()
-    quick = js.split("function quickLensMatches(row)", 1)[1].split(
+    quick = js.split("function quickLensMatches(row, payload)", 1)[1].split(
         "function renderQuickLensState", 1
     )[0]
     alert = js.split("function blockerAlertSpec(row)", 1)[1].split(
