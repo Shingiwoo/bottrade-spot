@@ -3,6 +3,22 @@
 Status: **CANONICAL_ACTIVE**
 Version: **1.0.0**
 
+## Final architecture freeze (2026-10-09) — mandatory scope gate
+
+[FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md](FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md)
+is the frozen component inventory and no-new-component governance boundary.
+Every future change must name an **existing** component/sector owner and classify
+the work as completion, repair, causal integration, consolidation/retirement,
+performance optimization, or evidenced promotion **within** that component.
+New autonomous signal pipelines, new logical sectors, parallel READY/PAPER
+owners, duplicate schedulers and standalone research programs are rejected.
+Internal module/file changes to implement an existing component are allowed;
+they do **not** constitute new trading authorities. A freeze amendment requires
+**explicit user approval**, documented supersession and review. Existing
+holdout/forward/safety/rollback/deploy SHA requirements below remain binding.
+Search/review is unrestricted; each repair session remains <=20 minutes.
+
+
 ## Universal lifecycle
 
 ```text
