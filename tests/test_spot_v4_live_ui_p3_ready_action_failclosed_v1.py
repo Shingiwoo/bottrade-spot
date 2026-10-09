@@ -26,11 +26,14 @@ const plan={
 };
 const owner={
  symbol:"FIXUSDT",canonical_ready:true,current_plan_available:true,plan_status:"CANONICAL_READY",
+ current_ready_identity_source:"EXACT_ACTIVE_BS_AND_PAPER_READY",
+ canonical_lane_source:"CURRENT_BS_EXACT_GENERATION",canonical_lane:"FAST",
+ identity_quality:"EXACT_OPPORTUNITY",source_membership:["CURRENT_CANONICAL_PLAN"],
  signal_id:"BSP-exact",opportunity_id:"UO-exact",generation_id:"UG-exact",
  plan_hash:"hash-exact",evaluated_at:"2026-10-09T04:39:30Z"
 };
 const root={
- open_positions:[],candidate_reconciliation:{rows:[owner]},
+ open_positions:[],ready_pending_positions:[plan],candidate_reconciliation:{rows:[owner]},
  ui:{source_evaluated_at:"2026-10-09T04:39:30Z"},
  market_movers:{captured_at_utc:"2026-10-09T04:39:45Z",gainers:[{symbol:"FIXUSDT",price:9.98}],losers:[]}
 };
@@ -57,12 +60,33 @@ const tests={
  consumed_tp1:run(plan,{...root,market_movers:{...root.market_movers,gainers:[{symbol:"FIXUSDT",price:10.51}]}}),
  consumed_history:run({...plan,highest_tp_hit:1}),
  open_duplicate:run(plan,{...root,open_positions:[{symbol:"FIXUSDT",position_state:"OPEN"}]}),
- malformed_open_source:run(plan,{...root,open_positions:{symbol:"FIXUSDT"}})
+ malformed_open_source:run(plan,{...root,open_positions:{symbol:"FIXUSDT"}}),
+ absent_open_feed:run(plan,{...root,open_positions:null}),
+ absent_ready_feed:run(plan,{...root,ready_pending_positions:null}),
+ mismatched_ready_peer:run(plan,{...root,ready_pending_positions:[{...plan,plan_hash:"hash-old"}]}),
+ duplicate_ready_peers:run(plan,{...root,ready_pending_positions:[plan,{...plan}]}),
+ missing_read_model_authority:run(plan,{...root,candidate_reconciliation:{rows:[{...owner,current_ready_identity_source:null}]}}),
+ wrong_lane_authority:run(plan,{...root,candidate_reconciliation:{rows:[{...owner,canonical_lane_source:"HISTORY_ONLY"}]}}),
+ legacy_hold_not_swing:run(plan,{...root,candidate_reconciliation:{rows:[{...owner,canonical_lane:"HOLD"}]}}),
+ symbol_only_identity:run(plan,{...root,candidate_reconciliation:{rows:[{...owner,identity_quality:"SYMBOL_ONLY"}]}}),
+ missing_membership:run(plan,{...root,candidate_reconciliation:{rows:[{...owner,source_membership:[]}]}}),
+ missing_canonical_status:run(plan,{...root,candidate_reconciliation:{rows:[{...owner,plan_status:"WAIT"}]}})
 };
-console.log(JSON.stringify(tests));
+const reasons={
+ malformed_open:decisionActionForReady(plan,{...root,open_positions:{symbol:"FIXUSDT"}},NOW).reason,
+ duplicate_ready:decisionActionForReady(plan,{...root,ready_pending_positions:[plan,{...plan}]},NOW).reason,
+ absent_bs_provenance:decisionActionForReady(plan,{...root,candidate_reconciliation:{rows:[{...owner,current_ready_identity_source:null}]}},NOW).reason
+};
+console.log(JSON.stringify({tests,reasons}));
 """
     proc = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
-    result = json.loads(proc.stdout)
+    output = json.loads(proc.stdout)
+    result = output["tests"]
+    assert output["reasons"] == {
+        "malformed_open":"CURRENT POSITION SOURCE UNVERIFIED",
+        "duplicate_ready":"AMBIGUOUS PAPER READY PLAN",
+        "absent_bs_provenance":"CURRENT BS PLAN NOT VERIFIED",
+    }
     assert result["good"] == "WAIT"  # All identity/zone checks pass, but source lacks executable best ask.
     assert result["invalidated_quote"] == "SKIP"
     assert result["consumed_tp1"] == "SKIP"
