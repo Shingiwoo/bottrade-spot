@@ -78,3 +78,14 @@ def test_workspace_copy_is_disabled_during_load_and_refuses_stale_requests():
     assert "COPY UNAVAILABLE · SALIN MANUAL" in js
     assert 'window.prompt("Pilih teks untuk salin manual", text);' in js
     assert 'void copyCandidateWorkspaceDetail();' in js
+
+
+def test_valid_spot_symbol_does_not_mask_stale_bs_snapshot_status():
+    js = JS.read_text(encoding="utf-8")
+    html = HTML.read_text(encoding="utf-8")
+    assert 'const sourceFresh = workspaceSourcesFresh(payload);' in js
+    assert 'BINANCE SPOT USDT · VALID · SOURCE STALE' in js
+    assert 'sourceFresh ? (payload?.bs?.current_plan || "NONE") : "SOURCE STALE"' in js
+    assert 'Candidate Detail / BS Context — ' in js
+    assert 'CANDIDATE EVIDENCE · READ-ONLY' in html
+    assert "const verifiedPlan = workspacePlanGeometryVerified(payload);" in js
