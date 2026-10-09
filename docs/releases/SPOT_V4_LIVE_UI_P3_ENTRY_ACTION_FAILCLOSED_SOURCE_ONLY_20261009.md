@@ -193,3 +193,16 @@ Introduced small reusable fail-closed presentation guards:
 - Temp worktrees, browser, local server and test dependencies removed at end. No restart, no root, no order, no BE/PAPER/BS mutation.
 
 **Gate remains:** P3 `SOURCE_ONLY / PARTIAL_PASS / DRAFT`. True executable Spot quote with size/depth, real READY positive evidence, full operator write workflow testing in safe isolated environment, baseline FUI tests and reviewed P1→P2→P3 merge/cutover remain PENDING. No release acceptance claimed.
+
+## P3-S05 follow-up — 2026-10-09 14:21–14:32 WIB: hardened READY authority & main merge readiness
+
+**Refer to canonical new receipt:** `docs/releases/SPOT_V4_P3_QUOTE_EVIDENCE_AND_MAIN_MERGE_GATE_20261009.md`. It records official Binance Spot `bookTicker`/depth and WS source semantics, proposed ZERO-new-traffic-by-default quote source contract, size/depth/fee gate, exact conflict paths and Git merge dry-run tests.
+
+- Source SHA `14733e1dc25bfb66c527e343ab1298b5e7d622cd`: strengthened `decisionActionForReady` to verify explicitly valid `open_positions` + `ready_pending_positions` arrays, exactly one READY plan for symbol with matching immutable opportunity/generation/signal/hash, and exact authoritative reconciliation flags `current_ready_identity_source=EXACT_ACTIVE_BS_AND_PAPER_READY`, `canonical_lane_source=CURRENT_BS_EXACT_GENERATION`, `plan_status=CANONICAL_READY`, FAST/MEDIUM/SWING Lane, exact opportunity identity and current canonical plan membership. All negative cases remain WAIT; **no ENTRY NOW enabled**.
+- Isolated pytest `111/111 PASS`, JS syntax, Python compile and whitespace diff PASS.
+- Merge readiness `main=1b589bf4b06f613958e9875bc47627138b9cc4e6` vs P3: two content conflicts, exactly `spot_v4_web/static/candidate.html` and `tests/test_spot_v4_candidate_workspace_alert2_custom_plan_v1.py`; both resolved in a throwaway detached Git worktree using the P3 versions already carrying upstream Custom Plan Alert V2 and updated asset cache bust. **Simulated merge** 111/111 focused PASS; merged *uncommitted* tree `4a9c700d65a3fcfd205650c72745f93f723d131d`. No merge commit, push, branch rewrite, PR merge or deployment.
+- Simulated merge's historical 102 FUI/UI tests: **78 PASS/24 baseline FAIL**, identical fail names vs latest `main`, zero added failures. Broad suite still FAIL.
+- Binance `bookTicker` offers top-of-book best ask/quantity but no guaranteed full fill or REST event timestamp. `/api/v3/depth` and BE-approved sizing/slippage would need an explicitly approved resource budget/read-model design. No new network calls or producer.
+- The source and deployment remain isolated; next step is a reviewed merge acceptance and a bounded, authorization-approved quote acquisition design with natural READY forward evidence.
+
+**Status: P3 DRAFT / SOURCE_ONLY / PARTIAL_PASS.**
