@@ -2084,8 +2084,22 @@ function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now()) 
       || !fresh(payload?.bs?.source_evaluated_at)
       || !fresh(payload?.candidate_detail?.source_evaluated_at)) return false;
   const current = payload?.candidate_detail?.identity || {};
-  for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
+  const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
+  for (const key of keys) {
     if (expected[key] && String(current[key] || "") !== String(expected[key])) return false;
+  }
+  // target geometry is an independent PAPER plan source. The deep-detail
+  // top-level identity can prefer a same-symbol Rotation candidate. Do not
+  // render a different generation's SL/TP simply because that mixed identity
+  // matched the Board link.
+  const targets = payload?.candidate_detail?.extended_targets || {};
+  if (targets.available === true) {
+    const plan = targets.plan_identity || {};
+    if (!keys.every(key => Boolean(plan[key]))) return false;
+    for (const key of keys) {
+      if (String(current[key] || "") !== String(plan[key])) return false;
+      if (expected[key] && String(expected[key]) !== String(plan[key])) return false;
+    }
   }
   return true;
 }
