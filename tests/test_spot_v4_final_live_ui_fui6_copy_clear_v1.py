@@ -144,12 +144,19 @@ console.log(JSON.stringify({state,calls}));
 
 
 def test_fui6_copy_handler_refuses_empty_stale_copy():
-    _, js = _assets()
-    tail = js.split('$("copyDetailBtn").addEventListener("click"', 1)[1].split("loadData().finally", 1)[0]
-    assert "const text = candidateHumanReadableDetailText(state.selected);" in tail
-    assert "if (!text)" in tail
-    assert "renderSelectedDetail();" in tail
-    assert "copyText(text);" in tail
+    # V4 uses the dedicated /candidate Workspace modal instead of the legacy
+    # root inline copyDetailBtn. Preserve the original fail-closed intent.
+    workspace = (ROOT / "spot_v4_web/static/candidate-workspace.js").read_text(encoding="utf-8")
+    html = (ROOT / "spot_v4_web/static/candidate.html").read_text(encoding="utf-8")
+    assert html.count('id="copyCandidateDetailBtn"') == 1
+    assert "function candidateWorkspaceCopyText(payload, nowMs=Date.now())" in workspace
+    assert "workspaceSourcesFresh(payload, nowMs)" in workspace
+    assert "workspacePlanGeometryVerified(payload, nowMs)" in workspace
+    assert 'workspaceState.detailCopyVersion === token' in workspace
+    assert 'token === workspaceState.requestVersion' in workspace
+    assert 'workspaceState.detailForCopy = null;' in workspace
+    assert 'if (!text || $("candidateDetailModal")?.hidden)' in workspace
+    assert 'void copyCandidateWorkspaceDetail();' in workspace
 
 
 def test_fui6_asset_versioned():
