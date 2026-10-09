@@ -657,6 +657,11 @@ const CUSTOM_PLAN_LANE_EXPIRES_MAX = Object.freeze({
   MEDIUM:24,
   SWING:168,
 });
+const CUSTOM_PLAN_STRUCTURE_TFS = Object.freeze({
+  FAST:["5M"],
+  MEDIUM:["5M","15M"],
+  SWING:["15M","1H"],
+});
 const CUSTOM_PLAN_PHASE_MODES = Object.freeze({
   FRESH:"FIRST_IGNITION",
   CONTINUATION:"SHALLOW_ACCEPTANCE",
@@ -886,7 +891,8 @@ function validateCustomPlanObject(raw) {
     const laneTf = CUSTOM_PLAN_LANES[lane];
     const closeConditions = conditions.filter(c => c.type === closeType && c.timeframe === laneTf);
     if (!closeConditions.length) return {ok:false,error:"V2_LANE_CLOSE_TRIGGER_REQUIRED"};
-    if (!conditions.some(c => structureTypes.has(c.type) && c.timeframe === laneTf)) {
+    const refinementTfs = CUSTOM_PLAN_STRUCTURE_TFS[lane];
+    if (!conditions.some(c => structureTypes.has(c.type) && refinementTfs.includes(c.timeframe))) {
       return {ok:false,error:"V2_LANE_STRUCTURE_REQUIRED"};
     }
     // Otherwise PRICE_IN_ZONE and the candle-close test may never overlap.
