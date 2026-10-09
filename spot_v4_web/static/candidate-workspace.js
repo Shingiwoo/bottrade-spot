@@ -652,6 +652,11 @@ const CUSTOM_PLAN_LANES = Object.freeze({
   MEDIUM:"15M",
   SWING:"1H",
 });
+const CUSTOM_PLAN_LANE_EXPIRES_MAX = Object.freeze({
+  FAST:12,
+  MEDIUM:24,
+  SWING:168,
+});
 const CUSTOM_PLAN_PHASE_MODES = Object.freeze({
   FRESH:"FIRST_IGNITION",
   CONTINUATION:"SHALLOW_ACCEPTANCE",
@@ -891,7 +896,8 @@ function validateCustomPlanObject(raw) {
   }
 
   const expiresHours = Number(raw.expires_in_hours);
-  if (!Number.isFinite(expiresHours) || expiresHours < 0.25 || expiresHours > 72) {
+  const expiryMax = isV2 ? CUSTOM_PLAN_LANE_EXPIRES_MAX[lane] : 72;
+  if (!Number.isFinite(expiresHours) || expiresHours < 0.25 || expiresHours > expiryMax) {
     return {ok:false,error:"EXPIRES_IN_HOURS_OUT_OF_RANGE"};
   }
   if (typeof raw.repeat !== "boolean") return {ok:false,error:"REPEAT_MUST_BE_BOOLEAN"};
