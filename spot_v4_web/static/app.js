@@ -1108,17 +1108,41 @@ function bsDevLabel(c) {
 }
 
 async function copyText(text) {
+  const value = String(text || "");
+  if (!value) return false;
   try {
-    await navigator.clipboard.writeText(text);
+    if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
+    await navigator.clipboard.writeText(value);
+    showToast("Copied");
+    return true;
   } catch (_) {
+    // document.execCommand() may be denied and returns false without throwing.
+    // Never claim copy success unless the fallback explicitly succeeded.
+    let copied = false;
     const el = document.createElement("textarea");
-    el.value = text;
+    el.value = value;
+    el.readOnly = true;
+    el.style.position = "fixed";
+    el.style.opacity = "0";
     document.body.appendChild(el);
-    el.select();
-    document.execCommand("copy");
-    el.remove();
+    try {
+      el.select();
+      copied = document.execCommand("copy") === true;
+    } catch (_) {
+      copied = false;
+    } finally {
+      el.remove();
+    }
+    if (copied) {
+      showToast("Copied");
+      return true;
+    }
+    showToast("Clipboard unavailable · salin manual", 3500);
+    if (typeof window.prompt === "function") {
+      window.prompt("Pilih teks dan salin manual", value);
+    }
+    return false;
   }
-  showToast("Copied");
 }
 
 function showToast(msg, duration=1400) {
@@ -4654,17 +4678,28 @@ function renderFocusedPositionDetail(payload) {
   ]);
 }
 
+let focusedDetailRequestVersion = 0;
+
 function closeFocusedPositionDetailDialog() {
+  // Invalidate any asynchronous detail fetch when the operator closes,
+  // changes, or reopens a position. No server-side mutation occurs.
+  focusedDetailRequestVersion += 1;
   state.focusedDetailPayload = null;
   state.focusedDetailTarget = null;
+  const copy = $("focusedPositionDetailCopyBtn");
+  if (copy) copy.disabled = true;
   $("focusedPositionDetailDialog")?.close();
 }
 
 async function openFocusedPositionDetailDialog(row) {
   const id = String(row?.focused_position_id || "").trim();
-  if (!id) return;
+  const symbol = String(row?.symbol || "").trim().toUpperCase();
+  if (!id || !symbol) return;
+  const requestVersion = ++focusedDetailRequestVersion;
   state.focusedDetailTarget = row;
   state.focusedDetailPayload = null;
+  const copy = $("focusedPositionDetailCopyBtn");
+  if (copy) copy.disabled = true;
   const manualLink = $("focusedPositionDetailLinkBtn");
   if (manualLink) {
     const canLink = row.position_type === "ACTIVE_MANUAL_POSITION"
@@ -4681,13 +4716,21 @@ async function openFocusedPositionDetailDialog(row) {
   $("focusedPositionDetailTitle").textContent = String(row?.symbol || "Focused Position");
   $("focusedPositionDetailSummary").textContent = "Memuat deep intelligence…";
   $("focusedPositionDetailTrace").replaceChildren();
-  dialog?.showModal();
+  if (dialog && !dialog.open) dialog.showModal();
+  const isCurrentRequest = () => (
+    requestVersion === focusedDetailRequestVersion
+    && dialog?.open === true
+    && String(state.focusedDetailTarget?.focused_position_id || "") === id
+  );
   try {
     const response = await fetch("/api/v2/focused-positions/" + encodeURIComponent(id), { cache: "no-store" });
     const payload = await response.json();
+    if (!isCurrentRequest()) return;
     if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
     if (
-      payload?.shadow_only !== true
+      String(payload?.focused_position_id || "") !== id
+      || String(payload?.symbol || "").toUpperCase() !== symbol
+      || payload?.shadow_only !== true
       || payload?.automatic_promotion !== false
       || payload?.deep_evidence_loaded !== true
       || payload?.decision_authority !== "NONE_CANONICAL"
@@ -4700,8 +4743,13 @@ async function openFocusedPositionDetailDialog(row) {
     ) {
       throw new Error("DETAIL_AUTHORITY_INVARIANT_FAILED");
     }
+    if (!isCurrentRequest()) return;
     renderFocusedPositionDetail(payload);
+    if (copy) copy.disabled = false;
   } catch (err) {
+    if (!isCurrentRequest()) return;
+    state.focusedDetailPayload = null;
+    if (copy) copy.disabled = true;
     if (error) {
       error.hidden = false;
       error.textContent = "Focused detail unavailable · " + String(err?.message || err);
@@ -5800,7 +5848,13 @@ $("focusedPositionDetailWorkspaceBtn")?.addEventListener("click", () => {
   if (href) window.location.assign(href);
 });
 $("focusedPositionDetailCopyBtn")?.addEventListener("click", () => {
-  if (state.focusedDetailPayload) void copyText(focusedDetailAnalysisText(state.focusedDetailPayload));
+  const payload = state.focusedDetailPayload;
+  const selected = state.focusedDetailTarget;
+  if (!$("focusedPositionDetailDialog")?.open
+      || !payload || !selected
+      || String(payload.focused_position_id || "") !== String(selected.focused_position_id || "")
+      || String(payload.symbol || "").toUpperCase() !== String(selected.symbol || "").toUpperCase()) return;
+  void copyText(focusedDetailAnalysisText(payload));
 });
 $("focusedPositionDetailLinkBtn")?.addEventListener("click", () => {
   const row = state.focusedDetailTarget;
