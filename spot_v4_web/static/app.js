@@ -2975,12 +2975,23 @@ function detailAntiChaseText(c) {
   return candidateRotationStrength(c).antiChase ? "FAIL · EXTENDED / ROOM" : "PASS";
 }
 
+// Do not copy/render a READY plan as an entry instruction while its current
+// owner, executable price, or entry zone remains unverified. OPEN position
+// management retains historic plan geometry for risk supervision.
+function detailPlanEvidenceSafe(plan, payload=state.payload || {}) {
+  if (!currentRealPlan(plan)) return false;
+  const position = String(plan.position_state || "").toUpperCase();
+  if (position === "OPEN") return true;
+  if (position !== "READY") return false;
+  return decisionActionForReady(plan, payload).filter === "ENTRY";
+}
+
 function detailExpectedMoveText(c, plan) {
   if (c) {
     const potential = horizonPotential(c)?.label;
     return potential && potential !== "—" ? potential : null;
   }
-  if (currentRealPlan(plan) && planHasValidGeometry(plan)) {
+  if (detailPlanEvidenceSafe(plan) && planHasValidGeometry(plan)) {
     const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
     const returns = targets.map(target => Number(target?.return_pct)).filter(Number.isFinite);
     if (returns.length) return `CURRENT PLAN · TP1 ${fmtPct(returns[0])} · MAX ${fmtPct(returns[returns.length - 1])}`;
@@ -2989,7 +3000,7 @@ function detailExpectedMoveText(c, plan) {
 }
 
 function detailSignalPlanHtml(plan) {
-  if (!currentRealPlan(plan)) return "";
+  if (!detailPlanEvidenceSafe(plan)) return "";
   const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)) && Number(t.price) > 0);
   const t1 = targets[0];
   const t2 = targets[1];
@@ -3020,7 +3031,7 @@ function detailSignalPlanHtml(plan) {
 }
 
 function detailRiskHtml(c, plan) {
-  if (!currentRealPlan(plan) || !planHasValidGeometry(plan)) return "";
+  if (!detailPlanEvidenceSafe(plan) || !planHasValidGeometry(plan)) return "";
   const entry = Number(plan.entry_reference);
   const invalid = Number(plan.invalid_below);
   const risk = Math.abs(entry - invalid) / entry * 100;
@@ -3443,7 +3454,7 @@ function candidateHumanReadableDetailText(selection) {
 
   copyDetailSection(lines, "04 NEXT CONDITION", next.filter(Boolean).map(item => "• " + item));
 
-  if (currentRealPlan(plan)) {
+  if (detailPlanEvidenceSafe(plan)) {
     const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
     const planRows = [];
     copyDetailField(planRows, "Status", statusLabel(plan.ui_status || plan.lifecycle_state || plan.position_state));
