@@ -32,8 +32,17 @@ Seven original navigation routes are preserved: /, /sonar-v2, /observation, /per
 - Added deterministic source acceptance tests. Browser 1440/1200/768/390 and dynamic control smoke: **VISUAL_NOT_RUN** pending browser/staging. Natural READY: **NOT ASSERTED**.
 
 ## Phase gate / deployment
-- P0 API/runtime inventory: PARTIAL; exact runtime file hash parity, natural API field lineage and visual inventory pending.
+- P0 API/runtime inventory: PARTIAL; runtime marker confirms Web release SHA `60bf3dc2e23f54352fd09861ca9d532a31e82ce1`, but exact source blob parity and visual inventory are still pending.
 - P1: SOURCE_ONLY until focused test suite, keyboard/browser screenshot and reviewed PR acceptance.
 - P2/P3: NOT IMPLEMENTED in this PR. Do not map `HOLD` to SWING or promote READY from historical/research rows.
 - Runtime deployed: NO. Rollback: drop/revert P1 branch; production Web remains on prechange release.
 - Exact next bounded task: run focused regressions on isolated exact SHA test checkout; complete desktop/mobile browser acceptance; audit canonical Lane data before P2.
+
+## Read-only validation receipt (2026-10-09 WIB)
+- Web release `DEPLOY_SOURCE_GIT_SHA` readback: `60bf3dc2e23f54352fd09861ca9d532a31e82ce1`; active release unchanged.
+- All seven **prechange production route endpoints** returned HTTP 200. This validates existing route availability, not staged Menu browser behavior.
+- Live-root at audit: `ready_pending_positions=0`, `open_positions=0`, `candidate_reconciliation.rows=82`, `rotation_candidates=10`, `early_evidence_candidates=20`. Snapshot counts may change each refresh.
+- Current reconciliation row sample includes `opportunity_id`, `generation_id`, blocker and `operational_explanation` but **no authoritative canonical `lane` field**; rotation row also lacks generation-level Lane. P2 MUST fail closed to UNCLASSIFIED unless exact current BS/READY authority can be proven.
+- Isolated test checkout SHA `0c200926f639d90598d6c5c272695a3d077ecb9b`; Node `--check`: PASS. Stdlib execution of parameterless deterministic tests from P1, FUI2B, K1, K2, FPI6 and WIB Macro source suites: **45/45 PASS**. This is not a complete `pytest` run (system pytest is not installed).
+- No Chromium, Google Chrome, Firefox, local Playwright or Puppeteer available on inspected VPS. Visual/browser interaction acceptance = `VISUAL_NOT_RUN`; no replacement screenshot claims.
+- `GATE_P1=PENDING_ACCEPTANCE`; `DEPLOYED=NO`. `P2/P3=NOT_STARTED_CODE` pending P1 review and evidence. No synthetic READY generated.
