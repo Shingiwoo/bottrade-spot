@@ -250,6 +250,28 @@ function detailRows(rows) {
     .join("");
 }
 
+// P3 presentation guard: even a manual symbol search cannot label mixed or
+// stale PAPER target geometry as the current BS plan. No execution authority.
+function workspaceSourcesFresh(payload, nowMs=Date.now()) {
+  const fresh = timestamp => {
+    const at = Date.parse(String(timestamp || ""));
+    return Number.isFinite(at) && at <= nowMs + 60000 && nowMs - at <= 300000;
+  };
+  return fresh(payload?.source_evaluated_at)
+    && fresh(payload?.bs?.source_evaluated_at)
+    && fresh(payload?.candidate_detail?.source_evaluated_at);
+}
+
+function workspacePlanGeometryVerified(payload, nowMs=Date.now()) {
+  const targets = payload?.candidate_detail?.extended_targets || {};
+  if (targets.available !== true || !workspaceSourcesFresh(payload, nowMs)) return false;
+  const detailId = payload?.candidate_detail?.identity || {};
+  const planId = targets.plan_identity || {};
+  if (!payload?.symbol || String(detailId.symbol || "").toUpperCase() !== String(payload.symbol).toUpperCase()) return false;
+  const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
+  return keys.every(key => Boolean(planId[key]) && String(planId[key]) === String(detailId[key] || ""));
+}
+
 function renderCandidateDetail(payload) {
   const detail = payload?.candidate_detail || {};
   const detection = detail.detection_evidence || {};
@@ -264,10 +286,11 @@ function renderCandidateDetail(payload) {
 
   $("candidateDetailSummary").textContent = "Candidate Detail / BS Plan — " + (payload?.symbol || "—");
 
-  const planHtml = targets.available
+  const verifiedPlan = workspacePlanGeometryVerified(payload);
+  const planHtml = verifiedPlan
     ? "<ul>" + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
         "</strong> · " + escapeHtml(fmtPrice(t.price)) + " · " + escapeHtml(fmtPct(t.return_pct)) + "</li>").join("") + "</ul>"
-    : '<div class="detail-empty">CURRENT PLAN = NONE · tidak membuat Entry / SL / TP sintetis.</div>';
+    : '<div class="detail-empty">CURRENT PLAN GEOMETRY = NOT VERIFIED · plan identity or freshness missing/mismatched. No Entry / SL / TP from this observation.</div>';
 
   $("workspaceDetail").innerHTML = `
     <div class="workspace-detail-grid">
@@ -275,7 +298,7 @@ function renderCandidateDetail(payload) {
         <h3>Current BS</h3>
         <dl>${detailRows([
           ["Candidate", payload?.bs?.current_candidate ? "YES" : "NO"],
-          ["Plan", payload?.bs?.current_plan || "NONE"],
+          ["Plan", verifiedPlan ? (payload?.bs?.current_plan || "AVAILABLE") : "NOT VERIFIED"],
           ["Opportunity", identity.opportunity_id || "NONE"],
           ["Generation", identity.generation_id || "NONE"],
           ["Sonar", sonar.current_state || "—"],
@@ -2074,15 +2097,7 @@ function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now()) 
   // Standalone symbol browsing remains observational. Explicit Board-origin
   // identity requires a fresh source at both the root and detail level.
   if (!expected || !Object.values(expected).some(Boolean)) return true;
-  const fresh = timestamp => {
-    const received = Date.parse(String(timestamp || ""));
-    return Number.isFinite(received)
-      && received <= nowMs + 60000
-      && nowMs - received <= 300000;
-  };
-  if (!fresh(payload?.source_evaluated_at)
-      || !fresh(payload?.bs?.source_evaluated_at)
-      || !fresh(payload?.candidate_detail?.source_evaluated_at)) return false;
+  if (!workspaceSourcesFresh(payload, nowMs)) return false;
   const current = payload?.candidate_detail?.identity || {};
   const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
   for (const key of keys) {
@@ -2094,10 +2109,9 @@ function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now()) 
   // matched the Board link.
   const targets = payload?.candidate_detail?.extended_targets || {};
   if (targets.available === true) {
+    if (!workspacePlanGeometryVerified(payload, nowMs)) return false;
     const plan = targets.plan_identity || {};
-    if (!keys.every(key => Boolean(plan[key]))) return false;
     for (const key of keys) {
-      if (String(current[key] || "") !== String(plan[key])) return false;
       if (expected[key] && String(expected[key]) !== String(plan[key])) return false;
     }
   }
