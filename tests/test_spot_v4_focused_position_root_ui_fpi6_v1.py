@@ -65,13 +65,16 @@ def test_fpi6_operator_order_matches_requested_top_placement():
     rotation = html.index("<h2>Rotation Candidates</h2>")
     paper = html.index("<h2>Open PAPER Positions</h2>")
 
-    assert live < focused < priority < movers < decision < rotation < paper
+    # V4 Master Plan v1.1: Market Movers is the third operational panel,
+    # above Primary-4 and Board. Preserve the original FPI isolation/IDs.
+    assert live < focused < movers < priority < decision < rotation < paper
     assert html.count("<h2>Live Alert / Signal Notifications</h2>") == 1
     assert html.count("<h2>Focused Positions</h2>") == 1
-    assert 'class="alert-focused-grid"' in html
-    wrapper_start = html.index('class="alert-focused-grid"')
+    assert html.count("<h2>Market Movers · Gainer / Loser</h2>") == 1
+    assert 'class="alert-focused-grid ops-trio"' in html
+    wrapper_start = html.index('class="alert-focused-grid ops-trio"')
     wrapper_end = html.index('<section class="panel live-funnel-panel"', wrapper_start)
-    assert wrapper_start < live < focused < wrapper_end < priority
+    assert wrapper_start < live < focused < movers < wrapper_end < priority
 
 
 def test_fpi6_focused_root_is_compact_manual_surface_not_paper():
@@ -144,7 +147,7 @@ def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring
     js = _js()
     css = _css()
 
-    assert "focused-link-detail-v1-20261008" in html
+    assert "/static/app.js?v=spot-live-ui-p3-20261009" in html
     assert "shadow_ui_state" in js
     assert "shadow_intelligence_summary" in js
     assert "SHADOW · WARMING UP" in js
@@ -194,8 +197,8 @@ def test_fpi7_root_adds_lazy_focused_detail_modal_without_execution_actions():
 
 def test_fpi7_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=focused-link-detail-v1-20261008" in html
-    assert "/static/app.css?v=focused-link-detail-v1-20261008" in html
+    assert "/static/app.js?v=spot-live-ui-p3-20261009" in html
+    assert "/static/app.css?v=spot-live-ui-p3-20261009" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
