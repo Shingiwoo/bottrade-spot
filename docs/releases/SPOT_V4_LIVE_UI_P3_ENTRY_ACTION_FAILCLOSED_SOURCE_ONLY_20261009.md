@@ -170,3 +170,26 @@ Focused pytest rerun at SHA `8f184cf8f7690fd8d6641cd4e7fb29663c1a1397`: **59/59 
 - Production observed earlier in session: SHA `1b589bf4b06f613958e9875bc47627138b9cc4e6`, active Web/BS/PAPER, root HTTP 200; P3 is **not deployed**. All QA worktrees and temporary browser dependencies removed.
 
 **Session stop:** P3 `PARTIAL_PASS / SOURCE_ONLY / DRAFT`. Outstanding natural READY, executable quote source, deeper size/depth acceptance, full operator mutation E2E, old 24 baseline failures, reviewed P1→P2→P3 integration and exact deploy receipt.
+
+## P3-S04 follow-up — 2026-10-09 13:11–13:19 WIB: manual Workspace geometry parity
+
+### Preconditions and constraints
+- Latest checked Git `main=1b589bf4b06f613958e9875bc47627138b9cc4e6`, P1/P2/P3 still **Draft**, P3 stacked. Current production presentation `1b589bf4b06f613958e9875bc47627138b9cc4e6` (separate merged Custom Plan V2 Web release); Web/Unified BS/PAPER active, `/api/v3/live-root` HTTP 200, and **P3 Workspace guard absent in production**.
+- Revisited current official Binance Spot REST Market documentation and Spot WebSocket specs. `GET /api/v3/ticker/bookTicker` supplies best bid/ask and top-of-book bid/ask quantities; it is **not a fill guarantee**, nor a multi-level price impact/depth proof. `GET /api/v3/depth` (limit 1–100 weight 5) is a separate endpoint if/when independently approved. No new Binance API queries, browser subscriptions, timers or executable quote feed added.
+
+### Repaired current UI behavior
+Existing `spot_v4_web/static/candidate-workspace.js` had a **second display path** bypassing earlier P3 safeguards: standalone manual symbol searches rendered PAPER target geometry on `extended_targets.available` without checking the independently projected `extended_targets.plan_identity` versus `candidate_detail.identity` or the source timestamps. This could expose an old/mixed PAPER TP in the *Current Canonical Plan* panel despite no verified BS actionability.
+
+Introduced small reusable fail-closed presentation guards:
+1. `workspaceSourcesFresh(payload, nowMs)` requires root, BS, and candidate detail evaluated timestamps, parsed and within 300s age with at most +60s future skew.
+2. `workspacePlanGeometryVerified(payload, nowMs)` requires `extended_targets.available===true`, matching symbol, all four nonblank opportunity/generation/signal/hash identities from PAPER vs display identity, and the three fresh source timestamps. No syntheses, no write actions.
+3. Manual Workspace Search continues to show **observational** market/Sonar/structure/charts while a stale/mixed/unknown plan renders **`CURRENT PLAN GEOMETRY = NOT VERIFIED`**, suppresses TP target numbers and marks Plan `NOT VERIFIED`. Board-linked Workspace retains its stronger whole-selection fail-closed behavior by reusing these same guards.
+4. Relabeled the numeric panel **`PAPER Plan Geometry · Read-only`**, including a clear `BS/BE ENTRY authorization NOT verified` note even on a fresh exact identity. Displayed PAPER geometry ≠ current BS READY or executable Spot ask. All existing source authority unchanged.
+
+### Test/observability receipts
+- **Actual code SHA `3559600f424a557512e109ff62cf85845e945806`: 111/111 PASS** across P1/P2/P3/Custom Plan V2/legacy alert/reconciliation/FUI2B/FPI6/WIB focused suites. JS `node --check` for both UI entry points, `py_compile` for backend/trackers, and `git diff --check origin/main...HEAD` PASS.
+- Disposable Chromium Playwright HEADLESS, same SHA, GET-only localhost (POST/PUT/DELETE blocked), desktop **1440** and mobile **390**. Deterministic scenario `match` shows TP1 with explicit PAPER observational/nonentry label; `mixed` generation does **not** show TP and says `NOT VERIFIED`; `stale` source does **not** show TP and says `NOT VERIFIED`. `Custom Plan V2` present. Across 6 browser cases: no page JS errors and no horizontal overflow. Previous browser test at intermediary SHA also verified `linked-mixed` whole-selection fail-closed. All fixtures synthetic; no current real READY positive observed and none injected into production.
+- Replayed **102 selected historical FUI/UI tests** against current `main=1b589bf4b06f613958e9875bc47627138b9cc4e6` vs P3 SHA `3559600f424a557512e109ff62cf85845e945806`: both **78 passed / 24 failed**, **BASELINE_IDENTICAL=YES**, **NEW_FAILURES=0**. Broad suite remains FAIL; these tests contain legacy UI/asset assumptions and require separate triage.
+- Temp worktrees, browser, local server and test dependencies removed at end. No restart, no root, no order, no BE/PAPER/BS mutation.
+
+**Gate remains:** P3 `SOURCE_ONLY / PARTIAL_PASS / DRAFT`. True executable Spot quote with size/depth, real READY positive evidence, full operator write workflow testing in safe isolated environment, baseline FUI tests and reviewed P1→P2→P3 merge/cutover remain PENDING. No release acceptance claimed.
