@@ -60,6 +60,10 @@ console.log(JSON.stringify(result));
     assert "ADD_POSITION_AUTHORITY_INVARIANT" in source
     assert "EDIT_POSITION_AUTHORITY_INVARIANT" in source
     assert "STOP_MONITORING_AUTHORITY_INVARIANT" in source
+    # No source may acknowledge an unrelated symbol or focused position ID.
+    assert source.count('String(result?.row?.focused_position_id || "")') >= 3
+    assert source.count('String(result?.row?.symbol || "").toUpperCase()') >= 3
+    assert 'result?.row?.position_type !== payload.position_type' in source
 
 
 def test_focused_position_web_api_exposes_exact_expected_contract():
