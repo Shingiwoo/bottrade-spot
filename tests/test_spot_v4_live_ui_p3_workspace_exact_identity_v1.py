@@ -83,22 +83,22 @@ console.log(JSON.stringify(cases));
     data = _run(script)
     assert data["exact"] is True
     assert data["noExpectation"] is True
-    assert data["partialExact"] is True
+    assert data["partialExact"] is False  # incomplete tuple can never prove canonical identity
     assert data["samePlan"] is True
     assert data["exactlyFiveMinutes"] is True
     assert all(value is False for key,value in data.items()
-               if key not in {"exact","noExpectation","partialExact","exactlyFiveMinutes","samePlan"})
+               if key not in {"exact","noExpectation","exactlyFiveMinutes","samePlan"})
 
 
 def test_p3_workspace_stale_plan_never_renders_legacy_plan_and_search_resets():
     js = WORKSPACE.read_text(encoding="utf-8")
-    assert "workspaceSelectionIdentityMatches(payload, expectedIdentity)" in js
+    assert "workspaceSelectionIdentityMatches(payload, expectedIdentity, Date.now(), requireExactIdentity)" in js
     assert '$("workspaceDetail").textContent = "Current BS identity or freshness does not verify the selected plan;' in js
     assert '$("openCandidateDetailBtn").disabled = true;' in js
     assert '$("armAlertBtn").disabled = true;' in js
     assert 'resetAllCharts("Charts blocked · selected generation changed.")' in js
     assert 'void loadWorkspaceSymbol(value, "SEARCH", {updateUrl:true})' in js
-    assert 'void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true, expectedIdentity})' in js
+    assert 'void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true, expectedIdentity, requireExactIdentity})' in js
     assert 'if (expectedIdentity?.[key]) params.set(key, String(expectedIdentity[key]));' in js
 
 
