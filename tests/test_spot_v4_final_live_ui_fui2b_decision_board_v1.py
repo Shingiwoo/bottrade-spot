@@ -165,5 +165,5 @@ console.log(JSON.stringify({all,entry,rotation}));
 
 def test_fui2b_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-live-ui-p1-20261009" in html
-    assert "/static/app.css?v=spot-live-ui-p1-20261009" in html
+    assert "/static/app.js?v=spot-live-ui-p1-v4-20261009" in html
+    assert "/static/app.css?v=spot-live-ui-p1-v4-20261009" in html
