@@ -289,3 +289,6 @@ On exact source `spot_v4_web/static/app.js`, added shared `focusedPositionMutati
 Source PR #1060 stays DRAFT. Unverified executable Spot best ask, order size/depth, natural READY and P8 full acceptance remain blockers. This session has **no deployment, restart, BS/PAPER/BE/Telegram/live order mutation, new Binance call or scheduler change**. Worktrees/browser/temporary resources removed after each QA by shell traps. Do not extend past the 20-minute session limit.
 
 **RESULT:** `P3_S07_FOCUSED_DETAIL_RACE_FIX_SOURCE_PASS` / `TESTS_188_188_PASS` / `PROD_NOT_DEPLOYED`.
+
+
+**P3-S07 final legacy test verification (2026-10-09 18:17 WIB):** ran exactly the 102 historical FUI/UI tests in two disposable detached worktrees with identical isolated dependencies, at `main=1b589bf4b06f613958e9875bc47627138b9cc4e6` and P3 documentation HEAD `632562350f69d0f66ccef9a078a4c909dbb86282` (doc-only over tested source code). Both **78 PASS / 24 FAIL**; failing test-name sets **identical**, `NEW_FAILURE_NAMES=0`. Broad suite remains explicitly FAIL and must be triaged against accepted V4 semantics, not waived. QA worktrees and dependencies removed.
