@@ -94,3 +94,63 @@ def test_p3_skip_filter_keeps_existing_invalid_extended_reasons():
     assert '{status:"INVALID",filter:"SKIP",className:"invalid"}' in js
     assert '{status:"EXTENDED",filter:"SKIP",className:"extended"}' in js
     assert 'return skip("ENTRY INVALIDATED OR TP1 CONSUMED"' in js
+
+
+def test_p3_near_requires_current_exact_generation_and_accepted_retest():
+    js = JS.read_text(encoding="utf-8")
+    block = "function decisionCurrentGenerationForCandidate" + js.split(
+        "function decisionCurrentGenerationForCandidate", 1
+    )[1].split("// P3 read-only execution guard", 1)[0]
+    script = """
+const rootBlocker=c=>c?.root||null;
+const candidateRotationStrength=c=>({antiChase:false});
+const decisionExpectedStart=(c,mode)=>"30–60m";
+const decisionStartRank=x=>2;
+const decisionImmediateFlow=c=>({rank:0});
+const horizonNum=(value,fallback=0)=>Number(value??fallback);
+const decisionStructureRank=c=>1;
+const decisionSonarSupport=c=>false;
+""" + block + """
+const NOW=Date.parse("2026-10-09T05:02:00Z");
+const c={symbol:"TOKENUSDT",opportunity_id:"UO-exact",root:{
+ status:"WAIT_RETEST",code:"STRUCTURAL_RETEST_REQUIRED",blocker_class:"ACCEPTED"
+},rs_24h_vs_btc_pct:2};
+const owner={symbol:"TOKENUSDT",opportunity_id:"UO-exact",generation_id:"UG-current",
+ identity_quality:"EXACT_OPPORTUNITY",source_membership:["CURRENT_CANONICAL_PLAN"],
+ current_disposition:"NEAR_ENTRY",canonical_ready:false,current_plan_available:false,
+ operational_explanation:{blocker:{code:"WAIT_RETEST",specific:true}},
+ evaluated_at:"2026-10-09T05:01:20Z"};
+const p={ui:{source_evaluated_at:"2026-10-09T05:01:30Z"},
+ candidate_reconciliation:{rows:[owner]}};
+const get=(cc=c,pp=p)=>decisionActionForCandidate(cc,"FAST",
+ decisionCurrentGenerationForCandidate(cc,pp,NOW)).status;
+const statuses={
+ good:get(),
+ absent_generation:get(c,{...p,candidate_reconciliation:{rows:[{...owner,generation_id:null}]}}),
+ wrong_opp:get({...c,opportunity_id:"UO-other"}),
+ wrong_generation:get({...c,generation_id:"UG-old"}),
+ ambiguous_generation:get(c,{...p,candidate_reconciliation:{rows:[owner,owner]}}),
+ symbol_only:get(c,{...p,candidate_reconciliation:{rows:[{...owner,identity_quality:"SYMBOL_ONLY"}]}}),
+ research_only:get({...c,root:{...c.root,blocker_class:"RESEARCH"}}),
+ owner_only_historical:get(c,{...p,candidate_reconciliation:{rows:[{...owner,current_disposition:"HISTORY_ONLY"}]}}),
+ already_ready:get(c,{...p,candidate_reconciliation:{rows:[{...owner,canonical_ready:true}]}}),
+ no_specific_trigger:get(c,{...p,candidate_reconciliation:{rows:[{...owner,operational_explanation:{blocker:{code:"WAIT_GEOMETRY",specific:false}}}]}}),
+ stale_bs:get(c,{...p,ui:{source_evaluated_at:"2026-10-09T04:30:00Z"}}),
+ stale_owner:get(c,{...p,candidate_reconciliation:{rows:[{...owner,evaluated_at:"2026-10-09T04:30:00Z"}]}}),
+ no_owner:get(c,{...p,candidate_reconciliation:{rows:[]}}),
+ no_opportunity:get({...c,opportunity_id:null})
+};
+console.log(JSON.stringify(statuses));
+"""
+    result = subprocess.run(["node","-e",script], cwd=ROOT, capture_output=True, text=True, check=True)
+    actual = json.loads(result.stdout)
+    assert actual["good"] == "NEAR ENTRY"
+    assert all(value in {"WATCH", "WAIT"} for key, value in actual.items() if key != "good"), actual
+
+
+def test_p3_near_why_next_use_only_verified_reconciliation():
+    js = JS.read_text(encoding="utf-8")
+    assert "decisionCurrentGenerationForCandidate(row.candidate, payload)" in js
+    assert "decisionActionForCandidate(row.candidate,renderMode,currentGeneration)" in js
+    assert 'row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.why?.text' in js
+    assert 'row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.next?.text' in js
