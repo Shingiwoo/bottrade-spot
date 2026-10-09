@@ -223,7 +223,11 @@ def _current_market_price(
             else None
         )
         return {
-            "status": "FRESH_MARKET_PRICE" if age_seconds is not None else "UNVERIFIED_PRICE_FALLBACK",
+            "status": (
+                "FRESH_MARKET_PRICE"
+                if age_seconds is not None and source in {"MICRO_SONAR_BINANCE_SPOT_1M", "FAST_STRENGTH"}
+                else "REFERENCE_PRICE_NOT_MARKET_VERIFIED"
+            ),
             "market_price_source": source,
             "market_price_as_of": as_of,
             "market_price_age_seconds": round(age_seconds, 3) if age_seconds is not None else None,
