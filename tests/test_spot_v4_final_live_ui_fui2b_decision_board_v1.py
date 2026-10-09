@@ -22,7 +22,7 @@ def test_fui2b_filters_match_v3_and_avoid_has_no_default_tab():
         assert f'data-decision-lane="{value}"' in html
     assert 'data-decision-mode="HOLD"' not in html
     assert 'data-decision-lane="HOLD"' not in html
-    for value in ("ALL", "ENTRY", "NEAR", "WATCH", "WAIT"):
+    for value in ("ALL", "ENTRY", "NEAR", "WATCH", "WAIT", "SKIP"):
         assert f'data-decision-action="{value}"' in html
     assert 'data-decision-action="AVOID"' not in html
     decision_shell = html.split('class="decision-filter-shell"', 1)[1].split('class="table-wrap comparison-table-wrap"', 1)[0]
