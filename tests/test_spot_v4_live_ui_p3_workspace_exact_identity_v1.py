@@ -200,3 +200,10 @@ console.log(JSON.stringify({
     assert 'const planHtml = verifiedPlan' in js
     assert '["Plan", verifiedPlan ? (payload?.bs?.current_plan || "AVAILABLE") : "NOT VERIFIED"]' in js
     assert 'CURRENT PLAN GEOMETRY = NOT VERIFIED' in js
+
+
+def test_p3_workspace_observed_paper_targets_are_not_labeled_trade_authority():
+    js = WORKSPACE.read_text(encoding="utf-8")
+    assert "PAPER Plan Geometry · Read-only" in js
+    assert "PAPER plan geometry · observational only. BS/BE ENTRY authorization NOT verified." in js
+    assert "<h3>Current Canonical Plan</h3>" not in js
