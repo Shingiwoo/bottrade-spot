@@ -8,7 +8,7 @@ OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 NOW = "2026-10-09T05:20:00Z"
 
 
-def _fixture(*, context_patch=None, ready_patch=None, other_ready=None, active=True, early=None):
+def _fixture(*, context_patch=None, ready_patch=None, other_ready=None, active=True, early=None, extra_context=None):
     opportunity = {"symbol": "AAAUSDT", "opportunity_id": "OPP-CURRENT",
                    "sources": ["PURE_BS"], "pure_bs_selected": True}
     context = {
@@ -30,7 +30,7 @@ def _fixture(*, context_patch=None, ready_patch=None, other_ready=None, active=T
     items = [ready] + ([other_ready] if other_ready else [])
     result = build_candidate_reconciliation(
         unified_opportunities=[opportunity] if active else [],
-        canonical_contexts=[context],
+        canonical_contexts=[context] + ([extra_context] if extra_context else []),
         ready_pending_positions=items,
         early_evidence_candidates=[early] if early else [],
         signal_history=[], market_movers={}, evaluated_at=NOW, enable_primary4=False
@@ -70,6 +70,15 @@ def test_p3_ready_identity_fails_closed_on_untrusted_or_mismatched_source():
         {"context_patch": {"retrospective_join": True}},
         {"context_patch": {"lane": "HOLD"}},
         {"active": False},
+        {"extra_context": {
+            "symbol": "AAAUSDT", "opportunity_id": "OPP-CURRENT",
+            "generation_id": "GEN-CURRENT", "lane": "FAST",
+            "signal_id": "BSP-CURRENT", "plan_hash": "HASH-CURRENT",
+            "plan_status": "CANONICAL_READY", "canonical_ready": True,
+            "entry_reference": 10, "authority_mode": "CANONICAL_ACTIVE",
+            "decision_authority": OWNER, "shadow_only": False,
+            "symbol_only_join": False, "retrospective_join": False,
+        }},
         {"other_ready": {
             "symbol": "AAAUSDT", "opportunity_id": "OPP-OTHER",
             "generation_id": "GEN-OTHER", "signal_id": "BSP-OTHER",
