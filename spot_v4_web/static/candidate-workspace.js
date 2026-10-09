@@ -2189,15 +2189,19 @@ function renderWorkspace(payload, source) {
   renderError("");
 }
 
-function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now()) {
-  // Standalone symbol browsing remains observational. Explicit Board-origin
-  // identity requires a fresh source at both the root and detail level.
-  if (!expected || !Object.values(expected).some(Boolean)) return true;
+function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now(), requireExact=false) {
+  // Symbol-only manual/discovery browsing is observational. READY/PAPER and
+  // explicit Board tuple claims must never accept a partial identity.
+  const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
+  const hasExpectation = Boolean(expected && keys.some(key => expected[key]));
+  if (requireExact && !hasExpectation) return false;
+  if (!hasExpectation) return true;
+  if (!keys.every(key => String(expected[key] || "").trim())) return false;
   if (!workspaceSourcesFresh(payload, nowMs)) return false;
   const current = payload?.candidate_detail?.identity || {};
-  const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
+  if (String(current.symbol || "").toUpperCase() !== String(payload?.symbol || "").toUpperCase()) return false;
   for (const key of keys) {
-    if (expected[key] && String(current[key] || "") !== String(expected[key])) return false;
+    if (String(current[key] || "") !== String(expected[key])) return false;
   }
   // target geometry is an independent PAPER plan source. The deep-detail
   // top-level identity can prefer a same-symbol Rotation candidate. Do not
@@ -2214,7 +2218,7 @@ function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now()) 
   return true;
 }
 
-async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, expectedIdentity=null}={}) {
+async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, expectedIdentity=null, requireExactIdentity=false}={}) {
   const normalized = normalizeCandidateSymbol(symbol);
   if (!normalized) {
     renderError("INVALID SYMBOL · gunakan format seperti MOVR atau MOVRUSDT.");
@@ -2233,6 +2237,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
   $("cwValidation").textContent = "VALIDATING…";
   if (updateUrl) {
     const params = new URLSearchParams({symbol: normalized, source});
+    if (requireExactIdentity) params.set("require_exact_identity", "1");
     for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
       if (expectedIdentity?.[key]) params.set(key, String(expectedIdentity[key]));
     }
@@ -2256,7 +2261,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
       resetAllCharts("Charts blocked · invalid/unsupported symbol.");
       return;
     }
-    if (!workspaceSelectionIdentityMatches(payload, expectedIdentity)) {
+    if (!workspaceSelectionIdentityMatches(payload, expectedIdentity, Date.now(), requireExactIdentity)) {
       // No stale plan numbers, alert CTA or chart context associated with the
       // original Board selection. A fresh manual search clears this identity.
       workspaceState.symbol = normalized;
@@ -2374,7 +2379,8 @@ if (initialSymbol) {
     const value = initialParams.get(key);
     if (value) expectedIdentity[key] = value;
   }
-  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true, expectedIdentity});
+  const requireExactIdentity = initialParams.get("require_exact_identity") === "1";
+  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true, expectedIdentity, requireExactIdentity});
 } else {
   $("candidateSearchInput").focus();
 }
