@@ -1,3 +1,9 @@
+## 2026-10-10 — P8-WEB-R01 review-only Web Manual Discovery release scope
+
+- Owner approved **separating Web observation-only release acceptance** from the still-blocked S7 trading/plan/PAPER release; scope-specific canonical policy recorded in existing `docs/canonical/CHANGE_CONTROL.md` and P4 plan. No new decision owner or automated order path.
+- Frozen S7 test remains untouched and fails on current P3/P4 (5,039 PASS / 1 strict S7 FAIL): **not full green**, no waiver or automatic permission to deploy. Web executable/transitive dependency isolation, Web QA, trusted service runtime, explicit exact-SHA rollout approval and rollback are still required.
+- Existing PR #1063 stays Draft stacked on #1060→#1058→#1057; no BS/Sonar/READY/PAPER/Telegram/BE/LIVE production mutation or GitHub Actions usage.
+
 ## 2026-10-10 — P4-S03 nine-symbol source truth (adds LUMIA) and bounded history fixes
 
 - Independent existing P4 Workspace acceptance expanded to MAGIC/KAIA/BAT/ZK/RLC/PIXEL/C98/ALT/**LUMIA** with actual VPS journal snapshots; LUMIA 523 history events and current reconciliation at capture. RLC 2,318 history events and historical-only at capture. No price or identity fabricated.
