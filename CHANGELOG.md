@@ -1,3 +1,10 @@
+## 2026-10-10 — S8 root trust: complete transitive Python import ACL preflight (QA-only)
+
+- Hardened the existing S8 read-only root-source ACL preflight to traverse nested scripts/screener import directories and executable import targets (`.py`, `.pyc`, `.so`, `.pth`, `.sh`), including symlink import directories, named/default ACLs, nonroot write, parent replacement, owner and group write. A declared symlinked app-root cannot be normalized into an apparently safe resolved target.
+- Fail closed when any path is unsafe/unreadable, and explicitly preserve `INTERPRETER_SITE_PACKAGES_AND_TRANSITIVE_IMPORTS_NOT_ATTESTED` as an independent hard blocker; no fake “safe release” result. Same existing auditor always exits 4 and cannot enable production, Signal Dev, orders or Telegram.
+- Isolated S8 tests **88/88 PASS** (previous 81 + 7 new negative/positive controls). Read-only VPS audit: 6 import directories, 1,008 import targets, 1,014 unsafe/unverified paths (directory+file counts), 435/473 Python source files writable by the nonroot auditor. `deploy_approved=false`, exit 4.
+- No root operation, chmod/chown, git main merge, Web/BS/PAPER runtime code modification, service restart, scheduler, BE/LIVE or order authority; S8 trusted release and natural PAPER conversion remain BLOCKED.
+
 ## 2026-10-10 — PR #988 S8 existing bridge Draft scope-lock (no runtime release)
 
 - Reconciled `main` Git ancestry into the existing S8 recovery Draft and preserved its previous S8 CHANGELOG notes. Pruned review diff from 236 out-of-date tree changes to 55 after merge and **21 source/doc/QA files** after archiving S8R extended proof-only tooling in the prior branch Git history.

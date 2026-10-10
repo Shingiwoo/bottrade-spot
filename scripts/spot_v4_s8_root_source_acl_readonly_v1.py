@@ -97,6 +97,78 @@ def _metadata(p: Path, audit_uid: int) -> dict[str, Any]:
     }
 
 
+# Transitive import targets: Python .py and sourceless bytecode, native
+# extensions, .pth import hooks, and shell wrappers. Site-packages and the
+# interpreter remain a SEPARATE mandatory proof, not covered by this walk.
+_EXECUTABLE_SUFFIXES = (".py", ".pyc", ".pth", ".sh", ".so")
+
+
+def _import_tree_trust(app: Path, audit_uid: int) -> dict[str, Any]:
+    """Read-only, fail-closed audit of every nested source/import path.
+
+    Directory W+X can replace a read-only imported child. Neither the owner
+    of the child alone nor its own write bit establishes safe root execution.
+    Symlink directories are deliberately not followed; they are unsafe.
+    """
+    counts: Counter[str] = Counter()
+    unsafe_examples: list[str] = []
+
+    def mark(path: Path, *, directory: bool) -> None:
+        counts["inspected_directories" if directory else "inspected_import_targets"] += 1
+        info = _metadata(path, audit_uid)
+        acl = info.get("acl") or {}
+        bad = (
+            info.get("status") != "READ"
+            or info.get("owner_uid") != 0
+            or info.get("is_symlink") is not False
+            or info.get("resolved_path_matches") is not True
+            or info.get("effective_auditor_write") is not False
+            or info.get("parent_replaceable") is not False
+            or info.get("group_or_other_write") is not False
+            or acl.get("acl_status") != "READ"
+            or acl.get("has_nonroot_acl_write") is not False
+            or acl.get("has_default_named_acl") is not False
+        )
+        if bad:
+            counts["unsafe_or_unverified_import_paths"] += 1
+            if len(unsafe_examples) < 8:
+                unsafe_examples.append(str(path.relative_to(app)))
+
+    def on_error(_):
+        counts["unreadable_import_tree_directories"] += 1
+
+    for folder in IMPORT_ROOTS:
+        base = app / folder
+        if not base.is_dir() or base.is_symlink():
+            counts["missing_or_symlink_import_roots"] += 1
+            continue
+        for dirname, dirs, files in os.walk(base, topdown=True, followlinks=False, onerror=on_error):
+            current = Path(dirname)
+            mark(current, directory=True)
+            # os.walk lists symlink directories without visiting their content.
+            # Explicitly fail closed rather than quietly omitting an import.
+            for name in dirs:
+                child = current / name
+                if child.is_symlink():
+                    mark(child, directory=True)
+            for name in files:
+                child = current / name
+                if child.suffix in _EXECUTABLE_SUFFIXES or child.is_symlink():
+                    mark(child, directory=False)
+    return {
+        "counts": dict(sorted(counts.items())),
+        "unsafe_examples_relative": unsafe_examples,
+        "source_import_tree_trusted": (
+            counts["inspected_directories"] > 0
+            and counts["inspected_import_targets"] > 0
+            and not counts["missing_or_symlink_import_roots"]
+            and not counts["unreadable_import_tree_directories"]
+            and not counts["unsafe_or_unverified_import_paths"]
+        ),
+        "interpreter_and_site_packages_attested": False,
+    }
+
+
 def _unit(unit: str) -> dict[str, str]:
     names = [
         "LoadState", "User", "WorkingDirectory", "ExecStart", "ProtectSystem",
@@ -120,7 +192,13 @@ def _unit(unit: str) -> dict[str, str]:
 
 
 def inspect(app: Path = CURRENT_APP) -> dict[str, Any]:
-    app = app.resolve()
+    declared_app = Path(app).absolute()
+    # Do not normalize away symlinked user input and then audit only its
+    # resolved target. Any rewritable symlink ancestor can redirect root code.
+    declared_app_symlink = any(
+        part.is_symlink() for part in (declared_app, *declared_app.parents)
+    )
+    app = declared_app.resolve()
     auditor_uid = os.geteuid()
     paths: dict[str, Any] = {}
     for item in (
@@ -150,10 +228,13 @@ def inspect(app: Path = CURRENT_APP) -> dict[str, Any]:
                     counts["python_sources_writable_by_auditor"] += 1
         except OSError:
             counts["source_walk_unknown"] += 1
+    transitive = _import_tree_trust(app, auditor_uid)
     blockers = [
         "NOT_GIT_EXACT_SHA_RUNTIME_RELEASE",
         "CUTOVER_OPERATOR_AUTHORIZATION_REQUIRED",
     ]
+    if declared_app_symlink:
+        blockers.append("DECLARED_RUNTIME_APP_PATH_CONTAINS_SYMLINK")
     if auditor_uid == 0:
         blockers.append("NONROOT_AUDITOR_REQUIRED")
     if any(units[u].get("User") != "root" or units[u].get("LoadState") != "loaded"
@@ -179,14 +260,19 @@ def inspect(app: Path = CURRENT_APP) -> dict[str, Any]:
             or counts["source_stat_unknown"]
             or counts["source_walk_unknown"]):
         blockers.append("PYTHON_IMPORT_TREE_TRUST_NOT_SATISFIED")
+    if not transitive["source_import_tree_trusted"]:
+        blockers.append("TRANSITIVE_IMPORT_TREE_ACL_OR_REPLACE_TRUST_NOT_SATISFIED")
+    blockers.append("INTERPRETER_SITE_PACKAGES_AND_TRANSITIVE_IMPORTS_NOT_ATTESTED")
     return {
         "model": "SPOT_V4_S8_ROOT_SOURCE_ACL_PREFLIGHT_READONLY_V1",
         "evaluated_at": datetime.now(UTC).isoformat(),
         "audit_identity_uid": auditor_uid,
         "app_root": str(app),
+        "declared_app_path_symlink_detected": declared_app_symlink,
         "path_metadata": paths,
         "systemd_metadata": units,
         "source_tree_counts": dict(sorted(counts.items())),
+        "transitive_import_tree": transitive,
         "blockers": blockers,
         "verdict": "BLOCKED_NO_DEPLOY_ACL_AND_SOURCE_TRUST",
         "release_stage": "DESIGN_ONLY_NOT_INSTALLED",

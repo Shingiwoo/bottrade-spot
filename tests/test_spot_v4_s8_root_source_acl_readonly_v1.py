@@ -135,3 +135,129 @@ def test_cli_returns_four_and_never_deploy():
     assert rc == 4
     assert report["deploy_approved"] is False
     assert report["release_stage"] == "DESIGN_ONLY_NOT_INSTALLED"
+
+
+def test_nested_import_directory_write_replace_detected():
+    with tempfile.TemporaryDirectory(prefix="s8_acl_nested_") as d:
+        root = Path(d)
+        _fixture(root)
+        nested = root / "scripts" / "private" / "deep"
+        nested.mkdir(parents=True)
+        (nested / "entry.py").write_text("SAFE_TEST_ONLY = 1\n")
+        with patch.object(audit, "_unit", return_value={
+            "LoadState": "loaded", "User": "root", "ProtectSystem": "strict"
+        }):
+            report = audit.inspect(root)
+    assert "TRANSITIVE_IMPORT_TREE_ACL_OR_REPLACE_TRUST_NOT_SATISFIED" in report["blockers"]
+    scan = report["transitive_import_tree"]
+    assert scan["counts"]["inspected_directories"] >= 5
+    assert scan["counts"]["inspected_import_targets"] >= 4
+    assert "scripts/private/deep" in scan["unsafe_examples_relative"]
+    assert scan["source_import_tree_trusted"] is False
+    assert "INTERPRETER_SITE_PACKAGES_AND_TRANSITIVE_IMPORTS_NOT_ATTESTED" in report["blockers"]
+
+
+def test_symlink_nested_python_directory_is_not_followed_or_treated_safe():
+    with tempfile.TemporaryDirectory(prefix="s8_acl_link_") as d:
+        root = Path(d)
+        _fixture(root)
+        external = root / "outside_import"
+        external.mkdir()
+        (external / "injected.py").write_text("TEST_ONLY = True\n")
+        (root / "scripts" / "hijack").symlink_to(external, target_is_directory=True)
+        result = audit._import_tree_trust(root, os.geteuid())
+        assert result["source_import_tree_trusted"] is False
+        assert "scripts/hijack" in result["unsafe_examples_relative"]
+        assert "scripts/hijack/injected.py" not in result["unsafe_examples_relative"]
+
+
+def test_named_acl_nonroot_write_on_nested_root_owned_file_fail_closed():
+    with tempfile.TemporaryDirectory(prefix="s8_acl_named_") as d:
+        root = Path(d)
+        _fixture(root)
+        child = root / "screener_v33" / "spot_v4" / "danger.py"
+        child.write_text("TEST = True\n")
+        def mocked(p, uid):
+            return {
+                "status": "READ", "owner_uid": 0, "is_symlink": False,
+                "resolved_path_matches": True, "effective_auditor_write": False,
+                "parent_replaceable": False, "group_or_other_write": False,
+                "acl": {"acl_status": "READ", "has_nonroot_acl_write": p == child,
+                        "has_default_named_acl": False},
+            }
+        with patch.object(audit, "_metadata", side_effect=mocked):
+            result = audit._import_tree_trust(root, 994)
+        assert result["counts"]["unsafe_or_unverified_import_paths"] == 1
+        assert result["unsafe_examples_relative"] == ["screener_v33/spot_v4/danger.py"]
+        assert result["source_import_tree_trusted"] is False
+
+
+def test_parent_replaceable_even_for_readonly_root_owned_nested_module():
+    with tempfile.TemporaryDirectory(prefix="s8_acl_replace_") as d:
+        root = Path(d)
+        _fixture(root)
+        child = root / "screener_v33" / "spot_v4" / "module.py"
+        child.write_text("TEST = True\n")
+        def mocked(p, uid):
+            return {
+                "status": "READ", "owner_uid": 0, "is_symlink": False,
+                "resolved_path_matches": True, "effective_auditor_write": False,
+                "parent_replaceable": p == child, "group_or_other_write": False,
+                "acl": {"acl_status": "READ", "has_nonroot_acl_write": False,
+                        "has_default_named_acl": False},
+            }
+        with patch.object(audit, "_metadata", side_effect=mocked):
+            result = audit._import_tree_trust(root, 994)
+        assert not result["source_import_tree_trusted"]
+        assert result["unsafe_examples_relative"] == ["screener_v33/spot_v4/module.py"]
+
+
+def test_python_bytecode_and_native_extension_and_pth_are_scanned():
+    with tempfile.TemporaryDirectory(prefix="s8_acl_native_") as d:
+        root = Path(d)
+        _fixture(root)
+        for name in ("legacy.pyc", "hook.pth", "unsafe.so", "run.sh"):
+            (root / "scripts" / name).write_bytes(b"test-only")
+        result = audit._import_tree_trust(root, os.geteuid())
+        for name in ("legacy.pyc", "hook.pth", "unsafe.so", "run.sh"):
+            assert "scripts/" + name in result["unsafe_examples_relative"]
+        assert result["counts"]["inspected_import_targets"] >= 7
+        assert result["interpreter_and_site_packages_attested"] is False
+
+
+def test_declared_app_symlink_cannot_disappear_under_resolve():
+    with tempfile.TemporaryDirectory(prefix="s8_acl_rootlink_") as d:
+        outer = Path(d)
+        root = outer / "actual_app"
+        root.mkdir()
+        _fixture(root)
+        alias = outer / "mutable_app_alias"
+        alias.symlink_to(root, target_is_directory=True)
+        with patch.object(audit, "_unit", return_value={
+            "LoadState": "loaded", "User": "root", "ProtectSystem": "strict"
+        }):
+            report = audit.inspect(alias)
+        assert report["declared_app_path_symlink_detected"] is True
+        assert "DECLARED_RUNTIME_APP_PATH_CONTAINS_SYMLINK" in report["blockers"]
+        assert not report["deploy_approved"]
+
+
+def test_clean_import_tree_mock_can_be_source_trusted_but_never_deploy_ready():
+    with tempfile.TemporaryDirectory(prefix="s8_acl_clean_") as d:
+        root = Path(d)
+        _fixture(root)
+        def root_owned_readonly(path, uid):
+            return {
+                "status": "READ", "owner_uid": 0, "is_symlink": False,
+                "resolved_path_matches": True, "effective_auditor_write": False,
+                "parent_replaceable": False, "group_or_other_write": False,
+                "acl": {"acl_status": "READ", "has_nonroot_acl_write": False,
+                        "has_default_named_acl": False},
+            }
+        with patch.object(audit, "_metadata", side_effect=root_owned_readonly):
+            scanned = audit._import_tree_trust(root, 994)
+        assert scanned["source_import_tree_trusted"] is True
+        assert scanned["counts"].get("unsafe_or_unverified_import_paths", 0) == 0
+        # Source ACL proof is only one component: it cannot attest that
+        # Python interpreter, site-packages or upstream imports are trusted.
+        assert scanned["interpreter_and_site_packages_attested"] is False
