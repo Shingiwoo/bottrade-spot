@@ -7342,3 +7342,10 @@ NEW_SCHEDULER                   = NO
 - Reference only visual Preview V4 from user Library. At 1440/1200 desktop, equal-height Live Alert / Focused Positions / Market Movers; 10+10 Movers simultaneously visible without internal scroll; 1H/4H/24H values, sorting, Copy All and copy per coin on both sides. Alert = single Keterangan detail card; Focused = Keterangan|Action with existing modal/Edit/Stop behavior and no WATCH_ONLY invented P/L. No backend mover model, Sonar, BS, READY/PAPER/BE/LIVE change.
 - Browser actual data on staged Web: 1440, 1200, 768, 390 screenshots before/after stored privately on VPS. 10 gainers and 10 losers; clipboard and responsiveness PASS. Static regression: **38/38 PASS** after updating old 6-column fixed-layout assertions. No paid CI.
 - Canonical record: `docs/operations/P1_HOME_COMPACT_TRIO_S1_STAGING_ACCEPTANCE_20261010.md`. Product acceptance pending review and further P4 milestones/manual UX sessions; **do not claim production UI fixed**.
+
+### 2026-10-10 — P4 compact Sonar History UX S2 (source staged only)
+
+- New exact **Web UI source code** SHA `e010b6622a005a45353ab3622a5808db0e66f014`, stacked after P1 S1, adds 3-or-fewer evidence-backed milestone summary and quick trader conclusion on existing `/candidate`; previous detailed source filter and pagination moved into in-page modal, not new route. Mode remains read-only; historical price absent; no auto READY/BUY.
+- Actual 7-coin × 4-viewport browser QA **28/28 PASS**; empty, single event, three disjoint sources **3/3 PASS**; complete P1+P4 targeted regression **80/80 PASS**; matched production before/staging after screenshots for MAGIC at 1440/1200/768/390 plus mobile modal evidence privately on VPS.
+- Root R03 production Web remains exact SHA `795a8f571ffe66ce267432ee8cd6cab103c1815b`; **S2 NOT DEPLOYED**. Frozen S7/P6/S8/BS/Sonar/READY/PAPER/BE/LIVE unchanged. S3/manual workflow and final screenshot acceptance pending.
+- Canonical: `docs/operations/P4_COMPACT_SONAR_HISTORY_S2_STAGING_ACCEPTANCE_20261010.md`.

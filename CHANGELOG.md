@@ -6950,3 +6950,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - Git code commit `ca57baa8a611ff807152a30893aaf4565f7da9c0` revises only existing Live Monitor static assets + targeted old-layout tests: three equal-height panels on desktop, 10+10 visible movers, dual side copy icons and copy-all, no Delta Rank/State UI, compact one-column alert / two-column focused rows.
 - Four viewport browser checks PASS, 38/38 targeted tests PASS; before/after screenshots retained privately on VPS (operator data, not public). No production deploy, Web restart, producer or trading mutation. See `docs/operations/P1_HOME_COMPACT_TRIO_S1_STAGING_ACCEPTANCE_20261010.md`.
+
+### 2026-10-10 — P4 existing Candidate Workspace compact historical Sonar UX S2 (staging only)
+
+- Commit `e010b6622a005a45353ab3622a5808db0e66f014` converts the existing raw-event-first timeline into ≤3 verified journal milestones and one conservative trader conclusion. Detailed full history/source filter/pagination preserved in an in-page overlay with X/Escape, focus handling and collapsible technical details.
+- "Analisis Ulang" replaced with honest "Perbarui Data & Buka Detail"; does not run SOP or synthesize BUY/READY. No price shown without verified historical provenance, no cross-episode causal inference.
+- Staging **80/80** relevant regression, **28/28** browser real-journal viewport cases, **3/3** data edge cases PASS; 4 matched before/after screenshot pairs saved privately on VPS. No production cutover or trading mutation.
+- See `docs/operations/P4_COMPACT_SONAR_HISTORY_S2_STAGING_ACCEPTANCE_20261010.md`.
