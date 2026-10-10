@@ -1,3 +1,9 @@
+## 2026-10-11 — PR #988 exact S8 Phase-3 invalidation child path causal repair (NO DEPLOY)
+
+- Fixed existing Unified BS Phase-3 `_run_unified_invalidation_sidecar`: replace the hardcoded legacy `app_root/app/scripts` child executable with existing `_s8_unified_code_app(app_root)/scripts`. Exact-release candidate uses trusted source while retaining mutable research state; missing release fails closed. No-opt-in path unchanged.
+- Isolated actual-function regression proved the pre-fix candidate **executed the mutable legacy fixture** before repair, then validated release-only path, no fallback, unchanged legacy and upstream gating after repair; the Phase-3 status gates Phase-4 Generation in existing canonical orchestration.
+- Focused S8/Micro/FAST/Sonar→Generation/READY admission tests **165/165 PASS** in QA. PR remains Draft, no root service/ACL, PAPER/READY/Telegram/BE/LIVE change. See §40 of existing S8 remediation plan.
+
 ## 2026-10-10 — PR #988 roadmap/current main compatibility checkpoint (NO DEPLOY)
 
 - Verified PR's 15-file frozen bridge scope against the canonical 2026-10-09 Unified BS architecture; no new components or READY/PAPER owners. Current main `6ddcbed40edcdc3bb77249f5d097839a904dd3f9` has 7 newer commits, with no changed-path overlap. QA-only no-commit merge of current main + draft PR `e6a17425abd43ec52eae91796caaba13300e3166` had no conflict.
