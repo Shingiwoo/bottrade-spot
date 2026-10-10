@@ -27,7 +27,9 @@ flock -n 7 || fail WEB_STAGE_BUSY
 exec 6>/run/lock/spot-v4-p4-web-cutover.lock
 flock -n 6 || fail WEB_CUTOVER_BUSY
 [[ -d "$OLD/spot_v4_web" && -d "$NEW/spot_v4_web" && -x "$PY" ]] || fail PINNED_RELEASE_OR_PYTHON_MISSING
-[[ "$(systemctl show "$SERVICE" -p ActiveState --value)" == active ]] || fail WEB_NOT_ACTIVE
+if [[ "$MODE" != "--rollback" ]]; then
+  [[ "$(systemctl show "$SERVICE" -p ActiveState --value)" == active ]] || fail WEB_NOT_ACTIVE
+fi
 UNIT_CMD="$(systemctl show "$SERVICE" -p ExecStart --value)"
 [[ "$UNIT_CMD" == *"$PY -m uvicorn spot_v4_web.app:app"* ]] || fail WEB_SERVICE_INTERPRETER_NOT_TRUSTED
 UNIT_DIR="$(systemctl show "$SERVICE" -p WorkingDirectory --value)"
@@ -35,7 +37,9 @@ UNIT_DIR="$(systemctl show "$SERVICE" -p WorkingDirectory --value)"
 [[ "$(systemctl show "$SERVICE" -p User --value)" == "" ]] || fail WEB_USER_CHANGED
 [[ ! -e /etc/systemd/system/fresh-rotation-web.service.d/99-p4-web-ui-release.conf ]] || fail UNEXPECTED_CUTOVER_OVERRIDE
 INITIAL_PID="$(systemctl show "$SERVICE" -p MainPID --value)"
-[[ "$INITIAL_PID" =~ ^[1-9][0-9]*$ ]] || fail INVALID_WEB_PID
+if [[ "$MODE" != "--rollback" ]]; then
+  [[ "$INITIAL_PID" =~ ^[1-9][0-9]*$ ]] || fail INVALID_WEB_PID
+fi
 check_trust(){
   local src="$1"
   [[ "$(stat -c %u "$src")" == 0 && "$(stat -c %g "$src")" == 0 ]] || fail OWNER_NOT_ROOT
@@ -85,7 +89,7 @@ check_health(){
 }
 if [[ "$MODE" == "--rollback" ]]; then
   [[ "$(readlink -f "$CURRENT")" == "$NEW" ]] || fail NOT_RUNNING_NEW_RELEASE
-  check_health || fail ROLLBACK_PRE_HEALTH_FAILED
+  # Emergency rollback MUST work even if the new Web endpoint is unhealthy.
   ln -s "$OLD" "$CURRENT.p4-operator-rollback.$$"
   mv -Tf "$CURRENT.p4-operator-rollback.$$" "$CURRENT"
   systemctl restart "$SERVICE"
@@ -129,7 +133,11 @@ rollback_failure(){
     ln -s "$OLD" "$CURRENT.p4-auto-rollback.$$"
     mv -Tf "$CURRENT.p4-auto-rollback.$$" "$CURRENT"
     systemctl restart "$SERVICE" || true
-    check_health || true
+    if check_health;then
+      echo "AUTOMATIC_ROLLBACK_OLD_HEALTH=PASS"
+    else
+      echo "AUTOMATIC_ROLLBACK_OLD_HEALTH=FAILED_REQUIRES_OPERATOR"
+    fi
   fi
   echo "FINAL_STATUS=ROLLBACK_P4_MACRO_P1_WEB"
   echo "ORIGINAL_FAILURE_CODE=$code"
