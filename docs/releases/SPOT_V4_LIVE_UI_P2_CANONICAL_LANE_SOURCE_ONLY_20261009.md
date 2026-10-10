@@ -47,3 +47,16 @@ Date: 2026-10-09 WIB.
 - Second test with isolated **actual P2 `adapter.snapshot` plus `app._live_root_payload` on current read-only BS artifacts**, production unaffected: API compact payload **376491 bytes** (under 500 KB); **79 reconciliation rows, 3 exact authoritative FAST Lane, 0 READY** at sampled timestamp. Browser 1440/768/390: FAST filtered **two** legitimate `WAIT_TARGET_EXIT_PLAN` opportunities QUICK and SYN; WAIT action returns same two; MEDIUM and SWING give truthful empty states; no JS errors.
 - Third exact-lane row MIRA had `plan_status=CANONICAL_READY` but `canonical_ready=False`, no current READY plan. Correctly excluded from WAIT-only board and not counted as ENTRY; counts of Lane evidence and displayed WAIT are **different by design**.
 - All QA tests are **staging only**, not actual production source/hash parity, not full interaction regression (e.g. Add/Edit/Stop dialog behavior) and not controlled deployment. P1/P2 remain Draft with `PENDING_REVIEW_AND_CUTOVER`; production SHA unchanged. Images/logs were temporary QA evidence in VPS /tmp, not permanent repo assets.
+
+## V4 P1 visual correction inherited — 2026-10-09 16:49 WIB
+
+The user's Library Master Plan v1.1 supersedes the old **Primary → Board → Market Movers** ordering. Source-only P1 PR #1057 was updated to place Live Alert, Focused Positions, and the **one** Market Movers panel in one desktop 3-column row, followed by Primary-4 and the canonical Trade Decision Board. Market Movers shows 10 Gainers/10 Losers for selected 1H/4H/24H current producer windows and has independent Copy All (including clipboard-denied manual copy). The seven existing Menu routes and operational panel IDs survive.
+
+**Stacked PR alignment completed without force-push or main merge.**
+- Updated P1 Draft branch now contains V4 patch and new `tests/test_spot_v4_live_ui_p1_v4_ops_trio_market_movers_v1.py`.
+- P2 branch merged updated P1 HEAD **non-fast-forward merge commit `13d3c9e514c403fff31b9a12ca516fc9b383bf7f`**. Three conflicts resolved after inspection in isolated VPS worktree: `spot_v4_web/static/index.html` kept P2's canonical Lane controls then moved the *existing* Movers node to ops row, `tests/test_spot_v4_final_live_ui_fui2b_decision_board_v1.py` and `tests/test_spot_v4_live_ui_wib_macro_compact_v1.py` preserved P2-specific asset versions. No duplicate DOM or source authority.
+- **P2 source tests:** 46/46 PASS in the pre-commit merged tree, Node JS check and Git diff check PASS. Source-only integration push to existing P2 Draft PR #1058 (no squash/rebase/force). P3 subsequently merged this P2 source and validated with its own regression; see P3 release note.
+- Runtime production Web remained `1b589bf4b06f613958e9875bc47627138b9cc4e6` (separate Custom Plan V2 cutover); Unified BS and PAPER active, no Web deploy in this session.
+- Canonical FAST/MEDIUM/SWING Lane remains exact BS generation; legacy urgency HOLD is not SWING. No P2 policy/data migration, no BE/order/Telegram/PAPER mutation.
+
+Status `P2_V4_SOURCE_INHERITED_TESTED` / `DRAFT` / `NOT_DEPLOYED`. Final operator full-stack acceptance remains P8; natural current READY was not observed. Re-run exact-SHA checks if branch moves.
