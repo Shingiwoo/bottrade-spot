@@ -61,8 +61,8 @@ for i in $(seq 1 30); do
   sleep 1
 done
 curl -fsS --max-time 4 http://127.0.0.1:8877/health >/dev/null
-curl -fsS --max-time 10 http://127.0.0.1:8877/ | grep -q 'macrohealth1'
-curl -fsS --max-time 10 http://127.0.0.1:8877/static/app.js | grep -q 'hasIncompleteEvidence'
+curl -fsS --max-time 10 http://127.0.0.1:8877/ | grep -F 'macrohealth1' >/dev/null
+curl -fsS --max-time 10 http://127.0.0.1:8877/static/app.js | grep -F 'hasIncompleteEvidence' >/dev/null
 [[ "$(systemctl is-active spot-v4-unified-bs-v1.timer)" == "active" ]]
 [[ "$(systemctl is-active spot-v4-canonical-signal-dev-paper-v1.timer)" == "active" ]]
 [[ "$(readlink -f "$CURRENT")" == "$RELEASE" ]]
