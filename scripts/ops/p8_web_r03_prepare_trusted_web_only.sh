@@ -170,8 +170,15 @@ import os, pathlib, stat, sys
 for root in map(pathlib.Path,sys.argv[1:]):
  for p in (root,*root.rglob("*")):
   s=p.lstat()
-  if s.st_uid != 0 or (s.st_mode & 0o022):
-   raise SystemExit(f"BLOCKED: untrusted root Web runtime path {p}")
+  if s.st_uid != 0:
+   raise SystemExit(f"BLOCKED: nonroot-owned Web runtime path {p}")
+  if stat.S_ISLNK(s.st_mode):
+   resolved=p.resolve(strict=True)
+   if not (resolved.is_relative_to(root) or resolved == pathlib.Path("/usr/bin/python3.14")):
+    raise SystemExit(f"BLOCKED: Web symlink escapes trusted tree {p} => {resolved}")
+   continue
+  if s.st_mode & 0o022:
+   raise SystemExit(f"BLOCKED: Web runtime path writable by nonroot group/other {p}")
 print("PASS_ROOT_OWNERSHIP_NO_GROUP_OTHER_WRITE")
 PY
 printf 'R03_SOURCE_SHA=%s\nR03_WEB_SOURCE_SHA=%s\nR03_ENV_PROVISIONED=YES\nR03_DEPLOYED=NO\nR03_SERVICE_RESTART=NO\nR03_ROLLBACK=%s\n' "$REVIEW_SHA" "$WEB_SOURCE_SHA" "$OLD_SHA" > "$REL_TMP/R03_STAGE_STATUS.txt"
