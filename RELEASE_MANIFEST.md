@@ -7349,3 +7349,10 @@ NEW_SCHEDULER                   = NO
 - Actual 7-coin × 4-viewport browser QA **28/28 PASS**; empty, single event, three disjoint sources **3/3 PASS**; complete P1+P4 targeted regression **80/80 PASS**; matched production before/staging after screenshots for MAGIC at 1440/1200/768/390 plus mobile modal evidence privately on VPS.
 - Root R03 production Web remains exact SHA `795a8f571ffe66ce267432ee8cd6cab103c1815b`; **S2 NOT DEPLOYED**. Frozen S7/P6/S8/BS/Sonar/READY/PAPER/BE/LIVE unchanged. S3/manual workflow and final screenshot acceptance pending.
 - Canonical: `docs/operations/P4_COMPACT_SONAR_HISTORY_S2_STAGING_ACCEPTANCE_20261010.md`.
+
+### 2026-10-10 — P4 S3 Primary-4 Step evidence badge and OPEN modal (not deployed)
+
+- Exact source commit `0171365cdfd006fc2afb563c213387635edccd53` adds only per-coin historical Step 1/2/3 on unchanged Four Priority Candidates cards, with existing WATCH/WAIT/READY separate; OPEN now launches homepage-native three-milestone read-only Sonar summary, Detail goes to same-symbol existing Candidate Workspace, Perbarui Data refreshes journal/current read model but claims no SOP analysis.
+- Step 3 only with `CANONICAL_READY_EMITTED` and complete source event tuple; `PLAN_PENDING`/missing IDs/unlinked source do not qualify. Step 2 only confirmed SONAR_DECISION setup event + decision ID. Step 1 FAST/Sonar retained evidence only; missing evidence ⇒ UNKNOWN. Source-specific GET scans bounded to 360 events/source (partial older evidence explicitly limited).
+- Staging real 4 viewport browser PASS; **10/10 negative fixtures**, **84/84 targeted regressions** PASS; four matched production-before/staging-after Priority-4 screenshot pairs plus mobile dialog screenshot saved privately on VPS at `/mnt/spot/ext/tmp/spot-p4-step-modal-s3-20261010/`. No root deploy, Web restart, BS/Sonar producer, P6/S8, READY/PAPER/BE/LIVE mutation. Production stays R03 `795a8f...`.
+- Canonical S3 QA documentation: `docs/operations/P4_PRIMARY4_STEP_INDICATOR_OPEN_MODAL_S3_20261010.md`; PR #1065 still Draft.

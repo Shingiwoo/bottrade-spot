@@ -6957,3 +6957,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - "Analisis Ulang" replaced with honest "Perbarui Data & Buka Detail"; does not run SOP or synthesize BUY/READY. No price shown without verified historical provenance, no cross-episode causal inference.
 - Staging **80/80** relevant regression, **28/28** browser real-journal viewport cases, **3/3** data edge cases PASS; 4 matched before/after screenshot pairs saved privately on VPS. No production cutover or trading mutation.
 - See `docs/operations/P4_COMPACT_SONAR_HISTORY_S2_STAGING_ACCEPTANCE_20261010.md`.
+
+### 2026-10-10 — P4 S3 Step Indicator + OPEN modal on approved Primary-4 cards (staged)
+
+- Root homepage V4 Primary-4 cards retain their exact layout, WHY/BLOCKER/NEXT and ARM ALERT. Added observational Step 1/2/3 badge from bounded retained Sonar/canonical history, not WATCH/WAIT/READY rank or proximity.
+- OPEN now opens a lightweight same-page dialog with up to three verified historic milestones and one quick conclusion; Detail navigates existing same-symbol Candidate Workspace. Modal Perbarui Data only re-reads read-only current Workspace/journals, not trading SOP output. Escape/X/backdrop dismiss.
+- Step 3 requires actual emitted historical canonical READY event with all four IDs, not PLAN_PENDING. 10 negative cases, 84 targeted regressions, four viewport live-journal browser acceptance and matched before/after screenshots PASS **in staging**.
+- Exact source `0171365cdfd006fc2afb563c213387635edccd53`; no production deploy, no new service, no S7 waiver; see `docs/operations/P4_PRIMARY4_STEP_INDICATOR_OPEN_MODAL_S3_20261010.md`.
