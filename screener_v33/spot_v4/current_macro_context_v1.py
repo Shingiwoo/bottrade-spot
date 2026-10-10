@@ -94,6 +94,12 @@ def _unavailable(as_of: datetime, reason: str, degraded: Sequence[str] = ()) -> 
         "reaction_source_status": "NO_SNAPSHOT",
         "reaction_source_complete": False,
         "reaction_missing_sources": [],
+        "reaction_expected_event_id": None,
+        "reaction_latest_historical_event_id": None,
+        "macro_path_review_status": "UNAVAILABLE",
+        "macro_path_review_required": False,
+        "last_event_name": None,
+        "last_event_observed_at_wib": None,
         "weekly_regime": None,
         "macro_cluster_state": {},
         "macro_consistency": None,
@@ -254,15 +260,25 @@ def build_current_macro_context(
     event = _choose_causal(
         event_states, as_of=point, schema="SPOT_V4_MACRO_EVENT_STATE_V1"
     )
+    # M3 is event-scoped. An FOMC reaction from yesterday is not a "mismatch"
+    # with today's Michigan actual: it is a valid historic event with no
+    # matching Michigan reaction yet. Never reattach a previous event's flow.
+    candidates = [
+        row for row in reaction_snapshots
+        if event is not None
+        and row.get("event_id") == event.get("event_id")
+        and row.get("event_state_id") == event.get("event_state_id")
+        and row.get("baseline_id") == base.get("baseline_id")
+    ]
     reaction = _choose_causal(
-        reaction_snapshots, as_of=point, schema="SPOT_V4_MACRO_REACTION_SNAPSHOT_V1"
+        candidates, as_of=point, schema="SPOT_V4_MACRO_REACTION_SNAPSHOT_V1"
     )
-    if reaction and event and reaction.get("event_id") != event.get("event_id"):
-        degraded.append("REACTION_EVENT_MISMATCH")
-        reaction = None
-    if reaction and not event:
-        degraded.append("REACTION_WITHOUT_CAUSAL_EVENT_STATE")
-        reaction = None
+    event_lifecycle = str(event.get("lifecycle") or "") if event else ""
+    reaction_pending = event_lifecycle in {
+        "OFFICIAL_ACTUAL", "TRANSMISSION_PENDING", "REACTION_PENDING"
+    } and reaction is None
+    if reaction_pending:
+        degraded.append("REACTION_PENDING_FOR_EVENT")
 
     revision = dict(active_revision) if isinstance(active_revision, Mapping) else {}
     revision_at = _parse_dt(revision.get("activated_at") or revision.get("observed_at"))
@@ -307,7 +323,6 @@ def build_current_macro_context(
     spot = _mapping(flow.get("spot"))
     technical = _mapping(reaction.get("technical")) if reaction else {}
 
-    event_lifecycle = str(event.get("lifecycle") or "") if event else ""
     if revision:
         path_status = str(revision.get("path_status") or "MINOR_REVISE")
     elif event_lifecycle in {"OFFICIAL_ACTUAL", "TRANSMISSION_PENDING", "REACTION_PENDING"} and not reaction:
@@ -402,9 +417,31 @@ def build_current_macro_context(
             if not good:
                 reaction_missing.append(label)
     reaction_source_status = (
+        "PENDING_EVENT_REACTION" if reaction_pending else
         "NO_SNAPSHOT" if not reaction else
         "PARTIAL" if reaction_missing else "COMPLETE"
     )
+    # A post-release official actual newer than the active revision requires a
+    # fresh operator review. Preserve the frozen baseline and old R1 forecast.
+    revision_event_id = revision.get("source_event_state_id") if revision else None
+    path_review_required = bool(
+        event_lifecycle == "OFFICIAL_ACTUAL"
+        and event.get("event_state_id")
+        and revision_event_id != event.get("event_state_id")
+        and (
+            not revision
+            or (
+                _parse_dt(event.get("observed_at")) is not None
+                and revision_at is not None
+                and _parse_dt(event.get("observed_at")) > revision_at
+            )
+        )
+    )
+    path_review_status = "REVIEW_REQUIRED_NEW_OFFICIAL_ACTUAL" if path_review_required else (
+        "NO_ACTIVE_REVISION" if not revision else "REVIEWED_OR_UNCHANGED"
+    )
+    if reaction and reaction_missing and event_lifecycle == "OFFICIAL_ACTUAL":
+        degraded.append("REACTION_SOURCES_PARTIAL")
     reforecast = evaluate_reforecast_requirement(
         event,
         reaction,
@@ -428,6 +465,20 @@ def build_current_macro_context(
         "reaction_source_status": reaction_source_status,
         "reaction_source_complete": reaction_source_status == "COMPLETE",
         "reaction_missing_sources": reaction_missing,
+        "reaction_expected_event_id": event.get("event_id") if event else None,
+        "reaction_latest_historical_event_id": (
+            max(
+                (row for row in reaction_snapshots
+                 if row.get("schema") == "SPOT_V4_MACRO_REACTION_SNAPSHOT_V1"
+                 and (_parse_dt(row.get("observed_at")) or point) <= point),
+                key=lambda row: _parse_dt(row.get("observed_at")) or datetime.min.replace(tzinfo=UTC),
+                default={},
+            ).get("event_id")
+        ),
+        "macro_path_review_status": path_review_status,
+        "macro_path_review_required": path_review_required,
+        "last_event_name": event.get("event_name") if event else None,
+        "last_event_observed_at_wib": event.get("observed_at_wib") if event else None,
         "weekly_regime": revision.get("weekly_regime", base.get("weekly_regime")),
         "macro_cluster_state": revision.get("macro_cluster_state", base.get("macro_cluster_state")),
         "macro_consistency": revision.get("macro_consistency", base.get("macro_consistency")),
