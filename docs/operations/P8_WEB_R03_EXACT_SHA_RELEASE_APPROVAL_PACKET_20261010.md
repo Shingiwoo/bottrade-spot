@@ -1,6 +1,8 @@
 # P8-WEB-R03 — Predeploy Acceptance / Exact-SHA Approval Packet (2026-10-10)
 
-**Verdict:** `PASS_WEB_R03_PREDEPLOY_QA / NO_PRODUCTION_CUTOVER / CONDITIONAL_OPERATOR_APPROVAL_GRANTED / ROOT_ACTION_PENDING`  
+**Final update (2026-10-10):** `PASS_R03_CONTROLLED_WEB_CUTOVER / PRODUCTION_BROWSER_36_OF_36_PASS / OBSERVER_CONTINUITY_PASS`. Original predeploy and pending-root statements below are preserved as an **historical change-control trail**, not current state. Independently confirmed production symlink and ExecStart on exact source SHA `795a8f571ffe66ce267432ee8cd6cab103c1815b`; root deployment receipt and Web-only service active; nine histories, real Workspace current membership, 36/36 production Chromium checks and focused-position artifact refresh PASS. No rollback required. **Source-of-truth final receipt:** `docs/operations/P8_WEB_R03_PRODUCTION_CUTOVER_VERIFIED_20261010.md`.
+
+**Historical predeploy verdict:** `PASS_WEB_R03_PREDEPLOY_QA / NO_PRODUCTION_CUTOVER / CONDITIONAL_OPERATOR_APPROVAL_GRANTED / ROOT_ACTION_PENDING` (superseded by final update above)  
 **PR:** [#1063](https://github.com/Shingiwoo/bottrade-spot/pull/1063) (Draft; unmerged).  
 **Sector owner:** existing P8/P4 Web Manual Discovery presentation.  
 **Allowed scope:** Web-only source, static assets, GET-only history, Workspace reconciliation read-model.  
@@ -124,3 +126,21 @@ P6_S8_MUTATION=NO
 ```
 
 Change control: `SPOT_V4_P8_WEB_R03_EXACT_RELEASE_ACCEPTANCE_20261010`; `EXISTING_WEB_PRESENTATION`; no new canonical owner; rollback `b6d9700...`; exact deploy source SHA `795a8f...`; deployment receipt `NOT_DEPLOYED`; Web-only review/QA, not trading promotion.
+
+## Final state superseding historical pending statements
+
+```text
+R03_PRODUCTION_DEPLOYMENT=PASS
+R03_EXACT_SOURCE_SHA=795a8f571ffe66ce267432ee8cd6cab103c1815b
+R03_PRODUCTION_BROWSER=36/36_PASS
+R03_REAL_WORKSPACE_GET=38
+R03_REAL_HISTORY_GET=54
+R03_OBSERVER_CONTINUITY=PASS
+R03_ROLLBACK_NEEDED=NO
+R03_LONG_DURATION_MONITORING=NOT_PROVEN
+R03_PR1063=DRAFT_UNMERGED
+S7_INDEPENDENT_TEST_FAILURE=UNWAIVED
+P6_S8_READY_PAPER_BE_LIVE_CHANGES=NO
+```
+
+The originally prepared deploy/root command is now **historical**; do not run it again against active release. For incidents, use the separately approved Web-only manual rollback procedure; retain the root backup. See final receipt document linked above.
