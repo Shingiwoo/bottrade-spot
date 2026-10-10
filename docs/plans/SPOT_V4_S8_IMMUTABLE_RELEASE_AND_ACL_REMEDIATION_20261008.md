@@ -1168,3 +1168,46 @@ PRODUCTION_READY_PAPER_TELEGRAM_BE_LIVE_CHANGE=NO
 DEPLOY_SHA=NONE
 GO_NO_GO=NO_GO_PENDING_OPERATOR_EXACT_STATE_HANDOFF
 ```
+
+
+## 37. 2026-10-10 — Operator account created: UID980/GID974 confirmed, separate state ACL still unapproved (NO DEPLOY)
+
+**Operator action:** The user ran the §36 dormant-account bootstrap and reported `uid=980(spotv4micro) gid=974(spotv4micro) groups=974(spotv4micro)`. SentinelX nonroot independently verified `getent passwd`, `getent group` and `pwd.getpwnam("spotv4micro")`: UID 980, GID 974, home `/nonexistent`, shell `/usr/sbin/nologin`. Account creation is **PASS**, but NOT a candidate release or service GO.
+
+**Observed filesystem blockers, no mutations:** Active Micro state dir `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1` is owned UID994:GID982 mode `0775`, with explicit `sentinelx:rwx` and default ACL. Root-owned `state.json` and `latest.json` are mode `0664` with explicit UID994-writable ACL. No UID980 write was granted. The root-owned immutable release `/opt/bottrade-spot/releases/<MERGED_SHA>/app` is still absent. The legacy app root does not contain the Micro observer in-tree script/model; QA Git worktree under `/mnt/spot` cannot be traversed by UID980 and is not a trusted release. Attempting the S8 candidate Micro subprocess now still cannot produce a durable packet; do not turn the flag on or bypass the guard.
+
+**Safe user-operated test from the existing root shell, read-only only:**
+
+```bash
+id spotv4micro
+STATE=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1
+sudo -u spotv4micro -- /usr/bin/test -r "$STATE/state.json" && echo MICRO_STATE_READ=YES || echo MICRO_STATE_READ=NO
+sudo -u spotv4micro -- /usr/bin/test -w "$STATE" && echo MICRO_STATE_WRITE=YES || echo MICRO_STATE_WRITE=NO
+sudo -u spotv4micro -- /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LANG=C.UTF-8 USER=spotv4micro LOGNAME=spotv4micro PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /home/coin_screener_v4_0_0_rc1_1/.venv/bin/python -c 'import os,pandas,numpy,requests; print("UID",os.geteuid(),"PANDAS",pandas.__version__,"NUMPY",numpy.__version__,"REQUESTS",requests.__version__)'
+```
+
+Expected BEFORE the handoff: `UID=980`, `MICRO_STATE_READ=YES`, `MICRO_STATE_WRITE=NO`, import PASS; this is not a license to change ACL early. These commands do not read secrets, execute mutable Python project source, access Binance, or alter active state.
+
+**Single next operator-governed action:** Exact PR review/merge and an independently root-owned immutable source and dependency chain, then a separately approved, rollback-backed existing Micro state permission transition removing UID994 write from both directory and JSON while granting only the dedicated UID980 the minimum write authority. Do not recursively chmod/chown, install a parallel producer, modify the active legacy files early, or proceed to Session 4 until real separate-UID minute Micro→FAST continuity and effective PAPER-only/LIVE hard-block have passed. This session changed **documentation only**, not source, unit, timer, ACL, Python packages, READY/PAPER/Telegram, BE, or LIVE.
+
+```text
+SESSION=PR988_MICRO_UID980_OPERATOR_ACCOUNT_VERIFIED
+ACCOUNT=spotv4micro
+UID=980
+GID=974
+SHELL=/usr/sbin/nologin
+ACCOUNT_VERIFIED_ON_VPS=YES
+MICRO_DIR_UID=994
+MICRO_DIR_UID994_WRITE_ACL=PRESENT
+MICRO_JSON_UID994_WRITE_ACL=PRESENT
+MICRO_UID980_WRITE_NOT_GRANTED=YES
+IMMUTABLE_RELEASE=ABSENT
+ACTUAL_UID980_MICRO_EXECUTION=NOT_PERFORMED
+SOURCE_MUTATION=NO
+ROOT_OPERATION_BY_ASSISTANT=NO
+PRODUCTION_ACL_SERVICE_MUTATIONS=NO
+S8_FLAG_ENABLED=NO
+PAPER_READY_TELEGRAM_BE_LIVE_MUTATION=NO
+DEPLOY_SHA=NONE
+FINAL_STATUS=UID980_CREATED_CONFIRMED_CUTOVER_NO_GO
+```
