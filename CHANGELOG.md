@@ -6926,3 +6926,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 297 broad CR/taxonomy tests (+1 skip), cutover syntax, and 305/305 runtime source preview.
 - Proposal-evidence coverage reaches 75.30864197530865%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+### 2026-10-10 — P8 Web R03 trusted-stage closeout (Draft, no deploy)
+
+- Verified root-owned Web release for exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b` (the earlier `193178f...` staged release is superseded). Corrected real Candidate Workspace GET reconciliation membership and timestamp; no BS/Sonar/READY/PAPER/BE/LIVE authority change.
+- Isolated checks: 9/9 nine-coin journal API, 17/17 targeted tests, 36/36 Chromium at four resolutions on final root-owned release, sandboxed lifespan and module-path trust PASS. Cold Workspace latency remains variable; monitor after cutover.
+- Documented exact-SHA release proposal, four preexisting Web drop-ins, rollback SHA `b6d9700...`, and approval gate in `docs/operations/P8_WEB_R03_EXACT_SHA_RELEASE_APPROVAL_PACKET_20261010.md`; current Web stays old, no deploy or service restart. Frozen S7 trading gate unchanged.
