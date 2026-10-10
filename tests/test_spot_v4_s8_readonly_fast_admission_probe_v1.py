@@ -1,6 +1,7 @@
 """No-writer acceptance tests. No running Signal Dev, Binance, or Telegram."""
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -216,3 +217,148 @@ def test_s8r3_no_writer_new_fields(monkeypatch, tmp_path):
     assert report["uncovered_details"][0]["primary_cause"] == "STALE_DECISION_OR_SNAPSHOT"
     assert report["uncovered_cause_counts"] == {"STALE_DECISION_OR_SNAPSHOT": 1}
     assert _hashes(tmp_path) == before
+
+
+
+def _minute_fixture(root, now):
+    research = root / "research"
+    values = {
+        "micro": ("spot_v4_micro_sonar_observer_v1/latest.json",
+                  "SPOT_V4_MICRO_SONAR_OBSERVER_V1"),
+        "fast_ingress": ("spot_v4_fast_strength_ingress_v1/latest.json",
+                         "SPOT_V4_FAST_STRENGTH_INGRESS_V1"),
+        "fast_qualification": ("spot_v4_sonar_fast_qualification_v1/latest.json",
+                               "SPOT_V4_SONAR_FAST_QUALIFICATION_V1"),
+        "entry_decision": ("spot_v4_sonar_entry_decision_v1/latest.json",
+                           "SPOT_V4_SONAR_ENTRY_DECISION_V1"),
+    }
+    paths = {}
+    for label, (rel, model) in values.items():
+        target = research / rel
+        schema = {"fast_qualification": "1.5.0", "entry_decision": "1.2.0"}.get(label, "1.0.0")
+        data = {"model": model, "schema_version": schema,
+                "decision_authority": "NONE", "execution_effect": "NONE",
+                "evaluated_at": now.isoformat(), "rows": [{"symbol": "ABCUSDT"}]}
+        if label == "fast_ingress":
+            data["source_freshness"] = {"micro": {"status": "FRESH", "fresh": True}}
+        _write(target, data)
+        paths[label] = target
+    return paths
+
+
+def test_s8r3_micro_minute_observation_is_not_candidate_attestation(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    before = _hashes(tmp_path)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "OBSERVED_LEGACY_MINUTE_CHAIN_UNAUTHENTICATED"
+    assert len(report["snapshots"]) == 4
+    assert report["fast_ingress_claims_micro_fresh"] is True
+    for key in ("micro_rootless_producer_attested", "immutable_code_imports_attested",
+                "packet_consumer_identity_attested", "candidate_optin_fast_continuity_proven",
+                "state_mutation", "live_order_change"):
+        assert report[key] is False
+    assert report["deployment_acceptance"] == "NOT_EVALUATED"
+    assert _hashes(tmp_path) == before
+
+
+def test_s8r3_micro_minute_stale_is_inconclusive(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    data = json.loads(paths["micro"].read_text())
+    data["evaluated_at"] = (now-timedelta(seconds=121)).isoformat()
+    _write(paths["micro"], data)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+
+
+def test_s8r3_micro_minute_future_is_inconclusive(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    data = json.loads(paths["micro"].read_text())
+    data["evaluated_at"] = (now+timedelta(seconds=11)).isoformat()
+    _write(paths["micro"], data)
+    assert probe.inspect_minute_ingress_continuity(tmp_path, now=now)["verdict"] == "INCONCLUSIVE_OBSERVATION"
+
+
+def test_s8r3_micro_minute_bad_model_and_authority_fail_closed(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    data = json.loads(paths["entry_decision"].read_text())
+    data["decision_authority"] = "READY"
+    data["model"] = "WRONG"
+    _write(paths["entry_decision"], data)
+    result = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert result["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert result["snapshots"]["entry_decision"]["model_match"] is False
+
+
+def test_s8r3_micro_minute_no_false_fresh_when_upstream_marked_stale(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    data = json.loads(paths["fast_ingress"].read_text())
+    data["source_freshness"]["micro"]["fresh"] = False
+    _write(paths["fast_ingress"], data)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert "fast_ingress:MICRO_SOURCE_NOT_FRESH" in report["inconclusive_reasons"]
+
+
+def test_s8r3_micro_minute_symlink_refused(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    data = paths["micro"].read_bytes()
+    paths["micro"].unlink()
+    target = tmp_path / "unsafe-replacement.json"
+    target.write_bytes(data)
+    paths["micro"].symlink_to(target)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert report["snapshots"]["micro"]["valid"] is False
+
+
+def test_s8r3_micro_minute_oversized_refused(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    paths["micro"].write_bytes(b"x" * (2*1024*1024+1))
+    assert probe.inspect_minute_ingress_continuity(tmp_path, now=now)["verdict"] == "INCONCLUSIVE_OBSERVATION"
+
+
+def test_s8r3_micro_minute_duplicate_and_nonfinite_json_refused(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    for blob in (b'{"rows":[],"rows":[]}', b'{"rows":[],"metric":NaN}', b'{"rows":[],"metric":1e999}'):
+        paths["micro"].write_bytes(blob)
+        report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+        assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+        assert report["snapshots"]["micro"]["valid"] is False
+
+
+def test_s8r3_micro_minute_no_mutation_flag_authorized(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    obj=json.loads(paths["fast_qualification"].read_text())
+    obj["ready_mutation"]=True
+    _write(paths["fast_qualification"], obj)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert report["snapshots"]["fast_qualification"]["valid"] is False
+
+
+def test_s8r3_minute_cli_explicit_path_without_canonical_import():
+    source = PATH.read_text()
+    ast.parse(source)
+    assert 'if args.micro_fast_minute_readonly:' in source
+    assert 'return 3' in source.split('if args.micro_fast_minute_readonly:')[1].split('try:')[0]
+    assert source.index('if args.micro_fast_minute_readonly:') < source.index(
+        'report = inspect(args.runtime_root)')
+
+def test_s8r3_micro_minute_wrong_schema_rejected(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    obj = json.loads(paths["fast_qualification"].read_text())
+    obj["schema_version"] = "INVALID"
+    _write(paths["fast_qualification"], obj)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert report["snapshots"]["fast_qualification"]["schema_match"] is False
