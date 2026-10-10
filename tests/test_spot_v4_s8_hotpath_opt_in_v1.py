@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import sys
@@ -27,6 +28,20 @@ def _module():
     path = SCRIPTS / "spot_v4_s8_code_root_paths_v1.py"
     _load("spot_v4_s8_code_root_paths_v1", path)
     return _load("spot_v4_s8_hotpath_opt_in_v1", SCRIPTS / "spot_v4_s8_hotpath_opt_in_v1.py")
+
+
+@contextmanager
+def _isolated_release_module_table():
+    """Do not inherit prior pytest modules; restore every module on exit.
+
+    This isolation is TEST ONLY. Production code must still reject modules
+    originating outside the immutable release, including preloaded packages.
+    """
+    with patch.dict(sys.modules):
+        for name in tuple(sys.modules):
+            if name == "screener_v33" or name.startswith("screener_v33."):
+                sys.modules.pop(name, None)
+        yield
 
 
 SHA = "0e964f822a0e43780b243b5b06d51778a0139f5d"
@@ -61,7 +76,8 @@ def test_no_optin_returns_original_code_and_state_defaults(tmp_path):
 def test_good_candidate_is_still_not_deploy_authorized(tmp_path):
     m = _module()
     c = _candidate(tmp_path)
-    r = m.select(c["script"], environment=c["env"], search_path=[str(c["root"])])
+    with _isolated_release_module_table():
+        r = m.select(c["script"], environment=c["env"], search_path=[str(c["root"])])
     assert r["enabled"] is True
     assert r["candidate_only"] is True
     assert r["deployment_authorized"] is False
@@ -121,7 +137,8 @@ def test_preloaded_legacy_package_is_rejected(tmp_path):
 def test_child_scanner_and_client_must_be_release_local(tmp_path):
     m = _module()
     c = _candidate(tmp_path)
-    selection = m.select(c["script"], environment=c["env"], search_path=[str(c["root"])])
+    with _isolated_release_module_table():
+        selection = m.select(c["script"], environment=c["env"], search_path=[str(c["root"])])
     trusted = tmp_path / "trusted-python"
     kwargs = {
         "scanner": c["root"] / "scripts" / "spot_v4_bs_fresh_rotation_top10_v1.py",

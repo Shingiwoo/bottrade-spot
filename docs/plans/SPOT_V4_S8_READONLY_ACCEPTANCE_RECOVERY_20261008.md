@@ -1160,3 +1160,15 @@ Each retained QA module's companion is the same name under `tests/test_...`. Imp
 **Release boundary:** Root-run Signal Dev still references untrusted mutable runtime code. The #988 Draft branch remains **UNMERGED**; legacy cutover remains hard blocked exit 88. The retrospective S8R-4X DAC negative proof is preserved in historical Git only; do not interpret trimming out its code as permission to accept a root deployment. Full local regression and documentation/governance checks are separate from production acceptance, with S7 owner-approved successor holdout and causal future PAPER admission still open. GitHub Actions paid workflows are not requested (`[skip ci]`); shell-run source tests and signed/hashed private VPS receipts are the available evidence.
 
 **Final status for this scope-reduction step: `S8_PR988_DRAFT_REVIEW_DIFF_NARROWED_SOURCE_ONLY`; `DEPLOY=NO`; `RELEASE_GATE=BLOCKED`.**
+
+
+### Matched `main` regression and test-only isolation correction (2026-10-10)
+
+Both isolated checkouts ran the same existing pytest suite with explicit `--ignore=tests/test_spot_v4_seb3_decision_board_bridge_v1.py`, since that Web adapter test fails **at collection** on the exact `main` baseline with `attempted relative import with no known parent package`. **Neither test run qualifies as a full green release gate.**
+
+| Exact checkout | PASS | FAIL | ERROR |
+|---|---:|---:|---:|
+| `main` `1b589bf4` | 4,831 | 85 | 34 |
+| #988 narrowed Draft | **4,912** | **85** | **34** |
+
+**Zero new failing node IDs and zero new error node IDs** versus `main`; the 81 additional PASS are the seven retained S8 QA suites. The initial broad run showed two extra *test-only positive fixture* failures when a prior unrelated test had loaded `screener_v33` outside a fake exact release. The patch isolates and restores `sys.modules` for **only those two positive test cases**; the negative test still **asserts rejection of preloaded legacy modules**. No production code or security gate was weakened. Focused S8 tests rerun **81/81 PASS**. The historical 85 FAIL, 34 ERROR and SEB3 collection defect stay unresolved and **block all broader release claims**. This section is read-only QA, not a new pipeline, cutover or profit test; no paid GitHub Actions were invoked.
