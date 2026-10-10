@@ -1440,3 +1440,32 @@ LIVE_BE_ORDER_MUTATION=NO
 DEPLOY_SHA=NONE
 FINAL_STATUS=G0_PASS_OPERATOR_ROOT_SOURCE_INSTALL_PENDING_G2_AND_S7_NO_GO
 ```
+
+
+## 44. 2026-10-11 — G1 installed root source independently PASS; G2 QA wheel-hash PASS (NO DEPLOY)
+
+**Canonical roadmap:** Postmerge feature SHA be283fa96341a3cee5fc2bfcd6877699e547f0b3, no new subsystem/scheduler, no strategy/WAIT/CHASE/PAPER/BE/LIVE modification. Existing timers/services remain on legacy runtime. Binance official Spot REST documentation was checked again: public market data NONE vs exchange orders TRADE; no exchange/order call: https://developers.binance.com/en/docs/products/spot/rest-api
+
+**G1 actual installed source independently verified:** Operator installed root-owned /opt/bottrade-spot/releases/be283fa96341a3cee5fc2bfcd6877699e547f0b3/app. Verified source provenance exact feature SHA/tree/archive SHA256; 2591/2591 full file SHA256 PASS. Recursive metadata proves UID994 can write ZERO objects, 0 nonroot owners, 0 group/other writable, 0 extra POSIX ACL, 0 symlink/special object. 168/168 focused S8 tests pass against real root-owned release source, using nonroot QA Python. This is G1 source provenance PASS, not a runtime deploy.
+
+**G2 Python trust is still pending privileged installation:** System Python3.14.4 lacks pandas/numpy. Legacy venv deviates from historical requirements.lock.txt for NumPy 2.5.1 vs 2.5.2, charset-normalizer 3.4.9 vs 3.5.0, certifi 2026.6.17 vs 2026.7.22, pytz 2026.2 vs 2026.3.post1, and missing pytest; requirements.txt requests websocket-client which was missing from both historical lock and legacy venv. Do not promote/copy legacy interpreter.
+
+**Fresh isolated dependency QA:** Resolved 18 compatible PyPI binary wheels with SHA256 each: 13 existing lock pins, 4 extra pytest transitive pins (pluggy 1.6.0, iniconfig 2.3.1, packaging 26.3, Pygments 2.21.0), plus separate websocket-client 1.9.2 per requirements.txt. External QA hash-lock file pip_closure/s8_python314_wheels.require_hashes.txt SHA256 b43ece6f9468cc95f0573b1a3900b80c02331e57c3e68992e9338d7a7c4b8847; 18 binary wheels fetched from PyPI in nonroot QA, 32653102 bytes total, new QA Python3.14.4 venv built with --copies and --require-hashes --no-deps, pip check PASS, seven exact-release project import origins PASS, all 168 S8 source regressions PASS. The normal venv lib64-to-lib symlink was removed as a tested trust normalization. QA environment is UID994 writable and NOT trusted root runtime. Source repo requirements files were not silently rewritten.
+
+**Privileged G2 operator packet prepared, not executed:** /mnt/spot/ext/tmp/spot-s8-postmerge-trusted-release-20261011/root_operator_hashed_venv_install_paste_only.sh SHA256 5a501efaca253fdc114829b4c7aec006b5c8a628a507f2a4a5a62204214a1e09. Bash syntax PASS. Operator must copy file to a root-private directory and verify exact SHA256 before executing (NEVER sudo-execute UID994-writable copy). Installer independently fetches the exact pinned wheel hashes from PyPI, creates root-owned <FEATURE_SHA>/venv, checks pip dependencies, module origins, .pth startup, native maps, and applies non-writable DAC. Supports S8_VENV_ACTION=rollback for guarded venv-only quarantine. No source, service, state ACL, S8 flag or order change. Root installation and independent trust attestation still PENDING.
+
+**Separate frozen S7 hard blocker:** Exact-source strict replay remains 40 PASS / 1 preexisting historical source_manifest hash mismatch; 11 causal/WAIT/no-lookahead outcome controls PASS. Same mismatched code blobs and fixture are unchanged from premerge main; no fixture rewrite authorized. G2 alone cannot allow S8 cutover until S7 lineage is reconciled. PAPER-only/LIVE-block effective root environment remains NOT_ATTESTED; Micro UID980 state ACL unchanged; natural Micro-to-FAST and CHIP exact T0 to Generation/READY/PAPER not executed. MBL/STRK remain deferred P7.
+
+**Evidence:** /mnt/spot/ext/tmp/spot-s8-postmerge-trusted-release-20261011/g1_source_verified_g2_hash_wheel_qa_receipt.json SHA256 b242be87c0154a37a2639daac04551e134ff77c99c9bae7ec414bb4a11262974. Operator packet and hash lock as above.
+
+    G1_SOURCE=2591_OF_2591_PASS
+    G1_UID994_WRITABLE=0
+    G1_REGRESSION=168_PASS
+    G2_QA_PIP_CHECK=PASS
+    G2_QA_WHEELS=18_WITH_SHA256
+    G2_QA_REGRESSION=168_PASS
+    G2_ROOT_VENV=NOT_INSTALLED
+    EFFECTIVE_PAPER_LIVE_GUARD=NOT_ATTESTED
+    FROZEN_S7=40_PASS_1_STRICT_MANIFEST_FAIL
+    S8_OPTIN=NO
+    PRODUCTION_DEPLOY=NO
