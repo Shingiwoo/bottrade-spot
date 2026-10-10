@@ -7012,3 +7012,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Source e57ccb9c890efd6165e9f8552bc154d92e6f27ce root-staged, exact 53 Web source paths/4 UI static SHA changes, app.py/bytecode Macro P1 unchanged, root/ACL PASS. Production still 89243a2..., FRESH.
 - Root-stage HTTP /health, home, Candidate Workspace, Live Root, 4 changed static SHA hashes, nine historic coins PASS. Browser 4/4 viewports, font Alert exactly Movers, 3-per-page pager, equal desktop panel heights and 32px Focused controls PASS. Earlier scoped 327/327 PASS.
 - New Git script scripts/ops/p4_s4_compact_alert_pager_controlled_web_cutover_20261010.sh SHA256 972b5bbc3108c62d171e2b851d44499e13160d2b36d228b4f22af441ca89eeb5: preflight/deploy/rollback, exact SHA and immutable source gates, automatic rollback, 4/4 guard tests PASS. **Cutover not executed.** See docs/operations/P4_S4_FINAL_ROOTSTAGE_QA_AND_CONTROLLED_WEB_CUTOVER_20261010.md.
+
+### 2026-10-10 — P4 S4 controlled Web production cutover PASS; browser acceptance complete
+
+- Operator cutover receipt **PASS_P4_S4_CONTROLLED_WEB_CUTOVER**, exact production source **e57ccb9c890efd6165e9f8552bc154d92e6f27ce**; rollback **89243a2...** and root backup retained. One transient connection refusal during Web restart, then health twice FRESH and all runtime checks PASS. Trading mutation NO.
+- Independent VPS audit: root-owned 53-file source, four static deltas, backend/pyc parity, ACL clear; Web PID 1277392 active/FRESH/NONE; active Macro/BS timers; no Web errors in 30-minute journal window.
+- Live browser no-fixture GET-only QA at 1440/1200/768/390 **4/4 PASS**. Alert and mover exact font 9/8/9/10px, three alert cards/page, 20 server-returned alerts across seven pages; three top desktop panel heights equal; 10+10 movers; Edit/Hapus 32px dialogs open; no write requests, JS errors or overflow. See docs/operations/P4_S4_POSTCUTOVER_PRODUCTION_BROWSER_VERIFIED_20261010.md for receipt and private VPS evidence.
+- Production Web-only PASS does **not** approve frozen S7/P6/S8 or alter BS/Sonar/READY/PAPER/BE/LIVE. PR #1065 remains Draft.
