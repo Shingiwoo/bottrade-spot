@@ -3,8 +3,8 @@
 set -Eeuo pipefail
 umask 077
 BASE=/home/coin_screener_v4_0_0_rc1_1/presentation
-OLD=795a8f571ffe66ce267432ee8cd6cab103c1815b
-NEW=bf16816b4c8df8f9f28926bfd076895eac61bb6b
+OLD=432eacbc822874536bd362760de2504bab81b926
+NEW=3d9b57a30be1c9c86ed4fea2ca84902da738ba4d
 SRC=/mnt/spot/ext/tmp/spot-p1-home-compact-trio-20261010/source/spot_v4_web
 PY="$BASE/trusted-web-venvs/193178f394036911d61d45efb8ad2b256afa468c/bin/python"
 RELEASE="$BASE/releases/$NEW"
@@ -15,12 +15,19 @@ die(){ printf 'BLOCKED_P4_ROOT_STAGE=%s\n' "$*" >&2;exit 1; }
 [[ "$(readlink -f "$BASE/current")" == "$BASE/releases/$OLD" ]] || die "UNEXPECTED_PRODUCTION_RELEASE"
 [[ ! -e "$RELEASE" && ! -L "$RELEASE" ]] || die "TARGET_ALREADY_EXISTS"
 [[ -d "$BASE/releases/$OLD/spot_v4_web" && -x "$PY" ]] || die "PINNED_BASE_OR_PYTHON_MISSING"
+[[ "$(stat -c %u "$BASE/releases/$OLD")" == 0 ]] || die "ACTIVE_BASE_NOT_ROOT_OWNED"
+[[ "$(stat -c %u "$BASE/releases/$OLD/spot_v4_web/app.py")" == 0 ]] || die "ACTIVE_APP_NOT_ROOT_OWNED"
+ACL_REPORT="$(getfacl -R -c "$BASE/releases/$OLD" 2>/dev/null)" || die "ACTIVE_BASE_ACL_READ_FAILED"
+if grep -Eq '^user:sentinelx:' <<<"$ACL_REPORT"; then
+  die "ACTIVE_BASE_HAS_SENTINELX_ACL"
+fi
+
 [[ -f "$SRC/static/index.html" ]] || die "SOURCE_ASSETS_MISSING"
 [[ "$(systemctl show fresh-rotation-web.service -p ActiveState --value)" == active ]] || die "PRODUCTION_SERVICE_INACTIVE"
 [[ ! -e /etc/systemd/system/fresh-rotation-web.service.d/99-p4-web-ui-release.conf ]] || die "UNEXPECTED_CUTOVER_DROPIN"
 # Fixed source SHA list derived from the exact reviewed Git code commit, not
 # the later docs-only head. No git execution as root in nonroot-owned worktree.
-EXPECTED='{"static/app.css":"2fadc86869020435c9959960507d39adcc3cb9434ae7d5743cc4841a083d8eb7","static/app.js":"a8f15692ab697ecd6d4d5da2c3ec47c553a4e4afc01d5d1416788625093b32e4","static/candidate-workspace.css":"1d858dee11e77fe3f3117a122147e994d70cae8ec24fbf491fc4f7a76e069dfa","static/candidate-workspace.js":"1f5796d9a19d508c82e23e404becd6be6e91e7e773afda44e6d1851dc3dcd2b2","static/candidate.html":"bd74713f8485235610bc38f6c9150e09ba455bf12ddb2367e9e33a52a317a03b","static/index.html":"fe4ef11de69d9bf2183fca42c0f79a20c07e77eb5d325d8b3cc9916260cf42f9"}'
+EXPECTED='{"static/app.css":"3cc3859569ceb99f03e7de24e6269624d674ebf1ef9e3c87484bdad95fcde1ec","static/app.js":"68b07d1eea15e9770cb6cacbe21526c8eb0d8fbec77cacff098e544997fa9e3e","static/candidate-workspace.css":"1d858dee11e77fe3f3117a122147e994d70cae8ec24fbf491fc4f7a76e069dfa","static/candidate-workspace.js":"1f5796d9a19d508c82e23e404becd6be6e91e7e773afda44e6d1851dc3dcd2b2","static/candidate.html":"272249c1b27f5f67fa79fc4d24b4a85869b32805fa4e0c0de59005b66b39100e","static/index.html":"b74f725887249302c310f3d8c6943f6449a2cd9fa72a4ee32feb8c63adcec7c7"}'
 export BASE OLD NEW SRC RELEASE EXPECTED
 /usr/bin/python3 - <<'PY'
 import os,hashlib,pathlib,json,sys
