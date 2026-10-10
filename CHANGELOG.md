@@ -1,3 +1,10 @@
+## 2026-10-10 — PR #988 Session 2: exact Sonar→Phase 4→READY sandbox proof and Phase 4 trusted-path fix (NO DEPLOY)
+
+- Nonroot QA venv from declared `requirements.txt` plus pytest solved prior pandas import failure: pandas 2.3.3, numpy 2.5.3, pytest 9.1.1. Four exact-bridge test modules 73/73 PASS.
+- Actual existing producer and Phase 4 runner CLI with QA-only state: one deterministic `SGR-48cf2a7cc5ecd8a495897869` request CREATED/CONSUMED; generation `UG-41db7f05e1ce955f103e`, followed by native pure Entry Policy, Qualification, Canonical READY and PAPER_ENFORCE gate admission. Six negative controls and second-run zero duplicate events. No actual Signal Dev PAPER event.
+- Fixed one existing S8 candidate-path defect in Unified BS Phase 4 wrapper: use `_s8_unified_code_app(app_root)` for Phase 4 child executable instead of legacy mutable `app_root/app/scripts` while preserving runtime state root and unchanged default behavior; new direct fake-subprocess regression. Affected tests 110/110 PASS.
+- Active old runtime read-only Decision has 0 actionable/6 WAIT_RECLAIM; untrusted external Micro remains exact candidate ingress blocker. No merge, root, production interpreter/ACL, flag, scheduler, READY/PAPER/Telegram, BE, LIVE or deployment changes. Details: immutable S8 plan §33.
+
 ## 2026-10-10 — PR #988 scope-lock Session 1 (source-only, NO deploy)
 
 - Reduced Draft PR #988 against current main from **22 to 15 files** by excluding 3 unimported S8 synthetic security/read-only QA script+test pairs and a superseded 602-line rootless Micro subsystem design note; historical versions remain reachable at pre-session SHA `eae120b22f9a81b5c0cc4b919275b07d1ce0ec86`.
