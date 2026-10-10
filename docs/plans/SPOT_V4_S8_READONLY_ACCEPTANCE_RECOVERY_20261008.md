@@ -1,8 +1,8 @@
 # S8 — Isolated Read-Only Acceptance Recovery (2026-10-08)
 
-Status: **BLOCKED_PENDING_SAFE_ACCEPTANCE**  
-Project: `Shingiwoo/bottrade-spot`  
-Related merged PR: #942  
+Status: **BLOCKED_PENDING_SAFE_ACCEPTANCE**
+Project: `Shingiwoo/bottrade-spot`
+Related merged PR: #942
 Reviewed merge SHA: `0e964f822a0e43780b243b5b06d51778a0139f5d`
 
 ## Authority and deployment status
@@ -1100,3 +1100,34 @@ NEXT_SAFE_SESSION=S8R-4O_ROOTLESS_SHADOW_OBSERVER_PACKET
 At 09:14 UTC active runtime remains rollback SHA `851e6ed825f59e2dd470e81956a220a84fe9269d`; BS/Signal Dev timers active. S8R-4N **nonroot, no deploy** audited actual external Micro Sonar worktree at `/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1`. Git HEAD `994abf0419d26959135771616f858107d65877b7`, clean worktree and observer blob match PASS. However root service invokes a sidecar source directory, scripts directory and observer file owned by nonroot UID994 and writable or replaceable by that same account. Static SHA parity **cannot establish immutable executable trust**. Current sidecar/worktree also has group/other write permission. Detailed evidence in `docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md` section 10, Git commit `a5df206ddbd71a7d31e3c0ece1f0cb71c9a3b8bb`.
 
 New Git-only `scripts/spot_v4_s8_micro_sonar_provenance_readonly_v1.py` + six negative tests, commits `5b0f22e3ee4ec61399cfa86873a38799fbf11d24`, `f3034fc36d9d3437e89451444f73c7792e2e976c`. Genuine isolated pytest on SentinelX `/tmp`: **6/6 PASS** at `09:16:25 UTC`. Real passive check: Git SHA, worktree clean, observer blob parity PASS but `BLOCKED_NO_DEPLOY` for nonroot writable observer/parents. No live service, env, ACL, source, order, PAPER, Telegram or BE mutation. **Plan 1 remains IN_PROGRESS**, not fully completed: interpreter/site-packages and transitive observer output boundary remain unverified. Next safe session continue S8R-4N or move to narrowly-scoped Plan 1 continuation; S8 Shadow is NOT deployed, S8R-5 remains blocked.
+
+## 2026-10-10 — Non-duplicate engineering checkpoint: pinned 10-file S8 source package (candidate-only)
+
+**Authority:** Follow the existing four-session scope-lock in Draft PR #988, not a new phase or strategy. This section records *new* release-preparation output only. Historical Oct 1–10 FAST/Sonar/READY/PAPER admission counts, the Oct 6 Qualification cutover, ADX/AI/MEME and BAT/ZK/MAGIC/KAIA cases, and the Oct 8 S8 rollback/ACL forensics are already documented. **Do not run those audits again.** The Oct 6 pre/post causal replay still lacks its complete exact-time Qualification Evidence packet; using Oct 10 market inputs as a substitute would not be valid independent proof. A proposed Oct 10-current-state replay was deliberately **not** executed as Oct 6 evidence.
+
+**NEW PRODUCT:** a static source package of *exactly the 10 existing source targets* listed by the reviewed PR #942 S8 cutover, independently materialized via `git archive` from merged SHA `0e964f822a0e43780b243b5b06d51778a0139f5d`, with a separate 10-row Git-blob + file SHA256 `candidate_manifest.json`. Byte/commit identity of each target matches current main `1b589bf4b06f613958e9875bc47627138b9cc4e6`: **10/10 PASS**. Python syntax compile PASS. No service entrypoint, `.env`, secrets, output state, external Micro Sonar, BE component or executable artifact was added. This is **new staging/package evidence**, not a second code regression or production cutover.
+
+```text
+EXISTING_SECTOR                 = SONAR_ACTIONABLE_TO_CANONICAL_GENERATION_S8
+EXISTING_PR                     = #988_DRAFT
+MERGED_942_SOURCE_SHA           = 0e964f822a0e43780b243b5b06d51778a0139f5d
+MAIN_SOURCE_SHA                 = 1b589bf4b06f613958e9875bc47627138b9cc4e6
+ALLOWLIST_RUNTIME_FILES         = 10
+ALLOWLIST_SOURCE_BLOB_PARITY    = 10_OF_10_PASS
+PACKAGE_DIR_ON_VPS             = /mnt/spot/ext/tmp/spot-live-ui-p6-admission-audit-20261010/s8_minimal_candidate_0e964f82/
+PACKAGE_FILE                   = ten-component-source.tar
+PACKAGE_SHA256                 = 0c3e07280d95929cd204a9b15da0004e899816b8c7b0ebdaa748218674a698cc
+MANIFEST_FILE                  = candidate_manifest.json
+MANIFEST_SHA256                = 04a71dd50ff771456c1dad3674ad7375f538c3d6879d22b1994e3df3d537dc4b
+PRODUCTION_RUNTIME_MUTATION    = NO
+SOURCE_DEPLOYED                = NO
+ROOT_OPERATIONS                = NO
+GITHUB_ACTIONS                 = SKIP_CI_NO_BILLABLE_WORKFLOW_REQUESTED
+PR988_55_FILE_DIFF_REDUCED     = NO_NOT_YET
+PR988_MERGE                    = NO
+FINAL                           = PASS_SOURCE_PACKAGE_ONLY_DEPLOY_BLOCKED
+```
+
+The 10-file list in that receipt is **not an assertion that 10 files alone form a complete secure executable release**. The package has no separately root-owned immutable code root, service-equivalent interpreter/ENV/ACL attestation, verified trust of code imports, approved root migration/rollback plan, independent positive Sonar request→Phase4 exact generation→READY→PAPER natural acceptance, or reviewed deploy approval. The current root-run Python under `/home/coin_screener_v4_0_0_rc1_1/app` still has a nonroot-writable code-root boundary; S8 root cutover remains blocked. **Never run** `/mnt/spot/ext/tmp/spot_v4_sonar_bridge_s8_cutover_0e964f82.sh`: it is deliberately guarded with exit 88.
+
+The existing #988 PR still contains 55 changed files / conflict and **must not be merged as-is**. Next actual engineering step is PR #988 Session 1: reduce its candidate **Git diff**, not merely its deployment tar, preserving forensic work in Git history, while retaining any approved security code-root dependency required for a trusted runtime. The following session may then perform targeted exact-lineage positive/negative acceptance without market-history re-audit. Any root action requires a reviewed, narrow command proposal and explicit owner execution. No change to LIVE/BE/PAPER producer/BUY authority or fail-closed gates is authorized.
