@@ -4,7 +4,7 @@ set -Eeuo pipefail
 umask 077
 BASE=/home/coin_screener_v4_0_0_rc1_1/presentation
 OLD=795a8f571ffe66ce267432ee8cd6cab103c1815b
-NEW=0171365cdfd006fc2afb563c213387635edccd53
+NEW=bf16816b4c8df8f9f28926bfd076895eac61bb6b
 SRC=/mnt/spot/ext/tmp/spot-p1-home-compact-trio-20261010/source/spot_v4_web
 PY="$BASE/trusted-web-venvs/193178f394036911d61d45efb8ad2b256afa468c/bin/python"
 RELEASE="$BASE/releases/$NEW"
@@ -20,7 +20,7 @@ die(){ printf 'BLOCKED_P4_ROOT_STAGE=%s\n' "$*" >&2;exit 1; }
 [[ ! -e /etc/systemd/system/fresh-rotation-web.service.d/99-p4-web-ui-release.conf ]] || die "UNEXPECTED_CUTOVER_DROPIN"
 # Fixed source SHA list derived from the exact reviewed Git code commit, not
 # the later docs-only head. No git execution as root in nonroot-owned worktree.
-EXPECTED='{"static/app.css":"2fadc86869020435c9959960507d39adcc3cb9434ae7d5743cc4841a083d8eb7","static/app.js":"a8f15692ab697ecd6d4d5da2c3ec47c553a4e4afc01d5d1416788625093b32e4","static/candidate-workspace.css":"1d858dee11e77fe3f3117a122147e994d70cae8ec24fbf491fc4f7a76e069dfa","static/candidate-workspace.js":"1f5796d9a19d508c82e23e404becd6be6e91e7e773afda44e6d1851dc3dcd2b2","static/candidate.html":"310e730475f4c913fba56e6acac7af8127077ef2bd72e6f1fe0dea607da97f87","static/index.html":"fe4ef11de69d9bf2183fca42c0f79a20c07e77eb5d325d8b3cc9916260cf42f9"}'
+EXPECTED='{"static/app.css":"2fadc86869020435c9959960507d39adcc3cb9434ae7d5743cc4841a083d8eb7","static/app.js":"a8f15692ab697ecd6d4d5da2c3ec47c553a4e4afc01d5d1416788625093b32e4","static/candidate-workspace.css":"1d858dee11e77fe3f3117a122147e994d70cae8ec24fbf491fc4f7a76e069dfa","static/candidate-workspace.js":"1f5796d9a19d508c82e23e404becd6be6e91e7e773afda44e6d1851dc3dcd2b2","static/candidate.html":"bd74713f8485235610bc38f6c9150e09ba455bf12ddb2367e9e33a52a317a03b","static/index.html":"fe4ef11de69d9bf2183fca42c0f79a20c07e77eb5d325d8b3cc9916260cf42f9"}'
 export BASE OLD NEW SRC RELEASE EXPECTED
 /usr/bin/python3 - <<'PY'
 import os,hashlib,pathlib,json,sys
