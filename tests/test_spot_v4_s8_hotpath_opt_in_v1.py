@@ -343,6 +343,58 @@ def test_unified_bs_phase3_invalidation_uses_release_code_and_legacy_state(tmp_p
     assert len(calls) == 2
 
 
+@pytest.mark.parametrize("function_name,script_name", [
+    ("_run_lane_parent_thesis_lifecycle_sidecar",
+     "spot_v4_lane_parent_thesis_lifecycle_v1.py"),
+    ("_run_lane_regime_remaining_move_sidecar",
+     "spot_v4_lane_regime_remaining_move_v1.py"),
+    ("_run_p4_fast_pullback_holdout_sidecar",
+     "spot_v4_p4_fast_pullback_repair_shadow_v1.py"),
+])
+def test_s8_existing_research_children_cannot_dispatch_mutable_legacy_source(
+    tmp_path, function_name, script_name
+):
+    # Root-owned existing Unified BS must never execute UID994-writable legacy
+    # code under candidate S8. Research/lane policy is unchanged, not promoted.
+    from types import SimpleNamespace
+    source, ns = _unified_script_code_root_function()
+    fn = next(n for n in ast.parse(source).body
+              if isinstance(n, ast.FunctionDef) and n.name == function_name)
+    calls = []
+    ns.update({
+        "sys": SimpleNamespace(executable="/verified/python"),
+        "subprocess": SimpleNamespace(
+            run=lambda argv, **kw: (
+                calls.append(list(argv)) or
+                SimpleNamespace(returncode=0, stdout="", stderr=""))),
+        "Any": object,
+    })
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[])),
+                 "<qa-existing-research-dispatch>", "exec"), ns)
+    runtime = tmp_path / "mutable"
+    release = tmp_path / "releases" / SHA / "app"
+    legacy = runtime / "app" / "scripts" / script_name
+    trusted = release / "scripts" / script_name
+    for path in (legacy, trusted):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# synthetic, never executed")
+    ns["_S8_UNIFIED_CODE_ROOT"] = release
+    call = ns[function_name]
+    assert call(runtime, upstream_status="PASS")["status"] == "PASS"
+    assert len(calls) == 1
+    assert calls[0][1] == str(trusted)
+    if "--state-root" in calls[0]:
+        assert str(runtime / "research") in calls[0][calls[0].index("--state-root") + 1]
+    trusted.unlink()
+    assert call(runtime, upstream_status="PASS")["status"] == "SKIP_SOURCE_MISSING"
+    assert len(calls) == 1  # never fallback to mutable legacy executable
+    ns["_S8_UNIFIED_CODE_ROOT"] = None
+    assert call(runtime, upstream_status="PASS")["status"] == "PASS"
+    assert calls[1][1] == str(legacy)
+    assert call(runtime, upstream_status="SKIP")["status"] == "SKIP_UPSTREAM_NOT_PASS"
+    assert len(calls) == 2
+
+
 def test_unified_bs_unopted_child_still_uses_existing_location(tmp_path):
     from types import SimpleNamespace
     source, ns = _unified_script_code_root_function()
