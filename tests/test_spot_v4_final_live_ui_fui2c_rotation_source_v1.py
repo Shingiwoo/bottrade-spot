@@ -147,5 +147,5 @@ def test_fui2c_does_not_create_ready_or_execution_authority():
 
 def test_fui2c_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-p4-step-modal-20261010-s3" in html
-    assert "/static/app.css?v=spot-p4-step-modal-20261010-s3" in html
+    assert "/static/app.js?v=spot-p4-macro-merged-20261010" in html
+    assert "/static/app.css?v=spot-p4-macro-merged-20261010" in html
