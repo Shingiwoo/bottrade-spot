@@ -2220,20 +2220,96 @@ def _detached_worktree_head(path: Path) -> str | None:
 
 def _run_micro_sonar_sidecar() -> dict[str, Any]:
     """Run research-only Micro Sonar after a successful primary paper cycle."""
-    # S8R-4N: source SHA parity is NOT a code integrity boundary when the
-    # detached worktree is writable by the ops identity but executed via a
-    # root-owned Signal Dev unit. Candidate S8 MUST NOT execute it until the
-    # external worktree has a separate immutable-code/ACL provenance gate.
-    # Unmodified default path preserves existing legacy-paper behavior.
+    # S8 candidate only: keep the existing Micro observer, but execute its
+    # *release-local* source as a dedicated nonroot Unix principal. Never launch
+    # the UID994-writable external worktree as root. Without opt-in, preserve
+    # the legacy subprocess and its existing cadence verbatim.
     if _S8_TRUSTED_ROOT:
-        return {
-            "status": "SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED",
-            "decision_authority": "NONE",
-            "execution_effect": "NONE",
-            "ready_mutation": False,
-            "paper_mutation": False,
-            "reason": "EXTERNAL_WORKTREE_ACL_PROVENANCE_NOT_ATTESTED",
+        import pwd
+
+        script = APP_ROOT / "scripts" / "spot_v4_micro_sonar_observer_v1.py"
+        if not script.is_file() or script.is_symlink():
+            return {
+                "status": "SKIP_S8_MICRO_TRUSTED_RUNNER_MISSING",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        if os.geteuid() != 0:
+            return {
+                "status": "SKIP_S8_MICRO_PARENT_NOT_ROOT",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        try:
+            principal = pwd.getpwnam("spotv4micro")
+        except KeyError:
+            # A root-reviewed isolated account + state ACL must be explicitly
+            # provisioned before any S8 opt-in; never fall back to UID994/root.
+            return {
+                "status": "SKIP_S8_MICRO_NONROOT_PRINCIPAL_UNAVAILABLE",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        if principal.pw_uid <= 0 or principal.pw_gid <= 0:
+            return {
+                "status": "SKIP_S8_MICRO_PRINCIPAL_NOT_NONROOT",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        # Use an explicit public-data-only child environment: never inherit
+        # Telegram keys, API credentials, proxies, site hooks, or linker flags.
+        micro_env = {
+            "PATH": "/usr/bin:/bin",
+            "HOME": "/nonexistent",
+            "LANG": "C.UTF-8",
+            "USER": "spotv4micro",
+            "LOGNAME": "spotv4micro",
+            "PYTHONPATH": str(APP_ROOT),
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
         }
+        try:
+            proc = subprocess.run(
+                [sys.executable, str(script)],
+                cwd=str(APP_ROOT),
+                env=micro_env,
+                # Python's supported Popen credential drop occurs before exec.
+                # Empty supplementary groups prevent inheriting root groups.
+                user=principal.pw_uid,
+                group=principal.pw_gid,
+                extra_groups=[],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            return {
+                "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+                "returncode": int(proc.returncode),
+                "stdout_tail": (proc.stdout or "")[-1200:],
+                "stderr_tail": (proc.stderr or "")[-1200:],
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        except Exception as exc:
+            return {
+                "status": "FAIL_OPEN",
+                "error_type": type(exc).__name__,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
     if not MICRO_SONAR_RUNNER.is_file():
         return {
             "status": "SKIP_RUNNER_MISSING",
