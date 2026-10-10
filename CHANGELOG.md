@@ -7051,3 +7051,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Exact Web source d664c3428b4a3a5be096d33f5d6ea4ae2ae645be, based on S5 production bfe8d3f3294b5b4186daf2ec3e7660015ab85abd; six existing static frontend files only, same app.py/bytecode, no prod mutation.
 - EVENT ordinals chronological, not historical STEP, Sonar DIRECT_ENTRY shadow or READY/PAPER authority. MBL/STRK/CHIP deterministic fixtures PASS. Timestamp WIB minute, source/from→to/identities, T0 DATA_UNAVAILABLE, CURRENT BS read-only separate, pagination oldest→newest across loaded pages.
 - Scoped regression 346/346 PASS, before/after staging Playwright four viewport 1440/1200/768/390 PASS, source price/null and cross-source fail closed. Root stage-only reviewed script pending operator; no Web cutover. Canonical docs: docs/operations/P4_P8_S6_HISTORICAL_TIMELINE_STAGED_ACCEPTANCE_20261011.md.
+
+### 2026-10-11 — P4/P8 S6 root QA and cutover gate PASS (operator deployment pending)
+
+- Exact reviewed source d664c3428b4a3a5be096d33f5d6ea4ae2ae645be, baseline S5 bfe8d3f3294b5b4186daf2ec3e7660015ab85abd. Operator staged root release; independent immutable 53 Web source/6 static byte hashes, Macro P1 backend/pyc parity, root/ACL PASS.
+- Trusted Python root-owned staged HTTP health/live-root/workspace/six static SHA parity and nine journal GET PASS. MBL/STRK/CHIP fixture timeline, existing pagination and 4 browser viewports PASS; relevant regression 346/346.
+- Exact controlled cutover/rollback helper scripts/ops/p4_p8_s6_historical_timeline_controlled_web_cutover_20261011.sh hash 29e2b0bf8f485cb5fec3fd03c2101ceb767ad39fa2784e941d6344dd3012011c, security guards 4/4 PASS, nonroot refused, pinned read-only preflight PASS. Root deployment not executed; operator instructions in docs/operations/P4_P8_S6_ROOT_RELEASE_QA_AND_CONTROLLED_WEB_CUTOVER_20261011.md.
