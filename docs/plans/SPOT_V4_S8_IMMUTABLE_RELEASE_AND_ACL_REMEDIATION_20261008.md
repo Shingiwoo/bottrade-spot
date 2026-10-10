@@ -790,3 +790,48 @@ The **existing** `scripts/spot_v4_s8_exact_sha_preflight_readonly_v1.py` now has
 **G6 — Natural chain and P8 release:** Only after G0–G5 hold and root approval, observe genuinely timestamped `Sonar ACTIONABLE → exact episode Generation consumed → fresh READY → PAPER admission` with positive and negative identity cases. Historical 2,560 READY events, Sonar shadow DIRECT_ENTRY, or Web current reconciliation do not substitute for current executable plan/quote. P8 independent S7 holdout, browser review, operator consent, main PR governance, exact SHA deploy/rollback and Web-only release gates stay mandatory. LIVE and BE never authorized by S8.
 
 **S8-1 status:** reproducible Git source bytes/AST established, **ROOT OWNERSHIP/INTERPRETER/MICRO CONTINUITY NOT PROVEN**. Next approved session is **S8-2 preparation and isolated trusted release/interpreter dependency validation**, with Micro Sonar gating before any activation. Root-only commands to create or switch `/opt` are intentionally **not executed** and must be provided to the operator only as an explicitly reviewed step with rollback and approval. No additional ACL forensics or new status engine needed.
+
+
+## 28. 2026-10-10 — S8-2 isolated trust provenance preflight (BLOCKED / NO DEPLOY)
+
+**Session scope:** Existing P6/S8, PR #988 only; this is a nonroot, source/dependency/import preflight against the S8-1 evidence. No new packaging system, security auditor, scheduler, strategy rule, BE route or trading authority. PR remains Draft, S7 frozen and P4 Web independent. No root operation, root directory creation, service/timer restart, env flag, PAPER/READY/Telegram mutation, GitHub Actions or LIVE order.
+
+**Git identity (checked at session start):** \`main=1b589bf4b06f613958e9875bc47627138b9cc4e6\`; \`PR988=64f5cc3ccae90e17308764fedff46e809a262b29\`, 21 changed files. This session's documentation commit will advance the Draft branch HEAD but **not** create a reviewed/merged/deployable SHA.
+
+### Actual isolated VPS evidence (SentinelX, uid 994, 2026-10-10)
+
+Receipts under \`/mnt/spot/ext/tmp/spot-s8-2-trusted-candidate-20261010/\` are **nonroot QA evidence only**, never production-importable release code.
+
+| Evidence | Direct observation | Verification boundary |
+|---|---|---|
+| S8-1 Git archive rechecked | \`reviewed_source.tar\` SHA256 \`1a3d905aaf27a4acea22d10c5039c04676f3931b70a572da4c675fa848a5c7ea\`; 644 regular files, 542 Python, zero tar symlinks | This is reviewed \`main\` source reproducibility, **not** approved S8 feature/release |
+| Python interpreter provenance | Legacy \`.venv/bin/python\` resolves to root-owned \`/usr/bin/python3.14\`; binary SHA256 \`52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41\`; \`pyvenv.cfg\` says Python 3.14.4, system-site-packages false | Host interpreter hash is known, **not** an approved isolated release wheelchain |
+| Existing legacy venv inventory | 13 installed distributions; 66 native \`.so\`; 6,701 RECORD entries: 4,332 SHA256 verified, 2,369 without RECORD SHA256, 0 missing/mismatched/outside-venv | Verification of hashed **legacy** files only; unhashed entries, signed artifact origins, native linked libraries, runtime hooks and isolated release venv **not attested** |
+| Static import and execution review | 542 AST parsed; conservative local reachability from two root service entrypoints: 32 files, 33 external import names, 3 reachable files with dynamic import/subprocess primitives, 2 with legacy absolute-path references | Static lower bound, **not** complete transitive executed-import closure; subprocess target/import origin proof required |
+| Disposable negative/safety checks | 9/9 PASS: archive namespace/count/entrypoints, symlink/hardlink absence and synthetic symlink rejection, tamper digest change, legacy RECORD no mismatch/escape, no \`/opt\` candidate | One-off nonroot QA only; not root DAC denial, genuine S8 production code test or Actions |
+| Root-controlled candidate | \`/opt/bottrade-spot/releases\` **does not exist** | G1 fails; no trusted root-owned release, manifest or import namespace |
+| Existing Micro Sonar | Non-mutating presence check: \`research/spot_v4_micro_sonar_observer_v1/latest.json\` existed, mtime 2026-10-10T09:08:03Z, model \`SPOT_V4_MICRO_SONAR_OBSERVER_V1\` | A single metadata observation is **not** G3 cadence/input-output/FAST proof |
+
+Receipt SHA256:
+- \`s8_2_dependency_bom_readonly.json\`: \`d69c6818e4d25b237a95937cb98730be6605cb9fd2f72f2f19ffa413cb7bbf93\`
+- \`s8_2_isolated_checks.json\`: \`b929dc2c9b846f3d2f351eec38dfaceecf6cf7eacbcb2f389acdea6c74339c02\`
+- \`s8_2_import_closure_static.json\`: \`586d53ef166a97850626d58791b6b2863f4e2fd30a03ad9db50cbd61b2ba38a0\`
+
+**Single release blocker, precise:** **\`NO_REVIEWED_MERGED_EXACT_S8_RELEASE_AND_ROOT_TRUSTED_INTERPRETER_DEPENDENCIES\`**. The only byte-reproducible archive is \`main\` baseline, whereas the S8 code is still Draft; \`/opt/bottrade-spot/releases\` is absent. It is not possible to attest source **and** interpreter/wheelchain against a finalized root-owned release or run trustworthy isolated full import closure from that path. Dependency sub-gates G1/G2/G3 are therefore explicitly **NOT PASS**. Do not substitute the root-owned **legacy** Python binary for the missing new release. Existing \`SPOT_V4_S8_TRUSTED_CODE_ROOT\` still skips untrusted Micro Sonar and breaks FAST minute ingress; **keep it unset**.
+
+### Next bounded operator-controlled step (NOT AUTHORIZED OR EXECUTED)
+
+1. Keep PR #988 Draft until minimal source diff and independent reviews are complete. Do **not** merge to obtain a SHA merely for a test. After normal review/approval, identify the **actual merged** exact SHA and verify source manifest/allowed file scope; never deploy the present \`main\` baseline as “S8 ready.”
+2. The operator may perform **read-only metadata attestation only**, explicitly from an authorized privileged terminal; sample commands (no secret env contents):
+   \`\`\`bash
+   sudo /usr/bin/namei -l /usr/bin/python3.14 /home/coin_screener_v4_0_0_rc1_1/.venv/bin/python
+   sudo /usr/bin/getfacl -cp /usr/bin/python3.14 /home/coin_screener_v4_0_0_rc1_1/.venv /home/coin_screener_v4_0_0_rc1_1/.venv/lib/python3.14/site-packages
+   sudo /usr/bin/namei -l /opt /opt/bottrade-spot /opt/bottrade-spot/releases
+   \`\`\`
+   These commands only inspect metadata; they do **not** create a release or confer approval. Root creation, exact merged-SHA archive installation, root-owned mode/ACL reset **on a newly staged release only**, wheelhouse hash lock and environment isolation require a separate reviewed/approved transactional operator procedure using the existing S8 plan §27, not ad hoc \`chmod/chown\` on the live app.
+3. Complete the same candidate's source-bundle manifest, Python isolation (\`pyvenv.cfg\`, wheel RECORD+hashed distribution origin, \`.pth\`/startup hooks, native shared libs), 100% **executed** module/child-process origins, no mutable import path, and real root-vs-nonroot replace denial in disposable staging. Repeat targeted/full tests **on the exact final release source**; record receipts locally. Do not claim GitHub Actions PASS.
+4. Before ANY opt-in/cutover, separately pass S8-3 existing Micro Sonar rootless/trusted data boundary with minute FAST continuity before/after, then S8-4 exact Sonar→Generation→READY→PAPER positive/negative controls plus P8 frozen S7 holdout. If not verified, continue without changing service state.
+
+**Rollback design (PREP ONLY):** Record both existing unit+drop-in bytes/hash, interpreter paths, env key presence (not contents), original source/manifest SHA, state/ledger/offsets, duplicate admission and Telegram dedup watermarks. Preserve the old live runtime untouched until a future authorized maintenance-window transaction. Switch both unit definitions atomically only after approved candidate proofs; if gate fails restore **both** unit definitions and prior state/ledger offsets without duplicate PAPER/Telegram signals, confirm import roots and scheduler provenance, then resume. A new \`/opt\` directory, an env flag or a symlink switch alone is not rollback.
+
+**S8-2 verdict:** \`BLOCKED_ONE_PROVEN_CAUSE\` — isolated provenance *inventory* and 9/9 focused nonroot QA PASS, **trusted candidate acceptance NOT PASS**. Source-code production mutation=NO, root operation=NO, S8 deploy=NO, Micro Sonar/FAST continuity=NOT PROVEN (not treated as FAIL), Generation→READY→PAPER=NOT PROVEN; LIVE/BE remain unchanged.
