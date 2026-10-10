@@ -309,3 +309,49 @@ def test_unified_bs_unopted_child_still_uses_existing_location(tmp_path):
     old_script.write_text("# TEST ONLY; NEVER EXECUTED\n")
     assert ns["_run_bs_fresh_rotation_sidecar"](runtime)["status"] == "PASS"
     assert len(calls) == 1 and Path(calls[0][1]) == old_script
+
+
+
+def test_s8r3_micro_candidate_guard_does_not_execute_mutable_external_worktree():
+    # Extract and run only the existing candidate function. This test cannot
+    # import Signal Dev, touch running units or start the mutable Micro runner.
+    source = (SCRIPTS / "spot_v4_canonical_signal_dev_paper_v1.py").read_text()
+    tree = ast.parse(source)
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
+              and n.name == "_run_micro_sonar_sidecar")
+    module = ast.Module(body=[fn], type_ignores=[])
+    ns = {"_S8_TRUSTED_ROOT": "/opt/dummy-reviewed-release", "Any": object}
+    exec(compile(module, "<micro-s8-guard-fixture>", "exec"), ns)
+    report = ns["_run_micro_sonar_sidecar"]()
+    assert report["status"] == "SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED"
+    assert report["decision_authority"] == "NONE"
+    assert report["ready_mutation"] is False
+    assert report["paper_mutation"] is False
+    assert report["execution_effect"] == "NONE"
+
+
+def test_s8r3_fast_minute_does_not_run_after_candidate_micro_skip():
+    source = (SCRIPTS / "spot_v4_canonical_signal_dev_paper_v1.py").read_text()
+    tree = ast.parse(source)
+    matches = []
+    for n in ast.walk(tree):
+        if not isinstance(n, ast.If) or not isinstance(n.test, ast.Compare):
+            continue
+        if ast.unparse(n.test) == "sidecar.get('status') == 'PASS'":
+            calls = [x for x in ast.walk(ast.Module(body=n.body, type_ignores=[]))
+                     if isinstance(x, ast.Call)
+                     and isinstance(x.func, ast.Name)
+                     and x.func.id == "_run_fast_strength_ingress_minute_sidecar"]
+            if calls:
+                matches.append(n)
+    assert len(matches) == 1
+    node = matches[0]
+    called = []
+    ns = {"sidecar": {"status": "SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED"},
+          "_run_fast_strength_ingress_minute_sidecar": lambda: called.append(True)}
+    exec(compile(ast.Module(body=[node], type_ignores=[]),
+                 "<candidate-fast-skip-fixture>", "exec"), ns)
+    assert called == []
+    assert ns["fast_strength_minute"]["status"] == "SKIP_MICRO_NOT_PASS"
+    assert ns["fast_strength_minute"]["ready_mutation"] is False
+    assert ns["fast_strength_minute"]["paper_mutation"] is False
