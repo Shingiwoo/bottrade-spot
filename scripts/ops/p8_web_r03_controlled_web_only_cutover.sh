@@ -42,9 +42,37 @@ verify_staged() {
   for name in 90-canonical-presentation.conf 95-custom-signal-write.conf 96-account-performance-v2.conf 97-focused-position-write.conf; do
     [[ -f "$DROPIN_DIR/$name" ]] || die "missing existing service drop-in $name"
   done
-  [[ "$(curl -sS -m 8 -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/health)" == 200 ]] || die "old health not 200"
-  [[ "$(curl -sS -m 8 -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/candidate)" == 200 ]] || die "old candidate not 200"
-  [[ "$(curl -sS -m 8 -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/api/v2/candidate-workspace/MAGICUSDT/history)" == 404 ]] || die "unexpected old history status"
+  # The production /health route refreshes the canonical BS snapshot and
+  # may legitimately spend ~18s on bounded transient-source retries.
+  # Require TWO consecutive actually FRESH responses rather than merely
+  # accepting HTTP 200 (which can also carry status=UPDATING).
+  "$PY" -B - <<'PY' || die "old snapshot-backed health not stably FRESH"
+import json, time, urllib.request, urllib.error
+endpoint = 'http://127.0.0.1:8877/health'
+consecutive = 0
+for attempt in range(4):
+    started = time.monotonic()
+    try:
+        with urllib.request.urlopen(endpoint, timeout=30) as r:
+            payload = json.load(r)
+            assert r.status == 200
+            assert payload.get('ok') is True
+            if payload.get('status') != 'FRESH':
+                raise ValueError('HEALTH_NOT_FRESH:' + str(payload.get('status')))
+        consecutive += 1
+        print('PREFLIGHT_HEALTH_FRESH', consecutive, round(time.monotonic() - started, 3), flush=True)
+        if consecutive >= 2:
+            print('PASS_OLD_HEALTH_TWO_CONSECUTIVE_FRESH', flush=True)
+            break
+    except (OSError, ValueError, AssertionError, TimeoutError) as e:
+        consecutive = 0
+        print('PREFLIGHT_HEALTH_RETRY', attempt + 1, type(e).__name__, flush=True)
+    if attempt == 3:
+        raise SystemExit('BLOCKED_UNSTABLE_OLD_HEALTH')
+    time.sleep(1)
+PY
+  [[ "$(curl --noproxy '*' --connect-timeout 2 -sS -m 12 -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/candidate)" == 200 ]] || die "old candidate not 200"
+  [[ "$(curl --noproxy '*' --connect-timeout 2 -sS -m 12 -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/api/v2/candidate-workspace/MAGICUSDT/history)" == 404 ]] || die "unexpected old history status"
   [[ "$(systemctl show "$UNIT" -p ExecStart --value)" == *"/home/market-intelligence-research/fresh-rotation-ui-venv/bin/python"* ]] || die "original service ExecStart changed"
   echo "PASS_EXACT_SHA_PREFLIGHT"
 }
@@ -123,13 +151,17 @@ echo "PASS_WEB_SERVICE_RESTART_REQUESTED"
 "$PY" -B - <<'PY'
 import json,time,urllib.error,urllib.request
 base='http://127.0.0.1:8877'
-for attempt in range(60):
+for attempt in range(8):
  try:
-  with urllib.request.urlopen(base+'/health',timeout=2) as resp:
-   if resp.status==200:break
- except (urllib.error.URLError,TimeoutError):
-  time.sleep(.5)
-else:raise SystemExit('WEB_HEALTH_DID_NOT_RECOVER')
+  with urllib.request.urlopen(base+'/health',timeout=30) as resp:
+   health_data=json.load(resp)
+   if resp.status==200 and health_data.get('ok') is True and health_data.get('status')=='FRESH':
+    print('PASS_NEW_WEB_HEALTH_FRESH',attempt+1,flush=True)
+    break
+ except (OSError, ValueError, TimeoutError):
+  pass
+ time.sleep(1)
+else:raise SystemExit('WEB_HEALTH_NOT_FRESH_AFTER_RESTART')
 def request(path,timeout=45):
  with urllib.request.urlopen(base+path,timeout=timeout) as resp:
   assert resp.status==200,(path,resp.status)
