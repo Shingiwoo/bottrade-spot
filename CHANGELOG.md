@@ -1,3 +1,9 @@
+## 2026-10-10 — PR #988 scope-lock Session 1 (source-only, NO deploy)
+
+- Reduced Draft PR #988 against current main from **22 to 15 files** by excluding 3 unimported S8 synthetic security/read-only QA script+test pairs and a superseded 602-line rootless Micro subsystem design note; historical versions remain reachable at pre-session SHA `eae120b22f9a81b5c0cc4b919275b07d1ce0ec86`.
+- Proved existing Signal Dev orchestration's Micro skip → FAST skip → Qualification skip → Entry Decision skip → Generation Request skip with two new test-only exact-branch controls; **72/72 focused tests PASS** across retained S8 QA modules.
+- **NO-GO**: S8's untrusted external Micro executable is a real prerequisite for the existing bridge, not optional as currently wired. Do not bypass the skip, deploy, merge or add a new rootless subsystem without separate approval. See immutable S8 plan §32. LIVE/BE/READY/PAPER/Telegram unchanged.
+
 ## 2026-10-10 — S8-3 dirfd-pinned packet read and causal timestamp negative controls (source-only)
 
 - Hardened the existing S8 read-only Micro/FAST snapshot probe against mutable directory symlink replacement via descriptor-relative `O_DIRECTORY|O_NOFOLLOW` opens and bounded single-link regular-file reads; added mismatch rejection for FAST's declared Micro timestamp and Sonar decision's declared Fast Qualification upstream timestamp.
