@@ -456,8 +456,7 @@ def _run_unified_invalidation_sidecar(
             "upstream_status": upstream_status,
         }
     script = (
-        app_root
-        / "app"
+        _s8_unified_code_app(app_root)
         / "scripts"
         / "spot_v4_unified_invalidation_research_v1.py"
     )
