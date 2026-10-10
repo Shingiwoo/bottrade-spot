@@ -184,3 +184,128 @@ def test_bad_code_symlink_in_source_script_rejected(tmp_path):
     c["script"].symlink_to(c["state"] / "fake.py")
     with pytest.raises(m.PathContractError):
         m.select(c["script"], environment=c["env"], search_path=[str(c["root"])])
+
+
+def _unified_script_code_root_function():
+    # Load only the source AST function, not the root scheduler or its imports.
+    source = (SCRIPTS / "spot_v4_strategy_matrix_shadow_v1.py").read_text()
+    tree = ast.parse(source)
+    fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+              and node.name == "_s8_unified_code_app")
+    function_only = ast.Module(body=[fn], type_ignores=[])
+    namespace = {"Path": Path, "_S8_UNIFIED_CODE_ROOT": None}
+    exec(compile(function_only, "<isolated-unified-code-root-test>", "exec"), namespace)
+    return source, namespace
+
+
+def test_unified_bs_root_service_retains_legacy_scripts_until_optin(tmp_path):
+    source, ns = _unified_script_code_root_function()
+    app = tmp_path / "mutable-runtime"
+    assert ns["_s8_unified_code_app"](app) == app / "app"
+    assert (ns["_s8_unified_code_app"](app) / "scripts" / "scanner.py"
+            == app / "app" / "scripts" / "scanner.py")
+
+
+def test_unified_bs_root_service_uses_release_code_and_mutable_state(tmp_path):
+    source, ns = _unified_script_code_root_function()
+    runtime = tmp_path / "mutable-runtime"
+    release = tmp_path / "releases" / SHA / "app"
+    ns["_S8_UNIFIED_CODE_ROOT"] = release
+    assert ns["_s8_unified_code_app"](runtime) == release
+    assert ns["_s8_unified_code_app"](runtime) / "scripts" / "child.py" == release / "scripts" / "child.py"
+    assert runtime / "research" != release / "research"
+    # All existing direct app/scripts subprocess paths are forced through
+    # the S8 function; no implicit legacy child path remains in opt-in.
+    assert source.count('app_root / "app"') == 1
+    assert 'app_root / "app" / "scripts"' not in source
+    assert 'str(app_root / "app")' not in source
+
+
+def test_unified_bs_root_service_checks_exact_sha_before_project_import():
+    source, ns = _unified_script_code_root_function()
+    assert source.index("_s8_select_hotpath(__file__)") < source.index(
+        "from screener_v33.spot_v4.strategy_matrix_shadow import (")
+    assert source.index('sys.path.insert(0, str(_S8_UNIFIED_CODE_ROOT))') < source.index(
+        "from screener_v33.spot_v4.strategy_matrix_shadow import (")
+    assert 'SPOT_V4_S8_TRUSTED_CODE_ROOT' in source
+    assert 'S8 Unified BS candidate interpreter remains in mutable runtime' in source
+
+
+
+def test_unified_bs_dispatches_children_from_exact_candidate_root(tmp_path):
+    from types import SimpleNamespace
+    source, ns = _unified_script_code_root_function()
+    tree = ast.parse(source)
+    names = {
+        "_run_bs_pure_discovery_sidecar",
+        "_run_bs_fresh_rotation_sidecar",
+        "_run_fast_strength_ingress_sidecar",
+    }
+    funcs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
+    assert len(funcs) == len(names)
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(list(command))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    module = ast.Module(body=funcs, type_ignores=[])
+    ns.update({
+        "sys": SimpleNamespace(executable="/verified/test-python"),
+        "subprocess": SimpleNamespace(run=fake_run),
+        "Any": object,
+    })
+    exec(compile(module, "<isolated-unified-dispatch>", "exec"), ns)
+    legacy = tmp_path / "mutable"
+    release = tmp_path / "releases" / SHA / "app"
+    ns["_S8_UNIFIED_CODE_ROOT"] = release
+    for name in (
+        "spot_v4_bs_pure_discovery_refresh_v1.py",
+        "spot_v4_bs_fresh_rotation_refresh_v1.py",
+        "spot_v4_fast_strength_ingress_v1.py",
+    ):
+        path = release / "scripts" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# TEST ONLY; NEVER EXECUTED\n")
+
+    assert ns["_run_bs_pure_discovery_sidecar"](legacy)["status"] == "PASS"
+    assert ns["_run_bs_fresh_rotation_sidecar"](legacy)["status"] == "PASS"
+    assert ns["_run_fast_strength_ingress_sidecar"](legacy, upstream_status="PASS")["status"] == "PASS"
+    assert len(calls) == 3
+    assert [Path(a[1]) for a in calls] == [
+        release / "scripts" / name for name in (
+            "spot_v4_bs_pure_discovery_refresh_v1.py",
+            "spot_v4_bs_fresh_rotation_refresh_v1.py",
+            "spot_v4_fast_strength_ingress_v1.py",
+        )
+    ]
+    assert calls[0][calls[0].index("--app-root") + 1] == str(release)
+    assert calls[0][calls[0].index("--runtime-root") + 1] == str(legacy)
+    assert all(all("/mutable/app/scripts" not in arg for arg in command) for command in calls)
+
+    # Missing in the candidate cannot silently execute from legacy source.
+    (release / "scripts" / "spot_v4_bs_fresh_rotation_refresh_v1.py").unlink()
+    assert ns["_run_bs_fresh_rotation_sidecar"](legacy)["status"] == "SKIP_SOURCE_MISSING"
+    assert len(calls) == 3
+
+
+def test_unified_bs_unopted_child_still_uses_existing_location(tmp_path):
+    from types import SimpleNamespace
+    source, ns = _unified_script_code_root_function()
+    tree = ast.parse(source)
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
+              and n.name == "_run_bs_fresh_rotation_sidecar")
+    calls = []
+    ns.update({
+        "sys": SimpleNamespace(executable="/verified/test-python"),
+        "subprocess": SimpleNamespace(run=lambda args, **kwargs:
+            (calls.append(list(args)) or SimpleNamespace(returncode=0, stdout="", stderr=""))),
+        "Any": object,
+    })
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), "<isolated-legacy-dispatch>", "exec"), ns)
+    runtime = tmp_path / "runtime"
+    old_script = runtime / "app" / "scripts" / "spot_v4_bs_fresh_rotation_refresh_v1.py"
+    old_script.parent.mkdir(parents=True)
+    old_script.write_text("# TEST ONLY; NEVER EXECUTED\n")
+    assert ns["_run_bs_fresh_rotation_sidecar"](runtime)["status"] == "PASS"
+    assert len(calls) == 1 and Path(calls[0][1]) == old_script
