@@ -659,8 +659,7 @@ def _run_lane_parent_thesis_lifecycle_sidecar(
             "upstream_status": upstream_status,
         }
     script = (
-        app_root
-        / "app"
+        _s8_unified_code_app(app_root)
         / "scripts"
         / "spot_v4_lane_parent_thesis_lifecycle_v1.py"
     )
@@ -762,8 +761,7 @@ def _run_lane_regime_remaining_move_sidecar(
             "upstream_status": upstream_status,
         }
     script = (
-        app_root
-        / "app"
+        _s8_unified_code_app(app_root)
         / "scripts"
         / "spot_v4_lane_regime_remaining_move_v1.py"
     )
@@ -1291,8 +1289,7 @@ def _run_p4_fast_pullback_holdout_sidecar(
             "upstream_status": upstream_status,
         }
     script = (
-        app_root
-        / "app"
+        _s8_unified_code_app(app_root)
         / "scripts"
         / "spot_v4_p4_fast_pullback_repair_shadow_v1.py"
     )
