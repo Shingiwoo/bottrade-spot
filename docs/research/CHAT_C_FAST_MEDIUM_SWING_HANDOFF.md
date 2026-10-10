@@ -15,7 +15,7 @@
 ## Governance verified
 
 - Read `docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md`, `docs/canonical/SECTOR_REGISTRY.md`, `docs/canonical/CHANGE_CONTROL.md`, `RELEASE_MANIFEST.md`.
-- Library SOP `SOP-ANALISIS-CRYPTO-v2.1.md` located/read for lane/entry context; V2.2 entry timing addendum still needs full independent review.
+- Library SOP `SOP-ANALISIS-CRYPTO-v2.1.md` located/read for lane/entry context. Read `SOP-ENTRY-TIMING-RECHECK-v2.2-2026-10-09.md` in full (102 lines): **EXPERIMENTAL / SHADOW / NOT CANONICAL**; FAST 5M closed-bar RECHECK, MEDIUM 15M acceptance + 1H structure, SWING 1H acceptance + 4H/D1 parent structure. `RECHECK_ENTRY_NOW` is an observational prompt for requalification, not READY/BY/BUY. V2.2 does not authorize changing current canonical timing, nor skipping its closed-bar/risk/room/anti-chase gates.
 - Exactly three lanes: FAST, MEDIUM, SWING. Four FAST cells, five MEDIUM cells, five SWING cells.
 - Lane canonical authority is ACTIVE; Strategy and Profile remain **UNPROMOTED / explicit null**. Research Strategy Matrix is NOT a canonical READY decision owner.
 - Chat B owns S8 source/runtime trust and READY/PAPER handoff; no changes made to it here.
