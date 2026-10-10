@@ -7031,3 +7031,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Operator root staged exact UI code bfe8d3f3294b5b4186daf2ec3e7660015ab85abd against current production e57ccb9c890efd6165e9f8552bc154d92e6f27ce; independently PASS 53-file/4-static byte provenance, app.py and bytecode parity, root/ACL security.
 - Direct GET from root-owned staged source /health, home, Candidate Workspace, Live Root, six static SHA256, nine retained-journal histories PASS. Browser four widths 1440/1200/768/390 PASS; previous 343/343 scoped regression PASS.
 - Git versioned cutover helper scripts/ops/p23_s5_six_column_board_controlled_web_cutover_20261011.sh SHA256 aa1eb8b16a0c2679d078f2c3980c77bd9047c793361ec2e785550c5fe5aaac9c; preflight/deploy/rollback, four guard tests PASS, nonroot fail closed, verified source parity. Root preflight and deployment NOT RUN. See docs/operations/P23_S5_ROOTSTAGE_FINAL_QA_AND_WEB_ONLY_CUTOVER_20261011.md.
+
+### 2026-10-11 — P2/P3 S5 controlled production Web cutover independently VERIFIED
+
+- Operator reported PASS_P23_S5_CONTROLLED_WEB_CUTOVER on source bfe8d3f3294b5b4186daf2ec3e7660015ab85abd (rollback e57ccb9... and /root backup retained). Brief localhost curl refusal during only Web restart, followed by FRESH x2, six static hash parity, Live Root and nine histories PASS; trading mutation NO.
+- Independent VPS: service PID 1414630, active/FRESH/NONE, 53 Web source files/4 pinned static delta, Macro P1 Web app/pyc unchanged, root/ACL secure, active existing trading timers and no Web journal error matches in last 30min window.
+- **Live production browser no fixtures / GET-only**: six-column P2/P3 Board 4/4 widths, eight live sample rows all NO CANONICAL PLAN (none proven current READY), Lane/Action filters, no overflow/JS errors; S4 alert/Focused/Movers 4/4 widths; P4 four cards Step/OPEN/Detail 4/4; Sonar Compact History 28/28. See docs/operations/P23_S5_PRODUCTION_POSTCUTOVER_BROWSER_VERIFIED_20261011.md; private screenshots/receipts on VPS only.
+- No backend order, BS/Sonar/READY/PAPER/BE/LIVE changes; frozen S7 unwaived; PR #1065 remains Draft.
