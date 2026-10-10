@@ -9,6 +9,7 @@ context.
 """
 
 from datetime import UTC, datetime
+import math
 import hashlib
 import json
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import Any, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
 from .macro_baseline_v1 import validate_baseline
+from .macro_calendar_overlay_v1 import load_active_overlay, validate_overlay
 from .macro_revision_v1 import (
     ACTIVE_POINTER_MODEL as REVISION_POINTER_MODEL,
     evaluate_reforecast_requirement,
@@ -89,6 +91,9 @@ def _unavailable(as_of: datetime, reason: str, degraded: Sequence[str] = ()) -> 
         "sop_version": None,
         "event_state_id": None,
         "reaction_snapshot_id": None,
+        "reaction_source_status": "NO_SNAPSHOT",
+        "reaction_source_complete": False,
+        "reaction_missing_sources": [],
         "weekly_regime": None,
         "macro_cluster_state": {},
         "macro_consistency": None,
@@ -166,6 +171,7 @@ def _choose_causal(rows: Sequence[Mapping[str, Any]], *, as_of: datetime, schema
 def _calendar_events(
     baseline: Mapping[str, Any],
     revision: Mapping[str, Any] | None = None,
+    overlay: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Return the active calendar without mutating the frozen baseline.
 
@@ -180,6 +186,7 @@ def _calendar_events(
     for source in (
         baseline.get("scheduled_events") or [],
         (revision or {}).get("scheduled_events") or [],
+        (overlay or {}).get("scheduled_events") or [],
     ):
         for raw in source:
             if not isinstance(raw, Mapping):
@@ -197,9 +204,10 @@ def _next_event(
     baseline: Mapping[str, Any],
     as_of: datetime,
     revision: Mapping[str, Any] | None = None,
+    overlay: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     candidates: list[tuple[datetime, dict[str, Any]]] = []
-    for raw in _calendar_events(baseline, revision):
+    for raw in _calendar_events(baseline, revision, overlay):
         stamp = _parse_dt(raw.get("scheduled_at_utc"))
         if stamp is None or stamp < as_of:
             continue
@@ -217,6 +225,7 @@ def build_current_macro_context(
     event_states: Sequence[Mapping[str, Any]] = (),
     reaction_snapshots: Sequence[Mapping[str, Any]] = (),
     active_revision: Mapping[str, Any] | None = None,
+    active_calendar_overlay: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     point = _parse_dt(as_of)
     if point is None:
@@ -272,8 +281,20 @@ def build_current_macro_context(
             revision = {}
             revision_at = None
 
+    overlay = dict(active_calendar_overlay) if isinstance(active_calendar_overlay, Mapping) else {}
+    if overlay:
+        try:
+            if not revision:
+                raise ValueError("REVISION_REQUIRED_FOR_CALENDAR_OVERLAY")
+            overlay = validate_overlay(overlay, baseline=base, revision=revision)
+            if (_parse_dt(overlay.get("published_at")) or point) > point:
+                overlay = {}
+        except Exception as exc:
+            degraded.append(f"ACTIVE_CALENDAR_OVERLAY_INVALID:{type(exc).__name__}")
+            overlay = {}
+
     path = _mapping(base.get("btc_path"))
-    next_event = _next_event(base, point, revision)
+    next_event = _next_event(base, point, revision, overlay)
     next_at = _parse_dt(next_event.get("scheduled_at_utc")) if next_event else None
     minutes_to_event = (
         round((next_at - point).total_seconds() / 60.0, 3)
@@ -302,6 +323,7 @@ def build_current_macro_context(
     identity = {
         "baseline_id": base.get("baseline_id"),
         "active_revision_id": revision.get("revision_id"),
+        "calendar_overlay_content_hash": overlay.get("content_hash"),
         "event_state_id": event.get("event_state_id") if event else None,
         "reaction_snapshot_id": reaction.get("reaction_snapshot_id") if reaction else None,
         "as_of": _iso(point),
@@ -337,6 +359,52 @@ def build_current_macro_context(
             "age_seconds": max(0.0, (point-revision_at).total_seconds()) if revision_at else None,
         })
 
+    if overlay:
+        freshness.append({
+            "source": "MACRO_CALENDAR_OVERLAY",
+            "source_id": overlay.get("content_hash"),
+            "observed_at": overlay.get("published_at"),
+            "age_seconds": max(0.0, (point-_parse_dt(overlay["published_at"])).total_seconds()),
+        })
+
+    # A complete weekly M1/M7 macro context does not mean M3 market reaction
+    # has complete cross-market evidence. Keep independent status families.
+    reaction_missing: list[str] = []
+    if reaction:
+        reaction_at = _parse_dt(reaction.get("observed_at"))
+        for instrument in ("us2y", "us10y", "dxy", "oil"):
+            row = _mapping(cross.get(instrument))
+            value = row.get("value")
+            source_at = _parse_dt(row.get("observed_at"))
+            source_causal = (
+                reaction_at is not None and source_at is not None
+                and 0 <= (reaction_at - source_at).total_seconds() <= 600
+            )
+            try:
+                value_ok = not isinstance(value, bool) and math.isfinite(float(value))
+            except (TypeError, ValueError):
+                value_ok = False
+            if (str(row.get("status") or "") != "AVAILABLE"
+                    or not value_ok or not row.get("source")
+                    or not source_causal):
+                reaction_missing.append("M3_" + instrument.upper() + "_MISSING")
+        for value, label in (
+            (spot.get("volume_1h_quote"), "M3_BTC_SPOT_VOLUME_MISSING"),
+            (spot.get("taker_buy_ratio_1h"), "M3_BTC_SPOT_TAKER_MISSING"),
+            (_mapping(futures.get("open_interest")).get("current_value"), "M3_BTC_OI_MISSING"),
+            (futures.get("funding_rate_pct"), "M3_BTC_FUNDING_MISSING"),
+            (futures.get("taker_buy_sell_ratio"), "M3_BTC_FUTURES_TAKER_MISSING"),
+        ):
+            try:
+                good = not isinstance(value, bool) and math.isfinite(float(value))
+            except (TypeError, ValueError):
+                good = False
+            if not good:
+                reaction_missing.append(label)
+    reaction_source_status = (
+        "NO_SNAPSHOT" if not reaction else
+        "PARTIAL" if reaction_missing else "COMPLETE"
+    )
     reforecast = evaluate_reforecast_requirement(
         event,
         reaction,
@@ -357,6 +425,9 @@ def build_current_macro_context(
         "sop_version": base.get("sop_version"),
         "event_state_id": event.get("event_state_id") if event else None,
         "reaction_snapshot_id": reaction.get("reaction_snapshot_id") if reaction else None,
+        "reaction_source_status": reaction_source_status,
+        "reaction_source_complete": reaction_source_status == "COMPLETE",
+        "reaction_missing_sources": reaction_missing,
         "weekly_regime": revision.get("weekly_regime", base.get("weekly_regime")),
         "macro_cluster_state": revision.get("macro_cluster_state", base.get("macro_cluster_state")),
         "macro_consistency": revision.get("macro_consistency", base.get("macro_consistency")),
@@ -495,6 +566,16 @@ def build_current_macro_context_from_state_root(
             if revision:
                 revision["activated_at"] = revision_pointer.get("activated_at")
                 break
+    overlay = None
+    if (root / "macro_calendar_overlay_active.json").exists():
+        if not baseline or not revision:
+            return _unavailable(point, "ACTIVE_CALENDAR_OVERLAY_MISSING_BASELINE_OR_REVISION")
+        try:
+            overlay = load_active_overlay(
+                root, baseline=baseline, revision=revision, as_of=point,
+            )
+        except Exception as exc:
+            return _unavailable(point, f"ACTIVE_CALENDAR_OVERLAY_INVALID:{type(exc).__name__}")
     events = _collect_state_rows(root, "events")
     reactions = _collect_state_rows(root, "reaction_snapshots")
     return build_current_macro_context(
@@ -503,6 +584,7 @@ def build_current_macro_context_from_state_root(
         event_states=events,
         reaction_snapshots=reactions,
         active_revision=revision,
+        active_calendar_overlay=overlay,
     )
 
 
@@ -521,6 +603,9 @@ def macro_context_ref(context: Mapping[str, Any], *, observed_at: Any) -> dict[s
         "active_revision_id": context.get("active_revision_id"),
         "event_state_id": context.get("event_state_id"),
         "reaction_snapshot_id": context.get("reaction_snapshot_id"),
+        "reaction_source_status": context.get("reaction_source_status", "NO_SNAPSHOT"),
+        "reaction_source_complete": bool(context.get("reaction_source_complete")),
+        "reaction_missing_sources": list(context.get("reaction_missing_sources") or []),
         "source_complete": bool(context.get("source_complete")),
         "degraded_sources": list(context.get("degraded_sources") or []),
         "decision_authority": DECISION_AUTHORITY,

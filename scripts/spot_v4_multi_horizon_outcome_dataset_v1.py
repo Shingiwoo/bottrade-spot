@@ -54,6 +54,11 @@ HORIZONS: tuple[tuple[str, int], ...] = (
 THRESHOLDS_PCT: tuple[int, ...] = (4, 10, 20, 30, 50, 80, 100, 150, 300, 500)
 LANES = {"FAST", "MEDIUM", "SWING"}
 BAR_INTERVAL_MS = 60_000
+# Bounded, research-only healing of verified internal 1m cache holes. The shared
+# per-provider budget limits extra Binance Kline requests across all symbols in
+# one A2 incremental-refresh cycle.
+MAX_INTERIOR_GAP_REQUESTS_PER_PROVIDER = 8
+MAX_INTERIOR_GAP_BARS_PER_REQUEST = 1000
 
 MUTATION_CONTRACT = {
     "decision_authority": "NONE",
@@ -498,8 +503,10 @@ def cached_binance_1m_provider(
     """
     cache_root.mkdir(parents=True, exist_ok=True)
     effective_fetcher = fetcher or fetch_binance_1m
+    interior_gap_requests = 0
 
     def provider(symbol: str, start: datetime, end: datetime) -> list[dict[str, Any]]:
+        nonlocal interior_gap_requests
         if end <= start:
             return []
         cache_path = cache_root / f"{symbol.upper()}.jsonl"
@@ -551,6 +558,44 @@ def cached_binance_1m_provider(
                     )
                     cached = [*cached, *fetched]
                     fetched_any = fetched_any or bool(fetched)
+
+        # A warm cache may contain an interior hole even when both tails are
+        # current. Heal at most one missing span per symbol, with a shared,
+        # bounded request budget for the entire provider lifetime. Any absent
+        # candles remain absent and fail the existing completeness gate.
+        if cached and interior_gap_requests < MAX_INTERIOR_GAP_REQUESTS_PER_PROVIDER:
+            # Sort in place; avoid a second full cache list near the 512MiB cap.
+            cached.sort(key=lambda row: int(row["open_ms"]))
+            for idx in range(1, len(cached)):
+                left, right = cached[idx - 1], cached[idx]
+                gap_start_ms = max(start_ms, int(left["open_ms"]) + BAR_INTERVAL_MS)
+                gap_stop_ms = min(
+                    end_ms,
+                    int(right["open_ms"]),
+                    gap_start_ms + MAX_INTERIOR_GAP_BARS_PER_REQUEST * BAR_INTERVAL_MS,
+                )
+                if gap_stop_ms <= gap_start_ms:
+                    continue
+                interior_gap_requests += 1
+                fetched_gap = effective_fetcher(
+                    symbol,
+                    datetime.fromtimestamp(gap_start_ms / 1000.0, tz=UTC),
+                    datetime.fromtimestamp(gap_stop_ms / 1000.0, tz=UTC),
+                    api_base=api_base,
+                    timeout=timeout,
+                    sleep_seconds=sleep_seconds,
+                )
+                # Never fabricate candles or accept returned bars outside the
+                # requested closed-minute window.
+                valid_gap = [
+                    dict(row) for row in fetched_gap
+                    if gap_start_ms <= int(row["open_ms"]) < gap_stop_ms
+                    and int(row["close_ms"]) < gap_stop_ms
+                ]
+                if valid_gap:
+                    cached.extend(valid_gap)
+                    fetched_any = True
+                break
 
         if fetched_any:
             _write_bar_cache(cache_path, cached)

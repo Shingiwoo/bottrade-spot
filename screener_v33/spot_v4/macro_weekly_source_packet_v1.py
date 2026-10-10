@@ -578,6 +578,31 @@ def _normalize_cross_market(
             errors=errors,
             required=family in {"us2y", "us10y", "dxy"},
         )
+        # Known historical dollar indexes/futures ETFs are not ICE DXY.
+        # A provider record with a value and a retrieval time alone
+        # cannot upgrade a WRONG instrument to official DXY evidence.
+        if family=="dxy" and record.get("status") not in (
+                "UNAVAILABLE","REQUIRES_EXTERNAL_VERIFICATION","WAIT_OFFICIAL"):
+            identity=" ".join(str(x or "") for x in (
+                record.get("source_id"),record.get("reference"),
+                (record.get("data") or {}).get("instrument") if isinstance(record.get("data"),Mapping) else None,
+                (record.get("data") or {}).get("series_id") if isinstance(record.get("data"),Mapping) else None,
+            )).upper()
+            invalid_proxies=("DTWEXBGS","DTWEXAFEGS","TWEXB","BROAD_TRADE_WEIGHTED",
+                             "TRADE_WEIGHTED_US_DOLLAR","DOLLAR_ETF_UUP","FRED:DXY_PROXY")
+            if any(proxy in identity for proxy in invalid_proxies):
+                record["status"]="UNAVAILABLE"
+                record["freshness"]="UNAVAILABLE"
+                record["data"]=None
+                record["error"]="KNOWN_NON_ICE_DXY_INSTRUMENT"
+        if family in {"us2y","us10y"} and record.get("status")=="COMPLETE":
+            data=record.get("data")
+            if isinstance(data,Mapping) and (
+                    data.get("frequency")=="DAILY" or data.get("intraday_eligible") is False):
+                # DAILY yields stay context, never original intraday ticks.
+                record["status"]="PARTIAL"
+                record["delayed"]=True
+                record["data"]={**data,"intraday_eligible":False}
         out[family] = record
         row = _manifest_row(record)
         if row:
@@ -653,9 +678,11 @@ def build_weekly_source_packet(
     week_id: str,
     generated_at: str | datetime,
     btc_sop_packet: Mapping[str, Any] | None = None,
+    btc_source_quality: Mapping[str, Any] | None = None,
     calendar_events: Sequence[Mapping[str, Any]] | None = None,
     historical_macro_series: Mapping[str, Mapping[str, Any]] | None = None,
     cross_market: Mapping[str, Mapping[str, Any]] | None = None,
+    treasury_fred_daily_crosscheck: Mapping[str,Any] | None = None,
     liquidity_context: Mapping[str, Any] | None = None,
     institutional_context: Mapping[str, Any] | None = None,
     pre_pricing_state: Mapping[str, Any] | None = None,
@@ -689,9 +716,64 @@ def build_weekly_source_packet(
     btc, btc_manifest = _extract_btc(
         btc_sop_packet, cutoff=cutoff, policy=policy, errors=errors
     )
+    if btc_source_quality is not None:
+        from .macro_m9b_btc_quality_v1 import (
+            SCHEMA as BTC_QUALITY_SCHEMA, assess_m9b_btc_sop_quality,
+        )
+        expected_quality=assess_m9b_btc_sop_quality(btc_sop_packet,as_of=cutoff)
+        if (dict(btc_source_quality)!=expected_quality
+                or btc_source_quality.get("schema")!=BTC_QUALITY_SCHEMA
+                or btc_source_quality.get("source_packet_sha256")!=(
+                    (btc.get("source_packet_sha256") if btc_sop_packet else None)
+                )
+                or btc_source_quality.get("authority",{}).get("decision_authority")!="NONE"):
+            raise MacroWeeklySourceValidationError(("btc_source_quality:SCHEMA_OR_SOURCE_HASH_INVALID",))
+        quality_sections=btc_source_quality.get("section_status") or {}
+        if set(quality_sections)!={"btc_current_state","btc_technical_geometry","btc_spot_futures_flow"}:
+            raise MacroWeeklySourceValidationError(("btc_source_quality:SECTION_SET_INVALID",))
+        if any(value not in {"COMPLETE","PARTIAL","UNAVAILABLE"} for value in quality_sections.values()):
+            raise MacroWeeklySourceValidationError(("btc_source_quality:SECTION_STATUS_INVALID",))
+        if btc.get("status")!="COMPLETE" and "COMPLETE" in quality_sections.values():
+            raise MacroWeeklySourceValidationError(("btc_source_quality:CANNOT_UPGRADE_STALE_SOURCE",))
+        btc["quality_admission"]={
+            "schema":btc_source_quality["schema"],
+            "section_status":dict(quality_sections),
+            "source_packet_sha256":btc_source_quality.get("source_packet_sha256"),
+            "blockers":list(btc_source_quality.get("blockers") or []),
+            "forming_candle_timeframes":list(btc_source_quality.get("forming_candle_timeframes") or []),
+            "price_kind":btc_source_quality.get("btc_price_kind"),
+            "exchange_source_times":dict(btc_source_quality.get("exchange_source_times") or {}),
+            "closed_bar_evidence":dict(btc_source_quality.get("closed_bar_evidence") or {}),
+            "causal_swing_evidence":dict(btc_source_quality.get("causal_swing_evidence") or {}),
+            "closed_15m_flow_evidence":dict(btc_source_quality.get("closed_15m_flow_evidence") or {}),
+            "visible_spot_orderbook_evidence":dict(btc_source_quality.get("visible_spot_orderbook_evidence") or {}),
+            "participant_positioning_proxy_evidence":dict(btc_source_quality.get("participant_positioning_proxy_evidence") or {}),
+        }
+        btc["status"]=quality_sections["btc_current_state"]
+        if btc["status"]=="UNAVAILABLE":
+            # A rejected/tampered source cannot leak untrusted numeric
+            # measurements into the published packet body, even as PARTIAL.
+            btc["btc"]={"price":None,"return_1h_pct":None,
+                        "return_4h_pct":None,"return_24h_pct":None}
+            btc["spot"]={}
+            btc["futures"]={}
+            btc["technical"]={}
+            btc["freshness"]="UNAVAILABLE"
     cross, cross_manifest = _normalize_cross_market(
         cross_market, cutoff=cutoff, policy=policy, errors=errors
     )
+    if treasury_fred_daily_crosscheck is not None:
+        audit=dict(treasury_fred_daily_crosscheck)
+        if (audit.get("schema")!="SPOT_V4_M9B_TREASURY_FRED_DAILY_RATES_CROSSCHECK_V1"
+                or audit.get("source_origin_verified") is not False
+                or audit.get("intraday_eligible") is not False
+                or audit.get("m9b_core_cross_market_promotion") is not False
+                or audit.get("dxy_status")!="UNAVAILABLE"
+                or audit.get("decision_authority")!="NONE"):
+            raise MacroWeeklySourceValidationError(("treasury_fred_daily_crosscheck:NO_CROSS_MARKET_PROMOTION_ALLOWED",))
+        # Purely descriptive, offline source comparison. This never fills
+        # genuine DXY or intraday US2Y/US10Y quote fields or readiness.
+        cross["treasury_fred_daily_crosscheck"]=audit
     historical, historical_manifest = _normalize_historical(
         historical_macro_series, cutoff=cutoff, policy=policy, errors=errors
     )
@@ -773,7 +855,13 @@ def build_weekly_source_packet(
         gate_status = weekend_gate["status"]
     elif required_gap_reasons:
         gate_status = "PARTIAL_READY_FOR_REASONING"
-    elif calendar_status != "COMPLETE" or stale_families:
+    elif (calendar_status != "COMPLETE" or stale_families
+            or any(cross[key].get("status")!="COMPLETE"
+                   or cross[key].get("freshness")!="FRESH"
+                   for key in ("us2y","us10y","dxy"))):
+        # Presence of a value is not enough: DAILY historical rate data,
+        # known USD proxy indexes and stale quotes cannot grant the
+        # comprehensive weekly source packet its READY_FOR_REASONING gate.
         gate_status = "PARTIAL_READY_FOR_REASONING"
     else:
         gate_status = "READY_FOR_REASONING"
@@ -793,8 +881,14 @@ def build_weekly_source_packet(
         ) else "PARTIAL",
         "liquidity_context": normalized_context["liquidity_context"]["status"],
         "institutional_context": normalized_context["institutional_context"]["status"],
-        "btc_technical_geometry": btc.get("status", "UNAVAILABLE"),
-        "btc_spot_futures_flow": btc.get("status", "UNAVAILABLE"),
+        "btc_technical_geometry": (
+            btc["quality_admission"]["section_status"]["btc_technical_geometry"]
+            if btc_source_quality is not None else btc.get("status", "UNAVAILABLE")
+        ),
+        "btc_spot_futures_flow": (
+            btc["quality_admission"]["section_status"]["btc_spot_futures_flow"]
+            if btc_source_quality is not None else btc.get("status", "UNAVAILABLE")
+        ),
         "pre_pricing_state": normalized_context["pre_pricing_state"]["status"],
         "event_clusters": "COMPLETE" if normalized_event_clusters else "UNAVAILABLE",
     }
@@ -863,15 +957,44 @@ def build_weekly_source_packet(
             "items": [],
         }),
         "rates_dxy_transmission": cross,
-        "liquidity_context": normalized_context["liquidity_context"],
-        "institutional_context": normalized_context["institutional_context"],
+        "liquidity_context": {
+            **normalized_context["liquidity_context"],
+            # This is visibility of a *single* BTC spot L2 snapshot, not a
+            # complete BTC liquidity, liquidation or institutional map.
+            "btc_visible_spot_orderbook_evidence":(
+                btc.get("quality_admission",{}).get("visible_spot_orderbook_evidence")
+                if btc_source_quality is not None else None
+            ),
+        },
+        "institutional_context": {
+            **normalized_context["institutional_context"],
+            "btc_derivatives_participant_proxy_evidence":(
+                btc.get("quality_admission",{}).get("participant_positioning_proxy_evidence")
+                if btc_source_quality is not None else None
+            ),
+        },
         "btc_technical_geometry": {
-            "status": btc.get("status", "UNAVAILABLE"),
+            "status": section_status["btc_technical_geometry"],
             "source": "SOP_ANALYSIS_DATA_PACKET_V2",
+            # Previous SOP technical fields may include *forming* candles.
+            # Closed-bar geometry is independently sourced/validated and
+            # MUST NOT be silently promoted to an entry/BOS/CHoCH signal.
             "technical": btc.get("technical"),
+            "closed_bar_evidence": (
+                btc.get("quality_admission",{}).get("closed_bar_evidence")
+                if btc_source_quality is not None else None
+            ),
+            "causal_swing_evidence":(
+                btc.get("quality_admission",{}).get("causal_swing_evidence")
+                if btc_source_quality is not None else None
+            ),
         },
         "btc_spot_futures_flow": {
-            "status": btc.get("status", "UNAVAILABLE"),
+            "status": section_status["btc_spot_futures_flow"],
+            "closed_15m_flow_evidence":(
+                btc.get("quality_admission",{}).get("closed_15m_flow_evidence")
+                if btc_source_quality is not None else None
+            ),
             "source": "SOP_ANALYSIS_DATA_PACKET_V2",
             "spot": btc.get("spot"),
             "futures": btc.get("futures"),

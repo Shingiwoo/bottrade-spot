@@ -5,6 +5,13 @@ Version: **1.0.0**
 Date: **2026-10-02**
 Repository: `Shingiwoo/bottrade-spot`
 
+**Final architecture fixed as of 2026-10-09:**
+[FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md](FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md).
+Research and subsequent work must complete/optimize the **existing** components,
+not add new ones. The objective, metrics, evidence review gates and current
+canonical authorities are otherwise unchanged.
+
+
 ## 1. Purpose
 
 This document defines the **first objective the current system must achieve**.

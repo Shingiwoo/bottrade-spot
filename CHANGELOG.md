@@ -7,6 +7,146 @@
 - Found a counter mismatch: active FAST covered 7/10 with `active_decision_missing=0`; probe now fails closed on `covered != denominator`. A later 10/13 snapshot found three explicit `SONAR_DECISION_MISSING` symbols.
 - S8 deployment and natural request-consumption acceptance remain pending. No new root action, no source runtime mutation and no LIVE-order change.
 
+## 2026-10-09 — Custom Plan JSON V2: lane and movement-stage validation (manual advisory only)
+
+- Introduced backward-compatible V2 custom entry alert with FAST/Scalping, MEDIUM/Day Trading, SWING/Swing Trading and FRESH, CONTINUATION, SECOND_LEG stages; stage-specific modes and CHASE fail-closed.
+- Added lane-specific candle-close and microstructure-refinement validation, price-in-zone overlap checks, expiry and paper observation horizons; V1 alerts and execution authority unchanged.
+- Candidate Workspace preview/editor and Custom Signal Tracker carry V2 metadata; documented known limits: no historical sequence engine, no automatic momentum or missed-entry Telegram.
+- Regression evidence: 40/40 isolated assertions; separate formal targeted pytest and Git-first staging; CI unavailable owing to GitHub billing rather than executed test failure.
+- Rollback: restore prior presentation/current and custom_signal/current release symlinks. No canonical READY, execution, BE, live orders, Telegram routes or scheduler changes.
+
+## 2026-10-08 — Early-cycle Independent Leader Radar sidecar placement hotfix
+
+- Moved Independent Leader Radar V2 sidecar invocation before heavy Unified Sonar forward-tracker writes to keep research output within the upstream 15-second sidecar budget; no additional timer/API/READY/BE/order actions.
+- Preserved old canonical Sonar pipeline and fault isolation, added a source-order regression test and natural-cycle acceptance requirement.
+
+## 2026-10-08 — Independent Leader Radar V2: native Sonar cycle shadow with BTC time alignment
+
+- Integrated existing Market Movers leader radar as observational sidecar inside the existing Unified Sonar cycle: no new timer or Binance requests.
+- Added fail-closed same-clock BTC 1H matching using Unified Market Context and bounded prior BTC sample memory; no look-ahead or retroactive registration.
+- Added causal forward 15/60/180m outcome tracking, missing/late data censoring, duplicate capture deduplication, and six-hour episode expiry; no automatic READY, paper, BE or order mutation.
+- Added focused regression tests and deployment rollback handoff; no incremental conversion/uplift claim before forward validation.
+
+## 2026-10-08 — OGN independent-leader radar shadow forensic (research only)
+
+- Audited OGN missed leader versus ERA and NOM under weak BTC. Distinguished historical Capital Rotation D1 latest_close from live Market Movers price and Sonar old Pure BS anchor.
+- Added independent-leader watch research classifier on current Market Movers price/time, early versus second-leg versus extended and gap diagnostics; BTC unverified stays explicit.
+- Manual one-shot CLI only, no cron, no live/paper/BE/order changes, no canonical READY modification.
+- Added causal synthetic fixtures, stale-data and no-chase regression; wrote forensic evidence and required forward validation before promotion.
+
+## 2026-10-08 — A2 post-apply runtime evidence (documentation only)
+
+- Owner-applied A2 cgroup MemoryMax 512MiB and MemoryHigh 448MiB, guarded restart 5min/2 starts per hour; verified effective systemd unit and timer active. No successful cycle under new limit yet (next 18:18 WIB).
+- Verified 2,296 intact A2 dataset rows, raw-file hash matches manifest and summary. Current BS feed has 2,343 A2-eligible signals, **47 not yet in A2**. No DQ1B producer execution and no LIVE/READY/PAPER/Telegram/BE changes.
+- See `docs/plans/SPOT_V4_A2_POST_APPLY_DATA_FRESHNESS_20261008.md`.
+
+## 2026-10-08 — Focused Position detail Custom Signal button and explicit post-monitor linking (presentation only)
+
+- Expose Hubungkan Custom Signal directly in an unlinked ACTIVE_MANUAL_POSITION detail modal; no link action on BTC WATCH_ONLY or already linked positions.
+- Retain existing explicit operator confirmation of prior manual BUY and backend audit sidecar; Add Position now explains link after Start Monitoring.
+- Bump JS asset query version to force current browser UI. No Custom Plan JSON/schema change, signal decision, position registry mutation, execution order or BE activation.
+- Add root-only exact-SHA presentation V2 preflight/deploy/rollback helper targeting the audited current web release; isolated UI regression and governance checks required before root action.
+
+## 2026-10-08 — DQ1B background root-Git auth + A2 incremental service OOM
+
+- Root-owned transient DQ1B service `spot-dq1b-btcusdt-once-20261008` failed at exit 128 due to missing HTTPS GitHub credential; no archive writes. New owner script clones the already-fetched local Git mirror with exact SHA/ancestry verification instead of needing remote root credentials.
+- A2 incremental refresh was OOM-killed at its own 256MiB `MemoryMax` while VPS RAM remained available. New root-ACK operator script creates the A2-only drop-in (`MemoryHigh=448M`, `MemoryMax=512M`) and guarded automatic OOM recovery (`Restart=on-failure`, 300s delay, at most 2 starts per 3600s, `RestartPreventExitStatus=2` for non-retriable data errors). No immediate service restart.
+- No D1 backfill or A2 runtime mutation by this Git PR. Exact owner-root apply is separately required. See `docs/plans/SPOT_V4_DQ1B_BG_GIT_AUTH_AND_A2_OOM_20261008.md`.
+
+## 2026-10-08 — Custom Signal → Focused Positions manual lineage + BTC post-alert review (source only)
+
+- Added an immutable, idempotent user-confirmed link from a triggered Custom Plan to an **already existing** ACTIVE_MANUAL_POSITION. BTCUSDT WATCH_ONLY cannot be linked as a holder or emit BE order/TP/SL authority.
+- Added the fail-closed current BTC WATCH_ONLY and historical macro-at-trigger review, including a pre-BUY advisory endpoint and browser action. Historical macro risk is retained but does not permanently veto a fresh recovery; coin RS/flow/OI/structure/room remain manual revalidation requirements.
+- Corrected UI labelling of simulated tracker Fill to avoid confusing it with actual Binance fills; preserved user-entered actual entry price and all Focused registry records. No automatic position creation.
+- Added exact-Git-SHA root operator presentation-only release helper with source-drift protection, health checks and rollback. PR must be merged before deployment; root commands are explicitly operator-owned.
+- Scoped VPS regression 83/83 PASS; Python/JS/Bash syntax and isolated canonical web-source import PASS. Canonical Governance local PASS; Documentation Sync local check being re-run after this changelog entry.
+- **NO runtime deploy, live-order mutation, canonical READY/PAPER mutation, scheduler restart, BE activation or real Binance execution.** See `docs/SPOT_V4_CUSTOM_FOCUSED_MANUAL_HANDOFF_V1.md` and `docs/SPOT_V4_CUSTOM_FOCUSED_MANUAL_LINK_V1_DEPLOY_HANDOFF_2026-10-08.md`.
+
+## 2026-10-08 — DQ1B bounded read-only wait for simultaneous guarded window
+
+- Extend existing exact-SHA one-off root operator script with opt-in `--wait-until-safe`, at most 600s of 15-second read-only preflight retries; never auto-launch without both explicit owner write ACKs.
+- Retries only transient load, CPU/IO PSI and protected Unified BS timer conditions. Fails closed immediately for bad archive plan, storage and expired UTC date; retains original 60s low-priority single-symbol producer cap and all resource thresholds.
+- **44/44** targeted regressions PASS. No producer or archive writes, scheduler edits, LIVE/READY/PAPER/Telegram/BE changes or E4/E5B cutover.
+- Runbook: `docs/plans/SPOT_V4_DQ1B_BOUNDED_WAIT_UNTIL_SAFE_20261008.md`.
+
+## 2026-10-08 — DQ1B explicit one-day load1-only recovery exception
+
+- Operator requested a temporary exception to absolute load1<=1.5 after repeated stalls despite VPS RAM/storage/CPU headroom.
+- Added owner-root-only, one-symbol, UTC-2026-10-08-only DQ1B exception with two explicit acknowledgements; capacity/PSI/disk/inodes and protected Unified BS timer remain fail-closed at preview and immediately before producer.
+- Original default load1 threshold **remains 1.5**. No cron restart, no LIVE/READY/PAPER/Telegram/BE mutation.
+- Temporary path adds D1 public archive-only `--no-rest-tail`, one-worker, max 60 seconds, nice/ionice and isolated control receipts; timed-out partial research writes are possible and require audit before reattempt.
+- Source/tests only in PR; no actual archive write or deployment. See `docs/plans/SPOT_V4_DQ1B_TEMPORARY_LOAD_EXCEPTION_ONEOFF_20261008.md`.
+
+## 2026-10-08 — DQ1B storage-first capacity profile shadow
+
+- Add read-only disk/inode/readonly, memory, I/O PSI, CPU PSI/interval busy and vCPU-normalized load comparison to old load1<=1.5 policy; shadow profile has no execution authority.
+- VPS evidence: ext4 root/data 387GiB, 200GiB free, ~6% inodes used, Capital Rotation footprint ~246MiB, low disk I/O pressure. Legacy load blocked at a sample where nonauthoritative experimental profile passed.
+- 30/30 targeted tests PASS; no canonical threshold, archive, runtime, scheduler or trading change. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_STORAGE_FIRST_CAPACITY_SHADOW_20261008.md`.
+
+## 2026-10-08 — DQ1B guarded one-symbol 60-second operator microbatch (source-only)
+
+- Alternative to the 10-minute four-symbol D1 batch after H14 30/31 high-load samples. Explicit root owner only; single allowed symbol; original exact #996 source, one worker, original load1<=1.5/memory/disk guards and unchanged BTC/ETH/ONE/LSK cutoff.
+- Requires idle healthy Unified BS service and conservative 5-minute nominal timer slice; hard 60s process timeout, nice 19 and ionice idle. No scheduled execution, no retries; partial research writes on timeout remain a documented caveat.
+- Canonical global control hash protection and per-symbol D1 verification retained. Actual archive recovery **NOT RUN**, E4/E5B and LIVE/READY/PAPER/Telegram/BE unchanged.
+- See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_ONE_SYMBOL_MICROBATCH_20261008.md`.
+
+## 2026-10-08 — DQ1B observed-span proof for quiet-window review
+
+- Repair observer completeness logic: verify real UTC sample span, expected count and cadence gaps, not just requested 900s duration.
+- Fail closed on incomplete/invalid timestamps; even valid observation is review-only, not permission to recover D1.
+- Targeted tests 42/42 PASS; no runtime deploy, archive write, service or strategy change.
+- See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_QUIET_WINDOW_SPAN_INTEGRITY_20261008.md`.
+
+## 2026-10-08 — Capital Rotation DQ1B quiet-window cycle evidence (read-only)
+
+- Added bounded 15-minute operator probe for host load, CPU PSI and Unified BS timer/service cycles; progress to stderr and machine-readable JSON to stdout.
+- 3-second SentinelX functional check observed four load-gate failures and accessible systemd timer metadata; **15-minute evidence not yet gathered**.
+- Does not relax load1 <=1.5, authorize archive writes or change protected runtime. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_QUIET_WINDOW_EVIDENCE_20261008.md`.
+
+## 2026-10-08 — Capital Rotation V2 DQ1B capacity audit (read-only)
+
+- Added repeatable stdlib-only host CPU PSI, CPU delta and cgroup pressure evidence probe. Does not authorize the D1 producer.
+- Evidence: CPU contention can coexist with idle capacity; load1 fluctuates around the current 1.5 gate. **No resource threshold change.**
+- 7 new +16 existing DQ1B targeted unit tests PASS in isolated checkout; full regression not run.
+- No archive writes, deployment, READY/PAPER/Telegram/BE/LIVE or scheduler change. Details in `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_CAPACITY_AUDIT_20261008.md`.
+
+## 2026-10-08 — Capital Rotation DQ1B preview status hardening
+
+- Replace inline preview resource AssertionError with deterministic `FINAL_STATUS=WAIT_RESOURCE`, safe `REASON`, `ARCHIVE_WRITES=NO` and `ACTION=RETRY_PREFLIGHT`; nonzero exit still blocks producer.
+- Resource thresholds, preflight constraints, exact-SHA pin, LIVE/READY/PAPER/Telegram/BE and archive content unchanged.
+- 30/30 targeted tests PASS in isolated SentinelX checkout; no deploy or real producer run.
+- Details: `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_OPERATOR_ROOT_RUNBOOK_20261008.md`.
+
+## 2026-10-08 — Capital Rotation V2 DQ1B operator-controlled root recovery runbook
+
+- Adds owner-only, exact-SHA pinned research D1 recovery runbook and tests; preview is the default.
+- Only an explicitly approved operator root action may update BTCUSDT, ETHUSDT, ONEUSDT and LSKUSDT D1, with 10-minute cap, runtime resource recheck, isolated batch receipts and post-run bar verification.
+- Source and runtime trading contracts unchanged. No archive write, deploy, service change or Binance producer call performed during PR preparation.
+- See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_OPERATOR_ROOT_RUNBOOK_20261008.md`.
+
+## 2026-10-08 — Capital Rotation DQ1B receipt isolation (source only)
+
+- Protect 604-symbol global producer control/universe.json from replacement during a 4-symbol bounded D1 recovery.
+- Route batch `--state-root` to deterministic isolated `control/dq1b_batches/` path; existing resource guards and archive scope unchanged.
+- Synthetic targeted 22/22 PASS; no archive write or production runtime cutover. See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_ISOLATED_BATCH_RECEIPT_20261008.md`.
+
+## 2026-10-08 — Capital Rotation V2 DQ1B bounded daily archive preflight (research only)
+
+- Reconciled DQ1A operator evidence: 409/466 stale, 57/466 missing;
+  the majority of archive D1 bars ended October 5 UTC.
+- Added source-only preview-first D1 recovery guard, <=10 symbols, matched
+  existing cutoff, 8 daily bars, <=4 missing days, no automatic scheduler.
+- No producer run, archive writes, E4/E5B cutover or trading mutations.
+- Details: `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_BOUNDED_D1_RESUME_20261008.md`.
+
+## 2026-10-08 — Capital Rotation V2 E5B small-N observability (research only)
+
+- SectorMap 1.5.0 / Shadow 1.8.0: add five diagnostic small-N fields,
+  forwarded to Shadow and UI. Existing score/state/downstream unchanged.
+- Same-input E5B parity PASS, isolated targeted and relevant 41 tests PASS.
+- No runtime/READY/PAPER/Telegram/BE/LIVE cutover; next DQ1A read-only.
+- Reference: docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_E5B_SMALL_N_OBSERVABILITY_20261008.md.
+
 ## 2026-10-08 — Capital Rotation V2 E4 alt-universe excess and breadth velocity
 
 - Sector Map 1.3.0 -> 1.4.0; Shadow 1.6.0 -> 1.7.0.

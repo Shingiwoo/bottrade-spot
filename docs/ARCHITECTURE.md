@@ -29,7 +29,55 @@ Status: **CURRENT ARCHITECTURE MAP — NON-DUPLICATING**
 
 Normative sector semantics are defined only in `docs/canonical/`. This file shows topology and active-vs-research separation; it does not redefine trading rules.
 
-## Current topology
+## Final Unified BS architecture — FROZEN (2026-10-09)
+
+**This is the normative target topology, not a claim of completed runtime integration.** The permitted components and no-new-component/no-parallel-owner rule are frozen in [Final Unified BS Architecture Freeze V1](canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md). Current owner/promotion status is defined by [Sector Registry](canonical/SECTOR_REGISTRY.md) and exact deployed runtime receipts.
+
+~~~text
+EXISTING MARKET EVIDENCE / INTELLIGENCE / SHARED HISTORY
+                         |
+                         v
+UNIFIED DISCOVERY (Pure BS / Fresh Rotation / FAST Strength;
+existing Sonar, mover, external and rotation evidence)
+                         |
+                         v
+PERSISTENT UNIFIED OPPORTUNITY + IDENTITY / SOURCE PROVENANCE
+                         |
+                         v
+MARKET CONTEXT / WINDOW / RANKING
+                         |
+                         v
+LANE -> STRATEGY -> MOVEMENT PROFILE
+                         |
+                         v
+STRUCTURE / SETUP / GENERATION / REQUALIFICATION
+                         |
+                         v
+ENTRY PLANNER / REMAINING MOVE / REALISTIC CAPTURE
+                         |
+                         v
+FINAL QUALIFICATION / TARGET / EXIT
+                         |
+                         v
+ONE CANONICAL READY OWNER -> IMMUTABLE BS PLAN
+                         |
+                 +-------+-------+
+                 v               v
+          SIGNAL DEV PAPER    BE HANDOFF
+          / TELEGRAM / UI     (separate authorization)
+                 |               |
+                 +-------+-------+
+                         v
+EXISTING OBSERVATION / RESEARCH / PERFORMANCE OUTCOME
+                         |
+                         v
+       REVIEW -> REPAIR / PROMOTE / KEEP / RETIRE
+              (same existing sectors)
+~~~
+
+**Freeze rule:** future repairs may complete, integrate, consolidate or optimize existing components only. No new logical subsystem, independent screener, permanent shadow, READY/PAPER owner, scheduler or competing executor. Existing research is evidence, not a new decision engine. Strategy/Profile and experimental exit/expected-move policies are NOT promoted by this documentation.
+
+## Historical pre-Phase9C topology (preserved for audit; superseded as current map)
 
 ```text
                          BINANCE SPOT PUBLIC DATA

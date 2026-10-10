@@ -3055,3 +3055,33 @@ Frozen: 390 eligible alt symbols, 70 valid 1H/4H observations
 Sector excess valid 17/20 at 1H/4H; 18/20 at 24H; 0 at 7D.
 Breadth velocity valid for 17/20 sectors.
 Sector-strength/state/downstream parity with E3 remains true.
+
+### E5B — Small-N observability, no score calibration (8 October 2026)
+
+E5A PR #989 froze the legacy double-coverage penalty: breadth contribution
+is proportional to c^2 while other components use c, c=min(observed_n/8,1).
+E5B (SectorMap 1.5.0 / Shadow 1.8.0) adds sample size/coverage,
+confidence tier, shrinkage reference, and normalization mode diagnostics
+to sector records and Shadow/UI. No scoring/ranking/sector-state modification.
+Frozen same-input evidence 41 targeted+existing tests PASS; full suite
+NOT RUN; runtime E4/E5B not cutover. Next DQ1A producer freshness audit.
+See docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_E5B_SMALL_N_OBSERVABILITY_20261008.md.
+
+
+### DQ1B (2026-10-08) — Guarded D1 archive resume preflight (source only)
+
+Operator DQ1A proof at 2026-10-08T04:32:37Z: 466 scanned archive symbols,
+409 STALE_REJECTED, 57 MISSING; 406 latest cutoffs at 2026-10-05
+23:59:59.999 UTC, 3 older anomalies at 2026-09-03 02:59:59.999 UTC.
+Prior producer universe.json archive_end=2026-10-05, 604 symbols.
+No matching root-cron or timer hint; precise scheduler provenance remains
+unverified. 466/604/390 cohorts are different and must not be conflated.
+
+New DQ1B source-only operator preflight:
+`scripts/spot_v4_capital_rotation_dq1b_bounded_resume_v1.py`.
+Preview-only default. Explicit <=10 symbols, confirmed existing cutoff date,
+8 closed contiguous D1 bars, <=4 missing fully closed days, no mixed cutoff,
+and post-run D1 verification on future explicitly authorized execution.
+Reuses existing archive producer (1D/one worker), not new collector or timer.
+No production recovery or cutover performed in DQ1B source PR. See
+`docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_BOUNDED_D1_RESUME_20261008.md`.

@@ -1,5 +1,80 @@
 # BOTTRADE-SPOT
 
+# 🚨🚨🚨 GLOBAL WARNING — STOP DEVELOPMENT ABADI / NO SCOPE CREEP 🚨🚨🚨
+
+> [!CAUTION]
+> **BERLAKU UNTUK SEMUA PR, SEMUA BRANCH, SEMUA SEKTOR, SEMUA DEVELOPER/AI, DAN SEMUA SESI.**
+>
+> **TUJUAN PERBAIKAN HARUS SELESAI. DILARANG MEMPERLUAS PEKERJAAN TANPA BATAS.**
+>
+> **JANGAN UBAH BUG FIX MENJADI REFACTOR BESAR, PROYEK KEAMANAN BARU, RESEARCH ABADI, ATAU RANGKAIAN PR TAMBAHAN YANG TIDAK DIPERLUKAN UNTUK TUJUAN AWAL.**
+>
+> **BANYAK TES PASS, DOKUMEN, AUDIT, PR MERGED, ATAU SHADOW TIDAK SAMA DENGAN PERBAIKAN SELESAI.**
+
+**THIS IS A REPOSITORY-WIDE WORK RULE, NOT A SINGLE-PR EXCEPTION.** Every PR must follow the existing [Primary System Objective](docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md), [Change Control](docs/canonical/CHANGE_CONTROL.md), and the requirements below. Canonical trading authority/safety is not weakened by this rule.
+
+### 🔒 GOAL LOCK — WAJIB SEBELUM MENULIS KODE ATAU MEMBUAT PLAN
+
+Every PR MUST state, in its description/checkpoint, **ONE bounded objective**:
+
+1. **MASALAH NYATA:** what is broken, with reproducible evidence and affected component.
+2. **HASIL AKHIR YANG DIMINTA:** what must work for the user/operator at the end, using the existing canonical flow.
+3. **ALLOWED SCOPE:** the minimum files/owners/contracts that must change to achieve that result.
+4. **EXPLICIT NON-GOALS:** features, new strategy, refactors, security architecture, observability, side quests and extra services not essential to this fix.
+5. **DEFINITION OF DONE:** exact tests plus a verifiable outcome. For a runtime change: reviewed Git SHA -> safe deploy -> runtime parity -> natural/controlled acceptance evidence; for docs/research-only work: the explicitly requested deliverable and declared review boundary.
+6. **ROLLBACK AND SAFETY:** preserve PAPER/LIVE/order authority, existing quality gates, and a workable rollback.
+
+**If a task cannot be connected directly to that objective and Definition of Done, DO NOT ADD IT TO THIS PR.**
+
+### ⛔ STOP SCOPE CREEP — NO MORE ENDLESS PLANNING
+
+- **NO** adding new features, architecture projects, strategy tuning, research lanes, dashboards, security programs, or PR chains while a scoped fix remains unfinished.
+- **NO** automatic expansion after a test PASSES. Close its gate. Do not invent the next unrequested gate.
+- **NO** treating one research fixture, a speculative risk, or a newly imagined improvement as a deployment blocker without showing an **actual affected code/execution path, credible failure mode, and why the existing isolation/rollback cannot contain it**.
+- **NO** rewriting already completed unrelated systems or re-running closed tests without new contradicting evidence.
+- **NO** massive documentation/fixture accumulation in place of delivering the working change.
+- **NO** relaxing valid entry/RS/flow/anti-chase/invalidation/PAPER/LIVE safety gates just to force a PASS.
+- **NO** reusing a known unsafe cutover command; replace it only with a minimal reviewed safe path.
+
+When a NEW issue appears, classify it strictly:
+
+- **DIRECT BLOCKER (P0):** demonstrably prevents the scoped goal or creates material security/data/trading risk on the actual proposed path. **STOP that path, state the evidence and one smallest corrective action.** Prefer a safe bypass/isolation of optional dependencies over expanding the whole architecture.
+- **UNRELATED OR OPTIONAL:** record it as a separate future backlog item, not a new prerequisite; **do not implement it inside this PR**.
+- **UNCERTAIN:** investigate only enough to decide whether it actually blocks the proposed path. An unproven hypothesis is not automatically a P0 blocker.
+
+**Any scope change requires explicit user/operator approval with its impact on delivery. Do not silently convert the current PR into a different project.** A proven immediate safety risk must block unsafe execution, but it does **not** authorize unlimited unrelated development.
+
+### ⏱️ HARD SESSION LIMIT — MAKSIMAL 20 MENIT
+
+**ALL implementation/review/debug/deploy sessions are max 20 minutes wall-clock, including tests, Git changes, and checkpoint.** One goal per session.
+
+- Minutes 0–3: verify exact goal, current HEAD/runtime, and one blocker.
+- Minutes 3–14: implement/verify the smallest action that addresses that blocker.
+- Minutes 14–18: targeted regression / safety verification.
+- Minutes 18–20: checkpoint with DONE / NOT DONE / BLOCKER / Git SHA / runtime status / next smallest action. **STOP at minute 20.**
+- If a gate cannot complete in time: report **WAIT/FAIL/PARTIAL**, preserve safety and continue only in a clearly scoped next session. **Do not invent extra phases or promise a natural market event within 20 minutes.**
+
+### ✅ WHAT COUNTS AS FINISHED?
+
+For **runtime/behavior repairs**:
+
+    evidence of defect
+    -> minimum reviewed code fix
+    -> targeted regression + relevant cross-contract safety
+    -> exact Git SHA safe deployment and rollback
+    -> runtime source/hash parity
+    -> actual acceptance of the intended behavior
+    -> receipt, close
+
+If natural market conditions are needed and absent, report **WAIT_NATURAL_EVIDENCE** honestly; do not claim PASS, fabricate events, or start an unrelated architecture project while waiting.
+
+For **research-only / documentation-only PRs**, finish the requested artifact with explicit limits; do not pretend they deployed runtime logic.
+
+**FINAL STATUS MUST NAME REALITY:** DONE_DEPLOYED_AND_VERIFIED / DONE_DOCS_ONLY / DONE_RESEARCH_ONLY / WAIT_NATURAL_EVIDENCE / BLOCKED_WITH_ONE_PROVEN_CAUSE / NOT_DONE. **NO MORE DEVELOPMENT ABADI.**
+
+---
+
+
 Binance Spot decision engine / producer (**BS**).
 
 > **Current first objective:** make BS detect useful opportunities early enough,

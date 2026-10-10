@@ -13,7 +13,7 @@ import statistics
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SECTOR_MAP_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -688,6 +688,28 @@ def build_sector_map(
             "sector_coverage": work["sector_coverage"],
             "configured_member_count": work["configured_member_count"],
             "observed_member_count": work["observed_member_count"],
+            # E5B: purely descriptive sample quality; not a scoring input.
+            # Denominator is active configured members, not the fixed
+            # eight-member reference used by legacy scoring dampening.
+            "effective_observed_n": work["observed_member_count"],
+            "sample_coverage": (
+                work["observed_member_count"] / len(work["observed_members"])
+                if work["observed_members"] else None
+            ),
+            "small_n_confidence": (
+                "NO_SAMPLE" if work["observed_member_count"] == 0
+                else "LOW_N" if work["observed_member_count"] < 4
+                else "PARTIAL_N" if work["observed_member_count"] < MIN_FULL_SECTOR_MEMBERS
+                else "REFERENCE_MET"
+            ),
+            "shrinkage_reference": {
+                "reference_member_count": MIN_FULL_SECTOR_MEMBERS,
+                "existing_coverage_factor": work["sector_coverage"],
+                "breadth_component_exponent": 2,
+                "other_component_exponent": 1,
+                "additional_shrinkage_applied": False,
+            },
+            "normalization_mode": "E4_LEGACY_SCORE_UNCHANGED_E5B_OBSERVABILITY_ONLY",
             "breadth_10": work["breadth_10"],
             "breadth_20": work["breadth_20"],
             "breadth_30": work["breadth_30"],

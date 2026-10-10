@@ -144,7 +144,7 @@ def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring
     js = _js()
     css = _css()
 
-    assert "wof5v1" in html
+    assert "focused-link-detail-v1-20261008" in html
     assert "shadow_ui_state" in js
     assert "shadow_intelligence_summary" in js
     assert "SHADOW · WARMING UP" in js
@@ -194,8 +194,8 @@ def test_fpi7_root_adds_lazy_focused_detail_modal_without_execution_actions():
 
 def test_fpi7_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=wof5v1" in html
-    assert "/static/app.css?v=wof5v1" in html
+    assert "/static/app.js?v=focused-link-detail-v1-20261008" in html
+    assert "/static/app.css?v=focused-link-detail-v1-20261008" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():

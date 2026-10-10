@@ -13,7 +13,7 @@ from typing import Any, Mapping
 from .capital_rotation_scoring_v1 import build_scored_snapshot
 
 MODEL = "SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"
-SCHEMA_VERSION = "1.7.0"
+SCHEMA_VERSION = "1.8.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -130,6 +130,11 @@ def build_shadow_snapshot(
                 "sector_coverage": (
                     sector_idx.get(sector_id) or {}
                 ).get("sector_coverage"),
+                "small_n_confidence": (sector_idx.get(sector_id) or {}).get("small_n_confidence"),
+                "effective_observed_n": (sector_idx.get(sector_id) or {}).get("effective_observed_n"),
+                "sample_coverage": (sector_idx.get(sector_id) or {}).get("sample_coverage"),
+                "shrinkage_reference": (sector_idx.get(sector_id) or {}).get("shrinkage_reference"),
+                "normalization_mode": (sector_idx.get(sector_id) or {}).get("normalization_mode"),
             },
             "downstream": {
                 "fast_qualification_available": bool(qualification_row),
@@ -275,6 +280,11 @@ def project_ui_files(snapshot: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
                 "sector_state": row.get("sector_state"),
                 "sector_strength_score": row.get("sector_strength_score"),
                 "sector_coverage": row.get("sector_coverage"),
+                "small_n_confidence": row.get("small_n_confidence"),
+                "effective_observed_n": row.get("effective_observed_n"),
+                "sample_coverage": row.get("sample_coverage"),
+                "shrinkage_reference": row.get("shrinkage_reference"),
+                "normalization_mode": row.get("normalization_mode"),
                 "leaders": row.get("leaders") or [],
                 "followers_activating": row.get("followers_activating") or [],
             }

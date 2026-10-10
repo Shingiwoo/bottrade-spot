@@ -13,6 +13,16 @@ from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     build_weekly_source_packet,
     publish_weekly_source_packet,
 )
+from screener_v33.spot_v4.macro_fred_daily_cache_v1 import load_fred_m9b_historical_records
+from screener_v33.spot_v4.macro_fred_daily_momentum_v1 import summarize_fred_daily_history
+from screener_v33.spot_v4.macro_m9b_calendar_overlay_bridge_v1 import load_m9e_calendar_subset
+from screener_v33.spot_v4.macro_m9b_btc_quality_v1 import assess_m9b_btc_sop_quality
+from screener_v33.spot_v4.macro_m9b_bea_week_discovery_v1 import audit_bea_week
+from screener_v33.spot_v4.macro_m9b_census_fed_week_audit_v1 import audit_census_fed_week
+from screener_v33.spot_v4.macro_m9b_official_calendar_reconciliation_v1 import reconcile_official_week_discovery
+from screener_v33.spot_v4.macro_m9b_treasury_fred_daily_crosscheck_v1 import (
+    compare_treasury_with_fred, derive_fred_daily_2s10s_context, MAX_XML_BYTES,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STATE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1")
@@ -62,9 +72,23 @@ def main() -> int:
     btc = parser.add_mutually_exclusive_group()
     btc.add_argument("--btc-packet", type=Path)
     btc.add_argument("--collect-btc", action="store_true")
-    parser.add_argument("--calendar", type=Path)
-    parser.add_argument("--historical", type=Path)
+    parser.add_argument("--btc-quality-preview",action="store_true",
+                        help="One-time strict BTC quality preview; never publish or write")
+    calendar = parser.add_mutually_exclusive_group()
+    calendar.add_argument("--calendar", type=Path)
+    calendar.add_argument("--calendar-overlay-root", type=Path,
+        help="Read approved M9E official schedules (subset, preview only)")
+    historical = parser.add_mutually_exclusive_group()
+    historical.add_argument("--historical", type=Path)
+    historical.add_argument("--fred-cache-root", type=Path,
+        help="Read FRED historical cache for M9B evidence-only preview; never publish")
+    parser.add_argument("--bea-live-calendar-probe",action="store_true",
+        help="Optional one-shot BEA official schedule comparison; never write/approve")
+    parser.add_argument("--census-fed-live-calendar-probe",action="store_true",
+        help="Two official HTTPS reads (Census annual calendar + FOMC minutes date-only); read-only")
     parser.add_argument("--cross-market", type=Path)
+    parser.add_argument("--treasury-yield-xml",type=Path,
+        help="Off-line operator-supplied official Treasury daily Atom XML. Requires FRED cache. Never intraday.")
     parser.add_argument("--liquidity", type=Path)
     parser.add_argument("--institutional", type=Path)
     parser.add_argument("--pre-pricing", type=Path)
@@ -83,19 +107,116 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
+    # This opt-in FRED-to-M9B preview cannot publish or create packet files.
+    # Canonical M9B publication must be approved as a separate reviewed phase.
+    if args.census_fed_live_calendar_probe and args.calendar_overlay_root is None:
+        parser.error("CENSUS_FED_PROBE_REQUIRES_M9E_OVERLAY")
+    if args.bea_live_calendar_probe and args.calendar_overlay_root is None:
+        parser.error("BEA_PROBE_REQUIRES_M9E_OVERLAY")
+    if args.treasury_yield_xml is not None and args.fred_cache_root is None:
+        parser.error("TREASURY_DAILY_CROSSCHECK_REQUIRES_FRED_CACHE")
+    if (args.fred_cache_root is not None or args.calendar_overlay_root is not None or args.btc_quality_preview or args.treasury_yield_xml is not None or args.bea_live_calendar_probe or args.census_fed_live_calendar_probe) and (args.publish or args.output is not None):
+        parser.error("MACRO_EVIDENCE_PREVIEW_IS_READ_ONLY_NO_PUBLISH_OR_OUTPUT")
+
     if args.collect_btc:
         btc_packet = _collect_btc_packet()
     else:
         btc_packet = _read(args.btc_packet, None)
 
     generated = args.generated_at or datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    fred_audit = None
+    if args.fred_cache_root is not None:
+        fred_audit = load_fred_m9b_historical_records(
+            root=args.fred_cache_root,
+            as_of=datetime.fromisoformat(str(generated).replace("Z", "+00:00")),
+        )
+        if fred_audit["status"] != "M9B_HISTORICAL_RECORDS_AVAILABLE":
+            # Fail closed: do not silently replace official series with empty
+            # historical input and misrepresent the macro source packet.
+            print(json.dumps({
+                "schema":"SPOT_V4_M9B_FRED_HISTORY_PREVIEW_V1",
+                "status":"WAIT_FRED_CACHE",
+                "reason":fred_audit.get("reason"),
+                "weekly_source_packet_published":False,
+                "canonical_macro_pointer_mutation":False,
+                "m9f_reaction_eligible":False,
+                "network_call_count":0,
+            },sort_keys=True))
+            return 2
+        historical_rows={}
+        for sid,row in fred_audit["historical_macro_series"].items():
+            item=dict(row)
+            item["data"]={
+                **dict(item["data"]),
+                "source_snapshot_sha256":fred_audit["source_snapshot_sha256"],
+                "source_cache_as_of_utc":fred_audit["source_as_of_utc"],
+                "historical_momentum":summarize_fred_daily_history(sid,item["data"]),
+            }
+            historical_rows[sid]=item
+    else:
+        historical_rows=_read(args.historical, {})
+    fred_daily_rate_curve=(
+        derive_fred_daily_2s10s_context(
+            historical_rows,snapshot_sha256=fred_audit["source_snapshot_sha256"],
+        ) if fred_audit else None
+    )
+    treasury_audit=None
+    if args.treasury_yield_xml is not None:
+        source=args.treasury_yield_xml
+        if source.is_symlink() or not source.is_file() or source.stat().st_size>MAX_XML_BYTES:
+            parser.error("TREASURY_XML_INVALID_INPUT_FILE")
+        treasury_audit=compare_treasury_with_fred(
+            source.read_bytes(),historical_rows,
+            as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+        )
+    calendar_audit = None
+    if args.calendar_overlay_root is not None:
+        calendar_audit = load_m9e_calendar_subset(
+            state_root=args.calendar_overlay_root,
+            week_id=args.week_id,
+            as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+        )
+        if calendar_audit["status"]!="M9B_VERIFIED_SCHEDULE_SUBSET":
+            print(json.dumps({
+                "schema":"SPOT_V4_M9B_SOURCE_EVIDENCE_PREVIEW_V1",
+                "status":"WAIT_CALENDAR_OVERLAY",
+                "reason":calendar_audit.get("reason"),
+                "weekly_source_packet_published":False,
+                "canonical_macro_pointer_mutation":False,
+                "network_call_count":0,
+            },sort_keys=True))
+            return 2
+        calendar_rows=calendar_audit["calendar_events"]
+    else:
+        calendar_rows=_read(args.calendar,[])
+    bea_audit=(audit_bea_week(week_id=args.week_id,
+        as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+        overlay_events=calendar_rows) if args.bea_live_calendar_probe else None)
+    census_fed_audit=(audit_census_fed_week(
+        week_id=args.week_id,
+        as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+        overlay_events=calendar_rows,
+    ) if args.census_fed_live_calendar_probe else None)
+    calendar_reconciliation=(
+        reconcile_official_week_discovery(
+            week_id=args.week_id,bea_audit=bea_audit,
+            census_fed_audit=census_fed_audit,
+        ) if (bea_audit is not None or census_fed_audit is not None) else None
+    )
+    btc_quality = None
+    if btc_packet is not None and (args.btc_quality_preview or args.fred_cache_root is not None or args.calendar_overlay_root is not None):
+        btc_quality=assess_m9b_btc_sop_quality(
+            btc_packet,as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+        )
     packet = build_weekly_source_packet(
         week_id=args.week_id,
         generated_at=generated,
         btc_sop_packet=btc_packet,
-        calendar_events=_read(args.calendar, []),
-        historical_macro_series=_read(args.historical, {}),
+        btc_source_quality=btc_quality,
+        calendar_events=calendar_rows,
+        historical_macro_series=historical_rows,
         cross_market=_read(args.cross_market, {}),
+        treasury_fred_daily_crosscheck=treasury_audit,
         liquidity_context=_read(args.liquidity, None),
         institutional_context=_read(args.institutional, None),
         pre_pricing_state=_read(args.pre_pricing, None),
@@ -106,6 +227,136 @@ def main() -> int:
         weekend_deadline_reached=args.weekend_deadline_reached,
         weekend_deadline_policy=args.weekend_deadline_policy,
     )
+    if fred_audit is not None or calendar_audit is not None or args.btc_quality_preview:
+        # Print only source identity, provenance and completeness. No price
+        # histories, secret, or hidden canonical file write.
+        print(json.dumps({
+            "schema":"SPOT_V4_M9B_SOURCE_EVIDENCE_PREVIEW_V1",
+            "status":(
+                "M9B_FRED_CALENDAR_BTC_PREVIEW_READY" if fred_audit and calendar_audit and btc_quality
+                else "M9B_FRED_CALENDAR_PREVIEW_READY" if fred_audit and calendar_audit
+                else "M9B_FRED_HISTORICAL_PREVIEW_READY" if fred_audit
+                else "M9B_CALENDAR_SUBSET_PREVIEW_READY" if calendar_audit
+                else "M9B_BTC_QUALITY_PREVIEW_READY"
+            ),
+            "btc_source_quality_status":btc_quality["status"] if btc_quality else None,
+            "btc_source_packet_sha256":btc_quality.get("source_packet_sha256") if btc_quality else None,
+            "btc_exchange_source_times":btc_quality.get("exchange_source_times") if btc_quality else None,
+            "btc_forming_timeframes":btc_quality.get("forming_candle_timeframes") if btc_quality else None,
+            "btc_closed_bar_evidence_status":(
+                btc_quality.get("closed_bar_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_causal_swing_status":(
+                btc_quality.get("causal_swing_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_causal_swing_timeframes":(
+                btc_quality.get("causal_swing_evidence",{}).get("timeframe_count_with_pivots") if btc_quality else None
+            ),
+            "btc_closed_bar_timeframes_confirmed":(
+                btc_quality.get("closed_bar_evidence",{}).get("complete_timeframe_count") if btc_quality else None
+            ),
+            "btc_visible_spot_depth_status":(
+                btc_quality.get("visible_spot_orderbook_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_visible_spot_depth_local_observed_utc":(
+                btc_quality.get("visible_spot_orderbook_evidence",{}).get("snapshot_observed_at_utc") if btc_quality else None
+            ),
+            "btc_visible_spot_depth_liquidity_auto_complete":False,
+            "btc_participant_positioning_proxy_status":(
+                btc_quality.get("participant_positioning_proxy_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_participant_positioning_institutional_auto_complete":False,
+            "btc_closed_15m_flow_status":(
+                btc_quality.get("closed_15m_flow_evidence",{}).get("status") if btc_quality else None
+            ),
+            "btc_closed_15m_flow_aligned":(
+                btc_quality.get("closed_15m_flow_evidence",{}).get("btc_15m_source_window_aligned") if btc_quality else None
+            ),
+            "btc_quality_blockers":btc_quality["blockers"] if btc_quality else None,
+            "btc_price_kind":btc_quality["btc_price_kind"] if btc_quality else None,
+            "btc_last_trade_verified":btc_quality.get("price_last_trade_verified") if btc_quality else None,
+            "packet_schema":packet["schema"],
+            "packet_id":packet["packet_id"],
+            "fred_cache_sha256":fred_audit["source_snapshot_sha256"] if fred_audit else None,
+            "fred_cache_as_of_utc":fred_audit["source_as_of_utc"] if fred_audit else None,
+            "bea_official_schedule_probe_status":bea_audit.get("status") if bea_audit else None,
+            "bea_missing_event_count":bea_audit.get("unmatched_bea_event_count") if bea_audit else None,
+            "bea_unmatched_events":(
+                [{"event_name":e["event_name"],"release_time_wib":e["release_time_wib"],
+                  "source_schedule":e["source_schedule"]} for e in bea_audit.get("unmatched_bea_events",[])]
+                if bea_audit else None
+            ),
+            "bea_official_source_sha256":bea_audit.get("source_sha256") if bea_audit else None,
+            "bea_http_network_calls":bea_audit["network_call_count"] if bea_audit else 0,
+            "census_fed_official_probe_status":census_fed_audit["status"] if census_fed_audit else None,
+            "census_fed_calendar_provider_statuses":({
+                provider: {"status": row["status"], "source_sha256":row.get("source_sha256"),
+                    "discovery_count":row["discovery_count"],
+                    "unmatched_count":row["unmatched_count"],
+                    "reason":row.get("reason"),
+                    "unmatched_events":[{
+                        "event_name":e["event_name"],
+                        "release_time_wib":e.get("release_time_wib"),
+                        "release_date_us_eastern":e.get("release_date_us_eastern"),
+                        "precision":e.get("precision"),
+                        "source_schedule":e["source_schedule"],
+                    } for e in row.get("unmatched_events",[])],
+                } for provider,row in census_fed_audit["providers"].items()
+            } if census_fed_audit else None),
+            "census_fed_http_network_calls":census_fed_audit["network_call_count"] if census_fed_audit else 0,
+            "official_calendar_reconciliation_status":calendar_reconciliation["status"] if calendar_reconciliation else None,
+            "official_calendar_raw_unmatched_rows":calendar_reconciliation["raw_unmatched_official_rows"] if calendar_reconciliation else None,
+            "official_calendar_distinct_unmatched_candidates":calendar_reconciliation["distinct_unmatched_candidate_count"] if calendar_reconciliation else None,
+            "official_calendar_confirmed_cross_provider_duplicates":calendar_reconciliation["confirmed_cross_provider_duplicate_count"] if calendar_reconciliation else None,
+            "official_calendar_unresolved_source_reasons":calendar_reconciliation["unresolved_source_reasons"] if calendar_reconciliation else None,
+            "official_calendar_candidate_events":calendar_reconciliation["candidate_events"] if calendar_reconciliation else None,
+            "official_calendar_weekend_inventory_verified":False if calendar_reconciliation else None,
+            "calendar_overlay_sha256":calendar_audit["overlay_sha256"] if calendar_audit else None,
+            "calendar_overlay_event_count":calendar_audit["event_count"] if calendar_audit else None,
+            "calendar_inventory_verified":False if calendar_audit else None,
+            "calendar_status":packet["weekly_calendar"]["status"],
+            "calendar_event_ids":[e["event_id"] for e in packet["weekly_calendar"]["events"]],
+            "historical_sources":{
+                key:{
+                    "status":item["status"],
+                    "freshness":item["freshness"],
+                    "source_id":item["source_id"],
+                    "observation_date":item["data"].get("latest_observation_date"),
+                    "change_5_obs_direction":item["data"]["historical_momentum"]["windows"]["5"]["direction"],
+                    "change_5_obs":item["data"]["historical_momentum"]["windows"]["5"]["change"],
+                } for key,item in packet["historical_macro_series"].items()
+            },
+            "m9b_gate_status":packet["completeness"]["gate_status"],
+            "m9b_section_status":packet["completeness"]["section_status"],
+            "m9b_required_gap_reasons":packet["completeness"]["required_gap_reasons"],
+            "m9b_stale_families":packet["completeness"]["stale_families"],
+            "m9b_core_cross_market_status":packet["completeness"]["section_status"]["rates_dxy_transmission"] if "section_status" in packet["completeness"] else None,
+            "fred_daily_curve_status":fred_daily_rate_curve.get("status") if fred_daily_rate_curve else None,
+            "fred_daily_curve_observation_date":fred_daily_rate_curve.get("observation_date") if fred_daily_rate_curve else None,
+            "fred_daily_2s10s_spread_bp":fred_daily_rate_curve.get("spread_2s10s_basis_points") if fred_daily_rate_curve else None,
+            "treasury_fred_daily_crosscheck_status":treasury_audit.get("status") if treasury_audit else None,
+            "treasury_fred_daily_crosscheck_date":treasury_audit.get("observation_date") if treasury_audit else None,
+            "treasury_fred_daily_spread_bp":treasury_audit.get("fred_2s10s_spread_basis_points") if treasury_audit else None,
+            "treasury_fred_xml_sha256":treasury_audit.get("treasury_xml_sha256") if treasury_audit else None,
+            "treasury_official_origin_verified":False if treasury_audit else None,
+            "dxy_true_index_status":packet["rates_dxy_transmission"]["dxy"]["status"],
+            "weekly_source_packet_published":False,
+            "canonical_macro_pointer_mutation":False,
+            "baseline_mutation":False,
+            "revision_mutation":False,
+            "m9f_reaction_eligible":False,
+            # Existing SOP collector performs multiple Binance/public HTTP
+            # requests; the exact count is not exposed by that runner.
+            "network_call_count":None if args.collect_btc else (
+                (bea_audit["network_call_count"] if bea_audit else 0)
+                +(census_fed_audit["network_call_count"] if census_fed_audit else 0)
+            ),
+            "binance_live_collection_performed":bool(args.collect_btc),
+            "network_call_count_unmetered":bool(args.collect_btc),
+            "decision_authority":"NONE",
+            "execution_effect":"NONE",
+        },sort_keys=True,ensure_ascii=False))
+        return 0
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(packet, indent=2, sort_keys=True, ensure_ascii=False)+"\n", encoding="utf-8")
