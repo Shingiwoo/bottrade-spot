@@ -1066,3 +1066,54 @@ SOURCE_BUG_FIXED_THIS_SESSION=NO
 PRODUCTION_MUTATION=NO
 FINAL_STATUS=BLOCKED_ONE_PROVEN_CAUSE_NO_DEPLOY
 ```
+
+
+## 35. 2026-10-10 — Existing Micro→FAST path: single bounded S8 source-only repair, nonroot child, no cutover
+
+**Scope lock:** PR #988 remains the sole existing Draft S8 bridge PR. This is **a source-only correction to the existing Signal Dev Micro Sonar subprocess**, not a new producer, scheduler, service, rootless packet subsystem, or a fifth deployment phase. It addresses Session 3's proven P0 blocker in the *review candidate*, **not** a completed operator-authorized immutable release or production preflight. The S8 opt-in `SPOT_V4_S8_TRUSTED_CODE_ROOT` remains **UNSET**. Main, timers, runtime, PAPER/READY/Telegram/BE and LIVE are not changed.
+
+**Single source correction:** `scripts/spot_v4_canonical_signal_dev_paper_v1.py::_run_micro_sonar_sidecar()` previously returned `SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED` for every S8 candidate attempt because the external UID994-writable worktree is unsafe under the root Signal Dev service. A separate (already tracked, byte-identical) **in-tree Micro observer** exists at `scripts/spot_v4_micro_sonar_observer_v1.py`, and its model at `screener_v33/spot_v4/micro_sonar_observer_v1.py`. Therefore, the S8-only branch now chooses `APP_ROOT / "scripts" / "spot_v4_micro_sonar_observer_v1.py"`, never the mutable `MICRO_SONAR_RUNTIME`, while the original no-opt-in legacy flow is unchanged.
+
+**Privilege/capability guard in same existing function:** Only an already root-operated Signal Dev parent with a present nonsymlink release-local script may start this child. The host must have an explicitly provisioned, dedicated `spotv4micro` Unix account with **UID and GID nonzero**. The existing Python `subprocess.run(..., user=pw_uid, group=pw_gid, extra_groups=[])` drops root credentials before executing *only* the release-local observer. Child `env` is a hardcoded public-data-only whitelist (`PATH`, `HOME=/nonexistent`, `LANG`, `USER/LOGNAME`, `PYTHONPATH=APP_ROOT`, `PYTHONNOUSERSITE` and `PYTHONDONTWRITEBYTECODE`); it does not inherit inherited exchange keys, Telegram credentials, proxies, site hooks or dynamic linker env. There is no source or output auth assumption derived from merely having an account. All Python imports/interpreter/native libraries must remain in the separately root-owned reviewed release, otherwise **NO-GO**.
+
+**Fail-closed evidence:** Missing/untrusted/symlink script → `SKIP_S8_MICRO_TRUSTED_RUNNER_MISSING`; parent not root → `SKIP_S8_MICRO_PARENT_NOT_ROOT`; no account (current VPS situation) → `SKIP_S8_MICRO_NONROOT_PRINCIPAL_UNAVAILABLE`; UID/GID zero → `SKIP_S8_MICRO_PRINCIPAL_NOT_NONROOT`; subprocess nonzero/exception → `FAIL_OPEN`. These states do not call the FAST minute child and cannot create Sonar Generation Request. Only child exit zero returns `PASS`, leading through the already existing `sidecar.get("status") == "PASS"` guard to `_run_fast_strength_ingress_minute_sidecar()` in the unchanged orchestration. This preserves the existing one-cycle causal boundary and downstream strict WAIT/lineage checks. The actual nonroot producer has **NOT** been executed under a live reviewed release yet; mocked subprocess success is **NOT** a natural continuity PASS. The observer still writes the existing Micro research state path.
+
+**Targeted tests (QA only):** The isolated QA uses the existing S8 hotpath test module to compile just the actual existing Signal Dev Micro function/FAST conditional AST and mock Popen: no real root process or external Micro call. Covers missing principal, exact in-tree path, UID/GID drop, supplementary group removal, strict env whitelist, script missing/symlink, nonroot parent, root-valued principal refusal, child nonzero fail-closed and positive Micro PASS→existing FAST minute dispatch. The unchanged Session 2 producer→Phase 4→READY→pure PAPER gate proof remains relevant; these new tests do not replace natural acceptance. The focused Micro/FAST/Sonar bridge suite must pass on **exact remote Git head** before treating source-only repair as complete.
+
+**One remaining operator-owned deployment prerequisite:** There is **no** root-owned `/opt/bottrade-spot/releases/<APPROVED_MERGED_SHA>/app` on VPS, no `spotv4micro` account, and effective service PAPER_ENFORCE/LIVE hard-block + Python interpreter/import chain are not root-attested. The *existing* Micro output directory is presently writable by UID994; operator must review ownership/ACL changes **without breaking the still-running legacy producer**, prepare a dedicated principal with write only to this existing research subtree, and verify that no READY/PAPER/Telegram/BE paths or private credentials are accessible. Do **not** create an extra Micro scheduler, activate S8, loosen root source ACL, restart services, change account/ACL now or bypass the existing guard. Once root-owned release and strictly limited output permissions are verified, test a **natural** Micro→FAST minute packet with timestamp/candle provenance, then require reviewed Git SHA, rollback and PAPER-only gate GO before any approved cutover.
+
+**Operator read-only checks (must be executed by operator with privileges; do not execute any writable repository script as root):**
+
+```bash
+sudo systemctl show spot-v4-canonical-signal-dev-paper-v1.service -p User -p ExecStart -p WorkingDirectory -p EnvironmentFiles
+sudo id spotv4micro
+sudo namei -l /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1
+sudo getfacl -p /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1
+```
+
+The first command may reveal sensitive unit paths but never print file contents or environment values. The nonexistent account is expected to make `sudo id spotv4micro` fail until separately approved provisioning. **No root provisioning or deployment is authorized by this document.** Official Binance Spot REST source: https://developers.binance.com/en/docs/products/spot/rest-api (public `NONE` vs order `TRADE`; no order endpoint invoked).
+
+```text
+SESSION=PR988_EXISTING_MICRO_NONROOT_SOURCE_REPAIR
+SOURCE_CHANGE=scripts/spot_v4_canonical_signal_dev_paper_v1.py
+TEST_CHANGE=tests/test_spot_v4_s8_hotpath_opt_in_v1.py
+NEW_COMPONENTS=0
+EXISTING_CADENCE=UNCHANGED
+EXISTING_MICRO_MODEL=UNCHANGED
+EXTERNAL_UID994_SCRIPT_UNDER_S8=NEVER_EXECUTED
+S8_CHILD_EXECUTABLE=EXACT_RELEASE_LOCAL_IN_TREE_MICRO
+S8_CHILD_PRINCIPAL=spotv4micro_NONROOT_OR_FAIL_CLOSED
+CHILD_CREDENTIALS=NO_INHERITED_ENV_OR_GROUPS
+LEGACY_NO_OPTIN_SEMANTICS=UNCHANGED
+MICRO_FAST_CAUSAL_GATE=EXISTING_PASS_GUARD
+ROOT_ACCOUNT_PROVISIONED=NO
+ROOT_ACL_OR_ENV_CHANGED=NO
+ROOT_TRUSTED_RELEASE_INSTALLED=NO
+ROOT_ENV_ATTESTED=NO
+REAL_MICRO_CHILD_RUNNING=NO
+S8_OPTIN_ENABLED=NO
+PAPER_RUN_CYCLE=NOT_EXECUTED
+BE_LIVE_CHANGE=NO
+DEPLOY_SHA=NONE
+STATUS=SOURCE_ONLY_CANDIDATE_REPAIR_NO_GO_DEPLOY
+```
