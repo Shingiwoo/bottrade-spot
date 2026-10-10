@@ -1117,3 +1117,54 @@ BE_LIVE_CHANGE=NO
 DEPLOY_SHA=NONE
 STATUS=SOURCE_ONLY_CANDIDATE_REPAIR_NO_GO_DEPLOY
 ```
+
+
+## 36. 2026-10-10 — Nonroot Micro existing-state handoff: actual ACL blocker, isolated writer→FAST proof, operator-only next action (NO DEPLOY)
+
+**Bounded-session remit:** Continue PR #988's only S8 Micro→FAST blocker, not a fifth feature phase or another security subsystem. **No repository runtime source change this session.** The current Draft prior Git SHA was `92bb643b2ed5cef357e867278595cc3174ce448c`, main `1b589bf4b06f613958e9875bc47627138b9cc4e6`. The previously committed existing Signal Dev in-tree, nonroot `spotv4micro` child implementation (§35) is retained **unchanged and UNDEPLOYED**, with `SPOT_V4_S8_TRUSTED_CODE_ROOT` still **UNSET**. This checkpoint narrows the next operator handoff, rather than adding an evaluator.
+
+**Actual runtime DAC fact (nonroot, read-only):** `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1` is owned by UID 994 (`sentinelx`), group 982, mode `0775`, and has an explicit `user:sentinelx:rwx` ACL plus default ACL. The existing `state.json` and `latest.json` are owned `root:root`, mode `0664`, *also* with explicit `user:sentinelx:rwx` ACL (effective writable). `namei -l` showed parent traversal accessible. The account and group `spotv4micro` are **absent** (`getent` both returned nonzero); `/opt/bottrade-spot/releases` is absent. Creating a new UID alone would neither grant it the correct bounded state access nor remove existing UID994 data-write authority. Changing ACL now while legacy runtime uses this subtree risks disrupting the running observer and ops access: **not performed**.
+
+**Dependency import under sanitized environment:** Executed only imports, no network call or producer execution, using the *existing root-owned runtime Python* `/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python` and `env -i` whitelist matching the candidate child; source resolved into exact prior Git checkout, not legacy Python modules. Imports PASS: pandas **2.3.3**, numpy **2.5.2**, requests **2.34.2**, `BinancePublicClient` and `build_live_snapshot` resolved within the exact Git tree; eight whitelist env keys and no Binance/Telegram keys inherited. This is **not** root-owned full release/transitive import trust, proof of effective systemd environment, or account-level file access.
+
+**Concrete data-only path proof, nonroot QA:** Ran the **existing** Micro script's actual `main()` file writer 4 times with the `STATE_ROOT` object redirected **in memory to a dedicated QA-only directory** and synthetic `build_snapshot` outputs (NO network/Binance live call). The original `atomic_json` writer generated state/latest files for four increasing minute observations, reaching `AAAUSDT: EARLY_ARMED` at the fourth sample. The existing in-tree `build_fast_strength_ingress` model then consumed that actual latest JSON with a synthetic current Sonar row: `counts.active=1`, stable `FSI-* ` episode and reason codes `MICRO_EARLY_ARMED`, `MICRO_PERSISTENCE_UP_5M`, `SONAR_CURRENT_STRENGTH_ACTIVE`. This specifically proves writer→on-disk model payload→FAST entry-interface compatibility without mutating a live runtime file. It does **not** prove a real `spotv4micro` execution, root-owned trusted release, natural market cadence, sustained continuity, or downstream PAPER event.
+
+**Natural legacy read-only snapshot at 2026-10-10T12:31:42Z:** Existing two service timers active; Micro 259 rows (~40s age), FAST ingress 6 rows/6 active (~35s age); Sonar Decision 6 rows, **0 actionable** (`CHASE=1`, `WAIT_RECLAIM=2`, `WAIT_RETEST=3`). This is a legacy snapshot, not a candidate acceptance. Binance Spot official general REST `NONE` = public market-data access; `TRADE` = placing/canceling orders; no order endpoint invoked: https://developers.binance.com/en/docs/products/spot/rest-api.
+
+**Exact operator handoff, two separate gates:**
+
+1. **Optional, operator-approved safe preparation only:** Provision the missing dedicated Unix group/user with no login/home. These are the only root mutations suitable to perform *ahead of cutover*, and are **NOT** executed by the assistant. They do not change Micro output permissions or scheduling; safe to defer until approved:
+
+```bash
+getent group spotv4micro || sudo groupadd --system spotv4micro
+getent passwd spotv4micro || sudo useradd --system --gid spotv4micro --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin spotv4micro
+id spotv4micro
+```
+
+2. **Do NOT run these as a preconditionless quick fix:** A separate operator-reviewed exact merged root-owned release and interpreter/import trust must exist before changing actual Micro state ownership/ACL. The handoff must remove `sentinelx`-writable ACLs on BOTH directory AND existing `state.json`/`latest.json`, avoid recursive `chmod -R`/`chown -R`, preserve root legacy writes and rollback, and make the directory writable to `spotv4micro` but not UID994. Snapshot/restore current individual ACLs under root-only access, then check effective `getfacl` and use a genuine separate-UID process to prove writable existing Micro state and read-only/no-execute on READY/PAPER/Telegram/BE/private credentials. Changes to the live ACL or unit, code release install, the S8 flag, root process, and PAPER cutover require a **separate explicit operator approval** and fail-closed plan. This section **does not grant that approval**. No new parallel producer/service is needed.
+
+**What to do NEXT once the account is safely provisioned:** Operator-reviewed immutable exact-SHA release and a tightly scoped Micro output handoff (root-only procedure, not executed here); then nonroot actual Micro→FAST minute continuity and root-only effective PAPER/LIVE control + rollback must PASS before Session 4 can be considered. If any gate remains unproven, stop with `NO_GO`. Source and strategy/READY/PAPER/Telegram/BE/LIVE remain unchanged this session.
+
+**VPS evidence directory:** `/mnt/spot/ext/tmp/spot-s8-nonroot-readiness-20261010` contains `isolated_imports.txt`, `existing_micro_writer_to_fast_sandbox.py`, `existing_micro_to_fast_qa.log`, `existing_micro_to_fast_qa_result.json` and session receipt.
+
+```text
+SESSION=PR988_MICRO_EXISTING_STATE_ACL_HANDOFF_PREP_20261010
+EXACT_PRIOR_PR_HEAD=92bb643b2ed5cef357e867278595cc3174ce448c
+PRODUCTION_SOURCE_CHANGED=NO
+QA_SANITIZED_IMPORTS=PASS
+QA_EXISTING_MICRO_ATOMIC_WRITER_CYCLES=4
+QA_MICRO_STATE=EARLY_ARMED
+QA_FAST_STRENGTH_ACTIVE=1
+QA_LIVE_MARKET_SOURCE=FAKE_NOT_BINANCE
+ACTUAL_NONROOT_DEDICATED_UID_PROVEN=NO
+SPOTV4MICRO_USER_GROUP=ABSENT
+MICRO_STATE_DIR_OWNER_UID=994
+MICRO_STATE_DIR_AND_JSON_SENTINELX_ACL_WRITABLE=YES
+ROOT_RELEASE_EXISTS=NO
+ROOT_ACL_MUTATION=NO
+ROOT_ACCOUNT_CREATED=NO
+S8_FLAG_ENABLED=NO
+PRODUCTION_READY_PAPER_TELEGRAM_BE_LIVE_CHANGE=NO
+DEPLOY_SHA=NONE
+GO_NO_GO=NO_GO_PENDING_OPERATOR_EXACT_STATE_HANDOFF
+```
