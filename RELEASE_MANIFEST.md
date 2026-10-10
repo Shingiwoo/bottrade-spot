@@ -7377,3 +7377,11 @@ NEW_SCHEDULER                   = NO
 - New Macro P1 Git-patched staging source matches active Web files and backend, with one additional pinned bytecode cache. Existing P1/P4+Macro Health source `3d9b57a...` is **not deployable** against Macro P1 because the Web backend changed; no code deployment attempted.
 - New current-release-only root ownership/ACL script is staged on VPS, SHA256 `73856a2f5261013ba44b0486f35da68d4b54494d8240ab206d551e8a818b77dd`; **NOT YET EXECUTED**. Need pause concurrent Web cutovers, operator run and independent receipt.
 - See `docs/operations/P4_WEB_SECOND_CONCURRENT_MACRO_P1_ROOT_TRUST_BLOCK_20261010.md`.
+
+### 2026-10-10 — Macro P1 + P1/P4 UI final staging acceptance
+
+- Operator dc44 root hardening independently verified: root:root, ACL clear, Web PID unchanged and FRESH.
+- Exact final UI code SHA 89243a2f9f27f6c7e86fc985bb492da0b6b53e0e; six Web static source changes vs dc44, backend app.py and bytecode unchanged.
+- Scoped regression 323/323 PASS; browser P1 4/4, Compact Sonar 28/28, Step/OPEN 4/4, Macro P1 DOM scenario PASS. Four before/after screenshot pairs reviewed privately on VPS.
+- Root stage helper scripts/ops/p4_macro_p1_stage_exact_web_release_20261010.sh, SHA256 7d994e673c996e515c76b609680bc12456fc83326a1c8bad8640984ca3d23b63, stage only, NOT executed. NO production cutover, BS, READY, PAPER, BE, LIVE mutation.
+- Canonical docs: docs/operations/P4_MACRO_P1_COMBINED_WEB_PREDEPLOY_20261010.md.
