@@ -1211,3 +1211,42 @@ PAPER_READY_TELEGRAM_BE_LIVE_MUTATION=NO
 DEPLOY_SHA=NONE
 FINAL_STATUS=UID980_CREATED_CONFIRMED_CUTOVER_NO_GO
 ```
+
+
+## 38. 2026-10-10 — Exact Git source bundle parity and extracted import proof (source-only candidate package; NO MERGE/DEPLOY)
+
+**Session timebox:** One bounded preparatory session under PR #988's frozen **15-file scope**, not an extra feature or renewed S8-1/2/3 forensic audit. User had previously confirmed UID980 reads Micro state, cannot write it, and imports pandas 2.3.3 / numpy 2.5.2 / requests 2.34.2 as nonroot; those tests were *not* repeated. The pre-session GitHub Draft head is `4c847e6008c7f4a51b266aaff76ebc8843ee7a30`, base main `1b589bf4b06f613958e9875bc47627138b9cc4e6`, and account `spotv4micro` UID980/GID974 exists. The root-controlled `/opt/bottrade-spot/releases` directory remains **absent**.
+
+**What was actually constructed, QA only:** Nonroot SentinelX used `git archive --format=tar --prefix=app/ HEAD` on the exact Git SHA above, with a deterministic extracted source layout at:
+`/mnt/spot/ext/tmp/spot-s8-release-review-20261010/untrusted-qa-extract/app`.
+The tar archive is:
+`/mnt/spot/ext/tmp/spot-s8-release-review-20261010/source-4c847e6008c7f4a51b266aaff76ebc8843ee7a30.tar`
+and its SHA-256 is `078056dc0359491ea30b2b728327b31017d84e7eb6e2d16396c79c749d7103db`, size **35,010,560 bytes**. A Python stdlib tar reader compared every regular member against `git ls-tree -r -z HEAD` using exact Git blob IDs (including blob-length framing): **2,584 / 2,584 tracked blobs MATCH**, zero unexpected/missing files, zero symlink entries. Git tree SHA `5858a2b29e4d5acc738755279359768c5a06d6f9`. Source files were extracted under a *nonroot-writable QA directory* only. Neither the archive nor its extraction is an attested immutable release; **never feed it to a root service as code**.
+
+**Causal import smoke from the extracted bundle (no network/no production writes):** Launched the existing root-owned production Python virtualenv with `env -i` and candidate-only `PYTHONPATH` pointing to QA `.../untrusted-qa-extract/app`. Imported `BinancePublicClient` and seven existing Micro/FAST/Generation Request/Phase4/Canonical READY/admission callables; all eight `inspect.getfile` paths resolved underneath the extracted exact-SHA app, not the mutable legacy runtime. Runtime packages: **pandas 2.3.3**, **numpy 2.5.2**, **requests 2.34.2**. No API, Binance or Telegram request was executed. The first QA-only import harness mistakenly requested nonexistent `build_registry` from Phase 4 and was corrected to the actual `build_generation_registry`; no production source bug or change arose from this QA typo.
+
+**Authoritative status:** `SOURCE_ARCHIVE_REPRODUCIBLE=PASS` and `EXTRACTED_IMPORT_SMOKE=PASS`. However, `RELEASE_TRUST=NOT_ATTESTED`, root-owned interpreter/transitive dependency ACL not independently attested under an exact release, effective systemd PAPER_ENFORCE/LIVE block and rollback not attested, and protected Micro state ACL handoff to UID980 not approved or executed. The archive is from a **DRAFT, UNMERGED** SHA; do not promote it into `/opt` or point either root systemd unit to it. Binance Spot documentation confirms public data security class `NONE` versus order placement `TRADE`; source: https://developers.binance.com/en/docs/products/spot/rest-api#request-security. This is informational scope only; no order endpoint involved.
+
+**Next single operator decision (not silently approved):** Complete a *review of PR #988 and explicit merge/release authorization*, then have a root operator independently fetch the **merged** commit from the authenticated Git remote into a root-controlled staging directory, validate full blob manifest + symlink/ACL policy and dependencies against that merged SHA, and only then stage `/opt/bottrade-spot/releases/<APPROVED_MERGED_SHA>/app` under root-owned 0755/0644 with an approved manifest. Run the dedicated Micro child as UID980 only after its existing state directory ownership/ACL handoff has a recorded rollback and no UID994 write path; confirm natural FAST minute continuity and real effective PAPER-only protections before any accepted cutover. **None of these root/install/ACL/merge/cutover steps was executed in this session.**
+
+**QA artifacts:** `/mnt/spot/ext/tmp/spot-s8-release-review-20261010/{archive_exact_git_blob_manifest.json,extracted_candidate_import_smoke.txt,source-4c847e6008c7f4a51b266aaff76ebc8843ee7a30.tar,source-4c847e6008c7f4a51b266aaff76ebc8843ee7a30.tar.sha256}` and the session receipt in the same folder.
+
+```text
+SESSION=PR988_EXACT_SHA_IMMUTABLE_RELEASE_QA_PREP_20261010
+SOURCE_DRAFT_SHA=4c847e6008c7f4a51b266aaff76ebc8843ee7a30
+GIT_TRACKED_BLOB_PARITY=2584_OF_2584_PASS
+GIT_SYMLINK_ENTRIES=0
+ARCHIVE_SHA256=078056dc0359491ea30b2b728327b31017d84e7eb6e2d16396c79c749d7103db
+EXTRACTED_IN_TREE_IMPORTS=8_OF_8_PASS
+BINANCE_OR_OTHER_NETWORK_REQUESTS=NONE
+SOURCE_CODE_CHANGED=NO
+ROOT_OWNED_IMMUTABLE_RELEASE=NOT_INSTALLED
+PR_MERGED=NO
+SPOTV4MICRO_PRINCIPAL=UID980_GID974_PRESENT
+MICRO_STATE_UID980_WRITE=NOT_GRANTED
+ROOT_ENV_AND_ROLLBACK_ATTESTED=NO
+TRUSTED_S8_FLAG_ENABLED=NO
+PAPER_READY_TELEGRAM_BE_LIVE_CHANGE=NO
+DEPLOY_SHA=NONE
+FINAL_STATUS=QA_RELEASE_ARCHIVE_AND_IMPORT_PROOF_PASS_DEPLOY_NO_GO
+```
