@@ -2627,6 +2627,14 @@ def candidate_workspace_context(symbol: str):
             or detail.get("identity", {}).get("plan_hash")
             or detail.get("identity", {}).get("signal_id")
         )
+        # P4: derive current membership only from this snapshot's reconciliation.
+        # Never infer it from the narrower BS candidate flag or old journal rows.
+        reconciliation_root = payload.get("candidate_reconciliation")
+        reconciliation_asof = (
+            reconciliation_root.get("evaluated_at")
+            if isinstance(reconciliation_root, dict)
+            else None
+        )
         return {
             "model": model,
             "schema_version": "1.0.0",
@@ -2640,6 +2648,10 @@ def candidate_workspace_context(symbol: str):
             },
             "bs": {
                 "current_candidate": candidate_present,
+                "current_reconciliation_member": _p4_reconciliation_current_membership(
+                    payload, normalized
+                ),
+                "current_reconciliation_evaluated_at": reconciliation_asof,
                 "current_plan": "AVAILABLE" if plan_available else "NONE",
                 "source_status": (payload.get("ui") or {}).get("status"),
                 "source_evaluated_at": (payload.get("ui") or {}).get("source_evaluated_at"),
