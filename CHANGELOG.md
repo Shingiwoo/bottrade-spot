@@ -1,3 +1,9 @@
+## 2026-10-10 — PR #988 Micro→FAST S8 candidate minimal source repair (NO DEPLOY)
+
+- In the **existing** Signal Dev Micro sidecar, replaced the S8 candidate's unconditional external-UID994 source skip with a guarded release-local in-tree Micro observer subprocess under **dedicated nonroot `spotv4micro`**, using `subprocess.run(user=..., group=..., extra_groups=[])` and public-data-only env whitelist. Absent account, missing/unsafe executable, nonroot parent, zero UID/GID, or child failure still FAIL-CLOSED; current VPS account absent so S8 remains blocked and opt-in unset.
+- Preserved original no-opt-in Micro runner, existing FAST minute cadence, Sonar/READY/PAPER/BE/LIVE authorities. Added isolated exact-function regression including mocked nonroot identity and positive Micro PASS→existing FAST dispatch. No account creation, runtime root ACL, service, scheduler, Python production env, GitHub Actions or deployment changes.
+- Source-only candidate requires operator-reviewed root-owned immutable merged SHA, interpreter/transitive import trust, narrow existing research-state permissions for the dedicated account, root-only PAPER/LIVE env proof and natural Micro→FAST continuity before Session 4 can be considered. See existing S8 plan §35.
+
 ## 2026-10-10 — PR #988 Session 3 exact-SHA candidate preflight: NO-GO (read-only)
 
 - Exact Draft PR SHA source parity **648/648** by existing offline preflight, but all 648 are nonroot-writable QA staging files; no root-owned `/opt/.../releases/<SHA>`, interpreter/wheel trust or root effective PAPER/LIVE environment attested. No source, service or runtime change this session.
