@@ -7430,3 +7430,10 @@ NEW_SCHEDULER                   = NO
 - Independent VPS: service PID 1414630, active/FRESH/NONE, 53 Web source files/4 pinned static delta, Macro P1 Web app/pyc unchanged, root/ACL secure, active existing trading timers and no Web journal error matches in last 30min window.
 - **Live production browser no fixtures / GET-only**: six-column P2/P3 Board 4/4 widths, eight live sample rows all NO CANONICAL PLAN (none proven current READY), Lane/Action filters, no overflow/JS errors; S4 alert/Focused/Movers 4/4 widths; P4 four cards Step/OPEN/Detail 4/4; Sonar Compact History 28/28. See docs/operations/P23_S5_PRODUCTION_POSTCUTOVER_BROWSER_VERIFIED_20261011.md; private screenshots/receipts on VPS only.
 - No backend order, BS/Sonar/READY/PAPER/BE/LIVE changes; frozen S7 unwaived; PR #1065 remains Draft.
+
+### 2026-10-11 — P4/P8 Session 1: MBL, STRK, CHIP historical source-contract audit (documentation only)
+
+- Live production Web source bfe8d3f3294b5b4186daf2ec3e7660015ab85abd, active/FRESH/NONE verified via SentinelX; remote main be283fa96341a3cee5fc2bfcd6877699e547f0b3. No runtime/code/scheduler/trading mutations.
+- Bounded six-journal source map completed. MBL 12:21 Qualification BREAKOUT vs Sonar WAIT_RETEST; STRK 21:28 FAST re-detect vs Sonar WAIT_RECLAIM; CHIP 00:31 BREAKOUT → 00:33 DIRECT_ENTRY shadow → 00:35 WAIT_RETEST. Cross-source exact identity NOT proven.
+- Source and projected history omit event prices. Do not copy audited prices into canonical/UI history without as-of historical candle provenance; historical READY never current READY. Targeted history regression 18/18 PASS.
+- Sesi 2 can repair chronological presentation within existing P4 UI without building a new engine, modifying P6/S8, or deploying. Canonical audit: docs/operations/P4_P8_SESSION1_SOURCE_CONTRACT_MBL_STRK_CHIP_20261011.md.
