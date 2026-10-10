@@ -1,3 +1,9 @@
+## 2026-10-10 — PR #988 existing Micro state permission handoff / QA proof (NO DEPLOY)
+
+- Read-only VPS investigation identifies exact outstanding state-owner constraint: existing Micro directory UID994 writable with explicit sentinelx ACL; existing root-owned state/latest JSON also grant UID994 write; `spotv4micro` group/user and immutable release absent. Creating the account alone is not authorization to cut over.
+- Sanitized existing runtime Python imports PASS (pandas 2.3.3/numpy 2.5.2/requests 2.34.2); 4 cycles of the **existing** Micro script's file writer into QA-only state + existing FAST ingress pure model produced `EARLY_ARMED` → **1 FAST episode** with fake market inputs. No real dedicated principal run or sustained Binance continuity claim.
+- Added concrete two-stage operator handoff to S8 plan §36: optional dedicated nonlogin account creation command, followed only on separate approval by root-owned release and nonrecursive removal of UID994 writable state ACLs. PR remains Draft, no runtime source, user, ACL, timer, READY/PAPER/Telegram/BE or LIVE modification.
+
 ## 2026-10-10 — PR #988 Micro→FAST S8 candidate minimal source repair (NO DEPLOY)
 
 - In the **existing** Signal Dev Micro sidecar, replaced the S8 candidate's unconditional external-UID994 source skip with a guarded release-local in-tree Micro observer subprocess under **dedicated nonroot `spotv4micro`**, using `subprocess.run(user=..., group=..., extra_groups=[])` and public-data-only env whitelist. Absent account, missing/unsafe executable, nonroot parent, zero UID/GID, or child failure still FAIL-CLOSED; current VPS account absent so S8 remains blocked and opt-in unset.
