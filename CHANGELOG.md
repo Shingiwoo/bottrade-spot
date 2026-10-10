@@ -7006,3 +7006,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Exact source code commit `e57ccb9c890efd6165e9f8552bc154d92e6f27ce`. Existing Live Alert font now equals Movers exactly (9px desktop, 8px narrow desktop, 10px mobile) with three alerts per page, Prev/Next and unchanged Detail. Desktop Alert height equals Movers height. Focused Edit/Hapus 32px controls inside proper table cell, without changing server operations.
 - 327/327 Web scoped tests PASS; 4/4 real browser viewport PASS, read-only 9 active alerts over 3 pages, 20 mover rows and no JS/page overflow. Focused GET-only fixture private to VPS, modal opens verified; zero POST.
 - Pinned Git root-stage helper `scripts/ops/p4_s4_compact_alert_pager_root_stage_20261010.sh` SHA256 `4873a2b072a9a32b5bb680d86cdcdbe91a1d9e426f64d3d8f16edd51f46e0edb`; stage-only, no cutover. Production remains source SHA `89243a2...`, FRESH. See `docs/operations/P4_S4_ALERT_PAGER_FOCUSED_ACTIONS_STAGING_QA_20261010.md`.
+
+### 2026-10-10 — P4 S4 root-owned release final QA, controlled Web cutover queued
+
+- Source e57ccb9c890efd6165e9f8552bc154d92e6f27ce root-staged, exact 53 Web source paths/4 UI static SHA changes, app.py/bytecode Macro P1 unchanged, root/ACL PASS. Production still 89243a2..., FRESH.
+- Root-stage HTTP /health, home, Candidate Workspace, Live Root, 4 changed static SHA hashes, nine historic coins PASS. Browser 4/4 viewports, font Alert exactly Movers, 3-per-page pager, equal desktop panel heights and 32px Focused controls PASS. Earlier scoped 327/327 PASS.
+- New Git script scripts/ops/p4_s4_compact_alert_pager_controlled_web_cutover_20261010.sh SHA256 972b5bbc3108c62d171e2b851d44499e13160d2b36d228b4f22af441ca89eeb5: preflight/deploy/rollback, exact SHA and immutable source gates, automatic rollback, 4/4 guard tests PASS. **Cutover not executed.** See docs/operations/P4_S4_FINAL_ROOTSTAGE_QA_AND_CONTROLLED_WEB_CUTOVER_20261010.md.
