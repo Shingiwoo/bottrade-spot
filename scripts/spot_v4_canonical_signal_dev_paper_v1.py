@@ -15,9 +15,40 @@ from typing import Any, Mapping
 
 import requests
 
-APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
+# S8R-4L opt-in: do not alter the legacy code path unless explicitly
+# selected by a reviewed, independently attested immutable release.
+_LEGACY_APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
+_S8_TRUSTED_ROOT = os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
+if _S8_TRUSTED_ROOT:
+    from spot_v4_s8_hotpath_opt_in_v1 import (  # noqa: E402
+        candidate_child_environment as _s8_candidate_child_environment,
+        select as _select_s8_hotpath,
+    )
+
+    _s8_candidate = _select_s8_hotpath(__file__)
+    APP_ROOT = Path(_s8_candidate["code_root"])
+    MUTABLE_RUNTIME_ROOT = Path(_s8_candidate["runtime_root"])
+    # Source and interpreter must NOT silently return to mutable legacy code.
+    if Path(sys.executable).resolve(strict=False).is_relative_to(
+        MUTABLE_RUNTIME_ROOT.resolve(strict=False)
+    ):
+        raise RuntimeError("S8 candidate Python interpreter remains in legacy runtime")
+    os.environ["PYTHONPATH"] = str(APP_ROOT)
+else:
+    APP_ROOT = _LEGACY_APP_ROOT
+    MUTABLE_RUNTIME_ROOT = APP_ROOT.parent
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
+
+
+def _spot_s8_child_env(external_code_root: Path | None = None) -> dict[str, str]:
+    # Disabled mode is intentionally byte-for-byte equivalent to old env copy.
+    if not _S8_TRUSTED_ROOT:
+        return dict(os.environ)
+    return _s8_candidate_child_environment(
+        _s8_candidate, os.environ, external_code_root=external_code_root
+    )
+
 
 from screener_v33.client import BinancePublicClient  # noqa: E402
 from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
@@ -163,7 +194,10 @@ def _load_env_file(path: Path) -> None:
 
 def _bootstrap_env() -> None:
     _load_env_file(Path("/home/coin_screener_v4_0_0_rc1_1/.env"))
-    _load_env_file(APP_ROOT / ".env")
+    # Legacy app/ is ACL-writable; an opt-in trusted release MUST NOT read
+    # executable environment statements from that mutable source directory.
+    if not _S8_TRUSTED_ROOT:
+        _load_env_file(_LEGACY_APP_ROOT / ".env")
     _load_env_file(Path("/etc/spot-v4-major-mover-telegram-v1.env"))
 
 
@@ -2186,6 +2220,96 @@ def _detached_worktree_head(path: Path) -> str | None:
 
 def _run_micro_sonar_sidecar() -> dict[str, Any]:
     """Run research-only Micro Sonar after a successful primary paper cycle."""
+    # S8 candidate only: keep the existing Micro observer, but execute its
+    # *release-local* source as a dedicated nonroot Unix principal. Never launch
+    # the UID994-writable external worktree as root. Without opt-in, preserve
+    # the legacy subprocess and its existing cadence verbatim.
+    if _S8_TRUSTED_ROOT:
+        import pwd
+
+        script = APP_ROOT / "scripts" / "spot_v4_micro_sonar_observer_v1.py"
+        if not script.is_file() or script.is_symlink():
+            return {
+                "status": "SKIP_S8_MICRO_TRUSTED_RUNNER_MISSING",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        if os.geteuid() != 0:
+            return {
+                "status": "SKIP_S8_MICRO_PARENT_NOT_ROOT",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        try:
+            principal = pwd.getpwnam("spotv4micro")
+        except KeyError:
+            # A root-reviewed isolated account + state ACL must be explicitly
+            # provisioned before any S8 opt-in; never fall back to UID994/root.
+            return {
+                "status": "SKIP_S8_MICRO_NONROOT_PRINCIPAL_UNAVAILABLE",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        if principal.pw_uid <= 0 or principal.pw_gid <= 0:
+            return {
+                "status": "SKIP_S8_MICRO_PRINCIPAL_NOT_NONROOT",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        # Use an explicit public-data-only child environment: never inherit
+        # Telegram keys, API credentials, proxies, site hooks, or linker flags.
+        micro_env = {
+            "PATH": "/usr/bin:/bin",
+            "HOME": "/nonexistent",
+            "LANG": "C.UTF-8",
+            "USER": "spotv4micro",
+            "LOGNAME": "spotv4micro",
+            "PYTHONPATH": str(APP_ROOT),
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+        }
+        try:
+            proc = subprocess.run(
+                [sys.executable, str(script)],
+                cwd=str(APP_ROOT),
+                env=micro_env,
+                # Python's supported Popen credential drop occurs before exec.
+                # Empty supplementary groups prevent inheriting root groups.
+                user=principal.pw_uid,
+                group=principal.pw_gid,
+                extra_groups=[],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            return {
+                "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+                "returncode": int(proc.returncode),
+                "stdout_tail": (proc.stdout or "")[-1200:],
+                "stderr_tail": (proc.stderr or "")[-1200:],
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
+        except Exception as exc:
+            return {
+                "status": "FAIL_OPEN",
+                "error_type": type(exc).__name__,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+            }
     if not MICRO_SONAR_RUNNER.is_file():
         return {
             "status": "SKIP_RUNNER_MISSING",
@@ -2203,7 +2327,9 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
                 "execution_effect": "NONE",
             }
 
-        env = dict(os.environ)
+        env = _spot_s8_child_env(
+            MICRO_SONAR_RUNTIME if _S8_TRUSTED_ROOT else None
+        )
         env["PYTHONPATH"] = str(MICRO_SONAR_RUNTIME)
         proc = subprocess.run(
             [sys.executable, str(MICRO_SONAR_RUNNER)],
@@ -2239,7 +2365,7 @@ def _run_fast_strength_ingress_minute_sidecar() -> dict[str, Any]:
     This keeps the existing causal one-cycle boundary while preventing the
     5-minute Unified-BS cadence from violating the 120-second freshness contract.
     """
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_fast_strength_ingress_v1.py"
     state_root = runtime_root / "research" / "spot_v4_fast_strength_ingress_v1"
     if not script.is_file():
@@ -2257,7 +2383,7 @@ def _run_fast_strength_ingress_minute_sidecar() -> dict[str, Any]:
                 str(state_root),
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2290,7 +2416,7 @@ def _run_fast_strength_ingress_minute_sidecar() -> dict[str, Any]:
 
 def _run_major_mover_context_sidecar() -> dict[str, Any]:
     """Refresh bounded OI/funding/positioning context; fail-open and cached."""
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_major_mover_context_v1.py"
     if not script.is_file():
         return {
@@ -2308,7 +2434,7 @@ def _run_major_mover_context_sidecar() -> dict[str, Any]:
                 str(runtime_root),
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2335,7 +2461,7 @@ def _run_major_mover_context_sidecar() -> dict[str, Any]:
 
 def _run_major_mover_precursor_sidecar() -> dict[str, Any]:
     """Classify non-blocking Pre-Hyper/Major-Mover precursor context."""
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_major_mover_precursor_v1.py"
     if not script.is_file():
         return {
@@ -2353,7 +2479,7 @@ def _run_major_mover_precursor_sidecar() -> dict[str, Any]:
                 str(runtime_root),
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2380,7 +2506,7 @@ def _run_major_mover_precursor_sidecar() -> dict[str, Any]:
 
 def _run_sonar_fast_qualification_sidecar() -> dict[str, Any]:
     """Run bounded research-only fast qualification after fresh Micro Sonar."""
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_sonar_fast_qualification_v1.py"
     if not script.is_file():
         return {
@@ -2399,7 +2525,7 @@ def _run_sonar_fast_qualification_sidecar() -> dict[str, Any]:
                 "6",
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2435,7 +2561,7 @@ def _run_sonar_entry_decision_sidecar() -> dict[str, Any]:
         proc = subprocess.run(
             [sys.executable, str(script)],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2475,7 +2601,7 @@ def _run_sonar_generation_request_sidecar() -> dict[str, Any]:
         proc = subprocess.run(
             [sys.executable, str(script)],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2513,7 +2639,7 @@ def _run_capital_rotation_shadow_sidecar() -> dict[str, Any]:
     Sonar / Unified Attention / Major-Mover evidence plus frozen historical
     memory and may only write research artifacts.
     """
-    runtime_root = APP_ROOT.parent
+    runtime_root = MUTABLE_RUNTIME_ROOT
     script = APP_ROOT / "scripts" / "spot_v4_capital_rotation_shadow_v1.py"
     memory = (
         Path("/mnt/bottrade-data")
@@ -2556,7 +2682,7 @@ def _run_capital_rotation_shadow_sidecar() -> dict[str, Any]:
                 str(runtime_root / "research" / "spot_v4_capital_rotation_v1"),
             ],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2605,7 +2731,7 @@ def _run_sonar_forward_validation_sidecar() -> dict[str, Any]:
         proc = subprocess.run(
             [sys.executable, str(script)],
             cwd=str(APP_ROOT),
-            env=dict(os.environ),
+            env=_spot_s8_child_env(),
             check=False,
             capture_output=True,
             text=True,
@@ -2639,7 +2765,7 @@ def _run_sonar_clean_forward_cohort_v2_sidecar() -> dict[str, Any]:
             "historical_backfill": False,
         }
     try:
-        env = dict(os.environ)
+        env = _spot_s8_child_env()
         proc = subprocess.run(
             [sys.executable, str(script)],
             cwd=str(APP_ROOT),

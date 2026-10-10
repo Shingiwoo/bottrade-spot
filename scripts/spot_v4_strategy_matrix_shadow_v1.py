@@ -11,6 +11,28 @@ import subprocess
 import sys
 from typing import Any, Iterable, Mapping
 
+# S8 candidate-only code/data separation. Before loading any BS package,
+# require the same exact-release path contract as Signal Dev. No env flag:
+# the legacy runtime and subprocess locations remain unchanged.
+_S8_UNIFIED_CODE_ROOT = None
+if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
+    from spot_v4_s8_hotpath_opt_in_v1 import select as _s8_select_hotpath
+
+    _s8_unified_selection = _s8_select_hotpath(__file__)
+    _S8_UNIFIED_CODE_ROOT = Path(_s8_unified_selection["code_root"])
+    _s8_mutable_runtime = Path(_s8_unified_selection["runtime_root"])
+    if Path(sys.executable).resolve(strict=False).is_relative_to(
+        _s8_mutable_runtime.resolve(strict=False)
+    ):
+        raise RuntimeError("S8 Unified BS candidate interpreter remains in mutable runtime")
+    sys.path.insert(0, str(_S8_UNIFIED_CODE_ROOT))
+
+
+def _s8_unified_code_app(app_root: Path) -> Path:
+    """Root for existing Unified BS children; state always stays in app_root."""
+    return _S8_UNIFIED_CODE_ROOT if _S8_UNIFIED_CODE_ROOT is not None else app_root / "app"
+
+
 from screener_v33.spot_v4.strategy_matrix_shadow import (
     EXECUTION_EFFECT,
     MATRIX_CELLS,
@@ -218,7 +240,7 @@ def run(*, early_root: Path, macro_root: Path, output_root: Path, active_max_age
 
 def _run_bs_pure_discovery_sidecar(app_root: Path) -> dict[str, Any]:
     """Refresh the native Pure-BS discovery snapshot under Unified BS ownership."""
-    script = app_root / "app" / "scripts" / "spot_v4_bs_pure_discovery_refresh_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_bs_pure_discovery_refresh_v1.py"
     state_root = app_root / "research" / "spot_v4_bs_pure_discovery_refresh_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -228,7 +250,7 @@ def _run_bs_pure_discovery_sidecar(app_root: Path) -> dict[str, Any]:
                 sys.executable,
                 str(script),
                 "--app-root",
-                str(app_root / "app"),
+                str(_s8_unified_code_app(app_root)),
                 "--runtime-root",
                 str(app_root),
                 "--state-root",
@@ -256,7 +278,7 @@ def _run_bs_pure_discovery_sidecar(app_root: Path) -> dict[str, Any]:
 
 def _run_bs_fresh_rotation_sidecar(app_root: Path) -> dict[str, Any]:
     """Refresh Fresh Rotation under Unified BS scheduler ownership."""
-    script = app_root / "app" / "scripts" / "spot_v4_bs_fresh_rotation_refresh_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_bs_fresh_rotation_refresh_v1.py"
     state_root = app_root / "research" / "spot_v4_bs_fresh_rotation_refresh_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -296,7 +318,7 @@ def _run_fast_strength_ingress_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_fast_strength_ingress_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_fast_strength_ingress_v1.py"
     state_root = app_root / "research" / "spot_v4_fast_strength_ingress_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -343,7 +365,7 @@ def _run_unified_opportunity_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_unified_opportunity_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_unified_opportunity_v1.py"
     state_root = app_root / "research" / "spot_v4_unified_opportunity_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -388,7 +410,7 @@ def _run_unified_market_context_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_unified_market_context_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_unified_market_context_v1.py"
     state_root = app_root / "research" / "spot_v4_unified_market_context_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -434,8 +456,7 @@ def _run_unified_invalidation_sidecar(
             "upstream_status": upstream_status,
         }
     script = (
-        app_root
-        / "app"
+        _s8_unified_code_app(app_root)
         / "scripts"
         / "spot_v4_unified_invalidation_research_v1.py"
     )
@@ -486,12 +507,9 @@ def _run_unified_generation_requalification_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = (
-        app_root
-        / "app"
-        / "scripts"
-        / "spot_v4_unified_generation_requalification_v1.py"
-    )
+    # S8 candidate Phase-4 must consume the exact trusted release executable.
+    # State and request payloads remain in the original mutable runtime root.
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_unified_generation_requalification_v1.py"
     state_root = (
         app_root
         / "research"
@@ -538,7 +556,7 @@ def _run_final_entry_policy_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_final_entry_policy_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_final_entry_policy_v1.py"
     state_root = app_root / "research" / "spot_v4_final_entry_policy_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -582,7 +600,7 @@ def _run_final_qualification_evidence_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_final_qualification_evidence_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_final_qualification_evidence_v1.py"
     state_root = app_root / "research" / "spot_v4_final_qualification_inputs_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -617,7 +635,7 @@ def _run_final_qualification_sidecar(
     """Run Phase-6 final qualification research after same-cycle Phase-5 success."""
     if upstream_status != "PASS":
         return {"status": "SKIP_UPSTREAM_NOT_PASS", "execution_effect": "NONE", "upstream_status": upstream_status}
-    script = app_root / "app" / "scripts" / "spot_v4_final_qualification_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_final_qualification_v1.py"
     state_root = app_root / "research" / "spot_v4_unified_final_qualification_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -641,8 +659,7 @@ def _run_lane_parent_thesis_lifecycle_sidecar(
             "upstream_status": upstream_status,
         }
     script = (
-        app_root
-        / "app"
+        _s8_unified_code_app(app_root)
         / "scripts"
         / "spot_v4_lane_parent_thesis_lifecycle_v1.py"
     )
@@ -696,7 +713,7 @@ def _run_lane_entry_timing_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_lane_entry_timing_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_lane_entry_timing_v1.py"
     state_root = app_root / "research" / "spot_v4_lane_entry_timing_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -744,8 +761,7 @@ def _run_lane_regime_remaining_move_sidecar(
             "upstream_status": upstream_status,
         }
     script = (
-        app_root
-        / "app"
+        _s8_unified_code_app(app_root)
         / "scripts"
         / "spot_v4_lane_regime_remaining_move_v1.py"
     )
@@ -797,7 +813,7 @@ def _run_final_target_exit_plan_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_final_target_exit_plan_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_final_target_exit_plan_v1.py"
     state_root = app_root / "research" / "spot_v4_final_target_exit_plan_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -836,7 +852,7 @@ def _run_research_continuation_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_research_continuation_lane_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_research_continuation_lane_v1.py"
     taxonomy = app_root / "research" / "spot_v4_blocker_taxonomy_research_v1" / "latest.json"
     state_root = app_root / "research" / "spot_v4_research_continuation_lane_v1"
     if not script.is_file() or not taxonomy.is_file():
@@ -884,7 +900,7 @@ def _run_research_conversion_evidence_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_research_conversion_evidence_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_research_conversion_evidence_v1.py"
     continuation = app_root / "research" / "spot_v4_research_continuation_lane_v1" / "latest.json"
     state_root = app_root / "research" / "spot_v4_research_conversion_evidence_v1"
     if not script.is_file() or not continuation.is_file():
@@ -931,7 +947,7 @@ def _run_blocker_taxonomy_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_blocker_taxonomy_research_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_blocker_taxonomy_research_v1.py"
     state_root = app_root / "research" / "spot_v4_blocker_taxonomy_research_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -967,7 +983,7 @@ def _run_blocker_taxonomy_sidecar(
 
 def _run_market_mover_forward_evidence_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect forward-only Market Mover V2 -> Canonical BS outcome evidence."""
-    script = app_root / "app" / "scripts" / "spot_v4_market_mover_forward_evidence_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_market_mover_forward_evidence_v1.py"
     state_root = app_root / "research" / "spot_v4_market_mover_forward_evidence_v1"
     opportunity = app_root / "research" / "spot_v4_unified_opportunity_v1" / "latest.json"
     ready_feed = app_root / "research" / "spot_v4_canonical_bs_plan_ready_v1" / "ready_feed.json"
@@ -1017,7 +1033,7 @@ def _run_market_mover_forward_evidence_sidecar(app_root: Path) -> dict[str, Any]
 
 def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
     """Observe pre-READY attention transitions after discovery evidence refresh."""
-    script = app_root / "app" / "scripts" / "spot_v4_unified_attention_sonar_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_unified_attention_sonar_v1.py"
     unified = app_root / "research" / "spot_v4_unified_opportunity_v1" / "latest.json"
     state_root = app_root / "research" / "spot_v4_unified_attention_sonar_v1"
     mover_registrations = (
@@ -1093,7 +1109,7 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
 
 def _run_external_intelligence_shadow_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect public external-intelligence evidence without decision authority."""
-    script = app_root / "app" / "scripts" / "spot_v4_external_intelligence_shadow_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_external_intelligence_shadow_v1.py"
     if not script.is_file():
         return {
             "status": "SKIP_SOURCE_MISSING",
@@ -1127,7 +1143,7 @@ def _run_external_intelligence_shadow_sidecar(app_root: Path) -> dict[str, Any]:
 
 def _run_sonar_threshold_shadow_sidecar(app_root: Path) -> dict[str, Any]:
     """Evaluate EMA50/Change24 threshold matrix on detected Sonar rows only."""
-    script = app_root / "app" / "scripts" / "spot_v4_sonar_threshold_shadow_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_sonar_threshold_shadow_v1.py"
     sonar = (
         app_root
         / "research"
@@ -1178,7 +1194,7 @@ def _run_sonar_threshold_shadow_sidecar(app_root: Path) -> dict[str, Any]:
 
 def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect 5M-primary market-pressure resilience evidence without decision authority."""
-    script = app_root / "app" / "scripts" / "spot_v4_market_pressure_resilience_evidence_v2.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_market_pressure_resilience_evidence_v2.py"
     state_root = app_root / "research" / "spot_v4_market_pressure_resilience_evidence_v2_1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -1216,7 +1232,7 @@ def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str
 
 def _run_strategy_forward_validation_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect exact-generation Strategy outcomes without decision authority."""
-    script = app_root / "app" / "scripts" / "spot_v4_strategy_forward_validation_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_strategy_forward_validation_v1.py"
     state_root = app_root / "research" / "spot_v4_strategy_forward_validation_v1"
     preregister = state_root / "preregister.json"
     if not script.is_file() or not preregister.is_file():
@@ -1273,8 +1289,7 @@ def _run_p4_fast_pullback_holdout_sidecar(
             "upstream_status": upstream_status,
         }
     script = (
-        app_root
-        / "app"
+        _s8_unified_code_app(app_root)
         / "scripts"
         / "spot_v4_p4_fast_pullback_repair_shadow_v1.py"
     )
@@ -1325,7 +1340,7 @@ def _run_lane_native_target_exit_sidecar(
             "s7_status": s7_status,
             "phase7_status": phase7_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_lane_native_target_exit_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_lane_native_target_exit_v1.py"
     state_root = app_root / "research" / "spot_v4_lane_native_target_exit_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
@@ -1370,7 +1385,7 @@ def _run_canonical_bs_plan_ready_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = app_root / "app" / "scripts" / "spot_v4_canonical_bs_plan_ready_v1.py"
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_canonical_bs_plan_ready_v1.py"
     state_root = app_root / "research" / "spot_v4_canonical_bs_plan_ready_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}

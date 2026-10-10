@@ -1,3 +1,114 @@
+## 2026-10-11 — PR #988 final merge review + CHIP T0 journal evidence (NO MERGE/DEPLOY)
+
+- Reviewed frozen 15-file S8 source candidate `0bd7e0da34cc6ca04230fc01a54933cebb236ce7` against final roadmap and main `6ddcbed40edcdc3bb77249f5d097839a904dd3f9`. Prior exact-Git 168/168 and main-combined 176/176 QA passed. GitHub compare 228 ahead/7 behind; mergeable clean, but 0 reviews/checks; branch protection/rulesets detail inaccessible (403). Explicit owner merge approval required.
+- Verified CHIP 11 Oct 00:33 WIB DIRECT_ENTRY in legacy Sonar journal, FSI episode open as of T0, and zero CHIP Generation/Canonical Plan events in 00:31–00:35 WIB window. Exact decision↔episode identity, event_at/candle close, Request, T0 qualification, Generation/READY/PAPER remain UNKNOWN; no exact-input replay or future-high inference. MBL/STRK deferred P7.
+- Documented no-go source trust/immutable release, UID980 state ACL, effective PAPER/LIVE controls and rollback in S8 plan §42. No code or production changes and no automatic merge.
+
+## 2026-10-11 — PR #988 unify three existing research child code-root paths for S8 (NO DEPLOY)
+
+- A tightly scoped AST regression reproduced three existing Unified BS ancillary subprocess sources selecting UID994-writable legacy app code under trusted-release opt-in: parent thesis lifecycle, lane regime/remaining move and P4 FAST pullback holdout. All three are existing helpers; no new producer/scheduler.
+- Route only these three executable paths via the existing `_s8_unified_code_app(app_root)` function. No-opt-in paths, research state roots, upstream gates, existing FAST/PAPER/READY authorities, MEDIUM/SWING trade rules, wait/anti-chase/target logic unchanged. Missing release source skips rather than falling back to mutable executable.
+- Existing S8 hotpath test module gains 3 negative/positive regression fixtures; **168/168 focused source tests PASS**. PR remains Draft, no root release/ACL/service, READY/PAPER/Telegram/BE/LIVE mutation; detailed handoff at S8 plan §41.
+
+## 2026-10-11 — PR #988 exact S8 Phase-3 invalidation child path causal repair (NO DEPLOY)
+
+- Fixed existing Unified BS Phase-3 `_run_unified_invalidation_sidecar`: replace the hardcoded legacy `app_root/app/scripts` child executable with existing `_s8_unified_code_app(app_root)/scripts`. Exact-release candidate uses trusted source while retaining mutable research state; missing release fails closed. No-opt-in path unchanged.
+- Isolated actual-function regression proved the pre-fix candidate **executed the mutable legacy fixture** before repair, then validated release-only path, no fallback, unchanged legacy and upstream gating after repair; the Phase-3 status gates Phase-4 Generation in existing canonical orchestration.
+- Focused S8/Micro/FAST/Sonar→Generation/READY admission tests **165/165 PASS** in QA. PR remains Draft, no root service/ACL, PAPER/READY/Telegram/BE/LIVE change. See §40 of existing S8 remediation plan.
+
+## 2026-10-10 — PR #988 roadmap/current main compatibility checkpoint (NO DEPLOY)
+
+- Verified PR's 15-file frozen bridge scope against the canonical 2026-10-09 Unified BS architecture; no new components or READY/PAPER owners. Current main `6ddcbed40edcdc3bb77249f5d097839a904dd3f9` has 7 newer commits, with no changed-path overlap. QA-only no-commit merge of current main + draft PR `e6a17425abd43ec52eae91796caaba13300e3166` had no conflict.
+- Combined S8/Micro/FAST/Sonar→Generation→READY/admission plus latest Macro/UI regressions: **172/172 PASS**. No source fix warranted; PR not reviewed/merged, no protected root-owned release, UID980 Micro state handoff or effective PAPER/LIVE controls. Source and production unchanged. See S8 plan §39; human review and exact release authorization remain next gate.
+
+## 2026-10-10 — PR #988 exact Git SHA immutable-release QA prep (NO DEPLOY)
+
+- Built a nonroot QA-only `git archive` from Draft HEAD `4c847e6008c7f4a51b266aaff76ebc8843ee7a30`; verified **2,584/2,584 exact Git blob hashes**, zero missing/extra, zero symlinks. Archive SHA-256 `078056dc0359491ea30b2b728327b31017d84e7eb6e2d16396c79c749d7103db` (35,010,560 bytes). QA extraction is UID994-writable, **NOT** a trusted root release.
+- Existing root-owned Python environment with `env -i` imported eight actual Micro/FAST/Sonar→Phase4→READY/Admission entrypoints only from the extracted Git tree, no network/service/production writes; pandas 2.3.3, numpy 2.5.2, requests 2.34.2. No source code changes.
+- Root-owned immutable release, approved merged SHA, effective PAPER/LIVE env and state ACL handoff UID980 still NO-GO. Existing S8 plan §38 documents evidence and operator-authorized next step; PR Draft and 15-file review scope unchanged.
+
+## 2026-10-10 — PR #988 operator-created Micro user verified, UID980/GID974 (read-only, NO deploy)
+
+- Confirmed `spotv4micro` UID980/GID974, nonlogin, with SentinelX nonroot. Legacy state dir and JSON still expose UID994 write; UID980 dedicated write not yet granted and immutable release absent.
+- Added read-only user-operated UID/import/ACL checks and operator-governed exact release and nonrecursive ACL handoff to §37 of the existing S8 plan. No source code, production service, root ACL, timer, Python runtime, READY/PAPER/Telegram/BE/LIVE change; Draft PR retained.
+
+## 2026-10-10 — PR #988 existing Micro state permission handoff / QA proof (NO DEPLOY)
+
+- Read-only VPS investigation identifies exact outstanding state-owner constraint: existing Micro directory UID994 writable with explicit sentinelx ACL; existing root-owned state/latest JSON also grant UID994 write; `spotv4micro` group/user and immutable release absent. Creating the account alone is not authorization to cut over.
+- Sanitized existing runtime Python imports PASS (pandas 2.3.3/numpy 2.5.2/requests 2.34.2); 4 cycles of the **existing** Micro script's file writer into QA-only state + existing FAST ingress pure model produced `EARLY_ARMED` → **1 FAST episode** with fake market inputs. No real dedicated principal run or sustained Binance continuity claim.
+- Added concrete two-stage operator handoff to S8 plan §36: optional dedicated nonlogin account creation command, followed only on separate approval by root-owned release and nonrecursive removal of UID994 writable state ACLs. PR remains Draft, no runtime source, user, ACL, timer, READY/PAPER/Telegram/BE or LIVE modification.
+
+## 2026-10-10 — PR #988 Micro→FAST S8 candidate minimal source repair (NO DEPLOY)
+
+- In the **existing** Signal Dev Micro sidecar, replaced the S8 candidate's unconditional external-UID994 source skip with a guarded release-local in-tree Micro observer subprocess under **dedicated nonroot `spotv4micro`**, using `subprocess.run(user=..., group=..., extra_groups=[])` and public-data-only env whitelist. Absent account, missing/unsafe executable, nonroot parent, zero UID/GID, or child failure still FAIL-CLOSED; current VPS account absent so S8 remains blocked and opt-in unset.
+- Preserved original no-opt-in Micro runner, existing FAST minute cadence, Sonar/READY/PAPER/BE/LIVE authorities. Added isolated exact-function regression including mocked nonroot identity and positive Micro PASS→existing FAST dispatch. No account creation, runtime root ACL, service, scheduler, Python production env, GitHub Actions or deployment changes.
+- Source-only candidate requires operator-reviewed root-owned immutable merged SHA, interpreter/transitive import trust, narrow existing research-state permissions for the dedicated account, root-only PAPER/LIVE env proof and natural Micro→FAST continuity before Session 4 can be considered. See existing S8 plan §35.
+
+## 2026-10-10 — PR #988 Session 3 exact-SHA candidate preflight: NO-GO (read-only)
+
+- Exact Draft PR SHA source parity **648/648** by existing offline preflight, but all 648 are nonroot-writable QA staging files; no root-owned `/opt/.../releases/<SHA>`, interpreter/wheel trust or root effective PAPER/LIVE environment attested. No source, service or runtime change this session.
+- Existing in-tree Micro Sonar script and model match external source blobs **2/2**, but external runner remains UID994-writable and existing Micro unit *template* still has `User=root` with external source, and is **not installed**. Protected S8 candidate's Micro skip is mandatory; it would otherwise prevent FAST→Sonar→Generation. **53/53** focused read-only/synthetic QA tests pass.
+- Final `NO_GO_SESSION3`: one P0 primary blocker = no independently approved nonroot trusted existing Micro producer for the FAST minute chain. Session 4 cannot proceed until that, root exact release/interpreter env parity, PAPER-only controls, and rollback are operator-approved. Full receipt in S8 immutable plan §34. Git review scope remains 15 paths, PR Draft/unmerged.
+
+## 2026-10-10 — PR #988 Session 2: exact Sonar→Phase 4→READY sandbox proof and Phase 4 trusted-path fix (NO DEPLOY)
+
+- Nonroot QA venv from declared `requirements.txt` plus pytest solved prior pandas import failure: pandas 2.3.3, numpy 2.5.3, pytest 9.1.1. Four exact-bridge test modules 73/73 PASS.
+- Actual existing producer and Phase 4 runner CLI with QA-only state: one deterministic `SGR-48cf2a7cc5ecd8a495897869` request CREATED/CONSUMED; generation `UG-41db7f05e1ce955f103e`, followed by native pure Entry Policy, Qualification, Canonical READY and PAPER_ENFORCE gate admission. Six negative controls and second-run zero duplicate events. No actual Signal Dev PAPER event.
+- Fixed one existing S8 candidate-path defect in Unified BS Phase 4 wrapper: use `_s8_unified_code_app(app_root)` for Phase 4 child executable instead of legacy mutable `app_root/app/scripts` while preserving runtime state root and unchanged default behavior; new direct fake-subprocess regression. Affected tests 110/110 PASS.
+- Active old runtime read-only Decision has 0 actionable/6 WAIT_RECLAIM; untrusted external Micro remains exact candidate ingress blocker. No merge, root, production interpreter/ACL, flag, scheduler, READY/PAPER/Telegram, BE, LIVE or deployment changes. Details: immutable S8 plan §33.
+
+## 2026-10-10 — PR #988 scope-lock Session 1 (source-only, NO deploy)
+
+- Reduced Draft PR #988 against current main from **22 to 15 files** by excluding 3 unimported S8 synthetic security/read-only QA script+test pairs and a superseded 602-line rootless Micro subsystem design note; historical versions remain reachable at pre-session SHA `eae120b22f9a81b5c0cc4b919275b07d1ce0ec86`.
+- Proved existing Signal Dev orchestration's Micro skip → FAST skip → Qualification skip → Entry Decision skip → Generation Request skip with two new test-only exact-branch controls; **72/72 focused tests PASS** across retained S8 QA modules.
+- **NO-GO**: S8's untrusted external Micro executable is a real prerequisite for the existing bridge, not optional as currently wired. Do not bypass the skip, deploy, merge or add a new rootless subsystem without separate approval. See immutable S8 plan §32. LIVE/BE/READY/PAPER/Telegram unchanged.
+
+## 2026-10-10 — S8-3 dirfd-pinned packet read and causal timestamp negative controls (source-only)
+
+- Hardened the existing S8 read-only Micro/FAST snapshot probe against mutable directory symlink replacement via descriptor-relative `O_DIRECTORY|O_NOFOLLOW` opens and bounded single-link regular-file reads; added mismatch rejection for FAST's declared Micro timestamp and Sonar decision's declared Fast Qualification upstream timestamp.
+- **126/126 isolated S8 tests PASS** (10 new negative/causal controls). One nonroot live legacy snapshot observation had 4 valid reads and matched declared timestamps but explicitly remains unauthenticated, exit 3.
+- Existing S8 candidate external Micro skip preserved. No root/ACL or running unit changes, no new API calls, no READY/PAPER/Telegram/BE/LIVE mutation; all G0–G6 release/UID/candidate continuity gates remain blocked. See S8 immutable plan §31.
+
+## 2026-10-10 — S8-3 read-only Micro Sonar / FAST minute continuity observation (no cutover)
+
+- Extended the existing S8 FAST admission read-only probe with an explicit no-writer/nonzero-exit Micro Sonar→FAST ingress→FAST qualification→Sonar entry decision snapshot diagnostic, validating bounded model/schema/recency/safe JSON and refusing symlink/nonfinite/oversized input.
+- Added **13 candidate-only safety regression tests**: 116/116 S8 suite PASS; one actual legacy point-in-time observation had four valid minute snapshots; observer returns exit 3 and explicitly **never** attests candidate Micro source, trusted producer UID, immutable imports or deploy authorization.
+- Preserved existing S8 candidate skip of UID994-writable external Micro executable and consequent FAST fail-closed. PR #988 Draft, zero service/root/READY/PAPER/Telegram/BE/LIVE changes; G0–G6, sustained rootless continuity and S8-4 remain blocked. See existing immutable S8 plan §30.
+
+## 2026-10-10 — P6/S8-2 Unified BS candidate executable child paths (source-only; Draft PR #988)
+
+- Fixed an existing root entrypoint transitive-code provenance gap: when S8 trusted-code opt-in is explicitly selected, 21 Unified BS child `scripts/` paths and the Pure BS `--app-root` argv resolve under the exact candidate release, not the legacy mutable runtime. With the S8 flag unset, all old entrypoints and state roots remain unchanged.
+- Reused existing S8 opt-in exact-SHA path contract before importing BS modules; targeted no-execution child argv checks and regression **103/103 PASS** on isolated nonroot VPS staging (five added checks); GitHub Actions not invoked.
+- No release constructed, no root change, timer/service restart, Micro Sonar/FAST opt-in, READY/PAPER/Telegram or BE/LIVE mutation. G0–G6, Micro Sonar continuity, frozen S7 and natural exact-identity acceptance remain **BLOCKED**; see existing S8 immutable release §29.
+
+## 2026-10-10 — S8-1 immutable source dry-run, exact SHA complete code parity
+
+- Existing S8 exact-SHA no-deploy preflight now verifies **all 644 Git-tracked `scripts/` and `screener_v33/` source files** in an isolated main-SHA extraction, rejects tampered/extra/symlinked/exec-bit-mismatched code, records stage write exposure without confusing Git byte-parity for root ACL security. Offline CLI always exits 4. Staged exact main 1b589bf4: 644/644 match; 542 source AST parsed; **98/98** existing S8 scoped pytest PASS.
+- Added concrete G0–G6 root-controlled release/interpreter/wheelchain/Micro Sonar/FAST continuity/transactional rollback prerequisites to existing S8 remediation plan. **No opt-in, main merge, root ACL change, runtime deployment, scheduler, BE/LIVE or PAPER order**; PR #988 remains Draft and S8 activation BLOCKED pending Micro Sonar trust and owner approval.
+
+## 2026-10-10 — S8 root trust: complete transitive Python import ACL preflight (QA-only)
+
+- Hardened the existing S8 read-only root-source ACL preflight to traverse nested scripts/screener import directories and executable import targets (`.py`, `.pyc`, `.so`, `.pth`, `.sh`), including symlink import directories, named/default ACLs, nonroot write, parent replacement, owner and group write. A declared symlinked app-root cannot be normalized into an apparently safe resolved target.
+- Fail closed when any path is unsafe/unreadable, and explicitly preserve `INTERPRETER_SITE_PACKAGES_AND_TRANSITIVE_IMPORTS_NOT_ATTESTED` as an independent hard blocker; no fake “safe release” result. Same existing auditor always exits 4 and cannot enable production, Signal Dev, orders or Telegram.
+- Isolated S8 tests **88/88 PASS** (previous 81 + 7 new negative/positive controls). Read-only VPS audit: 6 import directories, 1,008 import targets, 1,014 unsafe/unverified paths (directory+file counts), 435/473 Python source files writable by the nonroot auditor. `deploy_approved=false`, exit 4.
+- No root operation, chmod/chown, git main merge, Web/BS/PAPER runtime code modification, service restart, scheduler, BE/LIVE or order authority; S8 trusted release and natural PAPER conversion remain BLOCKED.
+
+## 2026-10-10 — PR #988 S8 existing bridge Draft scope-lock (no runtime release)
+
+- Reconciled `main` Git ancestry into the existing S8 recovery Draft and preserved its previous S8 CHANGELOG notes. Pruned review diff from 236 out-of-date tree changes to 55 after merge and **21 source/doc/QA files** after archiving S8R extended proof-only tooling in the prior branch Git history.
+- The ten canonical Sonar→Generation→READY→PAPER bridge source targets were already **10/10 identical** in merged #942 and current `main`, and are not newly changed by this PR. The retained production-source edits remain opt-in (trusted code root) and **not deployed**.
+- Kept seven fail-closed S8 QA/helper modules, their seven tests, two opt-in scripts and existing three S8 recovery design/ACL docs, plus CHANGELOG/RELEASE_MANIFEST. Source-scope tests **81/81 PASS**. Other old forensic tests remain accessible at pinned pre-trim commit `fb5087202b64273302bdb81a81af72f4f14b35ba`, but are **not** integrated into the current limited PR tip; any missing independent security proofs block deployment.
+- Existing S7 historical exact-source replay, natural Sonar request→generation→READY→PAPER admission, effective root-owned code/source trust, rollback and owner approval remain **BLOCKED**. No GitHub Actions run requested (`[skip ci]`), no merge to main, no scheduler/PAPER/BE/LIVE/order/Telegram mutation.
+
+## 2026-10-08 — Spot V4 S8 read-only acceptance and invalid PAPER event cleanup
+
+- S8 cutover remains blocked; prior attempts were rolled back and the old root script deliberately exits before staging.
+- Fourth cutover root cause: direct Signal Dev validation did not inherit systemd `PYTHONPATH` or `PAPER_ENFORCE`, causing `FAST mode OFF`, sidecar import failures, and invalid PAPER event generation.
+- Preserved full forensic ledger copies and quarantined exactly 9,163 invalid controlled-run event rows; residual invalid timestamps 0. Normal later `PAPER_ENFORCE` events were retained.
+- Added a no-writer, no- Telegram, no-order FAST admission probe using canonical pure evaluators with explicit `PAPER_ENFORCE` config. Unit regression 3/3 PASS; live snapshot inspection made no Telegram/admission mutations.
+- Found a counter mismatch: active FAST covered 7/10 with `active_decision_missing=0`; probe now fails closed on `covered != denominator`. A later 10/13 snapshot found three explicit `SONAR_DECISION_MISSING` symbols.
+- S8 deployment and natural request-consumption acceptance remain pending. No new root action, no source runtime mutation and no LIVE-order change.
+
 ## 2026-10-09 — Custom Plan JSON V2: lane and movement-stage validation (manual advisory only)
 
 - Introduced backward-compatible V2 custom entry alert with FAST/Scalping, MEDIUM/Day Trading, SWING/Swing Trading and FRESH, CONTINUATION, SECOND_LEG stages; stage-specific modes and CHASE fail-closed.

@@ -34,6 +34,25 @@ DEFAULT_STATE_ROOT = Path(
 DEFAULT_MAX_AGE_MINUTES = 12.0
 MODEL_PREFIX = "FRESH_ROTATION_TOP10_"
 
+# Optional, branch-only S8R-4L release wiring. Without the opt-in env flag
+# all default paths and execution behavior remain unchanged.
+_S8_CODE_ROOT_OPT_IN = bool(os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip())
+if _S8_CODE_ROOT_OPT_IN:
+    from spot_v4_s8_hotpath_opt_in_v1 import (
+        candidate_child_environment as _s8_candidate_child_environment,
+        child_code_path as _s8_child_code_path,
+        select as _s8_select,
+    )
+
+    _S8_ROOTS = _s8_select(__file__)
+    DEFAULT_SCANNER = _s8_child_code_path(
+        _S8_ROOTS, "scripts/spot_v4_bs_fresh_rotation_top10_v1.py"
+    )
+    DEFAULT_CLIENT = _s8_child_code_path(_S8_ROOTS, "screener_v33/client.py")
+    DEFAULT_RUNTIME_PYTHON = Path(
+        os.environ.get("SPOT_V4_S8_TRUSTED_PYTHON", "")
+    )
+
 
 def _read_json(path: Path) -> dict[str, Any]:
     try:
@@ -121,6 +140,21 @@ def run(
     blob_fn: Callable[[Path], str] = _git_blob,
     runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> dict[str, Any]:
+    # Reject explicit old-app or old-interpreter overrides before reading
+    # snapshots, writing diagnostics or executing a scanner.
+    _s8_child_env: dict[str, str] | None = None
+    if _S8_CODE_ROOT_OPT_IN:
+        from spot_v4_s8_hotpath_opt_in_v1 import (
+            reject_legacy_executable as _s8_reject_legacy_executable,
+        )
+
+        _s8_reject_legacy_executable(
+            _S8_ROOTS, scanner=scanner_path, client=client_path,
+            interpreter=runtime_python,
+        )
+        _s8_child_env = _s8_candidate_child_environment(
+            _S8_ROOTS, os.environ
+        )
     now = (now or datetime.now(UTC)).astimezone(UTC)
     scanner_blob = blob_fn(scanner_path)
     client_blob = blob_fn(client_path)
@@ -210,11 +244,16 @@ def run(
             str(scanner_path),
             "--json-out",
             str(snapshot_path),
+            *(
+                ["--spot-root", str(_S8_ROOTS["code_root"])]
+                if _S8_CODE_ROOT_OPT_IN else []
+            ),
         ],
         check=False,
         capture_output=True,
         text=True,
         timeout=180,
+        **({"env": _s8_child_env} if _s8_child_env is not None else {}),
     )
     summary["scanner_returncode"] = int(proc.returncode)
     summary["scanner_stdout_tail"] = (proc.stdout or "")[-2000:]
