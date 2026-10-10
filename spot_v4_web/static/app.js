@@ -933,6 +933,296 @@ async function armBlockerAlert(row, button) {
   if (original && original.includes("ARM")) button.dataset.originalLabel = original;
 }
 
+function milestoneDate(iso) {
+  if (!iso || Number.isNaN(Date.parse(iso))) return "Waktu tidak tersedia";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone:"Asia/Jakarta", day:"numeric", month:"short"
+  }).format(new Date(iso));
+}
+function sonarTraderState(raw) {
+  const code = String(raw || "").trim().toUpperCase();
+  const text = {
+    DIRECT_ENTRY:"indikasi entry langsung (historis)",
+    BREAKOUT_CONFIRMATION:"indikasi konfirmasi breakout",
+    SECOND_LEG_ARMED:"indikasi gelombang lanjutan",
+    WAIT_RECLAIM:"menunggu reclaim",
+    WAIT_RETEST:"menunggu retest",
+    WAIT_PULLBACK:"menunggu pullback",
+    REACCEL_WATCH:"memantau akselerasi ulang",
+    INVALID:"setup tidak valid",
+    CHASE:"harga terlalu jauh untuk dikejar",
+    WAIT:"menunggu konfirmasi",
+  };
+  return text[code] || (code ? "status " + code.replaceAll("_", " ").toLowerCase() : "status tidak tersedia");
+}
+function historyMilestoneLabel(row) {
+  const source = String(row?.source || "");
+  const event = String(row?.event || "").toUpperCase();
+  if (source === "SONAR_DECISION" || source === "SONAR_QUALIFICATION") {
+    const value = row.to || row.event;
+    return "Sonar: " + sonarTraderState(value);
+  }
+  if (source === "CANONICAL_PLAN") return event.includes("READY_EMITTED")
+    ? "Rencana trading READY historis tercatat"
+    : event.includes("PENDING") ? "Rencana trading historis masih pending"
+    : "Evaluasi rencana trading historis tercatat";
+  if (source === "GENERATION") return "Catatan generasi trading historis";
+  if (source === "UNIFIED_OPPORTUNITY") return "Kandidat masuk jurnal Unified BS";
+  if (source === "FAST_STRENGTH") return event.includes("CLOSED")
+    ? "Pemantauan FAST berakhir" : "Pemantauan FAST tercatat";
+  return "Catatan historis " + (source || "tidak diketahui");
+}
+function compactMilestones(packet) {
+  // Coverage earliest is first observed *within inspected bytes*, not first-ever,
+  // and must never be presented as a verified FAST→Sonar causal chain.
+  const coverage = (packet.coverage || []).filter(x => x.events_for_symbol_in_inspected_bytes > 0
+    && x.oldest_observed_at_in_inspected_bytes);
+  const oldest = coverage.sort((a,b) =>
+    Date.parse(a.oldest_observed_at_in_inspected_bytes) - Date.parse(b.oldest_observed_at_in_inspected_bytes))[0];
+  const rows = (packet.events || []).filter(row => row?.observed_at
+    && Number.isFinite(Date.parse(row.observed_at)));
+  const picked = [];
+  if (oldest) picked.push({
+    observed_at:oldest.oldest_observed_at_in_inspected_bytes,
+    label:"Mulai tercatat dalam jurnal yang diperiksa",
+    source:oldest.source,
+    kind:"coverage"
+  });
+  const sonar = rows.filter(r => r.source === "SONAR_DECISION"
+    && r.from != null && r.to != null && r.from !== r.to)[0]
+    || rows.find(r => r.source === "SONAR_DECISION");
+  const lastPlan = rows.find(r => r.source === "CANONICAL_PLAN");
+  const other = rows.find(r => r.source === "FAST_STRENGTH" || r.source === "UNIFIED_OPPORTUNITY"
+    || r.source === "GENERATION");
+  const categories = [sonar, lastPlan, other].filter(Boolean);
+  const choose = categories.filter((r,i) => categories.indexOf(r)===i
+    && !picked.some(p=>p.source===r.source && p.observed_at===r.observed_at));
+  // The final 2 event milestones are distinct provenance sources where possible.
+  for (const row of choose.slice(0,3 - picked.length)) picked.push({
+    observed_at:row.observed_at,
+    label:historyMilestoneLabel(row),
+    source:row.source,
+    kind:"event",
+    state:row.to || row.event
+  });
+  return picked.sort((a,b)=>Date.parse(a.observed_at)-Date.parse(b.observed_at)).slice(0,3);
+}
+function compactConclusion(packet, items) {
+  const sonar = items.find(r=>r.source==="SONAR_DECISION" && r.kind==="event");
+  if (sonar) {
+    return "Catatan Sonar yang diperiksa menunjukkan " + sonarTraderState(sonar.state)
+      + "; kelayakan entry pada kondisi sekarang belum diverifikasi.";
+  }
+  if (items.length) return "Coin ini memiliki catatan dalam jurnal historis; tidak tersedia bukti cukup untuk menyimpulkan entry saat ini.";
+  return packet.history_status === "EVIDENCE_UNAVAILABLE"
+    ? "Belum ada bukti histori pada jurnal yang diperiksa; kelayakan entry tidak dapat disimpulkan."
+    : "Histori belum dapat diverifikasi; tidak ada keputusan entry yang dihasilkan.";
+}
+
+/* P4 S3 root modal and Step evidence, independent from BUY/READY authority. */
+
+const primarySonarCache = new Map();
+const PRIMARY_SONAR_TTL_MS = 120000;
+const PRIMARY_SONAR_SETUP = new Set(["BREAKOUT_CONFIRMATION","DIRECT_ENTRY","SECOND_LEG_ARMED"]);
+let primarySonarSelection = null;
+let primarySonarDialogSeq = 0;
+function primarySonarValidPacket(p,symbol,source){
+ return p && p.symbol===symbol && p.read_only===true
+   && p.execution_effect==="NONE" && p.current_ready_authority==="NONE"
+   && p.historical_price_status==="HISTORICAL_PRICE_UNAVAILABLE"
+   && p.selected_source===source && Array.isArray(p.events);
+}
+async function primarySonarPage(symbol,source,offset,limit=60) {
+ const query=new URLSearchParams({source,offset:String(offset),limit:String(limit)});
+ const response=await fetch("/api/v2/candidate-workspace/"+encodeURIComponent(symbol)+"/history?"+query.toString(),{cache:"no-store"});
+ if(!response.ok)throw new Error("HISTORY_HTTP_"+response.status);
+ const packet=await response.json();
+ if(!primarySonarValidPacket(packet,symbol,source))throw new Error("HISTORY_UNVERIFIED");
+ return packet;
+}
+function primarySonarReadyEvent(row) {
+ // Complete event identity is a source-local historical fact; NO current READY.
+ return row?.source==="CANONICAL_PLAN" && row.event==="CANONICAL_READY_EMITTED"
+   && ["opportunity_id","generation_id","signal_id","plan_hash"].every(k=>
+     typeof row[k]==="string" && row[k].trim().length>0);
+}
+function primarySonarSetupEvent(row) {
+ return row?.source==="SONAR_DECISION" && row.event==="ENTRY_DECISION_CHANGED"
+   && PRIMARY_SONAR_SETUP.has(String(row.to||"").toUpperCase())
+   && typeof row.sonar_decision_id==="string" && row.sonar_decision_id.length>0;
+}
+function primarySonarClassification(packet,sonarRows,canonicalRows) {
+ const coverage=Array.isArray(packet?.coverage)?packet.coverage:[];
+ const observed=coverage.some(r=>["FAST_STRENGTH","SONAR_DECISION","SONAR_QUALIFICATION"].includes(r.source) && Number(r.events_for_symbol_in_inspected_bytes||0)>0);
+ const ready=canonicalRows.find(primarySonarReadyEvent);
+ const setup=sonarRows.find(primarySonarSetupEvent);
+ if(ready)return {step:3,label:"STEP 3 · RENCANA TERCATAT",source:"CANONICAL_PLAN",
+    evidence:ready,proof:"READY historis diterbitkan · identitas event lengkap · bukan current READY"};
+ if(setup)return {step:2,label:"STEP 2 · SETUP TERDETEKSI",source:"SONAR_DECISION",
+    evidence:setup,proof:"Keputusan setup Sonar historis · tidak membuktikan kesinambungan episode"};
+ if(observed)return {step:1,label:"STEP 1 · TERDETEKSI",source:"JURNAL HISTORIS",
+    evidence:null,proof:"Rekaman terdeteksi pada sumber historis yang diperiksa"};
+ return {step:null,label:"STEP BELUM TERVERIFIKASI",source:"NONE",
+    evidence:null,proof:"Belum ada event historis terverifikasi"};
+}
+async function collectPrimarySonarEvidence(symbol) {
+ const summary=await primarySonarPage(symbol,"ALL",0,60);
+ // Search source-specific history, not the most recent 60 ALL events.
+ // At most 360 rows/source. Uninspected older pages are reported as partial.
+ const collect=async(source,predicate)=>{
+  let found=null,total=0,remaining=false,scanned=0;
+  for(let page=0;page<6;page++){
+   const body=await primarySonarPage(symbol,source,page*60,60);
+   scanned+=body.events.length;
+   total=body.total_retained_in_projection||0;
+   found=body.events.find(predicate);
+   remaining=body.has_more===true;
+   if(found||!remaining)break;
+  }
+  return {found,scanned,total,partial:!found&&remaining};
+ };
+ const [sonar,canonical]=await Promise.all([
+  collect("SONAR_DECISION",primarySonarSetupEvent),
+  collect("CANONICAL_PLAN",primarySonarReadyEvent)
+ ]);
+ const cls=primarySonarClassification(summary,
+   sonar.found?[sonar.found]:[],canonical.found?[canonical.found]:[]);
+ return {symbol,summary,classification:cls,
+   inspectedOnly:cls.step!==3&&(sonar.partial||canonical.partial),
+   sonar,canonical,receivedAt:Date.now()};
+}
+function primarySonarEvidence(symbol,force=false){
+ const previous=primarySonarCache.get(symbol);
+ if(!force&&previous&&(previous.pending||Date.now()-previous.at<PRIMARY_SONAR_TTL_MS))
+   return previous.promise;
+ const promise=collectPrimarySonarEvidence(symbol),entry={pending:true,at:Date.now(),promise};
+ primarySonarCache.set(symbol,entry);
+ promise.then(evidence=>{
+  if(primarySonarCache.get(symbol)===entry){
+   entry.pending=false;entry.at=Date.now();entry.data=evidence;
+  }
+ }).catch(()=>{
+  if(primarySonarCache.get(symbol)===entry)primarySonarCache.delete(symbol);
+ });
+ return promise;
+}
+function applyPrimarySonarBadge(el,evidence){
+ if(!el?.isConnected)return;
+ el.textContent=evidence.classification.label;
+ el.dataset.step=String(evidence.classification.step??"unknown");
+ el.title=evidence.classification.proof+" · "+evidence.classification.source+
+   (evidence.inspectedOnly?" · histori lebih lama belum seluruhnya diperiksa":"");
+}
+function attachPrimarySonarBadge(symbol,el){
+ if(!el)return;
+ primarySonarEvidence(symbol).then(evidence=>{
+  if(el.isConnected&&el.dataset.sonarStepSymbol===symbol)applyPrimarySonarBadge(el,evidence);
+ }).catch(()=>{
+  if(el.isConnected&&el.dataset.sonarStepSymbol===symbol){
+   el.dataset.step="unknown";el.textContent="STEP BELUM TERVERIFIKASI";
+   el.title="Jurnal tidak dapat diverifikasi";
+  }
+ });
+}
+function renderPrimarySonarDialog(evidence){
+ if(primarySonarSelection?.symbol!==evidence.symbol)return;
+ const cls=evidence.classification;
+ $("primarySonarStatus").textContent=cls.label+
+  (evidence.inspectedOnly?" · halaman lama belum seluruhnya diperiksa":"")+
+  " · bukti historis, bukan keputusan READY terkini.";
+ const entries=compactMilestones(evidence.summary);
+ // If the validated Step proof is older than the latest ALL-source page,
+ // show that actual event as one milestone (not a fabricated causal link).
+ const proof=cls.evidence;
+ if(proof && Number.isFinite(Date.parse(proof.observed_at))) {
+  const verifiedStep=cls.step===3 ? "Rencana trading READY historis diterbitkan"
+   : cls.step===2 ? "Sonar: "+sonarTraderState(proof.to) : null;
+  if(verifiedStep) {
+   const m={observed_at:proof.observed_at,label:verifiedStep,
+     source:cls.source,kind:"event",state:proof.to||proof.event};
+   const existing=entries.findIndex(x=>x.source===cls.source&&x.kind==="event");
+   if(existing>=0)entries.splice(existing,1,m);
+   else if(entries.length>=3)entries[entries.length-1]=m;
+   else entries.push(m);
+   entries.sort((a,b)=>Date.parse(a.observed_at)-Date.parse(b.observed_at));
+  }
+ }
+ const ol=$("primarySonarMilestones");
+ ol.replaceChildren(...entries.map(x=>{
+  const li=document.createElement("li"),date=document.createElement("time"),
+  title=document.createElement("strong");
+  date.dateTime=x.observed_at;date.textContent=milestoneDate(x.observed_at);
+  title.textContent=x.label;
+  li.append(date,title);
+  return li;
+ }));
+ if(!entries.length)ol.textContent="Belum ada milestone historis terverifikasi.";
+ const conclusion=compactConclusion(evidence.summary,entries);
+ $("primarySonarConclusion").textContent=cls.step===3
+   ? conclusion+" Ada catatan READY historis dengan identitas event lengkap; ini bukan READY untuk entry sekarang."
+   : conclusion;
+ $("primarySonarRefreshBtn").disabled=false;
+}
+function openPrimarySonarSummary(row){
+ const symbol=String(row?.symbol||"").toUpperCase();
+ if(!/^[A-Z0-9]+USDT$/.test(symbol))return;
+ const dialog=$("primarySonarDialog");
+ if(!dialog)return;
+ const seq=++primarySonarDialogSeq;
+ primarySonarSelection={symbol,row,source:"PRIMARY4",seq};
+ $("primarySonarDialogTitle").textContent=symbol.replace(/USDT$/," / USDT")+" · Riwayat Sonar";
+ $("primarySonarStatus").textContent="Membaca bukti historis yang tersedia…";
+ $("primarySonarMilestones").textContent="Memuat ringkasan…";
+ $("primarySonarConclusion").textContent="Kelayakan entry saat ini belum diverifikasi.";
+ $("primarySonarDetailBtn").disabled=false;
+ $("primarySonarRefreshBtn").disabled=true;
+ if(!dialog.open)dialog.showModal();
+ primarySonarEvidence(symbol).then(evidence=>{
+  if(seq===primarySonarDialogSeq&&dialog.open)renderPrimarySonarDialog(evidence);
+ }).catch(()=>{
+  if(seq===primarySonarDialogSeq&&dialog.open){
+   $("primarySonarStatus").textContent="Bukti jurnal tidak dapat diverifikasi.";
+   $("primarySonarMilestones").textContent="Histori belum tersedia.";
+   $("primarySonarConclusion").textContent="Tidak ada keputusan entry dari data yang gagal diverifikasi.";
+   $("primarySonarRefreshBtn").disabled=false;
+  }
+ });
+}
+function closePrimarySonarDialog(){
+ ++primarySonarDialogSeq;
+ $("primarySonarDialog")?.close();
+}
+function refreshPrimarySonarDialog(){
+ const selected=primarySonarSelection;
+ if(!selected)return;
+ const seq=++primarySonarDialogSeq;
+ $("primarySonarRefreshBtn").disabled=true;
+ $("primarySonarStatus").textContent="Memperbarui data historis… bukan analisis SOP.";
+ Promise.all([
+  primarySonarEvidence(selected.symbol,true),
+  fetch("/api/v2/candidate-workspace/"+encodeURIComponent(selected.symbol),
+    {cache:"no-store"}).then(async response=>{
+      if(!response.ok)throw new Error("CURRENT_CONTEXT_HTTP_"+response.status);
+      const packet=await response.json();
+      if(packet.symbol!==selected.symbol||packet.ui?.execution_effect!=="NONE")
+        throw new Error("CURRENT_CONTEXT_NOT_VERIFIED");
+      return packet;
+    })
+ ]).then(([evidence,context])=>{
+  if(seq===primarySonarDialogSeq&&$("primarySonarDialog")?.open){
+   renderPrimarySonarDialog(evidence);
+   const member=context.bs?.current_reconciliation_member;
+   $("primarySonarStatus").textContent+=" · konteks terkini diperbarui (reconciliation: "+
+     (member===true?"terdaftar":member===false?"tidak terdaftar":"belum terverifikasi")+
+     "). Tidak membuat sinyal.";
+  }
+ }).catch(()=>{
+  if(seq===primarySonarDialogSeq&&$("primarySonarDialog")?.open){
+   $("primarySonarStatus").textContent="Pembaruan data gagal; tidak menghasilkan sinyal.";
+   $("primarySonarRefreshBtn").disabled=false;
+  }
+ });
+}
 function renderPrimary4(payload) {
   const target = $("primary4Grid");
   if (!target) return;
@@ -978,6 +1268,12 @@ function renderPrimary4(payload) {
           <button class="btn mini primary-open-candidate" type="button">OPEN</button>
         </div>
       </div>`;
+    const sonarBadge = document.createElement("div");
+    sonarBadge.className = "primary-sonar-step";
+    sonarBadge.dataset.sonarStepSymbol = row.symbol;
+    sonarBadge.textContent = "Memeriksa bukti Sonar…";
+    card.querySelector(".primary-source-line")?.insertAdjacentElement("afterend",sonarBadge);
+    attachPrimarySonarBadge(row.symbol,sonarBadge);
     const macroLine = document.createElement("div");
     macroLine.className = "primary-macro-line " + macroView.tone;
     macroLine.textContent = macroView.label;
@@ -1004,7 +1300,7 @@ function renderPrimary4(payload) {
         }
       }
     }
-    card.querySelector(".primary-open-candidate")?.addEventListener("click", () => openCandidateWorkspace(row, "PRIMARY4"));
+    card.querySelector(".primary-open-candidate")?.addEventListener("click", () => openPrimarySonarSummary(row));
     target.appendChild(card);
   }
 
@@ -5945,6 +6241,15 @@ $("copyTopBtn").addEventListener("click", () => copyText(top10Text()));
 $("copyActiveBtn").addEventListener("click", () => copyText(activeSignalsText()));
 
 
+$("primarySonarCloseBtn")?.addEventListener("click",closePrimarySonarDialog);
+$("primarySonarDialog")?.addEventListener("click",ev=>{
+  if(ev.target === $("primarySonarDialog")) closePrimarySonarDialog();
+});
+$("primarySonarDetailBtn")?.addEventListener("click",()=>{
+  if(primarySonarSelection)openCandidateWorkspace(primarySonarSelection.row,"PRIMARY4");
+});
+$("primarySonarRefreshBtn")?.addEventListener("click",refreshPrimarySonarDialog);
+$("primarySonarDialog")?.addEventListener("close",()=>{primarySonarDialogSeq++;});
 loadData().finally(scheduleAutoRefresh);
 void loadLiveMarketMovers();
 scheduleLiveMarketMoverRefresh();

@@ -32,4 +32,4 @@ def test_market_mover_mobile_remains_bounded_and_scrollable():
 
 def test_market_mover_css_asset_version_bumped():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
-    assert "/static/app.css?v=spot-p1-trio-20261010-s1" in html
+    assert "/static/app.css?v=spot-p4-step-modal-20261010-s3" in html

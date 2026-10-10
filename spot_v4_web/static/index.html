@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-p1-trio-20261010-s1">
+  <link rel="stylesheet" href="/static/app.css?v=spot-p4-step-modal-20261010-s3">
 </head>
 <body>
   <div class="shell">
@@ -579,6 +579,31 @@
     </form>
   </dialog>
 
+  <dialog id="primarySonarDialog" class="primary-sonar-dialog" aria-labelledby="primarySonarDialogTitle">
+    <div class="primary-sonar-shell">
+      <header class="primary-sonar-head">
+        <div>
+          <span class="eyebrow">P4 · RIWAYAT SONAR · HISTORIS</span>
+          <h2 id="primarySonarDialogTitle">Riwayat Sonar</h2>
+          <p id="primarySonarStatus" class="muted" role="status">Memuat bukti jurnal…</p>
+        </div>
+        <button id="primarySonarCloseBtn" class="btn secondary" type="button" aria-label="Tutup ringkasan Sonar">✕</button>
+      </header>
+      <div class="primary-sonar-body">
+        <ol id="primarySonarMilestones" class="primary-sonar-milestones" aria-label="Maksimal tiga milestone">Memuat…</ol>
+        <section class="primary-sonar-conclusion">
+          <h3>Kesimpulan cepat</h3>
+          <p id="primarySonarConclusion">Membaca histori; belum ada keputusan entry.</p>
+        </section>
+        <p class="primary-sonar-caution">Sumber dan episode berbeda tidak otomatis berhubungan. Step historis bukan status WATCH/WAIT/READY dan tidak mengotorisasi entry.</p>
+      </div>
+      <footer class="primary-sonar-actions">
+        <button id="primarySonarDetailBtn" class="btn primary" type="button" disabled>Detail → Candidate Workspace</button>
+        <button id="primarySonarRefreshBtn" class="btn secondary" type="button" disabled>Perbarui Data</button>
+      </footer>
+    </div>
+  </dialog>
+
   <dialog id="glossaryDialog" class="glossary-dialog" aria-labelledby="glossaryTitle">
     <div class="glossary-head">
       <div>
@@ -601,6 +626,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=spot-p1-trio-20261010-s1"></script>
+  <script src="/static/app.js?v=spot-p4-step-modal-20261010-s3"></script>
 </body>
 </html>

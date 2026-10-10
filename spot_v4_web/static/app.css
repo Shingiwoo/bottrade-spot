@@ -4047,3 +4047,40 @@ footer {
  .ops-trio .mover-table th,.ops-trio .mover-table td { font-size: 10px; }
  .ops-trio .mover-symbol { font-size: 10px; }
 }
+
+/* P4 S3: only one small evidence badge added to original Four Priority cards. */
+.primary-sonar-step {display:inline-block;margin:0 0 7px;padding:3px 7px;
+ border:1px solid rgba(107,159,181,.38);border-radius:6px;
+ color:var(--muted);font-size:9px;font-weight:850;line-height:1.4;}
+.primary-sonar-step[data-step="1"]{color:#b1c9d5;border-color:#486277;}
+.primary-sonar-step[data-step="2"]{color:#f4d36b;border-color:#8b723b;}
+.primary-sonar-step[data-step="3"]{color:#79e7c9;border-color:#31866f;}
+.primary-sonar-dialog {width:min(580px,calc(100vw - 24px));max-height:min(88dvh,800px);
+ padding:0;border:1px solid var(--border);border-radius:13px;color:var(--text);
+ background:#0e1720;box-shadow:0 22px 65px rgba(0,0,0,.65);}
+.primary-sonar-dialog::backdrop {background:rgba(0,0,0,.77);backdrop-filter:blur(3px);}
+.primary-sonar-shell {display:flex;flex-direction:column;max-height:min(88dvh,800px);}
+.primary-sonar-head {display:flex;justify-content:space-between;gap:12px;align-items:start;
+ border-bottom:1px solid var(--border);padding:14px 16px;}
+.primary-sonar-head h2 {margin:5px 0;font-size:18px;}
+.primary-sonar-head p{font-size:11px;}
+.primary-sonar-body {padding:12px 16px;overflow:auto;}
+.primary-sonar-milestones {list-style:none;padding:0;margin:0 0 10px;counter-reset:idx;display:grid;gap:2px;}
+.primary-sonar-milestones li {display:grid;grid-template-columns:22px 77px minmax(0,1fr);
+ gap:6px;align-items:start;padding:7px 2px;border-bottom:1px solid rgba(70,90,106,.4);}
+.primary-sonar-milestones li::before {content:counter(idx) ".";counter-increment:idx;color:var(--muted);}
+.primary-sonar-milestones time {color:var(--muted);font-size:11px;}
+.primary-sonar-milestones strong {font-size:12px;overflow-wrap:anywhere;}
+.primary-sonar-conclusion {margin-top:12px;border-top:1px solid var(--border);padding-top:10px;}
+.primary-sonar-conclusion h3 {margin:0 0 8px;font-size:13px;}
+.primary-sonar-conclusion p {margin:0;font-size:12px;line-height:1.55;}
+.primary-sonar-caution {color:var(--muted);font-size:10px;line-height:1.45;margin:9px 0 0;}
+.primary-sonar-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px;
+ padding:12px 16px;border-top:1px solid var(--border);}
+.primary-sonar-actions .btn {min-height:36px;font-size:11px;}
+@media(max-width:620px){
+ .primary-sonar-dialog{width:calc(100vw - 14px);max-height:92dvh;}
+ .primary-sonar-shell{max-height:92dvh;}
+ .primary-sonar-head,.primary-sonar-body,.primary-sonar-actions{padding:10px 12px;}
+ .primary-sonar-milestones li{grid-template-columns:16px 64px minmax(0,1fr);gap:4px;}
+}
