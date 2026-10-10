@@ -98,7 +98,7 @@ No unattended deployment was scheduled. The old production release/service remai
 
 ## 4. Remaining acceptance / signoff
 
-- **Still required:** explicit operator cutover approval for `795a8f...`, including service override, short Web restart/traffic impact, rollback SHA `b6d9700...`, and post-cutover acceptance.
+- **Operator approval:** received, conditional on the Web-specific predeploy gates (all PASS). **Still required:** execution of the hash-verified root-only cutover command, then independent production acceptance and monitoring. No permission to merge or change trading systems implied.
 - **Not done:** production deployment, real rollback exercise, production/browser smoke after release, long-duration performance monitoring.
 - **Known independent blocker:** frozen S7 strict-source failure remains unresolved and **cannot** be waived for P6/S8 or trading-related changes. The Web-only predeploy evidence is not a trading full-suite PASS.
 - **Git state:** PR #1063 remains Draft; source baseline is pinned independent of subsequent docs additions; no paid hosted CI invoked. No permission to merge implied.
@@ -111,8 +111,9 @@ R03_BROWSER_FINAL_ROOT_SOURCE=36_OF_36_PASS
 R03_LIFESPAN_SANDBOX=PASS
 R03_ROLLBACK_REHEARSAL=SIMULATED_PASS
 R03_PREDEPLOY_QA=PASS_WITH_MONITORING_CONDITIONS
-R03_EXACT_DEPLOY_AUTHORIZATION=PENDING
+R03_EXACT_DEPLOY_AUTHORIZATION=CONDITIONALLY_APPROVED_WEB_ONLY
 R03_PRODUCTION_CUTOVER=NO
+R03_ROOT_OPERATOR_EXECUTION=PENDING
 P6_S8_MUTATION=NO
 ```
 
