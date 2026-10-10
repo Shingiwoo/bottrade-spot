@@ -7309,3 +7309,12 @@ TELEGRAM_MUTATION               = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 NEW_SCHEDULER                   = NO
+
+### 2026-10-10 — P8-WEB-R03 verified root-stage predeploy acceptance (Web-only, no cutover)
+
+- **Do not deploy the superseded `193178f...` source as the final Web release.** Revised exact Web source SHA: `795a8f571ffe66ce267432ee8cd6cab103c1815b` (fixes actual Candidate Workspace reconciliation membership/as-of GET; not S7/P6/S8).
+- Root-owned release `presentation/releases/795a8f...`, trusted root-owned Python `presentation/trusted-web-venvs/193178f...` independently checked: Web closure 53 files; one source change vs prior staged release; current app SHA-256 `7e0c8255fba0cb25aa7f12d354902ae15ffb92571536784d87e7e0431061aa62`; `pip check`, module import locations, root code path permissions PASS.
+- Staging `9/9` real-journal history GET PASS; targeted `17/17` PASS; final **root-owned release** browser `36/36` (9 symbols × 4 viewports), zero JS/non-GET/failed-history requests; lifespan ON isolated focused-position write sandbox PASS; atomic symlink rollback rehearsal PASS (dummy path only).
+- Observed request variance: cold Workspace ~8.439s on last root stage (one earlier source-stage cold ~23.4s); warm Workspace ~0.005s. No guaranteed SLA or actual production rollback.
+- **Operational production currently** `presentation/current` points to old `b6d970054fa7012ebe23d7b2bb9a1a2232fb5277`; fresh-rotation-web.service active with old Python ExecStart. **NO deploy, NO service restart, NO merge, NO trading/S8/S7 waiver.**
+- Exact-SHA release/rollback approval packet: `docs/operations/P8_WEB_R03_EXACT_SHA_RELEASE_APPROVAL_PACKET_20261010.md`. Production Web-only cutover remains **PENDING distinct operator approval**; service override and rollback must preserve existing 90/95/96/97 drop-in semantics.
