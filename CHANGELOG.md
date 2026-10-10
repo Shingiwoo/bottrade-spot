@@ -1,3 +1,9 @@
+## 2026-10-10 — P6/S8-2 Unified BS candidate executable child paths (source-only; Draft PR #988)
+
+- Fixed an existing root entrypoint transitive-code provenance gap: when S8 trusted-code opt-in is explicitly selected, 21 Unified BS child `scripts/` paths and the Pure BS `--app-root` argv resolve under the exact candidate release, not the legacy mutable runtime. With the S8 flag unset, all old entrypoints and state roots remain unchanged.
+- Reused existing S8 opt-in exact-SHA path contract before importing BS modules; targeted no-execution child argv checks and regression **103/103 PASS** on isolated nonroot VPS staging (five added checks); GitHub Actions not invoked.
+- No release constructed, no root change, timer/service restart, Micro Sonar/FAST opt-in, READY/PAPER/Telegram or BE/LIVE mutation. G0–G6, Micro Sonar continuity, frozen S7 and natural exact-identity acceptance remain **BLOCKED**; see existing S8 immutable release §29.
+
 ## 2026-10-10 — S8-1 immutable source dry-run, exact SHA complete code parity
 
 - Existing S8 exact-SHA no-deploy preflight now verifies **all 644 Git-tracked `scripts/` and `screener_v33/` source files** in an isolated main-SHA extraction, rejects tampered/extra/symlinked/exec-bit-mismatched code, records stage write exposure without confusing Git byte-parity for root ACL security. Offline CLI always exits 4. Staged exact main 1b589bf4: 644/644 match; 542 source AST parsed; **98/98** existing S8 scoped pytest PASS.
