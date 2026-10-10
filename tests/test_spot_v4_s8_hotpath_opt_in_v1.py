@@ -425,3 +425,62 @@ def test_s8_scope_request_guard_is_positive_only_when_decision_passes():
     assert calls == ["REQUEST"]
     assert ns["generation_request"]["status"] == "PASS"
     assert ns["generation_request"]["creates_ready"] is False
+
+
+
+def test_session2_phase4_consumer_exact_trusted_dispatch_and_no_legacy_fallback(tmp_path):
+    """Use the real Phase-4 wrapper body with a fake non-executing subprocess."""
+    from types import SimpleNamespace
+    source, ns = _unified_script_code_root_function()
+    tree = ast.parse(source)
+    fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+              and node.name == "_run_unified_generation_requalification_sidecar")
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append((list(argv), kwargs))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    ns.update({
+        "sys": SimpleNamespace(executable="/verified/qa-python"),
+        "subprocess": SimpleNamespace(run=fake_run),
+        "Any": object,
+    })
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[])),
+                 "<phase4-s8-dispatch>", "exec"), ns)
+    runtime = tmp_path / "mutable"
+    release = tmp_path / "release" / SHA / "app"
+    script = release / "scripts" / "spot_v4_unified_generation_requalification_v1.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("# QA only, never executed")
+    (runtime / "app" / "scripts").mkdir(parents=True)
+    legacy = runtime / "app" / "scripts" / script.name
+    legacy.write_text("# QA only, should not execute")
+    ns["_S8_UNIFIED_CODE_ROOT"] = release
+
+    assert ns["_run_unified_generation_requalification_sidecar"](
+        runtime, upstream_status="PASS"
+    )["status"] == "PASS"
+    assert len(calls) == 1
+    assert calls[0][0][:2] == ["/verified/qa-python", str(script)]
+    assert calls[0][0][calls[0][0].index("--state-root") + 1] == str(
+        runtime / "research" / "spot_v4_unified_generation_requalification_v1"
+    )
+    # Missing candidate must fail closed, despite a present legacy script.
+    script.unlink()
+    assert ns["_run_unified_generation_requalification_sidecar"](
+        runtime, upstream_status="PASS"
+    )["status"] == "SKIP_SOURCE_MISSING"
+    assert len(calls) == 1
+    # Legacy must remain byte-compatible while candidate opt-in is disabled.
+    ns["_S8_UNIFIED_CODE_ROOT"] = None
+    assert ns["_run_unified_generation_requalification_sidecar"](
+        runtime, upstream_status="PASS"
+    )["status"] == "PASS"
+    assert len(calls) == 2
+    assert calls[-1][0][1] == str(legacy)
+    # Existing upstream ordering cannot bypass a failed Phase-3.
+    assert ns["_run_unified_generation_requalification_sidecar"](
+        runtime, upstream_status="FAIL_OPEN"
+    )["status"] == "SKIP_UPSTREAM_NOT_PASS"
+    assert len(calls) == 2
