@@ -240,7 +240,12 @@ def _minute_fixture(root, now):
                 "decision_authority": "NONE", "execution_effect": "NONE",
                 "evaluated_at": now.isoformat(), "rows": [{"symbol": "ABCUSDT"}]}
         if label == "fast_ingress":
-            data["source_freshness"] = {"micro": {"status": "FRESH", "fresh": True}}
+            data["source_freshness"] = {"micro": {
+                "status": "FRESH", "fresh": True,
+                "observed_at": now.isoformat()}}
+        if label == "entry_decision":
+            data["upstream_model"] = "SPOT_V4_SONAR_FAST_QUALIFICATION_V1"
+            data["upstream_evaluated_at"] = now.isoformat()
         _write(target, data)
         paths[label] = target
     return paths
@@ -362,3 +367,157 @@ def test_s8r3_micro_minute_wrong_schema_rejected(tmp_path):
     report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
     assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
     assert report["snapshots"]["fast_qualification"]["schema_match"] is False
+
+
+
+def test_s8r3_fd_based_intermediate_symlink_replacement_is_refused(tmp_path, monkeypatch):
+    import os
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    source_dir = paths["micro"].parent
+    parked = tmp_path / "original-micro"
+    outside = tmp_path / "outside-micro"
+    outside.mkdir()
+    (outside / "latest.json").write_bytes(paths["micro"].read_bytes())
+    original_open = os.open
+    swapped = False
+
+    def switching_open(path, flags, *args, **kwargs):
+        nonlocal swapped
+        if path == "spot_v4_micro_sonar_observer_v1" and not swapped:
+            swapped = True
+            source_dir.rename(parked)
+            source_dir.symlink_to(outside, target_is_directory=True)
+        return original_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(probe.os, "open", switching_open)
+    output = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert swapped is True
+    assert output["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert output["snapshots"]["micro"]["valid"] is False
+    assert output["micro_rootless_producer_attested"] is False
+
+
+def test_s8r3_fd_based_research_anchor_is_pinned_across_rename(tmp_path, monkeypatch):
+    import os
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    _minute_fixture(tmp_path, now)
+    research = tmp_path / "research"
+    parked = tmp_path / "previous-research"
+    outside = tmp_path / "outside-research"
+    outside.mkdir()
+    original_open = os.open
+    swapped = False
+
+    def switching_open(path, flags, *args, **kwargs):
+        nonlocal swapped
+        if path == "spot_v4_micro_sonar_observer_v1" and not swapped:
+            swapped = True
+            research.rename(parked)
+            research.symlink_to(outside, target_is_directory=True)
+        return original_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(probe.os, "open", switching_open)
+    output = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert swapped is True
+    assert output["snapshots"]["micro"]["valid"] is True
+    assert output["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert output["candidate_optin_fast_continuity_proven"] is False
+
+
+def test_s8r3_fd_based_hardlinked_snapshot_refused(tmp_path):
+    import os
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    os.link(paths["micro"], tmp_path / "extra-hardlink.json")
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert report["snapshots"]["micro"]["valid"] is False
+
+
+def test_s8r3_fd_based_relative_parent_traversal_rejected(tmp_path):
+    import pytest
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    _minute_fixture(tmp_path, now)
+    with pytest.raises(ValueError, match="INVALID_RELATIVE_PATH"):
+        probe._minute_json_no_follow(tmp_path / "research", "../outside.json")
+    with pytest.raises(ValueError, match="INVALID_RELATIVE_PATH"):
+        probe._minute_json_no_follow(tmp_path / "research", "/etc/passwd")
+
+
+def test_s8r3_fd_based_research_root_symlink_refused(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    _minute_fixture(tmp_path, now)
+    research = tmp_path / "research"
+    parked = tmp_path / "moved-research"
+    research.rename(parked)
+    research.symlink_to(parked, target_is_directory=True)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert all(not s.get("valid") for s in report["snapshots"].values())
+
+
+def test_s8r3_fd_based_bad_packet_closes_all_handles(tmp_path):
+    import os
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    paths["micro"].write_text('{"rows":[],"rows":[]}', encoding="utf-8")
+    fd_dir = Path("/proc/self/fd")
+    if not fd_dir.is_dir():
+        return
+    before = len(list(fd_dir.iterdir()))
+    for _ in range(25):
+        assert probe.inspect_minute_ingress_continuity(
+            tmp_path, now=now
+        )["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    after = len(list(fd_dir.iterdir()))
+    assert after == before
+
+
+
+def test_s8r3_causal_micro_timestamp_not_selfreported_fresh_only(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    obj = json.loads(paths["fast_ingress"].read_text())
+    obj["source_freshness"]["micro"]["observed_at"] = (
+        now-timedelta(minutes=1)).isoformat()
+    _write(paths["fast_ingress"], obj)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["fast_ingress_claims_micro_fresh"] is True
+    assert report["fast_ingress_micro_timestamp_match"] is False
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert "fast_ingress:MICRO_SOURCE_TIMESTAMP_MISMATCH" in report["inconclusive_reasons"]
+
+
+def test_s8r3_causal_entry_decision_upstream_timestamp_mismatch(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    obj = json.loads(paths["entry_decision"].read_text())
+    obj["upstream_evaluated_at"] = (now-timedelta(seconds=61)).isoformat()
+    _write(paths["entry_decision"], obj)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["entry_decision_qualification_timestamp_match"] is False
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert "entry_decision:QUALIFICATION_LINEAGE_MISMATCH" in report["inconclusive_reasons"]
+
+
+def test_s8r3_causal_entry_decision_wrong_upstream_model(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    paths = _minute_fixture(tmp_path, now)
+    obj = json.loads(paths["entry_decision"].read_text())
+    obj["upstream_model"] = "FAKE_MODEL"
+    _write(paths["entry_decision"], obj)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "INCONCLUSIVE_OBSERVATION"
+    assert report["entry_decision_qualification_timestamp_match"] is False
+
+
+def test_s8r3_causal_healthy_fixture_remains_untrusted(tmp_path):
+    now = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
+    _minute_fixture(tmp_path, now)
+    report = probe.inspect_minute_ingress_continuity(tmp_path, now=now)
+    assert report["verdict"] == "OBSERVED_LEGACY_MINUTE_CHAIN_UNAUTHENTICATED"
+    assert report["fast_ingress_micro_timestamp_match"] is True
+    assert report["entry_decision_qualification_timestamp_match"] is True
+    assert report["micro_rootless_producer_attested"] is False
+    assert report["candidate_optin_fast_continuity_proven"] is False
