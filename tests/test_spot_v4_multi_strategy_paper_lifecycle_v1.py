@@ -581,6 +581,7 @@ def test_tp_first_hit_times_highest_tp_and_mfe_mae():
             "open": 100,
             "high": 117,
             "low": 98,
+            "close": 111,
         },
     )
     assert one["state"] == "TP2_HIT"
@@ -597,6 +598,7 @@ def test_tp_first_hit_times_highest_tp_and_mfe_mae():
             "open": 117,
             "high": 131,
             "low": 110,
+            "close": 125,
         },
     )
     assert two["state"] == "TARGETS_REACHED"
@@ -613,6 +615,7 @@ def test_same_bar_target_and_invalid_resolves_conservatively():
             "open": 100,
             "high": 120,
             "low": 95,
+            "close": 100,
         },
     )
     assert settled["state"] == "INVALID"
