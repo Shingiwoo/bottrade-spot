@@ -1,3 +1,9 @@
+## 2026-10-10 — PR #988 Session 3 exact-SHA candidate preflight: NO-GO (read-only)
+
+- Exact Draft PR SHA source parity **648/648** by existing offline preflight, but all 648 are nonroot-writable QA staging files; no root-owned `/opt/.../releases/<SHA>`, interpreter/wheel trust or root effective PAPER/LIVE environment attested. No source, service or runtime change this session.
+- Existing in-tree Micro Sonar script and model match external source blobs **2/2**, but external runner remains UID994-writable and existing Micro unit *template* still has `User=root` with external source, and is **not installed**. Protected S8 candidate's Micro skip is mandatory; it would otherwise prevent FAST→Sonar→Generation. **53/53** focused read-only/synthetic QA tests pass.
+- Final `NO_GO_SESSION3`: one P0 primary blocker = no independently approved nonroot trusted existing Micro producer for the FAST minute chain. Session 4 cannot proceed until that, root exact release/interpreter env parity, PAPER-only controls, and rollback are operator-approved. Full receipt in S8 immutable plan §34. Git review scope remains 15 paths, PR Draft/unmerged.
+
 ## 2026-10-10 — PR #988 Session 2: exact Sonar→Phase 4→READY sandbox proof and Phase 4 trusted-path fix (NO DEPLOY)
 
 - Nonroot QA venv from declared `requirements.txt` plus pytest solved prior pandas import failure: pandas 2.3.3, numpy 2.5.3, pytest 9.1.1. Four exact-bridge test modules 73/73 PASS.
