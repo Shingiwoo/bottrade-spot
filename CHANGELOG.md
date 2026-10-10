@@ -7000,3 +7000,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Root-release GET /health, /, /candidate, static assets, nine historical symbols and Live Root PASS; browser Macro P1, homepage 4/4, P4 history 28/28, Step/OPEN 4/4 PASS; scoped 323/323 regression and 4 cutover guard tests PASS.
 - New Git control script scripts/ops/p4_macro_p1_controlled_web_cutover_20261010.sh SHA256 e5f16a7debd373d738a0d85755cf43ac49ed3637ac714fdf8851834dcd707eb9, modes preflight/deploy/rollback. Root preflight NOT RUN; production remains dc44 active/FRESH; cutover NOT RUN.
 - Canonical documentation docs/operations/P4_MACRO_P1_ROOTSTAGE_FINAL_QA_AND_WEB_CUTOVER_GATE_20261010.md. No BS/Sonar/READY/PAPER/BE/LIVE mutation, no S7 waiver.
+
+### 2026-10-10 — P4 S4 Alert pagination and Focused action geometry (source staging only)
+
+- Exact source code commit `e57ccb9c890efd6165e9f8552bc154d92e6f27ce`. Existing Live Alert font now equals Movers exactly (9px desktop, 8px narrow desktop, 10px mobile) with three alerts per page, Prev/Next and unchanged Detail. Desktop Alert height equals Movers height. Focused Edit/Hapus 32px controls inside proper table cell, without changing server operations.
+- 327/327 Web scoped tests PASS; 4/4 real browser viewport PASS, read-only 9 active alerts over 3 pages, 20 mover rows and no JS/page overflow. Focused GET-only fixture private to VPS, modal opens verified; zero POST.
+- Pinned Git root-stage helper `scripts/ops/p4_s4_compact_alert_pager_root_stage_20261010.sh` SHA256 `4873a2b072a9a32b5bb680d86cdcdbe91a1d9e426f64d3d8f16edd51f46e0edb`; stage-only, no cutover. Production remains source SHA `89243a2...`, FRESH. See `docs/operations/P4_S4_ALERT_PAGER_FOCUSED_ACTIONS_STAGING_QA_20261010.md`.
