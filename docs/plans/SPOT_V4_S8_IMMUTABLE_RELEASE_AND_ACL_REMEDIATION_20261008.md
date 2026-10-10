@@ -919,3 +919,64 @@ PRODUCTION_MUTATION=NO
 BE_LIVE_ORDER_MUTATION=NO
 FINAL_STATUS=DONE_SOURCE_ONLY;S8_CUTOVER_BLOCKED
 ```
+
+
+## 32. 2026-10-10 — PR #988 scope-lock Session 1: minimum review candidate + single causal blocker (NO DEPLOY)
+
+**Authority:** The existing PR #988 description (SCOPE FROZEN / ONLY FOUR bounded engineering sessions) and the original merged PR #942 plan in `docs/plans/SPOT_V4_SONAR_CANONICAL_GENERATION_SIGNAL_BRIDGE_V1_20261007.md` govern this session. This section supersedes any implication in historical §§1–31 that a new rootless Micro producer/consumer, new checkpoint subsystem, or repeated infrastructure forensics must be implemented to satisfy S8. History is retained in Git, **not** promoted to release authority.
+
+**Baseline provenance:** Main `1b589bf4b06f613958e9875bc47627138b9cc4e6`; PR #988 pre-session Draft head `eae120b22f9a81b5c0cc4b919275b07d1ce0ec86`; original #942 merged bridge `0e964f822a0e43780b243b5b06d51778a0139f5d`. Original 22-file comparison against current main contained non-imported read-only QA/security tools. Static reference scan over repo `scripts/` and `screener_v33/` found **zero production imports** of three synthetic QA scripts selected for removal. Their 3 test modules and the 602-line rootless Micro design memo have no service runtime entrypoint and are deliberately excluded from this deploy review candidate; all seven paths remain historically available at the prior PR commit, **not deleted from Git history**. The original non-deployed S8 source research remains evidence, not cutover approval.
+
+**Frozen 15-file PR review diff, inclusive of documentation:**
+
+```text
+CHANGELOG.md
+RELEASE_MANIFEST.md
+docs/plans/SPOT_V4_S8_IMMUTABLE_RELEASE_AND_ACL_REMEDIATION_20261008.md
+docs/plans/SPOT_V4_S8_READONLY_ACCEPTANCE_RECOVERY_20261008.md
+scripts/spot_v4_bs_fresh_rotation_refresh_v1.py
+scripts/spot_v4_canonical_signal_dev_paper_v1.py
+scripts/spot_v4_s8_code_root_paths_v1.py
+scripts/spot_v4_s8_exact_sha_preflight_readonly_v1.py
+scripts/spot_v4_s8_hotpath_opt_in_v1.py
+scripts/spot_v4_s8_root_env_attestation_readonly_v1.py
+scripts/spot_v4_strategy_matrix_shadow_v1.py
+tests/test_spot_v4_s8_code_root_paths_v1.py
+tests/test_spot_v4_s8_exact_sha_preflight_readonly_v1.py
+tests/test_spot_v4_s8_hotpath_opt_in_v1.py
+tests/test_spot_v4_s8_root_env_attestation_readonly_v1.py
+```
+
+Three existing runtime wrappers + two code/root path helpers are the candidate executable path (five files); two focused exact-source/env preflight utilities remain offline QA (NOT services); four targeted tests and four existing documentation/ledger files complete the diff. **15 review files is NOT permission to merge**: source/venv/UID gates and the one causal blocker below remain.
+
+**Proven P0 causal blocker, no speculative subsystem:** In `scripts/spot_v4_canonical_signal_dev_paper_v1.py`, candidate flag `SPOT_V4_S8_TRUSTED_CODE_ROOT` intentionally causes `_run_micro_sonar_sidecar` to return `SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED` because the external detached worktree is writable by UID994 and runs under root Signal Dev. In the *actual* top-level orchestration:
+- Micro status non-PASS ⇒ `_run_fast_strength_ingress_minute_sidecar` is NOT called and returns `SKIP_MICRO_NOT_PASS`;
+- same Micro non-PASS ⇒ `_run_sonar_fast_qualification_sidecar` is NOT called;
+- Fast Qualification non-PASS ⇒ `_run_sonar_entry_decision_sidecar` is NOT called;
+- Entry Decision non-PASS ⇒ `_run_sonar_generation_request_sidecar` is NOT called.
+
+The negative guard is now executed from AST-extracted production branches with no real scripts or subprocesses, and checked for `creates_generation=False`, `creates_ready=False`, `creates_paper_signal=False` and LIVE unchanged; positive request guard only invokes a mocked request upon Decision PASS. The **72/72 focused nonproduction tests PASS (two new chain checks)** across the four retained S8 test modules (including previously verified path and env negative controls). Historical six removed tests and their 2507 lines of code/docs are not claimed as currently runnable. Legacy scheduler/data untouched; no real actionable forward bridge accepted.
+
+**Decision:** Rootless/external Micro is **NOT optional in the current candidate orchestration**. Skipping the untrusted subprocess is *safe fail-closed* but prevents fresh Sonar decisions and request production, so **NO-GO S8 cutover: BLOCKED_ONE_PROVEN_CAUSE = MICRO_SONAR_REQUIRED_BUT_EXTERNAL_EXECUTABLE_UNTRUSTED_IN_ROOT_SIGNAL_DEV**. Do not flip the S8 flag to test a broken chain. The **smallest next investigation** under Session 2 is to determine whether the already Git-owned in-tree Micro observer can be executed under an independently authorized, nonroot principal with a minimally scoped existing runner and safe state access—or alternatively prove a fully separate trusted fresh data feed already exists. **Do not build a new rootless producer or consumer subsystem without explicit approval**. Because root-owned release, interpreter and DAC proofs are also incomplete, even resolving the P0 causal blocker would not authorize deployment.
+
+**Constraints:** Current main and runtime remain unchanged; no root, systemd, cron, Telegram, PAPER admission, BE or LIVE change; no request to GitHub Actions. Do not remove legacy support/quality filters, drop WAIT, treat old READY as fresh, reroute canonical BE, or perform manual trade. This is the first scope-lock checkpoint; Session 2 is exact isolated causal bridge proof, Session 3 preflight, Session 4 controlled PAPER only if every gate is GO. Source-only rollback is revert of this Draft candidate diff; production rollback not needed.
+
+```text
+SESSION=PR988_SCOPE_LOCK_SESSION_1
+REVIEW_DIFF_BEFORE=22_FILES
+REVIEW_DIFF_AFTER=15_FILES
+ARCHIVED_PROOF_PATHS_EXCLUDED=7
+RETAINED_REVIEW_RUNTIME_WRAPPERS=3
+RETAINED_HELPER_SCRIPTS=2
+RETAINED_OFFLINE_ATTESTORS=2
+RETAINED_QA_TESTS=4
+FOCUSED_TESTS=72_PASS_0_FAIL
+NEW_CHAIN_TESTS=2
+CANDIDATE_MICRO_TO_GENERATION_CAUSAL_CHAIN=BLOCKED_EXACT_DEPENDENCY
+ROOT_OWNED_SOURCE_AND_INTERPRETER=NOT_ATTESTED
+ACTUAL_RUNTIME_MUTATION=NO
+S8_TRUSTED_CODE_ROOT=UNSET
+GIT_DOC_UPDATED=YES
+DEPLOY_SHA=NONE
+FINAL_STATUS=BLOCKED_ONE_PROVEN_CAUSE_NO_DEPLOY
+```
