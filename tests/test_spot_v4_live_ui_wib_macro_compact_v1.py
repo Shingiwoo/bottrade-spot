@@ -58,7 +58,7 @@ def test_ui1_macro_states_are_humanized_for_operator_surface():
 
 def test_ui1_asset_cache_bust_present():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
-    assert '/static/app.js?v=spot-p4-macro-p1-merged-20261010' in html
+    assert '/static/app.js?v=spot-p4-alert-pager-action-20261010-s4' in html
     assert '/static/app.js?v=macro5a1' not in html
 
 

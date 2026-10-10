@@ -147,7 +147,7 @@ def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring
     js = _js()
     css = _css()
 
-    assert "/static/app.js?v=spot-p4-macro-p1-merged-20261010" in html
+    assert "/static/app.js?v=spot-p4-alert-pager-action-20261010-s4" in html
     assert "shadow_ui_state" in js
     assert "const intelligenceStatus = String(row.intelligence_status" in js
     assert 'addFact("Monitoring", "SHADOW · " + displayState' in js
@@ -197,8 +197,8 @@ def test_fpi7_root_adds_lazy_focused_detail_modal_without_execution_actions():
 
 def test_fpi7_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=spot-p4-macro-p1-merged-20261010" in html
-    assert "/static/app.css?v=spot-p4-macro-p1-merged-20261010" in html
+    assert "/static/app.js?v=spot-p4-alert-pager-action-20261010-s4" in html
+    assert "/static/app.css?v=spot-p4-alert-pager-action-20261010-s4" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
@@ -245,7 +245,7 @@ def test_fpi6_focused_root_p1_s1_no_local_horizontal_scroll():
     assert ".ops-trio .focused-position-table td:nth-child(2)" in css
     assert ".ops-trio .focused-position-actions" in css
     assert "overflow-x: hidden;" in css
-    assert "action.prepend(detailsButton)" in js
+    assert "actionStack.append(detailsButton, actionIcons)" in js
     assert "openFocusedPositionEditDialog" in js
     assert "openFocusedPositionStopDialog" in js
 

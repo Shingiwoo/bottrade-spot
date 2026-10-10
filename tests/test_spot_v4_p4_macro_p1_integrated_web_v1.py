@@ -23,5 +23,5 @@ def test_macro_p1_event_reaction_safety_and_p4_preserved():
     assert 'function openPrimarySonarSummary(row)' in JS
     assert 'id="primarySonarDialog"' in HTML
     assert 'id="candidateHistoryModal"' in CAND
-    assert 'spot-p4-macro-p1-merged-20261010' in HTML
-    assert 'spot-p4-macro-p1-merged-20261010' in CAND
+    assert 'spot-p4-alert-pager-action-20261010-s4' in HTML
+    assert 'spot-p4-alert-pager-action-20261010-s4' in CAND

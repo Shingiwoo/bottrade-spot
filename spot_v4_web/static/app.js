@@ -4444,6 +4444,16 @@ function openLiveAlertDetail(row) {
   dialog.showModal();
 }
 
+// UI-only pagination: do not truncate server-side feed, alert authority or read-model.
+const LIVE_ALERT_PAGE_SIZE = 3;
+let liveAlertPageIndex = 0;
+function moveLiveAlertPage(delta) {
+  const pager = $("liveAlertPager");
+  if (!pager || !state.customSignalPayload || !Number.isInteger(delta)) return;
+  liveAlertPageIndex += delta;
+  renderCustomSignalFeed(state.customSignalPayload);
+}
+
 function renderCustomSignalFeed(payload) {
   const rows = Array.isArray(payload?.rows) ? payload.rows : [];
   const ordered = rows.filter(liveAlertActive).sort((a, b) =>
@@ -4474,8 +4484,24 @@ function renderCustomSignalFeed(payload) {
     target.innerHTML = '<tr><td class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
     status.textContent = "FAIL CLOSED";
     if (banner) banner.hidden = true;
+    const prev = $("liveAlertPrevBtn");
+    const next = $("liveAlertNextBtn");
+    const pageLabel = $("liveAlertPageStatus");
+    if (prev) prev.disabled = true;
+    if (next) next.disabled = true;
+    if (pageLabel) pageLabel.textContent = "Tidak tersedia";
     return;
   }
+
+  const totalPages = Math.max(1, Math.ceil(activeRows.length / LIVE_ALERT_PAGE_SIZE));
+  liveAlertPageIndex = Math.max(0, Math.min(liveAlertPageIndex, totalPages - 1));
+  const prev = $("liveAlertPrevBtn");
+  const next = $("liveAlertNextBtn");
+  const pageLabel = $("liveAlertPageStatus");
+  if (prev) prev.disabled = liveAlertPageIndex === 0;
+  if (next) next.disabled = liveAlertPageIndex >= totalPages - 1;
+  if (pageLabel) pageLabel.textContent =
+    "Halaman " + (liveAlertPageIndex + 1) + " / " + totalPages + " · " + activeRows.length + " alert";
 
   target.replaceChildren();
   if (!activeRows.length) {
@@ -4488,7 +4514,8 @@ function renderCustomSignalFeed(payload) {
     target.appendChild(tr);
     if (banner) banner.hidden = true;
   } else {
-    for (const row of activeRows.slice(0, 12)) {
+    const start = liveAlertPageIndex * LIVE_ALERT_PAGE_SIZE;
+    for (const row of activeRows.slice(start, start + LIVE_ALERT_PAGE_SIZE)) {
       const tr = document.createElement("tr");
       tr.className = "live-alert-row";
       tr.tabIndex = 0;
@@ -4594,8 +4621,14 @@ async function loadCustomSignalFeed() {
     const status = $("customSignalStatus");
     if (target) target.innerHTML = '<tr><td colspan="8" class="loading">Custom Signal feed unavailable.</td></tr>';
     if (status) status.textContent = "UNAVAILABLE";
+    if ($("liveAlertPrevBtn")) $("liveAlertPrevBtn").disabled = true;
+    if ($("liveAlertNextBtn")) $("liveAlertNextBtn").disabled = true;
+    if ($("liveAlertPageStatus")) $("liveAlertPageStatus").textContent = "Tidak tersedia";
   }
 }
+
+$("liveAlertPrevBtn")?.addEventListener("click", () => moveLiveAlertPage(-1));
+$("liveAlertNextBtn")?.addEventListener("click", () => moveLiveAlertPage(1));
 
 let customSignalRefreshTimer = null;
 function scheduleCustomSignalRefresh() {
@@ -4642,6 +4675,7 @@ function renderFocusedPositions(payload) {
         void openFocusedPositionDetailDialog(row);
       });
       tr.addEventListener("keydown", (event) => {
+        if (event.target?.closest?.("button")) return;
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         void openFocusedPositionDetailDialog(row);
@@ -4682,6 +4716,10 @@ function renderFocusedPositions(payload) {
       }
       const action = document.createElement("td");
       action.className = "focused-position-actions";
+      const actionStack = document.createElement("div");
+      actionStack.className = "focused-action-stack";
+      const actionIcons = document.createElement("div");
+      actionIcons.className = "focused-action-icons";
       const detailsButton = document.createElement("button");
       detailsButton.type = "button";
       detailsButton.className = "btn mini focused-detail-btn";
@@ -4718,10 +4756,11 @@ function renderFocusedPositions(payload) {
           event.stopPropagation();
           void linkFocusedManualSignal(row);
         });
-        action.appendChild(linkButton);
+        actionIcons.appendChild(linkButton);
       }
-      action.prepend(detailsButton);
-      action.append(editButton, stopButton);
+      actionIcons.append(editButton, stopButton);
+      actionStack.append(detailsButton, actionIcons);
+      action.appendChild(actionStack);
 
       [info, action].forEach(td => tr.appendChild(td));
       target.appendChild(tr);

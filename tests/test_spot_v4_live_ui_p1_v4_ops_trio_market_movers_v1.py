@@ -134,7 +134,7 @@ def test_p1_s1_focused_positions_two_column_without_horizontal_scroll():
     assert 'aria-label="Focused Positions dan tindakan manual"' in html
     assert "<th>Keterangan</th><th>Action</th>" in html
     assert "focused-ops-facts" in js
-    assert "action.prepend(detailsButton)" in js
+    assert "actionStack.append(detailsButton, actionIcons)" in js
     assert "openFocusedPositionEditDialog" in js and "openFocusedPositionStopDialog" in js
     assert ".ops-trio .compact-ops-table" in css
     assert "overflow-x: hidden;" in css

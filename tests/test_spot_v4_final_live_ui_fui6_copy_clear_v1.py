@@ -161,4 +161,4 @@ def test_fui6_copy_handler_refuses_empty_stale_copy():
 
 def test_fui6_asset_versioned():
     html, _ = _assets()
-    assert "/static/app.js?v=spot-p4-macro-p1-merged-20261010" in html
+    assert "/static/app.js?v=spot-p4-alert-pager-action-20261010-s4" in html

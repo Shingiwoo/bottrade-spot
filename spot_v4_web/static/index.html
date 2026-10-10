@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-p4-macro-p1-merged-20261010">
+  <link rel="stylesheet" href="/static/app.css?v=spot-p4-alert-pager-action-20261010-s4">
 </head>
 <body>
   <div class="shell">
@@ -87,6 +87,11 @@
           <tbody id="customSignalRows"><tr><td class="loading">Memuat…</td></tr></tbody>
         </table>
       </div>
+      <nav id="liveAlertPager" class="live-alert-pagination" aria-label="Halaman Live Alert">
+        <button id="liveAlertPrevBtn" class="btn mini secondary" type="button" aria-label="Halaman alert sebelumnya" disabled>‹ Prev</button>
+        <span id="liveAlertPageStatus" role="status" aria-live="polite">Halaman 1 / 1</span>
+        <button id="liveAlertNextBtn" class="btn mini secondary" type="button" aria-label="Halaman alert selanjutnya" disabled>Next ›</button>
+      </nav>
     </section>
 
     <section class="panel focused-position-panel" aria-label="Focused manual positions">
@@ -626,6 +631,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=spot-p4-macro-p1-merged-20261010"></script>
+  <script src="/static/app.js?v=spot-p4-alert-pager-action-20261010-s4"></script>
 </body>
 </html>
