@@ -72,7 +72,7 @@ def test_cw6_root_load_no_longer_calls_removed_candidate_detail_dom():
 
 def test_cw6_dedicated_controls_still_stop_row_navigation():
     _, js = _assets()
-    assert 'copyOne.addEventListener("click", (ev) => {' in js
+    assert 'copyOne?.addEventListener("click", (ev) => {' in js
     assert 'tr.querySelector(".pin-toggle").addEventListener("click", (ev) => {' in js
     assert 'tr.querySelector(".active-copy").addEventListener("click", (ev) => {' in js
     assert js.count("ev.stopPropagation();") >= 3

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p3-s14-20261010">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=p4s02a">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=spot-p4-compact-s2-20261010">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -106,29 +106,59 @@
     <section class="panel candidate-discovery-panel" id="candidateDiscovery" aria-labelledby="candidateDiscoveryTitle">
       <div class="candidate-discovery-heading">
         <div>
-          <div class="eyebrow">P4 · DISCOVERY HISTORY / RESEARCH ONLY</div>
-          <h2 id="candidateDiscoveryTitle">Histori Deteksi · Source Timeline</h2>
-          <p id="candidateHistorySummary" role="status">Cari symbol untuk membuka jurnal yang tersedia. Harga deteksi historis membutuhkan bukti waktu tersendiri.</p>
+          <div class="eyebrow">P4 · JURNAL HISTORIS · OBSERVATIONAL ONLY</div>
+          <h2 id="candidateDiscoveryTitle">Riwayat Sonar</h2>
+          <p id="candidateHistorySummary" class="candidate-history-state" role="status">Pilih coin untuk melihat ringkasan.</p>
         </div>
-        <button id="reviewCandidateManualBtn" class="btn secondary" type="button" disabled>Analisis Ulang · Manual</button>
+        <span class="candidate-history-badge">Historis</span>
       </div>
-      <div class="candidate-discovery-filters">
-        <label for="candidateHistorySource">Sumber</label>
-        <select id="candidateHistorySource" aria-label="Filter sumber histori">
-          <option value="ALL">Semua sumber</option>
-          <option value="FAST_STRENGTH">FAST Strength</option>
-          <option value="SONAR_DECISION">Sonar Entry Decision</option>
-          <option value="SONAR_QUALIFICATION">Sonar Qualification</option>
-          <option value="UNIFIED_OPPORTUNITY">Unified Opportunity</option>
-          <option value="GENERATION">Generation</option>
-          <option value="CANONICAL_PLAN">Canonical Plan</option>
-        </select>
-        <button id="candidateHistoryMoreBtn" type="button" class="btn secondary" hidden>Event sebelumnya</button>
+      <ol id="candidateHistoryMilestones" class="candidate-history-milestones" aria-label="Maksimal tiga kejadian dari jurnal">Belum ada coin dipilih.</ol>
+      <div class="candidate-history-conclusion">
+        <h3>Kesimpulan cepat</h3>
+        <p id="candidateHistoryConclusion">Pilih coin untuk melihat catatan yang dapat dibuktikan.</p>
       </div>
-      <p class="muted">Observasi historis ≠ entry sekarang. Sonar tanpa exact generation: UNLINKED. Harga lama tanpa provenance: UNAVAILABLE. Gunakan SOP v2.1 dan data terbaru sebelum keputusan manual.</p>
-      <div id="candidateHistoryRows" class="candidate-discovery-rows" aria-live="polite">Belum ada symbol dipilih.</div>
-      <p id="candidateHistoryCoverage" class="muted"></p>
+      <div class="candidate-history-actions">
+        <button id="candidateHistoryDetailBtn" class="btn secondary" type="button" disabled
+          aria-haspopup="dialog" aria-controls="candidateHistoryModal">◉ Detail</button>
+        <button id="reviewCandidateManualBtn" class="btn primary" type="button" disabled>Perbarui Data &amp; Buka Detail</button>
+      </div>
+      <p class="candidate-history-caution">Sumber dan episode berbeda belum tentu terkait. Riwayat ini bukan rekomendasi BUY/READY.</p>
     </section>
+
+    <div id="candidateHistoryModal" class="workspace-modal" role="dialog" aria-modal="true"
+         aria-labelledby="candidateHistoryModalTitle" hidden>
+      <button class="workspace-modal-backdrop" type="button" data-modal-close="candidateHistoryModal" aria-label="Tutup detail histori"></button>
+      <section class="workspace-modal-card workspace-modal-card-detail" aria-label="Detail jurnal historis terpilih">
+        <header class="workspace-modal-head">
+          <div>
+            <div class="eyebrow">P4 · HISTORI TERBATAS · READ ONLY</div>
+            <h2 id="candidateHistoryModalTitle">Detail Riwayat Sonar</h2>
+            <p class="muted">Waktu, sumber, status dan provenance per event. Peristiwa lintas sumber tidak dianggap satu episode tanpa exact identity.</p>
+          </div>
+          <button class="icon-btn" type="button" data-modal-close="candidateHistoryModal"
+                  aria-label="Tutup detail riwayat">
+            <img src="/static/icons/x-lg.svg" alt="">
+          </button>
+        </header>
+        <div class="workspace-modal-body candidate-history-modal-body">
+          <div class="candidate-discovery-filters">
+            <label for="candidateHistorySource">Sumber jurnal</label>
+            <select id="candidateHistorySource" aria-label="Filter sumber histori">
+              <option value="ALL">Semua sumber</option>
+              <option value="FAST_STRENGTH">FAST Strength</option>
+              <option value="SONAR_DECISION">Sonar Entry Decision</option>
+              <option value="SONAR_QUALIFICATION">Sonar Qualification</option>
+              <option value="UNIFIED_OPPORTUNITY">Unified Opportunity</option>
+              <option value="GENERATION">Generation</option>
+              <option value="CANONICAL_PLAN">Canonical Plan</option>
+            </select>
+            <button id="candidateHistoryMoreBtn" type="button" class="btn secondary" hidden>Event sebelumnya</button>
+          </div>
+          <div id="candidateHistoryRows" class="candidate-discovery-rows" aria-live="polite">Belum ada coin dipilih.</div>
+          <p id="candidateHistoryCoverage" class="muted"></p>
+        </div>
+      </section>
+    </div>
 
     <div id="alertModal" class="workspace-modal" role="dialog" aria-modal="true"
          aria-labelledby="alertModalTitle" hidden>
@@ -501,6 +531,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=p4-s03-current-membership-20261010"></script>
+  <script src="/static/candidate-workspace.js?v=spot-p4-compact-s2-20261010"></script>
 </body>
 </html>

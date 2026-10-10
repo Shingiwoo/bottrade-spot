@@ -94,7 +94,7 @@ def test_cw2_workspace_survives_cw6_root_detail_retirement():
     assert "function openCandidateWorkspace(row, source)" in root_js
     assert 'return "/candidate?" + params.toString();' in root_js
     assert "window.location.assign(href);" in root_js
-    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in root_html
+    assert "/static/app.js?v=spot-p1-trio-20261010-s1" in root_html
     assert 'id="candidateSearchForm"' in candidate_html
 
 

@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+let historyModalReturnFocus = null;
 const workspaceState = {
   requestVersion: 0,
   detailForCopy: null,
@@ -81,9 +82,15 @@ function openWorkspaceModal(id, focusSelector=null) {
 function closeWorkspaceModal(id) {
   const modal = $(id);
   if (!modal) return;
+  const wasOpen = !modal.hidden;
   modal.hidden = true;
   if (!document.querySelector(".workspace-modal:not([hidden])")) {
     document.body.classList.remove("modal-open");
+  }
+  if (id === "candidateHistoryModal" && wasOpen) {
+    const previous = historyModalReturnFocus;
+    historyModalReturnFocus = null;
+    if (previous?.isConnected && !previous.disabled) previous.focus();
   }
 }
 
@@ -216,6 +223,22 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
+  if (event.key === "Tab" && !$("candidateHistoryModal").hidden) {
+    // Keep keyboard focus inside the in-page history dialog.
+    const visible = [...$("candidateHistoryModal").querySelectorAll(
+      'button:not([disabled]):not([hidden]), select:not([disabled]), summary, a[href]')]
+      .filter(el => el.getClientRects().length > 0);
+    if (visible.length) {
+      const first = visible[0], last = visible[visible.length - 1];
+      if (event.shiftKey && (document.activeElement === first
+          || !$("candidateHistoryModal").contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last
+          || !$("candidateHistoryModal").contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    }
+  }
   if (event.key === "Escape") {
     closeUiSelects();
     closeChartTfMenus();
@@ -2190,29 +2213,178 @@ function renderWorkspace(payload, source) {
   renderError("");
 }
 
-// Existing P4 Workspace observational history. Only explicit symbol navigation
-// invokes the bounded GET journal projection. Nothing creates/arms READY.
+// P4 S2: compact source-backed Sonar milestones. The retained journal is NOT a
+// single causal episode; current READY never follows from historical events.
 function historyTimeWib(iso) {
   const time = new Date(iso);
   if (!iso || Number.isNaN(time.getTime())) return "WAKTU UNAVAILABLE";
   return new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", day:"2-digit",
     month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit"}).format(time) + " WIB";
 }
-
+function milestoneDate(iso) {
+  if (!iso || Number.isNaN(Date.parse(iso))) return "Waktu tidak tersedia";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone:"Asia/Jakarta", day:"numeric", month:"short"
+  }).format(new Date(iso));
+}
+function sonarTraderState(raw) {
+  const code = String(raw || "").trim().toUpperCase();
+  const text = {
+    DIRECT_ENTRY:"indikasi entry langsung (historis)",
+    BREAKOUT_CONFIRMATION:"indikasi konfirmasi breakout",
+    SECOND_LEG_ARMED:"indikasi gelombang lanjutan",
+    WAIT_RECLAIM:"menunggu reclaim",
+    WAIT_RETEST:"menunggu retest",
+    WAIT_PULLBACK:"menunggu pullback",
+    REACCEL_WATCH:"memantau akselerasi ulang",
+    INVALID:"setup tidak valid",
+    CHASE:"harga terlalu jauh untuk dikejar",
+    WAIT:"menunggu konfirmasi",
+  };
+  return text[code] || (code ? "status " + code.replaceAll("_", " ").toLowerCase() : "status tidak tersedia");
+}
+function historyMilestoneLabel(row) {
+  const source = String(row?.source || "");
+  const event = String(row?.event || "").toUpperCase();
+  if (source === "SONAR_DECISION" || source === "SONAR_QUALIFICATION") {
+    const value = row.to || row.event;
+    return "Sonar: " + sonarTraderState(value);
+  }
+  if (source === "CANONICAL_PLAN") return event.includes("READY_EMITTED")
+    ? "Rencana trading READY historis tercatat"
+    : event.includes("PENDING") ? "Rencana trading historis masih pending"
+    : "Evaluasi rencana trading historis tercatat";
+  if (source === "GENERATION") return "Catatan generasi trading historis";
+  if (source === "UNIFIED_OPPORTUNITY") return "Kandidat masuk jurnal Unified BS";
+  if (source === "FAST_STRENGTH") return event.includes("CLOSED")
+    ? "Pemantauan FAST berakhir" : "Pemantauan FAST tercatat";
+  return "Catatan historis " + (source || "tidak diketahui");
+}
+function compactMilestones(packet) {
+  // Coverage earliest is first observed *within inspected bytes*, not first-ever,
+  // and must never be presented as a verified FAST→Sonar causal chain.
+  const coverage = (packet.coverage || []).filter(x => x.events_for_symbol_in_inspected_bytes > 0
+    && x.oldest_observed_at_in_inspected_bytes);
+  const oldest = coverage.sort((a,b) =>
+    Date.parse(a.oldest_observed_at_in_inspected_bytes) - Date.parse(b.oldest_observed_at_in_inspected_bytes))[0];
+  const rows = (packet.events || []).filter(row => row?.observed_at
+    && Number.isFinite(Date.parse(row.observed_at)));
+  const picked = [];
+  if (oldest) picked.push({
+    observed_at:oldest.oldest_observed_at_in_inspected_bytes,
+    label:"Mulai tercatat dalam jurnal yang diperiksa",
+    source:oldest.source,
+    kind:"coverage"
+  });
+  const sonar = rows.filter(r => r.source === "SONAR_DECISION"
+    && r.from != null && r.to != null && r.from !== r.to)[0]
+    || rows.find(r => r.source === "SONAR_DECISION");
+  const lastPlan = rows.find(r => r.source === "CANONICAL_PLAN");
+  const other = rows.find(r => r.source === "FAST_STRENGTH" || r.source === "UNIFIED_OPPORTUNITY"
+    || r.source === "GENERATION");
+  const categories = [sonar, lastPlan, other].filter(Boolean);
+  const choose = categories.filter((r,i) => categories.indexOf(r)===i
+    && !picked.some(p=>p.source===r.source && p.observed_at===r.observed_at));
+  // The final 2 event milestones are distinct provenance sources where possible.
+  for (const row of choose.slice(0,3 - picked.length)) picked.push({
+    observed_at:row.observed_at,
+    label:historyMilestoneLabel(row),
+    source:row.source,
+    kind:"event",
+    state:row.to || row.event
+  });
+  return picked.sort((a,b)=>Date.parse(a.observed_at)-Date.parse(b.observed_at)).slice(0,3);
+}
+function compactConclusion(packet, items) {
+  const sonar = items.find(r=>r.source==="SONAR_DECISION" && r.kind==="event");
+  if (sonar) {
+    return "Catatan Sonar yang diperiksa menunjukkan " + sonarTraderState(sonar.state)
+      + "; kelayakan entry pada kondisi sekarang belum diverifikasi.";
+  }
+  if (items.length) return "Coin ini memiliki catatan dalam jurnal historis; tidak tersedia bukti cukup untuk menyimpulkan entry saat ini.";
+  return packet.history_status === "EVIDENCE_UNAVAILABLE"
+    ? "Belum ada bukti histori pada jurnal yang diperiksa; kelayakan entry tidak dapat disimpulkan."
+    : "Histori belum dapat diverifikasi; tidak ada keputusan entry yang dihasilkan.";
+}
+function renderCompactHistory(packet) {
+  const el = $("candidateHistoryMilestones");
+  const entries = compactMilestones(packet);
+  el.replaceChildren(...entries.map(row => {
+    const li = document.createElement("li");
+    const date = document.createElement("time");
+    date.dateTime = row.observed_at;
+    date.textContent = milestoneDate(row.observed_at);
+    const label = document.createElement("strong");
+    label.textContent = row.label;
+    li.append(date, label);
+    li.title = "Sumber: " + row.source + " · tidak membuktikan hubungan antar-episode";
+    return li;
+  }));
+  if (!entries.length) el.textContent = "Belum ada milestone historis yang dapat dibuktikan.";
+  $("candidateHistoryConclusion").textContent = compactConclusion(packet, entries);
+}
+function renderHistoryEvent(row) {
+  const item = document.createElement("article");
+  item.className = "candidate-discovery-row";
+  const time = document.createElement("time");
+  time.dateTime = row.observed_at || "";
+  time.textContent = historyTimeWib(row.observed_at);
+  const heading = document.createElement("strong");
+  heading.textContent = historyMilestoneLabel(row);
+  const note = document.createElement("span");
+  note.textContent = (row.from || row.to)
+    ? String(row.from || "—") + " → " + String(row.to || "—")
+    : String(row.event || "OBSERVED");
+  const price = document.createElement("p");
+  price.className = "candidate-history-price";
+  // Current API explicitly reports historical price unavailable. Never show a
+  // number absent independently verified source provenance.
+  price.textContent = row.price_source === "VERIFIED_HISTORICAL_PRICE"
+      && row.historical_detection_price != null
+    ? "Harga historis terverifikasi: " + fmtPrice(row.historical_detection_price)
+    : "Harga historis belum tersedia";
+  const technical = document.createElement("details");
+  technical.className = "candidate-history-technical";
+  const summary = document.createElement("summary");
+  summary.textContent = "Detail teknis";
+  const ids = ["fast_episode_id","sonar_decision_id","opportunity_id","generation_id","signal_id","plan_hash"];
+  const meta = document.createElement("dl");
+  const facts = [
+    ["Sumber",row.source || "—"],
+    ["Timestamp",row.observed_at || "—"],
+    ["Perubahan status",note.textContent],
+    ["Source linkage",row.exact_cross_source_link === true
+      ? "EXACT LINK · source-provided" : "UNLINKED ACROSS SOURCES"],
+    ["Harga provenance",row.price_source || "HISTORICAL_PRICE_UNAVAILABLE"],
+    ["Otoritas",row.authority || "OBSERVATION_ONLY"],
+    ...ids.filter(id=>row[id]).map(id=>[id,String(row[id])])
+  ];
+  for (const [key,value] of facts) {
+    const dt=document.createElement("dt"), dd=document.createElement("dd");
+    dt.textContent=key; dd.textContent=value; meta.append(dt,dd);
+  }
+  technical.append(summary,meta);
+  item.append(time,heading,note,price,technical);
+  return item;
+}
 function resetDiscoveryHistory(symbol=null, currentCandidate=null, reconciliationAt=null) {
   workspaceState.historyPage = {symbol, requestVersion:workspaceState.requestVersion, offset:0, limit:40};
   $("candidateHistoryRows").textContent = symbol ? "Membaca jurnal deteksi yang tersedia…" : "Cari symbol untuk histori.";
+  $("candidateHistoryMilestones").textContent = symbol ? "Mencari milestone yang terbukti…" : "Cari coin untuk melihat histori.";
+  $("candidateHistoryConclusion").textContent = symbol ? "Menunggu data jurnal yang terverifikasi." : "Pilih coin untuk melihat catatan yang dapat dibuktikan.";
   $("candidateHistorySummary").textContent = symbol
     ? symbol + " · " + (currentCandidate === true ? "CURRENT RECONCILIATION (SNAPSHOT)"
       : currentCandidate === false ? "HISTORICAL / NOT CURRENT BS"
       : "CURRENT MEMBERSHIP UNVERIFIED")
       + (reconciliationAt ? " · as-of " + historyTimeWib(reconciliationAt) : " · AS-OF UNAVAILABLE")
-      + " · histori bukan rekomendasi entry."
     : "History not loaded";
+  $("candidateHistoryModalTitle").textContent = "Detail Riwayat Sonar" + (symbol ? " · " + symbol : "");
   $("candidateHistoryCoverage").textContent = "";
   $("candidateHistoryMoreBtn").hidden = true;
+  $("candidateHistoryDetailBtn").disabled = !symbol;
   $("reviewCandidateManualBtn").disabled = !symbol;
   $("candidateHistorySource").value = "ALL";
+  closeWorkspaceModal("candidateHistoryModal");
 }
 
 async function loadDiscoveryHistory({append=false}={}) {
@@ -2231,23 +2403,10 @@ async function loadDiscoveryHistory({append=false}={}) {
     if (workspaceState.requestVersion !== spec.requestVersion || workspaceState.historyPage.symbol !== symbol
         || $("candidateHistorySource").value !== source) return;
     if (!response.ok || packet.symbol !== symbol || packet.read_only !== true
-        || packet.current_ready_authority !== "NONE") throw new Error("HISTORY_NOT_VERIFIED");
-    const elements = (packet.events || []).map(row => {
-      const item = document.createElement("div");
-      item.className = "candidate-discovery-row";
-      const ids = [row.fast_episode_id, row.sonar_decision_id, row.opportunity_id,
-        row.generation_id, row.signal_id, row.plan_hash].filter(Boolean);
-      const state = row.from || row.to
-        ? String(row.from || "—") + " → " + String(row.to || "—")
-        : String(row.event || "OBSERVED");
-      item.innerHTML = `<time>${escapeHtml(historyTimeWib(row.observed_at))}</time>
-        <strong>${escapeHtml(row.source)}</strong><span>${escapeHtml(state)}</span>
-        <small>${escapeHtml(ids.join(" · ") || "UNLINKED / SOURCE-ONLY")}
-        · ${escapeHtml(row.exact_cross_source_link === false ? "UNLINKED ACROSS SOURCES" : "EXACT CROSS-SOURCE LINK VERIFIED")}
-        · ${escapeHtml(row.historical_detection_price == null ? "HISTORICAL PRICE UNAVAILABLE" : "PRICE PROVENANCE CHECK REQUIRED")}
-        · ${escapeHtml(row.authority || "OBSERVATION_ONLY")}</small>`;
-      return item;
-    });
+        || packet.execution_effect !== "NONE" || packet.current_ready_authority !== "NONE"
+        || packet.historical_price_status !== "HISTORICAL_PRICE_UNAVAILABLE")
+      throw new Error("HISTORY_NOT_VERIFIED");
+    const elements = (packet.events || []).map(renderHistoryEvent);
     if (!append) $("candidateHistoryRows").replaceChildren(...elements);
     else $("candidateHistoryRows").append(...elements);
     if (!elements.length && !append) $("candidateHistoryRows").textContent = "EVIDENCE_UNAVAILABLE pada sumber/filter ini.";
@@ -2261,12 +2420,19 @@ async function loadDiscoveryHistory({append=false}={}) {
       + String(packet.total_retained_in_projection) + " retained projected events · "
       + (first ? "Terawal dalam sumber yang diperiksa: " + historyTimeWib(first) : "Belum ada rekaman")
       + (partial ? " · PARTIAL/TRUNCATED: lebih lama mungkin tidak tercakup" : " · retained sources only")
-      + " · Tanpa join Sonar→Generation berbasis symbol; harga historis UNAVAILABLE.";
+      + " · Tanpa join Sonar→Generation berbasis symbol; harga historis belum tersedia.";
+    // The 3-line main summary is always ALL-source projection, not a filtered
+    // or paginated excerpt chosen in the Details modal.
+    if (!append && source === "ALL") renderCompactHistory(packet);
   } catch (_) {
     if (workspaceState.requestVersion !== spec.requestVersion) return;
     if (!append) $("candidateHistoryRows").textContent = "HISTORY_NOT_VERIFIED / sumber tidak tersedia.";
     $("candidateHistoryCoverage").textContent = "Histori belum dapat dibuktikan, jangan infer READY atau harga lama.";
     $("candidateHistoryMoreBtn").hidden = true;
+    if (!append && source === "ALL") {
+      $("candidateHistoryMilestones").textContent = "Histori belum dapat diverifikasi.";
+      $("candidateHistoryConclusion").textContent = "Data jurnal belum terverifikasi; tidak ada keputusan entry yang dihasilkan.";
+    }
   }
 }
 
@@ -2380,6 +2546,12 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
 }
 
 $("candidateHistorySource").addEventListener("change", () => void loadDiscoveryHistory());
+$("candidateHistoryDetailBtn").addEventListener("click", () => {
+  if (!$("candidateHistoryDetailBtn").disabled) {
+    historyModalReturnFocus = document.activeElement;
+    openWorkspaceModal("candidateHistoryModal", '[data-modal-close="candidateHistoryModal"]');
+  }
+});
 $("candidateHistoryMoreBtn").addEventListener("click", () => void loadDiscoveryHistory({append:true}));
 $("reviewCandidateManualBtn").addEventListener("click", async () => {
   const symbol = workspaceState.symbol;
