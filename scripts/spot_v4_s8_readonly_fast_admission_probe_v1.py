@@ -246,37 +246,50 @@ _MAX_MINUTE_ROWS = 2000
 
 def _minute_json_no_follow(root: Path, relative: str) -> dict[str, Any]:
     """Bounded read-only observation; NOT an authenticated producer interface."""
-    path = root / relative
-    current = root
-    if current.is_symlink():
-        raise ValueError("SYMLINK_RUNTIME_ROOT")
-    for component in Path(relative).parts:
-        if component in ("", ".", ".."):
-            raise ValueError("INVALID_RELATIVE_PATH")
-        current = current / component
-        if current.is_symlink():
-            raise ValueError("SYMLINK_SNAPSHOT_PATH")
-    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK
-    flags |= getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(path, flags)
+    # Pin each component by descriptor; a pathname check followed by an
+    # absolute open is racy when an upstream directory can be replaced.
+    # This secures only the diagnostic read, not a producer UID/ACL trust gate.
+    parts = Path(relative).parts
+    if (not parts or Path(relative).is_absolute()
+            or any(x in ("", ".", "..") for x in parts)):
+        raise ValueError("INVALID_RELATIVE_PATH")
+    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+        raise ValueError("DIRFD_NOFOLLOW_UNAVAILABLE")
+    dflags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_DIRECTORY
+    leaf_flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK
+    directory_fd = os.open(root, dflags)
     try:
-        info = os.fstat(fd)
+        for component in parts[:-1]:
+            next_fd = os.open(component, dflags, dir_fd=directory_fd)
+            os.close(directory_fd)
+            directory_fd = next_fd
+            if not stat.S_ISDIR(os.fstat(directory_fd).st_mode):
+                raise ValueError("NOT_DIRECTORY_COMPONENT")
+        leaf_fd = os.open(parts[-1], leaf_flags, dir_fd=directory_fd)
+    finally:
+        os.close(directory_fd)
+
+    try:
+        info = os.fstat(leaf_fd)
         if not stat.S_ISREG(info.st_mode):
             raise ValueError("NOT_REGULAR_SNAPSHOT")
+        if info.st_nlink != 1:
+            raise ValueError("HARDLINK_SNAPSHOT_REFUSED")
         if info.st_size > _MAX_MINUTE_PACKET_BYTES:
             raise ValueError("OVERSIZE_SNAPSHOT")
         chunks = []
-        n = 0
+        total = 0
         while True:
-            chunk = os.read(fd, min(65536, _MAX_MINUTE_PACKET_BYTES + 1 - n))
+            # Bounded even if the producer grows the file after fstat.
+            chunk = os.read(leaf_fd, min(65536, _MAX_MINUTE_PACKET_BYTES + 1 - total))
             if not chunk:
                 break
-            n += len(chunk)
-            if n > _MAX_MINUTE_PACKET_BYTES:
+            total += len(chunk)
+            if total > _MAX_MINUTE_PACKET_BYTES:
                 raise ValueError("OVERSIZE_SNAPSHOT")
             chunks.append(chunk)
     finally:
-        os.close(fd)
+        os.close(leaf_fd)
 
     def unique_pairs(pairs):
         out = {}
@@ -374,6 +387,34 @@ def inspect_minute_ingress_continuity(
         report["fast_ingress_claims_micro_fresh"] = micro_claims_fresh
         if not micro_claims_fresh:
             errors.append("fast_ingress:MICRO_SOURCE_NOT_FRESH")
+        # A self-reported FRESH flag is not causally sufficient. Because the
+        # source is concurrently updated, a newer micro snapshot may yield an
+        # INCONCLUSIVE reading rather than a false claimed matched lineage.
+        observed_micro = _parse_timestamp(
+            micro.get("observed_at") if isinstance(micro, dict) else None)
+        latest_micro = _parse_timestamp(
+            snapshots["micro"].get("evaluated_at")
+            if "micro" in snapshots else None)
+        matched_micro = (observed_micro is not None
+                         and latest_micro is not None
+                         and observed_micro == latest_micro)
+        report["fast_ingress_micro_timestamp_match"] = matched_micro
+        if not matched_micro:
+            errors.append("fast_ingress:MICRO_SOURCE_TIMESTAMP_MISMATCH")
+    if "entry_decision" in snapshots:
+        upstream = snapshots["entry_decision"]
+        qual = snapshots.get("fast_qualification", {})
+        latest_qual_stamp = _parse_timestamp(qual.get("evaluated_at"))
+        origin_stamp = _parse_timestamp(upstream.get("upstream_evaluated_at"))
+        matched_qualification = (
+            upstream.get("upstream_model") == _MINUTE_SNAPSHOT_CONTRACT[2][2]
+            and origin_stamp is not None
+            and latest_qual_stamp is not None
+            and origin_stamp == latest_qual_stamp
+        )
+        report["entry_decision_qualification_timestamp_match"] = matched_qualification
+        if not matched_qualification:
+            errors.append("entry_decision:QUALIFICATION_LINEAGE_MISMATCH")
     report["inconclusive_reasons"] = sorted(set(errors))
     # Healthy legacy observations cannot prove S8 candidate source isolation.
     if not errors and len(snapshots) == len(_MINUTE_SNAPSHOT_CONTRACT):
