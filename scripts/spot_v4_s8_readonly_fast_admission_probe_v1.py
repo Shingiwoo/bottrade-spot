@@ -11,6 +11,9 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, datetime
 import json
+import os
+import stat
+from math import isfinite
 from pathlib import Path
 import sys
 from typing import Any, Mapping
@@ -224,13 +227,176 @@ def inspect(runtime_root: Path, now: datetime | None = None) -> dict[str, Any]:
     }
 
 
+
+# S8-3: read-only observation of the EXISTING minute producer/consumers.
+# Snapshot recency and producer assertions are NOT code, UID, or handoff trust.
+_MINUTE_SNAPSHOT_CONTRACT = (
+    ("micro", "spot_v4_micro_sonar_observer_v1/latest.json",
+     "SPOT_V4_MICRO_SONAR_OBSERVER_V1", "1.0.0"),
+    ("fast_ingress", "spot_v4_fast_strength_ingress_v1/latest.json",
+     "SPOT_V4_FAST_STRENGTH_INGRESS_V1", "1.0.0"),
+    ("fast_qualification", "spot_v4_sonar_fast_qualification_v1/latest.json",
+     "SPOT_V4_SONAR_FAST_QUALIFICATION_V1", "1.5.0"),
+    ("entry_decision", "spot_v4_sonar_entry_decision_v1/latest.json",
+     "SPOT_V4_SONAR_ENTRY_DECISION_V1", "1.2.0"),
+)
+_MAX_MINUTE_PACKET_BYTES = 2 * 1024 * 1024
+_MAX_MINUTE_ROWS = 2000
+
+
+def _minute_json_no_follow(root: Path, relative: str) -> dict[str, Any]:
+    """Bounded read-only observation; NOT an authenticated producer interface."""
+    path = root / relative
+    current = root
+    if current.is_symlink():
+        raise ValueError("SYMLINK_RUNTIME_ROOT")
+    for component in Path(relative).parts:
+        if component in ("", ".", ".."):
+            raise ValueError("INVALID_RELATIVE_PATH")
+        current = current / component
+        if current.is_symlink():
+            raise ValueError("SYMLINK_SNAPSHOT_PATH")
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("NOT_REGULAR_SNAPSHOT")
+        if info.st_size > _MAX_MINUTE_PACKET_BYTES:
+            raise ValueError("OVERSIZE_SNAPSHOT")
+        chunks = []
+        n = 0
+        while True:
+            chunk = os.read(fd, min(65536, _MAX_MINUTE_PACKET_BYTES + 1 - n))
+            if not chunk:
+                break
+            n += len(chunk)
+            if n > _MAX_MINUTE_PACKET_BYTES:
+                raise ValueError("OVERSIZE_SNAPSHOT")
+            chunks.append(chunk)
+    finally:
+        os.close(fd)
+
+    def unique_pairs(pairs):
+        out = {}
+        for key, value in pairs:
+            if key in out:
+                raise ValueError("DUPLICATE_JSON_KEY")
+            out[key] = value
+        return out
+
+    def reject_constant(_):
+        raise ValueError("NONFINITE_JSON_NUMBER")
+
+    def finite_float(raw):
+        result = float(raw)
+        if not isfinite(result):
+            raise ValueError("NONFINITE_JSON_NUMBER")
+        return result
+
+    result = json.loads(b"".join(chunks).decode("utf-8"),
+                        object_pairs_hook=unique_pairs,
+                        parse_float=finite_float,
+                        parse_constant=reject_constant)
+    if not isinstance(result, dict):
+        raise ValueError("SNAPSHOT_NOT_OBJECT")
+    rows = result.get("rows")
+    if not isinstance(rows, list) or len(rows) > _MAX_MINUTE_ROWS:
+        raise ValueError("INVALID_ROW_COUNT")
+    return result
+
+
+def inspect_minute_ingress_continuity(
+    runtime_root: Path, *, now: datetime | None = None,
+) -> dict[str, Any]:
+    """Observational-only; NEVER attests code, rootless producer, or cutover."""
+    now_utc = (now or datetime.now(UTC)).astimezone(UTC)
+    report: dict[str, Any] = {
+        "model": "SPOT_V4_S8_MICRO_FAST_MINUTE_OBSERVATION_V1",
+        "observed_at": now_utc.isoformat(),
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+        "state_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "production_acceptance": "BLOCKED_NOT_EVALUATED",
+        "deployment_acceptance": "NOT_EVALUATED",
+        "micro_rootless_producer_attested": False,
+        "immutable_code_imports_attested": False,
+        "packet_consumer_identity_attested": False,
+        "candidate_optin_fast_continuity_proven": False,
+        "natural_ready_paper_acceptance": "NOT_EVALUATED",
+        "snapshots": {},
+        "verdict": "INCONCLUSIVE_OBSERVATION",
+    }
+    errors = []
+    snapshots = {}
+    for label, relative, expected, expected_schema in _MINUTE_SNAPSHOT_CONTRACT:
+        try:
+            obj = _minute_json_no_follow(runtime_root / "research", relative)
+        except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+            errors.append(label + ":" + type(exc).__name__)
+            report["snapshots"][label] = {"valid": False}
+            continue
+        stamp = _parse_timestamp(obj.get("evaluated_at"))
+        age = (now_utc - stamp).total_seconds() if stamp else None
+        valid = (obj.get("model") == expected
+                 and obj.get("decision_authority") == "NONE"
+                 and obj.get("execution_effect") == "NONE"
+                 and obj.get("schema_version") == expected_schema
+                 and age is not None and -10 <= age <= 120
+                 and all(obj.get(flag) is not True for flag in (
+                     "ready_mutation", "paper_mutation", "telegram_mutation",
+                     "be_mutation", "live_order_change")))
+        report["snapshots"][label] = {
+            "valid": bool(valid),
+            "age_seconds": round(age, 3) if age is not None else None,
+            "row_count": len(obj["rows"]),
+            "model_match": obj.get("model") == expected,
+            "schema_match": obj.get("schema_version") == expected_schema,
+            "has_no_decision_or_execution_authority": (
+                obj.get("decision_authority") == "NONE"
+                and obj.get("execution_effect") == "NONE"),
+        }
+        snapshots[label] = obj
+        if not valid:
+            errors.append(label + ":SCHEMA_AUTHORITY_OR_FRESHNESS")
+    if "fast_ingress" in snapshots:
+        freshness = snapshots["fast_ingress"].get("source_freshness")
+        micro = freshness.get("micro") if isinstance(freshness, dict) else None
+        micro_claims_fresh = (
+            isinstance(micro, dict)
+            and micro.get("status") == "FRESH"
+            and micro.get("fresh") is True
+        )
+        report["fast_ingress_claims_micro_fresh"] = micro_claims_fresh
+        if not micro_claims_fresh:
+            errors.append("fast_ingress:MICRO_SOURCE_NOT_FRESH")
+    report["inconclusive_reasons"] = sorted(set(errors))
+    # Healthy legacy observations cannot prove S8 candidate source isolation.
+    if not errors and len(snapshots) == len(_MINUTE_SNAPSHOT_CONTRACT):
+        report["verdict"] = "OBSERVED_LEGACY_MINUTE_CHAIN_UNAUTHENTICATED"
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--runtime-root", type=Path,
         default=Path("/home/coin_screener_v4_0_0_rc1_1"),
     )
+    parser.add_argument(
+        "--micro-fast-minute-readonly", action="store_true",
+        help="Observe only existing Micro/FAST snapshots; never deploy-authorized",
+    )
     args = parser.parse_args()
+    if args.micro_fast_minute_readonly:
+        report = inspect_minute_ingress_continuity(args.runtime_root)
+        print(json.dumps(report, indent=2, sort_keys=True, default=str))
+        # An observation is never a verified rootless S8 cutover gate.
+        return 3
     try:
         report = inspect(args.runtime_root)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
