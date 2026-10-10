@@ -26,7 +26,7 @@ Audited source in this PR: `scripts/ops/p8_web_r03_prepare_trusted_web_only.sh`;
 
 `/mnt/spot/ext/tmp/p8-web-r03-trusted-prep-193178f.sh`
 
-Staged script SHA-256: `94c97c0e1f580d4b6b59f44a10f71c64e890bad00b6908b9b00f930931cd1f91`.
+Staged script SHA-256: `365e9cb11bcff1f6d544bcb7465df45c32ede413ed2f5a576f3259b5d185f46e`.
 
 Script is `bash -n` validated; **it has not been executed as root**. It:
 1. Checks old live release and archive exact SHA; fails closed if release changed or staging already exists.
@@ -44,7 +44,7 @@ Root staging paths *after successful manual bootstrap*:
 Run this only after reviewing the staged/Git script. It copies the writable staging script to a root-only path **before** hash verification and execution:
 
 ```bash
-sudo sh -c 'install -o root -g root -m 0700 /mnt/spot/ext/tmp/p8-web-r03-trusted-prep-193178f.sh /root/p8-web-r03-trusted-prep-193178f.sh && echo "94c97c0e1f580d4b6b59f44a10f71c64e890bad00b6908b9b00f930931cd1f91  /root/p8-web-r03-trusted-prep-193178f.sh" | sha256sum -c - && bash /root/p8-web-r03-trusted-prep-193178f.sh'
+sudo sh -c 'install -o root -g root -m 0700 /mnt/spot/ext/tmp/p8-web-r03-trusted-prep-193178f.sh /root/p8-web-r03-trusted-prep-193178f.sh && echo "365e9cb11bcff1f6d544bcb7465df45c32ede413ed2f5a576f3259b5d185f46e  /root/p8-web-r03-trusted-prep-193178f.sh" | sha256sum -c - && bash /root/p8-web-r03-trusted-prep-193178f.sh'
 ```
 
 A successful preparation reports `FINAL_STATUS=PASS_R03_ROOT_STAGED_NO_CUTOVER`. Failure means no cutover; inspect before retrying. This command needs package-index access to download wheel-only, exact-version dependencies. External dependency integrity/vulnerability review and isolated staging performance QA remain explicit acceptance tasks, not implied PASS by ownership checks.
