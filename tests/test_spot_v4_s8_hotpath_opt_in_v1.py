@@ -289,6 +289,60 @@ def test_unified_bs_dispatches_children_from_exact_candidate_root(tmp_path):
     assert len(calls) == 3
 
 
+def test_unified_bs_phase3_invalidation_uses_release_code_and_legacy_state(tmp_path):
+    # Compile the actual existing Phase-3 helper; no service or script execution.
+    from types import SimpleNamespace
+    source, ns = _unified_script_code_root_function()
+    tree = ast.parse(source)
+    fn = next(node for node in tree.body
+              if isinstance(node, ast.FunctionDef)
+              and node.name == "_run_unified_invalidation_sidecar")
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append(list(args))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    ns.update({
+        "sys": SimpleNamespace(executable="/verified/test-python"),
+        "subprocess": SimpleNamespace(run=fake_run),
+        "Any": object,
+    })
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[])),
+                 "<exact-existing-phase3-dispatch>", "exec"), ns)
+
+    runtime = tmp_path / "mutable-runtime"
+    legacy = runtime / "app" / "scripts" / "spot_v4_unified_invalidation_research_v1.py"
+    release = tmp_path / "releases" / SHA / "app"
+    trusted = release / "scripts" / legacy.name
+    for path in (legacy, trusted):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# QA ONLY; never executed")
+
+    ns["_S8_UNIFIED_CODE_ROOT"] = release
+    assert ns["_run_unified_invalidation_sidecar"](
+        runtime, upstream_status="PASS")["status"] == "PASS"
+    assert len(calls) == 1
+    assert Path(calls[0][1]) == trusted
+    assert Path(calls[0][calls[0].index("--state-root") + 1]) == (
+        runtime / "research" / "spot_v4_unified_invalidation_research_v1")
+
+    trusted.unlink()
+    assert ns["_run_unified_invalidation_sidecar"](
+        runtime, upstream_status="PASS")["status"] == "SKIP_SOURCE_MISSING"
+    assert len(calls) == 1  # never execute mutable legacy fallback
+
+    ns["_S8_UNIFIED_CODE_ROOT"] = None
+    assert ns["_run_unified_invalidation_sidecar"](
+        runtime, upstream_status="PASS")["status"] == "PASS"
+    assert len(calls) == 2
+    assert Path(calls[1][1]) == legacy
+
+    assert ns["_run_unified_invalidation_sidecar"](
+        runtime, upstream_status="SKIP_UPSTREAM_NOT_PASS")["status"] == "SKIP_UPSTREAM_NOT_PASS"
+    assert len(calls) == 2
+
+
 def test_unified_bs_unopted_child_still_uses_existing_location(tmp_path):
     from types import SimpleNamespace
     source, ns = _unified_script_code_root_function()
