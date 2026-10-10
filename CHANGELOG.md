@@ -1,3 +1,9 @@
+## 2026-10-11 — P6/S8 postmerge exact Git source release preparation (NO DEPLOY)
+
+- Verified PR #988 merged source SHA `be283fa96341a3cee5fc2bfcd6877699e547f0b3` and docs child `bc7bef47f64a710dc2cb8c73bcea1e856446fc14`. Source tar exact Git blob parity **2,591/2,591**, 0 symlink, 7/7 QA module origin matches. SentinelX sudo denied; root-owned immutable release **not installed**. Prepared idempotent independently root-fetching operator packet with SHA256 verification and source-only quarantine rollback, §43.
+- Trusted Python blocked: /usr/bin/python3.14 missing pandas/NumPy and legacy venv is outside S8 source trust. Frozen S7 tests **40 PASS/1 manifest-hash parity FAIL**; all outcome controls PASS, mismatched source/fixture blobs unchanged from premerge main. Do not alter frozen historical evidence; reconcile before cutover.
+- No production service, ACL, runtime, READY/PAPER/Telegram/BE/LIVE change; no opt-in or rollback required now. MBL/STRK P7 deferred; CHIP acceptance awaits actual gates.
+
 ## 2026-10-11 — PR #988 final merge review + CHIP T0 journal evidence (NO MERGE/DEPLOY)
 
 - Reviewed frozen 15-file S8 source candidate `0bd7e0da34cc6ca04230fc01a54933cebb236ce7` against final roadmap and main `6ddcbed40edcdc3bb77249f5d097839a904dd3f9`. Prior exact-Git 168/168 and main-combined 176/176 QA passed. GitHub compare 228 ahead/7 behind; mergeable clean, but 0 reviews/checks; branch protection/rulesets detail inaccessible (403). Explicit owner merge approval required.
