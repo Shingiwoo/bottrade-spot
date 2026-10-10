@@ -194,7 +194,7 @@ def test_alert2_custom_rows_local_only_and_never_browser_binance():
 
 def test_alert2_assets_versioned_and_alert1_preserved():
     app, html, js = _assets()
-    assert "/static/candidate-workspace.js?v=alert3a4" in html
+    assert "/static/candidate-workspace.js?v=alert3a5v2" in html
     assert "/static/candidate-workspace.css?v=lwc1a2" in html
     assert "P7 · SERVER EVALUATED ALERTS" in html
     assert 'id="alertStatusLabel"' in html
