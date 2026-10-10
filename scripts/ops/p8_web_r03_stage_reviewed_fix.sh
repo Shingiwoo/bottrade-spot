@@ -44,6 +44,8 @@ assert all(destination[p]==baseline[p] for p in destination), 'OLD_ROOT_STAGE_PA
 print('PASS_REVISION_SOURCE_53_FILES_EXACTLY_1_CHANGED')
 PY
 install -o root -g root -m 0644 "$SOURCE/spot_v4_web/app.py" "$TMP/spot_v4_web/app.py"
+# Verify bytes AFTER privileged copy: reject source replacement races.
+echo "$APP_SHA  $TMP/spot_v4_web/app.py" | sha256sum -c -
 rm -f "$TMP/WEB_R03_PREP_RECEIPT.json" "$TMP/R03_STAGE_STATUS.txt"
 cat >"$TMP/R03_REVISED_SOURCE_RECEIPT.json" <<'JSON'
 {
