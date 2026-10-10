@@ -1025,3 +1025,44 @@ PRODUCTION_MUTATION=NO
 LIVE_BE_PAPER_TELEGRAM_MUTATION=NO
 FINAL_STATUS=SOURCE_BUG_FIXED_CAUSAL_BRIDGE_SANDBOX_PASS_DEPLOY_NO_GO
 ```
+
+
+## 34. 2026-10-10 — PR #988 Session 3 exact-SHA candidate path and service preflight (READ ONLY, NO-GO)
+
+**Scope lock:** This is PR #988's bounded **Session 3**, NOT an additional S8R research/security phase. The real Sonar Request → Phase 4 Generation → Entry Policy → Qualification → Canonical READY → pure PAPER_ENFORCE admission was already demonstrated in Session 2 (§33), and **was not rerun or advertised as a natural PAPER signal**. No new component, service/timer deployment, LIVE/BE path, shadow workload, external worktree execution, or root operation was performed. Main remains `1b589bf4b06f613958e9875bc47627138b9cc4e6`; reviewed PR #988 Draft pre-session SHA `423d3dbb50de6fed55b494b9baff3c7a98e1d1fd`.
+
+**Exact-SHA source test, strictly offline:** Existing `scripts/spot_v4_s8_exact_sha_preflight_readonly_v1.py` was run with `--offline-source-app /mnt/spot/ext/tmp/spot-s8-session2-exact-git-20261010` and `--offline-source-sha 423d3dbb50de6fed55b494b9baff3c7a98e1d1fd`, from the same isolated nonroot Git checkout. It reported **648 / 648** tracked code blob matches, zero mismatch/missing/untracked import targets, but **648 staging files remain group/other-writable**, so `root_ownership_or_acl_attested=false`, `interpreter_and_site_packages_attested=false`, `external_micro_sonar_attested=false`, verdict `BLOCKED_NO_DEPLOY`, deliberate exit 4. This proves Git *byte parity only*, **not** approved root-owned immutable executable/import/interpreter trust or rollback. `/opt/bottrade-spot/releases` is **absent**.
+
+**Actual unit/runtime evidence, read-only:** `spot-v4-unified-bs-v1.service` and `spot-v4-canonical-signal-dev-paper-v1.service` are existing root-owned oneshot service entrypoints: `User=root`, `WorkingDirectory=/home/coin_screener_v4_0_0_rc1_1/app`, executable interpreter `/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python` (symlink to `/usr/bin/python3.14`). Both existing timers were active/waiting at the observation point; oneshot services being `inactive/dead` between firings is not evidence of downtime. The legacy runtime source is not equivalent to this Draft SHA; **no candidate is deployed**. Nonroot root-env preflight explicitly returned `BLOCKED_ROOT_READ_ONLY_ATTESTATION_REQUIRED` with deliberate exit 4: effective PAPER_ENFORCE, LIVE hard-block and protected EnvironmentFile values are **not independently root-attested**. Do not log secret contents or equate a source default with an effective service runtime env.
+
+**Exact Micro source and principal: ONE P0 blocker for the actual candidate execution path.** Git already contains the existing producer `scripts/spot_v4_micro_sonar_observer_v1.py` and its pure model `screener_v33/spot_v4/micro_sonar_observer_v1.py`. Both are **byte-identical** to the separately installed `/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1` copies (Git blob IDs `79582d9fbf4881a19b031bd27fe5d14153338390` and `bfaeec563d25e7eb380a0cc0b20416932ff614a4`). Nevertheless, the **runtime** external executable and module are UID994-writable (script mode `0674`), and the existing Git `ops/systemd/spot-v4-micro-sonar-observer-v1.service` template specifies `User=root`, external writable WorkingDirectory and external script path; there is **no installed Micro Sonar unit** on the inspected host. Its existing template is not evidence of a safe rootless deployed producer. Signal Dev's protected S8 branch deliberately returns `SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED`; the current top-level orchestration consequently skips FAST minute ingress, Fast Qualification, Entry Decision and Generation Request. This is the **single immediate causal cutover blocker**: `P0_NO_APPROVED_NONROOT_TRUSTED_MICRO_PRODUCER_FOR_EXISTING_FAST_MINUTE_CHAIN`. Do not disable the skip or run UID994-writable executable as root to force PASS.
+
+**Targeted nonproduction regressions:** The existing Micro observer, FAST ingress, Micro systemd template, S8 hotpath/paths modules all passed **53 / 53** focused QA tests using the previously provisioned nonroot Python venv; this demonstrates source interface compatibility, not service scheduling, UID isolation, actual Binance latency, or PAPER acceptance. No Binance exchange API was called. Official Spot documentation distinguishes public market data security class `NONE` from order placement/cancellation `TRADE`: https://developers.binance.com/en/docs/products/spot/rest-api#request-security. No new order capability was added.
+
+**GO / NO-GO:** `NO_GO_SESSION3`. User/operator approval and a minimal change to the **existing** Micro observer runner/service identity are needed **before** reopening the cutover gate: execute the exact reviewed in-tree producer source from an independently root-owned, immutable release under a sufficiently isolated **nonroot principal**, limited to the existing Micro research state and public data, without inheriting execution credentials; then prove fresh minute output consumed by the existing FAST ingress while preserving its normal causal one-cycle boundary. Do **not** add a second producer, parallel READY/PAPER owner or shadow scheduler. Source/interpreter ownership, transitive imports, root-only effective PAPER_ENFORCE / LIVE hard-block attestation and safe rollback must additionally pass prior to Session 4. The current 15-file review scope remains frozen; actual root/service edits are **not authorized** by this read-only checkpoint. No secure operator-reviewed release or privileged deployment was attempted.
+
+**Evidence / stop:** `/mnt/spot/ext/tmp/spot-s8-session3-preflight-20261010/` contains `exact_git_readonly_preflight.json`, `per_service_env_readonly.json`, and `micro_fast_candidate_targeted_tests.log`. PR remains Draft; no change to source runtime, production Python env, root/ACL, services, crons, scheduler execution, READY, PAPER, Telegram, BE or LIVE. **Do not start Session 4 while Session 3 is NO-GO.** There is no extra feature phase or authorization to bypass the blocker.
+
+```text
+SESSION=PR988_SESSION3_EXACT_SHA_PREFLIGHT_READ_ONLY
+PR_BASE_SHA=423d3dbb50de6fed55b494b9baff3c7a98e1d1fd
+EXACT_GIT_SOURCE_MATCH=648_OF_648
+STAGING_UNTRUSTED_MODES=648
+ROOT_RELEASE_PRESENT=NO
+TRUSTED_INTERPRETER_SITEPACKAGES=NOT_ATTESTED
+ROOT_EFFECTIVE_ENV_ATTESTATION=BLOCKED_OPERATOR_READONLY
+MICRO_IN_TREE_VS_EXTERNAL_BLOBS=2_OF_2_EXACT
+EXTERNAL_MICRO_SOURCE=UID994_WRITABLE
+MICRO_SYSTEMD_TEMPLATE=USER_ROOT_SOURCE_UNTRUSTED
+INSTALLED_MICRO_SYSTEMD_UNIT=ABSENT
+MICRO_FAST_TARGETED_QA=53_PASS_0_FAIL
+S8_EXTERNAL_MICRO_SKIP=PRESERVED
+PAPER_RUN_CYCLE=NOT_EXECUTED
+REAL_LIVE_ORDER_MUTATION=NO
+DEPLOY_SHA=NONE
+CUTOVER=NO_GO
+PRIMARY_BLOCKER=P0_NO_APPROVED_NONROOT_TRUSTED_MICRO_PRODUCER_FOR_EXISTING_FAST_MINUTE_CHAIN
+SOURCE_BUG_FIXED_THIS_SESSION=NO
+PRODUCTION_MUTATION=NO
+FINAL_STATUS=BLOCKED_ONE_PROVEN_CAUSE_NO_DEPLOY
+```
