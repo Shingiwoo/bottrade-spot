@@ -1,3 +1,9 @@
+## 2026-10-10 — S8-3 dirfd-pinned packet read and causal timestamp negative controls (source-only)
+
+- Hardened the existing S8 read-only Micro/FAST snapshot probe against mutable directory symlink replacement via descriptor-relative `O_DIRECTORY|O_NOFOLLOW` opens and bounded single-link regular-file reads; added mismatch rejection for FAST's declared Micro timestamp and Sonar decision's declared Fast Qualification upstream timestamp.
+- **126/126 isolated S8 tests PASS** (10 new negative/causal controls). One nonroot live legacy snapshot observation had 4 valid reads and matched declared timestamps but explicitly remains unauthenticated, exit 3.
+- Existing S8 candidate external Micro skip preserved. No root/ACL or running unit changes, no new API calls, no READY/PAPER/Telegram/BE/LIVE mutation; all G0–G6 release/UID/candidate continuity gates remain blocked. See S8 immutable plan §31.
+
 ## 2026-10-10 — S8-3 read-only Micro Sonar / FAST minute continuity observation (no cutover)
 
 - Extended the existing S8 FAST admission read-only probe with an explicit no-writer/nonzero-exit Micro Sonar→FAST ingress→FAST qualification→Sonar entry decision snapshot diagnostic, validating bounded model/schema/recency/safe JSON and refusing symlink/nonfinite/oversized input.
