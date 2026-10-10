@@ -6964,3 +6964,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - OPEN now opens a lightweight same-page dialog with up to three verified historic milestones and one quick conclusion; Detail navigates existing same-symbol Candidate Workspace. Modal Perbarui Data only re-reads read-only current Workspace/journals, not trading SOP output. Escape/X/backdrop dismiss.
 - Step 3 requires actual emitted historical canonical READY event with all four IDs, not PLAN_PENDING. 10 negative cases, 84 targeted regressions, four viewport live-journal browser acceptance and matched before/after screenshots PASS **in staging**.
 - Exact source `0171365cdfd006fc2afb563c213387635edccd53`; no production deploy, no new service, no S7 waiver; see `docs/operations/P4_PRIMARY4_STEP_INDICATOR_OPEN_MODAL_S3_20261010.md`.
+
+### 2026-10-10 — P1/P4 combined Web UI final staging gate and root-stage script (no cutover)
+
+- Fixed real shared CSS version mismatch in Candidate Workspace; final exact UI source `bf16816b4c8df8f9f28926bfd076895eac61bb6b`. Existing six Web frontend assets only, no backend changes. S1 homepage, S2 compact Sonar, S3 Step/OPEN modal all remain integrated.
+- Expanded scoped regression **319/319 PASS** and final-source browser P1 **4/4**, P4 S2 **28/28**, P4 S3 **4/4** PASS. Private screenshot comparison against Preview V4 and previous production captured.
+- Added fail-closed root stage helper `scripts/ops/p4_s3_stage_exact_root_release.sh` (SHA256 `8839bee51816173ff82c316b48532dc360e8cdff8c8f5c7c4eee4cf160b96d`), requiring operator sudo. It stages only; does not flip production or restart the service.
+- See `docs/operations/P1_P4_COMBINED_UI_FINAL_PREDEPLOY_AND_ROOT_STAGE_20261010.md` for exact SHA hashes, QA and operator command. Production remains R03; S7/P6/S8 and all trading authority unchanged.
