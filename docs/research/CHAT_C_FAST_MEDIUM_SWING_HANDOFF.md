@@ -117,3 +117,97 @@ ROLLBACK_TARGET=REMOVE_THIS_DOC_COMMIT_FROM_CHAT_C_BRANCH
 5. Update this **same** checkpoint document with exact SHA, test results, and decision. Do not create another independent strategy engine.
 
 **Checkpoint verdict:** `PASS_READ_ONLY_AUDIT_WITH_MEDIUM_SWING_GAP_UNRESOLVED`. NOT `PASS_EXISTING_FAST_MEDIUM_SWING_LANE_COVERAGE`.
+
+
+---
+
+## Chat C Session 2 — Wider VPS / README / pending-PR / Library forensic (2026-10-11)
+
+**Goal lock:** distinguish actual FAST/MEDIUM/SWING lane failure from legitimate cell/HTF/entry WAIT, identify pending directly relevant PRs; no code change or promotion without a reproduced code-path failure. **Audit-only:** no new owners, services or source branches. This section supersedes Session 1's *limited 72-hour* implication that MEDIUM/SWING may never have emitted READY.
+
+### Read sources and current governance
+
+- Read root `README.md` (global STOP SCOPE CREEP, single objective, strict ≤20-minute sessions), `docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md`, `docs/canonical/sectors/LANE_STRATEGY.md`, `docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md`, `SECTOR_REGISTRY.md`, historical S9 replay/tests, PR descriptions and original Chat C handoff.
+- Consulted Library: `SOP-ANALISIS-CRYPTO-v2.1.md`, V2.2 experimental Entry Timing Addendum, and relevant `metodoligi-part1/2/3.md` / `Final Struktur Bisnis Proses.txt` retrieval. Library historical planning is subordinate to current Git canonical runtime contracts.
+- New design objective (V2, not current hard admission thresholds): **FAST 2–12h / +4–10%; MEDIUM 1–2d / +20–40%; SWING ≤7d / +50–100%+**. Historical A1 larger bands remain historical, NOT active new-design targets. W1/D1/4H/1H/15M/5M structure roles differ per lane; 5M entry does not force FAST, and TP count does not define SWING.
+- No unapproved fourth lane, fifteenth cell, independent screener/authority, strategy promotion, or BE/live mutation.
+
+### Corrected full historical distribution (READY registry, not only the 72-hour window)
+
+At 2026-10-10 23:37 UTC VPS `research/spot_v4_canonical_bs_plan_ready_v1/latest.json` holds **2,595 immutable historical READY**:
+
+| Lane | Count | Last READY decision UTC |
+|---|---:|---|
+| FAST | 2,307 | 2026-10-10T22:59:25Z |
+| MEDIUM | 106 | 2026-10-06T07:20:55Z |
+| SWING | 28 | 2026-10-06T05:20:53Z |
+| older null before Lane promotion | 154 | 2026-09-24T02:30:56Z |
+
+All 2,595 retain `strategy=null`. MEDIUM and SWING **worked historically** and continued through October 6, so *"never produced canonical READY"* is FALSE. No MEDIUM/SWING READY after October 6 in this frozen registry snapshot. A collapse after that date requires a closed causal comparison, NOT a threshold bypass.
+
+### Runtime current-cycle deeper funnel (2026-10-10 23:35 UTC)
+
+- Final Entry Policy: **70 opportunities, 3 ENTRYABLE_RESEARCH_CANDIDATE**, 11 WAIT_GEOMETRY, 20 WAIT_REQUALIFICATION, 28 WAIT_RETEST, 8 WAIT_THESIS_RESET.
+- Final Qualification Evidence: 3 entryable analyzed, all **WAIT_STRATEGY_PROFILE / NO_REVIEWABLE_MATCH**; native HTF packets **PASS / complete / causal** for all three, but `matched_cells=[]` and `causal_identity_verified=false`.
+- Unified Final Qualification: **67 WAIT_ENTRY_POLICY + 3 WAIT_LANE_EVIDENCE**, 0 qualified; three lane blocker reason `CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE`. Symbols **ROSEUSDT, SUSDT, YBUSDT** (exact generation identities in VPS snapshots).
+- The three are **not proven false rejections**. Frozen facts show ROSE RS1H +0.0202pp / RS4H −0.9989pp with EMA15 hold 2; S RS1H −0.0007pp / RS4H +3.5830pp with EMA15 hold 0 and EMA5 hold 1; YB RS1H +0.2612pp / RS4H −1.9715pp with EMA15 hold 2. Eleven reviewable cells' actual rule thresholds in `strategy_matrix_shadow.py` do not match these observed features. Do not claim this is a wiring bug or force an owner.
+- S5 current `parent_theses=0`, S6 current `contexts=0`; **historical parent events are not zero**. S5 `events.jsonl`: 64 total events from Oct 6 18:05 UTC to Oct 10 15:31 UTC, including **21 PARENT_THESIS_INITIALIZED, 37 PARENT_THESIS_STATE_CHANGED, 6 EXECUTION_FAILED_PARENT_THESIS_ALIVE**. Emitted states in that observed journal: **53 WAIT_ENTRY, 5 CONFIRMED, 6 EXECUTION_FAILED_WAIT_REENTRY; 0 ACTIVE**. Parent processing continues, but no eligible ACTIVE parent is observed for admission. No evidence here that S5 is dead.
+- MARKET context snapshot previously 71/71 complete; current 70 opportunities. Different cycle snapshots must not be joined by symbol-only inference.
+- Existing S9 deterministic fixture tests cover healthy MEDIUM, invalid SWING, parent failure/fresh child, stale lineage and HTF closure. They **do not substitute for a natural post-Oct-7 positive MEDIUM/SWING activation**.
+
+### Temporal source change and exact runtime comparison
+
+Source history review:
+- Last MEDIUM READY Oct 6 07:20 UTC; last SWING Oct 6 05:20 UTC.
+- Existing parent thesis module introduced Oct 6 13:45 UTC; canonical parent dependency promoted Oct 6 23:59 UTC.
+- Existing MEDIUM/SWING entry-timing dependency promoted Oct 7 00:11 UTC; combined canonical admission wired Oct 7 00:41 UTC.
+- The absence of MEDIUM/SWING since Oct 6 **predates combined canonical wiring**, so timing correlation is a **regression hypothesis, not proof**.
+
+Exact source-content comparison Git `main` vs active VPS at audit:
+- `lane_parent_thesis_lifecycle_v1.py`: **exact content equal** (37,031 characters; version 1.1.0).
+- `lane_entry_timing_v1.py`: **exact content equal** (24,093; version 1.1.0).
+- `canonical_bs_plan_ready_v1.py`: **NOT equal**; Git main 45,224 chars / v2.7.0 versus active VPS 44,249 / v2.6.0. This is a real source/runtime discrepancy **in a Chat B/S8-related owner**, not authorization for Chat C to overwrite production. Module-level parity comparisons are not proof of whole-deploy SHA parity.
+- Active runtime `SOURCE_GIT_SHA` is a historical baseline marker and must not be advertised as current per-module exact deploy proof.
+
+### 14 strategy-cell integrity and promotion
+
+- Matrix has 14 canonical-name cells; **11 presently reviewable** for research Lane owner recomputation. The three reversal cells remain under-specified and fail closed: FAST_REVERSAL_EXHAUSTION, MEDIUM_REVERSAL_EXHAUSTION, SWING_REVERSAL_RECLAIM.
+- Existing frozen `CELL_PRIORITY` ranks FAST 10–12, MEDIUM 20–23, SWING 30–33. **Overlapping compatible cell matches resolve to FAST first** if FAST also matches; potential Lane skew needs explicit matched-cell cohort measurement, but is currently **frozen policy, not a discovered bug**.
+- `spot_v4_strategy_forward_validation_v1/latest_summary.json`: 2,412 registrations / 529 decisive; 0 cells pass current frozen gate (30 decisive and 65% TP1-first). Example: FAST_BREAKOUT 51/94 (54.26%); FAST_PULLBACK 137/316 (43.35%); MEDIUM_PULLBACK 19/77 (24.68%); SWING_MOMENTUM 12/27 (44.44%). These are research strategy-linked paper first-hit metrics, **not economic profitability or independent causal promotion proof**.
+- `strategy_matrix_shadow_v1/latest_summary.json` remains an old cohort snapshot: active-match examples are September 22 detections; do **not** count them as October 11 live entry opportunities.
+
+### Open PR inventory and Chat C ownership
+
+GitHub API `pulls?state=open&per_page=100` returned **23 open PRs** at review. Pending is not equivalent to an outstanding approved production job. Do not merge/rebase unrelated stacked chains merely because they are open.
+
+| Category | Relevant PRs | Status and relation |
+|---|---|---|
+| Chat C direct historical control | **#717** | Open nondraft, docs-only SWING/MEDIUM 5M execution SL forensic; supports parent-vs-child distinction, no authority change |
+| Chat C checkpoint | **#1069** | This branch, documentation audit only; no runtime change |
+| Experimental timing branch | **#758 → #772 → #774 → #776 → #781 → #792 → #794 → #800** | All open draft stacked chain; later holdout/predictive gates did not authorize promotion; especially #800 exact generation-instance historical data unavailable |
+| Confluence research | **#864** | Open draft, independent research-only, no canonical Lane/READY authority |
+| FAST advisory | **#1061** | Open draft, V2.2 5M observational recheck only, not READY; no MEDIUM/SWING authoritative 5M override |
+| Sonar market-price correctness | **#1062** | Open draft, source-only price provenance fix; indirect quality dependency, not Chat C owner |
+| Lane UI presentation | **#1057 → #1058 → #1060 → #1063 → #1065** | Open draft stacked Web-only chain; #1058 projects current exact Lane, may truthfully show MEDIUM/SWING empty; not strategy producer |
+| Cross-cutting docs/intelligence | **#1051, #965, #1056, #1064** | README guardrail, capital-rotation optimization roadmap, incomplete rotation evidence UI, catalyst plan; outside Chat C repair |
+| Other open | **#793** | Historical macro docs; not a blocker for Lane strategy |
+
+No existing PR has been merged or deployed in this Chat C session.
+
+### Next exact bounded action (one issue, no speculative widening)
+
+**Highest-value next Chat C execution:** compare the last exact MEDIUM/SWING-ready Oct 6 generation with first post-Oct 7 **observed** MEDIUM/SWING parent candidates using `opportunity_id + generation_id + market_context_id`. Classify each blocked child by `NO_REVIEWABLE_MATCH`, `WAIT_LANE_STRUCTURE`, `WAIT_PARENT_THESIS`, `WAIT_15M`, `WAIT_1H`, explicit micro-opposition or missing causal evidence. Do **not** use later outcomes for classification. Preserve natural FAST controls and all strategy null / 14-cell contracts. Only repair after identifying a reproducible unintended code path. Keep this existing PR for checkpoint; do not start a competing strategy research system.
+
+### Session-2 status
+
+```text
+FINAL_STATUS=DONE_DOCS_ONLY_DEEPER_AUDIT
+PRIMARY_ROOT_CAUSE=UNRESOLVED_NOT_YET_REPRODUCED
+MEDIUM_SWING_NATURAL_CANONICAL_REENTRY_POST_OCT7=NOT_OBSERVED
+STRATEGY_CANONICAL_PROMOTION=NO
+GIT_SOURCE_CODE_CHANGED=NO
+VPS_FILE_OR_SERVICE_MUTATION=NO
+READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+SOURCE_RUNTIME_PARITY=2_MATCH_1_READY_OWNER_MISMATCH
+ROLLBACK=REVERT_DOC_ONLY_CHAT_C_COMMIT
+```
