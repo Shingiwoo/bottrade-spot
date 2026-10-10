@@ -18,7 +18,7 @@ def test_fui1_simplification_remains_and_v3_adds_comparison_board_without_diagno
     focused = html.index('<h2>Focused Positions</h2>')
     movers = html.index('Market Movers · Gainer / Loser')
     priority = html.index('<h2>Four Priority Candidates</h2>')
-    decision = html.index('<h2>Trade Decision Board</h2>')
+    decision = html.index('<h2>Trade Decision Board <span')
     rotation = html.index('<h2>Rotation Candidates</h2>')
     paper = html.index('<h2>Open PAPER Positions</h2>')
     assert alert < focused < movers < priority < decision < rotation < paper
@@ -98,5 +98,5 @@ def test_fui1_does_not_change_backend_or_trading_authority():
 
 def test_fui1_assets_are_versioned_after_root_contract_change():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-p4-alert-pager-action-20261010-s4" in html
-    assert "/static/app.css?v=spot-p4-alert-pager-action-20261010-s4" in html
+    assert "/static/app.js?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html
+    assert "/static/app.css?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html

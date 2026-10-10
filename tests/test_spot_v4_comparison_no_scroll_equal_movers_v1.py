@@ -65,4 +65,4 @@ def test_market_mover_both_sides_still_render_exact_top_10():
 
 def test_layout_fix_css_asset_is_versioned():
     html = _read("spot_v4_web/static/index.html")
-    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html

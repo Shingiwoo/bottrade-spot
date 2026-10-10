@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-p4-alert-pager-action-20261010-s4">
+  <link rel="stylesheet" href="/static/app.css?v=spot-p23-trading-lane-board-six-col-20261010-s5">
 </head>
 <body>
   <div class="shell">
@@ -218,24 +218,25 @@
       <section class="panel comparison-panel trade-decision-panel">
         <div class="panel-head">
           <div>
-            <h2>Trade Decision Board</h2>
-            <p class="muted"><strong>Full-width decision surface.</strong> Prioritas operator dari current causal evidence + Early Evidence attention. External-only dibatasi WATCH/DETECTED; canonical READY dan execution tetap unchanged.</p>
+            <div class="eyebrow">MAIN OPERATOR WORKFLOW <span class="decision-readonly-label">READ ONLY</span></div>
+            <h2>Trade Decision Board <span class="decision-heading-muted">/ Trading Lane</span></h2>
+            <p class="muted">Pilih gaya trading, baca alasan dan kondisi berikutnya. Hanya rencana BS dengan identitas current terverifikasi yang boleh ditampilkan; tampilan ini tidak mengeksekusi order.</p>
           </div>
           <span id="decisionBoardStatus" class="performance-note">Memuat decision board…</span>
         </div>
 
         <div class="decision-filter-shell" aria-label="Trade Decision Board filters">
           <div class="decision-filter-row">
-            <span class="decision-filter-label">Trading Lane · canonical BS</span>
+            <span class="decision-filter-label">Lane</span>
             <button class="btn mini active" data-decision-lane="ALL">SEMUA</button>
             <button class="btn mini" data-decision-lane="FAST" title="FAST: horizon trading, bukan profit tetap">SCALPING · FAST</button>
             <button class="btn mini" data-decision-lane="MEDIUM" title="MEDIUM: dapat melewati satu sesi">DAY TRADING · MEDIUM</button>
-            <button class="btn mini" data-decision-lane="SWING">SWING TRADING</button>
+            <button class="btn mini" data-decision-lane="SWING">SWING · SWING</button>
           </div>
           <div class="decision-filter-row">
             <span class="decision-filter-label">Action</span>
-            <button class="btn mini active" data-decision-action="ALL">ALL</button>
-            <button class="btn mini" data-decision-action="ENTRY">ENTRY</button>
+            <button class="btn mini active" data-decision-action="ALL">SEMUA</button>
+            <button class="btn mini" data-decision-action="ENTRY">ENTRY NOW</button>
             <button class="btn mini" data-decision-action="NEAR">NEAR</button>
             <button class="btn mini" data-decision-action="WATCH">WATCH</button>
             <button class="btn mini" data-decision-action="WAIT">WAIT</button>
@@ -243,16 +244,21 @@
           </div>
         </div>
 
-        <div class="table-wrap comparison-table-wrap">
+        <div class="decision-lane-guidance" role="note">
+          <span aria-hidden="true">●</span>
+          Canonical Lane menentukan horizon: FAST 2–12 jam · MEDIUM 1–2 hari · SWING hingga ±7 hari. WAIT bukan READY; prediksi pergerakan bukan target profit terjamin.
+        </div>
+        <div class="table-wrap comparison-table-wrap" role="region" aria-label="Trade Decision Board enam kolom" tabindex="0">
           <table class="trade-decision-table">
+            <colgroup><col class="decision-col-coin"><col class="decision-col-action"><col class="decision-col-why"><col class="decision-col-next"><col class="decision-col-evidence"><col class="decision-col-plan"></colgroup>
             <thead>
               <tr>
-                <th>#</th>
-                <th>Coin / Canonical Lane</th>
-                <th>Status / Expected Start</th>
-                <th>Potential</th>
-                <th>Why</th>
-                <th>Next</th>
+                <th scope="col">Coin / Lane</th>
+                <th scope="col">Current Action</th>
+                <th scope="col">WHY / Alasan</th>
+                <th scope="col">NEXT / Pemicu</th>
+                <th scope="col">Current Evidence</th>
+                <th scope="col">Entry / SL / TP</th>
               </tr>
             </thead>
             <tbody id="decisionBoardRows">
@@ -260,6 +266,7 @@
             </tbody>
           </table>
         </div>
+        <div id="decisionBoardFooter" class="decision-board-footer" aria-live="polite">Menunggu sumber BS terkini · tanpa order action.</div>
       </section>
     </div>
 
@@ -631,6 +638,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=spot-p4-alert-pager-action-20261010-s4"></script>
+  <script src="/static/app.js?v=spot-p23-trading-lane-board-six-col-20261010-s5"></script>
 </body>
 </html>

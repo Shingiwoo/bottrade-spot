@@ -171,5 +171,5 @@ console.log(JSON.stringify({all,entry,rotation}));
 
 def test_fui2b_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-p4-alert-pager-action-20261010-s4" in html
-    assert "/static/app.css?v=spot-p4-alert-pager-action-20261010-s4" in html
+    assert "/static/app.js?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html
+    assert "/static/app.css?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html

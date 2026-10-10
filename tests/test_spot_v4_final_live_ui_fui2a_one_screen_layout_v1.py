@@ -14,7 +14,7 @@ def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
     html, _, _ = _assets()
     movers = html.index('Market Movers · Gainer / Loser')
     primary = html.index('<h2>Four Priority Candidates</h2>')
-    decision = html.index('<h2>Trade Decision Board</h2>')
+    decision = html.index('<h2>Trade Decision Board <span')
     rotation = html.index('<h2>Rotation Candidates</h2>')
     paper = html.index('<h2>Open PAPER Positions</h2>')
     assert movers < primary < decision < rotation < paper
@@ -22,8 +22,8 @@ def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
     assert html.count('class="panel mover-panel"') == 1
     assert html.count('class="comparison-row candidate-workflow-stack"') == 2
     assert 'class="comparison-row candidate-workflow-stack"' in html
-    assert "Prioritas operator dari current causal evidence + Early Evidence attention." in html
-    assert "External-only dibatasi WATCH/DETECTED" in html
+    assert "Pilih gaya trading, baca alasan dan kondisi berikutnya." in html
+    assert "Hanya rencana BS dengan identitas current terverifikasi" in html
     assert "Full-width detailed source candidate view." in html
     assert "Broader current BS/Fresh Rotation pool" in html
     workspace = (ROOT / "spot_v4_web/static/candidate.html").read_text(encoding="utf-8")
@@ -98,5 +98,5 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-p4-alert-pager-action-20261010-s4" in html
-    assert "/static/app.css?v=spot-p4-alert-pager-action-20261010-s4" in html
+    assert "/static/app.js?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html
+    assert "/static/app.css?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html

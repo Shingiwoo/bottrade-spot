@@ -61,7 +61,7 @@ def test_fpi6_operator_order_matches_requested_top_placement():
     focused = html.index("<h2>Focused Positions</h2>")
     priority = html.index("<h2>Four Priority Candidates</h2>")
     movers = html.index("<h2>Market Movers · Gainer / Loser</h2>")
-    decision = html.index("<h2>Trade Decision Board</h2>")
+    decision = html.index("<h2>Trade Decision Board <span")
     rotation = html.index("<h2>Rotation Candidates</h2>")
     paper = html.index("<h2>Open PAPER Positions</h2>")
 
@@ -147,7 +147,7 @@ def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring
     js = _js()
     css = _css()
 
-    assert "/static/app.js?v=spot-p4-alert-pager-action-20261010-s4" in html
+    assert "/static/app.js?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html
     assert "shadow_ui_state" in js
     assert "const intelligenceStatus = String(row.intelligence_status" in js
     assert 'addFact("Monitoring", "SHADOW · " + displayState' in js
@@ -197,8 +197,8 @@ def test_fpi7_root_adds_lazy_focused_detail_modal_without_execution_actions():
 
 def test_fpi7_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=spot-p4-alert-pager-action-20261010-s4" in html
-    assert "/static/app.css?v=spot-p4-alert-pager-action-20261010-s4" in html
+    assert "/static/app.js?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html
+    assert "/static/app.css?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():

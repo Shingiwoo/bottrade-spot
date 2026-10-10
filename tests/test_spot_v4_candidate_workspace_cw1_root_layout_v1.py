@@ -11,7 +11,7 @@ def _assets():
 
 def test_cw1_root_surfaces_are_stacked_full_width_and_ordered():
     html, css = _assets()
-    decision = html.index("<h2>Trade Decision Board</h2>")
+    decision = html.index("<h2>Trade Decision Board <span")
     rotation = html.index("<h2>Rotation Candidates</h2>")
     paper = html.index("<h2>Open PAPER Positions</h2>")
     assert decision < rotation < paper
@@ -23,7 +23,7 @@ def test_cw1_root_surfaces_are_stacked_full_width_and_ordered():
 
 def test_cw1_layout_remains_presentation_only_after_cw6_navigation_cutover():
     html, css = _assets()
-    assert "Full-width decision surface." in html
+    assert "Pilih gaya trading, baca alasan dan kondisi berikutnya." in html
     assert "Full-width detailed source candidate view." in html
     assert 'id="candidateDetailTitle"' not in html
     assert "candidate-detail-panel" not in html

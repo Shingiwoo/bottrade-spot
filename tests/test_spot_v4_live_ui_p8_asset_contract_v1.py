@@ -6,7 +6,7 @@ expectations still run independently.
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "spot-p4-alert-pager-action-20261010-s4"
+VERSION = "spot-p23-trading-lane-board-six-col-20261010-s5"
 
 
 def test_root_and_workspace_share_current_global_css_version():

@@ -2820,6 +2820,97 @@ function renderDecisionFilterState() {
   document.querySelectorAll("[data-decision-action]").forEach(button => button.classList.toggle("active", button.dataset.decisionAction === state.decisionAction));
 }
 
+// P2/P3 operator presentation: keep exact BS/PAPER authority separate from UI.
+function decisionBoardOperatorWhy(row) {
+  if (row.kind === "CANONICAL_WAIT") return decisionWhy(row);
+  if (row.kind === "READY") return row.action?.reason || "Rencana BS menunggu verifikasi.";
+  if (row.kind === "OPEN_CONTEXT") return "Posisi sudah OPEN; pemantauan, bukan entry baru.";
+  if (row.kind === "EARLY_EVIDENCE") return "Deteksi awal terpantau, belum menjadi entry BS.";
+  if (row.action?.filter === "SKIP") return row.action?.status === "EXTENDED"
+    ? "Harga sudah terlalu jauh; risiko mengejar entry."
+    : "Bukti struktur belum memenuhi syarat entry.";
+  if (row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.why?.text)
+    return safeText(row.reconciliation.operational_explanation.why.text);
+  if (decisionSonarSupport(row.candidate)) return "Sonar mendeteksi momentum; entry BS belum terverifikasi.";
+  if (decisionImmediateFlow(row.candidate).rank <= 1)
+    return "Aktivitas transaksi terdeteksi; entry menunggu konfirmasi BS.";
+  return "Kandidat terpantau; bukti entry BS masih belum cukup.";
+}
+function decisionBoardOperatorNext(row) {
+  if (row.kind === "CANONICAL_WAIT") return decisionNext(row);
+  if (row.kind === "READY") return row.action?.next || "Verifikasi harga dan rencana BS current.";
+  if (row.kind === "OPEN_CONTEXT") return "Pantau posisi dan invalidasi rencana semula.";
+  if (row.kind === "EARLY_EVIDENCE") return "Tunggu BS mengonfirmasi setup current.";
+  if (row.action?.filter === "SKIP") return "Lewati; evaluasi hanya setelah setup baru.";
+  if (row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.next?.text)
+    return safeText(row.reconciliation.operational_explanation.next.text);
+  const code=String(rootBlocker(row.candidate)?.code || "").toUpperCase();
+  if (code.includes("RETEST")) return "Tunggu retest struktur dan evaluasi BS.";
+  if (code.includes("PULLBACK")) return "Tunggu pullback baru dan konfirmasi BS.";
+  if (code.includes("FLOW")) return "Tunggu aktivitas beli/volume menguat.";
+  return "Tunggu bukti canonical BS terbaru sebelum entry.";
+}
+// Display canonical plan geometry only on independent current BS + PAPER exact
+// identity and freshness; this does NOT relax P3's ENTRY NOW quote guard.
+function decisionBoardVerifiedPlan(row, payload, nowMs=Date.now()) {
+  const p=row.plan;
+  if (row.kind !== "READY" || !p || !planHasValidGeometry(p)
+      || String(p.position_state || "").toUpperCase()!=="READY"
+      || !["FAST","MEDIUM","SWING"].includes(p.lane)
+      || !p.symbol || !p.opportunity_id || !p.generation_id || !p.signal_id || !p.plan_hash
+      || p.invalid_at || Number(p.highest_tp_hit || 0)>0
+      || !Array.isArray(payload?.open_positions)
+      || !Array.isArray(payload?.ready_pending_positions)
+      || payload.open_positions.some(x=>x?.symbol===p.symbol)) return false;
+  const match=x=>["symbol","opportunity_id","generation_id","signal_id","plan_hash"]
+    .every(k=>String(x?.[k]||"")===String(p[k]||""));
+  const peers=payload.ready_pending_positions.filter(x=>
+    x?.symbol===p.symbol && String(x.position_state||"").toUpperCase()==="READY");
+  if (peers.length!==1 || !match(peers[0])) return false;
+  const owners=(Array.isArray(payload?.candidate_reconciliation?.rows) ? payload.candidate_reconciliation.rows:[])
+    .filter(x=>x?.symbol===p.symbol && x.canonical_ready===true);
+  if (owners.length!==1 || !match(owners[0])) return false;
+  const o=owners[0];
+  if (o.current_plan_available!==true || o.plan_status!=="CANONICAL_READY"
+      || o.current_ready_identity_source!=="EXACT_ACTIVE_BS_AND_PAPER_READY"
+      || o.canonical_lane_source!=="CURRENT_BS_EXACT_GENERATION"
+      || o.canonical_lane!==p.lane || o.identity_quality!=="EXACT_OPPORTUNITY"
+      || !Array.isArray(o.source_membership)
+      || !o.source_membership.includes("CURRENT_CANONICAL_PLAN")) return false;
+  const fresh=t=>{const n=Date.parse(String(t||""));return Number.isFinite(n) && n<=nowMs+60000 && nowMs-n<=300000;};
+  return fresh(o.evaluated_at) && fresh(payload?.ui?.source_evaluated_at);
+}
+function decisionBoardCurrentEvidence(row,payload) {
+  if (row.kind==="OPEN_CONTEXT") return ["OPEN PAPER","Monitoring posisi · bukan entry baru"];
+  if (row.kind==="EARLY_EVIDENCE") return ["EARLY EVIDENCE","Observasional · belum READY"];
+  if (row.kind==="READY") return decisionBoardVerifiedPlan(row,payload)
+    ? ["BS READY VERIFIED","Plan current · harga eksekusi tetap perlu verifikasi"]
+    : ["BELUM DIVERIFIKASI","Identitas / freshness READY belum lengkap"];
+  const o=row.reconciliation || {};
+  if (row.kind==="CANONICAL_WAIT" && o.canonical_lane_source==="CURRENT_BS_EXACT_GENERATION"
+      && o.opportunity_id && o.generation_id)
+    return ["BS CURRENT GENERATION","WAIT · "+String(o.plan_status||"belum READY").replaceAll("_"," ")];
+  if (o.canonical_lane_source==="CURRENT_BS_EXACT_GENERATION"
+      && o.identity_quality==="EXACT_OPPORTUNITY" && o.opportunity_id && o.generation_id)
+    return ["BS SOURCE MATCH","Belum ada rencana READY terverifikasi"];
+  return ["BELUM DIVERIFIKASI","Pra-sinyal · bukan entry NOW"];
+}
+function decisionBoardPlanLines(row,payload) {
+  if (!decisionBoardVerifiedPlan(row,payload)) return null;
+  const p=row.plan, tp=(Array.isArray(p.targets)?p.targets:[]).find(x=>Number(x?.price)>0);
+  if (!tp || !(Number(p.entry_reference)>Number(p.invalid_below))
+      || !(Number(tp.price)>Number(p.entry_reference))) return null;
+  return ["Entry "+fmtPrice(p.entry_reference),
+    "SL "+fmtPrice(p.invalid_below)+" · TP1 "+fmtPrice(tp.price),
+    row.action?.filter==="ENTRY" ? "ENTRY NOW tervalidasi" : "BELUM ENTRY NOW · quote belum diverifikasi"];
+}
+function decisionBoardAppend(parent,tag,cls,value) {
+  const x=document.createElement(tag);
+  if(cls)x.className=cls;
+  x.textContent=String(value==null?"—":value);
+  parent.appendChild(x);
+  return x;
+}
 function renderDecisionBoard(payload) {
   const tbody = $("decisionBoardRows");
   if (!tbody) return;
@@ -2829,22 +2920,32 @@ function renderDecisionBoard(payload) {
   rows.forEach((row,index) => {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
-    const potential = row.kind === "CANONICAL_WAIT" ? "BELUM ADA READY PLAN"
-      : row.kind === "READY" && row.action?.filter !== "ENTRY" ? "VERIFY CURRENT PLAN"
-      : row.kind === "READY"
-      ? decisionPlanPotential(row.plan)
-      : row.kind === "OPEN_CONTEXT"
-        ? "OPEN POSITION"
-        : row.kind === "EARLY_EVIDENCE"
-          ? "EARLY EVIDENCE"
-          : decisionCandidatePotential(row.candidate);
-    tr.innerHTML =
-      "<td>" + (index + 1) + "</td>" +
-      "<td><strong class=\"coin\">" + row.symbol + "</strong><span class=\"decision-sub\">" + decisionLaneLabel(row.lane) + " · HORIZON " + row.renderMode + "</span></td>" +
-      "<td><span class=\"decision-status " + row.action.className + "\">" + row.action.status + "</span><span class=\"decision-sub\">" + row.expectedStart + "</span></td>" +
-      "<td>" + potential + "</td>" +
-      "<td>" + decisionWhy(row) + "</td>" +
-      "<td>" + decisionNext(row) + "</td>";
+    const cell = (cls="") => {
+      const td=document.createElement("td");if(cls)td.className=cls;
+      tr.appendChild(td);return td;
+    };
+    const c=cell("decision-cell-coin");
+    decisionBoardAppend(c,"strong","coin",row.symbol);
+    decisionBoardAppend(c,"span","decision-sub",decisionLaneLabel(row.lane));
+    const a=cell("decision-cell-action");
+    const displayStatus=row.action?.filter==="SKIP" ? "SKIP"
+      : row.action?.status==="DETECTED" ? "WATCH" : row.action.status;
+    decisionBoardAppend(a,"span","decision-status "+row.action.className,displayStatus);
+    decisionBoardAppend(a,"span","decision-sub",
+      row.action?.filter==="SKIP"?row.action.status:row.expectedStart);
+    decisionBoardAppend(cell("decision-cell-explanation"),"span","decision-explanation",decisionBoardOperatorWhy(row));
+    decisionBoardAppend(cell("decision-cell-explanation"),"span","decision-explanation",decisionBoardOperatorNext(row));
+    const e=cell("decision-cell-evidence"), ev=decisionBoardCurrentEvidence(row,payload);
+    decisionBoardAppend(e,"span","decision-evidence-title",ev[0]);
+    decisionBoardAppend(e,"span","decision-sub",ev[1]);
+    const plan=cell("decision-cell-plan"),lines=decisionBoardPlanLines(row,payload);
+    if (lines) {
+      decisionBoardAppend(plan,"span","decision-plan-badge valid","CURRENT CANONICAL PLAN");
+      lines.forEach(line=>decisionBoardAppend(plan,"span","decision-sub",line));
+    } else {
+      decisionBoardAppend(plan,"span","decision-plan-badge","NO CANONICAL PLAN");
+      decisionBoardAppend(plan,"span","decision-sub","Entry / SL / TP tidak tersedia");
+    }
 
     tr.title = row.kind === "CANONICAL_WAIT"
       ? "Exact current BS generation, pre-READY · WAIT only"
@@ -2884,6 +2985,12 @@ function renderDecisionBoard(payload) {
     const baseRows = decisionBoardBaseRows(payload);
     const earlyOnly = baseRows.filter(row => row.kind === "EARLY_EVIDENCE").length;
     status.textContent = rows.length + " shown · " + baseRows.length + " opportunity/attention · " + earlyOnly + " early-only · " + openPositionRows(payload).length + " OPEN context · " + "Lane " + state.decisionLane + " / Horizon " + state.decisionMode + " / Action " + state.decisionAction + " · read-only";
+  }
+  const footer=$("decisionBoardFooter");
+  if(footer){
+    const entry=rows.filter(r=>r.action?.filter==="ENTRY").length;
+    footer.textContent=rows.length+" baris · "+entry
+      +" current ENTRY NOW terverifikasi · tidak ada order action · klik coin untuk detail BS.";
   }
   renderDecisionFilterState();
 }
