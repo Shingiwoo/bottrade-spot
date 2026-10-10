@@ -1,3 +1,8 @@
+## 2026-10-10 — PR #988 operator-created Micro user verified, UID980/GID974 (read-only, NO deploy)
+
+- Confirmed `spotv4micro` UID980/GID974, nonlogin, with SentinelX nonroot. Legacy state dir and JSON still expose UID994 write; UID980 dedicated write not yet granted and immutable release absent.
+- Added read-only user-operated UID/import/ACL checks and operator-governed exact release and nonrecursive ACL handoff to §37 of the existing S8 plan. No source code, production service, root ACL, timer, Python runtime, READY/PAPER/Telegram/BE/LIVE change; Draft PR retained.
+
 ## 2026-10-10 — PR #988 existing Micro state permission handoff / QA proof (NO DEPLOY)
 
 - Read-only VPS investigation identifies exact outstanding state-owner constraint: existing Micro directory UID994 writable with explicit sentinelx ACL; existing root-owned state/latest JSON also grant UID994 write; `spotv4micro` group/user and immutable release absent. Creating the account alone is not authorization to cut over.
