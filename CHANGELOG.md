@@ -6932,3 +6932,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Verified root-owned Web release for exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b` (the earlier `193178f...` staged release is superseded). Corrected real Candidate Workspace GET reconciliation membership and timestamp; no BS/Sonar/READY/PAPER/BE/LIVE authority change.
 - Isolated checks: 9/9 nine-coin journal API, 17/17 targeted tests, 36/36 Chromium at four resolutions on final root-owned release, sandboxed lifespan and module-path trust PASS. Cold Workspace latency remains variable; monitor after cutover.
 - Documented exact-SHA release proposal, four preexisting Web drop-ins, rollback SHA `b6d9700...`, and approval gate in `docs/operations/P8_WEB_R03_EXACT_SHA_RELEASE_APPROVAL_PACKET_20261010.md`; current Web stays old, no deploy or service restart. Frozen S7 trading gate unchanged.
+
+### 2026-10-10 — P8 Web R03 preflight false-block correction (no deploy)
+
+- Approved Web-only deploy attempt stopped safely during the old snapshot-backed /health 8-second timeout; root-owned R03 release was **not** activated and production remained old/active.
+- Hardened **deployment helper only** to require two stable JSON FRESH probes within bounded 30-second individual deadlines, rather than treating any HTTP 200 as healthy; bounded post-restart FRESH smoke maintained. New script SHA256 `6b9a42ff73b88c4e132d19ae9ee1e7fe942a2896c2e9fa69f9576092f89270a3`.
+- Retested unprivileged preflight and staging nine-symbol smoke: PASS; root operator cutover **still pending**. See `docs/operations/P8_WEB_R03_PREFLIGHT_HEALTH_TIMEOUT_AND_SAFE_RETRY_20261010.md`.
