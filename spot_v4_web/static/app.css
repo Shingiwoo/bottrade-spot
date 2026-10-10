@@ -4304,3 +4304,23 @@ footer {
 .trade-decision-panel .trade-decision-table .decision-cell-plan {
   text-align:left;
 }
+
+
+/* P4/P8 S6: EVENT chronology separate from historical STEP and current BS. */
+.primary-sonar-event-note {font-size:10px;color:var(--muted);margin:0 0 8px;line-height:1.45;}
+.primary-sonar-milestones li {grid-template-columns:43px 113px minmax(0,1fr);}
+.primary-sonar-milestones li::before {content:"EVENT " counter(idx);font-size:9px;}
+.primary-sonar-milestones time {font-variant-numeric:tabular-nums;font-size:10px;}
+.primary-sonar-event-copy {display:grid;gap:3px;min-width:0;}
+.primary-sonar-event-copy strong {font-size:11px;}
+.primary-sonar-event-copy small {font-size:9px;color:var(--muted);line-height:1.5;}
+.primary-sonar-current-status {
+  padding:8px 10px;border:1px solid var(--border);border-radius:8px;
+  background:var(--panel2);font-size:10px;line-height:1.55;overflow-wrap:anywhere;
+}
+@media(max-width:620px){
+  .primary-sonar-milestones li {grid-template-columns:41px 80px minmax(0,1fr);}
+  .primary-sonar-milestones li::before {content:"EVENT " counter(idx);font-size:8px;}
+  .primary-sonar-event-copy strong {font-size:10px;}
+  .primary-sonar-event-copy small {font-size:9px;}
+}

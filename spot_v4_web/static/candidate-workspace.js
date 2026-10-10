@@ -2222,10 +2222,11 @@ function historyTimeWib(iso) {
     month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit"}).format(time) + " WIB";
 }
 function milestoneDate(iso) {
-  if (!iso || Number.isNaN(Date.parse(iso))) return "Waktu tidak tersedia";
+  if (!iso || Number.isNaN(Date.parse(iso))) return "WAKTU DATA_UNAVAILABLE";
   return new Intl.DateTimeFormat("id-ID", {
-    timeZone:"Asia/Jakarta", day:"numeric", month:"short"
-  }).format(new Date(iso));
+    timeZone:"Asia/Jakarta", day:"2-digit", month:"short",
+    hour:"2-digit", minute:"2-digit", hourCycle:"h23"
+  }).format(new Date(iso)) + " WIB";
 }
 function sonarTraderState(raw) {
   const code = String(raw || "").trim().toUpperCase();
@@ -2261,38 +2262,67 @@ function historyMilestoneLabel(row) {
   return "Catatan historis " + (source || "tidak diketahui");
 }
 function compactMilestones(packet) {
-  // Coverage earliest is first observed *within inspected bytes*, not first-ever,
-  // and must never be presented as a verified FAST→Sonar causal chain.
-  const coverage = (packet.coverage || []).filter(x => x.events_for_symbol_in_inspected_bytes > 0
-    && x.oldest_observed_at_in_inspected_bytes);
-  const oldest = coverage.sort((a,b) =>
-    Date.parse(a.oldest_observed_at_in_inspected_bytes) - Date.parse(b.oldest_observed_at_in_inspected_bytes))[0];
-  const rows = (packet.events || []).filter(row => row?.observed_at
-    && Number.isFinite(Date.parse(row.observed_at)));
-  const picked = [];
-  if (oldest) picked.push({
-    observed_at:oldest.oldest_observed_at_in_inspected_bytes,
-    label:"Mulai tercatat dalam jurnal yang diperiksa",
-    source:oldest.source,
-    kind:"coverage"
-  });
-  const sonar = rows.filter(r => r.source === "SONAR_DECISION"
-    && r.from != null && r.to != null && r.from !== r.to)[0]
-    || rows.find(r => r.source === "SONAR_DECISION");
-  const lastPlan = rows.find(r => r.source === "CANONICAL_PLAN");
-  const other = rows.find(r => r.source === "FAST_STRENGTH" || r.source === "UNIFIED_OPPORTUNITY"
-    || r.source === "GENERATION");
-  const categories = [sonar, lastPlan, other].filter(Boolean);
-  const choose = categories.filter((r,i) => categories.indexOf(r)===i
-    && !picked.some(p=>p.source===r.source && p.observed_at===r.observed_at));
-  // The final 2 event milestones are distinct provenance sources where possible.
-  for (const row of choose.slice(0,3 - picked.length)) picked.push({
+  // Selected events are an excerpt from the *current bounded retained page*,
+  // not a continuous episode and never "the first detection ever".
+  const rows = (Array.isArray(packet?.events) ? packet.events : []).filter(row =>
+    row?.observed_at && Number.isFinite(Date.parse(row.observed_at)));
+  const score = row => {
+    const source = String(row.source || "");
+    const event = String(row.event || "").toUpperCase();
+    const to = String(row.to || "").toUpperCase();
+    if (source === "SONAR_DECISION" && event === "ENTRY_DECISION_CHANGED") {
+      if (to === "DIRECT_ENTRY") return 120;
+      if (to === "BREAKOUT_CONFIRMATION" || to === "SECOND_LEG_ARMED") return 110;
+      if (row.from !== row.to) return 85;
+      return 20;
+    }
+    if (source === "SONAR_QUALIFICATION" && row.from !== row.to)
+      return ["BREAKOUT_CONFIRMATION","SECOND_LEG_ARMED"].includes(to) ? 100 : 72;
+    if (source === "FAST_STRENGTH" && event.includes("OPENED")) return 80;
+    if (source === "CANONICAL_PLAN" && event === "CANONICAL_READY_EMITTED"
+        && ["opportunity_id","generation_id","signal_id","plan_hash"].every(k => row[k]))
+      return 95; // historical plan only
+    if (source === "CANONICAL_PLAN" && event.includes("PENDING")) return 40;
+    if (source === "GENERATION") return 35;
+    if (source === "UNIFIED_OPPORTUNITY") return 30;
+    return 10;
+  };
+  // One salient event per source where possible; allow a second Sonar
+  // transition to surface DIRECT_ENTRY → WAIT_RETEST after the first entry.
+  const ranked = rows.map((row, index) => ({row,index,score:score(row)}))
+    .sort((a,b) => b.score-a.score ||
+      Date.parse(b.row.observed_at)-Date.parse(a.row.observed_at) || a.index-b.index);
+  const selected=[],sources=new Set();
+  const add = x => {
+    if (!x || selected.some(y => y.index===x.index) || selected.length>=3) return;
+    selected.push(x);sources.add(x.row.source);
+  };
+  add(ranked[0]);
+  // Preserve latest Sonar decision even when unchanged (STRK WAIT_RECLAIM),
+  // and its later WAIT_RETEST after an older actionable shadow (CHIP).
+  const latestSonar=ranked.filter(x=>x.row.source==="SONAR_DECISION")
+    .sort((a,b)=>Date.parse(b.row.observed_at)-Date.parse(a.row.observed_at))[0];
+  add(latestSonar);
+  add(ranked.find(x=>x.row.source==="FAST_STRENGTH"
+    && String(x.row.event || "").includes("OPENED")));
+  ranked.filter(x => !sources.has(x.row.source) && x.score>=35).forEach(add);
+  ranked.forEach(add);
+  const picked=selected.map(({row})=>({
     observed_at:row.observed_at,
     label:historyMilestoneLabel(row),
     source:row.source,
+    event:row.event,
+    from:row.from,
+    to:row.to,
+    state:row.to || row.event,
     kind:"event",
-    state:row.to || row.event
-  });
+    price:row.price_source==="VERIFIED_HISTORICAL_PRICE" && Number(row.historical_detection_price)>0
+      ? Number(row.historical_detection_price):null,
+    source_identity:row.fast_episode_id || row.sonar_decision_id ||
+      (row.opportunity_id && row.generation_id
+        ? row.opportunity_id+" / "+row.generation_id : row.opportunity_id || null)
+  }));
+  // These ordinals describe chronology ONLY, not STEP 1/2/3, READY or PAPER.
   return picked.sort((a,b)=>Date.parse(a.observed_at)-Date.parse(b.observed_at)).slice(0,3);
 }
 function compactConclusion(packet, items) {
@@ -2310,63 +2340,103 @@ function renderCompactHistory(packet) {
   const el = $("candidateHistoryMilestones");
   const entries = compactMilestones(packet);
   el.replaceChildren(...entries.map(row => {
-    const li = document.createElement("li");
-    const date = document.createElement("time");
-    date.dateTime = row.observed_at;
-    date.textContent = milestoneDate(row.observed_at);
-    const label = document.createElement("strong");
-    label.textContent = row.label;
-    li.append(date, label);
-    li.title = "Sumber: " + row.source + " · tidak membuktikan hubungan antar-episode";
+    const li=document.createElement("li"),date=document.createElement("time"),
+      group=document.createElement("div"),label=document.createElement("strong"),
+      proof=document.createElement("small");
+    date.dateTime=row.observed_at;
+    date.textContent=milestoneDate(row.observed_at);
+    label.textContent=row.label;
+    proof.textContent=String(row.source || "DATA_UNAVAILABLE").replaceAll("_"," ")
+      +(row.from || row.to ? " · "+String(row.from || "—")+" → "+String(row.to || "—") : "")
+      +" · "+(row.price!=null ? "T0: "+fmtPrice(row.price) : "HARGA T0 DATA_UNAVAILABLE")
+      +" · LINTAS SUMBER UNLINKED";
+    group.className="candidate-history-event-copy";
+    group.append(label,proof);
+    li.append(date,group);
+    li.title="Urutan EVENT, bukan STEP trading; source ID: "+
+      (row.source_identity || "DATA_UNAVAILABLE");
     return li;
   }));
   if (!entries.length) el.textContent = "Belum ada milestone historis yang dapat dibuktikan.";
   $("candidateHistoryConclusion").textContent = compactConclusion(packet, entries);
 }
 function renderHistoryEvent(row) {
-  const item = document.createElement("article");
-  item.className = "candidate-discovery-row";
-  const time = document.createElement("time");
-  time.dateTime = row.observed_at || "";
-  time.textContent = historyTimeWib(row.observed_at);
-  const heading = document.createElement("strong");
-  heading.textContent = historyMilestoneLabel(row);
-  const note = document.createElement("span");
-  note.textContent = (row.from || row.to)
-    ? String(row.from || "—") + " → " + String(row.to || "—")
+  const item=document.createElement("article");
+  item.className="candidate-discovery-row";
+  item.dataset.observedMs=String(Date.parse(row.observed_at) || 0);
+  const metaLine=document.createElement("div");
+  metaLine.className="candidate-history-event-meta";
+  const ordinal=document.createElement("span");
+  ordinal.className="candidate-history-sequence";
+  ordinal.textContent="EVENT";
+  const time=document.createElement("time");
+  time.dateTime=row.observed_at || "";
+  time.textContent=historyTimeWib(row.observed_at);
+  metaLine.append(ordinal,time);
+  const heading=document.createElement("strong");
+  heading.textContent=historyMilestoneLabel(row);
+  const note=document.createElement("span");
+  note.className="candidate-history-state-change";
+  note.textContent=(row.from || row.to)
+    ? String(row.from || "—")+" → "+String(row.to || "—")
     : String(row.event || "OBSERVED");
-  const price = document.createElement("p");
-  price.className = "candidate-history-price";
-  // Current API explicitly reports historical price unavailable. Never show a
-  // number absent independently verified source provenance.
-  price.textContent = row.price_source === "VERIFIED_HISTORICAL_PRICE"
-      && row.historical_detection_price != null
-    ? "Harga historis terverifikasi: " + fmtPrice(row.historical_detection_price)
-    : "Harga historis belum tersedia";
-  const technical = document.createElement("details");
-  technical.className = "candidate-history-technical";
-  const summary = document.createElement("summary");
-  summary.textContent = "Detail teknis";
-  const ids = ["fast_episode_id","sonar_decision_id","opportunity_id","generation_id","signal_id","plan_hash"];
-  const meta = document.createElement("dl");
-  const facts = [
+  const source=document.createElement("small");
+  source.className="candidate-history-source";
+  source.textContent="SUMBER "+String(row.source || "DATA_UNAVAILABLE").replaceAll("_"," ")
+    +" · HISTORICAL / "+
+    (row.exact_cross_source_link===true ? "EXACT SOURCE LINK" : "UNLINKED ACROSS SOURCES");
+  const price=document.createElement("p");
+  price.className="candidate-history-price";
+  price.textContent=row.price_source==="VERIFIED_HISTORICAL_PRICE"
+      && Number(row.historical_detection_price)>0
+    ? "Harga T0 terverifikasi: "+fmtPrice(row.historical_detection_price)
+    : "Harga T0: DATA_UNAVAILABLE (sumber historis belum terverifikasi)";
+  const waiting=document.createElement("p");
+  waiting.className="candidate-history-why";
+  const state=String(row.to || "").toUpperCase();
+  waiting.textContent=state.startsWith("WAIT_")
+    ? "Kondisi tercatat: "+sonarTraderState(state)+
+      " · alasan/blocker rinci: DATA_UNAVAILABLE dalam event ini."
+    : row.source==="CANONICAL_PLAN" && String(row.event || "").includes("PENDING")
+      ? "Rencana historis PENDING · bukan canonical READY."
+      : "Event observasional · tidak menetapkan status READY saat ini.";
+  const technical=document.createElement("details");
+  technical.className="candidate-history-technical";
+  const summary=document.createElement("summary");
+  summary.textContent="Detail teknis & identitas sumber";
+  const ids=["fast_episode_id","sonar_decision_id","opportunity_id",
+    "generation_id","signal_id","plan_hash"];
+  const list=document.createElement("dl");
+  const facts=[
     ["Sumber",row.source || "—"],
-    ["Timestamp",row.observed_at || "—"],
+    ["Timestamp UTC",row.observed_at || "—"],
     ["Perubahan status",note.textContent],
-    ["Source linkage",row.exact_cross_source_link === true
+    ["Source linkage",row.exact_cross_source_link===true
       ? "EXACT LINK · source-provided" : "UNLINKED ACROSS SOURCES"],
     ["Harga provenance",row.price_source || "HISTORICAL_PRICE_UNAVAILABLE"],
     ["Otoritas",row.authority || "OBSERVATION_ONLY"],
     ...ids.filter(id=>row[id]).map(id=>[id,String(row[id])])
   ];
-  for (const [key,value] of facts) {
-    const dt=document.createElement("dt"), dd=document.createElement("dd");
-    dt.textContent=key; dd.textContent=value; meta.append(dt,dd);
+  for(const [key,value] of facts){
+    const dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=key;dd.textContent=value;list.append(dt,dd);
   }
-  technical.append(summary,meta);
-  item.append(time,heading,note,price,technical);
+  technical.append(summary,list);
+  item.append(metaLine,heading,note,source,price,waiting,technical);
   return item;
 }
+function orderVisibleHistoricalEvents(){
+  const root=$("candidateHistoryRows");
+  const sorted=[...root.children].filter(node=>node.classList.contains("candidate-discovery-row"))
+    .sort((a,b)=>Number(a.dataset.observedMs)-Number(b.dataset.observedMs));
+  if(!sorted.length)return;
+  root.replaceChildren(...sorted);
+  sorted.forEach((node,i)=>{
+    const ordinal=node.querySelector(".candidate-history-sequence");
+    if(ordinal)ordinal.textContent="EVENT "+(i+1);
+  });
+}
+
 function resetDiscoveryHistory(symbol=null, currentCandidate=null, reconciliationAt=null) {
   workspaceState.historyPage = {symbol, requestVersion:workspaceState.requestVersion, offset:0, limit:40};
   $("candidateHistoryRows").textContent = symbol ? "Membaca jurnal deteksi yang tersedia…" : "Cari symbol untuk histori.";
@@ -2409,6 +2479,7 @@ async function loadDiscoveryHistory({append=false}={}) {
     const elements = (packet.events || []).map(renderHistoryEvent);
     if (!append) $("candidateHistoryRows").replaceChildren(...elements);
     else $("candidateHistoryRows").append(...elements);
+    orderVisibleHistoricalEvents(); // oldest → latest across ALL loaded bounded pages
     if (!elements.length && !append) $("candidateHistoryRows").textContent = "EVIDENCE_UNAVAILABLE pada sumber/filter ini.";
     workspaceState.historyPage = {...spec, offset};
     $("candidateHistoryMoreBtn").hidden = !packet.has_more;
@@ -2420,7 +2491,8 @@ async function loadDiscoveryHistory({append=false}={}) {
       + String(packet.total_retained_in_projection) + " retained projected events · "
       + (first ? "Terawal dalam sumber yang diperiksa: " + historyTimeWib(first) : "Belum ada rekaman")
       + (partial ? " · PARTIAL/TRUNCATED: lebih lama mungkin tidak tercakup" : " · retained sources only")
-      + " · Tanpa join Sonar→Generation berbasis symbol; harga historis belum tersedia.";
+      + " · EVENT diurutkan lama→baru hanya untuk halaman yang telah dimuat"
+      + " · Tanpa join Sonar→Generation berbasis simbol; HARGA T0 DATA_UNAVAILABLE.";
     // The 3-line main summary is always ALL-source projection, not a filtered
     // or paginated excerpt chosen in the Details modal.
     if (!append && source === "ALL") renderCompactHistory(packet);

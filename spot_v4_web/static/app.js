@@ -978,10 +978,11 @@ async function armBlockerAlert(row, button) {
 }
 
 function milestoneDate(iso) {
-  if (!iso || Number.isNaN(Date.parse(iso))) return "Waktu tidak tersedia";
+  if (!iso || Number.isNaN(Date.parse(iso))) return "WAKTU DATA_UNAVAILABLE";
   return new Intl.DateTimeFormat("id-ID", {
-    timeZone:"Asia/Jakarta", day:"numeric", month:"short"
-  }).format(new Date(iso));
+    timeZone:"Asia/Jakarta", day:"2-digit", month:"short",
+    hour:"2-digit", minute:"2-digit", hourCycle:"h23"
+  }).format(new Date(iso)) + " WIB";
 }
 function sonarTraderState(raw) {
   const code = String(raw || "").trim().toUpperCase();
@@ -1017,38 +1018,67 @@ function historyMilestoneLabel(row) {
   return "Catatan historis " + (source || "tidak diketahui");
 }
 function compactMilestones(packet) {
-  // Coverage earliest is first observed *within inspected bytes*, not first-ever,
-  // and must never be presented as a verified FAST→Sonar causal chain.
-  const coverage = (packet.coverage || []).filter(x => x.events_for_symbol_in_inspected_bytes > 0
-    && x.oldest_observed_at_in_inspected_bytes);
-  const oldest = coverage.sort((a,b) =>
-    Date.parse(a.oldest_observed_at_in_inspected_bytes) - Date.parse(b.oldest_observed_at_in_inspected_bytes))[0];
-  const rows = (packet.events || []).filter(row => row?.observed_at
-    && Number.isFinite(Date.parse(row.observed_at)));
-  const picked = [];
-  if (oldest) picked.push({
-    observed_at:oldest.oldest_observed_at_in_inspected_bytes,
-    label:"Mulai tercatat dalam jurnal yang diperiksa",
-    source:oldest.source,
-    kind:"coverage"
-  });
-  const sonar = rows.filter(r => r.source === "SONAR_DECISION"
-    && r.from != null && r.to != null && r.from !== r.to)[0]
-    || rows.find(r => r.source === "SONAR_DECISION");
-  const lastPlan = rows.find(r => r.source === "CANONICAL_PLAN");
-  const other = rows.find(r => r.source === "FAST_STRENGTH" || r.source === "UNIFIED_OPPORTUNITY"
-    || r.source === "GENERATION");
-  const categories = [sonar, lastPlan, other].filter(Boolean);
-  const choose = categories.filter((r,i) => categories.indexOf(r)===i
-    && !picked.some(p=>p.source===r.source && p.observed_at===r.observed_at));
-  // The final 2 event milestones are distinct provenance sources where possible.
-  for (const row of choose.slice(0,3 - picked.length)) picked.push({
+  // Selected events are an excerpt from the *current bounded retained page*,
+  // not a continuous episode and never "the first detection ever".
+  const rows = (Array.isArray(packet?.events) ? packet.events : []).filter(row =>
+    row?.observed_at && Number.isFinite(Date.parse(row.observed_at)));
+  const score = row => {
+    const source = String(row.source || "");
+    const event = String(row.event || "").toUpperCase();
+    const to = String(row.to || "").toUpperCase();
+    if (source === "SONAR_DECISION" && event === "ENTRY_DECISION_CHANGED") {
+      if (to === "DIRECT_ENTRY") return 120;
+      if (to === "BREAKOUT_CONFIRMATION" || to === "SECOND_LEG_ARMED") return 110;
+      if (row.from !== row.to) return 85;
+      return 20;
+    }
+    if (source === "SONAR_QUALIFICATION" && row.from !== row.to)
+      return ["BREAKOUT_CONFIRMATION","SECOND_LEG_ARMED"].includes(to) ? 100 : 72;
+    if (source === "FAST_STRENGTH" && event.includes("OPENED")) return 80;
+    if (source === "CANONICAL_PLAN" && event === "CANONICAL_READY_EMITTED"
+        && ["opportunity_id","generation_id","signal_id","plan_hash"].every(k => row[k]))
+      return 95; // historical plan only
+    if (source === "CANONICAL_PLAN" && event.includes("PENDING")) return 40;
+    if (source === "GENERATION") return 35;
+    if (source === "UNIFIED_OPPORTUNITY") return 30;
+    return 10;
+  };
+  // One salient event per source where possible; allow a second Sonar
+  // transition to surface DIRECT_ENTRY → WAIT_RETEST after the first entry.
+  const ranked = rows.map((row, index) => ({row,index,score:score(row)}))
+    .sort((a,b) => b.score-a.score ||
+      Date.parse(b.row.observed_at)-Date.parse(a.row.observed_at) || a.index-b.index);
+  const selected=[],sources=new Set();
+  const add = x => {
+    if (!x || selected.some(y => y.index===x.index) || selected.length>=3) return;
+    selected.push(x);sources.add(x.row.source);
+  };
+  add(ranked[0]);
+  // Preserve latest Sonar decision even when unchanged (STRK WAIT_RECLAIM),
+  // and its later WAIT_RETEST after an older actionable shadow (CHIP).
+  const latestSonar=ranked.filter(x=>x.row.source==="SONAR_DECISION")
+    .sort((a,b)=>Date.parse(b.row.observed_at)-Date.parse(a.row.observed_at))[0];
+  add(latestSonar);
+  add(ranked.find(x=>x.row.source==="FAST_STRENGTH"
+    && String(x.row.event || "").includes("OPENED")));
+  ranked.filter(x => !sources.has(x.row.source) && x.score>=35).forEach(add);
+  ranked.forEach(add);
+  const picked=selected.map(({row})=>({
     observed_at:row.observed_at,
     label:historyMilestoneLabel(row),
     source:row.source,
+    event:row.event,
+    from:row.from,
+    to:row.to,
+    state:row.to || row.event,
     kind:"event",
-    state:row.to || row.event
-  });
+    price:row.price_source==="VERIFIED_HISTORICAL_PRICE" && Number(row.historical_detection_price)>0
+      ? Number(row.historical_detection_price):null,
+    source_identity:row.fast_episode_id || row.sonar_decision_id ||
+      (row.opportunity_id && row.generation_id
+        ? row.opportunity_id+" / "+row.generation_id : row.opportunity_id || null)
+  }));
+  // These ordinals describe chronology ONLY, not STEP 1/2/3, READY or PAPER.
   return picked.sort((a,b)=>Date.parse(a.observed_at)-Date.parse(b.observed_at)).slice(0,3);
 }
 function compactConclusion(packet, items) {
@@ -1183,7 +1213,11 @@ function renderPrimarySonarDialog(evidence){
    : cls.step===2 ? "Sonar: "+sonarTraderState(proof.to) : null;
   if(verifiedStep) {
    const m={observed_at:proof.observed_at,label:verifiedStep,
-     source:cls.source,kind:"event",state:proof.to||proof.event};
+     source:cls.source,kind:"event",state:proof.to||proof.event,
+     event:proof.event,from:proof.from,to:proof.to,
+     price:proof.price_source==="VERIFIED_HISTORICAL_PRICE" && Number(proof.historical_detection_price)>0
+       ? Number(proof.historical_detection_price):null,
+     source_identity:proof.sonar_decision_id || proof.opportunity_id || null};
    const existing=entries.findIndex(x=>x.source===cls.source&&x.kind==="event");
    if(existing>=0)entries.splice(existing,1,m);
    else if(entries.length>=3)entries[entries.length-1]=m;
@@ -1194,10 +1228,18 @@ function renderPrimarySonarDialog(evidence){
  const ol=$("primarySonarMilestones");
  ol.replaceChildren(...entries.map(x=>{
   const li=document.createElement("li"),date=document.createElement("time"),
-  title=document.createElement("strong");
+    group=document.createElement("div"),title=document.createElement("strong"),
+    proof=document.createElement("small");
   date.dateTime=x.observed_at;date.textContent=milestoneDate(x.observed_at);
   title.textContent=x.label;
-  li.append(date,title);
+  proof.textContent=String(x.source || "SUMBER DATA_UNAVAILABLE").replaceAll("_"," ")
+    + (x.from || x.to ? " · "+String(x.from || "—")+" → "+String(x.to || "—") : "")
+    + " · "+(x.price!=null ? "T0: "+fmtPrice(x.price) : "HARGA T0 DATA_UNAVAILABLE")
+    + " · EPISODE LINTAS SUMBER UNLINKED";
+  group.className="primary-sonar-event-copy";
+  group.append(title,proof);
+  li.append(date,group);
+  li.title="EVENT historis (bukan STEP trading). "+(x.source_identity || "Source identity belum tersedia");
   return li;
  }));
  if(!entries.length)ol.textContent="Belum ada milestone historis terverifikasi.";
@@ -1206,6 +1248,34 @@ function renderPrimarySonarDialog(evidence){
    ? conclusion+" Ada catatan READY historis dengan identitas event lengkap; ini bukan READY untuk entry sekarang."
    : conclusion;
  $("primarySonarRefreshBtn").disabled=false;
+}
+async function loadPrimarySonarCurrentStatus(symbol,seq){
+  const output=$("primarySonarCurrentStatus");
+  if(!output)return;
+  try{
+    const response=await fetch("/api/v2/candidate-workspace/"+encodeURIComponent(symbol),
+      {cache:"no-store"});
+    const packet=await response.json();
+    if(seq!==primarySonarDialogSeq || primarySonarSelection?.symbol!==symbol)return;
+    if(!response.ok || packet.symbol!==symbol || packet.ui?.decision_authority!=="NONE"
+       || packet.ui?.execution_effect!=="NONE")
+      throw new Error("CURRENT_CONTEXT_UNVERIFIED");
+    const at=Date.parse(packet.bs?.source_evaluated_at || "");
+    if(packet.bs?.source_status!=="FRESH" || !Number.isFinite(at)
+      || at>Date.now()+60000 || Date.now()-at>300000){
+      output.textContent="CURRENT BS · RECHECK_REQUIRED · data belum fresh; READY tidak dikonfirmasi.";
+      return;
+    }
+    const member=packet.bs?.current_reconciliation_member;
+    const membership=member===true ? "tercatat di reconciliation"
+      : member===false ? "tidak ada di reconciliation" : "membership DATA_UNAVAILABLE";
+    output.textContent="CURRENT BS ("+milestoneDate(packet.bs.source_evaluated_at)+") · "
+      +membership+" · plan "+String(packet.bs?.current_plan||"DATA_UNAVAILABLE")
+      +" (ketersediaan ≠ READY) · canonical READY/PAPER belum diverifikasi dalam modal histori.";
+  }catch(_){
+    if(seq===primarySonarDialogSeq && primarySonarSelection?.symbol===symbol)
+      output.textContent="CURRENT BS · RECHECK_REQUIRED · status READY belum dapat diverifikasi.";
+  }
 }
 function openPrimarySonarSummary(row){
  const symbol=String(row?.symbol||"").toUpperCase();
@@ -1218,6 +1288,8 @@ function openPrimarySonarSummary(row){
  $("primarySonarStatus").textContent="Membaca bukti historis yang tersedia…";
  $("primarySonarMilestones").textContent="Memuat ringkasan…";
  $("primarySonarConclusion").textContent="Kelayakan entry saat ini belum diverifikasi.";
+ $("primarySonarCurrentStatus").textContent="CURRENT BS · RECHECK_REQUIRED · memuat snapshot terbaru…";
+ void loadPrimarySonarCurrentStatus(symbol,seq);
  $("primarySonarDetailBtn").disabled=false;
  $("primarySonarRefreshBtn").disabled=true;
  if(!dialog.open)dialog.showModal();

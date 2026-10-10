@@ -20,14 +20,14 @@ def test_main_history_exact_product_contract_and_existing_page():
 
 def test_main_milestones_are_bounded_and_causality_fail_closed():
     assert 'return picked.sort((a,b)=>Date.parse(a.observed_at)-Date.parse(b.observed_at)).slice(0,3);' in JS
-    assert 'events_for_symbol_in_inspected_bytes > 0' in JS
-    assert 'oldest_observed_at_in_inspected_bytes' in JS
-    assert '"Mulai tercatat dalam jurnal yang diperiksa"' in JS
-    assert 'r.source === "SONAR_DECISION"' in JS
-    assert 'r.from !== r.to' in JS
+    assert 'Array.isArray(packet?.events)' in JS
+    assert 'Date.parse(row.observed_at)' in JS
+    assert 'EVENT historis' in JS or 'orderVisibleHistoricalEvents' in JS
+    assert 'source === "SONAR_DECISION"' in JS
+    assert 'row.from !== row.to' in JS
     assert 'kelayakan entry pada kondisi sekarang belum diverifikasi' in JS
-    assert 'row.price_source === "VERIFIED_HISTORICAL_PRICE"' in JS
-    assert '"Harga historis belum tersedia"' in JS
+    assert 'row.price_source==="VERIFIED_HISTORICAL_PRICE"' in JS
+    assert '"Harga T0: DATA_UNAVAILABLE' in JS
     assert 'packet.execution_effect !== "NONE"' in JS
     assert 'packet.current_ready_authority !== "NONE"' in JS
 
@@ -40,7 +40,7 @@ def test_modal_keyboard_pagination_revalidation_and_copy_protected():
     assert 'new URLSearchParams({offset:String(offset), limit:String(spec.limit), source})' in JS
     assert 'source === "ALL") renderCompactHistory(packet)' in JS
     assert 'function renderHistoryEvent(row)' in JS
-    assert 'technical.className = "candidate-history-technical"' in JS
+    assert 'technical.className="candidate-history-technical"' in JS
     assert 'const symbol = workspaceState.symbol;' in JS
     assert 'await loadWorkspaceSymbol(symbol, "MANUAL_REANALYSIS", {updateUrl:false});' in JS
     assert 'function workspaceSelectionIdentityMatches' in JS

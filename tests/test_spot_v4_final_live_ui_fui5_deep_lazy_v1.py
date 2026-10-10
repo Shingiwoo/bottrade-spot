@@ -174,4 +174,4 @@ def test_fui5_backend_open_plan_identity_survives_without_rotation_candidate(mon
 
 def test_fui5_assets_versioned():
     html = _read("spot_v4_web/static/index.html")
-    assert "/static/app.js?v=spot-p23-trading-lane-board-six-col-20261010-s5" in html
+    assert "/static/app.js?v=spot-p4p8-historical-timeline-s6-20261011" in html

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-p23-trading-lane-board-six-col-20261010-s5">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=spot-p4-compact-s2-20261010">
+  <link rel="stylesheet" href="/static/app.css?v=spot-p4p8-historical-timeline-s6-20261011">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=spot-p4p8-historical-timeline-s6-20261011">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -112,7 +112,8 @@
         </div>
         <span class="candidate-history-badge">Historis</span>
       </div>
-      <ol id="candidateHistoryMilestones" class="candidate-history-milestones" aria-label="Maksimal tiga kejadian dari jurnal">Belum ada coin dipilih.</ol>
+      <p class="candidate-history-event-note">EVENT 1–3 menunjukkan urutan waktu catatan pilihan, tidak sama dengan STEP deteksi atau READY.</p>
+      <ol id="candidateHistoryMilestones" class="candidate-history-milestones" aria-label="Maksimal tiga event historis pilihan">Belum ada coin dipilih.</ol>
       <div class="candidate-history-conclusion">
         <h3>Kesimpulan cepat</h3>
         <p id="candidateHistoryConclusion">Pilih coin untuk melihat catatan yang dapat dibuktikan.</p>
@@ -133,7 +134,7 @@
           <div>
             <div class="eyebrow">P4 · HISTORI TERBATAS · READ ONLY</div>
             <h2 id="candidateHistoryModalTitle">Detail Riwayat Sonar</h2>
-            <p class="muted">Waktu, sumber, status dan provenance per event. Peristiwa lintas sumber tidak dianggap satu episode tanpa exact identity.</p>
+            <p class="muted">Urutan waktu EVENT (lama → baru) dari halaman jurnal yang dimuat. Timestamp WIB, status, sumber, dan provenance; tidak menghubungkan episode tanpa exact identity.</p>
           </div>
           <button class="icon-btn" type="button" data-modal-close="candidateHistoryModal"
                   aria-label="Tutup detail riwayat">
@@ -531,6 +532,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=spot-p4-compact-s2-20261010"></script>
+  <script src="/static/candidate-workspace.js?v=spot-p4p8-historical-timeline-s6-20261011"></script>
 </body>
 </html>
