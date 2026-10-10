@@ -23,11 +23,11 @@ def test_lwc_v1_vendors_exact_standalone_release_locally():
 def test_lwc_v1_loads_vendor_before_workspace_and_has_attribution():
     html, _, _ = _assets()
     vendor = "/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"
-    app = "/static/candidate-workspace.js?v=spot-p4p8-historical-timeline-s6-20261011"
+    app = "/static/candidate-workspace.js?v=spot-p4p8-current-manual-review-m1-20261011"
     assert vendor in html
     assert app in html
     assert html.index(vendor) < html.index(app)
-    assert "/static/candidate-workspace.css?v=spot-p4p8-historical-timeline-s6-20261011" in html
+    assert "/static/candidate-workspace.css?v=spot-p4p8-current-manual-review-m1-20261011" in html
     assert 'href="https://www.tradingview.com/"' in html
     assert "TradingView Lightweight Charts™" in html
 

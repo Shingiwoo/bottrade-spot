@@ -4,6 +4,7 @@ const workspaceState = {
   requestVersion: 0,
   detailForCopy: null,
   detailCopyVersion: -1,
+  manualReviewPayload: null,
   symbol: null,
   source: null,
   historyPage: {symbol:null, requestVersion:0, offset:0, limit:40},
@@ -269,6 +270,192 @@ function renderMarketContext(payload) {
     : "—";
 }
 
+// S7UI: current data only. Reuses existing BS/market GET and the three
+// existing chart GETs; never fetches a new market feed or authorizes entry.
+const MANUAL_REVIEW_TFS = {"5m":"A","15m":"B","1h":"C"};
+const MANUAL_REVIEW_MS = {"5m":300000,"15m":900000,"1h":3600000};
+const MANUAL_REVIEW_IDS = ["candidateManualPrice","candidateManualMomentum",
+  "candidateManualFlow","candidateManualStructure","candidateManualRs",
+  "candidateManualMacro","candidateManualRoom","candidateManualWhyNext"];
+function manualReviewFresh(iso, limitMs=300000, nowMs=Date.now()) {
+  const t=Date.parse(String(iso||""));
+  return Number.isFinite(t) && t<=nowMs+60000 && nowMs-t>=0 && nowMs-t<=limitMs;
+}
+function manualReviewNumber(value) {
+  return value!==null && value!==undefined && value!=="" &&
+    Number.isFinite(Number(value)) ? Number(value) : null;
+}
+function manualReviewWib(iso) {
+  return manualReviewFresh(iso,86400000)
+    ? new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",
+      day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",
+      hourCycle:"h23"}).format(new Date(iso))+" WIB"
+    : "RECHECK_REQUIRED";
+}
+function manualReviewClosedChart(payload,interval,nowMs=Date.now()) {
+  const ms=MANUAL_REVIEW_MS[interval],captured=Date.parse(String(payload?.captured_at_utc||""));
+  if(!ms || payload?.interval!==interval || payload?.symbol!==workspaceState.symbol
+    || payload?.source!=="BINANCE_SPOT_REST_KLINES"
+    || payload?.ui?.decision_authority!=="NONE"
+    || payload?.ui?.execution_effect!=="NONE"
+    || payload?.ui?.browser_binance_connections!==0
+    || payload?.ui?.overlay_bs_authority!==false
+    || !Number.isFinite(captured) || captured>nowMs+60000
+    || captured<nowMs-300000) return null;
+  const rows=Array.isArray(payload?.candles)?payload.candles:[];
+  const closed=rows.filter(c=>{
+    const o=manualReviewNumber(c?.open_time_ms),t=manualReviewNumber(c?.close_time_ms);
+    return o!==null && t!==null && t-o===ms-1
+      && t<captured && t<nowMs
+      && ["open","high","low","close","volume"].every(k=>manualReviewNumber(c[k])!==null)
+      && Number(c.high)>=Math.max(Number(c.open),Number(c.close))
+      && Number(c.low)<=Math.min(Number(c.open),Number(c.close))
+      && Number(c.volume)>=0;
+  }).sort((a,b)=>a.close_time_ms-b.close_time_ms);
+  if(closed.length<2) return null;
+  const last=closed.at(-1),prev=closed.at(-2);
+  // Contiguous fully closed candles; never compare different gaps or a live
+  // partial candle. Age bound is intentionally conservative for operator UI.
+  if(Number(last.open_time_ms)-Number(prev.open_time_ms)!==ms
+     || nowMs-Number(last.close_time_ms)>ms+300000) return null;
+  const price=Number(last.close),prior=Number(prev.close);
+  if(price<=0 || prior<=0) return null;
+  return {close:price,move:(price/prior-1)*100,
+    volume:Number(last.volume),closedAt:new Date(Number(last.close_time_ms)).toISOString(),
+    capturedAt:payload.captured_at_utc};
+}
+function manualReviewChartProjection(slot,tf,closed) {
+  const state=workspaceState.charts[slot],p=state?.payload;
+  const overlay=p?.presentation_overlays||{},ms=MANUAL_REVIEW_MS[tf];
+  if(!closed || state?.interval!==tf
+    || overlay.model!=="PRESENTATION_CANDLE_PROJECTION_V1"
+    || overlay.source!=="CHART_CANDLES_ONLY"
+    || overlay.decision_authority!=="NONE"
+    || overlay.execution_effect!=="NONE"
+    || overlay.method?.confirmed_only!==true
+    || !Number.isInteger(overlay.method?.confirmation_bars_right)
+    || overlay.method.confirmation_bars_right<1) return null;
+  const cutoff=Date.parse(closed.closedAt)
+    -(overlay.method.confirmation_bars_right*ms);
+  const pivots=(Array.isArray(overlay.pivots)?overlay.pivots:[])
+    .filter(v=>["HH","HL","LH","LL"].includes(v?.label)
+      && manualReviewNumber(v?.open_time_ms)!==null
+      && Number(v.open_time_ms)<=cutoff
+      && manualReviewNumber(v?.price)>0)
+    .sort((a,b)=>a.open_time_ms-b.open_time_ms);
+  const resistance=(Array.isArray(overlay.snr_levels)?overlay.snr_levels:[])
+    .filter(v=>v?.side==="RESISTANCE" && manualReviewNumber(v?.price)>closed.close
+      && manualReviewNumber(v?.last_touch_time_ms)!==null
+      && Number(v.last_touch_time_ms)<=Date.parse(closed.closedAt)
+      && Number.isInteger(v?.touch_count) && v.touch_count>=1)
+    .sort((a,b)=>Number(a.price)-Number(b.price))[0];
+  return {lastPivot:pivots.at(-1)?.label||null,
+    resistance:resistance?{price:Number(resistance.price),touches:resistance.touch_count}:null};
+}
+function manualReviewRender(payload=workspaceState.manualReviewPayload) {
+  const dataFresh=payload?.symbol===workspaceState.symbol &&
+    payload?.symbol_status?.supported===true
+    && payload?.ui?.decision_authority==="NONE"
+    && payload?.ui?.execution_effect==="NONE"
+    && workspaceSourcesFresh(payload)
+    && payload?.bs?.source_status==="FRESH";
+  const fallback="DATA_UNAVAILABLE";
+  $("candidateManualRefreshBtn").disabled=!workspaceState.symbol;
+  $("candidateManualDetailBtn").disabled=!dataFresh;
+  if(!dataFresh){
+    $("candidateManualVerdict").textContent="RECHECK_REQUIRED · source BS/current tidak terverifikasi atau stale; bukan keputusan entry.";
+    $("candidateManualAsOf").textContent="Current BS / chart / market: DATA_UNAVAILABLE atau stale.";
+    for(const id of MANUAL_REVIEW_IDS)$(id).textContent=fallback;
+    return;
+  }
+  const detail=payload.candidate_detail||{}, structure=detail.full_structure||{};
+  const detect=detail.detection_evidence||{},early=detect.early_evidence||{};
+  const macro=payload.market_reference||{};
+  const chart={};
+  for(const [tf,slot] of Object.entries(MANUAL_REVIEW_TFS)){
+    const state=workspaceState.charts[slot];
+    chart[tf]=state?.interval===tf ? manualReviewClosedChart(state.payload,tf):null;
+  }
+  const show=v=>v===null||v===undefined||v===""?fallback:String(v);
+  const fmtVal=(v,fmt)=>manualReviewNumber(v)===null?fallback:fmt(manualReviewNumber(v));
+  const makeMove=tf=>chart[tf]?tf.toUpperCase()+" "+fmtPct(chart[tf].move):tf.toUpperCase()+" "+fallback;
+  $("candidateManualVerdict").textContent=
+    "RECHECK_REQUIRED · "+(early.current_bs_joined===true && early.current_bs_status
+      ? String(early.current_bs_status).replaceAll("_"," ") : "keputusan BS tidak tersedia")
+    +" · READY/PAPER/BE tidak divalidasi dari review manual.";
+  $("candidateManualAsOf").textContent="BS "+manualReviewWib(payload.bs.source_evaluated_at)
+    +" · Chart 5M "+(chart["5m"]?manualReviewWib(chart["5m"].capturedAt):fallback)
+    +" · Market "+(manualReviewFresh(macro.updated_at)?manualReviewWib(macro.updated_at):"RECHECK_REQUIRED")
+    +" · snapshot sesuai symbol "+payload.symbol;
+  $("candidateManualPrice").textContent=chart["5m"]
+    ? "$"+fmtPrice(chart["5m"].close)+" · close "+manualReviewWib(chart["5m"].closedAt)
+      +" · Binance closed 5M (bukan ticker live)"
+    : "RECHECK_REQUIRED · close 5M fresh DATA_UNAVAILABLE";
+  $("candidateManualMomentum").textContent=["5m","15m","1h"].map(makeMove).join(" · ")
+    +" · close-to-close, bukan estimasi candle berjalan";
+  const flow=manualReviewNumber(structure.taker_buy_ratio_1h);
+  const volume=manualReviewNumber(structure.volume_accel_1h);
+  $("candidateManualFlow").textContent="Flow "+show(structure.flow_state)
+    +" · vol accel 1H "+(volume===null?fallback:volume.toFixed(2)+"x")
+    +" · taker buy 1H "+(flow===null?fallback:(flow*100).toFixed(1)+"%")
+    +" · volume close 5M "+(chart["5m"]?chart["5m"].volume.toLocaleString("en-US"):fallback);
+  const proj5=manualReviewChartProjection("A","5m",chart["5m"]);
+  const proj15=manualReviewChartProjection("B","15m",chart["15m"]);
+  const proj1h=manualReviewChartProjection("C","1h",chart["1h"]);
+  $("candidateManualStructure").textContent=
+    "5M chart pivot "+show(proj5?.lastPivot)+" · 15M chart pivot "+show(proj15?.lastPivot)
+    +"\n1H BS "+show(structure.structure_1h)+" · 4H BS "+show(structure.structure_4h)
+    +" (chart pivots ≠ authoritative BS structure)";
+  $("candidateManualRs").textContent=
+    "24H "+fmtVal(structure.rs_24h_vs_btc_pct,fmtPct)
+    +" · 7D "+fmtVal(structure.rs_7d_vs_btc_pct,fmtPct);
+  const btcFresh=manualReviewFresh(macro.updated_at);
+  const usdtFresh=manualReviewFresh(macro.usdt_d_sample_at,900000);
+  const btc=macro.btc_context||{}, usdt=macro.usdt_d_context||{};
+  $("candidateManualMacro").textContent=
+    (btcFresh && btc.btc_context_complete===true &&
+        manualReviewNumber(macro.btc_usdt_price)!==null
+      ? "BTC $"+fmtPrice(macro.btc_usdt_price)+" · 1H "+fmtVal(btc.btc_ret_1h_pct,fmtPct)
+        +" · stress "+show(btc.btc_stress_state)+" · "+manualReviewWib(macro.updated_at)
+      : "BTC RECHECK_REQUIRED")
+    +"\n"+(usdtFresh && usdt.usdt_d_context_complete===true
+        && manualReviewNumber(macro.usdt_d_pct)!==null
+      ? "USDT.D "+Number(macro.usdt_d_pct).toFixed(4)+"% · 1H "
+        +fmtVal(macro.usdt_d_1h_change_pct,fmtPct)
+        +" · "+manualReviewWib(macro.usdt_d_sample_at)
+        +" · source "+show(usdt.usdt_d_credential_mode)
+      : "USDT.D RECHECK_REQUIRED");
+  const resistance=proj1h?.resistance||null;
+  $("candidateManualRoom").textContent=
+    "Room ke 30D high (BS) "+fmtVal(structure.room_to_30d_high_pct,fmtPct)
+    +"\nR chart 1H "+(resistance?"$"+fmtPrice(resistance.price)
+      +" · "+resistance.touches+" touch · jarak dari close 1H "
+      +fmtPct((resistance.price/chart["1h"].close-1)*100):fallback)
+    +"\nChart resistance & room observasional, BUKAN target eksekusi";
+  const root=structure.root_blocker||{};
+  const blockers=early.current_bs_joined===true && Array.isArray(early.current_blockers)
+    ? early.current_blockers.filter(Boolean).slice(0,4):[];
+  const codes=[root.code,...blockers].filter(Boolean);
+  const currentState=early.current_bs_joined===true
+    ? String(early.current_bs_status||""):"";
+  const nextHint={
+    WAIT_TARGET_EXIT_PLAN:"menunggu target/exit plan dari BS",
+    WAIT_REQUALIFICATION:"menunggu requalification oleh BS",
+    WAIT_RETEST:"menunggu validasi retest oleh BS",
+    WAIT_RECLAIM:"menunggu reclaim terverifikasi oleh BS",
+    CHASE:"hindari chase; tunggu BS requalification",
+    EXTENDED:"tunggu setup valid baru, bukan chase"
+  }[currentState]||"bukti BS saat ini belum cukup";
+  $("candidateManualWhyNext").textContent=
+    "CURRENT BS "+(currentState||fallback)
+    +"\nWHY "+(codes.length?codes.join(" / "):fallback)
+    +"\nBLOCKER "+(codes.length?codes.join(", "):fallback)
+    +"\nNEXT RECHECK_REQUIRED · "+nextHint+"; tidak membuat READY.";
+}
+function manualReviewReset(){
+  workspaceState.manualReviewPayload=null;
+  manualReviewRender(null);
+}
 function detailRows(rows) {
   return rows
     .filter(([,value]) => value !== null && value !== undefined && value !== "")
@@ -477,6 +664,7 @@ function resetChart(slot, message="No chart data") {
     state.abort = null;
   }
   state.payload = null;
+  manualReviewRender();
   clearInteractiveChart(slot);
   $("chart" + slot + "Empty").hidden = false;
   $("chart" + slot + "Empty").textContent = message;
@@ -692,6 +880,7 @@ function drawChart(slot, payload) {
   renderer.lwc.timeScale().fitContent();
 
   state.payload = payload;
+  manualReviewRender();
   $("chart" + slot + "Empty").hidden = true;
   $("chart" + slot + "Title").textContent = intervalLabel(payload.interval) + " Price · " + payload.symbol;
   $("chart" + slot + "Status").textContent =
@@ -2207,6 +2396,8 @@ function renderWorkspace(payload, source) {
   $("cwCurrentPlan").textContent = sourceFresh ? (payload?.bs?.current_plan || "NONE") : "SOURCE STALE";
   $("openCandidateDetailBtn").disabled = false;
   renderMarketContext(payload);
+  workspaceState.manualReviewPayload=payload;
+  manualReviewRender(payload);
   renderCandidateDetail(payload);
   configureAlertForm();
   renderAlertRows();
@@ -2547,6 +2738,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
   const requestVersion = ++workspaceState.requestVersion;
   workspaceState.detailForCopy = null;
   workspaceState.detailCopyVersion = -1;
+  manualReviewReset();
   $("copyCandidateDetailBtn").disabled = true;
   $("openCandidateDetailBtn").disabled = true;
   $("candidateDetailCopyStatus").textContent = "VALIDATING";
@@ -2617,6 +2809,14 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
   }
 }
 
+$("candidateManualRefreshBtn").addEventListener("click",()=>{
+  if(workspaceState.symbol)void loadWorkspaceSymbol(workspaceState.symbol,"MANUAL_REVIEW_REFRESH",
+    {updateUrl:false});
+});
+$("candidateManualDetailBtn").addEventListener("click",()=>{
+  if(!$("candidateManualDetailBtn").disabled &&
+     !$("openCandidateDetailBtn").disabled) $("openCandidateDetailBtn").click();
+});
 $("candidateHistorySource").addEventListener("change", () => void loadDiscoveryHistory());
 $("candidateHistoryDetailBtn").addEventListener("click", () => {
   if (!$("candidateHistoryDetailBtn").disabled) {

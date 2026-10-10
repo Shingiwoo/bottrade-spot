@@ -1402,3 +1402,20 @@ body.modal-open {
  .candidate-history-event-copy strong {font-size:10px;}
  .candidate-history-modal-body .candidate-discovery-row {grid-template-columns:1fr;}
 }
+
+
+/* P4/P8 Current Manual Entry Review: source-local timestamps and fail-closed observation. */
+.candidate-manual-review{padding:14px 16px;}
+.candidate-manual-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.candidate-manual-head h2{font-size:17px;margin:4px 0 5px;}
+.candidate-manual-head .muted{font-size:10px;line-height:1.5;max-width:780px;}
+.candidate-manual-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.candidate-manual-actions .btn{font-size:10px;}
+.candidate-manual-verdict{padding:9px 11px;background:rgba(130,177,199,.07);border:1px solid var(--border);border-radius:7px;font-weight:650;font-size:11px;line-height:1.5;margin:12px 0 5px;}
+.candidate-manual-asof,.candidate-manual-caution{font-size:10px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;}
+.candidate-manual-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;}
+.candidate-manual-grid>div{padding:10px;background:rgba(120,151,179,.065);border:1px solid var(--border);border-radius:8px;min-width:0;display:grid;gap:7px;}
+.candidate-manual-grid strong{font-size:10px;color:var(--muted);}
+.candidate-manual-grid span{font-size:11px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line;font-variant-numeric:tabular-nums;}
+@media(max-width:1100px){.candidate-manual-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:520px){.candidate-manual-grid{grid-template-columns:minmax(0,1fr);} .candidate-manual-actions{width:100%;}.candidate-manual-actions button{flex:1;}}

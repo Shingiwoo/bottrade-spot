@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=spot-p4p8-historical-timeline-s6-20261011">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=spot-p4p8-historical-timeline-s6-20261011">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=spot-p4p8-current-manual-review-m1-20261011">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -160,6 +160,33 @@
         </div>
       </section>
     </div>
+
+    <section class="panel candidate-manual-review" id="candidateManualReview" aria-labelledby="candidateManualReviewTitle">
+      <div class="candidate-manual-head">
+        <div>
+          <div class="eyebrow">P4/P8 · CURRENT MANUAL ENTRY REVIEW · READ ONLY</div>
+          <h2 id="candidateManualReviewTitle">Tinjauan Kondisi Sekarang</h2>
+          <p class="muted">Snapshot terbaru yang dapat dibuktikan, bukan rekomendasi BUY. Harga menggunakan penutupan candle 5M terakhir yang sudah selesai, bukan harga ticker live.</p>
+        </div>
+        <div class="candidate-manual-actions">
+          <button id="candidateManualRefreshBtn" class="btn secondary" type="button" disabled>Perbarui Data</button>
+          <button id="candidateManualDetailBtn" class="btn secondary" type="button" disabled>Buka Detail BS</button>
+        </div>
+      </div>
+      <p id="candidateManualVerdict" class="candidate-manual-verdict" role="status">RECHECK_REQUIRED · pilih coin.</p>
+      <p id="candidateManualAsOf" class="candidate-manual-asof">Sumber current BS / chart / market: DATA_UNAVAILABLE.</p>
+      <div class="candidate-manual-grid">
+        <div><strong>Harga Close 5M Terakhir</strong><span id="candidateManualPrice">DATA_UNAVAILABLE</span></div>
+        <div><strong>Momentum Closed 5M / 15M / 1H</strong><span id="candidateManualMomentum">DATA_UNAVAILABLE</span></div>
+        <div><strong>Volume / Flow</strong><span id="candidateManualFlow">DATA_UNAVAILABLE</span></div>
+        <div><strong>Struktur 5M / 15M / 1H / 4H</strong><span id="candidateManualStructure">DATA_UNAVAILABLE</span></div>
+        <div><strong>Relative Strength vs BTC</strong><span id="candidateManualRs">DATA_UNAVAILABLE</span></div>
+        <div><strong>BTC / USDT.D</strong><span id="candidateManualMacro">DATA_UNAVAILABLE</span></div>
+        <div><strong>Resistance / Remaining Room</strong><span id="candidateManualRoom">DATA_UNAVAILABLE</span></div>
+        <div><strong>Current WHY / BLOCKER / NEXT</strong><span id="candidateManualWhyNext">DATA_UNAVAILABLE</span></div>
+      </div>
+      <p class="candidate-manual-caution">Current review hanya observasional. Historical DIRECT_ENTRY ≠ canonical READY; plan AVAILABLE ≠ entry; PAPER/BE/LIVE tidak diubah.</p>
+    </section>
 
     <div id="alertModal" class="workspace-modal" role="dialog" aria-modal="true"
          aria-labelledby="alertModalTitle" hidden>
@@ -532,6 +559,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=spot-p4p8-historical-timeline-s6-20261011"></script>
+  <script src="/static/candidate-workspace.js?v=spot-p4p8-current-manual-review-m1-20261011"></script>
 </body>
 </html>
