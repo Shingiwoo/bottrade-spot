@@ -1250,3 +1250,37 @@ PAPER_READY_TELEGRAM_BE_LIVE_CHANGE=NO
 DEPLOY_SHA=NONE
 FINAL_STATUS=QA_RELEASE_ARCHIVE_AND_IMPORT_PROOF_PASS_DEPLOY_NO_GO
 ```
+
+
+## 39. 2026-10-10 — PR #988 final-roadmap alignment and current main merge rehearsal (QA only, NO SOURCE MUTATION, NO DEPLOY)
+
+**Decision authority:** Canonical `docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md` supersedes older speculative plans. This work remains inside **existing** group #2 Unified Discovery & Early Detection / FAST Strength + Sonar, #6 Causal Setup & Generation, #9 Canonical READY, and #10 Signal Dev PAPER. End-to-end acceptance stays the single documented #942/#988 conversion: actionable current Sonar decision → exact request → Phase 4 consumed → new generation → entry/qualification/target → immutable READY → fresh episode admission → PAPER. BE owns exchange execution separately. **No new component, new scheduler, new model, new API, additional lane, rule loosening or separate PAPER owner was created.**
+
+**Fresh Git reconciliation, not production acceptance:** This session started with PR #988 Draft SHA `e6a17425abd43ec52eae91796caaba13300e3166` (15 files; no recorded PR review; GitHub combined status check list empty). The then-current `main` was `6ddcbed40edcdc3bb77249f5d097839a904dd3f9`, 7 commits ahead of the PR's common ancestor `1b589bf4b06f613958e9875bc47627138b9cc4e6`. Its twelve changed files involved the current Macro/UI system, **no overlapping path** with the 15-file S8 PR diff. A separate **nonproduction worktree** was created from the exact new `main`, then a `git merge --no-commit --no-ff` of the exact PR head succeeded with **zero unresolved paths**. No merge commit/push, branch update, runtime modification or service activation occurred.
+
+**Roadmap-specific composite regression:** Ran the combined `main + PR` working tree with isolated QA virtualenv and inherited S8 flag unset: existing S8 hotpath/exact-source/root-env path regressions, Micro observer, FAST Strength ingress, Sonar Generation Request, Phase 4 requalification, full S6 Sonar→Canonical Generation→READY replay, FAST admission, plus two new Macro/UI regression modules. **172/172 PASS**, zero failures, `PYTHONNOUSERSITE=1` and no pytest cache writes to production. This validates candidate code coexistence with current Git main **only**; it does **not** establish a real actionable market event, a production PAPER event, natural FAST minute continuity as UID980, or a root-owned release.
+
+**Single unresolved owner decision:** The user has authorized bounded **QA and code repair** but has not explicitly approved merging this Draft PR or changing root-owned production code, service environments, the Micro state ACL, or PAPER/LIVE. Stop extending engineering scope in the absence of a specific failing acceptance. The accountable next stage is **human review of the actual 15-file PR diff and explicit exact-SHA merge/release decision**, then root-operator staged trusted release, rollback, protected UID980 Micro state handoff and independent PAPER-only environment proof. If the review exposes an existing producer/consumer defect, fix it in those existing modules with causal regression; do not restart S8-1/S8-2/S8-3 audits or add more subsystems. **NO-GO / PR DRAFT / DEPLOY NONE** until these gates pass.
+
+**Evidence:** `/mnt/spot/ext/tmp/spot-s8-roadmap-alignment-20261010/`, especially `main_new_files.txt`, `pr_files.txt`, `merge_current_main.log` and `current-main-pr988-focused-regression.log`. Binance official security contract remains public `NONE` vs exchange order `TRADE`: https://developers.binance.com/en/docs/products/spot/rest-api#request-security; no exchange order operation was invoked.
+
+```text
+SESSION=PR988_ROADMAP_COMPATIBILITY_CURRENT_MAIN_20261010
+FROZEN_ARCHITECTURE=ALIGNED
+MAIN_LATEST_AT_CHECK=6ddcbed40edcdc3bb77249f5d097839a904dd3f9
+PR_PRE_SESSION_SHA=e6a17425abd43ec52eae91796caaba13300e3166
+COMMON_ANCESTOR=1b589bf4b06f613958e9875bc47627138b9cc4e6
+MAIN_COMMITS_AHEAD_OF_BASE=7
+MAIN_PR_DIFF_PATH_OVERLAP=0
+QA_DRY_MERGE_CONFLICTS=0
+FOCUSED_MAIN_PLUS_PR_REGRESSION=172_PASS_0_FAIL
+PR_REVIEW_SUBMISSIONS=0
+GITHUB_COMBINED_HEAD_STATUS_CONTEXTS=0
+NEW_COMPONENTS_OR_SCHEDULERS=0
+SOURCE_FIX_REQUIRED_FROM_MERGE_QA=NO
+PRODUCTION_PAPER_EVENT=NO
+LIVE_BE_CHANGE=NO
+MERGE=NO
+DEPLOY_SHA=NONE
+FINAL_STATUS=ROADMAP_ALIGNED_QA_MERGE_AND_REGRESSION_PASS_DEPLOY_NO_GO
+```
