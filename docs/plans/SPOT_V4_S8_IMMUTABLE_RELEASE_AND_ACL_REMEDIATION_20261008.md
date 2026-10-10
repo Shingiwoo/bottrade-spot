@@ -886,3 +886,36 @@ PRODUCTION_MUTATION=NO
 BE_LIVE_ORDER_MUTATION=NO
 FINAL_STATUS=DONE_READONLY_SOURCE_ONLY;S8_CUTOVER_BLOCKED
 ```
+
+
+## 31. 2026-10-10 — S8-3 follow-up: dirfd-pinned no-follow packet read + causal freshness proof (NO DEPLOY)
+
+**Authority/scope:** Existing S8 read-only FAST admission probe and its existing test module only; no new producer, service, scheduler, cross-sector component, import hook, execution authority, strategy/risk filter, READY/PAPER writer or BE route. This work belongs to PR #988 DRAFT, source-only, not the production app. It repairs two misleading paths in the §30 diagnostic: pathname check→absolute open race and an ungrounded self-reported `source_freshness.micro.fresh=true` that could appear valid even if the actual Micro Sonar and decision upstream timestamps did not match the consuming snapshots. These fixes improve **read-only negative evidence**, not S8 data trust.
+
+**Implementation:** Replace the diagnostic's TOCTOU-prone `Path.is_symlink()` path walk followed by absolute open with a Linux `O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC` root directory fd; traverse each relative component using `os.open(component, flags, dir_fd=parent_fd)`, never accepting parent traversal, and open the final packet via pinned directory fd with `O_NOFOLLOW|O_NONBLOCK`. Check regular file, single link and hard 2 MiB cap with bounded incremental reads. Close every fd in success/failure paths; reject malformed, duplicated-key or nonfinite JSON; preserve the existing fixed model/schema/recency/non-authority limits and no-writer CLI exit `3`.
+
+**Causal consistency:** Require FAST ingress `source_freshness.micro.observed_at` to exactly equal the current Micro packet's `evaluated_at`; require Sonar entry decision `upstream_model` and `upstream_evaluated_at` to match the Fast Qualification packet. If independently updated minute snapshots are read across a producer cycle and their timestamps disagree, report `INCONCLUSIVE_OBSERVATION` (NOT a negative trading decision or deployment FAIL). This is *consistency of mutable declared timestamps only*; no cryptographic authentication, root-owned release or consumer checkpoint is inferred.
+
+**VPS evidence and limits:** Nonroot isolated S8 pytest **126/126 PASS, 0 FAIL** (baseline 116 + **10 new tests**): intermediate symlink race denial, pinned parent descriptor during namespace rename, hardlink refusal, relative/absolute traversal, root symlink, fd leak on 25 malformed reads and four causal/negative timestamp cases. Actual unchanged legacy read-only packet observation at one timepoint: **four accepted latest snapshots**, Micro 362 rows; FAST ingress 11; FAST Qualification 6; Entry Decision 6; both self-declared causal timestamps agreed, probe exit 3, verdict `OBSERVED_LEGACY_MINUTE_CHAIN_UNAUTHENTICATED`. This is **neither sustained minute continuity nor proof of a deployed S8 rootless producer**. The safe descriptor anchors are inside the provided research root; permissions, ancestral path components preceding it, actual producer UID, and independent manifest/immutable code remain outside the diagnostic's attestation scope.
+
+**Hard gates unchanged:** No operator-reviewed merged exact S8 feature SHA; `/opt/bottrade-spot/releases/<SHA>` absent; no isolated root-owned wheel/native dependency provenance; UID994-writable external Micro Sonar cannot be invoked by root in candidate; S8 flag still intentionally skips that runner and FAST minute ingress. Two-principal sandbox kernel DAC proof in §26 is test-only and does not attest actual production principal/BE isolation. Authentic producer→consumer rootless handoff, durable separate-principal checkpoint, repeated forward candidate cadence and S8-4 actionable→Generation→READY→PAPER and frozen S7 holdout remain BLOCKED. Keep **`SPOT_V4_S8_TRUSTED_CODE_ROOT` unset**. No cutover, root command, service/timer restart, Binance API, exchange order, or PAPER/Telegram mutation in this session. Binance Spot official security classes `NONE` (public market data) vs `TRADE` (exchange orders) were reviewed: https://developers.binance.com/en/docs/products/spot/rest-api; no interface or trading authority changed.
+
+**Next independently authorized task (not done):** review a complete candidate immutable interpreter+dependencies and a separate read-only/rootless Micro producer service identity, with actual UID and protected consumer checkpoint/packet directory root/DAC proofs and BE credential+AF_UNIX non-reachability; then require repeated natural S8 candidate Micro→FAST minute continuity with authoritative monitored provenance, without triggering root-executed worktree code. Do not bypass the S8 skip or assume this diagnostic authorizes activation. Source-only rollback is Git revert on PR branch; no production rollback needed.
+
+```text
+SESSION=S8_3_DIRFD_AND_CAUSAL_PROVENANCE_SOURCE_ONLY
+TESTS=126_PASS_0_FAIL
+NEW_TESTS=10
+DIAGNOSTIC_LEGACY_CURRENT=4_SNAPSHOTS_ONE_TIMEPOINT
+CAUSAL_TIMESTAMP_COHERENCE=PASS_MUTABLE_SELF_REPORT_ONLY
+READ_CANDIDATE_PACKET_SECURITY=DIRFD_NOFOLLOW_HARDENED_NOT_UID_AUTHENTICATED
+CLI_EXIT=3_ALWAYS_NO_DEPLOY_APPROVAL
+ROOTLESS_MICRO_PRODUCER=NOT_ATTESTED
+FAST_CANDIDATE_CONTINUITY=NOT_PROVEN
+ROOT_TRUSTED_RELEASE=ABSENT
+S7=FROZEN_UNCHANGED
+READY_PAPER=NOT_PROVEN
+PRODUCTION_MUTATION=NO
+BE_LIVE_ORDER_MUTATION=NO
+FINAL_STATUS=DONE_SOURCE_ONLY;S8_CUTOVER_BLOCKED
+```
