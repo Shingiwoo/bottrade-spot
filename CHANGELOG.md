@@ -1,3 +1,22 @@
+## 2026-10-10 — P8-S30 P3 Draft source-only UI release governance QA
+
+- Existing Draft stack `main → #1057 P1 → #1058 P2 → #1060 P3` updated by non-force Git ancestry; exact P3 trading source/fixtures and production code unchanged in S30.
+- Source-only Chromium four-viewport UI acceptance 100/100 PASS at previous P3 SHA; complete 5,025 PASS / 1 frozen S7 FAIL / 0 errors. Final P3 SHA revalidation and actual Web deployment remain independent gates.
+- Canonical governance PR change manifests have been added to existing PR descriptions, preserving Draft status and old descriptions; no READY, PAPER, Telegram/legacy thread, BE, scheduler, strategy, LIVE order or executable authority change.
+- `RELEASE_MANIFEST.md` and canonical Telegram sector document receive explicit source-only non-change records to synchronize the presentation/Telegram-related P3 review diff. S7 independent successor holdout and natural executable READY remain blocked; this is NOT a production release.
+
+## 2026-10-10 — P8-S30 P2 Draft canonical-lane UI documentation synchronization
+
+- Existing P2 Draft PR #1058 inherits updated P1 exactly. FAST/MEDIUM/SWING lane filters are read-only projections of current BS opportunity/generation identity, never an independent READY/order producer.
+- FUI2A/FUI2C historical V4 test corrections from P8-S25 remain; no new application source changes in P8-S30. PR governance manifest maintained in existing description, documentation-sync satisfied by this CHANGELOG entry.
+- No merge to main or Web deploy; S7 frozen exact-source replay, natural executable READY and owner review remain blocking gates. BE, Telegram, PAPER, scheduler and LIVE orders unchanged.
+
+## 2026-10-10 — P8-S30 P1 Draft UI source-only governance/documentation synchronization
+
+- Existing P1 Draft PR #1057: seven navigation links moved into one accessible Menu, read-only Operational Trio (Live Alert, Focused Positions, Market Movers) and source-only trading board layout; no READY/BE authority added.
+- PR review manifest restored in the existing PR description; staged browser/source checks remain distinct from production release acceptance. Source-only ancestor includes canonical main Custom Plan V2; no deploy or merge to main.
+- Documentation-sync gate: this CHANGELOG entry describes the P1 material-source diff. Release remains BLOCKED by historical frozen S7/holdout, natural executable READY and explicit approval; no Telegram, PAPER, scheduler or LIVE order changes.
+
 ## 2026-10-09 — Custom Plan JSON V2: lane and movement-stage validation (manual advisory only)
 
 - Introduced backward-compatible V2 custom entry alert with FAST/Scalping, MEDIUM/Day Trading, SWING/Swing Trading and FRESH, CONTINUATION, SECOND_LEG stages; stage-specific modes and CHASE fail-closed.

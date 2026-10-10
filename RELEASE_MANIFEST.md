@@ -1,3 +1,32 @@
+## P8-S30 P1/P2/P3 UI Draft source-only reconciliation — NOT A DEPLOYED RELEASE
+
+~~~text
+CHANGE_ID                         = SPOT_V4_P8_S30_UI_DRAFT_GOVERNANCE_DOCUMENTATION_RECONCILIATION
+STATUS                            = SOURCE_ONLY_DRAFT_RELEASE_BLOCKED
+P1_PR                             = 1057_DRAFT
+P2_PR                             = 1058_DRAFT
+P3_PR                             = 1060_DRAFT
+BASE_MAIN_SHA                     = 1b589bf4b06f613958e9875bc47627138b9cc4e6
+P1_UPDATED_SHA                    = 7cf6d7e57ffc75017a472259b60084d468e8e7a5
+P2_UPDATED_SHA                    = bfe4376d58abb82c94a302aa6568668500e8940e
+P3_PREINHERIT_SHA                 = ca422f470e4819967f7bb268cf981ae48298c4ea
+P3_FINAL_SHA                      = SEE_DRAFT_PR_1060_HEAD_NOT_DEPLOYED
+STACK_ANCESTRY                    = MAIN_TO_P1_TO_P2_TO_P3
+GIT_MAIN_MERGE                    = NO
+WEB_RUNTIME_DEPLOY                = NO
+WEB_RUNTIME_STATIC_PARITY         = NOT_CLAIMED
+BROWSER_STAGING_ACCEPTANCE        = 100_OF_100_PASS
+PYTEST_FULL_REPO                  = 5025_PASS_1_HISTORICAL_S7_FAIL_0_ERRORS
+S7_SUCCESSOR_HOLDOUT              = NOT_APPROVED_NOT_EXECUTED
+NATURAL_EXECUTABLE_READY          = NOT_VERIFIED
+CANONICAL_READY_MUTATION          = NO
+BE_OR_LIVE_ORDER_MUTATION         = NO
+TELEGRAM_RUNTIME_OR_ROUTE_MUTATION= NO
+ROOT_RESTART                      = NO
+ROLLBACK_TARGET                   = ca422f470e4819967f7bb268cf981ae48298c4ea
+RELEASE_APPROVED                  = NO
+~~~
+
 ## PR #942 Sonar Canonical Generation Bridge V1 — S8 blocked pending validator redesign
 
 ~~~text
