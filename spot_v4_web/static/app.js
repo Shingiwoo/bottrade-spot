@@ -680,41 +680,53 @@ function renderQuickLensState() {
 
 function macroPresentationContext(payload) {
   const macro = payload?.current_macro_context || {};
-  const status = String(macro.status || "UNAVAILABLE").toUpperCase();
+  const rawStatus = String(macro.status || "UNAVAILABLE").toUpperCase();
+  const degraded = Array.isArray(macro.degraded_sources) ? macro.degraded_sources : [];
+  const hasIncompleteEvidence = degraded.length > 0 || macro.source_complete === false;
+  // AVAILABLE is baseline validity, NOT proof that event and reaction agree.
+  const status = rawStatus === "AVAILABLE" && hasIncompleteEvidence ? "PARTIAL" : rawStatus;
   const catalyst = String(macro.catalyst_state || "").toUpperCase();
   const conflict = String(macro.transmission_conflict_state || "").toUpperCase();
   const risk = String(macro.event_risk || macro.macro_risk || "").toUpperCase();
   const eventName = String(macro.next_event_name || "").trim();
-  const minsRaw = Number(macro.minutes_to_event);
-  const mins = Number.isFinite(minsRaw) ? Math.max(0, Math.round(minsRaw)) : null;
+  const minsRaw = macro.minutes_to_event;
+  const mins = minsRaw == null || minsRaw === "" ? null : Number(minsRaw);
   let label = "MACRO · " + humanizeMacroToken(status);
-  if (catalyst && !["UNRESOLVED", "UNAVAILABLE"].includes(catalyst)) {
+  if (status === "AVAILABLE" && catalyst && !["UNRESOLVED", "UNAVAILABLE"].includes(catalyst)) {
     label = "MACRO · " + humanizeMacroToken(catalyst);
-  } else if (eventName && mins != null && mins <= 240) {
+  } else if (status === "AVAILABLE" && eventName && mins != null && Number.isFinite(mins) && mins >= 0 && mins <= 240) {
     label = "MACRO · " + humanizeMacroToken(risk || "EVENT_RISK") + " · " + durationMinutesText(mins);
-  } else if (conflict && !["UNRESOLVED", "UNAVAILABLE"].includes(conflict)) {
+  } else if (status === "AVAILABLE" && conflict && !["UNRESOLVED", "UNAVAILABLE"].includes(conflict)) {
     label = "MACRO · " + humanizeMacroToken(conflict);
-  } else if (macro.weekly_regime) {
+  } else if (status === "AVAILABLE" && macro.weekly_regime) {
     label = "MACRO · " + compactMacroRegime(macro.weekly_regime, 2);
   }
-  const degraded = Array.isArray(macro.degraded_sources) ? macro.degraded_sources : [];
+  const hasEventMismatch = degraded.includes("REACTION_EVENT_MISMATCH");
+  const sourceDetail = hasEventMismatch
+    ? "EVENT/REACTION MISMATCH · " + degraded.filter(x => x !== "REACTION_EVENT_MISMATCH").join(" · ")
+    : degraded.length ? degraded.join(" · ") : (macro.source_complete ? "SOURCE COMPLETE" : "SOURCE PARTIAL");
   return {
     macro,
     status,
     label,
-    tone: status === "AVAILABLE" ? "available" : status === "STALE" ? "stale" : "unavailable",
-    sourceDetail: degraded.length ? degraded.join(" · ") : (macro.source_complete ? "SOURCE COMPLETE" : "SOURCE PARTIAL"),
+    tone: status === "AVAILABLE" ? "available" : status === "PARTIAL" ? "partial" : status === "STALE" ? "stale" : "unavailable",
+    sourceDetail: sourceDetail.replace(/ · $/, ""),
+    hasEventMismatch,
   };
 }
 
 function macroFreshnessText(macro) {
-  const asOf = macro?.as_of_timestamp;
-  if (!asOf) return "UNAVAILABLE";
-  const stamp = new Date(asOf).getTime();
-  const served = new Date(state.payload?.ui?.served_at_utc || Date.now()).getTime();
-  if (!Number.isFinite(stamp) || !Number.isFinite(served)) return "INVALID TIME";
-  const minutes = Math.max(0, Math.floor((served - stamp) / 60000));
-  return durationMinutesText(minutes) + " lalu";
+  const rows = Array.isArray(macro?.source_freshness) ? macro.source_freshness : [];
+  const ref = new Date(state.payload?.ui?.served_at_utc || Date.now()).getTime();
+  const now = Math.max(Date.now(), Number.isFinite(ref) ? ref : 0);
+  const row = rows.find(x => x?.source === "MACRO_EVENT_STATE")
+    || rows.find(x => x?.source === "MACRO_BASELINE");
+  if (!row?.observed_at) return "DATA TIME —";
+  const stamp = new Date(row.observed_at).getTime();
+  if (!Number.isFinite(stamp) || stamp > now + 60000) return "INVALID SOURCE TIME";
+  const minutes = Math.floor((now - stamp) / 60000);
+  const label = row.source === "MACRO_EVENT_STATE" ? "EVENT" : "BASELINE";
+  return label + " " + durationMinutesText(minutes) + " lalu";
 }
 
 function renderWindowContext(payload) {
@@ -750,19 +762,28 @@ function renderWindowContext(payload) {
   set("windowFlowState", rotation.length ? `${strongFlow}/${rotation.length} STRONG` : "—");
   set("windowFlowDetail", "Current Rotation board only");
   set("windowVolatility", btc.btc_volatility_1h_pct == null ? "—" : fmtPct(btc.btc_volatility_1h_pct, 3));
-  set("windowMacroState", macroView.status);
+  set("windowMacroState", macroView.status === "PARTIAL" ? "PARTIAL DATA" : macroView.status);
   set("windowMacroDetail", macro.weekly_regime
     ? compactMacroRegime(macro.weekly_regime, 2) + " · " + humanizeMacroToken(macro.financial_conditions || "UNAVAILABLE")
     : macroView.sourceDetail);
-  set("windowMacroNextEvent", macro.next_event_name || "—");
-  set("windowMacroCountdown", Number.isFinite(Number(macro.minutes_to_event))
-    ? durationMinutesText(macro.minutes_to_event) + " · " + formatWibDateTime(macro.next_event_at_wib)
-    : (macro.next_event_at_wib ? formatWibDateTime(macro.next_event_at_wib) : "No causal countdown"));
-  set("windowMacroEventRisk", humanizeMacroToken(macro.event_risk || macro.macro_risk || "UNAVAILABLE"));
-  set("windowMacroPrePriced", humanizeMacroToken(macro.pre_priced_state || "UNAVAILABLE"));
-  set("windowMacroReaction", "reaction " + humanizeMacroToken(macro.reaction_timing || "UNAVAILABLE"));
-  set("windowMacroCatalyst", humanizeMacroToken(macro.catalyst_state || "UNAVAILABLE"));
-  set("windowMacroConflict", "transmission " + humanizeMacroToken(macro.transmission_conflict_state || "UNAVAILABLE"));
+  const eventName = String(macro.next_event_name || "").trim();
+  const minutes = macro.minutes_to_event == null || macro.minutes_to_event === ""
+    ? null : Number(macro.minutes_to_event);
+  const validCountdown = !!eventName && minutes != null && Number.isFinite(minutes) && minutes >= 0;
+  set("windowMacroNextEvent", eventName || "Tidak ada event berikutnya");
+  set("windowMacroCountdown", validCountdown
+    ? durationMinutesText(minutes) + " · " + formatWibDateTime(macro.next_event_at_wib)
+    : (eventName && macro.next_event_at_wib
+      ? formatWibDateTime(macro.next_event_at_wib)
+      : "Kalender minggu ini selesai / perlu diperbarui"));
+  set("windowMacroEventRisk", eventName
+    ? humanizeMacroToken(macro.event_risk || "UNAVAILABLE")
+    : "Tidak ada event mendatang");
+  const reactionPending = macroView.hasEventMismatch || !macro.reaction_snapshot_id;
+  set("windowMacroPrePriced", reactionPending ? "BELUM TERVERIFIKASI" : humanizeMacroToken(macro.pre_priced_state || "UNAVAILABLE"));
+  set("windowMacroReaction", reactionPending ? "reaction: event tidak cocok / belum tersedia" : "reaction " + humanizeMacroToken(macro.reaction_timing || "UNAVAILABLE"));
+  set("windowMacroCatalyst", reactionPending ? "BELUM TERKONFIRMASI" : humanizeMacroToken(macro.catalyst_state || "UNAVAILABLE"));
+  set("windowMacroConflict", reactionPending ? "transmission belum lengkap" : "transmission " + humanizeMacroToken(macro.transmission_conflict_state || "UNAVAILABLE"));
   set("windowMacroBtcPath", humanizeMacroToken(macro.btc_path_state || macro.path_status || "UNAVAILABLE"));
   set("windowMacroAlignment", "alignment " + humanizeMacroToken(macro.macro_alignment || "UNAVAILABLE"));
   set("windowMacroFreshness", macroFreshnessText(macro));

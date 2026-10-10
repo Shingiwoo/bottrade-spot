@@ -3147,12 +3147,19 @@ footer {
 .macro-context-cell[data-macro-status="available"] {
   border-color: rgba(110,231,168,.35);
 }
+.macro-context-cell[data-macro-status="partial"] {
+  border-color: rgba(244,211,94,.65);
+  background: rgba(244,211,94,.055);
+}
 .macro-context-cell[data-macro-status="stale"] {
   border-color: rgba(244,211,94,.42);
 }
 .macro-context-cell[data-macro-status="unavailable"] {
   border-style: dashed;
   opacity: .82;
+}
+.primary-macro-line.partial {
+  border-color: rgba(244,211,94,.55);
 }
 .primary-macro-line {
   margin: -1px 0 7px;
