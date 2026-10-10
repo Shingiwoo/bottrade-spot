@@ -1,3 +1,9 @@
+## 2026-10-11 — PR #988 unify three existing research child code-root paths for S8 (NO DEPLOY)
+
+- A tightly scoped AST regression reproduced three existing Unified BS ancillary subprocess sources selecting UID994-writable legacy app code under trusted-release opt-in: parent thesis lifecycle, lane regime/remaining move and P4 FAST pullback holdout. All three are existing helpers; no new producer/scheduler.
+- Route only these three executable paths via the existing `_s8_unified_code_app(app_root)` function. No-opt-in paths, research state roots, upstream gates, existing FAST/PAPER/READY authorities, MEDIUM/SWING trade rules, wait/anti-chase/target logic unchanged. Missing release source skips rather than falling back to mutable executable.
+- Existing S8 hotpath test module gains 3 negative/positive regression fixtures; **168/168 focused source tests PASS**. PR remains Draft, no root release/ACL/service, READY/PAPER/Telegram/BE/LIVE mutation; detailed handoff at S8 plan §41.
+
 ## 2026-10-11 — PR #988 exact S8 Phase-3 invalidation child path causal repair (NO DEPLOY)
 
 - Fixed existing Unified BS Phase-3 `_run_unified_invalidation_sidecar`: replace the hardcoded legacy `app_root/app/scripts` child executable with existing `_s8_unified_code_app(app_root)/scripts`. Exact-release candidate uses trusted source while retaining mutable research state; missing release fails closed. No-opt-in path unchanged.
