@@ -15,9 +15,16 @@ VENV="$ROOT/trusted-web-venvs/$BASE"
 [[ "$(readlink -f "$ROOT/current")" == "$ROOT/releases/$PREV" ]] || { echo "BLOCKED_BASELINE_MOVED"; exit 11; }
 [[ ! -e "$DEST" ]] || { echo "BLOCKED_STAGE_EXISTS"; exit 12; }
 [[ -d "$ROOT/releases/$BASE/spot_v4_web" && -x "$VENV/bin/python" ]] || { echo "BLOCKED_TRUSTED_BASE_MISSING"; exit 13; }
-[[ "$(git -c safe.directory="$SOURCE" -C "$SOURCE" rev-parse HEAD)" == "$NEW" ]] || { echo "BLOCKED_WORKTREE_SHA"; exit 14; }
+# Never run Git as root against the nonroot-writable QA worktree.
+# Source commit identity was checked unprivileged; root pins the actual bytes.
 echo "$APP_SHA  $SOURCE/spot_v4_web/app.py" | sha256sum -c -
-[[ "$(git -c safe.directory="$SOURCE" -C "$SOURCE" hash-object spot_v4_web/app.py)" == "$APP_BLOB" ]] || { echo "BLOCKED_BLOB_SHA"; exit 15; }
+/usr/bin/python3 - "$SOURCE/spot_v4_web/app.py" "$APP_BLOB" <<'PY'
+import hashlib,pathlib,sys
+content=pathlib.Path(sys.argv[1]).read_bytes()
+git_blob=hashlib.sha1(b"blob "+str(len(content)).encode()+b"\0"+content).hexdigest()
+assert git_blob == sys.argv[2], "BLOCKED_GIT_BLOB_SHA"
+print("PASS_PINNED_GIT_BLOB_BYTES")
+PY
 TMP="$(mktemp -d "$ROOT/releases/.p8-web-r03-fix.XXXXXXXX")"
 echo "TEMP_ROOT_STAGE=$TMP"
 cp -a "$ROOT/releases/$BASE/." "$TMP/"
