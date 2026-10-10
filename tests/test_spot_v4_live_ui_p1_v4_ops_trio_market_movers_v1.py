@@ -127,14 +127,31 @@ def test_v4_no_event_handler_accumulation_on_market_refresh():
     assert '["loser", "loserCopyAll", selected.losers, "Top Losers"]' in js
 
 
-def test_p3_s14_focused_positions_columns_scroll_locally_without_overlap():
+def test_p1_s1_focused_positions_two_column_without_horizontal_scroll():
     html = HTML.read_text(encoding="utf-8")
     css = CSS.read_text(encoding="utf-8")
-    assert 'class="table-wrap focused-position-table-wrap" role="region" tabindex="0"' in html
-    assert 'aria-label="Focused Positions table, geser horizontal untuk kolom Action"' in html
-    assert ".ops-trio .focused-position-table-wrap {" in css
-    assert "overflow-x: auto;" in css.split(".ops-trio .focused-position-table-wrap {", 1)[1].split("}", 1)[0]
-    assert "min-width: 620px;" in css.split(".ops-trio .focused-position-table {", 1)[1].split("}", 1)[0]
-    assert ".ops-trio .focused-position-table td:nth-child(6) { width: 15%; }" in css
-    # The responsive root remains three panels/one mover; the table is a local scroll region.
+    js = JS.read_text(encoding="utf-8")
+    assert 'aria-label="Focused Positions dan tindakan manual"' in html
+    assert "<th>Keterangan</th><th>Action</th>" in html
+    assert "focused-ops-facts" in js
+    assert "action.prepend(detailsButton)" in js
+    assert "openFocusedPositionEditDialog" in js and "openFocusedPositionStopDialog" in js
+    assert ".ops-trio .compact-ops-table" in css
+    assert "overflow-x: hidden;" in css
     assert html.count('class="panel mover-panel"') == 1
+
+
+def test_p1_s1_mover_cols_copy_and_equal_height_contract():
+    html = HTML.read_text(encoding="utf-8")
+    css = CSS.read_text(encoding="utf-8")
+    js = JS.read_text(encoding="utf-8")
+    assert html.count('<th>24H</th></tr>') == 2
+    assert "<th>Δ Rank</th>" not in html
+    assert "<th>State</th>" not in html
+    assert html.count('⧉ Copy All</button>') == 2
+    assert "mover-copy-one" in js
+    assert "copyText(symbol)" in js
+    assert "const visible = (rows || []).slice(0, 10)" in js
+    assert 'grid-template-columns: repeat(2, minmax(0, 1fr));' in css
+    assert ".alert-focused-grid.ops-trio > .panel" in css
+    assert "align-self: stretch;" in css

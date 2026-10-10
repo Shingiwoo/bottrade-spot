@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p3-s14-20261010">
+  <link rel="stylesheet" href="/static/app.css?v=spot-p1-trio-20261010-s1">
 </head>
 <body>
   <div class="shell">
@@ -81,12 +81,10 @@
         <strong id="liveAlertBannerText">—</strong>
         <small id="liveAlertBannerTime">—</small>
       </div>
-      <div class="table-wrap custom-signal-table-wrap">
-        <table class="mover-table custom-signal-table">
-          <thead>
-            <tr><th>Alert</th><th>Coin</th><th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th></tr>
-          </thead>
-          <tbody id="customSignalRows"><tr><td colspan="6" class="loading">Memuat…</td></tr></tbody>
+      <div class="table-wrap custom-signal-table-wrap" role="region" aria-label="Daftar Live Alert terbaru">
+        <table class="custom-signal-table compact-ops-table">
+          <thead><tr><th>Keterangan</th></tr></thead>
+          <tbody id="customSignalRows"><tr><td class="loading">Memuat…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -103,20 +101,11 @@
           <button id="focusedPositionAddBtn" class="btn primary" type="button">+ Add Position</button>
         </div>
       </div>
-      <div class="table-wrap focused-position-table-wrap" role="region" tabindex="0" aria-label="Focused Positions table, geser horizontal untuk kolom Action">
-        <table class="focused-position-table">
-          <thead>
-            <tr>
-              <th>Coin</th>
-              <th>P/L</th>
-              <th>Type / Mode</th>
-              <th>Monitoring</th>
-              <th>Updated</th>
-              <th>Action</th>
-            </tr>
-          </thead>
+      <div class="table-wrap focused-position-table-wrap" role="region" aria-label="Focused Positions dan tindakan manual">
+        <table class="focused-position-table compact-ops-table">
+          <thead><tr><th>Keterangan</th><th>Action</th></tr></thead>
           <tbody id="focusedPositionRows">
-            <tr><td colspan="6" class="loading">Memuat focused positions…</td></tr>
+            <tr><td colspan="2" class="loading">Memuat focused positions…</td></tr>
           </tbody>
         </table>
       </div>
@@ -137,24 +126,24 @@
       <p id="moverStatus" class="performance-note">Memuat Market Movers…</p>
       <div class="mover-grid">
         <div class="mover-card">
-          <div class="mover-card-head"><strong>Top Gainers</strong><span class="mover-head-actions"><button id="gainerCopyAll" class="btn mini icon-only mover-copy-all" type="button" title="Copy semua nama Top Gainers" aria-label="Copy semua nama Top Gainers">⧉</button><span class="mover-up">▲</span></span></div>
+          <div class="mover-card-head"><strong>Top Gainers</strong><span class="mover-head-actions"><button id="gainerCopyAll" class="btn mini mover-copy-all" type="button" title="Copy semua nama Top Gainers" aria-label="Copy semua nama Top Gainers">⧉ Copy All</button><span class="mover-up">▲</span></span></div>
           <div class="table-wrap">
             <table class="mover-table">
               <thead>
-                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
+                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th></tr>
               </thead>
-              <tbody id="gainerRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
+              <tbody id="gainerRows"><tr><td colspan="5" class="loading">Memuat…</td></tr></tbody>
             </table>
           </div>
         </div>
         <div class="mover-card">
-          <div class="mover-card-head"><strong>Top Losers</strong><span class="mover-head-actions"><button id="loserCopyAll" class="btn mini icon-only mover-copy-all" type="button" title="Copy semua nama Top Losers" aria-label="Copy semua nama Top Losers">⧉</button><span class="mover-down">▼</span></span></div>
+          <div class="mover-card-head"><strong>Top Losers</strong><span class="mover-head-actions"><button id="loserCopyAll" class="btn mini mover-copy-all" type="button" title="Copy semua nama Top Losers" aria-label="Copy semua nama Top Losers">⧉ Copy All</button><span class="mover-down">▼</span></span></div>
           <div class="table-wrap">
             <table class="mover-table">
               <thead>
-                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
+                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th></tr>
               </thead>
-              <tbody id="loserRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
+              <tbody id="loserRows"><tr><td colspan="5" class="loading">Memuat…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -612,6 +601,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=spot-live-ui-p3-s14-20261010"></script>
+  <script src="/static/app.js?v=spot-p1-trio-20261010-s1"></script>
 </body>
 </html>

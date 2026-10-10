@@ -147,12 +147,12 @@ def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring
     js = _js()
     css = _css()
 
-    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.js?v=spot-p1-trio-20261010-s1" in html
     assert "shadow_ui_state" in js
-    assert "shadow_intelligence_summary" in js
-    assert "SHADOW · WARMING UP" in js
-    assert "SHADOW · DATA STALE" in js
-    assert 'badge.textContent = displayState' in js
+    assert "const intelligenceStatus = String(row.intelligence_status" in js
+    assert 'addFact("Monitoring", "SHADOW · " + displayState' in js
+    assert '(intelligenceStatus === "SHADOW_STALE" ? " · DATA STALE" : "")' in js
+    assert 'const displayState = intelligenceStatus' in js
     assert 'badge.textContent = "MONITORING"' not in js
     assert ".focused-shadow-state" in css
     assert '[data-state="HOLD"]' in css
@@ -197,8 +197,8 @@ def test_fpi7_root_adds_lazy_focused_detail_modal_without_execution_actions():
 
 def test_fpi7_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
-    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.js?v=spot-p1-trio-20261010-s1" in html
+    assert "/static/app.css?v=spot-p1-trio-20261010-s1" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
@@ -231,32 +231,23 @@ def test_fpi6_focused_table_has_compact_proportional_columns_and_two_line_wib_ti
     assert 'timeZone: "Asia/Jakarta"' in js
     assert 'date: [parts.day, parts.month, parts.year].join("/")' in js
     assert 'time: [parts.hour, parts.minute, parts.second].join(".") + " WIB"' in js
-    assert 'updated.className = "focused-updated-cell"' in js
-    assert 'updatedDate.className = "focused-updated-date"' in js
-    assert 'updatedTime.className = "focused-updated-time"' in js
+    assert 'addFact("Updated", localTime(row.updated_at || row.created_at))' in js
+    assert 'className = "focused-position-summary"' in js
+    assert 'className = "focused-ops-facts"' in js
 
 
-def test_fpi6_focused_table_uses_v4_local_horizontal_scroll_no_document_overflow():
+def test_fpi6_focused_root_p1_s1_no_local_horizontal_scroll():
     css = _css()
     html = _html()
-    # FPI6 retained the base compact table, but V4 ops-trio overrides it for
-    # narrower desktop cards; scrolling is local, keyboard-accessible.
-    assert ".focused-position-table-wrap" in css
-    assert "overflow-y: auto;" in css
-    assert "min-width: 0;" in css
-    scroll_block = css.split(".ops-trio .focused-position-table-wrap {", 1)[1].split("}", 1)[0]
-    assert "overflow-x: auto;" in scroll_block
-    assert "overscroll-behavior-x: contain;" in scroll_block
-    table_block = css.split(".ops-trio .focused-position-table {", 1)[1].split("}", 1)[0]
-    assert "min-width: 620px;" in table_block
-    assert 'class="table-wrap focused-position-table-wrap" role="region" tabindex="0"' in html
-    assert ".focused-position-table td {" in css
-    assert "overflow-wrap: anywhere;" in css
-    assert ".focused-position-actions {" in css
-    assert "flex-direction: column;" in css
-    assert "min-width: 24px;" in css
-    assert "font-size: 6.5px;" in css
-
+    js = _js()
+    assert 'aria-label="Focused Positions dan tindakan manual"' in html
+    assert ".ops-trio .compact-ops-table" in css
+    assert ".ops-trio .focused-position-table td:nth-child(2)" in css
+    assert ".ops-trio .focused-position-actions" in css
+    assert "overflow-x: hidden;" in css
+    assert "action.prepend(detailsButton)" in js
+    assert "openFocusedPositionEditDialog" in js
+    assert "openFocusedPositionStopDialog" in js
 
 def test_fpi6_css_has_compact_table_and_mobile_safe_modal():
     css = _css()

@@ -1635,20 +1635,18 @@ function copyCoinSymbol(symbol) {
 function renderMoverSide(rows, side, windowName, targetId) {
   const tbody = $(targetId);
   if (!tbody) return;
-  tbody.innerHTML = "";
+  tbody.replaceChildren();
   const visible = (rows || []).slice(0, 10);
-  visible.forEach((row) => {
+  visible.forEach((row, index) => {
     const tr = document.createElement("tr");
-    const delta = moverDelta(row, side, windowName);
-    const stateText = moverState(row, side, windowName);
+    const symbol = copyCoinSymbol(row?.symbol);
+    const safeSymbol = symbol.replace(/[^A-Z0-9]/g, "");
     tr.innerHTML = `
-      <td>${moverRank(row, side, windowName) ?? "—"}</td>
-      <td class="coin">${row.symbol || "—"}${resilienceBadge(row)}${side === "gainer" ? `<button class="btn mini icon-only mover-copy-one" title="Copy ${copyCoinSymbol(row.symbol)}" aria-label="Copy ${copyCoinSymbol(row.symbol)}">⧉</button>` : ""}</td>
+      <td>${moverRank(row, side, windowName) ?? (index + 1)}</td>
+      <td class="coin"><span class="mover-symbol">${safeSymbol || "—"}</span><button class="btn mini icon-only mover-copy-one" type="button" title="Copy ${safeSymbol}" aria-label="Copy ${safeSymbol}">⧉</button></td>
       <td class="${pctClass(row.change_1h_pct)}">${fmtPct(row.change_1h_pct)}</td>
       <td class="${pctClass(row.change_4h_pct)}">${fmtPct(row.change_4h_pct)}</td>
       <td class="${pctClass(row.change_24h_pct)}">${fmtPct(row.change_24h_pct)}</td>
-      <td class="${delta == null ? "" : delta > 0 ? "positive" : delta < 0 ? "negative" : ""}">${fmtRankDelta(delta)}</td>
-      <td><span class="mover-state">${statusLabel(stateText)}</span></td>
     `;
     tr.title = `${row.window_alignment || "PARTIAL WINDOW DATA"} · observational only`;
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
@@ -1656,16 +1654,14 @@ function renderMoverSide(rows, side, windowName, targetId) {
       openCandidateWorkspace(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER");
     });
     const copyOne = tr.querySelector(".mover-copy-one");
-    if (copyOne) {
-      copyOne.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        copyText(copyCoinSymbol(row.symbol));
-      });
-    }
+    copyOne?.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      copyText(symbol);
+    });
     tbody.appendChild(tr);
   });
   if (!visible.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="loading">Window belum tersedia.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="loading">Window belum tersedia.</td></tr>';
   }
 }
 
@@ -4110,7 +4106,18 @@ function openLiveAlertDetail(row) {
 
 function renderCustomSignalFeed(payload) {
   const rows = Array.isArray(payload?.rows) ? payload.rows : [];
-  const activeRows = rows.filter(liveAlertActive);
+  const ordered = rows.filter(liveAlertActive).sort((a, b) =>
+    (Date.parse(b.updated_at || b.last_event_at || "") || 0) -
+    (Date.parse(a.updated_at || a.last_event_at || "") || 0));
+  const seen = new Set();
+  const activeRows = ordered.filter(row => {
+    const key = [row.alert_type, row.source, row.symbol, row.state,
+      row.public_signal_id, row.updated_at || row.last_event_at,
+      row.last_eval_result, row.telegram?.action].join("|");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const target = $("customSignalRows");
   const status = $("customSignalStatus");
   const banner = $("liveAlertBanner");
@@ -4124,7 +4131,7 @@ function renderCustomSignalFeed(payload) {
     || payload?.execution_effect !== "NONE"
     || payload?.signal_dev_mixed !== false
   ) {
-    target.innerHTML = '<tr><td colspan="6" class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
+    target.innerHTML = '<tr><td class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
     status.textContent = "FAIL CLOSED";
     if (banner) banner.hidden = true;
     return;
@@ -4134,7 +4141,7 @@ function renderCustomSignalFeed(payload) {
   if (!activeRows.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 6;
+    td.colSpan = 1;
     td.className = "loading";
     td.textContent = "Belum ada notifikasi aktif.";
     tr.appendChild(td);
@@ -4156,32 +4163,26 @@ function renderCustomSignalFeed(payload) {
       });
       const kind = liveAlertKind(row);
       const family = liveAlertFamily(row);
-      const values = [
-        family === "FOCUSED POSITION · MANUAL"
-          ? family
-          : family + " · " + String(row.public_signal_id || "—"),
-        row.symbol || "—",
-        String(row.state || "—").replaceAll("_", " "),
-        liveAlertServerEval(row),
-        liveAlertTelegram(row),
-        localTime(row.updated_at || row.last_event_at),
+      const fields = [
+        ["Alert", family === "FOCUSED POSITION · MANUAL" ? "Focused Position" : family],
+        ["Coin", row.symbol || "—"],
+        ["State", String(row.state || "—").replaceAll("_", " ")],
+        ["Server Eval", liveAlertServerEval(row)],
+        ["Telegram", liveAlertTelegram(row)],
+        ["Update", localTime(row.updated_at || row.last_event_at)]
       ];
-      values.forEach((value, index) => {
-        const td = document.createElement("td");
-        td.textContent = String(value);
-        if (index === 0) {
-          if (family === "FOCUSED POSITION · MANUAL") td.classList.add("live-alert-family-focused");
-          else td.classList.add(family === "K6" ? "live-alert-family-k6" : "live-alert-family-custom");
-          if (kind.startsWith("SIGNAL")) td.classList.add("live-alert-signal");
-        }
-        if (index === 3) {
-          const normalized = String(value).toUpperCase();
-          if (normalized.includes("ERROR") || normalized.includes("STALE") || normalized.includes("MISMATCH")) td.classList.add("neg");
-          else if (normalized.includes("TRIGGER") || normalized.includes("BLOCKER CLEARED")) td.classList.add("pos");
-        }
-        if (index === 4 && ["SENT", "UPDATED"].includes(String(value).toUpperCase())) td.classList.add("pos");
-        tr.appendChild(td);
-      });
+      const td = document.createElement("td");
+      const card = document.createElement("dl");
+      card.className = "ops-alert-card";
+      for (const [label, value] of fields) {
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = label;
+        dd.textContent = value;
+        card.append(dt, dd);
+      }
+      td.appendChild(card);
+      tr.appendChild(td);
       target.appendChild(tr);
     }
   }
@@ -4273,7 +4274,7 @@ function renderFocusedPositions(payload) {
     || payload?.deep_evidence_loaded !== false
     || Number(payload?.browser_binance_connections || 0) !== 0
   ) {
-    target.innerHTML = '<tr><td colspan="6" class="loading">Focused Positions blocked · authority invariant.</td></tr>';
+    target.innerHTML = '<tr><td colspan="2" class="loading">Focused Positions blocked · authority invariant.</td></tr>';
     status.textContent = "FAIL CLOSED";
     state.focusedPositionPayload = null;
     return;
@@ -4284,7 +4285,7 @@ function renderFocusedPositions(payload) {
   if (!rows.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 6;
+    td.colSpan = 2;
     td.className = "loading";
     td.textContent = "Belum ada posisi manual yang dimonitor.";
     tr.appendChild(td);
@@ -4306,86 +4307,49 @@ function renderFocusedPositions(payload) {
         void openFocusedPositionDetailDialog(row);
       });
 
-      const coin = document.createElement("td");
+      const info = document.createElement("td");
+      info.className = "focused-position-summary";
       const symbol = document.createElement("strong");
       symbol.textContent = String(row.symbol || "—");
-      coin.appendChild(symbol);
-      const entry = document.createElement("small");
-      entry.textContent = row.position_type === "WATCH_ONLY"
-        ? "WATCH ONLY" + (
-            row.price_status === "FRESH" && row.current_price != null
-              ? " · Now " + fmtPrice(row.current_price)
-              : ""
-          )
-        : "Entry " + fmtPrice(row.actual_entry);
-      coin.appendChild(entry);
-      if (row.position_type === "ACTIVE_MANUAL_POSITION" && row.manual_custom_signal_link) {
-        const linked = document.createElement("small");
-        linked.textContent = "CUSTOM LINKED · " + String(row.manual_custom_signal_link.btc_gate_at_trigger || "REVIEW");
-        linked.title = "Alarm tertaut · tetap advisory only. BTC terbaru wajib diperiksa sebelum tindakan.";
-        coin.appendChild(linked);
-      }
-
-      const pnl = document.createElement("td");
-      pnl.textContent = row.return_pct == null ? "—" : fmtPct(row.return_pct, 2);
-      pnl.className = row.return_pct == null ? "" : pctClass(row.return_pct);
-      if (row.price_status && row.position_type !== "WATCH_ONLY") {
-        const price = document.createElement("small");
-        price.textContent = row.price_status === "FRESH"
-          ? "Now " + fmtPrice(row.current_price)
-          : String(row.price_status).replaceAll("_", " ");
-        pnl.appendChild(price);
-      }
-
-      const typeMode = document.createElement("td");
-      typeMode.textContent = row.position_type === "WATCH_ONLY"
-        ? "WATCH ONLY"
-        : String(row.mode || "—").replaceAll("_", " ");
-
-      const monitoring = document.createElement("td");
-      const badge = document.createElement("span");
+      info.appendChild(symbol);
+      const detail = document.createElement("dl");
+      detail.className = "focused-ops-facts";
+      const addFact = (label, value) => {
+        const dt = document.createElement("dt");
+        dt.textContent = label;
+        const dd = document.createElement("dd");
+        dd.textContent = value;
+        detail.append(dt, dd);
+      };
+      const hasLivePrice = row.price_status === "FRESH" && row.current_price != null;
+      addFact("Now", hasLivePrice ? fmtPrice(row.current_price) : "—");
+      addFact("P/L", row.position_type === "WATCH_ONLY" || row.return_pct == null
+        ? "—" : fmtPct(row.return_pct, 2));
+      addFact("Type / Mode", row.position_type === "WATCH_ONLY"
+        ? "WATCH ONLY" : String(row.mode || "—").replaceAll("_", " "));
       const intelligenceStatus = String(row.intelligence_status || "SHADOW_WARMING_UP").toUpperCase();
       const shadowState = String(row.shadow_ui_state || "").toUpperCase();
       const displayState = intelligenceStatus === "SHADOW_STALE"
-        ? "WATCH"
-        : shadowState || (row.position_type === "WATCH_ONLY" ? "WATCH" : "WARMING");
-      badge.className = "focused-monitor-badge focused-shadow-state";
-      badge.dataset.state = displayState.replaceAll(" ", "_");
-      badge.textContent = displayState;
-      badge.title = [
-        "SHADOW ONLY",
-        row.shadow_internal_state ? "Internal: " + String(row.shadow_internal_state) : "",
-        row.shadow_confidence ? "Confidence: " + String(row.shadow_confidence) : "",
-      ].filter(Boolean).join(" · ");
-      monitoring.appendChild(badge);
-
-      const advisory = document.createElement("small");
-      advisory.className = "focused-shadow-intelligence";
-      const summary = intelligenceStatus === "SHADOW_STALE"
-        ? (
-            row.position_type === "WATCH_ONLY"
-              ? "WATCH ONLY · OBSERVER STALE"
-              : "SHADOW · DATA STALE"
-          )
-        : intelligenceStatus === "SHADOW_FRESH"
-          ? "SHADOW · " + String(row.shadow_intelligence_summary || "OBSERVING")
-          : "SHADOW · WARMING UP";
-      advisory.textContent = summary;
-      monitoring.appendChild(advisory);
-
-      const updated = document.createElement("td");
-      updated.className = "focused-updated-cell";
-      const updatedParts = focusedUpdatedParts(row.updated_at || row.created_at);
-      const updatedDate = document.createElement("span");
-      updatedDate.className = "focused-updated-date";
-      updatedDate.textContent = updatedParts.date;
-      const updatedTime = document.createElement("span");
-      updatedTime.className = "focused-updated-time";
-      updatedTime.textContent = updatedParts.time;
-      updated.append(updatedDate, updatedTime);
-
+        ? "WATCH" : shadowState || (row.position_type === "WATCH_ONLY" ? "WATCH" : "WARMING");
+      addFact("Monitoring", "SHADOW · " + displayState +
+        (intelligenceStatus === "SHADOW_STALE" ? " · DATA STALE" : ""));
+      addFact("Updated", localTime(row.updated_at || row.created_at));
+      info.appendChild(detail);
+      if (row.position_type === "ACTIVE_MANUAL_POSITION" && row.manual_custom_signal_link) {
+        const linked = document.createElement("small");
+        linked.textContent = "CUSTOM LINKED · " + String(row.manual_custom_signal_link.btc_gate_at_trigger || "REVIEW");
+        info.appendChild(linked);
+      }
       const action = document.createElement("td");
       action.className = "focused-position-actions";
+      const detailsButton = document.createElement("button");
+      detailsButton.type = "button";
+      detailsButton.className = "btn mini focused-detail-btn";
+      detailsButton.textContent = "Details";
+      detailsButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        void openFocusedPositionDetailDialog(row);
+      });
 
       const editButton = document.createElement("button");
       editButton.type = "button";
@@ -4416,9 +4380,10 @@ function renderFocusedPositions(payload) {
         });
         action.appendChild(linkButton);
       }
+      action.prepend(detailsButton);
       action.append(editButton, stopButton);
 
-      [coin, pnl, typeMode, monitoring, updated, action].forEach(td => tr.appendChild(td));
+      [info, action].forEach(td => tr.appendChild(td));
       target.appendChild(tr);
     }
   }

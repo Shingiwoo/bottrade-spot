@@ -3918,3 +3918,132 @@ footer {
 .ops-trio .focused-position-table td:nth-child(3) { width: 16%; }
 .ops-trio .focused-position-table th:nth-child(6),
 .ops-trio .focused-position-table td:nth-child(6) { width: 15%; }
+
+
+/* P1 S1 — Final V4 presentation using existing P1/P4 Web surfaces only.
+   The large movers list dictates the height of all three desktop panels. */
+@media (min-width: 1160px) {
+  .alert-focused-grid.ops-trio {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: stretch;
+  }
+  .alert-focused-grid.ops-trio > .panel {
+    align-self: stretch;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .ops-trio .custom-signal-table-wrap,
+  .ops-trio .focused-position-table-wrap {
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+}
+.ops-trio .mover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ops-trio .mover-card .table-wrap { max-height: none; overflow: visible; }
+.ops-trio .mover-table { width: 100%; min-width: 0 !important; table-layout: fixed; font-size: 9px; }
+.ops-trio .mover-table th,
+.ops-trio .mover-table td { padding: 5px 2px; text-overflow: clip; font-size: 9px; }
+.ops-trio .mover-table th:nth-child(1),
+.ops-trio .mover-table td:nth-child(1) { width: 6%; text-align: center; }
+.ops-trio .mover-table th:nth-child(2),
+.ops-trio .mover-table td:nth-child(2) { width: 43%; text-align: left; }
+.ops-trio .mover-table th:nth-child(n+3),
+.ops-trio .mover-table td:nth-child(n+3) { width: 17%; text-align: right; }
+.ops-trio .mover-table tbody tr { height: 29px; }
+.ops-trio .mover-panel .mover-card .table-wrap { overflow: visible; }
+.ops-trio .mover-panel .mover-card { min-width: 0; }
+.ops-trio .mover-table .coin { white-space: nowrap; }
+.ops-trio .mover-symbol { font-weight: 800; font-size: 9px; }
+.ops-trio .mover-copy-one {
+  min-width: 18px;
+  padding: 2px;
+  margin-left: 3px;
+  font-size: 11px;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.ops-trio .mover-copy-all { padding: 3px 5px; font-size: 9px; white-space: nowrap; }
+.ops-trio .mover-card-head { padding: 6px; gap: 5px; }
+.ops-trio .mover-card-head strong { font-size: 10px; }
+.ops-trio .mover-panel > .panel-head { padding-bottom: 5px; }
+.ops-trio .mover-panel #moverStatus { margin: 2px 8px 6px; font-size: 8px; }
+.ops-trio .custom-signal-table-wrap,
+.ops-trio .focused-position-table-wrap { overflow-x: hidden; }
+.ops-trio .compact-ops-table {
+  width: 100%;
+  min-width: 0 !important;
+  border-collapse: collapse;
+  table-layout: fixed;
+  white-space: normal;
+}
+.ops-trio .compact-ops-table th {
+  font-size: 9px;
+  color: var(--muted);
+  text-align: left;
+  padding: 7px 9px;
+}
+.ops-trio .compact-ops-table td {
+  padding: 7px 9px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.ops-trio .custom-signal-table th,
+.ops-trio .custom-signal-table td { width: 100% !important; }
+.ops-trio .live-alert-row,
+.ops-trio .focused-position-row { cursor: pointer; }
+.ops-trio .ops-alert-card,
+.ops-trio .focused-ops-facts {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 4px 8px;
+  margin: 0;
+  line-height: 1.4;
+}
+.ops-trio .ops-alert-card dt,
+.ops-trio .focused-ops-facts dt { color: var(--muted); font-size: 9px; font-weight: 700; }
+.ops-trio .ops-alert-card dd,
+.ops-trio .focused-ops-facts dd { margin: 0; font-size: 10px; color: var(--text); }
+.ops-trio .focused-position-table th:first-child,
+.ops-trio .focused-position-table td:first-child { width: 72% !important; }
+.ops-trio .focused-position-table th:nth-child(2),
+.ops-trio .focused-position-table td:nth-child(2) { width: 28% !important; }
+.ops-trio .focused-position-table .focused-position-summary > strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+.ops-trio .focused-position-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  text-align: center;
+}
+.ops-trio .focused-position-actions .btn { min-width: 0; width: 100%; padding: 5px 3px; font-size: 9px; }
+@media (min-width: 1160px) and (max-width: 1340px) {
+ .ops-trio .mover-table th,.ops-trio .mover-table td { font-size: 8px; }
+ .ops-trio .mover-symbol { font-size: 8px; }
+ .ops-trio .mover-copy-one { margin-left: 1px; font-size: 9px; }
+ .ops-trio .ops-alert-card,.ops-trio .focused-ops-facts { grid-template-columns: 62px minmax(0,1fr); gap: 3px 5px; }
+}
+@media (max-width: 1159px) {
+ .alert-focused-grid.ops-trio { grid-template-columns: 1fr; align-items: stretch; }
+ .alert-focused-grid.ops-trio > .panel { width: 100%; height: auto; }
+ .ops-trio .mover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .ops-trio .mover-card .table-wrap { max-height: none; overflow: visible; }
+ .ops-trio .custom-signal-table-wrap,.ops-trio .focused-position-table-wrap { max-height: 300px; overflow-y: auto; }
+}
+@media (max-width: 680px) {
+ .ops-trio .mover-grid { grid-template-columns: 1fr; }
+ .ops-trio .compact-ops-table { min-width: 0 !important; }
+ .ops-trio .focused-ops-facts,.ops-trio .ops-alert-card { grid-template-columns: 72px minmax(0,1fr); }
+ .ops-trio .mover-table th,.ops-trio .mover-table td { font-size: 10px; }
+ .ops-trio .mover-symbol { font-size: 10px; }
+}
