@@ -35,3 +35,15 @@ CURRENT_WEB_HEALTH=FRESH_NOT_TRUST_ATTESTATION
 PRODUCTION_UI_P1_P4_DEPLOYED=NO
 NEXT_ACTION=COORDINATE_ROOT_TRUST_REPAIR_AND_MERGE_MACRO
 ```
+
+## Session outcome after incident: source-only Macro Health + P1/P4 integration
+
+The P1/P4 UI branch was updated non-production after this incident with the exact Macro Health **presentation-only functions** from Git feature commit `0d070b17fba694d799c760e800b236705827db28`. Macro-specific `macroPresentationContext`, `macroFreshnessText`, and `renderWindowContext` were compared byte-for-byte with the Git macro source, not from a mutable live runtime file. Retained the original P1/P4 panel/card/Workspace/Step/OPEN behavior; no BS, BE, producer, READY, PAPER or LIVE mutation.
+
+**NEW exact merged UI source SHA:** `3d9b57a30be1c9c86ed4fea2ca84902da738ba4d`. This supersedes earlier `bf16816...` and `0171365...` source SHA for future staging. Relevant broad Web regression **321/321 PASS**. Browser staging on this source: Macro Health partial/valid/empty-next-event/null-countdown negative cases PASS; P1 Homepage **4/4** viewport; P4 S2 compact history **28/28**; P4 S3 Step/OPEN **4/4**. Browser script receipts stored at `/mnt/spot/ext/tmp/spot-p4-macro-merge-20261010/`. The 53 Web source closure still differs from now-active Macro Health Git `432eac...` in exactly six static files, with no Web Python backend delta.
+
+New operator staging script `scripts/ops/p4_s3_stage_exact_root_release.sh` is pinned to **NEW source `3d9b57a...` and active baseline `432eac...`**, hashes the six changed Web assets, enforces exact 53-file closure and root ownership, and refuses to stage if the active base is not root-owned or retains SentinelX ACLs. It only creates the new root release; no symlink modification or service restart. Script SHA256 `9b10f74fdb5ac884feaf4c9e17eff22843a1415a049ce94b7fcf21a4256e7275`.
+
+**As of 2026-10-10T12:47:17Z, active Macro Health `432eac...` still owned `sentinelx:sentinelx`; `/health` was FRESH. Operator root trust hardening has NOT yet been confirmed.** A guard-checked, SHA-256-pinned operator-only ownership/ACL hardening procedure is prepared at `/mnt/spot/ext/tmp/spot-macro-432-root-trust-hardening-20261010.sh` (SHA256 `500537dc4258db429d789e7b0c67222f5f3b1dd7030b4f67c182e7f8f01345d5`). This hardens existing Macro Health release **in place with no cutover/restart**; it must be executed by authorized root operator and output independently audited before staging merged source. Do not assume it already ran.
+
+**Current gate:** `PASS_SOURCE_MERGE_AND_QA / BLOCKED_PRODUCTION_TRUST_NOT_ROOT / NO_UI_CUTOVER`. All old staging/deployment commands pinned to R03 or `bf16816...` remain obsolete. Only after root trust hardening PASS and operator review may the new exact-source root stage and its own separately approved cutover be prepared.

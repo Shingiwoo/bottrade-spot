@@ -1,3 +1,5 @@
+**SUPERSEDED 2026-10-10:** A concurrent Git Macro Health UI release `432eac...` became production after this document was written. The below root staging command targeting `bf16816...` / R03 baseline MUST NOT be run. See `docs/operations/P4_WEB_CONCURRENT_MACRO_HEALTH_CUTOVER_BLOCK_20261010.md` for current merged source `3d9b57a...`, 321/321 QA, and root trust gate.
+
 # P1/P4 Combined Web UI — Final Predeploy Visual Acceptance and Root-Stage Gate (2026-10-10)
 
 **Final staging acceptance:** `PASS_P1_P4_FINAL_COMBINED_STAGING_QA / EXACT_WEB_SOURCE_BF16816 / ROOT_STAGE_OPERATOR_PENDING / PRODUCTION_R03_UNCHANGED`. Visual screenshots reviewed directly against the user Library Preview V4. Approval of a future production cutover is a separate gate.

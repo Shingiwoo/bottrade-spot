@@ -6971,3 +6971,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Expanded scoped regression **319/319 PASS** and final-source browser P1 **4/4**, P4 S2 **28/28**, P4 S3 **4/4** PASS. Private screenshot comparison against Preview V4 and previous production captured.
 - Added fail-closed root stage helper `scripts/ops/p4_s3_stage_exact_root_release.sh` (SHA256 `8839bee51816173ff82c316b48532dc360e8cdff8c8f5c7c4eee4cf160b96d`), requiring operator sudo. It stages only; does not flip production or restart the service.
 - See `docs/operations/P1_P4_COMBINED_UI_FINAL_PREDEPLOY_AND_ROOT_STAGE_20261010.md` for exact SHA hashes, QA and operator command. Production remains R03; S7/P6/S8 and all trading authority unchanged.
+
+### 2026-10-10 — Concurrent Macro Health release blocked prior P1/P4 staging; merged source QA
+
+- Root staging for `bf16816...` correctly refused `UNEXPECTED_PRODUCTION_RELEASE` after independent `432eac...` Macro Health Git release went live. No P1/P4 cutover. Observed Macro Health active Web release was owned by `sentinelx` while Web service executes as root; provenance is Git release, but source tree is not root-controlled: ROOT TRUST FAIL.
+- Integrates exact Macro Health presentation safeguards into prior compact P1/P4 source, preserving Source MACRO PARTIAL and event/clock verification. New exact source `3d9b57a30be1c9c86ed4fea2ca84902da738ba4d`, broad Web regression **321/321 PASS**, browser Macro negative cases and P1/P4 4+28+4 PASS on staging. New stage helper pins six changed assets to current Macro Health baseline and refuses untrusted active release. **No root stage, deployment, restart or trading mutation here.**
+- See `docs/operations/P4_WEB_CONCURRENT_MACRO_HEALTH_CUTOVER_BLOCK_20261010.md`.
