@@ -1284,3 +1284,37 @@ MERGE=NO
 DEPLOY_SHA=NONE
 FINAL_STATUS=ROADMAP_ALIGNED_QA_MERGE_AND_REGRESSION_PASS_DEPLOY_NO_GO
 ```
+
+
+## 40. 2026-10-11 — PR #988 minimal Phase-3 trusted-release path fix (causal blocker; source-only NO DEPLOY)
+
+**Roadmap authority and scope:** Verified `docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md` and PR #988's original #942 completion contract. This narrowly repairs **existing** Unified BS Phase 3 `_run_unified_invalidation_sidecar` execution path; no additional logical component, scheduler, producer, strategy, indicator, READY owner or PAPER owner was introduced. Preserves Sonar→Generation exact identity, anti-chase, WAIT and #865/#916 rules. BS owns plan; BE execution remains separate.
+
+**Source defect reproduced before fix:** `scripts/spot_v4_strategy_matrix_shadow_v1.py::_run_unified_invalidation_sidecar(app_root, upstream_status)` constructed the child script unconditionally from `{app_root}/app/scripts/spot_v4_unified_invalidation_research_v1.py`. This is **not** the S8 exact-release root when `SPOT_V4_S8_TRUSTED_CODE_ROOT` is opted in. In a controlled AST-extracted real-function test with *both* candidate and old-script fixture paths present, the runner dispatched to the mutable **legacy executable**, not the trusted candidate. If the legacy script is missing, it instead returns `SKIP_SOURCE_MISSING`. The actual existing main orchestration (lines ~1493–1502) feeds Phase-3 status into Phase-4 Generation via `upstream_status=str(invalidation_sidecar.get("status") or "")`. Thus the path bug directly blocks/misroutes the **canonical generation** chain, not only research telemetry. This was not caught by earlier broad tests because the script path was built across multiline `app_root / "app"` tokens, outside the simple static assertion.
+
+**One-line-path source repair:** Replaced the fixed `app_root / "app" / "scripts"` fragment in **only that existing Phase-3 helper** with `_s8_unified_code_app(app_root) / "scripts"`, the same existing helper already used by the Phase-4 child (§33) and Phase 2. Under S8 candidate opt-in the path resolves to the exact trusted release, state remains in the unchanged mutable `{app_root}/research/spot_v4_unified_invalidation_research_v1`, and no legacy fallback is allowed. With S8 opt-in **unset**, the helper resolves to the exact original `{app_root}/app/scripts` path, preserving deployed legacy semantics. No Phase 3 algorithm, cadence, timeout, public API, READY/PAPER/Telegram, or BE behavior changed.
+
+**Causal regression added to existing S8 tests:** `tests/test_spot_v4_s8_hotpath_opt_in_v1.py::test_unified_bs_phase3_invalidation_uses_release_code_and_legacy_state` compiles the *actual* existing Phase-3 function AST and mocks only the subprocess. The precise unmodified function failed first by selecting the mutable legacy fixture (saved QA failure log); after the fix it passes (a) release-local script when opt-in is enabled, (b) unchanged mutable state root, (c) no fallback when the candidate release file is missing, (d) unchanged legacy location when opt-in is off, and (e) upstream-not-PASS short-circuit. All tests are synthetic, no executable child run, no actual exchange call and no root invocation.
+
+**Acceptance and next gate:** Focused S8 source/paths/root-env, Micro, FAST, Sonar Request, Phase-4, causal S6 bridge, FAST admission regression **165/165 PASS** in the nonroot exact-source QA worktree. Source-only PASS is **NOT** runtime PAPER acceptance. PR remains Draft and frozen 15-file scope; root-owned merged release, UID980 isolated Micro state ACL, root-environment/PAPER/LIVE effective controls, exact deployment receipt and natural actionable→PAPER outcome remain **PENDING**. Only proceed to operator-reviewed merger/release decision once source tests and documentation governance are checked on the exact remote Git SHA. Do not enable opt-in/modify root, ACL, service or LIVE as part of this session.
+
+**Evidence:** `/mnt/spot/ext/tmp/spot-s8-phase3-trusted-release-path-20261010/phase3_verified_pre_fix_failure.log` (expected FAIL selecting the old source), `focused_regression_postfix.log` (165 PASS), plus exact remote SHA tests to be recorded in the receipt.
+
+```text
+SESSION=PR988_PHASE3_TRUSTED_CHILD_PATH_SOURCE_FIX
+OWNER=EXISTING_UNIFIED_BS_PHASE3_INVALIDATION
+EXACT_OLD_CHILD_PATH_UNDER_S8=MUTABLE_LEGACY_PROVEN_BY_FAILING_TEST
+REPAIR=REUSE_EXISTING_S8_UNIFIED_CODE_APP_HELPER
+STATE_ROOT=UNCHANGED_RUNTIME_RESEARCH
+S8_CANDIDATE_MISSING_RELEASE=SKIP_NO_MUTABLE_FALLBACK
+NO_OPTIN_LEGACY_MODE=UNCHANGED
+PR_SCOPE_FILE_COUNT=15
+SOURCE_CHANGE=ONE_EXISTING_PHASE3_EXECUTABLE_RESOLUTION
+TEST_CHANGE=EXISTING_S8_HOTPATH_TEST_MODULE
+NEW_COMPONENTS_OR_SHADOWS=0
+SPOT_V4_S8_TRUSTED_CODE_ROOT=NOT_ENABLED
+REAL_PAPER_S8=NOT_ACCEPTED
+ROOT_STATE_ACL_SERVICES=NOT_MODIFIED
+DEPLOY_SHA=NONE
+STATUS=SOURCE_REPAIR_READY_FOR_CODE_REVIEW_NOT_DEPLOY
+```
