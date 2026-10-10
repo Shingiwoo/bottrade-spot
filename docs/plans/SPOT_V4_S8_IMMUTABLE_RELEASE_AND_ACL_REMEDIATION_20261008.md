@@ -1318,3 +1318,38 @@ ROOT_STATE_ACL_SERVICES=NOT_MODIFIED
 DEPLOY_SHA=NONE
 STATUS=SOURCE_REPAIR_READY_FOR_CODE_REVIEW_NOT_DEPLOY
 ```
+
+
+## 41. 2026-10-11 — Existing Unified BS research executable root parity under S8 (three proven path defects; NO DEPLOY)
+
+**Exact task and scope:** This session continues S8 source provenance acceptance, not a strategy revision. The architecture is still `docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md`, and PR #988's 15-file Draft scope remains unchanged. After §40 fixed existing Phase-3 core dependency, a **targeted scan of existing Unified BS subprocess source paths only** identified three residual `app_root / "app" / "scripts"` executable paths. They are **existing** calls, not new components: `_run_lane_parent_thesis_lifecycle_sidecar` (MEDIUM/SWING canonical parent-thesis evidence), `_run_lane_regime_remaining_move_sidecar` (existing regime/room research), and `_run_p4_fast_pullback_holdout_sidecar` (existing P4 holdout/research). **FAST entry, strategy, TP/SL, historical observation, admission and WAIT logic are unchanged.** Phase-7 FAST path continues to bypass MEDIUM/SWING parent-timing evidence as already documented in the source; do not count these ancillary calls as a new FAST failure or READY improvement.
+
+**Reproduced defect and narrow correction:** A parametrized AST compile of the actual three helper functions, mocking their subprocess but using both release-local and legacy fixture scripts, yielded **3 expected FAIL** before the correction: under S8 opt-in, the actual functions chose the UID994-writable legacy executable from `{runtime}/app/scripts` rather than the trusted release source. Their subprocesses run under the existing root-owned Unified BS service; executing legacy code under a trusted-release opt-in violates the source trust boundary. Replaced **only each executable path** with the already deployed-in-PR internal helper `_s8_unified_code_app(app_root) / "scripts" / <existing_filename>`. The helper maps to `{runtime}/app` with opt-in **unset**, so existing production behavior remains unchanged, and to `{approved_release}/app` under opt-in, without mutable executable fallback. All existing state roots, subprocess args, timeouts, gating and research/promotion authority are unmodified.
+
+**Regression:** The three new parameter cases are added inside the **existing** `tests/test_spot_v4_s8_hotpath_opt_in_v1.py` module, not a new test pipeline. For each function verify (1) candidate runs trusted source only, (2) research state remains in mutable runtime as before when applicable, (3) missing candidate file skips without executing legacy, (4) no-opt-in uses exact legacy path, and (5) upstream status non-PASS does not execute child. The focused source S8/Micro/FAST/Sonar Request/Phase4/S6 replay/Admission suite is **168/168 PASS** in a nonroot QA worktree. Combined current-main tests are recorded separately after exact remote Git SHA verification. No real subprocess child, private exchange credential, trusted root-owned source, PAPER, BE, LIVE, ACL, service or scheduler is exercised.
+
+**Gate:** This is *one code-root parity repair* across three existing ancillary subprocess consumers, **not** permission to merge/cut over. There is still **no** approved reviewed/merged exact SHA release under `/opt/bottrade-spot/releases`, no authorized UID980 protected Micro state ownership handoff, no root-only effective service environment proof, and no natural Sonar actionable→Generation→READY→PAPER receipt. Keep PR Draft, no source execution as root from QA worktree. Human code review and explicit release approval remain the next decision.
+
+**Evidence directory:** `/mnt/spot/ext/tmp/spot-s8-followup-release-child-path-20261011`; specifically `research_child_prefix_pre_fix.log` (three expected FAIL selecting mutable executables), `pr_source_tests.log` (168/168 PASS), plus exact-SHA CI-equivalent local tests/receipt in the same QA root.
+
+```text
+SESSION=PR988_S8_THREE_EXISTING_RESEARCH_CHILD_CODE_ROOT_REPAIR
+SOURCE_OWNER=EXISTING_UNIFIED_BS_ORCHESTRATION
+PATH_PROBLEMS_REPRODUCED=3
+SOURCE_FIX=REUSE_EXISTING_S8_UNIFIED_CODE_APP_HELPER_FOR_THREE_EXECUTABLES
+TRADING_STRATEGY_RULE_CHANGE=NO
+FAST_GENERATION_READY_GATES_CHANGE=NO
+MEDIUM_SWING_RESEARCH_LOGIC_CHANGE=NO
+ROOT_RESEARCH_STATE_ROOT_CHANGE=NO
+OPTIN_EXECUTABLE=RELEASE_LOCAL_OR_SKIP
+UNOPTED_EXECUTABLE=LEGACY_UNCHANGED
+NEW_ENGINE_SCHEDULER_OR_SHADOW=0
+EXPECTED_NEGATIVE_QA=3_FAILURES_BEFORE_FIX
+POSITIVE_QA_SOURCE=168_PASS
+PR_SCOPE=15_FILES
+S8_FLAG=NOT_ENABLED
+PRODUCTION_MUTATION=NO
+PAPER_READY_TELEGRAM_BE_LIVE_CHANGE=NO
+ROOT_RELEASE=NOT_INSTALLED
+CUTOVER=NO_GO
+```
