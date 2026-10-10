@@ -7369,3 +7369,11 @@ NEW_SCHEDULER                   = NO
 - Concurrent `432eacbc822874536bd362760de2504bab81b926` macro presentation-only release replaced R03 production, correctly blocking older `bf16816...` root staging. Existing macro release is active/FRESH yet `sentinelx`-owned with root Web process: **ROOT TRUST NOT PASS**. Any root hardening requires operator action and independent receipt.
 - Merged Macro Health source-only logic and original P1/P4 UI source pinned at `3d9b57a30be1c9c86ed4fea2ca84902da738ba4d`: 53 Web file paths same, six frontend assets differ from 432, no Python backend delta. Broad Web 321/321 PASS; Macro+P1/P4 browser 4+28+4 PASS on loopback staging; no current production cutover.
 - Git stage helper `scripts/ops/p4_s3_stage_exact_root_release.sh` updated to source SHA `3d9b57a...`, baseline `432eac...`, and explicit root ownership/ACL gates, SHA256 `9b10f74fdb5ac884feaf4c9e17eff22843a1415a049ce94b7fcf21a4256e7275`. Do NOT use superseded R03 stage commands. See `docs/operations/P4_WEB_CONCURRENT_MACRO_HEALTH_CUTOVER_BLOCK_20261010.md`.
+
+
+### 2026-10-10 — Macro P1 dc44 concurrent cutover; source trust remediation pending
+
+- Current active Web source changed again to `dc44f6c469858cfd9b3bde4f53fbb198f5c7beae`; the previous 432-only root trust script correctly refused the changed target without mutation. Active service remains FRESH, but new release is sentinelx-owned with named ACLs while Web worker is root; **root trust NOT PASS**.
+- New Macro P1 Git-patched staging source matches active Web files and backend, with one additional pinned bytecode cache. Existing P1/P4+Macro Health source `3d9b57a...` is **not deployable** against Macro P1 because the Web backend changed; no code deployment attempted.
+- New current-release-only root ownership/ACL script is staged on VPS, SHA256 `73856a2f5261013ba44b0486f35da68d4b54494d8240ab206d551e8a818b77dd`; **NOT YET EXECUTED**. Need pause concurrent Web cutovers, operator run and independent receipt.
+- See `docs/operations/P4_WEB_SECOND_CONCURRENT_MACRO_P1_ROOT_TRUST_BLOCK_20261010.md`.

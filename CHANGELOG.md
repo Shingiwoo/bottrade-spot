@@ -6977,3 +6977,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Root staging for `bf16816...` correctly refused `UNEXPECTED_PRODUCTION_RELEASE` after independent `432eac...` Macro Health Git release went live. No P1/P4 cutover. Observed Macro Health active Web release was owned by `sentinelx` while Web service executes as root; provenance is Git release, but source tree is not root-controlled: ROOT TRUST FAIL.
 - Integrates exact Macro Health presentation safeguards into prior compact P1/P4 source, preserving Source MACRO PARTIAL and event/clock verification. New exact source `3d9b57a30be1c9c86ed4fea2ca84902da738ba4d`, broad Web regression **321/321 PASS**, browser Macro negative cases and P1/P4 4+28+4 PASS on staging. New stage helper pins six changed assets to current Macro Health baseline and refuses untrusted active release. **No root stage, deployment, restart or trading mutation here.**
 - See `docs/operations/P4_WEB_CONCURRENT_MACRO_HEALTH_CUTOVER_BLOCK_20261010.md`.
+
+
+### 2026-10-10 — Macro P1 dc44 concurrent cutover; source trust remediation pending
+
+- Current active Web source changed again to `dc44f6c469858cfd9b3bde4f53fbb198f5c7beae`; the previous 432-only root trust script correctly refused the changed target without mutation. Active service remains FRESH, but new release is sentinelx-owned with named ACLs while Web worker is root; **root trust NOT PASS**.
+- New Macro P1 Git-patched staging source matches active Web files and backend, with one additional pinned bytecode cache. Existing P1/P4+Macro Health source `3d9b57a...` is **not deployable** against Macro P1 because the Web backend changed; no code deployment attempted.
+- New current-release-only root ownership/ACL script is staged on VPS, SHA256 `73856a2f5261013ba44b0486f35da68d4b54494d8240ab206d551e8a818b77dd`; **NOT YET EXECUTED**. Need pause concurrent Web cutovers, operator run and independent receipt.
+- See `docs/operations/P4_WEB_SECOND_CONCURRENT_MACRO_P1_ROOT_TRUST_BLOCK_20261010.md`.
