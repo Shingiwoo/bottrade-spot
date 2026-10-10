@@ -176,5 +176,5 @@ def test_fui7_root_visual_contract_absent_legacy_standalone_tables():
 
 def test_fui7_assets_versioned():
     html = _read("spot_v4_web/static/index.html")
-    assert "/static/app.js?v=spot-p4-macro-merged-20261010" in html
-    assert "/static/app.css?v=spot-p4-macro-merged-20261010" in html
+    assert "/static/app.js?v=spot-p4-macro-p1-merged-20261010" in html
+    assert "/static/app.css?v=spot-p4-macro-p1-merged-20261010" in html

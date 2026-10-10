@@ -28,5 +28,5 @@ def test_p1_p4_combined_design_preserved_after_macro_merge():
     assert 'attachPrimarySonarBadge(row.symbol,sonarBadge)' in JS
     assert 'id="primarySonarDialog"' in H
     assert 'id="candidateHistoryModal"' in C
-    assert 'spot-p4-macro-merged-20261010' in H
-    assert 'spot-p4-macro-merged-20261010' in C
+    assert 'spot-p4-macro-p1-merged-20261010' in H
+    assert 'spot-p4-macro-p1-merged-20261010' in C

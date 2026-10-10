@@ -134,4 +134,4 @@ def test_fui3_clear_invalidates_async_selection_version_and_deep_request():
 
 def test_fui3_assets_versioned():
     html, _ = _assets()
-    assert "/static/app.js?v=spot-p4-macro-merged-20261010" in html
+    assert "/static/app.js?v=spot-p4-macro-p1-merged-20261010" in html

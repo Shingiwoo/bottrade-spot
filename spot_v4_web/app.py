@@ -904,6 +904,11 @@ def _compact_current_macro_context(value):
         "btc_spot_flow", "path_status", "reforecast_required", "rebase_reason",
         "macro_alignment", "macro_risk", "source_freshness",
         "source_complete", "degraded_sources",
+        "reaction_source_status", "reaction_source_complete",
+        "reaction_missing_sources", "reaction_expected_event_id",
+        "reaction_latest_historical_event_id",
+        "macro_path_review_status", "macro_path_review_required",
+        "last_event_name", "last_event_observed_at_wib",
     )
     row = {key: deepcopy(value.get(key)) for key in keep if key in value}
     row.update({

@@ -161,5 +161,5 @@ console.log(JSON.stringify({p:detailSignalPlanHtml(fake),r:detailRiskHtml(null,f
 
 def test_fui4_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-p4-macro-merged-20261010" in html
-    assert "/static/app.css?v=spot-p4-macro-merged-20261010" in html
+    assert "/static/app.js?v=spot-p4-macro-p1-merged-20261010" in html
+    assert "/static/app.css?v=spot-p4-macro-p1-merged-20261010" in html
