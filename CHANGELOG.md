@@ -1,3 +1,9 @@
+## 2026-10-11 — S8 G1 installed root source PASS; G2 hash-pinned Python QA PASS, NO DEPLOY
+
+- Independently verified operator-installed merged feature SHA be283fa96341a3cee5fc2bfcd6877699e547f0b3 source: 2591/2591 SHA256 checks, 0 UID994 writes/extra ACL/symlink, 168/168 source regressions. Services still use legacy runtime.
+- Established 18 SHA256-pinned PyPI wheel lock, installed fresh nonroot QA Python3.14.4 (pip check and seven import origins PASS, 168/168 S8 tests PASS); prepared but did NOT run root-only hashed-wheel installer and guarded rollback. See S8 plan Section 44.
+- Frozen S7 still 40 PASS / 1 preexisting manifest hash mismatch, root effective PAPER/LIVE environment not attested, UID980 ACL and CHIP acceptance pending. No production runtime mutation.
+
 ## 2026-10-11 — P6/S8 postmerge exact Git source release preparation (NO DEPLOY)
 
 - Verified PR #988 merged source SHA `be283fa96341a3cee5fc2bfcd6877699e547f0b3` and docs child `bc7bef47f64a710dc2cb8c73bcea1e856446fc14`. Source tar exact Git blob parity **2,591/2,591**, 0 symlink, 7/7 QA module origin matches. SentinelX sudo denied; root-owned immutable release **not installed**. Prepared idempotent independently root-fetching operator packet with SHA256 verification and source-only quarantine rollback, §43.
