@@ -6938,3 +6938,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Approved Web-only deploy attempt stopped safely during the old snapshot-backed /health 8-second timeout; root-owned R03 release was **not** activated and production remained old/active.
 - Hardened **deployment helper only** to require two stable JSON FRESH probes within bounded 30-second individual deadlines, rather than treating any HTTP 200 as healthy; bounded post-restart FRESH smoke maintained. New script SHA256 `6b9a42ff73b88c4e132d19ae9ee1e7fe942a2896c2e9fa69f9576092f89270a3`.
 - Retested unprivileged preflight and staging nine-symbol smoke: PASS; root operator cutover **still pending**. See `docs/operations/P8_WEB_R03_PREFLIGHT_HEALTH_TIMEOUT_AND_SAFE_RETRY_20261010.md`.
+
+### 2026-10-10 — P8 Web R03 production Web-only cutover verified
+
+- Operator-approved and completed Web service-only deployment of exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b` to root-owned presentation release/trusted Python; restart only `fresh-rotation-web.service`, with rollback backup retained.
+- Independent live checks: current symlink and ExecStart SHA parity, health FRESH, 9/9 history APIs, 36/36 Chromium using real production GET, RLC/ALT membership correctly historical, observer journal artifacts updated after cutover; no browser write attempts or execution-authority changes.
+- Root-only backup `/root/p8-web-r03-deploy-backup.36uJPNqL` maintained; no rollback required. Full S7 strict source failure remains unwaived; P6/S8, READY/PAPER/BE/LIVE unchanged.
+- Production evidence and monitoring limitations documented in `docs/operations/P8_WEB_R03_PRODUCTION_CUTOVER_VERIFIED_20261010.md`.
