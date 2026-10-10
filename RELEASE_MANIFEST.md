@@ -7318,3 +7318,11 @@ NEW_SCHEDULER                   = NO
 - Observed request variance: cold Workspace ~8.439s on last root stage (one earlier source-stage cold ~23.4s); warm Workspace ~0.005s. No guaranteed SLA or actual production rollback.
 - **Operational production currently** `presentation/current` points to old `b6d970054fa7012ebe23d7b2bb9a1a2232fb5277`; fresh-rotation-web.service active with old Python ExecStart. **NO deploy, NO service restart, NO merge, NO trading/S8/S7 waiver.**
 - Exact-SHA release/rollback approval packet: `docs/operations/P8_WEB_R03_EXACT_SHA_RELEASE_APPROVAL_PACKET_20261010.md`. Production Web-only cutover remains **PENDING distinct operator approval**; service override and rollback must preserve existing 90/95/96/97 drop-in semantics.
+
+### 2026-10-10 — P8 Web R03 approved deployment preflight abort and bounded retry
+
+- Operator ran **approved Web-only** cutover command for exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b`, but `/health` of **old production** timed out at 8 seconds. Script **BLOCKED BEFORE CUTOVER** (no service restart, symlink update, 98 drop-in, receipt, other trading mutation or need for rollback).
+- Forensic follow-up: old release `b6d9700...`, PID `338672`, old ExecStart and Web active unchanged; old /health returns 200/FRESH on repeated checks; route has source snapshot transient retry with 2-second sleeps, so fixed 8-second deadline is too short to cover intended retry path. Exact cause of original stall unproven (nonroot agent lacks journal).
+- **Only ops script revised**: `scripts/ops/p8_web_r03_controlled_web_only_cutover.sh`; SHA256 **`6b9a42ff73b88c4e132d19ae9ee1e7fe942a2896c2e9fa69f9576092f89270a3`** replaces prior `2cd9c41...`. Preflight requires two consecutive JSON `status=FRESH` health responses, <=4 attempts at 30 seconds each; post-restart smoke also demands FRESH with a bounded timeout. If health remains degraded, block/rollback.
+- Read-only preflight **PASS** and full nine-symbol smoke body on exact root-owned final Web staging **PASS** after script change. Code release SHA, Python venv, S7/P6/S8 and other trading systems unchanged. **Deployment remains pending new root operator execution.**
+- Incident record: `docs/operations/P8_WEB_R03_PREFLIGHT_HEALTH_TIMEOUT_AND_SAFE_RETRY_20261010.md`; authorization packet updated with the **new hash-verified command**.
