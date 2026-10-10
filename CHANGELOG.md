@@ -1,3 +1,9 @@
+## 2026-10-10 — PR #988 exact Git SHA immutable-release QA prep (NO DEPLOY)
+
+- Built a nonroot QA-only `git archive` from Draft HEAD `4c847e6008c7f4a51b266aaff76ebc8843ee7a30`; verified **2,584/2,584 exact Git blob hashes**, zero missing/extra, zero symlinks. Archive SHA-256 `078056dc0359491ea30b2b728327b31017d84e7eb6e2d16396c79c749d7103db` (35,010,560 bytes). QA extraction is UID994-writable, **NOT** a trusted root release.
+- Existing root-owned Python environment with `env -i` imported eight actual Micro/FAST/Sonar→Phase4→READY/Admission entrypoints only from the extracted Git tree, no network/service/production writes; pandas 2.3.3, numpy 2.5.2, requests 2.34.2. No source code changes.
+- Root-owned immutable release, approved merged SHA, effective PAPER/LIVE env and state ACL handoff UID980 still NO-GO. Existing S8 plan §38 documents evidence and operator-authorized next step; PR Draft and 15-file review scope unchanged.
+
 ## 2026-10-10 — PR #988 operator-created Micro user verified, UID980/GID974 (read-only, NO deploy)
 
 - Confirmed `spotv4micro` UID980/GID974, nonlogin, with SentinelX nonroot. Legacy state dir and JSON still expose UID994 write; UID980 dedicated write not yet granted and immutable release absent.
