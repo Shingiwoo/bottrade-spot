@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p3-s14-20261010">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=lwc1a2">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=p4s02a">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -101,6 +101,33 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="panel candidate-discovery-panel" id="candidateDiscovery" aria-labelledby="candidateDiscoveryTitle">
+      <div class="candidate-discovery-heading">
+        <div>
+          <div class="eyebrow">P4 · DISCOVERY HISTORY / RESEARCH ONLY</div>
+          <h2 id="candidateDiscoveryTitle">Histori Deteksi · Source Timeline</h2>
+          <p id="candidateHistorySummary" role="status">Cari symbol untuk membuka jurnal yang tersedia. Harga deteksi historis membutuhkan bukti waktu tersendiri.</p>
+        </div>
+        <button id="reviewCandidateManualBtn" class="btn secondary" type="button" disabled>Analisis Ulang · Manual</button>
+      </div>
+      <div class="candidate-discovery-filters">
+        <label for="candidateHistorySource">Sumber</label>
+        <select id="candidateHistorySource" aria-label="Filter sumber histori">
+          <option value="ALL">Semua sumber</option>
+          <option value="FAST_STRENGTH">FAST Strength</option>
+          <option value="SONAR_DECISION">Sonar Entry Decision</option>
+          <option value="SONAR_QUALIFICATION">Sonar Qualification</option>
+          <option value="UNIFIED_OPPORTUNITY">Unified Opportunity</option>
+          <option value="GENERATION">Generation</option>
+          <option value="CANONICAL_PLAN">Canonical Plan</option>
+        </select>
+        <button id="candidateHistoryMoreBtn" type="button" class="btn secondary" hidden>Event sebelumnya</button>
+      </div>
+      <p class="muted">Observasi historis ≠ entry sekarang. Sonar tanpa exact generation: UNLINKED. Harga lama tanpa provenance: UNAVAILABLE. Gunakan SOP v2.1 dan data terbaru sebelum keputusan manual.</p>
+      <div id="candidateHistoryRows" class="candidate-discovery-rows" aria-live="polite">Belum ada symbol dipilih.</div>
+      <p id="candidateHistoryCoverage" class="muted"></p>
     </section>
 
     <div id="alertModal" class="workspace-modal" role="dialog" aria-modal="true"
@@ -474,6 +501,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=p3-copy-evidence-v4-20261009"></script>
+  <script src="/static/candidate-workspace.js?v=p4-s02-discovery-20261010"></script>
 </body>
 </html>

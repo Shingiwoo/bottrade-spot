@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from copy import deepcopy
+from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import json
@@ -2403,6 +2404,152 @@ def _normalize_workspace_symbol(symbol: str) -> str:
     if normalized == "USDT" or len(normalized) <= 4:
         raise ValueError("INVALID_SYMBOL")
     return normalized
+
+
+# P4 existing Candidate Workspace: bounded, GET-only operator-requested history.
+# Source authority is unchanged. Never scan these journals during live-root polling.
+_P4_HISTORY_SOURCES = {
+    "FAST_STRENGTH": "spot_v4_fast_strength_ingress_v1",
+    "SONAR_DECISION": "spot_v4_sonar_entry_decision_v1",
+    "SONAR_QUALIFICATION": "spot_v4_sonar_fast_qualification_v1",
+    "UNIFIED_OPPORTUNITY": "spot_v4_unified_opportunity_v1",
+    "GENERATION": "spot_v4_unified_generation_requalification_v1",
+    "CANONICAL_PLAN": "spot_v4_canonical_bs_plan_ready_v1",
+}
+_P4_HISTORY_MAX_BYTES_PER_SOURCE = 32 * 1024 * 1024
+_P4_HISTORY_MAX_EVENTS_PER_SOURCE = 3000
+
+
+def _p4_history_files(research_root: Path):
+    """Fixed, audited event-journal allowlist; no user-controlled file paths."""
+    return tuple(
+        (name, research_root / folder / "events.jsonl")
+        for name, folder in _P4_HISTORY_SOURCES.items()
+    )
+
+
+def _p4_history_fingerprint(research_root: Path):
+    files = _p4_history_files(research_root)
+    result = []
+    for name, path in files:
+        try:
+            st = path.stat()
+            result.append((name, st.st_size, st.st_mtime_ns))
+        except OSError:
+            result.append((name, None, None))
+    return tuple(result)
+
+
+@lru_cache(maxsize=10)
+def _p4_history_project(symbol: str, research_root: str, fingerprint: tuple):
+    import collections
+    import time as _time
+    source_coverage = []
+    results = []
+    for name, path in _p4_history_files(Path(research_root)):
+        matches = collections.deque(maxlen=_P4_HISTORY_MAX_EVENTS_PER_SOURCE)
+        total_matches = 0
+        truncated = False
+        status = "AVAILABLE"
+        earliest = None
+        latest = None
+        try:
+            with path.open("rb") as handle:
+                size = handle.seek(0, 2)
+                start = max(0, size - _P4_HISTORY_MAX_BYTES_PER_SOURCE)
+                if start:
+                    handle.seek(start)
+                    handle.readline()  # incomplete first line: not a valid event
+                    truncated = True
+                else:
+                    handle.seek(0)
+                for raw in handle:
+                    try:
+                        event = json.loads(raw)
+                    except (ValueError, UnicodeDecodeError):
+                        truncated = True
+                        continue
+                    if event.get("symbol") != symbol:
+                        continue
+                    at = str(event.get("observed_at") or "")
+                    if not at:
+                        truncated = True
+                        continue
+                    earliest = min(earliest, at) if earliest else at
+                    latest = max(latest, at) if latest else at
+                    total_matches += 1
+                    if total_matches > _P4_HISTORY_MAX_EVENTS_PER_SOURCE:
+                        truncated = True
+                    # Keep original source identity only; never attach a
+                    # historical Sonar decision to a generation by symbol.
+                    matches.append({
+                        "source": name,
+                        "observed_at": at,
+                        "event": str(event.get("event") or event.get("event_type") or "OBSERVED")[:85],
+                        "from": str(event.get("from") or "")[:85] or None,
+                        "to": str(event.get("to") or event.get("sonar_state") or "")[:85] or None,
+                        "fast_episode_id": event.get("episode_id") if name == "FAST_STRENGTH" else None,
+                        "sonar_decision_id": event.get("decision_id") if name == "SONAR_DECISION" else None,
+                        "opportunity_id": event.get("opportunity_id") if name in ("UNIFIED_OPPORTUNITY", "GENERATION", "CANONICAL_PLAN") else None,
+                        "generation_id": event.get("generation_id") if name in ("GENERATION", "CANONICAL_PLAN") else None,
+                        "signal_id": event.get("signal_id") if name == "CANONICAL_PLAN" else None,
+                        "plan_hash": event.get("plan_hash") if name == "CANONICAL_PLAN" else None,
+                        "historical_detection_price": None,
+                        "price_source": "HISTORICAL_PRICE_UNAVAILABLE",
+                        "exact_cross_source_link": False,
+                        "authority": "HISTORICAL_CANONICAL_EVENT_ONLY" if name == "CANONICAL_PLAN" else "OBSERVATION_ONLY",
+                    })
+        except OSError:
+            status = "EVIDENCE_UNAVAILABLE"
+            truncated = True
+        source_coverage.append({
+            "source": name, "status": status,
+            "oldest_observed_at_in_inspected_bytes": earliest,
+            "latest_observed_at_in_inspected_bytes": latest,
+            "events_for_symbol_in_inspected_bytes": total_matches,
+            "scan_truncated_or_limited": truncated,
+        })
+        results.extend(matches)
+    results.sort(key=lambda x: (x["observed_at"], x["source"], x["event"]), reverse=True)
+    return tuple(results), tuple(source_coverage)
+
+
+@app.get("/api/v2/candidate-workspace/{symbol}/history")
+def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: int = 40, source: str = "ALL"):
+    try:
+        normalized = _normalize_workspace_symbol(symbol)
+    except ValueError:
+        return JSONResponse(status_code=400, content={"detail": "INVALID_SYMBOL"})
+    if offset < 0 or offset > 2000 or limit < 1 or limit > 60:
+        return JSONResponse(status_code=400, content={"detail": "INVALID_BOUNDED_PAGE"})
+    if source not in ("ALL", *_P4_HISTORY_SOURCES.keys()):
+        return JSONResponse(status_code=400, content={"detail": "INVALID_SOURCE_FILTER"})
+    fingerprint = _p4_history_fingerprint(RESEARCH)
+    events, coverage = _p4_history_project(normalized, str(RESEARCH), fingerprint)
+    if source != "ALL":
+        events = tuple(row for row in events if row["source"] == source)
+    matches = sum(row["events_for_symbol_in_inspected_bytes"] for row in coverage)
+    any_truncated = any(x["scan_truncated_or_limited"] for x in coverage)
+    return {
+        "model": "SPOT_V4_CANDIDATE_WORKSPACE_DISCOVERY_HISTORY_P4_V1",
+        "symbol": normalized,
+        "scope": "RETAINED_EVENT_JOURNALS_ONLY",
+        "history_status": "EVIDENCE_UNAVAILABLE" if not matches else "PARTIAL" if any_truncated else "AVAILABLE_WITHIN_RETAINED_JOURNALS",
+        "cross_source_identity_join": "UNLINKED_UNLESS_EXACT_SOURCE_IDS",
+        "historical_price_status": "HISTORICAL_PRICE_UNAVAILABLE",
+        "current_ready_authority": "NONE",
+        "execution_effect": "NONE",
+        "read_only": True,
+        "coverage": coverage,
+        "selected_source": source,
+        "events": events[offset:offset+limit],
+        "returned": len(events[offset:offset+limit]),
+        "total_retained_in_projection": len(events),
+        "offset": offset,
+        "limit": limit,
+        "has_more": offset + limit < len(events),
+        "notice": "Earliest means earliest recorded in scanned retained source, not first-ever. Historical Sonar/FAST events do not prove actionable current entry or price.",
+    }
 
 
 @app.get("/api/v2/candidate-workspace/{symbol}")

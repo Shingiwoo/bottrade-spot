@@ -5,6 +5,7 @@ const workspaceState = {
   detailCopyVersion: -1,
   symbol: null,
   source: null,
+  historyPage: {symbol:null, requestVersion:0, offset:0, limit:40},
   charts: {
     A: {interval:"5m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
     B: {interval:"15m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
@@ -2189,6 +2190,82 @@ function renderWorkspace(payload, source) {
   renderError("");
 }
 
+// Existing P4 Workspace observational history. Only explicit symbol navigation
+// invokes the bounded GET journal projection. Nothing creates/arms READY.
+function historyTimeWib(iso) {
+  const time = new Date(iso);
+  if (!iso || Number.isNaN(time.getTime())) return "WAKTU UNAVAILABLE";
+  return new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", day:"2-digit",
+    month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit"}).format(time) + " WIB";
+}
+
+function resetDiscoveryHistory(symbol=null, currentCandidate=false) {
+  workspaceState.historyPage = {symbol, requestVersion:workspaceState.requestVersion, offset:0, limit:40};
+  $("candidateHistoryRows").textContent = symbol ? "Membaca jurnal deteksi yang tersedia…" : "Cari symbol untuk histori.";
+  $("candidateHistorySummary").textContent = symbol
+    ? symbol + " · " + (currentCandidate ? "CURRENT BS CANDIDATE" : "HISTORICAL / NOT CURRENT BS")
+      + " · histori bukan rekomendasi entry."
+    : "History not loaded";
+  $("candidateHistoryCoverage").textContent = "";
+  $("candidateHistoryMoreBtn").hidden = true;
+  $("reviewCandidateManualBtn").disabled = !symbol;
+  $("candidateHistorySource").value = "ALL";
+}
+
+async function loadDiscoveryHistory({append=false}={}) {
+  const spec = workspaceState.historyPage;
+  const symbol = spec?.symbol;
+  if (!symbol || spec.requestVersion !== workspaceState.requestVersion) return;
+  const offset = append ? spec.offset + spec.limit : 0;
+  const source = $("candidateHistorySource").value;
+  if (!append) $("candidateHistoryRows").textContent = "Memuat event historis…";
+  $("candidateHistoryMoreBtn").disabled = true;
+  try {
+    const args = new URLSearchParams({offset:String(offset), limit:String(spec.limit), source});
+    const response = await fetch("/api/v2/candidate-workspace/" + encodeURIComponent(symbol)
+      + "/history?" + args, {cache:"no-store"});
+    const packet = await response.json();
+    if (workspaceState.requestVersion !== spec.requestVersion || workspaceState.historyPage.symbol !== symbol
+        || $("candidateHistorySource").value !== source) return;
+    if (!response.ok || packet.symbol !== symbol || packet.read_only !== true
+        || packet.current_ready_authority !== "NONE") throw new Error("HISTORY_NOT_VERIFIED");
+    const elements = (packet.events || []).map(row => {
+      const item = document.createElement("div");
+      item.className = "candidate-discovery-row";
+      const ids = [row.fast_episode_id, row.sonar_decision_id, row.opportunity_id,
+        row.generation_id, row.signal_id, row.plan_hash].filter(Boolean);
+      const state = row.from || row.to
+        ? String(row.from || "—") + " → " + String(row.to || "—")
+        : String(row.event || "OBSERVED");
+      item.innerHTML = `<time>${escapeHtml(historyTimeWib(row.observed_at))}</time>
+        <strong>${escapeHtml(row.source)}</strong><span>${escapeHtml(state)}</span>
+        <small>${escapeHtml(ids.join(" · ") || "UNLINKED / SOURCE-ONLY")}
+        · ${escapeHtml(row.historical_detection_price == null ? "HISTORICAL PRICE UNAVAILABLE" : "PRICE PROVENANCE CHECK REQUIRED")}
+        · ${escapeHtml(row.authority || "OBSERVATION_ONLY")}</small>`;
+      return item;
+    });
+    if (!append) $("candidateHistoryRows").replaceChildren(...elements);
+    else $("candidateHistoryRows").append(...elements);
+    if (!elements.length && !append) $("candidateHistoryRows").textContent = "EVIDENCE_UNAVAILABLE pada sumber/filter ini.";
+    workspaceState.historyPage = {...spec, offset};
+    $("candidateHistoryMoreBtn").hidden = !packet.has_more;
+    $("candidateHistoryMoreBtn").disabled = false;
+    const available = (packet.coverage || []).filter(x => x.events_for_symbol_in_inspected_bytes > 0);
+    const partial = (packet.coverage || []).some(x => x.scan_truncated_or_limited);
+    const first = available.map(x => x.oldest_observed_at_in_inspected_bytes).filter(Boolean).sort()[0];
+    $("candidateHistoryCoverage").textContent = packet.history_status + " · "
+      + String(packet.total_retained_in_projection) + " retained projected events · "
+      + (first ? "Terawal dalam sumber yang diperiksa: " + historyTimeWib(first) : "Belum ada rekaman")
+      + (partial ? " · PARTIAL/TRUNCATED: lebih lama mungkin tidak tercakup" : " · retained sources only")
+      + " · Tanpa join Sonar→Generation berbasis symbol; harga historis UNAVAILABLE.";
+  } catch (_) {
+    if (workspaceState.requestVersion !== spec.requestVersion) return;
+    if (!append) $("candidateHistoryRows").textContent = "HISTORY_NOT_VERIFIED / sumber tidak tersedia.";
+    $("candidateHistoryCoverage").textContent = "Histori belum dapat dibuktikan, jangan infer READY atau harga lama.";
+    $("candidateHistoryMoreBtn").hidden = true;
+  }
+}
+
 function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now(), requireExact=false) {
   // Symbol-only manual/discovery browsing is observational. READY/PAPER and
   // explicit Board tuple claims must never accept a partial identity.
@@ -2232,6 +2309,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
   $("openCandidateDetailBtn").disabled = true;
   $("candidateDetailCopyStatus").textContent = "VALIDATING";
   closeWorkspaceModal("candidateDetailModal");
+  resetDiscoveryHistory();
   $("workspaceDetail").textContent = "Validating current source…";
   renderError("");
   $("cwValidation").textContent = "VALIDATING…";
@@ -2283,6 +2361,8 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
       return;
     }
     renderWorkspace(payload, source);
+    resetDiscoveryHistory(normalized, payload?.bs?.current_candidate === true);
+    void loadDiscoveryHistory();
     loadAllCharts(payload.symbol, requestVersion);
   } catch (err) {
     if (requestVersion !== workspaceState.requestVersion) return;
@@ -2294,6 +2374,17 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
     resetAllCharts("Charts unavailable · workspace fail closed.");
   }
 }
+
+$("candidateHistorySource").addEventListener("change", () => void loadDiscoveryHistory());
+$("candidateHistoryMoreBtn").addEventListener("click", () => void loadDiscoveryHistory({append:true}));
+$("reviewCandidateManualBtn").addEventListener("click", async () => {
+  const symbol = workspaceState.symbol;
+  if (!symbol) return;
+  // Revalidate current details, never open an old plan from historical events.
+  await loadWorkspaceSymbol(symbol, "MANUAL_REANALYSIS", {updateUrl:false});
+  if (workspaceState.symbol === symbol && !$("openCandidateDetailBtn").disabled)
+    $("openCandidateDetailBtn").click();
+});
 
 $("candidateSearchForm").addEventListener("submit", (event) => {
   event.preventDefault();

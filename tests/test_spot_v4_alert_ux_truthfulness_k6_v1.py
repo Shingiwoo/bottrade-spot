@@ -120,7 +120,7 @@ def test_k6_candidate_active_alert_list_auto_prunes_terminal_cache():
     assert '"CANCEL_SYNC_FAILED"' in js
     assert "Active Alerts" in html
     assert "terminal evidence tetap disimpan server" in html
-    assert "/static/candidate-workspace.js?v=p3-copy-evidence-v4-20261009" in html
+    assert "/static/candidate-workspace.js?v=p4-s02-discovery-20261010" in html
 
 
 def test_k6_and_custom_are_visually_distinct_and_modal_has_single_scroll_owner():

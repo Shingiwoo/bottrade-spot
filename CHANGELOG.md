@@ -1,3 +1,8 @@
+## 2026-10-10 — P4-S02 Existing Candidate Workspace discovery history (source-only)
+
+- GET-only bounded original FAST/Sonar/Opportunity/Generation/Canonical Plan journals in existing Workspace Web owner; searchable RLC history even absent current reconciliation; source timeline/filters/WIB/event pagination and `Analisis Ulang` current detail, WITHOUT historical price fabrication or symbol-only Sonar→READY joins. No BS/BE/PAPER/Telegram/LIVE writes, no new scanner/scheduler/store; no production deploy.
+- RLC 2,318, MAGIC 2,105 historical event projections in QA point-in-time; 10/10 new backend contract PASS, 275/275 focused regression PASS, GET-only Chromium 1440/1200/768/390 PASS (0 JS errors/non-GET), six legacy asset-version-only test assertions aligned. Historical price UNAVAILABLE; P4-S03 and P8 mandatory gates remain pending.
+
 ## 2026-10-10 — P8-S30 P3 Draft source-only UI release governance QA
 
 - Existing Draft stack `main → #1057 P1 → #1058 P2 → #1060 P3` updated by non-force Git ancestry; exact P3 trading source/fixtures and production code unchanged in S30.
