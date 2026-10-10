@@ -7411,3 +7411,9 @@ NEW_SCHEDULER                   = NO
 - Independent VPS audit: root-owned 53-file source, four static deltas, backend/pyc parity, ACL clear; Web PID 1277392 active/FRESH/NONE; active Macro/BS timers; no Web errors in 30-minute journal window.
 - Live browser no-fixture GET-only QA at 1440/1200/768/390 **4/4 PASS**. Alert and mover exact font 9/8/9/10px, three alert cards/page, 20 server-returned alerts across seven pages; three top desktop panel heights equal; 10+10 movers; Edit/Hapus 32px dialogs open; no write requests, JS errors or overflow. See docs/operations/P4_S4_POSTCUTOVER_PRODUCTION_BROWSER_VERIFIED_20261010.md for receipt and private VPS evidence.
 - Production Web-only PASS does **not** approve frozen S7/P6/S8 or alter BS/Sonar/READY/PAPER/BE/LIVE. PR #1065 remains Draft.
+
+### 2026-10-10 — P2/P3 S5 Trade Decision Board six-column visual acceptance (source only)
+
+- Exact Web source SHA `bfe8d3f3294b5b4186daf2ec3e7660015ab85abd`, baseline production S4 `e57ccb9...`. Six operator columns Coin/Lane, Action, WHY, NEXT, Current Evidence, Entry/SL/TP; no unverified plan geometry and P3 quote guard unchanged.
+- Relevant 343/343 scoped tests PASS. Live GET frozen before/after browser 4/4 widths (1440,1200,768,390) PASS, desktop left-aligned six-column operator layout and responsive table-region scrolling. Eight matched screenshots/receipts private VPS.
+- Pinned stage-only helper `scripts/ops/p23_s5_six_column_board_root_stage_20261010.sh` SHA256 `19411d7f3f42045fa828e0d30e7e1e6f5e8163847fa8cd451ff7dd1bc5c884cc`; requires root and current S4 baseline; stage-only NOT executed, Web cutover NOT executed. Canonical: `docs/operations/P23_S5_SIX_COLUMN_TRADING_LANE_BOARD_STAGED_ACCEPTANCE_20261010.md`.
