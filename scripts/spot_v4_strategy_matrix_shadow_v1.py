@@ -508,12 +508,9 @@ def _run_unified_generation_requalification_sidecar(
             "execution_effect": "NONE",
             "upstream_status": upstream_status,
         }
-    script = (
-        app_root
-        / "app"
-        / "scripts"
-        / "spot_v4_unified_generation_requalification_v1.py"
-    )
+    # S8 candidate Phase-4 must consume the exact trusted release executable.
+    # State and request payloads remain in the original mutable runtime root.
+    script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_unified_generation_requalification_v1.py"
     state_root = (
         app_root
         / "research"
