@@ -1,3 +1,9 @@
+## 2026-10-11 — PR #988 final merge review + CHIP T0 journal evidence (NO MERGE/DEPLOY)
+
+- Reviewed frozen 15-file S8 source candidate `0bd7e0da34cc6ca04230fc01a54933cebb236ce7` against final roadmap and main `6ddcbed40edcdc3bb77249f5d097839a904dd3f9`. Prior exact-Git 168/168 and main-combined 176/176 QA passed. GitHub compare 228 ahead/7 behind; mergeable clean, but 0 reviews/checks; branch protection/rulesets detail inaccessible (403). Explicit owner merge approval required.
+- Verified CHIP 11 Oct 00:33 WIB DIRECT_ENTRY in legacy Sonar journal, FSI episode open as of T0, and zero CHIP Generation/Canonical Plan events in 00:31–00:35 WIB window. Exact decision↔episode identity, event_at/candle close, Request, T0 qualification, Generation/READY/PAPER remain UNKNOWN; no exact-input replay or future-high inference. MBL/STRK deferred P7.
+- Documented no-go source trust/immutable release, UID980 state ACL, effective PAPER/LIVE controls and rollback in S8 plan §42. No code or production changes and no automatic merge.
+
 ## 2026-10-11 — PR #988 unify three existing research child code-root paths for S8 (NO DEPLOY)
 
 - A tightly scoped AST regression reproduced three existing Unified BS ancillary subprocess sources selecting UID994-writable legacy app code under trusted-release opt-in: parent thesis lifecycle, lane regime/remaining move and P4 FAST pullback holdout. All three are existing helpers; no new producer/scheduler.
