@@ -7437,3 +7437,9 @@ NEW_SCHEDULER                   = NO
 - Bounded six-journal source map completed. MBL 12:21 Qualification BREAKOUT vs Sonar WAIT_RETEST; STRK 21:28 FAST re-detect vs Sonar WAIT_RECLAIM; CHIP 00:31 BREAKOUT → 00:33 DIRECT_ENTRY shadow → 00:35 WAIT_RETEST. Cross-source exact identity NOT proven.
 - Source and projected history omit event prices. Do not copy audited prices into canonical/UI history without as-of historical candle provenance; historical READY never current READY. Targeted history regression 18/18 PASS.
 - Sesi 2 can repair chronological presentation within existing P4 UI without building a new engine, modifying P6/S8, or deploying. Canonical audit: docs/operations/P4_P8_SESSION1_SOURCE_CONTRACT_MBL_STRK_CHIP_20261011.md.
+
+### 2026-10-11 — P4/P8 S6 Historical Timeline source + four-viewport staging acceptance
+
+- Exact Web source d664c3428b4a3a5be096d33f5d6ea4ae2ae645be, based on S5 production bfe8d3f3294b5b4186daf2ec3e7660015ab85abd; six existing static frontend files only, same app.py/bytecode, no prod mutation.
+- EVENT ordinals chronological, not historical STEP, Sonar DIRECT_ENTRY shadow or READY/PAPER authority. MBL/STRK/CHIP deterministic fixtures PASS. Timestamp WIB minute, source/from→to/identities, T0 DATA_UNAVAILABLE, CURRENT BS read-only separate, pagination oldest→newest across loaded pages.
+- Scoped regression 346/346 PASS, before/after staging Playwright four viewport 1440/1200/768/390 PASS, source price/null and cross-source fail closed. Root stage-only reviewed script pending operator; no Web cutover. Canonical docs: docs/operations/P4_P8_S6_HISTORICAL_TIMELINE_STAGED_ACCEPTANCE_20261011.md.
