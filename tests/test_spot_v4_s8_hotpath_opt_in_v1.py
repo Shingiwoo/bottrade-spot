@@ -312,23 +312,124 @@ def test_unified_bs_unopted_child_still_uses_existing_location(tmp_path):
 
 
 
-def test_s8r3_micro_candidate_guard_does_not_execute_mutable_external_worktree():
-    # Extract and run only the existing candidate function. This test cannot
-    # import Signal Dev, touch running units or start the mutable Micro runner.
+def _extract_s8_micro_dispatch():
+    # Only compile existing function body, never import/run live Signal Dev.
     source = (SCRIPTS / "spot_v4_canonical_signal_dev_paper_v1.py").read_text()
     tree = ast.parse(source)
-    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
-              and n.name == "_run_micro_sonar_sidecar")
-    module = ast.Module(body=[fn], type_ignores=[])
-    ns = {"_S8_TRUSTED_ROOT": "/opt/dummy-reviewed-release", "Any": object}
-    exec(compile(module, "<micro-s8-guard-fixture>", "exec"), ns)
-    report = ns["_run_micro_sonar_sidecar"]()
-    assert report["status"] == "SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED"
-    assert report["decision_authority"] == "NONE"
-    assert report["ready_mutation"] is False
-    assert report["paper_mutation"] is False
-    assert report["execution_effect"] == "NONE"
+    fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+              and node.name == "_run_micro_sonar_sidecar")
+    ns = {"_S8_TRUSTED_ROOT": "/opt/reviewed-exact-sha",
+          "Any": object}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[])),
+                 "<isolated-S8-Micro-dispatch>", "exec"), ns)
+    return ns
 
+
+def test_s8_micro_requires_separate_nonroot_principal_before_any_execution(tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    import os
+    release = tmp_path / "release" / SHA / "app"
+    runner = release / "scripts" / "spot_v4_micro_sonar_observer_v1.py"
+    runner.parent.mkdir(parents=True)
+    runner.write_text("# QA only")
+    ns = _extract_s8_micro_dispatch()
+    calls = []
+    ns.update({"APP_ROOT": release, "os": SimpleNamespace(geteuid=lambda: 0),
+               "subprocess": SimpleNamespace(run=lambda *a, **k: calls.append((a, k)))})
+    with patch("pwd.getpwnam", side_effect=KeyError("spotv4micro")):
+        out = ns["_run_micro_sonar_sidecar"]()
+    assert out["status"] == "SKIP_S8_MICRO_NONROOT_PRINCIPAL_UNAVAILABLE"
+    assert out["ready_mutation"] is False
+    assert out["paper_mutation"] is False
+    assert calls == []
+
+
+def test_s8_micro_runs_only_trusted_in_tree_script_as_unprivileged_identity(tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    release = tmp_path / "release" / SHA / "app"
+    runner = release / "scripts" / "spot_v4_micro_sonar_observer_v1.py"
+    runner.parent.mkdir(parents=True)
+    runner.write_text("# QA only")
+    ns = _extract_s8_micro_dispatch()
+    calls = []
+    def fake_run(argv, **kwargs):
+        calls.append((list(argv), kwargs))
+        return SimpleNamespace(returncode=0, stdout="MODEL=MICRO", stderr="")
+    ns.update({"APP_ROOT": release,
+               "os": SimpleNamespace(geteuid=lambda: 0),
+               "sys": SimpleNamespace(executable="/verified/isolated-python"),
+               "subprocess": SimpleNamespace(run=fake_run)})
+    identity = SimpleNamespace(pw_uid=12345, pw_gid=12346)
+    # The parent environment could have secrets, but the child must not.
+    with patch("pwd.getpwnam", return_value=identity):
+        out = ns["_run_micro_sonar_sidecar"]()
+    assert out["status"] == "PASS"
+    assert out["decision_authority"] == "NONE"
+    assert out["ready_mutation"] is False and out["paper_mutation"] is False
+    assert len(calls) == 1
+    command, opts = calls[0]
+    assert command == ["/verified/isolated-python", str(runner)]
+    assert opts["cwd"] == str(release)
+    assert opts["user"] == 12345 and opts["group"] == 12346
+    assert opts["extra_groups"] == []
+    assert opts["env"] == {
+        "PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "LANG": "C.UTF-8",
+        "USER": "spotv4micro", "LOGNAME": "spotv4micro",
+        "PYTHONPATH": str(release), "PYTHONNOUSERSITE": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"}
+    assert "API_KEY" not in opts["env"] and "TELEGRAM_TOKEN" not in opts["env"]
+    assert opts["timeout"] == 15
+
+
+def test_s8_micro_fails_closed_without_release_binary_or_safe_principal(tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    release = tmp_path / "release" / SHA / "app"
+    script = release / "scripts" / "spot_v4_micro_sonar_observer_v1.py"
+    ns = _extract_s8_micro_dispatch()
+    calls = []
+    ns.update({"APP_ROOT": release,
+               "os": SimpleNamespace(geteuid=lambda: 0),
+               "subprocess": SimpleNamespace(run=lambda *a, **kw: calls.append(True))})
+    assert ns["_run_micro_sonar_sidecar"]()["status"] == "SKIP_S8_MICRO_TRUSTED_RUNNER_MISSING"
+    script.parent.mkdir(parents=True)
+    script.write_text("# QA only")
+    link = script.parent / "other.py"
+    script.unlink()
+    link.write_text("# QA only")
+    script.symlink_to(link)
+    assert ns["_run_micro_sonar_sidecar"]()["status"] == "SKIP_S8_MICRO_TRUSTED_RUNNER_MISSING"
+    script.unlink()
+    script.write_text("# QA only")
+    ns["os"] = SimpleNamespace(geteuid=lambda: 12345)
+    assert ns["_run_micro_sonar_sidecar"]()["status"] == "SKIP_S8_MICRO_PARENT_NOT_ROOT"
+    ns["os"] = SimpleNamespace(geteuid=lambda: 0)
+    with patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=0, pw_gid=0)):
+        assert ns["_run_micro_sonar_sidecar"]()["status"] == "SKIP_S8_MICRO_PRINCIPAL_NOT_NONROOT"
+    assert calls == []
+
+
+def test_s8_micro_child_execution_nonzero_fails_closed_and_no_fast_ingress(tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    release = tmp_path / "release" / SHA / "app"
+    runner = release / "scripts" / "spot_v4_micro_sonar_observer_v1.py"
+    runner.parent.mkdir(parents=True)
+    runner.write_text("# QA only")
+    ns = _extract_s8_micro_dispatch()
+    ns.update({"APP_ROOT": release,
+               "os": SimpleNamespace(geteuid=lambda: 0),
+               "sys": SimpleNamespace(executable="/verified/python"),
+               "subprocess": SimpleNamespace(run=lambda *a, **kw: SimpleNamespace(
+                   returncode=2, stdout="", stderr="permission denied"))})
+    with patch("pwd.getpwnam", return_value=SimpleNamespace(pw_uid=12345, pw_gid=12346)):
+        out = ns["_run_micro_sonar_sidecar"]()
+    assert out["status"] == "FAIL_OPEN"
+    assert out["returncode"] == 2
+    assert out["ready_mutation"] is False
+    assert out["paper_mutation"] is False
 
 def test_s8r3_fast_minute_does_not_run_after_candidate_micro_skip():
     source = (SCRIPTS / "spot_v4_canonical_signal_dev_paper_v1.py").read_text()
@@ -347,7 +448,7 @@ def test_s8r3_fast_minute_does_not_run_after_candidate_micro_skip():
     assert len(matches) == 1
     node = matches[0]
     called = []
-    ns = {"sidecar": {"status": "SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED"},
+    ns = {"sidecar": {"status": "SKIP_S8_MICRO_NONROOT_PRINCIPAL_UNAVAILABLE"},
           "_run_fast_strength_ingress_minute_sidecar": lambda: called.append(True)}
     exec(compile(ast.Module(body=[node], type_ignores=[]),
                  "<candidate-fast-skip-fixture>", "exec"), ns)
@@ -356,6 +457,32 @@ def test_s8r3_fast_minute_does_not_run_after_candidate_micro_skip():
     assert ns["fast_strength_minute"]["ready_mutation"] is False
     assert ns["fast_strength_minute"]["paper_mutation"] is False
 
+
+
+def test_s8_micro_pass_enables_exact_existing_fast_minute_guard():
+    # Actual Signal Dev main() branch, but never import/execute service or child.
+    tree = ast.parse((SCRIPTS / "spot_v4_canonical_signal_dev_paper_v1.py").read_text())
+    nodes = [n for n in ast.walk(tree)
+             if isinstance(n, ast.If)
+             and ast.unparse(n.test) == "sidecar.get('status') == 'PASS'"
+             and any(isinstance(call, ast.Call)
+                     and isinstance(call.func, ast.Name)
+                     and call.func.id == "_run_fast_strength_ingress_minute_sidecar"
+                     for stmt in n.body for call in ast.walk(stmt))]
+    assert len(nodes) == 1
+    calls = []
+    ns = {
+        "sidecar": {"status": "PASS", "decision_authority": "NONE"},
+        "_run_fast_strength_ingress_minute_sidecar": lambda: (
+            calls.append("FAST") or
+            {"status": "PASS", "decision_authority": "NONE",
+             "execution_effect": "NONE"})
+    }
+    exec(compile(ast.fix_missing_locations(
+        ast.Module(body=[nodes[0]], type_ignores=[])),
+        "<exact-micro-pass-to-fast-guard>", "exec"), ns)
+    assert calls == ["FAST"]
+    assert ns["fast_strength_minute"]["status"] == "PASS"
 
 
 def _s8_scope_main_guard_for(callee: str):
@@ -386,7 +513,7 @@ def test_s8_scope_micro_to_request_skip_chain_is_strict():
             raise AssertionError("UNSAFE_UPSTREAM_WAS_INVOKED:" + name)
         return action
     ns = {
-        "sidecar": {"status": "SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED"},
+        "sidecar": {"status": "SKIP_S8_MICRO_NONROOT_PRINCIPAL_UNAVAILABLE"},
         "_run_fast_strength_ingress_minute_sidecar": forbidden("FAST"),
         "_run_sonar_fast_qualification_sidecar": forbidden("QUALIFY"),
         "_run_sonar_entry_decision_sidecar": forbidden("DECIDE"),
