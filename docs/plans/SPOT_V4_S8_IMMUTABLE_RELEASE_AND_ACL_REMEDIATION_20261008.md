@@ -852,3 +852,37 @@ Receipt SHA256:
 **Rollback:** No runtime rollback was necessary (production unchanged). Source-only rollback would revert this specific PR commit on the Draft branch if regressions are found; never revert `main` or modify current service/ledger/Telegram offsets as part of code QA. A future root migration still requires §27 transactional two-unit + state-offset rollback, independently tested and explicitly operator-approved.
 
 **S8-2 continuation verdict:** `DONE_SOURCE_ONLY` for the 21-path Unified BS subprocess redirection defect, **`S8_CUTOVER_BLOCKED`** for entire release trust and PAPER chain. No new authority, strategy thresholds, risk/quality gates, Sonar scoring, S7 fixtures or BE execution behavior.
+
+
+## 30. 2026-10-10 — S8-3 Micro Sonar → FAST minute read-only continuity probe (SOURCE ONLY)
+
+**Authority/scope:** Existing P6/S8 read-only FAST admission probe only (`scripts/spot_v4_s8_readonly_fast_admission_probe_v1.py`) and its existing tests, plus two candidate safety regression cases in the existing S8 hotpath tests. **No new runtime component, scheduler, producer, executable, service, consumer state, admission criteria, scoring, risk thresholds or order authority**. The frozen canonical BS/BE boundary remains unchanged. Same PR #988 remains DRAFT/unmerged. The S8 candidate env flag was **never enabled**.
+
+**Grounded defect addressed:** §27–29 required Micro Sonar→FAST minute continuity proof, but the existing read-only FAST admission probe only tested current FAST/decision coverage; there was no small nonwriter diagnostic for the four actual upstream minute snapshots or protection against counting snapshot freshness as *trusted* producer proof. S8 opt-in deliberately returns `SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED`; that blocks FAST ingestion via `SKIP_MICRO_NOT_PASS`. Do **not** bypass those guards or root-execute UID994-writable code simply to produce a PASS.
+
+**Added source-only diagnostic within the existing probe:** explicit `--micro-fast-minute-readonly` branch inspects existing Micro Sonar, FAST ingress, FAST qualification, and Sonar entry decision `latest.json` files by **read-only** bounded file handles. Checks expected model/schema pairs, authority `NONE`, execution `NONE`, mutation flags, timestamp/future skew (age -10 to +120 seconds), 2 MiB and 2,000-row ceilings, symlink leaf/relative-ancestor refusal, regular-file type, duplicate JSON keys/nonfinite numbers, and FAST ingress's self-reported `source_freshness.micro` flag. CLI never loads Signal Dev or invokes any API, service, subprocess, strategy, READY writer, Telegram or BE. It **always exits 3**, including for a healthy observation; result status is `OBSERVED_LEGACY_MINUTE_CHAIN_UNAUTHENTICATED`, never a trusted rootless proof or deployment pass. Missing/stale/invalid conditions become `INCONCLUSIVE_OBSERVATION`. The observer's own process is nonroot and accesses historical/read-only state. This path is diagnostic **not** an authenticated dirfd handoff (parent replacement/UID/DAC and genuine execution origins remain separate gates).
+
+**Real VPS read-only observation from unchanged legacy runtime:** four current existing snapshots appeared fresh within 120 s: Micro Sonar 303 rows, FAST strength ingress 12, FAST qualification 6 and Sonar entry decision 6. Their headers/model/schema/authority were accepted by the diagnostic; `source_freshness.micro` self-reported FRESH. **Only one point-in-time window** was inspected, not sustained continuity across N cycles, restart, rootless candidate, latency, cohort identity or actual READY/PAPER acceptance. JSON packets and producer timestamps are mutable, so the result is *not* provenance/authenticity. The output was captured to `/mnt/spot/ext/tmp/spot-s8-3-micro-fast-readonly-20261010/s8_3_current_legacy_observation.json`; command exit 3 as designed.
+
+**Safety regressions:** isolated nonroot pytest **116/116 PASS, 0 FAIL** (existing 103 + **13 new**). Added 11 focused read-only observation cases (fresh, stale, future, wrong authority/model/schema, source micro stale, symlink, oversize, duplicate/nonfinite JSON, forbidden READY flag, explicit CLI nonzero), and two AST-extracted safe guards proving candidate Micro subprocess is skipped and FAST ingress remains skipped if Micro did not PASS. Initial missing test-side `ast` import caused one failure (112 PASS / 1 FAIL); this was corrected in the test file, then 113 PASS; another schema/nonfinite regression was added to give final **116/116 PASS**. GitHub Actions were **not** invoked; this evidence covers local test fixtures plus a read-only snapshot, **not** an S8 runtime test or deployed isolated interpreter.
+
+**Release gate remains BLOCKED:** Operator-reviewed merged S8 exact SHA, root-owned immutable source+interpreter/wheels/native imports, independent rootless Micro principal that cannot access READY/PAPER/Telegram/BE, separated durable unforgeable consumer checkpoint, authenticated bounded JSON handoff and repeated natural candidate minute FAST ingress are not present/attested. No proof that current S8 candidate works if Micro is skipped. Preserve frozen S7 comparison and S8-4 natural Sonar actionable→Generation→READY→PAPER acceptance as independent gates. If no operator-reviewed rootless deployment is available next session, continue code-only feasibility and **do not enable the flag**, alter service units, merge PR or deploy. No root command was issued in this session.
+
+**Rollback:** source-only PR revert; no production revert required because no runtime mutation occurred. Future operator-approved dual-unit and state/ledger rollback remains §27.
+
+```text
+SESSION=S8_3_MINUTE_READONLY_OBSERVATION
+PR=988_OPEN_DRAFT
+S8_ISOLATED_TESTS=116_PASS_0_FAIL
+ADDED_TESTS=13_PASS
+REAL_LEGACY_POINT_IN_TIME_SNAPSHOTS=4_VALID
+OBSERVATION_CLI_EXIT=3_NOT_DEPLOY_AUTHORIZED
+MICRO_FAST_CANDIDATE_CONTINUITY=NOT_PROVEN
+ROOTLESS_MICRO_ISOLATION=NOT_ATTESTED
+IMMUTABLE_CODE_DEPENDENCY_TRUST=NOT_ATTESTED
+S7_FROZEN=UNCHANGED
+GENERATION_READY_PAPER=NOT_PROVEN
+PRODUCTION_MUTATION=NO
+BE_LIVE_ORDER_MUTATION=NO
+FINAL_STATUS=DONE_READONLY_SOURCE_ONLY;S8_CUTOVER_BLOCKED
+```
