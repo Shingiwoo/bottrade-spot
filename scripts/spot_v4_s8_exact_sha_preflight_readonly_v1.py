@@ -145,6 +145,134 @@ def _effective_config(services: tuple[str, ...] = SERVICES) -> dict[str, str]:
         evaluated["_environment_files_complete"] = "READABLE"
     return evaluated
 
+# S8-1: Git exact-source inventory for an OFFLINE extracted candidate only.
+# It is not an ACL, interpreter, sidecar, or deploy/merge attestation.
+_RELEASE_GIT_ROOTS = ("scripts", "screener_v33")
+
+
+def inspect_offline_release_source(
+    repo: Path, app: Path, sha: str,
+) -> dict[str, Any]:
+    """Read-only byte parity of *every* tracked source, not just 10 modules.
+
+    Reject Git symlinks/submodules, extracted symlinks, code-file extras and
+    unexpected modes; never use/execute/import candidate code. The candidate
+    can be nonroot-writable: that is **NOT** a trusted root-owned release.
+    """
+    result: dict[str, Any] = {
+        "model": "S8_OFFLINE_SOURCE_TREE_GIT_PARITY_V1",
+        "source_sha": sha,
+        "source_root_count": len(_RELEASE_GIT_ROOTS),
+        "tracked_files": 0,
+        "git_blob_match": 0,
+        "git_blob_mismatch": 0,
+        "unsafe_git_entries": 0,
+        "unexpected_import_targets": 0,
+        "missing_or_unreadable": 0,
+        "git_executable_mode_mismatch": 0,
+        "staging_group_or_other_writable_files": 0,
+        "source_parity_pass": False,
+        "root_ownership_or_acl_attested": False,
+        "interpreter_and_site_packages_attested": False,
+        "external_micro_sonar_attested": False,
+        "activation_or_deployment_authorized": False,
+        "sample_failures": [],
+    }
+    def fail(reason: str) -> None:
+        if len(result["sample_failures"]) < 12:
+            result["sample_failures"].append(reason)
+
+    if not re.fullmatch(r"[a-f0-9]{40}", sha):
+        fail("INVALID_EXACT_SHA")
+        return result
+    if not app.is_dir() or app.is_symlink():
+        fail("SOURCE_APP_ROOT_MISSING_OR_SYMLINK")
+        return result
+    if any(x.is_symlink() for x in app.parents):
+        fail("SOURCE_ROOT_ANCESTOR_SYMLINK")
+        return result
+    ok, data = _run("git", "-C", str(repo), "ls-tree", "-r", "-z",
+                    sha, "--", *_RELEASE_GIT_ROOTS)
+    if not ok or not data:
+        fail("GIT_EXACT_TREE_UNAVAILABLE")
+        return result
+    expected_paths: set[str] = set()
+    for entry in data.split("\0"):
+        if not entry:
+            continue
+        try:
+            meta, rel = entry.split("\t", 1)
+            mode, kind, blob = meta.split(" ")
+        except ValueError:
+            result["unsafe_git_entries"] += 1
+            fail("INVALID_GIT_TREE_RECORD")
+            continue
+        parts = Path(rel).parts
+        if not (len(parts) > 1 and parts[0] in _RELEASE_GIT_ROOTS
+                and ".." not in parts and "." not in parts
+                and not Path(rel).is_absolute()
+                and re.fullmatch(r"[a-f0-9]{40}", blob)):
+            result["unsafe_git_entries"] += 1
+            fail("INVALID_GIT_SOURCE_PATH")
+            continue
+        expected_paths.add(rel)
+        result["tracked_files"] += 1
+        if mode not in ("100644", "100755") or kind != "blob":
+            result["unsafe_git_entries"] += 1
+            fail("UNSAFE_GIT_MODE:" + rel)
+            continue
+        source = app / rel
+        if source.is_symlink() or any(x.is_symlink() for x in source.parents if x != app):
+            result["unsafe_git_entries"] += 1
+            fail("SYMLINK_IN_EXTRACTED_SOURCE:" + rel)
+            continue
+        if not source.is_file() or not os.access(source, os.R_OK):
+            result["missing_or_unreadable"] += 1
+            fail("SOURCE_MISSING_OR_UNREADABLE:" + rel)
+            continue
+        # Git tracks only the executable bit, NOT group ownership, umask,
+        # default ACL, or full POSIX mode. Source parity checks executable
+        # bit consistency, and separately inventories unsafe staging writes;
+        # positive byte parity never attests root ownership/ACL.
+        actual_mode = source.stat().st_mode & 0o777
+        if bool(actual_mode & 0o111) != (mode == "100755"):
+            result["git_executable_mode_mismatch"] += 1
+            fail("GIT_EXECUTABLE_BIT_MISMATCH:" + rel)
+            continue
+        if actual_mode & 0o022:
+            result["staging_group_or_other_writable_files"] += 1
+        ok, actual = _run("git", "-C", str(repo), "hash-object", "--no-filters", str(source))
+        if ok and actual == blob:
+            result["git_blob_match"] += 1
+        else:
+            result["git_blob_mismatch"] += 1
+            fail("SOURCE_BLOB_MISMATCH:" + rel)
+    for rel_root in _RELEASE_GIT_ROOTS:
+        directory = app / rel_root
+        if not directory.is_dir() or directory.is_symlink():
+            result["missing_or_unreadable"] += 1
+            fail("SOURCE_ROOT_MISSING:" + rel_root)
+            continue
+        for candidate in directory.rglob("*"):
+            if candidate.is_symlink():
+                result["unexpected_import_targets"] += 1
+                fail("EXTRA_SYMLINK:" + str(candidate.relative_to(app)))
+            elif candidate.is_file():
+                rel = candidate.relative_to(app).as_posix()
+                if rel not in expected_paths:
+                    result["unexpected_import_targets"] += 1
+                    fail("UNTRACKED_SOURCE_OR_DATA:" + rel)
+    result["source_parity_pass"] = (
+        result["tracked_files"] > 0
+        and result["tracked_files"] == result["git_blob_match"]
+        and all(not result[k] for k in (
+            "git_blob_mismatch", "unsafe_git_entries", "unexpected_import_targets",
+            "git_executable_mode_mismatch", "missing_or_unreadable"))
+    )
+    # Positive parity alone NEVER authorizes root execution or a rollout.
+    return result
+
+
 def inspect(repo: Path = REPO_ROOT, runtime: Path = RUNTIME_ROOT) -> dict[str, Any]:
     ok, kind = _run("git", "-C", str(repo), "cat-file", "-t", MERGED_S8_SHA)
     parity = _parity(repo, runtime / "app", MERGED_S8_SHA)
@@ -218,9 +346,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
     parser.add_argument("--runtime-root", type=Path, default=RUNTIME_ROOT)
+    parser.add_argument("--offline-source-app", type=Path, default=None,
+                        help="Inspect an isolated extracted source tree; never deploy it")
+    parser.add_argument("--offline-source-sha", default=None)
     a = parser.parse_args()
+    if a.offline_source_app is not None and not a.offline_source_sha:
+        parser.error("--offline-source-sha is mandatory with --offline-source-app")
     try:
-        report = inspect(a.repo_root, a.runtime_root)
+        if a.offline_source_app is not None:
+            report = inspect_offline_release_source(a.repo_root, a.offline_source_app,
+                                                    a.offline_source_sha)
+            report["verdict"] = "BLOCKED_NO_DEPLOY"
+            report["deployment_acceptance"] = "NOT_AUTHORIZED"
+            report["mutates_production"] = False
+        else:
+            report = inspect(a.repo_root, a.runtime_root)
     except Exception as exc:
         report = {"verdict": "BLOCKED_NO_DEPLOY",
                   "deployment_acceptance": "NOT_AUTHORIZED",

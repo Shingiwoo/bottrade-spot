@@ -143,3 +143,122 @@ def test_s8r4e_preflight_does_not_claim_order_safety_from_env_hint():
     assert report["live_order_capability"] == "NOT_ATTESTED"
     assert report["deployment_acceptance"] == "NOT_AUTHORIZED"
     assert "PER_SERVICE_ROOT_ENV_ATTESTATION_NOT_PROVEN" in report["blockers"]
+
+
+def _offline_git_tree(tmp_path, *, symlink=False):
+    """Disposable exact Git commit and separate extracted copy; never prod."""
+    import subprocess
+    from pathlib import Path
+    repo = tmp_path / "source-git"
+    stage = tmp_path / "stage" / "app"
+    (repo / "scripts").mkdir(parents=True)
+    (repo / "screener_v33").mkdir()
+    (repo / "scripts" / "entry.py").write_text("ANSWER = 1\n")
+    (repo / "screener_v33" / "__init__.py").write_text("# package\n")
+    if symlink:
+        (repo / "scripts" / "substitute.py").symlink_to("../screener_v33/__init__.py")
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(repo), *args], text=True).strip()
+    git("init", "-q")
+    git("-c", "user.name=QA", "-c", "user.email=qa@example.invalid", "add", ".")
+    git("-c", "user.name=QA", "-c", "user.email=qa@example.invalid", "commit", "-qm", "test-fixture")
+    sha = git("rev-parse", "HEAD")
+    import tarfile
+    import io
+    archive = subprocess.check_output(["git", "-C", str(repo), "archive", sha, "scripts", "screener_v33"])
+    stage.mkdir(parents=True)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        tar.extractall(stage, filter="data")
+    return repo, stage, sha
+
+
+def test_offline_release_full_source_hash_parity_does_not_authorize_root(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    report = probe.inspect_offline_release_source(repo, app, sha)
+    assert report["source_parity_pass"] is True
+    assert report["tracked_files"] == report["git_blob_match"] == 2
+    assert report["activation_or_deployment_authorized"] is False
+    assert report["root_ownership_or_acl_attested"] is False
+    assert report["interpreter_and_site_packages_attested"] is False
+    assert report["external_micro_sonar_attested"] is False
+
+
+def test_offline_release_bit_flip_blocks_parity(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    (app / "scripts" / "entry.py").write_text("ANSWER = 2\n")
+    report = probe.inspect_offline_release_source(repo, app, sha)
+    assert report["source_parity_pass"] is False
+    assert report["git_blob_mismatch"] == 1
+    assert "SOURCE_BLOB_MISMATCH:scripts/entry.py" in report["sample_failures"]
+
+
+def test_offline_release_untracked_python_import_blocks(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    (app / "scripts" / "foreign.py").write_text("PAYLOAD = 1\n")
+    report = probe.inspect_offline_release_source(repo, app, sha)
+    assert report["unexpected_import_targets"] == 1
+    assert report["source_parity_pass"] is False
+
+
+def test_offline_release_import_symlink_blocks(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path, symlink=True)
+    report = probe.inspect_offline_release_source(repo, app, sha)
+    assert report["unsafe_git_entries"] > 0
+    assert not report["source_parity_pass"]
+
+
+def test_offline_release_extracted_symlink_blocks(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    (app / "scripts" / "entry.py").unlink()
+    (app / "scripts" / "entry.py").symlink_to("../screener_v33/__init__.py")
+    report = probe.inspect_offline_release_source(repo, app, sha)
+    assert "SYMLINK_IN_EXTRACTED_SOURCE:scripts/entry.py" in report["sample_failures"]
+    assert report["source_parity_pass"] is False
+
+
+def test_offline_release_invalid_sha_and_missing_source_fail_closed(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    bad = probe.inspect_offline_release_source(repo, app, "latest")
+    assert not bad["source_parity_pass"]
+    assert bad["sample_failures"] == ["INVALID_EXACT_SHA"]
+    missing = probe.inspect_offline_release_source(repo, app / "missing", sha)
+    assert not missing["source_parity_pass"]
+
+
+def test_offline_release_cli_never_zero_even_when_source_parity_passes(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    args = ["offline-preflight", "--repo-root", str(repo),
+            "--offline-source-app", str(app), "--offline-source-sha", sha]
+    with patch.object(sys, "argv", args), contextlib.redirect_stdout(io.StringIO()) as output:
+        code = probe.main()
+    response = json.loads(output.getvalue())
+    assert code == 4
+    assert response["source_parity_pass"] is True
+    assert response["activation_or_deployment_authorized"] is False
+    assert response["deployment_acceptance"] == "NOT_AUTHORIZED"
+
+
+def test_offline_release_modified_mode_must_not_be_called_parity(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    (app / "scripts" / "entry.py").chmod(0o755)
+    result = probe.inspect_offline_release_source(repo, app, sha)
+    assert not result["source_parity_pass"]
+    assert "GIT_EXECUTABLE_BIT_MISMATCH:scripts/entry.py" in result["sample_failures"]
+
+
+def test_offline_release_untracked_nonpython_file_fails_exact_source(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    (app / "scripts" / "unexpected.dat").write_text("QA only\n")
+    result = probe.inspect_offline_release_source(repo, app, sha)
+    assert not result["source_parity_pass"]
+    assert "UNTRACKED_SOURCE_OR_DATA:scripts/unexpected.dat" in result["sample_failures"]
+
+
+def test_offline_source_writeable_group_stage_not_called_root_safe(tmp_path):
+    repo, app, sha = _offline_git_tree(tmp_path)
+    (app / "scripts" / "entry.py").chmod(0o664)
+    result = probe.inspect_offline_release_source(repo, app, sha)
+    assert result["source_parity_pass"] is True  # byte and executable bits match
+    assert result["staging_group_or_other_writable_files"] >= 1
+    assert result["root_ownership_or_acl_attested"] is False
+    assert result["activation_or_deployment_authorized"] is False

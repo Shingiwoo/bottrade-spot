@@ -1,3 +1,8 @@
+## 2026-10-10 — S8-1 immutable source dry-run, exact SHA complete code parity
+
+- Existing S8 exact-SHA no-deploy preflight now verifies **all 644 Git-tracked `scripts/` and `screener_v33/` source files** in an isolated main-SHA extraction, rejects tampered/extra/symlinked/exec-bit-mismatched code, records stage write exposure without confusing Git byte-parity for root ACL security. Offline CLI always exits 4. Staged exact main 1b589bf4: 644/644 match; 542 source AST parsed; **98/98** existing S8 scoped pytest PASS.
+- Added concrete G0–G6 root-controlled release/interpreter/wheelchain/Micro Sonar/FAST continuity/transactional rollback prerequisites to existing S8 remediation plan. **No opt-in, main merge, root ACL change, runtime deployment, scheduler, BE/LIVE or PAPER order**; PR #988 remains Draft and S8 activation BLOCKED pending Micro Sonar trust and owner approval.
+
 ## 2026-10-10 — S8 root trust: complete transitive Python import ACL preflight (QA-only)
 
 - Hardened the existing S8 read-only root-source ACL preflight to traverse nested scripts/screener import directories and executable import targets (`.py`, `.pyc`, `.so`, `.pth`, `.sh`), including symlink import directories, named/default ACLs, nonroot write, parent replacement, owner and group write. A declared symlinked app-root cannot be normalized into an apparently safe resolved target.
