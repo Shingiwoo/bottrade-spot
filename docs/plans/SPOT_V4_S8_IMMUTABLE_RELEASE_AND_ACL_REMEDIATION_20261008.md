@@ -980,3 +980,48 @@ GIT_DOC_UPDATED=YES
 DEPLOY_SHA=NONE
 FINAL_STATUS=BLOCKED_ONE_PROVEN_CAUSE_NO_DEPLOY
 ```
+
+
+## 33. 2026-10-10 — PR #988 Session 2: exact CLI producer→Phase 4 consumption→READY→pure PAPER gate; minimal Phase 4 dispatch fix (NO DEPLOY)
+
+**Authority/scope:** Original PR #942's canonical Sonar bridge and PR #988 Session 2 scope lock. This is a bounded *source-only* repair to the existing Unified BS Phase 4 runner and one existing S8 test module; no new engine, scheduler, auditor, rootless subsystem, scoring, filter, TP/SL policy, PAPER event or exchange operation. PR #988 remains **DRAFT**, exact pre-session HEAD `3c39f8ff761cc3566404cecf2aad34a5a585cf0b`, main `1b589bf4b06f613958e9875bc47627138b9cc4e6`.
+
+**Dependency repair (VPS QA only):** Constructed a nonroot isolated Python 3.14 venv at `/mnt/spot/ext/tmp/spot-s8-session2-qa-20261010/venv` using the repository's `requirements.txt` plus `pytest>=8,<10`. Import-verified pandas **2.3.3**, numpy **2.5.3**, pytest **9.1.1**, requests **2.34.2**, tabulate **0.10.0**, websocket-client **1.9.2**. Production interpreter, system Python packages, environment, running services, timers and live state **unchanged**. Four previously blocked actual bridge test modules now **73/73 PASS**.
+
+**Exact disk handoff in isolated QA, no active service:** A compatible current-time / closed-bar mock of the existing S6 case (synthetic SANDUSDT, **not a current market recommendation**) was written only into QA-owned `/mnt/spot/ext/tmp/spot-s8-session2-qa-20261010/sandbox`. Invoked the **existing** production CLI `scripts/spot_v4_sonar_generation_request_v1.py` with explicit `--decision`, `--fast-strength`, `--opportunity` and QA `--state-root`. Result: 1 `GENERATION_REQUEST_READY`, exact `request_id=SGR-48cf2a7cc5ecd8a495897869`, producer exit 0, first producer event 1. Invoked **existing** `scripts/spot_v4_unified_generation_requalification_v1.py` with explicit QA invalidation, opportunity, request packet and output state paths. Result: Phase 4 `sonar_generation_requests_ready=1` and `sonar_generation_requests_consumed=1`, `consumption_state=GENERATION_REQUEST_CONSUMED`, reason `SONAR_REQUEST_OPENED_INITIAL_GENERATION`; generation `UG-41db7f05e1ce955f103e` freezes the same request ID, opportunity `UO-CLI-CASE`, episode `FSI-CLI-CASE` and decision `SD-CLI-CASE`. A second run of both CLIs returned **zero** new events and preserved the generation ID.
+
+**Downstream native pure-model continuation from the actual QA Phase 4 packet:** Existing Phase 5 Entry Policy `ENTRYABLE_RESEARCH_CANDIDATE` → Phase 6 Qualification `QUALIFIED_RESEARCH_CANDIDATE` → target/exit → Canonical READY `CANONICAL_READY` (1 immutable feed signal, exact `plan.sonar_lineage.sonar_request_id`) → `evaluate_fast_admission` with PAPER_ENFORCE = `gate_admitted=true`, `FAST_STRENGTH_FIRST_ACTIONABLE_FRESH`. This proves **model-level PAPER eligibility**, NOT a Signal Dev PAPER event, natural conversion, service deployment, root trusted code provenance, or permission for LIVE orders. The QA harness initially tested a synthetic Phase 5 evaluation earlier than the real-time CLI Phase 4 evaluation, producing `PHASE5_UPSTREAM_FROM_FUTURE`; correcting **QA time ordering**, not production, resolved it.
+
+**Negative controls on existing CLI + pure admission:** `WAIT_RECLAIM` had zero ready requests/consumed; stale decision produced zero ready requests; tampered nested decision ID raised `PHASE4_SONAR_REQUEST_IDENTITY_MISMATCH` without state output; opportunity episode mismatch yielded `WAIT_CURRENT_OPPORTUNITY_BINDING` / `SONAR_REQUEST_CURRENT_OPPORTUNITY_EPISODE_MISMATCH`; duplicate request ID raised `PHASE4_SONAR_REQUEST_ID_DUPLICATE`; old READY with newer FAST episode was not admitted (`FAST_PLAN_REQUIRES_FRESH_GENERATION`). No source filters or WAIT rule were bypassed. Original 73 tests plus directly affected wrapper and bridge regression: **110/110 PASS**, including a new test of actual Phase 4 wrapper subprocess argv, missing-candidate fail-closed, untouched legacy default, and Phase 3 upstream skip.
+
+**One proven source bug fixed:** Despite S8-2 opt-in rerouting of other Unified BS children, `scripts/spot_v4_strategy_matrix_shadow_v1.py::_run_unified_generation_requalification_sidecar` still constructed the Phase 4 executable with multiline `app_root / "app" / "scripts" / ...`. Under an immutable-release opt-in this would launch the legacy mutable Phase 4 script (if present), violating the exact-Git-SHA executable boundary and potentially producing the wrong code behavior after a valid generation request. Changed *only* this script path to existing `_s8_unified_code_app(app_root) / "scripts" / ...`; the `--state-root` path stays in `app_root/research`. When S8 opt-in is unset, helper returns the exact same legacy path. When candidate executable missing, result is `SKIP_SOURCE_MISSING` (never legacy fallback). The new test exercises the extracted actual wrapper with fake subprocess, not the live unit.
+
+**Live read-only contrast at 2026-10-10T11:31:55Z:** Legacy Micro Sonar 288 rows, FAST ingress 12 active, FAST Qualification 6 `WAIT_RECLAIM`, Sonar Entry Decision **0 actionable / 6 WAIT_RECLAIM**, no legacy `spot_v4_sonar_canonical_generation_bridge_v1/latest.json`. Old Phase 4 had 72 opportunities; this state cannot be used to infer failure of un-deployed PR #988 candidate. On that snapshot the natural market stops at **Sonar Decision WAIT_RECLAIM**, not at a producer/consumer bug. The candidate deployment remains NO-GO because `SPOT_V4_S8_TRUSTED_CODE_ROOT` intentionally skips the UID994-writable external Micro runner, and FAST/Qualification/Decision/Request consequently skip (Session 1 exact P0); immutable root-owned trusted interpreter/runtime not attested.
+
+**One next job to restore conversion:** Under Session 3, resolve the existing optional-external-Micro vs FAST freshness dependency with the **minimum reviewed in-tree trusted-source/runner change or already verified producer path**, retaining the existing Micro Sonar and FAST minute ingress; do not add a new producer, remove the S8 skip without proven source trust, change credentials, or activate the S8 flag prematurely. Only after this precise path and root-owned executable preflight satisfy GO is an operator-approved exact-SHA PAPER deployment eligible. Without a natural actionable event, status must remain `DEPLOYED_WAIT_NATURAL_ACTIONABLE` and never natural acceptance PASS.
+
+**Operator evidence:** `/mnt/spot/ext/tmp/spot-s8-session2-qa-20261010` includes `pip-install.log`, `bridge-existing-four-tests.log`, `causal_cli_sandbox_final.log`, `sandbox/{request,phase4}/*`, `sandbox/causal_proof.json`, `negative_cases/negative_controls.json`, `negative_cli_sandbox.log`, `idempotent_producer.json`, `idempotent_consumer.json` and `sourcefix_regression.log`. No production or live-order side effects; no root, CI, or deployment in this session.
+
+```text
+SESSION=PR988_SESSION2_EXACT_CAUSAL_BRIDGE_SOURCEFIX
+DEPENDENCY_QA=PASS_PANDAS_2.3.3_NUMPY_2.5.3_PYTEST_9.1.1
+CURRENT_CLI_REQUEST_READY=1
+CURRENT_CLI_PHASE4_REQUEST_CONSUMED=1
+EXACT_REQUEST_ID=SGR-48cf2a7cc5ecd8a495897869
+EXACT_GENERATION_ID=UG-41db7f05e1ce955f103e
+ENTRY_POLICY=ENTRYABLE_RESEARCH_CANDIDATE
+QUALIFICATION=QUALIFIED_RESEARCH_CANDIDATE
+READY=CANONICAL_READY
+PAPER_PURE_GATE=ADMITTED
+REAL_PAPER_SIGNAL_EMITTED=NO
+NEGATIVE_CASES=6_PASS
+FOCUSED_REGRESSION=110_PASS_0_FAIL
+SOURCE_DEFECT=PHASE4_CHILD_USED_LEGACY_MUTABLE_CODE_DURING_S8_OPTIN
+SOURCE_FIX=PHASE4_USES_EXISTING_S8_UNIFIED_CODE_APP
+NATURAL_LEGACY_ACTIONABLE=0_SIX_WAIT_RECLAIM
+S8_CANDIDATE_MICRO_TRUST=BLOCKED_EXISTING_EXTERNAL_RUNNER
+DEPLOY_SHA=NONE
+PRODUCTION_MUTATION=NO
+LIVE_BE_PAPER_TELEGRAM_MUTATION=NO
+FINAL_STATUS=SOURCE_BUG_FIXED_CAUSAL_BRIDGE_SANDBOX_PASS_DEPLOY_NO_GO
+```
