@@ -2514,13 +2514,27 @@ def _p4_history_project(symbol: str, research_root: str, fingerprint: tuple):
     return tuple(results), tuple(source_coverage)
 
 
+def _p4_reconciliation_current_membership(snapshot: dict, symbol: str):
+    """Current reconciliation membership is NOT equivalent to READY/admission.
+
+    Fail closed with unknown when the reconciliation source is absent/malformed.
+    The Workspace's older `bs.current_candidate` means another narrower
+    consumer's membership and must not be used as a proxy for this source.
+    """
+    reconciliation = snapshot.get("candidate_reconciliation")
+    rows = reconciliation.get("rows") if isinstance(reconciliation, dict) else None
+    if not isinstance(rows, list):
+        return None
+    return any(isinstance(row, dict) and row.get("symbol") == symbol for row in rows)
+
+
 @app.get("/api/v2/candidate-workspace/{symbol}/history")
 def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: int = 40, source: str = "ALL"):
     try:
         normalized = _normalize_workspace_symbol(symbol)
     except ValueError:
         return JSONResponse(status_code=400, content={"detail": "INVALID_SYMBOL"})
-    if offset < 0 or offset > 2000 or limit < 1 or limit > 60:
+    if offset < 0 or offset > 18000 or limit < 1 or limit > 60:
         return JSONResponse(status_code=400, content={"detail": "INVALID_BOUNDED_PAGE"})
     if source not in ("ALL", *_P4_HISTORY_SOURCES.keys()):
         return JSONResponse(status_code=400, content={"detail": "INVALID_SOURCE_FILTER"})
@@ -2528,6 +2542,7 @@ def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: i
     events, coverage = _p4_history_project(normalized, str(RESEARCH), fingerprint)
     if source != "ALL":
         events = tuple(row for row in events if row["source"] == source)
+        coverage = tuple(row for row in coverage if row["source"] == source)
     matches = sum(row["events_for_symbol_in_inspected_bytes"] for row in coverage)
     any_truncated = any(x["scan_truncated_or_limited"] for x in coverage)
     return {

@@ -2199,11 +2199,14 @@ function historyTimeWib(iso) {
     month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit"}).format(time) + " WIB";
 }
 
-function resetDiscoveryHistory(symbol=null, currentCandidate=false) {
+function resetDiscoveryHistory(symbol=null, currentCandidate=null, reconciliationAt=null) {
   workspaceState.historyPage = {symbol, requestVersion:workspaceState.requestVersion, offset:0, limit:40};
   $("candidateHistoryRows").textContent = symbol ? "Membaca jurnal deteksi yang tersedia…" : "Cari symbol untuk histori.";
   $("candidateHistorySummary").textContent = symbol
-    ? symbol + " · " + (currentCandidate ? "CURRENT BS CANDIDATE" : "HISTORICAL / NOT CURRENT BS")
+    ? symbol + " · " + (currentCandidate === true ? "CURRENT RECONCILIATION (SNAPSHOT)"
+      : currentCandidate === false ? "HISTORICAL / NOT CURRENT BS"
+      : "CURRENT MEMBERSHIP UNVERIFIED")
+      + (reconciliationAt ? " · as-of " + historyTimeWib(reconciliationAt) : " · AS-OF UNAVAILABLE")
       + " · histori bukan rekomendasi entry."
     : "History not loaded";
   $("candidateHistoryCoverage").textContent = "";
@@ -2240,6 +2243,7 @@ async function loadDiscoveryHistory({append=false}={}) {
       item.innerHTML = `<time>${escapeHtml(historyTimeWib(row.observed_at))}</time>
         <strong>${escapeHtml(row.source)}</strong><span>${escapeHtml(state)}</span>
         <small>${escapeHtml(ids.join(" · ") || "UNLINKED / SOURCE-ONLY")}
+        · ${escapeHtml(row.exact_cross_source_link === false ? "UNLINKED ACROSS SOURCES" : "EXACT CROSS-SOURCE LINK VERIFIED")}
         · ${escapeHtml(row.historical_detection_price == null ? "HISTORICAL PRICE UNAVAILABLE" : "PRICE PROVENANCE CHECK REQUIRED")}
         · ${escapeHtml(row.authority || "OBSERVATION_ONLY")}</small>`;
       return item;
@@ -2361,7 +2365,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, exp
       return;
     }
     renderWorkspace(payload, source);
-    resetDiscoveryHistory(normalized, payload?.bs?.current_candidate === true);
+    resetDiscoveryHistory(normalized, payload?.bs?.current_reconciliation_member, payload?.bs?.current_reconciliation_evaluated_at);
     void loadDiscoveryHistory();
     loadAllCharts(payload.symbol, requestVersion);
   } catch (err) {

@@ -166,3 +166,62 @@ def test_magic_shadow_not_promoted_by_same_symbol(monkeypatch,tmp_path):
     sonar=next(x for x in result["events"] if x["source"]=="SONAR_DECISION")
     assert sonar["to"]=="DIRECT_ENTRY" and sonar["opportunity_id"] is None
     assert sonar["generation_id"] is None and sonar["plan_hash"] is None
+
+
+def test_lumia_from_real_symbol_search_remains_observational(monkeypatch,tmp_path):
+    root=_fixture(tmp_path)
+    path=root/"spot_v4_sonar_entry_decision_v1"/"events.jsonl"
+    with path.open("a") as f:
+        f.write(json.dumps({"symbol":"LUMIAUSDT","observed_at":"2026-10-10T07:48:00Z","event":"ENTRY_DECISION_CHANGED","from":"WAIT_PULLBACK","to":"DIRECT_ENTRY","decision_id":"SD-LUMIA"})+"\n")
+    monkeypatch.setattr(ui,"RESEARCH",root)
+    ui._p4_history_project.cache_clear()
+    data=_get("/api/v2/candidate-workspace/LUMIA/history").json()
+    assert data['symbol']=='LUMIAUSDT' and data['read_only'] is True
+    assert data['current_ready_authority']=='NONE' and data['execution_effect']=='NONE'
+    assert len(data['events'])==1 and data['events'][0]['sonar_decision_id']=='SD-LUMIA'
+    assert data['events'][0]['to']=='DIRECT_ENTRY'
+    assert data['events'][0]['authority']=='OBSERVATION_ONLY'
+    assert data['events'][0]['opportunity_id'] is None
+    assert data['events'][0]['generation_id'] is None
+    assert data['events'][0]['historical_detection_price'] is None
+
+
+def test_selected_source_no_event_is_unavailable_not_global_available(monkeypatch,tmp_path):
+    monkeypatch.setattr(ui,"RESEARCH",_fixture(tmp_path))
+    ui._p4_history_project.cache_clear()
+    data=_get('/api/v2/candidate-workspace/MAGICUSDT/history?source=CANONICAL_PLAN').json()
+    assert data['selected_source']=='CANONICAL_PLAN'
+    assert data['events']==[] and data['total_retained_in_projection']==0
+    assert data['history_status']=='EVIDENCE_UNAVAILABLE'
+    assert len(data['coverage'])==1 and data['coverage'][0]['source']=='CANONICAL_PLAN'
+    assert data['coverage'][0]['events_for_symbol_in_inspected_bytes']==0
+
+
+def test_current_membership_tracks_reconciliation_not_narrower_bs_candidate_flag():
+    snapshot={'candidate_reconciliation':{'rows':[
+        {'symbol':'PIXELUSDT','opportunity_id':'UO-PIXEL'},
+        {'symbol':'ZKUSDT','opportunity_id':'UO-ZK'},
+        {'symbol':'LUMIAUSDT','opportunity_id':'UO-LUMIA'},
+    ]}}
+    for sym in ('PIXELUSDT','ZKUSDT','LUMIAUSDT'):
+        assert ui._p4_reconciliation_current_membership(snapshot,sym) is True
+    for sym in ('RLCUSDT','ALTUSDT'):
+        assert ui._p4_reconciliation_current_membership(snapshot,sym) is False
+    assert ui._p4_reconciliation_current_membership({},'RLCUSDT') is None
+    assert ui._p4_reconciliation_current_membership({'candidate_reconciliation':{'rows':None}},'LUMIAUSDT') is None
+    assert ui._p4_reconciliation_current_membership({'candidate_reconciliation':{'rows':[None, 'LUMIAUSDT']}},'LUMIAUSDT') is False
+
+
+def test_retained_events_older_than_2000_accessible_with_bounded_offset(monkeypatch,tmp_path):
+    root=_fixture(tmp_path)
+    p=root/'spot_v4_fast_strength_ingress_v1'/'events.jsonl'
+    with p.open('a') as f:
+        for i in range(2105):
+            f.write(json.dumps({'symbol':'LUMIAUSDT','observed_at':f'2026-10-10T07:{i//60%60:02d}:{i%60:02d}Z','event':'FAST_STRENGTH_EPISODE_OPENED','episode_id':f'FSI-LUMIA-{i}'})+'\n')
+    monkeypatch.setattr(ui,'RESEARCH',root)
+    ui._p4_history_project.cache_clear()
+    data=_get('/api/v2/candidate-workspace/LUMIAUSDT/history?source=FAST_STRENGTH&offset=2000&limit=40').json()
+    assert data['total_retained_in_projection']==2105
+    assert len(data['events'])==40 and data['has_more'] is True
+    assert all(x['historical_detection_price'] is None for x in data['events'])
+    assert _get('/api/v2/candidate-workspace/LUMIAUSDT/history?offset=18001').status_code==400

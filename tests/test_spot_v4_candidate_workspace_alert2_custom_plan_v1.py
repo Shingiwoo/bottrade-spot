@@ -194,7 +194,7 @@ def test_alert2_custom_rows_local_only_and_never_browser_binance():
 
 def test_alert2_assets_versioned_and_alert1_preserved():
     app, html, js = _assets()
-    assert "/static/candidate-workspace.js?v=p4-s02-discovery-20261010" in html
+    assert "/static/candidate-workspace.js?v=p4-s03-current-membership-20261010" in html
     assert "const CUSTOM_PLAN_SCHEMA_V2" in js  # Retain merged V2 and P3 identity safety.
     assert "/static/candidate-workspace.css?v=p4s02a" in html
     assert "P7 · SERVER EVALUATED ALERTS" in html

@@ -1,3 +1,9 @@
+## 2026-10-10 — P4-S03 nine-symbol source truth (adds LUMIA) and bounded history fixes
+
+- Independent existing P4 Workspace acceptance expanded to MAGIC/KAIA/BAT/ZK/RLC/PIXEL/C98/ALT/**LUMIA** with actual VPS journal snapshots; LUMIA 523 history events and current reconciliation at capture. RLC 2,318 history events and historical-only at capture. No price or identity fabricated.
+- Add explicit current reconciliation membership **separate** from narrower BS candidate flag; fixes false historical labels for PIXEL/ZK. Source filter empty results now fail-closed, bounded pagination supports all up to 18,000 projected source events, and cross-source `UNLINKED` is always shown, even with a Sonar decision ID.
+- Existing Draft #1063 only; BS READY/PAPER/Sonar/BE/LIVE/Telegram/macro/lane/schedulers unchanged; source-only 14 history tests, nine-symbol browser/QA and frozen S7 release blocker documented. No merge/deploy/paid GitHub Actions.
+
 ## 2026-10-10 — P4-S02 Existing Candidate Workspace discovery history (source-only)
 
 - GET-only bounded original FAST/Sonar/Opportunity/Generation/Canonical Plan journals in existing Workspace Web owner; searchable RLC history even absent current reconciliation; source timeline/filters/WIB/event pagination and `Analisis Ulang` current detail, WITHOUT historical price fabrication or symbol-only Sonar→READY joins. No BS/BE/PAPER/Telegram/LIVE writes, no new scanner/scheduler/store; no production deploy.
