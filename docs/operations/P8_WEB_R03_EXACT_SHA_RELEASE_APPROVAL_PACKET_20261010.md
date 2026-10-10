@@ -1,6 +1,6 @@
 # P8-WEB-R03 — Predeploy Acceptance / Exact-SHA Approval Packet (2026-10-10)
 
-**Verdict:** `PASS_WEB_R03_PREDEPLOY_QA / NO_PRODUCTION_CUTOVER / OPERATOR_APPROVAL_PENDING`  
+**Verdict:** `PASS_WEB_R03_PREDEPLOY_QA / NO_PRODUCTION_CUTOVER / CONDITIONAL_OPERATOR_APPROVAL_GRANTED / ROOT_ACTION_PENDING`  
 **PR:** [#1063](https://github.com/Shingiwoo/bottrade-spot/pull/1063) (Draft; unmerged).  
 **Sector owner:** existing P8/P4 Web Manual Discovery presentation.  
 **Allowed scope:** Web-only source, static assets, GET-only history, Workspace reconciliation read-model.  
@@ -70,6 +70,31 @@ After explicit operator approval **for the exact SHA and the service plan**:
 While only the Web service has changed, atomically restore `presentation/current` to original `releases/b6d9700...`, restart **only Web**, recheck `/health`/`/candidate` and expected old history 404, record rollback receipt. **First try keeping the trusted Python override**, since both Web releases used the same pinned package versions. If the old Web cannot start on the trusted interpreter, inspect root operator backup and obtain explicit authorization before restoring the old interpreter override (it reopens the nonroot-writable root-execution security defect). Never silently revert trust or modify other services.
 
 Rollback rehearsal has so far been **dummy symlink-only**, not a real production cutover/rollback. Real service restart is a change control boundary.
+
+## 3A. Operator authorization and executable control (same day, after source review)
+
+Operator **conditionally approved controlled Web-only cutover** for source `795a8f571ffe66ce267432ee8cd6cab103c1815b` if the Web release gates pass. This approval does **not** waive the separate frozen S7 strict source-provenance failure or authorize any P6/S8, BS, Sonar, PAPER, BE or LIVE changes. All required **Web-specific** gates are PASS, including the release-root browser and 9-coin API; the **global full repo suite is not all PASS** (existing S7 failure).
+
+The **post-approval cutover preflight script was actually dry-run on the VPS** with `--preflight` and returned:
+
+```text
+PASS_EXACT_SHA_PREFLIGHT
+FINAL_STATUS=PASS_R03_DEPLOY_PREFLIGHT_NO_CUTOVER
+```
+
+The actual production smoke test embedded in the deploy script was extracted and replayed against a localhost Uvicorn instance started from the *exact root-owned release and trusted interpreter*, passing nine history GET checks and Workspace reconciliation. Independent rollback compatibility proved the old `b6d9700...` Web application can start and serve `/health`/`/candidate` from the **trusted** venv, with old historical endpoint 404.
+
+**Privilege restriction:** SentinelX agent UID 994; both `sudo -n` and agent-provided `sudo:true` were explicitly denied. Therefore no Web production deployment was executed from this session. The user/operator must run the following exact command on the VPS:
+
+```bash
+sudo sh -c 'install -o root -g root -m 0700 /mnt/spot/ext/tmp/p8-web-r03-controlled-cutover-795a8f5.sh /root/p8-web-r03-controlled-cutover-795a8f5.sh && echo "2cd9c41eace901b2a3dd40e33c36cffc205fa02400b34822b70fbef18b49adac  /root/p8-web-r03-controlled-cutover-795a8f5.sh" | sha256sum -c - && bash /root/p8-web-r03-controlled-cutover-795a8f5.sh --preflight && bash /root/p8-web-r03-controlled-cutover-795a8f5.sh --deploy'
+```
+
+Repo source script: `scripts/ops/p8_web_r03_controlled_web_only_cutover.sh`, SHA256 `2cd9c41eace901b2a3dd40e33c36cffc205fa02400b34822b70fbef18b49adac` (script copied to `/root`, hash-checked *before root executes it*). It pins old/new symlinks, verifies release code and trusted site-packages nonroot-write denial and old health, backs up original four drop-ins under root-private `/root/p8-web-r03-deploy-backup.*`, adds only `98-p8-web-r03-trusted-runtime.conf`, atomically switches Web symlink and restarts only `fresh-rotation-web.service`. It checks service, /health, /candidate, 9 histories and actual current reconciliation, and automatically returns the Web symlink to old release with **trusted Python preserved** on any failed post-change check. It prints `PASS_R03_CONTROLLED_WEB_CUTOVER` only after smoke and records `/mnt/spot/ext/tmp/spot-p8-web-r03-20261010/r03_cutover_receipt.txt`.
+
+The independent explicit **post-cutover rollback** script is `scripts/ops/p8_web_r03_manual_web_only_rollback.sh`, VPS copy `/mnt/spot/ext/tmp/p8-web-r03-manual-rollback-795a8f5.sh`, SHA256 `3e5cffa52ec4d8b0ec4e92fe5f33444554aab7d3113574605773923147719f64`. This has **not** run (production still old), and requires explicit `--rollback` root execution after any post-deploy fault.
+
+No unattended deployment was scheduled. The old production release/service remains active until operator action and the root command result is verified. Short Web service interruption is possible during controlled restart; no zero downtime guarantee.
 
 ## 4. Remaining acceptance / signoff
 
