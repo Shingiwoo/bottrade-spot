@@ -1,3 +1,9 @@
+## 2026-10-10 — P8-WEB-R02 nine-symbol staging PASS, root Web dependency trust blocks deployment
+
+- Existing P4 Web 8 changed files vs main; underlying Web/test source unchanged since P4-S03. Local 14/14 history tests and 9/9 source-backed ASGI GET (plus negative filter) PASS without production mutation; previous 36/36 browser QA cited but not rerun.
+- Web service runs as root and currently imports Python site-packages writable by a nonroot account. R03 withheld pending a reviewed trusted Web interpreter/dependency runtime or least-privileged service, exact SHA and rollback approval; no in-place chmod, GitHub paid Actions, BS/PAPER/BE/LIVE changes. Frozen S7 still 1 FAIL separately and is not waived.
+- Staged Web-only tar and exact hash/receipt on VPS under `/mnt/spot/ext/tmp/spot-p8-web-r02-20261010/`; deployment **NO**.
+
 ## 2026-10-10 — P8-WEB-R01 review-only Web Manual Discovery release scope
 
 - Owner approved **separating Web observation-only release acceptance** from the still-blocked S7 trading/plan/PAPER release; scope-specific canonical policy recorded in existing `docs/canonical/CHANGE_CONTROL.md` and P4 plan. No new decision owner or automated order path.
