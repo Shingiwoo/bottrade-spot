@@ -225,3 +225,43 @@ def test_retained_events_older_than_2000_accessible_with_bounded_offset(monkeypa
     assert len(data['events'])==40 and data['has_more'] is True
     assert all(x['historical_detection_price'] is None for x in data['events'])
     assert _get('/api/v2/candidate-workspace/LUMIAUSDT/history?offset=18001').status_code==400
+
+
+
+def test_workspace_api_exports_actual_reconciliation_member_and_asof(monkeypatch):
+    """Browser current/historical flags must come from the actual Web GET."""
+    captured = "2026-10-10T09:18:46.733902Z"
+    payload = {
+        "candidate_reconciliation": {
+            "evaluated_at": captured,
+            "rows": [{"symbol": "MAGICUSDT"}, {"symbol": "PIXELUSDT"}],
+        },
+        "market_movers": {},
+        "ui": {},
+    }
+    monkeypatch.setattr(ui, "_snapshot_cached", lambda: payload)
+    monkeypatch.setattr(ui.MARKET_MOVER_STREAM, "ensure_started", lambda *_: None)
+    monkeypatch.setattr(
+        ui.MARKET_MOVER_STREAM, "symbol_status",
+        lambda symbol, refresh_if_empty=True: {"universe_ready": True, "supported": True},
+    )
+    monkeypatch.setattr(
+        ui.MARKET_MOVER_STREAM, "snapshot", lambda top_n=1: {"freshness": {}},
+    )
+    monkeypatch.setattr(ui, "_candidate_deep_detail_payload", lambda symbol: {})
+
+    present = ui.candidate_workspace_context("MAGICUSDT")
+    absent = ui.candidate_workspace_context("RLCUSDT")
+    assert present["bs"]["current_reconciliation_member"] is True
+    assert absent["bs"]["current_reconciliation_member"] is False
+    assert present["bs"]["current_reconciliation_evaluated_at"] == captured
+    assert absent["bs"]["current_reconciliation_evaluated_at"] == captured
+
+    # Broken or absent source is unknown, not fabricated as not-current.
+    payload["candidate_reconciliation"] = {"evaluated_at": captured, "rows": None}
+    unknown = ui.candidate_workspace_context("RLCUSDT")
+    assert unknown["bs"]["current_reconciliation_member"] is None
+    payload.pop("candidate_reconciliation")
+    missing = ui.candidate_workspace_context("MAGICUSDT")
+    assert missing["bs"]["current_reconciliation_member"] is None
+    assert missing["bs"]["current_reconciliation_evaluated_at"] is None
