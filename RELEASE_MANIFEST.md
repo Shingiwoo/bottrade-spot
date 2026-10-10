@@ -7385,3 +7385,10 @@ NEW_SCHEDULER                   = NO
 - Scoped regression 323/323 PASS; browser P1 4/4, Compact Sonar 28/28, Step/OPEN 4/4, Macro P1 DOM scenario PASS. Four before/after screenshot pairs reviewed privately on VPS.
 - Root stage helper scripts/ops/p4_macro_p1_stage_exact_web_release_20261010.sh, SHA256 7d994e673c996e515c76b609680bc12456fc83326a1c8bad8640984ca3d23b63, stage only, NOT executed. NO production cutover, BS, READY, PAPER, BE, LIVE mutation.
 - Canonical docs: docs/operations/P4_MACRO_P1_COMBINED_WEB_PREDEPLOY_20261010.md.
+
+### 2026-10-10 — Root-stage final QA PASS, guarded Web-only cutover script pending operator
+
+- Exact UI source 89243a2f9f27f6c7e86fc985bb492da0b6b53e0e root-staged; independently audited 53 Web paths, 6 static deltas, exact Macro P1 app.py / pyc parity, root ownership and ACL.
+- Root-release GET /health, /, /candidate, static assets, nine historical symbols and Live Root PASS; browser Macro P1, homepage 4/4, P4 history 28/28, Step/OPEN 4/4 PASS; scoped 323/323 regression and 4 cutover guard tests PASS.
+- New Git control script scripts/ops/p4_macro_p1_controlled_web_cutover_20261010.sh SHA256 e5f16a7debd373d738a0d85755cf43ac49ed3637ac714fdf8851834dcd707eb9, modes preflight/deploy/rollback. Root preflight NOT RUN; production remains dc44 active/FRESH; cutover NOT RUN.
+- Canonical documentation docs/operations/P4_MACRO_P1_ROOTSTAGE_FINAL_QA_AND_WEB_CUTOVER_GATE_20261010.md. No BS/Sonar/READY/PAPER/BE/LIVE mutation, no S7 waiver.
