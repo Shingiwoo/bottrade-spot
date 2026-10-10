@@ -1,3 +1,9 @@
+## 2026-10-10 — S8-3 read-only Micro Sonar / FAST minute continuity observation (no cutover)
+
+- Extended the existing S8 FAST admission read-only probe with an explicit no-writer/nonzero-exit Micro Sonar→FAST ingress→FAST qualification→Sonar entry decision snapshot diagnostic, validating bounded model/schema/recency/safe JSON and refusing symlink/nonfinite/oversized input.
+- Added **13 candidate-only safety regression tests**: 116/116 S8 suite PASS; one actual legacy point-in-time observation had four valid minute snapshots; observer returns exit 3 and explicitly **never** attests candidate Micro source, trusted producer UID, immutable imports or deploy authorization.
+- Preserved existing S8 candidate skip of UID994-writable external Micro executable and consequent FAST fail-closed. PR #988 Draft, zero service/root/READY/PAPER/Telegram/BE/LIVE changes; G0–G6, sustained rootless continuity and S8-4 remain blocked. See existing immutable S8 plan §30.
+
 ## 2026-10-10 — P6/S8-2 Unified BS candidate executable child paths (source-only; Draft PR #988)
 
 - Fixed an existing root entrypoint transitive-code provenance gap: when S8 trusted-code opt-in is explicitly selected, 21 Unified BS child `scripts/` paths and the Pure BS `--app-root` argv resolve under the exact candidate release, not the legacy mutable runtime. With the S8 flag unset, all old entrypoints and state roots remain unchanged.
