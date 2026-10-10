@@ -1353,3 +1353,53 @@ PAPER_READY_TELEGRAM_BE_LIVE_CHANGE=NO
 ROOT_RELEASE=NOT_INSTALLED
 CUTOVER=NO_GO
 ```
+
+
+## 42. 2026-10-11 — FINAL MERGE REVIEW P6/S8 PR #988 + CHIP as-of-T0 (READ ONLY; NO MERGE/DEPLOY)
+
+**Authority/target:** Final architecture freeze 2026-10-09 prevails. Only existing groups Discovery/FAST/Sonar → Generation → Canonical READY → Signal Dev PAPER; BE separate. This is the user-requested **final merge review** not a new engineering phase, source audit, strategy change or deployment. MBL 10 Oct 12:21 WIB and STRK 10 Oct 21:28 WIB remain P7-deferred WAIT/continuation comparisons; no post-hoc change to their WAIT.
+
+**GitHub exact review candidate before documentation checkpoint:** `0bd7e0da34cc6ca04230fc01a54933cebb236ce7`, PR #988 OPEN/DRAFT, **15 changed files** matching frozen inventory. They consist of CHANGELOG and RELEASE_MANIFEST, 2 existing S8 plans, 3 existing runtime script modifications (Fresh Rotation, Unified BS, Signal Dev PAPER), 4 S8 source-trust/preflight scripts, and 4 S8 test modules. Seven edited script modules pass Python AST parse; no BE or LIVE order source modified. Previously executed **exact-SHA 168/168 PASS**, QA-only no-commit merge against `main 6ddcbed40edcdc3bb77249f5d097839a904dd3f9` **0 conflicts**, and combined **176/176 PASS**. These are source/QA claims, not runtime acceptance. No rerun of settled audit was needed.
+
+**Merge policy:** GitHub reports `mergeable=true` / `mergeable_state=clean`; repository compare PR versus main: **228 commits ahead, 7 behind**, **15 changed paths**; avoid confusing history counts with diff size. **0 review submissions**, **0 check runs**, **0 commit status contexts**. Main branch metadata `protected=false` and required contexts empty; detailed branch protection returned 403 (integration permission), and ruleset query returned 403 (feature/permission); full governance therefore **NOT independently verified**. GitHub metadata does not replace explicit owner code review/approval.
+
+**Source trust and release blocker:** No root-owned exact **merged** SHA release under `/opt/bottrade-spot/releases`. Dedicated `spotv4micro` UID980/GID974 exists; reads Micro state and imports Python packages but cannot write production state. Legacy Micro state directory and existing JSON have UID994 named write ACL. Release code/interpreter/import chain, effective PAPER-only/LIVE block for actual services, narrow state ACL transition with rollback, natural Micro→FAST minute continuity and actionable Sonar→Generation→READY→PAPER receipt remain **NOT VERIFIED / NO-GO**. Never root-execute the UID994-writable QA worktree; do not turn on S8 or merge automatically.
+
+**CHIP independent legacy journal evidence, at 2026-10-11 00:31–00:35 WIB (= 2026-10-10 17:31–17:35 UTC):** FAST CHIP episode `FSI-47e4e2dc5cafea639444` / seq295 opened 00:17:07 WIB and has no close event **as of** T0. Sonar transition events:
+- 00:31:15 WIB WAIT_RECLAIM → BREAKOUT_CONFIRMATION, decision `SD-c5acda4fc356e13369d9`.
+- **00:33:13 WIB BREAKOUT_CONFIRMATION → DIRECT_ENTRY**, decision `SD-79093cbb8344644212d3`.
+- 00:35:15 WIB DIRECT_ENTRY → WAIT_RETEST, decision `SD-b935d1275f6fa0935fa7`.
+
+Existing legacy Generation and Canonical Plan event journals contain **zero CHIP events** between 00:31:00–00:35:59 WIB. CHIP generation lifecycle before T0 at 00:20:49 WIB records opportunity `UO-0d254cfddbe2cddf08de`, `generation_id=null`, `WAIT_RETEST_CANDIDATE`; Canonical Plan at 00:20:59 WIB: `WAIT_TARGET_EXIT_PLAN`, `plan_hash=null`. These earlier records are **NOT proven joined** to the 00:33 Sonar decision. Sonar transition does not include an FSI episode foreign key: precise Sonar↔FAST join **UNKNOWN**. `event_at` (distinct from `observed_at`), historical candle-close times, room/flow/entry risk/qualification at T0, exact Request ID and created/consumed state, T0 Opportunity/Generation IDs, T0 plan hash, READY and PAPER admission all **UNKNOWN/NOT PROVEN**. Bridge Request output directory is absent in legacy runtime; this does not prove failure of unmerged candidate S8. No future high, +19.54% after T0 or lookahead data used. Exact-input causal replay remains **NOT EXECUTED**.
+
+**Evidence file:** `/mnt/spot/ext/tmp/spot-s8-final-merge-review-20261011/chip_0031_0035_asof_evidence_index.json`, SHA256 `0a0f58a04ae5f14656917f68992921088a0cc5bdd2cd70b9cd2d12b62809a890`. Official Binance Spot REST security documentation distinguishes public `NONE` from order `TRADE`: https://developers.binance.com/en/docs/products/spot/rest-api. No order API call.
+
+**Decision:** `TECHNICALLY_COMPATIBLE_FOR_OWNER_MERGE_REVIEW` / `MERGE_NOT_APPROVED` / `DEPLOY_NO_GO`. Next owner action: review frozen 15-file diff and confirm applicable branch rules via GitHub UI, then explicitly approve or reject an **exact Git SHA** merge; do not merge via automation. Following approval only, prepare independently attested immutable merged-SHA root release and rollback, narrow UID980 state ownership/ACL handoff, effective PAPER-only protection, and separate CHIP exact-input + natural causal acceptance. Any missing gate => NO-GO.
+
+```text
+SESSION=PR988_FINAL_MERGE_REVIEW_CHIP_ASOF_20261011
+PR_SOURCE_SHA_AT_REVIEW=0bd7e0da34cc6ca04230fc01a54933cebb236ce7
+MAIN_SHA=6ddcbed40edcdc3bb77249f5d097839a904dd3f9
+PR_DIFF_FILES=15
+GITHUB_AHEAD=228
+GITHUB_BEHIND=7
+PR_MERGEABLE_CLEAN=YES
+PR_REVIEW_COUNT=0
+COMMIT_STATUS_CONTEXTS=0
+CHECK_RUNS=0
+BRANCH_PROTECTION_DETAIL=403_UNVERIFIED
+RULESET_DETAIL=403_UNVERIFIED
+EXACT_SOURCE_QA_PREVIOUS=168_PASS
+MAIN_PLUS_PR_QA_PREVIOUS=176_PASS
+CHIP_DIRECT_ENTRY_DECISION_ID=SD-79093cbb8344644212d3
+CHIP_FAST_EPISODE_ASOF=FSI-47e4e2dc5cafea639444
+CHIP_EXACT_CAUSAL_JOIN=UNKNOWN
+CHIP_NEW_GENERATION_AND_READY_EVENTS_T0=0
+CHIP_REPLAY=NOT_EXECUTED
+MBL_STRK=P7_DEFERRED
+SOURCE_CODE_CHANGED=NO
+MERGE=NO
+DEPLOY=NO
+ROOT_ACL_PAPER_BE_LIVE_CHANGE=NO
+VERDICT=REVIEW_REQUIRED_DEPLOY_NO_GO
+```
