@@ -355,3 +355,73 @@ def test_s8r3_fast_minute_does_not_run_after_candidate_micro_skip():
     assert ns["fast_strength_minute"]["status"] == "SKIP_MICRO_NOT_PASS"
     assert ns["fast_strength_minute"]["ready_mutation"] is False
     assert ns["fast_strength_minute"]["paper_mutation"] is False
+
+
+
+def _s8_scope_main_guard_for(callee: str):
+    """Extract one production guard; never execute the entire Signal Dev."""
+    source = (SCRIPTS / "spot_v4_canonical_signal_dev_paper_v1.py").read_text()
+    tree = ast.parse(source)
+    main = next(x for x in tree.body if isinstance(x, ast.FunctionDef) and x.name == "main")
+    found = []
+    for node in main.body:
+        if not isinstance(node, ast.If):
+            continue
+        if any(isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+               and call.func.id == callee
+               for line in node.body for call in ast.walk(line)):
+            found.append(node)
+    assert len(found) == 1, f"SCOPED_GUARD_MISSING_OR_AMBIGUOUS:{callee}"
+    return compile(ast.fix_missing_locations(
+        ast.Module(body=[found[0]], type_ignores=[])),
+        "<s8-scope-guard-fixture>", "exec")
+
+
+def test_s8_scope_micro_to_request_skip_chain_is_strict():
+    """Prove actual #942 request is not created if S8 skips external Micro."""
+    calls = []
+    def forbidden(name):
+        def action():
+            calls.append(name)
+            raise AssertionError("UNSAFE_UPSTREAM_WAS_INVOKED:" + name)
+        return action
+    ns = {
+        "sidecar": {"status": "SKIP_S8_EXTERNAL_MICRO_SONAR_SOURCE_UNTRUSTED"},
+        "_run_fast_strength_ingress_minute_sidecar": forbidden("FAST"),
+        "_run_sonar_fast_qualification_sidecar": forbidden("QUALIFY"),
+        "_run_sonar_entry_decision_sidecar": forbidden("DECIDE"),
+        "_run_sonar_generation_request_sidecar": forbidden("REQUEST"),
+    }
+    for callee in (
+        "_run_fast_strength_ingress_minute_sidecar",
+        "_run_sonar_fast_qualification_sidecar",
+        "_run_sonar_entry_decision_sidecar",
+        "_run_sonar_generation_request_sidecar",
+    ):
+        exec(_s8_scope_main_guard_for(callee), ns)
+    assert calls == []
+    assert ns["fast_strength_minute"]["status"] == "SKIP_MICRO_NOT_PASS"
+    assert ns["fast_qualification"]["status"] == "SKIP_MICRO_NOT_PASS"
+    assert ns["entry_decision"]["status"] == "SKIP_FAST_QUALIFICATION_NOT_PASS"
+    assert ns["generation_request"]["status"] == "SKIP_SONAR_ENTRY_DECISION_NOT_PASS"
+    assert ns["generation_request"]["creates_generation"] is False
+    assert ns["generation_request"]["creates_ready"] is False
+    assert ns["generation_request"]["creates_paper_signal"] is False
+    assert ns["generation_request"]["live_order_change"] is False
+
+
+def test_s8_scope_request_guard_is_positive_only_when_decision_passes():
+    calls = []
+    ns = {
+        "entry_decision": {"status": "PASS"},
+        "_run_sonar_generation_request_sidecar": lambda: (
+            calls.append("REQUEST") or
+            {"status": "PASS", "decision_authority": "REQUEST_ONLY",
+             "creates_generation": False, "creates_ready": False,
+             "creates_paper_signal": False}
+        ),
+    }
+    exec(_s8_scope_main_guard_for("_run_sonar_generation_request_sidecar"), ns)
+    assert calls == ["REQUEST"]
+    assert ns["generation_request"]["status"] == "PASS"
+    assert ns["generation_request"]["creates_ready"] is False
