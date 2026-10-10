@@ -1131,3 +1131,32 @@ FINAL                           = PASS_SOURCE_PACKAGE_ONLY_DEPLOY_BLOCKED
 The 10-file list in that receipt is **not an assertion that 10 files alone form a complete secure executable release**. The package has no separately root-owned immutable code root, service-equivalent interpreter/ENV/ACL attestation, verified trust of code imports, approved root migration/rollback plan, independent positive Sonar request→Phase4 exact generation→READY→PAPER natural acceptance, or reviewed deploy approval. The current root-run Python under `/home/coin_screener_v4_0_0_rc1_1/app` still has a nonroot-writable code-root boundary; S8 root cutover remains blocked. **Never run** `/mnt/spot/ext/tmp/spot_v4_sonar_bridge_s8_cutover_0e964f82.sh`: it is deliberately guarded with exit 88.
 
 The existing #988 PR still contains 55 changed files / conflict and **must not be merged as-is**. Next actual engineering step is PR #988 Session 1: reduce its candidate **Git diff**, not merely its deployment tar, preserving forensic work in Git history, while retaining any approved security code-root dependency required for a trusted runtime. The following session may then perform targeted exact-lineage positive/negative acceptance without market-history re-audit. Any root action requires a reviewed, narrow command proposal and explicit owner execution. No change to LIVE/BE/PAPER producer/BUY authority or fail-closed gates is authorized.
+
+
+## 2026-10-10 — Existing #988 scope-lock: main ancestry and 21-file review candidate
+
+**This is a continuation within existing S8 recovery, not a new phase, producer, engine, scheduler or trading strategy.** Previous user-provided audit (1–10 October), the 6 October Final Qualification cutover review, and the #942 rollback/root-ACL forensics remain historical baseline. No market-history replay was repeated here. This session's new engineering output is a **source-branch diff reduction and local QA**, not a claim of natural READY or restored PAPER conversion.
+
+### Git ancestry and exact allowed scope
+
+The existing #988 Draft HEAD before intervention was `fb5087202b64273302bdb81a81af72f4f14b35ba`, while `main` was `1b589bf4b06f613958e9875bc47627138b9cc4e6`. `merge-base=faf5ab4862f1d071eda1a63d587c81d830f2afe6`; the branch had diverged (`main` 268 unique commits, #988 160). Direct tree comparison showed **236 changes** including deletion of unrelated macro/UI/architecture files. A tested, non-force ancestry merge of exact `main` resolves **one** `CHANGELOG.md` conflict by preserving BOTH the S8 legacy notes and main's complete changelog; it causes **no code conflict**. Main ancestry reduces changes **236 → 55**.
+
+The scoped release candidate then removes **34 new S8R archival forensic-only scripts/tests from the candidate Git tree**, leaving all their commits and receipts accessible at the earlier pinned head `fb5087202b64273302bdb81a81af72f4f14b35ba`. This explicitly does **not** certify those excluded proofs as re-run or present in the eventual PR merge; independent root/ACL, package startup/Provenance, isolation, FSYNC, external Micro Sonar and DAC acceptance remain **unfulfilled** for a production release. No historical evidence was overwritten or force-pushed.
+
+**Proposed 21-file compare-to-main scope**: `CHANGELOG.md`, `RELEASE_MANIFEST.md`; the three existing S8 design/ACL/recovery documents; the two unchanged-by-default opt-in wrappers `scripts/spot_v4_bs_fresh_rotation_refresh_v1.py` and `scripts/spot_v4_canonical_signal_dev_paper_v1.py`; seven retained scripts and exact seven tests in the existing S8 QA sector:
+
+```text
+scripts/spot_v4_s8_code_root_paths_v1.py
+scripts/spot_v4_s8_exact_sha_preflight_readonly_v1.py
+scripts/spot_v4_s8_hotpath_opt_in_v1.py
+scripts/spot_v4_s8_readonly_fast_admission_probe_v1.py
+scripts/spot_v4_s8_root_env_attestation_readonly_v1.py
+scripts/spot_v4_s8_root_source_acl_readonly_v1.py
+scripts/spot_v4_s8_runtime_code_trust_boundary_readonly_v1.py
+```
+
+Each retained QA module's companion is the same name under `tests/test_...`. Import dependency closure for the production opt-in wrapper is retained (`hotpath_opt_in → code_root_paths`). The critical opt-in does not activate in existing runtime unless a reviewed `SPOT_V4_S8_TRUSTED_CODE_ROOT` is supplied; no such runtime change was made. Historical narrow source test **81/81 PASS** on this isolated candidate; this is not a natural actionable exact-lineage admission result. Ten #942 bridge target source blobs **still 10/10 identical to `main`**, not rebuilt or re-deployed. See the previous section's 10-file immutable source tar receipt.
+
+**Release boundary:** Root-run Signal Dev still references untrusted mutable runtime code. The #988 Draft branch remains **UNMERGED**; legacy cutover remains hard blocked exit 88. The retrospective S8R-4X DAC negative proof is preserved in historical Git only; do not interpret trimming out its code as permission to accept a root deployment. Full local regression and documentation/governance checks are separate from production acceptance, with S7 owner-approved successor holdout and causal future PAPER admission still open. GitHub Actions paid workflows are not requested (`[skip ci]`); shell-run source tests and signed/hashed private VPS receipts are the available evidence.
+
+**Final status for this scope-reduction step: `S8_PR988_DRAFT_REVIEW_DIFF_NARROWED_SOURCE_ONLY`; `DEPLOY=NO`; `RELEASE_GATE=BLOCKED`.**

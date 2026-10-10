@@ -1,3 +1,10 @@
+## 2026-10-10 — PR #988 S8 existing bridge Draft scope-lock (no runtime release)
+
+- Reconciled `main` Git ancestry into the existing S8 recovery Draft and preserved its previous S8 CHANGELOG notes. Pruned review diff from 236 out-of-date tree changes to 55 after merge and **21 source/doc/QA files** after archiving S8R extended proof-only tooling in the prior branch Git history.
+- The ten canonical Sonar→Generation→READY→PAPER bridge source targets were already **10/10 identical** in merged #942 and current `main`, and are not newly changed by this PR. The retained production-source edits remain opt-in (trusted code root) and **not deployed**.
+- Kept seven fail-closed S8 QA/helper modules, their seven tests, two opt-in scripts and existing three S8 recovery design/ACL docs, plus CHANGELOG/RELEASE_MANIFEST. Source-scope tests **81/81 PASS**. Other old forensic tests remain accessible at pinned pre-trim commit `fb5087202b64273302bdb81a81af72f4f14b35ba`, but are **not** integrated into the current limited PR tip; any missing independent security proofs block deployment.
+- Existing S7 historical exact-source replay, natural Sonar request→generation→READY→PAPER admission, effective root-owned code/source trust, rollback and owner approval remain **BLOCKED**. No GitHub Actions run requested (`[skip ci]`), no merge to main, no scheduler/PAPER/BE/LIVE/order/Telegram mutation.
+
 ## 2026-10-08 — Spot V4 S8 read-only acceptance and invalid PAPER event cleanup
 
 - S8 cutover remains blocked; prior attempts were rolled back and the old root script deliberately exits before staging.
