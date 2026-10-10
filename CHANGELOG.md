@@ -6945,3 +6945,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Independent live checks: current symlink and ExecStart SHA parity, health FRESH, 9/9 history APIs, 36/36 Chromium using real production GET, RLC/ALT membership correctly historical, observer journal artifacts updated after cutover; no browser write attempts or execution-authority changes.
 - Root-only backup `/root/p8-web-r03-deploy-backup.36uJPNqL` maintained; no rollback required. Full S7 strict source failure remains unwaived; P6/S8, READY/PAPER/BE/LIVE unchanged.
 - Production evidence and monitoring limitations documented in `docs/operations/P8_WEB_R03_PRODUCTION_CUTOVER_VERIFIED_20261010.md`.
+
+### 2026-10-10 — P1 existing Web homepage V4 compact UI S1 (staged QA only)
+
+- Git code commit `ca57baa8a611ff807152a30893aaf4565f7da9c0` revises only existing Live Monitor static assets + targeted old-layout tests: three equal-height panels on desktop, 10+10 visible movers, dual side copy icons and copy-all, no Delta Rank/State UI, compact one-column alert / two-column focused rows.
+- Four viewport browser checks PASS, 38/38 targeted tests PASS; before/after screenshots retained privately on VPS (operator data, not public). No production deploy, Web restart, producer or trading mutation. See `docs/operations/P1_HOME_COMPACT_TRIO_S1_STAGING_ACCEPTANCE_20261010.md`.

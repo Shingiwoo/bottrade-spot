@@ -7335,3 +7335,10 @@ NEW_SCHEDULER                   = NO
 - Focused-position observer thread running; existing root-owned `intelligence_latest.json`, `mi_demand_latest.json`, `live_alert_events.json` mtimes refreshed after cutover at 12:04 CEST. Process RSS sampled 1,281,744 KiB; requires longer observation. Rollback not needed; prior Web release `b6d9700...` and operator backup `/root/p8-web-r03-deploy-backup.36uJPNqL` retained.
 - **R03 Web runtime rollout accepted.** Independent S7 strict source test still unresolved, PR #1063 still Draft/unmerged, no P6/S8/BS/Sonar/READY/PAPER/BE/LIVE mutations. Post-cutover Web read-only/browser acceptance is not full repo test or long-duration SLA.
 - Canonical deployment receipt: `docs/operations/P8_WEB_R03_PRODUCTION_CUTOVER_VERIFIED_20261010.md`.
+
+### 2026-10-10 — P1 UI S1 compact trio source staged, NOT DEPLOYED
+
+- Production R03 code stays `795a8f571ffe66ce267432ee8cd6cab103c1815b`. Separate existing-Web UI source commit `ca57baa8a611ff807152a30893aaf4565f7da9c0` (root index/app CSS/app JS + related tests) is **Git-first, staged only**, NOT a new root Web production release.
+- Reference only visual Preview V4 from user Library. At 1440/1200 desktop, equal-height Live Alert / Focused Positions / Market Movers; 10+10 Movers simultaneously visible without internal scroll; 1H/4H/24H values, sorting, Copy All and copy per coin on both sides. Alert = single Keterangan detail card; Focused = Keterangan|Action with existing modal/Edit/Stop behavior and no WATCH_ONLY invented P/L. No backend mover model, Sonar, BS, READY/PAPER/BE/LIVE change.
+- Browser actual data on staged Web: 1440, 1200, 768, 390 screenshots before/after stored privately on VPS. 10 gainers and 10 losers; clipboard and responsiveness PASS. Static regression: **38/38 PASS** after updating old 6-column fixed-layout assertions. No paid CI.
+- Canonical record: `docs/operations/P1_HOME_COMPACT_TRIO_S1_STAGING_ACCEPTANCE_20261010.md`. Product acceptance pending review and further P4 milestones/manual UX sessions; **do not claim production UI fixed**.
