@@ -1403,3 +1403,40 @@ DEPLOY=NO
 ROOT_ACL_PAPER_BE_LIVE_CHANGE=NO
 VERDICT=REVIEW_REQUIRED_DEPLOY_NO_GO
 ```
+
+
+## 43. 2026-10-11 — Postmerge exact-source release preparation; root operator packet + frozen S7 gate (NO DEPLOY)
+
+**Authority:** Follow approved P6/S8 roadmap and merged PR #988; do not repeat source review, alter strategy/WAIT/CHASE, add scheduler, or touch BE/LIVE. GitHub main `bc7bef47f64a710dc2cb8c73bcea1e856446fc14` is a docs-only child of merged exact feature `be283fa96341a3cee5fc2bfcd6877699e547f0b3` (merge parents `6ddcbed40edcdc3bb77249f5d097839a904dd3f9` and `9368c84ef2bc870a0311a1884734cd24feab4760`). **Release source identity is be283fa**, not the later documentation HEAD.
+
+**G0 PASS — reproducible source:** Nonroot, read-only `git archive` of the merged feature SHA yields **2,591/2,591 exact Git blob IDs**, zero missing/unexpected entries and **0 symlinks**; tree `be8979f24a2b2aaaa066134cd6e9f85b9a1add58`; tar **35,082,240 bytes**, SHA-256 `c60263c0860dc6b9a0de64c13190886afed41b8a127c3d820c25403a66be68e8`. Seven existing Micro/FAST/Sonar Request/Generation/READY/admission and Binance public client callable source origins matched the extracted exact merged Git tree in sanitized **QA-only** imports. This extraction remains UID994-writable and is not a trusted root release.
+
+**Actual operational blocker:** The root path `/opt/bottrade-spot/releases` is **absent**; both existing timers still run and both service entrypoints currently select legacy `/home/coin_screener_v4_0_0_rc1_1/app`. SentinelX `sudo=true` returned `sudo: I'm sorry sentinelx. I'm afraid I can't do that`. A root-controlled release therefore **was not installed**; never describe this session as a deploy. Dedicated `spotv4micro` UID980/GID974 exists but active Micro output has not been transitioned.
+
+**One root operator packet, installation and guarded source-only rollback:** An independent root-fetch, source-only shell packet was assembled at `/mnt/spot/ext/tmp/spot-s8-postmerge-trusted-release-20261011/root_operator_source_install_paste_only.sh`, SHA-256 `4bbb0f6aa445edfd894d07efe5a92878dde174baadd909b3d1b619e9802e95b1`, `bash -n` PASS. **Never sudo-execute this UID994-writable path directly.** From a trusted root terminal, copy it into an ephemeral root-only directory, verify the exact SHA-256 on the *private copy*, and only then execute it. Packet independently clones `git@github.com:Shingiwoo/bottrade-spot.git` using strict SSH host-key checking, proves merged SHA, parents and postmerge ancestor, tree and 2,591 regular blobs, checks archive hash, creates only root-owned temporary `/opt/bottrade-spot/releases/.stage-*`, applies 0755/0644-ish non-writable DAC, generates per-file SHA256 and atomically renames into `/opt/bottrade-spot/releases/be283fa...`. Existing exact release is reverified and never overwritten (idempotent). It does **not** install Python deps, adjust ACL, change systemd, invoke source or enable S8. `S8_SOURCE_ACTION=rollback` reuses the packet but refuses removal when systemd references or a running process CWD points to the release, then quarantines only the inert exact source release. The root packet was **prepared but NOT executed**. Rollback of runtime/ledger remains separately required before an eventual cutover; packet quarantine is not a full runtime rollback.
+
+**G2 interpreter/import trust still BLOCKED:** System `/usr/bin/python3.14` is root-owned, but it cannot import **pandas** or **numpy**. Existing legacy venv imports pandas 2.3.3 / NumPy 2.5.2 / requests 2.34.2, yet resides under mutable legacy runtime and is forbidden as an S8 candidate interpreter. A separately root-owned `<MERGED_SHA>/venv` with audited wheel RECORD hashes, native library/.pth/site hooks and transitive import origins remains unprovisioned. No runtime trust claim.
+
+**Frozen S7 — causal outcomes preserved but strict fixture parity FAIL:** On exact merged `be283fa` source, targeted S7 Entry Quality, S7 Ready Starvation replay, Parent Thesis and Lane Timing controls yielded **40 PASS, 1 FAIL**. The failing `test_s7_ready_starvation_replay_regenerates_exactly` differs *only* in `source_manifest`: SHA256 values for `canonical_bs_plan_ready_v1.py`, `final_qualification_research_v1.py`, `final_target_exit_plan_research_v1.py`, and the frozen PR916 S6 evidence SHA. Model, all 11 `required_outcomes`, no-future-data guard and WAIT/healthy controls still PASS. The three model blobs, replay source, and fixture files are **identical** between premerge main `6ddcbed` and merged feature `be283fa`; thus the manifest drift **predates S8** and was not introduced by PR #988. Do **not** auto-regenerate/overwrite frozen fixtures. Correct disposition is `FROZEN_S7_GATE=NO_GO_UNRECONCILED_MANIFEST_DRIFT` until historical manifest/version authority is proven and formally reconciled. Trading strategy/READY controls must not be relaxed.
+
+**Next mandatory gates:** First the operator executes the verified root **source-only** packet, then independently attest root-owned interpreter/deps and effective PAPER-only/LIVE-block and rollback; separately reconcile the frozen S7 manifest mismatch; then safe UID980 Micro state ACL handoff + rollback and natural minute Micro→FAST continuity; only after ALL these PASS perform controlled S8 PAPER opt-in and CHIP 00:31–00:35 WIB exact-input causal acceptance. MBL/STRK P7 deferred. Binance Spot REST: public market-data `NONE` versus order `TRADE`; no order calls in this session: https://developers.binance.com/en/docs/products/spot/rest-api.
+
+**VPS evidence:** `/mnt/spot/ext/tmp/spot-s8-postmerge-trusted-release-20261011/postmerge_release_gate_preparation_receipt.json` (SHA-256 `113d4e41c7fb3d3f552d6d3ae5f86a9d06ad2ddce45acee7e481d1d31782d58b`), `merged_source_git_blob_manifest.json`, `exact_merged_import_origin_qa.txt`, `s7_frozen_offline_regression.txt`, root operator packet listed above.
+
+```text
+SESSION=SPOT_S8_POSTMERGE_G0_G1_PREP_20261011
+MERGED_SOURCE_SHA=be283fa96341a3cee5fc2bfcd6877699e547f0b3
+POSTMERGE_DOC_SHA_AT_START=bc7bef47f64a710dc2cb8c73bcea1e856446fc14
+SOURCE_BLOB_PARITY=2591_OF_2591_PASS
+QA_IMPORT_SOURCE_ORIGIN=7_OF_7_PASS
+ROOT_PACKET=PREPARED_SHA256_VERIFIED_SYNTAX_PASS
+ROOT_INSTALL_EXECUTED=NO_SENTINELX_SUDO_DENIED
+TRUSTED_RUNTIME_PYTHON=NO
+FROZEN_S7=40_PASS_1_SOURCE_MANIFEST_FAIL_PREEXISTING
+MICRO_UID980_ACL_CUTOVER=NO
+NATURAL_MICRO_FAST=NOT_RUN
+CHIP_NATURAL_PAPER=NOT_RUN
+LIVE_BE_ORDER_MUTATION=NO
+DEPLOY_SHA=NONE
+FINAL_STATUS=G0_PASS_OPERATOR_ROOT_SOURCE_INSTALL_PENDING_G2_AND_S7_NO_GO
+```
