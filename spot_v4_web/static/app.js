@@ -775,7 +775,9 @@ function renderWindowContext(payload) {
     ? durationMinutesText(minutes) + " · " + formatWibDateTime(macro.next_event_at_wib)
     : (eventName && macro.next_event_at_wib
       ? formatWibDateTime(macro.next_event_at_wib)
-      : "Kalender minggu ini selesai / perlu diperbarui"));
+      : (macro.last_event_name && macro.actual_verified
+        ? "Event terakhir: " + String(macro.last_event_name) + " · actual " + String(macro.actual ?? "—")
+        : "Kalender minggu ini selesai / perlu diperbarui")));
   set("windowMacroEventRisk", eventName
     ? humanizeMacroToken(macro.event_risk || "UNAVAILABLE")
     : "Tidak ada event mendatang");
@@ -784,10 +786,31 @@ function renderWindowContext(payload) {
   set("windowMacroReaction", reactionPending ? "reaction: event tidak cocok / belum tersedia" : "reaction " + humanizeMacroToken(macro.reaction_timing || "UNAVAILABLE"));
   set("windowMacroCatalyst", reactionPending ? "BELUM TERKONFIRMASI" : humanizeMacroToken(macro.catalyst_state || "UNAVAILABLE"));
   set("windowMacroConflict", reactionPending ? "transmission belum lengkap" : "transmission " + humanizeMacroToken(macro.transmission_conflict_state || "UNAVAILABLE"));
-  set("windowMacroBtcPath", humanizeMacroToken(macro.btc_path_state || macro.path_status || "UNAVAILABLE"));
-  set("windowMacroAlignment", "alignment " + humanizeMacroToken(macro.macro_alignment || "UNAVAILABLE"));
+  const pathNeedsReview = macro.macro_path_review_required === true
+    || macro.macro_path_review_status === "REVIEW_REQUIRED_NEW_OFFICIAL_ACTUAL"
+    || (
+      // Compatibility with older web/backends during a rolling cutover.
+      !macro.macro_path_review_status && macro.actual_verified === true && !macro.reaction_snapshot_id
+      && (() => {
+        const f = Array.isArray(macro.source_freshness) ? macro.source_freshness : [];
+        const ev = f.find(x => x.source === "MACRO_EVENT_STATE");
+        const rev = f.find(x => x.source === "MACRO_REVISION");
+        return !!ev?.observed_at && !!rev?.observed_at
+          && new Date(ev.observed_at).getTime() > new Date(rev.observed_at).getTime();
+      })()
+    );
+  set("windowMacroBtcPath", pathNeedsReview
+    ? "PERLU REVIEW"
+    : humanizeMacroToken(macro.btc_path_state || macro.path_status || "UNAVAILABLE"));
+  set("windowMacroAlignment", pathNeedsReview
+    ? "R1 lama · menunggu reforecast event terbaru"
+    : "alignment " + humanizeMacroToken(macro.macro_alignment || "UNAVAILABLE"));
   set("windowMacroFreshness", macroFreshnessText(macro));
-  set("windowMacroSource", macroView.sourceDetail);
+  set("windowMacroSource", macroView.hasEventMismatch
+    ? "EVENT/REACTION MISMATCH"
+    : (macro.reaction_source_status === "PENDING_EVENT_REACTION"
+      ? "REACTION PENDING · " + String(macro.reaction_expected_event_id || "latest event")
+      : macroView.sourceDetail));
 
   const macroCell = $("windowMacroState")?.closest(".macro-context-cell");
   if (macroCell) {
