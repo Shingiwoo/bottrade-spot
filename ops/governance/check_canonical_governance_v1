@@ -154,6 +154,29 @@ def validate_pr_contract(changed: list[str], require: bool) -> None:
         if "RELEASE_MANIFEST.md" not in changed:
             fail("RELEASE_MANIFEST_UPDATE_REQUIRED_FOR_CANONICAL_CHANGE")
 
+
+def validate_zero_paid_github_actions() -> None:
+    """Enforce no hosted runner allocation by repository workflow files."""
+    folder = Path(".github/workflows")
+    workflows = sorted(list(folder.glob("*.yml")) + list(folder.glob("*.yaml")))
+    if not workflows:
+        fail("ZERO_PAID_ACTIONS_WORKFLOW_INVENTORY_MISSING")
+    for workflow in workflows:
+        content = workflow.read_text(encoding="utf-8")
+        if "\non:\n  workflow_dispatch:\n" not in "\n" + content:
+            fail("ZERO_PAID_ACTIONS_AUTOMATIC_TRIGGER_FORBIDDEN:" + str(workflow))
+        triggers = content.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
+        event_names = re.findall(r"(?m)^  ([A-Za-z_]+):", triggers)
+        if event_names != ["workflow_dispatch"]:
+            fail("ZERO_PAID_ACTIONS_EVENT_NOT_PARKED:" + str(workflow))
+        if "\njobs:\n" not in content:
+            fail("ZERO_PAID_ACTIONS_JOBS_MISSING:" + str(workflow))
+        jobs = content.split("\njobs:\n", 1)[1]
+        declared = re.findall(r"(?m)^  ([A-Za-z0-9_-]+):\s*$", jobs)
+        skipped = re.findall(r"(?m)^  ([A-Za-z0-9_-]+):\n    if: \$\{\{\s*false\s*\}\}", jobs)
+        if not declared or declared != skipped:
+            fail("ZERO_PAID_ACTIONS_UNGUARDED_JOB:" + str(workflow))
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default=None)
@@ -166,6 +189,7 @@ def main() -> int:
     data = json.loads(REGISTRY.read_text(encoding="utf-8"))
     validate_registry(data)
     validate_docs()
+    validate_zero_paid_github_actions()
 
     changed = changed_files(args.base,args.head) if args.base else []
     validate_pr_contract(changed,args.require_pr_body)
@@ -181,6 +205,7 @@ def main() -> int:
     print("CRYPTO_ONLY_GATE_PRESENT=PASS")
     print("NO_UNDECLARED_CROSS_SECTOR_CHANGE=PASS")
     print("CANONICAL_DOC_UPDATE_REQUIRED=PASS")
+    print("ZERO_PAID_GITHUB_ACTIONS=PASS")
     print("CANONICAL_GOVERNANCE=PASS")
     return 0
 

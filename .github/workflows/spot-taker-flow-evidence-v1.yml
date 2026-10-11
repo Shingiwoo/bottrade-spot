@@ -1,30 +1,16 @@
 name: Spot Taker Flow Evidence V1
 
+# Hosted Actions are permanently parked by repository zero-paid-CI policy.
+# Local VPS checks are mandatory; any manual dispatch skips all jobs (0 runner minutes).
 on:
-  pull_request:
-    paths:
-      - "screener_v33/spot_v4/binance_spot_taker_flow_evidence_v1.py"
-      - "scripts/spot_v4_sop_analysis_data_packet_v2.py"
-      - "screener_v33/spot_v4/causal_feature_snapshot_v1.py"
-      - "scripts/spot_v4_causal_feature_snapshot_v1.py"
-      - "screener_v33/spot_v4/taker_flow_forward_evaluator_v1.py"
-      - "scripts/spot_v4_taker_flow_forward_evaluator_v1.py"
-      - "scripts/spot_v4_taker_flow_forward_cycle_v1.py"
-      - "ops/systemd/spot-v4-taker-flow-forward-cycle-v1.service"
-      - "ops/systemd/spot-v4-taker-flow-forward-cycle-v1.timer"
-      - "tests/test_spot_v4_binance_spot_taker_flow_evidence_v1.py"
-      - "tests/test_spot_v4_causal_feature_snapshot_v1.py"
-      - "tests/test_spot_v4_causal_feature_snapshot_collector_v1.py"
-      - "tests/test_spot_v4_taker_flow_forward_evaluator_v1.py"
-      - "tests/test_spot_v4_taker_flow_forward_cycle_v1.py"
-      - "tests/test_spot_v4_sop_analysis_data_packet_v2.py"
-      - ".github/workflows/spot-taker-flow-evidence-v1.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   targeted:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

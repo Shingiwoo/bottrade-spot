@@ -1,14 +1,16 @@
 name: Documentation Sync
 
+# Hosted Actions are permanently parked by repository zero-paid-CI policy.
+# Local VPS checks are mandatory; any manual dispatch skips all jobs (0 runner minutes).
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   documentation-sync:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

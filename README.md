@@ -1,5 +1,9 @@
 # BOTTRADE-SPOT
 
+## ⛔ NO PAID GITHUB ACTIONS — LOCAL VPS CI ONLY
+
+**BERLAKU UNTUK SEMUA CHAT, PR, DAN SESI:** jangan meminta GitHub Actions berbayar, GitHub plan upgrade, spending-limit increase, pembaruan pembayaran, hosted runner, atau infrastruktur CI berbayar. Semua enam workflow GitHub diparkir (tanpa auto trigger; job manual juga `if: ${{ false }}`). GitHub dipakai untuk Git/PR; **pytest + governance + documentation-sync wajib dijalankan lokal di VPS menggunakan exact source SHA**. Catat receipt; jangan mengklaim hosted CI hijau. Periksa aturan branch dan seluruh trading safety gate sebelum merge/deploy. Aturan lengkap: [Canonical Change Control](docs/canonical/CHANGE_CONTROL.md#2026-10-11--zero-paid-github-ci-policy-canonical-repository-wide).
+
 # 🚨🚨🚨 GLOBAL WARNING — STOP DEVELOPMENT ABADI / NO SCOPE CREEP 🚨🚨🚨
 
 > [!CAUTION]

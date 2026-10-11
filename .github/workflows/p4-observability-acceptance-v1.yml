@@ -1,19 +1,16 @@
 name: P4 Observability Acceptance V1
 
+# Hosted Actions are permanently parked by repository zero-paid-CI policy.
+# Local VPS checks are mandatory; any manual dispatch skips all jobs (0 runner minutes).
 on:
-  pull_request:
-    paths:
-      - 'research/spot_v4_p4_funnel_observability_v1.py'
-      - 'research/spot_v4_p4_acceptance_evaluator_v1.py'
-      - 'tests/test_spot_v4_p4_funnel_observability_v1.py'
-      - 'tests/test_spot_v4_p4_acceptance_evaluator_v1.py'
-      - '.github/workflows/p4-observability-acceptance-v1.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   targeted:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

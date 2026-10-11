@@ -1,12 +1,8 @@
 name: Signal Planes V1
 
+# Hosted Actions are permanently parked by repository zero-paid-CI policy.
+# Local VPS checks are mandatory; any manual dispatch skips all jobs (0 runner minutes).
 on:
-  pull_request:
-    paths:
-      - "scripts/spot_v4_research_signal_feed_v1.py"
-      - "tests/test_spot_v4_research_signal_feed_v1.py"
-      - "docs/SPOT_V4_SIGNAL_PLANES_V1.md"
-      - ".github/workflows/signal-planes-v1.yml"
   workflow_dispatch:
 
 permissions:
@@ -14,6 +10,7 @@ permissions:
 
 jobs:
   research-signal-contract:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

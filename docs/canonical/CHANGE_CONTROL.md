@@ -3,6 +3,19 @@
 Status: **CANONICAL_ACTIVE**
 Version: **1.0.0**
 
+## 2026-10-11 — ZERO-PAID GitHub CI policy (canonical, repository-wide)
+
+**OWNER DIRECTIVE — NO NEW PAID GITHUB ACTIONS COST.** Applies to every branch, PR, Chat A/B/C, AI agent, release, and deployment review. Do **not** request GitHub Pro/Team upgrades, spending-limit increases, billing/payment fixes, extra hosted runner minutes, or paid/self-hosted runner infrastructure as a prerequisite to finishing BOTTRADE-SPOT.
+
+- **GitHub is the version-control/provenance authority, NOT the CI execution host.** Run pytest, canonical governance and documentation sync with existing Python tooling on the connected VPS or a local isolated checkout, using exact Git source/SHA. Do not install new paid services or create new schedules/runners.
+- **Six original GitHub workflows are parked:** no automatic PR/push/schedule triggers; only `workflow_dispatch` with every job guarded by `if: ${{ false }}`. Do not manually dispatch them. They remain as references but allocate **no GitHub-hosted runner minutes** while this contract holds.
+- **For a PR:** collect the exact base/head SHA and changed-file scope, reproduce tests with genuine pytest, run `python ops/governance/check_canonical_governance_v1 --base <BASE_SHA> --head <HEAD_SHA> --require-pr-body` (set PR_BODY from the actual PR), and `python scripts/check_documentation_sync_v1.py --base <BASE_SHA> --head <HEAD_SHA>`; record commands, times, counts, failures, and VPS receipt SHA/path. Also run impacted integration/S7/PAPER/LIVE safety tests as appropriate.
+- **Merge rule:** validate GitHub branch protection/rules and any truly required status checks. If none is required, a verified local QA receipt and repo governance permit ordinary fast-forward/merge without hosted Actions; do not claim hosted CI GREEN or bypass mandatory checks. If a truly mandatory hosted check blocks, report the precise rule; pursue a zero-cost authorized repository setting/workflow policy change rather than requesting payment, faking status, or force-pushing.
+- **Scope separation:** Git source merge is NOT production deployment. Exact trusted source, security gates, S7/frozen controls, PAPER-only/LIVE hard-block, rollback and natural acceptance remain mandatory before trading cutover.
+- The existing canonical governance command now rejects any added/re-enabled workflow with an automatic trigger or unguarded job. Any future proposal to enable hosted jobs requires a new explicit owner policy amendment; spending must NOT be assumed.
+
+**Status:** effective from this commit in `main`; no billing action, no hosted CI execution, no trading runtime mutation. Preserve historical GitHub Actions failure evidence exactly as recorded.
+
 ## Final architecture freeze (2026-10-09) — mandatory scope gate
 
 [FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md](FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md)
