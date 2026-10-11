@@ -210,3 +210,15 @@ still need their applicable exact SHA/S7/S8 safety gate for
 producer/writer cutover. The operator statement is not
 a waiver of root owner proof for SHARED production state.
 Full note in P0.12C external Futures provenance report.
+
+
+## Natural T0/T1 source-only 14 Pattern/L3 (2026-10-12 WIB)
+
+Existing four T0 Opportunity IDs to public Spot closed T1
+2026-10-11 17:55:28 UTC. Four Native HTF source packets PASS,
+14 pattern labels x 3 HTFs x 2 snapshots x 4 symbols = 336
+pattern status evaluations. Original Stage archive unavailable,
+L3 existing Stage Fact Adapter returns no new verified events,
+Stage replay UNAVAILABLE; zero historical transitions attested.
+No production cutover. Full evidence and frozen SHA:
+docs/operations/SPOT_V4_L3_14_PATTERN_NATURAL_T0_T1_OBSERVATION_20261011.md.

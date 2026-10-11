@@ -1,3 +1,9 @@
+## 2026-10-12 WIB — Existing 14 Pattern + L3 source-only natural T0/T1 validated
+
+- Four existing Unified Opportunity T0 episode IDs (STRK/MBL/CHIP/LUMIA) replayed on real public Binance Spot CLOSED 1H/4H/1D candles at original T0 and later T1. Twenty 5M/15M/1H/4H/1D fetched series have no timestamp gaps; 4/4 HTF packets PASS and 336 separate pattern status checks are emitted, not 336 confirmed patterns.
+- Existing L3 Stage Fact Adapter on T0 and T1 returned NO_NEW_VERIFIED_STAGE_EVENT for each symbol. No original prior Stage archive or full owner join means historical Stage transitions remain ZERO attested. Retrospective price moves are not trade PnL or actionable forecast.
+- 620 selected related SMC/L3/S7/P0.12B regression PASS; frozen SHA-pinned public-market receipt and method/limits documented in operations; no Futures restart, new engine/scheduler/writer, historical fabrication, READY/PAPER/BE/LIVE or production runtime mutation.
+
 ## 2026-10-12 — Respect operator-reported BOTTRADEFUTURE pause and refocus Spot
 
 - Operator states Futures intentionally disabled and should remain untouched. This is an operator report, not verified root cron shutdown or a trading-gate waiver.
