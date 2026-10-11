@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import re
 from typing import Any, Mapping
-from urllib.parse import urlencode
 
 # Binance officially documents data-api.binance.vision as PUBLIC MARKET DATA ONLY.
 # Do not substitute api.binance.com/api*.binance.com or an unrestricted proxy.
@@ -93,6 +92,15 @@ def fetch_public_json(packet: Mapping[str, Any], *, session: Any) -> Any:
         raise MarketOnlyRejected("authenticated transport prohibited")
     if getattr(session, "proxies", None):
         raise MarketOnlyRejected("proxy-capable transport prohibited")
+    if getattr(session, "cert", None) is not None:
+        raise MarketOnlyRejected("client certificates prohibited")
+    if getattr(session, "cookies", None):
+        raise MarketOnlyRejected("cookies prohibited")
+    transport_headers = getattr(session, "headers", {})
+    if (not isinstance(transport_headers, Mapping) or
+            any(str(k).lower() not in ("user-agent", "accept", "accept-encoding", "connection")
+                for k in transport_headers)):
+        raise MarketOnlyRejected("unexpected transport headers")
     # No request headers are accepted from the caller. No signed endpoint.
     response = session.get(
         MARKET_DATA_ORIGIN + path,
