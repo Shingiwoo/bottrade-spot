@@ -116,7 +116,7 @@ def test_c1_fresh_rotation_is_independently_valid_multi_source():
 
 
 def test_c1_mixed_source_keeps_frozen_fast_priority():
-    row = _replay(["PURE_BS", "FAST_STRENGTH"], ["FAST_MOMENTUM", "MEDIUM_PULLBACK"])
+    row = _replay(["PURE_BS", "FAST_STRENGTH"], ["FAST_MOMENTUM", "MEDIUM_MOMENTUM"])
     assert row["lane_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
     assert row["candidate_lane"] == "FAST"
     assert row["primary_cell"] == "FAST_MOMENTUM"
@@ -160,3 +160,12 @@ def test_c1_fresh_generation_does_not_inherit_prior_medium_thesis():
     assert frozen["causal_identity_verified"] is False
     assert frozen["evidence_status"] == "WAIT_INTEGRITY"
     assert "FROZEN_IDENTITY_BINDING_MISMATCH" in frozen["reason_codes"]
+
+
+def test_c1_conflicting_family_wait_preserved_for_multi_source():
+    row = _replay(["PURE_BS", "FAST_STRENGTH"], ["FAST_MOMENTUM", "MEDIUM_PULLBACK"])
+    assert row["lane_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
+    assert row["candidate_lane"] is None
+    assert row["lane"] is None
+    assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
+    assert "INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES" in row["reason_codes"]
