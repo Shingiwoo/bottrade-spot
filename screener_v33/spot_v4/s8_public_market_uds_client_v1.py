@@ -51,10 +51,10 @@ def get_public_market_json(path: str, params: Mapping[str, Any] | None,
     if not uid_text.isdecimal() or int(uid_text) == 0:
         raise MarketOnlyRejected("dedicated nonroot broker UID not configured")
     uid = int(uid_text)
-    socket_path = trusted_socket_path(env.get(SOCKET_ENV, ""))
     permitted_path, permitted_params = public_request_path({
         "method": "GET", "path": path, "params": {} if params is None else dict(params),
     })
+    socket_path = trusted_socket_path(env.get(SOCKET_ENV, ""))
     payload = json.dumps(
         {"method": "GET", "path": permitted_path, "params": permitted_params},
         separators=(",", ":"), ensure_ascii=True,
