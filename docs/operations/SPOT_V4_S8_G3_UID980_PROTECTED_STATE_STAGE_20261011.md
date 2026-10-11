@@ -79,3 +79,30 @@ G3_BLOCKED=UID980_DIR_WRITE_DENIED
 **Next hard gate: read-only root credential/access triage first.** Use an operator privileged terminal to inspect `id`, `runuser` return codes for `/usr/bin/id`, `/usr/bin/test -x`, `/usr/bin/test -w` on the exact quarantined directory, `namei -om`, and `getfacl -cp`. Never print the Micro JSON contents or inherit exchange/API credentials. Only after these results can the root-only script be corrected safely and re-tested in disposable protected staging. Do **not** rerun `G3_ACTION=stage` unchanged and do **not** cut over S8.
 
 **Status:** `G3_STAGE_FAIL_CLOSED_QUARANTINED_CREDENTIAL_ACCESS_DIAGNOSTIC_PENDING_S8_NO_GO`.
+
+## Focused G3 probe repair (source branch, no root re-execution yet)
+
+The failed transient directory's preserved ACL explicitly grants effective UID980 `rwx`, despite the first `runuser ... /usr/bin/test -w` result. This does **not** establish whether the UID980 process could actually create files at failure time; there is no privileged process trace for that attempt.
+
+The revised *same* staging script now **requires actual filesystem operations**, not a `test -w` proxy:
+- `runuser -u spotv4micro -- touch <private-staging-directory>/.g3_uid980_permission_probe_<PID>` **must succeed**, followed by UID980 `rm` of that probe;
+- UID980 `touch` of the root-owned staged `state.json` **must succeed** (mtime only, preserves bytes);
+- UID994 `touch` of a new probe file **must fail**, and UID994 `touch` of the staged root-owned `state.json` **must fail**.
+- On UID980 failure, print the exact staging ACL (no JSON contents), quarantine staging and stop. UID994 success still rejects promotion. No use of `chmod 777`, blanket ACL widening, root writer fallback or skipped verification.
+
+**Patch principle:** a positive proof of actual UID980 create/unlink + root-owned file-write permission is **stronger** than the previous `access(2)` check. It avoids approving inaccessible state and does not ignore a real failure. It is not a claim that the root write probe already passed.
+
+**Revised V2 packet staged in VPS:** `/mnt/spot/ext/tmp/spot-s8-postmerge-trusted-release-20261011/spot_v4_s8_g3_uid980_protected_state_stage_v1.sh`
+
+Revised **SHA256**: `0e2c097193767dbdb8dcf442ab8ba3690639874e5ee06babd6a801cc98d1da99`.
+
+Revalidation using SentinelX UID994:
+- `bash -n` **PASS**.
+- `G3_ACTION=preflight` **PASS**, protected target absent.
+- Negative `stage` and `rollback` from UID994 both rejected with exit 40 `G3_BLOCKED=ROOT_REQUIRED`.
+- Git staged source and VPS source bytes must be independently compared again before any operator action.
+- Revised root staging action **NOT RUN**; success/rollback not claimed.
+
+Old packet SHA256 `1a48e409ed89cef2a97aa8b425bbf102104449eef584725a797254a1988421a6` is **superseded; do not rerun it**. The failed quarantined directory is preserved for forensic inspection. Neither the directory nor live Micro source should be deleted or altered.
+
+**Status:** `G3_OLD_STAGE_FAIL_CLOSED_V2_ACTUAL_WRITE_PROBE_QA_PASS_ROOT_RETEST_PENDING_S8_NO_GO`.
