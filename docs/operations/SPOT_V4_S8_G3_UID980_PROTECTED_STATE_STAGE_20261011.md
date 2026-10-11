@@ -56,3 +56,26 @@ Use the exact V2-style SHA-pinned private copy pattern. Set `G3_ACTION=stage` **
 **State before operator root staging:** `G3_READONLY_PREFLIGHT_PASS_ROOT_STAGE_PENDING_S8_NO_GO`.
 
 No unrelated architecture, new service or shadow collector was added.
+
+## Root stage attempt — UID980 access assertion failed (2026-10-11 UTC)
+
+Operator executed original SHA-pinned stage script (`1a48e409ed89cef2a97aa8b425bbf102104449eef584725a797254a1988421a6`). Result:
+
+```text
+G3_BLOCKED=UID980_DIR_WRITE_DENIED
+```
+
+**Independent VPS evidence (SentinelX UID994, read-only):**
+
+- `/opt/bottrade-spot/state` was created root:root, mode 0755, no named ACL.
+- The failed transient directory was **quarantined**, not promoted, to `/opt/bottrade-spot/state/.micro-failed-20261011T002907Z-1494623`.
+- The normal target `/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1` **does not exist**.
+- Quarantined directory ACL: owner root; mode `0770`; named `user:spotv4micro:rwx`, ACL mask `rwx`, default UID980 `rwx`, other `---`. UID994 cannot read the quarantined directory, consistent with intended DAC denial.
+- Root ancestry `/`, `/opt`, `/opt/bottrade-spot`, and `/opt/bottrade-spot/state` is root-owned, mode 0755. Filesystem `ext4 rw`; `runuser` and `/usr/bin/test` are root-owned executable commands and `spotv4micro` exists as UID980/GID974.
+- Both systemd units still reference legacy Python; **no cutover**. The source Micro state has not been altered by this staging action, per script scope.
+
+**Diagnostic conclusion:** the printed error is the result of `runuser -u spotv4micro -- /usr/bin/test -w "$tmp"` returning nonzero. From the preserved ACL, absence of directory write permission is **not independently demonstrated**. Possible remaining causes include runtime `runuser` credential/sandbox behavior or an access decision at the time of verification. No speculative ACL widening or bypass is authorized.
+
+**Next hard gate: read-only root credential/access triage first.** Use an operator privileged terminal to inspect `id`, `runuser` return codes for `/usr/bin/id`, `/usr/bin/test -x`, `/usr/bin/test -w` on the exact quarantined directory, `namei -om`, and `getfacl -cp`. Never print the Micro JSON contents or inherit exchange/API credentials. Only after these results can the root-only script be corrected safely and re-tested in disposable protected staging. Do **not** rerun `G3_ACTION=stage` unchanged and do **not** cut over S8.
+
+**Status:** `G3_STAGE_FAIL_CLOSED_QUARANTINED_CREDENTIAL_ACCESS_DIAGNOSTIC_PENDING_S8_NO_GO`.
