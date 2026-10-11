@@ -65,3 +65,13 @@ Security: MUST run only after copying Git-exact reviewed bytes to a root-owned m
 - Run actual Python pytest, canonical governance with PR body, and documentation sync locally on Git exact SHA; no paid GitHub Actions.
 
 **P0.6 decision: WRITER_OWNER_COVERAGE=INCOMPLETE, PRODUCTION_FREEZE=NO, REAL_SNAPSHOT=NO, RESTORE=NOT_ATTESTED, QUARANTINE=NO, S8_CUTOVER=NO_GO.**
+
+## Postmerge QA / root operator handoff — 2026-10-11
+
+- PR [#1103](https://github.com/Shingiwoo/bottrade-spot/pull/1103) merged at application source commit `da1d4a655259beb7ce7ee16de759466c3a602858`; exact tree `1994938cd480dd67cd78768f8356c50c4ee31e3b`, from verified Git base `abab842c927267749e030a66ceaa40530f434453`.
+- Exact PR branch selected regression: **554 passed, 1 deselected** (`test_internal_scanner_blob_is_pinned` known pre-existing stale hash pin, not fixed by P0.6). Tests include P0.1–P0.6 and associated Sonar/S8 boundary suites. The initial isolated P0.6 cgroup-v2 fixture exposed a colon-parser bug; fixed and independently retested **15/15 PASS** before merge.
+- Exact merged SHA retest: **96/96** directly affected P0.1–P0.6 plus Sonar tests PASS. Git diff check PASS, canonical governance with genuine PR body PASS, documentation sync PASS, ZERO_PAID_ACTIONS PASS. No hosted CI invoked.
+- Root-only scanner staged as **exact Git bytes** at `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p06_cron_cgroup_root_readonly_operator_20261011.py`. SHA256 `74c103aa9a5eb148d5e4ac5b6d0440646e96f897200b12a800d3b0d67443a6d1`; byte parity against merged checkout PASS. Nonroot execution deliberately exits **40**; actual root-private execution **not performed**. Root operator must verify SHA after copying from untrusted staging to `/root` before running it. Expected root exit 4, even when no cron references exist.
+- This is NOT a root freeze controller, backup tool or quarantine. Full job mapping remains incomplete until privileged and other orchestrator sources are attested. No existing Sonar `.tmp`, active state, ledger or dedup has been moved or deleted.
+
+FINAL_STATUS=P06_GIT_MERGED__QA_554_PASS_1_BASELINE_DESELECTED__MERGE_96_PASS__ROOT_CRON_CGROUP_AUDIT_PENDING__WRITER_FREEZE_NO__QUARANTINE_NO__S8_PAPER_NO_GO
