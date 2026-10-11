@@ -278,3 +278,73 @@ DEPLOYMENT=NO
 READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
 FINAL_STATUS=DONE_RESEARCH_ONLY_CAUSAL_CHECKPOINT__DEFECT_NOT_PROVEN
 ```
+
+
+---
+
+## Chat C Session 4 — C1 Lane-Native Completion, Phase-6 decision provenance repair (2026-10-11)
+
+### Goal lock and policy boundary
+
+- **Source baseline:** Git main `8da16117b4f2e185f7844cd96b281389e01a6ed6` at session start; continued branch `chat-c/lane-strategy-audit-20261011` / PR #1069 from previous checkpoint `93f9e7250271250160b690b625922b44ad122eef`. No attempt to deploy or reconcile Chat B's canonical READY runtime.
+- **C1 scope:** prove healthy MEDIUM/SWING parent remains persistent while child execution 15M/5M waits; directly compare existing Phase-6 / S6 acceptance against V2; repair a demonstrable narrow defect in immutable causal evidence capture. No trading threshold relaxation, new component/scheduler, Lane/Strategy/Profile promotion, runtime writes, READY/PAPER/BE/LIVE change.
+- **Canonical design versus current authority:** `LANE_CAPTURE_OBJECTIVES_V2.md` defines MEDIUM 4H/1H thesis + 15M entry and SWING D1/4H thesis + 1H primary confirmation with optional 15M precision for future calibration. The **current** S6 contract requires 15M accepted for **both** lanes; Phase-6 consumes `ADAPTIVE_15M_5M_EXECUTION_READINESS_V1` before S5 can activate. The source contract mismatch for SWING is **verified**, but the V2 document is documentation-only and does not authorize a direct canonical timing change without causal holdout.
+
+### Proven missing-evidence defect and minimal source fix
+
+Earlier exact `BARUSDT UO-405b4443e949b3e1883d/UG-44a6a45c3548e7a0ec7c` stopped at Phase-6 `WAIT_EXECUTION_READINESS` (2026-10-07 09:55:46 UTC). Source examination shows `classify_qualification_changes` originally emitted only status, opportunity/generation, qualification ID, symbol, timestamp, authority: **no consumed market_context_id, lane, entry_policy_id, reason_codes or subgate values**, despite these already existing in the Phase-6 decision `contexts`. Once the live `latest.json` rotated, full as-of gate replays were not possible from the journal. This is a **confirmed audit/provenance defect**, not proof BAR should have been READY.
+
+**Fixed on PR #1069:** `screener_v33/spot_v4/final_qualification_research_v1.py` now emits additional **bounded exact-as-of** fields on existing lifecycle journal events:
+
+```text
+market_context_id
+entry_policy_id
+lane
+reason_codes
+execution_readiness_gate = allowlisted, existing causal gate fields only
+```
+
+The allowlist includes existing 1H/15M/5M authority frames, 15M/5M HH/HL/LH/LL, bar direction, EMA13/hold evidence, `policy/state/gate_pass/mode/causal_boundary_verified`, 5M micro reclaim and resistance-breakout acceptance. Unknown fields (including potential future outcomes) are dropped. Missing gate remains `null`. No new market fetch, hindsight labeling, downstream decision input, WAIT transition rule, `_signature`, generation identity or readiness output is modified. Existing Phase-6 schema version 1.11.0 remains unchanged; this is additive journal detail.
+
+**Source commits:** `d5071802ff821e1b7bd885a694ac64bd0ad44acc` Phase-6 event provenance; `472c8f4fcc27f17677552966ced47102fe0196b5` six regression cases, `4812d7a08ea2684ec08a35bef85bb4f4391a8035` two S5 parent persistence controls, `57298730b86121f28d6964a4dfc6c03ebb8761d3` three S6 lane-native V2 counterfactual controls.
+
+### Positive / negative evidence replay, source-only
+
+Executed **the exact C1 Git-branch Phase-6 source in a temporary Python module namespace on SentinelX** with existing installed S5/S6/Phase-7/canonical test dependencies (no runtime file changed, no package install, no external order). Test results:
+
+| Target | Positive/negative requirement | Result |
+|---|---|---|
+| Phase-6 journal | MEDIUM exact identity WAIT subgate preserved; synthetic SWING qualified event remains qualified; FAST status unchanged; missing/noncausal values remain missing; state transition emitted once; no noise event | **6/6 PASS** |
+| Parent S5 | Existing SWING child failure/fresh generation/stale protection and two new cases: healthy MEDIUM 4H thesis survives repeated 15M child WAIT and eventually becomes ACTIVE on exact fresh qualification; healthy SWING WAIT stays ineligible and confirmed 4H invalidation becomes INVALID | **14/14 PASS** |
+| Entry Timing S6 | Existing FAST control, MEDIUM accepted/5M optional, SWING 1H + 15M accepted, invalidation/antichase, precise identity; **new counterfactual:** SWING 1H supportive + 15M not yet accepted remains `WAIT_15M_ACCEPTANCE`; 1H supportive + 15M LL remains `WAIT_15M_RESET`; MEDIUM 15M-primary missing stays WAIT | **20/20 PASS** |
+| Canonical MEDIUM/SWING admission | Existing exact parent+timing positive to Phase-7 then immutable READY; stale child, degraded parent, failed generation, explicit WAIT negative | **14/14 PASS** |
+| Natural Phase-6 WAIT output after source-only transformation | `AUDIOUSDT` sampled existing runtime decision `WAIT_15M_STRUCTURE_RESET`; with no filesystem mutation, new event serialization preserves exact recorded `market_context_id=MC-b447745935b246b09d53`, gate state, reason and immutable original input | **PASS** |
+
+**Total targeted: 54/54 PASS, zero failures.** This is an isolated stdlib function harness (system Python does not import `pytest`/`pandas`/`numpy`); it is **not** a claim of full pytest suite/CI run or production end-to-end natural READY.
+
+### C1 observed behavior and remaining V2 mismatch
+
+- **MEDIUM:** Healthy 4H/1H thesis survives WAIT child across cycles, with same `thesis_id`, frozen thesis invalidation and no `canonical_parent_eligible` while current generation is unqualified. On later exact current child qualification the parent can become ACTIVE; canonical S7/S8 ready remains gated by all normal prerequisites. **No lost-thesis lifecycle defect reproduced.**
+- **SWING:** Healthy D1/4H parent can persist while 15M entry WAIT; confirmed causal HTF close failure invalidates it. Existing 5M opposition does not kill parent; stale generation cannot re-enter. **No parent safety defect reproduced.**
+- **S6 authority alignment to V2 remains incomplete:** S6 `_classify` rejects SWING 1H-supportive but 15M-not-accepted with `WAIT_15M_ACCEPTANCE` even when there is no 15M LL reset. This is a **confirmed semantic mismatch with future V2 optional precision**, but is an **explicit current authority policy**. An unconditional change would alter canonical Phase-7/Phase-8 qualification, and there is **no validated fresh causal holdout yet** for false-entry, adverse movement, anti-chase and structural invalidation. Therefore no BUY/READY-policy mutation or priority inversion in this session.
+- **Phase-6 execution gate is still a mandatory upstream dependency for both lanes** and must be part of the follow-up causal comparison; changing S6 alone would not resolve Phase-6 WAIT. This is a key functional wiring relationship confirmed from source.
+- Strategy remains `null` in canonical READY; 11 research-reviewable cells and 3 intentionally fail-closed reversal cells untouched. No automatic promotion.
+
+### Review gate / next single action
+
+**Next action C1 continuation:** on a **pre-registered independent point-in-time cohort of SWING D1/4H healthy, 1H supportive generations**, compare CURRENT Phase-6+S6 (`15M required`) versus proposed SWING **1H-primary / 15M optional precision** (while 15M LL reset, opposing 5M structure, anti-chase, liquidity, structural SL, RR, market regime and exact IDs remain blocking). Measure exposure, false entries, TP1-first/STOP-first, MAE/MFE, eligible denominator and fee/slippage on genuine held-out data. Only then propose one lane-specific policy mutation in existing owner under CHANGE_CONTROL. Do **not** flip static FAST arbitration or promote Strategy Matrix here.
+
+```text
+C1_SOURCE_PROVENANCE_REPAIR=PASS_SOURCE_TESTED
+C1_PARENT_THESIS_PERSISTENCE=PASS_POSITIVE_NEGATIVE_FIXTURES
+C1_LANE_NATIVE_TIMING_COMPARISON=PASS_POLICY_GAP_DEMONSTRATED
+C1_CANONICAL_POLICY_PROMOTION=NO_HOLDOUT_PENDING
+C1_FORWARD_NATURAL_READY_ACCEPTANCE=PENDING
+SOURCE_CHANGE=PHASE6_EVENT_OBSERVABILITY_ONLY
+TARGETED_TESTS=54/54_PASS
+GIT_BRANCH=chat-c/lane-strategy-audit-20261011
+GIT_PR=1069
+CANONICAL_SOURCE_RUNTIME_PARITY=NOT_ASSERTED
+VPS_RUNTIME_DEPLOYMENT=NO
+BE_PAPER_READY_LIVE_MUTATION=NO
+```
