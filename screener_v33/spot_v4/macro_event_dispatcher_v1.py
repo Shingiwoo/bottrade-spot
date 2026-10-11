@@ -152,6 +152,21 @@ def m9d_canary_verified(state_root: Path | str) -> bool:
     return bool(marker and marker.get("broad_auto_publish_unlocked") is True)
 
 
+def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
+    event_id = str(event.get("event_id") or "")
+    source = str(event.get("source_schedule") or "")
+    host = (urlparse(source).hostname or "").lower()
+    if event_id == "DOL-INITIAL-CLAIMS-2026-10-08":
+        return host in {"dol.gov", "www.dol.gov"}
+    if event_id == "UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09":
+        return host in {"sca.isr.umich.edu", "www.sca.isr.umich.edu"}
+    if event_id.startswith("BEA-TRADE-") and str(event.get("event_name") or "").startswith("U.S. International Trade in Goods and Services"):
+        return host == "bea.gov" or host.endswith(".bea.gov")
+    if event_id.startswith("FED-FOMC-MINUTES-"):
+        return (host == "www.federalreserve.gov" or host.endswith(".federalreserve.gov")) and _fed_minutes_url(str(event.get("event_name") or "")) is not None
+    return False
+
+
 def schedule_m2_event_jobs(
     *,
     state_root: Path | str,
@@ -169,7 +184,13 @@ def schedule_m2_event_jobs(
         approved = validate_overlay(calendar_overlay, baseline=data, revision=active_revision)
     created = 0
     job_ids: list[str] = []
+    skipped_unsupported: list[str] = []
     for event in _event_map(data, approved).values():
+        # Calendar coverage is distinct from M2 source-adapter readiness.
+        # Never schedule unsupported CPI/PPI/retail events into dead-letter loops.
+        if not _approved_m2_adapter(event):
+            skipped_unsupported.append(str(event.get("event_id") or "UNKNOWN"))
+            continue
         due_at = _parse_ts(event["scheduled_at_utc"])
         job = build_due_job(
             job_type=JOB_TYPE,
@@ -191,6 +212,10 @@ def schedule_m2_event_jobs(
         "week_id": data["week_id"],
         "jobs_created": created,
         "job_ids": job_ids,
+        "unsupported_event_ids": skipped_unsupported,
+        "source_adapter_coverage": (
+            "PARTIAL_UNSUPPORTED_EVENTS" if skipped_unsupported else "SUPPORTED"
+        ),
         **_authority(),
     }
 
@@ -626,12 +651,25 @@ def automation_event_tick(
         }
 
     revision = _active_revision(Path(state_root))
+    # W41 revision and overlay are historical when W42 activates.
+    if revision is not None and (
+        revision.get("baseline_id") != baseline.get("baseline_id")
+        or revision.get("week_id") != baseline.get("week_id")
+    ):
+        revision = None
     if revision is not None:
         validate_revision(revision, baseline=baseline, require_content_hash=True)
-    overlay = load_active_overlay(
-        state_root, baseline=baseline, revision=revision or {},
-        as_of=now,
-    ) if (Path(state_root) / "macro_calendar_overlay_active.json").exists() else None
+    overlay_pointer = _read_json(Path(state_root) / "macro_calendar_overlay_active.json")
+    overlay = None
+    if (
+        overlay_pointer is not None
+        and revision is not None
+        and overlay_pointer.get("baseline_id") == baseline.get("baseline_id")
+        and overlay_pointer.get("revision_id") == revision.get("revision_id")
+    ):
+        overlay = load_active_overlay(
+            state_root, baseline=baseline, revision=revision, as_of=now,
+        )
 
     scheduled = schedule_m2_event_jobs(
         state_root=state_root,
@@ -748,6 +786,8 @@ def automation_event_tick(
         "baseline_id": baseline.get("baseline_id"),
         "week_id": baseline.get("week_id"),
         "jobs_created": scheduled["jobs_created"],
+        "unsupported_event_ids": scheduled.get("unsupported_event_ids", []),
+        "source_adapter_coverage": scheduled.get("source_adapter_coverage"),
         "jobs_processed": len(processed),
         "processed": processed,
         "next_event_id": (

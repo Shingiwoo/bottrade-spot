@@ -10,6 +10,8 @@ R="$BASE/research/spot_v4_weekly_macro_context_v1"
 SOURCE=/mnt/spot/ext/tmp/weekly-macro-w42-20261011/MW-2026-W42-CANARY-v1.json
 BACKEND="$BASE/app/screener_v33/spot_v4/current_macro_context_v1.py"
 VALIDATOR="$BASE/app/screener_v33/spot_v4/macro_baseline_v1.py"
+DISPATCHER="$BASE/app/screener_v33/spot_v4/macro_event_dispatcher_v1.py"
+AUTOMATION="$BASE/app/screener_v33/spot_v4/macro_automation_v1.py"
 RECEIPT=/mnt/spot/ext/tmp/spot-macro-w42-rollover-20261012.log
 exec > >(tee -a "$RECEIPT") 2>&1
 exec 9>/run/lock/spot-macro-w42-rollover.lock
@@ -22,6 +24,8 @@ gitc cat-file -e "$SHA^{commit}"
 [[ "$(gitc show "$SHA:research/weekly_macro_w42_preflight/MW-2026-W42-CANARY-v1.json" | sha256sum | cut -d' ' -f1)" == "$(sha256sum "$SOURCE" | cut -d' ' -f1)" ]] || { echo W42_SOURCE_HASH_MISMATCH; exit 76; }
 [[ "$(sha256sum "$BACKEND" | cut -d' ' -f1)" == "69378d1592dec0b94fd1067f0ef045c0eaf78287898f5bd10afe0f3d9723b0e7" ]] || { echo BACKEND_CHANGED_ABORT; exit 70; }
 [[ "$(sha256sum "$VALIDATOR" | cut -d' ' -f1)" == "4c0f061447c4405b5739f69fcbd4c7e431ab326a19a9d2ab669667e9ca520f84" ]] || { echo VALIDATOR_CHANGED_ABORT; exit 70; }
+[[ "$(sha256sum "$DISPATCHER" | cut -d' ' -f1)" == "3cdd7c9213837c4f54835a1640c5f81181daf1e742fe1ff796e14ec8e4a4bace" ]] || { echo DISPATCHER_CHANGED_ABORT; exit 70; }
+[[ "$(sha256sum "$AUTOMATION" | cut -d' ' -f1)" == "3e0a4a8a6ee7dcd2ef517381be0ee148500891c3aa0acc138e3a3febe2da9bff" ]] || { echo AUTOMATION_CHANGED_ABORT; exit 70; }
 if [[ "$MODE" == install ]]; then
   [[ "$(date -u +%Y%m%d%H%M)" -lt 202610111702 ]] || { echo SCHEDULE_TIME_PASSED; exit 69; }
   systemd-run --unit=spot-macro-w42-rollover-20261012 --on-calendar='2026-10-11 17:02:00 UTC' /bin/bash /mnt/spot/ext/tmp/spot-macro-w42-rollover-20261011.sh "$SHA" activate
@@ -35,11 +39,13 @@ B=/mnt/spot/ext/tmp/spot-macro-w42-backup-20261012
 mkdir -p "$B"
 cp -a "$BACKEND" "$B/old_context.py"
 cp -a "$VALIDATOR" "$B/old_validator.py"
+cp -a "$DISPATCHER" "$B/old_dispatcher.py"
+cp -a "$AUTOMATION" "$B/old_automation.py"
 cp -a "$R/macro_baseline_active.json" "$B/old_pointer.json"
 cp -a "$R/latest_baseline.json" "$B/old_latest_baseline.json"
 CURRENT="$("$BASE/.venv/bin/python" -c 'import json,sys;print(json.load(open(sys.argv[1]))["baseline_id"])' "$R/macro_baseline_active.json")"
 [[ "$CURRENT" == MW-2026-W41-CANARY-v1 ]] || { echo "ACTIVE_WEEK_CHANGED_ABORT=$CURRENT"; exit 67; }
-CTX=0; VAL=0; POINTER=0
+CTX=0; VAL=0; DISP=0; AUTO=0; POINTER=0
 rollback() {
   ec=$?
   trap - ERR INT TERM
@@ -54,18 +60,29 @@ rollback() {
   if [[ "$VAL" -eq 1 ]]; then
     cp -a "$B/old_validator.py" "$VALIDATOR.rollback"; mv -Tf "$VALIDATOR.rollback" "$VALIDATOR"
   fi
+  if [[ "$DISP" -eq 1 ]]; then
+    cp -a "$B/old_dispatcher.py" "$DISPATCHER.rollback"; mv -Tf "$DISPATCHER.rollback" "$DISPATCHER"
+  fi
+  if [[ "$AUTO" -eq 1 ]]; then
+    cp -a "$B/old_automation.py" "$AUTOMATION.rollback"; mv -Tf "$AUTOMATION.rollback" "$AUTOMATION"
+  fi
   echo "FINAL_STATUS=ROLLED_BACK_W42 code=$ec"
   exit "$ec"
 }
 trap rollback ERR INT TERM
-for name in macro_baseline_v1.py current_macro_context_v1.py; do
+for name in macro_baseline_v1.py current_macro_context_v1.py macro_event_dispatcher_v1.py macro_automation_v1.py; do
   src="screener_v33/spot_v4/$name"
   dst="$BASE/app/$src"
   gitc show "$SHA:$src" > "$dst.next"
   chown --reference="$dst" "$dst.next"
   chmod --reference="$dst" "$dst.next"
   mv -Tf "$dst.next" "$dst"
-  if [[ "$name" == macro_baseline_v1.py ]]; then VAL=1; else CTX=1; fi
+  case "$name" in
+    macro_baseline_v1.py) VAL=1 ;;
+    current_macro_context_v1.py) CTX=1 ;;
+    macro_event_dispatcher_v1.py) DISP=1 ;;
+    macro_automation_v1.py) AUTO=1 ;;
+  esac
 done
 POINTER=1
 PYTHONPATH="$BASE/app" "$BASE/.venv/bin/python" - "$SOURCE" "$R" <<'PY'
