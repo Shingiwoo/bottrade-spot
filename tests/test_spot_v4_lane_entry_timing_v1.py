@@ -860,3 +860,39 @@ def test_c1_holdout_parent_side_entry_anchor_and_missing_anti_chase_fail_closed(
     item=deepcopy(states)
     item[1]["contexts"][0]["evidence_as_of"]=(NOW+timedelta(minutes=1)).isoformat()
     assert _c1_holdout(*item)["registrations"] == []
+
+
+
+def test_c1_holdout_does_not_confuse_5m_wait_with_15m_denial():
+    from copy import deepcopy
+    states=_c1_swing_holdout_states()
+    item=deepcopy(states)
+    item[0]["contexts"][0]["execution_readiness_gate"]["state"]="WAIT_5M_RECLAIM_OR_HL"
+    assert _c1_holdout(*item)["registrations"] == []
+    item=deepcopy(states)
+    item[0]["contexts"][0]["execution_invalidation_selection"]["support_safe_status"]="UNKNOWN"
+    assert _c1_holdout(*item)["registrations"] == []
+
+
+def test_c1_holdout_first_generation_registration_stable_across_market_context_refresh():
+    import json
+    import tempfile
+    from pathlib import Path
+    from copy import deepcopy
+    from scripts.spot_v4_lane_entry_timing_v1 import _append_only_preregistrations
+
+    original=_c1_swing_holdout_states()
+    first=_c1_holdout(*original)["registrations"][0]
+    refreshed=deepcopy(original)
+    for state in refreshed:
+        state["contexts"][0]["market_context_id"]="MC-LATER"
+    later=_c1_holdout(*refreshed)["registrations"][0]
+    assert first["registration_id"] == later["registration_id"]
+    assert first["input_sha256"] != later["input_sha256"]
+    with tempfile.TemporaryDirectory() as temp:
+        file=Path(temp)/"first.jsonl"
+        assert _append_only_preregistrations(file,[first])["new"] == 1
+        assert _append_only_preregistrations(file,[later]) == {"new":0,"already_registered":1}
+        records=[json.loads(line) for line in file.read_text().splitlines()]
+        assert len(records) == 1
+        assert records[0]["frozen"]["identity"]["market_context_id"] == "MC-2"
