@@ -1,3 +1,9 @@
+## 2026-10-11 — S8 P0.12C final root-cron owner metadata closeout (DOCS ONLY)
+
+- Actual operator root-only final result: 17 jobs, 22 script references, 12 unique safe metadata entries all OTHER_HOME_UNINSPECTED / NOT_ACCESSIBLE_OR_MISSING; 7 jobs have no recognized script literal. No exact basename ownership in bottrade-spot source/docs.
+- No proven affected Spot cron writer, but also no exoneration of transitive writers. Stop lexical/root metadata iterations and require only original scheduled owner write-set provenance or verified retirement.
+- P0.12B coherent restore 2715 files PASS; S7 candidate branch exact lineage PASS; S8 cutover false and production unchanged. No executable, source trading, Stage, READY/PAPER/BE/LIVE change.
+
 ## 2026-10-11 — P0.12C root reference result: stop parser, scoped owner metadata only
 
 - Root P0.12C observed 17 opaque jobs, 22 absolute non-Spot script references and 7 no-script jobs; references are not confirmed writers or unique source files.
