@@ -1,3 +1,8 @@
+## 2026-10-11 — S8 P0.6 writer/cron/cgroup root read-only audit (NOT DEPLOYED)
+
+- Mapped active legacy Unified BS -> Strategy Matrix -> Unified Attention Sonar subprocess; Signal Dev PAPER remains transitive writer candidate. Storage-housekeeping helper may mutate discovery retention and invokes research retention with `--execute`; no runtime control changed.
+- Root/user cron spool is unreadable by UID994; added `scripts/ops/spot_v4_s8_p06_root_writer_cron_cgroup_readonly_v1.py` for SHA-pinned root-only, read-only systemd unit/cgroup, root and per-user cron hash/reference census. Cgroup parser v2 tested with descendant and unrelated paths. No cron command disclosure, no PID argv/env, no active state deletion/rename, and every diagnostic exits NO-GO.
+- Added synthetic fail-closed tests plus `docs/operations/SPOT_V4_S8_P06_WRITER_CRON_CGROUP_FREEZE_RUNBOOK_20261011.md` with future freeze/drain/snapshot/restore/quarantine prerequisites. No service stop/restart, no root execution by assistant, no paid GitHub Actions, no READY/PAPER/BE/LIVE or S8 cutover.
 ## 2026-10-11 — S8 P0.5 writer-freeze readiness and synthetic timer restore (NO DEPLOY)
 
 - Added read-only, nonroot `scripts/ops/spot_v4_s8_p05_writer_freeze_readonly_manifest_rehearsal_v1.py`: pinned SHA256 for six systemd fragments, dynamic state manifest for nine active Spot timers, two-pass drift detection, unknown timer/drop-in checks, and memory-only exact-prior-state timer freeze/restore rehearsal.
