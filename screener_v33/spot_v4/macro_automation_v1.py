@@ -50,6 +50,7 @@ JOB_STATUSES = {
     "DEGRADED",
     "FAIL_CLOSED",
     "DEAD_LETTER",
+    "EXPIRED",
 }
 FEATURE_FLAG_NAMES = (
     "SPOT_V4_MACRO_AUTOMATION_ENABLED",
@@ -362,6 +363,50 @@ def list_due_jobs(state_root: Path | str, *, now: datetime) -> list[dict[str, An
     return due
 
 
+def expire_overdue_jobs(state_root: Path | str, *, now: datetime) -> dict[str, Any]:
+    """Close jobs after their causal window expires, without fabricating actuals.
+
+    Never changes immutable due-job documents. Preserves attempt history.
+    """
+    root = automation_root(state_root)
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise MacroAutomationError("NOW_TIMEZONE_REQUIRED")
+    expired_ids: list[str] = []
+    for path in sorted((root / "due_jobs").glob("*.json")) if (root / "due_jobs").exists() else []:
+        job = _read_json(path)
+        if not job:
+            continue
+        state_path = root / "job_states" / f"{job['job_id']}.json"
+        state = _read_json(state_path) or _initial_job_state(job)
+        if state.get("status") not in {"PENDING", "RETRY_SCHEDULED", "WAIT_SOURCE"}:
+            continue
+        cutoff = _parse_ts(job.get("expires_at"))
+        if cutoff is None or now.astimezone(UTC) <= cutoff:
+            continue
+        updated = {
+            **state,
+            "status": "EXPIRED",
+            "expired_at": _iso(now),
+            "retry_reason": "EXPIRED_CAUSAL_WINDOW",
+            "error_class": "EventSourceWindowExpired",
+            "error_summary": "Review original official actual separately; no retroactive official backfill",
+        }
+        receipt = {
+            "schema": "SPOT_V4_MACRO_EXPIRED_JOB_RECEIPT_V1",
+            "job_id": job["job_id"],
+            "event_id": job.get("event_id"),
+            "week_id": job.get("week_id"),
+            "expires_at": job.get("expires_at"),
+            "expired_at": _iso(now),
+            "status": "EXPIRED",
+            **_authority(),
+        }
+        _immutable_json(root / "expired_jobs" / f"{job['job_id']}.json", receipt)
+        _atomic_json(state_path, updated)
+        expired_ids.append(str(job["job_id"]))
+    return {"expired_job_count": len(expired_ids), "expired_job_ids": expired_ids, **_authority()}
+
+
 def next_due_job_at(state_root: Path | str) -> str | None:
     root = automation_root(state_root)
     stamps: list[datetime] = []
@@ -595,6 +640,7 @@ def automation_tick(
                 "duration_ms": round((monotonic_time.perf_counter() - started_perf) * 1000.0, 3),
             }
 
+        expired_work = expire_overdue_jobs(state_root, now=point)
         jobs_created, scheduled_at = _maybe_schedule_weekly_preflight(
             state_root, now=point, config=cfg
         )
@@ -751,6 +797,7 @@ def automation_tick(
             "current_macro_status": activation_work.get("status"),
             "next_event_id": event_work.get("next_event_id"),
             "next_due_job_at": next_due_job_at(state_root),
+            "expired_job_count": expired_work["expired_job_count"],
             "reforecast_required": False,
             "postweek_audit_status": "NOT_SCHEDULED_M9A",
             "last_successful_run_id": run_id,

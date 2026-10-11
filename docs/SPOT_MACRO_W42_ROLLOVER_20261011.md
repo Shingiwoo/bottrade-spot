@@ -24,3 +24,9 @@ Official Claims HTTP403 fallback; 2 expired PENDING job statuses; timestamped M3
 W42 baseline is intentionally PARTIAL for consensus and missing nonprimary sources.
 M7 revision validator on production still enforces legacy version and must be
 audited separately before publishing first W42 revision. Auto-reforecast remains OFF.
+
+## Rollover dispatcher/lifecycle guard
+W42 scheduler ignores W41 active revision/overlay pointer.
+Unsupported M2 auto-adapters (including CPI/PPI/retail) are reported as PARTIAL_UNSUPPORTED_EVENTS, not queued for guaranteed dead-letter.
+Automation expires historical PENDING/RETRY jobs after causal expiry with immutable receipt, no fabricated actual.
+Root installer guards and backs up four exact production macro Python modules.
