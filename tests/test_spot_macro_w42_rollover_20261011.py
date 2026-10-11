@@ -46,6 +46,9 @@ def test_previous_week_historical_preserved_but_not_inherited():
         assert out["reaction_snapshot_id"] is None
         assert out["reaction_source_status"]=="NO_SNAPSHOT"
         assert out["next_event_id"]=="US-CPI-2026-10-14"
+        assert out["source_complete"] is False
+        assert "MACRO_CALENDAR_PARTIAL" in out["degraded_sources"]
+        assert "MACRO_CONSENSUS_UNVERIFIED" in out["degraded_sources"]
         assert out["decision_authority"]==out["ready_effect"]==out["execution_effect"]=="NONE"
         assert (r/"revisions"/(rev["revision_id"]+".json")).exists()
         assert (r/"events/UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09/m.json").exists()

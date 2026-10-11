@@ -248,6 +248,13 @@ def build_current_macro_context(
     valid_from = _parse_dt(base.get("valid_from"))
     valid_until = _parse_dt(base.get("valid_until"))
     degraded: list[str] = []
+    # The M1 contract is valid even if calendar or consensus coverage is
+    # incomplete. Explicitly degrade data quality instead of green AVAILABLE.
+    coverage = base.get("completeness") or {}
+    if coverage.get("calendar") != "CALENDAR_VERIFIED":
+        degraded.append("MACRO_CALENDAR_PARTIAL")
+    if coverage.get("consensus") in {"UNVERIFIED_PENDING", "UNAVAILABLE"}:
+        degraded.append("MACRO_CONSENSUS_UNVERIFIED")
     if generated is None or generated > point:
         return _unavailable(point, "ACTIVE_BASELINE_FUTURE_OR_INVALID")
     if valid_from is not None and point < valid_from:

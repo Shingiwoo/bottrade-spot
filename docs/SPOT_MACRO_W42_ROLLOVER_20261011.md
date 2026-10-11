@@ -19,3 +19,8 @@ Post-deploy verify new macro context after next natural Unified BS cycle.
 
 ## Remaining work
 Official Claims HTTP403 fallback; 2 expired PENDING job statuses; timestamped M3 reaction; M7 reforecast; postweek scoring. Do not enable broad autopublish.
+
+## Known limitations
+W42 baseline is intentionally PARTIAL for consensus and missing nonprimary sources.
+M7 revision validator on production still enforces legacy version and must be
+audited separately before publishing first W42 revision. Auto-reforecast remains OFF.
