@@ -1323,3 +1323,17 @@ body.modal-open {
     grid-column:1;
   }
 }
+
+/* P4: bounded observational discovery history within existing Workspace. */
+.candidate-discovery-panel { margin-block: 1rem; }
+.candidate-discovery-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; }
+.candidate-discovery-heading h2 { margin: .25rem 0; font-size:1.12rem; }
+.candidate-discovery-heading p { max-width:75ch; }
+.candidate-discovery-filters { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin-block:.75rem; }
+.candidate-discovery-filters select { min-height:36px; max-width:100%; padding:.4rem; border:1px solid var(--border, #687382); border-radius:7px; background:var(--panel, #192331); color:inherit; }
+.candidate-discovery-rows { display:grid; gap:.4rem; max-height:450px; overflow:auto; }
+.candidate-discovery-row { display:flex; gap:.6rem; flex-wrap:wrap; padding:.65rem; border:1px solid var(--border, #405060); border-radius:8px; align-items:baseline; overflow-wrap:anywhere; font-size:.88rem; }
+.candidate-discovery-row time { font-variant-numeric:tabular-nums; }
+.candidate-discovery-row strong { font-weight:650; }
+.candidate-discovery-row small { flex-basis:100%; opacity:.82; }
+@media(max-width:650px) { .candidate-discovery-heading { align-items:flex-start; } .candidate-discovery-row { display:block; } .candidate-discovery-row > * { margin-right:.5rem; } }

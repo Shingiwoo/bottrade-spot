@@ -121,6 +121,29 @@
 - Found a counter mismatch: active FAST covered 7/10 with `active_decision_missing=0`; probe now fails closed on `covered != denominator`. A later 10/13 snapshot found three explicit `SONAR_DECISION_MISSING` symbols.
 - S8 deployment and natural request-consumption acceptance remain pending. No new root action, no source runtime mutation and no LIVE-order change.
 
+## 2026-10-10 — P8-WEB-R02 nine-symbol staging PASS, root Web dependency trust blocks deployment
+
+- Existing P4 Web 8 changed files vs main; underlying Web/test source unchanged since P4-S03. Local 14/14 history tests and 9/9 source-backed ASGI GET (plus negative filter) PASS without production mutation; previous 36/36 browser QA cited but not rerun.
+- Web service runs as root and currently imports Python site-packages writable by a nonroot account. R03 withheld pending a reviewed trusted Web interpreter/dependency runtime or least-privileged service, exact SHA and rollback approval; no in-place chmod, GitHub paid Actions, BS/PAPER/BE/LIVE changes. Frozen S7 still 1 FAIL separately and is not waived.
+- Staged Web-only tar and exact hash/receipt on VPS under `/mnt/spot/ext/tmp/spot-p8-web-r02-20261010/`; deployment **NO**.
+
+## 2026-10-10 — P8-WEB-R01 review-only Web Manual Discovery release scope
+
+- Owner approved **separating Web observation-only release acceptance** from the still-blocked S7 trading/plan/PAPER release; scope-specific canonical policy recorded in existing `docs/canonical/CHANGE_CONTROL.md` and P4 plan. No new decision owner or automated order path.
+- Frozen S7 test remains untouched and fails on current P3/P4 (5,039 PASS / 1 strict S7 FAIL): **not full green**, no waiver or automatic permission to deploy. Web executable/transitive dependency isolation, Web QA, trusted service runtime, explicit exact-SHA rollout approval and rollback are still required.
+- Existing PR #1063 stays Draft stacked on #1060→#1058→#1057; no BS/Sonar/READY/PAPER/Telegram/BE/LIVE production mutation or GitHub Actions usage.
+
+## 2026-10-10 — P4-S03 nine-symbol source truth (adds LUMIA) and bounded history fixes
+
+- Independent existing P4 Workspace acceptance expanded to MAGIC/KAIA/BAT/ZK/RLC/PIXEL/C98/ALT/**LUMIA** with actual VPS journal snapshots; LUMIA 523 history events and current reconciliation at capture. RLC 2,318 history events and historical-only at capture. No price or identity fabricated.
+- Add explicit current reconciliation membership **separate** from narrower BS candidate flag; fixes false historical labels for PIXEL/ZK. Source filter empty results now fail-closed, bounded pagination supports all up to 18,000 projected source events, and cross-source `UNLINKED` is always shown, even with a Sonar decision ID.
+- Existing Draft #1063 only; BS READY/PAPER/Sonar/BE/LIVE/Telegram/macro/lane/schedulers unchanged; source-only 14 history tests, nine-symbol browser/QA and frozen S7 release blocker documented. No merge/deploy/paid GitHub Actions.
+
+## 2026-10-10 — P4-S02 Existing Candidate Workspace discovery history (source-only)
+
+- GET-only bounded original FAST/Sonar/Opportunity/Generation/Canonical Plan journals in existing Workspace Web owner; searchable RLC history even absent current reconciliation; source timeline/filters/WIB/event pagination and `Analisis Ulang` current detail, WITHOUT historical price fabrication or symbol-only Sonar→READY joins. No BS/BE/PAPER/Telegram/LIVE writes, no new scanner/scheduler/store; no production deploy.
+- RLC 2,318, MAGIC 2,105 historical event projections in QA point-in-time; 10/10 new backend contract PASS, 275/275 focused regression PASS, GET-only Chromium 1440/1200/768/390 PASS (0 JS errors/non-GET), six legacy asset-version-only test assertions aligned. Historical price UNAVAILABLE; P4-S03 and P8 mandatory gates remain pending.
+
 ## 2026-10-10 — P8-S30 P3 Draft source-only UI release governance QA
 
 - Existing Draft stack `main → #1057 P1 → #1058 P2 → #1060 P3` updated by non-force Git ancestry; exact P3 trading source/fixtures and production code unchanged in S30.
@@ -7026,3 +7049,22 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 297 broad CR/taxonomy tests (+1 skip), cutover syntax, and 305/305 runtime source preview.
 - Proposal-evidence coverage reaches 75.30864197530865%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+### 2026-10-10 — P8 Web R03 trusted-stage closeout (Draft, no deploy)
+
+- Verified root-owned Web release for exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b` (the earlier `193178f...` staged release is superseded). Corrected real Candidate Workspace GET reconciliation membership and timestamp; no BS/Sonar/READY/PAPER/BE/LIVE authority change.
+- Isolated checks: 9/9 nine-coin journal API, 17/17 targeted tests, 36/36 Chromium at four resolutions on final root-owned release, sandboxed lifespan and module-path trust PASS. Cold Workspace latency remains variable; monitor after cutover.
+- Documented exact-SHA release proposal, four preexisting Web drop-ins, rollback SHA `b6d9700...`, and approval gate in `docs/operations/P8_WEB_R03_EXACT_SHA_RELEASE_APPROVAL_PACKET_20261010.md`; current Web stays old, no deploy or service restart. Frozen S7 trading gate unchanged.
+
+### 2026-10-10 — P8 Web R03 preflight false-block correction (no deploy)
+
+- Approved Web-only deploy attempt stopped safely during the old snapshot-backed /health 8-second timeout; root-owned R03 release was **not** activated and production remained old/active.
+- Hardened **deployment helper only** to require two stable JSON FRESH probes within bounded 30-second individual deadlines, rather than treating any HTTP 200 as healthy; bounded post-restart FRESH smoke maintained. New script SHA256 `6b9a42ff73b88c4e132d19ae9ee1e7fe942a2896c2e9fa69f9576092f89270a3`.
+- Retested unprivileged preflight and staging nine-symbol smoke: PASS; root operator cutover **still pending**. See `docs/operations/P8_WEB_R03_PREFLIGHT_HEALTH_TIMEOUT_AND_SAFE_RETRY_20261010.md`.
+
+### 2026-10-10 — P8 Web R03 production Web-only cutover verified
+
+- Operator-approved and completed Web service-only deployment of exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b` to root-owned presentation release/trusted Python; restart only `fresh-rotation-web.service`, with rollback backup retained.
+- Independent live checks: current symlink and ExecStart SHA parity, health FRESH, 9/9 history APIs, 36/36 Chromium using real production GET, RLC/ALT membership correctly historical, observer journal artifacts updated after cutover; no browser write attempts or execution-authority changes.
+- Root-only backup `/root/p8-web-r03-deploy-backup.36uJPNqL` maintained; no rollback required. Full S7 strict source failure remains unwaived; P6/S8, READY/PAPER/BE/LIVE unchanged.
+- Production evidence and monitoring limitations documented in `docs/operations/P8_WEB_R03_PRODUCTION_CUTOVER_VERIFIED_20261010.md`.
