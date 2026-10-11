@@ -129,3 +129,11 @@ def test_legacy_code_path_unchanged_without_optin(monkeypatch):
     monkeypatch.delenv("SPOT_V4_S8_TRUSTED_CODE_ROOT", raising=False)
     assert client._get_json("/api/v3/ticker", {}) == {"legacy": True}
     assert calls[0][0][0] == "https://public.example.invalid/api/v3/ticker"
+
+
+def test_candidate_constructor_has_no_direct_http_session(monkeypatch):
+    monkeypatch.setenv("SPOT_V4_S8_TRUSTED_CODE_ROOT", "/opt/release/app")
+    client = BinancePublicClient()
+    assert client.session is None
+    with pytest.raises(RuntimeError, match="S8_DIRECT_HTTP_SESSION_FORBIDDEN"):
+        client._session_for_thread()
