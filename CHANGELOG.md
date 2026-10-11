@@ -1,3 +1,10 @@
+## 2026-10-11 — S8 P0.2 Sonar orphan read-only evidence and synthetic recovery (NO DEPLOY)
+
+- Added `scripts/ops/spot_v4_s8_p02_sonar_orphan_observer_recovery_fixture_v1.py`: precise legacy PID temp-name/owner/age/links classifier, two-pass metadata fingerprint, explicit writer-freeze and S8 NO-GO. Production mode **never moves/deletes** state and cannot be run as root.
+- At 08:48 UTC observed 201 temp files/10.62 GB, including 148 stale candidates (>24h, ~7.03 GB) but two legacy timers active; file descriptor and writer freeze **NOT ATTESTED**. Observation receipt SHA256 `6f89a5b6dd780e9581ebda2bcca48e62bc8f6a69f4453e180673b69875ba442e` is metadata-only.
+- Fixture-only bounded reversible quarantine + SHA256 recovery receipt tests; prohibited on production root. No historical temp, active state, ledger, dedup, service, BE/LIVE/READY/PAPER, or S8 cutover mutation.
+- See `docs/operations/SPOT_V4_S8_P02_UNIFIED_SONAR_ORPHAN_QUARANTINE_EVIDENCE_20261011.md`. Operator quarantine pending independently verified writer freeze and root-controlled procedure. No paid GitHub Actions.
+
 ## 2026-10-11 — S8 P0.1 Unified Attention Sonar atomic JSON temp exception cleanup (SOURCE ONLY)
 
 - Repaired existing `scripts/spot_v4_unified_attention_sonar_v1.py::atomic_json()` to create exclusive unique same-directory temporary files and remove **only the current attempt's file** after Python write/replace failures. Preserves JSON format, `os.replace()` atomic replace, and old target bytes on failure.
