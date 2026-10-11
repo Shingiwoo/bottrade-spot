@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C 14-pattern stack against S8 P0.5 main (source-only; NO DEPLOY)
+
+- Reconciled 14/14 shape-only SMC source with S8 main in an isolated branch; resolved only CHANGELOG conflict while retaining S8 P0.2–P0.5 and Chat C L1.1–L2.3 histories. All original stacked Draft PRs stay unchanged.
+- Selected integrated test: 452 PASS, 1 strict S7 FAIL, 54 warnings. Same S7 source-manifest failure reproduced on untouched exact main; frozen S7 unmodified.
+- Full suite blocked at collection (5 missing-library import errors: fastapi/starlette/httpx); NOT full regression PASS. S8 P0.5 remains NO-GO.
+- Evidence: docs/operations/CHAT_C_L1_L2_S8_MAIN_SOURCE_COMPATIBILITY_20261011.md. No main merge, production deploy, READY/PAPER/BE/LIVE or timer mutation.
+
 ## 2026-10-11 — S8 P0.5 writer-freeze readiness and synthetic timer restore (NO DEPLOY)
 
 - Added read-only, nonroot `scripts/ops/spot_v4_s8_p05_writer_freeze_readonly_manifest_rehearsal_v1.py`: pinned SHA256 for six systemd fragments, dynamic state manifest for nine active Spot timers, two-pass drift detection, unknown timer/drop-in checks, and memory-only exact-prior-state timer freeze/restore rehearsal.
@@ -25,6 +32,56 @@
 - At 08:48 UTC observed 201 temp files/10.62 GB, including 148 stale candidates (>24h, ~7.03 GB) but two legacy timers active; file descriptor and writer freeze **NOT ATTESTED**. Observation receipt SHA256 `6f89a5b6dd780e9581ebda2bcca48e62bc8f6a69f4453e180673b69875ba442e` is metadata-only.
 - Fixture-only bounded reversible quarantine + SHA256 recovery receipt tests; prohibited on production root. No historical temp, active state, ledger, dedup, service, BE/LIVE/READY/PAPER, or S8 cutover mutation.
 - See `docs/operations/SPOT_V4_S8_P02_UNIFIED_SONAR_ORPHAN_QUARANTINE_EVIDENCE_20261011.md`. Operator quarantine pending independently verified writer freeze and root-controlled procedure. No paid GitHub Actions.
+
+## 2026-10-11 — Chat C L2.3 Symmetrical Triangle/Pennant, 14/14 source labels (NO DEPLOY)
+
+- Added bilateral symmetrical_consolidation_pattern() to the existing SMC/Native HTF structure owner: six right-confirmed convergent pivots; pennant additionally requires independently confirmed prior pole, compact correction and bounded retracement.
+- FORMING direction remains UNRESOLVED, independent of the pole. Only a CLOSED candle after pivot maturity assigns observational BULLISH or BEARISH; fake wicks, incomplete pivots and future outcome columns never authorize BUY/SHORT. Opposite-boundary failure and expired apex are explicit.
+- Native HTF 1H/4H/1D pattern_evidence now exposes all 14 pre-approved pattern labels (SOURCE ONLY); 49 new L2.3 tests cover two-sided breakout, negative shape controls, causal prefix equality and no READY/PAPER/BE/LIVE mutation.
+- Updated canonical approved roadmap section 15 in place. L1+L2 geometry complete SOURCE ONLY; L3 eight stages, L4 lanes, natural LUMIA T0 holdout/replay, latest-main S8 compatibility, full regression and release gates remain pending. No deployment.
+
+## 2026-10-11 — Chat C L2.2 Cup & Handle / Bearish Pennant (SOURCE ONLY, NO DEPLOY)
+
+- Added Cup & Handle right-confirmed four-pivot geometry with rim tolerance, rounded multibar bottom gate rejecting sharp V, handle retracement and closed-rim acceptance into existing SMC owner.
+- Added bearish Spot-risk Pennant with confirmed falling pole and contracting triangle, closed lower-line break, upper-line invalidation and no directional short execution authority.
+- Native HTF 1H/4H/1D pattern_evidence now provides 12 of 14 selected labels, all observational with causal provenance; 37 new L2.2 unit tests and all-12-label integration regression.
+- Updated owner-approved unified roadmap section 14 in place. L2.3 bilateral Symmetrical Triangle/Pennant, natural LUMIA replay and S8 main reconciliation remain PENDING. No READY/PAPER/BE/LIVE mutation or deployment.
+
+## 2026-10-11 — Chat C Unified Movement L2.1 Inverse Head & Shoulders / Head & Shoulders (SOURCE ONLY, NO DEPLOY)
+
+- Added head_shoulders_reversal_pattern() to existing SMC alternating_swing_chain() owner, with five right-confirmed pivots, independently confirmed neckline anchors and right shoulder, causal line projection, head structural invalidation and four-state observational lifecycle.
+- Read-only Native HTF 1H/4H/1D pattern_evidence now contains 10 of 14 selected pattern labels. Bearish H&S is Spot risk context, NOT a Futures short order.
+- Added 28 deterministic L2.1 tests with fake wick-only breakout, shape negative controls, causal cutoff and right-confirmation checks, and no future outcome/READY leakage; extended Native HTF all-ten-label regression.
+- Updated approved roadmap section 13 in-place. Remaining L2: Cup & Handle, Bearish Pennant, Symmetrical Triangle/Pennant; natural LUMIA T0 replay and Chat B S8 source/merge compatibility review remain pending. **No runtime deployment or READY/PAPER/BE/LIVE changes.**
+
+## 2026-10-11 — Chat C Unified Movement L1.4 Falling/Rising Wedge (SOURCE ONLY, NO DEPLOY)
+
+- Added right-confirmed six-pivot falling/rising wedge evidence in existing screener_v33/smc.py, reusing SMC alternating_swing_chain and closed-bar confirmation; no new engine, schema, scheduler or trading owner.
+- Read-only Native HTF 1H/4H/1D pattern_evidence now has eight selected L1 labels. Rising wedge is bearish Spot risk evidence, not an execution signal.
+- Added 27 deterministic L1.4 unit tests and Native HTF all-eight-label regression; includes wick-only false confirmation, early/late invalidation, fit/contraction false shapes and no future/outcome leak.
+- Approved roadmap section 12 updated in place; L1 8/14 source labels only, 6 L2 labels pending. Chat B S8 reconciliation and historical LUMIA T0 replay remain pending. No deployment and no READY/PAPER/BE/LIVE mutation.
+
+## 2026-10-11 — Chat C Unified Movement L1.3 Ascending/Descending Triangle (SOURCE ONLY, NO DEPLOY)
+
+- Added causal right-confirmed ASCENDING_TRIANGLE and DESCENDING_TRIANGLE evidence to existing SMC Structure owner, with flat three-touch boundary, converging trendline, explicit structural invalidation and closed-bar breakout.
+- Native HTF 1H/4H/1D pattern_evidence now includes six L1 observational labels with as-of/pivot-confirmation provenance, no Strategy/READY authority.
+- Added 26 deterministic unit tests plus Native HTF six-label regression. Updated approved roadmap section 11 in place; no replacement roadmap.
+- L1 now 6/14 source-only; wedges, natural LUMIA T0 replay and Chat B S8 compatibility review pending. No deployment/READY/PAPER/BE/LIVE changes.
+
+## 2026-10-11 — Chat C Unified Movement L1.2 Bullish/Bearish Flag (SOURCE ONLY, NO DEPLOY)
+
+- Added flag_continuation_pattern() in existing screener_v33/smc.py, reusing right-confirmed swing pivots for bull/bear flagpole and channel geometry; no new pivot detector, owner, service, scheduler or strategy.
+- Optional observational Native HTF evidence on 1H/4H/D1 now includes BULLISH_FLAG and BEARISH_FLAG alongside L1.1 Double Bottom/Top; all flags carry closed-bar and pivot-confirmation provenance.
+- Added 23 unit tests with false geometry, wick-only, invalidation, insufficient history, future-tail and outcome-leakage controls; extended Native HTF regression.
+- Roadmap section 10 updated in place, no replacement roadmap. L1 source status 4/14; LUMIA natural T0 and S8 compatibility review pending. No READY/PAPER/BE/LIVE changes or deployment.
+
+## 2026-10-11 — Chat C Unified Movement L1.1 Double Bottom/Top (SOURCE ONLY, NO DEPLOY)
+
+- Reused SMC `confirmed_pivots` + `alternating_swing_chain` inside `screener_v33/smc.py`; implemented DOUBLE_BOTTOM/DOUBLE_TOP with confirmed pivot timestamps, exact closed-bar as-of cutoff, neckline, invalidation and observational FORMING/CONFIRMED/FAILED/UNAVAILABLE.
+- Added `pattern_evidence` to the already-existing Native HTF 1H/4H/D1 source packet; preserved BOS/CHoCH, structure, canonical lane/strategy/READY, paper/BE and Binance LIVE blocks. No new service/scheduler/database/engine.
+- New test fixtures cover bullish/bearish, false shape, breakdown, wick-only close acceptance, future unconfirmed pivots, future candle tail and outcome leakage; LUMIA synthetic WATCH/recheck fixture is **not** a historical READY claim.
+- This is L1.1 two-pattern source scope; 12 other roadmap patterns, eight-stage continuity, L1 remaining families and independent natural LUMIA validation remain PENDING. See existing `docs/plans/SPOT_V4_EIGHT_STAGE_FOURTEEN_PATTERN_THREE_LANE_LIFECYCLE_ROADMAP_20261011.md` §9.
+- Chat B S8 retains sole production cutover authority. No VPS runtime/service/scheduler state changes.
 
 ## 2026-10-11 — S8 P0.1 Unified Attention Sonar atomic JSON temp exception cleanup (SOURCE ONLY)
 
