@@ -41,6 +41,12 @@ on_exit() {
    fi
    if systemctl start "$TIMER" && systemctl is-active --quiet "$TIMER"; then
     echo LEGACY_TIMER_RESTORED=YES
+    if [ "$rc" -eq 0 ]; then
+     [ -f "$WORK/qa/rehearsal_receipt.json" ] && [ ! -e "$RECEIPT" ] &&
+       install -m 0600 "$WORK/qa/rehearsal_receipt.json" "$RECEIPT" ||
+       { echo CRITICAL_RECEIPT_FINALIZATION_FAILED; rc=94; }
+     [ "$rc" -ne 0 ] || echo "G3_ROOT_RECEIPT=$RECEIPT"
+    fi
    else
     echo CRITICAL_TIMER_RESTORE_FAILED
     rc=91
@@ -88,8 +94,8 @@ mkdir -m 0700 "$WORK/backup" "$WORK/qa"
 cp -a "$STATE/state.json" "$WORK/backup/state.json"
 cp -a "$STATE/latest.json" "$WORK/backup/latest.json"
 BACKED_UP=1
-systemctl stop "$TIMER"
 PAUSED=1
+systemctl stop "$TIMER"
 echo LEGACY_TIMER_PAUSED_FOR_REHEARSAL=YES
 
 # Allow old root producer to finish normally; never kill active PAPER cycle.
@@ -101,7 +107,7 @@ done
  no_micro_process || { echo BLOCK_OLD_PRODUCER_NOT_DRAINED; exit 50; }
 echo LEGACY_PRODUCER_DRAINED=YES
 
-G3_APP="$APP" G3_PY="$PY" G3_STATE="$STATE" G3_QA="$WORK/qa" G3_RECEIPT="$RECEIPT" \
+G3_APP="$APP" G3_PY="$PY" G3_STATE="$STATE" G3_QA="$WORK/qa" G3_RECEIPT="$WORK/qa/rehearsal_receipt.json" \
 "$PY" -B - <<'PY_G3'
 import os,sys,json,time,hashlib,subprocess
 from datetime import datetime,timezone
@@ -165,7 +171,7 @@ for x in rows:
  print('G3_ROUND='+str(x['round'])+' MICRO_UTC='+x['micro_utc']+
   ' FAST_UTC='+x['fast_utc']+' MICRO_AGE_SEC='+str(x['source_age_sec'])+
   ' MICRO_ROWS='+str(x['micro_rows'])+' FAST_ACTIVE='+str(x['fast_active']))
-print('G3_ROOT_RECEIPT='+str(out))
+print('G3_PENDING_RECEIPT_FINALIZATION=WAIT_TIMER_RESTORE')
 print('G3_ROOT_RECEIPT_SHA256='+hashlib.sha256(out.read_bytes()).hexdigest())
 print('G3_SCHEDULED_NATURAL_CONTINUITY=NOT_YET_PROVEN')
 PY_G3
