@@ -57,3 +57,14 @@ The Phase-6 scheduler assertion is **separate baseline debt**, not repaired or w
 **Not done:** merged-source acceptance/cutover preflight, UID980 G3 ACL, natural Micro→FAST evidence, effective PAPER/LIVE declaration attestation, and S8 PAPER opt-in. No BE/LIVE/order mutation. **S8 cutover still NO-GO.**
 
 When validating the root-owned `be283fa...` candidate in future, run this reviewed test in an isolated QA source copy matching exact code bytes, not by modifying the root-owned immutable release. Preserve the original historical fixture and its hash.
+
+## GitHub CI / merge boundary
+
+PR #1071's GitHub workflow runs on the test-and-doc branch reported **failure without any executed steps**:
+
+- Canonical Governance: run `38097552973`, job `114346503477`, steps **0**.
+- Documentation Sync: run `38097552972`, job `114346503893`, steps **0**.
+
+Job-log download returned `BlobNotFound`. This is not evidence of a code/test failure or success; paid-hosted CI was **not available as a validating signal**. Do not report these GitHub workflow runs as PASS. The reproducible local isolated QA results above remain the applicable evidence, and canonical governance/docs checks require independent local execution if a subsequent release gate specifically demands them.
+
+**Review boundary:** historical fixture remains immutable, source S8 original root release remains byte-pinned at `be283fa...`; this test-only commit is not an S8 production deployment. Preserve all remaining cutover preflight gates.
