@@ -94,10 +94,16 @@ def read_cron_metadata(paths: list[Path]) -> dict:
 
 def collect_cron_paths(*, etc: Path = ETC_CRON,
                        spool: Path = ROOT_SPOOL,
-                       alternate: Path = ROOT_SPOOL_ALTERNATE) -> tuple[list[Path],list[str]]:
+                       alternate: Path = ROOT_SPOOL_ALTERNATE,
+                       periodic: tuple[Path, ...] | None = None) -> tuple[list[Path],list[str]]:
     gaps=[]
     paths=[Path("/etc/crontab")]
-    for root in (etc, spool, alternate):
+    if Path("/etc/anacrontab").exists():
+        paths.append(Path("/etc/anacrontab"))
+    if periodic is None:
+        periodic = tuple(Path("/etc")/("cron."+kind) for kind in (
+            "hourly", "daily", "weekly", "monthly", "yearly"))
+    for root in (etc, spool, alternate, *periodic):
         try:
             st=root.lstat()
             if not stat.S_ISDIR(st.st_mode) or stat.S_ISLNK(st.st_mode):
@@ -208,8 +214,11 @@ def snapshot(*, cron_paths: list[Path], cron_directory_gaps:list[str],
         "cron_entries_with_known_refs":sum(
             any(v>0 for v in val.get("reference_counts",{}).values())
             for val in crons.values()),
-        "cron_inventory_complete":not cron_directory_gaps and all(
+        "cron_files_accessible_in_scanned_scopes":not cron_directory_gaps and all(
             "incomplete" not in val for val in crons.values()),
+        # Even after every scanned file is readable, cron script indirection,
+        # at jobs, timers outside Spot and third-party orchestrators remain.
+        "cron_inventory_complete":False,
         "cgroup_scan":proc_counts,
         "service_source_writer_mapping_complete":False,
         "cron_indirections_ruled_out":False,
