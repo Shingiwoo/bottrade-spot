@@ -2116,3 +2116,146 @@ def derive_movement_phase_facts_v1(
 
 
 __all__.append("derive_movement_phase_facts_v1")
+
+
+# Chat C L3 identity bridge, OPTIONAL source-only audit. No stage mutation,
+# no production caller and no bypass of the strict L3.1–L3.4 context gates.
+def validate_movement_episode_snapshot_join_v1(
+    opportunity: Mapping[str, Any],
+    market_context: Mapping[str, Any],
+    *,
+    evaluated_at: Any,
+    phase3: Mapping[str, Any] | None = None,
+    generation: Mapping[str, Any] | None = None,
+    prior_episode: Mapping[str, Any] | None = None,
+    max_age_minutes: float = 20.0,
+) -> dict[str, Any]:
+    """Attest a same-episode CURRENT snapshot join; never transfer stage."""
+    from .unified_market_context_v1 import _snapshot_id
+
+    now = _ts(evaluated_at)
+    symbol = _symbol(opportunity.get("symbol"))
+    oid = str(opportunity.get("opportunity_id") or "").strip()
+    index = opportunity.get("episode_index")
+    receipt: dict[str, Any] = {
+        "model": "SPOT_V4_MOVEMENT_EPISODE_SNAPSHOT_JOIN_AUDIT_V1",
+        "symbol": symbol,
+        "opportunity_id": oid,
+        "episode_index": index,
+        "market_context_id": None,
+        "status": "WAIT_EXACT_SOURCE_JOIN",
+        "blockers": [],
+        "same_episode_as_prior": False,
+        "snapshot_rotated": False,
+        "stage_carryover_authorized": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+
+    def block(reason: str) -> dict[str, Any]:
+        receipt["blockers"].append(reason)
+        return receipt
+
+    if now is None or not symbol or not oid or not isinstance(index, int) or index < 1:
+        return block("OPPORTUNITY_EPISODE_IDENTITY_INVALID")
+    if (
+        opportunity.get("decision_authority") != "NONE"
+        or opportunity.get("ready_mutation") is not False
+        or opportunity.get("paper_mutation") is not False
+        or opportunity.get("live_order_change") is not False
+    ):
+        return block("OPPORTUNITY_OWNER_AUTHORITY_INVALID")
+    observed = _ts(market_context.get("observed_at"))
+    mc = str(market_context.get("market_context_id") or "").strip()
+    if (
+        market_context.get("model") != "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
+        or _symbol(market_context.get("symbol")) != symbol
+        or str(market_context.get("opportunity_id") or "") != oid
+        or not mc or observed is None
+    ):
+        return block("MARKET_SNAPSHOT_IDENTITY_INVALID")
+    if max_age_minutes <= 0 or observed > now or (
+        now - observed
+    ).total_seconds() > max_age_minutes * 60:
+        return block("MARKET_SNAPSHOT_FUTURE_OR_STALE")
+    if mc != _snapshot_id(oid, observed):
+        return block("MARKET_SNAPSHOT_ID_HASH_MISMATCH")
+    if (
+        market_context.get("causal_boundary_verified") is not True
+        or market_context.get("context_complete") is not True
+        or market_context.get("decision_authority") != "NONE"
+        or market_context.get("ready_mutation") is not False
+        or market_context.get("paper_mutation") is not False
+        or market_context.get("be_mutation") is not False
+        or market_context.get("live_order_change") is not False
+    ):
+        return block("MARKET_SNAPSHOT_CAUSAL_OR_AUTHORITY_INVALID")
+    data_asof = _ts(market_context.get("market_data_as_of"))
+    source_opp_at = _ts(market_context.get("source_opportunity_evaluated_at"))
+    if (
+        data_asof is None or data_asof > observed
+        or source_opp_at is None or source_opp_at > observed
+    ):
+        return block("MARKET_SOURCE_CUTOFF_OR_OWNER_PROVENANCE_INVALID")
+    for key in ("btc_closed_bar_cutoff_at", "coin_closed_bar_cutoff_at"):
+        v = _ts((market_context.get("source_cutoffs") or {}).get(key))
+        if v is None or v > data_asof:
+            return block("MARKET_CLOSED_BAR_CUTOFF_INVALID:" + key)
+    for optional, model, timekey in (
+        (phase3, "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1", "market_data_as_of"),
+        (generation, "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1", "evaluated_at"),
+    ):
+        if optional is None:
+            continue
+        t = _ts(optional.get(timekey))
+        if (
+            optional.get("model") != model
+            or _symbol(optional.get("symbol")) != symbol
+            or str(optional.get("opportunity_id") or "") != oid
+            or str(optional.get("market_context_id") or "") != mc
+            or t is None or t > now or t < observed
+            or optional.get("decision_authority") != "NONE"
+            or optional.get("ready_mutation") is not False
+            or optional.get("paper_mutation") is not False
+            or optional.get("be_mutation") is not False
+            or optional.get("live_order_change") is not False
+        ):
+            return block("DOWNSTREAM_CURRENT_SNAPSHOT_JOIN_INVALID:" + model)
+        if model == "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1":
+            g = optional.get("generation")
+            if optional.get("generation_alive") is True:
+                if not isinstance(g, Mapping):
+                    return block("GENERATION_ACTIVE_IDENTITY_MISSING")
+                started = _ts(g.get("started_at"))
+                if (
+                    not g.get("generation_id") or started is None
+                    or started > observed
+                ):
+                    return block("GENERATION_START_TIME_OR_ID_INVALID")
+    receipt["market_context_id"] = mc
+    if prior_episode is not None:
+        prev_time = _ts(prior_episode.get("snapshot_observed_at"))
+        if (
+            _symbol(prior_episode.get("symbol")) != symbol
+            or str(prior_episode.get("opportunity_id") or "") != oid
+            or prior_episode.get("episode_index") != index
+            or prior_episode.get("decision_authority") != "NONE"
+            or prev_time is None or prev_time >= observed
+            or prev_time > now
+        ):
+            return block("PRIOR_EPISODE_OR_CHRONOLOGY_MISMATCH")
+        old_mc = str(prior_episode.get("market_context_id") or "")
+        if not old_mc or old_mc != _snapshot_id(oid, prev_time):
+            return block("PRIOR_SNAPSHOT_HASH_INVALID")
+        receipt["same_episode_as_prior"] = True
+        receipt["snapshot_rotated"] = old_mc != mc
+    receipt["snapshot_observed_at"] = observed.isoformat()
+    receipt["status"] = "PASS_CURRENT_SNAPSHOT_JOIN_WATCH_ONLY"
+    return receipt
+
+
+__all__.append("validate_movement_episode_snapshot_join_v1")
