@@ -235,3 +235,54 @@ def test_c2_prior_fast_episode_request_cannot_rearm_preserved_pure_opportunity()
     assert row["sonar_generation_request"]["consumption_state"] == "WAIT_CURRENT_OPPORTUNITY_BINDING"
     assert row["sonar_generation_request"]["reason"] == "SONAR_REQUEST_CURRENT_OPPORTUNITY_EPISODE_MISMATCH"
     assert stale["paper_mutation"] is False
+
+
+
+def test_c2_fast_only_rearm_same_source_list_is_journaled_as_identity_reset():
+    first = _cycle(pure=False)
+    second = _cycle(prior=first, pure=False, at=T0 + timedelta(minutes=2),
+                    fast_episode="FE-2")
+    events = classify_changes(first, second)
+    assert len(events) == 1
+    assert events[0]["event"] == "OPPORTUNITY_EPISODE_RESET"
+    assert events[0]["previous_opportunity_id"] == first["opportunities"][0]["opportunity_id"]
+    assert events[0]["opportunity_id"] == second["opportunities"][0]["opportunity_id"]
+    assert events[0]["old_sources"] == events[0]["new_sources"] == ["FAST_STRENGTH"]
+    assert events[0]["identity_reason"] == "FAST_STRENGTH_EPISODE_CHANGED"
+    assert events[0]["execution_effect"] == "NONE"
+
+
+def test_c2_pure_anchor_reset_same_source_list_is_auditable():
+    first = _cycle()
+    second = _cycle(
+        prior=first, at=T0 + timedelta(minutes=2),
+        pure_anchor=PURE_ANCHOR + timedelta(minutes=2), fast_episode="FE-1",
+    )
+    events = classify_changes(first, second)
+    assert len(events) == 1
+    assert events[0]["event"] == "OPPORTUNITY_EPISODE_RESET"
+    assert events[0]["identity_reason"] == "PURE_NATIVE_EPISODE_CHANGED"
+
+
+def test_c2_repeated_fast_episode_does_not_emit_duplicate_refresh_journal():
+    first = _cycle()
+    second = _cycle(prior=first, at=T0+timedelta(minutes=2), fast_episode="FE-2")
+    third = _cycle(prior=second, at=T0+timedelta(minutes=3), fast_episode="FE-2")
+    assert second["opportunities"][0]["opportunity_id"] == third["opportunities"][0]["opportunity_id"]
+    assert classify_changes(second, third) == []
+    assert third["opportunities"][0]["fast_strength_first_seen_at"] == second["opportunities"][0]["fast_strength_first_seen_at"]
+
+
+def test_c2_outcome_fields_not_used_for_identity_or_refresh_journal():
+    from copy import deepcopy
+    first = _cycle()
+    second = _cycle(prior=first, at=T0+timedelta(minutes=2), fast_episode="FE-2")
+    altered = deepcopy(first)
+    altered["opportunities"][0]["future_profit_pct"] = 50_000
+    altered["identity_lineage"]["records"][0]["future_outcome"] = "TP1"
+    rebuild = _cycle(prior=altered, at=T0+timedelta(minutes=2), fast_episode="FE-2")
+    original = second["opportunities"][0]
+    current = rebuild["opportunities"][0]
+    assert current["opportunity_id"] == original["opportunity_id"]
+    assert current["identity_reason"] == original["identity_reason"]
+    assert classify_changes(first, second) == classify_changes(altered, rebuild)
