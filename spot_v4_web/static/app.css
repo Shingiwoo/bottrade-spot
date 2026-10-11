@@ -3805,3 +3805,105 @@ footer {
     text-align: left;
   }
 }
+
+/* P1: collapse header navigation without hiding critical operator actions. */
+.nav-menu {
+  position: relative;
+  z-index: 30;
+}
+.nav-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  user-select: none;
+}
+.nav-menu > summary::-webkit-details-marker { display: none; }
+.nav-menu > summary:focus-visible,
+.nav-menu .page-tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nav-menu .page-tabs {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(230px, calc(100vw - 24px));
+  box-sizing: border-box;
+  max-height: min(70vh, 470px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 7px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 31;
+}
+.nav-menu .page-tabs a {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  white-space: normal;
+}
+@media (max-width: 620px) {
+  .nav-menu .page-tabs { right: auto; left: 0; }
+}
+
+
+/* P1 V4 exact visual order: Alert | Focused | one Movers; Primary-4 and Board below. */
+.alert-focused-grid.ops-trio {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: start;
+}
+.alert-focused-grid.ops-trio > .panel {
+  min-width: 0;
+  height: auto;
+  align-self: start;
+}
+.ops-trio .mover-panel {
+  min-width: 0;
+}
+.ops-trio .mover-panel > .panel-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ops-trio .mover-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.ops-trio .mover-card .table-wrap {
+  max-height: 236px;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+.ops-trio .mover-table {
+  min-width: 455px !important;
+  font-size: 9px;
+}
+.ops-trio .mover-card .table-wrap th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel2);
+}
+@media (max-width: 1159px) {
+  .alert-focused-grid.ops-trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .alert-focused-grid.ops-trio > .panel {
+    width: 100%;
+  }
+  .ops-trio .mover-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .ops-trio .mover-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
