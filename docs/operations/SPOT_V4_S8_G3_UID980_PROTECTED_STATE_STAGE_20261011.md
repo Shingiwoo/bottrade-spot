@@ -1,0 +1,58 @@
+# P6/S8 G3 — UID980 protected Micro state staging (11 October 2026)
+
+**Objective:** establish a **root-controlled protected Micro state target** without changing the currently running legacy Micro→FAST sidecar before cutover. This is a staged handoff within the existing Micro Sonar component, **not a new producer or scheduler**.
+
+## Current verified runtime facts
+
+- Git `main` at start: `8da16117b4f2e185f7844cd96b281389e01a6ed6`.
+- Trusted S8 source release and G2 venv: `/opt/bottrade-spot/releases/be283fa96341a3cee5fc2bfcd6877699e547f0b3/{app,venv}`. G1/G2 previously passed.
+- Dedicated Micro account: `spotv4micro`, UID **980**, GID **974**, nologin.
+- **Active legacy state**: `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1/`; directory UID994/GID982, mode 0775 and named/default `user:sentinelx:rwx`. `state.json` and `latest.json` are root-owned 0664 with UID994 write ACL and were recently updated. Source parent `research/` itself remains UID994-writable, allowing directory replacement independently of child-file ACL.
+- Both systemd service ExecStarts still reference legacy Python. Legacy `spot_v4_canonical_signal_dev_paper_v1.py` runs the pinned external Micro runner in its existing paper-cycle path (as the root service); S8 candidate introduces an alternate release-local UID980 subprocess **only after S8 opt-in**.
+- Therefore **changing only the active child's ACL is NOT safe or sufficient**, and revoking writes while the legacy feed runs risks Micro/FAST interruption.
+- Protected parent `/opt/bottrade-spot` is root-owned 0755 and not writable by UID994. `/opt/bottrade-spot/state/` did not exist at inspection.
+
+## Minimum reviewed operation
+
+`scripts/ops/spot_v4_s8_g3_uid980_protected_state_stage_v1.sh`
+
+Stages a separate, **dormant destination** (not parallel execution):
+`/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1`.
+
+Modes:
+- `G3_ACTION=preflight`: read-only; pin UID980/GID974, root-owned source/venv, both legacy ExecStart paths, original state path/file existence, and root-ancestor ACL and permissions.
+- `G3_ACTION=stage`: **operator root only**; create root-controlled `/opt/bottrade-spot/state`, copy precisely two JSON state files **as UID980** to prevent privileged symlink race against UID994-controlled legacy directory, compare both files twice to reject changed/torn pair; root-own the bootstrap bytes; grant minimum named/default UID980 ACL on the new target; reject UID994 write to directory and files using actual `runuser` access checks. Promote by atomic directory rename; preserve legacy state and services **unchanged**.
+- `G3_ACTION=rollback`: **operator root only, before cutover**; if frozen staged snapshot hash and provenance match and neither unit references target, quarantine the dormant staging directory rather than deleting contents. If it has been modified or referenced, fail closed; no data deletion.
+
+All modes **do not** restart services, change `/home/.../research` ACL, modify Telegram/paper ledgers, alter READY/PAPER/BE/LIVE authority or enable S8. No source from UID994-writable legacy worktree is executed. The historical snapshot is bootstrap **untrusted state data**, not a trading authority or causal proof.
+
+**Reviewed Git / staged operator packet (exact byte parity required):**
+- Git path: `scripts/ops/spot_v4_s8_g3_uid980_protected_state_stage_v1.sh`
+- VPS staged path: `/mnt/spot/ext/tmp/spot-s8-postmerge-trusted-release-20261011/spot_v4_s8_g3_uid980_protected_state_stage_v1.sh`
+- **SHA256:** `1a48e409ed89cef2a97aa8b425bbf102104449eef584725a797254a1988421a6`.
+
+The staged file is writable by the tools account; operator MUST copy it to a private root temporary directory, verify its SHA256 **after copying**, and execute the private copy. Do not directly execute the writable staging copy as root.
+
+## Validation / acceptance
+
+Nonroot SentinelX on `vmi3305168`:
+- `bash -n`: PASS.
+- Read-only `preflight`: PASS; output `G3_PREFLIGHT=PASS`, `LEGACY_MICRO_STATE_ACTIVE_AND_UNMODIFIED=YES`, `PROTECTED_STAGING_ALREADY_EXISTS=NO`, `G3_APPLY=NOT_EXECUTED S8_OPTIN=NO`.
+- Negative control: `G3_ACTION=stage` under UID994 returned **40, `G3_BLOCKED=ROOT_REQUIRED`**. No write made.
+- **Root staging action not yet executed/verified.** This is not a passing ACL mutation test.
+
+## Operational risk / exact pending handoff
+
+The **S8 release-local Micro observer script still embeds the legacy absolute `STATE_ROOT`**, and Unified/FAST currently consume legacy `research/.../latest.json`. This staged protected directory is intentionally NOT used by those execution paths yet. A later strictly controlled handoff must: (a) prove the release-local Micro writer UID980 uses the protected target, (b) preserve latest public-data / FAST reader continuity, and (c) verify root process/handoff isolation before **any** S8 opt-in. Such a change may require a separately reviewed exact Git SHA and new root-release attestation. **Do not silently point production source or symlink legacy path here.**
+
+The current root units are legacy and the natural Micro state continues to update. This staging operation alone does **not** satisfy G3 end-to-end or S8 PAPER cutover. Frozen S7 test repair was previously merged and QA passed; effective PAPER/LIVE and rollback checks remain pending.
+
+## Operator stage command
+
+Use the exact V2-style SHA-pinned private copy pattern. Set `G3_ACTION=stage` **only** when conducting this isolated state stage; see assistant-supplied pinned one-time command.
+
+**Rollback** (dormant, unmodified stage only) via the same exact script with `G3_ACTION=rollback` and the same SHA validation.
+
+**State before operator root staging:** `G3_READONLY_PREFLIGHT_PASS_ROOT_STAGE_PENDING_S8_NO_GO`.
+
+No unrelated architecture, new service or shadow collector was added.
