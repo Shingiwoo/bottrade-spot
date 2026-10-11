@@ -6,6 +6,7 @@ PURE_BS + FAST_STRENGTH union. No historical price/outcome replay.
 from datetime import UTC, datetime, timedelta
 
 from screener_v33.spot_v4.unified_opportunity_v1 import build_registry, classify_changes
+from screener_v33.spot_v4.lane_parent_thesis_lifecycle_v1 import build_parent_thesis_registry
 from screener_v33.spot_v4.unified_generation_requalification_v1 import (
     _generation_id, _request_binding_failure, build_generation_registry,
     GENERATION_REQUEST_MODEL,
@@ -286,3 +287,98 @@ def test_c2_outcome_fields_not_used_for_identity_or_refresh_journal():
     assert current["opportunity_id"] == original["opportunity_id"]
     assert current["identity_reason"] == original["identity_reason"]
     assert classify_changes(first, second) == classify_changes(altered, rebuild)
+
+
+
+def _medium_s5_from_phase4(phase4, *, at, prior=None, qualification_generation=None):
+    row=phase4["contexts"][0]
+    gen=row.get("generation") or {}
+    gid=qualification_generation or gen.get("generation_id")
+    q={
+        "opportunity_id": row["opportunity_id"],
+        "generation_id": gid,
+        "market_context_id": row["market_context_id"],
+        "symbol": "STRKUSDT", "side": "LONG",
+        "lane": "MEDIUM",
+        "qualification_status": "WAIT_EXECUTION_READINESS",
+        "qualification_pass": False,
+        "thesis_invalidation": {
+            "scope": "THESIS", "source_scope": "NATIVE_HTF_STRUCTURE",
+            "timeframe": "1h",
+            "anchor": {
+                "timeframe": "1h", "price": 95.0,
+                "confirmed_at": (at-timedelta(hours=2)).isoformat(),
+            },
+            "causal_boundary_verified": True,
+        },
+    }
+    packet={
+        "status": "PASS", "complete": True, "causal_boundary_verified": True,
+        "timeframes": {
+            "1h": {
+                "status": "PASS", "available": True,
+                "causal_boundary_verified": True, "latest_close": 102.0,
+                "closed_bar_cutoff": (at-timedelta(minutes=1)).isoformat(),
+            },
+            "4h": {
+                "status": "PASS", "available": True,
+                "causal_boundary_verified": True, "latest_close": 103.0,
+                "closed_bar_cutoff": (at-timedelta(minutes=1)).isoformat(),
+            },
+        },
+    }
+    return build_parent_thesis_registry(
+        generation_state=phase4,
+        qualification_state={
+            "model": "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1",
+            "evaluated_at": (at+timedelta(seconds=5)).isoformat(),
+            "contexts": [q],
+        },
+        qualification_evidence_state={
+            "model": "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1",
+            "evaluated_at": (at+timedelta(seconds=5)).isoformat(),
+            "contexts": [{
+                "opportunity_id": row["opportunity_id"],
+                "generation_id": gid, "market_context_id": row["market_context_id"],
+                "native_htf_structure": packet,
+            }],
+        },
+        prior_state=prior,
+        evaluated_at=at+timedelta(seconds=10),
+    )
+
+
+def test_c2_medium_parent_thesis_id_survives_fast_episode_change_and_child_wait():
+    first=_cycle()
+    phase4_a=_phase4_asof(first,at=T0)
+    s5_a=_medium_s5_from_phase4(phase4_a,at=T0)
+    pa=s5_a["contexts"][0]
+    assert pa["lane"]=="MEDIUM"
+    assert pa["thesis_state"]=="WAIT_ENTRY"
+    assert pa["thesis_health"]["state"]=="HEALTHY"
+    assert pa["ready_mutation"] is False
+    new_fast=_cycle(prior=first,at=T0+timedelta(minutes=2),fast_episode="FE-2")
+    phase4_b=_phase4_asof(new_fast,prior=phase4_a,at=T0+timedelta(minutes=2))
+    s5_b=_medium_s5_from_phase4(phase4_b,prior=s5_a,at=T0+timedelta(minutes=2))
+    pb=s5_b["contexts"][0]
+    assert pb["thesis_id"] == pa["thesis_id"]
+    assert pb["root_generation_id"] == pa["root_generation_id"]
+    assert pb["thesis_state"] == "WAIT_ENTRY"
+    assert pb["thesis_health"]["state"] == "HEALTHY"
+    assert pb["reentry_eligible"] is False
+    assert pb["ready_mutation"] is False
+
+
+def test_c2_new_fast_child_does_not_activate_medium_parent_without_exact_qualified_child():
+    first=_cycle()
+    p4a=_phase4_asof(first,at=T0)
+    s5a=_medium_s5_from_phase4(p4a,at=T0)
+    mixed=_cycle(prior=first,at=T0+timedelta(minutes=2),fast_episode="FE-2")
+    p4b=_phase4_asof(mixed,prior=p4a,at=T0+timedelta(minutes=2),request_episode="FE-2")
+    s5b=_medium_s5_from_phase4(p4b,prior=s5a,at=T0+timedelta(minutes=2))
+    parent=s5b["contexts"][0]
+    assert parent["thesis_id"] == s5a["contexts"][0]["thesis_id"]
+    assert p4b["contexts"][0]["generation_seq"]==2
+    assert parent["generation_id"]==p4b["contexts"][0]["generation"]["generation_id"]
+    assert parent["thesis_state"]=="WAIT_ENTRY"
+    assert parent["ready_mutation"] is False
