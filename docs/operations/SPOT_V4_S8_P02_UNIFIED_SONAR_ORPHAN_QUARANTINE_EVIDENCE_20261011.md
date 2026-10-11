@@ -1,8 +1,8 @@
 # S8 P0.2 — Unified Attention Sonar orphan classification and quarantine recovery rehearsal
 
-**Status:** READ-ONLY PRODUCTION EVIDENCE + SYNTHETIC REVERSIBLE QUARANTINE PASS / PRODUCTION QUARANTINE BLOCKED / S8 NO-GO  
-**Date:** 2026-10-11  
-**Change ID:** `SPOT_V4_S8_P02_UNIFIED_ATTENTION_SONAR_ORPHAN_RECOVERY_EVIDENCE`  
+**Status:** READ-ONLY PRODUCTION EVIDENCE + SYNTHETIC REVERSIBLE QUARANTINE PASS / PRODUCTION QUARANTINE BLOCKED / S8 NO-GO
+**Date:** 2026-10-11
+**Change ID:** `SPOT_V4_S8_P02_UNIFIED_ATTENTION_SONAR_ORPHAN_RECOVERY_EVIDENCE`
 **Owner:** existing Unified Attention Sonar BS observer and state writer. No new owner, scheduler or strategy.
 
 ## Source and defect inheritance
