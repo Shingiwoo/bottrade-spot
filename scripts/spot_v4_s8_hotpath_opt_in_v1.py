@@ -138,9 +138,18 @@ def candidate_child_environment(
         Path(selected["runtime_root"]).resolve(strict=False)
     ):
         raise PathContractError("mutable runtime may not be a child import root")
+    # Do not propagate service auth material into the S8 child process tree.
+    # This is opt-in candidate-only; legacy execution remains unchanged.
+    denied_markers = (
+        "API_KEY", "API_SECRET", "SECRET", "TOKEN", "PASSWORD",
+        "PASSWD", "CREDENTIAL", "AUTHORIZATION", "PRIVATE_KEY",
+        "SIGNING_KEY", "WEBHOOK", "COOKIE", "SESSION_KEY",
+    )
     result = {
         k: v for k, v in inherited.items()
-        if not k.startswith("PYTHON") and k not in _CANDIDATE_DENIED_ENV
+        if (not k.startswith("PYTHON")
+            and k not in _CANDIDATE_DENIED_ENV
+            and not any(marker in k.upper() for marker in denied_markers))
     }
     result["PYTHONPATH"] = str(target)
     result["PYTHONNOUSERSITE"] = "1"
