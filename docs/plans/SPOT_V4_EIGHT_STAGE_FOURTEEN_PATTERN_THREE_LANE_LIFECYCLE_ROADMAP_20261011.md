@@ -1264,3 +1264,66 @@ READY_PAPER_BE_LIVE_MUTATION=NO
 episode/current-snapshot provenance join tests and verified
 negative control, without changing production L3 runner
 or S8 release authority.
+
+
+---
+
+## 21. L3.5 — Episode vs current snapshot join validation only (Chat C source-only, 2026-10-11)
+
+Parent: d52c25a4ac85a5d2ee4d6b05770b68a35bb93966,
+natural LUMIA forensic Draft PR #1114.
+Chat B owns S8 merge and production. No runtime or main changes.
+
+Added pure optional
+screener_v33/spot_v4/unified_opportunity_v1.py::
+validate_movement_episode_snapshot_join_v1().
+This source-only helper accepts an existing Opportunity row,
+single current Market Context Phase2 row, optional Phase3 and
+Generation rows and an earlier episode snapshot receipt.
+Stable episode key is symbol+opportunity_id+episode_index;
+snapshot key is the actual Phase2
+_snapshot_id(opportunity_id, observed_at), separately verified.
+
+A current Phase2 pass requires exact symbol/Opportunity ID,
+valid current context ID hash, complete causal nontrading
+context, fresh nonfuture observed_at, upstream Opportunity
+source provenance, confirmed BTC and coin cutoffs never
+newer than market_data_as_of <= observed_at.
+When supplied, downstream Phase3 and Generation must match
+exact current snapshot ID, symbol and episode ID, have
+valid nonfuture time and zero trading authority. Active
+Generation ID must have valid nonfuture start time.
+Prior provenance must match same stable episode, earlier
+valid source snapshot hash and nontrading authority.
+The helper reports snapshot_rotated=True when the
+stable episode is unchanged but the context hash changes.
+Cross-episode, mixed symbol, forged snapshot ID,
+duplicate/nonmonotonic time, future or stale sources,
+unauthorized execution and invalid Generation fail closed.
+
+**Stage carryover authorization ALWAYS FALSE.** The
+receipt PASS_CURRENT_SNAPSHOT_JOIN_WATCH_ONLY is only
+source identity evidence. No L3.1/L3.2/L3.3/L3.4
+strict context guard has been relaxed. No active
+Opportunity output schema, stage state or writer
+is changed. The prospective stage bridge still
+needs independent causal history validation and
+governed owner review.
+
+20 new deterministic L3.5 tests PASS and 281/281
+selected L3/Opportunity/Market Context/Generation
+regressions PASS. Real LUMIA natural full eight-stage
+T0 replay remains SOURCE_INSUFFICIENT, as in §20.
+Full repository validation, S7 strict and S8 Chat B
+release approval are independent pending gates.
+
+L3_5_JOIN_VALIDATOR=SOURCE_ONLY
+L3_5_TESTS=20_PASS
+L3_5_SELECTED_REGRESSION=281_PASS
+STAGE_CARRYOVER_AUTHORIZED=NO
+L3_3_CROSS_CYCLE_PRODUCTION_WIRING=NO
+S7_STRICT=BLOCKED
+S8_CUTOVER=NO_GO
+MAIN_MERGE=NONE
+PRODUCTION_DEPLOYMENT=NONE
+READY_PAPER_BE_LIVE_MUTATION=NO

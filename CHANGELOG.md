@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C L3.5 source-only episode and rotating snapshot identity validator
+
+- Added optional pure validate_movement_episode_snapshot_join_v1() within Unified Opportunity, using actual Phase2 snapshot hash and stable Opportunity episode identity.
+- Checks exact current Phase2/Phase3/Generation joins, timestamps, cutoffs and zero authority; positive rotating snapshot returns identity provenance with stage_carryover_authorized=false. Existing L3.1-L3.4 strict gates unchanged.
+- 20 new deterministic identity/adversarial tests, 281 selected L3/Opportunity/Phase2/Generation regression tests PASS. Natural LUMIA complete T0 source still insufficient, S7/S8 release blocked; no production writer, READY/PAPER/Telegram/BE/LIVE or scheduler change.
+- Approved roadmap §21 extended.
+
 ## 2026-10-11 — Chat C L3 natural LUMIA T0 and Phase2 snapshot-ID audit (READ ONLY)
 
 - Real read-only VPS event forensic: 48 LUMIA Opportunity events / 42 distinct IDs, 116 Phase2 Market Context events / 116 distinct context IDs, 81 Phase3 events, 60 Generation events (one FRESH_GENERATION_OPENED); event-only provenance is insufficient to reconstruct every T0 stage.
