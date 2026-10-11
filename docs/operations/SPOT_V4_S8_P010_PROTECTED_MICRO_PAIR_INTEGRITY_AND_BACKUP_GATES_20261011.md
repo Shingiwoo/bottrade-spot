@@ -80,3 +80,12 @@ STEP_4=FINISHED
 - P0.10 root-read-only observation gate is therefore **PASS (operator-reported)**. Remaining release gates are independent: full state/ledger/dedup authority and writer ownership inventory, approved writer-freeze + natural drain, consistent versioned production backup and independent restore rehearsal, explicit root/UID980 service safety attestation, and separate approved quarantine. S8 remains **NO-GO**.
 
 FINAL_ROOT_RECEIPT=P010_OPERATOR_PAIR_JSON_AND_SHA_STABLE__READONLY_PASS__BACKUP_NO__RESTORE_NO__WRITER_FREEZE_NO__QUARANTINE_NO__S8_NO_GO
+
+## Second independent operator audit of protected pair — 2026-10-11
+
+- Operator repeated the exact SHA256-verified root-private P0.10 read-only diagnostic in a **new directory** (`/root/.spot-s8-p010-De5aKRME/audit.py`: `OK`). The input source staged in VPS remains SHA256 `27806215112da76bb856b89b1addafb66ec6ac72eecfc44aeb1ac150aa03725d` (Git merged blob parity verified previously).
+- Received sanitized stdout: `AUDIT_EXIT=4` (intentional NO-GO); `REPORT_BYTES=1546`; `paired_json_observation_complete=true`; `two_sample_metadata_and_sha_stable=true`; `verdict=NO_GO_READONLY_PROTECTED_PAIR_OBSERVED`; `writer_freeze_verified=false`; `state_and_ledger_backup_taken=false`; `independent_restore_passed=false`; `s8_cutover_authorized=false`; and `STEP_4=FINISHED`.
+- New private root receipt: `/root/.spot-s8-p010-De5aKRME/report.json`, operator-reported SHA256 `7ce89b2b528800bb2d4226fd11538d9e42e27ba01b577d1a0876d6071b12d2ff`. The first operator receipt at `/root/.spot-s8-p010-nyQJZ0Uw/report.json` had operator-reported SHA256 `51ce4438f93653391239ea84c5c430321f22c19625b22ceda4c148f42e693a76`. Different receipt hashes do **not** imply integrity failure; the reports include varying observation metadata and per-file timestamps. Neither private JSON report was accessed or independently hashed by the assistant.
+- **Conclusion:** second standalone source-pinned, read-only paired-file structural/hash stability observation is PASS. This does NOT attest cross-run identity of protected file content, an atomic multi-domain generation snapshot, live writer drain, complete backup coverage, restore, quarantine approval or S8 PAPER deployment.
+
+FINAL_REPEAT_ROOT_RESULT=P010_SECOND_OPERATOR_PAIR_STABLE__READONLY_PASS__MULTI_DOMAIN_BACKUP_NO__RESTORE_NO__WRITER_FREEZE_NO__S8_NO_GO
