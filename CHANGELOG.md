@@ -1,3 +1,10 @@
+## 2026-10-11 — S8 P0.12B scoped PAPER checkpoint operator transaction (SOURCE ONLY)
+
+- Introduced root-private exact-Git-SHA operator procedure for a real scoped continuity checkpoint, SHA256 per-file manifest and a full isolated restore copy of the selected legacy READY / Signal Dev PAPER / Telegram / protected Micro state. Separate systemd failsafe plus finally-based timer resume; original critical three active+enabled timers restored on any failure. No runtime trading release deployed; no Binance LIVE order.
+- Operator root execution is PENDING. Initial stdlib fixture tests 10/10 PASS; source-only test is not a real protected backup. The backup is on the existing filesystem, with independent disk and complete cron/transitive-writer ownership still unproven, so S8 PAPER cutover remains NO-GO.
+- Deliberately excludes 206 historical Sonar temporary files from the backup copy without modifying them. A2 research and Web/FPI are not stopped. Scope is a continuity checkpoint, not a complete all-project clone or final S8 ownership clearance.
+- Details: docs/operations/SPOT_V4_S8_P012B_SCOPED_CHECKPOINT_AND_ISOLATED_RESTORE_20261011.md.
+
 ## 2026-10-11 — Owner-approved evidence-depth and private-secret hard boundary (DOCS ONLY)
 
 - Added `docs/canonical/EVIDENCE_DEPTH_AND_CAUSAL_REPLAY_RULES_V1_20261011.md` and repo `AGENTS.md`; linked from README and Change Control.
