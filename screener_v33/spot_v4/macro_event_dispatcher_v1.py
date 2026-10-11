@@ -156,6 +156,12 @@ def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
     event_id = str(event.get("event_id") or "")
     source = str(event.get("source_schedule") or "")
     host = (urlparse(source).hostname or "").lower()
+    if event_id in {
+        "US-CPI-2026-10-14", "US-PPI-2026-10-15",
+    }:
+        return host in {"bls.gov", "www.bls.gov"}
+    if event_id == "US-RETAIL-SALES-2026-10-15":
+        return host in {"census.gov", "www.census.gov"}
     if event_id == "DOL-INITIAL-CLAIMS-2026-10-08":
         return host in {"dol.gov", "www.dol.gov"}
     if event_id == "UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09":
@@ -516,6 +522,146 @@ def _poll_umich_sentiment(
     }}
 
 
+def _poll_bls_september_2026(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    """BLS public no-key series API; strict release/month/series checks.
+
+    CPI headline YoY uses CUUR0000SA0 (unadjusted September vs last Sep).
+    PPI final-demand MoM uses WPSFD4 (seasonally adjusted Sep vs Aug).
+    These are explicitly *derived from official indexes* rather than scraped
+    percentages; publication is frozen to observation time and index vintage.
+    """
+    eid = str(event.get("event_id") or "")
+    params = {
+        "US-CPI-2026-10-14": ("CUUR0000SA0", "2026-10-14", "2025", "M09", "PCT_YOY"),
+        "US-PPI-2026-10-15": ("WPSFD4", "2026-10-15", "2026", "M08", "PCT_MOM"),
+    }
+    if eid not in params:
+        return {"status": "UNSUPPORTED_OFFICIAL_SOURCE", "network_call_count": 0}
+    series_id, day, prior_year, prior_month, unit = params[eid]
+    stamp = _parse_ts(event["scheduled_at_utc"])
+    if stamp.date().isoformat() != day:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_RELEASE_DAY_MISMATCH", "network_call_count": 0}
+    if now.astimezone(UTC) < stamp.astimezone(UTC):
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
+    url = f"https://api.bls.gov/publicAPI/v2/timeseries/data/{series_id}"
+    response = dict(http_get(url, timeout_seconds))
+    if int(response.get("status_code") or 0) != 200:
+        return {"status": "WAIT_OFFICIAL", "reason": response.get("error") or f"BLS_HTTP_{response.get('status_code')}",
+                "reference": url, "network_call_count": 1}
+    final_url = str(response.get("final_url") or url)
+    parsed = urlparse(final_url)
+    if parsed.scheme != "https" or parsed.hostname != "api.bls.gov" or parsed.path != f"/publicAPI/v2/timeseries/data/{series_id}":
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_API_REDIRECT_UNTRUSTED", "network_call_count": 1}
+    try:
+        body = json.loads(str(response.get("body") or ""))
+    except (json.JSONDecodeError, TypeError):
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_API_NON_JSON", "network_call_count": 1}
+    if body.get("status") != "REQUEST_SUCCEEDED":
+        return {"status": "WAIT_OFFICIAL", "reason": "BLS_API_NOT_READY", "network_call_count": 1}
+    series = (body.get("Results") or {}).get("series")
+    if not isinstance(series, list) or len(series) != 1 or series[0].get("seriesID") != series_id:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_SERIES_ID_MISMATCH", "network_call_count": 1}
+    raw = series[0].get("data") or []
+    if not isinstance(raw, list) or not raw:
+        return {"status": "WAIT_OFFICIAL", "reason": "BLS_DATA_EMPTY", "network_call_count": 1}
+    rows = {(str(x.get("year")), str(x.get("period"))): x for x in raw if isinstance(x, Mapping)}
+    # Sept must be the current series tip, not a revised historical point.
+    current = rows.get(("2026", "M09"))
+    if current is None or str(raw[0].get("year")) != "2026" or str(raw[0].get("period")) != "M09":
+        return {"status": "WAIT_OFFICIAL", "reason": "BLS_SEPTEMBER_NOT_LATEST", "network_call_count": 1}
+    prev = rows.get((prior_year, prior_month))
+    if prev is None:
+        return {"status": "WAIT_OFFICIAL", "reason": "BLS_COMPARISON_INDEX_MISSING", "network_call_count": 1}
+    try:
+        value = float(current["value"])
+        prior = float(prev["value"])
+    except (TypeError, ValueError, KeyError):
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_NUMERIC_INVALID", "network_call_count": 1}
+    if not 50.0 <= prior <= 700.0 or not 50.0 <= value <= 700.0:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_INDEX_OUT_OF_RANGE", "network_call_count": 1}
+    pct = round((value / prior - 1.0) * 100.0, 1)
+    if not -15.0 <= pct <= 25.0:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_CHANGE_OUT_OF_RANGE", "network_call_count": 1}
+    return {
+        "status": "OFFICIAL_ACTUAL", "network_call_count": 1,
+        "official_actual": {
+            "source_id": f"BLS:API:{series_id}:2026-09",
+            "source_type": "BLS",
+            "publisher": "U.S. Bureau of Labor Statistics",
+            "reference": url,
+            "retrieved_at": now.astimezone(UTC).isoformat(),
+            "actual_verified": True,
+            "actual": pct,
+            "actual_unit": unit,
+            "measurement_month": "2026-09",
+            "derivation": "OFFICIAL_INDEX_DERIVED",
+            "series_id": series_id,
+            "index_current": value,
+            "index_comparison": prior,
+            "comparator_period": f"{prior_year}-{prior_month}",
+            "index_footnotes": current.get("footnotes") or [],
+        },
+    }
+
+
+def _poll_census_retail_september_2026(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    if str(event.get("event_id") or "") != "US-RETAIL-SALES-2026-10-15":
+        return {"status": "UNSUPPORTED_OFFICIAL_SOURCE", "network_call_count": 0}
+    stamp = _parse_ts(event["scheduled_at_utc"])
+    if stamp.date().isoformat() != "2026-10-15":
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "CENSUS_RELEASE_DAY_MISMATCH", "network_call_count": 0}
+    if now.astimezone(UTC) < stamp.astimezone(UTC):
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
+    url = "https://www.census.gov/retail/sales.html"
+    response = dict(http_get(url, timeout_seconds))
+    if int(response.get("status_code") or 0) != 200:
+        return {"status": "WAIT_OFFICIAL", "reason": response.get("error") or "CENSUS_HTTP_ERROR",
+                "reference": url, "network_call_count": 1}
+    parsed = urlparse(str(response.get("final_url") or url))
+    if parsed.scheme != "https" or parsed.hostname != "www.census.gov" or parsed.path != "/retail/sales.html":
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "CENSUS_REDIRECT_UNTRUSTED", "network_call_count": 1}
+    text = _plain_text(str(response.get("body") or ""))
+    # Require exact release date and named reference month (no stale August).
+    if not re.search(r"(?:Thursday,\s+)?October\s+15,\s+2026", text, re.I):
+        return {"status": "WAIT_OFFICIAL", "reason": "CENSUS_OCT15_RELEASE_MISSING", "network_call_count": 1}
+    match = re.search(
+        r"Advance estimates of U\.S\. retail and food services sales for September 2026\b.{0,350}?\b(up|down)\s+([0-9]+(?:\.[0-9]+)?)\s+percent\s+\([^)]*\)\s+from the previous month",
+        text, re.I | re.S,
+    )
+    if match is None:
+        return {"status": "WAIT_OFFICIAL", "reason": "CENSUS_SEPTEMBER_HEADLINE_UNPARSEABLE", "network_call_count": 1}
+    actual = float(match.group(2)) * (-1.0 if match.group(1).lower() == "down" else 1.0)
+    if not -25 <= actual <= 25:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "CENSUS_RETAIL_CHANGE_OUT_OF_RANGE", "network_call_count": 1}
+    return {
+        "status": "OFFICIAL_ACTUAL", "network_call_count": 1,
+        "official_actual": {
+            "source_id": "CENSUS:MARTS:2026-09",
+            "source_type": "CENSUS",
+            "publisher": "U.S. Census Bureau",
+            "reference": url,
+            "retrieved_at": now.astimezone(UTC).isoformat(),
+            "actual_verified": True,
+            "actual": round(actual, 1),
+            "actual_unit": "PCT_MOM",
+            "measurement_month": "2026-09",
+            "release_date": "2026-10-15",
+        },
+    }
+
+
 def poll_official_actual(
     event: Mapping[str, Any],
     *,
@@ -525,6 +671,19 @@ def poll_official_actual(
 ) -> dict[str, Any]:
     source = str(event.get("source_schedule") or "")
     host = (urlparse(source).hostname or "").lower()
+    eid = str(event.get("event_id") or "")
+    if eid in {"US-CPI-2026-10-14", "US-PPI-2026-10-15"}:
+        if host not in {"bls.gov", "www.bls.gov"}:
+            return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_SOURCE_HOST_MISMATCH", "network_call_count": 0}
+        return _poll_bls_september_2026(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds,
+        )
+    if eid == "US-RETAIL-SALES-2026-10-15":
+        if host not in {"census.gov", "www.census.gov"}:
+            return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "CENSUS_SOURCE_HOST_MISMATCH", "network_call_count": 0}
+        return _poll_census_retail_september_2026(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds,
+        )
     if host in {"dol.gov", "www.dol.gov"}:
         return _poll_dol_initial_claims(event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
     if host in {"www.sca.isr.umich.edu", "sca.isr.umich.edu"}:
