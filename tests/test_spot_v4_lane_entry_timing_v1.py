@@ -767,3 +767,63 @@ def test_c1_holdout_input_staleness_and_noncanonical_parent_fail_closed():
         raise AssertionError("shadow parent accepted")
     except ValueError as exc:
         assert "PARENT_AUTHORITY" in str(exc)
+
+
+
+def test_c1_runner_opt_in_freezes_once_without_changing_canonical_timing():
+    """Existing runner, manual opt-in only; temporary research output in test."""
+    import json
+    import tempfile
+    from pathlib import Path
+    from types import SimpleNamespace
+    from scripts.spot_v4_lane_entry_timing_v1 import _run_once
+
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        q,e,p = _c1_swing_holdout_states()
+        for label, state in (("q",q), ("e",e), ("p",p)):
+            (root/(label+".json")).write_text(json.dumps(state),encoding="utf-8")
+        args = SimpleNamespace(
+            qualification_state=root/"q.json", evidence_state=root/"e.json",
+            parent_state=root/"p.json", state_root=root/"timing",
+            upstream_max_age_min=15.0, preregister_swing_cohort=False,
+            holdout_output=None,
+        )
+        # Use NOW-aligned state timestamps for deterministic runner freshness.
+        # _run_once uses wall-clock; pass a local freshness grace for old fixture.
+        args.upstream_max_age_min=1_000_000
+        assert _run_once(args) == 0
+        canonical = json.loads((args.state_root/"latest.json").read_text())
+        assert canonical["contexts"][0]["canonical_timing_eligible"] is False
+        ledger = args.state_root/"swing_optional_15m_preregistrations_c1.jsonl"
+        assert not ledger.exists()
+        args.preregister_swing_cohort=True
+        assert _run_once(args) == 0
+        assert len(ledger.read_text().splitlines()) == 1
+        assert _run_once(args) == 0
+        assert len(ledger.read_text().splitlines()) == 1
+        assert json.loads((args.state_root/"latest.json").read_text())["contexts"][0]["canonical_timing_eligible"] is False
+        summary=json.loads((args.state_root/"latest_summary.json").read_text())
+        assert summary["swing_optional_15m_research_preregistration"]["already_registered"] == 1
+
+
+def test_c1_runner_immutable_first_snapshot_wins_and_detects_corrupt_ledger():
+    import json
+    import tempfile
+    from pathlib import Path
+    from scripts.spot_v4_lane_entry_timing_v1 import _append_only_preregistrations
+
+    registration=_c1_holdout(*_c1_swing_holdout_states())["registrations"][0]
+    with tempfile.TemporaryDirectory() as temp:
+        file=Path(temp)/"cohort.jsonl"
+        assert _append_only_preregistrations(file,[registration]) == {"new":1,"already_registered":0}
+        revised=dict(registration,input_sha256="DELIBERATELY_CHANGED")
+        assert _append_only_preregistrations(file,[revised]) == {"new":0,"already_registered":1}
+        assert json.loads(file.read_text())["input_sha256"] == registration["input_sha256"]
+        with file.open("a") as out:
+            out.write(json.dumps(revised)+"\n")
+        try:
+            _append_only_preregistrations(file,[])
+            raise AssertionError("corrupt ledger accepted")
+        except ValueError as exc:
+            assert "INTEGRITY" in str(exc)
