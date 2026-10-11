@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C L2.2 Cup & Handle / Bearish Pennant (SOURCE ONLY, NO DEPLOY)
+
+- Added Cup & Handle right-confirmed four-pivot geometry with rim tolerance, rounded multibar bottom gate rejecting sharp V, handle retracement and closed-rim acceptance into existing SMC owner.
+- Added bearish Spot-risk Pennant with confirmed falling pole and contracting triangle, closed lower-line break, upper-line invalidation and no directional short execution authority.
+- Native HTF 1H/4H/1D pattern_evidence now provides 12 of 14 selected labels, all observational with causal provenance; 37 new L2.2 unit tests and all-12-label integration regression.
+- Updated owner-approved unified roadmap section 14 in place. L2.3 bilateral Symmetrical Triangle/Pennant, natural LUMIA replay and S8 main reconciliation remain PENDING. No READY/PAPER/BE/LIVE mutation or deployment.
+
 ## 2026-10-11 — Chat C Unified Movement L2.1 Inverse Head & Shoulders / Head & Shoulders (SOURCE ONLY, NO DEPLOY)
 
 - Added head_shoulders_reversal_pattern() to existing SMC alternating_swing_chain() owner, with five right-confirmed pivots, independently confirmed neckline anchors and right shoulder, causal line projection, head structural invalidation and four-state observational lifecycle.

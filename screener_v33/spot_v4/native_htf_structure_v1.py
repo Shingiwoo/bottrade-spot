@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from typing import Any, Mapping
 
 from screener_v33 import support_resistance as snr
-from screener_v33.smc import alternating_swing_chain, double_reversal_pattern, flag_continuation_pattern, triangle_continuation_pattern, wedge_reversal_pattern, head_shoulders_reversal_pattern, structure_events
+from screener_v33.smc import alternating_swing_chain, double_reversal_pattern, flag_continuation_pattern, triangle_continuation_pattern, wedge_reversal_pattern, head_shoulders_reversal_pattern, cup_handle_pattern, bearish_pennant_pattern, structure_events
 
 
 MODEL = "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
@@ -248,6 +248,13 @@ def _timeframe_snapshot(
                 as_of=cutoff, left=left, right=right,
             )
             for label in ("INVERSE_HEAD_AND_SHOULDERS", "HEAD_AND_SHOULDERS")
+        } | {
+            "CUP_AND_HANDLE": cup_handle_pattern(
+                frame, timeframe=timeframe, as_of=cutoff, left=left, right=right,
+            ),
+            "BEARISH_PENNANT": bearish_pennant_pattern(
+                frame, timeframe=timeframe, as_of=cutoff, left=left, right=right,
+            ),
         },
         "support_demand": _sr_snapshot(frame, timeframe=timeframe, latest_close=latest_close),
     }
