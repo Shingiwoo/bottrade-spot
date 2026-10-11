@@ -740,6 +740,9 @@ def build_swing_holdout_preregistrations(
         # Distinguish a genuine 15M denial from an unrelated 5M execution WAIT.
         if not str(gate.get("state") or "").startswith("WAIT_15M_"):
             continue
+        cutoff15 = _parse_dt(gate.get("closed_bar_cutoff_15m"))
+        if cutoff15 is not None and cutoff15 > asof:
+            continue
         acceptance = _acceptance_15m(gate, side)
         if acceptance["accepted"] is True or acceptance["hard_reset"] is True:
             continue
@@ -786,6 +789,12 @@ def build_swing_holdout_preregistrations(
             },
             "one_h_confirmation": confirmation,
             "fifteen_minute_acceptance": acceptance,
+            "fifteen_minute_causal_cutoff": {
+                "source_phase3_causal_boundary_verified": True,
+                "closed_bar_cutoff": _iso(cutoff15),
+                "exact_cutoff_proven": cutoff15 is not None,
+                "policy_promotion_requires_cutoff_provenance": True,
+            },
             "five_minute_precision": precision,
             "phase6_execution_gate": {
                 "state": gate.get("state"), "gate_pass": False,
