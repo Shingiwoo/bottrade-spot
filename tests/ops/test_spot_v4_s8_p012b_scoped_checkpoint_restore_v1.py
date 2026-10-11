@@ -31,7 +31,7 @@ class CopyAndRestoreTests(unittest.TestCase):
         def fake(*cmd, check=True):
             seen.append(cmd)
             if cmd[:2] == ("systemctl", "is-active"):
-                return SimpleNamespace(returncode=0, stdout="active\\n")
+                return SimpleNamespace(returncode=0, stdout="active\n")
             return SimpleNamespace(returncode=0, stdout="")
         with patch.object(m, "command", side_effect=fake):
             unit = m.arm_failsafe()
