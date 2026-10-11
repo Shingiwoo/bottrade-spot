@@ -896,3 +896,19 @@ def test_c1_holdout_first_generation_registration_stable_across_market_context_r
         records=[json.loads(line) for line in file.read_text().splitlines()]
         assert len(records) == 1
         assert records[0]["frozen"]["identity"]["market_context_id"] == "MC-2"
+
+
+
+def test_c1_holdout_missing_15m_cutoff_remains_research_only_and_future_cutoff_rejected():
+    from copy import deepcopy
+    states=_c1_swing_holdout_states()
+    frozen=_c1_holdout(*states)["registrations"][0]["frozen"]
+    assert frozen["fifteen_minute_causal_cutoff"]["exact_cutoff_proven"] is False
+    assert frozen["fifteen_minute_causal_cutoff"]["policy_promotion_requires_cutoff_provenance"] is True
+    future=deepcopy(states)
+    future[0]["contexts"][0]["execution_readiness_gate"]["closed_bar_cutoff_15m"]=(NOW+timedelta(minutes=1)).isoformat()
+    assert _c1_holdout(*future)["registrations"] == []
+    prior=deepcopy(states)
+    prior[0]["contexts"][0]["execution_readiness_gate"]["closed_bar_cutoff_15m"]=(NOW-timedelta(minutes=1)).isoformat()
+    frozen2=_c1_holdout(*prior)["registrations"][0]["frozen"]
+    assert frozen2["fifteen_minute_causal_cutoff"]["exact_cutoff_proven"] is True
