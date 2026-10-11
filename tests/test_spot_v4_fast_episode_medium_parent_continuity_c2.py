@@ -382,3 +382,36 @@ def test_c2_new_fast_child_does_not_activate_medium_parent_without_exact_qualifi
     assert parent["generation_id"]==p4b["contexts"][0]["generation"]["generation_id"]
     assert parent["thesis_state"]=="WAIT_ENTRY"
     assert parent["ready_mutation"] is False
+
+
+
+def test_c2_rejoining_pure_after_fast_only_interval_cannot_restore_dormant_thesis():
+    first=_cycle()
+    fast_only=_cycle(prior=first,at=T0+timedelta(minutes=1),
+                     pure=False,fast_episode="FE-1")
+    assert fast_only["opportunities"][0]["source_class"]=="FAST_STRENGTH_ONLY"
+    resumed=_cycle(prior=fast_only,at=T0+timedelta(minutes=2),
+                   pure=True,pure_anchor=PURE_ANCHOR,fast_episode="FE-2")
+    # The persisted lineage has the same old PURE first_seen, but the actual
+    # preceding opportunity no longer had an active independent PURE source.
+    assert resumed["opportunities"][0]["opportunity_id"] != fast_only["opportunities"][0]["opportunity_id"]
+    assert resumed["opportunities"][0]["identity_reason"]=="FAST_STRENGTH_EPISODE_CHANGED"
+
+
+def test_c2_fresh_rotation_only_co_source_does_not_claim_pure_bs_thesis_continuity():
+    first_pure, first_fresh, first_fast = _states(pure=False,fast_episode="FE-1")
+    first_fresh["candidates"]=[{"symbol":"STRKUSDT","price":0.10,"total_score":75}]
+    first=build_registry(
+        pure_snapshot=first_pure,fresh_snapshot=first_fresh,
+        fast_strength_snapshot=first_fast,evaluated_at=T0,
+    )
+    second_at=T0+timedelta(minutes=2)
+    p2,f2,s2=_states(at=second_at,pure=False,fast_episode="FE-2")
+    f2["candidates"]=[{"symbol":"STRKUSDT","price":0.11,"total_score":74}]
+    second=build_registry(
+        pure_snapshot=p2,fresh_snapshot=f2,fast_strength_snapshot=s2,
+        prior_state=first,evaluated_at=second_at,
+    )
+    assert first["opportunities"][0]["source_class"]=="MULTI_SOURCE"
+    assert second["opportunities"][0]["opportunity_id"] != first["opportunities"][0]["opportunity_id"]
+    assert second["opportunities"][0]["identity_reason"]=="FAST_STRENGTH_EPISODE_CHANGED"
