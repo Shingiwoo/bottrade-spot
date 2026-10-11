@@ -1,3 +1,7 @@
+## 2026-10-11 — S8 P0.9b UID980 protected Micro permissions operator receipt (DOC ONLY)
+
+- Operator provided `UID980_READ=PASS` and `UID980_WRITE_PERMISSION=PASS` from nonmutating `sudo -u spotv4micro test -r` / `test -w` on protected Micro `latest.json`. This corroborates P0.9 UID980 ownership and named/default ACL metadata; it does not read/write file payloads or establish protected JSON SHA, snapshot consistency or a real restore.
+- Recorded scope and NO-GO boundaries in `docs/operations/SPOT_V4_S8_P09_PROTECTED_MICRO_UID980_ACL_METADATA_ATTESTATION_20261011.md`. No ACL/UID change, root-run script, service restart, active state/ledger/dedup mutation, orphan quarantine, READY/PAPER/BE/LIVE or S8 cutover.
 ## 2026-10-11 — S8 P0.9 protected UID980 Micro Sonar metadata/ACL attestation (DOCUMENTATION ONLY)
 
 - Reconciled user root `stat`: protected Micro root UID0:GID0 mode0770 and `latest.json` UID980:GID974 mode0660 (380,927 bytes, same device). Fresh read-only UID994 `getfacl` confirmed named/default `spotv4micro:rwx` and denied UID994 traverse, consistent with Git S8 path-contract owner/type/other-permission predicates.

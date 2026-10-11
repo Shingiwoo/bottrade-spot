@@ -54,3 +54,20 @@ Use a separately authorized, source-pinned root-private **read-only** proof of f
 - The metadata attestation does not alter the protected file or independently verify SHA256 of its contents. `latest.json` root stat was user-reported; ACL/directory-parent observations were performed as UID994 read-only. No root script execution or privilege/ACL mutation by assistant.
 
 FINAL_STATUS=P09_DOC_MERGED__ROOT_STAT_OPERATOR_EVIDENCE_CONSISTENT_WITH_GIT_CONTRACT__ACL_VERIFIED_READONLY__EXACT_MERGE_68_PASS__BACKUP_NO__REAL_RESTORE_NO__S8_PAPER_NO_GO
+
+## P0.9b — Operator UID980 effective permission check (2026-10-11)
+
+The operator subsequently ran the documented read-only `sudo -u spotv4micro test -r /opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1/latest.json` and `test -w` checks and supplied the exact result:
+
+```text
+UID980_READ=PASS
+UID980_WRITE_PERMISSION=PASS
+```
+
+**What this proves:** under the operator's effective UID980 (`spotv4micro`) context, both POSIX shell `test` checks reported readable and writable access to the existing `latest.json` pathname at the instant tested. These outcomes are consistent with the root `stat` (`latest.json` UID980:GID974 mode0660; protected directory UID0:GID0 mode0770), named/default ACL `user:spotv4micro:rwx`, and source contract `protected_micro_latest()`. They materially strengthen the P0.9 path-accessibility evidence without modifying the protected data.
+
+**What this does NOT prove:** no file contents were read, no actual file bytes were written, no JSON structure/freshness, inode contents SHA256, file integrity, atomic snapshot, open/read/write lifecycle with the S8 service's full sandbox/namespace, writer drain, or independent production-equivalent restore was attested. Do not equate `test -w` with completion of a write transaction. This evidence is operator-supplied output, not an assistant-executed root operation.
+
+Fresh UID994 read-only VPS observation on 2026-10-11 12:12 UTC reconfirmed the protected root owner/mode and that UID994 could not stat the latest file; all three key legacy timers were still active and the trusted `044de338...` S8 release remained inert. No permission changes, root code execution, service changes, production backup, or cleanup have been performed by the assistant.
+
+**Updated narrow result:** `P09B_UID980_READ_PERMISSION_PASS__UID980_WRITE_PERMISSION_PASS__DAC_ACL_BOUNDARY_CONSISTENT__CONTENT_SHA_PENDING__BACKUP_RESTORE_NO__WRITERS_NOT_FROZEN__QUARANTINE_NO__S8_NO_GO`.
