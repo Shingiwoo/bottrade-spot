@@ -20,9 +20,10 @@ blocker. It never invalidates the parent thesis by itself.
 """
 
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import hashlib
 import json
+import math
 from typing import Any, Mapping
 
 
@@ -670,8 +671,11 @@ def build_swing_holdout_preregistrations(
             "opportunity_id", "generation_id", "market_context_id", "symbol",
         )):
             continue
+        parent_side = str(parent.get("side") or "").upper()
+        parent_side = {"BUY": "LONG", "SELL": "SHORT"}.get(parent_side, parent_side)
         if (
-            parent.get("lane") != "SWING"
+            parent_side != side
+            or parent.get("lane") != "SWING"
             or parent.get("thesis_state") != "WAIT_ENTRY"
             or (parent.get("thesis_health") or {}).get("state") != "HEALTHY"
             or parent.get("thesis_invalidation_frozen") is not True
@@ -696,6 +700,12 @@ def build_swing_holdout_preregistrations(
         asof = min(_parse_dt(qualification_state["evaluated_at"]),
                    _parse_dt(qualification_evidence_state["evaluated_at"]),
                    _parse_dt(parent_thesis_state["evaluated_at"]))
+        evidence_asof = _parse_dt(ev.get("evidence_as_of"))
+        native_asof = _parse_dt(native.get("market_data_as_of"))
+        if evidence_asof is None or evidence_asof > asof or (
+            native_asof is not None and native_asof > asof
+        ):
+            continue
         valid_htf = True
         for tf in ("1h", "4h", "1d"):
             frame = frames.get(tf) or {}
@@ -720,7 +730,7 @@ def build_swing_holdout_preregistrations(
             continue
         if str((q.get("execution_invalidation_selection") or {}).get("support_safe_status") or "").startswith("UNSAFE_"):
             continue
-        if (q.get("anti_chase") or {}).get("state") in {"CHASE_PREMIUM_WITHOUT_REBASE", "NOT_EVALUATED"}:
+        if (q.get("anti_chase") or {}).get("state") != "CLEAR":
             continue
         gate = q.get("execution_readiness_gate") or {}
         if gate.get("causal_boundary_verified") is not True or gate.get("gate_pass") is not False:
@@ -735,6 +745,18 @@ def build_swing_holdout_preregistrations(
             continue
         precision = _precision_state(gate, side)
         if precision["explicit_micro_opposition"] is True:
+            continue
+        try:
+            entry = float(q.get("candidate_entry_reference"))
+            stop = float((q["execution_invalidation"].get("anchor") or {}).get("price"))
+        except (TypeError, ValueError, KeyError):
+            continue
+        if not all(map(math.isfinite, (entry, stop))) or entry <= 0 or stop <= 0:
+            continue
+        structural_risk_pct = abs(stop - entry) / entry * 100
+        if not 0 < structural_risk_pct <= 10:
+            continue
+        if (side == "LONG" and stop >= entry) or (side == "SHORT" and stop <= entry):
             continue
         identity = {
             "opportunity_id": oid, "generation_id": gid,
@@ -769,8 +791,21 @@ def build_swing_holdout_preregistrations(
                 "anti_chase": (q.get("anti_chase") or {}).get("state"),
                 "support_safe": (q.get("execution_invalidation_selection") or {}).get("support_safe_status"),
             },
-            "entry_reference": q.get("candidate_entry_reference"),
+            "entry_reference": entry,
             "execution_invalidation": q.get("execution_invalidation"),
+            "outcome_contract": {
+                "independent_future_closed_bars_required": True,
+                "first_full_bar_only_after": _iso(now),
+                "maturity_at": _iso(now + timedelta(days=7)),
+                "horizon_hours": 168,
+                "tp1_minimum_pct": max(4.0, 2.0 * structural_risk_pct),
+                "tp1_required_rr": 2.0,
+                "stop_reference": stop,
+                "outcome_states": ["TP1_FIRST", "STOP_FIRST", "AMBIGUOUS_SAME_BAR", "UNMATURED", "INSUFFICIENT_BARS"],
+                "mae_mfe_required": True,
+                "fees_slippage_required_before_net_performance_claim": True,
+                "outcome_not_available_at_registration": True,
+            },
             "counterfactual": "SWING_1H_PRIMARY_15M_OPTIONAL_RESEARCH_ONLY",
         }
         raw = json.dumps(frozen, sort_keys=True, separators=(",", ":"), allow_nan=False)
