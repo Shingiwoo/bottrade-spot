@@ -441,3 +441,58 @@ def test_noncanonical_parent_registry_fails_closed():
         assert str(exc) == "LANE_TIMING_PARENT_AUTHORITY_NOT_CANONICAL"
     else:
         raise AssertionError("noncanonical parent authority must fail closed")
+
+
+def test_c1_swing_supportive_1h_without_15m_acceptance_stays_wait_under_current_contract():
+    """V2 counterfactual control: 1H confirmation is not yet sufficient in S6."""
+    execution = _execution(
+        high15="HH",
+        low15="HL",
+        event15="",
+        above15=False,
+        hold15=0,
+        breakout=False,
+    )
+    row = _build(
+        q=_qualification(lane="SWING", execution=execution),
+        e=_evidence(lane="SWING", one_h=_tf()),
+        p=_parent(lane="SWING"),
+    )["contexts"][0]
+    assert row["confirmation_authority"]["supportive"] is True
+    assert row["entry_structure_authority"]["accepted"] is False
+    assert row["entry_structure_authority"]["hard_reset"] is False
+    assert row["timing_status"] == "WAIT_15M_ACCEPTANCE"
+    assert row["entry_window_open"] is False
+    assert row["canonical_timing_eligible"] is False
+    assert row["parent_thesis_state"] == "ACTIVE"
+
+
+def test_c1_swing_15m_structure_reset_blocks_even_with_supportive_1h():
+    """No 1H-only override of 15M structural failure before causal holdout."""
+    execution = _execution(
+        high15="LH",
+        low15="LL",
+        event15="BEARISH",
+        above15=False,
+        hold15=0,
+    )
+    row = _build(
+        q=_qualification(lane="SWING", execution=execution),
+        e=_evidence(lane="SWING", one_h=_tf()),
+        p=_parent(lane="SWING"),
+    )["contexts"][0]
+    assert row["confirmation_authority"]["supportive"] is True
+    assert row["entry_structure_authority"]["hard_reset"] is True
+    assert row["timing_status"] == "WAIT_15M_RESET"
+    assert row["entry_window_open"] is False
+    assert row["parent_thesis_state"] == "ACTIVE"
+
+
+def test_c1_medium_15m_primary_stays_required_as_positive_lane_control():
+    """V2-compatible MEDIUM timing: HTF confirmation alone never opens the child."""
+    row = _build(
+        q=_qualification(execution=_execution(low15="HL", event15="", above15=False, hold15=0)),
+    )["contexts"][0]
+    assert row["lane"] == "MEDIUM"
+    assert row["timing_status"] == "WAIT_15M_ACCEPTANCE"
+    assert row["canonical_timing_eligible"] is False
