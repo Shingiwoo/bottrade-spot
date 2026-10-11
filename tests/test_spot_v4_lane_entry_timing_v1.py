@@ -561,7 +561,10 @@ def test_c1_short_explicit_below_ema_positive_and_missing_ema_negative():
 
 def test_c1_short_bearish_structural_event_can_replace_missing_ema():
     """A causal directional structure is independently sufficient without EMA."""
-    geometry = _execution(high15="LH",low15="LL",event15="BEARISH",above15=False)
+    geometry = _execution(
+        high15="LH", low15="LL", event15="BEARISH", above15=False,
+        high5="LH", low5="LL", event5="BEARISH", above5=False,
+    )
     geometry.pop("close_15m_above_ema13")
     row = _c1_short_swing(geometry)
     assert row["timing_status"] == ENTRY_READY
