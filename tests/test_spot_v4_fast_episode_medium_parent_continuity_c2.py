@@ -7,6 +7,9 @@ from datetime import UTC, datetime, timedelta
 
 from screener_v33.spot_v4.unified_opportunity_v1 import build_registry, classify_changes
 from screener_v33.spot_v4.lane_parent_thesis_lifecycle_v1 import build_parent_thesis_registry
+from screener_v33.spot_v4.fast_strength_first_admission_v1 import (
+    FastStrengthFirstConfig, MODE_PAPER_ENFORCE, evaluate_fast_admission,
+)
 from screener_v33.spot_v4.unified_generation_requalification_v1 import (
     _generation_id, _request_binding_failure, build_generation_registry,
     GENERATION_REQUEST_MODEL,
@@ -415,3 +418,85 @@ def test_c2_fresh_rotation_only_co_source_does_not_claim_pure_bs_thesis_continui
     assert first["opportunities"][0]["source_class"]=="MULTI_SOURCE"
     assert second["opportunities"][0]["opportunity_id"] != first["opportunities"][0]["opportunity_id"]
     assert second["opportunities"][0]["identity_reason"]=="FAST_STRENGTH_EPISODE_CHANGED"
+
+
+
+def _fast_admission_packet(*, at, oid, ready_episode, current_episode, ready_at):
+    ready={
+        "symbol":"STRKUSDT", "opportunity_id":oid,
+        "generation_id":"UG-FAST-1", "ready_at":ready_at.isoformat(),
+        "plan":{
+            "lane":"FAST", "opportunity_id":oid, "generation_id":"UG-FAST-1",
+            "decision_at":ready_at.isoformat(),
+            "sonar_lineage":{
+                "generation_source":"SONAR_ACTIONABLE_CANONICAL_BRIDGE",
+                "opportunity_id":oid, "generation_id":"UG-FAST-1",
+                "fast_strength_episode_id":ready_episode,
+                "sonar_decision_id":"SD-1",
+            },
+        },
+    }
+    decision={
+        "model":"SPOT_V4_SONAR_ENTRY_DECISION_V1",
+        "evaluated_at":at.isoformat(),
+        "rows":[{
+            "symbol":"STRKUSDT",
+            "decision_id":"SD-1",
+            "action":"DIRECT_ENTRY",
+            "actionable_entry_shadow":True,
+            "decision_lane":"FRESH",
+            "candidate_stage":"HEALTHY_CONTINUATION",
+            "decision_at":ready_at.isoformat(),
+            "evaluated_at":at.isoformat(),
+            "fast_strength_episode_id":ready_episode,
+            "flow":{"pass":True},
+            "relative_strength":{"verdict":"STRONG"},
+            "sonar_context":{"micro_state":"EARLY_ARMED","activity_state":"ACTIVE"},
+        }],
+    }
+    strength={
+        "model":"SPOT_V4_FAST_STRENGTH_INGRESS_V1",
+        "evaluated_at":at.isoformat(),
+        "rows":[{
+            "symbol":"STRKUSDT", "active":True, "episode_id":current_episode,
+            "episode_started_at":(at-timedelta(minutes=1)).isoformat(),
+        }],
+    }
+    cfg=FastStrengthFirstConfig(
+        mode=MODE_PAPER_ENFORCE,require_sonar_actionable=True,
+        decision_max_age_seconds=120,fail_closed_on_decision_missing=True,
+    )
+    return evaluate_fast_admission(ready,decision,
+        fast_strength_payload=strength,now=at,config=cfg)
+
+
+def test_c2_old_fast_ready_remains_blocked_after_episode_refresh_even_when_oid_persists():
+    at=T0+timedelta(minutes=3)
+    first=_cycle()
+    second=_cycle(prior=first,at=T0+timedelta(minutes=2),fast_episode="FE-2")
+    oid=second["opportunities"][0]["opportunity_id"]
+    assert oid==first["opportunities"][0]["opportunity_id"]
+    gate=_fast_admission_packet(
+        at=at,oid=oid,ready_episode="FE-1",current_episode="FE-2",
+        ready_at=at-timedelta(minutes=3),
+    )
+    assert gate["gate_applies"] is True
+    assert gate["gate_admitted"] is False
+    assert "FAST_PLAN_REQUIRES_FRESH_GENERATION" in gate["reason_codes"]
+    assert "FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN" in gate["reason_codes"]
+    assert gate["live_order_change"] is False
+
+
+def test_c2_current_fast_episode_still_requires_independent_fresh_ready_plan():
+    at=T0+timedelta(minutes=3)
+    first=_cycle()
+    second=_cycle(prior=first,at=T0+timedelta(minutes=2),fast_episode="FE-2")
+    current=_fast_admission_packet(
+        at=at,oid=second["opportunities"][0]["opportunity_id"],
+        ready_episode="FE-2",current_episode="FE-2",
+        ready_at=at-timedelta(seconds=30),
+    )
+    assert "FAST_PLAN_REQUIRES_FRESH_GENERATION" not in current["reason_codes"]
+    assert "FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN" not in current["reason_codes"]
+    assert current["gate_admitted"] is True
+    assert current["episode_binding"]=="UG-FAST-1|FE-2|SD-1"
