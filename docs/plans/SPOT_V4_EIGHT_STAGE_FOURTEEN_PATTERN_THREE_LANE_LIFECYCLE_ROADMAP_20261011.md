@@ -1377,3 +1377,38 @@ independent bounded intervening structural-event history
 receipts and complete natural 5M/15M/1H/BTC/USDT.D
 T0 replay negative controls before any authority review.
 Git main/S8 source reconciliation is exclusively Chat B.
+
+
+---
+
+## 23. Market Movers and four-coin historical OHLCV rediscovery (Chat C, 2026-10-11)
+
+The operator screenshot correctly challenges an overly broad
+L3.6 natural data-unavailability inference. Read-only
+source recheck:
+docs/operations/CHAT_C_L3_6_MARKET_MOVER_CANDLE_SOURCE_RECHECK_20261011.md.
+
+V4 Market Movers has live Binance rolling 1H/4H/24H
+ticker observations; existing VPS per-coin 5m/15m/1h/4h
+OHLCV/taker frame caches exist for STRK/MBL/CHIP/LUMIA
+but those particular files end in September, not
+the Oct 10–11 T0 interval. The public Spot 5M historical
+API was independently verified to return 433 contiguous
+full OHLCV/taker bars for EACH of the four symbols for
+Oct 10–11 12:04 UTC; 1H and 4H historical retrieval for
+all four and BTC likewise succeeded. Thus missing
+one 1M outcome cache NEVER meant unavailable historical
+market data.
+
+The 24H ticker ranks and recovered public OHLCV
+do not reconstruct an already-completed, immutable,
+natural Phase2/Phase3/Generation Stage receipt by
+themselves. Time-safe as-of SMC/RS/flow reconstruction,
+BTC/USDT.D and exact episode/snapshot source joins
+remain prerequisites. L3.5/L3.6 stage carryover FALSE.
+No active pipeline or production data mutation.
+
+FOUR_COIN_SPOT_OHLCV_PUBLIC=VERIFIED_RECOVERABLE
+STALE_LOCAL_FRAME_CACHE=SEPTEMBER_ONLY
+NATURAL_COMPLETE_T0_REPLAY=NOT_YET_VERIFIED
+READY_PAPER_BE_LIVE_MUTATION=NO
