@@ -541,3 +541,8 @@ PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION=PENDING_NATURAL_EVIDENCE
 ```
 
 **Next:** after reconciling latest main and coordinating exclusively with Chat B runtime owner, verify controlled source parity and capture naturally fresh mixed-source MEDIUM Phase5->Phase6->S5->S7 results and FAST episode binding. Do not create schedulers/observers or infer historical READY retrospectively.
+### Session 8 latest-main reconciliation checkpoint
+
+- Git compare at 2026-10-11: main `ba7600868bfe664a7d9b826498dc2cfb6eaa58e2`; PR branch diverged from main by 52 commits ahead and **328 commits behind** the long-running PR base. The 328 main-side commits touched 198 reported files; their file paths did **not overlap** any of the current PR's 13 changed files in this GitHub comparison (intersection 0).
+- Nonoverlapping paths reduce direct textual conflict risk but **DO NOT imply deployment compatibility, green CI, or readiness to merge**. Existing PR remains open/mergeable; there was no rebase, merge, force push or attempt to bypass branch protection.
+- Main may advance further; always rerun latest main comparison, import/unit/integration/CI tests and coordinate Chat B before merge/cutover. The above main SHA is a time-specific checkpoint, not a guarantee for future main.
