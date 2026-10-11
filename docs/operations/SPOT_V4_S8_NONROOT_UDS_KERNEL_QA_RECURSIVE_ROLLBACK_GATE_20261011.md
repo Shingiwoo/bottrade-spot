@@ -65,3 +65,14 @@ Check hash and execute only from a copied private root path using the already-va
 5. Only when all above PASS, controlled S8 PAPER-only single-owner cutover and natural Sonar ACTIONABLE→Generation Request→Generation→Qualification→READY→PAPER evidence plus correct WAIT retention.
 
 **FINAL: `S8_NONROOT_KERNEL_E2E_QA_PASS__ROLLBACK_RECURSIVE_INVENTORY_READY__PRODUCTION_ISOLATION_NOT_PROVEN__NO_CUTOVER`.**
+
+## Postmerge 2026-10-11 07:03 UTC verification
+
+- PR [#1087](https://github.com/Shingiwoo/bottrade-spot/pull/1087) merged at SHA 9389573a94385df4d8d4f2f76e5ead07291b16bc.
+- Exact Git tree 1aacdb12aedb6c68d2efbaefc0b242958ceb8ea3; unprefixed archive SHA256 ebec12e207123c2eaba3fd9837604acc0c25ac7a6ff66d57fe8809b86b9e7e73; 2746 tracked blobs.
+- Re-extracted exact merged Git archive and ran scoped 462/462 tests with the installed trusted 044de root interpreter. Actual installed Binance and Telegram Unix clients both passed separate synthetic Unix broker kernel tests, with direct Internet denied.
+- Recursive inventory operator-stage source bytes match exact merged Git, SHA256 27b218c2030dcf8cb7c18c7c00ae358c47e7097d90286717ce55817eb8725b69.
+- Both legacy timers remained active; both service ExecStart paths remain legacy; installed trusted 044de source has ACTIVATED=NO. No PAPER or LIVE cutover.
+- This documentation-only postmerge record does not modify the immutable installed application source, BE, or production state.
+
+NEXT: Run the checksum-pinned root read-only recursive inventory to enumerate metadata ownership, nested ledgers, dedup and protected state. This is NOT an atomic snapshot and does not authorize cutover.
