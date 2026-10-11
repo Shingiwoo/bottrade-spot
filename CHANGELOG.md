@@ -1,3 +1,9 @@
+## 2026-10-12 WIB — Existing Unified Opportunity L3 Stage Provenance Receipt (source only)
+
+- Added pure causal Stage receipt builder to original Opportunity owner. SAME existing Opportunity runner post-Phase4 mode and SAME Unified BS scheduler write immutable WATCH-only, hashed causal receipts to append-only existing owner research state, with lock/fsync/strict retry idempotency. No new engine, scheduler or validator.
+- Requires exact episode/Market Context/Phase3/Generation owner join, closed HTF pattern fact, positive 15M support/invalidations, source timing and previous Stage hash; protects READY/PAPER/BE/LIVE and never authorizes carryover.
+- 21 dedicated pure and writer safety tests pass; final selected SMC/L3/S7/S8 regression 640 PASS (6469 warnings). Shared source transitive deployment affects root-run Unified BS, SMC consumers and qualification, so no isolated copy; S7/P0.12B previous PASS, S8 P0.12C actual writer overlap unresolved. Not merged/deployed.
+
 ## 2026-10-12 WIB — L3 original owner-event causal join gap; future event identity preservation (source-only)
 
 - Existing original four-coin Opportunity/Phase2/Phase3/Generation event logs show original Phase3 and Generation change events omitted existing market_context_id; archived prior Stage absent. Original Oct10 event logs not rewritten and Stage transition attestation remains zero.

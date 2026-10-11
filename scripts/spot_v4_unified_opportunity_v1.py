@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -84,6 +85,181 @@ def _append_events(path: Path, events: list[dict]) -> None:
     path.chmod(0o644)
 
 
+def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
+    """Existing Opportunity owner research ledger, called AFTER Phase4.
+
+    A positive Stage is appended only after exact causal packet checks.
+    Crash retry is idempotent: the ledger itself is the authoritative
+    previous state and every append is synchronized/fsynced.
+    """
+    from datetime import datetime, timezone
+    from contextlib import contextmanager
+    from screener_v33.client import BinancePublicClient
+    from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
+    from screener_v33.spot_v4.unified_opportunity_v1 import build_stage_provenance_receipt_v1
+
+    root = args.state_root
+    research = root.parent
+    names = {
+        "opportunity": root / "latest.json",
+        "market_context": research / "spot_v4_unified_market_context_v1" / "latest.json",
+        "phase3": research / "spot_v4_unified_invalidation_research_v1" / "latest.json",
+        "generation": research / "spot_v4_unified_generation_requalification_v1" / "latest.json",
+    }
+    wait = lambda reason: {
+        "status": "WAIT_SOURCE_PROVENANCE", "reason": reason,
+        "receipts_appended": 0, "execution_effect": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "be_mutation": False, "live_order_change": False,
+    }
+    try:
+        snapshots = {k: _read_json(p) for k, p in names.items()}
+    except (OSError, ValueError, TypeError):
+        print(json.dumps(wait("ORIGINAL_SOURCE_SNAPSHOT_MISSING"),sort_keys=True))
+        return 0
+    states = snapshots
+    if any(states[k].get("model") != m for k, m in (
+        ("opportunity", "SPOT_V4_UNIFIED_OPPORTUNITY_V1"),
+        ("market_context", "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"),
+        ("phase3", "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"),
+        ("generation", "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"),
+    )):
+        print(json.dumps(wait("SOURCE_OWNER_MODEL_MISMATCH"),sort_keys=True))
+        return 0
+    def keyed(name, field="contexts"):
+        rows=states[name].get(field)
+        if not isinstance(rows,list):
+            raise ValueError("SOURCE_OWNER_CONTEXTS_NOT_A_LIST")
+        out={}
+        for row in rows:
+            if not isinstance(row,dict) or not row.get("opportunity_id"):
+                continue
+            key=str(row["opportunity_id"])
+            if key in out:
+                raise ValueError("DUPLICATE_ORIGINAL_OWNER_ID")
+            out[key]=row
+        return out
+    try:
+        opp=keyed("opportunity","opportunities")
+        mc=keyed("market_context")
+        p3=keyed("phase3")
+        gen=keyed("generation")
+    except ValueError:
+        print(json.dumps(wait("DUPLICATE_OR_INVALID_OWNER_ROW"),sort_keys=True))
+        return 0
+
+    # Only SAME upstream snapshots; no historical rehydration.
+    now=_test_evaluated_at if _test_evaluated_at is not None else datetime.now(timezone.utc)
+    try:
+        from screener_v33.spot_v4.unified_opportunity_v1 import _ts
+        evaluated=_ts(states["generation"].get("evaluated_at"))
+    except (ValueError,TypeError):
+        evaluated=None
+    if evaluated is None or evaluated>now or (now-evaluated).total_seconds()>900:
+        print(json.dumps(wait("GENERATION_SOURCE_STALE_OR_FUTURE"),sort_keys=True))
+        return 0
+
+    root.mkdir(parents=True,exist_ok=True)
+    ledger=root / "stage_provenance_receipts.jsonl"
+    lock=root / ".stage_provenance.lock"
+    client=BinancePublicClient()
+    # The underlying service already serializes an entire Unified BS cycle.
+    # This is a separate file lock for retries and operator calls.
+    with lock.open("a+",encoding="utf-8") as lock_fd:
+        fcntl.flock(lock_fd.fileno(),fcntl.LOCK_EX)
+        try:
+            existing=[]
+            if ledger.exists():
+                if ledger.is_symlink() or not ledger.is_file() or ledger.stat().st_size>8_000_000:
+                    print(json.dumps(wait("OWNER_LEDGER_UNTRUSTED_OR_UNBOUNDED")))
+                    return 0
+                for line in ledger.read_text(encoding="utf-8").splitlines():
+                    if not line.strip():continue
+                    row=json.loads(line)  # corruption fails CLOSED
+                    if not isinstance(row,dict) or row.get("status")!="PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY":
+                        raise ValueError("OWNER_LEDGER_CORRUPTED")
+                    existing.append(row)
+            previous={}
+            for row in existing:
+                previous[row["symbol"]]=row
+            appended=0
+            checked=0
+            blockers={}
+            # Bounded per cycle; no separate scanner, no new scheduler.
+            eligible=[
+                (oid,row) for oid,row in sorted(
+                    opp.items(),key=lambda a:str(a[1].get("symbol") or "")
+                ) if oid in mc and oid in p3 and oid in gen
+                and mc[oid].get("symbol")==row.get("symbol")
+                and p3[oid].get("symbol")==row.get("symbol")
+                and gen[oid].get("symbol")==row.get("symbol")
+            ]
+            if eligible:
+                offset=(int(now.timestamp())//300)%len(eligible)
+                eligible=eligible[offset:]+eligible[:offset]
+            for oid,row in eligible[:5]:
+                current=mc[oid]
+                checked+=1
+                context_asof=current.get("market_data_as_of")
+                if not context_asof:
+                    blockers["SOURCE_ASOF_MISSING"]=blockers.get("SOURCE_ASOF_MISSING",0)+1
+                    continue
+                try:
+                    native=build_native_htf_structure(
+                        client=client,symbol=row["symbol"],as_of=context_asof,
+                    )
+                    old=previous.get(row["symbol"])
+                    # Original context/episode rotation is a NEW stage root,
+                    # never reused prior L3 Stage across context snapshots.
+                    if old is not None and (
+                        old.get("opportunity_id")!=oid
+                        or old.get("episode_index")!=row.get("episode_index")
+                        or old.get("market_context_id")!=current.get("market_context_id")
+                    ):
+                        old=None
+                    rec=build_stage_provenance_receipt_v1(
+                        row,current,p3[oid],gen[oid],native,
+                        evaluated_at=now,previous_receipt=old,
+                    )
+                except (ValueError,TypeError,KeyError,OSError) as exc:
+                    name="SOURCE_OR_CAUSAL_EXCEPTION:"+type(exc).__name__
+                    blockers[name]=blockers.get(name,0)+1
+                    continue
+                if rec["status"]!="PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY":
+                    name=str((rec.get("blockers") or ["UNKNOWN"])[0]).split(":")[0]
+                    blockers[name]=blockers.get(name,0)+1
+                    continue
+                if old is not None and old.get("source_close_time")==rec["source_close_time"]:
+                    continue
+                if any(x.get("receipt_id")==rec["receipt_id"] for x in existing):
+                    continue
+                payload=(json.dumps(rec,sort_keys=True,separators=(",",":"),allow_nan=False)+chr(10)).encode()
+                fd=os.open(ledger,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NOFOLLOW,0o644)
+                try:
+                    os.write(fd,payload)
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+                existing.append(rec)
+                previous[row["symbol"]]=rec
+                appended+=1
+            print(json.dumps({
+                "status":"PASS_RESEARCH_STAGE_RECEIPT_CYCLE",
+                "checked":checked,"receipts_appended":appended,
+                "blocker_counts":blockers,
+                "stage_carryover_authorized":False,
+                "decision_authority":"NONE","execution_effect":"NONE",
+                "ready_mutation":False,"paper_mutation":False,
+                "be_mutation":False,"live_order_change":False,
+            },sort_keys=True))
+            return 0
+        except (OSError,ValueError,TypeError,KeyError):
+            print(json.dumps(wait("EXISTING_STAGE_LEDGER_CORRUPT_OR_WRITE_FAILED")))
+            return 2
+        finally:
+            fcntl.flock(lock_fd.fileno(),fcntl.LOCK_UN)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--pure-bs-ledger", type=Path, default=DEFAULT_PURE)
@@ -94,7 +270,10 @@ def main() -> int:
     parser.add_argument("--fresh-max-age-minutes", type=float, default=30.0)
     parser.add_argument("--fast-strength-max-age-minutes", type=float, default=10.0)
     parser.add_argument("--reentry-reset-hours", type=float, default=DEFAULT_REENTRY_RESET_HOURS)
+    parser.add_argument("--stage-receipts-only", action="store_true")
     args = parser.parse_args()
+    if args.stage_receipts_only:
+        return _record_stage_receipts(args)
 
     latest_path = args.state_root / "latest.json"
     events_path = args.state_root / "events.jsonl"

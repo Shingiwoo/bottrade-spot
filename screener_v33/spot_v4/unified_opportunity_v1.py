@@ -2586,3 +2586,198 @@ def review_movement_stage_provenance_v1(
 
 
 __all__.append("review_movement_stage_provenance_v1")
+
+# Research-only Stage receipt belongs to the ORIGINAL Unified Opportunity owner.
+# This is opt-in to the existing runner after same-cycle Phase4. Not a READY gate.
+def build_stage_provenance_receipt_v1(
+    opportunity, market_context, phase3, generation, native_htf, *,
+    evaluated_at, previous_receipt=None,
+):
+    import hashlib
+    import json
+    from pathlib import Path
+
+    def hash_json(value):
+        return hashlib.sha256(json.dumps(
+            value,sort_keys=True,separators=(",",":"),allow_nan=False,
+        ).encode()).hexdigest()
+
+    now=_ts(evaluated_at)
+    oid=str(opportunity.get("opportunity_id") or "")
+    symbol=_symbol(opportunity.get("symbol"))
+    episode=opportunity.get("episode_index")
+    mcid=str(market_context.get("market_context_id") or "")
+    result={
+        "model":"SPOT_V4_STAGE_PROVENANCE_RECEIPT_V1",
+        "schema_version":"1.0.0","event":None,
+        "status":"WAIT_CAUSAL_STAGE_PROVENANCE","blockers":[],
+        "opportunity_id":oid,"symbol":symbol,"episode_index":episode,
+        "market_context_id":mcid or None,
+        "stage_carryover_authorized":False,
+        "decision_authority":"NONE","execution_effect":"NONE",
+        "ready_mutation":False,"paper_mutation":False,
+        "telegram_mutation":False,"be_mutation":False,
+        "live_order_change":False,
+    }
+    def block(reason):
+        result["blockers"].append(reason)
+        return result
+    if now is None or not symbol or not oid or not isinstance(episode,int) or episode<1:
+        return block("ORIGINAL_EPISODE_IDENTITY_REQUIRED")
+    op=dict(opportunity,market_context_id=mcid)
+    join=validate_movement_episode_snapshot_join_v1(
+        op,market_context,evaluated_at=now,phase3=phase3,generation=generation,
+    )
+    if join["status"]!="PASS_CURRENT_SNAPSHOT_JOIN_WATCH_ONLY":
+        return block("EXACT_OWNER_SNAPSHOT_JOIN_FAILED:"+",".join(join["blockers"][:2]))
+    context_asof=_ts(market_context.get("market_data_as_of"))
+    native_asof=_ts(native_htf.get("market_data_as_of"))
+    phase_asof=_ts(phase3.get("market_data_as_of"))
+    if (context_asof is None or native_asof!=context_asof
+        or context_asof>now or phase_asof is None or phase_asof>now):
+        return block("SOURCE_ASOF_INVALID_OR_STALE")
+    if (phase3.get("causal_boundary_verified") is not True
+        or phase3.get("geometry_complete") is not True
+        or not phase3.get("invalidation_research_id")
+        or phase3.get("market_context_id")!=mcid
+        or generation.get("invalidation_research_id")!=phase3["invalidation_research_id"]
+        or generation.get("market_context_id")!=mcid):
+        return block("PHASE3_GENERATION_EXACT_CAUSAL_JOIN_FAILED")
+    one=(native_htf.get("timeframes") or {}).get("1h")
+    if not isinstance(one,Mapping) or one.get("causal_boundary_verified") is not True:
+        return block("CLOSED_1H_STRUCTURE_REQUIRED")
+    close_at=_ts(one.get("closed_bar_cutoff"))
+    close=_f(one.get("latest_close"))
+    if close_at is None or close_at>context_asof or close is None or close<=0:
+        return block("CLOSED_1H_ASOF_OR_PRICE_INVALID")
+    thesis=phase3.get("thesis_invalidation")
+    anchor=thesis.get("anchor") if isinstance(thesis,Mapping) else None
+    invalid=_f(anchor.get("price")) if isinstance(anchor,Mapping) else None
+    invalid_confirmed=_ts(anchor.get("confirmed_at")) if isinstance(anchor,Mapping) else None
+    phase_cutoffs=phase3.get("source_cutoffs")
+    if (
+        not isinstance(phase_cutoffs,Mapping)
+        or any(
+            _ts(phase_cutoffs.get(key)) is None
+            or _ts(phase_cutoffs[key])>phase_asof
+            for key in ("5m_closed_bar_cutoff_at","15m_closed_bar_cutoff_at")
+        )
+    ):
+        return block("PHASE3_CAUSAL_CLOSED_BAR_SOURCE_MISSING")
+    if (not isinstance(thesis,Mapping) or thesis.get("scope")!="THESIS"
+        or thesis.get("canonical_sl") is not False
+        or not isinstance(anchor,Mapping) or anchor.get("timeframe")!="15m"
+        or invalid is None or invalid<=0 or close<=invalid
+        or invalid_confirmed is None or invalid_confirmed>close_at):
+        return block("BROKEN_SUPPORT_OR_INVALIDATION")
+    event=((one.get("structure") or {}).get("last_event"))
+    if isinstance(event,Mapping):
+        evtime=_ts(event.get("event_at"))
+        if evtime is None or evtime>close_at or (
+            evtime==close_at and event.get("direction")=="BEARISH"
+            and event.get("kind") in ("BOS","CHOCH","CHoCH")
+        ):
+            return block("BEARISH_BOS_OR_FUTURE_STRUCTURE")
+    prev=None
+    if previous_receipt is not None:
+        if (previous_receipt.get("model")!=result["model"]
+            or previous_receipt.get("status")!="PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY"
+            or previous_receipt.get("opportunity_id")!=oid
+            or previous_receipt.get("episode_index")!=episode
+            or previous_receipt.get("market_context_id")!=mcid
+            or previous_receipt.get("stage_carryover_authorized") is not False
+            or previous_receipt.get("ready_mutation") is not False):
+            return block("EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER")
+        expected=previous_receipt.get("receipt_id")
+        body=dict(previous_receipt)
+        body.pop("receipt_id",None)
+        if not expected or expected!=hash_json(body):
+            return block("PREVIOUS_RECEIPT_TAMPERED")
+        prev=previous_receipt.get("stage_state")
+        if not isinstance(prev,Mapping):
+            return block("PREVIOUS_STAGE_STATE_MISSING")
+        last_close=_ts(prev.get("last_source_close_time"))
+        if last_close is None or close_at<=last_close:
+            return block("DUPLICATE_OR_NON_MONOTONIC_CLOSED_BAR")
+    gen_state={
+        "model":_L32_GENERATION_MODEL,"contexts":[dict(generation)],
+        "evaluated_at":generation.get("evaluated_at"),
+        "decision_authority":"NONE",
+        "ready_mutation":False,"paper_mutation":False,
+        "be_mutation":False,"live_order_change":False,
+    }
+    fact=derive_movement_stage_facts_v1(
+        op,native_htf,evaluated_at=now,prior_stage=prev,
+        generation_state=gen_state,
+    )
+    if fact["status"]!="PASS_CAUSAL_STAGE_FACT_WATCH_ONLY":
+        return block("NO_CAUSAL_NEW_STAGE_EVENT:"+fact["status"])
+    stage=replay_movement_stages_v1(
+        op,fact["facts"],evaluated_at=now,prior_stage=prev,
+    )
+    if stage["blockers"] or len(stage["transitions"])!=1:
+        return block("STAGE_REPLAY_REJECTED:"+",".join(stage["blockers"][:2]))
+    transition=stage["transitions"][0]
+    if (transition["from"]==transition["to"]
+        or transition["from"]!=(prev["stage"] if prev else "UNAVAILABLE")):
+        return block("STAGE_TRANSITION_PREVIOUS_STATE_UNVERIFIED")
+    files=(
+      "screener_v33/spot_v4/unified_opportunity_v1.py",
+      "screener_v33/smc.py",
+      "screener_v33/spot_v4/native_htf_structure_v1.py",
+      "screener_v33/spot_v4/unified_invalidation_research_v1.py",
+      "screener_v33/spot_v4/unified_generation_requalification_v1.py",
+      "scripts/spot_v4_unified_opportunity_v1.py",
+      "scripts/spot_v4_strategy_matrix_shadow_v1.py",
+    )
+    root=Path(__file__).resolve().parents[2]
+    source_hashes={
+        name:hashlib.sha256((root/name).read_bytes()).hexdigest()
+        for name in files
+    }
+    result.update({
+        "status":"PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY",
+        "event":"STAGE_PROVENANCE_OBSERVED",
+        "evaluated_at":now.isoformat(),
+        "market_context_observed_at":market_context.get("observed_at"),
+        "source_as_of":native_htf["market_data_as_of"],
+        "source_close_time":close_at.isoformat(),
+        "pattern_label":fact["facts"][0].get("pattern_label"),
+        "structure_signature":native_htf.get("structure_signature"),
+        "previous_stage":transition["from"],"stage":transition["to"],
+        "event_kind":transition["event_kind"],
+        "invalidation_research_id":phase3["invalidation_research_id"],
+        "invalidation_level":invalid,
+        "generation_id":(generation.get("generation") or {}).get("generation_id")
+                        if isinstance(generation.get("generation"),Mapping) else None,
+        "generation_seq":generation.get("generation_seq"),
+        "generation_alive":generation.get("generation_alive"),
+        "generation_lifecycle_state":generation.get("lifecycle_state"),
+        "generation_started_at":(
+            (generation.get("generation") or {}).get("started_at")
+            if isinstance(generation.get("generation"),Mapping) else None
+        ),
+        "generation_parent_id":(
+            (generation.get("generation") or {}).get("parent_generation_id")
+            if isinstance(generation.get("generation"),Mapping) else None
+        ),
+        "generation_source":(
+            (generation.get("generation") or {}).get("generation_source")
+            if isinstance(generation.get("generation"),Mapping) else None
+        ),
+        "previous_receipt_id":previous_receipt.get("receipt_id") if previous_receipt else None,
+        "stage_state":stage,
+        "source_packet_sha256":{
+            "opportunity":hash_json(opportunity),
+            "market_context":hash_json(market_context),
+            "phase3":hash_json(phase3),
+            "generation":hash_json(generation),
+            "native_htf":hash_json(native_htf),
+            "stage_fact":hash_json(fact),
+        },
+        "source_file_sha256":source_hashes,
+    })
+    result["receipt_id"]=hash_json(result)
+    return result
+
+__all__.append("build_stage_provenance_receipt_v1")

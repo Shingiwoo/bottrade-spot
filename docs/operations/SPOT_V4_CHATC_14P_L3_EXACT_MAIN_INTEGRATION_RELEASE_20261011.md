@@ -236,3 +236,90 @@ Selected source QA 632 PASS; current source-row parity
 71/71 Phase3 and 71/71 Generation, no runtime writes.
 Details:
 docs/operations/SPOT_V4_L3_OWNER_EVENT_PROVENANCE_FIELD_CLOSEOUT_20261011.md.
+
+## S8 L3 Stage Provenance Receipt: existing owner, release-gated (2026-10-12 WIB)
+
+Implemented SOURCE-ONLY in the existing Unified Opportunity owner:
+- screener_v33/spot_v4/unified_opportunity_v1.py: pure
+  build_stage_provenance_receipt_v1() uses existing L3.1/L3.2/L3.5;
+  accepts an initial UNAVAILABLE -> PRE_GAINER research WATCH or
+  strictly monotonic verified same-snapshot prior-stage transition.
+- scripts/spot_v4_unified_opportunity_v1.py: same original owner
+  runner gains --stage-receipts-only mode. Its append-only research
+  stage_provenance_receipts.jsonl lives under existing Opportunity
+  research state root, protected by exclusive lock and fsynced
+  O_APPEND/O_NOFOLLOW; on retry ledger is re-read to deduplicate.
+  Corruption, oversized ledger, stale source and I/O failure
+  fail closed, do not delete original files.
+- scripts/spot_v4_strategy_matrix_shadow_v1.py: SAME existing
+  Unified BS scheduler invokes the SAME Opportunity runner
+  AFTER Phase4/Generation PASS, without making its result
+  a prerequisite or bypass for canonical entry/READY. No new
+  service, scheduler, engine, validator or external writer.
+
+Each positive receipt includes: original Opportunity identity
+and episode index; Market Context snapshot/time; source as-of
+and exact 1H closed bar; selected 14 Pattern/structure signature;
+previous/new Stage; Phase3 thesis invalidation/support and
+source cutoff; Generation ID, seq, lifecycle, parent/source/time;
+SHA256 digests of exact Opportunity, Phase2, Phase3, Generation,
+Native HTF and L3 Stage-fact packets and SHA256 of SEVEN
+executable code files: SMC, Native HTF, Opportunity owner,
+Phase3, Generation, Opportunity runner and Unified BS orchestrator.
+Receipt self-hash is deterministic. No new Stage if exact
+L3.5 identity, L3.2 fact, L3.1 replay or source cutoffs fail.
+WATCH only: decision authority NONE; Stage carryover, READY,
+PAPER, BE and LIVE effects always false.
+
+Tests in TWO dedicated source+existing-owner-writer test files:
+21/21 positive/negative passed, including future cutoff,
+stale snapshot, no-lookahead, broken support, bearish BOS,
+dedup/idempotency, prior hash tamper, rotated snapshot,
+corrupt ledger and injected disk-write failure. Test fixtures
+are synthetic QA only: NO historical Stage was fabricated.
+Original archived evidence remains untouched. At most five
+eligible original-owner symbols per BS cycle, fair time-bucket
+rotation; 55-second bounded child invocation, only public
+Binance Spot data. No Futures dependency.
+
+Actual changed-file/transitive runtime scope is NOT isolated:
+shared SMC is used by several research/signal consumers;
+Native HTF feeds qualification and lane parent thesis;
+Opportunity owner/runner and Unified BS root service are
+active dependencies; Phase3/Generation event classifiers
+are included in this same integration PR. A partial
+copy of only new source files to production is forbidden.
+
+RELEASE GATES: existing strict S7 source lineage PASS and
+P0.12B scoped 2715-file coherent checkpoint+isolated restore
+PASS are retained, NOT reaudited. However P0.12B explicitly
+reported full_writer_graph_closed=false,
+cron_indirection_resolved=false, s8_cutover_authorized=false,
+and the remaining P0.12C effective 18-domain write-set
+has not been verified for dormant/root cron wrappers.
+Operator says BOTTRADEFUTURE is disabled, but this is
+not independent writer-closure provenance. Therefore
+NO production merge/copy/restart/PAPER deployment is
+authorized by this source-only implementation yet.
+Actual runtime module SHA parity is not attained;
+no natural production Stage receipt cycle has run.
+Controlled PAPER rollout requires closing ONLY the actual
+P0.12C affected write-set, exact SHA deployment/restart,
+hash parity for changed modules and genuine natural cycle
+before declaring release. Existing protected state and
+LEDGER must survive rollback: revert Git source/hook,
+retain audit receipts, do not delete the new ledger.
+
+STAGE_RECEIPT_WRITER=EXISTING_OPPORTUNITY_RUNNER_POST_PHASE4
+STAGE_RECEIPT_STORAGE=EXISTING_OWNER_APPEND_ONLY_RESEARCH
+STAGE_RECEIPT_SOURCE_HASHES=SEVEN_SOURCE_FILES_AND_SIX_PACKETS
+RESEARCH_STAGE_WATCH_ONLY=YES
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+NEW_ENGINE_VALIDATOR_OR_SCHEDULER=NO
+S7_STRICT_SOURCE=PASS_EXISTING
+P012B_CHECKPOINT=PASS_2715_EXISTING
+P012C_EFFECTIVE_WRITER_WRITESET=UNRESOLVED
+S8_CUTOVER_AUTHORIZED=FALSE
+PRODUCTION_DEPLOYMENT=NONE
+NATURAL_RUNTIME_CYCLE=NOT_RUN
+LIVE_ORDER_CHANGE=NO
