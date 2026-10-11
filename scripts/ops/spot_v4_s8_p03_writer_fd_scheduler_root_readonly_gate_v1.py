@@ -100,12 +100,24 @@ def state_inventory(root: Path, *, proc: Path, now: float) -> dict:
     }
 
 
+def fd_error_bucket(exc: OSError, process_dir: Path) -> str:
+    """Classify a scan race/permission problem without exposing PID/command."""
+    if isinstance(exc, PermissionError):
+        return "ACCESS_DENIED"
+    if isinstance(exc, (FileNotFoundError, ProcessLookupError)):
+        # /proc can disappear during listdir -> readlink/stat.
+        return "PROCESS_VANISHED" if not process_dir.exists() else "FD_ENTRY_VANISHED"
+    return "OTHER_OS_ERROR"
+
+
 def fd_survey(proc: Path, root: Path, identities: set[tuple[int, int]]) -> dict:
     """Read /proc links and stat FD inodes; never open FD data or environ."""
     _stat_dir(proc)
     prefix = str(root.resolve(strict=True)).rstrip("/") + "/"
     seen_proc = seen_fd = root_fd = other_state_fd = 0
     unreadable = 0
+    error_categories: Counter[str] = Counter()
+    cwd_errors: Counter[str] = Counter()
     linked_temp = 0
     cwd_in_state = 0
     pids_with_temp_fds = set()
@@ -119,13 +131,17 @@ def fd_survey(proc: Path, root: Path, identities: set[tuple[int, int]]) -> dict:
             cwd = os.readlink(item / "cwd")
             if cwd == str(root) or cwd.startswith(prefix):
                 cwd_in_state += 1
-        except (OSError, PermissionError):
-            pass  # CWD may race; FD survey is still fail-closed.
+        except OSError as exc:
+            cwd_errors[fd_error_bucket(exc, item)] += 1
+            # CWD evidence is auxiliary; no open-FD or freeze claim follows.
         try:
             fd_items = list((item / "fd").iterdir())
-        except (OSError, PermissionError):
-            # Some processes disappear during scan; cannot prove zero open FDs.
+        except OSError as exc:
+            # Process races are distinguished from access failures, but ALL
+            # gaps remain fail-closed. A disappeared process isn't proof
+            # that a new process/writer cannot start after the scan.
             unreadable += 1
+            error_categories["FD_DIRECTORY_" + fd_error_bucket(exc, item)] += 1
             continue
         for fd in fd_items:
             seen_fd += 1
@@ -147,8 +163,9 @@ def fd_survey(proc: Path, root: Path, identities: set[tuple[int, int]]) -> dict:
                     if (st.st_dev, st.st_ino) in identities:
                         linked_temp += 1
                         pids_with_temp_fds.add(item.name)
-            except (OSError, PermissionError):
+            except OSError as exc:
                 unreadable += 1
+                error_categories["FD_ENTRY_" + fd_error_bucket(exc, item)] += 1
                 continue
     return {
         "processes_observed": seen_proc,
@@ -159,6 +176,9 @@ def fd_survey(proc: Path, root: Path, identities: set[tuple[int, int]]) -> dict:
         "other_state_fds": other_state_fd,
         "process_cwd_inside_state": cwd_in_state,
         "unreadable_or_raced_entries": unreadable,
+        "fd_error_categories": dict(sorted(error_categories.items())),
+        "cwd_error_categories": dict(sorted(cwd_errors.items())),
+        "fd_survey_zero_gap": unreadable == 0,
         "complete": unreadable == 0,
         "open_fd_zero_claim": False,  # NO finite /proc snapshot proves freeze.
     }
