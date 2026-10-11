@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -38,9 +39,12 @@ def atomic_json(path: Path, value: Mapping[str, Any]) -> None:
     os.replace(temp, path)
 
 
-def main() -> int:
-    state_path = STATE_ROOT / "state.json"
-    latest_path = STATE_ROOT / "latest.json"
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--state-root", type=Path, default=STATE_ROOT)
+    args = parser.parse_args(argv)
+    state_path = args.state_root / "state.json"
+    latest_path = args.state_root / "latest.json"
     snapshot, state = build_live_snapshot(
         prior_state=load_json(state_path) or None,
     )
