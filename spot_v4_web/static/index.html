@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p1-v4-20261009">
+  <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p2-20261009">
 </head>
 <body>
   <div class="shell">
@@ -232,12 +232,11 @@
 
         <div class="decision-filter-shell" aria-label="Trade Decision Board filters">
           <div class="decision-filter-row">
-            <span class="decision-filter-label">Mode</span>
-            <button class="btn mini active" data-decision-mode="ALL">ALL</button>
-            <button class="btn mini" data-decision-mode="FAST">FAST</button>
-            <button class="btn mini" data-decision-mode="MEDIUM">MEDIUM</button>
-            <button class="btn mini" data-decision-mode="HOLD">HOLD</button>
-            <button class="btn mini" data-decision-mode="ROTATION">ROTATION</button>
+            <span class="decision-filter-label">Trading Lane · canonical BS</span>
+            <button class="btn mini active" data-decision-lane="ALL">SEMUA</button>
+            <button class="btn mini" data-decision-lane="FAST" title="FAST: horizon trading, bukan profit tetap">SCALPING · FAST</button>
+            <button class="btn mini" data-decision-lane="MEDIUM" title="MEDIUM: dapat melewati satu sesi">DAY TRADING · MEDIUM</button>
+            <button class="btn mini" data-decision-lane="SWING">SWING TRADING</button>
           </div>
           <div class="decision-filter-row">
             <span class="decision-filter-label">Action</span>
@@ -254,7 +253,7 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Coin / Mode</th>
+                <th>Coin / Canonical Lane</th>
                 <th>Status / Expected Start</th>
                 <th>Potential</th>
                 <th>Why</th>
@@ -612,6 +611,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=spot-live-ui-p1-v4-20261009"></script>
+  <script src="/static/app.js?v=spot-live-ui-p2-20261009"></script>
 </body>
 </html>

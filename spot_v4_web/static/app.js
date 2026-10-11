@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, focusedDetailTarget: null, focusedDetailPayload: null, focusedEditTarget: null, focusedEditInitial: null, focusedStopTarget: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionLane: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, focusedDetailTarget: null, focusedDetailPayload: null, focusedEditTarget: null, focusedEditInitial: null, focusedStopTarget: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const CUSTOM_SIGNAL_REFRESH_MS = 10000;
@@ -2113,6 +2113,9 @@ function decisionCandidatePotential(c) {
 }
 
 function decisionWhy(row) {
+  if (row.kind === "CANONICAL_WAIT") {
+    return safeText(row.reconciliation?.operational_explanation?.why?.text || "Canonical BS belum READY");
+  }
   if (row.kind === "READY") return "PLAN✓ · " + canonicalLane(row.plan);
   if (row.kind === "OPEN_CONTEXT") return "OPEN · " + (row.action?.health?.state || positionRotationHealth(row.plan).state);
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceWhy(row.earlyEvidence);
@@ -2127,6 +2130,9 @@ function decisionWhy(row) {
 }
 
 function decisionNext(row) {
+  if (row.kind === "CANONICAL_WAIT") {
+    return safeText(row.reconciliation?.operational_explanation?.next?.text || "Tunggu evaluasi BS berikutnya");
+  }
   if (row.kind === "READY") return "manual entry decision";
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceNext(row.earlyEvidence);
   if (row.kind === "OPEN_CONTEXT") {
@@ -2147,6 +2153,33 @@ function decisionNext(row) {
   return "wait canonical gate";
 }
 
+
+function decisionVerifiedLaneForCandidate(candidate, payload) {
+  const opportunityId = String(candidate?.opportunity_id || "");
+  const symbol = String(candidate?.symbol || "");
+  if (!opportunityId || !symbol) return null;
+  const rows = Array.isArray(payload?.candidate_reconciliation?.rows) ? payload.candidate_reconciliation.rows : [];
+  const matches = rows.filter(row =>
+    row?.symbol === symbol
+    && String(row?.opportunity_id || "") === opportunityId
+    && Boolean(row?.generation_id)
+    && row?.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION"
+    && ["FAST", "MEDIUM", "SWING"].includes(row?.canonical_lane)
+  );
+  return matches.length === 1 ? matches[0].canonical_lane : null;
+}
+
+function decisionVerifiedLaneForReady(plan) {
+  return plan?.opportunity_id && plan?.generation_id
+    && ["FAST", "MEDIUM", "SWING"].includes(plan?.lane)
+    ? plan.lane : null;
+}
+
+function decisionLaneLabel(lane) {
+  return ({FAST:"SCALPING · FAST", MEDIUM:"DAY TRADING · MEDIUM", SWING:"SWING TRADING · SWING"})[lane]
+    || "BELUM TERKLASIFIKASI";
+}
+
 function decisionBoardBaseRows(payload) {
   const openSymbols = new Set(openPositionRows(payload).map(row => row.symbol));
   const bySymbol = new Map();
@@ -2156,6 +2189,7 @@ function decisionBoardBaseRows(payload) {
       bySymbol.set(candidate.symbol, {
         kind:"CANDIDATE", symbol:candidate.symbol, candidate, plan:null,
         earlyEvidence:earlyEvidenceForSymbol(payload,candidate.symbol),
+        lane:decisionVerifiedLaneForCandidate(candidate,payload),
         modes:decisionCandidateModes(candidate,payload), primaryMode:decisionPrimaryMode(candidate),
         sourceRank:Number(candidate.presentation_rank ?? candidate.rotation_rank ?? (index + 1))
       });
@@ -2171,7 +2205,7 @@ function decisionBoardBaseRows(payload) {
     if (evidence.standalone_attention_eligible !== true) return;
     bySymbol.set(evidence.symbol, {
       kind:"EARLY_EVIDENCE", symbol:evidence.symbol, candidate:null, plan:null,
-      earlyEvidence:evidence, modes:["FAST"], primaryMode:"FAST",
+      earlyEvidence:evidence, lane:null, modes:["FAST"], primaryMode:"FAST",
       sourceRank:1000 + Number(evidence.early_evidence_rank ?? (index + 1))
     });
   });
@@ -2184,9 +2218,26 @@ function decisionBoardBaseRows(payload) {
     const modes = [laneMode];
     if (openPositionRows(payload).length) modes.push("ROTATION");
     bySymbol.set(plan.symbol, {
-      kind:"READY", symbol:plan.symbol, candidate, plan, earlyEvidence, modes:[...new Set(modes)],
+      kind:"READY", symbol:plan.symbol, candidate, plan, earlyEvidence,
+      lane:decisionVerifiedLaneForReady(plan), modes:[...new Set(modes)],
       primaryMode:laneMode, sourceRank:Number(candidate?.presentation_rank ?? candidate?.rotation_rank ?? (index + 1))
     });
+  });
+  // P2: the canonical Lane owner may qualify WAIT rows beyond the rotation Top-10.
+  // Add only exact-identity current BS WAIT evidence, never anonymous market movers
+  // or historical READY, and never collide with a symbol already represented.
+  const reconciliationRows = Array.isArray(payload?.candidate_reconciliation?.rows)
+    ? payload.candidate_reconciliation.rows : [];
+  reconciliationRows.forEach((row, index) => {
+    if (!row?.symbol || !row?.opportunity_id || !row?.generation_id
+        || row?.canonical_lane_source !== "CURRENT_BS_EXACT_GENERATION"
+        || !["FAST", "MEDIUM", "SWING"].includes(row?.canonical_lane)
+        || !String(row?.plan_status || "").startsWith("WAIT_")
+        || row?.canonical_ready === true
+        || openSymbols.has(row.symbol) || bySymbol.has(row.symbol)) return;
+    bySymbol.set(row.symbol, {kind:"CANONICAL_WAIT", symbol:row.symbol, candidate:null,
+      plan:null, reconciliation:row, lane:row.canonical_lane, modes:[],
+      primaryMode:"UNKNOWN", sourceRank:2000 + index});
   });
   return [...bySymbol.values()];
 }
@@ -2255,21 +2306,26 @@ function decisionBoardComparator(mode) {
 function decisionBoardView(payload) {
   const mode = state.decisionMode || "ALL";
   const actionFilter = state.decisionAction || "ALL";
+  const canonicalLaneFilter = state.decisionLane || "ALL";
   let rows = decisionBoardBaseRows(payload);
+  if (canonicalLaneFilter !== "ALL") rows = rows.filter(row => row.lane === canonicalLaneFilter);
   if (mode === "ROTATION") rows = [...decisionOpenContextRows(payload), ...rows.filter(row => row.modes.includes("ROTATION"))];
   else if (mode !== "ALL") rows = rows.filter(row => row.modes.includes(mode));
 
   const rotationAnchor = mode === "ROTATION" ? decisionRotationAnchor(payload) : null;
   rows = rows.map(row => {
     const renderMode = mode === "ALL" ? row.primaryMode : mode === "ROTATION" ? (row.kind === "OPEN_CONTEXT" ? "ROTATION" : row.primaryMode) : mode;
-    const action = row.kind === "READY"
+    const action = row.kind === "CANONICAL_WAIT"
+      ? {status:"WAIT",filter:"WAIT",className:"wait"}
+      : row.kind === "READY"
       ? decisionActionForReady(row.plan)
       : row.kind === "OPEN_CONTEXT"
         ? decisionActionForOpen(row.plan)
         : row.kind === "EARLY_EVIDENCE"
           ? decisionActionForEarlyEvidence(row.earlyEvidence)
           : decisionActionForCandidate(row.candidate,renderMode);
-    const expectedStart = row.kind === "READY" || row.kind === "OPEN_CONTEXT"
+    const expectedStart = row.kind === "CANONICAL_WAIT" ? "WAIT BS"
+      : row.kind === "READY" || row.kind === "OPEN_CONTEXT"
       ? "ACTIVE NOW"
       : row.kind === "EARLY_EVIDENCE"
         ? "WAIT BS"
@@ -2283,7 +2339,7 @@ function decisionBoardView(payload) {
 }
 
 function renderDecisionFilterState() {
-  document.querySelectorAll("[data-decision-mode]").forEach(button => button.classList.toggle("active", button.dataset.decisionMode === state.decisionMode));
+  document.querySelectorAll("[data-decision-lane]").forEach(button => button.classList.toggle("active", button.dataset.decisionLane === state.decisionLane));
   document.querySelectorAll("[data-decision-action]").forEach(button => button.classList.toggle("active", button.dataset.decisionAction === state.decisionAction));
 }
 
@@ -2296,7 +2352,8 @@ function renderDecisionBoard(payload) {
   rows.forEach((row,index) => {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
-    const potential = row.kind === "READY"
+    const potential = row.kind === "CANONICAL_WAIT" ? "BELUM ADA READY PLAN"
+      : row.kind === "READY"
       ? decisionPlanPotential(row.plan)
       : row.kind === "OPEN_CONTEXT"
         ? "OPEN POSITION"
@@ -2305,20 +2362,24 @@ function renderDecisionBoard(payload) {
           : decisionCandidatePotential(row.candidate);
     tr.innerHTML =
       "<td>" + (index + 1) + "</td>" +
-      "<td><strong class=\"coin\">" + row.symbol + "</strong><span class=\"decision-sub\">" + row.renderMode + "</span></td>" +
+      "<td><strong class=\"coin\">" + row.symbol + "</strong><span class=\"decision-sub\">" + decisionLaneLabel(row.lane) + " · HORIZON " + row.renderMode + "</span></td>" +
       "<td><span class=\"decision-status " + row.action.className + "\">" + row.action.status + "</span><span class=\"decision-sub\">" + row.expectedStart + "</span></td>" +
       "<td>" + potential + "</td>" +
       "<td>" + decisionWhy(row) + "</td>" +
       "<td>" + decisionNext(row) + "</td>";
 
-    tr.title = row.kind === "OPEN_CONTEXT"
+    tr.title = row.kind === "CANONICAL_WAIT"
+      ? "Exact current BS generation, pre-READY · WAIT only"
+      : row.kind === "OPEN_CONTEXT"
       ? "Current OPEN position · rotation context only"
       : row.kind === "READY"
         ? "Current canonical READY plan · manual decision only"
         : row.kind === "EARLY_EVIDENCE"
           ? "Early evidence attention only · open Candidate Workspace explanation"
           : "PRE-SIGNAL decision support · canonical gate unchanged";
-    if (row.kind === "READY") {
+    if (row.kind === "CANONICAL_WAIT") {
+      tr.addEventListener("click", () => openCandidateWorkspace(row.reconciliation,"DECISION_CANONICAL_WAIT"));
+    } else if (row.kind === "READY") {
       tr.addEventListener("click", () => openCandidateWorkspace(row.plan,"READY_PENDING"));
     } else if (row.kind === "OPEN_CONTEXT") {
       tr.addEventListener("click", () => openCandidateWorkspace(row.plan,"OPEN_PAPER_POSITION"));
@@ -2331,12 +2392,14 @@ function renderDecisionBoard(payload) {
     tbody.appendChild(tr);
   });
 
-  if (!rows.length) tbody.innerHTML = '<tr><td colspan="6" class="loading">Tidak ada row untuk filter current evidence.</td></tr>';
+  if (!rows.length) tbody.innerHTML = '<tr><td colspan="6" class="loading">' +
+    (state.decisionLane !== "ALL" ? "Belum ada kandidat dengan Lane canonical yang valid untuk filter ini." : "Tidak ada row untuk filter current evidence.") +
+    '</td></tr>';
   const status = $("decisionBoardStatus");
   if (status) {
     const baseRows = decisionBoardBaseRows(payload);
     const earlyOnly = baseRows.filter(row => row.kind === "EARLY_EVIDENCE").length;
-    status.textContent = rows.length + " shown · " + baseRows.length + " opportunity/attention · " + earlyOnly + " early-only · " + openPositionRows(payload).length + " OPEN context · " + state.decisionMode + "/" + state.decisionAction + " · read-only";
+    status.textContent = rows.length + " shown · " + baseRows.length + " opportunity/attention · " + earlyOnly + " early-only · " + openPositionRows(payload).length + " OPEN context · " + "Lane " + state.decisionLane + " / Horizon " + state.decisionMode + " / Action " + state.decisionAction + " · read-only";
   }
   renderDecisionFilterState();
 }
@@ -5664,9 +5727,9 @@ document.querySelectorAll("[data-mover-window]").forEach((button) => {
   });
 });
 
-document.querySelectorAll("[data-decision-mode]").forEach((button) => {
+document.querySelectorAll("[data-decision-lane]").forEach((button) => {
   button.addEventListener("click", () => {
-    state.decisionMode = button.dataset.decisionMode || "ALL";
+    state.decisionLane = button.dataset.decisionLane || "ALL";
     renderDecisionBoard(state.payload || {});
   });
 });
