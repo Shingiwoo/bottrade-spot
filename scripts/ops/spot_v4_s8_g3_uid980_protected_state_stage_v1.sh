@@ -71,15 +71,21 @@ if [ "$ACTION" = stage ];then
     fi
   }
   trap cleanup EXIT
-  # Data only: two immutable snapshot copies; never execute Python from legacy.
+  # Bootstrap data is untrusted: copy it as UID980, NEVER read a potentially
+  # swapped UID994-owned pathname with root privileges (TOCTOU / symlink risk).
+  setfacl -m u:spotv4micro:rwx,d:u:spotv4micro:rwx "$tmp"
   for f in state.json latest.json;do
-    cp --no-preserve=ownership,mode "$SOURCE/$f" "$tmp/$f"
+    timeout 10s runuser -u spotv4micro -- /usr/bin/cp --no-preserve=ownership,mode "$SOURCE/$f" "$tmp/$f" || die "UID980_DATA_COPY_FAILED:$f"
+    test -f "$tmp/$f" && test ! -L "$tmp/$f" || die "INVALID_BOOTSTRAP_PACKET:$f"
     chmod 0600 "$tmp/$f"
-    cmp -s "$SOURCE/$f" "$tmp/$f" || die "CHANGING_SOURCE_PACKET:$f"
+    setfacl -m u:spotv4micro:rw- "$tmp/$f"
+    timeout 10s runuser -u spotv4micro -- /usr/bin/cmp -s "$SOURCE/$f" "$tmp/$f" || die "CHANGING_SOURCE_PACKET:$f"
   done
-  # A second pass ensures neither source changed during the pair snapshot.
-  for f in state.json latest.json;do cmp -s "$SOURCE/$f" "$tmp/$f" || die "TORN_MICRO_SNAPSHOT:$f";done
-  chown -R 0:0 "$tmp"
+  # A second pass catches a partial pair if the live source advanced.
+  for f in state.json latest.json;do
+    timeout 10s runuser -u spotv4micro -- /usr/bin/cmp -s "$SOURCE/$f" "$tmp/$f" || die "TORN_MICRO_SNAPSHOT:$f"
+  done
+  chown 0:0 "$tmp" "$tmp/state.json" "$tmp/latest.json"
   chmod 0700 "$tmp"
   setfacl -m u:spotv4micro:rwx,d:u:spotv4micro:rwx "$tmp"
   setfacl -m u:spotv4micro:rw- "$tmp/state.json" "$tmp/latest.json"
