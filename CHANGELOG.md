@@ -1,3 +1,8 @@
+## 2026-10-11 — S8 P0.11 Signal Dev recovery metadata census (NOT DEPLOYED)
+
+- After operator P0.10 protected pair root hash/JSON PASS observation (still no coherent backup), added a nonroot-only read-only Git-source-anchored recovery-domain census for Signal Dev `signals`, `triggers`, journal events, Telegram message/public-ID mapping/route, status/lock and separate legacy/PAPER Telegram inputs.
+- Live metadata: Signal files 702 (~20.06MB); trigger files 128 (~0.21MB); event journals 6 (~418.18MB); Telegram entries 4 (~0.75MB); trigger evaluation entries 4 (~0.28MB), no unsafe entries in these scanned subtrees. No payload content read, no production backup, writer freeze, quarantine, timer restart or S8 cutover. See `docs/operations/SPOT_V4_S8_P011_SIGNAL_DEV_RECOVERY_DOMAIN_CENSUS_20261011.md`.
+- Strict no-GO even when all declared state exists: complete writer graph, content hashes across a frozen epoch and independent restore are still missing. No paid GitHub Actions.
 ## 2026-10-11 — S8 P0.10 protected Micro paired state integrity (SOURCE ONLY)
 
 - Added root-only NO-GO read-only pinned `scripts/ops/spot_v4_s8_p010_protected_micro_paired_state_integrity_root_readonly_v1.py` validating protected UID980 Micro `latest.json` and `state.json` against expected model/schema using bounded O_NOFOLLOW descriptors, SHA256, duplicate-key-safe JSON and two-pass stability. Not a production backup or same-generation proof.
