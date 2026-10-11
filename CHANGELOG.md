@@ -1,3 +1,8 @@
+## 2026-10-11 — S8 P0.4 Sonar 15-second sidecar timeout evidence (SOURCE ONLY)
+
+- Instrumented existing Unified BS to distinguish actual Sonar child `TimeoutExpired` from other FAIL_OPEN causes using `timed_out`, `timeout_seconds=15` and `elapsed_ms` fields, without changing the deadline, child network/credential boundary, strategy, READY, PAPER or BE authority.
+- New isolated tests exercise success/nonzero/timeout/generic exception/missing input/monotonic clamp and demonstrate that a synthetic hard child kill can strand a `.tmp`. That mechanism is plausible for legacy Sonar orphan accumulation, **not** confirmed production causality.
+- Legacy `.tmp` files untouched, no service restart, no root/script deployment, no S8 cutover, no paid hosted CI. Docs: `docs/operations/SPOT_V4_S8_P04_SONAR_15S_TIMEOUT_OBSERVABILITY_20261011.md`.
 ## 2026-10-11 — S8 P0.3b root process FD gap diagnostics (SOURCE ONLY)
 
 - Root P0.3 operator-reported preflight: 201 Sonar temp files / 10.624 GB, 148 aged candidates; zero observed Sonar FD but exactly one unreadable/raced /proc FD entry per scan, nine active timers; freeze/rollback/quarantine/S8 cutover remain NO-GO.
