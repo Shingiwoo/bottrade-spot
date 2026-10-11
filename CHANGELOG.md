@@ -1,3 +1,9 @@
+## 2026-10-11 — S8 P0.12C one-shot scoped root-cron mapping for affected P0.12B domains
+
+- Reused the original P0.12B 2715-file verified checkpoint domain allowlist; did NOT repeat root backup or the previous P0.6 cron audit. Added one bounded root-only read-only operator helper under existing S8 ops source to classify executable paths and literal references, without reading secret/env/state payloads. It never authorizes S8 cutover or edits running services.
+- Static nonroot source inspection found A2 READY feed and Custom Signal Market Context file references to included domains; both appear input-side references, not proven writers or blanket-frozen timers. Unknown transitive writers remain pending root source mapping.
+- 18/18 P0.12B domain parity and 5/5 offline parser safety tests PASS; selected scoped regression 77/77 PASS. Root execution pending operator action. Full writer graph / S8 cutover false; no production deployment or trade mutation.
+
 ## 2026-10-11 — P0.12B root checkpoint PASS; strict source-lineage updated without S7 fixture change
 
 - Operator root script returned 2715 files, isolated restore PASS, all timers restored and failsafe armed; explicitly S8_NO_GO, no LIVE or production deploy. Read-only SentinelX checked all three timers ACTIVE and script hash exact.
