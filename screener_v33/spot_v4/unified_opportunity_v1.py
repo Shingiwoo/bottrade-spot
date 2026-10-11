@@ -1830,3 +1830,289 @@ def project_movement_stage_registry_v1(
 
 
 __all__.append("project_movement_stage_registry_v1")
+
+
+# L3.4: OPTIONAL phase evidence from existing Phase3/Market Context owners.
+# All numerical gates below are SHADOW RESEARCH CONTROLS, not canonical
+# trading thresholds. No subscription, market fetch, scheduler or LIVE path.
+_L34_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_PHASE_FACT_RESEARCH_V1"
+_L34_PHASE3_MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
+_L34_CONTEXT_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
+
+
+def derive_movement_phase_facts_v1(
+    opportunity: Mapping[str, Any],
+    phase3: Mapping[str, Any],
+    market_context: Mapping[str, Any],
+    prior_stage: Mapping[str, Any],
+    *,
+    evaluated_at: Any,
+) -> dict[str, Any]:
+    """Causal shadow-only 3-phase classifier; no future outcome or trade plan.
+
+    Uses exact producer-shaped Phase3 (closed 5m/15m RSI/MACD, flow,
+    confirmed swing pivots and thesis invalidation) and Market Context
+    (forward relative-strength, BTC/USDT.D). Emits <= 1 event for the
+    current closed 5m bar and ONLY if multiple independent confirmations
+    agree. Does not emit signals from isolated RSI or a 24h price spike.
+    """
+    now = _ts(evaluated_at)
+    symbol = _symbol(opportunity.get("symbol"))
+    oid = str(opportunity.get("opportunity_id") or "")
+    ctx = str(opportunity.get("market_context_id") or "")
+    if not symbol or not oid or not ctx or now is None:
+        raise ValueError("L34_OPPORTUNITY_CONTEXT_AND_ASOF_REQUIRED")
+    base = {
+        "model": _L34_MODEL, "opportunity_id": oid, "symbol": symbol,
+        "market_context_id": ctx, "evaluated_at": now.isoformat(),
+        "status": "WAIT_PHASE_CAUSAL_EVIDENCE", "blockers": [],
+        "facts": [], "source_models": [_L34_PHASE3_MODEL, _L34_CONTEXT_MODEL],
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "strategy_mutation": False, "generation_mutation": False,
+        "ready_mutation": False, "paper_mutation": False,
+        "telegram_mutation": False, "be_mutation": False,
+        "live_order_change": False,
+    }
+
+    def wait(reason: str) -> dict[str, Any]:
+        base["blockers"].append(reason)
+        return base
+
+    if not isinstance(prior_stage, Mapping) or (
+        prior_stage.get("model") != _MOVEMENT_STAGE_MODEL
+        or prior_stage.get("opportunity_id") != oid
+        or _symbol(prior_stage.get("symbol")) != symbol
+        or str(prior_stage.get("market_context_id") or "") != ctx
+        or prior_stage.get("decision_authority") != "NONE"
+        or prior_stage.get("ready_mutation") is not False
+        or prior_stage.get("paper_mutation") is not False
+        or prior_stage.get("be_mutation") is not False
+        or prior_stage.get("live_order_change") is not False
+    ):
+        return wait("PRIOR_STAGE_IDENTITY_OR_AUTHORITY_INVALID")
+    old_close = _ts(prior_stage.get("last_source_close_time"))
+    old_eval = _ts(prior_stage.get("evaluated_at"))
+    if old_close is None or old_eval is None or old_close > now or old_eval > now:
+        return wait("PRIOR_STAGE_TIMESTAMP_INVALID")
+    stage = str(prior_stage.get("stage") or "")
+    if stage not in {
+        "ACTIVE_MOVER", "SECOND_LEG_REACCELERATION", "POST_EXPANSION",
+        "EARLY_IGNITION",
+    }:
+        base["status"] = "NO_APPLICABLE_PHASE_TRANSITION"
+        return base
+    if (
+        not isinstance(phase3, Mapping)
+        or phase3.get("model") != _L34_PHASE3_MODEL
+        or phase3.get("opportunity_id") != oid
+        or _symbol(phase3.get("symbol")) != symbol
+        or str(phase3.get("market_context_id") or "") != ctx
+        or phase3.get("causal_boundary_verified") is not True
+        or phase3.get("future_source_read") is not False
+        or phase3.get("outcome_source_read") is not False
+        or phase3.get("decision_authority") != "NONE"
+        or phase3.get("execution_effect") != "NONE"
+        or phase3.get("ready_mutation") is not False
+        or phase3.get("paper_mutation") is not False
+        or phase3.get("be_mutation") is not False
+        or phase3.get("live_order_change") is not False
+    ):
+        return wait("PHASE3_IDENTITY_CAUSAL_OR_NO_ORDER_GATE_FAILED")
+    if (
+        not isinstance(market_context, Mapping)
+        or market_context.get("model") != _L34_CONTEXT_MODEL
+        or market_context.get("opportunity_id") != oid
+        or _symbol(market_context.get("symbol")) != symbol
+        or str(market_context.get("market_context_id") or "") != ctx
+        or market_context.get("context_complete") is not True
+        or market_context.get("causal_boundary_verified") is not True
+        or market_context.get("future_source_read") is not False
+        or market_context.get("outcome_source_read") is not False
+        or market_context.get("decision_authority") != "NONE"
+        or market_context.get("execution_effect") != "NONE"
+        or market_context.get("ready_mutation") is not False
+        or market_context.get("paper_mutation") is not False
+        or market_context.get("be_mutation") is not False
+        or market_context.get("live_order_change") is not False
+    ):
+        return wait("MARKET_CONTEXT_IDENTITY_OR_CAUSAL_GATE_FAILED")
+
+    phase_at = _ts(phase3.get("market_data_as_of"))
+    context_at = _ts(market_context.get("market_data_as_of"))
+    cutoffs = phase3.get("source_cutoffs")
+    source_cutoffs = market_context.get("source_cutoffs")
+    if not isinstance(cutoffs, Mapping) or not isinstance(source_cutoffs, Mapping):
+        return wait("MISSING_EXACT_SOURCE_CUTOFFS")
+    close5 = _ts(cutoffs.get("5m_closed_bar_cutoff_at"))
+    close15 = _ts(cutoffs.get("15m_closed_bar_cutoff_at"))
+    coin_cutoff = _ts(source_cutoffs.get("coin_closed_bar_cutoff_at"))
+    btc_cutoff = _ts(source_cutoffs.get("btc_closed_bar_cutoff_at"))
+    usdt_sample = _ts(source_cutoffs.get("usdt_d_sample_at"))
+    btc = market_context.get("btc")
+    if any(v is None for v in (phase_at, context_at, close5, close15, coin_cutoff, btc_cutoff)):
+        return wait("SOURCE_TIMESTAMP_MISSING")
+    if not isinstance(btc, Mapping) or btc.get("btc_stress_state") not in {
+        "STRONG", "NEUTRAL", "WEAK", "STRESS",
+    } or btc.get("btc_context_complete") is not True:
+        return wait("BTC_CONTEXT_STATE_OR_COMPLETENESS_INVALID")
+    if (
+        phase_at > now or context_at > now
+        or close5 > phase_at or close15 > phase_at or coin_cutoff > context_at
+        or btc_cutoff > context_at or btc_cutoff > now
+        or (now-btc_cutoff).total_seconds() > 20 * 60
+        or (usdt_sample is not None and usdt_sample > context_at)
+        or close5 <= old_close or close15 > close5
+        or (now-close5).total_seconds() > 10 * 60
+        or (now-close15).total_seconds() > 20 * 60
+        or (now-context_at).total_seconds() > 20 * 60
+        or abs((close5-coin_cutoff).total_seconds()) > 20 * 60
+    ):
+        return wait("NONCAUSAL_STALE_OR_DUPLICATE_SOURCE")
+    guard = phase3.get("momentum_flow_guard")
+    if not isinstance(guard, Mapping) or (
+        guard.get("policy") != "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1"
+        or guard.get("closed_bar_only") is not True
+    ):
+        return wait("UNVERIFIED_MOMENTUM_FLOW_GUARD")
+    m5 = guard.get("momentum_5m")
+    m15 = guard.get("momentum_15m")
+    flow = guard.get("flow")
+    strength = market_context.get("relative_strength")
+    context_strength = guard.get("relative_strength")
+    if not all(isinstance(x, Mapping) for x in (m5, m15, flow, strength, context_strength)):
+        return wait("MOMENTUM_FLOW_RS_UNAVAILABLE")
+    if any(x.get("available") is not True or x.get("closed_bar_only") is not True for x in (m5, m15, flow)):
+        return wait("MOMENTUM_OR_FLOW_INCOMPLETE")
+    if (
+        strength.get("relative_strength_complete") is not True
+        or _f(strength.get("rs_slope_15m_pp")) is None
+        or _f(strength.get("rs_slope_1h_pp")) is None
+        or _f(context_strength.get("rs_slope_15m_pp")) != _f(strength.get("rs_slope_15m_pp"))
+        or _f(context_strength.get("rs_slope_1h_pp")) != _f(strength.get("rs_slope_1h_pp"))
+    ):
+        return wait("RELATIVE_STRENGTH_MISSING_OR_SOURCE_MISMATCH")
+    momentum_fields = [
+        _f(m5.get("rsi14")), _f(m15.get("rsi14")),
+        _f(m5.get("macd_hist")), _f(m15.get("macd_hist")),
+        _f(m15.get("macd_hist_slope")),
+        _f(m5.get("rsi_slope")), _f(m15.get("rsi_slope")),
+        _f(m15.get("price_vs_ema13_pct")),
+        _f(flow.get("rvol_1h_vs_prior3h")),
+        _f(flow.get("taker_buy_ratio_1h")),
+        _f(strength.get("rs_slope_15m_pp")),
+        _f(strength.get("rs_slope_1h_pp")),
+    ]
+    if any(v is None for v in momentum_fields):
+        return wait("INDICATOR_OR_FLOW_MEASUREMENT_MISSING")
+    (rsi5,rsi15,h5,h15,slope15,rsi5s,rsi15s,ema15,
+     rvol,taker,rs15,rs1h) = momentum_fields
+    if not all(0 <= r <= 100 for r in (rsi5,rsi15)) or not 0 <= taker <= 1 or rvol < 0:
+        return wait("INVALID_MOMENTUM_OR_TAKER_BOUNDS")
+
+    price = _f(phase3.get("entry_reference_observed"))
+    high = _f(prior_stage.get("first_leg_high"))
+    support = _f(prior_stage.get("base_support"))
+    if (
+        price is None or high is None or support is None
+        or not 0 < support < high or price <= 0
+    ):
+        return wait("FIRST_LEG_HIGH_AND_BASE_SUPPORT_REQUIRED")
+    struct = phase3.get("structure")
+    frame15 = struct.get("15m") if isinstance(struct, Mapping) else None
+    pivots = frame15.get("latest_points") if isinstance(frame15, Mapping) else None
+    if not isinstance(pivots, list):
+        return wait("CONFIRMED_15M_PIVOTS_REQUIRED")
+    relevant = [
+        p for p in pivots
+        if isinstance(p, Mapping)
+        and p.get("kind") == "LOW"
+        and p.get("label") == "LL"
+        and _ts(p.get("confirmed_at")) is not None
+        and close15 >= _ts(p.get("confirmed_at")) > old_close
+    ]
+    bearish_ll = bool(relevant)
+    bad_future = any(
+        isinstance(p, Mapping)
+        and _ts(p.get("confirmed_at")) is not None
+        and _ts(p.get("confirmed_at")) > close15
+        for p in pivots
+    )
+    if bad_future:
+        return wait("PIVOT_CONFIRMATION_AFTER_CLOSED_BAR")
+    thesis = phase3.get("thesis_invalidation")
+    anchor = thesis.get("anchor") if isinstance(thesis, Mapping) else None
+    thesis_price = _f(anchor.get("price")) if isinstance(anchor, Mapping) else None
+    anchor_at = _ts(anchor.get("confirmed_at")) if isinstance(anchor, Mapping) else None
+    if thesis_price is not None and (anchor_at is None or anchor_at > close15):
+        return wait("THESIS_ANCHOR_NOT_CAUSALLY_CONFIRMED")
+
+    # Research-only, multi-factor gates: no universal +/- RSI signal.
+    strong_flow = rvol >= 1.5 and taker >= .55
+    weak_flow = rvol < 1.0 and taker < .48
+    cooling = h5 < 0 and h15 < 0 and slope15 < 0 and rsi5s < 0
+    rs_failing = rs15 < 0 and rs1h < 0
+    riskoff = btc["btc_stress_state"] in {"STRESS", "WEAK"}
+    kind = None
+    reason = None
+    extra: dict[str, Any] = {}
+    if (
+        stage in ("ACTIVE_MOVER","SECOND_LEG_REACCELERATION")
+        and price > high * 1.12
+        and (price/support-1) >= .20
+        and strong_flow and rsi15 >= 65
+        and h5 > 0 and h15 > 0 and slope15 >= 0
+        and rs15 > 0 and rs1h > 0
+        and not riskoff
+    ):
+        kind = "EXPANSION_EXTENDED"
+        reason = "EXTENDED_ABOVE_CONFIRMED_FIRST_HIGH_WITH_RS_FLOW_MOMENTUM"
+        extra["first_leg_high"] = price
+    elif (
+        stage == "POST_EXPANSION"
+        and price < high
+        and price > support
+        and cooling and rs_failing and weak_flow
+        and rsi15 < 50 and ema15 < 0
+        and bearish_ll
+    ):
+        kind = "EXPANSION_REJECTED"
+        reason = "POST_EXPANSION_CLOSE_WITH_CONFIRMED_LL_AND_MULTIFACTOR_DETERIORATION"
+    elif (
+        stage in ("EARLY_IGNITION", "SECOND_LEG_REACCELERATION")
+        and thesis_price is not None
+        and price < min(support, thesis_price)
+        and bearish_ll and cooling and rs_failing and weak_flow
+        and rsi15 < 50 and ema15 < 0
+    ):
+        kind = "IGNITION_FAILED"
+        reason = "CONFIRMED_BASE_BREAKDOWN_WITH_MACD_RS_TAKER_DETERIORATION"
+    if kind is None:
+        base["status"] = "NO_MULTI_FACTOR_PHASE_CONFIRMATION"
+        return base
+
+    base["facts"] = [{
+        "symbol": symbol, "opportunity_id": oid,
+        "market_context_id": ctx,
+        "event_kind": kind, "timeframe": "5m",
+        "source_close_time": close5.isoformat(), "close_price": price,
+        "closed_bar_validated": True,
+        "phase3_model": _L34_PHASE3_MODEL,
+        "context_model": _L34_CONTEXT_MODEL,
+        "phase3_as_of": phase_at.isoformat(),
+        "context_as_of": context_at.isoformat(),
+        "source_cutoffs": {
+            "5m": close5.isoformat(), "15m": close15.isoformat(),
+            "coin": coin_cutoff.isoformat(),
+            "btc": btc_cutoff.isoformat(),
+            "usdt_d_sample": usdt_sample.isoformat() if usdt_sample else None,
+        },
+        "reason": reason,
+        "research_only_thresholds": True,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        **extra,
+    }]
+    base["status"] = "PASS_RESEARCH_PHASE_FACT_WATCH_ONLY"
+    return base
+
+
+__all__.append("derive_movement_phase_facts_v1")

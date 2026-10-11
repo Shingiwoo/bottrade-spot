@@ -1033,3 +1033,185 @@ observed source/flow/RS/momentum/breakdown and natural
 as-of negative fixtures. Do not call these DONE from
 L3.1 synthetic transitions alone. Actual production
 persistence-writer integration remains gated.
+
+
+---
+
+## 19. L3.4 Chat C source-only checkpoint — Expansion / Rejection / Failed Ignition evidence (2026-10-11)
+
+**Status: SOURCE-ONLY, OPTIONAL PHASE-EVIDENCE CLASSIFIER, NO ACTIVE
+WORKER, NO TRADING DECISION AUTHORITY.** Stacked above L3.3
+Draft PR #1108 exact SHA 8e131a4b3409017ed5cd7edebbbb562330353103,
+which remains downstream of L3.2 #1105, L3.1 #1102, S8
+source reconciliation #1101 and the original unmerged L1/L2
+14-pattern stack. This source branch is not integrated with
+subsequently updated main; separate owner review required.
+
+**Existing Unified Opportunity owner, no new collector:** The
+additive pure derive_movement_phase_facts_v1() function is
+implemented in screener_v33/spot_v4/unified_opportunity_v1.py.
+It consumes pre-existing, externally supplied
+SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1 (Phase3) and
+SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 (Phase2) rows matching
+the same Opportunity ID, symbol and Market Context ID as
+an existing L3.1 observational stage. It does not fetch or
+persist external data and is not called by build_registry(),
+the L3.3 read projection, any runner/cron, or canonical READY.
+
+**Actual producer evidence fields used, source-derived:**
+Phase3 momentum_flow_guard includes available + closed-bar-only
+momentum_5m/momentum_15m (RSI14 and slope, MACD histogram
+and 15M slope, 15M EMA13-relative distance), its existing
+Binance Spot Kline taker flow proxy (1H rVol and taker-buy
+ratio), 15M right-confirmed SMC latest_points and
+thesis_invalidation anchor. Phase2 provides causal
+relative_strength.rs_slope_15m_pp and rs_slope_1h_pp
+versus BTC, source cutoff provenance and BTC stress
+context. Flow is a *candle proxy*, NOT trade-level CVD
+or direct capital-flow measurement; no Futures OI is
+fabricated. The underlying producer shapes were checked
+against the actual Phase3 helper functions and Git source.
+
+**Three additional conditional observational transitions only:**
+
+1. EXPANSION_EXTENDED from ACTIVE_MOVER or
+   SECOND_LEG_REACCELERATION if 5M candle closes above
+   prior confirmed first-leg high by research observation
+   margin and well above preserved base, 5M+15M bullish
+   MACD, 15M RSI stronger, positive RS slopes both 15M
+   and 1H, elevated 1H rVol, taker-buy participation
+   stronger, and no observed BTC stress veto. This
+   updates the observational first_leg_high, never TP,
+   entry, margin, signal rank or chase authorization.
+2. EXPANSION_REJECTED **only after** POST_EXPANSION,
+   with source-closed price below established first-leg
+   high but above structural base, a *new* right-confirmed
+   15M LL since last stage, weak taker and sub-baseline
+   rVol, RSI/MACD cooling together on 5M+15M, price
+   below 15M EMA13 and forward RS slope worsening on
+   both 15M and 1H. Old resistance rejection alone,
+   RSI overbought alone and price decline without
+   structure cannot trigger this stage.
+3. IGNITION_FAILED only after EARLY_IGNITION or
+   SECOND_LEG_REACCELERATION with a new right-confirmed
+   15M LL after prior stage, price closing beneath
+   both the preserved base support and confirmed
+   Phase3 thesis-invalidation anchor, concurrent
+   5M+15M MACD/RS/flow deterioration and no
+   incomplete/future anchor timing. An old LL or
+   weak taker alone cannot classify failure.
+
+**Research threshold disclaimer:** prototype observation
+thresholds in this pure function (e.g. expansion +12%
+beyond previous high and +20% over base; rVol>=1.5 and
+taker>=0.55 for extension; rVol<1.0 and taker<0.48
+for rejection/failure, plus momentum/RS confluence)
+are UNCALIBRATED SHADOW RESEARCH controls, not SOP
+entry requirements, production admission thresholds,
+guaranteed targets or evidence of improved performance.
+Their numeric calibration requires natural as-of
+negative/positive replay. SOP-ANALISIS-CRYPTO-v2.1.md
+remains main evidence hierarchy; an independent V2.2
+entry timing document was not located among accessible
+Library files in this bounded session; no entry-timing
+policy was altered.
+
+**Causal and non-duplication guarantees:** every packet
+must match exact owner/model/id/context, no future/
+outcome/trading-effect flags, explicit 5M+15M closed-bar
+cutoffs <= respective source as-of <= evaluation time,
+fresh 5M <=10m, 15M <=20m, Phase2 context <=20m and
+cross-owner coin-cutoff skew <=20m. New 5M close MUST
+postdate the stored observational stage; future pivots
+and unconfirmed thesis anchors fail closed. RS slope
+must match the provenance already embedded by Phase3,
+with independently complete Phase2 relative_strength.
+Missing field, invalid taker bound, stale data, malformed
+producer model or incomplete flow/momentum returns
+WAIT/NO_MULTI_FACTOR_PHASE_CONFIRMATION, NOT a guess.
+At most ONE source-only event for current 5M closed bar,
+feeding existing optional L3.1 replay. No retrospective
+future outcome, TP1, MFE/MAE or PnL consulted.
+
+**Tests:** 72 new deterministic L3.4 tests include positive
+three stage events, L3.1 replay integration, actual
+Phase3 momentum/flow helper producer key-contract
+check using artificial OHLCV, cross-owner identity and
+cutoff mismatches, stale/reused LL, unavailable indicators,
+RS deterioration, isolated volume/RSI false positives,
+taker negative controls, future source/pivot/thesis,
+BTC stress veto, no-order authority and future-outcome
+column isolation. Prior L3/Opportunity/SMC/Native HTF
+and selected S8 safety regression remain separate gates.
+Test fixtures synthetic; no natural LUMIA T0 replay or
+full-suite success and no claimed live profitability.
+
+**Source contract correction in L3.4 final verification (additive):**
+the actual upstream BTC producer uses STRONG / NEUTRAL /
+WEAK / STRESS (or INSUFFICIENT if incomplete), not NORMAL.
+The phase adapter now requires complete BTC context,
+strict nonfuture/fresh BTC closed-bar provenance, and
+blocks positive EXPANSION_EXTENDED on WEAK or STRESS;
+a missing/incomplete BTC source cannot fail open.
+USDT.D remains telemetry-only where so declared by
+its upstream source; its sample, if provided, cannot
+come from the future. Both BTC cutoff and optional
+USDT.D sample are preserved in the resulting
+non-authoritative event receipt. Eight additional
+adversarial tests cover these guards. 72/72 new
+L3.4 tests and 638/638 selected combined source/S8
+regressions passed after this correction. No trade
+threshold or S8 runtime authority has changed.
+
+**Known integration blocker (MUST FIX BEFORE L3 wiring):**
+Current Phase2 Unified Market Context uses
+_snapshot_id(opportunity_id, observed_at) to create
+market_context_id, so the context ID is SNAPSHOT-SCOPED
+and can legitimately rotate every cycle despite an
+unchanged Opportunity ID. Exact prior-stage
+market_context_id equality in L3.3/L3.4 is an
+intentional fail-closed guard, but it will prevent
+normal cross-cycle stage continuation once stage rows
+are actually bound to these varying Phase2 identities.
+This is NOT an acceptable production-persistence
+design yet. It requires an explicit, owner-approved
+persistent Opportunity-episode identity plus a separately
+verified current per-cycle Market Context provenance
+join, including timestamped generation association
+and negative cross-symbol/context controls. Do NOT
+simply delete the context binding to make tests green.
+The actual Phase2 _snapshot_id() behavior is now
+covered by an L3.4 negative unit test.
+
+**What remains:** 15M/5M entry-timing addendum confluence
+has not been changed; L3.4 adapter is NOT called by L3.3
+source-only projection or any production state writer.
+A follow-up must validate the optional joining interface
+and producer provenance in a frozen natural T0 LUMIA
+and failed-reclaim historical replay, calibrate research
+thresholds and remove any observational bias before any
+owner-approved wiring. L4 persistent FAST/MEDIUM/SWING
+lane evidence, UI early WATCH and Chat B S8 production
+cutover remain separate. Strict S7 baseline manifest
+failure remains outside Chat C ownership.
+
+L3_4_THREE_PHASE_FACT_TYPES=SOURCE_ONLY
+L3_4_NEW_TESTS=72
+L3_4_SELECTED_L1_L3_S8_REGRESSION=638_PASS
+L3_4_CLASSIFIER_CALIBRATION=NOT_VALIDATED_ON_NATURAL_MARKET
+L3_4_PRODUCTION_EVENT_WIRING=NONE
+L3_3_PRODUCTION_PERSISTENCE=NONE
+L3_NATURAL_LUMIA_T0_REPLAY=PENDING
+L4_THREE_LANE_CONFLUENCE=NOT_STARTED
+S7_STRICT=BLOCKED_BASELINE
+S8_CUTOVER=NO_GO
+MAIN_MERGE=NO
+DEPLOYMENT=NONE
+READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next bounded Chat C session:** independently audit
+actual producer-to-phase packet availability/joins using
+frozen natural historical snapshots; verify stale/negative
+LUMIA and non-mover controls; preserve source-only status.
+Do not wire new writers, strategy routes, READY, S8 timers
+or BE from this source branch.

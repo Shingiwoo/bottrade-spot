@@ -1,3 +1,12 @@
+## 2026-10-11 — Chat C L3.4 three additional causal movement-phase facts (SOURCE ONLY, NO DEPLOY)
+
+- Added optional derive_movement_phase_facts_v1() within existing Unified Opportunity owner, reusing the existing Phase3 Invalidation + Phase2 Market Context model contracts. Emits at most one research WATCH-only EXPANSION_EXTENDED, EXPANSION_REJECTED or IGNITION_FAILED fact from exact as-of 5M/15M RSI/MACD, confirmed 15M structure and thesis support, 5M taker/rVol Kline proxy and 15M/1H forward RS.
+- Requires source cutoff/freshness, exact Opportunity/symbol/Market Context identity, prior stage proof, and no READY/PAPER/BE/LIVE authority; incomplete/old/future evidence fails closed. Synthetic isolated spike/RSI/rejection conditions do not trigger an event alone. Explicitly NOT a new 15M/5M entry rule or calibrated trade threshold.
+- Added 72 deterministic L3.4 tests, including actual Phase3 producer helper + Phase2 context ID contract, adversarial timing/identity/indicator/flow/outcome checks and integration into L3.1 read-only replay. Phase2 market_context_id is snapshot-scoped, so exact cross-cycle prior context equality causes a documented L3.3/L3.4 integration blocker; preserved fail-closed until owner-approved episode/context lineage design. Update authoritative roadmap section 19 without removing prior notes.
+- Remaining: natural LUMIA T0 + negative replay, research parameter calibration, L3.3 projection integration and ACTIVE persistence, L4 three-lane evidence, strict S7 and Chat B S8 release gates. No main merge/deployment or trading runtime mutation.
+
+- L3.4 final post-review hardening: corrected BTC source states to STRONG/NEUTRAL/WEAK/STRESS, strict BTC complete/fresh/nonfuture closed-bar condition and positive-expansion WEAK/STRESS veto, future USDT.D sample rejection without turning telemetry into a hard entry gate. Added eight adversarial cases (72/72 L3.4 PASS; 638/638 selected L1–L3/S8 PASS). Historical Phase2 snapshot-scoped Market Context ID mismatch remains an intentional release blocker; no production writing, READY or deploy.
+
 ## 2026-10-11 — Chat C L3.3 Opportunity-owned stage continuity projection (SOURCE ONLY, NO DEPLOY)
 
 - Added optional project_movement_stage_registry_v1() read-model projection inside existing Unified Opportunity research owner. Takes actual built Opportunity registry + identity_lineage, optional Native HTF/Generation packet, and caller-supplied previous stage projection; does not modify build_registry() schema 1.4.0 or write any state.
