@@ -563,7 +563,7 @@ A **single SHA256-pinned read-only operator step** was staged (not executed with
 - Operator command (one SHA-pinned invocation, requires explicit operator authorization):
 
 ```bash
-printf '%s  %s\\n' 1c7c64964b4653e9540af54950e2816589ccf0e3ce03d78b15fbbf0b42b5933a /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-effective-owner-source.sh | sha256sum -c - && bash /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-effective-owner-source.sh
+printf '%s  %s\n' 1c7c64964b4653e9540af54950e2816589ccf0e3ce03d78b15fbbf0b42b5933a /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-effective-owner-source.sh | sha256sum -c - && bash /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-effective-owner-source.sh
 ```
 
 **Release disposition:** P0.12C `UNKNOWN` pending operator exact scheduler-owner write-target evidence or owner-approved selective isolation of only affected jobs with guaranteed auto-resume/rollback. Do not repeat lexical/marker scanners; do not globally stop cron, infer safety from 0 direct Spot literals, or promote WATCH to READY. An archival-fingerprint-only result remains explicitly insufficient. Once the real write-set is verified, evaluate existing gates on an exact new release SHA and only then consider authorized PAPER-only deployment. No main merge, timer change, production copy/restart, ledger rewrite or live order occurred in this session.
