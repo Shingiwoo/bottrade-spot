@@ -89,6 +89,13 @@
   P0.12B coherent backup/restore and S7 lineage still required before
   production cutover. Evidence in docs/operations/ integration report.
 
+## 2026-10-12 — S8 P0.12B real scoped PAPER backup + isolated restore PASS (S8 NOT CUT OVER)
+
+- Root operator ran SHA-verified P0.12B transaction from the fixed PR #1130 Git SHA 3a13951063f18d2e63dd6c13df3d8dd08aec0ae8. Actual checkpoint included 2,755 files (1,880,296,133 bytes) at /root/.spot-s8-p012b/20261011T182931Z; SHA-verified isolated restore PASS, exit0, independent failsafe armed, original 3 PAPER timers returned active/enabled. No source-deploy/S8 cutover/Binance LIVE order.
+- Follow-up SentinelX read-only checks confirmed all three PAPER timers active/enabled and Unified BS + Signal Dev services running new cycles. Immutable S8 candidate release still inert.
+- Only scoped same-filesystem recovery proven; disk-loss resilience, transitive cron writer coverage, restored Telegram/dedup logical reconciliation, and natural S8 request→Generation→READY→PAPER acceptance remain separate gates. No generic storage re-audit, no extra operator root action requested in this documentation-only closeout.
+- Operator receipt: docs/operations/SPOT_V4_S8_P012B_REAL_BACKUP_RESTORE_PASS_RECEIPT_20261012.md. Existing P0.12B runbook retains historical first failed drain and fix.
+
 ## 2026-10-11 — S8 P0.12B root attempt blocked by naturally long Unified BS cycle (source-only repair)
 
 - Real operator root transaction returned BLOCKED_RuntimeError_PRODUCERS_DID_NOT_DRAIN, exit4, checkpoint_bytes=0; no snapshot/restore created. Independent failsafe armed and all 3 PAPER timers restored active. Post-attempt read-only VPS showed legitimate Unified BS oneshot already 5m into a systemd-allowed 10m cycle.
