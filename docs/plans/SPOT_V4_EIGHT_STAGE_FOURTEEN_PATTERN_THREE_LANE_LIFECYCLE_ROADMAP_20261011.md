@@ -86,3 +86,27 @@ Track separate denominators: unique discovery, forming and confirmed patterns, w
 ## 8. Status and operational constraints
 
 ROADMAP_REGISTERED=YES. IMPLEMENTATION_8x14x3_COMPLETE=NO. PRODUCTION_DEPLOYMENT=NO. READY_PAPER_BE_LIVE_MUTATION=NO. Existing 14 strategy cells stay unchanged; V2.2 timing not promoted. GitHub Actions paid runners and upgrades are prohibited; run pytest/governance locally on VPS. Each session ends within 20 minutes, updates Git documentation, and reports DONE/PENDING/TEST/EXACT_SHA/DEPLOY/NEXT. Chat B owns S8 and cutover; Chat C owns research/source; Chat A owns observational Web only after data provenance is trustworthy.
+
+
+---
+
+## 9. Source Integration Checkpoint (2026-10-11, latest main)
+
+Integrated the 14 pattern source/Native HTF and eight L3 movement
+stages L3.1-L3.6 into one exact main-based Git checkout with only
+three existing owner modules and source QA tests. Full report:
+docs/operations/SPOT_V4_CHATC_14P_L3_EXACT_MAIN_INTEGRATION_RELEASE_20261011.md.
+
+751 selected regression PASS; strict frozen S7 returns 17 PASS
+and one source-manifest failure reproduced on UNMODIFIED main.
+Read-only actual Binance public closed candles for 4 coins x
+3 Native HTF frames x 14 labels PASS; no actual READY
+or original Stage carryover attested. Live shared smc.py
+makes direct production copy trading-adjacent, not
+transitively isolated Web presentation. P0.12B
+coherent backup/independent protected restore and
+correct S7 source lineage remain release blockers.
+
+SOURCE_INTEGRATION=PASS
+PRODUCTION_DEPLOYMENT=NONE
+STAGE_CARRYOVER_AUTHORIZED=FALSE

@@ -1,3 +1,17 @@
+## 2026-10-11 — 14 Pattern + L3 source reconciliation onto latest main (NO DEPLOY)
+
+- Consolidated Chat C 14 SMC/Native HTF pattern evidence and L3.1–L3.6
+  source-only movement lifecycle onto exact main ed5db1d2 in three
+  existing owner modules, no new producer/writer/scheduler.
+- 751 selected regression PASS; strict S7 17 PASS/1 FAIL on both
+  unmodified main and integrated code: preexisting frozen source
+  manifest mismatches in unchanged lane-entry timing/qualification.
+- Public Spot Binance one-shot natural Native HTF observation PASS for
+  four coins x three HTF x fourteen labels, no READY/PAPER/LIVE authority.
+  A shared smc.py active dependency blocks Web-only classification;
+  P0.12B coherent backup/restore and S7 lineage still required before
+  production cutover. Evidence in docs/operations/ integration report.
+
 ## 2026-10-11 — Cross-chat independence and smallest production release gates (DOCS ONLY)
 
 - `SELF_SERVICE_RELEASE_OWNER_CHAT_INDEPENDENCE_20261011`: Chat B/Chat C are workstreams, not required mutual approvals; a single authorized chat may independently verify Git/VPS preflight and complete the minimum safe deployment if the *actual* canonical release gates PASS.
