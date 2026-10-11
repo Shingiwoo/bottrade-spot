@@ -1531,3 +1531,302 @@ def derive_movement_stage_facts_v1(
 
 
 __all__.append("derive_movement_stage_facts_v1")
+
+
+# L3.3 deliberately projects a persistent *read model*, NOT a writer.
+# It is not wired into build_registry(), a cron, READY, PAPER, or BE.
+_MOVEMENT_PROJECTION_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_PROJECTION_V1"
+_MOVEMENT_STAGE_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1"
+_MAX_MOVEMENT_PROJECTION_SYMBOLS = 1000
+
+
+def project_movement_stage_registry_v1(
+    opportunity_state: Mapping[str, Any],
+    native_htf_by_symbol: Mapping[str, Mapping[str, Any]],
+    *,
+    evaluated_at: Any,
+    generation_state: Mapping[str, Any] | None = None,
+    prior_projection: Mapping[str, Any] | None = None,
+    registry_max_age_minutes: float = 35.0,
+) -> dict[str, Any]:
+    """Optional deterministic Opportunity-owned stage continuity projection.
+
+    Exactly one retained observational stage per symbol: when its Opportunity
+    disappears the record becomes DORMANT (not an active WATCH); reappearance
+    can resume ONLY the identical Opportunity ID and market context.
+    A new episode supersedes and discards the old stage. Unverified or stale
+    Native packets can never promote a retained historical stage.
+
+    This function is source-only: it neither writes the returned payload
+    nor changes build_registry, READY/Telegram/PAPER/BE/LIVE or schedules.
+    """
+    now = _ts(evaluated_at)
+    if now is None:
+        raise ValueError("L33_EVALUATED_AT_REQUIRED")
+    if not isinstance(opportunity_state, Mapping) or (
+        opportunity_state.get("model") != MODEL
+        or opportunity_state.get("schema_version") != SCHEMA_VERSION
+        or opportunity_state.get("execution_effect") != "NONE"
+        or opportunity_state.get("ready_mutation") is not False
+        or opportunity_state.get("paper_mutation") is not False
+        or opportunity_state.get("live_order_change") is not False
+    ):
+        raise ValueError("L33_OPPORTUNITY_REGISTRY_CONTRACT_INVALID")
+    source_time = _ts(opportunity_state.get("evaluated_at"))
+    if (
+        source_time is None or source_time > now
+        or registry_max_age_minutes <= 0
+        or (now - source_time).total_seconds() > registry_max_age_minutes * 60
+    ):
+        raise ValueError("L33_OPPORTUNITY_SOURCE_FUTURE_OR_STALE")
+    if not isinstance(native_htf_by_symbol, Mapping):
+        raise ValueError("L33_NATIVE_SOURCE_MAP_REQUIRED")
+    raw_opps = opportunity_state.get("opportunities")
+    lineage = opportunity_state.get("identity_lineage")
+    if not isinstance(raw_opps, list) or not isinstance(lineage, Mapping) or (
+        not isinstance(lineage.get("records"), list)
+        or lineage.get("model") != "SPOT_V4_OPPORTUNITY_EPISODE_LINEAGE_V1"
+    ):
+        raise ValueError("L33_OPPORTUNITY_LINEAGE_REQUIRED")
+    by_symbol: dict[str, Mapping[str, Any]] = {}
+    lineage_by_symbol: dict[str, Mapping[str, Any]] = {}
+    for item in lineage["records"]:
+        if not isinstance(item, Mapping):
+            raise ValueError("L33_INVALID_LINEAGE_RECORD")
+        symbol = _symbol(item.get("symbol"))
+        if not symbol or symbol in lineage_by_symbol:
+            raise ValueError("L33_DUPLICATE_OR_INVALID_LINEAGE_SYMBOL")
+        lineage_by_symbol[symbol] = item
+    for item in raw_opps:
+        if not isinstance(item, Mapping):
+            raise ValueError("L33_INVALID_OPPORTUNITY_RECORD")
+        symbol = _symbol(item.get("symbol"))
+        oid = str(item.get("opportunity_id") or "").strip()
+        if not symbol or not oid or symbol in by_symbol:
+            raise ValueError("L33_DUPLICATE_OR_INVALID_OPPORTUNITY_IDENTITY")
+        linked = lineage_by_symbol.get(symbol)
+        if not isinstance(linked, Mapping) or str(linked.get("opportunity_id") or "") != oid:
+            raise ValueError("L33_ACTIVE_OPPORTUNITY_LINEAGE_IDENTITY_MISMATCH")
+        if linked.get("active_last_cycle") is not True:
+            raise ValueError("L33_ACTIVE_LINEAGE_FLAG_MISMATCH")
+        if (
+            item.get("episode_index") is not None
+            and linked.get("episode_index") is not None
+            and item.get("episode_index") != linked.get("episode_index")
+        ):
+            raise ValueError("L33_ACTIVE_EPISODE_INDEX_MISMATCH")
+        by_symbol[symbol] = item
+
+    previous: dict[str, Mapping[str, Any]] = {}
+    if prior_projection is not None:
+        if not isinstance(prior_projection, Mapping) or (
+            prior_projection.get("model") != _MOVEMENT_PROJECTION_MODEL
+            or prior_projection.get("schema_version") != "1.0.0"
+            or prior_projection.get("decision_authority") != "NONE"
+            or prior_projection.get("ready_mutation") is not False
+            or prior_projection.get("paper_mutation") is not False
+            or prior_projection.get("be_mutation") is not False
+            or prior_projection.get("live_order_change") is not False
+        ):
+            raise ValueError("L33_PRIOR_PROJECTION_CONTRACT_INVALID")
+        last_eval = _ts(prior_projection.get("evaluated_at"))
+        if last_eval is None or last_eval > now:
+            raise ValueError("L33_PRIOR_PROJECTION_FUTURE")
+        rows = prior_projection.get("records")
+        if not isinstance(rows, list):
+            raise ValueError("L33_PRIOR_PROJECTION_RECORDS_INVALID")
+        for record in rows:
+            if not isinstance(record, Mapping):
+                raise ValueError("L33_PRIOR_ROW_NOT_MAPPING")
+            symbol = _symbol(record.get("symbol"))
+            if not symbol or symbol in previous:
+                raise ValueError("L33_PRIOR_DUPLICATE_SYMBOL")
+            state = record.get("stage_state")
+            if (
+                record.get("decision_authority") != "NONE"
+                or record.get("ready_mutation") is not False
+                or record.get("presence") not in ("ACTIVE", "DORMANT")
+                or not isinstance(state, Mapping)
+                or state.get("model") != _MOVEMENT_STAGE_MODEL
+                or state.get("decision_authority") != "NONE"
+                or state.get("ready_mutation") is not False
+                or state.get("paper_mutation") is not False
+                or state.get("be_mutation") is not False
+                or state.get("live_order_change") is not False
+                or _symbol(state.get("symbol")) != symbol
+                or str(state.get("opportunity_id") or "")
+                != str(record.get("opportunity_id") or "")
+                or (str(state.get("market_context_id") or "") or None)
+                != (str(record.get("market_context_id") or "") or None)
+                or _ts(state.get("evaluated_at")) is None
+                or _ts(state.get("evaluated_at")) > now
+                or _ts(state.get("evaluated_at")) > last_eval
+                or state.get("stage") not in (MOVEMENT_STAGES_V1 | {"UNAVAILABLE"})
+                or (
+                    state.get("last_source_close_time") is not None
+                    and (
+                        _ts(state.get("last_source_close_time")) is None
+                        or _ts(state.get("last_source_close_time")) > now
+                        or _ts(state.get("last_source_close_time")) > last_eval
+                    )
+                )
+            ):
+                raise ValueError("L33_PRIOR_STAGE_PROVENANCE_INVALID")
+            previous[symbol] = record
+
+    if len(set(by_symbol) | set(previous)) > _MAX_MOVEMENT_PROJECTION_SYMBOLS:
+        raise ValueError("L33_PROJECTION_SYMBOL_CAP_EXCEEDED")
+    records: list[dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
+
+    for symbol in sorted(set(by_symbol) | set(previous)):
+        current = by_symbol.get(symbol)
+        old = previous.get(symbol)
+        if current is None:
+            # Historical stage retained for possible identical-episode return.
+            # Not an active WATCH, even if the previous stage was bullish.
+            assert old is not None
+            records.append({
+                **{k: old.get(k) for k in (
+                    "symbol", "opportunity_id", "market_context_id",
+                    "episode_index", "stage_state",
+                )},
+                "presence": "DORMANT",
+                "stage": old["stage_state"]["stage"],
+                "phase_status": "DORMANT_NOT_ACTIVE_WATCH",
+                "currently_verified": False,
+                "last_seen_at": old.get("last_seen_at"),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+                "be_mutation": False,
+                "live_order_change": False,
+            })
+            if old.get("presence") == "ACTIVE":
+                events.append({
+                    "symbol": symbol,
+                    "event": "OPPORTUNITY_DORMANT",
+                    "opportunity_id": old["opportunity_id"],
+                })
+            continue
+
+        oid = str(current["opportunity_id"])
+        ctx = str(current.get("market_context_id") or "").strip() or None
+        prev_state = None
+        if old is not None and (
+            str(old.get("opportunity_id") or "") == oid
+            and (str(old.get("market_context_id") or "") or None) == ctx
+        ):
+            # Unknown/unavailable observation is not a causal stage and
+            # must never be passed as persisted confirmed stage to L3.1.
+            prev_state = (
+                old["stage_state"]
+                if old["stage_state"].get("stage") in MOVEMENT_STAGES_V1
+                else None
+            )
+        elif old is not None:
+            events.append({
+                "symbol": symbol,
+                "event": "STAGE_EPISODE_SUPERSEDED",
+                "previous_opportunity_id": old["opportunity_id"],
+                "opportunity_id": oid,
+                "reason": "EXACT_OPPORTUNITY_OR_CONTEXT_CHANGED",
+            })
+        elif current.get("identity_event") == "OPPORTUNITY_REAPPEARED":
+            # A reappeared Opportunity without trusted previous L3 state
+            # is a fresh UNKNOWN stage, not invented historical movement.
+            events.append({
+                "symbol": symbol,
+                "event": "STAGE_HISTORY_UNAVAILABLE",
+                "opportunity_id": oid,
+            })
+        stage = replay_movement_stages_v1(
+            current, [], evaluated_at=now, prior_stage=prev_state,
+        )
+        phase = "WAIT_NATIVE_PACKET"
+        verified = False
+        packet = native_htf_by_symbol.get(symbol)
+        if packet is not None:
+            receipt = derive_movement_stage_facts_v1(
+                current, packet, evaluated_at=now,
+                prior_stage=prev_state, generation_state=generation_state,
+            )
+            phase = receipt["status"]
+            if phase == "PASS_CAUSAL_STAGE_FACT_WATCH_ONLY":
+                candidate = replay_movement_stages_v1(
+                    current, receipt["facts"], evaluated_at=now,
+                    prior_stage=prev_state,
+                )
+                if candidate["blockers"]:
+                    phase = "WAIT_STAGE_TRANSITION_REJECTED"
+                    # No accepted event or mutation; retain known state.
+                else:
+                    stage = candidate
+                    verified = True
+                    events.append({
+                        "symbol": symbol,
+                        "opportunity_id": oid,
+                        "event": "STAGE_TRANSITION_OBSERVED",
+                        "stage": stage["stage"],
+                        "source_close_time": stage["last_source_close_time"],
+                    })
+            elif phase in ("NO_NEW_VERIFIED_STAGE_EVENT", "NO_NEW_CLOSED_HTF_BAR"):
+                verified = True
+            elif phase == "WAIT_VERIFIED_NATIVE_EVIDENCE":
+                # Store only a compact reason, never fake an old stage as
+                # current if source is stale, missing, or future.
+                reason = list(receipt.get("blockers") or [])
+                phase += ":" + ",".join(reason[:3]) if reason else ""
+        records.append({
+            "symbol": symbol,
+            "opportunity_id": oid,
+            "market_context_id": ctx,
+            "episode_index": current.get("episode_index"),
+            "presence": "ACTIVE",
+            "stage": stage["stage"],
+            "stage_state": stage,
+            "phase_status": phase,
+            "currently_verified": verified,
+            "last_seen_at": current.get("last_seen_at"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        })
+        if old is not None and old.get("presence") == "DORMANT" and prev_state is not None:
+            events.append({
+                "symbol": symbol,
+                "event": "OPPORTUNITY_RESUMED_SAME_EPISODE",
+                "opportunity_id": oid,
+            })
+
+    return {
+        "model": _MOVEMENT_PROJECTION_MODEL,
+        "schema_version": "1.0.0",
+        "evaluated_at": now.isoformat(),
+        "source_registry_model": MODEL,
+        "source_registry_evaluated_at": source_time.isoformat(),
+        "records": records,
+        "events": events,
+        "counts": {
+            "active": sum(r["presence"] == "ACTIVE" for r in records),
+            "dormant": sum(r["presence"] == "DORMANT" for r in records),
+            "currently_verified": sum(bool(r["currently_verified"]) for r in records),
+            "stage_transitions": sum(e["event"] == "STAGE_TRANSITION_OBSERVED" for e in events),
+        },
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "strategy_mutation": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "persistence_effect": "NONE_SOURCE_ONLY_PROJECTION",
+    }
+
+
+__all__.append("project_movement_stage_registry_v1")

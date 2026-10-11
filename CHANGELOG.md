@@ -1,3 +1,11 @@
+## 2026-10-11 — Chat C L3.3 Opportunity-owned stage continuity projection (SOURCE ONLY, NO DEPLOY)
+
+- Added optional project_movement_stage_registry_v1() read-model projection inside existing Unified Opportunity research owner. Takes actual built Opportunity registry + identity_lineage, optional Native HTF/Generation packet, and caller-supplied previous stage projection; does not modify build_registry() schema 1.4.0 or write any state.
+- Preserves one historical observational stage per symbol across same-episode cycles and temporary absence, explicitly DORMANT (not active WATCH), with exact Opportunity/Market Context continuity; ID change supersedes old stage and restarts UNAVAILABLE.
+- Current stage becomes verified only from new causal L3.2 event and accepted L3.1 replay or same verified bar, never from stale/unavailable Native or a forged/reused Generation. Added strict prior/registry version, timestamp, identity, authority, dedup and bounded-1000-symbol fail-closed guards.
+- Added 44 new deterministic L3.3 tests including actual build_registry owner output, L3.2 → L3.1 source replay, repeated-bar idempotency, dormant reappearance/reset, JSON round-trip and output-only no mutation; 566/566 selected L1-L3/Opportunity/Generation/S8 tests PASS.
+- Roadmap section 18 updated. Optional read projection is NOT durable writer integration; natural LUMIA holdout, remaining three phase evidence types, strict S7 baseline, S8 freeze and actual production release still pending. No READY/PAPER/Telegram/BE/LIVE/scheduler mutation.
+
 ## 2026-10-11 — Chat C L3.2 verified Native HTF / Generation stage evidence adapter (SOURCE ONLY)
 
 - Added derive_movement_stage_facts_v1() to existing Unified Opportunity owner (optional, read-only). Consumes exact native 1h/4h/1d closed HTF producer and existing Generation research lineage: one new 1h closed-bar stage fact at most, no speculative market data or trade authority.
