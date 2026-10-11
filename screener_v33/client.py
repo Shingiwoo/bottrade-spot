@@ -21,7 +21,13 @@ class BinancePublicClient:
 
     def __init__(self, base_url: str = CONFIG["BASE_URL"]) -> None:
         self.base_url = base_url.rstrip("/")
-        self.session = self._build_session()
+        # Candidate BS/PAPER MUST NOT hold a direct-HTTP requests session.
+        # All its public data is fetched through the checked UDS broker.
+        import os
+        self.session = (
+            None if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
+            else self._build_session()
+        )
         self._owner_thread = threading.get_ident()
         self._thread_local = threading.local()
         self._cache_lock = threading.RLock()
@@ -49,6 +55,9 @@ class BinancePublicClient:
         return session
 
     def _session_for_thread(self) -> requests.Session:
+        import os
+        if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
+            raise RuntimeError("S8_DIRECT_HTTP_SESSION_FORBIDDEN")
         if threading.get_ident() == self._owner_thread:
             return self.session
         session = getattr(self._thread_local, "session", None)
@@ -70,6 +79,13 @@ class BinancePublicClient:
 
     def _get_json(self, path: str, params: Optional[dict[str, Any]] = None) -> Any:
         self._wait_for_request_slot()
+        # S8 candidate opt-in MUST use the public-only Unix broker.
+        # Missing/untrusted broker is fatal: never fallback to public HTTP or
+        # any exchange endpoint with direct network capability.
+        import os
+        if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
+            from .spot_v4.s8_public_market_uds_client_v1 import get_public_market_json
+            return get_public_market_json(path, params)
         url = f"{self.base_url}{path}"
         response = self._session_for_thread().get(
             url,

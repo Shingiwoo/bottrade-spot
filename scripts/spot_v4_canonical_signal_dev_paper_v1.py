@@ -522,6 +522,23 @@ def _telegram_presentation_needs_refresh(
     )
 
 
+def _s8_telegram_post(operation: str, payload: dict[str, Any], token: str) -> Any:
+    """Live legacy Telegram unchanged; S8 candidate has NO direct HTTPS/secret.
+
+    The candidate notifier socket and dedicated notifier principal are still
+    a mandatory separate deployment gate. Missing broker fails closed.
+    """
+    if _S8_TRUSTED_ROOT:
+        from types import SimpleNamespace
+        from screener_v33.spot_v4.s8_telegram_uds_client_v1 import candidate_notify
+        body = candidate_notify(operation, payload)
+        return SimpleNamespace(ok=True, status_code=200, json=lambda: body)
+    return requests.post(
+        f"https://api.telegram.org/bot{token}/{operation}",
+        json=payload, timeout=10,
+    )
+
+
 def _telegram_delivery(
     state_root: Path,
     signal: Mapping[str, Any],
@@ -541,8 +558,8 @@ def _telegram_delivery(
     route = _explicit_route(state_root)
     chat = str(route.get("chat_id") or "")
     thread = route.get("message_thread_id")
-    token = _telegram_token()
-    if not token:
+    token = "" if _S8_TRUSTED_ROOT else _telegram_token()
+    if not token and not _S8_TRUSTED_ROOT:
         return {"action": "TELEGRAM_ROUTE_BLOCKED", "reason": "TOKEN_MISSING"}
     if not chat:
         return {"action": "TELEGRAM_ROUTE_BLOCKED", "reason": "EXPLICIT_CHAT_ID_MISSING"}
@@ -561,16 +578,16 @@ def _telegram_delivery(
     signature = list(lifecycle_signature(signal))
 
     if prior is None:
-        response = requests.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json={
+        response = _s8_telegram_post(
+            "sendMessage",
+            {
                 "chat_id": chat,
                 "message_thread_id": thread_id,
                 "text": text,
                 "parse_mode": "HTML",
                 "disable_web_page_preview": True,
             },
-            timeout=10,
+            token,
         )
         body = response.json()
         if not response.ok or not body.get("ok"):
@@ -609,9 +626,9 @@ def _telegram_delivery(
             "public_signal_id": public_id,
         }
 
-    response = requests.post(
-        f"https://api.telegram.org/bot{token}/editMessageText",
-        json={
+    response = _s8_telegram_post(
+        "editMessageText",
+        {
             "chat_id": str(prior.get("chat_id") or chat),
             "message_id": int(prior["message_id"]),
             "text": text,
@@ -619,7 +636,7 @@ def _telegram_delivery(
             "disable_web_page_preview": True,
             "reply_markup": {"inline_keyboard": []},
         },
-        timeout=10,
+        token,
     )
     body = response.json()
     description = str(body.get("description") or "")
