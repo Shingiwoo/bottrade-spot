@@ -89,11 +89,29 @@ if [ "$ACTION" = stage ];then
   chmod 0700 "$tmp"
   setfacl -m u:spotv4micro:rwx,d:u:spotv4micro:rwx "$tmp"
   setfacl -m u:spotv4micro:rw- "$tmp/state.json" "$tmp/latest.json"
-  # Verify the exact new DAC boundary: UID980 write allowed, UID994 denied.
-  runuser -u spotv4micro -- /usr/bin/test -w "$tmp" || die UID980_DIR_WRITE_DENIED
-  runuser -u spotv4micro -- /usr/bin/test -w "$tmp/state.json" || die UID980_FILE_WRITE_DENIED
-  if runuser -u sentinelx -- /usr/bin/test -w "$tmp";then die UID994_DIR_WRITABLE;fi
-  if runuser -u sentinelx -- /usr/bin/test -w "$tmp/state.json";then die UID994_FILE_WRITABLE;fi
+  # Effective DAC: prove CREATE+UNLINK as UID980, not only access(2)'s
+  # test -w result. The first root attempt returned a false/unknown denial
+  # even though the quarantined ACL granted UID980 rwx; actual operations
+  # remain mandatory and must still fail closed on any denial.
+  local_probe="$tmp/.g3_uid980_permission_probe_$"
+  if ! runuser -u spotv4micro -- /usr/bin/touch "$local_probe";then
+    getfacl -cp "$tmp" >&2
+    die UID980_ACTUAL_DIR_CREATE_DENIED
+  fi
+  runuser -u spotv4micro -- /usr/bin/rm -f -- "$local_probe" || die UID980_DIR_UNLINK_DENIED
+  # Timestamp update on existing root-owned file requires effective write
+  # permission, but never alters the JSON bytes.
+  if ! runuser -u spotv4micro -- /usr/bin/touch "$tmp/state.json";then
+    getfacl -cp "$tmp/state.json" >&2
+    die UID980_ACTUAL_FILE_WRITE_DENIED
+  fi
+  # Negative control must try a real create, not only read the ACL text.
+  if runuser -u sentinelx -- /usr/bin/touch "$tmp/.g3_uid994_permission_probe_$";then
+    die UID994_ACTUAL_DIR_CREATE_ALLOWED
+  fi
+  if runuser -u sentinelx -- /usr/bin/touch "$tmp/state.json";then
+    die UID994_ACTUAL_FILE_WRITE_ALLOWED
+  fi
   # Exclude a symlink/mutable-source escape; no code is executed.
   test -z "$(find "$tmp" -type l -print -quit)" || die STAGE_SYMLINK
   (cd "$tmp" && sha256sum state.json latest.json > source_snapshot.sha256)
