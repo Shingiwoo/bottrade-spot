@@ -68,3 +68,13 @@ Historical CHIPUSDT is **forensic only**; previously retained event journals inc
 **Do NOT** set S8 opt-in, restart/repoint service, mutate existing producer timing, relax guards or access BE/LIVE.
 
 **Session decision:** `PASS_S7_STRICT_DB637__G3_UID980_ROOT_PROBE_PENDING__S8_NO_GO`. Remaining actions are evidence collection only. Bounded session stops here if privileged probe cannot be run.
+
+## Postmerge closure — longitudinal legacy sample (2026-10-11)
+
+PR #1077 was merged as **`4dcd82bd27cd207af54bb90031b20b6019354a85`**. Independent Git main inspection confirms that the read-only credential probe source and this documentation are committed.
+
+A second natural legacy observation at **2026-10-11T03:25:04Z**, about five minutes after the first, showed Micro evaluated_at `03:25:02.935864Z` with 373 symbols / 3 EARLY_ARMED, and FAST evaluated_at `03:25:03.654330Z` with 3 active episodes, 1 opened. FAST explicitly reported its Micro source `FRESH`, age **0.718s** (threshold 180s). Sonar Entry Decision's latest evaluated_at was `03:24:09.012099Z`: 6 decisions, 0 actionable; actions INVALID 1 / WAIT_RECLAIM 5.
+
+These are genuine observations on **legacy production**, in different minutes, not S8 candidate natural producer events. Both unit ExecStart declarations still referenced legacy Python. Protected state remained unreadable to UID994. No second Micro timer was installed as a systemd unit during this read-only check.
+
+**Gate decision unchanged:** root-controlled UID980 protected packet credential probe pending; natural protected Micro→FAST pending, no S8 activation.
