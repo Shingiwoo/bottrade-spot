@@ -1,3 +1,8 @@
+## 2026-10-11 — S8 P0.8 canonical state/Telegram dedup path reconciliation (SOURCE ONLY)
+
+- Added nonroot, metadata-only source-anchored path observer and fixture tests to reconcile canonical Signal Dev Telegram messages, stable public ID mappings, route, legacy migration inputs, separate multi-strategy PAPER messages and Generation Request default root.
+- Nonroot VPS evidence confirms live Signal Dev Telegram state files and legacy fallback are present; the old dedicated `spot_v4_telegram_signal_lifecycle_v2` inventory root is missing but is not the current Signal Dev code path. The generation bridge default root is still missing; protected Micro `latest.json` cannot be read by UID994 as expected by the security boundary.
+- Docs: `docs/operations/SPOT_V4_S8_P08_CANONICAL_STATE_AUTHORITY_DEDUP_PROTECTED_20261011.md`. No production file-content read, state snapshot, root privilege escalation, timer change, backup, quarantine, strategy/READY/PAPER/BE/LIVE mutation or S8 cutover.
 ## 2026-10-11 — S8 P0.7 snapshot coverage/capacity and synthetic restore (NO DEPLOY)
 
 - Added nonroot metadata-only `scripts/ops/spot_v4_s8_p07_snapshot_capacity_restore_fixture_v1.py` scanning 12 declared S8 research domains plus protected micro-sonar, segregating preserved orphan `.tmp` sizes from active state/ledger/dedup backup requirements, and estimating available disk versus 2x copy+recovery budget.
