@@ -1327,3 +1327,53 @@ S8_CUTOVER=NO_GO
 MAIN_MERGE=NONE
 PRODUCTION_DEPLOYMENT=NONE
 READY_PAPER_BE_LIVE_MUTATION=NO
+
+
+
+---
+
+## 22. L3.6 Stage Provenance Replay Validation (source-only, Chat C, 2026-10-11)
+
+Implementation and measured source coverage:
+docs/operations/CHAT_C_L3_6_STAGE_PROVENANCE_REPLAY_VALIDATION_20261011.md.
+
+Added optional read-only review_movement_stage_provenance_v1()
+in the existing Unified Opportunity owner; it calls the L3.5
+validator first, then checks old source stage versus current
+Market Context, Phase3, native 1h/4h/1d closed bars, thesis
+invalidation, bearish structure, selected closed pattern
+reclaim/BOS/HL and exact Generation lineage. Old-to-new
+stage evidence is a PARTIAL causal proposal only.
+stage_carryover_authorized=false and
+transition_applied=false on all paths. The original
+L3.5 validator and existing active L3.1–L3.4
+snapshot-matching guards remain unchanged.
+No new stage persistence or runtime pipeline was wired.
+
+37 new deterministic tests PASS, 708 selected regression
+tests PASS, including negative broken support, bearish
+BOS/CHoCH, false reclaim, future 5M/15M/1H,
+stale/current mismatched snapshot, cross-episode/
+cross-symbol, missing Phase3 geometry and expired/
+reused Generation. Positive fixture-only coverage
+LUMIA, MBL, STRK, CHIP is PARTIAL, NOT a live
+natural T0 stage claim. Real event log coverage exists
+for all four, but complete reproducible historical
+candle/volume/forward RS/flow/SMC packets do not:
+no confirmed natural eight-stage transitions this session.
+
+L3_6_SOURCE_PROVENANCE_REVIEW=PARTIAL_PASS
+L3_6_UNIT_TESTS=37_PASS
+L3_6_SELECTED_REGRESSION=708_PASS
+L3_6_NATURAL_CONFIRMED_STAGE_TRANSITIONS=0
+L3_6_STAGE_CARRYOVER_AUTHORIZED=NO
+L3_ACTIVE_RUNTIME_PERSISTENCE=NO
+S7_STRICT_GATE=BLOCKED
+S8_CUTOVER=NO_GO
+PRODUCTION_DEPLOYMENT=NONE
+
+**Next separate <=20-minute batch:** design and validate
+independent bounded intervening structural-event history
+receipts and complete natural 5M/15M/1H/BTC/USDT.D
+T0 replay negative controls before any authority review.
+Git main/S8 source reconciliation is exclusively Chat B.
