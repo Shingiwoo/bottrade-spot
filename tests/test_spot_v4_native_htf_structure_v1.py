@@ -82,7 +82,10 @@ def test_native_htf_packet_is_complete_causal_and_evidence_only():
             "UP_FROM_CONFIRMED_LOW",
             "DOWN_FROM_CONFIRMED_HIGH",
         }
-        for label in ("DOUBLE_BOTTOM", "DOUBLE_TOP"):
+        assert set(tf["pattern_evidence"]) == {
+            "DOUBLE_BOTTOM", "DOUBLE_TOP", "BULLISH_FLAG", "BEARISH_FLAG"
+        }
+        for label in ("DOUBLE_BOTTOM", "DOUBLE_TOP", "BULLISH_FLAG", "BEARISH_FLAG"):
             pattern = tf["pattern_evidence"][label]
             assert pattern["pattern_label"] == label
             assert pattern["timeframe"] == timeframe
