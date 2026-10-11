@@ -1,8 +1,8 @@
 # S8 P0.1 — Unified Attention Sonar atomic JSON exception cleanup
 
-Status: **SOURCE REPAIR / NOT DEPLOYED / S8 CUTOVER NO-GO**  
-Date: 2026-10-11  
-Change ID: `SPOT_V4_S8_P01_UNIFIED_ATTENTION_SONAR_ATOMIC_JSON_CLEANUP`  
+Status: **SOURCE REPAIR / NOT DEPLOYED / S8 CUTOVER NO-GO**
+Date: 2026-10-11
+Change ID: `SPOT_V4_S8_P01_UNIFIED_ATTENTION_SONAR_ATOMIC_JSON_CLEANUP`
 Owner: Existing Unified Attention Sonar BS research/observer writer. No new service, scheduler, READY, PAPER or exchange authority.
 
 ## Root cause and observed evidence
