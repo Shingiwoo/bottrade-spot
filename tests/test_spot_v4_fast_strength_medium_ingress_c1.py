@@ -9,6 +9,7 @@ from unittest.mock import patch
 from screener_v33.spot_v4.final_qualification_evidence_v1 import (
     _evidence_for_row,
     _freeze_verified_identity,
+    classify_evidence_changes,
 )
 
 AS_OF = "2026-10-09T17:28:44Z"
@@ -44,8 +45,9 @@ def _replay(sources, matches, *, compatibility=True, market=None):
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1._facts_from_closed_frames",
             return_value=({"symbol": "STRKUSDT", "ema15_hold": 5}, {
-                "status": "PASS", "closed_bar_cutoff_5m": AS_OF,
-                "closed_bar_cutoff_15m": AS_OF, "market_data_as_of": AS_OF,
+                "status": "PASS", "closed_bar_cutoff_5m": "2026-10-09T17:24:59Z",
+                "closed_bar_cutoff_15m": "2026-10-09T17:14:59Z",
+                "market_data_as_of": AS_OF,
             }),
         ),
         patch(
@@ -169,3 +171,33 @@ def test_c1_conflicting_family_wait_preserved_for_multi_source():
     assert row["lane"] is None
     assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
     assert "INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES" in row["reason_codes"]
+
+
+def test_c1_exact_ingress_event_contains_asof_lane_and_cutoff_provenance():
+    row = _replay(["FAST_STRENGTH", "PURE_BS"], ["MEDIUM_PULLBACK"])
+    event = classify_evidence_changes(
+        None, {"evaluated_at": "2026-10-09T17:28:46Z", "contexts": [row]}
+    )[0]
+    assert event["generation_id"] == "UG-14a6ae929d7b37b376e7"
+    assert event["market_context_id"] == "MC-ba484d078a9aaa140564"
+    assert event["entry_policy_id"] == "EP-TEST-EXACT"
+    assert event["lane_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
+    assert event["lane"] == "MEDIUM"
+    assert event["matched_cells"] == ["MEDIUM_PULLBACK"]
+    assert event["feature_closed_bar_cutoff_5m"] == "2026-10-09T17:24:59Z"
+    assert event["feature_closed_bar_cutoff_15m"] == "2026-10-09T17:14:59Z"
+    assert event["feature_closed_bar_cutoff_15m"] < row["evidence_as_of"]
+    assert event["ready_mutation"] is False
+
+
+def test_c1_ingress_change_is_an_event_only_if_unfrozen():
+    earlier = _replay(["FAST_STRENGTH"], ["FAST_MOMENTUM"])
+    later = _replay(["FAST_STRENGTH", "PURE_BS"], ["FAST_MOMENTUM"])
+    prior = {"contexts": [earlier]}
+    now = {"evaluated_at": "2026-10-09T17:28:47Z", "contexts": [later]}
+    emitted = classify_evidence_changes(prior, now)
+    assert len(emitted) == 1
+    assert emitted[0]["lane_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
+    frozen = _freeze_verified_identity(later, earlier)
+    assert frozen["lane_ingress_scope"] == "FAST_STRENGTH_ONLY_FAST_CELLS"
+    assert classify_evidence_changes(prior, {"contexts": [frozen]}) == []
