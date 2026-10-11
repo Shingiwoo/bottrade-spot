@@ -133,7 +133,11 @@ def _precision_state(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
     high5 = str(execution.get("latest_5m_high_label") or "").upper() or None
     low5 = str(execution.get("latest_5m_low_label") or "").upper() or None
     event5 = str(execution.get("last_5m_event_direction") or "").upper() or None
-    above5 = execution.get("close_5m_above_ema13") is True
+    # An absent EMA observation is UNKNOWN, not confirmed below EMA.
+    # SHORT must not treat None as False (or a missing hold counter as zero).
+    ema5 = execution.get("close_5m_above_ema13")
+    above5 = ema5 is True
+    below5 = ema5 is False
 
     if side == "LONG":
         bearish = high5 == "LH" and low5 == "LL"
@@ -143,7 +147,7 @@ def _precision_state(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
     else:
         bearish = high5 == "HH" and low5 == "HL"
         bullish = (high5 == "LH" and low5 == "LL") or (
-            event5 == "BEARISH" and high5 == "LH" and not above5
+            event5 == "BEARISH" and high5 == "LH" and below5
         )
 
     if bearish:
@@ -159,7 +163,7 @@ def _precision_state(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
         "high_5m": high5,
         "low_5m": low5,
         "event_5m": event5,
-        "close_5m_above_ema13": above5,
+        "close_5m_above_ema13": ema5 if isinstance(ema5, bool) else None,
     }
 
 
@@ -167,8 +171,13 @@ def _acceptance_15m(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
     high15 = str(execution.get("latest_15m_high_label") or "").upper() or None
     low15 = str(execution.get("latest_15m_low_label") or "").upper() or None
     event15 = str(execution.get("last_15m_event_direction") or "").upper() or None
-    above15 = execution.get("close_15m_above_ema13") is True
-    hold15 = int(execution.get("ema13_hold_bars_15m") or 0)
+    # An absent EMA observation is UNKNOWN, not confirmed below EMA.
+    # SHORT must not treat None as False (or a missing hold counter as zero).
+    ema15 = execution.get("close_15m_above_ema13")
+    above15 = ema15 is True
+    below15 = ema15 is False
+    raw_hold15 = execution.get("ema13_hold_bars_15m")
+    hold15 = int(raw_hold15 or 0)
     breakout = execution.get("resistance_breakout_accepted") is True
 
     if side == "LONG":
@@ -181,10 +190,10 @@ def _acceptance_15m(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
     else:
         hard_reset = high15 == "HH"
         structural_acceptance = high15 == "LH" and (
-            event15 == "BEARISH" or not above15
+            event15 == "BEARISH" or below15
         )
-        reclaim_acceptance = event15 == "BEARISH" and not above15
-        hold_acceptance = (not above15) and hold15 == 0 and high15 != "HH"
+        reclaim_acceptance = event15 == "BEARISH" and below15
+        hold_acceptance = below15 and raw_hold15 is not None and hold15 == 0 and high15 != "HH"
 
     accepted = bool(
         not hard_reset
@@ -206,7 +215,7 @@ def _acceptance_15m(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
         "high_15m": high15,
         "low_15m": low15,
         "event_15m": event15,
-        "close_15m_above_ema13": above15,
+        "close_15m_above_ema13": ema15 if isinstance(ema15, bool) else None,
         "ema13_hold_bars_15m": hold15,
         "resistance_breakout_accepted": breakout,
     }
