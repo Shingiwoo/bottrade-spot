@@ -543,3 +543,37 @@ DISJOINT test-file groups = 655/655 selected tests PASS.
 This is not a full-repository suite. The Stage/source
 code on this branch was not changed in this operator
 receipt documentation-only follow-up.
+
+## 2026-10-12 WIB — Chat C follow-up: actual S8 scheduler scope, non-root preflight and bounded operator provenance step
+
+**Session scope: P0.12C only. No change to Stage source or canonical signal authority.**
+
+- Git main `475ec18b48fa156688e994411281fe334368bac0`; integration PR starting SHA `6805a23d0ca9d566ddbaf9f10df8e8a46ff84a10` confirmed open/draft; exact comparison: PR ahead 22 commits / behind 0 at preflight.
+- SentinelX `control-plane/vmi3305168` connected, 0.11.18; `/home/bottrade-spot-sync` checkout is stale `19428752c9bc` and not a deploy source. Root sudo is not available via SentinelX: `sudo -n` unavailable; no privileged action was run.
+- Actual `spot-v4-unified-bs-v1.timer`, `spot-v4-canonical-signal-dev-paper-v1.timer` and `spot-v4-storage-housekeeping.timer` are active/enabled; `cron.service` active; original Unified BS and Signal Dev services have root user and existing runtime source. All 18 hard-coded P0.12B protected research domains exist as real directories.
+- Active original Unified BS orchestrator byte SHA256: `5ad518c9f6f713e1c44953d12947f39f5a10fa64402524c7e348fc10a84f57ea` (legacy P0.12B pinned); Opportunity runner SHA256 `759def8d6ebf7744fc6870e62389ba2a94873d4de7ae2be12f970c71e9d4e607`, Opportunity module `72ad225b61289d832e89a309471d8fe064d437229e013e95806ddeed66157b59`, SMC module `7751ab575ec05981426c5b42c37bd2df95d5d8905625733474479046df85fa34`. No production `stage_provenance_receipts.jsonl` exists. Installed immutable older S8 candidate has `ACTIVATED=NO` and `/opt/bottrade-spot/current` is absent. **Runtime L3 Stage Writer NOT DEPLOYED.**
+- Transitive deployment scope: shared SMC, Native HTF, Unified Opportunity source/runner, Phase3/Generation and root-run Unified BS orchestrator; not an isolated research-only file copy. Prior 655/655 selected tests, S7 and 2,755-file P0.12B PASS were **not rerun** without source changes.
+- First-party Futures runtime `scripts/run_scheduled_job.sh`, `scripts/run_delayed_job.sh`, `scripts/position_guard_loop.sh`, `src/trade_executor.py` exist, with no literal Spot namespace in the four inspected original source files, but wrappers include delegation/write operations. This is NOT a verified nonintersection of the 10 root cron tasks against protected S8 state; 10 untagged root-user cron entries remain an unresolved ownership boundary.
+
+A **single SHA256-pinned read-only operator step** was staged (not executed with sudo). It compares exact historical first-party Futures cron-entry fingerprints, bounded executable source SHA/metadata and direct protected-domain source references; it does not execute jobs, print cron arguments, read .env/API keys/token/password files, change cron, or write Spot state. Historical archive matches and absence of source literals are **insufficient alone** to certify transitive write-set closure. Source and wrapper are staged outside production:
+
+- Python: `/mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/root-effective-owner-fingerprint-v1.py`, SHA256 `79dc0be09498772e5b72ca34d2c3cbe6ee243be783a7ba082f09929fd65e3d2f`.
+- Root-install wrapper: `/mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-effective-owner-source.sh`, SHA256 `1c7c64964b4653e9540af54950e2816589ccf0e3ce03d78b15fbbf0b42b5933a`.
+- Syntax/compile PASS; non-root invocation refused with RC40 as designed. The wrapper re-verifies exact source SHA, copies to root-private mode 0600, re-verifies root copy, and runs the read-only helper; expected RC4 is evidence-only NO-GO.
+- Operator command (one SHA-pinned invocation, requires explicit operator authorization):
+
+```bash
+printf '%s  %s\\n' 1c7c64964b4653e9540af54950e2816589ccf0e3ce03d78b15fbbf0b42b5933a /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-effective-owner-source.sh | sha256sum -c - && bash /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-effective-owner-source.sh
+```
+
+**Release disposition:** P0.12C `UNKNOWN` pending operator exact scheduler-owner write-target evidence or owner-approved selective isolation of only affected jobs with guaranteed auto-resume/rollback. Do not repeat lexical/marker scanners; do not globally stop cron, infer safety from 0 direct Spot literals, or promote WATCH to READY. An archival-fingerprint-only result remains explicitly insufficient. Once the real write-set is verified, evaluate existing gates on an exact new release SHA and only then consider authorized PAPER-only deployment. No main merge, timer change, production copy/restart, ledger rewrite or live order occurred in this session.
+
+FINAL_STATUS=PASS_READ_ONLY_RUNTIME_SCOPE_AND_OPERATOR_PROCEDURE_STAGED__S8_P012C_UNATTESTED
+P012C_EFFECTIVE_WRITESET=UNKNOWN
+P012C_OPERATOR_ROOT_RESULT=PENDING
+STAGE_RECEIPT_WRITER=SOURCE_ONLY_NOT_DEPLOYED
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+S8_CUTOVER_AUTHORIZED=FALSE
+PAPER_DEPLOYMENT=NONE
+NATURAL_STAGE_CYCLE=NOT_RUN
+LIVE_ORDER_SENT=FALSE
