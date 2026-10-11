@@ -18,6 +18,7 @@ _S8_UNIFIED_CODE_ROOT = None
 if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
     from spot_v4_s8_hotpath_opt_in_v1 import (
         select as _s8_select_hotpath,
+        candidate_child_environment as _s8_candidate_child_environment,
         protected_micro_latest as _s8_protected_micro_latest,
         PathContractError as _S8MicroPathError,
     )
@@ -35,6 +36,20 @@ if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
 def _s8_unified_code_app(app_root: Path) -> Path:
     """Root for existing Unified BS children; state always stays in app_root."""
     return _S8_UNIFIED_CODE_ROOT if _S8_UNIFIED_CODE_ROOT is not None else app_root / "app"
+
+
+def _s8_subprocess_run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess:
+    """S8 candidate children use explicit sanitized environment, never ambient root env.
+
+    Non-opted-in legacy subprocess behavior stays unchanged.
+    """
+    if _S8_UNIFIED_CODE_ROOT is not None:
+        if "env" in kwargs:
+            raise RuntimeError("S8 child environment must have a single reviewed owner")
+        kwargs["env"] = _s8_candidate_child_environment(
+            _s8_unified_selection, os.environ
+        )
+    return subprocess.run(*args, **kwargs)
 
 
 from screener_v33.spot_v4.strategy_matrix_shadow import (
@@ -249,7 +264,7 @@ def _run_bs_pure_discovery_sidecar(app_root: Path) -> dict[str, Any]:
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -287,7 +302,7 @@ def _run_bs_fresh_rotation_sidecar(app_root: Path) -> dict[str, Any]:
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script), "--state-root", str(state_root)],
             check=False,
             capture_output=True,
@@ -334,7 +349,7 @@ def _run_fast_strength_ingress_sidecar(
             return {"status": "SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED", "execution_effect": "NONE"}
         command.extend(["--micro-latest", str(micro_latest)])
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             command,
             check=False,
             capture_output=True,
@@ -376,7 +391,7 @@ def _run_unified_opportunity_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -421,7 +436,7 @@ def _run_unified_market_context_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -474,7 +489,7 @@ def _run_unified_invalidation_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -524,7 +539,7 @@ def _run_unified_generation_requalification_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -567,7 +582,7 @@ def _run_final_entry_policy_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -611,7 +626,7 @@ def _run_final_qualification_evidence_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script), "--state-root", str(state_root)],
             check=False,
             capture_output=True,
@@ -646,7 +661,7 @@ def _run_final_qualification_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run([sys.executable, str(script), "--state-root", str(state_root)], check=False, capture_output=True, text=True, timeout=60)
+        proc = _s8_subprocess_run([sys.executable, str(script), "--state-root", str(state_root)], check=False, capture_output=True, text=True, timeout=60)
     except Exception as exc:
         return {"status": "FAIL_OPEN", "execution_effect": "NONE", "error_type": type(exc).__name__}
     return {"status": "PASS" if proc.returncode == 0 else "FAIL_OPEN", "execution_effect": "NONE", "returncode": int(proc.returncode), "stdout_tail": (proc.stdout or "")[-2000:], "stderr_tail": (proc.stderr or "")[-2000:]}
@@ -677,7 +692,7 @@ def _run_lane_parent_thesis_lifecycle_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script), "--state-root", str(state_root)],
             check=False,
             capture_output=True,
@@ -724,7 +739,7 @@ def _run_lane_entry_timing_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script), "--state-root", str(state_root)],
             check=False,
             capture_output=True,
@@ -779,7 +794,7 @@ def _run_lane_regime_remaining_move_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script), "--state-root", str(state_root)],
             check=False,
             capture_output=True,
@@ -824,7 +839,7 @@ def _run_final_target_exit_plan_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script), "--state-root", str(state_root)],
             check=False,
             capture_output=True,
@@ -864,7 +879,7 @@ def _run_research_continuation_sidecar(
     if not script.is_file() or not taxonomy.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -912,7 +927,7 @@ def _run_research_conversion_evidence_sidecar(
     if not script.is_file() or not continuation.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -958,7 +973,7 @@ def _run_blocker_taxonomy_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -1006,7 +1021,7 @@ def _run_market_mover_forward_evidence_sidecar(app_root: Path) -> dict[str, Any]
             "decision_authority": "NONE",
         }
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -1093,7 +1108,7 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
     # Deliberately omit legacy paper/events.jsonl here. The 28 MB historical
     # ledger is forensic evidence only and must not be rescanned every 5 min.
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             command,
             check=False,
             capture_output=True,
@@ -1128,7 +1143,7 @@ def _run_external_intelligence_shadow_sidecar(app_root: Path) -> dict[str, Any]:
             "decision_authority": "NONE",
         }
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script)],
             check=False,
             capture_output=True,
@@ -1171,7 +1186,7 @@ def _run_sonar_threshold_shadow_sidecar(app_root: Path) -> dict[str, Any]:
             "decision_authority": "NONE",
         }
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -1210,7 +1225,7 @@ def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -1253,7 +1268,7 @@ def _run_strategy_forward_validation_sidecar(app_root: Path) -> dict[str, Any]:
             "decision_authority": "NONE",
         }
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [
                 sys.executable,
                 str(script),
@@ -1311,7 +1326,7 @@ def _run_p4_fast_pullback_holdout_sidecar(
             "decision_authority": "NONE",
         }
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script)],
             check=False,
             capture_output=True,
@@ -1356,7 +1371,7 @@ def _run_lane_native_target_exit_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script), "--state-root", str(state_root)],
             check=False,
             capture_output=True,
@@ -1401,7 +1416,7 @@ def _run_canonical_bs_plan_ready_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run(
+        proc = _s8_subprocess_run(
             [sys.executable, str(script), "--state-root", str(state_root)],
             check=False,
             capture_output=True,
