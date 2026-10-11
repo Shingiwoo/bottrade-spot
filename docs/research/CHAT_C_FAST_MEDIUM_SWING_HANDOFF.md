@@ -391,3 +391,46 @@ CANONICAL_READY_PAPER_BE_LIVE_CHANGE=NO
 ```
 
 **NEXT ACTION:** after Chat B coordinates trusted source review/cutover, prospectively capture exact-generation *rejected* SWING 1H-supportive + 15M-unaccepted candidates (15M reset, 5M micro opposition, anti-chase, risk, room, closed-bar cutoff and identity), pre-register denominator and independent first-touch outcome/holdout before outcomes are consulted. Change the SWING 1H-primary policy only after credible evidence. Do not add a new observer or scheduler.
+---
+
+## Chat C Session 6 — C1 SWING 1H-primary / optional-15M prospective cohort preregistration (2026-10-11)
+
+### Scope, real-world feasibility and causal denominator
+
+- Continued **existing PR #1069**, anchored at preceding branch `8c504e434634d4c9a3a7aab6bb31d18ca314c62d`; latest `main` inspected before edits (then `db63782bb5658ef19440df016475489493fd12c3`). No runtime/release change or authority handoff from Chat B.
+- Existing outcome source `spot_v4_multi_horizon_outcome_dataset_v1/dataset.jsonl` was previously found to contain 28 historical SWING READY records, **zero rejected 1H-supportive/15M-unaccepted generation outcomes**. No valid holdout uplift/win-rate/PnL claim can be inferred from READY-only sample. Prospectively freeze **denied** candidate identity first, then allow a separate independent future outcome source to mature.
+- Verified on VPS that when Phase-6 is `WAIT_EXECUTION_READINESS`, S5 parent is normally `WAIT_ENTRY`; it cannot be made `ACTIVE` merely to simulate canonical 1H-ready. Therefore an alternative research-only candidate function is separate from existing S6 canonical `_classify` and Phase7/8 admission.
+
+### Code changes (branch-only, no deployment)
+
+1. **Existing S6 owner** `screener_v33/spot_v4/lane_entry_timing_v1.py`: added `build_swing_holdout_preregistrations` with current snapshots from existing Phase6 + Qualification Evidence + S5 parent. Only exact SWING OID/GID/MC/symbol/side + phase5 entry-policy identity and validated HTF D1/4H/1H closed-bar cutoff, healthy frozen parent in WAIT_ENTRY, supportive 1H, actual Phase6 `WAIT_EXECUTION_READINESS` **due to `WAIT_15M_*`**, 15M acceptance failed **without** structural reset, no explicit 5M opposition, resistance & momentum pass, anti-chase `CLEAR`, support-safe stop, valid directional risk anchor. Missing causal input fails closed; `WAIT_5M_*` deliberately excluded from the 15M-denied denominator.
+2. **Existing S6 runner** `scripts/spot_v4_lane_entry_timing_v1.py`: opt-in `--preregister-swing-cohort` flag and optional `--holdout-output`; default behavior unchanged. When explicitly enabled, append frozen registrations to `swing_optional_15m_preregistrations_c1.jsonl` inside the **existing** runner root/lock. Ledger stores first snapshot per OID+GID+side (stable across MC refresh), content SHA256, predeclared 80% development / 20% holdout deterministic split and no later rewriting. No extra daemon, cron, observer, scheduler or ready authority.
+3. Outcome contract is **preregistered only**: independent future closed-bar sequence from after registration, horizon 168h, protective stop from frozen Phase6 execution invalidation, TP1 threshold `max(4%, 2R)`, TP1-FIRST / STOP-FIRST / ambiguous same-bar / unmatured / missing-data states; later require MAE/MFE and fees/slippage before any net result. **No future market/outcome read occurs during cohort selection or registration.** No realized outcome is asserted.
+4. Caveat: S6 input may carry Phase3 `causal_boundary_verified=true` but not the **exact 15M candle closed-bar cutoff**. Freeze an explicit `fifteen_minute_causal_cutoff` status (`exact_cutoff_proven=false` if absent); reject timestamps in the future. Absence remains a **promotion blocker**: no canonical optional-15M policy change until upstream exact as-of cutoff is available, verified and held out.
+
+### Tests and observed natural data
+
+- Existing Git branch Phase6/S5/S6 tests and new positive/negative prereg fixture suite run source-only in an isolated Python module namespace via SentinelX, **73/73 PASS, 0 FAIL**: Phase6 6, parent 14, S6 39, canonical admission 14.
+- Positive synthetic fixture: healthy SWING parent in WAIT_ENTRY, exact 1H supportive HTF D1/4H, 15M not accepted but no 15M reset, Phase6 WAIT_15M, stop and momentum/resistance valid => **one research enrollment**, while canonical timing remains WAIT_PARENT_THESIS and canonical READY eligibility false.
+- Negative controls: stale/mismatched OID/GID/MC, invalid/DEGRADED parent, future HTF or 15M cutoff, missing 15M EMA, explicit opposing 5M, 15M structural reset, a mere WAIT_5M outcome, chase/unknown anti-chase, unknown/unsafe stop, absent stop/entry reference, invalid short/long stop direction, wrong parent authority. Add-only runner tested off by default, on once, then idempotent, with corrupted-ledger protection.
+- Synthetic postdecision outcome fields inserted into inputs **do not** enter the frozen registration or change its selection/hash.
+- Read-only application of the exact Git-branch function to current VPS Phase6/evidence/S5 `latest.json` at **2026-10-11 02:38:46 UTC** yielded `preregistered=0`. **Natural prospective cohort registered=0, independent outcomes=0.** This was not a historical replay or a production dry-run write.
+- Full pytest suite/CI and actual scheduler-level operation not claimed; exact source branch was tested with live installed dependencies loaded in memory, not deployed.
+
+### Acceptance / release boundaries
+
+```text
+C1_PREREG_SOURCE_AND_TEST=PASS
+S6_EXISTING_RUNNER_OPT_IN_CODE=STAGED_BRANCH_ONLY
+C1_PROSPECTIVE_NATURAL_DENIED_SWING_COHORT=0
+C1_INDEPENDENT_OUTCOMES=0
+C1_15M_CLOSED_BAR_CUTOFF=NOT_ALWAYS_AVAILABLE_PROMOTION_BLOCK
+TARGETED_QA=73/73_PASS_SOURCE_ONLY
+C1_1H_PRIMARY_CANONICAL_POLICY_PROMOTION=NO
+CANONICAL_TIMING_BEHAVIOR_CHANGE=NO
+CANONICAL_READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+VPS_RUNTIME_DEPLOYMENT=NO
+NO_NEW_SCHEDULER_OR_OBSERVER=YES
+```
+
+**Single next action:** coordinate a controlled *research-only* source cutover of the existing S6 runner with Chat B, explicitly enable immutable cohort preregistration without changing canonical timing or READY; verify source SHA/runtime parity and first natural closed-bar as-of identity. Separately repair/certify explicit 15M closed-bar provenance in existing Phase3 gate before using this cohort for policy promotion. Let independent 7-day outcome adjudication mature (no retroactive enrollment/denominator change). Only then compare current mandatory-15M policy with 1H-primary / optional-15M, including false entries, TP1/stop first-touch, MAE/MFE and costs.
