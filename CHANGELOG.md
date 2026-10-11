@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C L3.6 stage provenance causal review (SOURCE ONLY)
+
+- Added optional research-only review_movement_stage_provenance_v1() within existing Unified Opportunity owner, behind actual L3.5 stable episode/current snapshot validator. Reviews previous stage source/cutoffs, current Native HTF/Phase3 structure, invalidation and fresh Generation against one independently attested L3.2 new closed-bar event.
+- Hard-negative support breach, bearish BOS/CHoCH, new 15M LL, failed reclaimed line, stale/future snapshot or 1H/5M/15M source, context/symbol/episode drift and expired/reused Generation. Positive result is ONLY partial evidence with stage_carryover_authorized=false, transition_applied=false; no rewrite to L3.1 stage.
+- 37 new deterministic tests PASS, 708 related selected regression PASS (5267 warnings). Controlled producer-shaped scenarios for LUMIA/MBL/STRK/CHIP are NOT real natural stage detections; natural coin data is incomplete and full T0 verdict remains SOURCE_INSUFFICIENT. One unintended L3.4 edit was reverted before tests/commit.
+- Documented frozen real multi-coin event counts and missing natural OHLCV/flow provenance in docs/operations/CHAT_C_L3_6_STAGE_PROVENANCE_REPLAY_VALIDATION_20261011.md; roadmap §22 appended. No registry writer, scheduler, READY/PAPER/Telegram/BE/LIVE, merge or deployment.
+
 ## 2026-10-11 — Chat C L3.5 source-only episode and rotating snapshot identity validator
 
 - Added optional pure validate_movement_episode_snapshot_join_v1() within Unified Opportunity, using actual Phase2 snapshot hash and stable Opportunity episode identity.

@@ -2259,3 +2259,330 @@ def validate_movement_episode_snapshot_join_v1(
 
 
 __all__.append("validate_movement_episode_snapshot_join_v1")
+
+
+# L3.6: isolated causal transition REVIEW, never the existing stage writer.
+# In particular L3.5's stage_carryover_authorized remains ALWAYS false.
+def review_movement_stage_provenance_v1(
+    opportunity: Mapping[str, Any],
+    current_market_context: Mapping[str, Any],
+    phase3: Mapping[str, Any],
+    native_htf: Mapping[str, Any],
+    prior_stage: Mapping[str, Any],
+    prior_episode: Mapping[str, Any],
+    stage_fact_receipt: Mapping[str, Any],
+    *,
+    evaluated_at: Any,
+    generation: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Review a transition after snapshot rotation, without replay mutation.
+
+    All positive outputs are PARTIAL research-only proposals: source snapshots
+    do not contain an exhaustive history of intermediate structure events.
+    This does not call L3.1 with rewritten context IDs or authorize carryover.
+    """
+    now = _ts(evaluated_at)
+    symbol = _symbol(opportunity.get("symbol"))
+    oid = str(opportunity.get("opportunity_id") or "")
+    result: dict[str, Any] = {
+        "model": "SPOT_V4_MOVEMENT_STAGE_PROVENANCE_REPLAY_REVIEW_V1",
+        "symbol": symbol, "opportunity_id": oid,
+        "status": "UNAVAILABLE_CAUSAL_PROVENANCE",
+        "blockers": [], "prior_stage": None, "candidate_stage": None,
+        "prior_market_context_id": None, "current_market_context_id": None,
+        "stage_carryover_authorized": False,
+        "transition_applied": False,
+        "requires_complete_intervening_structure_history": True,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "telegram_mutation": False, "be_mutation": False,
+        "live_order_change": False,
+    }
+
+    def block(reason: str) -> dict[str, Any]:
+        result["blockers"].append(reason)
+        return result
+
+    if now is None or not isinstance(prior_stage, Mapping) or not isinstance(
+        prior_episode, Mapping
+    ):
+        return block("PRIOR_STAGE_OR_EPISODE_MISSING")
+    identity = validate_movement_episode_snapshot_join_v1(
+        opportunity, current_market_context, evaluated_at=now,
+        phase3=phase3, generation=generation, prior_episode=prior_episode,
+    )
+    if identity["status"] != "PASS_CURRENT_SNAPSHOT_JOIN_WATCH_ONLY" or (
+        identity["stage_carryover_authorized"] is not False
+        or identity["same_episode_as_prior"] is not True
+    ):
+        result["blockers"].extend(
+            identity.get("blockers") or ["L35_EPISODE_SNAPSHOT_JOIN_NOT_PROVEN"]
+        )
+        return result
+    prior_ctx = str(prior_episode.get("market_context_id") or "")
+    current_ctx = str(identity["market_context_id"])
+    result["prior_market_context_id"] = prior_ctx
+    result["current_market_context_id"] = current_ctx
+    previous_close = _ts(prior_stage.get("last_source_close_time"))
+    previous_asof = _ts(prior_stage.get("evaluated_at"))
+    previous_snapshot_at = _ts(prior_episode.get("snapshot_observed_at"))
+    if (
+        prior_stage.get("model") != _MOVEMENT_STAGE_MODEL
+        or prior_stage.get("stage") not in MOVEMENT_STAGES_V1
+        or str(prior_stage.get("opportunity_id") or "") != oid
+        or _symbol(prior_stage.get("symbol")) != symbol
+        or prior_stage.get("market_context_id") != prior_ctx
+        or prior_stage.get("decision_authority") != "NONE"
+        or prior_stage.get("ready_mutation") is not False
+        or prior_stage.get("paper_mutation") is not False
+        or prior_stage.get("be_mutation") is not False
+        or prior_stage.get("live_order_change") is not False
+        or previous_close is None or previous_asof is None
+        or previous_snapshot_at is None
+        or previous_close > previous_asof
+        or previous_asof > previous_snapshot_at
+    ):
+        return block("PRIOR_STAGE_ASOF_EPISODE_OR_AUTHORITY_INVALID")
+    result["prior_stage"] = prior_stage["stage"]
+
+    if not isinstance(native_htf, Mapping) or (
+        native_htf.get("model") != _L32_NATIVE_MODEL
+        or _symbol(native_htf.get("symbol")) != symbol
+        or native_htf.get("status") != "PASS"
+        or native_htf.get("complete") is not True
+        or native_htf.get("causal_boundary_verified") is not True
+        or native_htf.get("decision_authority") != "NONE"
+        or native_htf.get("ready_mutation") is not False
+        or native_htf.get("paper_mutation") is not False
+        or native_htf.get("be_mutation") is not False
+        or native_htf.get("live_order_change") is not False
+    ):
+        return block("NATIVE_HTF_UNATTESTED")
+    native_asof = _ts(native_htf.get("market_data_as_of"))
+    current_asof = _ts(current_market_context.get("market_data_as_of"))
+    frames = native_htf.get("timeframes")
+    cutoffs = native_htf.get("closed_bar_cutoffs")
+    if (
+        native_asof is None or current_asof is None
+        or native_asof > now or native_asof > current_asof
+        or not isinstance(frames, Mapping)
+        or not isinstance(cutoffs, Mapping)
+    ):
+        return block("NATIVE_HTF_SOURCE_TIMING_INVALID")
+    closes = {}
+    for tf, max_age in _L32_TF_MAX_AGE_MINUTES.items():
+        frame = frames.get(tf)
+        c = _ts(frame.get("closed_bar_cutoff")) if isinstance(frame, Mapping) else None
+        if (
+            not isinstance(frame, Mapping)
+            or frame.get("status") != "PASS"
+            or frame.get("causal_boundary_verified") is not True
+            or frame.get("available") is not True
+            or c is None or c != _ts(cutoffs.get(tf))
+            or c > native_asof or c > now
+            or (now-c).total_seconds() > max_age*60
+        ):
+            return block("NATIVE_HTF_CLOSED_FRAME_INVALID:" + tf)
+        closes[tf] = c
+    one = frames["1h"]
+    at = closes["1h"]
+    if at <= previous_close:
+        return block("NO_NEW_CLOSED_BAR_AFTER_PRIOR_STAGE")
+    close = _f(one.get("latest_close"))
+    support = _f(prior_stage.get("base_support"))
+    first_high = _f(prior_stage.get("first_leg_high"))
+    if close is None or close <= 0:
+        return block("CURRENT_CLOSED_PRICE_INVALID")
+    if support is None or first_high is None or not 0 < support < first_high:
+        return block("PRIOR_STRUCTURAL_ANCHORS_UNAVAILABLE")
+    if close <= support:
+        return block("SUPPORT_BREACH_INVALIDATES_PRIOR_STAGE")
+
+    phase_asof = _ts(phase3.get("market_data_as_of"))
+    phase_cuts = phase3.get("source_cutoffs")
+    if (
+        phase3.get("causal_boundary_verified") is not True
+        or phase3.get("geometry_complete") is not True
+        or phase_asof is None or phase_asof > now
+        or not isinstance(phase_cuts, Mapping)
+        or any(
+            _ts(phase_cuts.get(key)) is None
+            or _ts(phase_cuts.get(key)) > phase_asof
+            or _ts(phase_cuts.get(key)) > now
+            for key in ("5m_closed_bar_cutoff_at", "15m_closed_bar_cutoff_at")
+        )
+    ):
+        return block("PHASE3_CLOSED_SOURCE_OR_GEOMETRY_UNATTESTED")
+    thesis = phase3.get("thesis_invalidation")
+    anchor = thesis.get("anchor") if isinstance(thesis, Mapping) else None
+    level = _f(anchor.get("price")) if isinstance(anchor, Mapping) else None
+    confirmed = _ts(anchor.get("confirmed_at")) if isinstance(anchor, Mapping) else None
+    if (
+        not isinstance(thesis, Mapping) or thesis.get("scope") != "THESIS"
+        or thesis.get("timeframe") != "15m"
+        or thesis.get("canonical_sl") is not False
+        or not isinstance(anchor, Mapping)
+        or anchor.get("timeframe") != "15m"
+        or level is None or level <= 0 or confirmed is None
+        or confirmed > at
+        or close <= level
+    ):
+        return block("THESIS_INVALIDATION_OR_CONFIRMATION_FAILED")
+    structure = one.get("structure")
+    if not isinstance(structure, Mapping):
+        return block("CURRENT_STRUCTURE_MISSING")
+    event = structure.get("last_event")
+    if isinstance(event, Mapping):
+        event_at = _ts(event.get("event_at"))
+        if event_at is None or event_at > at:
+            return block("STRUCTURE_EVENT_FUTURE_OR_UNDATED")
+        if (
+            event_at > previous_close
+            and event.get("kind") in ("BOS", "CHOCH", "CHoCH")
+            and event.get("direction") == "BEARISH"
+        ):
+            return block("BEARISH_CHOCH_OR_BOS_INVALIDATES_STAGE")
+    # The 15M Phase3 owner exposes right-confirmed points, not an
+    # exhaustive list of every intervening CHoCH/BOS event.
+    p15 = (phase3.get("structure") or {}).get("15m")
+    points = p15.get("latest_points") if isinstance(p15, Mapping) else None
+    if not isinstance(points, list) or not points:
+        return block("PHASE3_15M_CONFIRMED_PIVOTS_MISSING")
+    for point in points:
+        if not isinstance(point, Mapping):
+            return block("PHASE3_15M_PIVOT_INVALID")
+        t = _ts(point.get("confirmed_at"))
+        if t is None or t > at:
+            return block("PHASE3_15M_PIVOT_FUTURE")
+        if t > previous_close and point.get("kind") == "LOW" and point.get("label") == "LL":
+            return block("NEW_BEARISH_LOWER_LOW_INVALIDATES_STAGE")
+
+    if not isinstance(stage_fact_receipt, Mapping) or (
+        stage_fact_receipt.get("model")
+        != "SPOT_V4_UNIFIED_OPPORTUNITY_STAGE_FACT_ADAPTER_V1"
+        or stage_fact_receipt.get("status") != "PASS_CAUSAL_STAGE_FACT_WATCH_ONLY"
+        or stage_fact_receipt.get("decision_authority") != "NONE"
+        or stage_fact_receipt.get("ready_mutation") is not False
+        or _symbol(stage_fact_receipt.get("symbol")) != symbol
+        or str(stage_fact_receipt.get("opportunity_id") or "") != oid
+        or stage_fact_receipt.get("market_context_id") != current_ctx
+        or _ts(stage_fact_receipt.get("evaluated_at")) is None
+        or _ts(stage_fact_receipt.get("evaluated_at")) > now
+        or _ts(stage_fact_receipt.get("source_close_time")) != at
+    ):
+        return block("CURRENT_STAGE_FACT_RECEIPT_INVALID")
+    facts = stage_fact_receipt.get("facts")
+    if not isinstance(facts, list) or len(facts) != 1:
+        return block("EXACTLY_ONE_STAGE_FACT_REQUIRED")
+    fact = facts[0]
+    if not isinstance(fact, Mapping) or (
+        fact.get("closed_bar_validated") is not True
+        or fact.get("decision_authority") != "NONE"
+        or _symbol(fact.get("symbol")) != symbol
+        or str(fact.get("opportunity_id") or "") != oid
+        or fact.get("market_context_id") != current_ctx
+        or fact.get("timeframe") != "1h"
+        or _ts(fact.get("source_close_time")) != at
+        or _f(fact.get("close_price")) != close
+        or fact.get("native_model") != _L32_NATIVE_MODEL
+        or _ts(fact.get("native_market_data_as_of")) != native_asof
+        or fact.get("execution_effect") != "NONE"
+    ):
+        return block("STAGE_FACT_SOURCE_PARITY_INVALID")
+    prov = fact.get("source_timeframe_cutoffs")
+    if not isinstance(prov, Mapping) or any(
+        _ts(prov.get(tf)) != stamp for tf, stamp in closes.items()
+    ):
+        return block("STAGE_FACT_FRAME_PROVENANCE_INVALID")
+    kind = str(fact.get("event_kind") or "")
+    if kind not in MOVEMENT_EVENT_STAGE_V1 or (
+        prior_stage["stage"] not in _MOVEMENT_TRANSITIONS.get(kind, set())
+    ):
+        return block("STAGE_TRANSITION_NOT_CAUSALLY_ALLOWED")
+    if kind in ("FIRST_RECLAIM_ACCEPTED", "SECOND_LEG_RECLAIM_ACCEPTED"):
+        label = str(fact.get("pattern_label") or "")
+        patterns = one.get("pattern_evidence")
+        shape = patterns.get(label) if isinstance(patterns, Mapping) else None
+        if not isinstance(shape, Mapping) or (
+            shape.get("pattern_label") != label
+            or shape.get("timeframe") != "1h"
+            or _ts(shape.get("source_close_time")) != at
+            or shape.get("causal_boundary_verified") is not True
+            or shape.get("decision_authority") != "NONE"
+            or shape.get("ready_mutation") is not False
+            or not isinstance(shape.get("pivot_anchors"), list)
+            or not shape["pivot_anchors"]
+            or _ts(shape.get("pivot_confirmation_time")) is None
+            or any(
+                not isinstance(pivot, Mapping)
+                or _ts(pivot.get("confirmed_at")) is None
+                or _ts(pivot.get("confirmed_at")) >
+                   _ts(shape.get("pivot_confirmation_time"))
+                for pivot in shape["pivot_anchors"]
+            )
+            or shape.get("pattern_status") != "CONFIRMED"
+            or shape.get("direction") != "BULLISH"
+            or _ts(shape.get("confirmation_close_time")) != at
+            or _ts(shape.get("pivot_confirmation_time")) is None
+            or _ts(shape.get("pivot_confirmation_time")) >= at
+            or (
+                label in ("SYMMETRICAL_PENNANT", "SYMMETRICAL_TRIANGLE")
+                and shape.get("breakout_direction") != "BULLISH"
+            )
+        ):
+            return block("FALSE_OR_UNCONFIRMED_RECLAIM")
+        if kind == "SECOND_LEG_RECLAIM_ACCEPTED":
+            reclaim = _f(fact.get("reclaim_level"))
+            if reclaim is None or not support < reclaim < close:
+                return block("FALSE_RECLAIM_LEVEL")
+            g = generation.get("generation") if isinstance(generation, Mapping) else None
+            if (
+                not isinstance(generation, Mapping)
+                or generation.get("generation_alive") is not True
+                or generation.get("lifecycle_state") in ("EXPIRED", "TERMINAL", "INVALIDATED")
+                or not isinstance(g, Mapping)
+                or g.get("status") != "ACTIVE_RESEARCH"
+                or not g.get("generation_id")
+                or g.get("generation_id") != fact.get("generation_id")
+                or g.get("generation_id") in (
+                    prior_stage.get("first_generation_id"),
+                    prior_stage.get("second_leg_generation_id"),
+                )
+                or g.get("parent_generation_id") not in (
+                    prior_stage.get("first_generation_id"),
+                    prior_stage.get("second_leg_generation_id"),
+                )
+                or _ts(g.get("started_at")) is None
+                or _ts(g.get("started_at")) <= previous_close
+                or _ts(g.get("started_at")) > at
+            ):
+                return block("GENERATION_EXPIRED_STALE_OR_UNBOUND")
+    elif kind == "IMPULSE_CONTINUATION_ACCEPTED":
+        if not isinstance(event, Mapping) or (
+            event.get("kind") != "BOS"
+            or event.get("direction") != "BULLISH"
+            or _ts(event.get("event_at")) != at
+            or _ts(event.get("pivot_confirmed_at")) is None
+            or _ts(event.get("pivot_confirmed_at")) >= at
+            or close <= (_f(event.get("level")) or float("inf"))
+        ):
+            return block("BULLISH_BOS_NOT_CONFIRMED")
+    elif kind == "PULLBACK_SUPPORT_HELD":
+        low = structure.get("latest_low")
+        if not isinstance(low, Mapping) or (
+            low.get("label") != "HL"
+            or _ts(low.get("confirmed_at")) != at
+            or close > first_high
+        ):
+            return block("HIGHER_LOW_SUPPORT_NOT_CONFIRMED")
+    else:
+        return block("TRANSITION_REQUIRES_DIFFERENT_EVIDENCE_OWNER")
+
+    result["candidate_stage"] = MOVEMENT_EVENT_STAGE_V1[kind]
+    result["status"] = "PARTIAL_CAUSAL_TRANSITION_PROPOSAL_NO_CARRYOVER"
+    result["evidence_source_close_time"] = at.isoformat()
+    result["event_kind"] = kind
+    return result
+
+
+__all__.append("review_movement_stage_provenance_v1")
