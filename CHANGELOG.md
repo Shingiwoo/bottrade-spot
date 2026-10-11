@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C Unified Movement L1.3 Ascending/Descending Triangle (SOURCE ONLY, NO DEPLOY)
+
+- Added causal right-confirmed ASCENDING_TRIANGLE and DESCENDING_TRIANGLE evidence to existing SMC Structure owner, with flat three-touch boundary, converging trendline, explicit structural invalidation and closed-bar breakout.
+- Native HTF 1H/4H/1D pattern_evidence now includes six L1 observational labels with as-of/pivot-confirmation provenance, no Strategy/READY authority.
+- Added 26 deterministic unit tests plus Native HTF six-label regression. Updated approved roadmap section 11 in place; no replacement roadmap.
+- L1 now 6/14 source-only; wedges, natural LUMIA T0 replay and Chat B S8 compatibility review pending. No deployment/READY/PAPER/BE/LIVE changes.
+
 ## 2026-10-11 — Chat C Unified Movement L1.2 Bullish/Bearish Flag (SOURCE ONLY, NO DEPLOY)
 
 - Added flag_continuation_pattern() in existing screener_v33/smc.py, reusing right-confirmed swing pivots for bull/bear flagpole and channel geometry; no new pivot detector, owner, service, scheduler or strategy.

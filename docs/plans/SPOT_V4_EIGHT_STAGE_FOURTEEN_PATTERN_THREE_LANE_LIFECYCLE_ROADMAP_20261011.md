@@ -238,3 +238,76 @@ S8_COMPATIBILITY_REVIEW=REQUIRED_BEFORE_RELEASE
 reusing SMC/Structure with negative-control and as-of tests. Natural
 LUMIA T0 WATCH/recheck validation remains pending. Chat B owns S8
 production cutover independently.
+
+
+---
+
+## 11. L1.3 Chat C source-only checkpoint — Ascending / Descending Triangle (2026-10-11)
+
+**Scope:** third pair in existing L1 geometry batch 1; implementation status
+now **6/14 patterns in Git source only**. This change is stacked on L1.2
+PR #1091 and L1.1 PR #1089, and cannot be deployed without independent
+S8 compatibility review by Chat B. No new roadmap, subsystem or owner.
+
+**Existing SMC primitives:** screener_v33/smc.py::triangle_continuation_pattern
+uses the existing alternating_swing_chain() and its right-confirmed pivots.
+ASCENDING_TRIANGLE requires HIGH→LOW→HIGH→LOW→HIGH, three near-flat
+resistance touches with two strictly rising support pivots. DESCENDING_TRIANGLE
+mirrors LOW→HIGH→LOW→HIGH→LOW, three near-flat support touches with
+two strictly falling resistance pivots. Three flat anchors distinguish it
+from a single bounce. All five anchors must be known from closed candles
+before the pattern becomes observable as FORMING.
+
+**Falsifiable geometry:** horizontal side ≤1% divergence across
+confirmed pivots, converging side ≥0.5% move, initial height ≥2%,
+remaining-height ratio ≤0.85, and span 8–80 bars from first to fifth
+pivot. Converging trendline must remain on the correct side of
+the flat boundary at the fifth pivot. These are configurable
+**pattern-shape filters**, NOT risk, TP/SL, anti-chase, capital,
+RR or canonical entry thresholds.
+
+**Output:** pattern_label, direction, timeframe, five pivot anchors
+(index, price, time, confirmed_index, confirmed_at),
+horizontal_level/neckline, horizontal and converging trendlines,
+as-of projected structural invalidation, geometry metrics,
+source_close_time, pivot_confirmation_time, confirmation_close_time,
+failure_close_time, status_reason and no-execution authority.
+
+**Observational status:** UNAVAILABLE for unavailable/corrupted
+source, unconfirmed pivots or false geometry; FORMING only after
+all pivots confirm; CONFIRMED only after a subsequent-or-same
+closed candle CLOSE crosses flat resistance (ascending) or
+flat support (descending); FAILED when a closed candle breaches
+opposite converging trendline even after a previous confirmation.
+Wick-only never confirms. Roadmap's separate CONFIRMING/INVALIDATED
+names await compatibility review; preserve the four L1.1 states.
+
+**Native HTF:** existing 1H/4H/1D timeframes now carry six
+independent observational pattern labels on their established closed
+OHLC packets. No symbol-only canonical join, new timer, system service,
+Strategy Matrix cell, READY authority, risk change, BE or LIVE order.
+Descending Triangle in Spot is bearish risk evidence, not SHORT order.
+
+**Tests:** 26 deterministic L1.3 tests for both directions,
+formation/confirmation, wick-only, breakdown pre/post confirmation,
+false flat levels or missing convergence, insufficient data,
+right-pivot confirmation wait (1/2 right candles),
+future-tail point-in-time equality, injected future outcome isolation,
+corrupt OHLC/chronology and no trading authority.
+Existing Native HTF regression updated to check all six labels.
+Synthetic fixtures do not establish historic LUMIA T0 READY,
+profit or factual WATCH emission.
+
+L1_1_DOUBLE_REVERSAL=SOURCE_ONLY
+L1_2_BULL_BEAR_FLAG=SOURCE_ONLY
+L1_3_ASC_DESC_TRIANGLE=SOURCE_ONLY
+PATTERN_SOURCE_IMPLEMENTED=6/14
+L1_REMAINING=FALLING_WEDGE,RISING_WEDGE
+L2_L3_L4=NOT_STARTED
+S8_COMPATIBILITY_REVIEW=PENDING
+PRODUCTION_DEPLOYMENT=NONE
+READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next separate <=20-minute session:** L1.4 Falling/Rising Wedge.
+Natural LUMIA T0 WATCH/recheck replay requires independent real
+frozen timestamped closed candles, not hindsight.
