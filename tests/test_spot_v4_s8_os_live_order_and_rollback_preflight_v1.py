@@ -20,7 +20,9 @@ def module():
 
 
 def safe_properties(m):
-    return dict(m.POLICY, CapabilityBoundingSet="", AmbientCapabilities="")
+    return dict(m.POLICY, CapabilityBoundingSet="", AmbientCapabilities="",
+                User="spotv4paper", EnvironmentFiles="", LoadCredential="",
+                SupplementaryGroups="")
 
 
 def test_positive_synthetic_airgap_has_no_direct_inet():
@@ -37,6 +39,7 @@ def test_positive_synthetic_airgap_has_no_direct_inet():
     "NoNewPrivileges", "ProtectSystem", "ProtectHome",
     "PrivateDevices", "RestrictNamespaces",
     "CapabilityBoundingSet", "AmbientCapabilities",
+    "User", "EnvironmentFiles", "LoadCredential", "SupplementaryGroups",
 ])
 def test_unsafe_or_absent_field_blocks(removed):
     m = module()
@@ -53,6 +56,10 @@ def test_unsafe_or_absent_field_blocks(removed):
     ("RestrictAddressFamilies", "~"),
     ("CapabilityBoundingSet", "cap_sys_admin"),
     ("AmbientCapabilities", "cap_net_admin"),
+    ("User", "root"),
+    ("EnvironmentFiles", "/etc/service-trade.env"),
+    ("LoadCredential", "key:/etc/secret"),
+    ("SupplementaryGroups", "sudo"),
 ])
 def test_explicit_bypass_blocks(unsafe):
     m = module()
