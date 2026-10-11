@@ -836,3 +836,172 @@ def extract_smc_confluence(
         "bullish_ob_fvg_overlap_pct": bullish_overlap,
         "policy": "RECENCY_AWARE_SMC_WITH_FAIL_CLOSED_DIRECTION_GATE",
     }
+
+
+def double_reversal_pattern(
+    frame: pd.DataFrame,
+    *,
+    timeframe: str,
+    pattern_label: str,
+    as_of: Any,
+    left: int = 2,
+    right: int = 2,
+    max_anchor_divergence_pct: float = 1.5,
+    min_neckline_height_pct: float = 2.0,
+) -> dict[str, Any]:
+    """Observe a Double Bottom / Top using existing confirmed SMC swing pivots.
+
+    Evidence-only: no strategy, lane, READY, signal or execution authority.
+    A pattern cannot exist before *both* turning-point pivots and the
+    intervening neckline pivot have closed-bar right-side confirmation.
+    All breakout/invalidating closes are evaluated only after that point.
+    The geometrical tolerances are observation filters, not trading gates.
+    """
+    if pattern_label not in {"DOUBLE_BOTTOM", "DOUBLE_TOP"}:
+        raise ValueError("UNSUPPORTED_DOUBLE_REVERSAL_LABEL")
+    if not isinstance(timeframe, str) or not timeframe.strip():
+        raise ValueError("TIMEFRAME_REQUIRED")
+
+    direction = "BULLISH" if pattern_label == "DOUBLE_BOTTOM" else "BEARISH"
+    base: dict[str, Any] = {
+        "pattern_label": pattern_label,
+        "timeframe": timeframe,
+        "direction": direction,
+        "pattern_status": "UNAVAILABLE",
+        "pivot_anchors": [],
+        "neckline": None,
+        "invalidation": None,
+        "source_close_time": None,
+        "pivot_confirmation_time": None,
+        "confirmation_close_time": None,
+        "failure_close_time": None,
+        "status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS",
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "live_order_change": False,
+    }
+    try:
+        cutoff = pd.Timestamp(as_of)
+        if pd.isna(cutoff):
+            return base | {"status_reason": "INVALID_AS_OF"}
+        cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    except (TypeError, ValueError, OverflowError):
+        return base | {"status_reason": "INVALID_AS_OF"}
+    if (
+        frame is None or frame.empty
+        or not REQUIRED_COLUMNS.issubset(frame.columns)
+        or "close_time" not in frame.columns
+        or left < 1 or right < 1
+        or max_anchor_divergence_pct < 0
+        or min_neckline_height_pct <= 0
+    ):
+        return base | {"status_reason": "MISSING_OHLC_OR_CLOSED_TIME"}
+    times = pd.to_datetime(frame["close_time"], errors="coerce", utc=True)
+    if times.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+        return base | {"status_reason": "INVALID_CLOSED_BAR_CHRONOLOGY"}
+    # Do not allow a candle after the caller's as-of into ATR, pivot,
+    # breakout, failure or the current/source close. No future-tail read.
+    closed = frame.loc[times <= cutoff].copy().reset_index(drop=True)
+    if len(closed) < max(left + right + 1, 5):
+        return base | {"status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS"}
+    closed["close_time"] = times.loc[times <= cutoff].reset_index(drop=True)
+    for col in REQUIRED_COLUMNS:
+        closed[col] = pd.to_numeric(closed[col], errors="coerce")
+    if (
+        closed[list(REQUIRED_COLUMNS)].isna().any().any()
+        or (closed["high"] < closed[["open", "low", "close"]].max(axis=1)).any()
+        or (closed["low"] > closed[["open", "high", "close"]].min(axis=1)).any()
+        or (closed["low"] <= 0).any()
+    ):
+        return base | {"status_reason": "INVALID_CLOSED_OHLC"}
+    last_close = _iso(closed["close_time"].iloc[-1])
+    base = base | {
+        "source_close_time": last_close,
+        "causal_boundary_verified": True,
+        "status_reason": "NO_CONFIRMED_DOUBLE_REVERSAL_GEOMETRY",
+    }
+    swing = alternating_swing_chain(closed, left=left, right=right)
+    points = swing.get("points") or []
+    expected = (["LOW", "HIGH", "LOW"]
+                if pattern_label == "DOUBLE_BOTTOM"
+                else ["HIGH", "LOW", "HIGH"])
+    chosen: tuple[dict[str, Any], dict[str, Any], dict[str, Any]] | None = None
+    for idx in range(len(points) - 3, -1, -1):
+        anchors = points[idx : idx + 3]
+        if [p.get("kind") for p in anchors] != expected:
+            continue
+        first, neck, second = anchors
+        if not (
+            first["index"] < neck["index"] < second["index"]
+            and all(p.get("confirmed_at") for p in anchors)
+            and all(p["confirmed_index"] <= len(closed) - 1 for p in anchors)
+        ):
+            continue
+        a, b, n = float(first["price"]), float(second["price"]), float(neck["price"])
+        divergence_pct = abs(a - b) / min(a, b) * 100.0
+        height_pct = (
+            (n / max(a, b) - 1.0) * 100.0
+            if direction == "BULLISH"
+            else (min(a, b) / n - 1.0) * 100.0
+        )
+        if divergence_pct > max_anchor_divergence_pct or height_pct < min_neckline_height_pct:
+            continue
+        chosen = (first, neck, second)
+        break
+    if chosen is None:
+        return base
+    first, neck, second = chosen
+    neckline = float(neck["price"])
+    invalidation = (
+        min(float(first["price"]), float(second["price"]))
+        if direction == "BULLISH" else
+        max(float(first["price"]), float(second["price"]))
+    )
+    # The second pivot is invisible until its right-side confirmation CLOSE.
+    # Process subsequent closes chronologically, not just the final candle.
+    start = max(int(p["confirmed_index"]) for p in chosen)
+    status = "FORMING"
+    reason = "NECKLINE_NOT_ACCEPTED"
+    confirmed_at: str | None = None
+    failed_at: str | None = None
+    for bar in range(start, len(closed)):
+        price = float(closed["close"].iloc[bar])
+        if (direction == "BULLISH" and price < invalidation) or (
+            direction == "BEARISH" and price > invalidation
+        ):
+            status = "FAILED"
+            failed_at = _iso(closed["close_time"].iloc[bar])
+            reason = "STRUCTURAL_INVALIDATION_CLOSE"
+            break
+        if status == "FORMING" and (
+            (direction == "BULLISH" and price > neckline)
+            or (direction == "BEARISH" and price < neckline)
+        ):
+            status = "CONFIRMED"
+            confirmed_at = _iso(closed["close_time"].iloc[bar])
+            reason = "NECKLINE_ACCEPTED_BY_CLOSED_BAR"
+
+    return base | {
+        "pattern_status": status,
+        "pivot_anchors": [dict(p) for p in chosen],
+        "neckline": round(neckline, 10),
+        "invalidation": round(invalidation, 10),
+        "pivot_confirmation_time": second["confirmed_at"],
+        "confirmation_close_time": confirmed_at,
+        "failure_close_time": failed_at,
+        "status_reason": reason,
+        "geometry": {
+            "anchor_divergence_pct": round(
+                abs(first["price"] - second["price"])
+                / min(first["price"], second["price"]) * 100.0, 6
+            ),
+            "neckline_height_pct": round(
+                (neckline / max(first["price"], second["price"]) - 1) * 100
+                if direction == "BULLISH" else
+                (min(first["price"], second["price"]) / neckline - 1) * 100, 6
+            ),
+        },
+    }

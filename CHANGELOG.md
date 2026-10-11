@@ -1,3 +1,11 @@
+## 2026-10-11 — Chat C Unified Movement L1.1 Double Bottom/Top (SOURCE ONLY, NO DEPLOY)
+
+- Reused SMC `confirmed_pivots` + `alternating_swing_chain` inside `screener_v33/smc.py`; implemented DOUBLE_BOTTOM/DOUBLE_TOP with confirmed pivot timestamps, exact closed-bar as-of cutoff, neckline, invalidation and observational FORMING/CONFIRMED/FAILED/UNAVAILABLE.
+- Added `pattern_evidence` to the already-existing Native HTF 1H/4H/D1 source packet; preserved BOS/CHoCH, structure, canonical lane/strategy/READY, paper/BE and Binance LIVE blocks. No new service/scheduler/database/engine.
+- New test fixtures cover bullish/bearish, false shape, breakdown, wick-only close acceptance, future unconfirmed pivots, future candle tail and outcome leakage; LUMIA synthetic WATCH/recheck fixture is **not** a historical READY claim.
+- This is L1.1 two-pattern source scope; 12 other roadmap patterns, eight-stage continuity, L1 remaining families and independent natural LUMIA validation remain PENDING. See existing `docs/plans/SPOT_V4_EIGHT_STAGE_FOURTEEN_PATTERN_THREE_LANE_LIFECYCLE_ROADMAP_20261011.md` §9.
+- Chat B S8 retains sole production cutover authority. No VPS runtime/service/scheduler state changes.
+
 ## 2026-10-11 — S8 P0.1 Unified Attention Sonar atomic JSON temp exception cleanup (SOURCE ONLY)
 
 - Repaired existing `scripts/spot_v4_unified_attention_sonar_v1.py::atomic_json()` to create exclusive unique same-directory temporary files and remove **only the current attempt's file** after Python write/replace failures. Preserves JSON format, `os.replace()` atomic replace, and old target bytes on failure.
