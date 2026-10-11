@@ -376,3 +376,45 @@ STAGE_RECEIPT_WRITER_SOURCE=IMPLEMENTED
 STAGE_RECEIPT_RUNTIME=NOT_DEPLOYED
 S8_CUTOVER_AUTHORIZED=FALSE
 MAIN_SOURCE_RECONCILED=d8547a06e0a3f1d20db6f4cae3d589c4f0e37a76
+
+## 2026-10-12 WIB — Current Spot original-owner natural source-only acceptance
+
+Original active-runtime Opportunity/Phase2/Phase3/Generation
+latest.json snapshots were joined only using the existing
+strict causal join owner, without credentials or writes:
+- 75 Opportunity rows; 72/75 PASS exact current snapshot
+  owner join; 3 remain unqualified due to
+  GENERATION_START_TIME_OR_ID_INVALID.
+- 65/75 Phase3 rows have original geometry_complete=true.
+  75/75 have existing 5M/15M source cutoffs and thesis anchor.
+  These are source coverage numbers, not Stage signals.
+- The FIRST FIVE symbol-sorted records with exact owner
+  join and complete Phase3 geometry were checked IN MEMORY
+  against public Binance Spot closed Native HTF evidence.
+  All five returned WAIT_CAUSAL_STAGE_PROVENANCE /
+  NO_CAUSAL_NEW_STAGE_EVENT. Real Stage receipts=0,
+  production state writes=0, READY/PAPER/BE/LIVE=0.
+  No future transition is inferred or manufactured.
+
+Main d8547a06 was merged into this Git branch. Latest
+main P0.12B root backup/isolated restore PASS involved
+2,755 files (1,880,296,133 bytes), superseding older
+2,715-file snapshots without deleting historical evidence.
+P0.12C effective/transitive cron write-set for 18 protected
+S8 domains remains unverified and root SentinelX access
+is unavailable. cron.service is active, so the operator's
+reported disabled Futures cannot automatically attest that
+all future root-cron writers are excluded. Global cron
+was not stopped and no production source was copied.
+
+ORIGINAL_OWNER_EXACT_JOIN=72_OF_75
+PHASE3_COMPLETE_GEOMETRY=65_OF_75
+DETERMINISTIC_REAL_NATIVE_SOURCE_CASES=5
+NEW_CAUSAL_STAGE_FACTS=0_OF_5
+STAGE_RECEIPT_PRODUCTION_WRITES=NONE
+P012B_LATEST_CHECKPOINT_FILES=2755
+P012C_EFFECTIVE_WRITESET=NOT_ESTABLISHED
+S8_CUTOVER_AUTHORIZED=FALSE
+CONTROLLED_PAPER_DEPLOYMENT=NONE
+NATURAL_PRODUCTION_CYCLE=NOT_RUN
+LIVE_ORDER_CHANGE=NO

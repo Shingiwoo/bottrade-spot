@@ -1,3 +1,8 @@
+## 2026-10-12 WIB — Current owner Stage natural source-only coverage (NO DEPLOY)
+
+- Real owner snapshots: 72/75 exact Opportunity-to-Market Context-to-Phase3-to-Generation joins PASS, 3 fail strict Generation ID/start; 65/75 Phase3 geometry complete. First five deterministic eligible source opportunities checked against closed Binance public Native HTF in memory: all five WAIT_NO_NEW_CAUSAL_STAGE_EVENT. No Stage/READY/PAPER/BE/LIVE writes.
+- Latest canonical main and 2,755-file successful P0.12B isolated restore retained. P0.12C root-cron effective protected write-set remains unverified; no controlled PAPER cutover, Futures change or global cron stop.
+
 ## 2026-10-12 WIB — Merge latest canonical main P0.12B evidence + L3 research writer safety
 
 - Rebased by real merge on latest main d8547a06; preserved latest actual operator P0.12B **2,755 file / 1,880,296,133 bytes** scoped checkpoint and isolated byte-verified restore PASS. Earlier 2,715-file receipt stays historical. Original three protected PAPER timers restored.
