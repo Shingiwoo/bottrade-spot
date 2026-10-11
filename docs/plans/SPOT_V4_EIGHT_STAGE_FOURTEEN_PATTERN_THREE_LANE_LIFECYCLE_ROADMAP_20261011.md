@@ -669,3 +669,107 @@ without changing production, or proceed with approved L3
 eight-stage causal persistence in existing Opportunity/
 Generation owners on a separately gated source branch.
 Do not infer L3 readiness merely from 14/14 shape detectors.
+
+
+---
+
+## 16. L3.1 Chat C source-only checkpoint — Eight-stage observational transition contract (2026-10-11)
+
+**Scope: partial L3; eight stage labels implemented as an OPTIONAL
+read-only deterministic replay function; NOT wired to live data, registry
+builder, scheduler, canonical Generation, strategy, UI or READY.**
+Base for this batch is the source-only Chat C/S8 main reconciled Draft
+PR #1101 at exact SHA 047d71cd622b4f33848f8e33e02d6b3e351091ad.
+S8 production cutover still NO-GO and frozen S7 baseline remains blocked;
+this source development must not imply release readiness.
+
+**Reused owner, unchanged snapshot schema:**
+screener_v33/spot_v4/unified_opportunity_v1.py now exports
+replay_movement_stages_v1() and MOVEMENT_STAGES_V1, *without*
+modifying build_registry(), Opportunity SCHEMA_VERSION 1.4.0,
+upstream source-normalization, identity lineage or live JSON writer.
+Function receives:
+- the exact existing Opportunity symbol/opportunity_id, optionally
+  market_context_id;
+- a sequence of externally attested causal CLOSED-BAR event facts
+  (event_kind, source_close_time, timeframe, close_price,
+  closed_bar_validated=True and exact symbol/opportunity_id/context);
+- an optional previously returned observational state with matching
+  model, opportunity/context IDs, source timestamp and no READY authority;
+- an explicit evaluation cutoff (as-of).
+
+**Eight observational movement stages:** PRE_GAINER from BASE_CONFIRMED;
+EARLY_IGNITION from FIRST_RECLAIM_ACCEPTED;
+ACTIVE_MOVER from IMPULSE_CONTINUATION_ACCEPTED;
+HEALTHY_PULLBACK from PULLBACK_SUPPORT_HELD or valid post-expansion base;
+SECOND_LEG_REACCELERATION from SECOND_LEG_RECLAIM_ACCEPTED;
+POST_EXPANSION from EXPANSION_EXTENDED;
+POST_EXPANSION_REJECTION from EXPANSION_REJECTED;
+FAILED_IGNITION from IGNITION_FAILED. Inputs are distinct
+observational EVIDENCE FACTS, not automatic BUY/SELL/SHORT instructions.
+Transition edges are explicit but NOT a required fixed eight-step
+linear path. POST_EXPANSION/POST_EXPANSION_REJECTION can reset to
+HEALTHY_PULLBACK when new confirmed base/HL support and prior
+first-leg high are still structurally valid, avoiding permanent
+chase labels. The user still needs the independent SOP P3
+Stage→Location→RS→Flow→Room and entry timing/risk gates.
+
+**Causal protection and no old-generation reuse:**
+event source_close_time may not be newer than evaluation cutoff;
+future events are not inspected. Duplicates/older timestamps, corrupt
+price, missing closed-bar attestation, unknown event, missing timeframe,
+mismatched opportunity ID/symbol/context and invalid prior provenance
+block further replay. Changing Opportunity or Market Context identity
+discards previously persisted observational state. Source facts cannot
+silently fabricate historical READY or PnL. PULLBACK requires the
+previous first-leg high and held base support; SECOND_LEG requires
+fresh accepted reclaim above support. A supplied old/reused Generation
+ID is explicitly BLOCKED; a WATCH-only SECOND_LEG stage without an
+existing fresh Generation is permitted observationally, but returns
+fresh_generation_recheck_required=true and
+recheck=WATCH_ONLY_WAIT_FRESH_GENERATION_NO_READY_REUSE.
+No Generation ID is created by this function. Prior stage and
+transition receipts are deterministic, compact (last 32 events
+in current call), JSON-serializable and non-mutating.
+
+**Explicit source-to-stage gap (not complete L3):** The function
+assumes CLOSED-BAR event facts have been independently verified.
+It does NOT yet translate actual Native HTF 1H/4H/15M/5M OHLCV,
+SOP RSI/MACD/forward RS/flow, base/reclaim and Generation evidence
+into trusted event types. It does not persist any stage in the
+production Opportunity state, and has no runner or UI consumer.
+Attestation, real causal replay, strict source freshness, lifecycle
+continuity across absent cycles and canonical consumer boundaries
+must be implemented/reviewed in later L3 sessions. Do not claim
+eight-stage end-to-end operational implementation, early Telegram
+WATCH or improved profitability.
+
+**Tests:** 41 deterministic new L3.1 tests cover all eight stage
+labels; post-expansion reset and fresh second-leg; early WATCH-only
+without Generation; non-reuse of stale Generation; rejected
+out-of-order/duplicate/future/unknown/unauthenticated evidence;
+source as-of prefix invariance; strict episode/context identity
+and prior model/no-authority checks; incremental replay parity;
+no READY/PAPER/Telegram/BE/LIVE mutations. Fixture labels and
+prices are artificial, not real LUMIA historical T0 evidence.
+Main reconciled S8 source tests, frozen S7 and full repository
+regression remain separate required gates.
+
+L3_1_OBSERVATIONAL_STAGE_STATE_MACHINE=SOURCE_ONLY
+EIGHT_STAGE_LABELS=8_OF_8_SOURCE_DEFINED
+L3_AUTOMATIC_CAUSAL_EVIDENCE_BRIDGE=NOT_IMPLEMENTED
+L3_PERSISTENCE_IN_ACTIVE_REGISTRY=NOT_IMPLEMENTED
+L3_NATURAL_T0_REPLAY=NOT_IMPLEMENTED
+L3_FULL_PRODUCTION_READY=NO
+L4_THREE_LANE_CONFLUENCE=NOT_STARTED
+S8_WRITER_FREEZE=NO_GO
+S7_FROZEN_REVIEW=FAIL_PREEXISTING
+MAIN_MERGE=NO
+PRODUCTION_DEPLOYMENT=NONE
+READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next <=20-minute Chat C source-only batch:** L3.2 validation
+of the closed-bar stage-fact adapter from existing actual
+Native HTF/Opportunity/Generation sources with causal as-of
+provenance and exact opportunity/context/generation joins; no
+synthetic alert or duplicate persistence worker.
