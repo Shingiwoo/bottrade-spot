@@ -418,3 +418,57 @@ S8_CUTOVER_AUTHORIZED=FALSE
 CONTROLLED_PAPER_DEPLOYMENT=NONE
 NATURAL_PRODUCTION_CYCLE=NOT_RUN
 LIVE_ORDER_CHANGE=NO
+
+## 2026-10-12 — Operator-only root crontab owner-boundary evidence, staged
+
+The original complete P0.12C transitive root-cron write-set
+is NOT proven disjoint from the 18 S8 domains. To avoid another
+general hostname/script-name scan or root-owned secret access,
+a single read-only one-shot operator shell wrapper has been
+staged on the current VPS:
+
+/mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-cron-owner-boundary.sh
+
+Exact staged SHA256:
+e1fac58b0373c8cb1d2a5b891f4d342db9322299022ccaf67aa8424347070e30
+
+Operator command (verify the precise file before running):
+
+    printf '%s  %s\n' \
+      e1fac58b0373c8cb1d2a5b891f4d342db9322299022ccaf67aa8424347070e30 \
+      /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-cron-owner-boundary.sh \
+      | sha256sum -c - && \
+    bash /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-root-cron-owner-boundary.sh
+
+Scope is deliberately ROOT USER CRONTAB ONLY (not /etc/cron.d,
+systemd timers, process FDs or imported helper scripts). The
+shell runs a single sudo-root awk pipeline locally. It reads
+the cron scheduling text privately, prints AGGREGATE COUNTS
+only (not job command lines, paths, credentials, arguments),
+and never reads .env, secret files, protected state, source
+contents or changes root crontab. No global cron stop.
+The only ownership match is the explicit original first-party
+Futures marker # === ai-binance-futures-r3.4.1-paper ===
+and closing marker. It also counts direct static references
+to Spot namespaces; no dynamic shell or transitive write-set
+analysis is claimed. The script cannot grant S8 cutover.
+
+If every cron entry in that restricted scope is under the
+Futures owner marker and no Spot literal appears, that
+still CANNOT close P0.12C: other cron sources, wrappers,
+indirect scripts and future invocation write targets remain
+outside the evidence. If any other jobs or direct Spot
+scope reference appears, source owner attribution is
+more obviously required. Both outcomes remain NO-GO.
+
+The read-only one-shot is OPERATOR_PENDING. The assistant
+has no sudo permission through SentinelX and did not run
+it with root rights or mutate production.
+
+P012C_ROOT_USER_BOUNDARY_PROCEDURE=STAGED_SHA_PINNED
+P012C_OPERATOR_COMMAND_EXECUTION=PENDING
+P012C_FULL_TRANSITIVE_WRITESET_ATTESTED=FALSE
+S8_CUTOVER_AUTHORIZED=FALSE
+STAGE_RECEIPT_PRODUCTION_WRITES=NONE
+CONTROLLED_PAPER_DEPLOYMENT=NONE
+FUTURES_MUTATION=NONE

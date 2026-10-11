@@ -1,3 +1,8 @@
+## 2026-10-12 — Scoped P0.12C root owner-boundary command staged; no production cutover
+
+- Staged one SHA256-verified, operator-only read-only shell wrapper on VPS to aggregate ROOT USER crontab ownership markers and Spot literal counts without printing cron commands or secrets; no cron, timers, Futures or protected state changed. This is partial evidence ONLY, not an active/transitive writer-graph attestation.
+- S8_CUTOVER false; deployment and natural producer cycle not performed. Latest main P0.12B scoped backup/isolated restore 2755 files PASS; original Stage source/writer and in-memory no-fact natural 5-coin observation remain unchanged.
+
 ## 2026-10-12 WIB — Current owner Stage natural source-only coverage (NO DEPLOY)
 
 - Real owner snapshots: 72/75 exact Opportunity-to-Market Context-to-Phase3-to-Generation joins PASS, 3 fail strict Generation ID/start; 65/75 Phase3 geometry complete. First five deterministic eligible source opportunities checked against closed Binance public Native HTF in memory: all five WAIT_NO_NEW_CAUSAL_STAGE_EVENT. No Stage/READY/PAPER/BE/LIVE writes.
