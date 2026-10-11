@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C L3.2 verified Native HTF / Generation stage evidence adapter (SOURCE ONLY)
+
+- Added derive_movement_stage_facts_v1() to existing Unified Opportunity owner (optional, read-only). Consumes exact native 1h/4h/1d closed HTF producer and existing Generation research lineage: one new 1h closed-bar stage fact at most, no speculative market data or trade authority.
+- Supports conservative BASE_CONFIRMED / FIRST_RECLAIM_ACCEPTED / IMPULSE_CONTINUATION_ACCEPTED / PULLBACK_SUPPORT_HELD / SECOND_LEG_RECLAIM_ACCEPTED facts only, with source as-of, right-confirmed pattern/BOS/HL boundaries, exact Opportunity/Market Context joins, Generation parent+age constraints, no stale breakout or historical READY reuse. Symmetrical FORMING remains UNRESOLVED without bullish pre-gainer bias.
+- Added 58 deterministic L3.2 tests, including read-only actual Native HTF builder contract with controlled OHLC, future/stale/mismatched provenance and bilateral false-positive guards; integrated stage replay and Generation no-order assertions.
+- Approved roadmap section 17 appended; L3 active persistence, remaining post-expansion/failed-ignition phase facts, real RS/flow/momentum analysis, 15M/5M timing, natural LUMIA T0 replay, S7 and S8 release remain independent blockers. No live schema/collector/scheduler/READY/PAPER/Telegram/BE/LIVE/deployment change.
+
 ## 2026-10-11 — Chat C L3.1 optional eight-stage Opportunity observational replay (SOURCE ONLY)
 
 - Added pure optional replay_movement_stages_v1() in existing unified_opportunity_v1.py owner: eight stage labels, explicit finite valid transitions, first-leg high/base-support reset and second-leg closed-reclaim event contract, deterministic prior-state rechecks.

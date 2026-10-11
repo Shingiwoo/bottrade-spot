@@ -773,3 +773,132 @@ of the closed-bar stage-fact adapter from existing actual
 Native HTF/Opportunity/Generation sources with causal as-of
 provenance and exact opportunity/context/generation joins; no
 synthetic alert or duplicate persistence worker.
+
+
+---
+
+## 17. L3.2 Chat C source-only checkpoint — Actual Native HTF / Generation closed-bar evidence adapter (2026-10-11)
+
+**Scope:** additive, OPTIONAL and READ-ONLY adapter
+screener_v33/spot_v4/unified_opportunity_v1.py::
+derive_movement_stage_facts_v1(). It consumes the **actual output
+contract** from existing build_native_htf_structure() and
+build_generation_registry(), does not call Binance, never creates
+raw price/flow data, never creates a new Generation or new scheduler,
+and does not alter existing build_registry()/Opportunity 1.4.0 output,
+READY/strategy/entry/Telegram/BE/PAPER/LIVE, or stored JSON schema.
+
+Source ancestry: L3.1 Draft PR #1102 at head
+29fa36ff7fa44b9a63e826a88927d26a21c6b15e atop Chat C
+reconciliation Draft PR #1101. Chat B S8 owns production release.
+Frozen S7 strict lineage and S8 P0.5 writer-freeze remain NO-GO;
+no approval for source merge into main or runtime deployment.
+
+**Mandatory fail-closed producer identity and time boundary:**
+1. Match precise existing Opportunity symbol/opportunity_id and optional
+   market_context_id. Native HTF must be model
+   SPOT_V4_NATIVE_HTF_STRUCTURE_V1, status PASS, complete,
+   causal_boundary_verified, no decision/READY/PAPER/BE/LIVE authority.
+2. Require Native HTF timeframes 1h/4h/1d status PASS,
+   causal_boundary_verified and exact top-level cutoff parity.
+   Every closed_bar_cutoff must be <= market_data_as_of <= evaluated_at.
+   Observational freshness windows (NOT trade policy) are
+   1h<=120 minutes, 4h<=480 minutes, 1d<=2880 minutes;
+   no clock-unknown/unavailable/future evidence promotion.
+3. Prior L3.1 stage must belong to the *same* exact Opportunity,
+   Market Context, model/no-order authority; cannot have
+   source/evaluated times in future. Same/older 1h closed bar is
+   NO_NEW_CLOSED_HTF_BAR, never duplicate transition.
+4. Existing Generation packet must match its canonical research
+   model and zero order mutations; exactly one row for the
+   requested opportunity, with matching symbol/context and
+   nonfuture evaluation. ACTIVE_RESEARCH Generation may be
+   observed only if its started_at <= source 1h closed bar. A
+   fresh second-leg binding additionally demands distinct ID
+   and parent_generation_id matching the prior generation chain.
+   Generation never gains trade authorization from this adapter.
+5. Observational pattern must be one of the approved 14 source
+   labels (supported bullish evidence subset explicitly named
+   in _L32_BULLISH_SHAPES). Exact 1h source cutoff, pivot-confirmed
+   at <= source bar, no future pivot anchors, precise
+   pattern_status/direction, and first CONFIRMED candle timestamp
+   matching *current* 1h cutoff. Historical old confirmation
+   cannot be reused as a new ignition. Bilateral FORMING remains
+   UNRESOLVED and DOES NOT become bullish PRE_GAINER, even if
+   its old pole was bearish or bullish. Bilateral CONFIRMED
+   requires actual breakout_direction BULLISH.
+6. Source rows are read only; injected future outcome, PnL,
+   wick-only and arbitrary symbol fields do not create a fact.
+
+**Only 5 supported stage fact types at L3.2 (not eight full
+classifiers):**
+- BASE_CONFIRMED: fresh newly right-confirmed *directional
+  bullish* FORMING pattern pivot (or separately new confirmed
+  HL after a prior expanded/rejected phase).
+- FIRST_RECLAIM_ACCEPTED: source-closed bullish pattern
+  first-confirmed at current 1h cutoff after prior PRE_GAINER.
+- IMPULSE_CONTINUATION_ACCEPTED: bullish BOS event at exact
+  source cutoff above its earlier confirmed structure level
+  after EARLY_IGNITION.
+- PULLBACK_SUPPORT_HELD: current right-confirmed 1h HL,
+  structure price holding base/room under prior first-leg high,
+  after ACTIVE_MOVER.
+- SECOND_LEG_RECLAIM_ACCEPTED: first closed pattern breakout
+  above independently observed reclaim line and held prior
+  base after HEALTHY_PULLBACK; existing fresh generation with
+  valid parent relationship may be referenced, while absent
+  Generation remains strictly WATCH-only and requires new
+  independent canonical recheck before any READY consideration.
+
+The adapter emits **at most one deterministic observational fact
+per new 1h closed bar** with exact timeframes/cutoffs, pattern
+provenance, source model, identity, optional existing Generation
+and no-order authority, consumable by L3.1 pure
+replay_movement_stages_v1(). Native output can legitimately
+produce NO_NEW_VERIFIED_STAGE_EVENT without a suitable fact.
+This is an observation, not an automated trade plan.
+
+**L3 gaps deliberately not guessed:** automatic evidence for
+EXPANSION_EXTENDED, EXPANSION_REJECTED, IGNITION_FAILED needs
+stage/location, RSI/MACD multi-TF, forward RS, flow, BTC/USDT.D,
+room, and robust causal price/volume context following
+SOP-ANALISIS-CRYPTO-v2.1 and shadow timing addendum V2.2.
+These events remain available to the L3.1 transition contract,
+but are not inferred by this L3.2 adapter. Nor does L3.2
+introduce 15M/5M bridge, persistence into active Opportunity
+state, scheduler, Telegram, lane confluence or natural
+LUMIA T0 evidence. Synthetic tests do not prove profit.
+Reference Binance's current Spot REST API general information
+for exchange time provenance; **no Binance endpoint changed**.
+
+**Testing:** 58 deterministic new L3.2 tests include all
+five supported event types, real Native HTF builder integration
+using controlled closed OHLC fixture, read-only replay parity,
+4h/1d/1h stale/future and top-level cutoff mismatch,
+late pivot and BOS confirmation, fake old breakout, bilateral
+bearish-pole guards, exact Opportunity/context join,
+Generation idempotency/parent/stale/start-time blockers,
+injected outcome isolation, and fail-closed non-authority.
+Related L1–L3/Opportunity/Generation/S8 regressions and
+canonical governance must remain independent release gates.
+
+L3_2_CAUSAL_NATIVE_STAGE_FACT_ADAPTER=SOURCE_ONLY
+L3_2_SUPPORTED_STAGE_FACT_EVENTS=5_OF_8
+L3_2_SYNTHETIC_UNIT_TESTS=58
+L3_2_AUTOMATIC_FLOW_RS_MOMENTUM_PHASES=NOT_IMPLEMENTED
+L3_2_15M_5M_ENTRY_TIMING_BRIDGE=NOT_IMPLEMENTED
+L3_ACTIVE_REGISTRY_PERSISTENCE=NOT_IMPLEMENTED
+L3_NATURAL_T0_REPLAY=NOT_IMPLEMENTED
+L4_THREE_LANE_CONFLUENCE=NOT_STARTED
+S7_FROZEN_STRICT=FAIL_PREEXISTING
+S8_WRITER_FREEZE=NO_GO
+MAIN_MERGE=NO
+PRODUCTION_DEPLOYMENT=NONE
+READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next <=20-minute Chat C session:** L3.3 stage persistence
+read model integrated into the existing Opportunity owner
+as an optional, prior-identity-bound source-only projection,
+with no new writer or scheduler and no changes to current
+canonical READY/BE. Separately build remaining three causal
+phase-fact classes using real SOP data and replay/holdout.
