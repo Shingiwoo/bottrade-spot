@@ -17,8 +17,11 @@ check_root_ancestor() {
     test -d "$p" && test ! -L "$p" || die "TRUSTED_ANCESTOR_MISSING_OR_LINKED:$p"
     test "$(stat -c '%u' "$p")" -eq 0 || die "TRUSTED_ANCESTOR_NOT_ROOT:$p"
     test -z "$(find "$p" -maxdepth 0 -perm /022 -print -quit)" || die "TRUSTED_ANCESTOR_GROUP_OR_WORLD_WRITE:$p"
-    getfacl -cp "$p" | grep -Eq '^(default:|user:[^:]+:|group:[^:]+:)' && die "TRUSTED_ANCESTOR_NAMED_ACL:$p"
+    if getfacl -cp "$p" | grep -Eq '^(default:|user:[^:]+:|group:[^:]+:)'; then
+      die "TRUSTED_ANCESTOR_NAMED_ACL:$p"
+    fi
   done
+  return 0
 }
 check_common() {
   test "$(id -u spotv4micro)" = 980 || die WRONG_UID
