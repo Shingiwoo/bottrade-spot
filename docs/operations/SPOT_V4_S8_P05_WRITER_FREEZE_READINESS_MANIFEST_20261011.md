@@ -48,3 +48,13 @@ Changed only a new ops diagnostic, tests, CHANGELOG and this handoff. No trading
 QA: unit fragment SHA, metadata stability, unknown timer and drop-in detection, ownership/perms, synthetic prior inactive preservation, stage fault injection, root/CLI rejection, NO-GO invariants; run local scoped regressions and canonical governance from exact Git SHA.
 
 **PRODUCTION_FREEZE=NO; REAL_WRITER_DRAIN=NO; SNAPSHOT_ATOMIC=NO; RESTORE_REHEARSAL_REAL=NO; QUARANTINE=NO; S8_CUTOVER=NO_GO.**
+
+## Exact Git postmerge verification — 2026-10-11
+
+- PR [#1100](https://github.com/Shingiwoo/bottrade-spot/pull/1100) merged at source commit `3f617f9c4e315c523060b11be301e9f39a790953`, tree `f9aa4a289e8c6a8bc20ff6599621c8cb4146fec2`, 2761 tracked blobs. Verified pre-change base main `77bf8b0ea131a9cfe28ecdea40dcdc63fd0e79e8`.
+- Exact PR head QA: **539 tests passed, 1 deselected**. The only deselected test is the existing `test_spot_v4_bs_fresh_rotation_refresh_v1.py::test_internal_scanner_blob_is_pinned`, proven to fail at the unchanged pre-P0.4 base. This test is NOT claimed passed or fixed by P0.5.
+- Exact merged SHA: **81/81** scoped P0.1/P0.2/P0.3/P0.4/P0.5 plus Sonar tests PASS. Canonical governance with actual PR body PASS; documentation sync PASS; `git diff --check` PASS; zero-paid-GitHub-Actions guard PASS. No hosted workflows invoked.
+- Read-only VPS source-head receipt: `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p05_readonly_freeze_readiness_20261011.json`, SHA256 `98d0e1ddc56e011a7cd3e26894c59873331f932d10392921d68bb0abf7f7b27e`. Six unit fragments matched pinned hashes; 9 expected active timers accounted for, metadata stable, synthetic in-memory prior-timer restoration PASS. One sampled Unified BS service was activating; **not a quiescent writer state**.
+- The installed root-owned trusted release `044de338988050e0f7628f5c7be5e564e1ae98b1` and legacy services/timers remain unchanged. This Git merge and its test receipt are **not** a production backup, real timer stop/drain, real rollback or S8 PAPER cutover.
+
+FINAL_STATUS=P05_SOURCE_MERGED__GOVERNANCE_PASS__QA_539_PASS_1_BASELINE_DESELECTED__EXACT_MERGE_81_PASS__RUNTIME_UNCHANGED__PRODUCTION_FREEZE_NO__QUARANTINE_NO__S8_NO_GO
