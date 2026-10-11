@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 
 from .macro_baseline_v1 import validate_baseline
 from .macro_calendar_overlay_v1 import load_active_overlay, validate_overlay
+from .macro_schedule_addendum_v1 import load_addendum, validate_addendum
 from .macro_revision_v1 import (
     ACTIVE_POINTER_MODEL as REVISION_POINTER_MODEL,
     evaluate_reforecast_requirement,
@@ -178,6 +179,7 @@ def _calendar_events(
     baseline: Mapping[str, Any],
     revision: Mapping[str, Any] | None = None,
     overlay: Mapping[str, Any] | None = None,
+    schedule_addendum: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Return the active calendar without mutating the frozen baseline.
 
@@ -193,6 +195,7 @@ def _calendar_events(
         baseline.get("scheduled_events") or [],
         (revision or {}).get("scheduled_events") or [],
         (overlay or {}).get("scheduled_events") or [],
+        (schedule_addendum or {}).get("scheduled_events") or [],
     ):
         for raw in source:
             if not isinstance(raw, Mapping):
@@ -211,9 +214,10 @@ def _next_event(
     as_of: datetime,
     revision: Mapping[str, Any] | None = None,
     overlay: Mapping[str, Any] | None = None,
+    schedule_addendum: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     candidates: list[tuple[datetime, dict[str, Any]]] = []
-    for raw in _calendar_events(baseline, revision, overlay):
+    for raw in _calendar_events(baseline, revision, overlay, schedule_addendum):
         stamp = _parse_dt(raw.get("scheduled_at_utc"))
         if stamp is None or stamp < as_of:
             continue
@@ -232,6 +236,7 @@ def build_current_macro_context(
     reaction_snapshots: Sequence[Mapping[str, Any]] = (),
     active_revision: Mapping[str, Any] | None = None,
     active_calendar_overlay: Mapping[str, Any] | None = None,
+    active_schedule_addendum: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     point = _parse_dt(as_of)
     if point is None:
@@ -316,8 +321,16 @@ def build_current_macro_context(
             degraded.append(f"ACTIVE_CALENDAR_OVERLAY_INVALID:{type(exc).__name__}")
             overlay = {}
 
+    schedule_addendum = {}
+    if active_schedule_addendum:
+        try:
+            schedule_addendum = validate_addendum(active_schedule_addendum, baseline=base)
+            if (_parse_dt(schedule_addendum.get("published_at")) or point) > point:
+                schedule_addendum = {}
+        except Exception as exc:
+            return _unavailable(point, f"ACTIVE_SCHEDULE_ADDENDUM_INVALID:{type(exc).__name__}")
     path = _mapping(base.get("btc_path"))
-    next_event = _next_event(base, point, revision, overlay)
+    next_event = _next_event(base, point, revision, overlay, schedule_addendum)
     next_at = _parse_dt(next_event.get("scheduled_at_utc")) if next_event else None
     minutes_to_event = (
         round((next_at - point).total_seconds() / 60.0, 3)
@@ -346,6 +359,7 @@ def build_current_macro_context(
         "baseline_id": base.get("baseline_id"),
         "active_revision_id": revision.get("revision_id"),
         "calendar_overlay_content_hash": overlay.get("content_hash"),
+        "schedule_addendum_content_hash": schedule_addendum.get("content_hash"),
         "event_state_id": event.get("event_state_id") if event else None,
         "reaction_snapshot_id": reaction.get("reaction_snapshot_id") if reaction else None,
         "as_of": _iso(point),
@@ -387,6 +401,15 @@ def build_current_macro_context(
             "source_id": overlay.get("content_hash"),
             "observed_at": overlay.get("published_at"),
             "age_seconds": max(0.0, (point-_parse_dt(overlay["published_at"])).total_seconds()),
+        })
+
+    if schedule_addendum:
+        ad_time = _parse_dt(schedule_addendum.get("published_at"))
+        freshness.append({
+            "source": "MACRO_SCHEDULE_ADDENDUM",
+            "source_id": schedule_addendum.get("content_hash"),
+            "observed_at": schedule_addendum.get("published_at"),
+            "age_seconds": max(0.0, (point-ad_time).total_seconds()) if ad_time else None,
         })
 
     # A complete weekly M1/M7 macro context does not mean M3 market reaction
@@ -546,6 +569,7 @@ def build_current_macro_context(
         "reforecast_trigger_reaction_snapshot_id": reforecast.get("trigger_reaction_snapshot_id"),
         "macro_alignment": revision.get("macro_alignment", "UNRESOLVED"),
         "macro_risk": revision.get("macro_risk", "UNRESOLVED"),
+        "schedule_addendum_content_hash": schedule_addendum.get("content_hash"),
         "source_freshness": freshness,
         "source_complete": source_complete,
         "degraded_sources": degraded,
@@ -634,7 +658,10 @@ def build_current_macro_context_from_state_root(
                 revision["activated_at"] = revision_pointer.get("activated_at")
                 break
     overlay = None
-    if (root / "macro_calendar_overlay_active.json").exists():
+    overlay_pointer = _read_json(root / "macro_calendar_overlay_active.json")
+    # Keep immutable historical overlays but do not treat a W41 pointer as
+    # an active W42 overlay. Same-baseline broken pointers still fail closed.
+    if overlay_pointer and overlay_pointer.get("baseline_id") == active_baseline_id:
         if not baseline or not revision:
             return _unavailable(point, "ACTIVE_CALENDAR_OVERLAY_MISSING_BASELINE_OR_REVISION")
         try:
@@ -643,6 +670,12 @@ def build_current_macro_context_from_state_root(
             )
         except Exception as exc:
             return _unavailable(point, f"ACTIVE_CALENDAR_OVERLAY_INVALID:{type(exc).__name__}")
+    schedule_addendum = None
+    try:
+        if baseline:
+            schedule_addendum = load_addendum(state_root=root, baseline=baseline, as_of=point)
+    except Exception as exc:
+        return _unavailable(point, f"ACTIVE_SCHEDULE_ADDENDUM_INVALID:{type(exc).__name__}")
     # Event and reaction evidence is scoped to the active frozen baseline.
     # Prevent last week's Michigan actual from becoming first event of W42.
     events = [
@@ -660,6 +693,7 @@ def build_current_macro_context_from_state_root(
         reaction_snapshots=reactions,
         active_revision=revision,
         active_calendar_overlay=overlay,
+        active_schedule_addendum=schedule_addendum,
     )
 
 
