@@ -1215,3 +1215,52 @@ frozen natural historical snapshots; verify stale/negative
 LUMIA and non-mover controls; preserve source-only status.
 Do not wire new writers, strategy routes, READY, S8 timers
 or BE from this source branch.
+
+
+---
+
+## 20. Natural LUMIA T0 / Phase2 snapshot-ID audit — Chat C read-only checkpoint (2026-10-11)
+
+The exact read-only evidence audit is documented in
+docs/operations/CHAT_C_L3_LUMIA_NATURAL_T0_IDENTITY_AUDIT_20261011.md.
+The isolated VPS audit examined real 10–11 October LUMIA
+Opportunity, Market Context, Phase3 and Generation event logs
+through 2026-10-11T12:05:48Z, and the retained 1M
+Binance Spot price-only archive. Observed: 48 Opportunity
+change events with 42 distinct Opportunity IDs; 116 Phase2
+Market Context events with 116 distinct context IDs; up to
+nine context IDs inside one identical Opportunity ID.
+Phase3 and Generation data are event-change logs, not
+immutable per-bar full replay inputs. One FRESH_GENERATION_OPENED
+event exists, without READY evidence.
+
+Real 1M OHLC-lite archive spans 2,059 consecutive minute
+candles for 10 October through 11 October 10:18 UTC,
+without quote volume, taker-buy, complete cross-market
+context or exact frozen Phase3/Generation T0 snapshots.
+The episode first_seen at 2026-10-10T06:57:27Z has
+last causally closed one-minute price 0.0879 at 06:56,
+NOT the later 06:57 close. Subsequent high excursions
+are outcomes only, not causal entry or profit evidence.
+
+CRITICAL: Phase1 Opportunity rows do not possess
+market_context_id; Phase2 assigns a distinct
+_snapshot_id(opportunity_id, observed_at) each cycle,
+while Phase3 and Generation rows bind to the exact
+CURRENT snapshot ID. Future cross-cycle stage projection
+must preserve stable owner-issued episode identity
+and separately prove exact current snapshot joins,
+rather than deleting strict context protection.
+No L3 persistence/source wiring changed.
+
+NATURAL_FULL_EIGHT_STAGE_T0_REPLAY=NO_GO_SOURCE_INSUFFICIENT
+PARTIAL_PRICE_CAUSAL_CUTOFF_AND_EPISODE_AUDIT=COMPLETE
+L3_PHASE2_CONTEXT_IDENTITY_ROTATION=CONFIRMED_NATURAL_DATA
+L3_3_CROSS_CYCLE_WRITER=NOT_IMPLEMENTED
+MAIN_RECONCILIATION_WITH_S8_P09=PENDING_CHAT_B
+READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next Chat C <=20-minute session:** isolated source-only
+episode/current-snapshot provenance join tests and verified
+negative control, without changing production L3 runner
+or S8 release authority.
