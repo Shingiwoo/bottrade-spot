@@ -34,6 +34,24 @@ APPROVED_S8_SOURCE_REVISIONS = {
     ),
 }
 
+# Explicit post-merged-S8 source revisions reviewed for this exact main-based
+# 14P/L3 candidate. NOT an open allowlist or frozen historical rebaseline.
+# Exact Git bytes: lane ef5d5d72, qualification aa234cf7.
+APPROVED_POST_S8_SOURCE_REVISIONS = {
+    "screener_v33/spot_v4/lane_entry_timing_v1.py": (
+        "755641523b4104b7e9cb174133b32dea5fd04ac96c3ea6eee5aef55b79ff2ad3",
+        "bdc6bec5ccec0fb375a025be19b2b18619ade168ee38aa17031a9a38e8e14fa1",
+    ),
+    "screener_v33/spot_v4/final_qualification_evidence_v1.py": (
+        "c23097729ab63c77ffbc73c5f9114d38ec55a3ded30cccac62fe1bfbe94449b0",
+        "f135c4db1d4997ee2a78380e342e3c9756eb4d94d48982affeffc1a8bc1060ff",
+    ),
+    "screener_v33/spot_v4/final_qualification_research_v1.py": (
+        "df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e",
+        "61f363e05155c958bf5ae020eedc3e0b936236a03eeaff620e6754af5f2420f5",
+    ),
+}
+
 
 def _assert_reviewed_manifest_lineage(frozen: dict, candidate: dict) -> None:
     """Hard-fail for any drift outside the exact reviewed S7 -> merged-S8 revision."""
@@ -46,10 +64,14 @@ def _assert_reviewed_manifest_lineage(frozen: dict, candidate: dict) -> None:
     new = candidate["candidate_source_sha256"]
     assert set(old) == set(new)
     actual_drift = {path for path in old if old[path] != new[path]}
-    assert actual_drift == set(APPROVED_S8_SOURCE_REVISIONS)
+    exact_reviewed_revisions = {
+        **APPROVED_S8_SOURCE_REVISIONS,
+        **APPROVED_POST_S8_SOURCE_REVISIONS,
+    }
+    assert actual_drift == set(exact_reviewed_revisions)
     for path in old:
-        if path in APPROVED_S8_SOURCE_REVISIONS:
-            assert (old[path], new[path]) == APPROVED_S8_SOURCE_REVISIONS[path], path
+        if path in exact_reviewed_revisions:
+            assert (old[path], new[path]) == exact_reviewed_revisions[path], path
         else:
             assert old[path] == new[path], path
         assert sha256((ROOT / path).read_bytes()).hexdigest() == new[path], path
@@ -114,3 +136,23 @@ def test_s7_replay_is_nonexecuting():
     report = build_report()
     for key in ("ready_mutation", "paper_mutation", "telegram_mutation", "be_mutation", "live_order_change"):
         assert report[key] is False
+
+
+
+@pytest.mark.parametrize("path", sorted(APPROVED_POST_S8_SOURCE_REVISIONS))
+def test_s7_post_s8_source_pin_matches_history_and_actual_bytes(path):
+    frozen = _frozen()["source_manifest"]
+    candidate = build_report()["source_manifest"]
+    historical, reviewed = APPROVED_POST_S8_SOURCE_REVISIONS[path]
+    assert frozen["candidate_source_sha256"][path] == historical
+    assert candidate["candidate_source_sha256"][path] == reviewed
+    assert sha256((ROOT / path).read_bytes()).hexdigest() == reviewed
+
+
+@pytest.mark.parametrize("path", sorted(APPROVED_POST_S8_SOURCE_REVISIONS))
+def test_s7_post_s8_unreviewed_byte_change_hard_fails(path):
+    frozen = _frozen()["source_manifest"]
+    forged = deepcopy(build_report()["source_manifest"])
+    forged["candidate_source_sha256"][path] = "0" * 64
+    with pytest.raises(AssertionError):
+        _assert_reviewed_manifest_lineage(frozen, forged)

@@ -171,3 +171,28 @@ Even operator P0.12B PASS would NOT by itself
 resolve pre-existing strict S7 drift or full writer
 graph evidence. It is the next scoped real
 backup/restore step, not automatic deployment.
+
+
+## 2026-10-11 P0.12B operator completed and exact-source S7 update
+
+Later operator P0.12B result PASS: 2715 files coherently checkpointed,
+isolated restore PASS, three timer states restored, failsafe armed.
+Root script explicitly S8_CUTOVER=False, so no shared production
+cutover. Separate S7 strict test source lineage reconciled three
+new Git-reviewed SHA256 revision pairs without changing the
+historical fixture, S7 decision/outcome payload or runtime source.
+See docs/operations/SPOT_V4_S7_SOURCE_LINEAGE_AND_P012B_OPERATOR_CLOSEOUT_20261011.md.
+
+
+## Final 2026-10-11 strict S7 and P0.12B source-only update
+
+906/906 selected S7/14P/L3/Entry Timing/Qualification/S8
+regression tests PASS after adding three EXACT post-S8
+Git-reviewed source SHA256 pairs to the already-strict S7
+manifest lineage check. Frozen replay fixture, original
+11/11 required causal outcomes and all other candidate
+source assertions unchanged. P0.12B operator result
+CHECKPOINT_AND_ISOLATED_RESTORE_PASS__S8_NO_GO
+(2715 files, timer restoration PASS, failsafe armed).
+Runtime deployment NONE. See dedicated S7/P0.12B
+operator closeout report.

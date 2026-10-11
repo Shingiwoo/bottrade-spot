@@ -1,3 +1,9 @@
+## 2026-10-11 — P0.12B root checkpoint PASS; strict source-lineage updated without S7 fixture change
+
+- Operator root script returned 2715 files, isolated restore PASS, all timers restored and failsafe armed; explicitly S8_NO_GO, no LIVE or production deploy. Read-only SentinelX checked all three timers ACTIVE and script hash exact.
+- Exact source provenance pin review covers three subsequent source revisions: lane timing, final qualification evidence and final qualification research, from Git historical SHA to current file bytes; S7 frozen replay outcome and fixture untouched, generic unknown drift still FAIL. 143 scoped tests PASS and 906 selected strict S7/L3/S8 regressions PASS, including per-file SHA tamper negatives.
+- Full owner release still blocked by root-cron writer graph and S8_NO_GO; no forced cutover.
+
 ## 2026-10-11 — Rebase independent integration on merged S8 P0.12B recovery fixes
 
 - Integrated latest main 3a139510 (P0.12B source PR #1129 plus bounded natural drain PR #1130) without altering 14P/L3 owner modules; preserved both CHANGELOG histories. 129 post-merge relevant tests PASS.
