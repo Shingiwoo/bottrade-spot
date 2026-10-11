@@ -1,0 +1,90 @@
+{
+  "cohort_selection": "FOUR_UNMODIFIED_OCT10_HISTORICAL_UNIFIED_OPPORTUNITY_T0S",
+  "coin_pass": 4,
+  "coins": [
+    {
+      "confirmed_1h_label_observations_across_hours": 42,
+      "historical_phase2_phase3_generation_asof_join_missing": true,
+      "historical_stage_transition_applied": false,
+      "hourly_1h_checks": 41,
+      "opportunity_id": "UO-9908ee7fca1e81d552e4",
+      "original_stage_archive_missing": true,
+      "original_t0": "2026-10-10T00:05:19.550654+00:00",
+      "positive_source_only_watch_facts": [
+        {
+          "event_kind": "BASE_CONFIRMED",
+          "generation_provenance_attested": false,
+          "observed_closed_1h_at": "2026-10-10T07:59:59.999000+00:00",
+          "pattern_label": "INVERSE_HEAD_AND_SHOULDERS",
+          "source_model": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
+        },
+        {
+          "event_kind": "BASE_CONFIRMED",
+          "generation_provenance_attested": false,
+          "observed_closed_1h_at": "2026-10-10T11:59:59.999000+00:00",
+          "pattern_label": "DOUBLE_BOTTOM",
+          "source_model": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
+        }
+      ],
+      "status_counts": {
+        "NO_NEW_VERIFIED_STAGE_EVENT": 39,
+        "PASS_CAUSAL_STAGE_FACT_WATCH_ONLY": 2
+      },
+      "symbol": "STRKUSDT"
+    },
+    {
+      "confirmed_1h_label_observations_across_hours": 0,
+      "historical_phase2_phase3_generation_asof_join_missing": true,
+      "historical_stage_transition_applied": false,
+      "hourly_1h_checks": 33,
+      "opportunity_id": "UO-d590173412b33ec8c531",
+      "original_stage_archive_missing": true,
+      "original_t0": "2026-10-10T08:58:52.925566+00:00",
+      "positive_source_only_watch_facts": [],
+      "status_counts": {
+        "NO_NEW_VERIFIED_STAGE_EVENT": 33
+      },
+      "symbol": "MBLUSDT"
+    },
+    {
+      "confirmed_1h_label_observations_across_hours": 12,
+      "historical_phase2_phase3_generation_asof_join_missing": true,
+      "historical_stage_transition_applied": false,
+      "hourly_1h_checks": 36,
+      "opportunity_id": "UO-60378c9681b3e216841a",
+      "original_stage_archive_missing": true,
+      "original_t0": "2026-10-10T05:15:52.699852+00:00",
+      "positive_source_only_watch_facts": [],
+      "status_counts": {
+        "NO_NEW_VERIFIED_STAGE_EVENT": 36
+      },
+      "symbol": "CHIPUSDT"
+    },
+    {
+      "confirmed_1h_label_observations_across_hours": 0,
+      "historical_phase2_phase3_generation_asof_join_missing": true,
+      "historical_stage_transition_applied": false,
+      "hourly_1h_checks": 38,
+      "opportunity_id": "UO-a1e25f419270fc31a34e",
+      "original_stage_archive_missing": true,
+      "original_t0": "2026-10-10T03:58:32.398669+00:00",
+      "positive_source_only_watch_facts": [],
+      "status_counts": {
+        "NO_NEW_VERIFIED_STAGE_EVENT": 38
+      },
+      "symbol": "LUMIAUSDT"
+    }
+  ],
+  "critical_limitation": "HOURLY_SOURCE_ONLY_WATCH_FACT_NOT_ARCHIVED_PRIOR_STAGE_OR_FULL_OWNER_T0_JOIN",
+  "futures_dependency": false,
+  "input_evidence_sha256": "0a0115c9fde587201e12afef793f3dc01ba3669b0d6be4ee7097a7ee297a7cea",
+  "live_order_change": false,
+  "market_source": "BINANCE_PUBLIC_SPOT_KLINES",
+  "model": "SPOT_V4_L3_HOURLY_CLOSED_BAR_SOURCE_FACT_WATCH_AUDIT_V1",
+  "natural_historical_stage_transition_attested": 0,
+  "new_engine_scheduler_writer": false,
+  "original_t1_cutoff_utc": "2026-10-11T17:55:28.744210+00:00",
+  "ready_paper_be_mutation": false,
+  "source_commit": "7b37094392556c71c86da8721d1629ead70031d0",
+  "stage_carryover_authorized": false
+}

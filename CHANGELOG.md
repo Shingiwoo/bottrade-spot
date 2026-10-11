@@ -1,3 +1,9 @@
+## 2026-10-12 WIB — Closed-hour 1H L3.2 source fact watch, 148 causal boundaries
+
+- Reused existing 14-pattern Native HTF and L3.2 Stage Fact Adapter for 148 genuine closed 1H source snapshots between original T0 events and natural T1 on four predefined coins; STRK produced two SOURCE-ONLY 1H BASE_CONFIRMED watch facts (07:59 inverse H&S and 11:59 double bottom on Oct10 UTC); 146 others no new verified facts.
+- These are not persisted producer history, actual Stage transitions, profitable signals or authorized carryover. No prior Stage/Generation or full Phase2/Phase3 causal join; historical transitions remain zero attested. Separate SHA256 frozen hourly receipt and full interpretation documented.
+- No new engine, scheduler/writer, runtime, Futures, READY/PAPER/BE/LIVE modification or S8 bypass.
+
 ## 2026-10-12 WIB — Existing 14 Pattern + L3 source-only natural T0/T1 validated
 
 - Four existing Unified Opportunity T0 episode IDs (STRK/MBL/CHIP/LUMIA) replayed on real public Binance Spot CLOSED 1H/4H/1D candles at original T0 and later T1. Twenty 5M/15M/1H/4H/1D fetched series have no timestamp gaps; 4/4 HTF packets PASS and 336 separate pattern status checks are emitted, not 336 confirmed patterns.

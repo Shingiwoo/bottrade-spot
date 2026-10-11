@@ -117,3 +117,18 @@ S8_CUTOVER_AUTHORIZED=FALSE
 READY_PAPER_BE_LIVE_MUTATION=NO
 PRODUCTION_DEPLOYMENT=NONE
 ROLLBACK=REVERT_DOCS_AND_EVIDENCE_ONLY
+
+
+## Follow-up: all intervening 1H closed bars
+
+A dedicated one-shot validation sampled EVERY available
+intervening 1H closed bar (148 across four symbols),
+not just the T0/T1 endpoints. The existing L3.2
+adapter emitted TWO causal SOURCE-ONLY watch facts
+for STRK (BASE_CONFIRMED 07:59.999Z inverse H&S and
+11:59.999Z double bottom, 2026-10-10). There were
+zero new Stage facts for the other 146 checks.
+No archived prior Stage, authenticated owner join or
+historical Stage transitions were inferred.
+Details/receipt:
+docs/operations/SPOT_V4_L3_INTERVENING_HOURLY_NATIVE_WATCH_REPLAY_20261011.md.
