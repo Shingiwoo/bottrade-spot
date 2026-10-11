@@ -60,9 +60,11 @@ FINAL_STATUS=P09_DOC_MERGED__ROOT_STAT_OPERATOR_EVIDENCE_CONSISTENT_WITH_GIT_CON
 The operator subsequently ran the documented read-only `sudo -u spotv4micro test -r /opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1/latest.json` and `test -w` checks and supplied the exact result:
 
 ```text
-UID980_READ=PASS
+UID980_READ_PERMISSION=PASS
 UID980_WRITE_PERMISSION=PASS
 ```
+
+**Scope note:** `UID980_TRAVERSE=PASS` was **not** included in the operator's supplied output. Do not assert that this separate test passed or failed; effective permissions reported by the two file checks do not establish complete service sandbox/path attestation.
 
 **What this proves:** under the operator's effective UID980 (`spotv4micro`) context, both POSIX shell `test` checks reported readable and writable access to the existing `latest.json` pathname at the instant tested. These outcomes are consistent with the root `stat` (`latest.json` UID980:GID974 mode0660; protected directory UID0:GID0 mode0770), named/default ACL `user:spotv4micro:rwx`, and source contract `protected_micro_latest()`. They materially strengthen the P0.9 path-accessibility evidence without modifying the protected data.
 
