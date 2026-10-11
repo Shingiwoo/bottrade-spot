@@ -1,3 +1,31 @@
+## 2026-10-11 — Chat C #1069 source merge with offline governance (NO DEPLOY)
+
+```text
+CHANGE_ID=SPOT_CHAT_C_PR1069_MERGE_WITH_OFFLINE_GOVERNANCE_20261011
+PR=1069
+PR_HEAD_SHA=d8d33caf1c36a8d867443663081053a6796d46de
+TESTED_LOCAL_INTEGRATION_SHA=5b1943ccd876e8a7945a56a0af54762872ae2a0d
+GITHUB_MERGE_SHA=9e7b668f5a3be2a51bd11954cfa7bf8db011fc52
+EXACT_BASE_MAIN_SHA=37f7151c3b8fa25995e9c3d38f5fa06144086463
+SELECTED_MERGED_SOURCE_PYTEST=405_PASS_0_FAIL_REPORTED_BY_CHAT_C
+LOCAL_CANONICAL_GOVERNANCE=PASS_REPORTED_BY_CHAT_C
+LOCAL_DOCUMENTATION_SYNC=PASS_REPORTED_BY_CHAT_C
+GITHUB_CANONICAL_GOVERNANCE_ACTION=FAIL_BEFORE_ANY_JOB_STEPS_ACCOUNT_BILLING
+GITHUB_DOCUMENTATION_SYNC_ACTION=FAIL_BEFORE_ANY_JOB_STEPS_ACCOUNT_BILLING
+HOSTED_CI_GREEN=NO_NOT_CLAIMED
+REQUIRED_STATUS_CHECKS_MAIN=NONE_AT_MERGE
+GITHUB_ACTIONS_PAYMENT_OR_SPENDING_INCREASE=NO
+EXECUTABLE_SOURCE_IN_MAIN=YES
+PRODUCTION_DEPLOYMENT=NO
+RUNTIME_SOURCE_HASH_PARITY=NOT_ATTESTED
+READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NONE_FROM_THIS_MERGE
+S8_RUNTIME_OWNER=CHAT_B_SEPARATE_COMPATIBILITY_AND_SAFE_CUTOVER
+NATURAL_MEDIUM_SWING_ACCEPTANCE=PENDING
+SWING_1H_PRIMARY_POLICY_PROMOTION=NO
+```
+
+This is Git source integration only, not trading release approval or a statement that hosted CI passed. Local selected pytest and governance evidence is recorded as reported by Chat C, not rerun in this GitHub connector session. Before any deployment, Chat B must validate this merged source SHA against its trusted root release, effective LIVE-order hard block, S7, protected Micro, immutable rollback and PAPER-only acceptance. Historic PR branch text stating merge was pending is superseded by this actual GitHub merge receipt. GitHub Actions subscription/billing changes are not required for this source merge.
+
 ## 2026-10-11 — Chat C PR #1069 latest-main source integration (NO MERGE / NO DEPLOY)
 
 - Non-destructive working-tree Git merge of Chat C source branch into latest main 00b25220463ae09b26fc71f11011afc0de9f3563 resolved without conflict; 327/327 targeted pytest regressions PASS on combined source, with immutable FAST episode binding, PURE_BS parent continuity, Phase6/7/8 and no-lookahead controls.
