@@ -37,13 +37,15 @@ def _market():
     }
 
 
-def _replay(sources, matches, *, compatibility=True, market=None, source_class=None):
+def _replay(sources, matches, *, compatibility=True, market=None, source_class=None, matrix_payload=None, extra_entry=None):
     # Frozen, already-closed candle facts and S2 HTF pass are supplied by
     # deterministic mocks, not by querying later spot candles.
     frame = {"status": "PASS", "complete": True, "causal_boundary_verified": True}
     entry = _entry(*sources)
     if source_class is not None:
         entry["source_class"] = source_class
+    if extra_entry is not None:
+        entry.update(extra_entry)
     with (
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1._facts_from_closed_frames",
@@ -63,7 +65,9 @@ def _replay(sources, matches, *, compatibility=True, market=None, source_class=N
         ),
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_matrix",
-            return_value={key: {"matched": True} for key in matches},
+            return_value=(matrix_payload if matrix_payload is not None else {
+                key: {"matched": True} for key in matches
+            }),
         ),
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_lane_native_compatibility",
@@ -211,3 +215,93 @@ def test_c1_contradictory_fast_only_source_class_fail_closed():
     assert row["lane_ingress_scope"] == "FAST_STRENGTH_ONLY_FAST_CELLS"
     assert row["lane"] is None
     assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
+
+
+
+def test_c3_mixed_source_asof_trace_captures_unmatched_medium_without_promoting_it():
+    matrix = {
+        "FAST_BREAKOUT": {"matched": True, "state": "MATCH", "reasons": []},
+        "MEDIUM_PULLBACK": {
+            "matched": False, "state": "NO_MATCH",
+            "reasons": ["FAIL:rs_4h_vs_btc_pp:>=:2.0"],
+        },
+        "MEDIUM_TREND_FOLLOWING": {
+            "matched": False, "state": "NO_MATCH",
+            "reasons": ["FAIL:ema15_hold:>=:8"],
+        },
+        "SWING_PULLBACK": {
+            "matched": False, "state": "NO_MATCH",
+            "reasons": ["FAIL:rs_4h_vs_btc_pp:>=:3.0"],
+        },
+    }
+    row = _replay(["FAST_STRENGTH", "PURE_BS"], ["FAST_BREAKOUT"], matrix_payload=matrix)
+    trace = row["lane_conversion_diagnostics"]
+    assert row["lane"] == "FAST"
+    assert row["primary_cell"] == "FAST_BREAKOUT"
+    assert trace["source_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
+    assert trace["all_matched_cells_before_ingress"] == ["FAST_BREAKOUT"]
+    assert trace["matched_cells_after_ingress"] == ["FAST_BREAKOUT"]
+    assert trace["suppressed_by_fast_only_ingress"] == []
+    assert trace["reviewable_unmatched_reasons"]["MEDIUM_PULLBACK"] == [
+        "FAIL:rs_4h_vs_btc_pp:>=:2.0"
+    ]
+    assert trace["reviewable_unmatched_reasons"]["MEDIUM_TREND_FOLLOWING"] == [
+        "FAIL:ema15_hold:>=:8"
+    ]
+    assert trace["evidence_as_of"] == AS_OF
+    assert trace["outcome_source_read"] is False
+    assert trace["canonical_owner_mutation"] is False
+    assert trace["ready_mutation"] is False
+
+
+def test_c3_fast_only_trace_retains_suppressed_medium_without_promoting():
+    row = _replay(["FAST_STRENGTH"], ["FAST_MOMENTUM", "MEDIUM_PULLBACK"])
+    assert row["lane"] == "FAST"
+    trace = row["lane_conversion_diagnostics"]
+    assert trace["all_matched_cells_before_ingress"] == ["FAST_MOMENTUM", "MEDIUM_PULLBACK"]
+    assert trace["matched_cells_after_ingress"] == ["FAST_MOMENTUM"]
+    assert trace["suppressed_by_fast_only_ingress"] == ["MEDIUM_PULLBACK"]
+    assert trace["source_ingress_scope"] == "FAST_STRENGTH_ONLY_FAST_CELLS"
+
+
+def test_c3_reversal_never_becomes_reviewable_or_eligible():
+    row = _replay(
+        ["FAST_STRENGTH", "PURE_BS"],
+        ["MEDIUM_REVERSAL_EXHAUSTION"],
+    )
+    assert row["lane"] is None
+    assert row["matched_cells"] == ["MEDIUM_REVERSAL_EXHAUSTION"]
+    assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
+    assert row["lane_conversion_diagnostics"]["under_specified_reversal_matches"] == [
+        "MEDIUM_REVERSAL_EXHAUSTION"
+    ]
+
+
+def test_c3_trace_frozen_asof_per_generation_and_unchanged_by_future_outcome():
+    first = _replay(["FAST_STRENGTH", "PURE_BS"], ["MEDIUM_PULLBACK"])
+    newer = _replay(
+        ["FAST_STRENGTH", "PURE_BS"],
+        ["FAST_BREAKOUT"],
+        extra_entry={"future_tp1_first": True, "future_7d_pnl": 200},
+    )
+    assert newer["lane"] == "FAST"
+    frozen = _freeze_verified_identity(newer, first)
+    assert frozen["lane"] == "MEDIUM"
+    assert frozen["lane_conversion_diagnostics"] == first["lane_conversion_diagnostics"]
+    assert "future_tp1_first" not in str(frozen["lane_conversion_diagnostics"])
+    assert "future_7d_pnl" not in str(frozen["lane_conversion_diagnostics"])
+    assert frozen["ready_mutation"] is False
+
+
+def test_c3_first_asof_event_keeps_matrix_failures_without_duplicate_journal():
+    row = _replay(["FAST_STRENGTH", "PURE_BS"], ["FAST_BREAKOUT"], matrix_payload={
+        "FAST_BREAKOUT": {"matched": True},
+        "MEDIUM_PULLBACK": {"matched": False, "reasons": ["FAIL:rs_4h_vs_btc_pp:>=:2.0"]},
+    })
+    state = {"evaluated_at": "2026-10-09T17:28:46Z", "contexts": [row]}
+    events = classify_evidence_changes(None, state)
+    assert len(events) == 1
+    assert events[0]["lane_conversion_diagnostics"]["reviewable_unmatched_reasons"]["MEDIUM_PULLBACK"]
+    assert events[0]["feature_closed_bar_cutoff_5m"] == "2026-10-09T17:24:59Z"
+    assert events[0]["feature_closed_bar_cutoff_15m"] == "2026-10-09T17:14:59Z"
+    assert classify_evidence_changes(state, state) == []
