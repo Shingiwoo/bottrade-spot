@@ -1,3 +1,9 @@
+## 2026-10-11 — P4/P8 Web Git Merge Closure, five PRs merged, no redeploy
+
+- PR chain #1057 / #1058 / #1060 / #1063 / #1065 all MERGED to main; last Web merge SHA ad9576080a1eaf2d2590208fcb490cc8a71b8405.
+- Verified 53/53 exact SHA256 Web source parity with active immutable production source cee42cc16e7e41e54b0a9df23cf5c53f38c09354. S8 G3 four scripts and strict S7 test preserved from concurrent latest main. No Web restart or redeploy.
+- Governance/documentation-sync local 5/5 PASS; GitHub runner failed before executing any steps (steps=[] and blank runner), not misrepresented as CI green. Frozen S7 unwaived. Full Git closure and rollback provenance docs/operations/P4_P8_WEB_GIT_MERGE_CLOSURE_20261011.md.
+
 ## 2026-10-11 — S8 G1 installed root source PASS; G2 hash-pinned Python QA PASS, NO DEPLOY
 
 - Independently verified operator-installed merged feature SHA be283fa96341a3cee5fc2bfcd6877699e547f0b3 source: 2591/2591 SHA256 checks, 0 UID994 writes/extra ACL/symlink, 168/168 source regressions. Services still use legacy runtime.
