@@ -58,3 +58,11 @@ G2: checks exact G1 provenance + all source hashes, creates Python3.14.4 `--copi
 4. S7 frozen/PR916 source lineage must be reconciled against this exact new commit. GitHub-hosted Canonical Governance/Documentation Sync prior jobs failed before steps; **CI success not assumed**.
 
 **Current final status:** `S8_G1_G2_PINNED_SOURCE_AND_VENV_OPERATOR_PACKETS_QA_PASS_ROOT_INSTALL_PENDING_S8_NO_GO`.
+
+## GitHub-hosted CI / exact QA evidence
+
+The PR branch workflow runs were **not successful**: Documentation Sync run `38105605199` job `114370374807`, and Canonical Governance run `38105605182` job `114370374869`, both returned failure with **zero executed steps**. Do not label these CI PASS; the 272 tests documented above were actually executed independently on VPS disposable source using the previously pinned S8 Python environment.
+
+Source installer and venv installer source bytes were compared directly Git vs VPS: **2/2 parity PASS**. Their SHA256 values above were rechecked; the operator must verify SHA256 of private root copies again before any privileged execution. No root copy has yet been installed.
+
+G1 rollback checks for a referenced live release and refuses rollback if the release already contains a venv, requiring separate G2 rollback first. The scripts are root-only and are not scheduled. Final governance decision to opt into S8 is reserved until all outstanding safety/effective-runtime/natural-continuity gates pass.
