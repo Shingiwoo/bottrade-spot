@@ -622,3 +622,32 @@ STAGE_CARRYOVER_AUTHORIZED=FALSE
 PAPER_DEPLOYMENT=NONE
 NATURAL_STAGE_CYCLE=NOT_RUN
 LIVE_ORDER_SENT=FALSE
+
+
+## 2026-10-12 WIB — Authorized scoped maintenance: root-private rollback checkpoint kit STAGED, NOT EXECUTED AS ROOT
+
+The operator requested immediate action to prepare **owner-scoped P0.12C maintenance isolation**, independent automatic recovery and rollback before any production PAPER release. Non-root SentinelX inspected the actual control-plane host; `sudo -n true` returns 1, and `sentinel_script_run(sudo=true)` explicitly fails with sudo denial. The agent **cannot execute privileged scheduler changes**; this is not an S8 release authorization or evidence that unknown cron writers are safe to suppress.
+
+A **strictly preparatory** root-private checkpoint tool is staged in existing temporary S8 recovery staging, not as a new service, trading worker, scheduler or production deployment:
+
+- Source: `/mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/scoped-maintenance-root-checkpoint-v1.py`; SHA256 `9cf504cab41e8475801cb686aa32cf0196a99f94c0f75b2a07b8e8c688e2057d`.
+- SHA-pinned launcher: `/mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-scoped-maintenance-root-checkpoint-v1.sh`; SHA256 `7625d853c8e74168f02783d10e48a60fb006aa64cd9ac14142a49a92265215ad`.
+- Intended operator command from **actual VPS shell** (the first check verifies the launcher; the launcher verifies the Python source both before and after trusted root-owned installation):
+  ```bash
+  printf '%s  %s\n' 7625d853c8e74168f02783d10e48a60fb006aa64cd9ac14142a49a92265215ad /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-scoped-maintenance-root-checkpoint-v1.sh | sha256sum -c - && bash /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-scoped-maintenance-root-checkpoint-v1.sh
+  ```
+- Root-only Python tool reads installed root-user crontab privately through `crontab -u root -l`, checks expected 10 scheduled entries, asserts existing three Spot timers active, checks `systemd-run` availability, takes an exact **0600 root-only byte snapshot** under `/root/.spot-s8-p012c-scoped-maintenance/`, verifies SHA256 copy parity and re-reads cron to detect checkpoint drift. It prints only counts, checksums and sanitized metadata, **never raw cron commands or credentials**. It does not edit crontab, start/stop timers, arm transient resume, send trades or run scheduled commands.
+- Local QA on control-plane: Python compile PASS; `bash -n` PASS; 10 pure parser/integrity tests PASS; non-root execution refuses with RC40; expected staged source hashes independently verified. Existing unrelated source regression 655 PASS and P0.12B 2,755-file restore PASS were **not rerun**.
+
+This CHECKPOINT is **only the prerequisite for later selective isolation**, not the isolation itself. That next root mutation must still identify the actual **affected** current root jobs (not assume 10 Futures based on mixed archive), verify original crontab SHA against saved checkpoint, preserve other user/system cron jobs, have independently armed transient auto-resume and successful rollback rehearsal, confirm exact-job drain/quiescence and 18 shared S8 state boundaries. If owner-specific job identity or bounded release gates remain unknown, **do not disable any of the 10 jobs**, do not stop cron globally, do not restore an old full crontab over unrelated concurrent changes and do not deploy. If the operator executes the command, incorporate actual sanitized results and only then decide the next precise action.
+
+FINAL_STATUS=P012C_ROOT_PRIVATE_CHECKPOINT_TOOL_PREPARED__ROOT_EXECUTION_PENDING__S8_NO_GO
+SCOPED_TOOL_TESTS=10_PASS_PLUS_COMPILE_AND_SHELL
+ROOT_WRITESET_OWNER=UNRESOLVED
+CHECKPOINT_EXECUTED_AS_ROOT=NO
+CRON_OR_TIMERS_MUTATED=NO
+AUTO_RESUME_ARMED=NO
+CONTROLLED_PAPER_DEPLOYMENT=NONE
+S8_CUTOVER_AUTHORIZED=FALSE
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+LIVE_ORDER_SENT=FALSE
