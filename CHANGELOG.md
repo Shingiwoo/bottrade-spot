@@ -1,3 +1,10 @@
+## 2026-10-11 — Owner-approved evidence-depth and private-secret hard boundary (DOCS ONLY)
+
+- Added `docs/canonical/EVIDENCE_DEPTH_AND_CAUSAL_REPLAY_RULES_V1_20261011.md` and repo `AGENTS.md`; linked from README and Change Control.
+- Require active bounded read-only investigation of missing non-sensitive history/replay/market evidence within already approved objectives, including multi-coin T0 and negative controls, without repetitive audit or speculative gates.
+- Absolutely forbid reading API keys, .env/EnvironmentFile values, passwords, tokens, private SSH keys or Telegram private routing. For necessary root operations draft exact safe command for operator. Freeze/backup/quarantine/cutover still require existing real approval.
+- No code/runtime/trading mutation, no added scheduler/strategy or paid GitHub Actions. Preserve previous notes.
+
 ## 2026-10-11 — S8 P0.12A PAPER writer-drain rehearsal and scope expansion (S8 NOT CUT OVER)
 
 - Operator-authorized real pause and resume of legacy Unified BS, Canonical Signal Dev PAPER, and Storage Housekeeping timers at 2026-10-11 13:40 UTC. All three timers started active+enabled, underlying services naturally drained without forced termination, and all three timer schedules were restored active within 36 seconds. Post-resume Unified BS and Signal Dev PAPER activity observed. No Binance LIVE order, S8 code deployment, ledger rewrite, credential change or file deletion.

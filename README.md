@@ -4,6 +4,10 @@
 
 **BERLAKU UNTUK SEMUA CHAT, PR, DAN SESI:** jangan meminta GitHub Actions berbayar, GitHub plan upgrade, spending-limit increase, pembaruan pembayaran, hosted runner, atau infrastruktur CI berbayar. Semua enam workflow GitHub diparkir (tanpa auto trigger; job manual juga `if: ${{ false }}`). GitHub dipakai untuk Git/PR; **pytest + governance + documentation-sync wajib dijalankan lokal di VPS menggunakan exact source SHA**. Catat receipt; jangan mengklaim hosted CI hijau. Periksa aturan branch dan seluruh trading safety gate sebelum merge/deploy. Aturan lengkap: [Canonical Change Control](docs/canonical/CHANGE_CONTROL.md#2026-10-11--zero-paid-github-ci-policy-canonical-repository-wide).
 
+## Evidence depth and secret boundary (all BOTTRADE chats)
+
+**Required:** [Evidence Depth, Historical Data and Causal Replay Rules V1](docs/canonical/EVIDENCE_DEPTH_AND_CAUSAL_REPLAY_RULES_V1_20261011.md). When an approved task lacks data, deepen relevant NON-SECRET read-only Git/VPS/history/replay/public market evidence without waiting for a new audit instruction. No shallow single-winner generalization; no secret access to API keys, tokens, .env, SSH private keys or Telegram routing values. If sudo/root is needed, create an exact safe command for the operator to run. Do not invent irrelevant gates or delay a proven minimal repair. The existing GOAL LOCK, 20-minute engineering sessions, frozen architecture, real S8 safety gates and zero-paid GitHub Actions remain binding.
+
 # 🚨🚨🚨 GLOBAL WARNING — STOP DEVELOPMENT ABADI / NO SCOPE CREEP 🚨🚨🚨
 
 > [!CAUTION]

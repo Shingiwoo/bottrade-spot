@@ -16,6 +16,10 @@ Version: **1.0.0**
 
 **Status:** effective from this commit in `main`; no billing action, no hosted CI execution, no trading runtime mutation. Preserve historical GitHub Actions failure evidence exactly as recorded.
 
+## 2026-10-11 — Owner-approved deep evidence, causal replay and secret boundary
+
+[Evidence Depth, Historical Data and Causal Replay Rules V1](EVIDENCE_DEPTH_AND_CAUSAL_REPLAY_RULES_V1_20261011.md), change ID `BOTTRADE_SPOT_EVIDENCE_DEPTH_CAUSAL_REPLAY_RULES_V1_20261011`. Authorizes bounded relevant **NON-SECRET READ-ONLY** source/history/public market/replay follow-up inside an already approved task, without a second request for a deeper audit. Prohibits API key/token/secret env/private key/Telegram routing payload access. Root/sudo needed? Prepare a reviewed operator-executed command instead of generic ACCESS_DENIED. Multi-coin T0/negative proof is required for lifecycle generalization, never inferred from LUMIA alone. Do not create audit paralysis, new safety programs, components, pipelines or unrelated requirements. Existing 20-minute engineering sessions, GOAL LOCK, S7/S8 and production release/rollback approvals unchanged. DOCS ONLY.
+
 ## Final architecture freeze (2026-10-09) — mandatory scope gate
 
 [FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md](FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md)
