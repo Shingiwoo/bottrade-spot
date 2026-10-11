@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from screener_v33.spot_v4.lane_entry_timing_v1 import (
     ENTRY_READY,
     build_lane_entry_timing_registry,
+    build_swing_holdout_preregistrations,
     _acceptance_15m,
     _precision_state,
 )
@@ -599,3 +600,170 @@ def test_c1_short_15m_hh_reset_blocks_despite_1h_bearish_and_explicit_below():
     assert row["confirmation_authority"]["supportive"] is True
     assert row["timing_status"] == "WAIT_15M_RESET"
     assert row["canonical_timing_eligible"] is False
+
+
+
+def _c1_swing_holdout_states():
+    """Synthetic predecision fixture: all HTF cutoffs precede as-of NOW."""
+    from copy import deepcopy
+    q = _qualification(lane="SWING", execution=_execution(
+        high15="HH", low15="HL", event15="", above15=False, hold15=0,
+        high5="HH", low5="HL", event5="BULLISH", above5=True,
+    ))
+    q.update({
+        "entry_policy_id": "EP-1",
+        "qualification_status": "WAIT_EXECUTION_READINESS",
+        "qualification_pass": False,
+        "candidate_entry_reference": 100.0,
+        "anti_chase": {"state": "CLEAR"},
+    })
+    q["execution_readiness_gate"]["gate_pass"] = False
+    q["execution_readiness_gate"]["state"] = "WAIT_15M_ACCEPTANCE"
+    e = _evidence(lane="SWING", one_h=_tf())
+    e.update({"entry_policy_id": "EP-1", "causal_identity_verified": True,
+              "evidence_as_of": NOW.isoformat()})
+    native = deepcopy(e["native_htf_structure"])
+    native["causal_boundary_verified"] = True
+    native["closed_bar_cutoffs"] = {
+        tf: (NOW - timedelta(minutes=1)).isoformat()
+        for tf in ("1h", "4h", "1d")
+    }
+    for tf in ("1h", "4h", "1d"):
+        native["timeframes"][tf]["available"] = True
+        native["timeframes"][tf]["causal_boundary_verified"] = True
+    e["native_htf_structure"] = native
+    p = _parent(lane="SWING", state="WAIT_ENTRY",
+                canonical_parent_eligible=False)
+    p.update({
+        "thesis_health": {"state": "HEALTHY"},
+        "thesis_invalidation_frozen": True,
+        "thesis_invalidation": {"timeframe": "4h", "anchor": {"price": 95.0}},
+    })
+    return [_qualification_state(q), _evidence_state(e), _parent_state(p)]
+
+
+def _c1_holdout(*states):
+    return build_swing_holdout_preregistrations(
+        qualification_state=states[0],
+        qualification_evidence_state=states[1],
+        parent_thesis_state=states[2],
+        evaluated_at=NOW + timedelta(seconds=5),
+    )
+
+
+def test_c1_holdout_positive_exact_swing_parent_wait_and_1h_support():
+    states = _c1_swing_holdout_states()
+    out = _c1_holdout(*states)
+    assert out["counts"]["preregistered"] == 1
+    assert out["selection_uses_outcome"] is False
+    assert out["automatic_promotion"] is False
+    row = out["registrations"][0]
+    assert row["denominator_role"] == "REJECTED_BY_15M_ASOF"
+    assert row["canonical_ready_eligible"] is False
+    assert row["comparison_status"] == "PENDING_INDEPENDENT_OUTCOME"
+    assert row["cohort_split"] in {"DEVELOPMENT_80", "HOLDOUT_20"}
+    assert row["frozen"]["parent"]["state"] == "WAIT_ENTRY"
+    assert row["frozen"]["one_h_confirmation"]["supportive"] is True
+    assert row["frozen"]["fifteen_minute_acceptance"]["accepted"] is False
+    assert row["frozen"]["phase6_execution_gate"]["gate_pass"] is False
+    assert out["future_source_read"] is False
+    assert out["outcome_source_read"] is False
+    # Existing canonical S6 deliberately stays WAIT_PARENT_THESIS.
+    assert _build(
+        q=states[0]["contexts"][0], e=states[1]["contexts"][0],
+        p=states[2]["contexts"][0],
+    )["contexts"][0]["canonical_timing_eligible"] is False
+
+
+def test_c1_holdout_does_not_select_FAST_or_MEDIUM_or_qualified():
+    from copy import deepcopy
+    states = _c1_swing_holdout_states()
+    for lane in ("FAST", "MEDIUM"):
+        item = deepcopy(states)
+        for state in item:
+            state["contexts"][0]["lane"] = lane
+        assert _c1_holdout(*item)["registrations"] == []
+    item = deepcopy(states)
+    item[0]["contexts"][0]["qualification_status"] = "QUALIFIED_RESEARCH_CANDIDATE"
+    assert _c1_holdout(*item)["registrations"] == []
+
+
+def test_c1_holdout_rejects_identity_mismatch_and_stale_generation():
+    from copy import deepcopy
+    states = _c1_swing_holdout_states()
+    for index,field,value in ((1,"market_context_id","MC-OLD"),
+                              (1,"generation_id","UG-OLD"),
+                              (2,"generation_id","UG-OLD")):
+        item = deepcopy(states)
+        item[index]["contexts"][0][field] = value
+        assert _c1_holdout(*item)["registrations"] == []
+    item = deepcopy(states)
+    item[2]["contexts"][0]["stale_generation_reuse_blocked"] = True
+    assert _c1_holdout(*item)["registrations"] == []
+
+
+def test_c1_holdout_rejects_htf_break_and_future_candle():
+    from copy import deepcopy
+    states = _c1_swing_holdout_states()
+    item = deepcopy(states)
+    item[1]["contexts"][0]["native_htf_structure"]["timeframes"]["1h"]["structure"]["latest_low_label"]="LL"
+    item[1]["contexts"][0]["native_htf_structure"]["timeframes"]["1h"]["structure"]["bias"]="NEUTRAL"
+    item[1]["contexts"][0]["native_htf_structure"]["timeframes"]["1h"]["structure"]["last_event"]["direction"]=""
+    assert _c1_holdout(*item)["registrations"] == []
+    item = deepcopy(states)
+    item[1]["contexts"][0]["native_htf_structure"]["closed_bar_cutoffs"]["1h"]=(NOW+timedelta(minutes=1)).isoformat()
+    assert _c1_holdout(*item)["registrations"] == []
+    item = deepcopy(states)
+    item[2]["contexts"][0]["thesis_health"]["state"]="DEGRADED"
+    assert _c1_holdout(*item)["registrations"] == []
+
+
+def test_c1_holdout_excludes_15m_reset_5m_opposition_and_missing_ema():
+    from copy import deepcopy
+    states = _c1_swing_holdout_states()
+    item = deepcopy(states)
+    item[0]["contexts"][0]["execution_readiness_gate"]["latest_15m_low_label"]="LL"
+    assert _c1_holdout(*item)["registrations"] == []
+    item = deepcopy(states)
+    gate = item[0]["contexts"][0]["execution_readiness_gate"]
+    gate.update({"latest_5m_high_label":"LH","latest_5m_low_label":"LL"})
+    assert _c1_holdout(*item)["registrations"] == []
+    item = deepcopy(states)
+    item[0]["contexts"][0]["execution_readiness_gate"].pop("close_15m_above_ema13")
+    assert _c1_holdout(*item)["registrations"] == []
+    item = deepcopy(states)
+    item[0]["contexts"][0]["active_resistance_gate"]["gate_pass"]=False
+    assert _c1_holdout(*item)["registrations"] == []
+
+
+def test_c1_holdout_selection_does_not_read_postdecision_outcome():
+    from copy import deepcopy
+    states = _c1_swing_holdout_states()
+    old = _c1_holdout(*states)["registrations"][0]
+    item = deepcopy(states)
+    item[0]["contexts"][0]["future_tp1_first"] = True
+    item[1]["contexts"][0]["later_7d_max_high"] = 1_000_000
+    item[2]["contexts"][0]["outcome"] = "PROFIT"
+    new = _c1_holdout(*item)["registrations"][0]
+    assert old == new
+    assert "future_tp1_first" not in str(new)
+    assert "later_7d_max_high" not in str(new)
+
+
+def test_c1_holdout_input_staleness_and_noncanonical_parent_fail_closed():
+    from copy import deepcopy
+    states = _c1_swing_holdout_states()
+    item = deepcopy(states)
+    item[1]["evaluated_at"] = (NOW-timedelta(minutes=20)).isoformat()
+    try:
+        _c1_holdout(*item)
+        raise AssertionError("stale evidence accepted")
+    except ValueError as exc:
+        assert "ASOF" in str(exc)
+    item = deepcopy(states)
+    item[2]["shadow_only"] = True
+    try:
+        _c1_holdout(*item)
+        raise AssertionError("shadow parent accepted")
+    except ValueError as exc:
+        assert "PARENT_AUTHORITY" in str(exc)
