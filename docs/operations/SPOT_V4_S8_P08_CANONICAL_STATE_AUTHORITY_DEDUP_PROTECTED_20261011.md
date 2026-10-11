@@ -53,3 +53,9 @@ Never recursively chmod/chown/ACL-change the protected root. UID980 writer can r
 - Root protected-state metadata remains **PENDING**; UID994 cannot stat its `latest.json`, as expected by the strict UID980 access boundary. No root privileged script, service stop/restart, file migration, production snapshot, quarantine or S8 opt-in occurred.
 
 FINAL_STATUS=P08_SOURCE_MAPPING_MERGED__QA_583_PASS_1_BASELINE_DESELECTED__MERGED_125_PASS__TELEGRAM_FILES_IDENTIFIED__LEGACY_GENERATION_CALLER_ABSENT__PROTECTED_MICRO_ROOT_PENDING__BACKUP_NO__QUARANTINE_NO__S8_NO_GO
+
+## P0.9 operator root metadata + nonroot ACL update
+
+The user subsequently provided root `stat` output for the protected Micro directory (`directory`, UID0:GID0, mode770, device2049) and `latest.json` (`regular`, UID980:GID974, mode660, size380927 bytes, device2049). Independent nonroot read-only parent and `getfacl` metadata confirmed root-owned 0755 ancestors, a root-owned protected directory with named `spotv4micro:rwx` / default ACL and no `other` permissions, and UID994 cannot traverse it. These values are **consistent with** the current Git `protected_micro_latest()` path contract. This resolves the **basic protected file metadata/access-policy classification** gap from P0.8, **NOT** actual data-content SHA, complete uid980 effective-I/O test, writer freeze or real backup/restore.
+
+See `docs/operations/SPOT_V4_S8_P09_PROTECTED_MICRO_UID980_ACL_METADATA_ATTESTATION_20261011.md` for the exact reported stat values, source contract, ACL and remaining NO-GO gates. No change to existing protected ownership, ACLs, installed release or timer topology.
