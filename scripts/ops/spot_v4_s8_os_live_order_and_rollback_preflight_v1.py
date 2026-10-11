@@ -40,9 +40,13 @@ POLICY = {
     "ProtectHome": "yes",
     "PrivateDevices": "yes",
     "RestrictNamespaces": "yes",
+    "PrivateTmp": "yes",
+    "ProtectProc": "invisible",
+    "ProcSubset": "pid",
 }
 READ_PROPS = tuple(POLICY) + (
     "LoadState", "User", "WorkingDirectory", "ExecStart",
+    "EnvironmentFiles", "LoadCredential", "SupplementaryGroups",
     "AmbientCapabilities", "CapabilityBoundingSet", "ActiveState",
     "FragmentPath", "DropInPaths",
 )
@@ -83,6 +87,19 @@ def assess_os_boundary(fields: Mapping[str, str]) -> dict[str, object]:
     )
     checks["AmbientCapabilities"] = (
         "MATCH" if fields.get("AmbientCapabilities") == "" else "MISMATCH_OR_ABSENT"
+    )
+    # Root and inherited credential files defeat a file-capability boundary,
+    # even with a scrubbed child environment.
+    checks["User"] = ("MATCH" if fields.get("User") in
+                      ("spotv4paper", "spotv4bs") else "MISMATCH_OR_ABSENT")
+    checks["EnvironmentFiles"] = (
+        "MATCH" if fields.get("EnvironmentFiles") == "" else "MISMATCH_OR_ABSENT"
+    )
+    checks["LoadCredential"] = (
+        "MATCH" if fields.get("LoadCredential") == "" else "MISMATCH_OR_ABSENT"
+    )
+    checks["SupplementaryGroups"] = (
+        "MATCH" if fields.get("SupplementaryGroups") == "" else "MISMATCH_OR_ABSENT"
     )
     isolated = all(x == "MATCH" for x in checks.values())
     return {
