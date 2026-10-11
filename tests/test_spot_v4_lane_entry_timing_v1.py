@@ -5,6 +5,8 @@ from datetime import UTC, datetime, timedelta
 from screener_v33.spot_v4.lane_entry_timing_v1 import (
     ENTRY_READY,
     build_lane_entry_timing_registry,
+    _acceptance_15m,
+    _precision_state,
 )
 
 
@@ -495,4 +497,102 @@ def test_c1_medium_15m_primary_stays_required_as_positive_lane_control():
     )["contexts"][0]
     assert row["lane"] == "MEDIUM"
     assert row["timing_status"] == "WAIT_15M_ACCEPTANCE"
+    assert row["canonical_timing_eligible"] is False
+
+
+def _c1_short_swing(q_execution):
+    """Frozen synthetic 1H-confirmed SWING SHORT, no outcome lookahead."""
+    q = _qualification(lane="SWING", execution=q_execution)
+    q["side"] = "SHORT"
+    e = _evidence(
+        lane="SWING",
+        side="SHORT",
+        one_h=_tf(high="LH", low="LL", bias="BEARISH", direction="BEARISH"),
+    )
+    return _build(q=q, e=e, p=_parent(lane="SWING"))["contexts"][0]
+
+
+def test_c1_short_missing_all_15m_is_not_ema_acceptance():
+    """Bug regression: missing 15M EMA must not be interpreted as below EMA."""
+    observed = _acceptance_15m({}, "SHORT")
+    assert observed["accepted"] is False
+    assert observed["mode"] is None
+    assert observed["close_15m_above_ema13"] is None
+
+    # Even with valid 1H and fabricated Phase-6 pass, S6 must fail closed.
+    row = _c1_short_swing({
+        "causal_boundary_verified": True,
+        "gate_pass": True,
+    })
+    assert row["confirmation_authority"]["supportive"] is True
+    assert row["timing_status"] == "WAIT_15M_ACCEPTANCE"
+    assert row["entry_window_open"] is False
+    assert row["canonical_timing_eligible"] is False
+
+
+def test_c1_short_explicit_below_ema_positive_and_missing_ema_negative():
+    """Same 1H/15M geometry: only explicitly observed EMA-below can pass."""
+    geometry = _execution(
+        high15="LH", low15="LL", event15="",
+        above15=False, hold15=0, high5="LH", low5="LL",
+        event5="BEARISH", above5=False,
+    )
+    positive = _c1_short_swing(geometry)
+    assert positive["confirmation_authority"]["supportive"] is True
+    assert positive["timing_status"] == ENTRY_READY
+    assert positive["canonical_timing_eligible"] is True
+    assert positive["entry_structure_authority"]["close_15m_above_ema13"] is False
+
+    from copy import deepcopy
+    missing = deepcopy(geometry)
+    missing.pop("close_15m_above_ema13")
+    negative = _c1_short_swing(missing)
+    assert negative["timing_status"] == "WAIT_15M_ACCEPTANCE"
+    assert negative["entry_window_open"] is False
+    assert negative["entry_structure_authority"]["close_15m_above_ema13"] is None
+
+    # Missing the 15M EMA-hold observation must also fail closed for EMA-only.
+    missing_hold = deepcopy(geometry)
+    missing_hold.pop("ema13_hold_bars_15m")
+    missing_hold["latest_15m_high_label"] = None
+    missing_hold["last_15m_event_direction"] = ""
+    assert _c1_short_swing(missing_hold)["timing_status"] == "WAIT_15M_ACCEPTANCE"
+
+
+def test_c1_short_bearish_structural_event_can_replace_missing_ema():
+    """A causal directional structure is independently sufficient without EMA."""
+    geometry = _execution(high15="LH",low15="LL",event15="BEARISH",above15=False)
+    geometry.pop("close_15m_above_ema13")
+    row = _c1_short_swing(geometry)
+    assert row["timing_status"] == ENTRY_READY
+    assert row["entry_structure_authority"]["mode"] == "15M_STRUCTURE_ACCEPTANCE"
+    assert row["entry_structure_authority"]["close_15m_above_ema13"] is None
+
+
+def test_c1_short_missing_5m_ema_does_not_fake_precision():
+    geometry = _execution(
+        high15="LH",low15="LL",event15="BEARISH",above15=False,
+        high5="LH",low5="HL",event5="BEARISH",above5=False,
+    )
+    geometry.pop("close_5m_above_ema13")
+    row = _c1_short_swing(geometry)
+    assert row["timing_status"] == ENTRY_READY  # 5M is optional.
+    precision = row["execution_precision_authority"]
+    assert precision["precision_confirmed"] is False
+    assert precision["close_5m_above_ema13"] is None
+    assert row["entry_timing_mode"] == "15M_PRIMARY_5M_OPTIONAL"
+
+    explicit = dict(geometry, close_5m_above_ema13=False)
+    confirmed = _c1_short_swing(explicit)
+    assert confirmed["execution_precision_authority"]["precision_confirmed"] is True
+
+
+def test_c1_short_15m_hh_reset_blocks_despite_1h_bearish_and_explicit_below():
+    geometry = _execution(
+        high15="HH",low15="HL",event15="BEARISH",above15=False,
+        hold15=0,
+    )
+    row = _c1_short_swing(geometry)
+    assert row["confirmation_authority"]["supportive"] is True
+    assert row["timing_status"] == "WAIT_15M_RESET"
     assert row["canonical_timing_eligible"] is False
