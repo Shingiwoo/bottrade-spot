@@ -1,3 +1,8 @@
+## 2026-10-11 — Rebase independent integration on merged S8 P0.12B recovery fixes
+
+- Integrated latest main 3a139510 (P0.12B source PR #1129 plus bounded natural drain PR #1130) without altering 14P/L3 owner modules; preserved both CHANGELOG histories. 129 post-merge relevant tests PASS.
+- Existing P0.12B operator first attempt failed natural drain, backup/restore ZERO, timer restoration PASS. Reviewed current exact 600s natural drain / 900s process ceiling / 18m failsafe and its operator-only SHA-pinned source command in the integration operations report. No root execution by agent or S8 cutover.
+
 ## 2026-10-11 — 14 Pattern + L3 source reconciliation onto latest main (NO DEPLOY)
 
 - Consolidated Chat C 14 SMC/Native HTF pattern evidence and L3.1–L3.6

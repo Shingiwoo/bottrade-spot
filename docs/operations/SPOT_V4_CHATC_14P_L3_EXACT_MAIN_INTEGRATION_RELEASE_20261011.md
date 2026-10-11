@@ -96,3 +96,78 @@ MAIN_MERGE=NOT_YET
 DEPLOYED=NO
 ROLLBACK=REVERT_SOURCE_COMMIT_ONLY_NO_PRODUCTION_MUTATION
 NEXT=S7_EXACT_LINEAGE_AND_AFFECTED_WRITER_P012B
+
+## 2026-10-11 14:59 UTC — latest main reconciliation and P0.12B next operator step
+
+The integration branch now INCLUDES latest main SHA
+3a13951063f18d2e63dd6c13df3d8dd08aec0ae8,
+which merged PRs #1129 and #1130 for the existing
+S8 P0.12B root checkpoint/isolated-restore operation.
+Only CHANGELOG had a textual merge conflict and both
+main history and integration entry were preserved.
+Affected executable L3/SMC source integration was untouched.
+129/129 post-merge selected S8 P0.12B, LIVE-hard-block,
+native HTF, SMC and L3 provenance tests PASS.
+
+The first real earlier P0.12B root attempt FAILED because
+the natural drain budget was only 120s while legitimate
+Unified BS and Signal Dev oneshots can require up to 10m.
+There was NO backup. Timers were restored; this is NOT a
+successful P0.12B receipt. Current main script increases
+natural drain to 600s, process alarm to 900s, independent
+timer auto-resume to 18 minutes; does not force-kill
+or change live timer configuration. This script still
+reports s8_paper_cutover_authorized=false even after
+a coherent backup and independent isolated restore,
+because root cron writer graph remains partially unverified.
+
+Root/operator-only, explicit maintenance authorization
+required. This is a controlled state backup, NOT a
+general VPS audit. Use the following exact reviewed
+source-fetch and pinned-root-copy command in the
+operator's own VPS terminal ONLY when 18-minute
+maintenance window is approved. It may pause
+exactly three core Spot timers, auto-resumes on
+error, does NOT touch Web/FPI/A2 or LIVE. Output
+is held in a root-private log; share ONLY the
+sanitized summary status, never the manifest,
+raw checkpoint files or Telegram contents.
+
+~~~bash
+set -euo pipefail
+REPO=/mnt/spot/ext/worktrees/bottrade-chatc-l3-integration-main-20261011
+SOURCE_COMMIT=3a13951063f18d2e63dd6c13df3d8dd08aec0ae8
+REL=scripts/ops/spot_v4_s8_p012b_scoped_paper_checkpoint_restore_root_v1.py
+EXPECTED=9d031b33871e47402bb14c9ce3cbe0d483cffda9c45598ee62eac20e31d2296c
+TMP=$(mktemp)
+trap 'rm -f "$TMP"' EXIT
+git -C "$REPO" cat-file -e "$SOURCE_COMMIT:$REL"
+git -C "$REPO" show "$SOURCE_COMMIT:$REL" > "$TMP"
+printf '%s  %s\n' "$EXPECTED" "$TMP" | sha256sum -c -
+sudo install -d -o root -g root -m 0700 /root/.spot-s8-p012b
+sudo install -o root -g root -m 0600 "$TMP" /root/.spot-s8-p012b/runner.py
+printf '%s  %s\n' "$EXPECTED" /root/.spot-s8-p012b/runner.py | sudo sha256sum -c -
+set +e
+sudo /bin/sh -c 'umask 077; /usr/bin/python3 -u /root/.spot-s8-p012b/runner.py > /root/.spot-s8-p012b/operator_run.log 2>&1'
+STATUS=$?
+set -e
+sudo /usr/bin/python3 -c 'import json; p="/root/.spot-s8-p012b/operator_run.log"; lines=open(p).read().splitlines(); rows=[]; [(rows.append(json.loads(s))) for s in lines if s.startswith("{") and "result" in s]; d=rows[-1] if rows else {}; print("RESULT",d.get("result","NO_RESULT"),"FILES",d.get("manifest_files",0),"RESTORE",d.get("isolated_restore_passed",False),"TIMERS",d.get("original_timers_restored","UNKNOWN"),"S8_CUTOVER",d.get("s8_cutover",False))'
+echo "OPERATOR_EXIT=$STATUS"
+~~~
+
+Preconditions: exactly 3 named core timer states active/enabled,
+protected source trust and sufficient disk headroom;
+the script checks them and fails closed. Abort the
+production release if root report lacks restore PASS,
+timer restoration PASS, failsafe armed, or shows
+another writer into selected roots. An operator
+should not cancel in-flight oneshots or restart
+Web/BE/LIVE. Rollback if the operation fails is
+the script's try/finally and independent auto-resume;
+the private snapshot is forensic, never copied
+back into active production by this script.
+
+Even operator P0.12B PASS would NOT by itself
+resolve pre-existing strict S7 drift or full writer
+graph evidence. It is the next scoped real
+backup/restore step, not automatic deployment.
