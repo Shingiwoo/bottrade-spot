@@ -58,6 +58,7 @@ def test_hardlinked_ledger_detected(tmp_path):
     (p/"duplicate.jsonl").hardlink_to(a)
     row=m.scan_tree(p)
     assert row["hardlinked_files"]==2
+    assert row["complete"] is False
 
 
 def test_bounded_metadata_scan_fails_closed(monkeypatch,tmp_path):
