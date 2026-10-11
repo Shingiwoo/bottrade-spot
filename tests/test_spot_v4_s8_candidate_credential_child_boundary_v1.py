@@ -50,58 +50,70 @@ def test_candidate_sanitizes_auth_and_preserves_safe_mode():
     assert env["PYTHONNOUSERSITE"] == "1"
 
 
-def wrapper_function():
+
+def candidate_facade():
     tree = ast.parse(BS_SCRIPT.read_text())
-    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
-              and n.name == "_s8_subprocess_run")
-    namespace = {}
-    exec(compile(ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[])),
+    cls = next(n for n in tree.body if isinstance(n, ast.If)
+               and any(isinstance(x, ast.ClassDef) and x.name == "_S8CandidateSubprocess"
+                       for x in n.body))
+    node = next(x for x in cls.body if isinstance(x, ast.ClassDef)
+                and x.name == "_S8CandidateSubprocess")
+    namespace = {"Any": object,
+                 "subprocess": types.SimpleNamespace(CompletedProcess=object)}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])),
                  str(BS_SCRIPT), "exec"), namespace)
-    return namespace["_s8_subprocess_run"]
+    return namespace["_S8CandidateSubprocess"], namespace
 
 
-def test_all_unified_bs_subprocesses_use_guard():
+def test_existing_unified_bs_calls_preserved_with_candidate_only_facade():
     tree = ast.parse(BS_SCRIPT.read_text())
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
              and isinstance(n.func, ast.Attribute)
              and isinstance(n.func.value, ast.Name)
              and n.func.value.id == "subprocess"
              and n.func.attr == "run"]
-    assert len(calls) == 1
-    funcs = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
-             and n.name == "_s8_subprocess_run"]
-    assert len(funcs) == 1
-    assert any(c in ast.walk(funcs[0]) for c in calls)
-    wrapped = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
-               and isinstance(n.func, ast.Name)
-               and n.func.id == "_s8_subprocess_run"]
-    assert len(wrapped) == 26
+    # 26 original run sites plus 1 facade forwarded call under the S8 branch.
+    assert len(calls) == 27
+    assert len([n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)
+                and n.name == "_S8CandidateSubprocess"]) == 1
 
 
-def test_candidate_wrapper_uses_explicit_sanitized_env():
+def test_candidate_facade_explicit_sanitized_env():
     fake_runs = []
-    fn = wrapper_function()
-    fn.__globals__.update({
-        "_S8_UNIFIED_CODE_ROOT": ROOT,
+    facade, ns = candidate_facade()
+    ns.update({
         "_s8_unified_selection": selection(),
         "_s8_candidate_child_environment": candidate_child_environment,
         "os": types.SimpleNamespace(environ=inherited()),
-        "subprocess": types.SimpleNamespace(run=lambda *a, **kw: fake_runs.append((a, kw))),
+        "_s8_original_subprocess": types.SimpleNamespace(
+            run=lambda *args, **kwargs: fake_runs.append((args, kwargs))),
     })
-    fn(["python", "-c", "pass"], check=False)
+    facade().run(["python", "-c", "pass"], check=False)
     assert len(fake_runs) == 1
     env = fake_runs[0][1]["env"]
-    assert "BINANCE_API_KEY" not in env and "TELEGRAM_BOT_TOKEN" not in env
+    assert "BINANCE_API_KEY" not in env
+    assert "TELEGRAM_BOT_TOKEN" not in env
     assert env["PYTHONPATH"] == str(ROOT)
 
 
-def test_legacy_wrapper_has_no_forced_env():
-    fake_runs = []
-    fn = wrapper_function()
-    fn.__globals__.update({
-        "_S8_UNIFIED_CODE_ROOT": None,
-        "subprocess": types.SimpleNamespace(run=lambda *a, **kw: fake_runs.append((a, kw))),
+def test_candidate_facade_rejects_a_second_env_owner():
+    facade, ns = candidate_facade()
+    ns.update({
+        "_s8_unified_selection": selection(),
+        "_s8_candidate_child_environment": candidate_child_environment,
+        "os": types.SimpleNamespace(environ=inherited()),
+        "_s8_original_subprocess": types.SimpleNamespace(
+            run=lambda *a, **kw: None),
     })
-    fn(["python", "-c", "pass"], check=False)
-    assert len(fake_runs) == 1
-    assert "env" not in fake_runs[0][1]
+    import pytest
+    with pytest.raises(RuntimeError, match="owner collision"):
+        facade().run(["python"], env={"X": "Y"})
+
+
+def test_legacy_not_modified_by_facade():
+    tree = ast.parse(BS_SCRIPT.read_text())
+    named = [n for n in tree.body if isinstance(n, ast.If) and
+             any(isinstance(x, ast.ClassDef) and x.name == "_S8CandidateSubprocess"
+                 for x in n.body)]
+    assert len(named) == 1
+    assert ast.unparse(named[0].test) == "_S8_UNIFIED_CODE_ROOT is not None"
