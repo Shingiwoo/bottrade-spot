@@ -525,12 +525,14 @@ def _evidence_for_row(
     # MEDIUM/SWING cells would destroy a legitimate lane-native hypothesis.
     # Existing matrix priority and exact-generation lane arbitration still
     # choose only ONE canonical owner; this does not create a second owner.
-    fast_strength_only = source_set == {"FAST_STRENGTH"}
+    fast_strength_ingress = "FAST_STRENGTH" in source_set
+    independent_lane_source = bool({"PURE_BS", "FRESH_ROTATION"} & source_set)
+    fast_strength_only = fast_strength_ingress and not independent_lane_source
     lane_ingress_scope = (
         "FAST_STRENGTH_ONLY_FAST_CELLS"
         if fast_strength_only
         else "MULTI_SOURCE_FULL_MATRIX"
-        if "FAST_STRENGTH" in source_set
+        if fast_strength_ingress and independent_lane_source
         else "NON_FAST_STRENGTH_FULL_MATRIX"
     )
     if fast_strength_only:
