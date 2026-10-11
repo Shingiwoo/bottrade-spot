@@ -47,3 +47,15 @@ QA isolated under `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/qa_extract
 - Fresh genuinely actionable Sonar → Generation Request → Generation → Qualification → READY → PAPER with exact causal identity, natural WAIT suppression. CHIP fixture remains historical only.
 
 **Verdict: `ROOT_V2_LEGACY_PAPER_FLAGS_PASS__S8_OPTIN_ENV_CREDENTIAL_GAP_FOUND__DEFENSE_IN_DEPTH_PATCH_QA_277_PASS__NEW_RELEASE_REQUIRED__S8_NO_GO`.**
+
+## Postmerge closure and runtime isolation
+
+PR [#1081](https://github.com/Shingiwoo/bottrade-spot/pull/1081) **merged** on `main` as commit `3c4c972a3516df3ab2fba915e740165b1c2e3cd9`. This is the **new Git source revision**, **NOT** a trusted root release deployment. The prior candidate release `db63782bb5658ef19440df016475489493fd12c3` is still installed and immutable, and MUST NOT be mixed with the updated source.
+
+A postmerge SentinelX check at **2026-10-11 04:17:17 UTC** confirms both existing legacy timers still `active`, both service ExecStart paths still point to legacy Python, the new release directory for `3c4c972...` is **absent**, and the previous rooted db637 candidate release remains present. **No PAPER cutover, no S8 opt-in, no root install** occurred.
+
+Exact merged-source QA was performed premerge in an isolated source copy with old G2 interpreter; 20 affected S8/S7/G3 suites `277 passed`, and focused strict S7 / credential boundary `68 passed`. These are QA outcomes, NOT an attestation of deployed binary provenance for the new source revision.
+
+**Security qualification:** the new credential-name screening is defensive filtering, not a complete allowlist or proof of no signed Binance TRADE capability. Unknown credential names, parent-side authority, credentials accessible from files and future child paths still demand an independent fail-closed capability boundary. Do not assign `PASS_TRANSITIVE_LIVE_BLOCK` to this repair. The historical CHIP case is not an executable order stimulus.
+
+**Final:** `PR1081_MERGED_SOURCE_ONLY; S8_RUNTIME_LEGACY; NEW_TRUSTED_RELEASE_NOT_INSTALLED; S8_NO_GO`.
