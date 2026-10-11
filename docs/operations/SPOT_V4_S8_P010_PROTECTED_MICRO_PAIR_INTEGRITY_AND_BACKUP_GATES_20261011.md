@@ -54,3 +54,29 @@ FINAL_STATUS=P010_MERGED__SOURCE_TEST_281_PASS_1_BASELINE_DESELECTED__EXACT_MERG
 - Operator root step is **still required**. Run a SHA-verified copied file only within `/root` private mode0700 directory, capture full JSON receipt privately, report safe verdict and SHA256. The script returns `4` for both complete NO-GO observation and fail-closed scan errors; use `verdict`, `paired_json_observation_complete` and `two_sample_metadata_and_sha_stable` to distinguish them. Never interpret an exit 4 alone as a successful scan, or a stable pair as an atomic multi-domain backup.
 
 FINAL_RECHECK=MERGED_SHA_PARITY_PASS__45_TESTS_PASS__NONROOT_EXIT40_EXPECTED__ROOT_PROTECTED_PAIR_AUDIT_PENDING__S8_NO_GO
+
+## Operator root pair-integrity receipt — 2026-10-11
+
+Operator executed the exact SHA256-verified read-only copy in root-private directory and provided sanitized stdout:
+
+```text
+/root/.spot-s8-p010-nyQJZ0Uw/audit.py: OK
+STEP_3=RUNNING_READONLY_AUDIT
+AUDIT_EXIT=4
+REPORT_BYTES=1546
+paired_json_observation_complete=true
+two_sample_metadata_and_sha_stable=true
+verdict=NO_GO_READONLY_PROTECTED_PAIR_OBSERVED
+writer_freeze_verified=false
+state_and_ledger_backup_taken=false
+independent_restore_passed=false
+s8_cutover_authorized=false
+STEP_4=FINISHED
+```
+
+- Operator private receipt path `/root/.spot-s8-p010-nyQJZ0Uw/report.json`; reported SHA256 `51ce4438f93653391239ea84c5c430321f22c19625b22ceda4c148f42e693a76`; 1,546 bytes. Root-private receipt contents were **not independently accessible to or rehashed by the assistant**; the operator's sanitized stdout is the evidence for this limited finding.
+- The diagnostic's completed pair plus stable samples imply its pinned structural validations accepted both protected `latest.json` and `state.json` at that observation, including expected model/schema, bounded regular-file checks and duplicate/nonfinite JSON guards. This does NOT mean a production-wide coherent snapshot or recovery exists.
+- Subsequent UID994 read-only check found the installed P0.10 audit script still matched Git application SHA `adbad12f89a77437d914f69350739f47e64bdeb8` (SHA256 `27806215112da76bb856b89b1addafb66ec6ac72eecfc44aeb1ac150aa03725d`); Unified BS, Signal Dev PAPER, and Storage Housekeeping timers remain active. Sonar `.tmp` count now 206 (previously 205). **No movement/deletion was authorized.**
+- P0.10 root-read-only observation gate is therefore **PASS (operator-reported)**. Remaining release gates are independent: full state/ledger/dedup authority and writer ownership inventory, approved writer-freeze + natural drain, consistent versioned production backup and independent restore rehearsal, explicit root/UID980 service safety attestation, and separate approved quarantine. S8 remains **NO-GO**.
+
+FINAL_ROOT_RECEIPT=P010_OPERATOR_PAIR_JSON_AND_SHA_STABLE__READONLY_PASS__BACKUP_NO__RESTORE_NO__WRITER_FREEZE_NO__QUARANTINE_NO__S8_NO_GO
