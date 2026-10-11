@@ -162,6 +162,28 @@ def validate_calendar_contract(baseline: Mapping[str, Any]) -> dict[str, Any]:
     component_owner: dict[str, str] = {}
     for i, raw in enumerate(clusters):
         p = f"event_clusters[{i}]"
+        # The W42 low-confidence V1.4 baseline froze a *descriptive* event
+        # cluster (event_ids only) without approved driver/timing details.
+        # Preserve it as history, but do not materialize unsupported M2
+        # cluster boundaries or claim a confirmed cluster identity.
+        if (
+            isinstance(raw, Mapping)
+            and data.get("sop_version") == "SOP_WEEKLY_MACRO_BTC_V1_4"
+            and (data.get("completeness") or {}).get("calendar") == "CALENDAR_PARTIAL"
+            and raw.get("event_ids") is not None
+            and raw.get("cluster_components") is None
+        ):
+            members = raw.get("event_ids")
+            if not isinstance(members, list) or not members:
+                errors.append(f"{p}.event_ids:NONEMPTY_LIST_REQUIRED")
+                continue
+            for member in members:
+                if str(member) not in events:
+                    errors.append(f"{p}.event_ids:UNKNOWN_EVENT:{member}")
+                if str(member) in component_owner:
+                    errors.append(f"{p}.event_ids:DUPLICATE_MEMBERSHIP:{member}")
+                component_owner[str(member)] = str(raw.get("event_cluster_id") or "")
+            continue
         if not isinstance(raw, Mapping):
             errors.append(f"{p}:MAPPING_REQUIRED")
             continue
@@ -469,6 +491,17 @@ def build_event_state(
         "event_id": event_id,
         "event_identity": identity,
         "event_cluster_id": _cluster_for_event(data, event_id),
+        "cluster_evidence_status": (
+            "PARTIAL_NO_VERIFIED_CLUSTER_TIMING"
+            if data.get("sop_version") == "SOP_WEEKLY_MACRO_BTC_V1_4"
+            and (data.get("completeness") or {}).get("calendar") == "CALENDAR_PARTIAL"
+            and any(
+                isinstance(row, Mapping) and event_id in (row.get("event_ids") or [])
+                and not row.get("cluster_components")
+                for row in data.get("event_clusters") or []
+            )
+            else "AS_BASELINE"
+        ),
         "baseline_id": data["baseline_id"],
         "baseline_content_hash": data.get("content_hash"),
         "observed_at": observed.isoformat(),

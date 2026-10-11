@@ -18,9 +18,9 @@ def test_w42_dispatch_skips_old_revision_and_unapproved_adapters():
     (root/"automation/m9d_canary_verified.json").write_text('{"broad_auto_publish_unlocked":true}')
     def reject(*args,**kwargs):raise AssertionError("NO_NETWORK_FOR_UNSUPPORTED_EVENTS")
     out=automation_event_tick(state_root=root,now=datetime(2026,10,12,17,0,tzinfo=UTC),event_auto_enabled=True,http_get=reject)
-    assert out["jobs_created"]==0,out
+    assert out["jobs_created"]==3,out
     assert out["network_call_count"]==0,out
-    assert len(out["unsupported_event_ids"])==6,out
+    assert len(out["unsupported_event_ids"])==3,out
     assert out["source_adapter_coverage"]=="PARTIAL_UNSUPPORTED_EVENTS"
 def test_expiry_idempotence_and_future_preservation():
   with TemporaryDirectory() as d:
