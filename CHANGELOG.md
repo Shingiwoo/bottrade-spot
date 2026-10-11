@@ -1,3 +1,10 @@
+## 2026-10-11 — S8 P0.12A PAPER writer-drain rehearsal and scope expansion (S8 NOT CUT OVER)
+
+- Operator-authorized real pause and resume of legacy Unified BS, Canonical Signal Dev PAPER, and Storage Housekeeping timers at 2026-10-11 13:40 UTC. All three timers started active+enabled, underlying services naturally drained without forced termination, and all three timer schedules were restored active within 36 seconds. Post-resume Unified BS and Signal Dev PAPER activity observed. No Binance LIVE order, S8 code deployment, ledger rewrite, credential change or file deletion.
+- Read-only inspection of running legacy Unified BS and Signal Dev code found 34 candidate research-root names, of which 33 corresponding directories existed. Previous 12-root inventory is not an exhaustive restoration allowlist; 34 source names are not yet proven active writers. Other active Spot timers and root cron remain ownership gaps.
+- Added source-only fail-closed synthetic transaction model and root-private read-only writer closure census. Isolated targeted fixtures 25/25 PASS, plus nonroot scan expected exit 40. Root scan requires separate operator command and remains unexecuted; real coherent backup and isolated restore remain PENDING. No change to trading strategy, canonical READY, Binance LIVE, BE or existing timer configuration.
+- Evidence: docs/operations/SPOT_V4_S8_P012A_PAPER_TIMER_DRAIN_AND_RESUME_REHEARSAL_20261011.md and docs/operations/SPOT_V4_S8_P012A_ACTIVE_WRITER_CLOSURE_AND_OPERATOR_ROOT_STEP_20261011.md; PR #1122. Git change is source-only, not production S8 cutover.
+
 ## 2026-10-11 — S8 P0.11 Signal Dev recovery metadata census (NOT DEPLOYED)
 
 - After operator P0.10 protected pair root hash/JSON PASS observation (still no coherent backup), added a nonroot-only read-only Git-source-anchored recovery-domain census for Signal Dev `signals`, `triggers`, journal events, Telegram message/public-ID mapping/route, status/lock and separate legacy/PAPER Telegram inputs.
