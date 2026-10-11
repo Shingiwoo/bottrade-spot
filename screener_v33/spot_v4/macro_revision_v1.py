@@ -34,6 +34,12 @@ DEFAULT_STATE_ROOT = Path("research/spot_v4_weekly_macro_context_v1")
 LEGACY_STATE_BASENAME = "spot_v4_macro_context_v1"
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{2,127}$")
 PATH_STATES = {"KEEP", "MINOR_REVISE", "REBASE", "FAILED"}
+# Keep M7 import-compatible with the currently deployed M1 V1.1 parser
+# until the queued midnight W42 baseline module upgrade completes.
+SUPPORTED_SOP_VERSIONS = frozenset({
+    "SOP_WEEKLY_MACRO_BTC_V1_1",
+    "SOP_WEEKLY_MACRO_BTC_V1_4",
+})
 REBASE_REASONS = {
     "REBASE_DATA_SURPRISE",
     "REBASE_RATES_DXY",
@@ -146,8 +152,8 @@ def validate_revision(
         errors.append(f"schema:MUST_EQUAL_{MODEL}")
     if data.get("schema_version") != SCHEMA_VERSION:
         errors.append(f"schema_version:MUST_EQUAL_{SCHEMA_VERSION}")
-    if data.get("sop_version") != SOP_VERSION:
-        errors.append(f"sop_version:MUST_EQUAL_{SOP_VERSION}")
+    if data.get("sop_version") not in SUPPORTED_SOP_VERSIONS:
+        errors.append("sop_version:UNSUPPORTED_CANONICAL_VERSION")
     revision_id = str(data.get("revision_id") or "")
     if not ID_RE.fullmatch(revision_id):
         errors.append("revision_id:INVALID")
@@ -223,6 +229,8 @@ def validate_revision(
                 errors.append("baseline_id:MISMATCH_ACTIVE_BASELINE")
             if data.get("week_id") != base.get("week_id"):
                 errors.append("week_id:MISMATCH_ACTIVE_BASELINE")
+            if data.get("sop_version") != base.get("sop_version"):
+                errors.append("sop_version:MISMATCH_ACTIVE_BASELINE_SOP")
 
     expected = content_hash(data)
     supplied = data.get("content_hash")
@@ -390,6 +398,14 @@ def publish_revision(
     number = int(row["revision_number"])
     digest = str(row["content_hash"])
     current = _active_revision(root)
+    # A weekly rollover resets the revision number for the new M1 baseline.
+    # The immutable W41 M7 revision remains stored and the old pointer is not
+    # deleted, but must not be validated/treated as the W42 parent.
+    if current and (
+        current.get("baseline_id") != baseline.get("baseline_id")
+        or current.get("week_id") != baseline.get("week_id")
+    ):
+        current = None
 
     if current:
         current = validate_revision(current, baseline=baseline, require_content_hash=("content_hash" in current))
