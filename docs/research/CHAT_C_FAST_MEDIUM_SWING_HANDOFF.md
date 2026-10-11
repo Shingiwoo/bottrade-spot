@@ -434,3 +434,44 @@ NO_NEW_SCHEDULER_OR_OBSERVER=YES
 ```
 
 **Single next action:** coordinate a controlled *research-only* source cutover of the existing S6 runner with Chat B, explicitly enable immutable cohort preregistration without changing canonical timing or READY; verify source SHA/runtime parity and first natural closed-bar as-of identity. Separately repair/certify explicit 15M closed-bar provenance in existing Phase3 gate before using this cohort for policy promotion. Let independent 7-day outcome adjudication mature (no retroactive enrollment/denominator change). Only then compare current mandatory-15M policy with 1H-primary / optional-15M, including false entries, TP1/stop first-touch, MAE/MFE and costs.
+---
+
+## Chat C Session 7 — STRK FAST ingress and MBL Sonar T0 lane conversion (2026-10-11)
+
+### Scope and immutable T0 evidence
+
+- Continued PR #1069 at previous head `a419817c27389806365eb2a40cce9b878dced73f`; checked latest main, no merge or deploy. STRK user checkpoints 10-Oct 00:28/20:08/21:28 WIB = 09-Oct 17:28 UTC / 10-Oct 13:08 UTC / 10-Oct 14:28 UTC. MBL 10-Oct 12:21 WIB = 10-Oct 05:21 UTC.
+- STRK 09-Oct 17:28:44 UTC Unified Opportunity event `UO-1150c024d5b0be438919`, episode 204, changes source from PURE_BS to **[FAST_STRENGTH, PURE_BS]**. Exact MC initialized `MC-ba484d078a9aaa140564` at 17:28:45; Phase4 generation `UG-14a6ae929d7b37b376e7` at 17:29:15; Phase5 then `WAIT_RETEST` and Phase6 `WAIT_ENTRY_POLICY`. Therefore mixed-source provenance is confirmed; MEDIUM/READY eligibility of historic STRK is NOT proven.
+- STRK 10-Oct 13:08 UTC: FAST Strength opened 13:08:05, Sonar `WAIT_RECLAIM` at 13:08:15; previous opportunity `UO-dd3e69fab3d0fca81a25` had already been WAIT_REQUALIFICATION by 13:01:38. At 14:28 UTC FAST Strength opened 14:28:02, Sonar WAIT_RECLAIM at 14:28:12, a following generation initialized without active generation_id, with Phase5 WAIT_RETEST, Phase6 WAIT_ENTRY_POLICY. Historical journals lack sufficient frozen input to infer a valid MEDIUM continuation.
+
+### Verified defect 1 — overbroad FAST-only ingress suppresses MEDIUM
+
+- Existing Unified Opportunity groups active sources by **symbol** in one opportunity; it does not create simultaneous distinct MEDIUM opportunity for PURE_BS. Qualification Evidence previously did `if FAST_STRENGTH in sources: retain only FAST_* matrix cells`, including multi-source PURE_BS+FAST_STRENGTH. This unconditionally removed legitimate MEDIUM/SWING hypotheses before HTF verification.
+- Fixed in existing `screener_v33/spot_v4/final_qualification_evidence_v1.py`: FAST-only suppression now applies only if FAST_STRENGTH is present **without trusted PURE_BS/FRESH_ROTATION co-source**. Unknown/untrusted co-source is not a bypass. A trusted mixed-source evaluates unchanged full matrix; **frozen arbitrator priority, incompatible strategy-family WAIT, HTF gate, exact identity, Phase5/6/7/8 and anti-chase still apply**. No forced MEDIUM, no second owner.
+- New `lane_ingress_scope` field: FAST_STRENGTH_ONLY_FAST_CELLS, MULTI_SOURCE_FULL_MATRIX or NON_FAST_STRENGTH_FULL_MATRIX. Frozen with exact generation on first verified evidence. No post-hoc retroactive reclassification or outcome selection.
+- `tests/test_spot_v4_fast_strength_medium_ingress_c1.py`: 10/10 PASS source-only using synthetic closed facts and exact STRK-like OID/GID/MC. Positive MEDIUM_PULLBACK co-sourced; FAST-only and untrusted co-source negative; FRESH_ROTATION co-source positive; compatible FAST precedence; conflicting family WAIT; failed HTF; wrong MC; frozen generation preserved; fresh generation cannot reuse frozen identity. No naturally verified STRK READY inferred.
+
+### MBL T0 Qualification vs Sonar WAIT
+
+- Journal 10-Oct 05:21:13.944514 UTC: `MBLUSDT` FAST Qualification -> BREAKOUT_CONFIRMATION. At 05:21:14.509337 UTC downstream Sonar Entry Decision -> WAIT_RETEST. **Not inherently a bug**: the latter can require 1H relative-strength slope >=0.8pp, correct resistance breakout, BTC, flow and retest if REACCEL. A direct READY override is forbidden.
+- Historical Sonar transition event logged only from/to/decision_id/time; missing exact T0 reason, slope, flow, resistance and closed-bar values. The exact MBL T0 override cannot be diagnosed without fabricating historical inputs. No hindsight reconstruction; historical WAIT preserved.
+- Confirmed missing provenance in existing `screener_v33/spot_v4/sonar_entry_decision_v1.py`: transition event now stores already-consumed same T0 qualifier status, entry_mode, decision_lane, reason_codes, relative-strength verdict/slope, BTC verdict, flow pass, resistance authority/gate/inside active resistance, qualifier timestamp, and no-mutation flags. **Action decision logic unchanged**.
+- `tests/test_spot_v4_mbl_sonar_wait_provenance_c1.py`: 6/6 PASS source-only: BREAKOUT qualifier slope 0.4 => WAIT_RETEST; 0.9 => breakout; REACCEL => WAIT; resistance and BTC negatives, missing slope fails closed, no duplicate unchanged event and injected future outcome ignored. No proof which of these caused actual Oct10 MBL WAIT.
+
+### Acceptance and next checkpoint
+
+```text
+STRK_MULTI_SOURCE_DEFECT=SOURCE_FIXED
+MBL_T0_TRANSITION_PROVENANCE_DEFECT=SOURCE_FIXED
+STRK_HISTORIC_MEDIUM_READY=NOT_PROVEN
+MBL_HISTORIC_WAIT_REASON=NOT_RECOVERABLE
+NEW_SOURCE_ONLY_TESTS=16/16_PASS
+BASELINE_C1_SOURCE_TESTS=73/73_PASS_PRIOR_SESSION
+FAST_PRIORITY_HTF_IDENTITY_ANTI_CHASE_WAIT=UNALTERED
+SWING_OPTIONAL_15M_PROMOTION=NO_INDEPENDENT_HOLDOUT
+CANONICAL_READY_PAPER_BE_LIVE_MUTATION=NO
+VPS_RUNTIME_DEPLOYMENT=NO
+PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION=NOT_YET_NATURALLY_VERIFIED
+```
+
+Next single action: verify natural mixed-source entryable generation with exact 5M/15M closed-bar features, compatible 1H/4H/D1, persistent thesis and downstream Phase5/6/7 results; retain WAIT when insufficient evidence. Coordinate any controlled runtime cutover with Chat B. No new scheduler or observer.
