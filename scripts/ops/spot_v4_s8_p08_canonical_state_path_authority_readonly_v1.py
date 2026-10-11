@@ -33,7 +33,7 @@ SOURCE_MARKERS = {
         '"spot_v4_sonar_canonical_generation_bridge_v1"',
     ),
     "scripts/spot_v4_multi_strategy_paper_telegram_lifecycle_v2.py": (
-        '"spot_v4_multi_strategy_paper_v1"',
+        'spot_v4_multi_strategy_paper_v1',
         'state_root / "telegram_messages.json"',
     ),
     "scripts/spot_v4_s8_hotpath_opt_in_v1.py": (
