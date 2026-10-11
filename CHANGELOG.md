@@ -1,3 +1,9 @@
+## 2026-10-11 — P0.12C external Futures candidate source reconciliation (read only)
+
+- Recovered all 12 safe root-cron metadata basenames as tracked files in historic Shingiwoo/bottradefuture source and current non-Git Futures runtime; 9/12 runtime byte parity and 3 drift (deep_scan_v3, scanner_fast, swing_scan). Source worktree is behind remote main; no Futures modification.
+- No direct protected Spot namespace literal in 12 current Futures source files. Original root cron executable paths are not attested, seven no-script jobs remain unresolved; matching names do NOT exonerate actual root cron writers. No S8 cutover or production deployment.
+- Added frozen file-by-file source candidate receipt and dedicated operations report. Successful prior P0.12B and strict Spot integration S7 evidence remain unchanged.
+
 ## 2026-10-11 — S8 P0.12C final root-cron owner metadata closeout (DOCS ONLY)
 
 - Actual operator root-only final result: 17 jobs, 22 script references, 12 unique safe metadata entries all OTHER_HOME_UNINSPECTED / NOT_ACCESSIBLE_OR_MISSING; 7 jobs have no recognized script literal. No exact basename ownership in bottrade-spot source/docs.

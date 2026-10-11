@@ -76,3 +76,17 @@ S8_CUTOVER_AUTHORIZED=FALSE
 STAGE_CARRYOVER_AUTHORIZED=FALSE
 PRODUCTION_DEPLOYMENT=NONE
 NEXT=ORIGINAL_ROOT_CRON_SCHEDULER_OWNER_WRITESET_EVIDENCE
+
+
+## Follow-up: independent Futures source-family candidate reconciliation
+
+All 12 safe root-cron metadata basenames have matching tracked
+source files under the Shingiwoo/bottradefuture historic worktree
+and files in Futures non-Git runtime, 9/12 byte SHA parity
+and 3/12 drift. Zero direct known Spot namespace literals in
+these 12 runtime files. This is candidate source family proof,
+not linkage from unshared original root cron paths.
+The 7 no-script jobs remain unresolved.
+Source details and frozen receipt:
+docs/operations/SPOT_V4_S8_P012C_EXTERNAL_FUTURES_OWNER_SOURCE_PROVENANCE_20261011.md.
+S8_CUTOVER remains FALSE, runtime unchanged.

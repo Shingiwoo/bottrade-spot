@@ -1,0 +1,122 @@
+{
+  "actual_write_set_to_spot_attested": false,
+  "cron_indirection_resolved": false,
+  "direct_spot_literal_count": 0,
+  "full_writer_graph_closed": false,
+  "futures_remote_main_sha_as_observed": "d1fae6e7c4d0fb79385213bf63c817a9b28f9222",
+  "futures_runtime_not_a_git_checkout": true,
+  "futures_worktree_sha": "cf3bd6115d6e22f44e1955e37c8576b1544c9a81",
+  "live_order_sent": false,
+  "matched_basename_count": 12,
+  "model": "SPOT_S8_P012C_EXTERNAL_FUTURES_SOURCE_MATCH_READONLY_V1",
+  "observed_at_utc": "2026-10-11T17:26:47.257931+00:00",
+  "production_deployment": false,
+  "reviewed_futures_worktree_is_latest_main": false,
+  "root_cron_job_count_from_operator": 17,
+  "root_cron_original_executable_paths_attested": false,
+  "root_cron_script_reference_count_from_operator": 22,
+  "rows": [
+    {
+      "basename": "daily_report.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/daily_report.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    },
+    {
+      "basename": "day_rollover.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/day_rollover.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    },
+    {
+      "basename": "deep_scan_v3.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/deep_scan_v3.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": false
+    },
+    {
+      "basename": "fast_scan.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/fast_scan.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    },
+    {
+      "basename": "monitor_v3.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/monitor_v3.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    },
+    {
+      "basename": "outcome_tracker.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/outcome_tracker.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    },
+    {
+      "basename": "position_guard_loop.sh",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "scripts/position_guard_loop.sh",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    },
+    {
+      "basename": "run_delayed_job.sh",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "scripts/run_delayed_job.sh",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    },
+    {
+      "basename": "run_scheduled_job.sh",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "scripts/run_scheduled_job.sh",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    },
+    {
+      "basename": "scanner_fast.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/scanner_fast.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": false
+    },
+    {
+      "basename": "swing_scan.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/swing_scan.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": false
+    },
+    {
+      "basename": "trade_executor.py",
+      "direct_spot_path_or_symbol_literal_in_runtime_source": false,
+      "futures_git_tracked": true,
+      "futures_relative_path": "src/trade_executor.py",
+      "runtime_futures_file_exists": true,
+      "runtime_matches_reviewed_futures_worktree_sha256": true
+    }
+  ],
+  "runtime_sha_drift_count": 3,
+  "runtime_sha_match_count": 9,
+  "s8_cutover_authorized": false,
+  "scheduler_execution_attested": false,
+  "seven_no_script_root_cron_jobs_closed": false,
+  "unique_safe_script_name_count_from_operator": 12
+}
