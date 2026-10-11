@@ -21,7 +21,13 @@ class BinancePublicClient:
 
     def __init__(self, base_url: str = CONFIG["BASE_URL"]) -> None:
         self.base_url = base_url.rstrip("/")
-        self.session = self._build_session()
+        # Candidate BS/PAPER MUST NOT hold a direct-HTTP requests session.
+        # All its public data is fetched through the checked UDS broker.
+        import os
+        self.session = (
+            None if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
+            else self._build_session()
+        )
         self._owner_thread = threading.get_ident()
         self._thread_local = threading.local()
         self._cache_lock = threading.RLock()
@@ -49,6 +55,9 @@ class BinancePublicClient:
         return session
 
     def _session_for_thread(self) -> requests.Session:
+        import os
+        if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
+            raise RuntimeError("S8_DIRECT_HTTP_SESSION_FORBIDDEN")
         if threading.get_ident() == self._owner_thread:
             return self.session
         session = getattr(self._thread_local, "session", None)
