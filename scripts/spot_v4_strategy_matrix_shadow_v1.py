@@ -8,7 +8,9 @@ import os
 from pathlib import Path
 import statistics
 import subprocess
+from subprocess import TimeoutExpired
 import sys
+import time
 from typing import Any, Iterable, Mapping
 
 # S8 candidate-only code/data separation. Before loading any BS package,
@@ -1112,20 +1114,37 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
 
     # Deliberately omit legacy paper/events.jsonl here. The 28 MB historical
     # ledger is forensic evidence only and must not be rescanned every 5 min.
+    # Observe the fixed legacy budget without extending it: timeouts may kill
+    # the child mid-snapshot, leaving a .tmp despite Python exception cleanup.
+    timeout_seconds = 15
+    started = time.monotonic()
     try:
         proc = subprocess.run(
             command,
             check=False,
             capture_output=True,
             text=True,
-            timeout=15,
+            timeout=timeout_seconds,
         )
+    except TimeoutExpired:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "error_type": "TimeoutExpired",
+            "timed_out": True,
+            "timeout_seconds": timeout_seconds,
+            "elapsed_ms": max(0, round((time.monotonic() - started) * 1000)),
+        }
     except Exception as exc:
         return {
             "status": "FAIL_OPEN",
             "execution_effect": "NONE",
             "decision_authority": "NONE",
             "error_type": type(exc).__name__,
+            "timed_out": False,
+            "timeout_seconds": timeout_seconds,
+            "elapsed_ms": max(0, round((time.monotonic() - started) * 1000)),
         }
 
     return {
@@ -1135,6 +1154,9 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
         "returncode": int(proc.returncode),
         "stdout_tail": (proc.stdout or "")[-2000:],
         "stderr_tail": (proc.stderr or "")[-2000:],
+        "timed_out": False,
+        "timeout_seconds": timeout_seconds,
+        "elapsed_ms": max(0, round((time.monotonic() - started) * 1000)),
     }
 
 
