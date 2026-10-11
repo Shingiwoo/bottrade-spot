@@ -7,3 +7,7 @@ Inside the already approved project goal, proactively seek deeper relevant NON-S
 NEVER read API keys, .env/EnvironmentFile contents, private keys, passwords, auth tokens or sensitive Telegram routing and process environment values. For necessary sudo/root non-secret checks, provide an exact safe operator command. Do not run root on untrusted mutable files. Production changes require existing specific approval and real rollback gates.
 
 No unrelated audit paralysis, new service/scheduler/strategy/decision owner, paid CI, unapproved stage carryover or READY/PAPER/BE/LIVE mutation. Implementation sessions max 20 minutes. Update Git docs for changes.
+
+## Chat-independent technical execution
+
+`SELF_SERVICE_RELEASE_OWNER_CHAT_INDEPENDENCE_20261011`: Chat A/B/C are organizational labels, **not mutual approval gates**. A task-owning agent may check non-secret Git/VPS/history, run appropriate isolated tests and prepare/execute the smallest *explicitly operator-authorized* deployment once existing real release gates PASS. Do not require a signoff from another chat merely by name. Genuine S7/S8 source-integrity, affected-writer backup/restore, rollback and PAPER/LIVE safety gates still apply. Root required? Give the user exact safe operator command, no secret reads. Avoid repeated audits and unrelated services.

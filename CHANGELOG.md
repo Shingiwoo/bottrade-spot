@@ -5,6 +5,13 @@
 - Deliberately excludes 206 historical Sonar temporary files from the backup copy without modifying them. A2 research and Web/FPI are not stopped. Scope is a continuity checkpoint, not a complete all-project clone or final S8 ownership clearance.
 - Details: docs/operations/SPOT_V4_S8_P012B_SCOPED_CHECKPOINT_AND_ISOLATED_RESTORE_20261011.md.
 
+
+## 2026-10-11 — Cross-chat independence and smallest production release gates (DOCS ONLY)
+
+- `SELF_SERVICE_RELEASE_OWNER_CHAT_INDEPENDENCE_20261011`: Chat B/Chat C are workstreams, not required mutual approvals; a single authorized chat may independently verify Git/VPS preflight and complete the minimum safe deployment if the *actual* canonical release gates PASS.
+- Separate truly isolated observation-only deploys from active S8/BS/Signal Dev data-writer migrations; prohibit blanket freeze of A2/Web absent a proven dependency.
+- P0.12A did not complete the coherent S8 backup/independent restore, so S8 PAPER remains NO-GO until transactional P0.12B accepted. Root actions remain operator-executed, no credential access; no software or runtime changes in this commit.
+
 ## 2026-10-11 — Owner-approved evidence-depth and private-secret hard boundary (DOCS ONLY)
 
 - Added `docs/canonical/EVIDENCE_DEPTH_AND_CAUSAL_REPLAY_RULES_V1_20261011.md` and repo `AGENTS.md`; linked from README and Change Control.
