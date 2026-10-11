@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p3-s14-20261010">
+  <link rel="stylesheet" href="/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011">
 </head>
 <body>
   <div class="shell">
@@ -81,14 +81,17 @@
         <strong id="liveAlertBannerText">—</strong>
         <small id="liveAlertBannerTime">—</small>
       </div>
-      <div class="table-wrap custom-signal-table-wrap">
-        <table class="mover-table custom-signal-table">
-          <thead>
-            <tr><th>Alert</th><th>Coin</th><th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th></tr>
-          </thead>
-          <tbody id="customSignalRows"><tr><td colspan="6" class="loading">Memuat…</td></tr></tbody>
+      <div class="table-wrap custom-signal-table-wrap" role="region" aria-label="Daftar Live Alert terbaru">
+        <table class="custom-signal-table compact-ops-table">
+          <thead><tr><th>Keterangan</th></tr></thead>
+          <tbody id="customSignalRows"><tr><td class="loading">Memuat…</td></tr></tbody>
         </table>
       </div>
+      <nav id="liveAlertPager" class="live-alert-pagination" aria-label="Halaman Live Alert">
+        <button id="liveAlertPrevBtn" class="btn mini secondary" type="button" aria-label="Halaman alert sebelumnya" disabled>‹ Prev</button>
+        <span id="liveAlertPageStatus" role="status" aria-live="polite">Halaman 1 / 1</span>
+        <button id="liveAlertNextBtn" class="btn mini secondary" type="button" aria-label="Halaman alert selanjutnya" disabled>Next ›</button>
+      </nav>
     </section>
 
     <section class="panel focused-position-panel" aria-label="Focused manual positions">
@@ -103,20 +106,11 @@
           <button id="focusedPositionAddBtn" class="btn primary" type="button">+ Add Position</button>
         </div>
       </div>
-      <div class="table-wrap focused-position-table-wrap" role="region" tabindex="0" aria-label="Focused Positions table, geser horizontal untuk kolom Action">
-        <table class="focused-position-table">
-          <thead>
-            <tr>
-              <th>Coin</th>
-              <th>P/L</th>
-              <th>Type / Mode</th>
-              <th>Monitoring</th>
-              <th>Updated</th>
-              <th>Action</th>
-            </tr>
-          </thead>
+      <div class="table-wrap focused-position-table-wrap" role="region" aria-label="Focused Positions dan tindakan manual">
+        <table class="focused-position-table compact-ops-table">
+          <thead><tr><th>Keterangan</th><th>Action</th></tr></thead>
           <tbody id="focusedPositionRows">
-            <tr><td colspan="6" class="loading">Memuat focused positions…</td></tr>
+            <tr><td colspan="2" class="loading">Memuat focused positions…</td></tr>
           </tbody>
         </table>
       </div>
@@ -137,24 +131,24 @@
       <p id="moverStatus" class="performance-note">Memuat Market Movers…</p>
       <div class="mover-grid">
         <div class="mover-card">
-          <div class="mover-card-head"><strong>Top Gainers</strong><span class="mover-head-actions"><button id="gainerCopyAll" class="btn mini icon-only mover-copy-all" type="button" title="Copy semua nama Top Gainers" aria-label="Copy semua nama Top Gainers">⧉</button><span class="mover-up">▲</span></span></div>
+          <div class="mover-card-head"><strong>Top Gainers</strong><span class="mover-head-actions"><button id="gainerCopyAll" class="btn mini mover-copy-all" type="button" title="Copy semua nama Top Gainers" aria-label="Copy semua nama Top Gainers">⧉ Copy All</button><span class="mover-up">▲</span></span></div>
           <div class="table-wrap">
             <table class="mover-table">
               <thead>
-                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
+                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th></tr>
               </thead>
-              <tbody id="gainerRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
+              <tbody id="gainerRows"><tr><td colspan="5" class="loading">Memuat…</td></tr></tbody>
             </table>
           </div>
         </div>
         <div class="mover-card">
-          <div class="mover-card-head"><strong>Top Losers</strong><span class="mover-head-actions"><button id="loserCopyAll" class="btn mini icon-only mover-copy-all" type="button" title="Copy semua nama Top Losers" aria-label="Copy semua nama Top Losers">⧉</button><span class="mover-down">▼</span></span></div>
+          <div class="mover-card-head"><strong>Top Losers</strong><span class="mover-head-actions"><button id="loserCopyAll" class="btn mini mover-copy-all" type="button" title="Copy semua nama Top Losers" aria-label="Copy semua nama Top Losers">⧉ Copy All</button><span class="mover-down">▼</span></span></div>
           <div class="table-wrap">
             <table class="mover-table">
               <thead>
-                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
+                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th></tr>
               </thead>
-              <tbody id="loserRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
+              <tbody id="loserRows"><tr><td colspan="5" class="loading">Memuat…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -224,24 +218,25 @@
       <section class="panel comparison-panel trade-decision-panel">
         <div class="panel-head">
           <div>
-            <h2>Trade Decision Board</h2>
-            <p class="muted"><strong>Full-width decision surface.</strong> Prioritas operator dari current causal evidence + Early Evidence attention. External-only dibatasi WATCH/DETECTED; canonical READY dan execution tetap unchanged.</p>
+            <div class="eyebrow">MAIN OPERATOR WORKFLOW <span class="decision-readonly-label">READ ONLY</span></div>
+            <h2>Trade Decision Board <span class="decision-heading-muted">/ Trading Lane</span></h2>
+            <p class="muted">Pilih gaya trading, baca alasan dan kondisi berikutnya. Hanya rencana BS dengan identitas current terverifikasi yang boleh ditampilkan; tampilan ini tidak mengeksekusi order.</p>
           </div>
           <span id="decisionBoardStatus" class="performance-note">Memuat decision board…</span>
         </div>
 
         <div class="decision-filter-shell" aria-label="Trade Decision Board filters">
           <div class="decision-filter-row">
-            <span class="decision-filter-label">Trading Lane · canonical BS</span>
+            <span class="decision-filter-label">Lane</span>
             <button class="btn mini active" data-decision-lane="ALL">SEMUA</button>
             <button class="btn mini" data-decision-lane="FAST" title="FAST: horizon trading, bukan profit tetap">SCALPING · FAST</button>
             <button class="btn mini" data-decision-lane="MEDIUM" title="MEDIUM: dapat melewati satu sesi">DAY TRADING · MEDIUM</button>
-            <button class="btn mini" data-decision-lane="SWING">SWING TRADING</button>
+            <button class="btn mini" data-decision-lane="SWING">SWING · SWING</button>
           </div>
           <div class="decision-filter-row">
             <span class="decision-filter-label">Action</span>
-            <button class="btn mini active" data-decision-action="ALL">ALL</button>
-            <button class="btn mini" data-decision-action="ENTRY">ENTRY</button>
+            <button class="btn mini active" data-decision-action="ALL">SEMUA</button>
+            <button class="btn mini" data-decision-action="ENTRY">ENTRY NOW</button>
             <button class="btn mini" data-decision-action="NEAR">NEAR</button>
             <button class="btn mini" data-decision-action="WATCH">WATCH</button>
             <button class="btn mini" data-decision-action="WAIT">WAIT</button>
@@ -249,16 +244,21 @@
           </div>
         </div>
 
-        <div class="table-wrap comparison-table-wrap">
+        <div class="decision-lane-guidance" role="note">
+          <span aria-hidden="true">●</span>
+          Canonical Lane menentukan horizon: FAST 2–12 jam · MEDIUM 1–2 hari · SWING hingga ±7 hari. WAIT bukan READY; prediksi pergerakan bukan target profit terjamin.
+        </div>
+        <div class="table-wrap comparison-table-wrap" role="region" aria-label="Trade Decision Board enam kolom" tabindex="0">
           <table class="trade-decision-table">
+            <colgroup><col class="decision-col-coin"><col class="decision-col-action"><col class="decision-col-why"><col class="decision-col-next"><col class="decision-col-evidence"><col class="decision-col-plan"></colgroup>
             <thead>
               <tr>
-                <th>#</th>
-                <th>Coin / Canonical Lane</th>
-                <th>Status / Expected Start</th>
-                <th>Potential</th>
-                <th>Why</th>
-                <th>Next</th>
+                <th scope="col">Coin / Lane</th>
+                <th scope="col">Current Action</th>
+                <th scope="col">WHY / Alasan</th>
+                <th scope="col">NEXT / Pemicu</th>
+                <th scope="col">Current Evidence</th>
+                <th scope="col">Entry / SL / TP</th>
               </tr>
             </thead>
             <tbody id="decisionBoardRows">
@@ -266,6 +266,7 @@
             </tbody>
           </table>
         </div>
+        <div id="decisionBoardFooter" class="decision-board-footer" aria-live="polite">Menunggu sumber BS terkini · tanpa order action.</div>
       </section>
     </div>
 
@@ -590,6 +591,33 @@
     </form>
   </dialog>
 
+  <dialog id="primarySonarDialog" class="primary-sonar-dialog" aria-labelledby="primarySonarDialogTitle">
+    <div class="primary-sonar-shell">
+      <header class="primary-sonar-head">
+        <div>
+          <span class="eyebrow">P4 · RIWAYAT SONAR · HISTORIS</span>
+          <h2 id="primarySonarDialogTitle">Riwayat Sonar</h2>
+          <p id="primarySonarStatus" class="muted" role="status">Memuat bukti jurnal…</p>
+        </div>
+        <button id="primarySonarCloseBtn" class="btn secondary" type="button" aria-label="Tutup ringkasan Sonar">✕</button>
+      </header>
+      <div class="primary-sonar-body">
+        <p class="primary-sonar-event-note">EVENT 1–3 = urutan waktu catatan terpilih, bukan STEP trading atau perjalanan satu episode.</p>
+        <ol id="primarySonarMilestones" class="primary-sonar-milestones" aria-label="Maksimal tiga event historis pilihan">Memuat…</ol>
+        <p id="primarySonarCurrentStatus" class="primary-sonar-current-status" role="status">CURRENT BS · RECHECK_REQUIRED</p>
+        <section class="primary-sonar-conclusion">
+          <h3>Kesimpulan cepat</h3>
+          <p id="primarySonarConclusion">Membaca histori; belum ada keputusan entry.</p>
+        </section>
+        <p class="primary-sonar-caution">Sumber dan episode berbeda tidak otomatis berhubungan. Step historis bukan status WATCH/WAIT/READY dan tidak mengotorisasi entry.</p>
+      </div>
+      <footer class="primary-sonar-actions">
+        <button id="primarySonarDetailBtn" class="btn primary" type="button" disabled>Detail → Candidate Workspace</button>
+        <button id="primarySonarRefreshBtn" class="btn secondary" type="button" disabled>Perbarui Data</button>
+      </footer>
+    </div>
+  </dialog>
+
   <dialog id="glossaryDialog" class="glossary-dialog" aria-labelledby="glossaryTitle">
     <div class="glossary-head">
       <div>
@@ -612,6 +640,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=spot-live-ui-p3-s14-20261010"></script>
+  <script src="/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011"></script>
 </body>
 </html>

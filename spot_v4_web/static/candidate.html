@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p3-s14-20261010">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=p4s02a">
+  <link rel="stylesheet" href="/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=spot-p4p8-current-manual-review-m1-20261011">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -106,28 +106,86 @@
     <section class="panel candidate-discovery-panel" id="candidateDiscovery" aria-labelledby="candidateDiscoveryTitle">
       <div class="candidate-discovery-heading">
         <div>
-          <div class="eyebrow">P4 · DISCOVERY HISTORY / RESEARCH ONLY</div>
-          <h2 id="candidateDiscoveryTitle">Histori Deteksi · Source Timeline</h2>
-          <p id="candidateHistorySummary" role="status">Cari symbol untuk membuka jurnal yang tersedia. Harga deteksi historis membutuhkan bukti waktu tersendiri.</p>
+          <div class="eyebrow">P4 · JURNAL HISTORIS · OBSERVATIONAL ONLY</div>
+          <h2 id="candidateDiscoveryTitle">Riwayat Sonar</h2>
+          <p id="candidateHistorySummary" class="candidate-history-state" role="status">Pilih coin untuk melihat ringkasan.</p>
         </div>
-        <button id="reviewCandidateManualBtn" class="btn secondary" type="button" disabled>Analisis Ulang · Manual</button>
+        <span class="candidate-history-badge">Historis</span>
       </div>
-      <div class="candidate-discovery-filters">
-        <label for="candidateHistorySource">Sumber</label>
-        <select id="candidateHistorySource" aria-label="Filter sumber histori">
-          <option value="ALL">Semua sumber</option>
-          <option value="FAST_STRENGTH">FAST Strength</option>
-          <option value="SONAR_DECISION">Sonar Entry Decision</option>
-          <option value="SONAR_QUALIFICATION">Sonar Qualification</option>
-          <option value="UNIFIED_OPPORTUNITY">Unified Opportunity</option>
-          <option value="GENERATION">Generation</option>
-          <option value="CANONICAL_PLAN">Canonical Plan</option>
-        </select>
-        <button id="candidateHistoryMoreBtn" type="button" class="btn secondary" hidden>Event sebelumnya</button>
+      <p class="candidate-history-event-note">EVENT 1–3 menunjukkan urutan waktu catatan pilihan, tidak sama dengan STEP deteksi atau READY.</p>
+      <ol id="candidateHistoryMilestones" class="candidate-history-milestones" aria-label="Maksimal tiga event historis pilihan">Belum ada coin dipilih.</ol>
+      <div class="candidate-history-conclusion">
+        <h3>Kesimpulan cepat</h3>
+        <p id="candidateHistoryConclusion">Pilih coin untuk melihat catatan yang dapat dibuktikan.</p>
       </div>
-      <p class="muted">Observasi historis ≠ entry sekarang. Sonar tanpa exact generation: UNLINKED. Harga lama tanpa provenance: UNAVAILABLE. Gunakan SOP v2.1 dan data terbaru sebelum keputusan manual.</p>
-      <div id="candidateHistoryRows" class="candidate-discovery-rows" aria-live="polite">Belum ada symbol dipilih.</div>
-      <p id="candidateHistoryCoverage" class="muted"></p>
+      <div class="candidate-history-actions">
+        <button id="candidateHistoryDetailBtn" class="btn secondary" type="button" disabled
+          aria-haspopup="dialog" aria-controls="candidateHistoryModal">◉ Detail</button>
+        <button id="reviewCandidateManualBtn" class="btn primary" type="button" disabled>Perbarui Data &amp; Buka Detail</button>
+      </div>
+      <p class="candidate-history-caution">Sumber dan episode berbeda belum tentu terkait. Riwayat ini bukan rekomendasi BUY/READY.</p>
+    </section>
+
+    <div id="candidateHistoryModal" class="workspace-modal" role="dialog" aria-modal="true"
+         aria-labelledby="candidateHistoryModalTitle" hidden>
+      <button class="workspace-modal-backdrop" type="button" data-modal-close="candidateHistoryModal" aria-label="Tutup detail histori"></button>
+      <section class="workspace-modal-card workspace-modal-card-detail" aria-label="Detail jurnal historis terpilih">
+        <header class="workspace-modal-head">
+          <div>
+            <div class="eyebrow">P4 · HISTORI TERBATAS · READ ONLY</div>
+            <h2 id="candidateHistoryModalTitle">Detail Riwayat Sonar</h2>
+            <p class="muted">Urutan waktu EVENT (lama → baru) dari halaman jurnal yang dimuat. Timestamp WIB, status, sumber, dan provenance; tidak menghubungkan episode tanpa exact identity.</p>
+          </div>
+          <button class="icon-btn" type="button" data-modal-close="candidateHistoryModal"
+                  aria-label="Tutup detail riwayat">
+            <img src="/static/icons/x-lg.svg" alt="">
+          </button>
+        </header>
+        <div class="workspace-modal-body candidate-history-modal-body">
+          <div class="candidate-discovery-filters">
+            <label for="candidateHistorySource">Sumber jurnal</label>
+            <select id="candidateHistorySource" aria-label="Filter sumber histori">
+              <option value="ALL">Semua sumber</option>
+              <option value="FAST_STRENGTH">FAST Strength</option>
+              <option value="SONAR_DECISION">Sonar Entry Decision</option>
+              <option value="SONAR_QUALIFICATION">Sonar Qualification</option>
+              <option value="UNIFIED_OPPORTUNITY">Unified Opportunity</option>
+              <option value="GENERATION">Generation</option>
+              <option value="CANONICAL_PLAN">Canonical Plan</option>
+            </select>
+            <button id="candidateHistoryMoreBtn" type="button" class="btn secondary" hidden>Event sebelumnya</button>
+          </div>
+          <div id="candidateHistoryRows" class="candidate-discovery-rows" aria-live="polite">Belum ada coin dipilih.</div>
+          <p id="candidateHistoryCoverage" class="muted"></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel candidate-manual-review" id="candidateManualReview" aria-labelledby="candidateManualReviewTitle">
+      <div class="candidate-manual-head">
+        <div>
+          <div class="eyebrow">P4/P8 · CURRENT MANUAL ENTRY REVIEW · READ ONLY</div>
+          <h2 id="candidateManualReviewTitle">Tinjauan Kondisi Sekarang</h2>
+          <p class="muted">Snapshot terbaru yang dapat dibuktikan, bukan rekomendasi BUY. Harga menggunakan penutupan candle 5M terakhir yang sudah selesai, bukan harga ticker live.</p>
+        </div>
+        <div class="candidate-manual-actions">
+          <button id="candidateManualRefreshBtn" class="btn secondary" type="button" disabled>Perbarui Data</button>
+          <button id="candidateManualDetailBtn" class="btn secondary" type="button" disabled>Buka Detail BS</button>
+        </div>
+      </div>
+      <p id="candidateManualVerdict" class="candidate-manual-verdict" role="status">RECHECK_REQUIRED · pilih coin.</p>
+      <p id="candidateManualAsOf" class="candidate-manual-asof">Sumber current BS / chart / market: DATA_UNAVAILABLE.</p>
+      <div class="candidate-manual-grid">
+        <div><strong>Harga Close 5M Terakhir</strong><span id="candidateManualPrice">DATA_UNAVAILABLE</span></div>
+        <div><strong>Momentum Closed 5M / 15M / 1H</strong><span id="candidateManualMomentum">DATA_UNAVAILABLE</span></div>
+        <div><strong>Volume / Flow</strong><span id="candidateManualFlow">DATA_UNAVAILABLE</span></div>
+        <div><strong>Struktur 5M / 15M / 1H / 4H</strong><span id="candidateManualStructure">DATA_UNAVAILABLE</span></div>
+        <div><strong>Relative Strength vs BTC</strong><span id="candidateManualRs">DATA_UNAVAILABLE</span></div>
+        <div><strong>BTC / USDT.D</strong><span id="candidateManualMacro">DATA_UNAVAILABLE</span></div>
+        <div><strong>Resistance / Remaining Room</strong><span id="candidateManualRoom">DATA_UNAVAILABLE</span></div>
+        <div><strong>Current WHY / BLOCKER / NEXT</strong><span id="candidateManualWhyNext">DATA_UNAVAILABLE</span></div>
+      </div>
+      <p class="candidate-manual-caution">Current review hanya observasional. Historical DIRECT_ENTRY ≠ canonical READY; plan AVAILABLE ≠ entry; PAPER/BE/LIVE tidak diubah.</p>
     </section>
 
     <div id="alertModal" class="workspace-modal" role="dialog" aria-modal="true"
@@ -501,6 +559,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=p4-s03-current-membership-20261010"></script>
+  <script src="/static/candidate-workspace.js?v=spot-p4p8-current-manual-review-m1-20261011"></script>
 </body>
 </html>

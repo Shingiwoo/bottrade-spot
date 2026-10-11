@@ -29,7 +29,7 @@ def test_fui3_operator_surfaces_route_to_candidate_workspace_after_cw6():
 
 def test_fui3_dedicated_row_controls_do_not_trigger_selection():
     _, js = _assets()
-    assert 'copyOne.addEventListener("click", (ev) => {' in js
+    assert 'copyOne?.addEventListener("click", (ev) => {' in js
     assert 'tr.querySelector(".pin-toggle").addEventListener("click", (ev) => {' in js
     assert 'tr.querySelector(".active-copy").addEventListener("click", (ev) => {' in js
     # all dedicated controls must stop the row click before their own action
@@ -134,4 +134,4 @@ def test_fui3_clear_invalidates_async_selection_version_and_deep_request():
 
 def test_fui3_assets_versioned():
     html, _ = _assets()
-    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html

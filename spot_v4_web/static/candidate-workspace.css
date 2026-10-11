@@ -1337,3 +1337,85 @@ body.modal-open {
 .candidate-discovery-row strong { font-weight:650; }
 .candidate-discovery-row small { flex-basis:100%; opacity:.82; }
 @media(max-width:650px) { .candidate-discovery-heading { align-items:flex-start; } .candidate-discovery-row { display:block; } .candidate-discovery-row > * { margin-right:.5rem; } }
+
+/* P4 S2 — three verified milestones + one quick conclusion. Raw journals stay in modal. */
+.candidate-discovery-panel {padding:14px 16px;min-width:0;}
+.candidate-discovery-heading {align-items:start;gap:8px;}
+.candidate-discovery-heading h2 {font-size:16px;letter-spacing:-.2px;}
+.candidate-history-state {font-size:10px;max-width:80ch;color:var(--muted);}
+.candidate-history-badge {padding:4px 8px;border:1px solid var(--border);
+  background:var(--panel2);border-radius:999px;white-space:nowrap;font-weight:700;}
+.candidate-history-milestones {counter-reset:milestone;list-style:none;
+  display:grid;gap:4px;margin:12px 0;padding:0;max-height:none;overflow:visible;}
+.candidate-history-milestones li {display:grid;grid-template-columns:55px 78px minmax(0,1fr);
+  gap:7px;padding:6px 0;border-bottom:1px solid var(--border);align-items:center;}
+.candidate-history-milestones li::before {counter-increment:milestone;content:counter(milestone) ".";
+  color:var(--muted);font-variant-numeric:tabular-nums;}
+.candidate-history-milestones time {font-size:11px;color:var(--muted);}
+.candidate-history-milestones strong {font-size:12px;font-weight:700;overflow-wrap:anywhere;}
+.candidate-history-conclusion {border-top:1px solid var(--border);margin-top:10px;padding-top:12px;}
+.candidate-history-conclusion h3 {font-size:13px;margin:0 0 5px;}
+.candidate-history-conclusion p {font-size:12px;line-height:1.5;margin:0;}
+.candidate-history-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.candidate-history-actions .btn {min-height:36px;}
+.candidate-history-caution {font-size:10px;color:var(--muted);margin:10px 0 0;}
+.candidate-history-modal-body .candidate-discovery-filters {margin-top:0;}
+.candidate-history-modal-body .candidate-discovery-rows {max-height:none;overflow:visible;}
+.candidate-history-modal-body .candidate-discovery-row {display:grid;grid-template-columns:160px 1fr 1fr;
+  gap:6px;align-items:start;padding:10px 8px;}
+.candidate-history-modal-body .candidate-discovery-row time {font-size:10px;}
+.candidate-history-modal-body .candidate-history-price,
+.candidate-history-modal-body .candidate-history-technical {grid-column:1/-1;margin:0;font-size:11px;}
+.candidate-history-modal-body .candidate-history-technical summary {cursor:pointer;color:var(--accent);}
+.candidate-history-modal-body .candidate-history-technical dl {display:grid;grid-template-columns:155px minmax(0,1fr);
+  gap:5px 8px;padding:8px;background:var(--panel2);border-radius:6px;}
+.candidate-history-modal-body .candidate-history-technical dt {color:var(--muted);}
+.candidate-history-modal-body .candidate-history-technical dd {margin:0;overflow-wrap:anywhere;}
+@media(max-width:650px) {
+  .candidate-discovery-panel {padding:11px;}
+  .candidate-history-milestones li {grid-template-columns:18px 68px minmax(0,1fr);gap:5px;}
+  .candidate-history-milestones strong {font-size:11px;}
+  .candidate-history-modal-body .candidate-discovery-row {grid-template-columns:1fr;}
+  .candidate-history-modal-body .candidate-history-technical dl {grid-template-columns:1fr;}
+  .candidate-history-actions {gap:5px;}
+}
+
+
+/* P4/P8 S6: bounded historical events; ordered chronologically after pagination. */
+.candidate-history-event-note {font-size:10px;color:var(--muted);line-height:1.4;margin:8px 0 0;}
+.candidate-history-milestones li {grid-template-columns:45px 115px minmax(0,1fr);}
+.candidate-history-milestones li::before {content:"EVENT " counter(milestone);font-size:9px;}
+.candidate-history-milestones time {font-size:10px;font-variant-numeric:tabular-nums;}
+.candidate-history-event-copy {display:grid;gap:3px;min-width:0;}
+.candidate-history-event-copy strong {font-size:11px;}
+.candidate-history-event-copy small {color:var(--muted);font-size:9px;line-height:1.5;}
+.candidate-history-modal-body .candidate-discovery-row {grid-template-columns:155px 1fr 1fr;}
+.candidate-history-event-meta {display:flex;gap:6px;flex-direction:column;}
+.candidate-history-sequence {font-size:9px;font-weight:700;color:var(--accent);}
+.candidate-history-source, .candidate-history-modal-body .candidate-history-why {
+  grid-column:1 / -1;font-size:10px;line-height:1.5;margin:0;color:var(--muted);
+}
+.candidate-history-state-change {font-size:10px;overflow-wrap:anywhere;}
+@media(max-width:650px){
+ .candidate-history-milestones li {grid-template-columns:40px 78px minmax(0,1fr);}
+ .candidate-history-milestones li::before {content:"EVENT " counter(milestone);font-size:8px;}
+ .candidate-history-event-copy strong {font-size:10px;}
+ .candidate-history-modal-body .candidate-discovery-row {grid-template-columns:1fr;}
+}
+
+
+/* P4/P8 Current Manual Entry Review: source-local timestamps and fail-closed observation. */
+.candidate-manual-review{padding:14px 16px;}
+.candidate-manual-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.candidate-manual-head h2{font-size:17px;margin:4px 0 5px;}
+.candidate-manual-head .muted{font-size:10px;line-height:1.5;max-width:780px;}
+.candidate-manual-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.candidate-manual-actions .btn{font-size:10px;}
+.candidate-manual-verdict{padding:9px 11px;background:rgba(130,177,199,.07);border:1px solid var(--border);border-radius:7px;font-weight:650;font-size:11px;line-height:1.5;margin:12px 0 5px;}
+.candidate-manual-asof,.candidate-manual-caution{font-size:10px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;}
+.candidate-manual-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;}
+.candidate-manual-grid>div{padding:10px;background:rgba(120,151,179,.065);border:1px solid var(--border);border-radius:8px;min-width:0;display:grid;gap:7px;}
+.candidate-manual-grid strong{font-size:10px;color:var(--muted);}
+.candidate-manual-grid span{font-size:11px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line;font-variant-numeric:tabular-nums;}
+@media(max-width:1100px){.candidate-manual-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:520px){.candidate-manual-grid{grid-template-columns:minmax(0,1fr);} .candidate-manual-actions{width:100%;}.candidate-manual-actions button{flex:1;}}
