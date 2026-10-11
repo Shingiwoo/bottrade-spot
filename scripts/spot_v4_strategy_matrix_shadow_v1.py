@@ -1124,7 +1124,7 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
             check=False,
             capture_output=True,
             text=True,
-            timeout=timeout_seconds,
+            timeout=15,  # Preserve the exact legacy/static governance contract.
         )
     except TimeoutExpired:
         return {
