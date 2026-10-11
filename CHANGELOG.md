@@ -1,3 +1,8 @@
+## 2026-10-11 — S8 P0.5 writer-freeze readiness and synthetic timer restore (NO DEPLOY)
+
+- Added read-only, nonroot `scripts/ops/spot_v4_s8_p05_writer_freeze_readonly_manifest_rehearsal_v1.py`: pinned SHA256 for six systemd fragments, dynamic state manifest for nine active Spot timers, two-pass drift detection, unknown timer/drop-in checks, and memory-only exact-prior-state timer freeze/restore rehearsal.
+- Live read-only VPS preview: 9/9 expected active timers present, six known fragment hashes matched, two metadata scans stable, Unified BS service observed `activating`; `WRITERS_FROZEN=false`, `REAL_RESTORE_TESTED=false`, `PRODUCTION_QUARANTINE=false`, `S8_CUTOVER=NO_GO`.
+- Operator handoff and receipt: `docs/operations/SPOT_V4_S8_P05_WRITER_FREEZE_READINESS_MANIFEST_20261011.md`. No actual systemctl stop/start, orphan deletion, state/ledger/dedup writes, root execution, production backup, BE/READY/PAPER/LIVE mutation, or hosted paid GitHub CI.
 ## 2026-10-11 — S8 P0.4 Sonar 15-second sidecar timeout evidence (SOURCE ONLY)
 
 - Instrumented existing Unified BS to distinguish actual Sonar child `TimeoutExpired` from other FAIL_OPEN causes using `timed_out`, `timeout_seconds=15` and `elapsed_ms` fields, without changing the deadline, child network/credential boundary, strategy, READY, PAPER or BE authority.
