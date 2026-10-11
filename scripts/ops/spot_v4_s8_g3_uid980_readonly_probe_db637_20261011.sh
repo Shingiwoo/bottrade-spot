@@ -43,6 +43,28 @@ for unit in units:
         print('G3_BLOCKED=RUNTIME_CUTOVER_DRIFT',unit)
         sys.exit(49)
 
+# Best-effort immediate duplication check (not longitudinal proof).
+# A separate observer service must not run alongside the legacy minute owner.
+u=subprocess.run(['systemctl','show','spot-v4-micro-sonar-observer-v1.timer',
+                  '-p','ActiveState','--no-pager'],capture_output=True,text=True,timeout=6)
+if 'ActiveState=active' in u.stdout:
+ print('G3_BLOCKED=SECOND_MICRO_TIMER_ACTIVE')
+ sys.exit(53)
+active_scripts=[]
+for candidate in Path('/proc').iterdir():
+ if not candidate.name.isdecimal(): continue
+ try:
+  args=(candidate/'cmdline').read_bytes().split(b'\0')
+ except OSError:
+  continue
+ if any(arg.endswith(b'/scripts/spot_v4_micro_sonar_observer_v1.py') for arg in args if arg):
+  active_scripts.append(candidate.name)
+if len(active_scripts)>1:
+ print('G3_BLOCKED=CONCURRENT_MICRO_PRODUCER_PIDS')
+ sys.exit(54)
+print('G3_DUPLICATE_MICRO_PRODUCER_SNAPSHOT=NONE_OBSERVED')
+print('G3_DUPLICATE_LONGITUDINAL=NOT_PROVEN')
+
 # Match exact production credential-drop pattern, empty supplementary groups.
 code=r"""
 import os,json,hashlib,sys,stat
