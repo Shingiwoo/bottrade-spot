@@ -50,3 +50,14 @@ P0.2 in a different session must separately enumerate candidate orphans, prove w
 - The new merge SHA, local governance QA commands, and source/merge provenance must be recorded before considering future release planning. Never copy a source patch into the immutable installed release.
 
 **NEXT (separate session):** P0.2 orphan evidence, quarantine and recovery receipt; then missing-root investigation, full-writer freeze/snapshot/restore, broker privilege isolation, and gated PAPER-only cutover.
+
+## Postmerge verification — 2026-10-11 08:33 UTC
+
+- Merged PR: [#1088](https://github.com/Shingiwoo/bottrade-spot/pull/1088). Exact application source merge SHA: `72266b1e6b727f6e64bc326bfe2d9cb8648421aa`; Git tree: `022691fe628f63b26ebe4a02705ecff07da33483`.
+- Exact pre-merge head `293159907478a5988bc0218bf8f8ffcc858df3de`, from verified main base `5e635921a054372b05705d4c7488eb8b760d3b54`.
+- Local QA on original branch: `26/26 PASS` (8 new and existing Sonar suite). Extended selected regression: **470/470 PASS** (29 suites), installed trusted `044de338...` Python venv running isolated branch source. No paid hosted Actions.
+- At exact merged SHA: `26/26 PASS`, `git diff --check PASS`, canonical governance with actual PR body PASS, repository zero-paid-GitHub-Actions gate PASS, documentation sync PASS (`CHANGELOG.md` present).
+- Production VPS read-only verification 08:33 UTC: both legacy timers active, both legacy service executable paths unchanged, immutable root release `044de338988050e0f7628f5c7be5e564e1ae98b1` still `ACTIVATED=NO`. **No application deployment, root execution, service restart, state deletion, old temp cleanup or S8 cutover.**
+- The Git code fix is **not installed** in the immutable `044de` runtime. Future deployment requires a fresh exact SHA release with independent gates; do not patch root-owned release in place.
+
+FINAL_STATUS=S8_P01_SOURCE_FIX_MERGED_TESTED__RUNTIME_UNCHANGED__S8_NO_GO
