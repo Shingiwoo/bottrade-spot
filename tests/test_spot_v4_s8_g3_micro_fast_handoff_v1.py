@@ -91,3 +91,44 @@ def test_s8_only_callers_use_explicit_state_and_micro_latest():
     assert 'spot_v4_micro_sonar_observer_v1' in str(micro_script.STATE_ROOT)
     assert 'SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED' in candidate
     assert 'SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED' in unified
+
+
+def test_root_controlled_micro_path_accepts_only_reviewed_file_geometry(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import stat
+    root = tmp_path / "protected"
+    latest = root / "latest.json"
+    ancestors = {root.parent, root.parent.parent, root.parent.parent.parent}
+    original = Path.lstat
+    def fake_lstat(path):
+        if path == root:
+            return SimpleNamespace(st_mode=stat.S_IFDIR | 0o770, st_uid=0, st_gid=0)
+        if path == latest:
+            return SimpleNamespace(st_mode=stat.S_IFREG | 0o660, st_uid=980, st_gid=974)
+        if path in ancestors:
+            return SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_uid=0, st_gid=0)
+        return original(path)
+    monkeypatch.setattr(optin, "PROTECTED_MICRO_STATE_ROOT", root)
+    monkeypatch.setattr(Path, "lstat", fake_lstat)
+    assert optin.protected_micro_latest() == latest
+
+
+def test_root_controlled_micro_path_rejects_symlink_geometry(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import stat
+    root = tmp_path / "protected"
+    latest = root / "latest.json"
+    ancestors = {root.parent, root.parent.parent, root.parent.parent.parent}
+    original = Path.lstat
+    def fake_lstat(path):
+        if path == root:
+            return SimpleNamespace(st_mode=stat.S_IFLNK | 0o777, st_uid=0, st_gid=0)
+        if path == latest:
+            return SimpleNamespace(st_mode=stat.S_IFREG | 0o660, st_uid=980, st_gid=974)
+        if path in ancestors:
+            return SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_uid=0, st_gid=0)
+        return original(path)
+    monkeypatch.setattr(optin, "PROTECTED_MICRO_STATE_ROOT", root)
+    monkeypatch.setattr(Path, "lstat", fake_lstat)
+    with pytest.raises(optin.PathContractError):
+        optin.protected_micro_latest()
