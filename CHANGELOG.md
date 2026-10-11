@@ -1,3 +1,8 @@
+## 2026-10-11 — S8 P0.3 root-only writer FD/scheduler metadata preflight (NO DEPLOY)
+
+- Added scripts/ops/spot_v4_s8_p03_writer_fd_scheduler_root_readonly_gate_v1.py for two-pass metadata fingerprints of legacy Sonar temp files, /proc FD inode survey and systemd/cron scheduler provenance. Root-only and always fail-closed; no file data, service or state mutation.
+- Added tests/test_spot_v4_s8_p03_writer_fd_scheduler_root_readonly_gate_v1.py with synthetic /proc fixtures and fail-closed tests. Existing P0.2 production orphan evidence is NOT a writer freeze.
+- See docs/operations/SPOT_V4_S8_P03_ROOT_WRITER_FD_SCHEDULER_READONLY_PREFLIGHT_20261011.md. Operator-only SHA256-pinned root-private preflight pending. No production quarantine, deletion, timer change, READY/PAPER/BE/LIVE modification, S8 opt-in or paid GitHub Actions.
 ## 2026-10-11 — S8 P0.2 Sonar orphan read-only evidence and synthetic recovery (NO DEPLOY)
 
 - Added `scripts/ops/spot_v4_s8_p02_sonar_orphan_observer_recovery_fixture_v1.py`: precise legacy PID temp-name/owner/age/links classifier, two-pass metadata fingerprint, explicit writer-freeze and S8 NO-GO. Production mode **never moves/deletes** state and cannot be run as root.
