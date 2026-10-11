@@ -1,3 +1,9 @@
+## 2026-10-11 — S8 P0.3b root process FD gap diagnostics (SOURCE ONLY)
+
+- Root P0.3 operator-reported preflight: 201 Sonar temp files / 10.624 GB, 148 aged candidates; zero observed Sonar FD but exactly one unreadable/raced /proc FD entry per scan, nine active timers; freeze/rollback/quarantine/S8 cutover remain NO-GO.
+- Extended scripts/ops/spot_v4_s8_p03_writer_fd_scheduler_root_readonly_gate_v1.py with categorized FD directory / FD entry / CWD errors, without losing incomplete-coverage evidence or modifying root service or state.
+- Added negative fixture tests for permission, vanished process, FD list/stat races and invariant that zero visible FD never authorizes production quarantine. See docs/operations/SPOT_V4_S8_P03B_PROC_FD_GAP_CLASSIFICATION_NO_GO_20261011.md.
+- No paid CI, root run from untrusted staging, data deletion, active ledger/dedup mutation, service restart, READY/PAPER/BE/LIVE order or S8 opt-in.
 ## 2026-10-11 — S8 P0.3 root-only writer FD/scheduler metadata preflight (NO DEPLOY)
 
 - Added scripts/ops/spot_v4_s8_p03_writer_fd_scheduler_root_readonly_gate_v1.py for two-pass metadata fingerprints of legacy Sonar temp files, /proc FD inode survey and systemd/cron scheduler provenance. Root-only and always fail-closed; no file data, service or state mutation.
