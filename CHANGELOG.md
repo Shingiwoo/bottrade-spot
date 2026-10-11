@@ -1,3 +1,8 @@
+## 2026-10-11 — S8 P0.7 snapshot coverage/capacity and synthetic restore (NO DEPLOY)
+
+- Added nonroot metadata-only `scripts/ops/spot_v4_s8_p07_snapshot_capacity_restore_fixture_v1.py` scanning 12 declared S8 research domains plus protected micro-sonar, segregating preserved orphan `.tmp` sizes from active state/ledger/dedup backup requirements, and estimating available disk versus 2x copy+recovery budget.
+- VPS read-only receipt: ~1.49GB active files, ~10.73GB temp, 12.22GB total observed; 197.86GB free, so capacity estimates fit. However, two legacy domains are missing and the protected state is unreadable to UID994. This is **NOT a complete root inventory** or coherent production backup.
+- Isolated marked `/tmp/spot_s8_p07_fixture_*` checksum backup/restore + corruption/missing-sector tests add failure evidence without touching production. See `docs/operations/SPOT_V4_S8_P07_SNAPSHOT_CAPACITY_RESTORE_COVERAGE_20261011.md`. No production freeze, backup, quarantine, service restart, strategy/READY/PAPER/BE/LIVE/S8 change, or paid CI.
 ## 2026-10-11 — S8 P0.6 writer/cron/cgroup root read-only audit (NOT DEPLOYED)
 
 - Mapped active legacy Unified BS -> Strategy Matrix -> Unified Attention Sonar subprocess; Signal Dev PAPER remains transitive writer candidate. Storage-housekeeping helper may mutate discovery retention and invokes research retention with `--execute`; no runtime control changed.
