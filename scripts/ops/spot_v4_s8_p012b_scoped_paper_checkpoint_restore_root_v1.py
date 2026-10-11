@@ -238,7 +238,12 @@ def private_copy(src: Path, dest: Path) -> dict:
                 if not buf:
                     break
                 digest.update(buf)
-                os.write(out, buf)
+                view = memoryview(buf)
+                while len(view):
+                    count = os.write(out, view)
+                    if count <= 0:
+                        raise RuntimeError("SHORT_BACKUP_WRITE")
+                    view = view[count:]
             os.fsync(out)
         finally:
             os.close(out)
