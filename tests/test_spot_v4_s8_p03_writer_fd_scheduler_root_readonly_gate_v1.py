@@ -171,3 +171,52 @@ def test_report_with_zero_handles_still_denies_cutover(m,layout,monkeypatch):
 def test_missing_state_is_not_silently_approved(m,tmp_path):
     with pytest.raises(OSError):
         m.state_inventory(tmp_path/"missing",proc=tmp_path,now=time.time())
+
+
+def test_fd_gap_classification_permission_and_disappeared(m,tmp_path):
+    pid=tmp_path/"91919"
+    pid.mkdir()
+    assert m.fd_error_bucket(PermissionError("denied"),pid)=="ACCESS_DENIED"
+    assert m.fd_error_bucket(FileNotFoundError("missing fd"),pid)=="FD_ENTRY_VANISHED"
+    assert m.fd_error_bucket(OSError("unknown"),pid)=="OTHER_OS_ERROR"
+    pid.rmdir()
+    assert m.fd_error_bucket(FileNotFoundError("gone"),pid)=="PROCESS_VANISHED"
+
+
+def test_fd_directory_gap_is_accounted_without_whitelist(m,layout):
+    root,proc,legacy=layout
+    pid=proc/"20001"
+    pid.mkdir()
+    # PID still exists but lacks fd dir: cannot claim full visibility.
+    out=m.fd_survey(proc,root,{(legacy.stat().st_dev,legacy.stat().st_ino)})
+    assert out["unreadable_or_raced_entries"]==1
+    assert out["fd_error_categories"]=={"FD_DIRECTORY_FD_ENTRY_VANISHED":1}
+    assert out["complete"] is False
+    assert out["open_fd_zero_claim"] is False
+
+
+def test_cwd_permission_diagnostic_does_not_claim_writer_freeze(m,layout,monkeypatch):
+    root,proc,legacy=layout
+    pid=proc/"33333"
+    (pid/"fd").mkdir(parents=True)
+    real_readlink=m.os.readlink
+    def cwd_permission(path):
+        if str(path).endswith("/cwd"):
+            raise PermissionError("synthetic restricted cwd")
+        return real_readlink(path)
+    monkeypatch.setattr(m.os,"readlink",cwd_permission)
+    out=m.fd_survey(proc,root,{(legacy.stat().st_dev,legacy.stat().st_ino)})
+    assert out["cwd_error_categories"]=={"ACCESS_DENIED":1}
+    assert out["fds_pointing_to_temp_inodes"]==0
+    assert out["open_fd_zero_claim"] is False
+
+
+def test_extra_fd_gap_blocks_even_if_matching_temporaries_zero(m,layout):
+    root,proc,legacy=layout
+    pid=proc/"44444"
+    pid.mkdir()
+    out=m.fd_survey(proc,root,set())
+    assert out["fds_pointing_to_temp_inodes"]==0
+    assert out["unreadable_or_raced_entries"]==1
+    assert out["fd_survey_zero_gap"] is False
+    assert out["complete"] is False
