@@ -1194,3 +1194,340 @@ def replay_movement_stages_v1(
 
 
 __all__.extend(["MOVEMENT_STAGES_V1", "replay_movement_stages_v1"])
+
+
+# L3.2 uses existing read-only Native HTF and Generation packets ONLY. The
+# function is deliberately not called by any live Opportunity/READY pipeline.
+_L32_BULLISH_SHAPES = (
+    "DOUBLE_BOTTOM", "BULLISH_FLAG", "ASCENDING_TRIANGLE",
+    "FALLING_WEDGE", "INVERSE_HEAD_AND_SHOULDERS",
+    "CUP_AND_HANDLE", "SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT",
+)
+_L32_NATIVE_MODEL = "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
+_L32_GENERATION_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
+_L32_TF_MAX_AGE_MINUTES = {"1h": 120, "4h": 480, "1d": 2880}
+
+
+def derive_movement_stage_facts_v1(
+    opportunity: Mapping[str, Any],
+    native_htf: Mapping[str, Any],
+    *,
+    evaluated_at: Any,
+    prior_stage: Mapping[str, Any] | None = None,
+    generation_state: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Convert verified native source receipts into at most one WATCH event.
+
+    A fact is emitted only for a *new* closed 1h bar with a corresponding
+    newly confirmed SMC pivot, accepted pattern, or BOS event. All facts
+    retain native source lineage. This is not a signal creator: no calls to
+    external exchanges, no indicator inference, no READY or writer changes.
+    """
+    now = _ts(evaluated_at)
+    symbol = _symbol(opportunity.get("symbol"))
+    opportunity_id = str(opportunity.get("opportunity_id") or "").strip()
+    context_id = str(opportunity.get("market_context_id") or "").strip() or None
+    if now is None or not symbol or not opportunity_id:
+        raise ValueError("L32_OPPORTUNITY_IDENTITY_OR_ASOF_MISSING")
+    out: dict[str, Any] = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_STAGE_FACT_ADAPTER_V1",
+        "symbol": symbol,
+        "opportunity_id": opportunity_id,
+        "market_context_id": context_id,
+        "evaluated_at": now.isoformat(),
+        "native_model": _L32_NATIVE_MODEL,
+        "generation_model": _L32_GENERATION_MODEL if generation_state is not None else None,
+        "status": "WAIT_VERIFIED_NATIVE_EVIDENCE",
+        "blockers": [],
+        "facts": [],
+        "source_close_time": None,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "generation_mutation": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+
+    def block(reason: str) -> dict[str, Any]:
+        out["status"] = "WAIT_VERIFIED_NATIVE_EVIDENCE"
+        out["blockers"].append(reason)
+        return out
+
+    if not isinstance(native_htf, Mapping) or (
+        native_htf.get("model") != _L32_NATIVE_MODEL
+        or _symbol(native_htf.get("symbol")) != symbol
+        or native_htf.get("status") != "PASS"
+        or native_htf.get("complete") is not True
+        or native_htf.get("causal_boundary_verified") is not True
+        or native_htf.get("decision_authority") != "NONE"
+        or native_htf.get("ready_mutation") is not False
+        or native_htf.get("paper_mutation") is not False
+        or native_htf.get("be_mutation") is not False
+        or native_htf.get("live_order_change") is not False
+    ):
+        return block("NATIVE_PACKET_IDENTITY_OR_CAUSAL_GATE_FAILED")
+    packet_asof = _ts(native_htf.get("market_data_as_of"))
+    if packet_asof is None or packet_asof > now:
+        return block("NATIVE_PACKET_ASOF_MISSING_OR_FUTURE")
+    frames = native_htf.get("timeframes")
+    if not isinstance(frames, Mapping):
+        return block("NATIVE_TIMEFRAMES_MISSING")
+    stamps: dict[str, datetime] = {}
+    for tf, max_age in _L32_TF_MAX_AGE_MINUTES.items():
+        payload = frames.get(tf)
+        if not isinstance(payload, Mapping) or (
+            payload.get("timeframe") != tf
+            or payload.get("status") != "PASS"
+            or payload.get("available") is not True
+            or payload.get("causal_boundary_verified") is not True
+        ):
+            return block("NATIVE_TIMEFRAME_UNATTESTED:" + tf)
+        close_at = _ts(payload.get("closed_bar_cutoff"))
+        if close_at is None or close_at > packet_asof or close_at > now:
+            return block("NATIVE_TIMEFRAME_FUTURE_OR_MISSING:" + tf)
+        if (now - close_at).total_seconds() > max_age * 60:
+            return block("NATIVE_TIMEFRAME_STALE:" + tf)
+        if (
+            not isinstance(native_htf.get("closed_bar_cutoffs"), Mapping)
+            or _ts(native_htf["closed_bar_cutoffs"].get(tf)) != close_at
+        ):
+            return block("NATIVE_TOP_LEVEL_CUTOFF_PARITY_MISMATCH:" + tf)
+        stamps[tf] = close_at
+    one = frames["1h"]
+    one_close = stamps["1h"]
+    out["source_close_time"] = one_close.isoformat()
+    price = _f(one.get("latest_close"))
+    if price is None or price <= 0:
+        return block("NATIVE_CLOSE_PRICE_MISSING")
+    prev_stage = str((prior_stage or {}).get("stage") or "UNAVAILABLE")
+    if prior_stage is not None:
+        if not isinstance(prior_stage, Mapping) or (
+            str(prior_stage.get("opportunity_id") or "") != opportunity_id
+            or _symbol(prior_stage.get("symbol")) != symbol
+            or (str(prior_stage.get("market_context_id") or "") or None) != context_id
+            or prior_stage.get("model") != "SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1"
+            or prior_stage.get("decision_authority") != "NONE"
+            or prior_stage.get("ready_mutation") is not False
+        ):
+            return block("PRIOR_STAGE_PROVENANCE_MISMATCH")
+        previous_cutoff = _ts(prior_stage.get("last_source_close_time"))
+        prior_asof = _ts(prior_stage.get("evaluated_at"))
+        if prior_asof is None or prior_asof > now:
+            return block("PRIOR_STAGE_ASOF_FROM_FUTURE")
+        if previous_cutoff is not None and previous_cutoff > now:
+            return block("PRIOR_STAGE_SOURCE_FROM_FUTURE")
+        if previous_cutoff and one_close <= previous_cutoff:
+            out["status"] = "NO_NEW_CLOSED_HTF_BAR"
+            return out
+
+    # This adapter must reject mismatched Generation registries. A generation
+    # is evidence of existing lineage only, not permission to mint or promote.
+    current_gen = None
+    if generation_state is not None:
+        if not isinstance(generation_state, Mapping) or (
+            generation_state.get("model") != _L32_GENERATION_MODEL
+            or generation_state.get("decision_authority") != "NONE"
+            or generation_state.get("ready_mutation") is not False
+            or generation_state.get("paper_mutation") is not False
+            or generation_state.get("be_mutation") is not False
+            or generation_state.get("live_order_change") is not False
+            or _ts(generation_state.get("evaluated_at")) is None
+            or _ts(generation_state["evaluated_at"]) > now
+        ):
+            return block("GENERATION_PACKET_MODEL_OR_ASOF_INVALID")
+        if not isinstance(generation_state.get("contexts"), list):
+            return block("GENERATION_CONTEXT_ROWS_INVALID")
+        matches = [
+            row for row in generation_state["contexts"]
+            if isinstance(row, Mapping)
+            and str(row.get("opportunity_id") or "") == opportunity_id
+        ]
+        if len(matches) != 1 or (
+            _symbol(matches[0].get("symbol")) != symbol
+            or (str(matches[0].get("market_context_id") or "") or None) != context_id
+        ):
+            return block("GENERATION_EXACT_OPPORTUNITY_CONTEXT_JOIN_FAILED")
+        row = matches[0]
+        candidate = row.get("generation")
+        if (
+            row.get("generation_alive") is True
+            and isinstance(candidate, Mapping)
+            and candidate.get("status") == "ACTIVE_RESEARCH"
+        ):
+            started = _ts(candidate.get("started_at"))
+            if started is None or started > one_close:
+                return block("GENERATION_STARTED_AFTER_SOURCE_BAR")
+            current_gen = candidate
+
+    structure = one.get("structure")
+    if not isinstance(structure, Mapping):
+        return block("NATIVE_STRUCTURE_MISSING")
+    high = structure.get("latest_high")
+    low = structure.get("latest_low")
+    high_price = _f(high.get("price")) if isinstance(high, Mapping) else None
+    low_price = _f(low.get("price")) if isinstance(low, Mapping) else None
+    if (
+        high_price is not None and low_price is not None
+        and not (0 < low_price < high_price)
+    ):
+        return block("NATIVE_STRUCTURE_HIGH_LOW_INVALID")
+    low_confirmed = _ts(low.get("confirmed_at")) if isinstance(low, Mapping) else None
+    high_confirmed = _ts(high.get("confirmed_at")) if isinstance(high, Mapping) else None
+    if low_confirmed is not None and low_confirmed > one_close:
+        return block("NATIVE_LOW_PIVOT_CONFIRMATION_FROM_FUTURE")
+    if high_confirmed is not None and high_confirmed > one_close:
+        return block("NATIVE_HIGH_PIVOT_CONFIRMATION_FROM_FUTURE")
+    event = structure.get("last_event") if isinstance(structure.get("last_event"), Mapping) else {}
+    event_time = _ts(event.get("event_at"))
+    if event_time is not None and event_time > one_close:
+        return block("NATIVE_BOS_EVENT_FROM_FUTURE")
+
+    patterns = one.get("pattern_evidence")
+    if not isinstance(patterns, Mapping):
+        return block("NATIVE_PATTERN_EVIDENCE_MISSING")
+    forming: list[tuple[str, Mapping[str, Any]]] = []
+    confirmed: list[tuple[str, Mapping[str, Any]]] = []
+    for label in _L32_BULLISH_SHAPES:
+        evidence = patterns.get(label)
+        if not isinstance(evidence, Mapping):
+            return block("PATTERN_EVIDENCE_MISSING:" + label)
+        if (
+            evidence.get("pattern_label") != label
+            or evidence.get("timeframe") != "1h"
+            or evidence.get("source_close_time") is None
+            or _ts(evidence.get("source_close_time")) != one_close
+            or evidence.get("causal_boundary_verified") is not True
+            or evidence.get("decision_authority") != "NONE"
+            or evidence.get("ready_mutation") is not False
+        ):
+            return block("PATTERN_PROVENANCE_INVALID:" + label)
+        status = evidence.get("pattern_status")
+        direction = evidence.get("direction")
+        if status not in ("FORMING", "CONFIRMED", "FAILED", "UNAVAILABLE"):
+            return block("PATTERN_STATUS_UNKNOWN:" + label)
+        if status in ("FORMING", "CONFIRMED"):
+            if direction != "BULLISH" and not (
+                status == "FORMING" and direction == "UNRESOLVED"
+                and label in ("SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT")
+            ):
+                continue
+            anchors = evidence.get("pivot_anchors")
+            pivot_time = _ts(evidence.get("pivot_confirmation_time"))
+            if (
+                not isinstance(anchors, list) or not anchors
+                or pivot_time is None or pivot_time > one_close
+                or any(
+                    not isinstance(anchor, Mapping)
+                    or _ts(anchor.get("confirmed_at")) is None
+                    or _ts(anchor["confirmed_at"]) > pivot_time
+                    for anchor in anchors
+                )
+            ):
+                return block("PATTERN_PIVOT_CONFIRMATION_INVALID:" + label)
+            if status == "FORMING" and pivot_time == one_close and direction == "BULLISH":
+                # Bilateral triangle/pennant can have a bearish pole and
+                # cannot become a bullish PRE_GAINER without directional
+                # evidence. They remain UNRESOLVED until a closed breakout.
+                forming.append((label, evidence))
+            if status == "CONFIRMED":
+                if label in ("SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT") and (
+                    evidence.get("breakout_direction") != "BULLISH"
+                ):
+                    return block("BILATERAL_BREAKOUT_DIRECTION_MISMATCH:" + label)
+                confirmation = _ts(evidence.get("confirmation_close_time"))
+                if confirmation is None or confirmation > one_close or confirmation < pivot_time:
+                    return block("PATTERN_BREAKOUT_TIME_INVALID:" + label)
+                if confirmation == one_close:
+                    confirmed.append((label, evidence))
+
+    kind = None
+    selected: tuple[str, Mapping[str, Any]] | None = None
+    extra: dict[str, Any] = {}
+    if prev_stage in ("UNAVAILABLE", "FAILED_IGNITION") and forming:
+        kind = "BASE_CONFIRMED"
+        selected = forming[0]
+    elif prev_stage in ("PRE_GAINER",) and confirmed:
+        kind = "FIRST_RECLAIM_ACCEPTED"
+        selected = confirmed[0]
+    elif (
+        prev_stage == "EARLY_IGNITION"
+        and event_time == one_close
+        and event.get("kind") == "BOS"
+        and event.get("direction") == "BULLISH"
+        and price > (_f(event.get("level")) or float("inf"))
+        and _ts(event.get("pivot_confirmed_at")) is not None
+        and _ts(event["pivot_confirmed_at"]) < event_time
+    ):
+        kind = "IMPULSE_CONTINUATION_ACCEPTED"
+        extra["first_leg_high"] = high_price
+    elif prev_stage in ("ACTIVE_MOVER", "POST_EXPANSION", "POST_EXPANSION_REJECTION") and (
+        isinstance(low, Mapping)
+        and low.get("label") == "HL"
+        and low_confirmed == one_close
+        and high_price is not None and low_price is not None
+        and low_price < price <= high_price
+    ):
+        kind = "PULLBACK_SUPPORT_HELD" if prev_stage == "ACTIVE_MOVER" else "BASE_CONFIRMED"
+        extra.update(first_leg_high=high_price, base_support=low_price)
+    elif prev_stage == "HEALTHY_PULLBACK" and confirmed:
+        kind = "SECOND_LEG_RECLAIM_ACCEPTED"
+        selected = confirmed[0]
+        prior_support = _f((prior_stage or {}).get("base_support"))
+        if prior_support is None or prior_support >= price:
+            return block("SECOND_LEG_PRIOR_SUPPORT_NOT_VALID")
+        line = _f(selected[1].get("neckline"))
+        if line is None:
+            lines = selected[1].get("trendlines")
+            if isinstance(lines, Mapping):
+                up = lines.get("upper")
+                line = _f(up.get("projected_at_source_close")) if isinstance(up, Mapping) else None
+        if line is None or not prior_support < line < price:
+            return block("SECOND_LEG_ACCEPTED_RECLAIM_LINE_UNPROVEN")
+        extra["reclaim_level"] = line
+
+    if kind is None:
+        out["status"] = "NO_NEW_VERIFIED_STAGE_EVENT"
+        return out
+    new_gen = str(current_gen.get("generation_id") or "") if current_gen else ""
+    if kind == "SECOND_LEG_RECLAIM_ACCEPTED" and new_gen:
+        prior_first = str((prior_stage or {}).get("first_generation_id") or "")
+        prior_second = str((prior_stage or {}).get("second_leg_generation_id") or "")
+        if (
+            new_gen in {prior_first, prior_second}
+            or not current_gen.get("parent_generation_id")
+            or str(current_gen.get("parent_generation_id")) not in {prior_first, prior_second}
+        ):
+            # Do not emit a stale Generation reference, even as WATCH evidence.
+            return block("SECOND_LEG_GENERATION_PARENT_LINEAGE_INVALID")
+    fact = {
+        "event_kind": kind,
+        "symbol": symbol,
+        "opportunity_id": opportunity_id,
+        "market_context_id": context_id,
+        "source_close_time": one_close.isoformat(),
+        "timeframe": "1h",
+        "close_price": price,
+        "closed_bar_validated": True,
+        "generation_id": new_gen or None,
+        "native_model": _L32_NATIVE_MODEL,
+        "native_market_data_as_of": packet_asof.isoformat(),
+        "source_timeframe_cutoffs": {
+            tf: time.isoformat() for tf, time in stamps.items()
+        },
+        "pattern_label": selected[0] if selected else None,
+        "provenance_reason": "NATIVE_CLOSED_BAR_MATCHED_SELECTED_STRUCTURAL_EVENT",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        **extra,
+    }
+    if selected is not None:
+        out["selected_pattern_status"] = selected[1]["pattern_status"]
+    out["facts"] = [fact]
+    out["status"] = "PASS_CAUSAL_STAGE_FACT_WATCH_ONLY"
+    return out
+
+
+__all__.append("derive_movement_stage_facts_v1")
