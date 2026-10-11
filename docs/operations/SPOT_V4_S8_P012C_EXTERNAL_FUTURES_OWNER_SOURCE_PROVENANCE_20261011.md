@@ -118,3 +118,51 @@ STAGE_CARRYOVER_AUTHORIZED=FALSE
 PRODUCTION_DEPLOYMENT=NONE
 LIVE_ORDER_CHANGE=NO
 NEXT=ORIGINAL_SCHEDULER_OWNER_WRITESET_ATTESTATION
+
+## 2026-10-12 — Operator clarification: BOTTRADEFUTURE intentionally left off
+
+The user/operator explicitly reports that BOTTRADEFUTURE remains
+disabled and should be left that way while BOTTRADE-SPOT progresses.
+This is an OPERATOR-REPORTED status, NOT independent attestation
+that all root cron, processes and dynamic Futures wrappers are
+disabled. No Futures service, script, Git, root cron, secret
+or state was read/modified to change its operational mode.
+
+The source and runtime boundaries are distinct:
+BOTTRADE-SPOT is the Unified BS decision and immutable plan
+producer at /home/coin_screener_v4_0_0_rc1_1, with its own
+Unified BS and Canonical Signal Dev PAPER systemd timers.
+BOTTRADEFUTURE is a separate Futures PAPER runtime at
+/home/ai-binance-futures-paper-trading-v3.1.4_r3.4.1-paper
+from Shingiwoo/bottradefuture; it is not automatically
+the Spot BS-to-BE Bottrade-execute handoff.
+
+For FULLY ISOLATED READ-ONLY acceptance of integrated
+14 SMC Pattern + L3 Movement Lifecycle source, do not
+repeat Futures scheduler/crontab parser investigations.
+Existing independent Git source worktree, source tests,
+closed-candle Native HTF observations and replay can be
+used without starting Futures or mutating active Spot.
+No additional long-running service, writer or scheduler.
+
+This operator clarification is NOT proof that a root cron
+Futures writer cannot touch Spot state, does NOT set
+FULL_WRITER_GRAPH_CLOSED, CRON_INDIRECTION_RESOLVED or
+S8_CUTOVER_AUTHORIZED to true, and does NOT waive S7/S8,
+trusted source, rollback or operator release authorization
+for a SHARED production Spot producer/writer deployment.
+Existing P0.12B 2715-file checkpoint/restore remains PASS.
+Integrated Spot smc.py, Native HTF and Unified Opportunity
+source modules still have NO runtime SHA parity.
+
+FUTURES_OPERATOR_STATUS=REPORTED_DISABLED
+FUTURES_SHUTDOWN_INDEPENDENTLY_ATTESTED=NO
+FUTURES_RESTART_BY_AGENT=NO
+FUTURES_CODE_STATE_CRON_MUTATION=NO
+SPOT_ISOLATED_READONLY_ACCEPTANCE=IN_SCOPE
+SPOT_SHARED_SOURCE_CUTOVER_AUTHORIZED=NO
+S8_CUTOVER_AUTHORIZED=FALSE
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+PRODUCTION_DEPLOYMENT=NONE
+LIVE_ORDER_CHANGE=NO
+NEXT=FOCUS_SPOT_14_PATTERN_L3_NATURAL_READONLY_ACCEPTANCE

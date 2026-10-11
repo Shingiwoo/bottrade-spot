@@ -196,3 +196,17 @@ CHECKPOINT_AND_ISOLATED_RESTORE_PASS__S8_NO_GO
 (2715 files, timer restoration PASS, failsafe armed).
 Runtime deployment NONE. See dedicated S7/P0.12B
 operator closeout report.
+
+## Operator Futures status clarification (2026-10-12)
+
+BOTTRADEFUTURE is intentionally left disabled according to
+the operator; no independent root cron shutdown attestation
+was undertaken. No Futures restart or modification.
+The separate Spot independent Git worktree can validate
+14 Pattern + L3 on public closed candles without blocking
+on another Futures cron naming exercise. The three shared
+Spot production source modules remain NOT DEPLOYED and
+still need their applicable exact SHA/S7/S8 safety gate for
+producer/writer cutover. The operator statement is not
+a waiver of root owner proof for SHARED production state.
+Full note in P0.12C external Futures provenance report.

@@ -1,3 +1,9 @@
+## 2026-10-12 — Respect operator-reported BOTTRADEFUTURE pause and refocus Spot
+
+- Operator states Futures intentionally disabled and should remain untouched. This is an operator report, not verified root cron shutdown or a trading-gate waiver.
+- Spot decision/plan producer and Futures PAPER runtime are separate; stop repetitive Futures source-name/root cron checks for isolated, read-only Spot 14 Pattern + L3 natural source validation. No new engine, scheduler, writer or process.
+- P0.12B 2715-file restore and candidate S7 source lineage remain PASS; source-based three-module production cutover still has separate S7/S8 and exact runtime SHA obligations. Futures and active Spot runtime unchanged; no LIVE orders.
+
 ## 2026-10-11 — P0.12C external Futures candidate source reconciliation (read only)
 
 - Recovered all 12 safe root-cron metadata basenames as tracked files in historic Shingiwoo/bottradefuture source and current non-Git Futures runtime; 9/12 runtime byte parity and 3 drift (deep_scan_v3, scanner_fast, swing_scan). Source worktree is behind remote main; no Futures modification.
