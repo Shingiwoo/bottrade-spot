@@ -1,0 +1,297 @@
+{
+  "authority": {
+    "decision_authority": "NONE",
+    "execution_effect": "NONE",
+    "ready_effect": "NONE"
+  },
+  "baseline_id": "MW-2026-W42-CANARY-v1",
+  "btc_current_state": {
+    "daily_ema13": 83649.86,
+    "daily_ema21": 83162.31,
+    "daily_last_closed_utc": {
+      "close": 82988.36,
+      "ema13": 83649.86,
+      "ema21": 83162.31,
+      "ema50": 79461.82,
+      "high": 83173.29,
+      "low": 82545.82
+    },
+    "daily_structure": "BEARISH_RECOVERY_TEST",
+    "price": 83008.29,
+    "source": "Binance Spot BTCUSDT",
+    "source_observed_at": "2026-10-11T11:00:00+00:00",
+    "source_time_accuracy": "APPROX_SNAPSHOT",
+    "trading_authority": "NONE",
+    "weekly_current_partial": {
+      "high": 86999.11,
+      "low": 80393.56,
+      "open": 86530,
+      "price_at_snapshot": 83008.29
+    },
+    "weekly_ema50": 82811.99,
+    "weekly_structure": "PULLBACK_NOT_CONFIRMED_END_WEEK"
+  },
+  "btc_path": {
+    "base": [
+      "82650 reclaim/hold → 83160 (D1 EMA21) → 83650 (D1 EMA13) test",
+      "CPI/PPI require yield-DXY-BTC reaction confirmation; fail reclaim → range 80394–83650"
+    ],
+    "bear": [
+      "4H close < 82650 → failed retest → 81754 (-1.51% ref) → 80394 (-3.15%)",
+      "4H acceptance < 80394 → 79700 (-3.99%) then 78250 (-5.73%)"
+    ],
+    "bear_switch": 82650.0,
+    "bull": [
+      "4H close > 83650 → retest hold → 84557 (+1.87% from ref 83008) → 85038 (+2.44%)",
+      "Need macro inflation surprise benign AND yield/DXY easing; not implied from headline alone"
+    ],
+    "bull_switch": 83650.0
+  },
+  "completeness": {
+    "ETF_flow": "UNAVAILABLE_CAUSAL_SNAPSHOT",
+    "calendar": "CALENDAR_PARTIAL",
+    "calendar_verified": "BLS CPI PPI Real Earnings Import Export; Census Retail; Fed Industrial Production",
+    "consensus": "UNVERIFIED_PENDING",
+    "cross_market_latest": "UNAVAILABLE_CAUSAL_SNAPSHOT",
+    "note": "FROZEN_LOW_CONFIDENCE_INITIAL_WEEKLY; no manufactured official actual; weekly scenario conditional",
+    "unverified": "DOL claims release 15 Oct not included; other central bank/earnings/geopolitical windows supplemental",
+    "weekly_macro_method": "SOP_WEEKLY_MACRO_BTC_V1_4"
+  },
+  "content_hash": "41a3d3998d7434920371eaee0be85fd5bee1302933d85c4cab9408ab10914939",
+  "daily_paths": {
+    "FRI_TO_WEEKEND": [
+      "Validate 4H/D1/W1 structural acceptance; avoid weekend flow assumptions"
+    ],
+    "MON_TO_TUE": [
+      "Wait CPI consensus lock from sourced dated survey; bearish D1 below EMA13"
+    ],
+    "SUN_NIGHT_TO_MON": [
+      "Monday US bonds closed (Columbus Day); do not infer Treasury yield intraday continuation",
+      "BTC 82,650 pivot until global liquidity changes"
+    ],
+    "THU_TO_FRI": [
+      "Import/export prices 16 Oct 19:30 WIB, industrial production 20:15 WIB; rates/BTC cross-check"
+    ],
+    "TUE_TO_WED": [
+      "CPI 14 Oct 19:30 WIB; prior/consensus missing in baseline, no surprise forecast assertion"
+    ],
+    "WED_TO_THU": [
+      "CPI transmission -> PPI+retail sales 15 Oct 19:30 WIB; contrast sticky inflation with demand"
+    ]
+  },
+  "event_clusters": [
+    {
+      "description": "CPI -> PPI transmission US2Y/US10Y/DXY/BTC",
+      "event_cluster_id": "W42-INFLATION-CLUSTER",
+      "event_ids": [
+        "US-CPI-2026-10-14",
+        "US-PPI-2026-10-15"
+      ]
+    },
+    {
+      "description": "growth/recession vs higher-for-longer",
+      "event_cluster_id": "W42-GROWTH-CLUSTER",
+      "event_ids": [
+        "US-RETAIL-SALES-2026-10-15",
+        "US-INDUSTRIAL-PRODUCTION-2026-10-16"
+      ]
+    }
+  ],
+  "financial_conditions": "TIGHT",
+  "forecast_actual_ranges": [
+    {
+      "consensus": null,
+      "consensus_status": "UNVERIFIED_NOT_COPIED",
+      "event_id": "US-CPI-2026-10-14",
+      "evidence_note": "Reuters pre-week survey says approx 3.7%; AP ~3.6%; intentionally do not make unqualified consensus",
+      "forecast_status": "PRE_RELEASE_LOW_CONFIDENCE_MODEL_ESTIMATE",
+      "predicted_range": [
+        3.5,
+        3.9
+      ],
+      "series": "CPI_HEADLINE_YOY",
+      "unit": "PCT_YOY"
+    },
+    {
+      "consensus": null,
+      "event_id": "US-PPI-2026-10-15",
+      "forecast_status": "UNAVAILABLE_MISSING_VERIFIED_CONSENSUS"
+    },
+    {
+      "consensus": null,
+      "event_id": "US-RETAIL-SALES-2026-10-15",
+      "forecast_status": "UNAVAILABLE_MISSING_VERIFIED_CONSENSUS"
+    }
+  ],
+  "generated_at": "2026-10-11T11:02:38.017890+00:00",
+  "generated_at_wib": "2026-10-11T18:02:38.017890+07:00",
+  "invalidation": {
+    "base": "4H sustained below 80393.56",
+    "bear": "4H reclaim+hold >83650 + macro tailwind",
+    "bull": "4H failure to hold reclaimed 83650"
+  },
+  "liquidity_regime": "UNAVAILABLE_VERIFIED_CURRENT_SERIES",
+  "macro_cluster_state": {
+    "ENERGY": "HIGH_INFLATION_RISK",
+    "GROWTH": "RETAIL_SALES_INDUSTRIAL_PENDING",
+    "INFLATION": "W42_CPI_PPI_PENDING",
+    "LABOR": "UMICH_W41_NEGATIVE_LEGACY_ONLY",
+    "MONDAY_BOND_MARKET": "US_BONDS_CLOSED_2026-10-12"
+  },
+  "macro_confidence": "LOW_CONSENSUS_PARTIAL",
+  "macro_consistency": "MIXED",
+  "main_high_risk_windows_wib": [
+    "2026-10-14T19:30:00+07:00 CPI",
+    "2026-10-15T19:30:00+07:00 PPI+RETAIL_SALES",
+    "2026-10-16T19:30:00+07:00 IMPORT_EXPORT",
+    "2026-10-16T20:15:00+07:00 INDUSTRIAL_PRODUCTION"
+  ],
+  "major_resistance": [
+    83162.31,
+    83649.86,
+    84557.36,
+    85037.63,
+    86999.11
+  ],
+  "major_support": [
+    82650.0,
+    81754.45,
+    80393.56,
+    79700.0,
+    78250.0
+  ],
+  "parent_revision_id": null,
+  "priced_in_risk": {
+    "reason": "No timestamped rates/DXY response and ETF aggregate from W42",
+    "state": "UNRESOLVED_PRE_RELEASE"
+  },
+  "scheduled_events": [
+    {
+      "event_category": "INFLATION",
+      "event_id": "US-CPI-2026-10-14",
+      "event_name": "US CPI September 2026",
+      "importance": "CRITICAL",
+      "release_time_wib": "2026-10-14T19:30:00+07:00",
+      "scheduled_at_utc": "2026-10-14T12:30:00+00:00",
+      "source_schedule": "https://www.bls.gov/schedule/2026/10_sched_list.htm",
+      "verification_status": "VERIFIED_SCHEDULE"
+    },
+    {
+      "event_category": "LABOR_INFLATION",
+      "event_id": "US-REAL-EARNINGS-2026-10-14",
+      "event_name": "US Real Earnings September 2026",
+      "importance": "MEDIUM",
+      "release_time_wib": "2026-10-14T19:30:00+07:00",
+      "scheduled_at_utc": "2026-10-14T12:30:00+00:00",
+      "source_schedule": "https://www.bls.gov/schedule/2026/10_sched_list.htm",
+      "verification_status": "VERIFIED_SCHEDULE"
+    },
+    {
+      "event_category": "INFLATION",
+      "event_id": "US-PPI-2026-10-15",
+      "event_name": "US PPI September 2026",
+      "importance": "HIGH",
+      "release_time_wib": "2026-10-15T19:30:00+07:00",
+      "scheduled_at_utc": "2026-10-15T12:30:00+00:00",
+      "source_schedule": "https://www.bls.gov/schedule/2026/10_sched_list.htm",
+      "verification_status": "VERIFIED_SCHEDULE"
+    },
+    {
+      "event_category": "GROWTH",
+      "event_id": "US-RETAIL-SALES-2026-10-15",
+      "event_name": "US Retail Sales September 2026",
+      "importance": "HIGH",
+      "release_time_wib": "2026-10-15T19:30:00+07:00",
+      "scheduled_at_utc": "2026-10-15T12:30:00+00:00",
+      "source_schedule": "https://www.census.gov/retail/release_schedule.html",
+      "verification_status": "VERIFIED_SCHEDULE"
+    },
+    {
+      "event_category": "INFLATION",
+      "event_id": "US-IMPORT-EXPORT-PRICES-2026-10-16",
+      "event_name": "US Import Export Prices September 2026",
+      "importance": "MEDIUM",
+      "release_time_wib": "2026-10-16T19:30:00+07:00",
+      "scheduled_at_utc": "2026-10-16T12:30:00+00:00",
+      "source_schedule": "https://www.bls.gov/schedule/2026/10_sched_list.htm",
+      "verification_status": "VERIFIED_SCHEDULE"
+    },
+    {
+      "event_category": "GROWTH",
+      "event_id": "US-INDUSTRIAL-PRODUCTION-2026-10-16",
+      "event_name": "US Industrial Production September 2026",
+      "importance": "MEDIUM",
+      "release_time_wib": "2026-10-16T20:15:00+07:00",
+      "scheduled_at_utc": "2026-10-16T13:15:00+00:00",
+      "source_schedule": "https://www.federalreserve.gov/releases/g17/release_dates.htm",
+      "verification_status": "VERIFIED_SCHEDULE"
+    }
+  ],
+  "schema": "SPOT_V4_MACRO_BASELINE_V1",
+  "schema_version": "1.0.0",
+  "sop_version": "SOP_WEEKLY_MACRO_BTC_V1_4",
+  "source_manifest": [
+    {
+      "reference": "https://www.bls.gov/schedule/2026/10_sched_list.htm",
+      "retrieved_at": "2026-10-11T11:02:38.017890+00:00",
+      "source_id": "BLS-20261011",
+      "source_type": "OFFICIAL_CALENDAR"
+    },
+    {
+      "reference": "https://www.census.gov/retail/release_schedule.html",
+      "retrieved_at": "2026-10-11T11:02:38.017890+00:00",
+      "source_id": "CENSUS-20261011",
+      "source_type": "OFFICIAL_CALENDAR"
+    },
+    {
+      "reference": "https://www.federalreserve.gov/releases/g17/release_dates.htm",
+      "retrieved_at": "2026-10-11T11:02:38.017890+00:00",
+      "source_id": "FED-G17-20261011",
+      "source_type": "OFFICIAL_CALENDAR"
+    },
+    {
+      "reference": "Binance spot BTCUSDT 1D/1W and 24h ticker retrieved 11 October 2026 ~18:00 WIB",
+      "retrieved_at": "2026-10-11T11:02:38.017890+00:00",
+      "source_id": "BINANCE-BTCUSDT-20261011",
+      "source_type": "MARKET_PRIMARY"
+    },
+    {
+      "reference": "https://www.reuters.com/business/wall-st-week-ahead-bank-earnings-cpi-headline-busy-markets-week-sp-500-hovers-2026-10-09/",
+      "retrieved_at": "2026-10-11T11:02:38.017890+00:00",
+      "source_id": "REUTERS-W42",
+      "source_type": "MARKET_SYNTHESIS"
+    },
+    {
+      "reference": "https://apnews.com/article/75c52cd60818e6c8957edfe8f8f535a9",
+      "retrieved_at": "2026-10-11T11:02:38.017890+00:00",
+      "source_id": "AP-W42",
+      "source_type": "MARKET_SYNTHESIS"
+    }
+  ],
+  "status": "FROZEN",
+  "surprise_scenarios": [
+    {
+      "condition": "CPI/PPI > APPROVED_CONSENSUS once verified",
+      "name": "HOT_INFLATION",
+      "transmission": "US2Y/DXY up if accepted → BTC risk-off, require BTC acceptance"
+    },
+    {
+      "condition": "CPI/PPI < APPROVED_CONSENSUS once verified",
+      "name": "COOL_INFLATION",
+      "transmission": "yields/DXY down if accepted → possible BTC recovery above 83650"
+    },
+    {
+      "condition": "hot CPI yet BTC higher after 1H/4H with spot/derivatives flow",
+      "name": "NEGATIVE_CATALYST_ABSORBED",
+      "transmission": "do not label bearish until reaction confirmed"
+    }
+  ],
+  "valid_from": "2026-10-12T00:00:00+07:00",
+  "valid_until": "2026-10-19T00:00:00+07:00",
+  "week_id": "2026-10-12/2026-10-18",
+  "weekly_regime": [
+    "INFLATION_EVENT_RISK",
+    "RATES_RESTRICTIVE",
+    "BTC_WEEKLY_PULLBACK_DAILY_RECOVERY_TEST"
+  ]
+}

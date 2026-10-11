@@ -248,6 +248,13 @@ def build_current_macro_context(
     valid_from = _parse_dt(base.get("valid_from"))
     valid_until = _parse_dt(base.get("valid_until"))
     degraded: list[str] = []
+    # The M1 contract is valid even if calendar or consensus coverage is
+    # incomplete. Explicitly degrade data quality instead of green AVAILABLE.
+    coverage = base.get("completeness") or {}
+    if coverage.get("calendar") != "CALENDAR_VERIFIED":
+        degraded.append("MACRO_CALENDAR_PARTIAL")
+    if coverage.get("consensus") in {"UNVERIFIED_PENDING", "UNAVAILABLE"}:
+        degraded.append("MACRO_CONSENSUS_UNVERIFIED")
     if generated is None or generated > point:
         return _unavailable(point, "ACTIVE_BASELINE_FUTURE_OR_INVALID")
     if valid_from is not None and point < valid_from:
@@ -596,7 +603,16 @@ def build_current_macro_context_from_state_root(
             if baseline:
                 break
 
+    # Rollover must not accidentally inherit M7 revision from previous week.
+    # The historical pointer is immutable audit evidence; ignore it for W42.
+    active_week_id = baseline.get("week_id") if baseline else None
+    active_baseline_id = baseline.get("baseline_id") if baseline else None
     revision_pointer = _read_json(root / "macro_revision_active.json")
+    if revision_pointer and (
+        revision_pointer.get("week_id") != active_week_id
+        or revision_pointer.get("baseline_id") != active_baseline_id
+    ):
+        revision_pointer = None
     revision = revision_pointer
     if revision_pointer and revision_pointer.get("schema") == REVISION_POINTER_MODEL:
         revision = None
@@ -627,8 +643,16 @@ def build_current_macro_context_from_state_root(
             )
         except Exception as exc:
             return _unavailable(point, f"ACTIVE_CALENDAR_OVERLAY_INVALID:{type(exc).__name__}")
-    events = _collect_state_rows(root, "events")
-    reactions = _collect_state_rows(root, "reaction_snapshots")
+    # Event and reaction evidence is scoped to the active frozen baseline.
+    # Prevent last week's Michigan actual from becoming first event of W42.
+    events = [
+        x for x in _collect_state_rows(root, "events")
+        if x.get("baseline_id") == active_baseline_id
+    ]
+    reactions = [
+        x for x in _collect_state_rows(root, "reaction_snapshots")
+        if x.get("baseline_id") == active_baseline_id
+    ]
     return build_current_macro_context(
         baseline=baseline,
         as_of=point,
