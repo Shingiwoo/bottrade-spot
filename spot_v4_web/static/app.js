@@ -1187,15 +1187,31 @@ function applyPrimarySonarBadge(el,evidence){
  el.title=evidence.classification.proof+" · "+evidence.classification.source+
    (evidence.inspectedOnly?" · histori lebih lama belum seluruhnya diperiksa":"");
 }
+// The Priority-4 card must never remain in an endless "Memeriksa…" state.
+// If a bounded history scan stalls, fail closed at UI level; still accept
+// late verified evidence only for the same symbol and connected card.
+const PRIMARY_SONAR_BADGE_WAIT_MS = 16000;
 function attachPrimarySonarBadge(symbol,el){
  if(!el)return;
+ let settled=false;
+ const isCurrent=()=>el.isConnected&&el.dataset.sonarStepSymbol===symbol;
+ const unavailable=reason=>{
+  if(!isCurrent())return;
+  el.dataset.step="unknown";
+  el.textContent="STEP DATA_UNAVAILABLE · RECHECK";
+  el.title=reason+" · klik OPEN untuk melihat riwayat atau perbarui data";
+ };
+ const timer=setTimeout(()=>{
+  if(!settled)unavailable("Bukti Sonar belum selesai dalam 16 detik");
+ },PRIMARY_SONAR_BADGE_WAIT_MS);
  primarySonarEvidence(symbol).then(evidence=>{
-  if(el.isConnected&&el.dataset.sonarStepSymbol===symbol)applyPrimarySonarBadge(el,evidence);
+  settled=true;
+  clearTimeout(timer);
+  if(isCurrent())applyPrimarySonarBadge(el,evidence);
  }).catch(()=>{
-  if(el.isConnected&&el.dataset.sonarStepSymbol===symbol){
-   el.dataset.step="unknown";el.textContent="STEP BELUM TERVERIFIKASI";
-   el.title="Jurnal tidak dapat diverifikasi";
-  }
+  settled=true;
+  clearTimeout(timer);
+  unavailable("Jurnal Sonar belum dapat diverifikasi");
  });
 }
 function renderPrimarySonarDialog(evidence){

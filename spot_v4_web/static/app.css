@@ -4324,3 +4324,14 @@ footer {
   .primary-sonar-event-copy strong {font-size:10px;}
   .primary-sonar-event-copy small {font-size:9px;}
 }
+
+
+/* P4/P8 M1 UI polish: one scroll region in Sonar dialog only.
+   Native <dialog> scrollbar is suppressed; header/footer remain fixed. */
+.primary-sonar-dialog {overflow:hidden;overscroll-behavior:contain;}
+.primary-sonar-shell {min-height:0;overflow:hidden;}
+.primary-sonar-head,.primary-sonar-actions {flex:0 0 auto;}
+.primary-sonar-body {
+ flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
+ overscroll-behavior:contain;scrollbar-gutter:stable;
+}

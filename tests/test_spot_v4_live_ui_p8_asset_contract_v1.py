@@ -6,7 +6,7 @@ expectations still run independently.
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "spot-p4p8-historical-timeline-s6-20261011"
+VERSION = "spot-p4p8-m1-sonar-scroll-loader-20261011"
 
 
 def test_root_and_workspace_share_current_global_css_version():

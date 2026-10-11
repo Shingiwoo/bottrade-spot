@@ -58,7 +58,7 @@ def test_ui1_macro_states_are_humanized_for_operator_surface():
 
 def test_ui1_asset_cache_bust_present():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
-    assert '/static/app.js?v=spot-p4p8-historical-timeline-s6-20261011' in html
+    assert '/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011' in html
     assert '/static/app.js?v=macro5a1' not in html
 
 

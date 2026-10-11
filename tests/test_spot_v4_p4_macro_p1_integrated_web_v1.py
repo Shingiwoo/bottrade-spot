@@ -23,5 +23,5 @@ def test_macro_p1_event_reaction_safety_and_p4_preserved():
     assert 'function openPrimarySonarSummary(row)' in JS
     assert 'id="primarySonarDialog"' in HTML
     assert 'id="candidateHistoryModal"' in CAND
-    assert 'spot-p4p8-historical-timeline-s6-20261011' in HTML
-    assert 'spot-p4p8-historical-timeline-s6-20261011' in CAND
+    assert 'spot-p4p8-m1-sonar-scroll-loader-20261011' in HTML
+    assert 'spot-p4p8-m1-sonar-scroll-loader-20261011' in CAND

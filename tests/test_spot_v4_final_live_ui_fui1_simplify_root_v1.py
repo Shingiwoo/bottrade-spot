@@ -98,5 +98,5 @@ def test_fui1_does_not_change_backend_or_trading_authority():
 
 def test_fui1_assets_are_versioned_after_root_contract_change():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-p4p8-historical-timeline-s6-20261011" in html
-    assert "/static/app.css?v=spot-p4p8-historical-timeline-s6-20261011" in html
+    assert "/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
+    assert "/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html

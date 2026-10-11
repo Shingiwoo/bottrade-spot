@@ -52,7 +52,7 @@ def test_only_existing_ui_and_four_candidate_cards():
     assert 'id="candidateHistoryMoreBtn"' in WORKSPACE
     assert 'id="reviewCandidateManualBtn"' in WORKSPACE
     assert "candidate-history-sequence" in CSS
-    version="spot-p4p8-historical-timeline-s6-20261011"
+    version="spot-p4p8-m1-sonar-scroll-loader-20261011"
     assert f'/static/app.js?v={version}' in HOME
     assert f'/static/app.css?v={version}' in HOME
     assert '/static/candidate-workspace.js?v=spot-p4p8-current-manual-review-m1-20261011' in WORKSPACE

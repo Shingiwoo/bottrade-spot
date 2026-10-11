@@ -37,7 +37,7 @@ def test_unrelated_ui_untouched_and_asset_versions():
     for token in ("primary4Grid","focusedPositionRows","liveAlertPager","decisionBoardRows"):
         assert f'id="{token}"' in H
     assert 'overflow-x:auto' in C and '.decision-col-evidence' in C
-    version="spot-p4p8-historical-timeline-s6-20261011"
+    version="spot-p4p8-m1-sonar-scroll-loader-20261011"
     assert f'/static/app.js?v={version}' in H
     assert f'/static/app.css?v={version}' in H
     assert f'/static/app.css?v={version}' in W

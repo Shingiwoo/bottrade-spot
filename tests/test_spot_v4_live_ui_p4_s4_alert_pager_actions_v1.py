@@ -37,7 +37,7 @@ def test_focused_table_cell_geometry_and_non_mutating_dialog_open():
     assert ".ops-trio .focused-action-icons .btn:focus-visible" in C
 
 def test_shared_global_css_cache_key():
-    v="spot-p4p8-historical-timeline-s6-20261011"
+    v="spot-p4p8-m1-sonar-scroll-loader-20261011"
     assert "/static/app.css?v="+v in H
     assert "/static/app.css?v="+v in W
     assert "/static/app.js?v="+v in H

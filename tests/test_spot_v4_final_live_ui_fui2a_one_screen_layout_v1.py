@@ -98,5 +98,5 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-p4p8-historical-timeline-s6-20261011" in html
-    assert "/static/app.css?v=spot-p4p8-historical-timeline-s6-20261011" in html
+    assert "/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
+    assert "/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
