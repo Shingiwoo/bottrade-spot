@@ -546,3 +546,59 @@ PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION=PENDING_NATURAL_EVIDENCE
 - Git compare at 2026-10-11: main `ba7600868bfe664a7d9b826498dc2cfb6eaa58e2`; PR branch diverged from main by 52 commits ahead and **328 commits behind** the long-running PR base. The 328 main-side commits touched 198 reported files; their file paths did **not overlap** any of the current PR's 13 changed files in this GitHub comparison (intersection 0).
 - Nonoverlapping paths reduce direct textual conflict risk but **DO NOT imply deployment compatibility, green CI, or readiness to merge**. Existing PR remains open/mergeable; there was no rebase, merge, force push or attempt to bypass branch protection.
 - Main may advance further; always rerun latest main comparison, import/unit/integration/CI tests and coordinate Chat B before merge/cutover. The above main SHA is a time-specific checkpoint, not a guarantee for future main.
+---
+
+## Chat C Session 9 — Natural multi-source MEDIUM conversion evidence + as-of matrix denial trace (2026-10-11)
+
+### Scope and exact read-only VPS snapshot
+
+- Continued source branch PR #1069 from prior HEAD `7faca3b0c5786800b626a79fd8586b1816de93c3`. Did not reimplement SWING prospective cohort or redeploy C1/C2. VPS read-only via SentinelX; Git source only.
+- Read matched current snapshot set in `research/spot_v4_{unified_opportunity_v1,unified_generation_requalification_v1,final_entry_policy_v1,final_qualification_inputs_v1,unified_final_qualification_v1,lane_parent_thesis_lifecycle_v1,final_target_exit_plan_v1}/latest.json`, each exact OID/GID/MC. Opportunity as-of `2026-10-11T03:50:13.990096Z`; Phase5 as-of `03:50:38.230033Z`; evidence `03:50:38.750346Z`; Phase6 `03:50:45.399365Z`. No retrospective candle/outcome fetch.
+- **73** active opportunities; **3** Phase5 ENTRYABLE: BANK, HUMA, LA. Only **2** exact Phase6 Evidence `IDENTITY_EVIDENCE_VERIFIED` and both FAST. One Phase5 ENTRYABLE (LA) had `WAIT_STRATEGY_PROFILE`. **0** MEDIUM/SWING reviewable evidence, **0** S5 MEDIUM/SWING parent contexts, **0** Phase6 qualified, **0** S7 lane-native plans and **0** final canonical READY in this read-only sample.
+- Two active exact mixed `FAST_STRENGTH+PURE_BS` opportunities were **HUMAUSDT** (`UO-c997de814bfcd6ae3568`) and **WALUSDT** (`UO-4d666ed2773f238d220c`). HUMA Phase5 ENTRYABLE with FAST_BREAKOUT, Phase6 `WAIT_15M_STRUCTURE_RESET` (15M LH/LL, bearish structure event); WAL Phase5 `WAIT_REQUALIFICATION`, Phase6 WAIT_ENTRY_POLICY. This validates the current negative case, not a natural positive MEDIUM.
+- BANKUSDT (FAST_STRENGTH+FRESH_ROTATION) was Phase5 ENTRYABLE, FAST_PULLBACK, Phase6 `WAIT_5M_RECLAIM_OR_HL`. LAUSDT was FAST_STRENGTH-only and Phase5 ENTRYABLE but had no reviewable matrix owner, Phase6 `WAIT_LANE_EVIDENCE`.
+
+### Independent as-of Strategy Matrix recompute, no threshold relaxation
+
+Existing runtime `strategy_matrix_shadow.evaluate_matrix` was executed **only against the already frozen `facts_snapshot`** stored in those three exact evidence contexts, with no new market fetch or current candle input.
+
+| Symbol | T0 full-matrix matches | MEDIUM negative evidence | Existing result |
+|---|---|---|---|
+| HUMAUSDT | FAST_BREAKOUT only | MEDIUM_PULLBACK: EMA15 hold <4, relative strength 4H vs BTC <+2pp; MEDIUM_BREAKOUT also misses 4H proximity/RS | FAST, WAIT_15M_STRUCTURE_RESET |
+| BANKUSDT | FAST_PULLBACK only | MEDIUM_PULLBACK: relative strength 4H vs BTC <+2pp; MEDIUM_BREAKOUT/TREND <+3pp | FAST, WAIT_5M_RECLAIM_OR_HL |
+| LAUSDT | no true cell | MEDIUM_PULLBACK: EMA15 hold <4 and distance-from-EMA13 5M outside range | no lane, WAIT_LANE_EVIDENCE |
+
+- Existing research room-to-4H-high evidence for HUMA/BANK/LA was respectively **2.47% / 0.68% / 0.99%**, below user 4% target. These are **research-side room values**, NOT proof of an additional canonical hard denial; current primary WAIT reasons were already recorded above. No attempt to change room or READY.
+- Observed `market_context_compatible=false` in these research envelopes is not itself the authoritative Phase6 WAIT reason; Phase6 owns canonical context gates and existing source policy, and no false-positive entry is inferred.
+- Verdict: **NATURAL_MEDIUM_MATCH_DENOMINATOR_0** for this snapshot. Earlier C1/C2 source fixes are still un-deployed and therefore cannot be credited with real production conversion. Insufficient source evidence to label STRK/HUMA/BANK natural MEDIUM success.
+
+### Owner change: frozen conversion provenance without admission changes
+
+- Modified existing `screener_v33/spot_v4/final_qualification_evidence_v1.py`, no new runner/scheduler. During the SAME `evaluate_matrix(facts)` invocation, the source now captures `lane_conversion_diagnostics`: all matched matrix cells **before** ingress filter, matched cells after ingress, cells suppressed by FAST-only provenance, causal research REVIEWABLE-cell no-match **rule reason strings** (maximum six per cell), explicitly under-specified reversal matches, same `evidence_as_of`, and all authority/mutation flags false.
+- This is strictly diagnostic; **does not modify** `_reviewable_owner`, CELL_PRIORITY, lane compatibility, profile assignment, WAIT, risk, anti-chase, Phase6 qualification, Phase7 plan or Phase8 READY. The diagnostics are frozen with first verified OID/GID identity and included in the **existing** Evidence transition journal, which already records exact market context, entry policy and closed 5M/15M cutoff timestamps.
+- 3 reversal cells remain non-reviewable/fail closed; no new strategy or policy promotion. Diagnostic selection uses no future event or realized outcomes. No new exchange/Binance API request.
+
+### Test results and provenance
+
+- 5 added positive/negative tests appended to existing STRK ingress test file: as-of 4H RS/EMA denial, mixed-source FAST priority, FAST-only suppression with before/after view, non-reviewable reversal exclusion, immutable first-generation diagnostics, injected post-decision profit/outcome ignored, first transition event and no duplicate journal.
+- Existing + new STRK diagnostic tests **18/18 PASS** (exact branch module compiled in-memory on SentinelX; closed-bar fixtures). Prior C1 Phase6/S5/S6/S4 regression **73/73 PASS** rerun this session. Additional pre-existing C2 **67/67 PASS** was confirmed in preceding session, not rerun in this session. Full CI/pytest and natural end-to-end deploy NOT claimed.
+- Current VPS runtime source is unchanged, so the new diagnostic field is *not* present in production journals until Chat B controls a compatible source cutover. No deployment, scheduler, service restart, Telegram/BE order or PAPER/READY mutation.
+
+```text
+SESSION9_NATURAL_PHASE5_ENTRYABLE=3
+SESSION9_NATURAL_REVIEWABLE_FAST=2
+SESSION9_NATURAL_REVIEWABLE_MEDIUM=0
+SESSION9_NATURAL_REVIEWABLE_SWING=0
+SESSION9_PHASE6_QUALIFIED=0
+SESSION9_S5_MEDIUM_SWING_ACTIVE=0
+SESSION9_NATURAL_READY=0
+SESSION9_SOURCE_DIAGNOSTIC=ADDED_FROZEN_PER_GENERATION
+SESSION9_STRK_DIAGNOSTIC_TESTS=18/18_PASS
+SESSION9_PRIOR_C1_BASELINE_RERUN=73/73_PASS
+FULL_CI=NOT_RUN
+RUNTIME_DEPLOY=NO
+CANONICAL_READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION=NOT_PROVEN_NATURAL
+```
+
+**Next checkpoint:** Coordinate with Chat B runtime owner before any controlled source-parity cutover. Once compatible, use the existing Evidence event journal to capture naturally occurring true MEDIUM/SWING matrix match, exact 1H/4H/D1 structural compatibility, frozen OID/GID/MC binding and parent persistence through Phase6 WAIT->qualified and S7 plan. Require independent no-lookahead and safety evidence; do not broaden thresholds to manufacture MEDIUM. Keep SWING 1H-primary policy research-only until independently matured holdout. Do not add a new observer or scheduler.
