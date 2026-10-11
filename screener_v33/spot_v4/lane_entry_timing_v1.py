@@ -735,6 +735,9 @@ def build_swing_holdout_preregistrations(
         gate = q.get("execution_readiness_gate") or {}
         if gate.get("causal_boundary_verified") is not True or gate.get("gate_pass") is not False:
             continue
+        # Distinguish a genuine 15M denial from an unrelated 5M execution WAIT.
+        if not str(gate.get("state") or "").startswith("WAIT_15M_"):
+            continue
         acceptance = _acceptance_15m(gate, side)
         if acceptance["accepted"] is True or acceptance["hard_reset"] is True:
             continue
@@ -809,7 +812,9 @@ def build_swing_holdout_preregistrations(
             "counterfactual": "SWING_1H_PRIMARY_15M_OPTIONAL_RESEARCH_ONLY",
         }
         raw = json.dumps(frozen, sort_keys=True, separators=(",", ":"), allow_nan=False)
-        key = "|".join((oid, gid, mc, side))
+        # One immutable enrollment per generation/side, even if MC refreshes.
+        # The first market_context_id is frozen as part of the actual evidence.
+        key = "|".join((oid, gid, side))
         bucket = int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) % 5
         registrations.append({
             "registration_id": "SH-" + hashlib.sha256(key.encode()).hexdigest()[:20],
