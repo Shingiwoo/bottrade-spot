@@ -7,7 +7,8 @@ from datetime import UTC, datetime, timedelta
 
 from screener_v33.spot_v4.unified_opportunity_v1 import build_registry, classify_changes
 from screener_v33.spot_v4.unified_generation_requalification_v1 import (
-    _generation_id, _request_binding_failure,
+    _generation_id, _request_binding_failure, build_generation_registry,
+    GENERATION_REQUEST_MODEL,
 )
 
 
@@ -142,3 +143,95 @@ def test_c2_fast_episode_must_not_requalify_stale_request():
     assert current["ready_mutation"] is False
     assert current["paper_mutation"] is False
     assert current["live_order_change"] is False
+
+
+
+def _phase4_asof(opportunity, *, at, prior=None, request_episode=None):
+    oid = opportunity["opportunities"][0]["opportunity_id"]
+    row = {
+        "opportunity_id": oid, "market_context_id": "MC-STRK-C2",
+        "symbol": "STRKUSDT", "side": "LONG",
+        "source_class": opportunity["opportunities"][0]["source_class"],
+        "sources": opportunity["opportunities"][0]["sources"],
+        "market_data_as_of": at.isoformat(), "entry_reference_observed": 105.0,
+        "geometry_complete": True,
+        "research_disposition": "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE",
+        "generation_invalidation": {"scope":"GENERATION", "anchor":{"price":100.0,"timeframe":"5m"}},
+        "thesis_invalidation": {"scope":"THESIS", "anchor":{"price":95.0,"timeframe":"15m"}},
+        "support_resistance_geometry": {"available":True},
+        "structure": {"5m":{"latest_points":[]},"15m":{"latest_points":[]}},
+    }
+    upstream = {
+        "model": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
+        "market_data_as_of": at.isoformat(), "evaluated_at": at.isoformat(),
+        "contexts": [row],
+    }
+    request = None
+    if request_episode:
+        payload = {
+            "request_id": "SGR-" + request_episode,
+            "symbol": "STRKUSDT", "opportunity_id": oid,
+            "fast_strength_episode_id": request_episode,
+            "sonar_decision_id": "SD-" + request_episode,
+            "sonar_action": "BREAKOUT_CONFIRMATION",
+        }
+        request = {
+            "model": GENERATION_REQUEST_MODEL,
+            "evaluated_at": at.isoformat(),
+            "rows": [{
+                "state": "GENERATION_REQUEST_READY", "request_ready": True,
+                **payload, "generation_request": dict(payload),
+            }],
+        }
+    return build_generation_registry(
+        invalidation_state=upstream,
+        opportunity_state=opportunity,
+        prior_state=prior,
+        generation_request_state=request,
+        evaluated_at=at + timedelta(seconds=5),
+    )
+
+
+def test_c2_stable_pure_parent_survives_fast_refresh_without_forced_generation_rearm():
+    first = _cycle()
+    phase4 = _phase4_asof(first, at=T0)
+    prior_gen = phase4["contexts"][0]["generation"]
+    assert phase4["contexts"][0]["generation_alive"] is True
+    second = _cycle(prior=first, at=T0+timedelta(minutes=2), fast_episode="FE-2")
+    continued = _phase4_asof(second, prior=phase4, at=T0+timedelta(minutes=2))
+    row=continued["contexts"][0]
+    assert row["opportunity_id"] == first["opportunities"][0]["opportunity_id"]
+    assert row["generation"]["generation_id"] == prior_gen["generation_id"]
+    assert row["generation_seq"] == 1
+    assert row["thesis_alive"] is True
+    assert row["ready_mutation"] is False
+
+
+def test_c2_current_fast_episode_request_opens_fresh_generation_on_same_opportunity():
+    first = _cycle()
+    previous = _phase4_asof(first, at=T0)
+    oid=first["opportunities"][0]["opportunity_id"]
+    second = _cycle(prior=first, at=T0+timedelta(minutes=2), fast_episode="FE-2")
+    refreshed = _phase4_asof(second, prior=previous, at=T0+timedelta(minutes=2), request_episode="FE-2")
+    row=refreshed["contexts"][0]
+    assert row["opportunity_id"] == oid
+    assert row["generation_seq"] == 2
+    assert row["generation"]["parent_generation_id"] == previous["contexts"][0]["generation"]["generation_id"]
+    assert row["generation"]["generation_id"] != previous["contexts"][0]["generation"]["generation_id"]
+    assert row["generation"]["fast_strength_episode_id"] == "FE-2"
+    assert row["sonar_generation_request"]["consumption_state"] == "GENERATION_REQUEST_CONSUMED"
+    assert refreshed["ready_mutation"] is False
+
+
+def test_c2_prior_fast_episode_request_cannot_rearm_preserved_pure_opportunity():
+    first = _cycle()
+    previous = _phase4_asof(first, at=T0)
+    second = _cycle(prior=first, at=T0+timedelta(minutes=2), fast_episode="FE-2")
+    stale = _phase4_asof(second, prior=previous, at=T0+timedelta(minutes=2), request_episode="FE-1")
+    row=stale["contexts"][0]
+    assert row["opportunity_id"] == first["opportunities"][0]["opportunity_id"]
+    assert row["generation_seq"] == 1
+    assert row["generation"]["generation_id"] == previous["contexts"][0]["generation"]["generation_id"]
+    assert row["sonar_generation_request"]["consumption_state"] == "WAIT_CURRENT_OPPORTUNITY_BINDING"
+    assert row["sonar_generation_request"]["reason"] == "SONAR_REQUEST_CURRENT_OPPORTUNITY_EPISODE_MISMATCH"
+    assert stale["paper_mutation"] is False
