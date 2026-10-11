@@ -728,7 +728,9 @@ def build_swing_holdout_preregistrations(
             continue
         if not isinstance(q.get("execution_invalidation"), Mapping):
             continue
-        if str((q.get("execution_invalidation_selection") or {}).get("support_safe_status") or "").startswith("UNSAFE_"):
+        if str((q.get("execution_invalidation_selection") or {}).get("support_safe_status") or "") not in {
+            "SAFE_OUTSIDE_BUFFERED_ZONE", "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY",
+        }:
             continue
         if (q.get("anti_chase") or {}).get("state") != "CLEAR":
             continue
