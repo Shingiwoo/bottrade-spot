@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C L2.3 Symmetrical Triangle/Pennant, 14/14 source labels (NO DEPLOY)
+
+- Added bilateral symmetrical_consolidation_pattern() to the existing SMC/Native HTF structure owner: six right-confirmed convergent pivots; pennant additionally requires independently confirmed prior pole, compact correction and bounded retracement.
+- FORMING direction remains UNRESOLVED, independent of the pole. Only a CLOSED candle after pivot maturity assigns observational BULLISH or BEARISH; fake wicks, incomplete pivots and future outcome columns never authorize BUY/SHORT. Opposite-boundary failure and expired apex are explicit.
+- Native HTF 1H/4H/1D pattern_evidence now exposes all 14 pre-approved pattern labels (SOURCE ONLY); 49 new L2.3 tests cover two-sided breakout, negative shape controls, causal prefix equality and no READY/PAPER/BE/LIVE mutation.
+- Updated canonical approved roadmap section 15 in place. L1+L2 geometry complete SOURCE ONLY; L3 eight stages, L4 lanes, natural LUMIA T0 holdout/replay, latest-main S8 compatibility, full regression and release gates remain pending. No deployment.
+
 ## 2026-10-11 — Chat C L2.2 Cup & Handle / Bearish Pennant (SOURCE ONLY, NO DEPLOY)
 
 - Added Cup & Handle right-confirmed four-pivot geometry with rim tolerance, rounded multibar bottom gate rejecting sharp V, handle retracement and closed-rim acceptance into existing SMC owner.

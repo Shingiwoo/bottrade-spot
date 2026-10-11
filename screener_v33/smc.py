@@ -2172,3 +2172,280 @@ def bearish_pennant_pattern(
         },
         "status_reason": reason,
     }
+
+
+def symmetrical_consolidation_pattern(
+    frame: pd.DataFrame,
+    *,
+    timeframe: str,
+    pattern_label: str,
+    as_of: Any,
+    left: int = 2,
+    right: int = 2,
+    min_contraction_fraction: float = 0.25,
+    min_initial_width_pct: float = 3.0,
+    min_slope_balance_ratio: float = 0.45,
+    max_slope_balance_ratio: float = 2.2,
+    max_middle_residual_pct: float = 2.0,
+    min_pole_pct: float = 8.0,
+    max_pole_retracement_fraction: float = 0.65,
+    max_pennant_bars: int = 26,
+    max_triangle_bars: int = 85,
+) -> dict[str, Any]:
+    """Causal BILATERAL triangle/pennant. Shape NEVER preselects BUY or SELL.
+
+    Both shapes require three confirmed declining highs and three confirmed
+    rising lows. Pennants additionally require an independently confirmed
+    preceding pole and a compact consolidation, not just an old triangle
+    relabeled as a directional continuation. Both breakout directions require
+    an accepted *closed* candle after the last pivot confirmation.
+    """
+    if pattern_label not in {"SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT"}:
+        raise ValueError("UNSUPPORTED_SYMMETRICAL_PATTERN_LABEL")
+    if not isinstance(timeframe, str) or not timeframe.strip():
+        raise ValueError("TIMEFRAME_REQUIRED")
+    pennant = pattern_label == "SYMMETRICAL_PENNANT"
+    base: dict[str, Any] = {
+        "pattern_label": pattern_label,
+        "timeframe": timeframe,
+        "direction": "UNRESOLVED",
+        "breakout_direction": None,
+        "pattern_status": "UNAVAILABLE",
+        "pivot_anchors": [],
+        "pole": None,
+        "trendlines": None,
+        "neckline": None,
+        "invalidation": None,
+        "source_close_time": None,
+        "pivot_confirmation_time": None,
+        "confirmation_close_time": None,
+        "failure_close_time": None,
+        "status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS",
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "live_order_change": False,
+    }
+    try:
+        cutoff = pd.Timestamp(as_of)
+        if pd.isna(cutoff):
+            return base | {"status_reason": "INVALID_AS_OF"}
+        cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    except (TypeError, ValueError, OverflowError):
+        return base | {"status_reason": "INVALID_AS_OF"}
+    if (
+        frame is None or frame.empty or "close_time" not in frame.columns
+        or not REQUIRED_COLUMNS.issubset(frame.columns)
+        or left < 1 or right < 1
+        or not (0 < min_contraction_fraction < 1)
+        or min_initial_width_pct <= 0
+        or min_slope_balance_ratio <= 0
+        or max_slope_balance_ratio < min_slope_balance_ratio
+        or max_middle_residual_pct < 0
+        or min_pole_pct <= 0
+        or not (0 < max_pole_retracement_fraction < 1)
+        or max_pennant_bars < 10
+        or max_triangle_bars < 10
+    ):
+        return base | {"status_reason": "INVALID_INPUT_OR_GEOMETRY_PARAMETERS"}
+    times = pd.to_datetime(frame["close_time"], errors="coerce", utc=True)
+    if times.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+        return base | {"status_reason": "INVALID_CLOSED_BAR_CHRONOLOGY"}
+    mask = times <= cutoff
+    closed = frame.loc[mask].copy().reset_index(drop=True)
+    if len(closed) < max(12 if not pennant else 16, left + right + (8 if pennant else 6)):
+        return base
+    closed["close_time"] = times.loc[mask].reset_index(drop=True)
+    for column in REQUIRED_COLUMNS:
+        closed[column] = pd.to_numeric(closed[column], errors="coerce")
+    ohlc = closed[list(REQUIRED_COLUMNS)].to_numpy(dtype=float)
+    if (
+        not np.isfinite(ohlc).all()
+        or (closed["high"] < closed[["open", "low", "close"]].max(axis=1)).any()
+        or (closed["low"] > closed[["open", "high", "close"]].min(axis=1)).any()
+        or (closed["low"] <= 0).any()
+    ):
+        return base | {"status_reason": "INVALID_CLOSED_OHLC"}
+    base = base | {
+        "source_close_time": _iso(closed["close_time"].iloc[-1]),
+        "causal_boundary_verified": True,
+        "status_reason": "NO_CONFIRMED_SYMMETRICAL_GEOMETRY",
+    }
+    points = alternating_swing_chain(closed, left=left, right=right).get("points") or []
+    required = 8 if pennant else 6
+    chosen = None
+    geometry = None
+    for offset in range(len(points) - required, -1, -1):
+        segment = points[offset: offset + required]
+        if (
+            len(segment) != required
+            or any(not p.get("confirmed_at") or p["confirmed_index"] >= len(closed)
+                   for p in segment)
+            or any(a["index"] >= b["index"] for a, b in zip(segment, segment[1:]))
+        ):
+            continue
+        triangle = segment[-6:]
+        kinds = [p["kind"] for p in triangle]
+        if kinds not in (
+            ["HIGH", "LOW", "HIGH", "LOW", "HIGH", "LOW"],
+            ["LOW", "HIGH", "LOW", "HIGH", "LOW", "HIGH"],
+        ):
+            continue
+        high_points = [p for p in triangle if p["kind"] == "HIGH"]
+        low_points = [p for p in triangle if p["kind"] == "LOW"]
+        highs = [float(p["price"]) for p in high_points]
+        lows = [float(p["price"]) for p in low_points]
+        if not (
+            highs[0] > highs[1] > highs[2]
+            and lows[0] < lows[1] < lows[2]
+        ):
+            continue
+        bar_span = triangle[-1]["index"] - triangle[0]["index"]
+        if not 10 <= bar_span <= (max_pennant_bars if pennant else max_triangle_bars):
+            continue
+        h0, _, h2 = high_points
+        l0, _, l2 = low_points
+        upper_slope = (highs[2] - highs[0]) / (h2["index"] - h0["index"])
+        lower_slope = (lows[2] - lows[0]) / (l2["index"] - l0["index"])
+        if not upper_slope < 0 < lower_slope:
+            continue
+        slope_balance = abs(upper_slope) / lower_slope
+        if not min_slope_balance_ratio <= slope_balance <= max_slope_balance_ratio:
+            continue
+        upper_at = lambda i: highs[0] + upper_slope * (i - h0["index"])
+        lower_at = lambda i: lows[0] + lower_slope * (i - l0["index"])
+        high_middle_residual = abs(highs[1] - upper_at(high_points[1]["index"])) / highs[1] * 100
+        low_middle_residual = abs(lows[1] - lower_at(low_points[1]["index"])) / lows[1] * 100
+        if max(high_middle_residual, low_middle_residual) > max_middle_residual_pct:
+            continue
+        first_idx = max(h0["index"], l0["index"])
+        last_idx = triangle[-1]["index"]
+        first_width = upper_at(first_idx) - lower_at(first_idx)
+        last_width = upper_at(last_idx) - lower_at(last_idx)
+        if (
+            first_width <= 0 or last_width <= 0
+            or first_width / lower_at(first_idx) * 100 < min_initial_width_pct
+            or (first_width - last_width) / first_width < min_contraction_fraction
+        ):
+            continue
+        apex = first_idx + first_width / (lower_slope - upper_slope)
+        if apex <= last_idx:
+            continue
+        pole_payload = None
+        if pennant:
+            pole_start, pole_end = segment[:2]
+            pole_start_price = float(pole_start["price"])
+            pole_end_price = float(pole_end["price"])
+            pole_move = abs(pole_end_price / pole_start_price - 1.0) * 100.0
+            if pole_move < min_pole_pct:
+                continue
+            amplitude = abs(pole_end_price - pole_start_price)
+            if pole_end["kind"] == "HIGH":
+                # Bullish pole: compact triangle stays below pole high and
+                # above the initial pole low, without undoing its impulse.
+                if not (pole_start["kind"] == "LOW"
+                        and max(highs) < pole_end_price
+                        and min(lows) > pole_start_price):
+                    continue
+                retracement = (pole_end_price - min(lows)) / amplitude
+                pole_direction = "BULLISH"
+            else:
+                # Bearish pole: triangle rebounds a bounded fraction.
+                if not (pole_start["kind"] == "HIGH"
+                        and min(lows) > pole_end_price
+                        and max(highs) < pole_start_price):
+                    continue
+                retracement = (max(highs) - pole_end_price) / amplitude
+                pole_direction = "BEARISH"
+            if not 0 < retracement <= max_pole_retracement_fraction:
+                continue
+            pole_payload = {
+                "start": dict(pole_start), "end": dict(pole_end),
+                "direction": pole_direction,
+                "move_pct": round(pole_move, 6),
+                "retracement_fraction": round(retracement, 6),
+            }
+        chosen = triangle
+        geometry = (
+            high_points, low_points, upper_slope, lower_slope, first_width,
+            last_width, slope_balance, apex, bar_span, pole_payload,
+            high_middle_residual, low_middle_residual,
+        )
+        break
+    if chosen is None or geometry is None:
+        return base
+    (high_points, low_points, upper_slope, lower_slope, first_width,
+     last_width, slope_balance, apex, bar_span, pole_payload,
+     high_middle_residual, low_middle_residual) = geometry
+    h0 = high_points[0]
+    l0 = low_points[0]
+    upper_at = lambda i: float(h0["price"]) + upper_slope * (i - h0["index"])
+    lower_at = lambda i: float(l0["price"]) + lower_slope * (i - l0["index"])
+    status, reason = "FORMING", "SYMMETRICAL_CHANNEL_UNBROKEN"
+    breakout_direction = None
+    confirmed_at = failed_at = None
+    first_known = max(int(p["confirmed_index"]) for p in chosen)
+    # The same confirmed geometric triangle can break EITHER direction.
+    # The prior pennant pole is context, not a direction authorization.
+    for index in range(first_known, len(closed)):
+        close = float(closed["close"].iloc[index])
+        above = close > upper_at(index)
+        below = close < lower_at(index)
+        if status == "FORMING":
+            if above or below:
+                breakout_direction = "BULLISH" if above else "BEARISH"
+                status, reason = "CONFIRMED", "SYMMETRICAL_CLOSED_BAR_BREAKOUT"
+                confirmed_at = _iso(closed["close_time"].iloc[index])
+            elif index >= apex:
+                status, reason = "FAILED", "SYMMETRICAL_APEX_EXPIRED_WITHOUT_BREAKOUT"
+                failed_at = _iso(closed["close_time"].iloc[index])
+                break
+        elif status == "CONFIRMED" and (
+            (breakout_direction == "BULLISH" and below)
+            or (breakout_direction == "BEARISH" and above)
+        ):
+            status, reason = "FAILED", "SYMMETRICAL_OPPOSITE_BOUNDARY_BREACH_CLOSE"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+    latest_idx = len(closed) - 1
+    return base | {
+        "pattern_status": status,
+        "direction": breakout_direction or "UNRESOLVED",
+        "breakout_direction": breakout_direction,
+        "pivot_anchors": [dict(p) for p in chosen],
+        "pole": pole_payload,
+        "trendlines": {
+            "upper": {
+                "anchors": [dict(p) for p in high_points],
+                "slope_per_bar": round(upper_slope, 10),
+                "projected_at_source_close": round(upper_at(latest_idx), 10),
+            },
+            "lower": {
+                "anchors": [dict(p) for p in low_points],
+                "slope_per_bar": round(lower_slope, 10),
+                "projected_at_source_close": round(lower_at(latest_idx), 10),
+            },
+        },
+        # Both breakout directions are possible, so return BOTH conditional
+        # failure boundaries; no singular directional trade invalidation.
+        "invalidation": {
+            "bullish_breakout": round(lower_at(latest_idx), 10),
+            "bearish_breakout": round(upper_at(latest_idx), 10),
+        },
+        "pivot_confirmation_time": chosen[-1]["confirmed_at"],
+        "confirmation_close_time": confirmed_at,
+        "failure_close_time": failed_at,
+        "geometry": {
+            "start_width": round(first_width, 10),
+            "last_width": round(last_width, 10),
+            "contraction_fraction": round((first_width - last_width) / first_width, 6),
+            "slope_balance_ratio": round(slope_balance, 6),
+            "middle_high_residual_pct": round(high_middle_residual, 6),
+            "middle_low_residual_pct": round(low_middle_residual, 6),
+            "apex_index": round(apex, 6),
+            "triangle_bar_count": bar_span,
+        },
+        "status_reason": reason,
+    }
