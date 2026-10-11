@@ -247,3 +247,57 @@ FULL_WRITER_GRAPH_CLOSED=FALSE
 CRON_INDIRECTION_RESOLVED=FALSE
 S8_CUTOVER_AUTHORIZED=FALSE
 PRODUCTION_DEPLOYMENT=NONE
+
+## 2026-10-11 — Third root result and final source-owner attribution
+
+Sanitized root operator result:
+- 17 cron jobs: all 17 opaque.
+- 22 absolute .py/.sh references, 0 relative references,
+  0 Spot-named script references, 22 non-Spot references.
+- 7 cron jobs without any recognized script literal.
+- 6 compound shell, 1 inline/dynamic, 10 relative/wrapped.
+- No direct affected state references; ROOT_SCRIPT_EXIT=4,
+  FULL_WRITER_GRAPH_CLOSED=false,
+  CRON_INDIRECTION_RESOLVED=false,
+  S8_CUTOVER_AUTHORIZED=false and no LIVE/deployment change.
+
+These are 22 literal references, NOT 22 confirmed writers or 22
+unique scripts. Zero Spot-named references does not prove that cron
+wrappers cannot launch Spot writers.
+
+STOP further lexical parser iterations. Existing P0.12C scanner
+source is frozen at SHA256
+3af5f7ec6473cce32c9d1a96d7e71df1c23909aa10db414bd1497ad87b40b822.
+
+Final bounded owner source step: the one-shot root-only helper
+scripts/ops/spot_v4_s8_p012c_cron_owner_attribution_readonly_v1.py
+uses the existing root-owned, SHA256-attested scanner's safe cron
+reader and literal regex. Returns only up to 60 unique triples:
+safe script basename, broad location class and file metadata.
+Credential-indicator script names are redacted; command text and
+arguments are never emitted. It does NOT open referenced scripts,
+follow symlinks, read secrets/env/protected state, execute cron jobs,
+change timers, write research data, repeat P0.12B or permit cutover.
+All input reading stays in a root-private process. Sensitive cron
+lines are skipped from source classification.
+
+If the 22 references remain non-public or the 7 no-literal jobs
+cannot be linked to a vetted source owner, declare explicit
+SOURCE_OWNER_UNRESOLVED and stop root parsing. Require only
+owner-held source provenance/attestation; never infer absence of
+writers from zero literal matches.
+
+Tests: 5 owner-metadata tests PASS; 202 selected relevant
+S7/S8/P0.12B/P0.12C/L3 tests PASS. Full suite not run.
+Source SHA256:
+3b17b09227347af27ee410593fa5282b87269c7740935d9767de6b228841d4e0.
+
+P012C_ROOT_REFERENCES=22_ABSOLUTE_NON_SPOT
+P012C_NO_SCRIPT_JOBS=7
+P012C_PARSER_ITERATION=STOPPED
+P012C_OWNER_ATTRIBUTION=OPERATOR_PENDING
+P012C_SELECTED_TESTS=202_PASS
+P012B_BACKUP_RESTORE=PASS_2715
+S8_WRITER_GRAPH_CLOSED=FALSE
+S8_CUTOVER_AUTHORIZED=FALSE
+PRODUCTION_DEPLOYMENT=NONE

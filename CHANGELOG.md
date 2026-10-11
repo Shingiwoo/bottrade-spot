@@ -1,3 +1,9 @@
+## 2026-10-11 — P0.12C root reference result: stop parser, scoped owner metadata only
+
+- Root P0.12C observed 17 opaque jobs, 22 absolute non-Spot script references and 7 no-script jobs; references are not confirmed writers or unique source files.
+- Stopped repeated lexical parser changes. Added single-use, root-only attribution helper reusing the SHA-verified original scanner. Emits sanitized source basenames and location/metadata classes; never opens external scripts or prints raw cron commands or arguments. No writer/state/timer mutation or S8 authorization.
+- 5 new safety tests and 202 selected S7/S8/L3/P0.12B regressions PASS. Source-only pending operator execution, not deployment.
+
 ## 2026-10-11 — P0.12C second operator result: 17 cron entries all opaque; same scanner bounded classification refinement
 
 - Actual second root output: 17/17 opaque, 6 compound shell, 1 inline/dynamic, 10 relative/wrapped; 0 public app script literal, 0 direct affected-domain references. Never interpret this as writer ownership closure or exoneration.
