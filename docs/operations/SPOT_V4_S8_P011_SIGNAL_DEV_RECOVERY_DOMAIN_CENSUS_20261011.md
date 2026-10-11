@@ -50,3 +50,12 @@ Evidence on VPS: `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p011_sig
 5. A separate root-approved reversible `.tmp` quarantine requires full provenance/backup/restore and cannot occur as part of this census. Never delete orphan Sonar temps or change active state.
 
 **Decision: P011_DECLARED_SIGNAL_DEV_SUBTREE_METADATA=PASS; FULL_RECOVERY_ROOT_COVERAGE=INCOMPLETE; WRITER_FREEZE=NO; ATOMIC_SNAPSHOT=NO; REAL_RESTORE=NO; QUARANTINE=NO; S8_PAPER=NO_GO.**
+
+## Postmerge exact SHA and operator boundary — 2026-10-11
+
+- PR [#1120](https://github.com/Shingiwoo/bottrade-spot/pull/1120) MERGED at exact application commit `98fe31656305331524aad65cc5b77ba061dec4ba`, tree `98c391c3199b9d152f93039fbd065bc83e9273f8`, based on `dae01f88a1a42727be8a0be6f0fa8ed1d6ab74f0`.
+- The source-anchored metadata census and associated Signal Dev/S8 protected fixtures passed **99/99** tests before merge and **99/99** again on the exact merged SHA; no paid CI. Git diff check, genuine PR-body canonical governance and documentation sync PASS on both the PR SHA and merged SHA.
+- The live scanner's output correctly reports `critical_signal_dev_paths_accessible=true` for the specifically declared local state/Telegram files while **always** reporting `full_state_ledger_backup_allowlist_attested=false`. This is intentional. Required further root/operator work: complete all upstream/downstream owners, coordinated writer-drain, consistent protected+Signal Dev state/ledger/Telegram generation snapshot and separate protected-location restore proof. Do not treat `99 PASS` as live recovery attestation.
+- No service/timer change, root code, source deploy, order, credential, protected state or orphan `.tmp` change was performed by this phase. P0.10 operator root pair validation is recorded separately and remains a **narrow paired-file** PASS.
+
+FINAL_STATUS=P011_GIT_MERGED__EXACT_MERGE_99_TESTS_PASS__SIGNAL_DEV_METADATA_CENSUS_PASS__FULL_RECOVERY_NO__WRITER_FREEZE_NO__PRODUCTION_BACKUP_NO__REAL_RESTORE_NO__QUARANTINE_NO__S8_PAPER_NO_GO
