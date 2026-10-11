@@ -18,6 +18,7 @@ _S8_UNIFIED_CODE_ROOT = None
 if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
     from spot_v4_s8_hotpath_opt_in_v1 import (
         select as _s8_select_hotpath,
+        candidate_child_environment as _s8_candidate_child_environment,
         protected_micro_latest as _s8_protected_micro_latest,
         PathContractError as _S8MicroPathError,
     )
@@ -35,6 +36,25 @@ if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
 def _s8_unified_code_app(app_root: Path) -> Path:
     """Root for existing Unified BS children; state always stays in app_root."""
     return _S8_UNIFIED_CODE_ROOT if _S8_UNIFIED_CODE_ROOT is not None else app_root / "app"
+
+
+
+# In candidate S8 only, make all existing subprocess.run call sites share one
+# reviewed credential boundary. Do NOT monkeypatch the stdlib module globally.
+# Keeping the original .run call sites also preserves historical legacy dispatch.
+if _S8_UNIFIED_CODE_ROOT is not None:
+    _s8_original_subprocess = subprocess
+
+    class _S8CandidateSubprocess:
+        def run(self, *args: Any, **kwargs: Any) -> subprocess.CompletedProcess:
+            if "env" in kwargs:
+                raise RuntimeError("S8 child environment owner collision")
+            kwargs["env"] = _s8_candidate_child_environment(
+                _s8_unified_selection, os.environ
+            )
+            return _s8_original_subprocess.run(*args, **kwargs)
+
+    subprocess = _S8CandidateSubprocess()
 
 
 from screener_v33.spot_v4.strategy_matrix_shadow import (
