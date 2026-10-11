@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C L3 natural LUMIA T0 and Phase2 snapshot-ID audit (READ ONLY)
+
+- Real read-only VPS event forensic: 48 LUMIA Opportunity events / 42 distinct IDs, 116 Phase2 Market Context events / 116 distinct context IDs, 81 Phase3 events, 60 Generation events (one FRESH_GENERATION_OPENED); event-only provenance is insufficient to reconstruct every T0 stage.
+- Separate natural 1-minute historical OHLC-lite archive: 2,059 consecutive records in available 10–11 October window, missing quote volume/taker flow, with 06:57:27 UTC T0 last closed price 0.0879 from 06:56 candle. Later excursion is strictly hindsight outcome, not READY/profit evidence.
+- Confirms Phase2 snapshot-scoped market_context_id rotates within a preserved Opportunity ID, while Phase1 has no context ID and current Phase3/Generation require exact snapshot join. Strict L3.3/L3.4 fail-closed gates preserved; no bypass, no runtime writer.
+- Forensic source/cutoff hashes, explicit SOURCE_INSUFFICIENT verdict and approved-owner provenance join requirements are documented in docs/operations/CHAT_C_L3_LUMIA_NATURAL_T0_IDENTITY_AUDIT_20261011.md and roadmap §20. No code, deployment, signal or release change.
+
 ## 2026-10-11 — Chat C L3.4 three additional causal movement-phase facts (SOURCE ONLY, NO DEPLOY)
 
 - Added optional derive_movement_phase_facts_v1() within existing Unified Opportunity owner, reusing the existing Phase3 Invalidation + Phase2 Market Context model contracts. Emits at most one research WATCH-only EXPANSION_EXTENDED, EXPANSION_REJECTED or IGNITION_FAILED fact from exact as-of 5M/15M RSI/MACD, confirmed 15M structure and thesis support, 5M taker/rVol Kline proxy and 15M/1H forward RS.
