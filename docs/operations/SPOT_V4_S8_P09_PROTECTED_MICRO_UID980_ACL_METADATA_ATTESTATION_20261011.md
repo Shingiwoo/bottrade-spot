@@ -46,3 +46,11 @@ These metadata values were transcribed from the **user-supplied result**; the pr
 Use a separately authorized, source-pinned root-private **read-only** proof of file lstat and ACL plus the service's UID980 read/write policy (without printing protected payloads or credentials). Reconcile the existing G3 attestation receipts and SHA. Only after complete writer-owner mapping and coordinated maintenance freeze, implement a content-hash-based backup and independently rehearsed restore with separate source/target roots. Do not attempt quarantining the growing Sonar `.tmp` cohort based on this metadata result.
 
 **FINAL_STATUS=P09_PROTECTED_METADATA_ACL_CONSISTENT__FILE_CONTENT_NOT_ATTESTED__BACKUP_RESTORE_NO__WRITER_FREEZE_NO__QUARANTINE_NO__S8_CUTOVER_NO_GO.**
+
+## Postmerge QA / exact Git SHA (2026-10-11)
+
+- PR [#1112](https://github.com/Shingiwoo/bottrade-spot/pull/1112) **MERGED** at exact documentation/source commit `24e66487a554237bce36a83b4524cd6611ab7860`, Git tree `6d01e31438f8bb795e79e5278aae946233deb657`; original Git base `ac75228480df767bee293a8fe2625b53fafd3a14`.
+- Exact PR branch QA and exact merged SHA QA: **68/68 PASS** for protected hotpath, G3 Micro FAST handoff and P0.7/P0.8 metadata fixtures. Actual PR-body canonical governance PASS, documentation sync PASS and `git diff --check` PASS. PR was documentation-only (`MATERIAL_CHANGE=FALSE`), no paid GitHub Actions.
+- The metadata attestation does not alter the protected file or independently verify SHA256 of its contents. `latest.json` root stat was user-reported; ACL/directory-parent observations were performed as UID994 read-only. No root script execution or privilege/ACL mutation by assistant.
+
+FINAL_STATUS=P09_DOC_MERGED__ROOT_STAT_OPERATOR_EVIDENCE_CONSISTENT_WITH_GIT_CONTRACT__ACL_VERIFIED_READONLY__EXACT_MERGE_68_PASS__BACKUP_NO__REAL_RESTORE_NO__S8_PAPER_NO_GO
