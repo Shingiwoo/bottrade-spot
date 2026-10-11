@@ -472,3 +472,74 @@ S8_CUTOVER_AUTHORIZED=FALSE
 STAGE_RECEIPT_PRODUCTION_WRITES=NONE
 CONTROLLED_PAPER_DEPLOYMENT=NONE
 FUTURES_MUTATION=NONE
+
+## 2026-10-12 WIB — Operator P0.12C root-user crontab evidence received
+
+The operator executed exact SHA256-verified read-only
+run-root-cron-owner-boundary.sh. Script SHA256:
+e1fac58b0373c8cb1d2a5b891f4d342db9322299022ccaf67aa8424347070e30
+
+Operator-provided sanitized terminal output:
+- Hash check OK; TRADING_MUTATION=NONE.
+- ROOT_CRONTAB_ENABLED_ENTRIES=10.
+- FUTURES_OWNER_MARKER_START=0, FUTURES_OWNER_MARKER_END=0.
+- JOBS_INSIDE_FUTURES_OWNER_MARKERS=0.
+- JOBS_OUTSIDE_FUTURES_OWNER_MARKERS=10.
+- LITERAL_FUTURES_RUNTIME_REFERENCES=0.
+- DIRECT_SPOT_LITERAL_REFERENCES=0.
+- OWNER_BOUNDARY=UNRESOLVED_OR_POTENTIAL_INTERSECTION.
+- FULL_WRITER_GRAPH_CLOSED=False.
+- S8_CUTOVER_AUTHORIZED=False.
+- PRODUCTION_DEPLOYMENT=NONE, LIVE_ORDER_SENT=False.
+- FINAL=READ_ONLY_EVIDENCE_NOT_DEPLOYMENT_AUTHORIZATION.
+
+The verified first-party bottradefuture
+scripts/setup_r341_paper_cron.sh defines these exact
+Futures owner markers. The absence of the markers in the
+active ROOT USER crontab does NOT prove Futures enabled
+or disabled; it only proves none of the ten entries
+reside within those matching marker blocks.
+
+IMPORTANT: ten enabled ROOT USER entries are not the same
+population as the earlier 17 entries observed across
+root spool and system-wide cron sources. Also absent
+direct Spot path literals does not attest transitive
+writer disjointness; scripts may delegate, resolve paths
+dynamically, or run from /etc/crontab or /etc/cron.d.
+Do not repeat lexical/marker scanners, extrapolate a
+proof of full writer-graph closure, or turn off global
+cron. NEXT is an ACTUAL scheduler-owner effective
+write-target attestation for the relevant unknown
+jobs, or selective owner-authorized retirement/freeze
+with audited restoration. No credentials or raw cron
+commands were exposed.
+
+Newest main advanced to SHA
+475ec18b48fa156688e994411281fe334368bac0
+(Macro W42 offline recovery code/docs/tests only) and
+merged into the integration branch without L3 source
+conflict. Existing Spot three core PAPER timers were
+observed active. Existing strict S7 proof and latest
+P0.12B 2,755-file scoped backup/isolated restore PASS
+remain valid; neither audit was repeated.
+
+P012C_ROOT_BOUNDARY_RUN=PASS_READ_ONLY_EVIDENCE_ONLY
+P012C_ROOT_USER_CRON_ENTRIES=10
+P012C_ROOT_USER_FUTURES_MARKER=0
+P012C_ROOT_USER_DIRECT_SPOT_LITERAL=0
+P012C_OTHER_OWNER_AND_SYSTEM_CRON_WRITES=UNATTESTED
+P012C_FULL_WRITER_GRAPH_CLOSED=FALSE
+S8_CUTOVER_AUTHORIZED=FALSE
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+MAIN_PR1131_MERGE=NO
+CONTROLLED_PAPER_DEPLOYMENT=NONE
+NATURAL_PRODUCTION_CYCLE=NOT_RUN
+LIVE_ORDER_SENT=FALSE
+
+
+Post-reconciliation existing Stage/SMC/S7/S8/Macro-W42 tests:
+52/52 + 485/485 + 118/118 PASS, all three suites over
+DISJOINT test-file groups = 655/655 selected tests PASS.
+This is not a full-repository suite. The Stage/source
+code on this branch was not changed in this operator
+receipt documentation-only follow-up.
