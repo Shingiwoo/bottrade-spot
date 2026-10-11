@@ -1642,3 +1642,197 @@ def wedge_reversal_pattern(
         },
         "status_reason": reason,
     }
+
+
+def head_shoulders_reversal_pattern(
+    frame: pd.DataFrame,
+    *,
+    timeframe: str,
+    pattern_label: str,
+    as_of: Any,
+    left: int = 2,
+    right: int = 2,
+    max_shoulder_divergence_pct: float = 5.0,
+    min_head_prominence_pct: float = 2.0,
+    min_shoulder_neckline_height_pct: float = 2.0,
+    max_neckline_divergence_pct: float = 6.0,
+    max_shoulder_spacing_ratio: float = 3.0,
+    max_pattern_bars: int = 90,
+) -> dict[str, Any]:
+    """Observe confirmed H&S and inverse H&S, never authorizing entry.
+
+    Five independently right-confirmed SMC swings are required; the
+    neckline joins the two intervening confirmed swings, *not* a future
+    regression. A neckline wick cannot confirm. The structural head is
+    an invalidation boundary even if a breakout previously confirmed.
+    """
+    if pattern_label not in {"INVERSE_HEAD_AND_SHOULDERS", "HEAD_AND_SHOULDERS"}:
+        raise ValueError("UNSUPPORTED_HEAD_SHOULDERS_PATTERN_LABEL")
+    if not isinstance(timeframe, str) or not timeframe.strip():
+        raise ValueError("TIMEFRAME_REQUIRED")
+    bullish = pattern_label == "INVERSE_HEAD_AND_SHOULDERS"
+    base: dict[str, Any] = {
+        "pattern_label": pattern_label,
+        "timeframe": timeframe,
+        "direction": "BULLISH" if bullish else "BEARISH",
+        "pattern_status": "UNAVAILABLE",
+        "pivot_anchors": [],
+        "neckline": None,
+        "neckline_anchors": [],
+        "neckline_trendline": None,
+        "invalidation": None,
+        "source_close_time": None,
+        "pivot_confirmation_time": None,
+        "confirmation_close_time": None,
+        "failure_close_time": None,
+        "status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS",
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "live_order_change": False,
+    }
+    try:
+        cutoff = pd.Timestamp(as_of)
+        if pd.isna(cutoff):
+            return base | {"status_reason": "INVALID_AS_OF"}
+        cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    except (TypeError, ValueError, OverflowError):
+        return base | {"status_reason": "INVALID_AS_OF"}
+    if (
+        frame is None or frame.empty or "close_time" not in frame.columns
+        or not REQUIRED_COLUMNS.issubset(frame.columns)
+        or left < 1 or right < 1
+        or max_shoulder_divergence_pct < 0
+        or min_head_prominence_pct <= 0
+        or min_shoulder_neckline_height_pct <= 0
+        or max_neckline_divergence_pct < 0
+        or max_shoulder_spacing_ratio < 1
+        or max_pattern_bars < 8
+    ):
+        return base | {"status_reason": "INVALID_INPUT_OR_GEOMETRY_PARAMETERS"}
+    times = pd.to_datetime(frame["close_time"], errors="coerce", utc=True)
+    if times.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+        return base | {"status_reason": "INVALID_CLOSED_BAR_CHRONOLOGY"}
+    mask = times <= cutoff
+    closed = frame.loc[mask].copy().reset_index(drop=True)
+    if len(closed) < max(9, left + right + 5):
+        return base
+    closed["close_time"] = times.loc[mask].reset_index(drop=True)
+    for column in REQUIRED_COLUMNS:
+        closed[column] = pd.to_numeric(closed[column], errors="coerce")
+    prices = closed[list(REQUIRED_COLUMNS)].to_numpy(dtype=float)
+    if (
+        not np.isfinite(prices).all()
+        or (closed["high"] < closed[["open", "low", "close"]].max(axis=1)).any()
+        or (closed["low"] > closed[["open", "high", "close"]].min(axis=1)).any()
+        or (closed["low"] <= 0).any()
+    ):
+        return base | {"status_reason": "INVALID_CLOSED_OHLC"}
+    base = base | {
+        "source_close_time": _iso(closed["close_time"].iloc[-1]),
+        "causal_boundary_verified": True,
+        "status_reason": "NO_CONFIRMED_HEAD_SHOULDERS_GEOMETRY",
+    }
+    points = alternating_swing_chain(closed, left=left, right=right).get("points") or []
+    expected = (
+        ["LOW", "HIGH", "LOW", "HIGH", "LOW"]
+        if bullish else ["HIGH", "LOW", "HIGH", "LOW", "HIGH"]
+    )
+    selected = None
+    shape = None
+    for offset in range(len(points) - 5, -1, -1):
+        anchors = points[offset:offset + 5]
+        if [p.get("kind") for p in anchors] != expected:
+            continue
+        if (
+            any(not p.get("confirmed_at") or p["confirmed_index"] >= len(closed) for p in anchors)
+            or any(a["index"] >= b["index"] for a, b in zip(anchors, anchors[1:]))
+            or anchors[-1]["index"] - anchors[0]["index"] > max_pattern_bars
+        ):
+            continue
+        shoulder_l, neck_l, head, neck_r, shoulder_r = anchors
+        first, middle, last = (
+            float(shoulder_l["price"]),
+            float(head["price"]),
+            float(shoulder_r["price"]),
+        )
+        n1, n2 = float(neck_l["price"]), float(neck_r["price"])
+        divergence_pct = abs(first - last) / min(first, last) * 100.0
+        neckline_divergence = abs(n1 - n2) / min(n1, n2) * 100.0
+        if divergence_pct > max_shoulder_divergence_pct or neckline_divergence > max_neckline_divergence_pct:
+            continue
+        if bullish:
+            prominence_pct = (min(first, last) / middle - 1.0) * 100.0
+            shoulder_depth_pct = (min(n1, n2) / max(first, last) - 1.0) * 100.0
+            if not (middle < min(first, last) < min(n1, n2)):
+                continue
+        else:
+            prominence_pct = (middle / max(first, last) - 1.0) * 100.0
+            shoulder_depth_pct = (min(first, last) / max(n1, n2) - 1.0) * 100.0
+            if not (middle > max(first, last) > max(n1, n2)):
+                continue
+        if prominence_pct < min_head_prominence_pct or shoulder_depth_pct < min_shoulder_neckline_height_pct:
+            continue
+        left_span = int(head["index"]) - int(shoulder_l["index"])
+        right_span = int(shoulder_r["index"]) - int(head["index"])
+        if max(left_span, right_span) / min(left_span, right_span) > max_shoulder_spacing_ratio:
+            continue
+        slope = (n2 - n1) / (int(neck_r["index"]) - int(neck_l["index"]))
+        projected_at_last = n1 + slope * (int(shoulder_r["index"]) - int(neck_l["index"]))
+        if (bullish and last >= projected_at_last) or (not bullish and last <= projected_at_last):
+            continue
+        selected = anchors
+        shape = (slope, divergence_pct, neckline_divergence, prominence_pct,
+                 shoulder_depth_pct, left_span, right_span)
+        break
+    if selected is None or shape is None:
+        return base
+    shoulder_l, neck_l, head, neck_r, shoulder_r = selected
+    slope, shoulder_div, neck_div, prominence_pct, shoulder_depth_pct, left_span, right_span = shape
+    n1 = float(neck_l["price"])
+    neckline_at = lambda index: n1 + slope * (index - int(neck_l["index"]))
+    invalidation = float(head["price"])
+    status = "FORMING"
+    reason = "HEAD_SHOULDERS_NECKLINE_UNBROKEN"
+    confirmed_at = failed_at = None
+    visible_from = max(int(p["confirmed_index"]) for p in selected)
+    for index in range(visible_from, len(closed)):
+        price = float(closed["close"].iloc[index])
+        if (bullish and price < invalidation) or (not bullish and price > invalidation):
+            status, reason = "FAILED", "HEAD_SHOULDERS_HEAD_BREACH_CLOSE"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+        if status == "FORMING" and (
+            (bullish and price > neckline_at(index))
+            or (not bullish and price < neckline_at(index))
+        ):
+            status, reason = "CONFIRMED", "HEAD_SHOULDERS_NECKLINE_ACCEPTED_BY_CLOSED_BAR"
+            confirmed_at = _iso(closed["close_time"].iloc[index])
+    latest_index = len(closed) - 1
+    return base | {
+        "pattern_status": status,
+        "pivot_anchors": [dict(p) for p in selected],
+        "neckline": round(neckline_at(latest_index), 10),
+        "neckline_anchors": [dict(neck_l), dict(neck_r)],
+        "neckline_trendline": {
+            "slope_per_bar": round(slope, 10),
+            "projected_at_source_close": round(neckline_at(latest_index), 10),
+            "from_index": int(neck_l["index"]),
+            "to_index": int(neck_r["index"]),
+        },
+        "invalidation": round(invalidation, 10),
+        "pivot_confirmation_time": shoulder_r["confirmed_at"],
+        "confirmation_close_time": confirmed_at,
+        "failure_close_time": failed_at,
+        "geometry": {
+            "shoulder_divergence_pct": round(shoulder_div, 6),
+            "neckline_divergence_pct": round(neck_div, 6),
+            "head_prominence_pct": round(prominence_pct, 6),
+            "shoulder_neckline_height_pct": round(shoulder_depth_pct, 6),
+            "left_shoulder_to_head_bars": left_span,
+            "head_to_right_shoulder_bars": right_span,
+        },
+        "status_reason": reason,
+    }
