@@ -218,6 +218,7 @@ def build_decision_snapshot(
         )
 
         old = _map(contexts.get(symbol))
+        transition_event = None
         old_key = str(old.get("decision_key") or "")
         if old_key == decision_key and old.get("decision_id"):
             seq = int(old.get("decision_seq") or 1)
@@ -229,7 +230,7 @@ def build_decision_snapshot(
             decision_id = _decision_id(symbol, seq)
             decision_at = observed_at
             anchor_price = _map(raw.get("decision_snapshot")).get("price_at_decision")
-            events.append({
+            transition_event = {
                 "model": f"{MODEL}_EVENT",
                 "schema_version": SCHEMA_VERSION,
                 "observed_at": observed_at,
@@ -240,7 +241,8 @@ def build_decision_snapshot(
                 "decision_id": decision_id,
                 "decision_authority": DECISION_AUTHORITY,
                 "execution_effect": EXECUTION_EFFECT,
-            })
+            }
+            events.append(transition_event)
 
         actionable = action in ACTIONABLE
         reason_codes = sorted(set(str(x) for x in (raw.get("reason_codes") or [])))
@@ -250,6 +252,33 @@ def build_decision_snapshot(
             reason_codes.append("CALIBRATION_BREAKOUT_RS1_SLOPE_LT_0P8_OR_MISSING")
         if not actionable and action.startswith("WAIT"):
             reason_codes.append("WAIT_IS_ACTIONABLE_DECISION_NOT_ENTRY")
+
+        if transition_event is not None:
+            # Add only T0 source facts already consumed by this decision.
+            # Legacy journals lacked this, so old MBL waits cannot be
+            # retrospectively assigned a specific override reason.
+            sr = _map(raw.get("support_resistance"))
+            rs = _map(raw.get("relative_strength"))
+            transition_event.update({
+                "qualification_status": qualification_status,
+                "entry_mode": mode,
+                "decision_lane": lane,
+                "reason_codes": sorted(set(reason_codes)),
+                "rs_verdict": rs.get("verdict"),
+                "rs_slope_1h_pp": _float(rs.get("rs_slope_1h_pp")),
+                "btc_verdict": _map(raw.get("btc_context")).get("verdict"),
+                "flow_pass": _map(raw.get("flow")).get("pass"),
+                "inside_active_resistance": sr.get("inside_active_resistance"),
+                "fast_resistance_authority_state": _map(
+                    sr.get("fast_resistance_authority")
+                ).get("state"),
+                "fast_resistance_gate_pass": sr.get("fast_resistance_gate_pass"),
+                "qualification_evaluated_at": qualification_payload.get("evaluated_at"),
+                "ready_mutation": False,
+                "paper_mutation": False,
+                "be_mutation": False,
+                "live_order_change": False,
+            })
 
         row = {
             "model": MODEL,
