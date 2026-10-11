@@ -527,7 +527,12 @@ def _evidence_for_row(
     # choose only ONE canonical owner; this does not create a second owner.
     fast_strength_ingress = "FAST_STRENGTH" in source_set
     independent_lane_source = bool({"PURE_BS", "FRESH_ROTATION"} & source_set)
-    fast_strength_only = fast_strength_ingress and not independent_lane_source
+    declared_source_class = str(row.get("source_class") or "").upper()
+    # Contradictory source-class metadata cannot bypass a FAST-only owner.
+    # It must remain fail-closed until source provenance is reconciled.
+    fast_strength_only = fast_strength_ingress and (
+        not independent_lane_source or declared_source_class == "FAST_STRENGTH_ONLY"
+    )
     lane_ingress_scope = (
         "FAST_STRENGTH_ONLY_FAST_CELLS"
         if fast_strength_only
