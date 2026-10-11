@@ -1,3 +1,9 @@
+## 2026-10-11 — Chat C public Spot historical candle source recheck (DOCS ONLY)
+
+- Operator Market Movers screenshot revealed broader historical price/volume availability than the original L3.6 report checked. Existing VPS incremental 5M/15M/1H/4H OHLCV+taker cache was found for all STRK/MBL/CHIP/LUMIA, although those per-symbol files ended in September.
+- Verified Binance public Spot 5M OHLCV retrieval for all four October 10–11 cohorts: 433 contiguous bars each, 12 columns including volume/trades/taker. Historical 1H and 4H bars for four coins plus BTC were also obtainable; open 1H bars must not enter T0.
+- Updated docs/operations/CHAT_C_L3_6_MARKET_MOVER_CANDLE_SOURCE_RECHECK_20261011.md and roadmap §23. The distinction between available historical OHLCV and missing exact frozen Phase2/Phase3/Generation natural T0 evidence remains: stage carryover still unauthorized, no Python/READY/PAPER/BE/LIVE/deploy change.
+
 ## 2026-10-11 — Chat C L3.6 stage provenance causal review (SOURCE ONLY)
 
 - Added optional research-only review_movement_stage_provenance_v1() within existing Unified Opportunity owner, behind actual L3.5 stable episode/current snapshot validator. Reviews previous stage source/cutoffs, current Native HTF/Phase3 structure, invalidation and fresh Generation against one independently attested L3.2 new closed-bar event.
