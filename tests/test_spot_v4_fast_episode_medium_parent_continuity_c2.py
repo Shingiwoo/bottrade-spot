@@ -1,0 +1,144 @@
+"""Chat C C2: prevent FAST-episode-only identity churn of active Pure-BS thesis.
+
+Synthetic exact-as-of provenance fixtures model STRK's 2026-10-10
+PURE_BS + FAST_STRENGTH union. No historical price/outcome replay.
+"""
+from datetime import UTC, datetime, timedelta
+
+from screener_v33.spot_v4.unified_opportunity_v1 import build_registry, classify_changes
+from screener_v33.spot_v4.unified_generation_requalification_v1 import (
+    _generation_id, _request_binding_failure,
+)
+
+
+T0 = datetime(2026, 10, 10, 13, 8, tzinfo=UTC)
+PURE_ANCHOR = T0 - timedelta(hours=10)
+
+
+def _states(*, at=T0, pure=True, pure_anchor=PURE_ANCHOR, fast_episode="FE-1"):
+    pure_rows = [{
+        "symbol": "STRKUSDT",
+        "selected": True,
+        "rank": 3,
+        "first_discovered_at": pure_anchor.isoformat(),
+        "checkpoint_price": 0.10,
+    }] if pure else []
+    fast_rows = [{
+        "symbol": "STRKUSDT",
+        "active": True,
+        "episode_id": fast_episode,
+        "episode_seq": int(fast_episode.split("-")[-1]),
+        "episode_started_at": (at - timedelta(seconds=40)).isoformat(),
+        "price": 0.10,
+        "reason_codes": ["MICRO_EARLY_ARMED"],
+        "current_strength": {"gainer_rank_1h": 3},
+    }] if fast_episode else []
+    return (
+        {"model": "SPOT_V4_SCHEDULER_POINT_IN_TIME_LEDGER_V1",
+         "observed_at": (at - timedelta(seconds=5)).isoformat(),
+         "candidates": pure_rows},
+        {"metadata": {"model": "FRESH_ROTATION_TOP10_V1_2",
+                      "captured_at_utc": (at - timedelta(seconds=5)).isoformat()},
+         "candidates": []},
+        {"model": "SPOT_V4_FAST_STRENGTH_INGRESS_V1",
+         "evaluated_at": (at - timedelta(seconds=5)).isoformat(),
+         "rows": fast_rows},
+    )
+
+
+def _cycle(*, at=T0, prior=None, pure=True, pure_anchor=PURE_ANCHOR,
+           fast_episode="FE-1"):
+    ps, fs, strength = _states(at=at, pure=pure, pure_anchor=pure_anchor,
+                               fast_episode=fast_episode)
+    return build_registry(
+        pure_snapshot=ps, fresh_snapshot=fs,
+        fast_strength_snapshot=strength, prior_state=prior,
+        evaluated_at=at,
+    )
+
+
+def test_c2_fast_episode_change_keeps_active_pure_bs_opportunity():
+    first = _cycle()
+    second = _cycle(prior=first, at=T0 + timedelta(minutes=2), fast_episode="FE-2")
+    old, new = first["opportunities"][0], second["opportunities"][0]
+    assert old["sources"] == new["sources"] == ["FAST_STRENGTH", "PURE_BS"]
+    assert new["fast_strength_episode_id"] == "FE-2"
+    assert new["opportunity_id"] == old["opportunity_id"]
+    assert new["episode_index"] == old["episode_index"]
+    assert new["pure_bs_first_seen_at"] == old["pure_bs_first_seen_at"]
+    assert new["identity_event"] == "OPPORTUNITY_CONTINUED"
+    assert new["identity_reason"] == "FAST_EPISODE_REFRESH_PURE_BS_THESIS_CONTINUES"
+    assert second["ready_mutation"] is False
+    assert second["strategy_mutation"] is False
+    # Genuine current episode is still tracked without inventing a new owner.
+    assert _request_binding_failure(
+        {"symbol": "STRKUSDT", "fast_strength_episode_id": "FE-2"},
+        phase3={"symbol": "STRKUSDT"}, opportunity=new,
+    ) is None
+    assert _request_binding_failure(
+        {"symbol": "STRKUSDT", "fast_strength_episode_id": "FE-1"},
+        phase3={"symbol": "STRKUSDT"}, opportunity=new,
+    ) == "SONAR_REQUEST_CURRENT_OPPORTUNITY_EPISODE_MISMATCH"
+    assert _generation_id(new["opportunity_id"], 1) != _generation_id(new["opportunity_id"], 2)
+
+
+def test_c2_fast_only_episode_change_still_mints_new_opportunity():
+    first = _cycle(pure=False)
+    second = _cycle(prior=first, pure=False, at=T0 + timedelta(minutes=2),
+                    fast_episode="FE-2")
+    old, new = first["opportunities"][0], second["opportunities"][0]
+    assert new["opportunity_id"] != old["opportunity_id"]
+    assert new["episode_index"] == old["episode_index"] + 1
+    assert new["identity_reason"] == "FAST_STRENGTH_EPISODE_CHANGED"
+
+
+def test_c2_pure_new_native_episode_still_resets_with_fast_change():
+    first = _cycle()
+    second = _cycle(
+        prior=first, at=T0 + timedelta(minutes=2),
+        pure_anchor=PURE_ANCHOR + timedelta(minutes=1), fast_episode="FE-2",
+    )
+    assert second["opportunities"][0]["opportunity_id"] != first["opportunities"][0]["opportunity_id"]
+    assert second["opportunities"][0]["identity_reason"] == "PURE_NATIVE_EPISODE_CHANGED"
+
+
+def test_c2_pure_source_removed_then_fast_change_still_resets():
+    first = _cycle()
+    second = _cycle(prior=first, pure=False, at=T0 + timedelta(minutes=2),
+                    fast_episode="FE-2")
+    assert second["opportunities"][0]["opportunity_id"] != first["opportunities"][0]["opportunity_id"]
+
+
+def test_c2_no_fast_episode_change_keeps_exact_identity_and_no_extra_event():
+    first = _cycle()
+    second = _cycle(prior=first, at=T0 + timedelta(minutes=1), fast_episode="FE-1")
+    assert first["opportunities"][0]["opportunity_id"] == second["opportunities"][0]["opportunity_id"]
+    assert classify_changes(first, second) == []
+
+
+def test_c2_new_strength_episode_changes_telemetry_without_source_change():
+    first = _cycle()
+    second = _cycle(prior=first, at=T0 + timedelta(minutes=2), fast_episode="FE-2")
+    events = classify_changes(first, second)
+    assert len(events) == 1
+    assert events[0]["opportunity_id"] == first["opportunities"][0]["opportunity_id"]
+    assert events[0]["event"] == "FAST_STRENGTH_EPISODE_REFRESHED"
+    assert events[0]["old_fast_strength_episode_id"] == "FE-1"
+    assert events[0]["new_fast_strength_episode_id"] == "FE-2"
+    assert events[0]["new_sources"] == ["FAST_STRENGTH", "PURE_BS"]
+    assert events[0]["execution_effect"] == "NONE"
+
+
+def test_c2_fast_episode_must_not_requalify_stale_request():
+    first = _cycle()
+    second = _cycle(prior=first, at=T0 + timedelta(minutes=2), fast_episode="FE-2")
+    current = second["opportunities"][0]
+    # STRK previous FAST Sonar request does not bind to the new episode.
+    mismatch = _request_binding_failure(
+        {"symbol": "STRKUSDT", "fast_strength_episode_id": "FE-1"},
+        phase3={"symbol": "STRKUSDT"}, opportunity=current,
+    )
+    assert mismatch == "SONAR_REQUEST_CURRENT_OPPORTUNITY_EPISODE_MISMATCH"
+    assert current["ready_mutation"] is False
+    assert current["paper_mutation"] is False
+    assert current["live_order_change"] is False
