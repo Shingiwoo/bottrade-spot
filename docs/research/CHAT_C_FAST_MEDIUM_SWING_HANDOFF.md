@@ -211,3 +211,70 @@ READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
 SOURCE_RUNTIME_PARITY=2_MATCH_1_READY_OWNER_MISMATCH
 ROLLBACK=REVERT_DOC_ONLY_CHAT_C_COMMIT
 ```
+
+
+---
+
+## Chat C Session 3 — Exact-generation MEDIUM/SWING post-cutover causal trace (2026-10-11)
+
+**Objective LOCK:** last positive pre-admission MEDIUM/SWING versus first post-admission canonical parent; locate first exact stop. **Baseline Git**: `7be18304b1b6f077372be8062e0c33eaed1d5c82` (Chat C); `main=4a3e5d60f080424e10e6094048b88c496c1b4691`. **VPS:** control-plane/vmi3305168, read-only runtime `/home/coin_screener_v4_0_0_rc1_1`. **Clock:** ~2026-10-11 00:01–00:07 UTC. Source/policy/threshold/READY/PAPER/BE/LIVE/runtime unchanged.
+
+### Last positive exact archived canonical READY (before S5/S6 promotion)
+
+**MEDIUM MEMEUSDT**:
+- `opportunity_id=UO-1ac024d6c9ba1c137cae`, `generation_id=UG-c4c57c908cbca6f87b8f`, `market_context_id=MC-955f703e905e35b70764`.
+- `qualification_id=FQ-dc8075c9479479d2cf92`; `entry_policy_id=EP-d9fe4b00987bdffcf12c`; `signal_id=BSP-024c1f08787f0edfc36a662c`.
+- Market closed-bar cutoff **2026-10-06T07:19:59.999Z**, READY decision **07:20:55.468915Z**.
+- Immutable READY `plan.market_context`, `plan.qualification`, `plan.entry_plan`, `plan.invalidation` and source provenance are preserved and as-of; Stage-6 `QUALIFIED_RESEARCH_CANDIDATE`, observed structural generation risk ≈0.97561%, strategy explicit null. This was under **earlier** runtime gate set, not evidence of post-promotion S5/S6 success.
+- Exact journal transition: 07:15:56 `WAIT_LANE_EVIDENCE` → 07:20:47 `IDENTITY_EVIDENCE_VERIFIED` → 07:20:52 `QUALIFIED_RESEARCH_CANDIDATE_OPENED` → 07:20:54 Phase-7 `TARGET_EXIT_PLAN_RESEARCH_CANDIDATE` → 07:20:55 immutable `CANONICAL_READY_EMITTED`.
+
+**SWING PARTIUSDT**:
+- `opportunity_id=UO-e275343591587b3457d2`, `generation_id=UG-10afee0d05d2b0130a47`, `market_context_id=MC-70e782241d58c3942e73`.
+- `qualification_id=FQ-7d81ece28310be90420d`; `entry_policy_id=EP-141e04d1d137b7a36f0c`; `signal_id=BSP-9ac78cfd99aa1970b3b810e3`.
+- Closed-bar cutoff **2026-10-06T05:19:59.999Z**; READY **05:20:53.237074Z**. Phase-6 qualified, risk ≈2.48447%, Strategy null. Historical pre-promotion control.
+
+### First *canonical* post-S5/S6 candidate: MEDIUM BARUSDT (NOT 01:07 ORCA shadow)
+
+A tempting 2026-10-07 01:07 UTC SWING ORCA parent event was **schema 1.0.0 / `decision_authority=RESEARCH_LIFECYCLE_ONLY`**. It is **not** evidence of canonical S5 activation. The first observed *canonical* parent event is the following BAR generation:
+
+- `opportunity_id=UO-405b4443e949b3e1883d`, `generation_id=UG-44a6a45c3548e7a0ec7c`, symbol `BARUSDT`, lane `MEDIUM` in canonical S5 record.
+- Phase-2 market-context event history for **same exact opportunity**: 09:48:34 `MC-a65cf8a78363ce81583e` → 09:50:23 `MC-eb00ae115e1943104fe8` → 09:55:16 `MC-f1fdde49f3ca6ec17950`. The last ID is the **nearest observed context before** Phase-6 09:55:46, **not proven exact consumed Phase-6 `market_context_id`** because the historical qualification/parent event schema omits that field. Do not assert unverified MC join.
+- 09:49:00 Phase-5 `ENTRYABLE_RESEARCH_CANDIDATE`.
+- 09:49:01 Phase-6 evidence `WAIT_STRATEGY_PROFILE`; 09:55:42 transitions `IDENTITY_EVIDENCE_VERIFIED`.
+- **09:55:46 Phase-6 `WAIT_EXECUTION_READINESS`**. This is the **first recorded explicit blocking gate for this canonical MEDIUM attempt after exact strategy/identity evidence**.
+- 09:55:48 canonical S5 parent initialized `WAIT_ENTRY` (schema **1.1.0** and authority **CANONICAL_MEDIUM_SWING_PARENT_THESIS**). By source logic, `ACTIVE` requires current exact `qualification_pass==true` plus healthy HTF invalidation. `WAIT_EXECUTION_READINESS` does not satisfy qualification_pass; hence WAIT parent is expected, not proof of defective transition.
+- Phase-7 remains `WAIT_FINAL_QUALIFICATION`; canonical assembler `WAIT_TARGET_EXIT_PLAN`; **NO READY** for this generation.
+- Historical journal captures **transition states**, not entire frozen Phase-6 execution readiness, 15M/5M structure, market-context consumption and reasons. Therefore the specific subgate (e.g. 15M acceptance versus micro opposition) cannot honestly be reconstructed, and `WAIT_EXECUTION_READINESS` is **observed/causal stop**, not independently proven legitimate price rejection or code defect.
+
+### Adjacent post-change cohorts and why they do not establish a regression defect
+
+- Exact join of S5 parent initializations with journals from generation, final-qualification evidence, qualification, Phase-7 and READY identified **16 post-wiring parent-start generations**, of which **15 belong to canonical S5 v1.1.0** and one (ORCA) remains S5 v1.0.0 research-only.
+- Every one of the 16 had Stage-6 recorded WAIT outcomes; categories observed include `WAIT_EXECUTION_READINESS`, `WAIT_BETTER_ENTRY`, `WAIT_LANE_EVIDENCE`, `WAIT_ENTRY_POLICY`, `WAIT_ACTIVE_RESISTANCE`; **none recorded `QUALIFIED_RESEARCH_CANDIDATE` for those exact generation IDs**. All retained Phase-7 journals show `WAIT_FINAL_QUALIFICATION`, all READY journals show `WAIT_TARGET_EXIT_PLAN`; S5 initial states `WAIT_ENTRY`. This corroborates a **pre-S5 qualification choke point among sampled candidates**, not a proven failing S5 ACTIVE state machine.
+- The broader S5 canonical subset has **47 journal events**: 36 `WAIT_ENTRY`, 5 `CONFIRMED`, 6 `EXECUTION_FAILED_WAIT_REENTRY`, zero observed `ACTIVE`. State absence alone is NOT a defect without an input that must qualify. S6 lacks a retained historical per-generation event journal, so exact post-window timing substate is not claimable from latest.json.
+- `Strategy Matrix`: latest 2026-10-11 00:05:46 UTC input packet has **5 candidates**; standalone recomputation on exact frozen `facts_snapshot` yields 3 reviewable FAST matches (AEVO FAST_PULLBACK, CKB FAST_PULLBACK, LA FAST_BREAKOUT) and 2 legitimate unmatched (CFX, STRK); all 5 computed `matched_cells` equal recorded owner evidence. No natural MEDIUM/SWING cell overlaps in these 5.
+- Frozen `CELL_PRIORITY` experiment on **explicitly synthetic, not market**, simultaneous 11 compatible cells selects FAST_MOMENTUM as expected; proves deterministic precedence, **not wrongful displacement** of a real MEDIUM/SWING opportunity. No priority code changes permitted.
+
+### Targeted regression and test-environment accounting
+
+- Retrieved source of **12 S5**, **17 S6**, and **14 S4 canonical admission** tests from current Git main; executed these 43 test functions against active VPS module source in a **read-only, in-memory Python module namespace** bypassing package `__init__` and its uninstalled optional `pandas` dependency: **43 PASS / 0 FAIL**. Tests include positive eligible parent→timing→READY and negative incomplete HTF, unqualified current child, stale generation, failed child reentry and unrelated FAST control.
+- Direct unisolated Python QA initially failed importing `pandas`; optional `numpy` likewise absent for broader Phase-6 import. These are **test-host dependencies**, not identified live trading defects. No package installation, file modification or daemon action attempted.
+- Independent current matrix replay: **5/5 recorded matched-cell parity PASS**, 14-cell inventory PASS, synthetic overlap precedence PASS. The 43 source tests run against **VPS installed owner code**, not an attested full Git-main exact-SHA deploy; `canonical_bs_plan_ready_v1.py` remains runtime 2.6.0 versus Git 2.7.0 and is exclusively Chat B/S8's responsibility.
+- No new source defect reproduced. Rewriting WAIT or forcing a post-Oct-7 READY would falsify current evidence.
+
+**ONE NEXT ACTION only:** recover the immutable **Phase-6 qualification/entry-readiness input packet at 2026-10-07T09:55:46Z** for exact `BARUSDT UO-405b4443e949b3e1883d + UG-44a6a45c3548e7a0ec7c` (including consumed `market_context_id`, closed 4H/1H/15M/5M structure, gates, and provenance) from existing frozen archival data **if it exists**, or capture the next naturally qualified MEDIUM/SWING generation with these exact fields going forward. Reproduce its `WAIT_EXECUTION_READINESS` within the same owner to decide if any code change is warranted. Do not reconstruct historical state from current market candles, later outcomes or symbol-only joins.
+
+```text
+SESSION_DURATION=~6-8m
+BASELINE_SHA=7be18304b1b6f077372be8062e0c33eaed1d5c82
+TESTED_GENERATIONS=MEME_MEDIUM_GOOD;PARTI_SWING_GOOD;BAR_MEDIUM_POST;ORCA_SWING_LEGACY_CONTROL;15_CANONICAL_PARENT_COHORT
+LAST_MEDIUM_SWING_GOOD=MEME_2026-10-06T07:20:55Z;PARTI_2026-10-06T05:20:53Z
+FIRST_RELEVANT_POST_CHANGE_BLOCK=BAR_MEDIUM_2026-10-07T09:55:46Z
+EXACT_BLOCKING_GATE=PHASE6_WAIT_EXECUTION_READINESS_THEN_S5_WAIT_ENTRY
+ROOT_CAUSE=UPSTREAM_EXECUTION_READINESS_WAIT_OBSERVED_SUBGATE_INPUT_NOT_ARCHIVED_IN_JOURNAL
+DEFECT_CONFIRMED=NO
+SOURCE_FIXED=NO
+TESTS=43_OF_43_SOURCE_FUNCTIONS_PASS;5_OF_5_LIVE_MATRIX_RECOMPUTE_PASS;SYNTHETIC_PRIORITY_CONTROL_PASS
+DEPLOYMENT=NO
+READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+FINAL_STATUS=DONE_RESEARCH_ONLY_CAUSAL_CHECKPOINT__DEFECT_NOT_PROVEN
+```
