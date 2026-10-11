@@ -1,3 +1,9 @@
+## 2026-10-11 — P0.12C 17 opaque cron entries: conservative parser repair (read-only)
+
+- Operator P0.12C first run: 17 cron entries / 17 opaque, 0 direct literal state references, exit 4 (expected), no release authorization.
+- Updated SAME bounded read-only scanner to classify shell/lock/compound shapes and public Spot .py/.sh literal candidates including static cd+relative references; private/credential-indicator cron commands remain unparsed, source file allowlist retained. Candidate != actual writer.
+- 11/11 scoped parser tests and 83/83 selected P0.12B/P0.12C/S7/S8 regression PASS. No backup repetition, root execution by agent, engine/writer, production deployment or LIVE order.
+
 ## 2026-10-11 — S8 P0.12C one-shot scoped root-cron mapping for affected P0.12B domains
 
 - Reused the original P0.12B 2715-file verified checkpoint domain allowlist; did NOT repeat root backup or the previous P0.6 cron audit. Added one bounded root-only read-only operator helper under existing S8 ops source to classify executable paths and literal references, without reading secret/env/state payloads. It never authorizes S8 cutover or edits running services.

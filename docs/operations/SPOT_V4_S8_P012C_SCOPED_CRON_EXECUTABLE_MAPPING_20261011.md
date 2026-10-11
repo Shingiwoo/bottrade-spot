@@ -115,3 +115,67 @@ S8_CUTOVER=FALSE
 SOURCE_RECONCILIATION=PASS
 PRODUCTION_DEPLOYMENT=NONE
 LIVE_ORDER_CHANGE=NO
+
+
+## 2026-10-11 — Actual root result: 17 opaque; exact same-parser repair
+
+Operator ran the first SHA-pinned P0.12C root-private mapping.
+Sanitized actual output:
+- STATUS=PARTIAL_CRON_SOURCE_SCOPE_RECONCILIATION
+- CRON_JOB_ENTRIES=17
+- DIRECT_SENSITIVE_REFERENCES=0
+- OPAQUE_OR_NON_SCRIPT_ENTRIES=17
+- SENSITIVE_CRON_ENTRIES_NOT_INSPECTED=0
+- POTENTIAL_SCOPE_INTERSECTION=0
+- UNTRUSTED_OR_PRIVATE_WRAPPER=0
+- NO_LITERAL_SCOPE_MATCH_BUT_TRANSITIVE_UNPROVEN=0
+- SCRIPT_NOT_ACCESSIBLE=0
+- ROOT_SCRIPT_EXIT=4 (expected evidence-only NO_GO)
+- FULL_WRITER_GRAPH_CLOSED=False
+- CRON_INDIRECTION_RESOLVED=False
+- S8_CUTOVER_AUTHORIZED=False
+- LIVE_ORDER_SENT=False
+- PRODUCTION_DEPLOYMENT=NONE
+
+These counts prove only that the FIRST P0.12C PREFIX-ONLY parser
+failed to classify any of 17 commands: not that none were writers.
+No raw cron commands, private state or root manifest were disclosed.
+
+Fix (same existing S8 P0.12C research-only tool, not a new engine):
+- Source-script prefix extraction remains strict; also categorize
+  opaque commands by broad safe SHAPE (shell string, compound/pipe,
+  lock wrapper, module, systemd indirection, unknown) WITHOUT
+  reporting command content, flags or environment variables.
+- Recover only bounded literal public Spot .py/.sh script
+  CANDIDATES from the cron command text, including a simple
+  static working-directory + relative scripts reference.
+  An embedded path can appear as an argument; it DOES NOT
+  prove script execution or file writes.
+- Open only source text whose basename matches the first-party
+  spot_v4_ or run_spot_v4_ prefixes under existing approved
+  public application roots; never inspect other/private path
+  contents, .env, tokens, keys or protected state. Skip cron
+  entries with credential indicators entirely.
+- The classifier ALWAYS treats transitive ownership as
+  UNRESOLVED; no changes to timer, source app, root cron,
+  P0.12B checkpoint, Stage carryover or release flags.
+
+QA on updated exact Git source: 11/11 parser tests PASS,
+83/83 P0.12B/P0.12C/S7/S8 relevant tests PASS.
+Source SHA256:
+daf31c084d695bebf8fb027ed7976f7092ccc6660207ae2d7d0f5d36774dda2e.
+
+NEXT: one SHA-pinned rerun of SAME read-only P0.12C tool
+from root-private installation. Examine only new bounded
+safe counters and public source basenames, not raw
+cron files. No automatic cutover even if all candidates
+are categorized; actual write-side provenance remains
+independently required.
+
+P012C_FIRST_ROOT_RESULT=17_OF_17_OPAQUE
+P012C_PREFIX_ONLY_CLASSIFICATION=INCOMPLETE
+P012C_SAME_SCANNER_FIXED=YES
+P012C_REGRESSION=83_PASS
+P012C_SECOND_ROOT_RESULT=PENDING
+S8_CUTOVER_AUTHORIZED=FALSE
+PAPER_DEPLOYMENT=NONE

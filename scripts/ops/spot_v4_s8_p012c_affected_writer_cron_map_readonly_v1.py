@@ -87,9 +87,66 @@ def source_script(body):
            x.startswith("/") and x.endswith((".py",".sh"))]
     return paths[0] if len(paths)==1 else None
 
+# P0.12C.1: the first operator result found 17 of 17 cron commands
+# were non-prefix script invocations. Recover only literal *candidates* from
+# bounded trusted public source-root text; NEVER follow/execute shell grammar.
+# A candidate path can appear as an argument, not necessarily the executable.
+# This classification cannot establish owner, execution or writer closure.
+_PUBLIC_SCRIPT_PATTERNS=(
+    re.compile(
+        r"/home/coin_screener_v4_0_0_rc1_1/"
+        r"(?:app|custom_signal/current)/(?:[A-Za-z0-9_.-]+/){0,6}"
+        r"[A-Za-z0-9_.-]+\.(?:py|sh)(?![A-Za-z0-9_.-])"
+    ),
+)
+def literal_public_script_candidates(body):
+    paths=[]
+    for pattern in _PUBLIC_SCRIPT_PATTERNS:
+        for m in pattern.finditer(body):
+            p=Path(m.group())
+            if p not in paths: paths.append(p)
+            if len(paths)>=6: return paths
+    # Candidate under a literal trusted cwd only; never execute shell.
+    match=re.search(
+        r"\bcd\s+(/home/coin_screener_v4_0_0_rc1_1/(?:app|custom_signal/current))"
+        r"(?=\s|$|[;&|])",
+        body,
+    )
+    if match:
+        cwd=Path(match.group(1))
+        for script in re.findall(r"(?:\./)?(scripts/[A-Za-z0-9_.-]+\.(?:py|sh))",body):
+            candidate=cwd/script
+            if candidate not in paths: paths.append(candidate)
+            if len(paths)>=6: return paths
+    return paths
+
+def cron_command_shape(body):
+    # Shape ONLY: never return command text, flags or path arguments.
+    s=body.lower()
+    if any(t in s for t in (" -c ", " -lc ", "eval ", "$(", chr(96))):
+        return "INLINE_SHELL_OR_DYNAMIC_UNRESOLVED"
+    if any(t in s for t in (" && ", " || ", " | ", " ; ", "> ")):
+        return "COMPOUND_SHELL_UNRESOLVED"
+    if "flock" in s:
+        return "LOCK_WRAPPED_UNRESOLVED"
+    if "systemd-run" in s or "systemctl" in s:
+        return "SYSTEMD_INDIRECTION_UNRESOLVED"
+    if re.search(r"\bpython(?:[0-9.]+)?\s+-m\s+",s):
+        return "PYTHON_MODULE_UNRESOLVED"
+    if ".py" in s or ".sh" in s:
+        return "RELATIVE_OR_WRAPPED_SCRIPT_UNRESOLVED"
+    return "NON_SCRIPT_OR_UNKNOWN_COMMAND_UNRESOLVED"
+
+
 def scoped_reference(path):
     if not any(path==r or r in path.parents for r in ROOTS):
         return {"result":"UNTRUSTED_OR_PRIVATE_WRAPPER","safe_basename":None}
+    # Refuse to open arbitrary private/non-BOTTRADE files, even if they
+    # are within a public source tree.
+    if not re.fullmatch(
+        r"(?:spot_v4_|run_spot_v4_)[A-Za-z0-9_-]+\.(?:py|sh)",path.name
+    ):
+        return {"result":"NON_SPOT_SOURCE_UNINSPECTED","safe_basename":None}
     st=path.lstat()
     if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>1_500_000:
         return {"result":"UNSAFE_WRAPPER_TYPE","safe_basename":None}
@@ -120,25 +177,38 @@ def main():
                 if any(x in body for x in ALL_SCOPE):
                     counts["direct_sensitive_references"]+=1
                 found=source_script(body)
+                # Literal candidates inside an opaque shell are NOT proof
+                # the shell executed this script or that it wrote to state.
+                indirect=[] if found is not None else literal_public_script_candidates(body)
                 if found is None:
                     counts["opaque_or_non_script_entries"]+=1
-                    continue
-                try:
-                    result=scoped_reference(found)
-                except (OSError,RuntimeError):
-                    result={"result":"SCRIPT_NOT_ACCESSIBLE","safe_basename":None}
-                tag=result["result"]
-                counts[tag]+=1
-                if tag in ("POTENTIAL_SCOPE_INTERSECTION","UNTRUSTED_OR_PRIVATE_WRAPPER",
-                           "SCRIPT_NOT_ACCESSIBLE","UNSAFE_WRAPPER_TYPE"):
-                    candidates.append({"category":tag,"basename":result.get("safe_basename"),
-                                       "literal_scope_reference_count":result.get("reference_count",0)})
+                    counts["shape_"+cron_command_shape(body)]+=1
+                    counts["opaque_with_public_script_literal" if indirect else
+                           "opaque_no_public_script_literal"]+=1
+                targets=[found] if found is not None else indirect
+                for target in targets:
+                    try:
+                        result=scoped_reference(target)
+                    except (OSError,RuntimeError):
+                        result={"result":"SCRIPT_NOT_ACCESSIBLE","safe_basename":None}
+                    tag=result["result"]
+                    label=("LITERAL_CANDIDATE_"+tag if found is None else tag)
+                    counts[label]+=1
+                    if tag != "NO_LITERAL_SCOPE_MATCH_BUT_TRANSITIVE_UNPROVEN" or found is None:
+                        candidates.append({
+                            "category":label,
+                            "basename":result.get("safe_basename"),
+                            "literal_scope_reference_count":result.get("reference_count",0),
+                            "proven_executed":False,
+                            "proven_writer":False,
+                        })
         out={
             "model":"S8_P012B_AFFECTED_ROOT_CRON_TRANSITIVE_MAP_READONLY_ONESHOT",
             "status":"PARTIAL_CRON_SOURCE_SCOPE_RECONCILIATION",
             "counts":dict(counts),
             "review_candidates":candidates[:60],
             "unknown_or_indirect_jobs_not_exonerated":True,
+            "classification_never_proves_execution_or_write":True,
             "full_writer_graph_closed":False,
             "cron_indirection_resolved":False,
             "s8_cutover_authorized":False,

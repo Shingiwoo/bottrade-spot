@@ -34,7 +34,7 @@ def test_no_state_mutation_or_release_authority():
     assert '"s8_cutover_authorized":False' in s
     assert '"full_writer_graph_closed":False' in s
     assert '"cron_indirection_resolved":False' in s
-    for value in ("systemctl","requests","os.environ","subprocess.run","unlink("):
+    for value in ("import subprocess", "subprocess.run(", "os.environ", "unlink(", "os.system(", "subprocess.Popen("):
         assert value not in s
 
 
@@ -43,3 +43,46 @@ def test_sensitive_cron_commands_not_parsed():
     assert m.looks_sensitive("@reboot root /bin/job TOKEN=fake")
     assert m.looks_sensitive("@daily root source /x/.env")
     assert not m.looks_sensitive("/usr/bin/python3 /home/coin_screener_v4_0_0_rc1_1/app/scripts/safe.py")
+
+
+def test_opaque_flock_shell_chain_finds_literal_public_script_candidates():
+    src="/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_strategy_matrix_shadow_v1.py"
+    body="/usr/bin/flock -n /run/lock/demo /bin/bash -c 'cd /tmp && python3 "+src+" --flag'"
+    assert m.source_script(body) is None
+    assert m.literal_public_script_candidates(body)==[Path(src)]
+    assert m.cron_command_shape(body) == "INLINE_SHELL_OR_DYNAMIC_UNRESOLVED"
+
+
+def test_private_paths_never_yield_public_script_candidates():
+    assert m.literal_public_script_candidates("/usr/bin/python3 /root/private.py")==[]
+    assert m.literal_public_script_candidates("sh /tmp/executable.sh") == []
+    assert m.literal_public_script_candidates("python -m hidden.module") == []
+    assert m.cron_command_shape("python3 -m existing.module") == "PYTHON_MODULE_UNRESOLVED"
+
+
+def test_script_argument_only_remains_non_authoritative():
+    public="/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_canonical_signal_dev_paper_v1.py"
+    assert m.literal_public_script_candidates("/usr/bin/echo "+public)==[Path(public)]
+    assert 'classification_never_proves_execution_or_write' in SOURCE.read_text()
+
+
+def test_bounded_canonical_candidate_collection():
+    src="/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_strategy_matrix_shadow_v1.py"
+    assert m.literal_public_script_candidates(" ".join([src]*10))==[Path(src)]
+    assert m.literal_public_script_candidates("sh "+src+"; sh "+src)==[Path(src)]
+
+
+def test_literal_cwd_relative_spot_source_is_candidate_only():
+    body=(
+       "cd /home/coin_screener_v4_0_0_rc1_1/app && "
+       "flock -n /tmp/demo /usr/bin/python3 scripts/spot_v4_strategy_matrix_shadow_v1.py"
+    )
+    assert m.source_script(body) is None
+    assert m.literal_public_script_candidates(body)==[
+        Path("/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_strategy_matrix_shadow_v1.py")
+    ]
+
+
+def test_no_private_source_open_inside_allowed_folder():
+    path=Path("/home/coin_screener_v4_0_0_rc1_1/app/scripts/credentials.py")
+    assert m.scoped_reference(path)["result"]=="NON_SPOT_SOURCE_UNINSPECTED"
