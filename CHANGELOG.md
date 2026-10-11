@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C L3.1 optional eight-stage Opportunity observational replay (SOURCE ONLY)
+
+- Added pure optional replay_movement_stages_v1() in existing unified_opportunity_v1.py owner: eight stage labels, explicit finite valid transitions, first-leg high/base-support reset and second-leg closed-reclaim event contract, deterministic prior-state rechecks.
+- Exact opportunity_id/symbol/optional market_context_id guards, independent closed-bar timestamp <= evaluation cutoff, future-tail isolation and discarded stale/corrupt prior state. Supplying an old Generation ID fails closed; absent Generation permits WATCH-only stage with explicit fresh-generation recheck but NEVER READY.
+- Added 41 deterministic L3.1 tests, all-eight stage replay, reset/second-leg, duplicate/mismatched/future evidence, identity and no-order authority; selected Opportunity/Generation/SMC regressions performed locally.
+- Owner-approved roadmap section 16 appended in place. Actual OHLCV→attested event bridge, production stage persistence, natural LUMIA holdout, lane L4, S7 and S8 governed release remain pending. No live schema, existing build_registry, READY/PAPER/Telegram/BE/LIVE/scheduler change or deployment.
+
 ## 2026-10-11 — Chat C 14-pattern stack against S8 P0.5 main (source-only; NO DEPLOY)
 
 - Reconciled 14/14 shape-only SMC source with S8 main in an isolated branch; resolved only CHANGELOG conflict while retaining S8 P0.2–P0.5 and Chat C L1.1–L2.3 histories. All original stacked Draft PRs stay unchanged.

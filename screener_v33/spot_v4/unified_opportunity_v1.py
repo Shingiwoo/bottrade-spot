@@ -945,3 +945,252 @@ __all__ = [
     "normalize_pure_bs",
     "DEFAULT_REENTRY_RESET_HOURS",
 ]
+
+
+# L3.1: observational lifecycle replay IN the existing Opportunity owner.
+# Not called by build_registry() or any canonical signal / READY writer.
+MOVEMENT_STAGES_V1 = frozenset({
+    "PRE_GAINER", "EARLY_IGNITION", "ACTIVE_MOVER", "HEALTHY_PULLBACK",
+    "SECOND_LEG_REACCELERATION", "POST_EXPANSION",
+    "POST_EXPANSION_REJECTION", "FAILED_IGNITION",
+})
+MOVEMENT_EVENT_STAGE_V1 = {
+    "BASE_CONFIRMED": "PRE_GAINER",
+    "FIRST_RECLAIM_ACCEPTED": "EARLY_IGNITION",
+    "IMPULSE_CONTINUATION_ACCEPTED": "ACTIVE_MOVER",
+    "PULLBACK_SUPPORT_HELD": "HEALTHY_PULLBACK",
+    "SECOND_LEG_RECLAIM_ACCEPTED": "SECOND_LEG_REACCELERATION",
+    "EXPANSION_EXTENDED": "POST_EXPANSION",
+    "EXPANSION_REJECTED": "POST_EXPANSION_REJECTION",
+    "IGNITION_FAILED": "FAILED_IGNITION",
+}
+# Not a mandatory sequence; ONLY these observed causal transitions are
+# allowed to advance a stored observational stage. A first-leg failure
+# cannot be replayed as a fresh second leg without a new generation.
+_MOVEMENT_TRANSITIONS = {
+    "BASE_CONFIRMED": {"UNAVAILABLE", "PRE_GAINER", "FAILED_IGNITION",
+                       "POST_EXPANSION", "POST_EXPANSION_REJECTION",
+                       "HEALTHY_PULLBACK"},
+    "FIRST_RECLAIM_ACCEPTED": {"PRE_GAINER"},
+    "IMPULSE_CONTINUATION_ACCEPTED": {"EARLY_IGNITION",
+                                      "SECOND_LEG_REACCELERATION"},
+    "PULLBACK_SUPPORT_HELD": {"EARLY_IGNITION", "ACTIVE_MOVER",
+                              "SECOND_LEG_REACCELERATION", "POST_EXPANSION"},
+    "SECOND_LEG_RECLAIM_ACCEPTED": {"HEALTHY_PULLBACK"},
+    "EXPANSION_EXTENDED": {"EARLY_IGNITION", "ACTIVE_MOVER",
+                           "SECOND_LEG_REACCELERATION"},
+    "EXPANSION_REJECTED": {"EARLY_IGNITION", "ACTIVE_MOVER",
+                           "SECOND_LEG_REACCELERATION", "POST_EXPANSION"},
+    "IGNITION_FAILED": {"EARLY_IGNITION", "SECOND_LEG_REACCELERATION"},
+}
+
+
+def replay_movement_stages_v1(
+    opportunity: Mapping[str, Any],
+    observations: Iterable[Mapping[str, Any]],
+    *,
+    evaluated_at: Any,
+    prior_stage: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Replay explicit CLOSED-BAR facts as observational stages, never entry.
+
+    The observations must already be causally verified by their existing
+    owner. This optional source-only function does NOT generate market
+    evidence, connect to READY or override current canonical admission.
+    Future facts are excluded; mismatched IDs, bad chronology, missing
+    structural anchors and reused Generation IDs fail closed.
+    """
+    now = _ts(evaluated_at)
+    symbol = _symbol(opportunity.get("symbol"))
+    identity = str(opportunity.get("opportunity_id") or "").strip()
+    if not symbol or not identity or now is None:
+        raise ValueError("MOVEMENT_OPPORTUNITY_IDENTITY_OR_AS_OF_REQUIRED")
+    state: dict[str, Any] = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1",
+        "opportunity_id": identity,
+        "symbol": symbol,
+        "market_context_id": str(opportunity.get("market_context_id") or "") or None,
+        "stage": "UNAVAILABLE",
+        "previous_stage": None,
+        "stage_observed_at": None,
+        "last_source_close_time": None,
+        "evaluated_at": now.isoformat(),
+        "first_leg_high": None,
+        "base_support": None,
+        "base_confirmed_at": None,
+        "first_generation_id": None,
+        "second_leg_generation_id": None,
+        "fresh_generation_recheck_required": False,
+        "transition_count": 0,
+        "transitions": [],
+        "blockers": [],
+        "recheck": "WAIT_CAUSAL_STAGE_FACTS",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "generation_mutation": False,
+        "strategy_mutation": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    if isinstance(prior_stage, Mapping):
+        if (
+            str(prior_stage.get("model") or "") == state["model"]
+            and prior_stage.get("decision_authority") == "NONE"
+            and prior_stage.get("ready_mutation") is False
+            and str(prior_stage.get("opportunity_id") or "") == identity
+            and _symbol(prior_stage.get("symbol")) == symbol
+            and (str(prior_stage.get("market_context_id") or "") or None) == state["market_context_id"]
+            and prior_stage.get("stage") in MOVEMENT_STAGES_V1
+        ):
+            prior_close = _ts(prior_stage.get("last_source_close_time"))
+            prior_evaluated = _ts(prior_stage.get("evaluated_at"))
+            if prior_close is None or prior_close > now or (
+                prior_evaluated is not None and prior_evaluated > now
+            ):
+                state["blockers"].append("INVALID_PRIOR_CAUSAL_TIMESTAMP")
+                return state
+            for key in (
+                "stage", "previous_stage", "stage_observed_at",
+                "last_source_close_time", "first_leg_high", "base_support",
+                "base_confirmed_at", "first_generation_id",
+                "second_leg_generation_id", "fresh_generation_recheck_required",
+            ):
+                state[key] = prior_stage.get(key)
+            state["transition_count"] = int(prior_stage.get("transition_count") or 0)
+        else:
+            state["blockers"].append("PRIOR_OPPORTUNITY_EPISODE_MISMATCH_DISCARDED")
+    last_close = _ts(state["last_source_close_time"])
+    for raw in observations:
+        if not isinstance(raw, Mapping):
+            state["blockers"].append("OBSERVATION_NOT_MAPPING")
+            break
+        observed = _ts(raw.get("source_close_time"))
+        if observed is None:
+            state["blockers"].append("CLOSED_BAR_PROVENANCE_MISSING")
+            break
+        if observed > now:
+            # Do NOT read or validate other future event fields.
+            continue
+        if last_close and observed <= last_close:
+            state["blockers"].append("NON_MONOTONIC_OR_DUPLICATE_CLOSED_BAR")
+            break
+        if (
+            _symbol(raw.get("symbol")) != symbol
+            or str(raw.get("opportunity_id") or "") != identity
+            or (
+                state["market_context_id"] is not None
+                and str(raw.get("market_context_id") or "") != state["market_context_id"]
+            )
+        ):
+            state["blockers"].append("OPPORTUNITY_EPISODE_IDENTITY_MISMATCH")
+            break
+        kind = str(raw.get("event_kind") or "")
+        if kind not in MOVEMENT_EVENT_STAGE_V1:
+            state["blockers"].append("UNRECOGNIZED_MOVEMENT_EVENT")
+            break
+        if raw.get("closed_bar_validated") is not True:
+            state["blockers"].append("UNATTESTED_CLOSED_BAR_FACT")
+            break
+        price = _f(raw.get("close_price"))
+        if price is None or price <= 0:
+            state["blockers"].append("INVALID_CLOSED_PRICE")
+            break
+        source_tf = str(raw.get("timeframe") or "").strip()
+        if not source_tf:
+            state["blockers"].append("TIMEFRAME_PROVENANCE_REQUIRED")
+            break
+        current_stage = state["stage"]
+        if current_stage not in _MOVEMENT_TRANSITIONS[kind]:
+            state["blockers"].append("STAGE_TRANSITION_NOT_SUPPORTED:" + kind)
+            break
+        first_high = _f(raw.get("first_leg_high"))
+        if first_high is not None and first_high <= 0:
+            state["blockers"].append("INVALID_FIRST_LEG_HIGH")
+            break
+        support = _f(raw.get("base_support"))
+        if support is not None and support <= 0:
+            state["blockers"].append("INVALID_BASE_SUPPORT")
+            break
+        high = first_high if first_high is not None else _f(state["first_leg_high"])
+        base = support if support is not None else _f(state["base_support"])
+        generation = str(raw.get("generation_id") or "").strip() or None
+        if kind in {"PULLBACK_SUPPORT_HELD", "SECOND_LEG_RECLAIM_ACCEPTED"}:
+            if (
+                high is None or base is None or not base < high
+                or not base < price
+                or (kind == "PULLBACK_SUPPORT_HELD" and price > high)
+            ):
+                state["blockers"].append("MISSING_OR_BROKEN_FIRST_LEG_BASE_STRUCTURE")
+                break
+        if kind == "SECOND_LEG_RECLAIM_ACCEPTED":
+            # A second leg must use a NEW existing Generation from its own
+            # owner; this evaluator will never create one or reuse an old one.
+            reference_gen = state["first_generation_id"] or state["second_leg_generation_id"]
+            reclaim = _f(raw.get("reclaim_level"))
+            if reclaim is None or not (base < reclaim < price):
+                state["blockers"].append("FRESH_RECLAIM_REQUIRED")
+                break
+            if generation and (not reference_gen or generation == reference_gen):
+                state["blockers"].append("STALE_OR_UNBOUND_SECOND_LEG_GENERATION")
+                break
+            if not state["base_confirmed_at"]:
+                state["blockers"].append("CAUSAL_PULLBACK_BASE_NOT_CONFIRMED")
+                break
+        # Stage classification is intentionally earlier than Generation:
+        # the source may be WATCH-only with no Generation yet. This function
+        # NEVER treats absent identity as approval to create/reuse a plan.
+        if kind == "BASE_CONFIRMED" and current_stage in (
+            "FAILED_IGNITION", "POST_EXPANSION", "POST_EXPANSION_REJECTION",
+            "HEALTHY_PULLBACK",
+        ):
+            if high is None or base is None or price < base or price > high:
+                state["blockers"].append("POST_EXPANSION_RESET_NOT_STRUCTURALLY_VALID")
+                break
+            next_stage = "HEALTHY_PULLBACK"
+        else:
+            next_stage = MOVEMENT_EVENT_STAGE_V1[kind]
+        state["previous_stage"] = current_stage
+        state["stage"] = next_stage
+        state["stage_observed_at"] = observed.isoformat()
+        state["last_source_close_time"] = observed.isoformat()
+        if high is not None:
+            state["first_leg_high"] = high
+        if base is not None:
+            state["base_support"] = base
+        if kind in {"PULLBACK_SUPPORT_HELD", "BASE_CONFIRMED"} and next_stage == "HEALTHY_PULLBACK":
+            state["base_confirmed_at"] = observed.isoformat()
+        elif kind == "BASE_CONFIRMED":
+            state["base_confirmed_at"] = None
+        if kind == "FIRST_RECLAIM_ACCEPTED":
+            state["first_generation_id"] = generation
+            state["second_leg_generation_id"] = None
+        elif kind == "SECOND_LEG_RECLAIM_ACCEPTED":
+            state["second_leg_generation_id"] = generation
+            state["fresh_generation_recheck_required"] = not bool(generation)
+        state["transition_count"] += 1
+        state["transitions"].append({
+            "from": current_stage, "to": next_stage, "event_kind": kind,
+            "source_close_time": observed.isoformat(), "timeframe": source_tf,
+            "generation_id": generation,
+        })
+        last_close = observed
+        # Keep a compact replay receipt; caller persists only this state.
+        if len(state["transitions"]) > 32:
+            state["transitions"] = state["transitions"][-32:]
+    if state["blockers"]:
+        state["recheck"] = "WAIT_VERIFIED_CAUSAL_EVIDENCE"
+    elif state["stage"] == "HEALTHY_PULLBACK":
+        state["recheck"] = "WAIT_FRESH_GENERATION_AND_ACCEPTED_RECLAIM"
+    elif state["stage"] in {"POST_EXPANSION", "POST_EXPANSION_REJECTION"}:
+        state["recheck"] = "WAIT_VALID_BASE_RESET_NO_CHASE"
+    elif state["stage"] == "SECOND_LEG_REACCELERATION" and state["fresh_generation_recheck_required"]:
+        state["recheck"] = "WATCH_ONLY_WAIT_FRESH_GENERATION_NO_READY_REUSE"
+    elif state["stage"] in {"EARLY_IGNITION", "ACTIVE_MOVER", "SECOND_LEG_REACCELERATION"}:
+        state["recheck"] = "CANONICAL_QUALIFICATION_REMAINS_INDEPENDENT"
+    return state
+
+
+__all__.extend(["MOVEMENT_STAGES_V1", "replay_movement_stages_v1"])
