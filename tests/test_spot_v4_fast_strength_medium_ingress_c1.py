@@ -1,0 +1,162 @@
+"""C1 exact-generation ingress arbitration: FAST-only vs trusted multi-source.
+
+Synthetic fixtures only. Historical STRK provenance is used as a source-layout
+example, not as a fabricated replay of historical strategy matches.
+"""
+from copy import deepcopy
+from unittest.mock import patch
+
+from screener_v33.spot_v4.final_qualification_evidence_v1 import (
+    _evidence_for_row,
+    _freeze_verified_identity,
+)
+
+AS_OF = "2026-10-09T17:28:44Z"
+
+
+def _entry(*sources):
+    return {
+        "opportunity_id": "UO-1150c024d5b0be438919",
+        "generation_id": "UG-14a6ae929d7b37b376e7",
+        "entry_policy_id": "EP-TEST-EXACT",
+        "market_context_id": "MC-ba484d078a9aaa140564",
+        "symbol": "STRKUSDT", "side": "LONG",
+        "sources": list(sources),
+        "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+    }
+
+
+def _market():
+    return {
+        "opportunity_id": "UO-1150c024d5b0be438919",
+        "market_context_id": "MC-ba484d078a9aaa140564",
+        "market_data_as_of": AS_OF,
+        "context_complete": True,
+        "causal_boundary_verified": True,
+    }
+
+
+def _replay(sources, matches, *, compatibility=True, market=None):
+    # Frozen, already-closed candle facts and S2 HTF pass are supplied by
+    # deterministic mocks, not by querying later spot candles.
+    frame = {"status": "PASS", "complete": True, "causal_boundary_verified": True}
+    with (
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1._facts_from_closed_frames",
+            return_value=({"symbol": "STRKUSDT", "ema15_hold": 5}, {
+                "status": "PASS", "closed_bar_cutoff_5m": AS_OF,
+                "closed_bar_cutoff_15m": AS_OF, "market_data_as_of": AS_OF,
+            }),
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1.build_native_htf_structure",
+            return_value=frame,
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1.build_native_htf_invalidation_candidates",
+            return_value=[],
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_matrix",
+            return_value={key: {"matched": True} for key in matches},
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_lane_native_compatibility",
+            return_value={
+                "compatible": compatibility,
+                "status": "PASS" if compatibility else "WAIT_HTF",
+                "reason_codes": [] if compatibility else ["HTF_NOT_COMPATIBLE"],
+            },
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1._context_compatible",
+            return_value=(True, []),
+        ),
+        patch(
+            "screener_v33.spot_v4.final_qualification_evidence_v1._room_pct",
+            return_value=(8.0, {"policy": "RESEARCH_ONLY"}),
+        ),
+    ):
+        return _evidence_for_row(_entry(*sources), market=market or _market(), client=object())
+
+
+def test_c1_strk_mixed_source_can_reach_medium_pullback():
+    row = _replay(["FAST_STRENGTH", "PURE_BS"], ["MEDIUM_PULLBACK"])
+    assert row["lane_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
+    assert row["candidate_lane"] == "MEDIUM"
+    assert row["lane"] == "MEDIUM"
+    assert row["strategy_id"] == "PULLBACK"
+    assert row["causal_identity_verified"] is True
+    assert row["evidence_status"] == "IDENTITY_EVIDENCE_VERIFIED"
+    assert row["market_context_id"] == "MC-ba484d078a9aaa140564"
+    assert row["future_source_read"] is False
+    assert row["outcome_source_read"] is False
+    assert row["ready_mutation"] is False
+
+
+def test_c1_fast_strength_only_does_not_gain_medium_from_mock_matrix():
+    row = _replay(["FAST_STRENGTH"], ["MEDIUM_PULLBACK", "SWING_MOMENTUM"])
+    assert row["lane_ingress_scope"] == "FAST_STRENGTH_ONLY_FAST_CELLS"
+    assert row["matched_cells"] == []
+    assert row["lane"] is None
+    assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
+
+
+def test_c1_untrusted_co_source_does_not_bypass_fast_only():
+    row = _replay(["FAST_STRENGTH", "UNKNOWN_SOURCE"], ["MEDIUM_PULLBACK"])
+    assert row["lane_ingress_scope"] == "FAST_STRENGTH_ONLY_FAST_CELLS"
+    assert row["candidate_lane"] is None
+    assert row["matched_cells"] == []
+
+
+def test_c1_fresh_rotation_is_independently_valid_multi_source():
+    row = _replay(["FAST_STRENGTH", "FRESH_ROTATION"], ["MEDIUM_PULLBACK"])
+    assert row["lane_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
+    assert row["lane"] == "MEDIUM"
+
+
+def test_c1_mixed_source_keeps_frozen_fast_priority():
+    row = _replay(["PURE_BS", "FAST_STRENGTH"], ["FAST_MOMENTUM", "MEDIUM_PULLBACK"])
+    assert row["lane_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
+    assert row["candidate_lane"] == "FAST"
+    assert row["primary_cell"] == "FAST_MOMENTUM"
+    assert row["lane"] == "FAST"
+
+
+def test_c1_medium_htf_negative_stays_wait_even_with_pure_bs():
+    row = _replay(["FAST_STRENGTH", "PURE_BS"], ["MEDIUM_PULLBACK"], compatibility=False)
+    assert row["candidate_lane"] == "MEDIUM"
+    assert row["lane"] is None
+    assert row["evidence_status"] == "WAIT_LANE_STRUCTURE"
+    assert row["causal_identity_verified"] is False
+
+
+def test_c1_market_context_mismatch_stays_wait_without_symbol_only_join():
+    market = _market()
+    market["market_context_id"] = "MC-OTHER"
+    row = _replay(["FAST_STRENGTH", "PURE_BS"], ["MEDIUM_PULLBACK"], market=market)
+    assert row["lane"] is None
+    assert row["causal_identity_verified"] is False
+    assert row["evidence_status"] == "WAIT_MARKET_CONTEXT"
+
+
+def test_c1_first_exact_generation_identity_scope_is_immutable():
+    first = _replay(["FAST_STRENGTH", "PURE_BS"], ["MEDIUM_PULLBACK"])
+    current = _replay(["FAST_STRENGTH"], ["FAST_MOMENTUM"])
+    assert first["generation_id"] == current["generation_id"]
+    frozen = _freeze_verified_identity(current, first)
+    assert frozen["lane"] == "MEDIUM"
+    assert frozen["lane_ingress_scope"] == "MULTI_SOURCE_FULL_MATRIX"
+    assert frozen["matched_cells"] == ["MEDIUM_PULLBACK"]
+    assert frozen["identity_frozen"] is True
+    assert frozen["ready_mutation"] is False
+
+
+def test_c1_fresh_generation_does_not_inherit_prior_medium_thesis():
+    first = _replay(["FAST_STRENGTH", "PURE_BS"], ["MEDIUM_PULLBACK"])
+    current = _replay(["FAST_STRENGTH"], ["FAST_MOMENTUM"])
+    current["generation_id"] = "UG-NEW"
+    frozen = _freeze_verified_identity(current, first)
+    assert frozen["causal_identity_verified"] is False
+    assert frozen["evidence_status"] == "WAIT_INTEGRITY"
+    assert "FROZEN_IDENTITY_BINDING_MISMATCH" in frozen["reason_codes"]
