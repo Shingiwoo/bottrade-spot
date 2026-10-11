@@ -56,7 +56,14 @@ def _metadata(root: Path, *, now: float, owner_uid: int = 0) -> dict:
         st = item.lstat()  # No following links or reading file contents.
         m = PATTERN.fullmatch(item.name)
         if not m:
-            entries[item.name] = {"status": "UNEXPECTED_TEMP_NAME"}
+            entries[item.name] = {
+                "status": "UNEXPECTED_TEMP_NAME",
+                "size": st.st_size, "inode": st.st_ino, "device": st.st_dev,
+                "uid": st.st_uid, "mode": stat.S_IMODE(st.st_mode),
+                "links": st.st_nlink, "mtime_ns": st.st_mtime_ns,
+                "ctime_ns": st.st_ctime_ns,
+            }
+            temp_bytes += st.st_size
             continue
         pid = int(m.group(2))
         age = max(0, now - st.st_mtime)
