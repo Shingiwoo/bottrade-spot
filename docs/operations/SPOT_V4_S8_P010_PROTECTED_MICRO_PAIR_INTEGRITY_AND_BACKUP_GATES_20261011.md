@@ -37,3 +37,12 @@ Source: `scripts/ops/spot_v4_s8_p010_protected_micro_paired_state_integrity_root
 Reconcile source/runtime owner graph with P0.6 root cron/cgroup receipt, find each actual writer and transitive scheduler, approve smallest timer pause, drain services and children naturally, verify repeated zero active writer and stable file handles, then create a consistent, independently verified per-file-hash backup manifest including Signal Dev ledger/dedup and UID980 pair in protected storage. Rehearse a **real copy's** restore to separate root-owned recovery space, verify integrity and safety and original timer-state restoration. Only then may a separate reviewed reversible stale-temp quarantine be considered. No live mode migration or orphan deletion now.
 
 **FINAL_STATUS=P010_ROOT_HASH_JSON_GATE_SOURCE_ONLY__OPERATOR_ROOT_ATTESTATION_PENDING__PAIRED_GENERATION_NOT_ATTESTED__COHERENT_BACKUP_NO__RESTORE_NO__WRITER_FREEZE_NO__QUARANTINE_NO__S8_NO_GO.**
+
+## Postmerge QA and operator packet — 2026-10-11
+
+- PR #1116 merged source commit `adbad12f89a77437d914f69350739f47e64bdeb8` (tree `d90cab74af6408f15a4dc5e68b73739680eecfe9`), from base `3130805316ea020a4e3c0770f09ac2f733b94f95`.
+- Scoped PR regression: **281 passed, 1 deselected** (unchanged baseline hash pin). Exact merged source targeted regression: **141/141 PASS**; governance, documentation sync, and diff checks PASS; no hosted GitHub Actions.
+- Byte-matched root-operator source staged at `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p010_protected_micro_paired_state_root_readonly_operator_20261011.py`. SHA256 `27806215112da76bb856b89b1addafb66ec6ac72eecfc44aeb1ac150aa03725d`. Staged file is UID994 writable/untrusted for privileged execution; operator must copy to root-owned mode0700 private directory, verify copied hash, then run only this copy under root.
+- Nonroot trial exit **40** `BLOCKED_ROOT_REQUIRED` as designed. No assistant root execution; root data integrity result still PENDING. Even expected root exit 4 never authorizes actual production snapshot/freeze/quarantine.
+
+FINAL_STATUS=P010_MERGED__SOURCE_TEST_281_PASS_1_BASELINE_DESELECTED__EXACT_MERGE_141_PASS__ROOT_HASH_JSON_AUDIT_PENDING__NO_PRODUCTION_CHANGE__BACKUP_NOT_READY__S8_NO_GO
