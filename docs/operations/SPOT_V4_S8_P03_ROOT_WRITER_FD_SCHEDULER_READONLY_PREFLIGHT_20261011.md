@@ -24,3 +24,15 @@ Any root execution MUST use a root-private copy of the exact source whose SHA256
 Production quarantine remains BLOCKED until all writers and scheduler owners are identified, safely frozen, and proven not to have active FDs. A separate SHA-pinned immutable-root quarantine and content-hash/restore receipt procedure plus an approved state recovery plan must be reviewed. No deletion of old tmp, active JSON state, event ledger, Telegram dedup or any source/runtime modification.
 PRODUCTION_QUARANTINE=NO; WRITERS_FROZEN=NO; SNAPSHOT_IS_ATOMIC=NO; RESTORE_TESTED=NO; S8_PAPER_CUTOVER=NO_GO.
 NEXT: Operator runs pinned root-only diagnostic; review its receipt, then design freeze and rollback as a separate controlled session.
+
+## Postmerge exact-SHA audit — 2026-10-11
+
+- PR [#1092](https://github.com/Shingiwoo/bottrade-spot/pull/1092) merged application source SHA cae607c5a840b18e2b933777f2012fc3acdd5069; Git tree 9ee269724bbb93a511ef5f49e4f465951f0d15c2; tracked blobs 2755.
+- Local QA at exact PR head: 498/498 scoped regression PASS with installed trusted 044de Python interpreter and isolated new source checkout; verified genuine canonical governance with PR body PASS, documentation sync PASS, zero-paid hosted CI policy PASS, git diff check PASS.
+- Exact merged SHA: 54/54 impacted tests PASS; genuine canonical governance and documentation sync PASS. No GitHub Actions dispatched.
+- Operator root-only **metadata** gate source from exact merged Git staged privately at /mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p03_writer_fd_scheduler_root_readonly_operator.py; SHA256 f8ee03d4a5e86ef0fa29dcf39a253a3074df0d8a4c1788566e6118490c69e85e. Byte parity against merged Git checkout PASS.
+- Executing that source as nonroot (UID994) produced BLOCKED_ROOT_REQUIRED, intentional exit 40; NOT executed as root by the assistant. Root-only production diagnostic operator receipt remains PENDING.
+- Operator must make a root-private copy BEFORE verifying the pinned SHA256 and running as UID0; production origin is UID994-writable. Root run must capture a private JSON receipt and accept intentional exit 4; no production file, service or timer change is authorized.
+- This postmerge documentation-only update does not alter the reviewed application/source SHA. Installed immutable release 044de338... remains inert; legacy timers unchanged.
+
+FINAL_STATUS=PREPARED_ROOT_READONLY_FD_SCHEDULER_GATE__TESTS_PASS__OPERATOR_ROOT_ATTESTATION_PENDING__QUARANTINE_NOT_PERFORMED__S8_NO_GO
