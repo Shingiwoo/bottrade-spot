@@ -220,3 +220,17 @@ def test_extra_fd_gap_blocks_even_if_matching_temporaries_zero(m,layout):
     assert out["unreadable_or_raced_entries"]==1
     assert out["fd_survey_zero_gap"] is False
     assert out["complete"] is False
+
+
+def test_fd_entry_disappears_during_stat_still_incomplete(m,layout):
+    root,proc,legacy=layout
+    pid=proc/"55555"
+    fd_dir=pid/"fd"
+    fd_dir.mkdir(parents=True)
+    # Deliberately dangling symlink: readlink succeeds, stat() races/fails.
+    (fd_dir/"8").symlink_to(root/"gone.json")
+    out=m.fd_survey(proc,root,{(legacy.stat().st_dev,legacy.stat().st_ino)})
+    assert out["unreadable_or_raced_entries"]==1
+    assert out["fd_error_categories"]=={"FD_ENTRY_FD_ENTRY_VANISHED":1}
+    assert out["complete"] is False
+    assert out["open_fd_zero_claim"] is False
