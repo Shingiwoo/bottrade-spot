@@ -1,0 +1,48 @@
+# S8 P0.9 — Protected Micro Sonar UID980 metadata + ACL attestation
+
+Date: **2026-10-11**. Change scope: **DOCUMENTATION-ONLY**, based on operator-provided root `stat` output plus fresh nonroot ACL/source observations. No source logic, state, timers or release changed.
+
+Status: **DAC/ACL METADATA CONTRACT CONSISTENT / UID980 END-TO-END ACCESS NOT RETESTED / CONTENT INTEGRITY AND BACKUP-RESTORE PENDING / S8 PAPER NO-GO**.
+
+## 1. Exact Git and active runtime provenance
+
+- Baseline Git `main` when this session started: `ac75228480df767bee293a8fe2625b53fafd3a14` (after P0.8 postmerge documentation).
+- Read `scripts/spot_v4_s8_hotpath_opt_in_v1.py::protected_micro_latest()` from the latest Git base. It requires every ancestor under `/opt` to be a root-owned directory with no group/other write bit; protected Micro root must be a root-owned directory, UID0/GID0 and no `other` permission; `latest.json`, when required, must be a regular file with owner UID0 or UID980 and no `other` permission.
+- Installed exact root-owned release `044de338988050e0f7628f5c7be5e564e1ae98b1` remains inert (`ACTIVATED=NO`). Unified BS, Signal Dev PAPER and Storage Housekeeping timers remain active and legacy services reference the legacy Python environment. This metadata attestation does **not** activate or deploy the S8 source.
+
+## 2. Operator-reported root `stat` results
+
+User ran the provided root metadata-only `stat` command and supplied:
+
+| Object | Type | UID:GID | Mode | Device | Inode | Size |
+|---|---|---|---|---|---|---|
+| `/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1` | directory | `0:0` | `770` | `2049` | `9066436` | `4096` bytes |
+| `.../spot_v4_micro_sonar_observer_v1/latest.json` | regular file | `980:974` | `660` | `2049` | `9066438` | `380927` bytes |
+
+These metadata values were transcribed from the **user-supplied result**; the private protected JSON was not accessible/read or independently rehashed using UID994. The result has no signed source receipt or independent immutable-file hash.
+
+## 3. Independently observed nonroot boundaries
+
+- Checked `/opt`, `/opt/bottrade-spot`, `/opt/bottrade-spot/state`: each directory UID0:GID0 and mode `0755`, device `2049`. Protected directory itself was visible to UID994 via `lstat`: owner UID0:GID0, mode `0770`, device `2049`, inode `9066436`. UID994's direct `lstat` of `latest.json` raised `PermissionError`, as expected from the access boundary.
+- `getent passwd 980` resolved to `spotv4micro`; `getent group 974` resolved to `spotv4micro`. Account membership lookup returned group `spotv4micro` only (no root-group membership was established).
+- Read-only `getfacl -cp` of protected directory returned `user::rwx`, `user:spotv4micro:rwx`, `group::---`, `mask::rwx`, `other::---` plus matching **default ACL** for UID980 (`default:user:spotv4micro:rwx`). Nonroot test `test -x` on protected directory returned `UID994_X_NO`.
+- Mode `0770` here reflects a POSIX ACL mask: **it must not be interpreted as proof that all members of group `root` have rwx**. `group::---` specifically shows no group-object rights. The named UID980 ACL provides traverse/write for that writer while `other::---` excludes UID994 unless some other authorization exists. Existing staging G3 design intentionally maintains this separation.
+- The file's reported UID980:GID974 mode `0660`, together with the source's accepted UID(0,980) and zero-other-bits rule, is **consistent** with the S8 protected latest-file contract. We did not inspect the file's own ACL or perform a fresh UID980 effective-access test, and therefore do **not** claim a complete kernel access or freshness attestation.
+
+## 4. Scope of PASS and remaining gates
+
+**PASS, limited to observed metadata:** the known root-controlled ancestors, protected-directory root ownership, user identity, directory ACL separation, user-supplied regular file owner/type/permission and same device match the repository's basic path-contract predicates.
+
+**Not proved / intentionally untouched:**
+
+- SHA256/content validity, completeness of JSON schema, freshness, writer PID or origin of `latest.json`, absence of transient writes during the observation, file ACL / extended attributes, verified UID980 `open()` access, active writer freeze.
+- The ability to snapshot/restore protected Micro data with a consistent generation together with Signal Dev Telegram mapping, ledger, legacy migration inputs and other critical S8 state. P0.7 backup coverage remains incomplete.
+- Actual production writer drain, SHA/content-hash-preserving snapshot, separate-location restore rehearsal, orphan quarantine and S8 PAPER cutover. All remain **NO-GO**.
+
+**Important:** Do not run `chmod`, `chown`, `setfacl`, change UID980 membership, change live timer states or use an unsafe root script to make the check green. No permission repair is indicated by the observed evidence.
+
+## 5. Next bounded step (not executed)
+
+Use a separately authorized, source-pinned root-private **read-only** proof of file lstat and ACL plus the service's UID980 read/write policy (without printing protected payloads or credentials). Reconcile the existing G3 attestation receipts and SHA. Only after complete writer-owner mapping and coordinated maintenance freeze, implement a content-hash-based backup and independently rehearsed restore with separate source/target roots. Do not attempt quarantining the growing Sonar `.tmp` cohort based on this metadata result.
+
+**FINAL_STATUS=P09_PROTECTED_METADATA_ACL_CONSISTENT__FILE_CONTENT_NOT_ATTESTED__BACKUP_RESTORE_NO__WRITER_FREEZE_NO__QUARANTINE_NO__S8_CUTOVER_NO_GO.**

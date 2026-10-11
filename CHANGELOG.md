@@ -1,3 +1,7 @@
+## 2026-10-11 — S8 P0.9 protected UID980 Micro Sonar metadata/ACL attestation (DOCUMENTATION ONLY)
+
+- Reconciled user root `stat`: protected Micro root UID0:GID0 mode0770 and `latest.json` UID980:GID974 mode0660 (380,927 bytes, same device). Fresh read-only UID994 `getfacl` confirmed named/default `spotv4micro:rwx` and denied UID994 traverse, consistent with Git S8 path-contract owner/type/other-permission predicates.
+- No protected content/crypto hash or restore validated, no root execution by assistant, no ACL/chown/chmod change, no state file read/write, no scheduler changes or S8 PAPER cutover. See `docs/operations/SPOT_V4_S8_P09_PROTECTED_MICRO_UID980_ACL_METADATA_ATTESTATION_20261011.md` and P0.8 addendum. Backup/restore and writer freeze remain NO-GO.
 ## 2026-10-11 — S8 P0.8 canonical state/Telegram dedup path reconciliation (SOURCE ONLY)
 
 - Added nonroot, metadata-only source-anchored path observer and fixture tests to reconcile canonical Signal Dev Telegram messages, stable public ID mappings, route, legacy migration inputs, separate multi-strategy PAPER messages and Generation Request default root.
