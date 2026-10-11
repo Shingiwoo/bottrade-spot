@@ -893,6 +893,10 @@ def classify_changes(
             )
         elif old_sources != new_sources:
             event = "SOURCE_PROVENANCE_CHANGED"
+        elif str(old.get("opportunity_id") or "") != str(row.get("opportunity_id") or ""):
+            # Identity changed despite identical source list. It previously
+            # emitted no transition, hiding causal FAST-only / PURE resets.
+            event = "OPPORTUNITY_EPISODE_RESET"
         elif (
             "FAST_STRENGTH" in new_sources
             and str(old.get("fast_strength_episode_id") or "")
@@ -911,6 +915,7 @@ def classify_changes(
                 "event": event,
                 "observed_at": observed_at,
                 "opportunity_id": row.get("opportunity_id"),
+                "previous_opportunity_id": old.get("opportunity_id") if old else None,
                 "episode_index": row.get("episode_index"),
                 "identity_reason": row.get("identity_reason"),
                 "symbol": symbol,
