@@ -1005,3 +1005,216 @@ def double_reversal_pattern(
             ),
         },
     }
+
+
+def flag_continuation_pattern(
+    frame: pd.DataFrame,
+    *,
+    timeframe: str,
+    pattern_label: str,
+    as_of: Any,
+    left: int = 2,
+    right: int = 2,
+    min_pole_pct: float = 5.0,
+    max_retracement_fraction: float = 0.55,
+    max_flag_bars: int = 25,
+    max_slope_deviation_fraction: float = 0.60,
+) -> dict[str, Any]:
+    """Read-only Bull/Bear Flag geometry on existing right-confirmed SMC swings.
+
+    Uses LOW-HIGH-LOW-HIGH-LOW for a Bullish Flag and the inverse
+    HIGH-LOW-HIGH-LOW-HIGH for a Bearish Flag. The first two pivots form
+    a directional pole; the last four swing extremes form a countertrend
+    channel. All shape anchors are independently right-confirmed before a
+    breakout can be observed. Tolerances are geometric, not trading rules.
+    """
+    if pattern_label not in {"BULLISH_FLAG", "BEARISH_FLAG"}:
+        raise ValueError("UNSUPPORTED_FLAG_PATTERN_LABEL")
+    if not isinstance(timeframe, str) or not timeframe.strip():
+        raise ValueError("TIMEFRAME_REQUIRED")
+    direction = "BULLISH" if pattern_label == "BULLISH_FLAG" else "BEARISH"
+    result: dict[str, Any] = {
+        "pattern_label": pattern_label,
+        "timeframe": timeframe,
+        "direction": direction,
+        "pattern_status": "UNAVAILABLE",
+        "pivot_anchors": [],
+        "pole": None,
+        "trendlines": None,
+        "neckline": None,  # A flag has trendlines, not a fabricated neckline.
+        "invalidation": None,
+        "source_close_time": None,
+        "pivot_confirmation_time": None,
+        "confirmation_close_time": None,
+        "failure_close_time": None,
+        "status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS",
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "live_order_change": False,
+    }
+    try:
+        cutoff = pd.Timestamp(as_of)
+        if pd.isna(cutoff):
+            return result | {"status_reason": "INVALID_AS_OF"}
+        cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    except (TypeError, ValueError, OverflowError):
+        return result | {"status_reason": "INVALID_AS_OF"}
+    if (
+        frame is None or frame.empty
+        or not REQUIRED_COLUMNS.issubset(frame.columns)
+        or "close_time" not in frame.columns
+        or left < 1 or right < 1
+        or min_pole_pct <= 0
+        or not (0 < max_retracement_fraction < 1)
+        or max_flag_bars < 4
+        or not (0 <= max_slope_deviation_fraction < 1)
+    ):
+        return result | {"status_reason": "INVALID_INPUT_OR_GEOMETRY_PARAMETERS"}
+    times = pd.to_datetime(frame["close_time"], errors="coerce", utc=True)
+    if times.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+        return result | {"status_reason": "INVALID_CLOSED_BAR_CHRONOLOGY"}
+    mask = times <= cutoff
+    closed = frame.loc[mask].copy().reset_index(drop=True)
+    if len(closed) < max(left + right + 1, 9):
+        return result
+    closed["close_time"] = times.loc[mask].reset_index(drop=True)
+    for col in REQUIRED_COLUMNS:
+        closed[col] = pd.to_numeric(closed[col], errors="coerce")
+    prices = closed[list(REQUIRED_COLUMNS)]
+    if (
+        prices.isna().any().any()
+        or not np.isfinite(prices.to_numpy(dtype=float)).all()
+        or (closed["high"] < closed[["open", "low", "close"]].max(axis=1)).any()
+        or (closed["low"] > closed[["open", "high", "close"]].min(axis=1)).any()
+        or (closed["low"] <= 0).any()
+    ):
+        return result | {"status_reason": "INVALID_CLOSED_OHLC"}
+    result = result | {
+        "source_close_time": _iso(closed["close_time"].iloc[-1]),
+        "causal_boundary_verified": True,
+        "status_reason": "NO_CONFIRMED_FLAG_GEOMETRY",
+    }
+    points = alternating_swing_chain(closed, left=left, right=right).get("points") or []
+    required_kinds = (
+        ["LOW", "HIGH", "LOW", "HIGH", "LOW"]
+        if direction == "BULLISH" else
+        ["HIGH", "LOW", "HIGH", "LOW", "HIGH"]
+    )
+    chosen = None
+    shape = None
+    for offset in range(len(points) - 5, -1, -1):
+        pivots = points[offset : offset + 5]
+        if [p.get("kind") for p in pivots] != required_kinds:
+            continue
+        if any(not p.get("confirmed_at") or p["confirmed_index"] >= len(closed) for p in pivots):
+            continue
+        if any(a["index"] >= b["index"] for a, b in zip(pivots, pivots[1:])):
+            continue
+        pole_start, pole_end, flag1, flag2, flag3 = pivots
+        start_price, end_price = float(pole_start["price"]), float(pole_end["price"])
+        pole_height = abs(end_price - start_price)
+        pole_pct = pole_height / start_price * 100.0
+        flag_length = flag3["index"] - pole_end["index"]
+        if pole_pct < min_pole_pct or flag_length < 4 or flag_length > max_flag_bars:
+            continue
+        first, middle, last = (float(x["price"]) for x in (flag1, flag2, flag3))
+        if direction == "BULLISH":
+            if not (start_price < last < first < end_price and last < middle < end_price):
+                continue
+            upper_start, upper_end = pole_end, flag2
+            lower_start, lower_end = flag1, flag3
+            retracement = (end_price - last) / pole_height
+        else:
+            if not (end_price < first < last < start_price and end_price < middle < last):
+                continue
+            upper_start, upper_end = flag1, flag3
+            lower_start, lower_end = pole_end, flag2
+            retracement = (last - end_price) / pole_height
+        if not (0 < retracement <= max_retracement_fraction):
+            continue
+        upper_slope = (
+            (float(upper_end["price"]) - float(upper_start["price"]))
+            / (int(upper_end["index"]) - int(upper_start["index"]))
+        )
+        lower_slope = (
+            (float(lower_end["price"]) - float(lower_start["price"]))
+            / (int(lower_end["index"]) - int(lower_start["index"]))
+        )
+        if direction == "BULLISH" and (upper_slope >= 0 or lower_slope >= 0):
+            continue
+        if direction == "BEARISH" and (upper_slope <= 0 or lower_slope <= 0):
+            continue
+        parallel_error = abs(upper_slope - lower_slope) / max(abs(upper_slope), abs(lower_slope))
+        if parallel_error > max_slope_deviation_fraction:
+            continue
+        chosen = pivots
+        shape = (pole_pct, retracement, upper_start, upper_end, lower_start, lower_end, upper_slope, lower_slope, parallel_error)
+        break
+    if chosen is None or shape is None:
+        return result
+    pole_start, pole_end, flag1, flag2, flag3 = chosen
+    pole_pct, retracement, upper_start, upper_end, lower_start, lower_end, upper_slope, lower_slope, parallel_error = shape
+    upper_at = lambda index: float(upper_start["price"]) + upper_slope * (index - int(upper_start["index"]))
+    lower_at = lambda index: float(lower_start["price"]) + lower_slope * (index - int(lower_start["index"]))
+    invalidation = (
+        min(float(flag1["price"]), float(flag3["price"])) if direction == "BULLISH"
+        else max(float(flag1["price"]), float(flag3["price"]))
+    )
+    start = max(int(p["confirmed_index"]) for p in chosen)
+    status, reason = "FORMING", "FLAG_CHANNEL_UNBROKEN"
+    confirmed_at = failed_at = None
+    # Test only candles already CLOSED, never an unconfirmed or future bar.
+    # Invalidation after confirmation remains a failure rather than a stale win.
+    for index in range(start, len(closed)):
+        price = float(closed["close"].iloc[index])
+        if (
+            (direction == "BULLISH" and price < invalidation)
+            or (direction == "BEARISH" and price > invalidation)
+        ):
+            status, reason = "FAILED", "FLAG_STRUCTURAL_INVALIDATION_CLOSE"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+        if status == "FORMING" and (
+            (direction == "BULLISH" and price > upper_at(index))
+            or (direction == "BEARISH" and price < lower_at(index))
+        ):
+            status, reason = "CONFIRMED", "FLAG_TRENDLINE_ACCEPTED_BY_CLOSED_BAR"
+            confirmed_at = _iso(closed["close_time"].iloc[index])
+    last_index = len(closed) - 1
+    def line_payload(start_p: dict[str, Any], end_p: dict[str, Any], slope: float, at_price: float) -> dict[str, Any]:
+        return {
+            "from_index": int(start_p["index"]),
+            "to_index": int(end_p["index"]),
+            "from_time": start_p["time"],
+            "to_time": end_p["time"],
+            "from_price": float(start_p["price"]),
+            "to_price": float(end_p["price"]),
+            "slope_per_bar": round(slope, 10),
+            "projected_at_source_close": round(at_price, 10),
+        }
+    return result | {
+        "pattern_status": status,
+        "pivot_anchors": [dict(p) for p in chosen],
+        "pole": {
+            "start": dict(pole_start),
+            "end": dict(pole_end),
+            "move_pct": round(pole_pct, 6),
+        },
+        "trendlines": {
+            "upper": line_payload(upper_start, upper_end, upper_slope, upper_at(last_index)),
+            "lower": line_payload(lower_start, lower_end, lower_slope, lower_at(last_index)),
+        },
+        "invalidation": round(invalidation, 10),
+        "pivot_confirmation_time": flag3["confirmed_at"],
+        "confirmation_close_time": confirmed_at,
+        "failure_close_time": failed_at,
+        "geometry": {
+            "retracement_fraction": round(retracement, 6),
+            "channel_parallel_error_fraction": round(parallel_error, 6),
+            "flag_bar_count": int(flag3["index"] - pole_end["index"]),
+        },
+        "status_reason": reason,
+    }

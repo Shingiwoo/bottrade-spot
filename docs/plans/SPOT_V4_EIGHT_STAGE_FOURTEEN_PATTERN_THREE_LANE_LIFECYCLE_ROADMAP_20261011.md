@@ -168,3 +168,73 @@ existing SMC/Structure owner, with independent causal controls and
 no 15th strategy. The LUMIA historical WATCH/recheck replay requires
 its own verified frozen T0 candles and is not provided by this
 synthetic negative/positive-control suite.
+
+
+---
+
+## 10. L1.2 Chat C source-only checkpoint — Bullish / Bearish Flag (2026-10-11)
+
+**Scope:** second pair in L1 geometry batch 1, bringing total implemented
+patterns from **2/14 to 4/14**. This checkpoint is stacked on source-only
+L1.1 PR #1089, NOT a production merge, S8 release or READY promotion.
+No replacement roadmap.
+
+**SMC structure owner:** screener_v33/smc.py::flag_continuation_pattern
+reuses alternating_swing_chain() and right-confirmed pivots. A bullish
+flag needs LOW→HIGH pole then LOW→HIGH→LOW correction pivots; bearish
+flag mirrors HIGH→LOW then HIGH→LOW→HIGH. No duplicate pivot detector,
+new strategy cell, worker, scheduler, DB or engine.
+
+**Causal geometry:** minimum pole move 5%, retracement ≤55% of the pole,
+4–25 bars between pole extreme and last correction extreme, parallel
+channel slopes opposing the pole (relative divergence ≤60%).
+All are configurable geometry-only tolerances, **NOT** new risk/anti-chase,
+RR, TP, SL, liquidity or entry policy.
+Flag evidence uses upper/lower trendlines instead of a fictitious
+neckline. Anchor prices, timestamps, pivot right-confirmation times,
+pole height, retracement, invalidation, status, WHY, last closed-candle
+time and first confirming/failing closes are included.
+
+**Observational status contract (L1.1-compatible subset):**
+- UNAVAILABLE: missing/invalid closed OHLC, chronology, incomplete
+  confirmed pivots, false channel geometry, excessive pullback;
+- FORMING: all five pivots are right-confirmed, but no close has accepted
+  the trendline breakout;
+- CONFIRMED: after final pivot confirmation a closed-candle CLOSE crosses
+  the upper trendline (bull) or lower trendline (bear); wick-only is rejected;
+- FAILED: closed bar breaches correction structure, even after confirmation.
+
+The broader roadmap's CONFIRMING / INVALIDATED vocabulary requires a
+separate compatibility decision; do not silently change current L1.1
+status semantics.
+
+**Native HTF:** optional read-only pattern_evidence keys DOUBLE_BOTTOM,
+DOUBLE_TOP, BULLISH_FLAG, BEARISH_FLAG in existing 1H/4H/1D
+structure snapshots; same closed-bar cutoff, exact source timestamps.
+No symbol-only canonical join. No change to 14 Strategy Matrix cells,
+lane, Opportunity, Generation, Parent Thesis, risk/anti-chase, READY,
+PAPER, Telegram, BE or LIVE orders.
+
+**Tests:** 23 deterministic L1.2 tests cover bullish/bearish, FORMING,
+wick-only, geometry negative controls, deep retracement, non-parallel
+wedge rejection, weak pole, closed-bar failure before/after confirmation,
+insufficient candles, future-only pivot rejection, future tail,
+future outcome leakage and invalid timestamps/OHLC.
+Existing Native HTF regression now checks all four observational labels.
+Executed in source-only isolated checkout, no runtime deployment/restart.
+These generated fixtures are NOT real LUMIA October 10–11 causal T0
+replay, historical READY, or profit evidence.
+
+L1_1_DOUBLE_REVERSAL_SOURCE=IMPLEMENTED_NOT_MERGED
+L1_2_BULL_BEAR_FLAG_SOURCE=IMPLEMENTED_NOT_MERGED
+PATTERNS_IMPLEMENTED_SOURCE=4/14
+L1_REMAINING=ASC_DESC_TRIANGLE,FALLING_RISING_WEDGE
+L2_L3_L4=NOT_STARTED
+CANONICAL_READY_STRATEGY_RISK_MUTATION=NO
+PRODUCTION_DEPLOYMENT=NONE
+S8_COMPATIBILITY_REVIEW=REQUIRED_BEFORE_RELEASE
+
+**Next separate max-20-minute session:** Ascending/Descending Triangle,
+reusing SMC/Structure with negative-control and as-of tests. Natural
+LUMIA T0 WATCH/recheck validation remains pending. Chat B owns S8
+production cutover independently.

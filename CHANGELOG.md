@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C Unified Movement L1.2 Bullish/Bearish Flag (SOURCE ONLY, NO DEPLOY)
+
+- Added flag_continuation_pattern() in existing screener_v33/smc.py, reusing right-confirmed swing pivots for bull/bear flagpole and channel geometry; no new pivot detector, owner, service, scheduler or strategy.
+- Optional observational Native HTF evidence on 1H/4H/D1 now includes BULLISH_FLAG and BEARISH_FLAG alongside L1.1 Double Bottom/Top; all flags carry closed-bar and pivot-confirmation provenance.
+- Added 23 unit tests with false geometry, wick-only, invalidation, insufficient history, future-tail and outcome-leakage controls; extended Native HTF regression.
+- Roadmap section 10 updated in place, no replacement roadmap. L1 source status 4/14; LUMIA natural T0 and S8 compatibility review pending. No READY/PAPER/BE/LIVE changes or deployment.
+
 ## 2026-10-11 — Chat C Unified Movement L1.1 Double Bottom/Top (SOURCE ONLY, NO DEPLOY)
 
 - Reused SMC `confirmed_pivots` + `alternating_swing_chain` inside `screener_v33/smc.py`; implemented DOUBLE_BOTTOM/DOUBLE_TOP with confirmed pivot timestamps, exact closed-bar as-of cutoff, neckline, invalidation and observational FORMING/CONFIRMED/FAILED/UNAVAILABLE.
