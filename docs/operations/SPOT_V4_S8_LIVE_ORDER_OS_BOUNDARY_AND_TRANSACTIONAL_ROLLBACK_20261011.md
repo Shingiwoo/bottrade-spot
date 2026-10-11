@@ -57,3 +57,11 @@ DONE: Real OS security gap identified; new fail-closed gate, rollback contract, 
 PENDING: root-owned gate receipt, restricted public-data/message IPC design, non-root service identity/credentials, complete freeze-and-restore rehearsal, new source/deps root install, scheduled protected producer, new natural Sonar actionable to Generation Request to Generation to Qualification to READY to PAPER with WAIT correctness. Historical CHIP is forensic only.
 
 **FINAL: S8_OS_NETWORK_ORDER_CAPABILITY_BLOCKED / QA_305_PASS / CANDIDATE_NO_GO.**
+
+## Postmerge verification and no-deploy closure
+
+PR [#1082](https://github.com/Shingiwoo/bottrade-spot/pull/1082) merged as **50cd5b077fb7014c0abe2bd51c361f954eba63f5**. This merge adds ONLY the OS gate script, 28 synthetic tests, and this operations documentation. It is NOT the new source release installation. Candidate application source remains frozen at exact earlier reviewed PR #1081 SHA 3c4c972a3516df3ab2fba915e740165b1c2e3cd9; this script is an external operator preflight committed subsequently.
+
+SentinelX inspection at **2026-10-11 04:42:48 UTC** reconfirmed both legacy timers active; both service ExecStart paths continue to refer to the legacy interpreter; no new 3c4c972 release exists at the trusted root. VPS staged script SHA256 matches the Git-reviewed script **8941237f1626aa74c6aa6f2a4bded072f5b60d2db3fd2a434f48c772761664e1**. UID994 rejection was verified; root execution of this new gate is STILL PENDING.
+
+Mandatory next outcome is NOT cutover approval but a root-private read-only report of real OS/credential/rollback blockers. Do not install or switch to a 3c4c972 trusted release unless a separately reviewed network/data-availability boundary and tested transactional rollback exist.
