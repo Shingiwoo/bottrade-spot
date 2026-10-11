@@ -86,3 +86,85 @@ Track separate denominators: unique discovery, forming and confirmed patterns, w
 ## 8. Status and operational constraints
 
 ROADMAP_REGISTERED=YES. IMPLEMENTATION_8x14x3_COMPLETE=NO. PRODUCTION_DEPLOYMENT=NO. READY_PAPER_BE_LIVE_MUTATION=NO. Existing 14 strategy cells stay unchanged; V2.2 timing not promoted. GitHub Actions paid runners and upgrades are prohibited; run pytest/governance locally on VPS. Each session ends within 20 minutes, updates Git documentation, and reports DONE/PENDING/TEST/EXACT_SHA/DEPLOY/NEXT. Chat B owns S8 and cutover; Chat C owns research/source; Chat A owns observational Web only after data provenance is trustworthy.
+
+
+---
+
+## 9. L1.1 Chat C source-only checkpoint — Double Bottom / Double Top (2026-10-11)
+
+**Scope:** L1 geometry batch 1, **first two of the selected fourteen patterns ONLY**.
+This is source implementation/test evidence, NOT L1 full batch completion and
+NOT 8-stage/3-lane canonical deployment. The owner-approved roadmap remains
+the single controlling implementation plan; do not create another subsystem.
+
+**Existing primitives reused:** `screener_v33/smc.py`
+`confirmed_pivots()`, `alternating_swing_chain()`, confirmed-index/time
+and HH/HL/LH/LL swing output; existing
+`screener_v33/spot_v4/native_htf_structure_v1.py` provides closed-candle
+1H/4H/D1 timeframe snapshots and retains all existing BOS/CHoCH, S/R
+and qualification behavior. No duplicate pivot detector.
+
+**Observational geometry:** `double_reversal_pattern(...)` accepts only
+`DOUBLE_BOTTOM` (LOW-HIGH-LOW) or `DOUBLE_TOP` (HIGH-LOW-HIGH),
+all three pivots chronologically alternating and right-confirmed.
+The two matching extremes must be within **1.5%** of the lower price;
+neckline height from the pattern extremes must exceed **2.0%**.
+Those are detector-shape parameters only (explicit kwargs), not new
+risk/RR, TP/SL, trade-management or canonical entry thresholds.
+
+The pattern is:
+- `UNAVAILABLE`: no validated complete closed-candle input, missing pivot
+  confirmations, false geometry, invalid dates/OHLC, or insufficient data;
+- `FORMING`: two extremes + intervening neckline pivot independently
+  confirmed from strictly closed bars, without a neckline close breakout;
+- `CONFIRMED`: after latest pivot confirmation, a closed-bar **close**
+  crosses the neckline in the pattern direction;
+- `FAILED`: an as-of closed-bar **close** breaches the opposite
+  structural pattern extreme, including following earlier confirmation.
+  A wick-only neckline test never confirms.
+
+**Output contract (evidence only):**
+`pattern_label`, `timeframe`, `direction`, `pattern_status`,
+`pivot_anchors` (with `index`, `confirmed_index`, `time`,
+`confirmed_at`, `kind`, `price`, SMC label),
+`neckline`, `invalidation`, `source_close_time`,
+`pivot_confirmation_time`, `confirmation_close_time`,
+`failure_close_time`, `geometry`, `status_reason`,
+`causal_boundary_verified`, `decision_authority=NONE`,
+`execution_effect=NONE`, `ready_mutation=false`,
+`paper_mutation=false`, `live_order_change=false`.
+
+When existing Native HTF input already passes its integrity/closed-bar checks,
+`timeframes[1h|4h|1d].pattern_evidence` contains **both** labels as
+independent observational fields on the **same** timeframe packet.
+No symbol-only join or new owner/worker; missing HTF still fails closed
+under pre-existing Native HTF controls. No field affects canonical Lane,
+Strategy Matrix 14 cells, risk/anti-chase, READY, PAPER, BE or LIVE.
+
+**Evidence and causal tests:** 20 new deterministic positive/negative
+fixtures in `tests/test_smc_double_reversal_l1_1.py`, including synthetic
+LUMIA WATCH/recheck (clearly NOT a reconstruction of Oct 10-11 actual
+historical T0), bullish/bearish neckline confirmation, forming/false geometry,
+wick-only, support/top invalidation, terminal after prior confirmation,
+missing candle, corrupt timestamps, future-tail filtering, future-only
+confirmation rejection and injected future outcome ignored. Existing
+Native HTF and SMC ZigZag regressions are rerun using actual pytest on
+an isolated latest-main Git checkout. **Natural historical LUMIA OHLCV
+and outcome conversion remain unverified: no historical READY asserted.**
+
+```text
+L1_1_DOUBLE_BOTTOM_SOURCE=IMPLEMENTED
+L1_1_DOUBLE_TOP_SOURCE=IMPLEMENTED
+L1_1_NATIVE_HTF_PATTERN_EVIDENCE=ADDITIVE_OBSERVATIONAL
+L1_COMPLETE=NO
+L2_L3_L4=NOT_STARTED
+CANONICAL_READY_STRATEGY_RISK_MUTATION=NO
+PRODUCTION_DEPLOYMENT=NO
+```
+
+**Next separate 20-minute session:** L1.2 Bullish/Bearish Flag, then
+Ascending/Descending Triangle and Falling/Rising Wedge; all within the
+existing SMC/Structure owner, with independent causal controls and
+no 15th strategy. The LUMIA historical WATCH/recheck replay requires
+its own verified frozen T0 candles and is not provided by this
+synthetic negative/positive-control suite.
