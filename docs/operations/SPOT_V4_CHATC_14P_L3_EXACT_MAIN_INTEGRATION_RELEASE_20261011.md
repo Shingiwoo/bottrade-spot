@@ -222,3 +222,17 @@ L3 existing Stage Fact Adapter returns no new verified events,
 Stage replay UNAVAILABLE; zero historical transitions attested.
 No production cutover. Full evidence and frozen SHA:
 docs/operations/SPOT_V4_L3_14_PATTERN_NATURAL_T0_T1_OBSERVATION_20261011.md.
+
+
+## Future owner event identity repair (2026-10-12 WIB)
+
+Actual original owner event logs for four Oct10 Opportunity IDs
+lack Phase3/Generation market context joins and prior Stage.
+Additive source patch to existing Phase3 and Generation event
+classifiers preserves exact already-present source ID/time
+fields on future lifecycle events only. No retroactive
+archive mutation; no event emission rule change or Stage.
+Selected source QA 632 PASS; current source-row parity
+71/71 Phase3 and 71/71 Generation, no runtime writes.
+Details:
+docs/operations/SPOT_V4_L3_OWNER_EVENT_PROVENANCE_FIELD_CLOSEOUT_20261011.md.

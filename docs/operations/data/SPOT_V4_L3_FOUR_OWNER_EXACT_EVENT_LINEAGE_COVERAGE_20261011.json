@@ -1,0 +1,370 @@
+{
+  "coins": [
+    {
+      "coverage_per_watch_cutoff": {
+        "generation": [
+          {
+            "cutoff": "2026-10-10T07:59:59.999000+00:00",
+            "last_owner_event_at_or_before": "2026-10-10T00:05:45.147377+00:00",
+            "latest_generation_id_present": false,
+            "latest_market_context_id_present": false,
+            "owner_event_count_at_or_before": 1,
+            "owner_event_count_between_t0_and_cutoff": 1
+          },
+          {
+            "cutoff": "2026-10-10T11:59:59.999000+00:00",
+            "last_owner_event_at_or_before": "2026-10-10T00:05:45.147377+00:00",
+            "latest_generation_id_present": false,
+            "latest_market_context_id_present": false,
+            "owner_event_count_at_or_before": 1,
+            "owner_event_count_between_t0_and_cutoff": 1
+          }
+        ],
+        "market_context": [
+          {
+            "cutoff": "2026-10-10T07:59:59.999000+00:00",
+            "last_owner_event_at_or_before": "2026-10-10T00:15:53.302439+00:00",
+            "latest_generation_id_present": false,
+            "latest_market_context_id_present": true,
+            "owner_event_count_at_or_before": 3,
+            "owner_event_count_between_t0_and_cutoff": 3
+          },
+          {
+            "cutoff": "2026-10-10T11:59:59.999000+00:00",
+            "last_owner_event_at_or_before": "2026-10-10T00:15:53.302439+00:00",
+            "latest_generation_id_present": false,
+            "latest_market_context_id_present": true,
+            "owner_event_count_at_or_before": 3,
+            "owner_event_count_between_t0_and_cutoff": 3
+          }
+        ],
+        "opportunity": [
+          {
+            "cutoff": "2026-10-10T07:59:59.999000+00:00",
+            "last_owner_event_at_or_before": "2026-10-10T00:20:21.646472+00:00",
+            "latest_generation_id_present": false,
+            "latest_market_context_id_present": false,
+            "owner_event_count_at_or_before": 2,
+            "owner_event_count_between_t0_and_cutoff": 2
+          },
+          {
+            "cutoff": "2026-10-10T11:59:59.999000+00:00",
+            "last_owner_event_at_or_before": "2026-10-10T00:20:21.646472+00:00",
+            "latest_generation_id_present": false,
+            "latest_market_context_id_present": false,
+            "owner_event_count_at_or_before": 2,
+            "owner_event_count_between_t0_and_cutoff": 2
+          }
+        ],
+        "phase3": [
+          {
+            "cutoff": "2026-10-10T07:59:59.999000+00:00",
+            "last_owner_event_at_or_before": "2026-10-10T00:14:04.896311+00:00",
+            "latest_generation_id_present": false,
+            "latest_market_context_id_present": false,
+            "owner_event_count_at_or_before": 2,
+            "owner_event_count_between_t0_and_cutoff": 2
+          },
+          {
+            "cutoff": "2026-10-10T11:59:59.999000+00:00",
+            "last_owner_event_at_or_before": "2026-10-10T00:14:04.896311+00:00",
+            "latest_generation_id_present": false,
+            "latest_market_context_id_present": false,
+            "owner_event_count_at_or_before": 2,
+            "owner_event_count_between_t0_and_cutoff": 2
+          }
+        ]
+      },
+      "event_log": {
+        "generation": {
+          "earliest_from_T0": "2026-10-10T00:05:45.147377+00:00",
+          "event_names_from_T0": {
+            "GENERATION_LIFECYCLE_INITIALIZED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T00:05:45.147377+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "market_context": {
+          "earliest_from_T0": "2026-10-10T00:05:20.478565+00:00",
+          "event_names_from_T0": {
+            "MARKET_CONTEXT_INITIALIZED": 1,
+            "MARKET_CONTEXT_STATE_CHANGED": 2
+          },
+          "event_rows_from_T0_through_T1": 3,
+          "event_rows_upto_T1": 3,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T00:15:53.302439+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 3,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "opportunity": {
+          "earliest_from_T0": "2026-10-10T00:05:19.550654+00:00",
+          "event_names_from_T0": {
+            "SOURCE_PROVENANCE_CHANGED": 2
+          },
+          "event_rows_from_T0_through_T1": 2,
+          "event_rows_upto_T1": 2,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T00:20:21.646472+00:00",
+          "rows_with_episode_index_from_T0": 2,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "phase3": {
+          "earliest_from_T0": "2026-10-10T00:05:29.710496+00:00",
+          "event_names_from_T0": {
+            "INVALIDATION_GEOMETRY_INITIALIZED": 1,
+            "INVALIDATION_GEOMETRY_STATE_CHANGED": 1
+          },
+          "event_rows_from_T0_through_T1": 2,
+          "event_rows_upto_T1": 2,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T00:14:04.896311+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        }
+      },
+      "opportunity_id": "UO-9908ee7fca1e81d552e4",
+      "symbol": "STRKUSDT",
+      "t0": "2026-10-10T00:05:19.550654+00:00"
+    },
+    {
+      "coverage_per_watch_cutoff": {},
+      "event_log": {
+        "generation": {
+          "earliest_from_T0": "2026-10-10T08:59:20.887895+00:00",
+          "event_names_from_T0": {
+            "GENERATION_LIFECYCLE_INITIALIZED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T08:59:20.887895+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 1,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "market_context": {
+          "earliest_from_T0": "2026-10-10T08:58:53.967512+00:00",
+          "event_names_from_T0": {
+            "MARKET_CONTEXT_INITIALIZED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T08:58:53.967512+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 1,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "opportunity": {
+          "earliest_from_T0": "2026-10-10T08:58:52.925566+00:00",
+          "event_names_from_T0": {
+            "OPPORTUNITY_CREATED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T08:58:52.925566+00:00",
+          "rows_with_episode_index_from_T0": 1,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "phase3": {
+          "earliest_from_T0": "2026-10-10T08:59:04.083737+00:00",
+          "event_names_from_T0": {
+            "INVALIDATION_GEOMETRY_INITIALIZED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T08:59:04.083737+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        }
+      },
+      "opportunity_id": "UO-d590173412b33ec8c531",
+      "symbol": "MBLUSDT",
+      "t0": "2026-10-10T08:58:52.925566+00:00"
+    },
+    {
+      "coverage_per_watch_cutoff": {},
+      "event_log": {
+        "generation": {
+          "earliest_from_T0": "2026-10-10T05:16:20.093195+00:00",
+          "event_names_from_T0": {
+            "GENERATION_LIFECYCLE_INITIALIZED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T05:16:20.093195+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 1,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "market_context": {
+          "earliest_from_T0": "2026-10-10T05:15:53.397727+00:00",
+          "event_names_from_T0": {
+            "MARKET_CONTEXT_INITIALIZED": 1,
+            "MARKET_CONTEXT_STATE_CHANGED": 6
+          },
+          "event_rows_from_T0_through_T1": 7,
+          "event_rows_upto_T1": 7,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T06:00:56.275822+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 7,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "opportunity": {
+          "earliest_from_T0": "2026-10-10T05:15:52.699852+00:00",
+          "event_names_from_T0": {
+            "SOURCE_PROVENANCE_CHANGED": 2
+          },
+          "event_rows_from_T0_through_T1": 2,
+          "event_rows_upto_T1": 2,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T05:20:14.322762+00:00",
+          "rows_with_episode_index_from_T0": 2,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "phase3": {
+          "earliest_from_T0": "2026-10-10T05:16:04.082017+00:00",
+          "event_names_from_T0": {
+            "INVALIDATION_GEOMETRY_INITIALIZED": 1,
+            "INVALIDATION_GEOMETRY_STATE_CHANGED": 4
+          },
+          "event_rows_from_T0_through_T1": 5,
+          "event_rows_upto_T1": 5,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T05:43:50.522839+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        }
+      },
+      "opportunity_id": "UO-60378c9681b3e216841a",
+      "symbol": "CHIPUSDT",
+      "t0": "2026-10-10T05:15:52.699852+00:00"
+    },
+    {
+      "coverage_per_watch_cutoff": {},
+      "event_log": {
+        "generation": {
+          "earliest_from_T0": "2026-10-10T03:58:58.600551+00:00",
+          "event_names_from_T0": {
+            "GENERATION_LIFECYCLE_INITIALIZED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T03:58:58.600551+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 1,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "market_context": {
+          "earliest_from_T0": "2026-10-10T03:58:33.228759+00:00",
+          "event_names_from_T0": {
+            "MARKET_CONTEXT_INITIALIZED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T03:58:33.228759+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 1,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "opportunity": {
+          "earliest_from_T0": "2026-10-10T03:58:32.398669+00:00",
+          "event_names_from_T0": {
+            "OPPORTUNITY_CREATED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T03:58:32.398669+00:00",
+          "rows_with_episode_index_from_T0": 1,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        },
+        "phase3": {
+          "earliest_from_T0": "2026-10-10T03:58:43.328092+00:00",
+          "event_names_from_T0": {
+            "INVALIDATION_GEOMETRY_INITIALIZED": 1
+          },
+          "event_rows_from_T0_through_T1": 1,
+          "event_rows_upto_T1": 1,
+          "exact_opportunity_id_and_symbol": true,
+          "latest_from_T0": "2026-10-10T03:58:43.328092+00:00",
+          "rows_with_episode_index_from_T0": 0,
+          "rows_with_full_source_snapshot_nested_from_T0": 0,
+          "rows_with_generation_id_from_T0": 0,
+          "rows_with_market_context_id_from_T0": 0,
+          "rows_with_stage_provenance_from_T0": 0
+        }
+      },
+      "opportunity_id": "UO-a1e25f419270fc31a34e",
+      "symbol": "LUMIAUSDT",
+      "t0": "2026-10-10T03:58:32.398669+00:00"
+    }
+  ],
+  "cutoff_T1": "2026-10-11T17:55:28.744210+00:00",
+  "hourly_evidence_sha256": "8a223d780f966f3844f4fa9d0c3a7c21ab78936aca47d5dfb4009126aee5c970",
+  "market_data_evidence_sha256": "0a0115c9fde587201e12afef793f3dc01ba3669b0d6be4ee7097a7ee297a7cea",
+  "model": "SPOT_V4_L3_FOUR_OWNER_EVENTS_EXACT_OID_TIME_COVERAGE_V1",
+  "owner_file_sizes": {
+    "generation": 26422305,
+    "market_context": 123784538,
+    "opportunity": 11522820,
+    "phase3": 92381318
+  },
+  "owner_scan_counters": {},
+  "ready_paper_be_live_mutation": false,
+  "source_mode": "EXISTING_RUNTIME_RESEARCH_EVENTS_READ_ONLY_AGGREGATE",
+  "source_only": true,
+  "stage_archive_verified": false,
+  "stage_carryover_authorized": false,
+  "stage_transition_applied": false
+}

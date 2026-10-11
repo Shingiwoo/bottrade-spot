@@ -1,3 +1,9 @@
+## 2026-10-12 WIB — L3 original owner-event causal join gap; future event identity preservation (source-only)
+
+- Existing original four-coin Opportunity/Phase2/Phase3/Generation event logs show original Phase3 and Generation change events omitted existing market_context_id; archived prior Stage absent. Original Oct10 event logs not rewritten and Stage transition attestation remains zero.
+- Existing Phase3 and Generation event classifiers now include exact preexisting source-row Context/Phase3 IDs and causal timestamps only for already-triggered future events; no additional events from context rotation alone. No new scheduler/writer or Stage authorization.
+- 4 new pure-function tests PASS; combined selected regression 632 PASS. Against 71 current Phase3 and 71 Generation actual source rows, event metadata maintains exact source-field parity without writing. Research-only machine receipt and ops report committed; production source untouched.
+
 ## 2026-10-12 WIB — Closed-hour 1H L3.2 source fact watch, 148 causal boundaries
 
 - Reused existing 14-pattern Native HTF and L3.2 Stage Fact Adapter for 148 genuine closed 1H source snapshots between original T0 events and natural T1 on four predefined coins; STRK produced two SOURCE-ONLY 1H BASE_CONFIRMED watch facts (07:59 inverse H&S and 11:59 double bottom on Oct10 UTC); 146 others no new verified facts.
