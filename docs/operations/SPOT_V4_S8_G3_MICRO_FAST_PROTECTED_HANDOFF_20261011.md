@@ -83,3 +83,16 @@ Result: **38/38 PASS**, 0 FAIL. Across 19 non-overlapping suites the evidence is
 GitHub Actions branch SHA `aa027e9f0a3011abf1dfca23e31d48eb272d8406` returned **failure before test execution**: Documentation Sync run `38100205717` job `114354400468`, zero steps; Canonical Governance run `38100205716` job `114354400472`, zero steps. These checks are **NOT CI PASS** and do not negate locally executed QA. A future release must independently run the relevant governance gate and re-attest the eventual merged exact SHA.
 
 No root staging, UID980 production child execution, live protected Micro packet refresh, runtime cutover, or PAPER/LIVE change has been performed for this source patch.
+
+## Git main acceptance and deployment boundary
+
+PR [#1073](https://github.com/Shingiwoo/bottrade-spot/pull/1073) merged into `main` as **`57e55a0c5cde94f1bf91f27d30b935ec1484ba76`**. Git main was independently fetched after merge and contains the new Micro `--state-root` argument and this operations note. Candidate application source was tested in an isolated copy, not installed in the production root release.
+
+At 2026-10-11T00:59:25Z an independent SentinelX read-only postmerge VPS probe confirmed:
+- The protected Micro directory still exists.
+- Both existing service `ExecStart` declarations remain pinned to **legacy** Python; no S8 source was cut over.
+- The old immutable root release `be283fa96341a3cee5fc2bfcd6877699e547f0b3` still has its **old** Micro script without the new `--state-root` option, confirming no in-place source mutation.
+
+**Postmerge source gate:** `DONE_G3_PROTECTED_MICRO_FAST_SOURCE_GIT_MERGED_QA_272_PASS`.
+
+**Production gate:** `S8_NO_GO`. The merged SHA above needs a separately provisioned root-owned immutable release, G2 dependency/source provenance validation, UID980 natural execution and protected packet freshness tests, validated prior-cycle FAST consumption, effective PAPER/LIVE hard-block and rollback preflight. Do not repoint systemd services or enable `SPOT_V4_S8_TRUSTED_CODE_ROOT` using the old release. GitHub-hosted workflows failed before executing steps; they are **not** a substitute for passing CI. Retain previous service source and original Micro state for rollback.
