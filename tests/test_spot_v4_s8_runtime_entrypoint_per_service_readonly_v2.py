@@ -74,6 +74,7 @@ def test_bad_service_metadata_fail_closed(monkeypatch,bad):
 def test_bad_args_without_root_does_not_sample(monkeypatch,capsys):
     m=target()
     monkeypatch.setattr(m.os,"geteuid",lambda:994)
+    monkeypatch.setattr("sys.argv",["script.py"])
     monkeypatch.setattr(m,"collect",lambda *_: (_ for _ in ()).throw(AssertionError("must not run")))
     assert m.main()==40
     assert json.loads(capsys.readouterr().out)["cutover_authorized"] is False
