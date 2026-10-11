@@ -121,6 +121,12 @@
 - Found a counter mismatch: active FAST covered 7/10 with `active_decision_missing=0`; probe now fails closed on `covered != denominator`. A later 10/13 snapshot found three explicit `SONAR_DECISION_MISSING` symbols.
 - S8 deployment and natural request-consumption acceptance remain pending. No new root action, no source runtime mutation and no LIVE-order change.
 
+## 2026-10-10 — P8-S30 P2 Draft canonical-lane UI documentation synchronization
+
+- Existing P2 Draft PR #1058 inherits updated P1 exactly. FAST/MEDIUM/SWING lane filters are read-only projections of current BS opportunity/generation identity, never an independent READY/order producer.
+- FUI2A/FUI2C historical V4 test corrections from P8-S25 remain; no new application source changes in P8-S30. PR governance manifest maintained in existing description, documentation-sync satisfied by this CHANGELOG entry.
+- No merge to main or Web deploy; S7 frozen exact-source replay, natural executable READY and owner review remain blocking gates. BE, Telegram, PAPER, scheduler and LIVE orders unchanged.
+
 ## 2026-10-10 — P8-S30 P1 Draft UI source-only governance/documentation synchronization
 
 - Existing P1 Draft PR #1057: seven navigation links moved into one accessible Menu, read-only Operational Trio (Live Alert, Focused Positions, Market Movers) and source-only trading board layout; no READY/BE authority added.

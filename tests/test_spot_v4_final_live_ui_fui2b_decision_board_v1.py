@@ -18,8 +18,10 @@ def _board_block(js):
 
 def test_fui2b_filters_match_v3_and_avoid_has_no_default_tab():
     html, _, _ = _assets()
-    for value in ("ALL", "FAST", "MEDIUM", "HOLD", "ROTATION"):
-        assert f'data-decision-mode="{value}"' in html
+    for value in ("ALL", "FAST", "MEDIUM", "SWING"):
+        assert f'data-decision-lane="{value}"' in html
+    assert 'data-decision-mode="HOLD"' not in html
+    assert 'data-decision-lane="HOLD"' not in html
     for value in ("ALL", "ENTRY", "NEAR", "WATCH", "WAIT"):
         assert f'data-decision-action="{value}"' in html
     assert 'data-decision-action="AVOID"' not in html
@@ -165,5 +167,5 @@ console.log(JSON.stringify({all,entry,rotation}));
 
 def test_fui2b_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=spot-live-ui-p1-v4-20261009" in html
-    assert "/static/app.css?v=spot-live-ui-p1-v4-20261009" in html
+    assert "/static/app.js?v=spot-live-ui-p2-20261009" in html
+    assert "/static/app.css?v=spot-live-ui-p2-20261009" in html
