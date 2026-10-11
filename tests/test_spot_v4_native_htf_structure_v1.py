@@ -88,6 +88,7 @@ def test_native_htf_packet_is_complete_causal_and_evidence_only():
             "FALLING_WEDGE", "RISING_WEDGE",
             "INVERSE_HEAD_AND_SHOULDERS", "HEAD_AND_SHOULDERS",
             "CUP_AND_HANDLE", "BEARISH_PENNANT",
+            "SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT",
         }
         for label in (
             "DOUBLE_BOTTOM", "DOUBLE_TOP", "BULLISH_FLAG", "BEARISH_FLAG",
@@ -95,6 +96,7 @@ def test_native_htf_packet_is_complete_causal_and_evidence_only():
             "FALLING_WEDGE", "RISING_WEDGE",
             "INVERSE_HEAD_AND_SHOULDERS", "HEAD_AND_SHOULDERS",
             "CUP_AND_HANDLE", "BEARISH_PENNANT",
+            "SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT",
         ):
             pattern = tf["pattern_evidence"][label]
             assert pattern["pattern_label"] == label

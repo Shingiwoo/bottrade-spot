@@ -564,3 +564,108 @@ READY_PAPER_BE_LIVE_MUTATION=NO
 Triangle/Pennant with explicit UNRESOLVED bilateral geometry until
 a fresh accepted closed-bar directional break; do not coerce
 bullish/bearish based on shape alone.
+
+
+---
+
+## 15. L2.3 Chat C source-only checkpoint — Symmetrical Triangle / Symmetrical Pennant (2026-10-11)
+
+**Final L2 shape batch, NOT live READY:** existing source-only SMC
+geometric coverage reaches **14/14 specifically approved labels**.
+This change stacks on L2.2 PR #1098, L2.1 PR #1097, L1.4 #1095,
+L1.3 #1093, L1.2 #1091 and L1.1 #1089. All Git work remains
+Draft/not merged into current main and cannot be considered runtime
+deployment or completed 8-stage/three-lane movement lifecycle.
+
+**Shared SMC owner:** screener_v33/smc.py::
+symmetrical_consolidation_pattern() reads only the existing
+alternating_swing_chain() confirmed 1H/4H/1D Native HTF closed OHLCV
+snapshot as-of cutoff. The two bilateral geometries have **no direction
+before accepted closed-candle breakout**: direction=UNRESOLVED and
+breakout_direction=null while FORMING. Even a bullish or bearish pole
+in SYMMETRICAL_PENNANT is context, NOT trade or breakout direction.
+After a closed accepted upper line break, observational direction
+is BULLISH; after a lower line break, BEARISH. Neither direction
+grants Spot BUY, Futures SHORT, Strategy/READY/PAPER/BE/LIVE authority.
+
+**SYMMETRICAL_TRIANGLE:** exactly six consecutive confirmed SMC
+pivot anchors for the selected segment, three strictly descending
+HIGH anchors, three strictly ascending LOW anchors; use a sloped
+upper resistance line and sloped lower support line.
+**SYMMETRICAL_PENNANT:** same six confirmed converging correction
+anchors PLUS an independently right-confirmed preceding
+LOW→HIGH bullish or HIGH→LOW bearish pole, yielding eight
+alternating right-confirmed pivots overall. Pole magnitude ≥8%,
+triangle retracement ≤65% of pole, consolidation span ≤26 bars,
+and triangle must remain inside pole extremes. Pennant is not an
+arbitrary symmetrical triangle or an automatic continuation side.
+
+**Falsifiable geometry, evidence only:** six alternating swings,
+10–85 bars for stand-alone triangle, 10–26 bars for pennant,
+upper line falling and lower line rising, absolute upper/lower
+slope balance ratio 0.45–2.2, initial channel width ≥3% of
+lower boundary, width contraction ≥25% by last confirmed anchor,
+middle high and low both fitted to their respective three-touch
+line within ≤2% of pivot price, positive upper-minus-lower
+width throughout chosen anchors, and line apex after last
+confirmed pivot. These tunable SHAPE thresholds are NOT
+changes to canonical entry, anti-chase, risk, RR, capital, TP/SL
+or trading lane.
+
+**Causal observational lifecycle:** UNAVAILABLE for malformed
+source, insufficient/right-unconfirmed anchors or false geometry;
+FORMING (UNRESOLVED) after all required pivots confirm with
+no closed-bar breakout; CONFIRMED with first source-close time,
+direction and breakout_direction assigned only by subsequent
+closed-bar cross above/below its corresponding trendline; FAILED
+on a later close through the opposite structural trendline,
+or exhaustion of an unbroken FORMING apex. Fake wick-only high/low
+never resolves direction. A FAILED pattern retains its historically
+observed breakout_direction where one actually occurred; an
+unbroken exhausted shape remains UNRESOLVED. Outputs include
+source_close_time, pivot_confirmation_time, both conditional
+upper/lower invalidation thresholds (NOT single speculative
+entry/invalidation), upper/lower 3-touch anchors, projected
+line values, contraction/fit/apex metrics, optional independently
+confirmed pole anchors, reason and first confirmation/failure times.
+
+**Nonregression:** each existing Native HTF 1H/4H/1D
+pattern_evidence map includes all 14 labels from the SINGLE
+approved roadmap. decision_authority=NONE,
+execution_effect=NONE, ready_mutation=false,
+paper_mutation=false and live_order_change=false preserved.
+No additional subsystem, database, scheduler, 15th
+strategy, duplicate READY owner or BE endpoint.
+
+**Tests:** 49 new deterministic L2.3 tests cover bullish/bearish
+closed breakout on both triangle and pennant, positive and
+opposite-direction breakout relative to bullish/bearish pole,
+right-confirmation 1/2-bar wait, FORMING=UNRESOLVED, wick-only
+both sides, failures after breakout both directions,
+middle-line fit false positives, parallel/slope/contraction
+negative controls, missing pole/short pole/oversized retest,
+no-lookahead full-future-tail equality at frozen as-of,
+injected future outcome columns ignored, corrupt OHLC/times
+fail-closed, no order authority. Synthetic fixtures are
+NOT factual LUMIA Oct 10–11 first T0 WATCH and do not
+establish historical conversion, entry precision or profit.
+Full repository regression, realistic holdout and S8
+compatibility review are separate required gates.
+
+L1_SOURCE_GEOMETRY=8/8
+L2_SOURCE_GEOMETRY=6/6
+APPROVED_PATTERN_LABELS_IMPLEMENTED_SOURCE=14/14
+L1_L2_MERGED_MAIN=NO
+L3_EIGHT_STAGE_LIFECYCLE=NOT_STARTED
+L4_THREE_LANE_CONFLUENCE=NOT_STARTED
+LUMIA_NATURAL_T0_REPLAY=PENDING
+S8_MAIN_RECONCILIATION_REQUIRED=YES
+PRODUCTION_DEPLOYMENT=NONE
+CANONICAL_READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next separate max-20-minute Chat C session:** first reconcile
+the full L1/L2 PR stack against newest main and Chat B S8
+without changing production, or proceed with approved L3
+eight-stage causal persistence in existing Opportunity/
+Generation owners on a separately gated source branch.
+Do not infer L3 readiness merely from 14/14 shape detectors.
