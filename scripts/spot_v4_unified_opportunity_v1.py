@@ -159,13 +159,22 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
         print(json.dumps(wait("GENERATION_SOURCE_STALE_OR_FUTURE"),sort_keys=True))
         return 0
 
+    if root.is_symlink() or (root.exists() and not root.is_dir()):
+        print(json.dumps(wait("STAGE_OWNER_ROOT_PATH_UNTRUSTED")))
+        return 2
     root.mkdir(parents=True,exist_ok=True)
     ledger=root / "stage_provenance_receipts.jsonl"
     lock=root / ".stage_provenance.lock"
     client=BinancePublicClient()
-    # The underlying service already serializes an entire Unified BS cycle.
-    # This is a separate file lock for retries and operator calls.
-    with lock.open("a+",encoding="utf-8") as lock_fd:
+    # Root-run existing owner must never follow user-replaced lock symlinks.
+    try:
+        fd=os.open(lock,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
+    except OSError:
+        print(json.dumps(wait("STAGE_LOCK_PATH_UNTRUSTED")))
+        return 2
+    # The scheduler already serializes the Unified BS cycle; this lock
+    # also protects one-off retry invocations of the SAME owner.
+    with os.fdopen(fd,"a+",encoding="utf-8") as lock_fd:
         fcntl.flock(lock_fd.fileno(),fcntl.LOCK_EX)
         try:
             existing=[]
@@ -236,7 +245,12 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 payload=(json.dumps(rec,sort_keys=True,separators=(",",":"),allow_nan=False)+chr(10)).encode()
                 fd=os.open(ledger,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NOFOLLOW,0o644)
                 try:
-                    os.write(fd,payload)
+                    offset=0
+                    while offset<len(payload):
+                        size=os.write(fd,payload[offset:])
+                        if size<=0:
+                            raise OSError("STAGE_RECEIPT_SHORT_APPEND")
+                        offset+=size
                     os.fsync(fd)
                 finally:
                     os.close(fd)

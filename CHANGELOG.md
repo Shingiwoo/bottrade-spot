@@ -1,3 +1,9 @@
+## 2026-10-12 WIB — Merge latest canonical main P0.12B evidence + L3 research writer safety
+
+- Rebased by real merge on latest main d8547a06; preserved latest actual operator P0.12B **2,755 file / 1,880,296,133 bytes** scoped checkpoint and isolated byte-verified restore PASS. Earlier 2,715-file receipt stays historical. Original three protected PAPER timers restored.
+- Hardened existing Unified Opportunity research Stage receipt root and lock against symlink traversal; short append handled with bounded/fsynced writes. Dedicated symlink/rollback tests added. Does not enable Stage carryover/READY/PAPER/BE/LIVE.
+- cron.service active/enabled on VPS; old root P0.12C classification 17 jobs remains effectively unresolved. Explicitly NO automatic S8 writer graph closure, no global cron stop and no production cutover until effective write-target evidence.
+
 ## 2026-10-12 WIB — Existing Unified Opportunity L3 Stage Provenance Receipt (source only)
 
 - Added pure causal Stage receipt builder to original Opportunity owner. SAME existing Opportunity runner post-Phase4 mode and SAME Unified BS scheduler write immutable WATCH-only, hashed causal receipts to append-only existing owner research state, with lock/fsync/strict retry idempotency. No new engine, scheduler or validator.

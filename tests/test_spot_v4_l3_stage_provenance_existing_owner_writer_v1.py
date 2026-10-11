@@ -124,3 +124,27 @@ def test_source_only_hook_does_not_gate_canonical_ready():
     assert hook<ready
     assert "upstream_status=str(generation_sidecar.get" in text[hook:ready]
     assert "upstream_status=str(stage_receipt_sidecar.get" not in text[hook:ready]
+
+def test_symlink_lock_fail_closed_without_touching_target(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    untouched=tmp_path/"unrelated.txt"
+    untouched.write_text("SENTINEL_DO_NOT_TOUCH")
+    lock=args.state_root/".stage_provenance.lock"
+    lock.symlink_to(untouched)
+    assert m._record_stage_receipts(
+        args,_test_evaluated_at=NOW+timedelta(seconds=10)
+    )==2
+    assert untouched.read_text()=="SENTINEL_DO_NOT_TOUCH"
+    assert not (args.state_root/"stage_provenance_receipts.jsonl").exists()
+
+
+def test_symlink_state_owner_root_fail_closed(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    real=args.state_root
+    alternate=tmp_path/"owned_real"
+    real.rename(alternate)
+    real.symlink_to(alternate,target_is_directory=True)
+    assert m._record_stage_receipts(
+        args,_test_evaluated_at=NOW+timedelta(seconds=10)
+    )==2
+    assert not (alternate/"stage_provenance_receipts.jsonl").exists()

@@ -323,3 +323,56 @@ S8_CUTOVER_AUTHORIZED=FALSE
 PRODUCTION_DEPLOYMENT=NONE
 NATURAL_RUNTIME_CYCLE=NOT_RUN
 LIVE_ORDER_CHANGE=NO
+
+
+## 2026-10-12 WIB — Latest main P0.12B evidence rebase and root-cron gate
+
+Latest canonical main d8547a06e0a3f1d20db6f4cae3d589c4f0e37a76
+merged into this integration branch, preserving both code and
+original P0.12B evidence. Main now documents a NEWER
+operator-root coherent checkpoint/isolated restore PASS:
+**2,755 files, 1,880,296,133 bytes**, with original
+three timers restored active/enabled, independent failsafe
+armed, no LIVE. This supersedes the earlier 2,715-file
+checkpoint count as CURRENT proof; old reports remain
+historical, not deleted. Refer to the merged main report
+docs/operations/SPOT_V4_S8_P012B_REAL_BACKUP_RESTORE_PASS_RECEIPT_20261012.md.
+That new P0.12B PASS still does NOT attest 17 root cron
+job effective writer scope, disk-loss restore or authorized
+S8 cutover; it explicitly remains NO_GO.
+
+Read-only actual VPS systemctl confirms cron.service is
+ACTIVE and ENABLED. This does NOT independently prove that
+operator-reported disabled Futures is running; nor does it
+prove inactive/missing Futures scripts cannot write Spot.
+Previous root operator reported 17 configured cron entries,
+22 script references, seven no-script jobs, and missing
+effective owner/write-set. Do NOT infer NO_INTERSECTION
+from absence of literal Spot filename references.
+
+The remaining mandatory root evidence is ONLY an
+operator-readable *effective scheduled write-target*
+attestation for the unknown cron wrappers within the 18
+P0.12B state domains or proof of verified retirement
+during maintenance. Do not repeat generic cron basename
+parsing, invent a writer closure decision or stop global
+cron service; global cron is shared infrastructure.
+No credential, private env, ledger or order contents
+need be exposed for that decision. No production cutover
+until affirmative closure and exact-source rollback plan.
+
+Writer-hardening follow-up in this branch: stage research
+root and exclusive lock cannot be symlink-traversed
+(O_NOFOLLOW lock path); append handles short writes with
+fsync and fails closed; dedicated tests prove unexpected
+lock/root symlinks do NOT touch other files. Research
+false/stale/broken cases retain NO_READY effects.
+
+CURRENT_P012B_BACKUP_FILES=2755
+CURRENT_P012B_BACKUP_BYTES=1880296133
+ROOT_CRON_SERVICE=ACTIVE_ENABLED
+P012C_EFFECTIVE_WRITER_GRAPH_ATTESTED=NO
+STAGE_RECEIPT_WRITER_SOURCE=IMPLEMENTED
+STAGE_RECEIPT_RUNTIME=NOT_DEPLOYED
+S8_CUTOVER_AUTHORIZED=FALSE
+MAIN_SOURCE_RECONCILED=d8547a06e0a3f1d20db6f4cae3d589c4f0e37a76
