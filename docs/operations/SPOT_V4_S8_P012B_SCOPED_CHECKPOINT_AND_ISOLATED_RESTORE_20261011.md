@@ -1,5 +1,8 @@
 # S8 P0.12B — Scoped PAPER continuity checkpoint and isolated restore
 
+> **CURRENT STATUS (2026-10-12 WIB): P0.12B ACTUAL BACKUP + ISOLATED RESTORE PASS.** Operator executed the corrected PR #1130 root script, preserving **2,755 files / 1,880,296,133 bytes**, verifying the isolated restore and returning all three original PAPER timers active/enabled. Exact operator receipt: [SPOT_V4_S8_P012B_REAL_BACKUP_RESTORE_PASS_RECEIPT_20261012.md](SPOT_V4_S8_P012B_REAL_BACKUP_RESTORE_PASS_RECEIPT_20261012.md). The older sections below are preserved as the development/failed-attempt history and must **not** be interpreted as the current status. S8 PAPER cutover has **not** been executed. Backup remains on the same VPS filesystem.
+
+
 Date: 2026-10-11, repository Shingiwoo/bottrade-spot. Component owner: existing S8 PAPER migration/rollback operations. This is an operator-only MAINTENANCE transaction, not a S8 activation or Binance LIVE trading change.
 
 ## Purpose and exact limits
