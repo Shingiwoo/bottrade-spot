@@ -52,7 +52,7 @@ The Phase-6 scheduler assertion is **separate baseline debt**, not repaired or w
 
 ## Acceptance and pending gates
 
-**S7-specific verdict, pending PR merge:** `PASS_S7_HISTORICAL_PAYLOAD_AND_EXACT_RELEASE_LINEAGE_QA`. The original direct equality test is replaced by two stricter version-aware assertions; it is **not** acceptable to claim that current source bytes equal the old frozen source bytes.
+**S7-specific verdict, PR #1071 merged at `c87a4c0810f61f1667aac544f607215c39df0404`:** `PASS_S7_HISTORICAL_PAYLOAD_AND_EXACT_RELEASE_LINEAGE_QA`. The original direct equality test is replaced by two stricter version-aware assertions; it is **not** acceptable to claim that current source bytes equal the old frozen source bytes.
 
 **Not done:** merged-source acceptance/cutover preflight, UID980 G3 ACL, natural Micro→FAST evidence, effective PAPER/LIVE declaration attestation, and S8 PAPER opt-in. No BE/LIVE/order mutation. **S8 cutover still NO-GO.**
 
@@ -68,3 +68,11 @@ PR #1071's GitHub workflow runs on the test-and-doc branch reported **failure wi
 Job-log download returned `BlobNotFound`. This is not evidence of a code/test failure or success; paid-hosted CI was **not available as a validating signal**. Do not report these GitHub workflow runs as PASS. The reproducible local isolated QA results above remain the applicable evidence, and canonical governance/docs checks require independent local execution if a subsequent release gate specifically demands them.
 
 **Review boundary:** historical fixture remains immutable, source S8 original root release remains byte-pinned at `be283fa...`; this test-only commit is not an S8 production deployment. Preserve all remaining cutover preflight gates.
+
+## Postmerge verified closeout
+
+PR [#1071](https://github.com/Shingiwoo/bottrade-spot/pull/1071) merged as `c87a4c0810f61f1667aac544f607215c39df0404` (test and documentation only). Independent Git main verification confirmed the new test's Git blob `f95e204d1fe9074c1d97e8a082a497fffe5503b5` is identical to the validated QA test source; historical S7 fixture's Git blob remained `ba7af0a1893e896afe6ae28d1aa8643490bb040d` (the frozen SHA256 remained `006cbe74d09d723aaa8d5ea7c6e356d0aaa84cd5a64f13baed577337cc949cdb`).
+
+**Closure boundary:** `DONE_S7_TEST_RECONCILIATION_MERGED_QA_PASS`. The old test file within immutable root release `be283fa...` was intentionally **not** changed: any future cutover preflight must use the reviewed new Git test against an exact root release code-copy, with both source manifests pinned. An unmodified direct historical-vs-current hash comparison in the old root test remains expected to fail and must not be called PASS.
+
+Existing unrelated Phase-6 legacy scheduler-string test remains baseline failing. GitHub workflow runners provided no executable steps and are not counted as green CI. G3 UID980 ACL, Micro→FAST natural continuity, root PAPER/LIVE attestation, rollback-aware cutover preflight and S8 activation remain pending. No production service, PAPER/READY or BE/LIVE mutation was performed here.
