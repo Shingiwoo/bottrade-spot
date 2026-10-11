@@ -174,7 +174,7 @@ def process_cgroup_counts(*, proc:Path=PROC, groups:tuple[str,...]) -> dict:
             continue
         # Match full systemd cgroup path segment or descendants; no substring
         # match against unrelated units with overlapping names.
-        paths=[s.partition(":")[2] for s in payload.splitlines() if ":" in s]
+        paths=[s.split(":", 2)[2] for s in payload.splitlines() if s.count(":") >= 2]
         for group in expected:
             if any(p==group or p.startswith(group.rstrip("/")+"/") for p in paths):
                 counts[group]+=1
