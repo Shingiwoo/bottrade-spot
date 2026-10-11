@@ -490,3 +490,8 @@ REAL_STRK_MEDIUM_READY=NOT_VERIFIED
 REAL_MBL_WAIT_REASON=NOT_RECOVERED
 RUNTIME_DEPLOYMENT=NO
 ```
+### Remaining identity-continuity risk after ingress fix (do not modify in this session)
+
+- Source `unified_opportunity_v1.py` currently computes `identity_reset = pure_episode_changed or fast_episode_changed`. A changed FAST_STRENGTH episode can therefore mint a new Unified Opportunity ID while PURE_BS remains a co-source. STRK archived transition at 09-Oct 17:28:44Z had identity_reason FAST_STRENGTH_EPISODE_CHANGED and co-sourced PURE_BS; another source/episode transition followed later. This is a **separate, possibly intentional FAST rearm rule**, and can prevent persistence of an earlier MEDIUM parent across new opportunity identities.
+- **Not changed in Session 7:** relaxing this reset without exact FAST fresh-episode and single-owner arbitration regression could reuse stale FAST generations and violate ingress safety. Existing S5 parent persistence fixtures are per unchanged opportunity. The source-only MEDIUM matrix fix does not by itself guarantee multi-episode MEDIUM parent continuity. Further deterministic comparison requires exact FAST-only vs mixed-source identity-reset fixtures and separation of FAST generation rearm from MEDIUM parent thesis; retain default safety behavior until proven.
+- Thus `PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION` is **NOT** asserted. This is an explicit tracked follow-up, not a hidden PASS.
