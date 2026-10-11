@@ -23,11 +23,11 @@ The observer, strength calculations, 120-second decision freshness threshold, So
 The base source was the immutable root-owned release `be283fa96341a3cee5fc2bfcd6877699e547f0b3/app`, **copied to nonproduction** `/mnt/spot/ext/tmp/spot-s8-g3-micro-fast-handoff-20261011/app`. Only the six files listed below changed there. Existing G2 root venv was used solely as test interpreter; no live Binance request or child root service was executed.
 
 - Python compile (4 edited application sources): **PASS**.
-- Nine-suite focused regression: **110 PASS**.
-- Sixteen-suite expanded regression including FAST admission, Sonar generation, canonical READY, S8 release-path security: **232 PASS**, no FAIL.
+- Nine-suite focused regression: **112 PASS**.
+- Sixteen-suite expanded regression including FAST admission, Sonar generation, canonical READY, S8 release-path security: **234 PASS**, no FAIL.
 - Legacy S7 frozen source/fixtures unchanged. No scheduler restarted, no service edited, S8 env flag not set.
 - QA receipt: `/mnt/spot/ext/tmp/spot-s8-g3-micro-fast-handoff-20261011/s8_g3_handoff_qa_receipt.json`
-- Receipt SHA256: `d2710104289af4afbc77b5b69aa3e65977c8b690e759aeebf94fb1b4c49401e0`
+- Receipt SHA256: `1d42cacea3c534280d30898b4f8bb56346ee0a848cb4196cdcf08c6b8edae891`
 
 Exact QA file SHA256:
 ```text
@@ -36,7 +36,7 @@ Exact QA file SHA256:
 adb9a251dd02606100e6b5d2843920ebd15b35b568d8158a6268234b5f609e5e scripts/spot_v4_canonical_signal_dev_paper_v1.py
 15c7724c508f1d207bd57eddc04ea4aca486cb2b937af924783338fc3f2d3119 scripts/spot_v4_strategy_matrix_shadow_v1.py
 f7809e24a2e1d43435a111c6ff15715c406d9b982e327774704e63a447b17752 tests/test_spot_v4_s8_hotpath_opt_in_v1.py
-c063f757666a4a354ab9a44876dddee7c401f5b95a4259fa93a2b1f5c013df04 tests/test_spot_v4_s8_g3_micro_fast_handoff_v1.py
+0b747275b37b32895505e8f13273cb7175024c4f68af231d2b5c89334f085ba9 tests/test_spot_v4_s8_g3_micro_fast_handoff_v1.py
 ```
 
 ## Change-control declaration
@@ -49,7 +49,7 @@ c063f757666a4a354ab9a44876dddee7c401f5b95a4259fa93a2b1f5c013df04 tests/test_spot
 - **INPUT_CONTRACT_CHANGE:** explicit candidate path `--state-root`, `--micro-latest` and `--micro-sonar-latest`.
 - **OUTPUT_CONTRACT_CHANGE:** NO schema changes.
 - **SCHEMA_VERSIONS:** unchanged.
-- **RESEARCH/HOLDOUT:** offline synthetic Micro→FAST packet, 110 focused + 232 expanded tests. **Not natural forward evidence**.
+- **RESEARCH/HOLDOUT:** offline synthetic Micro→FAST packet, 112 focused + 234 expanded tests. **Not natural forward evidence**.
 - **FORWARD_VALIDATION:** NOT STARTED.
 - **REPLACED_RULE:** S8 candidate old state path with reviewed protected state selection; legacy remains as before.
 - **RETIRED_COMPONENTS:** none, no new components.
@@ -66,4 +66,6 @@ c063f757666a4a354ab9a44876dddee7c401f5b95a4259fa93a2b1f5c013df04 tests/test_spot
 4. Exact root service ExecStart, effective PAPER-only/LIVE hard block, pre/post snapshot/rollback, old services/timers, no double producer and inherited env isolation checked. Prior frozen S7 test source lineage must be explicitly reconciled against the **new exact SHA**; historical fixture is never edited.
 5. **Do not activate S8, mutate READY/PAPER, connect BE, or send LIVE orders** on these QA results alone.
 
-**Session final:** `PASS_S8_G3_MICRO_FAST_SOURCE_QA_232_TESTS_NO_DEPLOY_S8_NO_GO`.
+**Session final:** `PASS_S8_G3_MICRO_FAST_SOURCE_QA_234_TESTS_NO_DEPLOY_S8_NO_GO`.
+
+Additional negative-control coverage after initial 232-test QA: the protected Micro path validator also rejected synthetic symlink geometry and accepted exact root-owned UID980 state-file geometry using deterministic isolated filesystem metadata. Full expanded suite was rerun: **234/234 PASS**. No service was started.
