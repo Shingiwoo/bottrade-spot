@@ -348,3 +348,46 @@ CANONICAL_SOURCE_RUNTIME_PARITY=NOT_ASSERTED
 VPS_RUNTIME_DEPLOYMENT=NO
 BE_PAPER_READY_LIVE_MUTATION=NO
 ```
+
+---
+
+## Chat C Session 5 — C1 SHORT fail-open and SWING 1H/15M holdout (2026-10-11)
+
+**Objective:** bounded S6 SWING 1H-primary vs mandatory 15M comparison; fix one reproduced defect in existing owner only. No full-repo audit, runtime deployment, service or trading mutation.
+
+### Reproduced S6 SHORT missing-evidence safety defect
+
+- Installed runtime S6 v1.1.0: `_acceptance_15m({}, "SHORT")` produced `accepted=True`, `mode=15M_EMA_ACCEPTANCE`; supplying `latest_15m_high_label=LH, latest_15m_low_label=LL` but missing observed EMA/bearish event also produced acceptance. Missing all evidence for LONG correctly produced `accepted=False`.
+- `_precision_state({latest_5m_high_label: LH, last_5m_event_direction: BEARISH}, SHORT)` produced `precision_confirmed=True` despite missing observed 5M close-vs-EMA.
+- Root cause: `not above15` and `not above5` meant both truly observed `False` and missing/null, while missing `ema13_hold_bars_15m` was silently read as observed zero. This is an actual S6 safety fail-open, **not** evidence it caused the MEDIUM/SWING READY shortage.
+
+**Source fix:** `171f9ee3609746b77a16cc5f8addac391ffcfb28` modifies only `screener_v33/spot_v4/lane_entry_timing_v1.py`: require explicit `is False` for bearish EMA confirmation, require observed 15M hold count before SHORT EMA-only hold acceptance, preserve missing EMA as null rather than fabricated false. A causal bearish 15M structural event remains independently sufficient when existing structural rules allow; 15M HH reset remains blocking.
+- Does **not** change LONG behavior, S6 mandatory 15M policy, parent state, 5M micro hard opposition, HTF invalidation, FAST arbitration, Phase-6 qualification, canonical READY/PAPER/BE/LIVE or any service.
+- New SHORT positive/negative regression appended to the existing S6 timing test file (5 cases); corrected one test fixture with accidentally opposing 5M structure. No market or outcome data used to choose thresholds.
+
+### Regression and causal boundary
+
+- Final branch-only Python module injection against unchanged VPS dependencies: **59/59 PASS**, consisting of Phase-6 evidence journaling 6/6, S5 parent 14/14, S6 timing 25/25, S4 canonical admission 14/14. Original runtime baseline fail-open reproduced separately before patch. Full pytest/CI not run; runtime file unchanged.
+- Positive observed SHORT-below-EMA / 1H-supportive S6 fixture still opens only if 15M structure and 5M micro are allowed. Missing 15M EMA cannot masquerade as BELOW; missing 5M EMA cannot masquerade as confirmed precision. Explicit 15M HH reset still blocks. FAST and LONG positive controls unchanged.
+- Prior C1 Phase-6 transition-journal provenance patch and S5 persistent-parent fixtures retained in same PR #1069.
+
+### Historical SWING policy holdout data-quality gate
+
+- Read-only VPS dataset: `spot_v4_multi_horizon_outcome_dataset_v1/dataset.jsonl` holds **2,442 canonical READY anchors** (FAST 2,308; MEDIUM 106; SWING 28). All **28 SWING rows predate 2026-10-07T00:41:13Z**; only 25 are mature/complete at 7d.
+- **0/28** SWING READY outcome rows contain frozen 1H/15M execution-readiness, HTF structure, or denial gate as-of. **0 rejected** SWING 1H-supportive/15M-unaccepted candidate outcomes are in this READY-only selection dataset.
+- The strategy forward validation dataset is also registered off READY, and cannot provide the missing rejected-candidate denominator. Thus no independent paired comparison, predictive uplift, first-touch win rate or simulated PnL may be asserted. `HOLDOUT_VERDICT=INSUFFICIENT_DENIED_ASOF_COHORT`.
+- Deterministic SWING fixtures demonstrate only a **policy difference**: supportive 1H and 15M not accepted remains WAIT under current S6; 15M LL or opposing 5M must still block. This is not an independent empirical holdout and does not authorize changing readiness.
+
+### Milestone status and single next action
+
+```text
+C1_SHORT_FAIL_OPEN=SOURCE_FIXED_TESTED
+SOURCE_BRANCH=chat-c/lane-strategy-audit-20261011
+TARGETED_TESTS=59/59_PASS_SOURCE_ONLY
+SWING_1H_PRIMARY_V2_POLICY=NOT_PROMOTED
+DENIED_CANDIDATE_ASOF_OUTCOME_COHORT=NOT_AVAILABLE
+RUNTIME_DEPLOYMENT=NO
+CANONICAL_READY_PAPER_BE_LIVE_CHANGE=NO
+```
+
+**NEXT ACTION:** after Chat B coordinates trusted source review/cutover, prospectively capture exact-generation *rejected* SWING 1H-supportive + 15M-unaccepted candidates (15M reset, 5M micro opposition, anti-chase, risk, room, closed-bar cutoff and identity), pre-register denominator and independent first-touch outcome/holdout before outcomes are consulted. Change the SWING 1H-primary policy only after credible evidence. Do not add a new observer or scheduler.
