@@ -179,3 +179,71 @@ P012C_REGRESSION=83_PASS
 P012C_SECOND_ROOT_RESULT=PENDING
 S8_CUTOVER_AUTHORIZED=FALSE
 PAPER_DEPLOYMENT=NONE
+
+
+## 2026-10-11 — Second operator result (17 opaque with no public-path literal)
+
+The operator ran the corrected P0.12C file pinned to
+Git SHA 0807e10ce221503db188f92566422a011ea34111,
+source SHA256 daf31c084d695bebf8fb027ed7976f7092ccc6660207ae2d7d0f5d36774dda2e.
+
+Verified operator-supplied sanitized root metadata:
+- 17 total cron jobs; ALL 17 opaque/non-script in current public-path classifier.
+- 0 direct sensitive domain references.
+- 0 public Spot script literal candidates.
+- 6 compound shell shapes, 1 inline/dynamic shell shape,
+  10 relative/wrapped script shapes.
+- 0 sensitive cron entries explicitly skipped.
+- No raw root cron commands or private state were shared.
+- ROOT_SCRIPT_EXIT=4 expected; FULL_WRITER_GRAPH_CLOSED=false,
+  CRON_INDIRECTION_RESOLVED=false, S8_CUTOVER_AUTHORIZED=false,
+  LIVE_ORDER_SENT=false, DEPLOYMENT=NONE.
+
+**Interpretation:** not 17 confirmed Spot writers, not 17 certified
+irrelevant jobs. The collector does not recognize command content
+outside the two approved public application directories. Counting
+zero public-path candidates is a *negative lexical result*, not
+writer graph closure. P0.12B 2715-file backup+isolated restore PASS
+is still valid and does NOT need repeating.
+
+### Narrow same-scanner classification extension
+
+Extend only the existing read-only P0.12C scanner with
+cron_script_literal_summary(body): classify up to 30
+absolute/relative .py/.sh *literal references* in an
+opaque root-cron line into aggregate counts, plus a
+strict Spot-named basename count, **without showing
+full source paths, command arguments or raw crontab lines**.
+Source contents beyond the two pre-approved public
+application roots are never opened. Reading an absolute
+script literal or observing a Spot-looking basename does
+NOT prove execution, writer ownership or safe exclusion.
+Root cron entries with credential-indicator words remain
+unparsed and counted unresolved. Shell commands are
+NEVER executed by the inspection helper.
+
+This is not a third audit project or release feature;
+the SAME P0.12C script is upgraded to classify the
+specific unresolved 17 cron jobs. It is intentionally
+non-authoritative and always sets all cutover booleans
+false. Do NOT stop unrelated systemd timers or claim
+the root cron graph closed based on a static path match.
+
+Additional deterministic tests cover private/outside
+paths, a Spot basename in relative cron arguments,
+Python module indirection, limit of 30 literal references
+per command, root-unsafe source refusing and strict
+cutover false. On exact integrated source:
+- mapper tests: 17/17 PASS;
+- selected strict S7, S8, L3 and P0.12B regression:
+  197/197 PASS;
+- Python compile and git diff --check: PASS;
+- full repo regression not performed.
+
+LATEST_SOURCE_SHA256=3af5f7ec6473cce32c9d1a96d7e71df1c23909aa10db414bd1497ad87b40b822
+P012C_SECOND_ROOT_JOB_CLASSES=COMPOUND_6_INLINE_1_RELATIVE_10
+P012C_THIRD_ROOT_METADATA_RUN=OPERATOR_PENDING
+FULL_WRITER_GRAPH_CLOSED=FALSE
+CRON_INDIRECTION_RESOLVED=FALSE
+S8_CUTOVER_AUTHORIZED=FALSE
+PRODUCTION_DEPLOYMENT=NONE

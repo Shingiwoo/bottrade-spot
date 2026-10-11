@@ -1,3 +1,9 @@
+## 2026-10-11 — P0.12C second operator result: 17 cron entries all opaque; same scanner bounded classification refinement
+
+- Actual second root output: 17/17 opaque, 6 compound shell, 1 inline/dynamic, 10 relative/wrapped; 0 public app script literal, 0 direct affected-domain references. Never interpret this as writer ownership closure or exoneration.
+- Existing one-shot root-private metadata scanner now also counts (max 30/job) generic absolute/relative script references and Spot-named basenames without reading arbitrary source files or logging cron commands, filenames outside approved app roots, arguments, environment or private state. It does not execute jobs or authorize release.
+- Parser 17 tests PASS; 197 selected S7/S8/P0.12B/L3 regressions PASS. P0.12B checkpoint remains PASS, S8_CUTOVER false; no runtime mutation, new engine, scheduler, or production deployment.
+
 ## 2026-10-11 — P0.12C 17 opaque cron entries: conservative parser repair (read-only)
 
 - Operator P0.12C first run: 17 cron entries / 17 opaque, 0 direct literal state references, exit 4 (expected), no release authorization.

@@ -86,3 +86,50 @@ def test_literal_cwd_relative_spot_source_is_candidate_only():
 def test_no_private_source_open_inside_allowed_folder():
     path=Path("/home/coin_screener_v4_0_0_rc1_1/app/scripts/credentials.py")
     assert m.scoped_reference(path)["result"]=="NON_SPOT_SOURCE_UNINSPECTED"
+
+
+def test_general_opaque_script_ref_counts_without_disclosing_private_names():
+    body="/usr/bin/flock -n /tmp/lock /bin/bash /usr/local/bin/private-helper.sh --quiet"
+    meta=m.cron_script_literal_summary(body)
+    assert meta["external_absolute_script_refs"]==1
+    assert meta["relative_script_refs"]==0
+    assert meta["non_spot_script_refs"]==1
+    assert meta["spot_named_script_refs"]==0
+    assert meta["no_script_refs"] is False
+    assert "private-helper" not in str(meta)
+
+
+def test_spot_named_candidate_without_path_still_not_owner_proof():
+    body="cd /somewhere && python3 spot_v4_signal_dev_paper_v1.py"
+    meta=m.cron_script_literal_summary(body)
+    assert meta["spot_named_script_refs"]==1
+    assert meta["relative_script_refs"]==1
+    assert meta["no_script_refs"] is False
+
+
+def test_unknown_modules_remain_unresolved_no_script_ref():
+    meta=m.cron_script_literal_summary("/usr/bin/python3 -m maybe.private.module")
+    assert meta["no_script_refs"] is True
+    assert meta["spot_named_script_refs"]==0
+
+
+def test_root_private_and_credential_source_not_opened_as_script():
+    for path in (Path("/root/.env"),Path("/etc/cron.d/spot_v4_parser.py"),
+                 Path("/mnt/other/spot_v4_writer.sh")):
+        assert m.scoped_reference(path)["result"]=="UNTRUSTED_OR_PRIVATE_WRAPPER"
+
+
+def test_literal_summary_bounded_on_path_count():
+    body=" ".join("/opt/foo/worker%d.py"%i for i in range(50))
+    meta=m.cron_script_literal_summary(body)
+    assert meta["external_absolute_script_refs"]==30
+    assert meta["non_spot_script_refs"]==30
+
+
+def test_report_source_still_hardcodes_no_go_and_no_state_changers():
+    body=SOURCE.read_text()
+    assert '"s8_cutover_authorized":False' in body
+    assert '"full_writer_graph_closed":False' in body
+    assert '"cron_indirection_resolved":False' in body
+    for x in ('import subprocess','subprocess.run(','os.system(','unlink('):
+        assert x not in body

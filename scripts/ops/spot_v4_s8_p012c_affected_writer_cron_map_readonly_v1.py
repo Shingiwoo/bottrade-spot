@@ -120,6 +120,46 @@ def literal_public_script_candidates(body):
             if len(paths)>=6: return paths
     return paths
 
+# The second natural root receipt had 17/17 opaque lines and 0 literal
+# paths under current app roots. Extract METADATA SHAPE only from literal
+# script references anywhere in a cron command without reading source
+# outside the two approved public app roots and without logging arguments.
+_GENERIC_SCRIPT_REF=re.compile(
+    r"(?<![A-Za-z0-9_.-])"
+    r"(?P<path>(?:/(?:[A-Za-z0-9_.-]+/){1,12}|"
+    r"(?:\./)?(?:[A-Za-z0-9_.-]+/){0,6})"
+    r"[A-Za-z0-9_.-]+\.(?:py|sh))"
+    r"(?=$|[\s;|&'\"),])"
+)
+_SPOT_SCRIPT_NAME=re.compile(
+    r"(?:spot_v4_|run_spot_v4_)[A-Za-z0-9_-]+\.(?:py|sh)$"
+)
+
+def cron_script_literal_summary(body):
+    """Return bounded non-sensitive script metadata, not cron content.
+
+    No path is interpreted as proof that it executes or writes. External
+    path bodies, root/private files, symlink targets remain UNREAD.
+    """
+    summary={
+        "external_absolute_script_refs":0,
+        "relative_script_refs":0,
+        "spot_named_script_refs":0,
+        "non_spot_script_refs":0,
+        "no_script_refs":False,
+    }
+    refs=_GENERIC_SCRIPT_REF.findall(body)
+    for value in refs[:30]:
+        absolute=value.startswith("/")
+        summary["external_absolute_script_refs" if absolute
+                else "relative_script_refs"]+=1
+        label=Path(value).name
+        summary["spot_named_script_refs" if _SPOT_SCRIPT_NAME.fullmatch(label)
+                else "non_spot_script_refs"]+=1
+    summary["no_script_refs"]=not bool(refs)
+    return summary
+
+
 def cron_command_shape(body):
     # Shape ONLY: never return command text, flags or path arguments.
     s=body.lower()
@@ -183,6 +223,12 @@ def main():
                 if found is None:
                     counts["opaque_or_non_script_entries"]+=1
                     counts["shape_"+cron_command_shape(body)]+=1
+                    meta=cron_script_literal_summary(body)
+                    for kind,value in meta.items():
+                        if kind == "no_script_refs":
+                            if value: counts["opaque_no_generic_script_ref"]+=1
+                        else:
+                            counts["opaque_"+kind]+=value
                     counts["opaque_with_public_script_literal" if indirect else
                            "opaque_no_public_script_literal"]+=1
                 targets=[found] if found is not None else indirect
