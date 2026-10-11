@@ -436,6 +436,7 @@ def _evidence_for_row(
         "risk_max_pct": None,
         "matched_cells": [],
         "reviewable_matches": [],
+        "lane_ingress_scope": None,
         "primary_cell": None,
         "profile_confidence": None,
         "room_policy": None,
@@ -515,12 +516,24 @@ def _evidence_for_row(
         cell for cell, payload in matrix.items()
         if isinstance(payload, Mapping) and payload.get("matched") is True
     )
-    fast_strength_ingress = "FAST_STRENGTH" in {
+    source_set = {
         str(source or "").upper() for source in (row.get("sources") or [])
+        if str(source or "").strip()
     }
-    if fast_strength_ingress:
-        # FAST Strength ingress is discovery/rearm authority for the FAST lane
-        # only. It must never silently promote a MEDIUM/SWING owner.
+    # FAST_STRENGTH_ONLY is FAST-native discovery/rearm. When PURE_BS or
+    # FRESH_ROTATION independently co-sources the SAME opportunity, removing
+    # MEDIUM/SWING cells would destroy a legitimate lane-native hypothesis.
+    # Existing matrix priority and exact-generation lane arbitration still
+    # choose only ONE canonical owner; this does not create a second owner.
+    fast_strength_only = source_set == {"FAST_STRENGTH"}
+    lane_ingress_scope = (
+        "FAST_STRENGTH_ONLY_FAST_CELLS"
+        if fast_strength_only
+        else "MULTI_SOURCE_FULL_MATRIX"
+        if "FAST_STRENGTH" in source_set
+        else "NON_FAST_STRENGTH_FULL_MATRIX"
+    )
+    if fast_strength_only:
         matched = [cell for cell in matched if str(cell).startswith("FAST_")]
     owner = _reviewable_owner(matched)
     profile = _classify_profile(matched, facts)
@@ -538,6 +551,7 @@ def _evidence_for_row(
     base.update({
         "matched_cells": matched,
         "reviewable_matches": list(owner.get("reviewable_matches") or []),
+        "lane_ingress_scope": lane_ingress_scope,
         "primary_cell": owner.get("primary_cell"),
         "candidate_lane": owner.get("lane"),
         "candidate_strategy_id": owner.get("strategy_id"),
@@ -642,6 +656,7 @@ def _freeze_verified_identity(
         "profile_confidence",
         "matched_cells",
         "reviewable_matches",
+        "lane_ingress_scope",
         "risk_max_pct",
         "risk_policy",
         "facts_snapshot",
