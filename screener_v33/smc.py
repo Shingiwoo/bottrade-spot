@@ -1424,3 +1424,221 @@ def triangle_continuation_pattern(
         },
         "status_reason": reason,
     }
+
+
+def wedge_reversal_pattern(
+    frame: pd.DataFrame,
+    *,
+    timeframe: str,
+    pattern_label: str,
+    as_of: Any,
+    left: int = 2,
+    right: int = 2,
+    min_contraction_fraction: float = 0.20,
+    min_initial_width_pct: float = 3.0,
+    min_slope_ratio: float = 1.35,
+    max_middle_residual_pct: float = 2.0,
+    max_pattern_bars: int = 80,
+) -> dict[str, Any]:
+    """Observe six right-confirmed wedge swings; no decision/execution authority.
+
+    Falling wedge: lower highs + lower lows, upper boundary steeper downward.
+    Rising wedge: higher highs + higher lows, lower boundary steeper upward.
+    Three pivot touches on *each* trendline distinguish a wedge from a
+    two-touch line. Only a closed-bar crossing after the sixth pivot becomes
+    visible can confirm. None of this changes Spot BUY or risk policy.
+    """
+    if pattern_label not in {"FALLING_WEDGE", "RISING_WEDGE"}:
+        raise ValueError("UNSUPPORTED_WEDGE_PATTERN_LABEL")
+    if not isinstance(timeframe, str) or not timeframe.strip():
+        raise ValueError("TIMEFRAME_REQUIRED")
+    bullish = pattern_label == "FALLING_WEDGE"
+    base: dict[str, Any] = {
+        "pattern_label": pattern_label,
+        "timeframe": timeframe,
+        "direction": "BULLISH" if bullish else "BEARISH",
+        "pattern_status": "UNAVAILABLE",
+        "pivot_anchors": [],
+        "trendlines": None,
+        "neckline": None,  # Wedges are bounded by two converging sloped lines.
+        "invalidation": None,
+        "source_close_time": None,
+        "pivot_confirmation_time": None,
+        "confirmation_close_time": None,
+        "failure_close_time": None,
+        "status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS",
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "live_order_change": False,
+    }
+    try:
+        cutoff = pd.Timestamp(as_of)
+        if pd.isna(cutoff):
+            return base | {"status_reason": "INVALID_AS_OF"}
+        cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    except (TypeError, ValueError, OverflowError):
+        return base | {"status_reason": "INVALID_AS_OF"}
+    if (
+        frame is None or frame.empty or "close_time" not in frame.columns
+        or not REQUIRED_COLUMNS.issubset(frame.columns)
+        or left < 1 or right < 1
+        or not (0 < min_contraction_fraction < 1)
+        or min_initial_width_pct <= 0 or min_slope_ratio <= 1
+        or max_middle_residual_pct < 0 or max_pattern_bars < 10
+    ):
+        return base | {"status_reason": "INVALID_INPUT_OR_GEOMETRY_PARAMETERS"}
+    times = pd.to_datetime(frame["close_time"], errors="coerce", utc=True)
+    if times.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+        return base | {"status_reason": "INVALID_CLOSED_BAR_CHRONOLOGY"}
+    mask = times <= cutoff
+    closed = frame.loc[mask].copy().reset_index(drop=True)
+    if len(closed) < max(12, left + right + 6):
+        return base
+    closed["close_time"] = times.loc[mask].reset_index(drop=True)
+    for col in REQUIRED_COLUMNS:
+        closed[col] = pd.to_numeric(closed[col], errors="coerce")
+    if (
+        not np.isfinite(closed[list(REQUIRED_COLUMNS)].to_numpy(dtype=float)).all()
+        or (closed["high"] < closed[["open", "low", "close"]].max(axis=1)).any()
+        or (closed["low"] > closed[["open", "high", "close"]].min(axis=1)).any()
+        or (closed["low"] <= 0).any()
+    ):
+        return base | {"status_reason": "INVALID_CLOSED_OHLC"}
+    base = base | {
+        "source_close_time": _iso(closed["close_time"].iloc[-1]),
+        "causal_boundary_verified": True,
+        "status_reason": "NO_CONFIRMED_WEDGE_GEOMETRY",
+    }
+    points = alternating_swing_chain(closed, left=left, right=right).get("points") or []
+    expected = (
+        ["HIGH", "LOW", "HIGH", "LOW", "HIGH", "LOW"]
+        if bullish else ["LOW", "HIGH", "LOW", "HIGH", "LOW", "HIGH"]
+    )
+    selected = None
+    selected_shape = None
+    for offset in range(len(points) - 6, -1, -1):
+        anchors = points[offset:offset + 6]
+        if [p.get("kind") for p in anchors] != expected:
+            continue
+        if (
+            any(not p.get("confirmed_at") or p["confirmed_index"] >= len(closed) for p in anchors)
+            or any(a["index"] >= b["index"] for a, b in zip(anchors, anchors[1:]))
+            or not (10 <= anchors[-1]["index"] - anchors[0]["index"] <= max_pattern_bars)
+        ):
+            continue
+        high_points = [a for a in anchors if a["kind"] == "HIGH"]
+        low_points = [a for a in anchors if a["kind"] == "LOW"]
+        highs = [float(a["price"]) for a in high_points]
+        lows = [float(a["price"]) for a in low_points]
+        if bullish:
+            if not (highs[0] > highs[1] > highs[2] and lows[0] > lows[1] > lows[2]):
+                continue
+        elif not (highs[0] < highs[1] < highs[2] and lows[0] < lows[1] < lows[2]):
+            continue
+        h0, h1, h2 = high_points
+        l0, l1, l2 = low_points
+        upper_slope = (highs[2] - highs[0]) / (h2["index"] - h0["index"])
+        lower_slope = (lows[2] - lows[0]) / (l2["index"] - l0["index"])
+        if bullish:
+            if not (upper_slope < lower_slope < 0):
+                continue
+            ratio = abs(upper_slope) / abs(lower_slope)
+        else:
+            if not (lower_slope > upper_slope > 0):
+                continue
+            ratio = lower_slope / upper_slope
+        if ratio < min_slope_ratio:
+            continue
+        upper_at = lambda index: highs[0] + upper_slope * (index - h0["index"])
+        lower_at = lambda index: lows[0] + lower_slope * (index - l0["index"])
+        upper_residual = abs(highs[1] - upper_at(h1["index"])) / highs[1] * 100
+        lower_residual = abs(lows[1] - lower_at(l1["index"])) / lows[1] * 100
+        if max(upper_residual, lower_residual) > max_middle_residual_pct:
+            continue
+        start_idx = max(h0["index"], l0["index"])
+        end_idx = anchors[-1]["index"]
+        width_start = upper_at(start_idx) - lower_at(start_idx)
+        width_end = upper_at(end_idx) - lower_at(end_idx)
+        if (
+            width_start <= 0 or width_end <= 0
+            or width_start / lower_at(start_idx) * 100 < min_initial_width_pct
+            or (width_start - width_end) / width_start < min_contraction_fraction
+        ):
+            continue
+        # Both lines must intersect in the future (not already inverted).
+        apex_index = start_idx + width_start / (lower_slope - upper_slope)
+        if apex_index <= end_idx:
+            continue
+        selected = anchors
+        selected_shape = (high_points, low_points, upper_slope, lower_slope,
+                          width_start, width_end, ratio, upper_residual,
+                          lower_residual, apex_index)
+        break
+    if selected is None or selected_shape is None:
+        return base
+    (high_points, low_points, upper_slope, lower_slope, width_start,
+     width_end, ratio, upper_residual, lower_residual, apex_index) = selected_shape
+    h0, _, h2 = high_points
+    l0, _, l2 = low_points
+    upper_at = lambda index: float(h0["price"]) + upper_slope * (index - h0["index"])
+    lower_at = lambda index: float(l0["price"]) + lower_slope * (index - l0["index"])
+    pivot_visible_at = max(int(p["confirmed_index"]) for p in selected)
+    status = "FORMING"
+    reason = "WEDGE_BOUNDARIES_UNBROKEN"
+    confirmed_at = failed_at = None
+    for index in range(pivot_visible_at, len(closed)):
+        current_close = float(closed["close"].iloc[index])
+        if (
+            (bullish and current_close < lower_at(index))
+            or (not bullish and current_close > upper_at(index))
+        ):
+            status, reason = "FAILED", "WEDGE_OPPOSITE_BOUNDARY_BREACH_CLOSE"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+        if status == "FORMING" and (
+            (bullish and current_close > upper_at(index))
+            or (not bullish and current_close < lower_at(index))
+        ):
+            status, reason = "CONFIRMED", "WEDGE_BREAKOUT_ACCEPTED_BY_CLOSED_BAR"
+            confirmed_at = _iso(closed["close_time"].iloc[index])
+        # An unbroken channel cannot logically remain forming after its
+        # boundaries intersect: retire the exhausted geometric evidence.
+        if status == "FORMING" and index >= apex_index:
+            status, reason = "FAILED", "WEDGE_APEX_EXHAUSTED_WITHOUT_BREAKOUT"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+    latest_index = len(closed) - 1
+    return base | {
+        "pattern_status": status,
+        "pivot_anchors": [dict(p) for p in selected],
+        "trendlines": {
+            "upper": {
+                "anchors": [dict(p) for p in high_points],
+                "slope_per_bar": round(upper_slope, 10),
+                "projected_at_source_close": round(upper_at(latest_index), 10),
+            },
+            "lower": {
+                "anchors": [dict(p) for p in low_points],
+                "slope_per_bar": round(lower_slope, 10),
+                "projected_at_source_close": round(lower_at(latest_index), 10),
+            },
+        },
+        "invalidation": round(lower_at(latest_index) if bullish else upper_at(latest_index), 10),
+        "pivot_confirmation_time": selected[-1]["confirmed_at"],
+        "confirmation_close_time": confirmed_at,
+        "failure_close_time": failed_at,
+        "geometry": {
+            "channel_width_at_start": round(width_start, 10),
+            "channel_width_at_last_pivot": round(width_end, 10),
+            "contraction_fraction": round((width_start - width_end) / width_start, 6),
+            "slope_ratio": round(ratio, 6),
+            "middle_high_residual_pct": round(upper_residual, 6),
+            "middle_low_residual_pct": round(lower_residual, 6),
+            "apex_index": round(apex_index, 6),
+            "pattern_bar_count": selected[-1]["index"] - selected[0]["index"],
+        },
+        "status_reason": reason,
+    }

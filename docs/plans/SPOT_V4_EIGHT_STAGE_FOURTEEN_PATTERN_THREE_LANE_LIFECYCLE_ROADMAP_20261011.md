@@ -311,3 +311,88 @@ READY_PAPER_BE_LIVE_MUTATION=NO
 **Next separate <=20-minute session:** L1.4 Falling/Rising Wedge.
 Natural LUMIA T0 WATCH/recheck replay requires independent real
 frozen timestamped closed candles, not hindsight.
+
+
+---
+
+## 12. L1.4 Chat C source-only checkpoint — Falling / Rising Wedge (2026-10-11)
+
+**Scope and owner:** Fourth and last L1 source geometry pair completes
+**8/14 selected pattern labels in source-only stacked Draft PRs**.
+This checkpoint is based on L1.3 PR #1093 and depends on L1.2
+PR #1091 and L1.1 PR #1089. It does NOT merge to main and does NOT
+authorize Chat B's S8 production cutover or start the eight-stage
+movement-persistence program. The approved roadmap remains canonical.
+
+**Existing SMC primitives:** screener_v33/smc.py::wedge_reversal_pattern
+uses only existing alternating_swing_chain(), including right-confirmed
+price anchors, OHLC validation, confirmation index and close time.
+No new pivot detector, data model, scheduled worker or strategy.
+
+**Six confirmed alternating anchors:**
+- FALLING_WEDGE: HIGH→LOW→HIGH→LOW→HIGH→LOW, with strictly lower
+  three highs and strictly lower three lows, both trendlines falling.
+  Upper trendline declines *faster* than the lower trendline, producing
+  a narrowing channel. Bullish directional **pattern evidence only**.
+- RISING_WEDGE: LOW→HIGH→LOW→HIGH→LOW→HIGH, with strictly higher
+  three highs and strictly higher three lows, both trendlines rising.
+  Lower trendline rises *faster* than the upper trendline, producing
+  a narrowing channel. Bearish **Spot risk evidence**, not short order.
+
+**Falsifiable geometry parameters (all configurable, evidence only):**
+6 confirmed pivots; 10–80 bars across anchor span; minimum 3% width
+at initial overlap; at least 20% upper/lower width contraction by
+last confirmed anchor; slope-magnitude ratio ≥1.35; the middle high/low
+must fit its 3-touch trendline to within 2% price residual; upper
+trendline above lower at the last pivot and their extrapolated apex
+strictly in the future. These are not entry, TP, SL, RS, liquidity,
+capital, or anti-chase qualification gates.
+
+**Observation status:** UNAVAILABLE until six anchors have fully
+right-confirmed or where input/geometry invalid; FORMING from sixth
+right-confirmed pivot without a closed-bar boundary cross; CONFIRMED
+when a closed-bar close exceeds the falling upper line or breaks the
+rising lower line; FAILED when a closed bar crosses the opposite wedge
+boundary (including after confirmation) or a still-FORMING wedge
+exhausts its apex without a breakout. Wick-only does not confirm.
+The existing four-state L1.1 API remains stable; separate future
+roadmap CONFIRMING and INVALIDATED semantics are NOT implemented.
+
+**Output contract:** pattern_label, timeframe, direction, six complete
+pivot anchors (index, price, time, confirmed_index, confirmed_at),
+upper/lower trendlines with all three anchors and projected as-of values,
+projected structural invalidation, first breakout close time,
+first failure close time, source_close_time, pivot_confirmation_time,
+geometry (initial/last width, contraction, slope ratio, fit error,
+projected apex index), status_reason, causal_boundary_verified,
+decision_authority=NONE, execution_effect=NONE, all ready/paper/live
+mutations false. Each 1H/4H/1D pattern_evidence map remains scoped to
+the already-existing Native HTF closed-candle packet with all eight labels.
+
+**Verification and limits:** 27 deterministic new wedge unit tests
+cover positive/negative shapes, no-ready, right-side 1/2-bar delay,
+forming/confirmation, wick-only, early/late opposite-line breaches,
+future-tail and future-outcome isolation, timestamp/OHLC fail-close,
+and strict no-trade authority. Native HTF regression asserts all
+8 keys on existing packet. Synthetic fixtures are not actual natural
+LUMIA October 10–11 frozen-as-of historical replay. No historical
+READY, outcome conversion or profitability claim.
+
+L1_1_DOUBLE_BOTTOM_DOUBLE_TOP=SOURCE_ONLY
+L1_2_BULLISH_FLAG_BEARISH_FLAG=SOURCE_ONLY
+L1_3_ASCENDING_DESCENDING_TRIANGLE=SOURCE_ONLY
+L1_4_FALLING_RISING_WEDGE=SOURCE_ONLY
+PATTERN_SOURCE_IMPLEMENTED=8/14
+L1_SOURCE_GEOMETRY_BATCH=COMPLETE_PENDING_GOVERNANCE
+L2_REMAINING_PATTERN_LABELS=6
+L3_EIGHT_STAGE_PERSISTENCE=NOT_STARTED
+L4_LANE_CONFLUENCE=NOT_STARTED
+S8_COMPATIBILITY_REVIEW=REQUIRED_BEFORE_ANY_MERGE_OR_DEPLOY
+PRODUCTION_DEPLOYMENT=NONE
+CANONICAL_READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next session:** verify PR stack and S8 main divergence,
+then L2 approved remainder of 6/14 pattern labels in successive
+<=20-minute source-only batches. Do not assume stacked PRs are
+mergeable to latest main merely because each is mergeable against
+its immediate parent. Chat B alone governs S8 release.

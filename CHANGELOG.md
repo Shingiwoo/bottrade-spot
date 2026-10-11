@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C Unified Movement L1.4 Falling/Rising Wedge (SOURCE ONLY, NO DEPLOY)
+
+- Added right-confirmed six-pivot falling/rising wedge evidence in existing screener_v33/smc.py, reusing SMC alternating_swing_chain and closed-bar confirmation; no new engine, schema, scheduler or trading owner.
+- Read-only Native HTF 1H/4H/1D pattern_evidence now has eight selected L1 labels. Rising wedge is bearish Spot risk evidence, not an execution signal.
+- Added 27 deterministic L1.4 unit tests and Native HTF all-eight-label regression; includes wick-only false confirmation, early/late invalidation, fit/contraction false shapes and no future/outcome leak.
+- Approved roadmap section 12 updated in place; L1 8/14 source labels only, 6 L2 labels pending. Chat B S8 reconciliation and historical LUMIA T0 replay remain pending. No deployment and no READY/PAPER/BE/LIVE mutation.
+
 ## 2026-10-11 — Chat C Unified Movement L1.3 Ascending/Descending Triangle (SOURCE ONLY, NO DEPLOY)
 
 - Added causal right-confirmed ASCENDING_TRIANGLE and DESCENDING_TRIANGLE evidence to existing SMC Structure owner, with flat three-touch boundary, converging trendline, explicit structural invalidation and closed-bar breakout.

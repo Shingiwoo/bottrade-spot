@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from typing import Any, Mapping
 
 from screener_v33 import support_resistance as snr
-from screener_v33.smc import alternating_swing_chain, double_reversal_pattern, flag_continuation_pattern, triangle_continuation_pattern, structure_events
+from screener_v33.smc import alternating_swing_chain, double_reversal_pattern, flag_continuation_pattern, triangle_continuation_pattern, wedge_reversal_pattern, structure_events
 
 
 MODEL = "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
@@ -236,6 +236,12 @@ def _timeframe_snapshot(
                 as_of=cutoff, left=left, right=right,
             )
             for label in ("ASCENDING_TRIANGLE", "DESCENDING_TRIANGLE")
+        } | {
+            label: wedge_reversal_pattern(
+                frame, timeframe=timeframe, pattern_label=label,
+                as_of=cutoff, left=left, right=right,
+            )
+            for label in ("FALLING_WEDGE", "RISING_WEDGE")
         },
         "support_demand": _sr_snapshot(frame, timeframe=timeframe, latest_close=latest_close),
     }
