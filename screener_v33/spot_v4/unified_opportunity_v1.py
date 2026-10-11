@@ -537,7 +537,9 @@ def build_registry(
         # not erase an independently anchored PURE_BS opportunity/thesis.
         # Never preserve if the PURE source is new, missing or changed.
         independent_pure_continuity = bool(
-            pure_native is not None
+            prior is not None
+            and "PURE_BS" in (prior.get("sources") or [])
+            and pure_native is not None
             and historical_pure is not None
             and pure_native == historical_pure
         )
