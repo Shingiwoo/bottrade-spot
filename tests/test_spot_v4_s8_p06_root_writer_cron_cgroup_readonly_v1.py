@@ -150,6 +150,7 @@ def test_snapshot_always_denies_writer_freeze(m,monkeypatch,tmp_path):
     out=m.snapshot(cron_paths=[cron],cron_directory_gaps=[])
     assert out["cron_entries_with_known_refs"]==1
     assert out["service_source_writer_mapping_complete"] is False
+    assert out["cron_inventory_complete"] is False
     assert out["writer_drained"] is False
     assert out["freeze_authorized"] is False
     assert out["quarantine_performed"] is False
@@ -180,3 +181,22 @@ def test_failclosed_partial_root_scan(m,monkeypatch,capsys):
     assert out["verdict"]=="BLOCKED_INCOMPLETE_READONLY_OWNER_AUDIT"
     assert out["quarantine_performed"] is False
     assert out["s8_cutover_authorized"] is False
+
+
+def test_periodic_cron_scripts_included_as_indirect_writer_candidates(m,tmp_path):
+    etc=tmp_path/"cron.d"
+    etc.mkdir()
+    spool=tmp_path/"crontabs"
+    spool.mkdir()
+    alt=tmp_path/"cron"
+    alt.mkdir()
+    periodic=tmp_path/"cron.hourly"
+    periodic.mkdir()
+    wrapper=periodic/"sonar-wrapper"
+    wrapper.write_text("#!/bin/sh\\necho 'spot_v4_strategy_matrix_shadow'\\n")
+    paths,gaps=m.collect_cron_paths(etc=etc,spool=spool,alternate=alt,
+                                     periodic=(periodic,))
+    assert wrapper in paths
+    out=m.read_cron_metadata([wrapper])
+    assert out[str(wrapper)]["reference_counts"]["spot_v4_strategy_matrix_shadow"]==1
+    assert not gaps
