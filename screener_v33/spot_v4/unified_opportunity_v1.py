@@ -456,8 +456,12 @@ def build_registry(
     fresh_observed = _ts(fresh_meta.get("captured_at_utc"))
     if pure_observed is None or (now - pure_observed).total_seconds() > float(pure_max_age_minutes) * 60:
         raise ValueError("PURE_BS_SOURCE_STALE")
+    if pure_observed is not None and (now - pure_observed).total_seconds() < -5.0:
+        raise ValueError("PURE_BS_SOURCE_FROM_FUTURE")
     if fresh_observed is None or (now - fresh_observed).total_seconds() > float(fresh_max_age_minutes) * 60:
         raise ValueError("FRESH_ROTATION_SOURCE_STALE")
+    if fresh_observed is not None and (now - fresh_observed).total_seconds() < -5.0:
+        raise ValueError("FRESH_ROTATION_SOURCE_FROM_FUTURE")
 
     pure_tracker_refresh_max = _f(pure_snapshot.get("tracker_refresh_max_age_minutes"))
     pure_refresh_tolerance = (
