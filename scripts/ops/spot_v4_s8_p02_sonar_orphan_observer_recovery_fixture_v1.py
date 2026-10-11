@@ -24,7 +24,7 @@ PRODUCTION_STATE = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1"
 )
 PATTERN = re.compile(
-    r"^\.(forward_state|forward_latest|forward_v2_state|forward_v2_latest)\.([0-9]+)\.tmp$"
+    r"^\.(forward_state|forward_latest|forward_v2_state|forward_v2_latest)\.json\.([0-9]+)\.tmp$"
 )
 MIN_AGE_SECONDS = 24 * 3600
 MAX_ENTRIES = 6000
@@ -193,9 +193,10 @@ def fixture_quarantine(root: Path, *, now: float) -> dict:
                     current.st_nlink != 1):
                 raise QuarantineBlocked("CANDIDATE_RACE_DETECTED")
             os.rename(source/name, vault/name)
-            digest = hashlib.sha256((vault/name).read_bytes()).hexdigest()
-            record["items"].append({"name":name,"sha256":digest,
-                                    "size":row["size"],"inode":row["inode"]})
+            item = {"name":name,"sha256":None,
+                    "size":row["size"],"inode":row["inode"]}
+            record["items"].append(item)
+            item["sha256"] = hashlib.sha256((vault/name).read_bytes()).hexdigest()
         (vault/"receipt.json").write_text(json.dumps(record, indent=2,sort_keys=True))
     except BaseException:
         # Restore only our own successful moves if receipt creation failed.
