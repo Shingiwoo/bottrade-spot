@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C reuse existing L3 replay for real post-T0 decision timestamps (DOCS + TEST ONLY)
+
+- Verified H4 Historical Causal Replay dry-run PASS on 239,520 H3 rows (archive ends Sep 24), Generation full/incremental replay inputs, and reused the canonical source-only Unified Opportunity replay_movement_stages_v1. No new engine built.
+- Joined four actual Oct 10 Phase2→Phase3→Generation natural change-event timelines, 25.6–28.0s post-T0, and reused previously retrieved closed-candle data since no 5M–1D candle closed between T0 and their decision time.
+- Existing stage replay on exact Opportunity/Phase2 IDs returned UNAVAILABLE / WAIT_CAUSAL_STAGE_FACTS with no synthetic Stage facts or retroactive READY. The original downstream event logs omit full source packet and previous Stage provenance.
+- Added frozen result JSON, 14 offline source-only replay tests, dedicated audit, and roadmap §25. No production modules, schedulers, READY/PAPER/Telegram/BE/LIVE or market data collectors changed.
+
 ## 2026-10-11 — Chat C four-coin natural Opportunity-T0 causal Spot market replay (SOURCE ONLY)
 
 - Performed public Binance Spot 5M/15M/1H/4H/1D historical candle as-of reconstruction on the FIRST real in-window Unified Opportunity event timestamp per STRK/MBL/CHIP/LUMIA, with BTC aligned 15M/1H. All bar cutoffs strictly earlier than source event T0; canonical SMC alternating_swing_chain/structure_events and Phase3 RSI/MACD/taker-flow functions reused without new trading engine.
