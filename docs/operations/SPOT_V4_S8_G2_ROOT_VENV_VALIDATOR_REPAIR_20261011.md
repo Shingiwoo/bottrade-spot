@@ -48,3 +48,44 @@ Source-equivalent staged copy for root operator:
 **Status at documentation time:** `DONE_INSTALLER_FIX_QA_ONLY; ROOT_G2_PENDING; S7_NO_GO; PAPER/LIVE_UNCHANGED`.
 
 **Non-goals:** no trading strategy/profile tuning, new schedules, production release migration, systemd restart, BE/LIVE orders or S7 waiver.
+
+---
+
+## G2 closure — operator root install + independent SentinelX verification (2026-10-11 WIB)
+
+**Updated status:** `PASS_G2_ROOT_TRUSTED_VENV_INDEPENDENT_NONROOT_ATTESTATION_S8_NO_GO`.
+
+The operator ran the V2 hash-verified private root-copy installer (SHA256 `d303e1b49bb3cbe780f99c0f8f8bb306b3a992ebd9dce930d3f3784f742f07d3`) and supplied these exact completion markers:
+
+```text
+ROOT_VENV_IMPORT_ORIGIN_AND_PIN_CONSISTENCY=PASS
+ROOT_VENV_INSTALLED_MODULES=18
+ROOT_VENV_APPLICATION_MODULES=7
+NATIVE_LEGACY_MAPS=NONE
+ROOT_VENV_PROVISIONED=/opt/bottrade-spot/releases/be283fa96341a3cee5fc2bfcd6877699e547f0b3/venv
+SOURCE_SHA=be283fa96341a3cee5fc2bfcd6877699e547f0b3
+WHEEL_LOCK_SHA256=b43ece6f9468cc95f0573b1a3900b80c02331e57c3e68992e9338d7a7c4b8847
+S8_OPTIN=NO SYSTEMD_CHANGE=NO UID980_ACL_CHANGE=NO
+FROZEN_S7_GATE=NOT_ATTESTED_IN_THIS_SCRIPT
+```
+
+An **independent read-only UID994 SentinelX check** on `vmi3305168`, beyond the operator's output, verified:
+
+- Source `be283fa96341a3cee5fc2bfcd6877699e547f0b3` exact installed `app_files.sha256` tree: **PASS**.
+- Root venv `/opt/bottrade-spot/releases/be283fa96341a3cee5fc2bfcd6877699e547f0b3/venv` present; CPython **3.14.4**; wheel hash-lock SHA256 **exact match** `b43ece6f9468cc95f0573b1a3900b80c02331e57c3e68992e9338d7a7c4b8847`.
+- **18 of 18** package versions match the lock; package origins point within the root venv; `pip check` **PASS**.
+- **7 of 7** critical BS application module imports resolve inside root-owned source; no native process mapped from legacy `/home/coin_screener_v4_0_0_rc1_1` or staging `/mnt/spot`.
+- All scanned venv nodes root-owned, no symlinks or group/world write; UID994 cannot write. `/opt` ancestors, source/venv roots, `bin/python`, `site-packages`, provenance and lock have root ownership, nonwritable modes, **no named/default ACL**.
+- `spot-v4-unified-bs-v1.service` and `spot-v4-canonical-signal-dev-paper-v1.service` **still declare the legacy interpreter** in `ExecStart`, not this venv. No S8 opt-in/cutover done. Services were observed in `activating/start` state in this audit; this is **not** a production service-completion/health attestation.
+
+Operator-private independent evidence: `/mnt/spot/ext/tmp/spot-s8-postmerge-trusted-release-20261011/g2_root_venv_independent_attestation_20261011.json`
+
+Receipt SHA256: `95ed18150e42b3ce4dfeaa1e218ea053bbea720ef8d5a92c67a228fcade45abc`.
+
+**G2 closure decision:** root-owned isolated Python/dependency/import trust **PASS** for this reviewed source SHA. This is not permission to cut over S8 or to close unrelated gates.
+
+**Still pending (separate gates):** frozen S7 strict historical `source_manifest` integrity (prior `40 PASS / 1 FAIL`, not rerun or waived in this G2 audit); UID980 G3 state ACL; natural Micro→FAST; effective PAPER/LIVE declaration and rollback cutover preflight. Do not force READY or permit BE/LIVE changes.
+
+**Rollback preserved:** the V2 installer can quarantine its own venv with `S8_VENV_ACTION=rollback`, only when not referenced by service/process. Do not invoke rollback as part of successful G2 closure.
+
+**Scope of this closeout:** verification and docs/receipt only. No systemd changes, root deployment, new timers, trade plans, READY/PAPER/Telegram mutations or strategy tuning by this verification.
