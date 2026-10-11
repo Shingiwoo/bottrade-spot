@@ -1503,3 +1503,40 @@ NO_NEW_CANDLE_BETWEEN_T0_AND_OWNER_DECISION=4_OF_4
 STAGE_REPLAY_CURRENT_VERDICT=UNAVAILABLE_4_OF_4
 SOURCE_AUTHORIZED_STAGE_CARRYOVER=FALSE
 PRODUCTION_DEPLOYMENT=NONE
+
+
+---
+
+## 26. T1 Prior L3 Stage Archive Forensic (Chat C source-only, 2026-10-11)
+
+See docs/operations/CHAT_C_L3_T1_PRIOR_STAGE_ARCHIVE_PROVENANCE_20261011.md
+and docs/operations/data/CHAT_C_L3_T1_EVENT_COVERAGE_RECEIPT_20261011.json.
+
+For STRK, MBL, CHIP, LUMIA use existing prior
+Oct 10 Opportunity+decision timestamps and the first
+eligible 15M and 1H closed-bar T1 boundaries
+for each exact same Opportunity episode.
+Read original Unified owner event logs; do
+not infer Stage transitions from future winners.
+All 4 lack a complete Phase2→Phase3→Generation
+changed-event triple after these T1 boundaries.
+CHIP has Phase2/Phase3 changed-state observations,
+STRK has a Phase2 change; absent event is NOT
+proof of a failed periodic owner cycle.
+
+Latest main bb77e37dea21d18ad092ab8baf5d0d562d434541
+does not contain Chat C L3 source-only
+movement replay, so Stage observations cannot
+be presumed to exist from an active owner.
+Owner latest packets are current, not immutable
+prior Stage history at T1. The existing
+movement replay on no fabricated Stage source
+correctly remains UNAVAILABLE /
+WAIT_CAUSAL_STAGE_FACTS for 4/4.
+
+NATURAL_T1_STAGE_PROVENANCE=SOURCE_INSUFFICIENT_4_OF_4
+CHANGED_EVENT_TRIPLES_AFTER_T1=0_OF_4
+STAGE_CARRYOVER_AUTHORIZED=NO
+NEXT=APPROVED_IMMUTABLE_STAGE_SOURCE_PROVENANCE_DESIGN
+MAIN_MERGE=NO
+PRODUCTION_DEPLOYMENT=NONE

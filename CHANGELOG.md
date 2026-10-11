@@ -1,3 +1,9 @@
+## 2026-10-11 — Chat C T1 Stage archive provenance audit (DOCS + SOURCE-ONLY QA)
+
+- Queried actual post-decision first 15M/1H close T1 boundaries for exact STRK/MBL/CHIP/LUMIA Opportunity episodes against real Unified owner changed-event logs. CHIP has five Phase2 and three Phase3 event changes after 15M without matching Generation change event; STRK has one Phase2 change; MBL/LUMIA have none for these IDs. No complete event triples, which cannot be interpreted as failed periodic scheduler or missing market movement.
+- Verified latest main does not contain the source-only L3 replay from Chat C and no original persisted Oct 10 L3 prior stage was established. Existing movement replay without invented facts remains UNAVAILABLE with no trading effect.
+- Added frozen real T1 event coverage receipt, 19 fail-closed tests, dedicated owner archive audit and append-only roadmap §26. No producer/writer/engine/READY/PAPER/BE/LIVE/main merge or deployment change.
+
 ## 2026-10-11 — Chat C reuse existing L3 replay for real post-T0 decision timestamps (DOCS + TEST ONLY)
 
 - Verified H4 Historical Causal Replay dry-run PASS on 239,520 H3 rows (archive ends Sep 24), Generation full/incremental replay inputs, and reused the canonical source-only Unified Opportunity replay_movement_stages_v1. No new engine built.

@@ -1,0 +1,104 @@
+{
+  "asof": "2026-10-11T23:59:59Z",
+  "model": "CHAT_C_L3_T1_SOURCE_PROVENANCE_EVENT_COVERAGE_V1",
+  "rows": [
+    {
+      "first_15m_boundary_at": "2026-10-10T00:15:00+00:00",
+      "first_1h_boundary_at": "2026-10-10T01:00:00+00:00",
+      "opportunity_id": "UO-9908ee7fca1e81d552e4",
+      "original_decision_at": "2026-10-10T00:05:45.147377+00:00",
+      "prior_l3_stage_archived": false,
+      "source_event_coverage": {
+        "15m": {
+          "generation_event_count": 0,
+          "ordered_trio": null,
+          "phase2_event_count": 1,
+          "phase3_event_count": 0
+        },
+        "1h": {
+          "generation_event_count": 0,
+          "ordered_trio": null,
+          "phase2_event_count": 0,
+          "phase3_event_count": 0
+        }
+      },
+      "stage_carryover_authorized": false,
+      "status": "PARTIAL_OWNER_EVENTS_NO_PRIOR_STAGE_AND_NO_EXACT_JOIN",
+      "symbol": "STRKUSDT"
+    },
+    {
+      "first_15m_boundary_at": "2026-10-10T09:00:00+00:00",
+      "first_1h_boundary_at": "2026-10-10T09:00:00+00:00",
+      "opportunity_id": "UO-d590173412b33ec8c531",
+      "original_decision_at": "2026-10-10T08:59:20.887895+00:00",
+      "prior_l3_stage_archived": false,
+      "source_event_coverage": {
+        "15m": {
+          "generation_event_count": 0,
+          "ordered_trio": null,
+          "phase2_event_count": 0,
+          "phase3_event_count": 0
+        },
+        "1h": {
+          "generation_event_count": 0,
+          "ordered_trio": null,
+          "phase2_event_count": 0,
+          "phase3_event_count": 0
+        }
+      },
+      "stage_carryover_authorized": false,
+      "status": "PARTIAL_OWNER_EVENTS_NO_PRIOR_STAGE_AND_NO_EXACT_JOIN",
+      "symbol": "MBLUSDT"
+    },
+    {
+      "first_15m_boundary_at": "2026-10-10T05:30:00+00:00",
+      "first_1h_boundary_at": "2026-10-10T06:00:00+00:00",
+      "opportunity_id": "UO-60378c9681b3e216841a",
+      "original_decision_at": "2026-10-10T05:16:20.093195+00:00",
+      "prior_l3_stage_archived": false,
+      "source_event_coverage": {
+        "15m": {
+          "generation_event_count": 0,
+          "ordered_trio": null,
+          "phase2_event_count": 5,
+          "phase3_event_count": 3
+        },
+        "1h": {
+          "generation_event_count": 0,
+          "ordered_trio": null,
+          "phase2_event_count": 1,
+          "phase3_event_count": 0
+        }
+      },
+      "stage_carryover_authorized": false,
+      "status": "PARTIAL_OWNER_EVENTS_NO_PRIOR_STAGE_AND_NO_EXACT_JOIN",
+      "symbol": "CHIPUSDT"
+    },
+    {
+      "first_15m_boundary_at": "2026-10-10T04:00:00+00:00",
+      "first_1h_boundary_at": "2026-10-10T04:00:00+00:00",
+      "opportunity_id": "UO-a1e25f419270fc31a34e",
+      "original_decision_at": "2026-10-10T03:58:58.600551+00:00",
+      "prior_l3_stage_archived": false,
+      "source_event_coverage": {
+        "15m": {
+          "generation_event_count": 0,
+          "ordered_trio": null,
+          "phase2_event_count": 0,
+          "phase3_event_count": 0
+        },
+        "1h": {
+          "generation_event_count": 0,
+          "ordered_trio": null,
+          "phase2_event_count": 0,
+          "phase3_event_count": 0
+        }
+      },
+      "stage_carryover_authorized": false,
+      "status": "PARTIAL_OWNER_EVENTS_NO_PRIOR_STAGE_AND_NO_EXACT_JOIN",
+      "symbol": "LUMIAUSDT"
+    }
+  ],
+  "scope": "REAL_VPS_OWNER_CHANGE_EVENTS_NO_SYNTHETIC_STAGE",
+  "stage_carryover_authorized": false
+}
