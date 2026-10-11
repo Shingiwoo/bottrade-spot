@@ -555,6 +555,111 @@ NATURAL_ACTIONABLE_CONSUMPTION = NOT_PROVEN
 BE_MUTATION                   = NO
 LIVE_ORDER_CHANGE             = NO
 NEXT                          = SANDBOXED_FORWARD_VALIDATION_AND_NEW_CONTROLLED_CUTOVER
+
+## 2026-10-10 — P8-WEB-R02 source QA and runtime trust NO-GO
+
+CHANGE_ID=SPOT_V4_P8_WEB_R02_SOURCE_STAGING_20261010
+SOURCE_SHA_PRE_R02_DOCS=8e553e033dcb0517f5e972d06f08b60e27e37ccf
+PR=1063_OPEN_DRAFT
+EXACT_DIFF_VS_MAIN=8_WEB_FILES_0_PRODUCER_SCRIPTS
+WEB_RUNTIME_RELEASE_PREVIOUS=b6d970054fa7012ebe23d7b2bb9a1a2232fb5277
+WEB_SOURCE_STAGING=14_HISTORY_PYTEST_PASS_9_LIVE_JOURNAL_ASGI_GET_PASS
+PRIOR_P4_BROWSER=36_OF_36_PASS_NOT_RERUN_SOURCE_BLOBS_IDENTICAL
+FULL_REGRESSION_PRIOR=5039_PASS_1_FROZEN_S7_FAIL_NOT_WAIVED
+WEB_TAR_SHA256=c768ef3f8caff60a8add3e04e63647da612b6ee9806d308573d9fe187be415bc
+R02_RECEIPT=/mnt/spot/ext/tmp/spot-p8-web-r02-20261010/r02_web_release_candidate_receipt.json
+LOCAL_GOVERNANCE=PASS
+LOCAL_DOCUMENTATION_SYNC=PASS
+WEB_TRUST_GATE=BLOCKED_ROOT_PROCESS_IMPORTS_NONROOT_WRITABLE_PYTHON_PACKAGES
+WEB_DEPLOY_SHA=NONE
+S7_TRADING_AUTOMATION=STILL_BLOCKED
+PAPER_BE_LIVE_MODIFICATIONS=NONE
+ROOT_REMediation=REQUIRES_OWNER_APPROVED_WEB_ONLY_TRUSTED_PYTHON_AND_ROLLBACK
+NEXT=R03_AFTER_EXACT_SHA_TRUST_APPROVAL
+
+## 2026-10-10 — P8-WEB-R01 accepted release-scope classification, Draft only
+
+CHANGE_ID=SPOT_V4_P8_WEB_R01_SCOPE_SEPARATION_20261010
+OWNER_SCOPE_APPROVAL=YES_WEB_OBSERVATION_ONLY_SEPARATE_FROM_TRADING_AUTOMATION
+PR=1063_OPEN_DRAFT
+CANONICAL_BEHAVIOR_CHANGE=NO
+S7_TEST_MUTATION=NONE
+S7_CURRENT_FULL_REGRESSION=5039_PASS_1_FROZEN_SOURCE_MANIFEST_FAIL_NOT_FULL_GREEN
+S7_TRADING_RELEASE_GATE=HARD_BLOCK
+WEB_SCOPE=EXISTING_SPOT_V4_WEB_GET_AND_PRESENTATION_ONLY_PENDING_EXACT_DEPENDENCY_PROOF
+WEB_DEPLOY_GATE=INDEPENDENT_9_SYMBOL_QA_EXACT_SHA_FILE_HASH_TRUST_HEALTH_ROLLBACK_APPROVAL
+WEB_DEPLOY_STATUS=NOT_DEPLOYED
+P4_HISTORY_PRODUCTION_HTTP=404_AS_OF_2026_10_10
+P6_S8_ROOT_TRUST=SEPARATE_BLOCKED
+TRADING_READY_PAPER_BE_LIVE_CHANGE=NO
+GITHUB_ACTIONS_PAID=NONE_REQUESTED
+NEXT=P8_WEB_R02_INDEPENDENT_SOURCE_STAGING
+ROLLBACK=PREDEPLOY_NO_RUNTIME_CHANGE
+
+## 2026-10-10 — P4-S03 source-truth acceptance; no deploy
+
+```text
+CHANGE_ID=SPOT_V4_P4_S03_NINE_SYMBOL_SOURCE_TRUTH_WITH_LUMIA_20261010
+PR=1063_OPEN_DRAFT
+SOURCE_SCOPE=EXISTING_WEB_CANDIDATE_WORKSPACE_AND_TESTS
+NINE_SYMBOLS=MAGIC,KAIA,BAT,ZK,RLC,PIXEL,C98,ALT,LUMIA
+LUMIA_HISTORICAL_EVENTS=523
+RLC_HISTORICAL_EVENTS=2318
+LIVE_RECONCILIATION_CURRENT_AT_CAPTURE=MAGIC_KAIA_BAT_ZK_PIXEL_C98_LUMIA
+LIVE_RECONCILIATION_NOT_CURRENT_AT_CAPTURE=RLC_ALT
+FALSE_HISTORICAL_FROM_NARROW_BS_FLAG=PIXEL_ZK_FIXED
+NO_HISTORY_IN_SELECTED_SOURCE=EVIDENCE_UNAVAILABLE
+PAGINATION_MAX_OFFSET=18000_BOUNDED
+SOURCE_JOIN=EXPLICIT_UNLINKED_WHEN_UNPROVEN
+DETECTION_PRICE=HISTORICAL_PRICE_UNAVAILABLE
+READY_ADMISSION_BE_AUTHORITY=UNCHANGED
+MICRO_SONAR_PIPELINE=UNCHANGED
+LIVE_OR_PAPER_MUTATION=NO
+RUNTIME_DEPLOY=NO
+GITHUB_ACTIONS_INVOKED=NO
+P8_S7_STRICT_FROZEN_GATE=BLOCKED_UNWAIVED
+P4_S03_NEW_TESTS=14_OF_14_PASS
+P4_S03_FULL_REGRESSION=5039_PASS_1_FROZEN_S7_FAIL_0_ERRORS
+P4_S03_CHROMIUM=36_OF_36_SYMBOL_WIDTH_CASES_PASS
+P4_S03_BROWSER_JS_ERRORS=0
+P4_S03_BROWSER_GET_ERRORS=0
+P4_S03_BROWSER_NON_GET_ATTEMPTS=0
+P4_S03_PRODUCTION_WEB_DEPLOY=NO
+RELEASE_DECISION=SOURCE_QA_ONLY_NOT_MERGE_OR_DEPLOY_APPROVED
+```
+
+## 2026-10-10 — P4-S02 manual discovery Workspace, SOURCE ONLY / no deploy
+
+```text
+CHANGE_ID=SPOT_V4_P4_EXISTING_DISCOVERY_HISTORY_MANUAL_WORKSPACE_S02_20261010
+PLAN=FINAL_P0_P8_P4_DISCOVERY_HISTORY_AND_MANUAL_ANALYSIS
+SECTOR_OWNER=EXISTING_SPOT_V4_WEB_CANDIDATE_WORKSPACE_READ_ONLY
+CHANGE_TYPE=BACKWARD_COMPATIBLE_PRESENTATION_COMPLETION
+CANONICAL_BEHAVIOR_CHANGE=NO
+DIRECTLY_AFFECTED=EXISTING_CANDIDATE_WORKSPACE_GET_READ_MODEL_JS_CSS_HTML
+INDIRECTLY_AFFECTED=UI_ASSET_CACHE_TEST_EXPECTATIONS_AND_MANUAL_REANALYSIS
+EXPLICITLY_UNCHANGED=BS_READY_BE_LIVE_PAPER_SIGNALDEV_FAST_MICRO_SONAR_SCHEDULERS_TELEGRAM_FROZEN_S7
+INPUT_CONTRACT_CHANGE=NO_PRODUCER_SCHEMA_CHANGE
+OUTPUT_CONTRACT_CHANGE=ADDITIVE_BOUNDED_GET_ONLY_WORKSPACE_HISTORY
+SCHEMA_VERSION_BEFORE=WORKSPACE_EXISTING_1_0_0
+SCHEMA_VERSION_AFTER=WORKSPACE_EXISTING_1_0_0_PLUS_P4_HISTORY_V1
+RESEARCH_EVIDENCE=VPS_P4_S01_7_JOURNAL_FIELD_CONTRACT_RLC_CURRENT_ABSENT_BUT_HISTORY_PRESENT
+HOLDOUT=P4_S03_BROWSER_AND_INDEPENDENT_ACCEPTANCE_PENDING
+FORWARD_VALIDATION=NOT_APPLICABLE_TO_SOURCE_ONLY_HISTORY_UI
+REPLACED_RULE=NONE
+RETIRED_COMPONENTS=NONE
+ROLLBACK_TARGET=348b3a6e9650db2a1d7b38481e55ac6e54e8c8f2
+DEPLOY_SHA=NONE
+RUNTIME_PARITY=NOT_DEPLOYED
+DOCUMENTATION_UPDATED=YES
+SOURCE_QA_NEW=10_PASS
+SOURCE_QA_FOCUSED=275_PASS
+BROWSER_QA=4_RESPONSIVE_VIEWPORTS_PASS
+HISTORICAL_PRICE_AT_EVENT=UNAVAILABLE_IN_SIX_ALLOWLISTED_JOURNALS
+LIVE_READY_AUTHORITY_CHANGE=NO
+PRODUCTION_DEPLOY=NO
+GITHUB_ACTIONS_BILLABLE_INVOCATION=NO
+RELEASE_GATE=P8_AND_P4_S03_REVIEW_PENDING
 ```
 
 ## P8-S30 P1/P2/P3 UI Draft source-only reconciliation — NOT A DEPLOYED RELEASE
@@ -7762,3 +7867,29 @@ TELEGRAM_MUTATION               = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 NEW_SCHEDULER                   = NO
+
+### 2026-10-10 — P8-WEB-R03 verified root-stage predeploy acceptance (Web-only, no cutover)
+
+- **Do not deploy the superseded `193178f...` source as the final Web release.** Revised exact Web source SHA: `795a8f571ffe66ce267432ee8cd6cab103c1815b` (fixes actual Candidate Workspace reconciliation membership/as-of GET; not S7/P6/S8).
+- Root-owned release `presentation/releases/795a8f...`, trusted root-owned Python `presentation/trusted-web-venvs/193178f...` independently checked: Web closure 53 files; one source change vs prior staged release; current app SHA-256 `7e0c8255fba0cb25aa7f12d354902ae15ffb92571536784d87e7e0431061aa62`; `pip check`, module import locations, root code path permissions PASS.
+- Staging `9/9` real-journal history GET PASS; targeted `17/17` PASS; final **root-owned release** browser `36/36` (9 symbols × 4 viewports), zero JS/non-GET/failed-history requests; lifespan ON isolated focused-position write sandbox PASS; atomic symlink rollback rehearsal PASS (dummy path only).
+- Observed request variance: cold Workspace ~8.439s on last root stage (one earlier source-stage cold ~23.4s); warm Workspace ~0.005s. No guaranteed SLA or actual production rollback.
+- **Operational production currently** `presentation/current` points to old `b6d970054fa7012ebe23d7b2bb9a1a2232fb5277`; fresh-rotation-web.service active with old Python ExecStart. **NO deploy, NO service restart, NO merge, NO trading/S8/S7 waiver.**
+- Exact-SHA release/rollback approval packet: `docs/operations/P8_WEB_R03_EXACT_SHA_RELEASE_APPROVAL_PACKET_20261010.md`. Production Web-only cutover remains **PENDING distinct operator approval**; service override and rollback must preserve existing 90/95/96/97 drop-in semantics.
+
+### 2026-10-10 — P8 Web R03 approved deployment preflight abort and bounded retry
+
+- Operator ran **approved Web-only** cutover command for exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b`, but `/health` of **old production** timed out at 8 seconds. Script **BLOCKED BEFORE CUTOVER** (no service restart, symlink update, 98 drop-in, receipt, other trading mutation or need for rollback).
+- Forensic follow-up: old release `b6d9700...`, PID `338672`, old ExecStart and Web active unchanged; old /health returns 200/FRESH on repeated checks; route has source snapshot transient retry with 2-second sleeps, so fixed 8-second deadline is too short to cover intended retry path. Exact cause of original stall unproven (nonroot agent lacks journal).
+- **Only ops script revised**: `scripts/ops/p8_web_r03_controlled_web_only_cutover.sh`; SHA256 **`6b9a42ff73b88c4e132d19ae9ee1e7fe942a2896c2e9fa69f9576092f89270a3`** replaces prior `2cd9c41...`. Preflight requires two consecutive JSON `status=FRESH` health responses, <=4 attempts at 30 seconds each; post-restart smoke also demands FRESH with a bounded timeout. If health remains degraded, block/rollback.
+- Read-only preflight **PASS** and full nine-symbol smoke body on exact root-owned final Web staging **PASS** after script change. Code release SHA, Python venv, S7/P6/S8 and other trading systems unchanged. **Deployment remains pending new root operator execution.**
+- Incident record: `docs/operations/P8_WEB_R03_PREFLIGHT_HEALTH_TIMEOUT_AND_SAFE_RETRY_20261010.md`; authorization packet updated with the **new hash-verified command**.
+
+### 2026-10-10 — P8 Web R03 controlled production cutover verified
+
+- **Deployed Web-only source exact SHA `795a8f571ffe66ce267432ee8cd6cab103c1815b`**, root-owned release and pinned trusted Python. `fresh-rotation-web.service` now uses dedicated `98-p8-web-r03-trusted-runtime.conf`, retains original 90/95/96/97 drop-in settings, loopback 8877 and security/write paths. Active PID 1142073; production `presentation/current` parity PASS; `app.py` SHA256 `7e0c8255fba0cb25aa7f12d354902ae15ffb92571536784d87e7e0431061aa62`.
+- Independently inspected the root script deployment receipt `PASS_R03_CONTROLLED_WEB_CUTOVER`. Production endpoints `/health` FRESH, `/candidate`, `/api/v3/live-root`, manual focused positions/market movers GET all HTTP 200; 9/9 symbol histories HTTP 200, bounded source/limit invalid inputs 400, no synthetic price or READY authority.
+- **Production Chromium 36/36 PASS** (9 symbols × 1440/1200/768/390), using **real live Workspace/history GET**: 38 Workspace GETs, 54 history GETs, 0 JS errors, 0 failed history responses, 0 non-GET actions; RLC/LUMIA pagination, source filter and manual reanalysis dialog verified.
+- Focused-position observer thread running; existing root-owned `intelligence_latest.json`, `mi_demand_latest.json`, `live_alert_events.json` mtimes refreshed after cutover at 12:04 CEST. Process RSS sampled 1,281,744 KiB; requires longer observation. Rollback not needed; prior Web release `b6d9700...` and operator backup `/root/p8-web-r03-deploy-backup.36uJPNqL` retained.
+- **R03 Web runtime rollout accepted.** Independent S7 strict source test still unresolved, PR #1063 still Draft/unmerged, no P6/S8/BS/Sonar/READY/PAPER/BE/LIVE mutations. Post-cutover Web read-only/browser acceptance is not full repo test or long-duration SLA.
+- Canonical deployment receipt: `docs/operations/P8_WEB_R03_PRODUCTION_CUTOVER_VERIFIED_20261010.md`.

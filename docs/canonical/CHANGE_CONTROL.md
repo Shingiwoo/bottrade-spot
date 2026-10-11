@@ -19,6 +19,21 @@ holdout/forward/safety/rollback/deploy SHA requirements below remain binding.
 Search/review is unrestricted; each repair session remains <=20 minutes.
 
 
+## 2026-10-10 — Scope-specific P8 Web Manual Discovery release acceptance (owner approved)
+
+**Owner approval:** the operator expressly approved separation of Web observation-only release criteria from S7 trading-decision/plan release criteria. This is a **release-scope classification**, not a waiver for failed tests or an authorization to merge/deploy. Architecture freeze stays unchanged; only the existing P8/P4 Web-presentation sector owner applies.
+
+| Release | Allowed executable changes | Mandatory gate |
+|---|---|---|
+| **WEB_OBSERVATION_ONLY (P4/P8)** | Reviewed exact-Git-SHA Web presentation, assets, and GET-only Candidate Workspace history read model. Current/manual reanalysis must re-fetch current context and never promote historical observations to BUY. | Exact file **and transitive import/dependency allowlist** proves that no BS/Sonar detector, S7-sensitive plan/READY, PAPER, Telegram, BE or LIVE writer or execution source is deployed/modified; independent nine-symbol browser/API QA and negative checks; GET/read-only identity/price/source truth; Web root/service source trust, resource/freshness, backup/rollback, exact runtime SHA/hash parity and operator approval for specific deploy. |
+| **TRADING_DECISION_OR_AUTOMATION (P6/S8)** | Canonical Sonar→Generation→READY→PAPER and plan-hash consumers in separately approved release | Preserve frozen S7 original; independently reviewed successor/holdout and plan-hash compatibility, exact identity/forward acceptance, root-owned immutable runtime and trusted interpreter/sidecars, rollback, explicit trading cutover approval. |
+
+**Frozen S7 is NOT waived.** The P3/P4 combined checkout currently reports 1 strict S7 source-manifest failure; the historical pinned original passed 5/5 and its fixtures/tests are immutable. The S7 failure remains a hard blocker to any trading decision/plan/producer deploy **and any Web package actually deploying or depending on the S7-sensitive executable**. For a documented Web-only package with proven isolated deployment scope, S7 is tracked as a separate outstanding trading blocker instead of being misreported as a Web presentation failure. Do **not** modify/skip/xfail/deselect/rebaseline S7 or claim whole-suite green: report 5,039 PASS / 1 frozen S7 FAIL transparently.
+
+**Governance/ops:** Owner consent to scope separation is already given; a new exact-SHA deploy approval is still required after review. Maintain current Draft stacked PR ancestry (#1057→#1058→#1060→#1063), audit all files and dependencies before copying only the allowlisted Web subset. Check whether GitHub rules/hosted checks are mandatory; do not bypass protection, invent hosted checks or use paid Actions. Root-run Web must not execute code from a nonroot-writable source. Before production document exact code SHA, deploy allowlist, Web service identity/runtime path, backup/rollback, smoke/browser/api checks and traffic impact. Any inability to prove separation, safe Web runtime, or required gate = BLOCKED, not an invented PASS.
+
+**Grounding:** S29 strict S7 original historical tree 5/5 PASS, current P3 S7 1 FAIL, causal test outcomes otherwise stable. P4-S03 exact Git source f213c45eaeb8d114e408275403c9b6431a923a1d passed 14/14 history, 36/36 nine-symbol GET-only browser combinations and 5,039 PASS / 1 strict S7 FAIL overall; source-only, not production proof. Existing Web /candidate returned HTTP 200 while /api/v2/candidate-workspace/MAGICUSDT/history was HTTP 404 on 2026-10-10. S8 #988 and root ACL trust stay separate.
+
 ## Universal lifecycle
 
 ```text
