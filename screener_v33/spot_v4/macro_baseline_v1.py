@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 MODEL = "SPOT_V4_MACRO_BASELINE_V1"
 SCHEMA_VERSION = "1.0.0"
 SOP_VERSION = "SOP_WEEKLY_MACRO_BTC_V1_1"
+SUPPORTED_SOP_VERSIONS = frozenset({"SOP_WEEKLY_MACRO_BTC_V1_1", "SOP_WEEKLY_MACRO_BTC_V1_4"})
 STATUS = "FROZEN"
 DECISION_AUTHORITY = "NONE"
 READY_EFFECT = "NONE"
@@ -176,8 +177,8 @@ def validate_baseline(payload: Mapping[str, Any], *, require_content_hash: bool 
         errors.append(f"schema:MUST_EQUAL_{MODEL}")
     if data.get("schema_version") != SCHEMA_VERSION:
         errors.append(f"schema_version:MUST_EQUAL_{SCHEMA_VERSION}")
-    if data.get("sop_version") != SOP_VERSION:
-        errors.append(f"sop_version:MUST_EQUAL_{SOP_VERSION}")
+    if data.get("sop_version") not in SUPPORTED_SOP_VERSIONS:
+        errors.append("sop_version:UNSUPPORTED_CANONICAL_VERSION")
     if data.get("status") != STATUS:
         errors.append("status:MUST_EQUAL_FROZEN")
     if data.get("parent_revision_id") is not None:
