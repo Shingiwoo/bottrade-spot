@@ -1412,3 +1412,49 @@ FOUR_COIN_SPOT_OHLCV_PUBLIC=VERIFIED_RECOVERABLE
 STALE_LOCAL_FRAME_CACHE=SEPTEMBER_ONLY
 NATURAL_COMPLETE_T0_REPLAY=NOT_YET_VERIFIED
 READY_PAPER_BE_LIVE_MUTATION=NO
+
+
+---
+
+## 24. Four-Coin Natural T0 Causal Market-Data Replay (Chat C, 2026-10-11)
+
+Verified independent as-of public Binance Spot OHLCV
+reconstruction for STRK, MBL, CHIP, LUMIA at exact
+first in-window **Unified Opportunity event timestamps**.
+Do NOT confuse earliest SOURCE_PROVENANCE_CHANGED
+(STRK/CHIP) with creation (MBL/LUMIA), or any
+of these events with later canonical READY.
+Full receipt and scoped manual offline script:
+docs/operations/CHAT_C_L3_FOUR_COIN_NATURAL_T0_MARKET_REPLAY_20261011.md
+and docs/operations/data/CHAT_C_L3_FOUR_COIN_NATURAL_T0_PREFLIGHT_20261011.json.
+
+Every coin has finite gap-free, fully closed
+5m/15m/1h/4h/1d lookback and aligned BTC 15m/1h,
+canonical SMC right-confirmed swing/structure,
+existing Phase3 RSI/MACD/flow, and strict
+post-hoc reconstruction cutoff. 4/4 MARKET
+DATA REPLAY PASS; 10 new offline as-of negative
+tests PASS and 718 selected regressions PASS.
+No future TP/24H gainer outcome was used.
+
+Importantly the first SAME-Opportunity Phase2,
+Phase3 and Generation event in each cohort occurred
+seconds AFTER the selected Opportunity event T0.
+These later records cannot justify full Stage
+evidence at that earlier T0. Previous Stage state
+and complete intervening history are absent;
+USDT.D as-of not verified. Hence 0/4
+full natural stage carryover claims. Distinct
+later downstream decision-time reconstruction
+is the next research gate, not automatic READY.
+L3.5/L3.6 stage_carryover_authorized=false is
+unchanged; no production pipeline/service change.
+
+FOUR_COIN_T0_MARKET_REPLAY=4_OF_4_SOURCE_AVAILABLE
+FOUR_COIN_FULL_STAGE_VALIDATION=0_OF_4_UNPROVEN
+NEW_TESTS=10_PASS
+SELECTED_REGRESSION=718_PASS
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+S7_S8_RELEASE_GATES=UNRESOLVED
+MAIN_MERGE=NO
+DEPLOYMENT=NONE
