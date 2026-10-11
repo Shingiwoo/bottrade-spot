@@ -396,3 +396,88 @@ then L2 approved remainder of 6/14 pattern labels in successive
 <=20-minute source-only batches. Do not assume stacked PRs are
 mergeable to latest main merely because each is mergeable against
 its immediate parent. Chat B alone governs S8 release.
+
+
+---
+
+## 13. L2.1 Chat C source-only checkpoint — Inverse Head & Shoulders / Head & Shoulders (2026-10-11)
+
+**Scope and merge dependency:** Initial L2 geometry pair, selected labels
+INVERSE_HEAD_AND_SHOULDERS and HEAD_AND_SHOULDERS. The first 8 labels
+were implemented on stacked source-only L1.1 PR #1089, L1.2 #1091,
+L1.3 #1093, and L1.4 #1095. This batch stacks on the unchanged L1.4
+head SHA 66d04cc66550356750f141b48962fa1b61e28e09, bringing
+**10/14 source labels**. Do not merge/deploy without S8 compatibility review
+by Chat B. Git source is NOT the live deployed signal generator.
+
+**Reused owner and evidence:** screener_v33/smc.py::
+head_shoulders_reversal_pattern() reads existing
+alternating_swing_chain() right-confirmed SMC pivots. Five complete
+alternating swings are mandatory:
+- INVERSE_HEAD_AND_SHOULDERS: LOW (left shoulder) → HIGH (left
+  neckline) → LOW (lower head) → HIGH (right neckline) → LOW
+  (right shoulder). The neckline is the **point-in-time line joining
+  the two intervening right-confirmed HIGH pivots**.
+- HEAD_AND_SHOULDERS: HIGH → LOW → HIGH (higher head) → LOW → HIGH.
+  The neckline joins the two intervening right-confirmed LOW pivots;
+  this is bearish Spot **risk evidence only**, not SHORT permission.
+
+The head must lie beyond both shoulders. Shape-only, configurable
+geometry tolerances: shoulder height divergence ≤5% of lower
+shoulder price, head prominence ≥2%, shoulder-to-neckline relief
+height ≥2%, neckline-anchor divergence ≤6%, left/right head spacing
+ratio ≤3 and pattern length ≤90 bars. Anchors must be chronological;
+the fully confirmed right shoulder must also remain on the correct
+side of the projected neckline. These tolerances do NOT change any
+risk, liquidity, room, capital, anti-chase, RR, TP or SL policy.
+
+**Causal observation contract:** UNAVAILABLE until valid five
+right-confirmed pivots exist, or on invalid/false geometry.
+FORMING after right-shoulder confirmation but before neckline
+break; CONFIRMED only by a closed candle crossing the dynamically
+projected neckline after the right-shoulder pivot is visible.
+Wick-only breakout is rejected; a close beyond the head's opposite
+structural extreme yields FAILED even after prior confirmation.
+This preserves the existing L1.1 four-state observational API;
+roadmap CONFIRMING/INVALIDATED semantics require separate future
+owner compatibility review and are NOT silently introduced.
+
+**Native HTF source only:** read-only pattern_evidence now contains
+ten selected labels independently on existing 1H/4H/1D structure
+packets, with source close-time cutoff, confirmed pivot anchor times,
+neckline anchor times, current as-of line projection, head structural
+invalidation, confirming/failing first close and explicit WHY reason.
+Every label carries decision_authority=NONE, execution_effect=NONE,
+ready_mutation=false, paper_mutation=false and live_order_change=false.
+No new service, scheduler, DB, new Strategy Matrix cell, Lane/Generation
+owner, canonical READY, Telegram, PAPER, BE or LIVE order change.
+
+**Tests and limits:** 28 deterministic new tests cover both polarity
+shapes, FORMING vs CONFIRMED, insufficient/unconfirmed right shoulder,
+one/two right-candle maturation, fake wick-only breakout,
+head breach pre/post confirmed, false shoulder divergence,
+weak head, tilted neckline, too shallow neckline relief,
+pattern-length rejection, future-tail equivalence, injected
+outcome-column isolation, chronology/OHLC failures and strict
+no-trading authority. Existing Native HTF integration regression
+now requires all ten labels. Fixture candles are synthetic, not
+historical natural LUMIA October 10–11 T0 or claimed profit.
+
+L2_1_INVERSE_HEAD_AND_SHOULDERS=SOURCE_ONLY
+L2_1_HEAD_AND_SHOULDERS=SOURCE_ONLY
+PATTERNS_IMPLEMENTED_SOURCE=10/14
+L1_SOURCE_COMPLETE_WITH_GOVERNANCE_PENDING=YES
+L2_REMAINING=CUP_AND_HANDLE,BEARISH_PENNANT,SYMMETRICAL_TRIANGLE,SYMMETRICAL_PENNANT
+L3_EIGHT_STAGE_PERSISTENCE=NOT_STARTED
+L4_THREE_LANE_CONFLUENCE=NOT_STARTED
+S8_COMPATIBILITY_REVIEW=PENDING
+NATURAL_LUMIA_AS_OF_REPLAY=PENDING
+PRODUCTION_DEPLOYMENT=NONE
+CANONICAL_READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next separate ≤20-minute Chat C session:** L2.2 Cup & Handle and
+Bearish Pennant, each with independently falsifiable geometry,
+synthetic adversarial fixtures and causal right-confirmation.
+L2.3 bilateral triangles/pennants remain direction-UNRESOLVED until
+their respective closed-bar breakout; never invent a BUY direction
+from the geometric shape alone.

@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C Unified Movement L2.1 Inverse Head & Shoulders / Head & Shoulders (SOURCE ONLY, NO DEPLOY)
+
+- Added head_shoulders_reversal_pattern() to existing SMC alternating_swing_chain() owner, with five right-confirmed pivots, independently confirmed neckline anchors and right shoulder, causal line projection, head structural invalidation and four-state observational lifecycle.
+- Read-only Native HTF 1H/4H/1D pattern_evidence now contains 10 of 14 selected pattern labels. Bearish H&S is Spot risk context, NOT a Futures short order.
+- Added 28 deterministic L2.1 tests with fake wick-only breakout, shape negative controls, causal cutoff and right-confirmation checks, and no future outcome/READY leakage; extended Native HTF all-ten-label regression.
+- Updated approved roadmap section 13 in-place. Remaining L2: Cup & Handle, Bearish Pennant, Symmetrical Triangle/Pennant; natural LUMIA T0 replay and Chat B S8 source/merge compatibility review remain pending. **No runtime deployment or READY/PAPER/BE/LIVE changes.**
+
 ## 2026-10-11 — Chat C Unified Movement L1.4 Falling/Rising Wedge (SOURCE ONLY, NO DEPLOY)
 
 - Added right-confirmed six-pivot falling/rising wedge evidence in existing screener_v33/smc.py, reusing SMC alternating_swing_chain and closed-bar confirmation; no new engine, schema, scheduler or trading owner.
