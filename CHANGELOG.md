@@ -6,6 +6,13 @@
 - This is L1.1 two-pattern source scope; 12 other roadmap patterns, eight-stage continuity, L1 remaining families and independent natural LUMIA validation remain PENDING. See existing `docs/plans/SPOT_V4_EIGHT_STAGE_FOURTEEN_PATTERN_THREE_LANE_LIFECYCLE_ROADMAP_20261011.md` §9.
 - Chat B S8 retains sole production cutover authority. No VPS runtime/service/scheduler state changes.
 
+## 2026-10-11 — S8 P0.1 Unified Attention Sonar atomic JSON temp exception cleanup (SOURCE ONLY)
+
+- Repaired existing `scripts/spot_v4_unified_attention_sonar_v1.py::atomic_json()` to create exclusive unique same-directory temporary files and remove **only the current attempt's file** after Python write/replace failures. Preserves JSON format, `os.replace()` atomic replace, and old target bytes on failure.
+- Added isolated negative/positive tests for serialization, partial write, replacement failure, KeyboardInterrupt, cleanup failure, successful replace, concurrent same-process writers and new-file failure. Historic `.tmp` files untouched.
+- CRASH/SIGKILL/POWER_LOSS can still strand temps; P0.2 orphan quarantine/receipts and production snapshot/rollback are **separate**; no cleanup of the ~197 old files, no active state/ledger/dedup mutation.
+- Documentation: `docs/operations/SPOT_V4_S8_P01_UNIFIED_SONAR_ATOMIC_JSON_EXCEPTION_CLEANUP_20261011.md`. Git source only; installed immutable release `044de338...` and legacy runtime unchanged; S8 PAPER cutover remains NO-GO. No paid GitHub Actions.
+
 ## 2026-10-11 — Approved unified 8S/14P/3L lifecycle roadmap (documentation only)
 
 - Added docs/plans/SPOT_V4_EIGHT_STAGE_FOURTEEN_PATTERN_THREE_LANE_LIFECYCLE_ROADMAP_20261011.md and linked existing active research roadmap and canonical Primary System Objective, retaining historical notes.

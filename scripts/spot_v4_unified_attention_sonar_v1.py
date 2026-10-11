@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
@@ -78,13 +79,37 @@ def load_jsonl(path: Path | None) -> Iterable[Mapping[str, Any]]:
 
 
 def atomic_json(path: Path, value: Mapping[str, Any]) -> None:
+    """Atomically replace a JSON snapshot; clean only this attempt's temp on error.
+
+    SIGKILL or power loss can still strand a temp file. Historical orphan
+    recovery is a separate operation, never performed by this writer.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    temp.write_text(
-        json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(temp, path)
+    serialized = json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    temp: Path | None = None
+    try:
+        # Same directory/filesystem as destination for os.replace() atomicity.
+        # NamedTemporaryFile provides exclusive, unique names even among threads.
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temp = Path(handle.name)
+            handle.write(serialized)
+        os.replace(temp, path)
+    except BaseException:
+        if temp is not None:
+            try:
+                temp.unlink(missing_ok=True)
+            except OSError:
+                # Keep the original write/replace error as the failure cause.
+                # The separate recovery workflow handles residual temp files.
+                pass
+        raise
 
 
 def append_jsonl(path: Path, rows: Iterable[Mapping[str, Any]]) -> int:
