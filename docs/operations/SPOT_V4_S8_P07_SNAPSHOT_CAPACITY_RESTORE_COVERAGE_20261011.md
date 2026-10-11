@@ -51,3 +51,13 @@ Receipt on VPS `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p07_snapsh
 All P0.7 code tests are nonroot fixture-only, including missing path, symlink/hardlink, no file-content read, backup-capacity math, corrupted backup, missing ledger/dedup, root/CLI rejection and NO-GO. Run local wider regressions and canonical governance with actual PR body at exact source SHA; no paid GitHub Actions.
 
 `ACTIVE_WRITERS_DRAINED=NO; ALL_BACKUP_ROOTS_COVERED=NO; COHERENT_SNAPSHOT=NO; REAL_RESTORE=NO; QUARANTINE=NO; S8_PAPER_CUTOVER=NO_GO`.
+
+## Postmerge acceptance / candidate path locations — 2026-10-11
+
+- PR [#1107](https://github.com/Shingiwoo/bottrade-spot/pull/1107) MERGED application source SHA `56310b0566277a4edef3d4e861e7ff842fc95726`, Git tree `30c150fcbbb0362c38981aef26f8303499077ec7`. Original main base `bf818ca6bdf6e6afd55e6a104d94506988f8e16e`.
+- On exact PR branch, selected S8/Sonar regression **571 passed, 1 deselected** (preexisting `test_internal_scanner_blob_is_pinned`, known stale hash in earlier branch and base). Genuine PR-body canonical governance PASS; documentation sync PASS; Git diff check PASS. No paid hosted GitHub Actions.
+- On exact merged source, directly affected P0.1–P0.7 plus Sonar regression **113/113 PASS**, canonical governance PASS, documentation sync PASS and diff check PASS. **No new root runtime activation or production backup was performed.**
+- Additional UID994 metadata-only discovery under legacy research root found possible Telegram-related subdirectory `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_signal_dev_paper_v1/telegram`, plus `spot_v4_telegram_dry_run_renderer_v1` and other Telegram directories. These are **only possible candidate locations**, not verified canonical dedup/lifecycle authority; verify the exact source and runtime paths in a future scoped audit before approving recovery coverage.
+- Missing historical `spot_v4_sonar_canonical_generation_bridge_v1` and `spot_v4_telegram_signal_lifecycle_v2` root names remain unresolved. Protected micro-sonar remains unreadable from UID994. No change was made to permissions or symlinks.
+
+FINAL_STATUS=P07_GIT_MERGED__QA_571_PASS_1_BASELINE_DESELECTED__MERGED_QA_113_PASS__CAPACITY_ESTIMATE_FITS__SNAPSHOT_COVERAGE_INCOMPLETE__REAL_RESTORE_NO__PRODUCTION_FREEZE_NO__QUARANTINE_NO__S8_NO_GO
