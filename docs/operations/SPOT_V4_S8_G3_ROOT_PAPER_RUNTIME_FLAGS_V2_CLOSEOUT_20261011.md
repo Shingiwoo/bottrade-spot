@@ -45,3 +45,9 @@ Run the pinned root **read-only** V2 during a 70-second sampling window, without
 After V2: still require a separately reviewed, effective end-to-end *transitive* LIVE-order hard-block proof for both service child-process trees and BE/Telegram boundaries, authenticated rollback/cutover unit files and state/ledger receipts, sustained single-owner S8 scheduled protected writes, and a **new** natural Sonar actionable → Generation Request → Generation → Qualification → READY → PAPER event chain. Current Sonar Decision around 03:52Z remained **0 actionable**; historical CHIP remains forensic only.
 
 **Decision: `G3_CONTROLLED_NATURAL_PASS__S7_STRICT_PASS__RUNTIME_PROCESS_ATTESTATION_V2_ROOT_PENDING__S8_NO_GO`.**
+
+## Post-merge verification (2026-10-11 03:57:38 UTC)
+
+PR #1080 merged to `main` as `c34c5c11d994f12e72608278a9ff9e28b2b9e0f9`. The new exact source file was compared to the staged VPS copy; SHA256 remained `47f60ffd6035a1e54fd312d70b587b9f74938a9c2b932423d6627e37fddb2188`. Both legacy timers remained `active`; both service ExecStart configurations still referenced the legacy interpreter and did not contain the candidate release SHA; UID994 remained unable to read protected UID980 state. No root V2 runtime sample has been executed.
+
+**Production state:** unchanged; candidate S8 remains NO-GO. These postmerge checks establish source and staging parity, not signed-order incapability or readiness to migrate.
