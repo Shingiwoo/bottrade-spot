@@ -163,9 +163,19 @@ def test_k5_does_not_add_second_alert_engine_or_scheduler():
     assert "NOOP_WAIT_EVENT" in tracker
 
 
-def test_k5_tracker_requests_reconciliation_only_snapshot():
-    tracker = (ROOT / "scripts/spot_v4_custom_signal_tracker_v1.py").read_text(encoding="utf-8")
-    assert '"&reconciliation_only=true"' in tracker
+def test_k5_tracker_requests_reconciliation_only_snapshot(monkeypatch):
+    tracker = _tracker()
+    requests_seen = []
+    def fake_api_json(path, *, timeout):
+        requests_seen.append((path, timeout))
+        return {"reconciliation": {"exact_identity": True, "stale": False}}
+    monkeypatch.setattr(tracker, "_api_json", fake_api_json)
+    result = tracker._reconciliation_snapshot("NILUSDT", "UO-A/B")
+    assert result["reconciliation"]["exact_identity"] is True
+    assert requests_seen == [
+        ("/api/v2/candidate-alert-snapshot/NILUSDT?opportunity_id=UO-A%2FB&reconciliation_only=true", 20)
+    ]
+    # No network: only injected mock. Identity and freshness remain explicit.
 
 
 def test_k5_triggered_telegram_explains_requalification():
@@ -188,10 +198,14 @@ def test_k5_triggered_telegram_explains_requalification():
         }],
     }
     text = tracker._telegram_text(record)
-    assert "REQUALIFICATION ALERT" in text
+    assert "CUSTOM ALERT · REQUALIFICATION · NON-CANONICAL" in text
+    assert "BUKAN CANONICAL SIGNAL · NO EXECUTION AUTHORITY" in text
     assert "Previous Blocker" in text
     assert "WAIT_RETEST" in text
     assert "RETEST READY" in text
     assert "NEAR_ENTRY" in text
     assert "WAIT_GEOMETRY" in text
     assert "Live Funnel · One-Click Blocker Alert" in text
+    assert "Decision Authority: <b>NONE</b>" in text
+    assert "Execution Effect: <b>NONE</b>" in text
+    assert "Canonical READY: <b>NO</b>" in text

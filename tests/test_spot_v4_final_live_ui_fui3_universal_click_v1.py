@@ -134,4 +134,4 @@ def test_fui3_clear_invalidates_async_selection_version_and_deep_request():
 
 def test_fui3_assets_versioned():
     html, _ = _assets()
-    assert "/static/app.js?v=custom1a3" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html

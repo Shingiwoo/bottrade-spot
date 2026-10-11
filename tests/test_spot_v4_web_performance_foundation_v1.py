@@ -52,4 +52,4 @@ def test_refresh_asset_versions_are_bumped_for_immutable_cache():
     observation = (ROOT / "spot_v4_web/static/observation.html").read_text(encoding="utf-8")
     performance = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
     assert '/static/observation.js?v=10b4' in observation
-    assert '/static/performance.js?v=10b4' in performance
+    assert '/static/performance.js?v=10b5' in performance

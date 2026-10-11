@@ -157,9 +157,12 @@ class HMIndonesianSimplePresentationV4Tests(unittest.TestCase):
             hm, "edit_forum_topic", side_effect=lambda token, chat, thread, name: (calls.append((thread, name)) or (True, "RENAMED"))
         ):
             result = rename_topics()
-        self.assertEqual(result["renamed"], 3)
+        # Phase9E0 retired the legacy early-watch route; topic rename must
+        # not silently revive it. READY and SYSTEM remain usable.
+        self.assertEqual(result["renamed"], 2)
+        self.assertEqual(result["attempted"], 2)
+        self.assertIn({"family": "HM_EARLY_WATCH", "error": "ROUTE_NOT_CONFIGURED"}, result["errors"])
         self.assertEqual(calls, [
-            (282, "🚀 PEMANTAUAN AWAL"),
             (283, "🔥 SIAP ENTRY"),
             (287, "⚙️ SISTEM"),
         ])

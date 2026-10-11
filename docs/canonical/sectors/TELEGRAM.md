@@ -936,3 +936,19 @@ Natural post-cutover evidence at `2026-10-06T01:51Z`:
 
 Production rollout remains presentation-only. BS/READY geometry, PAPER settlement, BE and LIVE-order semantics are unchanged.
 
+
+## P8-S30 Draft Web UI governance sync — Telegram runtime NON-CHANGE (2026-10-10)
+
+Draft P3 PR #1060 includes historical Telegram/presentation test files in its
+source-only review diff. This documentation synchronization makes **no change**
+to Telegram alert trigger conditions, destination forum threads, message
+construction/edit semantics, active PAPER economic lifecycle, canonical READY,
+or exchange orders. The Phase9E.0 `HM_EARLY_WATCH` / legacy Deteksi Awal topic
+remains **retired permanently**; it must not be restored for UI acceptance.
+Existing canonical Signal Dev route and its one-message-per-episode lifecycle
+remain preserved. No Telegram was sent, edited or deployed by P8-S30.
+
+CANONICAL_TELEGRAM_MUTATION=NO
+TELEGRAM_RUNTIME_DEPLOY=NO
+P8_SOURCE_ONLY_DRAFT=YES
+P8_RELEASE_APPROVED=NO

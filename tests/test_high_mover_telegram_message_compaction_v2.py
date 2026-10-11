@@ -103,13 +103,17 @@ class Fixture:
         )
 
     def cycle(self):
-        return process_cycle(
-            shadow_root=self.shadow,
-            tracker_path=self.tracker,
-            delivery_path=self.delivery,
-            library_path=self.library,
-            dry_run=False,
-        )
+        # Archived V2 compaction regression only. The live Phase9E0 route is
+        # HARD RETIRED; opt in to former route strictly while mocks intercept
+        # send/edit APIs, without changing any production setting.
+        with patch("screener_v33.high_mover_telegram.LEGACY_EARLY_WATCH_TOPIC_RETIRED", False):
+            return process_cycle(
+                shadow_root=self.shadow,
+                tracker_path=self.tracker,
+                delivery_path=self.delivery,
+                library_path=self.library,
+                dry_run=False,
+            )
 
 
 ENV = {
@@ -127,6 +131,38 @@ ENV = {
 
 
 class HighMoverMessageCompactionV2Tests(unittest.TestCase):
+    def test_current_legacy_early_topic_is_hard_retired(self):
+        from screener_v33 import high_mover_telegram as hm
+        with patch.dict(os.environ, ENV, clear=False):
+            self.assertTrue(hm.LEGACY_EARLY_WATCH_TOPIC_RETIRED)
+            self.assertEqual(hm.route_for_family("HM_EARLY_WATCH"), ("", "", None))
+            self.assertEqual(hm.route_for_family("HM_SMC_CONFIRMED")[2], 283)
+
+    def test_retired_topic_never_sends_even_with_eligible_candidate(self):
+        # The actual process_cycle (not Fixture.cycle's archival emulation)
+        # remains hard-retired. Every transport call is mocked and forbidden.
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, ENV, clear=False):
+            fx = Fixture(Path(temp))
+            fx.add_run([record()])
+            fx.set_observation(observation())
+            with (
+                patch("screener_v33.high_mover_telegram.send_message") as send_mock,
+                patch("screener_v33.high_mover_telegram.edit_message_text") as edit_mock,
+            ):
+                result = process_cycle(
+                    shadow_root=fx.shadow,
+                    tracker_path=fx.tracker,
+                    delivery_path=fx.delivery,
+                    library_path=fx.library,
+                    dry_run=False,
+                )
+            self.assertEqual(result["sent"], 0)
+            self.assertEqual(result["edited"], 0)
+            send_mock.assert_not_called()
+            edit_mock.assert_not_called()
+            saved = json.loads(fx.delivery.read_text(encoding="utf-8"))
+            self.assertFalse(saved["active_messages"])
+
     def test_first_candidate_creates_canonical_message_id(self):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, ENV, clear=False):
             fx = Fixture(Path(temp))

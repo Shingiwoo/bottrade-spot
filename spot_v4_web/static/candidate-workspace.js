@@ -1,6 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const workspaceState = {
   requestVersion: 0,
+  detailForCopy: null,
+  detailCopyVersion: -1,
   symbol: null,
   source: null,
   charts: {
@@ -250,6 +252,115 @@ function detailRows(rows) {
     .join("");
 }
 
+// P3 presentation guard: even a manual symbol search cannot label mixed or
+// stale PAPER target geometry as the current BS plan. No execution authority.
+function workspaceSourcesFresh(payload, nowMs=Date.now()) {
+  const fresh = timestamp => {
+    const at = Date.parse(String(timestamp || ""));
+    return Number.isFinite(at) && at <= nowMs + 60000 && nowMs - at <= 300000;
+  };
+  return fresh(payload?.source_evaluated_at)
+    && fresh(payload?.bs?.source_evaluated_at)
+    && fresh(payload?.candidate_detail?.source_evaluated_at);
+}
+
+function workspacePlanGeometryVerified(payload, nowMs=Date.now()) {
+  const targets = payload?.candidate_detail?.extended_targets || {};
+  if (targets.available !== true || !workspaceSourcesFresh(payload, nowMs)) return false;
+  const detailId = payload?.candidate_detail?.identity || {};
+  const planId = targets.plan_identity || {};
+  if (!payload?.symbol || String(detailId.symbol || "").toUpperCase() !== String(payload.symbol).toUpperCase()) return false;
+  const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
+  return keys.every(key => Boolean(planId[key]) && String(planId[key]) === String(detailId[key] || ""));
+}
+
+// Copy the currently loaded, fresh read-model only. This is not an
+// executable instruction. In particular, NEVER borrow a different generation's
+// PAPER geometry or use a symbol-only match to manufacture READY targets.
+function candidateWorkspaceCopyText(payload, nowMs=Date.now()) {
+  const symbol = String(payload?.symbol || "").toUpperCase();
+  const detail = payload?.candidate_detail || {};
+  if (!symbol || symbol !== String(workspaceState.symbol || "").toUpperCase()
+      || detail?.identity?.symbol !== symbol
+      || payload?.symbol_status?.supported !== true
+      || !workspaceSourcesFresh(payload, nowMs)) return "";
+  const clean = value => String(value ?? "—").replace(/[\r\n]+/g, " ").trim();
+  const structure = detail.full_structure || {};
+  const detection = detail.detection_evidence || {};
+  const early = detection.early_evidence || {};
+  const sonar = detection.sonar || {};
+  const blocker = structure.root_blocker || {};
+  const verified = workspacePlanGeometryVerified(payload, nowMs);
+  const targets = detail.extended_targets || {};
+  const lines = [
+    "BOTTRADE SPOT — CANDIDATE DETAIL",
+    "READ-ONLY · observational information, NOT ENTRY authorization",
+    "Symbol: " + symbol,
+    "Source: " + clean(workspaceState.source || "SEARCH"),
+    "BS evaluated at: " + clean(payload?.bs?.source_evaluated_at),
+    "Detection / ranking ≠ BUY / READY / execution",
+    "",
+    "01 CURRENT CONDITION",
+    "BS candidate: " + (payload?.bs?.current_candidate ? "YES" : "NO"),
+    "BS plan geometry: " + (verified ? "PAPER OBSERVATION ONLY" : "NOT VERIFIED"),
+    "",
+    "02 SONAR / EARLY DETECTION",
+    "Sonar: " + clean(sonar.current_state),
+    "Early evidence: " + (early.available ? "YES" : "NO"),
+    "Current BS join: " + (early.current_bs_joined ? "CAUSAL" : "NO"),
+    "",
+    "03 CURRENT ACTIONABILITY",
+    "ENTRY NOW: NOT AUTHORIZED · missing independently verified BE executable quote/size",
+    "",
+    "04 NEXT CONDITION",
+    "Root blocker: " + clean(blocker.code || "NONE"),
+    "Required action: recheck canonical BS/PAPER identity and executable Spot conditions",
+    "",
+    "05 SIGNAL / TRADE PLAN",
+    verified ? "PAPER plan identity verified for observational display only" : "NOT ACTIVE / NO CURRENT PLAN GEOMETRY",
+    "",
+    "06 RISK / TARGET / ROOM",
+    "Room (observation): " + (
+      structure.room_to_30d_high_pct == null ? "NOT VERIFIED" : fmtPct(structure.room_to_30d_high_pct)),
+  ];
+  if (verified) {
+    const path = Array.isArray(targets.targets) ? targets.targets : [];
+    for (const target of path.filter(x => Number.isFinite(Number(x?.price)) && Number(x.price) > 0).slice(0,10)) {
+      lines.push(clean(target.label || ("TP" + (target.level ?? ""))) + " (PAPER only): "
+        + fmtPrice(target.price) + " · " + fmtPct(target.return_pct));
+    }
+  } else {
+    lines.push("SL / TP: NOT VERIFIED (no plan geometry copied)");
+  }
+  lines.push("", "No LIVE order, BE execution, or canonical READY authorization from this copy.");
+  return lines.join("\n");
+}
+
+async function copyCandidateWorkspaceDetail() {
+  const token = workspaceState.requestVersion;
+  const payload = workspaceState.detailForCopy;
+  const text = workspaceState.detailCopyVersion === token ? candidateWorkspaceCopyText(payload) : "";
+  const status = $("candidateDetailCopyStatus");
+  if (!text || $("candidateDetailModal")?.hidden) {
+    if (status) status.textContent = "COPY BLOCKED · STALE/UNVERIFIED";
+    return false;
+  }
+  const stillCurrent = () => token === workspaceState.requestVersion
+    && workspaceState.detailForCopy === payload
+    && !$("candidateDetailModal")?.hidden;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
+    await navigator.clipboard.writeText(text);
+    if (stillCurrent() && status) status.textContent = "COPIED · READ-ONLY";
+    return true;
+  } catch (_) {
+    if (!stillCurrent()) return false;
+    if (status) status.textContent = "COPY UNAVAILABLE · SALIN MANUAL";
+    if (typeof window.prompt === "function") window.prompt("Pilih teks untuk salin manual", text);
+    return false;
+  }
+}
+
 function renderCandidateDetail(payload) {
   const detail = payload?.candidate_detail || {};
   const detection = detail.detection_evidence || {};
@@ -262,12 +373,13 @@ function renderCandidateDetail(payload) {
   const blocker = structure.root_blocker || {};
   const targetRows = Array.isArray(targets.targets) ? targets.targets : [];
 
-  $("candidateDetailSummary").textContent = "Candidate Detail / BS Plan — " + (payload?.symbol || "—");
+  $("candidateDetailSummary").textContent = "Candidate Detail / BS Context — " + (payload?.symbol || "—");
 
-  const planHtml = targets.available
-    ? "<ul>" + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
+  const verifiedPlan = workspacePlanGeometryVerified(payload);
+  const planHtml = verifiedPlan
+    ? '<p class="muted">PAPER plan geometry · observational only. BS/BE ENTRY authorization NOT verified.</p><ul>' + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
         "</strong> · " + escapeHtml(fmtPrice(t.price)) + " · " + escapeHtml(fmtPct(t.return_pct)) + "</li>").join("") + "</ul>"
-    : '<div class="detail-empty">CURRENT PLAN = NONE · tidak membuat Entry / SL / TP sintetis.</div>';
+    : '<div class="detail-empty">CURRENT PLAN GEOMETRY = NOT VERIFIED · plan identity or freshness missing/mismatched. No Entry / SL / TP from this observation.</div>';
 
   $("workspaceDetail").innerHTML = `
     <div class="workspace-detail-grid">
@@ -275,7 +387,7 @@ function renderCandidateDetail(payload) {
         <h3>Current BS</h3>
         <dl>${detailRows([
           ["Candidate", payload?.bs?.current_candidate ? "YES" : "NO"],
-          ["Plan", payload?.bs?.current_plan || "NONE"],
+          ["Plan", verifiedPlan ? (payload?.bs?.current_plan || "AVAILABLE") : "NOT VERIFIED"],
           ["Opportunity", identity.opportunity_id || "NONE"],
           ["Generation", identity.generation_id || "NONE"],
           ["Sonar", sonar.current_state || "—"],
@@ -304,7 +416,7 @@ function renderCandidateDetail(payload) {
         ])}</dl>
       </section>
       <section class="workspace-detail-card">
-        <h3>Current Canonical Plan</h3>
+        <h3>PAPER Plan Geometry · Read-only</h3>
         ${planHtml}
       </section>
     </div>
@@ -2053,15 +2165,22 @@ async function deleteAlert(id) {
 function renderWorkspace(payload, source) {
   workspaceState.symbol = payload.symbol;
   workspaceState.source = source || "SEARCH";
+  workspaceState.detailForCopy = payload;
+  workspaceState.detailCopyVersion = workspaceState.requestVersion;
+  $("copyCandidateDetailBtn").disabled = !candidateWorkspaceCopyText(payload);
+  $("candidateDetailCopyStatus").textContent = "OBSERVATIONAL ONLY";
   $("candidateSearchInput").value = payload.symbol;
   $("workspaceTitle").textContent = payload.symbol + " · Candidate Workspace";
   $("workspaceSubtitle").textContent = "Focused single-symbol presentation workspace · no execution authority";
   $("cwSymbol").textContent = payload.symbol;
   $("cwProvenance").textContent = "source=" + workspaceState.source + " · presentation provenance only";
   $("cwSource").textContent = "source " + workspaceState.source;
-  $("cwValidation").textContent = payload?.symbol_status?.supported ? "BINANCE SPOT USDT · VALID" : "FAIL CLOSED";
+  const sourceFresh = workspaceSourcesFresh(payload);
+  $("cwValidation").textContent = payload?.symbol_status?.supported
+    ? (sourceFresh ? "BINANCE SPOT USDT · VALID" : "BINANCE SPOT USDT · VALID · SOURCE STALE")
+    : "FAIL CLOSED";
   $("cwBsCandidate").textContent = payload?.bs?.current_candidate ? "YES" : "NO";
-  $("cwCurrentPlan").textContent = payload?.bs?.current_plan || "NONE";
+  $("cwCurrentPlan").textContent = sourceFresh ? (payload?.bs?.current_plan || "NONE") : "SOURCE STALE";
   $("openCandidateDetailBtn").disabled = false;
   renderMarketContext(payload);
   renderCandidateDetail(payload);
@@ -2070,7 +2189,36 @@ function renderWorkspace(payload, source) {
   renderError("");
 }
 
-async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={}) {
+function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now(), requireExact=false) {
+  // Symbol-only manual/discovery browsing is observational. READY/PAPER and
+  // explicit Board tuple claims must never accept a partial identity.
+  const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
+  const hasExpectation = Boolean(expected && keys.some(key => expected[key]));
+  if (requireExact && !hasExpectation) return false;
+  if (!hasExpectation) return true;
+  if (!keys.every(key => String(expected[key] || "").trim())) return false;
+  if (!workspaceSourcesFresh(payload, nowMs)) return false;
+  const current = payload?.candidate_detail?.identity || {};
+  if (String(current.symbol || "").toUpperCase() !== String(payload?.symbol || "").toUpperCase()) return false;
+  for (const key of keys) {
+    if (String(current[key] || "") !== String(expected[key])) return false;
+  }
+  // target geometry is an independent PAPER plan source. The deep-detail
+  // top-level identity can prefer a same-symbol Rotation candidate. Do not
+  // render a different generation's SL/TP simply because that mixed identity
+  // matched the Board link.
+  const targets = payload?.candidate_detail?.extended_targets || {};
+  if (targets.available === true) {
+    if (!workspacePlanGeometryVerified(payload, nowMs)) return false;
+    const plan = targets.plan_identity || {};
+    for (const key of keys) {
+      if (expected[key] && String(expected[key]) !== String(plan[key])) return false;
+    }
+  }
+  return true;
+}
+
+async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, expectedIdentity=null, requireExactIdentity=false}={}) {
   const normalized = normalizeCandidateSymbol(symbol);
   if (!normalized) {
     renderError("INVALID SYMBOL · gunakan format seperti MOVR atau MOVRUSDT.");
@@ -2078,10 +2226,21 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
   }
 
   const requestVersion = ++workspaceState.requestVersion;
+  workspaceState.detailForCopy = null;
+  workspaceState.detailCopyVersion = -1;
+  $("copyCandidateDetailBtn").disabled = true;
+  $("openCandidateDetailBtn").disabled = true;
+  $("candidateDetailCopyStatus").textContent = "VALIDATING";
+  closeWorkspaceModal("candidateDetailModal");
+  $("workspaceDetail").textContent = "Validating current source…";
   renderError("");
   $("cwValidation").textContent = "VALIDATING…";
   if (updateUrl) {
     const params = new URLSearchParams({symbol: normalized, source});
+    if (requireExactIdentity) params.set("require_exact_identity", "1");
+    for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
+      if (expectedIdentity?.[key]) params.set(key, String(expectedIdentity[key]));
+    }
     history.replaceState(null, "", "/candidate?" + params.toString());
   }
 
@@ -2100,6 +2259,27 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
       workspaceState.symbol = normalized;
       $("armAlertBtn").disabled = true;
       resetAllCharts("Charts blocked · invalid/unsupported symbol.");
+      return;
+    }
+    if (!workspaceSelectionIdentityMatches(payload, expectedIdentity, Date.now(), requireExactIdentity)) {
+      // No stale plan numbers, alert CTA or chart context associated with the
+      // original Board selection. A fresh manual search clears this identity.
+      workspaceState.symbol = normalized;
+      workspaceState.source = source;
+      $("candidateSearchInput").value = normalized;
+      $("workspaceTitle").textContent = normalized + " · Candidate Workspace";
+      $("workspaceSubtitle").textContent = "Selected opportunity/generation is stale or does not match current BS.";
+      $("cwSymbol").textContent = normalized;
+      $("cwProvenance").textContent = "SELECTION STALE · EXACT IDENTITY MISMATCH";
+      $("cwSource").textContent = "source " + source;
+      $("cwValidation").textContent = "SELECTION STALE · FAIL CLOSED";
+      $("cwBsCandidate").textContent = "—";
+      $("cwCurrentPlan").textContent = "NOT VERIFIED";
+      $("openCandidateDetailBtn").disabled = true;
+      $("armAlertBtn").disabled = true;
+      $("workspaceDetail").textContent = "Current BS identity or freshness does not verify the selected plan; search again for current evidence.";
+      resetAllCharts("Charts blocked · selected generation changed.");
+      renderError("SELECTED BS PLAN STALE · identity mismatch or old/missing BS snapshot. Search again for current data.");
       return;
     }
     renderWorkspace(payload, source);
@@ -2162,6 +2342,9 @@ $("openCandidateDetailBtn").addEventListener("click", () => {
   if ($("openCandidateDetailBtn").disabled) return;
   openWorkspaceModal("candidateDetailModal", ".workspace-modal-head [data-modal-close]");
 });
+$("copyCandidateDetailBtn").addEventListener("click", () => {
+  void copyCandidateWorkspaceDetail();
+});
 
 $("openAlertModalBtn").addEventListener("click", () => {
   selectAlertTab(workspaceState.alerts.rows.length ? "saved" : "create");
@@ -2191,7 +2374,13 @@ const initialParams = new URLSearchParams(window.location.search);
 const initialSymbol = initialParams.get("symbol");
 const initialSource = initialParams.get("source") || "SEARCH";
 if (initialSymbol) {
-  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true});
+  const expectedIdentity = {};
+  for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
+    const value = initialParams.get(key);
+    if (value) expectedIdentity[key] = value;
+  }
+  const requireExactIdentity = initialParams.get("require_exact_identity") === "1";
+  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true, expectedIdentity, requireExactIdentity});
 } else {
   $("candidateSearchInput").focus();
 }

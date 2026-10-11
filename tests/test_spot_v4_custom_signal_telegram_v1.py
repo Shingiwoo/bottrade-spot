@@ -583,7 +583,7 @@ def test_live_feed_contains_only_active_notifications_with_human_detail_fields()
         armed["custom_signal_id"]="armed-2"
         armed["public_signal_id"]="CS#000002"
         payload=M._feed(root,[armed,open_row],now=datetime(2026,10,3,0,3,tzinfo=UTC))
-        assert payload["schema_version"]=="1.1.0"
+        assert payload["schema_version"]=="1.2.0"
         assert payload["evaluation"]["active_notification_count"]==1
         assert len(payload["rows"])==1
         row=payload["rows"][0]

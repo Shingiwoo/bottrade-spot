@@ -81,7 +81,7 @@ def test_m5_live_ui_has_window_macro_fields_and_candidate_annotation():
     assert "function macroPresentationContext(payload)" in js
     assert "primary-macro-line" in js
     assert ".primary-macro-line" in css
-    assert "/static/app.js?v=glossary2a1" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
 
 def test_m5_uses_existing_live_root_and_adds_no_browser_fetch():
     js=(ROOT/"spot_v4_web/static/app.js").read_text()
@@ -94,7 +94,7 @@ def test_m5_uses_existing_live_root_and_adds_no_browser_fetch():
 
 def test_m5_macro_does_not_enter_selector_blocker_or_alert_logic():
     js=(ROOT/"spot_v4_web/static/app.js").read_text()
-    quick=_block(js,"function quickLensMatches(row)","function renderQuickLensState")
+    quick=_block(js,"function quickLensMatches(row, payload)","function renderQuickLensState")
     op=_block(js,"function operationalExplanation(row)","const BLOCKER_ALERT_PRESETS")
     alert=_block(js,"function blockerAlertSpec(row)","async function armBlockerAlert")
     assert "macro" not in quick.lower()

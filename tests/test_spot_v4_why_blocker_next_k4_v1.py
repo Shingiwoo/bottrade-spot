@@ -120,7 +120,7 @@ def test_k4_every_protected_row_has_why_blocker_next():
             {"symbol": "C3USDT", "opportunity_id": "UO-3", "plan_status": "WAIT_FLOW", "reason_codes": ["FLOW_WEAK"]},
         ],
     )
-    assert result["schema_version"] == "1.2.0"
+    assert result["schema_version"] == "1.2.1"
     for row in result["rows"]:
         op = row["operational_explanation"]
         assert op["why"]["text"]

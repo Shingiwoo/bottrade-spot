@@ -95,14 +95,18 @@ def test_glossary_explains_badge_classes_and_recent_hysteresis():
     assert '["BTC↓ RS+"' in js
     assert '["ACTIVE (BTC Resilience)"' in js
     assert '["RECENT (BTC Resilience)"' in js
-    assert "5M-only 20 menit" in js
-    assert "confirmed 1H 120 menit" in js
+    # New glossary describes bounded evidence TTL; it cannot promise a fixed
+    # 20/120-minute policy that the present canonical producer does not expose.
+    assert '["ACTIVE (BTC Resilience)"' in js
+    assert "Tes risk-off sedang aktif" in js
+    assert '["RECENT (BTC Resilience)"' in js
+    assert "TTL bounded; gugur jika tes baru gagal" in js
 
 
 def test_market_mover_badge_is_visibly_fitted_in_coin_column():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
     assert ".mover-table td:nth-child(2) { width:30%;" in css
     assert ".mover-table td:nth-child(7) { width:20%;" in css
     assert ".mover-table td.coin .btc-resilience-badge" in css
@@ -112,7 +116,7 @@ def test_market_mover_badge_is_visibly_fitted_in_coin_column():
 
 def test_rotation_candidates_explains_source_candidate_scope():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
-    assert "Source candidate view." in html
+    assert "Full-width detailed source candidate view." in html
     assert "Broader current BS/Fresh Rotation pool" in html
     assert "bukan Trade Decision Board" in html
     assert "bukan READY authority" in html
@@ -121,7 +125,7 @@ def test_rotation_candidates_explains_source_candidate_scope():
 def test_rotation_candidate_resilience_badge_matches_market_mover_font_size():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
     assert ".rotation-table td.coin .btc-resilience-badge" in css
     assert "font-size: 6.75px;" in css
 
@@ -194,14 +198,21 @@ def test_top_gainers_copy_all_and_individual_are_icon_only():
     assert 'id="gainerCopyAll"' in html
     assert 'aria-label="Copy semua nama Top Gainers"' in html
     assert ">⧉</button>" in html
-    assert "/static/app.js?v=10a40" in html
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
 
     assert "function copyCoinSymbol(symbol)" in js
     assert 'replace(/USDT$/i, "")' not in js
     assert 'class="btn mini icon-only mover-copy-one"' in js
     assert 'copyText(copyCoinSymbol(row.symbol))' in js
-    assert 'copyText(topNames.join("\\n"))' in js
+    # Current per-window Copy All routes to strict clipboard helper: visible
+    # selected horizon only, <=10 symbols, manual fallback on denial.
+    assert 'void copyMoverSymbols(symbols, label + " " + windowName.toUpperCase());' in js
+    helper_block = js.split("async function copyMoverSymbols(symbols, label) {", 1)[1].split("function renderMarketMovers(payload)", 1)[0]
+    assert '.map(copyCoinSymbol).filter(Boolean).slice(0, 10).join("\\n")' in helper_block
+    assert 'if (!navigator.clipboard?.writeText)' in helper_block
+    assert 'window.prompt("Salin manual " + label' in helper_block
+    assert 'return false;' in helper_block
     assert ".slice(0, 10)" in js
 
     assert ".mover-copy-all.btn.icon-only" in css

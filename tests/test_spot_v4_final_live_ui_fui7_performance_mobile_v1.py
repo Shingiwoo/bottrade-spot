@@ -119,64 +119,62 @@ def test_fui7_rapid_switching_guards_selection_version_abort_and_identity():
 
 def test_fui7_desktop_comparison_has_no_internal_scroll_or_page_width_overflow():
     css = _read("spot_v4_web/static/app.css")
-    assert ".comparison-row" in css
-    assert "grid-template-columns:minmax(0,1fr) minmax(0,1fr);" in css
-    assert ".comparison-panel {" in css and "min-width:0;" in css
-    comparison = _block(css, ".comparison-table-wrap {", "}")
-    assert "overflow-x:hidden;" in comparison
-    assert "overflow-y:visible;" in comparison
-    assert "max-height:none;" in comparison
+    html = _read("spot_v4_web/static/index.html")
+    # V4: Alert | Focused | Movers; separate full-width Board/Rotation.
+    trio = _block(css, ".alert-focused-grid.ops-trio {", "}")
+    assert "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);" in trio
+    assert "align-items: start;" in trio
+    comparison = _block(css, ".comparison-row {", "}")
+    assert "grid-template-columns:minmax(0,1fr);" in comparison
+    wrap = _block(css, ".comparison-table-wrap {", "}")
+    for entry in ("overflow-x:hidden;", "overflow-y:visible;", "max-height:none;"):
+        assert entry in wrap
     assert ".trade-decision-table," in css
     assert ".rotation-source-table {" in css
     assert "min-width:0 !important;" in css
     assert "table-layout:fixed;" in css
-    assert "@media (max-width:1100px)" in css
-    assert ".comparison-row { grid-template-columns:1fr; }" in css
-
+    assert html.count('class="panel mover-panel"') == 1
+    assert "max-height: 236px;" in _block(css, ".ops-trio .mover-card .table-wrap {", "}")
+    assert "@media (max-width: 1159px)" in css
+    assert "@media (max-width: 700px)" in css
 
 def test_fui7_mobile_contract_stacks_movers_comparison_and_candidate_detail():
     html = _read("spot_v4_web/static/index.html")
     css = _read("spot_v4_web/static/app.css")
+    candidate = _read("spot_v4_web/static/candidate.html")
+    candidate_css = _read("spot_v4_web/static/candidate-workspace.css")
     assert '<meta name="viewport" content="width=device-width,initial-scale=1">' in html
-    assert "candidate-detail-panel" in html
-    assert "@media (max-width: 900px)" in css
-    assert ".mover-grid { grid-template-columns: 1fr; }" in css
+    assert 'class="alert-focused-grid ops-trio"' in html
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in css
+    assert "@media (max-width: 700px)" in css
+    assert ".ops-trio .mover-grid {" in css
+    assert "grid-template-columns: minmax(0, 1fr);" in css
     assert "@media (max-width:620px)" in css
     assert ".comparison-panel { height:auto; max-height:none; }" in css
-    assert "max-height:360px;" in css
-    assert "overflow:auto;" in css
     assert ".decision-filter-row { flex-wrap:nowrap; overflow-x:auto;" in css
-    assert ".candidate-detail-panel .panel-head" in css
-    assert "flex-direction:column;" in css
-    assert ".candidate-detail-panel .actions" in css
-    assert "overflow-x:auto;" in css
-    assert ".candidate-detail-v2 { grid-template-columns:1fr; }" in css
-
+    assert 'id="candidateDetailModal"' in candidate
+    assert 'id="workspaceDetail"' in candidate
+    assert "@media (max-width:760px)" in candidate_css
+    assert "max-height:94vh;" in candidate_css
+    assert ".candidate-detail-trigger {" in candidate_css
 
 def test_fui7_root_visual_contract_absent_legacy_standalone_tables():
     html = _read("spot_v4_web/static/index.html")
+    candidate = _read("spot_v4_web/static/candidate.html")
     for forbidden_id in (
-        "liveSonarRows",
-        "recentStrongRows",
-        "fastHorizonRows",
-        "mediumHorizonRows",
-        "holdHorizonRows",
-        "rotationReviewRows",
-        "observationRows",
+        "liveSonarRows", "recentStrongRows", "fastHorizonRows",
+        "mediumHorizonRows", "holdHorizonRows", "rotationReviewRows",
+        "observationRows", "candidateDetailTitle",
     ):
         assert f'id="{forbidden_id}"' not in html
-    for required in (
-        "gainerRows",
-        "loserRows",
-        "decisionBoardRows",
-        'id="rows"',
-        "activeRows",
-        "candidateDetailTitle",
-    ):
-        assert required in html
-
+    for required in ("gainerRows", "loserRows", "decisionBoardRows", "activeRows"):
+        assert f'id="{required}"' in html
+    assert 'id="rows"' in html
+    assert 'id="candidateDetailModal"' in candidate
+    assert 'id="openCandidateDetailBtn"' in candidate
+    assert 'id="copyCandidateDetailBtn"' in candidate
 
 def test_fui7_assets_versioned():
     html = _read("spot_v4_web/static/index.html")
-    assert "/static/app.js?v=10a40" in html
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html

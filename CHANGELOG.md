@@ -121,6 +121,13 @@
 - Found a counter mismatch: active FAST covered 7/10 with `active_decision_missing=0`; probe now fails closed on `covered != denominator`. A later 10/13 snapshot found three explicit `SONAR_DECISION_MISSING` symbols.
 - S8 deployment and natural request-consumption acceptance remain pending. No new root action, no source runtime mutation and no LIVE-order change.
 
+## 2026-10-10 — P8-S30 P3 Draft source-only UI release governance QA
+
+- Existing Draft stack `main → #1057 P1 → #1058 P2 → #1060 P3` updated by non-force Git ancestry; exact P3 trading source/fixtures and production code unchanged in S30.
+- Source-only Chromium four-viewport UI acceptance 100/100 PASS at previous P3 SHA; complete 5,025 PASS / 1 frozen S7 FAIL / 0 errors. Final P3 SHA revalidation and actual Web deployment remain independent gates.
+- Canonical governance PR change manifests have been added to existing PR descriptions, preserving Draft status and old descriptions; no READY, PAPER, Telegram/legacy thread, BE, scheduler, strategy, LIVE order or executable authority change.
+- `RELEASE_MANIFEST.md` and canonical Telegram sector document receive explicit source-only non-change records to synchronize the presentation/Telegram-related P3 review diff. S7 independent successor holdout and natural executable READY remain blocked; this is NOT a production release.
+
 ## 2026-10-10 — P8-S30 P2 Draft canonical-lane UI documentation synchronization
 
 - Existing P2 Draft PR #1058 inherits updated P1 exactly. FAST/MEDIUM/SWING lane filters are read-only projections of current BS opportunity/generation identity, never an independent READY/order producer.
