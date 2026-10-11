@@ -47,7 +47,7 @@ def test_scan_old_legacy_pid_temp_only(workspace):
     assert out["entries"][LEGACY]["status"]=="STALE_CANDIDATE_NOT_AUTHORIZED_FOR_MOVE"
     assert out["entries"][CURRENT]["status"]=="UNEXPECTED_TEMP_NAME"
     assert out["other_entries"]==1
-    assert out["temp_bytes"]==len(b"OLD_ORPHAN_FIXTURE")
+    assert out["temp_bytes"]==len(b"OLD_ORPHAN_FIXTURE") + len(b"NEW_FORMAT_NOT_LEGACY_PID")
 
 
 def test_recent_pid_temp_not_eligible(workspace):
