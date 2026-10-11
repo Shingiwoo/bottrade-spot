@@ -577,3 +577,48 @@ S8_CUTOVER_AUTHORIZED=FALSE
 PAPER_DEPLOYMENT=NONE
 NATURAL_STAGE_CYCLE=NOT_RUN
 LIVE_ORDER_SENT=FALSE
+
+
+## 2026-10-12 WIB — Operator root P0.12C fingerprint result + mixed-owner archive correction (READ-ONLY)
+
+**Actual operator output received**, from previously SHA256-pinned script `root-effective-owner-fingerprint-v1.py` / `run-root-effective-owner-source.sh`. All three shell/source/root-installed SHA256 checks were OK. Root-helper returned intentional RC4 and produced NO state or schedule mutation.
+
+| Operator field | Actual |
+|---|---|
+| root_user_jobs | 10 |
+| futures_archive_exact_line_matches | 10 |
+| unattributed_or_unsafe_jobs | 0 (archive-match classifier only) |
+| etc_cron_jobs | 7 |
+| unresolved_executable_source_references | 22 |
+| vetted_executable_source_references | 0 |
+| transitive_or_dynamic_source_indirections | 0 (from 0 vetted source bodies) |
+| source_literal_protected_domain_mentions | 0 (from 0 vetted source bodies) |
+| full_writer_graph_closed / s8_cutover_authorized | false / false |
+| stage_carryover_authorized / live_order_sent | false / false |
+
+**Important concrete correction to prior scripted label:** The operator script's category `FUTURES_ARCHIVE_EXACT_ENTRY_MATCH` is NOT a reliable owner attribution. Its archive allowlist contains TWO owner-mixed crontab snapshots:
+
+- `/mnt/future/research/frix_bridge/audits/FUTURES-RETIRE-OLD-REARM-SHADOWS-V2-FINALIZE-20260903T051857Z/root-crontab-installed.txt`: 29 enabled entries, 26 classified Futures-literal and **3 Spot-literal**;
+- `/mnt/future/research/frix_bridge/deployments/20260920T040048Z-failed-breakout-independent-evidence-v1/crontab.post`: 21 enabled entries, 4 Futures-literal and **17 Spot-literal**.
+- 50 distinct active-entry strings across these two archives, with zero identical entry strings between the two snapshots.
+
+These categories are based on bounded namespace source references in *historical archival strings*, not attested effective write targets. Matching a root-user cron entry to any one of 50 mixed-owner archive lines **does not prove FUTURES ownership**, and the root result gives no safe per-entry archival-bucket identity. The number `10/10` remains an authentic historical exact-match result; interpreting it as `10/10 Futures jobs` is **RETRACTED**. The root script is **retired as an ownership-decision instrument**, not to be rerun. No actual cron lines, arguments or secrets were exposed. Source itself was not deployed or added to the Git repository.
+
+Additional read-only, **non-root** inspection of existing `/etc/crontab` / `/etc/cron.d` source found seven scheduled entries in `crontab`, `e2scrub_all` and `staticroute`; no direct Spot or Futures runtime literal, four generic `run-parts` delegations and five potentially indirection-dependent entries (overlapping categories). Absence of direct literals does not close effective transitive write-set. The ten root-user entries and seven system-wide entries are distinct populations; no counts are combined or mislabeled as writers.
+
+**Release decision:** No source proof that current root jobs and delegated writes are disjoint from the **18 protected S8 research state roots**. Prior 2,755-file P0.12B restore and S7/655 selected source QA remain retained PASS and have **not** been repeated. `Stage Provenance Receipt` remains integrated source-only, WATCH-only, with `stage_carryover_authorized=false`. No PR merge, production copy, root-user crontab edit, global cron shutdown, service/timer pause, protected data alteration, BE/Futures mutation or Binance LIVE order.
+
+**Bounded next action — not a new scanner:** do not try to fix the interpretation by another lexical/basename/fingerprint loop. Either obtain the **first-party owner-authenticated actual scheduling/write-target disposition** of the affected entries, or prepare a **separately operator-approved scoped maintenance isolation** for exact affected writers with original-crontab SHA check, root-private reversible copy, independent automatic resume deadline, lock/quiescence proof, S8 snapshot/restore compatibility, and abort-on-drift. No broad system-wide cron pause. Recheck all other true release gates on the exact release-source SHA and execute controlled PAPER only when explicitly approved and demonstrably safe.
+
+FINAL_STATUS=P012C_OPERATOR_ROOT_FINGERPRINT_RECEIVED__MIXED_OWNER_ARCHIVE_DEFECT__NO_GO
+ROOT_FINGERPRINT=10_OF_10_ARCHIVE_MATCH_NOT_FUTURES_OWNER_PROOF
+ARCHIVES=MIXED_3_SPOT_26_FUTURES_AND_17_SPOT_4_FUTURES
+EXECUTABLE_REFERENCES_UNRESOLVED=22
+ETC_CRON_JOBS=7_WITH_RUN_PARTS_INDIRECTION
+ACTUAL_EFFECTIVE_WRITESET=NOT_ATTESTED
+S8_CUTOVER_AUTHORIZED=FALSE
+STAGE_RECEIPT_WRITER=SOURCE_ONLY_NOT_DEPLOYED
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+PAPER_DEPLOYMENT=NONE
+NATURAL_STAGE_CYCLE=NOT_RUN
+LIVE_ORDER_SENT=FALSE
