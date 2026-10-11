@@ -61,7 +61,7 @@ def test_scan_rejects_symlink_and_hardlink(mod,roots,tmp_path):
     src=roots/"state.json"
     (roots/"hardlink").hardlink_to(src)
     got=mod.scan_domain(roots)
-    assert got["unsafe_entry_count"]==2
+    assert got["unsafe_entry_count"]==3  # both names of the hardlink, plus symlink
     assert got["complete"] is False
 
 
