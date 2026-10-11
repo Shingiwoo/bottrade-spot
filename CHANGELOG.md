@@ -1,3 +1,9 @@
+## 2026-10-11 — Chat C L3.9 immutable Stage provenance receipt draft (SOURCE ONLY)
+
+- Proposed a pure source-only receipt digest and draft validator inside the existing Unified Opportunity research module, without a writer, new replay engine, scheduler or active call path. Requires stable episode ID, real rotated Phase2 snapshot ID, exact current Phase3/Generation snapshot parity, 5M–1D/BTC closed cutoffs, prior Stage hash chain, causal invalidation/reclaim and intervening bearish structure coverage.
+- Self-consistent SHA256 is not archival authenticity: PASS_DRAFT_SCHEMA_ONLY_UNVERIFIED_PRODUCER keeps producer_authenticity_verified=false, intervening_history_independently_verified=false, stage_carryover_authorized=false and all trading effects false. Owner S8 approval is pending and natural original Stage source remains missing.
+- Added 60 synthetic hostile and success contract tests PASS and 811 selected regression PASS (5,270 warnings), including natural four-cohort T1 missing-prior controls; dedicated operations contract and roadmap §27. No change to L3.5/L3.6, READY/PAPER/Telegram/BE/LIVE, main merge or production deployment.
+
 ## 2026-10-11 — Chat C T1 Stage archive provenance audit (DOCS + SOURCE-ONLY QA)
 
 - Queried actual post-decision first 15M/1H close T1 boundaries for exact STRK/MBL/CHIP/LUMIA Opportunity episodes against real Unified owner changed-event logs. CHIP has five Phase2 and three Phase3 event changes after 15M without matching Generation change event; STRK has one Phase2 change; MBL/LUMIA have none for these IDs. No complete event triples, which cannot be interpreted as failed periodic scheduler or missing market movement.

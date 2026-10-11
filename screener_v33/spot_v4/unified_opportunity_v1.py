@@ -2586,3 +2586,333 @@ def review_movement_stage_provenance_v1(
 
 
 __all__.append("review_movement_stage_provenance_v1")
+
+
+# L3.9 immutable Stage provenance *contract review*, source-only.
+# This is NOT a receipt producer, signature verifier, stage writer or
+# executable promotion gate. A self-consistent hash cannot prove archival
+# authenticity. Review result ALWAYS forbids Stage carryover.
+_STAGE_RECEIPT_DRAFT_MODEL = "SPOT_V4_IMMUTABLE_STAGE_PROVENANCE_DRAFT_V1"
+
+
+def movement_stage_provenance_digest_v1(
+    receipt: Mapping[str, Any],
+) -> str:
+    """Canonical internal-consistency SHA256, NOT an owner signature."""
+    data = {k: v for k, v in receipt.items() if k != "receipt_sha256"}
+    content = json.dumps(
+        data, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(content).hexdigest()
+
+
+def validate_movement_stage_provenance_draft_v1(
+    receipt: Mapping[str, Any],
+    *,
+    evaluated_at: Any,
+    prior_receipt: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Check proposed immutable L3 receipt shape; NEVER authorize inheritance.
+
+    The existing L3.5 live snapshot join and L3.6 transition review remain
+    independent gates; this validator can neither authenticate external
+    producer data nor infer missing natural T0 events.
+    """
+    from .unified_market_context_v1 import _snapshot_id
+
+    result: dict[str, Any] = {
+        "model": "SPOT_V4_STAGE_PROVENANCE_DRAFT_SCHEMA_REVIEW_V1",
+        "status": "UNAVAILABLE_PRIOR_OWNER_RECEIPT",
+        "blockers": [],
+        "schema_consistent": False,
+        "producer_authenticity_verified": False,
+        "intervening_history_independently_verified": False,
+        "stage_carryover_authorized": False,
+        "transition_applied": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+
+    def reject(reason: str) -> dict[str, Any]:
+        result["status"] = "WAIT_VERIFIED_PROVENANCE"
+        result["blockers"].append(reason)
+        return result
+
+    if not isinstance(receipt, Mapping):
+        return reject("RECEIPT_REQUIRED")
+    if not isinstance(prior_receipt, Mapping):
+        result["blockers"].append("PRIOR_IMMUTABLE_STAGE_RECEIPT_REQUIRED")
+        return result
+    now = _ts(evaluated_at)
+    if now is None:
+        return reject("EVALUATION_ASOF_REQUIRED")
+    if receipt.get("model") != _STAGE_RECEIPT_DRAFT_MODEL or (
+        receipt.get("schema_version") != "0.1.0-DRAFT"
+    ):
+        return reject("DRAFT_MODEL_OR_SCHEMA_INVALID")
+    if (
+        receipt.get("decision_authority") != "NONE"
+        or receipt.get("execution_effect") != "NONE"
+        or any(
+            receipt.get(key) is not False
+            for key in (
+                "ready_mutation", "paper_mutation",
+                "telegram_mutation", "be_mutation", "live_order_change",
+            )
+        )
+    ):
+        return reject("AUTHORITY_VIOLATION")
+    def hexdigest(v: Any) -> bool:
+        return (
+            isinstance(v, str) and len(v) == 64
+            and all(c in "0123456789abcdef" for c in v)
+        )
+    if not hexdigest(receipt.get("receipt_sha256")):
+        return reject("RECEIPT_DIGEST_MISSING")
+    try:
+        current_hash = movement_stage_provenance_digest_v1(receipt)
+    except (TypeError, ValueError):
+        return reject("RECEIPT_NONCANONICAL_PAYLOAD")
+    if receipt["receipt_sha256"] != current_hash:
+        return reject("RECEIPT_PAYLOAD_TAMPERED")
+    if not hexdigest(prior_receipt.get("receipt_sha256")):
+        return reject("PRIOR_DIGEST_MISSING")
+    try:
+        prior_hash = movement_stage_provenance_digest_v1(prior_receipt)
+    except (TypeError, ValueError):
+        return reject("PRIOR_NONCANONICAL_PAYLOAD")
+    if prior_receipt["receipt_sha256"] != prior_hash:
+        return reject("PRIOR_PAYLOAD_TAMPERED")
+    if prior_receipt.get("model") != _STAGE_RECEIPT_DRAFT_MODEL:
+        return reject("PRIOR_RECEIPT_MODEL_INVALID")
+    if receipt.get("previous_receipt_sha256") != prior_hash:
+        return reject("PREVIOUS_RECEIPT_CHAIN_BROKEN")
+
+    episode = receipt.get("episode")
+    previous_episode = prior_receipt.get("episode")
+    if not isinstance(episode, Mapping) or not isinstance(previous_episode, Mapping):
+        return reject("EPISODE_IDENTITY_MISSING")
+    symbol = _symbol(episode.get("symbol"))
+    oid = str(episode.get("opportunity_id") or "")
+    index = episode.get("episode_index")
+    if (
+        not symbol or not oid or not isinstance(index, int) or isinstance(index, bool)
+        or index < 1 or episode != previous_episode
+    ):
+        return reject("CROSS_EPISODE_OR_SYMBOL")
+
+    snapshot = receipt.get("snapshot")
+    previous_snapshot = prior_receipt.get("snapshot")
+    if not isinstance(snapshot, Mapping) or not isinstance(previous_snapshot, Mapping):
+        return reject("SNAPSHOT_PROVENANCE_MISSING")
+    current_at = _ts(snapshot.get("observed_at"))
+    prev_at = _ts(previous_snapshot.get("observed_at"))
+    mc = str(snapshot.get("market_context_id") or "")
+    old_mc = str(previous_snapshot.get("market_context_id") or "")
+    source_at = _ts(snapshot.get("market_data_as_of"))
+    if (
+        current_at is None or prev_at is None or source_at is None
+        or not (prev_at < current_at <= now)
+        or source_at > current_at
+    ):
+        return reject("SNAPSHOT_CAUSAL_ORDER_INVALID")
+    if (
+        mc != _snapshot_id(oid, current_at)
+        or old_mc != _snapshot_id(oid, prev_at)
+        or mc == old_mc
+    ):
+        return reject("PHASE2_SNAPSHOT_ROTATION_OR_HASH_INVALID")
+
+    receipts = receipt.get("source_manifests")
+    if not isinstance(receipts, Mapping):
+        return reject("OWNER_SOURCE_MANIFESTS_MISSING")
+    for owner in ("opportunity", "phase2", "phase3", "native_htf", "generation"):
+        source = receipts.get(owner)
+        if not isinstance(source, Mapping) or not hexdigest(
+            source.get("sha256")
+        ):
+            return reject("OWNER_ARCHIVE_DIGEST_MISSING:" + owner)
+        at = _ts(source.get("source_as_of"))
+        if at is None or at > current_at or at > now:
+            return reject("OWNER_ARCHIVE_FUTURE:" + owner)
+        if owner in ("phase2", "phase3", "generation") and (
+            source.get("market_context_id") != mc
+        ):
+            return reject("OWNER_SNAPSHOT_JOIN_MISMATCH:" + owner)
+    if _ts(receipts["phase2"]["source_as_of"]) != current_at:
+        return reject("PHASE2_SOURCE_ASOF_DIFFERENT_FROM_SNAPSHOT")
+    if _ts(receipts["opportunity"]["source_as_of"]) > current_at:
+        return reject("OPPORTUNITY_SOURCE_FROM_FUTURE")
+
+    stage = receipt.get("stage")
+    prev_stage = prior_receipt.get("stage")
+    if not isinstance(stage, Mapping) or not isinstance(prev_stage, Mapping):
+        return reject("STAGE_STATE_MISSING")
+    event = str(stage.get("event_kind") or "")
+    from_stage = prev_stage.get("stage")
+    target = stage.get("stage")
+    close_time = _ts(stage.get("source_close_time"))
+    old_close = _ts(prev_stage.get("source_close_time"))
+    if (
+        not isinstance(from_stage, str)
+        or not isinstance(target, str)
+        or event not in MOVEMENT_EVENT_STAGE_V1
+        or from_stage not in MOVEMENT_STAGES_V1
+        or target not in MOVEMENT_STAGES_V1
+        or from_stage not in _MOVEMENT_TRANSITIONS.get(event, set())
+    ):
+        return reject("TRANSITION_NOT_IN_L3_CANONICAL_MATRIX")
+    expected_target = MOVEMENT_EVENT_STAGE_V1[event]
+    if event == "BASE_CONFIRMED" and from_stage in (
+        "FAILED_IGNITION", "POST_EXPANSION", "POST_EXPANSION_REJECTION",
+        "HEALTHY_PULLBACK",
+    ):
+        expected_target = "HEALTHY_PULLBACK"
+    if target != expected_target:
+        return reject("TRANSITION_NOT_IN_L3_CANONICAL_MATRIX")
+    if (
+        close_time is None or old_close is None
+        or not (old_close < close_time <= source_at)
+        or not (_ts(prev_stage.get("source_close_time")) <= prev_at)
+        or not (_ts(stage.get("evaluated_at")) is not None
+                and close_time <= _ts(stage.get("evaluated_at")) <= current_at)
+    ):
+        return reject("STAGE_CLOSE_CAUSALITY_INVALID")
+    if any(
+        _ts(receipts[owner]["source_as_of"]) < close_time
+        for owner in ("phase3", "native_htf", "generation")
+    ):
+        return reject("DOWNSTREAM_OWNER_SOURCE_OLDER_THAN_STAGE")
+    bars = receipt.get("closed_bar_cutoffs")
+    if not isinstance(bars, Mapping):
+        return reject("CLOSED_BAR_MANIFEST_MISSING")
+    for tf in ("5m", "15m", "1h", "4h", "1d", "btc"):
+        cutoff = _ts(bars.get(tf))
+        if cutoff is None or cutoff > source_at or cutoff > now:
+            return reject("CLOSED_BAR_CUTOFF_INVALID:" + tf)
+    stage_tf = stage.get("timeframe")
+    if not isinstance(stage_tf, str) or stage_tf not in (
+        "5m", "15m", "1h", "4h", "1d"
+    ) or _ts(bars.get(stage_tf)) != close_time:
+        return reject("STAGE_CLOSED_BAR_CUTOFF_NOT_MATCHING_SOURCE")
+
+    history = receipt.get("intervening_structure")
+    if not isinstance(history, Mapping):
+        return reject("INTERVENING_HISTORY_MISSING")
+    if (
+        _ts(history.get("from_exclusive")) != old_close
+        or _ts(history.get("through_inclusive")) != close_time
+        or history.get("claimed_complete") is not True
+        or not hexdigest(history.get("source_sha256"))
+    ):
+        return reject("INTERVENING_HISTORY_COVERAGE_UNATTESTED")
+    covered = history.get("coverage")
+    if not isinstance(covered, Mapping):
+        return reject("INTERVENING_CANDLE_COVERAGE_MISSING")
+    for tf in ("15m", "1h"):
+        coverage = covered.get(tf)
+        if not isinstance(coverage, Mapping) or (
+            not isinstance(coverage.get("expected_bars"), int)
+            or isinstance(coverage.get("expected_bars"), bool)
+            or coverage.get("expected_bars") < 1
+            or coverage.get("seen_bars") != coverage.get("expected_bars")
+            or not hexdigest(coverage.get("source_sha256"))
+        ):
+            return reject("INTERVENING_CANDLE_GAP_OR_SOURCE_INVALID:" + tf)
+    events = history.get("events")
+    if not isinstance(events, list):
+        return reject("INTERVENING_STRUCTURE_EVENTS_MISSING")
+    last_event_at = old_close
+    for e in events:
+        if not isinstance(e, Mapping):
+            return reject("STRUCTURE_EVENT_MALFORMED")
+        at = _ts(e.get("source_close_time"))
+        confirmed = _ts(e.get("confirmed_at"))
+        if (
+            at is None or confirmed is None or not (
+                last_event_at < at <= close_time
+            ) or confirmed > at
+        ):
+            return reject("STRUCTURE_EVENT_NONCAUSAL_OR_DUPLICATE")
+        last_event_at = at
+        if e.get("kind") == "SUPPORT_BREACH" or (
+            e.get("kind") in ("BOS", "CHOCH", "CHoCH")
+            and e.get("direction") == "BEARISH"
+        ):
+            if target in ("EARLY_IGNITION", "ACTIVE_MOVER",
+                          "SECOND_LEG_REACCELERATION", "HEALTHY_PULLBACK"):
+                return reject("ADVERSE_STRUCTURE_INVALIDATES_BULLISH_STAGE")
+    anchors = stage.get("geometry")
+    if not isinstance(anchors, Mapping):
+        return reject("STRUCTURAL_ANCHORS_REQUIRED")
+    price = _f(stage.get("close_price"))
+    base = _f(anchors.get("base_support"))
+    high = _f(anchors.get("first_leg_high"))
+    if (
+        price is None or base is None or high is None
+        or not (0 < base < high) or price <= base
+    ):
+        return reject("SUPPORT_OR_ANCHOR_BROKEN")
+    invalidation = stage.get("invalidation")
+    if not isinstance(invalidation, Mapping):
+        return reject("INVALIDATION_RECEIPT_MISSING")
+    invalid_level = _f(invalidation.get("level"))
+    confirmed = _ts(invalidation.get("confirmed_at"))
+    if (
+        invalid_level is None or not (0 < invalid_level < price)
+        or confirmed is None or confirmed > close_time
+        or invalidation.get("status") != "NOT_BREACHED"
+    ):
+        return reject("THESIS_INVALIDATION_FAILED")
+    if event in ("FIRST_RECLAIM_ACCEPTED", "SECOND_LEG_RECLAIM_ACCEPTED"):
+        reclaim = stage.get("reclaim")
+        if not isinstance(reclaim, Mapping) or (
+            reclaim.get("status") != "CLOSED_BULLISH_ACCEPTED"
+            or reclaim.get("direction") != "BULLISH"
+            or reclaim.get("pattern_status") != "CONFIRMED"
+            or (
+                reclaim.get("pattern_label") in (
+                    "SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT"
+                )
+                and reclaim.get("breakout_direction") != "BULLISH"
+            )
+            or _ts(reclaim.get("accepted_close_time")) != close_time
+            or _ts(reclaim.get("pivot_confirmed_at")) is None
+            or _ts(reclaim.get("pivot_confirmed_at")) >= close_time
+            or (level := _f(reclaim.get("level"))) is None
+            or not (base < level < price)
+        ):
+            return reject("FALSE_OR_UNCONFIRMED_RECLAIM")
+        if event == "SECOND_LEG_RECLAIM_ACCEPTED":
+            gen = stage.get("generation")
+            if not isinstance(gen, Mapping) or (
+                gen.get("status") != "ACTIVE_RESEARCH"
+                or not gen.get("generation_id")
+                or gen.get("generation_id") == prev_stage.get("generation_id")
+                or gen.get("parent_generation_id") != prev_stage.get("generation_id")
+                or _ts(gen.get("started_at")) is None
+                or not (old_close < _ts(gen.get("started_at")) <= close_time)
+                or (
+                    receipts["generation"].get("generation_id")
+                    != gen.get("generation_id")
+                )
+            ):
+                return reject("GENERATION_EXPIRED_OR_LINEAGE_MISMATCH")
+    result["schema_consistent"] = True
+    result["status"] = "PASS_DRAFT_SCHEMA_ONLY_UNVERIFIED_PRODUCER"
+    result["receipt_sha256"] = current_hash
+    result["snapshot_rotated"] = True
+    # DO NOT set producer_authenticity_verified or carryover permission.
+    return result
+
+
+__all__.extend([
+    "movement_stage_provenance_digest_v1",
+    "validate_movement_stage_provenance_draft_v1",
+])

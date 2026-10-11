@@ -1540,3 +1540,48 @@ STAGE_CARRYOVER_AUTHORIZED=NO
 NEXT=APPROVED_IMMUTABLE_STAGE_SOURCE_PROVENANCE_DESIGN
 MAIN_MERGE=NO
 PRODUCTION_DEPLOYMENT=NONE
+
+
+---
+
+## 27. L3.9 Immutable Stage Provenance Draft (Chat C 2026-10-11)
+
+Design document:
+docs/operations/CHAT_C_L3_9_IMMUTABLE_STAGE_PROVENANCE_DRAFT_CONTRACT_20261011.md
+
+Proposed immutable research-only Stage receipt schema with stable
+Opportunity episode and rotating verified Phase2 snapshot,
+previous receipt SHA256 link, source-owner manifest hashes
+for Phase2/Phase3/Native HTF/Generation, closed 5M/15M/1H/
+4H/1D/BTC cutoffs, Stage transition source/first leg/base,
+invalidation, fresh Generation and claimed intervening adverse
+BOS/CHoCH/support/reclaim event coverage. No Stage writer
+or runtime change. Existing L3.5 identity and L3.6 source
+validators are unchanged.
+
+Pure source-only validator can only return
+PASS_DRAFT_SCHEMA_ONLY_UNVERIFIED_PRODUCER for coherent
+synthetic receipts. Hash field consistency is NOT
+independent archive authenticity and user asserted
+bar counts do not establish complete natural event history.
+The fields producer_authenticity_verified,
+intervening_history_independently_verified,
+stage_carryover_authorized and transition_applied
+are ALWAYS false.
+
+Prior Stage natural receipts are absent for inspected
+LUMIA/MBL/STRK/CHIP episodes. Any real immutable
+producer storage, parent lineage adoption or stage
+migration needs explicit Chat B/S8 owner approval
+after main/S7/S8 reconciliation and independent
+archive proof. This is draft source-only groundwork,
+not approval, merge or deployment.
+
+L3_9_STAGE_SOURCE_SCHEMA=SOURCE_ONLY_DRAFT
+L3_9_UNIT_TESTS=60_PASS
+L3_9_SELECTED_REGRESSION=811_PASS
+OWNER_S8_APPROVAL=PENDING
+NATURAL_STAGE_ACCEPTANCE=0_OF_4
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+MAIN_MERGE=NO
+DEPLOYMENT=NONE
