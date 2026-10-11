@@ -32,3 +32,14 @@ Use the exact source from the merged commit. Compare SHA256 to the approved hash
 ## Next safety work
 
 Identify each writer and all timer/cron/sidecar owners, design a bounded coordinated writer-freeze and state safety receipt and explicitly approved restore/quarantine procedure. Only a separate future controlled session may implement actual movement. `PRODUCTION_QUARANTINE=NO`, `WRITERS_FROZEN=NO`, `ROLLBACK_RESTORE_TESTED=NO`, `S8_PAPER_CUTOVER=NO_GO`.
+
+## Postmerge verification — 2026-10-11
+
+- PR [#1094](https://github.com/Shingiwoo/bottrade-spot/pull/1094) MERGED; application source SHA `a81ea5b97fdd53b10e66d445ea8b50882d3946f3`, tree `44d66d5220d5b808df504589c68bf8dad38c90ea`.
+- Exact PR HEAD `011ead4f52cc76f2682432ea96efc31232dd5f2a` from verified base `479ac45230736c1cf2bd4bf0f5c6c31049efdf3d` ran **503/503 selected regressions PASS** with installed root release `044de` Python interpreter and Git checkout source, not runtime deployment.
+- Exact merged source **59/59 PASS**, canonical governance with actual PR body PASS, docs-sync PASS, `git diff --check` PASS, zero-paid-GitHub-Actions gate PASS.
+- Merged script byte parity with staged root-only diagnostic PASS. Source staged at `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p03b_fd_visibility_root_readonly_operator_20261011.py`; SHA256 `b5f8fea2500108d7d63f1e4085281e6ee284a2559d85e772c24ce34c32d1f8d1`.
+- Running staged script as UID994 yields `BLOCKED_ROOT_REQUIRED` and exit 40; operator root rerun not yet performed. The new fields can classify whether the earlier one unreadable FD relates to denied access, a vanished process, a vanished FD entry, or another OS failure. This does NOT remove the requirement for coordinated writer freeze.
+- No Sonar historical temp was moved, written, quarantined or deleted; no legacy service/timer was restarted, no root script was executed by assistant, no S8 PAPER/LIVE cutover.
+
+FINAL_STATUS=P03B_GIT_MERGED__503_REGRESSION_PASS__EXACT_MERGE_59_PASS__ROOT_PRODUCTION_DIAGNOSTIC_PENDING__NO_QUARANTINE__S8_NO_GO
