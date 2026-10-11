@@ -1,0 +1,808 @@
+{
+  "audit_cutoff_utc": "2026-10-11T12:45:00+00:00",
+  "coins": [
+    {
+      "asof_phase_events": {
+        "generation_requalification_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        },
+        "invalidation_research_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        },
+        "market_context_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        }
+      },
+      "event_type": "SOURCE_PROVENANCE_CHANGED",
+      "flow": {
+        "available": true,
+        "rvol_1h_vs_prior3h": 1.26712,
+        "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+        "taker_buy_ratio_1h": 0.46463,
+        "taker_last3_complete": true,
+        "taker_positive_bars_last3": 2
+      },
+      "market_data": {
+        "15m": {
+          "count": 479,
+          "first_close": "2026-10-05 00:29:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 0.0731,
+          "nonzero_quote_volume_bars": 479
+        },
+        "1d": {
+          "count": 89,
+          "first_close": "2026-07-13 23:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 0.0731,
+          "nonzero_quote_volume_bars": 89
+        },
+        "1h": {
+          "count": 335,
+          "first_close": "2026-09-26 01:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 0.0731,
+          "nonzero_quote_volume_bars": 335
+        },
+        "4h": {
+          "count": 179,
+          "first_close": "2026-09-10 07:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 0.0731,
+          "nonzero_quote_volume_bars": 179
+        },
+        "5m": {
+          "count": 575,
+          "first_close": "2026-10-08 00:14:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 00:04:59.999000+00:00",
+          "last_close_price": 0.07379,
+          "nonzero_quote_volume_bars": 575
+        },
+        "BTC_15m": {
+          "count": 479,
+          "first_close": "2026-10-05 00:29:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 82635.55,
+          "nonzero_quote_volume_bars": 479
+        },
+        "BTC_1h": {
+          "count": 335,
+          "first_close": "2026-09-26 01:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 82635.55,
+          "nonzero_quote_volume_bars": 335
+        }
+      },
+      "market_data_cutoff_verified": true,
+      "momentum": {
+        "15m": {
+          "available": true,
+          "bars": 479,
+          "macd_hist": 0.000519,
+          "macd_hist_slope": 3.5e-05,
+          "price_vs_ema13_pct": 2.436664,
+          "rsi14": 81.546573,
+          "rsi_slope": 17.458175
+        },
+        "5m": {
+          "available": true,
+          "bars": 575,
+          "macd_hist": 0.000141,
+          "macd_hist_slope": 7e-06,
+          "price_vs_ema13_pct": 1.675218,
+          "rsi14": 82.520325,
+          "rsi_slope": 1.759699
+        }
+      },
+      "opportunity_id": "UO-9908ee7fca1e81d552e4",
+      "relative_strength": {
+        "15m_last_closed_change_pp": 0.00055,
+        "1h_last_closed_change_pp": 3.08891
+      },
+      "stage_transition_result": "UNPROVEN_STAGE_CAUSAL_LINEAGE",
+      "status": "PARTIAL_CAUSAL_MARKET_REPLAY_NO_OWNER_STAGE_PROOF",
+      "structure": {
+        "15m": {
+          "bearish_events_last24h": 4,
+          "last_event": {
+            "close": 0.07156,
+            "direction": "BULLISH",
+            "event_at": "2026-10-09T23:14:59.999000+00:00",
+            "kind": "CHOCH",
+            "level": 0.07119,
+            "pivot_confirmed_at": "2026-10-09T20:44:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-09T20:44:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "LH",
+            "price": 0.07119
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-09T22:29:59.999000+00:00",
+            "kind": "LOW",
+            "label": "LL",
+            "price": 0.06852
+          },
+          "new_events_last24h": 10,
+          "pivot_count": 102
+        },
+        "1h": {
+          "bearish_events_last24h": 1,
+          "last_event": {
+            "close": 0.06969,
+            "direction": "BEARISH",
+            "event_at": "2026-10-09T20:59:59.999000+00:00",
+            "kind": "CHOCH",
+            "level": 0.07041,
+            "pivot_confirmed_at": "2026-10-09T15:59:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-09T19:59:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "HH",
+            "price": 0.07716
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-09T23:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "LL",
+            "price": 0.06852
+          },
+          "new_events_last24h": 3,
+          "pivot_count": 63
+        },
+        "4h": {
+          "bearish_events_last24h": 0,
+          "last_event": {
+            "close": 0.0671,
+            "direction": "BULLISH",
+            "event_at": "2026-10-09T03:59:59.999000+00:00",
+            "kind": "CHOCH",
+            "level": 0.06086,
+            "pivot_confirmed_at": "2026-10-05T11:59:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-05T11:59:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "HH",
+            "price": 0.06086
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-08T19:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "HL",
+            "price": 0.04797
+          },
+          "new_events_last24h": 1,
+          "pivot_count": 19
+        }
+      },
+      "symbol": "STRKUSDT",
+      "t0": "2026-10-10T00:05:19.550654+00:00",
+      "t0_is_opportunity_created": false
+    },
+    {
+      "asof_phase_events": {
+        "generation_requalification_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        },
+        "invalidation_research_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        },
+        "market_context_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        }
+      },
+      "event_type": "OPPORTUNITY_CREATED",
+      "flow": {
+        "available": true,
+        "rvol_1h_vs_prior3h": 2.29019,
+        "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+        "taker_buy_ratio_1h": 0.29415,
+        "taker_last3_complete": true,
+        "taker_positive_bars_last3": 1
+      },
+      "market_data": {
+        "15m": {
+          "count": 479,
+          "first_close": "2026-10-05 09:14:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 08:44:59.999000+00:00",
+          "last_close_price": 0.000764,
+          "nonzero_quote_volume_bars": 479
+        },
+        "1d": {
+          "count": 89,
+          "first_close": "2026-07-13 23:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 0.000754,
+          "nonzero_quote_volume_bars": 89
+        },
+        "1h": {
+          "count": 335,
+          "first_close": "2026-09-26 09:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 07:59:59.999000+00:00",
+          "last_close_price": 0.000763,
+          "nonzero_quote_volume_bars": 335
+        },
+        "4h": {
+          "count": 179,
+          "first_close": "2026-09-10 15:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 07:59:59.999000+00:00",
+          "last_close_price": 0.000763,
+          "nonzero_quote_volume_bars": 179
+        },
+        "5m": {
+          "count": 575,
+          "first_close": "2026-10-08 09:04:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 08:54:59.999000+00:00",
+          "last_close_price": 0.000761,
+          "nonzero_quote_volume_bars": 572
+        },
+        "BTC_15m": {
+          "count": 479,
+          "first_close": "2026-10-05 09:14:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 08:44:59.999000+00:00",
+          "last_close_price": 82801.98,
+          "nonzero_quote_volume_bars": 479
+        },
+        "BTC_1h": {
+          "count": 335,
+          "first_close": "2026-09-26 09:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 07:59:59.999000+00:00",
+          "last_close_price": 82807.47,
+          "nonzero_quote_volume_bars": 335
+        }
+      },
+      "market_data_cutoff_verified": true,
+      "momentum": {
+        "15m": {
+          "available": true,
+          "bars": 479,
+          "macd_hist": -0.0,
+          "macd_hist_slope": -0.0,
+          "price_vs_ema13_pct": 0.112274,
+          "rsi14": 52.0,
+          "rsi_slope": -1.846154
+        },
+        "5m": {
+          "available": true,
+          "bars": 575,
+          "macd_hist": -0.0,
+          "macd_hist_slope": -0.0,
+          "price_vs_ema13_pct": -0.194752,
+          "rsi14": 43.478261,
+          "rsi_slope": -4.521739
+        }
+      },
+      "opportunity_id": "UO-d590173412b33ec8c531",
+      "relative_strength": {
+        "15m_last_closed_change_pp": 0.03071,
+        "1h_last_closed_change_pp": -0.21484
+      },
+      "stage_transition_result": "UNPROVEN_STAGE_CAUSAL_LINEAGE",
+      "status": "PARTIAL_CAUSAL_MARKET_REPLAY_NO_OWNER_STAGE_PROOF",
+      "structure": {
+        "15m": {
+          "bearish_events_last24h": 3,
+          "last_event": {
+            "close": 0.000761,
+            "direction": "BULLISH",
+            "event_at": "2026-10-10T03:44:59.999000+00:00",
+            "kind": "BOS",
+            "level": 0.00076,
+            "pivot_confirmed_at": "2026-10-10T03:14:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-10T07:44:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "HH",
+            "price": 0.000766
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-10T08:29:59.999000+00:00",
+            "kind": "LOW",
+            "label": "LL",
+            "price": 0.00076
+          },
+          "new_events_last24h": 8,
+          "pivot_count": 57
+        },
+        "1h": {
+          "bearish_events_last24h": 0,
+          "last_event": {
+            "close": 0.000755,
+            "direction": "BULLISH",
+            "event_at": "2026-10-10T00:59:59.999000+00:00",
+            "kind": "BOS",
+            "level": 0.000754,
+            "pivot_confirmed_at": "2026-10-09T20:59:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-09T20:59:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "HH",
+            "price": 0.000754
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-09T21:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "HL",
+            "price": 0.00074
+          },
+          "new_events_last24h": 2,
+          "pivot_count": 33
+        },
+        "4h": {
+          "bearish_events_last24h": 0,
+          "last_event": {
+            "close": 0.000725,
+            "direction": "BEARISH",
+            "event_at": "2026-10-08T15:59:59.999000+00:00",
+            "kind": "BOS",
+            "level": 0.000738,
+            "pivot_confirmed_at": "2026-10-08T03:59:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-05T07:59:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "LH",
+            "price": 0.00084
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-09T07:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "LL",
+            "price": 0.000719
+          },
+          "new_events_last24h": 0,
+          "pivot_count": 14
+        }
+      },
+      "symbol": "MBLUSDT",
+      "t0": "2026-10-10T08:58:52.925566+00:00",
+      "t0_is_opportunity_created": true
+    },
+    {
+      "asof_phase_events": {
+        "generation_requalification_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        },
+        "invalidation_research_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        },
+        "market_context_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        }
+      },
+      "event_type": "SOURCE_PROVENANCE_CHANGED",
+      "flow": {
+        "available": true,
+        "rvol_1h_vs_prior3h": 0.48614,
+        "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+        "taker_buy_ratio_1h": 0.4325,
+        "taker_last3_complete": true,
+        "taker_positive_bars_last3": 1
+      },
+      "market_data": {
+        "15m": {
+          "count": 479,
+          "first_close": "2026-10-05 05:44:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 05:14:59.999000+00:00",
+          "last_close_price": 0.05276,
+          "nonzero_quote_volume_bars": 479
+        },
+        "1d": {
+          "count": 89,
+          "first_close": "2026-07-13 23:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 0.05194,
+          "nonzero_quote_volume_bars": 89
+        },
+        "1h": {
+          "count": 335,
+          "first_close": "2026-09-26 06:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 04:59:59.999000+00:00",
+          "last_close_price": 0.0523,
+          "nonzero_quote_volume_bars": 335
+        },
+        "4h": {
+          "count": 179,
+          "first_close": "2026-09-10 11:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 03:59:59.999000+00:00",
+          "last_close_price": 0.05259,
+          "nonzero_quote_volume_bars": 179
+        },
+        "5m": {
+          "count": 575,
+          "first_close": "2026-10-08 05:24:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 05:14:59.999000+00:00",
+          "last_close_price": 0.05276,
+          "nonzero_quote_volume_bars": 575
+        },
+        "BTC_15m": {
+          "count": 479,
+          "first_close": "2026-10-05 05:44:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 05:14:59.999000+00:00",
+          "last_close_price": 82708.01,
+          "nonzero_quote_volume_bars": 479
+        },
+        "BTC_1h": {
+          "count": 335,
+          "first_close": "2026-09-26 06:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 04:59:59.999000+00:00",
+          "last_close_price": 82686.87,
+          "nonzero_quote_volume_bars": 335
+        }
+      },
+      "market_data_cutoff_verified": true,
+      "momentum": {
+        "15m": {
+          "available": true,
+          "bars": 479,
+          "macd_hist": -7e-05,
+          "macd_hist_slope": 2e-05,
+          "price_vs_ema13_pct": 0.573841,
+          "rsi14": 52.272727,
+          "rsi_slope": -0.911986
+        },
+        "5m": {
+          "available": true,
+          "bars": 575,
+          "macd_hist": -4e-06,
+          "macd_hist_slope": 2.3e-05,
+          "price_vs_ema13_pct": 0.443818,
+          "rsi14": 46.478873,
+          "rsi_slope": -1.107334
+        }
+      },
+      "opportunity_id": "UO-60378c9681b3e216841a",
+      "relative_strength": {
+        "15m_last_closed_change_pp": 0.85397,
+        "1h_last_closed_change_pp": -0.66045
+      },
+      "stage_transition_result": "UNPROVEN_STAGE_CAUSAL_LINEAGE",
+      "status": "PARTIAL_CAUSAL_MARKET_REPLAY_NO_OWNER_STAGE_PROOF",
+      "structure": {
+        "15m": {
+          "bearish_events_last24h": 3,
+          "last_event": {
+            "close": 0.05262,
+            "direction": "BULLISH",
+            "event_at": "2026-10-10T01:44:59.999000+00:00",
+            "kind": "BOS",
+            "level": 0.05224,
+            "pivot_confirmed_at": "2026-10-09T23:44:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-10T04:44:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "LH",
+            "price": 0.05288
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-10T03:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "HL",
+            "price": 0.052
+          },
+          "new_events_last24h": 9,
+          "pivot_count": 94
+        },
+        "1h": {
+          "bearish_events_last24h": 1,
+          "last_event": {
+            "close": 0.05146,
+            "direction": "BULLISH",
+            "event_at": "2026-10-09T21:59:59.999000+00:00",
+            "kind": "CHOCH",
+            "level": 0.05086,
+            "pivot_confirmed_at": "2026-10-09T13:59:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-10T03:59:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "HH",
+            "price": 0.0535
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-09T15:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "LL",
+            "price": 0.04715
+          },
+          "new_events_last24h": 2,
+          "pivot_count": 52
+        },
+        "4h": {
+          "bearish_events_last24h": 0,
+          "last_event": {
+            "close": 0.04674,
+            "direction": "BEARISH",
+            "event_at": "2026-10-08T15:59:59.999000+00:00",
+            "kind": "CHOCH",
+            "level": 0.0481,
+            "pivot_confirmed_at": "2026-10-08T03:59:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-08T15:59:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "HH",
+            "price": 0.05591
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-09T07:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "LL",
+            "price": 0.04597
+          },
+          "new_events_last24h": 0,
+          "pivot_count": 24
+        }
+      },
+      "symbol": "CHIPUSDT",
+      "t0": "2026-10-10T05:15:52.699852+00:00",
+      "t0_is_opportunity_created": false
+    },
+    {
+      "asof_phase_events": {
+        "generation_requalification_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        },
+        "invalidation_research_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        },
+        "market_context_v1": {
+          "known_by_t0": 0,
+          "last_event_type": null,
+          "latest_before_t0": null,
+          "market_context_id": null
+        }
+      },
+      "event_type": "OPPORTUNITY_CREATED",
+      "flow": {
+        "available": true,
+        "rvol_1h_vs_prior3h": 0.74852,
+        "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+        "taker_buy_ratio_1h": 0.79152,
+        "taker_last3_complete": true,
+        "taker_positive_bars_last3": 2
+      },
+      "market_data": {
+        "15m": {
+          "count": 479,
+          "first_close": "2026-10-05 04:14:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 03:44:59.999000+00:00",
+          "last_close_price": 0.0829,
+          "nonzero_quote_volume_bars": 479
+        },
+        "1d": {
+          "count": 89,
+          "first_close": "2026-07-13 23:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 0.0818,
+          "nonzero_quote_volume_bars": 89
+        },
+        "1h": {
+          "count": 335,
+          "first_close": "2026-09-26 04:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 02:59:59.999000+00:00",
+          "last_close_price": 0.0834,
+          "nonzero_quote_volume_bars": 335
+        },
+        "4h": {
+          "count": 179,
+          "first_close": "2026-09-10 07:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-09 23:59:59.999000+00:00",
+          "last_close_price": 0.0818,
+          "nonzero_quote_volume_bars": 179
+        },
+        "5m": {
+          "count": 575,
+          "first_close": "2026-10-08 04:04:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 03:54:59.999000+00:00",
+          "last_close_price": 0.0831,
+          "nonzero_quote_volume_bars": 520
+        },
+        "BTC_15m": {
+          "count": 479,
+          "first_close": "2026-10-05 04:14:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 03:44:59.999000+00:00",
+          "last_close_price": 82562.37,
+          "nonzero_quote_volume_bars": 479
+        },
+        "BTC_1h": {
+          "count": 335,
+          "first_close": "2026-09-26 04:59:59.999000+00:00",
+          "gaps": 0,
+          "last_close": "2026-10-10 02:59:59.999000+00:00",
+          "last_close_price": 82619.96,
+          "nonzero_quote_volume_bars": 335
+        }
+      },
+      "market_data_cutoff_verified": true,
+      "momentum": {
+        "15m": {
+          "available": true,
+          "bars": 479,
+          "macd_hist": 5.1e-05,
+          "macd_hist_slope": -5.1e-05,
+          "price_vs_ema13_pct": 0.130191,
+          "rsi14": 61.764706,
+          "rsi_slope": -10.962567
+        },
+        "5m": {
+          "available": true,
+          "bars": 575,
+          "macd_hist": -8.4e-05,
+          "macd_hist_slope": 2e-06,
+          "price_vs_ema13_pct": -0.074607,
+          "rsi14": 30.769231,
+          "rsi_slope": -12.980769
+        }
+      },
+      "opportunity_id": "UO-a1e25f419270fc31a34e",
+      "relative_strength": {
+        "15m_last_closed_change_pp": -0.44775,
+        "1h_last_closed_change_pp": 0.81417
+      },
+      "stage_transition_result": "UNPROVEN_STAGE_CAUSAL_LINEAGE",
+      "status": "PARTIAL_CAUSAL_MARKET_REPLAY_NO_OWNER_STAGE_PROOF",
+      "structure": {
+        "15m": {
+          "bearish_events_last24h": 3,
+          "last_event": {
+            "close": 0.0828,
+            "direction": "BULLISH",
+            "event_at": "2026-10-10T01:59:59.999000+00:00",
+            "kind": "BOS",
+            "level": 0.0826,
+            "pivot_confirmed_at": "2026-10-10T01:29:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-10T03:14:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "HH",
+            "price": 0.0837
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-10T02:14:59.999000+00:00",
+            "kind": "LOW",
+            "label": "HL",
+            "price": 0.0819
+          },
+          "new_events_last24h": 8,
+          "pivot_count": 54
+        },
+        "1h": {
+          "bearish_events_last24h": 0,
+          "last_event": {
+            "close": 0.0824,
+            "direction": "BULLISH",
+            "event_at": "2026-10-10T00:59:59.999000+00:00",
+            "kind": "CHOCH",
+            "level": 0.0819,
+            "pivot_confirmed_at": "2026-10-09T20:59:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-09T10:59:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "LH",
+            "price": 0.0826
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-09T21:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "HL",
+            "price": 0.08
+          },
+          "new_events_last24h": 1,
+          "pivot_count": 38
+        },
+        "4h": {
+          "bearish_events_last24h": 0,
+          "last_event": {
+            "close": 0.0841,
+            "direction": "BEARISH",
+            "event_at": "2026-10-08T07:59:59.999000+00:00",
+            "kind": "CHOCH",
+            "level": 0.0843,
+            "pivot_confirmed_at": "2026-10-08T03:59:59.999000+00:00"
+          },
+          "last_high": {
+            "confirmed_at": "2026-10-09T23:59:59.999000+00:00",
+            "kind": "HIGH",
+            "label": "LH",
+            "price": 0.0826
+          },
+          "last_low": {
+            "confirmed_at": "2026-10-09T07:59:59.999000+00:00",
+            "kind": "LOW",
+            "label": "LL",
+            "price": 0.0758
+          },
+          "new_events_last24h": 0,
+          "pivot_count": 22
+        }
+      },
+      "symbol": "LUMIAUSDT",
+      "t0": "2026-10-10T03:58:32.398669+00:00",
+      "t0_is_opportunity_created": true
+    }
+  ],
+  "market_source": "BINANCE_PUBLIC_SPOT_KLINES",
+  "model": "CHAT_C_L3_NATURAL_T0_PRECHECK_V1",
+  "natural_confirmed_stage_transitions": 0,
+  "natural_stage_transition_authorized": false,
+  "ready_paper_be_live_mutation": false,
+  "selection_policy": "EARLIEST_EXISTING_UNIFIED_OPPORTUNITY_EVENT_ON_2026_10_10_PER_SYMBOL_NOT_PRICE_SELECTED",
+  "stage_carryover_authorized": false,
+  "timeframes": [
+    "5m",
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+  ],
+  "trading_authority": "NONE"
+}

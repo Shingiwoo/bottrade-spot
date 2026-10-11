@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C four-coin natural Opportunity-T0 causal Spot market replay (SOURCE ONLY)
+
+- Performed public Binance Spot 5M/15M/1H/4H/1D historical candle as-of reconstruction on the FIRST real in-window Unified Opportunity event timestamp per STRK/MBL/CHIP/LUMIA, with BTC aligned 15M/1H. All bar cutoffs strictly earlier than source event T0; canonical SMC alternating_swing_chain/structure_events and Phase3 RSI/MACD/taker-flow functions reused without new trading engine.
+- Added manual source-only reproducible QA preflight and frozen JSON source receipt, plus 10 offline no-lookahead tests: 10 PASS; selected L1–L3/S8 regression 718 PASS. Specific synthetic future-candle price/volume and bearish structure contamination cannot leak into the T0 calculation.
+- Found the earliest matching Phase2/Phase3/Generation change event occurs SECONDS AFTER each chosen Opportunity T0, so NONE can justify a full L3 Stage at that earlier time. STRK/CHIP were provenance changes not fresh discoveries. Natural market reconstruction 4/4; complete natural stage proof 0/4 UNPROVEN. USDT.D and intervening Stage lineage remain separate blockers.
+- Added docs/operations/CHAT_C_L3_FOUR_COIN_NATURAL_T0_MARKET_REPLAY_20261011.md, 25KB frozen receipt and roadmap §24. No source pipeline hook, persistence writer, READY/PAPER/Telegram/BE/LIVE, merge or deployment.
+
 ## 2026-10-11 — Chat C public Spot historical candle source recheck (DOCS ONLY)
 
 - Operator Market Movers screenshot revealed broader historical price/volume availability than the original L3.6 report checked. Existing VPS incremental 5M/15M/1H/4H OHLCV+taker cache was found for all STRK/MBL/CHIP/LUMIA, although those per-symbol files ended in September.
