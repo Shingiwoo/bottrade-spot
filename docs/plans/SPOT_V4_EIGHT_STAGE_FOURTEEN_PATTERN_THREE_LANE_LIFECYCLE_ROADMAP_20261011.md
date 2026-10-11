@@ -1133,7 +1133,7 @@ At most ONE source-only event for current 5M closed bar,
 feeding existing optional L3.1 replay. No retrospective
 future outcome, TP1, MFE/MAE or PnL consulted.
 
-**Tests:** 64 new deterministic L3.4 tests include positive
+**Tests:** 72 new deterministic L3.4 tests include positive
 three stage events, L3.1 replay integration, actual
 Phase3 momentum/flow helper producer key-contract
 check using artificial OHLCV, cross-owner identity and
@@ -1145,6 +1145,23 @@ column isolation. Prior L3/Opportunity/SMC/Native HTF
 and selected S8 safety regression remain separate gates.
 Test fixtures synthetic; no natural LUMIA T0 replay or
 full-suite success and no claimed live profitability.
+
+**Source contract correction in L3.4 final verification (additive):**
+the actual upstream BTC producer uses STRONG / NEUTRAL /
+WEAK / STRESS (or INSUFFICIENT if incomplete), not NORMAL.
+The phase adapter now requires complete BTC context,
+strict nonfuture/fresh BTC closed-bar provenance, and
+blocks positive EXPANSION_EXTENDED on WEAK or STRESS;
+a missing/incomplete BTC source cannot fail open.
+USDT.D remains telemetry-only where so declared by
+its upstream source; its sample, if provided, cannot
+come from the future. Both BTC cutoff and optional
+USDT.D sample are preserved in the resulting
+non-authoritative event receipt. Eight additional
+adversarial tests cover these guards. 72/72 new
+L3.4 tests and 638/638 selected combined source/S8
+regressions passed after this correction. No trade
+threshold or S8 runtime authority has changed.
 
 **Known integration blocker (MUST FIX BEFORE L3 wiring):**
 Current Phase2 Unified Market Context uses
@@ -1179,7 +1196,8 @@ cutover remain separate. Strict S7 baseline manifest
 failure remains outside Chat C ownership.
 
 L3_4_THREE_PHASE_FACT_TYPES=SOURCE_ONLY
-L3_4_NEW_TESTS=64
+L3_4_NEW_TESTS=72
+L3_4_SELECTED_L1_L3_S8_REGRESSION=638_PASS
 L3_4_CLASSIFIER_CALIBRATION=NOT_VALIDATED_ON_NATURAL_MARKET
 L3_4_PRODUCTION_EVENT_WIRING=NONE
 L3_3_PRODUCTION_PERSISTENCE=NONE
