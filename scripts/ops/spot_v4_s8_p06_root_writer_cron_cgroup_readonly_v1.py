@@ -63,6 +63,8 @@ def _safe_regular(path: Path, *, allowed_uid: int | None = None) -> bytes:
         raise Blocked("UNSAFE_FILE_TYPE")
     if allowed_uid is not None and s.st_uid != allowed_uid:
         raise Blocked("UNTRUSTED_FILE_OWNER")
+    if allowed_uid is not None and s.st_mode & 0o022:
+        raise Blocked("UNIT_FRAGMENT_GROUP_OR_WORLD_WRITABLE")
     if s.st_size > MAX_CRON_BYTES:
         raise Blocked("FILE_EXCEEDS_BOUND")
     with path.open("rb") as h:
