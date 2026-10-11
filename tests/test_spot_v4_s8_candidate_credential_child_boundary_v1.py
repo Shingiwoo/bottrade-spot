@@ -72,8 +72,8 @@ def test_existing_unified_bs_calls_preserved_with_candidate_only_facade():
              and isinstance(n.func.value, ast.Name)
              and n.func.value.id == "subprocess"
              and n.func.attr == "run"]
-    # 26 original run sites plus 1 facade forwarded call under the S8 branch.
-    assert len(calls) == 27
+    # Existing subprocess dispatch call sites preserved unchanged.
+    assert len(calls) == 26
     assert len([n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)
                 and n.name == "_S8CandidateSubprocess"]) == 1
 
