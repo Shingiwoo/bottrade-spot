@@ -114,7 +114,9 @@ def scan_tree(root: Path) -> dict:
             break
     result["uids"] = dict(uids)
     result["gids"] = dict(gids)
-    result["complete"] = not result["errors"] and not result["symlinks_or_nonregular"]
+    result["complete"] = (not result["errors"] and
+                          not result["symlinks_or_nonregular"] and
+                          not result["hardlinked_files"])
     return result
 
 
