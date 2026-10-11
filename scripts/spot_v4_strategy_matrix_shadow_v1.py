@@ -16,7 +16,11 @@ from typing import Any, Iterable, Mapping
 # the legacy runtime and subprocess locations remain unchanged.
 _S8_UNIFIED_CODE_ROOT = None
 if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
-    from spot_v4_s8_hotpath_opt_in_v1 import select as _s8_select_hotpath
+    from spot_v4_s8_hotpath_opt_in_v1 import (
+        select as _s8_select_hotpath,
+        protected_micro_latest as _s8_protected_micro_latest,
+        PathContractError as _S8MicroPathError,
+    )
 
     _s8_unified_selection = _s8_select_hotpath(__file__)
     _S8_UNIFIED_CODE_ROOT = Path(_s8_unified_selection["code_root"])
@@ -322,14 +326,16 @@ def _run_fast_strength_ingress_sidecar(
     state_root = app_root / "research" / "spot_v4_fast_strength_ingress_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    command = [sys.executable, str(script), "--state-root", str(state_root)]
+    if _S8_UNIFIED_CODE_ROOT is not None:
+        try:
+            micro_latest = _s8_protected_micro_latest()
+        except _S8MicroPathError:
+            return {"status": "SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED", "execution_effect": "NONE"}
+        command.extend(["--micro-latest", str(micro_latest)])
     try:
         proc = subprocess.run(
-            [
-                sys.executable,
-                str(script),
-                "--state-root",
-                str(state_root),
-            ],
+            command,
             check=False,
             capture_output=True,
             text=True,
@@ -1076,6 +1082,11 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
         command.extend(["--mover-registrations", str(mover_registrations)])
     if fresh_rotation_latest.is_file():
         command.extend(["--fresh-rotation-latest", str(fresh_rotation_latest)])
+    if _S8_UNIFIED_CODE_ROOT is not None:
+        try:
+            micro_sonar_latest = _s8_protected_micro_latest()
+        except _S8MicroPathError:
+            return {"status": "SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED", "execution_effect": "NONE"}
     if micro_sonar_latest.is_file():
         command.extend(["--micro-sonar-latest", str(micro_sonar_latest)])
 
