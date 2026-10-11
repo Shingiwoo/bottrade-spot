@@ -500,3 +500,31 @@ def test_c2_current_fast_episode_still_requires_independent_fresh_ready_plan():
     assert "FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN" not in current["reason_codes"]
     assert current["gate_admitted"] is True
     assert current["episode_binding"]=="UG-FAST-1|FE-2|SD-1"
+
+
+
+def test_c2_pure_and_fresh_future_source_snapshots_must_not_enter_union():
+    from copy import deepcopy
+    pure,fresh,fast = _states()
+    future=(T0+timedelta(minutes=10)).isoformat()
+    future_pure=deepcopy(pure)
+    future_pure["observed_at"]=future
+    try:
+        build_registry(
+            pure_snapshot=future_pure,fresh_snapshot=fresh,
+            fast_strength_snapshot=fast,evaluated_at=T0,
+        )
+        raise AssertionError("FUTURE_PURE_SOURCE_ACCEPTED")
+    except ValueError as exc:
+        assert "PURE_BS_SOURCE_FROM_FUTURE" in str(exc)
+
+    future_fresh=deepcopy(fresh)
+    future_fresh["metadata"]["captured_at_utc"]=future
+    try:
+        build_registry(
+            pure_snapshot=pure,fresh_snapshot=future_fresh,
+            fast_strength_snapshot=fast,evaluated_at=T0,
+        )
+        raise AssertionError("FUTURE_FRESH_SOURCE_ACCEPTED")
+    except ValueError as exc:
+        assert "FRESH_ROTATION_SOURCE_FROM_FUTURE" in str(exc)
