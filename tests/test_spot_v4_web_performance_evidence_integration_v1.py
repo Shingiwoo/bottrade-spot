@@ -17,7 +17,9 @@ def test_performance_evidence_route_is_read_only_and_cohort_separated():
 
 def test_lane_metric_contract_keeps_pre_tp1_separate_from_decisive():
     text = (ROOT / "spot_v4_web/app.py").read_text(encoding="utf-8")
-    assert 'row.get("position_state") == "CLOSED_INVALID"' in text
+    # Economic terminal truth takes precedence over presentation status,
+    # with historical position_state as an explicit backwards-compatible fallback.
+    assert '(row.get("economic_position_state") or row.get("position_state")) == "CLOSED_INVALID"' in text
     assert 'row.get("position_state") == "CLOSED_PRE_TP1_FAILURE"' in text
     assert "decisive = tp1_plus + invalid_before_tp1" in text
     assert '"pre_tp1_failure": pre_tp1_failure' in text
@@ -62,4 +64,4 @@ def test_performance_ui_consumes_server_evidence_without_threshold_decisions():
 def test_performance_assets_are_versioned_for_e6():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
     assert "/static/app.css?v=10a60" in html
-    assert "/static/performance.js?v=10b4" in html
+    assert "/static/performance.js?v=10b5" in html

@@ -36,7 +36,7 @@ def test_browser_link_preserves_explicit_actual_purchase_confirmation():
 def test_detail_ui_web_release_is_presentation_only_and_exact_sha_guarded():
     script = (ROOT / "ops/spot_v4_focused_detail_link_web_release_v2.sh").read_text()
     html = (ROOT / "spot_v4_web/static/index.html").read_text()
-    assert 'app.js?v=focused-link-detail-v1-20261008' in html
+    assert 'app.js?v=spot-live-ui-p3-s14-20261010' in html
     assert 'ops/spot_v4_focused_detail_link_web_release_v2.sh' in script
     assert 'BASE_JS="e620ae24bd30c704770f27177bfe5d8d3ce454a5"' in script
     assert 'BASE_INDEX="987ec7725b25d86294dc315dd75048c113ddaa1c"' in script

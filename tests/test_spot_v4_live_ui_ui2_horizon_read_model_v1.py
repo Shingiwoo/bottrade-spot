@@ -84,7 +84,9 @@ def test_ui2_rows_are_relative_top5_and_share_candidate_selection_shell():
     assert 'source: "HORIZON_FAST"' in js
     assert 'source: "HORIZON_MEDIUM"' in js
     assert 'source: "HORIZON_HOLD"' in js
-    assert 'selectCandidate(c, c.presentation_rank ?? c.rotation_rank ?? (index + 1), meta.source)' in js
+    assert 'openCandidateWorkspace(c, meta.source)' in js
+    assert 'const decisionSource = source.startsWith("DECISION_");' in js
+    assert 'if (tupleComplete && (exactPlanSource || decisionSource))' in js
     assert "renderHorizonDecisionModel(state.payload || {});" in js
     assert ".horizon-grid" in css
     assert ".horizon-table" in css

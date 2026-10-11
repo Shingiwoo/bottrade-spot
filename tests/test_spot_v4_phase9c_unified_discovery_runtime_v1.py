@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+import pytest
+
 
 def _load(path: Path, name: str):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -14,6 +16,22 @@ def _load(path: Path, name: str):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+@pytest.fixture
+def repo_root() -> Path:
+    # Direct pytest execution of the historical Phase9C script assertions.
+    return Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def mod(repo_root: Path):
+    # Reuse the same exact source loader as historical run_all(), but keep
+    # every test local and isolated. No runtime scheduler is called.
+    return _load(
+        repo_root / "scripts" / "spot_v4_bs_pure_discovery_refresh_v1.py",
+        "spot_v4_bs_pure_discovery_refresh_v1_tested",
+    )
 
 
 def _obs(symbol: str, now: datetime, *, watch=False, armed=False, move=0.0, peak=0.0):

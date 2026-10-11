@@ -79,10 +79,14 @@ def generic_frame(n: int, freq: str, start: str, price: float = 0.04) -> pd.Data
         "taker_buy_quote": np.full(n, 2_000.0),
         "ignore": np.zeros(n),
     })
+    # pandas 3 may produce DatetimeIndex with microsecond storage. Convert
+    # explicitly to nanoseconds before adding the nanosecond candle offset;
+    # otherwise the close stamp incorrectly lands in year 1970.
     offset_ns = pd.tseries.frequencies.to_offset(freq).nanos
+    open_time_ns = times.as_unit("ns").asi8
     frame["close_time"] = pd.to_datetime(
-        times.asi8 + offset_ns - 1_000_000,
-        utc=True,
+        open_time_ns + offset_ns - 1_000_000,
+        unit="ns", utc=True,
     )
     return frame
 

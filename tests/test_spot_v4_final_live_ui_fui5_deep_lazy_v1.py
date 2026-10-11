@@ -12,15 +12,23 @@ def _block(text, start, end):
 
 
 def test_fui5_exposes_three_explicit_deep_actions_only():
-    html = _read("spot_v4_web/static/index.html")
-    js = _read("spot_v4_web/static/app.js")
-    assert 'id="showDetectionEvidenceBtn"' in html
-    assert 'id="showFullStructureBtn"' in html
-    assert 'id="showExtendedTargetsBtn"' in html
-    assert 'id="loadDeepDetailBtn"' not in html
-    assert 'id="expandAllDetailBtn"' not in html
-    assert 'const DEEP_DETAIL_ACTIONS = new Set(["detection", "structure", "targets"]);' in js
-
+    # V3 root's three buttons were superseded by V4 Workspace's explicit
+    # read-only Candidate Detail modal. Four evidence sections are visible
+    # only in that modal; numeric PAPER targets require separate provenance.
+    root = _read("spot_v4_web/static/index.html")
+    html = _read("spot_v4_web/static/candidate.html")
+    js = _read("spot_v4_web/static/candidate-workspace.js")
+    assert 'id="showDetectionEvidenceBtn"' not in root
+    assert 'id="openCandidateDetailBtn"' in html
+    assert 'id="candidateDetailModal"' in html
+    assert 'id="workspaceDetail"' in html
+    assert 'function renderCandidateDetail(payload)' in js
+    for title in ("Current BS", "Structure / Qualification", "Detection Evidence", "PAPER Plan Geometry · Read-only"):
+        assert f"<h3>{title}</h3>" in js
+    assert 'const verifiedPlan = workspacePlanGeometryVerified(payload)' in js
+    assert "CURRENT PLAN GEOMETRY = NOT VERIFIED" in js
+    assert 'if ($("openCandidateDetailBtn").disabled) return;' in js
+    assert 'openWorkspaceModal("candidateDetailModal"' in js
 
 def test_fui5_initial_root_and_candidate_selection_do_not_auto_fetch_deep():
     js = _read("spot_v4_web/static/app.js")
@@ -166,4 +174,4 @@ def test_fui5_backend_open_plan_identity_survives_without_rotation_candidate(mon
 
 def test_fui5_assets_versioned():
     html = _read("spot_v4_web/static/index.html")
-    assert "/static/app.js?v=10a40" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html

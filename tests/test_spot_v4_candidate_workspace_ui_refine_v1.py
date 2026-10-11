@@ -81,7 +81,7 @@ def test_ui1_chart_is_visually_taller():
 
 def test_ui1_saved_alert_terminal_rows_can_delete_but_armed_cannot():
     _, _, js = _assets()
-    start = js.index("function deleteAlert(id) {")
+    start = js.index("async function deleteAlert(id) {")
     end = js.index("\n}", start) + 2
     block = js[start:end]
     script = r'''
@@ -92,16 +92,28 @@ const workspaceState={alerts:{rows:[
 ]}};
 function persistAlertRows(){}
 function renderAlertRows(){}
+let allowServerDelete = true;
+async function syncManualAlertServer(row, action) {
+  if (action !== "DELETE" || row.status === "ARMED") throw Error("invalid sync request");
+  return allowServerDelete;
+}
 ''' + block + r'''
-deleteAlert("armed");
-const afterArmed=workspaceState.alerts.rows.map(x=>x.id);
-deleteAlert("done");
-const afterDone=workspaceState.alerts.rows.map(x=>x.id);
-console.log(JSON.stringify({afterArmed,afterDone}));
+(async () => {
+  await deleteAlert("armed");
+  const afterArmed=workspaceState.alerts.rows.map(x=>x.id);
+  allowServerDelete=false;
+  await deleteAlert("done");
+  const afterFailedSync=workspaceState.alerts.rows.map(x=>x.id);
+  allowServerDelete=true;
+  await deleteAlert("done");
+  const afterDone=workspaceState.alerts.rows.map(x=>x.id);
+  console.log(JSON.stringify({afterArmed,afterFailedSync,afterDone}));
+})().catch(e => { console.error(e);process.exitCode=1; });
 '''
     result = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
     data = json.loads(result.stdout)
     assert data["afterArmed"] == ["armed", "done", "expired"]
+    assert data["afterFailedSync"] == ["armed", "done", "expired"]
     assert data["afterDone"] == ["armed", "expired"]
     assert 'data-alert-delete="' in js
     assert 'row.status === "ARMED"' in block

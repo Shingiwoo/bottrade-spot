@@ -9,6 +9,29 @@ from pathlib import Path
 import sys
 import tempfile
 
+import pytest
+
+
+@pytest.fixture
+def mod():
+    # Import repo-local Paper decision module under its real package name,
+    # not an application runtime copy. Tests never call production services.
+    from screener_v33.spot_v4 import canonical_signal_dev_paper_v1
+    return canonical_signal_dev_paper_v1
+
+
+@pytest.fixture
+def runner_mod(mod):
+    # Same script under test as run_all() with the already imported repo-local
+    # canonical module in sys.modules. Import only; no scheduler or network.
+    root = Path(__file__).resolve().parents[1]
+    script = root / "scripts" / "spot_v4_canonical_signal_dev_paper_v1.py"
+    spec = importlib.util.spec_from_file_location("canonical_signal_dev_runner_tested", script)
+    assert spec and spec.loader
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    return runner
+
 
 def _sha(value):
     return hashlib.sha256(
@@ -243,7 +266,10 @@ def test_delayed_admission_never_backfills_fill_before_admission(mod):
 
     filled = mod.apply_bar(before, {
         "open_time": "2026-09-23T04:31:00Z",
-        "open": 1.02, "high": 1.03, "low": 1.01, "close": 1.02,
+        # This first forward bar is at the immutable reference, so its TP1
+        # still has >=4% executable room and >=2R. Chase/edge compression
+        # is covered separately by the execution-rejection tests.
+        "open": 1.0, "high": 1.03, "low": 0.99, "close": 1.0,
     })
     assert filled["fill_at"] == "2026-09-23T04:31:00Z"
     assert filled["paper_fill_model"] == "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_PAPER_ADMISSION"
@@ -584,8 +610,12 @@ def test_trigger_evaluation_counts_pre_tp1_failure_as_economic_failure(
         admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
     )
     owner["fill_at"] = "2026-09-23T00:02:00Z"
+    # Status alone is not an economic close. Give the producer the same
+    # timestamped causal event it persists on real pre-TP1 exits.
+    owner["pre_tp1_failure_exit_at"] = "2026-09-23T00:32:00Z"
     owner["position_state"] = "CLOSED_PRE_TP1_FAILURE"
     owner["position_closed_at"] = "2026-09-23T00:32:00Z"
+    assert mod.position_state(owner) == "CLOSED_PRE_TP1_FAILURE"
     trigger = {
         "event": "SIGNAL_DEV_TRIGGER_ONLY",
         "schema_version": mod.SCHEMA_VERSION,

@@ -2369,6 +2369,15 @@ def _candidate_deep_detail_payload(symbol: str):
         },
         "extended_targets": {
             "available": bool(plan_has_geometry and extended_targets),
+            # Independent plan source identity: top-level detail.identity may
+            # preferentially follow a Rotation candidate of another generation.
+            # Consumers must not join target geometry to that mixed identity.
+            "plan_identity": {
+                "opportunity_id": (plan or {}).get("opportunity_id"),
+                "generation_id": (plan or {}).get("generation_id"),
+                "signal_id": (plan or {}).get("signal_id"),
+                "plan_hash": (plan or {}).get("plan_hash"),
+            } if plan_has_geometry else None,
             "reason": None if plan_has_geometry and extended_targets else "NO_CURRENT_PLAN_GEOMETRY",
             "plan_state": plan_state if plan_is_current else None,
             "entry_reference": entry_reference if plan_has_geometry else None,

@@ -650,14 +650,43 @@ function currentSessionPrior(payload) {
   };
 }
 
-function quickLensMatches(row) {
+// P3 presentation guard: K2 NEAR_ENTRY is a reconciliation proximity
+// disposition, not an independently verified current BS entry opportunity.
+// Share the exact-generation NEAR verdict with Trade Decision Board rather
+// than elevating symbol-only or historical K2 rows in Primary-4/Quick Lens.
+function verifiedNearForPresentation(row, payload, nowMs=Date.now()) {
+  if (String(row?.current_disposition || "") !== "NEAR_ENTRY"
+      || row?.canonical_lane_source !== "CURRENT_BS_EXACT_GENERATION"
+      || !["FAST","MEDIUM","SWING"].includes(row?.canonical_lane)
+      || !row?.opportunity_id || !row?.generation_id) return false;
+  const candidates = Array.isArray(payload?.rotation_candidates) ? payload.rotation_candidates : [];
+  const matches = candidates.filter(c => c?.symbol === row.symbol
+    && c?.opportunity_id === row.opportunity_id);
+  if (matches.length !== 1) return false;
+  const owner = decisionCurrentGenerationForCandidate(matches[0], payload, nowMs);
+  return Boolean(owner && owner.generation_id === row.generation_id
+    && decisionActionForCandidate(matches[0], decisionPrimaryMode(matches[0]), owner).filter === "NEAR");
+}
+
+function operatorReconciliationDisposition(row, payload) {
+  if (row?.current_disposition === "NEAR_ENTRY" && !verifiedNearForPresentation(row, payload)) {
+    return {label:"WATCH · BS NEAR UNVERIFIED", className:"watch_building", verified:false};
+  }
+  return {
+    label:statusLabel(row?.current_disposition),
+    className:String(row?.current_disposition || "watch_building").toLowerCase(),
+    verified:true
+  };
+}
+
+function quickLensMatches(row, payload) {
   if (!state.quickLenses.size) return true;
   const disposition = String(row?.current_disposition || "");
   const sources = new Set(row?.source_membership || []);
   const blockers = Array.isArray(row?.current_blockers) ? row.current_blockers : [];
   for (const lens of state.quickLenses) {
     if (lens === "BEST_NOW" && row?.included_in_primary_4 !== true) return false;
-    if (lens === "NEAR_ENTRY" && !["PRIORITY_NOW", "NEAR_ENTRY"].includes(disposition)) return false;
+    if (lens === "NEAR_ENTRY" && !verifiedNearForPresentation(row, payload)) return false;
     if (lens === "ONE_BLOCKER" && blockers.length !== 1) return false;
     if (lens === "MULTI_SOURCE" && sources.size < 2) return false;
     if (lens === "NON_CHASE" && (disposition === "CAPTURED_BUT_EXTENDED" || row?.extension_flag)) return false;
@@ -969,13 +998,14 @@ function renderPrimary4(payload) {
       continue;
     }
 
-    if (!quickLensMatches(row)) card.classList.add("lens-dim");
-    const disposition = statusLabel(row.current_disposition);
+    if (!quickLensMatches(row, payload)) card.classList.add("lens-dim");
+    const presentation = operatorReconciliationDisposition(row, payload);
+    const disposition = presentation.label;
     const op = operationalExplanation(row);
     card.innerHTML = `
       <div class="primary-card-top">
         <span class="primary-slot">#${slot}</span>
-        <span class="primary-disposition ${String(row.current_disposition || "").toLowerCase()}">${safeText(disposition)}</span>
+        <span class="primary-disposition ${presentation.className}">${safeText(disposition)}</span>
       </div>
       <div class="primary-symbol">${safeText(row.symbol)}</div>
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
@@ -986,7 +1016,7 @@ function renderPrimary4(payload) {
       </dl>
       <div class="operational-codes">${safeText(op.blockerCode)} · ${safeText(op.nextCondition)}</div>
       <div class="primary-card-footer">
-        <span class="muted">${safeText(row.plan_status || "Presentation priority")} · BS authority unchanged</span>
+        <span class="muted">${safeText(presentation.verified ? (row.plan_status || "Presentation priority") : "Reconciliation proximity only · no entry authority")} · BS authority unchanged</span>
         <div class="primary-card-actions">
           <button class="btn mini primary-arm-alert" type="button">${blockerAlertSpec(row) ? "ARM ALERT" : "ALERT N/A"}</button>
           <button class="btn mini primary-open-candidate" type="button">OPEN</button>
@@ -1040,7 +1070,7 @@ function renderReconciliationGroups(payload) {
   if (!target) return;
   const rows = reconciliationRows(payload)
     .filter(row => row?.included_in_primary_4 !== true)
-    .filter(quickLensMatches)
+    .filter(row => quickLensMatches(row, payload))
     .sort((a, b) => {
       const order = {"REENTRY": 0, "WATCH": 1, "CAPTURED": 2, "NOT NOW": 3};
       const delta = order[reconciliationGroup(a)] - order[reconciliationGroup(b)];
@@ -1054,10 +1084,11 @@ function renderReconciliationGroups(payload) {
     item.type = "button";
     item.className = "reconciliation-mini-row";
     const op = operationalExplanation(row);
+    const presentation = operatorReconciliationDisposition(row, payload);
     item.innerHTML = `
       <span class="reconciliation-group">${safeText(reconciliationGroup(row))}</span>
       <strong>${safeText(row.symbol)}</strong>
-      <span>${safeText(statusLabel(row.current_disposition))}</span>
+      <span>${safeText(presentation.label)}</span>
       <small><b>WHY</b> ${safeText(op.why)}</small>
       <small><b>BLOCKER</b> ${safeText(op.blocker)}</small>
       <small><b>NEXT</b> ${safeText(op.next)}</small>`;
@@ -1152,17 +1183,41 @@ function bsDevLabel(c) {
 }
 
 async function copyText(text) {
+  const value = String(text || "");
+  if (!value) return false;
   try {
-    await navigator.clipboard.writeText(text);
+    if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
+    await navigator.clipboard.writeText(value);
+    showToast("Copied");
+    return true;
   } catch (_) {
+    // document.execCommand() may be denied and returns false without throwing.
+    // Never claim copy success unless the fallback explicitly succeeded.
+    let copied = false;
     const el = document.createElement("textarea");
-    el.value = text;
+    el.value = value;
+    el.readOnly = true;
+    el.style.position = "fixed";
+    el.style.opacity = "0";
     document.body.appendChild(el);
-    el.select();
-    document.execCommand("copy");
-    el.remove();
+    try {
+      el.select();
+      copied = document.execCommand("copy") === true;
+    } catch (_) {
+      copied = false;
+    } finally {
+      el.remove();
+    }
+    if (copied) {
+      showToast("Copied");
+      return true;
+    }
+    showToast("Clipboard unavailable · salin manual", 3500);
+    if (typeof window.prompt === "function") {
+      window.prompt("Pilih teks dan salin manual", value);
+    }
+    return false;
   }
-  showToast("Copied");
 }
 
 function showToast(msg, duration=1400) {
@@ -2063,21 +2118,64 @@ function decisionRoomRank(c) {
   return 2;
 }
 
-function decisionActionForCandidate(c, mode) {
+// Exact current opportunity+generation is necessary before a "NEAR ENTRY"
+// operator label. Legacy horizon/flow and symbol-only Sonar cannot grant it.
+function decisionCurrentGenerationForCandidate(c, payload, nowMs=Date.now()) {
+  const symbol = String(c?.symbol || "").toUpperCase();
+  const opportunityId = String(c?.opportunity_id || "");
+  if (!symbol || !opportunityId) return null;
+  const fresh = timestamp => {
+    const at = Date.parse(String(timestamp || ""));
+    return Number.isFinite(at) && at <= nowMs + 60000 && nowMs - at <= 300000;
+  };
+  if (!fresh(payload?.ui?.source_evaluated_at)) return null;
+  const candidates = Array.isArray(payload?.candidate_reconciliation?.rows)
+    ? payload.candidate_reconciliation.rows : [];
+  const matches = candidates.filter(row =>
+    row?.symbol === symbol
+    && row?.opportunity_id === opportunityId
+    && typeof row?.generation_id === "string" && row.generation_id.length > 0
+    && (!c?.generation_id || row.generation_id === c.generation_id)
+    // Reconciliation generation can also originate from external early
+    // evidence or recent historical signals. Require P2's independent
+    // exact-generation canonical BS lane authority, not mere membership.
+    && row?.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION"
+    && ["FAST","MEDIUM","SWING"].includes(row?.canonical_lane)
+    && row?.identity_quality === "EXACT_OPPORTUNITY"
+    && Array.isArray(row?.source_membership)
+    && row.source_membership.includes("CURRENT_CANONICAL_PLAN")
+    && row.current_disposition !== "STALE_OR_SUPERSEDED"
+    && row.current_disposition !== "HISTORY_ONLY"
+    && fresh(row.evaluated_at)
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function decisionActionForCandidate(c, mode, currentGeneration=null) {
   const blocker = rootBlocker(c);
   const code = String(blocker?.code || "").toUpperCase();
   const gate = String(blocker?.status || "").toUpperCase();
-  if (code.includes("INVALID") || gate.includes("INVALID")) return {status:"INVALID",filter:"OTHER",className:"invalid"};
+  if (code.includes("INVALID") || gate.includes("INVALID")) return {status:"INVALID",filter:"SKIP",className:"invalid"};
 
   const antiChase = candidateRotationStrength(c).antiChase;
-  if (antiChase) return {status:"EXTENDED",filter:"OTHER",className:"extended"};
+  if (antiChase) return {status:"EXTENDED",filter:"SKIP",className:"extended"};
 
   const expected = decisionExpectedStart(c, mode);
   const immediate = decisionImmediateFlow(c);
-  if (["WAIT_RETEST","WAIT_REQUALIFICATION"].includes(gate) && decisionStartRank(expected) <= 5 && immediate.rank <= 1) {
+  const ownerBlocker = currentGeneration?.operational_explanation?.blocker || {};
+  const acceptedNear = currentGeneration?.current_disposition === "NEAR_ENTRY"
+    && currentGeneration?.canonical_ready !== true
+    && currentGeneration?.current_plan_available !== true
+    && ["WAIT_RETEST","WAIT_REQUALIFICATION"].includes(gate)
+    && ["WAIT_RETEST","WAIT_REQUALIFICATION"].includes(String(ownerBlocker?.code || "").toUpperCase())
+    && ownerBlocker?.specific === true
+    && String(blocker?.blocker_class || "").toUpperCase() !== "RESEARCH";
+  if (acceptedNear && decisionStartRank(expected) <= 5 && immediate.rank <= 1) {
     return {status:"NEAR ENTRY",filter:"NEAR",className:"near-entry"};
   }
 
+  // Strong flow without exact current generation can still warrant attention,
+  // but can never be promoted to NEAR/READY.
   const rsPositive = horizonNum(c?.rs_24h_vs_btc_pct) > 0;
   const structureSupport = decisionStructureRank(c) <= 1;
   if ((immediate.rank <= 1 && (rsPositive || structureSupport)) || decisionSonarSupport(c)) {
@@ -2086,10 +2184,89 @@ function decisionActionForCandidate(c, mode) {
   return {status:"WAIT",filter:"WAIT",className:"wait"};
 }
 
-function decisionActionForReady(plan) {
-  return planHasValidGeometry(plan) && String(plan?.position_state || "").toUpperCase() === "READY"
-    ? {status:"ENTRY NOW",filter:"ENTRY",className:"entry-now"}
-    : {status:"WAIT",filter:"WAIT",className:"wait"};
+// P3 read-only execution guard: READY is an immutable BS/PAPER state, but
+// actionability additionally requires exact current identity + executable quote.
+// Missing provenance must suppress ENTRY NOW rather than guessing.
+function decisionActionForReady(plan, payload, nowMs=Date.now()) {
+  const wait = (reason, next) => ({status:"WAIT",filter:"WAIT",className:"wait",reason,next});
+  const skip = (reason, next) => ({status:"SKIP",filter:"SKIP",className:"invalid",reason,next});
+  if (String(plan?.position_state || "").toUpperCase() !== "READY" || !planHasValidGeometry(plan))
+    return wait("READY PLAN / GEOMETRY UNVERIFIED", "verify current canonical plan");
+  if (!plan?.symbol || !plan?.opportunity_id || !plan?.generation_id || !plan?.signal_id || !plan?.plan_hash)
+    return wait("PLAN IDENTITY INCOMPLETE", "verify exact generation / plan hash");
+  // Two independent current read-model collections must be present. A
+  // missing/malformed OPEN feed is UNKNOWN, not proof that no position exists.
+  if (!Array.isArray(payload?.open_positions) || !Array.isArray(payload?.ready_pending_positions))
+    return wait("CURRENT POSITION SOURCE UNVERIFIED", "verify OPEN and READY read-model collections");
+  if (payload.open_positions.some(p => p?.symbol === plan.symbol))
+    return wait("ALREADY OPEN", "review existing PAPER position");
+  const peers = payload.ready_pending_positions.filter(p =>
+    p?.symbol === plan.symbol && String(p?.position_state || "").toUpperCase() === "READY");
+  if (peers.length !== 1 || !["opportunity_id","generation_id","signal_id","plan_hash"].every(
+    key => String(peers[0][key] || "") === String(plan[key] || "")))
+    return wait("AMBIGUOUS PAPER READY PLAN", "verify unique exact current READY owner");
+  if (plan.invalid_at || Number(plan.highest_tp_hit || 0) > 0)
+    return skip("PLAN NO LONGER ENTRYABLE", "review terminal / consumed TP");
+
+  // Require the current reconciliation owner to independently agree on the
+  // same symbol, generation, signal ID and immutable plan hash.
+  const reconciled = Array.isArray(payload?.candidate_reconciliation?.rows)
+    ? payload.candidate_reconciliation.rows : [];
+  const owners = reconciled.filter(r => r?.symbol === plan.symbol && r?.canonical_ready === true);
+  const owner = owners.length === 1 ? owners[0] : null;
+  if (!owner || owner.opportunity_id !== plan.opportunity_id || owner.generation_id !== plan.generation_id
+      || owner.signal_id !== plan.signal_id || owner.plan_hash !== plan.plan_hash
+      || owner.current_plan_available !== true
+      || owner.plan_status !== "CANONICAL_READY"
+      || owner.current_ready_identity_source !== "EXACT_ACTIVE_BS_AND_PAPER_READY"
+      || owner.canonical_lane_source !== "CURRENT_BS_EXACT_GENERATION"
+      || !["FAST","MEDIUM","SWING"].includes(owner.canonical_lane)
+      || owner.identity_quality !== "EXACT_OPPORTUNITY"
+      || !Array.isArray(owner.source_membership)
+      || !owner.source_membership.includes("CURRENT_CANONICAL_PLAN"))
+    return wait("CURRENT BS PLAN NOT VERIFIED", "wait exact active BS/PAPER plan provenance");
+
+  const fresh = (timestamp, maxAgeMs) => {
+    const at = Date.parse(String(timestamp || ""));
+    return Number.isFinite(at) && at <= nowMs + 60000 && nowMs - at <= maxAgeMs;
+  };
+  if (!fresh(payload?.ui?.source_evaluated_at, 300000) || !fresh(owner.evaluated_at, 300000))
+    return wait("CURRENT BS SOURCE STALE", "refresh current BS evidence");
+
+  // Observational mover price is not sufficient without a timestamp and
+  // exact symbol; never use PAPER fill/PnL or future high as a live quote.
+  const movers = payload?.market_movers || {};
+  const quotes = [
+    ...(Array.isArray(movers.gainers) ? movers.gainers : []),
+    ...(Array.isArray(movers.losers) ? movers.losers : [])
+  ].filter(r => r?.symbol === plan.symbol && Number.isFinite(Number(r.price)) && Number(r.price) > 0)
+    .map(r => Number(r.price));
+  if (!fresh(movers.captured_at_utc, 120000) || !quotes.length
+      || !quotes.every(price => price === quotes[0]))
+    return wait("CURRENT QUOTE NOT VERIFIED", "verify fresh market price");
+
+  const price = quotes[0];
+  const entry = Number(plan.entry_reference);
+  const invalid = Number(plan.invalid_below);
+  const tp1 = Number(plan.targets?.[0]?.price);
+  if (!(entry > invalid && tp1 > entry))
+    return wait("ENTRY / TP1 STRUCTURE INVALID", "verify canonical entry / invalidation / target");
+  if (price <= invalid || price >= tp1)
+    return skip("ENTRY INVALIDATED OR TP1 CONSUMED", "wait new canonical opportunity");
+  // A reference is not an executable zone. Accept only an explicit zone
+  // from the immutable plan; never synthesize a band around entry_reference.
+  const zoneLow = Number(plan.entry_zone_low);
+  const zoneHigh = Number(plan.entry_zone_high);
+  if (!Number.isFinite(zoneLow) || !Number.isFinite(zoneHigh)
+      || !(zoneLow > invalid && zoneHigh >= zoneLow && zoneHigh < tp1))
+    return wait("ENTRY ZONE NOT VERIFIED", "verify frozen canonical entry zone");
+  if (price < zoneLow || price > zoneHigh)
+    return wait("PRICE OUTSIDE ENTRY ZONE", "wait price inside frozen entry zone");
+  // The current mover stream exposes observational last price, not a
+  // validated Spot best ask/available quantity. Even perfect plan parity
+  // cannot authorize ENTRY NOW from this feed alone (P3 executable-quote gap).
+  return wait("EXECUTABLE BUY QUOTE NOT VERIFIED",
+    "verify a fresh Binance Spot best ask and available quantity before entry");
 }
 
 function decisionActionForOpen(plan) {
@@ -2116,9 +2293,11 @@ function decisionWhy(row) {
   if (row.kind === "CANONICAL_WAIT") {
     return safeText(row.reconciliation?.operational_explanation?.why?.text || "Canonical BS belum READY");
   }
-  if (row.kind === "READY") return "PLAN✓ · " + canonicalLane(row.plan);
+  if (row.kind === "READY") return row.action?.reason || "CURRENT PLAN UNVERIFIED";
   if (row.kind === "OPEN_CONTEXT") return "OPEN · " + (row.action?.health?.state || positionRotationHealth(row.plan).state);
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceWhy(row.earlyEvidence);
+  if (row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.why?.text)
+    return safeText(row.reconciliation.operational_explanation.why.text);
   const flow = decisionImmediateFlow(row.candidate).label;
   const rs = horizonNum(row.candidate?.rs_24h_vs_btc_pct);
   const rsLabel = rs > 0 ? "RS↑" : rs < 0 ? "RS↓" : "RS—";
@@ -2133,7 +2312,7 @@ function decisionNext(row) {
   if (row.kind === "CANONICAL_WAIT") {
     return safeText(row.reconciliation?.operational_explanation?.next?.text || "Tunggu evaluasi BS berikutnya");
   }
-  if (row.kind === "READY") return "manual entry decision";
+  if (row.kind === "READY") return row.action?.next || "verify current plan";
   if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceNext(row.earlyEvidence);
   if (row.kind === "OPEN_CONTEXT") {
     const health = row.action?.health || positionRotationHealth(row.plan);
@@ -2143,6 +2322,8 @@ function decisionNext(row) {
   }
   if (row.action?.status === "EXTENDED") return "avoid chase";
   if (row.action?.status === "INVALID") return "wait valid setup";
+  if (row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.next?.text)
+    return safeText(row.reconciliation.operational_explanation.next.text);
   if (row.rotationAnchor) return "compare vs " + row.rotationAnchor.plan.symbol + " · " + row.rotationAnchor.health.state;
   const code = String(rootBlocker(row.candidate)?.code || "").toUpperCase();
   if (code.includes("FRESH_5M_REQUALIFICATION")) return "fresh 5M reclaim";
@@ -2315,22 +2496,26 @@ function decisionBoardView(payload) {
   const rotationAnchor = mode === "ROTATION" ? decisionRotationAnchor(payload) : null;
   rows = rows.map(row => {
     const renderMode = mode === "ALL" ? row.primaryMode : mode === "ROTATION" ? (row.kind === "OPEN_CONTEXT" ? "ROTATION" : row.primaryMode) : mode;
+    const currentGeneration = row.kind === "CANDIDATE"
+      ? decisionCurrentGenerationForCandidate(row.candidate, payload) : null;
     const action = row.kind === "CANONICAL_WAIT"
       ? {status:"WAIT",filter:"WAIT",className:"wait"}
       : row.kind === "READY"
-      ? decisionActionForReady(row.plan)
+      ? decisionActionForReady(row.plan, payload)
       : row.kind === "OPEN_CONTEXT"
         ? decisionActionForOpen(row.plan)
         : row.kind === "EARLY_EVIDENCE"
           ? decisionActionForEarlyEvidence(row.earlyEvidence)
-          : decisionActionForCandidate(row.candidate,renderMode);
+          : decisionActionForCandidate(row.candidate,renderMode,currentGeneration);
     const expectedStart = row.kind === "CANONICAL_WAIT" ? "WAIT BS"
       : row.kind === "READY" || row.kind === "OPEN_CONTEXT"
       ? "ACTIVE NOW"
       : row.kind === "EARLY_EVIDENCE"
         ? "WAIT BS"
         : decisionExpectedStart(row.candidate,renderMode);
-    return {...row,renderMode,action,expectedStart,rotationAnchor: row.kind === "OPEN_CONTEXT" ? null : rotationAnchor};
+    return {...row,renderMode,action,expectedStart,
+      reconciliation: currentGeneration || row.reconciliation || null,
+      rotationAnchor: row.kind === "OPEN_CONTEXT" ? null : rotationAnchor};
   });
 
   if (actionFilter !== "ALL") rows = rows.filter(row => row.action.filter === actionFilter);
@@ -2353,6 +2538,7 @@ function renderDecisionBoard(payload) {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
     const potential = row.kind === "CANONICAL_WAIT" ? "BELUM ADA READY PLAN"
+      : row.kind === "READY" && row.action?.filter !== "ENTRY" ? "VERIFY CURRENT PLAN"
       : row.kind === "READY"
       ? decisionPlanPotential(row.plan)
       : row.kind === "OPEN_CONTEXT"
@@ -2393,7 +2579,13 @@ function renderDecisionBoard(payload) {
   });
 
   if (!rows.length) tbody.innerHTML = '<tr><td colspan="6" class="loading">' +
-    (state.decisionLane !== "ALL" ? "Belum ada kandidat dengan Lane canonical yang valid untuk filter ini." : "Tidak ada row untuk filter current evidence.") +
+    (state.decisionLane !== "ALL"
+      ? "Belum ada kandidat dengan Lane canonical yang valid untuk filter ini."
+      : state.decisionAction === "NEAR"
+        ? "Belum ada NEAR dengan generation, freshness, dan trigger BS yang terverifikasi. Pantau WATCH/WAIT."
+        : state.decisionAction === "ENTRY"
+          ? "Belum ada ENTRY NOW: current immutable plan dan executable quote belum terverifikasi."
+          : "Tidak ada row untuk filter current evidence.") +
     '</td></tr>';
   const status = $("decisionBoardStatus");
   if (status) {
@@ -2853,10 +3045,11 @@ function detailActionability(c, plan) {
   }
 
   if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    const verdict = decisionActionForReady(plan, state.payload || {});
     return {
-      entryNow: "YES · CURRENT PLAN",
+      entryNow: verdict.filter === "ENTRY" ? "YES · CURRENT PLAN" : "NO · VERIFY CURRENT PRICE / PLAN",
       status: statusLabel(plan.ui_status || plan.lifecycle_state || "READY"),
-      reason: "Current canonical READY plan memiliki geometry valid; keputusan entry tetap manual."
+      reason: verdict.reason || "Current plan actionability not verified."
     };
   }
 
@@ -2889,6 +3082,10 @@ function detailNextConditions(c, plan) {
   }
 
   if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    const verdict = decisionActionForReady(plan, state.payload || {});
+    if (verdict.filter !== "ENTRY") return [
+      verdict.next || "Verify current canonical plan", "No actionable entry until fresh quote and exact plan parity"
+    ];
     return [
       `Current canonical entry reference ${fmtPrice(plan.entry_reference)}`,
       `Invalidation ${fmtPrice(plan.invalid_below)}`,
@@ -2926,12 +3123,23 @@ function detailAntiChaseText(c) {
   return candidateRotationStrength(c).antiChase ? "FAIL · EXTENDED / ROOM" : "PASS";
 }
 
+// Do not copy/render a READY plan as an entry instruction while its current
+// owner, executable price, or entry zone remains unverified. OPEN position
+// management retains historic plan geometry for risk supervision.
+function detailPlanEvidenceSafe(plan, payload=state.payload || {}) {
+  if (!currentRealPlan(plan)) return false;
+  const position = String(plan.position_state || "").toUpperCase();
+  if (position === "OPEN") return true;
+  if (position !== "READY") return false;
+  return decisionActionForReady(plan, payload).filter === "ENTRY";
+}
+
 function detailExpectedMoveText(c, plan) {
   if (c) {
     const potential = horizonPotential(c)?.label;
     return potential && potential !== "—" ? potential : null;
   }
-  if (currentRealPlan(plan) && planHasValidGeometry(plan)) {
+  if (detailPlanEvidenceSafe(plan) && planHasValidGeometry(plan)) {
     const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
     const returns = targets.map(target => Number(target?.return_pct)).filter(Number.isFinite);
     if (returns.length) return `CURRENT PLAN · TP1 ${fmtPct(returns[0])} · MAX ${fmtPct(returns[returns.length - 1])}`;
@@ -2940,7 +3148,7 @@ function detailExpectedMoveText(c, plan) {
 }
 
 function detailSignalPlanHtml(plan) {
-  if (!currentRealPlan(plan)) return "";
+  if (!detailPlanEvidenceSafe(plan)) return "";
   const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)) && Number(t.price) > 0);
   const t1 = targets[0];
   const t2 = targets[1];
@@ -2971,7 +3179,7 @@ function detailSignalPlanHtml(plan) {
 }
 
 function detailRiskHtml(c, plan) {
-  if (!currentRealPlan(plan) || !planHasValidGeometry(plan)) return "";
+  if (!detailPlanEvidenceSafe(plan) || !planHasValidGeometry(plan)) return "";
   const entry = Number(plan.entry_reference);
   const invalid = Number(plan.invalid_below);
   const risk = Math.abs(entry - invalid) / entry * 100;
@@ -3394,7 +3602,7 @@ function candidateHumanReadableDetailText(selection) {
 
   copyDetailSection(lines, "04 NEXT CONDITION", next.filter(Boolean).map(item => "• " + item));
 
-  if (currentRealPlan(plan)) {
+  if (detailPlanEvidenceSafe(plan)) {
     const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
     const planRows = [];
     copyDetailField(planRows, "Status", statusLabel(plan.ui_status || plan.lifecycle_state || plan.position_state));
@@ -3421,7 +3629,7 @@ function candidateHumanReadableDetailText(selection) {
     copyDetailSection(lines, "05 SIGNAL / TRADE PLAN", planRows);
   }
 
-  if (currentRealPlan(plan) && planHasValidGeometry(plan)) {
+  if (detailPlanEvidenceSafe(plan) && planHasValidGeometry(plan)) {
     const entry = Number(plan.entry_reference);
     const invalid = Number(plan.invalid_below);
     const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
@@ -4545,17 +4753,28 @@ function renderFocusedPositionDetail(payload) {
   ]);
 }
 
+let focusedDetailRequestVersion = 0;
+
 function closeFocusedPositionDetailDialog() {
+  // Invalidate any asynchronous detail fetch when the operator closes,
+  // changes, or reopens a position. No server-side mutation occurs.
+  focusedDetailRequestVersion += 1;
   state.focusedDetailPayload = null;
   state.focusedDetailTarget = null;
+  const copy = $("focusedPositionDetailCopyBtn");
+  if (copy) copy.disabled = true;
   $("focusedPositionDetailDialog")?.close();
 }
 
 async function openFocusedPositionDetailDialog(row) {
   const id = String(row?.focused_position_id || "").trim();
-  if (!id) return;
+  const symbol = String(row?.symbol || "").trim().toUpperCase();
+  if (!id || !symbol) return;
+  const requestVersion = ++focusedDetailRequestVersion;
   state.focusedDetailTarget = row;
   state.focusedDetailPayload = null;
+  const copy = $("focusedPositionDetailCopyBtn");
+  if (copy) copy.disabled = true;
   const manualLink = $("focusedPositionDetailLinkBtn");
   if (manualLink) {
     const canLink = row.position_type === "ACTIVE_MANUAL_POSITION"
@@ -4572,13 +4791,21 @@ async function openFocusedPositionDetailDialog(row) {
   $("focusedPositionDetailTitle").textContent = String(row?.symbol || "Focused Position");
   $("focusedPositionDetailSummary").textContent = "Memuat deep intelligence…";
   $("focusedPositionDetailTrace").replaceChildren();
-  dialog?.showModal();
+  if (dialog && !dialog.open) dialog.showModal();
+  const isCurrentRequest = () => (
+    requestVersion === focusedDetailRequestVersion
+    && dialog?.open === true
+    && String(state.focusedDetailTarget?.focused_position_id || "") === id
+  );
   try {
     const response = await fetch("/api/v2/focused-positions/" + encodeURIComponent(id), { cache: "no-store" });
     const payload = await response.json();
+    if (!isCurrentRequest()) return;
     if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
     if (
-      payload?.shadow_only !== true
+      String(payload?.focused_position_id || "") !== id
+      || String(payload?.symbol || "").toUpperCase() !== symbol
+      || payload?.shadow_only !== true
       || payload?.automatic_promotion !== false
       || payload?.deep_evidence_loaded !== true
       || payload?.decision_authority !== "NONE_CANONICAL"
@@ -4591,8 +4818,13 @@ async function openFocusedPositionDetailDialog(row) {
     ) {
       throw new Error("DETAIL_AUTHORITY_INVARIANT_FAILED");
     }
+    if (!isCurrentRequest()) return;
     renderFocusedPositionDetail(payload);
+    if (copy) copy.disabled = false;
   } catch (err) {
+    if (!isCurrentRequest()) return;
+    state.focusedDetailPayload = null;
+    if (copy) copy.disabled = true;
     if (error) {
       error.hidden = false;
       error.textContent = "Focused detail unavailable · " + String(err?.message || err);
@@ -4617,6 +4849,22 @@ function focusedLocalDateTimeValue(value) {
     ":",
     pad(date.getMinutes()),
   ].join("");
+}
+
+// UI acknowledgment is not an exchange fill: enforce the actual Web
+// Focused Position intake/edit/stop read-model contract before showing success.
+function focusedPositionMutationReceiptValid(result, model, status, requireHistory=false) {
+  if (!result || result.model !== model || result.status !== status
+      || result.decision_authority !== "NONE_CANONICAL"
+      || result.execution_effect !== "NONE"
+      || result.canonical_ready_mutation !== false
+      || result.paper_mutation !== false
+      || result.be_mutation !== false
+      || result.live_order_change !== false) return false;
+  if (requireHistory && (result.history_preserved !== true
+      || result.exchange_position_changed !== false
+      || result.canonical_telegram_signal_mutation !== false)) return false;
+  return true;
 }
 
 function focusedEditFormSnapshot() {
@@ -4735,12 +4983,9 @@ async function submitFocusedPositionEdit(event) {
     );
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
-    if (
-      result?.status !== "UPDATED"
-      || result?.history_preserved !== true
-      || result?.exchange_position_changed !== false
-      || result?.execution_effect !== "NONE"
-    ) {
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_EDIT_V1", "UPDATED", true)
+        || String(result?.row?.focused_position_id || "") !== String(target.focused_position_id)
+        || String(result?.row?.symbol || "").toUpperCase() !== String(target.symbol).toUpperCase()) {
       throw new Error("EDIT_POSITION_AUTHORITY_INVARIANT");
     }
 
@@ -4814,12 +5059,9 @@ async function submitFocusedPositionStop(event) {
     );
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
-    if (
-      result?.status !== "STOPPED"
-      || result?.history_preserved !== true
-      || result?.exchange_position_changed !== false
-      || result?.execution_effect !== "NONE"
-    ) {
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_STOP_V1", "STOPPED", true)
+        || String(result?.row?.focused_position_id || "") !== String(target.focused_position_id)
+        || String(result?.row?.symbol || "").toUpperCase() !== String(target.symbol).toUpperCase()) {
       throw new Error("STOP_MONITORING_AUTHORITY_INVARIANT");
     }
 
@@ -4957,6 +5199,11 @@ async function submitFocusedPosition(event) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
+    if (!focusedPositionMutationReceiptValid(result, "SPOT_V4_FOCUSED_POSITION_INTAKE_V1", "ADDED")
+        || !String(result?.row?.focused_position_id || "").trim()
+        || String(result?.row?.symbol || "").toUpperCase() !== payload.symbol
+        || result?.row?.position_type !== payload.position_type)
+      throw new Error("ADD_POSITION_AUTHORITY_INVARIANT");
 
     closeFocusedPositionAddDialog();
     await loadFocusedPositions();
@@ -5608,19 +5855,34 @@ function renderSelectedDetail() {
 }
 
 function candidateWorkspaceUrl(selection) {
-  const symbol = String(selection?.symbol || "").toUpperCase();
-  if (!symbol) return null;
-  const params = new URLSearchParams({ symbol });
-  if (selection?.source) params.set("source", String(selection.source));
-  const opportunityId = selection?.opportunity_id || selection?.opportunityId || selection?.identity?.opportunity_id;
-  if (opportunityId) params.set("opportunity_id", String(opportunityId));
+  const symbol = String(selection?.symbol || "").trim().toUpperCase();
+  if (!symbol || !/^[\p{L}\p{N}]+USDT$/u.test(symbol) || symbol.length > 36) return null;
+  const source = String(selection?.source || "SEARCH");
+  const params = new URLSearchParams({ symbol, source });
+  const identity = selection?.selectionIdentity || selection?.identity || {};
+  const values = {
+    opportunity_id: selection?.opportunity_id || selection?.opportunityId || identity.opportunity_id || identity.opportunityId,
+    generation_id: selection?.generation_id || selection?.generationId || identity.generation_id || identity.generationId,
+    signal_id: selection?.signal_id || selection?.signalId || identity.signal_id || identity.signalId,
+    plan_hash: selection?.plan_hash || selection?.planHash || identity.plan_hash || identity.planHash,
+  };
+  const tupleComplete = Object.values(values).every(value => String(value || "").trim());
+  // Market Movers, Sonar and Rotation are discovery, NOT immutable-plan
+  // authority. Never forward a partial historical tuple as a canonical join.
+  const exactPlanSource = source === "READY_PENDING" || source === "OPEN_PAPER_POSITION";
+  const decisionSource = source.startsWith("DECISION_");
+  if (exactPlanSource) params.set("require_exact_identity", "1");
+  if (tupleComplete && (exactPlanSource || decisionSource)) {
+    for (const [key, value] of Object.entries(values)) params.set(key, String(value).trim());
+  }
+  // Missing READY/PAPER identity stays explicitly strict: the Workspace must
+  // reject it, not silently reinterpret it as observational symbol browsing.
   return "/candidate?" + params.toString();
 }
 
 function openCandidateWorkspace(row, source) {
   const symbol = String(row?.symbol || row?.identity?.symbol || "").toUpperCase();
-  const opportunityId = row?.opportunity_id || row?.identity?.opportunity_id || "";
-  const href = candidateWorkspaceUrl({ symbol, source, opportunity_id: opportunityId });
+  const href = candidateWorkspaceUrl({ ...(row || {}), symbol, source });
   if (!href) return;
   window.location.assign(href);
 }
@@ -5669,7 +5931,13 @@ $("focusedPositionDetailWorkspaceBtn")?.addEventListener("click", () => {
   if (href) window.location.assign(href);
 });
 $("focusedPositionDetailCopyBtn")?.addEventListener("click", () => {
-  if (state.focusedDetailPayload) void copyText(focusedDetailAnalysisText(state.focusedDetailPayload));
+  const payload = state.focusedDetailPayload;
+  const selected = state.focusedDetailTarget;
+  if (!$("focusedPositionDetailDialog")?.open
+      || !payload || !selected
+      || String(payload.focused_position_id || "") !== String(selected.focused_position_id || "")
+      || String(payload.symbol || "").toUpperCase() !== String(selected.symbol || "").toUpperCase()) return;
+  void copyText(focusedDetailAnalysisText(payload));
 });
 $("focusedPositionDetailLinkBtn")?.addEventListener("click", () => {
   const row = state.focusedDetailTarget;

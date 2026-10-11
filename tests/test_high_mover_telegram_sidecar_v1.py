@@ -144,7 +144,9 @@ class HighMoverTelegramSidecarTests(unittest.TestCase):
             "TELEGRAM_THREAD_SYSTEM": "287",
         }
         with patch.dict(os.environ, env, clear=False):
-            self.assertEqual(route_for_family("HM_EARLY_WATCH")[2], 282)
+            # Phase9E0 never routes the retired HM early-watch topic, even
+            # with a formerly configured thread ID.
+            self.assertEqual(route_for_family("HM_EARLY_WATCH"), ("", "", None))
             self.assertEqual(route_for_family("HM_SMC_CONFIRMED")[2], 283)
             self.assertEqual(route_for_family("SYSTEM")[2], 287)
             # HM_OUTCOME is no longer a Telegram family; unknown families route to SYSTEM.

@@ -56,7 +56,9 @@ def test_k3_consumes_existing_live_root_only_and_does_not_add_market_fetcher():
 
 def test_k3_quick_lens_is_presentation_only_and_does_not_hide_primary_slots():
     js = JS.read_text(encoding="utf-8")
-    assert "function quickLensMatches(row)" in js
+    assert "function quickLensMatches(row, payload)" in js
+    assert 'verifiedNearForPresentation(row, payload)' in js
+    assert 'if (lens === "NEAR_ENTRY" && !verifiedNearForPresentation(row, payload)) return false;' in js
     assert "Primary-4 dimmed, not removed." in js
     assert 'card.classList.add("lens-dim")' in js
     assert "renderLiveFunnel(state.payload || {})" in js
@@ -65,7 +67,13 @@ def test_k3_quick_lens_is_presentation_only_and_does_not_hide_primary_slots():
 
 def test_k3_preserves_exact_opportunity_handoff_to_candidate_workspace():
     js = JS.read_text(encoding="utf-8")
-    assert 'params.set("opportunity_id", String(opportunityId))' in js
+    # P3 passes the exact tuple only when complete; discovery rows must
+    # never produce synthetic READY identity from a partial opportunity ID.
+    assert 'const params = new URLSearchParams({ symbol, source });' in js
+    assert 'opportunity_id: selection?.opportunity_id || selection?.opportunityId || identity.opportunity_id || identity.opportunityId' in js
+    assert 'const tupleComplete = Object.values(values).every(value => String(value || "").trim());' in js
+    assert 'if (tupleComplete && (exactPlanSource || decisionSource)) {' in js
+    assert 'if (exactPlanSource) params.set("require_exact_identity", "1");' in js
     assert 'openCandidateWorkspace(row, "PRIMARY4")' in js
     assert 'openCandidateWorkspace(row, "RECONCILIATION_"' in js
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a41">
+  <link rel="stylesheet" href="/static/app.css?v=spot-live-ui-p3-s14-20261010">
   <link rel="stylesheet" href="/static/candidate-workspace.css?v=lwc1a2">
 </head>
 <body>
@@ -341,12 +341,16 @@
       <section class="workspace-modal-card workspace-modal-card-detail">
         <header class="workspace-modal-head">
           <div>
-            <div class="eyebrow">CANONICAL READ-ONLY DETAIL</div>
+            <div class="eyebrow">CANDIDATE EVIDENCE · READ-ONLY</div>
             <h2 id="candidateDetailSummary">Candidate Detail / BS Plan — pilih symbol</h2>
           </div>
-          <button class="icon-btn" type="button" data-modal-close="candidateDetailModal" aria-label="Close candidate detail">
-            <img src="/static/icons/x-lg.svg" alt="">
-          </button>
+          <div class="workspace-modal-head-actions">
+            <span id="candidateDetailCopyStatus" class="performance-note" role="status" aria-live="polite">OBSERVATIONAL ONLY</span>
+            <button id="copyCandidateDetailBtn" class="btn secondary" type="button" disabled aria-label="Copy current Candidate Detail as plain text">Copy Detail</button>
+            <button class="icon-btn" type="button" data-modal-close="candidateDetailModal" aria-label="Close candidate detail">
+              <img src="/static/icons/x-lg.svg" alt="">
+            </button>
+          </div>
         </header>
         <div id="workspaceDetail" class="candidate-workspace-detail-body workspace-modal-body">
           <div class="detail-empty">Belum ada symbol valid dipilih.</div>
@@ -365,7 +369,8 @@
           <span class="performance-note">3 BACKEND CHARTS</span>
           <span class="overlay-chip">SnR</span>
           <span class="overlay-chip">HH / HL / LH / LL</span>
-          <span class="overlay-chip overlay-provenance">CANDLE PROJECTION · NO BS AUTHORITY</span>\n          <span class="overlay-chip">WHEEL ZOOM · DRAG PAN</span>
+          <span class="overlay-chip overlay-provenance">CANDLE PROJECTION · NO BS AUTHORITY</span>
+          <span class="overlay-chip">WHEEL ZOOM · DRAG PAN</span>
           <a class="chart-attribution" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™ · © 2025 TradingView, Inc.</a>
         </div>
       </div>
@@ -469,6 +474,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=alert3a5v2"></script>
+  <script src="/static/candidate-workspace.js?v=p3-copy-evidence-v4-20261009"></script>
 </body>
 </html>
