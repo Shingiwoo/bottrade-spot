@@ -15,6 +15,7 @@ from screener_v33.spot_v4.lane_entry_timing_v1 import (
     CANONICAL_CONSUMER_GATE,
     CANONICAL_DEPENDENCY,
     build_lane_entry_timing_registry,
+    build_swing_holdout_preregistrations,
 )
 
 
@@ -64,6 +65,44 @@ def _exclusive_state_lock(state_root: Path):
             fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
+def _append_only_preregistrations(path: Path, registrations: list[dict[str, Any]]) -> dict[str, int]:
+    """Append exact-ID frozen research cohort under the existing runner lock.
+
+    The first snapshot wins. A changed hash for the same identity is NOT
+    overwritten/re-registered; later bar/outcome changes cannot rewrite cohort.
+    """
+    existing: dict[str, str] = {}
+    if path.exists():
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            if not raw.strip():
+                continue
+            old = json.loads(raw)
+            key = str(old.get("registration_id") or "")
+            fingerprint = str(old.get("input_sha256") or "")
+            if not key or not fingerprint or (key in existing and existing[key] != fingerprint):
+                raise ValueError("SWING_HOLDOUT_LEDGER_INTEGRITY_ERROR")
+            existing[key] = fingerprint
+
+    pending = []
+    for record in registrations:
+        key = record["registration_id"]
+        if key in existing:
+            # Exact generation is registered only once, before its outcomes.
+            continue
+        if any(row["registration_id"] == key for row in pending):
+            raise ValueError("SWING_HOLDOUT_DUPLICATE_NEW_REGISTRATION")
+        pending.append(record)
+
+    if pending:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as out:
+            for row in pending:
+                out.write(json.dumps(row, sort_keys=True, allow_nan=False) + "\n")
+            out.flush()
+            os.fsync(out.fileno())
+    return {"new": len(pending), "already_registered": len(registrations) - len(pending)}
+
+
 def _run_once(args) -> int:
     started = time.monotonic()
     qualification = _read_json(args.qualification_state)
@@ -76,6 +115,19 @@ def _run_once(args) -> int:
         parent_thesis_state=parent,
         upstream_max_age_minutes=args.upstream_max_age_min,
     )
+    # Opt-in only. No new scheduled job/observer, no entry permission changes.
+    holdout = None
+    if getattr(args, "preregister_swing_cohort", False):
+        freeze = build_swing_holdout_preregistrations(
+            qualification_state=qualification,
+            qualification_evidence_state=evidence,
+            parent_thesis_state=parent,
+            upstream_max_age_minutes=args.upstream_max_age_min,
+        )
+        ledger = args.holdout_output or (
+            args.state_root / "swing_optional_15m_preregistrations_c1.jsonl"
+        )
+        holdout = _append_only_preregistrations(ledger, freeze["registrations"])
     _atomic_json(args.state_root / "latest.json", current)
 
     summary = {
@@ -101,6 +153,8 @@ def _run_once(args) -> int:
         "be_mutation": current["be_mutation"],
         "live_order_change": current["live_order_change"],
     }
+    if holdout is not None:
+        summary["swing_optional_15m_research_preregistration"] = holdout
     _atomic_json(args.state_root / "latest_summary.json", summary)
     print(json.dumps(summary, sort_keys=True))
     return 0
@@ -113,6 +167,8 @@ def main() -> int:
     parser.add_argument("--parent-state", type=Path, default=DEFAULT_PARENT_STATE)
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     parser.add_argument("--upstream-max-age-min", type=float, default=15.0)
+    parser.add_argument("--preregister-swing-cohort", action="store_true", default=False)
+    parser.add_argument("--holdout-output", type=Path, default=None)
     args = parser.parse_args()
     with _exclusive_state_lock(args.state_root):
         return _run_once(args)
