@@ -55,3 +55,15 @@ Future operator quarantine requires a *new reviewed root-only procedure* copied 
 - `S8_CUTOVER=NO_GO`, `PRODUCTION_QUARANTINE=BLOCKED_PENDING_FREEZE`, `SNAPSHOT_IS_ATOMIC=false`, `ROLLBACK_RESTORE_TESTED=false`.
 
 **Verdict: P0.2_METADATA_CLASSIFIER_DONE / SYNTHETIC_RECOVERY_QA_DONE / PRODUCTION_QUARANTINE_PENDING.**
+
+## Postmerge acceptance — 2026-10-11 08:53 UTC
+
+- PR [#1090](https://github.com/Shingiwoo/bottrade-spot/pull/1090) merged at application source SHA `b96f9c540d5c9aebbbb2d659bd7169a8aa3d63ca`; exact Git tree `b16c9fb97e1e6686dd52b65c9ceac69a58271e79`; 2752 tracked blobs.
+- Before merge, extended targeted suites **484/484 PASS** on exact source branch. After merge, 40/40 combined Sonar/P0.1/P0.2 tests PASS from exact merged Git checkout.
+- Exact merged source local governance with actual PR body **PASS**; documentation sync **PASS**; Git diff whitespace check **PASS**; ZERO_PAID_GITHUB_ACTIONS policy PASS. No hosted CI was invoked.
+- Exact merged observer script SHA256 `579bddd170d1273465dc5bb40f2727f879790c575b0b77192cc72b1af1c05f74`. Running it unprivileged against production **read-only** exited **4** (intentional blocker) at 08:53:24 UTC.
+- Final metadata receipt at `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p02_sonar_orphan_observation_postmerge_20261011.json`; SHA256 `9aabd7e89a2b5f55b07e2419263d6c3aef72120d97672cbc1641d0e25e1f52a0`.
+- Final observation: **201 temp files, 10,624,339,097 bytes**, **148 stale candidates, 7,025,971,719 bytes**, **53 newer/unsafe**. Two snapshots had matching metadata fingerprint. Writer freeze FALSE; open FD zero NOT ATTESTED; production quarantine FALSE; cutover FALSE.
+- **No production orphan file was moved, modified or deleted**. Existing legacy service/timers were not restarted or stopped. Existing installed trusted release `044de338988050e0f7628f5c7be5e564e1ae98b1` remains immutable and inert. The new source commit does NOT imply a new trusted installed release.
+
+FINAL_STATUS=S8_P02_CLASSIFIER_AND_FIXTURE_RESTORE_PASS__PRODUCTION_QUARANTINE_BLOCKED__ROLLBACK_NOT_ATTESTED__CUTOVER_NO_GO
