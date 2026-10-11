@@ -1,3 +1,9 @@
+## 2026-10-11 — Approved unified 8S/14P/3L lifecycle roadmap (documentation only)
+
+- Added docs/plans/SPOT_V4_EIGHT_STAGE_FOURTEEN_PATTERN_THREE_LANE_LIFECYCLE_ROADMAP_20261011.md and linked existing active research roadmap and canonical Primary System Objective, retaining historical notes.
+- Planned early WATCH after pump→pullback→base→reclaim→second leg, 8 SOP V2.1 movement stages, exactly 14 named pattern labels, and FAST/MEDIUM/SWING hypotheses.
+- Existing SMC/Opportunity/Generation/Lane/Parent Thesis/Strategy/READY/PAPER/BE owners unchanged. S8 safety and independent evidence required; no executable/runtime change and no paid GitHub Actions.
+
 ## 2026-10-11 — Chat C PR #1069 latest-main source integration (NO MERGE / NO DEPLOY)
 
 - Non-destructive working-tree Git merge of Chat C source branch into latest main 00b25220463ae09b26fc71f11011afc0de9f3563 resolved without conflict; 327/327 targeted pytest regressions PASS on combined source, with immutable FAST episode binding, PURE_BS parent continuity, Phase6/7/8 and no-lookahead controls.

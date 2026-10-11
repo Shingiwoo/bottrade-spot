@@ -332,6 +332,8 @@ This is why the planned Binance Read-Only Account Intelligence plane is
 separate but strategically important: it closes the measurement loop without
 giving account telemetry trading authority.
 
+Additional owner-approved implementation plan (documentation only): docs/plans/SPOT_V4_EIGHT_STAGE_FOURTEEN_PATTERN_THREE_LANE_LIFECYCLE_ROADMAP_20261011.md. Integrates 8-stage SOP V2.1 lifecycle, 14 observable chart patterns and 3 existing FAST/MEDIUM/SWING lane hypotheses. Canonical objective and runtime authorities remain unchanged.
+
 Implementation roadmap:
 
 `docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md`

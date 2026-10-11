@@ -4,6 +4,10 @@ Status: **ACTIVE PROGRAM ROADMAP**
 Date: **2026-10-02**
 Primary objective: `docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md`
 
+## 2026-10-11 — OWNER-APPROVED: eight-stage, fourteen-pattern, three-lane lifecycle (NO DEPLOY)
+
+Implementation plan: [Unified Movement Lifecycle](SPOT_V4_EIGHT_STAGE_FOURTEEN_PATTERN_THREE_LANE_LIFECYCLE_ROADMAP_20261011.md); Change ID SPOT_V4_UNIFIED_MOVEMENT_LIFECYCLE_8S_14P_3L_ROADMAP_20261011. Includes the SOP V2.1 eight stage classes, 14 pattern evidence labels (6 reversal, 6 continuation, 2 bilateral) and simultaneous FAST/MEDIUM/SWING hypotheses with **one** canonical trading owner. First-pump→pullback→base→second-leg WATCH must be useful before BUY. L0–L7 gates require independent S8 PAPER-only security, Git-only Chat C causal source tests, sourced Chat A UI, and forward/outcome evidence. No new strategy cell/service/scheduler, no paid Actions, 20min max/session, no runtime authority changes. Historical checkpoints below preserved.
+
 ## 1. Purpose
 
 This roadmap converts active BOTTRADE-SPOT observation/research into explicit decision work.

@@ -1,0 +1,88 @@
+# BOTTRADE-SPOT — Unified Movement Lifecycle: 8 Stages × 14 Patterns × FAST/MEDIUM/SWING
+
+Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
+Date: 2026-10-11
+Change ID: SPOT_V4_UNIFIED_MOVEMENT_LIFECYCLE_8S_14P_3L_ROADMAP_20261011
+
+References: docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md; docs/canonical/SECTOR_REGISTRY.md; docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md; docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md; docs/canonical/CHANGE_CONTROL.md; Library SOP-ANALISIS-CRYPTO-v2.1.md (stage-first P1-P3, second-leg N3-N8, pullback-first O14.2). V2.2 entry-timing remains observational until separate promotion.
+
+## 1. Objective and hard architecture boundaries
+
+Maximize the useful causal lifecycle from first pump -> pullback -> base -> reclaim -> second leg, including early operator WATCH before an entry is READY. Reuse existing SMC, Sonar, FAST Strength, Unified Opportunity, Structure/Generation, MEDIUM/SWING Parent Thesis, 14-cell Strategy Matrix, Entry Planner, Qualification, READY/PAPER and Candidate Workspace. No new logical subsystem, fourth lane, 15th strategy, parallel READY, duplicate observer/scheduler, synthetic BUY or additional BE authority. Spot bearish patterns inform risk/avoidance/reversal-watch, NOT Futures SHORT.
+
+Pattern is observational setup geometry; Movement Stage is where the asset is in its evolving cycle; FAST/MEDIUM/SWING is trading horizon. Pattern != Strategy != Entry Signal. Only current independent canonical controls may produce an immutable READY trade plan. Historical pattern context must never resurrect a stale Generation.
+
+## 2. Eight-stage SOP V2.1 movement taxonomy
+
+| Stage | Evidence and expected operator information |
+|---|---|
+| PRE_GAINER | Base/compression and early-next-mover watch before vertical expansion |
+| EARLY_IGNITION | First breakout/reclaim confirmed from closed candles; early recheck |
+| ACTIVE_MOVER | Ongoing impulse and healthy trend with current flow/RS |
+| HEALTHY_PULLBACK | Retest/base maintains structural support after prior impulse |
+| SECOND_LEG_REACCELERATION | Fresh reclaim and accepted renewed momentum after reset |
+| POST_EXPANSION | Extended relative to value; watch for reset, do not chase |
+| POST_EXPANSION_REJECTION | Failed expansion/rejection; bearish risk warning |
+| FAILED_IGNITION | First breakout fails; invalidate trigger and require new evidence |
+
+Not a mandatory chronological 8-step sequence. Different source timeframes can legitimately show different stages simultaneously. Required transitions include first-pump -> healthy-pullback -> base -> second-leg, accepted CHASE/EXTENDED reset, failure/rejection, and next-generation rearm. Preserve first-leg high, base support, transition timestamps, WHY/BLOCKER/NEXT. Do not treat 24h change or a historical CHASE label as permanent prohibitions, but preserve current location/risk/flow gates.
+
+## 3. Exactly fourteen named pattern labels
+
+| Family | Pattern | Direction if confirmed |
+|---|---|---|
+| Reversal | DOUBLE_BOTTOM | bullish |
+| Reversal | INVERSE_HEAD_AND_SHOULDERS | bullish |
+| Reversal | FALLING_WEDGE | bullish |
+| Reversal | DOUBLE_TOP | bearish |
+| Reversal | HEAD_AND_SHOULDERS | bearish |
+| Reversal | RISING_WEDGE | bearish |
+| Continuation | BULLISH_FLAG | bullish |
+| Continuation | ASCENDING_TRIANGLE | bullish breakout candidate |
+| Continuation | CUP_AND_HANDLE | bullish |
+| Continuation | BEARISH_FLAG | bearish |
+| Continuation | DESCENDING_TRIANGLE | bearish breakdown candidate |
+| Continuation | BEARISH_PENNANT | bearish |
+| Bilateral | SYMMETRICAL_TRIANGLE | unknown until accepted breakout |
+| Bilateral | SYMMETRICAL_PENNANT | unknown until accepted breakout |
+
+Count: six reversal + six continuation + two bilateral. Bearish Pennant is not a geometric inverse of Cup & Handle; keep both because explicitly selected. No new strategy cell. Use existing confirmed pivots, alternating HH/HL/LH/LL swings, bullish and bearish BOS/CHoCH, S/R, sweeps, FVG, EMA and flow. Implement only falsifiable geometry from causal closed OHLCV, timestamped confirmed pivots, neckline/trendline and invalidation. Observational state: FORMING / CONFIRMING / CONFIRMED / FAILED / INVALIDATED / UNAVAILABLE. Do not claim all 14 detectors already exist.
+
+## 4. Concurrent three-lane setup, single canonical trading owner
+
+| Lane | Native structure | Concurrent example | Trigger meaning | Capture objective, not hard gate |
+|---|---|---|---|---|
+| FAST | 1H/15M | 15M SYMMETRICAL_TRIANGLE | 15M and 5M precision | 2-12h, +4-10% |
+| MEDIUM | 4H/1H | 4H/1H BULLISH_FLAG | fresh 15M child | 1-2d, +20-40% |
+| SWING | D1/4H | D1/4H DOUBLE_BOTTOM | 1H support; 15M optional only after separate validation | up to 7d, +50-100%+ |
+
+Three pattern hypotheses can coexist for ONE coin but not imply three READYs. Bilateral direction stays unresolved until break. FAST false breakout invalidates its child but not an independently healthy D1/4H SWING thesis. Higher-timeframe invalidation requalifies dependent children. Maintain one owner per symbol, exact opportunity_id + generation_id + market_context_id + lane joins; watch-only evidence may lack a Generation. No symbol-only merges and no stale plan reuse.
+
+## 5. Planned evidence contract, NOT a new active API
+
+Existing Structure/Opportunity/Generation evidence only: symbol; first_seen; previous/current movement stage and transition time; 5M/15M/1H/4H/D1 source; last-closed-candle time and confirmed pivot times; deterministic pattern identity, label, direction, geometric anchors, neckline/trendlines, support/invalidation and breakout/retest; source provenance/freshness; lane-specific pattern/state, valid Parent Thesis if any, WHY/BLOCKER/NEXT trigger and recheck; RS, flow, BTC/USDT.D, active resistance and current room; exact opportunity/generation/market context IDs when meaningful. Return DATA_UNAVAILABLE/STALE/PARTIAL for missing sources, never a retrospective fabricated early alert.
+
+## 6. Work packages and gated acceptance (maximum 20 minutes per engineering session)
+
+| Gate | Owner, existing sector | Deliverable | Minimum acceptance |
+|---|---|---|---|
+| L0 S8 dependency | Chat B release owner | trusted PAPER-only gateway, network hard-block, G3/S7, rollback | independent PASS before any production cutover |
+| L1 geometry batch 1 | Chat C SMC/Structure | Double Bottom/Top, Bull/Bear Flag, Asc/Desc Triangle, Falling/Rising Wedge: 8 patterns | positive/negative closed-candle fixtures, no lookahead, no READY mutation |
+| L2 geometry batch 2 | Chat C same owner | H&S and Inverse H&S, Cup & Handle, Bear Pennant, Sym Triangle/Pennant: 6 patterns | geometry tolerance, neckline and fake breakout/invalid tests |
+| L3 stage continuity | Chat C Opportunity/Generation | eight-stage causal transitions and fresh post-pump second-leg requalification | preserve existing valid thesis, no old child or READY reuse |
+| L4 3-lane confluence | Chat C Lane/Parent Thesis/Strategy Matrix | concurrent TF-specific patterns and lane rechecks | FAST failure does not erase SWING; bearish guard and single owner |
+| L5 read-only UI | Chat A Candidate Workspace/alerts | Pattern/Stage/Lane + forming status, evidence timestamp, WHY/BLOCKER/NEXT | 4 viewport QA, no synthetic price or signal |
+| L6 outcome review | Existing research, Chat C | holdout/replay and independent forward evidence | stage lead time, false patterns, recheck latency, MFE/MAE, TP1-first, STOP-first, fees and net capture |
+| L7 governed release | Chat B BS release owner | accepted source with exact SHA, local QA, PAPER rollback | S8 safety, source/runtime parity and natural acceptance; no automatic promotion |
+
+L1-L4 may be developed Git-only while Chat B works S8; NO production runtime mixing, strategy-promotion or cutover without independent compatibility and gates. L5 only after a sourced read model. L6 outcome maturation never justifies a new indefinite collector. L7 cannot be inferred from a green unit test.
+
+## 7. Fixtures, metrics, Definition of Done
+
+LUMIA Oct 10-11 is an as-of positive WATCH/recheck fixture for first pump, pullback/base around $0.1008-$0.1100 and second-leg opportunity; it is NOT proof that an early BUY was valid. Add fake reclaim and base breakdown negative cases. Reuse MBL/STRK/CHIP with exact causal histories; missing T0 evidence remains UNKNOWN. Synthetic control: SWING D1/4H Double Bottom + MEDIUM 4H/1H Bull Flag + FAST 15M Symmetrical Triangle; verify bullish breakout, opposite bearish breakout, FAST child failure, intact SWING thesis and stale-generation rejection.
+
+Track separate denominators: unique discovery, forming and confirmed patterns, watch/rechecks, fresh Generations, qualified, READY, PAPER and decisive outcomes; measure latency/false positives/false negatives, MFE/MAE, TP1-first vs STOP-first, realized PnL after fees and capture by lane/stage/pattern. Never present one winning mover as statistical edge. Target DONE = eight causal stages, fourteen falsifiable pattern geometries, persistent three-lane evidence with one owner, readable early UI WATCH, negative regression and independently supported canonical promotion decisions.
+
+## 8. Status and operational constraints
+
+ROADMAP_REGISTERED=YES. IMPLEMENTATION_8x14x3_COMPLETE=NO. PRODUCTION_DEPLOYMENT=NO. READY_PAPER_BE_LIVE_MUTATION=NO. Existing 14 strategy cells stay unchanged; V2.2 timing not promoted. GitHub Actions paid runners and upgrades are prohibited; run pytest/governance locally on VPS. Each session ends within 20 minutes, updates Git documentation, and reports DONE/PENDING/TEST/EXACT_SHA/DEPLOY/NEXT. Chat B owns S8 and cutover; Chat C owns research/source; Chat A owns observational Web only after data provenance is trustworthy.
