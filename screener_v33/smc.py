@@ -1218,3 +1218,209 @@ def flag_continuation_pattern(
         },
         "status_reason": reason,
     }
+
+
+def triangle_continuation_pattern(
+    frame: pd.DataFrame,
+    *,
+    timeframe: str,
+    pattern_label: str,
+    as_of: Any,
+    left: int = 2,
+    right: int = 2,
+    max_flat_level_divergence_pct: float = 1.0,
+    min_convergence_pct: float = 0.5,
+    min_initial_height_pct: float = 2.0,
+    max_remaining_height_fraction: float = 0.85,
+    max_pattern_bars: int = 80,
+) -> dict[str, Any]:
+    """Observational Ascending/Descending Triangle via confirmed SMC pivots.
+
+    Three approximately equal highs and two ascending lows (or three
+    approximately equal lows and two descending highs) are required.
+    Pivot availability depends on RIGHT-side closed candles. A wick does
+    not constitute an accepted breakout and never yields READY.
+    """
+    if pattern_label not in {"ASCENDING_TRIANGLE", "DESCENDING_TRIANGLE"}:
+        raise ValueError("UNSUPPORTED_TRIANGLE_PATTERN_LABEL")
+    if not isinstance(timeframe, str) or not timeframe.strip():
+        raise ValueError("TIMEFRAME_REQUIRED")
+    bullish = pattern_label == "ASCENDING_TRIANGLE"
+    base: dict[str, Any] = {
+        "pattern_label": pattern_label,
+        "timeframe": timeframe,
+        "direction": "BULLISH" if bullish else "BEARISH",
+        "pattern_status": "UNAVAILABLE",
+        "pivot_anchors": [],
+        "horizontal_level": None,
+        "trendlines": None,
+        "neckline": None,
+        "invalidation": None,
+        "source_close_time": None,
+        "pivot_confirmation_time": None,
+        "confirmation_close_time": None,
+        "failure_close_time": None,
+        "status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS",
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "live_order_change": False,
+    }
+    try:
+        cutoff = pd.Timestamp(as_of)
+        if pd.isna(cutoff):
+            return base | {"status_reason": "INVALID_AS_OF"}
+        cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    except (TypeError, ValueError, OverflowError):
+        return base | {"status_reason": "INVALID_AS_OF"}
+    if (
+        frame is None or frame.empty or "close_time" not in frame.columns
+        or not REQUIRED_COLUMNS.issubset(frame.columns)
+        or left < 1 or right < 1
+        or max_flat_level_divergence_pct < 0
+        or min_convergence_pct <= 0
+        or min_initial_height_pct <= 0
+        or not (0 < max_remaining_height_fraction < 1)
+        or max_pattern_bars < 8
+    ):
+        return base | {"status_reason": "INVALID_INPUT_OR_GEOMETRY_PARAMETERS"}
+    times = pd.to_datetime(frame["close_time"], errors="coerce", utc=True)
+    if times.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+        return base | {"status_reason": "INVALID_CLOSED_BAR_CHRONOLOGY"}
+    visible = times <= cutoff
+    closed = frame.loc[visible].copy().reset_index(drop=True)
+    if len(closed) < max(9, left + right + 5):
+        return base
+    closed["close_time"] = times.loc[visible].reset_index(drop=True)
+    for column in REQUIRED_COLUMNS:
+        closed[column] = pd.to_numeric(closed[column], errors="coerce")
+    ohlc = closed[list(REQUIRED_COLUMNS)].to_numpy(dtype=float)
+    if (
+        not np.isfinite(ohlc).all()
+        or (closed["high"] < closed[["open", "low", "close"]].max(axis=1)).any()
+        or (closed["low"] > closed[["open", "high", "close"]].min(axis=1)).any()
+        or (closed["low"] <= 0).any()
+    ):
+        return base | {"status_reason": "INVALID_CLOSED_OHLC"}
+    base = base | {
+        "source_close_time": _iso(closed["close_time"].iloc[-1]),
+        "causal_boundary_verified": True,
+        "status_reason": "NO_CONFIRMED_TRIANGLE_GEOMETRY",
+    }
+    points = alternating_swing_chain(closed, left=left, right=right).get("points") or []
+    expected = (
+        ["HIGH", "LOW", "HIGH", "LOW", "HIGH"]
+        if bullish else ["LOW", "HIGH", "LOW", "HIGH", "LOW"]
+    )
+    chosen = None
+    evidence = None
+    # Prefer the latest self-contained causal five-pivot geometry.
+    for offset in range(len(points) - 5, -1, -1):
+        pivots = points[offset:offset + 5]
+        if [p.get("kind") for p in pivots] != expected:
+            continue
+        if (
+            any(not p.get("confirmed_at") or p["confirmed_index"] >= len(closed) for p in pivots)
+            or any(a["index"] >= b["index"] for a, b in zip(pivots, pivots[1:]))
+            or pivots[-1]["index"] - pivots[0]["index"] > max_pattern_bars
+            or pivots[-1]["index"] - pivots[0]["index"] < 8
+        ):
+            continue
+        flats = pivots[::2]
+        converge = (pivots[1], pivots[3])
+        flat_prices = [float(p["price"]) for p in flats]
+        flat_mid = sum(flat_prices) / len(flat_prices)
+        flat_divergence = (max(flat_prices) - min(flat_prices)) / min(flat_prices) * 100
+        if flat_mid <= 0 or flat_divergence > max_flat_level_divergence_pct:
+            continue
+        a, b = converge
+        first = float(a["price"])
+        second = float(b["price"])
+        dx = int(b["index"]) - int(a["index"])
+        slope = (second - first) / dx
+        convergence_pct = (
+            (second / first - 1.0) * 100.0 if bullish
+            else (first / second - 1.0) * 100.0
+        )
+        if convergence_pct < min_convergence_pct:
+            continue
+        horizontal = max(flat_prices) if bullish else min(flat_prices)
+        initial_height = (
+            horizontal - first if bullish else first - horizontal
+        )
+        remaining_height = (
+            horizontal - second if bullish else second - horizontal
+        )
+        if (
+            initial_height <= 0 or remaining_height <= 0
+            or initial_height / min(first, horizontal) * 100 < min_initial_height_pct
+            or remaining_height / initial_height > max_remaining_height_fraction
+        ):
+            continue
+        # The converging line must not overtake the horizontal boundary
+        # at the final confirmed pattern anchor.
+        last_at = second + slope * (pivots[-1]["index"] - b["index"])
+        if (bullish and last_at >= horizontal) or (not bullish and last_at <= horizontal):
+            continue
+        chosen = pivots
+        evidence = (flats, converge, horizontal, slope, flat_divergence,
+                    convergence_pct, initial_height, remaining_height)
+        break
+    if chosen is None or evidence is None:
+        return base
+    flats, converge, horizontal, slope, flat_div, convergence_pct, initial_height, remaining_height = evidence
+    trend_start, trend_end = converge
+    boundary_at = lambda i: float(trend_start["price"]) + slope * (i - int(trend_start["index"]))
+    start = max(int(p["confirmed_index"]) for p in chosen)
+    status = "FORMING"
+    reason = "TRIANGLE_BOUNDARY_UNBROKEN"
+    confirmed_at = failed_at = None
+    # Evaluate a time-ordered close path, not the chart's eventual MFE/MAE.
+    # A close opposite the expected direction invalidates even a previously
+    # confirmed triangle. Breakout wick alone is never confirmation.
+    for index in range(start, len(closed)):
+        price = float(closed["close"].iloc[index])
+        lower_or_upper = boundary_at(index)
+        if (bullish and price < lower_or_upper) or (not bullish and price > lower_or_upper):
+            status, reason = "FAILED", "TRIANGLE_CONVERGING_BOUNDARY_BREACH_CLOSE"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+        if status == "FORMING" and (
+            (bullish and price > horizontal) or (not bullish and price < horizontal)
+        ):
+            status, reason = "CONFIRMED", "TRIANGLE_FLAT_LEVEL_ACCEPTED_BY_CLOSED_BAR"
+            confirmed_at = _iso(closed["close_time"].iloc[index])
+    last_index = len(closed) - 1
+    return base | {
+        "pattern_status": status,
+        "pivot_anchors": [dict(p) for p in chosen],
+        "horizontal_level": round(horizontal, 10),
+        "neckline": round(horizontal, 10),
+        "trendlines": {
+            "horizontal": {
+                "role": "RESISTANCE" if bullish else "SUPPORT",
+                "anchors": [dict(p) for p in flats],
+                "price": round(horizontal, 10),
+            },
+            "converging": {
+                "role": "RISING_SUPPORT" if bullish else "FALLING_RESISTANCE",
+                "anchors": [dict(p) for p in converge],
+                "slope_per_bar": round(slope, 10),
+                "projected_at_source_close": round(boundary_at(last_index), 10),
+            },
+        },
+        "invalidation": round(boundary_at(last_index), 10),
+        "pivot_confirmation_time": chosen[-1]["confirmed_at"],
+        "confirmation_close_time": confirmed_at,
+        "failure_close_time": failed_at,
+        "geometry": {
+            "flat_level_divergence_pct": round(flat_div, 6),
+            "convergence_pct": round(convergence_pct, 6),
+            "initial_height": round(initial_height, 10),
+            "remaining_height": round(remaining_height, 10),
+            "pattern_bar_count": chosen[-1]["index"] - chosen[0]["index"],
+        },
+        "status_reason": reason,
+    }
