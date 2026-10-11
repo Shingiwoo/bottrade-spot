@@ -74,7 +74,7 @@ class RootCensusFixtureTests(TestCase):
                     with redirect_stdout(io.StringIO()) as sink:
                         rc = m.main()
         self.assertEqual(rc, 4)
-        self.assertIn('"s8_paper_cutover_authorized": false', sink.getvalue().lower())
+        self.assertIn('"s8_paper_cutover_authorized":false', sink.getvalue().lower())
 
     def test_root_scan_error_redacts_sensitive_paths(self):
         with patch.object(m.os, "geteuid", return_value=0):
