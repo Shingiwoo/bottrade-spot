@@ -495,3 +495,49 @@ RUNTIME_DEPLOYMENT=NO
 - Source `unified_opportunity_v1.py` currently computes `identity_reset = pure_episode_changed or fast_episode_changed`. A changed FAST_STRENGTH episode can therefore mint a new Unified Opportunity ID while PURE_BS remains a co-source. STRK archived transition at 09-Oct 17:28:44Z had identity_reason FAST_STRENGTH_EPISODE_CHANGED and co-sourced PURE_BS; another source/episode transition followed later. This is a **separate, possibly intentional FAST rearm rule**, and can prevent persistence of an earlier MEDIUM parent across new opportunity identities.
 - **Not changed in Session 7:** relaxing this reset without exact FAST fresh-episode and single-owner arbitration regression could reuse stale FAST generations and violate ingress safety. Existing S5 parent persistence fixtures are per unchanged opportunity. The source-only MEDIUM matrix fix does not by itself guarantee multi-episode MEDIUM parent continuity. Further deterministic comparison requires exact FAST-only vs mixed-source identity-reset fixtures and separation of FAST generation rearm from MEDIUM parent thesis; retain default safety behavior until proven.
 - Thus `PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION` is **NOT** asserted. This is an explicit tracked follow-up, not a hidden PASS.
+---
+
+## Chat C Session 8 — FAST episode reset versus stable PURE_BS MEDIUM parent (2026-10-11)
+
+**Scope:** resumed PR #1069 at prior HEAD 67fa976af3b6b7e339169760e566b1961ccd69a6. Existing Unified Opportunity owner only; no SWING cohort reimplementation or VPS deployment. Synthetic as-of STRK-like fixture uses real source architecture, NOT historical fabricated entry.
+
+### Reproduced defect
+
+- Unified Opportunity groups PURE_BS/FRESH_ROTATION/FAST_STRENGTH by **symbol** in a single OID. Prior rule reset the entire opportunity whenever FAST episode changed, even if the same continuously active PURE_BS anchor still existed. MEDIUM/SWING thesis keyed to that OID could be fragmented by FAST micro refresh.
+- Baseline before source correction: 4 PASS / 3 FAIL in new deterministic fixtures; OID was wrongly renewed on stable Pure+FAST refresh and same-source FAST refresh was not journaled. Historic STRK showed actual mixed sources, but Phase5 WAIT_RETEST and Phase6 WAIT_ENTRY_POLICY mean a historical MEDIUM trade was **not proven**.
+
+### Changes in existing source owner
+
+- Path: screener_v33/spot_v4/unified_opportunity_v1.py. Preserve the OID across FAST episode changes **only** when PURE_BS exists now, also existed in the previous active opportunity, and its stable native first-seen anchor is unchanged. A mere stale Pure lineage, a newly appeared Pure, changed Pure anchor, or FRESH-only co-source cannot preserve the old OID. FAST-only changes still reset OID; no new arbitration owner.
+- On preserved OID, update the current fast_strength_episode_id and fast_strength_first_seen_at. Phase4 existing exact Sonar current-episode request can open a new child generation on the same OID; old-episode request remains blocked. Parent MEDIUM thesis is not promoted by FAST strength.
+- Add FAST_STRENGTH_EPISODE_REFRESHED journal event for same-source/SAME-OID FAST episode changes and OPPORTUNITY_EPISODE_RESET for same-source/changed-OID cases. Freeze both old/new FAST episode ids, previous/current OID, PURE first-seen anchor. Emit none for repeated unchanged episode.
+- No-lookahead correction: PURE_BS and FRESH_ROTATION observation timestamps were previously accepted even if more than five seconds ahead of registry as-of. New source gate fails closed with PURE_BS_SOURCE_FROM_FUTURE and FRESH_ROTATION_SOURCE_FROM_FUTURE while retaining existing stale limits and FAST ingress tolerance.
+
+### Cross-owner positive / negative evidence (Git branch source compiled in-memory on SentinelX, VPS runtime unchanged)
+
+- New tests/test_spot_v4_fast_episode_medium_parent_continuity_c2.py: **21/21 PASS**. Covers stable Pure OID; FAST-only rearm OID reset; changed Pure anchor; source dropout/rejoin; FRESH-only does not masquerade as Pure; same-source reset telemetry; identity idempotence; outcome contamination ignored; invalid future timestamps blocked.
+- Actual Phase4 integration: no new Sonar request keeps original child generation and 15M thesis; matching new FAST episode actionable request opens new child generation (same OID, parent_generation_id points to old child); stale FAST episode request blocked even with stable OID. Existing anti-chase/requalification gates retained.
+- Actual S5 MEDIUM parent integration: healthy causal HTF 1H with child WAIT keeps same thesis_id after FAST refresh, with READY mutation false. New FAST child does not activate MEDIUM parent absent exact qualification.
+- Actual FAST first admission integration: READY plan tied to previous FAST episode is denied after episode changes; a fresh plan for new episode remains subject to original flow, RS, geometry and actionable checks. The mode is synthetic testing; no paper order created.
+- Original 13 Unified Opportunity regressions PASS, 14 S5 parent regressions PASS: **48/48** together with C2. Existing Phase4 substantive regressions **19/19 PASS** using minimal pytest compatibility shim; Phase4 runner tmp_path test not run. Source-only total **67/67 PASS**. Full pytest/CI not claimed.
+
+### Safety boundary and remaining gate
+
+```text
+C2_SOURCE_FIXED=PURE_NATIVE_ANCHORED_FAST_REFRESH_PRESERVES_OID
+C2_FAST_ONLY_REARM_AND_STALE_READY_BLOCK=PASS
+C2_PARENT_MEDIUM_WAIT_PERSISTENCE=PASS
+C2_NO_LOOKAHEAD_FUTURE_SOURCE_BLOCK=PASS
+C2_TESTS=21/21_PASS
+ORIGINAL_UNIFIED=13/13_PASS
+S5_PARENT=14/14_PASS
+PHASE4_EXISTING=19/19_PASS
+TARGETED_SOURCE_ONLY=67/67_PASS
+FULL_CI=NOT_RUN
+RUNTIME_DEPLOY=NO
+READY_PAPER_TELEGRAM_BE_LIVE_MUTATION=NO
+SWING_OPTIONAL_15M_PROMOTION=NO
+PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION=PENDING_NATURAL_EVIDENCE
+```
+
+**Next:** after reconciling latest main and coordinating exclusively with Chat B runtime owner, verify controlled source parity and capture naturally fresh mixed-source MEDIUM Phase5->Phase6->S5->S7 results and FAST episode binding. Do not create schedulers/observers or infer historical READY retrospectively.
