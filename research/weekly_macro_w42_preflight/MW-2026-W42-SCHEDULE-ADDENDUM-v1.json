@@ -1,0 +1,47 @@
+{
+  "authority": {
+    "decision_authority": "NONE",
+    "execution_effect": "NONE",
+    "ready_effect": "NONE"
+  },
+  "baseline_content_hash": "41a3d3998d7434920371eaee0be85fd5bee1302933d85c4cab9408ab10914939",
+  "baseline_id": "MW-2026-W42-CANARY-v1",
+  "calendar_inventory_claim": "PARTIAL",
+  "content_hash": "78d5d4bb7dbdadb1ca22e91ea3b73f3c5f302890029e46e3536f4dbdfc7745ad",
+  "published_at": "2026-10-11T14:21:40Z",
+  "reviewed_source_id": "docs/SPOT_MACRO_W42_SCHEDULE_ADDENDUM_20261011.md",
+  "scheduled_events": [
+    {
+      "actual": null,
+      "consensus": null,
+      "event_category": "HOUSING",
+      "event_id": "NAR-EXISTING-HOME-SALES-SEP-2026-10-13",
+      "event_name": "September Existing-Home Sales",
+      "importance": "MEDIUM",
+      "previous_original": null,
+      "previous_revised": null,
+      "release_time_wib": "2026-10-13T21:00:00+07:00",
+      "scheduled_at_utc": "2026-10-13T14:00:00+00:00",
+      "source_schedule": "https://www.nar.realtor/press-releases/nar-statistical-news-release-schedule",
+      "verification_status": "SCHEDULE_VERIFIED"
+    },
+    {
+      "actual": null,
+      "consensus": null,
+      "event_category": "FED_CONDITIONS",
+      "event_id": "FED-BEIGE-BOOK-2026-10-14",
+      "event_name": "Federal Reserve Beige Book",
+      "importance": "HIGH",
+      "previous_original": null,
+      "previous_revised": null,
+      "release_time_wib": "2026-10-15T01:00:00+07:00",
+      "scheduled_at_utc": "2026-10-14T18:00:00+00:00",
+      "source_schedule": "https://www.federalreserve.gov/newsevents/2026-october.htm",
+      "verification_status": "SCHEDULE_VERIFIED"
+    }
+  ],
+  "schema": "SPOT_V4_MACRO_SCHEDULE_ADDENDUM_V1",
+  "schema_version": "1.0.0",
+  "status": "OPERATOR_REVIEWED_SCHEDULE_ONLY",
+  "week_id": "2026-10-12/2026-10-18"
+}
