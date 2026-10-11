@@ -37,6 +37,7 @@ def protected(m,tmp_path):
                "fixture":"secret_private_not_allowed_in_report"}
         if n=="latest.json":value["counts"]={"total":3}
         (d/n).write_text(json.dumps(value),encoding="utf-8")
+        (d/n).chmod(0o660)  # Synthetic mirror of protected DAC (no other rights).
     return d
 
 
