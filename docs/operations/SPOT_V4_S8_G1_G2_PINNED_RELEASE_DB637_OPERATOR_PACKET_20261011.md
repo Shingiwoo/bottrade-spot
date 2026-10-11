@@ -66,3 +66,13 @@ The PR branch workflow runs were **not successful**: Documentation Sync run `381
 Source installer and venv installer source bytes were compared directly Git vs VPS: **2/2 parity PASS**. Their SHA256 values above were rechecked; the operator must verify SHA256 of private root copies again before any privileged execution. No root copy has yet been installed.
 
 G1 rollback checks for a referenced live release and refuses rollback if the release already contains a venv, requiring separate G2 rollback first. The scripts are root-only and are not scheduled. Final governance decision to opt into S8 is reserved until all outstanding safety/effective-runtime/natural-continuity gates pass.
+
+## Post-merge Git closure
+
+PR #1075 merged as **`3a531f18f1f7b477f7e4a26026eb011b5278f8db`**. Root release source remains deliberately pinned to the previously verified immutable **`db63782bb5658ef19440df016475489493fd12c3`**; a later metadata-only/installer Git commit is not silently adopted into G1.
+
+Immediately after merge, SentinelX UID994 confirmed both staged operator scripts retained their exact checked SHA256 values; the intended new release directory under `/opt` **did not exist**; the old release was present; both live unit ExecStarts still referenced the legacy Python interpreter. Thus PR merge was *documentation/installer only*, not root install or S8 cutover.
+
+**Operator root copy and SHA-verified invocation pending.** Root checks and new G2 interpreter provenance MUST be independently attested after the operator installs them.
+
+**Status:** `MERGED_PINNED_G1_G2_ROOT_OPERATOR_PACKET_READY_NO_NEW_ROOT_RELEASE_S8_NO_GO`.
