@@ -121,6 +121,12 @@
 - Found a counter mismatch: active FAST covered 7/10 with `active_decision_missing=0`; probe now fails closed on `covered != denominator`. A later 10/13 snapshot found three explicit `SONAR_DECISION_MISSING` symbols.
 - S8 deployment and natural request-consumption acceptance remain pending. No new root action, no source runtime mutation and no LIVE-order change.
 
+## 2026-10-10 — P8-S30 P1 Draft UI source-only governance/documentation synchronization
+
+- Existing P1 Draft PR #1057: seven navigation links moved into one accessible Menu, read-only Operational Trio (Live Alert, Focused Positions, Market Movers) and source-only trading board layout; no READY/BE authority added.
+- PR review manifest restored in the existing PR description; staged browser/source checks remain distinct from production release acceptance. Source-only ancestor includes canonical main Custom Plan V2; no deploy or merge to main.
+- Documentation-sync gate: this CHANGELOG entry describes the P1 material-source diff. Release remains BLOCKED by historical frozen S7/holdout, natural executable READY and explicit approval; no Telegram, PAPER, scheduler or LIVE order changes.
+
 ## 2026-10-09 — Custom Plan JSON V2: lane and movement-stage validation (manual advisory only)
 
 - Introduced backward-compatible V2 custom entry alert with FAST/Scalping, MEDIUM/Day Trading, SWING/Swing Trading and FRESH, CONTINUATION, SECOND_LEG stages; stage-specific modes and CHASE fail-closed.
