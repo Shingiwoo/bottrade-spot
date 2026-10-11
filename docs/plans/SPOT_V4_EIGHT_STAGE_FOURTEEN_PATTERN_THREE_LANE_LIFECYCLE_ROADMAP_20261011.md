@@ -1458,3 +1458,48 @@ STAGE_CARRYOVER_AUTHORIZED=FALSE
 S7_S8_RELEASE_GATES=UNRESOLVED
 MAIN_MERGE=NO
 DEPLOYMENT=NONE
+
+
+---
+
+## 25. Existing Replay Reuse — Post-T0 Source Event Decision Cohort (Chat C, 2026-10-11)
+
+See docs/operations/CHAT_C_L3_POST_T0_EXISTING_REPLAY_ADOPTION_AUDIT_20261011.md
+and docs/operations/data/CHAT_C_L3_POST_T0_EXISTING_REPLAY_RECEIPT_20261011.json.
+
+H4 Historical Causal Replay --dry-run PASS with 239520 H3
+rows / 23952 snapshots; its frozen H3 archive ends
+September 24 and cannot directly replay Oct 10 T0.
+Canonical and Incremental Generation replay are
+existing owner tools but require different original
+detection/Generation inputs. The correct pre-existing
+L3 pure replay_movement_stages_v1 was reused directly
+at each actual Phase2→Phase3→Generation decision
+time for STRK, MBL, CHIP, LUMIA (25.597–27.962s
+after each frozen Opportunity event T0).
+
+All four post-T0 decisions occurred BEFORE any new
+5M/15M/1H/4H/1D candle closed, so the frozen
+market-data receipt from §24 was safely REUSED
+without re-fetching Binance market history.
+Phase2 reports complete context, Phase3 complete
+geometry; however natural downstream change-event
+rows omit original exact market_context_id
+and verified prior L3 Stage facts. The existing
+L3 replay correctly returned UNAVAILABLE and
+WAIT_CAUSAL_STAGE_FACTS for all four, with
+zero transitions. This MUST NOT be mislabeled as
+four failed trading setups or READY outcomes.
+
+Next: source-only T1 archive/Stage provenance lookup
+and existing L3 replay with truly complete original
+data only; do not build a new engine, fake Stage
+history or enable a Stage persistence writer.
+Chat B S8 and frozen S7 controls still gate any
+eventual source merge and runtime activation.
+
+REPLAY_ENGINE_REUSED=YES
+NO_NEW_CANDLE_BETWEEN_T0_AND_OWNER_DECISION=4_OF_4
+STAGE_REPLAY_CURRENT_VERDICT=UNAVAILABLE_4_OF_4
+SOURCE_AUTHORIZED_STAGE_CARRYOVER=FALSE
+PRODUCTION_DEPLOYMENT=NONE
