@@ -114,3 +114,61 @@ def test_symlinked_or_world_readable_socket_directory_fail_closed(monkeypatch, t
     with pytest.raises(m.MarketOnlyRejected):
         m.run(directory/"public.sock",allowed_peer_uid=995)
     assert not (directory/"public.sock").exists()
+
+
+
+def test_real_unix_server_get_and_order_denial_with_fake_transport(tmp_path):
+    """Real local kernel UDS, no external HTTP or signed Binance calls."""
+    import os
+    import socket
+    import threading
+    m = mod()
+    fake = FakeSession()
+    sock = tmp_path / "public.sock"
+    with m.PublicMarketServer(str(sock), os.geteuid(), fake) as server:
+        thread = threading.Thread(target=server.serve_forever,
+                                  kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        try:
+            def submit(obj):
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+                    client.settimeout(2)
+                    client.connect(str(sock))
+                    client.sendall(json.dumps(obj).encode() + b"\n")
+                    raw = client.recv(1024)
+                    return json.loads(raw)
+            yes = submit({"method": "GET", "path": "/api/v3/ticker",
+                          "params": {"symbol": "BTCUSDT"}})
+            no = submit({"method": "POST", "path": "/api/v3/order",
+                         "params": {"signature": "FAKE_KEY_ONLY"}})
+            assert yes == {"ok": True, "data": {"price": "1"}}
+            assert no == {"ok": False, "reason": "MARKET_ONLY_DENIED"}
+            assert len(fake.calls) == 1
+        finally:
+            server.shutdown()
+            thread.join(timeout=2)
+
+
+def test_unix_server_rejects_unauthorized_peer_before_handling(tmp_path):
+    import os
+    import socket
+    import threading
+    m=mod()
+    fake=FakeSession()
+    sock=tmp_path/"public.sock"
+    with m.PublicMarketServer(str(sock), os.geteuid()+1, fake) as server:
+        thread=threading.Thread(target=server.serve_forever,
+                                kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+                client.settimeout(2);client.connect(str(sock))
+                try:
+                    client.sendall(b'{"method":"GET","path":"/api/v3/ticker","params":{}}\n')
+                    assert client.recv(1024)==b""
+                except ConnectionResetError:
+                    pass  # Kernel rejected the unauthorized peer.
+            assert fake.calls == []
+        finally:
+            server.shutdown()
+            thread.join(timeout=2)
