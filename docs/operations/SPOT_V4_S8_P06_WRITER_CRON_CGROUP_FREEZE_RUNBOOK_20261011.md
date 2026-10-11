@@ -75,3 +75,14 @@ Security: MUST run only after copying Git-exact reviewed bytes to a root-owned m
 - This is NOT a root freeze controller, backup tool or quarantine. Full job mapping remains incomplete until privileged and other orchestrator sources are attested. No existing Sonar `.tmp`, active state, ledger or dedup has been moved or deleted.
 
 FINAL_STATUS=P06_GIT_MERGED__QA_554_PASS_1_BASELINE_DESELECTED__MERGE_96_PASS__ROOT_CRON_CGROUP_AUDIT_PENDING__WRITER_FREEZE_NO__QUARANTINE_NO__S8_PAPER_NO_GO
+
+## Root operator P0.6 evidence — 2026-10-11 (user-supplied receipt)
+
+- Operator verified the exact SHA-pinned private script under `/root/.spot-s8-p06-fNiZRmng/audit.py`: OK, exit 4 (expected). Verdict `BLOCKED_OWNER_COMPLETENESS_AND_WRITER_FREEZE`.
+- Six pinned units PASS. `CRON_FILES=18`, `CRON_REFS=0`, `CRON_GAPS=[]`; cgroup read errors `{}`. This describes direct matching references in scanned cron entries only: wrappers, at jobs, other schedulers and transitive writers are not attested.
+- Cgroup process membership at the operator's sample: Unified BS `2`, Canonical Signal Dev PAPER `2`. `WRITER_DRAINED=false`, `FREEZE_AUTHORIZED=false`, `QUARANTINE=false`, `S8_CUTOVER=false`.
+- Operator private receipt `/root/.spot-s8-p06-fNiZRmng/report.json`, stated SHA256 `66f472976a0676b67f70fca6dd3b6f4ae3b3f6baea4833fbf4bf3`. This reported hash and private bytes were not independently accessed or rehashed by UID994.
+- Subsequent nonroot read-only VPS checks at 2026-10-11 11:17 UTC showed legacy Unified BS and Signal Dev services `activating`, both matching timers `active`, plus 205 existing Sonar `.tmp` files totaling 10,732,342,425 bytes. A short-lived `/proc` sample at 11:18 UTC found no members of these cgroups; this is a transient observation only, **not coordinated writer quiescence**. The source release remains inert.
+- Main Git moved independently to `0b5ac130fc8933d8fb083e05753ee383554e7b7b` (unrelated Macro W42 PR #1104). This update is documentation-only; no runtime code change, paid GitHub Actions, restart, root execution, file cleanup or quarantine.
+
+FINAL_ROOT_RECEIPT=P06_DIRECT_CRON_SCAN_PASS__CGROUP_2_PLUS_2_AT_SAMPLE__WRITER_DRAIN_NOT_ATTESTED__FREEZE_NO__QUARANTINE_NO__S8_NO_GO
