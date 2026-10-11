@@ -8,6 +8,7 @@ mismatches. This is not an ACL, interpreter or order-capability attestation.
 from __future__ import annotations
 
 import os
+import stat
 from pathlib import Path
 import sys
 from typing import Mapping
@@ -145,3 +146,45 @@ def candidate_child_environment(
     result["PYTHONNOUSERSITE"] = "1"
     result["PYTHONDONTWRITEBYTECODE"] = "1"
     return result
+
+
+# The dedicated UID980 writer's only approved state home. Not an import root.
+# This is NOT a deployment approval or replacement for operator ACL attestation.
+PROTECTED_MICRO_STATE_ROOT = Path(
+    "/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1"
+)
+
+
+def protected_micro_latest(*, require_latest: bool = True) -> Path:
+    """Reject a missing, symlinked, or non-root-controlled Micro state boundary.
+
+    The UID980 ACL is independently attested at the G3 gate. Root operators
+    retain responsibility for verifying file provenance before S8 activation.
+    """
+    root = PROTECTED_MICRO_STATE_ROOT
+    for parent in (root.parent.parent.parent, root.parent.parent, root.parent):
+        try:
+            meta = parent.lstat()
+        except OSError as exc:
+            raise PathContractError("protected Micro parent unavailable") from exc
+        if (not stat.S_ISDIR(meta.st_mode) or meta.st_uid != 0
+                or (meta.st_mode & 0o022)):
+            raise PathContractError("protected Micro parent not root controlled")
+    try:
+        meta = root.lstat()
+    except OSError as exc:
+        raise PathContractError("protected Micro directory unavailable") from exc
+    if (not stat.S_ISDIR(meta.st_mode) or meta.st_uid != 0
+            or meta.st_gid != 0 or (meta.st_mode & 0o007)):
+        raise PathContractError("protected Micro directory untrusted")
+    latest = root / "latest.json"
+    if require_latest:
+        try:
+            state_meta = latest.lstat()
+        except OSError as exc:
+            raise PathContractError("protected Micro latest unavailable") from exc
+        if (not stat.S_ISREG(state_meta.st_mode)
+                or state_meta.st_uid not in (0, 980)
+                or state_meta.st_mode & 0o007):
+            raise PathContractError("protected Micro latest untrusted")
+    return latest
