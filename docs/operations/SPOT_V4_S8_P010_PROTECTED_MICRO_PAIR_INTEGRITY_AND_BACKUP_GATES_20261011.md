@@ -46,3 +46,11 @@ Reconcile source/runtime owner graph with P0.6 root cron/cgroup receipt, find ea
 - Nonroot trial exit **40** `BLOCKED_ROOT_REQUIRED` as designed. No assistant root execution; root data integrity result still PENDING. Even expected root exit 4 never authorizes actual production snapshot/freeze/quarantine.
 
 FINAL_STATUS=P010_MERGED__SOURCE_TEST_281_PASS_1_BASELINE_DESELECTED__EXACT_MERGE_141_PASS__ROOT_HASH_JSON_AUDIT_PENDING__NO_PRODUCTION_CHANGE__BACKUP_NOT_READY__S8_NO_GO
+
+## 2026-10-11 12:38 UTC — independent recheck before root operator run
+
+- Compared UID994-staged `/mnt/spot/ext/tmp/spot-s8-g3-next-release-20261011/s8_p010_protected_micro_paired_state_root_readonly_operator_20261011.py` byte-for-byte to source blob at exact merged application SHA `adbad12f89a77437d914f69350739f47e64bdeb8`: **PASS**. Both SHA256 `27806215112da76bb856b89b1addafb66ec6ac72eecfc44aeb1ac150aa03725d`.
+- Fresh exact-SHA nonroot regression for P0.10 protected pair + P0.8 source authority + P0.7 capacity: **45/45 PASS**. Attempting P0.10 operator script under UID994 returned expected **exit 40 BLOCKED_ROOT_REQUIRED**. No root execution, service stop/restart, source deployment, content access, backup or quarantine.
+- Operator root step is **still required**. Run a SHA-verified copied file only within `/root` private mode0700 directory, capture full JSON receipt privately, report safe verdict and SHA256. The script returns `4` for both complete NO-GO observation and fail-closed scan errors; use `verdict`, `paired_json_observation_complete` and `two_sample_metadata_and_sha_stable` to distinguish them. Never interpret an exit 4 alone as a successful scan, or a stable pair as an atomic multi-domain backup.
+
+FINAL_RECHECK=MERGED_SHA_PARITY_PASS__45_TESTS_PASS__NONROOT_EXIT40_EXPECTED__ROOT_PROTECTED_PAIR_AUDIT_PENDING__S8_NO_GO
