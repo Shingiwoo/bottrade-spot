@@ -31,7 +31,7 @@ def payload():
 def unix_test_broker(tmp_path, responder):
     path=tmp_path/"notifier.sock"
     server=socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    server.bind(str(path));server.listen(1)
+    server.bind(str(path));os.chmod(path,0o660);tmp_path.chmod(0o750);server.listen(1)
     incoming=[]
     def run():
         try:
