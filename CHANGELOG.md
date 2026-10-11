@@ -1,3 +1,10 @@
+## 2026-10-11 — Chat C PR #1069 latest-main source integration (NO MERGE / NO DEPLOY)
+
+- Non-destructive working-tree Git merge of Chat C source branch into latest main 00b25220463ae09b26fc71f11011afc0de9f3563 resolved without conflict; 327/327 targeted pytest regressions PASS on combined source, with immutable FAST episode binding, PURE_BS parent continuity, Phase6/7/8 and no-lookahead controls.
+- Source candidate changes canonical Opportunity internal identity continuity only for a continuously active identical PURE_BS native episode; isolated FAST episode rearm still requires fresh Phase4 generation and cannot reuse old READY. FAST/MEDIUM/SWING thresholds, 15M risk, anti-chase and LIVE hard block untouched.
+- Existing Phase6 scheduler hook test assertion aligned with latest main S8 trusted source selection. No change to scheduler, runtime executable, service, root ACL, PAPER, Telegram or BE.
+- GitHub hosted `canonical-governance` and `documentation-sync` checks do not start due to account GitHub Actions billing/spending limit; local checks will be run. Do NOT label CI green or force-merge across unpassed required checks. PR branch is an integration candidate only, pending governance and Chat B cutover.
+
 ## 2026-10-11 — P4/P8 Web Git Merge Closure, five PRs merged, no redeploy
 
 - PR chain #1057 / #1058 / #1060 / #1063 / #1065 all MERGED to main; last Web merge SHA ad9576080a1eaf2d2590208fcb490cc8a71b8405.

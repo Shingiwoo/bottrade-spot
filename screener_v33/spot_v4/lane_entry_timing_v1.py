@@ -20,8 +20,10 @@ blocker. It never invalidates the parent thesis by itself.
 """
 
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import hashlib
+import json
+import math
 from typing import Any, Mapping
 
 
@@ -133,7 +135,11 @@ def _precision_state(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
     high5 = str(execution.get("latest_5m_high_label") or "").upper() or None
     low5 = str(execution.get("latest_5m_low_label") or "").upper() or None
     event5 = str(execution.get("last_5m_event_direction") or "").upper() or None
-    above5 = execution.get("close_5m_above_ema13") is True
+    # An absent EMA observation is UNKNOWN, not confirmed below EMA.
+    # SHORT must not treat None as False (or a missing hold counter as zero).
+    ema5 = execution.get("close_5m_above_ema13")
+    above5 = ema5 is True
+    below5 = ema5 is False
 
     if side == "LONG":
         bearish = high5 == "LH" and low5 == "LL"
@@ -143,7 +149,7 @@ def _precision_state(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
     else:
         bearish = high5 == "HH" and low5 == "HL"
         bullish = (high5 == "LH" and low5 == "LL") or (
-            event5 == "BEARISH" and high5 == "LH" and not above5
+            event5 == "BEARISH" and high5 == "LH" and below5
         )
 
     if bearish:
@@ -159,7 +165,7 @@ def _precision_state(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
         "high_5m": high5,
         "low_5m": low5,
         "event_5m": event5,
-        "close_5m_above_ema13": above5,
+        "close_5m_above_ema13": ema5 if isinstance(ema5, bool) else None,
     }
 
 
@@ -167,8 +173,13 @@ def _acceptance_15m(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
     high15 = str(execution.get("latest_15m_high_label") or "").upper() or None
     low15 = str(execution.get("latest_15m_low_label") or "").upper() or None
     event15 = str(execution.get("last_15m_event_direction") or "").upper() or None
-    above15 = execution.get("close_15m_above_ema13") is True
-    hold15 = int(execution.get("ema13_hold_bars_15m") or 0)
+    # An absent EMA observation is UNKNOWN, not confirmed below EMA.
+    # SHORT must not treat None as False (or a missing hold counter as zero).
+    ema15 = execution.get("close_15m_above_ema13")
+    above15 = ema15 is True
+    below15 = ema15 is False
+    raw_hold15 = execution.get("ema13_hold_bars_15m")
+    hold15 = int(raw_hold15 or 0)
     breakout = execution.get("resistance_breakout_accepted") is True
 
     if side == "LONG":
@@ -181,10 +192,10 @@ def _acceptance_15m(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
     else:
         hard_reset = high15 == "HH"
         structural_acceptance = high15 == "LH" and (
-            event15 == "BEARISH" or not above15
+            event15 == "BEARISH" or below15
         )
-        reclaim_acceptance = event15 == "BEARISH" and not above15
-        hold_acceptance = (not above15) and hold15 == 0 and high15 != "HH"
+        reclaim_acceptance = event15 == "BEARISH" and below15
+        hold_acceptance = below15 and raw_hold15 is not None and hold15 == 0 and high15 != "HH"
 
     accepted = bool(
         not hard_reset
@@ -206,7 +217,7 @@ def _acceptance_15m(execution: Mapping[str, Any], side: str) -> dict[str, Any]:
         "high_15m": high15,
         "low_15m": low15,
         "event_15m": event15,
-        "close_15m_above_ema13": above15,
+        "close_15m_above_ema13": ema15 if isinstance(ema15, bool) else None,
         "ema13_hold_bars_15m": hold15,
         "resistance_breakout_accepted": breakout,
     }
@@ -601,6 +612,251 @@ def build_lane_entry_timing_registry(
     }
 
 
+# C1 RESEARCH-ONLY prospective evidence. Canonical timing/READY is untouched.
+# Phase6 WAIT leaves S5 parent WAIT_ENTRY; research must not bypass it.
+def build_swing_holdout_preregistrations(
+    *,
+    qualification_state: Mapping[str, Any],
+    qualification_evidence_state: Mapping[str, Any],
+    parent_thesis_state: Mapping[str, Any],
+    evaluated_at: Any = None,
+    upstream_max_age_minutes: float = 15.0,
+) -> dict[str, Any]:
+    """Pre-register exact-generation 1H-supportive/15M-denied SWING, no outcomes."""
+    now = _parse_dt(evaluated_at) or datetime.now(UTC)
+    for label, state, model in (
+        ("QUALIFICATION", qualification_state, QUALIFICATION_MODEL),
+        ("EVIDENCE", qualification_evidence_state, EVIDENCE_MODEL),
+        ("PARENT", parent_thesis_state, PARENT_MODEL),
+    ):
+        if state.get("model") != model:
+            raise ValueError(f"SWING_HOLDOUT_{label}_MODEL_MISMATCH")
+        stamp = _parse_dt(state.get("evaluated_at"))
+        if stamp is None or not -1 <= (now - stamp).total_seconds() <= upstream_max_age_minutes * 60:
+            raise ValueError(f"SWING_HOLDOUT_{label}_ASOF_STALE_OR_INVALID")
+    if (
+        parent_thesis_state.get("decision_authority") != REQUIRED_PARENT_AUTHORITY
+        or parent_thesis_state.get("canonical_dependency") != REQUIRED_PARENT_DEPENDENCY
+        or parent_thesis_state.get("shadow_only") is not False
+    ):
+        raise ValueError("SWING_HOLDOUT_PARENT_AUTHORITY_MISMATCH")
+    evidence_index = _index_exact(qualification_evidence_state)
+    parent_index = _index_parent(parent_thesis_state)
+    registrations = []
+    for q in qualification_state.get("contexts") or []:
+        if not isinstance(q, Mapping) or str(q.get("lane") or "").upper() != "SWING":
+            continue
+        if q.get("qualification_status") != "WAIT_EXECUTION_READINESS":
+            continue
+        oid, gid, mc = (str(q.get(k) or "") for k in (
+            "opportunity_id", "generation_id", "market_context_id",
+        ))
+        side = str(q.get("side") or "").upper()
+        side = {"BUY": "LONG", "SELL": "SHORT"}.get(side, side)
+        if not all((oid, gid, mc, q.get("symbol"))) or side not in {"LONG", "SHORT"}:
+            continue
+        ev, parent = evidence_index.get((oid, gid)), parent_index.get(oid)
+        if not isinstance(ev, Mapping) or not isinstance(parent, Mapping):
+            continue
+        if any(str(ev.get(k) or "") != str(q.get(k) or "") for k in (
+            "opportunity_id", "generation_id", "market_context_id",
+            "symbol", "entry_policy_id",
+        )):
+            continue
+        if str(ev.get("side") or "").upper() != str(q.get("side") or "").upper():
+            continue
+        if str(ev.get("lane") or "").upper() != "SWING" or ev.get("causal_identity_verified") is not True:
+            continue
+        if any(str(parent.get(k) or "") != str(q.get(k) or "") for k in (
+            "opportunity_id", "generation_id", "market_context_id", "symbol",
+        )):
+            continue
+        parent_side = str(parent.get("side") or "").upper()
+        parent_side = {"BUY": "LONG", "SELL": "SHORT"}.get(parent_side, parent_side)
+        if (
+            parent_side != side
+            or parent.get("lane") != "SWING"
+            or parent.get("thesis_state") != "WAIT_ENTRY"
+            or (parent.get("thesis_health") or {}).get("state") != "HEALTHY"
+            or parent.get("thesis_invalidation_frozen") is not True
+            or parent.get("fresh_generation_required") is True
+            or parent.get("stale_generation_reuse_blocked") is True
+            or parent.get("new_thesis_required") is True
+            or not parent.get("thesis_id")
+        ):
+            continue
+        comp = ev.get("lane_structure_compatibility") or {}
+        native = ev.get("native_htf_structure") or {}
+        frames = native.get("timeframes") or {}
+        cutoffs = native.get("closed_bar_cutoffs") or {}
+        if (
+            comp.get("compatible") is not True
+            or comp.get("status") != "PASS"
+            or native.get("status") != "PASS"
+            or native.get("complete") is not True
+            or native.get("causal_boundary_verified") is not True
+        ):
+            continue
+        asof = min(_parse_dt(qualification_state["evaluated_at"]),
+                   _parse_dt(qualification_evidence_state["evaluated_at"]),
+                   _parse_dt(parent_thesis_state["evaluated_at"]))
+        evidence_asof = _parse_dt(ev.get("evidence_as_of"))
+        native_asof = _parse_dt(native.get("market_data_as_of"))
+        if evidence_asof is None or evidence_asof > asof or (
+            native_asof is not None and native_asof > asof
+        ):
+            continue
+        valid_htf = True
+        for tf in ("1h", "4h", "1d"):
+            frame = frames.get(tf) or {}
+            cutoff = _parse_dt(cutoffs.get(tf) or frame.get("closed_bar_cutoff"))
+            if (
+                frame.get("status") != "PASS"
+                or frame.get("available") is not True
+                or frame.get("causal_boundary_verified") is not True
+                or cutoff is None or cutoff > asof
+            ):
+                valid_htf = False
+        if not valid_htf:
+            continue
+        confirmation = _structure(frames.get("1h"), side)
+        if confirmation.get("supportive") is not True:
+            continue
+        if (q.get("active_resistance_gate") or {}).get("gate_pass") is not True:
+            continue
+        if (q.get("momentum_flow_gate") or {}).get("gate_pass") is not True:
+            continue
+        if not isinstance(q.get("execution_invalidation"), Mapping):
+            continue
+        if str((q.get("execution_invalidation_selection") or {}).get("support_safe_status") or "") not in {
+            "SAFE_OUTSIDE_BUFFERED_ZONE", "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY",
+        }:
+            continue
+        if (q.get("anti_chase") or {}).get("state") != "CLEAR":
+            continue
+        gate = q.get("execution_readiness_gate") or {}
+        if gate.get("causal_boundary_verified") is not True or gate.get("gate_pass") is not False:
+            continue
+        # Distinguish a genuine 15M denial from an unrelated 5M execution WAIT.
+        if not str(gate.get("state") or "").startswith("WAIT_15M_"):
+            continue
+        cutoff15 = _parse_dt(gate.get("closed_bar_cutoff_15m"))
+        if cutoff15 is not None and cutoff15 > asof:
+            continue
+        acceptance = _acceptance_15m(gate, side)
+        if acceptance["accepted"] is True or acceptance["hard_reset"] is True:
+            continue
+        if (
+            not acceptance["high_15m"] or not acceptance["low_15m"]
+            or not isinstance(acceptance["close_15m_above_ema13"], bool)
+        ):
+            continue
+        precision = _precision_state(gate, side)
+        if precision["explicit_micro_opposition"] is True:
+            continue
+        try:
+            entry = float(q.get("candidate_entry_reference"))
+            stop = float((q["execution_invalidation"].get("anchor") or {}).get("price"))
+        except (TypeError, ValueError, KeyError):
+            continue
+        if not all(map(math.isfinite, (entry, stop))) or entry <= 0 or stop <= 0:
+            continue
+        structural_risk_pct = abs(stop - entry) / entry * 100
+        if not 0 < structural_risk_pct <= 10:
+            continue
+        if (side == "LONG" and stop >= entry) or (side == "SHORT" and stop <= entry):
+            continue
+        identity = {
+            "opportunity_id": oid, "generation_id": gid,
+            "market_context_id": mc, "symbol": q["symbol"],
+            "side": side, "lane": "SWING", "parent_thesis_id": parent["thesis_id"],
+        }
+        frozen = {
+            "identity": identity,
+            "source_as_of": {
+                "qualification": qualification_state["evaluated_at"],
+                "evidence": qualification_evidence_state["evaluated_at"],
+                "parent": parent_thesis_state["evaluated_at"],
+                "evidence_as_of": ev.get("evidence_as_of"),
+                "htf_closed_bar_cutoffs": {
+                    tf: cutoffs.get(tf) or (frames.get(tf) or {}).get("closed_bar_cutoff")
+                    for tf in ("1h", "4h", "1d")
+                },
+            },
+            "parent": {
+                "state": parent["thesis_state"], "health": "HEALTHY",
+                "thesis_invalidation": parent.get("thesis_invalidation"),
+            },
+            "one_h_confirmation": confirmation,
+            "fifteen_minute_acceptance": acceptance,
+            "fifteen_minute_causal_cutoff": {
+                "source_phase3_causal_boundary_verified": True,
+                "closed_bar_cutoff": _iso(cutoff15),
+                "exact_cutoff_proven": cutoff15 is not None,
+                "policy_promotion_requires_cutoff_provenance": True,
+            },
+            "five_minute_precision": precision,
+            "phase6_execution_gate": {
+                "state": gate.get("state"), "gate_pass": False,
+                "causal_boundary_verified": True,
+            },
+            "phase6_other_gates": {
+                "active_resistance": True, "momentum_flow": True,
+                "anti_chase": (q.get("anti_chase") or {}).get("state"),
+                "support_safe": (q.get("execution_invalidation_selection") or {}).get("support_safe_status"),
+            },
+            "entry_reference": entry,
+            "execution_invalidation": q.get("execution_invalidation"),
+            "outcome_contract": {
+                "independent_future_closed_bars_required": True,
+                "first_full_bar_only_after": _iso(now),
+                "maturity_at": _iso(now + timedelta(days=7)),
+                "horizon_hours": 168,
+                "tp1_minimum_pct": max(4.0, 2.0 * structural_risk_pct),
+                "tp1_required_rr": 2.0,
+                "stop_reference": stop,
+                "outcome_states": ["TP1_FIRST", "STOP_FIRST", "AMBIGUOUS_SAME_BAR", "UNMATURED", "INSUFFICIENT_BARS"],
+                "mae_mfe_required": True,
+                "fees_slippage_required_before_net_performance_claim": True,
+                "outcome_not_available_at_registration": True,
+            },
+            "counterfactual": "SWING_1H_PRIMARY_15M_OPTIONAL_RESEARCH_ONLY",
+        }
+        raw = json.dumps(frozen, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        # One immutable enrollment per generation/side, even if MC refreshes.
+        # The first market_context_id is frozen as part of the actual evidence.
+        key = "|".join((oid, gid, side))
+        bucket = int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) % 5
+        registrations.append({
+            "registration_id": "SH-" + hashlib.sha256(key.encode()).hexdigest()[:20],
+            "registered_at": _iso(now),
+            "cohort_split": "HOLDOUT_20" if bucket == 0 else "DEVELOPMENT_80",
+            "input_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+            "frozen": frozen,
+            "comparison_status": "PENDING_INDEPENDENT_OUTCOME",
+            "denominator_role": "REJECTED_BY_15M_ASOF",
+            "canonical_ready_eligible": False,
+            "strategy_promotion": False,
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        })
+    registrations.sort(key=lambda r: r["registration_id"])
+    return {
+        "model": "SPOT_V4_SWING_OPTIONAL_15M_PROSPECTIVE_COHORT_C1",
+        "schema_version": "1.0.0",
+        "observed_at": _iso(now),
+        "preregister_only": True,
+        "selection_uses_outcome": False,
+        "future_source_read": False,
+        "outcome_source_read": False,
+        "automatic_promotion": False,
+        "counts": {"preregistered": len(registrations)},
+        "registrations": registrations,
+    }
+
+
 __all__ = [
     "MODEL",
     "SCHEMA_VERSION",
@@ -609,4 +865,5 @@ __all__ = [
     "CANONICAL_DEPENDENCY",
     "CANONICAL_CONSUMER_GATE",
     "build_lane_entry_timing_registry",
+    "build_swing_holdout_preregistrations",
 ]

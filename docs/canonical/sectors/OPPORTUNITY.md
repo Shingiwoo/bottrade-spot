@@ -186,3 +186,24 @@ An early-only candidate may therefore create or continue an opportunity while
 `fresh_rotation_top10=false`. A transition between early-only and Top-10 does
 not mint a new opportunity while the existing identity-continuity rules
 otherwise remain satisfied.
+
+## Chat C C2 candidate: mixed PURE_BS + FAST_STRENGTH continuity (source-only, 2026-10-11)
+
+**Not production-active until a separate Chat B release.** In the PR #1069
+source candidate, a FAST_STRENGTH episode refresh preserves the current
+Unified Opportunity ID **only when** PURE_BS was an active source in the
+preceding opportunity and remains active with its unchanged native
+first-discovered anchor. A genuinely changed Pure anchor, source dropout,
+FAST-only discovery or a Fresh Rotation-only co-source retains the existing
+opportunity episode reset behavior. FAST episode ID and first-seen timestamp
+must still advance, never inheriting stale FAST identity.
+
+Phase-4 keeps its exact-generation Sonar request episode binding. A FAST
+refresh does not itself promote an existing MEDIUM/SWING parent or READY.
+Requests from a previous FAST episode and old READY plan lineage remain
+invalid. Pure/Fresh snapshot timestamps from materially *after* the
+evaluation time are rejected, not normalized using future candles.
+
+Pending-source telemetry: `FAST_STRENGTH_EPISODE_REFRESHED` on the same
+OID and `OPPORTUNITY_EPISODE_RESET` on genuine identity change; both
+have no READY/PAPER/BE/live authority.

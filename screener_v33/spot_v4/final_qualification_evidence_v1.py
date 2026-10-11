@@ -436,6 +436,8 @@ def _evidence_for_row(
         "risk_max_pct": None,
         "matched_cells": [],
         "reviewable_matches": [],
+        "lane_ingress_scope": None,
+        "lane_conversion_diagnostics": None,
         "primary_cell": None,
         "profile_confidence": None,
         "room_policy": None,
@@ -515,13 +517,60 @@ def _evidence_for_row(
         cell for cell, payload in matrix.items()
         if isinstance(payload, Mapping) and payload.get("matched") is True
     )
-    fast_strength_ingress = "FAST_STRENGTH" in {
+    matrix_all_matches = sorted(
+        cell for cell, payload in matrix.items()
+        if isinstance(payload, Mapping) and payload.get("matched") is True
+    )
+    source_set = {
         str(source or "").upper() for source in (row.get("sources") or [])
+        if str(source or "").strip()
     }
-    if fast_strength_ingress:
-        # FAST Strength ingress is discovery/rearm authority for the FAST lane
-        # only. It must never silently promote a MEDIUM/SWING owner.
+    # FAST_STRENGTH_ONLY is FAST-native discovery/rearm. When PURE_BS or
+    # FRESH_ROTATION independently co-sources the SAME opportunity, removing
+    # MEDIUM/SWING cells would destroy a legitimate lane-native hypothesis.
+    # Existing matrix priority and exact-generation lane arbitration still
+    # choose only ONE canonical owner; this does not create a second owner.
+    fast_strength_ingress = "FAST_STRENGTH" in source_set
+    independent_lane_source = bool({"PURE_BS", "FRESH_ROTATION"} & source_set)
+    declared_source_class = str(row.get("source_class") or "").upper()
+    # Contradictory source-class metadata cannot bypass a FAST-only owner.
+    # It must remain fail-closed until source provenance is reconciled.
+    fast_strength_only = fast_strength_ingress and (
+        not independent_lane_source or declared_source_class == "FAST_STRENGTH_ONLY"
+    )
+    lane_ingress_scope = (
+        "FAST_STRENGTH_ONLY_FAST_CELLS"
+        if fast_strength_only
+        else "MULTI_SOURCE_FULL_MATRIX"
+        if fast_strength_ingress and independent_lane_source
+        else "NON_FAST_STRENGTH_FULL_MATRIX"
+    )
+    if fast_strength_only:
         matched = [cell for cell in matched if str(cell).startswith("FAST_")]
+    # Research-only, frozen T0 explanation for why a MEDIUM/SWING cell did
+    # not become owner. Uses this same closed-candle evaluate_matrix result;
+    # never evaluates a later candle, target, outcome or alternative owner.
+    lane_conversion_diagnostics = {
+        "policy": "ASOF_LANE_NATIVE_CONVERSION_TRACE_C3",
+        "evidence_as_of": base["evidence_as_of"],
+        "source_ingress_scope": lane_ingress_scope,
+        "all_matched_cells_before_ingress": matrix_all_matches,
+        "matched_cells_after_ingress": list(matched),
+        "suppressed_by_fast_only_ingress": sorted(set(matrix_all_matches) - set(matched)),
+        "reviewable_unmatched_reasons": {
+            cell: list(payload.get("reasons") or [])[:6]
+            for cell, payload in sorted(matrix.items())
+            if cell in REVIEWABLE_CELLS and isinstance(payload, Mapping)
+            and payload.get("matched") is False
+        },
+        "under_specified_reversal_matches": sorted(
+            cell for cell in matrix_all_matches if cell not in REVIEWABLE_CELLS
+        ),
+        "future_source_read": False,
+        "outcome_source_read": False,
+        "canonical_owner_mutation": False,
+        "ready_mutation": False,
+    }
     owner = _reviewable_owner(matched)
     profile = _classify_profile(matched, facts)
     profile_id = str(profile.get("primary_profile") or "")
@@ -538,6 +587,8 @@ def _evidence_for_row(
     base.update({
         "matched_cells": matched,
         "reviewable_matches": list(owner.get("reviewable_matches") or []),
+        "lane_ingress_scope": lane_ingress_scope,
+        "lane_conversion_diagnostics": lane_conversion_diagnostics,
         "primary_cell": owner.get("primary_cell"),
         "candidate_lane": owner.get("lane"),
         "candidate_strategy_id": owner.get("strategy_id"),
@@ -642,6 +693,8 @@ def _freeze_verified_identity(
         "profile_confidence",
         "matched_cells",
         "reviewable_matches",
+        "lane_ingress_scope",
+        "lane_conversion_diagnostics",
         "risk_max_pct",
         "risk_policy",
         "facts_snapshot",
@@ -849,6 +902,7 @@ def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
         row.get("evidence_status"),
         row.get("causal_identity_verified"),
         row.get("lane"),
+        row.get("lane_ingress_scope"),
         row.get("strategy_id"),
         row.get("profile_id"),
         row.get("market_context_compatible"),
@@ -891,6 +945,18 @@ def classify_evidence_changes(
             "opportunity_id": row.get("opportunity_id"),
             "generation_id": row.get("generation_id"),
             "symbol": row.get("symbol"),
+            "market_context_id": row.get("market_context_id"),
+            "entry_policy_id": row.get("entry_policy_id"),
+            "lane_ingress_scope": row.get("lane_ingress_scope"),
+            "lane_conversion_diagnostics": row.get("lane_conversion_diagnostics"),
+            "lane": row.get("lane"),
+            "strategy_id": row.get("strategy_id"),
+            "primary_cell": row.get("primary_cell"),
+            "matched_cells": list(row.get("matched_cells") or []),
+            "feature_closed_bar_cutoff_5m": (row.get("feature_status") or {}).get("closed_bar_cutoff_5m"),
+            "feature_closed_bar_cutoff_15m": (row.get("feature_status") or {}).get("closed_bar_cutoff_15m"),
+            "lane_htf_status": (row.get("lane_structure_compatibility") or {}).get("status"),
+            "reason_codes": list(row.get("reason_codes") or []),
             "evidence_status": row.get("evidence_status"),
             "causal_identity_verified": row.get("causal_identity_verified"),
             "execution_effect": "NONE",

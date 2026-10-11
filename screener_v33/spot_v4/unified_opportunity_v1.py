@@ -456,8 +456,12 @@ def build_registry(
     fresh_observed = _ts(fresh_meta.get("captured_at_utc"))
     if pure_observed is None or (now - pure_observed).total_seconds() > float(pure_max_age_minutes) * 60:
         raise ValueError("PURE_BS_SOURCE_STALE")
+    if pure_observed is not None and (now - pure_observed).total_seconds() < -5.0:
+        raise ValueError("PURE_BS_SOURCE_FROM_FUTURE")
     if fresh_observed is None or (now - fresh_observed).total_seconds() > float(fresh_max_age_minutes) * 60:
         raise ValueError("FRESH_ROTATION_SOURCE_STALE")
+    if fresh_observed is not None and (now - fresh_observed).total_seconds() < -5.0:
+        raise ValueError("FRESH_ROTATION_SOURCE_FROM_FUTURE")
 
     pure_tracker_refresh_max = _f(pure_snapshot.get("tracker_refresh_max_age_minutes"))
     pure_refresh_tolerance = (
@@ -532,16 +536,31 @@ def build_registry(
             and current_fast_episode != historical_fast_episode
         )
 
-        identity_reset = bool(pure_episode_changed or fast_episode_changed)
+        # FAST_STRENGTH is a transient micro episode. It may rearm FAST
+        # through the separately episode-bound Phase4 Sonar request, but must
+        # not erase an independently anchored PURE_BS opportunity/thesis.
+        # Never preserve if the PURE source is new, missing or changed.
+        independent_pure_continuity = bool(
+            prior is not None
+            and "PURE_BS" in (prior.get("sources") or [])
+            and pure_native is not None
+            and historical_pure is not None
+            and pure_native == historical_pure
+        )
+        fast_refresh_on_pure = bool(fast_episode_changed and independent_pure_continuity)
+        identity_reset = bool(pure_episode_changed or (fast_episode_changed and not fast_refresh_on_pure))
         if prior and prior.get("opportunity_id") and not identity_reset:
             preserve = True
             identity_event = "OPPORTUNITY_CONTINUED"
-            identity_reason = "CURRENT_UNION_CONTINUITY"
+            identity_reason = (
+                "FAST_EPISODE_REFRESH_PURE_BS_THESIS_CONTINUES"
+                if fast_refresh_on_pure else "CURRENT_UNION_CONTINUITY"
+            )
         elif prior and prior.get("opportunity_id") and identity_reset:
             identity_reason = (
-                "FAST_STRENGTH_EPISODE_CHANGED"
-                if fast_episode_changed
-                else "PURE_NATIVE_EPISODE_CHANGED"
+                "PURE_NATIVE_EPISODE_CHANGED"
+                if pure_episode_changed
+                else "FAST_STRENGTH_EPISODE_CHANGED"
             )
         elif historical and historical.get("opportunity_id"):
             last_seen = _ts(historical.get("last_seen_at"))
@@ -556,10 +575,10 @@ def build_registry(
                 identity_reason = "REENTRY_WITHIN_IDENTITY_GRACE"
             else:
                 identity_reason = (
-                    "FAST_STRENGTH_EPISODE_CHANGED"
-                    if fast_episode_changed
-                    else "PURE_NATIVE_EPISODE_CHANGED"
+                    "PURE_NATIVE_EPISODE_CHANGED"
                     if pure_episode_changed
+                    else "FAST_STRENGTH_EPISODE_CHANGED"
+                    if fast_episode_changed
                     else "REENTRY_GAP_EXCEEDED"
                 )
 
@@ -596,7 +615,10 @@ def build_registry(
                 or _ts(base.get("fresh_rotation_first_seen_at"))
                 or fresh_native
             )
+            # Update FAST source timestamp for its current episode; do not
+            # substitute the older retained opportunity's FAST timestamp.
             fast_first = (
+                fast_native if fast_episode_changed else
                 _ts((prior or {}).get("fast_strength_first_seen_at"))
                 or _ts(base.get("fast_strength_first_seen_at"))
                 or fast_native
@@ -877,6 +899,18 @@ def classify_changes(
             )
         elif old_sources != new_sources:
             event = "SOURCE_PROVENANCE_CHANGED"
+        elif str(old.get("opportunity_id") or "") != str(row.get("opportunity_id") or ""):
+            # Identity changed despite identical source list. It previously
+            # emitted no transition, hiding causal FAST-only / PURE resets.
+            event = "OPPORTUNITY_EPISODE_RESET"
+        elif (
+            "FAST_STRENGTH" in new_sources
+            and str(old.get("fast_strength_episode_id") or "")
+            != str(row.get("fast_strength_episode_id") or "")
+        ):
+            # No source count change, but FAST episode changed. This is
+            # important provenance for MEDIUM parent persistence auditing.
+            event = "FAST_STRENGTH_EPISODE_REFRESHED"
         else:
             continue
 
@@ -887,11 +921,15 @@ def classify_changes(
                 "event": event,
                 "observed_at": observed_at,
                 "opportunity_id": row.get("opportunity_id"),
+                "previous_opportunity_id": old.get("opportunity_id") if old else None,
                 "episode_index": row.get("episode_index"),
                 "identity_reason": row.get("identity_reason"),
                 "symbol": symbol,
                 "old_sources": old_sources,
                 "new_sources": new_sources,
+                "old_fast_strength_episode_id": old.get("fast_strength_episode_id") if old else None,
+                "new_fast_strength_episode_id": row.get("fast_strength_episode_id"),
+                "pure_bs_first_seen_at": row.get("pure_bs_first_seen_at"),
                 "execution_effect": "NONE",
             }
         )

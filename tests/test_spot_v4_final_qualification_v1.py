@@ -450,7 +450,7 @@ def test_phase6_runner_default_state_root_isolated_from_legacy():
 def test_phase6_scheduler_hook_uses_existing_runner_and_isolated_state_root():
     path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_strategy_matrix_shadow_v1.py"
     text = path.read_text(encoding="utf-8")
-    assert 'script = app_root / "app" / "scripts" / "spot_v4_final_qualification_v1.py"' in text
+    assert 'script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_final_qualification_v1.py"' in text
     assert 'state_root = app_root / "research" / "spot_v4_unified_final_qualification_v1"' in text
     assert 'script = app_root / "app" / "scripts" / "spot_v4_unified_final_qualification_v1.py"' not in text
 

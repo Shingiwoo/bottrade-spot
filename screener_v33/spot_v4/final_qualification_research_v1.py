@@ -1123,6 +1123,38 @@ def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
     )
 
 
+# C1: retain only causal, already-evaluated execution inputs in Phase-6 events.
+# No later candles, derived BUY suggestion, symbol-only joins or new authority.
+_EXECUTION_EVENT_FIELDS = (
+    "policy",
+    "gate_pass",
+    "state",
+    "mode",
+    "causal_boundary_verified",
+    "setup_authority_timeframe",
+    "entry_structure_timeframe",
+    "execution_timeframe",
+    "latest_15m_high_label",
+    "latest_15m_low_label",
+    "last_15m_event_direction",
+    "close_15m_above_ema13",
+    "ema13_hold_bars_15m",
+    "latest_5m_high_label",
+    "latest_5m_low_label",
+    "last_5m_event_direction",
+    "close_5m_above_ema13",
+    "micro_high_reclaim_5m",
+    "resistance_breakout_accepted",
+)
+
+
+def _execution_event_evidence(row: Mapping[str, Any]) -> dict[str, Any] | None:
+    gate = row.get("execution_readiness_gate")
+    if not isinstance(gate, Mapping):
+        return None
+    return {key: gate[key] for key in _EXECUTION_EVENT_FIELDS if key in gate}
+
+
 def classify_qualification_changes(
     prior_state: Mapping[str, Any] | None,
     current_state: Mapping[str, Any],
@@ -1159,6 +1191,13 @@ def classify_qualification_changes(
             "generation_id": row.get("generation_id"),
             "symbol": row.get("symbol"),
             "qualification_status": row.get("qualification_status"),
+            # Exact as-of causal provenance for natural MEDIUM/SWING WAIT replay.
+            # Values are copied from the frozen Phase-6 decision, never re-fetched.
+            "market_context_id": row.get("market_context_id"),
+            "entry_policy_id": row.get("entry_policy_id"),
+            "lane": row.get("lane"),
+            "reason_codes": list(row.get("reason_codes") or []),
+            "execution_readiness_gate": _execution_event_evidence(row),
             "decision_authority": DECISION_AUTHORITY,
             "execution_effect": EXECUTION_EFFECT,
         })

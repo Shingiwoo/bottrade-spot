@@ -634,3 +634,75 @@ def test_parent_thesis_events_distinguish_execution_failure_reentry_and_terminal
     )
     events = classify_parent_thesis_changes(fresh, terminal)
     assert [event["event"] for event in events] == ["PARENT_THESIS_INVALIDATED"]
+
+
+def test_c1_medium_healthy_4h_thesis_persists_while_15m_child_waits_then_qualifies():
+    """C1: HTF parent persists through child WAIT; only later qualification activates it."""
+    wait_qualification = _qualification_row(
+        lane="MEDIUM",
+        status="WAIT_EXECUTION_READINESS",
+        passed=False,
+        thesis_tf="1h",
+    )
+    initial = _build(qualification_row=wait_qualification)
+    parent = initial["contexts"][0]
+    assert parent["thesis_health"]["state"] == "HEALTHY"
+    assert parent["thesis_state"] == "WAIT_ENTRY"
+    assert parent["thesis_invalidation_frozen"] is True
+    assert parent["canonical_parent_eligible"] is False
+    assert parent["execution_attempt_count"] == 0
+
+    waiting = _build(
+        qualification_row=wait_qualification,
+        prior=initial,
+        htf=_htf(close_1h=99.0, close_4h=98.0),
+        at=NOW + timedelta(minutes=10),
+    )["contexts"][0]
+    assert waiting["thesis_id"] == parent["thesis_id"]
+    assert waiting["thesis_state"] == "WAIT_ENTRY"
+    assert waiting["canonical_parent_eligible"] is False
+    assert waiting["thesis_invalidation"] == parent["thesis_invalidation"]
+
+    fresh_accepted = _qualification_row(
+        lane="MEDIUM",
+        status="QUALIFIED_RESEARCH_CANDIDATE",
+        passed=True,
+        thesis_tf="1h",
+    )
+    opened = _build(
+        qualification_row=fresh_accepted,
+        prior={"contexts": [waiting]},
+        htf=_htf(close_1h=99.0, close_4h=98.0),
+        at=NOW + timedelta(minutes=20),
+    )["contexts"][0]
+    assert opened["thesis_id"] == parent["thesis_id"]
+    assert opened["thesis_state"] == "ACTIVE"
+    assert opened["canonical_parent_eligible"] is True
+    assert opened["ready_mutation"] is False
+
+
+def test_c1_swing_child_wait_does_not_activate_or_hide_HTF_invalidation():
+    """C1 negative: waiting 15M child cannot grant READY or override closed 4H failure."""
+    wait_qualification = _qualification_row(
+        lane="SWING",
+        status="WAIT_EXECUTION_READINESS",
+        passed=False,
+        thesis_tf="4h",
+    )
+    initial = _build(qualification_row=wait_qualification)
+    parent = initial["contexts"][0]
+    assert parent["thesis_state"] == "WAIT_ENTRY"
+    assert parent["thesis_invalidation_frozen"] is True
+    assert parent["canonical_parent_eligible"] is False
+
+    invalidated = _build(
+        qualification_row=_qualification_row(lane="SWING", passed=True, thesis_tf="4h"),
+        prior=initial,
+        htf=_htf(close_4h=94.0),
+        at=NOW + timedelta(minutes=10),
+    )["contexts"][0]
+    assert invalidated["thesis_id"] == parent["thesis_id"]
+    assert invalidated["thesis_state"] == "INVALID"
+    assert invalidated["new_thesis_required"] is True
+    assert invalidated["canonical_parent_eligible"] is False
+    assert invalidated["ready_mutation"] is False
