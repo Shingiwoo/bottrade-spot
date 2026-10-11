@@ -144,7 +144,8 @@ def main() -> int:
         return 40
     try:
         source = PROVENANCE.read_text()
-        source_ok = (f"SHA={SHA}\n" in source and "ACTIVATED=NO" in source and
+        source_fields = dict(line.split("=", 1) for line in source.splitlines() if "=" in line)
+        source_ok = (source_fields.get("SHA") == SHA and source_fields.get("ACTIVATED") == "NO" and
                      RELEASE.stat().st_uid == 0 and APP.stat().st_uid == 0)
     except OSError:
         source_ok = False
@@ -169,7 +170,7 @@ def main() -> int:
         "candidate_natural_request_to_paper": "NOT_ATTESTED",
         "transitive_exchange_live_order_capability": "NOT_ATTESTED",
         "rollback_cutover": "NOT_ATTESTED",
-        "production_unit_files_changed": False,
+        "production_unit_files_changed": "NOT_CHECKED_BY_THIS_PROBE",
         "cutover_authorized": False,
         "verdict": "BLOCKED_NO_S8_PAPER_CUTOVER",
     }
