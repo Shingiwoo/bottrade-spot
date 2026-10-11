@@ -449,7 +449,7 @@ NO_NEW_SCHEDULER_OR_OBSERVER=YES
 - Existing Unified Opportunity groups active sources by **symbol** in one opportunity; it does not create simultaneous distinct MEDIUM opportunity for PURE_BS. Qualification Evidence previously did `if FAST_STRENGTH in sources: retain only FAST_* matrix cells`, including multi-source PURE_BS+FAST_STRENGTH. This unconditionally removed legitimate MEDIUM/SWING hypotheses before HTF verification.
 - Fixed in existing `screener_v33/spot_v4/final_qualification_evidence_v1.py`: FAST-only suppression now applies only if FAST_STRENGTH is present **without trusted PURE_BS/FRESH_ROTATION co-source**. Unknown/untrusted co-source is not a bypass. A trusted mixed-source evaluates unchanged full matrix; **frozen arbitrator priority, incompatible strategy-family WAIT, HTF gate, exact identity, Phase5/6/7/8 and anti-chase still apply**. No forced MEDIUM, no second owner.
 - New `lane_ingress_scope` field: FAST_STRENGTH_ONLY_FAST_CELLS, MULTI_SOURCE_FULL_MATRIX or NON_FAST_STRENGTH_FULL_MATRIX. Frozen with exact generation on first verified evidence. No post-hoc retroactive reclassification or outcome selection.
-- `tests/test_spot_v4_fast_strength_medium_ingress_c1.py`: 10/10 PASS source-only using synthetic closed facts and exact STRK-like OID/GID/MC. Positive MEDIUM_PULLBACK co-sourced; FAST-only and untrusted co-source negative; FRESH_ROTATION co-source positive; compatible FAST precedence; conflicting family WAIT; failed HTF; wrong MC; frozen generation preserved; fresh generation cannot reuse frozen identity. No naturally verified STRK READY inferred.
+- `tests/test_spot_v4_fast_strength_medium_ingress_c1.py`: 13/13 PASS source-only using synthetic closed facts and exact STRK-like OID/GID/MC. Positive MEDIUM_PULLBACK co-sourced; FAST-only and untrusted co-source negative; FRESH_ROTATION co-source positive; compatible FAST precedence; conflicting family WAIT; failed HTF; wrong MC; frozen generation preserved; fresh generation cannot reuse frozen identity. No naturally verified STRK READY inferred.
 
 ### MBL T0 Qualification vs Sonar WAIT
 
@@ -465,7 +465,7 @@ STRK_MULTI_SOURCE_DEFECT=SOURCE_FIXED
 MBL_T0_TRANSITION_PROVENANCE_DEFECT=SOURCE_FIXED
 STRK_HISTORIC_MEDIUM_READY=NOT_PROVEN
 MBL_HISTORIC_WAIT_REASON=NOT_RECOVERABLE
-NEW_SOURCE_ONLY_TESTS=16/16_PASS
+NEW_SOURCE_ONLY_TESTS=19/19_PASS
 BASELINE_C1_SOURCE_TESTS=73/73_PASS_PRIOR_SESSION
 FAST_PRIORITY_HTF_IDENTITY_ANTI_CHASE_WAIT=UNALTERED
 SWING_OPTIONAL_15M_PROMOTION=NO_INDEPENDENT_HOLDOUT
@@ -475,3 +475,18 @@ PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION=NOT_YET_NATURALLY_VERIFIED
 ```
 
 Next single action: verify natural mixed-source entryable generation with exact 5M/15M closed-bar features, compatible 1H/4H/D1, persistent thesis and downstream Phase5/6/7 results; retain WAIT when insufficient evidence. Coordinate any controlled runtime cutover with Chat B. No new scheduler or observer.
+### Session 7 final source QA and provenance refinement
+
+- `lane_ingress_scope` is now included in Phase6 Evidence `_signature`, causing an actual provenance change to become an evidence transition, without affecting qualified/READY state. Event stores exact `market_context_id`, `entry_policy_id`, lane, primary and matched cells, ingress scope, `feature_closed_bar_cutoff_5m/15m`, HTF compatibility status and reason codes **as emitted, not reconstructed**. This closes the same transition-journal gap that previously prevented STRK T0 source/HTF replay.
+- Contradictory `source_class=FAST_STRENGTH_ONLY` cannot be overridden merely by an inconsistent co-source list. Synthetic negative control added.
+- Corrected synthetic STRK as-of feature cutoff geometry: 5M closed 2026-10-09T17:24:59Z and 15M closed 2026-10-09T17:14:59Z, strictly prior to T0 17:28:44Z. No later 5M/15M candles consulted for T0.
+- Latest source QA: STRK ingress/HTF/identity/provenance **13/13 PASS**, MBL Sonar override/RS/resistance/flow/no-lookahead **6/6 PASS**, prior Phase6/S5/S6/S4 suite rerun **73/73 PASS**; total **92/92 targeted source-only PASS**. System Python lacks numpy/pandas, so isolated source tests use synthetic T0 mocks; **not** full pytest/CI or natural end-to-end signal validation.
+- Historical STRK and MBL journals **before source deployment** remain insufficient to identify exact T0 MEDIUM eligibility or MBL override reason. This source repair improves **future** forensic observability only.
+
+```text
+SESSION7_QA=92/92_PASS
+SESSION7_SOURCE_ONLY=YES
+REAL_STRK_MEDIUM_READY=NOT_VERIFIED
+REAL_MBL_WAIT_REASON=NOT_RECOVERED
+RUNTIME_DEPLOYMENT=NO
+```
