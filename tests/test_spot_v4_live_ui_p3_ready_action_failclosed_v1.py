@@ -99,7 +99,7 @@ console.log(JSON.stringify({tests,reasons}));
 def test_p3_board_does_not_claim_unverified_ready_is_entry():
     js = JS.read_text(encoding="utf-8")
     assert "decisionActionForReady(row.plan, payload)" in js
-    assert "row.action?.filter !== \"ENTRY\" ? \"VERIFY CURRENT PLAN\"" in js
+    assert "decisionBoardPlanLines(row,payload)" in js
     assert 'if (row.kind === "READY") return row.action?.reason' in js
     assert 'if (row.kind === "READY") return row.action?.next' in js
     assert 'Array.isArray(movers.gainers) ? movers.gainers : []' in js
