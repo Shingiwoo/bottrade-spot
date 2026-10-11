@@ -1,3 +1,8 @@
+## 2026-10-11 — S8 P0.10 protected Micro paired state integrity (SOURCE ONLY)
+
+- Added root-only NO-GO read-only pinned `scripts/ops/spot_v4_s8_p010_protected_micro_paired_state_integrity_root_readonly_v1.py` validating protected UID980 Micro `latest.json` and `state.json` against expected model/schema using bounded O_NOFOLLOW descriptors, SHA256, duplicate-key-safe JSON and two-pass stability. Not a production backup or same-generation proof.
+- Synthetic-only tests cover symlink/hardlink, unauthorized paths, JSON errors, missing counterpart, inode drift, permissions, and no exposed JSON payload. Future operator root-private SHA-pinned invocation required; no direct root run by assistant, service restart, writer-freeze, state mutation, orphan quarantine, S8/PAPER/BE/LIVE cutover, or paid hosted CI.
+- Runbook `docs/operations/SPOT_V4_S8_P010_PROTECTED_MICRO_PAIR_INTEGRITY_AND_BACKUP_GATES_20261011.md` maps pending protected pair plus Signal Dev state/Telegram dedup and legacy/generation recovery prerequisites.
 ## 2026-10-11 — S8 P0.9b UID980 protected Micro permissions operator receipt (DOC ONLY)
 
 - Operator provided `UID980_READ=PASS` and `UID980_WRITE_PERMISSION=PASS` from nonmutating `sudo -u spotv4micro test -r` / `test -w` on protected Micro `latest.json`. This corroborates P0.9 UID980 ownership and named/default ACL metadata; it does not read/write file payloads or establish protected JSON SHA, snapshot consistency or a real restore.
