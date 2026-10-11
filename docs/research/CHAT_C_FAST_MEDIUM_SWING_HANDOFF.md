@@ -614,3 +614,9 @@ PASS_FAST_MEDIUM_SWING_LANE_NATIVE_CONVERSION=NOT_PROVEN_NATURAL
 - Hosted GitHub Actions `canonical-governance` and `documentation-sync` previously failed **before any job steps executed**, annotations specifically: *recent account payments have failed or spending limit needs increase*. This is an account billing/runner blocker **not** proof of code failure and **not** a green check. Local governance commands run separately, with exact base/head, to check repository semantics. Until hosted CI/review governance passes, **GitHub PR merge remains pending**; manual force merge not authorized.
 - SWING 1H-primary/15M-optional remains **research-only**, no natural prospective holdout/outcomes; no policy promotion. Natural MEDIUM/SWING READY not proven. The previous natural snapshot's actual blockers remain insufficient Strategy Matrix HTF/relative-strength/EMA inputs and downstream WAIT, not merge ancestry.
 - Chat B remains exclusive runtime/S8 cutover owner. Source-only integration is **not** runtime deployment. No runtime services/restarts, PAPER/READY, Telegram, BE, LIVE or new observer/scheduler.
+
+
+### Session 10 incremental latest-main S8 reconciliation
+
+- Immediately before PR push, main advanced to `37f7151c3b8fa25995e9c3d38f5fa06144086463` through Chat B S8 commits, including merged PR #1082 OS-level LIVE-order capability boundary. Second `git merge --no-commit --no-ff origin/main` had **0 conflicts**; rerunning the same exact **327/327 true pytest merged-source suite PASS**.
+- Crucially, this is only a source integration candidate. Chat B retains separate S8 root-owned release, effective PAPER/LIVE, service, ACL and cutover governance. PR #1069 does not deploy, restart or modify that runtime. CI runner billing still blocks hosted checks independently of local semantic tests.
