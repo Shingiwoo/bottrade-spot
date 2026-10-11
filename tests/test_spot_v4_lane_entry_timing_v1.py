@@ -635,6 +635,7 @@ def _c1_swing_holdout_states():
     p = _parent(lane="SWING", state="WAIT_ENTRY",
                 canonical_parent_eligible=False)
     p.update({
+        "side": "LONG",
         "thesis_health": {"state": "HEALTHY"},
         "thesis_invalidation_frozen": True,
         "thesis_invalidation": {"timeframe": "4h", "anchor": {"price": 95.0}},
@@ -827,3 +828,35 @@ def test_c1_runner_immutable_first_snapshot_wins_and_detects_corrupt_ledger():
             raise AssertionError("corrupt ledger accepted")
         except ValueError as exc:
             assert "INTEGRITY" in str(exc)
+
+
+
+def test_c1_holdout_outcome_policy_freezes_independent_7d_first_touch():
+    registration=_c1_holdout(*_c1_swing_holdout_states())["registrations"][0]
+    policy=registration["frozen"]["outcome_contract"]
+    assert policy["horizon_hours"] == 168
+    assert policy["tp1_minimum_pct"] == 6.0  # 3% SL requires >= 2R
+    assert policy["stop_reference"] == 97.0
+    assert policy["independent_future_closed_bars_required"] is True
+    assert policy["outcome_not_available_at_registration"] is True
+    assert "AMBIGUOUS_SAME_BAR" in policy["outcome_states"]
+
+
+def test_c1_holdout_parent_side_entry_anchor_and_missing_anti_chase_fail_closed():
+    from copy import deepcopy
+    states=_c1_swing_holdout_states()
+    item=deepcopy(states)
+    item[2]["contexts"][0]["side"]="SHORT"
+    assert _c1_holdout(*item)["registrations"] == []
+    item=deepcopy(states)
+    item[0]["contexts"][0]["anti_chase"].pop("state")
+    assert _c1_holdout(*item)["registrations"] == []
+    item=deepcopy(states)
+    item[0]["contexts"][0]["execution_invalidation"]["anchor"]["price"]=102.0
+    assert _c1_holdout(*item)["registrations"] == []
+    item=deepcopy(states)
+    item[0]["contexts"][0]["candidate_entry_reference"]=None
+    assert _c1_holdout(*item)["registrations"] == []
+    item=deepcopy(states)
+    item[1]["contexts"][0]["evidence_as_of"]=(NOW+timedelta(minutes=1)).isoformat()
+    assert _c1_holdout(*item)["registrations"] == []
