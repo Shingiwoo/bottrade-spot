@@ -70,6 +70,13 @@ class BinancePublicClient:
 
     def _get_json(self, path: str, params: Optional[dict[str, Any]] = None) -> Any:
         self._wait_for_request_slot()
+        # S8 candidate opt-in MUST use the public-only Unix broker.
+        # Missing/untrusted broker is fatal: never fallback to public HTTP or
+        # any exchange endpoint with direct network capability.
+        import os
+        if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
+            from .spot_v4.s8_public_market_uds_client_v1 import get_public_market_json
+            return get_public_market_json(path, params)
         url = f"{self.base_url}{path}"
         response = self._session_for_thread().get(
             url,
