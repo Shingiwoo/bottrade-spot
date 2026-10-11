@@ -69,3 +69,17 @@ f7809e24a2e1d43435a111c6ff15715c406d9b982e327774704e63a447b17752 tests/test_spot
 **Session final:** `PASS_S8_G3_MICRO_FAST_SOURCE_QA_234_TESTS_NO_DEPLOY_S8_NO_GO`.
 
 Additional negative-control coverage after initial 232-test QA: the protected Micro path validator also rejected synthetic symlink geometry and accepted exact root-owned UID980 state-file geometry using deterministic isolated filesystem metadata. Full expanded suite was rerun: **234/234 PASS**. No service was started.
+
+## Additional post-review QA and CI status
+
+Three additional unmodified regression suites were run on the same isolated candidate against the S8 trusted Python venv:
+
+- `tests/test_spot_v4_micro_sonar_observer_systemd_v1.py`
+- `tests/test_spot_v4_sonar_fast_qualification_v1.py`
+- `tests/test_spot_v4_unified_attention_sonar_v1.py`
+
+Result: **38/38 PASS**, 0 FAIL. Across 19 non-overlapping suites the evidence is **272/272 PASS**. The stored JSON receipt attests the previous 16-suite 234-test QA, while the additional 38-test result is documented separately here.
+
+GitHub Actions branch SHA `aa027e9f0a3011abf1dfca23e31d48eb272d8406` returned **failure before test execution**: Documentation Sync run `38100205717` job `114354400468`, zero steps; Canonical Governance run `38100205716` job `114354400472`, zero steps. These checks are **NOT CI PASS** and do not negate locally executed QA. A future release must independently run the relevant governance gate and re-attest the eventual merged exact SHA.
+
+No root staging, UID980 production child execution, live protected Micro packet refresh, runtime cutover, or PAPER/LIVE change has been performed for this source patch.
