@@ -37,10 +37,13 @@ def _market():
     }
 
 
-def _replay(sources, matches, *, compatibility=True, market=None):
+def _replay(sources, matches, *, compatibility=True, market=None, source_class=None):
     # Frozen, already-closed candle facts and S2 HTF pass are supplied by
     # deterministic mocks, not by querying later spot candles.
     frame = {"status": "PASS", "complete": True, "causal_boundary_verified": True}
+    entry = _entry(*sources)
+    if source_class is not None:
+        entry["source_class"] = source_class
     with (
         patch(
             "screener_v33.spot_v4.final_qualification_evidence_v1._facts_from_closed_frames",
@@ -79,7 +82,7 @@ def _replay(sources, matches, *, compatibility=True, market=None):
             return_value=(8.0, {"policy": "RESEARCH_ONLY"}),
         ),
     ):
-        return _evidence_for_row(_entry(*sources), market=market or _market(), client=object())
+        return _evidence_for_row(entry, market=market or _market(), client=object())
 
 
 def test_c1_strk_mixed_source_can_reach_medium_pullback():
@@ -201,3 +204,10 @@ def test_c1_ingress_change_is_an_event_only_if_unfrozen():
     frozen = _freeze_verified_identity(later, earlier)
     assert frozen["lane_ingress_scope"] == "FAST_STRENGTH_ONLY_FAST_CELLS"
     assert classify_evidence_changes(prior, {"contexts": [frozen]}) == []
+
+
+def test_c1_contradictory_fast_only_source_class_fail_closed():
+    row = _replay(["FAST_STRENGTH", "PURE_BS"], ["MEDIUM_PULLBACK"], source_class="FAST_STRENGTH_ONLY")
+    assert row["lane_ingress_scope"] == "FAST_STRENGTH_ONLY_FAST_CELLS"
+    assert row["lane"] is None
+    assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
