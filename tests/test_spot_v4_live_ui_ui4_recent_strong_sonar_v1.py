@@ -88,7 +88,8 @@ def test_ui4_symbol_detail_merges_historical_peak_without_inference():
 
 def test_ui4_recent_rows_share_candidate_selection_shell():
     js = _read("spot_v4_web/static/app.js")
-    assert 'selectExternalCandidate(row, "SONAR_RECENT_STRONG")' in js
+    assert 'openCandidateWorkspace(row, "SONAR_RECENT_STRONG")' in js
+    assert 'const exactPlanSource = source === "READY_PENDING" || source === "OPEN_PAPER_POSITION";' in js
     assert 'SONAR_RECENT_STRONG: "Sonar Recent Strong Detection"' in js
     assert 'selection.source === "SONAR_RECENT_STRONG"' in js
     assert "state.recentSonarPayload" in js

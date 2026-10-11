@@ -205,7 +205,16 @@ def test_normalized_status_no_longer_claims_shadow_read_only_ownership(tmp_path)
     assert status["safety"]["legacy_watch_or_armed_required_for_v4_universe"] is False
     assert status["safety"]["v4_all_recent_discoveries_admitted_before_budget_cap"] is True
     assert status["safety"]["v4_native_discovery_owned"] is True
-    assert status["safety"]["v4_paper_canonical_ready_owner"] is True
+    # The RC1 PAPER ledger remains owned here, but canonical READY may already
+    # be cut over to BS: never claim both old and new READY owners at once.
+    ready_owner = status["safety"]["ready_authority_owner"]
+    assert ready_owner in {mod.READY_AUTHORITY.LEGACY_READY_OWNER, mod.READY_AUTHORITY.NEW_READY_OWNER}
+    assert status["safety"]["v4_paper_canonical_ready_owner"] is (
+        ready_owner == mod.READY_AUTHORITY.LEGACY_READY_OWNER
+    )
+    assert status["safety"]["legacy_ready_owner_superseded"] is (
+        ready_owner == mod.READY_AUTHORITY.NEW_READY_OWNER
+    )
     assert status["safety"]["v4_paper_ledger_owned"] is True
     assert status["safety"]["live_order_enabled"] is False
     assert "canonical_ready_changed" not in status["safety"]

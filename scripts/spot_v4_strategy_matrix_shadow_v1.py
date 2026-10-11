@@ -16,7 +16,12 @@ from typing import Any, Iterable, Mapping
 # the legacy runtime and subprocess locations remain unchanged.
 _S8_UNIFIED_CODE_ROOT = None
 if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
-    from spot_v4_s8_hotpath_opt_in_v1 import select as _s8_select_hotpath
+    from spot_v4_s8_hotpath_opt_in_v1 import (
+        select as _s8_select_hotpath,
+        candidate_child_environment as _s8_candidate_child_environment,
+        protected_micro_latest as _s8_protected_micro_latest,
+        PathContractError as _S8MicroPathError,
+    )
 
     _s8_unified_selection = _s8_select_hotpath(__file__)
     _S8_UNIFIED_CODE_ROOT = Path(_s8_unified_selection["code_root"])
@@ -31,6 +36,25 @@ if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
 def _s8_unified_code_app(app_root: Path) -> Path:
     """Root for existing Unified BS children; state always stays in app_root."""
     return _S8_UNIFIED_CODE_ROOT if _S8_UNIFIED_CODE_ROOT is not None else app_root / "app"
+
+
+
+# In candidate S8 only, make all existing subprocess.run call sites share one
+# reviewed credential boundary. Do NOT monkeypatch the stdlib module globally.
+# Keeping the original .run call sites also preserves historical legacy dispatch.
+if _S8_UNIFIED_CODE_ROOT is not None:
+    _s8_original_subprocess = subprocess
+
+    class _S8CandidateSubprocess:
+        def run(self, *args: Any, **kwargs: Any) -> subprocess.CompletedProcess:
+            if "env" in kwargs:
+                raise RuntimeError("S8 child environment owner collision")
+            kwargs["env"] = _s8_candidate_child_environment(
+                _s8_unified_selection, os.environ
+            )
+            return _s8_original_subprocess.run(*args, **kwargs)
+
+    subprocess = _S8CandidateSubprocess()
 
 
 from screener_v33.spot_v4.strategy_matrix_shadow import (
@@ -322,14 +346,16 @@ def _run_fast_strength_ingress_sidecar(
     state_root = app_root / "research" / "spot_v4_fast_strength_ingress_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    command = [sys.executable, str(script), "--state-root", str(state_root)]
+    if _S8_UNIFIED_CODE_ROOT is not None:
+        try:
+            micro_latest = _s8_protected_micro_latest()
+        except _S8MicroPathError:
+            return {"status": "SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED", "execution_effect": "NONE"}
+        command.extend(["--micro-latest", str(micro_latest)])
     try:
         proc = subprocess.run(
-            [
-                sys.executable,
-                str(script),
-                "--state-root",
-                str(state_root),
-            ],
+            command,
             check=False,
             capture_output=True,
             text=True,
@@ -1076,6 +1102,11 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
         command.extend(["--mover-registrations", str(mover_registrations)])
     if fresh_rotation_latest.is_file():
         command.extend(["--fresh-rotation-latest", str(fresh_rotation_latest)])
+    if _S8_UNIFIED_CODE_ROOT is not None:
+        try:
+            micro_sonar_latest = _s8_protected_micro_latest()
+        except _S8MicroPathError:
+            return {"status": "SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED", "execution_effect": "NONE"}
     if micro_sonar_latest.is_file():
         command.extend(["--micro-sonar-latest", str(micro_sonar_latest)])
 

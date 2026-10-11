@@ -77,8 +77,8 @@ def test_live_monitor_sonar_is_x1_plus_not_x4_gate_and_assets_are_versioned():
     assert 'pulse_only=true' in js
     assert "sonar_pulse_count || 0) > 0" in js
     assert "sonar_pulse_count || 0) >= 4" not in js
-    assert "/static/app.js?v=10a40" in html
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
 
 
 def test_live_compact_header_has_mobile_reflow():
@@ -89,7 +89,7 @@ def test_live_compact_header_has_mobile_reflow():
     assert "@media (max-width:900px)" in css
     assert "@media (max-width:620px)" in css
     assert ".page-tabs, .actions { width:100%; overflow-x:auto;" in css
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
 
 def test_sonar_metrics_use_explicit_causal_forward_semantics():
     html = (ROOT / "spot_v4_web/static/sonar.html").read_text(encoding="utf-8")

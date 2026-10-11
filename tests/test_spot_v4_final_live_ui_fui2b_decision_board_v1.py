@@ -18,9 +18,11 @@ def _board_block(js):
 
 def test_fui2b_filters_match_v3_and_avoid_has_no_default_tab():
     html, _, _ = _assets()
-    for value in ("ALL", "FAST", "MEDIUM", "HOLD", "ROTATION"):
-        assert f'data-decision-mode="{value}"' in html
-    for value in ("ALL", "ENTRY", "NEAR", "WATCH", "WAIT"):
+    for value in ("ALL", "FAST", "MEDIUM", "SWING"):
+        assert f'data-decision-lane="{value}"' in html
+    assert 'data-decision-mode="HOLD"' not in html
+    assert 'data-decision-lane="HOLD"' not in html
+    for value in ("ALL", "ENTRY", "NEAR", "WATCH", "WAIT", "SKIP"):
         assert f'data-decision-action="{value}"' in html
     assert 'data-decision-action="AVOID"' not in html
     decision_shell = html.split('class="decision-filter-shell"', 1)[1].split('class="table-wrap comparison-table-wrap"', 1)[0]
@@ -42,9 +44,13 @@ def test_fui2b_entry_now_requires_real_ready_geometry_only():
     _, js, _ = _assets()
     block = _board_block(js)
     assert "planHasValidGeometry(plan)" in block
-    assert 'String(plan?.position_state || "").toUpperCase() === "READY"' in block
-    assert 'status:"ENTRY NOW"' in block
-    assert 'filter:"ENTRY"' in block
+    assert 'String(plan?.position_state || "").toUpperCase() !== "READY"' in block
+    assert "CURRENT BS PLAN NOT VERIFIED" in block
+    assert "CURRENT QUOTE NOT VERIFIED" in block
+    assert "ENTRY ZONE NOT VERIFIED" in block
+    assert 'status:"ENTRY NOW"' not in block
+    assert "EXECUTABLE BUY QUOTE NOT VERIFIED" in block
+    assert 'filter:"ENTRY"' not in block
     assert "horizonProjectionScore" not in block
     assert "rotationCandidateRankScore" not in block
 
@@ -88,14 +94,14 @@ def test_fui2b_rotation_is_open_context_only_and_no_auto_rotate():
     assert 'modes:["ROTATION"]' in block
     assert "decisionRotationAnchor(payload)" in block
     assert '"compare vs "' in block
-    assert '"manual entry decision"' in block
+    assert '"verify a fresh Binance Spot best ask and available quantity before entry"' in block
 
 
 def test_fui2b_ready_detail_is_current_plan_and_stale_ready_selection_fails_closed():
     _, js, _ = _assets()
     assert 'READY_PENDING: "Trade Decision Board · Current READY Plan"' in js
     assert 'source === "READY_PENDING" && currentRealPlan(sourceRow)' in js
-    assert 'entryNow: "YES · CURRENT PLAN"' in js
+    assert 'entryNow: verdict.filter === "ENTRY" ? "YES · CURRENT PLAN" : "NO · VERIFY CURRENT PRICE / PLAN"' in js
     assert "Manual decision only · no UI auto-execution" in js
     assert 'if (selection.source === "READY_PENDING")' in js
     assert "readyPendingRows(state.payload || {})" in js
@@ -152,18 +158,18 @@ console.log(JSON.stringify({all,entry,rotation}));
 """
     result = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True)
     data = json.loads(result.stdout)
-    assert data["all"][0] == ["READYUSDT", "READY", "ENTRY NOW", "ENTRY"]
-    assert any(row[0] == "NEARUSDT" and row[2] == "NEAR ENTRY" for row in data["all"])
+    assert any(row[:3] == ["READYUSDT", "READY", "WAIT"] for row in data["all"])
+    assert any(row[0] == "NEARUSDT" and row[2] == "WATCH" for row in data["all"])  # Legacy rotation has no verified generation.
     assert any(row[0] == "WAITUSDT" and row[2] == "WAIT" for row in data["all"])
     assert any(row[0] == "CHASEUSDT" and row[2] == "EXTENDED" for row in data["all"])
     assert all(row[0] != "OPENUSDT" for row in data["all"])
     assert all(row[0] != "BADREADY" for row in data["all"])
-    assert data["entry"] == [["READYUSDT", "READY", "ENTRY NOW", "ENTRY"]]
+    assert data["entry"] == []  # The legacy fixture has no verified exact plan/quote and must never be actionable.
     assert data["rotation"][0][0] == "OPENUSDT"
     assert data["rotation"][0][1] == "OPEN_CONTEXT"
 
 
 def test_fui2b_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a40" in html
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
+    assert "/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html

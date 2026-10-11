@@ -72,7 +72,7 @@ def test_cw2_chart_only_symbol_never_synthesizes_plan():
     app, _, _, _, _, js, _ = _assets()
     assert '"current_candidate": candidate_present' in app
     assert '"current_plan": "AVAILABLE" if plan_available else "NONE"' in app
-    assert "CURRENT PLAN = NONE · tidak membuat Entry / SL / TP sintetis." in js
+    assert "CURRENT PLAN GEOMETRY = NOT VERIFIED · plan identity or freshness missing/mismatched. No Entry / SL / TP from this observation." in js
     assert '"charts_active": False' in app
     assert '"alerts_active": True' in app
     assert '"alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1"' in app
@@ -94,7 +94,7 @@ def test_cw2_workspace_survives_cw6_root_detail_retirement():
     assert "function openCandidateWorkspace(row, source)" in root_js
     assert 'return "/candidate?" + params.toString();' in root_js
     assert "window.location.assign(href);" in root_js
-    assert "/static/app.js?v=custom1a1" in root_html
+    assert "/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in root_html
     assert 'id="candidateSearchForm"' in candidate_html
 
 

@@ -255,3 +255,16 @@ MICRO_SONAR_CONFIRMED
 Sonar, or 5M persistence confirmation. `MICRO_SONAR_CONFIRMED` requires
 Micro EARLY_ARMED and Sonar current-strength simultaneously. No single broad
 observer flag is sufficient.
+
+## Chat C mixed-source lane ingress (source-only, 2026-10-11)
+
+In PR #1069's research Evidence producer, a FAST_STRENGTH-only
+opportunity remains restricted to reviewable FAST Strategy Matrix cells.
+When the same exact opportunity has trusted independent PURE_BS or
+FRESH_ROTATION co-source, the unchanged 14-cell Strategy Matrix is
+evaluated without the FAST-only exclusion. Frozen arbitration priority,
+incompatible-family WAIT and MEDIUM/SWING causal HTF gates still select
+**at most one** exact-generation Lane. Research Strategy/Profile values
+are not canonically promoted. Negative MEDIUM/SWING matrix reasons
+are frozen as `lane_conversion_diagnostics` for post-cutover audit,
+not for changing the canonical owner.

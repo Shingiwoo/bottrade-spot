@@ -11,32 +11,33 @@ def _assets():
 
 
 def test_ui3_candidate_detail_uses_required_01_to_06_reading_order():
+    # Current V4 root has no inline detail. Operator opens a distinct
+    # Workspace modal with protected, provenance-aware evidence.
     html, js, css = _assets()
-    assert 'id="candidateDetailTitle"' in html
-    render_block = js.split("function renderCandidateDetailV2", 1)[1].split("async function loadCandidateSonar", 1)[0]
-    positions = [render_block.index(f'data-detail-section="{n:02d}"') for n in range(1, 5)]
-    assert positions == sorted(positions)
-    assert render_block.index("detailSignalPlanHtml(plan)") > positions[-1]
-    assert render_block.index("detailRiskHtml(c, plan)") > render_block.index("detailSignalPlanHtml(plan)")
-    for label in (
-        "CURRENT CONDITION",
-        "SONAR / EARLY DETECTION",
-        "CURRENT ACTIONABILITY",
-        "NEXT CONDITION",
-        "SIGNAL / TRADE PLAN",
-        "RISK / TARGET / ROOM",
-    ):
-        assert label in js
+    workspace = (ROOT / "spot_v4_web/static/candidate.html").read_text(encoding="utf-8")
+    detail_js = (ROOT / "spot_v4_web/static/candidate-workspace.js").read_text(encoding="utf-8")
+    assert 'id="candidateDetailTitle"' not in html
+    assert 'id="candidateDetailModal"' in workspace
+    assert 'id="copyCandidateDetailBtn"' in workspace
+    assert 'id="openCandidateDetailBtn"' in workspace
+    body = detail_js.split("function renderCandidateDetail(payload)",1)[1].split("const CHART_SLOTS =",1)[0]
+    ordered = [body.index(f"<h3>{label}</h3>") for label in (
+        "Current BS", "Structure / Qualification", "Detection Evidence", "PAPER Plan Geometry · Read-only"
+    )]
+    assert ordered == sorted(ordered)
+    assert "workspacePlanGeometryVerified(payload)" in body
+    assert "CURRENT PLAN GEOMETRY = NOT VERIFIED" in body
+    assert "BS/BE ENTRY authorization NOT verified" in body
+    assert "function candidateWorkspaceCopyText(payload, nowMs=Date.now())" in detail_js
+    assert "ENTRY NOW: NOT AUTHORIZED" in detail_js
     assert ".candidate-detail-v2" in css
-    assert "@media (max-width:760px)" in css
-
 
 def test_ui3_signal_and_risk_sections_require_current_real_plan_and_geometry():
     _, js, _ = _assets()
     assert "function currentRealPlan(plan)" in js
     assert "function planHasValidGeometry(plan)" in js
-    assert 'if (!currentRealPlan(plan)) return "";' in js
-    assert 'if (!currentRealPlan(plan) || !planHasValidGeometry(plan)) return "";' in js
+    assert 'if (!detailPlanEvidenceSafe(plan)) return "";' in js
+    assert 'if (!detailPlanEvidenceSafe(plan) || !planHasValidGeometry(plan)) return "";' in js
     assert "currentRealPlanForSymbol(symbol)" in js
     assert "entry_reference" in js
     assert "invalid_below" in js

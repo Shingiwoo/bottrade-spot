@@ -83,7 +83,13 @@ def test_fresh_projection_is_read_only_and_keeps_null_sectors(sources):
     row = data["active_signals"][0]
     assert row["ui_status"] == "SIGNAL_READY"
     assert row["entry_reference"] == signal["entry_reference"]
-    assert row["targets"] == signal["targets"]
+    # P3 economic read model enriches target observations without modifying
+    # canonical target geometry. No PAPER fill means execution metrics unknown.
+    assert [{k: t[k] for k in ("level", "price", "label")} for t in row["targets"]] == signal["targets"]
+    assert row["targets"][0]["plan_return_pct"] is None
+    assert row["targets"][0]["plan_rr"] is None
+    assert row["targets"][0]["execution_return_pct"] is None
+    assert row["targets"][0]["execution_rr"] is None
     assert row["current_price"] == 10.2
     assert row["current_move_pct"] == 2.0
     assert row["mfe_pct"] == 2.5 and row["mae_pct"] == -1.0
@@ -169,6 +175,9 @@ def test_open_positions_are_distinct_from_observation_active(sources):
         state="OPEN",
         position_state="CLOSED_PRE_TP1_FAILURE",
         position_closed_at=TS,
+        # Consumer must reconstruct same economic event as producer. A closed
+        # status without this event is refused, never guessed as an exit.
+        pre_tp1_failure_exit_at=TS,
         pre_tp1_failure_exit_reason="PRE_TP1_STALL_AFTER_PROGRESS_180M",
         pre_tp1_failure_exit_mode="STALL_AFTER_PROGRESS",
     )
@@ -184,9 +193,20 @@ def test_open_positions_are_distinct_from_observation_active(sources):
     assert data["ui"]["observation_monitoring_count"] == 1
 
 
+def test_persisted_pre_tp1_close_without_causal_event_fails_closed(sources):
+    root, discovery, _ = sources
+    signal_path = root / "spot_v4_signal_dev_paper_v1/signals/BSP-test.json"
+    mutate(signal_path, state="OPEN", fill_at=TS, fill_price=10.0,
+           position_state="CLOSED_PRE_TP1_FAILURE", position_closed_at=TS)
+    with pytest.raises(Unavailable, match="PAPER_ECONOMIC_STATE_MISMATCH"):
+        snapshot(root, discovery, now=NOW)
+
+
 def test_closed_is_terminal_and_history_survives(sources):
     root, discovery, _ = sources
-    mutate(root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json", state="CLOSED")
+    mutate(root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json",
+           state="CLOSED", position_state="CLOSED", position_closed_at=TS,
+           fill_at=TS, fill_price=10.0)
     mutate(root/"spot_v4_signal_dev_paper_v1/latest_status.json", active_signal_count=0)
     data=snapshot(root, discovery, now=NOW)
     assert data["active_signals"] == []
@@ -432,7 +452,12 @@ def test_health_reports_updating_for_transient_snapshot_window(monkeypatch):
     def transient(_research, _discovery):
         raise Unavailable("CONSUMER_SNAPSHOT_IN_PROGRESS")
 
-    monkeypatch.setattr(module, "snapshot", transient)
+    # /health consumes the cached read-model boundary, not the underlying
+    # snapshot function directly. Inject failure at the actual call site.
+    def transient_cached():
+        raise Unavailable("CONSUMER_SNAPSHOT_IN_PROGRESS")
+
+    monkeypatch.setattr(module, "_snapshot_cached", transient_cached)
     response = TestClient(module.app).get("/health")
     assert response.status_code == 200
     assert response.json()["ok"] is True
@@ -633,10 +658,10 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "<th>Lane</th>" in html
     assert "<th>Lane</th>" in performance_html
     assert 'id="laneFilter"' in performance_html
-    assert "/static/app.js?v=10a9" in html
-    assert "/static/app.css?v=10a11" in html
-    assert "/static/performance.js?v=10a5" in performance_html
-    assert "/static/app.css?v=10a11" in performance_html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/performance.js?v=10b5" in performance_html
+    assert "/static/app.css?v=10a60" in performance_html
     assert "function triggerLabel(s)" in js
     assert "function canonicalLane(s)" in js
     assert "Lane: ${canonicalLane(s)}" in js
@@ -645,9 +670,12 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "function renderObservationRows(payload)" in js
     assert 'id="observationRows"' not in html
     assert 'href="/observation"' in html
-    assert 'id="observationCount"' in html
+    # V4 gives Observation its own page; the root counter now summarizes
+    # active PAPER, not a second observation table/counter in the root DOM.
+    assert 'id="activeCount"' in html
+    assert 'id="observationCount"' not in html
     assert "Open PAPER Positions" in html
-    assert "Buka Observation" in html
+    assert 'href="/observation">Observation</a>' in html
     assert 'id="observationHistory"' in observation_html
     assert 'id="stateFilter"' in observation_html
     assert 'id="laneFilter"' in observation_html
@@ -656,10 +684,13 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert 'id="pageSize"' in observation_html
     assert 'id="prevPage"' in observation_html
     assert 'id="nextPage"' in observation_html
-    assert "/static/observation.js?v=10a10" in observation_html
-    assert "/static/app.css?v=10a11" in observation_html
-    assert "function filteredRows()" in observation_js
-    assert "function counterfactualMatches(row, filter)" in observation_js
+    assert "/static/observation.js?v=10b4" in observation_html
+    assert "/static/app.css?v=10a50" in observation_html
+    # Observation pagination and filters are now server-side; the browser
+    # composes the query but must not reclassify economic evidence locally.
+    assert "function query()" in observation_js
+    assert 'fetchJson("/api/v2/observation?" + query().toString())' in observation_js
+    assert 'counterfactual: $("cfFilter").value || "all"' in observation_js
     assert "currentPage" in observation_js
     assert "pageSize" in observation_js
     assert 'href="/observation"' in performance_html
@@ -683,9 +714,14 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "table-layout:fixed;" in css
     assert ".mover-table th:nth-child(7)" in css
     assert ".mover-table td:nth-child(7)" in css
-    assert "width:28%" in css
+    # The retired 28% wide-column rule was replaced by V4 fixed responsive
+    # comparison tables plus the narrow Focused table's local scroll guard.
+    assert ".ops-trio .focused-position-table {" in css
+    assert "min-width: 620px;" in css
     assert "function canonicalLane(s)" in performance_js
-    assert 'const laneFilter = $("laneFilter")?.value || "all";' in performance_js
+    # Performance lane is now a server-side read-only filter.
+    assert 'lane: $("laneFilter") ? $("laneFilter").value : "all"' in performance_js
+    assert 'fetch("/api/v2/performance?" + performanceQuery().toString()' in performance_js
     assert "lane-badge" in css
     assert ".lane-badge.fast" in css
     assert ".lane-badge.medium" in css

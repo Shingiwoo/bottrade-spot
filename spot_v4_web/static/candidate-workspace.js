@@ -1,8 +1,13 @@
 const $ = (id) => document.getElementById(id);
+let historyModalReturnFocus = null;
 const workspaceState = {
   requestVersion: 0,
+  detailForCopy: null,
+  detailCopyVersion: -1,
+  manualReviewPayload: null,
   symbol: null,
   source: null,
+  historyPage: {symbol:null, requestVersion:0, offset:0, limit:40},
   charts: {
     A: {interval:"5m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
     B: {interval:"15m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
@@ -78,9 +83,15 @@ function openWorkspaceModal(id, focusSelector=null) {
 function closeWorkspaceModal(id) {
   const modal = $(id);
   if (!modal) return;
+  const wasOpen = !modal.hidden;
   modal.hidden = true;
   if (!document.querySelector(".workspace-modal:not([hidden])")) {
     document.body.classList.remove("modal-open");
+  }
+  if (id === "candidateHistoryModal" && wasOpen) {
+    const previous = historyModalReturnFocus;
+    historyModalReturnFocus = null;
+    if (previous?.isConnected && !previous.disabled) previous.focus();
   }
 }
 
@@ -213,6 +224,22 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
+  if (event.key === "Tab" && !$("candidateHistoryModal").hidden) {
+    // Keep keyboard focus inside the in-page history dialog.
+    const visible = [...$("candidateHistoryModal").querySelectorAll(
+      'button:not([disabled]):not([hidden]), select:not([disabled]), summary, a[href]')]
+      .filter(el => el.getClientRects().length > 0);
+    if (visible.length) {
+      const first = visible[0], last = visible[visible.length - 1];
+      if (event.shiftKey && (document.activeElement === first
+          || !$("candidateHistoryModal").contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last
+          || !$("candidateHistoryModal").contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    }
+  }
   if (event.key === "Escape") {
     closeUiSelects();
     closeChartTfMenus();
@@ -243,11 +270,306 @@ function renderMarketContext(payload) {
     : "—";
 }
 
+// S7UI: current data only. Reuses existing BS/market GET and the three
+// existing chart GETs; never fetches a new market feed or authorizes entry.
+const MANUAL_REVIEW_TFS = {"5m":"A","15m":"B","1h":"C"};
+const MANUAL_REVIEW_MS = {"5m":300000,"15m":900000,"1h":3600000};
+const MANUAL_REVIEW_IDS = ["candidateManualPrice","candidateManualMomentum",
+  "candidateManualFlow","candidateManualStructure","candidateManualRs",
+  "candidateManualMacro","candidateManualRoom","candidateManualWhyNext"];
+function manualReviewFresh(iso, limitMs=300000, nowMs=Date.now()) {
+  const t=Date.parse(String(iso||""));
+  return Number.isFinite(t) && t<=nowMs+60000 && nowMs-t>=0 && nowMs-t<=limitMs;
+}
+function manualReviewNumber(value) {
+  return value!==null && value!==undefined && value!=="" &&
+    Number.isFinite(Number(value)) ? Number(value) : null;
+}
+function manualReviewWib(iso) {
+  return manualReviewFresh(iso,86400000)
+    ? new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",
+      day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",
+      hourCycle:"h23"}).format(new Date(iso))+" WIB"
+    : "RECHECK_REQUIRED";
+}
+function manualReviewClosedChart(payload,interval,nowMs=Date.now()) {
+  const ms=MANUAL_REVIEW_MS[interval],captured=Date.parse(String(payload?.captured_at_utc||""));
+  if(!ms || payload?.interval!==interval || payload?.symbol!==workspaceState.symbol
+    || payload?.source!=="BINANCE_SPOT_REST_KLINES"
+    || payload?.ui?.decision_authority!=="NONE"
+    || payload?.ui?.execution_effect!=="NONE"
+    || payload?.ui?.browser_binance_connections!==0
+    || payload?.ui?.overlay_bs_authority!==false
+    || !Number.isFinite(captured) || captured>nowMs+60000
+    || captured<nowMs-300000) return null;
+  const rows=Array.isArray(payload?.candles)?payload.candles:[];
+  const closed=rows.filter(c=>{
+    const o=manualReviewNumber(c?.open_time_ms),t=manualReviewNumber(c?.close_time_ms);
+    return o!==null && t!==null && t-o===ms-1
+      && t<captured && t<nowMs
+      && ["open","high","low","close","volume"].every(k=>manualReviewNumber(c[k])!==null)
+      && Number(c.high)>=Math.max(Number(c.open),Number(c.close))
+      && Number(c.low)<=Math.min(Number(c.open),Number(c.close))
+      && Number(c.volume)>=0;
+  }).sort((a,b)=>a.close_time_ms-b.close_time_ms);
+  if(closed.length<2) return null;
+  const last=closed.at(-1),prev=closed.at(-2);
+  // Contiguous fully closed candles; never compare different gaps or a live
+  // partial candle. Age bound is intentionally conservative for operator UI.
+  if(Number(last.open_time_ms)-Number(prev.open_time_ms)!==ms
+     || nowMs-Number(last.close_time_ms)>ms+300000) return null;
+  const price=Number(last.close),prior=Number(prev.close);
+  if(price<=0 || prior<=0) return null;
+  return {close:price,move:(price/prior-1)*100,
+    volume:Number(last.volume),closedAt:new Date(Number(last.close_time_ms)).toISOString(),
+    capturedAt:payload.captured_at_utc};
+}
+function manualReviewChartProjection(slot,tf,closed) {
+  const state=workspaceState.charts[slot],p=state?.payload;
+  const overlay=p?.presentation_overlays||{},ms=MANUAL_REVIEW_MS[tf];
+  if(!closed || state?.interval!==tf
+    || overlay.model!=="PRESENTATION_CANDLE_PROJECTION_V1"
+    || overlay.source!=="CHART_CANDLES_ONLY"
+    || overlay.decision_authority!=="NONE"
+    || overlay.execution_effect!=="NONE"
+    || overlay.method?.confirmed_only!==true
+    || !Number.isInteger(overlay.method?.confirmation_bars_right)
+    || overlay.method.confirmation_bars_right<1) return null;
+  const cutoff=Date.parse(closed.closedAt)
+    -(overlay.method.confirmation_bars_right*ms);
+  const pivots=(Array.isArray(overlay.pivots)?overlay.pivots:[])
+    .filter(v=>["HH","HL","LH","LL"].includes(v?.label)
+      && manualReviewNumber(v?.open_time_ms)!==null
+      && Number(v.open_time_ms)<=cutoff
+      && manualReviewNumber(v?.price)>0)
+    .sort((a,b)=>a.open_time_ms-b.open_time_ms);
+  const resistance=(Array.isArray(overlay.snr_levels)?overlay.snr_levels:[])
+    .filter(v=>v?.side==="RESISTANCE" && manualReviewNumber(v?.price)>closed.close
+      && manualReviewNumber(v?.last_touch_time_ms)!==null
+      && Number(v.last_touch_time_ms)<=Date.parse(closed.closedAt)
+      && Number.isInteger(v?.touch_count) && v.touch_count>=1)
+    .sort((a,b)=>Number(a.price)-Number(b.price))[0];
+  return {lastPivot:pivots.at(-1)?.label||null,
+    resistance:resistance?{price:Number(resistance.price),touches:resistance.touch_count}:null};
+}
+function manualReviewRender(payload=workspaceState.manualReviewPayload) {
+  const dataFresh=payload?.symbol===workspaceState.symbol &&
+    payload?.symbol_status?.supported===true
+    && payload?.ui?.decision_authority==="NONE"
+    && payload?.ui?.execution_effect==="NONE"
+    && workspaceSourcesFresh(payload)
+    && payload?.bs?.source_status==="FRESH";
+  const fallback="DATA_UNAVAILABLE";
+  $("candidateManualRefreshBtn").disabled=!workspaceState.symbol;
+  $("candidateManualDetailBtn").disabled=!dataFresh;
+  if(!dataFresh){
+    $("candidateManualVerdict").textContent="RECHECK_REQUIRED · source BS/current tidak terverifikasi atau stale; bukan keputusan entry.";
+    $("candidateManualAsOf").textContent="Current BS / chart / market: DATA_UNAVAILABLE atau stale.";
+    for(const id of MANUAL_REVIEW_IDS)$(id).textContent=fallback;
+    return;
+  }
+  const detail=payload.candidate_detail||{}, structure=detail.full_structure||{};
+  const detect=detail.detection_evidence||{},early=detect.early_evidence||{};
+  const macro=payload.market_reference||{};
+  const chart={};
+  for(const [tf,slot] of Object.entries(MANUAL_REVIEW_TFS)){
+    const state=workspaceState.charts[slot];
+    chart[tf]=state?.interval===tf ? manualReviewClosedChart(state.payload,tf):null;
+  }
+  const show=v=>v===null||v===undefined||v===""?fallback:String(v);
+  const fmtVal=(v,fmt)=>manualReviewNumber(v)===null?fallback:fmt(manualReviewNumber(v));
+  const makeMove=tf=>chart[tf]?tf.toUpperCase()+" "+fmtPct(chart[tf].move):tf.toUpperCase()+" "+fallback;
+  $("candidateManualVerdict").textContent=
+    "RECHECK_REQUIRED · "+(early.current_bs_joined===true && early.current_bs_status
+      ? String(early.current_bs_status).replaceAll("_"," ") : "keputusan BS tidak tersedia")
+    +" · READY/PAPER/BE tidak divalidasi dari review manual.";
+  $("candidateManualAsOf").textContent="BS "+manualReviewWib(payload.bs.source_evaluated_at)
+    +" · Chart 5M "+(chart["5m"]?manualReviewWib(chart["5m"].capturedAt):fallback)
+    +" · Market "+(manualReviewFresh(macro.updated_at)?manualReviewWib(macro.updated_at):"RECHECK_REQUIRED")
+    +" · snapshot sesuai symbol "+payload.symbol;
+  $("candidateManualPrice").textContent=chart["5m"]
+    ? "$"+fmtPrice(chart["5m"].close)+" · close "+manualReviewWib(chart["5m"].closedAt)
+      +" · Binance closed 5M (bukan ticker live)"
+    : "RECHECK_REQUIRED · close 5M fresh DATA_UNAVAILABLE";
+  $("candidateManualMomentum").textContent=["5m","15m","1h"].map(makeMove).join(" · ")
+    +" · close-to-close, bukan estimasi candle berjalan";
+  const flow=manualReviewNumber(structure.taker_buy_ratio_1h);
+  const volume=manualReviewNumber(structure.volume_accel_1h);
+  $("candidateManualFlow").textContent="Flow "+show(structure.flow_state)
+    +" · vol accel 1H "+(volume===null?fallback:volume.toFixed(2)+"x")
+    +" · taker buy 1H "+(flow===null?fallback:(flow*100).toFixed(1)+"%")
+    +" · volume close 5M "+(chart["5m"]?chart["5m"].volume.toLocaleString("en-US"):fallback);
+  const proj5=manualReviewChartProjection("A","5m",chart["5m"]);
+  const proj15=manualReviewChartProjection("B","15m",chart["15m"]);
+  const proj1h=manualReviewChartProjection("C","1h",chart["1h"]);
+  $("candidateManualStructure").textContent=
+    "5M chart pivot "+show(proj5?.lastPivot)+" · 15M chart pivot "+show(proj15?.lastPivot)
+    +"\n1H BS "+show(structure.structure_1h)+" · 4H BS "+show(structure.structure_4h)
+    +" (chart pivots ≠ authoritative BS structure)";
+  $("candidateManualRs").textContent=
+    "24H "+fmtVal(structure.rs_24h_vs_btc_pct,fmtPct)
+    +" · 7D "+fmtVal(structure.rs_7d_vs_btc_pct,fmtPct);
+  const btcFresh=manualReviewFresh(macro.updated_at);
+  const usdtFresh=manualReviewFresh(macro.usdt_d_sample_at,900000);
+  const btc=macro.btc_context||{}, usdt=macro.usdt_d_context||{};
+  $("candidateManualMacro").textContent=
+    (btcFresh && btc.btc_context_complete===true &&
+        manualReviewNumber(macro.btc_usdt_price)!==null
+      ? "BTC $"+fmtPrice(macro.btc_usdt_price)+" · 1H "+fmtVal(btc.btc_ret_1h_pct,fmtPct)
+        +" · stress "+show(btc.btc_stress_state)+" · "+manualReviewWib(macro.updated_at)
+      : "BTC RECHECK_REQUIRED")
+    +"\n"+(usdtFresh && usdt.usdt_d_context_complete===true
+        && manualReviewNumber(macro.usdt_d_pct)!==null
+      ? "USDT.D "+Number(macro.usdt_d_pct).toFixed(4)+"% · 1H "
+        +fmtVal(macro.usdt_d_1h_change_pct,fmtPct)
+        +" · "+manualReviewWib(macro.usdt_d_sample_at)
+        +" · source "+show(usdt.usdt_d_credential_mode)
+      : "USDT.D RECHECK_REQUIRED");
+  const resistance=proj1h?.resistance||null;
+  $("candidateManualRoom").textContent=
+    "Room ke 30D high (BS) "+fmtVal(structure.room_to_30d_high_pct,fmtPct)
+    +"\nR chart 1H "+(resistance?"$"+fmtPrice(resistance.price)
+      +" · "+resistance.touches+" touch · jarak dari close 1H "
+      +fmtPct((resistance.price/chart["1h"].close-1)*100):fallback)
+    +"\nChart resistance & room observasional, BUKAN target eksekusi";
+  const root=structure.root_blocker||{};
+  const blockers=early.current_bs_joined===true && Array.isArray(early.current_blockers)
+    ? early.current_blockers.filter(Boolean).slice(0,4):[];
+  const codes=[root.code,...blockers].filter(Boolean);
+  const currentState=early.current_bs_joined===true
+    ? String(early.current_bs_status||""):"";
+  const nextHint={
+    WAIT_TARGET_EXIT_PLAN:"menunggu target/exit plan dari BS",
+    WAIT_REQUALIFICATION:"menunggu requalification oleh BS",
+    WAIT_RETEST:"menunggu validasi retest oleh BS",
+    WAIT_RECLAIM:"menunggu reclaim terverifikasi oleh BS",
+    CHASE:"hindari chase; tunggu BS requalification",
+    EXTENDED:"tunggu setup valid baru, bukan chase"
+  }[currentState]||"bukti BS saat ini belum cukup";
+  $("candidateManualWhyNext").textContent=
+    "CURRENT BS "+(currentState||fallback)
+    +"\nWHY "+(codes.length?codes.join(" / "):fallback)
+    +"\nBLOCKER "+(codes.length?codes.join(", "):fallback)
+    +"\nNEXT RECHECK_REQUIRED · "+nextHint+"; tidak membuat READY.";
+}
+function manualReviewReset(){
+  workspaceState.manualReviewPayload=null;
+  manualReviewRender(null);
+}
 function detailRows(rows) {
   return rows
     .filter(([,value]) => value !== null && value !== undefined && value !== "")
     .map(([label,value]) => "<dt>" + escapeHtml(label) + "</dt><dd>" + escapeHtml(value) + "</dd>")
     .join("");
+}
+
+// P3 presentation guard: even a manual symbol search cannot label mixed or
+// stale PAPER target geometry as the current BS plan. No execution authority.
+function workspaceSourcesFresh(payload, nowMs=Date.now()) {
+  const fresh = timestamp => {
+    const at = Date.parse(String(timestamp || ""));
+    return Number.isFinite(at) && at <= nowMs + 60000 && nowMs - at <= 300000;
+  };
+  return fresh(payload?.source_evaluated_at)
+    && fresh(payload?.bs?.source_evaluated_at)
+    && fresh(payload?.candidate_detail?.source_evaluated_at);
+}
+
+function workspacePlanGeometryVerified(payload, nowMs=Date.now()) {
+  const targets = payload?.candidate_detail?.extended_targets || {};
+  if (targets.available !== true || !workspaceSourcesFresh(payload, nowMs)) return false;
+  const detailId = payload?.candidate_detail?.identity || {};
+  const planId = targets.plan_identity || {};
+  if (!payload?.symbol || String(detailId.symbol || "").toUpperCase() !== String(payload.symbol).toUpperCase()) return false;
+  const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
+  return keys.every(key => Boolean(planId[key]) && String(planId[key]) === String(detailId[key] || ""));
+}
+
+// Copy the currently loaded, fresh read-model only. This is not an
+// executable instruction. In particular, NEVER borrow a different generation's
+// PAPER geometry or use a symbol-only match to manufacture READY targets.
+function candidateWorkspaceCopyText(payload, nowMs=Date.now()) {
+  const symbol = String(payload?.symbol || "").toUpperCase();
+  const detail = payload?.candidate_detail || {};
+  if (!symbol || symbol !== String(workspaceState.symbol || "").toUpperCase()
+      || detail?.identity?.symbol !== symbol
+      || payload?.symbol_status?.supported !== true
+      || !workspaceSourcesFresh(payload, nowMs)) return "";
+  const clean = value => String(value ?? "—").replace(/[\r\n]+/g, " ").trim();
+  const structure = detail.full_structure || {};
+  const detection = detail.detection_evidence || {};
+  const early = detection.early_evidence || {};
+  const sonar = detection.sonar || {};
+  const blocker = structure.root_blocker || {};
+  const verified = workspacePlanGeometryVerified(payload, nowMs);
+  const targets = detail.extended_targets || {};
+  const lines = [
+    "BOTTRADE SPOT — CANDIDATE DETAIL",
+    "READ-ONLY · observational information, NOT ENTRY authorization",
+    "Symbol: " + symbol,
+    "Source: " + clean(workspaceState.source || "SEARCH"),
+    "BS evaluated at: " + clean(payload?.bs?.source_evaluated_at),
+    "Detection / ranking ≠ BUY / READY / execution",
+    "",
+    "01 CURRENT CONDITION",
+    "BS candidate: " + (payload?.bs?.current_candidate ? "YES" : "NO"),
+    "BS plan geometry: " + (verified ? "PAPER OBSERVATION ONLY" : "NOT VERIFIED"),
+    "",
+    "02 SONAR / EARLY DETECTION",
+    "Sonar: " + clean(sonar.current_state),
+    "Early evidence: " + (early.available ? "YES" : "NO"),
+    "Current BS join: " + (early.current_bs_joined ? "CAUSAL" : "NO"),
+    "",
+    "03 CURRENT ACTIONABILITY",
+    "ENTRY NOW: NOT AUTHORIZED · missing independently verified BE executable quote/size",
+    "",
+    "04 NEXT CONDITION",
+    "Root blocker: " + clean(blocker.code || "NONE"),
+    "Required action: recheck canonical BS/PAPER identity and executable Spot conditions",
+    "",
+    "05 SIGNAL / TRADE PLAN",
+    verified ? "PAPER plan identity verified for observational display only" : "NOT ACTIVE / NO CURRENT PLAN GEOMETRY",
+    "",
+    "06 RISK / TARGET / ROOM",
+    "Room (observation): " + (
+      structure.room_to_30d_high_pct == null ? "NOT VERIFIED" : fmtPct(structure.room_to_30d_high_pct)),
+  ];
+  if (verified) {
+    const path = Array.isArray(targets.targets) ? targets.targets : [];
+    for (const target of path.filter(x => Number.isFinite(Number(x?.price)) && Number(x.price) > 0).slice(0,10)) {
+      lines.push(clean(target.label || ("TP" + (target.level ?? ""))) + " (PAPER only): "
+        + fmtPrice(target.price) + " · " + fmtPct(target.return_pct));
+    }
+  } else {
+    lines.push("SL / TP: NOT VERIFIED (no plan geometry copied)");
+  }
+  lines.push("", "No LIVE order, BE execution, or canonical READY authorization from this copy.");
+  return lines.join("\n");
+}
+
+async function copyCandidateWorkspaceDetail() {
+  const token = workspaceState.requestVersion;
+  const payload = workspaceState.detailForCopy;
+  const text = workspaceState.detailCopyVersion === token ? candidateWorkspaceCopyText(payload) : "";
+  const status = $("candidateDetailCopyStatus");
+  if (!text || $("candidateDetailModal")?.hidden) {
+    if (status) status.textContent = "COPY BLOCKED · STALE/UNVERIFIED";
+    return false;
+  }
+  const stillCurrent = () => token === workspaceState.requestVersion
+    && workspaceState.detailForCopy === payload
+    && !$("candidateDetailModal")?.hidden;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
+    await navigator.clipboard.writeText(text);
+    if (stillCurrent() && status) status.textContent = "COPIED · READ-ONLY";
+    return true;
+  } catch (_) {
+    if (!stillCurrent()) return false;
+    if (status) status.textContent = "COPY UNAVAILABLE · SALIN MANUAL";
+    if (typeof window.prompt === "function") window.prompt("Pilih teks untuk salin manual", text);
+    return false;
+  }
 }
 
 function renderCandidateDetail(payload) {
@@ -262,12 +584,13 @@ function renderCandidateDetail(payload) {
   const blocker = structure.root_blocker || {};
   const targetRows = Array.isArray(targets.targets) ? targets.targets : [];
 
-  $("candidateDetailSummary").textContent = "Candidate Detail / BS Plan — " + (payload?.symbol || "—");
+  $("candidateDetailSummary").textContent = "Candidate Detail / BS Context — " + (payload?.symbol || "—");
 
-  const planHtml = targets.available
-    ? "<ul>" + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
+  const verifiedPlan = workspacePlanGeometryVerified(payload);
+  const planHtml = verifiedPlan
+    ? '<p class="muted">PAPER plan geometry · observational only. BS/BE ENTRY authorization NOT verified.</p><ul>' + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
         "</strong> · " + escapeHtml(fmtPrice(t.price)) + " · " + escapeHtml(fmtPct(t.return_pct)) + "</li>").join("") + "</ul>"
-    : '<div class="detail-empty">CURRENT PLAN = NONE · tidak membuat Entry / SL / TP sintetis.</div>';
+    : '<div class="detail-empty">CURRENT PLAN GEOMETRY = NOT VERIFIED · plan identity or freshness missing/mismatched. No Entry / SL / TP from this observation.</div>';
 
   $("workspaceDetail").innerHTML = `
     <div class="workspace-detail-grid">
@@ -275,7 +598,7 @@ function renderCandidateDetail(payload) {
         <h3>Current BS</h3>
         <dl>${detailRows([
           ["Candidate", payload?.bs?.current_candidate ? "YES" : "NO"],
-          ["Plan", payload?.bs?.current_plan || "NONE"],
+          ["Plan", verifiedPlan ? (payload?.bs?.current_plan || "AVAILABLE") : "NOT VERIFIED"],
           ["Opportunity", identity.opportunity_id || "NONE"],
           ["Generation", identity.generation_id || "NONE"],
           ["Sonar", sonar.current_state || "—"],
@@ -304,7 +627,7 @@ function renderCandidateDetail(payload) {
         ])}</dl>
       </section>
       <section class="workspace-detail-card">
-        <h3>Current Canonical Plan</h3>
+        <h3>PAPER Plan Geometry · Read-only</h3>
         ${planHtml}
       </section>
     </div>
@@ -341,6 +664,7 @@ function resetChart(slot, message="No chart data") {
     state.abort = null;
   }
   state.payload = null;
+  manualReviewRender();
   clearInteractiveChart(slot);
   $("chart" + slot + "Empty").hidden = false;
   $("chart" + slot + "Empty").textContent = message;
@@ -556,6 +880,7 @@ function drawChart(slot, payload) {
   renderer.lwc.timeScale().fitContent();
 
   state.payload = payload;
+  manualReviewRender();
   $("chart" + slot + "Empty").hidden = true;
   $("chart" + slot + "Title").textContent = intervalLabel(payload.interval) + " Price · " + payload.symbol;
   $("chart" + slot + "Status").textContent =
@@ -2053,24 +2378,357 @@ async function deleteAlert(id) {
 function renderWorkspace(payload, source) {
   workspaceState.symbol = payload.symbol;
   workspaceState.source = source || "SEARCH";
+  workspaceState.detailForCopy = payload;
+  workspaceState.detailCopyVersion = workspaceState.requestVersion;
+  $("copyCandidateDetailBtn").disabled = !candidateWorkspaceCopyText(payload);
+  $("candidateDetailCopyStatus").textContent = "OBSERVATIONAL ONLY";
   $("candidateSearchInput").value = payload.symbol;
   $("workspaceTitle").textContent = payload.symbol + " · Candidate Workspace";
   $("workspaceSubtitle").textContent = "Focused single-symbol presentation workspace · no execution authority";
   $("cwSymbol").textContent = payload.symbol;
   $("cwProvenance").textContent = "source=" + workspaceState.source + " · presentation provenance only";
   $("cwSource").textContent = "source " + workspaceState.source;
-  $("cwValidation").textContent = payload?.symbol_status?.supported ? "BINANCE SPOT USDT · VALID" : "FAIL CLOSED";
+  const sourceFresh = workspaceSourcesFresh(payload);
+  $("cwValidation").textContent = payload?.symbol_status?.supported
+    ? (sourceFresh ? "BINANCE SPOT USDT · VALID" : "BINANCE SPOT USDT · VALID · SOURCE STALE")
+    : "FAIL CLOSED";
   $("cwBsCandidate").textContent = payload?.bs?.current_candidate ? "YES" : "NO";
-  $("cwCurrentPlan").textContent = payload?.bs?.current_plan || "NONE";
+  $("cwCurrentPlan").textContent = sourceFresh ? (payload?.bs?.current_plan || "NONE") : "SOURCE STALE";
   $("openCandidateDetailBtn").disabled = false;
   renderMarketContext(payload);
+  workspaceState.manualReviewPayload=payload;
+  manualReviewRender(payload);
   renderCandidateDetail(payload);
   configureAlertForm();
   renderAlertRows();
   renderError("");
 }
 
-async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={}) {
+// P4 S2: compact source-backed Sonar milestones. The retained journal is NOT a
+// single causal episode; current READY never follows from historical events.
+function historyTimeWib(iso) {
+  const time = new Date(iso);
+  if (!iso || Number.isNaN(time.getTime())) return "WAKTU UNAVAILABLE";
+  return new Intl.DateTimeFormat("id-ID", {timeZone:"Asia/Jakarta", day:"2-digit",
+    month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit"}).format(time) + " WIB";
+}
+function milestoneDate(iso) {
+  if (!iso || Number.isNaN(Date.parse(iso))) return "WAKTU DATA_UNAVAILABLE";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone:"Asia/Jakarta", day:"2-digit", month:"short",
+    hour:"2-digit", minute:"2-digit", hourCycle:"h23"
+  }).format(new Date(iso)) + " WIB";
+}
+function sonarTraderState(raw) {
+  const code = String(raw || "").trim().toUpperCase();
+  const text = {
+    DIRECT_ENTRY:"indikasi entry langsung (historis)",
+    BREAKOUT_CONFIRMATION:"indikasi konfirmasi breakout",
+    SECOND_LEG_ARMED:"indikasi gelombang lanjutan",
+    WAIT_RECLAIM:"menunggu reclaim",
+    WAIT_RETEST:"menunggu retest",
+    WAIT_PULLBACK:"menunggu pullback",
+    REACCEL_WATCH:"memantau akselerasi ulang",
+    INVALID:"setup tidak valid",
+    CHASE:"harga terlalu jauh untuk dikejar",
+    WAIT:"menunggu konfirmasi",
+  };
+  return text[code] || (code ? "status " + code.replaceAll("_", " ").toLowerCase() : "status tidak tersedia");
+}
+function historyMilestoneLabel(row) {
+  const source = String(row?.source || "");
+  const event = String(row?.event || "").toUpperCase();
+  if (source === "SONAR_DECISION" || source === "SONAR_QUALIFICATION") {
+    const value = row.to || row.event;
+    return "Sonar: " + sonarTraderState(value);
+  }
+  if (source === "CANONICAL_PLAN") return event.includes("READY_EMITTED")
+    ? "Rencana trading READY historis tercatat"
+    : event.includes("PENDING") ? "Rencana trading historis masih pending"
+    : "Evaluasi rencana trading historis tercatat";
+  if (source === "GENERATION") return "Catatan generasi trading historis";
+  if (source === "UNIFIED_OPPORTUNITY") return "Kandidat masuk jurnal Unified BS";
+  if (source === "FAST_STRENGTH") return event.includes("CLOSED")
+    ? "Pemantauan FAST berakhir" : "Pemantauan FAST tercatat";
+  return "Catatan historis " + (source || "tidak diketahui");
+}
+function compactMilestones(packet) {
+  // Selected events are an excerpt from the *current bounded retained page*,
+  // not a continuous episode and never "the first detection ever".
+  const rows = (Array.isArray(packet?.events) ? packet.events : []).filter(row =>
+    row?.observed_at && Number.isFinite(Date.parse(row.observed_at)));
+  const score = row => {
+    const source = String(row.source || "");
+    const event = String(row.event || "").toUpperCase();
+    const to = String(row.to || "").toUpperCase();
+    if (source === "SONAR_DECISION" && event === "ENTRY_DECISION_CHANGED") {
+      if (to === "DIRECT_ENTRY") return 120;
+      if (to === "BREAKOUT_CONFIRMATION" || to === "SECOND_LEG_ARMED") return 110;
+      if (row.from !== row.to) return 85;
+      return 20;
+    }
+    if (source === "SONAR_QUALIFICATION" && row.from !== row.to)
+      return ["BREAKOUT_CONFIRMATION","SECOND_LEG_ARMED"].includes(to) ? 100 : 72;
+    if (source === "FAST_STRENGTH" && event.includes("OPENED")) return 80;
+    if (source === "CANONICAL_PLAN" && event === "CANONICAL_READY_EMITTED"
+        && ["opportunity_id","generation_id","signal_id","plan_hash"].every(k => row[k]))
+      return 95; // historical plan only
+    if (source === "CANONICAL_PLAN" && event.includes("PENDING")) return 40;
+    if (source === "GENERATION") return 35;
+    if (source === "UNIFIED_OPPORTUNITY") return 30;
+    return 10;
+  };
+  // One salient event per source where possible; allow a second Sonar
+  // transition to surface DIRECT_ENTRY → WAIT_RETEST after the first entry.
+  const ranked = rows.map((row, index) => ({row,index,score:score(row)}))
+    .sort((a,b) => b.score-a.score ||
+      Date.parse(b.row.observed_at)-Date.parse(a.row.observed_at) || a.index-b.index);
+  const selected=[],sources=new Set();
+  const add = x => {
+    if (!x || selected.some(y => y.index===x.index) || selected.length>=3) return;
+    selected.push(x);sources.add(x.row.source);
+  };
+  add(ranked[0]);
+  // Preserve latest Sonar decision even when unchanged (STRK WAIT_RECLAIM),
+  // and its later WAIT_RETEST after an older actionable shadow (CHIP).
+  const latestSonar=ranked.filter(x=>x.row.source==="SONAR_DECISION")
+    .sort((a,b)=>Date.parse(b.row.observed_at)-Date.parse(a.row.observed_at))[0];
+  add(latestSonar);
+  add(ranked.find(x=>x.row.source==="FAST_STRENGTH"
+    && String(x.row.event || "").includes("OPENED")));
+  ranked.filter(x => !sources.has(x.row.source) && x.score>=35).forEach(add);
+  ranked.forEach(add);
+  const picked=selected.map(({row})=>({
+    observed_at:row.observed_at,
+    label:historyMilestoneLabel(row),
+    source:row.source,
+    event:row.event,
+    from:row.from,
+    to:row.to,
+    state:row.to || row.event,
+    kind:"event",
+    price:row.price_source==="VERIFIED_HISTORICAL_PRICE" && Number(row.historical_detection_price)>0
+      ? Number(row.historical_detection_price):null,
+    source_identity:row.fast_episode_id || row.sonar_decision_id ||
+      (row.opportunity_id && row.generation_id
+        ? row.opportunity_id+" / "+row.generation_id : row.opportunity_id || null)
+  }));
+  // These ordinals describe chronology ONLY, not STEP 1/2/3, READY or PAPER.
+  return picked.sort((a,b)=>Date.parse(a.observed_at)-Date.parse(b.observed_at)).slice(0,3);
+}
+function compactConclusion(packet, items) {
+  const sonar = items.find(r=>r.source==="SONAR_DECISION" && r.kind==="event");
+  if (sonar) {
+    return "Catatan Sonar yang diperiksa menunjukkan " + sonarTraderState(sonar.state)
+      + "; kelayakan entry pada kondisi sekarang belum diverifikasi.";
+  }
+  if (items.length) return "Coin ini memiliki catatan dalam jurnal historis; tidak tersedia bukti cukup untuk menyimpulkan entry saat ini.";
+  return packet.history_status === "EVIDENCE_UNAVAILABLE"
+    ? "Belum ada bukti histori pada jurnal yang diperiksa; kelayakan entry tidak dapat disimpulkan."
+    : "Histori belum dapat diverifikasi; tidak ada keputusan entry yang dihasilkan.";
+}
+function renderCompactHistory(packet) {
+  const el = $("candidateHistoryMilestones");
+  const entries = compactMilestones(packet);
+  el.replaceChildren(...entries.map(row => {
+    const li=document.createElement("li"),date=document.createElement("time"),
+      group=document.createElement("div"),label=document.createElement("strong"),
+      proof=document.createElement("small");
+    date.dateTime=row.observed_at;
+    date.textContent=milestoneDate(row.observed_at);
+    label.textContent=row.label;
+    proof.textContent=String(row.source || "DATA_UNAVAILABLE").replaceAll("_"," ")
+      +(row.from || row.to ? " · "+String(row.from || "—")+" → "+String(row.to || "—") : "")
+      +" · "+(row.price!=null ? "T0: "+fmtPrice(row.price) : "HARGA T0 DATA_UNAVAILABLE")
+      +" · LINTAS SUMBER UNLINKED";
+    group.className="candidate-history-event-copy";
+    group.append(label,proof);
+    li.append(date,group);
+    li.title="Urutan EVENT, bukan STEP trading; source ID: "+
+      (row.source_identity || "DATA_UNAVAILABLE");
+    return li;
+  }));
+  if (!entries.length) el.textContent = "Belum ada milestone historis yang dapat dibuktikan.";
+  $("candidateHistoryConclusion").textContent = compactConclusion(packet, entries);
+}
+function renderHistoryEvent(row) {
+  const item=document.createElement("article");
+  item.className="candidate-discovery-row";
+  item.dataset.observedMs=String(Date.parse(row.observed_at) || 0);
+  const metaLine=document.createElement("div");
+  metaLine.className="candidate-history-event-meta";
+  const ordinal=document.createElement("span");
+  ordinal.className="candidate-history-sequence";
+  ordinal.textContent="EVENT";
+  const time=document.createElement("time");
+  time.dateTime=row.observed_at || "";
+  time.textContent=historyTimeWib(row.observed_at);
+  metaLine.append(ordinal,time);
+  const heading=document.createElement("strong");
+  heading.textContent=historyMilestoneLabel(row);
+  const note=document.createElement("span");
+  note.className="candidate-history-state-change";
+  note.textContent=(row.from || row.to)
+    ? String(row.from || "—")+" → "+String(row.to || "—")
+    : String(row.event || "OBSERVED");
+  const source=document.createElement("small");
+  source.className="candidate-history-source";
+  source.textContent="SUMBER "+String(row.source || "DATA_UNAVAILABLE").replaceAll("_"," ")
+    +" · HISTORICAL / "+
+    (row.exact_cross_source_link===true ? "EXACT SOURCE LINK" : "UNLINKED ACROSS SOURCES");
+  const price=document.createElement("p");
+  price.className="candidate-history-price";
+  price.textContent=row.price_source==="VERIFIED_HISTORICAL_PRICE"
+      && Number(row.historical_detection_price)>0
+    ? "Harga T0 terverifikasi: "+fmtPrice(row.historical_detection_price)
+    : "Harga T0: DATA_UNAVAILABLE (sumber historis belum terverifikasi)";
+  const waiting=document.createElement("p");
+  waiting.className="candidate-history-why";
+  const state=String(row.to || "").toUpperCase();
+  waiting.textContent=state.startsWith("WAIT_")
+    ? "Kondisi tercatat: "+sonarTraderState(state)+
+      " · alasan/blocker rinci: DATA_UNAVAILABLE dalam event ini."
+    : row.source==="CANONICAL_PLAN" && String(row.event || "").includes("PENDING")
+      ? "Rencana historis PENDING · bukan canonical READY."
+      : "Event observasional · tidak menetapkan status READY saat ini.";
+  const technical=document.createElement("details");
+  technical.className="candidate-history-technical";
+  const summary=document.createElement("summary");
+  summary.textContent="Detail teknis & identitas sumber";
+  const ids=["fast_episode_id","sonar_decision_id","opportunity_id",
+    "generation_id","signal_id","plan_hash"];
+  const list=document.createElement("dl");
+  const facts=[
+    ["Sumber",row.source || "—"],
+    ["Timestamp UTC",row.observed_at || "—"],
+    ["Perubahan status",note.textContent],
+    ["Source linkage",row.exact_cross_source_link===true
+      ? "EXACT LINK · source-provided" : "UNLINKED ACROSS SOURCES"],
+    ["Harga provenance",row.price_source || "HISTORICAL_PRICE_UNAVAILABLE"],
+    ["Otoritas",row.authority || "OBSERVATION_ONLY"],
+    ...ids.filter(id=>row[id]).map(id=>[id,String(row[id])])
+  ];
+  for(const [key,value] of facts){
+    const dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=key;dd.textContent=value;list.append(dt,dd);
+  }
+  technical.append(summary,list);
+  item.append(metaLine,heading,note,source,price,waiting,technical);
+  return item;
+}
+function orderVisibleHistoricalEvents(){
+  const root=$("candidateHistoryRows");
+  const sorted=[...root.children].filter(node=>node.classList.contains("candidate-discovery-row"))
+    .sort((a,b)=>Number(a.dataset.observedMs)-Number(b.dataset.observedMs));
+  if(!sorted.length)return;
+  root.replaceChildren(...sorted);
+  sorted.forEach((node,i)=>{
+    const ordinal=node.querySelector(".candidate-history-sequence");
+    if(ordinal)ordinal.textContent="EVENT "+(i+1);
+  });
+}
+
+function resetDiscoveryHistory(symbol=null, currentCandidate=null, reconciliationAt=null) {
+  workspaceState.historyPage = {symbol, requestVersion:workspaceState.requestVersion, offset:0, limit:40};
+  $("candidateHistoryRows").textContent = symbol ? "Membaca jurnal deteksi yang tersedia…" : "Cari symbol untuk histori.";
+  $("candidateHistoryMilestones").textContent = symbol ? "Mencari milestone yang terbukti…" : "Cari coin untuk melihat histori.";
+  $("candidateHistoryConclusion").textContent = symbol ? "Menunggu data jurnal yang terverifikasi." : "Pilih coin untuk melihat catatan yang dapat dibuktikan.";
+  $("candidateHistorySummary").textContent = symbol
+    ? symbol + " · " + (currentCandidate === true ? "CURRENT RECONCILIATION (SNAPSHOT)"
+      : currentCandidate === false ? "HISTORICAL / NOT CURRENT BS"
+      : "CURRENT MEMBERSHIP UNVERIFIED")
+      + (reconciliationAt ? " · as-of " + historyTimeWib(reconciliationAt) : " · AS-OF UNAVAILABLE")
+    : "History not loaded";
+  $("candidateHistoryModalTitle").textContent = "Detail Riwayat Sonar" + (symbol ? " · " + symbol : "");
+  $("candidateHistoryCoverage").textContent = "";
+  $("candidateHistoryMoreBtn").hidden = true;
+  $("candidateHistoryDetailBtn").disabled = !symbol;
+  $("reviewCandidateManualBtn").disabled = !symbol;
+  $("candidateHistorySource").value = "ALL";
+  closeWorkspaceModal("candidateHistoryModal");
+}
+
+async function loadDiscoveryHistory({append=false}={}) {
+  const spec = workspaceState.historyPage;
+  const symbol = spec?.symbol;
+  if (!symbol || spec.requestVersion !== workspaceState.requestVersion) return;
+  const offset = append ? spec.offset + spec.limit : 0;
+  const source = $("candidateHistorySource").value;
+  if (!append) $("candidateHistoryRows").textContent = "Memuat event historis…";
+  $("candidateHistoryMoreBtn").disabled = true;
+  try {
+    const args = new URLSearchParams({offset:String(offset), limit:String(spec.limit), source});
+    const response = await fetch("/api/v2/candidate-workspace/" + encodeURIComponent(symbol)
+      + "/history?" + args, {cache:"no-store"});
+    const packet = await response.json();
+    if (workspaceState.requestVersion !== spec.requestVersion || workspaceState.historyPage.symbol !== symbol
+        || $("candidateHistorySource").value !== source) return;
+    if (!response.ok || packet.symbol !== symbol || packet.read_only !== true
+        || packet.execution_effect !== "NONE" || packet.current_ready_authority !== "NONE"
+        || packet.historical_price_status !== "HISTORICAL_PRICE_UNAVAILABLE")
+      throw new Error("HISTORY_NOT_VERIFIED");
+    const elements = (packet.events || []).map(renderHistoryEvent);
+    if (!append) $("candidateHistoryRows").replaceChildren(...elements);
+    else $("candidateHistoryRows").append(...elements);
+    orderVisibleHistoricalEvents(); // oldest → latest across ALL loaded bounded pages
+    if (!elements.length && !append) $("candidateHistoryRows").textContent = "EVIDENCE_UNAVAILABLE pada sumber/filter ini.";
+    workspaceState.historyPage = {...spec, offset};
+    $("candidateHistoryMoreBtn").hidden = !packet.has_more;
+    $("candidateHistoryMoreBtn").disabled = false;
+    const available = (packet.coverage || []).filter(x => x.events_for_symbol_in_inspected_bytes > 0);
+    const partial = (packet.coverage || []).some(x => x.scan_truncated_or_limited);
+    const first = available.map(x => x.oldest_observed_at_in_inspected_bytes).filter(Boolean).sort()[0];
+    $("candidateHistoryCoverage").textContent = packet.history_status + " · "
+      + String(packet.total_retained_in_projection) + " retained projected events · "
+      + (first ? "Terawal dalam sumber yang diperiksa: " + historyTimeWib(first) : "Belum ada rekaman")
+      + (partial ? " · PARTIAL/TRUNCATED: lebih lama mungkin tidak tercakup" : " · retained sources only")
+      + " · EVENT diurutkan lama→baru hanya untuk halaman yang telah dimuat"
+      + " · Tanpa join Sonar→Generation berbasis simbol; HARGA T0 DATA_UNAVAILABLE.";
+    // The 3-line main summary is always ALL-source projection, not a filtered
+    // or paginated excerpt chosen in the Details modal.
+    if (!append && source === "ALL") renderCompactHistory(packet);
+  } catch (_) {
+    if (workspaceState.requestVersion !== spec.requestVersion) return;
+    if (!append) $("candidateHistoryRows").textContent = "HISTORY_NOT_VERIFIED / sumber tidak tersedia.";
+    $("candidateHistoryCoverage").textContent = "Histori belum dapat dibuktikan, jangan infer READY atau harga lama.";
+    $("candidateHistoryMoreBtn").hidden = true;
+    if (!append && source === "ALL") {
+      $("candidateHistoryMilestones").textContent = "Histori belum dapat diverifikasi.";
+      $("candidateHistoryConclusion").textContent = "Data jurnal belum terverifikasi; tidak ada keputusan entry yang dihasilkan.";
+    }
+  }
+}
+
+function workspaceSelectionIdentityMatches(payload, expected, nowMs=Date.now(), requireExact=false) {
+  // Symbol-only manual/discovery browsing is observational. READY/PAPER and
+  // explicit Board tuple claims must never accept a partial identity.
+  const keys = ["opportunity_id","generation_id","signal_id","plan_hash"];
+  const hasExpectation = Boolean(expected && keys.some(key => expected[key]));
+  if (requireExact && !hasExpectation) return false;
+  if (!hasExpectation) return true;
+  if (!keys.every(key => String(expected[key] || "").trim())) return false;
+  if (!workspaceSourcesFresh(payload, nowMs)) return false;
+  const current = payload?.candidate_detail?.identity || {};
+  if (String(current.symbol || "").toUpperCase() !== String(payload?.symbol || "").toUpperCase()) return false;
+  for (const key of keys) {
+    if (String(current[key] || "") !== String(expected[key])) return false;
+  }
+  // target geometry is an independent PAPER plan source. The deep-detail
+  // top-level identity can prefer a same-symbol Rotation candidate. Do not
+  // render a different generation's SL/TP simply because that mixed identity
+  // matched the Board link.
+  const targets = payload?.candidate_detail?.extended_targets || {};
+  if (targets.available === true) {
+    if (!workspacePlanGeometryVerified(payload, nowMs)) return false;
+    const plan = targets.plan_identity || {};
+    for (const key of keys) {
+      if (expected[key] && String(expected[key]) !== String(plan[key])) return false;
+    }
+  }
+  return true;
+}
+
+async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true, expectedIdentity=null, requireExactIdentity=false}={}) {
   const normalized = normalizeCandidateSymbol(symbol);
   if (!normalized) {
     renderError("INVALID SYMBOL · gunakan format seperti MOVR atau MOVRUSDT.");
@@ -2078,10 +2736,23 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
   }
 
   const requestVersion = ++workspaceState.requestVersion;
+  workspaceState.detailForCopy = null;
+  workspaceState.detailCopyVersion = -1;
+  manualReviewReset();
+  $("copyCandidateDetailBtn").disabled = true;
+  $("openCandidateDetailBtn").disabled = true;
+  $("candidateDetailCopyStatus").textContent = "VALIDATING";
+  closeWorkspaceModal("candidateDetailModal");
+  resetDiscoveryHistory();
+  $("workspaceDetail").textContent = "Validating current source…";
   renderError("");
   $("cwValidation").textContent = "VALIDATING…";
   if (updateUrl) {
     const params = new URLSearchParams({symbol: normalized, source});
+    if (requireExactIdentity) params.set("require_exact_identity", "1");
+    for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
+      if (expectedIdentity?.[key]) params.set(key, String(expectedIdentity[key]));
+    }
     history.replaceState(null, "", "/candidate?" + params.toString());
   }
 
@@ -2102,7 +2773,30 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
       resetAllCharts("Charts blocked · invalid/unsupported symbol.");
       return;
     }
+    if (!workspaceSelectionIdentityMatches(payload, expectedIdentity, Date.now(), requireExactIdentity)) {
+      // No stale plan numbers, alert CTA or chart context associated with the
+      // original Board selection. A fresh manual search clears this identity.
+      workspaceState.symbol = normalized;
+      workspaceState.source = source;
+      $("candidateSearchInput").value = normalized;
+      $("workspaceTitle").textContent = normalized + " · Candidate Workspace";
+      $("workspaceSubtitle").textContent = "Selected opportunity/generation is stale or does not match current BS.";
+      $("cwSymbol").textContent = normalized;
+      $("cwProvenance").textContent = "SELECTION STALE · EXACT IDENTITY MISMATCH";
+      $("cwSource").textContent = "source " + source;
+      $("cwValidation").textContent = "SELECTION STALE · FAIL CLOSED";
+      $("cwBsCandidate").textContent = "—";
+      $("cwCurrentPlan").textContent = "NOT VERIFIED";
+      $("openCandidateDetailBtn").disabled = true;
+      $("armAlertBtn").disabled = true;
+      $("workspaceDetail").textContent = "Current BS identity or freshness does not verify the selected plan; search again for current evidence.";
+      resetAllCharts("Charts blocked · selected generation changed.");
+      renderError("SELECTED BS PLAN STALE · identity mismatch or old/missing BS snapshot. Search again for current data.");
+      return;
+    }
     renderWorkspace(payload, source);
+    resetDiscoveryHistory(normalized, payload?.bs?.current_reconciliation_member, payload?.bs?.current_reconciliation_evaluated_at);
+    void loadDiscoveryHistory();
     loadAllCharts(payload.symbol, requestVersion);
   } catch (err) {
     if (requestVersion !== workspaceState.requestVersion) return;
@@ -2114,6 +2808,31 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
     resetAllCharts("Charts unavailable · workspace fail closed.");
   }
 }
+
+$("candidateManualRefreshBtn").addEventListener("click",()=>{
+  if(workspaceState.symbol)void loadWorkspaceSymbol(workspaceState.symbol,"MANUAL_REVIEW_REFRESH",
+    {updateUrl:false});
+});
+$("candidateManualDetailBtn").addEventListener("click",()=>{
+  if(!$("candidateManualDetailBtn").disabled &&
+     !$("openCandidateDetailBtn").disabled) $("openCandidateDetailBtn").click();
+});
+$("candidateHistorySource").addEventListener("change", () => void loadDiscoveryHistory());
+$("candidateHistoryDetailBtn").addEventListener("click", () => {
+  if (!$("candidateHistoryDetailBtn").disabled) {
+    historyModalReturnFocus = document.activeElement;
+    openWorkspaceModal("candidateHistoryModal", '[data-modal-close="candidateHistoryModal"]');
+  }
+});
+$("candidateHistoryMoreBtn").addEventListener("click", () => void loadDiscoveryHistory({append:true}));
+$("reviewCandidateManualBtn").addEventListener("click", async () => {
+  const symbol = workspaceState.symbol;
+  if (!symbol) return;
+  // Revalidate current details, never open an old plan from historical events.
+  await loadWorkspaceSymbol(symbol, "MANUAL_REANALYSIS", {updateUrl:false});
+  if (workspaceState.symbol === symbol && !$("openCandidateDetailBtn").disabled)
+    $("openCandidateDetailBtn").click();
+});
 
 $("candidateSearchForm").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -2162,6 +2881,9 @@ $("openCandidateDetailBtn").addEventListener("click", () => {
   if ($("openCandidateDetailBtn").disabled) return;
   openWorkspaceModal("candidateDetailModal", ".workspace-modal-head [data-modal-close]");
 });
+$("copyCandidateDetailBtn").addEventListener("click", () => {
+  void copyCandidateWorkspaceDetail();
+});
 
 $("openAlertModalBtn").addEventListener("click", () => {
   selectAlertTab(workspaceState.alerts.rows.length ? "saved" : "create");
@@ -2191,7 +2913,13 @@ const initialParams = new URLSearchParams(window.location.search);
 const initialSymbol = initialParams.get("symbol");
 const initialSource = initialParams.get("source") || "SEARCH";
 if (initialSymbol) {
-  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true});
+  const expectedIdentity = {};
+  for (const key of ["opportunity_id","generation_id","signal_id","plan_hash"]) {
+    const value = initialParams.get(key);
+    if (value) expectedIdentity[key] = value;
+  }
+  const requireExactIdentity = initialParams.get("require_exact_identity") === "1";
+  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true, expectedIdentity, requireExactIdentity});
 } else {
   $("candidateSearchInput").focus();
 }

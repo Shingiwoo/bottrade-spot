@@ -11,6 +11,9 @@ def _signal(symbol, decision_at, fill_at, lane="FAST", *, terminal=False, tp=0, 
         "lane": lane,
         "terminal": terminal,
         "highest_tp_hit": tp,
+        # Execution TP1 authority is explicit; a ladder's highest target alone
+        # cannot serve as an execution hit in the economic performance model.
+        "execution_tp1_hit": tp >= 1 and fill_at is not None,
         "position_state": state,
         "lifecycle_state": "TP1_HIT" if tp else "OPEN",
     }

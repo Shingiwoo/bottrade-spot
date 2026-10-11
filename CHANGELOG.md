@@ -1,3 +1,16 @@
+## 2026-10-11 — Chat C PR #1069 latest-main source integration (NO MERGE / NO DEPLOY)
+
+- Non-destructive working-tree Git merge of Chat C source branch into latest main 00b25220463ae09b26fc71f11011afc0de9f3563 resolved without conflict; 327/327 targeted pytest regressions PASS on combined source, with immutable FAST episode binding, PURE_BS parent continuity, Phase6/7/8 and no-lookahead controls.
+- Source candidate changes canonical Opportunity internal identity continuity only for a continuously active identical PURE_BS native episode; isolated FAST episode rearm still requires fresh Phase4 generation and cannot reuse old READY. FAST/MEDIUM/SWING thresholds, 15M risk, anti-chase and LIVE hard block untouched.
+- Existing Phase6 scheduler hook test assertion aligned with latest main S8 trusted source selection. No change to scheduler, runtime executable, service, root ACL, PAPER, Telegram or BE.
+- GitHub hosted `canonical-governance` and `documentation-sync` checks do not start due to account GitHub Actions billing/spending limit; local checks will be run. Do NOT label CI green or force-merge across unpassed required checks. PR branch is an integration candidate only, pending governance and Chat B cutover.
+
+## 2026-10-11 — P4/P8 Web Git Merge Closure, five PRs merged, no redeploy
+
+- PR chain #1057 / #1058 / #1060 / #1063 / #1065 all MERGED to main; last Web merge SHA ad9576080a1eaf2d2590208fcb490cc8a71b8405.
+- Verified 53/53 exact SHA256 Web source parity with active immutable production source cee42cc16e7e41e54b0a9df23cf5c53f38c09354. S8 G3 four scripts and strict S7 test preserved from concurrent latest main. No Web restart or redeploy.
+- Governance/documentation-sync local 5/5 PASS; GitHub runner failed before executing any steps (steps=[] and blank runner), not misrepresented as CI green. Frozen S7 unwaived. Full Git closure and rollback provenance docs/operations/P4_P8_WEB_GIT_MERGE_CLOSURE_20261011.md.
+
 ## 2026-10-11 — S8 G1 installed root source PASS; G2 hash-pinned Python QA PASS, NO DEPLOY
 
 - Independently verified operator-installed merged feature SHA be283fa96341a3cee5fc2bfcd6877699e547f0b3 source: 2591/2591 SHA256 checks, 0 UID994 writes/extra ACL/symlink, 168/168 source regressions. Services still use legacy runtime.
@@ -120,6 +133,48 @@
 - Added a no-writer, no- Telegram, no-order FAST admission probe using canonical pure evaluators with explicit `PAPER_ENFORCE` config. Unit regression 3/3 PASS; live snapshot inspection made no Telegram/admission mutations.
 - Found a counter mismatch: active FAST covered 7/10 with `active_decision_missing=0`; probe now fails closed on `covered != denominator`. A later 10/13 snapshot found three explicit `SONAR_DECISION_MISSING` symbols.
 - S8 deployment and natural request-consumption acceptance remain pending. No new root action, no source runtime mutation and no LIVE-order change.
+
+## 2026-10-10 — P8-WEB-R02 nine-symbol staging PASS, root Web dependency trust blocks deployment
+
+- Existing P4 Web 8 changed files vs main; underlying Web/test source unchanged since P4-S03. Local 14/14 history tests and 9/9 source-backed ASGI GET (plus negative filter) PASS without production mutation; previous 36/36 browser QA cited but not rerun.
+- Web service runs as root and currently imports Python site-packages writable by a nonroot account. R03 withheld pending a reviewed trusted Web interpreter/dependency runtime or least-privileged service, exact SHA and rollback approval; no in-place chmod, GitHub paid Actions, BS/PAPER/BE/LIVE changes. Frozen S7 still 1 FAIL separately and is not waived.
+- Staged Web-only tar and exact hash/receipt on VPS under `/mnt/spot/ext/tmp/spot-p8-web-r02-20261010/`; deployment **NO**.
+
+## 2026-10-10 — P8-WEB-R01 review-only Web Manual Discovery release scope
+
+- Owner approved **separating Web observation-only release acceptance** from the still-blocked S7 trading/plan/PAPER release; scope-specific canonical policy recorded in existing `docs/canonical/CHANGE_CONTROL.md` and P4 plan. No new decision owner or automated order path.
+- Frozen S7 test remains untouched and fails on current P3/P4 (5,039 PASS / 1 strict S7 FAIL): **not full green**, no waiver or automatic permission to deploy. Web executable/transitive dependency isolation, Web QA, trusted service runtime, explicit exact-SHA rollout approval and rollback are still required.
+- Existing PR #1063 stays Draft stacked on #1060→#1058→#1057; no BS/Sonar/READY/PAPER/Telegram/BE/LIVE production mutation or GitHub Actions usage.
+
+## 2026-10-10 — P4-S03 nine-symbol source truth (adds LUMIA) and bounded history fixes
+
+- Independent existing P4 Workspace acceptance expanded to MAGIC/KAIA/BAT/ZK/RLC/PIXEL/C98/ALT/**LUMIA** with actual VPS journal snapshots; LUMIA 523 history events and current reconciliation at capture. RLC 2,318 history events and historical-only at capture. No price or identity fabricated.
+- Add explicit current reconciliation membership **separate** from narrower BS candidate flag; fixes false historical labels for PIXEL/ZK. Source filter empty results now fail-closed, bounded pagination supports all up to 18,000 projected source events, and cross-source `UNLINKED` is always shown, even with a Sonar decision ID.
+- Existing Draft #1063 only; BS READY/PAPER/Sonar/BE/LIVE/Telegram/macro/lane/schedulers unchanged; source-only 14 history tests, nine-symbol browser/QA and frozen S7 release blocker documented. No merge/deploy/paid GitHub Actions.
+
+## 2026-10-10 — P4-S02 Existing Candidate Workspace discovery history (source-only)
+
+- GET-only bounded original FAST/Sonar/Opportunity/Generation/Canonical Plan journals in existing Workspace Web owner; searchable RLC history even absent current reconciliation; source timeline/filters/WIB/event pagination and `Analisis Ulang` current detail, WITHOUT historical price fabrication or symbol-only Sonar→READY joins. No BS/BE/PAPER/Telegram/LIVE writes, no new scanner/scheduler/store; no production deploy.
+- RLC 2,318, MAGIC 2,105 historical event projections in QA point-in-time; 10/10 new backend contract PASS, 275/275 focused regression PASS, GET-only Chromium 1440/1200/768/390 PASS (0 JS errors/non-GET), six legacy asset-version-only test assertions aligned. Historical price UNAVAILABLE; P4-S03 and P8 mandatory gates remain pending.
+
+## 2026-10-10 — P8-S30 P3 Draft source-only UI release governance QA
+
+- Existing Draft stack `main → #1057 P1 → #1058 P2 → #1060 P3` updated by non-force Git ancestry; exact P3 trading source/fixtures and production code unchanged in S30.
+- Source-only Chromium four-viewport UI acceptance 100/100 PASS at previous P3 SHA; complete 5,025 PASS / 1 frozen S7 FAIL / 0 errors. Final P3 SHA revalidation and actual Web deployment remain independent gates.
+- Canonical governance PR change manifests have been added to existing PR descriptions, preserving Draft status and old descriptions; no READY, PAPER, Telegram/legacy thread, BE, scheduler, strategy, LIVE order or executable authority change.
+- `RELEASE_MANIFEST.md` and canonical Telegram sector document receive explicit source-only non-change records to synchronize the presentation/Telegram-related P3 review diff. S7 independent successor holdout and natural executable READY remain blocked; this is NOT a production release.
+
+## 2026-10-10 — P8-S30 P2 Draft canonical-lane UI documentation synchronization
+
+- Existing P2 Draft PR #1058 inherits updated P1 exactly. FAST/MEDIUM/SWING lane filters are read-only projections of current BS opportunity/generation identity, never an independent READY/order producer.
+- FUI2A/FUI2C historical V4 test corrections from P8-S25 remain; no new application source changes in P8-S30. PR governance manifest maintained in existing description, documentation-sync satisfied by this CHANGELOG entry.
+- No merge to main or Web deploy; S7 frozen exact-source replay, natural executable READY and owner review remain blocking gates. BE, Telegram, PAPER, scheduler and LIVE orders unchanged.
+
+## 2026-10-10 — P8-S30 P1 Draft UI source-only governance/documentation synchronization
+
+- Existing P1 Draft PR #1057: seven navigation links moved into one accessible Menu, read-only Operational Trio (Live Alert, Focused Positions, Market Movers) and source-only trading board layout; no READY/BE authority added.
+- PR review manifest restored in the existing PR description; staged browser/source checks remain distinct from production release acceptance. Source-only ancestor includes canonical main Custom Plan V2; no deploy or merge to main.
+- Documentation-sync gate: this CHANGELOG entry describes the P1 material-source diff. Release remains BLOCKED by historical frozen S7/holdout, natural executable READY and explicit approval; no Telegram, PAPER, scheduler or LIVE order changes.
 
 ## 2026-10-09 — Custom Plan JSON V2: lane and movement-stage validation (manual advisory only)
 
@@ -7007,3 +7062,166 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Validation passed: 19 targeted tests, 297 broad CR/taxonomy tests (+1 skip), cutover syntax, and 305/305 runtime source preview.
 - Proposal-evidence coverage reaches 75.30864197530865%; canonical resolution remains 8.148148148148149%.
 - T4/T5 and READY/PAPER/Telegram/BE/LIVE remain unchanged.
+
+### 2026-10-10 — P8 Web R03 trusted-stage closeout (Draft, no deploy)
+
+- Verified root-owned Web release for exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b` (the earlier `193178f...` staged release is superseded). Corrected real Candidate Workspace GET reconciliation membership and timestamp; no BS/Sonar/READY/PAPER/BE/LIVE authority change.
+- Isolated checks: 9/9 nine-coin journal API, 17/17 targeted tests, 36/36 Chromium at four resolutions on final root-owned release, sandboxed lifespan and module-path trust PASS. Cold Workspace latency remains variable; monitor after cutover.
+- Documented exact-SHA release proposal, four preexisting Web drop-ins, rollback SHA `b6d9700...`, and approval gate in `docs/operations/P8_WEB_R03_EXACT_SHA_RELEASE_APPROVAL_PACKET_20261010.md`; current Web stays old, no deploy or service restart. Frozen S7 trading gate unchanged.
+
+### 2026-10-10 — P8 Web R03 preflight false-block correction (no deploy)
+
+- Approved Web-only deploy attempt stopped safely during the old snapshot-backed /health 8-second timeout; root-owned R03 release was **not** activated and production remained old/active.
+- Hardened **deployment helper only** to require two stable JSON FRESH probes within bounded 30-second individual deadlines, rather than treating any HTTP 200 as healthy; bounded post-restart FRESH smoke maintained. New script SHA256 `6b9a42ff73b88c4e132d19ae9ee1e7fe942a2896c2e9fa69f9576092f89270a3`.
+- Retested unprivileged preflight and staging nine-symbol smoke: PASS; root operator cutover **still pending**. See `docs/operations/P8_WEB_R03_PREFLIGHT_HEALTH_TIMEOUT_AND_SAFE_RETRY_20261010.md`.
+
+### 2026-10-10 — P8 Web R03 production Web-only cutover verified
+
+- Operator-approved and completed Web service-only deployment of exact source `795a8f571ffe66ce267432ee8cd6cab103c1815b` to root-owned presentation release/trusted Python; restart only `fresh-rotation-web.service`, with rollback backup retained.
+- Independent live checks: current symlink and ExecStart SHA parity, health FRESH, 9/9 history APIs, 36/36 Chromium using real production GET, RLC/ALT membership correctly historical, observer journal artifacts updated after cutover; no browser write attempts or execution-authority changes.
+- Root-only backup `/root/p8-web-r03-deploy-backup.36uJPNqL` maintained; no rollback required. Full S7 strict source failure remains unwaived; P6/S8, READY/PAPER/BE/LIVE unchanged.
+- Production evidence and monitoring limitations documented in `docs/operations/P8_WEB_R03_PRODUCTION_CUTOVER_VERIFIED_20261010.md`.
+
+### 2026-10-10 — P1 existing Web homepage V4 compact UI S1 (staged QA only)
+
+- Git code commit `ca57baa8a611ff807152a30893aaf4565f7da9c0` revises only existing Live Monitor static assets + targeted old-layout tests: three equal-height panels on desktop, 10+10 visible movers, dual side copy icons and copy-all, no Delta Rank/State UI, compact one-column alert / two-column focused rows.
+- Four viewport browser checks PASS, 38/38 targeted tests PASS; before/after screenshots retained privately on VPS (operator data, not public). No production deploy, Web restart, producer or trading mutation. See `docs/operations/P1_HOME_COMPACT_TRIO_S1_STAGING_ACCEPTANCE_20261010.md`.
+
+### 2026-10-10 — P4 existing Candidate Workspace compact historical Sonar UX S2 (staging only)
+
+- Commit `e010b6622a005a45353ab3622a5808db0e66f014` converts the existing raw-event-first timeline into ≤3 verified journal milestones and one conservative trader conclusion. Detailed full history/source filter/pagination preserved in an in-page overlay with X/Escape, focus handling and collapsible technical details.
+- "Analisis Ulang" replaced with honest "Perbarui Data & Buka Detail"; does not run SOP or synthesize BUY/READY. No price shown without verified historical provenance, no cross-episode causal inference.
+- Staging **80/80** relevant regression, **28/28** browser real-journal viewport cases, **3/3** data edge cases PASS; 4 matched before/after screenshot pairs saved privately on VPS. No production cutover or trading mutation.
+- See `docs/operations/P4_COMPACT_SONAR_HISTORY_S2_STAGING_ACCEPTANCE_20261010.md`.
+
+### 2026-10-10 — P4 S3 Step Indicator + OPEN modal on approved Primary-4 cards (staged)
+
+- Root homepage V4 Primary-4 cards retain their exact layout, WHY/BLOCKER/NEXT and ARM ALERT. Added observational Step 1/2/3 badge from bounded retained Sonar/canonical history, not WATCH/WAIT/READY rank or proximity.
+- OPEN now opens a lightweight same-page dialog with up to three verified historic milestones and one quick conclusion; Detail navigates existing same-symbol Candidate Workspace. Modal Perbarui Data only re-reads read-only current Workspace/journals, not trading SOP output. Escape/X/backdrop dismiss.
+- Step 3 requires actual emitted historical canonical READY event with all four IDs, not PLAN_PENDING. 10 negative cases, 84 targeted regressions, four viewport live-journal browser acceptance and matched before/after screenshots PASS **in staging**.
+- Exact source `0171365cdfd006fc2afb563c213387635edccd53`; no production deploy, no new service, no S7 waiver; see `docs/operations/P4_PRIMARY4_STEP_INDICATOR_OPEN_MODAL_S3_20261010.md`.
+
+### 2026-10-10 — P1/P4 combined Web UI final staging gate and root-stage script (no cutover)
+
+- Fixed real shared CSS version mismatch in Candidate Workspace; final exact UI source `bf16816b4c8df8f9f28926bfd076895eac61bb6b`. Existing six Web frontend assets only, no backend changes. S1 homepage, S2 compact Sonar, S3 Step/OPEN modal all remain integrated.
+- Expanded scoped regression **319/319 PASS** and final-source browser P1 **4/4**, P4 S2 **28/28**, P4 S3 **4/4** PASS. Private screenshot comparison against Preview V4 and previous production captured.
+- Added fail-closed root stage helper `scripts/ops/p4_s3_stage_exact_root_release.sh` (SHA256 `8839bee51816173ff82c316b48532dc360e8cdff8c8f5c7c4eee4cf160b96d`), requiring operator sudo. It stages only; does not flip production or restart the service.
+- See `docs/operations/P1_P4_COMBINED_UI_FINAL_PREDEPLOY_AND_ROOT_STAGE_20261010.md` for exact SHA hashes, QA and operator command. Production remains R03; S7/P6/S8 and all trading authority unchanged.
+
+### 2026-10-10 — Concurrent Macro Health release blocked prior P1/P4 staging; merged source QA
+
+- Root staging for `bf16816...` correctly refused `UNEXPECTED_PRODUCTION_RELEASE` after independent `432eac...` Macro Health Git release went live. No P1/P4 cutover. Observed Macro Health active Web release was owned by `sentinelx` while Web service executes as root; provenance is Git release, but source tree is not root-controlled: ROOT TRUST FAIL.
+- Integrates exact Macro Health presentation safeguards into prior compact P1/P4 source, preserving Source MACRO PARTIAL and event/clock verification. New exact source `3d9b57a30be1c9c86ed4fea2ca84902da738ba4d`, broad Web regression **321/321 PASS**, browser Macro negative cases and P1/P4 4+28+4 PASS on staging. New stage helper pins six changed assets to current Macro Health baseline and refuses untrusted active release. **No root stage, deployment, restart or trading mutation here.**
+- See `docs/operations/P4_WEB_CONCURRENT_MACRO_HEALTH_CUTOVER_BLOCK_20261010.md`.
+
+
+### 2026-10-10 — Macro P1 dc44 concurrent cutover; source trust remediation pending
+
+- Current active Web source changed again to `dc44f6c469858cfd9b3bde4f53fbb198f5c7beae`; the previous 432-only root trust script correctly refused the changed target without mutation. Active service remains FRESH, but new release is sentinelx-owned with named ACLs while Web worker is root; **root trust NOT PASS**.
+- New Macro P1 Git-patched staging source matches active Web files and backend, with one additional pinned bytecode cache. Existing P1/P4+Macro Health source `3d9b57a...` is **not deployable** against Macro P1 because the Web backend changed; no code deployment attempted.
+- New current-release-only root ownership/ACL script is staged on VPS, SHA256 `73856a2f5261013ba44b0486f35da68d4b54494d8240ab206d551e8a818b77dd`; **NOT YET EXECUTED**. Need pause concurrent Web cutovers, operator run and independent receipt.
+- See `docs/operations/P4_WEB_SECOND_CONCURRENT_MACRO_P1_ROOT_TRUST_BLOCK_20261010.md`.
+
+### 2026-10-10 — Macro P1 + P1/P4 UI final staging acceptance
+
+- Operator dc44 root hardening independently verified: root:root, ACL clear, Web PID unchanged and FRESH.
+- Exact final UI code SHA 89243a2f9f27f6c7e86fc985bb492da0b6b53e0e; six Web static source changes vs dc44, backend app.py and bytecode unchanged.
+- Scoped regression 323/323 PASS; browser P1 4/4, Compact Sonar 28/28, Step/OPEN 4/4, Macro P1 DOM scenario PASS. Four before/after screenshot pairs reviewed privately on VPS.
+- Root stage helper scripts/ops/p4_macro_p1_stage_exact_web_release_20261010.sh, SHA256 7d994e673c996e515c76b609680bc12456fc83326a1c8bad8640984ca3d23b63, stage only, NOT executed. NO production cutover, BS, READY, PAPER, BE, LIVE mutation.
+- Canonical docs: docs/operations/P4_MACRO_P1_COMBINED_WEB_PREDEPLOY_20261010.md.
+
+### 2026-10-10 — Root-stage final QA PASS, guarded Web-only cutover script pending operator
+
+- Exact UI source 89243a2f9f27f6c7e86fc985bb492da0b6b53e0e root-staged; independently audited 53 Web paths, 6 static deltas, exact Macro P1 app.py / pyc parity, root ownership and ACL.
+- Root-release GET /health, /, /candidate, static assets, nine historical symbols and Live Root PASS; browser Macro P1, homepage 4/4, P4 history 28/28, Step/OPEN 4/4 PASS; scoped 323/323 regression and 4 cutover guard tests PASS.
+- New Git control script scripts/ops/p4_macro_p1_controlled_web_cutover_20261010.sh SHA256 e5f16a7debd373d738a0d85755cf43ac49ed3637ac714fdf8851834dcd707eb9, modes preflight/deploy/rollback. Root preflight NOT RUN; production remains dc44 active/FRESH; cutover NOT RUN.
+- Canonical documentation docs/operations/P4_MACRO_P1_ROOTSTAGE_FINAL_QA_AND_WEB_CUTOVER_GATE_20261010.md. No BS/Sonar/READY/PAPER/BE/LIVE mutation, no S7 waiver.
+
+### 2026-10-10 — P4 S4 Alert pagination and Focused action geometry (source staging only)
+
+- Exact source code commit `e57ccb9c890efd6165e9f8552bc154d92e6f27ce`. Existing Live Alert font now equals Movers exactly (9px desktop, 8px narrow desktop, 10px mobile) with three alerts per page, Prev/Next and unchanged Detail. Desktop Alert height equals Movers height. Focused Edit/Hapus 32px controls inside proper table cell, without changing server operations.
+- 327/327 Web scoped tests PASS; 4/4 real browser viewport PASS, read-only 9 active alerts over 3 pages, 20 mover rows and no JS/page overflow. Focused GET-only fixture private to VPS, modal opens verified; zero POST.
+- Pinned Git root-stage helper `scripts/ops/p4_s4_compact_alert_pager_root_stage_20261010.sh` SHA256 `4873a2b072a9a32b5bb680d86cdcdbe91a1d9e426f64d3d8f16edd51f46e0edb`; stage-only, no cutover. Production remains source SHA `89243a2...`, FRESH. See `docs/operations/P4_S4_ALERT_PAGER_FOCUSED_ACTIONS_STAGING_QA_20261010.md`.
+
+### 2026-10-10 — P4 S4 root-owned release final QA, controlled Web cutover queued
+
+- Source e57ccb9c890efd6165e9f8552bc154d92e6f27ce root-staged, exact 53 Web source paths/4 UI static SHA changes, app.py/bytecode Macro P1 unchanged, root/ACL PASS. Production still 89243a2..., FRESH.
+- Root-stage HTTP /health, home, Candidate Workspace, Live Root, 4 changed static SHA hashes, nine historic coins PASS. Browser 4/4 viewports, font Alert exactly Movers, 3-per-page pager, equal desktop panel heights and 32px Focused controls PASS. Earlier scoped 327/327 PASS.
+- New Git script scripts/ops/p4_s4_compact_alert_pager_controlled_web_cutover_20261010.sh SHA256 972b5bbc3108c62d171e2b851d44499e13160d2b36d228b4f22af441ca89eeb5: preflight/deploy/rollback, exact SHA and immutable source gates, automatic rollback, 4/4 guard tests PASS. **Cutover not executed.** See docs/operations/P4_S4_FINAL_ROOTSTAGE_QA_AND_CONTROLLED_WEB_CUTOVER_20261010.md.
+
+### 2026-10-10 — P4 S4 controlled Web production cutover PASS; browser acceptance complete
+
+- Operator cutover receipt **PASS_P4_S4_CONTROLLED_WEB_CUTOVER**, exact production source **e57ccb9c890efd6165e9f8552bc154d92e6f27ce**; rollback **89243a2...** and root backup retained. One transient connection refusal during Web restart, then health twice FRESH and all runtime checks PASS. Trading mutation NO.
+- Independent VPS audit: root-owned 53-file source, four static deltas, backend/pyc parity, ACL clear; Web PID 1277392 active/FRESH/NONE; active Macro/BS timers; no Web errors in 30-minute journal window.
+- Live browser no-fixture GET-only QA at 1440/1200/768/390 **4/4 PASS**. Alert and mover exact font 9/8/9/10px, three alert cards/page, 20 server-returned alerts across seven pages; three top desktop panel heights equal; 10+10 movers; Edit/Hapus 32px dialogs open; no write requests, JS errors or overflow. See docs/operations/P4_S4_POSTCUTOVER_PRODUCTION_BROWSER_VERIFIED_20261010.md for receipt and private VPS evidence.
+- Production Web-only PASS does **not** approve frozen S7/P6/S8 or alter BS/Sonar/READY/PAPER/BE/LIVE. PR #1065 remains Draft.
+
+### 2026-10-10 — P2/P3 S5 Trade Decision Board six-column visual acceptance (source only)
+
+- Exact Web source SHA `bfe8d3f3294b5b4186daf2ec3e7660015ab85abd`, baseline production S4 `e57ccb9...`. Six operator columns Coin/Lane, Action, WHY, NEXT, Current Evidence, Entry/SL/TP; no unverified plan geometry and P3 quote guard unchanged.
+- Relevant 343/343 scoped tests PASS. Live GET frozen before/after browser 4/4 widths (1440,1200,768,390) PASS, desktop left-aligned six-column operator layout and responsive table-region scrolling. Eight matched screenshots/receipts private VPS.
+- Pinned stage-only helper `scripts/ops/p23_s5_six_column_board_root_stage_20261010.sh` SHA256 `19411d7f3f42045fa828e0d30e7e1e6f5e8163847fa8cd451ff7dd1bc5c884cc`; requires root and current S4 baseline; stage-only NOT executed, Web cutover NOT executed. Canonical: `docs/operations/P23_S5_SIX_COLUMN_TRADING_LANE_BOARD_STAGED_ACCEPTANCE_20261010.md`.
+
+### 2026-10-11 — P2/P3 S5 final root-owned QA PASS; controlled Web-only cutover queued
+
+- Operator root staged exact UI code bfe8d3f3294b5b4186daf2ec3e7660015ab85abd against current production e57ccb9c890efd6165e9f8552bc154d92e6f27ce; independently PASS 53-file/4-static byte provenance, app.py and bytecode parity, root/ACL security.
+- Direct GET from root-owned staged source /health, home, Candidate Workspace, Live Root, six static SHA256, nine retained-journal histories PASS. Browser four widths 1440/1200/768/390 PASS; previous 343/343 scoped regression PASS.
+- Git versioned cutover helper scripts/ops/p23_s5_six_column_board_controlled_web_cutover_20261011.sh SHA256 aa1eb8b16a0c2679d078f2c3980c77bd9047c793361ec2e785550c5fe5aaac9c; preflight/deploy/rollback, four guard tests PASS, nonroot fail closed, verified source parity. Root preflight and deployment NOT RUN. See docs/operations/P23_S5_ROOTSTAGE_FINAL_QA_AND_WEB_ONLY_CUTOVER_20261011.md.
+
+### 2026-10-11 — P2/P3 S5 controlled production Web cutover independently VERIFIED
+
+- Operator reported PASS_P23_S5_CONTROLLED_WEB_CUTOVER on source bfe8d3f3294b5b4186daf2ec3e7660015ab85abd (rollback e57ccb9... and /root backup retained). Brief localhost curl refusal during only Web restart, followed by FRESH x2, six static hash parity, Live Root and nine histories PASS; trading mutation NO.
+- Independent VPS: service PID 1414630, active/FRESH/NONE, 53 Web source files/4 pinned static delta, Macro P1 Web app/pyc unchanged, root/ACL secure, active existing trading timers and no Web journal error matches in last 30min window.
+- **Live production browser no fixtures / GET-only**: six-column P2/P3 Board 4/4 widths, eight live sample rows all NO CANONICAL PLAN (none proven current READY), Lane/Action filters, no overflow/JS errors; S4 alert/Focused/Movers 4/4 widths; P4 four cards Step/OPEN/Detail 4/4; Sonar Compact History 28/28. See docs/operations/P23_S5_PRODUCTION_POSTCUTOVER_BROWSER_VERIFIED_20261011.md; private screenshots/receipts on VPS only.
+- No backend order, BS/Sonar/READY/PAPER/BE/LIVE changes; frozen S7 unwaived; PR #1065 remains Draft.
+
+### 2026-10-11 — P4/P8 Session 1: MBL, STRK, CHIP historical source-contract audit (documentation only)
+
+- Live production Web source bfe8d3f3294b5b4186daf2ec3e7660015ab85abd, active/FRESH/NONE verified via SentinelX; remote main be283fa96341a3cee5fc2bfcd6877699e547f0b3. No runtime/code/scheduler/trading mutations.
+- Bounded six-journal source map completed. MBL 12:21 Qualification BREAKOUT vs Sonar WAIT_RETEST; STRK 21:28 FAST re-detect vs Sonar WAIT_RECLAIM; CHIP 00:31 BREAKOUT → 00:33 DIRECT_ENTRY shadow → 00:35 WAIT_RETEST. Cross-source exact identity NOT proven.
+- Source and projected history omit event prices. Do not copy audited prices into canonical/UI history without as-of historical candle provenance; historical READY never current READY. Targeted history regression 18/18 PASS.
+- Sesi 2 can repair chronological presentation within existing P4 UI without building a new engine, modifying P6/S8, or deploying. Canonical audit: docs/operations/P4_P8_SESSION1_SOURCE_CONTRACT_MBL_STRK_CHIP_20261011.md.
+
+### 2026-10-11 — P4/P8 S6 Historical Timeline source + four-viewport staging acceptance
+
+- Exact Web source d664c3428b4a3a5be096d33f5d6ea4ae2ae645be, based on S5 production bfe8d3f3294b5b4186daf2ec3e7660015ab85abd; six existing static frontend files only, same app.py/bytecode, no prod mutation.
+- EVENT ordinals chronological, not historical STEP, Sonar DIRECT_ENTRY shadow or READY/PAPER authority. MBL/STRK/CHIP deterministic fixtures PASS. Timestamp WIB minute, source/from→to/identities, T0 DATA_UNAVAILABLE, CURRENT BS read-only separate, pagination oldest→newest across loaded pages.
+- Scoped regression 346/346 PASS, before/after staging Playwright four viewport 1440/1200/768/390 PASS, source price/null and cross-source fail closed. Root stage-only reviewed script pending operator; no Web cutover. Canonical docs: docs/operations/P4_P8_S6_HISTORICAL_TIMELINE_STAGED_ACCEPTANCE_20261011.md.
+
+### 2026-10-11 — P4/P8 S6 root QA and cutover gate PASS (operator deployment pending)
+
+- Exact reviewed source d664c3428b4a3a5be096d33f5d6ea4ae2ae645be, baseline S5 bfe8d3f3294b5b4186daf2ec3e7660015ab85abd. Operator staged root release; independent immutable 53 Web source/6 static byte hashes, Macro P1 backend/pyc parity, root/ACL PASS.
+- Trusted Python root-owned staged HTTP health/live-root/workspace/six static SHA parity and nine journal GET PASS. MBL/STRK/CHIP fixture timeline, existing pagination and 4 browser viewports PASS; relevant regression 346/346.
+- Exact controlled cutover/rollback helper scripts/ops/p4_p8_s6_historical_timeline_controlled_web_cutover_20261011.sh hash 29e2b0bf8f485cb5fec3fd03c2101ceb767ad39fa2784e941d6344dd3012011c, security guards 4/4 PASS, nonroot refused, pinned read-only preflight PASS. Root deployment not executed; operator instructions in docs/operations/P4_P8_S6_ROOT_RELEASE_QA_AND_CONTROLLED_WEB_CUTOVER_20261011.md.
+
+### 2026-10-11 — P4/P8 S6 Historical Timeline Web production cutover independently verified
+
+- Root operator reported PASS_P4_P8_S6_CONTROLLED_WEB_CUTOVER, exact source d664c3428b4a3a5be096d33f5d6ea4ae2ae645be, S5 rollback bfe8d3f3294b5b4186daf2ec3e7660015ab85abd and root backup intact. Short localhost connection refusal during only-Web service restart, then dual FRESH and postcutover tests PASS, TRADING_MUTATION=NO.
+- Independent production read-only audit: source 53 file/six static hash parity, Macro P1 app.py/pyc unchanged, root/ACL trusted, Web PID 1464262 active/FRESH/NONE with no further restart, existing BS/PAPER timers active.
+- Live production no-fixture GET-only browser: S6 timeline 4/4 (1440,1200,768,390), MBL/STRK/CHIP modal, 80 CHIP chronological events/pagination, P2/P3 six-column Board 4/4, S4 upper trio 4/4, P4 STEP/OPEN 4/4, Sonar history 28/28 PASS. Older QA harness label assertion was updated to match intentional S6 T0 DATA_UNAVAILABLE wording; no Web code changed after cutover. Details: docs/operations/P4_P8_S6_PRODUCTION_POSTCUTOVER_VERIFIED_20261011.md.
+- Source-backed historical T0 price and Sonar→Generation exact joins remain unavailable; current canonical READY/PAPER not inferred. Current Manual Entry Review next, no frozen S7 waiver or backend/trading changes; PR #1065 remains Draft.
+
+### 2026-10-11 — P4/P8 M1 Current Manual Entry Review staged QA PASS; root gate pending
+
+- Exact Web code commit b9ad1635326edfb3ac467834e625f4009ffef1bf, baseline production S6 d664c3428b4a3a5be096d33f5d6ea4ae2ae645be; only existing candidate.html, candidate-workspace.js, candidate-workspace.css changed. Source-backend app.py/bytecode and BS/Sonar/READY/PAPER/BE/LIVE untouched.
+- Candidate Workspace displays fresh closed 5M price, 5M/15M/1H close-to-close, backend-confirmed chart pivot/resistance observationally, 1H/4H BS structure only where available, BTC/USDT.D source freshness (including DEMO_KEY), source WHY/BLOCKER/NEXT and fail-closed RECHECK_REQUIRED. No synthetic BUY/SL/TP/READY.
+- Scoped regression 351/351 PASS; staging four viewport browser 4/4 PASS, MBL/STRK/CHIP read-model 3/3 PASS, closed candle/stale/wrong symbol/future control PASS, cutover safety 4/4 PASS. Exact source and root-gate runbook docs/operations/P4_P8_M1_CURRENT_MANUAL_REVIEW_SOURCE_AND_RELEASE_GATE_20261011.md.
+- Root stage-only helper (SHA256 4dc4b449707e711c17c9091dcffeb44d55eed9bf2fb6abead876464efdd161e5) and Web-only cutover/rollback helper (SHA256 afb3055ee78eaa7da9147a43701f619ab8abb5a22fc8fa1cb05c6cd68a392f33) prepared, not root-executed. Production still S6; frozen S7 unwaived, PR #1065 Draft.
+
+### 2026-10-11 — P4/P8 M1B Current Review + Sonar modal UI refinement; source PASS, root stage pending
+
+- Exact executable source cee42cc16e7e41e54b0a9df23cf5c53f38c09354; baseline active S6 d664c3428b4a3a5be096d33f5d6ea4ae2ae645be. The earlier M1 b9ad163 root-staged release is superseded, NOT deployed, avoid two consecutive Web cutovers.
+- Corrected nested Sonar modal scrollbar to one body-only scroll at desktop/mobile with fixed header/footer; 16s terminal failclosed Step DATA_UNAVAILABLE on stalled badge (late verified evidence only same symbol). Current Manual Review MBL/STRK/CHIP unchanged, no new READY/entry authority. Exactly 6 static file deltas of 53 Web source closure, app.py/pyc unchanged.
+- 354/354 broad regression PASS, modal scroll browser 4/4, stalled badge fake-time browser PASS, M1 current review browser 4/4, three coin 3/3, cutover guards 4/4 PASS. Root-stage read-only source parity PASS; root stage and production Web cutover pending operator. Runbook: docs/operations/P4_P8_M1B_COMBINED_SONAR_MODAL_SCROLL_BADGE_ROOT_GATE_20261011.md.
+
+### 2026-10-11 — M1B root-owned release independent QA PASS; controlled cutover pending operator
+
+- Root operator supplied PASS_P4_P8_M1B_ROOT_STAGED_NO_CUTOVER. Independently verified exact SHA cee42cc16e7e41e54b0a9df23cf5c53f38c09354 and rollback S6 d664c3428b4a3a5be096d33f5d6ea4ae2ae645be, 53 Web source paths/six pinned changed static hashes, unchanged Macro P1 app.py/bytecode, root owner/trust/ACL and live S6 FRESH. No production restart/cutover.
+- Root-release trusted Python HTTP health/live-root/six served assets, nine symbol histories, and four current Workspace GET PASS. Browser from immutable root release: Current Manual Review 4/4 and MBL/STRK/CHIP 3/3, Sonar modal one scrollbar/16s fail-closed 4/4, S6 historical timeline/P2-P3 Board/Priority-4 STEP/OPEN 4/4, S4 upper trio 4/4. Focused Positions showed unavailable in staging, no active-row Edit/Stop test fabricated. Earlier broad source regression 354/354 PASS, controlled cutover safety guards 4/4 PASS.
+- Exact pinned Web-only root preflight/deploy/rollback operator command documented in docs/operations/P4_P8_M1B_ROOT_RELEASE_QA_AND_CONTROLLED_CUTOVER_20261011.md; script SHA256 d9209432f95e46220a3973a78f7431b0da08f9890055e875513a8ec902934be2. Root preflight/deploy NOT executed as of this record, production still S6. Frozen S7 unwaived, no trading mutation, PR #1065 Draft.
+
+### 2026-10-11 — P4/P8 M1B controlled production Web cutover and end-to-end QA FINAL PASS
+
+- Exact root-staged Git code cee42cc16e7e41e54b0a9df23cf5c53f38c09354 is now active Web production (rollback S6 d664c3428b4a3a5be096d33f5d6ea4ae2ae645be preserved). Operator PASS_P4_P8_M1B_CONTROLLED_WEB_CUTOVER and TRADING_MUTATION=NO, followed by independent active/FRESH Web PID 1495469, source 53/6 root parity, same backend app.py/pyc, two health checks.
+- Live production read-only browser four widths 1440/1200/768/390 PASS for Current Manual Entry Review, historical 80-row pagination, modal single-scroll and failclosed 16s badge, Priority-4 STEP/OPEN, P2/P3 six-column Board, S4 Live Alert/Focused/Movers (Edit/Stop dialogs inspected no submit); MBL/STRK/CHIP 3/3; no fabricated READY, BUY, SL/TP. Source regression 354/354 PASS and 4/4 controlled cutover guards.
+- Full canonical runtime evidence, source limitations and private screenshot paths: docs/operations/P4_P8_M1B_PRODUCTION_POSTCUTOVER_FINAL_VERIFIED_20261011.md. FINAL_STATUS=PASS_P4_HISTORICAL_TIMELINE_CURRENT_MANUAL_REVIEW. PR #1065 remains Draft/unmerged; frozen S7 unwaived, no BS/Sonar producer/Generation/PAPER/BE/LIVE changes.

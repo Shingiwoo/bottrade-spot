@@ -61,17 +61,20 @@ def test_fpi6_operator_order_matches_requested_top_placement():
     focused = html.index("<h2>Focused Positions</h2>")
     priority = html.index("<h2>Four Priority Candidates</h2>")
     movers = html.index("<h2>Market Movers · Gainer / Loser</h2>")
-    decision = html.index("<h2>Trade Decision Board</h2>")
+    decision = html.index("<h2>Trade Decision Board <span")
     rotation = html.index("<h2>Rotation Candidates</h2>")
     paper = html.index("<h2>Open PAPER Positions</h2>")
 
-    assert live < focused < priority < movers < decision < rotation < paper
+    # V4 Master Plan v1.1: Market Movers is the third operational panel,
+    # above Primary-4 and Board. Preserve the original FPI isolation/IDs.
+    assert live < focused < movers < priority < decision < rotation < paper
     assert html.count("<h2>Live Alert / Signal Notifications</h2>") == 1
     assert html.count("<h2>Focused Positions</h2>") == 1
-    assert 'class="alert-focused-grid"' in html
-    wrapper_start = html.index('class="alert-focused-grid"')
+    assert html.count("<h2>Market Movers · Gainer / Loser</h2>") == 1
+    assert 'class="alert-focused-grid ops-trio"' in html
+    wrapper_start = html.index('class="alert-focused-grid ops-trio"')
     wrapper_end = html.index('<section class="panel live-funnel-panel"', wrapper_start)
-    assert wrapper_start < live < focused < wrapper_end < priority
+    assert wrapper_start < live < focused < movers < wrapper_end < priority
 
 
 def test_fpi6_focused_root_is_compact_manual_surface_not_paper():
@@ -144,12 +147,12 @@ def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring
     js = _js()
     css = _css()
 
-    assert "focused-link-detail-v1-20261008" in html
+    assert "/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
     assert "shadow_ui_state" in js
-    assert "shadow_intelligence_summary" in js
-    assert "SHADOW · WARMING UP" in js
-    assert "SHADOW · DATA STALE" in js
-    assert 'badge.textContent = displayState' in js
+    assert "const intelligenceStatus = String(row.intelligence_status" in js
+    assert 'addFact("Monitoring", "SHADOW · " + displayState' in js
+    assert '(intelligenceStatus === "SHADOW_STALE" ? " · DATA STALE" : "")' in js
+    assert 'const displayState = intelligenceStatus' in js
     assert 'badge.textContent = "MONITORING"' not in js
     assert ".focused-shadow-state" in css
     assert '[data-state="HOLD"]' in css
@@ -194,8 +197,8 @@ def test_fpi7_root_adds_lazy_focused_detail_modal_without_execution_actions():
 
 def test_fpi7_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=focused-link-detail-v1-20261008" in html
-    assert "/static/app.css?v=focused-link-detail-v1-20261008" in html
+    assert "/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
+    assert "/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
@@ -228,27 +231,23 @@ def test_fpi6_focused_table_has_compact_proportional_columns_and_two_line_wib_ti
     assert 'timeZone: "Asia/Jakarta"' in js
     assert 'date: [parts.day, parts.month, parts.year].join("/")' in js
     assert 'time: [parts.hour, parts.minute, parts.second].join(".") + " WIB"' in js
-    assert 'updated.className = "focused-updated-cell"' in js
-    assert 'updatedDate.className = "focused-updated-date"' in js
-    assert 'updatedTime.className = "focused-updated-time"' in js
+    assert 'addFact("Updated", localTime(row.updated_at || row.created_at))' in js
+    assert 'className = "focused-position-summary"' in js
+    assert 'className = "focused-ops-facts"' in js
 
 
-def test_fpi6_focused_table_has_no_horizontal_scroll_contract():
+def test_fpi6_focused_root_p1_s1_no_local_horizontal_scroll():
     css = _css()
-
-    assert ".focused-position-table-wrap" in css
-    assert "overflow-y: auto;" in css
+    html = _html()
+    js = _js()
+    assert 'aria-label="Focused Positions dan tindakan manual"' in html
+    assert ".ops-trio .compact-ops-table" in css
+    assert ".ops-trio .focused-position-table td:nth-child(2)" in css
+    assert ".ops-trio .focused-position-actions" in css
     assert "overflow-x: hidden;" in css
-    assert "min-width: 0;" in css
-    assert "min-width: 660px;" not in css
-    assert "min-width: 620px;" not in css
-    assert ".focused-position-table td {" in css
-    assert "overflow-wrap: anywhere;" in css
-    assert ".focused-position-actions {" in css
-    assert "flex-direction: column;" in css
-    assert "min-width: 24px;" in css
-    assert "font-size: 6.5px;" in css
-
+    assert "actionStack.append(detailsButton, actionIcons)" in js
+    assert "openFocusedPositionEditDialog" in js
+    assert "openFocusedPositionStopDialog" in js
 
 def test_fpi6_css_has_compact_table_and_mobile_safe_modal():
     css = _css()

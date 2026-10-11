@@ -53,5 +53,5 @@ def test_chart_layout_v1_defaults_and_controls_preserved():
 
 def test_chart_layout_v1_cache_busts_assets():
     html, _ = _assets()
-    assert "/static/candidate-workspace.css?v=lwc1a1" in html
-    assert "/static/candidate-workspace.js?v=alert3a1" in html
+    assert "/static/candidate-workspace.css?v=spot-p4p8-current-manual-review-m1-20261011" in html
+    assert "/static/candidate-workspace.js?v=spot-p4p8-current-manual-review-m1-20261011" in html

@@ -90,7 +90,7 @@ def test_k6_live_ui_shows_server_web_telegram_separately():
     assert "EVENT ONLY · WAIT" in js
     assert "<th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th>" in html
     assert "Telegram bersifat event-only" in html
-    assert "/static/app.js?v=glossary2a1" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
 
 
 def test_k6_server_feed_rehydrates_primary_alert_button_truth():
@@ -120,7 +120,7 @@ def test_k6_candidate_active_alert_list_auto_prunes_terminal_cache():
     assert '"CANCEL_SYNC_FAILED"' in js
     assert "Active Alerts" in html
     assert "terminal evidence tetap disimpan server" in html
-    assert "/static/candidate-workspace.js?v=alert3a3" in html
+    assert "/static/candidate-workspace.js?v=p4-s03-current-membership-20261010" in html
 
 
 def test_k6_and_custom_are_visually_distinct_and_modal_has_single_scroll_owner():
@@ -135,8 +135,8 @@ def test_k6_and_custom_are_visually_distinct_and_modal_has_single_scroll_owner()
     assert 'family + " · " + String(row.public_signal_id || "—")' in js
     assert 'liveAlertDetailItem("Source", family)' in js
     assert "<th>Alert</th><th>Coin</th><th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th>" in html
-    assert "/static/app.js?v=glossary2a1" in html
-    assert "/static/app.css?v=glossary2a1" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
     assert ".live-alert-family-k6" in css
     assert ".live-alert-family-custom" in css
 
@@ -209,5 +209,5 @@ def test_k6_live_table_is_compact_and_banner_does_not_repeat_long_rule():
     assert "function liveAlertBannerSummary(row)" in js
     assert 'bannerText.textContent = liveAlertBannerSummary(latest)' in js
     assert "Live Alert table has its own six-column geometry" in css
-    assert "/static/app.js?v=glossary2a1" in html
-    assert "/static/app.css?v=glossary2a1" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
+    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html

@@ -58,13 +58,13 @@ def test_ui1_macro_states_are_humanized_for_operator_surface():
 
 def test_ui1_asset_cache_bust_present():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
-    assert '/static/app.js?v=glossary2a1' in html
+    assert '/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011' in html
     assert '/static/app.js?v=macro5a1' not in html
 
 
 def test_ui1_does_not_add_macro_authority_to_selector_or_alert():
     js = _js()
-    quick = js.split("function quickLensMatches(row)", 1)[1].split(
+    quick = js.split("function quickLensMatches(row, payload)", 1)[1].split(
         "function renderQuickLensState", 1
     )[0]
     alert = js.split("function blockerAlertSpec(row)", 1)[1].split(

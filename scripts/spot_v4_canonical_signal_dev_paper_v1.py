@@ -21,6 +21,8 @@ _LEGACY_APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
 _S8_TRUSTED_ROOT = os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
 if _S8_TRUSTED_ROOT:
     from spot_v4_s8_hotpath_opt_in_v1 import (  # noqa: E402
+        PathContractError as _S8MicroPathError,
+        protected_micro_latest as _s8_protected_micro_latest,
         candidate_child_environment as _s8_candidate_child_environment,
         select as _select_s8_hotpath,
     )
@@ -2264,6 +2266,14 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
                 "ready_mutation": False,
                 "paper_mutation": False,
             }
+        try:
+            micro_latest = _s8_protected_micro_latest()
+        except _S8MicroPathError:
+            return {
+                "status": "SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED",
+                "decision_authority": "NONE", "execution_effect": "NONE",
+                "ready_mutation": False, "paper_mutation": False,
+            }
         # Use an explicit public-data-only child environment: never inherit
         # Telegram keys, API credentials, proxies, site hooks, or linker flags.
         micro_env = {
@@ -2278,7 +2288,7 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
         }
         try:
             proc = subprocess.run(
-                [sys.executable, str(script)],
+                [sys.executable, str(script), "--state-root", str(micro_latest.parent)],
                 cwd=str(APP_ROOT),
                 env=micro_env,
                 # Python's supported Popen credential drop occurs before exec.
@@ -2374,14 +2384,20 @@ def _run_fast_strength_ingress_minute_sidecar() -> dict[str, Any]:
             "decision_authority": "NONE",
             "execution_effect": "NONE",
         }
+    command = [sys.executable, str(script), "--state-root", str(state_root)]
+    if _S8_TRUSTED_ROOT:
+        try:
+            micro_latest = _s8_protected_micro_latest()
+        except _S8MicroPathError:
+            return {
+                "status": "SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED",
+                "decision_authority": "NONE", "execution_effect": "NONE",
+                "ready_mutation": False, "paper_mutation": False,
+            }
+        command.extend(["--micro-latest", str(micro_latest)])
     try:
         proc = subprocess.run(
-            [
-                sys.executable,
-                str(script),
-                "--state-root",
-                str(state_root),
-            ],
+            command,
             cwd=str(APP_ROOT),
             env=_spot_s8_child_env(),
             check=False,

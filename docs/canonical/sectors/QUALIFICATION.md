@@ -131,3 +131,14 @@ Canonical states:
 - `MIXED_CONFIRMATION_CAUTION`: evidence is mixed but does not meet a hard-WAIT combination; entry remains eligible if all prior canonical gates pass.
 
 Weak immediate flow requires both below-baseline 1H rVol (`<1.0`) and seller-dominant 1H taker-buy ratio (`<0.5`). These are natural neutral boundaries, not optimization-fitted constants. Missing momentum evidence fails closed; OI/funding remain non-authoritative until same-cut impulse evidence is added and validated.
+
+## Chat C source candidate, Phase-6 and S6 safeguards (2026-10-11)
+
+PR #1069 adds exact-generation Phase-6 event evidence and fails closed
+on missing observed EMA for S6 SHORT 15M/5M acceptance. It **does not**
+relax canonical Qualification, 15M reset, anti-chase, structural risk,
+resistance, liquidity, or READY authority. A research-only SWING 1H
+primary/15M optional cohort can be preregistered manually from the
+existing S6 runner, but mandatory canonical 15M remains until an
+independent, no-lookahead holdout and explicit 15M closed-bar provenance
+support a separately governed policy change. No automatic policy promotion.

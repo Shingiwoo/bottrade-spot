@@ -235,7 +235,7 @@ def test_seb4_external_only_detail_has_no_synthetic_current_identity_or_plan():
 def test_seb4_ui_clickable_early_rows_use_episode_identity_and_keep_authority_boundary():
     js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
     board = js.split("function renderDecisionBoard(payload)", 1)[1].split("function renderDecisionFilterState", 1)[0]
-    assert 'selectExternalCandidate(row.earlyEvidence,"EARLY_EVIDENCE")' in board
+    assert 'openCandidateWorkspace(row.earlyEvidence,"EARLY_EVIDENCE")' in board
     assert 'tr.classList.add("attention-only")' in board
     assert "detailEarlyEvidenceRow" in js
     assert 'EARLY_EVIDENCE: "Trade Decision Board · Early Evidence"' in js
@@ -329,4 +329,4 @@ def test_seb4_deep_detection_is_lazy_and_preserves_causal_clocks():
 
 def test_seb4_asset_version():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
-    assert "/static/app.js?v=10a40" in html
+    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html

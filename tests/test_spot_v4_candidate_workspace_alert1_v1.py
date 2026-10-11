@@ -234,9 +234,9 @@ def test_alert1_browser_never_calls_binance_and_backend_flags_are_strict():
 
 def test_alert1_asset_versions_and_workspace_activation_marker():
     app, _, html, _ = _assets()
-    assert "/static/candidate-workspace.js?v=alert3a1" in html
-    assert "/static/candidate-workspace.css?v=lwc1a1" in html
+    assert "/static/candidate-workspace.js?v=spot-p4p8-current-manual-review-m1-20261011" in html
+    assert "/static/candidate-workspace.css?v=spot-p4p8-current-manual-review-m1-20261011" in html
     assert 'id="alertStatusLabel"' in html
-    assert "P7 · BROWSER LOCAL ALERTS" in html
+    assert "P7 · SERVER EVALUATED ALERTS" in html
     assert '"alerts_active": True' in app
     assert '"alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1"' in app

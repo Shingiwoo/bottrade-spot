@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.2.1"
 
 DISPOSITIONS = {
     "PRIORITY_NOW",
@@ -72,6 +72,9 @@ def _base_row(symbol: str, opportunity_id: Any = None) -> dict:
         "opportunity_id": opportunity_id,
         "generation_id": None,
         "generation_instance_id": None,
+        "_canonical_lane": None,
+        "_canonical_lane_generation_id": None,
+        "_canonical_lane_opportunity_id": None,
         "source_membership": set(),
         "protected_reason": set(),
         "source_freshness": {},
@@ -618,7 +621,17 @@ def build_candidate_reconciliation(
     now = _utc(evaluated_at) or datetime.now(timezone.utc)
     rows: dict[tuple[str, str], dict] = {}
     by_symbol = _opportunity_rows(_as_list(unified_opportunities), rows)
+    active_opportunity_ids = {
+        str(raw.get("opportunity_id"))
+        for raw in _as_list(unified_opportunities)
+        if isinstance(raw, dict) and raw.get("opportunity_id")
+    }
 
+    context_identity_counts = Counter(
+        str(raw.get("opportunity_id"))
+        for raw in _as_list(canonical_contexts)
+        if isinstance(raw, dict) and raw.get("opportunity_id")
+    )
     contexts = {
         str(raw.get("opportunity_id")): raw
         for raw in _as_list(canonical_contexts)
@@ -638,6 +651,27 @@ def build_candidate_reconciliation(
         _mark_source(row, "CURRENT_CANONICAL_PLAN", "CURRENT_CANONICAL_CONTEXT")
         row["plan_status"] = context.get("plan_status")
         row["current_plan_available"] = bool(context.get("entry_reference") or context.get("entry"))
+        # Projection only: exact current BS context, opportunity AND generation.
+        # Never infer Lane from a symbol, price velocity, research or HOLD urgency.
+        source_generation = str(context.get("generation_id") or "")
+        lane = str(context.get("lane") or "").upper()
+        lane_authorized = (
+            lane in {"FAST", "MEDIUM", "SWING"}
+            and bool(source_generation)
+            and opportunity_id in active_opportunity_ids
+            and str(row.get("opportunity_id") or "") == opportunity_id
+            and row.get("symbol") == symbol
+            and context.get("authority_mode") == "CANONICAL_ACTIVE"
+            and context.get("decision_authority") == "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
+            and context.get("shadow_only") is False
+            and context.get("symbol_only_join") is False
+            and context.get("retrospective_join") is False
+        )
+        if lane_authorized and str(row.get("generation_id") or "") in {"", source_generation}:
+            row["generation_id"] = source_generation
+            row["_canonical_lane"] = lane
+            row["_canonical_lane_generation_id"] = source_generation
+            row["_canonical_lane_opportunity_id"] = opportunity_id
         blockers = context.get("reason_codes") or context.get("failures")
         _set_blockers(row, blockers)
         _flag_from_text(row, context.get("plan_status"), blockers)
@@ -751,19 +785,64 @@ def build_candidate_reconciliation(
         row["market_rank"] = mover.get("rank") or mover.get("market_rank")
         _flag_from_text(row, mover.get("stage"), mover.get("extension_flag"))
 
+    # P3 read-only exact plan identity projection. A PAPER READY is NOT enough
+    # by itself: cross-verify its immutable signal/plan identity against the
+    # current authoritative BS context and a current Unified opportunity.
+    # Never backfill an identity from a symbol-only or historical/early row.
+    ready_by_symbol = defaultdict(list)
+    for ready in _as_list(ready_pending_positions):
+        if isinstance(ready, dict) and str(ready.get("position_state") or "").upper() == "READY":
+            ready_by_symbol[_symbol(ready.get("symbol"))].append(ready)
+
     rendered = []
     for row in rows.values():
         if not row["source_membership"]:
             continue
         disposition, reason = _final_disposition(row)
         operational_explanation = _operational_explanation(row, disposition)
+        lane_verified = bool(
+            row.get("_canonical_lane") in {"FAST", "MEDIUM", "SWING"}
+            and row.get("_canonical_lane_opportunity_id")
+            and str(row.get("_canonical_lane_opportunity_id")) == str(row.get("opportunity_id"))
+            and row.get("_canonical_lane_generation_id")
+            and str(row.get("_canonical_lane_generation_id")) == str(row.get("generation_id"))
+        )
         if disposition not in DISPOSITIONS:
             raise ValueError(f"INVALID_RECONCILIATION_DISPOSITION:{disposition}")
+        context = contexts.get(str(row.get("opportunity_id") or "")) or {}
+        ready_matches = ready_by_symbol.get(row["symbol"], [])
+        ready = ready_matches[0] if len(ready_matches) == 1 else {}
+        exact_ready_identity = bool(
+            lane_verified
+            and context_identity_counts.get(str(row.get("opportunity_id") or ""), 0) == 1
+            and context.get("plan_status") == "CANONICAL_READY"
+            and context.get("canonical_ready") is True
+            and context.get("authority_mode") == "CANONICAL_ACTIVE"
+            and context.get("decision_authority") == "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
+            and context.get("shadow_only") is False
+            and context.get("symbol_only_join") is False
+            and context.get("retrospective_join") is False
+            and str(row.get("opportunity_id") or "") in active_opportunity_ids
+            and row.get("canonical_ready") is True
+            and row.get("current_plan_available") is True
+            and ready.get("opportunity_id") and ready.get("generation_id")
+            and ready.get("signal_id") and ready.get("plan_hash")
+            and str(ready.get("opportunity_id")) == str(row.get("opportunity_id"))
+            and str(ready.get("generation_id")) == str(row.get("generation_id"))
+            and str(context.get("generation_id")) == str(ready.get("generation_id"))
+            and str(context.get("signal_id") or "") == str(ready.get("signal_id"))
+            and str(context.get("plan_hash") or "") == str(ready.get("plan_hash"))
+        )
         rendered.append({
             "symbol": row["symbol"],
             "opportunity_id": row.get("opportunity_id"),
             "generation_id": row.get("generation_id"),
             "generation_instance_id": row.get("generation_instance_id"),
+            "signal_id": ready.get("signal_id") if exact_ready_identity else None,
+            "plan_hash": ready.get("plan_hash") if exact_ready_identity else None,
+            "current_ready_identity_source": "EXACT_ACTIVE_BS_AND_PAPER_READY" if exact_ready_identity else None,
+            "canonical_lane": row.get("_canonical_lane") if lane_verified else None,
+            "canonical_lane_source": "CURRENT_BS_EXACT_GENERATION" if lane_verified else None,
             "source_membership": sorted(row["source_membership"]),
             "protected_reason": sorted(row["protected_reason"]),
             "current_disposition": disposition,

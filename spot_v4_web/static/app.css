@@ -3805,3 +3805,533 @@ footer {
     text-align: left;
   }
 }
+
+/* P1: collapse header navigation without hiding critical operator actions. */
+.nav-menu {
+  position: relative;
+  z-index: 30;
+}
+.nav-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  user-select: none;
+}
+.nav-menu > summary::-webkit-details-marker { display: none; }
+.nav-menu > summary:focus-visible,
+.nav-menu .page-tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nav-menu .page-tabs {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(230px, calc(100vw - 24px));
+  box-sizing: border-box;
+  max-height: min(70vh, 470px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 7px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 31;
+}
+.nav-menu .page-tabs a {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  white-space: normal;
+}
+@media (max-width: 620px) {
+  .nav-menu .page-tabs { right: auto; left: 0; }
+}
+
+
+/* P1 V4 exact visual order: Alert | Focused | one Movers; Primary-4 and Board below. */
+.alert-focused-grid.ops-trio {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: start;
+}
+.alert-focused-grid.ops-trio > .panel {
+  min-width: 0;
+  height: auto;
+  align-self: start;
+}
+.ops-trio .mover-panel {
+  min-width: 0;
+}
+.ops-trio .mover-panel > .panel-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ops-trio .mover-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.ops-trio .mover-card .table-wrap {
+  max-height: 236px;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+.ops-trio .mover-table {
+  min-width: 455px !important;
+  font-size: 9px;
+}
+.ops-trio .mover-card .table-wrap th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel2);
+}
+@media (max-width: 1159px) {
+  .alert-focused-grid.ops-trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .alert-focused-grid.ops-trio > .panel {
+    width: 100%;
+  }
+  .ops-trio .mover-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .ops-trio .mover-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* P3-S14: V4 narrow Focused Positions must not overlap date/action columns.
+   Keep controls usable via local horizontal scrolling; never widen the page. */
+.ops-trio .focused-position-table-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.ops-trio .focused-position-table {
+  min-width: 620px;
+}
+.ops-trio .focused-position-table th:nth-child(1),
+.ops-trio .focused-position-table td:nth-child(1) { width: 22%; }
+.ops-trio .focused-position-table th:nth-child(2),
+.ops-trio .focused-position-table td:nth-child(2) { width: 12%; }
+.ops-trio .focused-position-table th:nth-child(3),
+.ops-trio .focused-position-table td:nth-child(3) { width: 16%; }
+.ops-trio .focused-position-table th:nth-child(6),
+.ops-trio .focused-position-table td:nth-child(6) { width: 15%; }
+
+
+/* P1 S1 — Final V4 presentation using existing P1/P4 Web surfaces only.
+   The large movers list dictates the height of all three desktop panels. */
+@media (min-width: 1160px) {
+  .alert-focused-grid.ops-trio {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: stretch;
+  }
+  .alert-focused-grid.ops-trio > .panel {
+    align-self: stretch;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .ops-trio .custom-signal-table-wrap,
+  .ops-trio .focused-position-table-wrap {
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+}
+.ops-trio .mover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ops-trio .mover-card .table-wrap { max-height: none; overflow: visible; }
+.ops-trio .mover-table { width: 100%; min-width: 0 !important; table-layout: fixed; font-size: 9px; }
+.ops-trio .mover-table th,
+.ops-trio .mover-table td { padding: 5px 2px; text-overflow: clip; font-size: 9px; }
+.ops-trio .mover-table th:nth-child(1),
+.ops-trio .mover-table td:nth-child(1) { width: 6%; text-align: center; }
+.ops-trio .mover-table th:nth-child(2),
+.ops-trio .mover-table td:nth-child(2) { width: 43%; text-align: left; }
+.ops-trio .mover-table th:nth-child(n+3),
+.ops-trio .mover-table td:nth-child(n+3) { width: 17%; text-align: right; }
+.ops-trio .mover-table tbody tr { height: 29px; }
+.ops-trio .mover-panel .mover-card .table-wrap { overflow: visible; }
+.ops-trio .mover-panel .mover-card { min-width: 0; }
+.ops-trio .mover-table .coin { white-space: nowrap; }
+.ops-trio .mover-symbol { font-weight: 800; font-size: 9px; }
+.ops-trio .mover-copy-one {
+  min-width: 18px;
+  padding: 2px;
+  margin-left: 3px;
+  font-size: 11px;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.ops-trio .mover-copy-all { padding: 3px 5px; font-size: 9px; white-space: nowrap; }
+.ops-trio .mover-card-head { padding: 6px; gap: 5px; }
+.ops-trio .mover-card-head strong { font-size: 10px; }
+.ops-trio .mover-panel > .panel-head { padding-bottom: 5px; }
+.ops-trio .mover-panel #moverStatus { margin: 2px 8px 6px; font-size: 8px; }
+.ops-trio .custom-signal-table-wrap,
+.ops-trio .focused-position-table-wrap { overflow-x: hidden; }
+.ops-trio .compact-ops-table {
+  width: 100%;
+  min-width: 0 !important;
+  border-collapse: collapse;
+  table-layout: fixed;
+  white-space: normal;
+}
+.ops-trio .compact-ops-table th {
+  font-size: 9px;
+  color: var(--muted);
+  text-align: left;
+  padding: 7px 9px;
+}
+.ops-trio .compact-ops-table td {
+  padding: 7px 9px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.ops-trio .custom-signal-table th,
+.ops-trio .custom-signal-table td { width: 100% !important; }
+.ops-trio .live-alert-row,
+.ops-trio .focused-position-row { cursor: pointer; }
+.ops-trio .ops-alert-card,
+.ops-trio .focused-ops-facts {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 4px 8px;
+  margin: 0;
+  line-height: 1.4;
+}
+.ops-trio .ops-alert-card dt,
+.ops-trio .focused-ops-facts dt { color: var(--muted); font-size: 9px; font-weight: 700; }
+.ops-trio .ops-alert-card dd,
+.ops-trio .focused-ops-facts dd { margin: 0; font-size: 10px; color: var(--text); }
+.ops-trio .focused-position-table th:first-child,
+.ops-trio .focused-position-table td:first-child { width: 72% !important; }
+.ops-trio .focused-position-table th:nth-child(2),
+.ops-trio .focused-position-table td:nth-child(2) { width: 28% !important; }
+.ops-trio .focused-position-table .focused-position-summary > strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+.ops-trio .focused-position-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  text-align: center;
+}
+.ops-trio .focused-position-actions .btn { min-width: 0; width: 100%; padding: 5px 3px; font-size: 9px; }
+@media (min-width: 1160px) and (max-width: 1340px) {
+ .ops-trio .mover-table th,.ops-trio .mover-table td { font-size: 8px; }
+ .ops-trio .mover-symbol { font-size: 8px; }
+ .ops-trio .mover-copy-one { margin-left: 1px; font-size: 9px; }
+ .ops-trio .ops-alert-card,.ops-trio .focused-ops-facts { grid-template-columns: 62px minmax(0,1fr); gap: 3px 5px; }
+}
+@media (max-width: 1159px) {
+ .alert-focused-grid.ops-trio { grid-template-columns: 1fr; align-items: stretch; }
+ .alert-focused-grid.ops-trio > .panel { width: 100%; height: auto; }
+ .ops-trio .mover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .ops-trio .mover-card .table-wrap { max-height: none; overflow: visible; }
+ .ops-trio .custom-signal-table-wrap,.ops-trio .focused-position-table-wrap { max-height: 300px; overflow-y: auto; }
+}
+@media (max-width: 680px) {
+ .ops-trio .mover-grid { grid-template-columns: 1fr; }
+ .ops-trio .compact-ops-table { min-width: 0 !important; }
+ .ops-trio .focused-ops-facts,.ops-trio .ops-alert-card { grid-template-columns: 72px minmax(0,1fr); }
+ .ops-trio .mover-table th,.ops-trio .mover-table td { font-size: 10px; }
+ .ops-trio .mover-symbol { font-size: 10px; }
+}
+
+/* P4 S3: only one small evidence badge added to original Four Priority cards. */
+.primary-sonar-step {display:inline-block;margin:0 0 7px;padding:3px 7px;
+ border:1px solid rgba(107,159,181,.38);border-radius:6px;
+ color:var(--muted);font-size:9px;font-weight:850;line-height:1.4;}
+.primary-sonar-step[data-step="1"]{color:#b1c9d5;border-color:#486277;}
+.primary-sonar-step[data-step="2"]{color:#f4d36b;border-color:#8b723b;}
+.primary-sonar-step[data-step="3"]{color:#79e7c9;border-color:#31866f;}
+.primary-sonar-dialog {width:min(580px,calc(100vw - 24px));max-height:min(88dvh,800px);
+ padding:0;border:1px solid var(--border);border-radius:13px;color:var(--text);
+ background:#0e1720;box-shadow:0 22px 65px rgba(0,0,0,.65);}
+.primary-sonar-dialog::backdrop {background:rgba(0,0,0,.77);backdrop-filter:blur(3px);}
+.primary-sonar-shell {display:flex;flex-direction:column;max-height:min(88dvh,800px);}
+.primary-sonar-head {display:flex;justify-content:space-between;gap:12px;align-items:start;
+ border-bottom:1px solid var(--border);padding:14px 16px;}
+.primary-sonar-head h2 {margin:5px 0;font-size:18px;}
+.primary-sonar-head p{font-size:11px;}
+.primary-sonar-body {padding:12px 16px;overflow:auto;}
+.primary-sonar-milestones {list-style:none;padding:0;margin:0 0 10px;counter-reset:idx;display:grid;gap:2px;}
+.primary-sonar-milestones li {display:grid;grid-template-columns:22px 77px minmax(0,1fr);
+ gap:6px;align-items:start;padding:7px 2px;border-bottom:1px solid rgba(70,90,106,.4);}
+.primary-sonar-milestones li::before {content:counter(idx) ".";counter-increment:idx;color:var(--muted);}
+.primary-sonar-milestones time {color:var(--muted);font-size:11px;}
+.primary-sonar-milestones strong {font-size:12px;overflow-wrap:anywhere;}
+.primary-sonar-conclusion {margin-top:12px;border-top:1px solid var(--border);padding-top:10px;}
+.primary-sonar-conclusion h3 {margin:0 0 8px;font-size:13px;}
+.primary-sonar-conclusion p {margin:0;font-size:12px;line-height:1.55;}
+.primary-sonar-caution {color:var(--muted);font-size:10px;line-height:1.45;margin:9px 0 0;}
+.primary-sonar-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px;
+ padding:12px 16px;border-top:1px solid var(--border);}
+.primary-sonar-actions .btn {min-height:36px;font-size:11px;}
+@media(max-width:620px){
+ .primary-sonar-dialog{width:calc(100vw - 14px);max-height:92dvh;}
+ .primary-sonar-shell{max-height:92dvh;}
+ .primary-sonar-head,.primary-sonar-body,.primary-sonar-actions{padding:10px 12px;}
+ .primary-sonar-milestones li{grid-template-columns:16px 64px minmax(0,1fr);gap:4px;}
+}
+
+
+/* P4 S4 · Live Alert compact pagination, matched exactly to Market Movers type scale.
+   Compact UI only; full data and detail modal are retained. */
+.ops-trio { --ops-mover-alert-type-size: 9px; }
+.ops-trio .mover-table th,
+.ops-trio .mover-table td,
+.ops-trio .ops-alert-card dt,
+.ops-trio .ops-alert-card dd { font-size: var(--ops-mover-alert-type-size); }
+.ops-trio .custom-signal-table-wrap { flex: 1 1 auto; min-height: 0; overflow-y: hidden; }
+.ops-trio .custom-signal-table-wrap td { padding: 4px 7px; }
+.ops-trio .ops-alert-card {
+  grid-template-columns: 64px minmax(0,1fr);
+  gap: 2px 6px;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.ops-trio .live-alert-row td { border-bottom: 1px solid var(--border); }
+.ops-trio .live-alert-row:last-child td { border-bottom: 0; }
+.ops-trio .custom-signal-panel > .panel-head { padding-bottom: 5px; }
+.ops-trio .custom-signal-panel .live-alert-banner {
+  margin-bottom: 5px; padding: 5px 7px; gap: 5px;
+}
+.live-alert-pagination {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center; gap: 5px;
+  padding: 7px 8px;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+  font-size: 9px;
+}
+.live-alert-pagination > span {
+  min-width: 0; text-align: center; color: var(--muted);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.live-alert-pagination .btn { min-width: 54px; padding: 4px 5px; font-size: 9px; }
+.live-alert-pagination .btn:disabled { opacity: .40; cursor: default; }
+
+/* Preserve TABLE-CELL geometry. Flex directly on <td> broke the Action column.
+   Details remains available; Edit/Hapus are large accessible controls. */
+.ops-trio .focused-position-table td.focused-position-actions {
+  display: table-cell;
+  vertical-align: middle; text-align: center;
+  padding: 5px 4px;
+}
+.ops-trio .focused-action-stack {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px; width: 100%; min-width: 0;
+}
+.ops-trio .focused-action-icons {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: center; gap: 5px; width: 100%;
+}
+.ops-trio .focused-action-stack .focused-detail-btn {
+  box-sizing: border-box; width: 100%; max-width: 110px;
+  min-width: 0; min-height: 28px; font-size: 9px;
+  padding: 5px 4px;
+}
+.ops-trio .focused-action-icons .btn {
+  box-sizing: border-box; flex: 0 0 32px;
+  width: 32px; min-width: 32px; height: 32px; min-height: 32px;
+  padding: 0; display: inline-flex;
+  align-items: center; justify-content: center;
+  font-size: 16px; line-height: 1;
+  border-radius: 7px;
+}
+.ops-trio .focused-action-icons .btn:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+@media (min-width: 1160px) and (max-width: 1340px) {
+  .ops-trio { --ops-mover-alert-type-size: 8px; }
+}
+@media (max-width: 1159px) {
+  .ops-trio .custom-signal-table-wrap { overflow-y: hidden; max-height: none; }
+}
+@media (max-width: 680px) {
+  .ops-trio { --ops-mover-alert-type-size: 10px; }
+}
+
+
+/* P2/P3 Board S5: six operator-facing evidence columns; presentation only.
+   Responsive table scroll is isolated to Board, not page or Movers. */
+.trade-decision-panel {
+  border-color: rgba(102,217,239,.42);
+}
+.trade-decision-panel .panel-head {
+  background: linear-gradient(90deg, rgba(102,217,239,.06), transparent);
+  align-items: flex-start;
+  gap: 12px;
+}
+.trade-decision-panel .panel-head h2 {
+  margin: 3px 0 4px;
+  font-size: 16px;
+}
+.trade-decision-panel .eyebrow { font-size: 9px; letter-spacing: .12em; color: var(--accent); }
+.trade-decision-panel .decision-readonly-label {
+  display:inline-block; margin-left:5px; font-size:8px;
+  border:1px solid rgba(102,217,239,.28); border-radius:8px;
+  padding:2px 5px; letter-spacing:.04em;
+}
+.decision-heading-muted { color: var(--muted); font-weight: 450; font-size:13px; }
+.trade-decision-panel .panel-head .muted { max-width:850px; line-height:1.45; }
+.trade-decision-panel .decision-filter-shell { padding:11px 14px; gap:8px; }
+.trade-decision-panel .decision-filter-label { min-width:48px; font-size:9px; }
+.trade-decision-panel .decision-filter-row { gap:7px; }
+.trade-decision-panel .decision-filter-row .btn { min-height:30px; font-size:9px; padding:6px 10px; }
+.decision-lane-guidance {
+  margin:8px 12px;
+  padding:9px 12px;
+  color:#a9d8e2;
+  background:rgba(0,151,167,.10);
+  border:1px solid rgba(102,217,239,.24);
+  border-radius:8px;
+  font-size:10px;
+  line-height:1.4;
+}
+.decision-lane-guidance > span { margin-right:5px; }
+.trade-decision-panel .comparison-table-wrap {
+  width:100%; max-height:none; overflow-x:auto; overflow-y:visible;
+  overscroll-behavior-inline:contain;
+}
+.trade-decision-table {
+  min-width:980px!important;
+  width:100%;table-layout:fixed;
+  border-collapse:collapse;
+}
+.trade-decision-table .decision-col-coin {width:13%;}
+.trade-decision-table .decision-col-action {width:12%;}
+.trade-decision-table .decision-col-why {width:23%;}
+.trade-decision-table .decision-col-next {width:23%;}
+.trade-decision-table .decision-col-evidence {width:15%;}
+.trade-decision-table .decision-col-plan {width:14%;}
+.trade-decision-panel .trade-decision-table th {
+  padding:11px 12px;
+  background:rgba(102,217,239,.055);
+  text-transform:uppercase;
+  font-size:9px;
+  letter-spacing:.065em;
+  color:var(--muted);
+}
+.trade-decision-panel .trade-decision-table td {
+  padding:13px 12px;
+  font-size:10.5px;
+  line-height:1.42;
+  overflow-wrap:anywhere;
+  border-top:1px solid var(--border);
+}
+.trade-decision-table .decision-cell-coin .coin {
+  display:block; font-size:11px; line-height:1.3;
+}
+.trade-decision-panel .decision-sub {
+  display:block;
+  font-size:9px;
+  line-height:1.42;
+  margin-top:5px;
+}
+.trade-decision-panel .decision-status {
+  font-size:9px; padding:3px 7px;
+}
+.trade-decision-table .decision-explanation {
+  display:block;
+  color:var(--text);
+  font-size:10.5px;
+  line-height:1.42;
+}
+.trade-decision-table .decision-evidence-title {
+  display:block;font-weight:650;font-size:10px;
+  color:var(--text);
+}
+.trade-decision-table .decision-plan-badge {
+  display:inline-flex;
+  font-size:8px; font-weight:750;
+  padding:3px 7px;
+  border:1px solid rgba(121,162,187,.36);
+  color:#b0c6d4;
+  border-radius:999px;
+  white-space:nowrap;
+}
+.trade-decision-table .decision-plan-badge.valid {
+  border-color:rgba(110,231,168,.44);color:var(--good);
+}
+.trade-decision-panel .decision-board-footer {
+  padding:9px 12px;
+  background:rgba(102,217,239,.035);
+  border-top:1px solid var(--border);
+  color:var(--muted);
+  font-size:9px;
+}
+@media (max-width:1020px) {
+  .trade-decision-table {min-width:980px!important;table-layout:fixed!important;}
+  .trade-decision-panel .comparison-table-wrap {overflow-x:auto;max-height:none;}
+}
+@media (max-width:620px) {
+  .trade-decision-panel .panel-head h2 {font-size:14px;}
+  .trade-decision-panel .decision-filter-shell {padding:8px 10px;}
+  .trade-decision-panel .decision-filter-row {flex-wrap:wrap;overflow:visible;}
+  .trade-decision-panel .decision-filter-label {position:static;}
+  .decision-lane-guidance {margin:7px;padding:8px;font-size:9px;}
+  .trade-decision-panel .comparison-table-wrap {max-height:none;overflow-x:auto;overflow-y:visible;}
+}
+
+
+/* S5 final operator scanability: inherited table alignment was centered. */
+.trade-decision-panel .trade-decision-table th,
+.trade-decision-panel .trade-decision-table td {
+  text-align:left;
+}
+.trade-decision-panel .trade-decision-table .decision-cell-coin,
+.trade-decision-panel .trade-decision-table .decision-cell-action,
+.trade-decision-panel .trade-decision-table .decision-cell-evidence,
+.trade-decision-panel .trade-decision-table .decision-cell-plan {
+  text-align:left;
+}
+
+
+/* P4/P8 S6: EVENT chronology separate from historical STEP and current BS. */
+.primary-sonar-event-note {font-size:10px;color:var(--muted);margin:0 0 8px;line-height:1.45;}
+.primary-sonar-milestones li {grid-template-columns:43px 113px minmax(0,1fr);}
+.primary-sonar-milestones li::before {content:"EVENT " counter(idx);font-size:9px;}
+.primary-sonar-milestones time {font-variant-numeric:tabular-nums;font-size:10px;}
+.primary-sonar-event-copy {display:grid;gap:3px;min-width:0;}
+.primary-sonar-event-copy strong {font-size:11px;}
+.primary-sonar-event-copy small {font-size:9px;color:var(--muted);line-height:1.5;}
+.primary-sonar-current-status {
+  padding:8px 10px;border:1px solid var(--border);border-radius:8px;
+  background:var(--panel2);font-size:10px;line-height:1.55;overflow-wrap:anywhere;
+}
+@media(max-width:620px){
+  .primary-sonar-milestones li {grid-template-columns:41px 80px minmax(0,1fr);}
+  .primary-sonar-milestones li::before {content:"EVENT " counter(idx);font-size:8px;}
+  .primary-sonar-event-copy strong {font-size:10px;}
+  .primary-sonar-event-copy small {font-size:9px;}
+}
+
+
+/* P4/P8 M1 UI polish: one scroll region in Sonar dialog only.
+   Native <dialog> scrollbar is suppressed; header/footer remain fixed. */
+.primary-sonar-dialog {overflow:hidden;overscroll-behavior:contain;}
+.primary-sonar-shell {min-height:0;overflow:hidden;}
+.primary-sonar-head,.primary-sonar-actions {flex:0 0 auto;}
+.primary-sonar-body {
+ flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
+ overscroll-behavior:contain;scrollbar-gutter:stable;
+}

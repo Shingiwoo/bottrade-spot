@@ -254,6 +254,8 @@ def test_unified_bs_dispatches_children_from_exact_candidate_root(tmp_path):
         "sys": SimpleNamespace(executable="/verified/test-python"),
         "subprocess": SimpleNamespace(run=fake_run),
         "Any": object,
+        "_s8_protected_micro_latest": lambda: Path("/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1/latest.json"),
+        "_S8MicroPathError": RuntimeError,
     })
     exec(compile(module, "<isolated-unified-dispatch>", "exec"), ns)
     legacy = tmp_path / "mutable"
@@ -425,6 +427,8 @@ def _extract_s8_micro_dispatch():
     fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
               and node.name == "_run_micro_sonar_sidecar")
     ns = {"_S8_TRUSTED_ROOT": "/opt/reviewed-exact-sha",
+          "_s8_protected_micro_latest": lambda: Path("/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1/latest.json"),
+          "_S8MicroPathError": RuntimeError,
           "Any": object}
     exec(compile(ast.fix_missing_locations(ast.Module(body=[fn], type_ignores=[])),
                  "<isolated-S8-Micro-dispatch>", "exec"), ns)
@@ -476,7 +480,10 @@ def test_s8_micro_runs_only_trusted_in_tree_script_as_unprivileged_identity(tmp_
     assert out["ready_mutation"] is False and out["paper_mutation"] is False
     assert len(calls) == 1
     command, opts = calls[0]
-    assert command == ["/verified/isolated-python", str(runner)]
+    assert command == [
+        "/verified/isolated-python", str(runner), "--state-root",
+        "/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1",
+    ]
     assert opts["cwd"] == str(release)
     assert opts["user"] == 12345 and opts["group"] == 12346
     assert opts["extra_groups"] == []
