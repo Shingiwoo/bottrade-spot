@@ -902,3 +902,134 @@ as an optional, prior-identity-bound source-only projection,
 with no new writer or scheduler and no changes to current
 canonical READY/BE. Separately build remaining three causal
 phase-fact classes using real SOP data and replay/holdout.
+
+
+---
+
+## 18. L3.3 Chat C source-only checkpoint — Opportunity-owned read-model stage continuity (2026-10-11)
+
+**Status: SOURCE-ONLY, OPTIONAL READ-MODEL / STAGE CONTINUITY PROJECTION;
+NOT ACTIVE PRODUCTION PERSISTENCE, NOT A NEW WRITER.** This change stacks
+on L3.2 Draft PR #1105 exact SHA
+32a21a5aa73b3898907d41783ca0f3c6f3c94da8, itself atop L3.1
+#1102, S8 source reconciliation #1101, and original unmerged L1/L2
+pattern PR stack. Changing latest main is NOT implicitly reconciled.
+S8 production cutover and strict S7 release controls are separate gates.
+
+**Reused canonical source boundary:** one optional pure function
+project_movement_stage_registry_v1() added inside existing
+screener_v33/spot_v4/unified_opportunity_v1.py.
+It consumes:
+- an *already-built* exact Unified Opportunity registry packet from
+  build_registry() (model SPOT_V4_UNIFIED_OPPORTUNITY_V1,
+  schema 1.4.0, zero READY/PAPER/LIVE authority), including the
+  authoritative identity_lineage records and active flag;
+- optional prebuilt Native HTF packets keyed by exact symbol, with
+  the optional existing Generation research packet;
+- an optional prior projection read model with exact version/model/
+  absence of trading authority; an explicit as-of evaluation time.
+
+**Per-symbol lifecycle read model, no source mutation:**
+The output is an ordinary JSON-serializable
+SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_PROJECTION_V1,
+schema_version=1.0.0, with exactly one current retained row per
+symbol (<=1000 symbols to bound source-only memory use), a compact
+episode-change receipt, and counts for ACTIVE/DORMANT/currently
+verified/accepted transition events. The function does not call
+network/SQLite/files, does not persist this JSON anywhere,
+does not alter build_registry(), active Opportunity 1.4.0 schema,
+Generation identity, Strategy Matrix, READY/Telegram/PAPER/BE/LIVE,
+root/cron/systemd, or any active timer/writer.
+
+**Key safe continuity rules:**
+1. Each ACTIVE registry row must have the matching
+   identity_lineage symbol, exact opportunity_id, episode_index
+   and active_last_cycle=true. Duplicate symbols, missing model,
+   invalid registry freshness (>35 minutes), future timestamps,
+   unauthorized live/order effects fail closed.
+2. Previously persisted projection is only READ as caller-supplied
+   data, not stored. It must match model/version, exact source owner,
+   NO trade authority, nonfuture prior projection/source stage
+   timestamps, and no duplicate symbols. A corrupted/future
+   stage cannot silently seed the current episode.
+3. The same Opportunity ID and optional Market Context ID
+   allow stage continuity across regular cycles and temporary
+   Opportunity absence. A missing symbol becomes DORMANT with
+   its stage retained solely for historical continuity:
+   presence=DORMANT, currently_verified=false,
+   phase_status=DORMANT_NOT_ACTIVE_WATCH. Repeated absence
+   remains dormant, not false FAILED_IGNITION.
+4. Reappearance with the exact same owner-issued Opportunity ID
+   restores historical WATCH context only. Any changed
+   Opportunity ID or Market Context ID supersedes the old
+   stage, discards that old stage as current, emits
+   STAGE_EPISODE_SUPERSEDED and restarts from UNAVAILABLE.
+   Reappearance without trusted L3 prior is UNKNOWN, not
+   retroactive reconstruction; owner reentry grace remains
+   an identity rule, not a trading timeout.
+5. If Native HTF evidence is missing or invalid/stale,
+   previously observed stage is historical only:
+   currently_verified=false, phase_status WAIT_NATIVE_PACKET
+   or WAIT_VERIFIED_NATIVE_EVIDENCE. An old PRE_GAINER/
+   SECOND_LEG_REACCELERATION stage cannot by itself produce
+   current trade permission. Unknown previous stage is not
+   falsely replayed as a confirmed stage.
+6. A fresh verified L3.2 fact is offered to L3.1 pure
+   replay_movement_stages_v1() at the exact evaluation cutoff;
+   only a supported accepted transition updates source stage.
+   Rejected transitions preserve prior accepted stage
+   with an explicit rejection status, never auto-advance.
+   Same/older 1h bar is idempotent; no duplicate stage event.
+7. All outputs carry decision_authority=NONE,
+   execution_effect=NONE, persistence_effect=
+   NONE_SOURCE_ONLY_PROJECTION and no READY/PAPER/BE/LIVE
+   mutations. No new direct Binance REST call, authentication
+   action, order path, or scheduler is introduced.
+
+**Validated synthetic fixtures and actual owner packet contracts:**
+44 L3.3 deterministic tests cover real build_registry()
+Opportunity/identity_lineage output, optional Native HTF/L3.2
+packet as real producer-shaped fact, BASE to EARLY closed-bar
+continuation, same-candle idempotency, missing/invalid packet
+historical retention, dormant/reappeared same episode vs new ID
+or Context supersession, two-symbol isolation, JSON round-trip,
+strict future/stale/duplicate/mismatched/forged prior protection,
+max retained row cap, arbitrary future outcome column isolation
+and no-order authorization. Integrated 566/566 selected
+L1–L3/Opportunity/Generation/SMC/Native HTF/S8 safety tests PASS.
+Synthetic test pass is NOT actual live runtime persistence,
+natural LUMIA first T0 WATCH evidence, realized performance,
+or full repo/S7/S8 production approval.
+
+**Not implemented:** actual writer integration into the
+active Unified Opportunity state file, reliable persistent
+storage backed by existing owner between process restarts,
+source-to-stage evidence for the remaining EXPANSION_EXTENDED,
+EXPANSION_REJECTED, IGNITION_FAILED classes, 15M/5M timing
+confluence, L4 three-lane continuity, natural LUMIA T0 replay
+and S8 production release. Real production wiring requires
+Chat B/governance approval after strict S7 and S8 NO-GO
+are independently resolved. No assumption that DRY RUN
+projection JSON exists on the VPS after process exit.
+
+L3_3_OPPORTUNITY_STAGE_CONTINUITY_PROJECTION=SOURCE_ONLY
+L3_3_TESTS_NEW=44
+L3_3_SELECTED_REGRESSION=566_PASS
+L3_ACTIVE_PERSISTENCE_WRITER=NOT_IMPLEMENTED
+L3_3_LIVE_RUNTIME_STATE_FILE_MUTATION=NO
+L3_CURRENT_STAGE_VERIFIED_BY_LIVE_FORWARD=NO
+L3_NATURAL_T0_REPLAY=PENDING
+L3_EXPANSION_REJECTION_FAILED_IGNITION_EVIDENCE=PENDING
+L4_THREE_LANE_CONFLUENCE=NOT_STARTED
+S7_STRICT_REVIEW=BLOCKED_BASELINE
+S8_RELEASE=NO_GO_UNTIL_OWNER_REVIEW
+MAIN_MERGE=NO
+DEPLOYMENT=NONE
+READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next distinct <=20-minute Chat C batch:** L3.4 complete
+the three missing stage-event evidence families using
+observed source/flow/RS/momentum/breakdown and natural
+as-of negative fixtures. Do not call these DONE from
+L3.1 synthetic transitions alone. Actual production
+persistence-writer integration remains gated.
