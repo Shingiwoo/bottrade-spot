@@ -481,3 +481,86 @@ synthetic adversarial fixtures and causal right-confirmation.
 L2.3 bilateral triangles/pennants remain direction-UNRESOLVED until
 their respective closed-bar breakout; never invent a BUY direction
 from the geometric shape alone.
+
+
+---
+
+## 14. L2.2 Chat C source-only checkpoint — Cup & Handle / Bearish Pennant (2026-10-11)
+
+**Scope:** second L2 source-only geometry batch, stacked on L2.1 PR #1097
+and earlier L1 Draft PRs #1089/#1091/#1093/#1095. Existing source
+pattern coverage is now **12/14**, NOT deployed or automatically READY.
+All logic stays inside existing SMC/Structure owner, in
+screener_v33/smc.py, using the existing confirmed
+alternating_swing_chain() and CLOSED OHLCV. No new independent scanner,
+scheduler, Strategy Matrix cell, Ready owner, BE engine or persistence DB.
+
+**CUP_AND_HANDLE (bullish observational continuation):**
+requires four confirmed alternating pivots HIGH (left rim) →
+LOW (cup bottom) → HIGH (right rim) → LOW (handle).
+The two rims differ by ≤3%, minimum cup depth is 8%, cup duration
+10–90 bars, handle duration 3–30 bars and handle retracement ≤50%
+of the bottom-to-right-rim span. To distinguish a rounded bottom
+from a narrow instant V-reversal, require **at least six confirmed
+historical closed-candle closes** within the low-price band
+(bottom plus 22% of cup depth), spanning at least five bar intervals
+inside the cup. The handle remains above the cup bottom and below
+both rims. FORMING requires independent right-side confirmation of
+all four anchors; CONFIRMED requires a subsequent CLOSED candle
+above the higher rim. Wick-only does not confirm. A close below the
+handle low FAILS the shape even if previously confirmed. Output
+includes both rim anchors, horizontal neckline, structural handle
+invalidation, rounded bottom count and timestamp provenance.
+
+**BEARISH_PENNANT (bearish Spot-risk continuation, NOT SHORT order):**
+requires six confirmed alternating pivots
+HIGH→LOW bearish pole, then HIGH→LOW→HIGH→LOW converging correction.
+The pole must fall by ≥8% measured from the confirmed LOW,
+retracement ≤60% of pole size, 6–40 bars from pole low to latest
+pennant low, upper boundary strictly declining, lower boundary
+strictly rising, initial converging channel width ≥2% of lower
+line and ≥20% channel contraction, with projected future apex.
+FORMING begins only after sixth pivot has its complete right-side
+confirmation. CONFIRMED requires a CLOSED candle below the
+projected lower trendline; wick-only does not confirm. A closed
+upward break through the upper trendline FAILS the shape even after
+earlier confirmation; unbroken FORMING evidence expires at apex.
+No symmetric/bilateral direction inference and no Futures short
+or Spot BUY authorization is introduced.
+
+**Shared provenance:** each evidence packet has pattern_label,
+direction, timeframe, pivot_anchors with confirmed_index/confirmed_at,
+source_close_time, pivot_confirmation_time, confirmation_close_time,
+failure_close_time, status_reason, shape-specific neckline/pole/
+trendlines, structural invalidation and explicit
+decision_authority=NONE, execution_effect=NONE,
+ready_mutation=false, paper_mutation=false, live_order_change=false.
+One Native HTF 1H/4H/1D structure packet now holds twelve
+independent pattern_evidence labels without affecting canonical
+Strategy, Opportunity/Generation, READY or PAPER/BE/LIVE.
+
+**Tests:** 37 deterministic new L2.2 tests cover positive and false
+geometry (including instant V rejection), right-pivot 1/2 closed-bar
+causality, no READY, fake wick-only, negative pole/compression,
+terminal failure before/after confirmation, as-of future-tail
+equality, injected outcome-column isolation and fail-closed
+chronology/OHLC. Existing Native HTF regression checks all 12 labels.
+Full repository regression, natural LUMIA Oct 10–11 T0,
+replay/holdout and live performance remain PENDING; generated
+fixtures do not imply historical signals or profitability.
+
+L2_2_CUP_AND_HANDLE=SOURCE_ONLY
+L2_2_BEARISH_PENNANT=SOURCE_ONLY
+PATTERNS_IMPLEMENTED_SOURCE=12/14
+L2_REMAINING=SYMMETRICAL_TRIANGLE,SYMMETRICAL_PENNANT
+L3_EIGHT_STAGE_PERSISTENCE=NOT_STARTED
+L4_THREE_LANE_CONFLUENCE=NOT_STARTED
+S8_MAIN_COMPATIBILITY_REVIEW=REQUIRED_BEFORE_RELEASE
+NATURAL_LUMIA_T0_REPLAY=PENDING
+PRODUCTION_DEPLOYMENT=NONE
+READY_PAPER_BE_LIVE_MUTATION=NO
+
+**Next separate ≤20-minute Chat C session:** L2.3 Symmetrical
+Triangle/Pennant with explicit UNRESOLVED bilateral geometry until
+a fresh accepted closed-bar directional break; do not coerce
+bullish/bearish based on shape alone.

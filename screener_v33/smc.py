@@ -1836,3 +1836,339 @@ def head_shoulders_reversal_pattern(
         },
         "status_reason": reason,
     }
+
+
+def cup_handle_pattern(
+    frame: pd.DataFrame,
+    *,
+    timeframe: str,
+    as_of: Any,
+    left: int = 2,
+    right: int = 2,
+    max_rim_divergence_pct: float = 3.0,
+    min_cup_depth_pct: float = 8.0,
+    min_bottom_bars: int = 6,
+    bottom_band_fraction: float = 0.22,
+    min_cup_bars: int = 10,
+    max_cup_bars: int = 90,
+    max_handle_retracement_fraction: float = 0.50,
+    min_handle_bars: int = 3,
+    max_handle_bars: int = 30,
+) -> dict[str, Any]:
+    """Cup & Handle observational geometry from four confirmed SMC pivots.
+
+    Uses HIGH(left rim) -> LOW(cup bottom) -> HIGH(right rim) -> LOW(handle).
+    A rounded low-price base across multiple closed candles is required to
+    discriminate broad cups from instant V-reversals. It is *not* a READY gate.
+    """
+    base: dict[str, Any] = {
+        "pattern_label": "CUP_AND_HANDLE", "timeframe": timeframe,
+        "direction": "BULLISH", "pattern_status": "UNAVAILABLE",
+        "pivot_anchors": [], "neckline": None, "invalidation": None,
+        "source_close_time": None, "pivot_confirmation_time": None,
+        "confirmation_close_time": None, "failure_close_time": None,
+        "status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS",
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "live_order_change": False,
+    }
+    if not isinstance(timeframe, str) or not timeframe.strip():
+        raise ValueError("TIMEFRAME_REQUIRED")
+    try:
+        cutoff = pd.Timestamp(as_of)
+        if pd.isna(cutoff):
+            return base | {"status_reason": "INVALID_AS_OF"}
+        cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    except (TypeError, ValueError, OverflowError):
+        return base | {"status_reason": "INVALID_AS_OF"}
+    if (
+        frame is None or frame.empty or "close_time" not in frame.columns
+        or not REQUIRED_COLUMNS.issubset(frame.columns)
+        or left < 1 or right < 1 or max_rim_divergence_pct < 0
+        or min_cup_depth_pct <= 0 or min_bottom_bars < 2
+        or not (0 < bottom_band_fraction < 1)
+        or min_cup_bars < 4 or max_cup_bars < min_cup_bars
+        or not (0 < max_handle_retracement_fraction < 1)
+        or min_handle_bars < 1 or max_handle_bars < min_handle_bars
+    ):
+        return base | {"status_reason": "INVALID_INPUT_OR_GEOMETRY_PARAMETERS"}
+    times = pd.to_datetime(frame["close_time"], errors="coerce", utc=True)
+    if times.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+        return base | {"status_reason": "INVALID_CLOSED_BAR_CHRONOLOGY"}
+    mask = times <= cutoff
+    closed = frame.loc[mask].copy().reset_index(drop=True)
+    if len(closed) < max(9, left + right + 4):
+        return base
+    closed["close_time"] = times.loc[mask].reset_index(drop=True)
+    for col in REQUIRED_COLUMNS:
+        closed[col] = pd.to_numeric(closed[col], errors="coerce")
+    ohlc = closed[list(REQUIRED_COLUMNS)].to_numpy(dtype=float)
+    if (
+        not np.isfinite(ohlc).all()
+        or (closed["high"] < closed[["open", "low", "close"]].max(axis=1)).any()
+        or (closed["low"] > closed[["open", "high", "close"]].min(axis=1)).any()
+        or (closed["low"] <= 0).any()
+    ):
+        return base | {"status_reason": "INVALID_CLOSED_OHLC"}
+    base = base | {
+        "source_close_time": _iso(closed["close_time"].iloc[-1]),
+        "causal_boundary_verified": True,
+        "status_reason": "NO_CONFIRMED_ROUNDED_CUP_HANDLE_GEOMETRY",
+    }
+    points = alternating_swing_chain(closed, left=left, right=right).get("points") or []
+    chosen = None
+    shape = None
+    for offset in range(len(points) - 4, -1, -1):
+        anchors = points[offset:offset + 4]
+        if [p.get("kind") for p in anchors] != ["HIGH", "LOW", "HIGH", "LOW"]:
+            continue
+        if (
+            any(not p.get("confirmed_at") or p["confirmed_index"] >= len(closed) for p in anchors)
+            or any(a["index"] >= b["index"] for a, b in zip(anchors, anchors[1:]))
+        ):
+            continue
+        left_rim, bottom, right_rim, handle = anchors
+        width = right_rim["index"] - left_rim["index"]
+        handle_width = handle["index"] - right_rim["index"]
+        if not (min_cup_bars <= width <= max_cup_bars):
+            continue
+        if not (min_handle_bars <= handle_width <= max_handle_bars):
+            continue
+        lr, b, rr, h = (float(p["price"]) for p in anchors)
+        if not (b < h < min(lr, rr)):
+            continue
+        rim_divergence = abs(lr - rr) / min(lr, rr) * 100.0
+        depth = min(lr, rr) - b
+        depth_pct = depth / b * 100.0
+        retracement = (rr - h) / (rr - b)
+        if (
+            rim_divergence > max_rim_divergence_pct
+            or depth_pct < min_cup_depth_pct
+            or retracement <= 0
+            or retracement > max_handle_retracement_fraction
+        ):
+            continue
+        # Demand a sustained multi-candle low zone within the CUP, not a V:
+        # count closed prices inside a depth-scaled bottom band. No candles
+        # from after the handle confirmation participate in this decision.
+        threshold = b + depth * bottom_band_fraction
+        near_bottom = [
+            index for index in range(left_rim["index"] + 1, right_rim["index"])
+            if float(closed["close"].iloc[index]) <= threshold
+        ]
+        if len(near_bottom) < min_bottom_bars or near_bottom[-1] - near_bottom[0] < min_bottom_bars - 1:
+            continue
+        chosen = anchors
+        shape = (max(lr, rr), depth_pct, rim_divergence, retracement, len(near_bottom))
+        break
+    if chosen is None or shape is None:
+        return base
+    left_rim, bottom, right_rim, handle = chosen
+    neckline, depth_pct, rim_div, retracement, base_bars = shape
+    invalidation = float(handle["price"])
+    status = "FORMING"
+    reason = "CUP_HANDLE_RIM_UNBROKEN"
+    confirmed_at = failed_at = None
+    visible_from = max(int(p["confirmed_index"]) for p in chosen)
+    for index in range(visible_from, len(closed)):
+        price = float(closed["close"].iloc[index])
+        if price < invalidation:
+            status, reason = "FAILED", "CUP_HANDLE_LOST_HANDLE_LOW_CLOSE"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+        if status == "FORMING" and price > neckline:
+            status, reason = "CONFIRMED", "CUP_HANDLE_RIM_ACCEPTED_BY_CLOSED_BAR"
+            confirmed_at = _iso(closed["close_time"].iloc[index])
+    return base | {
+        "pattern_status": status,
+        "pivot_anchors": [dict(p) for p in chosen],
+        "neckline": round(neckline, 10),
+        "neckline_anchors": [dict(left_rim), dict(right_rim)],
+        "invalidation": round(invalidation, 10),
+        "pivot_confirmation_time": handle["confirmed_at"],
+        "confirmation_close_time": confirmed_at,
+        "failure_close_time": failed_at,
+        "geometry": {
+            "cup_depth_pct": round(depth_pct, 6),
+            "rim_divergence_pct": round(rim_div, 6),
+            "handle_retracement_fraction": round(retracement, 6),
+            "rounded_bottom_closed_bar_count": base_bars,
+            "cup_bar_count": right_rim["index"] - left_rim["index"],
+            "handle_bar_count": handle["index"] - right_rim["index"],
+        },
+        "status_reason": reason,
+    }
+
+
+def bearish_pennant_pattern(
+    frame: pd.DataFrame,
+    *,
+    timeframe: str,
+    as_of: Any,
+    left: int = 2,
+    right: int = 2,
+    min_pole_pct: float = 8.0,
+    max_flag_retracement_fraction: float = 0.60,
+    min_contraction_fraction: float = 0.20,
+    min_initial_width_pct: float = 2.0,
+    max_pattern_bars: int = 40,
+) -> dict[str, Any]:
+    """Bearish Pennant: directional pole + convergent correction, watch only.
+
+    Confirmed HIGH->LOW forms the down pole; HIGH->LOW->HIGH->LOW
+    forms the compact lower-high/higher-low pennant. This intentionally
+    differs from a stand-alone symmetric (bilateral) triangle.
+    """
+    base: dict[str, Any] = {
+        "pattern_label": "BEARISH_PENNANT", "timeframe": timeframe,
+        "direction": "BEARISH", "pattern_status": "UNAVAILABLE",
+        "pivot_anchors": [], "pole": None, "trendlines": None,
+        "neckline": None, "invalidation": None,
+        "source_close_time": None, "pivot_confirmation_time": None,
+        "confirmation_close_time": None, "failure_close_time": None,
+        "status_reason": "INSUFFICIENT_CAUSAL_CLOSED_BARS",
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "live_order_change": False,
+    }
+    if not isinstance(timeframe, str) or not timeframe.strip():
+        raise ValueError("TIMEFRAME_REQUIRED")
+    try:
+        cutoff = pd.Timestamp(as_of)
+        if pd.isna(cutoff):
+            return base | {"status_reason": "INVALID_AS_OF"}
+        cutoff = cutoff.tz_localize("UTC") if cutoff.tzinfo is None else cutoff.tz_convert("UTC")
+    except (TypeError, ValueError, OverflowError):
+        return base | {"status_reason": "INVALID_AS_OF"}
+    if (
+        frame is None or frame.empty or "close_time" not in frame.columns
+        or not REQUIRED_COLUMNS.issubset(frame.columns)
+        or left < 1 or right < 1 or min_pole_pct <= 0
+        or not (0 < max_flag_retracement_fraction < 1)
+        or not (0 < min_contraction_fraction < 1)
+        or min_initial_width_pct <= 0 or max_pattern_bars < 6
+    ):
+        return base | {"status_reason": "INVALID_INPUT_OR_GEOMETRY_PARAMETERS"}
+    times = pd.to_datetime(frame["close_time"], errors="coerce", utc=True)
+    if times.isna().any() or not times.is_monotonic_increasing or times.duplicated().any():
+        return base | {"status_reason": "INVALID_CLOSED_BAR_CHRONOLOGY"}
+    mask = times <= cutoff
+    closed = frame.loc[mask].copy().reset_index(drop=True)
+    if len(closed) < max(12, left + right + 6):
+        return base
+    closed["close_time"] = times.loc[mask].reset_index(drop=True)
+    for col in REQUIRED_COLUMNS:
+        closed[col] = pd.to_numeric(closed[col], errors="coerce")
+    ohlc = closed[list(REQUIRED_COLUMNS)].to_numpy(dtype=float)
+    if (
+        not np.isfinite(ohlc).all()
+        or (closed["high"] < closed[["open", "low", "close"]].max(axis=1)).any()
+        or (closed["low"] > closed[["open", "high", "close"]].min(axis=1)).any()
+        or (closed["low"] <= 0).any()
+    ):
+        return base | {"status_reason": "INVALID_CLOSED_OHLC"}
+    base = base | {
+        "source_close_time": _iso(closed["close_time"].iloc[-1]),
+        "causal_boundary_verified": True,
+        "status_reason": "NO_CONFIRMED_BEARISH_PENNANT_GEOMETRY",
+    }
+    points = alternating_swing_chain(closed, left=left, right=right).get("points") or []
+    chosen = None
+    shape = None
+    for offset in range(len(points) - 6, -1, -1):
+        anchors = points[offset:offset + 6]
+        if [p.get("kind") for p in anchors] != ["HIGH", "LOW", "HIGH", "LOW", "HIGH", "LOW"]:
+            continue
+        if (
+            any(not p.get("confirmed_at") or p["confirmed_index"] >= len(closed) for p in anchors)
+            or any(a["index"] >= b["index"] for a, b in zip(anchors, anchors[1:]))
+        ):
+            continue
+        pole_h, pole_l, upper1, lower1, upper2, lower2 = anchors
+        bars = lower2["index"] - pole_l["index"]
+        if not (6 <= bars <= max_pattern_bars):
+            continue
+        pole_h_price, pole_l_price = float(pole_h["price"]), float(pole_l["price"])
+        pole_pct = (pole_h_price / pole_l_price - 1.0) * 100.0
+        uppers = [float(upper1["price"]), float(upper2["price"])]
+        lowers = [float(lower1["price"]), float(lower2["price"])]
+        if not (pole_pct >= min_pole_pct and uppers[0] > uppers[1] > lowers[1] > lowers[0] > pole_l_price):
+            continue
+        retracement = (max(uppers) - pole_l_price) / (pole_h_price - pole_l_price)
+        if retracement > max_flag_retracement_fraction:
+            continue
+        up_slope = (uppers[1] - uppers[0]) / (upper2["index"] - upper1["index"])
+        low_slope = (lowers[1] - lowers[0]) / (lower2["index"] - lower1["index"])
+        if not (up_slope < 0 < low_slope):
+            continue
+        upper_at = lambda i: uppers[0] + up_slope * (i - upper1["index"])
+        lower_at = lambda i: lowers[0] + low_slope * (i - lower1["index"])
+        first_index = lower1["index"]
+        last_index = lower2["index"]
+        start_width = upper_at(first_index) - lower_at(first_index)
+        last_width = upper_at(last_index) - lower_at(last_index)
+        if (
+            start_width <= 0 or last_width <= 0
+            or start_width / lowers[0] * 100 < min_initial_width_pct
+            or (start_width - last_width) / start_width < min_contraction_fraction
+        ):
+            continue
+        apex_index = first_index + start_width / (low_slope - up_slope)
+        if apex_index <= last_index:
+            continue
+        chosen = anchors
+        shape = (pole_pct, retracement, up_slope, low_slope,
+                 start_width, last_width, apex_index)
+        break
+    if chosen is None or shape is None:
+        return base
+    pole_h, pole_l, upper1, lower1, upper2, lower2 = chosen
+    pole_pct, retracement, up_slope, low_slope, start_width, last_width, apex_index = shape
+    upper_at = lambda i: float(upper1["price"]) + up_slope * (i - upper1["index"])
+    lower_at = lambda i: float(lower1["price"]) + low_slope * (i - lower1["index"])
+    status, reason = "FORMING", "PENNANT_CONVERGENT_CHANNEL_UNBROKEN"
+    confirmed_at = failed_at = None
+    visible_from = max(int(p["confirmed_index"]) for p in chosen)
+    for index in range(visible_from, len(closed)):
+        price = float(closed["close"].iloc[index])
+        if price > upper_at(index):
+            status, reason = "FAILED", "PENNANT_UPPER_BOUNDARY_BREACH_CLOSE"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+        if status == "FORMING" and price < lower_at(index):
+            status, reason = "CONFIRMED", "PENNANT_LOWER_BREAK_ACCEPTED_BY_CLOSED_BAR"
+            confirmed_at = _iso(closed["close_time"].iloc[index])
+        if status == "FORMING" and index >= apex_index:
+            status, reason = "FAILED", "PENNANT_APEX_EXHAUSTED_WITHOUT_BREAK"
+            failed_at = _iso(closed["close_time"].iloc[index])
+            break
+    last_index = len(closed) - 1
+    return base | {
+        "pattern_status": status,
+        "pivot_anchors": [dict(p) for p in chosen],
+        "pole": {"start": dict(pole_h), "end": dict(pole_l),
+                 "move_pct": round(pole_pct, 6)},
+        "trendlines": {
+            "upper": {"anchors": [dict(upper1), dict(upper2)],
+                      "slope_per_bar": round(up_slope, 10),
+                      "projected_at_source_close": round(upper_at(last_index), 10)},
+            "lower": {"anchors": [dict(lower1), dict(lower2)],
+                      "slope_per_bar": round(low_slope, 10),
+                      "projected_at_source_close": round(lower_at(last_index), 10)},
+        },
+        "invalidation": round(upper_at(last_index), 10),
+        "pivot_confirmation_time": lower2["confirmed_at"],
+        "confirmation_close_time": confirmed_at,
+        "failure_close_time": failed_at,
+        "geometry": {
+            "pole_pct": round(pole_pct, 6),
+            "retracement_fraction": round(retracement, 6),
+            "contraction_fraction": round((start_width - last_width) / start_width, 6),
+            "start_width": round(start_width, 10),
+            "final_width": round(last_width, 10),
+            "apex_index": round(apex_index, 6),
+        },
+        "status_reason": reason,
+    }
