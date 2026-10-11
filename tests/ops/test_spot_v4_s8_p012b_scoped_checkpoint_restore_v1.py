@@ -19,6 +19,30 @@ spec.loader.exec_module(m)
 
 
 class CopyAndRestoreTests(unittest.TestCase):
+    def test_drain_budget_covers_legitimate_oneshot(self):
+        # Original 120s timeout was shorter than production Unified BS runs.
+        self.assertEqual(m.DRAIN_SECONDS, 600)
+        self.assertEqual(m.TIME_LIMIT_SECONDS, 900)
+        self.assertLess(m.DRAIN_SECONDS, m.TIME_LIMIT_SECONDS)
+
+    def test_independent_resume_is_after_alarm(self):
+        from types import SimpleNamespace
+        seen = []
+        def fake(*cmd, check=True):
+            seen.append(cmd)
+            if cmd[:2] == ("systemctl", "is-active"):
+                return SimpleNamespace(returncode=0, stdout="active\n")
+            return SimpleNamespace(returncode=0, stdout="")
+        with patch.object(m, "command", side_effect=fake):
+            unit = m.arm_failsafe()
+        self.assertTrue(unit.startswith("spot-s8-p012b-resume-"))
+        self.assertEqual(len([c for c in seen if c[0] == "systemd-run"]), 1)
+        call = next(c for c in seen if c[0] == "systemd-run")
+        self.assertIn("--on-active=18m", call)
+        self.assertIn("spot-v4-unified-bs-v1.timer", call)
+        self.assertIn("spot-v4-canonical-signal-dev-paper-v1.timer", call)
+        self.assertIn("spot-v4-storage-housekeeping.timer", call)
+
     def test_private_copy_exact_hash_and_permission(self):
         with tempfile.TemporaryDirectory() as root:
             source = Path(root) / "original.json"

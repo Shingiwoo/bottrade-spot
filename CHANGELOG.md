@@ -1,3 +1,10 @@
+## 2026-10-11 — S8 P0.12B root attempt blocked by naturally long Unified BS cycle (source-only repair)
+
+- Real operator root transaction returned BLOCKED_RuntimeError_PRODUCERS_DID_NOT_DRAIN, exit4, checkpoint_bytes=0; no snapshot/restore created. Independent failsafe armed and all 3 PAPER timers restored active. Post-attempt read-only VPS showed legitimate Unified BS oneshot already 5m into a systemd-allowed 10m cycle.
+- Increased bounded natural drain 120s → 600s, script SIGALRM 450s → 900s, and independent systemd failsafe 9m → 18m. Added 30s safe status lines. No forced termination, no runtime strategy/code release, no Telegram/ledger rewrite, no Binance LIVE order.
+- 12 offline fixture tests, canonical governance, and documentation sync required before merge. Root rerun remains operator-only; previous root attempt is not a backup and S8 remains NO-GO.
+- See docs/operations/SPOT_V4_S8_P012B_SCOPED_CHECKPOINT_AND_ISOLATED_RESTORE_20261011.md.
+
 ## 2026-10-11 — S8 P0.12B scoped PAPER checkpoint operator transaction (SOURCE ONLY)
 
 - Introduced root-private exact-Git-SHA operator procedure for a real scoped continuity checkpoint, SHA256 per-file manifest and a full isolated restore copy of the selected legacy READY / Signal Dev PAPER / Telegram / protected Micro state. Separate systemd failsafe plus finally-based timer resume; original critical three active+enabled timers restored on any failure. No runtime trading release deployed; no Binance LIVE order.

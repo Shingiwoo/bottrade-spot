@@ -60,8 +60,8 @@ DOMAINS = (
 # They are excluded ONLY from the new isolated checkpoint.
 EXCLUDE_TMP_ONLY_DOMAIN = "spot_v4_unified_attention_sonar_v1"
 HASH_RE = re.compile(r"^[a-f0-9]{64}$")
-TIME_LIMIT_SECONDS = 450
-DRAIN_SECONDS = 120
+TIME_LIMIT_SECONDS = 900  # 15m hard ceiling including SHA-verified restore
+DRAIN_SECONDS = 600  # a legitimate Unified BS oneshot can take nearly 10m
 
 
 def command(*parts: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -198,7 +198,7 @@ def arm_failsafe() -> str:
     # Independent systemd timer keeps working if script dies (SIGKILL, SSH drop).
     unit = "spot-s8-p012b-resume-" + datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
     p = command(
-        "systemd-run", "--quiet", "--collect", "--unit", unit, "--on-active=9m",
+        "systemd-run", "--quiet", "--collect", "--unit", unit, "--on-active=18m",
         "/usr/bin/systemctl", "start", *TIMERS, check=False,
     )
     if p.returncode:
@@ -315,8 +315,27 @@ def main() -> int:
         stopped = True
         for timer in TIMERS:
             command("systemctl", "stop", timer)
-        drain_by = time.monotonic() + DRAIN_SECONDS
-        while time.monotonic() < drain_by and not idle():
+        drain_start = time.monotonic()
+        drain_by = drain_start + DRAIN_SECONDS
+        previous_report = -1
+        while time.monotonic() < drain_by:
+            if idle():
+                break
+            elapsed = int(time.monotonic() - drain_start)
+            bucket = elapsed // 30
+            if bucket > previous_report:
+                previous_report = bucket
+                # Only service-state metadata, not signal payloads or secrets.
+                pending = [
+                    x for x in SERVICES
+                    if command("systemctl", "is-active", x, check=False).stdout.strip()
+                    in ("active", "activating", "deactivating", "reloading")
+                ]
+                print(json.dumps({
+                    "phase": "NATURAL_DRAIN", "elapsed_seconds": elapsed,
+                    "limit_seconds": DRAIN_SECONDS,
+                    "pending_services": pending,
+                }, sort_keys=True), flush=True)
             time.sleep(2)
         if not idle():
             raise RuntimeError("PRODUCERS_DID_NOT_DRAIN")
