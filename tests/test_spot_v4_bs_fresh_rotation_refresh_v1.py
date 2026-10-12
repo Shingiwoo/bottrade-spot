@@ -174,7 +174,9 @@ def test_internal_scanner_blob_is_pinned() -> None:
     )
     client = repo_root / "screener_v33" / "client.py"
     assert MOD._git_blob(scanner) == MOD.EXPECTED_SCANNER_BLOB
-    assert MOD._git_blob(client) == MOD.EXPECTED_CLIENT_BLOB
+    assert MOD._git_blob(client) == MOD.S8_EXPECTED_CLIENT_BLOB
+    assert MOD.EXPECTED_CLIENT_BLOB == "b854d9364525b095bf88fa4557958aec87af88ed"
+    assert MOD.DEFAULT_EXPECTED_CLIENT_BLOB == MOD.EXPECTED_CLIENT_BLOB
 
 
 def test_scheduler_orders_fresh_rotation_before_phase1() -> None:
