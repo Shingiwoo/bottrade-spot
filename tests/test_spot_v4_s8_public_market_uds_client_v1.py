@@ -137,3 +137,57 @@ def test_candidate_constructor_has_no_direct_http_session(monkeypatch):
     assert client.session is None
     with pytest.raises(RuntimeError, match="S8_DIRECT_HTTP_SESSION_FORBIDDEN"):
         client._session_for_thread()
+
+@pytest.mark.parametrize("params,expected", [
+    ({}, {"showPermissionSets": "false"}),
+    ({"symbol": "BTCUSDT"}, {"symbol": "BTCUSDT", "showPermissionSets": "false"}),
+    ({"showPermissionSets": "true"}, {"showPermissionSets": "true"}),
+])
+def test_s8_exchange_info_uds_opt_out_from_oversized_permission_sets(
+        monkeypatch, tmp_path, params, expected):
+    """All-symbol market fields remain, while unused huge permissionSets default is omitted."""
+    def handler(c, raw):
+        c.sendall(json.dumps({
+            "ok": True,
+            "data": {"symbols": [{
+                "symbol": "BTCUSDT", "status": "TRADING",
+                "baseAsset": "BTC", "quoteAsset": "USDT",
+                "isSpotTradingAllowed": True,
+                "orderTypes": ["MARKET", "LIMIT"], "filters": [],
+            }]},
+        }).encode() + b"\n")
+    path, got, thread = serve_once(tmp_path, handler)
+    monkeypatch.setattr(uds, "trusted_socket_path", lambda _: path)
+    received = uds.get_public_market_json(
+        "/api/v3/exchangeInfo", params, environment=s8_env(path))
+    thread.join(timeout=2)
+    assert received["symbols"][0]["symbol"] == "BTCUSDT"
+    assert json.loads(got[0]) == {
+        "method": "GET", "path": "/api/v3/exchangeInfo",
+        "params": expected,
+    }
+
+
+def test_s8_exchange_info_public_client_retains_canonical_tradability(monkeypatch, tmp_path):
+    """Regression: pre-existing BinancePublicClient consumes complete S8 market eligibility fields."""
+    def handler(c, raw):
+        c.sendall(json.dumps({
+            "ok": True, "data": {"symbols": [{
+                "symbol": "BTCUSDT", "status": "TRADING",
+                "quoteAsset": "USDT", "baseAsset": "BTC",
+                "isSpotTradingAllowed": True,
+                "orderTypes": ["LIMIT", "MARKET"],
+                "filters": [],
+                "permissionSets": [],
+            }]},
+        }).encode() + b"\n")
+    path, got, thread = serve_once(tmp_path, handler)
+    monkeypatch.setattr(uds, "trusted_socket_path", lambda _: path)
+    for key, value in s8_env(path).items():
+        monkeypatch.setenv(key, value)
+    client = BinancePublicClient()
+    assert client.session is None
+    info = client.get_spot_exchange_info()
+    thread.join(timeout=2)
+    assert client._spot_symbol_is_active(info["BTCUSDT"], "USDT")
+    assert json.loads(got[0])["params"] == {"showPermissionSets": "false"}
