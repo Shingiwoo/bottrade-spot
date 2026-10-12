@@ -65,6 +65,51 @@ class S8CandidateReleasePointerTests(unittest.TestCase):
         self.assertIn("daemon-reload", text)
         self.assertIn("path.unlink(missing_ok=True)", text)
 
+    def test_effective_unit_attestation_accepts_safe_new_bs_config(self):
+        role = "bs"
+        values = {
+            "ExecStart": "argv[]=" + m.expected_argv(role),
+            "WorkingDirectory": str(m.NEW_ROOT / "app"),
+            "Environment": " ".join((
+                "PYTHONPATH=" + str(m.NEW_ROOT / "app"),
+                "SPOT_V4_S8_TRUSTED_CODE_ROOT=" + str(m.NEW_ROOT / "app"),
+                "SPOT_V4_S8_EXACT_MERGED_SHA=" + m.NEW,
+                "SPOT_V4_S8_MUTABLE_RUNTIME_ROOT=" + str(m.STATE / role),
+                "SPOT_V4_S8_TRUSTED_PYTHON=" + str(m.NEW_ROOT / "venv/bin/python"),
+            )),
+            "PrivateNetwork": "yes",
+            "RestrictAddressFamilies": "AF_UNIX",
+            "NoNewPrivileges": "yes",
+        }
+        with patch.object(m, "show", return_value=values), \\
+             patch.object(m, "check_unit_inert") as check:
+            m.attest_effective(role)
+            check.assert_called_once_with(m.UNITS[role][0], timer=False)
+
+    def test_effective_unit_attestation_rejects_old_and_missing_exact_env(self):
+        role = "paper"
+        env = " ".join((
+            "PYTHONPATH=" + str(m.NEW_ROOT / "app"),
+            "SPOT_V4_S8_TRUSTED_CODE_ROOT=" + str(m.NEW_ROOT / "app"),
+            "SPOT_V4_S8_MUTABLE_RUNTIME_ROOT=" + str(m.STATE / role),
+            "SPOT_V4_S8_TRUSTED_PYTHON=" + str(m.NEW_ROOT / "venv/bin/python"),
+        ))
+        data = {
+            "ExecStart": m.expected_argv(role),
+            "WorkingDirectory": str(m.NEW_ROOT / "app"),
+            "Environment": env,
+            "PrivateNetwork": "yes",
+            "RestrictAddressFamilies": "AF_UNIX",
+            "NoNewPrivileges": "yes",
+        }
+        with patch.object(m, "show", return_value=data):
+            with self.assertRaisesRegex(RuntimeError, "effective_candidate_env_wrong"):
+                m.attest_effective(role)
+        data["ExecStart"] = data["ExecStart"] + " " + m.OLD
+        with patch.object(m, "show", return_value=data):
+            with self.assertRaisesRegex(RuntimeError, "effective_candidate_execstart_wrong"):
+                m.attest_effective(role)
+
     def test_full_render_environment_is_nonsecret(self):
         for role in ("bs", "paper"):
             output = m.render(role).decode()
