@@ -94,7 +94,7 @@ class PublicMarketServer(socketserver.ThreadingMixIn, socketserver.UnixStreamSer
 
     def __init__(self, socket_path: str, allowed_peer_uid: int,
                  session: Any = None, *, max_inflight: int = MAX_INFLIGHT_REQUESTS):
-        if not isinstance(max_inflight, int) or not 1 <= max_inflight <= MAX_INFLIGHT_REQUESTS:
+        if type(max_inflight) is not int or not 1 <= max_inflight <= MAX_INFLIGHT_REQUESTS:
             raise MarketOnlyRejected("invalid broker concurrency bound")
         self.allowed_peer_uid = allowed_peer_uid
         # Non-None session is only for offline fakes; runtime passes None.
