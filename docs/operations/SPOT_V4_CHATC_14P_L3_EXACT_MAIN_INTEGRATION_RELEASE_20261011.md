@@ -913,3 +913,49 @@ BLOCKER_AT_SHELL_PREFLIGHT=GIT_DUBIOUS_OWNERSHIP
 FIX=PER_COMMAND_SAFE_DIRECTORY_PLUS_EXPLICIT_RC_WITHOUT_SET_E
 CYCLE=NOT_RUN
 ROLLBACK=NOT_NEEDED_FOR_FAILED_PREFLIGHT
+
+
+## 2026-10-12 WIB — ACTUAL OPERATOR ROOT CUTOVER DEPLOYED / PASS, frozen legacy → new PAPER cohort
+
+**Operational result:** The operator executed the exact SHA-pinned root-only L3 transaction on control-plane. Their pasted output verifies all three script/source SHA256 preflight checks, `PREFLIGHT PASS`, then an actual completed root transaction JSON with `DEPLOYED=true`. This is a user-supplied production receipt, not a simulated test or proof of future natural READY signals.
+
+\`\`\`text
+DEPLOYED=true
+DEPLOY_SHA=8ad82e9c216f8f5e262d13e7366b8964795ebbc2
+BS_CYCLE=PASS_SUCCESS
+PAPER_CYCLE=ACTIVATED_BASELINE_ONLY
+ACTIVE_POSITIONS=0
+ACTIVE_SIGNALS=0
+LEGACY_TERMINAL_FROZEN=703
+PUBLIC_IDS_COPIED=703
+TELEGRAM_DEDUP_COPIED=703
+RUNTIME_HASHES=7_OF_7_PASS
+TIMERS_RESTORED=true
+LIVE_ORDER=false
+\`\`\`
+
+- **Source authority:** exact approved PR #1131 head at cutover `8ad82e9c216f8f5e262d13e7366b8964795ebbc2`. Source-only QA `485 passed, 3 warnings, 6 subtests passed` prior to deployment; prior frozen S7 matching tests and canonical governance PASS.
+- **Original ledger retained:** root-owned frozen tree `/home/coin_screener_v4_0_0_rc1_1/research/_frozen_legacy_signal_dev/l3-8ad82e9c216f-20261012T013930Z`. No historical signals removed. New cohort is active at the original `spot_v4_signal_dev_paper_v1` state path and was activated with `--activate-only --telegram-mode disabled`; no retroactive Telegram sends/READY promotion asserted.
+- **Public identity:** original 703 public-id assignments and 703 Telegram message dedup records were carried forward, matching exact predeploy keysets, with original monotonic public-id sequence preserved; source flow checks their content hashes on activation. Do not reset next sequence or replay frozen terminal signals.
+- **Operational cycle:** one existing Unified BS cycle `PASS_SUCCESS`, one PAPER baseline cycle `ACTIVATED_BASELINE_ONLY`, then three original Spot timers restored. Not a claim that a natural new eligible signal has yet been generated.
+- **Source and timers independently rechecked via read-only SentinelX** after operator receipt: active source file SHA256 parity **7/7**, all three named Spot timers **active**, correct original Git source SHA still accessible. The root-only 0700 active cohort and 0700 frozen ledger parent are intentionally not readable by SentinelX UID994; access denied, **not absence**. Detailed ledger bytes/counters and actual cycle receipt are operator-attested, not independently viewed by nonroot.
+- **Rollback source backup:** `/root/.spot-chatc-l3-cutover/l3-8ad82e9c216f-20261012T013930Z/source_backup`. The operator transaction included an independent 16-minute transient systemd rollback failsafe, with intended disarm after successful health/identity gates. The operator receipt does NOT separately supply post-disarm systemd status; no post-cutover rollback was run or required.
+- **Safety:** no changes to Futures, API credentials, Binance LIVE orders or unrelated root cron jobs. This cutover scopes existing Spot BS/PAPER timers, not a new autonomous trading lane. Existing Stage receipt mode remains observational/WATCH; legacy Stage not automatically carried into the new cohort.
+
+**Do not rerun this one-time operator cutover**: it requires the original seven legacy source hashes and is designed to fail closed after deployment. Further natural PAPER observations should use normal existing timers, with no generated READY/TP results fabricated. If a later rollback becomes necessary, obtain current root-private cohort/Telegram identity and position disposition before touching ledgers; do not automatically rewind newly issued public IDs or Telegram messages.
+
+FINAL_STATUS=DEPLOYED_CHATC_L3_FROZEN_LEGACY_TO_NEW_PAPER_COHORT_PASS
+DEPLOY_SHA=8ad82e9c216f8f5e262d13e7366b8964795ebbc2
+SOURCE_HASH_PARITY=7_OF_7
+BS_CYCLE=PASS_SUCCESS
+PAPER_CYCLE=ACTIVATED_BASELINE_ONLY
+LEGACY_TERMINAL_FROZEN=703
+PUBLIC_IDS_PRESERVED=703
+TELEGRAM_DEDUP_PRESERVED=703
+ACTIVE_SIGNAL_COUNT=0
+ACTIVE_POSITION_COUNT=0
+SPOT_TIMERS_ACTIVE=3_OF_3
+ROLLBACK_PREPARED=EXACT_SEVEN_MODULES_ROOT_PRIVATE_AND_FROZEN_LEDGER
+ROLLBACK_EXECUTED=NO
+LIVE_ORDER_CHANGE=NO
+NEXT=NATURAL_PAPER_COHORT_OBSERVATION_ON_EXISTING_TIMERS
