@@ -1,6 +1,11 @@
 # Chat C L3/L4 source reconciliation against exact S8 main (2026-10-12)
 
-STATUS: DRAFT, SOURCE ONLY, NO VPS DEPLOYMENT.
+> **CURRENT SOURCE ACCEPTANCE (2026-10-12 17:33 WIB):** L3/L4 integrated
+> source now synchronized to Git main 366426170a674b1f62579652525deb5d95e4d6bc.
+> The historical S8 pin failure recorded below is SUPERSEDED: pin single-test
+> PASS and all targeted regression PASS. No PAPER/runtime cutover is authorized.
+>
+STATUS: SOURCE_READY_FOR_CHAT_B_REVIEW, DRAFT PR, NO VPS DEPLOYMENT.
 Owner: Chat C. Production release, S8 and shared PAPER authority: Chat B.
 
 ## Exact source and divergence
@@ -113,3 +118,48 @@ TELEGRAM_CHANGE=NO
 PAPER_CHANGE=NO
 SOURCE_ROLLBACK=GIT_REVERT_INTEGRATION_PR
 RUNTIME_ROLLBACK=NOT_APPLICABLE_SOURCE_ONLY
+
+## 2026-10-12 17:33 WIB — exact main 36642617 pin separation acceptance
+
+**Baseline merge; previous Stage historical receipt preserved:**
+
+- Current remote main resolves exactly to
+  366426170a674b1f62579652525deb5d95e4d6bc.
+- The existing PR1153 Git branch was cleanly merged with this main.
+  New S8 staging and bounded exchangeInfo UDS changes were retained.
+- Current main has distinct Fresh Rotation pins:
+  legacy EXPECTED_CLIENT_BLOB=b854d9364525b095bf88fa4557958aec87af88ed;
+  S8 S8_EXPECTED_CLIENT_BLOB=acb3eddacfddd979abfa72b2be1c02caa05044d0.
+  Actual git hash-object screener_v33/client.py equals the S8 pin.
+  Both pins, client.py, public market transport, UDS broker and allowlist
+  are unchanged by Chat C.
+- Exact S8-main bytes parity PASS for client.py, Fresh Rotation,
+  Pure BS, S8 hotpath, public UDS client and immutable staging operator.
+- Previously failing test_internal_scanner_blob_is_pinned: 1/1 PASS.
+  The test also independently asserts the legacy pin is not modified.
+  No pin was weakened or replaced.
+- Integrated L3/L4 and S8 inert source suite: 730 PASS plus 10 subtests,
+  6480 nonfatal library warnings.
+- Extended S8 credential boundary, public UDS/broker, Fresh Rotation,
+  S7 immutable replay, bounded concurrency and exchangeInfo operator
+  targeted suites: 214 PASS, zero failures.
+- Source tests used the Spot Python venv in the isolated Git worktree,
+  not active S8 timers, PAPER or live trading.
+- Read-only legacy natural Stage ledger reconfirmed at
+  2026-10-12 10:32:59 UTC: 4 valid hashed PRE_GAINER WATCH receipts,
+  0 corrupt, and no positive later stage or cycle diagnostics JSON.
+- Chat B remains the sole release owner for exact SHA, S8 broker/network,
+  immutable stage, BS-only cycle, PAPER epoch/Telegram continuity, and
+  controlled cutover. CUTOVER_AT is BS bootstrap only, never PAPER approval.
+  No runtime mutation was performed by Chat C.
+
+PR1153_BASE=LATEST_MAIN_366426170a674b1f62579652525deb5d95e4d6bc
+S8_CLIENT_PIN=PASS
+S8_TARGETED_REGRESSION=PASS_214_214
+L3_L4_INTEGRATION=SOURCE_READY_730_PASS_10_SUBTESTS
+L3_NATURAL_RECEIPTS=4_VALID_PRE_GAINER
+STAGE_TRANSITION_NEXT=NOT_YET_PROVEN
+RUNTIME_MUTATION=NO
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+CANONICAL_READY_CHANGE=NO
+BE_LIVE_CHANGE=NO

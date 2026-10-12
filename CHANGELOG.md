@@ -1,3 +1,15 @@
+## 2026-10-12 — Chat C PR1153 S8 pin and latest main acceptance
+
+- Clean merge of exact main 366426170a674b1f62579652525deb5d95e4d6bc
+  into the existing source-only L3/L4 PR #1153, retaining immutable S8
+  client, Fresh Rotation legacy/S8 pins, broker and transport bytes.
+- Previously failing isolated Fresh Rotation pin 1/1 PASS.
+- 730 targeted L3/L4 PASS plus 10 subtests; 214 S8 targeted PASS.
+- Four valid legacy PRE_GAINER Stage receipts; future Stage progression
+  and S8 Stage cycle diagnostics not yet proven.
+- Source ready for Chat B exact-SHA review; zero runtime/READY/PAPER/BE/LIVE
+  or Telegram changes.
+
 ## 2026-10-12 — Chat C L3/L4 to exact S8 main (isolated source only)
 
 - Integrated 14 existing SMC detectors, eight-stage causal receipts,
