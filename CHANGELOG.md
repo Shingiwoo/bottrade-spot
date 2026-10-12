@@ -1,3 +1,10 @@
+## 2026-10-12 — S8 candidate-only token-isolated Telegram UDS broker and durable delivery identity (NOT DEPLOYED)
+
+- Added an inert dedicated nonroot Telegram Unix notification broker prototype: exact send/edit method and chat/thread allowlist; dedicated owner-only token file; SO_PEERCRED client authorization; no inherited HTTP proxy/netrc; append-only fsynced PREPARED/CONFIRMED idempotency journal. Ambiguous sends are held for manual receipt reconciliation rather than resent.
+- Under exact S8 opt-in only, Canonical Signal Dev derives stable per-signal send and lifecycle/presentation edit SHA256 delivery identities; the candidate Telegram Unix client rejects missing keys. Legacy HTTPS Telegram behavior remains unchanged when S8 is disabled.
+- 12/12 new offline broker fixtures PASS, 198/198 tests plus 6 subtests in 11 selected S8 suites PASS; no real Telegram/Binance HTTP, state/prod/BS/BE/LIVE/timer change. Source still needs new immutable release, true OS-separated broker identities, private journal reconciliation and sustained S8 request→Generation→READY→PAPER acceptance before cutover.
+- Prior P0.12B real checkpoint/isolated restore 2,755 files / 1.88 GB PASS is retained, not rerun. Details: docs/operations/SPOT_V4_S8_TELEGRAM_DURABLE_UNIX_BROKER_SOURCE_ONLY_20261012.md.
+
 ## 2026-10-12 — S8 P0.12B real scoped PAPER backup + isolated restore PASS (S8 NOT CUT OVER)
 
 - Root operator ran SHA-verified P0.12B transaction from the fixed PR #1130 Git SHA 3a13951063f18d2e63dd6c13df3d8dd08aec0ae8. Actual checkpoint included 2,755 files (1,880,296,133 bytes) at /root/.spot-s8-p012b/20261011T182931Z; SHA-verified isolated restore PASS, exit0, independent failsafe armed, original 3 PAPER timers returned active/enabled. No source-deploy/S8 cutover/Binance LIVE order.
