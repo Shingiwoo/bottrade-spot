@@ -1,3 +1,115 @@
+## 2026-10-12 WIB — P0.12C root-cron boundary operator result, retain NO-GO
+
+- Operator root-user cron read-only scope: 10 entries, zero official Futures marker blocks, zero direct literal Futures/Spot references. Ten remain outside owner markers; other systemwide cron and downstream script write targets remain unresolved. No evidence for S8 full-writer graph closure or authority to replace shared source, and no implication that Futures is active.
+- Latest main 475ec18b (Macro W42 offline recovery only) merged into Draft PR #1131 without L3 source conflict. Latest main integration selected regression 655/655 PASS (three disjoint test file groups, not full suite). Strict S7 and latest 2,755-file P0.12B isolated restore prior PASS; all three Spot core timers remain active. No root mutation, production deploy or LIVE order.
+
+## 2026-10-12 — Scoped P0.12C root owner-boundary command staged; no production cutover
+
+- Staged one SHA256-verified, operator-only read-only shell wrapper on VPS to aggregate ROOT USER crontab ownership markers and Spot literal counts without printing cron commands or secrets; no cron, timers, Futures or protected state changed. This is partial evidence ONLY, not an active/transitive writer-graph attestation.
+- S8_CUTOVER false; deployment and natural producer cycle not performed. Latest main P0.12B scoped backup/isolated restore 2755 files PASS; original Stage source/writer and in-memory no-fact natural 5-coin observation remain unchanged.
+
+## 2026-10-12 WIB — Current owner Stage natural source-only coverage (NO DEPLOY)
+
+- Real owner snapshots: 72/75 exact Opportunity-to-Market Context-to-Phase3-to-Generation joins PASS, 3 fail strict Generation ID/start; 65/75 Phase3 geometry complete. First five deterministic eligible source opportunities checked against closed Binance public Native HTF in memory: all five WAIT_NO_NEW_CAUSAL_STAGE_EVENT. No Stage/READY/PAPER/BE/LIVE writes.
+- Latest canonical main and 2,755-file successful P0.12B isolated restore retained. P0.12C root-cron effective protected write-set remains unverified; no controlled PAPER cutover, Futures change or global cron stop.
+
+## 2026-10-12 WIB — Merge latest canonical main P0.12B evidence + L3 research writer safety
+
+- Rebased by real merge on latest main d8547a06; preserved latest actual operator P0.12B **2,755 file / 1,880,296,133 bytes** scoped checkpoint and isolated byte-verified restore PASS. Earlier 2,715-file receipt stays historical. Original three protected PAPER timers restored.
+- Hardened existing Unified Opportunity research Stage receipt root and lock against symlink traversal; short append handled with bounded/fsynced writes. Dedicated symlink/rollback tests added. Does not enable Stage carryover/READY/PAPER/BE/LIVE.
+- cron.service active/enabled on VPS; old root P0.12C classification 17 jobs remains effectively unresolved. Explicitly NO automatic S8 writer graph closure, no global cron stop and no production cutover until effective write-target evidence.
+
+## 2026-10-12 WIB — Existing Unified Opportunity L3 Stage Provenance Receipt (source only)
+
+- Added pure causal Stage receipt builder to original Opportunity owner. SAME existing Opportunity runner post-Phase4 mode and SAME Unified BS scheduler write immutable WATCH-only, hashed causal receipts to append-only existing owner research state, with lock/fsync/strict retry idempotency. No new engine, scheduler or validator.
+- Requires exact episode/Market Context/Phase3/Generation owner join, closed HTF pattern fact, positive 15M support/invalidations, source timing and previous Stage hash; protects READY/PAPER/BE/LIVE and never authorizes carryover.
+- 21 dedicated pure and writer safety tests pass; final selected SMC/L3/S7/S8 regression 640 PASS (6469 warnings). Shared source transitive deployment affects root-run Unified BS, SMC consumers and qualification, so no isolated copy; S7/P0.12B previous PASS, S8 P0.12C actual writer overlap unresolved. Not merged/deployed.
+
+## 2026-10-12 WIB — L3 original owner-event causal join gap; future event identity preservation (source-only)
+
+- Existing original four-coin Opportunity/Phase2/Phase3/Generation event logs show original Phase3 and Generation change events omitted existing market_context_id; archived prior Stage absent. Original Oct10 event logs not rewritten and Stage transition attestation remains zero.
+- Existing Phase3 and Generation event classifiers now include exact preexisting source-row Context/Phase3 IDs and causal timestamps only for already-triggered future events; no additional events from context rotation alone. No new scheduler/writer or Stage authorization.
+- 4 new pure-function tests PASS; combined selected regression 632 PASS. Against 71 current Phase3 and 71 Generation actual source rows, event metadata maintains exact source-field parity without writing. Research-only machine receipt and ops report committed; production source untouched.
+
+## 2026-10-12 WIB — Closed-hour 1H L3.2 source fact watch, 148 causal boundaries
+
+- Reused existing 14-pattern Native HTF and L3.2 Stage Fact Adapter for 148 genuine closed 1H source snapshots between original T0 events and natural T1 on four predefined coins; STRK produced two SOURCE-ONLY 1H BASE_CONFIRMED watch facts (07:59 inverse H&S and 11:59 double bottom on Oct10 UTC); 146 others no new verified facts.
+- These are not persisted producer history, actual Stage transitions, profitable signals or authorized carryover. No prior Stage/Generation or full Phase2/Phase3 causal join; historical transitions remain zero attested. Separate SHA256 frozen hourly receipt and full interpretation documented.
+- No new engine, scheduler/writer, runtime, Futures, READY/PAPER/BE/LIVE modification or S8 bypass.
+
+## 2026-10-12 WIB — Existing 14 Pattern + L3 source-only natural T0/T1 validated
+
+- Four existing Unified Opportunity T0 episode IDs (STRK/MBL/CHIP/LUMIA) replayed on real public Binance Spot CLOSED 1H/4H/1D candles at original T0 and later T1. Twenty 5M/15M/1H/4H/1D fetched series have no timestamp gaps; 4/4 HTF packets PASS and 336 separate pattern status checks are emitted, not 336 confirmed patterns.
+- Existing L3 Stage Fact Adapter on T0 and T1 returned NO_NEW_VERIFIED_STAGE_EVENT for each symbol. No original prior Stage archive or full owner join means historical Stage transitions remain ZERO attested. Retrospective price moves are not trade PnL or actionable forecast.
+- 620 selected related SMC/L3/S7/P0.12B regression PASS; frozen SHA-pinned public-market receipt and method/limits documented in operations; no Futures restart, new engine/scheduler/writer, historical fabrication, READY/PAPER/BE/LIVE or production runtime mutation.
+
+## 2026-10-12 — Respect operator-reported BOTTRADEFUTURE pause and refocus Spot
+
+- Operator states Futures intentionally disabled and should remain untouched. This is an operator report, not verified root cron shutdown or a trading-gate waiver.
+- Spot decision/plan producer and Futures PAPER runtime are separate; stop repetitive Futures source-name/root cron checks for isolated, read-only Spot 14 Pattern + L3 natural source validation. No new engine, scheduler, writer or process.
+- P0.12B 2715-file restore and candidate S7 source lineage remain PASS; source-based three-module production cutover still has separate S7/S8 and exact runtime SHA obligations. Futures and active Spot runtime unchanged; no LIVE orders.
+
+## 2026-10-11 — P0.12C external Futures candidate source reconciliation (read only)
+
+- Recovered all 12 safe root-cron metadata basenames as tracked files in historic Shingiwoo/bottradefuture source and current non-Git Futures runtime; 9/12 runtime byte parity and 3 drift (deep_scan_v3, scanner_fast, swing_scan). Source worktree is behind remote main; no Futures modification.
+- No direct protected Spot namespace literal in 12 current Futures source files. Original root cron executable paths are not attested, seven no-script jobs remain unresolved; matching names do NOT exonerate actual root cron writers. No S8 cutover or production deployment.
+- Added frozen file-by-file source candidate receipt and dedicated operations report. Successful prior P0.12B and strict Spot integration S7 evidence remain unchanged.
+
+## 2026-10-11 — S8 P0.12C final root-cron owner metadata closeout (DOCS ONLY)
+
+- Actual operator root-only final result: 17 jobs, 22 script references, 12 unique safe metadata entries all OTHER_HOME_UNINSPECTED / NOT_ACCESSIBLE_OR_MISSING; 7 jobs have no recognized script literal. No exact basename ownership in bottrade-spot source/docs.
+- No proven affected Spot cron writer, but also no exoneration of transitive writers. Stop lexical/root metadata iterations and require only original scheduled owner write-set provenance or verified retirement.
+- P0.12B coherent restore 2715 files PASS; S7 candidate branch exact lineage PASS; S8 cutover false and production unchanged. No executable, source trading, Stage, READY/PAPER/BE/LIVE change.
+
+## 2026-10-11 — P0.12C root reference result: stop parser, scoped owner metadata only
+
+- Root P0.12C observed 17 opaque jobs, 22 absolute non-Spot script references and 7 no-script jobs; references are not confirmed writers or unique source files.
+- Stopped repeated lexical parser changes. Added single-use, root-only attribution helper reusing the SHA-verified original scanner. Emits sanitized source basenames and location/metadata classes; never opens external scripts or prints raw cron commands or arguments. No writer/state/timer mutation or S8 authorization.
+- 5 new safety tests and 202 selected S7/S8/L3/P0.12B regressions PASS. Source-only pending operator execution, not deployment.
+
+## 2026-10-11 — P0.12C second operator result: 17 cron entries all opaque; same scanner bounded classification refinement
+
+- Actual second root output: 17/17 opaque, 6 compound shell, 1 inline/dynamic, 10 relative/wrapped; 0 public app script literal, 0 direct affected-domain references. Never interpret this as writer ownership closure or exoneration.
+- Existing one-shot root-private metadata scanner now also counts (max 30/job) generic absolute/relative script references and Spot-named basenames without reading arbitrary source files or logging cron commands, filenames outside approved app roots, arguments, environment or private state. It does not execute jobs or authorize release.
+- Parser 17 tests PASS; 197 selected S7/S8/P0.12B/L3 regressions PASS. P0.12B checkpoint remains PASS, S8_CUTOVER false; no runtime mutation, new engine, scheduler, or production deployment.
+
+## 2026-10-11 — P0.12C 17 opaque cron entries: conservative parser repair (read-only)
+
+- Operator P0.12C first run: 17 cron entries / 17 opaque, 0 direct literal state references, exit 4 (expected), no release authorization.
+- Updated SAME bounded read-only scanner to classify shell/lock/compound shapes and public Spot .py/.sh literal candidates including static cd+relative references; private/credential-indicator cron commands remain unparsed, source file allowlist retained. Candidate != actual writer.
+- 11/11 scoped parser tests and 83/83 selected P0.12B/P0.12C/S7/S8 regression PASS. No backup repetition, root execution by agent, engine/writer, production deployment or LIVE order.
+
+## 2026-10-11 — S8 P0.12C one-shot scoped root-cron mapping for affected P0.12B domains
+
+- Reused the original P0.12B 2715-file verified checkpoint domain allowlist; did NOT repeat root backup or the previous P0.6 cron audit. Added one bounded root-only read-only operator helper under existing S8 ops source to classify executable paths and literal references, without reading secret/env/state payloads. It never authorizes S8 cutover or edits running services.
+- Static nonroot source inspection found A2 READY feed and Custom Signal Market Context file references to included domains; both appear input-side references, not proven writers or blanket-frozen timers. Unknown transitive writers remain pending root source mapping.
+- 18/18 P0.12B domain parity and 5/5 offline parser safety tests PASS; selected scoped regression 77/77 PASS. Root execution pending operator action. Full writer graph / S8 cutover false; no production deployment or trade mutation.
+
+## 2026-10-11 — P0.12B root checkpoint PASS; strict source-lineage updated without S7 fixture change
+
+- Operator root script returned 2715 files, isolated restore PASS, all timers restored and failsafe armed; explicitly S8_NO_GO, no LIVE or production deploy. Read-only SentinelX checked all three timers ACTIVE and script hash exact.
+- Exact source provenance pin review covers three subsequent source revisions: lane timing, final qualification evidence and final qualification research, from Git historical SHA to current file bytes; S7 frozen replay outcome and fixture untouched, generic unknown drift still FAIL. 143 scoped tests PASS and 906 selected strict S7/L3/S8 regressions PASS, including per-file SHA tamper negatives.
+- Full owner release still blocked by root-cron writer graph and S8_NO_GO; no forced cutover.
+
+## 2026-10-11 — Rebase independent integration on merged S8 P0.12B recovery fixes
+
+- Integrated latest main 3a139510 (P0.12B source PR #1129 plus bounded natural drain PR #1130) without altering 14P/L3 owner modules; preserved both CHANGELOG histories. 129 post-merge relevant tests PASS.
+- Existing P0.12B operator first attempt failed natural drain, backup/restore ZERO, timer restoration PASS. Reviewed current exact 600s natural drain / 900s process ceiling / 18m failsafe and its operator-only SHA-pinned source command in the integration operations report. No root execution by agent or S8 cutover.
+
+## 2026-10-11 — 14 Pattern + L3 source reconciliation onto latest main (NO DEPLOY)
+
+- Consolidated Chat C 14 SMC/Native HTF pattern evidence and L3.1–L3.6
+  source-only movement lifecycle onto exact main ed5db1d2 in three
+  existing owner modules, no new producer/writer/scheduler.
+- 751 selected regression PASS; strict S7 17 PASS/1 FAIL on both
+  unmodified main and integrated code: preexisting frozen source
+  manifest mismatches in unchanged lane-entry timing/qualification.
+- Public Spot Binance one-shot natural Native HTF observation PASS for
+  four coins x three HTF x fourteen labels, no READY/PAPER/LIVE authority.
+  A shared smc.py active dependency blocks Web-only classification;
+  P0.12B coherent backup/restore and S7 lineage still required before
+  production cutover. Evidence in docs/operations/ integration report.
+
 ## 2026-10-12 — S8 P0.12B real scoped PAPER backup + isolated restore PASS (S8 NOT CUT OVER)
 
 - Root operator ran SHA-verified P0.12B transaction from the fixed PR #1130 Git SHA 3a13951063f18d2e63dd6c13df3d8dd08aec0ae8. Actual checkpoint included 2,755 files (1,880,296,133 bytes) at /root/.spot-s8-p012b/20261011T182931Z; SHA-verified isolated restore PASS, exit0, independent failsafe armed, original 3 PAPER timers returned active/enabled. No source-deploy/S8 cutover/Binance LIVE order.

@@ -1,0 +1,150 @@
+"""Real existing Opportunity runner writer, temporary state only."""
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+from types import SimpleNamespace
+from copy import deepcopy
+from datetime import timedelta
+import json
+import os
+
+import pytest
+
+from test_spot_v4_l3_stage_provenance_owner_receipt_v1 import fixture,NOW
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def runner():
+    target=ROOT/"scripts/spot_v4_unified_opportunity_v1.py"
+    spec=spec_from_file_location("stage_existing_runner_test",target)
+    module=module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def prepare(tmp_path,monkeypatch):
+    op,ctx,p3,g,native=fixture()
+    research=tmp_path/"research"
+    places={
+        "spot_v4_unified_opportunity_v1":{
+            "model":"SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+            "opportunities":[op],
+        },
+        "spot_v4_unified_market_context_v1":{
+            "model":"SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+            "contexts":[ctx],
+        },
+        "spot_v4_unified_invalidation_research_v1":{
+            "model":"SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
+            "contexts":[p3],
+        },
+        "spot_v4_unified_generation_requalification_v1":{
+            "model":"SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
+            "evaluated_at":g["evaluated_at"],
+            "contexts":[g],
+        },
+    }
+    for name,data in places.items():
+        target=research/name
+        target.mkdir(parents=True)
+        (target/"latest.json").write_text(json.dumps(data)+"\n")
+    import screener_v33.client as clientmod
+    import screener_v33.spot_v4.native_htf_structure_v1 as native_mod
+    monkeypatch.setattr(clientmod,"BinancePublicClient",lambda:object())
+    monkeypatch.setattr(native_mod,"build_native_htf_structure",
+                        lambda *,client,symbol,as_of:deepcopy(native))
+    return SimpleNamespace(state_root=research/"spot_v4_unified_opportunity_v1")
+
+
+def test_first_write_then_retry_is_durable_idempotent(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    p=args.state_root/"stage_provenance_receipts.jsonl"
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    out=json.loads(capsys.readouterr().out)
+    assert out["receipts_appended"]==1,out
+    first=p.read_bytes()
+    receipt=json.loads(first)
+    assert receipt["stage"]=="PRE_GAINER"
+    assert receipt["previous_stage"]=="UNAVAILABLE"
+    assert receipt["stage_carryover_authorized"] is False
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    out=json.loads(capsys.readouterr().out)
+    assert out["receipts_appended"]==0
+    assert p.read_bytes()==first
+
+
+def test_broken_support_mints_no_receipt(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    p=args.state_root/"stage_provenance_receipts.jsonl"
+    phase=args.state_root.parent/"spot_v4_unified_invalidation_research_v1"/"latest.json"
+    data=json.loads(phase.read_text())
+    data["contexts"][0]["thesis_invalidation"]["anchor"]["price"]=117
+    phase.write_text(json.dumps(data))
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    out=json.loads(capsys.readouterr().out)
+    assert out["receipts_appended"]==0
+    assert not p.exists()
+
+
+def test_untrusted_previous_file_refused_without_overwrite(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    p=args.state_root/"stage_provenance_receipts.jsonl"
+    p.write_text('{"status":"INVALID"}\n')
+    old=p.read_bytes()
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==2
+    out=json.loads(capsys.readouterr().out)
+    assert out["status"]=="WAIT_SOURCE_PROVENANCE"
+    assert p.read_bytes()==old
+
+
+def test_io_failure_rolls_back_without_forged_provenance(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    real_open=os.open
+    def fail_ledger_write(path,flags,*a,**kw):
+        if str(path).endswith("stage_provenance_receipts.jsonl") and flags & os.O_WRONLY:
+            raise OSError("INJECTED_DISK_WRITE_FAILURE")
+        return real_open(path,flags,*a,**kw)
+    monkeypatch.setattr(m.os,"open",fail_ledger_write)
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==2
+    assert not (args.state_root/"stage_provenance_receipts.jsonl").exists()
+
+
+def test_no_owner_context_snapshots_means_no_stage_file(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    ctx=args.state_root.parent/"spot_v4_unified_market_context_v1"/"latest.json"
+    ctx.unlink()
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    assert not (args.state_root/"stage_provenance_receipts.jsonl").exists()
+
+
+def test_source_only_hook_does_not_gate_canonical_ready():
+    text=(ROOT/"scripts/spot_v4_strategy_matrix_shadow_v1.py").read_text()
+    hook=text.index("stage_receipt_sidecar = _run_unified_opportunity_stage_receipt_sidecar(")
+    ready=text.index("entry_policy_sidecar = _run_final_entry_policy_sidecar(",hook)
+    assert hook<ready
+    assert "upstream_status=str(generation_sidecar.get" in text[hook:ready]
+    assert "upstream_status=str(stage_receipt_sidecar.get" not in text[hook:ready]
+
+def test_symlink_lock_fail_closed_without_touching_target(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    untouched=tmp_path/"unrelated.txt"
+    untouched.write_text("SENTINEL_DO_NOT_TOUCH")
+    lock=args.state_root/".stage_provenance.lock"
+    lock.symlink_to(untouched)
+    assert m._record_stage_receipts(
+        args,_test_evaluated_at=NOW+timedelta(seconds=10)
+    )==2
+    assert untouched.read_text()=="SENTINEL_DO_NOT_TOUCH"
+    assert not (args.state_root/"stage_provenance_receipts.jsonl").exists()
+
+
+def test_symlink_state_owner_root_fail_closed(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    real=args.state_root
+    alternate=tmp_path/"owned_real"
+    real.rename(alternate)
+    real.symlink_to(alternate,target_is_directory=True)
+    assert m._record_stage_receipts(
+        args,_test_evaluated_at=NOW+timedelta(seconds=10)
+    )==2
+    assert not (alternate/"stage_provenance_receipts.jsonl").exists()
