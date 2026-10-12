@@ -128,7 +128,8 @@ class StageTests(unittest.TestCase):
         self.assertNotIn("BOT_TOKEN",body)
         self.assertNotIn("telegram.sendMessage",body)
         self.assertNotIn("activation.json",body)
-        self.assertIn("candidate_help(FINAL)",body)\n        self.assertIn("pinned_fresh_rotation_fix_sha256_mismatch",body)
+        self.assertIn("candidate_help(FINAL)",body)
+        self.assertIn("pinned_fresh_rotation_fix_sha256_mismatch",body)
         self.assertIn("shutil.rmtree(FINAL)",body)
 
     def test_preflight_refuses_existing_cutover_or_target(self):
