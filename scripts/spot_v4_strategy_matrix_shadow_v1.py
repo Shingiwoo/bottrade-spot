@@ -1547,6 +1547,7 @@ def main() -> int:
     macro_root = args.macro_root or research / "spot_v4_macro_context_v1"
     output_root = args.output_root or research / "spot_v4_strategy_matrix_shadow_v1"
     macro_automation_sidecar = _run_macro_automation_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "MACRO_AUTOMATION_SIDECAR", macro_automation_sidecar)
     print("MACRO_AUTOMATION_SIDECAR=" + json.dumps(macro_automation_sidecar, ensure_ascii=False, sort_keys=True))
     summary = run(early_root=early_root, macro_root=macro_root, output_root=output_root, active_max_age_min=args.active_max_age_min)
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
@@ -1590,6 +1591,7 @@ def main() -> int:
         args.app_root,
         upstream_status=str(market_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "UNIFIED_INVALIDATION_SIDECAR", invalidation_sidecar)
     print("UNIFIED_INVALIDATION_SIDECAR=" + json.dumps(invalidation_sidecar, ensure_ascii=False, sort_keys=True))
     generation_sidecar = _run_unified_generation_requalification_sidecar(
         args.app_root,
@@ -1601,11 +1603,13 @@ def main() -> int:
         args.app_root,
         upstream_status=str(generation_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "FINAL_ENTRY_POLICY_SIDECAR", entry_policy_sidecar)
     print("FINAL_ENTRY_POLICY_SIDECAR=" + json.dumps(entry_policy_sidecar, ensure_ascii=False, sort_keys=True))
     qualification_evidence_sidecar = _run_final_qualification_evidence_sidecar(
         args.app_root,
         upstream_status=str(entry_policy_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "FINAL_QUALIFICATION_EVIDENCE_SIDECAR", qualification_evidence_sidecar)
     print("FINAL_QUALIFICATION_EVIDENCE_SIDECAR=" + json.dumps(qualification_evidence_sidecar, ensure_ascii=False, sort_keys=True))
     qualification_sidecar = _run_final_qualification_sidecar(
         args.app_root,
@@ -1617,16 +1621,19 @@ def main() -> int:
         args.app_root,
         upstream_status=str(qualification_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "LANE_PARENT_THESIS_LIFECYCLE_SIDECAR", parent_thesis_sidecar)
     print("LANE_PARENT_THESIS_LIFECYCLE_SIDECAR=" + json.dumps(parent_thesis_sidecar, ensure_ascii=False, sort_keys=True))
     lane_entry_timing_sidecar = _run_lane_entry_timing_sidecar(
         args.app_root,
         upstream_status=str(parent_thesis_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "LANE_ENTRY_TIMING_SIDECAR", lane_entry_timing_sidecar)
     print("LANE_ENTRY_TIMING_SIDECAR=" + json.dumps(lane_entry_timing_sidecar, ensure_ascii=False, sort_keys=True))
     lane_regime_room_sidecar = _run_lane_regime_remaining_move_sidecar(
         args.app_root,
         upstream_status=str(lane_entry_timing_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "LANE_REGIME_REMAINING_MOVE_SIDECAR", lane_regime_room_sidecar)
     print("LANE_REGIME_REMAINING_MOVE_SIDECAR=" + json.dumps(lane_regime_room_sidecar, ensure_ascii=False, sort_keys=True))
     target_exit_sidecar = _run_final_target_exit_plan_sidecar(
         args.app_root,
@@ -1635,12 +1642,14 @@ def main() -> int:
         # so FAST remains an explicit dependency bypass.
         upstream_status=str(qualification_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "FINAL_TARGET_EXIT_PLAN_SIDECAR", target_exit_sidecar)
     print("FINAL_TARGET_EXIT_PLAN_SIDECAR=" + json.dumps(target_exit_sidecar, ensure_ascii=False, sort_keys=True))
     lane_native_target_exit_sidecar = _run_lane_native_target_exit_sidecar(
         args.app_root,
         s7_status=str(lane_regime_room_sidecar.get("status") or ""),
         phase7_status=str(target_exit_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "LANE_NATIVE_TARGET_EXIT_SIDECAR", lane_native_target_exit_sidecar)
     print("LANE_NATIVE_TARGET_EXIT_SIDECAR=" + json.dumps(lane_native_target_exit_sidecar, ensure_ascii=False, sort_keys=True))
     canonical_plan_sidecar = _run_canonical_bs_plan_ready_sidecar(
         args.app_root,
@@ -1655,40 +1664,50 @@ def main() -> int:
         args.app_root,
         upstream_status=str(canonical_plan_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "BLOCKER_TAXONOMY_RESEARCH_SIDECAR", blocker_taxonomy_sidecar)
     print("BLOCKER_TAXONOMY_RESEARCH_SIDECAR=" + json.dumps(blocker_taxonomy_sidecar, ensure_ascii=False, sort_keys=True))
     research_continuation_sidecar = _run_research_continuation_sidecar(
         args.app_root,
         upstream_status=str(blocker_taxonomy_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "RESEARCH_CONTINUATION_LANE_SIDECAR", research_continuation_sidecar)
     print("RESEARCH_CONTINUATION_LANE_SIDECAR=" + json.dumps(research_continuation_sidecar, ensure_ascii=False, sort_keys=True))
     research_conversion_evidence_sidecar = _run_research_conversion_evidence_sidecar(
         args.app_root,
         upstream_status=str(research_continuation_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "RESEARCH_CONVERSION_EVIDENCE_SIDECAR", research_conversion_evidence_sidecar)
     print("RESEARCH_CONVERSION_EVIDENCE_SIDECAR=" + json.dumps(research_conversion_evidence_sidecar, ensure_ascii=False, sort_keys=True))
 
     market_pressure_sidecar = _run_market_pressure_resilience_evidence_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "MARKET_PRESSURE_RESILIENCE_EVIDENCE_SIDECAR", market_pressure_sidecar)
     print("MARKET_PRESSURE_RESILIENCE_EVIDENCE_SIDECAR=" + json.dumps(market_pressure_sidecar, ensure_ascii=False, sort_keys=True))
 
     market_mover_forward_sidecar = _run_market_mover_forward_evidence_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "MARKET_MOVER_FORWARD_EVIDENCE_SIDECAR", market_mover_forward_sidecar)
     print("MARKET_MOVER_FORWARD_EVIDENCE_SIDECAR=" + json.dumps(market_mover_forward_sidecar, ensure_ascii=False, sort_keys=True))
 
     attention_sonar_sidecar = _run_unified_attention_sonar_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "UNIFIED_ATTENTION_SONAR_SIDECAR", attention_sonar_sidecar)
     print("UNIFIED_ATTENTION_SONAR_SIDECAR=" + json.dumps(attention_sonar_sidecar, ensure_ascii=False, sort_keys=True))
 
     external_intelligence_sidecar = _run_external_intelligence_shadow_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "EXTERNAL_INTELLIGENCE_SHADOW_SIDECAR", external_intelligence_sidecar)
     print("EXTERNAL_INTELLIGENCE_SHADOW_SIDECAR=" + json.dumps(external_intelligence_sidecar, ensure_ascii=False, sort_keys=True))
 
     threshold_shadow_sidecar = _run_sonar_threshold_shadow_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "SONAR_THRESHOLD_SHADOW_SIDECAR", threshold_shadow_sidecar)
     print("SONAR_THRESHOLD_SHADOW_SIDECAR=" + json.dumps(threshold_shadow_sidecar, ensure_ascii=False, sort_keys=True))
 
     strategy_forward_validation_sidecar = _run_strategy_forward_validation_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "STRATEGY_FORWARD_VALIDATION_SIDECAR", strategy_forward_validation_sidecar)
     print("STRATEGY_FORWARD_VALIDATION_SIDECAR=" + json.dumps(strategy_forward_validation_sidecar, ensure_ascii=False, sort_keys=True))
 
     p4_fast_pullback_holdout_sidecar = _run_p4_fast_pullback_holdout_sidecar(
         args.app_root,
         upstream_status=str(strategy_forward_validation_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "P4_FAST_PULLBACK_HOLDOUT_SIDECAR", p4_fast_pullback_holdout_sidecar)
     print("P4_FAST_PULLBACK_HOLDOUT_SIDECAR=" + json.dumps(p4_fast_pullback_holdout_sidecar, ensure_ascii=False, sort_keys=True))
     return 0
 
