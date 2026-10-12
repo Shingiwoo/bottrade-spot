@@ -139,3 +139,23 @@ chmod 0644 "$OUT"
 Result acceptance gate: read the output file directly via first-class SentinelX `sentinel_read`; confirm `result=PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT`, source exact `b8fc...`, unchanged unit pointers and timer states. A PASS from inert staging is **NOT a natural BS run PASS, not an authorization to deploy, not canonical READY, and not permission to activate PAPER**.
 
 **Incomplete beyond this handoff:** the newly merged candidate has not yet been staged on VPS root or naturally exercised; previous 405s operator must never be reused. An entirely separate reviewed root one-shot operator with aligned per-stage/cgroup budgets and exact b8fc release identity remains necessary before full BS-only acceptance; ensure no stale unit drop-ins or PAPER guard. Do not merge old draft L3/L4 PR #1153 as part of this staging helper.
+
+## 2026-10-12 13:43 UTC — root inert staging completed and independently verified
+
+**Supersedes the previous "not yet staged" handoff only; the natural BS acceptance HOLD remains.** The root operator invoked SHA-pinned inert staging. Primary receipt was independently accessed via first-class SentinelX `sentinel_read` at:
+`/mnt/spot/ext/tmp/s8-diagnostics/S8_B8FC_RELEASE_STAGE_20261012.json`
+- Receipt SHA256 observed on VPS: `bfadf3c963107e35d85a5fc11265ec05457e6baf1a5d88877b6c82e80bd6e0c3`
+- Receipt `result=PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT`
+- `source_git_sha=b8fc2822af38b33f40371e8abec94a9f42729706`
+- `source_blob_parity=2860`, `candidate_source_changed_exact_allowlist=true`, `s8_native_process_group_timeout_integrated=true`
+- `relocated_python_import_smoke=PASS_BS_PAPER_HELP_ONLY`, `prior_release_unchanged=true`, `client_git_blob_pin_unchanged=true`
+- `candidate_started=false`, `candidate_units_changed=false`, `telegram_sent=false`, `paper_cutover=false`, `be_live_change=false`.
+
+Independent nonroot SentinelX read-only physical verification at **2026-10-12T13:43:24Z** confirms `/opt/bottrade-spot/releases/b8fc2822af38b33f40371e8abec94a9f42729706/{app,venv}` exists root:root 0755, `venv/bin/python` root:root 0755, and the three relevant candidate source Python files are root:root 0644:
+`scripts/spot_v4_bs_pure_discovery_refresh_v1.py`,
+`scripts/spot_v4_s8_native_subprocess_v1.py`,
+`scripts/spot_v4_strategy_matrix_shadow_v1.py`.
+
+All five S8 candidate units remain **inactive/disabled** and pointed to prior immutable releases (BS `1dfe2c31...`, broker `3b433d67...`, PAPER `51f13dc2...`); all 3 legacy timers are **active/enabled**. Both temporary 80f BS/broker pointer drop-ins are absent, root PAPER approval guard absent.
+
+**Gate update**: `S8_IMMUTABLE_STAGE=PASS`. **Still** `S8_NEW_NATURAL_BS_CYCLE=NOT_RUN`, `S8_PURE_FRESH_DOWNSTREAM=UNVERIFIED`, `CANONICAL_READY=UNVERIFIED`, `PAPER_CUTOVER=NO`. Do **not** rerun the old 405-second operator, assume 450/540s budgets prove whole-cycle sufficiency, or enable candidate units automatically. Next deliverable is a **new separately reviewed b8fc exact-SHA BS-only operator with bounded overall wall time, per-stage receipts, robust scoped rollback**. Its source-only tests must pass before a separate root invocation, and its cycle evidence should be stored in SentinelX-readable root report path, not pasted as long terminal logs.
