@@ -863,3 +863,38 @@ ROLLBACK=ROOT_CRON_CHECKPOINT_PASS_AND_STATE_BACKUP_RESTORE_PRIOR_PASS
 STAGE_CARRYOVER_AUTHORIZED=FALSE
 LIVE_ORDER_SENT=FALSE
 NEXT_ACTION=OWNER_APPROVED_ACTUAL_SCHEDULER_DISPOSITION_NOT_ANOTHER_SCANNER
+
+
+## 2026-10-12 WIB — L3 R2 cutover authorization: frozen legacy Signal Dev ledger -> clean PAPER cohort, operator-root transaction PENDING
+
+**User authorization:** Complete BOTTRADE-SPOT L3 controlled PAPER cutover using `FROZEN LEGACY LEDGER → NEW PAPER COHORT`; do not rerun P0.12C root-cron attribution; no LIVE, Futures, credentials, unrelated services, or historical deletion. A new *operator-only one-shot deploy/rollback utility* was added under the existing scripts/ops ownership, NOT a new strategy, validator, scheduler, or research/staging component.
+
+**Release input and direct runtime preflight:** active `spot_v4_signal_dev_paper_v1/latest_summary.json` and `latest_status.json` show active signals 0, PAPER positions 0, terminal signals 703 / total 703; existing 703 canonical public-ID assignments map one-to-one onto 703 dedup message keys, with next public-id sequence >=900000823. No values of token/credentials/routes or message IDs were displayed. Three existing Spot timers active; unrelated cron jobs were **not** enumerated or paused.
+
+Latest canonical main `3dd52b9e0382d961de3f3656b70d3f07e8758b7d` (S8 candidate-only Telegram UDS client and broker source, default opt-out) merged into the same PR #1131 L3 integration branch, resolving the single CHANGELOG conflict additively. New main's Signal Dev broker remains default inactive; **no broker service will be installed** or token accessed as part of this L3-only source deployment. Seven existing L3 files are byte-pinned by exact SHA256 and checked against live legacy hashes at cutover; no wholesale source tar overwrite.
+
+**One root operator transaction only:** `scripts/ops/spot_v4_chatc_l3_frozen_ledger_paper_cutover_v1.py`, source SHA256 `706a0fa0bbeef4245a607247bf113c60cfa3cb06aab1c54b53f71faa916d44b1`. The operator command verifies exact branch Git commit, SHA256 source bytes and a root-owned 0600 installed script BEFORE root execution; local nonroot invocation fails closed (`ROOT_REQUIRED`). The root procedure:
+
+1. Check exact commit and **seven static source hash pairs**, zero positions/zero active signal, 703 terminal and exact 703 Telegram message/public-ID keyset parity; abort on changed baseline.
+2. Copy all seven legacy executable files to root-private rollback vault with byte hashes. Arm one *transient independent 16-minute systemd rollback timer* BEFORE mutation; no persistent schedule.
+3. Stop only three existing Spot timer triggers, naturally drain the related two active root oneshots without killing them; no root crontab edits, Futures/Web/A2 stops or secret inspection.
+4. Atomically rename complete legacy Signal Dev ledger to a protected frozen directory inside existing research tree (history retained, no deletion), recreate its canonical path as empty PAPER cohort, and carry forward only original Telegram messages/dedup, public ID mapping/next sequence and explicit route bytes. This is **NOT** a historical-stage promotion.
+5. Install exactly seven pinned current L3 source files into the already-active Spot code tree using atomic per-file replacement while writers are drained; compare SHA256 byte parity.
+6. Run exactly one original Unified BS oneshot cycle, then an initial Signal Dev `--activate-only --telegram-mode disabled` baseline PAPER cycle. Require exit/health success, `ACTIVATED_BASELINE_ONLY`, zero active signals, unchanged 703 Telegram IDs/dedup keys. No simulated READY, no order, no Telegram send in acceptance cycle.
+7. Restore three Spot timers, disarm transient failsafe after success. On any pre-activation failure: rollback exact seven source backups and original ledger path, preserve failed new cohort in root-private quarantine, then restore timer state. **If the new cohort generated active PAPER or Telegram side effects, rollback is blocked rather than silently rewinding public IDs.** Stop instead with concrete blocker.
+
+Root execution must finish within its bounded time budget; no background assistant claim. The trusted Git SHA must be the PR #1131 exact commit produced by this documentation change, and the operator is to run ONE pinned installation/execution command; no root rights via SentinelX. **DO NOT mark DEPLOYED until root output confirms cycle, hashes, dedup and restored timers.**
+
+**VPS QA:** 22 selected existing file groups, **485 passed / 3 warnings / 6 subtests**, covering 14 SMC pattern detectors, eight-stage L3, S7 replay, Native HTF, Stage receipt, and merged Telegram UDS source. Initial test run showed two AF_UNIX socket-path-length failures due long pytest temp path; both passed when same tests used short `--basetemp=/tmp/cs8f`; final complete run 485/485 PASS on merged code. This is targeted QA, not the entire repo suite.
+
+CUTOVER_MODEL=FROZEN_LEGACY_703_TERMINAL_TO_NEW_PAPER_COHORT
+OPERATOR_ROOT_TRANSACTION=PREPARED_NOT_EXECUTED
+DEPLOYED=NO_OPERATOR_ROOT_OUTPUT
+PAPER_CYCLE=NOT_YET_RUN
+LEGACY_HISTORY=RETAIN_AS_WHOLE_DIRECTORY_RENAME_ON_SUCCESS
+PUBLIC_ID_DEDUP_BEFORE=703_OF_703_EXACT_MATCH
+TARGETED_TEST=485_PASS
+LIVE_ORDER=BLOCKED
+FUTURES=UNTOUCHED
+ROOT_CRON=UNTOUCHED
+ROLLBACK=EXACT_7_MODULE_SOURCE_BACKUPS_PLUS_FROZEN_LEGACY_RESTORE_WITH_16_MIN_FAILSAFE
