@@ -67,3 +67,17 @@ printf "%s  %s\n" "$H" "$P" | sha256sum -c -
 Output path is exactly `/mnt/spot/ext/tmp/s8-diagnostics/s8-80f-timeout-20261012/summary.json`. The root script prints only the report path, timeout alignment and number of exact transient stage receipts, not a long root log. The saved JSON is accessible to the already-connected SentinelX UID994; future follow-up inspections can read this path directly without user log copy. Existing operator cannot overwrite an already-used run-id (one-shot immutable evidence).
 
 Important: this is **evidence extraction only**. It does not rerun BS, change unit pointers or enable PAPER. A report with zero exact transient sidecars remains `S8_NATURAL_UNVERIFIED_WITHOUT_EXACT_UNIT_STAGE_RECEIPTS`; do not upgrade legacy PASS to S8 PASS.
+
+## Verified end-to-end SentinelX read and accessible short-path copy (2026-10-12)
+
+A previous attempt to read this report with `sentinel_script_run` was blocked by a platform security gate; it was **incorrect** to conclude that the existing path was inaccessible. The correct method is the first-class **`sentinel_read`** action, which succeeded against `/mnt/spot/ext/tmp/s8-diagnostics/s8-80f-timeout-20261012/summary.json` (9,618 bytes, 294 lines, not truncated). This is the supported approach for all future short reports. **No further root shell or user log copying is required merely to read them.**
+
+At the user's request a byte-for-byte duplicate was successfully created using `sentinel_copy` at the shorter, already writable/readable location:
+
+`/mnt/spot/ext/tmp/S8_BS_80F_TIMEOUT_20261012.summary.json`
+
+The source and copied files were both read independently through `sentinel_read` and returned **identical content** (9,618 bytes each). The audit original remains retained; source was not removed. An initial attempt to copy into `/mnt/spot/ext/ops/terminal` was denied by underlying OS write permissions, so **no chmod/chown or access-policy bypass** was attempted. Do not promise that arbitrary folder paths are readable simply because the Unix user can traverse them: verify directly with first-class read.
+
+The validated diagnostic content attributes the first cycle stop to outer `systemd-run --wait` 405s boundary: transient **405.063s**, broker **408.047s**, matching the configured wait within 2 seconds. Exact transient stage receipts **0/6**, no natural Pure/Fresh/READY claim. State metadata contains **42 examined files**, **34 files modified in the UTC window**. The native scanner wrote `discovery/run_20261012T104339Z` records through **10:49:09 UTC**, but there are no exact-unit PASS stage receipts before the **10:50:20 UTC** stop. Data produced during Discovery is not automatically a canonical READY or a full BS cycle PASS. All five S8 units remained inactive/disabled, 3/3 legacy timers active/enabled, both scoped unit pointer overrides absent, PAPER cutover guard absent, and no raw journal or secrets were exported.
+
+**Operational guidance:** read the short-path JSON directly with SentinelX `sentinel_read`; do not run any shell script to read it. The one-shot BS operator is **not authorized to rerun** merely because this report was obtained. If any future report requires long log extraction, produce a bounded, redacted root-authorized receipt then read it with the same first-class action rather than printing/copying a long log into chat.
