@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import importlib.util
+import os
+import socket
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -106,7 +108,7 @@ class IsolationUnitTests(unittest.TestCase):
             calls.append(parts)
             return SimpleNamespace(
                 returncode=0,
-                stdout='{"direct_inet_blocked": true, "public_broker_kline_ok": true}',
+                stdout='S8_PROBE_RESULT={"direct_inet_blocked": true, "public_broker_kline_ok": true, "failure_kind": "NONE", "failure_errno": 0}',
             )
         with patch.object(m, "run", side_effect=fake_run):
             result = m.smoke("bs", 4101, 4103)
@@ -119,6 +121,63 @@ class IsolationUnitTests(unittest.TestCase):
         self.assertNotIn("'/api/v3/ping'", probe)
         self.assertIn("--property=PrivateNetwork=yes", calls[0])
         self.assertIn("--property=RestrictAddressFamilies=AF_UNIX", calls[0])
+
+
+    def test_market_socket_requires_explicit_startup_readiness(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            (base / "bs").mkdir(mode=0o710)
+            (base / "bs").chmod(0o710)
+            with patch.object(m, "PUBLIC_BASE", str(base)), \
+                 patch.object(m, "run", return_value=SimpleNamespace(stdout="active\n")), \
+                 patch.object(m.time, "sleep"):
+                with self.assertRaisesRegex(RuntimeError, "broker_socket_not_ready_bs"):
+                    m.wait_market_socket("bs", os.geteuid(), attempts=2)
+
+    def test_market_socket_owner_dac_and_socket_type(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            parent=base/"bs"
+            parent.mkdir(mode=0o710)
+            parent.chmod(0o710)
+            path=parent/"market.sock"
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
+                srv.bind(str(path))
+                path.chmod(0o660)
+                with patch.object(m, "PUBLIC_BASE", str(base)), \
+                     patch.object(m.grp, "getgrnam", return_value=SimpleNamespace(gr_gid=os.getegid())), \
+                     patch.object(m, "run", return_value=SimpleNamespace(stdout="active\n")):
+                    m.wait_market_socket("bs", os.geteuid(), attempts=1)
+                    path.chmod(0o666)
+                    with self.assertRaisesRegex(RuntimeError, "broker_socket_dac_mismatch_bs"):
+                        m.wait_market_socket("bs", os.geteuid(), attempts=1)
+
+    def test_smoke_client_error_is_classified_no_exception_text(self):
+        raw = ('S8_PROBE_RESULT={"direct_inet_blocked": true,'
+               '"public_broker_kline_ok": false,'
+               '"failure_kind": "MarketOnlyRejected", "failure_errno": 0}')
+        with patch.object(m, "run", return_value=SimpleNamespace(
+            stdout=raw,stderr="SECRET_DO_NOT_LOG",returncode=7)):
+            with self.assertRaisesRegex(
+                RuntimeError, "sandbox_smoke_bs_UDS_OR_MARKET_MARKETONLYREJECTED"
+            ) as err:
+                m.smoke("bs",4101,4103)
+        self.assertNotIn("SECRET", str(err.exception))
+
+    def test_smoke_no_probe_frame_classified(self):
+        with patch.object(m, "run", return_value=SimpleNamespace(
+            stdout="", stderr="Failed to connect to bus", returncode=1)):
+            with self.assertRaisesRegex(RuntimeError, "sandbox_smoke_paper_SYSTEMD_BUS"):
+                m.smoke("paper", 4102, 4103)
+
+    def test_smoke_open_inet_not_misreported_as_safe(self):
+        raw = ('S8_PROBE_RESULT={"direct_inet_blocked": false,'
+               '"public_broker_kline_ok": false,'
+               '"failure_kind": "NONE", "failure_errno": 0}')
+        with patch.object(m, "run", return_value=SimpleNamespace(
+            stdout=raw, stderr="", returncode=7)):
+            with self.assertRaisesRegex(RuntimeError, "sandbox_smoke_bs_DIRECT_INET_NOT_BLOCKED"):
+                m.smoke("bs", 4101, 4103)
 
     def test_failed_systemd_verify_rolls_back_new_units(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -155,10 +214,12 @@ class IsolationUnitTests(unittest.TestCase):
                  patch.object(m, "identities", return_value=UIDS), \
                  patch.object(m, "UNIT_DIR", Path(tmp)), \
                  patch.object(m, "smoke", return_value={"public_broker_kline_ok":True}) as smoke, \
+                 patch.object(m, "wait_market_socket") as readiness, \
                  patch.object(m, "run", side_effect=fake_run):
                 value = m.provision()
             self.assertFalse(value["s8_paper_cutover"])
             self.assertEqual(smoke.call_count, 2)
+            self.assertEqual(readiness.call_count, 2)
             start = [x[2] for x in calls if x[:2] == ("systemctl", "start")]
             stop = [x[2] for x in calls if x[:2] == ("systemctl", "stop")]
             self.assertEqual(start, ["spot-s8-public-market-bs.service",

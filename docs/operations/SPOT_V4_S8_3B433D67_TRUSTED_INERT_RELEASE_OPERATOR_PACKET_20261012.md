@@ -110,3 +110,39 @@ S8_RUNTIME_PARITY=NOT_YET_ATTESTED
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+## 2026-10-12 — second real root smoke blocked: explicit bounded Unix readiness and failure classification
+
+A second SHA-pinned root operator run of earlier corrected runner (Git `874d0f812abaa76700ad6baa572317522b15b30e`) still returned:
+
+```text
+RESULT=BLOCKED_os_or_market_broker_smoke_not_pass
+S8_OS_PROVISION_EXIT=4
+LEGACY_TIMERS=3_OF_3_ACTIVE
+CANDIDATE_UNITS=5_OF_5_ABSENT_POST_ROLLBACK
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
+
+An operator's later bounded `journalctl` category-only diagnostic returned `JOURNAL_READ_EXIT=0`, `DIAGNOSTIC_COUNT=0`, so it cannot establish whether broker socket DAC, market client, Python process, AF_UNIX, or `systemd-run` caused the failure. Do not infer that the broker operated successfully or that kernel isolation failed merely from empty journals.
+
+**Actual, directly visible source defect:** the provisioning transaction uses `Type=simple` brokers, and `systemctl start` is not a readiness acknowledgment for the broker's bound Unix socket. The previous implementation immediately ran each transient smoke without any socket existence/owner/group/mode check. That is a startup readiness race, but it is **not proven to be the sole reason for the two operator failures**.
+
+This scoped repair does not change any existing broker, immutable release, S8 strategy, Telegram message, BE/LIVE order, unit privilege/network policy, or production scheduler. In the **same existing provisioning source**:
+
+1. On each `systemctl start` for the existing public-market broker service, bound the wait to 60 attempts with 0.2 seconds between absent sockets. Assert broker service still active, `/run/bottrade-spot-public-market/{bs,paper}/market.sock` is a real socket, runtime parent owner matches exact nonroot `spotv4market` UID, private peer GID matches broker's configured `spotv4bs` or `spotv4paper` group, parent mode exactly 0710 and socket 0660. If not, **fail closed** and roll back only candidate units; never relax DAC.
+2. A transient BS/PAPER probe emits only a synthetic self-owned JSON verdict `S8_PROBE_RESULT`: direct AF_INET blocked, allowed 1m BTCUSDT kline shape, and a bounded exception class/errno if negative. It never includes HTTP response bodies, market prices, process environment, protected state, Telegram payload or other secrets. The operator summary categorizes malformed/no-frame, missing systemd bus, AF_INET unexpectedly permitted, and refused Unix/market request rather than emitting generic `BLOCKED_os_or_market_broker_smoke_not_pass`.
+3. The public request remains exactly `GET /api/v3/klines` on the existing market-only broker's fixed public Binance origin with `BTCUSDT,1m,limit=1`. No `/api/v3/ping` allowlist addition and no Binance order or Telegram production send.
+4. Root transaction remains **inert only**. Installs 5 disabled candidate service templates and starts only public-data broker instances during probe; always stops those instances. Legacy Unified BS/PAPER/storage timers, 703 frozen legacy history, Telegram dedup/public IDs, Chat C L3 SHA `8ad82e9c` and rollback state remain untouched.
+
+**QA after this correction:** 16/16 dedicated tests PASS: original source/privilege/rollback/allowlisted market cases plus forced socket-not-ready, wrong socket DAC, positive bound socket, malformed/missing transient frame, direct INET inadvertently open, sanitized denied broker response. Systemd five rendered units' text is unchanged. This is still **synthetic offline QA**; real socket/AF_INET/GET acceptance requires true root operator execution.
+
+**Single next operation:** download **new exact merged SHA source from Git**, verify SHA256 before and after copying to root-private `/root/.spot-s8-os-isolation/provision.py` and invoke `--provision` once. Do not reuse old runner, rerun G1/G2, or repeat 465 S7 tests/backup P0.12B. If fail, report exact new `BLOCKED_broker_socket_...` or `BLOCKED_sandbox_smoke_...` classification; do not inspect credentials or arbitrarily restart active legacy services.
+
+```text
+S8_OS_ISOLATION=NOT_YET_ROOT_PASS
+S8_RUNTIME_PARITY=NOT_YET_ACTIVE
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+NEXT=ONE_SHA_PINNED_INERT_ROOT_RETRY
+```

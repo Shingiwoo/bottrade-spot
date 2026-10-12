@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import grp
+import time
 import os
 from pathlib import Path
 import pwd
@@ -200,18 +202,61 @@ def write_unit(path: Path, text: str) -> bool:
     return True
 
 
+def wait_market_socket(peer: str, broker_uid: int, *, attempts: int = 60) -> None:
+    """Wait for a real bound socket; Type=simple start alone is NOT readiness."""
+    if peer not in ("bs", "paper") or broker_uid <= 0:
+        raise RuntimeError("broker_readiness_invalid_peer")
+    parent = Path(PUBLIC_BASE) / peer
+    socket_path = parent / "market.sock"
+    expected_gid = grp.getgrnam("spotv4" + peer).gr_gid
+    for _ in range(attempts):
+        alive = run("systemctl", "is-active",
+                    f"spot-s8-public-market-{peer}.service", check=False)
+        if alive.stdout.strip() != "active":
+            raise RuntimeError("broker_unit_not_active_" + peer)
+        try:
+            pm = parent.lstat()
+            sm = socket_path.lstat()
+        except FileNotFoundError:
+            time.sleep(0.2)
+            continue
+        if (not stat.S_ISDIR(pm.st_mode) or pm.st_uid != broker_uid or
+                pm.st_gid != expected_gid or
+                stat.S_IMODE(pm.st_mode) != 0o710 or
+                not stat.S_ISSOCK(sm.st_mode) or sm.st_uid != broker_uid or
+                sm.st_gid != expected_gid or
+                stat.S_IMODE(sm.st_mode) != 0o660):
+            raise RuntimeError("broker_socket_dac_mismatch_" + peer)
+        return
+    raise RuntimeError("broker_socket_not_ready_" + peer)
+
+
 def smoke(peer: str, uid: int, market_uid: int) -> dict:
-    # A real systemd sandboxed transient process. Never accesses a trading account.
+    """Probe a real systemd sandbox, returning only bounded non-secret verdicts."""
     script = (
-        "import os,socket,json;"
-        "blocked=False;"
-        "\ntry: socket.socket(socket.AF_INET,socket.SOCK_STREAM)"
-        "\nexcept (OSError,PermissionError): blocked=True"
-        "\nfrom screener_v33.spot_v4.s8_public_market_uds_client_v1 import get_public_market_json;"
-        "\ndata=get_public_market_json('/api/v3/klines',{'symbol':'BTCUSDT','interval':'1m','limit':1});"
-        "\nvalid=isinstance(data,list) and len(data)==1 and isinstance(data[0],list) and len(data[0])>=6;"
-        "\nprint(json.dumps({'direct_inet_blocked':blocked,'public_broker_kline_ok':valid}));"
-        "\nassert blocked and valid"
+        "import json,socket\n"
+        "result={'direct_inet_blocked':False,'public_broker_kline_ok':False,"
+        "'failure_kind':'NONE','failure_errno':0}\n"
+        "try:\n socket.socket(socket.AF_INET,socket.SOCK_STREAM).close()\n"
+        "except OSError:\n result['direct_inet_blocked']=True\n"
+        "if result['direct_inet_blocked']:\n"
+        " try:\n"
+        "  from screener_v33.spot_v4.s8_public_market_uds_client_v1 import get_public_market_json\n"
+        "  data=get_public_market_json('/api/v3/klines',"
+        "{'symbol':'BTCUSDT','interval':'1m','limit':1})\n"
+        "  result['public_broker_kline_ok']=isinstance(data,list) and len(data)==1"
+        " and isinstance(data[0],list) and len(data[0])>=6\n"
+        " except Exception as exc:\n"
+        "  kind=type(exc).__name__\n"
+        "  result['failure_kind']=kind if kind in"
+        " ('MarketOnlyRejected','PermissionError','FileNotFoundError',"
+        "'ConnectionRefusedError','TimeoutError','ImportError',"
+        "'ModuleNotFoundError','OSError','ValueError') else 'OTHER'\n"
+        "  errno=getattr(exc,'errno',None)\n"
+        "  result['failure_errno']=errno if type(errno) is int and 0<=errno<256 else 0\n"
+        "print('S8_PROBE_RESULT='+json.dumps(result,sort_keys=True),flush=True)\n"
+        "if not(result['direct_inet_blocked'] and result['public_broker_kline_ok']):\n"
+        " raise SystemExit(7)\n"
     )
     argv = [
         "systemd-run", "--quiet", "--wait", "--collect", "--pipe",
@@ -232,9 +277,41 @@ def smoke(peer: str, uid: int, market_uid: int) -> dict:
         str(PY), "-c", script,
     ]
     p = run(*argv, timeout=60, check=False)
-    if p.returncode or not ("\"direct_inet_blocked\": true" in p.stdout and
-                            "\"public_broker_kline_ok\": true" in p.stdout):
-        raise RuntimeError("os_or_market_broker_smoke_not_pass:" + peer)
+    lines = [line.removeprefix("S8_PROBE_RESULT=") for line in p.stdout.splitlines()
+             if line.startswith("S8_PROBE_RESULT=")]
+    if len(lines) != 1:
+        # Do not expose stderr/tracebacks from a privileged child.
+        stderr = getattr(p, "stderr", "").lower()
+        if "failed to connect to bus" in stderr:
+            cause = "SYSTEMD_BUS"
+        elif "permission denied" in stderr or "access denied" in stderr:
+            cause = "SYSTEMD_PERMISSION"
+        elif "failed to" in stderr or "invalid" in stderr:
+            cause = "TRANSIENT_EXEC"
+        else:
+            cause = "NO_PROBE_FRAME"
+        raise RuntimeError("sandbox_smoke_" + peer + "_" + cause)
+    try:
+        result = json.loads(lines[0])
+    except ValueError:
+        raise RuntimeError("sandbox_smoke_" + peer + "_MALFORMED_FRAME") from None
+    if not isinstance(result, dict) or set(result) != {
+        "direct_inet_blocked", "public_broker_kline_ok", "failure_kind", "failure_errno",
+    }:
+        raise RuntimeError("sandbox_smoke_" + peer + "_BAD_FIELDS")
+    if (p.returncode or
+            result["direct_inet_blocked"] is not True or
+            result["public_broker_kline_ok"] is not True):
+        if result["direct_inet_blocked"] is not True:
+            cause = "DIRECT_INET_NOT_BLOCKED"
+        else:
+            kind = result["failure_kind"]
+            if kind not in ("MarketOnlyRejected", "PermissionError", "FileNotFoundError",
+                            "ConnectionRefusedError", "TimeoutError", "ImportError",
+                            "ModuleNotFoundError", "OSError", "ValueError", "NONE"):
+                kind = "OTHER"
+            cause = "UDS_OR_MARKET_" + kind.upper()
+        raise RuntimeError("sandbox_smoke_" + peer + "_" + cause)
     return {"peer": peer, "direct_inet_blocked": True, "public_broker_kline_ok": True}
 
 
@@ -265,6 +342,7 @@ def provision() -> dict:
             unit = f"spot-s8-public-market-{peer}.service"
             run("systemctl", "start", unit)
             started.append(unit)
+            wait_market_socket(peer, uids["spotv4market"])
         # Internet reachable by market-only broker; direct INET denied to both clients.
         observations = [smoke(p, uids["spotv4"+p], uids["spotv4market"])
                         for p in ("bs", "paper")]
