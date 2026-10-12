@@ -80,6 +80,7 @@ def test_scope_environment_contains_no_live_or_paper_activation():
 def test_six_exact_transient_receipts_fail_closed(monkeypatch, states, rc, expected):
     m = load()
     data = dict(zip(m.STAGE_NAMES, states))
+    data[m.TERMINAL_NAME] = "PASS"
     monkeypatch.setattr(m, "_one_stage_receipt",
                         lambda name, stamp: {"status": data[name]})
     record = m.stage_evidence(rc, datetime.now(timezone.utc))
@@ -87,6 +88,15 @@ def test_six_exact_transient_receipts_fail_closed(monkeypatch, states, rc, expec
     assert record["s8_ready_identity"] == "UNVERIFIED_NO_CUTOVER"
     assert len(record["stages"]) == 6
 
+
+
+def test_six_pass_cannot_replace_missing_end_of_cycle_receipt(monkeypatch):
+    m=load()
+    monkeypatch.setattr(m, "_one_stage_receipt", lambda name, start: {
+        "status": "MISSING" if name == m.TERMINAL_NAME else "PASS"})
+    record=m.stage_evidence(0, datetime.now(timezone.utc))
+    assert record["s8_bs_natural_cycle"] == "BLOCKED_TERMINAL_RECEIPT_MISSING_OR_UNTRUSTED"
+    assert record["terminal_reached"] is False
 
 def test_wrong_or_stale_release_receipts_rejected(tmp_path, monkeypatch):
     m = load()
