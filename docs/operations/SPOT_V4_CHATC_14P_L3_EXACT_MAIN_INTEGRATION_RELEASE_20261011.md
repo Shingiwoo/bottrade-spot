@@ -651,3 +651,53 @@ CONTROLLED_PAPER_DEPLOYMENT=NONE
 S8_CUTOVER_AUTHORIZED=FALSE
 STAGE_CARRYOVER_AUTHORIZED=FALSE
 LIVE_ORDER_SENT=FALSE
+
+
+## 2026-10-12 WIB — REAL ROOT OPERATOR CHECKPOINT receipt, transaction PASS, S8 NO-GO
+
+The operator completed the **SHA-pinned root-only recovery prerequisite** described in the preceding section. Operator-provided output is a sanitized JSON receipt, not a disclosed root crontab or root-private file. The live checkpoint tool/source and root-owned installed copy all passed `sha256sum -c`.
+
+**Actual operator receipt fields (not a simulation):**
+
+| Field | Value |
+|---|---|
+| `model` | `S8_P012C_SCOPED_MAINTENANCE_ROOT_CHECKPOINT_V1` |
+| `status` | `ROLLBACK_PREPARED_ONLY__S8_NO_GO` |
+| `backup_file_basename` | `root-crontab-before-20261011T235922Z-231ffa020e.bin` |
+| `backup_sha256` | `bcfd5c0cd8a93416a27a9b456fa6699ca88d02eb4aa9c27603760efe7d08c63d` |
+| `backup_root_private` / `backup_file_mode` | true / `0600` |
+| `backup_byte_parity` | true |
+| `root_user_jobs` | 10 |
+| `original_spot_timers_active` | 3 |
+| `systemd_run_present` | true |
+| `affected_job_indices_authenticated` | false |
+| `quiescence_proven` | false |
+| `auto_resume_armed` | false |
+| `root_crontab_changed` / `scheduler_disabled` | false / false |
+| `trading_mutation` / `live_order_sent` | false / false |
+| `s8_cutover_authorized` / `stage_carryover_authorized` | false / false |
+
+The root-private snapshot has the exact byte digest above, under `/root/.spot-s8-p012c-scoped-maintenance/` and **is not a snapshot of the 18 Spot state roots**. It is distinct from the P0.12B 2,755-file recovery evidence and does NOT independently complete dedup/PAPER-ledger continuity. The operator's verification asserts backup parity at the time of the invocation; it does not guarantee the crontab remains unchanged later. Do **not** overwrite the current crontab blindly from this backup on later rollback; compare-and-swap / original-SHA-bound rollback is required.
+
+**Maintenance result:** scoped *recovery preparation* is done, but scoped *isolation* has NOT been performed. The required targeted-writer identities remain unauthenticated, the 22 root-script references remain unverified at the original executable path and legacy archives are mixed-owner. No further lexical / historical fingerprint scanner attempts shall be used as a cutover authority. The actual normal business scheduling for both Spot and other projects must continue unchanged. No unsafe root crontab suppression, root-user entire cron stop, blanket service pause, deployment, source/stage promotion or LIVE order.
+
+**Future exact operator-controlled isolation acceptance, only if owner evidence is obtained:** identify each specific affected live writer by authenticated service/cron source, verified write-side dependency to one or more of the 18 exact S8 roots, and original cron entry SHA; establish no conflicting owner is stopped; verify current schedule SHA equals approved baseline; protect concurrently modified cron entries; independently arm bounded automatic recovery BEFORE edit; ensure no running conflicting process or timer; change only the targeted owner entries, never other jobs; verify closed write-set and quiescent state; rehearse rollback to the original disposition; restore schedule in guaranteed bounded duration and reverify all three Spot timer owners; preserve S7, Stage WATCH-only and all real trading release gates. **If any prerequisite fails: NO_MUTATION / NO_GO**. An exact trusted Git SHA and independently tested state restore remain mandatory for any controlled PAPER source cutover.
+
+Cross-check via non-root SentinelX after the operator message: staged tool byte digests unchanged; Spot's three original timers active. Current Git main remains `475ec18b48fa156688e994411281fe334368bac0`. No runtime L3 Stage Writer parity or natural stage cycle is claimed.
+
+FINAL_STATUS=PASS_ROOT_CRONTAB_ROLLBACK_CHECKPOINT_ONLY__P012C_WRITER_GRAPH_UNATTESTED__S8_NO_GO
+DONE=OPERATOR_ROOT_PRIVATE_CRONTAB_CHECKPOINT_AND_GIT_RECEIPT
+PENDING=AUTHENTICATED_AFFECTED_WRITER_LIST_AND_SELECTIVE_ISOLATION
+MAIN_SHA=475ec18b48fa156688e994411281fe334368bac0
+P012C_WRITESET=UNKNOWN
+STAGE_WRITER=SOURCE_ONLY
+RELEASE_GATE=NO_GO
+DEPLOYMENT=NONE
+RUNTIME_PARITY=NOT_PASS
+ROOT_CRON_BACKUP=PASS_10_JOBS_SHA256_VERIFIED
+P012B_PROTECTED_STATE_RESTORE=PASS_HISTORICAL_2755_FILES
+AUTO_RESUME=NOT_ARMED
+NATURAL_STAGE_CYCLE=NOT_RUN
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+LIVE_ORDER_SENT=FALSE
+NEXT_ACTION=AUTHENTICATED_OWNER_WRITER_DISPOSITION_OR_NO_GO
