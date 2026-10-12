@@ -142,8 +142,12 @@ def preflight():
                 or STAGE_ROOT.is_symlink() or stage_stat.st_uid != 979
                 or any(STAGE_ROOT.iterdir())):
             raise RuntimeError("stale_stage_receipts_or_invalid_directory")
-    if False:
-        raise RuntimeError("paper_guard_or_existing_new_override")
+    # Fail closed before staging new unit pointers if audit output cannot be written.
+    rdir = REPORT.parent
+    rst = rdir.lstat()
+    if (rdir.is_symlink() or not stat.S_ISDIR(rst.st_mode)
+            or rst.st_uid != 0 or rst.st_mode & 0o022):
+        raise RuntimeError("untrusted_report_directory")
     for timer in TIMERS:
         assert_unit(timer, "active", "enabled")
     for unit in (BS_UNIT, MARKET_UNIT, PAPER_UNIT, *UNTOUCHED_UNITS):
@@ -417,7 +421,8 @@ def _write_public_report(result):
     # from trusted S8 receipts. Never send raw stdout, stderr or env.
     parent = REPORT.parent
     st = parent.lstat()
-    if parent.is_symlink() or not stat.S_ISDIR(st.st_mode) or st.st_uid != 0:
+    if (parent.is_symlink() or not stat.S_ISDIR(st.st_mode)
+            or st.st_uid != 0 or st.st_mode & 0o022):
         raise RuntimeError("untrusted_report_directory")
     fd = os.open(REPORT, os.O_WRONLY | os.O_CREAT | os.O_EXCL
                  | getattr(os, "O_NOFOLLOW", 0), 0o644)
