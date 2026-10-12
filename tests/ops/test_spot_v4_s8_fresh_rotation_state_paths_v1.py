@@ -67,6 +67,15 @@ class FreshRotationIsolationTests(unittest.TestCase):
                          "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_bs_fresh_rotation_refresh_v1")
         self.assertFalse(hasattr(m, "_S8_FRESH_EVIDENCE"))
 
+    def test_s8_pin_matches_release_client_without_changing_legacy(self):
+        candidate = load(candidate=True)
+        legacy = load(candidate=False)
+        self.assertEqual(candidate.DEFAULT_EXPECTED_CLIENT_BLOB, candidate.S8_EXPECTED_CLIENT_BLOB)
+        self.assertEqual(candidate.DEFAULT_EXPECTED_CLIENT_BLOB, "acb3eddacfddd979abfa72b2be1c02caa05044d0")
+        self.assertEqual(legacy.DEFAULT_EXPECTED_CLIENT_BLOB, legacy.EXPECTED_CLIENT_BLOB)
+        self.assertEqual(legacy.DEFAULT_EXPECTED_CLIENT_BLOB, "b854d9364525b095bf88fa4557958aec87af88ed")
+        self.assertNotEqual(candidate.DEFAULT_EXPECTED_CLIENT_BLOB, legacy.DEFAULT_EXPECTED_CLIENT_BLOB)
+
     def test_candidate_scanner_args_use_isolated_evidence(self):
         m = load(candidate=True)
         with tempfile.TemporaryDirectory() as tmp:
@@ -88,7 +97,7 @@ class FreshRotationIsolationTests(unittest.TestCase):
                     state_root=state, snapshot_path=snapshot, runtime_python=PY,
                     blob_fn=lambda p: (
                         m.EXPECTED_SCANNER_BLOB if "top10" in p.name
-                        else m.EXPECTED_CLIENT_BLOB
+                        else m.DEFAULT_EXPECTED_CLIENT_BLOB
                     ),
                     runner=scanner,
                 )
