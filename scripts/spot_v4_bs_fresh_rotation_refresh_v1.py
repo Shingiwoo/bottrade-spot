@@ -13,7 +13,8 @@ from typing import Any, Callable
 MODEL = "SPOT_V4_BS_FRESH_ROTATION_REFRESH_V2"
 SCHEMA_VERSION = "2.2.0"
 EXPECTED_SCANNER_BLOB = "97a2c25e3127bb5ca6408568ba994b85a6cdf77e"
-EXPECTED_CLIENT_BLOB = "b854d9364525b095bf88fa4557958aec87af88ed"
+EXPECTED_CLIENT_BLOB = "b854d9364525b095bf88fa4557958aec87af88ed"  # Legacy pin unchanged
+S8_EXPECTED_CLIENT_BLOB = "acb3eddacfddd979abfa72b2be1c02caa05044d0"
 DEFAULT_SCANNER = Path(
     "/home/coin_screener_v4_0_0_rc1_1/app/scripts/"
     "spot_v4_bs_fresh_rotation_top10_v1.py"
@@ -37,6 +38,11 @@ MODEL_PREFIX = "FRESH_ROTATION_TOP10_"
 # Optional, branch-only S8R-4L release wiring. Without the opt-in env flag
 # all default paths and execution behavior remain unchanged.
 _S8_CODE_ROOT_OPT_IN = bool(os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip())
+# In candidate mode, pin the reviewed immutable-release UDS client, not the
+# legacy HTTP client. Both modes still fail closed on any unpinned blob.
+DEFAULT_EXPECTED_CLIENT_BLOB = (
+    S8_EXPECTED_CLIENT_BLOB if _S8_CODE_ROOT_OPT_IN else EXPECTED_CLIENT_BLOB
+)
 if _S8_CODE_ROOT_OPT_IN:
     from spot_v4_s8_hotpath_opt_in_v1 import (
         candidate_child_environment as _s8_candidate_child_environment,
@@ -152,7 +158,7 @@ def run(
     snapshot_path: Path = DEFAULT_SNAPSHOT,
     state_root: Path = DEFAULT_STATE_ROOT,
     expected_scanner_blob: str = EXPECTED_SCANNER_BLOB,
-    expected_client_blob: str = EXPECTED_CLIENT_BLOB,
+    expected_client_blob: str = DEFAULT_EXPECTED_CLIENT_BLOB,
     max_age_minutes: float = DEFAULT_MAX_AGE_MINUTES,
     now: datetime | None = None,
     blob_fn: Callable[[Path], str] = _git_blob,
@@ -350,7 +356,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--expected-client-blob",
-        default=EXPECTED_CLIENT_BLOB,
+        default=DEFAULT_EXPECTED_CLIENT_BLOB,
     )
     parser.add_argument(
         "--max-age-minutes",
