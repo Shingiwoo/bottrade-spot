@@ -5,6 +5,12 @@
 - 12/12 new offline broker fixtures PASS, 198/198 tests plus 6 subtests in 11 selected S8 suites PASS; no real Telegram/Binance HTTP, state/prod/BS/BE/LIVE/timer change. Source still needs new immutable release, true OS-separated broker identities, private journal reconciliation and sustained S8 request→Generation→READY→PAPER acceptance before cutover.
 - Prior P0.12B real checkpoint/isolated restore 2,755 files / 1.88 GB PASS is retained, not rerun. Details: docs/operations/SPOT_V4_S8_TELEGRAM_DURABLE_UNIX_BROKER_SOURCE_ONLY_20261012.md.
 
+
+## 2026-10-12 — Fast deployment runbook (DOCS ONLY)
+
+- Added `docs/operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md`, linked README, AGENTS and Change Control. Maps frozen BS stages, root-run 5m BS and 1m PAPER owner, R0/R1/R2 actual affected writer gates and seven-step 20m release transaction.
+- P0.12C 10 current root cron jobs remain unresolved, R2 S8 NO-GO; no new scan, production mutation or LIVE permission.
+
 ## 2026-10-12 — S8 P0.12B real scoped PAPER backup + isolated restore PASS (S8 NOT CUT OVER)
 
 - Root operator ran SHA-verified P0.12B transaction from the fixed PR #1130 Git SHA 3a13951063f18d2e63dd6c13df3d8dd08aec0ae8. Actual checkpoint included 2,755 files (1,880,296,133 bytes) at /root/.spot-s8-p012b/20261011T182931Z; SHA-verified isolated restore PASS, exit0, independent failsafe armed, original 3 PAPER timers returned active/enabled. No source-deploy/S8 cutover/Binance LIVE order.
