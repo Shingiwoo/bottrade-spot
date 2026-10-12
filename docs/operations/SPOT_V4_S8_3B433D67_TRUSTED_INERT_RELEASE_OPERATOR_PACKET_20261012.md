@@ -474,3 +474,22 @@ S8_TELEGRAM_JOURNAL=NOT_READY
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+
+## 2026-10-12 — S8 BS next immutable 1dfe release and nonroot marker transaction (source-only, inert)
+
+Root operator previously reported PASS_S8_NEW_RELEASE_UNIT_POINTERS_INERT from SHA 548b29e...: both disabled BS/PAPER units now select existing immutable 51f13 code, 703/703 ID/message identity unchanged, three legacy timers active/enabled, no BE/LIVE change. Independent SentinelX readback corroborated; /var/lib/bottrade-spot-s8/bs and S8 BS READY do not yet exist.
+
+Fresh Rotation snapshot/funnel evidence output relocation to candidate BS-only paths was merged at 1dfe2c311d9a24af351d9370028224529be1340f, but not yet installed as an immutable release. New operator helper scripts/ops/spot_v4_s8_1dfe_immutable_release_stage_v1.py derives directly from previously proven root stage helper, pinned BASE=51f13 (2825 old Git blobs), TARGET=1dfe (2830 new Git blobs), expected Fresh Rotation source SHA256=7e320a00d8691e1b864cb60a4a4a37472dee8d2485a6f7a1fb65eb43ce18e219. It validates old source root/mode/blob parity, extracts exact new Git archive, normalizes only new staging permissions, verifies all new blobs and exact changed source digest, copies trusted old root-owned venv, publishes only one new versioned /opt/bottrade-spot/releases/1dfe2c... directory and runs BS/PAPER import-only --help at the new release path. Fails closed on old unit pointer drift or any noninert unit; failure removes only its own new release.
+
+Separate new scripts/ops/spot_v4_s8_bs_native_marker_inert_bootstrap_v1.py strictly validates new immutable Fresh Rotation hash, all legacy timers active, all 5 S8 candidates inactive/disabled, BS/PAPER still pointing at 51f13 (not yet repointed), no PAPER cutover approval marker, and BS root absent. It creates only new /var/lib/bottrade-spot-s8/bs root (spotv4bs owner, 0700) and new BS native CUTOVER_AT (0600) with actual current UTC time for no-prebootstrap admission. On partial failure it removes only the newly created BS marker/dir, without touching other state. This BS-native timestamp is NOT PAPER_NEW_EPOCH, NOT /etc/bottrade-spot-s8/APPROVED_FOR_PAPER_CUTOVER, and NOT permission to start BS/PAPER.
+
+Validation: 7/7 release-stage tests, 7/7 BS bootstrap tests, and disposable exact 1dfe Git archive 2830/2830 blob SHA1 and mode QA PASS with root ownership simulated (UID994 QA cannot create root-owned release). No root stage, bootstrap, unit repoint, market broker, BS cycle, READY feed, PAPER activation, Telegram journal, exchange orders, or production service changes occurred. Prior G1/G2/market smoke/S7 accepted evidence reused. Next separate transaction after operator stage receipt: update BS-only disabled unit pointer and prove real BS→Generation→READY with restricted Unix public-data broker in an isolated sandbox; PAPER and Telegram stay off.
+
+    S8_NEW_IMMUTABLE_1DFE = QA_2830_2830_PASS_ROOT_PENDING
+    S8_NATIVE_BS_CUTOVER_AT = ROOT_PENDING
+    S8_51F13_UNIT_POINTERS = PASS_ROOT
+    S8_1DFE_UNIT_REPOINT = NOT_DONE
+    S8_NATURAL_BS_READY = NOT_RUN
+    S8_PAPER_CUTOVER = NO
+    BE_LIVE_CHANGE = NO

@@ -1,3 +1,10 @@
+## 2026-10-12 — S8 next immutable 1dfe candidate release and BS-native UTC epoch marker (inert only)
+
+- Already accepted operator receipts: 51f13 immutable 2825 Git source blobs PASS, disabled S8 BS/PAPER unit pointers to 51f13 2/2 PASS, 703 public ID/dedup identities unchanged, original three Spot timers active/enabled. Fresh Rotation candidate-local snapshot/evidence source fixed and merged at 1dfe2c31 but not installed into 51f13 runtime.
+- Two independent root-operator helpers prepared: exact Git 1dfe immutable release staging based on verified 51f13 source (old 2825 blobs vs new 2830; full SHA1/owner/mode verification and trusted root venv, SHA256 Fresh Rotation fix, BS/PAPER help-only import); and BS-only nonroot runtime namespace/CUTOVER_AT marker bootstrap with real UTC creation time and owner spotv4bs 0700/0600. Marker is NOT PAPER epoch/cutover guard and does not start services.
+- 14/14 scoped tests PASS. Entire disposable new source Git archive 2830/2830 blob parity PASS with simulated UID0 metadata; root operator staging and bootstrap not yet executed. Failure rolls back only newly created versioned release/BS directory. BS/PAPER units, old releases, live paper, Telegram, 703/703 dedup, and BE/LIVE unchanged. G1/G2, broker market smoke and S7 not repeated.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 51f13 inert unit pointers root PASS; Fresh Rotation candidate output isolation (SOURCE ONLY)
 
 - Operator exact SHA-pinned root receipt `PASS_S8_NEW_RELEASE_UNIT_POINTERS_INERT`: two S8 BS/PAPER disabled units effectively select immutable 51f13 code and Python, original root-owned 3b433 release preserved, 703/703 public ID/delivery mapping preserved, three legacy Spot timers unchanged; no PAPER, Telegram or BE/LIVE activation. Independent nonroot readback confirms both units inactive/disabled and original PrivateNetwork/AF_UNIX sandbox unchanged.
