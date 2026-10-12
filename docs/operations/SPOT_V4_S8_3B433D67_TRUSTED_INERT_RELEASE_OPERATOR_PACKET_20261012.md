@@ -66,7 +66,7 @@ For BS/PAPER it declares `PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`
 Operational workflow for a **separately authorized true root operator**:
 1. Read this source from an exact Git commit using `git -c safe.directory="$REPO" -C "$REPO" show "$SHA:$PATH"`; hash-check that byte stream against reviewed `sha256sum`; install via `install -o root -g root -m 0600` under an existing/new `/root/.spot-s8-os-isolation` (0700), then recheck installed hash.
 2. Execute `/usr/bin/python3 /root/.spot-s8-os-isolation/provision.py --provision` **once**. The program refuses if the release source differs, three existing Spot timers are not active+enabled, or cutover marker already exists. It never stops existing BS/PAPER, Web, A2, Futures, system cron or BE.
-3. It creates/checks dedicated nonroot users, installs only five **disabled** candidate systemd units, checks `systemd-analyze verify`, briefly starts **only** two candidate public-data brokers and exercises each peer with a real systemd transient sandbox. The probe must fail direct `AF_INET` creation yet succeed a safe Binance market-data `GET /api/v3/ping` through exact UDS. Both public brokers are stopped afterwards. No Telegram production send, signed exchange API, real BS/PAPER job or Telegram token access occurs.
+3. It creates/checks dedicated nonroot users, installs only five **disabled** candidate systemd units, checks `systemd-analyze verify`, briefly starts **only** two candidate public-data brokers and exercises each peer with a real systemd transient sandbox. The probe must fail direct `AF_INET` creation yet succeed a safe Binance market-data `GET /api/v3/klines` (BTCUSDT, 1m, limit 1) through exact UDS. Both public brokers are stopped afterwards. No Telegram production send, signed exchange API, real BS/PAPER job or Telegram token access occurs.
 4. Failures leave the original Spot timers untouched; new units are removed (only if freshly created) and the systemd manager reloaded. Dedicated dormant user accounts are not deleted automatically. If a broker/start/probe fails, leave S8 NO-GO and report exactly the failed stage; do not run PAPER cutover.
 
 Offline QA on the exact source branch: 10/10 isolated tests PASS, including negative source-policy assertions, root gate, exclusive unit writes, synthetic systemd verify failure with rollback, and a mocked success that only briefly starts/stops brokers. `systemd-analyze verify` on all five fully rendered units passed with exit 0; it also printed unrelated host XFS deprecation warnings. **Actual root provisioning, real kernel socket/INET probe and runtime parity remain PENDING until operator runs the pinned command.**
@@ -83,3 +83,31 @@ KERNEL_ISOLATION_RUNTIME_PROOF=PENDING_ROOT
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+## 2026-10-12 root operator first attempt — isolated market probe corrected
+
+The operator ran root-provision source from PR #1138, exact prior SHA `536ed022235d093b145911481820ab8be8d67fcf` and reported:
+
+```text
+result=BLOCKED_os_or_market_broker_smoke_not_pass
+S8_OS_PROVISION_EXIT=4
+s8_paper_cutover=false
+live_order_change=false
+legacy_timers=3_of_3_active_enabled
+candidate_units=5_of_5_inactive_unloaded_after_rollback
+```
+
+**Concrete root cause in reviewed source:** its transient sandbox smoke asked for `GET /api/v3/ping`, which is **not** in S8 broker's existing hard allowlist `PUBLIC_PATH_PARAMS`. Thus `get_public_market_json` deterministically rejects it as `MarketOnlyRejected("not a market-only endpoint")`, even if Unix socket and kernel network isolation are otherwise correct. The earlier root output alone did **not** prove that either UDS or direct INET gating was failing; the sanitized combined error obscured that distinction. No need for another broad cron/writer/storage audit.
+
+**Minimum source-only repair:** use exactly an already-permitted Spot market-data `GET /api/v3/klines` with `symbol=BTCUSDT`, `interval=1m`, `limit=1`, and validate a single kline array without printing any market prices. Do **not** add `/api/v3/ping` to the broker allowlist. Unchanged nonroot BS/PAPER `PrivateNetwork=yes`, `AF_UNIX` and exchange auth hard-block. Independent read-only VPS verification with the immutable 3b433 root-owned venv confirmed `OLD_PING_FAIL_CLOSED=YES`, `ALLOWLIST_VALID=/api/v3/klines`, and a credentialless real safe public GET returned one correctly shaped kline. This does not substitute for the still-pending **root-run kernel/UDS** smoke.
+
+**Targeted regression:** 11/11 tests PASS, including an explicit negative control that the probe must not regress to `/api/v3/ping`, syntax-compilable transient Python, and explicit AF_UNIX-only + private network properties. Existing unit rendering and rollback tests retained. Operator should use a **new merged exact SHA** for root script selection, never execute the previous installed `/root/.spot-s8-os-isolation/provision.py` unless it has been SHA-replaced from reviewed Git and verified twice. No automated re-execution by SentinelX UID994.
+
+```text
+FINAL_STATUS=CORRECTED_ROOT_SMOKE_SOURCE_PASS_OPERATOR_RETRY_REQUIRED
+S8_OS_ISOLATION=NOT_YET_ATTESTED_BY_ROOT
+S8_RUNTIME_PARITY=NOT_YET_ATTESTED
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
+
