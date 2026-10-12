@@ -16,3 +16,8 @@ No unrelated audit paralysis, new service/scheduler/strategy/decision owner, pai
 
 [Fast Deployment Runbook](docs/operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md) (`SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_V1_20261012`): classify real changed files plus transitive writers; R0 isolated (not deployed), R1 independent read-only observation, R2 shared root BS/Stage/PAPER. Reuse exact-SHA evidence and one 20-minute release transaction, not repetitive scans/PRs. No Chat B/C mutual signoff; actual source/rollback/S7/S8/PAPER/LIVE/operator gates remain. No secret access or paid Actions.
 
+
+## Mandatory deployment policy — PAPER vs PROD LIVE
+
+[Permanent Deployment Policy](docs/canonical/DEPLOYMENT_POLICY_PAPER_EPOCH_AND_LIVE_V1_20261012.md) (`SPOT_V4_PAPER_EPOCH_LIVE_DEPLOY_POLICY_V1_20261012`). Use PAPER_NEW_EPOCH only after current active PAPER positions=0 and signals=0, preserving immutable legacy archives and Telegram dedup/public IDs, with no old signal replay. LIVE must preserve exchange positions/orders and reconciled OMS/BE state, exact reviewed SHA/tag and rollback; no reset. Classify actual shared root imports before cutover; no unrelated audit chain. Root command goes to operator; never access secrets.
+

@@ -1,3 +1,10 @@
+## 2026-10-12 — Permanent PAPER epoch versus PROD LIVE deploy policy (DOCS ONLY)
+
+- Added `docs/canonical/DEPLOYMENT_POLICY_PAPER_EPOCH_AND_LIVE_V1_20261012.md` (`SPOT_V4_PAPER_EPOCH_LIVE_DEPLOY_POLICY_V1_20261012`); updated README, AGENTS, canonical Change Control and Fast Deployment Runbook.
+- PAPER_NEW_EPOCH permits archive-then-new-cohort only when **fresh** active position and signal counts are zero; preserves old historical files, anti-replay watermark, exact signal/Generation identifiers, Telegram public IDs/dedup and rollback.
+- LIVE follows the `Shingiwoo/bottrade` reference of reviewed exact source/tag and scoped tests, but requires exchange/OMS open-order/position reconciliation and NEVER resets live state.
+- Current 703 terminal, 0 active-paper observation is **historical reference only**; does not itself prove a safe shared root S8/SMC/L3 source cutover. Documentation only, no runtime/script/secret/trading mutation.
+
 ## 2026-10-12 — S8 candidate-only token-isolated Telegram UDS broker and durable delivery identity (NOT DEPLOYED)
 
 - Added an inert dedicated nonroot Telegram Unix notification broker prototype: exact send/edit method and chat/thread allowlist; dedicated owner-only token file; SO_PEERCRED client authorization; no inherited HTTP proxy/netrc; append-only fsynced PREPARED/CONFIRMED idempotency journal. Ambiguous sends are held for manual receipt reconciliation rather than resent.
