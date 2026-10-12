@@ -572,6 +572,39 @@ async function copyCandidateWorkspaceDetail() {
   }
 }
 
+// UI-only glossary sourced from 14 Native HTF SMC detector labels.
+// There is no current per-coin SMC evidence in Candidate Detail API.
+const SMC14_PATTERN_REFERENCE = Object.freeze([
+  ["DOUBLE_BOTTOM", "Double Bottom", "Potensi pembalikan naik setelah dua dasar"],
+  ["DOUBLE_TOP", "Double Top", "Potensi pembalikan turun setelah dua puncak"],
+  ["BULLISH_FLAG", "Bullish Flag", "Konsolidasi setelah impuls naik"],
+  ["BEARISH_FLAG", "Bearish Flag", "Konsolidasi setelah impuls turun"],
+  ["ASCENDING_TRIANGLE", "Ascending Triangle", "Resistensi datar, dasar meninggi"],
+  ["DESCENDING_TRIANGLE", "Descending Triangle", "Support datar, puncak menurun"],
+  ["FALLING_WEDGE", "Falling Wedge", "Kompresi dengan batas menurun"],
+  ["RISING_WEDGE", "Rising Wedge", "Kompresi dengan batas menaik"],
+  ["INVERSE_HEAD_AND_SHOULDERS", "Inverse Head & Shoulders", "Tiga dasar, tengah lebih rendah"],
+  ["HEAD_AND_SHOULDERS", "Head & Shoulders", "Tiga puncak, tengah lebih tinggi"],
+  ["CUP_AND_HANDLE", "Cup & Handle", "Dasar melengkung disusul handle"],
+  ["BEARISH_PENNANT", "Bearish Pennant", "Kompresi setelah impuls turun"],
+  ["SYMMETRICAL_TRIANGLE", "Symmetrical Triangle", "Puncak turun, dasar meninggi"],
+  ["SYMMETRICAL_PENNANT", "Symmetrical Pennant", "Kompresi simetris setelah impuls"],
+]);
+
+function smc14PatternReferenceHtml() {
+  const rows = SMC14_PATTERN_REFERENCE.map(([id, title, explanation]) =>
+    "<li><strong>" + escapeHtml(title) + "</strong> (" + escapeHtml(id) + ") — " +
+    escapeHtml(explanation) + "</li>"
+  ).join("");
+  return '<section class="workspace-detail-card">' +
+    '<details class="smc14-reference">' +
+    '<summary><strong>SMC Pattern Evidence</strong> · 14 pola (keterangan)</summary>' +
+    '<p class="muted">Referensi 1H / 4H / 1D dari candle closed. ' +
+    '<strong>Status pola coin ini: DATA BELUM TERSEDIA DI UI.</strong> ' +
+    'Bukan hasil deteksi, sinyal BUY, atau otorisasi READY / PAPER / BE.</p>' +
+    '<ul>' + rows + '</ul></details></section>';
+}
+
 function renderCandidateDetail(payload) {
   const detail = payload?.candidate_detail || {};
   const detection = detail.detection_evidence || {};
@@ -616,6 +649,7 @@ function renderCandidateDetail(payload) {
           ["Root Blocker", blocker.code ? ("[" + (blocker.phase || "—") + "] " + blocker.code) : "NONE"],
         ])}</dl>
       </section>
+      ${smc14PatternReferenceHtml()}
       <section class="workspace-detail-card">
         <h3>Detection Evidence</h3>
         <dl>${detailRows([
