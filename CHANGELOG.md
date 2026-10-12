@@ -1,3 +1,11 @@
+## 2026-10-12 — S8 51f13 Git TAR staging blocked by source group-write modes; new-stage-only normalization
+
+- First root SHA-pinned new immutable release staging command returned `BLOCKED_source_mode_or_owner_invalid` (exit 4); BS/PAPER candidates remained inactive/disabled, no PAPER/BE/LIVE change and no published new release or leftover temp. Old 2818 immutable source files were independently verified with **0 owner/mode/hardlink violations**.
+- Actual exact Git TAR archive encodes **2589 non-executable files as 0664** and **236 executable files as 0775**, while original strict `verify_tree()` appropriately requires root-owned 0644/0755 after staging. No relaxation to trusted-release policy.
+- Scoped operator staging helper now refuses unknown files, symlinks, unexpected owners/hardlinks; normalizes permissions **only in the private newly extracted archive**, then rechecks **every** Git blob SHA1 and exact file mode/owner as before. No change to accepted old immutable release, systemd units, active PAPER or 703/703 identity map.
+- 10/10 isolated tests PASS. One disposable full-archive integration QA run: **2825/2825 source Git blobs and modes PASS** after normalization (2589 at 0644; 236 at 0755); root stage not rerun. Prior G1/G2, P0.12B, S7 and market smoke not repeated.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 exact-Git-SHA immutable candidate release staging, no cutover
 
 - A true read-only VPS comparison of trusted old immutable source against its Git commit verified **2818/2818 blobs**, 0 missing/mismatch; Git candidate SHA `51f13dc2...` changes only one existing runtime code file (Pure-BS immutable Python selection), alongside docs/operator helpers/tests. Candidate Git tree: 2825 regular blobs, no symlink/submodule entries.
