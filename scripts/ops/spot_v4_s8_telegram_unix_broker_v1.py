@@ -184,6 +184,14 @@ def deliver(raw: bytes, policy: Mapping[str, Any], journal: DeliveryJournal,
             if prior["state"] == "CONFIRMED":
                 return {"ok": True, "result": {"message_id": prior["message_id"]}}
             return {"ok": False, "reason": "OUTCOME_UNCERTAIN_MANUAL_RECONCILIATION"}
+        # A compromised candidate may never edit arbitrary chat messages.
+        # Existing legacy message IDs require a separately reviewed migration
+        # receipt imported to the notifier's private ownership registry first.
+        if operation == "editMessageText" and not any(
+            row["state"] == "CONFIRMED" and row["message_id"] == payload["message_id"]
+            for row in journal.rows.values()
+        ):
+            raise MarketOnlyRejected("edit message ID not owned by notifier")
         # Persist before outbound; crash or timeout is terminal UNCERTAIN.
         journal.record(key, digest, "PREPARED", 0)
         response = session.post(
