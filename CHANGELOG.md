@@ -1,3 +1,10 @@
+## 2026-10-12 — S8 inert nonroot OS candidate unit provisioning and real public GET socket probe (NOT DEPLOYED)
+
+- Correct G1/G2 source/venv PASS re-verified on VPS for 3b433d6758c152d1a01166e0ae2fd08971e51303; no reinstallation. Created one scoped S8 operational provisioning source (existing public-market GET and durable Telegram UDS brokers reused), four dedicated nonroot principals and five **disabled/inert** systemd unit specifications. No additional signal owner/scheduler.
+- Candidate BS and Signal Dev service definitions fail closed by requiring absent root cutover marker, PrivateNetwork=yes, AF_UNIX-only, IPAddressDeny=any, no capabilities or EnvironmentFile/LoadCredential; legacy Chat C BS/PAPER timers/services remain untouched. Two public broker instances enforce distinct client UIDs; notifier requires a private separately provisioned policy and remains inactive.
+- Root operator program validates immutable broker hashes and three legacy timer states, installs with exclusive root-only writes, verifies units, briefly starts only public GET brokers to smoke AF_INET denial and `/api/v3/ping` over Unix socket from each client, stops them on exit, rolls back newly-created units on failure.
+- 10/10 isolated fixture tests PASS; rendered units `systemd-analyze verify` PASS. Actual root test/run pending; NO S8 PAPER cutover or Binance LIVE access/order. Documentation updated at docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 3b433d67 exact trusted inert release operator packet (NOT EXECUTED)
 
 - Following merged PR #1134 candidate-only Telegram token-separated durable broker and PR #1135 frozen S7 exact-lineage repair, tested exact merged Git 3b433d6758c152d1a01166e0ae2fd08971e51303: **465 PASS + 16 subtests**.

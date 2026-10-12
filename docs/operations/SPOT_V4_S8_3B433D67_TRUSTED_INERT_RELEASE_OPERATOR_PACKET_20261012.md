@@ -54,3 +54,32 @@ LEGACY_PAPER_TIMERS=ACTIVE_ENABLED_3_OF_3
 S8_CUTOVER_AUTHORIZED=NO
 BINANCE_LIVE_ORDER_ACTION=NO
 ```
+
+## S8 candidate OS isolation provisioning (2026-10-12, bounded root transaction)
+
+The G1/G2 install referenced above has since been completed by the operator: root immutable source+venv are present at `/opt/bottrade-spot/releases/3b433d6758c152d1a01166e0ae2fd08971e51303`. **DO NOT reinstall G1/G2 or modify that immutable release.** The earlier "ROOT_RELEASE_INSTALLED=NO" entry is historical and superseded by live UID994 read-only presence, owner root 0755, both broker source SHA256 matches.
+
+One existing-S8-owner operational change in Git: `scripts/ops/spot_v4_s8_os_isolation_inert_provision_v1.py`. It reuses the **already merged** public-market Unix broker and durable Telegram Unix broker sources without creating a new market or notification decision owner. The reviewed source has SHA-pinned hashes for both brokers. It intentionally installs five candidate *disabled* service definitions: nonroot Unified BS and Signal Dev PAPER, two instances of the same public GET broker (one per exact `SO_PEERCRED` BS/PAPER UID), and the Telegram-only notifier. The program creates four dedicated nonroot identities; no existing root process identity changes.
+
+For BS/PAPER it declares `PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`, `IPAddressDeny=any`, empty capabilities, no `EnvironmentFile`/`LoadCredential`, root immutable Python source, and a root-only cutover marker that **is not created** by the provisioning transaction. For brokers, `NoNewPrivileges`, exact source URL/method allowlist and UDS peer UID checks apply; the broker instances have their own root-controlled systemd unit declarations and segregated runtime sockets. The Telegram notifier additionally requires an independently provisioned owner-private 0600 credential/policy that this program never reads or creates. Broker egress path still requires separate operational attestation; **Python URL checks alone are not kernel-level hostname firewalling**.
+
+Operational workflow for a **separately authorized true root operator**:
+1. Read this source from an exact Git commit using `git -c safe.directory="$REPO" -C "$REPO" show "$SHA:$PATH"`; hash-check that byte stream against reviewed `sha256sum`; install via `install -o root -g root -m 0600` under an existing/new `/root/.spot-s8-os-isolation` (0700), then recheck installed hash.
+2. Execute `/usr/bin/python3 /root/.spot-s8-os-isolation/provision.py --provision` **once**. The program refuses if the release source differs, three existing Spot timers are not active+enabled, or cutover marker already exists. It never stops existing BS/PAPER, Web, A2, Futures, system cron or BE.
+3. It creates/checks dedicated nonroot users, installs only five **disabled** candidate systemd units, checks `systemd-analyze verify`, briefly starts **only** two candidate public-data brokers and exercises each peer with a real systemd transient sandbox. The probe must fail direct `AF_INET` creation yet succeed a safe Binance market-data `GET /api/v3/ping` through exact UDS. Both public brokers are stopped afterwards. No Telegram production send, signed exchange API, real BS/PAPER job or Telegram token access occurs.
+4. Failures leave the original Spot timers untouched; new units are removed (only if freshly created) and the systemd manager reloaded. Dedicated dormant user accounts are not deleted automatically. If a broker/start/probe fails, leave S8 NO-GO and report exactly the failed stage; do not run PAPER cutover.
+
+Offline QA on the exact source branch: 10/10 isolated tests PASS, including negative source-policy assertions, root gate, exclusive unit writes, synthetic systemd verify failure with rollback, and a mocked success that only briefly starts/stops brokers. `systemd-analyze verify` on all five fully rendered units passed with exit 0; it also printed unrelated host XFS deprecation warnings. **Actual root provisioning, real kernel socket/INET probe and runtime parity remain PENDING until operator runs the pinned command.**
+
+The full S8 PAPER cutover remains strictly separate: reconcile candidate access to *existing* protected market/generation/READY/ledger state without copying secrets or touching Chat C frozen 703 terminal history; classify precise affected writers, confirm fresh active PAPER positions/signals, preserve public ID 703/dedup continuity, and obtain natural Generation→READY→PAPER receipt. This package does not enable any S8 unit, create the cutover guard, wire an S8 timer, or change Binance LIVE.
+
+```text
+RELEASE_CLASS=R2_SHARED_PAPER_FUTURE; CURRENT_CHANGE=SAFE_INERT_PROVISION_ONLY
+G1_G2=PASS_PRIOR_OPERATOR
+LEGACY_CHATC_SHA=8ad82e9c216f8f5e262d13e7366b8964795ebbc2_UNTOUCHED
+OS_UNIT_RENDER_VALIDATION=PASS
+NEW_UNIT_INSTALLATION=PENDING_ROOT
+KERNEL_ISOLATION_RUNTIME_PROOF=PENDING_ROOT
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
