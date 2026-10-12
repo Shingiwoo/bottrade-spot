@@ -17,7 +17,7 @@ import secrets
 import stat
 import sys
 
-BASE = Path("/mnt/spot/ext/audit-receipts")
+BASE = Path("/mnt/spot/research/ops_audit_receipts")
 ROOT = BASE / "root"
 AGENT = BASE / "agent"
 GROUP = "bottrade-data"
