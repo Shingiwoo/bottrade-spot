@@ -1,3 +1,9 @@
+## 2026-10-12 — durable sanitized VPS audit receipts readable by SentinelX (operator setup pending)
+
+- Adds mandatory README and [Shared Audit Receipts runbook](docs/operations/SPOT_V4_SHARED_AUDIT_RECEIPTS_SENTINELX_V1_20261012.md): one-time operator root provisioning of `/mnt/spot/research/ops_audit_receipts` under a root-controlled non-group-writable parent; `root/` root-write and SentinelX-read, `agent/` group-write for SentinelX.
+- Adds bounded, non-secret, exclusive-file receipt CLI `scripts/ops/spot_v4_audit_receipt_store_v1.py` and scoped negative tests. Later chats can read status/log receipts via SentinelX after operator replies simply "sudah"—no user-side copy of long terminal logs.
+- Setup is **not executed by Git merge**. SentinelX read/write proof must follow real operator setup; sensitive/private logs are forbidden. No systemd, schedulers, root-home ACL, BS/PAPER/Telegram/BE/LIVE runtime mutation or new collector.
+
 ## 2026-10-12 — S8 next immutable 1dfe candidate release and BS-native UTC epoch marker (inert only)
 
 - Already accepted operator receipts: 51f13 immutable 2825 Git source blobs PASS, disabled S8 BS/PAPER unit pointers to 51f13 2/2 PASS, 703 public ID/dedup identities unchanged, original three Spot timers active/enabled. Fresh Rotation candidate-local snapshot/evidence source fixed and merged at 1dfe2c31 but not installed into 51f13 runtime.
