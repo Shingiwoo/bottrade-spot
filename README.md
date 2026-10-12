@@ -8,6 +8,10 @@
 
 [Fast Deployment Runbook](docs/operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md) (`SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_V1_20261012`): classify real changed files plus transitive writers; R0 isolated (not deployed), R1 independent read-only observation, R2 shared root BS/Stage/PAPER. Reuse exact-SHA evidence and one 20-minute release transaction, not repetitive scans/PRs. No Chat B/C mutual signoff; actual source/rollback/S7/S8/PAPER/LIVE/operator gates remain. No secret access or paid Actions.
 
+## Deployment policy: PAPER epoch rollover vs real-money LIVE
+
+**Mandatory:** [PAPER Epoch & PROD LIVE Deployment Policy V1](docs/canonical/DEPLOYMENT_POLICY_PAPER_EPOCH_AND_LIVE_V1_20261012.md), change `SPOT_V4_PAPER_EPOCH_LIVE_DEPLOY_POLICY_V1_20261012`. If PAPER has zero active signals/positions at cutover, permit a **new isolated PAPER epoch after immutable legacy archive**, preserving historic read access, Telegram public IDs/dedup and no retroactive admissions. Do not reset historical journals. For **PROD LIVE**, never reset order/position/ledger; use exact reviewed Git SHA/tag, exchange/OMS reconciliation, idempotent execution, approved reversible cutover and full postdeploy acceptance. Follow R0/R1/R2 transitive-source scope; no repetitive audits or secrets; root commands are operator-executed. BotTrade repo is a *reference only*.
+
 ## Evidence depth and secret boundary (all BOTTRADE chats)
 
 **Required:** [Evidence Depth, Historical Data and Causal Replay Rules V1](docs/canonical/EVIDENCE_DEPTH_AND_CAUSAL_REPLAY_RULES_V1_20261011.md). When an approved task lacks data, deepen relevant NON-SECRET read-only Git/VPS/history/replay/public market evidence without waiting for a new audit instruction. No shallow single-winner generalization; no secret access to API keys, tokens, .env, SSH private keys or Telegram routing values. If sudo/root is needed, create an exact safe command for the operator to run. Do not invent irrelevant gates or delay a proven minimal repair. The existing GOAL LOCK, 20-minute engineering sessions, frozen architecture, real S8 safety gates and zero-paid GitHub Actions remain binding.

@@ -71,3 +71,14 @@ FINAL=DONE_DEPLOYED_AND_VERIFIED|DONE_ISOLATED_ACCEPTANCE|BLOCKED_ONE_PROVEN_CAU
 ```
 
 This runbook is documentation; it neither authorizes cutover nor mutates runtime, timers, READY, PAPER or LIVE.
+
+## 6. Mandatory PAPER_NEW_EPOCH / PROD_LIVE selection (2026-10-12)
+
+See [Permanent PAPER/LIVE Deployment Policy](../canonical/DEPLOYMENT_POLICY_PAPER_EPOCH_AND_LIVE_V1_20261012.md) (`SPOT_V4_PAPER_EPOCH_LIVE_DEPLOY_POLICY_V1_20261012`).
+
+- **PAPER_NEW_EPOCH:** fresh actual source confirms active PAPER positions=0 and active signals=0. Operator approves bounded archive of old SIGNAL DEV signal/trigger/journal state and creation of separate epoch under same owner, with no historical rewrite or old-signal admission. **Never reset Telegram public IDs and delivery dedup**, preserve history read-only and provide deterministic rollback. Use exact SHA and one real cycle. Do not redo all S8 state migration by habit; classify what actually changes.
+- **PAPER_CONTINUOUS:** any active PAPER position/signal or non-zero state ambiguity. Preserve lifecycle. Never pretend that a zero active count from an earlier snapshot still applies.
+- **PROD_LIVE:** any actual Binance/exchange funds, open orders, OMS execution or BE LIVE. Never reset live journal, accounts, orders or positions. Deploy reviewed exact SHA/tag with account/order reconciliation, idempotent restarts, protections/TP-SL and approved rollback. Refer to `Shingiwoo/bottrade`'s controlled-by-tag practice, not its paths/scripts.
+- **Critical cross-reference:** Source Draft PR #1131's Stage WATCH recorder is an existing root-run shared BS import, so a PAPER ledger freeze does NOT by itself authorize applying that shared source. Determine real writer effect rather than running broad cron scans or inventing a new endless audit.
+- Single blocker per session, targeted tests, 20 minutes, Git updates, and one exact operator command for privileged steps.
+

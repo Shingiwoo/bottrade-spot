@@ -32,6 +32,10 @@ P0.12A writer evidence: 46 candidate directory names are NOT 46 active writers; 
 
 [Runbook](../operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md) (`SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_V1_20261012`). Use one actually affected deployment scope and one proven blocker; reuse valid QA; avoid repeats. R2 S7/S8, root safety, coherent backup/restore, operator release and LIVE order blocks unwaived. Documentation only.
 
+## 2026-10-12 — PAPER epoch rollover versus PROD LIVE deployment
+
+**Canonical deploy rule** [Permanent PAPER/LIVE Deployment Policy](DEPLOYMENT_POLICY_PAPER_EPOCH_AND_LIVE_V1_20261012.md) (`SPOT_V4_PAPER_EPOCH_LIVE_DEPLOY_POLICY_V1_20261012`). BOTTRADE-SPOT may archive legacy PAPER history and open a new isolated cohort only when active positions/signals=0 at T0, a vetted epoch switch is available, and the user has approved the scoped change. Preserve prior journals, Telegram public-ID/dedup continuity and no retroactive admission. This is a simplification of PAPER state migration, **not** a waiver of shared root-run L3/S8 producer source and concurrent-writer safety. When real money/exchange orders/BE LIVE are present: NEVER reset trading ledgers or positions, mandate exact reviewed SHA/tag, consistent backup and OMS/exchange/order/TP-SL reconciliation, idempotency and approved rollback. `Shingiwoo/bottrade` is a reference for scoped deployment/tag discipline only. No new scheduler/engine, no secret access, no paid CI, no change to 20m limit. Documentation only.
+
 ## Final architecture freeze (2026-10-09) — mandatory scope gate
 
 [FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md](FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md)
