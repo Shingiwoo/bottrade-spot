@@ -55,6 +55,8 @@ if _S8_CODE_ROOT_OPT_IN:
     # In S8 only, both snapshot and rejection evidence belong to the
     # isolated candidate BS state root, never the legacy /home writers.
     _S8_FRESH_ROOT = Path(_S8_ROOTS["runtime_root"])
+    if _S8_FRESH_ROOT != Path("/var/lib/bottrade-spot-s8/bs"):
+        raise RuntimeError("S8_FRESH_ROTATION_BS_STATE_ROOT_REQUIRED")
     DEFAULT_SNAPSHOT = (
         _S8_FRESH_ROOT / "research" /
         "spot_v4_bs_fresh_rotation_refresh_v1" /
