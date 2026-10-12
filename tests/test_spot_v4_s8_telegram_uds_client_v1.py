@@ -69,7 +69,7 @@ def test_invalid_peer_uid_rejected_without_message(monkeypatch,tmp_path):
     monkeypatch.setattr(tg,"DIR",tmp_path)
     p,incoming,t=unix_test_broker(tmp_path,lambda *_:None)
     with pytest.raises(tg.MarketOnlyRejected,match="UID mismatch"):
-        tg.candidate_notify("sendMessage",payload(),environment=fake_env(p,uid=999999))
+        tg.candidate_notify("sendMessage",payload(),delivery_key="b"*64,environment=fake_env(p,uid=999999))
     t.join(timeout=2)
     assert incoming==[b""]
 
