@@ -30,6 +30,7 @@ Read-only root diagnosis. Check the native scanner log referenced by `state/disc
 ```bash
 sudo /usr/bin/python3 -I -B - <<'PY'
 import json, re
+from collections import deque
 from pathlib import Path
 
 root = Path("/var/lib/bottrade-spot-s8/bs")
@@ -61,7 +62,9 @@ for p in dict.fromkeys(paths):
     if not p.resolve().is_relative_to(root.resolve()) or not p.is_file():
         print("LOG_UNAVAILABLE", p.name)
         continue
-    hits = [line for line in p.read_text(errors="replace").splitlines()[-250:]
+    with p.open(errors="replace") as stream:
+        last_lines = deque(stream, maxlen=250)
+    hits = [line for line in last_lines
             if re.search(r"ERROR|FAIL|FATAL|Traceback|Exception|Permission|ModuleNotFound|SOCKET|S8_|Broker", line, re.I)]
     print("LOG", p.name, "MATCHES", len(hits))
     for line in hits[-16:]:
