@@ -321,7 +321,7 @@ def apply():
             unit_state = properties(transient_name).get("ActiveState")
             if unit_state in ("active", "activating", "deactivating"):
                 run(["systemctl", "stop", transient_name], check=False)
-        if drop_written or BS_DROP.exists() or MARKET_DROP.exists():
+        if drop_written or created_market_dir or BS_DROP.exists() or MARKET_DROP.exists():
             rollback(created_market_dir)
         # Never claim rollback or a PASS if the effective old pointers drifted.
         bs = properties(BS_UNIT)
