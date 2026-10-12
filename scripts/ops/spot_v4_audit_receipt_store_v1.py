@@ -68,6 +68,7 @@ def _write_one(directory: Path, label: str, data: bytes) -> tuple[Path, str]:
     dirflags = os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_NOFOLLOW", 0)
     dfd = os.open(directory, dirflags)
     fd = -1
+    created = False
     try:
         fd = os.open(
             basename,
@@ -75,6 +76,7 @@ def _write_one(directory: Path, label: str, data: bytes) -> tuple[Path, str]:
             0o640,
             dir_fd=dfd,
         )
+        created = True
         with os.fdopen(fd, "wb", closefd=True) as handle:
             fd = -1
             handle.write(data)
@@ -84,10 +86,11 @@ def _write_one(directory: Path, label: str, data: bytes) -> tuple[Path, str]:
     except BaseException:
         if fd >= 0:
             os.close(fd)
-        try:
-            os.unlink(basename, dir_fd=dfd)
-        except FileNotFoundError:
-            pass
+        if created:
+            try:
+                os.unlink(basename, dir_fd=dfd)
+            except FileNotFoundError:
+                pass
         raise
     finally:
         os.close(dfd)
