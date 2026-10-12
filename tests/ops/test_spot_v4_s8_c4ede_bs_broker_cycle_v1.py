@@ -214,7 +214,7 @@ def test_prior_receipt_name_contract_matches_all_real_bs_stages():
     m = load()
     assert len(m.STAGE_NAMES) == 9
     names = [key.lower() + ".json" for key in (*m.STAGE_NAMES, m.TERMINAL_NAME)]
-    assert all(re.fullmatch(r"[a-z0-9_]{3,90}\\.json", name) for name in names)
+    assert all(re.fullmatch(r"[a-z0-9_]{3,90}\.json", name) for name in names)
     assert len(set(names)) == 10
 
 def test_provenance_declares_distinct_old_and_new_source():
