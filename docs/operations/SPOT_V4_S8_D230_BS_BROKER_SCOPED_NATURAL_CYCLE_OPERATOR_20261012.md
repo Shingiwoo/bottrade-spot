@@ -59,3 +59,87 @@ sudo bash -lc 'set -euo pipefail; R=/home/bottrade-spot-sync; C=3d9d8d142a5b0b4e
 ```
 
 If preflight or cycle reports a BLOCKED result, stop rather than repeating the run or relaxing the sandbox. Returning an unverified `UPSTREAM_PASS_DOWNSTREAM_NOT_VERIFIED` is not equivalent to natural READY or PAPER permission.
+
+## 2026-10-12 root transaction: BLOCKED, scoped rollback PASS
+
+The operator executed the **exact SHA-verified** merged root helper `/root/.spot-s8-d230-cycle/s8_cycle.py` (SHA256 `e31893381ee14d6e8561d1405c556c1c8a1c0c7110b7f58f889cf1670bb84db7`). Its root preflight returned `PASS` and the one transient orchestrator exited `0`, but both upstream sidecars returned status `FAIL_CLOSED` and sidecar wrapper rc `2`. Therefore the helper correctly classified `BLOCKED_DISCOVERY_FAIL_CLOSED`, did not claim natural READY, and returned `BLOCKED_natural_cycle_BLOCKED_DISCOVERY_FAIL_CLOSED`. Opportunity, Market Context, Generation/Requalification and Final Qualification all `SKIP_UPSTREAM_NOT_PASS`. Cycle stdout SHA256 receipt: `a8a5cf8f796b7096f72a01f8b07d409ab361899fbd5be13bfb10e8db86ad6ed1`.
+
+Immediately after, SentinelX UID994 **read-only** verified both new drop-ins absent (`50-s8-d230-bs-only-pointer.conf`, `30-s8-d230-public-market-bs-only.conf`), effective BS pointer restored to `1dfe2c311d9a24af351d9370028224529be1340f`, public BS broker pointer restored to `3b433d6758c152d1a01166e0ae2fd08971e51303`, PAPER still `51f13dc2d670b1c47974a1bd7d33e6bdf897aa46`. All candidate services inactive/disabled, 3/3 legacy Spot timers active/enabled, and PAPER cutover guard absent. The staged immutable d230 source release is still present and untouched.
+
+**Do not rerun either old root helper**, because both are one-shot transactions and the failure has already produced all root-level pointer evidence. The new stage receipt does **not** reveal the nested Pure/Fresh error statuses; wrapper rc 2 is not the root cause. The previous old-release Pure UDS timeout is historical and must not be asserted as the cause of this new d230 run without checking the new scanner log. Likewise Fresh Rotation's earlier S8 client blob mismatch is historical; inspect its new `latest_summary.json` for the new cause rather than assuming the pin fix did not apply.
+
+### Next read-only root evidence (no service activation)
+
+```bash
+sudo /usr/bin/python3 -I -B - <<'PY'
+import json, re
+from pathlib import Path
+from collections import deque
+
+root = Path("/var/lib/bottrade-spot-s8/bs")
+
+def load(rel):
+    p = root / rel
+    if not p.is_file():
+        return {}
+    try:
+        val = json.loads(p.read_text())
+    except (OSError, ValueError):
+        return {}
+    return val if isinstance(val, dict) else {}
+
+def safe(line):
+    line = str(line).replace("\r", " ").strip()
+    if re.search(r"(?i)(?:apikey|api_key|api-secret|password|authorization|bearer|private[_-]?key|token)[=: ]", line):
+        return "[SENSITIVE_LINE_SUPPRESSED]"
+    return line[:200]
+
+pure = load("research/spot_v4_bs_pure_discovery_refresh_v1/latest_summary.json")
+fresh = load("research/spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json")
+native = load("state/discovery_status.json")
+
+for label, obj in (("PURE", pure), ("FRESH", fresh), ("NATIVE", native)):
+    keep = ("status", "scanner_returncode", "cycle_status", "exit_code",
+            "refreshed", "refresh_reason", "tracker_age_minutes_before",
+            "tracker_age_minutes_after", "snapshot_age_minutes_before",
+            "snapshot_age_minutes_after")
+    print(label, {k:obj[k] for k in keep if k in obj} if obj else "SUMMARY_MISSING")
+    if label == "FRESH" and obj:
+        print("FRESH_BLOBS_MATCH", {
+            "scanner": obj.get("scanner_blob") == obj.get("expected_scanner_blob"),
+            "client": obj.get("client_blob") == obj.get("expected_client_blob"),
+        })
+        snap = obj.get("snapshot_path")
+        if isinstance(snap, str):
+            path = Path(snap)
+            if path.is_relative_to(root) and path.is_file():
+                try:
+                    data = json.loads(path.read_text())
+                    meta = data.get("metadata", {}) if isinstance(data, dict) else {}
+                    print("FRESH_SNAPSHOT", {"model":meta.get("model"),
+                        "captured_at_utc":meta.get("captured_at_utc"),
+                        "candidate_count":len(data.get("candidates", []))})
+                except (OSError, ValueError, TypeError):
+                    print("FRESH_SNAPSHOT", "UNREADABLE")
+    for k in ("scanner_stdout_tail", "scanner_stderr_tail"):
+        if k in obj:
+            lines = str(obj.get(k) or "").splitlines()
+            hits = [safe(x) for x in lines if re.search(
+                r"(?i)(?:ERROR|FAIL|FATAL|Traceback|Exception|timed out|Timeout|Permission|Broker|ModuleNotFound|CYCLE_STATUS|WARNING)", x)]
+            print(label, k, hits[-8:])
+
+log = native.get("log_path")
+if isinstance(log, str):
+    path = Path(log)
+    if path.is_relative_to(root) and path.is_file():
+        with path.open(errors="replace") as stream:
+            lines = deque(stream, maxlen=180)
+        hits = [safe(line) for line in lines if re.search(
+            r"(?i)(?:ERROR|FAIL|FATAL|Traceback|Exception|timed out|Timeout|Permission|Broker|ModuleNotFound)", line)]
+        print("NATIVE_LOG", path.name, hits[-14:])
+    else:
+        print("NATIVE_LOG", "MISSING_OR_OUT_OF_SCOPE")
+PY
+```
+
+After receiving this read-only output, decide whether an additional source correction is required. No PAPER cutover, Telegram, BE/LIVE, unit restart or timer modification is authorized by this receipt.
