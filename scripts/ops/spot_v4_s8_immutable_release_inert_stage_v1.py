@@ -201,6 +201,7 @@ def stage_release() -> dict:
     _, manifest = preflight()
     staging = Path(tempfile.mkdtemp(prefix=".s8-release-" + SOURCE_SHA[:8] + "-",
                                     dir=RELEASES))
+    published = False
     try:
         app = staging / "app"
         app.mkdir(mode=0o700)
@@ -214,11 +215,13 @@ def stage_release() -> dict:
         check_venv(staging / "venv")
         app.chmod(0o755)
         staging.chmod(0o755)
-        candidate_help(staging)
-        # Avoid silently publishing a release if anything changed under us.
+        # No unit refers to FINAL: publish atomically, verify actual final path,
+        # then on any failed import smoke delete ONLY the new release.
         if FINAL.exists() or FINAL.is_symlink() or CUTOVER.exists():
             raise RuntimeError("cutover_or_release_race")
         os.rename(staging, FINAL)
+        published = True
+        candidate_help(FINAL)
         return {
             "result": "PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT",
             "source_git_sha": SOURCE_SHA,
@@ -233,7 +236,9 @@ def stage_release() -> dict:
             "be_live_change": False,
         }
     except BaseException:
-        if staging.exists():
+        if published and FINAL.is_dir() and not FINAL.is_symlink():
+            shutil.rmtree(FINAL)
+        if staging.exists() and staging.is_dir() and not staging.is_symlink():
             shutil.rmtree(staging)
         raise
 
