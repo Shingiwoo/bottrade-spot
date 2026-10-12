@@ -200,3 +200,88 @@ THREE_LANE_CAUSAL_RUNTIME_ACCEPTANCE=PENDING
 WATCH_TO_READY_PROMOTION=FORBIDDEN
 WEB_UI=CHAT_A_UNTOUCHED
 ROLLBACK=GIT_REVERT_SOURCE_ONLY
+
+
+## 2026-10-12 04:21 UTC real Spot closed-bar rehearsal, Chat C
+
+Read-only source rehearsal; **not an active root scheduler cycle**, NOT a
+natural Stage receipt, NOT a trade decision, and NOT forward profitability
+evidence. One live current Unified Opportunity identity for NEARUSDT
+was chosen from the existing VPS snapshot:
+- opportunity_id UO-cbdacfa52c81840775a2, episode_index 313
+- market_context_id MC-c67f04f08b311d99f545
+- generation_id UG-ef3d7a50a056182b6e04 (active in source snapshot)
+- market_data_as_of 2026-10-12T04:21:18.847890Z.
+
+A connected read-only **Binance Spot public-kline provider** supplied
+164 x 15m, 164 x 1h, 184 x 4h, 184 x 1d raw exchange candles. They were
+injected into an ephemeral Python in-memory client running from the
+Chat C source branch in the Spot venv; no direct VPS HTTP, no credentials,
+no writers, no altered persistent state. The fake transport asserted
+the exact source as-of and filtered out all candles whose close_time
+exceeded it. The source then issued exactly four in-memory get_klines
+calls for the original three HTF frames and optional FAST 15m.
+
+Isolated results on the original source before the additional pivot
+hardening source-only commit:
+- original Native HTF: PASS and complete 1h/4h/1d.
+- FAST 15m: PASS_FAST_15M_WATCH_ONLY,
+  last closed bar 2026-10-12T04:14:59.999Z.
+- L4 confluence: PASS_ALL_LANES_WATCH_ONLY, 14 detector rows per
+  timeframe, 28 observational rows per lane; no missing sources.
+- 15m: 3 FORMING, 0 CONFIRMED, 11 UNAVAILABLE.
+- 1h: 1 CONFIRMED, 2 FAILED, 11 UNAVAILABLE.
+- 4h: 1 CONFIRMED, 3 FAILED, 10 UNAVAILABLE.
+- 1d: 0 CONFIRMED, 1 FAILED, 13 UNAVAILABLE.
+- FAST 15m source CAUSALLY_VERIFIED with confirmed_bullish=0; FAST 1h
+  confirmed_bullish=1. Hence FAST aggregate bullish count 1 MUST NOT
+  be read as a confirmed **15m** pattern or BUY/READY.
+- MEDIUM source: 1 bullish 4h + 1 bullish 1h.
+- SWING source: 0 bullish 1d + 1 bullish 4h.
+- all lanes canonical_ready_authorized=false; ready_mutation,
+  paper_mutation, be_mutation, and live_order_change all false.
+
+This is a concrete source-geometry smoke check against real
+historical-as-of Binance candles, not the claim that BS has already
+scheduled and persisted this source. The original root production
+remains on deployed L3 SHA 8ad82e9c216f8f5e262d13e7366b8964795ebbc2.
+
+### Additional Chat C source-only hardening after the read-only check
+
+- In the optional L4 three-lane read model, CONFIRMED pattern
+  provenance now requires nonempty pivot_anchors,
+  pivot_confirmation_time <= source_close_time,
+  every pivot anchor confirmed_at <= pivot_confirmation_time, and
+  confirmation_close_time <= source_close_time.
+- Future pivot confirmations, future anchors, missing confirmed
+  pivot geometry and invalid bilateral breakout direction fail closed
+  for the affected lane; independent MEDIUM/SWING are not invalidated.
+- Added confirmation_by_timeframe with explicit source-status and
+  confirmed bullish/bearish/forming counts so that a confirmed 1h
+  pattern is never conflated with a 15m pattern confirmation.
+- Regression after final hardening: **77/77 PASS**, 8 non-failing
+  dependency warnings, original HTF tests and L3/parent-child tests
+  included. Offline synthetic negative fixtures cover the additional
+  pivot constraints; the last additional pivot-anchor ordering
+  guard has not yet been rerun against live public candles.
+- Exact Binance public endpoint reference:
+  https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market
+  GET /api/v3/klines, supported 15m interval, IP request weight 2,
+  response close_time field. No exchange order endpoint used.
+
+### Remaining gates and ownership
+
+L3: Chat B must release the already prepared Stage diagnostic source
+in a separately authorized root cutover; Chat C then examines genuine
+PASS/WAIT counts and the natural Stage receipt ledger without
+backfilling or creating another writer. Until then
+L3_STAGE_NATURAL_RUNTIME=NOT_PROVEN.
+
+L4: This live public data rehearsal validates observational geometry
+only. It does not prove same-cycle production identity, actual
+invalidation/requalification, reliable three-lane forward signal
+conversion, or canonical admission. Chat B must approve any shared
+runtime release, including S8 public market-data broker compatibility
+with 15m. Chat C only validates natural causal outcomes after that.
+No WATCH_TO_READY_PROMOTION is authorized. Chat A owns API/UI.
+ROLLBACK=GIT_REVERT_FOR_SOURCE_ONLY_CHANGE. RUNTIME_ROLLBACK=NONE.

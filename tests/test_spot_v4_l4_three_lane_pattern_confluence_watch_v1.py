@@ -15,6 +15,8 @@ def packet():
             evidence[label]={"pattern_label":label,"timeframe":tf,"pattern_status":status,
               "direction":"BEARISH" if is_bear else "BULLISH" if is_bull else "UNRESOLVED",
               "source_close_time":close,"confirmation_close_time":close if status=="CONFIRMED" else None,
+              "pivot_confirmation_time":"2026-10-10T00:00:00Z" if status=="CONFIRMED" else None,
+              "pivot_anchors":[{"confirmed_at":"2026-10-10T00:00:00Z"}] if status=="CONFIRMED" else [],
               "causal_boundary_verified":True,"decision_authority":"NONE","ready_mutation":False}
         frames[tf]={"status":"PASS","causal_boundary_verified":True,
            "closed_bar_cutoff":close,"pattern_evidence":evidence}
@@ -100,7 +102,89 @@ def test_unrecognized_label_fails_closed_even_when_count_is_14():
 def test_bilateral_confirmed_without_explicit_breakout_direction_fails():
     pkt=packet()
     x=pkt["timeframes"]["1d"]["pattern_evidence"]["SYMMETRICAL_TRIANGLE"]
-    x.update(pattern_status="CONFIRMED",direction="BULLISH",confirmation_close_time="2026-10-11T00:00:00Z")
+    x.update(
+      pattern_status="CONFIRMED",
+      direction="BULLISH",
+      confirmation_close_time="2026-10-11T00:00:00Z",
+      pivot_confirmation_time="2026-10-10T00:00:00Z",
+      pivot_anchors=[{"confirmed_at":"2026-10-10T00:00:00Z"}],
+    )
     d=run(pkt)
     assert d["lanes"]["SWING"]["status"]=="PARTIAL"
     assert d["lanes"]["SWING"]["confirmed_bullish"]==0
+
+
+def test_future_pivot_confirmation_cannot_make_swing_positive():
+    pkt=packet()
+    row=pkt["timeframes"]["1d"]["pattern_evidence"]["DOUBLE_BOTTOM"]
+    row["pivot_confirmation_time"]="2026-10-13T00:00:00Z"
+    d=run(pkt)
+    assert d["lanes"]["SWING"]["status"]=="PARTIAL"
+    assert d["lanes"]["SWING"]["confirmed_bullish"]==0
+    assert d["lanes"]["MEDIUM"]["status"]=="PASS_OBSERVATIONAL"
+
+
+def test_future_pivot_anchor_cannot_be_counted():
+    pkt=packet()
+    row=pkt["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_TOP"]
+    row["pivot_anchors"][0]["confirmed_at"]="2026-10-14T00:00:00Z"
+    d=run(pkt)
+    assert d["lanes"]["MEDIUM"]["status"]=="PARTIAL"
+    assert d["lanes"]["MEDIUM"]["confirmed_bearish_risk_watch"]==0
+    assert d["lanes"]["SWING"]["status"]=="PASS_OBSERVATIONAL"
+
+
+def test_confirmed_pattern_without_actual_pivots_is_not_accepted():
+    pkt=packet()
+    pkt["timeframes"]["1d"]["pattern_evidence"]["DOUBLE_BOTTOM"]["pivot_anchors"]=[]
+    d=run(pkt)
+    assert d["lanes"]["SWING"]["status"]=="PARTIAL"
+    assert d["lanes"]["SWING"]["confirmed_bullish"]==0
+
+
+def test_fast_verified_source_does_not_infer_15m_confirmation_from_1h():
+    pkt=packet()
+    first=pkt["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_TOP"]
+    first.update(
+        direction="BULLISH",
+        pattern_status="CONFIRMED",
+        confirmation_close_time="2026-10-12T00:00:00Z",
+    )
+    fifteen=deepcopy(pkt["timeframes"]["1h"])
+    fifteen["closed_bar_cutoff"]="2026-10-12T00:45:00Z"
+    for item in fifteen["pattern_evidence"].values():
+        item.update(
+            timeframe="15m",
+            source_close_time="2026-10-12T00:45:00Z",
+            pattern_status="UNAVAILABLE",
+            direction="UNRESOLVED",
+            confirmation_close_time=None,
+            pivot_confirmation_time=None,
+            pivot_anchors=[],
+        )
+    pkt["timeframes"]["15m"]=fifteen
+    got=run(pkt)
+    assert got["status"]=="PASS_ALL_LANES_WATCH_ONLY"
+    assert got["lanes"]["FAST"]["confirmed_bullish"]==1
+    assert got["lanes"]["FAST"]["confirmation_by_timeframe"]["1h"]["confirmed_bullish"]==1
+    assert got["lanes"]["FAST"]["confirmation_by_timeframe"]["15m"]["confirmed_bullish"]==0
+    assert got["lanes"]["FAST"]["canonical_ready_authorized"] is False
+
+
+def test_missing_fast_15m_source_is_not_equivalent_to_no_confirmed_pattern():
+    got=run()
+    tf=got["lanes"]["FAST"]["confirmation_by_timeframe"]["15m"]
+    assert tf["source_status"]=="DATA_UNAVAILABLE"
+    assert tf["confirmed_bullish"]==0
+    assert got["lanes"]["FAST"]["status"]=="PARTIAL"
+
+
+def test_anchor_after_declared_pivot_confirmation_time_is_not_causal():
+    pkt=packet()
+    evidence=pkt["timeframes"]["1d"]["pattern_evidence"]["DOUBLE_BOTTOM"]
+    evidence["pivot_confirmation_time"]="2026-10-10T00:00:00Z"
+    evidence["pivot_anchors"][0]["confirmed_at"]="2026-10-10T08:00:00Z"
+    result=run(pkt)
+    assert result["lanes"]["SWING"]["status"]=="PARTIAL"
+    assert result["lanes"]["SWING"]["confirmed_bullish"]==0
+    assert result["lanes"]["MEDIUM"]["status"]=="PASS_OBSERVATIONAL"

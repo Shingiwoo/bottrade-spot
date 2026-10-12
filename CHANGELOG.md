@@ -1,3 +1,15 @@
+## 2026-10-12 — Chat C real Spot 4TF source rehearsal and pivot provenance
+
+- Offline read-only Binance Spot NEARUSDT 15m/1h/4h/1d as-of replay
+  passed Native HTF, FAST 15m, and all three observational lane
+  source contracts. No 15m bullish confirmation; 1h/4h confirmed
+  patterns are NOT substituted for a FAST 15m entry.
+- Hardened future pivot/anchor chronology and introduced per-timeframe
+  confirmation counts to prevent aggregated 1h evidence being
+  mislabeled 15m readiness. Source QA 77/77 PASS.
+- L3 genuine Stage diagnostics/receipts remain unavailable in
+  active root runtime. No deployment, READY/PAPER/BE/LIVE mutation.
+
 ## 2026-10-12 — Chat C FAST 15m native SMC evidence (source-only)
 
 - Reused all 14 existing Native HTF detectors on verified 15m closed

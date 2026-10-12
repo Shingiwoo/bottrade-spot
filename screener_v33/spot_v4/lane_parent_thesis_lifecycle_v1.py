@@ -1096,6 +1096,21 @@ def build_lane_pattern_confluence_watch_v1(
                 state = item.get("pattern_status")
                 direction = item.get("direction")
                 confirmation = _parse_dt(item.get("confirmation_close_time"))
+                pivot_confirmed = _parse_dt(item.get("pivot_confirmation_time"))
+                anchors = item.get("pivot_anchors")
+                anchor_times_valid = (
+                    isinstance(anchors, list)
+                    and all(
+                        isinstance(anchor, Mapping)
+                        and _parse_dt(anchor.get("confirmed_at")) is not None
+                        and _parse_dt(anchor["confirmed_at"]) <= cutoff
+                        and (
+                            pivot_confirmed is None
+                            or _parse_dt(anchor["confirmed_at"]) <= pivot_confirmed
+                        )
+                        for anchor in anchors
+                    )
+                )
                 if (
                     item.get("pattern_label") != label
                     or item.get("timeframe") != tf
@@ -1106,8 +1121,14 @@ def build_lane_pattern_confluence_watch_v1(
                     or label not in _LANE_PATTERN_LABELS
                     or state not in _LANE_PATTERN_STATUSES
                     or direction not in _LANE_PATTERN_DIRECTIONS
+                    or (pivot_confirmed is not None and pivot_confirmed > cutoff)
+                    or (anchors is not None and not anchor_times_valid)
                     or (state == "CONFIRMED" and (
-                        confirmation is None or confirmation > cutoff
+                        pivot_confirmed is None
+                        or not anchor_times_valid
+                        or not anchors
+                        or confirmation is None
+                        or confirmation > cutoff
                         or direction == "UNRESOLVED"
                         or (
                             label in ("SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT")
@@ -1134,6 +1155,34 @@ def build_lane_pattern_confluence_watch_v1(
             "timeframes_required": list(timeframes),
             "missing_or_invalid": missing,
             "patterns": lane_rows,
+            # PASS_OBSERVATIONAL attests source validity, NOT confirmation of
+            # a native 15m entry pattern or canonical READY authorization.
+            # Keep timeframe-specific counts to prevent a 1h pattern from
+            # masquerading as a confirmed FAST 15m trigger.
+            "confirmation_by_timeframe": {
+                tf: {
+                    "source_status": (
+                        "DATA_UNAVAILABLE"
+                        if any(reason.startswith(tf + ":") for reason in missing)
+                        else "CAUSALLY_VERIFIED"
+                    ),
+                    "confirmed_bullish": sum(
+                        item["pattern_status"] == "CONFIRMED"
+                        and item["direction"] == "BULLISH"
+                        for item in lane_rows if item["timeframe"] == tf
+                    ),
+                    "confirmed_bearish_risk_watch": sum(
+                        item["pattern_status"] == "CONFIRMED"
+                        and item["direction"] == "BEARISH"
+                        for item in lane_rows if item["timeframe"] == tf
+                    ),
+                    "forming": sum(
+                        item["pattern_status"] == "FORMING"
+                        for item in lane_rows if item["timeframe"] == tf
+                    ),
+                }
+                for tf in timeframes
+            },
             "confirmed_bullish": sum(
                 x["pattern_status"] == "CONFIRMED" and x["direction"] == "BULLISH"
                 for x in lane_rows
