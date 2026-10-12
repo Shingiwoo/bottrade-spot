@@ -42,11 +42,12 @@ class StageTests(unittest.TestCase):
             file=root/"fixture.txt"
             file.write_bytes(b"ABCD")
             digest=hashlib.sha1(b"blob 4\0ABCD").hexdigest()
-            with patch.object(m, "stat", wraps=m.stat):
+            fake = SimpleNamespace(st_mode=0o100644, st_uid=0, st_nlink=1)
+            with patch.object(m.Path, "lstat", return_value=fake):
                 with self.assertRaisesRegex(RuntimeError, "unexpected_git_tree_count"):
                     m.verify_tree(root, [(Path("fixture.txt"), digest, 0o644)])
-            with self.assertRaisesRegex(RuntimeError, "source_blob_mismatch"):
-                m.verify_tree(root, [(Path("fixture.txt"), "0"*40, 0o644)])
+                with self.assertRaisesRegex(RuntimeError, "source_blob_mismatch"):
+                    m.verify_tree(root, [(Path("fixture.txt"), "0"*40, 0o644)])
 
     def test_root_is_required_without_mutation(self):
         with patch.object(m.os, "geteuid", return_value=994), patch.object(m, "entries") as rows:
