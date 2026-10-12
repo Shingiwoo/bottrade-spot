@@ -1,3 +1,52 @@
+## 2026-10-12 — Chat C real Spot 4TF source rehearsal and pivot provenance
+
+- Offline read-only Binance Spot NEARUSDT 15m/1h/4h/1d as-of replay
+  passed Native HTF, FAST 15m, and all three observational lane
+  source contracts. No 15m bullish confirmation; 1h/4h confirmed
+  patterns are NOT substituted for a FAST 15m entry.
+- Hardened future pivot/anchor chronology and introduced per-timeframe
+  confirmation counts to prevent aggregated 1h evidence being
+  mislabeled 15m readiness. Source QA 77/77 PASS.
+- L3 genuine Stage diagnostics/receipts remain unavailable in
+  active root runtime. No deployment, READY/PAPER/BE/LIVE mutation.
+
+## 2026-10-12 — Chat C FAST 15m native SMC evidence (source-only)
+
+- Reused all 14 existing Native HTF detectors on verified 15m closed
+  bars through optional public-data client call; no new detector.
+- Added strict same-episode/source-time identity join into existing
+  L4 WATCH; preserved original 1h/4h/1d HTF path and READY boundary.
+- L3 Stage diagnostics release still pending. No runtime fetch,
+  BS/BE/READY/PAPER/Telegram/LIVE mutation.
+- 71/71 selected regression tests PASS; Binance 15m kline documented.
+
+## 2026-10-12 — Chat C L4 Parent Thesis / Generation attestation source-only
+
+- Added pure cross-lane parent-child WATCH attestation to existing lifecycle
+  module, exact causal/current generation identity, frozen HTF thesis and
+  duplicate active parent claim fail-closed checks.
+- No additional READY owner, new entry permission, writer, API, scheduler,
+  UI, S8, PAPER, Telegram, BE or LIVE change.
+
+## 2026-10-12 — Chat C L3 Stage cycle observability, existing owner only
+
+- Rechecked runtime: latest 74/74 cross-owner identity joins,
+  70/74 strict causal joins, 4 Generation start/ID failures;
+  no positive natural Stage ledger observed.
+- Existing Opportunity Stage subcommand now atomically publishes a
+  sanitized single-file cycle diagnostic with blocker counts and
+  receipts_appended; includes WAIT and PASS-zero semantics.
+- Synthetic positive and missing-input runner integration tests passed.
+  Source-only PR, no root runtime, Telegram, BS READY, PAPER or LIVE change.
+
+## 2026-10-12 — Chat C L3 receipt runtime check and source-only L4 lane confluence
+
+- Real read-only snapshots: 75/75 upstream ID/symbol joins, 53/75 Phase3
+  geometry complete, zero natural Stage receipts at observation time.
+- Added pure lane-isolated 14-pattern observational projection for
+  FAST/MEDIUM/SWING, explicitly PARTIAL without 15m source.
+- No UI, S8, shared runtime, PAPER, BE, LIVE or scheduler mutations.
+
 ## 2026-10-12 — S8 candidate-only token-isolated Telegram UDS broker and durable delivery identity (NOT DEPLOYED)
 
 - Added an inert dedicated nonroot Telegram Unix notification broker prototype: exact send/edit method and chat/thread allowlist; dedicated owner-only token file; SO_PEERCRED client authorization; no inherited HTTP proxy/netrc; append-only fsynced PREPARED/CONFIRMED idempotency journal. Ambiguous sends are held for manual receipt reconciliation rather than resent.

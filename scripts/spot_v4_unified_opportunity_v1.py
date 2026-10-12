@@ -85,6 +85,42 @@ def _append_events(path: Path, events: list[dict]) -> None:
     path.chmod(0o644)
 
 
+def _publish_stage_cycle_diagnostics(state_root: Path, status: dict) -> dict:
+    """Existing Stage owner: one overwritten non-sensitive cycle receipt.
+
+    This never creates Stage transitions or adds an autonomous producer.
+    All structured fields are a strict allowlist of operational counters.
+    """
+    payload = {
+        "model": "SPOT_V4_STAGE_RECEIPT_CYCLE_DIAGNOSTICS_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": str(status.get("evaluated_at") or ""),
+        "status": str(status.get("status") or "UNKNOWN"),
+        "reason": str(status.get("reason") or "")[:96],
+        "checked": int(status.get("checked") or 0),
+        "receipts_appended": int(status.get("receipts_appended") or 0),
+        "blocker_counts": {
+            str(k)[:96]: int(v)
+            for k, v in sorted((status.get("blocker_counts") or {}).items())
+        },
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "stage_carryover_authorized": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "be_mutation": False,
+        "telegram_mutation": False,
+        "live_order_change": False,
+    }
+    if state_root.is_symlink() or not state_root.is_dir():
+        raise OSError("UNTRUSTED_STAGE_OWNER_STATE_ROOT")
+    output = state_root / "stage_provenance_cycle_diagnostics.json"
+    if output.is_symlink() or (output.exists() and not output.is_file()):
+        raise OSError("UNTRUSTED_STAGE_DIAGNOSTICS_PATH")
+    _atomic_json(output, payload)
+    return payload
+
+
 def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
     """Existing Opportunity owner research ledger, called AFTER Phase4.
 
@@ -106,12 +142,21 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
         "phase3": research / "spot_v4_unified_invalidation_research_v1" / "latest.json",
         "generation": research / "spot_v4_unified_generation_requalification_v1" / "latest.json",
     }
-    wait = lambda reason: {
-        "status": "WAIT_SOURCE_PROVENANCE", "reason": reason,
-        "receipts_appended": 0, "execution_effect": "NONE",
-        "ready_mutation": False, "paper_mutation": False,
-        "be_mutation": False, "live_order_change": False,
-    }
+    def wait(reason):
+        status = {
+            "status": "WAIT_SOURCE_PROVENANCE", "reason": reason,
+            "evaluated_at": datetime.now(timezone.utc).isoformat(),
+            "receipts_appended": 0, "execution_effect": "NONE",
+            "ready_mutation": False, "paper_mutation": False,
+            "be_mutation": False, "live_order_change": False,
+        }
+        try:
+            _publish_stage_cycle_diagnostics(root, status)
+        except OSError:
+            # An untrusted/unwritable Stage root must never redirect writes.
+            # The original fail-closed stdout result remains authoritative.
+            pass
+        return status
     try:
         snapshots = {k: _read_json(p) for k, p in names.items()}
     except (OSError, ValueError, TypeError):
@@ -257,7 +302,8 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 existing.append(rec)
                 previous[row["symbol"]]=rec
                 appended+=1
-            print(json.dumps({
+            cycle_status={
+                "evaluated_at":now.isoformat(),
                 "status":"PASS_RESEARCH_STAGE_RECEIPT_CYCLE",
                 "checked":checked,"receipts_appended":appended,
                 "blocker_counts":blockers,
@@ -265,7 +311,11 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 "decision_authority":"NONE","execution_effect":"NONE",
                 "ready_mutation":False,"paper_mutation":False,
                 "be_mutation":False,"live_order_change":False,
-            },sort_keys=True))
+            }
+            # Publish only the existing owner's operational counters. A zero
+            # appended count means NO NATURAL STAGE, never an artificial READY.
+            _publish_stage_cycle_diagnostics(root, cycle_status)
+            print(json.dumps(cycle_status,sort_keys=True))
             return 0
         except (OSError,ValueError,TypeError,KeyError):
             print(json.dumps(wait("EXISTING_STAGE_LEDGER_CORRUPT_OR_WRITE_FAILED")))
