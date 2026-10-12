@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import grp
 import re
 import stat
 import subprocess
@@ -141,7 +142,7 @@ def preflight():
                for f in ("AF_UNIX", "AF_INET", "AF_INET6")):
         raise RuntimeError("market_address_family_drift")
     if (pwd.getpwnam("spotv4bs").pw_uid, pwd.getpwnam("spotv4market").pw_uid,
-        pwd.getgrnam("spotv4bs").gr_gid) != (979, 977, 973):
+        grp.getgrnam("spotv4bs").gr_gid) != (979, 977, 973):
         raise RuntimeError("uid_gid_drift")
     for d in (ROOT, APP, ROOT / "venv", BS_DROP_DIR):
         dir_safe(d)
@@ -286,6 +287,7 @@ def apply():
         if PAPER_OLD not in properties(PAPER_UNIT).get("ExecStart", "") or GUARD.exists():
             raise RuntimeError("paper_boundary_breached")
         if report["s8_bs_natural_cycle"].startswith("BLOCKED_"):
+            print(json.dumps({"stage_receipt": report}, sort_keys=True), flush=True)
             raise RuntimeError("natural_cycle_" + report["s8_bs_natural_cycle"])
         report.update({
             "result": "PASS_BS_SCOPED_CYCLE_WITHOUT_READY_CLAIM",
