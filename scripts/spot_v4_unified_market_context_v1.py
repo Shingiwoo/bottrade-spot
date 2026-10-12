@@ -103,6 +103,25 @@ def _market_mover_rows(snapshot: dict) -> list[dict]:
     return list(by_symbol.values())
 
 
+
+def _s8_mover_fallback_paths() -> dict[str, Path]:
+    """Prevent internal Market Mover fallback from reading legacy /home.
+
+    Legacy still uses historical function defaults. S8 binds both optional
+    fallback inputs to the strictly isolated BS state directory.
+    """
+    if not os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip():
+        return {}
+    root = Path(os.environ.get("SPOT_V4_S8_MUTABLE_RUNTIME_ROOT", ""))
+    if root != Path("/var/lib/bottrade-spot-s8/bs"):
+        raise RuntimeError("S8_MARKET_FALLBACK_ROOT_MISMATCH")
+    return {
+        "fresh_rotation_path": root / "research" /
+            "spot_v4_bs_fresh_rotation_refresh_v1" / "fresh_rotation_top10_latest.json",
+        "state_root": root / "research" / "spot_v4_market_mover_resilience_context_v1",
+    }
+
+
 def _refresh_market_mover_resilience_fallback(
     *,
     unified_market_context: dict,
@@ -312,6 +331,7 @@ def _run_once(args) -> int:
     try:
         mover_fallback = _refresh_market_mover_resilience_fallback(
             unified_market_context=current,
+            **_s8_mover_fallback_paths(),
         )
         mover_fallback_status = {
             "status": "PASS",
