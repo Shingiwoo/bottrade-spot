@@ -100,6 +100,26 @@ class IsolationUnitTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "existing_unit_mismatch"):
                 m.write_unit(lnk, "safe")
 
+    def test_probe_uses_exact_allowed_public_endpoint_not_ping(self):
+        calls = []
+        def fake_run(*parts, **kwargs):
+            calls.append(parts)
+            return SimpleNamespace(
+                returncode=0,
+                stdout='{"direct_inet_blocked": true, "public_broker_kline_ok": true}',
+            )
+        with patch.object(m, "run", side_effect=fake_run):
+            result = m.smoke("bs", 4101, 4103)
+        self.assertTrue(result["public_broker_kline_ok"])
+        probe = calls[0][-1]
+        compile(probe, "<s8-synthetic-probe>", "exec")
+        self.assertIn("'/api/v3/klines'", probe)
+        self.assertIn("'symbol':'BTCUSDT'", probe)
+        self.assertIn("'limit':1", probe)
+        self.assertNotIn("'/api/v3/ping'", probe)
+        self.assertIn("--property=PrivateNetwork=yes", calls[0])
+        self.assertIn("--property=RestrictAddressFamilies=AF_UNIX", calls[0])
+
     def test_failed_systemd_verify_rolls_back_new_units(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
@@ -134,7 +154,7 @@ class IsolationUnitTests(unittest.TestCase):
                  patch.object(m, "source_check"), \
                  patch.object(m, "identities", return_value=UIDS), \
                  patch.object(m, "UNIT_DIR", Path(tmp)), \
-                 patch.object(m, "smoke", return_value={"public_broker_ping_ok":True}) as smoke, \
+                 patch.object(m, "smoke", return_value={"public_broker_kline_ok":True}) as smoke, \
                  patch.object(m, "run", side_effect=fake_run):
                 value = m.provision()
             self.assertFalse(value["s8_paper_cutover"])
