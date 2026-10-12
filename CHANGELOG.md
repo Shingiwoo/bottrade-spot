@@ -1,3 +1,10 @@
+## 2026-10-12 — S8 exact-Git-SHA immutable candidate release staging, no cutover
+
+- A true read-only VPS comparison of trusted old immutable source against its Git commit verified **2818/2818 blobs**, 0 missing/mismatch; Git candidate SHA `51f13dc2...` changes only one existing runtime code file (Pure-BS immutable Python selection), alongside docs/operator helpers/tests. Candidate Git tree: 2825 regular blobs, no symlink/submodule entries.
+- New root-only Git-first S8 operator helper stages exactly `/opt/bottrade-spot/releases/51f13dc2d670b1c47974a1bd7d33e6bdf897aa46` without touching the active/old `3b433d67...` release: Git exact archive blob verification, root-owned old venv copy, SHA256 native fix check, atomic versioned publish and both BS/PAPER help-only imports at exact new SHA. New release rollback deletes ONLY the newly staged version. No changes to candidate unit ExecStart, legacy Spot timers, PAPER ledger, 703 ID+dedup state, Telegram broker, activation, BE or LIVE.
+- Root helper/source package targeted 7/7 isolated tests PASS, compiled; previously validated S8 native source 9/9 tests reused. Operator root staging has **NOT** executed; BS→READY and notifier delivery gates remain unproven, PAPER cutover NO. NEXT: one SHA-verified root inert staging transaction, then separately controlled candidate-unit version switch after verifiable installed candidate help/import evidence.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 703/703 identity and exact SHA env root PASS; native Pure-BS Python missing from state root (SOURCE FIX ONLY)
 
 - Root operator ran previous SHA-pinned `PASS_S8_INERT_EXACT_RELEASE_ENV` command: exactly two disabled BS/PAPER unit drop-ins installed with immutable SHA 3b433 and trusted Python; no candidate started, three Spot legacy timers unchanged, no PAPER/BE/LIVE effect.
