@@ -51,10 +51,11 @@ def test_positive_synthetic_telegram_unix_no_real_http(monkeypatch,tmp_path):
     def reply(c,raw):
         c.sendall(b'{"ok":true,"result":{"message_id":12345}}\n')
     p,incoming,t=unix_test_broker(tmp_path,reply)
-    result=tg.candidate_notify("sendMessage",payload(),environment=fake_env(p))
+    result=tg.candidate_notify("sendMessage",payload(),delivery_key="a"*64,environment=fake_env(p))
     t.join(timeout=2)
     assert result["result"]["message_id"]==12345
     assert json.loads(incoming[0])["operation"]=="sendMessage"
+    assert json.loads(incoming[0])["delivery_key"]=="a"*64
     assert b"bot_token" not in incoming[0].lower()
 
 
@@ -99,15 +100,15 @@ def test_candidate_signal_does_not_send_direct_network(monkeypatch):
     from screener_v33.spot_v4 import s8_telegram_uds_client_v1
     observed=[]
     monkeypatch.setattr(s8_telegram_uds_client_v1,"candidate_notify",
-                        lambda op,data: (observed.append(op) or {"ok":True,"result":{"message_id":1}}))
+                        lambda op,data,**kwargs: (observed.append((op,kwargs.get("delivery_key"))) or {"ok":True,"result":{"message_id":1}}))
     func=script_post_func()
     func.__globals__.update({
         "_S8_TRUSTED_ROOT": "/opt/exact/app",
         "requests":SimpleNamespace(post=lambda *a,**kw: (_ for _ in ()).throw(AssertionError("HTTPS_FORBIDDEN"))),
     })
-    response=func("sendMessage",payload(),"FAKE_ONLY")
+    response=func("sendMessage",payload(),"FAKE_ONLY",delivery_key="a"*64)
     assert response.ok is True and response.json()["result"]["message_id"]==1
-    assert observed==["sendMessage"]
+    assert observed==[("sendMessage","a"*64)]
 
 
 def test_legacy_telegram_path_preserved_offline():
