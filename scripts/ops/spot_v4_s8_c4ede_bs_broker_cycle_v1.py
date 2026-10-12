@@ -272,7 +272,7 @@ def wait_socket():
     raise RuntimeError("market_socket_unavailable")
 
 def transient_command():
-    name = "spot-s8-b8fc-bs-once-" + datetime.now(timezone.utc).strftime("%H%M%S")
+    name = "spot-s8-c4ede-bs-once-" + datetime.now(timezone.utc).strftime("%H%M%S")
     policy = {
         "Type": "exec", "User": "spotv4bs", "Group": "spotv4bs",
         "WorkingDirectory": str(APP), "PrivateNetwork": "yes",
