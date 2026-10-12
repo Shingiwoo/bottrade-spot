@@ -39,6 +39,7 @@ def load(*, candidate):
         "spot_v4_s8_hotpath_opt_in_v1": stub,
     }):
         spec.loader.exec_module(module)
+    module._s8_test_stub = stub
     return module
 
 
@@ -78,14 +79,15 @@ class FreshRotationIsolationTests(unittest.TestCase):
                     "candidates": [],
                 }))
                 return subprocess.CompletedProcess(argv, 0, "", "")
-            result = m.run(
-                state_root=state, snapshot_path=snapshot, runtime_python=PY,
-                blob_fn=lambda p: (
-                    m.EXPECTED_SCANNER_BLOB if "top10" in p.name
-                    else m.EXPECTED_CLIENT_BLOB
-                ),
-                runner=scanner,
-            )
+            with patch.dict(sys.modules, {"spot_v4_s8_hotpath_opt_in_v1": m._s8_test_stub}):
+                result = m.run(
+                    state_root=state, snapshot_path=snapshot, runtime_python=PY,
+                    blob_fn=lambda p: (
+                        m.EXPECTED_SCANNER_BLOB if "top10" in p.name
+                        else m.EXPECTED_CLIENT_BLOB
+                    ),
+                    runner=scanner,
+                )
             self.assertEqual(result["status"], "PASS")
             argv,kw = seen[0]
             self.assertEqual(argv[argv.index("--json-out")+1], str(snapshot))
