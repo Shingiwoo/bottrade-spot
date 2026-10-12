@@ -146,3 +146,41 @@ S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 NEXT=ONE_SHA_PINNED_INERT_ROOT_RETRY
 ```
+
+## 2026-10-12 WIB — Actual root operator provisioning PASS (source commit 73146c3f)
+
+The operator executed the SHA256-pinned one-shot root provisioner from reviewed, merged Git SHA `73146c3f182862f13555fcaf58470a937fc1324d` and supplied the complete **sanitized** result:
+
+```text
+ROOT_STAGED_SCRIPT_SHA256=PASS
+ROOT_PRIVATE_INSTALLED_SCRIPT_SHA256=PASS
+result=PASS_INERT_S8_OS_PROVISION_AND_MARKET_SMOKE
+S8_OS_PROVISION_EXIT=0
+units_installed_disabled=5
+bs.direct_inet_blocked=true
+bs.public_broker_kline_ok=true
+paper.direct_inet_blocked=true
+paper.public_broker_kline_ok=true
+live_order_change=false
+s8_paper_cutover=false
+spot-v4-unified-bs-v1.timer=ACTIVE_ENABLED
+spot-v4-canonical-signal-dev-paper-v1.timer=ACTIVE_ENABLED
+spot-v4-storage-housekeeping.timer=ACTIVE_ENABLED
+```
+
+This is a **real operator result**, not synthetic test evidence, and supersedes previous PENDING root install/root socket smoke status in this document. Two real transient systemd BS/PAPER sandbox probes denied direct AF_INET while successfully reading public 1m Binance Spot kline data through their peer-specific public-market Unix broker. The five candidate unit definitions were provisioned disabled, not enabled or used to run a BS/PAPER production cycle. Original Chat C L3 PAPER deployment remains in effect. No G1/G2 reinstall, mutable release modification, global cron stop, Binance LIVE order or BE change.
+
+**Scope and unproven gates:** This receipt does **not** establish live Telegram broker readiness, private notifier credential provisioning or legacy 703/703 public ID/delivery dedup bridge; source and ledger access by nonroot candidate BS/PAPER; producer and lifecycle writer-drain/rollback compatibility; fresh `active_position_count`/`active_signal_count`; candidate runtime import/module parity or natural Generation→READY→PAPER. No epoch change has been authorized. Public market broker has source-fixed GET endpoint contract and nonroot identity; the successful probe does not establish OS-level destination pinning for its outbound HTTPS traffic.
+
+Nonroot SentinelX control-plane connector became unavailable after this operator receipt (`agent_offline`); **independent post-provision filesystem/unit readback is pending**, though operator reported three original timers active+enabled. No separate root command should be inferred or executed from the documentation alone.
+
+```text
+S8_INERT_G1_G2=PASS_PREVIOUSLY
+S8_OS_ISOLATION_PUBLIC_MARKET_RUNTIME_SMOKE=PASS_OPERATOR_RECEIPT
+S8_CANDIDATE_UNITS_INSTALLED_DISABLED=5
+CHATC_L3_PAPER_RUNTIME=UNTOUCHED
+S8_CANDIDATE_PAPER_RUNTIME_PARITY=NOT_ATTESTED
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+NEXT=TARGETED_CANDIDATE_STATE_AND_TELEGRAM_DEDUP_ACCESS_ASSESSMENT
+```
