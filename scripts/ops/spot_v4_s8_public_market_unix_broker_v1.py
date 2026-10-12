@@ -14,6 +14,7 @@ from pathlib import Path
 import socket
 import socketserver
 import stat
+import threading
 from typing import Any
 
 import requests
@@ -63,7 +64,14 @@ class BrokerHandler(socketserver.StreamRequestHandler):
             if not payload.endswith(b"\n") or len(payload) > MAX_PACKET_BYTES:
                 answer = {"ok": False, "reason": "MARKET_ONLY_DENIED"}
             else:
-                answer = handle_untrusted_payload(payload.rstrip(b"\n"), server.session)
+                # requests.Session is not thread-safe. Production uses an
+                # independent credentialless session for each bounded handler.
+                session = server.session if server.session is not None else credentialless_session()
+                try:
+                    answer = handle_untrusted_payload(payload.rstrip(b"\n"), session)
+                finally:
+                    if server.session is None:
+                        session.close()
             data = json.dumps(answer, separators=(",", ":"), ensure_ascii=True).encode() + b"\n"
             # Sending 16MiB market snapshots is permitted but bounded.
             if len(data) <= MAX_RESPONSE_BYTES + 2048:
@@ -72,13 +80,43 @@ class BrokerHandler(socketserver.StreamRequestHandler):
             return
 
 
-class PublicMarketServer(socketserver.UnixStreamServer):
-    allow_reuse_address = False
+# Match scanner's bounded worker model, but never create unbounded threads.
+# On saturation, close the incoming UDS socket immediately and fail closed:
+# a caller must not silently fall back to HTTP or queue past its deadline.
+MAX_INFLIGHT_REQUESTS = 16
 
-    def __init__(self, socket_path: str, allowed_peer_uid: int, session: Any):
+
+class PublicMarketServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    allow_reuse_address = False
+    daemon_threads = True
+    block_on_close = True
+    request_queue_size = 32
+
+    def __init__(self, socket_path: str, allowed_peer_uid: int,
+                 session: Any = None, *, max_inflight: int = MAX_INFLIGHT_REQUESTS):
+        if type(max_inflight) is not int or not 1 <= max_inflight <= MAX_INFLIGHT_REQUESTS:
+            raise MarketOnlyRejected("invalid broker concurrency bound")
         self.allowed_peer_uid = allowed_peer_uid
+        # Non-None session is only for offline fakes; runtime passes None.
         self.session = session
+        self._slots = threading.BoundedSemaphore(max_inflight)
         super().__init__(socket_path, BrokerHandler)
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        if not self._slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
 
 
 def run(socket_path: Path, allowed_peer_uid: int) -> None:
@@ -92,8 +130,7 @@ def run(socket_path: Path, allowed_peer_uid: int) -> None:
             or (meta.st_mode & 0o007) or socket_path.exists() or
             socket_path.is_symlink()):
         raise MarketOnlyRejected("socket directory unsafe or socket already exists")
-    session = credentialless_session()
-    with PublicMarketServer(str(socket_path), allowed_peer_uid, session) as server:
+    with PublicMarketServer(str(socket_path), allowed_peer_uid) as server:
         try:
             os.chmod(socket_path, 0o660)  # group must be separately vetted
             server.serve_forever(poll_interval=0.2)
@@ -102,7 +139,6 @@ def run(socket_path: Path, allowed_peer_uid: int) -> None:
                 socket_path.unlink()
             except FileNotFoundError:
                 pass
-            session.close()
 
 
 def main() -> int:
