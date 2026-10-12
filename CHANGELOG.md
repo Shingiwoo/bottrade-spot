@@ -1,3 +1,11 @@
+## 2026-10-12 — S8 PAPER_NEW_EPOCH eligible: scoped identity projection and candidate-only READY feed staging (NOT DEPLOYED)
+
+- Operator root read-only preflight: 0 active PAPER positions/signals, 703 public IDs, 703 Telegram message mappings, all delivery keys mapped, original public ID SHA256 fb2480ae... and message dedup SHA256 261e5683..., no files changed. Eligibility is time-scoped, not authorization.
+- New inert operator helper stages **only** SHA-pinned public_signal_ids_v1.json, messages.json and a minimally reconstructed nonsecret Signal Dev topic route into dedicated spotv4paper-only S8 namespace, never copies full 0700 legacy root, terminal signal history, old activation watermark, event ledger, or credential file.
+- One scoped candidate Signal Dev systemd drop-in explicitly selects BS S8 READY feed under /var/lib/bottrade-spot-s8/bs, not default root legacy READY; candidate is still disabled and Telegram mode remains disabled. Root operator transaction fail-closes on any active count/hash change and rolls back its own new namespace and drop-in only, without stopping legacy timers.
+- Isolated source compile and 8/8 synthetic contract checks PASS; no root staging run or S8 PAPER cutover claimed. Notifier private token/journal and natural candidate READY generation remain distinct safety gates. No G1/G2, market smoke or old S7 regression repeated, no Binance LIVE or BE change.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 inert OS smoke: explicit broker socket readiness and sanitized diagnostics (NO DEPLOY)
 
 - Second SHA-verified root retry of previous inert provisioning still returned blocked smoke exit 4, 3/3 legacy Spot timers active, candidate units all rolled back. Root journal category scan found 0 matching errors and was inconclusive; previous generic output did not identify the failing stage.

@@ -210,3 +210,51 @@ FRESH_ACTIVE_POSITION_AND_SIGNAL_COUNTS=NOT_ATTESTED
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+## 2026-10-12 — PAPER_NEW_EPOCH preflight PASS; scoped identity staging candidate (NOT A CUTOVER)
+
+A true root operator performed a no-mutation PAPER identity preflight and returned:
+
+```text
+IDENTITY_PREFLIGHT=PASS
+ACTIVE_SIGNAL_COUNT=0
+ACTIVE_POSITION_COUNT=0
+PUBLIC_ID_COUNT=703
+TELEGRAM_MESSAGE_COUNT=703
+TELEGRAM_IDS_MAPPED=True
+PUBLIC_ID_SHA256=fb2480ae87cf64a6387f7af63c0aad24efd93dee5f22b81753f7458c741b172c
+TELEGRAM_DEDUP_SHA256=261e568319757bf8b53ff1ab1ae69f05a1e72b9a664f87eeb0848d5dbac5a741
+ACTIVATION_PRESENT=True
+PRELIMINARY_MODE=PAPER_NEW_EPOCH_ELIGIBLE
+CUTOVER_AUTHORIZED=NO
+FILES_CHANGED=NO
+```
+
+These are **operator evidence at preflight time**, not a permanent guarantee of empty active lifecycle. Any state change at actual cutover requires reclassification to PAPER_CONTINUOUS.
+
+**Smallest new operator-owned source:** `scripts/ops/spot_v4_s8_paper_identity_inert_stage_v1.py` — staging only, **never starts/enables a candidate S8 service**. It checks all three legacy Spot timers active+enabled and BS/PAPER candidates inactive/disabled; exact root-owned 3b433 immutable app/Python and exact preinstalled 5/5 SHA unit parity (Signal Dev SHA256 `8accee949d...`). It refuses an existing cutover guard, candidate PAPER namespace, or existing unit drop-in. Before copying it reads root-private canonical PAPER `latest_status.json` and rejects nonzero or inconsistent active counts.
+
+The operator helper copies **only** unchanged SHA-pinned `telegram/public_signal_ids_v1.json` and `telegram/messages.json` into a *new, isolated* `/var/lib/bottrade-spot-s8/paper/telegram` namespace, mode 0700 and 0600 owned by dedicated nonroot `spotv4paper`; it materializes only the explicit Signal Dev `chat_id` and `message_thread_id` from root-private `telegram/route.json` (no token, no route extras), and checks all source hashes again after staging to detect concurrent legacy writes. No live root-private source is chmod/chowned/deleted/rewritten. No signals, triggers, terminal archive, event ledgers, legacy activation watermark, broker policy or Telegram bot token is copied.
+
+The same *inert* transaction installs exactly one unit drop-in with an explicit candidate READY feed:
+
+```text
+READY_FEED=/var/lib/bottrade-spot-s8/bs/research/spot_v4_canonical_bs_plan_ready_v1/ready_feed.json
+PAPER_STATE_ROOT=/var/lib/bottrade-spot-s8/paper
+NOTIFIER_MODE=disabled
+```
+
+This removes the accidental fallback to the legacy BS READY feed **without activating anything**. Source code immutable release 3b433 and original root-owned service file are untouched; the S8 unit stays disabled and still requires the missing guarded cutover marker. Source fixture regression: **8/8 synthetic checks PASS** (703 IDs+messages, route key minimization, zero counts, reject active, reject mismatched dedup/hash, correct READY path, Telegram disabled and no terminal/activation clone); Python `py_compile` PASS and UID994 direct invocation denied (return code 4).
+
+On failure, remove only freshly staged S8 PAPER namespace and freshly installed drop-in, reload units; original three timers always left active. Re-run from scratch **only if a new staging attempt fails** and confirms no leftover candidate state. The staged files contain preserved public notification identity mappings but do **not** establish the new durable Telegram notifier journal's ownership of any **legacy** edit target. The notifier and its own private token policy are not installed by this helper; old messages must not be re-emitted or blindly imported as CONFIRMED. New PAPER epoch activation and watermark will be created **later**, only after a coherent S8 BS candidate READY source is demonstrated and a fresh writer-drained root state check remains zero.
+
+**Explicit remaining cutover gates:** candidate Unified BS generated READY feed and data provenance, private notifier service token/journal ready with no old delivery replay, affected writer-only pause/drain/auto-resume, fresh 0/0 or continuous classification, and one genuine S8 BS→Generation→READY→PAPER cycle. G1/G2, OS market smoke, P0.12B backup/restore and accepted S7 regressions remain reused.
+
+```text
+RELEASE_MODE=PAPER_NEW_EPOCH_ELIGIBLE_NOT_CUTOVER
+IDENTITY_STAGE_RUN=NO_PENDING_OPERATOR_ROOT
+READY_FEED_UNIT_OVERRIDE=SOURCE_READY_NOT_INSTALLED
+TELEGRAM_BROKER_ACTIVATION=NO
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
