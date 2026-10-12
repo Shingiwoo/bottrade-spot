@@ -974,6 +974,7 @@ def build_lane_pattern_confluence_watch_v1(
     market_data_as_of: Any,
     evaluated_at: Any,
     generation_id: str | None = None,
+    fast_15m: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Read-only three-lane evidence with strict current-source identity.
 
@@ -1033,10 +1034,44 @@ def build_lane_pattern_confluence_watch_v1(
         base["reason"] = "NATIVE_TIMEFRAMES_UNAVAILABLE"
         return base
 
+    # A separate 15m packet must prove the same exact opportunity episode and
+    # market-context identity. Never borrow 1h evidence to fill a missing 15m.
+    frames = dict(frames)
+    fast_error = None
+    if fast_15m is not None:
+        from screener_v33.spot_v4.native_htf_structure_v1 import (
+            FAST_15M_PATTERN_MODEL_V1,
+        )
+        packet = fast_15m if isinstance(fast_15m, Mapping) else {}
+        if (
+            packet.get("model") != FAST_15M_PATTERN_MODEL_V1
+            or packet.get("status") != "PASS_FAST_15M_WATCH_ONLY"
+            or packet.get("decision_authority") != "NONE"
+            or packet.get("execution_effect") != "NONE"
+            or packet.get("ready_mutation") is not False
+            or packet.get("paper_mutation") is not False
+            or packet.get("be_mutation") is not False
+            or packet.get("telegram_mutation") is not False
+            or packet.get("live_order_change") is not False
+            or packet.get("causal_boundary_verified") is not True
+            or str(packet.get("symbol") or "").upper() != normalized_symbol
+            or str(packet.get("opportunity_id") or "") != oid
+            or str(packet.get("market_context_id") or "") != mcid
+            or packet.get("episode_index") != episode_index
+            or _parse_dt(packet.get("market_data_as_of")) != source_asof
+            or not isinstance(packet.get("snapshot"), Mapping)
+        ):
+            fast_error = "15m:INVALID_FAST_SOURCE_OR_EXACT_IDENTITY"
+        else:
+            frames["15m"] = packet["snapshot"]
+
     for lane, timeframes in LANE_PATTERN_SOURCE_TIMEFRAMES_V1.items():
         lane_rows = []
         missing = []
         for tf in timeframes:
+            if tf == "15m" and fast_error:
+                missing.append(fast_error)
+                continue
             packet = frames.get(tf)
             if not isinstance(packet, Mapping):
                 missing.append(tf + ":DATA_UNAVAILABLE")

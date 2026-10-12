@@ -140,3 +140,63 @@ simultaneous claim, stale snapshots and forged WATCH authority.
 
 Chat B owns S8/shared source cutover; Chat A owns L5 Web. Source-only
 change has no new service, Binance request, LIVE, PAPER or Telegram effect.
+
+
+## 2026-10-12 — L4 FAST 15m source-only evidence (no new detector)
+
+### L3 release gate (VPS checked 04:09 UTC)
+
+PR #1139 remained Draft and active Stage owner source still carried
+the pre-diagnostics source hash. Neither the optional cycle diagnostics
+artifact nor a natural Stage receipt ledger existed in the original
+Spot research tree. It is NOT yet possible to distinguish zero qualifying
+transitions from an absent/skipped Stage writer. Do not run another writer,
+root cron audit or fabricate an event. After Chat B's governed exact-SHA
+release, inspect the existing owner cycle diagnostics (checked, appended,
+blocker counts), then the actual Stage receipt JSONL if it exists.
+
+### FAST 15m evidence: opt-in source only
+
+- All 14 existing SMC pattern detectors are reused unchanged via the
+  original native _timeframe_snapshot geometry. No new family or
+  Strategy Matrix rule is added.
+- New optional build_fast_15m_pattern_evidence_v1 uses existing Native
+  HTF sector. Original build_native_htf_structure remains unchanged:
+  only 1h/4h/1d in active code, old completeness and signatures preserved.
+- Requires exact symbol, opportunity_id, market_context_id,
+  episode_index and market_data_as_of. Exactly one bounded public 15m
+  kline call (160 candles) through the existing public-data client;
+  not called by existing runtime timers or BS/BE.
+- Strict checks: monotonically increasing unique 15m close times,
+  none later than as-of, latest <=30m stale. Missing, future,
+  duplicate or invalid geometry fails closed.
+- Pure L4 build_lane_pattern_confluence_watch_v1 now accepts optional
+  fast_15m. Requires exact symbol, opportunity, market context, episode,
+  as-of and NONE/FALSE decision/READY/PAPER/BE/Telegram/LIVE flags.
+  No fallback from 1h into an absent/invalid 15m packet.
+  FAST becomes PASS_OBSERVATIONAL only with 15m+1h verified data;
+  MEDIUM (4h+1h) and SWING (1d+4h) remain isolated.
+- No WATCH output authorizes READY, BE, PAPER, Telegram, Stage carryover,
+  LIVE order, additional canonical owner or strategy mutation.
+
+### Source QA, Binance spec and next gate
+
+Targeted offline source regression: 71/71 PASS, 8 non-failing warnings.
+Coverage: preserved original HTF source contract, real 15m reuse of all
+14 geometry detectors, exact join, false paper/BE/Telegram/LIVE claims,
+no-fetch on invalid identity, future interior/duplicate/stale candle,
+missing source and cross-lane isolation. Tests use synthetic local
+candles: NOT real Binance runtime acceptance.
+
+Official Binance Spot REST API documentation reviewed 2026-10-12:
+GET /api/v3/klines, interval=15m, request weight 2:
+https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market
+This source addition does NOT activate an HTTP fetch or alter the
+existing S8 broker/network policy. Chat B owns S8 and L7 release.
+
+L3=NATURAL_STAGE_RECEIPT_NOT_PROVEN
+L4=FAST_15M_SOURCE_TESTED_NOT_RUNTIME_DEPLOYED
+THREE_LANE_CAUSAL_RUNTIME_ACCEPTANCE=PENDING
+WATCH_TO_READY_PROMOTION=FORBIDDEN
+WEB_UI=CHAT_A_UNTOUCHED
+ROLLBACK=GIT_REVERT_SOURCE_ONLY

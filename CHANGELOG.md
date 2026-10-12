@@ -1,3 +1,13 @@
+## 2026-10-12 — Chat C FAST 15m native SMC evidence (source-only)
+
+- Reused all 14 existing Native HTF detectors on verified 15m closed
+  bars through optional public-data client call; no new detector.
+- Added strict same-episode/source-time identity join into existing
+  L4 WATCH; preserved original 1h/4h/1d HTF path and READY boundary.
+- L3 Stage diagnostics release still pending. No runtime fetch,
+  BS/BE/READY/PAPER/Telegram/LIVE mutation.
+- 71/71 selected regression tests PASS; Binance 15m kline documented.
+
 ## 2026-10-12 — Chat C L4 Parent Thesis / Generation attestation source-only
 
 - Added pure cross-lane parent-child WATCH attestation to existing lifecycle
