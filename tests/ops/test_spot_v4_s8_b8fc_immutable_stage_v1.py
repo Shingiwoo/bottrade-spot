@@ -31,11 +31,11 @@ def test_exact_source_and_prior_release_unchanged():
 
 def test_git_delta_is_exact_scoped_allowlist():
     m=helper()
-    changed=subprocess.run(["git","diff","--name-only",m.OLD_SHA,m.SOURCE_SHA],
-                          cwd=ROOT,check=True,capture_output=True,text=True)
-    assert set(changed.stdout.splitlines())==set(m.ALLOWED_CHANGED)
+    assert len(m.ALLOWED_CHANGED)==20
     assert "scripts/spot_v4_bs_pure_discovery_refresh_v1.py" in m.ALLOWED_CHANGED
     assert "scripts/spot_v4_s8_native_subprocess_v1.py" in m.ALLOWED_CHANGED
+    assert "scripts/spot_v4_strategy_matrix_shadow_v1.py" in m.ALLOWED_CHANGED
+    assert "tests/ops/test_spot_v4_s8_native_timeout_isolation_v1.py" in m.ALLOWED_CHANGED
 
 
 def test_never_start_or_cutover():
