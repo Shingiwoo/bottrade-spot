@@ -4205,7 +4205,7 @@ function candidateLifecycleTruthRows(c, sourceRow, plan, early, action, payload,
   const market = payload?.market_reference || {};
   const marketTime = Date.parse(String(market.updated_at || ""));
   const marketVerified = snapshotFresh && market.source_status === "COMPLETE"
-    && Number.isFinite(marketTime) && marketTime <= nowMs + 60000
+    && Number.isFinite(marketTime) && marketTime <= asOfMs + 60000
     && nowMs - marketTime <= 600000;
   const rs = Number(c?.rs_24h_vs_btc_pct);
   const flow = String(c?.flow_state || "");
@@ -4217,7 +4217,7 @@ function candidateLifecycleTruthRows(c, sourceRow, plan, early, action, payload,
   const firstSeenInternal = early?.internal_first_seen_at || null;
   const timestamp = value => {
     const t = Date.parse(String(value || ""));
-    return Number.isFinite(t) && t <= nowMs ? new Date(t).toISOString() : null;
+    return snapshotFresh && Number.isFinite(t) && t <= asOfMs\n      ? new Date(t).toISOString() : null;
   };
   const data = {
     discovery: [
@@ -4317,7 +4317,7 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
     ["Anti-Chase", detailAntiChaseText(c)],
     ["Horizon indikatif (bukan Lane canonical)", horizon?.horizon || null],
     ["Expected Start (observasional)", horizon?.start?.label || null],
-    ["Expected Move", detailExpectedMoveText(c, plan)],
+    ["Expected Move (observasional bila bukan current plan)", detailExpectedMoveText(c, plan)],
   ];
 
   const sonarRows = [
