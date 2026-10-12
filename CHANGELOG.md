@@ -1,3 +1,11 @@
+## 2026-10-12 — S8 strict frozen S7 exact-source lineage restored (SOURCE-ONLY)
+
+- Full 30-suite S8/S7 regression initially found 459 PASS / 1 FAIL due to stale S7 reviewed-source hash allowlist; the same failure existed on pre-PR#1134 main. Frozen historical fixture remained unchanged and all outcome replay assertions were intact.
+- Reviewed/pinned exact SHA256 frozen/current pairs for `lane_entry_timing_v1.py` and `final_qualification_evidence_v1.py` (matching installed 044de root release), plus revised final_qualification_research_v1.py from prior trusted 044de. Added strict tamper controls, no wildcard/source waiver or fixture rewrite.
+- Result: 465 tests and 16 subtests PASS across 30 S8/S7 suites using the unchanged trusted 044de interpreter in isolated QA. No strategy/WAIT/READY/PAPER/BE/LIVE/root service mutation. The earlier staged candidate 3dd source install packet is superseded; root source+venv install and S8 cutover remain NO-GO until exact merged source and OS broker authority gates.
+- Details: docs/operations/SPOT_V4_S8_S7_EXACT_LINEAGE_RECONCILIATION_20261012.md.
+
+
 ## 2026-10-12 — Permanent PAPER epoch versus PROD LIVE deploy policy (DOCS ONLY)
 
 - Added `docs/canonical/DEPLOYMENT_POLICY_PAPER_EPOCH_AND_LIVE_V1_20261012.md` (`SPOT_V4_PAPER_EPOCH_LIVE_DEPLOY_POLICY_V1_20261012`); updated README, AGENTS, canonical Change Control and Fast Deployment Runbook.

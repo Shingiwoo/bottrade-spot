@@ -22,7 +22,9 @@ CANDIDATE_PR916_SHA256 = "2ee2b7b4ea2511a0738f0e35fa3edf2be3137402a1eed09a1f627c
 APPROVED_S8_SOURCE_REVISIONS = {
     "screener_v33/spot_v4/final_qualification_research_v1.py": (
         "df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e",
-        "8f1e357676458d9e2c48fc1496492374465466fa0488d1d01f19cb1d7e00cb0a",
+        # Revalidated against exact trusted 044de release and current S8 source.
+        # The older be283/db637 release had 8f1e..., now superseded.
+        "61f363e05155c958bf5ae020eedc3e0b936236a03eeaff620e6754af5f2420f5",
     ),
     "screener_v33/spot_v4/final_target_exit_plan_research_v1.py": (
         "8416fb4dcb7af0f0088fefa702a913eb35d409a1bb2492b534c3c4f72fd7fa8b",
@@ -31,6 +33,18 @@ APPROVED_S8_SOURCE_REVISIONS = {
     "screener_v33/spot_v4/canonical_bs_plan_ready_v1.py": (
         "b2b0ae571edc776a7935467b91f6f0618ef9ba2d8ce7c3b61935d64332472bdf",
         "faebfaf4b8a35787441181a3a14f0fb360b83dcd620a0143fa6bff3430e78938",
+    ),
+    # Exact reviewed, historical SOURCE drifts that predate S8 Telegram work.
+    # STRK cutoff/source-provenance: ef5d5d72f5faa3c7af2d7f96cd729a46a2ff6669.
+    "screener_v33/spot_v4/lane_entry_timing_v1.py": (
+        "755641523b4104b7e9cb174133b32dea5fd04ac96c3ea6eee5aef55b79ff2ad3",
+        "bdc6bec5ccec0fb375a025be19b2b18619ade168ee38aa17031a9a38e8e14fa1",
+    ),
+    # Fail-closed contradictory FAST provenance: 7ebbd23c...; frozen
+    # as-of MEDIUM/SWING reasons: aa234cf7408d5c06298fb996c094d1b50df5ba21.
+    "screener_v33/spot_v4/final_qualification_evidence_v1.py": (
+        "c23097729ab63c77ffbc73c5f9114d38ec55a3ded30cccac62fe1bfbe94449b0",
+        "f135c4db1d4997ee2a78380e342e3c9756eb4d94d48982affeffc1a8bc1060ff",
     ),
 }
 
@@ -77,6 +91,33 @@ def test_s7_unreviewed_source_drift_still_fails_closed():
     changed["candidate_source_sha256"][path] = "0" * 64
     with pytest.raises(AssertionError):
         _assert_reviewed_manifest_lineage(old, changed)
+
+
+@pytest.mark.parametrize("path", [
+    "screener_v33/spot_v4/lane_entry_timing_v1.py",
+    "screener_v33/spot_v4/final_qualification_evidence_v1.py",
+])
+def test_s7_reviewed_source_lineage_still_blocks_any_future_unpinned_drift(path):
+    historical = _frozen()["source_manifest"]
+    candidate = deepcopy(build_report()["source_manifest"])
+    # Newly declared SOURCE provenance is pinned to one exact hash each.
+    candidate["candidate_source_sha256"][path] = "f" * 64
+    with pytest.raises(AssertionError):
+        _assert_reviewed_manifest_lineage(historical, candidate)
+
+
+@pytest.mark.parametrize("path", [
+    "screener_v33/spot_v4/final_qualification_research_v1.py",
+    "screener_v33/spot_v4/lane_entry_timing_v1.py",
+    "screener_v33/spot_v4/final_qualification_evidence_v1.py",
+])
+def test_s7_approved_revisions_are_pinned_not_generic_exceptions(path):
+    old = _frozen()["source_manifest"]
+    new = build_report()["source_manifest"]
+    expected = APPROVED_S8_SOURCE_REVISIONS[path]
+    assert (old["candidate_source_sha256"][path],
+            new["candidate_source_sha256"][path]) == expected
+    assert sha256((ROOT / path).read_bytes()).hexdigest() == expected[1]
 
 
 def test_s7_unreviewed_historical_fixture_drift_still_fails_closed():
