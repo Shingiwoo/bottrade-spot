@@ -749,3 +749,36 @@ ROLLBACK=ROOT_CRONTAB_CHECKPOINT_PASS_AND_P012B_STATE_RESTORE_PRIOR_PASS
 STAGE_CARRYOVER_AUTHORIZED=FALSE
 LIVE_ORDER_SENT=FALSE
 NEXT_ACTION=NO_FURTHER_FINGERPRINT_SCAN__REQUIRE_AUTHENTICATED_AFFECTED_ROOT_WRITER_DISPOSITION
+
+
+## 2026-10-12 WIB — P0.12C authenticated live cron source inspection, SHA-pinned operator gate
+
+**Goal lock / progress after owner requested immediate execution:** The original operator root-private crontab backup was already verified (10 live root-user job entries, exact SHA256 `bcfd5c0cd8a93416a27a9b456fa6699ca88d02eb4aa9c27603760efe7d08c63d`). The mixed-owner historical archives are **NOT** used as authentication. SentinelX control-plane still has no root authorization. No cron or trading state changed.
+
+A one-shot **actual-current-root-cron executable ownership** helper was staged to read the **actual current root-user crontab and root-private verified checkpoint**, and classify existing literal `.py/.sh` references by **resolved trusted runtime root** without outputting commands, paths, source, credentials, or sensitive state. It does NOT rerun archival fingerprint attribution, and cannot conclude full transitive write-set closure. It always reports cutover=false and exits 4 evidence-only, except root-required exit 40 or trust error exit 4.
+
+- Python source on VPS: `/mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/actual-root-cron-owner-resolution-v1.py`, SHA256 `6c45b97e6fc72c03cf72fb11ad7e137c744ef425ad1eecb948cf6763e1ac06da`.
+- Operator wrapper on VPS: `/mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-actual-root-cron-owner-resolution-v1.sh`, SHA256 `316b4550b140e9bca7d5511546543dd6558861eb590686c9e8ab59a0d2cb7f4e`.
+- Root-private installed executable: `/root/.spot-s8-p012c-scoped-maintenance/owner_resolution.py`, expected owner root and 0600 permissions after wrapper.
+- **One exact operator command**:
+  ```bash
+  printf '%s  %s\n' 316b4550b140e9bca7d5511546543dd6558861eb590686c9e8ab59a0d2cb7f4e /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-actual-root-cron-owner-resolution-v1.sh | sha256sum -c - && bash /mnt/spot/ext/tmp/spot-v4-s8-affected-writer-closure-20261011/run-actual-root-cron-owner-resolution-v1.sh
+  ```
+- Bounds: checks exact approved backup digest, current root-user crontab digest, fixed count 10, root ownership/permissions and each resolved candidate owner root; only reads candidate historical trusted first-party Futures source files <=250 KB for **byte parity where actually referenced**. Does not traverse arbitrary file contents, read private env, access keys, run scheduled commands, change jobs/timers, write Spot research state, or start orders. Unknown shells, relative paths, symlinks and dynamic behavior remain `opaque=true`; even resolved files can delegate to imports/helpers. No job will be isolated automatically.
+- QA on existing SentinelX non-root control-plane: shell syntax PASS, Python compile PASS, **7/7 pure tests PASS**, nonroot execution fail-closed RC40, pinned source SHA reverified. No service restarted. Existing 461/461 source tests, governance, and P0.12B 2,755-file restore not repeated.
+
+**Release decision:** authentic command-to-executable source data from the operator remains a prerequisite. Do not confuse direct source-family identification with a complete effective write-target attestation; do not stop Futures or all Spot timers by assumption. Do NOT run shared SMC/L3 Stage PAPER cutover until affected writers, quiescence and automatic recovery are established. Operator command is the ONE necessary privileged follow-up; only sanitized JSON output should be returned.
+
+FINAL_STATUS=P012C_EXACT_ROOT_SOURCE_OWNER_PROBE_STAGED_SHA_PINNED__OPERATOR_REQUIRED
+DONE=STAGE_ONE_ROOT_ONLY_TRUST_BOUNDED_SOURCE_OWNER_HELPER_AND_GIT_DOCS
+TEST=7_PASS_PLUS_COMPILE_AND_SHELL
+PENDING=ONE_ROOT_OPERATOR_RESULT_THEN_SCOPED_OWNER_ISOLATION_DISPOSITION
+P012C_WRITESET=UNATTESTED
+STAGE_WRITER=SOURCE_ONLY_WATCH
+RELEASE_GATE=NO_GO
+DEPLOYMENT=NONE
+RUNTIME_PARITY=NOT_MATCH
+ROLLBACK=OPERATOR_10_JOB_ROOT_CRONTAB_CHECKPOINT_PASS_AND_PRIOR_P012B_STATE_RESTORE_PASS
+AUTO_RESUME=NOT_ARMED
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+LIVE_ORDER_SENT=FALSE
