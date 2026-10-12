@@ -185,13 +185,13 @@ def assert_post_pointers():
     if "PYTHONPATH=" + str(APP) not in market.get("Environment", "").split():
         raise RuntimeError("broker_py_path_wrong")
 
-def rollback():
+def rollback(created_market_dir=False):
     for path, data in ((BS_DROP, bs_drop_bytes()), (MARKET_DROP, market_drop_bytes())):
         if path.exists():
             if path.is_symlink() or path.read_bytes() != data:
                 raise RuntimeError("rollback_dropin_identity_drift")
             path.unlink()
-    if MARKET_DROP_DIR.is_dir() and not any(MARKET_DROP_DIR.iterdir()):
+    if created_market_dir and MARKET_DROP_DIR.is_dir() and not any(MARKET_DROP_DIR.iterdir()):
         MARKET_DROP_DIR.rmdir()
     run(["systemctl", "daemon-reload"], check=False)
 
@@ -263,9 +263,11 @@ def apply():
     broker_attempted = False
     transient_name = ""
     drop_written = False
+    created_market_dir = False
     try:
         if not MARKET_DROP_DIR.exists():
             MARKET_DROP_DIR.mkdir(mode=0o755)
+            created_market_dir = True
         dir_safe(MARKET_DROP_DIR)
         write_exclusive(BS_DROP, bs_drop_bytes())
         drop_written = True
@@ -300,7 +302,7 @@ def apply():
         return report
     except BaseException:
         if drop_written or BS_DROP.exists() or MARKET_DROP.exists():
-            rollback()
+            rollback(created_market_dir)
         raise
     finally:
         try:
