@@ -51,3 +51,39 @@ PR #1160 was reviewed against the existing rollback-only-on-error source. A mate
 Added offline behavioral regression cases execute synthetic PASS, PARTIAL, and FAIL_CLOSED transactions against real temporary drop-in files and simulated systemctl, asserting broker quiescence, daemon reload, pointer restoration and clean directory removal. Exact VPS branch test result: **14/14 scoped operator tests PASS**, no root and no systemd mutations. Historical 227/227 results remain historical evidence; the entire test suite was deliberately **not** repeated solely to count identical cases.
 
 **Review/merge gate:** The GitHub connector previously rejected merging this root orchestration PR. Do not bypass that restriction with SSH, `gh pr merge`, direct `main` ref writes or another tool. Leave PR #1160 open for an authorized official GitHub review and merge; inspect the eventual final merge SHA and pin the helper SHA256 only AFTER it is merged. Until then, do not give a runnable root activation command and do not run BS/PAPER/Telegram/BE/LIVE. Stage source `80f22e9a` remains immutable and installed; no restage needed.
+
+## Final merged operator identity and guarded root handoff (2026-10-12)
+
+PR #1160 is **MERGED**, exact Git merge SHA `47cffbcccbe35f737d161ef44a46f4be3dfdac56`, confirmed through GitHub and VPS `origin/main`. Only three reviewed files changed: this runbook, root BS-only helper, tests. Latest focused behavioral tests = **14/14 PASS**; prior broad regression 227/227 is historical evidence and was not unnecessarily rerun.
+
+Independently verified via nonroot SentinelX `git show` from the exact merged Git object:
+- `scripts/ops/spot_v4_s8_80f_bs_broker_cycle_v1.py` SHA256 `a6237d7a41c59b70fde3ad573f6244b4ee73260c21c780ad6b711194bab6f2c0`, Git blob SHA1 `b322c1e48d116ba458798702b48ad591e7b609eb`.
+- Immutable BS runtime source `80f22e9ab00776d017f25d38b360307877e691f1` remains pre-staged, owned by root. **Do not stage it again**.
+- BS unit pointer `1dfe2c311d9a24af351d9370028224529be1340f`; public BS broker `3b433d6758c152d1a01166e0ae2fd08971e51303`; PAPER `51f13dc2d670b1c47974a1bd7d33e6bdf897aa46`. All S8 candidates inactive and disabled; original three Spot timers active/enabled; both new drop-ins absent; PAPER guard absent.
+
+True-root handoff: fetch the operator from the **exact merged SHA** in a *new* root 0700 directory, sha256-check it, run `--preflight` and only on PASS run `--run` ONCE. Never reuse historical d230 one-shot root script. Copy this complete operator into the VPS root terminal:
+
+```bash
+sudo bash -lc '
+set -euo pipefail
+R=/home/bottrade-spot-sync
+C=47cffbcccbe35f737d161ef44a46f4be3dfdac56
+H=a6237d7a41c59b70fde3ad573f6244b4ee73260c21c780ad6b711194bab6f2c0
+D=/root/.spot-s8-80f-bs-cycle-47cffb
+P="$D/s8_cycle.py"
+test ! -e "$D"
+git -c safe.directory="$R" -C "$R" fetch --no-tags origin refs/heads/main
+test "$(git -c safe.directory="$R" -C "$R" cat-file -t "$C")" = commit
+git -c safe.directory="$R" -C "$R" merge-base --is-ancestor "$C" FETCH_HEAD
+install -d -o root -g root -m 0700 "$D"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_80f_bs_broker_cycle_v1.py" > "$P"
+chmod 0600 "$P"
+printf "%s  %s\n" "$H" "$P" | sha256sum -c -
+/usr/bin/python3 -I -B "$P" --preflight
+/usr/bin/python3 -I -B "$P" --run
+'
+```
+
+Expected preflight `PASS`, then precisely one natural BS-only cycle. On `BLOCKED_*`, STOP; do not bypass and do not rerun the one-shot operator. On PASS or partial, still validate real Pure/Fresh/Opportunity/Market Context/Generation/Qualification receipts and canonical READY independently. The helper uses unconditional cleanup on success and failure to restore effective prior pointers, stop market broker/transient, keep all candidates disabled and legacy timers active. A `cycle_exit=0` alone does not prove PASS or READY.
+
+**Still unverified:** new immutable natural BS cycle, READY admission, combined Chat C L3/L4 integration, Telegram journal, PAPER continuity and cutover. PAPER/Telegram/BE/LIVE remains NO. This document is a pre-run instruction, not a runtime success receipt.
