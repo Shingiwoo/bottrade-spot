@@ -150,6 +150,35 @@ def _tracker_fresh(
     return age <= max(1.0, float(max_age_minutes)), age
 
 
+def _native_discovery_python(*, app_root: Path, runtime_root: Path) -> Path:
+    """S8 must use the immutable release interpreter, never a state-root venv."""
+    code_root = os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
+    if not code_root:
+        return runtime_root / ".venv" / "bin" / "python"
+
+    sha = os.environ.get("SPOT_V4_S8_EXACT_MERGED_SHA", "").strip()
+    trusted = os.environ.get("SPOT_V4_S8_TRUSTED_PYTHON", "").strip()
+    expected_code = Path("/opt/bottrade-spot/releases") / sha / "app"
+    expected_python = expected_code.parent / "venv/bin/python"
+    if (len(sha) != 40 or any(ch not in "0123456789abcdef" for ch in sha)
+            or app_root != expected_code or code_root != str(expected_code)
+            or trusted != str(expected_python)):
+        raise RuntimeError("S8_NATIVE_DISCOVERY_EXACT_INTERPRETER_CONTRACT")
+
+    path = expected_python
+    st = path.lstat()
+    if (path.is_symlink() or not path.is_file() or st.st_uid != 0
+            or st.st_mode & 0o022 or not os.access(path, os.X_OK)):
+        raise RuntimeError("S8_NATIVE_DISCOVERY_INTERPRETER_UNTRUSTED")
+
+    # The legacy discovery runner sources runtime_root/.env if present.
+    # Candidate S8 must never load an environment file from mutable state.
+    env_file = runtime_root / ".env"
+    if env_file.exists() or env_file.is_symlink():
+        raise RuntimeError("S8_NATIVE_DISCOVERY_MUTABLE_ENV_DENIED")
+    return path
+
+
 def _refresh_native_discovery(
     *,
     app_root: Path,
@@ -159,12 +188,13 @@ def _refresh_native_discovery(
     runner = app_root / "scripts" / "run_spot_v4_discovery_rc1.sh"
     if not runner.is_file():
         raise RuntimeError("PURE_BS_NATIVE_DISCOVERY_RUNNER_MISSING")
+    python = _native_discovery_python(app_root=app_root, runtime_root=runtime_root)
     env = dict(os.environ)
     env.update(
         {
             "SPOT_V4_RUNTIME_ROOT": str(runtime_root),
             "SPOT_V4_APP_ROOT": str(app_root),
-            "SPOT_V4_PYTHON": str(runtime_root / ".venv" / "bin" / "python"),
+            "SPOT_V4_PYTHON": str(python),
             "LIVE_TRADING": "false",
             "BLOCK_LIVE_ORDER": "true",
         }
