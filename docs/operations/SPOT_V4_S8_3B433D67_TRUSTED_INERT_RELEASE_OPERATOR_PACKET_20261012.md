@@ -358,3 +358,37 @@ CANDIDATE_READY_FEED=NOT_GENERATED
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+## 2026-10-12 — First root 51f13 inert release stage BLOCKED: Git TAR mode normalization (source repair only)
+
+A real operator executed the merged SHA `6b4203116179ad8ebd5fbfc1d2b24f7399ce360f` SHA256-verified release staging script and reported:
+
+```text
+ROOT_DOWNLOAD_SHA256=PASS
+ROOT_INSTALLED_SCRIPT_SHA256=PASS
+result=BLOCKED_source_mode_or_owner_invalid
+S8_IMMUTABLE_RELEASE_STAGE_EXIT=4
+candidate_started=false
+paper_cutover=false
+be_live_change=false
+S8_BS_UNIT=inactive,disabled
+S8_PAPER_UNIT=inactive,disabled
+```
+
+The helper's exception did not identify the first failing path, so the failure stage is **inferred from independent, directly measured evidence**, not the exception text. A subsequent read-only full metadata scan of all **2,818** existing old immutable source files showed **zero** owner, file-mode or hardlink mismatches: old source validation was not the cause. A direct examination of the exact new `51f13...` Git TAR archive showed **2,589 regular source files encoded as 0664 and 236 executable files encoded as 0775**, despite Git tree modes 100644 and 100755 respectively. The existing root tar extractor preserves these group-writable modes while `verify_tree()` correctly insists on root-owned files with exact **0644/0755** modes; the source stage was therefore blocked. A read-only VPS check confirmed no final new 51f13 release and no surviving `.s8-release-*` staging directory, preserving rollback and the original release.
+
+**Scoped fix:** introduce `normalize_new_archive_modes(staged_app, expected_git_manifest)` between `extract_archive(app)` and **unchanged strict** `verify_tree(app, manifest)`. It enumerates the private, newly extracted app tree only; checks that each directory/file is declared by expected Git paths, directory/file types and UID=root, no symlink, no hardlink, no extra files; changes permission of *only the new staged source* to 0644/0755 and subdirectories to 0755. The root-owned staging top remains private until the existing publish gate. Full Git SHA1 blob hashes and the separately pinned native source SHA256 are still checked **after** normalization. The old r3b433 immutable release, active Chat C state, S8 units, 703/703 identities, Telegram broker, BE and LIVE order boundary are unchanged.
+
+**Evidence:** 10/10 dedicated isolated tests PASS (including 0664/0775 normalization, no extra files, no symlink, root gate and source verification). **Full 2,825-file Git TAR extraction in a disposable nonproduction QA directory PASS** after normalization: 2,589 regular file modes 0644, 236 executable modes 0755, and Git blob SHA1 parity **2,825/2,825**. The QA run used an unprivileged file owner simulated as root only for metadata validation; it **does not** establish a real root staging pass or legitimate root-owned release publication. No production or protected root state changed in QA. A new exact merge SHA of the *operator* source and SHA256 are mandatory before any single new root retry; **do not rerun the previously failed 6b420 script**.
+
+```text
+S8_OS_ISOLATION=PASS_PREVIOUSLY
+S8_ROOT_IDENTITY_STAGE=PASS_703_703
+S8_ROOT_EXACT_ENV=PASS
+NEW_RELEASE_STAGE_FIRST_ATTEMPT=BLOCKED_TAR_SOURCE_MODE
+NEW_RELEASE_STAGE_NORMALIZATION=QA_2825_OF_2825_PASS
+ROOT_NEW_RELEASE_RETRY=NOT_RUN
+CANDIDATE_UNITS=INACTIVE_DISABLED
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
