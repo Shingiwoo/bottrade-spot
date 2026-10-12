@@ -1,3 +1,9 @@
+## 2026-10-12 — Candidate Detail: 14 SMC pattern descriptions (source-only)
+
+- Added collapsed glossary of 14 existing Native HTF detector labels with
+  clear unavailability of per-symbol UI evidence.
+- No BUY, READY, PAPER, LIVE, BE or Telegram side effects; no deployment.
+
 ## 2026-10-12 — S8 3b433d67 exact trusted inert release operator packet (NOT EXECUTED)
 
 - Following merged PR #1134 candidate-only Telegram token-separated durable broker and PR #1135 frozen S7 exact-lineage repair, tested exact merged Git 3b433d6758c152d1a01166e0ae2fd08971e51303: **465 PASS + 16 subtests**.
