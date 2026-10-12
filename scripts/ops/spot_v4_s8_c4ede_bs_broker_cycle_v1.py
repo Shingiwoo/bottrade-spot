@@ -162,7 +162,7 @@ def preflight():
             raise RuntimeError("invalid_prior_stage_directory")
         for item in STAGE_ROOT.iterdir():
             s = item.lstat()
-            if (not re.fullmatch(r"[a-z0-9_]{3,90}\\.json", item.name)
+            if (not re.fullmatch(r"[a-z0-9_]{3,90}\.json", item.name)
                     or item.is_symlink() or not stat.S_ISREG(s.st_mode)
                     or s.st_uid != 979 or s.st_nlink != 1
                     or s.st_size > 4096):
