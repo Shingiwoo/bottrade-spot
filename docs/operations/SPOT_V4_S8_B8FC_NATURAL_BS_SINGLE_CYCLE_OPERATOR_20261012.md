@@ -93,3 +93,15 @@ SentinelX first-class `sentinel_read` obtained `/mnt/spot/ext/tmp/s8-diagnostics
 Source-level root-cause candidate: Unified BS `_run_unified_opportunity_sidecar` passes only `--state-root`. Child `scripts/spot_v4_unified_opportunity_v1.py` consequently uses legacy `DEFAULT_PURE` and `DEFAULT_FRESH` paths under `/home/`. S8 transient uses `ProtectHome=yes`, whereas authoritative S8 Pure/Fresh records are under `/var/lib/bottrade-spot-s8/bs/research`. This is **deterministic input-path drift**; the precise child exception is not proven without scoped stderr. The next fix must pass explicit protected S8 `--pure-bs-ledger`, `--fresh-rotation-snapshot` and optional `--fast-strength-snapshot` paths, preserve legacy default CLI behavior and the ProtectHome sandbox, and fail closed on root mismatch. No new root run is authorized by this finding.
 
 Independent SentinelX inspection found all five S8 candidate units inactive/disabled and all three legacy timers active/enabled after the run. This audit is separate from any future source patch and must not be rewritten as a PASS.
+
+## 2026-10-12 — Candidate-only Opportunity input path repair, tests
+
+Implemented in `scripts/spot_v4_strategy_matrix_shadow_v1.py`: only under the validated S8 hotpath selection, the Unified Opportunity sidecar passes explicit `--pure-bs-ledger`, `--fresh-rotation-snapshot` and `--fast-strength-snapshot` arguments from `/var/lib/bottrade-spot-s8/bs/research`. It fails before invoking the child if `app_root` differs from the trusted S8 runtime root. Without the S8 opt-in, the legacy subprocess argument list and default Pure/Fresh sources remain unchanged.
+
+The previous b8fc natural receipt is **not overwritten**: Pure PASS, Fresh PASS, Opportunity FAIL_OPEN/returncode 1; later stages skip, terminal skipped, rollback PASS; READY unverified. Source-level legacy `/home` path drift is independently demonstrated but the specific child stderr exception remains unverified. No broad permissions, bypass of `ProtectHome`, or change to the public Binance API is attempted.
+
+Regression on VPS from immutable Git archive: **46/46 PASS**, including S8 protected source arguments and wrong-root denial, legacy unchanged dispatch, cgroup-boundary tests, native descendant shutdown, 80f rollback compatibility, and Fresh refresh. The earlier native timeout synthetic test had incorrectly accepted only Linux process state `Z`; it now correctly accepts terminal process state `X` or `Z`. This changes test expectation only.
+
+Latest official Binance Spot API docs checked: `binance/binance-spot-api-docs` including REST API and Market Data Only documents. This repair changes **no** exchange endpoint, query parameter, credentials, order handling, or public broker route.
+
+This is **source-only** until a *new* immutable source release is independently staged and a separate exact-SHA one-shot operator handles fresh receipt provenance and cleanup. The b8fc release and its completed one-shot operator must not be rerun. No PAPER, notifier, BE or LIVE activation follows this source fix.
