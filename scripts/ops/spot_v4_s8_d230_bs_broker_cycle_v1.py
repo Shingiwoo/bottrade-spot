@@ -322,9 +322,11 @@ def main():
     try:
         if len(sys.argv) != 2 or sys.argv[1] not in ("--preflight", "--run"):
             return 2
-        result = ({"preflight": "PASS", "target_sha": NEW, "paper_cutover": "NO"}
-                  if sys.argv[1] == "--preflight" and preflight() is None
-                  else apply())
+        if sys.argv[1] == "--preflight":
+            preflight()
+            result = {"preflight": "PASS", "target_sha": NEW, "paper_cutover": "NO"}
+        else:
+            result = apply()
     except Exception as exc:
         cause = str(exc).split(":", 1)[0]
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,130}", cause):
