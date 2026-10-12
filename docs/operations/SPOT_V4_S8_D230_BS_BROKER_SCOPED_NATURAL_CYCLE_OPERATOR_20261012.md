@@ -143,3 +143,15 @@ PY
 ```
 
 After receiving this read-only output, decide whether an additional source correction is required. No PAPER cutover, Telegram, BE/LIVE, unit restart or timer modification is authorized by this receipt.
+
+## 2026-10-12 — nested Pure/Fresh evidence after d230 rollback
+
+Operator root read-only output: Pure status FAIL_CLOSED_NATIVE_DISCOVERY_REFRESH, scanner_returncode=2, refreshed=false. Native Discovery status ERROR, exit_code=1; latest discovery_20261012T090834Z.log contains `Screener gagal: broker rejected or malformed public data`. Fresh status FAIL_CLOSED_REFRESH, scanner_returncode=1, refreshed=false, snapshot_age_minutes_after=None. **Fresh scanner_blob == expected_scanner_blob AND client_blob == expected_client_blob**, so the prior Fresh client Git pin drift is resolved in the immutable d230 execution.
+
+Source meaning: screener_v33/spot_v4/s8_public_market_uds_client_v1.py raises a generic `MarketOnlyRejected('broker rejected or malformed public data')` when broker response fails its strict exact success schema `{ok:true,data:...}`. The message does not distinguish a broker policy deny from an upstream Binance HTTP/transport error. Thus neither an upstream outage, rate-limit, nor broker concurrency problem has been proved in this new run.
+
+**Unresolved root cause:** The operator's regex-only log extraction printed the Fresh traceback header but omitted its bottom exception frame/message. The Fresh wrapper stores up to 2,000 characters of scanner_stderr_tail in BS-owned latest_summary.json; inspect the last 20–26 lines of that field with secret/URL redaction and no scanner rerun. Also inspect Pure stderr tail for a second-level error if present. SentinelX UID994 cannot read those root-owned BS research files. A read-only root command is provided in the associated chat and can be added verbatim after the verified output is returned.
+
+Decision gate: do not rerun old one-shot 1dfe/d230 root operators. First classify Fresh exception type, then distinguish which *enumerated* broker error category produced the Pure failure. Any new code must retain GET-only allowlist, broker UID validation, absent PAPER cutover, no direct BS HTTP, and fail-closed behavior. Stage a new exact reviewed Git release rather than patching d230. Existing effective pointer rollback, three active legacy timers and disabled candidates remain unchanged.
+
+Binance official reference (public, unauthenticated): https://github.com/binance/binance-spot-api-docs/blob/master/faqs/market_data_only.md
