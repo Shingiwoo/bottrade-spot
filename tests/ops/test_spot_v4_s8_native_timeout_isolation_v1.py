@@ -50,7 +50,7 @@ def test_process_group_kills_long_lived_child_at_timeout(tmp_path):
     # depends on the test container's init and is not evidence of execution.
     status=Path(f"/proc/{pid}/stat")
     if status.exists():
-        assert status.read_text().split()[2]=="Z"
+        assert status.read_text().split()[2] in ("Z", "X")
 
 
 def test_s8_timeout_persists_fail_closed_pure_summary(tmp_path,monkeypatch):
