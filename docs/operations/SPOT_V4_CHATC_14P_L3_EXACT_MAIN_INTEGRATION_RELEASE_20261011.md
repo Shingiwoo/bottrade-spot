@@ -701,3 +701,51 @@ NATURAL_STAGE_CYCLE=NOT_RUN
 STAGE_CARRYOVER_AUTHORIZED=FALSE
 LIVE_ORDER_SENT=FALSE
 NEXT_ACTION=AUTHENTICATED_OWNER_WRITER_DISPOSITION_OR_NO_GO
+
+
+## 2026-10-12 WIB — Chat C additional isolated L3/PATTERN/S7 source acceptance after P0.12C crontab checkpoint
+
+User requested immediate continuation while within the per-session 20-minute cap. **Goal lock:** validate existing integrated L3 Stage Provenance / 14 SMC Pattern source and release gates without repeating the 655 historical tests, repeating a root cron fingerprint/parser/backup, starting a new scheduler, or changing active trading production.
+
+**Verified source:** the existing clean nonproduction VPS Git worktree `/mnt/spot/ext/worktrees/bottrade-chatc-l3-integration-main-20261011` was fast-forwarded from `6805a23d0ca9d566ddbaf9f10df8e8a46ff84a10` to exact GitHub PR #1131 head `d3d982a4a6f58529cf5bd911a4736affe094c2f6`; `git status --porcelain=v1` clean. Main remains `475ec18b48fa156688e994411281fe334368bac0`. No files in the **active** Spot app were copied, patched, touched, restarted, or deployed.
+
+**Isolated on-VPS real pytest execution (no new dependency installation):**
+
+- Running `/usr/bin/python3 -m pytest` initially failed because pytest was absent. Running MI virtualenv's pytest alone failed *collection* of 11 files because it does not have pandas. These were **environment-only** collection errors, not source/test assertions or production failures.
+- Fixed **test process environment only** by invoking Spot's installed Python (already has pandas), using `PYTHONPATH=<exact integration worktree>:/home/market-intelligence/.venv/lib/python3.14/site-packages` to import the existing pytest without installing a package. `PYTHONNOUSERSITE=1`, `PYTHONDONTWRITEBYTECODE=1`, `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, `-p no:cacheprovider`, sandboxed `HOME` and `--basetemp` under `/mnt/spot/ext/tmp/spot-s8-p012c-l3-isolated-acceptance-20261012`.
+- **Batch A: 11 files, 232/232 PASS, 3 warnings**, including `tests/test_spot_v4_l3_*.py`, `tests/test_spot_v4_unified_opportunity_stage_*.py`, `tests/test_spot_v4_movement_*l3*.py`, and `tests/test_spot_v4_native_htf_structure_v1.py`. This covers the existing owner's Stage Receipt idempotency, invalid-source rejection, rollback-on-I/O-failure and source-only WATCH contract, plus Stage facts/projections, causal replay/episodes and Native HTF.
+- **Batch B: 9 files, 229/229 PASS**, including seven `tests/test_smc_*.py` pattern-family files and the two S7 `test_spot_v4_entry_quality_s7_replay_v1.py` / `test_spot_v4_ready_starvation_s7_causal_replay_v1.py`.
+- **461/461 PASS across these two disjoint batches, 0 test failures**, on the exact source commit. This is not a new 655 suite rerun and NOT a full-repository run.
+- `/usr/bin/python3 scripts/check_documentation_sync_v1.py --base 475ec18... --head d3d982...` PASS (51 changed files, required CHANGELOG present).
+- `/usr/bin/python3 ops/governance/check_canonical_governance_v1 --base 475ec18... --head d3d982... --require-pr-body`, using the **actual** PR #1131 body obtained with `gh pr view --json body`, PASS: S7 contract, no research READY writer, LIVE block, BS/BE boundary, zero-paid Actions and canonical owner rules.
+
+**Actual active runtime source parity** under `/home/coin_screener_v4_0_0_rc1_1/app/` read-only:
+
+| Existing component file | Integrated Git source SHA256 prefix | Active runtime SHA256 prefix | Parity |
+|---|---|---|---|
+| `screener_v33/smc.py` | `f08f161b5d50` | `7751ab575ec0` | NOT MATCH |
+| `screener_v33/spot_v4/native_htf_structure_v1.py` | `dde6400c5441` | `b593edd967a5` | NOT MATCH |
+| `screener_v33/spot_v4/unified_opportunity_v1.py` | `4da5e5c7488` | `72ad225b6128` | NOT MATCH |
+| `scripts/spot_v4_unified_opportunity_v1.py` | `a81c38a295b9` | `759def8d6ebf` | NOT MATCH |
+| `scripts/spot_v4_strategy_matrix_shadow_v1.py` | `997ee6f073bd` | `5ad518c9f6f` | NOT MATCH |
+
+This is the **expected predeployment condition**, not permission for direct file copying. The root user cron exact backup previously succeeded (operator output: root-private, 10 jobs, SHA256 `bcfd5c0cd8a93416a27a9b456fa6699ca88d02eb4aa9c27603760efe7d08c63d`); all three known Spot timers observed active. However `affected_job_indices_authenticated=false`, `quiescence_proven=false`, `auto_resume_armed=false`, and the root cron executable **effective write-set is still NOT ATTESTED**. No safe owner-specific isolation can be chosen, so **no scheduler mutation**. Stage production receipt ledger remains absent; controlled PAPER release and natural cycle were not run.
+
+**Scope disposition:** source-level acceptance improves confidence in integrated L3, but without authenticated affected root writer list and independent auto-resume/quiescence the canonical S8 release gate remains NO-GO. Do not infer owner provenance from mixed Futures/Spot archive fingerprint. No rollback needed for active runtime because no deployment or active state mutation. Any later rollback of cron must check current crontab digest and must not overwrite concurrent edits.
+
+FINAL_STATUS=PASS_L3_STAGE_PATTERN_S7_ISOLATED_SOURCE_ACCEPTANCE__S8_P012C_OWNER_UNATTESTED_NO_GO
+DONE=EXACT_SHA_WORKTREE_SYNC_AND_461_TESTS_AND_GOVERNANCE
+PENDING=ROOT_OWNER_SPECIFIC_WRITESET_QUIESCENCE_AND_AUTO_RESUME_BEFORE_CONTROLLED_PAPER
+TEST=232_PASS_PLUS_229_PASS_461_TOTAL
+S7_SELECTED=PASS
+CANONICAL_GOVERNANCE=PASS_WITH_REAL_PR_BODY
+DOCUMENTATION_SYNC=PASS
+P012C_WRITESET=UNKNOWN
+STAGE_WRITER=SOURCE_ONLY_WATCH
+RELEASE_GATE=NO_GO
+DEPLOYMENT=NONE
+RUNTIME_PARITY=NOT_PASS_FOR_FIVE_SHARED_SOURCE_MODULES
+ROLLBACK=ROOT_CRONTAB_CHECKPOINT_PASS_AND_P012B_STATE_RESTORE_PRIOR_PASS
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+LIVE_ORDER_SENT=FALSE
+NEXT_ACTION=NO_FURTHER_FINGERPRINT_SCAN__REQUIRE_AUTHENTICATED_AFFECTED_ROOT_WRITER_DISPOSITION
