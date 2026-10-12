@@ -21,9 +21,9 @@ APP = Path("/opt/bottrade-spot/releases/51f13dc2d670b1c47974a1bd7d33e6bdf897aa46
 PY = APP.parent / "venv/bin/python"
 
 
-def load(*, candidate):
+def load(*, candidate, runtime_root=BS_ROOT):
     stub = ModuleType("spot_v4_s8_hotpath_opt_in_v1")
-    stub.select = lambda _: {"runtime_root": BS_ROOT, "code_root": APP, "enabled": True}
+    stub.select = lambda _: {"runtime_root": runtime_root, "code_root": APP, "enabled": True}
     stub.child_code_path = lambda roots, relative: roots["code_root"] / relative
     stub.candidate_child_environment = lambda roots, env: {
         "PYTHONPATH": str(APP), "PATH": "/usr/bin:/bin",
@@ -54,6 +54,10 @@ class FreshRotationIsolationTests(unittest.TestCase):
                          BS_ROOT / "research/spot_v4_fresh_rotation_funnel_evidence_v1/rejections.jsonl")
         for p in (m.DEFAULT_SNAPSHOT, m.DEFAULT_STATE_ROOT, m._S8_FRESH_EVIDENCE):
             self.assertTrue(p.is_relative_to(BS_ROOT))
+
+    def test_s8_wrong_state_root_denied_before_any_io(self):
+        with self.assertRaisesRegex(RuntimeError, "S8_FRESH_ROTATION_BS_STATE_ROOT_REQUIRED"):
+            load(candidate=True, runtime_root=Path("/home/coin_screener_v4_0_0_rc1_1"))
 
     def test_legacy_snapshot_defaults_exactly_unchanged(self):
         m = load(candidate=False)
