@@ -1,0 +1,41 @@
+# S8 80f22 BS-only: native discovery vs Pure/Fresh deadline forensics
+
+## 2026-10-12 evidence already acquired
+
+PR #1160's first BS-only cycle ran immutable release `80f22e9a...` under transient `spot-s8-80f-bs-once-104335.service` at 10:43:35–10:50:20 UTC, wall clock 405.063 seconds. Root operator `MAX_SECONDS=360`, `subprocess.run(systemd-run --wait --pipe, timeout=MAX_SECONDS+45)` = 405 seconds. The subprocess timed out and its unconditional cleanup restored both BS and broker pointers; 5/5 S8 candidates stayed disabled, 3/3 legacy timers active, and PAPER guard absent. No exact transient sidecar receipts were delivered. Source S8 release was staged and hash-verified; do not stage again.
+
+Verified root-postmortem report read **directly** using SentinelX `sentinel_read`: `/mnt/spot/ext/tmp/S8_BS_80F_TIMEOUT_20261012.summary.json`, an identical copy of the audit original. In the exact candidate S8 root, native discovery `run_20261012T104339Z` produced `state/discovery_status.json` and `state/DISCOVERY_READY.json` last modified around **10:49:09 UTC**. It also wrote scanner output files of multiple megabytes from 10:43:39 onward. The candidate `research/spot_v4_bs_pure_discovery_refresh_v1/latest_summary.json` and Fresh summary were **not modified within 10:42–10:52 UTC**, and no candidate journal stage receipts exist. Thus the scan produced output, but we cannot yet claim it completed successfully or that the Pure wrapper returned.
+
+### Deterministic source-level timeout hierarchy
+
+From exact immutable `80f22e9a...`:
+- `spot_v4_bs_pure_discovery_refresh_v1.py` native runner timeout default **300 seconds**, executing a Bash process that in turn invokes the scanner, and writes Pure `latest_summary.json` only after its child returns and snapshot refresh succeeds.
+- `spot_v4_strategy_matrix_shadow_v1.py` Pure sidecar timeout **360 seconds**; Fresh sidecar **210 seconds**; thereafter Opportunity, Market Context, Generation, Qualification, and multiple research substeps are sequential.
+- Root operator `spot_v4_s8_80f_bs_broker_cycle_v1.py` applies a single **405-second** outer wait, so this budget is not sufficient as a general acceptance bound for a 300s native refresh followed by Fresh and downstream stages. The observed 405.063s stop matches that external deadline. This does **not** prove native scanner root cause: it might have timed out, exited after 300s, or returned PASS but been slow in Pure snapshot processing. Do not simply increase the outer timeout without examining the actual original native completion receipts.
+
+The `DISCOVERY_READY.json` emitted by the *legacy scanner* is explicitly only **diagnostic** and cannot authorize canonical READY. Legacy BS routine's ongoing PASS journal lines must not be confused with this S8 candidate transient.
+
+## Safe targeted root postmortem
+
+Source-only read-only utility:
+`scripts/ops/spot_v4_s8_native_pure_postmortem_v1.py`
+
+It checks **only six exact pre-existing JSON files** under `/var/lib/bottrade-spot-s8/bs`:
+1. `state/discovery_status.json`
+2. `state/DISCOVERY_READY.json`
+3. `discovery/run_20261012T104339Z/scan_progress_v3_3.json`
+4. `discovery/run_20261012T104339Z/hasil_scan_metrics_v3_3.json`
+5. `research/spot_v4_bs_pure_discovery_refresh_v1/latest_summary.json`
+6. `research/spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json`
+
+It exports strictly whitelisted scalar **status/timing/count** fields, timestamps, limited schema keys and file sizes; never a full JSON payload, stderr/stdout, ticker list, token, environment, Telegram content, or trading signal. Symlinks and oversized files are rejected; nonroot runs fail. No scanner, broker, systemd service, scheduler, discovery job, Telegram, PAPER, BE or LIVE is invoked. The only write is a unique, immutable-ish report JSON in:
+
+`/mnt/spot/ext/tmp/s8-diagnostics/s8-native-pure-phase-20261012/native_phase.json`
+
+This path is already on the SentinelX allowlist. Access it using **`sentinel_read` directly**, not via shell execution. Seven synthetic security and provenance tests PASS on VPS archived exact branch. Do not re-run root BS cycle.
+
+## Remaining gating
+
+Until the new report shows whether `discovery_status.cycle_status` is PASS or ERROR, whether scanner elapsed more than 300 seconds, and whether Pure/Fresh summaries were emitted in the S8 window, classify `PURE_DISCOVERY=BLOCKED_UNVERIFIED`, `FRESH_ROTATION=BLOCKED_UNVERIFIED`, `BS_NATURAL_CYCLE=BLOCKED_TIMEOUT`, and `CANONICAL_READY=UNVERIFIED`. Do not run a new timed BS cycle or paper cutover on guesswork.
+
+After formal merge of this diagnostic-only change, append its reviewed merge commit SHA and SHA256 to this runbook and issue exactly one root command that copies *only the reviewed helper* from Git object into a new root 0700 directory. The root command must print only report location and short classification, which SentinelX then reads directly.
