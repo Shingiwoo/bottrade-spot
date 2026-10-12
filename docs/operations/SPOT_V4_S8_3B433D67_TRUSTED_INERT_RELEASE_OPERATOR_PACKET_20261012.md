@@ -184,3 +184,29 @@ S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 NEXT=TARGETED_CANDIDATE_STATE_AND_TELEGRAM_DEDUP_ACCESS_ASSESSMENT
 ```
+
+## 2026-10-12 — PAPER state identity handoff precise source blocker (read-only, NO cutover)
+
+**Operator-accepted baseline:** root provisioning of five disabled S8 candidate units and both public-market AF_INET-denial / Unix kline smoke PASS, exactly 5/5 installed systemd unit bytes match Git renderer; Spot legacy three timers active+enabled. Chat C deployed 8ad82e L3 and PAPER cohort with its 703 terminal archive and copied 703 public IDs + 703 Telegram message dedup identities. These historical numbers are **not** a fresh active-position/signal count.
+
+**Observed conflicting data contracts in installed immutable 3b433 source and deployed unit definitions:**
+
+- `spot-s8-unified-bs-paper.service` invokes its immutable Unified BS code with `--app-root /var/lib/bottrade-spot-s8/bs`. Unified BS sidecars write `app_root/research/...`, not into Chat C's existing legacy research root. The new namespace has not been naturally populated or linked to its real upstream sources.
+- `spot-s8-signal-dev-paper.service` invokes `--state-root /var/lib/bottrade-spot-s8/paper --telegram-mode disabled` but **does not specify `--ready-feed`**. Signal Dev defaults to `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_canonical_bs_plan_ready_v1/ready_feed.json`, which belongs to the legacy production BS; this is not a proven Generation→READY source identity for isolated candidate S8. It could silently couple old BS READY to new PAPER state.
+- The active Chat C PAPER root `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_signal_dev_paper_v1` has root UID and mode `0700`. No nonroot S8 ledger access or selective journal projection has been established. The S8 `/var/lib/bottrade-spot-s8/paper` namespace was absent at read-only inspection. A new empty state root would have new activation behavior and cannot substitute for Chat C public ID/delivery dedup continuity.
+- Signal Dev persists public IDs at `state_root/telegram/public_signal_ids_v1.json`, delivery/message mapping at `state_root/telegram/messages.json`, and activation watermark at `state_root/activation.json`. Its new signals and triggers live in `state_root/{signals,triggers}`; historical terminal entries must remain protected. A fresh epoch may copy only the needed identity/notification files under a deliberate protocol after current counts and writer drain—not an unrestricted root directory clone.
+- The durable S8 Telegram Unix notifier additionally requires its own notifier-private `policy.json` and `journal.jsonl`, with exact nonroot ownership 0600/0700, and does not automatically recognize legacy message IDs as confirmed broker ownership. The S8 Signal Dev unit's existing `--telegram-mode disabled` does not exercise notifier delivery. Never fabricate a CONFIRMED journal entry or resend old messages; legacy edits without notifier ownership are intentionally rejected.
+- Fresh root-only PAPER active-position and active-signal counters were **not obtained**: SentinelX UID994 cannot read the 0700 ledger, and no root operator cutover transaction was executed. Therefore neither PAPER_NEW_EPOCH nor PAPER_CONTINUOUS was selected or authorized.
+
+**One actionable blocker:** `PAPER_STATE_IDENTITY_HANDOFF` — candidate BS→canonical READY→Signal Dev state paths and private Telegram/public ID delivery identities are not aligned. Do not solve by chmod/chown of the live root-private ledger, by copying the entire ledger into S8, or by enabling the five candidate services. A verified bridge requires (a) the exact candidate READY owner and readable feed route, (b) zero-active/new epoch versus continuous selection from *fresh* root ledger with an affected-writer drain, (c) minimal identity transfer with nonretroactive watermark and unchanged historical sequence/dedup, and (d) notifier policy/journal readiness without old message replay. Existing P0.12B backup+isolated restore proof is reused, not rerun. Separate OS unit provisioning success alone does not establish S8 PAPER cutover acceptance.
+
+```text
+S8_OS_ISOLATION_PUBLIC_MARKET=PASS_OPERATOR
+S8_INSTALLED_UNIT_SOURCE_PARITY=5_OF_5_PASS
+S8_PAPER_CANDIDATE_READY_FEED_LINK=BLOCKED_DEFAULT_LEGACY_PATH
+S8_PAPER_LEDGER_IDENTITY_PROJECTION=NOT_DONE
+TELEGRAM_JOURNAL_IDENTITY_BRIDGE=NOT_ATTESTED
+FRESH_ACTIVE_POSITION_AND_SIGNAL_COUNTS=NOT_ATTESTED
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
