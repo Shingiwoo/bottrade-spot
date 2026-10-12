@@ -294,7 +294,9 @@ def apply():
             print(json.dumps({"stage_receipt": report}, sort_keys=True), flush=True)
             raise RuntimeError("natural_cycle_" + report["s8_bs_natural_cycle"])
         report.update({
-            "result": "PASS_BS_SCOPED_CYCLE_WITHOUT_READY_CLAIM",
+            "result": ("PASS_BS_ALL_STAGES_READY_UNVERIFIED"
+                       if report["s8_bs_natural_cycle"] == "UPSTREAM_AND_DOWNSTREAM_PASS_READY_UNVERIFIED"
+                       else "PARTIAL_BS_DISCOVERY_PASS_DOWNSTREAM_NOT_VERIFIED"),
             "bs_release_sha": NEW, "market_broker_sha": NEW,
             "bs_network_isolation": "CONFIG_ENFORCED",
             "paper_cutover": "NO", "telegram_sent": "NO", "be_live_change": "NO",
