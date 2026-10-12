@@ -1,3 +1,10 @@
+## 2026-10-13 — S8 Phase 7–8 protected BS input binding (SOURCE ONLY / Draft PR #1175)
+
+- The existing Unified BS runner now forwards explicit BS-owned protected-state input paths to the existing Parent Thesis, Lane Entry Timing, Lane Regime/Remaining Move, Final Target/Exit, Lane-native Target/Exit, and Canonical Plan sidecars **only with exact S8 trusted-code opt-in**. No change to legacy defaults, shared READY authority, core trading logic, service/scheduler, PAPER, Telegram, BE or LIVE.
+- Candidate Canonical Plan uses a BS-private optional authority/consumer path and must remain `CANONICAL_PENDING` when no valid authority exists. Strategy Forward script exists in source; protected `preregister.json` presence is not confirmed and was not fabricated.
+- Isolated VPS source clone: new contract **10 PASS**, targeted Phase 7/8/S8 safety **253 PASS** (+23 subtests), Phase 2–6/Canonical Plan **175 PASS**; total **428 pytest PASS / 0 FAIL**. No natural S8 run, release staging, merge or deployment. Protected-state root requires separate audited privileged inspection, with old receipt Phase 7–8 failures still unresolved.
+- Source report: [S8 Phase 7–8 protected input repair](docs/operations/SPOT_V4_S8_PHASE7_PHASE8_PROTECTED_INPUT_SOURCE_REPAIR_20261013.md). PR #1175 is Draft, not a signal/READY acceptance or authorization for PAPER cutover.
+
 ## 2026-10-12 — durable sanitized VPS audit receipts readable by SentinelX (operator setup pending)
 
 - Adds mandatory README and [Shared Audit Receipts runbook](docs/operations/SPOT_V4_SHARED_AUDIT_RECEIPTS_SENTINELX_V1_20261012.md): one-time operator root provisioning of `/mnt/spot/research/ops_audit_receipts` under a root-controlled non-group-writable parent; `root/` root-write and SentinelX-read, `agent/` group-write for SentinelX.
