@@ -39,3 +39,37 @@ This path is already on the SentinelX allowlist. Access it using **`sentinel_rea
 Until the new report shows whether `discovery_status.cycle_status` is PASS or ERROR, whether scanner elapsed more than 300 seconds, and whether Pure/Fresh summaries were emitted in the S8 window, classify `PURE_DISCOVERY=BLOCKED_UNVERIFIED`, `FRESH_ROTATION=BLOCKED_UNVERIFIED`, `BS_NATURAL_CYCLE=BLOCKED_TIMEOUT`, and `CANONICAL_READY=UNVERIFIED`. Do not run a new timed BS cycle or paper cutover on guesswork.
 
 After formal merge of this diagnostic-only change, append its reviewed merge commit SHA and SHA256 to this runbook and issue exactly one root command that copies *only the reviewed helper* from Git object into a new root 0700 directory. The root command must print only report location and short classification, which SentinelX then reads directly.
+
+## Git merge verification and approved root evidence export (2026-10-12)
+
+Official GitHub PR #1163 **MERGED** as exact SHA `4d6197264fdc54f5a26dce3247065aecf1444868`. A separate read-only SentinelX git inspection confirms the same `origin/main` and exactly that merge ancestor. The helper `scripts/ops/spot_v4_s8_native_pure_postmortem_v1.py` was extracted from **that immutable Git commit**:
+- SHA256 `490364274608829d0645b4eb2642fee6298dd3e60a20dd94a1e3691d450b58f7`
+- Git blob SHA1 `810ee773926eb13bb8bda3c972d625fe89cf5304`
+- Focused tests `7/7 PASS` from the exact branch's archived source on VPS, no root or systemd mutations.
+
+The independent shared receipt proposal from PR #1164 was merged concurrently but its root provisioning was explicitly **not executed**; do not assume the new shared receipt hierarchy is available. The older verified `/mnt/spot/ext/tmp/s8-diagnostics` directory is root:root 0755 and can be read using first-class SentinelX `sentinel_read`. Continue to use this already verified location for the one-time forensics until shared store is provisioned and verified end-to-end.
+
+**Run on VPS as an authorized root user, once (NOT the old BS one-cycle runner):**
+
+```bash
+sudo bash -lc '
+set -euo pipefail
+R=/home/bottrade-spot-sync
+C=4d6197264fdc54f5a26dce3247065aecf1444868
+H=490364274608829d0645b4eb2642fee6298dd3e60a20dd94a1e3691d450b58f7
+D=/root/.spot-s8-native-pure-postmortem-4d6197
+P="$D/postmortem.py"
+test ! -e "$D"
+git -c safe.directory="$R" -C "$R" fetch --no-tags origin refs/heads/main
+git -c safe.directory="$R" -C "$R" merge-base --is-ancestor "$C" FETCH_HEAD
+install -d -o root -g root -m 0700 "$D"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_native_pure_postmortem_v1.py" > "$P"
+chmod 0600 "$P"
+printf "%s  %s\n" "$H" "$P" | sha256sum -c -
+/usr/bin/python3 -I -B "$P" --run-id s8-native-pure-phase-20261012
+'
+```
+
+Root command should print only `S8_NATIVE_PHASE_REPORT=...` and `CLASSIFICATION=...`. Its report is `/mnt/spot/ext/tmp/s8-diagnostics/s8-native-pure-phase-20261012/native_phase.json`. After the operator says **sudah**, read the file directly through `sentinel_read`; do not require user copy/paste, and do not bypass a forbidden OS/agent path to read the six protected inputs. The root helper itself reads only whitelisted status fields and writes only an audit report. It does not run the scanner, change timers, signal Telegram, or authorize READY/PAPER/BE/LIVE.
+
+Current evidence remains `BLOCKED_TIMEOUT` for the full S8 BS natural cycle. Native status PASS/ERROR, exact Pure summary stage and READY remain unverified pending the safe root evidence export.
