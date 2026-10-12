@@ -31,3 +31,47 @@ Readback paths:
 - `/mnt/spot/ext/tmp/s8-diagnostics/S8_C4EDE_NATURAL_BS_20261012.json` (root operator owned, exclusive create)
 
 If Opportunity now PASS but Phase-2–6 FAIL/SKIP, **stop** and diagnose missing protected inputs with read-only root evidence; never infer canonical READY or bypass access control. Root run may take up to ~18 minutes. Do not schedule or repeat another cycle automatically.
+
+## 2026-10-12 official merge + SHA256 pinned operator handoff
+
+PR #1172 **MERGED** SHA `64f776078225776a22a355f1a7a565ce4b71a3e9`. Independent SentinelX read-only Git verification: `origin/main` exactly equals that SHA, old source `c4ede52ea40b041528158a6e33daccfefe4b7c70` is an ancestor, and the two immutable helper files at that merge have these trusted SHA256 digests:
+- inert stager `scripts/ops/spot_v4_s8_c4ede_immutable_stage_v1.py`: `f83d75f8c65dceca4195f0542379494ec236e3617a45a5218ea40ec9f16529c4` (blob `5c47cd58dfe9a8bcefe68be02c1b62974960bf68`).
+- one-use BS-only operator `scripts/ops/spot_v4_s8_c4ede_bs_broker_cycle_v1.py`: `3e5f38df88ba4afc92569ba37087b63006d10bb117cf54a5d4054c72ffbeee32` (blob `b3106427c4cae4a04dc73c856def673863b628e8`).
+
+Last VPS nonroot read-only check: new release **ABSENT**, new cycle receipt **ABSENT**, all 5 S8 units inactive/disabled, no root execution by assistant. SentinelX `sudo:true` explicitly refused; do not bypass.
+
+**Run once in an authorized root operator terminal**. This combines inert exact-release staging then its single natural BS-only cycle with independent immutable source/hashes; `set -euo pipefail` stops on failed stage or failed preflight and retains prior reports. Do not start any service manually, retry, run old b8fc operator, or widen permissions.
+
+```bash
+sudo bash -lc '
+set -euo pipefail
+R=/home/bottrade-spot-sync
+C=64f776078225776a22a355f1a7a565ce4b71a3e9
+S=f83d75f8c65dceca4195f0542379494ec236e3617a45a5218ea40ec9f16529c4
+O=3e5f38df88ba4afc92569ba37087b63006d10bb117cf54a5d4054c72ffbeee32
+D=/root/.spot-s8-chatb-c4ede-64f776
+P="$D/stage.py"
+Q="$D/cycle.py"
+STAGE_OUT=/mnt/spot/ext/tmp/s8-diagnostics/S8_C4EDE_RELEASE_STAGE_20261012.json
+CYCLE_OUT=/mnt/spot/ext/tmp/s8-diagnostics/S8_C4EDE_NATURAL_BS_20261012.json
+test ! -e "$D"
+test ! -e "$STAGE_OUT"
+test ! -e "$CYCLE_OUT"
+test ! -e /opt/bottrade-spot/releases/c4ede52ea40b041528158a6e33daccfefe4b7c70
+git -c safe.directory="$R" -C "$R" fetch --no-tags origin refs/heads/main
+git -c safe.directory="$R" -C "$R" merge-base --is-ancestor "$C" FETCH_HEAD
+install -d -o root -g root -m 0700 "$D"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_c4ede_immutable_stage_v1.py" > "$P"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_c4ede_bs_broker_cycle_v1.py" > "$Q"
+chmod 0600 "$P" "$Q"
+printf "%s  %s\n" "$S" "$P" | sha256sum -c -
+printf "%s  %s\n" "$O" "$Q" | sha256sum -c -
+umask 022
+/usr/bin/python3 -I -B "$P" | tee "$STAGE_OUT"
+chmod 0644 "$STAGE_OUT"
+/usr/bin/python3 -I -B "$Q" --preflight
+/usr/bin/python3 -I -B "$Q" --run
+'
+```
+
+The full one-shot BS cycle has a 1020s systemd runtime limit plus 1080s root wait bound. Operator final `rollback_verified=true` is required. Root output may show a summary, but user should only reply `sudah` afterward; assistant independently reads both receipts using first-class SentinelX `sentinel_read` (no terminal paste). If a receipt is missing, classify BLOCKED, inspect exact stage status and old pointers without rerunning. Natural Phase1–6 acceptance is **NOT CLAIMED** until those receipts exist.
