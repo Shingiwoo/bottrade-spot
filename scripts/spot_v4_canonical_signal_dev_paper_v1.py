@@ -600,7 +600,7 @@ def _telegram_delivery(
         body = response.json()
         if not response.ok or not body.get("ok"):
             raise RuntimeError(
-                "SIGNAL_DEV_TELEGRAM_SEND_FAILED:
+                "SIGNAL_DEV_TELEGRAM_SEND_FAILED:"
                 + str(body.get("description") or response.status_code)
             )
         message_id = int(body["result"]["message_id"])
