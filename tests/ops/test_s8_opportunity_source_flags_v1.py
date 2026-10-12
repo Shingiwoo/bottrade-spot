@@ -17,7 +17,7 @@ def test_sidecar_candidate_passes_exact_paths(monkeypatch, tmp_path):
     spec.loader.exec_module(mod)
     code = tmp_path / "immutable"
     script = code / "scripts/spot_v4_unified_opportunity_v1.py"
-    script.parent.mkdir()
+    script.parent.mkdir(parents=True)
     script.write_text("")
     state = Path("/var/lib/bottrade-spot-s8/bs")
     monkeypatch.setattr(mod, "_S8_UNIFIED_CODE_ROOT", code)
