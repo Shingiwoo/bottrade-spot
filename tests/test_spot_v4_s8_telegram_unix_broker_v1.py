@@ -25,7 +25,7 @@ def packet(key="a" * 64, *, operation="sendMessage", **updates):
          "disable_web_page_preview": True}
     if operation == "editMessageText":
         p.pop("message_thread_id")
-        p["message_id"] = 23
+        p["message_id"] = 26
         p["reply_markup"] = {"inline_keyboard": []}
     p.update(updates)
     return json.dumps({"operation": operation, "delivery_key": key,
@@ -114,13 +114,19 @@ class SafeBrokerTest(unittest.TestCase):
         self.session.post.assert_not_called()
 
     def test_edit_requires_message_identity(self):
+        self.assertFalse(broker.deliver(packet("b"*64, operation="editMessageText"),
+                                       POLICY, self.journal, self.session)["ok"])
+        self.session.post.assert_not_called()
+        # This current-session send is the authoritative ownership record.
+        self.assertTrue(broker.deliver(packet("a"*64),
+                                       POLICY, self.journal, self.session)["ok"])
         self.assertTrue(broker.deliver(packet("b"*64, operation="editMessageText"),
                                        POLICY, self.journal, self.session)["ok"])
         for mid in (0, True, "", -1):
             self.assertFalse(broker.deliver(
                 packet("c"*64, operation="editMessageText", message_id=mid),
                 POLICY, self.journal, self.session)["ok"])
-        self.session.post.assert_called_once()
+        self.assertEqual(self.session.post.call_count, 2)
 
     def test_journal_corruption_or_identity_mismatch_rejected(self):
         self.store.write_text('{"garbage": 1}\n')
