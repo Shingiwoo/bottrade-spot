@@ -1,7 +1,7 @@
 # Spot V4 — UI Three Objectives, History-Proven Lifecycle Acceptance (P1–P3)
 
-Date: 2026-10-12 WIB  
-Change ID: `SPOT_V4_UI_THREE_OBJECTIVES_CAUSAL_TRUTH_V1_20261012`  
+Date: 2026-10-12 WIB
+Change ID: `SPOT_V4_UI_THREE_OBJECTIVES_CAUSAL_TRUTH_V1_20261012`
 Current gate: **SOURCE PRESENTATION HARDENING ONLY / NOT RELEASED / FULL P1–P3 ACCEPTANCE PENDING**.
 
 ## Primary purpose and source precedence
