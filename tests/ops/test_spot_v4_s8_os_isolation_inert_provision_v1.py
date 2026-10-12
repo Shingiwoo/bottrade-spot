@@ -129,7 +129,7 @@ class IsolationUnitTests(unittest.TestCase):
             (base / "bs").mkdir(mode=0o710)
             (base / "bs").chmod(0o710)
             with patch.object(m, "PUBLIC_BASE", str(base)), \
-                 patch.object(m, "run", return_value=SimpleNamespace(stdout="active\\n")), \
+                 patch.object(m, "run", return_value=SimpleNamespace(stdout="active\n")), \
                  patch.object(m.time, "sleep"):
                 with self.assertRaisesRegex(RuntimeError, "broker_socket_not_ready_bs"):
                     m.wait_market_socket("bs", os.geteuid(), attempts=2)
@@ -146,7 +146,7 @@ class IsolationUnitTests(unittest.TestCase):
                 path.chmod(0o660)
                 with patch.object(m, "PUBLIC_BASE", str(base)), \
                      patch.object(m.grp, "getgrnam", return_value=SimpleNamespace(gr_gid=os.getegid())), \
-                     patch.object(m, "run", return_value=SimpleNamespace(stdout="active\\n")):
+                     patch.object(m, "run", return_value=SimpleNamespace(stdout="active\n")):
                     m.wait_market_socket("bs", os.geteuid(), attempts=1)
                     path.chmod(0o666)
                     with self.assertRaisesRegex(RuntimeError, "broker_socket_dac_mismatch_bs"):
