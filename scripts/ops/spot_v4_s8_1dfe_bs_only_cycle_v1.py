@@ -193,13 +193,32 @@ def evidence(stdout, code):
         if sep and key in names:
             try:
                 j = json.loads(raw)
-                stages[key] = {"status": str(j.get("status", "")),
-                               "source_timestamp": str(j.get("source_timestamp", j.get("captured_at_utc", "NOT_EMITTED")))}
-            except (ValueError, AttributeError):
+                detail = {"status": str(j.get("status", ""))}
+                if "returncode" in j:
+                    detail["returncode"] = j["returncode"]
+                if "error_type" in j:
+                    detail["error_type"] = str(j["error_type"])
+                # The orchestrator wrapper does not necessarily publish source timestamps.
+                # Do not confuse a missing diagnostic field with source freshness.
+                stamp = j.get("source_timestamp", j.get("captured_at_utc"))
+                if stamp is not None:
+                    detail["source_timestamp"] = str(stamp)
+                stages[key] = detail
+            except (ValueError, AttributeError, TypeError):
                 stages[key] = {"status": "UNPARSEABLE"}
-    # Fail closed on READY: do not infer genuine identity from a file alone.
-    good = code == 0 and all(stages.get(n, {}).get("status") == "PASS" for n in names[:2])
-    return {"s8_bs_natural_cycle": "PASS" if good else "WAIT_NATURAL_EVENT" if code == 0 else "BLOCKED_CYCLE_EXIT",
+    # Exit zero only means the orchestrator process survived; its child stages
+    # can still FAIL_CLOSED. Never report WAIT_NATURAL_EVENT in that situation.
+    if code != 0:
+        outcome = "BLOCKED_CYCLE_EXIT"
+    elif any(n not in stages for n in names):
+        outcome = "BLOCKED_STAGE_EVIDENCE_MISSING"
+    elif any(stages[n]["status"] != "PASS" for n in names[:2]):
+        outcome = "BLOCKED_DISCOVERY_FAIL_CLOSED"
+    elif all(stages[n]["status"] == "PASS" for n in names):
+        outcome = "PASS"
+    else:
+        outcome = "UPSTREAM_PASS_DOWNSTREAM_NOT_VERIFIED"
+    return {"s8_bs_natural_cycle": outcome,
             "s8_ready_identity": "NO_NATURAL_READY_UNTIL_VERIFIED",
             "cycle_exit": code, "stages": stages,
             "cycle_output_sha256": hashlib.sha256(stdout.encode()).hexdigest()}
