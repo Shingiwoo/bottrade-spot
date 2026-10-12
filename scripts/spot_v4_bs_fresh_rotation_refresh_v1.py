@@ -52,6 +52,24 @@ if _S8_CODE_ROOT_OPT_IN:
     DEFAULT_RUNTIME_PYTHON = Path(
         os.environ.get("SPOT_V4_S8_TRUSTED_PYTHON", "")
     )
+    # In S8 only, both snapshot and rejection evidence belong to the
+    # isolated candidate BS state root, never the legacy /home writers.
+    _S8_FRESH_ROOT = Path(_S8_ROOTS["runtime_root"])
+    if _S8_FRESH_ROOT != Path("/var/lib/bottrade-spot-s8/bs"):
+        raise RuntimeError("S8_FRESH_ROTATION_BS_STATE_ROOT_REQUIRED")
+    DEFAULT_SNAPSHOT = (
+        _S8_FRESH_ROOT / "research" /
+        "spot_v4_bs_fresh_rotation_refresh_v1" /
+        "fresh_rotation_top10_latest.json"
+    )
+    DEFAULT_STATE_ROOT = (
+        _S8_FRESH_ROOT / "research" /
+        "spot_v4_bs_fresh_rotation_refresh_v1"
+    )
+    _S8_FRESH_EVIDENCE = (
+        _S8_FRESH_ROOT / "research" /
+        "spot_v4_fresh_rotation_funnel_evidence_v1" / "rejections.jsonl"
+    )
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -246,6 +264,10 @@ def run(
             str(snapshot_path),
             *(
                 ["--spot-root", str(_S8_ROOTS["code_root"])]
+                if _S8_CODE_ROOT_OPT_IN else []
+            ),
+            *(
+                ["--evidence-jsonl", str(_S8_FRESH_EVIDENCE)]
                 if _S8_CODE_ROOT_OPT_IN else []
             ),
         ],

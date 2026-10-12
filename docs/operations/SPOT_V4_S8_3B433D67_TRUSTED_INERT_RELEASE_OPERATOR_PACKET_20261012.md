@@ -432,3 +432,45 @@ S8_TELEGRAM_JOURNAL=NOT_PROVISIONED
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+
+## 2026-10-12 — Actual 51f13 BS/PAPER inert unit repoint PASS; candidate BS discovery/rotation preflight blocker
+
+The operator ran the exact SHA-pinned helper from Git merge 548b29e5472101d8aeb9563d41e38497ef4c6227 and supplied:
+
+```text
+ROOT_OPERATOR_HASH_VERIFICATION=PASS
+result=PASS_S8_NEW_RELEASE_UNIT_POINTERS_INERT
+S8_RELEASE_REPOINT_EXIT=0
+code_sha=51f13dc2d670b1c47974a1bd7d33e6bdf897aa46
+unit_pointers_switched=2
+effective_sha_and_workdir_parity=2_OF_2_PASS
+public_id_and_dedup_703_sha_preserved=true
+old_release_preserved=true
+candidate_units_active=false
+legacy_timers_changed=false
+notifier_started=false
+paper_cutover=false
+be_live_change=false
+```
+
+Independent SentinelX readback confirmed both disabled candidate BS/PAPER units resolve their ExecStart and WorkingDirectory to the new immutable 51f13 root, have the reviewed 20+30 (BS) and 10+20+30 (PAPER) drop-ins, remain inactive/disabled, retain per-peer PrivateNetwork=yes, RestrictAddressFamilies=AF_UNIX and dedicated spotv4bs / spotv4paper users. All three original legacy timers remain active+enabled. Neither /var/lib/bottrade-spot-s8/bs nor its canonical READY exists; the public BS broker and Telegram notifier remain inactive, and /etc/bottrade-spot-s8/APPROVED_FOR_PAPER_CUTOVER is absent. S8 PAPER state remains nonroot-private 0700. No activation watermark, no BE/LIVE mutation.
+
+**Pre-run source contract inspection, NOT a natural cycle:**
+1. New immutable native discovery source already chooses the pinned interpreter, but scripts/spot_v4_discovery_cycle_rc1.py::read_cutover() still requires the *BS-native* runtime marker `/var/lib/bottrade-spot-s8/bs/CUTOVER_AT`. Because the BS namespace is absent, a natural native discovery would fail closed with CUTOVER_REQUIRED. This marker is distinct from PAPER_NEW_EPOCH and the S8 systemd PAPER cutover guard; it must not be created from a fabricated historical timestamp or be mistaken for authorization to start PAPER.
+2. The unchanged Fresh Rotation wrapper, scripts/spot_v4_bs_fresh_rotation_refresh_v1.py, uses legacy default snapshot `/home/market-intelligence-research/fresh_rotation_top10_latest.json`. Its scanner writes a second default funnel evidence log under `/home/coin_screener_v4_0_0_rc1_1/research/...`. Even though the scan source and immutable trusted Python are pinned, those mutable output locations violate S8 candidate ownership and the systemd `ProtectHome=yes` sandbox. Pure BS / Fresh Rotation discovery are both required before further BS Generation→READY can be claimed; do not bootstrap a BS state root or start units while a known legacy output remains.
+3. The existing candidate BS unit has `ConditionPathExists=/etc/bottrade-spot-s8/APPROVED_FOR_PAPER_CUTOVER`. It is intentionally non-runnable via normal `systemctl start` prior to final authorized cutover. A later natural validation must use a separately reviewed bounded nonroot sandbox mechanism that does not create the PAPER cutover guard, stops its market broker and cannot run Signal Dev or Telegram.
+
+**One source-only repair staged in Git:** under S8 opt-in, Fresh Rotation wrapper now strictly requires `SPOT_V4_S8_MUTABLE_RUNTIME_ROOT=/var/lib/bottrade-spot-s8/bs`, selects its snapshot at `bs/research/spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json` and its child scanner `--evidence-jsonl bs/research/spot_v4_fresh_rotation_funnel_evidence_v1/rejections.jsonl`, without touching any external MI runtime or legacy directories. Without S8 opt-in, both prior default paths and the unchanged scanner child arguments remain intact. No API rules, candidate strategy, signal logic, watermark, root runtime, units, broker, ledger, idempotency mapping or Binance LIVE order flow are changed. Test evidence **5/5 isolated PASS**: candidate exact paths, scanner arg routing, wrong BS root hard error, unchanged two legacy controls. This source repair is **not in already-published immutable 51f13**; a new versioned exact-Git-SHA immutable staging + safe unit repoint would be required before activation. The known native discovery CUTOVER_AT bootstrap remains another separate gated task. No broad suite/G1/G2/old market smoke rerun.
+
+```text
+S8_IDENTITY_STAGE=PASS_703_PUBLIC_IDS_703_MESSAGES
+S8_IMMUTABLE_51F13_SOURCE=PASS_2825_OF_2825
+S8_51F13_INERT_UNIT_REPOINT=PASS_ROOT_OPERATOR
+S8_BS_NATIVE_CUTOVER_AT=ABSENT
+S8_FRESH_ROTATION_NEW_OUTPUT_ROUTING=SOURCE_FIXED_NOT_RELEASED
+S8_NATURAL_BS_TO_READY=NOT_RUN
+S8_TELEGRAM_JOURNAL=NOT_READY
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```

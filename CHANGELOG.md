@@ -1,3 +1,11 @@
+## 2026-10-12 — S8 51f13 inert unit pointers root PASS; Fresh Rotation candidate output isolation (SOURCE ONLY)
+
+- Operator exact SHA-pinned root receipt `PASS_S8_NEW_RELEASE_UNIT_POINTERS_INERT`: two S8 BS/PAPER disabled units effectively select immutable 51f13 code and Python, original root-owned 3b433 release preserved, 703/703 public ID/delivery mapping preserved, three legacy Spot timers unchanged; no PAPER, Telegram or BE/LIVE activation. Independent nonroot readback confirms both units inactive/disabled and original PrivateNetwork/AF_UNIX sandbox unchanged.
+- Source audit shows BS-native discovery requires an independent `bs/CUTOVER_AT` marker; absent BS namespace would block native discovery. The Fresh Rotation wrapper previously defaulted to an external /home market intelligence snapshot and wrote child evidence to legacy /home research, conflicting with S8 `ProtectHome=yes`.
+- Candidate-only Fresh Rotation source now pins snapshot and rejection evidence to `/var/lib/bottrade-spot-s8/bs/research/...`, denies any S8 runtime root other than the approved BS root, and passes `--evidence-jsonl` explicitly to its child. Legacy defaults and child args unchanged; strategy/READY/market API logic unchanged.
+- 5/5 narrowly scoped tests PASS using simulated candidate and legacy environments. **Not deployed** to old/new immutable release; real nonroot BS→Generation→READY, BS-native CUTOVER_AT bootstrap and notifier journal remain unverified. No G1/G2, S7 or prior broker smoke rerun; no PAPER cutover.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — Actual immutable S8 51f13 release PASS; inert disabled BS/PAPER unit release pointer staged in Git
 
 - Operator SHA-pinned root staging PASS: 2825/2825 Git source blob parity, native Pure-BS fix SHA256 82774d2950..., relocated Python BS/PAPER help-only import PASS, original 3b433 release untouched. SentinelX independently confirms new release root owner 0 and correct hash, existing 3b433 and 51f13 BS/PAPER executable code parity, all five S8 candidate units inactive/disabled and legacy three Spot timers active/enabled.
