@@ -34,3 +34,36 @@ Official exact command and SHA are appended in the post-merge section of this do
 - PAPER authorization guard must stay absent; zero Telegram sends or BE/LIVE mutations.
 - The stored report is an operational summary only, not a complete dump of sensitive journals.
 - If deeper logs are needed, keep them root-private and extract only carefully bounded, sanitized fields.
+
+## Merged root-only extraction command, exact immutable identity
+
+PR #1162 MERGED as `7576077327fb908b30a0a24ba37132542dda79a3`; VPS `origin/main` and exact merge ancestor PASS. The helper `scripts/ops/spot_v4_s8_root_diagnostic_export_v1.py` was independently extracted through `git show` and SHA256 verified:
+
+- Script SHA256 `96014015ad7692d4271977e7e31d94e21317f29996c17a3832864f2f304e11e8`
+- Git blob `9039c0bcd78c394608d9daab19465a43c37386c9`
+- Five focused tests PASS; nonroot invocation fails and does not create a report.
+
+Run this **read-only operational evidence collector once** in root's VPS shell. The path is new and exclusive; do not rerun the old BS cycle operator:
+
+```bash
+sudo bash -lc '
+set -euo pipefail
+R=/home/bottrade-spot-sync
+C=7576077327fb908b30a0a24ba37132542dda79a3
+H=96014015ad7692d4271977e7e31d94e21317f29996c17a3832864f2f304e11e8
+D=/root/.spot-s8-diagnostic-export-757607
+P="$D/export.py"
+test ! -e "$D"
+git -c safe.directory="$R" -C "$R" fetch --no-tags origin refs/heads/main
+git -c safe.directory="$R" -C "$R" merge-base --is-ancestor "$C" FETCH_HEAD
+install -d -o root -g root -m 0700 "$D"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_root_diagnostic_export_v1.py" > "$P"
+chmod 0600 "$P"
+printf "%s  %s\n" "$H" "$P" | sha256sum -c -
+/usr/bin/python3 -I -B "$P" --run-id s8-80f-timeout-20261012 --since "2026-10-12 10:42:00" --until "2026-10-12 10:52:00"
+'
+```
+
+Output path is exactly `/mnt/spot/ext/tmp/s8-diagnostics/s8-80f-timeout-20261012/summary.json`. The root script prints only the report path, timeout alignment and number of exact transient stage receipts, not a long root log. The saved JSON is accessible to the already-connected SentinelX UID994; future follow-up inspections can read this path directly without user log copy. Existing operator cannot overwrite an already-used run-id (one-shot immutable evidence).
+
+Important: this is **evidence extraction only**. It does not rerun BS, change unit pointers or enable PAPER. A report with zero exact transient sidecars remains `S8_NATURAL_UNVERIFIED_WITHOUT_EXACT_UNIT_STAGE_RECEIPTS`; do not upgrade legacy PASS to S8 PASS.
