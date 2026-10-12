@@ -1,3 +1,10 @@
+## 2026-10-12 — S8 PAPER identity stage actual operator PASS; fix candidate exact-SHA opt-in omission (source only)
+
+- Root operator receipt: SHA-verified helper staged 703 public IDs and 703 message/dedup mappings into new nonroot PAPER namespace with byte-identical old hashes; explicit BS S8 READY feed drop-in installed; no activation, no terminal copy, no Telegram notifier, no PAPER cutover or BE/LIVE changes. Nonroot verification confirms spotv4paper 0700 state and three legacy timers active.
+- Proven candidate startup blocker: installed S8 units opt in via `TRUSTED_CODE_ROOT` but omit mandatory `SPOT_V4_S8_EXACT_MERGED_SHA` (and explicit S8 runtime root/trusted child Python). Exact immutable BS and Signal Dev entrypoint `--help` fails RC1 in existing unit-style environment, but both pass safe `--help` with three exact release env variables. No service started or trading state modified.
+- New inert operator code only installs two disabled candidate systemd env drop-ins after rechecking unit hashes, 703/703 staged identity hashes, and legacy timers; no token, daemon start, immutable release or state mutation. 7/7 scoped tests PASS. ROOT RUN PENDING. Candidate BS READY and notifier journal remain separate cutover gates; active epoch watermark remains absent.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 PAPER_NEW_EPOCH eligible: scoped identity projection and candidate-only READY feed staging (NOT DEPLOYED)
 
 - Operator root read-only preflight: 0 active PAPER positions/signals, 703 public IDs, 703 Telegram message mappings, all delivery keys mapped, original public ID SHA256 fb2480ae... and message dedup SHA256 261e5683..., no files changed. Eligibility is time-scoped, not authorization.
