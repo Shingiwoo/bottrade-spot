@@ -77,3 +77,31 @@ printf "%s  %s\n" "$H" "$P" | sha256sum -c -
 The operator owns the fixed, unique sanitized receipt path `/mnt/spot/ext/tmp/s8-diagnostics/S8_B8FC_NATURAL_BS_20261012.json` and will refuse overwrite or stale stage evidence. On any blocked/timeout result, its final cleanup should restore scoped BS and broker drop-ins, leave PAPER and notifier untouched and provide `rollback_verified` in the receipt. After the root terminal call, independently verify actual effective pointers, absence of new overrides, 3 legacy timers and all S8 units.
 
 **Subsequent assistant workflow:** once user replies `sudah`, use first-class `mcp__SentinelX__sentinel_read` against the receipt path directly, interpret six stage provenance and `terminal_reached`, validate rollback via read-only VPS, and document proof on Git. **No** PAPER/Telegram/BE/LIVE cutover follows merely from stage PASS; canonical READY and Phase B remain separately gated.
+
+## 2026-10-12 actual b8fc root cycle receipt — PARTIAL
+
+SentinelX first-class `sentinel_read` obtained `/mnt/spot/ext/tmp/s8-diagnostics/S8_B8FC_NATURAL_BS_20261012.json` (1,578 bytes, no truncation).
+
+- `source_sha=b8fc2822af38b33f40371e8abec94a9f42729706`, `cycle_exit=0`, `rollback_verified=true`, both scoped pointers restored and all 3 legacy timers preserved.
+- `BS_PURE_DISCOVERY_SIDECAR=PASS` (2026-10-12 14:17:07 UTC; returncode 0).
+- `BS_FRESH_ROTATION_SIDECAR=PASS` (14:19:51 UTC; returncode 0).
+- `UNIFIED_OPPORTUNITY_SIDECAR=FAIL_OPEN` (14:19:53 UTC; returncode 1). This is the first non-PASS stage.
+- `UNIFIED_MARKET_CONTEXT`, `UNIFIED_GENERATION_REQUALIFICATION`, and `FINAL_QUALIFICATION` are `SKIP_UPSTREAM_NOT_PASS`.
+- `terminal_reached=true`, final callback `SKIP_UPSTREAM_NOT_PASS`. Reaching terminal callback is not evidence that canonical qualification passed.
+- `s8_bs_natural_cycle=UPSTREAM_PASS_DOWNSTREAM_NOT_VERIFIED`, `result=PARTIAL_BS_DISCOVERY_PASS_DOWNSTREAM_NOT_VERIFIED`; canonical READY unverified; PAPER=NO, Telegram=NO, BE/LIVE=NO.
+
+Source-level root-cause candidate: Unified BS `_run_unified_opportunity_sidecar` passes only `--state-root`. Child `scripts/spot_v4_unified_opportunity_v1.py` consequently uses legacy `DEFAULT_PURE` and `DEFAULT_FRESH` paths under `/home/`. S8 transient uses `ProtectHome=yes`, whereas authoritative S8 Pure/Fresh records are under `/var/lib/bottrade-spot-s8/bs/research`. This is **deterministic input-path drift**; the precise child exception is not proven without scoped stderr. The next fix must pass explicit protected S8 `--pure-bs-ledger`, `--fresh-rotation-snapshot` and optional `--fast-strength-snapshot` paths, preserve legacy default CLI behavior and the ProtectHome sandbox, and fail closed on root mismatch. No new root run is authorized by this finding.
+
+Independent SentinelX inspection found all five S8 candidate units inactive/disabled and all three legacy timers active/enabled after the run. This audit is separate from any future source patch and must not be rewritten as a PASS.
+
+## 2026-10-12 — Candidate-only Opportunity input path repair, tests
+
+Implemented in `scripts/spot_v4_strategy_matrix_shadow_v1.py`: only under the validated S8 hotpath selection, the Unified Opportunity sidecar passes explicit `--pure-bs-ledger`, `--fresh-rotation-snapshot` and `--fast-strength-snapshot` arguments from `/var/lib/bottrade-spot-s8/bs/research`. It fails before invoking the child if `app_root` differs from the trusted S8 runtime root. Without the S8 opt-in, the legacy subprocess argument list and default Pure/Fresh sources remain unchanged.
+
+The previous b8fc natural receipt is **not overwritten**: Pure PASS, Fresh PASS, Opportunity FAIL_OPEN/returncode 1; later stages skip, terminal skipped, rollback PASS; READY unverified. Source-level legacy `/home` path drift is independently demonstrated but the specific child stderr exception remains unverified. No broad permissions, bypass of `ProtectHome`, or change to the public Binance API is attempted.
+
+Regression on VPS from immutable Git archive: **46/46 PASS**, including S8 protected source arguments and wrong-root denial, legacy unchanged dispatch, cgroup-boundary tests, native descendant shutdown, 80f rollback compatibility, and Fresh refresh. The earlier native timeout synthetic test had incorrectly accepted only Linux process state `Z`; it now correctly accepts terminal process state `X` or `Z`. This changes test expectation only.
+
+Latest official Binance Spot API docs checked: `binance/binance-spot-api-docs` including REST API and Market Data Only documents. This repair changes **no** exchange endpoint, query parameter, credentials, order handling, or public broker route.
+
+This is **source-only** until a *new* immutable source release is independently staged and a separate exact-SHA one-shot operator handles fresh receipt provenance and cleanup. The b8fc release and its completed one-shot operator must not be rerun. No PAPER, notifier, BE or LIVE activation follows this source fix.

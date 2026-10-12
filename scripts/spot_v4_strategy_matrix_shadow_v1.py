@@ -438,13 +438,19 @@ def _run_unified_opportunity_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
+        args = [sys.executable, str(script), "--state-root", str(state_root)]
+        if _S8_UNIFIED_CODE_ROOT is not None:
+            trusted_root = Path(_s8_unified_selection["runtime_root"])
+            if app_root != trusted_root or trusted_root != Path("/var/lib/bottrade-spot-s8/bs"):
+                raise RuntimeError("S8_OPPORTUNITY_ROOT_MISMATCH")
+            research = trusted_root / "research"
+            args.extend([
+                "--pure-bs-ledger", str(research / "spot_v4_bs_pure_discovery_refresh_v1" / "latest.json"),
+                "--fresh-rotation-snapshot", str(research / "spot_v4_bs_fresh_rotation_refresh_v1" / "fresh_rotation_top10_latest.json"),
+                "--fast-strength-snapshot", str(research / "spot_v4_fast_strength_ingress_v1" / "latest.json"),
+            ])
         proc = subprocess.run(
-            [
-                sys.executable,
-                str(script),
-                "--state-root",
-                str(state_root),
-            ],
+            args,
             check=False,
             capture_output=True,
             text=True,
