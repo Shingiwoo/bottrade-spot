@@ -940,6 +940,184 @@ def classify_parent_thesis_changes(
     return events
 
 
+# L4, observational-only lane pattern read model. FAST has no parent thesis.
+# This deliberately does not feed _open_parent/_transition_parent or READY.
+# Every lane owns its evidence; a failed FAST 1H pattern cannot invalidate
+# an independent 1D/4H SWING pattern or reuse another generation.
+LANE_PATTERN_SOURCE_TIMEFRAMES_V1 = {
+    "FAST": ("15m", "1h"),
+    "MEDIUM": ("4h", "1h"),
+    "SWING": ("1d", "4h"),
+}
+_LANE_PATTERN_STATUSES = frozenset(
+    {"FORMING", "CONFIRMED", "FAILED", "UNAVAILABLE"}
+)
+_LANE_PATTERN_DIRECTIONS = frozenset(
+    {"BULLISH", "BEARISH", "UNRESOLVED"}
+)
+_LANE_PATTERN_LABELS = frozenset({
+    "DOUBLE_BOTTOM", "DOUBLE_TOP", "BULLISH_FLAG", "BEARISH_FLAG",
+    "ASCENDING_TRIANGLE", "DESCENDING_TRIANGLE", "FALLING_WEDGE",
+    "RISING_WEDGE", "INVERSE_HEAD_AND_SHOULDERS", "HEAD_AND_SHOULDERS",
+    "CUP_AND_HANDLE", "BEARISH_PENNANT", "SYMMETRICAL_TRIANGLE",
+    "SYMMETRICAL_PENNANT",
+})
+
+
+def build_lane_pattern_confluence_watch_v1(
+    *,
+    native_htf: Mapping[str, Any],
+    opportunity_id: str,
+    market_context_id: str,
+    episode_index: int,
+    symbol: str,
+    market_data_as_of: Any,
+    evaluated_at: Any,
+    generation_id: str | None = None,
+) -> dict[str, Any]:
+    """Read-only three-lane evidence with strict current-source identity.
+
+    Missing FAST 15m detector data remains PARTIAL, not an inferred signal.
+    No lane is allowed to mutate another lane's thesis, owner or READY.
+    """
+    from screener_v33.spot_v4.native_htf_structure_v1 import MODEL as NATIVE_MODEL
+
+    now = _parse_dt(evaluated_at)
+    source_asof = _parse_dt(market_data_as_of)
+    context = native_htf if isinstance(native_htf, Mapping) else {}
+    observed = _parse_dt(context.get("market_data_as_of"))
+    normalized_symbol = str(symbol or "").upper().strip()
+    source_symbol = str(context.get("symbol") or "").upper().strip()
+    oid = str(opportunity_id or "").strip()
+    mcid = str(market_context_id or "").strip()
+    base: dict[str, Any] = {
+        "model": "SPOT_V4_THREE_LANE_PATTERN_CONFLUENCE_WATCH_V1",
+        "schema_version": "1.0.0",
+        "status": "WAIT_CAUSAL_SOURCE",
+        "symbol": normalized_symbol or None,
+        "opportunity_id": oid or None,
+        "market_context_id": mcid or None,
+        "episode_index": episode_index,
+        "generation_id": generation_id,
+        "market_data_as_of": _iso(source_asof),
+        "evaluated_at": _iso(now),
+        "lanes": {},
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "be_mutation": False,
+        "telegram_mutation": False,
+        "live_order_change": False,
+        "stage_carryover_authorized": False,
+        "single_canonical_owner_preserved": True,
+    }
+    if (
+        not oid or not mcid or not normalized_symbol
+        or not isinstance(episode_index, int) or isinstance(episode_index, bool)
+        or episode_index < 1
+        or not isinstance(generation_id, (str, type(None)))
+        or context.get("model") != NATIVE_MODEL
+        or source_symbol != normalized_symbol
+        or context.get("status") != "PASS"
+        or context.get("complete") is not True
+        or context.get("causal_boundary_verified") is not True
+        or source_asof is None or observed != source_asof or now is None
+        or source_asof > now or (now - source_asof).total_seconds() > 900
+    ):
+        base["reason"] = "MISSING_STALE_OR_IDENTITY_MISMATCH_NATIVE_SOURCE"
+        return base
+
+    frames = context.get("timeframes")
+    if not isinstance(frames, Mapping):
+        base["reason"] = "NATIVE_TIMEFRAMES_UNAVAILABLE"
+        return base
+
+    for lane, timeframes in LANE_PATTERN_SOURCE_TIMEFRAMES_V1.items():
+        lane_rows = []
+        missing = []
+        for tf in timeframes:
+            packet = frames.get(tf)
+            if not isinstance(packet, Mapping):
+                missing.append(tf + ":DATA_UNAVAILABLE")
+                continue
+            cutoff = _parse_dt(packet.get("closed_bar_cutoff"))
+            patterns = packet.get("pattern_evidence")
+            if (
+                packet.get("status") != "PASS"
+                or packet.get("causal_boundary_verified") is not True
+                or cutoff is None or cutoff > source_asof
+                or not isinstance(patterns, Mapping)
+            ):
+                missing.append(tf + ":INVALID_OR_FUTURE_CLOSED_BAR")
+                continue
+            tf_rows = []
+            valid = True
+            for label, item in sorted(patterns.items()):
+                if not isinstance(item, Mapping):
+                    valid = False
+                    break
+                evidence_close = _parse_dt(item.get("source_close_time"))
+                state = item.get("pattern_status")
+                direction = item.get("direction")
+                confirmation = _parse_dt(item.get("confirmation_close_time"))
+                if (
+                    item.get("pattern_label") != label
+                    or item.get("timeframe") != tf
+                    or item.get("causal_boundary_verified") is not True
+                    or item.get("decision_authority") != "NONE"
+                    or item.get("ready_mutation") is not False
+                    or evidence_close != cutoff
+                    or label not in _LANE_PATTERN_LABELS
+                    or state not in _LANE_PATTERN_STATUSES
+                    or direction not in _LANE_PATTERN_DIRECTIONS
+                    or (state == "CONFIRMED" and (
+                        confirmation is None or confirmation > cutoff
+                        or direction == "UNRESOLVED"
+                        or (
+                            label in ("SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT")
+                            and item.get("breakout_direction") != direction
+                        )
+                    ))
+                ):
+                    valid = False
+                    break
+                tf_rows.append({
+                    "label": label,
+                    "timeframe": tf,
+                    "pattern_status": state,
+                    "direction": direction,
+                    "source_close_time": _iso(cutoff),
+                    "confirmation_close_time": _iso(confirmation),
+                })
+            if not valid or len(tf_rows) != 14:
+                missing.append(tf + ":PATTERN_PROVENANCE_UNVERIFIED")
+                continue
+            lane_rows.extend(tf_rows)
+        base["lanes"][lane] = {
+            "status": "PASS_OBSERVATIONAL" if not missing else "PARTIAL",
+            "timeframes_required": list(timeframes),
+            "missing_or_invalid": missing,
+            "patterns": lane_rows,
+            "confirmed_bullish": sum(
+                x["pattern_status"] == "CONFIRMED" and x["direction"] == "BULLISH"
+                for x in lane_rows
+            ),
+            "confirmed_bearish_risk_watch": sum(
+                x["pattern_status"] == "CONFIRMED" and x["direction"] == "BEARISH"
+                for x in lane_rows
+            ),
+            "canonical_ready_authorized": False,
+            "cross_lane_invalidation": False,
+        }
+    base["status"] = (
+        "PASS_ALL_LANES_WATCH_ONLY"
+        if all(v["status"] == "PASS_OBSERVATIONAL" for v in base["lanes"].values())
+        else "PARTIAL_LANE_PATTERN_WATCH_ONLY"
+    )
+    return base
+
+
 __all__ = [
     "MODEL",
     "SCHEMA_VERSION",
@@ -950,4 +1128,5 @@ __all__ = [
     "CANONICAL_CONSUMER_GATE",
     "build_parent_thesis_registry",
     "classify_parent_thesis_changes",
+    "build_lane_pattern_confluence_watch_v1",
 ]

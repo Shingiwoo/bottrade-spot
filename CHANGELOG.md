@@ -1,3 +1,11 @@
+## 2026-10-12 — Chat C L3 receipt runtime check and source-only L4 lane confluence
+
+- Real read-only snapshots: 75/75 upstream ID/symbol joins, 53/75 Phase3
+  geometry complete, zero natural Stage receipts at observation time.
+- Added pure lane-isolated 14-pattern observational projection for
+  FAST/MEDIUM/SWING, explicitly PARTIAL without 15m source.
+- No UI, S8, shared runtime, PAPER, BE, LIVE or scheduler mutations.
+
 ## 2026-10-12 — S8 candidate-only token-isolated Telegram UDS broker and durable delivery identity (NOT DEPLOYED)
 
 - Added an inert dedicated nonroot Telegram Unix notification broker prototype: exact send/edit method and chat/thread allowlist; dedicated owner-only token file; SO_PEERCRED client authorization; no inherited HTTP proxy/netrc; append-only fsynced PREPARED/CONFIRMED idempotency journal. Ambiguous sends are held for manual receipt reconciliation rather than resent.
