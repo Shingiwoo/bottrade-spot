@@ -7,11 +7,11 @@ structure using the existing SMC and Support/Resistance producers. It has no
 Lane, READY, PAPER, Telegram, BE, or LIVE authority.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Mapping
 
 from screener_v33 import support_resistance as snr
-from screener_v33.smc import alternating_swing_chain, structure_events
+from screener_v33.smc import alternating_swing_chain, double_reversal_pattern, flag_continuation_pattern, triangle_continuation_pattern, wedge_reversal_pattern, head_shoulders_reversal_pattern, cup_handle_pattern, bearish_pennant_pattern, symmetrical_consolidation_pattern, structure_events
 
 
 MODEL = "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
@@ -216,6 +216,52 @@ def _timeframe_snapshot(
             "fresh_bullish_choch_then_bos": bool(events.get("fresh_bullish_choch_then_bos")),
         },
         "active_leg": _active_leg(chain, events, latest_close=latest_close),
+        # Observational shape only: no canonical lane/strategy/READY authority.
+        # Keep the result bound to this exact HTF closed-candle packet.
+        "pattern_evidence": {
+            label: double_reversal_pattern(
+                frame, timeframe=timeframe, pattern_label=label,
+                as_of=cutoff, left=left, right=right,
+            )
+            for label in ("DOUBLE_BOTTOM", "DOUBLE_TOP")
+        } | {
+            label: flag_continuation_pattern(
+                frame, timeframe=timeframe, pattern_label=label,
+                as_of=cutoff, left=left, right=right,
+            )
+            for label in ("BULLISH_FLAG", "BEARISH_FLAG")
+        } | {
+            label: triangle_continuation_pattern(
+                frame, timeframe=timeframe, pattern_label=label,
+                as_of=cutoff, left=left, right=right,
+            )
+            for label in ("ASCENDING_TRIANGLE", "DESCENDING_TRIANGLE")
+        } | {
+            label: wedge_reversal_pattern(
+                frame, timeframe=timeframe, pattern_label=label,
+                as_of=cutoff, left=left, right=right,
+            )
+            for label in ("FALLING_WEDGE", "RISING_WEDGE")
+        } | {
+            label: head_shoulders_reversal_pattern(
+                frame, timeframe=timeframe, pattern_label=label,
+                as_of=cutoff, left=left, right=right,
+            )
+            for label in ("INVERSE_HEAD_AND_SHOULDERS", "HEAD_AND_SHOULDERS")
+        } | {
+            "CUP_AND_HANDLE": cup_handle_pattern(
+                frame, timeframe=timeframe, as_of=cutoff, left=left, right=right,
+            ),
+            "BEARISH_PENNANT": bearish_pennant_pattern(
+                frame, timeframe=timeframe, as_of=cutoff, left=left, right=right,
+            ),
+        } | {
+            label: symmetrical_consolidation_pattern(
+                frame, timeframe=timeframe, pattern_label=label,
+                as_of=cutoff, left=left, right=right,
+            )
+            for label in ("SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT")
+        },
         "support_demand": _sr_snapshot(frame, timeframe=timeframe, latest_close=latest_close),
     }
     return snapshot
@@ -346,9 +392,121 @@ def build_native_htf_structure(
     return base
 
 
+# Optional FAST 15m source: uses existing 14 Native HTF shape detectors,
+# but is NEVER part of the existing MEDIUM/SWING native HTF completeness.
+FAST_15M_PATTERN_MODEL_V1 = "SPOT_V4_FAST_15M_PATTERN_EVIDENCE_V1"
+FAST_15M_SPECS_V1 = {"limit": 160, "left": 3, "right": 3}
+
+
+def build_fast_15m_pattern_evidence_v1(
+    *,
+    client: Any,
+    symbol: str,
+    opportunity_id: str,
+    market_context_id: str,
+    episode_index: int,
+    as_of: Any,
+) -> dict[str, Any]:
+    """Opt-in causal 15m geometry, no new detectors, no trading authority.
+
+    Fetches exactly one public Spot kline interval only when called.
+    No caller in the active pipelines is changed by this function.
+    """
+    observed = _parse_dt(as_of)
+    sym = str(symbol or "").upper().strip()
+    oid = str(opportunity_id or "").strip()
+    mcid = str(market_context_id or "").strip()
+    result = {
+        "model": FAST_15M_PATTERN_MODEL_V1,
+        "schema_version": "1.0.0",
+        "status": "WAIT_FAST_15M_SOURCE",
+        "symbol": sym or None,
+        "opportunity_id": oid or None,
+        "market_context_id": mcid or None,
+        "episode_index": episode_index,
+        "market_data_as_of": _iso(observed),
+        "snapshot": None,
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "be_mutation": False,
+        "telegram_mutation": False,
+        "live_order_change": False,
+    }
+    if (
+        not sym or not oid or not mcid
+        or observed is None
+        or type(episode_index) is not int or episode_index < 1
+    ):
+        result["status"] = "WAIT_FAST_15M_IDENTITY"
+        return result
+    try:
+        import pandas as pd
+        frame = client.get_klines(
+            sym, "15m", FAST_15M_SPECS_V1["limit"],
+            as_of=pd.Timestamp(observed),
+        )
+        if (
+            frame is None or getattr(frame, "empty", True)
+            or "close_time" not in frame
+            or len(frame) < MIN_BARS
+        ):
+            result["status"] = "WAIT_FAST_15M_CLOSED_BARS"
+            return result
+        closes = [_parse_dt(value) for value in frame["close_time"]]
+        if (
+            any(dt is None or dt > observed for dt in closes)
+            or any(x >= y for x, y in zip(closes, closes[1:]))
+        ):
+            result["status"] = "WAIT_FAST_15M_CAUSAL_CHRONOLOGY"
+            return result
+        cutoff = closes[-1]
+        if observed - cutoff > timedelta(minutes=30):
+            result["status"] = "WAIT_FAST_15M_STALE_CANDLE"
+            return result
+        snapshot = _timeframe_snapshot(
+            frame, timeframe="15m",
+            left=FAST_15M_SPECS_V1["left"],
+            right=FAST_15M_SPECS_V1["right"],
+            as_of=observed,
+        )
+    except (ValueError, TypeError, KeyError, AttributeError, OSError) as exc:
+        result["status"] = "WAIT_FAST_15M_FETCH_OR_SHAPE"
+        result["error_type"] = type(exc).__name__
+        return result
+    if (
+        snapshot.get("status") != "PASS"
+        or snapshot.get("available") is not True
+        or snapshot.get("causal_boundary_verified") is not True
+        or len(snapshot.get("pattern_evidence") or {}) != 14
+        or any(
+            item.get("timeframe") != "15m"
+            or item.get("pattern_label") != label
+            or item.get("causal_boundary_verified") is not True
+            or _parse_dt(item.get("source_close_time")) != cutoff
+            or item.get("decision_authority") != "NONE"
+            or item.get("ready_mutation") is not False
+            for label, item in (snapshot.get("pattern_evidence") or {}).items()
+        )
+    ):
+        result["status"] = "WAIT_FAST_15M_UNVERIFIED_PATTERN_PACKET"
+        return result
+    result.update({
+        "status": "PASS_FAST_15M_WATCH_ONLY",
+        "snapshot": snapshot,
+        "causal_boundary_verified": True,
+        "closed_bar_cutoff": _iso(cutoff),
+    })
+    return result
+
+
 __all__ = [
     "MODEL",
     "SCHEMA_VERSION",
     "HTF_SPECS",
     "build_native_htf_structure",
+    "FAST_15M_PATTERN_MODEL_V1",
+    "build_fast_15m_pattern_evidence_v1",
 ]

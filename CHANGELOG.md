@@ -1,3 +1,15 @@
+## 2026-10-12 — Chat C L3/L4 to exact S8 main (isolated source only)
+
+- Integrated 14 existing SMC detectors, eight-stage causal receipts,
+  optional FAST 15m, and three-lane Parent Thesis WATCH on main 95c97840,
+  without blind merge of stacked drafts #1131/#1139.
+- Preserved exact S8 security Fresh Rotation/Pure BS/client/UDS transport.
+- 720 L3/L4 PASS + 10 subtests; 193 S8 PASS with one baseline client
+  blob-pin mismatch, retained fail-closed for Chat B release owner.
+- Root legacy ledger now has four real hashed PRE_GAINER WATCH receipts.
+  No Stage continuation, READY, PAPER, BE, LIVE or UI release claimed.
+- Handoff: docs/operations/SPOT_V4_CHATC_L3L4_S8_EXACT_MAIN_SOURCE_RECONCILIATION_20261012.md.
+
 ## 2026-10-12 — S8 next immutable 1dfe candidate release and BS-native UTC epoch marker (inert only)
 
 - Already accepted operator receipts: 51f13 immutable 2825 Git source blobs PASS, disabled S8 BS/PAPER unit pointers to 51f13 2/2 PASS, 703 public ID/dedup identities unchanged, original three Spot timers active/enabled. Fresh Rotation candidate-local snapshot/evidence source fixed and merged at 1dfe2c31 but not installed into 51f13 runtime.
