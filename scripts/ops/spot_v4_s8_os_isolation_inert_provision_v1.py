@@ -208,9 +208,10 @@ def smoke(peer: str, uid: int, market_uid: int) -> dict:
         "\ntry: socket.socket(socket.AF_INET,socket.SOCK_STREAM)"
         "\nexcept (OSError,PermissionError): blocked=True"
         "\nfrom screener_v33.spot_v4.s8_public_market_uds_client_v1 import get_public_market_json;"
-        "\nping=get_public_market_json('/api/v3/ping',{});"
-        "\nprint(json.dumps({'direct_inet_blocked':blocked,'public_broker_ping_ok':ping=={}}));"
-        "\nassert blocked and ping=={}"
+        "\ndata=get_public_market_json('/api/v3/klines',{'symbol':'BTCUSDT','interval':'1m','limit':1});"
+        "\nvalid=isinstance(data,list) and len(data)==1 and isinstance(data[0],list) and len(data[0])>=6;"
+        "\nprint(json.dumps({'direct_inet_blocked':blocked,'public_broker_kline_ok':valid}));"
+        "\nassert blocked and valid"
     )
     argv = [
         "systemd-run", "--quiet", "--wait", "--collect", "--pipe",
@@ -232,9 +233,9 @@ def smoke(peer: str, uid: int, market_uid: int) -> dict:
     ]
     p = run(*argv, timeout=60, check=False)
     if p.returncode or not ("\"direct_inet_blocked\": true" in p.stdout and
-                            "\"public_broker_ping_ok\": true" in p.stdout):
+                            "\"public_broker_kline_ok\": true" in p.stdout):
         raise RuntimeError("os_or_market_broker_smoke_not_pass:" + peer)
-    return {"peer": peer, "direct_inet_blocked": True, "public_broker_ping_ok": True}
+    return {"peer": peer, "direct_inet_blocked": True, "public_broker_kline_ok": True}
 
 
 def provision() -> dict:
