@@ -99,3 +99,43 @@ A **separate root-only inert stager** was implemented at `scripts/ops/spot_v4_s8
 Offline root-stager tests (scoped SHA/pointer/run/authorization safety) **4/4 PASS** in Git-archived test runner on VPS, in addition to **28/28 PASS** for S8 timeout repair and existing Fresh/80f-operator contracts. Do not change effective BS/Broker unit pointers as part of staging.
 
 The root stager itself still needs a **separately authorized root invocation**, with hash verified after merge, to prove source-release parity and write a short JSON receipt in the SentinelX-readable folder. After that, a separately source-reviewed/new exact-SHA operator must be created and tested to run **one** S8 BS-only natural cycle with aligned per-stage and outer limits; never reuse the 405s old one-shot operator. Full natural BS PASS and canonical READY remain BLOCKED/UNVERIFIED until that distinct acceptance is complete. The user's 40-minute work-session extension does not constitute authorization to enable PAPER, Telegram or BE/LIVE.
+
+## 2026-10-12 post-merge operator handoff — inert staging only
+
+Official GitHub PR #1165 candidate fix is in `main` as merge SHA `b8fc2822af38b33f40371e8abec94a9f42729706`; independently verified via actual VPS Git commit parents `18320b6d...` and `f98b819...`. PR #1166 Git-first **inert** stage helper is merged as `0d5b38c95f50487ae519e80d9bb5da17f65f388f`. VPS `origin/main` matches exact helper merge. The static source-release target deliberately remains `b8fc2822...` (not helper commit); this preserves a previously reviewed 20-file delta from immutable `80f22e9a...`.
+
+Helper identity from VPS immutable Git object `0d5b38c...`:
+- Path: `scripts/ops/spot_v4_s8_b8fc_immutable_stage_v1.py`
+- SHA256: `84c810cf13714f399ab7f0ae48df49a83240feed5c75039ece89ba1daf2d0ced`
+- Git blob SHA1: `6c539af1ba37c4f48c14ff3a1d92177bb8f5e976`
+- 4 focused inert-stage tests PASS; combined source and old S8 rollback tests 28 PASS.
+
+Execute **once** from user-authorized root terminal. The script only stages the immutable release and runs import/help smoke; **does not start scanner/service or change BS/Broker/PAPER pointers**. The one-line sanitized receipt is preserved in SentinelX-readable `/mnt/spot/ext/tmp/s8-diagnostics/S8_B8FC_RELEASE_STAGE_20261012.json`.
+
+```bash
+sudo bash -lc '
+set -euo pipefail
+R=/home/bottrade-spot-sync
+C=0d5b38c95f50487ae519e80d9bb5da17f65f388f
+H=84c810cf13714f399ab7f0ae48df49a83240feed5c75039ece89ba1daf2d0ced
+D=/root/.spot-s8-b8fc-inert-stage-0d5b38
+P="$D/stage.py"
+OUT=/mnt/spot/ext/tmp/s8-diagnostics/S8_B8FC_RELEASE_STAGE_20261012.json
+test ! -e "$D"
+test ! -e "$OUT"
+test ! -e /opt/bottrade-spot/releases/b8fc2822af38b33f40371e8abec94a9f42729706
+git -c safe.directory="$R" -C "$R" fetch --no-tags origin refs/heads/main
+git -c safe.directory="$R" -C "$R" merge-base --is-ancestor "$C" FETCH_HEAD
+install -d -o root -g root -m 0700 "$D"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_b8fc_immutable_stage_v1.py" > "$P"
+chmod 0600 "$P"
+printf "%s  %s\n" "$H" "$P" | sha256sum -c -
+umask 022
+/usr/bin/python3 -I -B "$P" | tee "$OUT"
+chmod 0644 "$OUT"
+'
+```
+
+Result acceptance gate: read the output file directly via first-class SentinelX `sentinel_read`; confirm `result=PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT`, source exact `b8fc...`, unchanged unit pointers and timer states. A PASS from inert staging is **NOT a natural BS run PASS, not an authorization to deploy, not canonical READY, and not permission to activate PAPER**.
+
+**Incomplete beyond this handoff:** the newly merged candidate has not yet been staged on VPS root or naturally exercised; previous 405s operator must never be reused. An entirely separate reviewed root one-shot operator with aligned per-stage/cgroup budgets and exact b8fc release identity remains necessary before full BS-only acceptance; ensure no stale unit drop-ins or PAPER guard. Do not merge old draft L3/L4 PR #1153 as part of this staging helper.
