@@ -36,3 +36,29 @@ def test_sidecar_candidate_passes_exact_paths(monkeypatch, tmp_path):
     calls.clear()
     assert mod._run_unified_opportunity_sidecar(tmp_path, upstream_status="PASS")["status"] == "FAIL_OPEN"
     assert calls == []
+
+def test_legacy_opportunity_preserves_child_cli_defaults(monkeypatch, tmp_path):
+    import importlib.util
+    from types import SimpleNamespace
+    import subprocess
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("legacy_opp_probe", root / "scripts/spot_v4_strategy_matrix_shadow_v1.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "_S8_UNIFIED_CODE_ROOT", None)
+    child = tmp_path / "app/scripts/spot_v4_unified_opportunity_v1.py"
+    child.parent.mkdir(parents=True)
+    child.write_text("")
+    invoked = []
+    def fake_call(args, **kwargs):
+        invoked.append(args)
+        return subprocess.CompletedProcess(args, 0, "{}", "")
+    monkeypatch.setattr(mod, "subprocess", SimpleNamespace(run=fake_call))
+    result = mod._run_unified_opportunity_sidecar(tmp_path, upstream_status="PASS")
+    assert result["status"] == "PASS"
+    argv = invoked[0]
+    assert argv[1] == str(child)
+    assert "--state-root" in argv
+    assert "--pure-bs-ledger" not in argv
+    assert "--fresh-rotation-snapshot" not in argv
+    assert "--fast-strength-snapshot" not in argv
