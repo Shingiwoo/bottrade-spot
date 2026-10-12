@@ -1,3 +1,11 @@
+## 2026-10-12 — S8 inert OS smoke: explicit broker socket readiness and sanitized diagnostics (NO DEPLOY)
+
+- Second SHA-verified root retry of previous inert provisioning still returned blocked smoke exit 4, 3/3 legacy Spot timers active, candidate units all rolled back. Root journal category scan found 0 matching errors and was inconclusive; previous generic output did not identify the failing stage.
+- Found a directly provable source race: `systemctl start` on Type=simple public brokers was followed immediately by client smoke, with no proof of socket readiness. Added bounded wait for actual live Unix socket + exact owner, peer group, directory 0710/socket 0660 DAC; refuse wrong identities/modes.
+- The same sandbox smoke now reports only bounded error classes and a synthetic result frame, differentiating service/unit, missing socket, denied AF_INET, UDS/client rejection and transient failure without leaking credentials/HTTP payloads; no softening of OS or broker allowlist.
+- 16/16 focused isolated tests PASS; true root kernel/Unix acceptance not yet rerun and S8 PAPER cutover NO. Source-only, unchanged Chat C L3/PAPER runtime, no G1/G2 reinstall, no new scheduler, broker or ledger mutation.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 first inert root OS smoke failed because probe used excluded /api/v3/ping (SOURCE FIX ONLY)
 
 - Operator first root attempt with PR #1138 code returned `BLOCKED_os_or_market_broker_smoke_not_pass`, exit4; the existing three Spot timers stayed active/enabled, candidate five units cleaned up, S8 cutover false, LIVE unchanged. No assertion that socket/kernel isolation passed.
