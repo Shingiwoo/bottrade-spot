@@ -66,7 +66,7 @@ class StageTests(unittest.TestCase):
 
     def test_preflight_refuses_existing_cutover_or_target(self):
         with patch.object(m.os,"geteuid",return_value=0), \
-             patch.object(m.CUTOVER,"exists",return_value=True):
+             patch.object(m.Path,"exists",return_value=True):
             with self.assertRaisesRegex(RuntimeError,"cutover_or_release_target_exists"):
                 m.preflight()
 
