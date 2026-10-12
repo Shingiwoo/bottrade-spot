@@ -11,12 +11,12 @@ Avoid copying full terminal output into chat. Capture **only reviewed, non-secre
 Canonical storage:
 
 ```text
-/mnt/spot/ext/audit-receipts/
+/mnt/spot/research/ops_audit_receipts/
   root/       # root-produced sanitized operator receipts, root-write only
   agent/      # SentinelX/nonroot sanitized audit reports, group-write
 ```
 
-Existing VPS facts checked on 2026-10-12: SentinelX runs as UID **994** with supplementary group `bottrade-data`; `/mnt/spot/ext` exists and can be traversed by SentinelX. **The new store requires one root provisioning command before claiming READY.** The root/agent split preserves ownership provenance: the agent cannot edit root-authored receipts.
+Existing VPS facts checked on 2026-10-12: SentinelX runs as UID **994** with supplementary group `bottrade-data`; `/mnt/spot/research` exists as `root:root 0755`, is traversable by SentinelX but not writable by it. This parent prevents the agent from renaming the root-owned receipt directory. **The new store requires one root provisioning command before claiming READY.** The root/agent split preserves ownership provenance: the agent cannot edit root-authored receipts.
 
 ## One-time root operator setup — exact command
 
@@ -25,8 +25,8 @@ Human operator runs this once on VPS as an interactive privileged action. The sc
 ```bash
 sudo bash -lc '
 set -euo pipefail
-B=/mnt/spot/ext/audit-receipts
-test -d /mnt/spot/ext && test ! -L /mnt/spot/ext
+B=/mnt/spot/research/ops_audit_receipts
+test -d /mnt/spot/research && test ! -L /mnt/spot/research
 getent group bottrade-data >/dev/null
 id -nG sentinelx | tr " " "\n" | grep -qx bottrade-data
 if test -e "$B" || test -L "$B"; then
@@ -69,7 +69,7 @@ Every long-running audit/repair session: write `summary.txt` or a bounded receip
 ## ChatGPT readback procedure (ALL Chat A/B/C)
 
 1. Use SentinelX on `control-plane`. Do not assume the result from a user's "sudah" alone.
-2. Check metadata and `setup.receipt` in `/mnt/spot/ext/audit-receipts/root/`, with no secret reads.
+2. Check metadata and `setup.receipt` in `/mnt/spot/research/ops_audit_receipts/root/`, with no secret reads.
 3. List only the targeted files under `root/` and `agent/`, prefer the most recent receipt for the named task; verify SHA256, origin and timestamp, check freshness against current Git/runtime SHA.
 4. Read the relevant sanitized receipt (or a bounded tail/range). Avoid pasting large raw logs into chat. Report at most the key output, evidence file path, hash, and remaining blocker.
 5. Do not interpret `AUDIT_RECEIPT_SAVED=PASS` as QA passing or trading runtime deploying. It only proves saved evidence. Preserve canonical R0/R1/R2 permissions, S7/S8 security, PAPER epoch, Telegram dedup, BE/LIVE boundaries.
