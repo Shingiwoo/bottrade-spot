@@ -335,3 +335,26 @@ S8_NOTIFIER_JOURNAL=NOT_READY
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+## 2026-10-12 — Git-first next immutable release staging for S8 BS native discovery (INERT ONLY)
+
+Target code revision is **exact immutable Git commit** `51f13dc2d670b1c47974a1bd7d33e6bdf897aa46`; previous trusted rollback remains `3b433d6758c152d1a01166e0ae2fd08971e51303`. A read-only VPS comparison of the **two source Git trees** finds exactly nine diff paths: one modified native Pure-BS runtime source file, other changes are new candidate-only operator helpers/tests/docs and CHANGELOG. It introduces no changes to the active Chat C root runtime or original 3b433 S8 broker/unified BS/Signal Dev files. All **2,818 tracked Git blobs** of old 3b433 source were independently verified on the actual old root-owned release; 0 missing/0 hash mismatches. New Git revision contains **2,825 regular Git blobs and no symlink/submodule entries**. Old trusted venv is 160 MB, trusted app 40 MB, available release filesystem space 174 GB (these are snapshot values, not resource guarantees).
+
+Operator-only helper `scripts/ops/spot_v4_s8_immutable_release_inert_stage_v1.py` creates **one new versioned release** `/opt/bottrade-spot/releases/51f13dc2d670b1c47974a1bd7d33e6bdf897aa46`. Source is extracted from exact Git object archive to a private root-owned sibling temp directory only after manifest mode checks; every expected Git blob hash/owner/mode is verified after extraction and the corrected Pure-BS source independently matches SHA256 `82774d295083ff641d833e7bd104074ba284bd3b787bf1b9c1a73c666f1114d5`. The helper copies the previously root-owned immutable venv using local `cp -a --reflink=auto`, rejects any symlink or writable/nonroot venv entry, and on atomic same-device publish runs both candidate BS/PAPER **argument-parser help-only** imports at the real exact SHA location with scrubbed env and no secret/token. It also validates Python's relocated `sys.prefix`. On any failure it deletes only the new temporary/newly published release; old release and its accepted 2,818 verified blobs remain unchanged.
+
+**Absolutely no cutover in this transaction**: no systemd unit drop-in changes or restarts, no new S8 BS runtime state, no paper/READY materialization, no notifier/journal/token access, no 703/703 public ID or Telegram message-map manipulation, no activation marker, no root cron modification, and no Binance live/BE order. The helper preflights absence of S8 cutover marker and new-release target, verifies three original Spot timers active/enabled and three S8 BS/PAPER/notifier candidate units inactive/disabled. A distinct subsequent exact SHA-controlled operator deployment transaction is required to **repoint** already-disabled S8 BS/PAPER units to the new code+venv. A successful `--help` import does not prove a native discovery cycle or canonical READY. Never run the old mutable state-root Python or change the immutable old version in place.
+
+Targeted helper source QA: **7/7 PASS** (nonroot denial, regular Git tree-only, duplicate path denial, blob mismatch, exact target SHA, inert-only/no Telegram effects, existing-target fail-closed); Python compile PASS. Previous accepted 9/9 candidate-native Pure-BS tests apply unchanged to the pinned target source SHA. ROOT STAGING execution pending; no deployment claim.
+
+```text
+S8_OS_ISOLATION=PASS_ALREADY
+S8_ROOT_IDENTITY_STAGE=PASS_ALREADY_703_703
+S8_ROOT_EXACT_UNIT_ENV=PASS_ALREADY
+IMMUTABLE_BASE_GIT_TREE=2818_OF_2818_PASS
+NEW_SOURCE_TREE_ENTRIES=2825_REGULAR_BLOBS
+NEW_RELEASE_STAGING=SOURCE_QA_PASS_ROOT_PENDING
+S8_UNIT_RUNTIME_RELEASE=OLD_3B433_UNCHANGED
+CANDIDATE_READY_FEED=NOT_GENERATED
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
