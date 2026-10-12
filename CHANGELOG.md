@@ -1,3 +1,10 @@
+## 2026-10-12 — Three-objective Spot UI lifecycle truth; source-only acceptance gate
+
+- Owner-control `Hasil-UI-saat ini.md`: focus only on early detection/lifecycle, tradability and canonical lane/entry timing, before Profile Exit/PAPER/BE.
+- Existing Candidate Detail: correct mislabeled `rotation_state` as **Rotation State (not SOP Movement Stage)** and inferred `Horizon` as **observational (not canonical Lane)**. Add three-objective evidence block using only existing live-root inputs; current Stage/14 pattern, closed-trigger and same-T0 cohort remain explicitly unavailable until verified.
+- No forged BS READY from external historical first-seen, no Lane without exact-generation current owner, no stale snapshot, no loss of existing decision guard or Web panels. Focused Node/pytest tests and four viewports/production release separately gated.
+- Runbook: `docs/operations/SPOT_V4_UI_THREE_OBJECTIVES_CAUSAL_HISTORY_ACCEPTANCE_20261012.md`; no web or S8/PAPER runtime deployment in this source-only change.
+
 ## 2026-10-12 — durable sanitized VPS audit receipts readable by SentinelX (operator setup pending)
 
 - Adds mandatory README and [Shared Audit Receipts runbook](docs/operations/SPOT_V4_SHARED_AUDIT_RECEIPTS_SENTINELX_V1_20261012.md): one-time operator root provisioning of `/mnt/spot/research/ops_audit_receipts` under a root-controlled non-group-writable parent; `root/` root-write and SentinelX-read, `agent/` group-write for SentinelX.

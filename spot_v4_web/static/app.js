@@ -4176,6 +4176,85 @@ function candidateHumanReadableDetailText(selection) {
   return lines.join("\n");
 }
 
+// Existing Candidate Detail: audit the three early BS objectives without
+// inferring canonical Movement Stage, Pattern, Lane or BUY from rotation data.
+// This is presentation-only; historical external detections are not BS episode
+// evidence and must remain distinguishable from current exact-generation facts.
+function candidateLifecycleTruthRows(c, sourceRow, plan, early, action, payload, nowMs=Date.now()) {
+  const symbol = String(c?.symbol || sourceRow?.symbol || plan?.symbol || "").toUpperCase();
+  const ids = [c?.opportunity_id, sourceRow?.opportunity_id, plan?.opportunity_id]
+    .filter(value => typeof value === "string" && value.length > 0);
+  const opportunityId = ids.length && ids.every(value => value === ids[0]) ? ids[0] : null;
+  const generationIds = [c?.generation_id, sourceRow?.generation_id, plan?.generation_id]
+    .filter(value => typeof value === "string" && value.length > 0);
+  const generationConsistent = generationIds.length === 0 || generationIds.every(value => value === generationIds[0]);
+  const asOf = payload?.ui?.source_evaluated_at;
+  const asOfMs = Date.parse(String(asOf || ""));
+  const snapshotFresh = Number.isFinite(asOfMs) && asOfMs <= nowMs + 60000 && nowMs - asOfMs <= 300000;
+  const matches = opportunityId && snapshotFresh && generationConsistent
+    ? (Array.isArray(payload?.candidate_reconciliation?.rows) ? payload.candidate_reconciliation.rows : [])
+        .filter(row => row?.symbol === symbol && row?.opportunity_id === opportunityId
+          && row?.identity_quality === "EXACT_OPPORTUNITY"
+          && row?.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION"
+          && typeof row.generation_id === "string" && row.generation_id.length > 0
+          && (!generationIds.length || row.generation_id === generationIds[0]))
+    : [];
+  const currentOwner = matches.length === 1 ? matches[0] : null;
+  const lane = currentOwner && ["FAST", "MEDIUM", "SWING"].includes(currentOwner.canonical_lane)
+    ? currentOwner.canonical_lane : null;
+  const market = payload?.market_reference || {};
+  const marketTime = Date.parse(String(market.updated_at || ""));
+  const marketVerified = snapshotFresh && market.source_status === "COMPLETE"
+    && Number.isFinite(marketTime) && marketTime <= asOfMs + 60000
+    && nowMs - marketTime <= 600000;
+  const rs = Number(c?.rs_24h_vs_btc_pct);
+  const flow = String(c?.flow_state || "");
+  const structure = [c?.structure_1h ? "1H " + c.structure_1h : null,
+    c?.structure_4h ? "4H " + c.structure_4h : null].filter(Boolean).join(" · ");
+  const referenceRoom = Number(c?.room_to_30d_high_pct);
+  const explain = currentOwner?.operational_explanation;
+  const firstSeenExternal = early?.external_first_seen_at || null;
+  const firstSeenInternal = early?.internal_first_seen_at || null;
+  const timestamp = value => {
+    const t = Date.parse(String(value || ""));
+    return snapshotFresh && Number.isFinite(t) && t <= asOfMs
+      ? new Date(t).toISOString() : null;
+  };
+  const data = {
+    discovery: [
+      ["Movement Stage SOP V2.1", "DATA_UNAVAILABLE · current L3 Stage + transition belum diproyeksikan"],
+      ["Pattern 14 / confirmed pivots", "DATA_UNAVAILABLE · current closed-candle Pattern belum diproyeksikan"],
+      ["BS Opportunity", opportunityId || "DATA_UNAVAILABLE · exact Opportunity ID tidak tersedia"],
+      ["First seen internal (telemetri)", timestamp(firstSeenInternal) || "DATA_UNAVAILABLE · bukan bukti awal episode BS"],
+      ["First seen external (telemetri)", timestamp(firstSeenExternal) || "DATA_UNAVAILABLE · bukan bukti awal episode BS"],
+    ],
+    tradability: [
+      ["Market BTC / USDT.D", marketVerified
+        ? "Sumber publik " + market.updated_at + " · USDT.D " + (market.usdt_d_1h_trend || "UNKNOWN") + " (konteks; bukan gate BUY)"
+        : "DATA_UNAVAILABLE/STALE · market reference belum dapat diverifikasi"],
+      ["Struktur observasional", structure || "DATA_UNAVAILABLE"],
+      ["RS 24H vs BTC observasional", c?.rs_24h_vs_btc_pct != null && Number.isFinite(rs)
+        ? rs.toFixed(2) + " pp" : "DATA_UNAVAILABLE"],
+      ["Flow observasional", flow || "DATA_UNAVAILABLE"],
+      ["Ruang ke high 30D (bukan tradable room)", c?.room_to_30d_high_pct != null && Number.isFinite(referenceRoom)
+        ? referenceRoom.toFixed(2) + "%" : "DATA_UNAVAILABLE"],
+      ["Current canonical blocker", currentOwner && explain?.blocker?.text
+        ? explain.blocker.text : "BELUM TERVERIFIKASI · exact current BS generation tidak tersedia"],
+      ["Perbandingan kandidat pada T0", "BELUM TERSEDIA · historical as-of cohort dan causal ranking perlu pembuktian"],
+    ],
+    lane: [
+      ["Lane canonical", lane ? lane + " · exact Opportunity/Generation, current source"
+        : "BELUM TERKLASIFIKASI · jangan infer dari Horizon, Rotation atau future return"],
+      ["Timing trigger sesuai Lane", "DATA_UNAVAILABLE · closed 5M/15M/1H + recheck belum disambungkan"],
+      ["Keputusan entry", action?.entryNow?.startsWith("YES") && snapshotFresh && lane
+        ? "Periksa plan READY current · tetap tunduk verifikasi harga / identitas"
+        : "WATCH/WAIT · tanpa izin BUY dari ringkasan ini"],
+      ["Freshness snapshot", snapshotFresh ? asOf + " · FRESH" : "STALE/UNKNOWN · tidak untuk entry"],
+    ],
+  };
+  return data;
+}
+
 function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const symbol = c?.symbol || sourceRow?.symbol || state.selected?.symbol || "—";
   const sourceReadyPlan = source === "READY_PENDING" && currentRealPlan(sourceRow) ? sourceRow : null;
@@ -4232,14 +4311,14 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const conditionRows = [
     ["Price", price == null ? null : fmtPrice(price)],
     ["Selected From", selectionSourceLabel(source)],
-    ["Stage", movement ? statusLabel(movement) : null],
+    ["Rotation State (bukan Stage SOP)", movement ? statusLabel(movement) : null],
     ["Structure", structureParts.length ? structureParts.join(" · ") : null],
     ["RS vs BTC", rsParts.length ? rsParts.join(" · ") : null],
     ["Flow", flowParts.length ? flowParts.join(" · ") : null],
     ["Anti-Chase", detailAntiChaseText(c)],
-    ["Horizon", horizon?.horizon || null],
-    ["Expected Start", horizon?.start?.label || null],
-    ["Expected Move", detailExpectedMoveText(c, plan)],
+    ["Horizon indikatif (bukan Lane canonical)", horizon?.horizon || null],
+    ["Expected Start (observasional)", horizon?.start?.label || null],
+    ["Expected Move (observasional bila bukan current plan)", detailExpectedMoveText(c, plan)],
   ];
 
   const sonarRows = [
@@ -4282,6 +4361,8 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
     ["Pulse", sonar?.sonar_pulse_label || (sonar ? "x" + Number(sonar.sonar_pulse_count || 0) : null)],
   ];
 
+  const lifecycle = candidateLifecycleTruthRows(c, sourceRow, plan, early, action, state.payload || {});
+
   const actionRows = [
     ["Entry Now", action.entryNow],
     ["Status", action.status],
@@ -4291,6 +4372,16 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   $("candidateDetailTitle").textContent = `Candidate Detail — ${symbol}`;
   $("detail").className = "detail candidate-detail-v2 candidate-detail-v3";
   $("detail").innerHTML = `
+    <section class="candidate-section" data-detail-section="00" aria-label="Tiga tujuan utama BS dan bukti lifecycle">
+      <div class="candidate-section-head"><span class="candidate-section-index">00</span><span class="candidate-section-title">BS LIFECYCLE · BUKTI TUJUAN 1–3</span></div>
+      <p class="candidate-note">Bukti observasional dan keputusan canonical dipisahkan. Riwayat First Seen bukan Stage saat ini. Data kosong tidak boleh dianggap PASS/BUY.</p>
+      <h4>1 · DETEKSI / STAGE / PATTERN</h4>
+      <div class="candidate-kv">${detailKvRows(lifecycle.discovery.map(([k,v]) => [k,safeText(v)]))}</div>
+      <h4>2 · MARKET DAN KELAYAKAN KOIN</h4>
+      <div class="candidate-kv">${detailKvRows(lifecycle.tradability.map(([k,v]) => [k,safeText(v)]))}</div>
+      <h4>3 · LANE DAN ENTRY TIMING</h4>
+      <div class="candidate-kv">${detailKvRows(lifecycle.lane.map(([k,v]) => [k,safeText(v)]))}</div>
+    </section>
     <section class="candidate-section" data-detail-section="01">
       <div class="candidate-section-head"><span class="candidate-section-index">01</span><span class="candidate-section-title">CURRENT CONDITION</span></div>
       <div class="candidate-kv">${detailKvRows(conditionRows)}</div>
