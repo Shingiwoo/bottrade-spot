@@ -30,3 +30,24 @@ Beyond Phase-6, audit Parent Thesis, Lane Entry Timing, Native Target/Exit, cano
 - All five S8 candidate units must remain disabled/inactive, three legacy timers active/enabled, no PAPER approval guard, no Telegram/BE/LIVE.
 - Root one-shot operator `S8_B8FC_NATURAL_BS_20261012.json` has been used; **NEVER rerun**. There is no authorization to root-stage `d523` or test a new natural BS cycle until protected input provenance for dependent stages is reviewed and a new exact-SHA immutable release and one-shot operator are prepared.
 - Preserve the existing immutable audit receipt. Future diagnostics should write a **new** nonsecret JSON to the already verified SentinelX-readable report path; never ask user to paste long logs.
+
+## Phase 2–6 S8 input-source normalization — 2026-10-12 candidate source patch
+
+Scope: the Unified BS parent (`scripts/spot_v4_strategy_matrix_shadow_v1.py`) now uses a static, per-stage allowlist `_S8_PHASE_INPUTS` to pass candidate **BS-owned** input paths *only* when S8 trusted-code selection is active. The helper enforces exact `app_root == SPOT_V4_S8_MUTABLE_RUNTIME_ROOT == /var/lib/bottrade-spot-s8/bs` and raises before child invocation on mismatch or unknown stage. Legacy invocations pass no additional flags and retain existing historical defaults.
+
+| Stage | Explicit candidate-only input flags | Underlying BS-owned source |
+|---|---|---|
+| Market Context | `--unified-opportunity-state`, `--usdt-d-history`, `--macro-state-root` | `research/spot_v4_unified_opportunity_v1/latest.json`, `research/spot_v4_macro_context_v1/usdt_d_history.jsonl`, `research/spot_v4_weekly_macro_context_v1` |
+| Invalidation | `--market-context-state` | `research/spot_v4_unified_market_context_v1/latest.json` |
+| Generation | `--invalidation-state`, `--opportunity-state`, `--generation-request-state` | `research/spot_v4_unified_invalidation_research_v1/latest.json`, `research/spot_v4_unified_opportunity_v1/latest.json`, `research/spot_v4_sonar_canonical_generation_bridge_v1/latest.json` |
+| Entry Policy | `--generation-state` | `research/spot_v4_unified_generation_requalification_v1/latest.json` |
+| Qualification Evidence | `--entry-state`, `--market-state` | `research/spot_v4_final_entry_policy_v1/latest.json`, `research/spot_v4_unified_market_context_v1/latest.json` |
+| Final Qualification | `--entry-state`, `--market-state`, `--evidence-state`, `--owner-state` | prior corresponding BS research snapshots; optional owner only at `BS_ROOT/paper/latest_states.json`, **never** `/var/lib/bottrade-spot-s8/paper` |
+
+S8 Market Context internal Market Mover resilience fallback is not a child CLI flag. `scripts/spot_v4_unified_market_context_v1.py` now redirects **only in S8 mode** its fallback snapshot to `BS_ROOT/research/spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json` and output to `BS_ROOT/research/spot_v4_market_mover_resilience_context_v1`. An invalid S8 runtime root raises before loading legacy data. Legacy call defaults are unaffected. The fallback remains explicitly **fail-open/telemetry-only** as previously designed; it has no READY authority.
+
+**Root/policy constraints:** no filesystem permission widening; no `ProtectHome` disablement; no direct access to PAPER/BE runtime; no adoption of legacy `/home` research snapshots; no change to Binance public REST endpoints, order APIs, broker IPC transport or credentials. Binance official Spot market-data-only docs were reviewed on 2026-10-12 and still classify the public GET market endpoints as unauthenticated.
+
+**Validation completed:** `193/193 PASS` in VPS using Git-archived candidate source and existing immutable b8fc Python venv. Includes 6 candidate-sidecar CLI tests, 6 legacy-dispatch parity tests, 6 wrong-root-denial tests, BS-local Market Mover fallback tests, existing Opportunity, Pure/Fresh/native timeout, rollback and source-level downstream Phase 2–6 suites. `6,469` historical NumPy timedelta deprecation warnings; no test failures. No live scanner, service start, PAPER enable, Telegram send or exchange order during tests.
+
+**Unresolved acceptance gates:** A successful source-level path contract is not proof that the S8 weekly macro/USDT.D history/generation-request/optional owner inputs are present and fresh, or that other late-lane/research sidecars are isolated. Some sources may validly fail-closed/skip. The first b8fc real natural cycle remains `PARTIAL` (Pure/Fresh PASS, Opportunity FAIL_OPEN, downstream SKIP, rollback PASS). Do not repeat the already-used b8fc root one-shot or stage/activate a new release as a side effect of merging this PR. Before new root natural acceptance, review additional post-Phase-6 reader defaults, secure an exact immutable SHA and a **new** one-use root operator with status-only receipts.
