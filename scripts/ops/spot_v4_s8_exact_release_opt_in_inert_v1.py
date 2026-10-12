@@ -61,7 +61,7 @@ def override(role: str) -> bytes:
 def systemctl(property_name: str, unit: str) -> str:
     p = subprocess.run(["systemctl", property_name, unit],
                        capture_output=True, text=True, timeout=7)
-    return p.stdout.strip() if p.returncode == 0 else ""
+    # systemctl is-active/inactive and is-enabled/disabled return nonzero with a valid status.\n    return p.stdout.strip()
 
 
 def trusted_regular(path: Path, expected_hash: str) -> None:
