@@ -66,3 +66,23 @@ printf "%s  %s\n" 94d72eb16e5f0ec5ea571c8a2581f54f5a83973856ccd73d661079af198411
 ```
 
 Expected receipt: `PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT` with 2,844 blobs, candidate units unchanged and not started, and `paper_cutover=false`. Any `BLOCKED_*` means STOP. This command does not run a BS cycle or validate READY; later scoped BS-only cycle requires a separate exact-source root transaction and is **not approved by this stage receipt alone**.
+
+## 2026-10-12 stage retry gate — correct BS pointer after the earlier rollback
+
+The operator ran the hash-pinned pre-existing immutable stage script from PR #1158. It exited `BLOCKED_candidate_unit_release_drift` before archive extraction; the receipt also recorded no candidate start, no PAPER cutover and no BE/LIVE change. UID994 read-only inspection confirms exact current state:
+
+- `spot-s8-unified-bs-paper.service`: inactive/disabled; executable and workdir **1dfe2c311d9a24af351d9370028224529be1340f** (correct previous rollback).
+- `spot-s8-public-market-bs.service`: inactive/disabled; executable and workdir **3b433d6758c152d1a01166e0ae2fd08971e51303**.
+- `spot-s8-signal-dev-paper.service`: inactive/disabled; executable and workdir **51f13dc2d670b1c47974a1bd7d33e6bdf897aa46**.
+- `spot-s8-public-market-paper.service`, `spot-s8-telegram-notifier.service`: inactive/disabled; executable and workdir **3b433d6758c152d1a01166e0ae2fd08971e51303**.
+- Existing immutable source release **d23038e1d2cccbdf4d9c22b31df67560f1ce5e73** remains root-owned, present, and valid; new release **35482f0e27368db836f1047cec9fe6b50ee728b4** was **not** created. The 3/3 legacy Spot timers remain active/enabled, PAPER authorization marker absent.
+
+**Exact root cause of stage rejection:** source helper mistakenly set the expected effective BS service pointer to `OLD_SHA=d230...`, which denotes the base **source Git tree/venv**. However the prior failed d230 natural BS cycle deliberately rolled back the effective BS service to `1dfe...`. This is not a code hash mismatch and not proof that the exchangeInfo optimization failed.
+
+The repaired helper preserves `OLD_SHA=d230...` **only** for immutable source/blob/venv attestation and pins `BS_POINTER_SHA=1dfe...` independently for the effective systemd `ExecStart`/WorkingDirectory. The four other protected candidate pointers have their own fixed provenance SHA and all five must match **both** actual executable and workdir. Unexpected BS/PAPER/broker pointer still fails closed. No guesswork or permissive accepted hash set.
+
+A regression suite exercises the real post-rollback pointer (PASS) and denies drift of any of the five units (5 negative tests), wrong BS command/workdir/new release reference (3 negative tests). The candidate-only UDS fix and all prior bounds remain unchanged. Source changes and operator documentation are managed in a new follow-up Git PR, not by editing already-installed release files.
+
+**New stage operator is not the earlier root copy.** Once the follow-up PR merges, obtain the newly reviewed exact Git SHA and independently sha256-pin `scripts/ops/spot_v4_s8_exchange_info_immutable_stage_v1.py` from that merged commit, then install that file into a **new** root-owned private directory (not the existing `/root/.spot-s8-exchangeinfo-stage`) and execute once. The new immutable target release will be named with that **new merge SHA**, not `35482f0e`. Do not rerun the previous root-owned operator. A new BS-only runtime cycle still requires separate reviewed authorization and is not performed by the stage script.
+
+All original guards remain: exact Git ancestry, narrow changed-path allowlist, immutable source SHA1, root-owned venv, candidate units disabled, timers active/enabled, missing PAPER guard, no change to `client.py` source hash, Fresh Rotation pinned Git blob, public broker binary or network safety policy, no Telegram/BE/LIVE/PAPER action.
