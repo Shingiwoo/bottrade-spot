@@ -952,3 +952,26 @@ CANONICAL_TELEGRAM_MUTATION=NO
 TELEGRAM_RUNTIME_DEPLOY=NO
 P8_SOURCE_ONLY_DRAFT=YES
 P8_RELEASE_APPROVED=NO
+
+## S8 Candidate Telegram UDS Delivery Identity and Durable Broker V1 — 2026-10-12
+
+Status: **SOURCE ONLY — NOT INSTALLED — S8 PAPER NO-GO**. This is a candidate transport and delivery-safety contract. The active Signal Dev Telegram lifecycle, public signal ID mapping, presentation, Ready/Paper authority and Binance LIVE separation remain unchanged.
+
+The S8 candidate sends notifications exclusively over a dedicated Unix socket to a distinct nonroot Telegram-only broker. Its request must contain:
+- `operation`: exactly `sendMessage` or `editMessageText`;
+- `payload`: the existing exact Telegram HTML and chat/thread/message fields;
+- `delivery_key`: 64 lowercase hexadecimal SHA256 characters derived by Signal Dev from **canonical signal identity** for send, and from signal identity, previous Telegram message ID, lifecycle signature, plan hash and actual presentation text for edit.
+
+The candidate broker checks the Unix peer UID via `SO_PEERCRED`, accepts only the externally configured chat/thread, refuses extra fields/operations/Binance endpoints, and reads the Telegram token only from a private 0600 broker-owned credential file. Signal Dev/Unified BS may not inherit or read that token. For edits, the broker additionally requires that the target Telegram message ID is present in its **CONFIRMED** private ownership journal. No arbitrary edits and no assumption that legacy message IDs are already registered.
+
+Delivery safety:
+1. Before network send, the broker appends `PREPARED` to a private fsynced journal; a confirmed Telegram message result is appended as `CONFIRMED`.
+2. An exact confirmed duplicate yields the same message ID without another remote send. A changed payload under a reused key is blocked.
+3. A crashed or timed-out `PREPARED` record is **UNCERTAIN** and must not be retried automatically. It requires a separate operator-controlled Telegram reconciliation procedure. This is at-most-once safety, NOT guaranteed-delivery or exactly-once behavior.
+4. Existing Signal Dev PAPER message and public ID registry entries must be reconciled with the broker journal before any controlled cutover; neither an empty journal nor a synthetic fixture can authorize first-publication or editing existing messages.
+
+The candidate's private notifier server, state/socket DACL, nonroot principal, egress restrictions, public-market broker and broker-to-legacy message ownership migration are **NOT deployed**. The existing legacy `_s8_telegram_post` fallback HTTPS path remains unchanged only when the exact S8 opt-in is **not** set.
+
+No canonical READY, strategy, lane, TP/SL, lifecycle state, research promotion, economic PAPER ledger or BE/live-order authority is changed by this source-only contract.
+
+Implementation/reference: `docs/operations/SPOT_V4_S8_TELEGRAM_DURABLE_UNIX_BROKER_SOURCE_ONLY_20261012.md`. All production switch gates remain fail-closed.
