@@ -1,3 +1,10 @@
+## 2026-10-12 — S8 first inert root OS smoke failed because probe used excluded /api/v3/ping (SOURCE FIX ONLY)
+
+- Operator first root attempt with PR #1138 code returned `BLOCKED_os_or_market_broker_smoke_not_pass`, exit4; the existing three Spot timers stayed active/enabled, candidate five units cleaned up, S8 cutover false, LIVE unchanged. No assertion that socket/kernel isolation passed.
+- Root cause verified in source: `/api/v3/ping` is **not** in S8 public GET broker `PUBLIC_PATH_PARAMS`, so the original integration smoke always fail-closed prior to reaching UDS. Corrected only the probe to approved public `/api/v3/klines` BTCUSDT 1m limit1; no broker allowlist change or reduced sandbox.
+- 11/11 scoped offline tests PASS, including negative endpoint regression, and a separate credentialless public data GET via installed immutable 3b433 venv succeeded. The root systemd kernel/Unix-socket smoke **still requires one operator retry** using the new exact reviewed Git SHA; never reuse old runner hash.
+- Documentation: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md. No G1/G2 reinstall, backup/ChatC deploy repeated, BE/live order changes or new scheduler.
+
 ## 2026-10-12 — S8 inert nonroot OS candidate unit provisioning and real public GET socket probe (NOT DEPLOYED)
 
 - Correct G1/G2 source/venv PASS re-verified on VPS for 3b433d6758c152d1a01166e0ae2fd08971e51303; no reinstallation. Created one scoped S8 operational provisioning source (existing public-market GET and durable Telegram UDS brokers reused), four dedicated nonroot principals and five **disabled/inert** systemd unit specifications. No additional signal owner/scheduler.
