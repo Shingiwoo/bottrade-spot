@@ -49,6 +49,68 @@ class StageTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "source_blob_mismatch"):
                     m.verify_tree(root, [(Path("fixture.txt"), "0"*40, 0o644)])
 
+    def test_git_archive_0664_and_0775_normalized_only_in_staging(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            folder = root / "scripts"
+            folder.mkdir()
+            (root / "README.md").write_bytes(b"readme")
+            child = folder / "run.sh"
+            child.write_bytes(b"shell")
+            (root / "README.md").chmod(0o664)
+            child.chmod(0o775)
+            folder.chmod(0o775)
+            original = m.Path.lstat
+
+            def root_owned(path):
+                st = original(path)
+                return SimpleNamespace(st_mode=st.st_mode, st_uid=0, st_nlink=st.st_nlink)
+
+            manifest = [
+                (Path("README.md"), "f" * 40, 0o644),
+                (Path("scripts/run.sh"), "e" * 40, 0o755),
+            ]
+            with patch.object(m.Path, "lstat", autospec=True, side_effect=root_owned):
+                m.normalize_new_archive_modes(root, manifest)
+            self.assertEqual((root / "README.md").stat().st_mode & 0o777, 0o644)
+            self.assertEqual(child.stat().st_mode & 0o777, 0o755)
+            self.assertEqual(folder.stat().st_mode & 0o777, 0o755)
+
+    def test_unexpected_extra_tar_file_denied_without_chmod(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            extra = root / "unexpected.txt"
+            extra.write_bytes(b"not in Git tree")
+            extra.chmod(0o664)
+            real_lstat = m.Path.lstat
+
+            def root_owned(path):
+                st = real_lstat(path)
+                return SimpleNamespace(st_mode=st.st_mode, st_uid=0, st_nlink=st.st_nlink)
+
+            with patch.object(m.Path, "lstat", autospec=True, side_effect=root_owned):
+                with self.assertRaisesRegex(RuntimeError, "staging_file_identity_invalid"):
+                    m.normalize_new_archive_modes(root, [])
+            self.assertEqual(extra.stat().st_mode & 0o777, 0o664)
+
+    def test_tar_symlink_denied(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "real.txt").write_bytes(b"hello")
+            (root / "link.txt").symlink_to(root / "real.txt")
+            original = m.Path.lstat
+
+            def root_owned(path):
+                st = original(path)
+                return SimpleNamespace(st_mode=st.st_mode, st_uid=0, st_nlink=st.st_nlink)
+
+            with patch.object(m.Path, "lstat", autospec=True, side_effect=root_owned):
+                with self.assertRaisesRegex(RuntimeError, "staging_file_identity_invalid"):
+                    m.normalize_new_archive_modes(
+                        root, [(Path("real.txt"), "f" * 40, 0o644),
+                               (Path("link.txt"), "e" * 40, 0o644)],
+                    )
+
     def test_root_is_required_without_mutation(self):
         with patch.object(m.os, "geteuid", return_value=994), patch.object(m, "entries") as rows:
             self.assertEqual(m.main(), 4)
