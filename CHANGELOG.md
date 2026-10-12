@@ -1,3 +1,10 @@
+## 2026-10-12 — Actual immutable S8 51f13 release PASS; inert disabled BS/PAPER unit release pointer staged in Git
+
+- Operator SHA-pinned root staging PASS: 2825/2825 Git source blob parity, native Pure-BS fix SHA256 82774d2950..., relocated Python BS/PAPER help-only import PASS, original 3b433 release untouched. SentinelX independently confirms new release root owner 0 and correct hash, existing 3b433 and 51f13 BS/PAPER executable code parity, all five S8 candidate units inactive/disabled and legacy three Spot timers active/enabled.
+- Source-only root operator helper prepares **two 30-s8-51f13-release-pointer.conf drop-ins** for only disabled BS/PAPER candidates, repoints effective ExecStart, WorkingDirectory and exact-SHA/python/PYTHONPATH/env to immutable 51f13, with candidate READY path preserved and Telegram disabled. Checks old original systemd units and 10/20-level overrides by exact SHA256, new release blob hashes, nonroot protected 703/703 public ID+dedup identity, network sandbox and 3/3 legacy timers before touching anything; applies daemon-reload and systemd verify, then asserts effective config and rollback of only new drop-ins on any failure.
+- 11/11 focused tests PASS, source compiles. **No root repoint executed and no BS/PAPER start/READY/Telegram/epoch/cutover**, no other systemd mutation. Previous G1/G2 and broker smoke retained without rerun; BE/LIVE unchanged.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 51f13 Git TAR staging blocked by source group-write modes; new-stage-only normalization
 
 - First root SHA-pinned new immutable release staging command returned `BLOCKED_source_mode_or_owner_invalid` (exit 4); BS/PAPER candidates remained inactive/disabled, no PAPER/BE/LIVE change and no published new release or leftover temp. Old 2818 immutable source files were independently verified with **0 owner/mode/hardlink violations**.
