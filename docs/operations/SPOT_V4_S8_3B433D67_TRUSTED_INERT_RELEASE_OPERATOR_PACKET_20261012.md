@@ -299,3 +299,39 @@ CANDIDATE_ENV_FIX=SOURCE_TESTED_NOT_YET_INSTALLED
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+## 2026-10-12 — Exact-SHA unit opt-in PASS; candidate BS native interpreter blocker (SOURCE FIX ONLY)
+
+The operator ran exact-Git SHA-pinned root helper from merged `982c4592539a517388fce95cf34a54d3e500df16` and returned:
+
+```text
+ROOT_HELPER_SHA256=PASS
+result=PASS_S8_INERT_EXACT_RELEASE_ENV
+exact_immutable_sha=3b433d6758c152d1a01166e0ae2fd08971e51303
+candidate_unit_dropins=2
+telegram_mode=disabled
+candidate_started=false
+legacy_timers_changed=false
+paper_cutover=false
+be_live_change=false
+```
+
+Nonroot SentinelX readback confirms BS candidate and PAPER candidate opt-in `20-s8-exact-release-env.conf` files installed root-owned 0644 and both candidate services **inactive/disabled**. PAPER also has the earlier exact candidate READY override. Original Spot three timers remain active/enabled. No S8 BS state root, candidate generated READY feed, notifier private policy or activation marker exists.
+
+**One proven next blocker: candidate Pure-BS native discovery executable interpreter.** The immutable S8 Unified BS orchestrator `scripts/spot_v4_strategy_matrix_shadow_v1.py` calls its Pure-BS sidecar with `--runtime-root /var/lib/bottrade-spot-s8/bs`; the existing `scripts/spot_v4_bs_pure_discovery_refresh_v1.py::_refresh_native_discovery` unconditionally sets `SPOT_V4_PYTHON` to `runtime_root/.venv/bin/python`. Direct runtime checks show **that file does not exist**, whereas the trusted root-owned immutable `/opt/bottrade-spot/releases/3b433.../venv/bin/python` does exist and the three native source Git blobs match the Pure-BS expected hashes. An isolated S8 BS cycle depending on fresh Pure-BS cannot be claimed successful with this missing interpreter.
+
+**Smallest code-only source repair in this PR:** in S8 opt-in mode (and only that mode), choose `SPOT_V4_S8_TRUSTED_PYTHON` matching `/opt/bottrade-spot/releases/<EXACT_SHA>/venv/bin/python` with matching `SPOT_V4_S8_TRUSTED_CODE_ROOT`, exact 40-hex SHA, trusted root-owned executable and absence of mutable state `.env`, rather than selecting `bs/.venv`. The non-S8 native path and existing CLI/discovery/scanner/strategy/READY logic are unchanged. The existing immutable native `run_spot_v4_discovery_rc1.sh` continues to be used unmodified with the validated `SPOT_V4_PYTHON` environment; the discovery runner still must inherit the restricted BS sandbox and public market Unix broker. An untrusted interpreter or `.env` must fail closed. No BE or Binance LIVE authority introduced.
+
+Targeted venv test: **9/9 PASS**, covering immutable-Python selection, native child env argument, absent SHA/wrong root/wrong interpreter/mutable `.env` fail-closed, and two legacy-no-opt-in preservation controls. No existing G1/G2, 5/5 unit provision, market smoke, P0.12B archive or S7 suite re-run.
+
+**Critical release nuance:** this change lives in Git source but **NOT** inside the already-root-owned immutable release `3b433d67...`. Do not edit that immutable release in place or replace it with a mutable worktree; a separately reviewed exact-SHA immutable release/candidate cutover transaction with updated manifest and scoped tests is required before the corrected native child path can execute. Do not start BS or PAPER before that transaction, do not create PAPER epoch watermark, do not send Telegram or reset 703 identities. Telegram broker-private journal/route and actual candidate Generation→READY still require separate genuine acceptance before cutover.
+
+```text
+S8_IDENTITY_STAGE=PASS_ROOT_OPERATOR_703_703
+S8_EXACT_RELEASE_ENV=PASS_ROOT_OPERATOR
+S8_CANDIDATE_BS_NATIVE_PYTHON=SOURCE_FIXED_NEW_RELEASE_REQUIRED
+S8_CANDIDATE_READY_FEED=NOT_GENERATED
+S8_NOTIFIER_JOURNAL=NOT_READY
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
