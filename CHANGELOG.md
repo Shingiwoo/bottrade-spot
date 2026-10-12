@@ -1,3 +1,10 @@
+## 2026-10-12 — S8 3b433d67 exact trusted inert release operator packet (NOT EXECUTED)
+
+- Following merged PR #1134 candidate-only Telegram token-separated durable broker and PR #1135 frozen S7 exact-lineage repair, tested exact merged Git 3b433d6758c152d1a01166e0ae2fd08971e51303: **465 PASS + 16 subtests**.
+- Recomputed deterministic Git tree c8f35849ad9329c595a41a20e430a23be88ed10e, 2818 tracked regular files, archive SHA256 277085c146d97e71f5c9de8025c568d820053dd1d28ce2073f1cb13736afd170. Prepared distinct SHA-pinned G1 source-only and G2 locked-wheel venv root-operator scripts; `bash -n` and nonroot refusal PASS. Installed immutable release 044de is unchanged; no S8 cutover attempted.
+- Root execution of 3b433 inert release G1/G2 is still **PENDING**. Not authorized to start candidate BS/PAPER until dedicated nonroot identities, egress-broker/kernel LIVE-order hard-block, protected Micro single owner, dedup journal migration and natural request→Generation→READY→PAPER pass. Prior P0.12B backup+isolated restore PASS unchanged.
+- Operator packet: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 strict frozen S7 exact-source lineage restored (SOURCE-ONLY)
 
 - Full 30-suite S8/S7 regression initially found 459 PASS / 1 FAIL due to stale S7 reviewed-source hash allowlist; the same failure existed on pre-PR#1134 main. Frozen historical fixture remained unchanged and all outcome replay assertions were intact.
