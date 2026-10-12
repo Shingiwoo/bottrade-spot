@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 import subprocess
 from datetime import datetime, timezone
@@ -149,6 +150,8 @@ def test_postcondition_rollback_even_on_wait_timeout(tmp_path, monkeypatch, kind
     monkeypatch.setattr(m, "STAGE_ROOT", tmp_path / "stage")
     monkeypatch.setattr(m, "STAGE_ARCHIVE", tmp_path / "archived_prior")
     monkeypatch.setattr(m.os, "chown", lambda *a, **k: None)
+    m.STAGE_ROOT.mkdir()
+    (m.STAGE_ROOT / "bs_pure_discovery_sidecar.json").write_text('{"stage":"OLD_B8FC"}')
     monkeypatch.setattr(m, "dir_safe", lambda *a, **k: None)
     monkeypatch.setattr(m, "file_safe", lambda *a, **k: None)
     monkeypatch.setattr(m, "wait_socket", lambda: None)
@@ -204,3 +207,19 @@ def test_postcondition_rollback_even_on_wait_timeout(tmp_path, monkeypatch, kind
     assert not m.MARKET_DROP.exists()
     assert state["broker"] == "inactive"
     assert state["transient"] == "inactive"
+    assert (m.STAGE_ARCHIVE / "bs_pure_discovery_sidecar.json").is_file()
+    assert (m.STAGE_ROOT / "bs_pure_discovery_sidecar.json").exists() is False
+
+def test_prior_receipt_name_contract_matches_all_real_bs_stages():
+    m = load()
+    assert len(m.STAGE_NAMES) == 9
+    names = [key.lower() + ".json" for key in (*m.STAGE_NAMES, m.TERMINAL_NAME)]
+    assert all(re.fullmatch(r"[a-z0-9_]{3,90}\\.json", name) for name in names)
+    assert len(set(names)) == 10
+
+def test_provenance_declares_distinct_old_and_new_source():
+    m = load()
+    assert m.STAGE_ARCHIVE != m.STAGE_ROOT
+    assert m.NEW == "c4ede52ea40b041528158a6e33daccfefe4b7c70"
+    assert str(m.REPORT) != "/mnt/spot/ext/tmp/s8-diagnostics/S8_B8FC_NATURAL_BS_20261012.json"
+    assert m.STAGE_ARCHIVE.name.endswith("prior_b8fc_20261012")
