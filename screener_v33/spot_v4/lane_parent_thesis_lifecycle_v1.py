@@ -1118,6 +1118,158 @@ def build_lane_pattern_confluence_watch_v1(
     return base
 
 
+def attest_three_lane_parent_child_watch_v1(
+    *,
+    pattern_watch: Mapping[str, Any],
+    parent_state: Mapping[str, Any],
+    generation_state: Mapping[str, Any],
+    evaluated_at: Any,
+) -> dict[str, Any]:
+    """Pure L4 cross-lane attestation, without a second canonical owner.
+
+    This *never* approves READY/entry. An active MEDIUM/SWING parent only
+    earns a contextual exact-child match when source IDs, freshness,
+    frozen thesis, and Generation all agree; FAST is watch-only.
+    """
+    now = _parse_dt(evaluated_at)
+    observed = _parse_dt(pattern_watch.get("evaluated_at"))
+    pa = _parse_dt(parent_state.get("evaluated_at"))
+    ga = _parse_dt(generation_state.get("evaluated_at"))
+    safe = {
+        "model": "SPOT_V4_L4_THREE_LANE_PARENT_CHILD_ATTESTATION_WATCH_V1",
+        "schema_version": "1.0.0",
+        "status": "WAIT_SOURCE_PROVENANCE",
+        "symbol": pattern_watch.get("symbol"),
+        "lanes": {},
+        "canonical_owner_status": "NOT_ATTESTED",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    if (
+        pattern_watch.get("model") != "SPOT_V4_THREE_LANE_PATTERN_CONFLUENCE_WATCH_V1"
+        or pattern_watch.get("status") not in {
+            "PASS_ALL_LANES_WATCH_ONLY", "PARTIAL_LANE_PATTERN_WATCH_ONLY"
+        }
+        or pattern_watch.get("decision_authority") != "NONE"
+        or pattern_watch.get("ready_mutation") is not False
+        or parent_state.get("model") != MODEL
+        or parent_state.get("ready_mutation") is not False
+        or parent_state.get("be_mutation") is not False
+        or generation_state.get("model") != GENERATION_MODEL
+        or generation_state.get("ready_mutation", False) is not False
+        or generation_state.get("live_order_change", False) is not False
+        or not isinstance(parent_state.get("contexts"), list)
+        or not isinstance(generation_state.get("contexts"), list)
+        or not isinstance(pattern_watch.get("lanes"), Mapping)
+        or not all(x in pattern_watch["lanes"] for x in ("FAST", "MEDIUM", "SWING"))
+        or now is None
+        or any(t is None or t > now or (now - t).total_seconds() > 900
+               for t in (observed, pa, ga))
+    ):
+        safe["reason"] = "MISSING_OR_STALE_SOURCE"
+        return safe
+    symbol = str(pattern_watch.get("symbol") or "")
+    oid = str(pattern_watch.get("opportunity_id") or "")
+    mcid = str(pattern_watch.get("market_context_id") or "")
+    gid = str(pattern_watch.get("generation_id") or "")
+    if not symbol or not oid or not mcid or not gid:
+        safe["reason"] = "EXACT_CURRENT_GENERATION_IDENTITY_REQUIRED"
+        return safe
+    parents = [
+        r for r in parent_state.get("contexts", [])
+        if isinstance(r, Mapping)
+        and str(r.get("symbol") or "") == symbol
+        and str(r.get("opportunity_id") or "") == oid
+        and r.get("lane") in PARENT_LANES
+    ]
+    generations = [
+        r for r in generation_state.get("contexts", [])
+        if isinstance(r, Mapping)
+        and str(r.get("symbol") or "") == symbol
+        and str(r.get("opportunity_id") or "") == oid
+        and str(r.get("market_context_id") or "") == mcid
+        and isinstance(r.get("generation"), Mapping)
+        and r["generation"].get("generation_id") == gid
+        and r.get("generation_alive") is True
+    ]
+    active_claims = [
+        r for r in parent_state.get("contexts", [])
+        if isinstance(r, Mapping) and r.get("symbol") == symbol
+        and r.get("thesis_state") == "ACTIVE"
+        and r.get("canonical_parent_eligible") is True
+    ]
+    conflicting = len(active_claims) > 1 or len(generations) != 1
+    safe["lanes"]["FAST"] = {
+        "status": "OBSERVATION_ONLY_NO_PARENT", "ready_authorized": False,
+        "pattern_status": pattern_watch["lanes"]["FAST"].get("status"),
+    }
+    for lane in ("MEDIUM", "SWING"):
+        matches = [r for r in parents if r.get("lane") == lane]
+        state = "WAIT_PARENT_CURRENT"
+        reason = "MISSING_OR_MULTIPLE_PARENT_THESIS"
+        parent_id = None
+        if len(matches) == 1:
+            r = matches[0]
+            parent_id = r.get("thesis_id")
+            ident = r.get("canonical_identity") or {}
+            invalidation = r.get("thesis_invalidation")
+            invalidation = invalidation if isinstance(invalidation, Mapping) else {}
+            anchor = invalidation.get("anchor")
+            native_tf = "1h" if lane == "MEDIUM" else "4h"
+            close_at = _parse_dt((r.get("thesis_health") or {}).get("closed_bar_cutoff"))
+            exactly_current = (
+                not conflicting and r.get("thesis_state") == "ACTIVE"
+                and r.get("canonical_parent_eligible") is True
+                and r.get("generation_id") == gid
+                and r.get("market_context_id") == mcid
+                and ident.get("opportunity_id") == oid
+                and ident.get("generation_id") == gid
+                and ident.get("market_context_id") == mcid
+                and ident.get("lane") == lane
+                and ident.get("thesis_id") == parent_id
+                and bool(parent_id)
+                and r.get("thesis_invalidation_frozen") is True
+                and invalidation.get("scope") == "THESIS"
+                and invalidation.get("timeframe") == native_tf
+                and isinstance(anchor, Mapping)
+                and anchor.get("timeframe") == native_tf
+                and r.get("fresh_generation_required") is not True
+                and r.get("stale_generation_reuse_blocked") is not True
+                and r.get("new_thesis_required") is not True
+                and (r.get("thesis_health") or {}).get("state") == "HEALTHY"
+                and close_at is not None and close_at <= observed
+            )
+            if exactly_current:
+                state = "EXACT_PARENT_CHILD_CONTEXT_WATCH_ONLY"
+                reason = "IDENTITY_AND_HTF_CONFIRMED_OBSERVATION"
+            else:
+                reason = (
+                    "OWNER_COLLISION_OR_GENERATION_MISMATCH" if conflicting
+                    else "PARENT_NOT_ACTIVE_OR_NOT_EXACTLY_CURRENT"
+                )
+        safe["lanes"][lane] = {
+            "status": state, "reason": reason, "thesis_id": parent_id,
+            "pattern_status": pattern_watch["lanes"][lane].get("status"),
+            "ready_authorized": False,
+        }
+    safe["status"] = (
+        "PASS_CONTEXTUAL_WATCH_ONLY"
+        if any(safe["lanes"][x]["status"] == "EXACT_PARENT_CHILD_CONTEXT_WATCH_ONLY"
+               for x in ("MEDIUM", "SWING"))
+        else "WAIT_PARENT_CHILD_CURRENT"
+    )
+    safe["canonical_owner_status"] = (
+        "MULTIPLE_ACTIVE_PARENT_CLAIMS_BLOCKED" if len(active_claims) > 1
+        else "NOT_ATTESTED"
+    )
+    return safe
+
+
 __all__ = [
     "MODEL",
     "SCHEMA_VERSION",
@@ -1129,4 +1281,5 @@ __all__ = [
     "build_parent_thesis_registry",
     "classify_parent_thesis_changes",
     "build_lane_pattern_confluence_watch_v1",
+    "attest_three_lane_parent_child_watch_v1",
 ]

@@ -1,3 +1,11 @@
+## 2026-10-12 — Chat C L4 Parent Thesis / Generation attestation source-only
+
+- Added pure cross-lane parent-child WATCH attestation to existing lifecycle
+  module, exact causal/current generation identity, frozen HTF thesis and
+  duplicate active parent claim fail-closed checks.
+- No additional READY owner, new entry permission, writer, API, scheduler,
+  UI, S8, PAPER, Telegram, BE or LIVE change.
+
 ## 2026-10-12 — Chat C L3 Stage cycle observability, existing owner only
 
 - Rechecked runtime: latest 74/74 cross-owner identity joins,

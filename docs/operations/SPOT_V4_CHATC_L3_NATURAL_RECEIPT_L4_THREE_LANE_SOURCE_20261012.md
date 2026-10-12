@@ -111,3 +111,32 @@ READY_PAPER_BE_LIVE_MUTATION=NO
 S8_RUNTIME_MUTATION=NO
 UI_MODIFICATION=NO
 ROLLBACK_SOURCE=GIT_REVERT_NO_RUNTIME_ROLLBACK_NEEDED
+
+
+## 2026-10-12 03:39–03:43 UTC — L4 parent-child read-only attestation
+
+The deployed Stage owner continues normal cycles; latest opportunity PASS
+03:36 UTC and the two Spot BS/PAPER timers remain active. The natural Stage
+ledger and Stage diagnostics artifact do not exist in the active source:
+the diagnostics addition is NOT deployed. Natural Stage transitions remain
+unproven, not falsely asserted.
+
+Added pure attest_three_lane_parent_child_watch_v1 to existing
+Lane/Parent Thesis source (not wired to runtime). Takes exact L4
+pattern WATCH, Parent Thesis and Generation snapshots plus evaluated_at.
+Rejects stale, future, missing or mismatched provenance and identity.
+FAST remains observation-only. MEDIUM and SWING validate current
+Generation, opportunity, market context, frozen HTF thesis, HTF close,
+and Parent Thesis eligibility, independently of each other. More than
+one current active parent claim for the same symbol conservatively
+blocks source attestation pending external canonical owner arbitration.
+Parent hypotheses themselves are not invalidated by the review.
+
+Even with exact parent-child match, output is
+EXACT_PARENT_CHILD_CONTEXT_WATCH_ONLY — not READY/admission/BE.
+No canonical strategy or reentry state is changed. Source test
+fixtures cover old/stale Generation, HTF invalidation mismatch,
+simultaneous claim, stale snapshots and forged WATCH authority.
+
+Chat B owns S8/shared source cutover; Chat A owns L5 Web. Source-only
+change has no new service, Binance request, LIVE, PAPER or Telegram effect.
