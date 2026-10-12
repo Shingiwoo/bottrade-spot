@@ -198,6 +198,27 @@ def _unified_script_code_root_function():
     return source, namespace
 
 
+def _install_current_s8_phase_input_contract(source, namespace):
+    """Compile the actual S8 Phase2-6 source-path map and guard, no stubs."""
+    tree = ast.parse(source)
+    owners = [
+        node for node in tree.body
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "_S8_PHASE_INPUTS"
+        ) or (
+            isinstance(node, ast.FunctionDef)
+            and node.name == "_s8_phase_input_args"
+        )
+    ]
+    assert len(owners) == 2
+    exec(compile(ast.fix_missing_locations(
+        ast.Module(body=owners, type_ignores=[])),
+        "<current-s8-phase-input-contract>", "exec"
+    ), namespace)
+
+
 def test_unified_bs_root_service_retains_legacy_scripts_until_optin(tmp_path):
     source, ns = _unified_script_code_root_function()
     app = tmp_path / "mutable-runtime"
@@ -322,16 +343,28 @@ def test_unified_bs_phase3_invalidation_uses_release_code_and_legacy_state(tmp_p
         path.write_text("# QA ONLY; never executed")
 
     ns["_S8_UNIFIED_CODE_ROOT"] = release
+    ns["_s8_unified_selection"] = {
+        "runtime_root": "/var/lib/bottrade-spot-s8/bs"
+    }
+    _install_current_s8_phase_input_contract(source, ns)
+    # #1170: candidate cannot read old mutable state even with release code.
     assert ns["_run_unified_invalidation_sidecar"](
-        runtime, upstream_status="PASS")["status"] == "PASS"
+        runtime, upstream_status="PASS")["status"] == "FAIL_OPEN"
+    assert calls == []
+    bs_root = Path("/var/lib/bottrade-spot-s8/bs")
+    assert ns["_run_unified_invalidation_sidecar"](
+        bs_root, upstream_status="PASS")["status"] == "PASS"
     assert len(calls) == 1
     assert Path(calls[0][1]) == trusted
     assert Path(calls[0][calls[0].index("--state-root") + 1]) == (
-        runtime / "research" / "spot_v4_unified_invalidation_research_v1")
+        bs_root / "research" / "spot_v4_unified_invalidation_research_v1")
+    assert calls[0][calls[0].index("--market-context-state") + 1] == str(
+        bs_root / "research/spot_v4_unified_market_context_v1/latest.json"
+    )
 
     trusted.unlink()
     assert ns["_run_unified_invalidation_sidecar"](
-        runtime, upstream_status="PASS")["status"] == "SKIP_SOURCE_MISSING"
+        bs_root, upstream_status="PASS")["status"] == "SKIP_SOURCE_MISSING"
     assert len(calls) == 1  # never execute mutable legacy fallback
 
     ns["_S8_UNIFIED_CODE_ROOT"] = None
@@ -697,19 +730,30 @@ def test_session2_phase4_consumer_exact_trusted_dispatch_and_no_legacy_fallback(
     legacy = runtime / "app" / "scripts" / script.name
     legacy.write_text("# QA only, should not execute")
     ns["_S8_UNIFIED_CODE_ROOT"] = release
-
+    ns["_s8_unified_selection"] = {
+        "runtime_root": "/var/lib/bottrade-spot-s8/bs"
+    }
+    _install_current_s8_phase_input_contract(source, ns)
+    # #1170: S8 candidate must deny legacy state; no subprocess is launched.
     assert ns["_run_unified_generation_requalification_sidecar"](
         runtime, upstream_status="PASS"
+    )["status"] == "FAIL_OPEN"
+    assert calls == []
+    bs_root = Path("/var/lib/bottrade-spot-s8/bs")
+    assert ns["_run_unified_generation_requalification_sidecar"](
+        bs_root, upstream_status="PASS"
     )["status"] == "PASS"
     assert len(calls) == 1
     assert calls[0][0][:2] == ["/verified/qa-python", str(script)]
     assert calls[0][0][calls[0][0].index("--state-root") + 1] == str(
-        runtime / "research" / "spot_v4_unified_generation_requalification_v1"
+        bs_root / "research" / "spot_v4_unified_generation_requalification_v1"
     )
+    for flag, relative in ns["_S8_PHASE_INPUTS"]["generation"]:
+        assert calls[0][0][calls[0][0].index(flag) + 1] == str(bs_root / relative)
     # Missing candidate must fail closed, despite a present legacy script.
     script.unlink()
     assert ns["_run_unified_generation_requalification_sidecar"](
-        runtime, upstream_status="PASS"
+        bs_root, upstream_status="PASS"
     )["status"] == "SKIP_SOURCE_MISSING"
     assert len(calls) == 1
     # Legacy must remain byte-compatible while candidate opt-in is disabled.

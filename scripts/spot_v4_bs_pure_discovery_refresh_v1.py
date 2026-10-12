@@ -39,6 +39,10 @@ DEFAULT_STATE_ROOT = (
     DEFAULT_RUNTIME_ROOT / "research" / "spot_v4_bs_pure_discovery_refresh_v1"
 )
 DEFAULT_MAX_AGE_MINUTES = 12.0
+# Legacy is unchanged (300s). S8 measured native discovery PASS at 330.883s;
+# candidate-only policy gives native 450s plus isolated group cleanup.
+S8_CODE_ROOT_ENABLED = bool(os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip())
+DEFAULT_REFRESH_TIMEOUT_SECONDS = 450 if S8_CODE_ROOT_ENABLED else 300
 DEFAULT_ACTIVE_HOURS = 8.0
 DEFAULT_MAX_SYMBOLS = 60
 
@@ -199,6 +203,15 @@ def _refresh_native_discovery(
             "BLOCK_LIVE_ORDER": "true",
         }
     )
+    if S8_CODE_ROOT_ENABLED:
+        # S8-only: kill the *whole* scanner/Bash process group on deadline,
+        # not just the Bash parent. Legacy subprocess.run path stays intact.
+        from spot_v4_s8_native_subprocess_v1 import run_native_group
+
+        return run_native_group(
+            ["/bin/bash", str(runner)], env=env,
+            timeout_seconds=max(60, int(timeout_seconds)),
+        )
     return subprocess.run(
         ["/bin/bash", str(runner)],
         check=False,
@@ -333,7 +346,7 @@ def run(
     max_age_minutes: float = DEFAULT_MAX_AGE_MINUTES,
     active_hours: float = DEFAULT_ACTIVE_HOURS,
     max_symbols: int = DEFAULT_MAX_SYMBOLS,
-    refresh_timeout_seconds: int = 300,
+    refresh_timeout_seconds: int = DEFAULT_REFRESH_TIMEOUT_SECONDS,
     refresh_fn: Any = _refresh_native_discovery,
 ) -> dict[str, Any]:
     now = (now or datetime.now(UTC)).astimezone(UTC)
@@ -377,11 +390,35 @@ def run(
     refreshed = False
 
     if not fresh:
-        proc = refresh_fn(
-            app_root=app_root,
-            runtime_root=runtime_root,
-            timeout_seconds=refresh_timeout_seconds,
-        )
+        try:
+            proc = refresh_fn(
+                app_root=app_root,
+                runtime_root=runtime_root,
+                timeout_seconds=refresh_timeout_seconds,
+            )
+        except subprocess.TimeoutExpired:
+            if not S8_CODE_ROOT_ENABLED:
+                raise  # Never alter legacy error semantics.
+            summary.update({
+                "status": "FAIL_CLOSED_NATIVE_DISCOVERY_TIMEOUT",
+                "refreshed": False,
+                "native_timeout_seconds": int(refresh_timeout_seconds),
+                "native_subprocess_group_cleanup": "SIGTERM_THEN_SIGKILL",
+                "scanner_returncode": None,
+            })
+            _atomic_json(state_root / "latest_summary.json", summary)
+            return summary
+        except Exception as exc:
+            if not S8_CODE_ROOT_ENABLED:
+                raise
+            summary.update({
+                "status": "FAIL_CLOSED_NATIVE_DISCOVERY_EXCEPTION",
+                "refreshed": False,
+                "error_type": type(exc).__name__,
+                "scanner_returncode": None,
+            })
+            _atomic_json(state_root / "latest_summary.json", summary)
+            return summary
         summary["scanner_returncode"] = int(proc.returncode)
         summary["scanner_stdout_tail"] = (proc.stdout or "")[-2000:]
         summary["scanner_stderr_tail"] = (proc.stderr or "")[-2000:]
@@ -449,7 +486,7 @@ def main() -> int:
     parser.add_argument("--max-age-minutes", type=float, default=DEFAULT_MAX_AGE_MINUTES)
     parser.add_argument("--active-hours", type=float, default=DEFAULT_ACTIVE_HOURS)
     parser.add_argument("--max-symbols", type=int, default=DEFAULT_MAX_SYMBOLS)
-    parser.add_argument("--refresh-timeout-seconds", type=int, default=300)
+    parser.add_argument("--refresh-timeout-seconds", type=int, default=DEFAULT_REFRESH_TIMEOUT_SECONDS)
     args = parser.parse_args()
 
     summary = run(

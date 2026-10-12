@@ -1,3 +1,17 @@
+## 2026-10-12 — Chat C PR1153 sync to f026 main and S8 path fixes
+
+- Merged newer S8 main f026e859, including #1169–#1173, into the
+  existing Chat C integration. Preserved Phase2–6 protected BS-owned
+  path flags alongside research-only Stage receipt sidecar.
+- Updated outdated S8 hotpath test expectations to deny legacy
+  candidate state and validate exact protected BS source flags.
+- Latest 106 focused path tests PASS, 826 L3/L4/inert tests PASS
+  plus 10 subtests, and 268 S8 security regressions PASS.
+- Read-only runtime: 71/71 source identity joins; four previous
+  PRE_GAINER Stage receipts valid, no next-stage transition proved;
+  Parent Thesis 0 and Stage cycle diagnostics absent.
+- No READY, PAPER, BE, LIVE, Telegram, UI or production mutation.
+
 ## 2026-10-12 — Chat C PR1153 S8 pin and latest main acceptance
 
 - Clean merge of exact main 366426170a674b1f62579652525deb5d95e4d6bc
@@ -21,6 +35,12 @@
 - Root legacy ledger now has four real hashed PRE_GAINER WATCH receipts.
   No Stage continuation, READY, PAPER, BE, LIVE or UI release claimed.
 - Handoff: docs/operations/SPOT_V4_CHATC_L3L4_S8_EXACT_MAIN_SOURCE_RECONCILIATION_20261012.md.
+
+## 2026-10-12 — durable sanitized VPS audit receipts readable by SentinelX (operator setup pending)
+
+- Adds mandatory README and [Shared Audit Receipts runbook](docs/operations/SPOT_V4_SHARED_AUDIT_RECEIPTS_SENTINELX_V1_20261012.md): one-time operator root provisioning of `/mnt/spot/research/ops_audit_receipts` under a root-controlled non-group-writable parent; `root/` root-write and SentinelX-read, `agent/` group-write for SentinelX.
+- Adds bounded, non-secret, exclusive-file receipt CLI `scripts/ops/spot_v4_audit_receipt_store_v1.py` and scoped negative tests. Later chats can read status/log receipts via SentinelX after operator replies simply "sudah"—no user-side copy of long terminal logs.
+- Setup is **not executed by Git merge**. SentinelX read/write proof must follow real operator setup; sensitive/private logs are forbidden. No systemd, schedulers, root-home ACL, BS/PAPER/Telegram/BE/LIVE runtime mutation or new collector.
 
 ## 2026-10-12 — S8 next immutable 1dfe candidate release and BS-native UTC epoch marker (inert only)
 

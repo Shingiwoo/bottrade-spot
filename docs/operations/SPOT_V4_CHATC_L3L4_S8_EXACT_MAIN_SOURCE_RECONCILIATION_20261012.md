@@ -1,6 +1,12 @@
 # Chat C L3/L4 source reconciliation against exact S8 main (2026-10-12)
 
-> **CURRENT SOURCE ACCEPTANCE (2026-10-12 17:33 WIB):** L3/L4 integrated
+> CURRENT PR1153 ACCEPTANCE (2026-10-12 23:54 WIB):
+> Based on latest main f026e8599a62fa30d90571307f5e539cb276ca80,
+> a descendant of requested c4ede52. Includes source-path PRs
+> #1169–#1171 and Chat B BS-only operators #1172–#1173.
+> Source compatibility PASS; movement Stage transition not proved.
+>
+> **HISTORICAL SOURCE ACCEPTANCE (2026-10-12 17:33 WIB):** L3/L4 integrated
 > source now synchronized to Git main 366426170a674b1f62579652525deb5d95e4d6bc.
 > The historical S8 pin failure recorded below is SUPERSEDED: pin single-test
 > PASS and all targeted regression PASS. No PAPER/runtime cutover is authorized.
@@ -159,6 +165,76 @@ S8_TARGETED_REGRESSION=PASS_214_214
 L3_L4_INTEGRATION=SOURCE_READY_730_PASS_10_SUBTESTS
 L3_NATURAL_RECEIPTS=4_VALID_PRE_GAINER
 STAGE_TRANSITION_NEXT=NOT_YET_PROVEN
+RUNTIME_MUTATION=NO
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+CANONICAL_READY_CHANGE=NO
+BE_LIVE_CHANGE=NO
+
+## Latest Chat C session — f026 main and S8 path fixes, 2026-10-12 23:54 WIB
+
+Merge conflicts: source scripts/spot_v4_strategy_matrix_shadow_v1.py
+preserves both existing research-only Stage receipt sidecar and the
+new S8 protected BS-owned Phase2–6 flags mapper. CHANGELOG preserved
+both historical Chat C and newer S8 audit entries. No additional Stage
+writer/scheduler, READY owner, trading action, or UI component.
+
+Test repair: two older S8 hotpath tests from the previous baseline
+expected candidate calls using mutable legacy state. Updated these
+tests to explicitly FAIL_OPEN for such paths, PASS only when the
+runtime state root is /var/lib/bottrade-spot-s8/bs, verify exact
+Phase3/Phase4 protected CLI flags, require missing release source
+denial and retain legacy mode behavior. This strengthens S8 isolation.
+The newer #1169–#1171 path tests were not weakened.
+
+Testing environment detail: initial 7 failures used a legacy Python
+binary under /home; the S8 source-path test denies any /home entries.
+The same installed test dependencies were run with /usr/bin/python3
+as interpreter. No security code or allowlist was changed.
+
+Fresh combined source receipts:
+- #1169–#1172 focused source/path tests: 106 PASS, 8 warnings.
+- Core SMC/L3/L4/Stage source and S8 inert operator tests:
+  826 PASS plus 10 subtests (6480 non-failing library warnings).
+- Additional credential/UDS/broker/hotpath and immutable S8 guards:
+  268 PASS, zero failures.
+These suites overlap; the counts are not unique totals.
+
+Runtime evidence read-only (2026-10-12 16:52 UTC):
+- 71 Opportunity, 71 Market Context, 71 Phase3, and 71 Generation
+  rows with 71/71 exact opportunity-id and symbol joins.
+- Legacy natural Stage ledger has four verified, hashed WATCH-only
+  BASE_CONFIRMED PRE_GAINER receipts. All four belong to previous
+  Opportunity IDs, not any of the 71 current candidates. There is
+  no positive Stage transition past PRE_GAINER in that ledger.
+- Parent Thesis current registry has 0 contexts; no naturally
+  emitted real-time three-lane Pattern/Lane provenance is available.
+- stage_provenance_cycle_diagnostics.json remains absent; producer
+  cycle blockers and writer operation cannot yet be independently
+  checked. Positive old receipts are not recent Stage continuity.
+- Chat B natural isolated BS cycle has 9 pipeline phases PASS but
+  terminal SKIP_UPSTREAM_NOT_PASS; these BS phases are NOT the
+  eight movement lifecycle Stages, canonical READY or PAPER approval.
+- Chat C's source-pattern tests prove only causal WATCH read models,
+  not live L4 provenance. No replay is relabeled as natural output.
+
+Release acceptance: Chat B must approve exact integrated Git SHA,
+stage immutable source, verify current protected BS paths, run the
+scoped genuine Stage producer cycle and observe diagnostics; Chat C
+can then verify natural Stage transitions and causal FAST/MEDIUM/SWING
+by exact Opportunity/Generation/Market Context and closed candles.
+No Stage carryover or WATCH-to-READY authorization is introduced.
+CUTOVER_AT is only BS bootstrap, never PAPER cutover permission.
+
+PR1153_BASE=LATEST_MAIN_F026E8599A62FA30D90571307F5E539CB276CA80
+S8_PATH_FIXES_1169_1170_1171=PASS
+TARGETED_PATH_REGRESSION=106_PASS
+L3_L4_TARGETED_REGRESSION=826_PASS_PLUS_10_SUBTESTS
+S8_SECURITY_REGRESSION=268_PASS
+L3_NATURAL_RECEIPTS=4_VALID_PRE_GAINER_LEGACY
+L3_NATURAL_NEXT_TRANSITION=NOT_PROVEN
+L4_NATURAL_PATTERN_LANE_PROVENANCE=NOT_PROVEN
+STAGE_CYCLE_DIAGNOSTICS=NOT_ACTIVE
+L3_L4_S8_COMPATIBILITY=SOURCE_PASS_RUNTIME_PENDING
 RUNTIME_MUTATION=NO
 STAGE_CARRYOVER_AUTHORIZED=FALSE
 CANONICAL_READY_CHANGE=NO
