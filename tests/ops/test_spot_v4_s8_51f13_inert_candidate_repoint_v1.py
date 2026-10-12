@@ -81,7 +81,7 @@ class S8CandidateReleasePointerTests(unittest.TestCase):
             "RestrictAddressFamilies": "AF_UNIX",
             "NoNewPrivileges": "yes",
         }
-        with patch.object(m, "show", return_value=values), \\
+        with patch.object(m, "show", return_value=values), \
              patch.object(m, "check_unit_inert") as check:
             m.attest_effective(role)
             check.assert_called_once_with(m.UNITS[role][0], timer=False)
