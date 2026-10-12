@@ -78,6 +78,31 @@ class NativeDiscoveryInterpreterTests(unittest.TestCase):
                     m._native_discovery_python(app_root=CODE, runtime_root=Path(t)), PY
                 )
 
+    def test_native_runner_receives_pinned_immutable_python(self):
+        with tempfile.TemporaryDirectory() as t, patch.dict(os.environ, env(), clear=True), \
+             patch.object(m.Path, "is_file", return_value=True), \
+             patch.object(m, "_native_discovery_python", return_value=PY), \
+             patch.object(m.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
+            m._refresh_native_discovery(
+                app_root=CODE, runtime_root=Path(t), timeout_seconds=90
+            )
+            kwargs = run.call_args.kwargs
+            self.assertEqual(kwargs["env"]["SPOT_V4_PYTHON"], str(PY))
+            self.assertEqual(kwargs["env"]["SPOT_V4_RUNTIME_ROOT"], t)
+            self.assertEqual(kwargs["env"]["BLOCK_LIVE_ORDER"], "true")
+
+    def test_legacy_native_runner_still_uses_state_venv(self):
+        with tempfile.TemporaryDirectory() as t, patch.dict(os.environ, {}, clear=True), \
+             patch.object(m.Path, "is_file", return_value=True), \
+             patch.object(m.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
+            m._refresh_native_discovery(
+                app_root=Path("/legacy/app"), runtime_root=Path(t), timeout_seconds=90
+            )
+            self.assertEqual(
+                run.call_args.kwargs["env"]["SPOT_V4_PYTHON"],
+                str(Path(t) / ".venv/bin/python"),
+            )
+
     def test_wrapper_does_not_run_discovery_on_invalid_contract(self):
         with tempfile.TemporaryDirectory() as t, patch.dict(os.environ, env(sha="x"), clear=True), \
              patch.object(m.Path, "is_file", return_value=True), \
