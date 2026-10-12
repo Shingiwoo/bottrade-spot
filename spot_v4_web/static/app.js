@@ -4217,7 +4217,8 @@ function candidateLifecycleTruthRows(c, sourceRow, plan, early, action, payload,
   const firstSeenInternal = early?.internal_first_seen_at || null;
   const timestamp = value => {
     const t = Date.parse(String(value || ""));
-    return snapshotFresh && Number.isFinite(t) && t <= asOfMs\n      ? new Date(t).toISOString() : null;
+    return snapshotFresh && Number.isFinite(t) && t <= asOfMs
+      ? new Date(t).toISOString() : null;
   };
   const data = {
     discovery: [
