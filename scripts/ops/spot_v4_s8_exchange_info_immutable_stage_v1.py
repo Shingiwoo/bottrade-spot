@@ -21,6 +21,8 @@ import re
 import tempfile
 
 OLD_SHA = "d23038e1d2cccbdf4d9c22b31df67560f1ce5e73"
+# Source for immutable Git tree/venv != effective BS unit pointer after rollback.
+BS_POINTER_SHA = "1dfe2c311d9a24af351d9370028224529be1340f"
 PAPER_SHA = "51f13dc2d670b1c47974a1bd7d33e6bdf897aa46"
 BROKER_SHA = "3b433d6758c152d1a01166e0ae2fd08971e51303"
 BASE_MAIN = "56ce79395064fb83628327a70ce1821054356e6e"
@@ -48,6 +50,7 @@ ALLOWED_CHANGED = frozenset((
     "docs/operations/SPOT_V4_S8_EXCHANGE_INFO_BOUNDED_UDS_20261012.md",
     "scripts/ops/spot_v4_s8_exchange_info_immutable_stage_v1.py",
     "docs/operations/SPOT_V4_S8_EXCHANGE_INFO_STAGE_OPERATOR_20261012.md",
+    "tests/ops/test_spot_v4_s8_exchange_info_stage_pointer_v1.py",
 ))
 
 
@@ -160,6 +163,30 @@ def check_venv(path: Path) -> None:
         raise RuntimeError("venv_python_untrusted")
 
 
+def assert_candidate_unit_pointers() -> None:
+    """Exact effective pointers, never infer BS runtime from release source."""
+    expected = {
+        CANDIDATES[0]: BS_POINTER_SHA,
+        CANDIDATES[1]: PAPER_SHA,
+        CANDIDATES[2]: BROKER_SHA,
+        CANDIDATES[3]: BROKER_SHA,
+        CANDIDATES[4]: BROKER_SHA,
+    }
+    for unit, pinned in expected.items():
+        raw = call("systemctl", "show", unit, "-p",
+                   "ExecStart,WorkingDirectory").stdout
+        fields = dict(row.split("=", 1) for row in raw.splitlines()
+                      if "=" in row)
+        exe = fields.get("ExecStart", "")
+        directory = fields.get("WorkingDirectory", "")
+        root = "/opt/bottrade-spot/releases/" + pinned
+        if (directory != root + "/app"
+                or "path=" + root + "/venv/bin/python" not in exe
+                or SOURCE_SHA in exe
+                or SOURCE_SHA in directory):
+            raise RuntimeError("candidate_unit_release_drift")
+
+
 def preflight() -> tuple[list, list]:
     if os.geteuid() != 0:
         raise RuntimeError("root_required")
@@ -189,18 +216,10 @@ def preflight() -> tuple[list, list]:
         if (call("systemctl", "show", unit, "-p", "UnitFileState", "--value").stdout.strip()
                 != "enabled"):
             raise RuntimeError("legacy_timer_disabled")
-    # BS-only current pointer is 1dfe; PAPER/market broker remain independent.
-    pointers = {
-        CANDIDATES[0]: OLD_SHA,
-        CANDIDATES[1]: PAPER_SHA,
-        CANDIDATES[2]: BROKER_SHA,
-        CANDIDATES[3]: BROKER_SHA,
-    }
-    for unit, pinned in pointers.items():
-        raw = call("systemctl", "show", unit, "-p",
-                   "ExecStart,WorkingDirectory").stdout
-        if pinned not in raw or SOURCE_SHA in raw:
-            raise RuntimeError("candidate_unit_release_drift")
+    # A prior failed d230 BS transient cycle intentionally rolled its unit
+    # pointer back to 1dfe. d230 is still the immutable source/venv base.
+    # Pin each effective unit separately and require both executable+workdir.
+    assert_candidate_unit_pointers()
     for unit in CANDIDATES:
         p = call("systemctl", "show", unit, "-p",
                  "ActiveState,UnitFileState")
