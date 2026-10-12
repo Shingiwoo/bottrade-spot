@@ -392,3 +392,43 @@ CANDIDATE_UNITS=INACTIVE_DISABLED
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+
+## 2026-10-12 — Actual immutable 51f13 release staging PASS; candidate unit pointer switch remains INERT
+
+Operator ran exactly Git-locked and SHA256-verified merged staging helper from `328c63a53fb1e64e985ccadd02b4feacc58a36a0`; receipt:
+
+```text
+ROOT_HELPER_SHA256=PASS
+result=PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT
+S8_IMMUTABLE_RELEASE_STAGE_EXIT=0
+source_git_sha=51f13dc2d670b1c47974a1bd7d33e6bdf897aa46
+source_blob_parity=2825
+native_fix_sha256=82774d295083ff641d833e7bd104074ba284bd3b787bf1b9c1a73c666f1114d5
+relocated_python_import_smoke=PASS_BS_PAPER_HELP_ONLY
+prior_release_unchanged=true
+candidate_units_changed=false
+candidate_started=false
+telegram_sent=false
+paper_cutover=false
+be_live_change=false
+```
+
+Independent SentinelX read-only verification confirms both root-owned immutables at `/opt/bottrade-spot/releases/{3b433d6758c152d1a01166e0ae2fd08971e51303,51f13dc2d670b1c47974a1bd7d33e6bdf897aa46}`; new native source SHA256 matches the pinned reviewed fix; Unified BS and Signal Dev scripts are byte-identical to old release; new/old trusted `venv/bin/python` hashes match. All five S8 units remain inactive/disabled and all three original Spot legacy timers active/enabled. Staged PAPER root still dedicated 0700 `spotv4paper`, candidate BS runtime root/READY absent, cutover marker absent.
+
+**Next isolated OS config gate (NOT yet run):** `scripts/ops/spot_v4_s8_51f13_inert_candidate_repoint_v1.py` adds **only one new root-owned 30-level systemd drop-in for each of the two disabled candidate BS/PAPER units**. Old 10-level PAPER READY and 20-level exact-release unit overrides remain untouched. It pins effective BS/PAPER `ExecStart`, `WorkingDirectory`, `PYTHONPATH`, `SPOT_V4_S8_TRUSTED_CODE_ROOT`, `SPOT_V4_S8_EXACT_MERGED_SHA`, `SPOT_V4_S8_MUTABLE_RUNTIME_ROOT` (per role) and `SPOT_V4_S8_TRUSTED_PYTHON` to the now-attested root-owned **51f13** immutable release, while retaining candidate BS `--app-root /var/lib/bottrade-spot-s8/bs` and PAPER `--ready-feed /var/lib/bottrade-spot-s8/bs/research/spot_v4_canonical_bs_plan_ready_v1/ready_feed.json --state-root /var/lib/bottrade-spot-s8/paper --telegram-mode disabled`. No market broker, Telegram notifier or production unit is repointed.
+
+Before touching files it checks the two original root-owned candidate unit SHA256, the three original 10/20 drop-in SHA256, 4 exact release files and immutable Python hash, frozen 703/703 PAPER identity hash parity and existing nonroot 0700 owner, absence of cutover marker, all three legacy Spot timers enabled/active, and all five S8 units inactive/disabled with AF_UNIX-only private network. After installing only the two 30-level drop-ins it runs `systemctl daemon-reload` and `systemd-analyze verify`, reads effective systemd command/working-directory/environment/security fields to confirm new 51f13 and no 3b433 executable, and repeats no-activation checks. Failure rolls back **only the newly created two 30-level drop-ins** and reloads systemd. The accepted immutable releases, all existing 10/20 drop-ins, PAPER ledger, 703 IDs, and three live timers are not modified.
+
+**Acceptance limit:** This is an **inert unit configuration change**, **not** a BS/PAPER process run or readiness proof. No BS runtime tree/READY feed created, no Telegram bridge journal/token provisioned, no PAPER epoch watermark, no legacy writer drain and no cutover. Those remain independent gates. Targeted simulated checks: **11/11 PASS** before merge. No G1/G2, market broker smoke, S7/S8 rerun.
+
+```text
+S8_IMMUTABLE_NEW_RELEASE_ROOT=PASS_OPERATOR_2825_OF_2825
+S8_ROOT_IDENTITY_STAGE=PASS_703_703
+S8_EXACT_UNIT_ENV_OLD=PASS
+S8_NEW_RELEASE_UNIT_POINTER=SOURCE_QA_PENDING_ROOT
+S8_BS_READY_GENERATION=NOT_RUN
+S8_TELEGRAM_JOURNAL=NOT_PROVISIONED
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
