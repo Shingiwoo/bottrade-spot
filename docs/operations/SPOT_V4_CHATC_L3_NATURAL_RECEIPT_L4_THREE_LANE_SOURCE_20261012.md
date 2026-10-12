@@ -45,3 +45,69 @@ No active VPS code or data replaced. Git revert is source rollback.
 S8 production and Chat A API projection remain out of scope.
 Future integration requires demonstrated actual L3 Stage receipts
 and reviewed cross-lane canonical owner semantics before promotion.
+
+
+## 2026-10-12 03:26-03:28 UTC — Stage producer observability blocker
+
+A subsequent read-only VPS check (same active deployed L3 exact SHA
+8ad82e9c216f8f5e262d13e7366b8964795ebbc2) found:
+
+- Unified Opportunity latest source 74 candidate rows at 03:25:23 UTC,
+  while its five-minute parent root timer stayed active.
+- No Stage ledger file. Its owner lock existed from an earlier cycle.
+  Absence alone cannot distinguish no eligible Stage transition from a
+  skipped/rejected sidecar; we therefore must not report natural Stage PASS.
+- 74/74 current source rows matched across four owners by literal
+  opportunity_id, with zero duplicated keys. Running the EXISTING pure
+  validate_movement_episode_snapshot_join_v1 on current snapshots (no
+  Binance fetch, no write) returned **70/74** exact causal joins PASS.
+  **4/74** were blocked by GENERATION_START_TIME_OR_ID_INVALID. This
+  fail-closed guard must NOT be relaxed to artificially create Stage.
+- At the latest available Parent Thesis summary (03:26:29 UTC), one
+  MEDIUM/SWING thesis existed in EXECUTION_FAILED_WAIT_REENTRY with
+  canonical_parent_eligible=0; it was not promoted as active BUY.
+
+**Concrete gap:** original Stage receipt runner prints each cycle's
+reason and blocker counts only to root-owned stdout/journal; nonroot
+read-only operator views can see neither that output nor the absent
+ledger's reasons. Repeating P0.12C cron scans or creating a new Stage
+scheduler would not address this observability gap.
+
+### Source-only scoped fix: same-owner Stage cycle diagnostics
+
+The existing scripts/spot_v4_unified_opportunity_v1.py Stage-only
+subcommand now publishes one overwritten, sanitized
+research/spot_v4_unified_opportunity_v1/stage_provenance_cycle_diagnostics.json
+from the **same original owner process**:
+
+- fields: model/schema, source time, status, bounded reason, checked,
+  receipts_appended, grouped blocker counts, and explicit NONE/FALSE
+  decision, READY, PAPER, BE, Telegram, LIVE, carryover.
+- PASS may legitimately report receipts_appended=0; this is NOT a
+  positive movement Stage. WAIT_SOURCE_PROVENANCE reports the explicit
+  upstream reason without inventing a Stage event.
+- Diagnostics contain no symbol, ID, price, HTTP credential or key.
+  Root symlink paths or non-files fail closed. File is atomically
+  replaced; it is not a new append-only collector or scheduler.
+- Existing Stage ledger and transition validation are unchanged.
+  Source-only test calls exercise a mocked causal positive fixture
+  and negative missing-owner path. Those are NOT natural market signals.
+  No Binance calls or trading state changes were made during tests.
+
+**Release gating:** this adds a research diagnostics file to an
+existing shared root-run Stage owner. Chat C has not deployed it.
+Chat B must perform a separately authorized exact SHA scoped cutover
+with byte-parity, production rollback and one natural owner cycle.
+After that, interpret the diagnostics and require an independent
+actual PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY before promoting Stage
+acceptance. Until then RUNTIME_STAGE_RECEIPT=NOT_PROVEN.
+
+L3_STAGE_OBSERVABILITY_SOURCE_FIX=PASS_TESTED_SOURCE_ONLY
+LATEST_EXACT_CAUSAL_OWNER_JOIN=70_OF_74
+GENERATION_START_TIME_OR_ID_INVALID=4
+NATURAL_STAGE_RECEIPT=NONE_OBSERVED
+L4_THREE_LANE_CONFLUENCE=SOURCE_ONLY
+READY_PAPER_BE_LIVE_MUTATION=NO
+S8_RUNTIME_MUTATION=NO
+UI_MODIFICATION=NO
+ROLLBACK_SOURCE=GIT_REVERT_NO_RUNTIME_ROLLBACK_NEEDED

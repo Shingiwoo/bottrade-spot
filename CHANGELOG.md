@@ -1,3 +1,14 @@
+## 2026-10-12 — Chat C L3 Stage cycle observability, existing owner only
+
+- Rechecked runtime: latest 74/74 cross-owner identity joins,
+  70/74 strict causal joins, 4 Generation start/ID failures;
+  no positive natural Stage ledger observed.
+- Existing Opportunity Stage subcommand now atomically publishes a
+  sanitized single-file cycle diagnostic with blocker counts and
+  receipts_appended; includes WAIT and PASS-zero semantics.
+- Synthetic positive and missing-input runner integration tests passed.
+  Source-only PR, no root runtime, Telegram, BS READY, PAPER or LIVE change.
+
 ## 2026-10-12 — Chat C L3 receipt runtime check and source-only L4 lane confluence
 
 - Real read-only snapshots: 75/75 upstream ID/symbol joins, 53/75 Phase3
