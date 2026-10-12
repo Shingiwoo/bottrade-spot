@@ -25,38 +25,47 @@ This source update must first enter a **new reviewed, separately staged immutabl
 
 `scanner_returncode=2` here means the nested `run_spot_v4_discovery_rc1.sh` returned nonzero. The Pure wrapper redirects the scanner's detailed output to BS-owned `logs/discovery_stream.log` and/or `logs/discovery_*.log`. Source parity passing only rules out the three pin mismatches; it **does not** identify the cause of rc2. `tracker_age_minutes_before=None` may mean missing native completion timestamp, not a determination about API access. Do not loosen `PrivateNetwork`, AF_UNIX-only, public broker peer UID, root release hashes, or live order guard.
 
-Read-only root diagnosis. It does not start jobs, mutate files, or reveal secret environment values:
+Read-only root diagnosis. Check the native scanner log referenced by `state/discovery_status.json` **and** the launcher stream. Both are inside the BS-owned root, and neither is readable by SentinelX UID994. No service changes or new scanner execution:
 
 ```bash
-sudo /usr/bin/python3 -I - <<'PY'
+sudo /usr/bin/python3 -I -B - <<'PY'
 import json, re
 from pathlib import Path
-root=Path('/var/lib/bottrade-spot-s8/bs')
-paths={
- 'PURE_SUMMARY':root/'research/spot_v4_bs_pure_discovery_refresh_v1/latest_summary.json',
- 'NATIVE_STATUS':root/'state/discovery_status.json',
-}
-for label,p in paths.items():
- if not p.is_file():
-  print(label,'MISSING');continue
- try:j=json.loads(p.read_text())
- except (OSError,ValueError) as exc:print(label,type(exc).__name__);continue
- fields=('status','scanner_returncode','cycle_status','exit_code','python_executable','log_path','tracker','tracker_age_minutes_before')
- print(label,{k:j.get(k) for k in fields if k in j})
- if label=='PURE_SUMMARY':
-  for key in ('scanner_stdout_tail','scanner_stderr_tail'):
-   val=str(j.get(key) or '')
-   print(key,'PRESENT',bool(val))
-   for line in val.splitlines()[-5:]:
-    if re.search(r'ERROR|FAIL|FATAL|Exception|returncode|exit code',line,re.I):
-     print('PURE_DIAG',line[:220])
-log=root/'logs/discovery_stream.log'
-if log.is_file():
- recent=log.read_text(errors='replace').splitlines()[-160:]
- for line in [s for s in recent if re.search(r'ERROR|FAIL|FATAL|Traceback|Exception|Permission|ModuleNotFound|SOCKET|S8_|Broker',s,re.I)][-15:]:
-  line=re.sub(r'(?i)(api[_-]?key|secret|token|authorization|password)(\\s*[:=]\\s*)([^\\s,;]+)',r'\\1\\2[REDACTED]',line)
-  print('NATIVE_LOG',line[:220])
-else: print('NATIVE_LOG','MISSING')
+
+root = Path("/var/lib/bottrade-spot-s8/bs")
+def safe(s):
+    return re.sub(
+        r"(?i)((?:api[_-]?key|secret|token|authorization|password)\s*[:=]\s*)[^,;\s]+",
+        r"\1[REDACTED]", str(s)
+    )[:240]
+
+summ = root / "research/spot_v4_bs_pure_discovery_refresh_v1/latest_summary.json"
+native = root / "state/discovery_status.json"
+j = json.loads(summ.read_text()) if summ.is_file() else {}
+n = json.loads(native.read_text()) if native.is_file() else {}
+for tag, row in (("PURE", j), ("NATIVE", n)):
+    print(tag, {k: safe(row[k]) for k in (
+        "status", "scanner_returncode", "cycle_status",
+        "exit_code", "tracker_age_minutes_before", "log_path"
+    ) if k in row})
+for key in ("scanner_stderr_tail", "scanner_stdout_tail"):
+    val = str(j.get(key) or "")
+    print(key, "PRESENT", bool(val))
+    for line in val.splitlines()[-5:]:
+        if re.search(r"ERROR|FAIL|FATAL|Exception|returncode", line, re.I):
+            print("WRAPPER_ERROR", safe(line))
+paths = [root / "logs/discovery_stream.log"]
+if n.get("log_path"):
+    paths.append(Path(n["log_path"]))
+for p in dict.fromkeys(paths):
+    if not p.resolve().is_relative_to(root.resolve()) or not p.is_file():
+        print("LOG_UNAVAILABLE", p.name)
+        continue
+    hits = [line for line in p.read_text(errors="replace").splitlines()[-250:]
+            if re.search(r"ERROR|FAIL|FATAL|Traceback|Exception|Permission|ModuleNotFound|SOCKET|S8_|Broker", line, re.I)]
+    print("LOG", p.name, "MATCHES", len(hits))
+    for line in hits[-16:]:
+        print("LOG_ERROR", safe(line))
 PY
 ```
 
