@@ -474,3 +474,25 @@ S8_TELEGRAM_JOURNAL=NOT_READY
 S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 ```
+
+
+## 2026-10-12 — Exact 1dfe immutable release preflight (SOURCE ONLY)
+
+The operator's actual receipt for 548b29e5472101d8aeb9563d41e38497ef4c6227 is `PASS_S8_NEW_RELEASE_UNIT_POINTERS_INERT`. Direct host readback confirmed S8 BS/PAPER effective ExecStart, WorkingDirectory, Python and exact SHA 51f13dc2d670b1c47974a1bd7d33e6bdf897aa46 (2/2), both inactive/disabled, no candidate BS state or READY, existing PAPER 703/703 mapping protected, three legacy timers active/enabled, no PAPER cutover marker or notifier service. Existing 51f13 immutable release PASS is preserved; **51f13 does not include the new S8 Fresh Rotation output-path correction**.
+
+Preflight compared exact Git objects `51f13dc2...` and `1dfe2c311d9a24af351d9370028224529be1340f`. Git tree counts: old=2825, target=2830, all regular blobs; source differences limited to approved operator/docs/test additions plus Fresh Rotation wrapper change with pinned SHA256 `7e320a00d8691e1b864cb60a4a4a37472dee8d2485a6f7a1fb65eb43ce18e219`. Latest Binance Spot public data docs continue to support public market data from `data-api.binance.vision`; no endpoint contract or broker allowlist changed.
+
+New **inert** operator helper `scripts/ops/spot_v4_s8_1dfe_immutable_release_inert_stage_v1.py` is derived from the accepted root release stage with verified mode normalization: preflight 3 legacy timers active/enabled, 3 S8 candidate services inactive/disabled, no cutover marker or existing release target; verify *all* 2825 old immutable Git blobs + trusted venv; unpack **exact 1dfe SHA** Git archive, normalize only newly extracted source file permissions, verify all 2830 SHA1 blobs/modes/owners, separately verify both native Pure-BS SHA256 `82774d29...` and Fresh Rotation SHA256 `7e320a00...`. Copy the existing trusted 51f13 venv, atomically publish `/opt/bottrade-spot/releases/1dfe2c311d9a24af351d9370028224529be1340f` and run safe BS/PAPER --help and relocated venv prefix checks. Failures delete only this new staged release. **No** systemd repoint, BS runtime bootstrap/CUTOVER_AT, public-market broker start, candidate READY, PAPER epoch, Telegram notifier, 703/703 identity copy or BE/LIVE changes.
+
+**Separate blocker:** native BS discovery expects `/var/lib/bottrade-spot-s8/bs/CUTOVER_AT`, which is absent. A reviewed distinct nonroot-only bootstrap is needed before any candidate discovery. This is not the S8 PAPER cutover marker and cannot authorize PAPER. Fresh Rotation source isolation alone does not prove the real BS→Generation→READY chain. Do not start BS or enable S8 from this release-stage receipt.
+
+```text
+S8_51F13_UNIT_REPOINT=PASS_ROOT_OPERATOR
+S8_NEW_1DFE_SOURCE=READY_FOR_ROOT_ONLY_INERT_STAGE
+S8_1DFE_RELEASE_ROOT=NOT_STAGED
+S8_BS_RUNTIME_BOOTSTRAP=NOT_DONE
+S8_NATURAL_READY=NOT_GENERATED
+S8_TELEGRAM_JOURNAL=NOT_READY
+S8_PAPER_CUTOVER=NO
+BE_LIVE_CHANGE=NO
+```
