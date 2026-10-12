@@ -107,3 +107,92 @@ def test_one_cycle_command_uses_only_bs_user_and_private_network():
     assert m.MARKET_UNIT not in command
     assert m.PAPER_UNIT not in command
     assert "--wait" in command
+
+
+@pytest.mark.parametrize(("sidecar_states", "expected"), [
+    (["PASS"] * 6, "PASS_BS_ALL_STAGES_READY_UNVERIFIED"),
+    (["PASS", "PASS"] + ["SKIP_UPSTREAM_NOT_PASS"] * 4,
+     "PARTIAL_BS_DISCOVERY_PASS_DOWNSTREAM_NOT_VERIFIED"),
+    (["FAIL_CLOSED", "FAIL_CLOSED"] + ["SKIP_UPSTREAM_NOT_PASS"] * 4, None),
+])
+def test_success_partial_and_failure_all_restore_owned_unit_pointers(
+        monkeypatch, tmp_path, capsys, sidecar_states, expected):
+    """No root/systemd: verify real exclusive files removed even on PASS."""
+    m = operator()
+    bs_dir = tmp_path / "bs"
+    market_dir = tmp_path / "broker"
+    bs_dir.mkdir()
+    monkeypatch.setattr(m, "BS_DROP_DIR", bs_dir)
+    monkeypatch.setattr(m, "BS_DROP", bs_dir / m.BS_DROP.name)
+    monkeypatch.setattr(m, "MARKET_DROP_DIR", market_dir)
+    monkeypatch.setattr(m, "MARKET_DROP", market_dir / m.MARKET_DROP.name)
+    monkeypatch.setattr(m, "GUARD", tmp_path / "NO_PAPER_APPROVAL")
+    monkeypatch.setattr(m, "preflight", lambda: None)
+    monkeypatch.setattr(m, "dir_safe", lambda *a, **kw: None)
+    monkeypatch.setattr(m, "wait_socket", lambda: None)
+    monkeypatch.setattr(m, "assert_post_pointers",
+                        lambda: (m.BS_DROP.is_file() and m.MARKET_DROP.is_file())
+                        or pytest.fail("new pointers missing at transient launch"))
+    state = {"market_active": False}
+    events = []
+    stdout = "\n".join(
+        name + "=" + json.dumps({"status": stage})
+        for name, stage in zip(m.STAGE_NAMES, sidecar_states)
+    ) + "\n"
+
+    def fake_run(argv, **kwargs):
+        events.append(" ".join(argv[:3]))
+        if argv[:3] == ["systemctl", "start", m.MARKET_UNIT]:
+            state["market_active"] = True
+        if argv[:3] == ["systemctl", "stop", m.MARKET_UNIT]:
+            state["market_active"] = False
+        if argv[0] == "systemd-run":
+            assert state["market_active"]
+            assert m.BS_DROP.is_file() and m.MARKET_DROP.is_file()
+            return subprocess.CompletedProcess(argv, 0, stdout, "")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    def fake_properties(name):
+        if name == m.BS_UNIT:
+            sha = m.NEW if m.BS_DROP.exists() else m.BS_OLD
+        elif name == m.MARKET_UNIT:
+            sha = m.NEW if m.MARKET_DROP.exists() else m.MARKET_OLD
+        elif name == m.PAPER_UNIT:
+            sha = m.PAPER_OLD
+        else:
+            return {"ActiveState": "inactive", "UnitFileState": "disabled"}
+        root = "/opt/bottrade-spot/releases/" + sha
+        return {"ExecStart": "path=" + root + "/venv/bin/python",
+                "WorkingDirectory": root + "/app",
+                "ActiveState": "active" if name == m.MARKET_UNIT
+                               and state["market_active"] else "inactive",
+                "UnitFileState": "disabled"}
+
+    def fake_assert_unit(name, active, enabled):
+        if name in m.TIMERS:
+            assert (active, enabled) == ("active", "enabled")
+            return {"ActiveState": "active", "UnitFileState": "enabled"}
+        got = fake_properties(name)
+        assert (got["ActiveState"], got["UnitFileState"]) == (active, enabled)
+        return got
+
+    monkeypatch.setattr(m, "run", fake_run)
+    monkeypatch.setattr(m, "properties", fake_properties)
+    monkeypatch.setattr(m, "assert_unit", fake_assert_unit)
+    if expected is None:
+        with pytest.raises(RuntimeError, match="natural_cycle_BLOCKED_DISCOVERY_FAIL_CLOSED"):
+            m.apply()
+        assert '"stage_receipt"' in capsys.readouterr().out
+    else:
+        result = m.apply()
+        assert result["result"] == expected
+        assert result["scoped_pointers_rolled_back"] is True
+        assert result["paper_cutover"] == "NO"
+    assert not state["market_active"]
+    assert not m.BS_DROP.exists() and not m.MARKET_DROP.exists()
+    assert not market_dir.exists()
+    assert fake_properties(m.BS_UNIT)["WorkingDirectory"].endswith(m.BS_OLD + "/app")
+    assert fake_properties(m.MARKET_UNIT)["WorkingDirectory"].endswith(m.MARKET_OLD + "/app")
+    assert any(x.startswith("systemctl start") for x in events)
+    assert any(x.startswith("systemctl stop") for x in events)
+    assert any(x.startswith("systemctl daemon-reload") for x in events)
