@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import stat
@@ -22,12 +23,15 @@ MAX_REPLY = 8192
 
 
 def candidate_notify(operation: str, payload: Mapping[str, Any],
-                     *, environment: Mapping[str, str] | None = None) -> dict[str, Any]:
+                     *, delivery_key: str | None = None,
+                     environment: Mapping[str, str] | None = None) -> dict[str, Any]:
     env = os.environ if environment is None else environment
     if not env.get("SPOT_V4_S8_TRUSTED_CODE_ROOT"):
         raise MarketOnlyRejected("telegram IPC requires exact S8 opt-in")
     if operation not in ("sendMessage", "editMessageText") or not isinstance(payload, dict):
         raise MarketOnlyRejected("unknown Telegram operation")
+    if not isinstance(delivery_key, str) or not re.fullmatch(r"[a-f0-9]{64}", delivery_key):
+        raise MarketOnlyRejected("stable S8 Telegram idempotency key required")
     if set(payload) - {
         "chat_id", "message_thread_id", "message_id", "text", "parse_mode",
         "disable_web_page_preview", "reply_markup",
@@ -57,7 +61,7 @@ def candidate_notify(operation: str, payload: Mapping[str, Any],
             or path.is_symlink()):
         raise MarketOnlyRejected("notifier IPC filesystem boundary invalid")
     packet = json.dumps(
-        {"operation": operation, "payload": payload},
+        {"operation": operation, "payload": payload, "delivery_key": delivery_key},
         separators=(",", ":"), ensure_ascii=True,
     ).encode() + b"\n"
     if len(packet) > 8192:
