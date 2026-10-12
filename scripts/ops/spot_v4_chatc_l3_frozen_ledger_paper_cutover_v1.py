@@ -53,7 +53,7 @@ def rollback(tx):
  # Called by independent root systemd failsafe or operator. No ledger deletion.
  for t in TIMERS:run(["systemctl","stop",t],ok=False)
  for i in range(60):
-  if all(run(["systemctl","is-active",s],ok=False).stdout.strip() not in ("active","activating") for s in SERVICES[:2]):break
+  if all(run(["systemctl","is-active",s],ok=False).stdout.strip() not in ("active","activating") for s in SERVICES):break
   time.sleep(1)
  else:raise RuntimeError("ROLLBACK_ACTIVE_SERVICE_NOT_DRAINED")
  # Never rewind a new active PAPER signal/position or a Telegram delivery.
@@ -133,7 +133,7 @@ def main():
   deadline=time.monotonic()+810
   for t in TIMERS:run(["systemctl","stop",t])
   for i in range(450):
-   if all(run(["systemctl","is-active",s],ok=False).stdout.strip() not in ("active","activating") for s in SERVICES[:2]):break
+   if all(run(["systemctl","is-active",s],ok=False).stdout.strip() not in ("active","activating") for s in SERVICES):break
    time.sleep(1)
   else:raise RuntimeError("SERVICE_DRAIN_TIMEOUT")
   if not current_zero(ACTIVE) or check_identity(ACTIVE)!=hashes:
