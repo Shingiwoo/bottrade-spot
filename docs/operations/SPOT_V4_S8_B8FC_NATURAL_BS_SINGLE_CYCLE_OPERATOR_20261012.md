@@ -41,3 +41,39 @@ Reference documentation checked: official Binance Spot REST general API (public 
 ## Root operator handoff (post-merge)
 
 Append the exact merged operator SHA, independently verified source SHA256 and one-command root handoff below **after merge**. Root execution is a separate operator action: do not stage again, do not run old 80f operator, do not add authorization guard, and do not enable PAPER. If root command is not yet executed, call result **SOURCE_REVIEWED_NOT_RUN**. If operation reports failure, inspect saved redacted stages and rollback result; **do not retry** with the same one-use identity.
+
+## 2026-10-12 verified merge identity and single root handoff
+
+PR #1167 **MERGED** as `8f7fc47c5adaa92f3f6b0c5e062f2fd1f8fcf166`. VPS `origin/main` fetched and verified matching merge ancestry. Immutable Git object `scripts/ops/spot_v4_s8_b8fc_bs_broker_cycle_v1.py` at that merge has:
+- SHA256 `bd50491484247eb094dac53d9bee951a065adcfdee91511b06de51193823f315`
+- Git blob SHA1 `2ae9ebfab9fc53ebc0be678d299ca44eac34caac`
+- Focused offline regressions **43/43 PASS** (operator, S8 native subprocess isolation, old 80f rollback and Fresh).
+- Current report `S8_B8FC_NATURAL_BS_20261012.json` **ABSENT** and 5/5 S8 candidates still inactive/disabled. No operator run has been claimed.
+
+Run once as an explicitly authorized root operator on VPS (source is pinned to merged immutable Git object, **not** mutable worktree). The preflight must PASS before any candidate transient is started. The body may block for up to the bounded 18-minute wait plus prep/cleanup; **do not interrupt** it or run it a second time. Review any fail-closed report rather than bypassing or raising budgets:
+
+```bash
+sudo bash -lc '
+set -euo pipefail
+R=/home/bottrade-spot-sync
+C=8f7fc47c5adaa92f3f6b0c5e062f2fd1f8fcf166
+H=bd50491484247eb094dac53d9bee951a065adcfdee91511b06de51193823f315
+D=/root/.spot-s8-b8fc-bs-cycle-8f7fc4
+P="$D/cycle.py"
+OUT=/mnt/spot/ext/tmp/s8-diagnostics/S8_B8FC_NATURAL_BS_20261012.json
+test ! -e "$D"
+test ! -e "$OUT"
+git -c safe.directory="$R" -C "$R" fetch --no-tags origin refs/heads/main
+git -c safe.directory="$R" -C "$R" merge-base --is-ancestor "$C" FETCH_HEAD
+install -d -o root -g root -m 0700 "$D"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_b8fc_bs_broker_cycle_v1.py" > "$P"
+chmod 0600 "$P"
+printf "%s  %s\n" "$H" "$P" | sha256sum -c -
+/usr/bin/python3 -I -B "$P" --preflight
+/usr/bin/python3 -I -B "$P" --run
+'
+```
+
+The operator owns the fixed, unique sanitized receipt path `/mnt/spot/ext/tmp/s8-diagnostics/S8_B8FC_NATURAL_BS_20261012.json` and will refuse overwrite or stale stage evidence. On any blocked/timeout result, its final cleanup should restore scoped BS and broker drop-ins, leave PAPER and notifier untouched and provide `rollback_verified` in the receipt. After the root terminal call, independently verify actual effective pointers, absence of new overrides, 3 legacy timers and all S8 units.
+
+**Subsequent assistant workflow:** once user replies `sudah`, use first-class `mcp__SentinelX__sentinel_read` against the receipt path directly, interpret six stage provenance and `terminal_reached`, validate rollback via read-only VPS, and document proof on Git. **No** PAPER/Telegram/BE/LIVE cutover follows merely from stage PASS; canonical READY and Phase B remain separately gated.
