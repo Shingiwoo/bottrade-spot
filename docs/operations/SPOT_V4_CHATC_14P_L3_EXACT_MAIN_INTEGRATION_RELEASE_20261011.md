@@ -782,3 +782,51 @@ ROLLBACK=OPERATOR_10_JOB_ROOT_CRONTAB_CHECKPOINT_PASS_AND_PRIOR_P012B_STATE_REST
 AUTO_RESUME=NOT_ARMED
 STAGE_CARRYOVER_AUTHORIZED=FALSE
 LIVE_ORDER_SENT=FALSE
+
+
+## 2026-10-12 WIB — Final actual root executable-source result: 10/10 unresolved, stop P0.12C attribution probes
+
+The operator successfully executed all **three verified SHA256 stages** of `run-actual-root-cron-owner-resolution-v1.sh`, `actual-root-cron-owner-resolution-v1.py`, and installed root-private `owner_resolution.py`, and provided its actual sanitized JSON. This is not a simulation. This report supersedes the prior `OPERATOR_REQUIRED` note for **this exact probe**.
+
+**Actual receipt:**
+
+| Field | Actual |
+|---|---|
+| Model | `P012C_ACTUAL_ROOT_OWNER_SOURCE_V1` |
+| Status | `AUTHENTIC_SCHEDULER_SOURCE_DISPOSITION_ONLY__NO_GO` |
+| `root_crontab_same_as_verified_backup` | true |
+| `root_crontab_jobs` | 10 |
+| `only_futures_runtime_candidates` | 0 |
+| `spot_source_candidate_jobs` | 0 |
+| `unresolved_or_dynamic_jobs` | **10** |
+| `vetted_source_references` | **0** |
+| `futures_historical_git_byte_matches` | 0 |
+| `actual_transitive_write_set_attested` | **false** |
+| `cron_modified` / `service_mutation` | false / false |
+| `s8_cutover_authorized` / `stage_carryover_authorized` | false / false |
+| `live_order_sent` | false |
+
+All ten individual rows report `families=["UNRESOLVED_FILE"]`, `opaque=true`, `vetted=0`; their source-literal counts by job index 1..10 are `[2,2,3,2,2,3,2,2,2,2]` (sum **22 references**, NOT 22 actual effective writers). Even a root-executed resolver could not resolve any reference to a trusted source body using its own strict path rules. The category `UNRESOLVED_FILE` may reflect missing files, inaccessible/unresolvable path/symlink or parser limitations; **it does not attest scheduler inactivity or owner safety**. Neither `0` Futures candidates nor `0` Spot candidates proves the job is Futures-owned, irrelevant or harmless. The previously observed mixed-owner historical archive cannot override this current result.
+
+**Decision: STOP the P0.12C scanner / fingerprint / cron-path-resolver sequence here.** No subsequent same-class parser/root scan is authorized as a substitute for authenticated original scheduler owner disposition. The only viable shared-production release prerequisites are now (a) an independently owner-approved current source/writer disposition for the affected tasks or (b) a scoped maintenance change proposed and approved for *identified* jobs with exact identity/entry SHA, independently armed bounded auto-resume, drain/quiescence, proven non-affected owners and rollback. If no exact affected job can be identified, **do not disable any root cron job or globally stop cron**, do not use the root crontab backup as a blind replacement, and do not deploy shared L3/SMC/Native HTF production source.
+
+Remaining positive evidence retained, NOT rerun: 461/461 newly tested isolated L3/SMC/S7 source acceptance, canonical governance and doc sync PASS; previous 655 selected tests; operator root-private original crontab snapshot SHA256 `bcfd5c0cd8a93416a27a9b456fa6699ca88d02eb4aa9c27603760efe7d08c63d` verified; P0.12B protected state checkpoint/isolated restore of 2,755 files PASS. Nonroot VPS verification after this operator output at 2026-10-12T00:26Z: all three Spot PAPER timers active; integration worktree clean, historical PR code SHA `73b856f3189d4d154a1a0cfd874205a850fd7bea` until this docs-only commit is checked out; runtime Stage receipt ledger absent. No source trading change, scheduler mutation or LIVE activity.
+
+FINAL_STATUS=P012C_ROOT_OPERATOR_ACTUAL_EXECUTABLE_REFERENCES_10_OF_10_UNRESOLVED__SOURCE_QA_PASS__S8_NO_GO
+DONE=REAL_ROOT_OUTPUT_RECONCILED_AND_FINAL_P012C_NO_GO_DOCUMENTED
+PENDING=FIRST_PARTY_ORIGINAL_SCHEDULER_OWNER_DISPOSITION_OR_SCOPED_ISOLATION_WITH_VERIFIED_AFFECTED_ENTRIES
+ROOT_JOB_COUNT=10
+SCRIPT_REFERENCE_COUNT=22
+ACTUAL_VETTED_SOURCE=0
+TRUSTED_WRITESET_ATTESTED=FALSE
+MAIN_SHA=475ec18b48fa156688e994411281fe334368bac0
+TEST=461_PASS_PREVIOUSLY_NOT_RERUN
+STAGE_WRITER=SOURCE_ONLY_WATCH
+RELEASE_GATE=NO_GO
+DEPLOYMENT=NONE
+RUNTIME_PARITY=NOT_MATCH
+ROLLBACK=ROOT_CRONTAB_CHECKPOINT_PASS_AND_P012B_STATE_RESTORE_PRIOR_PASS
+AUTO_RESUME_ARMED=FALSE
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+LIVE_ORDER_SENT=FALSE
+NEXT_ACTION=STOP_REPEAT_PROBES__FIRST_PARTY_OWNER_APPROVED_SCHEDULER_RETIREMENT_OR_ISOLATED_NONPRODUCTION_L3_ACCEPTANCE_ONLY
