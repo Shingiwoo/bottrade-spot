@@ -1,3 +1,10 @@
+## 2026-10-12 — S8 1dfe immutable release source staging for BS Fresh Rotation isolation (NO CUTOVER)
+
+- Verified actual 51f13 immutable BS/PAPER disabled unit repoint root PASS with 703/703 identity preserved and Chat C three legacy timers active. Candidate BS state, native CUTOVER_AT and canonical READY remain absent; S8 PAPER and notifier stay off.
+- New SHA-pinned root-only **inert** release stage helper verifies all 2825 old trusted Git blobs, archives 2830 exact `1dfe2c311d9a24af351d9370028224529be1340f` blobs with archive-mode normalization, revalidates their hashes and source modes, checks separately native discovery and Fresh Rotation SHA256, copies trusted venv and smoke-imports BS/PAPER at the new immutable path. On any failure rollback removes only new release; it never re-points systemd units, creates BS marker, starts scanners, touches public IDs/Telegram, or activates BE/LIVE.
+- Separate root-only stage and subsequent BS state bootstrap + real market-broker sandbox proof remain pending; no candidate READY claims. G1/G2 and old market broker smoke not rerun.
+- Details: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 51f13 inert unit pointers root PASS; Fresh Rotation candidate output isolation (SOURCE ONLY)
 
 - Operator exact SHA-pinned root receipt `PASS_S8_NEW_RELEASE_UNIT_POINTERS_INERT`: two S8 BS/PAPER disabled units effectively select immutable 51f13 code and Python, original root-owned 3b433 release preserved, 703/703 public ID/delivery mapping preserved, three legacy Spot timers unchanged; no PAPER, Telegram or BE/LIVE activation. Independent nonroot readback confirms both units inactive/disabled and original PrivateNetwork/AF_UNIX sandbox unchanged.
