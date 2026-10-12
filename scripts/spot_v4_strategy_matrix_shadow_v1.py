@@ -472,6 +472,58 @@ def _run_unified_opportunity_sidecar(
 
 
 
+
+# Explicit source paths used ONLY after S8 trusted-code and state-root opt-in.
+_S8_PHASE_INPUTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "market": (
+        ("--unified-opportunity-state", "research/spot_v4_unified_opportunity_v1/latest.json"),
+        ("--usdt-d-history", "research/spot_v4_macro_context_v1/usdt_d_history.jsonl"),
+        ("--macro-state-root", "research/spot_v4_weekly_macro_context_v1"),
+    ),
+    "invalidation": (
+        ("--market-context-state", "research/spot_v4_unified_market_context_v1/latest.json"),
+    ),
+    "generation": (
+        ("--invalidation-state", "research/spot_v4_unified_invalidation_research_v1/latest.json"),
+        ("--opportunity-state", "research/spot_v4_unified_opportunity_v1/latest.json"),
+        ("--generation-request-state", "research/spot_v4_sonar_canonical_generation_bridge_v1/latest.json"),
+    ),
+    "entry": (
+        ("--generation-state", "research/spot_v4_unified_generation_requalification_v1/latest.json"),
+    ),
+    "qualification_evidence": (
+        ("--entry-state", "research/spot_v4_final_entry_policy_v1/latest.json"),
+        ("--market-state", "research/spot_v4_unified_market_context_v1/latest.json"),
+    ),
+    "qualification": (
+        ("--entry-state", "research/spot_v4_final_entry_policy_v1/latest.json"),
+        ("--market-state", "research/spot_v4_unified_market_context_v1/latest.json"),
+        ("--evidence-state", "research/spot_v4_final_qualification_inputs_v1/latest.json"),
+        # BS-private optional owner state, never protected PAPER runtime.
+        ("--owner-state", "paper/latest_states.json"),
+    ),
+}
+
+
+def _s8_phase_input_args(app_root: Path, stage: str) -> list[str]:
+    """Bind explicit S8 BS-owned paths, preserving non-S8 legacy defaults."""
+    if _S8_UNIFIED_CODE_ROOT is None:
+        return []
+    canonical = Path("/var/lib/bottrade-spot-s8/bs")
+    trusted = Path(_s8_unified_selection["runtime_root"])
+    if app_root != canonical or trusted != canonical:
+        raise RuntimeError("S8_DOWNSTREAM_RUNTIME_ROOT_MISMATCH")
+    if stage not in _S8_PHASE_INPUTS:
+        raise RuntimeError("S8_DOWNSTREAM_UNKNOWN_STAGE")
+    args: list[str] = []
+    for flag, relative in _S8_PHASE_INPUTS[stage]:
+        candidate = canonical / relative
+        if not candidate.is_relative_to(canonical):
+            raise RuntimeError("S8_DOWNSTREAM_OUTSIDE_BS_ROOT")
+        args.extend([flag, str(candidate)])
+    return args
+
+
 def _run_unified_market_context_sidecar(
     app_root: Path,
     *,
@@ -495,6 +547,7 @@ def _run_unified_market_context_sidecar(
                 str(script),
                 "--state-root",
                 str(state_root),
+                *_s8_phase_input_args(app_root, "market"),
             ],
             check=False,
             capture_output=True,
@@ -548,6 +601,7 @@ def _run_unified_invalidation_sidecar(
                 str(script),
                 "--state-root",
                 str(state_root),
+                *_s8_phase_input_args(app_root, "invalidation"),
             ],
             check=False,
             capture_output=True,
@@ -598,6 +652,7 @@ def _run_unified_generation_requalification_sidecar(
                 str(script),
                 "--state-root",
                 str(state_root),
+                *_s8_phase_input_args(app_root, "generation"),
             ],
             check=False,
             capture_output=True,
@@ -641,6 +696,7 @@ def _run_final_entry_policy_sidecar(
                 str(script),
                 "--state-root",
                 str(state_root),
+                *_s8_phase_input_args(app_root, "entry"),
             ],
             check=False,
             capture_output=True,
@@ -680,7 +736,7 @@ def _run_final_qualification_evidence_sidecar(
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
         proc = subprocess.run(
-            [sys.executable, str(script), "--state-root", str(state_root)],
+            [sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "qualification_evidence")],
             check=False,
             capture_output=True,
             text=True,
@@ -714,7 +770,7 @@ def _run_final_qualification_sidecar(
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
-        proc = subprocess.run([sys.executable, str(script), "--state-root", str(state_root)], check=False, capture_output=True, text=True, timeout=60)
+        proc = subprocess.run([sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "qualification")], check=False, capture_output=True, text=True, timeout=60)
     except Exception as exc:
         return {"status": "FAIL_OPEN", "execution_effect": "NONE", "error_type": type(exc).__name__}
     return {"status": "PASS" if proc.returncode == 0 else "FAIL_OPEN", "execution_effect": "NONE", "returncode": int(proc.returncode), "stdout_tail": (proc.stdout or "")[-2000:], "stderr_tail": (proc.stderr or "")[-2000:]}
