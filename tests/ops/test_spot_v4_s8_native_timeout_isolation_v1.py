@@ -49,8 +49,13 @@ def test_process_group_kills_long_lived_child_at_timeout(tmp_path):
     # No process with this PID is allowed to be runnable. Zombie reaping
     # depends on the test container's init and is not evidence of execution.
     status=Path(f"/proc/{pid}/stat")
-    if status.exists():
-        assert status.read_text().split()[2] in ("Z", "X")
+    try:
+        process_state = status.read_text().split()[2]
+    except (FileNotFoundError, ProcessLookupError):
+        # A process may disappear after stat(2) but before read(2).
+        # This is successful cleanup, not a leaked live grandchild.
+        process_state = None
+    assert process_state in (None, "Z", "X")
 
 
 def test_s8_timeout_persists_fail_closed_pure_summary(tmp_path,monkeypatch):
