@@ -11,11 +11,11 @@ S8 BS unit spot-s8-unified-bs-paper.service and PAPER unit spot-s8-signal-dev-pa
 scripts/ops/spot_v4_s8_1dfe_bs_only_cycle_v1.py
 Canonical SHA256=394727b68051eabd5b2fa1e048e211b3982ac735dab917b41b28056606bfe538
 
-Review and merge PR before true-root use. Root operator must stage this exact Git source object in /root/.spot-s8-bs-1dfe/operator.py with root:root 0600, then independently check SHA256 above. Never directly run an untrusted UID994-staged file as root.
+Review and merge PR before true-root use. Root operator must stage this exact Git source object in /root/.spot-s8-bs-1dfe/s8_bs_cycle.py with root:root 0600, then independently check SHA256 above. Never directly run an untrusted UID994-staged file as root.
 
 Root operator invokes:
-    sudo /usr/bin/python3 /root/.spot-s8-bs-1dfe/operator.py --preflight
-    sudo /usr/bin/python3 /root/.spot-s8-bs-1dfe/operator.py --run
+    sudo /usr/bin/python3 /root/.spot-s8-bs-1dfe/s8_bs_cycle.py --preflight
+    sudo /usr/bin/python3 /root/.spot-s8-bs-1dfe/s8_bs_cycle.py --run
 
 The script requires true root; checks immutable hashes, accepted actual CUTOVER_AT, exact UID, legacy timer continuity, root-owned prior 30-level BS pointer, disabled units, missing PAPER guard. It creates ONLY a new BS 40-level root-owned drop-in pointing to 1dfe, checks effective systemd properties and unchanged PAPER pointer, then starts only the existing S8 public-only BS market broker. It launches one separate transient BS process with UID979, private network, AF_UNIX, IPAddressDeny=any, no capabilities, ProtectHome and ProtectSystem strict, writable isolated BS state. It NEVER starts the installed guarded BS/PAPER candidate or creates the PAPER cutover guard. It stops its market broker afterward, and on failure attempts to remove only its own BS 40-level override. Previously deployed releases and unit drop-ins remain immutable.
 
@@ -33,3 +33,16 @@ S8_PAPER_CUTOVER=NO
 BE_LIVE_CHANGE=NO
 
 Exactly one next action: run the SHA-pinned root operator preflight and one BS-only transaction; report exact blocker if it fails. Stop rather than disabling the guard or modifying legacy timers.
+
+
+## 2026-10-12 — root operator first attempt fails before preflight: Python stdlib filename collision
+
+User ran previously documented staging command. Exact source retrieval and SHA256 succeeded (`/root/.spot-s8-bs-1dfe/operator.py: OK`) but `/usr/bin/python3` (Python 3.14) immediately failed importing `json -> re -> functools -> collections -> operator`, because the operator script itself was named `operator.py`. Python imported the local helper instead of its standard-library `operator` module. The helper did not reach `preflight()`, nor any systemd mutation. Independent SentinelX readback after the failure: BS and PAPER still point to `51f13`, S8 services inactive/disabled, three legacy timers active/enabled, S8 BS 40-level drop-in absent, PAPER cutover guard absent.
+
+**Minimal operator-only correction, without modifying source bytes or immutable release:** Rename the SHA-verified installed root file to `/root/.spot-s8-bs-1dfe/s8_bs_cycle.py` (not `operator.py`), verify its unchanged SHA256 `394727b68051eabd5b2fa1e048e211b3982ac735dab917b41b28056606bfe538`, then invoke `/usr/bin/python3 -I` against the renamed script for `--preflight` and `--run`. The `-I` isolated import mode provides a second defense against script-directory module shadowing. Do not recreate the already-existing root directory (the original command's `test ! -e "$D"` is no longer valid). No need for another fetch, copy, G1/G2, marker bootstrap, or backup.
+
+```bash
+sudo bash -lc 'set -euo pipefail; D=/root/.spot-s8-bs-1dfe; OLD=$D/operator.py; P=$D/s8_bs_cycle.py; test -f "$OLD" && test ! -e "$P"; printf "%s  %s\n" 394727b68051eabd5b2fa1e048e211b3982ac735dab917b41b28056606bfe538 "$OLD" | sha256sum -c -; mv -- "$OLD" "$P"; chmod 0600 "$P"; printf "%s  %s\n" 394727b68051eabd5b2fa1e048e211b3982ac735dab917b41b28056606bfe538 "$P" | sha256sum -c -; /usr/bin/python3 -I "$P" --preflight; /usr/bin/python3 -I "$P" --run'
+```
+
+This correction is documentation-only: candidate OS configuration and the script's implementation/expected hash have not changed. If true-root preflight fails with a *new* precise error, stop and report that one blocker. Do not bypass any gate.
