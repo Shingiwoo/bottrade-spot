@@ -76,11 +76,11 @@ def render(uids: dict[str, int]) -> dict[str, str]:
     if len({bs, paper, market, notify}) != 4 or min(uids.values()) <= 0:
         raise ValueError("four distinct nonroot UIDs required")
     env = f"Environment=PYTHONPATH={APP}\n"
-    def unit(title, user, group, networking, runtime, execstart, extra=""):
+    def unit(title, user, group, networking, runtime, execstart, extra="", condition=""):
         return f"""[Unit]
 Description={title} (S8 INERT candidate)
 After=network.target
-
+{condition}
 [Service]
 Type=simple
 User={user}
@@ -112,11 +112,10 @@ WantedBy=multi-user.target
         INET_BROKER, "bottrade-spot-telegram",
         f"{nt} --socket {NOTIFY_BASE}/notify.sock --policy-file /var/lib/bottrade-spot-s8/notifier/policy.json "
         f"--journal-file /var/lib/bottrade-spot-s8/notifier/journal.jsonl --peer-uid {paper}",
-        "ConditionPathExists=/var/lib/bottrade-spot-s8/notifier/policy.json\n"
-        "StateDirectory=bottrade-spot-s8/notifier\nStateDirectoryMode=0700\n")
+        "StateDirectory=bottrade-spot-s8/notifier\nStateDirectoryMode=0700\n",
+        "ConditionPathExists=/var/lib/bottrade-spot-s8/notifier/policy.json\n")
     for peer, uid in (("bs", bs), ("paper", paper)):
-        extra = (f"ConditionPathExists={GUARD}\n"
-                 f"Environment=SPOT_V4_S8_TRUSTED_CODE_ROOT={APP}\n"
+        extra = (f"Environment=SPOT_V4_S8_TRUSTED_CODE_ROOT={APP}\n"
                  f"Environment=SPOT_V4_S8_MARKET_BROKER_UID={market}\n"
                  f"Environment=SPOT_V4_S8_PUBLIC_MARKET_SOCKET={PUBLIC_BASE}/{peer}/market.sock\n"
                  f"StateDirectory=bottrade-spot-s8/{peer}\nStateDirectoryMode=0700\n")
@@ -127,7 +126,7 @@ WantedBy=multi-user.target
             f"S8 isolated {peer} PAPER (requires independently authorized cutover marker)",
             "spotv4" + peer, "spotv4" + peer, NO_INET,
             f"bottrade-spot-s8-{peer}", bs_exe if peer == "bs" else paper_exe,
-            extra)
+            extra, f"ConditionPathExists={GUARD}\n")
     if set(units) != set(UNITS):
         raise AssertionError("incomplete unit set")
     return units
