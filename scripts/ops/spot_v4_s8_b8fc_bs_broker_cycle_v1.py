@@ -66,6 +66,9 @@ BS_OLD_DROP_SHA = "3882483e34346feda510e198c6a959a97c77ab21f05220c2396c312b8e18d
 STAGE_NAMES = ("BS_PURE_DISCOVERY_SIDECAR", "BS_FRESH_ROTATION_SIDECAR",
                "UNIFIED_OPPORTUNITY_SIDECAR", "UNIFIED_MARKET_CONTEXT_SIDECAR",
                "UNIFIED_GENERATION_REQUALIFICATION_SIDECAR", "FINAL_QUALIFICATION_SIDECAR")
+# Final callback emitted at end of Unified BS main(): proves the entire
+# process reached its last stage, not merely six early checkpoint statuses.
+TERMINAL_NAME = "P4_FAST_PULLBACK_HOLDOUT_SIDECAR"
 
 def run(argv, *, timeout=30, check=True):
     p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
@@ -313,6 +316,7 @@ def _one_stage_receipt(name, started_at):
 
 def stage_evidence(rc, started_at):
     stages = {name: _one_stage_receipt(name, started_at) for name in STAGE_NAMES}
+    terminal = _one_stage_receipt(TERMINAL_NAME, started_at)
     if rc is None:
         classification = "BLOCKED_TRANSIENT_WAIT_TIMEOUT_OR_EXCEPTION"
     elif rc:
@@ -321,6 +325,10 @@ def stage_evidence(rc, started_at):
                     "INVALID_FILE", "INVALID_PROVENANCE", "INVALID_STATUS",
                     "STALE_OR_FUTURE") for name in STAGE_NAMES):
         classification = "BLOCKED_STAGE_EVIDENCE_MISSING_OR_UNTRUSTED"
+    elif terminal.get("status") in ("MISSING", "RUNNING", "UNREADABLE",
+                                     "INVALID_FILE", "INVALID_PROVENANCE",
+                                     "INVALID_STATUS", "STALE_OR_FUTURE"):
+        classification = "BLOCKED_TERMINAL_RECEIPT_MISSING_OR_UNTRUSTED"
     elif any(stages[name]["status"] != "PASS" for name in STAGE_NAMES[:2]):
         classification = "BLOCKED_DISCOVERY_FAIL_CLOSED"
     elif all(stages[name]["status"] == "PASS" for name in STAGE_NAMES):
@@ -328,7 +336,11 @@ def stage_evidence(rc, started_at):
     else:
         classification = "UPSTREAM_PASS_DOWNSTREAM_NOT_VERIFIED"
     return {"s8_bs_natural_cycle": classification, "cycle_exit": rc,
-            "stages": stages, "s8_ready_identity": "UNVERIFIED_NO_CUTOVER"}
+            "stages": stages, "terminal_reached": terminal.get("status") not in
+            ("MISSING", "RUNNING", "UNREADABLE", "INVALID_FILE",
+             "INVALID_PROVENANCE", "INVALID_STATUS", "STALE_OR_FUTURE"),
+            "terminal_receipt": terminal,
+            "s8_ready_identity": "UNVERIFIED_NO_CUTOVER"}
 
 
 def apply():
