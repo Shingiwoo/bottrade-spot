@@ -97,3 +97,29 @@ Immediate independent nonroot SentinelX readback at 2026-10-12 10:57 UTC proved 
 **Inference boundary:** the operator's Python code can raise `subprocess.TimeoutExpired` from a bounded `run()` call (systemd helpers at 30 seconds or the `systemd-run --wait --collect --pipe` child at `MAX_SECONDS+45 = 405 seconds`). The broad outer exception handler deliberately reports only `BLOCKED_TimeoutExpired`, losing which command timed out. Consequently neither the actual timed-out subprocess, its elapsed time, child completion status, nor per-stage Pure/Fresh outcomes can be established from that JSON alone. The reviewable system journal and root-owned Pure/Fresh summaries were NOT accessible to the nonroot SentinelX agent (`journalctl` permissions denied, BS state owned by `spotv4bs`). Do not infer the prior oversized exchangeInfo defect has recurred; do not claim it was resolved in runtime either.
 
 **HOLD / NO RETRY:** the once-only operator has been invoked. It must NOT be run again, whether or not its cleanup succeeded. First run a separate user-executed *root read-only* journal-and-summary inspection; do not change root privileges of SentinelX or ownership/modes of BS data. Only after obtaining causal timeout evidence should a reviewed new exact-source operator/cycle be considered. No automatic PAPER/Telegram/BE/LIVE/legacy timer changes are authorized.
+
+## 2026-10-12 root diagnostic attachment — timestamp normalization correction
+
+A later user-supplied root diagnostic attachment (`Pasted text(20261012-110336).txt`) was inspected. It showed stale root-owned Pure `latest_summary.json` modification at **2026-10-12 09:08:46 UTC**, status `FAIL_CLOSED_NATIVE_DISCOVERY_REFRESH`, and stale Fresh `latest_summary.json` modification at **09:08:57 UTC**, status `FAIL_CLOSED_REFRESH` with traceback rooted in old immutable `d23038e1...` and `exchangeInfo` broker rejection. These **are NOT receipts from the new `80f22e9a...` timed-out one-shot**, and cannot prove whether its bounded exchangeInfo fix worked. Old root attachment broker journal shows `spot-s8-public-market-bs.service` started **09:08:27 UTC** and stopped **09:09:00 UTC** (33.382-second wall time); this alone does not establish which subprocess raised `TimeoutExpired`.
+
+**Critical diagnostic bug:** independent SentinelX `date -u` and `date` confirm VPS journal/system timezone **UTC+02:00**, not UTC. Previous root command used unqualified `--since '2026-10-12 10:30:00'` and `--until '2026-10-12 11:10:00'`; `journalctl` interpreted those in VPS local UTC+02, unintentionally covering **08:30–09:10 UTC**, and therefore returned earlier d230 evidence plus noisy unrelated `svpsa-review-demo-agent.service` failures. The option `--utc` controls timestamp rendering, not necessarily parsing of the since/until arguments. Do not reuse that command or mistake its output for the 80f cycle.
+
+**Revised read-only root diagnostic** is explicitly pinned to UTC parsing with `TZ=UTC`; the broader 10:00–11:20 UTC window covers the later BS-only attempt. Bound each query with `-n`, separate exact broker service journal from unit wildcard and BS stage receipt messages, and do not include generic `Failed with result` which falsely matches unrelated host services:
+
+```bash
+sudo env TZ=UTC bash -c '
+set -u
+echo "UTC_NOW=$(date -u +%FT%TZ)"
+echo "VPS_LOCAL_NOW=$(date +%FT%T%z)"
+echo "== BROKER_80F_WINDOW =="
+journalctl --utc --since "2026-10-12 10:00:00" --until "2026-10-12 11:20:00" -u spot-s8-public-market-bs.service -o short-iso --no-pager -n 70
+echo "== 80F_TRANSIENT_UNIT =="
+journalctl --utc --since "2026-10-12 10:00:00" --until "2026-10-12 11:20:00" -u "spot-s8-80f-bs-once-*" -o short-iso --no-pager -n 90
+echo "== EXACT_S8_TRANSIENT_AND_STAGES =="
+journalctl --utc --since "2026-10-12 10:00:00" --until "2026-10-12 11:20:00" --grep="spot-s8-80f-bs-once|BS_PURE_DISCOVERY_SIDECAR|BS_FRESH_ROTATION_SIDECAR|UNIFIED_OPPORTUNITY_SIDECAR|UNIFIED_MARKET_CONTEXT_SIDECAR|UNIFIED_GENERATION_REQUALIFICATION_SIDECAR|FINAL_QUALIFICATION_SIDECAR" -o short-iso --no-pager -n 75
+echo "== EXISTING_OPERATOR_ONLY =="
+stat -c "%y %n" /root/.spot-s8-80f-bs-cycle-47cffb/s8_cycle.py
+'
+```
+
+The root output may contain research data and exchange names; review it before publicly sharing. Redact secrets if any. Running this command does **not** install a unit, change Git or state, enable PAPER, restart timers, or rerun an immutable one-shot. Next analytic gate is to identify from UTC-correct logs whether the 30-second subprocess helper or the `systemd-run --wait` subprocess (405-second bound) timed out. The actual exception command remains **UNVERIFIED** until then. Candidate cleanup was independently proven PASS, and no retry is authorized.
