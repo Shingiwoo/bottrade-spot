@@ -1,3 +1,16 @@
+## 2026-10-12 — S8 candidate-only token-isolated Telegram UDS broker and durable delivery identity (NOT DEPLOYED)
+
+- Added an inert dedicated nonroot Telegram Unix notification broker prototype: exact send/edit method and chat/thread allowlist; dedicated owner-only token file; SO_PEERCRED client authorization; no inherited HTTP proxy/netrc; append-only fsynced PREPARED/CONFIRMED idempotency journal. Ambiguous sends are held for manual receipt reconciliation rather than resent.
+- Under exact S8 opt-in only, Canonical Signal Dev derives stable per-signal send and lifecycle/presentation edit SHA256 delivery identities; the candidate Telegram Unix client rejects missing keys. Legacy HTTPS Telegram behavior remains unchanged when S8 is disabled.
+- 12/12 new offline broker fixtures PASS, 198/198 tests plus 6 subtests in 11 selected S8 suites PASS; no real Telegram/Binance HTTP, state/prod/BS/BE/LIVE/timer change. Source still needs new immutable release, true OS-separated broker identities, private journal reconciliation and sustained S8 request→Generation→READY→PAPER acceptance before cutover.
+- Prior P0.12B real checkpoint/isolated restore 2,755 files / 1.88 GB PASS is retained, not rerun. Details: docs/operations/SPOT_V4_S8_TELEGRAM_DURABLE_UNIX_BROKER_SOURCE_ONLY_20261012.md.
+
+
+## 2026-10-12 — Fast deployment runbook (DOCS ONLY)
+
+- Added `docs/operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md`, linked README, AGENTS and Change Control. Maps frozen BS stages, root-run 5m BS and 1m PAPER owner, R0/R1/R2 actual affected writer gates and seven-step 20m release transaction.
+- P0.12C 10 current root cron jobs remain unresolved, R2 S8 NO-GO; no new scan, production mutation or LIVE permission.
+
 ## 2026-10-12 WIB — P0.12C root-cron boundary operator result, retain NO-GO
 
 - Operator root-user cron read-only scope: 10 entries, zero official Futures marker blocks, zero direct literal Futures/Spot references. Ten remain outside owner markers; other systemwide cron and downstream script write targets remain unresolved. No evidence for S8 full-writer graph closure or authority to replace shared source, and no implication that Futures is active.

@@ -28,6 +28,10 @@ For a legitimately narrow observation-only Web/static/non-trading release, apply
 
 P0.12A writer evidence: 46 candidate directory names are NOT 46 active writers; A2 / Focused Positions do not automatically block the S8 recovery snapshot absent a proven writer/dependency intersection. Existing root audit had one proc-scan error and cron indirection. As of the 2026-10-11 report, coherent S8 backup and isolated restore are still NOT DONE and S8 PAPER cutover remains NO-GO. DO NOT treat this rule as retroactive cutover authorization or as permission to run sudo, read secrets, freeze timers, delete Sonar temps or relax Stage carryover. Resume operations at the minimum remaining P0.12B transactional backup/restore gate; approved, reviewed operator command for privileged steps. Per-session engineering limit remains 20 minutes.
 
+## 2026-10-12 — Fast deployment R0/R1/R2
+
+[Runbook](../operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md) (`SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_V1_20261012`). Use one actually affected deployment scope and one proven blocker; reuse valid QA; avoid repeats. R2 S7/S8, root safety, coherent backup/restore, operator release and LIVE order blocks unwaived. Documentation only.
+
 ## Final architecture freeze (2026-10-09) — mandatory scope gate
 
 [FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md](FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md)

@@ -5,6 +5,7 @@ import argparse
 from copy import deepcopy
 from datetime import UTC, datetime
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -522,7 +523,8 @@ def _telegram_presentation_needs_refresh(
     )
 
 
-def _s8_telegram_post(operation: str, payload: dict[str, Any], token: str) -> Any:
+def _s8_telegram_post(operation: str, payload: dict[str, Any], token: str,
+                      *, delivery_key: str | None = None) -> Any:
     """Live legacy Telegram unchanged; S8 candidate has NO direct HTTPS/secret.
 
     The candidate notifier socket and dedicated notifier principal are still
@@ -531,7 +533,7 @@ def _s8_telegram_post(operation: str, payload: dict[str, Any], token: str) -> An
     if _S8_TRUSTED_ROOT:
         from types import SimpleNamespace
         from screener_v33.spot_v4.s8_telegram_uds_client_v1 import candidate_notify
-        body = candidate_notify(operation, payload)
+        body = candidate_notify(operation, payload, delivery_key=delivery_key)
         return SimpleNamespace(ok=True, status_code=200, json=lambda: body)
     return requests.post(
         f"https://api.telegram.org/bot{token}/{operation}",
@@ -547,6 +549,8 @@ def _telegram_delivery(
     force: bool = False,
 ) -> dict[str, Any]:
     signal_id = str(signal.get("signal_id") or "")
+    if _S8_TRUSTED_ROOT and not signal_id:
+        raise RuntimeError("S8_TELEGRAM_CANONICAL_SIGNAL_ID_REQUIRED")
     public_id = _public_signal_id(state_root, signal)
     if telegram_mode != "live":
         return {
@@ -588,6 +592,10 @@ def _telegram_delivery(
                 "disable_web_page_preview": True,
             },
             token,
+            delivery_key=(
+                hashlib.sha256(("S8:signal-send:" + signal_id).encode()).hexdigest()
+                if _S8_TRUSTED_ROOT else None
+            ),
         )
         body = response.json()
         if not response.ok or not body.get("ok"):
@@ -637,6 +645,14 @@ def _telegram_delivery(
             "reply_markup": {"inline_keyboard": []},
         },
         token,
+        delivery_key=(
+            hashlib.sha256(json.dumps(
+                ["S8:signal-edit", signal_id, prior["message_id"], signature,
+                 signal.get("plan_hash"), text],
+                separators=(",", ":"), sort_keys=True,
+            ).encode()).hexdigest()
+            if _S8_TRUSTED_ROOT else None
+        ),
     )
     body = response.json()
     description = str(body.get("description") or "")

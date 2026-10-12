@@ -11,3 +11,8 @@ No unrelated audit paralysis, new service/scheduler/strategy/decision owner, pai
 ## Chat-independent technical execution
 
 `SELF_SERVICE_RELEASE_OWNER_CHAT_INDEPENDENCE_20261011`: Chat A/B/C are organizational labels, **not mutual approval gates**. A task-owning agent may check non-secret Git/VPS/history, run appropriate isolated tests and prepare/execute the smallest *explicitly operator-authorized* deployment once existing real release gates PASS. Do not require a signoff from another chat merely by name. Genuine S7/S8 source-integrity, affected-writer backup/restore, rollback and PAPER/LIVE safety gates still apply. Root required? Give the user exact safe operator command, no secret reads. Avoid repeated audits and unrelated services.
+
+## Fast deployment path R0/R1/R2 — required
+
+[Fast Deployment Runbook](docs/operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md) (`SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_V1_20261012`): classify real changed files plus transitive writers; R0 isolated (not deployed), R1 independent read-only observation, R2 shared root BS/Stage/PAPER. Reuse exact-SHA evidence and one 20-minute release transaction, not repetitive scans/PRs. No Chat B/C mutual signoff; actual source/rollback/S7/S8/PAPER/LIVE/operator gates remain. No secret access or paid Actions.
+
