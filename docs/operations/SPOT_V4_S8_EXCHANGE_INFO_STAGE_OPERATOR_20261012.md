@@ -86,3 +86,34 @@ A regression suite exercises the real post-rollback pointer (PASS) and denies dr
 **New stage operator is not the earlier root copy.** Once the follow-up PR merges, obtain the newly reviewed exact Git SHA and independently sha256-pin `scripts/ops/spot_v4_s8_exchange_info_immutable_stage_v1.py` from that merged commit, then install that file into a **new** root-owned private directory (not the existing `/root/.spot-s8-exchangeinfo-stage`) and execute once. The new immutable target release will be named with that **new merge SHA**, not `35482f0e`. Do not rerun the previous root-owned operator. A new BS-only runtime cycle still requires separate reviewed authorization and is not performed by the stage script.
 
 All original guards remain: exact Git ancestry, narrow changed-path allowlist, immutable source SHA1, root-owned venv, candidate units disabled, timers active/enabled, missing PAPER guard, no change to `client.py` source hash, Fresh Rotation pinned Git blob, public broker binary or network safety policy, no Telegram/BE/LIVE/PAPER action.
+
+## Final post-merge corrected stage operator — PR #1159
+
+**Exact merged commit:** `80f22e9ab00776d017f25d38b360307877e691f1`. The 6 reviewed changed paths contain 2,845 Git blobs; SHA256 of the stage script as obtained independently through VPS `git show` from that merge object: `15bb34bd3b84cb17b678dc3022475f0c35ccd9df159fbb8432cb561c1409e3d1`. Canonical `client.py` exact Git blob remains `acb3eddacfddd979abfa72b2be1c02caa05044d0`.
+
+This correction passes **216/216 VPS regressions**, **all 5 live effective unit pointer checks read-only**, strict stage path allowlist, and source pin/blob parity. No new release has been installed as of the post-merge VPS readback; PAPER and candidate unit states remain inactive/disabled; legacy Spot timers 3/3 active/enabled; PAPER approval guard still absent.
+
+The earlier root-owned script in `/root/.spot-s8-exchangeinfo-stage` is an immutable **failed historical operator** and must NOT be edited or rerun. Use this new root-owned 0700 directory and the exact merged new script:
+
+```bash
+sudo bash -lc '
+set -euo pipefail
+R=/home/bottrade-spot-sync
+C=80f22e9ab00776d017f25d38b360307877e691f1
+D=/root/.spot-s8-exchangeinfo-stage-v2-80f22e9a
+P="$D/stage_s8.py"
+test ! -e "$D"
+git -c safe.directory="$R" -C "$R" fetch origin refs/heads/main
+test "$(git -c safe.directory="$R" -C "$R" cat-file -t "$C")" = commit
+git -c safe.directory="$R" -C "$R" merge-base --is-ancestor "$C" FETCH_HEAD
+install -d -o root -g root -m 0700 "$D"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_exchange_info_immutable_stage_v1.py" > "$P"
+chmod 0600 "$P"
+printf "%s  %s\n" 15bb34bd3b84cb17b678dc3022475f0c35ccd9df159fbb8432cb561c1409e3d1 "$P" | sha256sum -c -
+/usr/bin/python3 -I -B "$P" "$C"
+'
+```
+
+Expected success includes `PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT` with 2,845 Git blobs, retained old releases, no changed candidate units and `paper_cutover=false`. Any `BLOCKED_*` is STOP, not justification to widen security rules or retry the already-used one-shot BS root operator.
+
+**Still pending:** independent BS-only scoped runtime cycle against the new immutable exact SHA, followed by separate natural READY/Generation evaluation. Do not infer a trade signal, PAPER promotion or profitability from inert stage success.
