@@ -1,3 +1,11 @@
+## 2026-10-12 — S8 703/703 identity and exact SHA env root PASS; native Pure-BS Python missing from state root (SOURCE FIX ONLY)
+
+- Root operator ran previous SHA-pinned `PASS_S8_INERT_EXACT_RELEASE_ENV` command: exactly two disabled BS/PAPER unit drop-ins installed with immutable SHA 3b433 and trusted Python; no candidate started, three Spot legacy timers unchanged, no PAPER/BE/LIVE effect.
+- Read-only VPS demonstrates candidate BS runtime `/var/lib/bottrade-spot-s8/bs/.venv/bin/python` is absent; immutable release venv Python exists; all three Pure-BS expected native code blobs match. The existing Pure-BS refresh wrapper unconditionally selected missing mutable-runtime interpreter even after S8 exact SHA opt-in, blocking natural BS→READY generation.
+- Scoped source change chooses SHA-matched root-owned immutable interpreter **only under S8 opt-in**, denies wrong code root/Python/SHA or mutable state `.env`, and otherwise preserves entire existing legacy process environment and native execution. No new scheduler, strategy, READY, broker, credential, production state or exchange order changes.
+- 9/9 scoped isolated tests PASS in immutable Python venv, including S8 fail-closed controls and unchanged legacy native path. **Git source only**: root-owned immutable 3b433 release remains unchanged; new Git SHA immutable release staging and natural candidate BS→READY evidence are pending. No S8 PAPER cutover, Telegram broker-notifier activation, or old 703 identity replay.
+- Receipt: docs/operations/SPOT_V4_S8_3B433D67_TRUSTED_INERT_RELEASE_OPERATOR_PACKET_20261012.md.
+
 ## 2026-10-12 — S8 PAPER identity stage actual operator PASS; fix candidate exact-SHA opt-in omission (source only)
 
 - Root operator receipt: SHA-verified helper staged 703 public IDs and 703 message/dedup mappings into new nonroot PAPER namespace with byte-identical old hashes; explicit BS S8 READY feed drop-in installed; no activation, no terminal copy, no Telegram notifier, no PAPER cutover or BE/LIVE changes. Nonroot verification confirms spotv4paper 0700 state and three legacy timers active.
