@@ -830,3 +830,36 @@ AUTO_RESUME_ARMED=FALSE
 STAGE_CARRYOVER_AUTHORIZED=FALSE
 LIVE_ORDER_SENT=FALSE
 NEXT_ACTION=STOP_REPEAT_PROBES__FIRST_PARTY_OWNER_APPROVED_SCHEDULER_RETIREMENT_OR_ISOLATED_NONPRODUCTION_L3_ACCEPTANCE_ONLY
+
+
+## 2026-10-12 WIB — Chat C final bounded staging: exact-source offline release package, independent of S8 production
+
+Owner requested completion without another P0.12C lexical scan, new scheduler, broad timer pause or backup rerun. Existing hard result remains: the root operator's authenticated current live crontab probe found `10/10` unresolved/opaque, `0` vetted current executable source, and `full_writer_graph_closed=false`. Therefore **no production cron/Spot shared-writer isolation, S8 cutover, LIVE orders or false READY** may be claimed.
+
+**Concrete completed nonproduction work:** A **source-only, sealed offline candidate artifact** was built from exact clean tracked Git source SHA `9e139f27cd059fe4ff0ce2841b7f98401fb01225` (PR #1131 after all preceding operator receipts). It uses only Git-tracked worktree files, is not installed under an active service path, does not include untracked or runtime credentials, and is NOT a live deployment or an authorization to deploy. The staging directory belongs to the existing L3 isolated acceptance scope (no new component). The gzip archive and JSON checksum manifest are stored on control-plane (nonproduction) as follows:
+
+- Archive: `/mnt/spot/ext/tmp/spot-s8-p012c-l3-isolated-acceptance-20261012/spot-chatc-l3-pr1131-9e139f27cd05-source.tar.gz`; byte size **7,309,327**, SHA256 **`1a8e096d62e61bbdf4898be85507d521960e679ba2f94140c2e6688f23db91f8`**.
+- Manifest: `/mnt/spot/ext/tmp/spot-s8-p012c-l3-isolated-acceptance-20261012/spot-chatc-l3-pr1131-9e139f27cd05-source-manifest.json`; SHA256 **`f8ba50c605eb2e0e1123a0693a384fa056d4bb6c036f28733c3a229a4d019890`**.
+- Source member count: **2,851** actual tracked files, **six critical changed source/doc files** independently SHA-checked against the archive contents, extracted member bytes all match worktree. The archive's own digest matches its read-only manifest.
+- Filename-only archive check found zero member names matching common secret-key, environment-credential and private-key filename patterns; this is not a deep semantic content/secret scan, and no claim of full secret absence is made. Both files staged nonproduction with mode `0640`, no sandbox download or external publication.
+- Source 461/461 real pytest PASS from preceding Chat C session is retained as **previously executed**; tests **not rerun** for this packaging-only step. Canonical governance and docs-sync previously PASS on exact source. No deploy, cron manipulation, production writer copy, root source access, new systemd unit, changes to Stage carryover or LIVE.
+
+**Scope of completion:** nonproduction Git source acceptance + exact-SHA distributable staging **COMPLETE**. **P0.12C production release NOT COMPLETE** because real current root cron owner/source/writer graph has no evidence to select a safe scoped maintenance isolation. The only remaining admissible operator decision is to present first-party owner-approved retirement/maintenance records for concrete active writer identities (not another parser), or continue strict source-only research without production cutover. Do not merge Draft PR solely to bypass root owner or turn Stage receipts into readiness.
+
+FINAL_STATUS=PASS_EXACT_SHA_NONPRODUCTION_RELEASE_PACKAGE__PRODUCTION_S8_NO_GO
+SOURCE_PACKAGE=CREATED_AND_HASH_VERIFIED
+STAGED_SOURCE_SHA=9e139f27cd059fe4ff0ce2841b7f98401fb01225
+ARCHIVE_FILES=2851
+ARCHIVE_BYTES=7309327
+ARCHIVE_SHA256=1a8e096d62e61bbdf4898be85507d521960e679ba2f94140c2e6688f23db91f8
+MANIFEST_SHA256=f8ba50c605eb2e0e1123a0693a384fa056d4bb6c036f28733c3a229a4d019890
+TEST=461_PASS_PREVIOUSLY_NOT_RERUN
+MAIN_SHA=475ec18b48fa156688e994411281fe334368bac0
+P012C_WRITESET=UNRESOLVED_10_OF_10
+RELEASE_GATE=NO_GO
+DEPLOYMENT=NONE
+RUNTIME_PARITY=NOT_PASS
+ROLLBACK=ROOT_CRON_CHECKPOINT_PASS_AND_STATE_BACKUP_RESTORE_PRIOR_PASS
+STAGE_CARRYOVER_AUTHORIZED=FALSE
+LIVE_ORDER_SENT=FALSE
+NEXT_ACTION=OWNER_APPROVED_ACTUAL_SCHEDULER_DISPOSITION_NOT_ANOTHER_SCANNER
