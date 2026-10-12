@@ -176,9 +176,14 @@ def output_location(run_id):
             raise RuntimeError("unsafe_report_parent")
     if ROOT.is_symlink():
         raise RuntimeError("unsafe_report_root")
+    created = not ROOT.exists()
     ROOT.mkdir(mode=0o755, exist_ok=True)
-    if not stat.S_ISDIR(ROOT.lstat().st_mode):
+    root_mode = ROOT.lstat()
+    if not stat.S_ISDIR(root_mode.st_mode) or stat.S_ISLNK(root_mode.st_mode):
         raise RuntimeError("unsafe_report_root")
+    if created:
+        # Root's login umask may be 0077; publish ONLY sanitized reports.
+        os.chmod(ROOT, 0o755)
     destination = ROOT / run_id
     destination.mkdir(mode=0o755, exist_ok=False)
     os.chmod(destination, 0o755)
