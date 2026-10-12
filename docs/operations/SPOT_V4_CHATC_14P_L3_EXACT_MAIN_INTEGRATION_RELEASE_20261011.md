@@ -898,3 +898,18 @@ LIVE_ORDER=BLOCKED
 FUTURES=UNTOUCHED
 ROOT_CRON=UNTOUCHED
 ROLLBACK=EXACT_7_MODULE_SOURCE_BACKUPS_PLUS_FROZEN_LEGACY_RESTORE_WITH_16_MIN_FAILSAFE
+
+
+## 2026-10-12 WIB — Operator cutover preflight SSH Git trust correction
+
+Operator-reported `git -C "$REPO" rev-parse HEAD` failed immediately with `dubious ownership`. It was the FIRST command guard in the proposed cutover; no root-side installation, freeze, timer stop, source replacement, PAPER cycle or LIVE action was reached by that shell block.
+
+Correct the **operator heredoc only**: use `git -c "safe.directory=$REPO" -C "$REPO"` for the two Git reads (HEAD and porcelain status), not persistent `git config --global`. Remove `set -e`; execute as an explicitly guarded child shell function using `return` on failure so the parent's interactive SSH stays available. Preserve SHA256 source and root-installed script checks before executing the existing unchanged one-shot Python operator.
+
+Exact root operator source file SHA256 still `ebd66f7a933e081bd35bfb5976e5015c3005eebb5311f63501c9bbfbf3e2e966`. After this docs commit, use its latest Git commit SHA for the release command, not the previous `ddbddb5d0368f85a9cad3d9049489679ea714fc0`. Existing 485/485 selected tests PASS; no new source code or runtime changes from this correction.
+
+DEPLOYED=NO
+BLOCKER_AT_SHELL_PREFLIGHT=GIT_DUBIOUS_OWNERSHIP
+FIX=PER_COMMAND_SAFE_DIRECTORY_PLUS_EXPLICIT_RC_WITHOUT_SET_E
+CYCLE=NOT_RUN
+ROLLBACK=NOT_NEEDED_FOR_FAILED_PREFLIGHT
