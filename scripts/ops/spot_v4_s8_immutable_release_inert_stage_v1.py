@@ -88,6 +88,49 @@ def verify_tree(directory: Path, manifest: list[tuple[Path, str, int]]) -> None:
         raise RuntimeError("unexpected_git_tree_count")
 
 
+def normalize_new_archive_modes(
+    directory: Path, manifest: list[tuple[Path, str, int]]
+) -> None:
+    """Normalize only *new private staging* files to exact Git 100644/100755.
+
+    Git archive TAR preserves 0664/0775; root tar can retain group-write.
+    Never chmod old immutable release, mutable PAPER ledger or any unit.
+    Reject non-Git extra files, symlinks, nonroot owners and hardlinks first.
+    """
+    expected = {directory / path: mode for path, _, mode in manifest}
+    parents = {directory}
+    for path, _, _ in manifest:
+        for ancestor in path.parents:
+            if ancestor == Path("."):
+                break
+            parents.add(directory / ancestor)
+    seen: set[Path] = set()
+    for root, dirs, files in os.walk(directory, followlinks=False):
+        parent = Path(root)
+        meta = parent.lstat()
+        if (parent not in parents or not stat.S_ISDIR(meta.st_mode)
+                or meta.st_uid != 0):
+            raise RuntimeError("staging_directory_identity_invalid")
+        for name in dirs:
+            child = parent / name
+            meta = child.lstat()
+            if (child not in parents or not stat.S_ISDIR(meta.st_mode)
+                    or meta.st_uid != 0):
+                raise RuntimeError("staging_directory_identity_invalid")
+        for name in files:
+            item = parent / name
+            meta = item.lstat()
+            if (item not in expected or not stat.S_ISREG(meta.st_mode)
+                    or meta.st_uid != 0 or meta.st_nlink != 1):
+                raise RuntimeError("staging_file_identity_invalid")
+            os.chmod(item, expected[item], follow_symlinks=False)
+            seen.add(item)
+        if parent != directory:
+            os.chmod(parent, 0o755, follow_symlinks=False)
+    if seen != set(expected):
+        raise RuntimeError("staging_git_entries_incomplete")
+
+
 def check_venv(path: Path) -> None:
     for parent in (path, path / "bin", path / "lib"):
         st = parent.lstat()
@@ -206,6 +249,7 @@ def stage_release() -> dict:
         app = staging / "app"
         app.mkdir(mode=0o700)
         extract_archive(app)
+        normalize_new_archive_modes(app, manifest)
         verify_tree(app, manifest)
         if hashlib.sha256((app / CHANGED_SOURCE).read_bytes()).hexdigest() != CHANGED_SHA256:
             raise RuntimeError("pinned_native_fix_sha256_mismatch")
