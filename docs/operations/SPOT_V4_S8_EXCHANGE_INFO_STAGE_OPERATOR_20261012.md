@@ -40,3 +40,29 @@ PAPER_CUTOVER=NO
 TELEGRAM_SENT=NO
 BE_LIVE_CHANGE=NO
 ```
+
+## Final Git-merged stage operator identity and VPS readback
+
+PR #1158 merged as exact SHA **35482f0e27368db836f1047cec9fe6b50ee728b4**. Independent SentinelX nonroot VPS `git show` of that commit computed exact stage-helper SHA256 **94d72eb16e5f0ec5ea571c8a2581f54f5a83973856ccd73d661079af19841164**, observed **2,844** source Git blobs, unchanged canonical `client.py` Git blob `acb3eddacfddd979abfa72b2be1c02caa05044d0`, and S8 UDS source blob `d2b7b7ec7e77aad4dc4e0cbc49af0a00123a18d2`. Branch source test suite **207/207 PASS**. The merged release path is **ABSENT**. BS, broker, PAPER, notifier are inactive/disabled; BS pointer `1dfe`, broker pointer `3b433`, PAPER pointer `51f13`; 3/3 original Spot timers active/enabled; PAPER approval guard absent.
+
+The true-root operator can stage **only** this exact immutable source+venv release with the following command. **Do not rerun the old 1dfe/d230 one-shot cycle operator or re-run this one-time stage after success.**
+
+```bash
+sudo bash -lc '
+set -euo pipefail
+R=/home/bottrade-spot-sync
+C=35482f0e27368db836f1047cec9fe6b50ee728b4
+D=/root/.spot-s8-exchangeinfo-stage
+P="$D/stage_s8.py"
+test ! -e "$D"
+git -c safe.directory="$R" -C "$R" fetch origin refs/heads/main
+git -c safe.directory="$R" -C "$R" merge-base --is-ancestor "$C" FETCH_HEAD
+install -d -o root -g root -m 0700 "$D"
+git -c safe.directory="$R" -C "$R" show "$C:scripts/ops/spot_v4_s8_exchange_info_immutable_stage_v1.py" > "$P"
+chmod 0600 "$P"
+printf "%s  %s\n" 94d72eb16e5f0ec5ea571c8a2581f54f5a83973856ccd73d661079af19841164 "$P" | sha256sum -c -
+/usr/bin/python3 -I -B "$P" "$C"
+'
+```
+
+Expected receipt: `PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT` with 2,844 blobs, candidate units unchanged and not started, and `paper_cutover=false`. Any `BLOCKED_*` means STOP. This command does not run a BS cycle or validate READY; later scoped BS-only cycle requires a separate exact-source root transaction and is **not approved by this stage receipt alone**.
