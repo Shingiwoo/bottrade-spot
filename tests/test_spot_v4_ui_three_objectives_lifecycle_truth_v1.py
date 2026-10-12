@@ -59,6 +59,8 @@ const noProof=fn({...c,opportunity_id:undefined}, {},null,null,{entryNow:'YES'},
 assert(val(noProof.lane,'Lane canonical').startsWith('BELUM TERKLASIFIKASI'));
 const conflict=fn(c,{symbol:'AUSDT',opportunity_id:'OP2'},null,null,{entryNow:'YES'},base,now);
 assert(val(conflict.lane,'Lane canonical').startsWith('BELUM TERKLASIFIKASI'));
+const afterAsOf=fn(c,{},null,{external_first_seen_at:'2026-10-12T14:14:00Z'}, {entryNow:'NO'},base,now);
+assert(val(afterAsOf.discovery,'First seen external (telemetri)').startsWith('DATA_UNAVAILABLE'));
 const falseHistory=fn(c,{},null,{external_first_seen_at:'2026-10-13T14:00:00Z'}, {entryNow:'NO'},base,now);
 assert(val(falseHistory.discovery,'First seen external (telemetri)').startsWith('DATA_UNAVAILABLE'));
 console.log('PASS_EVIDENCE_P123_STAGE_NOT_ROTATION');
