@@ -95,6 +95,8 @@ def bs_environment():
         "SPOT_V4_S8_TRUSTED_PYTHON": str(PY),
         "SPOT_V4_S8_MARKET_BROKER_UID": "977",
         "SPOT_V4_S8_PUBLIC_MARKET_SOCKET": str(MARKET_SOCKET),
+        "BLOCK_LIVE_ORDER": "true",
+        "LIVE_TRADING": "false",
     }
 
 def bs_drop_bytes():
