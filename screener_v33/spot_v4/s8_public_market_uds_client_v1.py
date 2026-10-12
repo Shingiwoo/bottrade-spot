@@ -54,6 +54,13 @@ def get_public_market_json(path: str, params: Mapping[str, Any] | None,
     permitted_path, permitted_params = public_request_path({
         "method": "GET", "path": path, "params": {} if params is None else dict(params),
     })
+    # Binance includes permissionSets by default. The complete exchangeInfo
+    # reply now exceeds our intentional 16 MiB broker cap. Only the isolated S8
+    # Unix client opts out of this unused field; status, trading eligibility,
+    # order types, quote/base assets and filters remain in the public response.
+    # Preserve an explicit caller preference and never relax the response cap.
+    if permitted_path == "/api/v3/exchangeInfo":
+        permitted_params.setdefault("showPermissionSets", "false")
     socket_path = trusted_socket_path(env.get(SOCKET_ENV, ""))
     payload = json.dumps(
         {"method": "GET", "path": permitted_path, "params": permitted_params},
