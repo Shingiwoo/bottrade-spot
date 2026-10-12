@@ -129,6 +129,46 @@ def _atomic_json(path: Path, value: Any) -> None:
     os.replace(tmp, path)
 
 
+
+def _s8_emit_stage_receipt(app_root: Path, name: str, result: Mapping[str, Any]) -> None:
+    """Persist one sanitized candidate stage receipt before the next stage.
+
+    Stdout alone is not trustworthy while systemd-run --pipe is buffered or
+    the root operator reaches its external deadline. Legacy stays unchanged.
+    """
+    if _S8_UNIFIED_CODE_ROOT is None:
+        return
+    import re
+
+    if not re.fullmatch(r"[A-Z][A-Z0-9_]{2,80}_SIDECAR", name):
+        raise RuntimeError("S8_INVALID_STAGE_RECEIPT_NAME")
+    status = str(result.get("status") or "UNKNOWN")
+    if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,80}", status):
+        status = "INVALID_STATUS"
+    payload = {
+        "model": "SPOT_V4_S8_BS_STAGE_RECEIPT_V1",
+        "stage": name,
+        "status": status,
+        "time_utc": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "source_release": str(_S8_UNIFIED_CODE_ROOT.parent),
+        "execution_effect": "NONE",
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    returncode = result.get("returncode")
+    if type(returncode) is int:
+        payload["returncode"] = returncode
+    error_type = result.get("error_type")
+    if isinstance(error_type, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", error_type):
+        payload["error_type"] = error_type
+    _atomic_json(
+        app_root / "research" / "spot_v4_s8_bs_stage_receipts_v1"
+        / (name.lower() + ".json"),
+        payload,
+    )
+
 def run(*, early_root: Path, macro_root: Path, output_root: Path, active_max_age_min: float = 180.0) -> dict[str, Any]:
     observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     early = _records(early_root / "registrations")
@@ -285,7 +325,7 @@ def _run_bs_pure_discovery_sidecar(app_root: Path) -> dict[str, Any]:
             check=False,
             capture_output=True,
             text=True,
-            timeout=360,
+            timeout=540 if _S8_UNIFIED_CODE_ROOT is not None else 360,
         )
     except Exception as exc:
         return {
@@ -1510,9 +1550,13 @@ def main() -> int:
     print("MACRO_AUTOMATION_SIDECAR=" + json.dumps(macro_automation_sidecar, ensure_ascii=False, sort_keys=True))
     summary = run(early_root=early_root, macro_root=macro_root, output_root=output_root, active_max_age_min=args.active_max_age_min)
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
+    _s8_emit_stage_receipt(args.app_root, "BS_PURE_DISCOVERY_SIDECAR", {"status": "RUNNING"})
     pure_discovery_sidecar = _run_bs_pure_discovery_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "BS_PURE_DISCOVERY_SIDECAR", pure_discovery_sidecar)
     print("BS_PURE_DISCOVERY_SIDECAR=" + json.dumps(pure_discovery_sidecar, ensure_ascii=False, sort_keys=True))
+    _s8_emit_stage_receipt(args.app_root, "BS_FRESH_ROTATION_SIDECAR", {"status": "RUNNING"})
     fresh_discovery_sidecar = _run_bs_fresh_rotation_sidecar(args.app_root)
+    _s8_emit_stage_receipt(args.app_root, "BS_FRESH_ROTATION_SIDECAR", fresh_discovery_sidecar)
     print("BS_FRESH_ROTATION_SIDECAR=" + json.dumps(fresh_discovery_sidecar, ensure_ascii=False, sort_keys=True))
     discovery_status = (
         "PASS"
@@ -1534,11 +1578,13 @@ def main() -> int:
         args.app_root,
         upstream_status=discovery_status,
     )
+    _s8_emit_stage_receipt(args.app_root, "UNIFIED_OPPORTUNITY_SIDECAR", sidecar)
     print("UNIFIED_OPPORTUNITY_SIDECAR=" + json.dumps(sidecar, ensure_ascii=False, sort_keys=True))
     market_sidecar = _run_unified_market_context_sidecar(
         args.app_root,
         upstream_status=str(sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "UNIFIED_MARKET_CONTEXT_SIDECAR", market_sidecar)
     print("UNIFIED_MARKET_CONTEXT_SIDECAR=" + json.dumps(market_sidecar, ensure_ascii=False, sort_keys=True))
     invalidation_sidecar = _run_unified_invalidation_sidecar(
         args.app_root,
@@ -1549,6 +1595,7 @@ def main() -> int:
         args.app_root,
         upstream_status=str(invalidation_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "UNIFIED_GENERATION_REQUALIFICATION_SIDECAR", generation_sidecar)
     print("UNIFIED_GENERATION_REQUALIFICATION_SIDECAR=" + json.dumps(generation_sidecar, ensure_ascii=False, sort_keys=True))
     entry_policy_sidecar = _run_final_entry_policy_sidecar(
         args.app_root,
@@ -1564,6 +1611,7 @@ def main() -> int:
         args.app_root,
         upstream_status=str(qualification_evidence_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "FINAL_QUALIFICATION_SIDECAR", qualification_sidecar)
     print("FINAL_QUALIFICATION_SIDECAR=" + json.dumps(qualification_sidecar, ensure_ascii=False, sort_keys=True))
     parent_thesis_sidecar = _run_lane_parent_thesis_lifecycle_sidecar(
         args.app_root,
@@ -1601,6 +1649,7 @@ def main() -> int:
         # MEDIUM/SWING before first READY; FAST bypass is preserved.
         upstream_status=str(target_exit_sidecar.get("status") or ""),
     )
+    _s8_emit_stage_receipt(args.app_root, "CANONICAL_BS_PLAN_READY_SIDECAR", canonical_plan_sidecar)
     print("CANONICAL_BS_PLAN_READY_SIDECAR=" + json.dumps(canonical_plan_sidecar, ensure_ascii=False, sort_keys=True))
     blocker_taxonomy_sidecar = _run_blocker_taxonomy_sidecar(
         args.app_root,
