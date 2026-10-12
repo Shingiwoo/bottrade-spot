@@ -99,8 +99,9 @@ def safe_stage_rows(rows, exact_unit=STAMP_UNIT):
                 if isinstance(val, (int, float, bool)) or val is None:
                     record[k] = val
                 elif isinstance(val, str):
-                    record[k] = val[:90] if re.fullmatch(
-                        r"[A-Za-z0-9_ .:-]{1,90}", val) else "REDACTED"
+                    record[k] = val[:90] if (not SENSITIVE.search(val)
+                        and re.fullmatch(r"[A-Za-z0-9_ .:-]{1,90}", val)
+                        ) else "REDACTED"
         result[key] = record
     return result
 
