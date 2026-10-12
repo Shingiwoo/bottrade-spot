@@ -1,0 +1,93 @@
+# S8 Phase 7–8 protected input binding — source-only repair (2026-10-13)
+
+**Status:** `SOURCE_ONLY / CANDIDATE / NOT MERGED / NOT DEPLOYED / NOT CANONICAL READY`  
+**Project:** `Shingiwoo/bottrade-spot`  
+**Base Git main checked:** `419a371144aa1995321b74e707808b2cbbb75f01`  
+**Natural S8 failure source:** `c4ede52ea40b041528158a6e33daccfefe4b7c70`  
+**Existing forensic receipt:** `/mnt/spot/ext/tmp/s8-diagnostics/S8_C4EDE_LATE_STAGE_FORENSICS_20261012.json`
+
+## Scope and source ownership
+
+The single Unified BS runner `scripts/spot_v4_strategy_matrix_shadow_v1.py` already owns
+Phase 2–8 subprocess calls. This change extends its existing **S8-only**
+`_S8_PHASE_INPUTS` allowlist and passes the matching flags to six existing
+sidecars. No new scanner, scheduler, strategy, readiness engine, PAPER owner,
+Telegram action or exchange order path is introduced.
+
+| Existing child | Explicit S8 inputs | Data owner |
+|---|---|---|
+| Parent Thesis | generation, final qualification, qualification evidence | protected BS Phase 4/6 |
+| Lane Entry Timing | final qualification, qualification evidence, parent thesis | protected BS Phase 6 + parent |
+| Lane Regime/Remaining Move | timing, market context, qualification evidence, qualification | protected BS stages |
+| Final Target/Exit | final qualification, **optional target/exit evidence**, parent, timing | protected BS Phase 6/7 |
+| Lane-native Target/Exit | regime S7, final target/exit Phase 7, qualification evidence | protected BS read-only research |
+| Canonical BS Plan | final target/exit, qualification, market, opportunity, parent, timing, authority, consumer | protected BS Phase 1–8 |
+
+**Important:** Final Target/Exit `--evidence-state` remains
+`spot_v4_final_target_exit_inputs_v1/latest.json` (optional), not
+`spot_v4_final_qualification_inputs_v1/latest.json`. Its required
+`--qualification-state` is independently bound to Phase 6.
+
+The Canonical Plan candidate's `--authority-state` is a **BS-private**
+`research/spot_v4_ready_authority_v1/authority.json`, **not** the shared
+legacy authority file under `/home`. Missing or invalid authority cannot
+be fabricated or promote READY: `CANONICAL_PENDING` remains required.
+Consumer state is also BS-private and optional.
+
+Only `SPOT_V4_S8_TRUSTED_CODE_ROOT` opt-in uses these paths. Non-S8 calls
+continue to receive an empty additional CLI argument list and retain all
+existing legacy defaults. Exact protected root
+`/var/lib/bottrade-spot-s8/bs` remains hard-checked; source pin, sanitized
+child environment, `ProtectHome=yes`, PAPER/BE/LIVE blocks remain unchanged.
+
+## Evidence and limitations
+
+Source reading confirmed the original runner dispatched Parent and Target/Exit
+with only `--state-root`. Child CLI defaults referenced the legacy `/home`
+runtime. The previous natural receipt had 9/9 pre-Phase-7 stages PASS,
+Parent `FAIL_OPEN` rc=1, Target/Exit `FAIL_OPEN` rc=1,
+Timing/Canonical `SKIP_UPSTREAM_NOT_PASS`. It did **not** expose the child
+exception. The path hypothesis is therefore strong but **not a confirmed
+historical exception**.
+
+Strategy Forward `scripts/spot_v4_strategy_forward_validation_v1.py` exists
+in the current Git tree. The protected S8 `preregister.json` has **not**
+been proven present or missing: SentinelX non-root cannot inspect protected
+BS state. No synthetic preregistration was written or accepted.
+
+## Offline QA performed on isolated Git branch clone (SentinelX non-root)
+
+1. `python -m unittest discover -s tests -p test_s8_phase7_8_protected_inputs.py`: **10 PASS**.
+2. Targeted Phase 7/8, Lane, code-root, child credential, market egress,
+   rollback-fixture, legacy tests: **253 PASS, 23 pytest subtests PASS**.
+3. Phase 2–6, Strategy Forward unit contracts, Canonical Plan and READY
+   compiler unit tests: **175 PASS**.
+4. **Combined counted pytest: 428 PASS, 0 FAIL**, plus 23 reported subtests.
+   The second suite reports **6,469 DeprecationWarnings** from NumPy/pandas
+   fixture timedelta handling; not test failures.
+5. The isolated source-dispatch AST fixture was adjusted to supply a
+   **test-only no-execution** input stub. This is necessary because its
+   `tmp_path` is deliberately not the real protected S8 root; strict real
+   root rejection remains independently tested. No production guard relaxed.
+
+Offline tests do not prove the presence/freshness/correct Generation of
+protected runtime state or natural candidate READY. Full governance/docs sync
+and source pin/negative release gates must still pass before merge/deploy.
+
+## Remaining gates — DO NOT CLAIM PASS
+
+- Run actual repo canonical governance and documentation sync against the
+  **exact PR head**, with the real PR body, before merging.
+- Root operator **read-only** inspection of protected S8 latest files, child
+  stderr and exact-generation/freshness; do not expose secrets or loosen ACL.
+- Confirm `preregister.json` existence and real cohort owner if needed.
+- New immutable release SHA + a **new** guarded one-shot BS-only operator,
+  backup/rollback verification and one natural cycle. Do not rerun c4ede/b8fc
+  operators or overwrite forensic receipts.
+- Verify Phase 7/8 statuses from the new receipts; subprocess rc=0 is not
+  sufficient to assert any Canonical READY candidate.
+- Stage/Pattern L3/L4 and UI P1–P3 remain independent acceptance gates,
+  requiring causal closed-candle transitions and exact Opportunity/Generation.
+- No PAPER, BE, LIVE or Telegram cutover is authorized by this source patch.
+
+**Source-only verdict:** `S8_PHASE7_PHASE8_INPUT_BINDING_SOURCE_TESTS_PASS_RUNTIME_NOT_TESTED`.
