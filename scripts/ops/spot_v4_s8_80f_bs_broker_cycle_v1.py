@@ -310,36 +310,46 @@ def apply():
             "paper_cutover": "NO", "telegram_sent": "NO", "be_live_change": "NO",
             "legacy_timers": "PRESERVED_ACTIVE_ENABLED",
             "bs_native_epoch": BS_EPOCH,
+            "scoped_pointers_rolled_back": True,
         })
+        # The finally block MUST restore BOTH pointers before this receipt
+        # can be returned, even when all natural stages are PASS.
         return report
-    except BaseException:
-        # Quiesce the temporary public-only broker before changing its pointer.
-        # Roll back solely drop-ins installed by this one-shot operator.
-        if broker_attempted:
-            run(["systemctl", "stop", MARKET_UNIT], check=False)
-        if transient_name:
-            unit_state = properties(transient_name).get("ActiveState")
-            if unit_state in ("active", "activating", "deactivating"):
-                run(["systemctl", "stop", transient_name], check=False)
-        if drop_written or created_market_dir or BS_DROP.exists() or MARKET_DROP.exists():
-            rollback(created_market_dir)
-        # Never claim rollback or a PASS if the effective old pointers drifted.
-        bs = properties(BS_UNIT)
-        market = properties(MARKET_UNIT)
-        if (BS_OLD not in bs.get("ExecStart", "")
-                or MARKET_OLD not in market.get("ExecStart", "")
-                or GUARD.exists()):
-            raise RuntimeError("rollback_postcondition_failed")
-        raise
     finally:
+        # One owned cleanup transaction for SUCCESS, PARTIAL and FAILURE.
+        # Stop the transient first, then the broker, then remove only our
+        # two exact-content drop-ins. Failure to restore blocks the receipt.
         try:
             if transient_name:
                 unit_state = properties(transient_name).get("ActiveState")
                 if unit_state in ("active", "activating", "deactivating"):
                     run(["systemctl", "stop", transient_name], check=False)
         finally:
-            if broker_attempted:
-                run(["systemctl", "stop", MARKET_UNIT], check=False)
+            try:
+                if broker_attempted:
+                    run(["systemctl", "stop", MARKET_UNIT], check=False)
+            finally:
+                if (drop_written or created_market_dir or BS_DROP.exists()
+                        or MARKET_DROP.exists()):
+                    rollback(created_market_dir)
+                bs = assert_unit(BS_UNIT, "inactive", "disabled")
+                market = assert_unit(MARKET_UNIT, "inactive", "disabled")
+                paper = assert_unit(PAPER_UNIT, "inactive", "disabled")
+                if (BS_OLD not in bs.get("ExecStart", "")
+                        or bs.get("WorkingDirectory") !=
+                        "/opt/bottrade-spot/releases/" + BS_OLD + "/app"
+                        or MARKET_OLD not in market.get("ExecStart", "")
+                        or market.get("WorkingDirectory") !=
+                        "/opt/bottrade-spot/releases/" + MARKET_OLD + "/app"
+                        or PAPER_OLD not in paper.get("ExecStart", "")
+                        or GUARD.exists() or GUARD.is_symlink()
+                        or BS_DROP.exists() or BS_DROP.is_symlink()
+                        or MARKET_DROP.exists() or MARKET_DROP.is_symlink()):
+                    raise RuntimeError("rollback_postcondition_failed")
+                for timer in TIMERS:
+                    assert_unit(timer, "active", "enabled")
+                for unit in UNTOUCHED_UNITS:
+                    assert_unit(unit, "inactive", "disabled")
 
 def main():
     try:
