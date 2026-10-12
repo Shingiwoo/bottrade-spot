@@ -1,7 +1,7 @@
 # Shared audit receipts — SentinelX readable (BOTTRADE-SPOT)
 
-Date: 2026-10-12  
-Change ID: `BOTTRADE_SPOT_SHARED_AUDIT_RECEIPT_STORE_V1`  
+Date: 2026-10-12
+Change ID: `BOTTRADE_SPOT_SHARED_AUDIT_RECEIPT_STORE_V1`
 Scope: **read-only auditing/report storage**, not a trading release.
 
 ## Outcome: operator runs one command, replies "sudah", ChatGPT reads receipts
