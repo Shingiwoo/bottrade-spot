@@ -366,3 +366,38 @@ def test_p1_overlay_native_closed_1h_progresses_pregainer_to_early_ignition(tmp_
     res=propose_native_stage_transition_from_owner_v2(**dup)
     assert res["status"]=="WAIT_NATIVE_STAGE_V2"
     assert res["proposed_stage"] is None
+
+
+def _multiprocess_seed_worker(kwargs, queue):
+    try:
+        queue.put(seed_from_verified_v1_owner(**kwargs)["status"])
+    except BaseException as exc:
+        queue.put("EXCEPTION:" + type(exc).__name__)
+
+
+def test_two_separate_owner_processes_append_once_under_same_lock(tmp_path):
+    import multiprocessing
+    root, kwargs = _root(tmp_path)
+    context = multiprocessing.get_context("fork")
+    queue = context.Queue()
+    first = context.Process(target=_multiprocess_seed_worker, args=(kwargs, queue))
+    second = context.Process(target=_multiprocess_seed_worker, args=(kwargs, queue))
+    first.start()
+    second.start()
+    first.join(timeout=10)
+    second.join(timeout=10)
+    if first.is_alive():
+        first.terminate()
+        first.join(timeout=2)
+        pytest.fail("first lock owner did not finish")
+    if second.is_alive():
+        second.terminate()
+        second.join(timeout=2)
+        pytest.fail("second lock owner did not finish")
+    assert first.exitcode == 0 and second.exitcode == 0
+    status = {queue.get(timeout=2), queue.get(timeout=2)}
+    assert status == {
+        "PASS_NEW_V2_SEED_APPEND_WATCH_ONLY",
+        "WAIT_OWNER_V2_SEED",
+    }
+    assert len((root/V2_LEDGER).read_text().splitlines()) == 1
