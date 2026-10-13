@@ -1,3 +1,10 @@
+## 2026-10-13 — P1.4 new immutable inert staging source (ROOT NOT RUN)
+
+- Prepared a NEW P1 root-only inert staging operator `scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py` on PR #1153, separate from consumed Phase78 stage/natural operators. It requires an exact future reviewed merged main SHA and clean checkout, fixed P0 base, 45 allowed changed files and Git tree count 2925 vs prior immutable 2888, all Git blob owner/mode parity, trusted venv, pin-preserved client/broker/PAPER, five S8 disabled/inactive units, legacy timers active and no PAPER approval.
+- Added 19 test cases for immutability and root gating (PASS). Inert staging can publish only a new Git source+venv tree; it does not run BS cycles or touch systemd/pointers/orders/READY.
+- Nonroot VPS verification showed 5 S8 candidates disabled/inactive, 3 legacy timers active, all expected effective unit SHA pointers match and previous `0e90df...` release root-owned 0755. Root byte-parity staging and future BS natural acceptance remain **NOT EXECUTED**.
+- Source audit runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`. PR stays Draft until independent exact-SHA review; Stage transition after PRE_GAINER still UNOBSERVED. No cutover, no new scheduler, no BE/LIVE/PAPER.
+
 ## 2026-10-13 — P1 Stage/Pattern/Lane source synchronization checkpoint (NOT DEPLOYED)
 
 - Synced existing PR #1153 with exact P0 main `816c680c107187021309bcfb4d17e75c9c2c9ba5` through merge commit `917c32f2e448f6dc9192a1755ba5add3a9314c64`; resolved sole `CHANGELOG.md` conflict preserving both histories. Existing S8 invariant release files untouched.
