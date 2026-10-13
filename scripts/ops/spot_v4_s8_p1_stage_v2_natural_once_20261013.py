@@ -334,12 +334,18 @@ def execute(cfg:dict)->dict:
                 # An initial PRE_GAINER receipt is an important causal seed,
                 # NOT a verified cross-cycle Stage transition. _v2_rows()
                 # already checks the digest, global chain and episode parent.
-                status="OBSERVED_V2_STAGE_WATCH_ONLY"
+                # Receipt hashes and native bar timing prove a WATCH event,
+                # NOT which BS transient wrote it. A second approved owner
+                # could have appended concurrently. Without a run-scoped
+                # producer attestation it must not be an acceptance exit 0.
+                status="UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY"
             else:
                 status="UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION"
         report={"status":status,"source_sha":cfg["source_release_sha"],
                 "run_id":cfg["run_id"],"v2_rows_before":len(rows_before),
-                "v2_rows_after":len(rows_after),"execution_effect":"NONE",
+                "v2_rows_after":len(rows_after),
+                "run_provenance_verified":False,
+                "execution_effect":"NONE",
                 "ready_authority":"NONE","paper_cutover":False,
                 "telegram_sent":False,"be_live_change":False}
     except Exception as exc:
@@ -373,10 +379,13 @@ def main()->int:
     # UNOBSERVED is a legitimate market outcome but never an accepted
     # natural transition. Give it a distinct nonzero exit code so external
     # release gates cannot mistake an empty observation for acceptance.
-    if result.get("status") == "OBSERVED_V2_STAGE_WATCH_ONLY":
-        return 0
+    # No caller can pass G2 merely by observing concurrent V2 ledger growth.
+    # There is deliberately no success (exit 0) route until a separately
+    # reviewed per-run producer attestation is introduced and verified.
     if result.get("status") in (
-        "UNOBSERVED_NO_NEW_V2_STAGE", "UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION"
+        "UNOBSERVED_NO_NEW_V2_STAGE",
+        "UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION",
+        "UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY",
     ):
         return 3
     return 4

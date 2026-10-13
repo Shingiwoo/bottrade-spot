@@ -1,3 +1,9 @@
+## 2026-10-14 — T9 Stage V2 run-attribution fail-closed source gate
+
+- Confirmed T8's timestamped native V2 ledger transition may be written by another concurrent approved owner; V2 rows lack trustworthy exact one-shot process run provenance.
+- Natural one-shot now reports UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY / exit 3 with run_provenance_verified=false; seed/no new rows still exit 3; former legacy positive status now exit 4. No zero-exit success without future attestation. Added negative tests; updated T4 outdated exit expectation.
+- No Stage schema, writer, release operators or production runtime change. Independent reviewer approval, merged exact SHA, final release manifest, trusted per-run proof, real protected UDS/natural evidence all still required. See docs/operations/SPOT_V4_P1_STAGE_V2_T9_ONESHOT_RUN_ATTRIBUTION_HOLD_20261014.md.
+
 ## 2026-10-14 — T8 Stage V2 seed != natural transition (source only)
 
 - Fixed natural one-shot acceptance false positive: a new causal PRE_GAINER seed had previously returned OBSERVED_V2_STAGE_WATCH_ONLY / exit 0 without any cross-cycle Stage transition. Added native episode-parent transition gate; seed-only exit 3, blocked exit 4, valid WATCH transition exit 0.

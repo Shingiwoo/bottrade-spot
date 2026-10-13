@@ -117,7 +117,9 @@ def test_bad_ledger_after_durable_token_always_writes_fail_receipt(
 
 
 @pytest.mark.parametrize("observed,expected_exit", [
-    ("OBSERVED_V2_STAGE_WATCH_ONLY",0),
+    # T9: former WATCH-success code is intentionally retired until the
+    # one-shot has independently verified per-run producer attribution.
+    ("OBSERVED_V2_STAGE_WATCH_ONLY",4),
     ("UNOBSERVED_NO_NEW_V2_STAGE",3),
     ("BLOCKED_NATURAL_ONCE_EXCEPTION",4),
 ])
