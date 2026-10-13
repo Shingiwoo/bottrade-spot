@@ -1,3 +1,7 @@
+## 2026-10-13 — V2 owner ledger concurrent seed replay negative test
+
+- Two independent OS processes sharing existing-owner Stage lock produced exactly one V2 seed, other NOOP; no duplicate write, no V1 mutation. Source V2 tests 77 PASS + 1 SKIP (the skipped P1 native transition is tested in combined overlay). Root-owned activation approval and follow-up Stage persistence remain separate release blockers.
+
 ## 2026-10-13 — P1 existing-owner Stage V2 protected ledger adapter (source-only)
 
 - Added **non-runtime-wired** `stage_episode_owner_ledger_v2.py` to read a new initial V1 PRE_GAINER from the protected original Opportunity owner ledger and owner `latest.json` under the original lock, verify owner UID/modes/hash/episode/source snapshot, and fsync a distinct V2 append-only 0600 ledger; idempotent restart, symlink/corruption/permission denial tested. V1 receipts and production owner remain unchanged.
