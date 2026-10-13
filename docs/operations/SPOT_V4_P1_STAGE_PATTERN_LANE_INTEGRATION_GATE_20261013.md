@@ -1,0 +1,60 @@
+# BOTTRADE-SPOT P1 Stage / Pattern / Lane — current source integration gate
+
+**Date:** 2026-10-13 WIB  
+**Owner:** existing BS Opportunity/Generation, native HTF Structure, Parent Thesis, Lane Evidence. No new scheduler or independent READY owner.  
+**Program:** Library `BOTTRADE_SPOT_MASTER_PLAN_P0_P5_3_TUJUAN_UI_2026-10-13.md` P1.1–P1.4.  
+**Source PR:** [#1153](https://github.com/Shingiwoo/bottrade-spot/pull/1153), synchronized by merging exact `main=816c680c107187021309bcfb4d17e75c9c2c9ba5` into PR head on 2026-10-13; merge commit `917c32f2e448f6dc9192a1755ba5add3a9314c64`, then P1 contract test added on top. **All work source-only.**
+
+## P1.1 Eight Stage
+
+Existing `screener_v33/spot_v4/unified_opportunity_v1.py` owns the *observational* Stage lifecycle. Exact eight legal Stage values:
+
+`PRE_GAINER, EARLY_IGNITION, ACTIVE_MOVER, HEALTHY_PULLBACK, SECOND_LEG_REACCELERATION, POST_EXPANSION, POST_EXPANSION_REJECTION, FAILED_IGNITION`.
+
+New evidence from 2026-10-13 integration review: existing dedicated positive and negative fixture tests cover Stage transition/failed ignition, pullback→second leg, post-expansion rejection, closed-bar as-of, partial T1 and persistent provenance. No mandatory linear progression and no fabricated Generation. Existing Opportunity owner script publishes append-only `stage_provenance_receipts.jsonl` (lock/idempotent) and overwritten **cycle diagnostics** for observers; the ledger is **not** a canonical READY writer.
+
+**Actual natural evidence LIMITATION:** only 5 older hash-valid Stage WATCH receipts, all PRE_GAINER, were reported in earlier source diagnosis. The four-coin post-T0 replay report `docs/operations/data/CHAT_C_L3_POST_T0_EXISTING_REPLAY_RECEIPT_20261011.json` explicitly states `natural_confirmed_stage_transitions=0` and `stage_carryover_authorized=false`; T1 coverage receipt lacks complete ordered owner events. Therefore do not invent first pump→pullback→second leg from those archival events or present them as today's live Stage. P1 natural Stage transition = **RUNTIME_TRANSITION_UNOBSERVED** pending a fresh approved integrated immutable release and real closed-bar natural owner cycle (or governance-approved equivalent full as-of replay).
+
+## P1.2 Fourteen geometry Pattern
+
+Implementation in existing `screener_v33/smc.py` includes **8 detector families, 14 labels**:
+- Double reversal: DOUBLE_BOTTOM / DOUBLE_TOP
+- Head/shoulders: INVERSE_HEAD_AND_SHOULDERS / HEAD_AND_SHOULDERS
+- Wedge: FALLING_WEDGE / RISING_WEDGE
+- Flag: BULLISH_FLAG / BEARISH_FLAG
+- Triangle: ASCENDING_TRIANGLE / DESCENDING_TRIANGLE
+- Cup: CUP_AND_HANDLE
+- Pennant: BEARISH_PENNANT
+- Symmetric consolidation: SYMMETRICAL_TRIANGLE / SYMMETRICAL_PENNANT.
+
+Tests `test_smc_*_l*.py` cover label-specific causal swing geometry, breakout/failure and missing sources. New `tests/test_spot_v4_p1_eight_stage_fourteen_pattern_three_lane_contract_20261013.py` fixes 14-label vocabulary, each of **5 TFs (5m/15m/1h/4h/1d)** with empty closed-bar source → `UNAVAILABLE`, correct direction, `decision_authority=NONE`, no READY/PAPER/BE/LIVE. (New contract tests 74 PASS.)
+
+Existing detector projection explicitly supports `FORMING / CONFIRMED / FAILED / UNAVAILABLE`. Master plan also names `CONFIRMING` and `INVALIDATED` as possible presentation states; no causal transitions for those two additional distinct states have been demonstrated by this implementation. **Do not claim six-state status lifecycle complete or synthesize missing statuses**. Review semantic requirements in the separate P2 UI read-model phase without changing Stage/Pattern authority. Bearish patterns are WATCH/risk only for Spot, never automatic SHORT.
+
+## P1.3 Three WATCH Lane, one existing canonical owner
+
+Existing `lane_parent_thesis_lifecycle_v1.py` exposes exactly:
+- FAST pattern source `15m/1h` (5m execution precision remains downstream);
+- MEDIUM pattern source `4h/1h` (15m child);
+- SWING pattern source `1d/4h` (1h trigger, 15m optional only with valid source).
+
+Native pattern watch requires exact Opportunity/Market Context/episode/source-as-of and same-generation when supplied. Missing 15m remains `PARTIAL`, not borrowed from 1h. Negative tests cover stale, identity mismatch, cross-lane attestation, independent parent/child thesis, no forced owner and no READY mutation. A Lane WATCH hypothesis does not constitute `canonical_lane`; canonical adoption remains under `SECTOR_REGISTRY.md` and Phase6 exact identity gates.
+
+## P1.4 QA / Git governance and release HOLD
+
+Source head after P0-main sync and 74-test contract addition:
+`0d8039622511038dd5b9c0298fd5beb35dc67d20`.
+On that exact SHA, isolated VPS nonroot Git checkout with existing immutable release Python:
+**1069 selected pytest PASS, 11 warnings** — encompassing P1 stages/patterns/lane, P0 Phase6/7/8, S8 UDS/credentials/hotpath/rollback, and 74 new contract tests.
+Additionally 642 targeted Stage/Pattern/Lane tests passed before main sync and 771 selected tests passed on the merge-simulated main integration.
+
+**Known expected immutable gate blocker:** root-staging test
+`tests/ops/test_spot_v4_s8_phase78_stage_operator_v1.py::S8StageSafety::test_exact_delta_only_allowlist` is **FAIL** on the integrated feature branch even with full Git history: that once-only Phase78 operator pins a previous exact base/delta and correctly rejects extra new P1 source files. Do not widen allowed changes or replay the consumed operator; create a NEW independently reviewed integrated P1 immutable release staging manifest/operator at the future exact merged commit SHA, plus root proof. This is a BLOCKER for production S8 deploy and final P1 runtime acceptance, **not** a new product code regression.
+
+Not claimed here: P1 FULL PASS, operator reviewer attestation, actual Stage transition after PRE_GAINER, 14 current per-coin pattern packet, live three-Lane owner evidence, canonical promotion, PAPER, Telegram, BE or LIVE cutover. Existing S8 candidate services remain inactive, original legacy timers active. No market API calls, database mutation or secret export in this review.
+
+### Decision
+
+**P1_SOURCE_TESTS_PASS / P1_GIT_BRANCH_SYNCHRONIZED / P1_RELEASE_MANIFEST_MISSING / P1_RUNTIME_TRANSITION_UNOBSERVED / P1_FINAL_ACCEPTANCE_HOLD**.
+
+Required next gates: (1) independent code review current PR exact head, new integrated SHA manifest and security/provenance compatibility gate; (2) inert root staging with byte parity; (3) bounded BS-only natural Stage source cycle and owner receipts; (4) verify 8-stage current transitions if present, exact 14-geometry as-of snapshots and one-watch Lane owner before P1 runtime PASS. If market does not produce any valid Stage transition, report `RUNTIME_TRANSITION_UNOBSERVED` and do not counterfeit data or enter P2 live-source acceptance.
