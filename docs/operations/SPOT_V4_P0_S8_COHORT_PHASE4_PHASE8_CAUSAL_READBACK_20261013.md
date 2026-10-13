@@ -125,6 +125,103 @@ protected files are absent, owners mismatch, or cycle timestamps differ,
 it should return BLOCKED rather than confusing unrelated cohorts. Do NOT
 relax `ProtectHome` or copy full protected data to a world-readable path.
 
+## Actual root readback: exact 67-cohort reconciled — 2026-10-13 03:18:57 UTC
+
+Operator returned `model=S8_P0_COHORT_CAUSAL_FORENSIC_READONLY_V1` against
+immutable S8 source SHA `0e90dfb0889684d185f97d5e8097c054d04e7258`;
+`observation_only=true`, `raw_symbol_or_ids_exported=false`,
+`ready_authority_changed=false`, `paper_be_live_access=false`.
+This JSON was supplied by the operator after the SHA-pinned root read-only
+command; counts and T0 timestamps match the frozen baseline. The root output
+is not falsely described as a separately accessible protected raw row dump.
+
+| Stage | T0 timestamp UTC | Total | Status/reasons |
+|---|---|---:|---|
+| Phase4 Generation | 01:34:23.391951 | 67 | 18 active Generation, 23 Thesis Invalidated, 22 WAIT_RETEST_CANDIDATE, 3 WAIT_GEOMETRY, 1 WAIT_REQUALIFICATION |
+| Phase5 Entry | 01:34:25.327508 | 67 | 12 ENTRYABLE, 23 WAIT_THESIS_RESET, 24 WAIT_RETEST, 4 OBSERVE_PRE_ACTIVATION_GENERATION, 3 WAIT_GEOMETRY, 1 WAIT_REQUALIFICATION |
+| Lane Evidence | 01:34:27.623284 | 12 | 11 WAIT_STRATEGY_PROFILE with NO_REVIEWABLE_MATCH; 1 IDENTITY_EVIDENCE_VERIFIED |
+| Phase6 Qualification | 01:36:04.542191 | 67 | 55 WAIT_ENTRY_POLICY, 11 WAIT_LANE_EVIDENCE, 1 WAIT_EXECUTION_READINESS with WAIT_15M_STRUCTURE_RESET; **0 qualified** |
+| Phase7 Target/Exit | 01:36:12.697517 | 67 | 67 WAIT_FINAL_QUALIFICATION; 0 target+exit candidates |
+| Phase8 Canonical Plan | 01:36:16.391573 | 67 | 67 WAIT_TARGET_EXIT_PLAN, `CANONICAL_PENDING`, READY registry 0, READY mutation false |
+
+Phase4 has 18 with a Generation ID, 49 without. Phase5 repeats exactly
+18 with Generation and 12 entryable. `lane_evidence_cohort_missing=55`
+is **expected sparse coverage**: Lane Evidence is only attempted on 12
+eligible Phase5 rows. Every other named six-source Opportunity coverage
+missing/extra count in the receipt is 0. No generation/market-context
+mismatches are reported by the collector's identity counters (keys omitted
+when zero). Distinguish this from proving market rule correctness.
+
+**Specific P0 bottleneck proven:** 11 `NO_REVIEWABLE_MATCH` rows had
+`MATCHED_ZERO_AFTER_INGRESS=11` and
+`HAS_T0_UNMATCHED_REASON_TRACE=11`. Current evidence does **not**
+separate closed-bar missing data from true rule threshold failures.
+Therefore 11 is **not** 11 confirmed defects; do not permit an automatic
+Lane fallback or remove Matrix conditions. One other Lane was exact-ID
+verified yet Phase6 correctly returned WAIT on the 15M reset guard.
+
+**P0.2 outcome:** exact six-source **funnel totals verified**, identities
+cohort-aligned, and Phase7/8 WAIT propagation explained. **P0.3 still
+HOLD** pending detailed, redacted T0 rule reasons and exact 15M reset
+causal guard. No canonical-ready activation or plan candidate.
+
+## P0 continuation: frozen-T0 rule and 15M reset follow-up
+
+The **existing** P0 helper was extended in a separate source-only PR with
+a small bounded `lane_t0_detail` aggregate. It neither changes the BS
+strategy matrix nor adjusts Phase6 qualification. It distinguishes
+`MISSING:<whitelisted-matrix-field>` from
+`FAIL:<whitelisted-matrix-field>:<rule>:<threshold>` **without exporting
+threshold values**, raw symbol/ID/feature/price or plan details. Counts
+are grouped by allowed field and affected Opportunity, not by coin.
+Unsupported/dynamic reasons appear only as `UNKNOWN_REASON_REDACTED`.
+
+T0 provenance is checked against the existing
+`ASOF_LANE_NATIVE_CONVERSION_TRACE_C3` field and source timestamps,
+with explicit counts for invalid/future traces. Reports ingress source
+scope and whether any matched cells existed before/after FAST ingress
+suppression. For the one Phase6 WAIT execution case, reports whether
+lane identity matches the exact evidence, guard `gate_pass=false`,
+`state=WAIT_15M_STRUCTURE_RESET`, and `causal_boundary_verified=true`.
+No generated provenance or favorable reclassification if unavailable.
+
+Do not equate `HAS_MISSING_FEATURE_REASON` with a code bug. A missing
+point-in-time feature may be a legitimate transient data gap; a failed
+rule threshold may be a valid WAIT. Inspect exact current rule contracts,
+holdout and positive/negative causal fixtures before deciding source repairs.
+
+### Root-only **follow-up** operator after PR merge
+
+Exact amended source checkout QA: **161 targeted pytest PASS +23 subtests** and
+**165 additional S8 credential, UDS, broker, hotpath and rollback security
+checks PASS**. These are source tests, NOT substitute proof of production
+Lane reasons. No paid GitHub Actions.
+
+This is a safe second **read-only** invocation of the P0 forensic script,
+NOT any of the already-consumed S8 natural-stage operators. Replace SHA
+and HASH below with the verified merge SHA/hash of the updated script;
+the SHA-pinned Git clone must be exact, and no fallback branch allowed.
+
+```bash
+sudo bash -euo pipefail <<'S8_P0_T0_FOLLOWUP'
+SHA='<REVIEWED_FOLLOWUP_MERGE_SHA>'
+HASH='<REVIEWED_SCRIPT_SHA256>'
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] && [[ "$HASH" =~ ^[0-9a-f]{64}$ ]] || exit 2
+W="$(mktemp -d /root/s8-p0-t0.XXXXXX)"
+trap 'rm -rf "$W"' EXIT
+git clone --quiet https://github.com/Shingiwoo/bottrade-spot.git "$W/repo"
+test "$(git -C "$W/repo" rev-parse HEAD)" = "$SHA"
+SCRIPT="$W/repo/scripts/ops/spot_v4_p0_s8_funnel_forensic_readonly_20261013.py"
+printf '%s  %s\n' "$HASH" "$SCRIPT" | sha256sum --check --status
+python3 "$SCRIPT"
+S8_P0_T0_FOLLOWUP
+```
+
+**STOP and HOLD** on different source times, owner models, mismatched ID
+counts, invalid T0 trace, stale/absent files or inconsistent 15M guard.
+No third natural BS run, synthetic Generation, READY/PAPER/BE/LIVE or
+candle re-query is authorized.
+
 ## QA and HOLD at session P0 checkpoint
 
 - Exact baseline-main existing Phase4/5/6 + Parent/S7/S8 regression:
@@ -133,10 +230,10 @@ relax `ProtectHome` or copy full protected data to a world-readable path.
   including 12 new root/ID/cohort/owner/time/side-effect negative tests.
 - Governance + documentation sync to run on exact new PR HEAD, no paid CI.
 - Existing nonroot VPS services remain candidate inactive; no PAPER/BE/LIVE.
-- **P0.1 source conflict graph: DONE.** **P0.2 runtime causal cohort
-  verification: HOLD**, pending one legitimate read-only protected root
-  receipt. Without it, no 11-case false-negative fix or Phase6 gate
-  changes may be claimed. P0.3/P0.4 NOT DONE.
+- **P0.1 conflict graph DONE, P0.2 exact 67-cohort totals VERIFIED from root readback.**
+  P0.3 Lane T0 rule attribution and 15M reset provenance remain HOLD until the
+  follow-up root aggregate is read. P0.4 Phase7/8 positive fixture NOT DONE.
+  No Phase6 gate change is justified from counts alone.
 
 ### Checkpoint
 
