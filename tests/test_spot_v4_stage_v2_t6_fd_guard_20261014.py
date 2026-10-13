@@ -102,3 +102,17 @@ def test_source_uses_attenuated_fd_no_reopen_read_bytes():
     assert "path.read_bytes" not in block
     assert "_read_bs_owned_blob(root/\"latest.json\")" in source
     assert "_read_bs_owned_blob(p,allow_missing=True)" in source
+
+
+def test_t5_frozen_release_pin_rejects_t6_source():
+    import hashlib
+    import importlib.util
+    r=Path(__file__).resolve().parents[1]
+    f=r/"scripts/ops/spot_v4_s8_p1_v2_t5_immutable_stage_inert_20261014.py"
+    spec=importlib.util.spec_from_file_location("t5_frozen_manifest",f)
+    m=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    rel="scripts/ops/spot_v4_s8_p1_stage_v2_natural_once_20261013.py"
+    payload=(r/rel).read_bytes()
+    blob=hashlib.sha1(b"blob "+str(len(payload)).encode()+b"\0"+payload).hexdigest()
+    assert blob!=m.PINNED_STAGE_V2_T4_BLOBS[rel]
