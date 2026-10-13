@@ -13,6 +13,13 @@ from test_spot_v4_stage_episode_owner_ledger_v2_20261013 import _root
 from test_spot_v4_stage_episode_continuity_v2_contract_20261013 import case
 
 
+@pytest.fixture(autouse=True)
+def _mock_approved_release_for_synthetic_seed_and_transition(monkeypatch):
+    """Source-only fixture; no operator approval file is created or trusted."""
+    monkeypatch.setattr(writer,"_operator_approved",lambda *args:True)
+
+
+
 def sf():
     try:
         import test_spot_v4_unified_opportunity_stage_facts_l3_2 as module
@@ -100,10 +107,11 @@ def setup(tmp_path,monkeypatch):
     return root,p
 
 
-def test_no_root_operator_marker_blocks_even_with_valid_stage_seed(tmp_path):
+def test_no_root_operator_marker_blocks_even_with_valid_stage_seed(tmp_path,monkeypatch):
     root,seed=_root(tmp_path)
     assert seed_from_verified_v1_owner(**seed)["appended"]==1
     p=case()
+    monkeypatch.setattr(writer,"_operator_approved",lambda *args:False)
     result=writer.persist_native_stage_transition_v2(**args(root,p))
     assert result["reason"]=="ROOT_OPERATOR_EXACT_RELEASE_APPROVAL_MISSING"
     assert len(rows(root))==1
