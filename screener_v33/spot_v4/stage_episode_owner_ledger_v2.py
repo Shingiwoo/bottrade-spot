@@ -274,3 +274,76 @@ def seed_from_verified_v1_owner(
         out["status"] = "PASS_NEW_V2_SEED_APPEND_WATCH_ONLY"
         out["appended"] = 1
         return out
+
+
+def review_continuity_from_existing_owner_v2(
+    *, owner_state_root: Path, opportunity: Mapping[str, Any],
+    market_context: Mapping[str, Any], generation: Mapping[str, Any],
+    phase3: Mapping[str, Any], native_htf: Mapping[str, Any],
+    source_release_sha: str, current_closed_1h_at: str,
+    evaluated_at: str,
+) -> dict[str, Any]:
+    """Owner-ledger-backed READ ONLY V2 proposal for a natural T1.
+
+    This does not append a Stage or call any strategy/admission code.
+    The existing owner must supply native HTF from its trusted causal source;
+    all external packet IDs and closes are revalidated by the pure V2
+    helper. No symbol-only join and no caller-provided previous digest.
+    """
+    from .stage_episode_continuity_v2 import verify_stage_episode_continuity_v2
+
+    no = {
+        "model": MODEL, "status": "WAIT_OWNER_V2_CONTINUITY",
+        "reason": None, "prior_stage_for_current": None,
+        "decision_authority": "NONE", "ready_mutation": False,
+        "paper_mutation": False, "be_mutation": False,
+        "telegram_mutation": False, "live_order_change": False,
+    }
+    def wait(reason):
+        no["reason"] = reason
+        return no
+
+    if not isinstance(opportunity, Mapping):
+        return wait("CURRENT_OPPORTUNITY_REQUIRED")
+    with _locked_dir(owner_state_root) as dirfd:
+        snapshot = _read_owner_snapshot(dirfd)
+        matches = [
+            row for row in (snapshot.get("opportunities") or [])
+            if isinstance(row, Mapping)
+            and row.get("opportunity_id") == opportunity.get("opportunity_id")
+            and row.get("symbol") == opportunity.get("symbol")
+            and row.get("episode_index") == opportunity.get("episode_index")
+        ]
+        if len(matches) != 1 or _digest(matches[0]) != _digest(opportunity):
+            return wait("CURRENT_OPPORTUNITY_OWNER_SNAPSHOT_MISMATCH")
+        ledger = _read_ledger(dirfd, V2_LEDGER, required=False)
+        _check_v2_chain(ledger)
+        cohort = [
+            row for row in ledger
+            if row.get("opportunity_id") == opportunity.get("opportunity_id")
+            and row.get("symbol") == opportunity.get("symbol")
+            and row.get("episode_index") == opportunity.get("episode_index")
+        ]
+        if not cohort:
+            return wait("NO_TRUSTED_V2_EPISODE_SEED")
+        prior = cohort[-1]
+        if prior.get("source_release_sha") != source_release_sha:
+            return wait("TRUSTED_V2_SOURCE_RELEASE_MISMATCH")
+        evaluated = verify_stage_episode_continuity_v2(
+            prior_receipt=prior, prior_ledger_digest=prior["receipt_id"],
+            opportunity=opportunity, market_context=market_context,
+            generation=generation, phase3=phase3, native_htf=native_htf,
+            source_release_sha=source_release_sha,
+            current_closed_1h_at=current_closed_1h_at,
+            evaluated_at=evaluated_at,
+        )
+        if evaluated["status"] != "PASS_CAUSAL_EPISODE_CONTINUITY_WATCH_ONLY":
+            return wait(str(evaluated.get("blocker") or "CONTINUITY_NOT_PASS"))
+        # The validated prior Stage is review-only and still has zero trading
+        # authority. The future existing Stage builder owns the actual new
+        # closed-bar transition, under a distinct reviewed integration gate.
+        no["status"] = "PASS_OWNER_LEDGER_BACKED_STAGE_BRIDGE_REVIEW_ONLY"
+        no["reason"] = None
+        no["prior_stage_for_current"] = evaluated["prior_stage_for_current"]
+        no["prior_v2_receipt_id"] = prior["receipt_id"]
+        return no
