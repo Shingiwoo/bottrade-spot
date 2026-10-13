@@ -86,8 +86,14 @@ def _source_ready(now:datetime)->None:
             raise RuntimeError("SOURCE_STALE_OR_FUTURE")
 
 def _v2_rows(p:Path)->list[dict]:
-    if not p.exists():return []
+    # A dangling symlink is not an absent ledger. Refuse path substitution.
+    if p.is_symlink():
+        raise RuntimeError("V2_HISTORY_SYMLINK")
+    if not p.exists():
+        return []
     _trusted_file(p,979)
+    if stat.S_IMODE(p.stat().st_mode) != 0o600:
+        raise RuntimeError("V2_HISTORY_PRIVATE_MODE_REQUIRED")
     content=p.read_bytes()
     if content and not content.endswith(b"\n"):
         raise RuntimeError("V2_TORN_HISTORY")
@@ -225,8 +231,12 @@ def execute(cfg:dict)->dict:
     _reserve(cfg["started"],{"model":"P1_STAGE_V2_ONCE_RESERVATION_V1",
        "run_id":cfg["run_id"],"source_sha":cfg["source_release_sha"],
        "reserved_at":reserved_at.isoformat()})
-    rows_before=_v2_rows(STATE/STAGE_V2)
     try:
+        # Once the durable start token is reserved, EVERY validation and
+        # runtime error must produce the bounded final fail-closed receipt.
+        # In particular, malformed/torn V2 history cannot consume a token
+        # silently before entry into the exception handler.
+        rows_before=_v2_rows(STATE/STAGE_V2)
         # Never send stdout/stderr or credentials into a root receipt.
         proc=subprocess.run(_transient(cfg),capture_output=True,text=True,
                             timeout=OUTER_WAIT_SECONDS,check=False)
@@ -288,8 +298,14 @@ def main()->int:
         result={"status":"BLOCKED_NATURAL_ONCE_PREFLIGHT",
                 "error_type":type(exc).__name__}
     print(json.dumps(result,sort_keys=True))
-    return 0 if result.get("status") in (
-        "OBSERVED_V2_STAGE_WATCH_ONLY","UNOBSERVED_NO_NEW_V2_STAGE") else 4
+    # UNOBSERVED is a legitimate market outcome but never an accepted
+    # natural transition. Give it a distinct nonzero exit code so external
+    # release gates cannot mistake an empty observation for acceptance.
+    if result.get("status") == "OBSERVED_V2_STAGE_WATCH_ONLY":
+        return 0
+    if result.get("status") == "UNOBSERVED_NO_NEW_V2_STAGE":
+        return 3
+    return 4
 
 if __name__=="__main__":
     raise SystemExit(main())
