@@ -150,6 +150,33 @@ def test_context_rotation_forbids_stage_carryover():
     assert r["blockers"]==["EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER"]
 
 
+def test_fresh_next_hour_snapshot_cannot_continue_pre_gainer_without_new_continuity_contract():
+    """Proves P1.4 runtime blocker; no synthetic Stage when snapshot ID rotates."""
+    old=run()
+    assert old["stage"]=="PRE_GAINER"
+    state=fixture()
+    next_asof=NOW+timedelta(hours=1)
+    oid=state[0]["opportunity_id"]
+    new_id=_snapshot_id(oid,next_asof)
+    assert new_id!=old["market_context_id"]
+    state[1]["market_context_id"]=new_id
+    state[1]["observed_at"]=next_asof.isoformat()
+    state[1]["market_data_as_of"]=next_asof.isoformat()
+    state[1]["source_opportunity_evaluated_at"]=(next_asof-timedelta(seconds=1)).isoformat()
+    state[1]["source_cutoffs"]["coin_closed_bar_cutoff_at"]=(next_asof-timedelta(minutes=2)).isoformat()
+    state[2]["market_context_id"]=new_id
+    state[2]["market_data_as_of"]=(next_asof+timedelta(seconds=1)).isoformat()
+    state[3]["market_context_id"]=new_id
+    state[3]["evaluated_at"]=(next_asof+timedelta(seconds=2)).isoformat()
+    state[4]["market_data_as_of"]=next_asof.isoformat()
+    state[4]["timeframes"]["1h"]["closed_bar_cutoff"]=(CURRENT_CLOSE+timedelta(hours=1)).isoformat()
+    result=run(state,prior=old,now=next_asof+timedelta(seconds=10))
+    assert result["status"]=="WAIT_CAUSAL_STAGE_PROVENANCE"
+    assert result["blockers"]==["EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER"]
+    assert result["ready_mutation"] is False
+    assert "stage" not in result
+
+
 def test_no_confirmed_source_fact_means_no_stage():
     s=fixture()
     s[4]["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_BOTTOM"]=pattern(
