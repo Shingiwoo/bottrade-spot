@@ -123,7 +123,10 @@ def seal_new_stage_seed_v2(
             or state.get("opportunity_id") != oid
             or state.get("symbol") != symbol
             or state.get("market_context_id") != context
-            or state.get("stage") not in VALID_STAGES
+            or state.get("stage") != "PRE_GAINER"
+            or state.get("previous_stage") != "UNAVAILABLE"
+            or state.get("transition_count") != 1
+            or r.get("previous_receipt_id") is not None
             or state.get("last_source_close_time") != r.get("source_close_time")
             or state.get("ready_mutation") is not False
             or state.get("paper_mutation") is not False
@@ -149,7 +152,21 @@ def seal_new_stage_seed_v2(
         "market_context_observed_at": observed.isoformat(),
         "evaluated_at": evaluated.isoformat(),
         "source_close_time": closed.isoformat(),
-        "stage_state": deepcopy(dict(state)),
+        # Retain only the well-defined WATCH Stage fields; a V2 seed can
+        # never copy extra private fields from a future source extension.
+        "stage_state": {
+            key: deepcopy(state[key]) for key in (
+                "model", "opportunity_id", "symbol", "market_context_id",
+                "stage", "previous_stage", "stage_observed_at",
+                "last_source_close_time", "evaluated_at", "first_leg_high",
+                "base_support", "base_confirmed_at", "first_generation_id",
+                "second_leg_generation_id", "fresh_generation_recheck_required",
+                "transition_count", "recheck", "decision_authority",
+                "execution_effect", "generation_mutation", "strategy_mutation",
+                "ready_mutation", "paper_mutation", "telegram_mutation",
+                "be_mutation", "live_order_change",
+            ) if key in state
+        },
         "generation_id": r.get("generation_id"),
         "generation_started_at": r.get("generation_started_at"),
         "generation_seq": r.get("generation_seq"),
