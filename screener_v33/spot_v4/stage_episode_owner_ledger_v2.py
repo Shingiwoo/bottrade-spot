@@ -347,3 +347,91 @@ def review_continuity_from_existing_owner_v2(
         no["prior_stage_for_current"] = evaluated["prior_stage_for_current"]
         no["prior_v2_receipt_id"] = prior["receipt_id"]
         return no
+
+
+def propose_native_stage_transition_from_owner_v2(
+    *, owner_state_root: Path, opportunity: Mapping[str, Any],
+    market_context: Mapping[str, Any], generation: Mapping[str, Any],
+    phase3: Mapping[str, Any], native_htf: Mapping[str, Any],
+    source_release_sha: str, current_closed_1h_at: str,
+    evaluated_at: str,
+) -> dict[str, Any]:
+    """READ-ONLY cross-cycle native Stage fact + replay proposal.
+
+    The two Stage functions are imported lazily because they currently
+    belong to P1 PR #1153, not to deployed/main BS. This V2 source branch
+    cannot self-activate or mint a new Stage. No persistence happens here.
+    """
+    no = {
+        "model": MODEL, "status": "WAIT_NATIVE_STAGE_V2",
+        "reason": None, "proposed_stage": None,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "be_mutation": False, "telegram_mutation": False,
+        "live_order_change": False,
+    }
+    def wait(reason):
+        no["reason"] = reason
+        return no
+
+    previous = review_continuity_from_existing_owner_v2(
+        owner_state_root=owner_state_root, opportunity=opportunity,
+        market_context=market_context, generation=generation,
+        phase3=phase3, native_htf=native_htf,
+        source_release_sha=source_release_sha,
+        current_closed_1h_at=current_closed_1h_at,
+        evaluated_at=evaluated_at,
+    )
+    if previous["status"] != "PASS_OWNER_LEDGER_BACKED_STAGE_BRIDGE_REVIEW_ONLY":
+        return wait("CONTINUITY_" + str(previous.get("reason") or "UNVERIFIED"))
+    try:
+        from .unified_opportunity_v1 import (
+            derive_movement_stage_facts_v1, replay_movement_stages_v1,
+        )
+    except ImportError:
+        return wait("P1_NATIVE_STAGE_SOURCE_NOT_MERGED")
+    prior = previous["prior_stage_for_current"]
+    current = dict(opportunity)
+    current["market_context_id"] = market_context.get("market_context_id")
+    # This is the original Generation owner data, not a synthetic
+    # Generation or a permission to set READY.
+    gen_state = {
+        "model": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
+        "contexts": [dict(generation)],
+        "evaluated_at": evaluated_at, "decision_authority": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "be_mutation": False, "live_order_change": False,
+    }
+    facts = derive_movement_stage_facts_v1(
+        current, native_htf, evaluated_at=evaluated_at,
+        prior_stage=prior, generation_state=gen_state,
+    )
+    if facts.get("status") != "PASS_CAUSAL_STAGE_FACT_WATCH_ONLY":
+        return wait("NATIVE_STAGE_FACT_" + str(facts.get("status") or "UNAVAILABLE"))
+    if len(facts.get("facts") or []) != 1:
+        return wait("NATIVE_STAGE_FACT_CARDINALITY_INVALID")
+    staged = replay_movement_stages_v1(
+        current, facts["facts"], evaluated_at=evaluated_at,
+        prior_stage=prior,
+    )
+    transitions = staged.get("transitions")
+    if (staged.get("blockers")
+            or not isinstance(transitions, list) or len(transitions) != 1
+            or transitions[0].get("from") != prior.get("stage")
+            or transitions[0].get("to") != staged.get("stage")
+            or _stamp(transitions[0].get("source_close_time"))
+               != _stamp(current_closed_1h_at)
+            or staged.get("ready_mutation") is not False
+            or staged.get("paper_mutation") is not False
+            or staged.get("be_mutation") is not False
+            or staged.get("live_order_change") is not False):
+        return wait("NATIVE_STAGE_REPLAY_NOT_CAUSALLY_VALID")
+    no.update({
+        "status": "PASS_NATIVE_STAGE_TRANSITION_PROPOSAL_V2",
+        "reason": None, "proposed_stage": staged["stage"],
+        "prior_v2_receipt_id": previous["prior_v2_receipt_id"],
+        "from_stage": transitions[0]["from"],
+        "event_kind": transitions[0]["event_kind"],
+        "source_close_time": transitions[0]["source_close_time"],
+    })
+    return no
