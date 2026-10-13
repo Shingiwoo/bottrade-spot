@@ -7763,3 +7763,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## T10 source QA closure — 2026-10-14 WIB
 
 - 00c52c4a431760d5f119b603469dbdb130cf6bc6: 43 focused PASS, 1337 selected integrated PASS (66 files), 80 changed paths / 2965 Git blobs; governance/documentation PASS. Independent root signer unimplemented, proof not integrated, all runtime trading boundaries HOLD.
+
+## T11 QA closure — 2026-10-14 WIB
+
+- Committed source SHA 1cae91f3be9d570ca0c5ce2764b0453fc8560ca7: 58 focused T10/T11 PASS; 1361 selected integrated PASS (67 files, excludes four old immutable release manifest suites), 83 changed paths / 2968 Git file entries; documentation and canonical governance PASS. Trusted signer and writer-to-receipt provenance still HOLD.

@@ -30,3 +30,11 @@ Sources checked 2026-10-14:
 Independent PR review/merge and new immutable exact release SHA still missing. Future privileged signer not written or enabled. Protected UID979 native Stage/Pattern/three-Lane and <=55s market UDS runtime tests NOT executed. Historical frozen release manifests remain stale; source QA alone cannot override them.
 
 **STATUS:** T11_KERNEL_PEER_SOURCE_QA / G1_REVIEW_PENDING / G2_SIGNER_AND_RECEIPT_PROVENANCE_PENDING / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Verified committed-source QA receipt — 2026-10-14 WIB
+
+- Source tested at exact Git SHA **1cae91f3be9d570ca0c5ce2764b0453fc8560ca7** against unchanged main **aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6**. Cumulative main-to-T11 delta **83 changed paths / 2968 regular Git files**.
+- Focused T10+T11: **58/58 PASS** after correcting synthetic test socketpair lifecycle. Full selected Stage/Pattern/Lane, native 1H/UDS and S8 source-behavior suite: **1361/1361 PASS** from 67 files in 23.85 seconds (11 warnings; 6 subtests).
+- Four older exact immutable 45/57/64/69-path source-release manifest test suites deliberately omitted from this behavioral regression, since they are pinned to historical release SHAs and are NOT authority for the T11 tree. They were neither altered nor marked xfail. This is not a full-repository test result.
+- DOCUMENTATION_SYNC=PASS; CANONICAL_GOVERNANCE=PASS, including research READY ban, BS/BE separation, LIVE hard-block. No natural protected UID979 1H Stage, Pattern, lane outcome, root signature, one-shot launch or actual 55s broker UDS timing tested.
+- A matching kernel peer credential and synthetic proc cgroup alone **must never authorize signing native V2 receipt IDs**. Future root supervisor must supply independent actual producer-to-receipt proof and separately reviewed exact main SHA + immutable manifest.
