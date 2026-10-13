@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-BASE = "816c680c107187021309bcfb4d17e75c9c2c9ba5"
+BASE = "aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6"
 OLD = "0e90dfb0889684d185f97d5e8097c054d04e7258"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py"
@@ -45,8 +45,8 @@ def test_exact_candidate_allowlist_cannot_smuggle_extra_files():
     assert "scripts/ops/spot_v4_s8_phase78_bs_only_once_20261013.py" not in changed
 
 
-def test_exact_candidate_git_tree_2925_and_prior_release_2888():
-    assert len(git("ls-tree", "-r", "--name-only", "HEAD").splitlines()) == 2925
+def test_exact_candidate_git_tree_2930_and_prior_release_2888():
+    assert len(git("ls-tree", "-r", "--name-only", "HEAD").splitlines()) == 2930
     assert len(git("ls-tree", "-r", "--name-only", OLD).splitlines()) == 2888
 
 
@@ -64,6 +64,26 @@ def test_exact_candidate_git_tree_2925_and_prior_release_2888():
 ])
 def test_p1_cannot_change_security_or_consumed_operator_git_blob(path):
     assert git("rev-parse", f"{OLD}:{path}") == git("rev-parse", f"HEAD:{path}")
+
+
+@pytest.mark.parametrize("path,expected", [
+    ("docs/SPOT_SOCIAL_INTELLIGENCE_SOURCE_RADAR_SHADOW_V1_20261013.md", "b77bbff69de8b6ad542d2d6064a45b17d204422a"),
+    ("screener_v33/spot_v4/public_social_source_radar_v1.py", "c11cc22196cc95e7b7e4278a6873e1866c1c79a0"),
+    ("scripts/ops/run_public_social_source_radar_shadow_v1.sh", "626f949d2e32258d325f1391042c1f06b0b6ab51"),
+    ("scripts/spot_v4_public_social_source_radar_v1.py", "9256b4ad8041fb781a27208e8a328538f3266353"),
+    ("tests/test_spot_v4_public_social_source_radar_v1.py", "f14cfe5546dddd73a9df6e8d1c9ab2c317b2a1e3"),
+])
+def test_exact_social_radar_blob_preserved_from_current_main(path, expected):
+    m = load()
+    assert m.SOCIAL_RADAR_BLOBS[path] == expected
+    assert git("rev-parse", f"{BASE}:{path}") == expected
+    assert git("rev-parse", f"HEAD:{path}") == expected
+
+
+def test_social_radar_not_accidentally_added_to_p1_delta():
+    m = load()
+    changed = set(git("diff", "--name-only", BASE, "HEAD").splitlines())
+    assert not changed.intersection(m.SOCIAL_RADAR_BLOBS)
 
 
 def test_nonroot_preflight_denied_before_any_subprocess():
