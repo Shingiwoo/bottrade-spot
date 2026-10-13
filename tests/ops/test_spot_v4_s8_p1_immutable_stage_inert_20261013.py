@@ -104,6 +104,31 @@ def test_dirty_git_checkout_rejected_before_release_paths():
                 m.preflight()
 
 
+@pytest.mark.parametrize("remote,remote_main,expected", [
+    ("https://github.com/attacker/fake.git", "f" * 40, "untrusted_git_origin"),
+    ("https://github.com/Shingiwoo/bottrade-spot.git", "0" * 40, "remote_main_not_exact_source"),
+])
+def test_forged_local_origin_main_does_not_authorize_root_stage(remote, remote_main, expected):
+    m = load()
+    m.SOURCE_SHA = "f" * 40
+    values = [
+        "f" * 40 + "\n",  # initial HEAD
+        "commit\n",       # Git object
+        "f" * 40 + "\n",  # repeated HEAD
+        "f" * 40 + "\n",  # forged local origin/main
+        "",                # clean checkout
+        remote + "\n",    # canonical origin URL check
+        remote_main + "\trefs/heads/main\n",  # actual GitHub main
+    ]
+    with patch.object(m.os, "geteuid", return_value=0):
+        with patch.object(m, "call", side_effect=[
+            SimpleNamespace(stdout=value) for value in values
+        ]):
+            with patch.object(m, "stage_release", side_effect=AssertionError("STAGE_MUST_NOT_RUN")):
+                with pytest.raises(RuntimeError, match=expected):
+                    m.preflight()
+
+
 def test_invalid_commit_cli_never_creates_release(tmp_path, capsys):
     m = load()
     with patch("sys.argv", ["inert", "--source-sha", "main", "--repo-root", str(tmp_path)]):
