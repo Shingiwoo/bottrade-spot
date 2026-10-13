@@ -93,6 +93,26 @@ def _read_ledger(dirfd: int, name: str, *, required: bool) -> list[dict[str, Any
     return rows
 
 
+def _read_owner_snapshot(dirfd: int) -> Mapping[str, Any]:
+    fd = os.open("latest.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                 dir_fd=dirfd)
+    try:
+        st = os.fstat(fd)
+        if (not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid()
+                or st.st_mode & 0o022 or st.st_nlink != 1
+                or st.st_size > MAX_FILE_BYTES):
+            raise ValueError("UNTRUSTED_OPPORTUNITY_SNAPSHOT")
+        raw = os.read(fd, MAX_FILE_BYTES + 1)
+        if len(raw) > MAX_FILE_BYTES:
+            raise ValueError("UNBOUNDED_OPPORTUNITY_SNAPSHOT")
+        record = json.loads(raw)
+        if not isinstance(record, Mapping) or record.get("model") != "SPOT_V4_UNIFIED_OPPORTUNITY_V1":
+            raise ValueError("OPPORTUNITY_SNAPSHOT_MODEL_MISMATCH")
+        return record
+    finally:
+        os.close(fd)
+
+
 @contextmanager
 def _locked_dir(root: Path):
     dirfd = _open_owner_directory(root)
@@ -207,6 +227,24 @@ def seed_from_verified_v1_owner(
         if len(matches) != 1:
             return wait("OWNER_V1_RECEIPT_NOT_UNIQUE_OR_ABSENT")
         old = matches[0]
+        # Derive the immutable first-seen/episode from the actual
+        # source-owner latest snapshot, not an arbitrary caller assertion.
+        latest = _read_owner_snapshot(dirfd)
+        available = latest.get("opportunities")
+        if not isinstance(available, list):
+            return wait("OWNER_CURRENT_OPPORTUNITY_ROWS_MISSING")
+        current = [
+            v for v in available if isinstance(v, Mapping)
+            and v.get("opportunity_id") == old.get("opportunity_id")
+            and v.get("symbol") == old.get("symbol")
+            and v.get("episode_index") == old.get("episode_index")
+        ]
+        if len(current) != 1:
+            return wait("OWNER_OPPORTUNITY_EPISODE_JOIN_FAILED")
+        if (current[0].get("first_seen_at") != expected_first_seen_at
+                or _digest(current[0]) !=
+                    (old.get("source_packet_sha256") or {}).get("opportunity")):
+            return wait("OWNER_OPPORTUNITY_SOURCE_HASH_MISMATCH")
         # This root may contain legacy V1 rows. Only a freshly issued source
         # receipt not already backed by V2 qualifies; never seed old rows.
         if any(r.get("original_v1_receipt_id") == source_receipt_id
