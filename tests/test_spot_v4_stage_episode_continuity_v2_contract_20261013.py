@@ -92,6 +92,7 @@ def case():
             "15m_closed_bar_cutoff_at": NEW_BAR,
         },
         "thesis_invalidation": {
+            "scope": "THESIS", "canonical_sl": False,
             "anchor": {"timeframe": "15m", "price": 96.0,
                        "confirmed_at": "2026-10-13T01:45:00+00:00"},
         },
@@ -134,6 +135,7 @@ def test_positive_exact_two_closed_snapshots_are_watch_only_and_immutable():
     assert r["decision_authority"] == "NONE"
     assert r["stage_carryover_authorized"] is False
     assert p == snapshot  # original protected record is not rewritten
+    assert "private_plan" not in r["prior_stage_for_current"]
 
 
 @pytest.mark.parametrize("change,reason", [
@@ -151,6 +153,11 @@ def test_positive_exact_two_closed_snapshots_are_watch_only_and_immutable():
     (lambda p: p["generation"]["generation"].update(started_at="2026-10-13T01:15:00Z"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
     (lambda p: p["generation"].update(generation_seq=2), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
     (lambda p: p["prior_receipt"].pop("source_packet_sha256"), "PRIOR_RECEIPT_LEDGER_HASH_MISMATCH"),
+    (lambda p: p["phase3"]["thesis_invalidation"].update(canonical_sl=True), "BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE"),
+    (lambda p: p["native_htf"]["timeframes"]["1h"]["structure"].update(last_event={
+        "direction": "BULLISH", "kind": "BOS",
+        "event_at": "2026-10-13T02:15:00Z",
+    }), "FUTURE_OR_UNTIMED_NATIVE_STRUCTURE_EVENT"),
     (lambda p: p["phase3"]["thesis_invalidation"]["anchor"].update(price=115.0), "BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE"),
     (lambda p: p["native_htf"]["timeframes"]["1h"].update(latest_close=None), "BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE"),
     (lambda p: p["native_htf"]["timeframes"]["1h"]["structure"].update(last_event={
@@ -185,6 +192,17 @@ def test_rehash_of_untrusted_modified_receipt_still_fails_original_ledger_anchor
     })
     r=check(p)
     assert r["blocker"]=="PRIOR_RECEIPT_LEDGER_HASH_MISMATCH"
+
+
+def test_additional_ledger_fields_never_leak_into_rebased_stage():
+    p=case()
+    p["prior_receipt"]["stage_state"]["private_plan"]="NEVER_EXPORT"
+    prior=p["prior_receipt"]
+    prior["receipt_id"]=_digest({k:v for k,v in prior.items() if k!="receipt_id"})
+    p["prior_ledger_digest"]=prior["receipt_id"]
+    r=check(p)
+    assert r["status"]=="PASS_CAUSAL_EPISODE_CONTINUITY_WATCH_ONLY"
+    assert "private_plan" not in json.dumps(r)
 
 
 def test_missing_trusted_ledger_anchor_never_defaults_to_self_hash():
