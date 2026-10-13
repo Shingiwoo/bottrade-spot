@@ -1,3 +1,12 @@
+## 2026-10-13 — P0 exact-cohort S8 Phase4–8 read-only forensic gate (SOURCE ONLY)
+
+- P0.1 source audit on `main=63c7fbcaac9aab71374ed24b027a729e0c70922c`: Draft #1153 Stage/Pattern/Lane HEAD `26e1956c` (40 files, ahead 8/behind 0, no reviews); Draft #1168 UI HEAD `f3bd1c37` (5 files, diverged 71 behind, no reviews). Diff overlap only `CHANGELOG.md`; source scopes separate, but #1153 still requires new exact-SHA immutable release and causal admission proof.
+- P0 as-of 67 S8 reported cohort (49 no Generation, 18 with, Phase5 12 ENTRYABLE, Phase6 zero QUALIFIED and 11 `NO_REVIEWABLE_MATCH`) is **not** legacy 72 cohort. Row-level frozen identity/root readback pending; no false-positive WAIT repair asserted.
+- Added root-only read-only 6-file aggregate diagnostic `scripts/ops/spot_v4_p0_s8_funnel_forensic_readonly_20261013.py`, strict exact natural-cycle window, fixed owner/model and protected path checks, no raw symbol/ID/secret exports, no changes to scanner/strategy/gates/PAPER/BE/LIVE.
+- Added 12 negative/test cases for missing Generation, duplicate/wrong Opportunity, Generation/market mismatch, owner/model drift, future/out-of-cycle source, symlink, no-root and no side effects. Exact main + new tests: **156 pytest PASS, 23 subtests PASS**.
+- `P0.1_SOURCE_AUDIT_DONE / P0.2_ROOT_FROZEN_T0_NOT_RUN / P0.3_HOLD / P0.4_HOLD / NO_TRADE_AUTHORITY_CHANGE`.
+- Operations runbook: `docs/operations/SPOT_V4_P0_S8_COHORT_PHASE4_PHASE8_CAUSAL_READBACK_20261013.md`.
+
 ## 2026-10-13 — S8 Strategy Forward terminal SKIP: root-only preregistration gate confirmed
 
 - Subsequent bounded root **read-only**, same-cycle verified stage scalar output:
