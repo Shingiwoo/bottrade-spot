@@ -1,3 +1,10 @@
+## 2026-10-13 — P1 isolated Stage episode continuity V2 causal research contract
+
+- Root cause: `market_context_id` is generated from Opportunity+observed time and naturally rotates, while P1 Stage receipt V1 cannot use a prior Stage with rotated MarketContextID. Existing V1 no-carryover protection remains untouched, and current market Stage transitions remain unverified.
+- Introduced **pure** `screener_v33/spot_v4/stage_episode_continuity_v2.py` for a future separately approved existing-owner opt-in. Reject V1 receipt migration, require external protected-ledger SHA256 anchor + signed-off V2 schema, exact Opportunity/episode/first-seen and both timestamp-derived MarketContext hashes, monotonic closed 1H native provenance, intact Generation sequence and Phase3 structural invalidation; fail-closed on stale/future/bearish BOS/broken support and copy only watch-only prior Stage fields.
+- Added deterministic positive/negative two-snapshot synthetic tests; these do not prove market Stage transitions or enable READY. No V2 seed owner/ledger writer or natural BS-only operator has been activated; existing P1 PR #1153 45-file immutable staging manifest is unchanged by this independent research branch.
+- Release policy: independent review and trusted owner append-only V2 seed+continuation integration, exact SHA/manifest re-pin, root staging and natural acceptance/rollback remain required. Documentation: `docs/operations/SPOT_V4_P1_STAGE_EPISODE_CONTINUITY_V2_RESEARCH_GATE_20261013.md`. `P1_SOURCE_V2_CONTRACT_PREPARED / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
 ## 2026-10-13 — P0 67-cohort frozen evidence acceptance
 
 - Exact 67-cohort follow-up: 11 of 11 Matrix no-match rows have valid frozen T0 threshold-failure traces; 271 cell-rule fail events, zero reported missing-feature failures, and no FAST-only ingress suppression. Four widespread failed features across all 11: RS vs BTC 1H, RS vs BTC 4H, EMA13 15M hold, and coin 4H return. Rule failures do not establish economic false negatives.
