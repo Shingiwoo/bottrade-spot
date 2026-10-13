@@ -1,3 +1,12 @@
+## 2026-10-13 — P0 protected 67-cohort verified; redacted frozen T0 Lane reasons + 15M guard follow-up
+
+- Operator actual root-only SHA-pinned Phase4–8 same-cycle readback: 67 Opportunity, Phase4 18 Generation/49 missing, Phase5 12 ENTRYABLE/55 other, 12 Lane evidence, 11 NO_REVIEWABLE_MATCH with zero post-ingress cell matches/11 T0 reason traces, 1 exact Lane evidence verified, Phase6 0 QUALIFIED (55 WAIT_ENTRY_POLICY/11 WAIT_LANE_EVIDENCE/1 WAIT_EXECUTION_READINESS with WAIT_15M_STRUCTURE_RESET), Phase7 67 WAIT_FINAL_QUALIFICATION and Phase8 67 WAIT_TARGET_EXIT_PLAN.
+- All six Opportunity sets align except expected Lane evidence sparse 55; identity mismatch counters empty (zero). Phase8 CANONICAL_PENDING, READY registry 0, READY mutation false. Independent classification: **no proof 11 false negatives**; 67 S8 remains separate from 72 legacy.
+- Extended existing root-only read-only P0 forensic in `scripts/ops/spot_v4_p0_s8_funnel_forensic_readonly_20261013.py`: aggregate only whitelisted `MISSING` versus `FAIL` Matrix rule field counters, frozen ASOF reason trace/ingress evidence, and exact 15M execution guard provenance. No raw symbol, threshold values, Generation IDs, secrets, prices, plans, orders or protected state write.
+- New synthetic negative fixtures include T0 future/invalid provenance, Matrix invalid reason redaction, and 15M guard/identity mismatch. Source-only regression PASS `161 pytest +23 subtests`; canonical governance / docs sync pending exact PR SHA.
+- No Matrix rule change, Lane override, new service, READY/PAPER/Telegram/BE/LIVE or rerun of historical natural BS cycle. `P0.1_PASS / P0.2_FUNNEL_VERIFIED / P0.3_CAUSAL_REASON_PENDING_ROOT_FOLLOWUP / P0.4_HOLD`.
+- Canonical operations documentation: `docs/operations/SPOT_V4_P0_S8_COHORT_PHASE4_PHASE8_CAUSAL_READBACK_20261013.md`.
+
 ## 2026-10-13 — P0 exact-cohort S8 Phase4–8 read-only forensic gate (SOURCE ONLY)
 
 - P0.1 source audit on `main=63c7fbcaac9aab71374ed24b027a729e0c70922c`: Draft #1153 Stage/Pattern/Lane HEAD `26e1956c` (40 files, ahead 8/behind 0, no reviews); Draft #1168 UI HEAD `f3bd1c37` (5 files, diverged 71 behind, no reviews). Diff overlap only `CHANGELOG.md`; source scopes separate, but #1153 still requires new exact-SHA immutable release and causal admission proof.
