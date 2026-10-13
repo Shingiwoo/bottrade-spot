@@ -1,3 +1,48 @@
+## 2026-10-13 — P1.1 exact-head QA closure and owner transaction blocker (source-only)
+
+- Exact V2 source commit `12d9708455a389e5db0df031cc838815bc3b85c2`, overlaid on P1 #1153 `2748d767650b23ac066686e9d56daba4580c8bf1`: **506 PASS / 0 SKIP** selected P1+V2 Stage, Pattern/Lane, S8/UDS/broker/credential and rollback cases; P1 immutable-release allowlist/security controls separately **27 PASS**. V2-alone **81 PASS / 12 expected SKIP**. Canonical Governance and Documentation Sync PASS for the original V2 source commit; no paid CI.
+- Owner-wiring blocker isolated: original V1 Stage owner already holds `.stage_provenance.lock`; V2 seed/T1 functions reacquire the same lock. Future owner integration cannot call V2 inside V1 lock. Requires a reviewed non-deadlocking same-cycle packet handoff and root approval before V1 receipt issuance; natural S8 public-market UDS and 55s timeout remain unverified.
+- Changed only research runbook / CHANGELOG since that tested commit; immutable release manifest for #1153 unchanged, no owner call, no root marker, no VPS production mutation or merge. `P1.1_SOURCE_QA_PASS / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## 2026-10-13 — P1.1 root-exact-release approval for V2 SEED (source-only)
+
+- Closed a seed authorization gap: `seed_from_verified_v1_owner()` now reuses the **same root-owned exact source-release SHA + bounded approval** as the T1/T2 writer, and checks it before owner lock, for the actual hash-verified V1 `evaluated_at` under lock, and again immediately before append/fsync. A caller-supplied activation watermark is never sufficient to authorize persistence.
+- Added deterministic negative fixture cases for missing approval, V1 receipt evaluated outside the operator approval, and approval revoked before append. Existing seed/T1/T2 fixture tests emulate authorization only in scoped monkeypatches; they do not create, require or claim a real root marker on the VPS.
+- Scope remains eight files in research PR #1183 against the pinned `aaa0fb2b...` base (three V2 modules, three tests, research runbook, CHANGELOG). Original #1153 release allowlist **unchanged**. Source review manifest is NOT an immutable root deployment manifest; new exact merged SHA and reviewed allowlist will be required before any staging.
+- No existing Unified Opportunity caller integration, UDS market provenance attestation, root operator execution, new service, migration of old V1 receipts, READY/PAPER/Telegram/BE/LIVE change. `P1_RUNTIME_HOLD / NO_CUTOVER`. QA results on these new commits must be recorded separately; do not reuse prior 302 PASS as proof of this new HEAD.
+
+## 2026-10-13 — P1.1 V2 T1/T2 Stage persistence writer (source-only)
+
+- Added `screener_v33/spot_v4/stage_episode_transition_writer_v2.py`: existing Opportunity owner lock reused, exact owner Opportunity/MarketContext/Phase3/Generation snapshot verification and lazy native P1 Stage Fact/Replay; new V2 T1/T2 JSONL receipts are globally and per-episode chained with strictly increasing closed 1H bars. No new Stage detector or canonical admission.
+- Root-owned, exact-release, time-limited operator marker checks are mandatory twice for T1/T2 writer (entry and under lock). Marker absent, no runtime caller, no state change on VPS; seed remains unwired and must get the same reviewed approval guard before activation.
+- Added independent-process readback and acknowledgement-loss retry, concurrent append lock, duplicate candle, wrong Generation/thesis/Phase3, tampered chain and torn-tail fail-closed fixtures. Synthetic `PRE_GAINER → EARLY_IGNITION → ACTIVE_MOVER` recorded in temporary V2 ledger with no V1/READY/PAPER mutation.
+- P1 #1153's existing immutable release manifest is deliberately untouched. Merge/staging/natural runtime acceptance remain HOLD pending independent review and exact SHA re-pin.
+- Detailed acceptance and stop criteria: `docs/operations/SPOT_V4_P1_STAGE_EPISODE_CONTINUITY_V2_RESEARCH_GATE_20261013.md`.
+
+## 2026-10-13 — V2 owner ledger concurrent seed replay negative test
+
+- Two independent OS processes sharing existing-owner Stage lock produced exactly one V2 seed, other NOOP; no duplicate write, no V1 mutation. Source V2 tests 77 PASS + 1 SKIP (the skipped P1 native transition is tested in combined overlay). Root-owned activation approval and follow-up Stage persistence remain separate release blockers.
+
+## 2026-10-13 — P1 existing-owner Stage V2 protected ledger adapter (source-only)
+
+- Added **non-runtime-wired** `stage_episode_owner_ledger_v2.py` to read a new initial V1 PRE_GAINER from the protected original Opportunity owner ledger and owner `latest.json` under the original lock, verify owner UID/modes/hash/episode/source snapshot, and fsync a distinct V2 append-only 0600 ledger; idempotent restart, symlink/corruption/permission denial tested. V1 receipts and production owner remain unchanged.
+- Added read-only current episode V2 ledger verification and a WATCH-only native Stage Fact + Replay proposal using existing P1 owner functions (lazy imported). Tested PRE_GAINER→FIRST_RECLAIM_ACCEPTED→EARLY_IGNITION in ephemeral P1 overlay (no recorded trade or natural coin).
+- Critical correction: Phase3 invalidation ID rotates with MarketContext ID; current/previous IDs are now independently attested, while existing Generation ID/sequence/start and 15M thesis support never weaken. V2 pure+ledger **76 pytest PASS**, P1 source overlay **151 pytest PASS**, exact PR governance/doc sync to be validated post-update.
+- No active writer integration for V2 subsequent Stage events, no natural BS-only run, no staging/deploy and no READY/PAPER/BE/LIVE. Evidence: `docs/operations/SPOT_V4_P1_STAGE_EPISODE_CONTINUITY_V2_RESEARCH_GATE_20261013.md`.
+
+## 2026-10-13 — P1 V2 fresh-only PRE_GAINER seed contract
+
+- Added pure `seal_new_stage_seed_v2()` to produce a hypothetical V2 root receipt only from a new, ledger-attested V1 PRE_GAINER with activation watermark, no previous Stage, owner source-packet hashes and exact MarketContext/time. It cannot read/write existing ledgers or convert old historical PRE_GAINER automatically.
+- Added source-only chain fixtures: initial V1 owner seed → V2 prior receipt → next new 1H closed-bar Stage WATCH bridge; stale/history/edited ledger, false stage, future BOS and malformed provenance remain WAIT. **49 V2 contract tests PASS** pre-doc HEAD, no natural market evidence.
+- No runtime owner integration, new schedule, READY/BE/PAPER/LIVE or root staging. Distinct PR source-only; P1 #1153 release manifest preserved pending separate independent reviewer.
+
+## 2026-10-13 — P1 isolated Stage episode continuity V2 causal research contract
+
+- Root cause: `market_context_id` is generated from Opportunity+observed time and naturally rotates, while P1 Stage receipt V1 cannot use a prior Stage with rotated MarketContextID. Existing V1 no-carryover protection remains untouched, and current market Stage transitions remain unverified.
+- Introduced **pure** `screener_v33/spot_v4/stage_episode_continuity_v2.py` for a future separately approved existing-owner opt-in. Reject V1 receipt migration, require external protected-ledger SHA256 anchor + signed-off V2 schema, exact Opportunity/episode/first-seen and both timestamp-derived MarketContext hashes, monotonic closed 1H native provenance, intact Generation sequence and Phase3 structural invalidation; fail-closed on stale/future/bearish BOS/broken support and copy only watch-only prior Stage fields.
+- Added deterministic positive/negative two-snapshot synthetic tests; these do not prove market Stage transitions or enable READY. No V2 seed owner/ledger writer or natural BS-only operator has been activated; existing P1 PR #1153 45-file immutable staging manifest is unchanged by this independent research branch.
+- Release policy: independent review and trusted owner append-only V2 seed+continuation integration, exact SHA/manifest re-pin, root staging and natural acceptance/rollback remain required. Documentation: `docs/operations/SPOT_V4_P1_STAGE_EPISODE_CONTINUITY_V2_RESEARCH_GATE_20261013.md`. `P1_SOURCE_V2_CONTRACT_PREPARED / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
 ## 2026-10-13 — P0 67-cohort frozen evidence acceptance
 
 - Exact 67-cohort follow-up: 11 of 11 Matrix no-match rows have valid frozen T0 threshold-failure traces; 271 cell-rule fail events, zero reported missing-feature failures, and no FAST-only ingress suppression. Four widespread failed features across all 11: RS vs BTC 1H, RS vs BTC 4H, EMA13 15M hold, and coin 4H return. Rule failures do not establish economic false negatives.
