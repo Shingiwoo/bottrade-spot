@@ -264,3 +264,18 @@ def test_rehashed_but_invalid_episode_parent_not_accepted(tmp_path,monkeypatch):
         "".join(json.dumps(row)+"\n" for row in records))
     with pytest.raises(ValueError,match="INVALID_V2_EPISODE_CAUSAL_LINK"):
         writer.persist_native_stage_transition_v2(**args(root,p))
+
+
+
+def test_truncated_crash_tail_blocks_append_without_silent_repair(
+        tmp_path,monkeypatch):
+    root,p=setup(tmp_path,monkeypatch)
+    assert writer.persist_native_stage_transition_v2(**args(root,p))["appended"]==1
+    v1=(root/"stage_provenance_receipts.jsonl").read_bytes()
+    with (root/V2_LEDGER).open("ab") as out:
+        out.write(b'{"partial":"torn')
+    broken=(root/V2_LEDGER).read_bytes()
+    with pytest.raises(ValueError,match="TRUNCATED_OWNER_LEDGER"):
+        writer.persist_native_stage_transition_v2(**args(root,p))
+    assert (root/V2_LEDGER).read_bytes()==broken
+    assert (root/"stage_provenance_receipts.jsonl").read_bytes()==v1
