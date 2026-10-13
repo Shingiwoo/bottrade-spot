@@ -1,3 +1,10 @@
+## 2026-10-13 — P1.1-WIRE-01 Existing Owner Stage V2 handoff (source-only)
+
+- Stacked from P1 #1153 SHA `2748d767650b23ac066686e9d56daba4580c8bf1`, overlay of reviewed-source candidate V2 #1183, adds original Stage owner post-flock optional seed/T1/T2 WATCH dispatch. No root operator marker or S8 child CLI activation: production stays V1-only; no other owners, scheduler or network calls.
+- Re-attest protected four-source snapshots and unchanged native 1H packet inside seed V2 lock; V2 transition remains hash-chained and fail-closed. Crash after durable V1 append retries same approved recent V1 receipt; parallel append does not duplicate closed bar.
+- Source precommit fixture QA: **513 selected PASS**, including 7 new existing-owner wire cases; historical P1 27 exact-manifest tests passed only while checking unchanged original #1153 Git HEAD. New release manifest/reviewer approval/UDS 55s actual timing/natural BS-only run not done, no merge/deploy/root marker/READY/PAPER/Telegram/BE/LIVE.
+- See `docs/operations/SPOT_V4_P1_STAGE_EPISODE_CONTINUITY_V2_RESEARCH_GATE_20261013.md` and `docs/plans/BOTTRADE_SPOT_MASTER_PLAN_P1_V2_WIRE01_20261013.md`.
+
 ## 2026-10-13 — P1.4 natural Stage progression blocker proven (NO GO)
 
 - Review found Market Context ID is SHA-derived from Opportunity ID + observed_at; new natural snapshots create new Market Context identities by design. Stage receipt writer and builder reject reuse of prior PRE_GAINER across different Market Context IDs, so the existing V1 cannot provide the requested cross-cycle PRE_GAINER→later Stage timeline. This is an integrity/safety protection that must not be bypassed.

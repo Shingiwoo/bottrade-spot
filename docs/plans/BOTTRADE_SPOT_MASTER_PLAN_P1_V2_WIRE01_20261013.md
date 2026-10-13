@@ -1,0 +1,21 @@
+# BOTTRADE SPOT Master Plan P0–P5 — P1.1-WIRE-01 addendum (2026-10-13)
+
+This Git addendum belongs to the existing user-supplied Master Plan `BOTTRADE_SPOT_MASTER_PLAN_P0_P5_3_TUJUAN_UI_2026-10-13_P1_V2_OWNER_CHECKPOINT.md`. It does not rewrite or delete its original P0–P5 requirements, scope or historical checkpoint.
+
+## Three goals remain unchanged
+1. FIRST SEEN / Stage / Pattern causal evidence: eight Stage states, 14 SMC patterns where proven.
+2. Market/coin tradability: reason, blocker, next step from BS, not fabricated READY.
+3. Native FAST/MEDIUM/SWING thesis WATCH and entry-timing evidence, under BS/BE boundary.
+
+## P1.1-WIRE-01 exact source checkpoint
+- P0 audit: PASS.
+- P1.1 Stage V2 independent source: PASS on PR #1183, no runtime caller there.
+- P1.1 owner integration: source-only candidate on separate stacked branch from P1 #1153. Post-V1-fsync owner unlock followed by optional, root-marker/exact-release-gated V2 seed/T1/T2 using same native closed-1H packet; read-only revalidation of the four protected snapshots under V2 lock. Identical original V1 path when marker/CLI is absent.
+- QA: 513 selected integrated fixture PASS including 7 new tests; 27 original P1 immutable tests passed against unchanged #1153 head, NOT authority for the modified integrated HEAD. Source testing includes three persistent synthetic states only, no actual coin progression.
+- Original P1 release manifest (45 files, 2,930 blobs), consumed Phase78 operators and existing S8 security pin must stay frozen. Require new exact merged-SHA signed manifest, independent approvals, root inert staging, UDS/55s and rollback, genuine natural BS-only acceptance. No extra cron or scanning service.
+- P1 full runtime: HOLD; P2 API, P3 UI, P4 observational and P5 forward acceptance: pending. No READY/PAPER/Telegram/BE/LIVE/Futures mutations.
+
+## Next single action
+Review this exact stacked source diff for lock reentry, source packet capture, crash-replay and bounded runtime latency; create a **new** immutable release manifest rather than editing the historical operator. No cutover.
+
+`P0_PASS / P1.1_WIRE_SOURCE_QA_PASS / P1_RUNTIME_HOLD / P2_P5_PENDING / NO_CUTOVER`

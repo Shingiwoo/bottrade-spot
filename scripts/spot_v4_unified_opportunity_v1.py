@@ -121,6 +121,76 @@ def _publish_stage_cycle_diagnostics(state_root: Path, status: dict) -> dict:
     return payload
 
 
+def _dispatch_stage_v2_after_owner_unlock(
+    *, root: Path, release_sha: str, evaluated_at: str,
+    handoffs: list[dict],
+) -> dict:
+    """Existing-owner-only WATCH handoff, AFTER the V1 flock is released.
+
+    No network calls. Both V2 APIs re-open the original lock and attest
+    current protected source packets. Root-owned operator approval is checked
+    again by each writer; no caller can issue or infer its marker.
+    """
+    from screener_v33.spot_v4.stage_episode_transition_writer_v2 import (
+        _operator_approved, persist_native_stage_transition_v2,
+    )
+    from screener_v33.spot_v4.stage_episode_owner_ledger_v2 import (
+        seed_from_verified_v1_owner,
+    )
+    summary = {"model": "SPOT_V4_STAGE_V2_OWNER_HANDOFF_V1",
+               "status": "WAIT_V2_NOT_APPROVED", "attempted": 0,
+               "seed_appended": 0, "transition_appended": 0,
+               "reasons": {}, "decision_authority": "NONE",
+               "execution_effect": "NONE", "ready_mutation": False,
+               "paper_mutation": False, "telegram_mutation": False,
+               "be_mutation": False, "live_order_change": False}
+    if not _operator_approved(root, release_sha, evaluated_at):
+        return summary
+    summary["status"] = "PASS_V2_WATCH_HANDOFF_ATTEMPTED"
+    for h in handoffs:
+        summary["attempted"] += 1
+        # Each step uses the existing V1 owner lock in a NEW, bounded
+        # critical section. Neither call executes inside V1's flock.
+        seed_id = h.get("v1_receipt_id")
+        if seed_id and h["opportunity"].get("first_seen_at"):
+            seed = seed_from_verified_v1_owner(
+                owner_state_root=root, source_receipt_id=seed_id,
+                source_release_sha=release_sha,
+                activation_watermark=h["v1_evaluated_at"],
+                expected_first_seen_at=h["opportunity"]["first_seen_at"],
+                expected_source_packets={
+                    "opportunity": h["opportunity"],
+                    "market_context": h["market_context"],
+                    "phase3": h["phase3"],
+                    "generation": h["generation"],
+                    "native_htf": h["native_htf"],
+                },
+            )
+            summary["seed_appended"] += seed["appended"]
+            if seed.get("reason"):
+                key = str(seed["reason"])[:96]
+                summary["reasons"][key] = summary["reasons"].get(key, 0) + 1
+        try:
+            transition = persist_native_stage_transition_v2(
+                owner_state_root=root,
+                opportunity=h["opportunity"], market_context=h["market_context"],
+                phase3=h["phase3"], generation=h["generation"],
+                native_htf=h["native_htf"], source_release_sha=release_sha,
+                current_closed_1h_at=h["native_close"],
+                evaluated_at=evaluated_at,
+            )
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            # An absent or corrupt V2 history cannot roll back durable V1.
+            key = "V2_TRANSITION_WAIT_" + type(exc).__name__
+            summary["reasons"][key] = summary["reasons"].get(key, 0) + 1
+            continue
+        summary["transition_appended"] += transition["appended"]
+        if transition.get("reason"):
+            key = str(transition["reason"])[:96]
+            summary["reasons"][key] = summary["reasons"].get(key, 0) + 1
+    return summary
+
+
 def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
     """Existing Opportunity owner research ledger, called AFTER Phase4.
 
@@ -219,6 +289,7 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
         return 2
     # The scheduler already serializes the Unified BS cycle; this lock
     # also protects one-off retry invocations of the SAME owner.
+    handoffs = []  # only native packets already fetched by the V1 owner
     with os.fdopen(fd,"a+",encoding="utf-8") as lock_fd:
         fcntl.flock(lock_fd.fileno(),fcntl.LOCK_EX)
         try:
@@ -275,6 +346,35 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                         row,current,p3[oid],gen[oid],native,
                         evaluated_at=now,previous_receipt=old,
                     )
+                    # Stage V2 can progress across a changed context even
+                    # when V1 correctly refuses context carryover. Record
+                    # the same closed-1H packet without another network call.
+                    from screener_v33.spot_v4.stage_episode_continuity_v2 import _stamp
+                    one = (native.get("timeframes") or {}).get("1h") or {}
+                    nclose = _stamp(one.get("closed_bar_cutoff"))
+                    if nclose is None or _stamp(
+                            (native.get("closed_bar_cutoffs") or {}).get("1h")
+                            ) != nclose:
+                        nclose = None
+                    handoffs.append({
+                        "opportunity": row, "market_context": current,
+                        "phase3": p3[oid], "generation": gen[oid],
+                        "native_htf": native,
+                        "native_close": nclose.isoformat() if nclose else "",
+                        "v1_receipt_id": None, "v1_evaluated_at": None,
+                    })
+                    if rec["status"] == "PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY":
+                        handoffs[-1]["v1_receipt_id"] = rec["receipt_id"]
+                        handoffs[-1]["v1_evaluated_at"] = rec["evaluated_at"]
+                    elif (old is not None and nclose is not None
+                          and old.get("source_close_time") == nclose.isoformat()):
+                        # Crash after a V1 fsync: original owner rejects
+                        # duplicate bar but its existing exact same-bar
+                        # receipt is still eligible for a fresh V2 retry.
+                        # V2 re-checks its original timestamp, hash, root
+                        # marker and all protected source packets under lock.
+                        handoffs[-1]["v1_receipt_id"] = old["receipt_id"]
+                        handoffs[-1]["v1_evaluated_at"] = old["evaluated_at"]
                 except (ValueError,TypeError,KeyError,OSError) as exc:
                     name="SOURCE_OR_CAUSAL_EXCEPTION:"+type(exc).__name__
                     blockers[name]=blockers.get(name,0)+1
@@ -315,13 +415,36 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
             # Publish only the existing owner's operational counters. A zero
             # appended count means NO NATURAL STAGE, never an artificial READY.
             _publish_stage_cycle_diagnostics(root, cycle_status)
-            print(json.dumps(cycle_status,sort_keys=True))
-            return 0
         except (OSError,ValueError,TypeError,KeyError):
             print(json.dumps(wait("EXISTING_STAGE_LEDGER_CORRUPT_OR_WRITE_FAILED")))
             return 2
         finally:
             fcntl.flock(lock_fd.fileno(),fcntl.LOCK_UN)
+
+    # The V1 lock is closed before entering any V2 seed or transition.
+    # A missing exact-SHA root marker remains a V1-only no-op. No marker
+    # is created here, and an adapter failure cannot revoke V1 history.
+    release_sha = getattr(args, "stage_v2_source_release_sha", "") or ""
+    if isinstance(release_sha, str) and len(release_sha) == 40:
+        try:
+            v2 = _dispatch_stage_v2_after_owner_unlock(
+                root=root, release_sha=release_sha,
+                evaluated_at=now.isoformat(), handoffs=handoffs,
+            )
+            if v2["status"] != "WAIT_V2_NOT_APPROVED":
+                cycle_status["stage_v2_watch"] = v2
+        except Exception as exc:
+            # Only the optional WATCH writer is isolated: V1 receipt already
+            # fsynced and cannot be rolled back by an untrusted adapter error.
+            cycle_status["stage_v2_watch"] = {
+                "status": "WAIT_V2_HANDOFF_FAIL_CLOSED",
+                "reason": type(exc).__name__, "decision_authority": "NONE",
+                "ready_mutation": False, "paper_mutation": False,
+                "telegram_mutation": False, "be_mutation": False,
+                "live_order_change": False,
+            }
+    print(json.dumps(cycle_status, sort_keys=True))
+    return 0
 
 
 def main() -> int:
@@ -335,6 +458,8 @@ def main() -> int:
     parser.add_argument("--fast-strength-max-age-minutes", type=float, default=10.0)
     parser.add_argument("--reentry-reset-hours", type=float, default=DEFAULT_REENTRY_RESET_HOURS)
     parser.add_argument("--stage-receipts-only", action="store_true")
+    parser.add_argument("--stage-v2-source-release-sha", default="",
+                        help="Exact root-approved immutable source SHA; inert without operator marker")
     args = parser.parse_args()
     if args.stage_receipts_only:
         return _record_stage_receipts(args)
