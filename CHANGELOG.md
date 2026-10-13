@@ -1,3 +1,10 @@
+## 2026-10-13 — P1.4 rebase acceptance: Social Radar preserved, PR ready for independent review
+
+- Verified new main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` and merge sync into PR #1153; five Social Radar Shadow files unmodified (all exact Git blob parity). P1 delta 45 files, full tree 2930 blobs, existing S8 security pins unchanged.
+- New root-only inert stager manifest updated to new baseline/tree and five Radar blob pins; source-only QA exact HEAD `9c7bca850d9e3d103c37ffc60116ad11f3adcfd1`: **1112 pytest PASS**, canonical governance PASS, docs sync PASS. 55-second bounded Stage receipt and fail-closed timeout tests added; natural acceptance spec includes UDS, closed T0 provenance, rollback.
+- PR #1153 transitioned from Draft to **Ready for Review**, but independent APPROVED review still missing, so neither merge, root staging, nor natural BS-only acceptance was executed. No PAPER/READY/BE/LIVE/Telegram changes.
+- Runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
+
 ## 2026-10-13 — P1.4 re-pin after main Social Radar #1182
 
 - Merged Git main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` into Draft P1 PR #1153. Five newly added Social Radar Shadow files preserved unchanged (5/5 exact Git blob parity, no duplicate scheduler or new authority). P1 changed paths remain 45; whole source tree now 2930 blobs (previously 2925).
