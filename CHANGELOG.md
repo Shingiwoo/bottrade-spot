@@ -1,3 +1,14 @@
+## 2026-10-13 — S8 Strategy Forward terminal SKIP: root-only preregistration gate confirmed
+
+- Subsequent bounded root **read-only**, same-cycle verified stage scalar output:
+  `STRATEGY_FORWARD_VALIDATION_SIDECAR=SKIP_SOURCE_MISSING` (rc None),
+  `P4_FAST_PULLBACK_HOLDOUT_SIDECAR=SKIP_UPSTREAM_NOT_PASS` (rc None),
+  `CANONICAL_BS_PLAN_READY_SIDECAR=PASS` (rc 0).
+- Exact protected `spot_v4_strategy_forward_validation_v1/preregister.json` **MISSING**; `spot_v4_canonical_bs_plan_ready_v1/ready_feed.json` **PRESENT_REGULAR** (authority/schema not yet validated by this metadata check). Existing Unified BS source gates Strategy Forward on preregister existence, and P4 on Strategy Forward PASS.
+- Independent source contract: forward validation requires frozen `forward_validation_preregister` parameters and a `CANONICAL_ACTIVE` READY feed. Existing natural cycle Phase8 `CANONICAL_PENDING` and READY unverified. Do not create synthetic preregistration or assert active READY from file presence.
+- Outcome remains `PASS_PHASE7_PHASE8_NATURAL / HOLD_STRATEGY_FORWARD_PREREGISTRATION / P4_SKIP_EXPECTED / CANONICAL_PENDING / ROLLBACK_PASS`; no executable, scheduler, service or protected state mutation and no root natural cycle replay.
+- Full documented classification: `docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md`.
+
 ## 2026-10-13 — S8 Phase7/8 natural acceptance: 13/13 PASS, CANONICAL_PENDING, rollback verified
 
 - Operator root S8 BS-only natural cycle `0e90dfb0889684d185f97d5e8097c054d04e7258` returned `cycle_exit=0`, 13/13 mandatory stages PASS (including Parent Thesis, Lane Timing, Final Target/Exit, Canonical Plan), **fresh CANONICAL_PENDING** research artifact, `canonical_ready_independently_verified=false`.
