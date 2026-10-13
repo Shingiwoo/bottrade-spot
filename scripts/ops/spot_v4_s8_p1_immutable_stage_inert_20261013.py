@@ -25,7 +25,7 @@ OLD_SHA = "0e90dfb0889684d185f97d5e8097c054d04e7258"
 BS_POINTER_SHA = "1dfe2c311d9a24af351d9370028224529be1340f"
 PAPER_SHA = "51f13dc2d670b1c47974a1bd7d33e6bdf897aa46"
 BROKER_SHA = "3b433d6758c152d1a01166e0ae2fd08971e51303"
-BASE_MAIN = "816c680c107187021309bcfb4d17e75c9c2c9ba5"
+BASE_MAIN = "aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6"
 SOURCE_SHA = ""  # set only by explicit exact-HEAD --source-sha argument
 REPO = Path("/nonexistent-unconfigured-repo")  # set only by --repo-root
 RELEASES = Path("/opt/bottrade-spot/releases")
@@ -44,6 +44,16 @@ CANDIDATES = (
     "spot-s8-public-market-paper.service",
     "spot-s8-telegram-notifier.service",
 )
+# Five public Social Radar Shadow source files merged in main PR #1182.
+# Preserve exact reviewed blobs and deny source drift when staging P1.
+SOCIAL_RADAR_BLOBS = {
+    "docs/SPOT_SOCIAL_INTELLIGENCE_SOURCE_RADAR_SHADOW_V1_20261013.md": "b77bbff69de8b6ad542d2d6064a45b17d204422a",
+    "screener_v33/spot_v4/public_social_source_radar_v1.py": "c11cc22196cc95e7b7e4278a6873e1866c1c79a0",
+    "scripts/ops/run_public_social_source_radar_shadow_v1.sh": "626f949d2e32258d325f1391042c1f06b0b6ab51",
+    "scripts/spot_v4_public_social_source_radar_v1.py": "9256b4ad8041fb781a27208e8a328538f3266353",
+    "tests/test_spot_v4_public_social_source_radar_v1.py": "f14cfe5546dddd73a9df6e8d1c9ab2c317b2a1e3",
+}
+
 ALLOWED_CHANGED = frozenset((
     "CHANGELOG.md",
     "docs/operations/SPOT_V4_CHATC_L3L4_S8_EXACT_MAIN_SOURCE_RECONCILIATION_20261012.md",
@@ -138,7 +148,7 @@ def verify_tree(directory: Path, manifest: list[tuple[Path, str, int]]) -> None:
         ).hexdigest()
         if observed != expected:
             raise RuntimeError("source_blob_mismatch")
-    if len(manifest) != 2925:
+    if len(manifest) != 2930:
         raise RuntimeError("unexpected_git_tree_count")
 
 
@@ -301,11 +311,14 @@ def preflight() -> tuple[list, list]:
             raise RuntimeError("release_path_not_root_trusted")
     old_manifest = entries(OLD_SHA)
     new_manifest = entries(SOURCE_SHA)
-    if len(old_manifest) != 2888 or len(new_manifest) != 2925:
+    if len(old_manifest) != 2888 or len(new_manifest) != 2930:
         raise RuntimeError("git_scope_drift")
     # Do not permit collateral edits to the canonical public client or Fresh pin:
     # preserve Chat B's reviewed exact Git blob from the historical S8 source.
     new_blobs = {str(path): blob for path, blob, _ in new_manifest}
+    for radar_path, radar_blob in SOCIAL_RADAR_BLOBS.items():
+        if new_blobs.get(radar_path) != radar_blob:
+            raise RuntimeError("social_radar_main_blob_drift")
     old_blobs = {str(path): blob for path, blob, _ in old_manifest}
     for preserved in (
         "screener_v33/client.py",
@@ -413,6 +426,7 @@ def stage_release() -> dict:
             "candidate_source_changed_exact_allowlist": True,
             "p1_stage_pattern_lane_source_candidate": True,
             "client_git_blob_pin_unchanged": True,
+            "social_radar_reviewed_blob_pin_unchanged": True,
             "relocated_python_import_smoke": "PASS_BS_PAPER_HELP_ONLY",
             "prior_release_unchanged": True,
             "candidate_units_changed": False,
