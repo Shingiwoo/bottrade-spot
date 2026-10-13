@@ -20,3 +20,11 @@ T5 exact immutable operator `scripts/ops/spot_v4_s8_p1_v2_t5_immutable_stage_ine
 Official Binance Spot REST [General](https://developers.binance.com/en/docs/products/spot/rest-api#general-api-information) and [Market](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market) docs were checked on 2026-10-14. T7 changes no Binance REST endpoint, socket transport, request quotas, order path or credential mapping.
 
 **Stop-ship status:** `T7_PRODUCER_CONTRACT_SOURCE_QA_PASS / G1_INDEPENDENT_REVIEW_PENDING / G2_FINAL_MANIFEST_REQUIRED / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## Exact T7 commit QA receipt — 2026-10-14 WIB
+
+- Source-tested Git SHA `cbc493b0958b3eaa9c924c2267d81bef1c8614c6`, **73 cumulative changed paths / 2958 regular Git blobs** against main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6`. Git checkout clean at commit and no root deploy.
+- **577/577 selected P1 Stage/Pattern/Lane/V2/S8 UDS/credential/rollback tests PASS** at committed source SHA (6.12s), following **54/54** focused producer/FD/T4/one-shot tests PASS. This is selected coverage, NOT full repository test coverage.
+- `DOCUMENTATION_SYNC=PASS` and `CANONICAL_GOVERNANCE=PASS` against original main baseline. New operator code unchanged after testing; follow-up documentation append only.
+- Producer-derived source evidence: 4 `latest.json` writers call `chmod(0o644)`; market context builder explicitly returns `observed_at` at top level; Invalidation/Generation/Opportunity return `evaluated_at`. Both original T6 check failures were reproduced in synthetic test cases. Protection on private V2 ledger remains `0600`; exact root path and UID979 fstat/check safeguards intact.
+- No Binance endpoint or systemd service changed; real state access and natural market Stage acceptance remain **UNOBSERVED**.

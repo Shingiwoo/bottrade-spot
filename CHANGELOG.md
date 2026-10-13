@@ -1,3 +1,8 @@
+## 2026-10-14 — T7 exact-source QA receipt
+
+- Tested source SHA `cbc493b0958b3eaa9c924c2267d81bef1c8614c6`: **577/577 selected regression PASS**, **54/54 focused PASS**, 73 changed paths / 2958 Git blobs; Canonical Governance PASS and Documentation Sync PASS.
+- Confirmed via producer source that Stage V2 natural one-shot must read canonical latest.json 0644 and market context `observed_at`. No runtime deployment or source approvals.
+
 ## 2026-10-14 — T7 Stage V2 producer/consumer source contract hardening
 
 - Verified canonical BS source runner `latest.json` outputs are `0644`, while T6 natural once FD reader required `0600` for all source files. T7 accepts protected UID979-owned `latest.json` in modes `0644`/ `0600`; **private Stage V2 receipt ledger remains strict 0600**, same O_NOFOLLOW/dirfd/fstat/size protections.
