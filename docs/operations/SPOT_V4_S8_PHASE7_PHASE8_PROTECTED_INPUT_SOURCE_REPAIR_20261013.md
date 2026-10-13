@@ -74,6 +74,24 @@ Offline tests do not prove the presence/freshness/correct Generation of
 protected runtime state or natural candidate READY. Full governance/docs sync
 and source pin/negative release gates must still pass before merge/deploy.
 
+## Second session — root-only preflight prepared (2026-10-13)
+
+- Refreshed main remains `419a3711...`, PR branch 5 commits ahead and
+  zero behind at opening of this session. Verified through VPS:
+  **all five S8 services disabled/inactive**, three legacy timers active,
+  PAPER activation marker absent, `sentinelx` cannot traverse protected BS root.
+- Supplemental targeted S7/S8 frozen/authority/UDS/broker/rollback tests:
+  **156 PASS, 6 subtests PASS**. Prior 428 pytest PASS remain.
+- Added root-only source probe (no service/runtime mutation), 9 additional
+  unit tests PASS; inspection of 15 fixed BS-private inputs and sanitized,
+  exclusive SentinelX-readable receipt. The probe's absence/freshness results
+  are **not** a natural pipeline PASS, nor do they prove old child stderr.
+- Operator command, script SHA256 pin and root-only output:
+  [S8 Phase78 Protected Root Operator Preflight](SPOT_V4_S8_PHASE78_PROTECTED_ROOT_OPERATOR_PREFLIGHT_20261013.md).
+- This second-session receipt **has NOT been executed** on the protected
+  root. Strategy Forward preregistration ownership remains unverified.
+  **No merge, immutable stage, natural cycle or PAPER/BE/LIVE change.**
+
 ## Remaining gates — DO NOT CLAIM PASS
 
 - Run actual repo canonical governance and documentation sync against the
