@@ -1,3 +1,9 @@
+## 2026-10-13 — P1.1 T2 new Stage V2 natural BS-only once operator (SOURCE ONLY)
+
+- Future one-shot activation gap fixed without changing default: the original 55-second Stage sidecar now passes optional `--stage-v2-source-release-sha` ONLY under an exact immutable S8 SHA match, canonical isolated BS state, and valid separately issued root operator marker. Ordinary scheduler remains V1-only. Same original S8 subprocess call site/credential AST assertion retained.
+- Added separate review-only `scripts/ops/spot_v4_s8_p1_stage_v2_natural_once_20261013.py`, bounded nonroot systemd-run with already-active public-market UDS broker requirement, strict root exact-release/operator SHA, one-run O_EXCL+fsync receipt, protected V2 hash-chain/provenance and non-fabricated UNOBSERVED status, no service/pointer changes.
+- New negative tests and runbook `docs/operations/SPOT_V4_P1_STAGE_V2_NATURAL_BS_ONLY_ONCE_SOURCE_GATE_20261013.md`. Original PR #1185 57-path/2942 manifest intentionally cannot authorize new T2 candidate; new exact final merge SHA/manifest required. All PR approvals, root staging, real UDS 55s acceptance and current natural Stage/Lane evidence remain pending. NO_CUTOVER.
+
 ## 2026-10-13 — P1.1-V2 new inert release preview QA closure
 
 - Actual **539 PASS** selected QA at candidate source SHA `9045f6b584dfd5c65e5d71ca1b080ac36a86b2f9`, covering 26 new full-manifest/review-pin/root-denial controls and 513 integrated P1/V2/S8/UDS/credential/rollback cases; canonical governance/docs sync PASS.

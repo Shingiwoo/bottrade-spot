@@ -472,6 +472,35 @@ def _run_unified_opportunity_sidecar(
 
 
 
+def _stage_v2_exact_release_opt_in(app_root: Path) -> str:
+    """Only the separately root-approved S8 one-shot may opt into V2.
+
+    A caller-supplied environment value is NEVER authorization by itself:
+    match the trusted immutable code root, exact S8 release, original BS
+    state root, and independently root-owned, bounded operator marker.
+    Ordinary BS scheduler and missing/revoked marker stay V1-only.
+    """
+    import re
+    sha = os.environ.get("SPOT_V4_STAGE_V2_SOURCE_RELEASE_SHA", "")
+    if (not re.fullmatch(r"[0-9a-f]{40}", sha)
+            or sha != os.environ.get("SPOT_V4_S8_EXACT_MERGED_SHA", "")
+            or _S8_UNIFIED_CODE_ROOT is None
+            or _S8_UNIFIED_CODE_ROOT !=
+                Path("/opt/bottrade-spot/releases") / sha / "app"
+            or app_root != Path("/var/lib/bottrade-spot-s8/bs")):
+        return ""
+    try:
+        from screener_v33.spot_v4.stage_episode_transition_writer_v2 import (
+            _operator_approved,
+        )
+        owner = app_root / "research" / "spot_v4_unified_opportunity_v1"
+        if _operator_approved(owner, sha, datetime.now(UTC).isoformat()):
+            return sha
+    except (OSError, ValueError, TypeError, ImportError):
+        pass
+    return ""
+
+
 def _run_unified_opportunity_stage_receipt_sidecar(
     app_root: Path, *, upstream_status: str,
 ) -> dict[str, Any]:
@@ -486,9 +515,13 @@ def _run_unified_opportunity_stage_receipt_sidecar(
     root=app_root / "research" / "spot_v4_unified_opportunity_v1"
     if not script.is_file():
         return {"status":"SKIP_SOURCE_MISSING","execution_effect":"NONE"}
+    approved_sha=_stage_v2_exact_release_opt_in(app_root)
     try:
         proc=subprocess.run(
-            [sys.executable,str(script),"--state-root",str(root),"--stage-receipts-only"],
+            [sys.executable,str(script),"--state-root",str(root),
+             "--stage-receipts-only"] +
+            (["--stage-v2-source-release-sha", approved_sha]
+             if approved_sha else []),
             check=False,capture_output=True,text=True,timeout=55,
         )
     except Exception as exc:

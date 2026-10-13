@@ -222,9 +222,11 @@ def test_stage_child_remains_55_seconds_and_market_uds_owned():
     child = src[start:src.index("\ndef ", start + 4)]
     assert "timeout=55" in child
     assert "--stage-receipts-only" in child
-    # Activation stays explicitly absent from normal S8 Stage child
-    # command: source wiring cannot quietly activate itself.
-    assert "--stage-v2-source-release-sha" not in child
+    # The opt-in switch exists only behind exact release + root marker.
+    # Default S8 scheduling still has no Stage V2 activation variable.
+    assert '"--stage-receipts-only"]' in child
+    assert "approved_sha=_stage_v2_exact_release_opt_in(app_root)" in child
+    assert 'if approved_sha else []' in child
     handoff = (Path(__file__).resolve().parents[1] / "scripts" /
                "spot_v4_unified_opportunity_v1.py").read_text()
     assert "BinancePublicClient()" in handoff
