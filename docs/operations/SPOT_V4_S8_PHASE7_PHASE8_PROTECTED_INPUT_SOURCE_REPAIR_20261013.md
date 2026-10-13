@@ -92,6 +92,44 @@ and source pin/negative release gates must still pass before merge/deploy.
   root. Strategy Forward preregistration ownership remains unverified.
   **No merge, immutable stage, natural cycle or PAPER/BE/LIVE change.**
 
+## Root preflight actual operator result (2026-10-13 00:42 UTC)
+
+The authorized user executed the one-shot root-only metadata probe and
+SentinelX independently read the exact sanitized receipt:
+
+`/mnt/spot/ext/tmp/s8-diagnostics/S8_PHASE78_ROOT_PREFLIGHT_20261013_R1.json`
+
+| Source | Verified state | Freshness / note |
+|---|---|---|
+| Unified Opportunity | JSON_OBJECT | 487.41 minutes old |
+| Unified Market Context | JSON_OBJECT | mtime 486.93 minutes old; source uses `observed_at`, probe only reads `evaluated_at`, so generic evaluated_at flag is not a market data defect |
+| Unified Generation | JSON_OBJECT, 63 contexts | 486.26 minutes old / freshness=false |
+| Final Qualification | JSON_OBJECT, 63 contexts | 486.16 minutes old / freshness=false |
+| Final Qualification Evidence | JSON_OBJECT, 0 contexts | 486.20 minutes old / freshness=false |
+| Parent Thesis | ABSENT | no Parent `latest.json` |
+| Target/Exit | ABSENT | no Target `latest.json` |
+| Timing, Regime, Native Exit, Canonical Plan, Strategy Forward preregister | PARENT_ABSENT_OR_UNTRUSTED | probe intentionally does not distinguish absent parent directory from an untrusted one |
+| Optional target evidence, BS-private authority, Phase9 consumer | PARENT_ABSENT_OR_UNTRUSTED | **not** an error on their own, **not** proof of secret access |
+
+`FINAL_QUALIFICATION_EVIDENCE` has 0 contexts: the source implementation
+`build_qualification_evidence_registry()` selects only Phase-5
+`ENTRYABLE_RESEARCH_CANDIDATE` rows. The existing 0 rows therefore cannot
+be read as 0 market opportunities or a proven crash. Final Qualification's 63
+contexts may include WAIT/nonqualified outcomes; the receipt contains no
+qualification-status counts. Do **not** infer actionable candidates from 63.
+
+All available downstream sources are at least eight hours old; they must
+be replaced by a **fresh natural BS-only cycle** under a reviewed new
+immutable Git SHA. No partial manually rerun of Phase7/8 may borrow the stale
+Generation or Qualification artifacts.
+
+**Result:** `PASS_READ_ONLY_PROTECTED_ROOT_EVIDENCE / HOLD_FRESH_NATURAL_PHASE7_PHASE8`.
+The report proves file status and fixed-path JSON parsing only, not their full
+causal integrity or old child stderr. `natural_ready_verified=false`,
+`runtime_mutation=false`, `paper_be_live_access=false`,
+`secret_exported=false`, and `raw_state_exported=false`. No permission
+changes or live trading operations occurred.
+
 ## Remaining gates — DO NOT CLAIM PASS
 
 - Run actual repo canonical governance and documentation sync against the
