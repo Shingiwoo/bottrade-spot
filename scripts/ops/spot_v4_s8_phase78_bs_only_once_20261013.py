@@ -363,7 +363,7 @@ def stage_evidence(rc, started_at):
     elif all(stages[name]["status"] == "PASS" for name in STAGE_NAMES):
         classification = "PHASE1_TO_8_SUBPROCESS_PASS_READY_UNVERIFIED"
     else:
-        classification = "UPSTREAM_PASS_DOWNSTREAM_NOT_VERIFIED"
+        classification = "BLOCKED_PHASE7_8_NOT_PASS"
     return {"s8_bs_natural_cycle": classification, "cycle_exit": rc,
             "stages": stages, "terminal_reached": terminal.get("status") not in
             ("MISSING", "RUNNING", "UNREADABLE", "INVALID_FILE",
@@ -371,6 +371,48 @@ def stage_evidence(rc, started_at):
             "terminal_receipt": terminal,
             "s8_ready_identity": "UNVERIFIED_NO_CUTOVER"}
 
+
+def phase8_pending_artifact(started_at):
+    """Proof of fresh canonical *PENDING* assembly, never READY promotion.
+
+    The immutable Phase-8 compiler may only create a candidate under S8;
+    PAPER cutover is prohibited. Export only scalar provenance, no plan data.
+    """
+    p = BS_STATE / "research/spot_v4_canonical_bs_plan_ready_v1/latest.json"
+    try:
+        if p.is_symlink():
+            return {"status": "BLOCKED_SYMLINK"}
+        st = p.lstat()
+        if (not stat.S_ISREG(st.st_mode) or st.st_uid != 979
+                or st.st_nlink != 1 or st.st_size <= 2 or st.st_size > 10_000_000
+                or started_at is None or st.st_mtime < started_at.timestamp()
+                or st.st_mtime > time.time() + 1):
+            return {"status": "BLOCKED_OUTPUT_METADATA"}
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(fd, "rb") as stream:
+            raw = stream.read(10_000_001)
+        value = json.loads(raw)
+        if not isinstance(value, dict) or value.get("model") != "SPOT_V4_CANONICAL_BS_PLAN_READY_V1":
+            return {"status": "BLOCKED_MODEL"}
+        stamp = datetime.fromisoformat(str(value.get("evaluated_at") or "").replace("Z", "+00:00"))
+        if (stamp.tzinfo is None or stamp.astimezone(timezone.utc) < started_at
+                or stamp.astimezone(timezone.utc) > datetime.now(timezone.utc)):
+            return {"status": "BLOCKED_TIMESTAMP"}
+        if (value.get("authority_mode") != "CANONICAL_PENDING"
+                or value.get("ready_mutation") is not False
+                or value.get("paper_mutation") is not False
+                or value.get("be_mutation") is not False
+                or value.get("live_order_change") is not False
+                or len(value.get("ready_registry") or []) != 0):
+            return {"status": "BLOCKED_AUTHORITY_OR_READY"}
+        return {
+            "status": "PASS_CANONICAL_PENDING_FRESH",
+            "evaluated_at_utc": stamp.astimezone(timezone.utc).isoformat(),
+            "canonical_ready_independently_verified": False,
+            "paper_activation": False,
+        }
+    except (OSError, ValueError, TypeError, OverflowError):
+        return {"status": "BLOCKED_UNREADABLE"}
 
 def apply():
     global _CYCLE_STARTED_AT, _ROLLBACK_OK
@@ -405,6 +447,7 @@ def apply():
         _CYCLE_STARTED_AT = datetime.now(timezone.utc)
         p = run(argv, timeout=OUTER_WAIT_SECONDS, check=False)
         report = stage_evidence(p.returncode, _CYCLE_STARTED_AT)
+        report["canonical_phase8_pending_artifact"] = phase8_pending_artifact(_CYCLE_STARTED_AT)
         for timer in TIMERS:
             assert_unit(timer, "active", "enabled")
         for unit in (PAPER_UNIT, *UNTOUCHED_UNITS):
@@ -413,6 +456,8 @@ def apply():
             raise RuntimeError("paper_boundary_breached")
         if report["s8_bs_natural_cycle"].startswith("BLOCKED_"):
             raise RuntimeError("natural_cycle_" + report["s8_bs_natural_cycle"])
+        if report["canonical_phase8_pending_artifact"]["status"] != "PASS_CANONICAL_PENDING_FRESH":
+            raise RuntimeError("phase8_pending_artifact_not_verified")
         report.update({
             "result": ("PASS_BS_ALL_STAGES_READY_UNVERIFIED"
                        if report["s8_bs_natural_cycle"] == "PHASE1_TO_8_SUBPROCESS_PASS_READY_UNVERIFIED"
