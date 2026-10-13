@@ -190,3 +190,103 @@ def test_v2_is_not_invoked_by_existing_runtime_and_no_network_import():
     assert "subprocess." not in text
     assert "systemctl" not in text
     assert "live_order_change" in text
+
+
+def test_existing_owner_seed_then_new_closed_1h_continuity_review(tmp_path):
+    from screener_v33.spot_v4.stage_episode_owner_ledger_v2 import (
+        review_continuity_from_existing_owner_v2,
+    )
+    from test_spot_v4_stage_episode_continuity_v2_contract_20261013 import case
+    root, kwargs = _root(tmp_path)
+    assert seed_from_verified_v1_owner(**kwargs)["appended"]==1
+    p=case()
+    (root/"latest.json").write_text(json.dumps({
+        "model":"SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities":[p["opportunity"]],
+    }))
+    result=review_continuity_from_existing_owner_v2(
+        owner_state_root=root, opportunity=p["opportunity"],
+        market_context=p["market_context"], generation=p["generation"],
+        phase3=p["phase3"], native_htf=p["native_htf"],
+        source_release_sha=p["source_release_sha"],
+        current_closed_1h_at=p["current_closed_1h_at"],
+        evaluated_at=p["evaluated_at"],
+    )
+    assert result["status"]=="PASS_OWNER_LEDGER_BACKED_STAGE_BRIDGE_REVIEW_ONLY",result
+    assert result["prior_stage_for_current"]["stage"]=="PRE_GAINER"
+    assert result["prior_v2_receipt_id"]
+    for key in ("ready_mutation","paper_mutation","be_mutation",
+                "telegram_mutation","live_order_change"):
+        assert result[key] is False
+    assert len((root/V2_LEDGER).read_text().splitlines())==1
+
+
+def test_existing_owner_episode_change_denies_stale_history(tmp_path):
+    from screener_v33.spot_v4.stage_episode_owner_ledger_v2 import (
+        review_continuity_from_existing_owner_v2,
+    )
+    from test_spot_v4_stage_episode_continuity_v2_contract_20261013 import case
+    root,kwargs=_root(tmp_path)
+    assert seed_from_verified_v1_owner(**kwargs)["appended"]==1
+    p=case()
+    p["opportunity"]["episode_index"]=2
+    (root/"latest.json").write_text(json.dumps({
+        "model":"SPOT_V4_UNIFIED_OPPORTUNITY_V1","opportunities":[p["opportunity"]],
+    }))
+    res=review_continuity_from_existing_owner_v2(
+        owner_state_root=root,opportunity=p["opportunity"],
+        market_context=p["market_context"], generation=p["generation"],
+        phase3=p["phase3"],native_htf=p["native_htf"],
+        source_release_sha=p["source_release_sha"],
+        current_closed_1h_at=p["current_closed_1h_at"],
+        evaluated_at=p["evaluated_at"],
+    )
+    assert res["status"]=="WAIT_OWNER_V2_CONTINUITY"
+    assert res["reason"]=="NO_TRUSTED_V2_EPISODE_SEED"
+
+
+def test_v2_owner_rejects_changed_source_sha_and_native_future_bar(tmp_path):
+    from screener_v33.spot_v4.stage_episode_owner_ledger_v2 import (
+        review_continuity_from_existing_owner_v2,
+    )
+    from test_spot_v4_stage_episode_continuity_v2_contract_20261013 import case
+    root,kwargs=_root(tmp_path)
+    assert seed_from_verified_v1_owner(**kwargs)["appended"]==1
+    p=case()
+    (root/"latest.json").write_text(json.dumps({
+        "model":"SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities":[p["opportunity"]],
+    }))
+    base=dict(owner_state_root=root,opportunity=p["opportunity"],
+        market_context=p["market_context"],generation=p["generation"],
+        phase3=p["phase3"],native_htf=p["native_htf"],
+        source_release_sha=p["source_release_sha"],
+        current_closed_1h_at=p["current_closed_1h_at"],
+        evaluated_at=p["evaluated_at"])
+    wrong=dict(base,source_release_sha="f"*40)
+    assert review_continuity_from_existing_owner_v2(**wrong)["reason"]=="TRUSTED_V2_SOURCE_RELEASE_MISMATCH"
+    future=dict(base,current_closed_1h_at="2026-10-13T02:30:00Z")
+    assert review_continuity_from_existing_owner_v2(**future)["status"]=="WAIT_OWNER_V2_CONTINUITY"
+
+
+def test_no_v2_seed_refuses_new_owner_cycle_without_ever_creating_file(tmp_path):
+    from screener_v33.spot_v4.stage_episode_owner_ledger_v2 import (
+        review_continuity_from_existing_owner_v2,
+    )
+    from test_spot_v4_stage_episode_continuity_v2_contract_20261013 import case
+    root,kwargs=_root(tmp_path)
+    p=case()
+    (root/"latest.json").write_text(json.dumps({
+        "model":"SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities":[p["opportunity"]],
+    }))
+    r=review_continuity_from_existing_owner_v2(
+        owner_state_root=root,opportunity=p["opportunity"],
+        market_context=p["market_context"],generation=p["generation"],
+        phase3=p["phase3"],native_htf=p["native_htf"],
+        source_release_sha=p["source_release_sha"],
+        current_closed_1h_at=p["current_closed_1h_at"],
+        evaluated_at=p["evaluated_at"],
+    )
+    assert r["reason"]=="NO_TRUSTED_V2_EPISODE_SEED"
+    assert not (root/V2_LEDGER).exists()
