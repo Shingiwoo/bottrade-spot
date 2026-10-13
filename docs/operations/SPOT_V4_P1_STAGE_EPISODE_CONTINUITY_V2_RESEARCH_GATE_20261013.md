@@ -208,3 +208,9 @@ complete root-only inert staging + a newly approved natural BS-only
 one-shot (not the consumed Phase78 operator). Preserve WAIT when no
 legitimate new closed bar exists. **P1_RUNTIME_HOLD / NO_CUTOVER**.
 
+
+### Cross-process lock and release stop-gate — 2026-10-13
+
+- Added separate-PID concurrency fixture: two existing-owner-equivalent processes race on the same V1 PRE_GAINER under `.stage_provenance.lock`; exactly **one V2 seed** is appended and the other returns WAIT/noop. The V1 file is unchanged. This validates the lock's inter-process idempotency, not protected live runtime permissions.
+- Source V2 suite now **77 PASS, one explicit SKIP** on branch without P1 Stage functions. That exact integration test executes successfully when overlaid on PR #1153; do not count the SKIP as an independently passed main-branch native Stage transition.
+- The **existing-owner runtime write gate is NOT installed**. A root-controlled, independently reviewed V2 activation approval must be required before any runtime call to `seed_from_verified_v1_owner`, and current Phase3/Generation/native inputs must be exact protected same-cycle snapshots. Do not enable by a caller-supplied activation watermark alone. The future approved writer must also append audited V2 progression records, crash-replay receipts, and use an entirely new immutable source release manifest with S8 UDS and rollback checks. These remain STOP blockers.
