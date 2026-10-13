@@ -50,6 +50,125 @@ def _digest(data: Mapping[str, Any]) -> str:
     ).encode("utf-8")).hexdigest()
 
 
+def seal_new_stage_seed_v2(
+    *, source_receipt_v1: Mapping[str, Any],
+    source_ledger_digest: str, first_seen_at: str,
+    source_release_sha: str, activation_watermark: str,
+) -> dict[str, Any]:
+    """Propose a fresh V2 seed from an independently verified NEW V1 event.
+
+    This pure helper does not access a ledger or determine that the external
+    digest is trustworthy. The future existing protected owner must verify
+    it from the append-only source file, under the owner lock/ACL, and only
+    issue V2 after a separately approved activation watermark. Old ledger
+    records must NEVER be replayed to seed a live timeline.
+    """
+    denied = {
+        "model": MODEL, "status": "WAIT_V2_SEED",
+        "blocker": None, "receipt": None,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "telegram_mutation": False, "be_mutation": False,
+        "live_order_change": False,
+    }
+    def wait(reason: str) -> dict[str, Any]:
+        denied["blocker"] = reason
+        return denied
+
+    if (not isinstance(source_receipt_v1, Mapping)
+            or not isinstance(source_ledger_digest, str)
+            or not HEX_SHA.fullmatch(source_ledger_digest)
+            or not isinstance(source_release_sha, str)
+            or not HEX_COMMIT.fullmatch(source_release_sha)):
+        return wait("OWNER_SOURCE_LEDGER_AND_RELEASE_REQUIRED")
+    r = source_receipt_v1
+    if (r.get("model") != "SPOT_V4_STAGE_PROVENANCE_RECEIPT_V1"
+            or r.get("status") != "PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY"
+            or r.get("stage_carryover_authorized") is not False
+            or r.get("decision_authority") != "NONE"
+            or any(r.get(k) is not False for k in (
+                "ready_mutation", "paper_mutation", "telegram_mutation",
+                "be_mutation", "live_order_change",
+            ))):
+        return wait("NOT_NEW_V1_CAUSAL_STAGE_OWNER_RECEIPT")
+    try:
+        computed = _digest({k: v for k, v in r.items() if k != "receipt_id"})
+    except (TypeError, ValueError, OverflowError):
+        return wait("MALFORMED_V1_RECEIPT_HASH")
+    if (r.get("receipt_id") != computed
+            or source_ledger_digest != computed):
+        return wait("UNATTESTED_V1_LEDGER_HASH")
+    start = _stamp(activation_watermark)
+    seen = _stamp(first_seen_at)
+    observed = _stamp(r.get("market_context_observed_at"))
+    evaluated = _stamp(r.get("evaluated_at"))
+    closed = _stamp(r.get("source_close_time"))
+    if None in (start, seen, observed, evaluated, closed):
+        return wait("SEED_SOURCE_AND_ACTIVATION_TIME_MISSING")
+    if not (start <= evaluated and seen <= observed <= evaluated
+            and closed <= observed
+            and (evaluated - observed).total_seconds() <= 900
+            and (observed - closed).total_seconds() <= MAX_CLOSED_BAR_AGE_SECONDS):
+        return wait("HISTORICAL_STALE_OR_FUTURE_SEED_DISALLOWED")
+    oid = str(r.get("opportunity_id") or "")
+    symbol = str(r.get("symbol") or "")
+    episode = r.get("episode_index")
+    context = r.get("market_context_id")
+    state = r.get("stage_state")
+    if (not oid or not symbol or not isinstance(episode, int)
+            or isinstance(episode, bool) or episode < 1
+            or context != _snapshot_id(oid, observed)
+            or not isinstance(state, Mapping)
+            or state.get("model") != STAGE_MODEL
+            or state.get("opportunity_id") != oid
+            or state.get("symbol") != symbol
+            or state.get("market_context_id") != context
+            or state.get("stage") not in VALID_STAGES
+            or state.get("last_source_close_time") != r.get("source_close_time")
+            or state.get("ready_mutation") is not False
+            or state.get("paper_mutation") is not False
+            or state.get("decision_authority") != "NONE"):
+        return wait("SEED_STAGE_IDENTITY_OR_CONTEXT_INVALID")
+    packet_hashes = r.get("source_packet_sha256")
+    if (not isinstance(packet_hashes, Mapping)
+            or not {"opportunity", "market_context", "phase3",
+                    "generation", "native_htf"}.issubset(packet_hashes)
+            or any(not isinstance(v, str) or not HEX_SHA.fullmatch(v)
+                   for v in packet_hashes.values())):
+        return wait("SEED_SOURCE_PACKET_HASHES_MISSING")
+    if not r.get("invalidation_research_id"):
+        return wait("SEED_FROZEN_INVALIDATION_REQUIRED")
+
+    # The seed copies a narrow owner-sourced observation as an immutable
+    # fresh V2 root. It does NOT inherit/continue any V1 previous receipt.
+    record = {
+        "model": PRIOR_MODEL, "status": "PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY",
+        "opportunity_id": oid, "symbol": symbol, "episode_index": episode,
+        "first_seen_at": seen.isoformat(), "source_release_sha": source_release_sha,
+        "market_context_id": context,
+        "market_context_observed_at": observed.isoformat(),
+        "evaluated_at": evaluated.isoformat(),
+        "source_close_time": closed.isoformat(),
+        "stage_state": deepcopy(dict(state)),
+        "generation_id": r.get("generation_id"),
+        "generation_started_at": r.get("generation_started_at"),
+        "generation_seq": r.get("generation_seq"),
+        "invalidation_research_id": r["invalidation_research_id"],
+        "source_packet_sha256": deepcopy(dict(packet_hashes)),
+        "original_v1_receipt_id": source_ledger_digest,
+        "stage_carryover_authorized": False,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "telegram_mutation": False, "be_mutation": False,
+        "live_order_change": False,
+    }
+    record["receipt_id"] = _digest(record)
+    denied["status"] = "PASS_NEW_V2_SEED_WATCH_ONLY"
+    denied["blocker"] = None
+    denied["receipt"] = record
+    return denied
+
+
 def verify_stage_episode_continuity_v2(
     *, prior_receipt: Mapping[str, Any], prior_ledger_digest: str,
     opportunity: Mapping[str, Any], market_context: Mapping[str, Any],
