@@ -1,3 +1,11 @@
+## 2026-10-13 — S8 Phase7/8 natural acceptance: 13/13 PASS, CANONICAL_PENDING, rollback verified
+
+- Operator root S8 BS-only natural cycle `0e90dfb0889684d185f97d5e8097c054d04e7258` returned `cycle_exit=0`, 13/13 mandatory stages PASS (including Parent Thesis, Lane Timing, Final Target/Exit, Canonical Plan), **fresh CANONICAL_PENDING** research artifact, `canonical_ready_independently_verified=false`.
+- Receipt independently retrieved through SentinelX: `/mnt/spot/ext/tmp/s8-diagnostics/S8_PHASE78_NATURAL_BS_20261013_R1.json`. Independent VPS read-only status confirms both scoped drop-ins absent, all 5 S8 candidates inactive/disabled, all 3 legacy timers enabled/active, and original BS/broker/PAPER pointers restored. `rollback_verified=true`; no PAPER, Telegram, BE or LIVE mutation.
+- Terminal callback `P4_FAST_PULLBACK_HOLDOUT_SIDECAR=SKIP_UPSTREAM_NOT_PASS`: source gates it on `STRATEGY_FORWARD_VALIDATION_SIDECAR == PASS`. The exact Strategy Forward stage status is **not included** in natural public receipt. Historical root preflight classified its preregister parent as absent/untrusted; current-cycle state must be independently checked. Never fabricate preregistration or activate READY to satisfy terminal.
+- **PASS Phase7/8 source recovery; HOLD downstream Strategy Forward/P4 terminal and Canonical READY.** Both root once-only operators consumed; do not rerun. UI Stage/Pattern/Lane and causal plan row-level admission remain separate verification tasks.
+- Canonical operational handoff: `docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md`.
+
 ## 2026-10-13 — S8 Phase7/8 immutable stage VERIFIED (NO NATURAL CYCLE)
 
 - Operator-produced exact-SHA staging receipt reports `PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT`, 2,888 Git blobs, candidate service pointers unchanged, PAPER/BE/LIVE false.
