@@ -21,3 +21,9 @@ Binance Spot official public references rechecked on 2026-10-14: https://develop
 ## Initial QA note
 - Focused T8 + inherited natural/T4/T7 tests: 50 passed.
 - Broad mixed historical-manifest suite: 1405 passed, 11 failed because frozen P1/P1V2/T3/T5 manifest tests intentionally compare their original source path/commit count and blob pins to latest HEAD. These are NOT acceptance for this changed source and were NOT altered, loosened, or marked xfail. Re-run a clean source behavior/S8 regression excluding only the old per-release immutable manifest suites; retain the failed full mixed-suite result as auditable evidence of release hold.
+
+## Verified source QA receipt (2026-10-14 WIB)
+- Tested committed source SHA: fda1dc4ea4307e0e38d35f237a83843392590d90; baseline main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6; exact 75 changed paths / 2960 regular Git files.
+- Focused T8+T7+T4+natural: 50/50 PASS. Integrated Stage/Pattern/Lane, UDS/S8, native structure, SMC, source owner tests: **1293/1293 passed**, 11 warnings, 6 subtests, from 64 files, on exact committed source (19.51s). The four frozen historical immutable manifest test files were EXCLUDED from this clean source-behavior suite; initial mixed suite yielded 1405 PASS / 11 FAIL exclusively from their expected old exact-Git-tree and blob pins. Frozen release tests/operators unchanged; this new source is NOT approved for any old release.
+- DOCUMENTATION_SYNC=PASS; CANONICAL_GOVERNANCE=PASS (including BS/BE boundary, LIVE hard-block, research READY ban, zero paid Actions); git diff --check clean.
+- Production remains unchanged: no root, S8 candidate activation, market broker start, protected file read, one-shot execution or trading. Exact latest release candidate and independent review still missing. A later documentation-only receipt commit does not modify source code.
