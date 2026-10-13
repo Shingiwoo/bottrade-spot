@@ -1,3 +1,7 @@
+## 2026-10-13 — P1.4 inert staging verified remote-main provenance
+
+New P1 inert root stage rejects locally forged origin/main and untrusted remote, checks live GitHub main before any stage write. 21 source safety tests PASS; 275 selected P1/S8 regressions PASS. Inert helper hash e9116a06fd6d20596289955d5ea9ab3800fc9e08daa46e2cc754a77c792bcda6; manifest 45 changed paths, 2925 blobs. PR #1153 Draft/no independent review, no root stage or live acceptance. Root procedure: docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md.
+
 ## 2026-10-13 — P1.4 new immutable inert staging source (ROOT NOT RUN)
 
 - Prepared a NEW P1 root-only inert staging operator `scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py` on PR #1153, separate from consumed Phase78 stage/natural operators. It requires an exact future reviewed merged main SHA and clean checkout, fixed P0 base, 45 allowed changed files and Git tree count 2925 vs prior immutable 2888, all Git blob owner/mode parity, trusted venv, pin-preserved client/broker/PAPER, five S8 disabled/inactive units, legacy timers active and no PAPER approval.
