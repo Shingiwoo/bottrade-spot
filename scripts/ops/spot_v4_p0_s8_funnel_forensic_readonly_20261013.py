@@ -184,6 +184,22 @@ def _t0_lane_evidence_detail(
         oid = row.get("opportunity_id")
         assert isinstance(oid, str)  # validated by _by_opportunity in summarize
         q = qualification_by_opportunity.get(oid) or {}
+        if (q.get("qualification_status") == "WAIT_EXECUTION_READINESS"
+                and "WAIT_15M_STRUCTURE_RESET" in (q.get("reason_codes") or [])):
+            verified_reset += 1
+            lane_identity = (row.get("evidence_status") == "IDENTITY_EVIDENCE_VERIFIED"
+                             and row.get("causal_identity_verified") is True
+                             and str(q.get("generation_id") or "") == str(row.get("generation_id") or "")
+                             and str(q.get("market_context_id") or "") == str(row.get("market_context_id") or ""))
+            reset_guard["EXACT_VERIFIED_LANE" if lane_identity else "LANE_IDENTITY_UNVERIFIED"] += 1
+            g = q.get("execution_readiness_gate")
+            if not isinstance(g, Mapping):
+                reset_guard["GUARD_MISSING"] += 1
+            else:
+                state = str(g.get("state") or "")
+                reset_guard["GUARD_STATE_RESET" if state == "WAIT_15M_STRUCTURE_RESET" else "GUARD_STATE_OTHER"] += 1
+                reset_guard["GUARD_PASS_FALSE" if g.get("gate_pass") is False else "GUARD_PASS_NOT_FALSE"] += 1
+                reset_guard["CAUSAL_BOUNDARY_TRUE" if g.get("causal_boundary_verified") is True else "CAUSAL_BOUNDARY_NOT_TRUE"] += 1
         if "NO_REVIEWABLE_MATCH" in (row.get("reason_codes") or []):
             n_no_match += 1
             t = row.get("lane_conversion_diagnostics")
@@ -249,22 +265,6 @@ def _t0_lane_evidence_detail(
                 t0_proof["HAS_FAILED_THRESHOLD_REASON"] += 1
             if not row_missing and not row_failed:
                 t0_proof["NO_EXPLAINABLE_MATRIX_REASON"] += 1
-        if (q.get("qualification_status") == "WAIT_EXECUTION_READINESS"
-                and "WAIT_15M_STRUCTURE_RESET" in (q.get("reason_codes") or [])):
-            verified_reset += 1
-            lane_identity = (row.get("evidence_status") == "IDENTITY_EVIDENCE_VERIFIED"
-                             and row.get("causal_identity_verified") is True
-                             and str(q.get("generation_id") or "") == str(row.get("generation_id") or "")
-                             and str(q.get("market_context_id") or "") == str(row.get("market_context_id") or ""))
-            reset_guard["EXACT_VERIFIED_LANE" if lane_identity else "LANE_IDENTITY_UNVERIFIED"] += 1
-            g = q.get("execution_readiness_gate")
-            if not isinstance(g, Mapping):
-                reset_guard["GUARD_MISSING"] += 1
-            else:
-                state = str(g.get("state") or "")
-                reset_guard["GUARD_STATE_RESET" if state == "WAIT_15M_STRUCTURE_RESET" else "GUARD_STATE_OTHER"] += 1
-                reset_guard["GUARD_PASS_FALSE" if g.get("gate_pass") is False else "GUARD_PASS_NOT_FALSE"] += 1
-                reset_guard["CAUSAL_BOUNDARY_TRUE" if g.get("causal_boundary_verified") is True else "CAUSAL_BOUNDARY_NOT_TRUE"] += 1
     return {
         "no_match_rows": n_no_match,
         "t0_trace_counts": dict(sorted(t0_proof.items())),
