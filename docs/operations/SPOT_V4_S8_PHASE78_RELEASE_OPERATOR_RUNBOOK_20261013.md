@@ -117,6 +117,91 @@ S8_PHASE78_NATURAL
 Operator must not be invoked more than once because new drop-ins/archive/receipt
 are exclusive. Do not overwrite a failed receipt or manually remove evidence.
 
+## Actual natural-cycle acceptance — 2026-10-13 01:31–01:36 UTC
+
+**Release exact Git SHA:** `0e90dfb0889684d185f97d5e8097c054d04e7258` (already staged inert and unchanged). The authorized operator executed its **new**, non-replayable, root-only once-cycle; the resulting sanitized report was independently read by SentinelX:
+
+`/mnt/spot/ext/tmp/s8-diagnostics/S8_PHASE78_NATURAL_BS_20261013_R1.json`
+
+Proven from the actual report:
+
+- `preflight=PASS`, `cycle_exit=0`; **all 13 required sidecar stage receipts** are exactly `PASS` and `returncode=0` with cycle timestamps, including the previously broken Parent Thesis, Lane Timing, Final Target/Exit, and Canonical BS Plan.
+- The verified Phase8 output is fresh at `2026-10-13T01:36:16.391573Z`, with status `PASS_CANONICAL_PENDING_FRESH`, `canonical_ready_independently_verified=false`, `paper_activation=false`.
+- `s8_bs_natural_cycle=PHASE1_TO_8_SUBPROCESS_PASS_READY_UNVERIFIED` and `result=PASS_BS_ALL_STAGES_READY_UNVERIFIED`. These statements certify **subprocess-stage and pending-artifact recovery**, **not Canonical READY**.
+- `terminal_reached=true`, yet `P4_FAST_PULLBACK_HOLDOUT_SIDECAR=SKIP_UPSTREAM_NOT_PASS` at 01:36:23Z. Existing source calls P4 with `upstream_status=str(strategy_forward_validation_sidecar.get("status") or "")` and skips unless this status is exactly `PASS`. Thus the terminal's direct upstream Strategy Forward was **not PASS**, but its exact current status and prerequisite availability are **not in this summarized natural receipt**.
+- Source `_run_strategy_forward_validation_sidecar` checks both the Git code script and protected S8 `research/spot_v4_strategy_forward_validation_v1/preregister.json`; when either is absent, its status is `SKIP_SOURCE_MISSING`. Earlier 00:42 root read-only probe reported the preregistration parent absent/untrusted; **do not transfer that previous state uncritically to the new cycle**.
+- `rollback_verified=true`, scoped pointers rolled back, BS network isolation `CONFIG_ENFORCED`; no PAPER cutover, Telegram message, BE or LIVE change.
+- Independent post-cycle SentinelX `systemctl show` confirms **five S8 candidate services inactive/disabled**, three legacy timers active/enabled, approval guard absent and both scoped transient drop-ins absent. Pointer identities restored: BS `1dfe2c31...`, broker `3b433d67...`, PAPER `51f13dc2...`.
+
+**Decision: `PASS_S8_PHASE7_PHASE8_NATURAL_SOURCE_RECOVERY / HOLD_TERMINAL_STRATEGY_FORWARD / CANONICAL_PENDING_NO_READY`.**
+
+### Optional root-only status check (NO replay, no state mutation)
+
+Because the Strategy Forward stage receipts live under BS-protected state,
+nonroot SentinelX cannot independently read their content. The command below
+only prints validated scalar stage fields and preregistration **file-type**
+metadata. It never exports the preregistration contents, RAW logs, plan,
+signals, generation IDs, API keys or environment.
+
+```bash
+sudo python3 - <<'PY'
+import json
+from pathlib import Path
+import stat
+import datetime as dt
+
+BASE=Path("/var/lib/bottrade-spot-s8/bs/research")
+S=BASE/"spot_v4_s8_bs_stage_receipts_v1"
+RELEASE="/opt/bottrade-spot/releases/0e90dfb0889684d185f97d5e8097c054d04e7258"
+names=("STRATEGY_FORWARD_VALIDATION_SIDECAR", "P4_FAST_PULLBACK_HOLDOUT_SIDECAR",
+       "CANONICAL_BS_PLAN_READY_SIDECAR")
+start=dt.datetime.fromisoformat("2026-10-13T01:30:00+00:00")
+end=dt.datetime.fromisoformat("2026-10-13T01:38:00+00:00")
+
+for name in names:
+    p=S/(name.lower()+".json")
+    try:
+        if p.is_symlink():
+            raise ValueError("symlink")
+        st=p.lstat()
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != 979 or st.st_nlink != 1 or not 2 <= st.st_size <= 4096:
+            raise ValueError("metadata")
+        obj=json.loads(p.read_bytes())
+        at=dt.datetime.fromisoformat(str(obj.get("time_utc","")).replace("Z","+00:00"))
+        if (obj.get("model")!="SPOT_V4_S8_BS_STAGE_RECEIPT_V1"
+            or obj.get("stage")!=name or obj.get("source_release")!=RELEASE
+            or at.tzinfo is None or not start <= at <= end):
+            raise ValueError("provenance")
+        status=obj.get("status")
+        rc=obj.get("returncode")
+        if not isinstance(status,str) or not status.isupper() or not isinstance(rc,(int,type(None))):
+            raise ValueError("status")
+        print(name,"STATUS="+status,"RC="+str(rc))
+    except (OSError,ValueError,TypeError,KeyError):
+        print(name,"STATUS=UNVERIFIED")
+
+p=BASE/"spot_v4_strategy_forward_validation_v1/preregister.json"
+try:
+    st=p.lstat()
+    state="PRESENT_REGULAR" if stat.S_ISREG(st.st_mode) and st.st_nlink==1 and not p.is_symlink() else "UNTRUSTED"
+except (FileNotFoundError,NotADirectoryError):
+    state="MISSING_OR_PARENT_ABSENT"
+except OSError:
+    state="UNVERIFIED"
+print("STRATEGY_FORWARD_PREREGISTER",state)
+PY
+```
+
+This status check is **not** permission to generate a synthetic `preregister.json`, start PAPER, activate READY or replay the consumed natural operator. A future Strategy Forward validation must have a legitimate preregistered owner, real post-cutover canonical READY signals, and permitted PAPER lifecycle evidence before it can perform meaningful forward outcome evaluation. If the current status is SKIP_SOURCE_MISSING, document it as an **unavailable downstream research prerequisite**, not a Phase7/8 failure.
+
+### Remaining handoff
+
+- Validate Phase8 candidate rows and exact Opportunity/Generation causal identities independently **without exposing trade payloads**. A canonical `CANONICAL_PENDING` artifact can exist with **zero READY**; this cycle did not prove READY.
+- Terminal/Strategy Forward research branch remains a separate gate. Verify its exact stage receipt and legitimate preregistration source; do not fabricate research cohorts.
+- UI P1–P3 (L3/L4 Movement Stage/Pattern, Blocker/WHY/NEXT, FAST/MEDIUM/SWING) remain unverified by these 13 sidecar process-PASS signals and require own production-data provenance acceptance.
+- No further root cycle or release rollback is required solely to establish that Phase7/8 source-path recovery passes. All old once-only operator IDs and reports must remain immutable.
+
+
 ## Acceptance truth table
 
 | Gate | Pass requires |
