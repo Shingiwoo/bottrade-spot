@@ -79,3 +79,31 @@ exit zero is not equivalent to Canonical READY. L3/L4 Stage/Pattern and UI P1–
 remain separate gates.
 
 **Provisional decision: root preflight pending; no deploy/PAPER/BE/LIVE.**
+
+## Actual receipt — executed and read back (2026-10-13 00:42:08 UTC)
+
+The operator returned `SANITIZED_READ_ONLY_RECEIPT_CREATED`, 15 paths.
+SentinelX then successfully read
+`/mnt/spot/ext/tmp/s8-diagnostics/S8_PHASE78_ROOT_PREFLIGHT_20261013_R1.json`.
+
+- Present JSON: Opportunity, Market Context, Generation, Final Qualification,
+  Qualification Evidence.
+- Generation and Qualification each have **63 contexts** and are **486+ minutes
+  stale** relative to this probe, hence cannot be reused for new admission.
+- Qualification Evidence has **0 contexts**; Phase6 source selects
+  `ENTRYABLE_RESEARCH_CANDIDATE` rows only, which is not a proof that all 63
+  opportunity/qualification rows failed or that there is a crash.
+- Parent and Target/Exit latest absent; Timing/Regime/Native/Canonical paths
+  and Strategy Forward preregister parent absent or untrusted (not conclusively
+  classified as individual file missing).
+- Market Context uses top-level `observed_at`, while the generic probe
+  inspects only `evaluated_at`; its timestamp flag `ABSENT_OR_INVALID`
+  must not be interpreted as missing source freshness metadata.
+- Output confirms `natural_ready_verified=false`,
+  `runtime_mutation=false`, `secret_exported=false`,
+  `paper_be_live_access=false`.
+
+**Updated status:** `ROOT_READONLY_PREFLIGHT_PASS / FRESH_NATURAL_BS_ONLY_PENDING`.
+Do not reissue this fixed report ID or reuse old consumed operators. The
+remaining step is a reviewed, new immutable release and a separately guarded
+fresh BS-only natural acceptance, not ad-hoc Phase7/8 replay.
