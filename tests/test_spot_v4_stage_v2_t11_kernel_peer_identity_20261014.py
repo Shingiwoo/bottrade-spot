@@ -195,7 +195,8 @@ def test_no_attestor_signer_or_live_issuer_in_source():
     s=SCRIPT.read_text()
     assert "def inspect_connected_stage_peer" in s
     assert "socket.SO_PEERCRED" in s
-    assert "os.pidfd_open" in s
+    assert "_socket_peer_pidfd" in s
+    assert "os.pidfd_open(" not in s
     assert "os.O_NOFOLLOW" in s
     assert "hmac.new" not in s
     assert "subprocess.run" not in s

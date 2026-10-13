@@ -84,3 +84,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 - T10 root-HMAC proof verifier still has NO signer. T11 implements a separate kernel peer inspection precondition: SO_PEERCRED, pidfd and strict proc stat field22/UID/cgroup-v2 checks for the future root supervisor.
 - Peer identity is NOT native Stage receipt provenance: future privileged signer must bind actual fsynced receipt ownership rather than accept an arbitrary client-supplied receipt list. T9 current natural once exit code 3 for un-attributed WATCH is unchanged, all production cutover gates still HOLD.
 - See docs/operations/SPOT_V4_P1_STAGE_V2_T11_KERNEL_PEER_IDENTITY_20261014.md.
+
+## P1.1 T12 kernel socket-origin PIDFD checkpoint — 2026-10-14
+
+- T11 used os.pidfd_open(pid) after SO_PEERCRED and risked pinning a reused PID. T12 replaces it with SO_PEERPIDFD obtained directly from the same connected AF_UNIX socket, with strict fdinfo Pid equality to SO_PEERCRED, no fallback if unsupported, and bounded descriptor cleanup.
+- T10 verifier and T9 un-attributed natural one-shot acceptance remain separate/inert. Kernel connection identity is NOT proof of Stage V2 native receipt writing; privileged trusted signer, exact source SHA, independent review and natural Stage/Pattern/three-Lane 55s UDS evidence still required. P1 runtime HOLD / NO_CUTOVER.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T12_SOCKET_PEER_PIDFD_20261014.md.

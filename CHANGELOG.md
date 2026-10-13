@@ -1,3 +1,9 @@
+## 2026-10-14 — T12 kernel socket-origin pidfd hardening (source only)
+
+- Fixed the T11 socket peer identity race: replaced late os.pidfd_open(pid) lookup with kernel SO_PEERPIDFD bound to the original AF_UNIX connection (Linux >=6.5). Match fdinfo/Pid to SO_PEERCRED PID, reject unavailable/invalid/negative/mismatched descriptors, close fds on failure.
+- Preserved strict UID/start ticks/cgroup checks, original 55s Stage child and T9 no-success acceptance. NO root signer or verified receipt write attribution, READY/PAPER/BE/LIVE/Telegram, service activation or Binance endpoint change.
+- New real-local-socket and negative tests. Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T12_SOCKET_PEER_PIDFD_20261014.md. G1/G2 and natural runtime HOLD.
+
 ## 2026-10-14 — T11 Linux kernel peer identity precondition (no root signer)
 
 - Introduced source-only SO_PEERCRED/pidfd/proc-stat/cgroup-v2 verifier for a future separately root-reviewed Stage V2 run attestor. Validates UID, live PID, process start ticks, exact systemd cgroup, no-follow proc reads and rejects forged/reused identities with synthetic local UNIX socket tests.
@@ -7767,3 +7773,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## T11 QA closure — 2026-10-14 WIB
 
 - Committed source SHA 1cae91f3be9d570ca0c5ce2764b0453fc8560ca7: 58 focused T10/T11 PASS; 1361 selected integrated PASS (67 files, excludes four old immutable release manifest suites), 83 changed paths / 2968 Git file entries; documentation and canonical governance PASS. Trusted signer and writer-to-receipt provenance still HOLD.
+
+## T12 committed QA closure — 2026-10-14 WIB
+
+- SHA 4ab0f0ef8b889fe097fb8fd0ffbd1760da524b82: 67 focused PASS; 1370 integrated source-behavior PASS (68 files); 85 cumulative paths/2970 entries; DOC_SYNC/GOVERNANCE PASS. Four older fixed-manifest suites excluded as historical. No proven Stage V2 process-to-receipt causal writer attestation. P1/runtime HOLD.
