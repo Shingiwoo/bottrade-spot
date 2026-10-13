@@ -290,3 +290,79 @@ def test_no_v2_seed_refuses_new_owner_cycle_without_ever_creating_file(tmp_path)
     )
     assert r["reason"]=="NO_TRUSTED_V2_EPISODE_SEED"
     assert not (root/V2_LEDGER).exists()
+
+
+def test_p1_overlay_native_closed_1h_progresses_pregainer_to_early_ignition(tmp_path):
+    import importlib.util
+    from datetime import datetime
+    if importlib.util.find_spec("test_spot_v4_unified_opportunity_stage_facts_l3_2") is None:
+        pytest.skip("P1 owner source not yet merged; run exact P1+V2 overlay")
+    from screener_v33.spot_v4.unified_opportunity_v1 import derive_movement_stage_facts_v1
+    from screener_v33.spot_v4.stage_episode_owner_ledger_v2 import (
+        propose_native_stage_transition_from_owner_v2,
+    )
+    from test_spot_v4_stage_episode_continuity_v2_contract_20261013 import case
+    import test_spot_v4_unified_opportunity_stage_facts_l3_2 as stage_fixture
+
+    root, kwargs = _root(tmp_path)
+    assert seed_from_verified_v1_owner(**kwargs)["appended"] == 1
+    p=case()
+    new_bar=datetime.fromisoformat(p["current_closed_1h_at"])
+    delta=new_bar-stage_fixture.CURRENT_CLOSE
+
+    def shift(value):
+        if isinstance(value,dict):
+            return {k:shift(x) for k,x in value.items()}
+        if isinstance(value,list):
+            return [shift(x) for x in value]
+        if isinstance(value,str):
+            try:
+                dt=datetime.fromisoformat(value.replace("Z","+00:00"))
+                if dt.tzinfo is not None:
+                    return (dt+delta).isoformat()
+            except ValueError:
+                pass
+        return value
+
+    native=shift(stage_fixture.packet())
+    native["symbol"]=p["opportunity"]["symbol"]
+    native["market_data_as_of"]=p["market_context"]["market_data_as_of"]
+    native["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_BOTTOM"]=shift(
+        stage_fixture.pattern(
+            "CONFIRMED",
+            confirmed=stage_fixture.CURRENT_CLOSE,
+            pivot=stage_fixture.PAST_CLOSE,
+        )
+    )
+    p["native_htf"]=native
+    (root/"latest.json").write_text(json.dumps({
+        "model":"SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities":[p["opportunity"]],
+    }))
+
+    args={
+        "owner_state_root":root, "opportunity":p["opportunity"],
+        "market_context":p["market_context"], "generation":p["generation"],
+        "phase3":p["phase3"],"native_htf":p["native_htf"],
+        "source_release_sha":p["source_release_sha"],
+        "current_closed_1h_at":p["current_closed_1h_at"],
+        "evaluated_at":p["evaluated_at"],
+    }
+    result=propose_native_stage_transition_from_owner_v2(**args)
+    assert result["status"]=="PASS_NATIVE_STAGE_TRANSITION_PROPOSAL_V2",result
+    assert result["from_stage"]=="PRE_GAINER"
+    assert result["event_kind"]=="FIRST_RECLAIM_ACCEPTED"
+    assert result["proposed_stage"]=="EARLY_IGNITION"
+    assert result["ready_mutation"] is False
+    assert len((root/V2_LEDGER).read_text().splitlines()) == 1
+    # Wrong Generation breaks episode continuity even if native Pattern is
+    # confirmed; duplicate 1H bar cannot be reused for phantom progress.
+    broken=deepcopy(args)
+    broken["generation"]["generation"]["generation_id"]="GEN-BAD"
+    res=propose_native_stage_transition_from_owner_v2(**broken)
+    assert res["status"]=="WAIT_NATIVE_STAGE_V2"
+    assert res["proposed_stage"] is None
+    dup=dict(args,current_closed_1h_at="2026-10-13T01:00:00Z")
+    res=propose_native_stage_transition_from_owner_v2(**dup)
+    assert res["status"]=="WAIT_NATIVE_STAGE_V2"
+    assert res["proposed_stage"] is None
