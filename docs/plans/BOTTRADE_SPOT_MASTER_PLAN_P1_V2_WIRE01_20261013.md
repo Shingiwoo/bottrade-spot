@@ -90,3 +90,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 - T11 used os.pidfd_open(pid) after SO_PEERCRED and risked pinning a reused PID. T12 replaces it with SO_PEERPIDFD obtained directly from the same connected AF_UNIX socket, with strict fdinfo Pid equality to SO_PEERCRED, no fallback if unsupported, and bounded descriptor cleanup.
 - T10 verifier and T9 un-attributed natural one-shot acceptance remain separate/inert. Kernel connection identity is NOT proof of Stage V2 native receipt writing; privileged trusted signer, exact source SHA, independent review and natural Stage/Pattern/three-Lane 55s UDS evidence still required. P1 runtime HOLD / NO_CUTOVER.
 - See docs/operations/SPOT_V4_P1_STAGE_V2_T12_SOCKET_PEER_PIDFD_20261014.md.
+
+## P1.1 T13 native append integrity — 2026-10-14
+
+- Fixed unused expected_count in Stage V2 append; exact count, prior tail receipt digest, proposed native receipt digest/parent, inode and size are rechecked under original owner flock. An owner-local fsynced byte-offset/payload hash witness is returned without changing Stage receipt schema.
+- Witness is NOT independent process attribution. A future root-supervised sole writer append and signed run-to-receipt proof are still needed; T9 WATCH remains exit 3, T10-T12 contracts inert, root marker absent, P1 runtime HOLD and NO_CUTOVER.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T13_CAS_FSYNC_APPEND_WITNESS_20261014.md.
