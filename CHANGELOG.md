@@ -1,3 +1,9 @@
+## 2026-10-13 — S8 Phase7/8 exact-SHA immutable stage and BS-only natural operator (SOURCE ONLY)
+
+- New inert release staging helper derives from the verified c4ede operator, binds an exact merged SHA, checks root-owned Git source blob parity and the 5 S8 candidate service/timer boundaries; stage is never a service cutover.
+- New single-cycle S8 BS-only natural operator requires all 13 early and late stage receipts PASS, fresh `CANONICAL_PENDING` proof and no READY/BE/LIVE authority; archives old stage receipts to a distinct path, uses unique systemd drop-ins, and restores original BS/broker pointers in `finally`.
+- Runbook: [Phase7/8 release operator](docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md). **No root stage or natural cycle executed** by this source change; no claim of Canonical READY or PAPER activation.
+
 ## 2026-10-13 — S8 protected-root provenance preflight executed (SOURCE ONLY)
 
 - S8 candidate remains off: 5 disabled/inactive services, original 3 timers active, PAPER approval marker absent. Nonroot SentinelX is intentionally unable to inspect protected BS state and never widens permission.
