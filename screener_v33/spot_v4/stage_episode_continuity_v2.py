@@ -160,6 +160,15 @@ def verify_stage_episode_continuity_v2(
             or market_context.get("context_complete") is not True):
         return wait("SINGLE_SNAPSHOT_CONTEXT_PROVENANCE_INVALID")
 
+    # The prior V2 ledger attests provenance hashes for every critical
+    # upstream snapshot; absence must not silently become a valid timeline.
+    provenance = prior_receipt.get("source_packet_sha256")
+    if (not isinstance(provenance, Mapping)
+            or not {"opportunity", "market_context", "phase3",
+                    "generation", "native_htf"}.issubset(provenance)
+            or any(not isinstance(v, str) or not HEX_SHA.fullmatch(v)
+                   for v in provenance.values())):
+        return wait("PRIOR_SOURCE_PACKET_PROVENANCE_MISSING")
     prev_gen = prior_receipt.get("generation_id")
     current_gen = generation.get("generation")
     current_gen_id = (current_gen.get("generation_id")
@@ -177,7 +186,11 @@ def verify_stage_episode_continuity_v2(
                      or not isinstance(current_gen, Mapping)
                      or current_gen.get("status") != "ACTIVE_RESEARCH"
                      or _stamp(current_gen.get("started_at")) is None
-                     or _stamp(current_gen["started_at"]) > now_bar))):
+                     or _stamp(current_gen["started_at"]) > old_obs
+                     or _stamp(current_gen.get("started_at"))
+                        != _stamp(prior_receipt.get("generation_started_at"))
+                     or generation.get("generation_seq")
+                        != prior_receipt.get("generation_seq")))):
         return wait("GENERATION_OR_INVALIDATION_THESIS_CHANGED")
     if (prior_receipt.get("source_close_time") != stage.get("last_source_close_time")
             or _stamp(stage.get("evaluated_at")) != prior_eval):
@@ -204,6 +217,27 @@ def verify_stage_episode_continuity_v2(
             or _stamp(anchor.get("confirmed_at")) is None
             or _stamp(anchor["confirmed_at"]) > now_bar):
         return wait("PHASE3_FROZEN_INVALIDATION_OR_CLOSED_BAR_INVALID")
+    # A verified 1H close must still be above the existing 15M thesis
+    # invalidation; crossing a confirmed bearish BOS/CHoCH blocks carryover.
+    thesis = phase3.get("thesis_invalidation")
+    anchor = thesis.get("anchor") if isinstance(thesis, Mapping) else None
+    frame = (native_htf.get("timeframes") or {}).get("1h")
+    try:
+        anchor_price = float(anchor.get("price")) if isinstance(anchor, Mapping) else None
+        latest_close = float(frame.get("latest_close")) if isinstance(frame, Mapping) else None
+    except (TypeError, ValueError, OverflowError):
+        anchor_price, latest_close = None, None
+    if (anchor_price is None or latest_close is None
+            or not (0 < anchor_price < latest_close)
+            or not (anchor_price < float("inf") and latest_close < float("inf"))):
+        return wait("BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE")
+    structure = frame.get("structure") if isinstance(frame, Mapping) else None
+    event = structure.get("last_event") if isinstance(structure, Mapping) else None
+    if isinstance(event, Mapping) and event.get("direction") == "BEARISH" and (
+            str(event.get("kind") or "").upper() in ("BOS", "CHOCH")
+            and _stamp(event.get("event_at")) is not None
+            and prior_bar < _stamp(event["event_at"]) <= now_bar):
+        return wait("BEARISH_STRUCTURE_INVALIDATED_PRIOR_STAGE")
     if (native_htf.get("model") != "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
             or native_htf.get("symbol") != symbol
             or _stamp(native_htf.get("market_data_as_of")) != new_asof
