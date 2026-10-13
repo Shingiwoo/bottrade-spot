@@ -1,3 +1,12 @@
+## 2026-10-13 — P1 Stage/Pattern/Lane source synchronization checkpoint (NOT DEPLOYED)
+
+- Synced existing PR #1153 with exact P0 main `816c680c107187021309bcfb4d17e75c9c2c9ba5` through merge commit `917c32f2e448f6dc9192a1755ba5add3a9314c64`; resolved sole `CHANGELOG.md` conflict preserving both histories. Existing S8 invariant release files untouched.
+- Verified exactly 8 observational Movement Stages, 14 native geometry Pattern labels, and independent FAST/MEDIUM/SWING WATCH Lane sources. Added 74 fail-closed contract tests covering 14 patterns x 5 timeframes with no candle → `UNAVAILABLE`, no READY/BE/LIVE; existing causal Stage/Pattern/Lane suites remain present.
+- Exact source HEAD `0d8039622511038dd5b9c0298fd5beb35dc67d20` plus docs: **1,069 targeted pytest PASS**, 11 warnings; earlier merged-worktree 771 PASS. No natural stage transition after archived PRE_GAINER yet proven; no 14 current pattern packet or active three-lane source proof.
+- Historical consumed S8 Phase78 exact-delta operator test **expected FAIL** on new source (verified full Git history). Do not widen/reset it. New independently approved immutable P1 merged-SHA release/staging + root natural BS-only acceptance required before runtime.
+- Four-state Pattern statuses observed (`FORMING/CONFIRMED/FAILED/UNAVAILABLE`), while master plan also enumerates `CONFIRMING/INVALIDATED`: no unsupported statuses invented. Pattern WATCH does not create Spot SHORT, canonical Lane, READY or trade.
+- Full reviewer gate: `docs/operations/SPOT_V4_P1_STAGE_PATTERN_LANE_INTEGRATION_GATE_20261013.md`. Verdict `P1_SOURCE_TESTS_PASS / P1_GIT_SYNC_DONE / P1_RUNTIME_HOLD / NO_PAPER_BE_LIVE_CHANGE`.
+
 ## 2026-10-13 — Chat C source diagnosis of real Parent Thesis starvation
 
 - Live Final Qualification 72 rows: all 72 lack lane/profile/strategy/
