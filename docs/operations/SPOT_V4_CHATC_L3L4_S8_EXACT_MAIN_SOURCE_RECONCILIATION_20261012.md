@@ -266,3 +266,81 @@ L3_NEXT_MOVEMENT_STAGE=NOT_PROVEN
 L4_NATURAL_PATTERN_LANE_PROVENANCE=NOT_PROVEN
 RUNTIME_MUTATION=NO
 READY_AUTHORITY_CHANGE=NO
+
+## 2026-10-13 — Chat C latest S8 main and UI evidence gate
+
+### Source integration and current QA
+
+- Latest main observed: 63c7fbcaac9aab71374ed24b027a729e0c70922c,
+  containing #1175–#1178 Phase7/8 and BS-only forensics.
+- Existing PR #1153 merged this main; one CHANGELOG conflict was
+  resolved preserving Chat C and Chat B histories. The Stage owner
+  function, 14 Native HTF patterns, 15m optional evidence and three-lane
+  WATCH coexist with the S8 protected Phase2–8 source paths.
+- Core SMC, L3/L4 and S8 inert suites: 839 PASS plus 23 subtests;
+  S8 credentials/UDS/broker/hotpath suites: 262 PASS plus 51 subtests.
+- A separate 12-suite selected regression had 137 PASS, 53 subtests,
+  and ONE intentionally strict immutable release incompatibility:
+  tests/ops/test_spot_v4_s8_phase78_stage_operator_v1.py::
+  S8StageSafety::test_exact_delta_only_allowlist. The existing
+  once-only operator pins its delta to a historical c4ede Chat B
+  source. The Chat C source files are NOT in that approved delta.
+  Do not change the old operator allowlist, repin credentials,
+  rerun a consumed root helper or treat a PASS subprocess as READY.
+  Shared S8 integration requires a new independently approved
+  exact-integrated-SHA immutable staging manifest from Chat B.
+
+### Audit of three UI evidence families, read-only VPS
+
+1. STAGE: 5/5 SHA256-verified natural legacy
+   PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY events. All are PRE_GAINER
+   with previous_stage=UNAVAILABLE, causal source_close_time,
+   no READY/PAPER/BE/LIVE mutations. Latest SYRUPUSDT closed
+   2026-10-12T22:59:59.999000+00:00, reviewed as-of
+   2026-10-12T23:10:40.394645Z. None prove a next Stage
+   transition. The existing runtime lacks Stage cycle diagnostics.
+2. PATTERN: these historical Stage receipts carry DOUBLE_BOTTOM
+   evidence, but no naturally emitted fresh 14-pattern/per-coin
+   timeframe/Generation packet exists for the current UI candidate
+   cohort. Old real-kline source rehearsal is not current production
+   Pattern provenance. CURRENT_PATTERN=NOT_PROVEN.
+3. FAST/MEDIUM/SWING: current Parent Thesis contexts=0; therefore
+   no natural same-episode three-lane provenance packet exists.
+   The causal source WATCH/read-only fixtures passed, but
+   LIVE_THREE_LANE=DATA_UNAVAILABLE. Never substitute 1h evidence
+   for FAST 15m confirmation.
+
+Chat B isolated BS-only 13/13 pipeline PASS is distinct from the
+eight movement lifecycle stages and remains CANONICAL_PENDING
+due to absent protected Strategy Forward preregistration. It does
+not authorize a shared PAPER or Telegram cutover.
+
+### Release and acceptance ownership
+
+Chat B must review and stage an immutable exact-SHA integrated S8
+release with NEW allowed-source manifest, broker/credentials isolation,
+unit parity, natural BS cycle, PAPER epoch and Telegram dedup and
+rollback. Until this release is activated, Stage cycle diagnostics and
+natural progression from this exact source cannot be accepted.
+After activation Chat C verifies original Stage checked/appended and
+blocker counts; differentiates NO_CAUSAL_NEW_STAGE_EVENT versus
+writer failure versus positive receipt with exact source-close-time,
+Opportunity, Generation, Market Context; then checks live
+FAST 15m+1h, MEDIUM 4h+1h, SWING 1d+4h per-coin evidence.
+Chat A uses only evidence satisfying this contract for read-only UI.
+No backfill, synthetic Stage event, parallel writer, Stage carryover,
+WATCH-to-READY authority or BE/LIVE order permitted.
+
+PR1153_BASE=MAIN_63C7FBCAAC9AAB71374ED24B027A729E0C70922C
+L3_L4_CORE_QA=839_PASS_23_SUBTESTS
+S8_SECURITY_QA=262_PASS_51_SUBTESTS
+HISTORIC_IMMUTABLE_OPERATOR_TEST=FAIL_EXACT_DELTA
+SHARED_S8_RELEASE_GATE=BLOCKED_NEW_MANIFEST_REQUIRED
+NATURAL_STAGE_RECEIPTS=5_VALID_PRE_GAINER_WATCH_ONLY
+NATURAL_NEXT_STAGE=NOT_PROVEN
+CURRENT_PATTERN_PER_COIN=NOT_PROVEN
+CURRENT_THREE_LANE_THESIS=DATA_UNAVAILABLE
+STAGE_CYCLE_DIAGNOSTICS=ABSENT
+RUNTIME_MUTATION=NO
+CANONICAL_READY_CHANGE=NO
+BE_LIVE_CHANGE=NO

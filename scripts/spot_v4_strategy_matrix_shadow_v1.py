@@ -531,6 +531,46 @@ _S8_PHASE_INPUTS: dict[str, tuple[tuple[str, str], ...]] = {
         # BS-private optional owner state, never protected PAPER runtime.
         ("--owner-state", "paper/latest_states.json"),
     ),
+    "parent_thesis": (
+        ("--generation-state", "research/spot_v4_unified_generation_requalification_v1/latest.json"),
+        ("--qualification-state", "research/spot_v4_unified_final_qualification_v1/latest.json"),
+        ("--evidence-state", "research/spot_v4_final_qualification_inputs_v1/latest.json"),
+    ),
+    "lane_timing": (
+        ("--qualification-state", "research/spot_v4_unified_final_qualification_v1/latest.json"),
+        ("--evidence-state", "research/spot_v4_final_qualification_inputs_v1/latest.json"),
+        ("--parent-state", "research/spot_v4_lane_parent_thesis_lifecycle_v1/latest.json"),
+    ),
+    "lane_regime": (
+        ("--timing-state", "research/spot_v4_lane_entry_timing_v1/latest.json"),
+        ("--market-context-state", "research/spot_v4_unified_market_context_v1/latest.json"),
+        ("--evidence-state", "research/spot_v4_final_qualification_inputs_v1/latest.json"),
+        ("--qualification-state", "research/spot_v4_unified_final_qualification_v1/latest.json"),
+    ),
+    "target_exit": (
+        ("--qualification-state", "research/spot_v4_unified_final_qualification_v1/latest.json"),
+        # Optional research evidence; never substitute Phase-6 evidence.
+        ("--evidence-state", "research/spot_v4_final_target_exit_inputs_v1/latest.json"),
+        ("--parent-state", "research/spot_v4_lane_parent_thesis_lifecycle_v1/latest.json"),
+        ("--timing-state", "research/spot_v4_lane_entry_timing_v1/latest.json"),
+    ),
+    "lane_native_target_exit": (
+        ("--s7-state", "research/spot_v4_lane_regime_remaining_move_v1/latest.json"),
+        ("--phase7-state", "research/spot_v4_final_target_exit_plan_v1/latest.json"),
+        ("--evidence-state", "research/spot_v4_final_qualification_inputs_v1/latest.json"),
+    ),
+    "canonical_plan": (
+        ("--target-exit-state", "research/spot_v4_final_target_exit_plan_v1/latest.json"),
+        ("--qualification-state", "research/spot_v4_unified_final_qualification_v1/latest.json"),
+        ("--market-context-state", "research/spot_v4_unified_market_context_v1/latest.json"),
+        ("--opportunity-state", "research/spot_v4_unified_opportunity_v1/latest.json"),
+        ("--parent-state", "research/spot_v4_lane_parent_thesis_lifecycle_v1/latest.json"),
+        ("--timing-state", "research/spot_v4_lane_entry_timing_v1/latest.json"),
+        # S8 uses a BS-private authority path: missing/invalid remains
+        # CANONICAL_PENDING, never the legacy shared READY activation.
+        ("--authority-state", "research/spot_v4_ready_authority_v1/authority.json"),
+        ("--consumer-state", "research/spot_v4_phase9_consumer_cutover_v1/state.json"),
+    ),
 }
 
 
@@ -831,7 +871,7 @@ def _run_lane_parent_thesis_lifecycle_sidecar(
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
         proc = subprocess.run(
-            [sys.executable, str(script), "--state-root", str(state_root)],
+            [sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "parent_thesis")],
             check=False,
             capture_output=True,
             text=True,
@@ -878,7 +918,7 @@ def _run_lane_entry_timing_sidecar(
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
         proc = subprocess.run(
-            [sys.executable, str(script), "--state-root", str(state_root)],
+            [sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "lane_timing")],
             check=False,
             capture_output=True,
             text=True,
@@ -933,7 +973,7 @@ def _run_lane_regime_remaining_move_sidecar(
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
         proc = subprocess.run(
-            [sys.executable, str(script), "--state-root", str(state_root)],
+            [sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "lane_regime")],
             check=False,
             capture_output=True,
             text=True,
@@ -978,7 +1018,7 @@ def _run_final_target_exit_plan_sidecar(
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
         proc = subprocess.run(
-            [sys.executable, str(script), "--state-root", str(state_root)],
+            [sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "target_exit")],
             check=False,
             capture_output=True,
             text=True,
@@ -1530,7 +1570,7 @@ def _run_lane_native_target_exit_sidecar(
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
         proc = subprocess.run(
-            [sys.executable, str(script), "--state-root", str(state_root)],
+            [sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "lane_native_target_exit")],
             check=False,
             capture_output=True,
             text=True,
@@ -1575,7 +1615,7 @@ def _run_canonical_bs_plan_ready_sidecar(
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
         proc = subprocess.run(
-            [sys.executable, str(script), "--state-root", str(state_root)],
+            [sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "canonical_plan")],
             check=False,
             capture_output=True,
             text=True,

@@ -194,6 +194,14 @@ def _unified_script_code_root_function():
               and node.name == "_s8_unified_code_app")
     function_only = ast.Module(body=[fn], type_ignores=[])
     namespace = {"Path": Path, "_S8_UNIFIED_CODE_ROOT": None}
+    # These legacy AST dispatch fixtures deliberately use tmp_path, not the
+    # canonical protected S8 root. Stub input binding only in this no-execution
+    # harness: exact mappings, root rejection and legacy [] are exercised by
+    # test_s8_phase7_8_protected_inputs.py. Preserve the dispatch/rollback checks.
+    namespace["_s8_phase_input_args"] = lambda app_root, stage: (
+        ["--qa-only-protected-input", str(app_root / "research" / stage)]
+        if namespace["_S8_UNIFIED_CODE_ROOT"] is not None else []
+    )
     exec(compile(function_only, "<isolated-unified-code-root-test>", "exec"), namespace)
     return source, namespace
 

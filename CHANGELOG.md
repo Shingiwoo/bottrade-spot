@@ -1,3 +1,13 @@
+## 2026-10-13 — Chat C PR1153 S8 main 63c7 and UI evidence gate
+
+- Reconciled SMC/Stage/three-lane WATCH source with S8 main 63c7fbca.
+- 839 core and 262 S8 security PASS; historical exact delta
+  immutable operator rejects new Chat C sources as designed.
+- Five natural hashed PRE_GAINER Stage receipts only, no next Stage.
+  Parent Thesis contexts zero, live Pattern/Lane evidence unavailable.
+- Chat B must authorize a NEW exact-SHA immutable staging manifest
+  before integrated runtime cutover. No READY/PAPER/BE/LIVE changes.
+
 ## 2026-10-13 — Chat C PR1153 latest main #1174 additive sync
 
 - Merged exact main 91c7a6f0 with Chat B late-stage S8 forensic
@@ -46,6 +56,51 @@
 - Root legacy ledger now has four real hashed PRE_GAINER WATCH receipts.
   No Stage continuation, READY, PAPER, BE, LIVE or UI release claimed.
 - Handoff: docs/operations/SPOT_V4_CHATC_L3L4_S8_EXACT_MAIN_SOURCE_RECONCILIATION_20261012.md.
+
+## 2026-10-13 — S8 Strategy Forward terminal SKIP: root-only preregistration gate confirmed
+
+- Subsequent bounded root **read-only**, same-cycle verified stage scalar output:
+  `STRATEGY_FORWARD_VALIDATION_SIDECAR=SKIP_SOURCE_MISSING` (rc None),
+  `P4_FAST_PULLBACK_HOLDOUT_SIDECAR=SKIP_UPSTREAM_NOT_PASS` (rc None),
+  `CANONICAL_BS_PLAN_READY_SIDECAR=PASS` (rc 0).
+- Exact protected `spot_v4_strategy_forward_validation_v1/preregister.json` **MISSING**; `spot_v4_canonical_bs_plan_ready_v1/ready_feed.json` **PRESENT_REGULAR** (authority/schema not yet validated by this metadata check). Existing Unified BS source gates Strategy Forward on preregister existence, and P4 on Strategy Forward PASS.
+- Independent source contract: forward validation requires frozen `forward_validation_preregister` parameters and a `CANONICAL_ACTIVE` READY feed. Existing natural cycle Phase8 `CANONICAL_PENDING` and READY unverified. Do not create synthetic preregistration or assert active READY from file presence.
+- Outcome remains `PASS_PHASE7_PHASE8_NATURAL / HOLD_STRATEGY_FORWARD_PREREGISTRATION / P4_SKIP_EXPECTED / CANONICAL_PENDING / ROLLBACK_PASS`; no executable, scheduler, service or protected state mutation and no root natural cycle replay.
+- Full documented classification: `docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md`.
+
+## 2026-10-13 — S8 Phase7/8 natural acceptance: 13/13 PASS, CANONICAL_PENDING, rollback verified
+
+- Operator root S8 BS-only natural cycle `0e90dfb0889684d185f97d5e8097c054d04e7258` returned `cycle_exit=0`, 13/13 mandatory stages PASS (including Parent Thesis, Lane Timing, Final Target/Exit, Canonical Plan), **fresh CANONICAL_PENDING** research artifact, `canonical_ready_independently_verified=false`.
+- Receipt independently retrieved through SentinelX: `/mnt/spot/ext/tmp/s8-diagnostics/S8_PHASE78_NATURAL_BS_20261013_R1.json`. Independent VPS read-only status confirms both scoped drop-ins absent, all 5 S8 candidates inactive/disabled, all 3 legacy timers enabled/active, and original BS/broker/PAPER pointers restored. `rollback_verified=true`; no PAPER, Telegram, BE or LIVE mutation.
+- Terminal callback `P4_FAST_PULLBACK_HOLDOUT_SIDECAR=SKIP_UPSTREAM_NOT_PASS`: source gates it on `STRATEGY_FORWARD_VALIDATION_SIDECAR == PASS`. The exact Strategy Forward stage status is **not included** in natural public receipt. Historical root preflight classified its preregister parent as absent/untrusted; current-cycle state must be independently checked. Never fabricate preregistration or activate READY to satisfy terminal.
+- **PASS Phase7/8 source recovery; HOLD downstream Strategy Forward/P4 terminal and Canonical READY.** Both root once-only operators consumed; do not rerun. UI Stage/Pattern/Lane and causal plan row-level admission remain separate verification tasks.
+- Canonical operational handoff: `docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md`.
+
+## 2026-10-13 — S8 Phase7/8 immutable stage VERIFIED (NO NATURAL CYCLE)
+
+- Operator-produced exact-SHA staging receipt reports `PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT`, 2,888 Git blobs, candidate service pointers unchanged, PAPER/BE/LIVE false.
+- Independent SentinelX read-only verification confirms root-owned release `0e90dfb0889684d185f97d5e8097c054d04e7258`, SHA256 parity on unified BS runner / natural operator, all 5 candidate units disabled/inactive and all 3 legacy timers enabled/active.
+- Current repo main is allowed to advance only for documentation; natural run is pinned to this **already-staged immutable SHA**. New one-shot BS-only natural cycle **NOT EXECUTED**, Canonical READY **UNVERIFIED**.
+- Evidence and safe next operator boundaries: `docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md`.
+
+## 2026-10-13 — S8 Phase7/8 exact-SHA immutable stage and BS-only natural operator (SOURCE ONLY)
+
+- New inert release staging helper derives from the verified c4ede operator, binds an exact merged SHA, checks root-owned Git source blob parity and the 5 S8 candidate service/timer boundaries; stage is never a service cutover.
+- New single-cycle S8 BS-only natural operator requires all 13 early and late stage receipts PASS, fresh `CANONICAL_PENDING` proof and no READY/BE/LIVE authority; archives old stage receipts to a distinct path, uses unique systemd drop-ins, and restores original BS/broker pointers in `finally`.
+- Runbook: [Phase7/8 release operator](docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md). **No root stage or natural cycle executed** by this source change; no claim of Canonical READY or PAPER activation.
+
+## 2026-10-13 — S8 protected-root provenance preflight executed (SOURCE ONLY)
+
+- S8 candidate remains off: 5 disabled/inactive services, original 3 timers active, PAPER approval marker absent. Nonroot SentinelX is intentionally unable to inspect protected BS state and never widens permission.
+- Added a SHA256-pinned **read-only, root-only** Phase 7–8 path/JSON/freshness probe with 15 fixed input paths and a new single-write sanitized audit receipt. The operator command is prepared at [S8 root preflight runbook](docs/operations/SPOT_V4_S8_PHASE78_PROTECTED_ROOT_OPERATOR_PREFLIGHT_20261013.md) and was executed successfully for read-only evidence.
+- Probe negative tests 9 PASS; supplemental S7/S8/UDS/rollback tests 156 PASS (+6 subtests). The operator **has now executed** the root-only probe; SentinelX read back a 15-path sanitized receipt at 2026-10-13 00:42 UTC. Opportunity/Market/Generation/Qualification/Evidence exist as JSON; Generation/Qualification 63 contexts and ~486 minutes stale. Parent/Target latest absent; downstream directories unresolved. No inference of READY, fresh generation or preregistration. PR #1175 remains Draft, unmerged/undeployed.
+
+## 2026-10-13 — S8 Phase 7–8 protected BS input binding (SOURCE ONLY / Draft PR #1175)
+
+- The existing Unified BS runner now forwards explicit BS-owned protected-state input paths to the existing Parent Thesis, Lane Entry Timing, Lane Regime/Remaining Move, Final Target/Exit, Lane-native Target/Exit, and Canonical Plan sidecars **only with exact S8 trusted-code opt-in**. No change to legacy defaults, shared READY authority, core trading logic, service/scheduler, PAPER, Telegram, BE or LIVE.
+- Candidate Canonical Plan uses a BS-private optional authority/consumer path and must remain `CANONICAL_PENDING` when no valid authority exists. Strategy Forward script exists in source; protected `preregister.json` presence is not confirmed and was not fabricated.
+- Isolated VPS source clone: new contract **10 PASS**, targeted Phase 7/8/S8 safety **253 PASS** (+23 subtests), Phase 2–6/Canonical Plan **175 PASS**; total **428 pytest PASS / 0 FAIL**. No natural S8 run, release staging, merge or deployment. Protected-state root requires separate audited privileged inspection, with old receipt Phase 7–8 failures still unresolved.
+- Source report: [S8 Phase 7–8 protected input repair](docs/operations/SPOT_V4_S8_PHASE7_PHASE8_PROTECTED_INPUT_SOURCE_REPAIR_20261013.md). PR #1175 is Draft, not a signal/READY acceptance or authorization for PAPER cutover.
 
 ## 2026-10-12 — durable sanitized VPS audit receipts readable by SentinelX (operator setup pending)
 
