@@ -122,3 +122,89 @@ this source-only PR. `P1_RUNTIME_HOLD` persists.
 ### QA checkpoint — 2026-10-13
 
 The seed + V2 continuity tests pass **49/49** on source HEAD `bf2a7c834877899ff099267d3a1a7252e9712a59` (before this documentation edit). Exact final PR head governance/doc sync and additional S8 tests are recorded in the PR acceptance comment. No root access was used and there is no source writer integration.
+
+
+## Owner-ledger adapter and Phase3 snapshot rotation — 2026-10-13
+
+The next research increment introduces
+`screener_v33/spot_v4/stage_episode_owner_ledger_v2.py`, still **unwired**
+to `scripts/spot_v4_unified_opportunity_v1.py`, the existing Stage
+owner. There is **no new cron, systemd service, standalone Stage scanner,
+READY publisher, PAPER or exchange client**.
+
+- `seed_from_verified_v1_owner()` obtains the V1 PRE_GAINER receipt
+  **from the actual existing owner's append-only V1 JSONL**, under the
+  same `.stage_provenance.lock`; verifies the canonical receipt hash,
+  unique receipt ID, current owner `latest.json` Opportunity/episode/
+  first-seen, source packet Opportunity SHA256, activation watermark,
+  exact owner UID and no-follow file/directory guards. It writes the
+  **separate V2 JSONL** in append-only mode 0600 with fsync only after
+  all conditions pass. Duplicate attempts are idempotent WAIT/NOOP.
+  Corrupt/truncated/linked/writable file or owner root fails closed.
+  The V1 writer and ledger remain unchanged.
+- `review_continuity_from_existing_owner_v2()` reads and verifies the
+  existing V2 hash-chain under the same lock, obtains the previous
+  row by exact Opportunity+symbol+episode and checks the new current
+  owner snapshot. It supplies a trusted protected-ledger digest to the
+  pure V2 continuity validator; **no caller-supplied previous Stage
+  digest is accepted** and no new Stage is written.
+- `propose_native_stage_transition_from_owner_v2()` uses the verified
+  prior V2 WATCH state and delegates *only when present* to P1's
+  existing `derive_movement_stage_facts_v1` and
+  `replay_movement_stages_v1`. It rejects missing/duplicate closed
+  1H facts or changed Generation and returns a **research-only
+  PRE_GAINER→EARLY_IGNITION proposal**, without creating a receipt,
+  V2 follow-up row, or READY plan. The import is lazy so V2 can be
+  reviewed separately from P1 #1153.
+
+### Critical Phase3 identity correction
+
+Source review revealed Phase3
+`unified_invalidation_research_v1._snapshot_id(Opportunity,MarketContext)`
+also rotates each time Market Context ID changes. Requiring equality of
+old and new `invalidation_research_id` would have made every natural
+cross-snapshot V2 validation fail permanently. The V2 contract now
+recomputes and verifies **both** distinct Phase3 IDs against their own
+Market Context IDs. It allows the ID to rotate but requires an
+**unchanged existing Generation ID/sequence/start** and a
+non-weakened (not lower) previously frozen 15M thesis invalidation
+anchor, plus current native 1H close strictly above support. A fresh
+second-leg Generation remains HOLD until separate parent-generation
+proof is designed and approved. No canonical SL is inferred from a
+research-only thesis anchor.
+
+### What was actually tested
+
+- **76** tests passed for the pure V2 contract + temporary-file
+  protected V2 ledger adapter after correcting Phase3 identity.
+- In an isolated source checkout of **P1 #1153**
+  `2748d767650b23ac066686e9d56daba4580c8bf1` overlaid with V2
+  source, **151** selected tests passed. The integration fixture reads
+  a fresh PRE_GAINER seed from a temporary protected JSONL, verifies
+  the new MarketContext and Phase3 IDs, uses an independently
+  synthesized *closed* 1H breakout Pattern, then calls the existing
+  P1 Stage Fact and Replay to observe
+  `FIRST_RECLAIM_ACCEPTED → EARLY_IGNITION`. It also rejects
+  changed Generation and duplicate source bar.
+- Those are **synthetic tests**; they do not establish that a real coin
+  progressed or that P1 natural acceptance is complete.
+- Existing PR #1153 source files, immutable manifest, root release,
+  five disabled S8 units, three active legacy timers and BS/BE
+  separation remain untouched.
+
+### Remaining activation/release acceptance
+
+The current code contains an *inert* V2 ledger adapter and a
+read-only Stage proposal. It is **NOT** yet a production-wired V2
+follow-up Stage ledger writer, and does not persist actual
+EARLY_IGNITION/ACTIVE_MOVER progress. Before making it callable by
+the protected existing Unified Opportunity owner, approve a separate
+integration/release plan, bind every current market/Phase3/Generation
+input to protected exact owner snapshots, complete V2 continuation
+append/crash replay tests, verify native 55-second child budget and
+market-only UDS sandbox, have an independent reviewer approve both
+source PRs, then re-pin immutable merged source/file count and
+complete root-only inert staging + a newly approved natural BS-only
+one-shot (not the consumed Phase78 operator). Preserve WAIT when no
+legitimate new closed bar exists. **P1_RUNTIME_HOLD / NO_CUTOVER**.
+
