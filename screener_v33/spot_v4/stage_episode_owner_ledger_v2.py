@@ -157,12 +157,16 @@ def _check_v2_chain(rows: list[dict[str, Any]]) -> None:
         if not isinstance(stage, Mapping) or stage.get("stage") != (
                 row.get("stage") if row.get("stage") else stage.get("stage")):
             raise ValueError("V2_STAGE_STATE_NOT_ATTESTED")
-        if stage.get("ready_mutation") is not False or stage.get("paper_mutation") is not False:
+        if (stage.get("ready_mutation") is not False
+                or stage.get("paper_mutation") is not False
+                or stage.get("be_mutation") is not False
+                or stage.get("live_order_change") is not False
+                or stage.get("decision_authority") != "NONE"):
             raise ValueError("V2_STAGE_AUTHORITY_CHANGED")
         if row.get("previous_episode_receipt_id") is not None:
             parent = next((r for r in rows if r.get("receipt_id") ==
                            row["previous_episode_receipt_id"]), None)
-            if (parent is None
+            if (parent is None or parent["receipt_id"] not in seen
                 or parent.get("opportunity_id") != row.get("opportunity_id")
                 or parent.get("episode_index") != row.get("episode_index")
                 or parent.get("symbol") != row.get("symbol")
