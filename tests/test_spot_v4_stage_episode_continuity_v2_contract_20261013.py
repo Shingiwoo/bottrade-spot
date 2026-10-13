@@ -1,0 +1,194 @@
+"""Pure P1 V2 two-snapshot bridge tests: no runtime writer, no S8 service."""
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import datetime, timezone, timedelta
+import json
+import pytest
+
+from screener_v33.spot_v4.stage_episode_continuity_v2 import (
+    MODEL, PRIOR_MODEL, _digest, verify_stage_episode_continuity_v2,
+)
+from screener_v33.spot_v4.unified_market_context_v1 import _snapshot_id
+
+OID = "UO-FIXTURE-A"
+SYMBOL = "DEMOUSDT"     # Synthetic test symbol, NOT an actual recommendation
+SOURCE_SHA = "a" * 40
+FIRST = "2026-10-13T00:30:00+00:00"
+OLD_OBS = "2026-10-13T01:00:00+00:00"
+OLD_EVAL = "2026-10-13T01:00:10+00:00"
+NEW_OBS = "2026-10-13T02:00:15+00:00"
+NEW_EVAL = "2026-10-13T02:00:20+00:00"
+NEW_BAR = "2026-10-13T02:00:00+00:00"
+
+
+def case():
+    prior_context_id = _snapshot_id(OID, datetime.fromisoformat(OLD_OBS))
+    new_context_id = _snapshot_id(OID, datetime.fromisoformat(NEW_OBS))
+    assert prior_context_id != new_context_id
+    old_stage = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1",
+        "opportunity_id": OID, "symbol": SYMBOL,
+        "market_context_id": prior_context_id,
+        "stage": "PRE_GAINER", "previous_stage": "UNAVAILABLE",
+        "last_source_close_time": OLD_OBS, "evaluated_at": OLD_EVAL,
+        "stage_observed_at": OLD_OBS, "first_generation_id": None,
+        "second_leg_generation_id": None, "transition_count": 1,
+        "blockers": [], "decision_authority": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "be_mutation": False, "live_order_change": False,
+    }
+    prior = {
+        "model": PRIOR_MODEL, "status": "PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY",
+        "opportunity_id": OID, "symbol": SYMBOL, "episode_index": 1,
+        "first_seen_at": FIRST,
+        "source_release_sha": SOURCE_SHA,
+        "market_context_id": prior_context_id,
+        "market_context_observed_at": OLD_OBS, "evaluated_at": OLD_EVAL,
+        "source_close_time": OLD_OBS, "stage_state": old_stage,
+        "generation_id": "GEN-A", "invalidation_research_id": "IR-A",
+        "stage_carryover_authorized": False,
+        "decision_authority": "NONE", "ready_mutation": False,
+        "paper_mutation": False, "telegram_mutation": False,
+        "be_mutation": False, "live_order_change": False,
+    }
+    prior["receipt_id"] = _digest(prior)
+    opp = {
+        "opportunity_id": OID, "symbol": SYMBOL, "episode_index": 1,
+        "first_seen_at": FIRST,
+    }
+    market = {
+        "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+        "opportunity_id": OID, "symbol": SYMBOL,
+        "market_context_id": new_context_id,
+        "observed_at": NEW_OBS, "market_data_as_of": NEW_OBS,
+        "causal_boundary_verified": True, "context_complete": True,
+    }
+    generation = {
+        "model": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
+        "opportunity_id": OID, "symbol": SYMBOL,
+        "market_context_id": new_context_id,
+        "invalidation_research_id": "IR-A",
+        "generation_alive": True, "generation": {
+            "generation_id": "GEN-A", "status": "ACTIVE_RESEARCH",
+            "started_at": "2026-10-13T00:45:00+00:00",
+        },
+    }
+    phase3 = {
+        "model": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
+        "opportunity_id": OID, "market_context_id": new_context_id,
+        "invalidation_research_id": "IR-A",
+        "market_data_as_of": "2026-10-13T02:00:16+00:00",
+        "causal_boundary_verified": True, "geometry_complete": True,
+        "source_cutoffs": {
+            "5m_closed_bar_cutoff_at": NEW_BAR,
+            "15m_closed_bar_cutoff_at": NEW_BAR,
+        },
+        "thesis_invalidation": {
+            "anchor": {"timeframe": "15m",
+                       "confirmed_at": "2026-10-13T01:45:00+00:00"},
+        },
+    }
+    native = {
+        "model": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1", "symbol": SYMBOL,
+        "market_data_as_of": NEW_OBS, "causal_boundary_verified": True,
+        "timeframes": {"1h": {
+            "status": "PASS", "available": True,
+            "causal_boundary_verified": True, "closed_bar_cutoff": NEW_BAR,
+        }},
+        "closed_bar_cutoffs": {"1h": NEW_BAR},
+    }
+    return {
+        "prior_receipt": prior, "prior_ledger_digest": prior["receipt_id"],
+        "opportunity": opp, "market_context": market,
+        "generation": generation, "phase3": phase3,
+        "native_htf": native, "source_release_sha": SOURCE_SHA,
+        "current_closed_1h_at": NEW_BAR, "evaluated_at": NEW_EVAL,
+    }
+
+
+def check(p):
+    return verify_stage_episode_continuity_v2(**p)
+
+
+def test_positive_exact_two_closed_snapshots_are_watch_only_and_immutable():
+    p = case()
+    snapshot = deepcopy(p)
+    r = check(p)
+    assert r["model"] == MODEL
+    assert r["status"] == "PASS_CAUSAL_EPISODE_CONTINUITY_WATCH_ONLY", r
+    assert r["prior_market_context_id"] != r["current_market_context_id"]
+    assert r["previous_receipt_id"] == p["prior_ledger_digest"]
+    assert r["prior_stage_for_current"]["stage"] == "PRE_GAINER"
+    assert r["prior_stage_for_current"]["market_context_id"] == p["market_context"]["market_context_id"]
+    for k in ("ready_mutation", "paper_mutation", "be_mutation", "live_order_change", "telegram_mutation"):
+        assert r[k] is False
+    assert r["decision_authority"] == "NONE"
+    assert r["stage_carryover_authorized"] is False
+    assert p == snapshot  # original protected record is not rewritten
+
+
+@pytest.mark.parametrize("change,reason", [
+    (lambda p: p.update(prior_ledger_digest="0" * 64), "PRIOR_RECEIPT_LEDGER_HASH_MISMATCH"),
+    (lambda p: p["prior_receipt"].update(model="SPOT_V4_STAGE_PROVENANCE_RECEIPT_V1"), "V2_RECEIPT_MODEL_AUTHORITY_OR_SOURCE_INVALID"),
+    (lambda p: p["prior_receipt"].update(ready_mutation=True), "V2_RECEIPT_MODEL_AUTHORITY_OR_SOURCE_INVALID"),
+    (lambda p: p.update(source_release_sha="b" * 40), "V2_RECEIPT_MODEL_AUTHORITY_OR_SOURCE_INVALID"),
+    (lambda p: p["opportunity"].update(opportunity_id="UO-FORGED"), "OPPORTUNITY_EPISODE_OR_FIRST_SEEN_MISMATCH"),
+    (lambda p: p["opportunity"].update(episode_index=2), "OPPORTUNITY_EPISODE_OR_FIRST_SEEN_MISMATCH"),
+    (lambda p: p["opportunity"].update(first_seen_at="2026-10-13T00:31:00Z"), "OPPORTUNITY_EPISODE_OR_FIRST_SEEN_MISMATCH"),
+    (lambda p: p["market_context"].update(market_context_id="MC-FORGED"), "SINGLE_SNAPSHOT_CONTEXT_PROVENANCE_INVALID"),
+    (lambda p: p["market_context"].update(causal_boundary_verified=False), "SINGLE_SNAPSHOT_CONTEXT_PROVENANCE_INVALID"),
+    (lambda p: p["generation"]["generation"].update(generation_id="GEN-CHANGED"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
+    (lambda p: p["generation"].update(invalidation_research_id="IR-CHANGED"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
+    (lambda p: p["phase3"].update(invalidation_research_id="IR-CHANGED"), "PHASE3_FROZEN_INVALIDATION_OR_CLOSED_BAR_INVALID"),
+    (lambda p: p["phase3"].update(geometry_complete=False), "PHASE3_FROZEN_INVALIDATION_OR_CLOSED_BAR_INVALID"),
+    (lambda p: p["phase3"]["source_cutoffs"].update(**{"15m_closed_bar_cutoff_at": "2026-10-13T02:10:00Z"}), "PHASE3_FROZEN_INVALIDATION_OR_CLOSED_BAR_INVALID"),
+    (lambda p: p["native_htf"]["timeframes"]["1h"].update(causal_boundary_verified=False), "NATIVE_1H_CLOSED_BAR_NOT_ATTESTED"),
+    (lambda p: p["native_htf"]["closed_bar_cutoffs"].update(**{"1h": "2026-10-13T01:00:00Z"}), "NATIVE_1H_CLOSED_BAR_NOT_ATTESTED"),
+    (lambda p: p.update(current_closed_1h_at="2026-10-13T01:00:00Z"), "FUTURE_STALE_OR_NONMONOTONIC_CAUSAL_TIME"),
+    (lambda p: p.update(current_closed_1h_at="2026-10-13T02:10:00Z"), "FUTURE_STALE_OR_NONMONOTONIC_CAUSAL_TIME"),
+    (lambda p: p.update(evaluated_at="2026-10-13T01:55:00Z"), "FUTURE_STALE_OR_NONMONOTONIC_CAUSAL_TIME"),
+    (lambda p: p["market_context"].update(market_data_as_of="2026-10-13T03:00:00Z"), "FUTURE_STALE_OR_NONMONOTONIC_CAUSAL_TIME"),
+])
+def test_negative_does_not_advance_stage(change,reason):
+    p=case()
+    change(p)
+    r=check(p)
+    assert r["status"] == "WAIT_EPISODE_CONTINUITY"
+    assert r["blocker"] == reason
+    assert r["prior_stage_for_current"] is None
+    assert r["ready_mutation"] is False
+
+
+def test_rehash_of_untrusted_modified_receipt_still_fails_original_ledger_anchor():
+    p=case()
+    p["prior_receipt"]["stage_state"]["stage"]="ACTIVE_MOVER"
+    p["prior_receipt"]["receipt_id"]=_digest({
+        k:v for k,v in p["prior_receipt"].items() if k!="receipt_id"
+    })
+    r=check(p)
+    assert r["blocker"]=="PRIOR_RECEIPT_LEDGER_HASH_MISMATCH"
+
+
+def test_missing_trusted_ledger_anchor_never_defaults_to_self_hash():
+    p=case();p["prior_ledger_digest"]=None
+    r=check(p)
+    assert r["blocker"]=="TRUSTED_LEDGER_OR_SOURCE_PIN_REQUIRED"
+
+
+def test_v1_old_receipt_not_upgraded_implicitly_even_if_hash_resealed():
+    p=case()
+    p["prior_receipt"]["model"]="SPOT_V4_STAGE_PROVENANCE_RECEIPT_V1"
+    prior=p["prior_receipt"]
+    prior["receipt_id"]=_digest({k:v for k,v in prior.items() if k!="receipt_id"})
+    p["prior_ledger_digest"]=prior["receipt_id"]
+    assert check(p)["blocker"]=="V2_RECEIPT_MODEL_AUTHORITY_OR_SOURCE_INVALID"
+
+
+def test_no_orders_or_network_or_filesystem_access_in_pure_source():
+    from pathlib import Path
+    import screener_v33.spot_v4.stage_episode_continuity_v2 as mod
+    text=Path(mod.__file__).read_text()
+    for banned in ("subprocess.", "requests.", "urlopen(", "systemctl", "binance", "open(", "os.environ"):
+        assert banned not in text
+    assert json.loads(json.dumps(check(case())))["status"].startswith("PASS_CAUSAL")
