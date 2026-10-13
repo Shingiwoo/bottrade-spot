@@ -1,3 +1,9 @@
+## 2026-10-14 — T11 Linux kernel peer identity precondition (no root signer)
+
+- Introduced source-only SO_PEERCRED/pidfd/proc-stat/cgroup-v2 verifier for a future separately root-reviewed Stage V2 run attestor. Validates UID, live PID, process start ticks, exact systemd cgroup, no-follow proc reads and rejects forged/reused identities with synthetic local UNIX socket tests.
+- This verifier does not prove receipt ownership: AF_UNIX socket peer credentials are not filesystem-write provenance. T10 root signature issuer, complete run-to-receipt binding, immutable release and independent review remain NOT IMPLEMENTED or NOT APPROVED. T9 natural operator exit 0 remains impossible.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T11_KERNEL_PEER_IDENTITY_20261014.md. No changes to READY/PAPER/BE/LIVE/Telegram, root services/markers, Binance order APIs or Stage owner schema.
+
 ## 2026-10-14 — T10 source-only root-run provenance proof contract
 
 - New standalone verifier for a future independent root supervisor HMAC-SHA256 proof, binding immutable exact release SHA, root reservation, UID979/PID/start ticks/cgroup, exact systemd transient, bounded time and native transitioned V2 receipt IDs.
