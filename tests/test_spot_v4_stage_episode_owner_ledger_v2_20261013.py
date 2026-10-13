@@ -16,6 +16,53 @@ from test_spot_v4_stage_episode_continuity_v2_contract_20261013 import seed_case
 
 FIRST="2026-10-13T00:30:00+00:00"
 
+@pytest.fixture(autouse=True)
+def _synthetic_root_release_approval(monkeypatch):
+    """Existing source fixtures emulate APPROVED; production never does."""
+    import screener_v33.spot_v4.stage_episode_transition_writer_v2 as writer
+    monkeypatch.setattr(writer, "_operator_approved", lambda *args: True)
+
+
+def test_v2_seed_rejects_missing_root_marker_before_ledger_open(tmp_path,monkeypatch):
+    import screener_v33.spot_v4.stage_episode_transition_writer_v2 as writer
+    root,kwargs=_root(tmp_path)
+    original=(root/V1_LEDGER).read_bytes()
+    monkeypatch.setattr(writer,"_operator_approved",lambda *args:False)
+    result=seed_from_verified_v1_owner(**kwargs)
+    assert result["reason"]=="ROOT_OPERATOR_EXACT_RELEASE_APPROVAL_MISSING"
+    assert result["appended"]==0 and not (root/V2_LEDGER).exists()
+    assert (root/V1_LEDGER).read_bytes()==original
+
+
+def test_v2_seed_rejects_wrong_release_or_unapproved_v1_time(tmp_path,monkeypatch):
+    import screener_v33.spot_v4.stage_episode_transition_writer_v2 as writer
+    root,kwargs=_root(tmp_path)
+    def permitted(root_arg,sha,stamp):
+        return sha==kwargs["source_release_sha"] and stamp!=_original_v1_time
+    v1=json.loads((root/V1_LEDGER).read_text())
+    _original_v1_time=v1["evaluated_at"]
+    monkeypatch.setattr(writer,"_operator_approved",permitted)
+    result=seed_from_verified_v1_owner(**kwargs)
+    assert result["reason"]=="ROOT_OPERATOR_APPROVAL_INVALID_FOR_V1_RECEIPT"
+    assert not (root/V2_LEDGER).exists()
+    assert (root/V1_LEDGER).read_bytes()
+
+
+def test_v2_seed_root_approval_revoked_before_fsync(tmp_path,monkeypatch):
+    import screener_v33.spot_v4.stage_episode_transition_writer_v2 as writer
+    root,kwargs=_root(tmp_path)
+    count=[0]
+    def may_append(*args):
+        count[0]+=1
+        return count[0]<3
+    monkeypatch.setattr(writer,"_operator_approved",may_append)
+    result=seed_from_verified_v1_owner(**kwargs)
+    assert result["reason"]=="ROOT_OPERATOR_APPROVAL_REVOKED_BEFORE_SEED_APPEND"
+    assert result["appended"]==0
+    assert not (root/V2_LEDGER).exists()
+
+
+
 
 def _root(tmp_path):
     root=tmp_path/"research"/"spot_v4_unified_opportunity_v1"
