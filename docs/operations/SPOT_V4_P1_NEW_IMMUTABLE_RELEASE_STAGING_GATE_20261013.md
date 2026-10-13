@@ -4,7 +4,7 @@
 **Scope:** existing S8 Unified BS Stage/Pattern/Lane source from PR #1153.  
 **Owner:** existing BS and S8 operator, NOT a second scanner, research authority, UI proxy, BE executor, Telegram or READY publisher.  
 **Status:** `P1_INERT_OPERATOR_SOURCE_CREATED / PR_DRAFT / ROOT_NOT_RUN / BS_NATURAL_UNOBSERVED / NO_CUTOVER`.  
-**Baseline main SHA:** `816c680c107187021309bcfb4d17e75c9c2c9ba5`.  
+**Baseline main SHA:** `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` (PR #1182 Social Radar included).  
 **Original prior immutable code+venv:** `0e90dfb0889684d185f97d5e8097c054d04e7258`.  
 **Operator:** `scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py`.
 
@@ -16,7 +16,7 @@ Compared to exact baseline main, PR #1153 contained 42 paths (8 application/sour
 - `screener_v33/spot_v4/{lane_parent_thesis_lifecycle_v1,native_htf_structure_v1,unified_generation_requalification_v1,unified_invalidation_research_v1,unified_opportunity_v1}.py`;
 - `scripts/{spot_v4_strategy_matrix_shadow_v1,spot_v4_unified_opportunity_v1}.py`.
 
-The reviewed pre-operator P1 head was `d5e56481893b86a67ee9153a3d0850b1e4a49649`. It contained exactly **2922** recursive regular Git-tree entries. This new operator, its test, and this runbook add three expected regular blobs, so the approved candidate file count is **2925**, while original immutable source `0e90df…` had **2888**. There is no acceptable reason to weaken the previously consumed Phase78 operator's exact allowlist/count. Its historical one-shot stage/natural scripts stay byte-identical to baseline and must **NEVER be replayed**.
+The reviewed pre-operator P1 head was `d5e56481893b86a67ee9153a3d0850b1e4a49649`. It contained exactly **2922** recursive regular Git-tree entries. This new operator, its test, and this runbook add three expected regular blobs, so the earlier approved candidate file count was **2925** before Social Radar; the new source branch after main #1182 has **2930** Git blobs, while original immutable source `0e90df…` had **2888**. There is no acceptable reason to weaken the previously consumed Phase78 operator's exact allowlist/count. Its historical one-shot stage/natural scripts stay byte-identical to baseline and must **NEVER be replayed**.
 
 SHA1 blob parity was confirmed between baseline main and PR head on 10 independently frozen code identities: Binance public client, Fresh and Pure BS refreshers, native process runner, unified Market Context, public-market UNIX broker, S8 UDS client, historical Phase78 immutable stage and natural once-only helpers, and PAPER executor. The new operator independently tests this high-risk set against `0e90df…` before publishing a new immutable release. **Not** an audited root receipt yet.
 
@@ -25,8 +25,8 @@ SHA1 blob parity was confirmed between baseline main and PR head on 10 independe
 The P1 operator is a *separate new file*, NOT a reconfigured copy of an already consumed operator. It preserves the trusted Phase78 staging algorithm with strict new checks:
 
 1. Must run as root from a root-owned, private SHA256-confirmed operator file; requires 40-hex **exact reviewed merged main commit**, with `git HEAD == origin/main == --source-sha` and a clean Git checkout. **Draft PR HEAD is rejected.**
-2. Fixed `BASE_MAIN`, fixed previous immutable source release `0e90df…`, explicit exactly reviewed changed-file allowlist (including test/docs and this operator), mandatory P1 8-stage/14-pattern/three-Lane source files; **any unexpected changed file fails closed**.
-3. Whole original 2888 blob Git archive parity, owner/mode checks and venv trust are revalidated; new 2925 blobs are checked against full Git hashes after archival copy into root-private immutable staging.
+2. Fixed `BASE_MAIN`, fixed previous immutable source release `0e90df…`, explicit **45-file P1 delta allowlist** against main `aaa0fb2b…` (including test/docs and this operator); five new Social Radar files are part of main, not P1 delta, mandatory P1 8-stage/14-pattern/three-Lane source files; **any unexpected changed file fails closed**.
+3. Whole original 2888 blob Git archive parity, owner/mode checks and venv trust are revalidated; new **2930** blobs are checked against full Git hashes after archival copy into root-private immutable staging.
 4. Assert all five S8 services `inactive/disabled`; original three timers `active/enabled`; PAPER cutover marker absent; effective BS pointer `1dfe2c…`, PAPER pointer `51f13d…`, broker pointers `3b433d…` unchanged. No unit or effective code pointer edit.
 5. Copy the preexisting immutable Python venv under root mode checks. Candidate BS/PAPER `--help` smoke and relocated Python prefix check ONLY; **never executes the scanner, the market loop, Stage receipt builder or historical natural operator**.
 6. Atomic publish `/opt/bottrade-spot/releases/<exact-merged-source-SHA>/{app,venv}` if all checks pass. On failure, cleanup is restricted to its own new staging and new target path; never delete old immutable releases. No PAPER, BE, live order, Telegram, cron, systemd unit start/stop or approval marker changes.
@@ -85,3 +85,96 @@ Root stage is **inert code publishing**, not natural source evidence, candidate 
 - 21 operator tests PASS; combined P1 source/safety subset 275 pytest PASS, including old S8 UDS, broker, credential, hotpath, rollback guards. New external canonical GitHub origin/main check rejects forged local refs and untrusted remote before any release write.
 - Five S8 candidate units confirmed disabled/inactive; three legacy timers active. Release `0e90df.../app` and `/venv` owner root and 0755. No root staging performed, no unit changes.
 - **P1.4 still HOLD:** PR #1153 Draft, no independent approval, no exact merged SHA, no new natural BS-only one-shot reviewed operator/receipt.
+
+## E. Main advanced — Social Radar source preservation (13 October 2026)
+
+**Change after P1.4 baseline:** Git `main` advanced from `816c680c…` to
+`aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` by merging PR #1182.
+Its five files, preserved byte-for-byte after safe merge into #1153, are:
+
+1. `docs/SPOT_SOCIAL_INTELLIGENCE_SOURCE_RADAR_SHADOW_V1_20261013.md`
+2. `screener_v33/spot_v4/public_social_source_radar_v1.py`
+3. `scripts/ops/run_public_social_source_radar_shadow_v1.sh`
+4. `scripts/spot_v4_public_social_source_radar_v1.py`
+5. `tests/test_spot_v4_public_social_source_radar_v1.py`
+
+**Git proof:** zero changed Social Radar files relative to new main;
+reviewed **P1 delta still 45 paths**, but full Git tree now **2930
+regular blobs** (was 2925). Operator `BASE_MAIN` and both source
+count assertions now match this new main. Each of the five Social Radar
+blobs is fixed in `SOCIAL_RADAR_BLOBS` and verified before root staging;
+unexpected Social Radar modification produces
+`BLOCKED_social_radar_main_blob_drift`. These source files remain an
+independent **research shadow**; no new Social Radar scheduler/service,
+canonical admission, Telegram or READY authority authorized here.
+
+**Test receipt:** root-staging operator plus actual new Social Radar
+tests, P1 Pattern/Stage/Lane, existing UDS/broker/credential/hotpath
+negative guards all passed (**223 pytest** on the synchronized commit),
+with new 55-second Stage subprocess skip/success/timeout contracts
+tested separately (**82 pytest** in the relevant contracts/security suite).
+Current P1 integration SHA and final runbook are still subject to
+exact-head PR review and canonical governance/documentation sync.
+
+### Distinct P1 natural BS-only operator specification (NOT yet executable)
+
+This is the acceptance contract for a **new** one-shot operator, not
+an invitation to execute consumed S8 historical Phase78 helpers.
+
+- **Source / scope:** after independent PR review and exact approved merge,
+  perform inert root staging using the SHA256-verified private operator.
+  Independently inspect the root receipt for 2930 Git blobs, uid=0,
+  ownership/modes, relocated venv, candidate service pointers, release
+  immutability and untouched prior release. The natural operator must
+  then name that exact staged SHA, use a **new exclusive receipt path**,
+  and refuse an existing receipt or already-used run token.
+- **Systemd / security:** one existing BS owner in a bounded transient
+  nonroot `spotv4bs` context, `ProtectHome=yes`, `NoNewPrivileges=yes`,
+  `PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`,
+  `IPAddressDeny=any`. Public market broker gets distinct
+  `spotv4market` context and bounded UNIX socket. Never give the BS
+  child exchange keys, permit direct Binance-signed requests, or attach
+  BE/PAPER/Telegram. Check socket permissions and UDS client behavior
+  before the scan. No new permanent scheduler or independent scanner.
+- **Budget:** the newly added
+  `_run_unified_opportunity_stage_receipt_sidecar` runs the **same
+  Opportunity owner** with `--stage-receipts-only` only after
+  Generation PASS. It has `subprocess.run(timeout=55)`, and on
+  timeout or nonzero result reports `FAIL_CLOSED_STAGE_RESEARCH_ONLY`,
+  with `decision_authority=NONE` and no trade side effect.
+  The new one-shot must budget **the whole parent cycle plus that
+  55-second child**, verify actual cgroup timeout and SIGKILL policy,
+  and not reuse the historical 1020-second execution budget
+  uncritically. Research receipt failure cannot promote an entry.
+- **Stage provenance:** evaluate closed-bar T0 only, exact Opportunity +
+  MarketContext + episode + Generation lineage, bounded up to five
+  eligible coins per owner cycle. Preserve append-only idempotent
+  `stage_provenance_receipts.jsonl`, cycle diagnostics and lock.
+  Confirm `receipts_appended`, distinct source-close stamps,
+  `stage_carryover_authorized=false` and no artificial Stage
+  after archived PRE_GAINER. A zero valid transition is **UNOBSERVED**,
+  not an automatic FAIL or synthetic Stage.
+- **Pattern / Lane:** collect allowed per-coin geometry pattern labels
+  and statuses only from real closed 5m/15m/1h/4h/1d sources. Retain
+  `UNAVAILABLE`/PARTIAL when absent, no Spot short. Lane WATCH is
+  independent for FAST/MEDIUM/SWING and requires exact current
+  Opportunity/Generation/MarketContext identities; cannot backfill
+  Lane from symbol-only joins or inherit neighboring TF.
+- **Rollback and cleanup:** before run, independently snapshot hashes
+  of all five candidate units, three legacy timers, exact scoped
+  pointers, source release and mutable state. After bounded cycle,
+  terminate only transient BS+broker and remove only new scoped
+  dropins, verify old unit pointers/timers, release sha, PAPER approval
+  absence, no protected credentials/position changes. Preserve raw
+  privileged receipt under owner-only ACL; publish only sanitized
+  categorical scalar proof.
+- **Go/no-go:** Stage observation, Lane WATCH, Pattern evidence and
+  integrity are separate; if the market legitimately creates no Stage
+  transitions, report `RUNTIME_STAGE_TRANSITION_UNOBSERVED`. Never
+  fake a signal/entry or mark P1 natural acceptance PASS purely from
+  source pytest or a process exit 0.
+
+**As of this update:** new natural operator not authored, reviewed or
+run; inert root stage not executed; PR #1153 awaiting independent
+approval. This runbook specifies bounded acceptance, not runtime
+authorization.
