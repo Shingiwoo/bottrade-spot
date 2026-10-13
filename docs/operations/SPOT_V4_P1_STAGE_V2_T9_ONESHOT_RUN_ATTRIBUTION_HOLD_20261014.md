@@ -21,3 +21,11 @@ This gate was designed from live Git HEAD/owner writer and one-shot source. The 
 Official Binance Spot REST General/Market documentation checked 2026-10-14: https://developers.binance.com/en/docs/products/spot/rest-api and https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . No Binance endpoint, kline, exchangeInfo, API key or trade change.
 
 **STATUS:** T9_SOURCE_ATTRIBUTION_HOLD / G1_INDEPENDENT_REVIEW_PENDING / G2_FINAL_MANIFEST_PENDING / NATURAL_RUN_UNOBSERVED / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## T9 exact source QA receipt — 2026-10-14 WIB
+
+- Source-tested Git SHA **471e6399c6d21e6c843369d54c5bf9cce59540a9**, base main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6, cumulative **77 changed paths / 2962 regular Git blobs** (script checked).
+- **60/60 focused PASS** (new T9, T8, T7, T4, natural one-shot). **1303/1303 integrated PASS**, 11 warnings, 6 subtests, from 65 selected files in 21.29s, at the committed source SHA.
+- Four deliberately frozen historical exact-manifest test suites are omitted from the integrated behavioral count. Their old exact SHA and blob requirements must continue denying this changed T9 code. No historical operators or their tests were modified. The old T4 synthetic CLI expectation (success for previously unverified positive status) was updated to exit 4, consistent with the new fail-closed release gate.
+- DOCUMENTATION_SYNC=PASS, CANONICAL_GOVERNANCE=PASS against unchanged main. No root, protected owner state reads, natural market invocation, service start, approval marker, S8 candidate pointer/release update, PAPER/Telegram/BE/LIVE or Binance order.
+- G1 independent review, exact approved merged-main SHA, new single final release manifest and verifiable per-run native producer attestation remain **BLOCKERS**. These fixture/source QA results are NOT real UDS timing or natural 1H Stage acceptance.
