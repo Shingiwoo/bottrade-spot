@@ -57,6 +57,12 @@ def states():
             row("PRIVATE_O2", None, "WAIT_TARGET_EXIT_PLAN", "plan_status"),
         ])
     }
+    x["phase4"]["model"] = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
+    x["phase5"]["model"] = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
+    x["lane_evidence"]["model"] = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
+    x["phase6"]["model"] = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
+    x["phase7"]["model"] = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
+    x["phase8"]["model"] = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
     return x
 
 
@@ -107,6 +113,20 @@ class P0Funnel(unittest.TestCase):
         x = states()
         x["phase5"]["evaluated_at"] = "2027-01-01"
         with self.assertRaisesRegex(ValueError, "MISSING_ASOF"):
+            m.summarize(x)
+
+    def test_wrong_model_rejected(self):
+        m = load()
+        x = states()
+        x["lane_evidence"]["model"] = "UNTRUSTED_OWNER"
+        with self.assertRaisesRegex(ValueError, "WRONG_MODEL_OR_OWNER"):
+            m.summarize(x)
+
+    def test_cross_cycle_future_source_rejected(self):
+        m = load()
+        x = states()
+        x["phase8"]["evaluated_at"] = "2026-10-13T01:39:00Z"
+        with self.assertRaisesRegex(ValueError, "CROSS_CYCLE_OR_FUTURE_SOURCE"):
             m.summarize(x)
 
     def test_no_generation_is_watch_not_created(self):
