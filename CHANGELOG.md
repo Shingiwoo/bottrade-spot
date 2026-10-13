@@ -1,3 +1,15 @@
+## 2026-10-13 — P1.1 T3 exact manifest source QA closure
+
+- New distinct immutable Stage V2 T3 operator (source SHA `46482919de521f427f6e252125064e8903448697`) validated at **64 cumulative changed paths / 2949 Git blobs**, **32/32 manifest tests PASS**, and **569/569 selected P1/V2/S8 integration regressions PASS** after one intermittent inherited unauthorized-peer UDS `BrokenPipeError` test on the first broad run (same broker suite 12/12 PASS on rerun; unchanged test).
+- Corrected only four missing T2 changed paths in the NEW T3 exact allowlist; historical Phase78 and older 45-path and 57-path inert operators remain frozen. Read-only S8: five candidate services inactive/disabled, three legacy timers active/enabled, V2 marker absent.
+- Verified current official Binance Spot REST market/general docs; no Binance API code changes. PR approvals absent, merged main SHA absent, no root staging, no natural UDS/55-second acceptance or trading effects.
+
+## 2026-10-13 — P1.1 T3 new immutable Stage V2 manifest (research-only)
+
+- Prepared a new, **distinct** P1.1 T3 immutable inert staging operator for T2 natural BS-only source: exact cumulative 64 changed paths / 2949 Git files. It pins 9 exact T2 Stage/owner/one-shot blobs, 10 historical S8 credential/UDS/Phase78 blobs and 5 Social Radar main blobs; refuses wrong merged-main SHA, drafts and source drift.
+- Historical consumed Phase78 and immutable P1 45-path and Stage-V2 preview 57-path operators are unmodified; no root stage/marker/natural run, no readiness/PAPER/Telegram/BE/LIVE.
+- See `docs/operations/SPOT_V4_P1_V2_T3_RELEASE_MANIFEST_GATE_20261013.md` for safety/QA and fresh independent review gates. Source testing, final approved merged SHA, real UDS child SLA and natural market acceptance remain pending.
+
 ## 2026-10-13 — P1.1 T2 exact source QA receipt
 
 - T2 source-tested SHA `cae01f533e514b49427cef0e659ee62d2c455ff1`: **537 selected tests PASS**, Canonical Governance PASS and Documentation Sync PASS. Stacked candidate 61 paths/2946 Git blobs versus original main.
