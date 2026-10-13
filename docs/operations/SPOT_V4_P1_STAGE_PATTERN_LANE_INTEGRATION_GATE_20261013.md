@@ -58,3 +58,23 @@ Not claimed here: P1 FULL PASS, operator reviewer attestation, actual Stage tran
 **P1_SOURCE_TESTS_PASS / P1_GIT_BRANCH_SYNCHRONIZED / P1_RELEASE_MANIFEST_MISSING / P1_RUNTIME_TRANSITION_UNOBSERVED / P1_FINAL_ACCEPTANCE_HOLD**.
 
 Required next gates: (1) independent code review current PR exact head, new integrated SHA manifest and security/provenance compatibility gate; (2) inert root staging with byte parity; (3) bounded BS-only natural Stage source cycle and owner receipts; (4) verify 8-stage current transitions if present, exact 14-geometry as-of snapshots and one-watch Lane owner before P1 runtime PASS. If market does not produce any valid Stage transition, report `RUNTIME_TRANSITION_UNOBSERVED` and do not counterfeit data or enter P2 live-source acceptance.
+
+## P1.4 follow-up — new separate immutable operator source
+
+The original Phase78 once-only release and natural operator remains CONSUMED.
+Instead, a **distinct new inert staging operator** was added at
+`scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py`.
+It pins the exact P0 main `816c680c…`, previous trusted S8 release
+`0e90dfb0…`, 45-file candidate allowlist, 2925 exact Git-tree entries,
+and merged-main-only source identity; Draft PR source is explicitly denied.
+
+The associated `tests/ops/test_spot_v4_s8_p1_immutable_stage_inert_20261013.py`
+contains 19 nonroot/identity/security/immutability negative checks.
+More detailed source and conditional root command:
+`docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
+
+This is not P1 runtime admission: root inert staging has **not** run, the PR
+is still Draft, independent code review is pending, no natural Stage cycle
+has executed, and no 14-per-coin Pattern or real Lane owner was attested.
+No component mutates READY, PAPER, Telegram, BE, LIVE or systemd.
+
