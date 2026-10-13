@@ -8,6 +8,7 @@ import pytest
 
 from screener_v33.spot_v4.stage_episode_continuity_v2 import (
     MODEL, PRIOR_MODEL, _digest, verify_stage_episode_continuity_v2,
+    seal_new_stage_seed_v2,
 )
 from screener_v33.spot_v4.unified_market_context_v1 import _snapshot_id
 
@@ -236,3 +237,86 @@ def test_no_orders_or_network_or_filesystem_access_in_pure_source():
     for banned in ("subprocess.", "requests.", "urlopen(", "systemctl", "binance", "open(", "os.environ"):
         assert banned not in text
     assert json.loads(json.dumps(check(case())))["status"].startswith("PASS_CAUSAL")
+
+
+def seed_case():
+    p=case()
+    old=deepcopy(p["prior_receipt"])
+    old["model"]="SPOT_V4_STAGE_PROVENANCE_RECEIPT_V1"
+    old["previous_receipt_id"]=None
+    old["receipt_id"]=_digest({k:v for k,v in old.items() if k!="receipt_id"})
+    return p, {
+        "source_receipt_v1": old,
+        "source_ledger_digest": old["receipt_id"],
+        "first_seen_at": FIRST,
+        "source_release_sha": SOURCE_SHA,
+        "activation_watermark": "2026-10-13T00:59:00Z",
+    }
+
+
+def test_fresh_trusted_v1_seed_to_v2_then_real_two_snapshot_bridge_contract():
+    p,args=seed_case()
+    input_copy=deepcopy(args)
+    result=seal_new_stage_seed_v2(**args)
+    assert result["status"]=="PASS_NEW_V2_SEED_WATCH_ONLY"
+    assert result["ready_mutation"] is False
+    new=result["receipt"]
+    assert new["model"]==PRIOR_MODEL
+    assert new["original_v1_receipt_id"]==args["source_ledger_digest"]
+    assert new["stage_carryover_authorized"] is False
+    assert args == input_copy
+    p.update(prior_receipt=new,prior_ledger_digest=new["receipt_id"])
+    r=check(p)
+    assert r["status"]=="PASS_CAUSAL_EPISODE_CONTINUITY_WATCH_ONLY",r
+    assert r["prior_stage_for_current"]["stage"]=="PRE_GAINER"
+
+
+@pytest.mark.parametrize("mutation,expected",[
+    (lambda x:x.update(source_ledger_digest="0"*64), "UNATTESTED_V1_LEDGER_HASH"),
+    (lambda x:x.update(activation_watermark="2026-10-13T01:30:00Z"), "HISTORICAL_STALE_OR_FUTURE_SEED_DISALLOWED"),
+    (lambda x:x.update(first_seen_at="2026-10-13T03:30:00Z"), "HISTORICAL_STALE_OR_FUTURE_SEED_DISALLOWED"),
+    (lambda x:x["source_receipt_v1"].update(model=PRIOR_MODEL), "NOT_NEW_V1_CAUSAL_STAGE_OWNER_RECEIPT"),
+    (lambda x:x["source_receipt_v1"].update(ready_mutation=True), "NOT_NEW_V1_CAUSAL_STAGE_OWNER_RECEIPT"),
+    (lambda x:x["source_receipt_v1"]["stage_state"].update(stage="ACTIVE_MOVER"), "UNATTESTED_V1_LEDGER_HASH"),
+    (lambda x:x["source_receipt_v1"]["stage_state"].update(transition_count=3), "UNATTESTED_V1_LEDGER_HASH"),
+    (lambda x:x["source_receipt_v1"].update(previous_receipt_id="OLDER-V1"), "UNATTESTED_V1_LEDGER_HASH"),
+    (lambda x:x["source_receipt_v1"].update(market_context_id="MC-BAD"), "UNATTESTED_V1_LEDGER_HASH"),
+    (lambda x:x["source_receipt_v1"].pop("source_packet_sha256"), "UNATTESTED_V1_LEDGER_HASH"),
+])
+def test_v2_seed_refuses_untrusted_historical_or_malformed_inputs(mutation,expected):
+    _,args=seed_case()
+    mutation(args)
+    r=seal_new_stage_seed_v2(**args)
+    assert r["status"]=="WAIT_V2_SEED"
+    assert r["blocker"]==expected
+    assert r["receipt"] is None
+
+
+def test_resealed_v1_noninitial_stage_still_forbidden_as_seed():
+    _,args=seed_case()
+    r=args["source_receipt_v1"]
+    r["stage_state"]["stage"]="ACTIVE_MOVER"
+    r["stage_state"]["transition_count"]=3
+    r["receipt_id"]=_digest({k:v for k,v in r.items() if k!="receipt_id"})
+    args["source_ledger_digest"]=r["receipt_id"]
+    result=seal_new_stage_seed_v2(**args)
+    assert result["blocker"]=="SEED_STAGE_IDENTITY_OR_CONTEXT_INVALID"
+
+
+def test_v2_seed_hides_unrelated_fields_even_from_resealed_owner_receipt():
+    _,args=seed_case()
+    r=args["source_receipt_v1"]
+    r["stage_state"]["private_plan"]="SHOULD_NOT_LEAK"
+    r["receipt_id"]=_digest({k:v for k,v in r.items() if k!="receipt_id"})
+    args["source_ledger_digest"]=r["receipt_id"]
+    result=seal_new_stage_seed_v2(**args)
+    assert result["status"]=="PASS_NEW_V2_SEED_WATCH_ONLY"
+    assert "SHOULD_NOT_LEAK" not in json.dumps(result)
+
+
+def test_seeding_requires_external_trusted_ledger_anchor():
+    _,args=seed_case()
+    args["source_ledger_digest"]=None
+    result=seal_new_stage_seed_v2(**args)
+    assert result["status"]=="WAIT_V2_SEED"
+    assert result["blocker"]=="OWNER_SOURCE_LEDGER_AND_RELEASE_REQUIRED"
