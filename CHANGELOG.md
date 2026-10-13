@@ -1,3 +1,10 @@
+## 2026-10-13 — P1.1 Stage V2 new independent immutable-release source preview (UNEXECUTED)
+
+- From stacked P1 #1153 + owner-wire #1184 source b7232c6, prepared **new** `scripts/ops/spot_v4_s8_p1_v2_immutable_stage_inert_20261013.py`. Full strict candidate delta 57 paths / 2942 Git blobs, five V2-wire immutable blob pins, ten unchanged S8 sensitive source pins, five Social Radar source pins; original 45-path/2930 P1 operator and consumed Phase78 operator untouched.
+- Candidate root stager is inert: requires future independently reviewed exact merged-main Git SHA, clean origin/main verified against GitHub, root private operator with externally reviewed hash, prior root-owned release/venv, frozen timers/candidate pointers, all five S8 candidate services disabled. No root command executed and no marker installed.
+- Read-only VPS baseline: release `0e90df...` app/venv root-owned mode 755; five S8 candidate units inactive/disabled, three legacy timers active/enabled, Stage V2 approval marker absent. Full staging/natural market cycle/real UDS 55s acceptance pending.
+- New tests: `tests/ops/test_spot_v4_s8_p1_v2_new_immutable_preview_20261013.py`, documentation: `docs/operations/SPOT_V4_P1_V2_NEW_IMMUTABLE_RELEASE_PREP_20261013.md` and P1 Master Plan addendum. Independent reviews for PR #1153, #1183, #1184 and this preview required; no merge/deploy/READY/PAPER/Telegram/BE/LIVE/Futures changes.
+
 ## 2026-10-13 — P1.1-WIRE-01 Existing Owner Stage V2 handoff (source-only)
 
 - Stacked from P1 #1153 SHA `2748d767650b23ac066686e9d56daba4580c8bf1`, overlay of reviewed-source candidate V2 #1183, adds original Stage owner post-flock optional seed/T1/T2 WATCH dispatch. No root operator marker or S8 child CLI activation: production stays V1-only; no other owners, scheduler or network calls.

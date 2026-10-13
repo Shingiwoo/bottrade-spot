@@ -19,3 +19,7 @@ This Git addendum belongs to the existing user-supplied Master Plan `BOTTRADE_SP
 Review this exact stacked source diff for lock reentry, source packet capture, crash-replay and bounded runtime latency; create a **new** immutable release manifest rather than editing the historical operator. No cutover.
 
 `P0_PASS / P1.1_WIRE_SOURCE_QA_PASS / P1_RUNTIME_HOLD / P2_P5_PENDING / NO_CUTOVER`
+
+## Next checkpoint — P1.1-V2 immutable release preparation (source-only, no root staging)
+
+New distinct preparatory operator `scripts/ops/spot_v4_s8_p1_v2_immutable_stage_inert_20261013.py` replaces **no** historical stage operator. Reviewed candidate base main `aaa0fb2b...`, P1 `2748d767...` 45 paths/2930 files, existing-owner #1184 `b7232c6...` 11 paths/2939 files. Operator and QA/runbook add three files, resulting candidate **57 paths/2942 files**. Holds five exact V2 source pins, ten sensitive S8 pins and five Social Radar pins. Requires future new exact merged SHA, independent source approval and root inert staging; no old once-only operator permitted. Read-only control plane: five disabled S8 candidates, three active legacy timers, V2 marker absent. Await source QA + Git review and natural BS-only/UDS 55s acceptance. P1_RUNTIME_HOLD / NO_CUTOVER.
