@@ -3,7 +3,7 @@
 **Date:** 2026-10-13 WIB.  
 **Scope:** existing S8 Unified BS Stage/Pattern/Lane source from PR #1153.  
 **Owner:** existing BS and S8 operator, NOT a second scanner, research authority, UI proxy, BE executor, Telegram or READY publisher.  
-**Status:** `P1_INERT_OPERATOR_SOURCE_VERIFIED / PR_READY_FOR_REVIEW_NOT_APPROVED / ROOT_NOT_RUN / BS_NATURAL_UNOBSERVED / NO_CUTOVER`.  
+**Status:** `P1_INERT_OPERATOR_SOURCE_VERIFIED / PR_REVIEW_REQUIRED / CROSS_SNAPSHOT_STAGE_CONTINUITY_BLOCKED / ROOT_NOT_RUN / NO_CUTOVER`.  
 **Baseline main SHA:** `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` (PR #1182 Social Radar included).  
 **Original prior immutable code+venv:** `0e90dfb0889684d185f97d5e8097c054d04e7258`.  
 **Operator:** `scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py`.
@@ -186,3 +186,79 @@ authorization.
 - Manifest 45 P1 changed files, total 2930 blobs, five Social Radar preserved and hash-pinned, current new helper SHA256 `5b7ef7cda0b0c02c6475f8611598994c9ef905d3d3519dcbebd589217406fdbf` (this is source SHA256, **not a staging authorization**).
 - GitHub PR #1153 moved **Draft → Ready for Review**, but the source author/assistant is not an independent reviewer. A separate APPROVED review on the **current final HEAD** is required by this release runbook. If new docs or tests advance HEAD, verify approval freshness and test the final HEAD again.
 - **NO MERGE BY THIS SESSION** until independent approval. Do not run the root command before the exact reviewed merge SHA is known. Existing Stage/Phase78 natural one-shot operators remain consumed.
+
+
+## F. P1 Stage continuity blocker — natural transition structurally unavailable under V1
+
+**New exact-source finding (2026-10-13):** Existing
+`screener_v33/spot_v4/unified_market_context_v1.py::_snapshot_id()`
+calculates the Market Context ID from `Opportunity ID + observed_at`.
+Every new natural market snapshot therefore changes the ID even if the
+Opportunity and episode survive. The Stage owner script
+`scripts/spot_v4_unified_opportunity_v1.py::_record_stage_receipts()`
+currently discards the prior receipt when
+`prior.market_context_id != current.market_context_id`.
+The Stage receipt builder also rejects an explicitly passed previous
+receipt with a different context as
+`EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER`; the
+`replay_movement_stages_v1` and Stage facts builder have their own
+exact-context gates. With no prior Stage, an EARLY_IGNITION / SECOND_LEG
+continuation cannot be simply inferred; the only initial
+`BASE_CONFIRMED` event yields PRE_GAINER.
+
+This is an **intentional historical anti-carryover safety rule**, but
+under the current timestamp-derived Market Context identity it is
+also a **functional blocker for P1's requested natural cross-cycle
+PRE_GAINER→later Stage timeline**. The prior reported
+`natural_confirmed_stage_transitions=0` must NOT be represented as
+solely caused by market conditions. Actual cross-snapshot continuity
+is not yet implemented or accepted.
+
+### Executable proof (no synthetic market promotion)
+
+The existing
+`test_context_rotation_forbids_stage_carryover` already pins the
+no-carryover policy. New
+`test_fresh_next_hour_snapshot_cannot_continue_pre_gainer_without_new_continuity_contract`
+constructs a later 1H closed-bar cutoff, a legitimately new
+`_snapshot_id(opportunity, next_asof)` and matching current
+Phase3/Generation/Native contexts, yet the prior hashed PRE_GAINER
+receipt is rejected. This is a **negative test documenting the
+current barrier**, not a validation of a completed transition. This
+and inert manifest tests PASS on candidate source.
+
+### Required separate design/approval before natural release acceptance
+
+Introduce an explicitly versioned **episode-continuity envelope**
+under the existing Opportunity owner, *not* by reusing a prior
+Market Context ID or disabling exact identity. Evidence should include:
+
+1. Exact same Opportunity ID + symbol + episode ID/index; verify old
+   and new Market Context IDs against each observed timestamp and
+   distinct source packet hashes. Require monotonic observed_at and
+   1H/15M/5M closed-bar time, with zero lookahead.
+2. Verify the prior receipt hash plus ledger ownership/append-only
+   order; stable or independently requalified Generation ID and
+   frozen Phase3 invalidation/thesis continuity. If thesis resets,
+   Generation changes unexpectedly, stale data, wrong side, bearish
+   structure, or one-to-many symbol conflict, **reset to WAIT**, not
+   Stage continuation.
+3. Version the Stage lineage receipt explicitly (V2 or similarly
+   approved), so V1 `stage_carryover_authorized=false` is not
+   silently reinterpreted and no historical PRE_GAINER rows are
+   automatically upgraded.
+4. Test actual paired as-of T0/T1 cases: PRE_GAINER→EARLY_IGNITION,
+   ACTIVE_MOVER→HEALTHY_PULLBACK→SECOND_LEG_REACCELERATION and
+   invalidation to FAILED_IGNITION, including wrong episode, changed
+   Generation, stale/future close, broken market context join,
+   duplicate bar and idempotent crash retry.
+5. Independent review and Git-first new exact immutable merged
+   release manifest are required for any source behavior change.
+   Do not root-stage the existing draft and run the historical
+   once-only operator hoping to get a transition.
+
+**Go/no-go update:** P1 Stage source labels/fixtures PASS; **Stage
+cross-snapshot continuity gate BLOCKED** and natural P1 acceptance
+**NOT PASS**. Inert staging remains prepared but **release to natural
+cycle is NO_GO** pending this source design/review and root evidence.
+No READY/PAPER/BE/LIVE changes.
