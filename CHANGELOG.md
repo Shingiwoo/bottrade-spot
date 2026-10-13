@@ -1,3 +1,10 @@
+## 2026-10-13 — P1.4 natural Stage progression blocker proven (NO GO)
+
+- Review found Market Context ID is SHA-derived from Opportunity ID + observed_at; new natural snapshots create new Market Context identities by design. Stage receipt writer and builder reject reuse of prior PRE_GAINER across different Market Context IDs, so the existing V1 cannot provide the requested cross-cycle PRE_GAINER→later Stage timeline. This is an integrity/safety protection that must not be bypassed.
+- Added paired as-of test with a genuinely later 1H close and matching current Phase3/Generation/Market Context, confirming `EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER` (no fabricated Stage).
+- Tightened inert staging preflight from subset-delta to exact equality of all 45 reviewed changed paths (missing as well as extra change fails closed); new root staging must not occur until an independently reviewed, versioned cross-snapshot episode-continuity contract is designed and accepted.
+- No root changes; P1 source stage-label tests pass but **natural timeline acceptance remains blocked by source contract**, not merely lack of observed market movement. Proposed V2 episode-continuity design in `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`. PR #1153 remains unmerged; no PAPER, Telegram, BE, LIVE or READY changes.
+
 ## 2026-10-13 — P1.4 rebase acceptance: Social Radar preserved, PR ready for independent review
 
 - Verified new main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` and merge sync into PR #1153; five Social Radar Shadow files unmodified (all exact Git blob parity). P1 delta 45 files, full tree 2930 blobs, existing S8 security pins unchanged.
