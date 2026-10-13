@@ -1,3 +1,10 @@
+## 2026-10-13 — P1.1 root-exact-release approval for V2 SEED (source-only)
+
+- Closed a seed authorization gap: `seed_from_verified_v1_owner()` now reuses the **same root-owned exact source-release SHA + bounded approval** as the T1/T2 writer, and checks it before owner lock, for the actual hash-verified V1 `evaluated_at` under lock, and again immediately before append/fsync. A caller-supplied activation watermark is never sufficient to authorize persistence.
+- Added deterministic negative fixture cases for missing approval, V1 receipt evaluated outside the operator approval, and approval revoked before append. Existing seed/T1/T2 fixture tests emulate authorization only in scoped monkeypatches; they do not create, require or claim a real root marker on the VPS.
+- Scope remains eight files in research PR #1183 against the pinned `aaa0fb2b...` base (three V2 modules, three tests, research runbook, CHANGELOG). Original #1153 release allowlist **unchanged**. Source review manifest is NOT an immutable root deployment manifest; new exact merged SHA and reviewed allowlist will be required before any staging.
+- No existing Unified Opportunity caller integration, UDS market provenance attestation, root operator execution, new service, migration of old V1 receipts, READY/PAPER/Telegram/BE/LIVE change. `P1_RUNTIME_HOLD / NO_CUTOVER`. QA results on these new commits must be recorded separately; do not reuse prior 302 PASS as proof of this new HEAD.
+
 ## 2026-10-13 — P1.1 V2 T1/T2 Stage persistence writer (source-only)
 
 - Added `screener_v33/spot_v4/stage_episode_transition_writer_v2.py`: existing Opportunity owner lock reused, exact owner Opportunity/MarketContext/Phase3/Generation snapshot verification and lazy native P1 Stage Fact/Replay; new V2 T1/T2 JSONL receipts are globally and per-episode chained with strictly increasing closed 1H bars. No new Stage detector or canonical admission.
