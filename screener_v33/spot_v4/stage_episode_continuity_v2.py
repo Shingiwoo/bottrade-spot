@@ -1,0 +1,198 @@
+"""P1 source-only V2 Stage episode continuity *validator*, never a READY writer.
+
+This is an inert contract for future integration with the existing Opportunity
+owner. V1 receipt/replay semantics remain unchanged. Only a V2 receipt
+independently attested by the protected append-only owner ledger may cross a
+timestamp-derived Market Context ID; all other inputs return WAIT.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import datetime, timezone
+import hashlib
+import json
+import re
+from typing import Any, Mapping
+
+from .unified_market_context_v1 import _snapshot_id
+
+MODEL = "SPOT_V4_STAGE_EPISODE_CONTINUITY_V2"
+PRIOR_MODEL = "SPOT_V4_STAGE_PROVENANCE_RECEIPT_V2"
+MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
+GEN_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
+STAGE_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1"
+VALID_STAGES = frozenset({
+    "PRE_GAINER", "EARLY_IGNITION", "ACTIVE_MOVER", "HEALTHY_PULLBACK",
+    "SECOND_LEG_REACCELERATION", "POST_EXPANSION",
+    "POST_EXPANSION_REJECTION", "FAILED_IGNITION",
+})
+HEX_SHA = re.compile(r"^[0-9a-f]{64}$")
+HEX_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+MAX_OBSERVATION_GAP_SECONDS = 86400
+MAX_CLOSED_BAR_AGE_SECONDS = 7200
+
+
+def _stamp(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if dt.tzinfo is None:
+        return None
+    return dt.astimezone(timezone.utc)
+
+
+def _digest(data: Mapping[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(
+        data, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+
+
+def verify_stage_episode_continuity_v2(
+    *, prior_receipt: Mapping[str, Any], prior_ledger_digest: str,
+    opportunity: Mapping[str, Any], market_context: Mapping[str, Any],
+    generation: Mapping[str, Any], source_release_sha: str,
+    current_closed_1h_at: str, evaluated_at: str,
+) -> dict[str, Any]:
+    """Return an inert proposed *prior Stage bridge* iff all proof joins hold.
+
+    `prior_ledger_digest` MUST originate from independently verified,
+    owner-protected append-only ledger bytes. Passing the digest calculated
+    from untrusted input itself is NOT an attestation. No caller in runtime
+    uses this function until a separate reviewed integration authorizes it.
+    """
+    out: dict[str, Any] = {
+        "model": MODEL, "status": "WAIT_EPISODE_CONTINUITY",
+        "blocker": None, "prior_stage_for_current": None,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "stage_carryover_authorized": False,
+        "ready_mutation": False, "paper_mutation": False,
+        "telegram_mutation": False, "be_mutation": False,
+        "live_order_change": False,
+    }
+
+    def wait(reason: str) -> dict[str, Any]:
+        out["blocker"] = reason
+        return out
+
+    if not all(isinstance(v, Mapping) for v in (
+        prior_receipt, opportunity, market_context, generation,
+    )):
+        return wait("REQUIRED_CAUSAL_PACKETS_MISSING")
+    if (not isinstance(prior_ledger_digest, str)
+            or not HEX_SHA.fullmatch(prior_ledger_digest)
+            or not isinstance(source_release_sha, str)
+            or not HEX_COMMIT.fullmatch(source_release_sha)):
+        return wait("TRUSTED_LEDGER_OR_SOURCE_PIN_REQUIRED")
+    if (prior_receipt.get("model") != PRIOR_MODEL
+            or prior_receipt.get("status") != "PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY"
+            or prior_receipt.get("stage_carryover_authorized") is not False
+            or any(prior_receipt.get(k) is not False for k in (
+                "ready_mutation", "paper_mutation", "be_mutation",
+                "telegram_mutation", "live_order_change",
+            ))
+            or prior_receipt.get("decision_authority") != "NONE"
+            or prior_receipt.get("source_release_sha") != source_release_sha):
+        return wait("V2_RECEIPT_MODEL_AUTHORITY_OR_SOURCE_INVALID")
+    payload = dict(prior_receipt)
+    saved = payload.pop("receipt_id", None)
+    try:
+        recalculated = _digest(payload)
+    except (ValueError, TypeError, OverflowError):
+        return wait("INVALID_RECEIPT_CANONICAL_HASH")
+    if (saved != recalculated or saved != prior_ledger_digest):
+        return wait("PRIOR_RECEIPT_LEDGER_HASH_MISMATCH")
+    stage = prior_receipt.get("stage_state")
+    if (not isinstance(stage, Mapping)
+            or stage.get("model") != STAGE_MODEL
+            or stage.get("stage") not in VALID_STAGES
+            or stage.get("decision_authority") != "NONE"
+            or stage.get("ready_mutation") is not False
+            or stage.get("paper_mutation") is not False
+            or stage.get("be_mutation") is not False
+            or stage.get("live_order_change") is not False
+            or stage.get("blockers")):
+        return wait("PRIOR_STAGE_NOT_TRUSTED_WATCH")
+    oid = str(opportunity.get("opportunity_id") or "")
+    symbol = str(opportunity.get("symbol") or "").upper()
+    ep = opportunity.get("episode_index")
+    first_seen = _stamp(opportunity.get("first_seen_at"))
+    if (not oid or not symbol or not isinstance(ep, int) or isinstance(ep, bool)
+            or ep < 1 or first_seen is None
+            or prior_receipt.get("opportunity_id") != oid
+            or prior_receipt.get("symbol") != symbol
+            or prior_receipt.get("episode_index") != ep
+            or _stamp(prior_receipt.get("first_seen_at")) != first_seen
+            or stage.get("opportunity_id") != oid
+            or stage.get("symbol") != symbol
+            or stage.get("market_context_id") != prior_receipt.get("market_context_id")):
+        return wait("OPPORTUNITY_EPISODE_OR_FIRST_SEEN_MISMATCH")
+
+    old_obs = _stamp(prior_receipt.get("market_context_observed_at"))
+    new_obs = _stamp(market_context.get("observed_at"))
+    new_asof = _stamp(market_context.get("market_data_as_of"))
+    evaluated = _stamp(evaluated_at)
+    prior_bar = _stamp(stage.get("last_source_close_time"))
+    now_bar = _stamp(current_closed_1h_at)
+    if (None in (old_obs, new_obs, new_asof, evaluated, prior_bar, now_bar)):
+        return wait("CLOSED_BAR_OR_SNAPSHOT_ASOF_MISSING")
+    if not (first_seen <= old_obs < new_obs <= evaluated
+            and new_asof == new_obs
+            and prior_bar <= old_obs
+            and prior_bar < now_bar <= new_obs
+            and (new_obs - old_obs).total_seconds() <= MAX_OBSERVATION_GAP_SECONDS
+            and (new_obs - now_bar).total_seconds() <= MAX_CLOSED_BAR_AGE_SECONDS):
+        return wait("FUTURE_STALE_OR_NONMONOTONIC_CAUSAL_TIME")
+    prior_ctx = _snapshot_id(oid, old_obs)
+    new_ctx = _snapshot_id(oid, new_obs)
+    if (prior_ctx == new_ctx
+            or prior_receipt.get("market_context_id") != prior_ctx
+            or market_context.get("market_context_id") != new_ctx
+            or stage.get("market_context_id") != prior_ctx
+            or market_context.get("model") != MARKET_MODEL
+            or market_context.get("opportunity_id") != oid
+            or market_context.get("symbol") != symbol
+            or market_context.get("causal_boundary_verified") is not True
+            or market_context.get("context_complete") is not True):
+        return wait("SINGLE_SNAPSHOT_CONTEXT_PROVENANCE_INVALID")
+
+    prev_gen = prior_receipt.get("generation_id")
+    current_gen = generation.get("generation")
+    current_gen_id = (current_gen.get("generation_id")
+                      if isinstance(current_gen, Mapping) else None)
+    if (generation.get("model") != GEN_MODEL
+            or generation.get("opportunity_id") != oid
+            or generation.get("symbol") != symbol
+            or generation.get("market_context_id") != new_ctx
+            or generation.get("invalidation_research_id")
+            != prior_receipt.get("invalidation_research_id")
+            or not prior_receipt.get("invalidation_research_id")
+            or prev_gen != current_gen_id
+            or (prev_gen is not None
+                and (generation.get("generation_alive") is not True
+                     or not isinstance(current_gen, Mapping)
+                     or current_gen.get("status") != "ACTIVE_RESEARCH"
+                     or _stamp(current_gen.get("started_at")) is None
+                     or _stamp(current_gen["started_at"]) > now_bar))):
+        return wait("GENERATION_OR_INVALIDATION_THESIS_CHANGED")
+    if (prior_receipt.get("source_close_time") != stage.get("last_source_close_time")
+            or _stamp(stage.get("evaluated_at")) is None
+            or _stamp(stage["evaluated_at"]) > old_obs):
+        return wait("PRIOR_STAGE_RECEIPT_SOURCE_BOUNDARY_INVALID")
+
+    # Rebind ONLY a validated copy for the existing pure WATCH Stage
+    # evaluator. The original receipt is never mutated or rehashed.
+    rebased = deepcopy(dict(stage))
+    rebased["market_context_id"] = new_ctx
+    out.update({
+        "status": "PASS_CAUSAL_EPISODE_CONTINUITY_WATCH_ONLY",
+        "blocker": None,
+        "prior_stage_for_current": rebased,
+        "previous_receipt_id": prior_ledger_digest,
+        "prior_market_context_id": prior_ctx,
+        "current_market_context_id": new_ctx,
+        "source_close_time": now_bar.isoformat(),
+    })
+    return out
