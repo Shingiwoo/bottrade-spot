@@ -90,3 +90,7 @@ Source branch was merged from `main=aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` (P
 The new inert operator pins updated BASE_MAIN and 2930 exact regular blobs, and verifies all five Social Radar reviewed blob IDs in addition to the ten original S8 security pins. Additional tests cover stage receipt child upstream skip, success with bounded `timeout=55`, fail-closed timeout; protected UDS/credential existing tests remain mandatory. For a future natural BS-only run, use a newly reviewed, separately bounded one-shot operator with exact staged SHA, socket isolation, Stage ledger provenance, and scoped rollback, **never** the consumed Phase78 operator. The complete specification and STOP conditions are in `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
 
 **P1.4 continues on HOLD** until independent PR approval, merged SHA, root inert staging and real BS-only natural receipt. No PAPER/BE/LIVE/Telegram or READY change.
+
+### 2026-10-13 12:34 WIB — source QA and PR review state
+
+P1 branch synced with Social Radar main `aaa0fb2b…`, full tree 2930, 45-file P1 delta unchanged; source exact `9c7bca850d9e3d103c37ffc60116ad11f3adcfd1` tested: 1112 pytest PASS, 11 warnings, governance/documentation sync PASS. PR #1153 moved Ready for Review, **independent approval outstanding**, no merge, root stage or actual natural Stage. Separate BS-only natural acceptance specification is in P1 inert release runbook. Runtime remains HOLD.
