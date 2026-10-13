@@ -164,6 +164,108 @@ class P0Funnel(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     m._safe_file(linked)
 
+    def test_t0_missing_vs_failed_matrix_reason_is_aggregate_only(self):
+        m = load()
+        x = states()
+        row = x["lane_evidence"]["contexts"][0]
+        row["evidence_as_of"] = "2026-10-13T01:35:00Z"
+        row["lane_conversion_diagnostics"] = {
+            "policy": "ASOF_LANE_NATIVE_CONVERSION_TRACE_C3",
+            "evidence_as_of": row["evidence_as_of"],
+            "source_ingress_scope": "NON_FAST_STRENGTH_FULL_MATRIX",
+            "all_matched_cells_before_ingress": [],
+            "matched_cells_after_ingress": [],
+            "suppressed_by_fast_only_ingress": [],
+            "reviewable_unmatched_reasons": {
+                "FAST_BREAKOUT": ["MISSING:rs_1h_vs_btc_pp",
+                                  "FAIL:vs_prev1h_high_pct:>=:-1.5"],
+                "MEDIUM_MOMENTUM": ["MISSING:rs_1h_vs_btc_pp"],
+            },
+            "future_source_read": False, "outcome_source_read": False,
+            "canonical_owner_mutation": False, "ready_mutation": False,
+        }
+        out = m.summarize(x)["lane_t0_detail"]
+        self.assertEqual(out["t0_trace_counts"]["EXACT_T0_DIAGNOSTIC_PROVEN"], 1)
+        self.assertEqual(out["t0_trace_counts"]["HAS_MISSING_FEATURE_REASON"], 1)
+        self.assertEqual(out["t0_trace_counts"]["HAS_FAILED_THRESHOLD_REASON"], 1)
+        self.assertEqual(out["matrix_reason_events"]["MISSING_CELL_RULE_EVENTS"], 2)
+        self.assertEqual(out["affected_opportunities_by_feature"]["MISSING_rs_1h_vs_btc_pp"], 1)
+        self.assertNotIn("PRIVATE", json.dumps(out))
+        self.assertNotIn("-1.5", json.dumps(out))
+
+    def test_t0_future_or_provenance_mismatch_not_classified_as_rule(self):
+        m = load()
+        x = states()
+        row = x["lane_evidence"]["contexts"][0]
+        row["evidence_as_of"] = "2026-10-13T01:34:20Z"
+        row["lane_conversion_diagnostics"] = {
+            "policy": "ASOF_LANE_NATIVE_CONVERSION_TRACE_C3",
+            "evidence_as_of": "2026-10-13T01:37:00Z",
+            "reviewable_unmatched_reasons": {"FAST_PULLBACK": ["MISSING:ema5_hold"]},
+            "future_source_read": False, "outcome_source_read": False,
+            "canonical_owner_mutation": False, "ready_mutation": False,
+        }
+        out = m.summarize(x)["lane_t0_detail"]
+        self.assertEqual(out["t0_trace_counts"]["INVALID_OR_FUTURE_T0_TIME"], 1)
+        self.assertEqual(out["affected_opportunities_by_feature"], {})
+
+    def test_unknown_matrix_reason_never_leaks_dynamic_payload(self):
+        m = load()
+        x = states()
+        row = x["lane_evidence"]["contexts"][0]
+        row["evidence_as_of"] = "2026-10-13T01:35:00Z"
+        row["lane_conversion_diagnostics"] = {
+            "policy": "ASOF_LANE_NATIVE_CONVERSION_TRACE_C3",
+            "evidence_as_of": row["evidence_as_of"],
+            "reviewable_unmatched_reasons": {
+                "FAST_PULLBACK": ["MISSING:ULTRA_SECRET_SYMBOL_OR_KEY"],
+            },
+            "future_source_read": False, "outcome_source_read": False,
+            "canonical_owner_mutation": False, "ready_mutation": False,
+        }
+        obj = m.summarize(x)["lane_t0_detail"]
+        self.assertEqual(obj["matrix_reason_events"]["UNKNOWN_REASON_REDACTED"], 1)
+        self.assertNotIn("ULTRA_SECRET", json.dumps(obj))
+
+    def test_reset_15m_truthful_causal_guard(self):
+        m = load()
+        x = states()
+        row = x["lane_evidence"]["contexts"][0]
+        row["evidence_status"] = "IDENTITY_EVIDENCE_VERIFIED"
+        row["causal_identity_verified"] = True
+        q = x["phase6"]["contexts"][0]
+        q["qualification_status"] = "WAIT_EXECUTION_READINESS"
+        q["reason_codes"] = ["WAIT_15M_STRUCTURE_RESET"]
+        q["execution_readiness_gate"] = {
+            "state": "WAIT_15M_STRUCTURE_RESET",
+            "gate_pass": False, "causal_boundary_verified": True,
+        }
+        out = m.summarize(x)["lane_t0_detail"]
+        self.assertEqual(out["structure_reset_rows"], 1)
+        self.assertEqual(out["structure_reset_guard"]["EXACT_VERIFIED_LANE"], 1)
+        self.assertEqual(out["structure_reset_guard"]["GUARD_STATE_RESET"], 1)
+        self.assertEqual(out["structure_reset_guard"]["GUARD_PASS_FALSE"], 1)
+        self.assertEqual(out["structure_reset_guard"]["CAUSAL_BOUNDARY_TRUE"], 1)
+
+    def test_reset_mismatched_market_identity_remains_unverified(self):
+        m = load()
+        x = states()
+        row = x["lane_evidence"]["contexts"][0]
+        row["evidence_status"] = "IDENTITY_EVIDENCE_VERIFIED"
+        row["causal_identity_verified"] = True
+        row["market_context_id"] = "WRONG_CONTEXT"
+        q = x["phase6"]["contexts"][0]
+        q["qualification_status"] = "WAIT_EXECUTION_READINESS"
+        q["reason_codes"] = ["WAIT_15M_STRUCTURE_RESET"]
+        q["execution_readiness_gate"] = {
+            "state": "WAIT_15M_STRUCTURE_RESET",
+            "gate_pass": True, "causal_boundary_verified": False,
+        }
+        out = m.summarize(x)["lane_t0_detail"]
+        self.assertEqual(out["structure_reset_guard"]["LANE_IDENTITY_UNVERIFIED"], 1)
+        self.assertEqual(out["structure_reset_guard"]["GUARD_PASS_NOT_FALSE"], 1)
+        self.assertEqual(out["structure_reset_guard"]["CAUSAL_BOUNDARY_NOT_TRUE"], 1)
+
     def test_no_runtime_or_paper_capability(self):
         text = SOURCE.read_text()
         for fragment in ("subprocess.run(", "systemctl", "systemd-run", "requests.get(", "write_text(", "os.replace(", "chown("):
