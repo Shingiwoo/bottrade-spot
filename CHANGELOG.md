@@ -1,3 +1,10 @@
+## 2026-10-13 — P1 existing-owner Stage V2 protected ledger adapter (source-only)
+
+- Added **non-runtime-wired** `stage_episode_owner_ledger_v2.py` to read a new initial V1 PRE_GAINER from the protected original Opportunity owner ledger and owner `latest.json` under the original lock, verify owner UID/modes/hash/episode/source snapshot, and fsync a distinct V2 append-only 0600 ledger; idempotent restart, symlink/corruption/permission denial tested. V1 receipts and production owner remain unchanged.
+- Added read-only current episode V2 ledger verification and a WATCH-only native Stage Fact + Replay proposal using existing P1 owner functions (lazy imported). Tested PRE_GAINER→FIRST_RECLAIM_ACCEPTED→EARLY_IGNITION in ephemeral P1 overlay (no recorded trade or natural coin).
+- Critical correction: Phase3 invalidation ID rotates with MarketContext ID; current/previous IDs are now independently attested, while existing Generation ID/sequence/start and 15M thesis support never weaken. V2 pure+ledger **76 pytest PASS**, P1 source overlay **151 pytest PASS**, exact PR governance/doc sync to be validated post-update.
+- No active writer integration for V2 subsequent Stage events, no natural BS-only run, no staging/deploy and no READY/PAPER/BE/LIVE. Evidence: `docs/operations/SPOT_V4_P1_STAGE_EPISODE_CONTINUITY_V2_RESEARCH_GATE_20261013.md`.
+
 ## 2026-10-13 — P1 V2 fresh-only PRE_GAINER seed contract
 
 - Added pure `seal_new_stage_seed_v2()` to produce a hypothetical V2 root receipt only from a new, ledger-attested V1 PRE_GAINER with activation watermark, no previous Stage, owner source-packet hashes and exact MarketContext/time. It cannot read/write existing ledgers or convert old historical PRE_GAINER automatically.
