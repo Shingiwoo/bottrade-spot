@@ -1,3 +1,9 @@
+## 2026-10-14 — T10 source-only root-run provenance proof contract
+
+- New standalone verifier for a future independent root supervisor HMAC-SHA256 proof, binding immutable exact release SHA, root reservation, UID979/PID/start ticks/cgroup, exact systemd transient, bounded time and native transitioned V2 receipt IDs.
+- Synthetic positive and adversarial negative fixtures only; no root signer, secret provisioning, operator integration, natural acceptance/exit 0, READY/PAPER/BE/LIVE/Telegram or Binance endpoint changes. A caller environment run_id alone is never treated as proof.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T10_ROOT_RUN_PROOF_CONTRACT_20261014.md. Stacked PR review, signed main release and natural market evidence HOLD.
+
 ## 2026-10-14 — T9 Stage V2 run-attribution fail-closed source gate
 
 - Confirmed T8's timestamped native V2 ledger transition may be written by another concurrent approved owner; V2 rows lack trustworthy exact one-shot process run provenance.
@@ -7747,3 +7753,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## T9 source QA receipt (2026-10-14 WIB)
 
 - SHA 471e6399c6d21e6c843369d54c5bf9cce59540a9: focused 60 PASS; integrated 1303 PASS (65 files excluding four frozen old SHA-manifest suites); 77 cumulative paths / 2962 blobs; documentation sync and canonical governance PASS. Unattributed WATCH transitions explicitly nonaccepting (exit 3); final runtime and independent review HOLD.
+
+## T10 source QA closure — 2026-10-14 WIB
+
+- 00c52c4a431760d5f119b603469dbdb130cf6bc6: 43 focused PASS, 1337 selected integrated PASS (66 files), 80 changed paths / 2965 Git blobs; governance/documentation PASS. Independent root signer unimplemented, proof not integrated, all runtime trading boundaries HOLD.
