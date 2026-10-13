@@ -1,3 +1,11 @@
+## 2026-10-13 — P1.1 V2 T1/T2 Stage persistence writer (source-only)
+
+- Added `screener_v33/spot_v4/stage_episode_transition_writer_v2.py`: existing Opportunity owner lock reused, exact owner Opportunity/MarketContext/Phase3/Generation snapshot verification and lazy native P1 Stage Fact/Replay; new V2 T1/T2 JSONL receipts are globally and per-episode chained with strictly increasing closed 1H bars. No new Stage detector or canonical admission.
+- Root-owned, exact-release, time-limited operator marker checks are mandatory twice for T1/T2 writer (entry and under lock). Marker absent, no runtime caller, no state change on VPS; seed remains unwired and must get the same reviewed approval guard before activation.
+- Added independent-process readback and acknowledgement-loss retry, concurrent append lock, duplicate candle, wrong Generation/thesis/Phase3, tampered chain and torn-tail fail-closed fixtures. Synthetic `PRE_GAINER → EARLY_IGNITION → ACTIVE_MOVER` recorded in temporary V2 ledger with no V1/READY/PAPER mutation.
+- P1 #1153's existing immutable release manifest is deliberately untouched. Merge/staging/natural runtime acceptance remain HOLD pending independent review and exact SHA re-pin.
+- Detailed acceptance and stop criteria: `docs/operations/SPOT_V4_P1_STAGE_EPISODE_CONTINUITY_V2_RESEARCH_GATE_20261013.md`.
+
 ## 2026-10-13 — V2 owner ledger concurrent seed replay negative test
 
 - Two independent OS processes sharing existing-owner Stage lock produced exactly one V2 seed, other NOOP; no duplicate write, no V1 mutation. Source V2 tests 77 PASS + 1 SKIP (the skipped P1 native transition is tested in combined overlay). Root-owned activation approval and follow-up Stage persistence remain separate release blockers.
