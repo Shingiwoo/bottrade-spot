@@ -11,6 +11,7 @@ from screener_v33.spot_v4.stage_episode_continuity_v2 import (
     seal_new_stage_seed_v2,
 )
 from screener_v33.spot_v4.unified_market_context_v1 import _snapshot_id
+from screener_v33.spot_v4.unified_invalidation_research_v1 import _snapshot_id as _inv_id
 
 OID = "UO-FIXTURE-A"
 SYMBOL = "DEMOUSDT"     # Synthetic test symbol, NOT an actual recommendation
@@ -27,6 +28,8 @@ def case():
     prior_context_id = _snapshot_id(OID, datetime.fromisoformat(OLD_OBS))
     new_context_id = _snapshot_id(OID, datetime.fromisoformat(NEW_OBS))
     assert prior_context_id != new_context_id
+    old_inv_id = _inv_id(OID, prior_context_id)
+    new_inv_id = _inv_id(OID, new_context_id)
     old_stage = {
         "model": "SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1",
         "opportunity_id": OID, "symbol": SYMBOL,
@@ -47,7 +50,9 @@ def case():
         "market_context_id": prior_context_id,
         "market_context_observed_at": OLD_OBS, "evaluated_at": OLD_EVAL,
         "source_close_time": OLD_OBS, "stage_state": old_stage,
-        "generation_id": "GEN-A", "invalidation_research_id": "IR-A",
+        "generation_id": "GEN-A", "invalidation_research_id": old_inv_id,
+        "invalidation_level": 96.0,
+        "prior_thesis_anchor_price": 96.0,
         "generation_started_at": "2026-10-13T00:45:00+00:00",
         "generation_seq": 1,
         "source_packet_sha256": {
@@ -76,7 +81,7 @@ def case():
         "model": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
         "opportunity_id": OID, "symbol": SYMBOL,
         "market_context_id": new_context_id,
-        "invalidation_research_id": "IR-A",
+        "invalidation_research_id": new_inv_id,
         "generation_alive": True, "generation_seq": 1, "generation": {
             "generation_id": "GEN-A", "status": "ACTIVE_RESEARCH",
             "started_at": "2026-10-13T00:45:00+00:00",
@@ -85,7 +90,7 @@ def case():
     phase3 = {
         "model": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
         "opportunity_id": OID, "market_context_id": new_context_id,
-        "invalidation_research_id": "IR-A",
+        "invalidation_research_id": new_inv_id,
         "market_data_as_of": "2026-10-13T02:00:16+00:00",
         "causal_boundary_verified": True, "geometry_complete": True,
         "source_cutoffs": {
@@ -150,6 +155,8 @@ def test_positive_exact_two_closed_snapshots_are_watch_only_and_immutable():
     (lambda p: p["market_context"].update(market_context_id="MC-FORGED"), "SINGLE_SNAPSHOT_CONTEXT_PROVENANCE_INVALID"),
     (lambda p: p["market_context"].update(causal_boundary_verified=False), "SINGLE_SNAPSHOT_CONTEXT_PROVENANCE_INVALID"),
     (lambda p: p["generation"]["generation"].update(generation_id="GEN-CHANGED"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
+    (lambda p: p["prior_receipt"].update(invalidation_research_id="OLD_FORGED"), "PRIOR_RECEIPT_LEDGER_HASH_MISMATCH"),
+    (lambda p: p["prior_receipt"].update(prior_thesis_anchor_price=None), "PRIOR_RECEIPT_LEDGER_HASH_MISMATCH"),
     (lambda p: p["generation"].update(invalidation_research_id="IR-CHANGED"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
     (lambda p: p["generation"]["generation"].update(started_at="2026-10-13T01:15:00Z"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
     (lambda p: p["generation"].update(generation_seq=2), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
@@ -159,6 +166,7 @@ def test_positive_exact_two_closed_snapshots_are_watch_only_and_immutable():
         "direction": "BULLISH", "kind": "BOS",
         "event_at": "2026-10-13T02:15:00Z",
     }), "FUTURE_OR_UNTIMED_NATIVE_STRUCTURE_EVENT"),
+    (lambda p: p["phase3"]["thesis_invalidation"]["anchor"].update(price=90.0), "PRIOR_THESIS_ANCHOR_MISSING_OR_WEAKENED"),
     (lambda p: p["phase3"]["thesis_invalidation"]["anchor"].update(price=115.0), "BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE"),
     (lambda p: p["native_htf"]["timeframes"]["1h"].update(latest_close=None), "BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE"),
     (lambda p: p["native_htf"]["timeframes"]["1h"]["structure"].update(last_event={
