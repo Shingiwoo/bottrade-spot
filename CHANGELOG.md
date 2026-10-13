@@ -1,3 +1,10 @@
+## 2026-10-13 — P1.1 T4 fail-closed natural Stage V2 receipt guard (source-only)
+
+- Audited real Stage V2 seed/model/chain: original model `SPOT_V4_STAGE_PROVENANCE_RECEIPT_V2` was already correct. Closed missing positive V2 natural-ledger test with actual synthetic owner seed. No canonical writer/schema change.
+- Fixed root one-shot **start-token consumed without terminal result** if initial V2 ledger read raised; initial ledger checks now inside fail-closed try. Dangling ledger symlink and non-0600 mode fail closed; `UNOBSERVED_NO_NEW_V2_STAGE` now exit 3 instead of a misleading success exit 0.
+- New T4 tests include real hash-chain positive, corrupt digest/chain, private-file/symlink denial, failure receipt durability and 0/3/4 exit semantics. Source QA **27 PASS focused / 550 PASS selected integration**. Historical Phase78, P1 old 45-path, V2 preview 57-path and T3 64-path staging operators are unchanged and must not authorize T4 code.
+- See `docs/operations/SPOT_V4_P1_STAGE_V2_T4_NATURAL_LEDGER_RECEIPT_GUARD_20261013.md`. New cumulative delta expected 66 paths/2951 blobs before final Git verification. No root staging, broker/marker activation, natural BS scan, READY/PAPER/Telegram/BE/LIVE.
+
 ## 2026-10-13 — P1.1 T3 exact manifest source QA closure
 
 - New distinct immutable Stage V2 T3 operator (source SHA `46482919de521f427f6e252125064e8903448697`) validated at **64 cumulative changed paths / 2949 Git blobs**, **32/32 manifest tests PASS**, and **569/569 selected P1/V2/S8 integration regressions PASS** after one intermittent inherited unauthorized-peer UDS `BrokenPipeError` test on the first broad run (same broker suite 12/12 PASS on rerun; unchanged test).
