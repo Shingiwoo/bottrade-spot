@@ -8,6 +8,8 @@ No root operations, state writes, service actions, network or signing.
 from __future__ import annotations
 
 import os
+import platform
+import sys
 from pathlib import Path
 import re
 import select
@@ -20,6 +22,7 @@ EXPECTED_UID = 979
 RUN_RE = re.compile(r"[A-Za-z0-9_-]{16,48}\Z")
 CRED = struct.Struct("=iii")
 MAX_PROC_FILE = 8192
+SO_PEERPIDFD = 77  # Linux asm-generic; 6.5+, x86_64/aarch64
 
 
 class PeerIdentityRejected(ValueError):
@@ -89,6 +92,34 @@ def _read_proc_at(dirfd: int, name: str) -> bytes:
     return data
 
 
+def _socket_peer_pidfd(connected_socket: socket.socket, expected_pid: int) -> int:
+    """Obtain kernel peer-bound pidfd (NOT an after-the-fact pidfd_open)."""
+    if sys.platform != "linux" or platform.machine() not in ("x86_64", "aarch64"):
+        raise PeerIdentityRejected("PEERPIDFD_ARCH_UNSUPPORTED")
+    option = getattr(socket, "SO_PEERPIDFD", SO_PEERPIDFD)
+    try:
+        raw = connected_socket.getsockopt(socket.SOL_SOCKET, option, 4)
+    except OSError as exc:
+        raise PeerIdentityRejected("SO_PEERPIDFD_UNAVAILABLE") from exc
+    if not isinstance(raw, bytes) or len(raw) != 4:
+        raise PeerIdentityRejected("PEERPIDFD_BAD_RESULT")
+    fd = struct.unpack("=i", raw)[0]
+    if fd < 0:
+        raise PeerIdentityRejected("PEERPIDFD_BAD_DESCRIPTOR")
+    try:
+        with open("/proc/self/fdinfo/" + str(fd), "rb") as handle:
+            lines = handle.read(MAX_PROC_FILE + 1)
+        if len(lines) > MAX_PROC_FILE:
+            raise PeerIdentityRejected("PEERPIDFD_INFO_OVERSIZE")
+        values = [line.split() for line in lines.splitlines() if line.startswith(b"Pid:")]
+        if values != [[b"Pid:", str(expected_pid).encode("ascii")]]:
+            raise PeerIdentityRejected("PEERPIDFD_PEER_MISMATCH")
+        return fd
+    except Exception:
+        os.close(fd)
+        raise
+
+
 def inspect_connected_stage_peer(
     connected_socket: socket.socket, *,
     run_id: str, expected_uid: int=EXPECTED_UID,
@@ -96,8 +127,8 @@ def inspect_connected_stage_peer(
 ) -> dict[str, Any]:
     """Inspect kernel socket peer and a stable proc identity; never authorize.
 
-    Peer PID is pinned via pidfd_open. A pidfd opened after connection does
-    not cryptographically prove a writer created an unrelated disk receipt.
+    Peer PID is pinned via socket-origin SO_PEERPIDFD, not a potentially
+    PID-reused pidfd_open(pid). This still cannot prove Stage file writes.
     Caller must independently attest exact authorized release and fsynced V2
     writer receipt before signing a T10 proof. No such signer exists here.
 
@@ -128,9 +159,7 @@ def inspect_connected_stage_peer(
     pidfd=-1
     dfd=-1
     try:
-        if not hasattr(os,"pidfd_open"):
-            raise PeerIdentityRejected("PIDFD_UNAVAILABLE")
-        pidfd=os.pidfd_open(pid,0)
+        pidfd=_socket_peer_pidfd(connected_socket,pid)
         dfd=os.open(str(proc_root / str(pid)),
                     os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
         meta=os.fstat(dfd)

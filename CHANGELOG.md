@@ -1,3 +1,9 @@
+## 2026-10-14 — T12 kernel socket-origin pidfd hardening (source only)
+
+- Fixed the T11 socket peer identity race: replaced late os.pidfd_open(pid) lookup with kernel SO_PEERPIDFD bound to the original AF_UNIX connection (Linux >=6.5). Match fdinfo/Pid to SO_PEERCRED PID, reject unavailable/invalid/negative/mismatched descriptors, close fds on failure.
+- Preserved strict UID/start ticks/cgroup checks, original 55s Stage child and T9 no-success acceptance. NO root signer or verified receipt write attribution, READY/PAPER/BE/LIVE/Telegram, service activation or Binance endpoint change.
+- New real-local-socket and negative tests. Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T12_SOCKET_PEER_PIDFD_20261014.md. G1/G2 and natural runtime HOLD.
+
 ## 2026-10-14 — T11 Linux kernel peer identity precondition (no root signer)
 
 - Introduced source-only SO_PEERCRED/pidfd/proc-stat/cgroup-v2 verifier for a future separately root-reviewed Stage V2 run attestor. Validates UID, live PID, process start ticks, exact systemd cgroup, no-follow proc reads and rejects forged/reused identities with synthetic local UNIX socket tests.
