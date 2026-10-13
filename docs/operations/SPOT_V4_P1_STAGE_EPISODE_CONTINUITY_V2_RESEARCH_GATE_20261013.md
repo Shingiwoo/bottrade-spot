@@ -24,12 +24,26 @@ contract gap**, not evidence that the market never moves.
 ## V2 source-only implementation
 
 New `screener_v33/spot_v4/stage_episode_continuity_v2.py`
-adds `verify_stage_episode_continuity_v2()`, a pure validator. **Nothing
+adds **two inert pure functions**: `seal_new_stage_seed_v2()` and
+`verify_stage_episode_continuity_v2()`. **Nothing
 calls it from active BS**, there is no service, scheduler, persistence,
 exchange client, READY writer, order path, Telegram or new canonical
 authority. This is kept on a separate research PR based on current
 `main=aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` so that P1 PR
 #1153's reviewed 45-file/2930-blob release manifest remains unchanged.
+
+**Fresh V2 enrollment (also inert):** `seal_new_stage_seed_v2()`
+accepts only a **new initial PRE_GAINER** V1 receipt with one transition,
+`previous_stage=UNAVAILABLE`, no previous V1 receipt, and an externally
+verified protected V1 ledger digest. It verifies V1 receipt hash,
+source packet hashes, exact timestamp-derived original MarketContext,
+`evaluated_at >= activation_watermark`, freshness and no READY/order
+authority. It returns a fresh V2 proposal containing original V1 receipt
+hash without modifying either ledger. Any existing historical V1
+progression is rejected, even when a synthetic test re-seals its hash.
+**This is not evidence of a trusted live ledger**; the future existing
+owner must independently enforce the activation gate and trustworthy
+storage and must not read or publish V2 under current runtime.
 
 Requirements to authorize *only an observational prior Stage bridge*:
 
@@ -69,15 +83,16 @@ The first version is deliberately strict: **new Generation / second-leg
 requalification remains WAIT**, pending an independently approved
 parent-generation attestation contract. This means the helper alone
 does not complete eight natural Stage transitions; conservative denial
-is safer than false continuity. No V2 seed issuance or Stage ledger
-writer is installed. Any future owner integration must validate fresh
+is safer than false continuity. A pure V2 seed proposal exists, **but no V2 seed issuance or Stage ledger
+writer is installed**; owner-side attestation and append-only persistence
+remain pending. Any future owner integration must validate fresh
 V2 seed issuance only *after* a reviewed activation watermark, without
 grandfathering the historical V1 PRE_GAINER rows.
 
 ## Source tests and honest completion boundary
 
 `tests/test_spot_v4_stage_episode_continuity_v2_contract_20261013.py`
-has deterministic two-snapshot **synthetic fixture** checks: valid
+has **49** deterministic source-only synthetic fixture checks for both\nfresh V1→V2 seed and V2 prior→next closed-bar continuity: valid
 fresh episode, tampered ledger receipt, V1 schema refusal, wrong
 Opportunity/episode/first_seen, wrong MarketContext hash, stale/future
 closed 1H, Generation/Phase3 drift, absent provenance, broken support,
@@ -103,3 +118,7 @@ or presented as current market evidence. Independent
 
 Never reuse consumed Phase78 operators or run root natural cycle from
 this source-only PR. `P1_RUNTIME_HOLD` persists.
+
+### QA checkpoint — 2026-10-13
+
+The seed + V2 continuity tests pass **49/49** on source HEAD `bf2a7c834877899ff099267d3a1a7252e9712a59` (before this documentation edit). Exact final PR head governance/doc sync and additional S8 tests are recorded in the PR acceptance comment. No root access was used and there is no source writer integration.
