@@ -169,3 +169,98 @@ def test_corrupted_v2_ledger_fails_closed(tmp_path,monkeypatch):
     v.write_text(json.dumps(r)+"\n")
     with pytest.raises(ValueError):
         writer.persist_native_stage_transition_v2(**args(root,p))
+
+
+
+def _retry_worker(params, queue):
+    try:
+        queue.put(writer.persist_native_stage_transition_v2(**params)["status"])
+    except BaseException as exc:
+        queue.put("ERR_"+type(exc).__name__)
+
+
+def _reader_worker(root,queue):
+    try:
+        from screener_v33.spot_v4.stage_episode_owner_ledger_v2 import (
+            _locked_dir,_read_ledger,_check_v2_chain,V2_LEDGER)
+        with _locked_dir(root) as fd:
+            entries=_read_ledger(fd,V2_LEDGER,required=True)
+            _check_v2_chain(entries)
+            queue.put((len(entries),[r["stage_state"]["stage"] for r in entries]))
+    except BaseException as exc:
+        queue.put(("ERR",type(exc).__name__))
+
+
+def _spawn_and_collect(ctx,target,args):
+    q=ctx.Queue()
+    proc=ctx.Process(target=target,args=(*args,q))
+    proc.start();proc.join(timeout=10)
+    if proc.is_alive():
+        proc.terminate();proc.join(timeout=2)
+        pytest.fail("owner child stuck")
+    assert proc.exitcode==0
+    return q.get(timeout=2)
+
+
+def test_restarted_new_process_reads_all_three_stage_receipts(tmp_path,monkeypatch):
+    import multiprocessing
+    root,p=setup(tmp_path,monkeypatch)
+    v1=(root/"stage_provenance_receipts.jsonl").read_bytes()
+    assert writer.persist_native_stage_transition_v2(**args(root,p))["appended"]==1
+    q=third();setup_source(root,q)
+    assert writer.persist_native_stage_transition_v2(**args(root,q))["appended"]==1
+    ctx=multiprocessing.get_context("fork")
+    seen=_spawn_and_collect(ctx,_reader_worker,(root,))
+    assert seen==(3,["PRE_GAINER","EARLY_IGNITION","ACTIVE_MOVER"])
+    assert (root/"stage_provenance_receipts.jsonl").read_bytes()==v1
+    assert not (root/"ready_registry.json").exists()
+
+
+def test_crash_after_append_before_ack_retried_by_new_process_is_noop(
+        tmp_path,monkeypatch):
+    import multiprocessing
+    root,p=setup(tmp_path,monkeypatch)
+    params=args(root,p)
+    assert writer.persist_native_stage_transition_v2(**params)["appended"]==1
+    # Simulate losing the original successful response, then process restarts.
+    ctx=multiprocessing.get_context("fork")
+    status=_spawn_and_collect(ctx,_retry_worker,(params,))
+    assert status=="WAIT_STAGE_V2_TRANSITION"
+    assert len(rows(root))==2
+    _check_v2_chain(rows(root))
+
+
+def test_two_processes_racing_on_same_closed_bar_append_once(tmp_path,monkeypatch):
+    import multiprocessing
+    root,p=setup(tmp_path,monkeypatch)
+    params=args(root,p)
+    ctx=multiprocessing.get_context("fork")
+    q=ctx.Queue()
+    a=ctx.Process(target=_retry_worker,args=(params,q))
+    b=ctx.Process(target=_retry_worker,args=(params,q))
+    a.start();b.start()
+    for proc in (a,b):
+        proc.join(timeout=10)
+        if proc.is_alive():
+            proc.terminate();proc.join(timeout=2)
+            pytest.fail("concurrent Stage append deadlock")
+        assert proc.exitcode==0
+    assert {q.get(timeout=2),q.get(timeout=2)}=={
+        "PASS_CAUSAL_STAGE_V2_APPEND_WATCH_ONLY",
+        "WAIT_STAGE_V2_TRANSITION"}
+    assert len(rows(root))==2
+    _check_v2_chain(rows(root))
+
+
+def test_rehashed_but_invalid_episode_parent_not_accepted(tmp_path,monkeypatch):
+    from screener_v33.spot_v4.stage_episode_continuity_v2 import _digest
+    root,p=setup(tmp_path,monkeypatch)
+    assert writer.persist_native_stage_transition_v2(**args(root,p))["appended"]==1
+    records=rows(root)
+    records[1]["previous_episode_receipt_id"]="0"*64
+    records[1]["receipt_id"]=_digest({
+        k:v for k,v in records[1].items() if k!="receipt_id"})
+    (root/V2_LEDGER).write_text(
+        "".join(json.dumps(row)+"\n" for row in records))
+    with pytest.raises(ValueError,match="INVALID_V2_EPISODE_CAUSAL_LINK"):
+        writer.persist_native_stage_transition_v2(**args(root,p))
