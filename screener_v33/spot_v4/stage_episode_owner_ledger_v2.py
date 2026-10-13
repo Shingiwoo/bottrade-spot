@@ -14,6 +14,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -179,16 +180,38 @@ def _check_v2_chain(rows: list[dict[str, Any]]) -> None:
         prev = row["receipt_id"]
 
 
-def _append_checked(dirfd: int, receipt: Mapping[str, Any], expected_count: int) -> None:
+def _append_checked(
+    dirfd: int, receipt: Mapping[str, Any], expected_count: int,
+    *, expected_tail_receipt_id: str | None,
+) -> dict[str, Any]:
+    """CAS-guarded append under the caller's owner flock; fsync witness only.
+
+    The native owner must already have verified the V2 chain and be holding
+    its original exclusive lock. This rechecks actual durable count and tail
+    just before append. A witness says which bytes THIS append fsynced;
+    it is not ROOT-signed producer identity or a natural acceptance proof.
+    """
     payload = (json.dumps(
         receipt, sort_keys=True, separators=(",", ":"), allow_nan=False,
     ) + "\n").encode("utf-8")
     if len(payload) > MAX_LINE_BYTES:
         raise ValueError("V2_RECEIPT_TOO_LARGE")
+    if (type(expected_count) is not int or expected_count < 0
+            or (expected_tail_receipt_id is not None and (
+                not isinstance(expected_tail_receipt_id, str)
+                or len(expected_tail_receipt_id) != 64))
+            or (expected_count == 0) != (expected_tail_receipt_id is None)):
+        raise ValueError("INVALID_EXPECTED_LEDGER_TAIL")
+    if (receipt.get("previous_v2_receipt_id") != expected_tail_receipt_id
+            or receipt.get("receipt_id") != _digest({
+                k: v for k, v in receipt.items() if k != "receipt_id"
+            })):
+        raise ValueError("NEW_V2_RECEIPT_PARENT_OR_HASH_MISMATCH")
     # Future owner must use a private dir with strict user-only access; a
     # pre-existing file must be owner-only and cannot be linked elsewhere.
     fd = os.open(
-        V2_LEDGER, os.O_WRONLY | os.O_CREAT | os.O_APPEND
+        V2_LEDGER, os.O_WRONLY | os.O_APPEND
+        | (os.O_CREAT if expected_count == 0 else 0)
         | os.O_NOFOLLOW | os.O_CLOEXEC,
         0o600, dir_fd=dirfd,
     )
@@ -199,9 +222,29 @@ def _append_checked(dirfd: int, receipt: Mapping[str, Any], expected_count: int)
                 or st.st_size > MAX_FILE_BYTES
                 or st.st_size + len(payload) > MAX_FILE_BYTES):
             raise ValueError("V2_APPEND_TARGET_UNTRUSTED")
-        # Check again under the same lock before actual write.
-        if expected_count < 0:
-            raise ValueError("INVALID_EXPECTED_LEDGER_LENGTH")
+        # The previous snapshot may have become stale, or a concurrent
+        # nonconforming writer may have appended despite the owner flock.
+        # Reopen and re-hash the bounded ledger under that SAME owner lock.
+        existing = _read_ledger(dirfd, V2_LEDGER, required=True)
+        tail = existing[-1]["receipt_id"] if existing else None
+        if len(existing) != expected_count or tail != expected_tail_receipt_id:
+            raise ValueError("V2_APPEND_STALE_OWNER_LEDGER_CAS")
+        # Protect against a path replacement between writer and ledger-read
+        # opens, even by a same-UID non-locking actor.
+        checkfd = os.open(
+            V2_LEDGER, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+            dir_fd=dirfd,
+        )
+        try:
+            chk = os.fstat(checkfd)
+            if (chk.st_dev != st.st_dev or chk.st_ino != st.st_ino
+                    or chk.st_size != st.st_size or chk.st_nlink != 1):
+                raise ValueError("V2_APPEND_LEDGER_INODE_CHANGED")
+        finally:
+            os.close(checkfd)
+        before = os.fstat(fd)
+        if before.st_size != st.st_size:
+            raise ValueError("V2_APPEND_SIZE_CHANGED_BEFORE_WRITE")
         written = 0
         while written < len(payload):
             n = os.write(fd, payload[written:])
@@ -209,9 +252,24 @@ def _append_checked(dirfd: int, receipt: Mapping[str, Any], expected_count: int)
                 raise OSError("V2_SHORT_WRITE")
             written += n
         os.fsync(fd)
+        after = os.fstat(fd)
+        if (after.st_dev != st.st_dev or after.st_ino != st.st_ino
+                or after.st_size != st.st_size + len(payload)):
+            raise ValueError("V2_APPEND_SIZE_CHANGED_AFTER_FSYNC")
+        witness = {
+            "receipt_id": receipt["receipt_id"],
+            "prior_receipt_id": expected_tail_receipt_id,
+            "prior_count": expected_count,
+            "device": st.st_dev, "inode": st.st_ino,
+            "start_offset": st.st_size, "end_offset": after.st_size,
+            "payload_sha256": hashlib.sha256(payload).hexdigest(),
+            "file_fsynced": True, "authority": "WATCH_ONLY",
+            "execution_effect": "NONE",
+        }
     finally:
         os.close(fd)
     os.fsync(dirfd)
+    return witness
 
 
 def seed_from_verified_v1_owner(
@@ -335,7 +393,8 @@ def seed_from_verified_v1_owner(
         if not _operator_approved(owner_state_root, source_release_sha,
                                   old.get("evaluated_at")):
             return wait("ROOT_OPERATOR_APPROVAL_REVOKED_BEFORE_SEED_APPEND")
-        _append_checked(dirfd, rec, len(rows_v2))
+        _append_checked(dirfd, rec, len(rows_v2),
+                        expected_tail_receipt_id=(rows_v2[-1]["receipt_id"] if rows_v2 else None))
         out["status"] = "PASS_NEW_V2_SEED_APPEND_WATCH_ONLY"
         out["appended"] = 1
         return out

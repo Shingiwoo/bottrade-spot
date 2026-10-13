@@ -1,3 +1,9 @@
+## 2026-10-14 — T13 native Stage V2 append CAS + local fsync witness
+
+- Fix ignored expected_count by re-reading private V2 ledger under original owner lock and enforcing prior row count/tail receipt ID, current receipt digest and immutable file inode/size before append.
+- Return post-fsync owner-local payload hash and file-offset witness; NOT independently authenticated process-to-receipt provenance. Root signer/broker missing; T9 natural one-shot still cannot return positive success.
+- Original seed/T1-T2 writer callers updated; no Stage schema, READY/PAPER/BE/LIVE/Telegram, Binance endpoint or VPS production actions. Details in docs/operations/SPOT_V4_P1_STAGE_V2_T13_CAS_FSYNC_APPEND_WITNESS_20261014.md.
+
 ## 2026-10-14 — T12 kernel socket-origin pidfd hardening (source only)
 
 - Fixed the T11 socket peer identity race: replaced late os.pidfd_open(pid) lookup with kernel SO_PEERPIDFD bound to the original AF_UNIX connection (Linux >=6.5). Match fdinfo/Pid to SO_PEERCRED PID, reject unavailable/invalid/negative/mismatched descriptors, close fds on failure.

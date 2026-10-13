@@ -305,7 +305,8 @@ def persist_native_stage_transition_v2(
             "live_order_change": False,
         }
         record["receipt_id"] = _digest(record)
-        _append_checked(dirfd, record, len(rows))
+        _append_checked(dirfd, record, len(rows),
+                        expected_tail_receipt_id=rows[-1]["receipt_id"])
         out.update({
             "status": "PASS_CAUSAL_STAGE_V2_APPEND_WATCH_ONLY",
             "reason": None, "appended": 1, "stage": staged["stage"],
