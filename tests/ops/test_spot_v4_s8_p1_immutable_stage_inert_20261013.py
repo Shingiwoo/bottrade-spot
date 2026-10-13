@@ -79,8 +79,9 @@ def test_draft_head_rejected_without_any_release_file_mutation():
     m.SOURCE_SHA = "f" * 40
     with patch.object(m.os, "geteuid", return_value=0):
         with patch.object(m, "call", side_effect=[
+            SimpleNamespace(stdout="f" * 40 + "\n"),    # HEAD initial
             SimpleNamespace(stdout="commit\n"),        # cat-file
-            SimpleNamespace(stdout="f" * 40 + "\n"),    # HEAD
+            SimpleNamespace(stdout="f" * 40 + "\n"),    # HEAD recheck
             SimpleNamespace(stdout="0" * 40 + "\n"),    # origin/main
         ]):
             with patch.object(m, "stage_release", side_effect=AssertionError("NEVER_STAGE")):
@@ -93,6 +94,7 @@ def test_dirty_git_checkout_rejected_before_release_paths():
     m.SOURCE_SHA = "f" * 40
     with patch.object(m.os, "geteuid", return_value=0):
         with patch.object(m, "call", side_effect=[
+            SimpleNamespace(stdout="f" * 40 + "\n"),
             SimpleNamespace(stdout="commit\n"),
             SimpleNamespace(stdout="f" * 40 + "\n"),
             SimpleNamespace(stdout="f" * 40 + "\n"),
