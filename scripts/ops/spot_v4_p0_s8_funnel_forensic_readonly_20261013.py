@@ -153,6 +153,130 @@ def _reasons(rows: list[dict]) -> dict[str, int]:
     return dict(sorted(output.items()))
 
 
+# Aggregate only exact source Matrix feature keys, never copy dynamic rule texts,
+# thresholds, symbols or any of the research facts_snapshot into stdout.
+MATRIX_FIELD_ALLOWLIST = frozenset({
+    "above_ema13_5m", "vs_prev1h_high_pct", "vs_prev4h_high_pct",
+    "rs_1h_vs_btc_pp", "rs_4h_vs_btc_pp", "ema5_hold", "ema15_hold",
+    "dist_ema13_5m_pct", "coin_ret_1h_pct", "coin_ret_4h_pct",
+})
+REVIEWABLE_CELL_ALLOWLIST = frozenset({
+    "FAST_BREAKOUT", "FAST_PULLBACK", "FAST_MOMENTUM",
+    "MEDIUM_BREAKOUT", "MEDIUM_PULLBACK", "MEDIUM_MOMENTUM",
+    "MEDIUM_TREND_FOLLOWING", "SWING_BREAKOUT", "SWING_PULLBACK",
+    "SWING_MOMENTUM", "SWING_TREND_FOLLOWING",
+})
+
+
+def _t0_lane_evidence_detail(
+    evidence_rows: list[dict], qualification_by_opportunity: Mapping[str, dict],
+    evaluated_at: datetime,
+) -> dict[str, Any]:
+    """Only counters; no per-coin output or raw reason text."""
+    reasons = Counter()
+    affected = Counter()
+    ingress = Counter()
+    t0_proof = Counter()
+    n_no_match = 0
+    verified_reset = 0
+    reset_guard = Counter()
+    for row in evidence_rows:
+        oid = row.get("opportunity_id")
+        assert isinstance(oid, str)  # validated by _by_opportunity in summarize
+        q = qualification_by_opportunity.get(oid) or {}
+        if "NO_REVIEWABLE_MATCH" in (row.get("reason_codes") or []):
+            n_no_match += 1
+            t = row.get("lane_conversion_diagnostics")
+            if not isinstance(t, Mapping):
+                t0_proof["MISSING_T0_DIAGNOSTICS"] += 1
+                continue
+            if (t.get("policy") != "ASOF_LANE_NATIVE_CONVERSION_TRACE_C3"
+                    or t.get("future_source_read") is not False
+                    or t.get("outcome_source_read") is not False
+                    or t.get("canonical_owner_mutation") is not False
+                    or t.get("ready_mutation") is not False):
+                t0_proof["INVALID_T0_DIAGNOSTICS"] += 1
+                continue
+            a = _stamp(t.get("evidence_as_of"))
+            b = _stamp(row.get("evidence_as_of"))
+            if a is None or b is None or a != b or a > evaluated_at:
+                t0_proof["INVALID_OR_FUTURE_T0_TIME"] += 1
+                continue
+            t0_proof["EXACT_T0_DIAGNOSTIC_PROVEN"] += 1
+            key = t.get("source_ingress_scope")
+            ingress[key if key in {
+                "FAST_STRENGTH_ONLY_FAST_CELLS", "MULTI_SOURCE_FULL_MATRIX",
+                "NON_FAST_STRENGTH_FULL_MATRIX"
+            } else "UNKNOWN_SCOPE"] += 1
+            if t.get("all_matched_cells_before_ingress"):
+                ingress["HAS_PRE_INGRESS_MATCH"] += 1
+            if t.get("suppressed_by_fast_only_ingress"):
+                ingress["SUPPRESSED_AFTER_INGRESS"] += 1
+            if t.get("matched_cells_after_ingress"):
+                ingress["HAS_POST_INGRESS_MATCH"] += 1
+            trace = t.get("reviewable_unmatched_reasons")
+            if not isinstance(trace, Mapping):
+                t0_proof["NO_VALID_REVIEWABLE_REASON_MAP"] += 1
+                continue
+            row_missing = set()
+            row_failed = set()
+            for cell, values in trace.items():
+                if cell not in REVIEWABLE_CELL_ALLOWLIST or not isinstance(values, list):
+                    reasons["UNREVIEWED_CELL_OR_MALFORMED"] += 1
+                    continue
+                for text in values[:6]:
+                    if not isinstance(text, str) or len(text) > 120:
+                        reasons["UNKNOWN_REASON_REDACTED"] += 1
+                        continue
+                    parts = text.split(":", 2)
+                    reason_type = parts[0]
+                    feature = parts[1] if len(parts) > 1 else ""
+                    if reason_type in ("MISSING", "FAIL") and feature in MATRIX_FIELD_ALLOWLIST:
+                        reasons[reason_type + "_CELL_RULE_EVENTS"] += 1
+                        if reason_type == "MISSING":
+                            row_missing.add(feature)
+                        else:
+                            row_failed.add(feature)
+                    else:
+                        reasons["UNKNOWN_REASON_REDACTED"] += 1
+            for key in row_missing:
+                affected["MISSING_" + key] += 1
+            for key in row_failed:
+                affected["FAILED_" + key] += 1
+            if row_missing:
+                t0_proof["HAS_MISSING_FEATURE_REASON"] += 1
+            if row_failed:
+                t0_proof["HAS_FAILED_THRESHOLD_REASON"] += 1
+            if not row_missing and not row_failed:
+                t0_proof["NO_EXPLAINABLE_MATRIX_REASON"] += 1
+        if (q.get("qualification_status") == "WAIT_EXECUTION_READINESS"
+                and "WAIT_15M_STRUCTURE_RESET" in (q.get("reason_codes") or [])):
+            verified_reset += 1
+            lane_identity = (row.get("evidence_status") == "IDENTITY_EVIDENCE_VERIFIED"
+                             and row.get("causal_identity_verified") is True
+                             and str(q.get("generation_id") or "") == str(row.get("generation_id") or "")
+                             and str(q.get("market_context_id") or "") == str(row.get("market_context_id") or ""))
+            reset_guard["EXACT_VERIFIED_LANE" if lane_identity else "LANE_IDENTITY_UNVERIFIED"] += 1
+            g = q.get("execution_readiness_gate")
+            if not isinstance(g, Mapping):
+                reset_guard["GUARD_MISSING"] += 1
+            else:
+                state = str(g.get("state") or "")
+                reset_guard["GUARD_STATE_RESET" if state == "WAIT_15M_STRUCTURE_RESET" else "GUARD_STATE_OTHER"] += 1
+                reset_guard["GUARD_PASS_FALSE" if g.get("gate_pass") is False else "GUARD_PASS_NOT_FALSE"] += 1
+                reset_guard["CAUSAL_BOUNDARY_TRUE" if g.get("causal_boundary_verified") is True else "CAUSAL_BOUNDARY_NOT_TRUE"] += 1
+    return {
+        "no_match_rows": n_no_match,
+        "t0_trace_counts": dict(sorted(t0_proof.items())),
+        "ingress_counts": dict(sorted(ingress.items())),
+        "matrix_reason_events": dict(sorted(reasons.items())),
+        "affected_opportunities_by_feature": dict(sorted(affected.items())),
+        "structure_reset_rows": verified_reset,
+        "structure_reset_guard": dict(sorted(reset_guard.items())),
+        "classification": "T0_SOURCE_REASON_COUNTERS_ONLY_NO_ENTRY_PROMOTION",
+    }
+
+
 def summarize(states: Mapping[str, Mapping[str, Any]]) -> dict:
     if set(states) != set(FILES):
         raise ValueError("INCOMPLETE_SNAPSHOT")
@@ -242,6 +366,10 @@ def summarize(states: Mapping[str, Mapping[str, Any]]) -> dict:
             "lane_no_reviewable_diagnostics": dict(sorted(lane_analysis.items())),
             "phase6_qualified": sum(r.get("qualification_status") == "QUALIFIED_RESEARCH_CANDIDATE" for r in data["phase6"]),
         },
+        "lane_t0_detail": _t0_lane_evidence_detail(
+            data["lane_evidence"], lookup["phase6"],
+            _stamp(states["lane_evidence"].get("evaluated_at")),
+        ),
         "phase8_authority_mode": (
             states["phase8"].get("authority_mode")
             if states["phase8"].get("authority_mode") in ("CANONICAL_PENDING", "CANONICAL_ACTIVE")
