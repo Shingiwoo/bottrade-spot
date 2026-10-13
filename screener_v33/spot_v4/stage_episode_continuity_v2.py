@@ -53,7 +53,8 @@ def _digest(data: Mapping[str, Any]) -> str:
 def verify_stage_episode_continuity_v2(
     *, prior_receipt: Mapping[str, Any], prior_ledger_digest: str,
     opportunity: Mapping[str, Any], market_context: Mapping[str, Any],
-    generation: Mapping[str, Any], source_release_sha: str,
+    generation: Mapping[str, Any], phase3: Mapping[str, Any],
+    native_htf: Mapping[str, Any], source_release_sha: str,
     current_closed_1h_at: str, evaluated_at: str,
 ) -> dict[str, Any]:
     """Return an inert proposed *prior Stage bridge* iff all proof joins hold.
@@ -78,7 +79,7 @@ def verify_stage_episode_continuity_v2(
         return out
 
     if not all(isinstance(v, Mapping) for v in (
-        prior_receipt, opportunity, market_context, generation,
+        prior_receipt, opportunity, market_context, generation, phase3, native_htf,
     )):
         return wait("REQUIRED_CAUSAL_PACKETS_MISSING")
     if (not isinstance(prior_ledger_digest, str)
@@ -135,10 +136,11 @@ def verify_stage_episode_continuity_v2(
     new_asof = _stamp(market_context.get("market_data_as_of"))
     evaluated = _stamp(evaluated_at)
     prior_bar = _stamp(stage.get("last_source_close_time"))
+    prior_eval = _stamp(prior_receipt.get("evaluated_at"))
     now_bar = _stamp(current_closed_1h_at)
-    if (None in (old_obs, new_obs, new_asof, evaluated, prior_bar, now_bar)):
+    if (None in (old_obs, prior_eval, new_obs, new_asof, evaluated, prior_bar, now_bar)):
         return wait("CLOSED_BAR_OR_SNAPSHOT_ASOF_MISSING")
-    if not (first_seen <= old_obs < new_obs <= evaluated
+    if not (first_seen <= old_obs <= prior_eval < new_obs <= evaluated
             and new_asof == new_obs
             and prior_bar <= old_obs
             and prior_bar < now_bar <= new_obs
@@ -178,9 +180,42 @@ def verify_stage_episode_continuity_v2(
                      or _stamp(current_gen["started_at"]) > now_bar))):
         return wait("GENERATION_OR_INVALIDATION_THESIS_CHANGED")
     if (prior_receipt.get("source_close_time") != stage.get("last_source_close_time")
-            or _stamp(stage.get("evaluated_at")) is None
-            or _stamp(stage["evaluated_at"]) > old_obs):
+            or _stamp(stage.get("evaluated_at")) != prior_eval):
         return wait("PRIOR_STAGE_RECEIPT_SOURCE_BOUNDARY_INVALID")
+    # The bridge may only consume current closed native 1H evidence and the
+    # same frozen Phase3 thesis. A caller-provided timestamp alone is invalid.
+    frame = (native_htf.get("timeframes") or {}).get("1h")
+    phase_asof = _stamp(phase3.get("market_data_as_of"))
+    cutoffs = phase3.get("source_cutoffs")
+    anchor = (phase3.get("thesis_invalidation") or {}).get("anchor")
+    if (phase3.get("model") != "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
+            or phase3.get("opportunity_id") != oid
+            or phase3.get("market_context_id") != new_ctx
+            or phase3.get("invalidation_research_id") != prior_receipt.get("invalidation_research_id")
+            or phase3.get("causal_boundary_verified") is not True
+            or phase3.get("geometry_complete") is not True
+            or phase_asof is None or phase_asof > evaluated
+            or not isinstance(cutoffs, Mapping)
+            or any(_stamp(cutoffs.get(k)) is None
+                   or _stamp(cutoffs[k]) > phase_asof
+                   for k in ("5m_closed_bar_cutoff_at", "15m_closed_bar_cutoff_at"))
+            or not isinstance(anchor, Mapping)
+            or anchor.get("timeframe") != "15m"
+            or _stamp(anchor.get("confirmed_at")) is None
+            or _stamp(anchor["confirmed_at"]) > now_bar):
+        return wait("PHASE3_FROZEN_INVALIDATION_OR_CLOSED_BAR_INVALID")
+    if (native_htf.get("model") != "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
+            or native_htf.get("symbol") != symbol
+            or _stamp(native_htf.get("market_data_as_of")) != new_asof
+            or native_htf.get("causal_boundary_verified") is not True
+            or not isinstance(frame, Mapping)
+            or frame.get("status") != "PASS"
+            or frame.get("available") is not True
+            or frame.get("causal_boundary_verified") is not True
+            or _stamp(frame.get("closed_bar_cutoff")) != now_bar
+            or not isinstance(native_htf.get("closed_bar_cutoffs"), Mapping)
+            or _stamp(native_htf["closed_bar_cutoffs"].get("1h")) != now_bar):
+        return wait("NATIVE_1H_CLOSED_BAR_NOT_ATTESTED")
 
     # Rebind ONLY a validated copy for the existing pure WATCH Stage
     # evaluator. The original receipt is never mutated or rehashed.
