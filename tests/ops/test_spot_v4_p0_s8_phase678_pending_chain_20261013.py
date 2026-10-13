@@ -139,6 +139,47 @@ def test_phase6_15m_structure_reset_blocks_both_downstream_plans():
     assert _expect_no_ready(q, t, p)["plan_status"] == "WAIT_TARGET_EXIT_PLAN"
 
 
+def test_active_resistance_zero_room_blocks_canonical_plan_chain():
+    entry = Q._with_entry_resistance_gate(
+        Q._entry_row(),
+        gate={
+            "policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "gate_pass": False,
+            "state": "WAIT_INSIDE_ACTIVE_RESISTANCE",
+            "inside_active_resistance": True,
+            "role_reversal_resistance": True,
+            "nearest_resistance_room_pct": 0.0,
+            "accepted_breakout_or_reclaim": False,
+        },
+        room_pct=0.0,
+    )
+    q, t, p = _build_phases(entry=entry)
+    assert q["contexts"][0]["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
+    assert q["contexts"][0]["reason_codes"] == ["WAIT_INSIDE_ACTIVE_RESISTANCE"]
+    assert t["contexts"][0]["target_exit_status"] == "WAIT_FINAL_QUALIFICATION"
+    assert _expect_no_ready(q, t, p)["plan_status"] == "WAIT_TARGET_EXIT_PLAN"
+
+
+def test_spot_exchange_not_trading_blocks_canonical_plan_chain():
+    def no_spot(row):
+        row["entry_execution_readiness"] = {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": True, "state": "EXECUTION_READY_NORMAL_RETEST",
+            "causal_boundary_verified": True,
+        }
+    q = Q._build(liq=Q._liq(exchange_status="BREAK", is_spot_trading_allowed=False))
+    t = build_target_exit_registry(
+        qualification_state=q, tick_size_by_symbol={"AAAUSDT": 0.01},
+        evaluated_at=NOW_P7, prior_state={
+            "activation_watermark": "2026-09-22T07:00:00Z",
+            "pre_activation_qualified_keys": [], "contexts": [],
+        },
+    )
+    assert q["contexts"][0]["qualification_status"] != "QUALIFIED_RESEARCH_CANDIDATE"
+    assert t["contexts"][0]["target_exit_status"] == "WAIT_FINAL_QUALIFICATION"
+    # Full canonical propagation is already exercised by WAIT_RETEST/15M/resistance tests.
+
+
 def test_missing_execution_tick_metadata_fails_phase7_and_phase8_closed():
     q, t, p = _build_phases(tick_size=None)
     assert q["contexts"][0]["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
