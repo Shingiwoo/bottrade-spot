@@ -1,0 +1,78 @@
+# P1.4 — NEW S8 immutable release, inert staging operator and natural acceptance gate
+
+**Date:** 2026-10-13 WIB.  
+**Scope:** existing S8 Unified BS Stage/Pattern/Lane source from PR #1153.  
+**Owner:** existing BS and S8 operator, NOT a second scanner, research authority, UI proxy, BE executor, Telegram or READY publisher.  
+**Status:** `P1_INERT_OPERATOR_SOURCE_CREATED / PR_DRAFT / ROOT_NOT_RUN / BS_NATURAL_UNOBSERVED / NO_CUTOVER`.  
+**Baseline main SHA:** `816c680c107187021309bcfb4d17e75c9c2c9ba5`.  
+**Original prior immutable code+venv:** `0e90dfb0889684d185f97d5e8097c054d04e7258`.  
+**Operator:** `scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py`.
+
+## A. Reviewed source delta and immutability
+
+Compared to exact baseline main, PR #1153 contained 42 paths (8 application/source files) *before* adding this new inert operator and tests. Exact changed source modules:
+
+- `screener_v33/smc.py`;
+- `screener_v33/spot_v4/{lane_parent_thesis_lifecycle_v1,native_htf_structure_v1,unified_generation_requalification_v1,unified_invalidation_research_v1,unified_opportunity_v1}.py`;
+- `scripts/{spot_v4_strategy_matrix_shadow_v1,spot_v4_unified_opportunity_v1}.py`.
+
+The reviewed pre-operator P1 head was `d5e56481893b86a67ee9153a3d0850b1e4a49649`. It contained exactly **2922** recursive regular Git-tree entries. This new operator, its test, and this runbook add three expected regular blobs, so the approved candidate file count is **2925**, while original immutable source `0e90df…` had **2888**. There is no acceptable reason to weaken the previously consumed Phase78 operator's exact allowlist/count. Its historical one-shot stage/natural scripts stay byte-identical to baseline and must **NEVER be replayed**.
+
+SHA1 blob parity was confirmed between baseline main and PR head on 10 independently frozen code identities: Binance public client, Fresh and Pure BS refreshers, native process runner, unified Market Context, public-market UNIX broker, S8 UDS client, historical Phase78 immutable stage and natural once-only helpers, and PAPER executor. The new operator independently tests this high-risk set against `0e90df…` before publishing a new immutable release. **Not** an audited root receipt yet.
+
+## B. New inert stage operator contract
+
+The P1 operator is a *separate new file*, NOT a reconfigured copy of an already consumed operator. It preserves the trusted Phase78 staging algorithm with strict new checks:
+
+1. Must run as root from a root-owned, private SHA256-confirmed operator file; requires 40-hex **exact reviewed merged main commit**, with `git HEAD == origin/main == --source-sha` and a clean Git checkout. **Draft PR HEAD is rejected.**
+2. Fixed `BASE_MAIN`, fixed previous immutable source release `0e90df…`, explicit exactly reviewed changed-file allowlist (including test/docs and this operator), mandatory P1 8-stage/14-pattern/three-Lane source files; **any unexpected changed file fails closed**.
+3. Whole original 2888 blob Git archive parity, owner/mode checks and venv trust are revalidated; new 2925 blobs are checked against full Git hashes after archival copy into root-private immutable staging.
+4. Assert all five S8 services `inactive/disabled`; original three timers `active/enabled`; PAPER cutover marker absent; effective BS pointer `1dfe2c…`, PAPER pointer `51f13d…`, broker pointers `3b433d…` unchanged. No unit or effective code pointer edit.
+5. Copy the preexisting immutable Python venv under root mode checks. Candidate BS/PAPER `--help` smoke and relocated Python prefix check ONLY; **never executes the scanner, the market loop, Stage receipt builder or historical natural operator**.
+6. Atomic publish `/opt/bottrade-spot/releases/<exact-merged-source-SHA>/{app,venv}` if all checks pass. On failure, cleanup is restricted to its own new staging and new target path; never delete old immutable releases. No PAPER, BE, live order, Telegram, cron, systemd unit start/stop or approval marker changes.
+
+### Root-only command: NOT AUTHORIZED UNTIL MERGE + INDEPENDENT REVIEW
+
+**NOT EXECUTABLE AS-IS.** Values must be replaced by the reviewed final merge SHA and the script's SHA256 confirmed on that same commit. Both must be recorded before any root staging. If source head drifts or more files appear, **re-review and re-pin the manifest and tests**; never bypass the deny gate.
+
+```bash
+sudo bash -euo pipefail <<'P1_NEW_INERT_STAGE'
+umask 077
+SHA='<P1_REVIEWED_MERGED_MAIN_40_HEX_SHA>'
+OP_SHA256='<P1_REVIEWED_OPERATOR_SHA256>'
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || exit 2
+[[ "$OP_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 2
+
+D="$(mktemp -d /root/s8-p1-inert.XXXXXX)"
+trap 'rm -rf "$D"' EXIT
+git clone --quiet --branch main https://github.com/Shingiwoo/bottrade-spot.git "$D/repo"
+test "$(git -C "$D/repo" rev-parse HEAD)" = "$SHA"
+test "$(git -C "$D/repo" rev-parse refs/remotes/origin/main)" = "$SHA"
+
+SRC="$D/repo/scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py"
+install -m 0700 "$SRC" "$D/operator.py"
+printf '%s  %s\n' "$OP_SHA256" "$D/operator.py" | sha256sum --check --status
+
+env -i PATH=/usr/bin:/bin HOME=/root PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+  /usr/bin/python3 "$D/operator.py" --source-sha "$SHA" --repo-root "$D/repo"
+P1_NEW_INERT_STAGE
+```
+
+Root stage is **inert code publishing**, not natural source evidence, candidate service activation, or canonical READY. With draft PR, **do not invoke this command**.
+
+## C. P1.4 QA and natural evidence acceptance boundary
+
+- Source P1 before the inert operator: 1069 selected pytest PASS; 74 new contract tests cover 14 Pattern × 5 timeframes → `UNAVAILABLE` without closed candles and no authority. Historic Stage replay explicitly has `natural_confirmed_stage_transitions=0`; no invented further Stages.
+- New offline operator suite `tests/ops/test_spot_v4_s8_p1_immutable_stage_inert_20261013.py`: exact immutable pins, changed-file allowlist, blob parity on 10 sensitive components, nonroot denial, draft/source SHA rejection, dirty repo denial, and no forbidden service-start/once-only execution.
+- Release acceptance is gated by independent human/source review of *current exact PR SHA*, postmerge tests+governance+docs sync, inert root blob/venv/unit parity, and **a separate newly reviewed one-shot BS-only natural owner runbook/operator** (NOT this stager and NOT the old consumed Phase78 operator). A natural Stage event may be legitimately UNOBSERVED depending on as-of candles.
+- Only publish *observed* Stage, per-coin Pattern with exact TF/closed-bar provenance, and independent three-Lane WATCH with exact Opportunity/Generation/MarketContext identity. Maintain `UNAVAILABLE` / `PARTIAL` if inputs absent; do not synthesize 14 current per-coin pattern packets or replay stale cohort as live.
+- Difference to master Pattern statuses: current detector states are `FORMING/CONFIRMED/FAILED/UNAVAILABLE`; `CONFIRMING/INVALIDATED` not source-implemented as independent statuses. This must be reconciled with UI semantics later, not coerced to production truth in this release.
+- No BP/BE/Telegram/PAPER/LIVE activation, no new scheduler and no false READY or admission-gate relaxation.
+
+## D. Checkpoint
+
+| Date WIB | Source branch | Test | VPS | Release | Status |
+|---|---|---|---|---|---|
+| 2026-10-13 | PR #1153 integrated draft | existing 1069 PASS + new offline operator tests pending exact SHA | five S8 units inactive, original timers active, no PAPER approval | inert operator source/test/runbook prepared, no root stage | `P1_OPERATOR_PREPARED / REVIEW_PENDING / RUNTIME_HOLD` |
+
+**Next:** finish exact-source operator tests and governance/docs sync on PR HEAD; request independent PR review. Do **not** merge solely because source tests pass. After approved merge, stage inert from exact Git SHA in an explicitly authorized root session. Only then design/run the **new** bounded BS-only natural acceptance, with rollback and a unique receipt; do not replay historical one-shot.
