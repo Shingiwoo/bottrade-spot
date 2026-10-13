@@ -130,6 +130,29 @@ causal integrity or old child stderr. `natural_ready_verified=false`,
 `secret_exported=false`, and `raw_state_exported=false`. No permission
 changes or live trading operations occurred.
 
+## Third session — inert staging and BS-only natural operator prepared (2026-10-13)
+
+- Root preflight receipt already **PASS READ-ONLY**, but Generation /
+  Qualification are stale and previous Parent/Target outputs are missing.
+- Added an inert **exact merged Git SHA** stage helper, derived from the
+  previously audited c4ede root operator; old immutable release c4ede is
+  the source/venv base. The new stage checks Git file-change allowlist, all
+  source blob SHA1/owner/mode parity, trusted copy and --help-only imports.
+  It does **not** change service pointers or run PAPER.
+- Added a **new one-shot BS-only** operator with 13 required stage PASS
+  receipts (nine pre-Phase7 + Parent, Timing, Final Target/Exit, Canonical Plan).
+  Phase8 also requires a fresh exact-model `CANONICAL_PENDING` artifact
+  with READY/PAPER/BE/LIVE false and empty ready_registry, then restores
+  all scoped BS/broker pointers and verifies original timers.
+- Never reuse c4ede/b8fc root one-shot scripts or archived receipts.
+  No Phase7/8 partial rerun against stale stored Generation.
+- Exact SHA root commands, separate inert-stage and natural cycle sessions:
+  [Phase78 Release Operator Runbook](SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md).
+- This section records **source-only preparation**, not proof that either
+  privileged operator was run. No new release is claimed staged or active.
+- Scope: 20-minute sessions; live market/spot Binance API semantics are not
+  changed. Source S7 and natural rollback acceptance remain separate gates.
+
 ## Remaining gates — DO NOT CLAIM PASS
 
 - Run actual repo canonical governance and documentation sync against the
