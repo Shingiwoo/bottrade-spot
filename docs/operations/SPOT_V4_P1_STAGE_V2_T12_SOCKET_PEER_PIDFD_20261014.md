@@ -25,3 +25,10 @@ Source references reviewed 2026-10-14:
 Next independent G1/G2 review needs a real privileged receipt writer attestation design and reviewed immutable merged-main release before any root authorization, 55s native Stage child, natural 1H closed-bar Stage, Pattern and FAST/MEDIUM/SWING lane acceptance.
 
 STATUS: T12_SOURCE_PEERPIDFD_QA / G1_REVIEW_PENDING / G2_RECEIPT_ATTESTOR_MISSING / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Committed source QA receipt — 2026-10-14 WIB
+
+- Source SHA 4ab0f0ef8b889fe097fb8fd0ffbd1760da524b82, main baseline aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6; cumulative 85 changed paths / 2970 regular Git entries.
+- 67/67 focused T10–T12 tests PASS including actual local kernel AF_UNIX SO_PEERPIDFD read and negative mismatches. Selected Stage/P1/SMC, Pattern/Lane, S8/UDS source-behavior regressions: 1370/1370 PASS (68 files, 11 warnings and 6 subtests; 21.85 seconds).
+- Four frozen historical exact release immutable manifest test suites deliberately excluded from behavior QA. They were not modified, loosened or marked xfail; no exact release or runtime approval is implied.
+- DOCUMENTATION_SYNC=PASS and CANONICAL_GOVERNANCE=PASS (BS/BE separation, research READY denial, LIVE hard block). No protected UID979 native market Stage packets or real root signer proof were used.

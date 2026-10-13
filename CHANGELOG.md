@@ -7773,3 +7773,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## T11 QA closure — 2026-10-14 WIB
 
 - Committed source SHA 1cae91f3be9d570ca0c5ce2764b0453fc8560ca7: 58 focused T10/T11 PASS; 1361 selected integrated PASS (67 files, excludes four old immutable release manifest suites), 83 changed paths / 2968 Git file entries; documentation and canonical governance PASS. Trusted signer and writer-to-receipt provenance still HOLD.
+
+## T12 committed QA closure — 2026-10-14 WIB
+
+- SHA 4ab0f0ef8b889fe097fb8fd0ffbd1760da524b82: 67 focused PASS; 1370 integrated source-behavior PASS (68 files); 85 cumulative paths/2970 entries; DOC_SYNC/GOVERNANCE PASS. Four older fixed-manifest suites excluded as historical. No proven Stage V2 process-to-receipt causal writer attestation. P1/runtime HOLD.
