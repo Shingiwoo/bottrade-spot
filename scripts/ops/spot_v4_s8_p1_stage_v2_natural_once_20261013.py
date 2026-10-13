@@ -324,8 +324,19 @@ def execute(cfg:dict)->dict:
                                              .replace("Z","+00:00")))
                      for r in new):
                 status="BLOCKED_V2_NOT_THIS_CYCLE"
-            else:
+            elif any(
+                r.get("previous_episode_receipt_id") is not None
+                and r.get("stage") != "PRE_GAINER"
+                and r.get("previous_stage") not in (None, "UNAVAILABLE")
+                and r.get("event_kind")
+                for r in new
+            ):
+                # An initial PRE_GAINER receipt is an important causal seed,
+                # NOT a verified cross-cycle Stage transition. _v2_rows()
+                # already checks the digest, global chain and episode parent.
                 status="OBSERVED_V2_STAGE_WATCH_ONLY"
+            else:
+                status="UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION"
         report={"status":status,"source_sha":cfg["source_release_sha"],
                 "run_id":cfg["run_id"],"v2_rows_before":len(rows_before),
                 "v2_rows_after":len(rows_after),"execution_effect":"NONE",
@@ -364,7 +375,9 @@ def main()->int:
     # release gates cannot mistake an empty observation for acceptance.
     if result.get("status") == "OBSERVED_V2_STAGE_WATCH_ONLY":
         return 0
-    if result.get("status") == "UNOBSERVED_NO_NEW_V2_STAGE":
+    if result.get("status") in (
+        "UNOBSERVED_NO_NEW_V2_STAGE", "UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION"
+    ):
         return 3
     return 4
 

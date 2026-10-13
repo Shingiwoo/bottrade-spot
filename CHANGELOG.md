@@ -1,3 +1,9 @@
+## 2026-10-14 — T8 Stage V2 seed != natural transition (source only)
+
+- Fixed natural one-shot acceptance false positive: a new causal PRE_GAINER seed had previously returned OBSERVED_V2_STAGE_WATCH_ONLY / exit 0 without any cross-cycle Stage transition. Added native episode-parent transition gate; seed-only exit 3, blocked exit 4, valid WATCH transition exit 0.
+- Added negative classifier/CLI tests, source runbook and additive Master Plan checkpoint. Owner ledger digest/chain, 55s Stage child, historical immutable operators and S8 boundaries untouched. No root/VPS runtime/trading/BE/PAPER/LIVE/Telegram effects; G1 external approval, final merged-SHA manifest and natural T1/T2 remain blocked.
+- Runbook: docs/operations/SPOT_V4_P1_STAGE_V2_T8_TRANSITION_ACCEPTANCE_GATE_20261014.md.
+
 ## 2026-10-14 — T7 exact-source QA receipt
 
 - Tested source SHA `cbc493b0958b3eaa9c924c2267d81bef1c8614c6`: **577/577 selected regression PASS**, **54/54 focused PASS**, 73 changed paths / 2958 Git blobs; Canonical Governance PASS and Documentation Sync PASS.
