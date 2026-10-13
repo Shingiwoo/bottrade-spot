@@ -3,7 +3,7 @@
 **Date:** 2026-10-13 WIB.  
 **Scope:** existing S8 Unified BS Stage/Pattern/Lane source from PR #1153.  
 **Owner:** existing BS and S8 operator, NOT a second scanner, research authority, UI proxy, BE executor, Telegram or READY publisher.  
-**Status:** `P1_INERT_OPERATOR_SOURCE_CREATED / PR_DRAFT / ROOT_NOT_RUN / BS_NATURAL_UNOBSERVED / NO_CUTOVER`.  
+**Status:** `P1_INERT_OPERATOR_SOURCE_VERIFIED / PR_READY_FOR_REVIEW_NOT_APPROVED / ROOT_NOT_RUN / BS_NATURAL_UNOBSERVED / NO_CUTOVER`.  
 **Baseline main SHA:** `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` (PR #1182 Social Radar included).  
 **Original prior immutable code+venv:** `0e90dfb0889684d185f97d5e8097c054d04e7258`.  
 **Operator:** `scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py`.
@@ -178,3 +178,11 @@ an invitation to execute consumed S8 historical Phase78 helpers.
 run; inert root stage not executed; PR #1153 awaiting independent
 approval. This runbook specifies bounded acceptance, not runtime
 authorization.
+
+
+### Independent review gate — 2026-10-13 source QA closeout
+
+- On exact source SHA `9c7bca850d9e3d103c37ffc60116ad11f3adcfd1` against base `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6`: `1112 pytest PASS`, 11 warnings; canonical governance PASS, documentation sync PASS; no paid CI.
+- Manifest 45 P1 changed files, total 2930 blobs, five Social Radar preserved and hash-pinned, current new helper SHA256 `5b7ef7cda0b0c02c6475f8611598994c9ef905d3d3519dcbebd589217406fdbf` (this is source SHA256, **not a staging authorization**).
+- GitHub PR #1153 moved **Draft → Ready for Review**, but the source author/assistant is not an independent reviewer. A separate APPROVED review on the **current final HEAD** is required by this release runbook. If new docs or tests advance HEAD, verify approval freshness and test the final HEAD again.
+- **NO MERGE BY THIS SESSION** until independent approval. Do not run the root command before the exact reviewed merge SHA is known. Existing Stage/Phase78 natural one-shot operators remain consumed.
