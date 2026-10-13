@@ -247,6 +247,17 @@ def preflight() -> tuple[list, list]:
     if call("git", "-c", "safe.directory=" + str(REPO), "-C", str(REPO),
             "status", "--porcelain").stdout.strip():
         raise RuntimeError("dirty_checkout")
+    # Local origin/main can be forged by an untrusted checkout. Require the
+    # actual GitHub main ref to equal the exact staged source commit.
+    remote = call("git", "-c", "safe.directory=" + str(REPO), "-C", str(REPO),
+                  "remote", "get-url", "origin").stdout.strip()
+    if remote != "https://github.com/Shingiwoo/bottrade-spot.git":
+        raise RuntimeError("untrusted_git_origin")
+    latest = call("git", "-c", "safe.directory=" + str(REPO), "-C", str(REPO),
+                  "ls-remote", "--heads", "origin", "refs/heads/main",
+                  timeout=25).stdout.split()
+    if len(latest) != 2 or latest != [SOURCE_SHA, "refs/heads/main"]:
+        raise RuntimeError("remote_main_not_exact_source")
     call("git", "-c", "safe.directory=" + str(REPO), "-C", str(REPO),
          "merge-base", "--is-ancestor", BASE_MAIN, SOURCE_SHA)
     changed = call("git", "-c", "safe.directory=" + str(REPO), "-C",
