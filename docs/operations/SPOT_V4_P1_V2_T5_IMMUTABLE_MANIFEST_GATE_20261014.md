@@ -23,3 +23,14 @@
 - KEEP `UNOBSERVED_NO_NEW_V2_STAGE` distinct from natural acceptance (CLI exit 3); do not promote READY/PAPER/Telegram/BE/LIVE/Futures and do not replay consumed Phase78 operators.
 
 **STATUS:** `T5_NEW_IMMUTABLE_SOURCE_CANDIDATE / PR_REVIEW_REQUIRED / ROOT_STAGE_HOLD / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## Exact nonroot T5 source QA closure (2026-10-14 WIB)
+
+- **Tested source commit:** `e2b3395898d89370994fba7025d16eebeb0793e7`; baseline main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6`; cumulative exact **69 changed paths / 2954 Git blobs**.
+- **Actual isolated QA:** `38 passed` focused manifest tests; `588 passed in 6.88s` combined Stage V2, T4 natural receipt guard, S8 UDS/broker/credentials, selected P1 strategy/Stage/Pattern/Lane, and rollback tests. Full repository tests not claimed.
+- Mandatory-path regression: T3's original source indeed includes literal `'+app+'` mandatory placeholder; NEW T5 uses `REQUIRED_CHANGED` with 25 actual Git paths, exact `git cat-file -t HEAD:<path> == blob`, subsets manifest, and strict 69/2954 equality. Source review pins cover **10 exact T4 source/test blobs**, **10 historical S8 security blobs**, **5 Social Radar** blobs.
+- `DOCUMENTATION_SYNC=PASS`, `CANONICAL_GOVERNANCE=PASS` against unchanged baseline main. The new operator's script SHA256 must be calculated and externally signed off only after final approved merge; do **not** treat a branch SHA as root authorization.
+- READ-ONLY VPS at 2026-10-14 01:20 WIB: five S8 candidate services `inactive/disabled`, three original timers `active/enabled`, Stage V2 approval marker absent, legacy immutable app/venv `0e90df...` uid=0/mode=0755. No service or broker start, root manifest staging, marker, trading, PAPER/READY/Telegram/BE/LIVE or Futures mutation.
+- **Still blocked:** independent approved reviews on stacked PRs, approved merged main SHA, new inert stage receipt, scoped root-only Stage V2 approval, protected broker/UDS natural timing 55s, real closed 1H Stage transitions, Pattern+three-Lane evidence. `UNOBSERVED` remains distinct from source PASS.
+
+**CLOSURE:** `T5_SOURCE_QA_PASS / G1_REVIEW_REQUIRED / ROOT_STAGE_HOLD / P1_RUNTIME_HOLD / NO_CUTOVER`.
