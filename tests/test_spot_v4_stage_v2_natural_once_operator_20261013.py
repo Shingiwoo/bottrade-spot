@@ -102,7 +102,7 @@ def test_broker_must_be_active_and_trusted_exact_source():
 
 def test_missing_source_history_is_unobserved_not_pass(tmp_path):
     m=load()
-    with patch.object(m,"_trusted_file",side_effect=AssertionError("NO_FILE")):
+    with patch.object(m,"_read_bs_owned_blob",return_value=None):
         assert m._v2_rows(tmp_path/"nonexistent.jsonl")==[]
 
 

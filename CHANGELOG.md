@@ -1,3 +1,9 @@
+## 2026-10-14 — T6 source-only secure FD reads for natural V2 once operator
+
+- Audited T4 root-owned natural one-shot state reads; fixed potential TOCTOU from lstat/path-read by using anchored O_DIRECTORY/O_NOFOLLOW directory FDs and same final O_NOFOLLOW file descriptor for checked owner, mode 0600, size, hardlink, inode/time stability and bounded reads. Exact owner UID979 remains mandatory in production. Correctly distinguish missing final V2 history file from inaccessible/unsafe parent/source packet.
+- New tests cover file/ancestor symlink, wrong mode/owner, hardlink, oversized packet, missing ancestor and real owner-ledger fixture; **42 focused PASS, 565 selected combined PASS**. Only source/fixture tests; no root staging/natural scan/READY/PAPER/Telegram/BE/LIVE/Futures effects.
+- Frozen T5 exact T4 source pin now necessarily rejects T6; do not widen historical staging manifest or create stager chains without approved consolidation. Git report: `docs/operations/SPOT_V4_P1_STAGE_V2_T6_FD_VERIFIED_STATE_READ_20261014.md`.
+
 ## 2026-10-14 — T5 exact source QA closure
 
 - Source QA commit `e2b3395898d89370994fba7025d16eebeb0793e7`: **38 new T5 manifest tests PASS**, **588 selected P1/V2/T4/S8 tests PASS**, Canonical Governance PASS and Documentation Sync PASS; **69-path / 2954-blob** main delta proven.
