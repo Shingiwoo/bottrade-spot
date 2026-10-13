@@ -107,3 +107,76 @@ def test_watch_binds_to_real_market_identity_or_stays_wait():
     assert result["be_mutation"] is False
     assert result["telegram_mutation"] is False
     assert result["live_order_change"] is False
+
+
+def _stage_sidecar_module():
+    """Isolated import of existing BS owner, without S8 runtime activation."""
+    import importlib.util
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[1] / "scripts/spot_v4_strategy_matrix_shadow_v1.py"
+    spec = importlib.util.spec_from_file_location("p1_stage_sidecar_source_test", p)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_p1_stage_subprocess_skips_when_generation_upstream_not_pass(monkeypatch, tmp_path):
+    m = _stage_sidecar_module()
+    def unexpected(*args, **kwargs):
+        raise AssertionError("NO_STAGE_CHILD_ON_UPSTREAM_WAIT")
+    monkeypatch.setattr(m.subprocess, "run", unexpected)
+    result = m._run_unified_opportunity_stage_receipt_sidecar(
+        tmp_path, upstream_status="SKIP_UPSTREAM_NOT_PASS")
+    assert result["status"] == "SKIP_UPSTREAM_NOT_PASS"
+    assert result["execution_effect"] == "NONE"
+
+
+def test_p1_stage_receipt_child_55s_bounded_and_research_only(monkeypatch, tmp_path):
+    from subprocess import CompletedProcess
+    m = _stage_sidecar_module()
+    app = tmp_path / "app"
+    script = app / "scripts" / "spot_v4_unified_opportunity_v1.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("# source fixture; never executed")
+    monkeypatch.setattr(m, "_s8_unified_code_app", lambda root: app)
+    calls = []
+    def fake_run(argv, **kw):
+        calls.append((argv, kw))
+        return CompletedProcess(argv, 0, stdout='{"checked":0,"receipts_appended":0}')
+    monkeypatch.setattr(m.subprocess, "run", fake_run)
+    result = m._run_unified_opportunity_stage_receipt_sidecar(
+        tmp_path, upstream_status="PASS")
+    assert result["status"] == "PASS"
+    assert result["decision_authority"] == "NONE"
+    assert all(result[k] is False for k in (
+        "ready_mutation", "paper_mutation", "be_mutation", "live_order_change"))
+    assert len(calls) == 1
+    argv, kw = calls[0]
+    assert argv[-3:] == [
+        "--state-root", str(tmp_path / "research" / "spot_v4_unified_opportunity_v1"),
+        "--stage-receipts-only",
+    ]
+    assert argv[1] == str(script)
+    assert kw["timeout"] == 55 and kw["check"] is False
+    assert kw["capture_output"] is True
+
+
+def test_p1_stage_timeout_fails_closed_without_fake_receipt(monkeypatch, tmp_path):
+    from subprocess import TimeoutExpired
+    m = _stage_sidecar_module()
+    app = tmp_path / "app"
+    script = app / "scripts" / "spot_v4_unified_opportunity_v1.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("# source fixture")
+    monkeypatch.setattr(m, "_s8_unified_code_app", lambda root: app)
+    def slow(argv, **kw):
+        assert kw["timeout"] == 55
+        raise TimeoutExpired(argv, 55)
+    monkeypatch.setattr(m.subprocess, "run", slow)
+    result = m._run_unified_opportunity_stage_receipt_sidecar(
+        tmp_path, upstream_status="PASS")
+    assert result["status"] == "FAIL_CLOSED_STAGE_RESEARCH_ONLY"
+    assert result["error_type"] == "TimeoutExpired"
+    assert result["execution_effect"] == "NONE"
+    assert "receipts_appended" not in result
