@@ -24,3 +24,11 @@ T4 natural one-shot operator verified an owner-owned protected file by `Path.lst
 - Binance Spot market endpoint and developer documentation previously validated for P1/T5; T6 changes no REST endpoint, exchangeInfo, kline contract, external network or credential routing. No production Binance request executed.
 
 **STOP:** `T6_FD_GUARD_SOURCE_QA_PASS / G1_REVIEW_PENDING / G2_FINAL_MANIFEST_REQUIRED / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER`.
+
+## Exact T6 source QA receipt
+
+- **Verified source commit:** `d289703ef479d814a2665fff5319901285e78105` (before docs-only receipt commit).
+- **566/566 selected integrated regressions PASS** in 6.02s on the exact source, including protected-owner V2 receipt, Stage/Pattern/Lane and S8 UDS isolated unit tests. **43/43** T6/T4/natural one-shot focused PASS. No root/live service execution.
+- Main baseline `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6`, cumulative **71 changed paths / 2956 Git regular blobs**. `DOCUMENTATION_SYNC=PASS` and `CANONICAL_GOVERNANCE=PASS`.
+- Current Binance Spot REST developer [Market reference](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market) and [General reference](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/general) were opened for source compatibility verification. T6 changes no Binance REST calls and makes no request to the exchange.
+- **Reviewer action rather than stager proliferation:** assess and independently approve PR stack; decide a canonical integration branch and final exact SHA; build a single new merged-main manifest only after consolidation. No root approval or stage has been issued.

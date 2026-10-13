@@ -1,3 +1,8 @@
+## 2026-10-14 — T6 exact source QA receipt
+
+- Source SHA `d289703ef479d814a2665fff5319901285e78105`: **566 selected tests PASS**, **43 focused PASS**, Documentation Sync PASS, Canonical Governance PASS. Source tree now 71 cumulative changed files/2956 Git blobs against baseline main.
+- No root/UID979 protected state direct reads were permitted from SentinelX (PermissionError); do not treat as missing. Binance Spot REST docs verified, API untouched. No historical stager changes or release activation.
+
 ## 2026-10-14 — T6 source-only secure FD reads for natural V2 once operator
 
 - Audited T4 root-owned natural one-shot state reads; fixed potential TOCTOU from lstat/path-read by using anchored O_DIRECTORY/O_NOFOLLOW directory FDs and same final O_NOFOLLOW file descriptor for checked owner, mode 0600, size, hardlink, inode/time stability and bounded reads. Exact owner UID979 remains mandatory in production. Correctly distinguish missing final V2 history file from inaccessible/unsafe parent/source packet.
