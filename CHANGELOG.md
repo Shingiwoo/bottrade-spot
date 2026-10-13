@@ -1,3 +1,11 @@
+## 2026-10-13 — P1.4 re-pin after main Social Radar #1182
+
+- Merged Git main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` into Draft P1 PR #1153. Five newly added Social Radar Shadow files preserved unchanged (5/5 exact Git blob parity, no duplicate scheduler or new authority). P1 changed paths remain 45; whole source tree now 2930 blobs (previously 2925).
+- New distinct inert P1 release operator now pins new main and 2930 blobs, retains old S8 immutable 2888 source and ten security blob parity checks, and adds five fixed Social Radar blob pins. Root stage remains forbidden before reviewed merged main SHA.
+- Extended tests with Social Radar 5-blob/zero-delta controls and existing Opportunity Stage sidecar subprocess 55s upstream skip/timeout fail-closed contracts. Selected Social Radar+P1/S8 223 pytest PASS; 82 contract/credential pytest PASS (subset overlaps). All validation source-only.
+- Detailed separate future BS-only natural operator acceptance specifies existing UDS/AF_UNIX isolation, bounded Stage child 55s, exact as-of Stage provenance, expected UNOBSERVED behavior, scoped backup/rollback and no READY/PAPER/BE/LIVE.
+- PR #1153 review still pending; no root staging or production cutover. Runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
+
 ## 2026-10-13 — P1.4 inert staging verified remote-main provenance
 
 New P1 inert root stage rejects locally forged origin/main and untrusted remote, checks live GitHub main before any stage write. 21 source safety tests PASS; 275 selected P1/S8 regressions PASS. Inert helper hash e9116a06fd6d20596289955d5ea9ab3800fc9e08daa46e2cc754a77c792bcda6; manifest 45 changed paths, 2925 blobs. PR #1153 Draft/no independent review, no root stage or live acceptance. Root procedure: docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md.
