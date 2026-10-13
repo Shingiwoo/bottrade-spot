@@ -62,6 +62,39 @@ This command is an **inert stage**, not natural acceptance. No root execution
 was performed by this assistant. If the exact HEAD has moved, the operator
 fails closed; do not relax the source pin. Do not execute it against a Draft PR.
 
+## Actual root staging acceptance — 2026-10-13 01:18 UTC
+
+**New exact immutable source:** `0e90dfb0889684d185f97d5e8097c054d04e7258` (PR #1175 merged). This release SHA remains the natural-cycle pin even if `main` receives newer documentation-only commits.
+
+User root-stage receipt was independently cross-checked through nonroot SentinelX:
+
+- `result=PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT`;
+  `source_blob_parity=2888`, `candidate_started=false`,
+  `candidate_units_changed=false`, `prior_release_unchanged=true`,
+  `paper_cutover=false`, `telegram_sent=false`, `be_live_change=false`.
+- Immutable release directory `/opt/bottrade-spot/releases/0e90dfb0889684d185f97d5e8097c054d04e7258`: `root:root 755`,
+  `app` and `venv` also root-owned; BS runner and one-shot operator SHA256
+  match Git source.
+- Five candidate services remain `inactive/disabled`; three legacy timers
+  `active/enabled`; PAPER cutover marker absent.
+- Exact original pointers:
+  BS `1dfe2c311d9a24af351d9370028224529be1340f`,
+  market broker `3b433d6758c152d1a01166e0ae2fd08971e51303`,
+  PAPER `51f13dc2d670b1c47974a1bd7d33e6bdf897aa46`.
+- Expected new natural-cycle report
+  `S8_PHASE78_NATURAL_BS_20261013_R1.json` **absent** at verification.
+- Post-merge merged SHA tests: **32 contract tests PASS** (7 staging,
+  6 natural operator, 10 Phase7/8 bindings, 9 root probe).
+  First isolated shallow Git clone test failed due to missing historical
+  base SHA; exact same tests passed after deepening Git history, with
+  no code change. This is not production or runtime-stage acceptance.
+
+**Acceptance:** `PASS_INERT_STAGE_VERIFIED / NATURAL_CYCLE_NOT_STARTED`.
+Run only the **natural acceptance** section below using the immutable
+SHA above, in a separate bounded 20-minute session, after root preflight.
+Do not re-run the exclusive immutable stage command. No READY/PAPER/BE/LIVE
+activation is authorized.
+
 ## Natural acceptance operator: **new separate session**, after stage proof
 
 This is a **separate** root operation, not bundled into staging. It may reach
