@@ -281,3 +281,16 @@ immutable manifest and source parity, UDS/55s subprocess budget
 verification, root inert staging, backup+rollback, new one-shot
 natural BS-only acceptance and actual Pattern/Lane WATCH source proof.
 No READY/PAPER/Telegram/BE/LIVE access or cutover.
+
+
+## P1.1 seed root-approval parity repair — 2026-10-13 (source-only, subsequent to T1/T2 writer)
+
+**Finding:** T1/T2's source writer required a trusted, root-owned exact-release approval marker, while direct `seed_from_verified_v1_owner()` calls still relied on a caller-supplied `activation_watermark`. This was a release-authorization gap even though that seed helper had no deployed caller. The gap is now addressed **in source** without creating the approval marker or activating an owner.
+
+The existing seed function now imports the same approval validator used by T1/T2 lazily, tests the root-scoped exact release approval **before acquiring the original Stage lock**, checks approval bound to the original hash-verified V1 `evaluated_at` **under the Stage lock**, and re-checks immediately before V2 append/fsync. A missing, expired, mismatched or revoked marker returns a bounded `WAIT_OWNER_V2_SEED` with no V2 write. Source receipt issued outside the approved operator window cannot be retroactively enrolled even with a favorable caller watermark. This approval file is **never created by the research module**.
+
+**Negative controls:** absent approval => zero V2 ledger file and original V1 bytes unchanged; unapproved V1 evaluated time => reject; revoked approval before append => reject. Positive fixture tests monkeypatch the marker validator **only in test files**, not within source or VPS runtime. T1/T2's existing exact owner-snapshot, cross-process lock, hash-chain and close-time controls remain intact.
+
+**Source candidate manifest, NOT root staging authority:** current PR #1183 delta versus `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` remains **exactly eight paths**: `CHANGELOG.md`; this operations runbook; `stage_episode_continuity_v2.py`, `stage_episode_owner_ledger_v2.py`, `stage_episode_transition_writer_v2.py`; and their three matching `tests/test_spot_v4_stage_episode_*_20261013.py` test files. Review must compare the exact final PR HEAD, the independent P1 #1153 dependency HEAD, and the latest main to create a **new immutable merged-release** allowlist and hash manifest. Neither the historical 45-file #1153 manifest nor consumed Phase78 once-only operator can be reused for V2; no root deployment digest can be claimed from this source-only delta.
+
+**Still required for P1 runtime:** connect seed and subsequent writer to the same *existing* Opportunity owner (not a new producer); prove trusted same-cycle native 1H UDS source, original Generation/Phase3, subprocess 55-second budget, bounded root operator approval, isolated consistent backup/recovery, independent reviews, exact merged-SHA inert stage and authorized natural BS-only acceptance. Current Pattern and FAST/MEDIUM/SWING natural data remain unverified, and no production Stage transitions may be inferred from synthetic fixtures. `P1.1_SOURCE_GUARD_IMPLEMENTED / QA_PENDING_EXACT_FINAL_HEAD / P1_RUNTIME_HOLD / NO_CUTOVER`.
