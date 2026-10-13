@@ -1,8 +1,8 @@
 # S8 Phase 7–8 — immutable release and fresh BS-only natural acceptance
 
-**2026-10-13 | State: SOURCE-ONLY / RUNBOOK PREPARED / NOT MERGED OR DEPLOYED**  
+**2026-10-13 | State: MERGED / IMMUTABLE STAGED / NATURAL BS-ONLY EXECUTED ONCE / CANONICAL_PENDING / NO PAPER CUTOVER**  
 **Existing sector:** Unified BS, Phase 7/8 compiler/sidecars. No new scanner, scheduler, decision owner or BE path.  
-**Root trigger:** only after *exact* Git source merge, release QA, safe operator preflight and independent review.
+**Operator status:** BOTH old exact-SHA staging and natural once-only commands are CONSUMED. **DO NOT execute either again**. See actual natural-cycle result section.
 
 ## Proven prior evidence
 
@@ -37,7 +37,7 @@ Both helpers require a 40-hex source SHA in CLI; neither may be called as
 `--source-sha main`. Natural helper requires its actual executing script
 to reside inside the newly published immutable release.
 
-## Stage operator: separate root session
+## Historical stage operator — ALREADY EXECUTED, DO NOT REPEAT
 
 Only when the exact PR merge has been independently verified with GitHub,
 replace `<EXACT_MERGED_40_HEX_SHA>` below with the **actual, immutable merge SHA**.
@@ -95,9 +95,9 @@ SHA above, in a separate bounded 20-minute session, after root preflight.
 Do not re-run the exclusive immutable stage command. No READY/PAPER/BE/LIVE
 activation is authorized.
 
-## Natural acceptance operator: **new separate session**, after stage proof
+## Historical natural operator — ALREADY EXECUTED ONCE, DO NOT REPEAT
 
-This is a **separate** root operation, not bundled into staging. It may reach
+This root operation is **already completed** and MUST NOT be repeated. The following is historical command documentation only. It may reach
 the bounded systemd limit of 1020 seconds. Perform only if the staged source
 passed exact-blob parity, all candidate services are still off, legacy timers
 are on, broker and credential boundaries are intact, and source-specific
