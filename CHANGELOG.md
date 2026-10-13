@@ -1,3 +1,15 @@
+## 2026-10-14 — T5 exact source QA closure
+
+- Source QA commit `e2b3395898d89370994fba7025d16eebeb0793e7`: **38 new T5 manifest tests PASS**, **588 selected P1/V2/T4/S8 tests PASS**, Canonical Governance PASS and Documentation Sync PASS; **69-path / 2954-blob** main delta proven.
+- Read-only VPS: five S8 candidates inactive/disabled; 3 original timers active/enabled; Stage V2 approval marker ABSENT; old release app/venv root-owned 0755. New T5 fixes literal mandatory path placeholders found in frozen T3 without modifying historic stagers. All trading boundaries untouched. Root staging and natural acceptance HOLD.
+
+## 2026-10-14 — P1.1 T5 new strict immutable source manifest, not executed
+
+- Prepared a NEW T5 inert source-only release operator for T4 natural Stage V2 receipt guard, cumulative exact **69 changed paths / 2954 Git blobs** vs unchanged main baseline. Pins 10 reviewed T4 source/test blob IDs, 10 protected S8/UDS/Phase78 pins, and five Social Radar pins.
+- Found T3 staging preflight had literal unexpanded mandatory placeholders (`'+app+'` etc.), despite previous source tests passing. T5 replaces them with an explicit tested real-Git-path `REQUIRED_CHANGED` set. Historic T3 and all other previously reviewed operators remain untouched. This is a blocker fix, not runtime activation.
+- No independent approvals/merge, no root staging, approval marker, market broker startup, natural Stage UDS cycle, READY/PAPER/Telegram/BE/LIVE. T5 requires fresh final exact merged SHA, separate root authorization, immutable receipt, and real natural acceptance before any cutover.
+- Runbook: `docs/operations/SPOT_V4_P1_V2_T5_IMMUTABLE_MANIFEST_GATE_20261014.md`.
+
 ## 2026-10-13 — P1.1 T4 fail-closed natural Stage V2 receipt guard (source-only)
 
 - Audited real Stage V2 seed/model/chain: original model `SPOT_V4_STAGE_PROVENANCE_RECEIPT_V2` was already correct. Closed missing positive V2 natural-ledger test with actual synthetic owner seed. No canonical writer/schema change.
