@@ -52,6 +52,8 @@ ALLOWED_CHANGED = frozenset((
     "docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md",
     "scripts/ops/spot_v4_s8_phase78_protected_state_probe_readonly_v1.py",
     "scripts/ops/spot_v4_s8_phase78_immutable_stage_20261013.py",
+    "scripts/ops/spot_v4_s8_phase78_bs_only_once_20261013.py",
+    "tests/ops/test_spot_v4_s8_phase78_bs_only_once_v1.py",
     "scripts/spot_v4_strategy_matrix_shadow_v1.py",
     "tests/test_s8_phase78_root_probe_readonly_v1.py",
     "tests/test_s8_phase7_8_protected_inputs.py",
