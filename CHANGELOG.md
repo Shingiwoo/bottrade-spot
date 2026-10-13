@@ -1,3 +1,14 @@
+## 2026-10-14 — T7 exact-source QA receipt
+
+- Tested source SHA `cbc493b0958b3eaa9c924c2267d81bef1c8614c6`: **577/577 selected regression PASS**, **54/54 focused PASS**, 73 changed paths / 2958 Git blobs; Canonical Governance PASS and Documentation Sync PASS.
+- Confirmed via producer source that Stage V2 natural one-shot must read canonical latest.json 0644 and market context `observed_at`. No runtime deployment or source approvals.
+
+## 2026-10-14 — T7 Stage V2 producer/consumer source contract hardening
+
+- Verified canonical BS source runner `latest.json` outputs are `0644`, while T6 natural once FD reader required `0600` for all source files. T7 accepts protected UID979-owned `latest.json` in modes `0644`/ `0600`; **private Stage V2 receipt ledger remains strict 0600**, same O_NOFOLLOW/dirfd/fstat/size protections.
+- Fixed Market Context freshness timestamp to top-level `observed_at` (actual producer contract), preserving other three models' `evaluated_at` and exact age <=900s. Without fixes, genuine snapshots would fail preflight. New source-based producer/consumer tests added and outdated T6 assertion corrected to unsafe 0666.
+- **54 focused tests PASS, 577 selected integration PASS**. No privileged production state read, staging, natural cycle, trades, READY/PAPER/Telegram/BE/LIVE/Futures. Prior T5 manifest remains stale for T7. See `docs/operations/SPOT_V4_P1_STAGE_V2_T7_PRODUCER_CONTRACT_GATE_20261014.md`.
+
 ## 2026-10-14 — T6 exact source QA receipt
 
 - Source SHA `d289703ef479d814a2665fff5319901285e78105`: **566 selected tests PASS**, **43 focused PASS**, Documentation Sync PASS, Canonical Governance PASS. Source tree now 71 cumulative changed files/2956 Git blobs against baseline main.
