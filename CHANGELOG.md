@@ -1,3 +1,9 @@
+## 2026-10-13 — P1.1-V2 new inert release preview QA closure
+
+- Actual **539 PASS** selected QA at candidate source SHA `9045f6b584dfd5c65e5d71ca1b080ac36a86b2f9`, covering 26 new full-manifest/review-pin/root-denial controls and 513 integrated P1/V2/S8/UDS/credential/rollback cases; canonical governance/docs sync PASS.
+- READ-ONLY VPS baseline parity: all five S8 candidate units inactive/disabled, three legacy timers active/enabled, effective BS/PAPER/broker immutable pointers matched, previous `0e90df...` root-owned releases intact, Stage V2 approval marker absent. No root stage, service invocation or pointer change.
+- New 57-path/2942-blob manifest remains source PREVIEW until independent review and new exact approved merged-main SHA. Original 45-path/2930 operator remains frozen, old once-only operators consumed. NO_CUTOVER.
+
 ## 2026-10-13 — P1.1 Stage V2 new independent immutable-release source preview (UNEXECUTED)
 
 - From stacked P1 #1153 + owner-wire #1184 source b7232c6, prepared **new** `scripts/ops/spot_v4_s8_p1_v2_immutable_stage_inert_20261013.py`. Full strict candidate delta 57 paths / 2942 Git blobs, five V2-wire immutable blob pins, ten unchanged S8 sensitive source pins, five Social Radar source pins; original 45-path/2930 P1 operator and consumed Phase78 operator untouched.
