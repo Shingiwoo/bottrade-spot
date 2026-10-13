@@ -1,3 +1,9 @@
+## 2026-10-13 — P1.1 exact-head QA closure and owner transaction blocker (source-only)
+
+- Exact V2 source commit `12d9708455a389e5db0df031cc838815bc3b85c2`, overlaid on P1 #1153 `2748d767650b23ac066686e9d56daba4580c8bf1`: **506 PASS / 0 SKIP** selected P1+V2 Stage, Pattern/Lane, S8/UDS/broker/credential and rollback cases; P1 immutable-release allowlist/security controls separately **27 PASS**. V2-alone **81 PASS / 12 expected SKIP**. Canonical Governance and Documentation Sync PASS for the original V2 source commit; no paid CI.
+- Owner-wiring blocker isolated: original V1 Stage owner already holds `.stage_provenance.lock`; V2 seed/T1 functions reacquire the same lock. Future owner integration cannot call V2 inside V1 lock. Requires a reviewed non-deadlocking same-cycle packet handoff and root approval before V1 receipt issuance; natural S8 public-market UDS and 55s timeout remain unverified.
+- Changed only research runbook / CHANGELOG since that tested commit; immutable release manifest for #1153 unchanged, no owner call, no root marker, no VPS production mutation or merge. `P1.1_SOURCE_QA_PASS / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
 ## 2026-10-13 — P1.1 root-exact-release approval for V2 SEED (source-only)
 
 - Closed a seed authorization gap: `seed_from_verified_v1_owner()` now reuses the **same root-owned exact source-release SHA + bounded approval** as the T1/T2 writer, and checks it before owner lock, for the actual hash-verified V1 `evaluated_at` under lock, and again immediately before append/fsync. A caller-supplied activation watermark is never sufficient to authorize persistence.
