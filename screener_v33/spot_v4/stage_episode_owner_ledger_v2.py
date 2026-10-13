@@ -153,6 +153,24 @@ def _check_v2_chain(rows: list[dict[str, Any]]) -> None:
             raise ValueError("INVALID_V2_OWNER_LEDGER_CHAIN")
         if row["receipt_id"] in seen:
             raise ValueError("DUPLICATE_V2_OWNER_LEDGER_ID")
+        stage = row.get("stage_state")
+        if not isinstance(stage, Mapping) or stage.get("stage") != (
+                row.get("stage") if row.get("stage") else stage.get("stage")):
+            raise ValueError("V2_STAGE_STATE_NOT_ATTESTED")
+        if stage.get("ready_mutation") is not False or stage.get("paper_mutation") is not False:
+            raise ValueError("V2_STAGE_AUTHORITY_CHANGED")
+        if row.get("previous_episode_receipt_id") is not None:
+            parent = next((r for r in rows if r.get("receipt_id") ==
+                           row["previous_episode_receipt_id"]), None)
+            if (parent is None
+                or parent.get("opportunity_id") != row.get("opportunity_id")
+                or parent.get("episode_index") != row.get("episode_index")
+                or parent.get("symbol") != row.get("symbol")
+                or parent.get("stage_state", {}).get("stage") != row.get("previous_stage")
+                or _stamp(parent.get("source_close_time")) is None
+                or _stamp(row.get("source_close_time")) is None
+                or _stamp(parent["source_close_time"]) >= _stamp(row["source_close_time"])):
+                raise ValueError("INVALID_V2_EPISODE_CAUSAL_LINK")
         seen.add(row["receipt_id"])
         prev = row["receipt_id"]
 
@@ -267,7 +285,8 @@ def seed_from_verified_v1_owner(
         if proposed["status"] != "PASS_NEW_V2_SEED_WATCH_ONLY":
             return wait("V2_CONTRACT_" + str(proposed.get("blocker") or "UNKNOWN"))
         rec = dict(proposed["receipt"])
-        rec["previous_v2_receipt_id"] = None
+        rec["previous_v2_receipt_id"] = rows_v2[-1]["receipt_id"] if rows_v2 else None
+        rec["previous_episode_receipt_id"] = None
         rec["receipt_id"] = _digest({k: v for k, v in rec.items()
                                       if k != "receipt_id"})
         _append_checked(dirfd, rec, len(rows_v2))
