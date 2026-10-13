@@ -21,7 +21,11 @@ def test_actual_v2_owner_seed_passes_natural_ledger_validator(tmp_path, monkeypa
     m = load()
     # Fixture files are owned by the nonroot QA account, not production
     # spotv4bs UID979. Check real source parsing/digest/chain separately.
-    monkeypatch.setattr(m, "_trusted_file", lambda *a: None)
+    monkeypatch.setattr(m, "STATE", tmp_path)
+    raw=m._read_bs_owned_blob
+    monkeypatch.setattr(m,"_read_bs_owned_blob",
+                        lambda p,allow_missing=False:
+                        raw(p,allow_missing=allow_missing,owner_uid=__import__("os").geteuid()))
     rows = m._v2_rows(ledger)
     assert len(rows) == 1
     assert rows[0]["model"] == "SPOT_V4_STAGE_PROVENANCE_RECEIPT_V2"
@@ -36,10 +40,14 @@ def test_valid_seed_tamper_or_wrong_mode_rejected(tmp_path, monkeypatch, change)
     assert seed_from_verified_v1_owner(**kw)["appended"] == 1
     ledger = root / V2_LEDGER
     m = load()
-    monkeypatch.setattr(m, "_trusted_file", lambda *a: None)
+    monkeypatch.setattr(m, "STATE", tmp_path)
+    raw=m._read_bs_owned_blob
+    monkeypatch.setattr(m,"_read_bs_owned_blob",
+                        lambda p,allow_missing=False:
+                        raw(p,allow_missing=allow_missing,owner_uid=__import__("os").geteuid()))
     if change == "world_readable":
         ledger.chmod(0o644)
-        with pytest.raises(RuntimeError, match="V2_HISTORY_PRIVATE_MODE_REQUIRED"):
+        with pytest.raises(RuntimeError, match="BS_SOURCE_FILE_UNTRUSTED"):
             m._v2_rows(ledger)
         return
     data = json.loads(ledger.read_text())
@@ -56,9 +64,16 @@ def test_valid_seed_tamper_or_wrong_mode_rejected(tmp_path, monkeypatch, change)
 
 def test_dangling_ledger_symlink_is_not_missing_history(tmp_path):
     m = load()
-    p = tmp_path/"stage_episode_continuity_v2.jsonl"
+    folder=tmp_path/"research"/"spot_v4_unified_opportunity_v1"
+    folder.mkdir(parents=True,mode=0o700)
+    folder.chmod(0o700)
+    p = folder/"stage_episode_continuity_v2.jsonl"
     p.symlink_to(tmp_path/"missing-real-ledger.jsonl")
-    with pytest.raises(RuntimeError, match="V2_HISTORY_SYMLINK"):
+    m.STATE=tmp_path
+    raw=m._read_bs_owned_blob
+    m._read_bs_owned_blob=lambda path,allow_missing=False:raw(
+        path,allow_missing=allow_missing,owner_uid=__import__("os").geteuid())
+    with pytest.raises(OSError):
         m._v2_rows(p)
 
 

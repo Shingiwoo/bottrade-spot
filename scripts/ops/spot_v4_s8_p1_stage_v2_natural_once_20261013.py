@@ -63,6 +63,68 @@ def _trusted_file(p:Path, uid:int)->None:
             or s.st_size>8_000_000):
         raise RuntimeError("UNTRUSTED_FILE")
 
+def _read_bs_owned_blob(
+    path:Path, *, allow_missing:bool=False, owner_uid:int=979,
+)->bytes|None:
+    """Read one protected BS packet using verified directory/file descriptors.
+
+    Never inspect a path and then re-open it by name. Starting at the
+    existing protected BS root, traverse every child via dir_fd +
+    O_DIRECTORY|O_NOFOLLOW. fstat and read the SAME final O_NOFOLLOW fd.
+    Missing history is allowed only when its final file is absent, never
+    when an ancestor is untrusted, absent or replaced with a symlink.
+    """
+    try:
+        relative=path.relative_to(STATE)
+    except ValueError as exc:
+        raise RuntimeError("BS_SOURCE_OUTSIDE_STATE_ROOT") from exc
+    parts=relative.parts
+    if (len(parts)!=3 or parts[0]!="research" or
+            any(x in ("", ".", "..") for x in parts)):
+        raise RuntimeError("BS_SOURCE_UNEXPECTED_PATH")
+    folder,filename=parts[1],parts[2]
+    if filename not in ("latest.json", "stage_episode_continuity_v2.jsonl"):
+        raise RuntimeError("BS_SOURCE_FILENAME_UNEXPECTED")
+    if filename=="stage_episode_continuity_v2.jsonl" and folder!="spot_v4_unified_opportunity_v1":
+        raise RuntimeError("BS_STAGE_OWNER_MISMATCH")
+    flags=os.O_RDONLY|os.O_CLOEXEC|os.O_NOFOLLOW
+    dflags=flags|os.O_DIRECTORY
+    dfd=os.open(STATE,dflags)
+    try:
+        for component in (None,"research",folder):
+            if component is not None:
+                next_fd=os.open(component,dflags,dir_fd=dfd)
+                os.close(dfd)
+                dfd=next_fd
+            st=os.fstat(dfd)
+            if (not stat.S_ISDIR(st.st_mode) or st.st_uid!=owner_uid
+                    or st.st_mode&0o022):
+                raise RuntimeError("BS_STATE_DIRECTORY_UNTRUSTED")
+        try:
+            fd=os.open(filename,flags,dir_fd=dfd)
+        except FileNotFoundError:
+            if allow_missing:
+                return None
+            raise
+        try:
+            st=os.fstat(fd)
+            if (not stat.S_ISREG(st.st_mode) or st.st_uid!=owner_uid
+                    or stat.S_IMODE(st.st_mode)!=0o600 or st.st_nlink!=1
+                    or st.st_size>8_000_000):
+                raise RuntimeError("BS_SOURCE_FILE_UNTRUSTED")
+            raw=os.read(fd,8_000_001)
+            final=os.fstat(fd)
+            if (len(raw)>8_000_000 or st.st_size!=len(raw)
+                    or st.st_ino!=final.st_ino or st.st_dev!=final.st_dev
+                    or final.st_size!=st.st_size or final.st_mtime_ns!=st.st_mtime_ns):
+                raise RuntimeError("BS_SOURCE_CHANGED_DURING_READ")
+            return raw
+        finally:
+            os.close(fd)
+    finally:
+        os.close(dfd)
+
+
 def _unit(name:str)->dict[str,str]:
     p=subprocess.run(["systemctl","show",name,"--no-pager","-p",
        "LoadState,ActiveState,UnitFileState,ExecStart,WorkingDirectory,User,Group,"
@@ -74,10 +136,7 @@ def _source_ready(now:datetime)->None:
     _trusted_dir(STATE,979)
     for folder,model in SOURCE_MODELS.items():
         root=STATE/"research"/folder
-        _trusted_dir(root,979)
-        src=root/"latest.json"
-        _trusted_file(src,979)
-        packet=json.loads(src.read_bytes())
+        packet=json.loads(_read_bs_owned_blob(root/"latest.json"))
         if packet.get("model")!=model:
             raise RuntimeError("SOURCE_MODEL_DRIFT")
         stamp=datetime.fromisoformat(str(packet.get("evaluated_at","")).replace("Z","+00:00"))
@@ -86,15 +145,9 @@ def _source_ready(now:datetime)->None:
             raise RuntimeError("SOURCE_STALE_OR_FUTURE")
 
 def _v2_rows(p:Path)->list[dict]:
-    # A dangling symlink is not an absent ledger. Refuse path substitution.
-    if p.is_symlink():
-        raise RuntimeError("V2_HISTORY_SYMLINK")
-    if not p.exists():
+    content=_read_bs_owned_blob(p,allow_missing=True)
+    if content is None:
         return []
-    _trusted_file(p,979)
-    if stat.S_IMODE(p.stat().st_mode) != 0o600:
-        raise RuntimeError("V2_HISTORY_PRIVATE_MODE_REQUIRED")
-    content=p.read_bytes()
     if content and not content.endswith(b"\n"):
         raise RuntimeError("V2_TORN_HISTORY")
     rows=[json.loads(x) for x in content.splitlines()]

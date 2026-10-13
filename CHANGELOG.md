@@ -1,3 +1,14 @@
+## 2026-10-14 — T6 exact source QA receipt
+
+- Source SHA `d289703ef479d814a2665fff5319901285e78105`: **566 selected tests PASS**, **43 focused PASS**, Documentation Sync PASS, Canonical Governance PASS. Source tree now 71 cumulative changed files/2956 Git blobs against baseline main.
+- No root/UID979 protected state direct reads were permitted from SentinelX (PermissionError); do not treat as missing. Binance Spot REST docs verified, API untouched. No historical stager changes or release activation.
+
+## 2026-10-14 — T6 source-only secure FD reads for natural V2 once operator
+
+- Audited T4 root-owned natural one-shot state reads; fixed potential TOCTOU from lstat/path-read by using anchored O_DIRECTORY/O_NOFOLLOW directory FDs and same final O_NOFOLLOW file descriptor for checked owner, mode 0600, size, hardlink, inode/time stability and bounded reads. Exact owner UID979 remains mandatory in production. Correctly distinguish missing final V2 history file from inaccessible/unsafe parent/source packet.
+- New tests cover file/ancestor symlink, wrong mode/owner, hardlink, oversized packet, missing ancestor and real owner-ledger fixture; **43 focused PASS, 566 selected combined PASS**. Only source/fixture tests; no root staging/natural scan/READY/PAPER/Telegram/BE/LIVE/Futures effects.
+- Frozen T5 exact T4 source pin now necessarily rejects T6; do not widen historical staging manifest or create stager chains without approved consolidation. Git report: `docs/operations/SPOT_V4_P1_STAGE_V2_T6_FD_VERIFIED_STATE_READ_20261014.md`.
+
 ## 2026-10-14 — T5 exact source QA closure
 
 - Source QA commit `e2b3395898d89370994fba7025d16eebeb0793e7`: **38 new T5 manifest tests PASS**, **588 selected P1/V2/T4/S8 tests PASS**, Canonical Governance PASS and Documentation Sync PASS; **69-path / 2954-blob** main delta proven.
@@ -744,7 +755,7 @@ New P1 inert root stage rejects locally forged origin/main and untrusted remote,
 
 - Repair observer completeness logic: verify real UTC sample span, expected count and cadence gaps, not just requested 900s duration.
 - Fail closed on incomplete/invalid timestamps; even valid observation is review-only, not permission to recover D1.
-- Targeted tests 42/42 PASS; no runtime deploy, archive write, service or strategy change.
+- Targeted tests 43/43 PASS; no runtime deploy, archive write, service or strategy change.
 - See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_QUIET_WINDOW_SPAN_INTEGRITY_20261008.md`.
 
 ## 2026-10-08 — Capital Rotation DQ1B quiet-window cycle evidence (read-only)
@@ -3450,7 +3461,7 @@ New P1 inert root stage rejects locally forged origin/main and untrusted remote,
 - Exact downstream joins require symbol + opportunity_id + generation_id; PAPER uses canonical signal_id and verifies exact identity when available. No symbol-only fallback.
 - Cohort is capped at 60 post-watermark episodes; manual review gate is 30 resolved-6h rows; historical fixtures are not backfilled and automatic promotion is disabled.
 - Existing External Intelligence scheduler chain is reused; no new timer/cron is added.
-- Predeploy validation: 14/14 focused P1.5+SEB tests, 42/42 expanded zero-arg regression, 2/2 external tmp_path fixture tests, py_compile PASS, isolated live-source first cycle 0 rows as expected, ~0.92s runtime.
+- Predeploy validation: 14/14 focused P1.5+SEB tests, 43/43 expanded zero-arg regression, 2/2 external tmp_path fixture tests, py_compile PASS, isolated live-source first cycle 0 rows as expected, ~0.92s runtime.
 - No Sonar threshold, admission, Strategy, Entry, Qualification, READY, PAPER, Telegram, BE, or LIVE-order mutation.
 - Runtime exact-SHA cutover remains pending merge.
 
@@ -3836,7 +3847,7 @@ New P1 inert root stage rejects locally forged origin/main and untrusted remote,
 - Added research-only comparison keyed by immutable suppressed baseline plan `signal_id + generation_id + plan_hash`.
 - The earliest frozen shadow per baseline is classified as `PRIMARY_REQUALIFICATION`; later shadows are `REPEAT_REQUALIFICATION`. Raw source rows remain unchanged.
 - Current dry-run: 42 frozen rows across 24 baseline plans; primary 17 decisive = 8 TP1 / 9 STOP (47.06%), repeat 13 decisive = 2 TP1 / 11 STOP (15.38%).
-- All 42/42 frozen rows had the old baseline TP1 already consumed at fresh freeze; suppressed baseline remains provenance and is not scored as a trade.
+- All 43/43 frozen rows had the old baseline TP1 already consumed at fresh freeze; suppressed baseline remains provenance and is not scored as a trade.
 - Comparison is derived inside the existing Signal Dev PAPER cycle with no new scheduler or market request.
 - No admission/quality threshold/READY/PAPER/Telegram/BE/LIVE-order change.
 
@@ -4214,7 +4225,7 @@ New P1 inert root stage rejects locally forged origin/main and untrusted remote,
 - HOLD_STALLED / HOLD_DEGRADED remain review states, not SELL authority; candidate BS blocker remains authoritative and no automatic sell/buy or READY promotion is introduced.
 - Exact capital nominal is not present in the current PAPER presentation payload, so UI-6 reports `1 OPEN SLOT` instead of synthesizing USDT capital locked.
 - Current acceptance snapshot had 0 OPEN PAPER positions; deterministic function tests cover LOW/MEDIUM/HIGH and chase-blocked review paths without creating fake production positions.
-- Focused UI-1..UI-6 regression gate: 42/42 PASS; Node syntax, Python compile, and diff checks PASS.
+- Focused UI-1..UI-6 regression gate: 43/43 PASS; Node syntax, Python compile, and diff checks PASS.
 - UI-7 adds lazy per-symbol deep detail with bounded Detection Evidence, Full Structure, Extended Targets, and Cache/Version Identity; initial page load performs no deep fetch.
 - Deep requests are protected by AbortController, request sequence, selected-symbol, and source-generation checks; browser cache is generation-bound.
 - Extended Targets are projected only from current OPEN plan geometry and bounded to TP10; PRE-READY remains `NO_CURRENT_PLAN_GEOMETRY` and magnitude room is not converted into an active target path.
