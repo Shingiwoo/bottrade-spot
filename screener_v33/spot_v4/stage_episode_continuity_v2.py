@@ -15,6 +15,7 @@ import re
 from typing import Any, Mapping
 
 from .unified_market_context_v1 import _snapshot_id
+from .unified_invalidation_research_v1 import _snapshot_id as _invalidation_snapshot_id
 
 MODEL = "SPOT_V4_STAGE_EPISODE_CONTINUITY_V2"
 PRIOR_MODEL = "SPOT_V4_STAGE_PROVENANCE_RECEIPT_V2"
@@ -139,8 +140,15 @@ def seal_new_stage_seed_v2(
             or any(not isinstance(v, str) or not HEX_SHA.fullmatch(v)
                    for v in packet_hashes.values())):
         return wait("SEED_SOURCE_PACKET_HASHES_MISSING")
-    if not r.get("invalidation_research_id"):
+    old_invalidation = _invalidation_snapshot_id(oid, context)
+    if r.get("invalidation_research_id") != old_invalidation:
         return wait("SEED_FROZEN_INVALIDATION_REQUIRED")
+    try:
+        frozen_anchor = float(r.get("invalidation_level"))
+    except (ValueError, TypeError, OverflowError):
+        return wait("SEED_FROZEN_THESIS_ANCHOR_REQUIRED")
+    if not (0 < frozen_anchor < float("inf")):
+        return wait("SEED_FROZEN_THESIS_ANCHOR_REQUIRED")
 
     # The seed copies a narrow owner-sourced observation as an immutable
     # fresh V2 root. It does NOT inherit/continue any V1 previous receipt.
@@ -171,6 +179,7 @@ def seal_new_stage_seed_v2(
         "generation_started_at": r.get("generation_started_at"),
         "generation_seq": r.get("generation_seq"),
         "invalidation_research_id": r["invalidation_research_id"],
+        "prior_thesis_anchor_price": frozen_anchor,
         "source_packet_sha256": deepcopy(dict(packet_hashes)),
         "original_v1_receipt_id": source_ledger_digest,
         "stage_carryover_authorized": False,
@@ -309,13 +318,16 @@ def verify_stage_episode_continuity_v2(
     current_gen = generation.get("generation")
     current_gen_id = (current_gen.get("generation_id")
                       if isinstance(current_gen, Mapping) else None)
+    old_invalidation = _invalidation_snapshot_id(oid, prior_ctx)
+    new_invalidation = _invalidation_snapshot_id(oid, new_ctx)
+    if (prior_receipt.get("invalidation_research_id") != old_invalidation
+            or not new_invalidation or new_invalidation == old_invalidation):
+        return wait("PRIOR_PHASE3_SNAPSHOT_IDENTITY_INVALID")
     if (generation.get("model") != GEN_MODEL
             or generation.get("opportunity_id") != oid
             or generation.get("symbol") != symbol
             or generation.get("market_context_id") != new_ctx
-            or generation.get("invalidation_research_id")
-            != prior_receipt.get("invalidation_research_id")
-            or not prior_receipt.get("invalidation_research_id")
+            or generation.get("invalidation_research_id") != new_invalidation
             or prev_gen != current_gen_id
             or (prev_gen is not None
                 and (generation.get("generation_alive") is not True
@@ -340,7 +352,7 @@ def verify_stage_episode_continuity_v2(
     if (phase3.get("model") != "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
             or phase3.get("opportunity_id") != oid
             or phase3.get("market_context_id") != new_ctx
-            or phase3.get("invalidation_research_id") != prior_receipt.get("invalidation_research_id")
+            or phase3.get("invalidation_research_id") != new_invalidation
             or phase3.get("causal_boundary_verified") is not True
             or phase3.get("geometry_complete") is not True
             or phase_asof is None or phase_asof > evaluated
@@ -367,6 +379,16 @@ def verify_stage_episode_continuity_v2(
             or thesis.get("scope") != "THESIS"
             or thesis.get("canonical_sl") is not False):
         return wait("BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE")
+    # Phase3 source ID rotates with the MarketContext snapshot. The same
+    # episode's frozen structural support must remain at least as protective
+    # and the active existing Generation must be unchanged.
+    try:
+        prior_anchor_price = float(prior_receipt.get("prior_thesis_anchor_price"))
+    except (ValueError, TypeError, OverflowError):
+        prior_anchor_price = None
+    if (prior_anchor_price is None or not 0 < prior_anchor_price < float("inf")
+            or anchor_price is None or anchor_price < prior_anchor_price):
+        return wait("PRIOR_THESIS_ANCHOR_MISSING_OR_WEAKENED")
     if (anchor_price is None or latest_close is None
             or not (0 < anchor_price < latest_close)
             or not (anchor_price < float("inf") and latest_close < float("inf"))):
