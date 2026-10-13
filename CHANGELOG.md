@@ -1,3 +1,9 @@
+## 2026-10-14 — T11 Linux kernel peer identity precondition (no root signer)
+
+- Introduced source-only SO_PEERCRED/pidfd/proc-stat/cgroup-v2 verifier for a future separately root-reviewed Stage V2 run attestor. Validates UID, live PID, process start ticks, exact systemd cgroup, no-follow proc reads and rejects forged/reused identities with synthetic local UNIX socket tests.
+- This verifier does not prove receipt ownership: AF_UNIX socket peer credentials are not filesystem-write provenance. T10 root signature issuer, complete run-to-receipt binding, immutable release and independent review remain NOT IMPLEMENTED or NOT APPROVED. T9 natural operator exit 0 remains impossible.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T11_KERNEL_PEER_IDENTITY_20261014.md. No changes to READY/PAPER/BE/LIVE/Telegram, root services/markers, Binance order APIs or Stage owner schema.
+
 ## 2026-10-14 — T10 source-only root-run provenance proof contract
 
 - New standalone verifier for a future independent root supervisor HMAC-SHA256 proof, binding immutable exact release SHA, root reservation, UID979/PID/start ticks/cgroup, exact systemd transient, bounded time and native transitioned V2 receipt IDs.
@@ -7757,3 +7763,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## T10 source QA closure — 2026-10-14 WIB
 
 - 00c52c4a431760d5f119b603469dbdb130cf6bc6: 43 focused PASS, 1337 selected integrated PASS (66 files), 80 changed paths / 2965 Git blobs; governance/documentation PASS. Independent root signer unimplemented, proof not integrated, all runtime trading boundaries HOLD.
+
+## T11 QA closure — 2026-10-14 WIB
+
+- Committed source SHA 1cae91f3be9d570ca0c5ce2764b0453fc8560ca7: 58 focused T10/T11 PASS; 1361 selected integrated PASS (67 files, excludes four old immutable release manifest suites), 83 changed paths / 2968 Git file entries; documentation and canonical governance PASS. Trusted signer and writer-to-receipt provenance still HOLD.

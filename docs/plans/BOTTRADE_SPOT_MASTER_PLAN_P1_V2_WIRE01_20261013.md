@@ -78,3 +78,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 - T9 blocks natural one-shot success on V2 receipts that cannot be attributed to the subprocess. T10 adds a future root-signature verification contract binding one-shot reservation, source SHA, kernel identity/systemd transient/cgroup and exact native receipt IDs.
 - No root supervisor or signing secret is implemented; positive synthetic proof tests are NOT actual process provenance. The T9 natural operator has no success path, and review/approval must precede any integration.
 - Original Stage V1/V2 writer, 55s child, Pattern/Lane data, BS/BE boundary, READY/PAPER/Telegram/LIVE and immutable runtime pointers unchanged. P1 runtime HOLD, P2–P5 pending. See docs/operations/SPOT_V4_P1_STAGE_V2_T10_ROOT_RUN_PROOF_CONTRACT_20261014.md.
+
+## P1.1 T11 kernel peer identity source checkpoint — 2026-10-14
+
+- T10 root-HMAC proof verifier still has NO signer. T11 implements a separate kernel peer inspection precondition: SO_PEERCRED, pidfd and strict proc stat field22/UID/cgroup-v2 checks for the future root supervisor.
+- Peer identity is NOT native Stage receipt provenance: future privileged signer must bind actual fsynced receipt ownership rather than accept an arbitrary client-supplied receipt list. T9 current natural once exit code 3 for un-attributed WATCH is unchanged, all production cutover gates still HOLD.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T11_KERNEL_PEER_IDENTITY_20261014.md.
