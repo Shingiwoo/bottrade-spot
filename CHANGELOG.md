@@ -1,3 +1,9 @@
+## 2026-10-13 — P1 V2 fresh-only PRE_GAINER seed contract
+
+- Added pure `seal_new_stage_seed_v2()` to produce a hypothetical V2 root receipt only from a new, ledger-attested V1 PRE_GAINER with activation watermark, no previous Stage, owner source-packet hashes and exact MarketContext/time. It cannot read/write existing ledgers or convert old historical PRE_GAINER automatically.
+- Added source-only chain fixtures: initial V1 owner seed → V2 prior receipt → next new 1H closed-bar Stage WATCH bridge; stale/history/edited ledger, false stage, future BOS and malformed provenance remain WAIT. **49 V2 contract tests PASS** pre-doc HEAD, no natural market evidence.
+- No runtime owner integration, new schedule, READY/BE/PAPER/LIVE or root staging. Distinct PR source-only; P1 #1153 release manifest preserved pending separate independent reviewer.
+
 ## 2026-10-13 — P1 isolated Stage episode continuity V2 causal research contract
 
 - Root cause: `market_context_id` is generated from Opportunity+observed time and naturally rotates, while P1 Stage receipt V1 cannot use a prior Stage with rotated MarketContextID. Existing V1 no-carryover protection remains untouched, and current market Stage transitions remain unverified.
