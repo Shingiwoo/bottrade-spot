@@ -28,6 +28,18 @@ FILES = {
     "phase7": "research/spot_v4_final_target_exit_plan_v1/latest.json",
     "phase8": "research/spot_v4_canonical_bs_plan_ready_v1/latest.json",
 }
+EXPECTED_MODELS = {
+    "phase4": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
+    "phase5": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1",
+    "lane_evidence": "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1",
+    "phase6": "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1",
+    "phase7": "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1",
+    "phase8": "SPOT_V4_CANONICAL_BS_PLAN_READY_V1",
+}
+# Immutable natural cycle window only: no later refresh may mix with it.
+CYCLE_START = datetime.fromisoformat("2026-10-13T01:30:00+00:00")
+CYCLE_END = datetime.fromisoformat("2026-10-13T01:38:00+00:00")
+
 STATUS_FIELDS = {
     "phase4": "lifecycle_state",
     "phase5": "entry_policy_status",
@@ -152,6 +164,10 @@ def summarize(states: Mapping[str, Mapping[str, Any]]) -> dict:
         age = _stamp(source.get("evaluated_at") or source.get("observed_at"))
         if age is None:
             raise ValueError(name + "_MISSING_ASOF")
+        if not CYCLE_START <= age <= CYCLE_END:
+            raise ValueError("CROSS_CYCLE_OR_FUTURE_SOURCE")
+        if source.get("model") != EXPECTED_MODELS[name]:
+            raise ValueError("WRONG_MODEL_OR_OWNER")
         stages[name] = {
             "model": str(source.get("model") or "UNSPECIFIED")[:90],
             "as_of_utc": age.isoformat(),
