@@ -78,7 +78,9 @@ def test_native_transition_with_episode_parent_is_watch_observation(tmp_path,mon
     seed=_row("PRE_GAINER",now)
     moved=_row("EARLY_GAINER",now,parent="a"*64)
     out=_execute(tmp_path,monkeypatch,[seed],[seed,moved])
-    assert out["status"]=="OBSERVED_V2_STAGE_WATCH_ONLY"
+    # T9: native transition in ledger is NOT attributed to the transient.
+    assert out["status"]=="UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY"
+    assert out["run_provenance_verified"] is False
     assert out["ready_authority"]=="NONE"
 
 
@@ -98,7 +100,8 @@ def test_unattributed_row_never_confers_transition_success(tmp_path,monkeypatch,
 
 @pytest.mark.parametrize("status,expected",[
     ("UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION",3),
-    ("OBSERVED_V2_STAGE_WATCH_ONLY",0),
+    ("UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY",3),
+    ("OBSERVED_V2_STAGE_WATCH_ONLY",4),
     ("BLOCKED_NATURAL_ONCE_EXCEPTION",4),
 ])
 def test_cli_exit_status_enforces_transition_gate(monkeypatch,status,expected):
@@ -116,6 +119,6 @@ def test_T8_never_modifies_original_sidecar_or_root_stager():
     repo=Path(__file__).resolve().parents[1]
     one=(repo/"scripts/ops/spot_v4_s8_p1_stage_v2_natural_once_20261013.py").read_text()
     assert "UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION" in one
-    assert "OBSERVED_V2_STAGE_WATCH_ONLY" in one
+    assert "UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY" in one
     assert "PRE_GAINER" in one
     assert "systemd-run" in one

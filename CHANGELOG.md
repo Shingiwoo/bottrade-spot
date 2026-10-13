@@ -1,3 +1,9 @@
+## 2026-10-14 — T9 Stage V2 run-attribution fail-closed source gate
+
+- Confirmed T8's timestamped native V2 ledger transition may be written by another concurrent approved owner; V2 rows lack trustworthy exact one-shot process run provenance.
+- Natural one-shot now reports UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY / exit 3 with run_provenance_verified=false; seed/no new rows still exit 3; former legacy positive status now exit 4. No zero-exit success without future attestation. Added negative tests; updated T4 outdated exit expectation.
+- No Stage schema, writer, release operators or production runtime change. Independent reviewer approval, merged exact SHA, final release manifest, trusted per-run proof, real protected UDS/natural evidence all still required. See docs/operations/SPOT_V4_P1_STAGE_V2_T9_ONESHOT_RUN_ATTRIBUTION_HOLD_20261014.md.
+
 ## 2026-10-14 — T8 Stage V2 seed != natural transition (source only)
 
 - Fixed natural one-shot acceptance false positive: a new causal PRE_GAINER seed had previously returned OBSERVED_V2_STAGE_WATCH_ONLY / exit 0 without any cross-cycle Stage transition. Added native episode-parent transition gate; seed-only exit 3, blocked exit 4, valid WATCH transition exit 0.
@@ -7737,3 +7743,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 ## T8 source QA closure (2026-10-14 WIB)
 - Exact source SHA fda1dc4ea4307e0e38d35f237a83843392590d90: 50 focused PASS; 1293 selected integrated PASS (64 files; four frozen SHA-manifest suites separately held); documentation sync and canonical governance PASS. Initial mixed old-manifest run: 1405 passed / 11 failed from intentionally stale old immutable pins; not hidden or changed. 75 changed paths / 2960 Git files, root/runtime HOLD, no cutover.
+
+## T9 source QA receipt (2026-10-14 WIB)
+
+- SHA 471e6399c6d21e6c843369d54c5bf9cce59540a9: focused 60 PASS; integrated 1303 PASS (65 files excluding four frozen old SHA-manifest suites); 77 cumulative paths / 2962 blobs; documentation sync and canonical governance PASS. Unattributed WATCH transitions explicitly nonaccepting (exit 3); final runtime and independent review HOLD.

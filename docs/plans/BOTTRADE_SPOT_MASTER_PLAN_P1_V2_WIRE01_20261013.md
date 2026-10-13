@@ -65,3 +65,10 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 - The prior root natural one-shot reported Stage observation success on initial PRE_GAINER seed alone. T8 prevents this false positive: first/multi-coin seed is UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION, CLI exit 3; a parent-linked native transition remains WATCH only.
 - No change to BS Stage/Pattern/Lane taxonomy, 55s child, protected market broker, BE execution authority, production units, signals or positions. NO root stage or natural runtime acceptance.
 - Independent Git review, final exact merged source manifest, process-level attribution and 1H causal market/Pattern/Lane proof are still required. See docs/operations/SPOT_V4_P1_STAGE_V2_T8_TRANSITION_ACCEPTANCE_GATE_20261014.md. P1_RUNTIME_HOLD; P2–P5 pending.
+
+## P1.1 T9 source checkpoint — 2026-10-14
+
+- T8 Stage-transition-vs-PRE_GAINER-seed separation is retained. Hash-chained native V2 receipts and 1H close prove a market WATCH event, not which transient produced it.
+- T9 introduces UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY / exit 3 and run_provenance_verified=false, eliminating success based on another concurrently approved owner's Stage writer.
+- Approved per-run producer and cgroup-to-receipt attestation remains a prerequisite; do not treat bare run_id or timestamps as proof. P1 runtime and P2–P5 HOLD; no READY/PAPER/BE/LIVE/Telegram or release pointer change.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T9_ONESHOT_RUN_ATTRIBUTION_HOLD_20261014.md.
