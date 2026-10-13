@@ -1,3 +1,9 @@
+## 2026-10-14 — T10 source-only root-run provenance proof contract
+
+- New standalone verifier for a future independent root supervisor HMAC-SHA256 proof, binding immutable exact release SHA, root reservation, UID979/PID/start ticks/cgroup, exact systemd transient, bounded time and native transitioned V2 receipt IDs.
+- Synthetic positive and adversarial negative fixtures only; no root signer, secret provisioning, operator integration, natural acceptance/exit 0, READY/PAPER/BE/LIVE/Telegram or Binance endpoint changes. A caller environment run_id alone is never treated as proof.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T10_ROOT_RUN_PROOF_CONTRACT_20261014.md. Stacked PR review, signed main release and natural market evidence HOLD.
+
 ## 2026-10-14 — T9 Stage V2 run-attribution fail-closed source gate
 
 - Confirmed T8's timestamped native V2 ledger transition may be written by another concurrent approved owner; V2 rows lack trustworthy exact one-shot process run provenance.
