@@ -1,3 +1,8 @@
+## 2026-10-13 — P1.1 T2 exact source QA receipt
+
+- T2 source-tested SHA `cae01f533e514b49427cef0e659ee62d2c455ff1`: **537 selected tests PASS**, Canonical Governance PASS and Documentation Sync PASS. Stacked candidate 61 paths/2946 Git blobs versus original main.
+- Original S8 subprocess AST credential-sanitization test retained unchanged, fixed integration source to preserve literal Stage child call and 55s bound. New one-shot operator is an **unexecuted root-gated source candidate**, not natural runtime acceptance; source marker absent, broker candidate disabled and approvals missing. Old PR #1185 57-path preview remains frozen and is not reusable.
+
 ## 2026-10-13 — P1.1 T2 new Stage V2 natural BS-only once operator (SOURCE ONLY)
 
 - Future one-shot activation gap fixed without changing default: the original 55-second Stage sidecar now passes optional `--stage-v2-source-release-sha` ONLY under an exact immutable S8 SHA match, canonical isolated BS state, and valid separately issued root operator marker. Ordinary scheduler remains V1-only. Same original S8 subprocess call site/credential AST assertion retained.

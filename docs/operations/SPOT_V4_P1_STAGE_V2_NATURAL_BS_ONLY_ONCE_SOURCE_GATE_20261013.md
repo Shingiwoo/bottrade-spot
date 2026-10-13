@@ -23,3 +23,12 @@
 - Integrated P1/V2/Stage S8 credential, UDS broker, protected PIN and rollback synthetic suite. These are source tests only. Historical PR #1185 exact 57-path operator/test will properly fail when pointed at new 61-path source; do not rewrite history or claim a release gate pass.
 
 **STATUS:** `P0_PASS / P1.1_WIRE_SOURCE_PASS / T2_NATURAL_OPERATOR_SOURCE_CANDIDATE / G1_REVIEW_PENDING / G2_NEW_RELEASE_MANIFEST_REQUIRED / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER`.
+
+## Exact T2 source QA receipt (2026-10-13)
+
+- **SOURCE_TESTED_SHA:** `cae01f533e514b49427cef0e659ee62d2c455ff1`; base main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6`; cumulative **61 changed paths / 2946 Git blobs**.
+- **Actually run** on isolated nonroot SentinelX VPS checkout: `537 passed in 5.08s`, targeting Stage V2 contracts, existing owner, natural once opt-in/operator, S8 UDS market isolation, broker credential boundary, P1 8-stage/14-pattern/3-lane source and synthetic rollback. No full-repository suite claim.
+- Existing S8 AST credential-boundary test initially flagged a rewrite that hid the `--stage-receipts-only` literal from the one authorized subprocess call. Source was adjusted to preserve the ORIGINAL AST assertion, not weaken its test. All selected tests now PASS.
+- `DOCUMENTATION_SYNC=PASS` and `CANONICAL_GOVERNANCE=PASS`; no paid GitHub Actions, marker installation, root staging or active market request.
+- **Historical release manifest intentionally cannot authorize T2:** PR #1185 57/2942 operator's strict changed path equality and five reviewed wire source pins must NOT be loosened. Next release manifest must be newly approved for final merged exact SHA with T2 changes, unique staging and runtime rollback controls. Root private receipt parent has NOT been provisioned.
+- Binance public market docs were checked; this T2 source changes no Binance endpoint or REST request. Real native closed-bar 1H, no-lookahead, UDS latencies and three-lane natural evidence remain unobserved.
