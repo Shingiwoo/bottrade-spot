@@ -227,17 +227,24 @@ def verify_stage_episode_continuity_v2(
         latest_close = float(frame.get("latest_close")) if isinstance(frame, Mapping) else None
     except (TypeError, ValueError, OverflowError):
         anchor_price, latest_close = None, None
+    if (not isinstance(thesis, Mapping)
+            or thesis.get("scope") != "THESIS"
+            or thesis.get("canonical_sl") is not False):
+        return wait("BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE")
     if (anchor_price is None or latest_close is None
             or not (0 < anchor_price < latest_close)
             or not (anchor_price < float("inf") and latest_close < float("inf"))):
         return wait("BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE")
     structure = frame.get("structure") if isinstance(frame, Mapping) else None
     event = structure.get("last_event") if isinstance(structure, Mapping) else None
-    if isinstance(event, Mapping) and event.get("direction") == "BEARISH" and (
-            str(event.get("kind") or "").upper() in ("BOS", "CHOCH")
-            and _stamp(event.get("event_at")) is not None
-            and prior_bar < _stamp(event["event_at"]) <= now_bar):
-        return wait("BEARISH_STRUCTURE_INVALIDATED_PRIOR_STAGE")
+    if isinstance(event, Mapping) and event:
+        event_at = _stamp(event.get("event_at"))
+        if event_at is None or event_at > now_bar:
+            return wait("FUTURE_OR_UNTIMED_NATIVE_STRUCTURE_EVENT")
+        if (event.get("direction") == "BEARISH"
+                and str(event.get("kind") or "").upper() in ("BOS", "CHOCH")
+                and prior_bar < event_at <= now_bar):
+            return wait("BEARISH_STRUCTURE_INVALIDATED_PRIOR_STAGE")
     if (native_htf.get("model") != "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
             or native_htf.get("symbol") != symbol
             or _stamp(native_htf.get("market_data_as_of")) != new_asof
@@ -253,7 +260,20 @@ def verify_stage_episode_continuity_v2(
 
     # Rebind ONLY a validated copy for the existing pure WATCH Stage
     # evaluator. The original receipt is never mutated or rehashed.
-    rebased = deepcopy(dict(stage))
+    # Whitelist the existing Stage replay contract; never copy incidental
+    # fields (for example a future private plan accidentally added to state).
+    stage_fields = (
+        "model", "opportunity_id", "symbol", "stage", "previous_stage",
+        "stage_observed_at", "last_source_close_time", "evaluated_at",
+        "first_leg_high", "base_support", "base_confirmed_at",
+        "first_generation_id", "second_leg_generation_id",
+        "fresh_generation_recheck_required", "transition_count",
+        "recheck", "decision_authority", "execution_effect",
+        "generation_mutation", "strategy_mutation", "ready_mutation",
+        "paper_mutation", "telegram_mutation", "be_mutation",
+        "live_order_change",
+    )
+    rebased = {key: deepcopy(stage[key]) for key in stage_fields if key in stage}
     rebased["market_context_id"] = new_ctx
     out.update({
         "status": "PASS_CAUSAL_EPISODE_CONTINUITY_WATCH_ONLY",
