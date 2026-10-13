@@ -1,3 +1,9 @@
+## 2026-10-14 — T8 Stage V2 seed != natural transition (source only)
+
+- Fixed natural one-shot acceptance false positive: a new causal PRE_GAINER seed had previously returned OBSERVED_V2_STAGE_WATCH_ONLY / exit 0 without any cross-cycle Stage transition. Added native episode-parent transition gate; seed-only exit 3, blocked exit 4, valid WATCH transition exit 0.
+- Added negative classifier/CLI tests, source runbook and additive Master Plan checkpoint. Owner ledger digest/chain, 55s Stage child, historical immutable operators and S8 boundaries untouched. No root/VPS runtime/trading/BE/PAPER/LIVE/Telegram effects; G1 external approval, final merged-SHA manifest and natural T1/T2 remain blocked.
+- Runbook: docs/operations/SPOT_V4_P1_STAGE_V2_T8_TRANSITION_ACCEPTANCE_GATE_20261014.md.
+
 ## 2026-10-14 — T7 exact-source QA receipt
 
 - Tested source SHA `cbc493b0958b3eaa9c924c2267d81bef1c8614c6`: **577/577 selected regression PASS**, **54/54 focused PASS**, 73 changed paths / 2958 Git blobs; Canonical Governance PASS and Documentation Sync PASS.
@@ -7728,3 +7734,6 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Exact root-staged Git code cee42cc16e7e41e54b0a9df23cf5c53f38c09354 is now active Web production (rollback S6 d664c3428b4a3a5be096d33f5d6ea4ae2ae645be preserved). Operator PASS_P4_P8_M1B_CONTROLLED_WEB_CUTOVER and TRADING_MUTATION=NO, followed by independent active/FRESH Web PID 1495469, source 53/6 root parity, same backend app.py/pyc, two health checks.
 - Live production read-only browser four widths 1440/1200/768/390 PASS for Current Manual Entry Review, historical 80-row pagination, modal single-scroll and failclosed 16s badge, Priority-4 STEP/OPEN, P2/P3 six-column Board, S4 Live Alert/Focused/Movers (Edit/Stop dialogs inspected no submit); MBL/STRK/CHIP 3/3; no fabricated READY, BUY, SL/TP. Source regression 354/354 PASS and 4/4 controlled cutover guards.
 - Full canonical runtime evidence, source limitations and private screenshot paths: docs/operations/P4_P8_M1B_PRODUCTION_POSTCUTOVER_FINAL_VERIFIED_20261011.md. FINAL_STATUS=PASS_P4_HISTORICAL_TIMELINE_CURRENT_MANUAL_REVIEW. PR #1065 remains Draft/unmerged; frozen S7 unwaived, no BS/Sonar producer/Generation/PAPER/BE/LIVE changes.
+
+## T8 source QA closure (2026-10-14 WIB)
+- Exact source SHA fda1dc4ea4307e0e38d35f237a83843392590d90: 50 focused PASS; 1293 selected integrated PASS (64 files; four frozen SHA-manifest suites separately held); documentation sync and canonical governance PASS. Initial mixed old-manifest run: 1405 passed / 11 failed from intentionally stale old immutable pins; not hidden or changed. 75 changed paths / 2960 Git files, root/runtime HOLD, no cutover.

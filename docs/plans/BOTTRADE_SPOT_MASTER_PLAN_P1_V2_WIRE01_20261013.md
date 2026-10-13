@@ -59,3 +59,9 @@ Identified and removed time-of-check/time-of-use risk in T4 natural one-shot roo
 Found **two proved reasons T6 natural preflight could never accept actual producer output**: four `latest.json` producers chmod to 0644, but consumer accepted only 0600; Market Context producer has top-level `observed_at`, not top-level `evaluated_at`. Corrected only the natural one-shot reader: exact UID979/path/mode protection maintained, allow 0644/0600 for latest only; V2 append-only ledger remains 0600. Per-model timestamp selection and 900s freshness remain strict. Source QA **54 focused PASS, 577 selected integration PASS**. No root state read or natural acceptance was authorized, and T5 staging manifest remains frozen/invalid for T7. Upstream stacked PR independent review and consolidated final release manifest pending. NO_CUTOVER.
 
 **T7 exact-source QA:** SHA `cbc493b0958b3eaa9c924c2267d81bef1c8614c6`, **577/577 selected PASS**, **54/54 focused PASS**, governance and documentation PASS, main delta **73 paths / 2958 Git blobs**. Root production/market source freshness not proven. New manifest must be based on a **future approved merged-main SHA**, not this branch or frozen T5 operator.
+
+## P1.1-T8 transition acceptance checkpoint (2026-10-14)
+
+- The prior root natural one-shot reported Stage observation success on initial PRE_GAINER seed alone. T8 prevents this false positive: first/multi-coin seed is UNOBSERVED_V2_SEED_ONLY_NO_TRANSITION, CLI exit 3; a parent-linked native transition remains WATCH only.
+- No change to BS Stage/Pattern/Lane taxonomy, 55s child, protected market broker, BE execution authority, production units, signals or positions. NO root stage or natural runtime acceptance.
+- Independent Git review, final exact merged source manifest, process-level attribution and 1H causal market/Pattern/Lane proof are still required. See docs/operations/SPOT_V4_P1_STAGE_V2_T8_TRANSITION_ACCEPTANCE_GATE_20261014.md. P1_RUNTIME_HOLD; P2–P5 pending.
