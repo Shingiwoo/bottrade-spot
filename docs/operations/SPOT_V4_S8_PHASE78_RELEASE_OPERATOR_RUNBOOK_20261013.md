@@ -194,6 +194,61 @@ PY
 
 This status check is **not** permission to generate a synthetic `preregister.json`, start PAPER, activate READY or replay the consumed natural operator. A future Strategy Forward validation must have a legitimate preregistered owner, real post-cutover canonical READY signals, and permitted PAPER lifecycle evidence before it can perform meaningful forward outcome evaluation. If the current status is SKIP_SOURCE_MISSING, document it as an **unavailable downstream research prerequisite**, not a Phase7/8 failure.
 
+### Root scalar follow-up actual result — 2026-10-13 (verified operator output)
+
+The operator ran the documented root **read-only** status check for
+the **same 2026-10-13 01:30–01:38 UTC** natural release cycle; output:
+
+```text
+STRATEGY_FORWARD_VALIDATION_SIDECAR STATUS= SKIP_SOURCE_MISSING RC= None
+P4_FAST_PULLBACK_HOLDOUT_SIDECAR STATUS= SKIP_UPSTREAM_NOT_PASS RC= None
+CANONICAL_BS_PLAN_READY_SIDECAR STATUS= PASS RC= 0
+PREREGISTER MISSING
+READY_FEED PRESENT_REGULAR
+```
+
+These are operator-supplied read-only findings, matched against existing
+source code and the independently verified natural sanitized receipt.
+No raw protected Strategy state was exported through SentinelX.
+
+**Causal classification and scope:**
+
+1. Existing Unified BS `_run_strategy_forward_validation_sidecar`
+   requires both its checked-in script and
+   `BS/research/spot_v4_strategy_forward_validation_v1/preregister.json`.
+   This specific preregistration path is confirmed **MISSING**. The observed
+   `SKIP_SOURCE_MISSING` is therefore an expected fail-closed gate, **not**
+   evidence that the completed Phase 7/8 subprocess chain regressed.
+2. `_run_p4_fast_pullback_holdout_sidecar` checks
+   `upstream_status == "PASS"` from Strategy Forward. It therefore returns
+   `SKIP_UPSTREAM_NOT_PASS` without running the P4 holdout. This is a
+   dependent research terminal skip, **not** a failure of the 13 required
+   natural acceptance stages.
+3. `ready_feed.json` is `PRESENT_REGULAR` by root file metadata, **not
+   verified `CANONICAL_ACTIVE`**; existence alone is not an authority
+   assertion. The verified Phase8 artifact from this cycle remains
+   `CANONICAL_PENDING`. The forward validator requires a legitimate
+   `forward_validation_preregister` gate (fixed cohort thresholds,
+   permitted review cells, no historical backfill or automatic promotion)
+   **and** a canonical feed with `authority_mode=CANONICAL_ACTIVE`.
+   Do not infer that supplying the missing file would make validation pass.
+4. Both one-shot BS root operators remain **consumed**. No source fix,
+   permissions bypass, synthetic preregistration, paper signal generation,
+   CANONICAL_ACTIVE activation or re-run is authorized by these facts.
+
+**Final root-cause statement:**
+`PHASE78_NATURAL_PASS / STRATEGY_FORWARD_PREREGISTER_MISSING /
+ P4_DEPENDENCY_SKIP_EXPECTED / READY_FEED_AUTHORITY_UNVERIFIED /
+ CANONICAL_PENDING_NO_READY / ROLLBACK_PASS`.
+
+**Next real engineering work** is a separate governance-approved change
+for legitimate forward cohort source/preregistration ownership and READY
+authority transition prerequisites **only if** policy and real post-cutover
+evidence justify it. Phase8 causal candidate rows and rejection reasons
+can first be audited independently read-only to determine actual READY
+starvation. Avoid conflating Strategy Forward research validation with
+canonical admission or adding a second READY owner.
+
 ### Remaining handoff
 
 - Validate Phase8 candidate rows and exact Opportunity/Generation causal identities independently **without exposing trade payloads**. A canonical `CANONICAL_PENDING` artifact can exist with **zero READY**; this cycle did not prove READY.
@@ -217,8 +272,8 @@ This status check is **not** permission to generate a synthetic `preregister.jso
 
 Do **not** assert Canonical READY or paper profitability from subprocess
 returncode=0, empty/zero evidence rows, or terminal receipt presence alone.
-Strategy Forward preregistration remains absent/untrusted; it cannot be
-invented to promote research.
+Strategy Forward preregistration was confirmed **MISSING** by the later
+root-only scalar follow-up. No synthetic preregistration or READY promotion.
 
 **Required after operator:** use SentinelX to read the new sanitized receipt
 and check runtime-stage provenance. If any stage fails, keep PR/release HOLD
