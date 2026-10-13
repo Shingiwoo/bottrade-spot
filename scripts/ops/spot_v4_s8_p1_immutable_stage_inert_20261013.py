@@ -282,7 +282,9 @@ def preflight() -> tuple[list, list]:
         "tests/ops/test_spot_v4_s8_p1_immutable_stage_inert_20261013.py",
         "docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md",
     ))
-    if not mandatory.issubset(paths) or not paths.issubset(ALLOWED_CHANGED):
+    # Require the FULL exact reviewed source delta, not only a subset: a
+    # missing required research/test/doc path is a changed release contract.
+    if not mandatory.issubset(paths) or paths != ALLOWED_CHANGED:
         raise RuntimeError("unreviewed_source_delta")
     if CUTOVER.exists() or CUTOVER.is_symlink() or FINAL.exists() or FINAL.is_symlink():
         raise RuntimeError("cutover_or_release_target_exists")
