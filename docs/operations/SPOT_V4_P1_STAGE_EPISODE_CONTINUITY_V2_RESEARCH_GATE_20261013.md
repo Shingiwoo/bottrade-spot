@@ -214,3 +214,70 @@ legitimate new closed bar exists. **P1_RUNTIME_HOLD / NO_CUTOVER**.
 - Added separate-PID concurrency fixture: two existing-owner-equivalent processes race on the same V1 PRE_GAINER under `.stage_provenance.lock`; exactly **one V2 seed** is appended and the other returns WAIT/noop. The V1 file is unchanged. This validates the lock's inter-process idempotency, not protected live runtime permissions.
 - Source V2 suite now **77 PASS, one explicit SKIP** on branch without P1 Stage functions. That exact integration test executes successfully when overlaid on PR #1153; do not count the SKIP as an independently passed main-branch native Stage transition.
 - The **existing-owner runtime write gate is NOT installed**. A root-controlled, independently reviewed V2 activation approval must be required before any runtime call to `seed_from_verified_v1_owner`, and current Phase3/Generation/native inputs must be exact protected same-cycle snapshots. Do not enable by a caller-supplied activation watermark alone. The future approved writer must also append audited V2 progression records, crash-replay receipts, and use an entirely new immutable source release manifest with S8 UDS and rollback checks. These remain STOP blockers.
+
+## P1.1 T1/T2 Stage writer acceptance — 2026-10-13 (source-only)
+
+The new `screener_v33/spot_v4/stage_episode_transition_writer_v2.py`
+implements **the T1/T2 append-only continuation path** without creating
+a separate Stage detector or modifying the existing V1 owner. It is
+**NOT imported or called by active BS**, and the root activation approval
+file **does not exist on VPS**.
+
+**Writer transaction:** existing owner path → root operator marker →
+same original `.stage_provenance.lock` → recheck marker → current
+Opportunity latest.json and exact MarketContext/Phase3/Generation sibling
+owner rows → validated V2 episode prior and hash-chain → purely native
+closed-1H Stage Fact and Stage Replay from P1 #1153 → single V2 JSONL
+append 0600 + fsync → categorical/watch-only receipt. V1 file remains
+byte-for-byte unchanged. T2 reads the T1 prior by exact episode and
+uses its own new MarketContext and recomputed Phase3 ID, while requiring
+the same Generation identity/sequence/start and 15M thesis anchor
+not weakened.
+
+**Approval model:** exact immutable source release SHA, absolute owner
+state path, `P1_STAGE_V2_RESEARCH_WRITER_ONLY` scope, explicit approval
+nonce, root-owned immutable-direction `/etc/bottrade-spot-s8/`
+marker `APPROVED_STAGE_V2_WRITER.json` with root-controlled
+file/directory (no symlink or writable-to-untrusted), bounded approval
+start and expiry (≤24h), and a source evaluation no older than 15m.
+The marker is **not** created by the code and cannot be supplied using a
+user-selected path. The current source is intentionally inactive, and
+the *seed helper* is also not active; a future P1 owner integration must
+bind **both seed and continuation** to a single approved release gate,
+not merely its existing caller-provided activation watermark.
+No instructions in this document authorize creating the marker today.
+
+**Persistence contract:** V2 `previous_v2_receipt_id` is a single
+append-order global hash chain, while `previous_episode_receipt_id`
+points to a strictly earlier closed-bar receipt for the same episode.
+The new Stage fields, previous/current Stage, native 1H source close,
+Phase3 and Generation provenance and watch-only authority flags are
+committed in the SHA256 receipt. Duplicate/stale bars return NOOP under
+the same lock. Malformed, interrupted/truncated or tampered JSONL
+is **FAIL_CLOSED**; do not silently truncate the ledger. Recovery
+requires a separately reviewed root-only backup restore and parity
+audit, never automated corruption repair.
+
+**Source-only offline acceptance:** T0 seed PRE_GAINER → native closed
+1H T1 FIRST_RECLAIM_ACCEPTED → persisted EARLY_IGNITION → new closed 1H
+T2 IMPULSE_CONTINUATION_ACCEPTED → persisted ACTIVE_MOVER. Reload from
+a distinct OS process and prove exactly three stored states; retry
+after lost acknowledgement and two racing processes append no
+duplicate. Wrong Generation, weakened 15M thesis, wrong protected
+Phase3 snapshot, rehashed parent corruption and torn ledger tail
+all prevent write. No synthetic market event is called real; all test
+fixtures are offline.
+
+**Critical release hold:** Although the T1/T2 source writer and
+negative tests pass on the ephemeral P1+V2 overlay, **existing
+`scripts/spot_v4_unified_opportunity_v1.py` is unchanged**. It does not
+call the writer, and this PR must NOT be merged to production alone and
+considered a natural Stage fix. V2's native packet is supplied by the
+existing owner after future approved UDS provenance; this offline
+adapter does not independently fetch/attest public market data.
+Still required: independent review of both PRs, explicit activation
+guard integration on the owner for *seed AND T1*, exact merged main
+immutable manifest and source parity, UDS/55s subprocess budget
+verification, root inert staging, backup+rollback, new one-shot
+natural BS-only acceptance and actual Pattern/Lane WATCH source proof.
+No READY/PAPER/Telegram/BE/LIVE access or cutover.
