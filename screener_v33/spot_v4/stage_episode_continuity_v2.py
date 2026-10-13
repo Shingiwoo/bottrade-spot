@@ -372,9 +372,12 @@ def verify_stage_episode_continuity_v2(
     frame = (native_htf.get("timeframes") or {}).get("1h")
     try:
         anchor_price = float(anchor.get("price")) if isinstance(anchor, Mapping) else None
+    except (TypeError, ValueError, OverflowError):
+        anchor_price = None
+    try:
         latest_close = float(frame.get("latest_close")) if isinstance(frame, Mapping) else None
     except (TypeError, ValueError, OverflowError):
-        anchor_price, latest_close = None, None
+        latest_close = None
     if (not isinstance(thesis, Mapping)
             or thesis.get("scope") != "THESIS"
             or thesis.get("canonical_sl") is not False):
