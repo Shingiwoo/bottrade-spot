@@ -344,3 +344,37 @@ STAGE_CYCLE_DIAGNOSTICS=ABSENT
 RUNTIME_MUTATION=NO
 CANONICAL_READY_CHANGE=NO
 BE_LIVE_CHANGE=NO
+
+
+## Causal UI lane source starvation — 2026-10-13 09:17 WIB
+
+Read-only active legacy cycle at 2026-10-13 02:12:17 UTC:
+- Final Qualification current opportunities: 72; statuses:
+  WAIT_ENTRY_POLICY=65, WAIT_LANE_EVIDENCE=7.
+- Exact 72/72 rows have no lane, no profile_id, no strategy_id
+  and no thesis_invalidation. It would be invalid to assign a
+  trading lane or pattern confirmation based on symbol alone.
+- Existing Parent Thesis owner script chooses HTF symbols only
+  from existing parent contexts or Qualification rows whose lane
+  is MEDIUM/SWING. Both sets are empty, giving
+  htf_symbol_count=0, htf_symbols_refreshed=[], contexts=0.
+- Thus the missing three-lane evidence is **UPSTREAM_LANE_AND_PROFILE
+  SOURCE_UNAVAILABLE**, not proof of zero chart patterns and not
+  evidence that the HTF detector itself returned negative.
+- The source-phase gate must derive lane/strategy/profile and
+  structural thesis invalidation from exact causal per-opportunity
+  strategy evidence before assigning a Parent Thesis. Do NOT
+  replace missing source with a fixed lane, optimistic heuristic,
+  symbol-only match or a WATCH-to-READY shortcut.
+- UI read-only representation must show
+  Stage=HISTORICAL_PRE_GAINER_WATCH (when exact receipt shown),
+  Pattern=NOT_AVAILABLE_FOR_CURRENT_OPPORTUNITY,
+  Lane=WAIT_UPSTREAM_LANE_EVIDENCE. No position or execution action.
+
+RELEASE_NOTE=NO_ROOT_DEPLOYMENT_WITHOUT_NEW_IMMUTABLE_SHA_MANIFEST
+LANE_UPSTREAM_QUALIFICATION_ROWS=72
+LANE_FIELD_MISSING=72
+PROFILE_FIELD_MISSING=72
+STRATEGY_FIELD_MISSING=72
+PARENT_THESIS_HTF_SYMBOLS=0
+THREE_LANE_REAL_FORWARD_ACCEPTANCE=BLOCKED_UPSTREAM_LANE_EVIDENCE
