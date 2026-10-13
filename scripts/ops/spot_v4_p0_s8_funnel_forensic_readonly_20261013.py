@@ -242,6 +242,21 @@ def summarize(states: Mapping[str, Mapping[str, Any]]) -> dict:
             "lane_no_reviewable_diagnostics": dict(sorted(lane_analysis.items())),
             "phase6_qualified": sum(r.get("qualification_status") == "QUALIFIED_RESEARCH_CANDIDATE" for r in data["phase6"]),
         },
+        "phase8_authority_mode": (
+            states["phase8"].get("authority_mode")
+            if states["phase8"].get("authority_mode") in ("CANONICAL_PENDING", "CANONICAL_ACTIVE")
+            else "UNVERIFIED"
+        ),
+        "phase8_ready_registry_count": (
+            len(states["phase8"]["ready_registry"])
+            if isinstance(states["phase8"].get("ready_registry"), list)
+            else None
+        ),
+        "phase8_ready_mutation": (
+            states["phase8"].get("ready_mutation")
+            if isinstance(states["phase8"].get("ready_mutation"), bool)
+            else None
+        ),
         "identity_check_counts": dict(sorted(mismatches.items())),
         "causal_classification": "COUNTS_ONLY_NO_FALSE_NEGATIVE_CONCLUSION",
     }
