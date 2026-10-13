@@ -1,3 +1,10 @@
+## 2026-10-13 — S8 Phase7/8 immutable stage VERIFIED (NO NATURAL CYCLE)
+
+- Operator-produced exact-SHA staging receipt reports `PASS_S8_NEW_IMMUTABLE_RELEASE_STAGED_INERT`, 2,888 Git blobs, candidate service pointers unchanged, PAPER/BE/LIVE false.
+- Independent SentinelX read-only verification confirms root-owned release `0e90dfb0889684d185f97d5e8097c054d04e7258`, SHA256 parity on unified BS runner / natural operator, all 5 candidate units disabled/inactive and all 3 legacy timers enabled/active.
+- Current repo main is allowed to advance only for documentation; natural run is pinned to this **already-staged immutable SHA**. New one-shot BS-only natural cycle **NOT EXECUTED**, Canonical READY **UNVERIFIED**.
+- Evidence and safe next operator boundaries: `docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md`.
+
 ## 2026-10-13 — S8 Phase7/8 exact-SHA immutable stage and BS-only natural operator (SOURCE ONLY)
 
 - New inert release staging helper derives from the verified c4ede operator, binds an exact merged SHA, checks root-owned Git source blob parity and the 5 S8 candidate service/timer boundaries; stage is never a service cutover.
