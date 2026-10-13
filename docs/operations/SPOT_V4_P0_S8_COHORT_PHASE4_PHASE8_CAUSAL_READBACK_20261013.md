@@ -192,6 +192,11 @@ holdout and positive/negative causal fixtures before deciding source repairs.
 
 ### Root-only **follow-up** operator after PR merge
 
+Exact amended source checkout QA: **161 targeted pytest PASS +23 subtests** and
+**165 additional S8 credential, UDS, broker, hotpath and rollback security
+checks PASS**. These are source tests, NOT substitute proof of production
+Lane reasons. No paid GitHub Actions.
+
 This is a safe second **read-only** invocation of the P0 forensic script,
 NOT any of the already-consumed S8 natural-stage operators. Replace SHA
 and HASH below with the verified merge SHA/hash of the updated script;
