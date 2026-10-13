@@ -222,7 +222,8 @@ def seed_from_verified_v1_owner(
     """One-owner fresh PRE_GAINER V1 receipt → V2 seed, fail closed.
 
     The owner must pass its canonical root, exact staged release SHA and a
-    separately approved activation watermark. The adapter itself reads V1
+    separately approved activation watermark AND independently verified,
+    root-owned exact-SHA operator marker. The adapter itself reads V1
     ledger under the original V1 owner lock. Never trust the caller's record.
     V2 seed append is exactly-once; retries return an idempotent WAIT.
     """
@@ -241,6 +242,14 @@ def seed_from_verified_v1_owner(
             or _stamp(activation_watermark) is None):
         return wait("EXPLICIT_OWNER_SEED_PARAMS_MISSING")
 
+    # Use the SAME root-owned exact-SHA guard as T1/T2, not merely a
+    # watermark supplied by a future caller. Lazy import avoids a circular
+    # module initialization: the writer imports this ledger adapter.
+    from .stage_episode_transition_writer_v2 import _operator_approved
+    if not _operator_approved(owner_state_root, source_release_sha,
+                              datetime.now(timezone.utc).isoformat()):
+        return wait("ROOT_OPERATOR_EXACT_RELEASE_APPROVAL_MISSING")
+
     with _locked_dir(owner_state_root) as dirfd:
         rows_v1 = _read_ledger(dirfd, V1_LEDGER, required=True)
         rows_v2 = _read_ledger(dirfd, V2_LEDGER, required=False)
@@ -249,6 +258,12 @@ def seed_from_verified_v1_owner(
         if len(matches) != 1:
             return wait("OWNER_V1_RECEIPT_NOT_UNIQUE_OR_ABSENT")
         old = matches[0]
+        # Bind approval to the actual, hash-verified V1 source evaluation
+        # rather than to the caller activation_watermark. This prevents
+        # onboarding a receipt issued before the root approval window.
+        if not _operator_approved(owner_state_root, source_release_sha,
+                                  old.get("evaluated_at")):
+            return wait("ROOT_OPERATOR_APPROVAL_INVALID_FOR_V1_RECEIPT")
         # Derive the immutable first-seen/episode from the actual
         # source-owner latest snapshot, not an arbitrary caller assertion.
         latest = _read_owner_snapshot(dirfd)
@@ -293,6 +308,11 @@ def seed_from_verified_v1_owner(
         rec["previous_episode_receipt_id"] = None
         rec["receipt_id"] = _digest({k: v for k, v in rec.items()
                                       if k != "receipt_id"})
+        # Revocation during validation also aborts the append. No marker
+        # may be created, edited or inferred by this research-only module.
+        if not _operator_approved(owner_state_root, source_release_sha,
+                                  old.get("evaluated_at")):
+            return wait("ROOT_OPERATOR_APPROVAL_REVOKED_BEFORE_SEED_APPEND")
         _append_checked(dirfd, rec, len(rows_v2))
         out["status"] = "PASS_NEW_V2_SEED_APPEND_WATCH_ONLY"
         out["appended"] = 1
