@@ -82,3 +82,11 @@ No component mutates READY, PAPER, Telegram, BE, LIVE or systemd.
 ### P1.4 source checkpoint 2026-10-13
 
 New inert root stage requires exact live GitHub main (not just local origin/main), fixed reviewed delta and trusted immutable release. 21 safety tests PASS and 275 S8/P1 targeted tests PASS; root not run. See docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md. PR remains Draft and no natural Stage transition is claimed.
+
+### 2026-10-13 — P1.4 Social Radar main sync
+
+Source branch was merged from `main=aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` (PR #1182 Social Radar). No conflict; all five Social Radar Git blob IDs remain identical to `main`, with **zero** Social Radar files changed relative to that base. PR #1153 still changes exactly **45 paths**, while its full Git tree increases **2925 → 2930**. No Social Radar ownership or research promotion was introduced by P1.
+
+The new inert operator pins updated BASE_MAIN and 2930 exact regular blobs, and verifies all five Social Radar reviewed blob IDs in addition to the ten original S8 security pins. Additional tests cover stage receipt child upstream skip, success with bounded `timeout=55`, fail-closed timeout; protected UDS/credential existing tests remain mandatory. For a future natural BS-only run, use a newly reviewed, separately bounded one-shot operator with exact staged SHA, socket isolation, Stage ledger provenance, and scoped rollback, **never** the consumed Phase78 operator. The complete specification and STOP conditions are in `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
+
+**P1.4 continues on HOLD** until independent PR approval, merged SHA, root inert staging and real BS-only natural receipt. No PAPER/BE/LIVE/Telegram or READY change.
