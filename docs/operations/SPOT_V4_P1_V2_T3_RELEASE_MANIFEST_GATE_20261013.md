@@ -28,3 +28,14 @@
 - Source pass != GitHub review approval != inert root stage != natural T1/T2. If market conditions yield no confirmed closed-bar transition, mark **UNOBSERVED**, never fabricate Stage evidence. No READY/PAPER/Telegram/BE/LIVE/Futures/UI modifications.
 
 **Status:** `P0_PASS / P1.1_T2_SOURCE_PASS / T3_NEW_MANIFEST_SOURCE_QA_PENDING / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## T3 source QA evidence — 2026-10-13
+
+- Exact tested SHA **`46482919de521f427f6e252125064e8903448697`**, cumulative Git delta **64 changed paths / 2949 regular blobs** against main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6`. Three new T3 paths, no modification to old 45-path/57-path source operators or consumed Phase78.
+- Initial T3 own-manifest test revealed **four omitted T2 natural-one-shot paths**; fail-closed exact path assertion rejected source as intended. Corrected ONLY this newly authored T3 source operator's explicit allowlist (commit `46482919de521f427f6e252125064e8903448697`), no old operator/test relaxation. T3 own-source suite: **32/32 PASS**.
+- A selected 569-test run initially had **568 PASS / 1 test failure** in inherited `test_unix_server_rejects_unauthorized_peer_before_handling` (`BrokenPipeError` from unauthorized peer socket closed before test `sendall`). The unchanged broker suite passed **12/12** in isolation. Rerun of the exact 569-test selection then **569/569 PASS in 5.90s** at the SHA above. Record as **intermittent UDS test scheduling flakiness**; do not claim it conclusively eliminated or edit the security test. No actual live UDS network request.
+- Read-only SentinelX control-plane baseline: five S8 candidate services `inactive/disabled`; three legacy timers `active/enabled`; `/etc/bottrade-spot-s8/APPROVED_STAGE_V2_WRITER.json` absent. `origin/main` still `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` on 2026-10-13.
+- Official Binance Spot REST API docs checked: current [Spot REST reference](https://developers.binance.com/en/docs/products/spot/rest-api) and [Spot Market endpoints](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market). This T3 manifest changes **no Binance API call, endpoint, credential routing or public UDS transport**.
+- This 569-test suite is a selected source regression, NOT full-repository test coverage, NOT reviewer APPROVED, NOT merged-main release SHA, NOT root staging, and NOT natural Stage/Pattern/Lane acceptance. Human review remains prerequisite. New exact-SHA manifest must be re-pinned if approved merged main changes.
+
+**Gate:** `T3_NEW_MANIFEST_SOURCE_QA_PASS / G1_REVIEW_PENDING / G2_ROOT_STAGE_HOLD / P1_RUNTIME_HOLD / NO_CUTOVER`.
