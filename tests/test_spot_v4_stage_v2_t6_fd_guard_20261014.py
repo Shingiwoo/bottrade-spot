@@ -60,10 +60,10 @@ def test_all_state_path_symlinks_are_blocked(tmp_path,tamper):
     assert not isinstance(exc.value,FileNotFoundError)
 
 
-@pytest.mark.parametrize("tamper", ["file_open","file_hardlink","file_wrong_uid","research_group_writable","folder_group_writable","oversized"])
+@pytest.mark.parametrize("tamper", ["file_world_writable","file_hardlink","file_wrong_uid","research_group_writable","folder_group_writable","oversized"])
 def test_wrong_identity_permissions_size_fail_closed(tmp_path,tamper):
     m,p,uid=fixture(tmp_path)
-    if tamper=="file_open":p.chmod(0o644)
+    if tamper=="file_world_writable":p.chmod(0o666)
     elif tamper=="file_hardlink":os.link(p,p.with_name("copy.json"))
     elif tamper=="file_wrong_uid":uid+=1
     elif tamper=="research_group_writable":(m.STATE/"research").chmod(0o770)

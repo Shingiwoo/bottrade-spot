@@ -108,9 +108,13 @@ def _read_bs_owned_blob(
             raise
         try:
             st=os.fstat(fd)
+            # Canonical producer latest.json files are published as 0644
+            # below BS state directories owned by UID979 and not traversable
+            # by other users. The private append-only V2 ledger stays 0600.
+            required_modes=(0o600,) if filename!="latest.json" else (0o600,0o644)
             if (not stat.S_ISREG(st.st_mode) or st.st_uid!=owner_uid
-                    or stat.S_IMODE(st.st_mode)!=0o600 or st.st_nlink!=1
-                    or st.st_size>8_000_000):
+                    or stat.S_IMODE(st.st_mode) not in required_modes
+                    or st.st_nlink!=1 or st.st_size>8_000_000):
                 raise RuntimeError("BS_SOURCE_FILE_UNTRUSTED")
             raw=os.read(fd,8_000_001)
             final=os.fstat(fd)
@@ -139,7 +143,11 @@ def _source_ready(now:datetime)->None:
         packet=json.loads(_read_bs_owned_blob(root/"latest.json"))
         if packet.get("model")!=model:
             raise RuntimeError("SOURCE_MODEL_DRIFT")
-        stamp=datetime.fromisoformat(str(packet.get("evaluated_at","")).replace("Z","+00:00"))
+        # Market Context producer uses top-level observed_at, unlike
+        # Opportunity/Invalidation/Generation which publish evaluated_at.
+        freshness_key=("observed_at" if folder==
+                       "spot_v4_unified_market_context_v1" else "evaluated_at")
+        stamp=datetime.fromisoformat(str(packet.get(freshness_key,"")).replace("Z","+00:00"))
         if (stamp.tzinfo is None or stamp>now
                 or (now-stamp).total_seconds()>900):
             raise RuntimeError("SOURCE_STALE_OR_FUTURE")
