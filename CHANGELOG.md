@@ -66,6 +66,31 @@
   No Stage continuation, READY, PAPER, BE, LIVE or UI release claimed.
 - Handoff: docs/operations/SPOT_V4_CHATC_L3L4_S8_EXACT_MAIN_SOURCE_RECONCILIATION_20261012.md.
 
+## 2026-10-13 — P0 67-cohort frozen evidence acceptance
+
+- Exact 67-cohort follow-up: 11 of 11 Matrix no-match rows have valid frozen T0 threshold-failure traces; 271 cell-rule fail events, zero reported missing-feature failures, and no FAST-only ingress suppression. Four widespread failed features across all 11: RS vs BTC 1H, RS vs BTC 4H, EMA13 15M hold, and coin 4H return. Rule failures do not establish economic false negatives.
+- The remaining single exact-identity Lane row shows WAIT_15M_STRUCTURE_RESET with a failed execution gate and valid causal-boundary flag. The restricted output does not independently re-evaluate individual candles. Phase6 zero qualified, Phase7 all wait, Phase8 all pending and zero READY are consistent.
+- Added nine synthetic Phase6→7→8 chained tests. Valid evidence forms a complete pending plan without READY; invalid 15M, entry WAIT, active resistance, unavailable tick, exchange non-trading, risk geometry, or wrong identity stays blocked.
+- P0 source/frozen cohort PASS. No deployment or trading gate changes; unpromoted room proxy remains annotation-only. Full evidence: docs/operations/SPOT_V4_P0_PHASE4_TO_PHASE8_67_COHORT_CAUSAL_ACCEPTANCE_20261013.md.
+
+## 2026-10-13 — P0 protected 67-cohort verified; redacted frozen T0 Lane reasons + 15M guard follow-up
+
+- Operator actual root-only SHA-pinned Phase4–8 same-cycle readback: 67 Opportunity, Phase4 18 Generation/49 missing, Phase5 12 ENTRYABLE/55 other, 12 Lane evidence, 11 NO_REVIEWABLE_MATCH with zero post-ingress cell matches/11 T0 reason traces, 1 exact Lane evidence verified, Phase6 0 QUALIFIED (55 WAIT_ENTRY_POLICY/11 WAIT_LANE_EVIDENCE/1 WAIT_EXECUTION_READINESS with WAIT_15M_STRUCTURE_RESET), Phase7 67 WAIT_FINAL_QUALIFICATION and Phase8 67 WAIT_TARGET_EXIT_PLAN.
+- All six Opportunity sets align except expected Lane evidence sparse 55; identity mismatch counters empty (zero). Phase8 CANONICAL_PENDING, READY registry 0, READY mutation false. Independent classification: **no proof 11 false negatives**; 67 S8 remains separate from 72 legacy.
+- Extended existing root-only read-only P0 forensic in `scripts/ops/spot_v4_p0_s8_funnel_forensic_readonly_20261013.py`: aggregate only whitelisted `MISSING` versus `FAIL` Matrix rule field counters, frozen ASOF reason trace/ingress evidence, and exact 15M execution guard provenance. No raw symbol, threshold values, Generation IDs, secrets, prices, plans, orders or protected state write.
+- New synthetic negative fixtures include T0 future/invalid provenance, Matrix invalid reason redaction, and 15M guard/identity mismatch. Source-only regression PASS `161 pytest +23 subtests`; 165 additional S8 credential/UDS/broker/rollback/hotpath security tests PASS; governance/docs sync PASS on the PR review HEAD.
+- No Matrix rule change, Lane override, new service, READY/PAPER/Telegram/BE/LIVE or rerun of historical natural BS cycle. `P0.1_PASS / P0.2_FUNNEL_VERIFIED / P0.3_CAUSAL_REASON_PENDING_ROOT_FOLLOWUP / P0.4_HOLD`.
+- Canonical operations documentation: `docs/operations/SPOT_V4_P0_S8_COHORT_PHASE4_PHASE8_CAUSAL_READBACK_20261013.md`.
+
+## 2026-10-13 — P0 exact-cohort S8 Phase4–8 read-only forensic gate (SOURCE ONLY)
+
+- P0.1 source audit on `main=63c7fbcaac9aab71374ed24b027a729e0c70922c`: Draft #1153 Stage/Pattern/Lane HEAD `26e1956c` (40 files, ahead 8/behind 0, no reviews); Draft #1168 UI HEAD `f3bd1c37` (5 files, diverged 71 behind, no reviews). Diff overlap only `CHANGELOG.md`; source scopes separate, but #1153 still requires new exact-SHA immutable release and causal admission proof.
+- P0 as-of 67 S8 reported cohort (49 no Generation, 18 with, Phase5 12 ENTRYABLE, Phase6 zero QUALIFIED and 11 `NO_REVIEWABLE_MATCH`) is **not** legacy 72 cohort. Row-level frozen identity/root readback pending; no false-positive WAIT repair asserted.
+- Added root-only read-only 6-file aggregate diagnostic `scripts/ops/spot_v4_p0_s8_funnel_forensic_readonly_20261013.py`, strict exact natural-cycle window, fixed owner/model and protected path checks, no raw symbol/ID/secret exports, no changes to scanner/strategy/gates/PAPER/BE/LIVE.
+- Added 12 negative/test cases for missing Generation, duplicate/wrong Opportunity, Generation/market mismatch, owner/model drift, future/out-of-cycle source, symlink, no-root and no side effects. Exact main + new tests: **156 pytest PASS, 23 subtests PASS**.
+- `P0.1_SOURCE_AUDIT_DONE / P0.2_ROOT_FROZEN_T0_NOT_RUN / P0.3_HOLD / P0.4_HOLD / NO_TRADE_AUTHORITY_CHANGE`.
+- Operations runbook: `docs/operations/SPOT_V4_P0_S8_COHORT_PHASE4_PHASE8_CAUSAL_READBACK_20261013.md`.
+
 ## 2026-10-13 — S8 Strategy Forward terminal SKIP: root-only preregistration gate confirmed
 
 - Subsequent bounded root **read-only**, same-cycle verified stage scalar output:
