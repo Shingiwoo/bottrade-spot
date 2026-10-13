@@ -1,3 +1,10 @@
+## 2026-10-13 — P0 67-cohort frozen evidence acceptance
+
+- Exact 67-cohort follow-up: 11 of 11 Matrix no-match rows have valid frozen T0 threshold-failure traces; 271 cell-rule fail events, zero reported missing-feature failures, and no FAST-only ingress suppression. Four widespread failed features across all 11: RS vs BTC 1H, RS vs BTC 4H, EMA13 15M hold, and coin 4H return. Rule failures do not establish economic false negatives.
+- The remaining single exact-identity Lane row shows WAIT_15M_STRUCTURE_RESET with a failed execution gate and valid causal-boundary flag. The restricted output does not independently re-evaluate individual candles. Phase6 zero qualified, Phase7 all wait, Phase8 all pending and zero READY are consistent.
+- Added nine synthetic Phase6→7→8 chained tests. Valid evidence forms a complete pending plan without READY; invalid 15M, entry WAIT, active resistance, unavailable tick, exchange non-trading, risk geometry, or wrong identity stays blocked.
+- P0 source/frozen cohort PASS. No deployment or trading gate changes; unpromoted room proxy remains annotation-only. Full evidence: docs/operations/SPOT_V4_P0_PHASE4_TO_PHASE8_67_COHORT_CAUSAL_ACCEPTANCE_20261013.md.
+
 ## 2026-10-13 — P0 protected 67-cohort verified; redacted frozen T0 Lane reasons + 15M guard follow-up
 
 - Operator actual root-only SHA-pinned Phase4–8 same-cycle readback: 67 Opportunity, Phase4 18 Generation/49 missing, Phase5 12 ENTRYABLE/55 other, 12 Lane evidence, 11 NO_REVIEWABLE_MATCH with zero post-ingress cell matches/11 T0 reason traces, 1 exact Lane evidence verified, Phase6 0 QUALIFIED (55 WAIT_ENTRY_POLICY/11 WAIT_LANE_EVIDENCE/1 WAIT_EXECUTION_READINESS with WAIT_15M_STRUCTURE_RESET), Phase7 67 WAIT_FINAL_QUALIFICATION and Phase8 67 WAIT_TARGET_EXIT_PLAN.

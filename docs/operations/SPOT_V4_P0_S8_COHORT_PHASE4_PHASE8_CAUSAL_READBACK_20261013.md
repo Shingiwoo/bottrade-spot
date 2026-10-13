@@ -1,7 +1,9 @@
 # BOTTRADE-SPOT P0 — Exact-cohort S8 Phase4–8 forensic gate
 
+> **FINAL P0 UPDATE (2026-10-13):** Two SHA-pinned root-only reads have been completed and matched the 67-cohort. The second read proves all 11 zero-match cases have frozen T0 **threshold failures, not missing feature values or FAST ingress suppression**; the twelfth case has the exact 15M reset guard fail-closed. New Phase6→7→8 chained positive/negative fixtures are documented in [SPOT_V4_P0_PHASE4_TO_PHASE8_67_COHORT_CAUSAL_ACCEPTANCE_20261013.md](SPOT_V4_P0_PHASE4_TO_PHASE8_67_COHORT_CAUSAL_ACCEPTANCE_20261013.md). **P0 acceptance is completed at the source/frozen-cohort level; no runtime cutover or UI promise. Historical P0 root instructions below are archival; do not re-run them solely for P0.**
+
 **Date:** 13 October 2026 (WIB)  
-**State:** P0.1 SOURCE REVIEW DONE / P0.2 AGGREGATE ROOT FORENSIC PREPARED / P0 FULL ACCEPTANCE HOLD  
+**State:** P0_SOURCE_AND_FROZEN_COHORT_PASS / NO_DEPLOY / NO_TRADE_CHANGE  
 **Sector:** existing Unified BS (research forensic only; no new owner, scanner, scheduler, READY writer or endpoint).  
 **Master control:** Library `BOTTRADE_SPOT_MASTER_PLAN_P0_P5_3_TUJUAN_UI_2026-10-13.md`, P0.1–P0.4.  
 **SOP:** Library `SOP-ANALISIS-CRYPTO-v2.1.md` canonical; V2.2 timing advisory is experimental, never BUY.
@@ -240,3 +242,11 @@ candle re-query is authorized.
 | WIB | P0 task | Base → branch | Source delta | TEST | VPS | Status | Next |
 |---|---|---|---|---|---|---|---|
 | 2026-10-13 | P0.1/P0.2 source forensics | `63c7fbca...` → exact PR HEAD | bounded read-only aggregate helper + tests + CHANGELOG/runbook | 156 targeted, 23 subtests PASS; governance pending | SOURCE_ONLY, NO_CHANGE | P0_PARTIAL_HOLD | Root operator outputs exact S8-67 aggregate, then classify 11 and 1 |
+
+
+## Closed P0 checkpoint — 13 October 2026
+
+- Actual second readback at `2026-10-13T03:31:40.233212Z`: 11/11 exact T0 threshold failure traces, no missing-feature reason or FAST-only suppressed matches; 271 Matrix **cell-rule** events; one exact causal 15M reset guard (`gate_pass=false`, `state=WAIT_15M_STRUCTURE_RESET`).
+- Root input and output remain protected; root commands above are historical evidence instructions, **not new required steps**. No operator should replay natural S8 Phase7/8 or activate READY.
+- Phase6→7→8 chained positive and wrong-ID/15M/risk/tick/resistance/trading negative fixtures verified in `tests/ops/test_spot_v4_p0_s8_phase678_pending_chain_20261013.py` (9 tests).
+- Final P0 acceptance evidence and room-authority limitation: `docs/operations/SPOT_V4_P0_PHASE4_TO_PHASE8_67_COHORT_CAUSAL_ACCEPTANCE_20261013.md`. P0 source/frozen cohort PASS, P1–P5 not covered; P0 does not deploy anything.
