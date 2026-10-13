@@ -26,3 +26,10 @@ Official Binance Spot General REST and Market documentation checked 2026-10-14: 
 Next: independent stacked PR review/consolidation and merged exact main SHA; reviewed root signer whose SO_PEERCRED/cgroup/exact receipt verification cannot be spoofed by UID979; one final reviewed immutable release manifest; separately authorized inert root staging; actual UDS child timing and natural closed-1H Stage transition/Pattern/FAST-MEDIUM-SWING evidence. No root commands in T10 source phase.
 
 Status: T10_SOURCE_CONTRACT_QA / G1_INDEPENDENT_REVIEW_PENDING / G2_ROOT_SIGNER_UNIMPLEMENTED / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Verified committed-source regression receipt — 2026-10-14 WIB
+
+- Tested exact source commit 00c52c4a431760d5f119b603469dbdb130cf6bc6. Unchanged main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6. Cumulative 80 changed Git paths / 2965 regular blobs (verified by actual git commands).
+- 43/43 focused T9/T10 contract PASS. 1337/1337 selected integrated Stage V2, S8 UDS, previous natural once and P1/SMC tests PASS from 66 files, 11 warnings and 6 subtests in 21.84s. Four old SHA-pinned 45/57/64/69-file stager suites intentionally excluded: they must reject newer exact-SHA code, and no historic tests/operators were changed. Full repo test suite NOT claimed.
+- DOCUMENTATION_SYNC=PASS and CANONICAL_GOVERNANCE=PASS against original main, including research READY-write denial, live order hard block and BS/BE separation.
+- No signer/root secret installed, no operator call to verifier and no runtime success route. Actual peercred/cgroup, natural closed-1H Stage event and broker UDS duration remain UNOBSERVED. Signing an asserted client ID would not be trusted evidence.
