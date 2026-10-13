@@ -1,3 +1,22 @@
+## 2026-10-13 — S8 Phase7/8 exact-SHA immutable stage and BS-only natural operator (SOURCE ONLY)
+
+- New inert release staging helper derives from the verified c4ede operator, binds an exact merged SHA, checks root-owned Git source blob parity and the 5 S8 candidate service/timer boundaries; stage is never a service cutover.
+- New single-cycle S8 BS-only natural operator requires all 13 early and late stage receipts PASS, fresh `CANONICAL_PENDING` proof and no READY/BE/LIVE authority; archives old stage receipts to a distinct path, uses unique systemd drop-ins, and restores original BS/broker pointers in `finally`.
+- Runbook: [Phase7/8 release operator](docs/operations/SPOT_V4_S8_PHASE78_RELEASE_OPERATOR_RUNBOOK_20261013.md). **No root stage or natural cycle executed** by this source change; no claim of Canonical READY or PAPER activation.
+
+## 2026-10-13 — S8 protected-root provenance preflight executed (SOURCE ONLY)
+
+- S8 candidate remains off: 5 disabled/inactive services, original 3 timers active, PAPER approval marker absent. Nonroot SentinelX is intentionally unable to inspect protected BS state and never widens permission.
+- Added a SHA256-pinned **read-only, root-only** Phase 7–8 path/JSON/freshness probe with 15 fixed input paths and a new single-write sanitized audit receipt. The operator command is prepared at [S8 root preflight runbook](docs/operations/SPOT_V4_S8_PHASE78_PROTECTED_ROOT_OPERATOR_PREFLIGHT_20261013.md) and was executed successfully for read-only evidence.
+- Probe negative tests 9 PASS; supplemental S7/S8/UDS/rollback tests 156 PASS (+6 subtests). The operator **has now executed** the root-only probe; SentinelX read back a 15-path sanitized receipt at 2026-10-13 00:42 UTC. Opportunity/Market/Generation/Qualification/Evidence exist as JSON; Generation/Qualification 63 contexts and ~486 minutes stale. Parent/Target latest absent; downstream directories unresolved. No inference of READY, fresh generation or preregistration. PR #1175 remains Draft, unmerged/undeployed.
+
+## 2026-10-13 — S8 Phase 7–8 protected BS input binding (SOURCE ONLY / Draft PR #1175)
+
+- The existing Unified BS runner now forwards explicit BS-owned protected-state input paths to the existing Parent Thesis, Lane Entry Timing, Lane Regime/Remaining Move, Final Target/Exit, Lane-native Target/Exit, and Canonical Plan sidecars **only with exact S8 trusted-code opt-in**. No change to legacy defaults, shared READY authority, core trading logic, service/scheduler, PAPER, Telegram, BE or LIVE.
+- Candidate Canonical Plan uses a BS-private optional authority/consumer path and must remain `CANONICAL_PENDING` when no valid authority exists. Strategy Forward script exists in source; protected `preregister.json` presence is not confirmed and was not fabricated.
+- Isolated VPS source clone: new contract **10 PASS**, targeted Phase 7/8/S8 safety **253 PASS** (+23 subtests), Phase 2–6/Canonical Plan **175 PASS**; total **428 pytest PASS / 0 FAIL**. No natural S8 run, release staging, merge or deployment. Protected-state root requires separate audited privileged inspection, with old receipt Phase 7–8 failures still unresolved.
+- Source report: [S8 Phase 7–8 protected input repair](docs/operations/SPOT_V4_S8_PHASE7_PHASE8_PROTECTED_INPUT_SOURCE_REPAIR_20261013.md). PR #1175 is Draft, not a signal/READY acceptance or authorization for PAPER cutover.
+
 ## 2026-10-12 — durable sanitized VPS audit receipts readable by SentinelX (operator setup pending)
 
 - Adds mandatory README and [Shared Audit Receipts runbook](docs/operations/SPOT_V4_SHARED_AUDIT_RECEIPTS_SENTINELX_V1_20261012.md): one-time operator root provisioning of `/mnt/spot/research/ops_audit_receipts` under a root-controlled non-group-writable parent; `root/` root-write and SentinelX-read, `agent/` group-write for SentinelX.
