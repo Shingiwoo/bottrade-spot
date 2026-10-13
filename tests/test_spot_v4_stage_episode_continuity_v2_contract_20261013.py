@@ -47,6 +47,13 @@ def case():
         "market_context_observed_at": OLD_OBS, "evaluated_at": OLD_EVAL,
         "source_close_time": OLD_OBS, "stage_state": old_stage,
         "generation_id": "GEN-A", "invalidation_research_id": "IR-A",
+        "generation_started_at": "2026-10-13T00:45:00+00:00",
+        "generation_seq": 1,
+        "source_packet_sha256": {
+            "opportunity": "b"*64, "market_context": "c"*64,
+            "phase3": "d"*64, "generation": "e"*64,
+            "native_htf": "f"*64,
+        },
         "stage_carryover_authorized": False,
         "decision_authority": "NONE", "ready_mutation": False,
         "paper_mutation": False, "telegram_mutation": False,
@@ -69,7 +76,7 @@ def case():
         "opportunity_id": OID, "symbol": SYMBOL,
         "market_context_id": new_context_id,
         "invalidation_research_id": "IR-A",
-        "generation_alive": True, "generation": {
+        "generation_alive": True, "generation_seq": 1, "generation": {
             "generation_id": "GEN-A", "status": "ACTIVE_RESEARCH",
             "started_at": "2026-10-13T00:45:00+00:00",
         },
@@ -85,7 +92,7 @@ def case():
             "15m_closed_bar_cutoff_at": NEW_BAR,
         },
         "thesis_invalidation": {
-            "anchor": {"timeframe": "15m",
+            "anchor": {"timeframe": "15m", "price": 96.0,
                        "confirmed_at": "2026-10-13T01:45:00+00:00"},
         },
     }
@@ -95,6 +102,7 @@ def case():
         "timeframes": {"1h": {
             "status": "PASS", "available": True,
             "causal_boundary_verified": True, "closed_bar_cutoff": NEW_BAR,
+            "latest_close": 110.0, "structure": {"last_event": None},
         }},
         "closed_bar_cutoffs": {"1h": NEW_BAR},
     }
@@ -140,6 +148,15 @@ def test_positive_exact_two_closed_snapshots_are_watch_only_and_immutable():
     (lambda p: p["market_context"].update(causal_boundary_verified=False), "SINGLE_SNAPSHOT_CONTEXT_PROVENANCE_INVALID"),
     (lambda p: p["generation"]["generation"].update(generation_id="GEN-CHANGED"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
     (lambda p: p["generation"].update(invalidation_research_id="IR-CHANGED"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
+    (lambda p: p["generation"]["generation"].update(started_at="2026-10-13T01:15:00Z"), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
+    (lambda p: p["generation"].update(generation_seq=2), "GENERATION_OR_INVALIDATION_THESIS_CHANGED"),
+    (lambda p: p["prior_receipt"].pop("source_packet_sha256"), "PRIOR_RECEIPT_LEDGER_HASH_MISMATCH"),
+    (lambda p: p["phase3"]["thesis_invalidation"]["anchor"].update(price=115.0), "BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE"),
+    (lambda p: p["native_htf"]["timeframes"]["1h"].update(latest_close=None), "BROKEN_THESIS_SUPPORT_OR_MISSING_CLOSE"),
+    (lambda p: p["native_htf"]["timeframes"]["1h"]["structure"].update(last_event={
+        "direction": "BEARISH", "kind": "BOS",
+        "event_at": "2026-10-13T02:00:00Z",
+    }), "BEARISH_STRUCTURE_INVALIDATED_PRIOR_STAGE"),
     (lambda p: p["phase3"].update(invalidation_research_id="IR-CHANGED"), "PHASE3_FROZEN_INVALIDATION_OR_CLOSED_BAR_INVALID"),
     (lambda p: p["phase3"].update(geometry_complete=False), "PHASE3_FROZEN_INVALIDATION_OR_CLOSED_BAR_INVALID"),
     (lambda p: p["phase3"]["source_cutoffs"].update(**{"15m_closed_bar_cutoff_at": "2026-10-13T02:10:00Z"}), "PHASE3_FROZEN_INVALIDATION_OR_CLOSED_BAR_INVALID"),
@@ -174,6 +191,15 @@ def test_missing_trusted_ledger_anchor_never_defaults_to_self_hash():
     p=case();p["prior_ledger_digest"]=None
     r=check(p)
     assert r["blocker"]=="TRUSTED_LEDGER_OR_SOURCE_PIN_REQUIRED"
+
+
+def test_resealed_but_missing_original_packet_hashes_fails():
+    p=case()
+    p["prior_receipt"].pop("source_packet_sha256")
+    prior=p["prior_receipt"]
+    prior["receipt_id"]=_digest({k:v for k,v in prior.items() if k!="receipt_id"})
+    p["prior_ledger_digest"]=prior["receipt_id"]
+    assert check(p)["blocker"]=="PRIOR_SOURCE_PACKET_PROVENANCE_MISSING"
 
 
 def test_v1_old_receipt_not_upgraded_implicitly_even_if_hash_resealed():
