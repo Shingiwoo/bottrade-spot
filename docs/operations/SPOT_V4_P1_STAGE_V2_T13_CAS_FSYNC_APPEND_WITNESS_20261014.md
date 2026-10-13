@@ -20,3 +20,12 @@ New tests/test_spot_v4_stage_v2_t13_append_cas_fsync_20261014.py covers real pri
 Official references checked 2026-10-14: Binance Spot Market https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market ; Linux SO_PEERCRED https://man7.org/linux/man-pages/man7/unix.7.html . No exchange call performed.
 
 **Status:** T13_NATIVE_APPEND_SOURCE_QA / G1_REVIEW_PENDING / G2_TRUSTED_RECEIPT_ATTESTOR_MISSING / P1_RUNTIME_HOLD / P2–P5_PENDING / NO_CUTOVER.
+
+## Committed-source T13 QA receipt — 2026-10-14 WIB
+
+- Source-tested exact Git SHA **bb90b7e92e447041f28d1789df41597112c75a06**; main unchanged at **aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6**. Main-to-T13 cumulative 87 changed paths / 2972 Git tracked entries.
+- Focused Stage V2 native owner/writer/T13 regression: **53/53 PASS** using temporary private owner ledgers. Selected combined Stage/V2/Pattern/Lane/S8/UDS/native/SMC behavioral suite: **69 test files** (four fixed historic manifest suites excluded).
+- Initial integrated run **1381 PASS / 1 FAIL** in a pre-existing S8 public market broker bounded-concurrency timing fixture (BrokenPipeError on an overloaded fake connection; blocked fake upstream call timed out while waiting for a threading.Event). No broker source or test was changed. Focused rerun of that broker test module: **7/7 PASS**. Full unchanged integrated suite rerun: **1382/1382 PASS** in 19.42 seconds, 11 warnings, 6 subtests. This is evidence of timing sensitivity, not conclusive proof of absence of flaky tests; both outcomes retained for review.
+- DOCUMENTATION_SYNC=PASS and CANONICAL_GOVERNANCE=PASS against original main, research READY ban/LIVE hard block/BS-BE ownership.
+- Four old release-immutable 45/57/64/69-file suites intentionally not eligible for a changed SHA and omitted without modifying/xfailing them. This is not full-repository QA or a deployment acceptance.
+- There is **no root signer, root-only broker, verified UID979 Stage event, approved marker, real 55-second market UDS timing, Pattern or lane natural promotion, trading effect or production cutover**.

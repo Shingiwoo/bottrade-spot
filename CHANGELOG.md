@@ -7783,3 +7783,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## T12 committed QA closure — 2026-10-14 WIB
 
 - SHA 4ab0f0ef8b889fe097fb8fd0ffbd1760da524b82: 67 focused PASS; 1370 integrated source-behavior PASS (68 files); 85 cumulative paths/2970 entries; DOC_SYNC/GOVERNANCE PASS. Four older fixed-manifest suites excluded as historical. No proven Stage V2 process-to-receipt causal writer attestation. P1/runtime HOLD.
+
+## T13 source QA closure — 2026-10-14 WIB
+
+- bb90b7e92e447041f28d1789df41597112c75a06: 53 focused PASS; initial combined 1381 PASS/1 FAIL (S8 broker fake upstream timeout/BrokenPipe), isolated broker rerun 7/7 PASS, exact same combined source rerun 1382/1382 PASS (69 selected files, four old exact-manifest suites excluded). Documented transient test timing caveat, no broker change.
+- Documentation Sync and Canonical Governance PASS. Cumulative 87 paths / 2972 files. Post-fsync owner witness is local only and no root process-to-receipt proof exists; P1 runtime HOLD / NO_CUTOVER.
