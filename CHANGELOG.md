@@ -1,8 +1,8 @@
-## 2026-10-13 — S8 protected-root provenance preflight prepared (SOURCE ONLY)
+## 2026-10-13 — S8 protected-root provenance preflight executed (SOURCE ONLY)
 
 - S8 candidate remains off: 5 disabled/inactive services, original 3 timers active, PAPER approval marker absent. Nonroot SentinelX is intentionally unable to inspect protected BS state and never widens permission.
-- Added a SHA256-pinned **read-only, root-only** Phase 7–8 path/JSON/freshness probe with 15 fixed input paths and a new single-write sanitized audit receipt. The operator command is prepared at [S8 root preflight runbook](docs/operations/SPOT_V4_S8_PHASE78_PROTECTED_ROOT_OPERATOR_PREFLIGHT_20261013.md) but **has not been run**.
-- Probe negative tests 9 PASS; supplemental frozen S7/S8/UDS/rollback tests 156 PASS (+6 subtests). No inference of real downstream READY or preregistration availability. PR #1175 stays Draft, unmerged/undeployed.
+- Added a SHA256-pinned **read-only, root-only** Phase 7–8 path/JSON/freshness probe with 15 fixed input paths and a new single-write sanitized audit receipt. The operator command is prepared at [S8 root preflight runbook](docs/operations/SPOT_V4_S8_PHASE78_PROTECTED_ROOT_OPERATOR_PREFLIGHT_20261013.md) and was executed successfully for read-only evidence.
+- Probe negative tests 9 PASS; supplemental S7/S8/UDS/rollback tests 156 PASS (+6 subtests). The operator **has now executed** the root-only probe; SentinelX read back a 15-path sanitized receipt at 2026-10-13 00:42 UTC. Opportunity/Market/Generation/Qualification/Evidence exist as JSON; Generation/Qualification 63 contexts and ~486 minutes stale. Parent/Target latest absent; downstream directories unresolved. No inference of READY, fresh generation or preregistration. PR #1175 remains Draft, unmerged/undeployed.
 
 ## 2026-10-13 — S8 Phase 7–8 protected BS input binding (SOURCE ONLY / Draft PR #1175)
 
