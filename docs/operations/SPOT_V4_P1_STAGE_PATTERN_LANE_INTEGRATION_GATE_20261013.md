@@ -78,3 +78,7 @@ is still Draft, independent code review is pending, no natural Stage cycle
 has executed, and no 14-per-coin Pattern or real Lane owner was attested.
 No component mutates READY, PAPER, Telegram, BE, LIVE or systemd.
 
+
+### P1.4 source checkpoint 2026-10-13
+
+New inert root stage requires exact live GitHub main (not just local origin/main), fixed reviewed delta and trusted immutable release. 21 safety tests PASS and 275 S8/P1 targeted tests PASS; root not run. See docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md. PR remains Draft and no natural Stage transition is claimed.
