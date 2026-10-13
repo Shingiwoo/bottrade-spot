@@ -73,6 +73,15 @@ Root stage is **inert code publishing**, not natural source evidence, candidate 
 
 | Date WIB | Source branch | Test | VPS | Release | Status |
 |---|---|---|---|---|---|
-| 2026-10-13 | PR #1153 integrated draft | existing 1069 PASS + new offline operator tests pending exact SHA | five S8 units inactive, original timers active, no PAPER approval | inert operator source/test/runbook prepared, no root stage | `P1_OPERATOR_PREPARED / REVIEW_PENDING / RUNTIME_HOLD` |
+| 2026-10-13 | PR #1153 integrated draft | 1069 baseline source PASS; new operator+P1+S8 security 275 PASS | five S8 units inactive, original timers active, no PAPER approval | inert operator source/test/runbook prepared, no root stage | `P1_OPERATOR_PREPARED / REVIEW_PENDING / RUNTIME_HOLD` |
 
 **Next:** finish exact-source operator tests and governance/docs sync on PR HEAD; request independent PR review. Do **not** merge solely because source tests pass. After approved merge, stage inert from exact Git SHA in an explicitly authorized root session. Only then design/run the **new** bounded BS-only natural acceptance, with rollback and a unique receipt; do not replay historical one-shot.
+
+
+### 2026-10-13 11:33 WIB — source-only QA receipt
+
+- Draft PR current source has precisely 45 changed Git files and 2925 regular Git tree blobs; previous inert S8 source 0e90df had 2888.
+- Current operator standalone SHA256: `e9116a06fd6d20596289955d5ea9ab3800fc9e08daa46e2cc754a77c792bcda6` (reconfirm against exact future merged Git bytes; do not treat this as deployment authorization).
+- 21 operator tests PASS; combined P1 source/safety subset 275 pytest PASS, including old S8 UDS, broker, credential, hotpath, rollback guards. New external canonical GitHub origin/main check rejects forged local refs and untrusted remote before any release write.
+- Five S8 candidate units confirmed disabled/inactive; three legacy timers active. Release `0e90df.../app` and `/venv` owner root and 0755. No root staging performed, no unit changes.
+- **P1.4 still HOLD:** PR #1153 Draft, no independent approval, no exact merged SHA, no new natural BS-only one-shot reviewed operator/receipt.
