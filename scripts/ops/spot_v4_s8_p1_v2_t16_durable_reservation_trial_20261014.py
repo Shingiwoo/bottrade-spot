@@ -140,8 +140,34 @@ def _append_consumed(dirfd: int, row: dict[str, Any], expected_owner_uid: int) -
                 or st.st_dev!=os.fstat(dirfd).st_dev
                 or st.st_size+len(payload)>MAX_JOURNAL):
             raise BrokerTransactionRejected("RESERVATION_JOURNAL_NOT_PRIVATE")
-        # Same fd is the sole append target, checked after the ledger/journal
-        # read under the exclusive root-style broker flock.
+        # Recheck the CURRENT chain head immediately before writing; a
+        # same-UID noncooperative process may ignore the cooperative flock.
+        # Never turn a stale/reserved token into an attached receipt.
+        before_rows=_journal_rows(dirfd,expected_owner_uid)
+        actual_tail=before_rows[-1]["digest"] if before_rows else None
+        if (row.get("prev_journal_digest")!=actual_tail
+                or any(r["reservation_sha256"]==row.get("reservation_sha256")
+                       for r in before_rows)):
+            raise BrokerTransactionRejected("RESERVATION_JOURNAL_STALE_CAS")
+        if (frozenset(row)!=EXPECTED_KEYS
+                or row.get("model")!=MODEL
+                or row.get("status")!=CONSUMED
+                or row.get("digest")!=_digest({
+                    k:v for k,v in row.items() if k!="digest"
+                })):
+            raise BrokerTransactionRejected("RESERVATION_JOURNAL_NEW_ROW_INVALID")
+        # Same FD as append target must still be the inode just re-read.
+        fdcheck=os.open(JOURNAL,os.O_RDONLY|os.O_NONBLOCK|
+                        os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=dirfd)
+        try:
+            check=os.fstat(fdcheck)
+            if (check.st_dev!=st.st_dev or check.st_ino!=st.st_ino
+                    or check.st_size!=st.st_size or
+                    check.st_mtime_ns!=st.st_mtime_ns or
+                    check.st_ctime_ns!=st.st_ctime_ns):
+                raise BrokerTransactionRejected("RESERVATION_JOURNAL_INODE_OR_SIZE_CAS")
+        finally:
+            os.close(fdcheck)
         written=0
         while written<len(payload):
             n=os.write(fd,payload[written:])
