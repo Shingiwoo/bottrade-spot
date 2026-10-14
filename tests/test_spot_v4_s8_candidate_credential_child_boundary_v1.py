@@ -72,8 +72,26 @@ def test_existing_unified_bs_calls_preserved_with_candidate_only_facade():
              and isinstance(n.func.value, ast.Name)
              and n.func.value.id == "subprocess"
              and n.func.attr == "run"]
-    # Existing subprocess dispatch call sites preserved unchanged.
-    assert len(calls) == 26
+    # Exactly one additional research-only Stage call is approved in the
+    # integrated L3 source; every subprocess.run remains intercepted by the
+    # existing S8 candidate-only sanitized environment facade.
+    assert len(calls) == 27
+    stage = next(
+        node for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name == "_run_unified_opportunity_stage_receipt_sidecar"
+    )
+    stage_calls = [
+        node for node in ast.walk(stage)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "subprocess"
+        and node.func.attr == "run"
+    ]
+    assert len(stage_calls) == 1
+    assert "--stage-receipts-only" in ast.unparse(stage_calls[0])
+    assert "env=" not in ast.unparse(stage_calls[0])
     assert len([n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)
                 and n.name == "_S8CandidateSubprocess"]) == 1
 

@@ -895,6 +895,12 @@ def classify_generation_changes(
             "event": event,
             "observed_at": current_state.get("evaluated_at"),
             "opportunity_id": oid,
+            # Future event rows retain existing Phase3/Market Context
+            # lineage without creating new identity or Stage authority.
+            # Historical archived events remain immutable.
+            "market_context_id": row.get("market_context_id"),
+            "invalidation_research_id": row.get("invalidation_research_id"),
+            "phase3_market_data_as_of": row.get("phase3_market_data_as_of"),
             "symbol": row.get("symbol"),
             "generation_seq": seq,
             "generation_id": (

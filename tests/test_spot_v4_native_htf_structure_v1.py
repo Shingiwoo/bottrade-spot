@@ -82,6 +82,34 @@ def test_native_htf_packet_is_complete_causal_and_evidence_only():
             "UP_FROM_CONFIRMED_LOW",
             "DOWN_FROM_CONFIRMED_HIGH",
         }
+        assert set(tf["pattern_evidence"]) == {
+            "DOUBLE_BOTTOM", "DOUBLE_TOP", "BULLISH_FLAG", "BEARISH_FLAG",
+            "ASCENDING_TRIANGLE", "DESCENDING_TRIANGLE",
+            "FALLING_WEDGE", "RISING_WEDGE",
+            "INVERSE_HEAD_AND_SHOULDERS", "HEAD_AND_SHOULDERS",
+            "CUP_AND_HANDLE", "BEARISH_PENNANT",
+            "SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT",
+        }
+        for label in (
+            "DOUBLE_BOTTOM", "DOUBLE_TOP", "BULLISH_FLAG", "BEARISH_FLAG",
+            "ASCENDING_TRIANGLE", "DESCENDING_TRIANGLE",
+            "FALLING_WEDGE", "RISING_WEDGE",
+            "INVERSE_HEAD_AND_SHOULDERS", "HEAD_AND_SHOULDERS",
+            "CUP_AND_HANDLE", "BEARISH_PENNANT",
+            "SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT",
+        ):
+            pattern = tf["pattern_evidence"][label]
+            assert pattern["pattern_label"] == label
+            assert pattern["timeframe"] == timeframe
+            assert pattern["pattern_status"] in {
+                "FORMING", "CONFIRMED", "FAILED", "UNAVAILABLE"
+            }
+            assert pattern["source_close_time"] <= tf["closed_bar_cutoff"]
+            assert pattern["decision_authority"] == "NONE"
+            assert pattern["ready_mutation"] is False
+            assert pattern["live_order_change"] is False
+            if pattern["pivot_confirmation_time"]:
+                assert pattern["pivot_confirmation_time"] <= pattern["source_close_time"]
         assert tf["support_demand"]["causal_boundary_verified"] is True
         assert tf["support_demand"]["policy"] == "MERGED_POINT_IN_TIME_ZONE_ENGINE"
         assert isinstance(tf["support_demand"]["active_zone_count"], int)

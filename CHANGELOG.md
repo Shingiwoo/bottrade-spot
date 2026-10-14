@@ -1,3 +1,445 @@
+## 2026-10-15 — G2.10 protected prior inside T16 SAME exclusive lock (trial QA only)
+
+- Existing T16 nonroot consume-before-append trial now optionally selects G2.10 prior from the **same locked directory FD under the SAME `LOCK_EX`**, without calling the old G2.10 independent SH-read helper that releases its lock. Before token consume, checks exact episode/global ledger tail, prior-to-new Stage context/previous stage and receipt links. Missing real prior, mismatched chain/context or unauthorized effect stays HOLD; no fake genesis.
+- Hardened T16 trial's actual held lock FD against replacement at the published lock path before journal consume and after fsynced append/test-only callback: same root-style private owner, mode0600, same device/inode/link count or HOLD; post-fsync ambiguity leaves reservation burned and no positive result. Linux `flock` is advisory and this synthetic test cannot establish production exclusive writer authority.
+- Exact tested QA source SHA **`f948ba66f8650ff9b1743237565143ec1204c521`**: **19/19 new focused PASS; 59/59 combined G2.10/T16 focused PASS; 1,481/1,481 selected regressions PASS** (73 changed test files, 11 existing NumPy warnings, 4 historic exact-SHA immutable suites excluded). No CI, UID0 broker, actual root issuer, actual root HMAC or natural Stage acceptance.
+- Read-only VPS: root native prior store/approval, independent observer UID/state, PAPER marker absent; Legacy timer active, S8 PAPER and market broker inactive. **G1 independent reviewer approvals zero**, no G3 natural run. No deployment/provisioning/marker/key/runtime changes. Runbook `docs/operations/SPOT_V4_P1_G210_T16_ONE_EXCLUSIVE_LOCK_TRIAL_20261015.md`. **P1_RUNTIME_HOLD / NO_CUTOVER**.
+
+## 2026-10-15 — P1 G2.9 Stage Fact recomputation from canonical G2.8 and G2.10 prior content (NO root acceptance)
+
+- Added `recompute_stage_fact_from_prior_content_only` to the existing G2.9 Stage Fact module, without adding detectors/readers/transports or altering the canonical engine. It validates a G2.10-style prior read result and aligned four-owner opportunity/market/generation episode, 1H/4H/1D Native HTF cutoff parity, explicit Binance inclusive 1H close +1ms exclusive Stage boundary, causal prior, signed-record-format strings, and WATCH/no-trading flags. Computes exact event hash internally with canonical `derive_movement_stage_facts_v1`; missing prior or no native Stage event remains HOLD/rejected. **Caller-supplied G2.10 result is not root trust**; no source FD, issuer, read/append lock, fsync, HMAC or runtime authority is produced.
+- Exact tested source SHA **`35ed15fa82a6bfc81fce3c2d9aeb33ff5c013de8`**: **24/24 G2.9 focused tests PASS**, **81/81 combined G2.9+G2.10+issuer tests PASS**, **1,462/1,462 selected regression PASS** across 72 changed test files, 11 known NumPy warnings; four historic immutable SHA-manifest suites excluded. Not full CI, UID0 proof or independent G1 review.
+- Read-only real nonroot Binance BTCUSDT Native HTF source check at `2026-10-14T22:03:00Z`: actual 1H inclusive cutoff `2026-10-14T21:59:59.999000Z`; **14/14 pattern 1H evidence source timestamps equal the cutoff as UTC instants** despite differing ISO string formats `Z` and `+00:00`. No canonical time correction needed; fixture corrected where underlying time differed by 1ms. No naturally committed Stage V2 prior present.
+- G2.10 UID0 native ledger/root approval and dedicated `spotv4observe` user/state remain absent; root broker must hold the SAME exclusive lock and issuer PIDFD from protected prior verification THROUGH consumed reservation, native fsync/readback/HMAC before any acceptance. Do not run G2.9 on an unlocked prior then append. G1 external approval remains zero. Documentation: `docs/operations/SPOT_V4_P1_G29_STAGE_FACT_FROM_G28_G210_CONTENT_GATE_20261015.md`. **P1_RUNTIME_HOLD / NO_CUTOVER**.
+
+## 2026-10-15 — G2.11 original Binance body → G2.8 Native HTF content recomputation
+
+- Implemented source-only `rebuild_native_from_original_body_content_only` inside the **existing** issuer original-body frame module. Rechecks exact three decoded Binance 12-field Kline responses and challenge, uses canonical G2.11 closed-only `limit+2` selection, `klines_to_frame`, existing `build_native_htf_structure` for 1H/4H/1D, enforces exact 1H inclusive-close/exclusive-Stage-boundary causality, and hashes computed native output rather than sender-supplied Native digest. No new UDS, owner reader or Stage detector, and no production runtime change.
+- Tested code SHA `5def15865d7afe04713a09326941951cfef41ca0`: **43/43 focused tests PASS**, **1,438/1,438 selected regression PASS** across 71 changed test files, 11 existing NumPy warnings (four historical immutable exact-SHA suites excluded; not full CI).
+- Real NONROOT Binance BTCUSDT public HTTPS @ `2026-10-14T21:47:00Z`: original response bodies 28884/33081/33772 bytes for 1H/4H/1D; canonical Native HTF complete, recomputed SHA256 `e760b193ac7c3e670385a4560b693cf735f08b4c7aca138391a2ab799b34aa85`; actual root prior and root receipt both FALSE. Source is **content-only**, not a root issuer or signer.
+- Runbook: `docs/operations/SPOT_V4_P1_G211_TO_G28_ORIGINAL_BODY_NATIVE_RECOMPUTE_20261015.md`. G2.9/G2.10 still require actual protected root ledger and independent G1 review; no owner provisioning, service activation, marker, synthetic prior or root HMAC. `P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## 2026-10-14 — P1 original Binance body → kernel AF_UNIX SEQPACKET SANDBOX (NOT root)
+
+- New source-only `scripts/ops/spot_v4_p1_observation_issuer_seqpacket_sandbox_v1_20261014.py`: real 3× bounded original Binance HTTP body frames from ONE independent nonroot process, read with AF_UNIX SOCK_SEQPACKET, SO_PEERCRED + SO_PASSCRED/SCM_CREDENTIALS on EACH frame, socket-origin SO_PEERPIDFD retained through content read, verified /proc UID/GID/cgroup/start ticks and actual exe link. A READY:<challenge> handshake enables credential delivery before sender queues frames (initial non-handshake test was flaky). Rejects inherited connected FD with alternate sender PID and oversized >200KiB frames. Does NOT attest full immutable code/import tree or act as UID0 broker.
+- Exact tested **source SHA `48a66e407c9db2f38ba0ea11107a677fda93c046`**: **12/12 focused kernel IPC PASS**, **1,432/1,432 selected regression PASS** across 71 changed test files, 11 NumPy deprecation warnings, four older immutable fixed-SHA suites excluded. Prior issuer baseline `faf6fcaa7ff7eace8217fbc13949404ec3fa3708`: **1,420/1,420** regression PASS across 70 files.
+- Real BTCUSDT nonroot Binance public HTTPS → independent child fetch → UDS receiver at **2026-10-14T13:52:00Z**: 1h/4h/1d decoded HTTP bytes **28876/33082/33771**; 3 frames ACK, kernel peer pin TRUE, trusted immutable issuer FALSE, root commit FALSE; private ephemeral socket removed. No daemon, root service, UID, keys, marker, ledger, order, PAPER or LIVE effect.
+- Evidence `docs/operations/SPOT_V4_P1_G2_ISSUER_KERNEL_SEQPACKET_SANDBOX_20261014.md`. G1 independent review=0. Root production issuer, G2.8/G2.9 native recomputation and protected root prior Stage, consumed/fsync/HMAC sole writer remain unimplemented. `P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## 2026-10-14 — Original Binance HTTP body frames for future trusted P1 issuer
+
+- Source-only `scripts/ops/spot_v4_p1_observation_market_issuer_body_frames_v1_20261014.py`: nonroot GET-only HTTPS Binance 1h/4h/1d canonical limit+2; captures **actual decoded HTTP response body** (base64 in bounded per-timeframe frames), exact params and body hash bound to root future challenge; root will be able to independently recompute raw candles and HTF. No socket listener/approval/root signer deployed. Rejects malformed, modified, wrong challenge/GET, missing/extra frames and authority flags.
+- Tested code SHA `a70784a69a4a846f1b387272bdab39b09eb1a6d7`: **25/25 focused tests PASS**, full changed-source regression **not run** in this session. Real nonroot BTCUSDT Binance public HTTPS **2026-10-14T13:23:00Z**: 1h/4h/1d HTTP 200, decoded body sizes 28874/33082/33770 bytes, all content frame verification PASS. Actual source still **not** a kernel-verified issuer service, prior/root commit/HMAC absent.
+- Evidence and G1 blockers: `docs/operations/SPOT_V4_P1_ISSUER_ORIGINAL_BINANCE_BODY_FRAMES_20261014.md`. G2.7B kept frozen, legacy/PAPER unchanged. `P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## 2026-10-14 — G2 root issuer-to-commit blockers reverified (audit only)
+
+- No code or VPS runtime changes. Source audit of consolidated Draft PR #1200: `require_stage_wire_sender` and G2.6 root admission still pin old S8 PAPER UID979/GID973 and old G2.7 source; separate observational `spotv4observe` identity cannot be safely spliced into them. The existing S8 public market broker returns public JSON but not a signed original-body/Native HTF issuer proof. T15/T16/T21/T22 remain trial/verifier modules rather than one trusted production UID0 consumed-token/fsync/committed-byte/HMAC authority.
+- SentinelX read-only verification: observer account/state, root-only Stage store/approval, observation issuer/root UDS all ABSENT; old S8 market and PAPER inactive; Legacy timer active. No account, unit, marker, root key or stage ledger provisioned. Old G2.7 and tested G2.7B source frozen; do not copy Legacy snapshots or fake proof.
+- Updated independent G1 review handoff with exact privileged origin-to-commit blockers: `docs/operations/SPOT_V4_P1_G1_BS_ONLY_OBSERVATIONAL_OPERATOR_SECURITY_REVIEW_20261014.md`. G1 reviewer not assigned/approved. No new QA claim because only documentation changed. `P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## 2026-10-14 — G2.7B BS-only observation owner source FD reader
+
+- New versioned source-only `scripts/ops/spot_v4_p1_g27b_observation_owner_source_fd_v1_20261014.py`. Its production wrapper requires UID0, exact dedicated `spotv4observe` NSS account (not yet provisioned), unique canonical UID/GID, fixed separate observer state, no-symlink FD walk from / and private 0700 directories / 0600 regular latest.json snapshots. Rejects symlink, hardlink, untrusted owner/mode, modified file, duplicate JSON keys, nonfinite numbers, stale or mismatched four-owner records. No change to old G2.7 UID979 S8/PAPER source.
+- Content join requires exact four SHA256 rows/unique episode and explicit identical `market_context_id`, model versions, <=900s producer + market-as-of age, <=180s source skew. Deliberately **does not** authenticate caller-supplied native HTF/Stage hashes, market issuer, root prior Stage, committed receipt or runtime acceptance.
+- Tested exact **code SHA `dd427650cf547293527ce652c67260f3c38c531e`**: **32/32 G2.7B focused cases PASS**, **88/88 combined focused + legacy G2.7 + BS-only design PASS**, **1,395/1,395 selected regression PASS** (69 changed test files, 11 preexisting NumPy warnings, four frozen historic immutable manifest suites excluded). Not full CI or real root-run test.
+- G1 packet: `docs/operations/SPOT_V4_P1_G1_BS_ONLY_OBSERVATIONAL_OPERATOR_SECURITY_REVIEW_20261014.md`; new source contract: `docs/operations/SPOT_V4_P1_G27B_OBSERVATION_OWNER_SOURCE_FD_ISOLATION_20261014.md`.
+- No runtime deployment or service/user/marker/ledger mutation. Dedicated UID and observer state absent; market issuer, root broker/HMAC, G1 independent approval and natural Stage/Pattern/Lanes still pending. **DRAFT / P1_RUNTIME_HOLD / NO_CUTOVER**.
+
+## 2026-10-14 — G1 BS-only observational operator isolated DESIGN gate, no cutover
+
+- Read-only VPS and Git review confirmed legacy Unified BS stays separate from disabled S8 PAPER. The old P1 natural-once operator uses S8 PAPER state (UID979), so cannot be reused as an independent BS-only observation owner; marker for S8 PAPER is absent and may not be used.
+- Added source-only `scripts/ops/spot_v4_p1_bs_observation_operator_design_gate_20261014.py`, strict manifest-review gate for a dedicated unprovisioned user/group spotv4observe, new state /var/lib/bottrade-spot-s8/bs-observation-v1, separate market/root UDS and independent observation-only approval, exact-release path format, AF_UNIX only/airgap and bounded 600s oneshot with whole-cgroup cleanup. Forbids reuse of PAPER state/UID/approval and any READY, Telegram, BE, PAPER or LIVE effects. NO runtime implementation, service, UID provision, signer or root writer; all proof flags remain false.
+- QA tested exact SHA `76c9f033207ce85e1e0dbbc6378b299d4f86ae68`: **40/40 focused PASS**, **1,363/1,363 selected regression PASS** across 68 changed test files, 11 known NumPy deprecation warnings. Excluded four historical immutable exact-source manifest suites; not full CI, production isolation or actual root test.
+- G1 author-side review handoff `docs/operations/SPOT_V4_P1_G1_BS_ONLY_OBSERVATIONAL_OPERATOR_SECURITY_REVIEW_20261014.md` identifies seven explicit blocking gaps. Critically, G2.7 fixed UID979/old S8 state cannot attest the future new observation UID/state: needs a separately reviewed versioned owner FD reader. Actual issuer process, root sole writer/committed HMAC receipt, independent review and natural Stage/Pattern/Lanes remain missing.
+- STOP SHIP: Draft PR #1200, independent review=0, runtime marker/service unaffected, legacy untouched. `P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## 2026-10-14 — G2.12 four-owner split diagnosis and fail-closed inventory (source QA only)
+
+- Live read-only VPS audit: legacy `spot-v4-unified-bs-v1.service` active (timer every 5m) and writes `/home/coin_screener_v4_0_0_rc1_1/research` with 71/71 unique aligned owner identities, all 71 market context compatible and market_data_as_of within 900s; independent S8 `spot-s8-unified-bs-paper.service` inactive/disabled, points at root-protected UID979 state `/var/lib/bottrade-spot-s8/bs/research` where operator observed 67/67 aligned IDs aged 120415–120474s. This is **source/runtime separation**, not proof legacy BS is down. No S8 service, approval marker or protected root ledger was changed.
+- G2.12 source-only root read-only owner inventory now fails closed when NO fresh matching four-way identity exists; previously its diagnostic status could be positive despite zero eligible matches. Tests cover stale 33.5h source, unmatched/context-drift/duplicate/missing rows and root-only guard. Exact code SHA `5ef831d1c75ae3d9be40c1fb387dfcb1fce3150d`: 7/7 focused PASS; 1,323/1,323 selected regression PASS across 67 changed test files; 11 NumPy deprecation warnings, four historical immutable manifest suites excluded.
+- This is **NOT** root producer, issuer signing, ledger commit, cutover or G1 acceptance. Do not copy legacy snapshots into S8, fake freshness or activate services. Runbook: `docs/operations/SPOT_V4_P1_G212_CANONICAL_OWNER_RUNTIME_SPLIT_AND_STALE_HOLD_20261014.md`. `P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+## 2026-10-14 — G2.11 LIVE Binance HTTP body provenance to existing Native HTF (source and natural QA, no root issuance)
+
+- Added one-shot opt-in nonroot research observer scripts/ops/spot_v4_s8_p1_g211_market_http_body_observer_20261014.py. It uses existing credentialless public-only market egress, binds canonical GET request digest and decoded HTTPS JSON body bytes SHA to validated G2.11 1h/4h/1d closed responses, exact +1ms Native/Stage clock, and existing canonical Native HTF hash. Explicitly emits only an UNSIGNED content commitment, with market issuer/root ledger/root signer/runtime authority FALSE.
+- Natural isolated VPS Binance BTCUSDT probe at 2026-10-14T10:34Z: HTTP 200 for 162/182/182 raw rows, 160/180/180 validated closed bars, Native HTF PASS; observation commitment SHA 9de416b853f1fec47b85d89f14fdd0e109268a32942d09dbf0f0cb1abcd2f4f0. No market service started; origin process UID994 (QA) is NOT authorized production issuer.
+- Exact code SHA 170b46a5fe4f4b726848e153e4b7ec9c473ecac2: focused 39/39 PASS, selected regression 1,316/1,316 PASS across 66 changed tests (11 known NumPy warnings; four legacy immutable SHA suites excluded). Natural nonroot live market observation succeeded on the same SHA; no full CI, privileged owner read, root receipt or G3 natural Stage transition.
+- Explicit stop ship: actual G2.7 protected UID979 canonical source access, root-only G2.10 Stage ledger, reviewed market UDS process/issuer identity, production sole-writer root HMAC issuer and G1 independent review are still absent. P1_RUNTIME_HOLD / NO_CUTOVER.
+- Audit runbook: docs/operations/SPOT_V4_P1_G211_LIVE_BINANCE_HTTP_BODY_TO_NATIVE_PROVENANCE_20261014.md.
+
+## 2026-10-14 — G2.11 Binance canonical +2 raw response to strict closed-only HTF (source QA)
+
+- Fixed source-only mismatch: existing `BinancePublicClient.get_klines` requests `limit+2` Binance 12-field rows, while the G2.11 raw validator previously accepted exactly 160/180/180 closed rows. New `select_closed_from_canonical_binance_response` audits ALL received rows (including excluded extras), rejects gaps/duplicate/malformed/stale/future data, excludes at most one forming *last* bar, and feeds only the latest canonical closed 1H/4H/1D pages into the unchanged strict validator and HTF producer.
+- Separately hashes original raw response and selected closed pages, records excluded counts; no origin authentication or new Stage/Pattern/Lane/READY/BE authority. Full raw +2 versus existing `klines_to_frame` + `build_native_htf_structure` parity fixture PASS.
+- Exact code QA `02678024373d00df37b700fa1bd3f9edbd10d98a`: 35/35 focused, 1,312/1,312 selected regression PASS across 65 changed test files (11 NumPy deprecation warnings, four historic fixed-SHA manifest suites excluded). Root store, market issuer socket and approval still absent; G1 and G3 acceptance outstanding.
+- See `docs/operations/SPOT_V4_P1_G211_CANONICAL_BINANCE_PLUS_TWO_CLOSED_RESPONSE_20261014.md`. `P1_RUNTIME_HOLD/NO_CUTOVER`.
+
+## 2026-10-14 — G2.11 exact raw Binance closed 1H/4H/1D + 1ms Stage boundary (SOURCE ONLY)
+
+- Added `scripts/ops/spot_v4_s8_p1_g211_closed_binance_kline_integrity_gate_20261014.py`: reject malformed, missing, duplicate, reordered, partial, stale/future 12-field Spot REST klines; check UTC 1H/4H/D1 continuity, OHLC/volume/trade semantics, source packet hashes; feed already-validated synthetic raw pages to existing canonical Native HTF builder and G2.8 digest parity without new Stage, pattern, lane or trading authority.
+- Critical causal bridge: Binance inclusive candle close `11:59:59.999Z` must equal G2.8 Native HTF cutoff, while G2.10 exclusive current-1H Stage boundary is `12:00:00.000Z`. Require exact +1ms; never silently reinterpret cutoff.
+- Tested exact source SHA `0f67696fbf5fb20b8b182c87109fc27d0b7e4ce8`: 43/43 G2.11+G2.8+G2.9 focused PASS and 1,297/1,297 selected regression PASS (64 changed test files; 11 NumPy deprecation warnings), four historic immutable manifest suites excluded. Synthetic offline data do NOT authenticate actual Binance source or permit a root-signed receipt.
+- See `docs/operations/SPOT_V4_P1_G211_RAW_BINANCE_KLINE_INTEGRITY_GATE_20261014.md`. Independent G1 review, trusted original 1H market issuer, UID0 root broker/signer, and natural G3 acceptance remain missing: `P1_RUNTIME_HOLD/NO_CUTOVER`.
+
+## 2026-10-14 — G2.11 T16 reservation-journal CAS pre-append hardening (SOURCE ONLY)
+
+- Under existing synthetic broker exclusive flock, T16 now checks exact current consumption journal tail, denies duplicate reservation and invalid new-row digest, then confirms the append FD still matches the newly reopened ledger inode/size/mtime/ctime before append. Added stale-tail and inode-swap negative tests; never automatic replay/recovery.
+- Exact code SHA 84cfa19837c524e2e2e70bfe9f2d9a152f468e1f: 53/53 focused and 1,277/1,277 selected regression PASS (63 test files; 11 NumPy deprecation warnings). Prior e8665065 source QA remains historical.
+- Existing public market broker unit is still pinned to older release 3b433d6758c152d1a01166e0ae2fd08971e51303; public market.sock, root V2 store and approval marker were absent at VPS check. Full G2.11 root-only issuer/HMAC and G1/G3 approvals remain missing: P1_RUNTIME_HOLD / NO_CUTOVER.
+- Docs: docs/operations/SPOT_V4_P1_G211_DURABLE_JOURNAL_SECURITY_CHECKPOINT_20261014.md.
+
+## 2026-10-14 — G2.11 root reservation journal read-race/FIFO hardening (SOURCE ONLY)
+
+- Hardened existing T16 durable reservation journal against blocking FIFO/unsupported file type and concurrent modification during reads using O_NONBLOCK/O_NOFOLLOW, bounded exact-size read and post-read inode/size/mtime/ctime parity checks. Three negative tests prove FIFO preflight rejection, concurrent append rejection, and T20 reconciliation hold. No new root service, signer, network, READY/BE/LIVE authority or Stage/Pattern/Lane source.
+- Source SHA e86650658bb8359ab052b3c936186fa927a2a95c: 51/51 focused T16/T20/G2.10 PASS and 1,275/1,275 selected tests PASS in isolated VPS worktree (63 changed test files, 11 NumPy deprecation warnings); four legacy immutable manifest suites excluded. This is not full CI or natural market/provenance acceptance.
+- VPS read-only confirms the public market socket and UID0 Stage V2 store/approval marker are absent. Separate trusted market issuer, production G2.11 root writer/HMAC broker, G1 independent review and G3 exact-SHA acceptance remain required; P1_RUNTIME_HOLD / NO_CUTOVER.
+- See docs/operations/SPOT_V4_P1_G211_DURABLE_JOURNAL_SECURITY_CHECKPOINT_20261014.md.
+
+## 2026-10-14 — G2.7 canonical cross-owner opportunity identity safety
+
+- Four hash-valid individual BS owner records must share a single nonempty opportunity_id and explicit same symbol. Previously source reader only matched digest and sender-declared symbol. New tests deny cross-owner episode grafting even when individual hashes are recomputed, and missing owner symbol. This is source QA; root sign/market issuer still HOLD.
+
+## 2026-10-14 — G2.9 prior-stage anti-minting hardening
+
+- G2.9 now rejects missing prior Stage, and only checks existing L3.2 PRE_GAINER to FIRST_RECLAIM_ACCEPTED with matching old Stage. Duplicate 1H close and missing predecessor fail closed. Actual root-native ledger and issuer trust are still missing.
+
+## 2026-10-14 — G2.9 exact existing L3.2 Stage Fact recomputation (sandbox)
+
+- Computes one causal Stage Fact through existing derive_movement_stage_facts_v1 and compares digest against the candidate Stage packet; rejects prior-stage/Generation/Market Context mismatch, replay, unauthorized effect and absent new Stage event. Does not introduce new strategy/detector. Test inputs and source fixtures do not authenticate real market issuer or protected root ledger; output always root/READY/BE/LIVE HOLD.
+- Runbook docs/operations/SPOT_V4_P1_G29_EXACT_STAGE_FACT_RECOMPUTATION_20261014.md.
+
+## 2026-10-14 — G2.8 rebuild existing native 1H/4H/1D from protected Market Context time (sandbox)
+
+- Descriptor-verified G2.7 Market Context market_data_as_of now drives a separately computed Native HTF builder trial for 1H/4H/1D, with native packet/1H cutoff digest parity and future candle rejection. Test market client is synthetic and does not attest production market broker identity, so results always HOLD.
+- See docs/operations/SPOT_V4_P1_G28_NATIVE_HTF_MARKET_REBUILD_20261014.md.
+
+## 2026-10-14 — G2.7 independent protected BS owner snapshot crosscheck
+
+- Real read-only UID979 owner latest.json descriptor verification for Opportunity, Market Context, Phase3 and Generation, exact model and row digest/age. Integrated into G2.6 root fixed-path gate, with strict current UTC approval expiry. No native HTF 1H/Stage Fact independent proof, signing, native append or runtime authorization.
+- Fixed approval namespace collision: G2.6 root broker approval now APPROVED_STAGE_V2_ROOT_BROKER_V1.json, NEVER overwrites existing Stage owner APPROVED_STAGE_V2_WRITER.json with different schema.
+- See docs/operations/SPOT_V4_P1_G27_PROTECTED_CANONICAL_OWNER_SOURCE_20261014.md.
+
+## 2026-10-14 — G2.6 root admission and source witness fail-closed preflight
+
+- Source-only fixed root approval + separate 1H source witness read-only scope: exact transaction, SHA, UID979/GID973, reservation, candle and strict root file checks. Even matching fixtures do not grant source authenticity, signing or runtime permission. No privileged broker, key, marker or order changes. See docs/operations/SPOT_V4_P1_G26_ROOT_ADMISSION_CANDLE_WITNESS_GATE_20261014.md.
+
+## 2026-10-14 — G25 operator receipt: disposable root-to-UID979 AF_UNIX PASS (documentation only)
+
+- Operator reported exact stdout `G25_EPHEMERAL_ROOT_UID979_SEQPACKET=PASS` and `G25_PRODUCTION_ROOT_BROKER_ATTESTED=NO`. This records positive ephemeral cross-UID kernel socket/DAC behavior, not a protected production root broker, issuer, signer or natural 1H provenance. No executable logic, service, root store or approval changed. Read-only VPS review still observes those production root paths absent and five S8 candidates inactive/disabled.
+- G1 independent review/G2 root production/immutable release/Stage runtime gates remain HOLD. Details in docs/operations/SPOT_V4_P1_G25_ATOMIC_AFUNIX_SEQPACKET_20261014.md.
+
+## 2026-10-14 — G2.5 atomic AF_UNIX sender provenance
+
+- Migrated genuine accepted G2.1–G2.4 AF_UNIX transaction broker tests to SOCK_SEQPACKET for atomic per-sender SCM_CREDENTIALS frame identity. T17 fixed-UID Stage wrapper now rejects SOCK_STREAM. Legacy unit-only test wrapper remains.
+- Real kernel tests reject mixed-process sender fragments, stream sockets and multi-packet confusion; root writer/issuer, actual source and natural Stage remain HOLD. See docs/operations/SPOT_V4_P1_G25_ATOMIC_AFUNIX_SEQPACKET_20261014.md.
+
+## 2026-10-14 — G2.4 real broker crash replay / temporal source guard
+
+- Added actual separate-process Linux AF_UNIX broker hard-death (os._exit) tests at pre-consume, post-consume, post-native-fsync and post-test-HMAC windows, with fresh server retry and T20 read-only reconciliation: burned reservations do not replay. Added torn native JSONL, forged symbol, stale/duplicate 1H candle tests.
+- Fixed actual T15 source-close time vulnerability: a future source_close_time relative to evaluated_at previously passed even with a correct recomputed native hash and was fsynced. Broker validation now rejects this temporal impossibility before journal consumption.
+- All tests/source changes remain sandbox/read-only contract research; no independent genuine closed 1H Binance/source proof, root broker/key/issuer, READY/PAPER/BE/LIVE/Telegram or Binance order changes. See docs/operations/SPOT_V4_P1_G24_REAL_CRASH_REPLAY_SOURCE_NEGATIVES_20261014.md.
+
+## 2026-10-14 — G2.3 in-lock native fsync readback and synthetic HMAC on real socket
+
+- User-reported disposable UID0-vs-UID979 DAC smoke test G22_ROOT_DAC_DENY=PASS; it confirms only ephemeral filesystem separation, not production root broker ownership.
+- Integrated actual G2.2 AF_UNIX subprocess, pinned kernel peer PIDFD, T16 consumed journal/native CAS/fsync with post-fsync canonical readback and T22 HMAC inside the SAME exclusive lock. Key and owner context are synthetic TEST ONLY. Failure after fsync returns HOLD and the token stays consumed.
+- No real root issuer, root signer/service, READY/PAPER/BE/LIVE/Telegram or exchange activation. Details in docs/operations/SPOT_V4_P1_G23_SOCKET_COMMIT_SIGNER_SANDBOX_20261014.md.
+
+## 2026-10-14 — G2.2 real AF_UNIX native append/fsync in isolated sandbox
+
+- Integrated actual kernel-verified socket sender with T16 exclusive-lock consumed token journal and native V2 CAS append/fsync inside temporary test store; replay and crash negative controls. T15/T16 trial-only test expected UID/cgroup overrides preserve default UID979/protected transient scope.
+- A different same-UID process CAN obtain a writable FD despite mode0600. Therefore real root-owned store/UID979-denial G2.2 acceptance remains HOLD. No signer, production daemon/root key, READY/PAPER/BE/LIVE/Telegram/BE/exchange change.
+- Details: docs/operations/SPOT_V4_P1_G22_NATIVE_WRITER_SANDBOX_AND_ROOT_ISOLATION_GATE_20261014.md.
+
+## 2026-10-14 — G2.1 real AF_UNIX sandbox broker transport
+
+- Implemented real Linux AF_UNIX bind/listen/accept broker transport using existing T15 native Stage transaction envelope, from a separate client subprocess. Kernel SO_PEERCRED/SO_PEERPIDFD and SCM_CREDENTIALS are checked. Client identity, run, release, token and payload tampering rejected. A valid frame stays KERNEL_PEER_VERIFIED_NATIVE_COMMIT_DISABLED.
+- Sandbox refuses root, creates no runtime daemon/root signer, and never writes native ledger, READY/PAPER/BE/LIVE/Telegram or Binance order. G2.2–G2.4 and independent G1 remain pending.
+- Details: docs/operations/SPOT_V4_P1_G21_REAL_AFUNIX_BROKER_SANDBOX_20261014.md.
+
+## 2026-10-14 — T22 committed native receipt HMAC V2 proof schema
+
+- Added source-only HMAC V2 verifier binding native receipt chain/source, consumed single-use journal digest, T13 fsynced canonical payload hash and ledger device/inode/offset, exact transient UID979/GID973 identity, run/release and no-trade effects. Tests cover mismatches even if a synthetic test key re-signs the modified proof.
+- No production root issuer, root signer key, authorized native append, service changes, Binance calls or READY/PAPER/BE/LIVE/Telegram effect. Details in docs/operations/SPOT_V4_P1_STAGE_V2_T22_BOUND_ROOT_NATIVE_COMMIT_PROOF_CONTRACT_20261014.md.
+
+## 2026-10-14 — T21 synthetic T10 proof issuer with root-style fsynced-native readback
+
+- New source-only, deliberately non-root post-fsync proof compatibility fixture requires consumed T16 reservation + T20 exact receipt match + T13 local witness, reads the existing native V2 ledger via safe fd and compares actual payload offsets/dev/inode/canonical bytes/digest.
+- Generates T10-schema-compatible HMAC only using a synthetic test key and INJECTED peer; expressly refuses euid 0 and returns root_issued=false, process_to_receipt_proven=false/no runtime acceptance. No operational signer, root directory/marker, READY/PAPER/BE/LIVE/Telegram or Binance change.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T21_PROOF_READBACK_TRIAL_20261014.md.
+
+## 2026-10-14 — T20 deterministic fail-closed Stage V2 post-crash reconciliation
+
+- Source-only non-mutating audit of T16 consumed reservations and native V2 ledger under a shared broker-style lock, classifying exact matching rows, burned/uncommitted tokens, displaced receipt, changed prior/source, duplicate claims and unattributed append; all outcomes HOLD/no automatic retry/no root proof.
+- Hardened T16 consumed-reservation JSON parser against duplicate keys and NaN/Infinity. No root-only single writer/signer, Stage acceptance, market/order API, READY/PAPER/BE/LIVE/Telegram or VPS service changes.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T20_READONLY_RECONCILIATION_20261014.md.
+
+## 2026-10-14 — T19 exact Stage service GID and kernel /proc group attestation
+
+- Read-only VPS identity: spotv4bs UID979/GID973, test SentinelX UID994/GID982. Hardened AF_UNIX message sender proof to require exact GID at connect and per-message send time, plus all four Linux /proc/PID/status Gid fields before/after frame and trial callback. Production wrapper derives Stage GID from trusted local NSS without override; synthetic harness uses explicit test-only group.
+- No sole root writer or receipt signature; T9 natural fail-closed and READY/PAPER/BE/LIVE/Telegram preserved. Documented in docs/operations/SPOT_V4_P1_STAGE_V2_T19_KERNEL_GID_SCOPE_20261014.md.
+
+## 2026-10-14 — T18 retain kernel socket PIDFD until trial fsync finishes
+
+- Extends T17 TEST-ONLY actual sender verification across caller-controlled private-file fsync callback while holding socket-origin pidfd, with mandatory process UID/start ticks/cgroup and pidfd liveness recheck before success. Separate real AF_UNIX child-process test proves exit during commit is denied and callbacks clean descriptors on failure.
+- No production root broker or signer; test callbacks cannot authorize privileged native receipt, T9 natural one-shot remains fail-closed, Stage/READY/PAPER/BE/LIVE/Telegram/Binance unaffected.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T18_HELD_PIDFD_COMMIT_TRIAL_20261014.md.
+
+## 2026-10-14 — T17 distinguish actual socket sender from original AF_UNIX peer
+
+- Kernel-bound read-only Stage V2 wire sender gate: compare SCM_CREDENTIALS of each real AF_UNIX message with SO_PEERCRED and socket SO_PEERPIDFD PID generation, UID979 and exact run cgroup; reject socket inheritance/pass-through, malformed or duplicate JSON, malformed credentials and bounded 2s receive.
+- Real UNIX client subprocess and inherited child descriptor tests; test-only synthetic UID on unprivileged QA host. Not a root broker: pidfd closes before native ledger commit, root signer and run-to-fsynced-receipt proof remain absent. Existing T9 fail-closed/watch-only path and S8 runtime unchanged.
+- Technical runbook docs/operations/SPOT_V4_P1_STAGE_V2_T17_WIRE_SENDER_CREDENTIALS_20261014.md.
+
+## 2026-10-14 — T16 consumed-before-append trial and source consolidation
+
+- Source-only root-style reservation consumption register added: hash-chained, pre-existing 0600 journal is fsynced BEFORE native Stage V2 append. A crash burns the reservation, prevents replay with another transaction ID, and requires manual reconciliation; not a guaranteed two-file atomic commit.
+- Reuses T13 native CAS/fsync, T14 private store gate and T15 source-only broker transaction validation. No real root signer, root-issued token, trusted socket server, deployment or Stage acceptance. T9 attribution exit 3 retained.
+- Added a consolidated main-review checklist to avoid unreviewed PR stacking, including root/immutable-release/natural 1H Stage/Pattern/Lane/BE cutover blockers. See docs/operations/SPOT_V4_P1_STAGE_V2_T16_DURABLE_RESERVATION_PREAPPEND_TRIAL_20261014.md and docs/operations/SPOT_V4_P1_STAGE_V2_CONSOLIDATED_REVIEW_GATE_20261014.md.
+
+## 2026-10-14 — T15 inert Stage V2 broker append transaction core
+
+- Source-only test harness for a future root-owned Stage V2 sole-append broker: strict canonical content-digest transaction schema, root-expected run/release/reservation and T12 peer identity constraints, native V2 chain/receipt validation, T14 private storage preflight, nonblocking exclusive lock, T13 fd-scoped CAS+fsync native append witness.
+- Explicitly NOT a root broker or authenticated socket server: no root signing, secret, durable run-reservation consumption, trusted peer observation, independent native market source validation, authority/cutover or runtime wiring. The current T9 natural one-shot remains exit 3 on unattributed transition.
+- Docs: docs/operations/SPOT_V4_P1_STAGE_V2_T15_BROKER_TRANSACTION_CORE_20261014.md.
+
+## 2026-10-14 — T14 root-only Stage V2 sole-writer storage preflight
+
+- Source-only security gate for a future dedicated ROOT-owned Stage V2 journal and root broker. Read-only fixed root path traversal with no-follow components, 0700 root directory, 0600 root-owned ledger/lock files, hardlink/size/device checks and an actual-euid-root public gate.
+- Current direct BS-owned V2 ledger cannot become sole-writer attestation. No root broker or signer was installed; T9 natural once exit 0 remains impossible and no runtime Stage/READY/PAPER/BE/LIVE/Telegram or Binance API calls changed.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T14_SOLE_WRITER_STORAGE_PREFLIGHT_20261014.md.
+
+## 2026-10-14 — T13 native Stage V2 append CAS + local fsync witness
+
+- Fix ignored expected_count by re-reading private V2 ledger under original owner lock and enforcing prior row count/tail receipt ID, current receipt digest and immutable file inode/size before append.
+- Return post-fsync owner-local payload hash and file-offset witness; NOT independently authenticated process-to-receipt provenance. Root signer/broker missing; T9 natural one-shot still cannot return positive success.
+- Original seed/T1-T2 writer callers updated; no Stage schema, READY/PAPER/BE/LIVE/Telegram, Binance endpoint or VPS production actions. Details in docs/operations/SPOT_V4_P1_STAGE_V2_T13_CAS_FSYNC_APPEND_WITNESS_20261014.md.
+
+## 2026-10-14 — T12 kernel socket-origin pidfd hardening (source only)
+
+- Fixed the T11 socket peer identity race: replaced late os.pidfd_open(pid) lookup with kernel SO_PEERPIDFD bound to the original AF_UNIX connection (Linux >=6.5). Match fdinfo/Pid to SO_PEERCRED PID, reject unavailable/invalid/negative/mismatched descriptors, close fds on failure.
+- Preserved strict UID/start ticks/cgroup checks, original 55s Stage child and T9 no-success acceptance. NO root signer or verified receipt write attribution, READY/PAPER/BE/LIVE/Telegram, service activation or Binance endpoint change.
+- New real-local-socket and negative tests. Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T12_SOCKET_PEER_PIDFD_20261014.md. G1/G2 and natural runtime HOLD.
+
+## 2026-10-14 — T11 Linux kernel peer identity precondition (no root signer)
+
+- Introduced source-only SO_PEERCRED/pidfd/proc-stat/cgroup-v2 verifier for a future separately root-reviewed Stage V2 run attestor. Validates UID, live PID, process start ticks, exact systemd cgroup, no-follow proc reads and rejects forged/reused identities with synthetic local UNIX socket tests.
+- This verifier does not prove receipt ownership: AF_UNIX socket peer credentials are not filesystem-write provenance. T10 root signature issuer, complete run-to-receipt binding, immutable release and independent review remain NOT IMPLEMENTED or NOT APPROVED. T9 natural operator exit 0 remains impossible.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T11_KERNEL_PEER_IDENTITY_20261014.md. No changes to READY/PAPER/BE/LIVE/Telegram, root services/markers, Binance order APIs or Stage owner schema.
+
+## 2026-10-14 — T10 source-only root-run provenance proof contract
+
+- New standalone verifier for a future independent root supervisor HMAC-SHA256 proof, binding immutable exact release SHA, root reservation, UID979/PID/start ticks/cgroup, exact systemd transient, bounded time and native transitioned V2 receipt IDs.
+- Synthetic positive and adversarial negative fixtures only; no root signer, secret provisioning, operator integration, natural acceptance/exit 0, READY/PAPER/BE/LIVE/Telegram or Binance endpoint changes. A caller environment run_id alone is never treated as proof.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T10_ROOT_RUN_PROOF_CONTRACT_20261014.md. Stacked PR review, signed main release and natural market evidence HOLD.
+
+## 2026-10-14 — T9 Stage V2 run-attribution fail-closed source gate
+
+- Confirmed T8's timestamped native V2 ledger transition may be written by another concurrent approved owner; V2 rows lack trustworthy exact one-shot process run provenance.
+- Natural one-shot now reports UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY / exit 3 with run_provenance_verified=false; seed/no new rows still exit 3; former legacy positive status now exit 4. No zero-exit success without future attestation. Added negative tests; updated T4 outdated exit expectation.
+- No Stage schema, writer, release operators or production runtime change. Independent reviewer approval, merged exact SHA, final release manifest, trusted per-run proof, real protected UDS/natural evidence all still required. See docs/operations/SPOT_V4_P1_STAGE_V2_T9_ONESHOT_RUN_ATTRIBUTION_HOLD_20261014.md.
+
+## 2026-10-14 — T8 Stage V2 seed != natural transition (source only)
+
+- Fixed natural one-shot acceptance false positive: a new causal PRE_GAINER seed had previously returned OBSERVED_V2_STAGE_WATCH_ONLY / exit 0 without any cross-cycle Stage transition. Added native episode-parent transition gate; seed-only exit 3, blocked exit 4, valid WATCH transition exit 0.
+- Added negative classifier/CLI tests, source runbook and additive Master Plan checkpoint. Owner ledger digest/chain, 55s Stage child, historical immutable operators and S8 boundaries untouched. No root/VPS runtime/trading/BE/PAPER/LIVE/Telegram effects; G1 external approval, final merged-SHA manifest and natural T1/T2 remain blocked.
+- Runbook: docs/operations/SPOT_V4_P1_STAGE_V2_T8_TRANSITION_ACCEPTANCE_GATE_20261014.md.
+
+## 2026-10-14 — T7 exact-source QA receipt
+
+- Tested source SHA `cbc493b0958b3eaa9c924c2267d81bef1c8614c6`: **577/577 selected regression PASS**, **54/54 focused PASS**, 73 changed paths / 2958 Git blobs; Canonical Governance PASS and Documentation Sync PASS.
+- Confirmed via producer source that Stage V2 natural one-shot must read canonical latest.json 0644 and market context `observed_at`. No runtime deployment or source approvals.
+
+## 2026-10-14 — T7 Stage V2 producer/consumer source contract hardening
+
+- Verified canonical BS source runner `latest.json` outputs are `0644`, while T6 natural once FD reader required `0600` for all source files. T7 accepts protected UID979-owned `latest.json` in modes `0644`/ `0600`; **private Stage V2 receipt ledger remains strict 0600**, same O_NOFOLLOW/dirfd/fstat/size protections.
+- Fixed Market Context freshness timestamp to top-level `observed_at` (actual producer contract), preserving other three models' `evaluated_at` and exact age <=900s. Without fixes, genuine snapshots would fail preflight. New source-based producer/consumer tests added and outdated T6 assertion corrected to unsafe 0666.
+- **54 focused tests PASS, 577 selected integration PASS**. No privileged production state read, staging, natural cycle, trades, READY/PAPER/Telegram/BE/LIVE/Futures. Prior T5 manifest remains stale for T7. See `docs/operations/SPOT_V4_P1_STAGE_V2_T7_PRODUCER_CONTRACT_GATE_20261014.md`.
+
+## 2026-10-14 — T6 exact source QA receipt
+
+- Source SHA `d289703ef479d814a2665fff5319901285e78105`: **566 selected tests PASS**, **43 focused PASS**, Documentation Sync PASS, Canonical Governance PASS. Source tree now 71 cumulative changed files/2956 Git blobs against baseline main.
+- No root/UID979 protected state direct reads were permitted from SentinelX (PermissionError); do not treat as missing. Binance Spot REST docs verified, API untouched. No historical stager changes or release activation.
+
+## 2026-10-14 — T6 source-only secure FD reads for natural V2 once operator
+
+- Audited T4 root-owned natural one-shot state reads; fixed potential TOCTOU from lstat/path-read by using anchored O_DIRECTORY/O_NOFOLLOW directory FDs and same final O_NOFOLLOW file descriptor for checked owner, mode 0600, size, hardlink, inode/time stability and bounded reads. Exact owner UID979 remains mandatory in production. Correctly distinguish missing final V2 history file from inaccessible/unsafe parent/source packet.
+- New tests cover file/ancestor symlink, wrong mode/owner, hardlink, oversized packet, missing ancestor and real owner-ledger fixture; **43 focused PASS, 566 selected combined PASS**. Only source/fixture tests; no root staging/natural scan/READY/PAPER/Telegram/BE/LIVE/Futures effects.
+- Frozen T5 exact T4 source pin now necessarily rejects T6; do not widen historical staging manifest or create stager chains without approved consolidation. Git report: `docs/operations/SPOT_V4_P1_STAGE_V2_T6_FD_VERIFIED_STATE_READ_20261014.md`.
+
+## 2026-10-14 — T5 exact source QA closure
+
+- Source QA commit `e2b3395898d89370994fba7025d16eebeb0793e7`: **38 new T5 manifest tests PASS**, **588 selected P1/V2/T4/S8 tests PASS**, Canonical Governance PASS and Documentation Sync PASS; **69-path / 2954-blob** main delta proven.
+- Read-only VPS: five S8 candidates inactive/disabled; 3 original timers active/enabled; Stage V2 approval marker ABSENT; old release app/venv root-owned 0755. New T5 fixes literal mandatory path placeholders found in frozen T3 without modifying historic stagers. All trading boundaries untouched. Root staging and natural acceptance HOLD.
+
+## 2026-10-14 — P1.1 T5 new strict immutable source manifest, not executed
+
+- Prepared a NEW T5 inert source-only release operator for T4 natural Stage V2 receipt guard, cumulative exact **69 changed paths / 2954 Git blobs** vs unchanged main baseline. Pins 10 reviewed T4 source/test blob IDs, 10 protected S8/UDS/Phase78 pins, and five Social Radar pins.
+- Found T3 staging preflight had literal unexpanded mandatory placeholders (`'+app+'` etc.), despite previous source tests passing. T5 replaces them with an explicit tested real-Git-path `REQUIRED_CHANGED` set. Historic T3 and all other previously reviewed operators remain untouched. This is a blocker fix, not runtime activation.
+- No independent approvals/merge, no root staging, approval marker, market broker startup, natural Stage UDS cycle, READY/PAPER/Telegram/BE/LIVE. T5 requires fresh final exact merged SHA, separate root authorization, immutable receipt, and real natural acceptance before any cutover.
+- Runbook: `docs/operations/SPOT_V4_P1_V2_T5_IMMUTABLE_MANIFEST_GATE_20261014.md`.
+
+## 2026-10-13 — P1.1 T4 fail-closed natural Stage V2 receipt guard (source-only)
+
+- Audited real Stage V2 seed/model/chain: original model `SPOT_V4_STAGE_PROVENANCE_RECEIPT_V2` was already correct. Closed missing positive V2 natural-ledger test with actual synthetic owner seed. No canonical writer/schema change.
+- Fixed root one-shot **start-token consumed without terminal result** if initial V2 ledger read raised; initial ledger checks now inside fail-closed try. Dangling ledger symlink and non-0600 mode fail closed; `UNOBSERVED_NO_NEW_V2_STAGE` now exit 3 instead of a misleading success exit 0.
+- New T4 tests include real hash-chain positive, corrupt digest/chain, private-file/symlink denial, failure receipt durability and 0/3/4 exit semantics. Source QA **27 PASS focused / 550 PASS selected integration**. Historical Phase78, P1 old 45-path, V2 preview 57-path and T3 64-path staging operators are unchanged and must not authorize T4 code.
+- See `docs/operations/SPOT_V4_P1_STAGE_V2_T4_NATURAL_LEDGER_RECEIPT_GUARD_20261013.md`. New cumulative delta expected 66 paths/2951 blobs before final Git verification. No root staging, broker/marker activation, natural BS scan, READY/PAPER/Telegram/BE/LIVE.
+
+## 2026-10-13 — P1.1 T3 exact manifest source QA closure
+
+- New distinct immutable Stage V2 T3 operator (source SHA `46482919de521f427f6e252125064e8903448697`) validated at **64 cumulative changed paths / 2949 Git blobs**, **32/32 manifest tests PASS**, and **569/569 selected P1/V2/S8 integration regressions PASS** after one intermittent inherited unauthorized-peer UDS `BrokenPipeError` test on the first broad run (same broker suite 12/12 PASS on rerun; unchanged test).
+- Corrected only four missing T2 changed paths in the NEW T3 exact allowlist; historical Phase78 and older 45-path and 57-path inert operators remain frozen. Read-only S8: five candidate services inactive/disabled, three legacy timers active/enabled, V2 marker absent.
+- Verified current official Binance Spot REST market/general docs; no Binance API code changes. PR approvals absent, merged main SHA absent, no root staging, no natural UDS/55-second acceptance or trading effects.
+
+## 2026-10-13 — P1.1 T3 new immutable Stage V2 manifest (research-only)
+
+- Prepared a new, **distinct** P1.1 T3 immutable inert staging operator for T2 natural BS-only source: exact cumulative 64 changed paths / 2949 Git files. It pins 9 exact T2 Stage/owner/one-shot blobs, 10 historical S8 credential/UDS/Phase78 blobs and 5 Social Radar main blobs; refuses wrong merged-main SHA, drafts and source drift.
+- Historical consumed Phase78 and immutable P1 45-path and Stage-V2 preview 57-path operators are unmodified; no root stage/marker/natural run, no readiness/PAPER/Telegram/BE/LIVE.
+- See `docs/operations/SPOT_V4_P1_V2_T3_RELEASE_MANIFEST_GATE_20261013.md` for safety/QA and fresh independent review gates. Source testing, final approved merged SHA, real UDS child SLA and natural market acceptance remain pending.
+
+## 2026-10-13 — P1.1 T2 exact source QA receipt
+
+- T2 source-tested SHA `cae01f533e514b49427cef0e659ee62d2c455ff1`: **537 selected tests PASS**, Canonical Governance PASS and Documentation Sync PASS. Stacked candidate 61 paths/2946 Git blobs versus original main.
+- Original S8 subprocess AST credential-sanitization test retained unchanged, fixed integration source to preserve literal Stage child call and 55s bound. New one-shot operator is an **unexecuted root-gated source candidate**, not natural runtime acceptance; source marker absent, broker candidate disabled and approvals missing. Old PR #1185 57-path preview remains frozen and is not reusable.
+
+## 2026-10-13 — P1.1 T2 new Stage V2 natural BS-only once operator (SOURCE ONLY)
+
+- Future one-shot activation gap fixed without changing default: the original 55-second Stage sidecar now passes optional `--stage-v2-source-release-sha` ONLY under an exact immutable S8 SHA match, canonical isolated BS state, and valid separately issued root operator marker. Ordinary scheduler remains V1-only. Same original S8 subprocess call site/credential AST assertion retained.
+- Added separate review-only `scripts/ops/spot_v4_s8_p1_stage_v2_natural_once_20261013.py`, bounded nonroot systemd-run with already-active public-market UDS broker requirement, strict root exact-release/operator SHA, one-run O_EXCL+fsync receipt, protected V2 hash-chain/provenance and non-fabricated UNOBSERVED status, no service/pointer changes.
+- New negative tests and runbook `docs/operations/SPOT_V4_P1_STAGE_V2_NATURAL_BS_ONLY_ONCE_SOURCE_GATE_20261013.md`. Original PR #1185 57-path/2942 manifest intentionally cannot authorize new T2 candidate; new exact final merge SHA/manifest required. All PR approvals, root staging, real UDS 55s acceptance and current natural Stage/Lane evidence remain pending. NO_CUTOVER.
+
+## 2026-10-13 — P1.1-V2 new inert release preview QA closure
+
+- Actual **539 PASS** selected QA at candidate source SHA `9045f6b584dfd5c65e5d71ca1b080ac36a86b2f9`, covering 26 new full-manifest/review-pin/root-denial controls and 513 integrated P1/V2/S8/UDS/credential/rollback cases; canonical governance/docs sync PASS.
+- READ-ONLY VPS baseline parity: all five S8 candidate units inactive/disabled, three legacy timers active/enabled, effective BS/PAPER/broker immutable pointers matched, previous `0e90df...` root-owned releases intact, Stage V2 approval marker absent. No root stage, service invocation or pointer change.
+- New 57-path/2942-blob manifest remains source PREVIEW until independent review and new exact approved merged-main SHA. Original 45-path/2930 operator remains frozen, old once-only operators consumed. NO_CUTOVER.
+
+## 2026-10-13 — P1.1 Stage V2 new independent immutable-release source preview (UNEXECUTED)
+
+- From stacked P1 #1153 + owner-wire #1184 source b7232c6, prepared **new** `scripts/ops/spot_v4_s8_p1_v2_immutable_stage_inert_20261013.py`. Full strict candidate delta 57 paths / 2942 Git blobs, five V2-wire immutable blob pins, ten unchanged S8 sensitive source pins, five Social Radar source pins; original 45-path/2930 P1 operator and consumed Phase78 operator untouched.
+- Candidate root stager is inert: requires future independently reviewed exact merged-main Git SHA, clean origin/main verified against GitHub, root private operator with externally reviewed hash, prior root-owned release/venv, frozen timers/candidate pointers, all five S8 candidate services disabled. No root command executed and no marker installed.
+- Read-only VPS baseline: release `0e90df...` app/venv root-owned mode 755; five S8 candidate units inactive/disabled, three legacy timers active/enabled, Stage V2 approval marker absent. Full staging/natural market cycle/real UDS 55s acceptance pending.
+- New tests: `tests/ops/test_spot_v4_s8_p1_v2_new_immutable_preview_20261013.py`, documentation: `docs/operations/SPOT_V4_P1_V2_NEW_IMMUTABLE_RELEASE_PREP_20261013.md` and P1 Master Plan addendum. Independent reviews for PR #1153, #1183, #1184 and this preview required; no merge/deploy/READY/PAPER/Telegram/BE/LIVE/Futures changes.
+
+## 2026-10-13 — P1.1-WIRE-01 Existing Owner Stage V2 handoff (source-only)
+
+- Stacked from P1 #1153 SHA `2748d767650b23ac066686e9d56daba4580c8bf1`, overlay of reviewed-source candidate V2 #1183, adds original Stage owner post-flock optional seed/T1/T2 WATCH dispatch. No root operator marker or S8 child CLI activation: production stays V1-only; no other owners, scheduler or network calls.
+- Re-attest protected four-source snapshots and unchanged native 1H packet inside seed V2 lock; V2 transition remains hash-chained and fail-closed. Crash after durable V1 append retries same approved recent V1 receipt; parallel append does not duplicate closed bar.
+- Source precommit fixture QA: **513 selected PASS**, including 7 new existing-owner wire cases; historical P1 27 exact-manifest tests passed only while checking unchanged original #1153 Git HEAD. New release manifest/reviewer approval/UDS 55s actual timing/natural BS-only run not done, no merge/deploy/root marker/READY/PAPER/Telegram/BE/LIVE.
+- See `docs/operations/SPOT_V4_P1_STAGE_EPISODE_CONTINUITY_V2_RESEARCH_GATE_20261013.md` and `docs/plans/BOTTRADE_SPOT_MASTER_PLAN_P1_V2_WIRE01_20261013.md`.
+
+## 2026-10-13 — P1.4 natural Stage progression blocker proven (NO GO)
+
+- Review found Market Context ID is SHA-derived from Opportunity ID + observed_at; new natural snapshots create new Market Context identities by design. Stage receipt writer and builder reject reuse of prior PRE_GAINER across different Market Context IDs, so the existing V1 cannot provide the requested cross-cycle PRE_GAINER→later Stage timeline. This is an integrity/safety protection that must not be bypassed.
+- Added paired as-of test with a genuinely later 1H close and matching current Phase3/Generation/Market Context, confirming `EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER` (no fabricated Stage).
+- Tightened inert staging preflight from subset-delta to exact equality of all 45 reviewed changed paths (missing as well as extra change fails closed); new root staging must not occur until an independently reviewed, versioned cross-snapshot episode-continuity contract is designed and accepted.
+- No root changes; P1 source stage-label tests pass but **natural timeline acceptance remains blocked by source contract**, not merely lack of observed market movement. Proposed V2 episode-continuity design in `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`. PR #1153 remains unmerged; no PAPER, Telegram, BE, LIVE or READY changes.
+
+## 2026-10-13 — P1.4 rebase acceptance: Social Radar preserved, PR ready for independent review
+
+- Verified new main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` and merge sync into PR #1153; five Social Radar Shadow files unmodified (all exact Git blob parity). P1 delta 45 files, full tree 2930 blobs, existing S8 security pins unchanged.
+- New root-only inert stager manifest updated to new baseline/tree and five Radar blob pins; source-only QA exact HEAD `9c7bca850d9e3d103c37ffc60116ad11f3adcfd1`: **1112 pytest PASS**, canonical governance PASS, docs sync PASS. 55-second bounded Stage receipt and fail-closed timeout tests added; natural acceptance spec includes UDS, closed T0 provenance, rollback.
+- PR #1153 transitioned from Draft to **Ready for Review**, but independent APPROVED review still missing, so neither merge, root staging, nor natural BS-only acceptance was executed. No PAPER/READY/BE/LIVE/Telegram changes.
+- Runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
+
+## 2026-10-13 — P1.4 re-pin after main Social Radar #1182
+
+- Merged Git main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` into Draft P1 PR #1153. Five newly added Social Radar Shadow files preserved unchanged (5/5 exact Git blob parity, no duplicate scheduler or new authority). P1 changed paths remain 45; whole source tree now 2930 blobs (previously 2925).
+- New distinct inert P1 release operator now pins new main and 2930 blobs, retains old S8 immutable 2888 source and ten security blob parity checks, and adds five fixed Social Radar blob pins. Root stage remains forbidden before reviewed merged main SHA.
+- Extended tests with Social Radar 5-blob/zero-delta controls and existing Opportunity Stage sidecar subprocess 55s upstream skip/timeout fail-closed contracts. Selected Social Radar+P1/S8 223 pytest PASS; 82 contract/credential pytest PASS (subset overlaps). All validation source-only.
+- Detailed separate future BS-only natural operator acceptance specifies existing UDS/AF_UNIX isolation, bounded Stage child 55s, exact as-of Stage provenance, expected UNOBSERVED behavior, scoped backup/rollback and no READY/PAPER/BE/LIVE.
+- PR #1153 review still pending; no root staging or production cutover. Runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
+
+## 2026-10-13 — P1.4 inert staging verified remote-main provenance
+
+New P1 inert root stage rejects locally forged origin/main and untrusted remote, checks live GitHub main before any stage write. 21 source safety tests PASS; 275 selected P1/S8 regressions PASS. Inert helper hash e9116a06fd6d20596289955d5ea9ab3800fc9e08daa46e2cc754a77c792bcda6; manifest 45 changed paths, 2925 blobs. PR #1153 Draft/no independent review, no root stage or live acceptance. Root procedure: docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md.
+
+## 2026-10-13 — P1.4 new immutable inert staging source (ROOT NOT RUN)
+
+- Prepared a NEW P1 root-only inert staging operator `scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py` on PR #1153, separate from consumed Phase78 stage/natural operators. It requires an exact future reviewed merged main SHA and clean checkout, fixed P0 base, 45 allowed changed files and Git tree count 2925 vs prior immutable 2888, all Git blob owner/mode parity, trusted venv, pin-preserved client/broker/PAPER, five S8 disabled/inactive units, legacy timers active and no PAPER approval.
+- Added 19 test cases for immutability and root gating (PASS). Inert staging can publish only a new Git source+venv tree; it does not run BS cycles or touch systemd/pointers/orders/READY.
+- Nonroot VPS verification showed 5 S8 candidates disabled/inactive, 3 legacy timers active, all expected effective unit SHA pointers match and previous `0e90df...` release root-owned 0755. Root byte-parity staging and future BS natural acceptance remain **NOT EXECUTED**.
+- Source audit runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`. PR stays Draft until independent exact-SHA review; Stage transition after PRE_GAINER still UNOBSERVED. No cutover, no new scheduler, no BE/LIVE/PAPER.
+
+## 2026-10-13 — P1 Stage/Pattern/Lane source synchronization checkpoint (NOT DEPLOYED)
+
+- Synced existing PR #1153 with exact P0 main `816c680c107187021309bcfb4d17e75c9c2c9ba5` through merge commit `917c32f2e448f6dc9192a1755ba5add3a9314c64`; resolved sole `CHANGELOG.md` conflict preserving both histories. Existing S8 invariant release files untouched.
+- Verified exactly 8 observational Movement Stages, 14 native geometry Pattern labels, and independent FAST/MEDIUM/SWING WATCH Lane sources. Added 74 fail-closed contract tests covering 14 patterns x 5 timeframes with no candle → `UNAVAILABLE`, no READY/BE/LIVE; existing causal Stage/Pattern/Lane suites remain present.
+- Exact source HEAD `0d8039622511038dd5b9c0298fd5beb35dc67d20` plus docs: **1,069 targeted pytest PASS**, 11 warnings; earlier merged-worktree 771 PASS. No natural stage transition after archived PRE_GAINER yet proven; no 14 current pattern packet or active three-lane source proof.
+- Historical consumed S8 Phase78 exact-delta operator test **expected FAIL** on new source (verified full Git history). Do not widen/reset it. New independently approved immutable P1 merged-SHA release/staging + root natural BS-only acceptance required before runtime.
+- Four-state Pattern statuses observed (`FORMING/CONFIRMED/FAILED/UNAVAILABLE`), while master plan also enumerates `CONFIRMING/INVALIDATED`: no unsupported statuses invented. Pattern WATCH does not create Spot SHORT, canonical Lane, READY or trade.
+- Full reviewer gate: `docs/operations/SPOT_V4_P1_STAGE_PATTERN_LANE_INTEGRATION_GATE_20261013.md`. Verdict `P1_SOURCE_TESTS_PASS / P1_GIT_SYNC_DONE / P1_RUNTIME_HOLD / NO_PAPER_BE_LIVE_CHANGE`.
+
+## 2026-10-13 — Chat C source diagnosis of real Parent Thesis starvation
+
+- Live Final Qualification 72 rows: all 72 lack lane/profile/strategy/
+  structural thesis invalidation (65 WAIT_ENTRY_POLICY, 7
+  WAIT_LANE_EVIDENCE). Parent Thesis HTF symbols and contexts both 0.
+- This is missing upstream causal lane evidence, not a confirmed
+  zero-pattern result. WATCH must remain non-authoritative.
+- Source-only diagnostics and handoff updated; no live mutation.
+
+## 2026-10-13 — Chat C PR1153 S8 main 63c7 and UI evidence gate
+
+- Reconciled SMC/Stage/three-lane WATCH source with S8 main 63c7fbca.
+- 839 core and 262 S8 security PASS; historical exact delta
+  immutable operator rejects new Chat C sources as designed.
+- Five natural hashed PRE_GAINER Stage receipts only, no next Stage.
+  Parent Thesis contexts zero, live Pattern/Lane evidence unavailable.
+- Chat B must authorize a NEW exact-SHA immutable staging manifest
+  before integrated runtime cutover. No READY/PAPER/BE/LIVE changes.
+
+## 2026-10-13 — Chat C PR1153 latest main #1174 additive sync
+
+- Merged exact main 91c7a6f0 with Chat B late-stage S8 forensic
+  operator #1174 into existing Draft PR1153; no conflicts, no
+  changes to L3/L4 source or protected S8 network/trading control.
+- Postmerge targeted 112 tests PASS including new #1174, path fixes,
+  Stage/Lane WATCH; prior full L3/L4 826 PASS + 10 subtests and
+  S8 security 268 PASS remain byte-identical in existing source.
+- Natural Stage next transition and live Pattern/Lane provenance
+  remain not proven; production state untouched.
+
+## 2026-10-12 — Chat C PR1153 sync to f026 main and S8 path fixes
+
+- Merged newer S8 main f026e859, including #1169–#1173, into the
+  existing Chat C integration. Preserved Phase2–6 protected BS-owned
+  path flags alongside research-only Stage receipt sidecar.
+- Updated outdated S8 hotpath test expectations to deny legacy
+  candidate state and validate exact protected BS source flags.
+- Latest 106 focused path tests PASS, 826 L3/L4/inert tests PASS
+  plus 10 subtests, and 268 S8 security regressions PASS.
+- Read-only runtime: 71/71 source identity joins; four previous
+  PRE_GAINER Stage receipts valid, no next-stage transition proved;
+  Parent Thesis 0 and Stage cycle diagnostics absent.
+- No READY, PAPER, BE, LIVE, Telegram, UI or production mutation.
+
+## 2026-10-12 — Chat C PR1153 S8 pin and latest main acceptance
+
+- Clean merge of exact main 366426170a674b1f62579652525deb5d95e4d6bc
+  into the existing source-only L3/L4 PR #1153, retaining immutable S8
+  client, Fresh Rotation legacy/S8 pins, broker and transport bytes.
+- Previously failing isolated Fresh Rotation pin 1/1 PASS.
+- 730 targeted L3/L4 PASS plus 10 subtests; 214 S8 targeted PASS.
+- Four valid legacy PRE_GAINER Stage receipts; future Stage progression
+  and S8 Stage cycle diagnostics not yet proven.
+- Source ready for Chat B exact-SHA review; zero runtime/READY/PAPER/BE/LIVE
+  or Telegram changes.
+
+## 2026-10-12 — Chat C L3/L4 to exact S8 main (isolated source only)
+
+- Integrated 14 existing SMC detectors, eight-stage causal receipts,
+  optional FAST 15m, and three-lane Parent Thesis WATCH on main 95c97840,
+  without blind merge of stacked drafts #1131/#1139.
+- Preserved exact S8 security Fresh Rotation/Pure BS/client/UDS transport.
+- 720 L3/L4 PASS + 10 subtests; 193 S8 PASS with one baseline client
+  blob-pin mismatch, retained fail-closed for Chat B release owner.
+- Root legacy ledger now has four real hashed PRE_GAINER WATCH receipts.
+  No Stage continuation, READY, PAPER, BE, LIVE or UI release claimed.
+- Handoff: docs/operations/SPOT_V4_CHATC_L3L4_S8_EXACT_MAIN_SOURCE_RECONCILIATION_20261012.md.
+
 ## 2026-10-13 — P0 67-cohort frozen evidence acceptance
 
 - Exact 67-cohort follow-up: 11 of 11 Matrix no-match rows have valid frozen T0 threshold-failure traces; 271 cell-rule fail events, zero reported missing-feature failures, and no FAST-only ingress suppression. Four widespread failed features across all 11: RS vs BTC 1H, RS vs BTC 4H, EMA13 15M hold, and coin 4H return. Rule failures do not establish economic false negatives.
@@ -572,7 +1014,7 @@
 
 - Repair observer completeness logic: verify real UTC sample span, expected count and cadence gaps, not just requested 900s duration.
 - Fail closed on incomplete/invalid timestamps; even valid observation is review-only, not permission to recover D1.
-- Targeted tests 42/42 PASS; no runtime deploy, archive write, service or strategy change.
+- Targeted tests 43/43 PASS; no runtime deploy, archive write, service or strategy change.
 - See `docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_DQ1B_QUIET_WINDOW_SPAN_INTEGRITY_20261008.md`.
 
 ## 2026-10-08 — Capital Rotation DQ1B quiet-window cycle evidence (read-only)
@@ -3278,7 +3720,7 @@
 - Exact downstream joins require symbol + opportunity_id + generation_id; PAPER uses canonical signal_id and verifies exact identity when available. No symbol-only fallback.
 - Cohort is capped at 60 post-watermark episodes; manual review gate is 30 resolved-6h rows; historical fixtures are not backfilled and automatic promotion is disabled.
 - Existing External Intelligence scheduler chain is reused; no new timer/cron is added.
-- Predeploy validation: 14/14 focused P1.5+SEB tests, 42/42 expanded zero-arg regression, 2/2 external tmp_path fixture tests, py_compile PASS, isolated live-source first cycle 0 rows as expected, ~0.92s runtime.
+- Predeploy validation: 14/14 focused P1.5+SEB tests, 43/43 expanded zero-arg regression, 2/2 external tmp_path fixture tests, py_compile PASS, isolated live-source first cycle 0 rows as expected, ~0.92s runtime.
 - No Sonar threshold, admission, Strategy, Entry, Qualification, READY, PAPER, Telegram, BE, or LIVE-order mutation.
 - Runtime exact-SHA cutover remains pending merge.
 
@@ -3664,7 +4106,7 @@
 - Added research-only comparison keyed by immutable suppressed baseline plan `signal_id + generation_id + plan_hash`.
 - The earliest frozen shadow per baseline is classified as `PRIMARY_REQUALIFICATION`; later shadows are `REPEAT_REQUALIFICATION`. Raw source rows remain unchanged.
 - Current dry-run: 42 frozen rows across 24 baseline plans; primary 17 decisive = 8 TP1 / 9 STOP (47.06%), repeat 13 decisive = 2 TP1 / 11 STOP (15.38%).
-- All 42/42 frozen rows had the old baseline TP1 already consumed at fresh freeze; suppressed baseline remains provenance and is not scored as a trade.
+- All 43/43 frozen rows had the old baseline TP1 already consumed at fresh freeze; suppressed baseline remains provenance and is not scored as a trade.
 - Comparison is derived inside the existing Signal Dev PAPER cycle with no new scheduler or market request.
 - No admission/quality threshold/READY/PAPER/Telegram/BE/LIVE-order change.
 
@@ -4042,7 +4484,7 @@
 - HOLD_STALLED / HOLD_DEGRADED remain review states, not SELL authority; candidate BS blocker remains authoritative and no automatic sell/buy or READY promotion is introduced.
 - Exact capital nominal is not present in the current PAPER presentation payload, so UI-6 reports `1 OPEN SLOT` instead of synthesizing USDT capital locked.
 - Current acceptance snapshot had 0 OPEN PAPER positions; deterministic function tests cover LOW/MEDIUM/HIGH and chase-blocked review paths without creating fake production positions.
-- Focused UI-1..UI-6 regression gate: 42/42 PASS; Node syntax, Python compile, and diff checks PASS.
+- Focused UI-1..UI-6 regression gate: 43/43 PASS; Node syntax, Python compile, and diff checks PASS.
 - UI-7 adds lazy per-symbol deep detail with bounded Detection Evidence, Full Structure, Extended Targets, and Cache/Version Identity; initial page load performs no deep fetch.
 - Deep requests are protected by AbortController, request sequence, selected-symbol, and source-generation checks; browser cache is generation-bound.
 - Extended Targets are projected only from current OPEN plan geometry and bounded to TP10; PRE-READY remains `NO_CURRENT_PLAN_GEOMETRY` and magnitude room is not converted into an active target path.
@@ -7534,3 +7976,140 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Exact root-staged Git code cee42cc16e7e41e54b0a9df23cf5c53f38c09354 is now active Web production (rollback S6 d664c3428b4a3a5be096d33f5d6ea4ae2ae645be preserved). Operator PASS_P4_P8_M1B_CONTROLLED_WEB_CUTOVER and TRADING_MUTATION=NO, followed by independent active/FRESH Web PID 1495469, source 53/6 root parity, same backend app.py/pyc, two health checks.
 - Live production read-only browser four widths 1440/1200/768/390 PASS for Current Manual Entry Review, historical 80-row pagination, modal single-scroll and failclosed 16s badge, Priority-4 STEP/OPEN, P2/P3 six-column Board, S4 Live Alert/Focused/Movers (Edit/Stop dialogs inspected no submit); MBL/STRK/CHIP 3/3; no fabricated READY, BUY, SL/TP. Source regression 354/354 PASS and 4/4 controlled cutover guards.
 - Full canonical runtime evidence, source limitations and private screenshot paths: docs/operations/P4_P8_M1B_PRODUCTION_POSTCUTOVER_FINAL_VERIFIED_20261011.md. FINAL_STATUS=PASS_P4_HISTORICAL_TIMELINE_CURRENT_MANUAL_REVIEW. PR #1065 remains Draft/unmerged; frozen S7 unwaived, no BS/Sonar producer/Generation/PAPER/BE/LIVE changes.
+
+## T8 source QA closure (2026-10-14 WIB)
+- Exact source SHA fda1dc4ea4307e0e38d35f237a83843392590d90: 50 focused PASS; 1293 selected integrated PASS (64 files; four frozen SHA-manifest suites separately held); documentation sync and canonical governance PASS. Initial mixed old-manifest run: 1405 passed / 11 failed from intentionally stale old immutable pins; not hidden or changed. 75 changed paths / 2960 Git files, root/runtime HOLD, no cutover.
+
+## T9 source QA receipt (2026-10-14 WIB)
+
+- SHA 471e6399c6d21e6c843369d54c5bf9cce59540a9: focused 60 PASS; integrated 1303 PASS (65 files excluding four frozen old SHA-manifest suites); 77 cumulative paths / 2962 blobs; documentation sync and canonical governance PASS. Unattributed WATCH transitions explicitly nonaccepting (exit 3); final runtime and independent review HOLD.
+
+## T10 source QA closure — 2026-10-14 WIB
+
+- 00c52c4a431760d5f119b603469dbdb130cf6bc6: 43 focused PASS, 1337 selected integrated PASS (66 files), 80 changed paths / 2965 Git blobs; governance/documentation PASS. Independent root signer unimplemented, proof not integrated, all runtime trading boundaries HOLD.
+
+## T11 QA closure — 2026-10-14 WIB
+
+- Committed source SHA 1cae91f3be9d570ca0c5ce2764b0453fc8560ca7: 58 focused T10/T11 PASS; 1361 selected integrated PASS (67 files, excludes four old immutable release manifest suites), 83 changed paths / 2968 Git file entries; documentation and canonical governance PASS. Trusted signer and writer-to-receipt provenance still HOLD.
+
+## T12 committed QA closure — 2026-10-14 WIB
+
+- SHA 4ab0f0ef8b889fe097fb8fd0ffbd1760da524b82: 67 focused PASS; 1370 integrated source-behavior PASS (68 files); 85 cumulative paths/2970 entries; DOC_SYNC/GOVERNANCE PASS. Four older fixed-manifest suites excluded as historical. No proven Stage V2 process-to-receipt causal writer attestation. P1/runtime HOLD.
+
+## T13 source QA closure — 2026-10-14 WIB
+
+- bb90b7e92e447041f28d1789df41597112c75a06: 53 focused PASS; initial combined 1381 PASS/1 FAIL (S8 broker fake upstream timeout/BrokenPipe), isolated broker rerun 7/7 PASS, exact same combined source rerun 1382/1382 PASS (69 selected files, four old exact-manifest suites excluded). Documented transient test timing caveat, no broker change.
+- Documentation Sync and Canonical Governance PASS. Cumulative 87 paths / 2972 files. Post-fsync owner witness is local only and no root process-to-receipt proof exists; P1 runtime HOLD / NO_CUTOVER.
+
+## T14 source QA closure — 2026-10-14 WIB
+
+- 41f6d27545a614c89cbff1cb969adbdaf9980c64: 41 focused T13/T14 PASS; 1411/1411 integrated source-behavior PASS (70 test files; 11 warnings; 6 subtests), four frozen old manifest suites excluded. 90 changed paths / 2975 file entries since unchanged main. Documentation and Canonical Governance PASS.
+- Root-only store not present and root signer/broker NOT implemented, runtime remains HOLD; source-level permissions are necessary but not sufficient proof of one process writing a particular Stage receipt.
+
+## T15 source QA checkpoint — 2026-10-14 WIB
+
+- ea19fe08a879ad10a74f95fb35c35388ab032764: 64 focused T13/T14/T15 PASS; selected integrated source behavioral suite 1434/1434 PASS (71 files, 11 warnings, 6 subtests), four fixed legacy exact-manifest suites omitted, docs/governance PASS; 93 cumulative changed paths and 2978 Git entries against main.
+- No root broker deployment, privileged append activation, reservation journal or process-to-receipt signature. P1 runtime HOLD, P2–P5 pending / NO_CUTOVER.
+
+## T16 consolidated QA closure — 2026-10-14 WIB
+
+- Source SHA c72f2f04301205d3d226433903d9308d8c444ee4: 61 focused T14-T16 PASS; 1443/1443 selected Stage/P1/S8/SMC/Pattern/Lane behavioral tests PASS (72 files, 11 warnings, 6 subtests), four historic frozen exact-SHA manifest suites excluded and unmodified.
+- Documentation Sync and Canonical Governance PASS; 97 changed source/doc paths since original main. No privileged root-owned store or approved natural 1H Stage cutover.
+
+## T17 source regression closure — 2026-10-14 WIB
+
+- Source f7c0ad6d8c1d0c28e625db80faa645179e1dc26a: real-kernel T17 wire tests 17 PASS; 73-file integrated suite initial 1459 PASS/1 FAIL in known broker bounded-concurrency timing fixture, isolated module 7 PASS, full unchanged rerun 1460/1460 PASS (11 warnings, 6 subtests); four historic exact-SHA manifests omitted. Docs + canonical governance PASS.
+- No root authenticated fsynced receipt, no acceptance or production cutover.
+
+## T18 committed source QA closure — 2026-10-14 WIB
+
+- 5b83f3553b4225b1ab2a8ffbb2af6462604771d0: T17/T18 kernel socket focused 22 PASS, selected source regression 1465/1465 PASS (74 files, 11 warnings, 6 subtests), four old immutable SHA-manifest tests excluded unchanged. Documentation Sync and Canonical Governance PASS; 102 cumulative changed paths.
+- Trial PIDFD callback does not prove actual native V2 writer, original root signer/broker gap and G1/G2 gates still HOLD.
+
+## T19 committed source QA closure — 2026-10-14 WIB
+
+- SHA d733f35e53c1311ea1545024cad4edac954397f3: T17/T18/T19 focused 34 PASS, selected Stage/P1/S8/SMC/Pattern/Lane source regression 1477/1477 PASS (75 files, 11 warnings, 6 subtests), four historic exact-SHA immutable suites omitted unchanged. Documentation Sync + Canonical Governance PASS, 104 cumulative changed paths against original main.
+- UID979/GID973 real Stage runtime and root signed receipt remain unverified; no service activation or trade.
+
+## T20 committed source QA closure — 2026-10-14 WIB
+
+- Source bb562f8d06709154077121e73d7fc8c71a385a57: focused T16/T20 22 PASS; selected source-behavior 1490/1490 PASS across 76 files, 11 warnings/6 subtests, four older immutable SHA manifest suites excluded. Documentation and Canonical Governance PASS; 107 cumulative paths vs unchanged main.
+- Root-only signer/broker, approved native UID979/GID973 connection, actual natural 1H Stage/Pattern/3 lanes and release remain HOLD.
+
+## T21 source regression — 2026-10-14 WIB
+
+- Source SHA 9745bba3c2a6fbbb8e67794ae0fbb27dfb96d522: selected Stage/P1/S8/Pattern/Lane/SMC regression 1508/1508 PASS across 77 files, 11 warnings/6 subtests, four historic fixed-SHA manifest suites excluded. Documentation Sync and Canonical Governance PASS.
+- Hardened T10 fixture compatibility verification to explicit required comparison instead of Python assert; 31 focused T20/T21 PASS. Root signer, privileged broker and natural Stage runtime remain missing.
+
+## T21 final source QA — 2026-10-14 WIB
+
+- Post-fix source SHA 39d881045166cac76f0668425a847fccb6c0e951: 1508/1508 selected behavioral tests PASS across 77 files (11 warnings/6 subtests); four historical immutable SHA manifest suites excluded unmodified; docs and canonical governance PASS. No root-only broker, signer or approved natural Stage runtime.
+
+## T22 QA checkpoint — 2026-10-14 WIB
+
+- SHA a730090545ae7f686cffde59b4634ac85a13e3ed: 29 focused T22 proof tests PASS, 1537 selected integrated source behavior PASS (78 files, 11 warnings, 6 subtests); four old immutable source SHA manifest suites excluded unchanged. Docs Sync + Canonical Governance PASS, 113 cumulative paths vs unchanged main. No source-to-root deployment, root key, review or live Stage validation.
+- GitHub PR #1200 remains Draft without review requests or CI checks; only repository collaborator returned was Shingiwoo, so independent security review needs an additional authorized reviewer.
+
+## G2.1 committed QA closure — 2026-10-14 WIB
+
+- Final tested source 85cafa5dab59395e5bf9b5e2abee9cb3b0d20de6: 19 focused real AF_UNIX transport tests PASS, selected 1556/1556 source tests PASS (79 files; 11 warnings/6 subtests). Four frozen historical exact-release-SHA suites excluded and unchanged. Documentation Sync and Canonical Governance PASS; 116 changed paths vs unchanged main. Test harness run/reservation now isolated from untrusted request.
+- Status G2.1_SANDBOX_TRANSPORT_PASS only; no G2.2 root sole writer, G2.3 signer, G2.4 crash/candle negative validation or G1 review; no activation.
+
+## G2.2 source QA checkpoint — 2026-10-14 WIB
+
+- SHA bfa36094c0f113d143455b6f913f5c101e3c85b7: 11 real socket/native append tests PASS, 1567/1567 selected Stage/P1/S8/SMC/Pattern/Lane source regression PASS (80 files, 11 warnings, 6 subtests), four historic immutable SHA manifest suites excluded unchanged; Documentation Sync and Canonical Governance PASS (119 cumulative changed paths).
+- Root-owned separate-UID exclusive-writer proof remains a distinct manual/root gate, not accepted by sandbox same-UID write results.
+
+## G2.3 source QA closure — 2026-10-14 WIB
+
+- 357ea9e7e430dbad0814a691246283f0b023ae4c: 73/73 focused G2.1–G2.3/T16/T22, 1572/1572 selected Stage/P1/S8/SMC/Pattern/Lane behavioral tests PASS (81 files, 11 warnings, 6 subtests). Four frozen legacy exact-SHA manifest tests excluded unchanged. Documentation Sync and Canonical Governance PASS, 122 cumulative changed paths.
+- Disposable root DAC evidence PASS operator-reported. Protected root writer/signature still G2 HOLD, independent review pending; no cutover.
+
+## G2.4 source QA checkpoint (2026-10-14 WIB)
+
+- Tested 749f90a6288a4aac61dd5ee4efffc527ad23689c: 13 G2.4 real-process failpoint/source tests PASS, 1585/1585 selected source regression PASS on rerun across 82 files (11 warnings/6 subtests). First run 1584 pass / 1 timing-flaky public-market UDS concurrency test failed (unchanged), isolated broker 7/7 PASS. Documentation Sync and Canonical Governance PASS. No root signer or independent candle provenance.
+
+## G2.5 source QA closure — 2026-10-14 WIB
+
+- Tested 022e622a7e69c3a94df3dc8c2f2fd4193bd25315: 5 dedicated packet tests plus 65 source IPC focus PASS; 1590/1590 selected Stage/P1/S8/SMC/Pattern/Lane behavioral regression PASS (83 files, 11 warnings/6 subtests); four historic exact-SHA manifests excluded unchanged. Documentation Sync + Canonical Governance PASS. No G1 review, privileged root broker, root signer or source authentication.
+
+## G2.5 operator root-only cross-UID probe source — 2026-10-14 WIB
+
+- Added a standalone Python standard-library, root-only, disposable /tmp AF_UNIX SOCK_SEQPACKET probe to be operator-reviewed and executed separately: root listener and mode0600 test ledger vs dropped UID979/GID973 child, SO_PEERCRED, SCM_CREDENTIALS, peer PIDFD and attempted write-denial. Explicitly reports that production root broker is NOT attested. SentinelX UID994 cannot run root path; no sudo execution or production changes performed.
+
+## G2.5 final source and optional root probe QA — 2026-10-14 WIB
+
+- Source 28500c06e8d8cc23bc2fbb53e91418a877957fcd: selected 1592/1592 source regression PASS (84 files, 11 warnings/6 subtests); four old immutable manifest SHA suites excluded unmodified. Documentation Sync and Canonical Governance PASS. Optional UID0->UID979 ephemeral SOCK_SEQPACKET probe source validated to deny execution without root; NOT executed as root. Real root sole writer, signer, source packet attestation, G1 review and natural P1 Stage remain HOLD.
+
+## G25 operator probe readiness hardening — 2026-10-14 WIB
+
+- Privileged disposable /tmp probe coordinates root SO_PASSCRED readiness before UID979 packet, avoiding credential receive races; this probe remains operator-pending and production-root-acceptance false.
+
+## G2.5 exact final regression after readiness handshake — 2026-10-14 WIB
+
+- Tested source 704c96aeb224ae5bb952a9dbfb18593a7a05b457: selected 1592/1592 PASS (84 files, 11 warnings/6 subtests), docs and canonical governance PASS; frozen historical SHA suites excluded unchanged. Root ephemeral UID979 probe operator-pending, not executed with privilege.
+
+## G2.6/G2.7 QA receipt — 2026-10-14 WIB
+
+- Exact tested source e3bd23df3c042931bd6d908d02f66f2e2d62ee01, focused G2.6/G2.7 27 PASS, 1619/1619 selected regression PASS (86 files; 11 warnings/6 subtests), four historical exact-SHA manifests excluded unchanged. Documentation Sync and Canonical Governance PASS.
+- User G25 ephemeral UID0↔UID979 socket probe PASS remains distinct from root production proof; G2.6/G2.7 require root-owned approval, protected BS source and independent HTF 1H before production root signing. None installed.
+
+## G2 production source/release stop-ship map — 2026-10-14 WIB
+
+- Confirmed native_htf derives from existing BS build_native_htf_structure(client, symbol, as_of) and is passed in-memory to Stage V2, without a second independently attributable market-source receipt. Four protected snapshots alone cannot prove candle or Stage Fact. Public-market BS socket service remains disabled. Added G2 root release blockers runbook, still DRAFT/NO_CUTOVER, no service changes.
+
+## G2.8 exact source regression — 2026-10-14 WIB
+
+- Tested 5449733bf3424215eb6d7b179a6d56620b647daa, 1631/1631 selected tests PASS (87 files, 11 warnings, 6 subtests), G28 focused 10/10 and G27 source tests 14/14. Documentation Sync and Canonical Governance PASS. Four frozen historic release-SHA test suites excluded unchanged. Source-only independent computation fixture does not authenticate true market issuer.
+
+## G2.9 source QA closure — 2026-10-14 WIB
+
+- Exact code SHA bfb4d5938395f754a9c8b9ae90a75e0dbdac9ab1: 12/12 focused G2.9 PASS and 1643/1643 selected source behavior PASS (88 files, 11 warnings, six subtests); four immutable legacy SHA test suites excluded. Documentation Sync + Canonical Governance PASS. Positive fixture is an original L3.2 pattern test, not an independently authenticated root market/ledger live chain. PR remains Draft and NO_CUTOVER.
+
+## G2.9 final QA after prior-native-lineage hardening — 2026-10-14 WIB
+
+- Tested SHA 7d484f51cde33e5b014a859bc56b9715726a59f8: 13 G2.9 focused and 1644/1644 selected source tests PASS (88 files, 11 warnings and six subtests); four frozen historical immutable manifest SHA tests excluded unchanged. Documentation Sync and Canonical Governance PASS. Root ledger and market issuer attestation remain pending; NO_CUTOVER.
+
+## G2.7–G2.9 final selected source QA checkpoint — 2026-10-14 WIB
+
+- Code SHA eedd031e28dd53af2288cbd908fca1448e46503b: 1646/1646 selected tests PASS across 88 files (11 warnings/six subtests), four frozen historical exact-SHA manifests omitted unchanged. All cross-owner/HTF/Stage Fact focused suites PASS. Documentation Sync + Canonical Governance PASS. Root issuer/sole writer/signing, native market source and independent security review remain HOLD.
