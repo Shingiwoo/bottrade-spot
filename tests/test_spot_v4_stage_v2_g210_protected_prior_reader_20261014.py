@@ -110,7 +110,8 @@ def test_bool_episode_rejected(setup):
 
 def test_no_same_bar_reuse(setup):
     with pytest.raises(PriorLedgerRejected, match="PRIOR_STAGE_SOURCE_OR_CAUSAL_MISMATCH"):
-        read_prior_stage_test_only(**{**setup[2], "current_closed_1h_at": FIRST})
+        read_prior_stage_test_only(**{**setup[2], "current_closed_1h_at": FIRST,
+                                     "evaluated_at": "2026-10-14T10:02:00Z"})
 
 
 def test_future_prior_rejected(setup):
