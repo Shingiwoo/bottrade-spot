@@ -80,3 +80,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## T21 readback proof issuer trial QA — 2026-10-14 WIB
 
 - Synthetic readback + T10 HMAC contract consistency tests: 1508 selected behavior PASS on first source SHA 9745bba3c2a6fbbb8e67794ae0fbb27dfb96d522. T21 intentionally rejects euid0, signs only synthetic fake test key, observes injected peer and never invokes T9 exit-zero path. These results do not satisfy G1/G2 approval for a real privileged signer.
+
+
+## T22 stronger root signed-proof contract — 2026-10-14
+
+- Proof V2 format binds fsynced canonical native ledger byte payload/inode/device/offset and consumed token digest inside HMAC, unlike T10 receipt ID only. Test key/peer are not root proofs; existing signed native process provenance remains absent. Do not approve merge or cutover from source QA alone.

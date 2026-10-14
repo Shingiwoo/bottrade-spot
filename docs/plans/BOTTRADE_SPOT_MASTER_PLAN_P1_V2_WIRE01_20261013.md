@@ -143,3 +143,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 
 - Added nonroot-only source trial that combines T13 native bytes witness, T16 consumed reservation and T20 on-disk native receipt reconstruction; denies mismatches before T10 HMAC schema proof is composed. Any test packet is synthetic/injected, explicitly not root-issued or acceptable by natural Stage one-shot.
 - Operator root audit confirmed root-only broker store and approval marker ABSENT; do not provision merely to pass preflight. Independent root sole-writer signer, review, final exact merged-main immutable manifest and natural Stage/Pattern/Lane still HOLD. See T21 operations runbook.
+
+
+## T22 root native commit-proof V2 binding — 2026-10-14
+
+- Added stricter SOURCE ONLY HMAC V2 verifier to bind T10 run/receipt to T16 consumed journal digest, T13 fsync payload, inode and offsets, plus UID979/GID973 and NO TRADE fields. A synthetic HMAC does not establish root authority.
+- Independent G1 review, G2 root sole-writer with verified kernel peer through native commit and root signing, immutable main release and natural Stage/Pattern/Lane remain HOLD. Root store and approval marker absent, no cutover.

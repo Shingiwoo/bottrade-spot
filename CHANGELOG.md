@@ -1,3 +1,8 @@
+## 2026-10-14 — T22 committed native receipt HMAC V2 proof schema
+
+- Added source-only HMAC V2 verifier binding native receipt chain/source, consumed single-use journal digest, T13 fsynced canonical payload hash and ledger device/inode/offset, exact transient UID979/GID973 identity, run/release and no-trade effects. Tests cover mismatches even if a synthetic test key re-signs the modified proof.
+- No production root issuer, root signer key, authorized native append, service changes, Binance calls or READY/PAPER/BE/LIVE/Telegram effect. Details in docs/operations/SPOT_V4_P1_STAGE_V2_T22_BOUND_ROOT_NATIVE_COMMIT_PROOF_CONTRACT_20261014.md.
+
 ## 2026-10-14 — T21 synthetic T10 proof issuer with root-style fsynced-native readback
 
 - New source-only, deliberately non-root post-fsync proof compatibility fixture requires consumed T16 reservation + T20 exact receipt match + T13 local witness, reads the existing native V2 ledger via safe fd and compares actual payload offsets/dev/inode/canonical bytes/digest.
