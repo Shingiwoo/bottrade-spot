@@ -7895,3 +7895,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - SHA a730090545ae7f686cffde59b4634ac85a13e3ed: 29 focused T22 proof tests PASS, 1537 selected integrated source behavior PASS (78 files, 11 warnings, 6 subtests); four old immutable source SHA manifest suites excluded unchanged. Docs Sync + Canonical Governance PASS, 113 cumulative paths vs unchanged main. No source-to-root deployment, root key, review or live Stage validation.
 - GitHub PR #1200 remains Draft without review requests or CI checks; only repository collaborator returned was Shingiwoo, so independent security review needs an additional authorized reviewer.
+
+## G2.1 committed QA closure — 2026-10-14 WIB
+
+- Final tested source 85cafa5dab59395e5bf9b5e2abee9cb3b0d20de6: 19 focused real AF_UNIX transport tests PASS, selected 1556/1556 source tests PASS (79 files; 11 warnings/6 subtests). Four frozen historical exact-release-SHA suites excluded and unchanged. Documentation Sync and Canonical Governance PASS; 116 changed paths vs unchanged main. Test harness run/reservation now isolated from untrusted request.
+- Status G2.1_SANDBOX_TRANSPORT_PASS only; no G2.2 root sole writer, G2.3 signer, G2.4 crash/candle negative validation or G1 review; no activation.

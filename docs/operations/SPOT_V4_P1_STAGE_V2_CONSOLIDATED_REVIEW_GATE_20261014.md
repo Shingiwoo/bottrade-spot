@@ -95,3 +95,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.1 real sandbox IPC integration — 2026-10-14
 
 - Actual AF_UNIX pathname listener accepts native T15-shaped frame from an independent OS process. Kernel connect-time and per-message sender credentials checked against server-side run context; injection denied. NO native append/root proof or service cutover. G2.2–G2.4, G1 review and exact immutable release remain pending.
+
+## G2.1 verified sandbox transport QA — 2026-10-14 WIB
+
+- Source SHA 85cafa5dab59395e5bf9b5e2abee9cb3b0d20de6; 1556/1556 selected source behavior PASS, 19 real-socket focused cases. G2.1 is TRUE kernel AF_UNIX IPC in sandbox, not standalone T23 HMAC simulation. Client-supplied identities/run/token cannot change trusted server context. Actual root/native store append and signed fsync receipt remain pending G2.2–G2.3.

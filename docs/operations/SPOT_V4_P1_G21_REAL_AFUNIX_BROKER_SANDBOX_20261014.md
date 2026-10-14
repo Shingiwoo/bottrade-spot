@@ -26,3 +26,11 @@ Do not provision root store or approval marker merely to pass sandbox QA; do not
 References checked 2026-10-14: https://man7.org/linux/man-pages/man7/unix.7.html and https://developers.binance.com/en/docs/products/spot/rest-api . No Binance endpoint changes.
 
 STATUS: G2_1_REAL_AFUNIX_SANDBOX_TRANSPORT_QA / G2_2_SOLE_ROOT_WRITER_PENDING / G2_3_ROOT_COMMIT_SIGNER_PENDING / G2_4_CRASH_SOURCE_PENDING / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER.
+
+## Exact-source QA evidence (14 October 2026 WIB)
+
+- Initial G2.1 source SHA 708ec5ed6f75f63cf8bafcc3f66b255fa45866d8: 17 focused tests PASS; selected 79-file Stage/P1/S8/SMC/Pattern/Lane behavior regression 1554/1554 PASS. Four historic immutable exact-release-SHA manifest suites excluded unchanged.
+- Important security review find: the initial test harness briefly used the request-under-test to select trusted run/token context. It was corrected immediately to use pinned T15 server-side fixture constants before any final acceptance. Negative wrong-run and wrong-token tests now PASS. This weakness was in the TEST harness, not deployed runtime.
+- Final source SHA 85cafa5dab59395e5bf9b5e2abee9cb3b0d20de6: 19/19 actual-socket focused tests PASS (including nested READY/BE native flags); 1556/1556 selected source-behavior regression PASS across 79 files in 22.99s, 11 warnings and 6 subtests. Four historic immutable manifest suites omitted unchanged; not full repo CI or protected UID979 natural Stage acceptance.
+- DOCUMENTATION_SYNC=PASS and CANONICAL_GOVERNANCE=PASS against unchanged original main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6, 116 cumulative changed paths. Existing LIVE hard block, BS/BE ownership and research READY deny preserved.
+- Root broker G2.2, root signer G2.3, crash/source G2.4, independent G1 review and exact merged-main release remain pending. No root path or approval marker provisioned.
