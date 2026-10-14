@@ -1,3 +1,10 @@
+## 2026-10-14 — G2.11 exact raw Binance closed 1H/4H/1D + 1ms Stage boundary (SOURCE ONLY)
+
+- Added `scripts/ops/spot_v4_s8_p1_g211_closed_binance_kline_integrity_gate_20261014.py`: reject malformed, missing, duplicate, reordered, partial, stale/future 12-field Spot REST klines; check UTC 1H/4H/D1 continuity, OHLC/volume/trade semantics, source packet hashes; feed already-validated synthetic raw pages to existing canonical Native HTF builder and G2.8 digest parity without new Stage, pattern, lane or trading authority.
+- Critical causal bridge: Binance inclusive candle close `11:59:59.999Z` must equal G2.8 Native HTF cutoff, while G2.10 exclusive current-1H Stage boundary is `12:00:00.000Z`. Require exact +1ms; never silently reinterpret cutoff.
+- Tested exact source SHA `0f67696fbf5fb20b8b182c87109fc27d0b7e4ce8`: 43/43 G2.11+G2.8+G2.9 focused PASS and 1,297/1,297 selected regression PASS (64 changed test files; 11 NumPy deprecation warnings), four historic immutable manifest suites excluded. Synthetic offline data do NOT authenticate actual Binance source or permit a root-signed receipt.
+- See `docs/operations/SPOT_V4_P1_G211_RAW_BINANCE_KLINE_INTEGRITY_GATE_20261014.md`. Independent G1 review, trusted original 1H market issuer, UID0 root broker/signer, and natural G3 acceptance remain missing: `P1_RUNTIME_HOLD/NO_CUTOVER`.
+
 ## 2026-10-14 — G2.11 T16 reservation-journal CAS pre-append hardening (SOURCE ONLY)
 
 - Under existing synthetic broker exclusive flock, T16 now checks exact current consumption journal tail, denies duplicate reservation and invalid new-row digest, then confirms the append FD still matches the newly reopened ledger inode/size/mtime/ctime before append. Added stale-tail and inode-swap negative tests; never automatic replay/recovery.
