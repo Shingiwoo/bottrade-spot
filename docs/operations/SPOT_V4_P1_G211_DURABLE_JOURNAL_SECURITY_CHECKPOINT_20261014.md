@@ -37,3 +37,13 @@ The existing T16 transaction entrypoint remains named `_simulate_consume_before_
 **Current status:** `G211_RESERVATION_JOURNAL_SOURCE_HARDENED_PASS / TRUSTED_MARKET_ISSUER_MISSING / ROOT_BROKER_NOT_BUILT / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER`.
 
 This is explicitly **partial G2.11 foundational progress**, NOT completion, root authorization or positive native receipt attestation.
+
+
+## Addendum — G2.11 pre-append journal CAS (2026-10-14, source-only)
+
+- Subsequent source-only commit extends T16 `_append_consumed`: under the existing exclusive trial broker flock, reopen and validate the **current** durable consumption journal, match `prev_journal_digest` to the latest tail, deny a reused reservation SHA, validate the proposed row model/status/hash and verify the original append FD still matches a separately reopened journal device/inode/size/mtime/ctime. Deny with `RESERVATION_JOURNAL_STALE_CAS`, `RESERVATION_JOURNAL_NEW_ROW_INVALID` or `RESERVATION_JOURNAL_INODE_OR_SIZE_CAS`; never auto-repair or retry consumed tokens.
+- Two added negative tests reproduce a stale previous digest and a same-UID replacement of journal inode between pre-read and append. The tests use private temporary files and intentionally injected racing fixture only. No production root broker was invoked.
+- **New exact tested code SHA: `84cfa19837c524e2e2e70bfe9f2d9a152f468e1f`. Focused T16+T20+G2.10: 53/53 PASS. Selected cumulative regression: 1,277/1,277 PASS across the same 63 changed test files, 11 unchanged NumPy deprecation warnings.** Earlier `e8665065...` / 51 and 1,275 PASS remain preserved as the pre-CAS checkpoint, not the latest code.
+- VPS systemd unit for the absent `market.sock` is a *candidate* market-only service `spot-s8-public-market-bs.service`, User `spotv4market` (local UID977), Group `spotv4bs`; it references the older immutable release `3b433d6758c152d1a01166e0ae2fd08971e51303`, not current Draft PR source. It was inspected read-only and never started.
+- One cooperative `flock` + inode CAS is a defense-in-depth prerequisite, not a proof that hostile root, bind-mount replacement or pre-open FD writes are excluded. Such threat models must remain in G1 independent security review and G2.11 root-only real process tests.
+- **Still pending:** authenticated production market issuer, actual UID0 locked service, actual kernel peer cgroup/PIDFD to fsynced receipt, root-owned single-use approval/secret, end-to-end natural acceptance, G1 independent review; **P1_RUNTIME_HOLD / NO_CUTOVER**.
