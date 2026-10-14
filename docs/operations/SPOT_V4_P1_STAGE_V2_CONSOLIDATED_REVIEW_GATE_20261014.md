@@ -226,3 +226,11 @@ STATUS: `G210_SOURCE_QA_PASS / G211_ROOT_BROKER_NOT_DONE / G1_REVIEW_PENDING / P
 - Runbook: `docs/operations/SPOT_V4_P1_G211_DURABLE_JOURNAL_SECURITY_CHECKPOINT_20261014.md`.
 
 **STATUS:** `G211_JOURNAL_SOURCE_HARDENED_PASS / G211_ROOT_BROKER_UNIMPLEMENTED / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+
+### G2.11 source-only CAS follow-up (2026-10-14)
+
+- Source SHA `84cfa19837c524e2e2e70bfe9f2d9a152f468e1f`: T16 durable journal pre-append CAS rejects a stale consumed journal head, reused token, malformed proposed journal row, or inode/size/mtime/ctime substitution on the append target; two new nonroot adversarial fixtures PASS.
+- **53/53 focused + 1,277/1,277 selected regression PASS**, 63 changed tests, 11 NumPy deprecation warnings. Previous 51/1,275 at `e8665065...` preserved as historic earlier QA, not final.
+- VPS public-market UDS unit is pinned to old release `3b433d6758c152d1a01166e0ae2fd08971e51303` (service configured User=spotv4market, Group=spotv4bs); runtime socket missing. Distinct UID0 Stage store and approved broker marker missing.
+- **No actual privileged broker deployed**, no independently authenticated original Binance 1H, no root signer/approved one-shot, no independent G1 review or G3 natural acceptance. P1_RUNTIME_HOLD / NO_CUTOVER. Full checkpoint in `docs/operations/SPOT_V4_P1_G211_DURABLE_JOURNAL_SECURITY_CHECKPOINT_20261014.md`.
