@@ -7937,3 +7937,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G2.4 source QA checkpoint (2026-10-14 WIB)
 
 - Tested 749f90a6288a4aac61dd5ee4efffc527ad23689c: 13 G2.4 real-process failpoint/source tests PASS, 1585/1585 selected source regression PASS on rerun across 82 files (11 warnings/6 subtests). First run 1584 pass / 1 timing-flaky public-market UDS concurrency test failed (unchanged), isolated broker 7/7 PASS. Documentation Sync and Canonical Governance PASS. No root signer or independent candle provenance.
+
+## G2.5 source QA closure — 2026-10-14 WIB
+
+- Tested 022e622a7e69c3a94df3dc8c2f2fd4193bd25315: 5 dedicated packet tests plus 65 source IPC focus PASS; 1590/1590 selected Stage/P1/S8/SMC/Pattern/Lane behavioral regression PASS (83 files, 11 warnings/6 subtests); four historic exact-SHA manifests excluded unchanged. Documentation Sync + Canonical Governance PASS. No G1 review, privileged root broker, root signer or source authentication.

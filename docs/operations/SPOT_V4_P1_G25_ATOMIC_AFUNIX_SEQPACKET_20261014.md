@@ -16,3 +16,9 @@ The broker remains unprivileged sandbox-only, and no production root-owned ledge
 Docs checked 2026-10-14: https://man7.org/linux/man-pages/man7/unix.7.html and https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market .
 
 STATUS: G2_5_ATOMIC_SEQPACKET_SANDBOX_QA / G2_ROOT_WRITER_SIGNER_PENDING / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER.
+
+## Exact-source QA — 2026-10-14 WIB
+
+- Exact source tested SHA 022e622a7e69c3a94df3dc8c2f2fd4193bd25315. G2.1–G2.4 + T17 focus 65 PASS; added 5 actual kernel seqpacket boundary tests PASS. Combined selected Stage/P1/S8/SMC/Pattern/Lane regression 1590/1590 PASS across 83 files in 28.44 seconds (11 warnings, 6 subtests). Four historic exact-SHA immutable manifest suites excluded unchanged. This is not full repository or root production QA.
+- Documentation Sync PASS, Canonical Governance PASS vs unchanged main. Stream sockets rejected in fixed Stage wrapper, runtime candidate units stay disabled and root signer absent.
+- Initial migration tests failed because G2.2/G2.4 test clients defaulted to SOCK_STREAM and clients rejected before reading payload sometimes saw ECONNRESET. Updated real client code and result assertions; final 70 focus/1590 integrated PASS. No production broker deployment.

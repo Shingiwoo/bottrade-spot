@@ -132,3 +132,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.5 atomic AF_UNIX kernel sender framing — 2026-10-14
 
 - Existing accepted G2.1–G2.4 broker flows changed to SOCK_SEQPACKET to prevent stream message splicing across sender credentials; Stage fixed preflight refuses SOCK_STREAM, historical unit-only stream helpers remain. No root native service or G1 review granted.
+
+## G2.5 source QA (2026-10-14 WIB)
+
+- Tested code 022e622a7e69c3a94df3dc8c2f2fd4193bd25315: 1590/1590 selected Stage/S8/SMC/Pattern/Lane source tests PASS (83 files). One-packet SCM_CREDENTIALS sequence preserved across G2.1–G2.4 real AF_UNIX flow; root UID979 credentials still not tested in root-owned broker staging, so remain HOLD.
