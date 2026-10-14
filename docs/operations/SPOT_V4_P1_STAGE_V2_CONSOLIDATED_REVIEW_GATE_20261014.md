@@ -136,3 +136,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.5 source QA (2026-10-14 WIB)
 
 - Tested code 022e622a7e69c3a94df3dc8c2f2fd4193bd25315: 1590/1590 selected Stage/S8/SMC/Pattern/Lane source tests PASS (83 files). One-packet SCM_CREDENTIALS sequence preserved across G2.1–G2.4 real AF_UNIX flow; root UID979 credentials still not tested in root-owned broker staging, so remain HOLD.
+
+## Optional cross-UID root probe — 2026-10-14 WIB
+
+- A standalone root-only ephemeral /tmp probe was added to test real UID0 SOCK_SEQPACKET listener and UID979/GID973 child through SO_PEERCRED + SCM_CREDENTIALS + SO_PEERPIDFD, including failure to open root ledger O_WRONLY. Not yet executed: operator must review and explicitly run it via sudo. It cannot attest production Stage root ownership or root signer.

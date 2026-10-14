@@ -22,3 +22,19 @@ STATUS: G2_5_ATOMIC_SEQPACKET_SANDBOX_QA / G2_ROOT_WRITER_SIGNER_PENDING / G1_RE
 - Exact source tested SHA 022e622a7e69c3a94df3dc8c2f2fd4193bd25315. G2.1–G2.4 + T17 focus 65 PASS; added 5 actual kernel seqpacket boundary tests PASS. Combined selected Stage/P1/S8/SMC/Pattern/Lane regression 1590/1590 PASS across 83 files in 28.44 seconds (11 warnings, 6 subtests). Four historic exact-SHA immutable manifest suites excluded unchanged. This is not full repository or root production QA.
 - Documentation Sync PASS, Canonical Governance PASS vs unchanged main. Stream sockets rejected in fixed Stage wrapper, runtime candidate units stay disabled and root signer absent.
 - Initial migration tests failed because G2.2/G2.4 test clients defaulted to SOCK_STREAM and clients rejected before reading payload sometimes saw ECONNRESET. Updated real client code and result assertions; final 70 focus/1590 integrated PASS. No production broker deployment.
+
+## Optional root cross-UID ephemeral probe (NOT EXECUTED via SentinelX)
+Added a standalone, root-operated Python probe using only standard-library modules (no repository imports). It requires explicit operator sudo and uses an automatically removed /tmp test directory; it NEVER references production stores or creates a persistent service/approval. A root broker listens with SOCK_SEQPACKET on a UID0/GID973 group-connectable test socket, forks a child, closes the inherited listener FD in the child, drops the child to UID979/GID973, and verifies that UID979 cannot O_WRONLY open a separate root-owned mode0600 ledger. The child then sends exactly one watch-only packet; parent verifies connect-time SO_PEERCRED, per-message SCM_CREDENTIALS, peer PIDFD and process liveness, then replies. No exchange requests, signer, or native Stage transactions.
+
+Review exact script and check worktree SHA before executing as privileged operator:
+
+    cd /mnt/spot/ext/tmp/bs-p1-g25-seqpacket-boundary-20261014
+    git rev-parse HEAD
+    sed -n '1,220p' scripts/ops/spot_v4_s8_p1_g25_root_uid_socket_probe_20261014.py
+    sudo /usr/bin/python3 -I scripts/ops/spot_v4_s8_p1_g25_root_uid_socket_probe_20261014.py
+
+Expected success output:
+- G25_EPHEMERAL_ROOT_UID979_SEQPACKET=PASS
+- G25_PRODUCTION_ROOT_BROKER_ATTESTED=NO
+
+This optional probe is NOT permission to create the actual protected Stage root ledger or approval marker. Its result will establish only disposable kernel socket and DAC separation. Source QA of script confirms it refuses to run as UID994 and does not touch production paths. Actual root execution remains OPERATOR-PENDING; never report PASS before user returns output.
