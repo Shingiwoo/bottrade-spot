@@ -158,3 +158,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.7 protected BS source read prerequisite — 2026-10-14
 
 - Source-only UID979 four canonical owner snapshots now read by bounded FD walk under fixed root-owned ancestors (Opportunity, Market, Phase3, Generation), exact model, age, SHA256 row, no client-provided packet accepted without match. G2.6 root wrapper integrates this under a time-bounded separate broker approval name; HTF 1H candle/Stage Fact independence remains absent and STOP-SHIP.
+
+## G2.6/G2.7 source QA checkpoint — 2026-10-14 WIB
+
+- e3bd23df3c042931bd6d908d02f66f2e2d62ee01: 1619/1619 selected tests PASS (86 files), G2.6/7 focused 27/27 PASS. Root admission collision with existing owner approval fixed by distinct fixed name. Four real canonical UID979 latest.json sources verified in source (synthetic fixture positive). Independent native 1H/Stage Fact and privileged writer/key not present; NO_CUTOVER.

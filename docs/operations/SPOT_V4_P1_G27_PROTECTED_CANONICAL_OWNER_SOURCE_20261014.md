@@ -22,3 +22,10 @@ An approved exact merged Git SHA root-owned immutable code install, reviewed pri
 References checked 2026-10-14: Linux unix(7) https://man7.org/linux/man-pages/man7/unix.7.html and Binance Spot market https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . No Binance calls, READY/PAPER/BE/LIVE/Telegram change.
 
 STATUS: G27_FOUR_CANONICAL_SOURCE_SNAPSHOTS_SOURCE_QA / HTF_PROVENANCE_PENDING / ROOT_PRIVILEGED_WRITER_PENDING / G1_REVIEW_PENDING / NO_CUTOVER.
+
+## Exact source QA — 2026-10-14 WIB
+
+- Source SHA e3bd23df3c042931bd6d908d02f66f2e2d62ee01: 27/27 focused G2.6+G2.7 tests PASS; selected 86-file Stage/P1/S8/SMC/Pattern/Lane regression **1619/1619 PASS** in 27.11 seconds (11 warnings, six subtests). Four historic exact-SHA immutable manifest suites excluded unchanged; this is not full-repository CI or root/production source attestation.
+- Documentation Sync PASS and Canonical Governance PASS against untouched main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- Gate covers actual UID979-owned latest.json snapshots only in production code. On VPS the active SentinelX account UID994 is not authorized to read production BS protected files; positive filesystem test used isolated UID994-owned synthetic fixtures. No claim of fresh current production 1H candle, actual Stage V2 root service, root signer or root issuer.
+- G1 independent review remains missing. Before any root execution install exact independently reviewed Git SHA under UID0 root-owned release and ensure user UID994 cannot modify code imported by root.

@@ -7972,3 +7972,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G2.5 exact final regression after readiness handshake — 2026-10-14 WIB
 
 - Tested source 704c96aeb224ae5bb952a9dbfb18593a7a05b457: selected 1592/1592 PASS (84 files, 11 warnings/6 subtests), docs and canonical governance PASS; frozen historical SHA suites excluded unchanged. Root ephemeral UID979 probe operator-pending, not executed with privilege.
+
+## G2.6/G2.7 QA receipt — 2026-10-14 WIB
+
+- Exact tested source e3bd23df3c042931bd6d908d02f66f2e2d62ee01, focused G2.6/G2.7 27 PASS, 1619/1619 selected regression PASS (86 files; 11 warnings/6 subtests), four historical exact-SHA manifests excluded unchanged. Documentation Sync and Canonical Governance PASS.
+- User G25 ephemeral UID0↔UID979 socket probe PASS remains distinct from root production proof; G2.6/G2.7 require root-owned approval, protected BS source and independent HTF 1H before production root signing. None installed.
