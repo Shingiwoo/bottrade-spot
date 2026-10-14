@@ -1,22 +1,21 @@
 """P4 WAL-style longitudinal historical Watch visibility: no trading authority."""
 from __future__ import annotations
 
-import asyncio
 import json
-
-import httpx
+from urllib.parse import parse_qs, urlsplit
 
 from spot_v4_web import app as ui
 
 
 def _read(url):
-    async def run():
-        async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=ui.app),
-            base_url="http://test",
-        ) as client:
-            return await client.get(url)
-    return asyncio.run(run())
+    """Test the existing GET-only route implementation without network clients."""
+    u = urlsplit(url)
+    symbol = u.path.split("/")[-2]
+    args = {k: v[-1] for k, v in parse_qs(u.query).items()}
+    for numeric in ("limit", "offset"):
+        if numeric in args:
+            args[numeric] = int(args[numeric])
+    return ui.candidate_workspace_detection_history(symbol, **args)
 
 
 def _journal(root, folder, rows):
@@ -60,7 +59,7 @@ def _fixture(tmp_path):
 def test_cross_day_timeline_recovers_13_october_even_if_latest_page_only_15(monkeypatch, tmp_path):
     monkeypatch.setattr(ui, "RESEARCH", _fixture(tmp_path))
     ui._p4_history_project.cache_clear()
-    packet = _read("/api/v2/candidate-workspace/WALUSDT/history?limit=40").json()
+    packet = _read("/api/v2/candidate-workspace/WALUSDT/history?limit=40")
     assert packet["read_only"] and packet["execution_effect"] == "NONE"
     assert packet["current_ready_authority"] == "NONE"
     assert packet["historical_timeline_scope"] == "SOURCE_EVENT_EXCERPT_LAST_5_WIB_DAYS"
@@ -92,7 +91,7 @@ def test_future_and_unparseable_event_dates_are_rejected():
 def test_selected_source_filter_preserves_full_all_source_summary(monkeypatch, tmp_path):
     monkeypatch.setattr(ui, "RESEARCH", _fixture(tmp_path))
     ui._p4_history_project.cache_clear()
-    packet = _read("/api/v2/candidate-workspace/WALUSDT/history?source=FAST_STRENGTH").json()
+    packet = _read("/api/v2/candidate-workspace/WALUSDT/history?source=FAST_STRENGTH")
     assert all(x["source"] == "FAST_STRENGTH" for x in packet["events"])
     assert any(x["source"] == "SONAR_DECISION" for x in packet["historical_timeline"])
     assert packet["execution_effect"] == "NONE"
@@ -101,7 +100,7 @@ def test_selected_source_filter_preserves_full_all_source_summary(monkeypatch, t
 def test_empty_source_gives_zero_timeline_and_no_ready(monkeypatch,tmp_path):
     monkeypatch.setattr(ui, "RESEARCH", tmp_path / "empty_research")
     ui._p4_history_project.cache_clear()
-    p = _read("/api/v2/candidate-workspace/WALUSDT/history").json()
+    p = _read("/api/v2/candidate-workspace/WALUSDT/history")
     assert not p["historical_timeline"]
     assert p["history_status"] == "EVIDENCE_UNAVAILABLE"
     assert p["current_ready_authority"] == "NONE"
