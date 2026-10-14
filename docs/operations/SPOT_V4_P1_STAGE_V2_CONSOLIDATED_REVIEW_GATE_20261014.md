@@ -90,3 +90,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 
 - The HMAC V2 proof format binds full native disk commit witness + consumed reservation digest and kernel expected UID979/GID973, but accepts synthetic fixture key/identity only and **does not issue real signatures**. 1537/1537 selected source tests pass; original G1/G2/immutable runtime conditions unchanged.
 - PR #1200 Draft/CLEAN, no review request, no CI checks. Repo collaborators API returned only Shingiwoo; independent root/security review must be arranged rather than self-approved. Source may be prepared for review but NOT merged/cutover merely because source regression passes.
+
+
+## G2.1 real sandbox IPC integration — 2026-10-14
+
+- Actual AF_UNIX pathname listener accepts native T15-shaped frame from an independent OS process. Kernel connect-time and per-message sender credentials checked against server-side run context; injection denied. NO native append/root proof or service cutover. G2.2–G2.4, G1 review and exact immutable release remain pending.

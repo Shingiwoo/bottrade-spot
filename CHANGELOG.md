@@ -1,3 +1,9 @@
+## 2026-10-14 — G2.1 real AF_UNIX sandbox broker transport
+
+- Implemented real Linux AF_UNIX bind/listen/accept broker transport using existing T15 native Stage transaction envelope, from a separate client subprocess. Kernel SO_PEERCRED/SO_PEERPIDFD and SCM_CREDENTIALS are checked. Client identity, run, release, token and payload tampering rejected. A valid frame stays KERNEL_PEER_VERIFIED_NATIVE_COMMIT_DISABLED.
+- Sandbox refuses root, creates no runtime daemon/root signer, and never writes native ledger, READY/PAPER/BE/LIVE/Telegram or Binance order. G2.2–G2.4 and independent G1 remain pending.
+- Details: docs/operations/SPOT_V4_P1_G21_REAL_AFUNIX_BROKER_SANDBOX_20261014.md.
+
 ## 2026-10-14 — T22 committed native receipt HMAC V2 proof schema
 
 - Added source-only HMAC V2 verifier binding native receipt chain/source, consumed single-use journal digest, T13 fsynced canonical payload hash and ledger device/inode/offset, exact transient UID979/GID973 identity, run/release and no-trade effects. Tests cover mismatches even if a synthetic test key re-signs the modified proof.

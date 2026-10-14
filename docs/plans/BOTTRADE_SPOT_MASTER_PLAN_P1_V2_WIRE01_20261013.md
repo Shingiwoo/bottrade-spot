@@ -149,3 +149,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 
 - Added stricter SOURCE ONLY HMAC V2 verifier to bind T10 run/receipt to T16 consumed journal digest, T13 fsync payload, inode and offsets, plus UID979/GID973 and NO TRADE fields. A synthetic HMAC does not establish root authority.
 - Independent G1 review, G2 root sole-writer with verified kernel peer through native commit and root signing, immutable main release and natural Stage/Pattern/Lane remain HOLD. Root store and approval marker absent, no cutover.
+
+
+## G2.1 actual AF_UNIX transport broker — 2026-10-14
+
+- Replaces further standalone synthetic proof work with real AF_UNIX listener, accepted separate OS client and T15 request preflight under kernel SO_PEERCRED/SO_PEERPIDFD/SCM_CREDENTIALS. Explicit native append disabled, source-only sandbox, no root service.
+- G2.2 privileged sole writer, G2.3 fsync/HMAC/root token, G2.4 crash/candle QA and G1 independent review, exact merged SHA, natural 1H Stage/Pattern/Lane remain HOLD. See G2.1 operations runbook.
