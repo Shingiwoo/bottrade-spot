@@ -144,3 +144,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.5 final verified source checkpoint — 2026-10-14 WIB
 
 - 28500c06e8d8cc23bc2fbb53e91418a877957fcd: 1592/1592 selected tests PASS (84 files). Fixed Stage AF_UNIX requires SOCK_SEQPACKET and per-message credentials, optional root-vs-UID979 probe NOT EXECUTED. No G1 independent approval, root sole writer/issuer, root-HMAC signing or independently verified candle source.
+
+## Latest operator G25 ephemeral root IPC evidence — 2026-10-14 WIB
+
+- User returned `G25_EPHEMERAL_ROOT_UID979_SEQPACKET=PASS` and `G25_PRODUCTION_ROOT_BROKER_ATTESTED=NO`. This supersedes historical operator-pending notes **only for disposable root-vs-UID979 SOCK_SEQPACKET/DAC test**; does NOT attest or authorize any real Stage V2 root broker. Root store, approval marker, independent G1 reviewer, root-held key and candle source still missing. NO_CUTOVER. See G25 ops note.

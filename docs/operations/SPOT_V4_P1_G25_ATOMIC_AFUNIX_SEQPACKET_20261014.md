@@ -53,3 +53,16 @@ This optional probe is NOT permission to create the actual protected Stage root 
 
 - SHA 704c96aeb224ae5bb952a9dbfb18593a7a05b457: 1592/1592 selected Stage/P1/S8/SMC/Pattern/Lane regression PASS (84 files; 11 warnings, 6 subtests), 26.05s. Four historical exact-SHA manifest suites excluded unmodified; not full repository CI or protected natural Stage/Pattern/Lane test.
 - Documentation Sync PASS and Canonical Governance PASS against original unchanged main. Root UID0-to-UID979 disposable probe remains NOT EXECUTED; default root denial test as UID994 PASSED. No root Stage store/approval/HMAC key has been created.
+
+## Operator-reported G25 execution receipt — 2026-10-14 WIB (latest)
+
+The operator returned the following exact stdout after running the independently authorized disposable root probe:
+
+```text
+G25_EPHEMERAL_ROOT_UID979_SEQPACKET=PASS
+G25_PRODUCTION_ROOT_BROKER_ATTESTED=NO
+```
+
+**Assessment:** Operator-reported PASS for one isolated UID0-owned AF_UNIX SOCK_SEQPACKET listener + UID979/GID973 child test. Per probe source, this includes SO_PEERCRED, per-message SCM_CREDENTIALS, SO_PEERPIDFD and denial of O_WRONLY on a temporary root-owned ledger. The result is operator evidence, **not a second direct SentinelX root execution**. Probe's explicit `PRODUCTION_ROOT_BROKER_ATTESTED=NO` is authoritative for production gating. All prior historical “not executed” statements refer to their earlier checkpoints and are superseded by this operator receipt only for the *ephemeral* test.
+
+Production root-only native V2 store and approval marker remain ABSENT in the latest SentinelX read-only audit (UID994). There is no independently reviewed root broker daemon, protected HMAC key, root-issued admission/reservation, independent canonical closed-1H candle provenance or natural acceptance. G1/G2 production/Stage remain HOLD; no root-path provisioning, unit activation, trading-state changes or cutover. Follow-up: independently review the protected writer implementation and source ownership before any root provisioning.

@@ -1,3 +1,8 @@
+## 2026-10-14 — G25 operator receipt: disposable root-to-UID979 AF_UNIX PASS (documentation only)
+
+- Operator reported exact stdout `G25_EPHEMERAL_ROOT_UID979_SEQPACKET=PASS` and `G25_PRODUCTION_ROOT_BROKER_ATTESTED=NO`. This records positive ephemeral cross-UID kernel socket/DAC behavior, not a protected production root broker, issuer, signer or natural 1H provenance. No executable logic, service, root store or approval changed. Read-only VPS review still observes those production root paths absent and five S8 candidates inactive/disabled.
+- G1 independent review/G2 root production/immutable release/Stage runtime gates remain HOLD. Details in docs/operations/SPOT_V4_P1_G25_ATOMIC_AFUNIX_SEQPACKET_20261014.md.
+
 ## 2026-10-14 — G2.5 atomic AF_UNIX sender provenance
 
 - Migrated genuine accepted G2.1–G2.4 AF_UNIX transaction broker tests to SOCK_SEQPACKET for atomic per-sender SCM_CREDENTIALS frame identity. T17 fixed-UID Stage wrapper now rejects SOCK_STREAM. Legacy unit-only test wrapper remains.
