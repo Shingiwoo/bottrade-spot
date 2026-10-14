@@ -21,3 +21,10 @@ Tests cover success, crash after durable consumption, same token/new transaction
 Binance official Spot API pages checked 2026-10-14: https://developers.binance.com/en/docs/products/spot/rest-api and https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . Neither public data endpoint nor orders, credentials, rate limits or the BS/BE boundary changed.
 
 STATUS: T16_SOURCE_QA / G1_INDEPENDENT_REVIEW_PENDING / G2_ROOT_BROKER_AND_PROVENANCE_MISSING / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Committed-source QA — 2026-10-14 WIB
+
+- T16 source tested SHA c72f2f04301205d3d226433903d9308d8c444ee4; original main unchanged aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- T14/T15/T16 focused 61/61 PASS after same-device journal guard; T15/T16 focused 32/32 PASS, including simulated crash/replay.
+- Selected Stage/P1, SMC, S8 market UDS, Pattern/Lane/native receipt behavioral suite: 1443/1443 PASS, 72 test files, 11 warnings and 6 subtests, 24.31 seconds. Four historic source-SHA frozen manifest test suites intentionally excluded unchanged; no full repo or runtime QA implied.
+- DOCUMENTATION_SYNC=PASS; CANONICAL_GOVERNANCE=PASS vs original main (research READY denied, LIVE hard block, BS/BE separation). Cumulative source main-to-T16 97 changed paths. All actual root signer/broker, protected market UDS natural Stage, and release approval gates remain HOLD.

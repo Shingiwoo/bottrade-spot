@@ -21,3 +21,8 @@ SentinelX control-plane euid 994; dedicated root-only store /var/lib/bottrade-sp
 This command does not create files or restart services; do not paste secrets in chat.
 
 STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_BROKER_MISSING / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Consolidation QA candidate — 2026-10-14 WIB
+
+- Candidate source SHA c72f2f04301205d3d226433903d9308d8c444ee4, 97 paths changed since original main; 1443 selected behavioral tests PASS. Frozen older exact-source manifest tests remain separate and must not be repurposed.
+- All 20-source PR stack checks remained unreviewed; a main-target consolidated PR is preferred for independent review, not a license to skip source-level security gates.
