@@ -8003,3 +8003,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G2.9 source QA closure — 2026-10-14 WIB
 
 - Exact code SHA bfb4d5938395f754a9c8b9ae90a75e0dbdac9ab1: 12/12 focused G2.9 PASS and 1643/1643 selected source behavior PASS (88 files, 11 warnings, six subtests); four immutable legacy SHA test suites excluded. Documentation Sync + Canonical Governance PASS. Positive fixture is an original L3.2 pattern test, not an independently authenticated root market/ledger live chain. PR remains Draft and NO_CUTOVER.
+
+## G2.9 final QA after prior-native-lineage hardening — 2026-10-14 WIB
+
+- Tested SHA 7d484f51cde33e5b014a859bc56b9715726a59f8: 13 G2.9 focused and 1644/1644 selected source tests PASS (88 files, 11 warnings and six subtests); four frozen historical immutable manifest SHA tests excluded unchanged. Documentation Sync and Canonical Governance PASS. Root ledger and market issuer attestation remain pending; NO_CUTOVER.

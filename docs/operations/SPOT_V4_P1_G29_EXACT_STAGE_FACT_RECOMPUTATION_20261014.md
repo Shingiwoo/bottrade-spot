@@ -29,3 +29,9 @@ STATUS: G29_EXISTING_STAGE_FACT_RECALC_TEST_ONLY / INDEPENDENT_MARKET_ISSUER_PEN
 
 - Additional review found overly permissive behavior: a G2.9 source fixture could recompute a fresh first Stage Fact with verified_prior_stage=None. Stage V2 is an EPISODE TRANSITION, not the initial seed creator. G2.9 now demands an exact previous Stage model, opportunity, symbol, Market Context and valid previous closed-1H source.
 - Positive now uses the existing L3.2 PRE_GAINER to FIRST_RECLAIM_ACCEPTED example with verified previous Stage. Same-bar replay, absent/mismatched prior, falsified Generation and unauthorized effects are rejected. This does NOT independently attest that prior Stage actually came from root-native ledger; production remains HOLD.
+
+## Final exact-source regression after previous-Stage guard — 2026-10-14 WIB
+
+- Tested commit SHA 7d484f51cde33e5b014a859bc56b9715726a59f8: 13/13 focused G2.9 causal Stage Fact checks PASS, combined selected Stage/P1/S8/SMC/Pattern/Lane 1644/1644 PASS across 88 files in 32.68s (11 warnings, 6 subtests). Four unchanged immutable exact-SHA historic manifest suites excluded; no full repository GitHub CI or protected runtime claim.
+- Documentation Sync PASS and Canonical Governance PASS versus original main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- Root source and signing remain STOP-SHIP: fixture prior Stage is only structurally verified here and not attested against root native V2 ledger; market source independent UDS still inactive. No private key or root service activation, no trading state change.

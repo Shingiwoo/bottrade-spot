@@ -190,3 +190,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.9 prior native Stage required — 2026-10-14
 
 - Added missing-prior-stage negative test and hardening to require exact prior Stage identity plus closed source when recomputing Stage Fact SHA. Root-owned V2 ledger and independent market issuer remain HOLD; NO_CUTOVER.
+
+## G2.9 tested prior-native Stage requirement — 2026-10-14 WIB
+
+- Code SHA 7d484f51cde33e5b014a859bc56b9715726a59f8: 1644/1644 selected tests PASS across 88 files. Source-only same-stage transition never minted from missing prior Stage. Root native ledger witness and market broker provenance still not authenticated; G1 review pending.
