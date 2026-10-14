@@ -140,3 +140,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## Optional cross-UID root probe — 2026-10-14 WIB
 
 - A standalone root-only ephemeral /tmp probe was added to test real UID0 SOCK_SEQPACKET listener and UID979/GID973 child through SO_PEERCRED + SCM_CREDENTIALS + SO_PEERPIDFD, including failure to open root ledger O_WRONLY. Not yet executed: operator must review and explicitly run it via sudo. It cannot attest production Stage root ownership or root signer.
+
+## G2.5 final verified source checkpoint — 2026-10-14 WIB
+
+- 28500c06e8d8cc23bc2fbb53e91418a877957fcd: 1592/1592 selected tests PASS (84 files). Fixed Stage AF_UNIX requires SOCK_SEQPACKET and per-message credentials, optional root-vs-UID979 probe NOT EXECUTED. No G1 independent approval, root sole writer/issuer, root-HMAC signing or independently verified candle source.

@@ -7945,3 +7945,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G2.5 operator root-only cross-UID probe source — 2026-10-14 WIB
 
 - Added a standalone Python standard-library, root-only, disposable /tmp AF_UNIX SOCK_SEQPACKET probe to be operator-reviewed and executed separately: root listener and mode0600 test ledger vs dropped UID979/GID973 child, SO_PEERCRED, SCM_CREDENTIALS, peer PIDFD and attempted write-denial. Explicitly reports that production root broker is NOT attested. SentinelX UID994 cannot run root path; no sudo execution or production changes performed.
+
+## G2.5 final source and optional root probe QA — 2026-10-14 WIB
+
+- Source 28500c06e8d8cc23bc2fbb53e91418a877957fcd: selected 1592/1592 source regression PASS (84 files, 11 warnings/6 subtests); four old immutable manifest SHA suites excluded unmodified. Documentation Sync and Canonical Governance PASS. Optional UID0->UID979 ephemeral SOCK_SEQPACKET probe source validated to deny execution without root; NOT executed as root. Real root sole writer, signer, source packet attestation, G1 review and natural P1 Stage remain HOLD.

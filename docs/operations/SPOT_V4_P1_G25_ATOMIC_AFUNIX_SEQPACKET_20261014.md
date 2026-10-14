@@ -38,3 +38,9 @@ Expected success output:
 - G25_PRODUCTION_ROOT_BROKER_ATTESTED=NO
 
 This optional probe is NOT permission to create the actual protected Stage root ledger or approval marker. Its result will establish only disposable kernel socket and DAC separation. Source QA of script confirms it refuses to run as UID994 and does not touch production paths. Actual root execution remains OPERATOR-PENDING; never report PASS before user returns output.
+
+## Final combined source regression — 2026-10-14 WIB
+
+- Source SHA 28500c06e8d8cc23bc2fbb53e91418a877957fcd: selected 84-file Stage/P1/S8/SMC/Pattern/Lane behavior 1592/1592 PASS in 26.18 seconds, 11 warnings and 6 subtests. Five atomic kernel sender tests and two root probe source/unprivileged-denial tests passed. Four historical immutable exact-SHA manifests excluded unchanged. NOT full repo CI/approved root runtime.
+- Documentation Sync PASS, Canonical Governance PASS, including research READY reject and LIVE order hard block, compared with unchanged original main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- Probe root execution status: NOT EXECUTED; UID994 SentinelX cannot perform authorized privileged test. No root-only store/key/signature or approval marker created. The user should review exact script and run only the /tmp ephemeral probe if they wish; success would still NOT establish production root broker authority.
