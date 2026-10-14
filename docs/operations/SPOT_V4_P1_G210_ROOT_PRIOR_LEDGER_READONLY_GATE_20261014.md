@@ -44,3 +44,11 @@ References: Binance official Spot REST Market (GET `/api/v3/klines`): https://de
 - Git main and the legacy root-free BS paper runtime are untouched; this is still **Draft PR #1200 / source QA only**. G1 independent security review, true trusted market UDS issuer, root-issued durable reservation, process-to-fsynced-receipt binding, root-only signer and natural BS-only acceptance are not complete.
 
 **G2.10 source conclusion:** `G210_PROTECTED_PRIOR_READER_SOURCE_QA_PASS / ROOT_LEDGER_ABSENT_RUNTIME / G1_REVIEW_PENDING / G211_ROOT_BROKER_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+
+## Documentation governance follow-up — final docs-only HEAD
+
+- Exact docs-only HEAD after focused source SHA: `e88aa4fcb54dd3428515af9e76f1f69c9792a2c3`. `git diff 18a1292a..e88aa4fc` confirmed only this G2.10 runbook and the consolidated review runbook changed; no source/tests/runtime files changed after the 1,272 PASS.
+- `python scripts/check_documentation_sync_v1.py --base aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6 --head HEAD`: **DOCUMENTATION_SYNC=PASS**, 145 changed paths, `CHANGELOG.md` already included in cumulative PR diff.
+- A separate optional docs test suite returned **13 PASS / 1 FAIL**. The failing legacy `test_pull_request_workflow_runs_fail_closed_checker` expects `pull_request:` workflow trigger, while existing `.github/workflows/documentation-sync.yml` is deliberately parked with `workflow_dispatch:` under the repository zero-paid-CI policy. Exact workflow blob `52a33a438a45129188c656ab76d76ae0a50dc59a` is identical at the unchanged `main` baseline and PR HEAD. This is **baseline policy/test drift, not a new G2.10 behavior regression**. Do not enable hosted CI or weaken policy just to clear the test.
+- GitHub CI status was not used as source acceptance. All G1/G2.11/G3 runtime release gates remain pending.
