@@ -8,6 +8,9 @@ import pytest
 from test_spot_v4_stage_v2_g211_closed_binance_kline_integrity_20261014 import (
     raw_pages, ASOF,
 )
+from test_spot_v4_stage_v2_g211_canonical_plus_two_response_20261014 import (
+    exchange_responses,
+)
 import scripts.ops.spot_v4_s8_p1_g211_market_http_body_observer_20261014 as observer
 
 
@@ -54,7 +57,7 @@ class _Session:
 
 def test_live_issuer_evidence_shape_uses_existing_egress_and_native(raw_pages,monkeypatch):
     monkeypatch.setattr(observer,"datetime",_Clock)
-    fake=_Session(raw_pages)
+    fake=_Session(exchange_responses(raw_pages))
     result=observer.observe_market_body_research_once(
         symbol="TESTUSDT",market_data_as_of=ASOF,session=fake,
     )
