@@ -162,3 +162,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.6/G2.7 source QA checkpoint — 2026-10-14 WIB
 
 - e3bd23df3c042931bd6d908d02f66f2e2d62ee01: 1619/1619 selected tests PASS (86 files), G2.6/7 focused 27/27 PASS. Root admission collision with existing owner approval fixed by distinct fixed name. Four real canonical UID979 latest.json sources verified in source (synthetic fixture positive). Independent native 1H/Stage Fact and privileged writer/key not present; NO_CUTOVER.
+
+
+## G2 production STOP-SHIP source map — 2026-10-14 WIB
+
+- Native 1H HTF is derived by the existing Opportunity runner once and passed as in-memory handoff, not independently read by the root broker. Four canonical latest.json hashes can be independently checked, but market-source native HTF/Stage Fact cannot. Public-market-bs disabled. Independent root-held source read/issuer, immutable root release, sole writer, root key and G1 reviewer remain missing. See G2 production blockers operations runbook.
