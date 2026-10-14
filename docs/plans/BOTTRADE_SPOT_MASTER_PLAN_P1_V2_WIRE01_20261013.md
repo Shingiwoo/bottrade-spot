@@ -155,3 +155,8 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 
 - Replaces further standalone synthetic proof work with real AF_UNIX listener, accepted separate OS client and T15 request preflight under kernel SO_PEERCRED/SO_PEERPIDFD/SCM_CREDENTIALS. Explicit native append disabled, source-only sandbox, no root service.
 - G2.2 privileged sole writer, G2.3 fsync/HMAC/root token, G2.4 crash/candle QA and G1 independent review, exact merged SHA, natural 1H Stage/Pattern/Lane remain HOLD. See G2.1 operations runbook.
+
+
+## G2.2 native ledger append integrated with actual socket (2026-10-14)
+
+- Real G2.1 client process, T17/T19 kernel identity held through T16 durable consumption, native V2 CAS append and fsync in temporary unprivileged test store. Still no root-owned separate principal, signer or real source input. Same-UID subprocess can directly open the ledger writable. G2.2 sandbox PASS, root UID separation HOLD. G2.3/4 and G1 pending.

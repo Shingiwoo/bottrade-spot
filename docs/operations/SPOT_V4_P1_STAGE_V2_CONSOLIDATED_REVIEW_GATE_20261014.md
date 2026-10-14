@@ -99,3 +99,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.1 verified sandbox transport QA — 2026-10-14 WIB
 
 - Source SHA 85cafa5dab59395e5bf9b5e2abee9cb3b0d20de6; 1556/1556 selected source behavior PASS, 19 real-socket focused cases. G2.1 is TRUE kernel AF_UNIX IPC in sandbox, not standalone T23 HMAC simulation. Client-supplied identities/run/token cannot change trusted server context. Actual root/native store append and signed fsync receipt remain pending G2.2–G2.3.
+
+
+## G2.2 real AF_UNIX native fsync sandbox — 2026-10-14
+
+- Existing kernel-socket G2.1 now calls existing T16 journal + locked native fsync from the same kernel-pinned callback, writing actual temporary native receipt. Root store not provisioned and sole-writer cross-UID security not demonstrated: same-UID attacker obtains ledger writable FD. Runtime remains HOLD.

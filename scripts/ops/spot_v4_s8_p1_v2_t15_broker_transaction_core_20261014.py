@@ -85,6 +85,8 @@ def validate_trial_broker_transaction(
     expires_at: str, checked_at: str,
     observed_peer: Mapping[str, Any],
     previous_rows: list[dict[str, Any]],
+    test_expected_peer_uid: int = 979,
+    test_expected_peer_cgroup: str | None = None,
 ) -> dict[str, Any]:
     """Pure contract validation, NOT proof of observed-peer authenticity."""
     if not isinstance(request, Mapping) or frozenset(request) != FIELDS:
@@ -110,14 +112,23 @@ def validate_trial_broker_transaction(
     if not isinstance(observed_peer, Mapping) or frozenset(observed_peer) != PEER_FIELDS:
         raise BrokerTransactionRejected("PEER_SCHEMA_DRIFT")
     unit="spot-p1-stage-v2-"+expected_run_id.lower()+".service"
-    if (observed_peer["attested_peer_uid"] != 979
+    expected_cgroup=(
+        "/system.slice/"+unit if test_expected_peer_cgroup is None
+        else test_expected_peer_cgroup
+    )
+    if (not isinstance(expected_cgroup,str)
+            or not expected_cgroup.startswith("/")):
+        raise BrokerTransactionRejected("INVALID_TEST_PEER_CGROUP")
+    if type(test_expected_peer_uid) is not int or not 0 < test_expected_peer_uid < 65536:
+        raise BrokerTransactionRejected("INVALID_TEST_PEER_UID")
+    if (observed_peer["attested_peer_uid"] != test_expected_peer_uid
             or type(observed_peer["attested_peer_uid"]) is not int
             or type(observed_peer["attested_peer_pid"]) is not int
             or observed_peer["attested_peer_pid"] <= 1
             or type(observed_peer["attested_peer_start_ticks"]) is not int
             or observed_peer["attested_peer_start_ticks"] <= 0
             or observed_peer["systemd_unit"] != unit
-            or observed_peer["attested_peer_cgroup"] != "/system.slice/"+unit):
+            or observed_peer["attested_peer_cgroup"] != expected_cgroup):
         raise BrokerTransactionRejected("PEER_IDENTITY_SCOPE_MISMATCH")
     reserved,expires,checked=map(_time,(reserved_at,expires_at,checked_at))
     if (not reserved <= checked <= expires

@@ -1,3 +1,9 @@
+## 2026-10-14 — G2.2 real AF_UNIX native append/fsync in isolated sandbox
+
+- Integrated actual kernel-verified socket sender with T16 exclusive-lock consumed token journal and native V2 CAS append/fsync inside temporary test store; replay and crash negative controls. T15/T16 trial-only test expected UID/cgroup overrides preserve default UID979/protected transient scope.
+- A different same-UID process CAN obtain a writable FD despite mode0600. Therefore real root-owned store/UID979-denial G2.2 acceptance remains HOLD. No signer, production daemon/root key, READY/PAPER/BE/LIVE/Telegram/BE/exchange change.
+- Details: docs/operations/SPOT_V4_P1_G22_NATIVE_WRITER_SANDBOX_AND_ROOT_ISOLATION_GATE_20261014.md.
+
 ## 2026-10-14 — G2.1 real AF_UNIX sandbox broker transport
 
 - Implemented real Linux AF_UNIX bind/listen/accept broker transport using existing T15 native Stage transaction envelope, from a separate client subprocess. Kernel SO_PEERCRED/SO_PEERPIDFD and SCM_CREDENTIALS are checked. Client identity, run, release, token and payload tampering rejected. A valid frame stays KERNEL_PEER_VERIFIED_NATIVE_COMMIT_DISABLED.

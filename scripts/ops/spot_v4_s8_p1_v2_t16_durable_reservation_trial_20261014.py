@@ -147,6 +147,8 @@ def _simulate_consume_before_append(
     expires_at: str, checked_at: str,
     observed_peer: Mapping[str, Any], test_owner_uid: int,
     fail_after_consumption: bool=False,
+    test_expected_peer_uid: int=979,
+    test_expected_peer_cgroup: str | None=None,
 ) -> dict[str, Any]:
     """TEST ONLY: leave a durable consumed record before fsynced V2 append.
 
@@ -174,6 +176,8 @@ def _simulate_consume_before_append(
             reserved_at=reserved_at,expires_at=expires_at,
             checked_at=checked_at,observed_peer=observed_peer,
             previous_rows=rows,
+            test_expected_peer_uid=test_expected_peer_uid,
+            test_expected_peer_cgroup=test_expected_peer_cgroup,
         )
         consumed=_journal_rows(dirfd,test_owner_uid)
         if any(r["reservation_sha256"]==expected_reservation_sha256 for r in consumed):
