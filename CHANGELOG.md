@@ -1,3 +1,9 @@
+## 2026-10-14 — T17 distinguish actual socket sender from original AF_UNIX peer
+
+- Kernel-bound read-only Stage V2 wire sender gate: compare SCM_CREDENTIALS of each real AF_UNIX message with SO_PEERCRED and socket SO_PEERPIDFD PID generation, UID979 and exact run cgroup; reject socket inheritance/pass-through, malformed or duplicate JSON, malformed credentials and bounded 2s receive.
+- Real UNIX client subprocess and inherited child descriptor tests; test-only synthetic UID on unprivileged QA host. Not a root broker: pidfd closes before native ledger commit, root signer and run-to-fsynced-receipt proof remain absent. Existing T9 fail-closed/watch-only path and S8 runtime unchanged.
+- Technical runbook docs/operations/SPOT_V4_P1_STAGE_V2_T17_WIRE_SENDER_CREDENTIALS_20261014.md.
+
 ## 2026-10-14 — T16 consumed-before-append trial and source consolidation
 
 - Source-only root-style reservation consumption register added: hash-chained, pre-existing 0600 journal is fsynced BEFORE native Stage V2 append. A crash burns the reservation, prevents replay with another transaction ID, and requires manual reconciliation; not a guaranteed two-file atomic commit.

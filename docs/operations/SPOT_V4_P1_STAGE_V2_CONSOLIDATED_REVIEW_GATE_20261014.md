@@ -33,3 +33,9 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 - First consolidated docs-only final HEAD aac91677454ccd9d032d5d5226ad9554b6af7055; PR changes 97 paths / 72 source-history commits against original main.
 - GitHub reports mergeStateStatus CLEAN but **0 independent review requests / no review decision / no CI checks reported**. CLEAN Git conflict status is NOT security acceptance. This PR must remain Draft and unmerged until independent review and source gate resolution; S8 candidate services and marker unchanged.
 - T16 selected QA source 1443 PASS and final HEAD focused smoke 32 PASS; docs/governance PASS. Natural 1H Stage/Pattern/Lane and privileged broker proof remain missing; do not interpret source QA as runtime PASS.
+
+
+## T17 integrated wire-sender check added to consolidated review — 2026-10-14
+
+- The earlier T12 socket PIDFD observation is not per-message sender identity. New T17 SCM_CREDENTIALS gate rejects inherited-socket child writers, matches actual connected sender and process start ticks. Test-only UID994 positive and real child executable socket tests; protected UID979 still unverified.
+- Root broker must retain kernel PIDFD across the *actual native fsync append*, not only while parsing the JSON frame. The current T17 read helper closes it before append and cannot be treated as process-to-receipt attestation. Do not merge/cutover on T17 tests alone.

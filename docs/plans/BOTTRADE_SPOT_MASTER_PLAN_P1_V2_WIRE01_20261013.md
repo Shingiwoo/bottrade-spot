@@ -113,3 +113,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 ## P1.1 T16 consume-before-append and consolidated review (2026-10-14)
 - Added synthetic durable consumed-reservations journal, fsync-before-append, burn-on-crash, deny same token with new transaction ID. No root service/credential/signer, no protected natural Stage packet. Existing T9 fail-closed remains.
 - Consolidated all stacked source review gates into docs/operations/SPOT_V4_P1_STAGE_V2_CONSOLIDATED_REVIEW_GATE_20261014.md. Independent review, root-only single writer, exact merged SHA, final release, P1 natural Stage/Pattern/Lanes and P2–P5 still HOLD; no cutover.
+
+
+## P1.1 T17 authenticated wire-sender precondition — 2026-10-14
+
+- SO_PEERCRED/pidfd identify who connected, not necessarily who sent a specific stream message. T17 reads kernel SCM_CREDENTIALS per AF_UNIX message (SO_PASSCRED), compares sender to connected peer with exact UID979/cgroup/start ticks, and rejects inherited socket senders. Actual Linux local tests only.
+- Not a root-only broker; pidfd closes before future append, no independent root-issued SHA/reservation, signer or fsynced producer evidence, no Stage acceptance/READY or BE/LIVE mutation. Consolidated PR #1200 remains DRAFT, P1 runtime HOLD / NO_CUTOVER.
