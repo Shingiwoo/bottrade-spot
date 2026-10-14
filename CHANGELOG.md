@@ -7805,3 +7805,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - 41f6d27545a614c89cbff1cb969adbdaf9980c64: 41 focused T13/T14 PASS; 1411/1411 integrated source-behavior PASS (70 test files; 11 warnings; 6 subtests), four frozen old manifest suites excluded. 90 changed paths / 2975 file entries since unchanged main. Documentation and Canonical Governance PASS.
 - Root-only store not present and root signer/broker NOT implemented, runtime remains HOLD; source-level permissions are necessary but not sufficient proof of one process writing a particular Stage receipt.
+
+## T15 source QA checkpoint — 2026-10-14 WIB
+
+- ea19fe08a879ad10a74f95fb35c35388ab032764: 64 focused T13/T14/T15 PASS; selected integrated source behavioral suite 1434/1434 PASS (71 files, 11 warnings, 6 subtests), four fixed legacy exact-manifest suites omitted, docs/governance PASS; 93 cumulative changed paths and 2978 Git entries against main.
+- No root broker deployment, privileged append activation, reservation journal or process-to-receipt signature. P1 runtime HOLD, P2–P5 pending / NO_CUTOVER.

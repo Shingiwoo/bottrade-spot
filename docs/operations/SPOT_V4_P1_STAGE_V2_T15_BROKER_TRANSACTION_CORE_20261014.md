@@ -31,3 +31,12 @@ Checked public references 2026-10-14: Binance Spot general REST https://develope
 Gates: review and merge stacked PRs, freeze new exact-SHA immutable release after merged main, independently reviewed root signer/broker/store and durable reservations; bounded actual UID979 market UDS ≤55s, natural closed 1H Stage T1/T2, Pattern and FAST/MEDIUM/SWING evidence before runtime promotion.
 
 STATUS: T15_TRANSACTION_CORE_SOURCE_QA / ROOT_BROKER_NOT_DEPLOYABLE / G1_REVIEW_PENDING / G2_SINGLE_WRITER_AND_RESERVATION_UNIMPLEMENTED / P1_RUNTIME_HOLD / P2–P5_PENDING / NO_CUTOVER.
+
+## QA on exact committed source — 2026-10-14 WIB
+
+- Commit tested: **ea19fe08a879ad10a74f95fb35c35388ab032764**; original main remains **aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6**. Cumulative main-to-T15 changed paths: 93; Git tracked tree file entries: 2978.
+- T13/T14/T15 **64/64 focused PASS** after adding native receipt digest check. T15 standalone **23/23 PASS** includes real private temporary file append and repeated native-transaction denial. Neither is privileged runtime evidence.
+- **1434/1434 selected integrated Stage/P1/SMC/Pattern/Lane/S8 UDS source behavior PASS** (71 files, 11 warnings, 6 subtests) on unchanged tested source in 22.19 seconds.
+- Four frozen historic exact-SHA manifest test suites excluded: source tests for older 45/57/64/69-file releases must remain historical and cannot authorize this code. Not modified, not marked xfail. Full repo/release acceptance NOT claimed.
+- DOCUMENTATION_SYNC=PASS, CANONICAL_GOVERNANCE=PASS vs unchanged original main, research READY denied and LIVE order hard block preserved. Worktree clean at tested code SHA.
+- T15 is only a source fixture helper; no privileged root-only store, run approval marker, root single writer, signer, single-use durable reservation, fsynced producer attestor, actual UID979 natural Stage/Pattern/3-Lane or 55s UDS observation. G1/G2/P1 runtime remain HOLD.
