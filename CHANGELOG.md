@@ -1,3 +1,10 @@
+## 2026-10-14 — G2.11 T16 reservation-journal CAS pre-append hardening (SOURCE ONLY)
+
+- Under existing synthetic broker exclusive flock, T16 now checks exact current consumption journal tail, denies duplicate reservation and invalid new-row digest, then confirms the append FD still matches the newly reopened ledger inode/size/mtime/ctime before append. Added stale-tail and inode-swap negative tests; never automatic replay/recovery.
+- Exact code SHA 84cfa19837c524e2e2e70bfe9f2d9a152f468e1f: 53/53 focused and 1,277/1,277 selected regression PASS (63 test files; 11 NumPy deprecation warnings). Prior e8665065 source QA remains historical.
+- Existing public market broker unit is still pinned to older release 3b433d6758c152d1a01166e0ae2fd08971e51303; public market.sock, root V2 store and approval marker were absent at VPS check. Full G2.11 root-only issuer/HMAC and G1/G3 approvals remain missing: P1_RUNTIME_HOLD / NO_CUTOVER.
+- Docs: docs/operations/SPOT_V4_P1_G211_DURABLE_JOURNAL_SECURITY_CHECKPOINT_20261014.md.
+
 ## 2026-10-14 — G2.11 root reservation journal read-race/FIFO hardening (SOURCE ONLY)
 
 - Hardened existing T16 durable reservation journal against blocking FIFO/unsupported file type and concurrent modification during reads using O_NONBLOCK/O_NOFOLLOW, bounded exact-size read and post-read inode/size/mtime/ctime parity checks. Three negative tests prove FIFO preflight rejection, concurrent append rejection, and T20 reconciliation hold. No new root service, signer, network, READY/BE/LIVE authority or Stage/Pattern/Lane source.
