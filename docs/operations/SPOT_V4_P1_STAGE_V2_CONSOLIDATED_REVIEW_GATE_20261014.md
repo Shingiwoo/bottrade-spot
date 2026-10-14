@@ -118,3 +118,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.3 committed-source QA receipt — 2026-10-14 WIB
 
 - Exact code SHA 357ea9e7e430dbad0814a691246283f0b023ae4c tested: 1572/1572 selected tests PASS across 81 files. Real accepted AF_UNIX socket sends native receipt into journal/native fsync and post-fsync T22 MAC on in-lock readback, but owner/signing key unprivileged test fixtures. Root DAC report only disposable /tmp test; root writer and independent G1 reviewer still missing.
+
+
+## G2.4 real process crash / future candle failclosed — 2026-10-14
+
+- Tests kill actual separate AF_UNIX sandbox broker process at before token, after durable consumed token, after native fsync and after synthetic test HMAC. New process cannot replay consumed reservation; read-only root-style T20 reconciler HOLD. A newly found false-positive native Stage candle source_close_time in future vs evaluated_at is now rejected by T15 before any fsync. Independent closed candle source and root-held writer/signature still missing.

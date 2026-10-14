@@ -165,3 +165,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 ## G2.3 native commit with test signer inside actual AF_UNIX broker (2026-10-14)
 
 - Operator root disposable DAC test G22_ROOT_DAC_DENY=PASS; real production root store not present. G2.3 extends real socket/native fsync flow with T16 in-lock test callback, T21 actual native byte readback and T22 synthetic HMAC while kernel sender PIDFD is held. Root signer and immutable protected release pending, no cutover.
+
+
+## G2.4 independent-process crash and source-bar negative controls — 2026-10-14
+
+- New G2.4 real broker OS-process os._exit failpoints pre/post consumed journal, post native fsync and post synthetic HMAC; T20 reconciliation and fresh server replay HOLD when consumed. Fixed actual native acceptance of future source_close_time vs evaluated_at; old/cross-symbol bar negatives. This proves at-most-once for tested process failures only, not power loss, independent Binance candle source ownership or root broker service.
+- G1 reviewer and G2.2 root store/G2.3 root signer/source issuer still pending. No cutover. See G2.4 operations runbook.

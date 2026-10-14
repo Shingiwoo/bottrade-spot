@@ -1,3 +1,9 @@
+## 2026-10-14 — G2.4 real broker crash replay / temporal source guard
+
+- Added actual separate-process Linux AF_UNIX broker hard-death (os._exit) tests at pre-consume, post-consume, post-native-fsync and post-test-HMAC windows, with fresh server retry and T20 read-only reconciliation: burned reservations do not replay. Added torn native JSONL, forged symbol, stale/duplicate 1H candle tests.
+- Fixed actual T15 source-close time vulnerability: a future source_close_time relative to evaluated_at previously passed even with a correct recomputed native hash and was fsynced. Broker validation now rejects this temporal impossibility before journal consumption.
+- All tests/source changes remain sandbox/read-only contract research; no independent genuine closed 1H Binance/source proof, root broker/key/issuer, READY/PAPER/BE/LIVE/Telegram or Binance order changes. See docs/operations/SPOT_V4_P1_G24_REAL_CRASH_REPLAY_SOURCE_NEGATIVES_20261014.md.
+
 ## 2026-10-14 — G2.3 in-lock native fsync readback and synthetic HMAC on real socket
 
 - User-reported disposable UID0-vs-UID979 DAC smoke test G22_ROOT_DAC_DENY=PASS; it confirms only ephemeral filesystem separation, not production root broker ownership.

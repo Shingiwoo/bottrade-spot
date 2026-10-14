@@ -161,6 +161,13 @@ def validate_trial_broker_transaction(
     at=_time(receipt.get("evaluated_at"))
     if not reserved <= at <= checked:
         raise BrokerTransactionRejected("NATIVE_RECEIPT_OUTSIDE_RUN_WINDOW")
+    # Causal input must already be a CLOSED candle at evaluation, never a
+    # future value included only because its receipt hash was recomputed.
+    # This is necessary but not sufficient: the real broker must separately
+    # verify the candle's owner/symbol/interval from trusted BS source.
+    closed_at=_time(receipt.get("source_close_time"))
+    if closed_at>at or closed_at>checked:
+        raise BrokerTransactionRejected("NATIVE_SOURCE_CLOSE_AFTER_EVALUATION")
     # Core native chain validation checks all prior episodes, receipt parent,
     # fsynced-bar causality, WATCH state and hash-chained identifiers.
     try:
