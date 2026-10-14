@@ -21,3 +21,12 @@ Root audit: user observed UID0 root; account spotv4bs UID979/GID973; root broker
 Public reference checked 2026-10-14: https://man7.org/linux/man-pages/man7/unix.7.html and https://developers.binance.com/en/docs/products/spot/rest-api . No Binance order or credential change.
 
 STATUS: T22_SOURCE_QA / G1_REVIEW_PENDING / G2_ROOT_BROKER_MISSING / P1_RUNTIME_HOLD / NO_CUTOVER.
+
+## Committed-source QA evidence — 2026-10-14 WIB
+
+- Exact first tested T22 source SHA a730090545ae7f686cffde59b4634ac85a13e3ed; original main unchanged aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- New T22 strict witness/journal/native HMAC compatibility focused **29/29 PASS**. Combined selected Stage/P1, S8 public market UDS, SMC, Pattern/Lane and root-store source behavior **1537/1537 PASS** across 78 files, 11 warnings and 6 subtests, 23.47 seconds.
+- Four historic fixed/exact-SHA immutable manifest suites omitted unchanged. Not a full repository QA, immutable merged release test or protected natural 1H Stage/Pattern/Lane proof.
+- Documentation Sync PASS and Canonical Governance PASS (research READY denied, LIVE order block, BS/BE separation, no paid GitHub Actions changes) against untouched main, 113 cumulative changed paths.
+- GitHub repo collaboration read-only check: only Shingiwoo listed with collaborator access; PR #1200 has no requested reviewers, remains DRAFT/CLEAN but no CI checks reported. CLEAN is a Git merge-conflict signal, NOT G1 approval.
+- T22 is an additional contract, NOT G2: there is still no root-held signing key, root-only sole writer, independently observed kernel peer-through-commit or real run provenance.

@@ -85,3 +85,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## T22 stronger root signed-proof contract — 2026-10-14
 
 - Proof V2 format binds fsynced canonical native ledger byte payload/inode/device/offset and consumed token digest inside HMAC, unlike T10 receipt ID only. Test key/peer are not root proofs; existing signed native process provenance remains absent. Do not approve merge or cutover from source QA alone.
+
+## T22 security release gate summary — 2026-10-14 WIB
+
+- The HMAC V2 proof format binds full native disk commit witness + consumed reservation digest and kernel expected UID979/GID973, but accepts synthetic fixture key/identity only and **does not issue real signatures**. 1537/1537 selected source tests pass; original G1/G2/immutable runtime conditions unchanged.
+- PR #1200 Draft/CLEAN, no review request, no CI checks. Repo collaborators API returned only Shingiwoo; independent root/security review must be arranged rather than self-approved. Source may be prepared for review but NOT merged/cutover merely because source regression passes.
