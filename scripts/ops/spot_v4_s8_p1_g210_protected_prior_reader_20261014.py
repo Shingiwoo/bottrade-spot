@@ -23,6 +23,7 @@ from scripts.ops.spot_v4_s8_p1_v2_t14_sole_writer_storage_gate_20261014 import (
 )
 
 MAX_LINE = 200_000
+MAX_CHAIN_ROWS = 2048
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 
 class PriorLedgerRejected(ValueError):
@@ -45,7 +46,7 @@ def _reject_nonfinite(_):
 def _read_rows_from_fd(dirfd: int, *, expected_uid: int) -> list[dict[str, Any]]:
     fd = -1
     try:
-        fd = os.open(LEDGER_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+        fd = os.open(LEDGER_NAME, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC,
                      dir_fd=dirfd)
         before = os.fstat(fd)
         parent = os.fstat(dirfd)
@@ -92,6 +93,8 @@ def _read_rows_from_fd(dirfd: int, *, expected_uid: int) -> list[dict[str, Any]]
                 raise
             raise PriorLedgerRejected("PRIOR_LEDGER_INVALID_JSON") from exc
         rows.append(row)
+        if len(rows) > MAX_CHAIN_ROWS:
+            raise PriorLedgerRejected("PRIOR_LEDGER_ROW_LIMIT_EXCEEDED")
     try:
         _check_v2_chain(rows)
     except (ValueError, KeyError, TypeError, OverflowError) as exc:
@@ -170,7 +173,7 @@ def _select_under_lock(dirfd: int, **kwargs) -> dict[str, Any]:
     """Hold the existing broker lock while reading the native ledger."""
     fd = -1
     try:
-        fd = os.open(LOCK_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+        fd = os.open(LOCK_NAME, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC,
                      dir_fd=dirfd)
         st = os.fstat(fd)
         ds = os.fstat(dirfd)
