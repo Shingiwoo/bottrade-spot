@@ -258,8 +258,12 @@ def require_root_observer_owner_sources(
     try:
         user = pwd.getpwnam(OWNER)
         group = grp.getgrnam(OWNER)
+        canonical_user = pwd.getpwuid(user.pw_uid)
+        canonical_group = grp.getgrgid(group.gr_gid)
     except KeyError as exc:
         raise ObservationOwnerRejected("OBSERVATION_DEDICATED_OWNER_NOT_PROVISIONED") from exc
+    if canonical_user.pw_name != OWNER or canonical_group.gr_name != OWNER:
+        raise ObservationOwnerRejected('OBSERVATION_NSS_ID_ALIAS_COLLISION')
     if (user.pw_uid in (0, 979) or user.pw_uid < 100
             or user.pw_gid != group.gr_gid
             or group.gr_gid in (0, 973) or group.gr_gid < 100):
