@@ -30,6 +30,13 @@ from scripts.ops.spot_v4_s8_p1_v2_t16_durable_reservation_trial_20261014 import 
 )
 
 
+@pytest.fixture(autouse=True)
+def _synthetic_prior_seed_only(monkeypatch):
+    """The existing T15 fixture needs fixture approval; never operational."""
+    import screener_v33.spot_v4.stage_episode_transition_writer_v2 as writer
+    monkeypatch.setattr(writer, "_operator_approved", lambda *args: True)
+
+
 def root_args(root, request):
     old = json.loads((root / V2_LEDGER).read_text().splitlines()[0])
     return {
