@@ -235,3 +235,113 @@ def fetch_issuer_body_frames_nonroot(
         symbol=symbol, market_data_as_of=market_data_as_of,
     )
     return frames
+
+
+def rebuild_native_from_original_body_content_only(
+    *, frames: Mapping[str, Any], challenge_sha256: str,
+    symbol: str, market_data_as_of: str,
+) -> dict[str, Any]:
+    """Independently recompute canonical G2.11→G2.8 from decoded HTTP bytes.
+
+    Intended for a future *reviewed* root broker AFTER it authenticates the
+    separate issuer connection. Does not itself validate peer, release,
+    approval, G2.7B owner, root prior Stage, or write any receipt.
+    Caller-claimed Native HTF hashes are ignored, NOT trusted.
+    """
+    from screener_v33.client import klines_to_frame
+    from screener_v33.spot_v4.native_htf_structure_v1 import (
+        build_native_htf_structure, MODEL as NATIVE_MODEL,
+    )
+    from screener_v33.spot_v4.stage_episode_continuity_v2 import (
+        _digest as native_digest,
+    )
+    from scripts.ops.spot_v4_s8_p1_g211_closed_binance_kline_integrity_gate_20261014 import (
+        verify_g28_g210_one_hour_boundary_test_only,
+    )
+    import pandas as pd
+
+    # Exact 3-frame, challenge, canonical GET, original body hash/length,
+    # 12-field 1H/4H/1D closed-only continuity validated here first.
+    decode_issuer_body_frames_untrusted(
+        frames=frames, challenge_sha256=challenge_sha256,
+        symbol=symbol, market_data_as_of=market_data_as_of,
+    )
+    asof = _asof(market_data_as_of)
+    responses = {
+        tf: _decode_frame(
+            frames[tf], nonce=challenge_sha256, symbol=symbol,
+            asof=market_data_as_of, interval=tf,
+        )
+        for tf in HTF_SPECS
+    }
+    closed = select_closed_from_canonical_binance_response(
+        symbol=symbol, market_data_as_of=market_data_as_of,
+        raw_responses=responses,
+    )
+
+    class _OriginalBodyOnlyClient:
+        def get_klines(self, requested_symbol, tf, limit, as_of=None):
+            if (requested_symbol != symbol or tf not in HTF_SPECS
+                    or type(limit) is not int
+                    or limit != int(HTF_SPECS[tf]["limit"])
+                    or pd.Timestamp(as_of).to_pydatetime() != asof):
+                raise IssuerBodyRejected("ROOT_CANDIDATE_NATIVE_SOURCE_SCOPE_DRIFT")
+            # Return canonical client frame rebuilt FROM ORIGINAL BODY rows,
+            # never the sender's claimed native structures or digests.
+            return klines_to_frame(responses[tf], pd.Timestamp(asof), limit)
+
+    native = build_native_htf_structure(
+        client=_OriginalBodyOnlyClient(),
+        symbol=symbol, as_of=market_data_as_of,
+    )
+    if (not isinstance(native, dict)
+            or native.get("model") != NATIVE_MODEL
+            or native.get("status") != "PASS"
+            or native.get("complete") is not True
+            or native.get("causal_boundary_verified") is not True
+            or native.get("decision_authority") != "NONE"
+            or native.get("execution_effect") != "NONE"
+            or native.get("ready_mutation") is not False
+            or native.get("be_mutation") is not False
+            or native.get("live_order_change") is not False
+            or set(native.get("timeframes", {})) != set(HTF_SPECS)
+            or set(native.get("closed_bar_cutoffs", {})) != set(HTF_SPECS)):
+        raise IssuerBodyRejected("ROOT_CANDIDATE_NATIVE_REBUILD_INVALID")
+    for tf in HTF_SPECS:
+        frame = native["timeframes"][tf]
+        if (frame.get("status") != "PASS"
+                or frame.get("causal_boundary_verified") is not True
+                or frame.get("closed_bar_cutoff")
+                   != native["closed_bar_cutoffs"][tf]
+                or closed["raw_response_descriptors"][tf]["raw_response_count"]
+                   != int(HTF_SPECS[tf]["limit"]) + 2):
+            raise IssuerBodyRejected("ROOT_CANDIDATE_NATIVE_FRAME_DRIFT")
+    boundary = closed["closed_integrity"]["timeframes"]["1h"]
+    from datetime import datetime as dt
+    stage_exclusive = dt.fromtimestamp(
+        boundary["latest_closed_boundary_ms"] / 1000, timezone.utc
+    ).isoformat()
+    verify_g28_g210_one_hour_boundary_test_only(
+        checked_raw=closed["closed_integrity"],
+        g28_native_1h_closed_at=native["closed_bar_cutoffs"]["1h"],
+        g210_current_closed_1h_at=stage_exclusive,
+    )
+    return {
+        "model": MODEL,
+        "status": "ORIGINAL_BODY_G211_G28_RECOMPUTED_CONTENT_ONLY",
+        "symbol": symbol,
+        "market_data_as_of": market_data_as_of,
+        "native_htf_sha256": native_digest(native),
+        "native_htf": native,
+        "stage_exclusive_1h_closed_at": stage_exclusive,
+        "original_body_frames_checked": 3,
+        "issuer_os_identity_authenticated": False,
+        "immutable_release_authenticated": False,
+        "g27b_owner_authenticated": False,
+        "root_native_prior_authenticated": False,
+        "stage_fact_authenticated": False,
+        "root_receipt_committed": False,
+        "runtime_acceptance_authorized": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
