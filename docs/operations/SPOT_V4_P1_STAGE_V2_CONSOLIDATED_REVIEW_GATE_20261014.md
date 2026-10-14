@@ -234,3 +234,11 @@ STATUS: `G210_SOURCE_QA_PASS / G211_ROOT_BROKER_NOT_DONE / G1_REVIEW_PENDING / P
 - **53/53 focused + 1,277/1,277 selected regression PASS**, 63 changed tests, 11 NumPy deprecation warnings. Previous 51/1,275 at `e8665065...` preserved as historic earlier QA, not final.
 - VPS public-market UDS unit is pinned to old release `3b433d6758c152d1a01166e0ae2fd08971e51303` (service configured User=spotv4market, Group=spotv4bs); runtime socket missing. Distinct UID0 Stage store and approved broker marker missing.
 - **No actual privileged broker deployed**, no independently authenticated original Binance 1H, no root signer/approved one-shot, no independent G1 review or G3 natural acceptance. P1_RUNTIME_HOLD / NO_CUTOVER. Full checkpoint in `docs/operations/SPOT_V4_P1_G211_DURABLE_JOURNAL_SECURITY_CHECKPOINT_20261014.md`.
+
+
+### G2.11 Binance closed 1H/4H/1D raw source integrity & 1ms Stage bridge (2026-10-14)
+
+- Source-only strict Binance REST `/api/v3/klines` page checks added, based on official 12-field Binance market endpoint, for existing G2.8 Native HTF 1H/4H/1D input. No alternative detector, Stage authority, lane router, READY, Telegram, BE, PAPER or LIVE mutation.
+- Inclusive raw Binance closeTime `11:59:59.999Z` must equal native G2.8 1H cutoff; G2.10 exclusive closed-bar Stage boundary must equal `12:00:00.000Z`. The **exact +1ms bridge** is now a tested fail-closed contract; a mismatch refuses any source continuity claim.
+- Exact code SHA `0f67696fbf5fb20b8b182c87109fc27d0b7e4ce8`: **43/43 focused, 1,297/1,297 selected regression PASS** (64 files, 11 NumPy deprecation warnings, four frozen historic manifest tests excluded). Tested synthetic raw pages only, not natural authenticated Binance source.
+- New runbook: `docs/operations/SPOT_V4_P1_G211_RAW_BINANCE_KLINE_INTEGRITY_GATE_20261014.md`. Prior durable journal CAS documented separately. **G1 independent review, original trusted market issuer/UDS, UID0 native sole writer/HMAC, approval marker, reviewed merged SHA and G3 natural acceptance still absent; P1_RUNTIME_HOLD / NO_CUTOVER.**
