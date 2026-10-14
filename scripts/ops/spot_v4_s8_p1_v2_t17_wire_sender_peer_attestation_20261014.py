@@ -1,10 +1,11 @@
-"""T17 inert AF_UNIX message-sender provenance precondition.
+"""T17/G25 AF_UNIX kernel sender and packet provenance precondition.
 
 Kernel SO_PEERCRED pins who connected. On inherited/passed sockets that
 process need NOT be the sender. Read per-message SCM_CREDENTIALS via
 SO_PASSCRED, require it match original SO_PEERCRED and SO_PEERPIDFD and
 verified live /proc process generation.
 
+Fixed Stage preflight now requires SOCK_SEQPACKET; legacy STREAM only for unit tests.
 NO socket listener, root service, private key or Stage ledger write here.
 Root broker also needs immutable executable + approved run + a sole-writer
 durable append commit and issuer; this helper alone is NOT authentication
@@ -69,15 +70,18 @@ def _read_verified_frame(
     expected_unit: str,
     proc_root: Path,
     trial_commit_callback: Callable[[dict[str, Any]], None] | None=None,
+    required_socket_type: int=socket.SOCK_STREAM,
 ) -> dict[str, Any]:
     """Test-injectable expected values, never use with caller-supplied identity.
 
     The caller MUST hold a trusted connected AF_UNIX socket; production must
     pin kernel procfs and pass only reviewed UID979/cgroup/run context.
     """
+    if required_socket_type not in (socket.SOCK_STREAM,socket.SOCK_SEQPACKET):
+        raise WireSenderRejected("INVALID_REQUIRED_SOCKET_KIND")
     if (connected_socket.family != socket.AF_UNIX
-            or (connected_socket.type & socket.SOCK_STREAM) != socket.SOCK_STREAM):
-        raise WireSenderRejected("NOT_UNIX_STREAM")
+            or (connected_socket.type & 0xF) != required_socket_type):
+        raise WireSenderRejected("UNTRUSTED_UNIX_SOCKET_TYPE")
     if type(expected_uid) is not int or not 0 < expected_uid < 65536:
         raise WireSenderRejected("INVALID_EXPECTED_UID")
     if type(expected_gid) is not int or not 0 <= expected_gid < 65536:
@@ -227,6 +231,23 @@ def inspect_trial_socket_frame(
     )
 
 
+def inspect_trial_seqpacket_frame(
+    connected_socket: socket.socket, *,
+    test_expected_uid: int,
+    test_expected_gid: int,
+    test_expected_cgroup: str,
+    test_expected_unit: str,
+) -> dict[str, Any]:
+    """TEST ONLY: one AF_UNIX SOCK_SEQPACKET is one atomic sender frame."""
+    return _read_verified_frame(
+        connected_socket,expected_uid=test_expected_uid,
+        expected_gid=test_expected_gid,
+        expected_cgroup=test_expected_cgroup,
+        expected_unit=test_expected_unit,proc_root=Path("/proc"),
+        required_socket_type=socket.SOCK_SEQPACKET,
+    )
+
+
 def inspect_trial_sender_with_held_commit(
     connected_socket: socket.socket, *,
     test_expected_uid: int,
@@ -234,6 +255,7 @@ def inspect_trial_sender_with_held_commit(
     test_expected_cgroup: str,
     test_expected_unit: str,
     test_commit_callback: Callable[[dict[str, Any]], None],
+    test_require_seqpacket: bool=False,
 ) -> dict[str, Any]:
     """Test-only pidfd lease through callback; NOT a production append broker.
 
@@ -247,6 +269,10 @@ def inspect_trial_sender_with_held_commit(
         expected_gid=test_expected_gid,
         expected_cgroup=test_expected_cgroup,expected_unit=test_expected_unit,
         proc_root=Path("/proc"),trial_commit_callback=test_commit_callback,
+        required_socket_type=(
+            socket.SOCK_SEQPACKET if test_require_seqpacket
+            else socket.SOCK_STREAM
+        ),
     )
 
 
@@ -266,4 +292,5 @@ def require_stage_wire_sender(
         expected_gid=expected_gid,
         expected_cgroup="/system.slice/"+unit,
         expected_unit=unit,proc_root=Path("/proc"),
+        required_socket_type=socket.SOCK_SEQPACKET,
     )

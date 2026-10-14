@@ -171,3 +171,8 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 
 - New G2.4 real broker OS-process os._exit failpoints pre/post consumed journal, post native fsync and post synthetic HMAC; T20 reconciliation and fresh server replay HOLD when consumed. Fixed actual native acceptance of future source_close_time vs evaluated_at; old/cross-symbol bar negatives. This proves at-most-once for tested process failures only, not power loss, independent Binance candle source ownership or root broker service.
 - G1 reviewer and G2.2 root store/G2.3 root signer/source issuer still pending. No cutover. See G2.4 operations runbook.
+
+
+## G2.5 atomic sender packet boundary — 2026-10-14
+
+- G2.1–G2.4 actual socket transport migrated to SOCK_SEQPACKET, preserving message boundaries and SCM_CREDENTIALS. Fixed Stage preflight refuses stream; root signer, reviewed sole writer, real 1H source still HOLD. See G2.5 ops runbook.

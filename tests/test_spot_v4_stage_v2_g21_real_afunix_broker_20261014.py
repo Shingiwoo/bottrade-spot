@@ -73,7 +73,7 @@ def interact(root,peer,release,request,*,wire=None,scope_override=None):
         payload_path.write_bytes(payload)
         script=(
             "import socket,sys,json; "
-            "s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM); "
+            "s=socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET); "
             "s.settimeout(3);s.connect(sys.argv[1]); "
             "s.sendall(open(sys.argv[2],'rb').read()); "
             "print(s.recv(4096).decode());s.close()"
@@ -88,12 +88,18 @@ def interact(root,peer,release,request,*,wire=None,scope_override=None):
             assert len(collected)==1
             if isinstance(collected[0],BaseException):
                 raise collected[0]
-            if child.returncode!=0:
+            if child.returncode==0:
+                outbound=json.loads(child.stdout)
+                assert outbound==collected[0]
+            elif collected[0].get("status")=="TRANSPORT_REJECTED_FAIL_CLOSED":
+                # A peer rejected BEFORE recvmsg on SOCK_SEQPACKET may make
+                # the client's send/recv see ECONNRESET. The handler still
+                # must have rejected it, with no native receipt append.
+                assert "ConnectionResetError" in child.stderr or "BrokenPipeError" in child.stderr
+            else:
                 raise AssertionError(child.stderr)
-            outbound=json.loads(child.stdout)
-            assert outbound==collected[0]
             assert stored.read_bytes()==before
-            return outbound
+            return collected[0]
         finally:
             if th.is_alive():
                 server.close()
@@ -183,7 +189,7 @@ def test_inherited_connected_socket_sent_by_other_pid_is_denied(tmp_path):
     with _bound_sandbox_listener(parent=parent) as listener:
         # Parent connects; child actually writes via inherited descriptor.
         # SO_PEERCRED PID is parent; SCM_CREDENTIALS PID must be the child.
-        client=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+        client=socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET)
         client.settimeout(3)
         try:
             client.connect(str(parent/"g21-broker.sock"))
@@ -255,7 +261,7 @@ def test_transport_code_cannot_create_root_service_or_append_native_ledger():
     assert "socket.AF_UNIX" in source
     assert "listener.bind" in source
     assert "listener.accept()" in source
-    assert "inspect_trial_socket_frame" in source
+    assert "inspect_trial_seqpacket_frame" in source
     assert "os.fsync(" not in source
     assert "os.O_WRONLY" not in source
     assert "systemctl " not in source

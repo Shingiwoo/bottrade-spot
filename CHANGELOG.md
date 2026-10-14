@@ -1,3 +1,8 @@
+## 2026-10-14 — G2.5 atomic AF_UNIX sender provenance
+
+- Migrated genuine accepted G2.1–G2.4 AF_UNIX transaction broker tests to SOCK_SEQPACKET for atomic per-sender SCM_CREDENTIALS frame identity. T17 fixed-UID Stage wrapper now rejects SOCK_STREAM. Legacy unit-only test wrapper remains.
+- Real kernel tests reject mixed-process sender fragments, stream sockets and multi-packet confusion; root writer/issuer, actual source and natural Stage remain HOLD. See docs/operations/SPOT_V4_P1_G25_ATOMIC_AFUNIX_SEQPACKET_20261014.md.
+
 ## 2026-10-14 — G2.4 real broker crash replay / temporal source guard
 
 - Added actual separate-process Linux AF_UNIX broker hard-death (os._exit) tests at pre-consume, post-consume, post-native-fsync and post-test-HMAC windows, with fresh server retry and T20 read-only reconciliation: burned reservations do not replay. Added torn native JSONL, forged symbol, stale/duplicate 1H candle tests.

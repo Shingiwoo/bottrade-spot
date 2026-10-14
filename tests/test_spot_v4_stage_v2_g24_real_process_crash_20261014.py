@@ -98,7 +98,7 @@ def crashed_server(store,source,request,checkpoint,tmp_path):
         )
         cmd=(
             "import socket,sys;"
-            "s=socket.socket(socket.AF_UNIX);s.settimeout(3);"
+            "s=socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET);s.settimeout(3);"
             "s.connect(sys.argv[1]);"
             "s.sendall(open(sys.argv[2],'rb').read());"
             "data=s.recv(8192);print(data.decode());s.close()"

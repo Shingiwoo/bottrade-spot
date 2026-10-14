@@ -129,6 +129,7 @@ def _handle_one_native_sandbox_connection(
                 test_expected_cgroup=test_expected_cgroup,
                 test_expected_unit=test_expected_unit,
                 test_commit_callback=owned_commit,
+                test_require_seqpacket=True,
             )
             if durable_receipt is None or not result.get("pidfd_held_through_trial_callback"):
                 raise BrokerTransactionRejected("G22_FSYNC_NOT_OBSERVED")

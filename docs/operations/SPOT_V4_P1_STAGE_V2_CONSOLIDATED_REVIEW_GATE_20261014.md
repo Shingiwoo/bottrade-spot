@@ -127,3 +127,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.4 source QA and flaky unrelated concurrency test (2026-10-14 WIB)
 
 - SHA 749f90a6288a4aac61dd5ee4efffc527ad23689c: G2.4 13 focused PASS, selected 82-file regression rerun 1585/1585 PASS; initial 1584 pass / 1 flaky unchanged public-market broker saturation timing failure, isolated suite 7/7 PASS. Future-native-close flaw corrected. Real independent source and root signer still HOLD.
+
+
+## G2.5 atomic AF_UNIX kernel sender framing — 2026-10-14
+
+- Existing accepted G2.1–G2.4 broker flows changed to SOCK_SEQPACKET to prevent stream message splicing across sender credentials; Stage fixed preflight refuses SOCK_STREAM, historical unit-only stream helpers remain. No root native service or G1 review granted.

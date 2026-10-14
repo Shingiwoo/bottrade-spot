@@ -23,7 +23,7 @@ from scripts.ops.spot_v4_s8_p1_v2_t15_broker_transaction_core_20261014 import (
     transaction_id_for,
 )
 from scripts.ops.spot_v4_s8_p1_v2_t17_wire_sender_peer_attestation_20261014 import (
-    WireSenderRejected, inspect_trial_socket_frame,
+    WireSenderRejected, inspect_trial_seqpacket_frame,
 )
 
 STATUS = "KERNEL_PEER_VERIFIED_NATIVE_COMMIT_DISABLED"
@@ -109,7 +109,7 @@ def _bound_sandbox_listener(
             pass
         else:
             raise TransportBrokerRejected("SANDBOX_SOCKET_NAME_ALREADY_EXISTS")
-        listener=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+        listener=socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET)
         listener.setsockopt(socket.SOL_SOCKET,socket.SO_PASSCRED,1)
         listener.settimeout(2.0)
         # Existing pathnames cannot be replaced by bind, even if a same-UID
@@ -152,7 +152,7 @@ def _handle_one_sandbox_connection(
     with conn:
         conn.settimeout(2.0)
         try:
-            observed=inspect_trial_socket_frame(
+            observed=inspect_trial_seqpacket_frame(
                 conn,
                 test_expected_uid=test_expected_uid,
                 test_expected_gid=test_expected_gid,

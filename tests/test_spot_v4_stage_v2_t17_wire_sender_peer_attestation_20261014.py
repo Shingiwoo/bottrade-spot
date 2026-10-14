@@ -107,7 +107,7 @@ def test_real_accepted_unix_socket_identifies_separate_client_pid(tmp_path):
 
 
 def test_production_fixed_uid_rejects_unprivileged_fixture():
-    a,b=socket.socketpair()
+    a,b=socket.socketpair(socket.AF_UNIX,socket.SOCK_SEQPACKET)
     with a,b:
         a.settimeout(3)
         a.setsockopt(socket.SOL_SOCKET,socket.SO_PASSCRED,1)
