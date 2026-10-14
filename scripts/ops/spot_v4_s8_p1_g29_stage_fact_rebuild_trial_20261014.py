@@ -106,3 +106,145 @@ def recompute_stage_fact_test_only(
         "runtime_acceptance_authorized":False,
         "decision_authority":"NONE","execution_effect":"NONE",
     }
+
+
+def recompute_stage_fact_from_prior_content_only(
+    *, owner_opportunity: Mapping[str, Any],
+    owner_market_context: Mapping[str, Any],
+    owner_generation: Mapping[str, Any],
+    native_rebuilt: Mapping[str, Any],
+    prior_read_result: Mapping[str, Any],
+    evaluated_at: str,
+) -> dict[str, Any]:
+    """G2.9 Stage Fact derived from G2.8 + G2.10 RESULT DATA, without trust.
+
+    Existing G2.10 actual root reader must produce the prior_read_result in
+    the future independently approved root process. This function is pure;
+    passing a forged dict with matching fields can only produce CONTENT,
+    never origin/UID0 ledger authority. It does NOT re-read or lock ledger.
+    Do NOT use after releasing broker's sole-writer lock to authorize append.
+    """
+    from datetime import timedelta
+    from scripts.ops.spot_v4_s8_p1_g210_protected_prior_reader_20261014 import (
+        PriorLedgerRejected,
+    )
+
+    if (not all(isinstance(x, Mapping) for x in (
+            owner_opportunity, owner_market_context, owner_generation,
+            native_rebuilt, prior_read_result))
+            or prior_read_result.get("status") != "PRIOR_STAGE_SOURCE_CHAIN_READ_ONLY"
+            or prior_read_result.get("root_commit_signed") is not False
+            or prior_read_result.get("root_writer_authorized") is not False
+            or prior_read_result.get("runtime_acceptance_authorized") is not False
+            or type(prior_read_result.get("rows_checked")) is not int
+            or prior_read_result["rows_checked"] < 1):
+        raise StageFactTrialRejected("STAGE_FACT_PRIOR_READ_RESULT_NOT_VALID")
+    def timestamp(value):
+        dt = _stamp(value)
+        if dt is None:
+            raise StageFactTrialRejected("STAGE_FACT_TIME_INVALID")
+        return dt
+
+    sym = owner_opportunity.get("symbol")
+    oid = owner_opportunity.get("opportunity_id")
+    mcid = owner_market_context.get("market_context_id")
+    if (not isinstance(sym, str) or not sym
+            or not isinstance(oid, str) or not oid
+            or not isinstance(mcid, str) or not mcid
+            or any(x.get("symbol") != sym or
+                   x.get("opportunity_id") != oid or
+                   x.get("market_context_id") != mcid
+                   for x in (owner_opportunity, owner_market_context,
+                             owner_generation))
+            or native_rebuilt.get("model") != "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
+            or native_rebuilt.get("symbol") != sym
+            or native_rebuilt.get("status") != "PASS"
+            or native_rebuilt.get("complete") is not True
+            or native_rebuilt.get("causal_boundary_verified") is not True
+            or native_rebuilt.get("decision_authority") != "NONE"
+            or native_rebuilt.get("ready_mutation") is not False
+            or native_rebuilt.get("be_mutation") is not False
+            or native_rebuilt.get("live_order_change") is not False):
+        raise StageFactTrialRejected("STAGE_FACT_OWNER_NATIVE_IDENTITY_DRIFT")
+    for obj in (owner_opportunity, owner_market_context, owner_generation):
+        if (any(obj.get(key) not in (None, False) for key in (
+            "ready_mutation", "paper_mutation", "be_mutation",
+            "live_order_change", "telegram_mutation"))
+                or obj.get("decision_authority", "NONE") != "NONE"):
+            raise StageFactTrialRejected("STAGE_FACT_OWNER_EFFECT_FORBIDDEN")
+    prior = prior_read_result.get("prior_stage")
+    if (not isinstance(prior, Mapping)
+            or prior.get("model") !=
+                "SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1"
+            or prior.get("symbol") != sym
+            or prior.get("opportunity_id") != oid
+            or prior.get("market_context_id") != mcid
+            or not isinstance(prior_read_result.get("prior_receipt_id"), str)
+            or len(prior_read_result["prior_receipt_id"]) != 64
+            or not isinstance(prior_read_result.get(
+                "verified_ledger_tail_receipt_id"), str)
+            or len(prior_read_result["verified_ledger_tail_receipt_id"]) != 64):
+        raise StageFactTrialRejected("STAGE_FACT_PRIOR_EPISODE_DRIFT")
+    assessed = timestamp(evaluated_at)
+    native_asof = timestamp(native_rebuilt.get("market_data_as_of"))
+    cutoffs = native_rebuilt.get("closed_bar_cutoffs")
+    if not isinstance(cutoffs, Mapping) or set(cutoffs) != {"1h", "4h", "1d"}:
+        raise StageFactTrialRejected("STAGE_FACT_NATIVE_CUTOFF_SET_DRIFT")
+    one_h_inclusive = timestamp(cutoffs["1h"])
+    one_h_exclusive = one_h_inclusive + timedelta(milliseconds=1)
+    earlier = timestamp(prior.get("last_source_close_time"))
+    if (not earlier < one_h_exclusive <= native_asof <= assessed
+            or (assessed - native_asof).total_seconds() > 900
+            or (assessed - one_h_exclusive).total_seconds() > 7200
+            or one_h_exclusive.minute != 0
+            or one_h_exclusive.second != 0
+            or one_h_exclusive.microsecond != 0
+            or timestamp(prior_read_result.get("prior_source_close_time"))
+               != earlier):
+        raise StageFactTrialRejected("STAGE_FACT_PRIOR_NATIVE_CAUSAL_DRIFT")
+    generation_packet = {
+        "model": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
+        "contexts": [dict(owner_generation)],
+        "evaluated_at": evaluated_at,
+        "decision_authority": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "be_mutation": False, "live_order_change": False,
+    }
+    try:
+        facts = derive_movement_stage_facts_v1(
+            dict(owner_opportunity), dict(native_rebuilt),
+            evaluated_at=evaluated_at, prior_stage=dict(prior),
+            generation_state=generation_packet,
+        )
+    except (ValueError, TypeError, KeyError) as exc:
+        raise StageFactTrialRejected("STAGE_FACT_NATIVE_BUILDER_REJECTED") from exc
+    if (facts.get("status") != "PASS_CAUSAL_STAGE_FACT_WATCH_ONLY"
+            or len(facts.get("facts") or []) != 1
+            or facts.get("decision_authority") != "NONE"
+            or facts.get("execution_effect") != "NONE"
+            or any(facts.get(k) is not False for k in (
+                "ready_mutation", "paper_mutation", "telegram_mutation",
+                "be_mutation", "live_order_change"))):
+        raise StageFactTrialRejected("STAGE_FACT_NO_NEW_NATIVE_STAGE_EVENT")
+    # The expected output hash is NEVER read from BS/issuer. A trusted root
+    # service must compare its own computed hash while holding lock+pidfd.
+    computed_hash = _digest(facts)
+    return {
+        "status": "G29_STAGE_FACT_FROM_G28_AND_G210_CONTENT_ONLY",
+        "stage_fact_sha256": computed_hash,
+        "native_htf_sha256": _digest(native_rebuilt),
+        "prior_receipt_id": prior_read_result["prior_receipt_id"],
+        "verified_ledger_tail_receipt_id":
+            prior_read_result["verified_ledger_tail_receipt_id"],
+        "event_kind": facts["facts"][0].get("event_kind"),
+        "owner_root_fd_authenticated": False,
+        "market_issuer_authenticated": False,
+        "immutable_release_authenticated": False,
+        "prior_native_ledger_attested_to_caller": False,
+        "root_pidfd_held_through_commit": False,
+        "root_native_receipt_appended": False,
+        "root_hmac_receipt_signed": False,
+        "runtime_acceptance_authorized": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
