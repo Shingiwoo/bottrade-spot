@@ -1,3 +1,9 @@
+## 2026-10-14 — T15 inert Stage V2 broker append transaction core
+
+- Source-only test harness for a future root-owned Stage V2 sole-append broker: strict canonical content-digest transaction schema, root-expected run/release/reservation and T12 peer identity constraints, native V2 chain/receipt validation, T14 private storage preflight, nonblocking exclusive lock, T13 fd-scoped CAS+fsync native append witness.
+- Explicitly NOT a root broker or authenticated socket server: no root signing, secret, durable run-reservation consumption, trusted peer observation, independent native market source validation, authority/cutover or runtime wiring. The current T9 natural one-shot remains exit 3 on unattributed transition.
+- Docs: docs/operations/SPOT_V4_P1_STAGE_V2_T15_BROKER_TRANSACTION_CORE_20261014.md.
+
 ## 2026-10-14 — T14 root-only Stage V2 sole-writer storage preflight
 
 - Source-only security gate for a future dedicated ROOT-owned Stage V2 journal and root broker. Read-only fixed root path traversal with no-follow components, 0700 root directory, 0600 root-owned ledger/lock files, hardlink/size/device checks and an actual-euid-root public gate.
@@ -7799,3 +7805,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - 41f6d27545a614c89cbff1cb969adbdaf9980c64: 41 focused T13/T14 PASS; 1411/1411 integrated source-behavior PASS (70 test files; 11 warnings; 6 subtests), four frozen old manifest suites excluded. 90 changed paths / 2975 file entries since unchanged main. Documentation and Canonical Governance PASS.
 - Root-only store not present and root signer/broker NOT implemented, runtime remains HOLD; source-level permissions are necessary but not sufficient proof of one process writing a particular Stage receipt.
+
+## T15 source QA checkpoint — 2026-10-14 WIB
+
+- ea19fe08a879ad10a74f95fb35c35388ab032764: 64 focused T13/T14/T15 PASS; selected integrated source behavioral suite 1434/1434 PASS (71 files, 11 warnings, 6 subtests), four fixed legacy exact-manifest suites omitted, docs/governance PASS; 93 cumulative changed paths and 2978 Git entries against main.
+- No root broker deployment, privileged append activation, reservation journal or process-to-receipt signature. P1 runtime HOLD, P2–P5 pending / NO_CUTOVER.
