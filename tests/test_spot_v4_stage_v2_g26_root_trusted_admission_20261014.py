@@ -81,3 +81,11 @@ def test_nonroot_must_fail_before_root_store_open():
     assert os.geteuid()!=0
     with pytest.raises(RootAuthorityRejected,match="G26_ROOT_REQUIRED"):
         require_root_approved_source_preflight()
+
+
+def test_distinct_broker_approval_path_cannot_override_stage_owner():
+    from scripts.ops.spot_v4_s8_p1_g26_root_trusted_admission_20261014 import APPROVAL_PATH
+    from screener_v33.spot_v4.stage_episode_transition_writer_v2 import APPROVAL_NAME
+    assert APPROVAL_PATH.name=="APPROVED_STAGE_V2_ROOT_BROKER_V1.json"
+    assert APPROVAL_NAME=="APPROVED_STAGE_V2_WRITER.json"
+    assert APPROVAL_PATH.name!=APPROVAL_NAME

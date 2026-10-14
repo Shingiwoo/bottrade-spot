@@ -1,3 +1,9 @@
+## 2026-10-14 — G2.7 independent protected BS owner snapshot crosscheck
+
+- Real read-only UID979 owner latest.json descriptor verification for Opportunity, Market Context, Phase3 and Generation, exact model and row digest/age. Integrated into G2.6 root fixed-path gate, with strict current UTC approval expiry. No native HTF 1H/Stage Fact independent proof, signing, native append or runtime authorization.
+- Fixed approval namespace collision: G2.6 root broker approval now APPROVED_STAGE_V2_ROOT_BROKER_V1.json, NEVER overwrites existing Stage owner APPROVED_STAGE_V2_WRITER.json with different schema.
+- See docs/operations/SPOT_V4_P1_G27_PROTECTED_CANONICAL_OWNER_SOURCE_20261014.md.
+
 ## 2026-10-14 — G2.6 root admission and source witness fail-closed preflight
 
 - Source-only fixed root approval + separate 1H source witness read-only scope: exact transaction, SHA, UID979/GID973, reservation, candle and strict root file checks. Even matching fixtures do not grant source authenticity, signing or runtime permission. No privileged broker, key, marker or order changes. See docs/operations/SPOT_V4_P1_G26_ROOT_ADMISSION_CANDLE_WITNESS_GATE_20261014.md.

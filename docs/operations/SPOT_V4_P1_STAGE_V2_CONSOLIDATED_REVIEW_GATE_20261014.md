@@ -153,3 +153,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.6 root admission/candle witness preflight — 2026-10-14
 
 - Added read-only UID0 fixed-path approval and separate source witness strict join, refuses nonroot and returns HOLD even on matching test inputs. Independently validated source, privileged writer, root key and G1 still pending; NO_CUTOVER.
+
+
+## G2.7 protected BS source read prerequisite — 2026-10-14
+
+- Source-only UID979 four canonical owner snapshots now read by bounded FD walk under fixed root-owned ancestors (Opportunity, Market, Phase3, Generation), exact model, age, SHA256 row, no client-provided packet accepted without match. G2.6 root wrapper integrates this under a time-bounded separate broker approval name; HTF 1H candle/Stage Fact independence remains absent and STOP-SHIP.

@@ -181,3 +181,8 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 ## G2.6 root admission/source origin prerequisites — 2026-10-14
 
 - Source-only root fixed-path exact SHA/run/reservation/receipt and 1H witness read-only gate, explicitly denies acceptance without independent source issuer. Protected native writer/HMAC/review still missing.
+
+
+## G2.7 descriptor-backed four canonical BS source owners — 2026-10-14
+
+- Existing BS UID979 Opportunity/Market Context/Phase3/Generation latest.json independently re-read under descriptor verification and exact packet hashes, routed into G2.6 root admission. Distinct broker approval marker avoids T1/T2 collision. Native HTF and Stage Fact independent source still missing; no root writer/signature or Stage acceptance.

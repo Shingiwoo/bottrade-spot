@@ -28,7 +28,7 @@ from scripts.ops.spot_v4_s8_p1_v2_t15_broker_transaction_core_20261014 import (
     RUN,HEX40,HEX64,_time, BrokerTransactionRejected, transaction_id_for,
 )
 
-APPROVAL_PATH=Path("/etc/bottrade-spot-s8/APPROVED_STAGE_V2_WRITER.json")
+APPROVAL_PATH=Path("/etc/bottrade-spot-s8/APPROVED_STAGE_V2_ROOT_BROKER_V1.json")
 SOURCE_FILE=".independent_stage_source_v1.json"
 ROOT_KEY_FILE=".root_stage_hmac_key_v1"
 MODEL="SPOT_V4_P1_G26_ROOT_ISSUED_ADMISSION_V1"
@@ -248,11 +248,40 @@ def require_root_approved_source_preflight() -> dict[str,Any]:
         # NEVER serialize secret or sourced payload to callers.
         if frozenset(approval)!=APPROVED_FIELDS or frozenset(witness)!=SOURCE_FIELDS:
             raise RootAuthorityRejected("ROOT_FILES_SCHEMA_MISMATCH")
+        # Expired root context must never be revived by a historically
+        # consistent owner snapshot. Trusted UTC wall clock, NOT client time.
+        try:
+            now=datetime.now(timezone.utc)
+            reserved=_time(approval["reserved_at"])
+            checked=_time(approval["checked_at"])
+            expires=_time(approval["expires_at"])
+        except (KeyError,BrokerTransactionRejected,TypeError) as exc:
+            raise RootAuthorityRejected("ROOT_APPROVAL_TIME_INVALID") from exc
+        if (not reserved<=checked<=now<=expires
+                or not 0<(expires-reserved).total_seconds()<=1200
+                or (now-checked).total_seconds()>300):
+            raise RootAuthorityRejected("ROOT_APPROVAL_EXPIRED_OR_STALE")
+        # Actual independent read of the EXISTING four UID979 BS owner
+        # snapshots, not of the packet fields the socket client asserted.
+        # This is necessary evidence only. The HTF 1H and Stage Fact
+        # independently signed origin STILL DO NOT EXIST and block append.
+        from scripts.ops.spot_v4_s8_p1_g27_canonical_owner_source_read_20261014 import (
+            inspect_protected_bs_sources,
+        )
+        owner_evidence=inspect_protected_bs_sources(
+            source_witness=witness,checked_at=approval["checked_at"],
+        )
+        if (not owner_evidence["protected_packets"]
+                or owner_evidence["actual_1h_native_htf_authenticated"]
+                or owner_evidence["runtime_acceptance_authorized"]):
+            raise RootAuthorityRejected("ROOT_SOURCE_POLICY_DRIFT")
         return {
-            "status":"HOLD_INDEPENDENT_SOURCE_ORIGIN_NOT_IMPLEMENTED",
+            "status":"HOLD_INDEPENDENT_HTF_AND_STAGE_FACT_ORIGIN_MISSING",
             "root_owned_store_seen":True,
             "root_owned_approval_seen":True,
             "root_source_sidecar_seen":True,
+            "four_existing_bs_owner_snapshots_checked":True,
+            "independent_htf_1h_authentication":False,
             "root_only_writer_authorized":False,
             "native_append_authorized":False,
             "root_signer_authorized":False,
