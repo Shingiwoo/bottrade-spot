@@ -1,3 +1,8 @@
+## 2026-10-14 — G2.8 rebuild existing native 1H/4H/1D from protected Market Context time (sandbox)
+
+- Descriptor-verified G2.7 Market Context market_data_as_of now drives a separately computed Native HTF builder trial for 1H/4H/1D, with native packet/1H cutoff digest parity and future candle rejection. Test market client is synthetic and does not attest production market broker identity, so results always HOLD.
+- See docs/operations/SPOT_V4_P1_G28_NATIVE_HTF_MARKET_REBUILD_20261014.md.
+
 ## 2026-10-14 — G2.7 independent protected BS owner snapshot crosscheck
 
 - Real read-only UID979 owner latest.json descriptor verification for Opportunity, Market Context, Phase3 and Generation, exact model and row digest/age. Integrated into G2.6 root fixed-path gate, with strict current UTC approval expiry. No native HTF 1H/Stage Fact independent proof, signing, native append or runtime authorization.

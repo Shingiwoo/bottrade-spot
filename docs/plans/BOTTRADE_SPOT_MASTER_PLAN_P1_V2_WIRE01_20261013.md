@@ -186,3 +186,8 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 ## G2.7 descriptor-backed four canonical BS source owners — 2026-10-14
 
 - Existing BS UID979 Opportunity/Market Context/Phase3/Generation latest.json independently re-read under descriptor verification and exact packet hashes, routed into G2.6 root admission. Distinct broker approval marker avoids T1/T2 collision. Native HTF and Stage Fact independent source still missing; no root writer/signature or Stage acceptance.
+
+
+## G2.8 Native HTF independent recomputation trial (2026-10-14)
+
+- Reuses exact Native HTF 1H/4H/1D producer and G2.7 protected Market Context as_of; separately supplied sandbox market client reproduces exact HTF digest and causal cutoff. This is not independent market issuer proof; no root signed production. Stage Fact/market broker/G1 still STOP-SHIP.

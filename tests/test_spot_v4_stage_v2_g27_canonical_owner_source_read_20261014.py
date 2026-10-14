@@ -11,6 +11,8 @@ def packet(tmp_path):
  for key,(folder,model,field,stamp) in OWNER_MODELS.items():
   p=state/"research"/folder;p.mkdir()
   row={"opportunity_id":"x1","symbol":"BTCUSDT","tag":key}
+  if key=="market_context":
+   row["market_data_as_of"]="2026-10-13T02:01:00+00:00"
   (p/"latest.json").write_text(json.dumps({"model":model,field:[row],stamp:"2026-10-13T02:01:00+00:00"}))
   paths[key]=p/"latest.json";hashes[key]=_digest(row)
  hashes["native_htf"]="a"*64;hashes["stage_fact"]="b"*64
@@ -56,3 +58,18 @@ def test_naive_operator_checked_at_rejected(packet):
   inspect_protected_bs_sources(source_witness=packet[2],
     checked_at="2026-10-13T02:02:00",test_state_root=packet[0],
     test_owner_uid=os.geteuid())
+
+
+def test_market_data_asof_from_protected_owner_not_caller(packet):
+ r=inspect(packet)
+ assert r["canonical_market_data_as_of"]=="2026-10-13T02:01:00Z"
+ packet[2]["market_data_as_of"]="2099-01-01T00:00:00Z"
+ assert inspect(packet)["canonical_market_data_as_of"]=="2026-10-13T02:01:00Z"
+
+def test_stale_market_data_asof_denied_even_when_owner_evaluated_fresh(packet):
+ f=packet[1]["market_context"];payload=json.loads(f.read_text())
+ payload["contexts"][0]["market_data_as_of"]="2026-10-12T00:00:00+00:00"
+ f.write_text(json.dumps(payload))
+ packet[2]["source_packet_sha256"]["market_context"]=_digest(payload["contexts"][0])
+ with pytest.raises(RootSourceRejected,match="MARKET_AS_OF_STALE_OR_FUTURE"):
+  inspect(packet)

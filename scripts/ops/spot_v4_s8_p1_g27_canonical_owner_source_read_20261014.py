@@ -146,6 +146,7 @@ def inspect_protected_bs_sources(
     except (AttributeError,ValueError,TypeError) as exc:
         raise RootSourceRejected("CANONICAL_CHECK_TIME_INVALID") from exc
     observed={}
+    protected_market_as_of=None
     for key,(folder,model,rows_name,stamp_name) in OWNER_MODELS.items():
         packet=_read_owner_file(state,folder,owner_uid=uid)
         if packet.get("model")!=model or not isinstance(packet.get(rows_name),list):
@@ -168,9 +169,27 @@ def inspect_protected_bs_sources(
                 and matches[0].get("symbol")!=source_witness.get("symbol")):
             raise RootSourceRejected("CANONICAL_OPPORTUNITY_SYMBOL_MISMATCH")
         observed[key]=hashes[key]
+        if key=="market_context":
+            # Never take the HTF reconstruction as_of from the untrusted
+            # AF_UNIX request; it must come from the UID979 owner snapshot.
+            market_asof=matches[0].get("market_data_as_of")
+            try:
+                market_time=datetime.fromisoformat(market_asof.replace("Z","+00:00"))
+                if market_time.tzinfo is None:
+                    raise ValueError("naive market as_of")
+                market_time=market_time.astimezone(timezone.utc)
+            except (AttributeError,ValueError,TypeError) as exc:
+                raise RootSourceRejected("CANONICAL_MARKET_DATA_AS_OF_INVALID") from exc
+            if (market_time>checked or
+                    (checked-market_time).total_seconds()>900):
+                raise RootSourceRejected("CANONICAL_MARKET_AS_OF_STALE_OR_FUTURE")
+            protected_market_as_of=market_time.isoformat().replace("+00:00","Z")
+    if protected_market_as_of is None:
+        raise RootSourceRejected("CANONICAL_MARKET_DATA_AS_OF_MISSING")
     return {
         "status":"FOUR_PROTECTED_CANONICAL_OWNER_SNAPSHOTS_MATCH_ONLY",
         "protected_packets":tuple(sorted(observed)),
+        "canonical_market_data_as_of":protected_market_as_of,
         "actual_1h_native_htf_authenticated":False,
         "stage_fact_independently_recomputed":False,
         "root_issuer_authorized":False,

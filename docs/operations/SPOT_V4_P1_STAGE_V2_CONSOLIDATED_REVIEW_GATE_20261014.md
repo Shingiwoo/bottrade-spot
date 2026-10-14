@@ -167,3 +167,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2 production STOP-SHIP source map — 2026-10-14 WIB
 
 - Native 1H HTF is derived by the existing Opportunity runner once and passed as in-memory handoff, not independently read by the root broker. Four canonical latest.json hashes can be independently checked, but market-source native HTF/Stage Fact cannot. Public-market-bs disabled. Independent root-held source read/issuer, immutable root release, sole writer, root key and G1 reviewer remain missing. See G2 production blockers operations runbook.
+
+
+## G2.8 protected Market Context as_of -> native HTF recompute — 2026-10-14
+
+- Exact protected UID979 Market Context market_data_as_of is now exposed internally after FD/hash/age verification; G2.8 builds the existing native 1H/4H/1D with a separately instantiated source TEST fixture and compares full native packet SHA and 1H close. Market UDS provider proof and Stage Fact recomputation remain missing, root signer denied.
