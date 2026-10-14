@@ -197,3 +197,51 @@ def test_strict_raw_binance_candles_drive_existing_g28_consistency_gate(raw_page
     assert result["native_sha256"] == _digest(native)
     assert result["market_issuer_authenticated"] is False
     assert result["runtime_acceptance_authorized"] is False
+
+
+def test_binance_inclusive_last_millisecond_parity_with_existing_stage_1h_boundary(raw_pages):
+    from scripts.ops.spot_v4_s8_p1_g211_closed_binance_kline_integrity_gate_20261014 import (
+        verify_g28_g210_one_hour_boundary_test_only,
+    )
+    import pandas as pd
+    verified = call(raw_pages)
+    native_close = pd.Timestamp(
+        verified["timeframes"]["1h"]["latest_close_ms"], unit="ms", tz="UTC"
+    ).isoformat()
+    stage_boundary = pd.Timestamp(
+        verified["timeframes"]["1h"]["latest_closed_boundary_ms"], unit="ms", tz="UTC"
+    ).isoformat()
+    report = verify_g28_g210_one_hour_boundary_test_only(
+        checked_raw=verified, g28_native_1h_closed_at=native_close,
+        g210_current_closed_1h_at=stage_boundary,
+    )
+    assert report["binance_inclusive_close_ms"] + 1 == report["stage_exclusive_boundary_ms"]
+    assert report["market_issuer_authenticated"] is False
+    assert report["runtime_acceptance_authorized"] is False
+    for wrong in (
+        {"g28_native_1h_closed_at": stage_boundary},
+        {"g210_current_closed_1h_at": native_close},
+        {"g210_current_closed_1h_at": "2026-10-14T12:00:01Z"},
+    ):
+        with pytest.raises(KlineIntegrityRejected, match="CUTOFF_MISMATCH"):
+            verify_g28_g210_one_hour_boundary_test_only(
+                checked_raw=verified,
+                g28_native_1h_closed_at=native_close,
+                g210_current_closed_1h_at=stage_boundary,
+                **wrong,
+            )
+
+
+def test_binance_1h_bridge_forged_authority_rejected(raw_pages):
+    from scripts.ops.spot_v4_s8_p1_g211_closed_binance_kline_integrity_gate_20261014 import (
+        verify_g28_g210_one_hour_boundary_test_only,
+    )
+    verified = call(raw_pages)
+    forged = deepcopy(verified)
+    forged["market_issuer_authenticated"] = True
+    with pytest.raises(KlineIntegrityRejected, match="SOURCE_UNVERIFIED"):
+        verify_g28_g210_one_hour_boundary_test_only(
+            checked_raw=forged,
+            g28_native_1h_closed_at="2026-10-14T11:59:59.999Z",
+            g210_current_closed_1h_at="2026-10-14T12:00:00Z",
+        )
