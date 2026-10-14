@@ -158,3 +158,42 @@ def test_no_source_override_to_issue_root_authority(raw_pages):
             synthetic_test_source=False,
         )
     assert os.geteuid() != 0
+
+
+def test_strict_raw_binance_candles_drive_existing_g28_consistency_gate(raw_pages):
+    import pandas as pd
+    from scripts.ops.spot_v4_s8_p1_g28_native_htf_rebuild_trial_20261014 import (
+        rebuild_test_only,
+    )
+
+    class RawClient:
+        def get_klines(self, symbol, interval, limit, as_of=None):
+            assert symbol == "TESTUSDT"
+            assert limit == HTF_SPECS[interval]["limit"]
+            return klines_to_frame(raw_pages[interval], pd.Timestamp(as_of), limit)
+
+    native = build_native_htf_structure(
+        client=RawClient(), symbol="TESTUSDT", as_of=ASOF,
+    )
+    assert native["status"] == "PASS"
+    first = validate_closed_kline_frames(
+        symbol="TESTUSDT", market_data_as_of=ASOF, raw_timeframes=raw_pages,
+    )
+    close_expected = pd.Timestamp(
+        first["timeframes"]["1h"]["latest_close_ms"], unit="ms", tz="UTC"
+    ).isoformat()
+    # Existing G2.8 must recompute the SAME native shape/digest from a
+    # separately supplied raw-only test client. Never call live market.
+    result = rebuild_test_only(
+        test_market_client=RawClient(),
+        canonical_market_as_of=ASOF,
+        native_evaluated_at="2026-10-14T12:07:00Z",
+        expected_symbol="TESTUSDT",
+        expected_close_1h=close_expected,
+        expected_native_sha256=_digest(native),
+        synthetic_test_source=True,
+    )
+    assert result["frames"] == 3
+    assert result["native_sha256"] == _digest(native)
+    assert result["market_issuer_authenticated"] is False
+    assert result["runtime_acceptance_authorized"] is False
