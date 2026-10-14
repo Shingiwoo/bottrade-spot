@@ -102,3 +102,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 - T13 improved CAS/fsync integrity but current BS owner UID can still write its own Stage V2 ledger. T14 introduces an inert fixed root-only store verifier: root-owned 0700 directory, root-owned 0600 journal and lock, no-follow path walk, no caller path/owner override. Existing root-only dedicated store absent; nothing provisioned.
 - Permission isolation is only one prerequisite, not root attestation or genuine writer-to-receipt process proof. No signer/sole-append broker, exact immutable merged SHA, root marker or natural 1H Stage/Pattern/Lane acceptance. T9 fail-closed remains. P1 runtime HOLD, P2–P5 pending, NO_CUTOVER.
 - See docs/operations/SPOT_V4_P1_STAGE_V2_T14_SOLE_WRITER_STORAGE_PREFLIGHT_20261014.md.
+
+## P1.1 T15 synthetic broker transaction core — 2026-10-14
+
+- Added versioned WATCH-only strict broker transaction validation (run/release/reservation/peer identity/native receipt chain) and synthetic private-dir append under root-style lock, reusing T14 storage gate and T13 CAS+fsync witness.
+- NOT a root broker or proof of process-to-receipt origin: T15 uses injected fixture identity, no real socket or root signer, and the per-run reservation is not yet durably single-use; the same native receipt retry is denied, but full crash-safe replay defense requires a separately reviewed journal design.
+- Original V1/V2 writers, T9 no-success, S8 units/timers, READY/PAPER/BE/LIVE/Telegram, and Binance calls unchanged. P1 runtime HOLD, P2–P5 pending. See docs/operations/SPOT_V4_P1_STAGE_V2_T15_BROKER_TRANSACTION_CORE_20261014.md.

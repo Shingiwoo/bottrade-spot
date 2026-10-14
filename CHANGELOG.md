@@ -1,3 +1,9 @@
+## 2026-10-14 — T15 inert Stage V2 broker append transaction core
+
+- Source-only test harness for a future root-owned Stage V2 sole-append broker: strict canonical content-digest transaction schema, root-expected run/release/reservation and T12 peer identity constraints, native V2 chain/receipt validation, T14 private storage preflight, nonblocking exclusive lock, T13 fd-scoped CAS+fsync native append witness.
+- Explicitly NOT a root broker or authenticated socket server: no root signing, secret, durable run-reservation consumption, trusted peer observation, independent native market source validation, authority/cutover or runtime wiring. The current T9 natural one-shot remains exit 3 on unattributed transition.
+- Docs: docs/operations/SPOT_V4_P1_STAGE_V2_T15_BROKER_TRANSACTION_CORE_20261014.md.
+
 ## 2026-10-14 — T14 root-only Stage V2 sole-writer storage preflight
 
 - Source-only security gate for a future dedicated ROOT-owned Stage V2 journal and root broker. Read-only fixed root path traversal with no-follow components, 0700 root directory, 0600 root-owned ledger/lock files, hardlink/size/device checks and an actual-euid-root public gate.
