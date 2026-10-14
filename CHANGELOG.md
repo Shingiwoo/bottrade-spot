@@ -1,3 +1,7 @@
+## 2026-10-14 — G2.9 prior-stage anti-minting hardening
+
+- G2.9 now rejects missing prior Stage, and only checks existing L3.2 PRE_GAINER to FIRST_RECLAIM_ACCEPTED with matching old Stage. Duplicate 1H close and missing predecessor fail closed. Actual root-native ledger and issuer trust are still missing.
+
 ## 2026-10-14 — G2.9 exact existing L3.2 Stage Fact recomputation (sandbox)
 
 - Computes one causal Stage Fact through existing derive_movement_stage_facts_v1 and compares digest against the candidate Stage packet; rejects prior-stage/Generation/Market Context mismatch, replay, unauthorized effect and absent new Stage event. Does not introduce new strategy/detector. Test inputs and source fixtures do not authenticate real market issuer or protected root ledger; output always root/READY/BE/LIVE HOLD.

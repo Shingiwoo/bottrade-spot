@@ -24,3 +24,8 @@ STATUS: G29_EXISTING_STAGE_FACT_RECALC_TEST_ONLY / INDEPENDENT_MARKET_ISSUER_PEN
 - Documentation Sync PASS and Canonical Governance PASS vs unchanged main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
 - The G2.9 positive Stage Fact fixture is an existing L3.2 causal test fixture, NOT the same independently attested native source as the G2.8 1H/4H/1D fixture. This is separate computational QA, NOT an end-to-end trusted market and Stage Fact chain. Their real source/ledger trust integration is still pending.
 - No existing Stage V2 operator approval, root broker marker, privileged HMAC key, service, READY/PAPER/BE/LIVE/Telegram or Binance orders were changed.
+
+## G2.9 source QA hardening — 2026-10-14 WIB
+
+- Additional review found overly permissive behavior: a G2.9 source fixture could recompute a fresh first Stage Fact with verified_prior_stage=None. Stage V2 is an EPISODE TRANSITION, not the initial seed creator. G2.9 now demands an exact previous Stage model, opportunity, symbol, Market Context and valid previous closed-1H source.
+- Positive now uses the existing L3.2 PRE_GAINER to FIRST_RECLAIM_ACCEPTED example with verified previous Stage. Same-bar replay, absent/mismatched prior, falsified Generation and unauthorized effects are rejected. This does NOT independently attest that prior Stage actually came from root-native ledger; production remains HOLD.

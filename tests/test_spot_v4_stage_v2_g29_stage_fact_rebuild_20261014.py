@@ -2,7 +2,7 @@ from copy import deepcopy
 import pytest
 from screener_v33.spot_v4.stage_episode_continuity_v2 import _digest
 from test_spot_v4_unified_opportunity_stage_facts_l3_2 import (
-    OPP,NOW,packet,pattern,gen_registry,bridge,
+    OPP,NOW,PAST_CLOSE,CURRENT_CLOSE,packet,pattern,gen_registry,bridge,prior,
 )
 from scripts.ops.spot_v4_s8_p1_g29_stage_fact_rebuild_trial_20261014 import (
     StageFactTrialRejected,recompute_stage_fact_test_only,
@@ -11,15 +11,17 @@ from scripts.ops.spot_v4_s8_p1_g29_stage_fact_rebuild_trial_20261014 import (
 @pytest.fixture
 def source():
     native=packet()
-    native["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_BOTTOM"]=pattern("FORMING")
+    native["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_BOTTOM"]=pattern(
+        "CONFIRMED",confirmed=CURRENT_CLOSE,pivot=PAST_CLOSE)
     generation=gen_registry()["contexts"][0]
-    expected=bridge(native,generation=gen_registry())
+    old=prior("PRE_GAINER")
+    expected=bridge(native,current_prior=old,generation=gen_registry())
     assert expected["status"]=="PASS_CAUSAL_STAGE_FACT_WATCH_ONLY"
     return {
         "proven_opportunity":deepcopy(OPP),
         "proven_market_context":{"symbol":OPP["symbol"],"market_context_id":OPP["market_context_id"]},
         "proven_generation":generation,
-        "verified_prior_stage":None,
+        "verified_prior_stage":old,
         "rebuilt_native_htf":native,
         "evaluated_at":NOW.isoformat(),
         "expected_stage_fact_sha256":_digest(expected),
@@ -29,7 +31,7 @@ def source():
 
 def test_existing_stage_fact_builder_recomputes_one_event_but_stays_hold(source):
     out=recompute_stage_fact_test_only(**source)
-    assert out["event_kind"]=="BASE_CONFIRMED"
+    assert out["event_kind"]=="FIRST_RECLAIM_ACCEPTED"
     assert out["root_signer_authorized"] is False
     assert out["runtime_acceptance_authorized"] is False
     assert out["market_issuer_authenticated"] is False
@@ -69,9 +71,9 @@ def test_candle_without_trigger_never_mints_stage_event(source):
             "rebuilt_native_htf":native,"expected_native_sha256":_digest(native)})
 
 def test_replayed_prior_stage_prevents_same_close_event(source):
-    from test_spot_v4_unified_opportunity_stage_facts_l3_2 import prior
-    old=prior("PRE_GAINER")
-    with pytest.raises(StageFactTrialRejected):
+    old=deepcopy(source["verified_prior_stage"])
+    old["last_source_close_time"]=CURRENT_CLOSE.isoformat()
+    with pytest.raises(StageFactTrialRejected,match="NO_EXACT_NATIVE_EVENT"):
         recompute_stage_fact_test_only(**{**source,"verified_prior_stage":old})
 
 def test_native_authority_elevation_denied_even_when_digest_recomputed(source):
@@ -90,3 +92,8 @@ def test_generation_market_context_id_change_denied(source):
 def test_invalid_prior_stage_not_canonical(source):
     with pytest.raises(StageFactTrialRejected,match="PRIOR_STAGE_NOT_PROVEN"):
         recompute_stage_fact_test_only(**{**source,"verified_prior_stage":"FAKE"})
+
+
+def test_missing_protected_prior_native_ledger_must_never_mint_first_stage(source):
+    with pytest.raises(StageFactTrialRejected,match="PRIOR_STAGE_NOT_PROVEN"):
+        recompute_stage_fact_test_only(**{**source,"verified_prior_stage":None})

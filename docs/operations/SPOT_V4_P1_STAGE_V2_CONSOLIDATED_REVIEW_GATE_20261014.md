@@ -185,3 +185,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.9 QA receipt — 2026-10-14 WIB
 
 - Tested bfb4d5938395f754a9c8b9ae90a75e0dbdac9ab1: selected regression 1643/1643 PASS, 88 files; pure Stage Fact existing L3.2 recomputation 12/12 focused PASS. Fixture is not root-owned/market-issuer-authenticated. Root append/sign and independent G1 remain HOLD.
+
+
+## G2.9 prior native Stage required — 2026-10-14
+
+- Added missing-prior-stage negative test and hardening to require exact prior Stage identity plus closed source when recomputing Stage Fact SHA. Root-owned V2 ledger and independent market issuer remain HOLD; NO_CUTOVER.

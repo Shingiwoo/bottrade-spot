@@ -54,7 +54,15 @@ def recompute_stage_fact_test_only(
         or rebuilt_native_htf.get("complete") is not True
         or rebuilt_native_htf.get("causal_boundary_verified") is not True):
         raise StageFactTrialRejected("STAGE_FACT_NATIVE_SOURCE_NOT_CAUSAL")
-    if verified_prior_stage is not None and not isinstance(verified_prior_stage,Mapping):
+    # Stage V2 is an EPISODE TRANSITION, never a first Stage seed. A new
+    # event must bind to a real previous V2 state; absent prior is HOLD.
+    # Only root ledger signature can prove the prior input is genuine.
+    if (not isinstance(verified_prior_stage,Mapping)
+        or verified_prior_stage.get("model")!="SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1"
+        or verified_prior_stage.get("opportunity_id")!=oid
+        or verified_prior_stage.get("symbol")!=sym
+        or verified_prior_stage.get("market_context_id")!=mcid
+        or _stamp(verified_prior_stage.get("last_source_close_time")) is None):
         raise StageFactTrialRejected("STAGE_FACT_PRIOR_STAGE_NOT_PROVEN")
     if (_stamp(rebuilt_native_htf.get("market_data_as_of")) is None
         or _stamp(rebuilt_native_htf["market_data_as_of"])>_stamp(evaluated_at)):
