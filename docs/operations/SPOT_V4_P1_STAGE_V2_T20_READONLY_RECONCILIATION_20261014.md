@@ -25,3 +25,11 @@ Temporary private fd-based storage; tests for valid consumed/native matching, cr
 Official references checked 2026-10-14: Linux unix(7) https://man7.org/linux/man-pages/man7/unix.7.html ; Binance Spot REST https://developers.binance.com/en/docs/products/spot/rest-api and Spot Market https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . No trading/API change was made.
 
 STATUS: T20_READONLY_RECONCILIATION_SOURCE_QA / G1_REVIEW_PENDING / G2_TRUSTED_ROOT_SOLE_WRITER_MISSING / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Committed source QA — 2026-10-14 WIB
+
+- Exact tested SHA: bb562f8d06709154077121e73d7fc8c71a385a57; unchanged original main: aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6. Cumulative changed main paths: 107.
+- T16+T20 focused 22/22 PASS with real temporary private files and shared-flock read-only audit, negative crash, alternative later commit, displaced native receipt, altered tail/source, unjournaled receipt, journal corruption/truncation/duplicate keys/nonfinite values, lock contention and duplicate receipt claims.
+- Selected source behavioral regression Stage/P1/S8/SMC/Pattern/Lane: 1490/1490 PASS across 76 test files; 11 warnings, 6 subtests; 24.47 s. Four older immutable exact-SHA manifest suites intentionally excluded unchanged; not a full repo/release/runtime test.
+- DOCUMENTATION_SYNC=PASS; CANONICAL_GOVERNANCE=PASS against main. Research READY denied, LIVE hard block, BS/BE ownership protected.
+- The observed persisted bytes are NOT process-to-fsynced-receipt provenance and T20 intentionally returns HOLD for every possible outcome.

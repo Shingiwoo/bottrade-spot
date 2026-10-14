@@ -66,3 +66,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 
 - Added test-only read-only reconciliation between T16 consumed token journal and native ledger receipt under shared flock, with bounded digest and causal checks. Every classification, including matching bytes, stays HOLD/manual review; no auto retry or production root signer/acceptance. Duplicate journal keys and nonfinite JSON rejected.
 - Final exact SHA and Stage/P1 runtime root attestation not established, G1/G2 independent review still missing. See T20 operations contract.
+
+## T20 consolidated source evidence — 2026-10-14 WIB
+
+- bb562f8d06709154077121e73d7fc8c71a385a57: 1490/1490 selected source behavioral PASS (76 files), 107 cumulative changed paths vs main. A shared-lock READ-ONLY ledger/reservation reconciliation classifies matched, burned, displaced, mismatched and unattributed rows but always HOLD for review. No root sole-writer process-to-actual-fsynced-receipt binding yet; no root marker/staging/cutover.
