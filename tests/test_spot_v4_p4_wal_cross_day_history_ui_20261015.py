@@ -104,7 +104,7 @@ def test_invalid_or_blank_day_never_fabricates_historical_events(monkeypatch,tmp
     assert json.loads(response.body)["detail"] == "INVALID_WIB_DAY"
     response = _read("/api/v2/candidate-workspace/WALUSDT/history?day=../../bad")
     assert response.status_code == 400
-    assert _read("/api/v2/candidate-workspace/WALUSDT/history?day=2026-10-10")["events"] == []
+    assert _read("/api/v2/candidate-workspace/WALUSDT/history?day=2026-10-10")["events"] == ()
 
 
 def test_future_and_unparseable_event_dates_are_rejected():
