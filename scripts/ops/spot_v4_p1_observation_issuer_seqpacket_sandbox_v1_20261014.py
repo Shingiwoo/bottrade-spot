@@ -134,6 +134,9 @@ def _read_three_frames_test_only(
             raise IssuerWireRejected("ISSUER_PEER_EXITED_BEFORE_READ")
         connection.settimeout(2.0)
         connection.setsockopt(socket.SOL_SOCKET, socket.SO_PASSCRED, 1)
+        # Linux SCM_CREDENTIALS must be enabled BEFORE peer queues any data.
+        # This handshake is a data-plane barrier, NOT a root-issued approval.
+        connection.sendall(b"READY:" + challenge_sha256.encode("ascii") + b"\n")
         received = {}
         for tf in TIMEFRAMES:
             packet, ancillary, flags, _ = connection.recvmsg(
