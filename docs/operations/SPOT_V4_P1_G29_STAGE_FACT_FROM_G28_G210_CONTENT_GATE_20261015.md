@@ -29,6 +29,6 @@ Source QA SHA `35ed15fa82a6bfc81fce3c2d9aeb33ff5c013de8`:
 4. The future root service must recompute G2.11→G2.8→G2.9 in one trusted transaction, bind the ORIGINAL issuer peer PIDFD and released executable source, then consume-before-append with durable fsync, read native bytes back and issue HMAC bound to exact committed content. This source change does NONE of those privileged actions.
 5. Natural BS-only acceptance must verify real Stage/Pattern/FAST/MEDIUM/SWING Watch-only outputs, rollback, no READY/PAPER/BE/LIVE/Telegram effects; avoid using PAPER marker to start S8.
 
-Official references: Binance Spot Klines docs `GET /api/v3/klines` (https://developers.binance.com/en/docs/binance-spot-api-docs/rest-api/market-data-endpoints), Linux `unix(7)` AF_UNIX peer credentials (https://man7.org/linux/man-pages/man7/unix.7.html).
+Official references: Binance Spot Klines docs `GET /api/v3/klines` (https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market), Linux `unix(7)` AF_UNIX peer credentials (https://man7.org/linux/man-pages/man7/unix.7.html).
 
 **STATUS: G29_CONTENT_RECOMPUTE_SOURCE_QA_PASS / G210_PRIOR_ROOT_ABSENT / G1_INDEPENDENT_REVIEW_PENDING / IMMUTABLE_ISSUER_NOT_APPROVED / ROOT_LOCK_HELD_THROUGH_COMMIT_MISSING / ROOT_HMAC_RECEIPT_NOT_COMMITTED / P1_RUNTIME_HOLD / NO_CUTOVER.**
