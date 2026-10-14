@@ -1,3 +1,9 @@
+## 2026-10-14 — G2 root issuer-to-commit blockers reverified (audit only)
+
+- No code or VPS runtime changes. Source audit of consolidated Draft PR #1200: `require_stage_wire_sender` and G2.6 root admission still pin old S8 PAPER UID979/GID973 and old G2.7 source; separate observational `spotv4observe` identity cannot be safely spliced into them. The existing S8 public market broker returns public JSON but not a signed original-body/Native HTF issuer proof. T15/T16/T21/T22 remain trial/verifier modules rather than one trusted production UID0 consumed-token/fsync/committed-byte/HMAC authority.
+- SentinelX read-only verification: observer account/state, root-only Stage store/approval, observation issuer/root UDS all ABSENT; old S8 market and PAPER inactive; Legacy timer active. No account, unit, marker, root key or stage ledger provisioned. Old G2.7 and tested G2.7B source frozen; do not copy Legacy snapshots or fake proof.
+- Updated independent G1 review handoff with exact privileged origin-to-commit blockers: `docs/operations/SPOT_V4_P1_G1_BS_ONLY_OBSERVATIONAL_OPERATOR_SECURITY_REVIEW_20261014.md`. G1 reviewer not assigned/approved. No new QA claim because only documentation changed. `P1_RUNTIME_HOLD / NO_CUTOVER`.
+
 ## 2026-10-14 — G2.7B BS-only observation owner source FD reader
 
 - New versioned source-only `scripts/ops/spot_v4_p1_g27b_observation_owner_source_fd_v1_20261014.py`. Its production wrapper requires UID0, exact dedicated `spotv4observe` NSS account (not yet provisioned), unique canonical UID/GID, fixed separate observer state, no-symlink FD walk from / and private 0700 directories / 0600 regular latest.json snapshots. Rejects symlink, hardlink, untrusted owner/mode, modified file, duplicate JSON keys, nonfinite numbers, stale or mismatched four-owner records. No change to old G2.7 UID979 S8/PAPER source.
