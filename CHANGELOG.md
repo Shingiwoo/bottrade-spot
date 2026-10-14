@@ -1,3 +1,10 @@
+## 2026-10-14 — G2.11 Binance canonical +2 raw response to strict closed-only HTF (source QA)
+
+- Fixed source-only mismatch: existing `BinancePublicClient.get_klines` requests `limit+2` Binance 12-field rows, while the G2.11 raw validator previously accepted exactly 160/180/180 closed rows. New `select_closed_from_canonical_binance_response` audits ALL received rows (including excluded extras), rejects gaps/duplicate/malformed/stale/future data, excludes at most one forming *last* bar, and feeds only the latest canonical closed 1H/4H/1D pages into the unchanged strict validator and HTF producer.
+- Separately hashes original raw response and selected closed pages, records excluded counts; no origin authentication or new Stage/Pattern/Lane/READY/BE authority. Full raw +2 versus existing `klines_to_frame` + `build_native_htf_structure` parity fixture PASS.
+- Exact code QA `02678024373d00df37b700fa1bd3f9edbd10d98a`: 35/35 focused, 1,312/1,312 selected regression PASS across 65 changed test files (11 NumPy deprecation warnings, four historic fixed-SHA manifest suites excluded). Root store, market issuer socket and approval still absent; G1 and G3 acceptance outstanding.
+- See `docs/operations/SPOT_V4_P1_G211_CANONICAL_BINANCE_PLUS_TWO_CLOSED_RESPONSE_20261014.md`. `P1_RUNTIME_HOLD/NO_CUTOVER`.
+
 ## 2026-10-14 — G2.11 exact raw Binance closed 1H/4H/1D + 1ms Stage boundary (SOURCE ONLY)
 
 - Added `scripts/ops/spot_v4_s8_p1_g211_closed_binance_kline_integrity_gate_20261014.py`: reject malformed, missing, duplicate, reordered, partial, stale/future 12-field Spot REST klines; check UTC 1H/4H/D1 continuity, OHLC/volume/trade semantics, source packet hashes; feed already-validated synthetic raw pages to existing canonical Native HTF builder and G2.8 digest parity without new Stage, pattern, lane or trading authority.
