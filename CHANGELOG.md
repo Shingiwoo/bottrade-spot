@@ -1,3 +1,9 @@
+## 2026-10-14 — Original Binance HTTP body frames for future trusted P1 issuer
+
+- Source-only `scripts/ops/spot_v4_p1_observation_market_issuer_body_frames_v1_20261014.py`: nonroot GET-only HTTPS Binance 1h/4h/1d canonical limit+2; captures **actual decoded HTTP response body** (base64 in bounded per-timeframe frames), exact params and body hash bound to root future challenge; root will be able to independently recompute raw candles and HTF. No socket listener/approval/root signer deployed. Rejects malformed, modified, wrong challenge/GET, missing/extra frames and authority flags.
+- Tested code SHA `a70784a69a4a846f1b387272bdab39b09eb1a6d7`: **25/25 focused tests PASS**, full changed-source regression **not run** in this session. Real nonroot BTCUSDT Binance public HTTPS **2026-10-14T13:23:00Z**: 1h/4h/1d HTTP 200, decoded body sizes 28874/33082/33770 bytes, all content frame verification PASS. Actual source still **not** a kernel-verified issuer service, prior/root commit/HMAC absent.
+- Evidence and G1 blockers: `docs/operations/SPOT_V4_P1_ISSUER_ORIGINAL_BINANCE_BODY_FRAMES_20261014.md`. G2.7B kept frozen, legacy/PAPER unchanged. `P1_RUNTIME_HOLD / NO_CUTOVER`.
+
 ## 2026-10-14 — G2 root issuer-to-commit blockers reverified (audit only)
 
 - No code or VPS runtime changes. Source audit of consolidated Draft PR #1200: `require_stage_wire_sender` and G2.6 root admission still pin old S8 PAPER UID979/GID973 and old G2.7 source; separate observational `spotv4observe` identity cannot be safely spliced into them. The existing S8 public market broker returns public JSON but not a signed original-body/Native HTF issuer proof. T15/T16/T21/T22 remain trial/verifier modules rather than one trusted production UID0 consumed-token/fsync/committed-byte/HMAC authority.
