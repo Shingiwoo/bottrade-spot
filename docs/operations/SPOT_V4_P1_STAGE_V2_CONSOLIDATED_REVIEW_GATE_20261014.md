@@ -215,3 +215,14 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 - Details: `docs/operations/SPOT_V4_P1_G210_ROOT_PRIOR_LEDGER_READONLY_GATE_20261014.md`.
 
 STATUS: `G210_SOURCE_QA_PASS / G211_ROOT_BROKER_NOT_DONE / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+
+## G2.11 durable reservation journal security checkpoint (2026-10-14)
+
+- **Partial G2.11 source-only security improvement, NOT the privileged root broker.** Existing T16 nonproduction journal read now rejects FIFO without blocking, detects same-inode size/mtime/ctime drift during bounded exact-size reads, and retains closed-fail replay semantics. T20 remains reconciliation-only; no root service, key, marker, or production append created.
+- Tested **exact code SHA e86650658bb8359ab052b3c936186fa927a2a95c** in disposable VPS worktree: **51/51 focused**, **1,275/1,275 selected regression PASS**, 63 changed test files; 11 pre-existing NumPy warnings, immutable legacy SHA suites excluded.
+- Latest read-only VPS `stat`: public market Unix socket `/run/bottrade-spot-public-market/bs/market.sock` **ABSENT**, root stage V2 store **ABSENT**, root broker approval marker **ABSENT**. Existing public market broker is a nonroot SOCK_STREAM read-only relay; its peer-UID checks do not authenticate an independent root-issued original 1H candle chain.
+- **STOP**: G1 independent review, trusted original market issuer, production G2.11 UID0 reserved sole writer, SO_PEERCRED/SCM_CREDENTIALS/PIDFD signed fsync native receipt, exact reviewed merged SHA, and G3 natural Stage+Pattern+three Lane acceptance still missing. Leave PR Draft, no merged release, no runtime switch.
+- Runbook: `docs/operations/SPOT_V4_P1_G211_DURABLE_JOURNAL_SECURITY_CHECKPOINT_20261014.md`.
+
+**STATUS:** `G211_JOURNAL_SOURCE_HARDENED_PASS / G211_ROOT_BROKER_UNIMPLEMENTED / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER`.
