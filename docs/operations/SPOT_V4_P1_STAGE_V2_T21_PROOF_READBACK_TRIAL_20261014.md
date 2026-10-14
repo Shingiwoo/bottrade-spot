@@ -33,3 +33,9 @@ Status: T21_SYNTHETIC_READBACK_HMAC_CONTRACT_SOURCE_QA / G1_INDEPENDENT_REVIEW_P
 - Document Sync and Canonical Governance PASS against main, research READY deny and BS/BE separation preserved.
 - Post-QA maintenance: replaced Python assert of T10 verification with a mandatory fail-closed explicit comparison (assertions disappear under python -O); T20/T21 focused 31/31 PASS. Full integrated suite repeated on final code separately.
 - Synthetic key and peer input demonstrate schema compatibility only. No protected root key, issuer, actual native receipt process attribution or root store/approval.
+
+## Final source regression confirmation — 2026-10-14 WIB
+
+- Post-security-fix tested exact SHA 39d881045166cac76f0668425a847fccb6c0e951, selected source behavioral regression 1508/1508 PASS from 77 files (11 warnings, 6 subtests) in 23.61 seconds.
+- Four historic exact release SHA manifest suites omitted unchanged; Documentation Sync PASS, Canonical Governance PASS vs unchanged original main. Native Stage runtime is NOT proven.
+- This post-fix full suite confirms mandatory T10 proof comparison remains effective even if Python assertions are optimized away.
