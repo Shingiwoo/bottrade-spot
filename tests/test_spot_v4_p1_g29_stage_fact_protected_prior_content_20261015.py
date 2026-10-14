@@ -21,9 +21,16 @@ def inputs():
     native["closed_bar_cutoffs"]["1h"] = iso(CURRENT_CLOSE - ONE_MS)
     native["timeframes"]["1h"]["closed_bar_cutoff"] = iso(CURRENT_CLOSE - ONE_MS)
     # The pattern's actual underlying observation closes at 11:00.
+    # Native Binance cutoffs are inclusive ...59.999. Every pattern's
+    # source_close_time must match the SAME raw Native cutoff; Stage's
+    # exclusive hour boundary is separately derived as +1ms.
+    for evidence in native["timeframes"]["1h"]["pattern_evidence"].values():
+        evidence["source_close_time"] = iso(CURRENT_CLOSE - ONE_MS)
     native["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_BOTTOM"] = pattern(
-        "CONFIRMED", confirmed=CURRENT_CLOSE, pivot=PAST_CLOSE,
+        "CONFIRMED", confirmed=CURRENT_CLOSE - ONE_MS, pivot=PAST_CLOSE,
     )
+    native["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_BOTTOM"][
+        "source_close_time"] = iso(CURRENT_CLOSE - ONE_MS)
     generation = gen_registry()
     read = {
         "status": "PRIOR_STAGE_SOURCE_CHAIN_READ_ONLY",
