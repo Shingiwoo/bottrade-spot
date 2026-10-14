@@ -1,3 +1,11 @@
+## 2026-10-14 — G2.11 LIVE Binance HTTP body provenance to existing Native HTF (source and natural QA, no root issuance)
+
+- Added one-shot opt-in nonroot research observer scripts/ops/spot_v4_s8_p1_g211_market_http_body_observer_20261014.py. It uses existing credentialless public-only market egress, binds canonical GET request digest and decoded HTTPS JSON body bytes SHA to validated G2.11 1h/4h/1d closed responses, exact +1ms Native/Stage clock, and existing canonical Native HTF hash. Explicitly emits only an UNSIGNED content commitment, with market issuer/root ledger/root signer/runtime authority FALSE.
+- Natural isolated VPS Binance BTCUSDT probe at 2026-10-14T10:34Z: HTTP 200 for 162/182/182 raw rows, 160/180/180 validated closed bars, Native HTF PASS; observation commitment SHA 9de416b853f1fec47b85d89f14fdd0e109268a32942d09dbf0f0cb1abcd2f4f0. No market service started; origin process UID994 (QA) is NOT authorized production issuer.
+- Exact code SHA 170b46a5fe4f4b726848e153e4b7ec9c473ecac2: focused 39/39 PASS, selected regression 1,316/1,316 PASS across 66 changed tests (11 known NumPy warnings; four legacy immutable SHA suites excluded). Natural nonroot live market observation succeeded on the same SHA; no full CI, privileged owner read, root receipt or G3 natural Stage transition.
+- Explicit stop ship: actual G2.7 protected UID979 canonical source access, root-only G2.10 Stage ledger, reviewed market UDS process/issuer identity, production sole-writer root HMAC issuer and G1 independent review are still absent. P1_RUNTIME_HOLD / NO_CUTOVER.
+- Audit runbook: docs/operations/SPOT_V4_P1_G211_LIVE_BINANCE_HTTP_BODY_TO_NATIVE_PROVENANCE_20261014.md.
+
 ## 2026-10-14 — G2.11 Binance canonical +2 raw response to strict closed-only HTF (source QA)
 
 - Fixed source-only mismatch: existing `BinancePublicClient.get_klines` requests `limit+2` Binance 12-field rows, while the G2.11 raw validator previously accepted exactly 160/180/180 closed rows. New `select_closed_from_canonical_binance_response` audits ALL received rows (including excluded extras), rejects gaps/duplicate/malformed/stale/future data, excludes at most one forming *last* bar, and feeds only the latest canonical closed 1H/4H/1D pages into the unchanged strict validator and HTF producer.
