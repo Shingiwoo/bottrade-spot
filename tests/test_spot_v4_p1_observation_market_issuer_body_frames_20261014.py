@@ -180,3 +180,60 @@ def test_original_body_duplicate_key_rejected(capture):
     frames["1h"]["decoded_http_body_bytes"] = len(body)
     with pytest.raises(issuer.IssuerBodyRejected, match="DUPLICATE_JSON_KEY"):
         result(frames)
+
+
+def test_original_body_to_native_htf_rebuild_uses_no_sender_native_hash(capture):
+    frames, session = capture
+    # Client supplies ONLY its actual 12-field Binance HTTP bodies.
+    assert all("native_htf_sha256" not in frame for frame in frames.values())
+    got = issuer.rebuild_native_from_original_body_content_only(
+        frames=frames, challenge_sha256=CHALLENGE,
+        symbol="TESTUSDT", market_data_as_of=ASOF,
+    )
+    assert got["status"] == "ORIGINAL_BODY_G211_G28_RECOMPUTED_CONTENT_ONLY"
+    assert got["native_htf"]["status"] == "PASS"
+    assert got["native_htf"]["complete"] is True
+    assert got["native_htf"]["causal_boundary_verified"] is True
+    assert set(got["native_htf"]["timeframes"]) == {"1h", "4h", "1d"}
+    assert len(got["native_htf_sha256"]) == 64
+    assert got["original_body_frames_checked"] == 3
+    assert got["stage_exclusive_1h_closed_at"]
+    for key in (
+        "issuer_os_identity_authenticated", "immutable_release_authenticated",
+        "g27b_owner_authenticated", "root_native_prior_authenticated",
+        "stage_fact_authenticated", "root_receipt_committed",
+        "runtime_acceptance_authorized",
+    ):
+        assert got[key] is False
+    assert got["decision_authority"] == "NONE"
+    assert got["execution_effect"] == "NONE"
+
+
+@pytest.mark.parametrize("tf", ["1h", "4h", "1d"])
+def test_rebuilt_native_rejects_corrupt_original_body(capture, tf):
+    frames, _ = capture
+    frames[tf]["decoded_http_body_b64"] = base64.b64encode(b"[]").decode("ascii")
+    with pytest.raises(issuer.IssuerBodyRejected, match="ORIGINAL_BODY_DIGEST_DRIFT"):
+        issuer.rebuild_native_from_original_body_content_only(
+            frames=frames, challenge_sha256=CHALLENGE,
+            symbol="TESTUSDT", market_data_as_of=ASOF,
+        )
+
+
+def test_rebuilt_native_rejects_replay_challenge(capture):
+    frames, _ = capture
+    with pytest.raises(issuer.IssuerBodyRejected, match="BOUNDARY_MISMATCH"):
+        issuer.rebuild_native_from_original_body_content_only(
+            frames=frames, challenge_sha256="e" * 64,
+            symbol="TESTUSDT", market_data_as_of=ASOF,
+        )
+
+
+def test_rebuild_cannot_accept_claimed_htf_override(capture):
+    frames, _ = capture
+    frames["1h"]["native_htf"] = {"status": "PASS", "root_verified": True}
+    with pytest.raises(issuer.IssuerBodyRejected, match="FRAME_SCHEMA_DRIFT"):
+        issuer.rebuild_native_from_original_body_content_only(
+            frames=frames, challenge_sha256=CHALLENGE,
+            symbol="TESTUSDT", market_data_as_of=ASOF,
+        )
