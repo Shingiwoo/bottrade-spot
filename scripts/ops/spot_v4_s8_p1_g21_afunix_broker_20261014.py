@@ -57,8 +57,16 @@ def _validate_native_transport_envelope(
             or request.get("authority") != "WATCH_ONLY"
             or request.get("execution_effect") != "NONE"):
         raise TransportBrokerRejected("UNTRUSTED_NATIVE_FRAME_SCOPE")
-    if not isinstance(request.get("native_receipt"), dict):
+    native=request.get("native_receipt")
+    if not isinstance(native, dict):
         raise TransportBrokerRejected("BAD_NATIVE_PAYLOAD")
+    if (native.get("decision_authority") != "NONE"
+            or native.get("stage_carryover_authorized") is not False
+            or any(native.get(key) is not False for key in (
+                "ready_mutation","paper_mutation","telegram_mutation",
+                "be_mutation","live_order_change",
+            ))):
+        raise TransportBrokerRejected("NATIVE_FRAME_EFFECTS_NOT_WATCH_ONLY")
     t=request.get("transaction_id")
     if (not isinstance(t, str) or len(t) != 64
             or t != transaction_id_for({

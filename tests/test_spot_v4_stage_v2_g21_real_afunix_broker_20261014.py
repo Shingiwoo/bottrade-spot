@@ -40,7 +40,7 @@ def prepare(tmp_path):
     return root,release,peer,request
 
 
-def scope(peer,release,request):
+def scope(release):
     return dict(
         test_expected_uid=os.geteuid(),
         test_expected_gid=os.getegid(),
@@ -56,7 +56,7 @@ def interact(root,peer,release,request,*,wire=None,scope_override=None):
     parent=root.parents[1]/"s"
     parent.mkdir(mode=0o700)
     os.chmod(parent,0o700)
-    options=scope(peer,release,request)
+    options=scope(release)
     if scope_override:
         options.update(scope_override)
     stored=root/"stage_episode_continuity_v2.jsonl"
@@ -118,7 +118,7 @@ def test_real_subprocess_connects_to_actual_afunix_listener(tmp_path):
 
 @pytest.mark.parametrize("mutation",[
     "spoof_peer","wrong_source","wrong_run","wrong_token",
-    "order_effect","bad_digest","duplicate_key",
+    "order_effect","nested_ready","nested_be","bad_digest","duplicate_key",
 ])
 def test_untrusted_wire_request_is_denied_without_disk_effect(tmp_path,mutation):
     root,release,peer,request=prepare(tmp_path)
@@ -139,6 +139,12 @@ def test_untrusted_wire_request_is_denied_without_disk_effect(tmp_path,mutation)
         seal(value)
     elif mutation=="order_effect":
         value["execution_effect"]="ORDER"
+        seal(value)
+    elif mutation=="nested_ready":
+        value["native_receipt"]["ready_mutation"]=True
+        seal(value)
+    elif mutation=="nested_be":
+        value["native_receipt"]["be_mutation"]=True
         seal(value)
     elif mutation=="bad_digest":
         value["transaction_id"]="a"*64
@@ -182,7 +188,7 @@ def test_inherited_connected_socket_sent_by_other_pid_is_denied(tmp_path):
         try:
             client.connect(str(parent/"g21-broker.sock"))
             output=[]
-            options=scope(peer,release,request)
+            options=scope(release)
             def server_work():
                 output.append(_handle_one_sandbox_connection(listener,**options))
             th=threading.Thread(target=server_work,daemon=True)
