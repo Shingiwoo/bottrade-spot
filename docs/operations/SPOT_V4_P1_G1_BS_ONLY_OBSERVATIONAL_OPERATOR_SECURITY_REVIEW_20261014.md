@@ -1,0 +1,55 @@
+# P1 G1 security review packet — independent BS-only observational acceptance
+
+Date: 2026-10-14. Draft PR #1200, unmerged. **AUTHOR review handoff only; NOT independent G1 sign-off, production approval or installable systemd unit.**
+
+## Verified actual runtime boundaries
+
+| Property | Active LEGACY | Protected S8 PAPER (inactive) | Proposed new BS-only observation (NOT installed) |
+|---|---|---|---|
+| Unit | spot-v4-unified-bs-v1.service | spot-s8-unified-bs-paper.service | spot-p1-bs-observation-v1.service |
+| Identity | root | spotv4bs UID979/GID973 | dedicated spotv4observe UID/GID, not provisioned |
+| State | /home/coin_screener_v4_0_0_rc1_1/research | /var/lib/bottrade-spot-s8/bs/research | /var/lib/bottrade-spot-s8/bs-observation-v1/research |
+| Approval | existing legacy timer | APPROVED_FOR_PAPER_CUTOVER | proposed new independent APPROVED_P1_BS_OBSERVATION_ONCE_V1.json |
+| Market | existing legacy pipeline | old S8 broker gate, disabled | future independent market UDS /run/bottrade-spot-p1-bs-observation/market/market.sock |
+| Stage | legacy observations | inactive candidate | future UID0-only root Stage broker /run/bottrade-spot-p1-bs-observation/root/stage.sock |
+| Authority | unchanged | must remain disabled | WATCH ONLY, no READY/PAPER/BE/LIVE/Telegram |
+
+Original UID979 S8 owner snapshots: 67 matching identities and all 4 aged ~33.5h at operator inspection. Legacy active owner: 71 unique matching identities, 71 compatible market_context_id, market_data_as_of within 900s at live VPS audit. Two DIFFERENT COHORTS, no copying or timestamp adjustment. Neither implies trade readiness.
+
+## Seven G1 BLOCKING findings
+
+1. Existing scripts/ops/spot_v4_s8_p1_stage_v2_natural_once_20261013.py claims BS-only but pins STATE=/var/lib/bottrade-spot-s8/bs, a shared protected S8 PAPER owner state, and executes transient with User=spotv4bs/Group=spotv4bs/StateDirectory=bottrade-spot-s8/bs. This is NOT a separate observation owner.
+2. S8 PAPER unit is gated on /etc/bottrade-spot-s8/APPROVED_FOR_PAPER_CUTOVER; missing and disabled. New observation must not reuse or create this marker, alter unit pointers or start that service.
+3. G2.7 canonical root FD reader pins S8 BS_STATE=/var/lib/bottrade-spot-s8/bs and UID979. New dedicated user/state CANNOT inherit trust from this reader. Needs a NEW VERSIONED root-controlled owner reader and proof, independent review; do not weaken old G2.7.
+4. Public market G2.11 source and AF_UNIX kernel fixture prove only transport/content. Original decoded Binance HTTP request/body digest does NOT certify that a reviewed immutable market issuer process produced that receipt. Need approved separate market UDS with kernel SO_PEERCRED/SCM_CREDENTIALS/SO_PEERPIDFD, exact immutable executable, UID/GID, PID start ticks and cgroup bound to original closed Klines/Native HTF.
+5. T15–T22 root broker transactions/HMAC are trials; no installed UID0 sole writer, private root ledger or operator approval marker. Production needs exclusive protected prior-chain read, independently approved time-limited reservation, durable consumed token BEFORE fsynced append, root-owner bytes readback and exact HMAC on consumed journal, native inode/device/offsets, issuer identity and peer held through commit. Non-root synthetic MAC cannot be acceptance. Missing prior Stage must remain HOLD.
+6. Proposed operator entrypoint scripts/ops/spot_v4_p1_bs_observation_once_approved_v1.py is NOT IMPLEMENTED. The added design policy module checks a projected exact-release path format only. Do NOT execute or deploy the design module as a runtime operator. Unit, UID/GID, private state, proper source closure and rollback still require a separate reviewed release.
+7. Independent G1 review COUNT=0, no CODEOWNERS found at .github/CODEOWNERS, CODEOWNERS or docs/CODEOWNERS. Author cannot self-approve. PR #1200 stays DRAFT/UNMERGED.
+
+## Implemented source design CHECK only
+
+- scripts/ops/spot_v4_p1_bs_observation_operator_design_gate_20261014.py is pure, no systemctl/shell/network/writes. Strict proposed-manifest validation; no service creation or auth.
+- Forces one fixed new service identity spotv4observe, distinct /var/lib/bottrade-spot-s8/bs-observation-v1 state root, separate proposed market/root UDS, distinct root-only BS observation approval marker, immutable-release-formatted executable path, BS_ONLY and OBSERVATION_ONLY mode.
+- Denies old S8/PAPER state/UID/marker; no direct market internet, Telegram, READY, PAPER, BE or live order authority.
+- Proposed systemd properties include Type=oneshot, PrivateNetwork=yes, RestrictAddressFamilies=AF_UNIX, IPAddressDeny=any, CapabilityBoundingSet empty, AmbientCapabilities empty, NoNewPrivileges=yes, ProtectSystem=strict, ProtectHome=yes, restricted namespaces/devices, ReadWritePaths exactly the new isolated state, Restart=no, TimeoutStartSec=600s, TimeoutStopSec=20s, KillMode=control-group, SendSIGKILL=yes. These are REVIEW SPECS, not installed tested process confinement.
+- Return value is DESIGN_CONSISTENT_REVIEW_ONLY with all G1, UID creation, market issuer, new G2.7 owner contract, root commit and P1 acceptance flags explicitly FALSE.
+
+## Independent G1 reviewer acceptance checklist
+
+- Review all cumulative source and dependency diffs to main; exact SHA must be frozen before review sign-off, and source-only QA is not a review.
+- Validate immutable root-owned executable closure (interpreter, dependency versions, Python/LD env, source SHA) and ensure no imports from mutable Legacy state.
+- Audit separate UID/GID and private owner state, no shared state paths or direct Internet. Produce a versioned root-readonly G2.7 source verifier for that new UID; do not repoint UID979 old verifier.
+- Review actual dedicated market-only HTTPS issuer, kernel UDS identity, closed-candle G2.11 and native 1H/4H/1D source attestation.
+- Review actual UID0 Stage prior ledger sole writer, reservation crash/replay and symlink/mount protections, fsync, exact native bytes/offsets and root-secret HMAC, held pidfd.
+- Approve NEW observation-only, exact-SHA, one-shot root authorization separate from PAPER; confirm no paper/BE/live/Telegram mutation, bounded lifecycle and rollback.
+- Require an authorized natural Stage/Pattern/FAST-MEDIUM-SWING observational run with original market and owner data. If no root prior episode is established: HOLD, no invented seed/receipt.
+- Record independent human reviewer, exact reviewed SHA, review disposition, findings and resolutions on PR #1200. Do not self-approve.
+
+## Sources
+- Binance Spot official market data: https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market
+- Linux Unix peer credentials: https://man7.org/linux/man-pages/man7/unix.7.html
+- systemd unit sandboxing: https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html
+
+QA source SHA and focused/regression counts must be populated from actual final code test results in changelog/PR body. Subsequent code changes require retest.
+
+**FINAL: G1_AUTHOR_REVIEW_PACKET_PREPARED / G1_INDEPENDENT_REVIEW_PENDING / BS_ONLY_OBSERVATION_DESIGN_ONLY / NEW_UID_NOT_PROVISIONED / G27_NEW_OWNER_READER_NOT_IMPLEMENTED / AUTHENTICATED_MARKET_ISSUER_MISSING / ROOT_STAGE_RECEIPT_UNISSUED / P1_RUNTIME_HOLD / NO_CUTOVER.**
