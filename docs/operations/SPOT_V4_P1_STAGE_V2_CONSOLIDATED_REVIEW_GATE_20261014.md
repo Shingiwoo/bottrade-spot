@@ -203,3 +203,15 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## Final G2.7–G2.9 source QA — 2026-10-14 WIB
 
 - Tested eedd031e28dd53af2288cbd908fca1448e46503b, selected regression 1646/1646 PASS (88 files); canonical four BS owners tied to same opportunity_id and explicit symbol. No G1 independent approval, protected root ledger/key, verified true market issuer or protected natural Stage acceptance. STOP-SHIP.
+
+
+## G2.10 protected prior ledger source QA (2026-10-14)
+
+- Source implementation + negative tests: `scripts/ops/spot_v4_s8_p1_g210_protected_prior_reader_20261014.py`, `tests/test_spot_v4_stage_v2_g210_protected_prior_reader_20261014.py`; T14 file metadata open hardened against FIFO blocking.
+- Tested exact **code SHA `18a1292a0bb6a0489570d85ef284690a38fe6f17`** in isolated VPS research worktree; **68/68 focused PASS**, **1,272/1,272 selected PASS**, 63 changed test files, 11 deprecation warnings. The four historic immutable release manifest suites remain unchanged and excluded. These are source QA only.
+- Reader pins UID0 fixed private native ledger via trusted O_NOFOLLOW fd path, independent lock, file mode 0600, whole-ledger count/tail, episode receipt, hash-chain, exact prior Stage and closed-1H ordering; bounded maximum 2,048 rows. Read-only synthetic fixture path stays explicitly unprivileged.
+- A same-fixture G2.10-prior-ledger→G2.9-Stage recompute regression passes, but authentic market UDS issuer and original 1H Binance candle are NOT yet linked/attested.
+- **No root Stage V2 store exists on the live VPS**, no root approval marker, no privileged signer, no independently reviewed sole writer and no natural UDS Stage/Pattern/Lane acceptance. G1 reviewer remains missing. **Never treat G2.10 PASS as G2.11/G1/G3 runtime release acceptance.**
+- Details: `docs/operations/SPOT_V4_P1_G210_ROOT_PRIOR_LEDGER_READONLY_GATE_20261014.md`.
+
+STATUS: `G210_SOURCE_QA_PASS / G211_ROOT_BROKER_NOT_DONE / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER`.
