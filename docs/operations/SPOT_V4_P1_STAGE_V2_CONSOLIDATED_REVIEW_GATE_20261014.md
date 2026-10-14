@@ -113,3 +113,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.3 real socket post-fsync trial HMAC (2026-10-14)
 
 - User-reported G22_ROOT_DAC_DENY=PASS is for disposable /tmp root-owned path only. Actual G2.2 broker remains same-UID sandbox. G2.3 integrates native fsync, journal readback and synthetic T22 MAC inside one exclusive lock while connected socket peer PIDFD is held. No production root key, signer, approved release or code review.
+
+
+## G2.3 committed-source QA receipt — 2026-10-14 WIB
+
+- Exact code SHA 357ea9e7e430dbad0814a691246283f0b023ae4c tested: 1572/1572 selected tests PASS across 81 files. Real accepted AF_UNIX socket sends native receipt into journal/native fsync and post-fsync T22 MAC on in-lock readback, but owner/signing key unprivileged test fixtures. Root DAC report only disposable /tmp test; root writer and independent G1 reviewer still missing.

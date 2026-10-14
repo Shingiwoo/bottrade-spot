@@ -22,3 +22,12 @@ G2.2 root production writer cannot be declared complete from disposable DAC: a p
 Official docs checked 2026-10-14: https://man7.org/linux/man-pages/man7/unix.7.html and https://developers.binance.com/en/docs/products/spot/rest-api . No Binance endpoint modification.
 
 STATUS: G2_2_EPHEMERAL_ROOT_DAC_PASS / G2_2_PROTECTED_WRITER_HOLD / G2_3_SANDBOX_SIGNER_QA / G2_3_ROOT_ISSUER_PENDING / G2_4_PENDING / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER.
+
+
+## Committed-source QA evidence (2026-10-14 WIB)
+
+- Exact tested source SHA: 357ea9e7e430dbad0814a691246283f0b023ae4c; base main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- 73/73 focused G2.1 + G2.2 + G2.3 + T16 + T22 tests PASS, including 5/5 G2.3 real-socket-to-fsync-to-test-MAC controls.
+- Selected 81-file Stage/P1/S8/SMC/Pattern/Lane source regression 1572/1572 PASS in 23.92 seconds (11 warnings, 6 subtests). Four historical immutable exact-SHA manifest suites excluded unchanged. This is NOT full-repo CI or root/protected runtime acceptance.
+- Documentation Sync PASS; Canonical Governance PASS (including research READY deny, LIVE order hard block and BS/BE ownership) against unchanged main; 122 cumulative changed paths.
+- Root DAC PASS is **operator-reported** from disposable test. No production store/marker/secret created, no root service or signer activated. Source test keys MUST NEVER be used as production credentials.

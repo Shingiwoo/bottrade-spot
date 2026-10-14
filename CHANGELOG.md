@@ -7917,3 +7917,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - SHA bfa36094c0f113d143455b6f913f5c101e3c85b7: 11 real socket/native append tests PASS, 1567/1567 selected Stage/P1/S8/SMC/Pattern/Lane source regression PASS (80 files, 11 warnings, 6 subtests), four historic immutable SHA manifest suites excluded unchanged; Documentation Sync and Canonical Governance PASS (119 cumulative changed paths).
 - Root-owned separate-UID exclusive-writer proof remains a distinct manual/root gate, not accepted by sandbox same-UID write results.
+
+## G2.3 source QA closure — 2026-10-14 WIB
+
+- 357ea9e7e430dbad0814a691246283f0b023ae4c: 73/73 focused G2.1–G2.3/T16/T22, 1572/1572 selected Stage/P1/S8/SMC/Pattern/Lane behavioral tests PASS (81 files, 11 warnings, 6 subtests). Four frozen legacy exact-SHA manifest tests excluded unchanged. Documentation Sync and Canonical Governance PASS, 122 cumulative changed paths.
+- Disposable root DAC evidence PASS operator-reported. Protected root writer/signature still G2 HOLD, independent review pending; no cutover.
