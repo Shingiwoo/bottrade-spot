@@ -129,3 +129,30 @@ def test_forged_prior_ledger_tail_from_client_is_not_accepted(inputs):
     inputs["prior_read_result"]["verified_ledger_tail_receipt_id"] = None
     with pytest.raises(StageFactTrialRejected, match="PRIOR_EPISODE_DRIFT"):
         perform(inputs)
+
+
+@pytest.mark.parametrize("change", [
+    lambda v: v["native_rebuilt"]["timeframes"]["1h"].update(
+        {"closed_bar_cutoff": iso(CURRENT_CLOSE)}),
+    lambda v: v["native_rebuilt"]["timeframes"]["4h"].update(
+        {"status": "WAIT"}),
+    lambda v: v["native_rebuilt"]["timeframes"]["1d"].update(
+        {"causal_boundary_verified": False}),
+])
+def test_native_frame_top_level_cutoff_parity_required(inputs, change):
+    change(inputs)
+    with pytest.raises(StageFactTrialRejected, match="FRAME_CUTOFF_DRIFT"):
+        perform(inputs)
+
+
+@pytest.mark.parametrize("change", [
+    lambda v: v["prior_read_result"].update({"prior_receipt_id": "Z"*64}),
+    lambda v: v["prior_read_result"]["prior_stage"].update(
+        {"ready_mutation": True}),
+    lambda v: v["prior_read_result"]["prior_stage"].update(
+        {"decision_authority": "LIVE"}),
+])
+def test_prior_witness_can_never_claim_unauthorized_effect(inputs, change):
+    change(inputs)
+    with pytest.raises(StageFactTrialRejected, match="PRIOR_EPISODE_DRIFT"):
+        perform(inputs)
