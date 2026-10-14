@@ -13,7 +13,7 @@ import pytest
 from test_spot_v4_p1_observation_market_issuer_body_frames_20261014 import (
     capture, CHALLENGE,
 )
-from test_spot_v4_stage_v2_g211_closed_binance_kline_integrity_20261014 import ASOF
+from test_spot_v4_stage_v2_g211_closed_binance_kline_integrity_20261014 import (ASOF, raw_pages)
 from scripts.ops.spot_v4_p1_observation_issuer_seqpacket_sandbox_v1_20261014 import (
     _sandbox_listener_nonroot, _read_three_frames_test_only,
     IssuerWireRejected, SOCKET_BASENAME,
