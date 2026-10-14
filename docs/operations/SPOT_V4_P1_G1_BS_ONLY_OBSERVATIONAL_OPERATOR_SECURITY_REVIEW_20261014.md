@@ -75,3 +75,11 @@ QA source SHA and focused/regression counts must be populated from actual final 
 - Independent review assignment remains an **external operator/human action**; author-side analysis does not count as G1 approval. Do not request GitHub self-review or mark PR ready merely because CI/source tests are green. NEXT: nominate independent reviewer and resolve the preceding privileged origin-to-commit gaps in a dedicated reviewed implementation.
 
 STATUS: `G27B_SOURCE_QA_PASS / G1_EXTERNAL_REVIEW_MISSING / ROOT_ISSUER_UID_SCOPE_979_INCOMPATIBLE / MARKET_ORIGINAL_BODY_UNAUTHENTICATED / ROOT_SOLE_WRITER_MISSING / P1_RUNTIME_HOLD / NO_CUTOVER`.
+
+
+## G2.11 original public HTTP body transport source — 2026-10-14
+
+- New `scripts/ops/spot_v4_p1_observation_market_issuer_body_frames_v1_20261014.py` is an actual **nonroot Binance public HTTPS body capture + bounded frame carrier**, not the previously hash-only G2.11 research observation. Exact source QA SHA `a70784a69a4a846f1b387272bdab39b09eb1a6d7`: **25/25 focused PASS**; full regression not run in this checkpoint.
+- BTCUSDT real public HTTPS pages on 2026-10-14T13:23:00Z had HTTP 200 for 1h/4h/1d with 28874/33082/33770 decoded response bytes and strict content checks PASS. Origin for these results is nonroot VPS QA, **not** the approved issuer process or a root-signed source.
+- Future trusted root side must receive these bodies over **separate reviewed kernel-authenticated issuer socket** (legacy T17 16KiB packet is undersized), match its own challenge/exact immutable process/gid/cgroup and recompute canonical closed-only Native HTF. This bridge is only a DATA producer and provides NO actual UDS listener, PIDFD commit lifetime or root native Stage writer/HMAC.
+- Review `docs/operations/SPOT_V4_P1_ISSUER_ORIGINAL_BINANCE_BODY_FRAMES_20261014.md` before any G1 authorization. Existing root signer/approval/store absent; P1_RUNTIME_HOLD/NO_CUTOVER.
