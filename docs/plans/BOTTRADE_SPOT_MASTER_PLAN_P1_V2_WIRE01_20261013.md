@@ -96,3 +96,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 - Fixed unused expected_count in Stage V2 append; exact count, prior tail receipt digest, proposed native receipt digest/parent, inode and size are rechecked under original owner flock. An owner-local fsynced byte-offset/payload hash witness is returned without changing Stage receipt schema.
 - Witness is NOT independent process attribution. A future root-supervised sole writer append and signed run-to-receipt proof are still needed; T9 WATCH remains exit 3, T10-T12 contracts inert, root marker absent, P1 runtime HOLD and NO_CUTOVER.
 - See docs/operations/SPOT_V4_P1_STAGE_V2_T13_CAS_FSYNC_APPEND_WITNESS_20261014.md.
+
+## P1.1 T14 dedicated sole-writer storage prerequisite — 2026-10-14
+
+- T13 improved CAS/fsync integrity but current BS owner UID can still write its own Stage V2 ledger. T14 introduces an inert fixed root-only store verifier: root-owned 0700 directory, root-owned 0600 journal and lock, no-follow path walk, no caller path/owner override. Existing root-only dedicated store absent; nothing provisioned.
+- Permission isolation is only one prerequisite, not root attestation or genuine writer-to-receipt process proof. No signer/sole-append broker, exact immutable merged SHA, root marker or natural 1H Stage/Pattern/Lane acceptance. T9 fail-closed remains. P1 runtime HOLD, P2–P5 pending, NO_CUTOVER.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T14_SOLE_WRITER_STORAGE_PREFLIGHT_20261014.md.

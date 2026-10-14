@@ -1,3 +1,9 @@
+## 2026-10-14 — T14 root-only Stage V2 sole-writer storage preflight
+
+- Source-only security gate for a future dedicated ROOT-owned Stage V2 journal and root broker. Read-only fixed root path traversal with no-follow components, 0700 root directory, 0600 root-owned ledger/lock files, hardlink/size/device checks and an actual-euid-root public gate.
+- Current direct BS-owned V2 ledger cannot become sole-writer attestation. No root broker or signer was installed; T9 natural once exit 0 remains impossible and no runtime Stage/READY/PAPER/BE/LIVE/Telegram or Binance API calls changed.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T14_SOLE_WRITER_STORAGE_PREFLIGHT_20261014.md.
+
 ## 2026-10-14 — T13 native Stage V2 append CAS + local fsync witness
 
 - Fix ignored expected_count by re-reading private V2 ledger under original owner lock and enforcing prior row count/tail receipt ID, current receipt digest and immutable file inode/size before append.
