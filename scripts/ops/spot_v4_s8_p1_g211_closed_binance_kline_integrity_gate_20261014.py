@@ -239,3 +239,110 @@ def verify_g28_g210_one_hour_boundary_test_only(
         "decision_authority": "NONE",
         "execution_effect": "NONE",
     }
+
+
+def select_closed_from_canonical_binance_response(
+    *, symbol: str, market_data_as_of: str,
+    raw_responses: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Content-only adaptation of existing BinancePublicClient.get_klines.
+
+    The canonical client requests HTF_SPECS[tf]["limit"] + 2 raw klines
+    (and then filters unclosed bars before taking the last limit). The
+    previous strict G2.11 validator accepts only exact closed pages, so
+    passing a legitimate real REST response directly into it would HOLD.
+    This helper validates EVERY raw row, then selects only the last limit
+    contiguous fully closed bars for the unchanged strict validator.
+
+    A single currently-forming bar is permitted ONLY as an excluded trailing
+    response row. It never enters the Native HTF/Stage source. Earlier extra
+    rows are also excluded only after being validated for shape/continuity.
+    There is no network transport or authenticated market issuer here.
+    """
+    if not isinstance(symbol, str) or not SYMBOL.fullmatch(symbol):
+        raise KlineIntegrityRejected("KLINE_SYMBOL_INVALID")
+    if not isinstance(raw_responses, dict) or set(raw_responses) != set(HTF_SPECS):
+        raise KlineIntegrityRejected("KLINE_RAW_RESPONSE_FRAME_SET_INVALID")
+    asof = _asof(market_data_as_of)
+    asof_ms = int(asof.timestamp() * 1000)
+    if not 1_600_000_000_000 <= asof_ms < 4_102_444_800_000:
+        raise KlineIntegrityRejected("KLINE_ASOF_OUT_OF_POLICY")
+
+    selected = {}
+    descriptors = {}
+    for tf, spec in HTF_SPECS.items():
+        limit = int(spec["limit"])
+        request_limit = min(max(limit + 2, 10), 1000)
+        step = INTERVAL_MS[tf]
+        response = raw_responses[tf]
+        if (not isinstance(response, list) or
+                not limit <= len(response) <= request_limit):
+            raise KlineIntegrityRejected("KLINE_RAW_RESPONSE_SIZE_INVALID")
+        closed_rows = []
+        excluded_partial = 0
+        last_open = None
+        for idx, row in enumerate(response):
+            if not isinstance(row, (tuple, list)) or len(row) != 12:
+                raise KlineIntegrityRejected("KLINE_RAW_ROW_SCHEMA_INVALID")
+            opened, closed = row[0], row[6]
+            if (type(opened) is not int or type(closed) is not int
+                    or opened % step != 0 or closed != opened + step - 1
+                    or (last_open is not None and opened != last_open + step)):
+                raise KlineIntegrityRejected("KLINE_RAW_CONTINUITY_INVALID")
+            last_open = opened
+            o, high, low, close = (
+                _number(row[j], strictly_positive=True) for j in (1, 2, 3, 4)
+            )
+            volume = _number(row[5], strictly_positive=False)
+            quote = _number(row[7], strictly_positive=False)
+            taker_v = _number(row[9], strictly_positive=False)
+            taker_q = _number(row[10], strictly_positive=False)
+            if (high < max(o, close) or low > min(o, close) or high < low
+                    or taker_v > volume or taker_q > quote):
+                raise KlineIntegrityRejected("KLINE_RAW_OHLC_VOLUME_INVALID")
+            if (type(row[8]) is not int or row[8] < 0
+                    or not isinstance(row[11], str) or len(row[11]) > 64):
+                raise KlineIntegrityRejected("KLINE_RAW_TRADE_SCHEMA_INVALID")
+            if opened > asof_ms:
+                raise KlineIntegrityRejected("KLINE_RAW_FUTURE_OPEN_INVALID")
+            if closed > asof_ms:
+                if idx != len(response) - 1 or excluded_partial:
+                    raise KlineIntegrityRejected("KLINE_RAW_PARTIAL_NOT_TRAILING")
+                excluded_partial += 1
+            else:
+                closed_rows.append(row)
+
+        if len(closed_rows) < limit:
+            raise KlineIntegrityRejected("KLINE_RAW_CLOSED_BARS_INSUFFICIENT")
+        expected_last_close = (asof_ms // step) * step - 1
+        if closed_rows[-1][6] != expected_last_close:
+            raise KlineIntegrityRejected("KLINE_RAW_LATEST_CLOSED_BAR_MISSING")
+        chosen = closed_rows[-limit:]
+        selected[tf] = chosen
+        blob = json.dumps(response, separators=(",", ":"), allow_nan=False,
+                          ensure_ascii=True).encode("ascii")
+        descriptors[tf] = {
+            "requested_limit": request_limit,
+            "raw_response_count": len(response),
+            "raw_response_sha256": hashlib.sha256(blob).hexdigest(),
+            "selected_closed_count": len(chosen),
+            "excluded_partial_count": excluded_partial,
+            "excluded_older_count": len(closed_rows) - limit,
+        }
+
+    checked = validate_closed_kline_frames(
+        symbol=symbol, market_data_as_of=market_data_as_of,
+        raw_timeframes=selected,
+    )
+    return {
+        "status": "G211_CONTENT_ONLY_CANONICAL_REQUEST_PLUS_TWO_PARITY",
+        "validated_closed_pages": selected,
+        "closed_integrity": checked,
+        "raw_response_descriptors": descriptors,
+        "market_issuer_authenticated": False,
+        "root_writer_authorized": False,
+        "root_signer_authorized": False,
+        "runtime_acceptance_authorized": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
