@@ -242,3 +242,11 @@ STATUS: `G210_SOURCE_QA_PASS / G211_ROOT_BROKER_NOT_DONE / G1_REVIEW_PENDING / P
 - Inclusive raw Binance closeTime `11:59:59.999Z` must equal native G2.8 1H cutoff; G2.10 exclusive closed-bar Stage boundary must equal `12:00:00.000Z`. The **exact +1ms bridge** is now a tested fail-closed contract; a mismatch refuses any source continuity claim.
 - Exact code SHA `0f67696fbf5fb20b8b182c87109fc27d0b7e4ce8`: **43/43 focused, 1,297/1,297 selected regression PASS** (64 files, 11 NumPy deprecation warnings, four frozen historic manifest tests excluded). Tested synthetic raw pages only, not natural authenticated Binance source.
 - New runbook: `docs/operations/SPOT_V4_P1_G211_RAW_BINANCE_KLINE_INTEGRITY_GATE_20261014.md`. Prior durable journal CAS documented separately. **G1 independent review, original trusted market issuer/UDS, UID0 native sole writer/HMAC, approval marker, reviewed merged SHA and G3 natural acceptance still absent; P1_RUNTIME_HOLD / NO_CUTOVER.**
+
+
+### G2.11 canonical Binance limit+2 closed-only parity (2026-10-14)
+
+- Reviewed production-path `BinancePublicClient.get_klines` code requests `HTF_SPECS.limit+2` before closed-only `klines_to_frame(...).tail(limit)`. The earlier strict G2.11 raw 160/180/180 rule needed an **audited raw response selector**, otherwise actual healthy Binance pages with a forming or older extra candle could be falsely blocked.
+- Added `select_closed_from_canonical_binance_response`: full bounded source-row validation even for excluded extras, exactly contiguous UTC open/close, at most **one forming last bar excluded**, strict closed-only 160/180/180 revalidation, separate source-response digest and selected-closed digest. The existing Native HTF producer/Stage/Pattern/Lane/READY authority is unchanged.
+- Exact code QA SHA `02678024373d00df37b700fa1bd3f9edbd10d98a`: **35/35 focused PASS; 1,312/1,312 selected regression PASS** over 65 changed test files, 11 NumPy warnings, four immutable manifest release suites excluded. Positive parity fixture uses the canonical `klines_to_frame` and existing `build_native_htf_structure`.
+- Runbook: `docs/operations/SPOT_V4_P1_G211_CANONICAL_BINANCE_PLUS_TWO_CLOSED_RESPONSE_20261014.md`. **No authenticated real market issuer, UID0 root signer, independently approved immutable release, review or natural acceptance. `P1_RUNTIME_HOLD / NO_CUTOVER`.**
