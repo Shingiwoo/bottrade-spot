@@ -48,3 +48,8 @@ This optional probe is NOT permission to create the actual protected Stage root 
 ## G25 root probe race hardening — 2026-10-14 WIB
 
 - Standalone ephemeral UID0/UID979 probe now uses an explicit root READY packet after accepted socket has SO_PASSCRED enabled, before child transmits watch-only frame. This prevents a race in credential ancillary delivery. It still never starts or attests the real protected Stage root daemon and remains UNEXECUTED as root.
+
+## Post-probe-readiness final exact SHA evidence — 2026-10-14 WIB
+
+- SHA 704c96aeb224ae5bb952a9dbfb18593a7a05b457: 1592/1592 selected Stage/P1/S8/SMC/Pattern/Lane regression PASS (84 files; 11 warnings, 6 subtests), 26.05s. Four historical exact-SHA manifest suites excluded unmodified; not full repository CI or protected natural Stage/Pattern/Lane test.
+- Documentation Sync PASS and Canonical Governance PASS against original unchanged main. Root UID0-to-UID979 disposable probe remains NOT EXECUTED; default root denial test as UID994 PASSED. No root Stage store/approval/HMAC key has been created.

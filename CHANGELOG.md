@@ -7953,3 +7953,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G25 operator probe readiness hardening — 2026-10-14 WIB
 
 - Privileged disposable /tmp probe coordinates root SO_PASSCRED readiness before UID979 packet, avoiding credential receive races; this probe remains operator-pending and production-root-acceptance false.
+
+## G2.5 exact final regression after readiness handshake — 2026-10-14 WIB
+
+- Tested source 704c96aeb224ae5bb952a9dbfb18593a7a05b457: selected 1592/1592 PASS (84 files, 11 warnings/6 subtests), docs and canonical governance PASS; frozen historical SHA suites excluded unchanged. Root ephemeral UID979 probe operator-pending, not executed with privilege.
