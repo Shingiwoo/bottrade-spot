@@ -1,3 +1,9 @@
+## 2026-10-15 — P4 historical WAL cross-day status timeline (source-only)
+
+- Existing Candidate Workspace GET-only history now exposes up to 15 source-authentic Sonar/FAST/Unified BS status events sampled from five WIB calendar days; added exact WIB day filter so WAL 13-Oct 14:18 `WAIT_RECLAIM` is searchable rather than buried under newer repetitive events.
+- Existing three-milestone and detailed modal retained; added observational-only chronology with source/status/time and explicit UNLINKED/UNAVAILABLE semantics. No priority BUY, MEDIUM Lane, historical T0 price, canonical READY or BE/PAPER/LIVE promotion was synthesized.
+- QA and root approval remain required before any Web-only deployment. See `docs/operations/SPOT_V4_P4_WAL_CROSS_DAY_HISTORY_UI_20261015.md`. Existing upstream P1 Stage/Pattern producer-to-API work remains pending.
+
 ## 2026-10-13 — P0 67-cohort frozen evidence acceptance
 
 - Exact 67-cohort follow-up: 11 of 11 Matrix no-match rows have valid frozen T0 threshold-failure traces; 271 cell-rule fail events, zero reported missing-feature failures, and no FAST-only ingress suppression. Four widespread failed features across all 11: RS vs BTC 1H, RS vs BTC 4H, EMA13 15M hold, and coin 4H return. Rule failures do not establish economic false negatives.
