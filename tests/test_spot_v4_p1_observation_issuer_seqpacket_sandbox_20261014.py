@@ -173,3 +173,56 @@ def test_no_root_side_effects_in_source():
     assert "os.fsync(" not in source
     assert "systemctl " not in source
     assert "os.O_WRONLY" not in source
+
+
+def test_inherited_connected_fd_child_writer_is_not_authenticated_sender(capture,tmp_path):
+    frames,_=capture
+    parent=tmp_path/"private"
+    parent.mkdir(mode=0o700)
+    out=[]
+    with _sandbox_listener_nonroot(parent) as listener:
+        client=socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET)
+        client.settimeout(3)
+        try:
+            client.connect(str(parent/SOCKET_BASENAME))
+            def worker():
+                try:
+                    with listener.accept()[0] as conn:
+                        out.append(_read_three_frames_test_only(
+                            conn, expected_uid=os.geteuid(),
+                            expected_gid=os.getegid(),
+                            expected_cgroup=current_cgroup(),
+                            expected_executable=os.readlink("/proc/self/exe"),
+                            challenge_sha256=CHALLENGE,
+                            symbol="TESTUSDT", market_data_as_of=ASOF))
+                except BaseException as exc:
+                    out.append(exc)
+            thread=threading.Thread(target=worker,daemon=True)
+            thread.start()
+            # SO_PEERCRED binds the parent connector, but the child writes
+            # over the inherited FD. SCM_CREDENTIALS must identify the child.
+            assert client.recv(128)==b"READY:"+CHALLENGE.encode()+b"\n"
+            payload=(json.dumps(frames["1h"],separators=(",",":"))+"\n").encode()
+            frame=tmp_path/"first.bin"
+            frame.write_bytes(payload)
+            result=subprocess.run([
+                sys.executable,"-c",
+                "import os,sys;os.write(int(sys.argv[1]),open(sys.argv[2],'rb').read())",
+                str(client.fileno()), str(frame),
+            ],pass_fds=(client.fileno(),),capture_output=True,text=True,timeout=5)
+            assert result.returncode==0,result.stderr
+            thread.join(timeout=5)
+            assert not thread.is_alive()
+            assert len(out)==1
+            assert isinstance(out[0],IssuerWireRejected)
+            assert "ISSUER_ACTUAL_SENDER_NOT_PEER" in str(out[0])
+        finally:
+            client.close()
+
+
+def test_oversize_seqpacket_frame_is_denied(capture,tmp_path):
+    def mutate(f):
+        # A single packet just over the bound must never be partly parsed.
+        f["1h"]["decoded_http_body_b64"]="a"*201000
+    r,_=interact(tmp_path,capture[0],mutate=mutate)
+    assert isinstance(r,IssuerWireRejected)
