@@ -2551,6 +2551,41 @@ function renderCompactHistory(packet) {
   if (!entries.length) el.textContent = "Belum ada milestone historis yang dapat dibuktikan.";
   $("candidateHistoryConclusion").textContent = compactConclusion(packet, entries);
 }
+function renderCrossDayHistory(packet) {
+  const el = $("candidateCrossDayTimeline");
+  const hint = $("candidateCrossDayHint");
+  el.replaceChildren();
+  if (packet?.historical_timeline_authority !== "OBSERVATION_ONLY"
+      || packet?.historical_timeline_scope !== "SOURCE_EVENT_EXCERPT_LAST_5_WIB_DAYS"
+      || !Array.isArray(packet?.historical_timeline)) {
+    hint.textContent = "TIMELINE_UNAVAILABLE · data lintas hari belum terverifikasi.";
+    return;
+  }
+  const rows = packet.historical_timeline.filter(row =>
+    row?.source && row?.observed_at && Number.isFinite(Date.parse(row.observed_at)))
+    .slice(0, 15);
+  hint.textContent = rows.length
+    ? "Cuplikan event dari 5 hari kalender WIB terakhir yang tercatat di jurnal. "
+      + "Bukan semua perubahan, bukan prioritas BUY, dan bukan bukti reclaim harga."
+    : "Belum ada perubahan status terverifikasi pada jendela jurnal ini.";
+  for (const row of rows) {
+    const li = document.createElement("li");
+    const time = document.createElement("time");
+    time.dateTime = row.observed_at;
+    time.textContent = historyTimeWib(row.observed_at);
+    const name = document.createElement("strong");
+    name.textContent = historyMilestoneLabel(row);
+    const provenance = document.createElement("small");
+    provenance.textContent = String(row.source).replaceAll("_", " ")
+      + (row.from || row.to
+        ? " · " + String(row.from || "—") + " → " + String(row.to || "—")
+        : " · " + String(row.event || "OBSERVED"))
+      + " · HISTORIS / " + (row.exact_cross_source_link === true ? "EXACT SOURCE LINK" : "UNLINKED");
+    li.append(time, name, provenance);
+    el.append(li);
+  }
+}
+
 function renderHistoryEvent(row) {
   const item=document.createElement("article");
   item.className="candidate-discovery-row";
@@ -2632,6 +2667,8 @@ function resetDiscoveryHistory(symbol=null, currentCandidate=null, reconciliatio
   workspaceState.historyPage = {symbol, requestVersion:workspaceState.requestVersion, offset:0, limit:40};
   $("candidateHistoryRows").textContent = symbol ? "Membaca jurnal deteksi yang tersedia…" : "Cari symbol untuk histori.";
   $("candidateHistoryMilestones").textContent = symbol ? "Mencari milestone yang terbukti…" : "Cari coin untuk melihat histori.";
+  $("candidateCrossDayTimeline").textContent = symbol ? "Memuat status lintas hari…" : "Cari coin untuk melihat perkembangan status.";
+  $("candidateCrossDayHint").textContent = "Cuplikan historis saja; bukan sinyal BUY.";
   $("candidateHistoryConclusion").textContent = symbol ? "Menunggu data jurnal yang terverifikasi." : "Pilih coin untuk melihat catatan yang dapat dibuktikan.";
   $("candidateHistorySummary").textContent = symbol
     ? symbol + " · " + (currentCandidate === true ? "CURRENT RECONCILIATION (SNAPSHOT)"
@@ -2687,6 +2724,7 @@ async function loadDiscoveryHistory({append=false}={}) {
     // The 3-line main summary is always ALL-source projection, not a filtered
     // or paginated excerpt chosen in the Details modal.
     if (!append && source === "ALL") renderCompactHistory(packet);
+    if (!append && source === "ALL") renderCrossDayHistory(packet);
   } catch (_) {
     if (workspaceState.requestVersion !== spec.requestVersion) return;
     if (!append) $("candidateHistoryRows").textContent = "HISTORY_NOT_VERIFIED / sumber tidak tersedia.";
@@ -2695,6 +2733,8 @@ async function loadDiscoveryHistory({append=false}={}) {
     if (!append && source === "ALL") {
       $("candidateHistoryMilestones").textContent = "Histori belum dapat diverifikasi.";
       $("candidateHistoryConclusion").textContent = "Data jurnal belum terverifikasi; tidak ada keputusan entry yang dihasilkan.";
+      $("candidateCrossDayTimeline").textContent = "TIMELINE_UNAVAILABLE";
+      $("candidateCrossDayHint").textContent = "Sumber tidak terverifikasi; tidak ada keputusan entry.";
     }
   }
 }
