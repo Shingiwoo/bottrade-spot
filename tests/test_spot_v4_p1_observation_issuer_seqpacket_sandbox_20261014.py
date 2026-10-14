@@ -86,9 +86,9 @@ def test_real_kernel_socket_three_original_binance_response_frames(capture,tmp_p
     assert all(len(json.dumps(frames[tf]).encode())>16384
                for tf in ("1h","4h","1d"))
     r,child=interact(tmp_path,frames)
+    assert isinstance(r,dict),(type(r).__name__,str(r),child.stderr)
     assert child.returncode==0,child.stderr
     assert child.stdout.strip()=="RECEIVED_OK"
-    assert isinstance(r,dict),r
     assert r["frame_count"]==3
     assert r["status"]=="SANDBOX_KERNEL_ISSUER_FRAMES_CONTENT_MATCH_ONLY"
     assert r["kernel_connection_peer_uid"]==os.geteuid()
