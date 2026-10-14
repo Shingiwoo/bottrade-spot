@@ -2606,7 +2606,7 @@ def _p4_reconciliation_current_membership(snapshot: dict, symbol: str):
 
 
 @app.get("/api/v2/candidate-workspace/{symbol}/history")
-def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: int = 40, source: str = "ALL"):
+def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: int = 40, source: str = "ALL", day: str = ""):
     try:
         normalized = _normalize_workspace_symbol(symbol)
     except ValueError:
@@ -2615,13 +2615,30 @@ def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: i
         return JSONResponse(status_code=400, content={"detail": "INVALID_BOUNDED_PAGE"})
     if source not in ("ALL", *_P4_HISTORY_SOURCES.keys()):
         return JSONResponse(status_code=400, content={"detail": "INVALID_SOURCE_FILTER"})
+    if day:
+        from datetime import date
+        try:
+            if len(day) != 10 or date.fromisoformat(day).isoformat() != day:
+                raise ValueError("INVALID_DAY")
+        except (ValueError, TypeError):
+            return JSONResponse(status_code=400, content={"detail": "INVALID_WIB_DAY"})
     fingerprint = _p4_history_fingerprint(RESEARCH)
     events, coverage = _p4_history_project(normalized, str(RESEARCH), fingerprint)
     historical_timeline = _p4_recent_observed_status_timeline(events)
     if source != "ALL":
         events = tuple(row for row in events if row["source"] == source)
         coverage = tuple(row for row in coverage if row["source"] == source)
-    matches = sum(row["events_for_symbol_in_inspected_bytes"] for row in coverage)
+    if day:
+        from datetime import datetime, timedelta, timezone
+        WIB = timezone(timedelta(hours=7))
+        def in_wib_day(row):
+            try:
+                t = datetime.fromisoformat(str(row["observed_at"]).replace("Z", "+00:00"))
+                return t.tzinfo is not None and t.astimezone(WIB).date().isoformat() == day
+            except (ValueError, TypeError, OverflowError, KeyError):
+                return False
+        events = tuple(row for row in events if in_wib_day(row))
+    matches = len(events) if day else sum(row["events_for_symbol_in_inspected_bytes"] for row in coverage)
     any_truncated = any(x["scan_truncated_or_limited"] for x in coverage)
     return {
         "model": "SPOT_V4_CANDIDATE_WORKSPACE_DISCOVERY_HISTORY_P4_V1",
@@ -2638,6 +2655,7 @@ def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: i
         "read_only": True,
         "coverage": coverage,
         "selected_source": source,
+        "selected_wib_day": day or None,
         "events": events[offset:offset+limit],
         "returned": len(events[offset:offset+limit]),
         "total_retained_in_projection": len(events),
