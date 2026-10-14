@@ -148,3 +148,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## Latest operator G25 ephemeral root IPC evidence — 2026-10-14 WIB
 
 - User returned `G25_EPHEMERAL_ROOT_UID979_SEQPACKET=PASS` and `G25_PRODUCTION_ROOT_BROKER_ATTESTED=NO`. This supersedes historical operator-pending notes **only for disposable root-vs-UID979 SOCK_SEQPACKET/DAC test**; does NOT attest or authorize any real Stage V2 root broker. Root store, approval marker, independent G1 reviewer, root-held key and candle source still missing. NO_CUTOVER. See G25 ops note.
+
+
+## G2.6 root admission/candle witness preflight — 2026-10-14
+
+- Added read-only UID0 fixed-path approval and separate source witness strict join, refuses nonroot and returns HOLD even on matching test inputs. Independently validated source, privileged writer, root key and G1 still pending; NO_CUTOVER.

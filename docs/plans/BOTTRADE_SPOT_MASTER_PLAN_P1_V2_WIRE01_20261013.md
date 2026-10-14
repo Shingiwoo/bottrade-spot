@@ -176,3 +176,8 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 ## G2.5 atomic sender packet boundary — 2026-10-14
 
 - G2.1–G2.4 actual socket transport migrated to SOCK_SEQPACKET, preserving message boundaries and SCM_CREDENTIALS. Fixed Stage preflight refuses stream; root signer, reviewed sole writer, real 1H source still HOLD. See G2.5 ops runbook.
+
+
+## G2.6 root admission/source origin prerequisites — 2026-10-14
+
+- Source-only root fixed-path exact SHA/run/reservation/receipt and 1H witness read-only gate, explicitly denies acceptance without independent source issuer. Protected native writer/HMAC/review still missing.

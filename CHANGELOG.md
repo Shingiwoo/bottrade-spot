@@ -1,3 +1,7 @@
+## 2026-10-14 — G2.6 root admission and source witness fail-closed preflight
+
+- Source-only fixed root approval + separate 1H source witness read-only scope: exact transaction, SHA, UID979/GID973, reservation, candle and strict root file checks. Even matching fixtures do not grant source authenticity, signing or runtime permission. No privileged broker, key, marker or order changes. See docs/operations/SPOT_V4_P1_G26_ROOT_ADMISSION_CANDLE_WITNESS_GATE_20261014.md.
+
 ## 2026-10-14 — G25 operator receipt: disposable root-to-UID979 AF_UNIX PASS (documentation only)
 
 - Operator reported exact stdout `G25_EPHEMERAL_ROOT_UID979_SEQPACKET=PASS` and `G25_PRODUCTION_ROOT_BROKER_ATTESTED=NO`. This records positive ephemeral cross-UID kernel socket/DAC behavior, not a protected production root broker, issuer, signer or natural 1H provenance. No executable logic, service, root store or approval changed. Read-only VPS review still observes those production root paths absent and five S8 candidates inactive/disabled.
