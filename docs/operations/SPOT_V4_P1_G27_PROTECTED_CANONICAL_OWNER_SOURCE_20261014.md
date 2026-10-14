@@ -34,3 +34,9 @@ STATUS: G27_FOUR_CANONICAL_SOURCE_SNAPSHOTS_SOURCE_QA / HTF_PROVENANCE_PENDING /
 
 - Original G2.7 verified each hash/symbol independently, potentially allowing valid rows from DIFFERENT opportunity IDs/episodes to be combined under a client-selected witness. The trusted source reader now rejects a missing symbol, requires explicit row symbol from ALL four owners and exact same nonempty opportunity_id across Opportunity/Market Context/Phase3/Generation. Source tampering with recomputed individual row hashes cannot bypass this relational identity constraint.
 - New negative tests mutate Generation opportunity_id or remove Phase3 symbol, then recompute those individual row hashes: both fail closed. No market provider/root acceptance is conferred.
+
+## G2.7 cross-owner identity exact-source final QA — 2026-10-14 WIB
+
+- Exact tested source SHA eedd031e28dd53af2288cbd908fca1448e46503b: selected Stage/P1/S8/SMC/Pattern/Lane 1646/1646 PASS across 88 test files in 33.30s, 11 warnings and 6 subtests. Four historical immutable exact-source-SHA manifest suites excluded unchanged. G2.7/G2.8/G2.9 focused suites all passed and include two added cross-owner episode/symbol negatives.
+- Documentation Sync PASS and Canonical Governance PASS against original unchanged main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- Real root market issuer, original closed 1H candle, root-protected previous V2 native ledger, privileged signer and independent G1 review still NOT attested or installed. NO_CUTOVER.

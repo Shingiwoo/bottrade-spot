@@ -199,3 +199,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.7 cross-owner opportunity identity guard — 2026-10-14
 
 - Hardened real UID979 snapshot reader: all four source owner rows must match the SAME opportunity_id and explicit symbol. Hash recomputation on individually valid but mismatched episode rows cannot bypass identity. Root source and G1 review still HOLD.
+
+## Final G2.7–G2.9 source QA — 2026-10-14 WIB
+
+- Tested eedd031e28dd53af2288cbd908fca1448e46503b, selected regression 1646/1646 PASS (88 files); canonical four BS owners tied to same opportunity_id and explicit symbol. No G1 independent approval, protected root ledger/key, verified true market issuer or protected natural Stage acceptance. STOP-SHIP.

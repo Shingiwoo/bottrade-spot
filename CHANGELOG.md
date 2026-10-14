@@ -8011,3 +8011,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G2.9 final QA after prior-native-lineage hardening — 2026-10-14 WIB
 
 - Tested SHA 7d484f51cde33e5b014a859bc56b9715726a59f8: 13 G2.9 focused and 1644/1644 selected source tests PASS (88 files, 11 warnings and six subtests); four frozen historical immutable manifest SHA tests excluded unchanged. Documentation Sync and Canonical Governance PASS. Root ledger and market issuer attestation remain pending; NO_CUTOVER.
+
+## G2.7–G2.9 final selected source QA checkpoint — 2026-10-14 WIB
+
+- Code SHA eedd031e28dd53af2288cbd908fca1448e46503b: 1646/1646 selected tests PASS across 88 files (11 warnings/six subtests), four frozen historical exact-SHA manifests omitted unchanged. All cross-owner/HTF/Stage Fact focused suites PASS. Documentation Sync + Canonical Governance PASS. Root issuer/sole writer/signing, native market source and independent security review remain HOLD.
