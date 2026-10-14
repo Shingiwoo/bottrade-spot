@@ -26,7 +26,7 @@ sock=socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET)
 sock.settimeout(3)
 sock.connect(sys.argv[1])
 ready=sock.recv(128)
-assert ready==b"READY:"+frames["1h"]["run_challenge_sha256"].encode()+b"\\n",repr(ready)
+assert ready==b"READY:"+frames["1h"]["run_challenge_sha256"].encode()+b"\n",repr(ready)
 for tf in ("1h","4h","1d"):
     sock.sendall((json.dumps(frames[tf],sort_keys=True,separators=(",",":"))+"\n").encode())
 try:
