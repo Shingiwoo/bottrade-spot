@@ -1,3 +1,10 @@
+## 2026-10-14 — G2.11 root reservation journal read-race/FIFO hardening (SOURCE ONLY)
+
+- Hardened existing T16 durable reservation journal against blocking FIFO/unsupported file type and concurrent modification during reads using O_NONBLOCK/O_NOFOLLOW, bounded exact-size read and post-read inode/size/mtime/ctime parity checks. Three negative tests prove FIFO preflight rejection, concurrent append rejection, and T20 reconciliation hold. No new root service, signer, network, READY/BE/LIVE authority or Stage/Pattern/Lane source.
+- Source SHA e86650658bb8359ab052b3c936186fa927a2a95c: 51/51 focused T16/T20/G2.10 PASS and 1,275/1,275 selected tests PASS in isolated VPS worktree (63 changed test files, 11 NumPy deprecation warnings); four legacy immutable manifest suites excluded. This is not full CI or natural market/provenance acceptance.
+- VPS read-only confirms the public market socket and UID0 Stage V2 store/approval marker are absent. Separate trusted market issuer, production G2.11 root writer/HMAC broker, G1 independent review and G3 exact-SHA acceptance remain required; P1_RUNTIME_HOLD / NO_CUTOVER.
+- See docs/operations/SPOT_V4_P1_G211_DURABLE_JOURNAL_SECURITY_CHECKPOINT_20261014.md.
+
 ## 2026-10-14 — G2.7 canonical cross-owner opportunity identity safety
 
 - Four hash-valid individual BS owner records must share a single nonempty opportunity_id and explicit same symbol. Previously source reader only matched digest and sender-declared symbol. New tests deny cross-owner episode grafting even when individual hashes are recomputed, and missing owner symbol. This is source QA; root sign/market issuer still HOLD.
