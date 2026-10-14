@@ -191,3 +191,8 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 ## G2.8 Native HTF independent recomputation trial (2026-10-14)
 
 - Reuses exact Native HTF 1H/4H/1D producer and G2.7 protected Market Context as_of; separately supplied sandbox market client reproduces exact HTF digest and causal cutoff. This is not independent market issuer proof; no root signed production. Stage Fact/market broker/G1 still STOP-SHIP.
+
+
+## G2.9 existing L3.2 Stage Fact recomputation trial (2026-10-14)
+
+- Uses existing derive_movement_stage_facts_v1, no detector or strategy change, to verify Stage Fact digest from owner rows/native HTF/prior Stage with replay/authority negatives. Root market UDS and previous V2 ledger provenance still HOLD; no cutover.

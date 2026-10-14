@@ -1,3 +1,8 @@
+## 2026-10-14 — G2.9 exact existing L3.2 Stage Fact recomputation (sandbox)
+
+- Computes one causal Stage Fact through existing derive_movement_stage_facts_v1 and compares digest against the candidate Stage packet; rejects prior-stage/Generation/Market Context mismatch, replay, unauthorized effect and absent new Stage event. Does not introduce new strategy/detector. Test inputs and source fixtures do not authenticate real market issuer or protected root ledger; output always root/READY/BE/LIVE HOLD.
+- Runbook docs/operations/SPOT_V4_P1_G29_EXACT_STAGE_FACT_RECOMPUTATION_20261014.md.
+
 ## 2026-10-14 — G2.8 rebuild existing native 1H/4H/1D from protected Market Context time (sandbox)
 
 - Descriptor-verified G2.7 Market Context market_data_as_of now drives a separately computed Native HTF builder trial for 1H/4H/1D, with native packet/1H cutoff digest parity and future candle rejection. Test market client is synthetic and does not attest production market broker identity, so results always HOLD.

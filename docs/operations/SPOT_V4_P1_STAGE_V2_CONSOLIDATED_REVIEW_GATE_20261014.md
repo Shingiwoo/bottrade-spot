@@ -176,3 +176,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.8 tested three-timeframe rebuild — 2026-10-14 WIB
 
 - Exact source 5449733bf3424215eb6d7b179a6d56620b647daa: 1631/1631 selected tests PASS from 87 files; protected Market Context as_of crosschecked with separate native 1H/4H/1D deterministic fixture rebuild, but independent original Binance market broker identity and Stage Fact still missing.
+
+
+## G2.9 existing Stage Fact recomputation — 2026-10-14
+
+- Source-only recomputation using existing L3.2 native 1H/Stage Fact producer, exact protected-owner-like identity/Generation and prior Stage, digest parity. Test fixture only; actual market UDS/old V2 root ledger/issuer and G1 reviewer still missing.
