@@ -104,3 +104,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.2 real AF_UNIX native fsync sandbox — 2026-10-14
 
 - Existing kernel-socket G2.1 now calls existing T16 journal + locked native fsync from the same kernel-pinned callback, writing actual temporary native receipt. Root store not provisioned and sole-writer cross-UID security not demonstrated: same-UID attacker obtains ledger writable FD. Runtime remains HOLD.
+
+## G2.2 native committed source QA — 2026-10-14 WIB
+
+- Tested bfa36094c0f113d143455b6f913f5c101e3c85b7: 1567/1567 selected source tests PASS; actual AF_UNIX accepted process -> held PIDFD -> T16 native journal/CAS/fsync in temporary sandbox. Another SAME UID process opens ledger O_WRONLY, so G2.2 root isolation explicitly FAILS to qualify for production and is HOLD pending privileged cross-UID/root-owned sole store proof. No G2.3 signer or P1 activation.

@@ -7906,3 +7906,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - Final tested source 85cafa5dab59395e5bf9b5e2abee9cb3b0d20de6: 19 focused real AF_UNIX transport tests PASS, selected 1556/1556 source tests PASS (79 files; 11 warnings/6 subtests). Four frozen historical exact-release-SHA suites excluded and unchanged. Documentation Sync and Canonical Governance PASS; 116 changed paths vs unchanged main. Test harness run/reservation now isolated from untrusted request.
 - Status G2.1_SANDBOX_TRANSPORT_PASS only; no G2.2 root sole writer, G2.3 signer, G2.4 crash/candle negative validation or G1 review; no activation.
+
+## G2.2 source QA checkpoint — 2026-10-14 WIB
+
+- SHA bfa36094c0f113d143455b6f913f5c101e3c85b7: 11 real socket/native append tests PASS, 1567/1567 selected Stage/P1/S8/SMC/Pattern/Lane source regression PASS (80 files, 11 warnings, 6 subtests), four historic immutable SHA manifest suites excluded unchanged; Documentation Sync and Canonical Governance PASS (119 cumulative changed paths).
+- Root-owned separate-UID exclusive-writer proof remains a distinct manual/root gate, not accepted by sandbox same-UID write results.
