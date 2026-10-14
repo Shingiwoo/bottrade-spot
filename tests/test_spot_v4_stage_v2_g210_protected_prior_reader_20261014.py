@@ -310,3 +310,28 @@ def test_g210_prior_fd_chain_to_existing_g29_stage_recompute_remains_test_only(t
     assert checked["runtime_acceptance_authorized"] is False
     assert checked["market_issuer_authenticated"] is False
     assert stored["root_commit_signed"] is False
+
+
+def test_fifo_ledger_denied_without_blocking_audit(setup):
+    store, _, args = setup
+    ledger = store / "stage_episode_continuity_v2.jsonl"
+    ledger.unlink()
+    os.mkfifo(ledger, 0o600)
+    with pytest.raises((PriorLedgerRejected, ValueError)):
+        read_prior_stage_test_only(**args)
+
+
+def test_fifo_lock_denied_without_blocking_audit(setup):
+    store, _, args = setup
+    lock = store / ".root_writer.lock"
+    lock.unlink()
+    os.mkfifo(lock, 0o600)
+    with pytest.raises((PriorLedgerRejected, ValueError)):
+        read_prior_stage_test_only(**args)
+
+
+def test_oversize_number_of_causal_rows_denied_before_quadratic_parent_scan(setup):
+    store, row, args = setup
+    write_rows(store, [row] * 2049)
+    with pytest.raises(PriorLedgerRejected, match="PRIOR_LEDGER_ROW_LIMIT_EXCEEDED"):
+        read_prior_stage_test_only(**{**args, "expected_ledger_count":2049})
