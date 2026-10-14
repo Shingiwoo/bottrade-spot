@@ -23,3 +23,12 @@ A future separate PR should implement and review a single root-controlled append
 No change to spot strategies, Binance REST, broker market UDS, BS/BE boundary, READY/PAPER/BE/LIVE/Telegram or Futures. Official Binance docs reviewed: https://developers.binance.com/en/docs/products/spot/rest-api and https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . Linux UNIX socket credential reference: https://man7.org/linux/man-pages/man7/unix.7.html .
 
 Status: T14_SOLE_WRITER_STORAGE_SOURCE_QA / G1_REVIEW_PENDING / G2_AUTHENTICATED_ROOT_BROKER_UNIMPLEMENTED / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Committed-source regression receipt — 2026-10-14 WIB
+
+- Exact source QA SHA **41f6d27545a614c89cbff1cb969adbdaf9980c64**, unchanged main **aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6**, cumulative **90 changed paths / 2975 Git file entries** against main.
+- Focused T13–T14 temporary owner journal/security preflight **41/41 PASS**. Selected 70-file P1, Stage V2, owner/transition, S8/UDS, Pattern/Lane, SMC behavioral regression **1411/1411 PASS**, 11 warnings and 6 subtests in 22.43 seconds.
+- Four frozen old exact-SHA manifest suites excluded from this behavioral run. These legacy manifests remain unchanged; full-repo acceptance and new immutable merged-main manifest NOT claimed.
+- DOCUMENTATION_SYNC=PASS; CANONICAL_GOVERNANCE=PASS against main, including BS/BE ownership, research READY deny, LIVE hard-block.
+- The T14 source never opens the protected runtime Stage ledger, root private paths, market UDS or Binance API on VPS; current agent UID994, future store absent. Root-only production preflight was not run as root, nor provisioned.
+- Explicit HOLD: root sole append broker, approved exact release, separate root issuer and true kernel-bound process-to-receipt proof unimplemented; T9 one-shot no exit 0, P1 runtime unproven.

@@ -7794,3 +7794,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - bb90b7e92e447041f28d1789df41597112c75a06: 53 focused PASS; initial combined 1381 PASS/1 FAIL (S8 broker fake upstream timeout/BrokenPipe), isolated broker rerun 7/7 PASS, exact same combined source rerun 1382/1382 PASS (69 selected files, four old exact-manifest suites excluded). Documented transient test timing caveat, no broker change.
 - Documentation Sync and Canonical Governance PASS. Cumulative 87 paths / 2972 files. Post-fsync owner witness is local only and no root process-to-receipt proof exists; P1 runtime HOLD / NO_CUTOVER.
+
+## T14 source QA closure — 2026-10-14 WIB
+
+- 41f6d27545a614c89cbff1cb969adbdaf9980c64: 41 focused T13/T14 PASS; 1411/1411 integrated source-behavior PASS (70 test files; 11 warnings; 6 subtests), four frozen old manifest suites excluded. 90 changed paths / 2975 file entries since unchanged main. Documentation and Canonical Governance PASS.
+- Root-only store not present and root signer/broker NOT implemented, runtime remains HOLD; source-level permissions are necessary but not sufficient proof of one process writing a particular Stage receipt.
