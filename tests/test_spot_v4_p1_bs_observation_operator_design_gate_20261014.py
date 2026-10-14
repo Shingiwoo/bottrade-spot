@@ -58,6 +58,9 @@ def test_never_share_existing_s8_paper_state_or_authority(key, value):
     lambda p: p["unit_policy"].update({"NoNewPrivileges": "no"}),
     lambda p: p["unit_policy"].update({"ProtectSystem": "off"}),
     lambda p: p["unit_policy"].update({"User": "root"}),
+    lambda p: p["unit_policy"].update({"TimeoutStartSec": "infinity"}),
+    lambda p: p["unit_policy"].update({"KillMode": "process"}),
+    lambda p: p["unit_policy"].update({"Restart": "always"}),
     lambda p: p["unit_policy"].pop("PrivateNetwork"),
 ])
 def test_network_fisolation_and_write_path_cannot_expand(mutate):
