@@ -185,7 +185,7 @@ def observe_market_body_research_once(
                 HTF_SPECS[tf]["limit"] + 2):
             raise MarketBodyObservationRejected("RESEARCH_CANONICAL_RAW_COUNT_MISMATCH")
 
-    return {
+    result = {
         "model": MODEL,
         "status": "LIVE_PUBLIC_BODY_TO_NATIVE_HTF_RESEARCH_ONLY",
         "symbol": symbol,
@@ -205,6 +205,13 @@ def observe_market_body_research_once(
         "decision_authority": "NONE",
         "execution_effect": "NONE",
     }
+    # Single transport-to-native content commitment, NOT issuer authentication.
+    canonical = json.dumps(
+        result, sort_keys=True, separators=(",", ":"),
+        ensure_ascii=True, allow_nan=False,
+    ).encode("ascii")
+    result["observation_commitment_sha256"] = hashlib.sha256(canonical).hexdigest()
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
