@@ -1,3 +1,9 @@
+## 2026-10-14 — T18 retain kernel socket PIDFD until trial fsync finishes
+
+- Extends T17 TEST-ONLY actual sender verification across caller-controlled private-file fsync callback while holding socket-origin pidfd, with mandatory process UID/start ticks/cgroup and pidfd liveness recheck before success. Separate real AF_UNIX child-process test proves exit during commit is denied and callbacks clean descriptors on failure.
+- No production root broker or signer; test callbacks cannot authorize privileged native receipt, T9 natural one-shot remains fail-closed, Stage/READY/PAPER/BE/LIVE/Telegram/Binance unaffected.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T18_HELD_PIDFD_COMMIT_TRIAL_20261014.md.
+
 ## 2026-10-14 — T17 distinguish actual socket sender from original AF_UNIX peer
 
 - Kernel-bound read-only Stage V2 wire sender gate: compare SCM_CREDENTIALS of each real AF_UNIX message with SO_PEERCRED and socket SO_PEERPIDFD PID generation, UID979 and exact run cgroup; reject socket inheritance/pass-through, malformed or duplicate JSON, malformed credentials and bounded 2s receive.

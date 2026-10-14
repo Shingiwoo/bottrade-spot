@@ -119,3 +119,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 
 - SO_PEERCRED/pidfd identify who connected, not necessarily who sent a specific stream message. T17 reads kernel SCM_CREDENTIALS per AF_UNIX message (SO_PASSCRED), compares sender to connected peer with exact UID979/cgroup/start ticks, and rejects inherited socket senders. Actual Linux local tests only.
 - Not a root-only broker; pidfd closes before future append, no independent root-issued SHA/reservation, signer or fsynced producer evidence, no Stage acceptance/READY or BE/LIVE mutation. Consolidated PR #1200 remains DRAFT, P1 runtime HOLD / NO_CUTOVER.
+
+
+## P1.1 T18 socket PIDFD held across trial commit (2026-10-14)
+
+- T17 message credentials alone close pidfd before disk commit. T18 adds TEST-ONLY callback inside the same kernel PIDFD lifetime and checks process start ticks/UID/cgroup/liveness after fsync, denying success on peer exit. This does NOT implement a root-only native Stage V2 sole writer nor trusted signed proof.
+- G1/G2 independent review/root-authorized service, immutable merged-main release and natural 1H Stage/Pattern/3-Lane evidence remain HOLD. No cutover and no BS/BE changes.

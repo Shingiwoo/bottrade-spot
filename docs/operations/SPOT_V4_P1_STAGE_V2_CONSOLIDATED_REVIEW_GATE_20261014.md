@@ -39,3 +39,9 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 
 - The earlier T12 socket PIDFD observation is not per-message sender identity. New T17 SCM_CREDENTIALS gate rejects inherited-socket child writers, matches actual connected sender and process start ticks. Test-only UID994 positive and real child executable socket tests; protected UID979 still unverified.
 - Root broker must retain kernel PIDFD across the *actual native fsync append*, not only while parsing the JSON frame. The current T17 read helper closes it before append and cannot be treated as process-to-receipt attestation. Do not merge/cutover on T17 tests alone.
+
+
+## T18 kernel PIDFD commit-lifetime precondition (2026-10-14)
+
+- T18 extends the T17 validated sender scope over a TEST-ONLY fd/fsync callback, retaining the socket-origin pidfd and enforcing post-commit UID/start ticks/cgroup/liveness. A real accepted AF_UNIX client exiting mid-callback denies success.
+- This is not a root native writer, producer receipt signer or production append. Sender death after commit means HOLD/no automatic retry. G1/G2 privileges, immutable release and natural Stage/Pattern/Lanes pending.

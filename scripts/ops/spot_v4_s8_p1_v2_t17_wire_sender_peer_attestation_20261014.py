@@ -19,7 +19,7 @@ import select
 import socket
 import stat
 import struct
-from typing import Any
+from typing import Any, Callable
 
 from scripts.ops.spot_v4_s8_p1_v2_t11_peer_identity_20261014 import (
     CRED, EXPECTED_UID, PeerIdentityRejected, RUN_RE, _read_proc_at,
@@ -54,6 +54,7 @@ def _read_verified_frame(
     expected_cgroup: str,
     expected_unit: str,
     proc_root: Path,
+    trial_commit_callback: Callable[[dict[str, Any]], None] | None=None,
 ) -> dict[str, Any]:
     """Test-injectable expected values, never use with caller-supplied identity.
 
@@ -132,7 +133,7 @@ def _read_verified_frame(
             raise WireSenderRejected("MALFORMED_WIRE_JSON") from exc
         if not isinstance(value,dict):
             raise WireSenderRejected("WIRE_PACKET_NOT_OBJECT")
-        return {
+        result = {
             "request":value,
             "observed_peer":{
                 "attested_peer_uid":uid,
@@ -149,6 +150,30 @@ def _read_verified_frame(
             "root_commit_authorized":False,
             "execution_effect":"NONE",
         }
+        if trial_commit_callback is not None:
+            # Internal test ONLY: hold exact connected socket pidfd while
+            # executing a caller-controlled synthetic disk commit. The
+            # production wrapper has no callback argument and cannot grant
+            # root proof based on arbitrary Python callback success.
+            if not callable(trial_commit_callback):
+                raise WireSenderRejected("TRIAL_CALLBACK_NOT_CALLABLE")
+            if watcher.poll(0):
+                raise WireSenderRejected("PEER_EXITED_BEFORE_TRIAL_COMMIT")
+            trial_commit_callback(result)
+            if watcher.poll(0):
+                raise WireSenderRejected("PEER_EXITED_DURING_TRIAL_COMMIT")
+            try:
+                after_commit=parse_proc_stat(_read_proc_at(procfd,"stat"),pid)
+                parse_proc_cgroup(_read_proc_at(procfd,"cgroup"),expected_cgroup)
+                parse_proc_status_uid(_read_proc_at(procfd,"status"),expected_uid)
+            except (OSError, PeerIdentityRejected) as exc:
+                raise WireSenderRejected("PEER_IDENTITY_INVALID_DURING_TRIAL_COMMIT") from exc
+            if after_commit != start or watcher.poll(0):
+                raise WireSenderRejected("PEER_EXITED_DURING_TRIAL_COMMIT")
+            result["pidfd_held_through_trial_callback"]=True
+            result["trial_callback_completed"]=True
+            result["root_commit_authorized"]=False
+        return result
     except PeerIdentityRejected as exc:
         if isinstance(exc, WireSenderRejected):
             raise
@@ -175,6 +200,27 @@ def inspect_trial_socket_frame(
         connected_socket,expected_uid=test_expected_uid,
         expected_cgroup=test_expected_cgroup,
         expected_unit=test_expected_unit,proc_root=Path("/proc"),
+    )
+
+
+def inspect_trial_sender_with_held_commit(
+    connected_socket: socket.socket, *,
+    test_expected_uid: int,
+    test_expected_cgroup: str,
+    test_expected_unit: str,
+    test_commit_callback: Callable[[dict[str, Any]], None],
+) -> dict[str, Any]:
+    """Test-only pidfd lease through callback; NOT a production append broker.
+
+    Caller-supplied test-only UID/cgroup and callback cannot be used as root
+    origin or native Stage authorization. No signing and no service wiring.
+    """
+    if not callable(test_commit_callback):
+        raise WireSenderRejected("TRIAL_CALLBACK_NOT_CALLABLE")
+    return _read_verified_frame(
+        connected_socket,expected_uid=test_expected_uid,
+        expected_cgroup=test_expected_cgroup,expected_unit=test_expected_unit,
+        proc_root=Path("/proc"),trial_commit_callback=test_commit_callback,
     )
 
 
