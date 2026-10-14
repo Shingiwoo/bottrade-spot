@@ -259,3 +259,11 @@ STATUS: `G210_SOURCE_QA_PASS / G211_ROOT_BROKER_NOT_DONE / G1_REVIEW_PENDING / P
 - Exact code SHA 170b46a5fe4f4b726848e153e4b7ec9c473ecac2: 39/39 focused PASS; 1,316/1,316 selected regression PASS on 66 changed test files, 11 pre-existing NumPy warnings; 4 immutable exact-SHA suite exclusions; G1 external review absent. Original G2.7 UID979 owner snapshots and G2.10 UID0 prior Stage store remain unproven/inaccessible. No fsynced native receipt, private root HMAC or trusted issuer. Do not mark G2.11/P1 PASS.
 - Full provenance evidence: docs/operations/SPOT_V4_P1_G211_LIVE_BINANCE_HTTP_BODY_TO_NATIVE_PROVENANCE_20261014.md.
 - STATUS: G211_LIVE_PUBLIC_HTTP_TO_NATIVE_FUNCTIONAL_PASS / TRUSTED_ISSUER_MISSING / PROTECTED_PRIOR_MISSING / ROOT_COMMIT_NOT_DONE / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER.
+
+
+### G2.12 verified Legacy-vs-S8 owner path split, 2026-10-14
+
+- Operator read-only protected UID979 S8 owner snapshots show 67 matched identities but all 4 snapshots aged 120415–120474 seconds (~33.5h); freshness 15m FAIL. Actual **S8** `spot-s8-unified-bs-paper.service` is INACTIVE/DISABLED and conditionally gated by operator PAPER cutover marker; that protected source is not refreshed by Legacy.
+- Actual **Legacy** `spot-v4-unified-bs-v1.service` was ACTIVATING and writing /home/coin_screener_v4_0_0_rc1_1/research with 71/71 unique four-way matches, 71 compatible market_context_id, all market_data_as_of younger than 900s (snapshot ages 31–55s). No proof that legacy BS is down; the S8/Legacy folders are distinct. **Never copy/symlink/touch legacy output into protected S8 to falsely pass G2.7.**
+- G2.12 diagnostic only: fix `NO_FRESH_CROSS_OWNER_CANDIDATE` fail-closed when no current complete matched owner identity; tested source SHA `5ef831d1c75ae3d9be40c1fb387dfcb1fce3150d`: 7/7 focused, 1,323/1,323 selected regression tests PASS across 67 changed files (11 NumPy warnings, 4 historical immutable exact-SHA suites excluded).
+- Runbook: `docs/operations/SPOT_V4_P1_G212_CANONICAL_OWNER_RUNTIME_SPLIT_AND_STALE_HOLD_20261014.md`. Root G2.7 actual READ (as UID0) unexecuted. G1 review, authenticated market issuer, UID0 prior Stage and root fsynced receipt/HMAC still missing. P1_RUNTIME_HOLD / NO_CUTOVER.
