@@ -70,3 +70,9 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## T20 consolidated source evidence — 2026-10-14 WIB
 
 - bb562f8d06709154077121e73d7fc8c71a385a57: 1490/1490 selected source behavioral PASS (76 files), 107 cumulative changed paths vs main. A shared-lock READ-ONLY ledger/reservation reconciliation classifies matched, burned, displaced, mismatched and unattributed rows but always HOLD for review. No root sole-writer process-to-actual-fsynced-receipt binding yet; no root marker/staging/cutover.
+
+
+## T21 synthetic T10 proof/ledger-readback consistency (2026-10-14)
+
+- Added non-privileged source-only fixture combining matching on-disk native V2 row/canonical payload bytes + T13 local fsync witness + T16 consumed reservation + T20 exact match prior to synthetic T10 HMAC. The fixture refuses euid0, uses an injected test key/peer and NEVER asserts root signer, native producer or production authorization.
+- Operator's privileged read-only report: UID0(root), spotv4bs UID979/GID973, root-only store ABSENT, root approval marker ABSENT. No provisioning or service activation performed.

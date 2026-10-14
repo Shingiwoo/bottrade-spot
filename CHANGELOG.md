@@ -1,3 +1,9 @@
+## 2026-10-14 — T21 synthetic T10 proof issuer with root-style fsynced-native readback
+
+- New source-only, deliberately non-root post-fsync proof compatibility fixture requires consumed T16 reservation + T20 exact receipt match + T13 local witness, reads the existing native V2 ledger via safe fd and compares actual payload offsets/dev/inode/canonical bytes/digest.
+- Generates T10-schema-compatible HMAC only using a synthetic test key and INJECTED peer; expressly refuses euid 0 and returns root_issued=false, process_to_receipt_proven=false/no runtime acceptance. No operational signer, root directory/marker, READY/PAPER/BE/LIVE/Telegram or Binance change.
+- Documentation: docs/operations/SPOT_V4_P1_STAGE_V2_T21_PROOF_READBACK_TRIAL_20261014.md.
+
 ## 2026-10-14 — T20 deterministic fail-closed Stage V2 post-crash reconciliation
 
 - Source-only non-mutating audit of T16 consumed reservations and native V2 ledger under a shared broker-style lock, classifying exact matching rows, burned/uncommitted tokens, displaced receipt, changed prior/source, duplicate claims and unattributed append; all outcomes HOLD/no automatic retry/no root proof.
