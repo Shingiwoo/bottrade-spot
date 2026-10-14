@@ -186,6 +186,86 @@ def _price_from_row(row: Mapping[str, Any]) -> tuple[float | None, str | None]:
 
 
 
+def _current_market_price(
+    row: Mapping[str, Any],
+    micro_row: Mapping[str, Any] | None,
+    *,
+    observed_at: str,
+    freshness_seconds: float = 180.0,
+) -> tuple[float | None, str | None, dict[str, Any]]:
+    """Select fresh public Spot price for presentation/forward anchors.
+
+    SOURCE provenance can contain setup-reference prices even if observed_at is
+    recent. Do not treat PURE_BS / FRESH_ROTATION static rank priority as the
+    current ticker when a fresh Binance Micro Observer quote is available.
+    Observational only; no change to score, qualification or entry authority.
+    """
+    import math
+
+    original_price, original_source = _price_from_row(row)
+    now = _parse_iso(observed_at)
+    micro = _as_mapping(micro_row)
+
+    def valid(price: float | None) -> bool:
+        return price is not None and math.isfinite(price) and price > 0
+
+    def age(value: Any) -> float | None:
+        stamp = _parse_iso(value)
+        if now is None or stamp is None:
+            return None
+        seconds = (now - stamp).total_seconds()
+        return seconds if 0 <= seconds <= freshness_seconds else None
+
+    def details(price: float | None, source: str | None, as_of: Any, age_seconds: float | None) -> dict[str, Any]:
+        deviation = (
+            (price / original_price - 1.0) * 100.0
+            if valid(price) and valid(original_price)
+            else None
+        )
+        return {
+            "status": (
+                "FRESH_MARKET_PRICE"
+                if age_seconds is not None and source in {"MICRO_SONAR_BINANCE_SPOT_1M", "FAST_STRENGTH"}
+                else "REFERENCE_PRICE_NOT_MARKET_VERIFIED"
+            ),
+            "market_price_source": source,
+            "market_price_as_of": as_of,
+            "market_price_age_seconds": round(age_seconds, 3) if age_seconds is not None else None,
+            "legacy_source": original_source,
+            "legacy_price": original_price,
+            "legacy_price_divergence_pct": round(deviation, 6) if deviation is not None else None,
+            "source_price_conflict": deviation is not None and abs(deviation) >= 5.0,
+            "decision_authority": "NONE",
+            "changes_ready": False,
+            "changes_paper": False,
+            "changes_live_order": False,
+        }
+
+    micro_price = _as_float(micro.get("price"))
+    micro_age = age(micro.get("observed_at"))
+    if valid(micro_price) and micro_age is not None:
+        return micro_price, "MICRO_SONAR_BINANCE_SPOT_1M", details(
+            micro_price, "MICRO_SONAR_BINANCE_SPOT_1M", micro.get("observed_at"), micro_age
+        )
+
+    candidates: list[tuple[float, float, str, Any]] = []
+    for item in row.get("source_provenance") or []:
+        source = _as_mapping(item)
+        price = _as_float(source.get("price"))
+        observed = source.get("observed_at")
+        source_age = age(observed)
+        if valid(price) and source_age is not None:
+            candidates.append((source_age, price, str(source.get("source") or "UNKNOWN"), observed))
+    if candidates:
+        source_age, price, source_name, observed = min(candidates, key=lambda c: c[0])
+        return price, source_name, details(price, source_name, observed, source_age)
+
+    return original_price, original_source, details(
+        original_price, original_source, None, None
+    )
+
+
+
 def extract_fresh_rotation_market_prices(
     payload: Mapping[str, Any],
 ) -> tuple[dict[str, float], str | None]:
@@ -557,7 +637,11 @@ def build_snapshot(
             market_mover_row=_as_mapping(market_mover_index.get(symbol)),
             micro_sonar_row=_as_mapping(micro_sonar_index.get(symbol)),
         )
-        current_price, price_source = _price_from_row(row)
+        current_price, price_source, price_diagnostics = _current_market_price(
+            row,
+            micro_sonar_index.get(symbol),
+            observed_at=observed_at,
+        )
         current_flags = set(evidence["evidence_flags"])
         pulse_qualified, pulse_qualification_reasons = _pulse_qualified(evidence)
 
@@ -716,6 +800,7 @@ def build_snapshot(
             "reappearance_count": memory["reappearance_count"],
             "current_price": current_price,
             "price_source": price_source,
+            "price_diagnostics": price_diagnostics,
             "raw_evidence_transition_count": raw_count,
             "raw_evidence_transition_label": f"raw x{raw_count}",
             "attention_trigger_count": raw_count,
