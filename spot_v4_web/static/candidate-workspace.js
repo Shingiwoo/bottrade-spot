@@ -2682,6 +2682,7 @@ function resetDiscoveryHistory(symbol=null, currentCandidate=null, reconciliatio
   $("candidateHistoryDetailBtn").disabled = !symbol;
   $("reviewCandidateManualBtn").disabled = !symbol;
   $("candidateHistorySource").value = "ALL";
+  $("candidateHistoryDay").value = "";
   closeWorkspaceModal("candidateHistoryModal");
 }
 
@@ -2691,15 +2692,18 @@ async function loadDiscoveryHistory({append=false}={}) {
   if (!symbol || spec.requestVersion !== workspaceState.requestVersion) return;
   const offset = append ? spec.offset + spec.limit : 0;
   const source = $("candidateHistorySource").value;
+  const day = $("candidateHistoryDay").value;
   if (!append) $("candidateHistoryRows").textContent = "Memuat event historis…";
   $("candidateHistoryMoreBtn").disabled = true;
   try {
     const args = new URLSearchParams({offset:String(offset), limit:String(spec.limit), source});
+    if (day) args.set("day", day);
     const response = await fetch("/api/v2/candidate-workspace/" + encodeURIComponent(symbol)
       + "/history?" + args, {cache:"no-store"});
     const packet = await response.json();
     if (workspaceState.requestVersion !== spec.requestVersion || workspaceState.historyPage.symbol !== symbol
-        || $("candidateHistorySource").value !== source) return;
+        || $("candidateHistorySource").value !== source
+        || $("candidateHistoryDay").value !== day) return;
     if (!response.ok || packet.symbol !== symbol || packet.read_only !== true
         || packet.execution_effect !== "NONE" || packet.current_ready_authority !== "NONE"
         || packet.historical_price_status !== "HISTORICAL_PRICE_UNAVAILABLE")
@@ -2717,6 +2721,7 @@ async function loadDiscoveryHistory({append=false}={}) {
     const first = available.map(x => x.oldest_observed_at_in_inspected_bytes).filter(Boolean).sort()[0];
     $("candidateHistoryCoverage").textContent = packet.history_status + " · "
       + String(packet.total_retained_in_projection) + " retained projected events · "
+      + (day ? "Tanggal WIB " + day + " · " : "Semua tanggal · ")
       + (first ? "Terawal dalam sumber yang diperiksa: " + historyTimeWib(first) : "Belum ada rekaman")
       + (partial ? " · PARTIAL/TRUNCATED: lebih lama mungkin tidak tercakup" : " · retained sources only")
       + " · EVENT diurutkan lama→baru hanya untuk halaman yang telah dimuat"
@@ -2858,6 +2863,7 @@ $("candidateManualDetailBtn").addEventListener("click",()=>{
      !$("openCandidateDetailBtn").disabled) $("openCandidateDetailBtn").click();
 });
 $("candidateHistorySource").addEventListener("change", () => void loadDiscoveryHistory());
+$("candidateHistoryDay").addEventListener("change", () => void loadDiscoveryHistory());
 $("candidateHistoryDetailBtn").addEventListener("click", () => {
   if (!$("candidateHistoryDetailBtn").disabled) {
     historyModalReturnFocus = document.activeElement;
