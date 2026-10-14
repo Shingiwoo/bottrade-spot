@@ -51,7 +51,7 @@ def _digest(obj: Mapping[str, Any]) -> str:
 def _journal_rows(dirfd: int, expected_owner_uid: int) -> list[dict[str, Any]]:
     fd=-1
     try:
-        fd=os.open(JOURNAL, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+        fd=os.open(JOURNAL, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC,
                    dir_fd=dirfd)
         st=os.fstat(fd)
         if (not stat.S_ISREG(st.st_mode) or st.st_uid != expected_owner_uid
@@ -59,9 +59,24 @@ def _journal_rows(dirfd: int, expected_owner_uid: int) -> list[dict[str, Any]]:
                 or st.st_dev != os.fstat(dirfd).st_dev
                 or st.st_size > MAX_JOURNAL):
             raise BrokerTransactionRejected("RESERVATION_JOURNAL_NOT_PRIVATE")
-        raw=os.read(fd,MAX_JOURNAL+1)
-        if len(raw)>MAX_JOURNAL:
-            raise BrokerTransactionRejected("RESERVATION_JOURNAL_OVERSIZE")
+        # An untrusted filesystem node must never pin a root broker read.
+        # Reading bounded bytes from the already-checked inode also rejects
+        # concurrent/noncooperative append or truncation during inspection.
+        parts=[]
+        remaining=st.st_size
+        while remaining:
+            piece=os.read(fd,min(65_536,remaining))
+            if not piece:
+                raise BrokerTransactionRejected("RESERVATION_JOURNAL_SHORT_READ")
+            parts.append(piece)
+            remaining-=len(piece)
+        raw=b"".join(parts)
+        after=os.fstat(fd)
+        if (after.st_dev!=st.st_dev or after.st_ino!=st.st_ino
+                or after.st_size!=st.st_size
+                or after.st_mtime_ns!=st.st_mtime_ns
+                or after.st_ctime_ns!=st.st_ctime_ns):
+            raise BrokerTransactionRejected("RESERVATION_JOURNAL_CHANGED_DURING_READ")
     except OSError as exc:
         raise BrokerTransactionRejected("RESERVATION_JOURNAL_UNAVAILABLE") from exc
     finally:
