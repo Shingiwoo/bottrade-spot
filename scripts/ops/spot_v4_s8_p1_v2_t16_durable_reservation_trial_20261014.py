@@ -191,6 +191,7 @@ def _simulate_consume_before_append(
     test_expected_peer_uid: int=979,
     test_expected_peer_cgroup: str | None=None,
     test_post_fsync_callback=None,
+    test_locked_g210_prior_args: Mapping[str, Any] | None=None,
 ) -> dict[str, Any]:
     """TEST ONLY: leave a durable consumed record before fsynced V2 append.
 
@@ -221,6 +222,41 @@ def _simulate_consume_before_append(
             test_expected_peer_uid=test_expected_peer_uid,
             test_expected_peer_cgroup=test_expected_peer_cgroup,
         )
+        # SOURCE-ONLY integration trial: select G2.10 prior while this SAME
+        # exclusive T16 lock remains held through journal consume, native
+        # append/fsync and test-only readback. No separate SH-lock reader.
+        # All caller parameters are synthetic and are NOT root authority.
+        prior_trial=None
+        if test_locked_g210_prior_args is not None:
+            from scripts.ops.spot_v4_s8_p1_g210_protected_prior_reader_20261014 import (
+                _select_prior, PriorLedgerRejected,
+            )
+            if (not isinstance(test_locked_g210_prior_args, Mapping)
+                    or set(test_locked_g210_prior_args) != {
+                        "symbol", "opportunity_id", "episode_index",
+                        "expected_prior_receipt_id", "expected_ledger_count",
+                        "expected_ledger_tail_receipt_id",
+                        "current_closed_1h_at", "evaluated_at",
+                    }):
+                raise BrokerTransactionRejected("LOCKED_G210_TRIAL_ARGS_INVALID")
+            if (test_locked_g210_prior_args["expected_ledger_count"]
+                    != validated["expected_count"]
+                    or test_locked_g210_prior_args["expected_ledger_tail_receipt_id"]
+                    != validated["expected_tail_receipt_id"]
+                    or test_locked_g210_prior_args["expected_prior_receipt_id"]
+                    != validated["expected_tail_receipt_id"]
+                    or test_locked_g210_prior_args["symbol"]
+                    != request["native_receipt"].get("symbol")
+                    or test_locked_g210_prior_args["opportunity_id"]
+                    != request["native_receipt"].get("opportunity_id")):
+                raise BrokerTransactionRejected("LOCKED_G210_TRIAL_TRANSACTION_SCOPE_DRIFT")
+            try:
+                prior_trial=_select_prior(
+                    dirfd, owner_uid=test_owner_uid,
+                    **dict(test_locked_g210_prior_args),
+                )
+            except PriorLedgerRejected as exc:
+                raise BrokerTransactionRejected("LOCKED_G210_TRIAL_PRIOR_HOLD") from exc
         consumed=_journal_rows(dirfd,test_owner_uid)
         if any(r["reservation_sha256"]==expected_reservation_sha256 for r in consumed):
             raise BrokerTransactionRejected("ROOT_RESERVATION_ALREADY_CONSUMED")
@@ -261,6 +297,7 @@ def _simulate_consume_before_append(
             "journal_digest":row["digest"],
             "append_witness":witness,
             "trial_post_fsync_result":signed_trial,
+            "locked_g210_prior_content_only":prior_trial,
             "root_signature":None,
             "run_provenance_verified":False,
             "exclusive_writer_proven":False,
