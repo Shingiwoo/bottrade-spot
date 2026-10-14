@@ -172,3 +172,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.8 protected Market Context as_of -> native HTF recompute — 2026-10-14
 
 - Exact protected UID979 Market Context market_data_as_of is now exposed internally after FD/hash/age verification; G2.8 builds the existing native 1H/4H/1D with a separately instantiated source TEST fixture and compares full native packet SHA and 1H close. Market UDS provider proof and Stage Fact recomputation remain missing, root signer denied.
+
+## G2.8 tested three-timeframe rebuild — 2026-10-14 WIB
+
+- Exact source 5449733bf3424215eb6d7b179a6d56620b647daa: 1631/1631 selected tests PASS from 87 files; protected Market Context as_of crosschecked with separate native 1H/4H/1D deterministic fixture rebuild, but independent original Binance market broker identity and Stage Fact still missing.

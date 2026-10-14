@@ -7986,3 +7986,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G2 production source/release stop-ship map — 2026-10-14 WIB
 
 - Confirmed native_htf derives from existing BS build_native_htf_structure(client, symbol, as_of) and is passed in-memory to Stage V2, without a second independently attributable market-source receipt. Four protected snapshots alone cannot prove candle or Stage Fact. Public-market BS socket service remains disabled. Added G2 root release blockers runbook, still DRAFT/NO_CUTOVER, no service changes.
+
+## G2.8 exact source regression — 2026-10-14 WIB
+
+- Tested 5449733bf3424215eb6d7b179a6d56620b647daa, 1631/1631 selected tests PASS (87 files, 11 warnings, 6 subtests), G28 focused 10/10 and G27 source tests 14/14. Documentation Sync and Canonical Governance PASS. Four frozen historic release-SHA test suites excluded unchanged. Source-only independent computation fixture does not authenticate true market issuer.

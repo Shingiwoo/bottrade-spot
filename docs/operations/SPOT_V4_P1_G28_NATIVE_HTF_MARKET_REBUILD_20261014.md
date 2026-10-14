@@ -15,3 +15,9 @@ Binance Spot official GET /api/v3/klines contract has symbol/interval/endTime an
 ## Remaining
 Independent root-verified UID0 market data producer/source release over preapproved UDS, true raw closed 1H candle signature/provenance, recompute Stage Fact against protected prior V2 event/Generation, root sole writer/key/issuer and independent G1 review before any protected natural acceptance. No READY/PAPER/BE/LIVE/Telegram/orders or BE changes.
 STATUS: G28_NATIVE_THREE_TF_RECOMPUTE_SANDBOX_PASS / MARKET_ISSUER_PENDING / STAGE_FACT_RECOMPUTE_PENDING / ROOT_BROKER_PENDING / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER.
+
+## Exact source SHA QA checkpoint — 2026-10-14 WIB
+
+- Tested SHA 5449733bf3424215eb6d7b179a6d56620b647daa: 10/10 focused G2.8 native builder tests PASS, G2.7 source read tests 14/14 PASS. Selected Stage/P1/S8/SMC/Pattern/Lane **1631/1631 PASS** across 87 files (11 warnings, 6 subtests) in 35.91s. Four historic exact-SHA immutable manifest tests omitted unchanged; not full-repo CI or protected market issuer validation.
+- Documentation Sync PASS and Canonical Governance PASS vs unchanged main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- Independent data provider identity **NOT** proven. No actual protected UID979 native owner market packet fetched, public-market service still disabled, and Stage Fact remains unverified. The positive is a real computational call to existing 3-frame Native HTF builder using fixture data, NOT signed root provenance.
