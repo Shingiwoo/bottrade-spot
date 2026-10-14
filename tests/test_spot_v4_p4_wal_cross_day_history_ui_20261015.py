@@ -77,6 +77,36 @@ def test_cross_day_timeline_recovers_13_october_even_if_latest_page_only_15(monk
     assert all(row["authority"] != "CURRENT_CANONICAL_READY" for row in packet["historical_timeline"])
 
 
+
+def test_wal_exact_wib_day_filter_surfaces_13_oct_1418_without_future_join(monkeypatch,tmp_path):
+    monkeypatch.setattr(ui,"RESEARCH",_fixture(tmp_path))
+    ui._p4_history_project.cache_clear()
+    day13 = _read("/api/v2/candidate-workspace/WALUSDT/history?day=2026-10-13")
+    assert day13["selected_wib_day"] == "2026-10-13"
+    assert any(row["observed_at"] == "2026-10-13T07:18:00Z"
+               and row["to"] == "WAIT_RECLAIM"
+               for row in day13["events"])
+    assert all(row["observed_at"].startswith("2026-10-13") for row in day13["events"])
+    assert any(row["to"] == "DIRECT_ENTRY" for row in day13["historical_timeline"]) is True
+    assert day13["current_ready_authority"] == "NONE"
+    assert day13["historical_price_status"] == "HISTORICAL_PRICE_UNAVAILABLE"
+    day15 = _read("/api/v2/candidate-workspace/WALUSDT/history?day=2026-10-15")
+    assert day15["selected_wib_day"] == "2026-10-15"
+    assert day15["events"] and all(row["observed_at"].startswith("2026-10-14T21:")
+                                   for row in day15["events"])
+
+
+def test_invalid_or_blank_day_never_fabricates_historical_events(monkeypatch,tmp_path):
+    monkeypatch.setattr(ui,"RESEARCH",_fixture(tmp_path))
+    ui._p4_history_project.cache_clear()
+    response = _read("/api/v2/candidate-workspace/WALUSDT/history?day=2026-02-30")
+    assert response.status_code == 400
+    assert json.loads(response.body)["detail"] == "INVALID_WIB_DAY"
+    response = _read("/api/v2/candidate-workspace/WALUSDT/history?day=../../bad")
+    assert response.status_code == 400
+    assert _read("/api/v2/candidate-workspace/WALUSDT/history?day=2026-10-10")["events"] == []
+
+
 def test_future_and_unparseable_event_dates_are_rejected():
     rows = [
         {"source":"SONAR_DECISION", "observed_at":"3026-01-01T01:00:00Z", "event":"ENTRY_DECISION_CHANGED","to":"DIRECT_ENTRY"},
@@ -114,6 +144,8 @@ def test_ui_renders_only_verified_source_events_in_existing_workspace():
     css = (root / "candidate-workspace.css").read_text()
     assert html.count('id="candidateCrossDayTimeline"') == 1
     assert html.count('id="candidateCrossDayHint"') == 1
+    assert html.count('id="candidateHistoryDay"') == 1
+    assert 'args.set("day", day)' in js
     assert 'packet?.historical_timeline_authority !== "OBSERVATION_ONLY"' in js
     assert 'packet?.historical_timeline_scope !== "SOURCE_EVENT_EXCERPT_LAST_5_WIB_DAYS"' in js
     assert 'if (!append && source === "ALL") renderCrossDayHistory(packet);' in js
