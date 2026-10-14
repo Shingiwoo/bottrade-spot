@@ -20,7 +20,7 @@ Original UID979 S8 owner snapshots: 67 matching identities and all 4 aged ~33.5h
 
 1. Existing scripts/ops/spot_v4_s8_p1_stage_v2_natural_once_20261013.py claims BS-only but pins STATE=/var/lib/bottrade-spot-s8/bs, a shared protected S8 PAPER owner state, and executes transient with User=spotv4bs/Group=spotv4bs/StateDirectory=bottrade-spot-s8/bs. This is NOT a separate observation owner.
 2. S8 PAPER unit is gated on /etc/bottrade-spot-s8/APPROVED_FOR_PAPER_CUTOVER; missing and disabled. New observation must not reuse or create this marker, alter unit pointers or start that service.
-3. G2.7 canonical root FD reader pins S8 BS_STATE=/var/lib/bottrade-spot-s8/bs and UID979. New dedicated user/state CANNOT inherit trust from this reader. Needs a NEW VERSIONED root-controlled owner reader and proof, independent review; do not weaken old G2.7.
+3. G2.7 canonical root FD reader pins S8 BS_STATE=/var/lib/bottrade-spot-s8/bs and UID979. New dedicated user/state CANNOT inherit trust from this reader. A NEW VERSIONED source candidate G2.7B now exists, but it is **NOT root-run or independently reviewed**; do not weaken old G2.7.
 4. Public market G2.11 source and AF_UNIX kernel fixture prove only transport/content. Original decoded Binance HTTP request/body digest does NOT certify that a reviewed immutable market issuer process produced that receipt. Need approved separate market UDS with kernel SO_PEERCRED/SCM_CREDENTIALS/SO_PEERPIDFD, exact immutable executable, UID/GID, PID start ticks and cgroup bound to original closed Klines/Native HTF.
 5. T15–T22 root broker transactions/HMAC are trials; no installed UID0 sole writer, private root ledger or operator approval marker. Production needs exclusive protected prior-chain read, independently approved time-limited reservation, durable consumed token BEFORE fsynced append, root-owner bytes readback and exact HMAC on consumed journal, native inode/device/offsets, issuer identity and peer held through commit. Non-root synthetic MAC cannot be acceptance. Missing prior Stage must remain HOLD.
 6. Proposed operator entrypoint scripts/ops/spot_v4_p1_bs_observation_once_approved_v1.py is NOT IMPLEMENTED. The added design policy module checks a projected exact-release path format only. Do NOT execute or deploy the design module as a runtime operator. Unit, UID/GID, private state, proper source closure and rollback still require a separate reviewed release.
@@ -34,11 +34,19 @@ Original UID979 S8 owner snapshots: 67 matching identities and all 4 aged ~33.5h
 - Proposed systemd properties include Type=oneshot, PrivateNetwork=yes, RestrictAddressFamilies=AF_UNIX, IPAddressDeny=any, CapabilityBoundingSet empty, AmbientCapabilities empty, NoNewPrivileges=yes, ProtectSystem=strict, ProtectHome=yes, restricted namespaces/devices, ReadWritePaths exactly the new isolated state, Restart=no, TimeoutStartSec=600s, TimeoutStopSec=20s, KillMode=control-group, SendSIGKILL=yes. These are REVIEW SPECS, not installed tested process confinement.
 - Return value is DESIGN_CONSISTENT_REVIEW_ONLY with all G1, UID creation, market issuer, new G2.7 owner contract, root commit and P1 acceptance flags explicitly FALSE.
 
+## G2.7B versioned owner-reader source implementation (2026-10-14)
+
+- Added `scripts/ops/spot_v4_p1_g27b_observation_owner_source_fd_v1_20261014.py` with **fixed** `/var/lib/bottrade-spot-s8/bs-observation-v1`, root-only production entry, exact user/group lookup `spotv4observe`, root-controlled ancestor FD walk, private 0700 owner directories and 0600 one-link files, same-device check, JSON duplicate-key/nonfinite rejection and bounded reads. The existing UID979 G2.7 module was not changed.
+- Requires exactly four canonical owner snapshots, matched row hash/unique episode, mandatory cross-owner `market_context_id`, <=900s source freshness, <=180s cross-owner skew and market_data_as_of age <=900s. Rejects missing new NSS account, untrusted files and stale data without falling back to old S8 or Legacy.
+- No path/UID/time override in production entrypoint. A returned content hash is **not** Binance issuer or root Stage receipt authentication; output keeps market issuer/Native HTF/Stage Fact/prior root ledger/HMAC/runtime approval FALSE. G1 must inspect exact production import chain and validate NSS/systemd owner provisioning before real root reads.
+- Source QA SHA `6a99f244f985c1a3b45dbe71f5087dc5cc43f9ff`: **30/30 focused PASS**, **1,393/1,393 selected regression PASS**, 69 changed test files, 11 pre-existing NumPy warnings; four historic immutable SHA suites excluded. Real root run impossible while `spotv4observe` and state do not exist; do not create them solely to pass tests.
+- Detailed operator review: `docs/operations/SPOT_V4_P1_G27B_OBSERVATION_OWNER_SOURCE_FD_ISOLATION_20261014.md`. G2.7B is implemented **source-only**, not accepted production provenance.
+
 ## Independent G1 reviewer acceptance checklist
 
 - Review all cumulative source and dependency diffs to main; exact SHA must be frozen before review sign-off, and source-only QA is not a review.
 - Validate immutable root-owned executable closure (interpreter, dependency versions, Python/LD env, source SHA) and ensure no imports from mutable Legacy state.
-- Audit separate UID/GID and private owner state, no shared state paths or direct Internet. Produce a versioned root-readonly G2.7 source verifier for that new UID; do not repoint UID979 old verifier.
+- Audit separate UID/GID and private owner state, no shared state paths or direct Internet. Independently review and root-test the new G2.7B fixed-root owner FD reader after operator-authorized UID/state provisioning; do not repoint UID979 old verifier.
 - Review actual dedicated market-only HTTPS issuer, kernel UDS identity, closed-candle G2.11 and native 1H/4H/1D source attestation.
 - Review actual UID0 Stage prior ledger sole writer, reservation crash/replay and symlink/mount protections, fsync, exact native bytes/offsets and root-secret HMAC, held pidfd.
 - Approve NEW observation-only, exact-SHA, one-shot root authorization separate from PAPER; confirm no paper/BE/live/Telegram mutation, bounded lifecycle and rollback.
@@ -52,4 +60,4 @@ Original UID979 S8 owner snapshots: 67 matching identities and all 4 aged ~33.5h
 
 QA source SHA and focused/regression counts must be populated from actual final code test results in changelog/PR body. Subsequent code changes require retest.
 
-**FINAL: G1_AUTHOR_REVIEW_PACKET_PREPARED / G1_INDEPENDENT_REVIEW_PENDING / BS_ONLY_OBSERVATION_DESIGN_ONLY / NEW_UID_NOT_PROVISIONED / G27_NEW_OWNER_READER_NOT_IMPLEMENTED / AUTHENTICATED_MARKET_ISSUER_MISSING / ROOT_STAGE_RECEIPT_UNISSUED / P1_RUNTIME_HOLD / NO_CUTOVER.**
+**FINAL: G1_AUTHOR_REVIEW_PACKET_PREPARED / G1_INDEPENDENT_REVIEW_PENDING / BS_ONLY_OBSERVATION_DESIGN_ONLY / NEW_UID_NOT_PROVISIONED / G27B_SOURCE_QA_ONLY_ROOT_UNTESTED / AUTHENTICATED_MARKET_ISSUER_MISSING / ROOT_STAGE_RECEIPT_UNISSUED / P1_RUNTIME_HOLD / NO_CUTOVER.**
