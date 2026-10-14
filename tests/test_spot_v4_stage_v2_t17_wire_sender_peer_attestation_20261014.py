@@ -35,6 +35,7 @@ def run_connected(data=FRAME, *, expected_uid=None, expected_cgroup=None):
         else: b.shutdown(socket.SHUT_WR)
         return inspect_trial_socket_frame(
             a,test_expected_uid=os.geteuid() if expected_uid is None else expected_uid,
+            test_expected_gid=os.getegid(),
             test_expected_cgroup=native_cgroup() if expected_cgroup is None else expected_cgroup,
             test_expected_unit=UNIT,
         )
@@ -67,6 +68,7 @@ def test_inherited_stream_socket_sent_by_other_pid_is_denied():
         with pytest.raises(WireSenderRejected,match="WIRE_SENDER_NOT_CONNECTED_PEER"):
             inspect_trial_socket_frame(
                 a,test_expected_uid=os.geteuid(),
+                    test_expected_gid=os.getegid(),
                 test_expected_cgroup=native_cgroup(),test_expected_unit=UNIT,
             )
 
@@ -91,6 +93,7 @@ def test_real_accepted_unix_socket_identifies_separate_client_pid(tmp_path):
                 peer.settimeout(3)
                 row=inspect_trial_socket_frame(
                     peer,test_expected_uid=os.geteuid(),
+                    test_expected_gid=os.getegid(),
                     test_expected_cgroup=native_cgroup(),test_expected_unit=UNIT)
                 assert row["request"]=={"trial":True}
                 assert row["observed_peer"]["attested_peer_pid"]==child.pid
@@ -135,6 +138,7 @@ def test_silent_socket_has_bounded_read_timeout():
         with pytest.raises(WireSenderRejected,match="WIRE_KERNEL_PROVENANCE_UNAVAILABLE"):
             inspect_trial_socket_frame(
                 a,test_expected_uid=os.geteuid(),
+                    test_expected_gid=os.getegid(),
                 test_expected_cgroup=native_cgroup(),test_expected_unit=UNIT,
             )
         assert a.gettimeout()==0.015

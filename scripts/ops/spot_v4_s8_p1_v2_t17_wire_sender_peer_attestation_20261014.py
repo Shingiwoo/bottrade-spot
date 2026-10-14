@@ -12,6 +12,7 @@ or a producer-to-receipt root attestation.
 """
 from __future__ import annotations
 
+import grp
 import json
 import os
 from pathlib import Path
@@ -35,6 +36,18 @@ class WireSenderRejected(PeerIdentityRejected):
     """Sender not provably same process generation as connected peer."""
 
 
+def _parse_proc_gid_status(raw: bytes, expected_gid: int) -> None:
+    """Require all four Linux Gid process fields match kernel peer group."""
+    try:
+        lines=raw.decode("ascii").splitlines()
+    except UnicodeDecodeError as exc:
+        raise WireSenderRejected("NONASCII_PROC_GID_STATUS") from exc
+    vals=[line.split()[1:] for line in lines if line.startswith("Gid:")]
+    if (len(raw)>8192 or len(vals)!=1 or len(vals[0])!=4
+            or any(not v.isdecimal() or int(v)!=expected_gid for v in vals[0])):
+        raise WireSenderRejected("CURRENT_GID_MISMATCH")
+
+
 def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result={}
     for key,value in pairs:
@@ -51,6 +64,7 @@ def _reject_non_json_number(_: str) -> None:
 def _read_verified_frame(
     connected_socket: socket.socket, *,
     expected_uid: int,
+    expected_gid: int,
     expected_cgroup: str,
     expected_unit: str,
     proc_root: Path,
@@ -66,6 +80,8 @@ def _read_verified_frame(
         raise WireSenderRejected("NOT_UNIX_STREAM")
     if type(expected_uid) is not int or not 0 < expected_uid < 65536:
         raise WireSenderRejected("INVALID_EXPECTED_UID")
+    if type(expected_gid) is not int or not 0 <= expected_gid < 65536:
+        raise WireSenderRejected("INVALID_EXPECTED_GID")
     if not isinstance(expected_cgroup, str) or not expected_cgroup.startswith("/"):
         raise WireSenderRejected("INVALID_EXPECTED_CGROUP")
     if not isinstance(expected_unit, str) or not expected_unit.endswith(".service"):
@@ -77,7 +93,7 @@ def _read_verified_frame(
         pid,uid,gid=CRED.unpack(raw)
     except (OSError,struct.error) as exc:
         raise WireSenderRejected("PEERCRED_UNAVAILABLE") from exc
-    if pid<=1 or uid!=expected_uid or gid<0:
+    if pid<=1 or uid!=expected_uid or gid!=expected_gid:
         raise WireSenderRejected("PEER_CONNECT_IDENTITY_MISMATCH")
     pidfd=-1
     procfd=-1
@@ -94,7 +110,9 @@ def _read_verified_frame(
             raise WireSenderRejected("UNTRUSTED_PROC_PEER_DIRECTORY")
         start=parse_proc_stat(_read_proc_at(procfd,"stat"),pid)
         parse_proc_cgroup(_read_proc_at(procfd,"cgroup"),expected_cgroup)
-        parse_proc_status_uid(_read_proc_at(procfd,"status"),expected_uid)
+        status_blob=_read_proc_at(procfd,"status")
+        parse_proc_status_uid(status_blob,expected_uid)
+        _parse_proc_gid_status(status_blob,expected_gid)
         watcher=select.poll()
         watcher.register(pidfd, select.POLLIN|select.POLLHUP|select.POLLERR)
         if watcher.poll(0):
@@ -119,7 +137,9 @@ def _read_verified_frame(
             raise WireSenderRejected("WIRE_SENDER_NOT_CONNECTED_PEER")
         again=parse_proc_stat(_read_proc_at(procfd,"stat"),pid)
         parse_proc_cgroup(_read_proc_at(procfd,"cgroup"),expected_cgroup)
-        parse_proc_status_uid(_read_proc_at(procfd,"status"),expected_uid)
+        after_frame_status=_read_proc_at(procfd,"status")
+        parse_proc_status_uid(after_frame_status,expected_uid)
+        _parse_proc_gid_status(after_frame_status,expected_gid)
         if again!=start or watcher.poll(0):
             raise WireSenderRejected("PEER_IDENTITY_CHANGED_DURING_FRAME")
         try:
@@ -165,7 +185,9 @@ def _read_verified_frame(
             try:
                 after_commit=parse_proc_stat(_read_proc_at(procfd,"stat"),pid)
                 parse_proc_cgroup(_read_proc_at(procfd,"cgroup"),expected_cgroup)
-                parse_proc_status_uid(_read_proc_at(procfd,"status"),expected_uid)
+                after_status=_read_proc_at(procfd,"status")
+                parse_proc_status_uid(after_status,expected_uid)
+                _parse_proc_gid_status(after_status,expected_gid)
             except (OSError, PeerIdentityRejected) as exc:
                 raise WireSenderRejected("PEER_IDENTITY_INVALID_DURING_TRIAL_COMMIT") from exc
             if after_commit != start or watcher.poll(0):
@@ -192,12 +214,14 @@ def _read_verified_frame(
 def inspect_trial_socket_frame(
     connected_socket: socket.socket, *,
     test_expected_uid: int,
+    test_expected_gid: int,
     test_expected_cgroup: str,
     test_expected_unit: str,
 ) -> dict[str, Any]:
     """Unprivileged **test harness**; never use as production attestation."""
     return _read_verified_frame(
         connected_socket,expected_uid=test_expected_uid,
+        expected_gid=test_expected_gid,
         expected_cgroup=test_expected_cgroup,
         expected_unit=test_expected_unit,proc_root=Path("/proc"),
     )
@@ -206,6 +230,7 @@ def inspect_trial_socket_frame(
 def inspect_trial_sender_with_held_commit(
     connected_socket: socket.socket, *,
     test_expected_uid: int,
+    test_expected_gid: int,
     test_expected_cgroup: str,
     test_expected_unit: str,
     test_commit_callback: Callable[[dict[str, Any]], None],
@@ -219,6 +244,7 @@ def inspect_trial_sender_with_held_commit(
         raise WireSenderRejected("TRIAL_CALLBACK_NOT_CALLABLE")
     return _read_verified_frame(
         connected_socket,expected_uid=test_expected_uid,
+        expected_gid=test_expected_gid,
         expected_cgroup=test_expected_cgroup,expected_unit=test_expected_unit,
         proc_root=Path("/proc"),trial_commit_callback=test_commit_callback,
     )
@@ -231,8 +257,13 @@ def require_stage_wire_sender(
     if not isinstance(run_id,str) or not RUN_RE.fullmatch(run_id):
         raise WireSenderRejected("INVALID_RUN_ID")
     unit="spot-p1-stage-v2-"+run_id.lower()+".service"
+    try:
+        expected_gid=grp.getgrnam("spotv4bs").gr_gid
+    except KeyError as exc:
+        raise WireSenderRejected("STAGE_GROUP_UNAVAILABLE") from exc
     return _read_verified_frame(
         connected_socket,expected_uid=EXPECTED_UID,
+        expected_gid=expected_gid,
         expected_cgroup="/system.slice/"+unit,
         expected_unit=unit,proc_root=Path("/proc"),
     )

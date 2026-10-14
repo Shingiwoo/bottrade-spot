@@ -1,3 +1,8 @@
+## 2026-10-14 — T19 exact Stage service GID and kernel /proc group attestation
+
+- Read-only VPS identity: spotv4bs UID979/GID973, test SentinelX UID994/GID982. Hardened AF_UNIX message sender proof to require exact GID at connect and per-message send time, plus all four Linux /proc/PID/status Gid fields before/after frame and trial callback. Production wrapper derives Stage GID from trusted local NSS without override; synthetic harness uses explicit test-only group.
+- No sole root writer or receipt signature; T9 natural fail-closed and READY/PAPER/BE/LIVE/Telegram preserved. Documented in docs/operations/SPOT_V4_P1_STAGE_V2_T19_KERNEL_GID_SCOPE_20261014.md.
+
 ## 2026-10-14 — T18 retain kernel socket PIDFD until trial fsync finishes
 
 - Extends T17 TEST-ONLY actual sender verification across caller-controlled private-file fsync callback while holding socket-origin pidfd, with mandatory process UID/start ticks/cgroup and pidfd liveness recheck before success. Separate real AF_UNIX child-process test proves exit during commit is denied and callbacks clean descriptors on failure.

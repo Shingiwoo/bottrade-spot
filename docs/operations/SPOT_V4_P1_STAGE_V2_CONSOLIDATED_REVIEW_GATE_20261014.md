@@ -50,3 +50,9 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 
 - T18 tested code SHA 5b83f3553b4225b1ab2a8ffbb2af6462604771d0, 1465/1465 selected tests PASS across 74 files. Real Linux connected-client sender identity and PIDFD-held private fd/fsync callback are tested. Root private append, sole-writer ownership, and source-to-receipt attestation are NOT.
 - Consolidated PR #1200 remains draft. Independent security review and separate root provisioning/one-shot natural acceptance stay blocked; do not merge on test counts alone.
+
+
+## T19 exact producer service group scope — 2026-10-14
+
+- Production Stage unit uses spotv4bs UID979/GID973. New T19 kernel checks exact SO_PEERCRED/SCM_CREDENTIALS GID and all /proc process Gid status fields (before/after frame and after trial commit). Read-only VPS and synthetic UID994/GID982 tests only.
+- Same source-only approval limitations. No user-initiated root marker, service start/stop or exchange action; independent review and sole trusted root native append path still missing.

@@ -125,3 +125,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 
 - T17 message credentials alone close pidfd before disk commit. T18 adds TEST-ONLY callback inside the same kernel PIDFD lifetime and checks process start ticks/UID/cgroup/liveness after fsync, denying success on peer exit. This does NOT implement a root-only native Stage V2 sole writer nor trusted signed proof.
 - G1/G2 independent review/root-authorized service, immutable merged-main release and natural 1H Stage/Pattern/3-Lane evidence remain HOLD. No cutover and no BS/BE changes.
+
+
+## P1.1 T19 kernel group identity — 2026-10-14
+
+- Extended T17/T18 identity gate to exact Stage group GID from local NSS and full /proc Gid field checks, including after trial commit. Real Linux kernel unit tests include negative wrong/mutated GID; runtime untouched.
+- No root-only broker/issuer, natural Stage closed 1H or Pattern/Lane success; P1 runtime HOLD / NO_CUTOVER. See docs/operations/SPOT_V4_P1_STAGE_V2_T19_KERNEL_GID_SCOPE_20261014.md.

@@ -45,6 +45,7 @@ def test_real_local_socket_frame_held_through_native_fd_fsync_trial(tmp_path):
                 os.close(fd)
         out=inspect_trial_sender_with_held_commit(
             a,test_expected_uid=os.geteuid(),
+                    test_expected_gid=os.getegid(),
             test_expected_cgroup=native_cgroup(),
             test_expected_unit=UNIT,test_commit_callback=commit,
         )
@@ -82,6 +83,7 @@ def test_peer_exits_while_synthetic_commit_in_progress_causes_fail_closed(tmp_pa
                 with pytest.raises(WireSenderRejected,match="PEER_EXITED_DURING_TRIAL_COMMIT"):
                     inspect_trial_sender_with_held_commit(
                         accepted,test_expected_uid=os.geteuid(),
+                    test_expected_gid=os.getegid(),
                         test_expected_cgroup=native_cgroup(),
                         test_expected_unit=UNIT,test_commit_callback=on_commit,
                     )
@@ -102,6 +104,7 @@ def test_callback_exception_fails_and_closes_pinned_fd():
         with pytest.raises(RuntimeError,match="SIMULATED_PRE_FSYNC_FAILURE"):
             inspect_trial_sender_with_held_commit(
                 a,test_expected_uid=os.geteuid(),
+                    test_expected_gid=os.getegid(),
                 test_expected_cgroup=native_cgroup(),
                 test_expected_unit=UNIT,test_commit_callback=abort,
             )
@@ -117,6 +120,7 @@ def test_invalid_callback_cannot_pretend_commit():
         with pytest.raises(WireSenderRejected,match="TRIAL_CALLBACK_NOT_CALLABLE"):
             inspect_trial_sender_with_held_commit(
                 a,test_expected_uid=os.geteuid(),
+                    test_expected_gid=os.getegid(),
                 test_expected_cgroup=native_cgroup(),
                 test_expected_unit=UNIT,test_commit_callback=None,
             )
