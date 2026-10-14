@@ -60,3 +60,9 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## T19 consolidated review QA — 2026-10-14 WIB
 
 - Source d733f35e53c1311ea1545024cad4edac954397f3: 1477/1477 selected behavioral tests PASS across 75 files. Root-only process-to-receipt proof and independent code/security review still missing. Parent draft PR #1200 remains the single consolidated main-target review surface; do not interpret mergeable as approved.
+
+
+## T20 post-crash root broker recovery prerequisite — 2026-10-14
+
+- Added test-only read-only reconciliation between T16 consumed token journal and native ledger receipt under shared flock, with bounded digest and causal checks. Every classification, including matching bytes, stays HOLD/manual review; no auto retry or production root signer/acceptance. Duplicate journal keys and nonfinite JSON rejected.
+- Final exact SHA and Stage/P1 runtime root attestation not established, G1/G2 independent review still missing. See T20 operations contract.

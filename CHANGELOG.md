@@ -1,3 +1,9 @@
+## 2026-10-14 — T20 deterministic fail-closed Stage V2 post-crash reconciliation
+
+- Source-only non-mutating audit of T16 consumed reservations and native V2 ledger under a shared broker-style lock, classifying exact matching rows, burned/uncommitted tokens, displaced receipt, changed prior/source, duplicate claims and unattributed append; all outcomes HOLD/no automatic retry/no root proof.
+- Hardened T16 consumed-reservation JSON parser against duplicate keys and NaN/Infinity. No root-only single writer/signer, Stage acceptance, market/order API, READY/PAPER/BE/LIVE/Telegram or VPS service changes.
+- See docs/operations/SPOT_V4_P1_STAGE_V2_T20_READONLY_RECONCILIATION_20261014.md.
+
 ## 2026-10-14 — T19 exact Stage service GID and kernel /proc group attestation
 
 - Read-only VPS identity: spotv4bs UID979/GID973, test SentinelX UID994/GID982. Hardened AF_UNIX message sender proof to require exact GID at connect and per-message send time, plus all four Linux /proc/PID/status Gid fields before/after frame and trial callback. Production wrapper derives Stage GID from trusted local NSS without override; synthetic harness uses explicit test-only group.

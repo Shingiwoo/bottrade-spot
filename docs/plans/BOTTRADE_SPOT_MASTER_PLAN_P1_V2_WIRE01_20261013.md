@@ -131,3 +131,9 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 
 - Extended T17/T18 identity gate to exact Stage group GID from local NSS and full /proc Gid field checks, including after trial commit. Real Linux kernel unit tests include negative wrong/mutated GID; runtime untouched.
 - No root-only broker/issuer, natural Stage closed 1H or Pattern/Lane success; P1 runtime HOLD / NO_CUTOVER. See docs/operations/SPOT_V4_P1_STAGE_V2_T19_KERNEL_GID_SCOPE_20261014.md.
+
+
+## P1.1 T20 post-crash consumed reservation/receipt reconciliation — 2026-10-14
+
+- T16 at-most-once journal is now paired with TEST-ONLY read-only shared-lock reconciliation against native V2 chain and old ledger count/tail; classifies burned, mismatched, unattributed and matched receipt but always HOLD/no auto-retry and no root proof. Consumed journal duplicate JSON keys/nonfinite numbers rejected.
+- Source-only; independent G1 review, root sole-append signer, exact immutable merged-main release and natural closed 1H Stage/Pattern/3-Lane tests remain G2/P1 HOLD. See docs/operations/SPOT_V4_P1_STAGE_V2_T20_READONLY_RECONCILIATION_20261014.md.

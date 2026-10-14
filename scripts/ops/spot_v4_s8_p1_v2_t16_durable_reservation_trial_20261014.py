@@ -68,10 +68,25 @@ def _journal_rows(dirfd: int, expected_owner_uid: int) -> list[dict[str, Any]]:
         if fd>=0: os.close(fd)
     if raw and not raw.endswith(b"\n"):
         raise BrokerTransactionRejected("RESERVATION_JOURNAL_TRUNCATED")
+    def _distinct_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        record={}
+        for key,value in pairs:
+            if key in record:
+                raise BrokerTransactionRejected("RESERVATION_JOURNAL_DUPLICATE_FIELD")
+            record[key]=value
+        return record
+    def _nonfinite_number(value: str) -> None:
+        raise BrokerTransactionRejected("RESERVATION_JOURNAL_NONFINITE_NUMBER")
     try:
         lines=raw.splitlines()
-        records=[json.loads(s) for s in lines]
+        records=[
+            json.loads(s,object_pairs_hook=_distinct_fields,
+                       parse_constant=_nonfinite_number)
+            for s in lines
+        ]
     except (UnicodeError,ValueError) as exc:
+        if isinstance(exc, BrokerTransactionRejected):
+            raise
         raise BrokerTransactionRejected("RESERVATION_JOURNAL_MALFORMED") from exc
     prior=None
     seen=set()
