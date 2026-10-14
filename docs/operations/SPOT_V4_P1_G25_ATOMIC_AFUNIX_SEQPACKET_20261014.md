@@ -44,3 +44,7 @@ This optional probe is NOT permission to create the actual protected Stage root 
 - Source SHA 28500c06e8d8cc23bc2fbb53e91418a877957fcd: selected 84-file Stage/P1/S8/SMC/Pattern/Lane behavior 1592/1592 PASS in 26.18 seconds, 11 warnings and 6 subtests. Five atomic kernel sender tests and two root probe source/unprivileged-denial tests passed. Four historical immutable exact-SHA manifests excluded unchanged. NOT full repo CI/approved root runtime.
 - Documentation Sync PASS, Canonical Governance PASS, including research READY reject and LIVE order hard block, compared with unchanged original main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
 - Probe root execution status: NOT EXECUTED; UID994 SentinelX cannot perform authorized privileged test. No root-only store/key/signature or approval marker created. The user should review exact script and run only the /tmp ephemeral probe if they wish; success would still NOT establish production root broker authority.
+
+## G25 root probe race hardening — 2026-10-14 WIB
+
+- Standalone ephemeral UID0/UID979 probe now uses an explicit root READY packet after accepted socket has SO_PASSCRED enabled, before child transmits watch-only frame. This prevents a race in credential ancillary delivery. It still never starts or attests the real protected Stage root daemon and remains UNEXECUTED as root.

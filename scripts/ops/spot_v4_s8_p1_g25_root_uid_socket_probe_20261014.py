@@ -23,6 +23,7 @@ from pathlib import Path
 CRED=struct.Struct("3i")
 FRAME=b'{"probe":"WATCH_ONLY_UID979"}\n'
 ACK=b'WATCH_ONLY_VERIFIED\n'
+READY=b'ROOT_LISTENER_CREDENTIALS_ARMED\n'
 SO_PEERPIDFD_LINUX=77  # Linux x86_64, kernel 6.5+, matching T11 contract
 
 
@@ -78,6 +79,10 @@ def main() -> int:
                     with socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET) as s:
                         s.settimeout(3)
                         s.connect(str(path))
+                        # Do not send until root has enabled SO_PASSCRED on
+                        # the accepted descriptor; no ancillary timing race.
+                        if s.recv(128)!=READY:
+                            os._exit(13)
                         s.sendall(FRAME)
                         if s.recv(128)!=ACK:
                             os._exit(10)
@@ -91,6 +96,7 @@ def main() -> int:
                 with conn:
                     conn.settimeout(3)
                     conn.setsockopt(socket.SOL_SOCKET,socket.SO_PASSCRED,1)
+                    conn.sendall(READY)
                     identity=conn.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,CRED.size)
                     pid,uid,gid=CRED.unpack(identity)
                     pidfd_raw=conn.getsockopt(socket.SOL_SOCKET,SO_PEERPIDFD_LINUX,struct.calcsize("i"))

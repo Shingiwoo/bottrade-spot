@@ -7949,3 +7949,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G2.5 final source and optional root probe QA — 2026-10-14 WIB
 
 - Source 28500c06e8d8cc23bc2fbb53e91418a877957fcd: selected 1592/1592 source regression PASS (84 files, 11 warnings/6 subtests); four old immutable manifest SHA suites excluded unmodified. Documentation Sync and Canonical Governance PASS. Optional UID0->UID979 ephemeral SOCK_SEQPACKET probe source validated to deny execution without root; NOT executed as root. Real root sole writer, signer, source packet attestation, G1 review and natural P1 Stage remain HOLD.
+
+## G25 operator probe readiness hardening — 2026-10-14 WIB
+
+- Privileged disposable /tmp probe coordinates root SO_PASSCRED readiness before UID979 packet, avoiding credential receive races; this probe remains operator-pending and production-root-acceptance false.
