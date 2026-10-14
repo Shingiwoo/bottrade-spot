@@ -181,3 +181,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.9 existing Stage Fact recomputation — 2026-10-14
 
 - Source-only recomputation using existing L3.2 native 1H/Stage Fact producer, exact protected-owner-like identity/Generation and prior Stage, digest parity. Test fixture only; actual market UDS/old V2 root ledger/issuer and G1 reviewer still missing.
+
+## G2.9 QA receipt — 2026-10-14 WIB
+
+- Tested bfb4d5938395f754a9c8b9ae90a75e0dbdac9ab1: selected regression 1643/1643 PASS, 88 files; pure Stage Fact existing L3.2 recomputation 12/12 focused PASS. Fixture is not root-owned/market-issuer-authenticated. Root append/sign and independent G1 remain HOLD.

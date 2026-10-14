@@ -17,3 +17,10 @@ Date 2026-10-14 WIB. Parent PR #1200 at G2.8 HEAD ddef26b67b4108a6e0addf40a04ca5
 Official references checked 2026-10-14: https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market ; Linux AF_UNIX https://man7.org/linux/man-pages/man7/unix.7.html . No direct Binance request, service start or BE/READY/PAPER/LIVE/Telegram/order path change.
 
 STATUS: G29_EXISTING_STAGE_FACT_RECALC_TEST_ONLY / INDEPENDENT_MARKET_ISSUER_PENDING / PREVIOUS_NATIVE_LEDGER_ROOT_PENDING / ROOT_SIGNER_PENDING / G1_REVIEW_PENDING / NO_CUTOVER.
+
+## Exact source SHA QA evidence — 2026-10-14 WIB
+
+- Tested source bfb4d5938395f754a9c8b9ae90a75e0dbdac9ab1: G2.9 focused 12/12 PASS; selected Stage/P1/S8/SMC/Pattern/Lane 1643/1643 PASS across 88 files (11 warnings and 6 subtests) in 34.10 seconds. Four historic immutable exact-SHA manifest suites excluded unchanged; not a full repository CI or privileged root runtime test.
+- Documentation Sync PASS and Canonical Governance PASS vs unchanged main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- The G2.9 positive Stage Fact fixture is an existing L3.2 causal test fixture, NOT the same independently attested native source as the G2.8 1H/4H/1D fixture. This is separate computational QA, NOT an end-to-end trusted market and Stage Fact chain. Their real source/ledger trust integration is still pending.
+- No existing Stage V2 operator approval, root broker marker, privileged HMAC key, service, READY/PAPER/BE/LIVE/Telegram or Binance orders were changed.

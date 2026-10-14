@@ -7995,3 +7995,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 ## G2.8 exact source regression — 2026-10-14 WIB
 
 - Tested 5449733bf3424215eb6d7b179a6d56620b647daa, 1631/1631 selected tests PASS (87 files, 11 warnings, 6 subtests), G28 focused 10/10 and G27 source tests 14/14. Documentation Sync and Canonical Governance PASS. Four frozen historic release-SHA test suites excluded unchanged. Source-only independent computation fixture does not authenticate true market issuer.
+
+## G2.9 source QA closure — 2026-10-14 WIB
+
+- Exact code SHA bfb4d5938395f754a9c8b9ae90a75e0dbdac9ab1: 12/12 focused G2.9 PASS and 1643/1643 selected source behavior PASS (88 files, 11 warnings, six subtests); four immutable legacy SHA test suites excluded. Documentation Sync + Canonical Governance PASS. Positive fixture is an original L3.2 pattern test, not an independently authenticated root market/ledger live chain. PR remains Draft and NO_CUTOVER.
