@@ -217,3 +217,55 @@ def test_fifo_journal_cannot_leak_success_to_reconciliation(tmp_path):
             )
     finally:
         os.close(fd)
+
+
+def test_stale_reservation_journal_tail_cas_rejected_before_write(tmp_path):
+    import scripts.ops.spot_v4_s8_p1_v2_t16_durable_reservation_trial_20261014 as journal
+    root, source, peer, request = setup(tmp_path)
+    with pytest.raises(BrokerTransactionRejected, match="SIMULATED_CRASH"):
+        run(root, source, peer, request, crash=True)
+    snapshot=(root/JOURNAL).read_bytes()
+    fd=os.open(root, os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        with pytest.raises(BrokerTransactionRejected, match="RESERVATION_JOURNAL_STALE_CAS"):
+            journal._append_consumed(fd, {
+                "prev_journal_digest":None, "reservation_sha256":"b"*64,
+            }, os.geteuid())
+    finally:
+        os.close(fd)
+    assert (root/JOURNAL).read_bytes()==snapshot
+
+
+def test_replaced_journal_inode_during_cas_denied(tmp_path,monkeypatch):
+    import scripts.ops.spot_v4_s8_p1_v2_t16_durable_reservation_trial_20261014 as journal
+    root, source, peer, request = setup(tmp_path)
+    with pytest.raises(BrokerTransactionRejected, match="SIMULATED_CRASH"):
+        run(root, source, peer, request, crash=True)
+    source_row=json.loads((root/JOURNAL).read_text())
+    proposed=dict(source_row)
+    proposed["reservation_sha256"]="b"*64
+    proposed["prev_journal_digest"]=source_row["digest"]
+    proposed["digest"]=journal._digest({k:v for k,v in proposed.items() if k!="digest"})
+    original=journal._journal_rows
+    exchanged=False
+
+    def replace_after_read(dirfd, owner_uid):
+        nonlocal exchanged
+        got=original(dirfd,owner_uid)
+        path=root/JOURNAL
+        alternate=root/".new_journal"
+        alternate.write_bytes(path.read_bytes())
+        alternate.chmod(0o600)
+        os.replace(alternate,path)
+        exchanged=True
+        return got
+
+    monkeypatch.setattr(journal,"_journal_rows",replace_after_read)
+    fd=os.open(root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        with pytest.raises(BrokerTransactionRejected, match="RESERVATION_JOURNAL_INODE_OR_SIZE_CAS"):
+            journal._append_consumed(fd, proposed, os.geteuid())
+    finally:
+        os.close(fd)
+    assert exchanged
+    assert len((root/JOURNAL).read_text().splitlines())==1
