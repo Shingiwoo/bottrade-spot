@@ -1,3 +1,11 @@
+## 2026-10-14 — G2.7B BS-only observation owner source FD reader
+
+- New versioned source-only `scripts/ops/spot_v4_p1_g27b_observation_owner_source_fd_v1_20261014.py`. Its production wrapper requires UID0, exact dedicated `spotv4observe` NSS account (not yet provisioned), unique canonical UID/GID, fixed separate observer state, no-symlink FD walk from / and private 0700 directories / 0600 regular latest.json snapshots. Rejects symlink, hardlink, untrusted owner/mode, modified file, duplicate JSON keys, nonfinite numbers, stale or mismatched four-owner records. No change to old G2.7 UID979 S8/PAPER source.
+- Content join requires exact four SHA256 rows/unique episode and explicit identical `market_context_id`, model versions, <=900s producer + market-as-of age, <=180s source skew. Deliberately **does not** authenticate caller-supplied native HTF/Stage hashes, market issuer, root prior Stage, committed receipt or runtime acceptance.
+- Tested exact **code SHA `dd427650cf547293527ce652c67260f3c38c531e`**: **32/32 G2.7B focused cases PASS**, **88/88 combined focused + legacy G2.7 + BS-only design PASS**, **1,395/1,395 selected regression PASS** (69 changed test files, 11 preexisting NumPy warnings, four frozen historic immutable manifest suites excluded). Not full CI or real root-run test.
+- G1 packet: `docs/operations/SPOT_V4_P1_G1_BS_ONLY_OBSERVATIONAL_OPERATOR_SECURITY_REVIEW_20261014.md`; new source contract: `docs/operations/SPOT_V4_P1_G27B_OBSERVATION_OWNER_SOURCE_FD_ISOLATION_20261014.md`.
+- No runtime deployment or service/user/marker/ledger mutation. Dedicated UID and observer state absent; market issuer, root broker/HMAC, G1 independent approval and natural Stage/Pattern/Lanes still pending. **DRAFT / P1_RUNTIME_HOLD / NO_CUTOVER**.
+
 ## 2026-10-14 — G1 BS-only observational operator isolated DESIGN gate, no cutover
 
 - Read-only VPS and Git review confirmed legacy Unified BS stays separate from disabled S8 PAPER. The old P1 natural-once operator uses S8 PAPER state (UID979), so cannot be reused as an independent BS-only observation owner; marker for S8 PAPER is absent and may not be used.
