@@ -29,3 +29,8 @@ STATUS: G27_FOUR_CANONICAL_SOURCE_SNAPSHOTS_SOURCE_QA / HTF_PROVENANCE_PENDING /
 - Documentation Sync PASS and Canonical Governance PASS against untouched main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
 - Gate covers actual UID979-owned latest.json snapshots only in production code. On VPS the active SentinelX account UID994 is not authorized to read production BS protected files; positive filesystem test used isolated UID994-owned synthetic fixtures. No claim of fresh current production 1H candle, actual Stage V2 root service, root signer or root issuer.
 - G1 independent review remains missing. Before any root execution install exact independently reviewed Git SHA under UID0 root-owned release and ensure user UID994 cannot modify code imported by root.
+
+## Cross-owner ID binding hardening — 2026-10-14 WIB
+
+- Original G2.7 verified each hash/symbol independently, potentially allowing valid rows from DIFFERENT opportunity IDs/episodes to be combined under a client-selected witness. The trusted source reader now rejects a missing symbol, requires explicit row symbol from ALL four owners and exact same nonempty opportunity_id across Opportunity/Market Context/Phase3/Generation. Source tampering with recomputed individual row hashes cannot bypass this relational identity constraint.
+- New negative tests mutate Generation opportunity_id or remove Phase3 symbol, then recompute those individual row hashes: both fail closed. No market provider/root acceptance is conferred.

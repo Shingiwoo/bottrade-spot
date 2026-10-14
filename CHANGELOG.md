@@ -1,3 +1,7 @@
+## 2026-10-14 — G2.7 canonical cross-owner opportunity identity safety
+
+- Four hash-valid individual BS owner records must share a single nonempty opportunity_id and explicit same symbol. Previously source reader only matched digest and sender-declared symbol. New tests deny cross-owner episode grafting even when individual hashes are recomputed, and missing owner symbol. This is source QA; root sign/market issuer still HOLD.
+
 ## 2026-10-14 — G2.9 prior-stage anti-minting hardening
 
 - G2.9 now rejects missing prior Stage, and only checks existing L3.2 PRE_GAINER to FIRST_RECLAIM_ACCEPTED with matching old Stage. Duplicate 1H close and missing predecessor fail closed. Actual root-native ledger and issuer trust are still missing.

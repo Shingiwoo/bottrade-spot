@@ -73,3 +73,22 @@ def test_stale_market_data_asof_denied_even_when_owner_evaluated_fresh(packet):
  packet[2]["source_packet_sha256"]["market_context"]=_digest(payload["contexts"][0])
  with pytest.raises(RootSourceRejected,match="MARKET_AS_OF_STALE_OR_FUTURE"):
   inspect(packet)
+
+
+def test_forged_different_opportunity_id_across_four_valid_owner_hashes_denied(packet):
+ f=packet[1]["generation"]
+ payload=json.loads(f.read_text())
+ payload["contexts"][0]["opportunity_id"]="another-episode"
+ f.write_text(json.dumps(payload))
+ packet[2]["source_packet_sha256"]["generation"]=_digest(payload["contexts"][0])
+ with pytest.raises(RootSourceRejected,match="CROSS_OWNER_OPPORTUNITY_ID_DRIFT"):
+  inspect(packet)
+
+def test_owner_row_without_explicit_symbol_fails_even_when_claimed_hash_matches(packet):
+ f=packet[1]["phase3"]
+ payload=json.loads(f.read_text())
+ del payload["contexts"][0]["symbol"]
+ f.write_text(json.dumps(payload))
+ packet[2]["source_packet_sha256"]["phase3"]=_digest(payload["contexts"][0])
+ with pytest.raises(RootSourceRejected,match="SNAPSHOT_NOT_UNIQUE"):
+  inspect(packet)

@@ -194,3 +194,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.9 tested prior-native Stage requirement — 2026-10-14 WIB
 
 - Code SHA 7d484f51cde33e5b014a859bc56b9715726a59f8: 1644/1644 selected tests PASS across 88 files. Source-only same-stage transition never minted from missing prior Stage. Root native ledger witness and market broker provenance still not authenticated; G1 review pending.
+
+
+## G2.7 cross-owner opportunity identity guard — 2026-10-14
+
+- Hardened real UID979 snapshot reader: all four source owner rows must match the SAME opportunity_id and explicit symbol. Hash recomputation on individually valid but mismatched episode rows cannot bypass identity. Root source and G1 review still HOLD.

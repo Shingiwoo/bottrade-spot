@@ -147,6 +147,10 @@ def inspect_protected_bs_sources(
         raise RootSourceRejected("CANONICAL_CHECK_TIME_INVALID") from exc
     observed={}
     protected_market_as_of=None
+    canonical_opportunity_id=None
+    canonical_symbol=source_witness.get("symbol")
+    if not isinstance(canonical_symbol,str) or not canonical_symbol:
+        raise RootSourceRejected("CANONICAL_SYMBOL_MISSING")
     for key,(folder,model,rows_name,stamp_name) in OWNER_MODELS.items():
         packet=_read_owner_file(state,folder,owner_uid=uid)
         if packet.get("model")!=model or not isinstance(packet.get(rows_name),list):
@@ -162,12 +166,16 @@ def inspect_protected_bs_sources(
             raise RootSourceRejected("CANONICAL_"+key.upper()+"_STALE_OR_FUTURE")
         matches=[r for r in packet[rows_name] if isinstance(r,Mapping)
                  and _digest(r)==hashes[key]
-                 and r.get("symbol",source_witness.get("symbol"))==source_witness.get("symbol")]
+                 and r.get("symbol")==canonical_symbol]
         if len(matches)!=1:
             raise RootSourceRejected("CANONICAL_"+key.upper()+"_SNAPSHOT_NOT_UNIQUE")
-        if (key=="opportunity"
-                and matches[0].get("symbol")!=source_witness.get("symbol")):
-            raise RootSourceRejected("CANONICAL_OPPORTUNITY_SYMBOL_MISMATCH")
+        matched_id=matches[0].get("opportunity_id")
+        if not isinstance(matched_id,str) or not matched_id:
+            raise RootSourceRejected("CANONICAL_OPPORTUNITY_ID_MISSING")
+        if canonical_opportunity_id is None:
+            canonical_opportunity_id=matched_id
+        elif matched_id!=canonical_opportunity_id:
+            raise RootSourceRejected("CANONICAL_CROSS_OWNER_OPPORTUNITY_ID_DRIFT")
         observed[key]=hashes[key]
         if key=="market_context":
             # Never take the HTF reconstruction as_of from the untrusted
