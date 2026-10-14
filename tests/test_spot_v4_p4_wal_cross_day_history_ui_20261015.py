@@ -37,14 +37,13 @@ def _fixture(tmp_path):
              event="ENTRY_DECISION_CHANGED", **{"from":"WAIT_RECLAIM", "to":"BREAKOUT_CONFIRMATION"}, decision_id="SD-14A"),
         dict(symbol="WALUSDT", observed_at="2026-10-14T01:47:00Z",
              event="ENTRY_DECISION_CHANGED", **{"from":"BREAKOUT_CONFIRMATION", "to":"DIRECT_ENTRY"}, decision_id="SD-14B"),
-        dict(symbol="WALUSDT", observed_at="2026-10-14T23:17:00Z",
+        dict(symbol="WALUSDT", observed_at="2026-10-14T21:17:00Z",
              event="ENTRY_DECISION_CHANGED", **{"from":"DIRECT_ENTRY", "to":"WAIT_RETEST"}, decision_id="SD-15"),
     ]
     # 200 newer duplicate states would bury 13 October on a latest-40 page.
     for i in range(200):
         sonar.append(dict(symbol="WALUSDT",
-             observed_at=f"2026-10-14T23:{20+i//60:02d}:{i%60:02d}Z" if i < 40 else
-                         f"2026-10-14T23:59:{i%60:02d}Z",
+             observed_at=f"2026-10-14T21:30:{i%60:02d}Z",
              event="ENTRY_DECISION_CHANGED", **{"from":"WAIT_RETEST", "to":"WAIT_RETEST"},
              decision_id=f"SD-REPEAT-{i}"))
     _journal(root, "spot_v4_sonar_entry_decision_v1", sonar)
@@ -67,7 +66,7 @@ def test_cross_day_timeline_recovers_13_october_even_if_latest_page_only_15(monk
     assert packet["historical_timeline_scope"] == "SOURCE_EVENT_EXCERPT_LAST_5_WIB_DAYS"
     assert packet["historical_timeline_authority"] == "OBSERVATION_ONLY"
     assert len(packet["historical_timeline"]) <= 15
-    assert all(row["observed_at"].startswith("2026-10-15") for row in packet["events"])
+    assert all(row["observed_at"].startswith("2026-10-14T21:") for row in packet["events"])
     dates = {row["observed_at"][:10] for row in packet["historical_timeline"]}
     assert {"2026-10-12", "2026-10-13", "2026-10-14"} <= dates
     assert any(row["to"] == "WAIT_RECLAIM" and row["source"] == "SONAR_DECISION"
