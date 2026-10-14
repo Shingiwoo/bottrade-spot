@@ -1,3 +1,9 @@
+## 2026-10-14 — G2.3 in-lock native fsync readback and synthetic HMAC on real socket
+
+- User-reported disposable UID0-vs-UID979 DAC smoke test G22_ROOT_DAC_DENY=PASS; it confirms only ephemeral filesystem separation, not production root broker ownership.
+- Integrated actual G2.2 AF_UNIX subprocess, pinned kernel peer PIDFD, T16 consumed journal/native CAS/fsync with post-fsync canonical readback and T22 HMAC inside the SAME exclusive lock. Key and owner context are synthetic TEST ONLY. Failure after fsync returns HOLD and the token stays consumed.
+- No real root issuer, root signer/service, READY/PAPER/BE/LIVE/Telegram or exchange activation. Details in docs/operations/SPOT_V4_P1_G23_SOCKET_COMMIT_SIGNER_SANDBOX_20261014.md.
+
 ## 2026-10-14 — G2.2 real AF_UNIX native append/fsync in isolated sandbox
 
 - Integrated actual kernel-verified socket sender with T16 exclusive-lock consumed token journal and native V2 CAS append/fsync inside temporary test store; replay and crash negative controls. T15/T16 trial-only test expected UID/cgroup overrides preserve default UID979/protected transient scope.

@@ -149,6 +149,7 @@ def _simulate_consume_before_append(
     fail_after_consumption: bool=False,
     test_expected_peer_uid: int=979,
     test_expected_peer_cgroup: str | None=None,
+    test_post_fsync_callback=None,
 ) -> dict[str, Any]:
     """TEST ONLY: leave a durable consumed record before fsynced V2 append.
 
@@ -201,12 +202,24 @@ def _simulate_consume_before_append(
             dirfd,request["native_receipt"],validated["expected_count"],
             expected_tail_receipt_id=validated["expected_tail_receipt_id"],
         )
+        # TEST-ONLY post-fsync callback is executed while the EXCLUSIVE
+        # native writer lock is STILL held. Any callback error after fsync
+        # means AMBIGUOUS_HOLD; consumed reservation is never replayed.
+        # This does not grant root signer trust to synthetic caller code.
+        signed_trial=None
+        if test_post_fsync_callback is not None:
+            if not callable(test_post_fsync_callback):
+                raise BrokerTransactionRejected("INVALID_POST_FSYNC_TRIAL_CALLBACK")
+            signed_trial=test_post_fsync_callback(
+                rows+[request["native_receipt"]],row,witness,
+            )
         return {
             "status":"TEST_ONLY_CONSUMED_THEN_COMMITTED",
             "transaction_id":validated["transaction_id"],
             "receipt_id":validated["receipt_id"],
             "journal_digest":row["digest"],
             "append_witness":witness,
+            "trial_post_fsync_result":signed_trial,
             "root_signature":None,
             "run_provenance_verified":False,
             "exclusive_writer_proven":False,

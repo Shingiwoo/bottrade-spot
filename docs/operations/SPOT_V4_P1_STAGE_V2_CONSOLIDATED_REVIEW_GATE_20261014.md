@@ -108,3 +108,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.2 native committed source QA — 2026-10-14 WIB
 
 - Tested bfa36094c0f113d143455b6f913f5c101e3c85b7: 1567/1567 selected source tests PASS; actual AF_UNIX accepted process -> held PIDFD -> T16 native journal/CAS/fsync in temporary sandbox. Another SAME UID process opens ledger O_WRONLY, so G2.2 root isolation explicitly FAILS to qualify for production and is HOLD pending privileged cross-UID/root-owned sole store proof. No G2.3 signer or P1 activation.
+
+
+## G2.3 real socket post-fsync trial HMAC (2026-10-14)
+
+- User-reported G22_ROOT_DAC_DENY=PASS is for disposable /tmp root-owned path only. Actual G2.2 broker remains same-UID sandbox. G2.3 integrates native fsync, journal readback and synthetic T22 MAC inside one exclusive lock while connected socket peer PIDFD is held. No production root key, signer, approved release or code review.

@@ -52,6 +52,8 @@ def _handle_one_native_sandbox_connection(
     trusted_expires_at: str,
     trusted_checked_at: str,
     test_crash_after_consumption: bool=False,
+    test_server_hmac_key: bytes | None=None,
+    test_fail_after_fsync_pre_sign: bool=False,
 ) -> dict[str, Any]:
     """Real local socket with real native fsync. Hardcoded TEST and HOLD output.
 
@@ -80,6 +82,28 @@ def _handle_one_native_sandbox_connection(
             # The peer fields come ONLY from kernel T17/T19 observations.
             # T16 test UID override exists to exercise real test user 994,
             # while its default checked production identity remains UID979.
+            trial_signer=None
+            if test_server_hmac_key is not None:
+                from scripts.ops.spot_v4_s8_p1_g23_sandbox_commit_signer_20261014 import (
+                    signed_test_commit_while_locked,
+                )
+                def trial_signer(rows,journal,witness):
+                    return signed_test_commit_while_locked(
+                        test_store_dirfd,
+                        test_owner_uid=test_store_owner_uid,
+                        test_hmac_key=test_server_hmac_key,
+                        trusted_run_id=trusted_run_id,
+                        trusted_source_sha=trusted_source_sha,
+                        trusted_reservation_sha256=trusted_reservation_sha256,
+                        trusted_reserved_at=trusted_reserved_at,
+                        trusted_checked_at=trusted_checked_at,
+                        kernel_observed_peer=observed["observed_peer"],
+                        test_expected_peer_gid=test_expected_peer_gid,
+                        test_expected_peer_cgroup=test_expected_cgroup,
+                        validated_rows=rows,consumed=journal,
+                        native_fsync_witness=witness,
+                        test_fail_pre_sign=test_fail_after_fsync_pre_sign,
+                    )
             durable_receipt=_simulate_consume_before_append(
                 test_store_dirfd,
                 request=request,
@@ -94,6 +118,7 @@ def _handle_one_native_sandbox_connection(
                 test_expected_peer_uid=test_expected_peer_uid,
                 test_expected_peer_cgroup=test_expected_cgroup,
                 fail_after_consumption=test_crash_after_consumption,
+                test_post_fsync_callback=trial_signer,
             )
 
         try:
@@ -112,6 +137,10 @@ def _handle_one_native_sandbox_connection(
                 "native_receipt_id":durable_receipt["receipt_id"],
                 "consumed_journal_digest":durable_receipt["journal_digest"],
                 "native_fsynced":durable_receipt["append_witness"]["file_fsynced"],
+                "test_signed_commit_proof": (
+                    durable_receipt["trial_post_fsync_result"]
+                    if test_server_hmac_key is not None else None
+                ),
                 "kernel_peer_pid":result["observed_peer"]["attested_peer_pid"],
                 "same_uid_isolation_unproven":True,
                 "root_writer_verified":False,"root_signer_enabled":False,

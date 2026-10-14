@@ -81,6 +81,9 @@ def verify_trial_commit_proof_v2(
     consumed_journal_row: Mapping[str,Any],
     native_fsync_witness: Mapping[str,Any],
     actual_native_payload_bytes: bytes,
+    test_expected_peer_uid: int=979,
+    test_expected_peer_gid: int=973,
+    test_expected_peer_cgroup: str | None=None,
 ) -> dict[str,Any]:
     """TEST-ONLY check: native fsync witness + consumed reservation in MAC.
 
@@ -115,15 +118,26 @@ def verify_trial_commit_proof_v2(
               "attested_peer_cgroup","systemd_unit"):
         if proof[k] != observed_peer_from_test.get(k):
             raise NativeCommitProofRejected("V2_PEER_BINDING_MISMATCH")
+    expected_cgroup=(
+        "/system.slice/"+unit if test_expected_peer_cgroup is None
+        else test_expected_peer_cgroup
+    )
+    if (type(test_expected_peer_uid) is not int
+            or type(test_expected_peer_gid) is not int
+            or not 0<test_expected_peer_uid<65536
+            or not 0<=test_expected_peer_gid<65536
+            or not isinstance(expected_cgroup,str)
+            or not expected_cgroup.startswith("/")):
+        raise NativeCommitProofRejected("INVALID_TEST_PEER_IDENTITY_CONTEXT")
     if (type(proof["attested_peer_uid"]) is not int
-            or proof["attested_peer_uid"]!=979
+            or proof["attested_peer_uid"]!=test_expected_peer_uid
             or type(proof["attested_peer_gid"]) is not int
-            or proof["attested_peer_gid"]!=973
+            or proof["attested_peer_gid"]!=test_expected_peer_gid
             or type(proof["attested_peer_pid"]) is not int
             or proof["attested_peer_pid"]<=1
             or type(proof["attested_peer_start_ticks"]) is not int
             or proof["attested_peer_start_ticks"]<=0
-            or proof["attested_peer_cgroup"]!="/system.slice/"+unit):
+            or proof["attested_peer_cgroup"]!=expected_cgroup):
         raise NativeCommitProofRejected("V2_KERNEL_PEER_SCOPE_INVALID")
     # Bind GID separately for future peer readers which do supply it.
     peer_gid=observed_peer_from_test.get("attested_peer_gid")

@@ -160,3 +160,8 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 ## G2.2 native ledger append integrated with actual socket (2026-10-14)
 
 - Real G2.1 client process, T17/T19 kernel identity held through T16 durable consumption, native V2 CAS append and fsync in temporary unprivileged test store. Still no root-owned separate principal, signer or real source input. Same-UID subprocess can directly open the ledger writable. G2.2 sandbox PASS, root UID separation HOLD. G2.3/4 and G1 pending.
+
+
+## G2.3 native commit with test signer inside actual AF_UNIX broker (2026-10-14)
+
+- Operator root disposable DAC test G22_ROOT_DAC_DENY=PASS; real production root store not present. G2.3 extends real socket/native fsync flow with T16 in-lock test callback, T21 actual native byte readback and T22 synthetic HMAC while kernel sender PIDFD is held. Root signer and immutable protected release pending, no cutover.

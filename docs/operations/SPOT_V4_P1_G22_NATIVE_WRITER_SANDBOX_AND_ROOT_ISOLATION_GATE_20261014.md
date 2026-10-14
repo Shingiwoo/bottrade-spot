@@ -49,3 +49,8 @@ If operator authorizes a strictly ephemeral root test, the following command exe
     SH
 
 This optional DAC smoke test proves only the OS permission boundary for THAT ephemeral path; it does NOT prove an approved root-only broker owns the native Stage ledger, deny inherited FD access, or validate any production signer/approval.
+
+
+## Operator disposable root DAC execution receipt (2026-10-14 WIB)
+
+User returned G22_ROOT_DAC_DENY=PASS. This supports distinct UID979 cannot O_WRONLY-open the tested UID0-owned /tmp path with 0700 directory and 0600 ledger. It is USER-REPORTED, not an independent test of privileged production Stage store or inherited-FD/mount/ACL paths. No production deployment or approval was made. Root writer remains HOLD.
