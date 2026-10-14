@@ -205,3 +205,35 @@ def observe_market_body_research_once(
         "decision_authority": "NONE",
         "execution_effect": "NONE",
     }
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Explicit opt-in ONE-TIME NONROOT public-data probe for reviewers.
+
+    No daemon, no cron, no credentials, no persistence, no integration with
+    BS runtime. All three GET requests are bounded by existing egress limits.
+    """
+    import argparse
+    from scripts.ops.spot_v4_s8_public_market_unix_broker_v1 import (
+        credentialless_session,
+    )
+
+    parser = argparse.ArgumentParser(description="Nonproduction market body audit")
+    parser.add_argument("--live-public-research-only", action="store_true")
+    parser.add_argument("--symbol", default="BTCUSDT")
+    args = parser.parse_args(argv)
+    if not args.live_public_research_only or os.geteuid() == 0:
+        raise MarketBodyObservationRejected("RESEARCH_NOT_EXPLICITLY_OPTED_IN")
+    when = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+    with credentialless_session() as session:
+        out = observe_market_body_research_once(
+            symbol=args.symbol,
+            market_data_as_of=when.isoformat().replace("+00:00", "Z"),
+            session=session,
+        )
+    print(json.dumps(out, sort_keys=True, separators=(",", ":"), allow_nan=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
