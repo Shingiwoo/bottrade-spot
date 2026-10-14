@@ -40,6 +40,10 @@ REQUIRED_POLICY = {
     "LockPersonality": "yes",
     "UMask": "0077",
     "Restart": "no",
+    "TimeoutStartSec": "600s",
+    "TimeoutStopSec": "20s",
+    "KillMode": "control-group",
+    "SendSIGKILL": "yes",
     "ReadWritePaths": STATE,
 }
 KEYS = frozenset({
