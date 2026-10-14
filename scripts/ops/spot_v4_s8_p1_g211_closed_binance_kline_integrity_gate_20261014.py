@@ -191,3 +191,51 @@ def rebuild_from_raw_test_only(
         "decision_authority": "NONE",
         "execution_effect": "NONE",
     }
+
+
+def verify_g28_g210_one_hour_boundary_test_only(
+    *, checked_raw: Mapping[str, Any],
+    g28_native_1h_closed_at: str,
+    g210_current_closed_1h_at: str,
+) -> dict[str, Any]:
+    """Check real Binance REST close millisecond vs Stage 1H bar boundary.
+
+    Native HTF cutoff is Binance's last INCLUSIVE millisecond, e.g. 11:59:59.999.
+    Stage bar boundary used by G2.10 is EXCLUSIVE, e.g. 12:00:00.000.
+    The exact +1ms relationship prevents accidental drift while it grants no
+    market issuer or root ledger authority.
+    """
+    if (not isinstance(checked_raw, Mapping)
+            or checked_raw.get("model") != MODEL
+            or checked_raw.get("status") != "BINANCE_RAW_CLOSED_KLINES_CONTENT_VALIDATED_ONLY"
+            or checked_raw.get("market_issuer_authenticated") is not False
+            or checked_raw.get("runtime_acceptance_authorized") is not False):
+        raise KlineIntegrityRejected("KLINE_BRIDGE_SOURCE_UNVERIFIED")
+    frames = checked_raw.get("timeframes")
+    if not isinstance(frames, dict) or set(frames) != set(HTF_SPECS):
+        raise KlineIntegrityRejected("KLINE_BRIDGE_FRAME_SET_INVALID")
+    one_h = frames["1h"]
+    if not isinstance(one_h, Mapping):
+        raise KlineIntegrityRejected("KLINE_BRIDGE_FRAME_INVALID")
+    raw_close = one_h.get("latest_close_ms")
+    bar_boundary = one_h.get("latest_closed_boundary_ms")
+    if (type(raw_close) is not int or type(bar_boundary) is not int
+            or bar_boundary != raw_close + 1
+            or bar_boundary % INTERVAL_MS["1h"] != 0):
+        raise KlineIntegrityRejected("KLINE_BRIDGE_RAW_BOUNDARY_INVALID")
+    native_cutoff = _asof(g28_native_1h_closed_at)
+    stage_boundary = _asof(g210_current_closed_1h_at)
+    native_ms = round(native_cutoff.timestamp() * 1000)
+    stage_ms = round(stage_boundary.timestamp() * 1000)
+    if native_ms != raw_close or stage_ms != bar_boundary:
+        raise KlineIntegrityRejected("KLINE_BRIDGE_NATIVE_STAGE_CUTOFF_MISMATCH")
+    return {
+        "status": "G211_TEST_ONLY_1H_BOUNDARY_PARITY",
+        "binance_inclusive_close_ms": raw_close,
+        "stage_exclusive_boundary_ms": bar_boundary,
+        "market_issuer_authenticated": False,
+        "root_commit_signed": False,
+        "runtime_acceptance_authorized": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
