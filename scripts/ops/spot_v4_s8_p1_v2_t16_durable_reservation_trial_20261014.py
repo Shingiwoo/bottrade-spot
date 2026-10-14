@@ -257,6 +257,16 @@ def _simulate_consume_before_append(
                 )
             except PriorLedgerRejected as exc:
                 raise BrokerTransactionRejected("LOCKED_G210_TRIAL_PRIOR_HOLD") from exc
+            receipt=request["native_receipt"]
+            if (prior_trial["prior_stage"].get("market_context_id")
+                    != receipt.get("market_context_id")
+                    or prior_trial["prior_stage"].get("stage")
+                    != receipt.get("previous_stage")
+                    or receipt.get("previous_episode_receipt_id")
+                    != prior_trial["prior_receipt_id"]
+                    or receipt.get("previous_v2_receipt_id")
+                    != prior_trial["prior_receipt_id"]):
+                raise BrokerTransactionRejected("LOCKED_G210_TRIAL_STAGE_CHAIN_SCOPE_DRIFT")
         consumed=_journal_rows(dirfd,test_owner_uid)
         if any(r["reservation_sha256"]==expected_reservation_sha256 for r in consumed):
             raise BrokerTransactionRejected("ROOT_RESERVATION_ALREADY_CONSUMED")
