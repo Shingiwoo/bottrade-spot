@@ -1,0 +1,23 @@
+# Spot V4 Stage V2 — consolidated main-target independent-review gate
+
+Date 2026-10-14 WIB. Main baseline: aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6. Source-only review artifact. No merge, deployment, root provisioning, market operation or service mutation authorized.
+
+## The stacked source problem
+Open PR #1153 and #1183 through #1199 span the P1 integration, Stage V2 source contract, immutable previews, natural one-shot, provenance verifier, socket-origin pidfd, owner ledger CAS/fsync, storage preflight, broker simulation and consumed reservation trial. These PRs are not merged, and repeated historical immutable 45/57/64/69-file release manifests are pinned to older exact SHAs. None is a final runtime release manifest. The single consolidated review diff against main is necessary before any cutover.
+
+## Required gates in strict order
+1. Independent reviewer evaluates the complete consolidated code diff, confirms Git provenance and chooses a single review/merge path. Stacked PRs must be reconciled, not mechanically mass-merged. No source QA automatically approves privileged runtime.
+2. True independently reviewed root service must own the *only* write-capable Stage V2 journal and reservation register, be protected from BS UID writes, obtain peer kernel credentials directly from accepted AF_UNIX socket (SO_PEERCRED and SO_PEERPIDFD), verify trusted systemd transient/executable/immutable SHA and root-issued run reservation, independently validate native Stage market packets, perform the durable consume-before-append+fsync sequence, and bind the actual committed receipt to the exact connected peer.
+3. Root-issued HMAC run proof from root-private secret must bind actual committed receipt and reservation while remaining inaccessible to BS or BE. Require replay/crash/symlink/ACL/mount/FD inheritance tests and explicit fail-closed manual reconciliation of consumed-but-not-committed tokens. T16 trial is not this service.
+4. After reviewed main merge, create a NEW final exact-SHA immutable release and rollback manifest. Preserve all old fixed-SHA release manifest tests and guards. Never weaken rules to make research branch pass.
+5. Only with separately approved root credential/marker and immutable SHA may one gated natural Stage V2 one-shot run. Validate <=55s public-market UDS child, actual closed 1H Stage transition, Pattern and FAST/MEDIUM/SWING causal results, and no unintended READY/PAPER/BE/LIVE/Telegram effects. Candidate S8 services stay inactive and legacy timers stay active until separate approved cutover.
+6. BS decides trade eligibility and full plan; BE alone executes exchange orders. No Binance trading keys or live orders touched by P1 provenance source tests.
+
+## Root boundaries checked read-only
+SentinelX control-plane euid 994; dedicated root-only store /var/lib/bottrade-spot-s8/stage_v2_root_writer_v1 ABSENT and /etc/bottrade-spot-s8/APPROVED_STAGE_V2_WRITER.json ABSENT. This state is expected while trusted broker not reviewed. Do not create the marker or store solely to satisfy a preflight. For a separately authorized non-mutating root audit, the operator can run:
+
+    sudo bash -lc 'id; stat -c "%n owner=%u:%g mode=%a type=%F" /var/lib/bottrade-spot-s8 /var/lib/bottrade-spot-s8/stage_v2_root_writer_v1 /etc/bottrade-spot-s8/APPROVED_STAGE_V2_WRITER.json 2>&1 || true; systemctl is-active spot-s8-unified-bs-paper.service spot-s8-public-market-bs.service || true'
+
+This command does not create files or restart services; do not paste secrets in chat.
+
+STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_BROKER_MISSING / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.

@@ -108,3 +108,8 @@ Found **two proved reasons T6 natural preflight could never accept actual produc
 - Added versioned WATCH-only strict broker transaction validation (run/release/reservation/peer identity/native receipt chain) and synthetic private-dir append under root-style lock, reusing T14 storage gate and T13 CAS+fsync witness.
 - NOT a root broker or proof of process-to-receipt origin: T15 uses injected fixture identity, no real socket or root signer, and the per-run reservation is not yet durably single-use; the same native receipt retry is denied, but full crash-safe replay defense requires a separately reviewed journal design.
 - Original V1/V2 writers, T9 no-success, S8 units/timers, READY/PAPER/BE/LIVE/Telegram, and Binance calls unchanged. P1 runtime HOLD, P2–P5 pending. See docs/operations/SPOT_V4_P1_STAGE_V2_T15_BROKER_TRANSACTION_CORE_20261014.md.
+
+
+## P1.1 T16 consume-before-append and consolidated review (2026-10-14)
+- Added synthetic durable consumed-reservations journal, fsync-before-append, burn-on-crash, deny same token with new transaction ID. No root service/credential/signer, no protected natural Stage packet. Existing T9 fail-closed remains.
+- Consolidated all stacked source review gates into docs/operations/SPOT_V4_P1_STAGE_V2_CONSOLIDATED_REVIEW_GATE_20261014.md. Independent review, root-only single writer, exact merged SHA, final release, P1 natural Stage/Pattern/Lanes and P2–P5 still HOLD; no cutover.

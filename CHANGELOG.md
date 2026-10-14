@@ -1,3 +1,9 @@
+## 2026-10-14 — T16 consumed-before-append trial and source consolidation
+
+- Source-only root-style reservation consumption register added: hash-chained, pre-existing 0600 journal is fsynced BEFORE native Stage V2 append. A crash burns the reservation, prevents replay with another transaction ID, and requires manual reconciliation; not a guaranteed two-file atomic commit.
+- Reuses T13 native CAS/fsync, T14 private store gate and T15 source-only broker transaction validation. No real root signer, root-issued token, trusted socket server, deployment or Stage acceptance. T9 attribution exit 3 retained.
+- Added a consolidated main-review checklist to avoid unreviewed PR stacking, including root/immutable-release/natural 1H Stage/Pattern/Lane/BE cutover blockers. See docs/operations/SPOT_V4_P1_STAGE_V2_T16_DURABLE_RESERVATION_PREAPPEND_TRIAL_20261014.md and docs/operations/SPOT_V4_P1_STAGE_V2_CONSOLIDATED_REVIEW_GATE_20261014.md.
+
 ## 2026-10-14 — T15 inert Stage V2 broker append transaction core
 
 - Source-only test harness for a future root-owned Stage V2 sole-append broker: strict canonical content-digest transaction schema, root-expected run/release/reservation and T12 peer identity constraints, native V2 chain/receipt validation, T14 private storage preflight, nonblocking exclusive lock, T13 fd-scoped CAS+fsync native append witness.
