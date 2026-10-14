@@ -209,3 +209,24 @@ def test_json_nan_denied_on_fd_read(source):
     source[2]["opportunity"].write_text('{"value":NaN}')
     with pytest.raises(ObservationOwnerRejected, match="NONFINITE_NUMBER"):
         physical(source)
+
+
+@pytest.mark.parametrize("collision", ["uid_alias", "gid_alias"])
+def test_observer_nss_alias_collision_rejected_before_state_open(monkeypatch, source, collision):
+    from types import SimpleNamespace
+    from scripts.ops import spot_v4_p1_g27b_observation_owner_source_fd_v1_20261014 as mod
+
+    monkeypatch.setattr(mod.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(mod.pwd, "getpwnam", lambda name: SimpleNamespace(
+        pw_name=name, pw_uid=1105, pw_gid=1106))
+    monkeypatch.setattr(mod.grp, "getgrnam", lambda name: SimpleNamespace(
+        gr_name=name, gr_gid=1106))
+    monkeypatch.setattr(mod.pwd, "getpwuid", lambda uid: SimpleNamespace(
+        pw_name="old_user" if collision == "uid_alias" else mod.OWNER))
+    monkeypatch.setattr(mod.grp, "getgrgid", lambda gid: SimpleNamespace(
+        gr_name="old_group" if collision == "gid_alias" else mod.OWNER))
+    def _refuse(*args, **kwargs):
+        pytest.fail("Unsafe state path opened before NSS verification")
+    monkeypatch.setattr(mod, "_open_fixed_state", _refuse)
+    with pytest.raises(ObservationOwnerRejected, match="NSS_ID_ALIAS_COLLISION"):
+        mod.require_root_observer_owner_sources(witness=source[3])
