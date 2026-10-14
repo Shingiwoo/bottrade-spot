@@ -165,3 +165,55 @@ def test_source_not_installed_and_t9_remains_no_success():
     assert "UNATTRIBUTED_V2_TRANSITION_WATCH_ONLY" in natural
     assert "return 0" not in natural
     assert "spot_v4_s8_p1_v2_t16_durable_reservation_trial" not in natural
+
+
+def test_fifo_reservation_journal_rejected_without_waiting_for_writer(tmp_path):
+    root, source, peer, request = setup(tmp_path)
+    (root/JOURNAL).unlink()
+    os.mkfifo(root/JOURNAL, 0o600)
+    with pytest.raises(BrokerTransactionRejected, match="RESERVATION_JOURNAL_NOT_PRIVATE"):
+        run(root, source, peer, request)
+    assert len((root/"stage_episode_continuity_v2.jsonl").read_text().splitlines()) == 1
+
+
+def test_durable_journal_modified_during_read_denied(tmp_path, monkeypatch):
+    import scripts.ops.spot_v4_s8_p1_v2_t16_durable_reservation_trial_20261014 as journal
+    root, source, peer, request = setup(tmp_path)
+    with pytest.raises(BrokerTransactionRejected, match="SIMULATED_CRASH"):
+        run(root, source, peer, request, crash=True)
+    path=root/JOURNAL
+    original=os.read
+    mutated=False
+
+    def concurrent_append(fd, n):
+        nonlocal mutated
+        data=original(fd, n)
+        if not mutated and os.readlink(f"/proc/self/fd/{fd}") == str(path):
+            mutated=True
+            # A rogue writer bypassing broker flock extends the same inode.
+            with path.open("ab") as out:
+                out.write(b"UNTRUSTED_APPEND")
+        return data
+
+    monkeypatch.setattr(journal.os, "read", concurrent_append)
+    with pytest.raises(BrokerTransactionRejected, match="RESERVATION_JOURNAL_CHANGED_DURING_READ"):
+        rows(root)
+    assert mutated
+
+
+def test_fifo_journal_cannot_leak_success_to_reconciliation(tmp_path):
+    from scripts.ops.spot_v4_s8_p1_v2_t20_reconciliation_trial_20261014 import (
+        _trial_readonly_reconciliation,
+    )
+    root, source, peer, request = setup(tmp_path)
+    (root/JOURNAL).unlink()
+    os.mkfifo(root/JOURNAL, 0o600)
+    fd=os.open(root, os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        with pytest.raises(BrokerTransactionRejected, match="RESERVATION_JOURNAL_NOT_PRIVATE"):
+            _trial_readonly_reconciliation(
+                fd, test_expected_owner_uid=os.geteuid(),
+                test_trusted_preexisting_rows=1,
+            )
+    finally:
+        os.close(fd)
