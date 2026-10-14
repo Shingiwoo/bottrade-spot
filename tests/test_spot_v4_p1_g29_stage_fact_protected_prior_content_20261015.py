@@ -114,7 +114,10 @@ def test_cross_owner_episode_and_trade_authority_fail_closed(inputs, change):
 ])
 def test_prior_native_causal_time_drift_is_rejected(inputs, change):
     change(inputs)
-    with pytest.raises(StageFactTrialRejected, match="PRIOR_NATIVE_CAUSAL_DRIFT"):
+    # If cutoff is changed without its matching Native 1H frame, the stricter
+    # frame parity guard rejects BEFORE causal-timestamp validation.
+    with pytest.raises(StageFactTrialRejected,
+                       match="PRIOR_NATIVE_CAUSAL_DRIFT|FRAME_CUTOFF_DRIFT"):
         perform(inputs)
 
 
