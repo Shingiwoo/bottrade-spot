@@ -24,3 +24,10 @@ PR #1200 still requires independent review, final merged exact SHA, new immutabl
 Relevant public documentation: Linux unix(7) https://man7.org/linux/man-pages/man7/unix.7.html and Linux process status https://man7.org/linux/man-pages/man5/proc_pid_status.5.html ; Binance Spot REST https://developers.binance.com/en/docs/products/spot/rest-api ; Spot Market https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . No Binance calls or API updates made.
 
 STATUS: T19_GID_SOURCE_QA / G1_REVIEW_PENDING / G2_ROOT_ONLY_NATIVE_WRITER_MISSING / P1_RUNTIME_HOLD / P2–P5_PENDING / NO_CUTOVER.
+
+## Committed source QA — 2026-10-14 WIB
+
+- Tested source SHA d733f35e53c1311ea1545024cad4edac954397f3; original main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6. 104 cumulative changed paths.
+- T17/T18/T19 real-kernel focused 34/34 PASS; actual SO_PEERCRED, SO_PEERPIDFD, SCM_CREDENTIALS, Gid process fields and callback-lifetime checks tested using unprivileged UID994/GID982, not production UID979/GID973.
+- Selected integrated Stage/P1, S8 UDS, SMC, Pattern/Lane/native source-behavior suite: 1477/1477 PASS (75 files, 11 warnings, 6 subtests) in 20.68s. Four fixed historical exact-release-SHA immutable manifest suites deliberately excluded unchanged; this is neither full CI nor runtime acceptance.
+- DOCUMENTATION_SYNC=PASS, CANONICAL_GOVERNANCE=PASS against unchanged main. No root sole-writer receipt proof, no signed run proof, no natural 1H Stage/Pattern/3-Lane and no cutover.
