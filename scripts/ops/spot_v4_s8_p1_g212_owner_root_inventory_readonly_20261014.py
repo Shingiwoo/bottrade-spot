@@ -122,6 +122,8 @@ def summarize_readonly_owner_packets(
             "owner_row_sha256": {k: _digest(matched[k]) for k in OWNER_MODELS},
         })
     admitted.sort(key=lambda x: (x["market_age_seconds"], x["identity_sha256"]))
+    if not admitted:
+        issues.append("NO_FRESH_CROSS_OWNER_CANDIDATE")
     return {
         "model": MODEL,
         "status": ("ROOT_OWNER_INVENTORY_CANDIDATES_ONLY" if not issues
