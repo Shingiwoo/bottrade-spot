@@ -45,3 +45,8 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 
 - T18 extends the T17 validated sender scope over a TEST-ONLY fd/fsync callback, retaining the socket-origin pidfd and enforcing post-commit UID/start ticks/cgroup/liveness. A real accepted AF_UNIX client exiting mid-callback denies success.
 - This is not a root native writer, producer receipt signer or production append. Sender death after commit means HOLD/no automatic retry. G1/G2 privileges, immutable release and natural Stage/Pattern/Lanes pending.
+
+## T18 source QA review addendum — 2026-10-14 WIB
+
+- T18 tested code SHA 5b83f3553b4225b1ab2a8ffbb2af6462604771d0, 1465/1465 selected tests PASS across 74 files. Real Linux connected-client sender identity and PIDFD-held private fd/fsync callback are tested. Root private append, sole-writer ownership, and source-to-receipt attestation are NOT.
+- Consolidated PR #1200 remains draft. Independent security review and separate root provisioning/one-shot natural acceptance stay blocked; do not merge on test counts alone.

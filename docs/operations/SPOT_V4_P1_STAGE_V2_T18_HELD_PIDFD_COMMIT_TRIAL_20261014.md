@@ -19,3 +19,10 @@ An independently reviewed root-only sole append service must obtain trusted run/
 Source references verified 2026-10-14: Linux unix(7) https://man7.org/linux/man-pages/man7/unix.7.html ; SO_PEERPIDFD selftest https://lists.openwall.net/linux-kernel/2023/03/16/871 ; Binance Spot REST https://developers.binance.com/en/docs/products/spot/rest-api and Market https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . No Binance market or order endpoint modified.
 
 STATUS: T18_HELD_PIDFD_SOURCE_QA / G1_REVIEW_PENDING / G2_ROOT_ONLY_NATIVE_RECEIPT_ATTESTOR_MISSING / P1_RUNTIME_HOLD / NO_CUTOVER.
+
+## T18 committed source QA receipt — 2026-10-14 WIB
+
+- Exact tested source SHA 5b83f3553b4225b1ab2a8ffbb2af6462604771d0; original main still aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6; cumulative main change: 102 paths. No root staging or exchange changes.
+- T17+T18 real Linux kernel/AF_UNIX focused 22/22 PASS; T18 test-only callback held the socket-origin pidfd across fsynced temporary-file write. A client subprocess exiting during callback was rejected and arbitrary callback errors cleaned descriptors.
+- Selected 74-file Stage/P1, S8 UDS, SMC/native Stage Pattern/Lane source-behavior regression: 1465/1465 PASS in 22.06 sec, 11 warnings, 6 subtests. Four historic fixed exact-SHA immutable manifest suites deliberately excluded unchanged; full repository CI and final release manifest not claimed.
+- DOCUMENTATION_SYNC=PASS, CANONICAL_GOVERNANCE=PASS against main (LIVE hard block and BS/BE ownership). Root store, root-issued token, signer, privileged native event/approved closed 1H Stage remain unavailable; no production acceptance.

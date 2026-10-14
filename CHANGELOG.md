@@ -7838,3 +7838,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - Source f7c0ad6d8c1d0c28e625db80faa645179e1dc26a: real-kernel T17 wire tests 17 PASS; 73-file integrated suite initial 1459 PASS/1 FAIL in known broker bounded-concurrency timing fixture, isolated module 7 PASS, full unchanged rerun 1460/1460 PASS (11 warnings, 6 subtests); four historic exact-SHA manifests omitted. Docs + canonical governance PASS.
 - No root authenticated fsynced receipt, no acceptance or production cutover.
+
+## T18 committed source QA closure — 2026-10-14 WIB
+
+- 5b83f3553b4225b1ab2a8ffbb2af6462604771d0: T17/T18 kernel socket focused 22 PASS, selected source regression 1465/1465 PASS (74 files, 11 warnings, 6 subtests), four old immutable SHA-manifest tests excluded unchanged. Documentation Sync and Canonical Governance PASS; 102 cumulative changed paths.
+- Trial PIDFD callback does not prove actual native V2 writer, original root signer/broker gap and G1/G2 gates still HOLD.
