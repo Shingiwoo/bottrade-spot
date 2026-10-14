@@ -238,3 +238,75 @@ def test_clean_digest_with_unauthorized_effect_rejected(setup):
         read_prior_stage_test_only(**{**args,
             "expected_prior_receipt_id":forged["receipt_id"],
             "expected_ledger_tail_receipt_id":forged["receipt_id"]})
+
+
+def test_g210_prior_fd_chain_to_existing_g29_stage_recompute_remains_test_only(tmp_path):
+    """Single fixture links disk-read prior to G2.9; market issuer STILL unproven."""
+    from test_spot_v4_unified_opportunity_stage_facts_l3_2 import (
+        OPP, NOW, PAST_CLOSE, CURRENT_CLOSE, packet, pattern, gen_registry,
+        bridge, prior,
+    )
+    from scripts.ops.spot_v4_s8_p1_g29_stage_fact_rebuild_trial_20261014 import (
+        recompute_stage_fact_test_only,
+    )
+    old = prior("PRE_GAINER")
+    seed = {
+        "model": "SPOT_V4_STAGE_PROVENANCE_RECEIPT_V2",
+        "status": "PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY",
+        "opportunity_id": OPP["opportunity_id"],
+        "symbol": OPP["symbol"], "episode_index": 1,
+        "market_context_id": OPP["market_context_id"],
+        "source_close_time": old["last_source_close_time"],
+        "evaluated_at": old["evaluated_at"],
+        "stage_state": old, "stage": old["stage"],
+        "previous_stage": "UNAVAILABLE",
+        "previous_v2_receipt_id": None,
+        "previous_episode_receipt_id": None,
+        "stage_carryover_authorized": False,
+        "decision_authority": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "telegram_mutation": False, "be_mutation": False,
+        "live_order_change": False,
+    }
+    seed["receipt_id"] = _digest(seed)
+    store = tmp_path / "private_fixture"
+    store.mkdir(mode=0o700)
+    store.chmod(0o700)
+    lock = store / ".root_writer.lock"
+    lock.touch(mode=0o600)
+    lock.chmod(0o600)
+    write_rows(store, [seed])
+    stored = read_prior_stage_test_only(
+        test_store=store,
+        symbol=OPP["symbol"], opportunity_id=OPP["opportunity_id"],
+        episode_index=1, expected_prior_receipt_id=seed["receipt_id"],
+        expected_ledger_count=1,
+        expected_ledger_tail_receipt_id=seed["receipt_id"],
+        current_closed_1h_at=CURRENT_CLOSE.isoformat(),
+        evaluated_at=NOW.isoformat(),
+    )
+    native = packet()
+    native["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_BOTTOM"] = pattern(
+        "CONFIRMED", confirmed=CURRENT_CLOSE, pivot=PAST_CLOSE
+    )
+    generation = gen_registry()
+    expected = bridge(native, current_prior=old, generation=generation)
+    assert expected["status"] == "PASS_CAUSAL_STAGE_FACT_WATCH_ONLY"
+    checked = recompute_stage_fact_test_only(
+        proven_opportunity=deepcopy(OPP),
+        proven_market_context={
+            "symbol": OPP["symbol"],
+            "market_context_id": OPP["market_context_id"],
+        },
+        proven_generation=generation["contexts"][0],
+        verified_prior_stage=stored["prior_stage"],
+        rebuilt_native_htf=native,
+        evaluated_at=NOW.isoformat(),
+        expected_stage_fact_sha256=_digest(expected),
+        expected_native_sha256=_digest(native),
+        synthetic_source_fixture=True,
+    )
+    assert checked["event_kind"] == "FIRST_RECLAIM_ACCEPTED"
+    assert checked["runtime_acceptance_authorized"] is False
+    assert checked["market_issuer_authenticated"] is False
+    assert stored["root_commit_signed"] is False
