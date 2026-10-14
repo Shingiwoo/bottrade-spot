@@ -224,12 +224,12 @@ def test_binance_inclusive_last_millisecond_parity_with_existing_stage_1h_bounda
         {"g210_current_closed_1h_at": "2026-10-14T12:00:01Z"},
     ):
         with pytest.raises(KlineIntegrityRejected, match="CUTOFF_MISMATCH"):
-            verify_g28_g210_one_hour_boundary_test_only(
-                checked_raw=verified,
-                g28_native_1h_closed_at=native_close,
-                g210_current_closed_1h_at=stage_boundary,
+            verify_g28_g210_one_hour_boundary_test_only(**{
+                "checked_raw": verified,
+                "g28_native_1h_closed_at": native_close,
+                "g210_current_closed_1h_at": stage_boundary,
                 **wrong,
-            )
+            })
 
 
 def test_binance_1h_bridge_forged_authority_rejected(raw_pages):
