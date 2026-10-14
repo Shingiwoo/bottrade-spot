@@ -76,3 +76,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 
 - Added non-privileged source-only fixture combining matching on-disk native V2 row/canonical payload bytes + T13 local fsync witness + T16 consumed reservation + T20 exact match prior to synthetic T10 HMAC. The fixture refuses euid0, uses an injected test key/peer and NEVER asserts root signer, native producer or production authorization.
 - Operator's privileged read-only report: UID0(root), spotv4bs UID979/GID973, root-only store ABSENT, root approval marker ABSENT. No provisioning or service activation performed.
+
+## T21 readback proof issuer trial QA — 2026-10-14 WIB
+
+- Synthetic readback + T10 HMAC contract consistency tests: 1508 selected behavior PASS on first source SHA 9745bba3c2a6fbbb8e67794ae0fbb27dfb96d522. T21 intentionally rejects euid0, signs only synthetic fake test key, observes injected peer and never invokes T9 exit-zero path. These results do not satisfy G1/G2 approval for a real privileged signer.

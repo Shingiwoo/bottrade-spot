@@ -7870,3 +7870,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - Source bb562f8d06709154077121e73d7fc8c71a385a57: focused T16/T20 22 PASS; selected source-behavior 1490/1490 PASS across 76 files, 11 warnings/6 subtests, four older immutable SHA manifest suites excluded. Documentation and Canonical Governance PASS; 107 cumulative paths vs unchanged main.
 - Root-only signer/broker, approved native UID979/GID973 connection, actual natural 1H Stage/Pattern/3 lanes and release remain HOLD.
+
+## T21 source regression — 2026-10-14 WIB
+
+- Source SHA 9745bba3c2a6fbbb8e67794ae0fbb27dfb96d522: selected Stage/P1/S8/Pattern/Lane/SMC regression 1508/1508 PASS across 77 files, 11 warnings/6 subtests, four historic fixed-SHA manifest suites excluded. Documentation Sync and Canonical Governance PASS.
+- Hardened T10 fixture compatibility verification to explicit required comparison instead of Python assert; 31 focused T20/T21 PASS. Root signer, privileged broker and natural Stage runtime remain missing.

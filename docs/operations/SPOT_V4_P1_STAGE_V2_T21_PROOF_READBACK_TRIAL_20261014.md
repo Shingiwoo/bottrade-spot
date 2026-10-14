@@ -25,3 +25,11 @@ Documentation checked 2026-10-14:
 - Binance official Spot REST https://developers.binance.com/en/docs/products/spot/rest-api (no market/order code changes)
 
 Status: T21_SYNTHETIC_READBACK_HMAC_CONTRACT_SOURCE_QA / G1_INDEPENDENT_REVIEW_PENDING / G2_ROOT_NATIVE_ISSUER_NOT_IMPLEMENTED / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Source QA evidence — 2026-10-14 WIB
+
+- Original T21 source SHA 9745bba3c2a6fbbb8e67794ae0fbb27dfb96d522, unchanged original main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6.
+- 18/18 T21 focused PASS; T20+T21 31/31 PASS; selected combined source-behavior 1508/1508 PASS across 77 files, 11 warnings, 6 subtests, 24.49 seconds. Four original SHA-pinned immutable manifest suites excluded without modification. Not full repository CI.
+- Document Sync and Canonical Governance PASS against main, research READY deny and BS/BE separation preserved.
+- Post-QA maintenance: replaced Python assert of T10 verification with a mandatory fail-closed explicit comparison (assertions disappear under python -O); T20/T21 focused 31/31 PASS. Full integrated suite repeated on final code separately.
+- Synthetic key and peer input demonstrate schema compatibility only. No protected root key, issuer, actual native receipt process attribution or root store/approval.

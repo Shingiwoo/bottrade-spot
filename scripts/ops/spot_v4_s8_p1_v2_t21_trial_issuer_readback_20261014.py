@@ -207,13 +207,15 @@ def _trial_issue_proof_after_readback(
         packet={**unsigned,"mac_sha256":hmac.new(
             test_hmac_key,_bytes(unsigned),hashlib.sha256,
         ).hexdigest()}
-        assert verify_root_supervisor_proof(
+        verified_ids=verify_root_supervisor_proof(
             packet=packet,root_private_key=test_hmac_key,
             run_id=run_id,source_sha=source_sha,
             reservation_sha256=reservation_sha256,
             reserved_at=reserved_at,checked_at=checked_at,
             validated_rows_before=rows[:-1],validated_rows_after=rows,
-        )==(row["receipt_id"],)
+        )
+        if verified_ids!=(row["receipt_id"],):
+            raise BrokerTransactionRejected("TRIAL_T10_PROOF_RECEIPT_DRIFT")
         return {
             "model":"SPOT_V4_P1_STAGE_V2_T21_SYNTHETIC_PROOF_TEST_ONLY",
             "status":"SIMULATED_HMAC_SCHEMA_COMPATIBLE_WATCH_ONLY",
