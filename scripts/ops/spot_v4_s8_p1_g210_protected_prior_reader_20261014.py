@@ -23,7 +23,7 @@ from scripts.ops.spot_v4_s8_p1_v2_t14_sole_writer_storage_gate_20261014 import (
 )
 
 MAX_LINE = 200_000
-HEX64 = re.compile(r"[0-9a-f]{64}\\Z")
+HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 
 class PriorLedgerRejected(ValueError):
     """No trusted prior Stage can be selected."""
