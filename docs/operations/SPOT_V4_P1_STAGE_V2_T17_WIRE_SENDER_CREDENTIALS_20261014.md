@@ -26,3 +26,11 @@ Official references checked 2026-10-14:
 Gates remain: independent security/code review of consolidated draft PR #1200; create root-owned single writer + replay-safe fsynced append + root-held signer; production exact merged-main immutable release; approved root marker; natural closed 1H Stage/Pattern/FAST-MEDIUM-SWING and bounded UDS validation. No cutover authorized.
 
 STATUS: T17_WIRE_SENDER_SOURCE_QA / G1_REVIEW_PENDING / G2_ROOT_BROKER_AND_COMMIT_PIN_MISSING / P1_RUNTIME_HOLD / P2-P5_PENDING / NO_CUTOVER.
+
+## Committed T17 source QA receipt — 2026-10-14 WIB
+
+- Tested source SHA f7c0ad6d8c1d0c28e625db80faa645179e1dc26a, main baseline aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6; cumulative main delta 100 paths.
+- T17 17/17 focused tests PASS on real Linux AF_UNIX socketpair and independent accepted client process, plus negative inherited child, UID/cgroup, bounded JSON duplicates/nonstandard values and deadlines.
+- 73-file combined Stage/P1, S8 broker UDS, native Pattern/Lane, SMC source-behavior suite: initial 1459 PASS / 1 FAIL for pre-existing bounded-concurrency broker fixture (BrokenPipeError after fake upstream 3-second timeout); isolated broker module rerun 7/7 PASS; unchanged combined rerun 1460/1460 PASS in 22.35s (11 warnings, 6 subtests). Both results retained: cannot claim the UDS broker timing test is non-flaky.
+- Four historic SHA-frozen immutable manifest suites intentionally excluded, not modified. Full repo CI and immutable release acceptance NOT claimed.
+- DOCUMENTATION_SYNC=PASS, CANONICAL_GOVERNANCE=PASS against main, including research READY deny, BS/BE separation, LIVE order hard block. No root runtime proof.

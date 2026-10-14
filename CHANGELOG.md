@@ -7827,3 +7827,8 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - Source SHA c72f2f04301205d3d226433903d9308d8c444ee4: 61 focused T14-T16 PASS; 1443/1443 selected Stage/P1/S8/SMC/Pattern/Lane behavioral tests PASS (72 files, 11 warnings, 6 subtests), four historic frozen exact-SHA manifest suites excluded and unmodified.
 - Documentation Sync and Canonical Governance PASS; 97 changed source/doc paths since original main. No privileged root-owned store or approved natural 1H Stage cutover.
+
+## T17 source regression closure — 2026-10-14 WIB
+
+- Source f7c0ad6d8c1d0c28e625db80faa645179e1dc26a: real-kernel T17 wire tests 17 PASS; 73-file integrated suite initial 1459 PASS/1 FAIL in known broker bounded-concurrency timing fixture, isolated module 7 PASS, full unchanged rerun 1460/1460 PASS (11 warnings, 6 subtests); four historic exact-SHA manifests omitted. Docs + canonical governance PASS.
+- No root authenticated fsynced receipt, no acceptance or production cutover.
