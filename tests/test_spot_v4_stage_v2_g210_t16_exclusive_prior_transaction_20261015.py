@@ -192,3 +192,44 @@ def test_untrusted_g210_result_never_claims_root_signed_receipt(tmp_path):
     assert r["root_signature"] is None
     assert r["decision_authority"] == "NONE"
     assert r["execution_effect"] == "NONE"
+
+
+def test_lock_fd_identity_replacement_is_rejected_even_with_valid_new_mode(tmp_path):
+    from scripts.ops.spot_v4_s8_p1_v2_t16_durable_reservation_trial_20261014 import (
+        _require_lock_inode_pinned_trial,
+    )
+    root, source, peer, request = setup(tmp_path)
+    df=os.open(root, os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    fd=os.open(root / ".root_writer.lock",os.O_RDWR|os.O_NOFOLLOW)
+    try:
+        old=root/".prior_writer_lock"
+        (root/".root_writer.lock").rename(old)
+        (root/".root_writer.lock").write_bytes(b"")
+        (root/".root_writer.lock").chmod(0o600)
+        with pytest.raises(BrokerTransactionRejected,match="LOCK_INODE_REPLACED_HOLD"):
+            _require_lock_inode_pinned_trial(df,fd,expected_uid=os.geteuid())
+    finally:
+        os.close(fd)
+        os.close(df)
+
+
+def test_lock_replacement_during_post_fsync_denies_success_and_burns_token(tmp_path):
+    root, source, peer, request = setup(tmp_path)
+    prior = root_args(root, request)
+
+    def displace_lock(new_rows, consumed, witness):
+        assert witness["file_fsynced"] is True
+        original=root/".root_writer.lock"
+        original.rename(root/".old_lock")
+        original.write_bytes(b"")
+        original.chmod(0o600)
+        return {"fake_root_attestation":True}
+
+    with pytest.raises(BrokerTransactionRejected,match="LOCK_INODE_REPLACED_HOLD"):
+        trial(root,source,peer,request,prior=prior,post=displace_lock)
+    assert len(journal_rows(root))==1
+    assert len((root / V2_LEDGER).read_text().splitlines())==2
+    # A different lock inode is now at the published path; trial MUST NOT
+    # re-use a consumed reservation, including after a simulated process exit.
+    with pytest.raises(BrokerTransactionRejected,match="ROOT_RESERVATION_ALREADY_CONSUMED"):
+        trial(root,source,peer,request,prior=prior)
