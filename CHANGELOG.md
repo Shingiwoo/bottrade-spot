@@ -7928,3 +7928,7 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 
 - 357ea9e7e430dbad0814a691246283f0b023ae4c: 73/73 focused G2.1–G2.3/T16/T22, 1572/1572 selected Stage/P1/S8/SMC/Pattern/Lane behavioral tests PASS (81 files, 11 warnings, 6 subtests). Four frozen legacy exact-SHA manifest tests excluded unchanged. Documentation Sync and Canonical Governance PASS, 122 cumulative changed paths.
 - Disposable root DAC evidence PASS operator-reported. Protected root writer/signature still G2 HOLD, independent review pending; no cutover.
+
+## G2.4 source QA checkpoint (2026-10-14 WIB)
+
+- Tested 749f90a6288a4aac61dd5ee4efffc527ad23689c: 13 G2.4 real-process failpoint/source tests PASS, 1585/1585 selected source regression PASS on rerun across 82 files (11 warnings/6 subtests). First run 1584 pass / 1 timing-flaky public-market UDS concurrency test failed (unchanged), isolated broker 7/7 PASS. Documentation Sync and Canonical Governance PASS. No root signer or independent candle provenance.

@@ -23,3 +23,10 @@ T15 now parses source_close_time as an aware timestamp and explicitly rejects fu
 Linux references checked 2026-10-14: https://man7.org/linux/man-pages/man7/unix.7.html (SO_PEERCRED/SCM_CREDENTIALS), https://man7.org/linux/man-pages/man2/openat2.2.html . Binance Spot market REST: https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . No Binance API calls or trading code changed.
 
 STATUS: G2_4_REAL_PROCESS_CRASH_REPLAY_PASS / G2_4_FUTURE_BAR_REJECTION_PASS / G2_4_INDEPENDENT_CANDLE_SOURCE_HOLD / G2_ROOT_OWNER_SIGNER_PENDING / G1_REVIEW_PENDING / P1_RUNTIME_HOLD / NO_CUTOVER.
+
+## Exact SHA source QA evidence — 2026-10-14 WIB
+
+- Source SHA 749f90a6288a4aac61dd5ee4efffc527ad23689c, 13/13 G2.4 focused tests PASS; selected 82-file Stage/P1/S8/SMC/Pattern/Lane regression **1585/1585 PASS** on second full run, 11 warnings, six subtests.
+- First integrated run at this SAME SHA had 1584 PASS / one test FAILED: public-market UDS broker fake upstream timed out after 3s, producing BrokenPipeError in test_saturated_server_rejects_without_upstream_or_waiting. This test file and its implementation were NOT changed by G2.4. Isolated broker suite rerun 7/7 PASS; exact same selected integrated suite rerun 1585/1585 PASS. Track its timing flakiness for release CI: an all-green rerun does not erase earlier failure.
+- Documentation Sync PASS and Canonical Governance PASS against unchanged main aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6. Four historic exact-SHA immutable manifest suites intentionally omitted unchanged; NOT full repository/real root/power-loss acceptance.
+- Real process hard death used os._exit(86) in separate unprivileged server OS process; it does not simulate whole-host power loss. No protected UID979 Stage source or separate trusted closed-1H upstream attested.

@@ -123,3 +123,7 @@ STATUS: CONSOLIDATED_SOURCE_REVIEW_PENDING / G1_REVIEW_PENDING / G2_PRIVILEGED_B
 ## G2.4 real process crash / future candle failclosed — 2026-10-14
 
 - Tests kill actual separate AF_UNIX sandbox broker process at before token, after durable consumed token, after native fsync and after synthetic test HMAC. New process cannot replay consumed reservation; read-only root-style T20 reconciler HOLD. A newly found false-positive native Stage candle source_close_time in future vs evaluated_at is now rejected by T15 before any fsync. Independent closed candle source and root-held writer/signature still missing.
+
+## G2.4 source QA and flaky unrelated concurrency test (2026-10-14 WIB)
+
+- SHA 749f90a6288a4aac61dd5ee4efffc527ad23689c: G2.4 13 focused PASS, selected 82-file regression rerun 1585/1585 PASS; initial 1584 pass / 1 flaky unchanged public-market broker saturation timing failure, isolated suite 7/7 PASS. Future-native-close flaw corrected. Real independent source and root signer still HOLD.
