@@ -231,5 +231,9 @@ def test_lock_replacement_during_post_fsync_denies_success_and_burns_token(tmp_p
     assert len((root / V2_LEDGER).read_text().splitlines())==2
     # A different lock inode is now at the published path; trial MUST NOT
     # re-use a consumed reservation, including after a simulated process exit.
-    with pytest.raises(BrokerTransactionRejected,match="ROOT_RESERVATION_ALREADY_CONSUMED"):
+    before_retry=(root / V2_LEDGER).read_bytes()
+    with pytest.raises(BrokerTransactionRejected,
+                       match="STALE_BROKER_COUNT|ROOT_RESERVATION_ALREADY_CONSUMED"):
         trial(root,source,peer,request,prior=prior)
+    assert (root / V2_LEDGER).read_bytes()==before_retry
+    assert len(journal_rows(root))==1
