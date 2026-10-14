@@ -181,6 +181,36 @@ def _append_consumed(dirfd: int, row: dict[str, Any], expected_owner_uid: int) -
     os.fsync(dirfd)
 
 
+def _require_lock_inode_pinned_trial(dirfd: int, lockfd: int, *, expected_uid: int) -> None:
+    """Source-only gate: current lock path MUST name the FD we actually flocked.
+
+    This is necessary against same-UID unlink/replacement, never proof of
+    privileged production sole writer or a substitute for root-only storage.
+    """
+    held=os.fstat(lockfd)
+    parent=os.fstat(dirfd)
+    if (not stat.S_ISREG(held.st_mode)
+            or held.st_uid != expected_uid
+            or stat.S_IMODE(held.st_mode) != 0o600
+            or held.st_nlink != 1 or held.st_dev != parent.st_dev):
+        raise BrokerTransactionRejected("SOLE_BROKER_LOCK_FD_UNTRUSTED")
+    current=-1
+    try:
+        current=os.open(LOCK_NAME,os.O_RDONLY|os.O_NONBLOCK|
+                        os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=dirfd)
+        observed=os.fstat(current)
+        if (observed.st_ino != held.st_ino or observed.st_dev != held.st_dev
+                or observed.st_nlink != held.st_nlink
+                or observed.st_uid != held.st_uid
+                or stat.S_IMODE(observed.st_mode) != 0o600):
+            raise BrokerTransactionRejected("SOLE_BROKER_LOCK_INODE_REPLACED_HOLD")
+    except OSError as exc:
+        raise BrokerTransactionRejected("SOLE_BROKER_LOCK_PATH_UNAVAILABLE") from exc
+    finally:
+        if current >= 0:
+            os.close(current)
+
+
 def _simulate_consume_before_append(
     dirfd: int, *, request: Mapping[str, Any],
     expected_run_id: str, expected_source_sha: str,
@@ -207,6 +237,7 @@ def _simulate_consume_before_append(
         except BlockingIOError as exc:
             raise BrokerTransactionRejected("SOLE_BROKER_WRITER_BUSY") from exc
         _audit_private_store_fd(dirfd,expected_uid=test_owner_uid)
+        _require_lock_inode_pinned_trial(dirfd,lockfd,expected_uid=test_owner_uid)
         rows=_read_ledger(dirfd,V2_LEDGER,required=True)
         try:
             _check_v2_chain(rows)
@@ -267,6 +298,7 @@ def _simulate_consume_before_append(
                     or receipt.get("previous_v2_receipt_id")
                     != prior_trial["prior_receipt_id"]):
                 raise BrokerTransactionRejected("LOCKED_G210_TRIAL_STAGE_CHAIN_SCOPE_DRIFT")
+        _require_lock_inode_pinned_trial(dirfd,lockfd,expected_uid=test_owner_uid)
         consumed=_journal_rows(dirfd,test_owner_uid)
         if any(r["reservation_sha256"]==expected_reservation_sha256 for r in consumed):
             raise BrokerTransactionRejected("ROOT_RESERVATION_ALREADY_CONSUMED")
@@ -300,6 +332,9 @@ def _simulate_consume_before_append(
             signed_trial=test_post_fsync_callback(
                 rows+[request["native_receipt"]],row,witness,
             )
+        # Never emit a success after a same-UID lock-path replacement, even
+        # if native append has already been fsynced. Reservation stays burned.
+        _require_lock_inode_pinned_trial(dirfd,lockfd,expected_uid=test_owner_uid)
         return {
             "status":"TEST_ONLY_CONSUMED_THEN_COMMITTED",
             "transaction_id":validated["transaction_id"],
