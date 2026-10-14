@@ -39,7 +39,7 @@ def _directory_metadata(fd: int, *, expected_uid: int, private: bool) -> os.stat
 def _file_metadata(dirfd: int, name: str, *, expected_uid: int, max_bytes: int) -> os.stat_result:
     fd = -1
     try:
-        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC,
+        fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC,
                      dir_fd=dirfd)
         st = os.fstat(fd)
         if (not stat.S_ISREG(st.st_mode)
