@@ -125,10 +125,6 @@ def recompute_stage_fact_from_prior_content_only(
     Do NOT use after releasing broker's sole-writer lock to authorize append.
     """
     from datetime import timedelta
-    from scripts.ops.spot_v4_s8_p1_g210_protected_prior_reader_20261014 import (
-        PriorLedgerRejected,
-    )
-
     if (not all(isinstance(x, Mapping) for x in (
             owner_opportunity, owner_market_context, owner_generation,
             native_rebuilt, prior_read_result))
@@ -180,16 +176,31 @@ def recompute_stage_fact_from_prior_content_only(
             or prior.get("opportunity_id") != oid
             or prior.get("market_context_id") != mcid
             or not isinstance(prior_read_result.get("prior_receipt_id"), str)
-            or len(prior_read_result["prior_receipt_id"]) != 64
+            or re.fullmatch(r"[0-9a-f]{64}", prior_read_result["prior_receipt_id"]) is None
             or not isinstance(prior_read_result.get(
                 "verified_ledger_tail_receipt_id"), str)
-            or len(prior_read_result["verified_ledger_tail_receipt_id"]) != 64):
+            or re.fullmatch(r"[0-9a-f]{64}", prior_read_result["verified_ledger_tail_receipt_id"]) is None
+            or prior.get("decision_authority") != "NONE"
+            or prior.get("ready_mutation") is not False
+            or prior.get("paper_mutation") is not False
+            or prior.get("be_mutation") is not False
+            or prior.get("live_order_change") is not False):
         raise StageFactTrialRejected("STAGE_FACT_PRIOR_EPISODE_DRIFT")
     assessed = timestamp(evaluated_at)
     native_asof = timestamp(native_rebuilt.get("market_data_as_of"))
     cutoffs = native_rebuilt.get("closed_bar_cutoffs")
     if not isinstance(cutoffs, Mapping) or set(cutoffs) != {"1h", "4h", "1d"}:
         raise StageFactTrialRejected("STAGE_FACT_NATIVE_CUTOFF_SET_DRIFT")
+    timeframes = native_rebuilt.get("timeframes")
+    if (not isinstance(timeframes, Mapping)
+            or set(timeframes) != set(cutoffs)
+            or any(not isinstance(timeframes[tf], Mapping)
+                   or timeframes[tf].get("status") != "PASS"
+                   or timeframes[tf].get("causal_boundary_verified") is not True
+                   or timestamp(timeframes[tf].get("closed_bar_cutoff"))
+                      != timestamp(cutoffs[tf])
+                   for tf in cutoffs)):
+        raise StageFactTrialRejected("STAGE_FACT_NATIVE_FRAME_CUTOFF_DRIFT")
     one_h_inclusive = timestamp(cutoffs["1h"])
     one_h_exclusive = one_h_inclusive + timedelta(milliseconds=1)
     earlier = timestamp(prior.get("last_source_close_time"))
