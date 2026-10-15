@@ -1,3 +1,7 @@
+## 2026-10-15 — S8→Web Native WATCH source-root alignment preflight (read-only, fail-closed)
+
+- Actual root-immutable R2 source 5fa Unified BS parent and original Stage-owner entrypoints booted successfully as **nonroot `spotv4bs`** under strict `PrivateNetwork/AF_UNIX/IPAddressDeny/ProtectSystem` sandbox with trading hard blocked; no running service touched. Found source-coherence blocker: S8 has 67 stale Oct 13 Opportunity rows, legacy Web has 74 Oct 15 rows; **0 common Opportunity+episode identities**, 0 S8 generation fresh within 15 minutes versus 26 on Web. Created pinned root read-only preflight for exact current four original Opportunity/MC/Phase3/Generation packet hashes across S8 and Web; actual host returns correct `BLOCKED_NO_EXACT_CURRENT_SOURCE_ALIGNMENT` exit 3, zero native publishing and zero trade authority. **119/119** related tests PASS. Runbook: `docs/operations/SPOT_V4_R2_NATIVE_CROSS_ROOT_PUBLISHER_PREFLIGHT_20261015.md`. LIVE/READY/PAPER/BE/Web unchanged.
+
 ## 2026-10-15 — R2 native same-owner merged SHA 5fa immutable 2955-file stage verified
 
 - Merged PR #1219 exact source `5fa1d5ee355d768b8b19e2865023fd224c0c8c87` staged root-only inert with 2955/2955 Git bytes/modes, exact 13-path manifest, 10 protected S8 blob parity, 5285/5285 previous trusted venv SHA256 parity, BS and Stage no-network smoke and original S8 unit states unchanged. **No live BS native ledger publication** or READY/PAPER/BE/LIVE cutover. See `docs/operations/SPOT_V4_R2_NATIVE_WATCH_SAME_BS_OWNER_OPTIN_20261015.md`.
