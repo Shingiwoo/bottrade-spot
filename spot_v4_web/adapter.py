@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from .candidate_reconciliation import build_candidate_reconciliation
+from .stage_history import load_stage_history
 
 OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 PAPER = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
@@ -1433,6 +1434,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         market_movers=market_movers,
         evaluated_at=status.get("evaluated_at") or now.isoformat(),
         enable_primary4=True,
+        stage_history=load_stage_history(research_root / "spot_v4_unified_opportunity_v1/stage_provenance_receipts.jsonl", evaluated_at=now.isoformat(), limit=64),
     )
 
     market_reference = major_reference or resilience_reference or {}
