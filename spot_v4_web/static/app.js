@@ -1392,6 +1392,7 @@ function renderPrimary4(payload) {
         <div><dt>MOVEMENT STAGE</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
         ${Array.isArray(row.movement_stage_history) && row.movement_stage_history.length ? `<div><dt>STAGE HISTORY · WATCH ONLY</dt><dd>${safeText(row.movement_stage_history.map(e => e.stage).join(" → "))} · historical, not current</dd></div>` : ""}
         <div><dt>SMC PATTERN</dt><dd>${safeText(row.patterns_status === "AVAILABLE" && Array.isArray(row.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published")}</dd></div>
+        ${row.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY" && row.native_pattern_lane_watch ? `<div><dt>NATIVE PATTERN · WATCH ONLY</dt><dd>${safeText(Object.entries(row.native_pattern_lane_watch.patterns_by_timeframe || {}).map(([tf,counts]) => tf + ": " + (counts.CONFIRMED || 0) + " confirmed").join(" · "))} · observational, not signal</dd></div><div><dt>LANE · WATCH ONLY</dt><dd>${safeText(Object.entries(row.native_pattern_lane_watch.lane_watch_statuses || {}).map(([lane,status]) => lane + ": " + status).join(" · "))} · not READY</dd></div>` : ""}
         <div><dt>LANE</dt><dd>${safeText(row.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION" && row.canonical_lane ? row.canonical_lane : "UNCLASSIFIED")}</dd></div>
         <div><dt>WHY</dt><dd>${safeText(op.why)}</dd></div>
         <div><dt>BLOCKER</dt><dd>${safeText(op.blocker)}</dd></div>
