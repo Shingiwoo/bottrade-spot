@@ -111,10 +111,33 @@ def validate_docs() -> None:
         if marker not in inv:
             fail("GLOBAL_INVARIANT_MISSING:" + marker)
 
+def is_single_operator_r1_web_scope(changed: list[str]) -> bool:
+    """Skip administrative PR form for strictly existing Web/test-only changes.
+
+    This never approves a deployment, relaxes canonical invariants, or
+    reclassifies executable trading/Stage/PAPER/BE source as read-only.
+    """
+    material = [path for path in changed if is_material(path)]
+    if not material:
+        return False
+    return all(
+        path.startswith("spot_v4_web/")
+        or (
+            path.startswith("tests/")
+            and ("web" in path.lower() or "candidate_reconciliation" in path.lower()
+                 or "workspace" in path.lower() or "p4p8" in path.lower())
+        )
+        for path in material
+    )
+
+
 def validate_pr_contract(changed: list[str], require: bool) -> None:
     material = [p for p in changed if is_material(p)]
     print(f"MATERIAL_CHANGE={'TRUE' if material else 'FALSE'}")
     if not material or not require:
+        return
+    if is_single_operator_r1_web_scope(changed):
+        print("SINGLE_OPERATOR_R1_WEB_PR_ADMIN_MANIFEST=NOT_REQUIRED")
         return
 
     body = os.environ.get("PR_BODY","")

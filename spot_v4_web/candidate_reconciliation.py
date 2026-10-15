@@ -72,6 +72,8 @@ def _base_row(symbol: str, opportunity_id: Any = None) -> dict:
         "opportunity_id": opportunity_id,
         "generation_id": None,
         "generation_instance_id": None,
+        "first_seen_at": None,
+        "first_seen_scope": "UNAVAILABLE",
         "_canonical_lane": None,
         "_canonical_lane_generation_id": None,
         "_canonical_lane_opportunity_id": None,
@@ -418,7 +420,7 @@ def _final_disposition(row: dict) -> tuple[str, str]:
     return "WATCH_BUILDING", "CURRENT_PROTECTED_CANDIDATE_NOT_YET_ACTIONABLE"
 
 
-def _opportunity_rows(unified_opportunities: list[dict], rows: dict) -> dict[str, list[dict]]:
+def _opportunity_rows(unified_opportunities: list[dict], rows: dict, now: datetime) -> dict[str, list[dict]]:
     by_symbol = defaultdict(list)
     for raw in unified_opportunities:
         if not isinstance(raw, dict):
@@ -428,6 +430,12 @@ def _opportunity_rows(unified_opportunities: list[dict], rows: dict) -> dict[str
         if not symbol or not opportunity_id:
             continue
         row = _ensure(rows, symbol, opportunity_id)
+        # Unified BS first_seen is an observed-window anchor, NOT all-time history.
+        # Copy only from this exact opportunity; reject invalid/future timestamps.
+        first_seen = _utc(raw.get("first_seen_at"))
+        if first_seen is not None and first_seen <= now:
+            row["first_seen_at"] = first_seen.isoformat().replace("+00:00", "Z")
+            row["first_seen_scope"] = "UNIFIED_BS_OBSERVED_WINDOW"
         by_symbol[symbol].append(row)
         sources = {
             str(v).upper()
@@ -620,7 +628,7 @@ def build_candidate_reconciliation(
 
     now = _utc(evaluated_at) or datetime.now(timezone.utc)
     rows: dict[tuple[str, str], dict] = {}
-    by_symbol = _opportunity_rows(_as_list(unified_opportunities), rows)
+    by_symbol = _opportunity_rows(_as_list(unified_opportunities), rows, now)
     active_opportunity_ids = {
         str(raw.get("opportunity_id"))
         for raw in _as_list(unified_opportunities)
@@ -843,6 +851,16 @@ def build_candidate_reconciliation(
             "current_ready_identity_source": "EXACT_ACTIVE_BS_AND_PAPER_READY" if exact_ready_identity else None,
             "canonical_lane": row.get("_canonical_lane") if lane_verified else None,
             "canonical_lane_source": "CURRENT_BS_EXACT_GENERATION" if lane_verified else None,
+            "first_seen_at": row.get("first_seen_at"),
+            "first_seen_scope": row.get("first_seen_scope"),
+            # Stage and Pattern are deliberately not inferred from rotation,
+            # market-mover, or unmerged research producer outputs.
+            "movement_stage_current": None,
+            "movement_stage_previous": None,
+            "movement_stage_as_of": None,
+            "movement_stage_status": "UNAVAILABLE_SOURCE_NOT_PUBLISHED",
+            "patterns": [],
+            "patterns_status": "UNAVAILABLE_SOURCE_NOT_PUBLISHED",
             "source_membership": sorted(row["source_membership"]),
             "protected_reason": sorted(row["protected_reason"]),
             "current_disposition": disposition,

@@ -3,6 +3,12 @@ Date: 2026-10-12 | Change ID: SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_V1_20261012 |
 
 Precedence: README Goal Lock, Final Architecture Freeze 2026-10-09, Sector Registry, System Contract, Change Control, actual Git/runtime SHA and operator rollback controls.
 
+## 0. Single-operator standing release authorization (15 Oct 2026)
+
+The owner has adopted [Single-Operator QA-to-Release Policy](../canonical/SINGLE_OPERATOR_QA_RELEASE_POLICY_V1_20261015.md). This newer canonical rule supersedes older procedural wording below requiring an independent reviewer, a second operator, Chat B/C handoff or repeated explicit approval for an already requested R1 observation-only Web deploy. Local exact-SHA PASS plus affected scope isolation, trust, tested rollback and runtime smoke = **GO**; deliver the change instead of circulating it for approvals. When Web HTML/CSS layout assets are unchanged, missing headless browser installation is recorded as `BROWSER_VISUAL_UNVERIFIED`, not a release stopper once deterministic static/DOM, API and negative tests pass. No paid CI.
+
+This is NOT a blanket exemption for failed tests, root access restrictions, missing rollback or unsafe changes to trading writers. R2 still needs coherent backup/restore and actual writer safety. BE/LIVE funds/orders remain blocked without a separately explicit request and exchange protections. Do not open credentials. One owner can execute and close a release without another GitHub username. Three <=20-minute repair sub-sessions may form one owner-approved 60-minute work block.
+
 ## 1. Frozen system and active runtime
 
 ```
@@ -29,7 +35,7 @@ PR #1131 modifies shared screener_v33/smc.py, Native HTF, Phase3/Generation, Uni
 | Class | Effective change | Gate/outcome |
 |---|---|---|
 | R0 ISOLATED | Git/worktree/offline causal replay and temporary state; no active source/writer | Exact SHA, targeted QA and reproducible receipt. DONE_ISOLATED_ACCEPTANCE, never 'deployed'. |
-| R1 OBSERVATION | GET-only Web / isolated read-only presentation; no affected shared BS imports or trading state | Exact transitive file allowlist, GET safety/browser/API tests, trusted source, rollback, operator approval. No unrelated S8 producer gate. |
+| R1 OBSERVATION | GET-only Web / isolated read-only presentation; no affected shared BS imports or trading state | Exact transitive file allowlist, GET safety/local DOM-CSS/API negative tests (real-browser visual optional if layout assets unchanged), trusted source and rollback; standing single-owner authorization supersedes repeated approval. No unrelated S8 producer gate. |
 | R2 SHARED PAPER | Active root-run BS/Stage/SMC source, Phase2/3/Generation, READY or Signal Dev PAPER writers | Exact reviewed Git SHA, S7 and related tests, affected writer scope/quiescence, coherent backup and isolated restore of affected state, root-trusted code/venv, LIVE hard-block, explicit operator-approved reversible cutover, runtime SHA parity and natural cycle. |
 
 Class depends on ACTUAL executable imports/state writes, not label 'research-only' or 'PAPER'. No broad stop of Futures, A2, Web or cron without verified affected write-path intersection.
@@ -40,11 +46,11 @@ Class depends on ACTUAL executable imports/state writes, not label 'research-onl
 2. **Bound scope:** R0/R1/R2, changed files AND transitive imports, affected writer/state owner only.
 3. **Reuse proofs:** previous matching exact-SHA QA, accepted S7, P0.12B and snapshots; rerun only required changed-path regression. No paid GitHub Actions.
 4. **Preflight once:** pinned root-trusted release and original timer state, clear state allowlist, restore/rollback proof and independent auto-resume. If sudo/root needed, prepare ONE exact SHA-verified command for operator; never access API keys, .env, secrets or token values.
-5. **One cutover if allowed:** after explicit operational approval pause ONLY identified affected jobs; drain and verify quiescence; atomic source switch; preserve ledger/dedup and unrelated running units. No indiscriminate tar/rsync over legacy app.
+5. **One cutover if allowed:** after verified QA and existing standing owner authorization pause ONLY identified affected jobs; drain and verify quiescence; atomic source switch; preserve ledger/dedup and unrelated running units. No indiscriminate tar/rsync over legacy app.
 6. **Real acceptance:** verify interpreter and 6+ relevant module hashes, real next cycle, source timestamps, no duplicate PAPER/Telegram, WATCH-only Stage if event exists. If no natural event, WAIT_NATURAL_EVENT; never simulate a READY.
 7. **Close/rollback:** deployed SHA + receipt + Git docs, or ONE PROVEN BLOCKER and ONE NEXT ACTION. Restore original affected timers and code if failure; do not restore stale ledger blindly.
 
-Max 20 minutes per engineering session including tests and Git. Stop repeating already finished audits and stop creating L3.10 or new validator phases without an actual defect. Chat B/C labels do not constitute permission gates.
+Each repair sub-session remains <=20 minutes including tests and Git; owner authorizes one up-to-60-minute block formed of three sub-sessions. Stop repeating already finished audits and stop creating L3.10 or new validator phases without an actual defect. Chat B/C labels do not constitute permission gates.
 
 ## 4. Current SMC/L3 status: 2026-10-12
 

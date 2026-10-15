@@ -1388,6 +1388,10 @@ function renderPrimary4(payload) {
       <div class="primary-symbol">${safeText(row.symbol)}</div>
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
       <dl class="primary-facts operational-facts">
+        <div><dt>FIRST SEEN (BS)</dt><dd>${safeText(row.first_seen_scope === "UNIFIED_BS_OBSERVED_WINDOW" && row.first_seen_at ? localTime(row.first_seen_at) : "UNAVAILABLE")}</dd></div>
+        <div><dt>MOVEMENT STAGE</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
+        <div><dt>SMC PATTERN</dt><dd>${safeText(row.patterns_status === "AVAILABLE" && Array.isArray(row.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published")}</dd></div>
+        <div><dt>LANE</dt><dd>${safeText(row.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION" && row.canonical_lane ? row.canonical_lane : "UNCLASSIFIED")}</dd></div>
         <div><dt>WHY</dt><dd>${safeText(op.why)}</dd></div>
         <div><dt>BLOCKER</dt><dd>${safeText(op.blocker)}</dd></div>
         <div><dt>NEXT</dt><dd>${safeText(op.next)}</dd></div>
@@ -4028,7 +4032,7 @@ function candidateHumanReadableDetailText(selection) {
 
   const currentRows = [];
   copyDetailField(currentRows, "Price", price == null ? null : fmtPrice(price));
-  copyDetailField(currentRows, "Stage", stage ? statusLabel(stage) : null);
+  copyDetailField(currentRows, "Rotation / Status", stage ? statusLabel(stage) : null);
   copyDetailField(currentRows, "Structure", structure || null);
   copyDetailField(currentRows, "RS vs BTC", rs || null);
   copyDetailField(currentRows, "Flow", flow || null);
@@ -4232,7 +4236,7 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const conditionRows = [
     ["Price", price == null ? null : fmtPrice(price)],
     ["Selected From", selectionSourceLabel(source)],
-    ["Stage", movement ? statusLabel(movement) : null],
+    ["Rotation / Status", movement ? statusLabel(movement) : null],
     ["Structure", structureParts.length ? structureParts.join(" · ") : null],
     ["RS vs BTC", rsParts.length ? rsParts.join(" · ") : null],
     ["Flow", flowParts.length ? flowParts.join(" · ") : null],
