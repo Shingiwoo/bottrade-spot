@@ -1,3 +1,8 @@
+## 2026-10-15 — WAL historical status continuity and exact WIB date filter (R1 Web)
+
+- Add a bounded, source-authentic 5-day observed-status excerpt in the existing Candidate Workspace and an optional WIB date filter on the GET history endpoint. WAL 13 Oct 14:18 WAIT_RECLAIM evidence becomes inspectable without generating BUY/READY or synthesizing Stage/Pattern/Lane. No BS writer/PAPER/BE/LIVE change.
+- Tests and release evidence: `tests/test_spot_v4_p4_wal_cross_day_history_ui_20261015.py`; `docs/operations/SPOT_V4_P4_WAL_CROSS_DAY_HISTORY_UI_20261015.md`.
+
 ## 2026-10-15 — Final merged candidate operator read-only root preflight accepted
 
 - Exact source SHA `b2da899e0019205ccba964a312e965e55b558977`, operator SHA256 `0ed5ac6c...`, passed new protected `--preflight-only` after avoiding a temporary Python stdlib module shadowing basename. Candidate S8 still has 67 stale Oct13 source rows and Web remains FRESH with no Native current receipt; **no market cycle started**, no persistent S8 unit activated or trading cutover. 101 security tests passed. See `docs/operations/SPOT_V4_R2_S8_FRESH_NATIVE_SINGLE_OWNER_ONESHOT_20261015.md`.

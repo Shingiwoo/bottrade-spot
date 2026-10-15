@@ -1419,3 +1419,24 @@ body.modal-open {
 .candidate-manual-grid span{font-size:11px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line;font-variant-numeric:tabular-nums;}
 @media(max-width:1100px){.candidate-manual-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:520px){.candidate-manual-grid{grid-template-columns:minmax(0,1fr);} .candidate-manual-actions{width:100%;}.candidate-manual-actions button{flex:1;}}
+
+
+/* P4 source-only status chronology: bounded historical excerpt, no BUY authority. */
+.candidate-cross-day-section { margin: 1rem 0; }
+.candidate-cross-day-section h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.candidate-cross-day-timeline {
+  max-height: 24rem;
+  overflow-y: auto;
+  margin: .65rem 0;
+  padding-left: 1.6rem;
+}
+.candidate-cross-day-timeline li {
+  padding: .55rem .5rem;
+  border-bottom: 1px solid var(--border, rgba(120,130,150,.24));
+}
+.candidate-cross-day-timeline time,
+.candidate-cross-day-timeline strong,
+.candidate-cross-day-timeline small { display: block; }
+.candidate-cross-day-timeline time { font-size: .82rem; opacity: .8; }
+.candidate-cross-day-timeline strong { font-size: .93rem; }
+.candidate-cross-day-timeline small { font-size: .8rem; overflow-wrap: anywhere; opacity: .82; }

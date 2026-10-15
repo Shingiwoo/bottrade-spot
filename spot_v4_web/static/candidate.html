@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=spot-p4p8-current-manual-review-m1-20261011">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=spot-p4p8-current-manual-review-m1-20261011-wal-timeline-20261015">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -114,6 +114,11 @@
       </div>
       <p class="candidate-history-event-note">EVENT 1–3 menunjukkan urutan waktu catatan pilihan, tidak sama dengan STEP deteksi atau READY.</p>
       <ol id="candidateHistoryMilestones" class="candidate-history-milestones" aria-label="Maksimal tiga event historis pilihan">Belum ada coin dipilih.</ol>
+      <section class="candidate-cross-day-section" aria-label="Perkembangan status historis lima hari">
+        <h3>Perubahan status lintas hari</h3>
+        <p id="candidateCrossDayHint" class="candidate-history-event-note">Cuplikan historis saja; bukan sinyal BUY.</p>
+        <ol id="candidateCrossDayTimeline" class="candidate-cross-day-timeline" aria-label="Event Sonar FAST dan Unified BS historis lintas hari">Cari coin untuk melihat perkembangan status.</ol>
+      </section>
       <div class="candidate-history-conclusion">
         <h3>Kesimpulan cepat</h3>
         <p id="candidateHistoryConclusion">Pilih coin untuk melihat catatan yang dapat dibuktikan.</p>
@@ -153,6 +158,8 @@
               <option value="GENERATION">Generation</option>
               <option value="CANONICAL_PLAN">Canonical Plan</option>
             </select>
+            <label for="candidateHistoryDay">Tanggal WIB</label>
+            <input id="candidateHistoryDay" type="date" aria-label="Filter tanggal WIB; kosong berarti semua tanggal">
             <button id="candidateHistoryMoreBtn" type="button" class="btn secondary" hidden>Event sebelumnya</button>
           </div>
           <div id="candidateHistoryRows" class="candidate-discovery-rows" aria-live="polite">Belum ada coin dipilih.</div>
@@ -559,6 +566,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=spot-p4p8-current-manual-review-m1-20261011"></script>
+  <script src="/static/candidate-workspace.js?v=spot-p4p8-current-manual-review-m1-20261011-wal-timeline-20261015"></script>
 </body>
 </html>
