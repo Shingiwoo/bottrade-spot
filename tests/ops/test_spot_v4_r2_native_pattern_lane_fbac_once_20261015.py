@@ -88,3 +88,20 @@ def test_canonical_owner_nosignal_default_never_changed():
     assert content.count('--emit-native-lane-watch')>=2
     assert '--execute-once' in content and '--preflight-only' in content
     assert 'systemctl\',\'restart' not in content
+
+
+def test_real_independent_15m_plus_closed_htf_native_source_attested():
+    mod=operator()
+    frames={tf:{'patterns':{str(i):{} for i in range(14)}}
+            for tf in ('15m','1h','4h','1d')}
+    hashes={k:'a'*64 for k in (
+        'opportunity','market_context','phase3','generation','native_htf','fast_15m')}
+    assert mod.verified_native_timeframe_source(frames,hashes) is True
+    assert mod.verified_native_timeframe_source({k:v for k,v in frames.items() if k!='15m'},
+        {k:v for k,v in hashes.items() if k!='fast_15m'}) is True
+    assert mod.verified_native_timeframe_source(frames,
+        {k:v for k,v in hashes.items() if k!='fast_15m'}) is False
+    assert mod.verified_native_timeframe_source(dict(frames,**{'5m':frames['15m']}),hashes) is False
+    assert mod.verified_native_timeframe_source({**frames,'15m':{'patterns':{}}},hashes) is False
+    assert mod.verified_native_timeframe_source(frames,{**hashes,'unknown': 'a'*64}) is False
+    assert mod.verified_native_timeframe_source(frames,{**hashes,'fast_15m':'../opaque'}) is False

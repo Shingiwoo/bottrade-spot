@@ -267,6 +267,31 @@ def stage_command(token: str, scope: Path, socket_path: Path) -> tuple[str,list[
     return name,argv
 
 
+def verified_native_timeframe_source(frames, source_hashes) -> bool:
+    # 15m is the independent FAST lane source, not a fabricated 1h alias.
+    # Require the extra 15m packet hash when exported. Current 1h/4h/1d
+    # geometry remains independently verified by the existing owner.
+    if not isinstance(frames, dict) or not frames:
+        return False
+    allowed={'15m','1h','4h','1d'}
+    if not set(frames).issubset(allowed):
+        return False
+    if not all(isinstance(info,dict) and
+               isinstance(info.get('patterns'),dict) and
+               len(info['patterns'])==14 for info in frames.values()):
+        return False
+    required={'opportunity','market_context','phase3','generation','native_htf'}
+    if '15m' in frames:
+        required.add('fast_15m')
+    if (not isinstance(source_hashes,dict) or
+        not required.issubset(source_hashes) or
+        not set(source_hashes).issubset(required)):
+        return False
+    return all(isinstance(value,str) and len(value)==64 and
+               all(c in '0123456789abcdef' for c in value)
+               for value in source_hashes.values())
+
+
 def verify_research_result(scope: Path) -> dict:
     state=scope/'spot_v4_unified_opportunity_v1'
     diagpath=state/'stage_provenance_cycle_diagnostics.json'
@@ -317,14 +342,9 @@ def verify_research_result(scope: Path) -> dict:
                 set(row.get('lanes') or {})=={'FAST','MEDIUM','SWING'},
                 'NATIVE_WATCH_RECEIPT_INVALID')
             frames=row.get('pattern_timeframes')
-            require(isinstance(frames,dict) and
-                    {'1h','4h','1d'}.issuperset(frames) and
-                    all(len(v.get('patterns') or {})==14 for v in frames.values()),
+            require(verified_native_timeframe_source(frames,
+                    row.get('source_packet_sha256')),
                     'NATIVE_PATTERN_TIMEFRAME_SCOPE_INVALID')
-            require(isinstance(row.get('source_packet_sha256'),dict) and
-                    all(isinstance(x,str) and len(x)==64
-                        for x in row['source_packet_sha256'].values()),
-                    'NATIVE_WATCH_SOURCE_HASH_MISSING')
             native_records.append(row)
     require(len(native_records)==native_count,'NATIVE_LEDGER_COUNT_MISMATCH')
     ledger=state/'stage_provenance_receipts.jsonl'

@@ -1,3 +1,7 @@
+## 2026-10-15 — Real 14 Pattern / three-Lane WATCH receipt accepted offline after FAST 15m verifier fix
+
+- Actual isolated native owner cycle on immutable `fbac70d...` source: 68 current source identities at preflight, five real Spot observations, **one signed PRE_GAINER Stage receipt (INITUSDT)** and **one signed native 14-Pattern/four-TF/three-Lane WATCH receipt (IOTXUSDT)**. External checker erroneously denied valid independent FAST 15m timeframe. Fixed its strict allowlist to include 15m, require independent `fast_15m` source hash and reject wrong 5m/bad hashes; archived natural root scope reverified **PASS offline**, no rerun or live mutation. 111 tests PASS. Still no native current Web/READY. See `docs/operations/SPOT_V4_R2_NATIVE_FBAC_DIAGNOSTIC_FIXED_NATURAL_ONESHOT_20261015.md`.
+
 ## 2026-10-15 — R2 immutable fbac 2947-blob source and fresh Native natural one-shot operator
 
 - Staged root immutable source `fbac70d539d055a5b3332012c6ae065a4940fdc1` from corrected Stage opt-in diagnostics (PR #1214), 2947/2947 Git blobs, 6 reviewed deltas, 10 S8 protected blobs, 5285 SHA256-matched prior trusted venv files. No candidate service activated; production Web unchanged. Added NEW distinct source-pinned root one-shot operator with `r2native2-*` state scopes and original nonroot UDS/PrivateNetwork trading boundaries. First `5c00ee` run was correctly blocked on absent Native persisted counters; do not reuse previous token. New source-focused tests 39 PASS. See `docs/operations/SPOT_V4_R2_NATIVE_FBAC_DIAGNOSTIC_FIXED_NATURAL_ONESHOT_20261015.md`.
