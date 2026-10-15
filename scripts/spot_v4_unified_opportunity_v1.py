@@ -237,6 +237,7 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
             for row in existing:
                 previous[row["symbol"]]=row
             appended=0
+            context_rollover_verified=0
             checked=0
             blockers={}
             # Bounded per cycle; no separate scanner, no new scheduler.
@@ -263,12 +264,13 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                         client=client,symbol=row["symbol"],as_of=context_asof,
                     )
                     old=previous.get(row["symbol"])
-                    # Original context/episode rotation is a NEW stage root,
-                    # never reused prior L3 Stage across context snapshots.
+                    # An episode reset discards the prior Stage. A normal
+                    # rotating Market Context snapshot is NOT an episode
+                    # reset: the signed receipt builder separately verifies
+                    # exact parent snapshot lineage and new 1h causal data.
                     if old is not None and (
                         old.get("opportunity_id")!=oid
                         or old.get("episode_index")!=row.get("episode_index")
-                        or old.get("market_context_id")!=current.get("market_context_id")
                     ):
                         old=None
                     rec=build_stage_provenance_receipt_v1(
@@ -302,10 +304,13 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 existing.append(rec)
                 previous[row["symbol"]]=rec
                 appended+=1
+                if rec.get("context_snapshot_rollover_verified") is True:
+                    context_rollover_verified+=1
             cycle_status={
                 "evaluated_at":now.isoformat(),
                 "status":"PASS_RESEARCH_STAGE_RECEIPT_CYCLE",
                 "checked":checked,"receipts_appended":appended,
+                "context_snapshot_rollovers_verified":context_rollover_verified,
                 "blocker_counts":blockers,
                 "stage_carryover_authorized":False,
                 "decision_authority":"NONE","execution_effect":"NONE",

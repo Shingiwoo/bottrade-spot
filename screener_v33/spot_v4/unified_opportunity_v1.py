@@ -2679,14 +2679,18 @@ def build_stage_provenance_receipt_v1(
         ):
             return block("BEARISH_BOS_OR_FUTURE_STRUCTURE")
     prev=None
+    context_rollover_from=None
     if previous_receipt is not None:
-        if (previous_receipt.get("model")!=result["model"]
+        if (not isinstance(previous_receipt,Mapping)
+            or previous_receipt.get("model")!=result["model"]
             or previous_receipt.get("status")!="PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY"
             or previous_receipt.get("opportunity_id")!=oid
+            or previous_receipt.get("symbol")!=symbol
             or previous_receipt.get("episode_index")!=episode
-            or previous_receipt.get("market_context_id")!=mcid
-            or previous_receipt.get("stage_carryover_authorized") is not False
-            or previous_receipt.get("ready_mutation") is not False):
+            or previous_receipt.get("stage_carryover_authorized") not in (False,True)
+            or any(previous_receipt.get(k) is not False for k in (
+                "ready_mutation","paper_mutation","be_mutation","live_order_change"
+            ))):
             return block("EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER")
         expected=previous_receipt.get("receipt_id")
         body=dict(previous_receipt)
@@ -2694,11 +2698,49 @@ def build_stage_provenance_receipt_v1(
         if not expected or expected!=hash_json(body):
             return block("PREVIOUS_RECEIPT_TAMPERED")
         prev=previous_receipt.get("stage_state")
-        if not isinstance(prev,Mapping):
-            return block("PREVIOUS_STAGE_STATE_MISSING")
+        if (not isinstance(prev,Mapping)
+            or prev.get("model")!="SPOT_V4_UNIFIED_OPPORTUNITY_MOVEMENT_OBSERVATION_V1"
+            or prev.get("opportunity_id")!=oid
+            or prev.get("symbol")!=symbol
+            or prev.get("market_context_id")!=previous_receipt.get("market_context_id")
+            or prev.get("stage") not in MOVEMENT_STAGES_V1
+            or prev.get("decision_authority")!="NONE"
+            or any(prev.get(k) is not False for k in (
+                "ready_mutation","paper_mutation","be_mutation","live_order_change"
+            ))):
+            return block("PREVIOUS_STAGE_STATE_PROVENANCE_INVALID")
         last_close=_ts(prev.get("last_source_close_time"))
         if last_close is None or close_at<=last_close:
             return block("DUPLICATE_OR_NON_MONOTONIC_CLOSED_BAR")
+        previous_mcid=str(previous_receipt.get("market_context_id") or "")
+        if previous_mcid!=mcid:
+            # Market Context IDs are SHA IDs of per-cycle snapshot timestamps;
+            # they cannot serve as stable Opportunity episode IDs. Cross-snapshot
+            # continuation is permitted ONLY for a signed, same-episode prior
+            # WATCH receipt and a strictly later current owner snapshot/bar.
+            # No trading/READY authority crosses this boundary.
+            from screener_v33.spot_v4.unified_market_context_v1 import _snapshot_id
+            old_observed=_ts(previous_receipt.get("market_context_observed_at"))
+            new_observed=_ts(market_context.get("observed_at"))
+            old_asof=_ts(previous_receipt.get("source_as_of"))
+            old_evaluated=_ts(previous_receipt.get("evaluated_at"))
+            if (old_observed is None or new_observed is None
+                or old_asof is None or old_evaluated is None
+                or previous_mcid!=_snapshot_id(oid,old_observed)
+                or mcid!=_snapshot_id(oid,new_observed)
+                or not old_observed<new_observed<=now
+                or not old_asof<=context_asof
+                or not last_close<=old_asof
+                or not _ts(prev.get("evaluated_at"))
+                or _ts(prev["evaluated_at"])>old_evaluated
+                or not old_evaluated<=now
+                or (now-old_evaluated).total_seconds()>24*3600):
+                return block("CONTEXT_ROLLOVER_CAUSAL_PROVENANCE_INVALID")
+            context_rollover_from=previous_mcid
+            # Rebind the observation-only Stage to the independently joined
+            # current snapshot after signed lineage and causal checks. The
+            # original prior context remains in the hashed receipt ancestry.
+            prev=dict(prev,market_context_id=mcid)
     gen_state={
         "model":_L32_GENERATION_MODEL,"contexts":[dict(generation)],
         "evaluated_at":generation.get("evaluated_at"),
@@ -2724,6 +2766,7 @@ def build_stage_provenance_receipt_v1(
     files=(
       "screener_v33/spot_v4/unified_opportunity_v1.py",
       "screener_v33/smc.py",
+      "screener_v33/spot_v4/unified_market_context_v1.py",
       "screener_v33/spot_v4/native_htf_structure_v1.py",
       "screener_v33/spot_v4/unified_invalidation_research_v1.py",
       "screener_v33/spot_v4/unified_generation_requalification_v1.py",
@@ -2766,6 +2809,9 @@ def build_stage_provenance_receipt_v1(
             if isinstance(generation.get("generation"),Mapping) else None
         ),
         "previous_receipt_id":previous_receipt.get("receipt_id") if previous_receipt else None,
+        "previous_market_context_id":context_rollover_from,
+        "context_snapshot_rollover_verified":context_rollover_from is not None,
+        "stage_carryover_authorized":context_rollover_from is not None,
         "stage_state":stage,
         "source_packet_sha256":{
             "opportunity":hash_json(opportunity),
