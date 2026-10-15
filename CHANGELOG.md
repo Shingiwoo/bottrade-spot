@@ -1,3 +1,10 @@
+## 2026-10-15 — R1 Web observation: exact First Seen + honest Stage/Pattern (source-only)
+
+- Existing GET-only Candidate Reconciliation projects `first_seen_at` strictly from the exact Unified BS opportunity identity, labeled `UNIFIED_BS_OBSERVED_WINDOW` (not all-time history); malformed/future data and symbol-only joins stay `UNAVAILABLE`.
+- Eight Movement Stage and fourteen Pattern **are not yet published by the accepted runtime producer**. Read-model fields remain explicit `UNAVAILABLE_SOURCE_NOT_PUBLISHED`, never aliased from Rotation, generic Market Mover, historic research, or fabricated READY.
+- Existing Live Monitor Primary-4 now shows First Seen / native Stage status / SMC Pattern status / verified canonical Lane next to existing WHY/BLOCKER/NEXT. Candidate Detail renames the old misleading Stage field to `Rotation / Status`.
+- Scope: `WEB_OBSERVATION_ONLY` source candidate; no deployed Web SHA claim, no source Stage producer, S8/PAPER/Telegram/BE/LIVE mutation. PR #1153 Stage-continuity gap remains a separate R2 blocker. Canonical 20-minute Change Control and exact-SHA deployment approvals preserved.
+
 ## 2026-10-13 — P0 67-cohort frozen evidence acceptance
 
 - Exact 67-cohort follow-up: 11 of 11 Matrix no-match rows have valid frozen T0 threshold-failure traces; 271 cell-rule fail events, zero reported missing-feature failures, and no FAST-only ingress suppression. Four widespread failed features across all 11: RS vs BTC 1H, RS vs BTC 4H, EMA13 15M hold, and coin 4H return. Rule failures do not establish economic false negatives.

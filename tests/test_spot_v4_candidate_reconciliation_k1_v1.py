@@ -168,3 +168,44 @@ def test_live_root_exposes_k1_read_model_additively():
     assert '"candidate_reconciliation": snapshot.get("candidate_reconciliation") or {}' in app
     assert "build_candidate_reconciliation(" in adapter
     assert '"candidate_reconciliation": candidate_reconciliation' in adapter
+
+
+def test_r1_first_seen_is_exact_current_unified_opportunity_not_history():
+    rows = _build(unified_opportunities=[
+        {"symbol": "ONEUSDT", "opportunity_id": "UO-1", "sources": ["PURE_BS"],
+         "first_seen_at": "2026-10-03T10:00:00Z", "pure_bs_selected": True},
+        {"symbol": "ONEUSDT", "opportunity_id": "UO-2", "sources": ["PURE_BS"],
+         "first_seen_at": "2026-10-03T11:00:00Z", "pure_bs_selected": True},
+    ], market_movers={"gainers": [{"symbol": "ONEUSDT", "stage": "EXPANDING"}]})["rows"]
+    anchored = {r["opportunity_id"]: r for r in rows}
+    assert anchored["UO-1"]["first_seen_at"] == "2026-10-03T10:00:00Z"
+    assert anchored["UO-2"]["first_seen_at"] == "2026-10-03T11:00:00Z"
+    assert anchored[None]["first_seen_at"] is None
+    assert anchored[None]["first_seen_scope"] == "UNAVAILABLE"
+    assert all(r["movement_stage_current"] is None for r in rows)
+    assert all(r["movement_stage_status"] == "UNAVAILABLE_SOURCE_NOT_PUBLISHED" for r in rows)
+    assert all(r["patterns"] == [] and r["patterns_status"] == "UNAVAILABLE_SOURCE_NOT_PUBLISHED" for r in rows)
+    assert all(r["canonical_ready"] is False for r in rows)
+
+
+def test_r1_first_seen_rejects_future_invalid_and_symbol_only_evidence():
+    rows = _build(unified_opportunities=[
+        {"symbol": "AUSDT", "opportunity_id": "A1", "sources": ["PURE_BS"],
+         "first_seen_at": "2026-10-04T11:30:00Z"},
+        {"symbol": "BUSDT", "opportunity_id": "B1", "sources": ["PURE_BS"],
+         "first_seen_at": "nonsense"},
+        {"symbol": "CUSDT", "sources": ["PURE_BS"],
+         "first_seen_at": "2026-10-03T11:00:00Z"},
+    ], evaluated_at="2026-10-03T11:30:00Z")["rows"]
+    assert len(rows) == 2
+    assert all(r["first_seen_at"] is None for r in rows)
+    assert all(r["first_seen_scope"] == "UNAVAILABLE" for r in rows)
+
+
+def test_r1_existing_web_uses_native_stage_truth_not_rotation_alias():
+    js = (ROOT / "spot_v4_web/static/app.js").read_text()
+    assert '"Rotation / Status"' in js
+    assert 'copyDetailField(currentRows, "Stage",' not in js
+    assert '["Stage", movement' not in js
+    assert 'MOVEMENT STAGE' in js and 'UNAVAILABLE · source not published' in js
+    assert 'FIRST SEEN (BS)' in js and 'SMC PATTERN' in js
