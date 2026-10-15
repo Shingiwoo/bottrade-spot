@@ -1,3 +1,9 @@
+## 2026-10-15 — Web MEGA three-panel decision label consistency (R1)
+
+- Fixed Trade Decision Board treating `MICRO_INVALIDATION_NOT_ACCEPTED_AS_FINAL_ENTRY_STOP` + BS `WAIT_RETEST` as terminal `SKIP / INVALID` due to substring matching. Now only explicit terminal INVALID tokens grant SKIP, independent WATCH classification remains observational and READY unchanged.
+- Show BS genuine P5 WAIT blocker and next recheck in Decision Board and Rotation Candidates; rename `Stage / Status` to `Rotasi / Gate BS` to distinguish rotation status from canonical Movement Stage. Bust app.js asset cache.
+- Regression tests and source grounding: `tests/test_spot_v4_web_bs_gate_classification_20261015.py`, `docs/operations/SPOT_V4_WEB_MEGA_THREE_PANEL_GATE_CONSISTENCY_20261015.md`. No BS/PAPER/Telegram/BE/LIVE modification.
+
 ## 2026-10-15 — LIVE original Unified BS Native 14 Pattern/3 Lane to Web accepted (MEGAUSDT)
 
 - First **real regular active Unified BS cycle** after source cutover generated **one signed MEGAUSDT original-owner Native WATCH** at 11:45:46 UTC, episode 207 and active Generation UG-5b7bd28de7d4f25777ec, actual four closed 15m/1h/4h/1d frames each with 14 canonical Pattern labels and FAST/MEDIUM/SWING WATCH keys. SHA256 receipt integrity PASS, root-owned original ledger 0600. Original BS Stage sidecar `status=PASS`, Native checked=5, appended=1. Existing unchanged Web live API `/api/v3/live-root` returned `native_watch_observations=1` among 77 candidates, MEGAUSDT `EXACT_CURRENT_OWNER_WATCH_ONLY`, no Native-granted READY. BS service completed normally and timer active, Web FRESH/HTTP200, PAPER/BE/LIVE unchanged. Natural Stage progression and full READY Entry/SL/TP remain pending. Receipt in `docs/operations/SPOT_V4_R2_ACTIVE_BS_NATIVE_WATCH_PROD_CUTOVER_20261015.md`.
