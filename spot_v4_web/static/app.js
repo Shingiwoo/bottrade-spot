@@ -1201,10 +1201,17 @@ function attachPrimarySonarBadge(symbol,el){
   el.textContent="STEP DATA_UNAVAILABLE · RECHECK";
   el.title=reason+" · klik OPEN untuk melihat riwayat atau perbarui data";
  };
+ // The card is recreated on every Web refresh. Its fallback deadline must
+ // be anchored to the ONE cached symbol request, not reset per DOM element.
+ const pendingEvidence=primarySonarEvidence(symbol);
+ const entry=primarySonarCache.get(symbol);
+ const elapsed=entry?.pending ? Math.max(0, Date.now()-entry.at) : 0;
+ const remaining=Math.max(0, PRIMARY_SONAR_BADGE_WAIT_MS-elapsed);
+ if(entry?.pending && remaining===0)unavailable("Bukti Sonar belum selesai dalam 16 detik");
  const timer=setTimeout(()=>{
   if(!settled)unavailable("Bukti Sonar belum selesai dalam 16 detik");
- },PRIMARY_SONAR_BADGE_WAIT_MS);
- primarySonarEvidence(symbol).then(evidence=>{
+ },remaining);
+ pendingEvidence.then(evidence=>{
   settled=true;
   clearTimeout(timer);
   if(isCurrent())applyPrimarySonarBadge(el,evidence);
@@ -1445,6 +1452,18 @@ function renderPrimary4(payload) {
   const status = $("reconciliationStripStatus");
   if (status) status.textContent =
     `${selection.selected_count ?? 0}/4 Primary · ${selection.eligible_count ?? 0} eligible · omission guard ${selection.omitted_without_reason_count === 0 ? "PASS" : "FAIL"}`;
+  const nativeStatus = $("reconciliationNativeWatchStatus");
+  if (nativeStatus) {
+    // Only source-validated, exact-current original-owner WATCH packets.
+    // This line does not change Primary-4 selection or the 16 secondary rows.
+    const nativeRows = reconciliationRows(payload).filter(row =>
+      row?.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY"
+      && row?.native_pattern_lane_watch && typeof row.symbol === "string");
+    const symbols = nativeRows.map(row => row.symbol).sort();
+    nativeStatus.textContent = symbols.length
+      ? `Native Pattern/Lane WATCH current (${symbols.length}): ${symbols.join(" · ")} · observational, NOT READY · Stage current unchanged`
+      : "Native Pattern/Lane WATCH current: 0 · no exact-current owner evidence · NOT READY";
+  }
 }
 
 function reconciliationGroup(row) {
