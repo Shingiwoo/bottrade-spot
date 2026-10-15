@@ -1,3 +1,7 @@
+## 2026-10-15 — Final merged candidate operator read-only root preflight accepted
+
+- Exact source SHA `b2da899e0019205ccba964a312e965e55b558977`, operator SHA256 `0ed5ac6c...`, passed new protected `--preflight-only` after avoiding a temporary Python stdlib module shadowing basename. Candidate S8 still has 67 stale Oct13 source rows and Web remains FRESH with no Native current receipt; **no market cycle started**, no persistent S8 unit activated or trading cutover. 101 security tests passed. See `docs/operations/SPOT_V4_R2_S8_FRESH_NATIVE_SINGLE_OWNER_ONESHOT_20261015.md`.
+
 ## 2026-10-15 — Mandatory cleanup of both Native S8 transient units before any one-shot
 
 - Before executing merged PR #1223 source, identified missing stop of the transient nonroot original BS parent on root `systemd-run --wait` interruption/timeout. Now always stop *both* temporary owner and public GET-only UDS broker even if one stop fails, independently confirm neither unit active, verify socket and original service parity, and fail closed otherwise. Added parent stop failure negative coverage; **101/101** S8/Stage/Native security regressions PASS. No root nontrading candidate cycle executed and no LIVE/PAPER/BE/Web modification. Runbook: `docs/operations/SPOT_V4_R2_S8_FRESH_NATIVE_SINGLE_OWNER_ONESHOT_20261015.md`.
