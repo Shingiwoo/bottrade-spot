@@ -1,3 +1,9 @@
+## 2026-10-15 — R1 Web First Seen deployed (single-operator Git-first release)
+
+- PR #1202 merged to main `8ff31dd401d6570e2394639492c955c27ceff5a3`. Exact source release `0ad125fbcaec87fc3f3d10a34e18ca2c2b55c8d7` is now active via root-trusted `fresh-rotation-web.service`; 53/53 file SHA256 parity, 28/28 rerun focused local tests PASS.
+- Actual post-cutover Web PID `3812435`, `/`, `/candidate` and `/api/v3/live-root` HTTP 200, 67 exact Unified BS First Seen among 71 candidate reconciliation rows; zero newly fabricated Stage/Pattern/READY. Rollback release `cee42cc16e7e41e54b0a9df23cf5c53f38c09354` retained.
+- Scope is R1 Web-only; BS, PAPER, Telegram, BE and LIVE untouched. Eight Stage/fourteen Pattern authentic producer publication remains pending. Full receipt: `docs/operations/SPOT_V4_R1_PR1202_WEB_PRODUCTION_CUTOVER_20261015.md`.
+
 ## 2026-10-15 — R1 Web observation: exact First Seen + honest Stage/Pattern (source-only)
 
 - Existing GET-only Candidate Reconciliation projects `first_seen_at` strictly from the exact Unified BS opportunity identity, labeled `UNIFIED_BS_OBSERVED_WINDOW` (not all-time history); malformed/future data and symbol-only joins stay `UNAVAILABLE`.
