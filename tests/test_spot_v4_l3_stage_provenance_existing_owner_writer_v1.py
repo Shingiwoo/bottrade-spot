@@ -225,6 +225,11 @@ def test_native_pattern_lane_watch_same_owner_opt_in_idempotent(tmp_path,monkeyp
     first=json.loads(capsys.readouterr().out)
     assert first['native_watch_enabled'] is True
     assert first['native_watch_appended']==1
+    persisted=json.loads((args.state_root/'stage_provenance_cycle_diagnostics.json').read_text())
+    assert persisted['native_watch_enabled'] is True
+    assert persisted['native_watch_checked']==1
+    assert persisted['native_watch_appended']==1
+    assert persisted['native_watch_blocker_counts']=={}
     assert calls==[fixture()[0]['opportunity_id']]
     assert native_calls==[] # inactive generation cannot trigger 15m request
     ledger=args.state_root/'native_pattern_lane_watch_receipts.jsonl'
@@ -243,6 +248,10 @@ def test_no_native_output_without_explicit_opt_in(tmp_path,monkeypatch,capsys):
     cycle=json.loads(capsys.readouterr().out)
     assert cycle['native_watch_enabled'] is False
     assert cycle['native_watch_appended']==0
+    persisted=json.loads((args.state_root/'stage_provenance_cycle_diagnostics.json').read_text())
+    assert 'native_watch_enabled' not in persisted
+    assert 'native_watch_checked' not in persisted
+    assert 'native_watch_appended' not in persisted
     assert not (args.state_root/'native_pattern_lane_watch_receipts.jsonl').exists()
 
 
@@ -283,3 +292,30 @@ def test_original_owner_writes_real_native_14_pattern_three_lane_packet_only_on_
     assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
     assert json.loads(capsys.readouterr().out)['native_watch_appended']==0
     assert len((args.state_root/'native_pattern_lane_watch_receipts.jsonl').read_text().splitlines())==1
+
+def test_native_diagnostics_gate_keeps_real_zero_and_rejects_fake_counts(tmp_path):
+    m=runner()
+    root=tmp_path/'stage_owner'
+    root.mkdir()
+    observed={
+        'status':'PASS_RESEARCH_STAGE_RECEIPT_CYCLE',
+        'evaluated_at':NOW.isoformat(),
+        'checked':5,'receipts_appended':0,
+        'native_watch_enabled':True,'native_watch_checked':5,
+        'native_watch_appended':0,
+        'native_watch_blocker_counts':{'CURRENT_GENERATION_MISSING':5},
+    }
+    result=m._publish_stage_cycle_diagnostics(root,observed)
+    assert result['native_watch_enabled'] is True
+    assert result['native_watch_checked']==5
+    assert result['native_watch_appended']==0
+    stored=json.loads((root/'stage_provenance_cycle_diagnostics.json').read_text())
+    assert stored['native_watch_blocker_counts']=={'CURRENT_GENERATION_MISSING':5}
+    for bad in (dict(native_watch_checked=6),dict(native_watch_appended=6),
+                dict(native_watch_checked=True),
+                dict(native_watch_blocker_counts={'BAD':-1}),
+                dict(native_watch_blocker_counts={'BAD':1.4})):
+        variant=dict(observed,**bad)
+        with pytest.raises(ValueError,match='NATIVE_WATCH_DIAGNOSTIC'):
+            m._publish_stage_cycle_diagnostics(root,variant)
+    assert json.loads((root/'stage_provenance_cycle_diagnostics.json').read_text())==stored
