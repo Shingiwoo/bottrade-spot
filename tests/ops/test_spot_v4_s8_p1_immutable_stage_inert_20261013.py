@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-BASE = "aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6"
+BASE = "e3ce7ba82ce2d45f2eef1ad58eed65fff244af79"
 OLD = "0e90dfb0889684d185f97d5e8097c054d04e7258"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py"
@@ -40,13 +40,17 @@ def test_exact_candidate_allowlist_cannot_smuggle_extra_files():
     m = load()
     changed = set(git("diff", "--name-only", BASE, "HEAD").splitlines())
     assert changed == m.ALLOWED_CHANGED
-    assert len(changed) == 45
+    assert len(changed) == 46
+    assert "docs/operations/SPOT_V4_R2_CAUSAL_STAGE_CONTEXT_ROLLOVER_20261015.md" in changed
+    assert "spot_v4_web/candidate_reconciliation.py" not in changed
+    assert "spot_v4_web/static/app.js" not in changed
+    assert "docs/canonical/CHANGE_CONTROL.md" not in changed
     assert "scripts/ops/spot_v4_s8_phase78_immutable_stage_20261013.py" not in changed
     assert "scripts/ops/spot_v4_s8_phase78_bs_only_once_20261013.py" not in changed
 
 
-def test_exact_candidate_git_tree_2930_and_prior_release_2888():
-    assert len(git("ls-tree", "-r", "--name-only", "HEAD").splitlines()) == 2930
+def test_exact_candidate_git_tree_2933_and_prior_release_2888():
+    assert len(git("ls-tree", "-r", "--name-only", "HEAD").splitlines()) == 2933
     assert len(git("ls-tree", "-r", "--name-only", OLD).splitlines()) == 2888
 
 

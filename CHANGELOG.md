@@ -1,3 +1,10 @@
+## 2026-10-15 — R2 P1 source integration to R1-live main, exact inert gate repin (NOT DEPLOYED)
+
+- PR #1204 merged into source branch #1153 at `76dab0ccfd98ce907e34a9cfcf4a3994e7990bae`. Merged exact latest main `e3ce7ba82ce2d45f2eef1ad58eed65fff244af79` in a clean isolated worktree; one CHANGELOG conflict resolved without dropping either R1 or P1 history. **R1 Web remains unchanged byte-for-byte against main**.
+- Exact reviewed R2 source delta grows from 45 to **46 files** solely to include `docs/operations/SPOT_V4_R2_CAUSAL_STAGE_CONTEXT_ROLLOVER_20261015.md`; merged total Git tree **2933 regular blobs**, original immutable S8 baseline remains **2888**. Updated existing inert stage operator and tests to pin the new main SHA, exactly 46 expected paths, 2933 blobs. All ten old S8 sensitive blobs + five Social Radar blobs remain protected and match.
+- P1 Stage source is still WATCH only; negative exact source, SHA, systemd, and credential controls preserved. All existing Web routes/R1 First Seen source identical to deployed main; PR #1203 WAL not included. **No root staging, scanner run, systemd restart, READY, PAPER, Telegram, BE, LIVE or Binance order.**
+- Release status: **R2_SOURCE_MERGE_TESTS_PASS / R2_IMMUTABLE_PROD_STAGE_NOT_RUN / R2_UI_3_GOALS_NOT_FULL**. Separate natural Stage/Pattern/Lane end-to-end acceptance and GET-only UI projection remain required before FULL.
+
 ## 2026-10-15 — R2 source-only signed Stage snapshot rollover, no trading cutover
 
 - Fix existing Unified Opportunity Stage receipt writer: rotate per-cycle Market Context snapshots without resetting a signed same-opportunity/same-episode observational Stage; exact owner ID, new closed 1H, prior hash, chronological as-of, 24h freshness and root-safe provenance remain required. Link old/new source IDs in signed receipt, continue only Stage WATCH. All READY/PAPER/BE/LIVE mutations remain false.

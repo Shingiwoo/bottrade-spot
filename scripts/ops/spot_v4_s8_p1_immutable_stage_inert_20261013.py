@@ -25,7 +25,7 @@ OLD_SHA = "0e90dfb0889684d185f97d5e8097c054d04e7258"
 BS_POINTER_SHA = "1dfe2c311d9a24af351d9370028224529be1340f"
 PAPER_SHA = "51f13dc2d670b1c47974a1bd7d33e6bdf897aa46"
 BROKER_SHA = "3b433d6758c152d1a01166e0ae2fd08971e51303"
-BASE_MAIN = "aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6"
+BASE_MAIN = "e3ce7ba82ce2d45f2eef1ad58eed65fff244af79"
 SOURCE_SHA = ""  # set only by explicit exact-HEAD --source-sha argument
 REPO = Path("/nonexistent-unconfigured-repo")  # set only by --repo-root
 RELEASES = Path("/opt/bottrade-spot/releases")
@@ -46,6 +46,9 @@ CANDIDATES = (
 )
 # Five public Social Radar Shadow source files merged in main PR #1182.
 # Preserve exact reviewed blobs and deny source drift when staging P1.
+# Baseline main now includes merged R1 Web PR1202 and single-owner R1 policy;
+# this inert source gate pins only the remaining 46 P1/R2 delta files.
+# No BS/PAPER/LIVE source or security blob from main is silently substituted.
 SOCIAL_RADAR_BLOBS = {
     "docs/SPOT_SOCIAL_INTELLIGENCE_SOURCE_RADAR_SHADOW_V1_20261013.md": "b77bbff69de8b6ad542d2d6064a45b17d204422a",
     "screener_v33/spot_v4/public_social_source_radar_v1.py": "c11cc22196cc95e7b7e4278a6873e1866c1c79a0",
@@ -59,6 +62,7 @@ ALLOWED_CHANGED = frozenset((
     "docs/operations/SPOT_V4_CHATC_L3L4_S8_EXACT_MAIN_SOURCE_RECONCILIATION_20261012.md",
     "docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md",
     "docs/operations/SPOT_V4_P1_STAGE_PATTERN_LANE_INTEGRATION_GATE_20261013.md",
+    "docs/operations/SPOT_V4_R2_CAUSAL_STAGE_CONTEXT_ROLLOVER_20261015.md",
     "docs/operations/data/CHAT_C_L3_POST_T0_EXISTING_REPLAY_RECEIPT_20261011.json",
     "docs/operations/data/CHAT_C_L3_T1_EVENT_COVERAGE_RECEIPT_20261011.json",
     "screener_v33/smc.py",
@@ -148,7 +152,7 @@ def verify_tree(directory: Path, manifest: list[tuple[Path, str, int]]) -> None:
         ).hexdigest()
         if observed != expected:
             raise RuntimeError("source_blob_mismatch")
-    if len(manifest) != 2930:
+    if len(manifest) != 2933:
         raise RuntimeError("unexpected_git_tree_count")
 
 
@@ -313,7 +317,7 @@ def preflight() -> tuple[list, list]:
             raise RuntimeError("release_path_not_root_trusted")
     old_manifest = entries(OLD_SHA)
     new_manifest = entries(SOURCE_SHA)
-    if len(old_manifest) != 2888 or len(new_manifest) != 2930:
+    if len(old_manifest) != 2888 or len(new_manifest) != 2933:
         raise RuntimeError("git_scope_drift")
     # Do not permit collateral edits to the canonical public client or Fresh pin:
     # preserve Chat B's reviewed exact Git blob from the historical S8 source.

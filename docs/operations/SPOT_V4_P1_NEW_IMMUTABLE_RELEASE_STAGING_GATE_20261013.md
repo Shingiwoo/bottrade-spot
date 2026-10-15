@@ -262,3 +262,9 @@ cross-snapshot continuity gate BLOCKED** and natural P1 acceptance
 **NOT PASS**. Inert staging remains prepared but **release to natural
 cycle is NO_GO** pending this source design/review and root evidence.
 No READY/PAPER/BE/LIVE changes.
+
+## 2026-10-15 — latest main reconciled (R2 source-only)
+
+- Git main now `e3ce7ba82ce2d45f2eef1ad58eed65fff244af79`, including operational R1 Web PR #1202 and the single-owner release policy **for R1 only**. Those main files are **not** part of P1 change scope. PR #1204 signed same-episode Stage rotation fix was merged into PR #1153 before the main sync. Historical prior baseline `aaa0fb2b…`, 45 delta, 2930 tree descriptions above refer exclusively to 2026-10-13 checkpoints; **do not stage using those older identifiers**.
+- The existing inert S8 P1 operator now explicitly pins new baseline main `e3ce7ba82ce2d45f2eef1ad58eed65fff244af79`, exactly **46 remaining changed paths** (including the 2026-10-15 causal Stage receipt runbook), and **2933 regular Git blobs**. Old trusted baseline `0e90df…` keeps **2888** blobs; ten high-risk S8 source Git blobs and five Social Radar blobs remain pinned to their trusted hashes. Test failure on the old 45/2930 manifest was expected and corrected by an exact re-attestation, **not by disabling the gate**.
+- No code merged to production S8; root inert staging must operate on a future exact **merged main** Git commit with clean source, verified hash and the unchanged S8/PAPER/Broker pointers, active original timers, disabled candidate services and explicit rollback. The existing S8 candidate Stage root remains inactive. For full UI goal, Stage/Pattern read model needs current as-of closed-bar proof, zero fabricated BUY/READY, and a new bounded BS-only natural acceptance.
