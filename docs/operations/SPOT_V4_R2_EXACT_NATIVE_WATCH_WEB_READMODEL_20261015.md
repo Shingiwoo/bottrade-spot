@@ -22,3 +22,12 @@
 **NOT DONE:** native owner current production ledger publication, Stage transitions across natural 1H closes, root Web-only release/QA, fully populated READY-only entry/SL/TP per SOP. No unconditional FULL-three-UI-objectives claim.
 
 **STATUS:** `NATIVE_WATCH_EXACT_WEB_SOURCE_TESTS_PASS / OWNER_CURRENT_LEDGER_ABSENT / WEB_CUTOVER_PENDING / FULL_THREE_UI_OBJECTIVES_NOT_DONE`.
+
+## Production Web-only cutover verified — 2026-10-15 07:05 UTC
+
+- Root-staged **55/55 exact Git blobs** from merged PR #1217 source `00f66adb26d98fe831c51b214eb7703c54347a3d`, with only four Web code files different from active prior `fc2aede7...`; old root immutable release preserved.
+- Staging GET `/health`, `/`, `/candidate`, `/api/v3/live-root` all HTTP 200 and FRESH; 78 candidate rows, **zero** current Native receipts (the actual original production owner ledger is not yet published), zero fabricated current Stage. Real Chromium/Playwright layout 390/768/1200/1440 **4/4 PASS**, zero JavaScript exception or HTTP errors or whole-page overflow; screenshots on VPS `/mnt/spot/ext/tmp/spot-r2-native-watch-web-00f66-qa-20261015/artifacts/`.
+- Atomic Web-only symlink cutover to immutable `00f66...`; only `fresh-rotation-web.service` restarted, PID **3856923 → 3951865**, new PID cwd and `/health` FRESH verified, production `/`, `/candidate`, and Live Root GET HTTP 200. New API exactly reports `native_watch_observations=0`, `native_watch_authority=EXACT_CURRENT_BS_WATCH_ONLY_NOT_READY`. Rollback to immutable `fc2aede7...` prepared but **not exercised** because all checks passed.
+- BS timers, S7 READY, PAPER, Telegram, BE/LIVE and five inactive S8 candidate units not modified. Private real IOTX historical 14-Pattern WATCH remains private and unpromoted. Remaining producer publication and natural Stage continuity are **NOT DONE**.
+
+**Status:** `R2_EXACT_NATIVE_WATCH_WEB_PRODUCTION_PASS / CURRENT_NATIVE_OWNER_LEDGER_ABSENT / FULL_THREE_UI_GOALS_NOT_DONE`.
