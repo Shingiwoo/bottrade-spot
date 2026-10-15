@@ -1,3 +1,7 @@
+## 2026-10-15 — Mandatory cleanup of both Native S8 transient units before any one-shot
+
+- Before executing merged PR #1223 source, identified missing stop of the transient nonroot original BS parent on root `systemd-run --wait` interruption/timeout. Now always stop *both* temporary owner and public GET-only UDS broker even if one stop fails, independently confirm neither unit active, verify socket and original service parity, and fail closed otherwise. Added parent stop failure negative coverage; **101/101** S8/Stage/Native security regressions PASS. No root nontrading candidate cycle executed and no LIVE/PAPER/BE/Web modification. Runbook: `docs/operations/SPOT_V4_R2_S8_FRESH_NATIVE_SINGLE_OWNER_ONESHOT_20261015.md`.
+
 ## 2026-10-15 — Fresh immutable S8 single-original-BS-owner nontrading one-shot source
 
 - Introduce a strict `--preflight-only` / `--execute-once` original Unified BS S8 candidate one-shot, sourcing exact immutable `5fa1d5ee...` and existing credentialless public GET-only UDS broker under nonroot private-network Stage owner boundaries. Preserves legacy timer and all S8 candidate units inactive, root-private candidate-state backup, no Web publication, forced fail-closed four fresh source snapshots and persisted Native checked/appended diagnostic. Broker cleanup on any failure. 10 dedicated tests and related S8/Native/Web regression in `docs/operations/SPOT_V4_R2_S8_FRESH_NATIVE_SINGLE_OWNER_ONESHOT_20261015.md`; source-only, no production deployment or trading action.

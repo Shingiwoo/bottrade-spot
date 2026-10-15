@@ -115,11 +115,12 @@ def test_broker_missing_socket_is_stopped_and_parent_never_started(monkeypatch):
     monkeypatch.setattr(m,'assert_socket',lambda sock: (_ for _ in ()).throw(RuntimeError('SOCKET_MISSING')))
     def mocked_call(argv,**kwargs):
         steps.append(argv[0])
-        return type('Result',(),{'returncode':0,'stdout':'','stderr':''})()
+        status=3 if argv[:2]==['systemctl','is-active'] else 0
+        return type('Result',(),{'returncode':status,'stdout':'','stderr':''})()
     monkeypatch.setattr(m,'call',mocked_call)
     with pytest.raises(RuntimeError,match='SOCKET_MISSING'):
         m.once()
-    assert steps==['market-create','systemctl']
+    assert steps==['market-create']+['systemctl']*4
 
 
 def test_parent_failure_preserves_candidate_only_evidence_and_broker_stop(monkeypatch):
@@ -134,14 +135,15 @@ def test_parent_failure_preserves_candidate_only_evidence_and_broker_stop(monkey
         events.append(argv[0])
         if argv[0]=='run-parent':
             return type('Result',(),{'returncode':3,'stdout':'','stderr':''})()
-        return type('Result',(),{'returncode':0,'stdout':'','stderr':''})()
+        status=3 if argv[:2]==['systemctl','is-active'] else 0
+        return type('Result',(),{'returncode':status,'stdout':'','stderr':''})()
     monkeypatch.setattr(m,'call',mocked_call)
     result=m.once()
     assert result['owner_exit']==3
     assert result['native_published_to_web'] is False
     assert result['ready_mutation'] is False
     assert result['paper_mutation'] is False
-    assert events==['start-market','run-parent','systemctl']
+    assert events==['start-market','run-parent']+['systemctl']*4
 
 def test_private_backup_refuses_symlink_before_copy(tmp_path,monkeypatch):
     m=runner()
@@ -154,3 +156,25 @@ def test_private_backup_refuses_symlink_before_copy(tmp_path,monkeypatch):
     with pytest.raises(RuntimeError,match='SPECIAL_FILE_FORBIDDEN'):
         m.safe_backup('bad-test')
     assert list(backup.iterdir())==[]
+
+def test_transient_parent_stop_exception_still_stops_broker(monkeypatch):
+    m=runner();stops=[]
+    monkeypatch.setattr(m,'preflight',lambda:{'units':'unchanged'})
+    monkeypatch.setattr(m,'summaries',lambda:{})
+    monkeypatch.setattr(m,'safe_backup',lambda token:(Path('/tmp/scoped-unpublished'),0))
+    monkeypatch.setattr(m,'market_command',lambda token:(['start-market'],Path('/tmp/no-real-native-socket')))
+    monkeypatch.setattr(m,'parent_command',lambda token,sock:['run-parent'])
+    monkeypatch.setattr(m,'assert_socket',lambda sock:None)
+    def fake(argv,**kwargs):
+        if argv[:2]==['systemctl','stop']:
+            stops.append(argv[2])
+            if argv[2].startswith('spot-r2-5fa-bs-'):
+                raise RuntimeError('SIMULATED_PARENT_STOP_FAILURE')
+        rc=3 if argv[:2]==['systemctl','is-active'] else 0
+        return type('Output',(),{'returncode':rc,'stdout':'','stderr':''})()
+    monkeypatch.setattr(m,'call',fake)
+    with pytest.raises(RuntimeError,match='TRANSIENT_UNIT_STOP_COMMAND_FAILED'):
+        m.once()
+    assert len(stops)==2
+    assert stops[0].startswith('spot-r2-5fa-bs-')
+    assert stops[1].startswith('spot-r2-5fa-market-')

@@ -260,7 +260,20 @@ def once():
                 except (ValueError,TypeError):result["stage_stdout_statuses"][key]="UNPARSEABLE"
         return result
     finally:
-        call(["systemctl","stop","spot-r2-5fa-market-"+token],timeout=20,check=False)
+        # If systemd-run --wait is interrupted or times out, its transient
+        # original BS parent may still be alive. Terminate BOTH units first,
+        # including if one stop command fails. Never leave an orphan scanner.
+        ephemeral=("spot-r2-5fa-bs-"+token,"spot-r2-5fa-market-"+token)
+        failed=[]
+        for name in ephemeral:
+            try:
+                call(["systemctl","stop",name],timeout=20,check=False)
+            except (OSError,RuntimeError,subprocess.SubprocessError) as exc:
+                failed.append(type(exc).__name__)
+        for name in ephemeral:
+            probe=call(["systemctl","is-active","--quiet",name],timeout=10,check=False)
+            require(probe.returncode!=0,"TRANSIENT_UNIT_STILL_ACTIVE_"+name)
+        require(not failed,"TRANSIENT_UNIT_STOP_COMMAND_FAILED")
         require(not sock.exists(),"BROKER_SOCKET_LEAKED")
         require(before==preflight(),"ORIGINAL_UNIT_DRIFT")
 

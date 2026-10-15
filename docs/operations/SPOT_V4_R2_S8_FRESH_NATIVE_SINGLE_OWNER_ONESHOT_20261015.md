@@ -27,3 +27,11 @@ Owner exit 0 is *not* sufficient: all four original Opportunity/Context/Phase3/G
 After a nontrading run, independently measure actual original owner fresh four-way source identity and all Native receipt integrity, then re-run the Web↔S8 source preflight. As long as Web root uses a different active owner/episode and source hashes, Native WATCH remains unavailable in production. A future controlled atomic source-root migration or signed four-packet bridge still requires a separate source and browser QA. No paper/BE/live cutover.
 
 **Current status:** `SOURCE_ONE_SHOT_READY_FOR_VERIFIED_COMMIT / CANDIDATE_EXECUTION_PENDING / WEB_NATIVE_PUBLICATION_NOT_DONE / THREE_UI_OBJECTIVES_NOT_FULL`.
+
+## 2026-10-15 — Mandatory transient-parent timeout cleanup fix
+
+During pre-execution review of merged PR #1223 (source SHA `d54dc655807e6d756200f62417eb1edc6ee851ce`) a safety gap was identified: after an interrupted `systemd-run --wait` or root subprocess timeout, the **temporary original BS parent may still exist**, even if its public-only broker has been stopped. The previous code only stopped the broker. **Do not run the PR #1223 version.**
+
+This corrective source now **always issues stop to BOTH the unique temporary BS parent and its public GET-only broker**, even if one stop request fails, then probes both with `systemctl is-active --quiet` to prove neither remains active. It also rechecks socket cleanup and all original BS timers / candidate units. An uncertain or failed cleanup is **fail-closed**, with no assertion that the cycle passed. This does not create a persistent scanner/timer, does not enable any candidate S8 unit and does not touch the original BS production service.
+
+Regression: **101/101** targeted S8 hotpath/credentials, Stage owner, Native Pattern/Lane, broker cleanup and source-provenance tests PASS. Added a negative test proving a simulated failed parent stop still triggers a broker stop and cannot report success. The prior prepared operator has **not** yet been run as a full live-market research cycle; this is an execution-safety source fix and is not a claim of fresh Native Web data.
