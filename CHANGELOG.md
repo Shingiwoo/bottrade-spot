@@ -1,3 +1,9 @@
+## 2026-10-15 — R1 WAL history timeline deployed to Web (PR #1203)
+
+- PR #1203 merged main `38fa38f8da52e68a5bb4c142e83e34db993c7db5`; deployed root-owned Web source `3dd943e25c188d0944a4aaa26f1914fd3c894fa8` at PID `4004030`. 55/55 exact Web source files passed SHA parity and 14/14 focused local tests PASS, governance/docs PASS.
+- Real WAL 13-Oct WIB journal filter and 15-event cross-day status excerpt served HTTP 200 post-cutover; `WAIT_RECLAIM` remains historical observation, never BUY. Existing Live Monitor/BS/PAPER/Telegram/BE/LIVE unchanged, no trading authority granted. Prior Web release `00f66adb...` preserved for rollback.
+- R2 current Native Stage/Pattern remains blocked by stale S8 Oct13 source vs Legacy Oct15 and not solved by Web-only deployment. Details: `docs/operations/SPOT_V4_R1_PR1203_WAL_WEB_CUTOVER_20261015.md`.
+
 ## 2026-10-15 — WAL historical status continuity and exact WIB date filter (R1 Web)
 
 - Add a bounded, source-authentic 5-day observed-status excerpt in the existing Candidate Workspace and an optional WIB date filter on the GET history endpoint. WAL 13 Oct 14:18 WAIT_RECLAIM evidence becomes inspectable without generating BUY/READY or synthesizing Stage/Pattern/Lane. No BS writer/PAPER/BE/LIVE change.
