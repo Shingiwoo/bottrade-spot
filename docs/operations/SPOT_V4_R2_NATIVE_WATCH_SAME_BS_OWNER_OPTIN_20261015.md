@@ -22,3 +22,12 @@
 - Binance official Spot API general REST guidance documents public market-data host `https://data-api.binance.vision` and open/close timestamped GET klines. The existing credentialless S8 public-only Unix-socket broker remains the only market channel permitted for isolated source validation. SOP-ANALISIS-CRYPTO-v2.1.md determines mandatory analysis data requirements and v2.2 supplements timing; WATCH facts do not bypass either or create a canonical trading decision.
 
 **Status:** `R2_NATIVE_SAME_OWNER_OPT_IN_SOURCE_PASS / LEGACY_PRODUCTION_OWNER_NOT_MIGRATED / CURRENT_OWNER_NATIVE_LEDGER_ABSENT / THREE_UI_OBJECTIVES_NOT_FULL`.
+
+## 2026-10-15: merged source immutable staging on control-plane (inert)
+
+- PR #1219 **merged** as exact Git main `5fa1d5ee355d768b8b19e2865023fd224c0c8c87` after **120/120 pytest PASS + 23 S8 subtests**, documentation sync and canonical governance PASS. No concurrent main drift at the time of source staging.
+- Root copied the **exact Git tree** into a new immutable S8 application source at `/opt/bottrade-spot/releases/5fa1d5ee355d768b8b19e2865023fd224c0c8c87/{app,venv}`: **2955/2955** SHA1 Git blob+mode/root-owner/hardlink parity, exact **13/13** allowlisted file delta against trusted older immutable fbac release, **10** security-critical S8 source blob pins unchanged, **5285/5285** trusted previous immutable venv files SHA256 identical. No symlinks in imported venv, no dependencies downloaded or changed. Native original owner/parent no-network `--help` and module smoke PASS.
+- Before and after stage: original **three BS/PAPER housekeeping timer states unchanged**, all five S8 candidate units still disabled/inactive, PAPER approval marker absent, Web active `00f66adb26d98fe831c51b214eb7703c54347a3d` still FRESH, original live BS parent and Stage scripts untouched. This is an **inert source release**, not an S8 candidate activation or production owner cutover.
+- **Technical work still required:** prove exact immutable S8 parent runs only in a nontrading guarded candidate (trusted code selection, UID/credential boundary, original source snapshot parity and GET-only public Binance UDS); ensure active legacy BS can be replaced atomically with rollback without dropping other canonical Phase sidecars. Only then enable owner `WATCH_ONLY` under that trusted source. Do not run an extra scanner/timer or copy a stale isolated IOTX receipt to Web. S7 READY and BE/LIVE remain blocked.
+
+**Status:** `R2_SINGLE_OWNER_SOURCE_MERGED / IMMUTABLE_2955_STAGE_PASS / LIVE_OWNER_CUTOVER_NOT_DONE / THREE_UI_GOALS_NOT_FULL`.
