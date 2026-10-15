@@ -2296,6 +2296,11 @@ function renderRows(payload) {
 
     const presentationRank = c.presentation_rank ?? (idx + 1);
     const sourceRank = c.source_rotation_rank ?? c.rotation_rank ?? "—";
+    const bsGate = rootBlocker(c);
+    const bsGateCaption = bsGate?.label && String(bsGate.status || "").startsWith("WAIT_")
+      ? '<span class="rotation-source-sub">BS ' + safeText(String(bsGate.status).replaceAll("_", " "))
+        + ' · ' + safeText(bsGate.label) + '</span>'
+      : "";
     tr.dataset.presentationRank = String(presentationRank);
     tr.dataset.sourceRotationRank = String(sourceRank);
     tr.dataset.presentationScope = String(c.presentation_scope || "");
@@ -2308,6 +2313,7 @@ function renderRows(payload) {
       <td>
         <strong>${statusLabel(c.status)}</strong>
         <span class="rotation-source-sub">${bsDevLabel(c)}</span>
+        ${bsGateCaption}
         <span class="rotation-source-provenance ${contract.className}">${contract.kind} · SRC#${sourceRank}</span>
       </td>
       <td>${c.flow_state || "—"}</td>
@@ -2541,7 +2547,10 @@ function decisionActionForCandidate(c, mode, currentGeneration=null) {
   const blocker = rootBlocker(c);
   const code = String(blocker?.code || "").toUpperCase();
   const gate = String(blocker?.status || "").toUpperCase();
-  if (code.includes("INVALID") || gate.includes("INVALID")) return {status:"INVALID",filter:"SKIP",className:"invalid"};
+  // MICRO_INVALIDATION_NOT_ACCEPTED is a WAIT_RETEST blocker, not an INVALID verdict.
+  const terminalInvalid = ["INVALID", "INVALIDATED"].includes(gate)
+    || /(?:^|_)(?:INVALID|INVALIDATED)(?:_|$)/.test(code);
+  if (terminalInvalid) return {status:"INVALID",filter:"SKIP",className:"invalid"};
 
   const antiChase = candidateRotationStrength(c).antiChase;
   if (antiChase) return {status:"EXTENDED",filter:"SKIP",className:"extended"};
@@ -2923,6 +2932,9 @@ function decisionBoardOperatorWhy(row) {
   if (row.action?.filter === "SKIP") return row.action?.status === "EXTENDED"
     ? "Harga sudah terlalu jauh; risiko mengejar entry."
     : "Bukti struktur belum memenuhi syarat entry.";
+  const sourceBlocker = rootBlocker(row.candidate);
+  if (String(sourceBlocker?.status || "").startsWith("WAIT_") && sourceBlocker?.label)
+    return "BS " + String(sourceBlocker.status).replaceAll("_", " ") + " · " + String(sourceBlocker.label);
   if (row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.why?.text)
     return safeText(row.reconciliation.operational_explanation.why.text);
   if (decisionSonarSupport(row.candidate)) return "Sonar mendeteksi momentum; entry BS belum terverifikasi.";
@@ -2936,6 +2948,13 @@ function decisionBoardOperatorNext(row) {
   if (row.kind === "OPEN_CONTEXT") return "Pantau posisi dan invalidasi rencana semula.";
   if (row.kind === "EARLY_EVIDENCE") return "Tunggu BS mengonfirmasi setup current.";
   if (row.action?.filter === "SKIP") return "Lewati; evaluasi hanya setelah setup baru.";
+  const sourceBlocker = rootBlocker(row.candidate);
+  if (sourceBlocker?.status === "WAIT_RETEST")
+    return "Tunggu retest dan BS menyetujui stop/invalidation final; belum entry.";
+  if (sourceBlocker?.status === "WAIT_REQUALIFICATION")
+    return "Tunggu requalification BS pada data baru; belum entry.";
+  if (sourceBlocker?.status === "WAIT_GEOMETRY")
+    return "Tunggu geometri setup tervalidasi BS; belum entry.";
   if (row.action?.filter === "NEAR" && row.reconciliation?.operational_explanation?.next?.text)
     return safeText(row.reconciliation.operational_explanation.next.text);
   const code=String(rootBlocker(row.candidate)?.code || "").toUpperCase();
