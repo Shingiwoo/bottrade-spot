@@ -472,6 +472,59 @@ def _run_unified_opportunity_sidecar(
 
 
 
+def _native_watch_cycle_telemetry_verified(state_root: Path, stdout: str) -> bool:
+    """Fail closed when opt-in owner has no persisted same-cycle Native proof.
+
+    Observational telemetry is not a Stage transition, READY, or trade grant.
+    The original Stage-only scheduler path does not call this validator.
+    """
+    import stat
+    try:
+        if not isinstance(stdout,str) or len(stdout)>12000:
+            return False
+        out=json.loads(stdout)
+        path=state_root/"stage_provenance_cycle_diagnostics.json"
+        meta=path.lstat()
+        if (not stat.S_ISREG(meta.st_mode) or path.is_symlink()
+            or meta.st_uid not in (0,979) or meta.st_mode & 0o002
+            or not 0<meta.st_size<=12000):
+            return False
+        stored=json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(out,dict) or not isinstance(stored,dict):
+            return False
+        if (out.get("status")!="PASS_RESEARCH_STAGE_RECEIPT_CYCLE"
+            or stored.get("status")!=out["status"]
+            or stored.get("model")!="SPOT_V4_STAGE_RECEIPT_CYCLE_DIAGNOSTICS_V1"
+            or stored.get("schema_version")!="1.0.0"):
+            return False
+        observed=out.get("evaluated_at")
+        if not isinstance(observed,str) or not observed or stored.get("evaluated_at")!=observed:
+            return False
+        checked=out.get("checked")
+        native=out.get("native_watch_checked")
+        appended=out.get("native_watch_appended")
+        if (type(checked) is not int or not 0<=checked<=5
+            or type(native) is not int or native!=checked
+            or type(appended) is not int or not 0<=appended<=native
+            or out.get("native_watch_enabled") is not True):
+            return False
+        for key in ("checked","receipts_appended","blocker_counts",
+                    "native_watch_enabled","native_watch_checked",
+                    "native_watch_appended","native_watch_blocker_counts"):
+            if stored.get(key)!=out.get(key):
+                return False
+        for packet in (out,stored):
+            if (packet.get("decision_authority")!="NONE"
+                or packet.get("execution_effect")!="NONE"
+                or any(packet.get(key) is not False for key in (
+                    "ready_mutation","paper_mutation","be_mutation",
+                    "live_order_change","stage_carryover_authorized"))):
+                return False
+        return True
+    except (OSError,ValueError,TypeError,UnicodeError,OverflowError):
+        return False
+
+
 def _run_unified_opportunity_stage_receipt_sidecar(
     app_root: Path, *, upstream_status: str,
 ) -> dict[str, Any]:
@@ -486,16 +539,43 @@ def _run_unified_opportunity_stage_receipt_sidecar(
     root=app_root / "research" / "spot_v4_unified_opportunity_v1"
     if not script.is_file():
         return {"status":"SKIP_SOURCE_MISSING","execution_effect":"NONE"}
+    # Only the same existing Stage receipt owner, and only under the
+    # independently attested immutable S8 trusted-code selection, may emit
+    # optional Native 14 Pattern + FAST/MEDIUM/SWING WATCH evidence. The
+    # ordinary live BS owner continues Stage-only with the default flag OFF.
+    native_flag=os.environ.get(
+        "SPOT_V4_S8_NATIVE_PATTERN_LANE_WATCH_OPT_IN",""
+    ).strip()
+    if native_flag not in ("", "WATCH_ONLY"):
+        return {"status":"FAIL_CLOSED_STAGE_RESEARCH_ONLY",
+                "reason":"NATIVE_WATCH_OPT_IN_UNRECOGNIZED",
+                "execution_effect":"NONE","decision_authority":"NONE",
+                "ready_mutation":False,"paper_mutation":False,
+                "be_mutation":False,"live_order_change":False}
+    if native_flag=="WATCH_ONLY" and _S8_UNIFIED_CODE_ROOT is None:
+        return {"status":"FAIL_CLOSED_STAGE_RESEARCH_ONLY",
+                "reason":"NATIVE_WATCH_REQUIRES_TRUSTED_S8_IMMUTABLE_OWNER",
+                "execution_effect":"NONE","decision_authority":"NONE",
+                "ready_mutation":False,"paper_mutation":False,
+                "be_mutation":False,"live_order_change":False}
     try:
         proc=subprocess.run(
-            [sys.executable,str(script),"--state-root",str(root),"--stage-receipts-only"],
-            check=False,capture_output=True,text=True,timeout=55,
+            [sys.executable,str(script),"--state-root",str(root),
+             "--stage-receipts-only",
+             *(["--emit-native-lane-watch"] if native_flag=="WATCH_ONLY" else [])],
+            check=False,capture_output=True,text=True,timeout=70,
         )
     except Exception as exc:
         return {"status":"FAIL_CLOSED_STAGE_RESEARCH_ONLY",
                 "error_type":type(exc).__name__,"execution_effect":"NONE"}
+    native_attested = (native_flag != "WATCH_ONLY"
+        or (proc.returncode == 0 and
+            _native_watch_cycle_telemetry_verified(root,proc.stdout or "")))
     return {
-        "status":"PASS" if proc.returncode==0 else "FAIL_CLOSED_STAGE_RESEARCH_ONLY",
+        "status":("PASS" if proc.returncode==0 and native_attested
+                  else "FAIL_CLOSED_STAGE_RESEARCH_ONLY"),
+        "reason":("NATIVE_WATCH_TELEMETRY_MISSING_OR_UNTRUSTED"
+                  if native_flag=="WATCH_ONLY" and not native_attested else ""),
         "returncode":int(proc.returncode),"execution_effect":"NONE",
         "decision_authority":"NONE","ready_mutation":False,
         "paper_mutation":False,"be_mutation":False,"live_order_change":False,
