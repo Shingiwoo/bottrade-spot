@@ -20,6 +20,13 @@ FROZEN_S7_FIXTURE_SHA256 = "006cbe74d09d723aaa8d5ea7c6e356d0aaa84cd5a64f13baed57
 FROZEN_PR916_SHA256 = "e95d01b8ec7a45466debbf5619050c41a18df4762ac3134c3b94574f7792e69e"
 CANDIDATE_PR916_SHA256 = "2ee2b7b4ea2511a0738f0e35fa3edf2be3137402a1eed09a1f627c74496c0b9f"
 APPROVED_S8_SOURCE_REVISIONS = {
+    # Explicit source-only L3/L4 parent-child WATCH integration review:
+    # frozen S7 baseline byte-for-byte retained; no historical result changed.
+    # New parent-attestation functions have NONE decision authority.
+    "screener_v33/spot_v4/lane_parent_thesis_lifecycle_v1.py": (
+        "63db21c42cd4d53b824b6befcd80b5d7d236a5e3fcc830b35173eea98065cd60",
+        "f98b1975c1e0aeb3553f15832073bd6e5751922c5df5d7f2184433fde115dc36",
+    ),
     "screener_v33/spot_v4/final_qualification_research_v1.py": (
         "df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e",
         # Revalidated against exact trusted 044de release and current S8 source.

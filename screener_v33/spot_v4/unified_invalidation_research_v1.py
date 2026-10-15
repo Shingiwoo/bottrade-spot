@@ -1122,6 +1122,12 @@ def classify_invalidation_changes(
                 "evaluated_at": current_state.get("evaluated_at"),
                 "opportunity_id": opportunity_id,
                 "invalidation_research_id": row.get("invalidation_research_id"),
+                # Additive owner provenance only: these values already exist
+                # in the immutable Phase3 row. Never synthesize missing IDs,
+                # replay old events or trigger events on context jitter.
+                "market_context_id": row.get("market_context_id"),
+                "market_context_observed_at": row.get("market_context_observed_at"),
+                "market_data_as_of": row.get("market_data_as_of"),
                 "symbol": row.get("symbol"),
                 "research_disposition": row.get("research_disposition"),
                 "micro_guard_state": (

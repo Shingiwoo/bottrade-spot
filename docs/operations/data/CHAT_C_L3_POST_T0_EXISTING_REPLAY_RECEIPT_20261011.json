@@ -1,0 +1,209 @@
+{
+  "existing_replay": "screener_v33.spot_v4.unified_opportunity_v1.replay_movement_stages_v1",
+  "h4_dry_run": "PASS_239520_ROWS_23952_SNAPSHOTS",
+  "h4_replay_coverage_end": "2026-09-24T23:59:59.999000Z",
+  "market_snapshot_refetched": false,
+  "model": "CHAT_C_L3_EXISTING_REPLAY_POST_T0_DECISION_AUDIT_V1",
+  "natural_confirmed_stage_transitions": 0,
+  "ready_paper_be_live_mutation": false,
+  "rows": [
+    {
+      "attested_new_stage_facts": false,
+      "cutoff_check": {
+        "15m": {
+          "last_closed_at_t0": "2026-10-09T23:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "1d": {
+          "last_closed_at_t0": "2026-10-09T23:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "1h": {
+          "last_closed_at_t0": "2026-10-09T23:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "4h": {
+          "last_closed_at_t0": "2026-10-09T23:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "5m": {
+          "last_closed_at_t0": "2026-10-10T00:04:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        }
+      },
+      "decision_lag_seconds": 25.597,
+      "existing_replay_recheck": "WAIT_CAUSAL_STAGE_FACTS",
+      "existing_replay_stage": "UNAVAILABLE",
+      "existing_replay_transitions": 0,
+      "generation_at": "2026-10-10T00:05:45.147377+00:00",
+      "generation_event_contains_context_id": false,
+      "generation_id": null,
+      "generation_status": "WAIT_RETEST_CANDIDATE",
+      "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+      "market_context_complete": true,
+      "market_context_id": "MC-c7622781af78c2308cff",
+      "opportunity_event": "SOURCE_PROVENANCE_CHANGED",
+      "opportunity_id": "UO-9908ee7fca1e81d552e4",
+      "opportunity_t0": "2026-10-10T00:05:19.550654+00:00",
+      "phase2_snapshot_at": "2026-10-10T00:05:20.478565+00:00",
+      "phase3_at": "2026-10-10T00:05:29.710496+00:00",
+      "phase3_disposition": "WAIT_RETEST_CANDIDATE",
+      "phase3_event_contains_context_id": false,
+      "phase3_geometry_complete": true,
+      "prior_stage_attested": false,
+      "relative_strength_1h_state": "OUTPERFORMING",
+      "stage_carryover_authorized": false,
+      "status": "PARTIAL_EVENT_TIMELINE_NO_STAGE_PROVENANCE",
+      "symbol": "STRKUSDT"
+    },
+    {
+      "attested_new_stage_facts": false,
+      "cutoff_check": {
+        "15m": {
+          "last_closed_at_t0": "2026-10-10T08:44:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "1d": {
+          "last_closed_at_t0": "2026-10-09T23:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "1h": {
+          "last_closed_at_t0": "2026-10-10T07:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "4h": {
+          "last_closed_at_t0": "2026-10-10T07:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "5m": {
+          "last_closed_at_t0": "2026-10-10T08:54:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        }
+      },
+      "decision_lag_seconds": 27.962,
+      "existing_replay_recheck": "WAIT_CAUSAL_STAGE_FACTS",
+      "existing_replay_stage": "UNAVAILABLE",
+      "existing_replay_transitions": 0,
+      "generation_at": "2026-10-10T08:59:20.887895+00:00",
+      "generation_event_contains_context_id": false,
+      "generation_id": "UG-606c27d1b1d258ccb0c1",
+      "generation_status": "GENERATION_ACTIVE_RESEARCH",
+      "macro_regime": "BTC_NEUTRAL_USDTD_RISING",
+      "market_context_complete": true,
+      "market_context_id": "MC-0d739072d3c56fbe2806",
+      "opportunity_event": "OPPORTUNITY_CREATED",
+      "opportunity_id": "UO-d590173412b33ec8c531",
+      "opportunity_t0": "2026-10-10T08:58:52.925566+00:00",
+      "phase2_snapshot_at": "2026-10-10T08:58:53.967512+00:00",
+      "phase3_at": "2026-10-10T08:59:04.083737+00:00",
+      "phase3_disposition": "DEEPER_STRUCTURAL_ANCHOR_CANDIDATE",
+      "phase3_event_contains_context_id": false,
+      "phase3_geometry_complete": true,
+      "prior_stage_attested": false,
+      "relative_strength_1h_state": "OUTPERFORMING",
+      "stage_carryover_authorized": false,
+      "status": "PARTIAL_EVENT_TIMELINE_NO_STAGE_PROVENANCE",
+      "symbol": "MBLUSDT"
+    },
+    {
+      "attested_new_stage_facts": false,
+      "cutoff_check": {
+        "15m": {
+          "last_closed_at_t0": "2026-10-10T05:14:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "1d": {
+          "last_closed_at_t0": "2026-10-09T23:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "1h": {
+          "last_closed_at_t0": "2026-10-10T04:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "4h": {
+          "last_closed_at_t0": "2026-10-10T03:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "5m": {
+          "last_closed_at_t0": "2026-10-10T05:14:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        }
+      },
+      "decision_lag_seconds": 27.393,
+      "existing_replay_recheck": "WAIT_CAUSAL_STAGE_FACTS",
+      "existing_replay_stage": "UNAVAILABLE",
+      "existing_replay_transitions": 0,
+      "generation_at": "2026-10-10T05:16:20.093195+00:00",
+      "generation_event_contains_context_id": false,
+      "generation_id": "UG-38f3199f939b13039e74",
+      "generation_status": "GENERATION_ACTIVE_RESEARCH",
+      "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+      "market_context_complete": true,
+      "market_context_id": "MC-35953755fdd6fbac97ed",
+      "opportunity_event": "SOURCE_PROVENANCE_CHANGED",
+      "opportunity_id": "UO-60378c9681b3e216841a",
+      "opportunity_t0": "2026-10-10T05:15:52.699852+00:00",
+      "phase2_snapshot_at": "2026-10-10T05:15:53.397727+00:00",
+      "phase3_at": "2026-10-10T05:16:04.082017+00:00",
+      "phase3_disposition": "DEEPER_STRUCTURAL_ANCHOR_CANDIDATE",
+      "phase3_event_contains_context_id": false,
+      "phase3_geometry_complete": true,
+      "prior_stage_attested": false,
+      "relative_strength_1h_state": "OUTPERFORMING",
+      "stage_carryover_authorized": false,
+      "status": "PARTIAL_EVENT_TIMELINE_NO_STAGE_PROVENANCE",
+      "symbol": "CHIPUSDT"
+    },
+    {
+      "attested_new_stage_facts": false,
+      "cutoff_check": {
+        "15m": {
+          "last_closed_at_t0": "2026-10-10T03:44:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "1d": {
+          "last_closed_at_t0": "2026-10-09T23:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "1h": {
+          "last_closed_at_t0": "2026-10-10T02:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "4h": {
+          "last_closed_at_t0": "2026-10-09T23:59:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        },
+        "5m": {
+          "last_closed_at_t0": "2026-10-10T03:54:59.999000+00:00",
+          "next_bar_closed_before_decision": false
+        }
+      },
+      "decision_lag_seconds": 26.202,
+      "existing_replay_recheck": "WAIT_CAUSAL_STAGE_FACTS",
+      "existing_replay_stage": "UNAVAILABLE",
+      "existing_replay_transitions": 0,
+      "generation_at": "2026-10-10T03:58:58.600551+00:00",
+      "generation_event_contains_context_id": false,
+      "generation_id": "UG-8dd64576871ab89b198a",
+      "generation_status": "GENERATION_ACTIVE_RESEARCH",
+      "macro_regime": "BTC_NEUTRAL_USDTD_RISING",
+      "market_context_complete": true,
+      "market_context_id": "MC-61cf1ddec626a04f650e",
+      "opportunity_event": "OPPORTUNITY_CREATED",
+      "opportunity_id": "UO-a1e25f419270fc31a34e",
+      "opportunity_t0": "2026-10-10T03:58:32.398669+00:00",
+      "phase2_snapshot_at": "2026-10-10T03:58:33.228759+00:00",
+      "phase3_at": "2026-10-10T03:58:43.328092+00:00",
+      "phase3_disposition": "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE",
+      "phase3_event_contains_context_id": false,
+      "phase3_geometry_complete": true,
+      "prior_stage_attested": false,
+      "relative_strength_1h_state": "UNDERPERFORMING",
+      "stage_carryover_authorized": false,
+      "status": "PARTIAL_EVENT_TIMELINE_NO_STAGE_PROVENANCE",
+      "symbol": "LUMIAUSDT"
+    }
+  ],
+  "source": "NATURAL_EXISTING_VPS_CHANGE_EVENT_LOGS",
+  "stage_carryover_authorized": false
+}

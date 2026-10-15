@@ -1,3 +1,124 @@
+## 2026-10-15 — R2 P1 source integration to R1-live main, exact inert gate repin (NOT DEPLOYED)
+
+- PR #1204 merged into source branch #1153 at `76dab0ccfd98ce907e34a9cfcf4a3994e7990bae`. Merged exact latest main `e3ce7ba82ce2d45f2eef1ad58eed65fff244af79` in a clean isolated worktree; one CHANGELOG conflict resolved without dropping either R1 or P1 history. **R1 Web remains unchanged byte-for-byte against main**.
+- Exact reviewed R2 source delta grows from 45 to **46 files** solely to include `docs/operations/SPOT_V4_R2_CAUSAL_STAGE_CONTEXT_ROLLOVER_20261015.md`; merged total Git tree **2933 regular blobs**, original immutable S8 baseline remains **2888**. Updated existing inert stage operator and tests to pin the new main SHA, exactly 46 expected paths, 2933 blobs. All ten old S8 sensitive blobs + five Social Radar blobs remain protected and match.
+- P1 Stage source is still WATCH only; negative exact source, SHA, systemd, and credential controls preserved. All existing Web routes/R1 First Seen source identical to deployed main; PR #1203 WAL not included. **No root staging, scanner run, systemd restart, READY, PAPER, Telegram, BE, LIVE or Binance order.**
+- Release status: **R2_SOURCE_MERGE_TESTS_PASS / R2_IMMUTABLE_PROD_STAGE_NOT_RUN / R2_UI_3_GOALS_NOT_FULL**. Separate natural Stage/Pattern/Lane end-to-end acceptance and GET-only UI projection remain required before FULL.
+
+## 2026-10-15 — R2 source-only signed Stage snapshot rollover, no trading cutover
+
+- Fix existing Unified Opportunity Stage receipt writer: rotate per-cycle Market Context snapshots without resetting a signed same-opportunity/same-episode observational Stage; exact owner ID, new closed 1H, prior hash, chronological as-of, 24h freshness and root-safe provenance remain required. Link old/new source IDs in signed receipt, continue only Stage WATCH. All READY/PAPER/BE/LIVE mutations remain false.
+- Regression 432/432 PASS (344 lifecycle + 88 S8/Phase3 security), including original owner and 14-Pattern/three-Lane tests. **Not merged/deployed** to active BS. Details: `docs/operations/SPOT_V4_R2_CAUSAL_STAGE_CONTEXT_ROLLOVER_20261015.md`.
+
+## 2026-10-13 — P1.4 natural Stage progression blocker proven (NO GO)
+
+- Review found Market Context ID is SHA-derived from Opportunity ID + observed_at; new natural snapshots create new Market Context identities by design. Stage receipt writer and builder reject reuse of prior PRE_GAINER across different Market Context IDs, so the existing V1 cannot provide the requested cross-cycle PRE_GAINER→later Stage timeline. This is an integrity/safety protection that must not be bypassed.
+- Added paired as-of test with a genuinely later 1H close and matching current Phase3/Generation/Market Context, confirming `EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER` (no fabricated Stage).
+- Tightened inert staging preflight from subset-delta to exact equality of all 45 reviewed changed paths (missing as well as extra change fails closed); new root staging must not occur until an independently reviewed, versioned cross-snapshot episode-continuity contract is designed and accepted.
+- No root changes; P1 source stage-label tests pass but **natural timeline acceptance remains blocked by source contract**, not merely lack of observed market movement. Proposed V2 episode-continuity design in `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`. PR #1153 remains unmerged; no PAPER, Telegram, BE, LIVE or READY changes.
+
+## 2026-10-13 — P1.4 rebase acceptance: Social Radar preserved, PR ready for independent review
+
+- Verified new main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` and merge sync into PR #1153; five Social Radar Shadow files unmodified (all exact Git blob parity). P1 delta 45 files, full tree 2930 blobs, existing S8 security pins unchanged.
+- New root-only inert stager manifest updated to new baseline/tree and five Radar blob pins; source-only QA exact HEAD `9c7bca850d9e3d103c37ffc60116ad11f3adcfd1`: **1112 pytest PASS**, canonical governance PASS, docs sync PASS. 55-second bounded Stage receipt and fail-closed timeout tests added; natural acceptance spec includes UDS, closed T0 provenance, rollback.
+- PR #1153 transitioned from Draft to **Ready for Review**, but independent APPROVED review still missing, so neither merge, root staging, nor natural BS-only acceptance was executed. No PAPER/READY/BE/LIVE/Telegram changes.
+- Runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
+
+## 2026-10-13 — P1.4 re-pin after main Social Radar #1182
+
+- Merged Git main `aaa0fb2b82ee18145e4a07fff2fb1d928e73fac6` into Draft P1 PR #1153. Five newly added Social Radar Shadow files preserved unchanged (5/5 exact Git blob parity, no duplicate scheduler or new authority). P1 changed paths remain 45; whole source tree now 2930 blobs (previously 2925).
+- New distinct inert P1 release operator now pins new main and 2930 blobs, retains old S8 immutable 2888 source and ten security blob parity checks, and adds five fixed Social Radar blob pins. Root stage remains forbidden before reviewed merged main SHA.
+- Extended tests with Social Radar 5-blob/zero-delta controls and existing Opportunity Stage sidecar subprocess 55s upstream skip/timeout fail-closed contracts. Selected Social Radar+P1/S8 223 pytest PASS; 82 contract/credential pytest PASS (subset overlaps). All validation source-only.
+- Detailed separate future BS-only natural operator acceptance specifies existing UDS/AF_UNIX isolation, bounded Stage child 55s, exact as-of Stage provenance, expected UNOBSERVED behavior, scoped backup/rollback and no READY/PAPER/BE/LIVE.
+- PR #1153 review still pending; no root staging or production cutover. Runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`.
+
+## 2026-10-13 — P1.4 inert staging verified remote-main provenance
+
+New P1 inert root stage rejects locally forged origin/main and untrusted remote, checks live GitHub main before any stage write. 21 source safety tests PASS; 275 selected P1/S8 regressions PASS. Inert helper hash e9116a06fd6d20596289955d5ea9ab3800fc9e08daa46e2cc754a77c792bcda6; manifest 45 changed paths, 2925 blobs. PR #1153 Draft/no independent review, no root stage or live acceptance. Root procedure: docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md.
+
+## 2026-10-13 — P1.4 new immutable inert staging source (ROOT NOT RUN)
+
+- Prepared a NEW P1 root-only inert staging operator `scripts/ops/spot_v4_s8_p1_immutable_stage_inert_20261013.py` on PR #1153, separate from consumed Phase78 stage/natural operators. It requires an exact future reviewed merged main SHA and clean checkout, fixed P0 base, 45 allowed changed files and Git tree count 2925 vs prior immutable 2888, all Git blob owner/mode parity, trusted venv, pin-preserved client/broker/PAPER, five S8 disabled/inactive units, legacy timers active and no PAPER approval.
+- Added 19 test cases for immutability and root gating (PASS). Inert staging can publish only a new Git source+venv tree; it does not run BS cycles or touch systemd/pointers/orders/READY.
+- Nonroot VPS verification showed 5 S8 candidates disabled/inactive, 3 legacy timers active, all expected effective unit SHA pointers match and previous `0e90df...` release root-owned 0755. Root byte-parity staging and future BS natural acceptance remain **NOT EXECUTED**.
+- Source audit runbook: `docs/operations/SPOT_V4_P1_NEW_IMMUTABLE_RELEASE_STAGING_GATE_20261013.md`. PR stays Draft until independent exact-SHA review; Stage transition after PRE_GAINER still UNOBSERVED. No cutover, no new scheduler, no BE/LIVE/PAPER.
+
+## 2026-10-13 — P1 Stage/Pattern/Lane source synchronization checkpoint (NOT DEPLOYED)
+
+- Synced existing PR #1153 with exact P0 main `816c680c107187021309bcfb4d17e75c9c2c9ba5` through merge commit `917c32f2e448f6dc9192a1755ba5add3a9314c64`; resolved sole `CHANGELOG.md` conflict preserving both histories. Existing S8 invariant release files untouched.
+- Verified exactly 8 observational Movement Stages, 14 native geometry Pattern labels, and independent FAST/MEDIUM/SWING WATCH Lane sources. Added 74 fail-closed contract tests covering 14 patterns x 5 timeframes with no candle → `UNAVAILABLE`, no READY/BE/LIVE; existing causal Stage/Pattern/Lane suites remain present.
+- Exact source HEAD `0d8039622511038dd5b9c0298fd5beb35dc67d20` plus docs: **1,069 targeted pytest PASS**, 11 warnings; earlier merged-worktree 771 PASS. No natural stage transition after archived PRE_GAINER yet proven; no 14 current pattern packet or active three-lane source proof.
+- Historical consumed S8 Phase78 exact-delta operator test **expected FAIL** on new source (verified full Git history). Do not widen/reset it. New independently approved immutable P1 merged-SHA release/staging + root natural BS-only acceptance required before runtime.
+- Four-state Pattern statuses observed (`FORMING/CONFIRMED/FAILED/UNAVAILABLE`), while master plan also enumerates `CONFIRMING/INVALIDATED`: no unsupported statuses invented. Pattern WATCH does not create Spot SHORT, canonical Lane, READY or trade.
+- Full reviewer gate: `docs/operations/SPOT_V4_P1_STAGE_PATTERN_LANE_INTEGRATION_GATE_20261013.md`. Verdict `P1_SOURCE_TESTS_PASS / P1_GIT_SYNC_DONE / P1_RUNTIME_HOLD / NO_PAPER_BE_LIVE_CHANGE`.
+
+## 2026-10-13 — Chat C source diagnosis of real Parent Thesis starvation
+
+- Live Final Qualification 72 rows: all 72 lack lane/profile/strategy/
+  structural thesis invalidation (65 WAIT_ENTRY_POLICY, 7
+  WAIT_LANE_EVIDENCE). Parent Thesis HTF symbols and contexts both 0.
+- This is missing upstream causal lane evidence, not a confirmed
+  zero-pattern result. WATCH must remain non-authoritative.
+- Source-only diagnostics and handoff updated; no live mutation.
+
+## 2026-10-13 — Chat C PR1153 S8 main 63c7 and UI evidence gate
+
+- Reconciled SMC/Stage/three-lane WATCH source with S8 main 63c7fbca.
+- 839 core and 262 S8 security PASS; historical exact delta
+  immutable operator rejects new Chat C sources as designed.
+- Five natural hashed PRE_GAINER Stage receipts only, no next Stage.
+  Parent Thesis contexts zero, live Pattern/Lane evidence unavailable.
+- Chat B must authorize a NEW exact-SHA immutable staging manifest
+  before integrated runtime cutover. No READY/PAPER/BE/LIVE changes.
+
+## 2026-10-13 — Chat C PR1153 latest main #1174 additive sync
+
+- Merged exact main 91c7a6f0 with Chat B late-stage S8 forensic
+  operator #1174 into existing Draft PR1153; no conflicts, no
+  changes to L3/L4 source or protected S8 network/trading control.
+- Postmerge targeted 112 tests PASS including new #1174, path fixes,
+  Stage/Lane WATCH; prior full L3/L4 826 PASS + 10 subtests and
+  S8 security 268 PASS remain byte-identical in existing source.
+- Natural Stage next transition and live Pattern/Lane provenance
+  remain not proven; production state untouched.
+
+## 2026-10-12 — Chat C PR1153 sync to f026 main and S8 path fixes
+
+- Merged newer S8 main f026e859, including #1169–#1173, into the
+  existing Chat C integration. Preserved Phase2–6 protected BS-owned
+  path flags alongside research-only Stage receipt sidecar.
+- Updated outdated S8 hotpath test expectations to deny legacy
+  candidate state and validate exact protected BS source flags.
+- Latest 106 focused path tests PASS, 826 L3/L4/inert tests PASS
+  plus 10 subtests, and 268 S8 security regressions PASS.
+- Read-only runtime: 71/71 source identity joins; four previous
+  PRE_GAINER Stage receipts valid, no next-stage transition proved;
+  Parent Thesis 0 and Stage cycle diagnostics absent.
+- No READY, PAPER, BE, LIVE, Telegram, UI or production mutation.
+
+## 2026-10-12 — Chat C PR1153 S8 pin and latest main acceptance
+
+- Clean merge of exact main 366426170a674b1f62579652525deb5d95e4d6bc
+  into the existing source-only L3/L4 PR #1153, retaining immutable S8
+  client, Fresh Rotation legacy/S8 pins, broker and transport bytes.
+- Previously failing isolated Fresh Rotation pin 1/1 PASS.
+- 730 targeted L3/L4 PASS plus 10 subtests; 214 S8 targeted PASS.
+- Four valid legacy PRE_GAINER Stage receipts; future Stage progression
+  and S8 Stage cycle diagnostics not yet proven.
+- Source ready for Chat B exact-SHA review; zero runtime/READY/PAPER/BE/LIVE
+  or Telegram changes.
+
+## 2026-10-12 — Chat C L3/L4 to exact S8 main (isolated source only)
+
+- Integrated 14 existing SMC detectors, eight-stage causal receipts,
+  optional FAST 15m, and three-lane Parent Thesis WATCH on main 95c97840,
+  without blind merge of stacked drafts #1131/#1139.
+- Preserved exact S8 security Fresh Rotation/Pure BS/client/UDS transport.
+- 720 L3/L4 PASS + 10 subtests; 193 S8 PASS with one baseline client
+  blob-pin mismatch, retained fail-closed for Chat B release owner.
+- Root legacy ledger now has four real hashed PRE_GAINER WATCH receipts.
+  No Stage continuation, READY, PAPER, BE, LIVE or UI release claimed.
+- Handoff: docs/operations/SPOT_V4_CHATC_L3L4_S8_EXACT_MAIN_SOURCE_RECONCILIATION_20261012.md.
 ## 2026-10-15 — R1 Web First Seen deployed (single-operator Git-first release)
 
 - PR #1202 merged to main `8ff31dd401d6570e2394639492c955c27ceff5a3`. Exact source release `0ad125fbcaec87fc3f3d10a34e18ca2c2b55c8d7` is now active via root-trusted `fresh-rotation-web.service`; 53/53 file SHA256 parity, 28/28 rerun focused local tests PASS.

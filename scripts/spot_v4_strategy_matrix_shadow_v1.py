@@ -472,6 +472,35 @@ def _run_unified_opportunity_sidecar(
 
 
 
+def _run_unified_opportunity_stage_receipt_sidecar(
+    app_root: Path, *, upstream_status: str,
+) -> dict[str, Any]:
+    """Existing Opportunity owner post-Phase4 research-only mode.
+
+    One invocation of the SAME owner runner during the SAME Unified BS
+    scheduler cycle. Never a READY/BE input or a second service/timer.
+    """
+    if upstream_status != "PASS":
+        return {"status":"SKIP_UPSTREAM_NOT_PASS","execution_effect":"NONE"}
+    script=_s8_unified_code_app(app_root) / "scripts" / "spot_v4_unified_opportunity_v1.py"
+    root=app_root / "research" / "spot_v4_unified_opportunity_v1"
+    if not script.is_file():
+        return {"status":"SKIP_SOURCE_MISSING","execution_effect":"NONE"}
+    try:
+        proc=subprocess.run(
+            [sys.executable,str(script),"--state-root",str(root),"--stage-receipts-only"],
+            check=False,capture_output=True,text=True,timeout=55,
+        )
+    except Exception as exc:
+        return {"status":"FAIL_CLOSED_STAGE_RESEARCH_ONLY",
+                "error_type":type(exc).__name__,"execution_effect":"NONE"}
+    return {
+        "status":"PASS" if proc.returncode==0 else "FAIL_CLOSED_STAGE_RESEARCH_ONLY",
+        "returncode":int(proc.returncode),"execution_effect":"NONE",
+        "decision_authority":"NONE","ready_mutation":False,
+        "paper_mutation":False,"be_mutation":False,"live_order_change":False,
+        "stdout_tail":(proc.stdout or "")[-1000:],
+    }
 
 # Explicit source paths used ONLY after S8 trusted-code and state-root opt-in.
 _S8_PHASE_INPUTS: dict[str, tuple[tuple[str, str], ...]] = {
@@ -1701,6 +1730,11 @@ def main() -> int:
     )
     _s8_emit_stage_receipt(args.app_root, "UNIFIED_GENERATION_REQUALIFICATION_SIDECAR", generation_sidecar)
     print("UNIFIED_GENERATION_REQUALIFICATION_SIDECAR=" + json.dumps(generation_sidecar, ensure_ascii=False, sort_keys=True))
+    stage_receipt_sidecar = _run_unified_opportunity_stage_receipt_sidecar(
+        args.app_root, upstream_status=str(generation_sidecar.get("status") or ""),
+    )
+    print("UNIFIED_OPPORTUNITY_STAGE_RECEIPT_SIDECAR=" + json.dumps(stage_receipt_sidecar, ensure_ascii=False, sort_keys=True))
+    # Research failure does NOT change upstream strategy/READY eligibility.
     entry_policy_sidecar = _run_final_entry_policy_sidecar(
         args.app_root,
         upstream_status=str(generation_sidecar.get("status") or ""),
