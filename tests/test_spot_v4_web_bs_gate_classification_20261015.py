@@ -27,7 +27,7 @@ def test_actual_javascript_verdict_execution():
     import subprocess
     js = (WEB / "app.js").read_text()
     start = js.index("function decisionActionForCandidate(")
-    end = js.index("\\nfunction ", start)
+    end = js.index("\nfunction ", start)
     source = js[start:end]
     setup = """
 const rootBlocker = c => c.bs_dev.root_blocker;
