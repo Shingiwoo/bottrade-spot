@@ -1,3 +1,7 @@
+## 2026-10-15 — R2 native same-owner merged SHA 5fa immutable 2955-file stage verified
+
+- Merged PR #1219 exact source `5fa1d5ee355d768b8b19e2865023fd224c0c8c87` staged root-only inert with 2955/2955 Git bytes/modes, exact 13-path manifest, 10 protected S8 blob parity, 5285/5285 previous trusted venv SHA256 parity, BS and Stage no-network smoke and original S8 unit states unchanged. **No live BS native ledger publication** or READY/PAPER/BE/LIVE cutover. See `docs/operations/SPOT_V4_R2_NATIVE_WATCH_SAME_BS_OWNER_OPTIN_20261015.md`.
+
 ## 2026-10-15 — Native 14 Pattern/3 Lane opt-in on SAME immutable BS Stage owner
 
 - The live BS parent remains an earlier source release than the reviewed R2 immutable source, so Web correctly shows 0 current Native WATCH. Added **source-only** opt-in to the existing Unified BS Stage-receipt subprocess (not another scanner/timer): `SPOT_V4_S8_NATIVE_PATTERN_LANE_WATCH_OPT_IN=WATCH_ONLY` is accepted only under the trusted immutable S8 code-root selection, default Stage command unchanged, legacy/malformed opt-in fail closed. Required strict actual persisted same-cycle native telemetry to avoid false PASS and retained literal Stage AST guard and all blocked READY/PAPER/BE/LIVE flags. **120 tests + 23 S8 subtests PASS**; no active scheduler, env, Web or ledger mutation. See `docs/operations/SPOT_V4_R2_NATIVE_WATCH_SAME_BS_OWNER_OPTIN_20261015.md`.
