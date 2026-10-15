@@ -23,8 +23,9 @@ def test_fui2c_rotation_panel_keeps_source_identity_and_compact_schema():
     assert "UNIFIED dan RESERVE tetap dibedakan" in html
     assert "bukan Trade Decision Board" in html
     assert "bukan READY authority" in html
+    assert "Rotasi / Gate BS" in html  # Rotation != canonical Movement Stage
 
-    for heading in ("Coin", "Score", "Stage / Status", "Flow", "Freshness", "Move / Room"):
+    for heading in ("Coin", "Score", "Flow", "Freshness", "Move / Room"):
         assert f"<th>{heading}</th>" in html
     for removed in ("D1 / EMA50", "RS24/BTC", "RS7/BTC", "Taker Buy", "Generation"):
         assert f"<th>{removed}</th>" not in html
