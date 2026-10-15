@@ -1,3 +1,8 @@
+## 2026-10-15 — R2 P1 integrated immutable source staging PASS (runtime still untouched)
+
+- PR #1153 source merged and PR #1205 strict old/new blob count operator repair merged to main. Root executed exact signed S8 P1 inert operator on Git SHA `f74074a079e48e030215a083952f208f042dfcf1`: **2933/2933 root immutable release Git blobs PASS, candidate BS/PAPER help-smoke PASS**, original 2888-blob source retained. Five S8 candidates remain inactive/disabled; no PAPER, Telegram, BE, LIVE, order, or Web R1 restart.
+- Production Web R1 remains `0ad125fb…` FRESH; source receipt and remaining Stage/Pattern/Lane BS-only natural/GET bridge steps: `docs/operations/SPOT_V4_R2_P1_INERT_SOURCE_STAGING_RECEIPT_20261015.md`. Full 3-objective UI is NOT DONE.
+
 ## 2026-10-15 — R2 inert release exact OLD and NEW tree counts (runtime fail-closed repair)
 
 - First root inert stage attempt for merged R2 SHA `f9380dd0ced49c8140d7327c127a6a928cde6316` failed safely at `unexpected_git_tree_count`: the old 2,888-blob immutable source was mistakenly passed through the candidate 2,933-blob validator. No candidate service started, no release published and no trading state changed.
