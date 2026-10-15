@@ -583,6 +583,37 @@ function renderCandidateDetail(payload) {
   const reasons = Array.isArray(detection.reasons) ? detection.reasons : [];
   const blocker = structure.root_blocker || {};
   const targetRows = Array.isArray(targets.targets) ? targets.targets : [];
+  const lifecycle = payload?.bs?.detection_lifecycle || {};
+  const sourceVerified = lifecycle.status === "EXACT_CURRENT_BS_OBSERVATIONAL";
+  const native = sourceVerified && lifecycle.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY"
+    ? lifecycle.native_pattern_lane_watch : null;
+  const nativePatterns = Array.isArray(native?.pattern_evidence) ? native.pattern_evidence : [];
+  const detectionRows = [
+    ["BS Source", sourceVerified ? "EXACT CURRENT OPPORTUNITY · WATCH ONLY" : "UNAVAILABLE · exact BS source unverified"],
+    ["First Seen (BS)", sourceVerified && lifecycle.first_seen_at ? historyTimeWib(lifecycle.first_seen_at) : "UNAVAILABLE"],
+    ["Movement Stage · Current", sourceVerified && lifecycle.movement_stage_current || "UNAVAILABLE · no canonical current Stage"],
+    ["Previous Stage", sourceVerified && lifecycle.movement_stage_previous || "UNAVAILABLE"],
+    ["Stage Transition", sourceVerified && lifecycle.movement_stage_as_of ? historyTimeWib(lifecycle.movement_stage_as_of) : "UNAVAILABLE"],
+    ["Stage History", sourceVerified && Array.isArray(lifecycle.movement_stage_history) && lifecycle.movement_stage_history.length
+      ? lifecycle.movement_stage_history.map(row => row.stage).join(" → ") + " · HISTORY ONLY, not current"
+      : "UNAVAILABLE · no verified transition"],
+    ["Native Pattern / Lane", native ? "EXACT CURRENT OWNER · WATCH ONLY · NOT READY" : "UNAVAILABLE · no matching current Native receipt"],
+    ["Pattern Evidence", nativePatterns.length ? nativePatterns.length + " non-UNAVAILABLE statuses (not confirmed entries)" : "UNAVAILABLE · no current detected pattern"],
+    ["Native Candle As-of", native?.market_data_as_of ? historyTimeWib(native.market_data_as_of) : "UNAVAILABLE"],
+    ["Evidence Episode / Generation", native ? String(native.episode_index) + " / " + String(native.generation_id) : "UNAVAILABLE"],
+    ["BS Evaluated", sourceVerified && lifecycle.source_evaluated_at ? historyTimeWib(lifecycle.source_evaluated_at) : "UNAVAILABLE"],
+    ["NEXT · BS Trigger", sourceVerified && lifecycle.next_trigger || "UNAVAILABLE · recheck original BS"],
+    ["Entry Plan", "NOT VERIFIED HERE · canonical READY required"],
+  ];
+  const patternHtml = nativePatterns.length
+    ? '<ul>' + nativePatterns.slice(0, 24).map(row => '<li>'
+      + escapeHtml(row.label) + ' · ' + escapeHtml(row.timeframe)
+      + ' · ' + escapeHtml(row.status) + ' · candle closed '
+      + escapeHtml(row.source_close_time ? historyTimeWib(row.source_close_time) : 'UNAVAILABLE')
+      + (row.confirmation_close_time ? ' · confirmed ' + escapeHtml(historyTimeWib(row.confirmation_close_time)) : '')
+      + '</li>').join('') + '</ul>'
+      + (nativePatterns.length > 24 ? '<p class="muted">+' + (nativePatterns.length - 24) + ' evidence labels not listed</p>' : '')
+    : '<p class="muted">No currently verified Native Pattern label. All UNAVAILABLE labels are suppressed.</p>';
 
   $("candidateDetailSummary").textContent = "Candidate Detail / BS Context — " + (payload?.symbol || "—");
 
@@ -594,6 +625,11 @@ function renderCandidateDetail(payload) {
 
   $("workspaceDetail").innerHTML = `
     <div class="workspace-detail-grid">
+      <section class="workspace-detail-card">
+        <h3>BS Detection · First Seen / Stage / Pattern (READ ONLY)</h3>
+        <dl>${detailRows(detectionRows)}</dl>
+        ${patternHtml}
+      </section>
       <section class="workspace-detail-card">
         <h3>Current BS</h3>
         <dl>${detailRows([

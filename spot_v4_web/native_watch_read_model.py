@@ -134,6 +134,9 @@ def _project_receipt(item, sources, now):
             ('opportunity','market_context','phase3','generation'),current_rows)):
         return None
     patterns={}
+    # Only non-UNAVAILABLE native labels are exposed; these remain WATCH-only.
+    # The source receipt and four exact owner packets were verified above.
+    pattern_evidence=[]
     for tf, source in frames.items():
         if not isinstance(source,dict) or not isinstance(source.get('patterns'),dict):
             return None
@@ -154,6 +157,15 @@ def _project_receipt(item, sources, now):
             if confirmation and (_utc(confirmation) is None or _utc(confirmation)>observed):
                 return None
         patterns[tf]=dict(sorted(Counter(x['pattern_status'] for x in rows.values()).items()))
+        for label, info in sorted(rows.items()):
+            if info['pattern_status'] == 'UNAVAILABLE':
+                continue
+            pattern_evidence.append({
+                'label':label,'timeframe':tf,'status':info['pattern_status'],
+                'source_close_time':info['source_close_time'],
+                'confirmation_close_time':info.get('confirmation_close_time'),
+                'closed_bar_cutoff':source['closed_bar_cutoff'],
+            })
     lane_status={}
     for name,entry in lanes.items():
         if (not isinstance(entry,dict) or entry.get('status') not in
@@ -170,6 +182,7 @@ def _project_receipt(item, sources, now):
         'evaluated_at':item['evaluated_at'],
         'receipt_id':digest,'native_watch_scope':SCOPE,
         'patterns_by_timeframe':patterns,'lane_watch_statuses':lane_status,
+        'pattern_evidence':pattern_evidence,
         'pattern_count':sum(len(x['patterns']) for x in frames.values()),
         'canonical_ready':False,
     }
