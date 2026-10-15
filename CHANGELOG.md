@@ -1,3 +1,8 @@
+## 2026-10-15 — R2 inert release exact OLD and NEW tree counts (runtime fail-closed repair)
+
+- First root inert stage attempt for merged R2 SHA `f9380dd0ced49c8140d7327c127a6a928cde6316` failed safely at `unexpected_git_tree_count`: the old 2,888-blob immutable source was mistakenly passed through the candidate 2,933-blob validator. No candidate service started, no release published and no trading state changed.
+- Corrected original inert S8 P1 operator to require **role-specific exact manifest counts**: 2,888 on trusted old release, 2,933 on future candidate. Added regression for both call-site roles and mismatched count denial. Exact 46-path changed-file allowlist, ten protected S8 blobs, five Social Radar blobs, Git remote pin, and all systemd/PAPER safety gates remain unchanged. Root staging must be rerun on the next merged exact SHA only.
+
 ## 2026-10-15 — R2 P1 source integration to R1-live main, exact inert gate repin (NOT DEPLOYED)
 
 - PR #1204 merged into source branch #1153 at `76dab0ccfd98ce907e34a9cfcf4a3994e7990bae`. Merged exact latest main `e3ce7ba82ce2d45f2eef1ad58eed65fff244af79` in a clean isolated worktree; one CHANGELOG conflict resolved without dropping either R1 or P1 history. **R1 Web remains unchanged byte-for-byte against main**.

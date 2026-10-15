@@ -139,7 +139,14 @@ def entries(commit: str) -> list[tuple[Path, str, int]]:
     return result
 
 
-def verify_tree(directory: Path, manifest: list[tuple[Path, str, int]]) -> None:
+def verify_tree(
+    directory: Path, manifest: list[tuple[Path, str, int]], *, expected_count: int
+) -> None:
+    # Old immutable release and new integrated candidate have DIFFERENT
+    # exact Git scopes. Verify the role-specific count before reading bytes;
+    # never silently accept either tree under the wrong role.
+    if expected_count not in (2888, 2933) or len(manifest) != expected_count:
+        raise RuntimeError("unexpected_git_tree_count")
     for path, expected, mode in manifest:
         full = directory / path
         st = full.lstat()
@@ -152,8 +159,6 @@ def verify_tree(directory: Path, manifest: list[tuple[Path, str, int]]) -> None:
         ).hexdigest()
         if observed != expected:
             raise RuntimeError("source_blob_mismatch")
-    if len(manifest) != 2933:
-        raise RuntimeError("unexpected_git_tree_count")
 
 
 def normalize_new_archive_modes(
@@ -341,7 +346,7 @@ def preflight() -> tuple[list, list]:
         if new_blobs.get(preserved) != old_blobs.get(preserved):
             raise RuntimeError("security_pin_or_broker_drift")
     # All source and test paths are Git blob verified as a single exact tree.
-    verify_tree(BASE / "app", old_manifest)
+    verify_tree(BASE / "app", old_manifest, expected_count=2888)
     check_venv(BASE / "venv")
     return old_manifest, new_manifest
 
@@ -411,7 +416,7 @@ def stage_release() -> dict:
         app.mkdir(mode=0o700)
         extract_archive(app)
         normalize_new_archive_modes(app, manifest)
-        verify_tree(app, manifest)
+        verify_tree(app, manifest, expected_count=2933)
         subprocess.run(["cp", "-a", "--reflink=auto", str(BASE / "venv"),
                         str(staging / "venv")], timeout=90,
                        capture_output=True, check=True)

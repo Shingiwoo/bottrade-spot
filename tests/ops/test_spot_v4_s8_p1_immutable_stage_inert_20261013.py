@@ -49,6 +49,18 @@ def test_exact_candidate_allowlist_cannot_smuggle_extra_files():
     assert "scripts/ops/spot_v4_s8_phase78_bs_only_once_20261013.py" not in changed
 
 
+def test_inert_dual_tree_roles_pin_distinct_exact_counts(tmp_path):
+    m = load()
+    import inspect
+    assert "expected_count" in inspect.signature(m.verify_tree).parameters
+    source = SCRIPT.read_text()
+    assert 'verify_tree(BASE / "app", old_manifest, expected_count=2888)' in source
+    assert 'verify_tree(app, manifest, expected_count=2933)' in source
+    for bad_count in (2888, 2933, 1, -1):
+        with pytest.raises(RuntimeError, match="unexpected_git_tree_count"):
+            m.verify_tree(tmp_path, [], expected_count=bad_count)
+
+
 def test_exact_candidate_git_tree_2933_and_prior_release_2888():
     assert len(git("ls-tree", "-r", "--name-only", "HEAD").splitlines()) == 2933
     assert len(git("ls-tree", "-r", "--name-only", OLD).splitlines()) == 2888
