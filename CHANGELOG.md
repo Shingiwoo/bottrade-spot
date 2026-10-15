@@ -1,3 +1,7 @@
+## 2026-10-15 — R2 natural BS-only closed-bar source cycle observed, no Stage event
+
+- Git exact operator SHA e8261f90002326723d1a54f924255c687df6942a after scoped umask fix successfully ran once in isolated nonroot BS and separate nonroot public market broker. 71 exact current 4-way Opportunity identities, 5 coins examined, 0 Stage receipts, five truthful `NO_CAUSAL_NEW_STAGE_EVENT` blockers. Both transient processes stopped; original producer/timers/PAPER/BE/LIVE/Web source unchanged. This is successful *execution*, not an observed Stage transition. Record: `docs/operations/SPOT_V4_R2_P1_BOUNDED_NATURAL_STAGE_OWNER_20261015.md`.
+
 ## 2026-10-15 — R2 Stage one-shot scoped root umask traversal fix
 
 - First signed one-shot after PR #1209 failed closed without original state mutation: root private `umask=0077` masked the unique parent folder from requested 0750 to 0700, blocking UID979 Stage worker. New one-shot operator explicitly reattests root:spotv4bs parent 0750, preserves root-owned 0440 sources and UID979 only-scoped ledger write root; adds regression proving exact modes. See Stage P1 bounded natural source runbook.
