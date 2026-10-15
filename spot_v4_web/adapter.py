@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .candidate_reconciliation import build_candidate_reconciliation
 from .stage_history import load_stage_history
+from .native_watch_read_model import load_current_native_watch
 
 OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 PAPER = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
@@ -1425,6 +1426,25 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             market_movers = deepcopy(raw_market_movers)
             _annotate_market_movers(market_movers, resilience_index)
 
+    # Optional *original-owner* native evidence only. A private one-shot
+    # research receipt is not a production current Stage or Pattern source.
+    native_owner_ledger = (research_root /
+        "spot_v4_unified_opportunity_v1/native_pattern_lane_watch_receipts.jsonl")
+    native_watch_evidence = []
+    if native_owner_ledger.exists():
+        try:
+            native_watch_evidence = load_current_native_watch(
+                native_owner_ledger, opportunities=opportunity,
+                market_context=read(research_root /
+                    "spot_v4_unified_market_context_v1/latest.json"),
+                phase3=read(research_root /
+                    "spot_v4_unified_invalidation_research_v1/latest.json"),
+                generation=read(research_root /
+                    "spot_v4_unified_generation_requalification_v1/latest.json"),
+                evaluated_at=now.isoformat(),
+            )
+        except Unavailable:
+            native_watch_evidence = []
     candidate_reconciliation = build_candidate_reconciliation(
         unified_opportunities=opportunity.get("opportunities") or [],
         canonical_contexts=canonical.get("contexts") or [],
@@ -1435,6 +1455,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         evaluated_at=status.get("evaluated_at") or now.isoformat(),
         enable_primary4=True,
         stage_history=load_stage_history(research_root / "spot_v4_unified_opportunity_v1/stage_provenance_receipts.jsonl", evaluated_at=now.isoformat(), limit=64),
+        native_watch_data=native_watch_evidence,
     )
 
     market_reference = major_reference or resilience_reference or {}

@@ -627,6 +627,7 @@ def build_candidate_reconciliation(
     recent_ready_seconds: int = 86400,
     enable_primary4: bool = False,
     stage_history: list[dict] | None = None,
+    native_watch_data: list[dict] | None = None,
 ) -> dict:
     """Build candidate reconciliation; K2 selector is opt-in for runtime cutover."""
 
@@ -640,6 +641,17 @@ def build_candidate_reconciliation(
             continue
         key = (_symbol(item.get("symbol")), str(item.get("opportunity_id") or ""), item["episode_index"])
         history_index[key].append(item)
+    watch_index = {}
+    for item in _as_list(native_watch_data):
+        if (not isinstance(item,dict) or
+            item.get("native_watch_scope") != "EXACT_CURRENT_NATIVE_BS_WATCH_NOT_READY" or
+            item.get("canonical_ready") is not False or
+            type(item.get("episode_index")) is not int):
+            continue
+        key = (_symbol(item.get("symbol")),str(item.get("opportunity_id") or ""),
+               item["episode_index"])
+        if key not in watch_index or str(item.get("evaluated_at")) > str(watch_index[key].get("evaluated_at")):
+            watch_index[key] = item
     rows: dict[tuple[str, str], dict] = {}
     by_symbol = _opportunity_rows(_as_list(unified_opportunities), rows, now)
     active_opportunity_ids = {
@@ -854,6 +866,12 @@ def build_candidate_reconciliation(
             and str(context.get("signal_id") or "") == str(ready.get("signal_id"))
             and str(context.get("plan_hash") or "") == str(ready.get("plan_hash"))
         )
+        native_watch = watch_index.get(
+            (row["symbol"],str(row.get("opportunity_id") or ""),row.get("episode_index"))
+        )
+        if (native_watch is not None and row.get("generation_id") not in
+                (None,native_watch.get("generation_id"))):
+            native_watch = None
         rendered.append({
             "symbol": row["symbol"],
             "opportunity_id": row.get("opportunity_id"),
@@ -876,6 +894,9 @@ def build_candidate_reconciliation(
             "movement_stage_history_scope": "SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY",
             "patterns": [],
             "patterns_status": "UNAVAILABLE_SOURCE_NOT_PUBLISHED",
+            "native_pattern_lane_watch": native_watch,
+            "native_watch_status": ("EXACT_CURRENT_OWNER_WATCH_ONLY"
+                                    if native_watch else "UNAVAILABLE_SOURCE_NOT_PUBLISHED"),
             "source_membership": sorted(row["source_membership"]),
             "protected_reason": sorted(row["protected_reason"]),
             "current_disposition": disposition,
@@ -931,6 +952,8 @@ def build_candidate_reconciliation(
         "rows": rendered,
         "historical_stage_events": _as_list(stage_history)[-32:],
         "historical_stage_authority": "WATCH_HISTORY_ONLY_NOT_CURRENT_STAGE_OR_READY",
+        "native_watch_authority": "EXACT_CURRENT_BS_WATCH_ONLY_NOT_READY",
+        "native_watch_observations": sum(bool(x["native_pattern_lane_watch"]) for x in rendered),
         "counts": {
             "protected_candidate_count": len(rendered),
             "by_disposition": dict(sorted(disposition_counts.items())),
