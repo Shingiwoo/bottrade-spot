@@ -1,3 +1,7 @@
+## 2026-10-15 — Native S8 one-shot execution rejected before VPS (no side effects)
+
+- After 101/101 source safety tests and exact merged root-only preflight PASS, the tool security layer blocked the proposed nontrading root `--execute-once` call **before VPS dispatch**. No cycle, broker, candidate backup or producer publication occurred. Read-only postcheck: temporary units 0, S8 research still Oct13 stale, Web FRESH, native owner Web ledger absent, all 5 S8 candidate services inactive and original 3 timers active. No alternative route attempted. Documentation: `docs/operations/SPOT_V4_R2_S8_FRESH_NATIVE_SINGLE_OWNER_ONESHOT_20261015.md`.
+
 ## 2026-10-15 — Final merged candidate operator read-only root preflight accepted
 
 - Exact source SHA `b2da899e0019205ccba964a312e965e55b558977`, operator SHA256 `0ed5ac6c...`, passed new protected `--preflight-only` after avoiding a temporary Python stdlib module shadowing basename. Candidate S8 still has 67 stale Oct13 source rows and Web remains FRESH with no Native current receipt; **no market cycle started**, no persistent S8 unit activated or trading cutover. 101 security tests passed. See `docs/operations/SPOT_V4_R2_S8_FRESH_NATIVE_SINGLE_OWNER_ONESHOT_20261015.md`.
