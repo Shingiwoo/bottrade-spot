@@ -875,6 +875,9 @@ def build_candidate_reconciliation(
         rendered.append({
             "symbol": row["symbol"],
             "opportunity_id": row.get("opportunity_id"),
+            # Original Unified BS same-episode identity; source-only metadata,
+            # never a new join or signal/READY assertion.
+            "episode_index": row.get("episode_index"),
             "generation_id": row.get("generation_id"),
             "generation_instance_id": row.get("generation_instance_id"),
             "signal_id": ready.get("signal_id") if exact_ready_identity else None,
