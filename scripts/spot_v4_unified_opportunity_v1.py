@@ -113,6 +113,29 @@ def _publish_stage_cycle_diagnostics(state_root: Path, status: dict) -> dict:
         "telegram_mutation": False,
         "live_order_change": False,
     }
+    # The original whitelist otherwise silently dropped native opt-in
+    # counters, making a real no-signal cycle indistinguishable from
+    # a disabled native writer. Do not add these fields by default.
+    if status.get("native_watch_enabled") is True:
+        native_checked = status.get("native_watch_checked")
+        native_appended = status.get("native_watch_appended")
+        if (type(native_checked) is not int or type(native_appended) is not int
+            or native_checked < 0 or native_checked > payload["checked"]
+            or native_appended < 0 or native_appended > native_checked):
+            raise ValueError("NATIVE_WATCH_DIAGNOSTIC_COUNTERS_INVALID")
+        native_blockers = status.get("native_watch_blocker_counts") or {}
+        if (not isinstance(native_blockers, dict)
+            or len(native_blockers) > 16
+            or any(not isinstance(key, str) or not key or len(key) > 96
+                   or type(value) is not int or value < 0
+                   for key, value in native_blockers.items())):
+            raise ValueError("NATIVE_WATCH_DIAGNOSTIC_BLOCKERS_INVALID")
+        payload.update({
+            "native_watch_enabled": True,
+            "native_watch_checked": native_checked,
+            "native_watch_appended": native_appended,
+            "native_watch_blocker_counts": dict(sorted(native_blockers.items())),
+        })
     if state_root.is_symlink() or not state_root.is_dir():
         raise OSError("UNTRUSTED_STAGE_OWNER_STATE_ROOT")
     output = state_root / "stage_provenance_cycle_diagnostics.json"
