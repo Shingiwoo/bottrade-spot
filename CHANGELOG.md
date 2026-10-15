@@ -1,3 +1,7 @@
+## 2026-10-15 — R2 Stage WATCH history Web production cutover PASS
+
+- Git merge PR #1207 `fc2aede7ea2ac014e84a4ba1065831796af06ee8` deployed Web-only: root-owned 54/54 exact blob manifest, Chromium real browser 390/768/1200/1440 4/4 PASS, 57/57 Web regression PASS, actual Web PID 3856923 HTTP200 FRESH. Original Web R1 `0ad125fb…` remains rollback-ready; five S8 candidates inactive; READY/PAPER/BE/LIVE untouched. 36 signed source Stage WATCH receipts, bounded last 32 returned via API as **history only**, no fabricated current Stage/Pattern. Receipt: `docs/operations/SPOT_V4_R2_SIGNED_STAGE_HISTORY_WEB_PRODUCTION_CUTOVER_20261015.md`.
+
 ## 2026-10-15 — R2 original Stage WATCH historical read model (Web source only)
 
 - Added bounded root-owned, SHA-verified original Unified BS Stage historical receipt projection to Candidate Reconciliation, never current Stage/Pattern/READY. Exact symbol+opportunity+episode required for candidate history. 36/36 actual VPS receipts hash-valid, 17 focused tests PASS; future/tampered/untrusted history fails closed. No active Web deployment. Details: `docs/operations/SPOT_V4_R2_SIGNED_WATCH_STAGE_HISTORY_WEB_READONLY_20261015.md`.
