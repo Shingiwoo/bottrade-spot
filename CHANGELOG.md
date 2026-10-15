@@ -1,3 +1,7 @@
+## 2026-10-15 — Native 14 Pattern/3 Lane opt-in on SAME immutable BS Stage owner
+
+- The live BS parent remains an earlier source release than the reviewed R2 immutable source, so Web correctly shows 0 current Native WATCH. Added **source-only** opt-in to the existing Unified BS Stage-receipt subprocess (not another scanner/timer): `SPOT_V4_S8_NATIVE_PATTERN_LANE_WATCH_OPT_IN=WATCH_ONLY` is accepted only under the trusted immutable S8 code-root selection, default Stage command unchanged, legacy/malformed opt-in fail closed. Required strict actual persisted same-cycle native telemetry to avoid false PASS and retained literal Stage AST guard and all blocked READY/PAPER/BE/LIVE flags. **120 tests + 23 S8 subtests PASS**; no active scheduler, env, Web or ledger mutation. See `docs/operations/SPOT_V4_R2_NATIVE_WATCH_SAME_BS_OWNER_OPTIN_20261015.md`.
+
 ## 2026-10-15 — R2 Native WATCH Web-only production exact-SHA cutover PASS
 
 - Merged PR #1217 SHA `00f66adb...` root-staged 55/55 Git Web source blobs; Chromium 4/4 viewport PASS; restarted **only** fresh-rotation-web PID 3951865 with FRESH HTTP 200. Original owner Native ledger absent means 0 current Native signals (correct) and no current Stage/READY fabrication. Previous Web source kept for rollback, no BS/PAPER/BE/LIVE mutation. Receipt `docs/operations/SPOT_V4_R2_EXACT_NATIVE_WATCH_WEB_READMODEL_20261015.md`.
