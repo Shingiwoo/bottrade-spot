@@ -109,3 +109,31 @@ def test_full_reconciliation_exposes_native_current_episode_without_ready():
     },live_shape()[1],"NEARUSDT")
     assert browsing["native_pattern_lane_watch"]==native
     assert browsing["canonical_ready"] is False and browsing["movement_stage_current"] is None
+
+
+def test_live_cvx_detail_generation_matches_four_source_native_when_reconciliation_gen_null():
+    packet,detail=live_shape()
+    # Reproduces actual CVXUSDT: exact deep-detail Opportunity+active Generation,
+    # broad reconciliation Generation null, original native receipt verifies it.
+    detail["identity"].update(opportunity_id="UO-native-source",
+                              generation_id="UG-exact-live",signal_id="BSP-shadow-source")
+    x=_p1_workspace_detection_from_reconciliation(packet,detail,"NEARUSDT")
+    assert x["status"]=="EXACT_CURRENT_BS_OBSERVATIONAL"
+    assert x["identity_source"]=="CURRENT_DEEP_DETAIL_EXACT_BS"
+    assert x["native_pattern_lane_watch"]["generation_id"]==detail["identity"]["generation_id"]
+    assert x["movement_stage_current"] is None and x["canonical_ready"] is False
+    packet["candidate_reconciliation"]["rows"][0]["native_pattern_lane_watch"]["generation_id"]="UG-mismatched"
+    rejected=_p1_workspace_detection_from_reconciliation(packet,detail,"NEARUSDT")
+    assert rejected["status"]=="UNAVAILABLE_EXACT_CURRENT_OWNER"
+    assert rejected["native_pattern_lane_watch"] is None and rejected["canonical_ready"] is False
+    packet,detail=live_shape()
+    detail["identity"].update(opportunity_id="UO-native-source",generation_id="UG-exact-live")
+    packet["candidate_reconciliation"]["rows"][0]["native_watch_status"]="UNAVAILABLE_SOURCE_NOT_PUBLISHED"
+    assert _p1_workspace_detection_from_reconciliation(packet,detail,"NEARUSDT")["status"]=="UNAVAILABLE_EXACT_CURRENT_OWNER"
+
+
+def test_positive_reconciliation_generation_conflict_always_blocks_even_when_native_matches_detail():
+    packet,detail=live_shape()
+    detail["identity"].update(opportunity_id="UO-native-source",generation_id="UG-exact-live")
+    packet["candidate_reconciliation"]["rows"][0]["generation_id"]="UG-other"
+    assert _p1_workspace_detection_from_reconciliation(packet,detail,"NEARUSDT")["status"]=="UNAVAILABLE_EXACT_CURRENT_OWNER"

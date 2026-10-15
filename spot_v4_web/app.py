@@ -2721,8 +2721,6 @@ def _p1_workspace_detection_from_reconciliation(snapshot: dict, detail: dict, sy
             row.get("first_seen_scope") != "UNIFIED_BS_OBSERVED_WINDOW"):
             return unavailable
     detail_gen = identity.get("generation_id")
-    if detail_gen is not None and row.get("generation_id") != detail_gen:
-        return unavailable
     native = row.get("native_pattern_lane_watch") if (
         row.get("native_watch_status") == "EXACT_CURRENT_OWNER_WATCH_ONLY") else None
     if (not isinstance(native, dict) or native.get("opportunity_id") != oid or
@@ -2732,6 +2730,13 @@ def _p1_workspace_detection_from_reconciliation(snapshot: dict, detail: dict, sy
          native.get("generation_id") != row.get("generation_id")) or
         (detail_gen is not None and native.get("generation_id") != detail_gen)):
         native = None
+    # The broad reconciliation row may have generation_id=null while its
+    # already four-source-verified Native receipt and the deep-detail source
+    # agree on the active Generation. Permit that exact pair for WATCH only;
+    # reject any positive conflicting generation, missing Native or mismatch.
+    if detail_gen is not None and row.get("generation_id") != detail_gen:
+        if row.get("generation_id") is not None or native is None:
+            return unavailable
     valid_first = (row.get("first_seen_scope") == "UNIFIED_BS_OBSERVED_WINDOW"
                    and isinstance(row.get("first_seen_at"), str))
     history = row.get("movement_stage_history")
