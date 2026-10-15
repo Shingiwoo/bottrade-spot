@@ -1,3 +1,7 @@
+## 2026-10-15 — Web R2 Primary Sonar 16s deadline across refresh + exact Native WATCH visibility
+
+- Fixed a real Chromium 19s persistent Primary `Memeriksa bukti Sonar…` problem: the 16s fallback formerly reset on every periodic card replacement while its per-symbol network request stayed pending. Timeout is now based on the original cached request start; fails closed to STEP DATA_UNAVAILABLE/RECHECK until verified response. Read-only Watch/Recency availability line displays only exact-current Native Pattern/Lane WATCH source rows even outside Primary and the first 16 secondary rows, never granting READY or changing ordering. Existing app.js cache key bumped. GET-only browser QA at 1440/390 plus native positive fixture/negative timeout. See `docs/operations/SPOT_V4_R2_WEB_SONAR_NATIVE_AVAILABILITY_20261015.md`. Original BS/BE/PAPER/LIVE and Stage remain unchanged.
+
 ## 2026-10-15 — Web MEGA three-panel decision label consistency (R1)
 
 - Fixed Trade Decision Board treating `MICRO_INVALIDATION_NOT_ACCEPTED_AS_FINAL_ENTRY_STOP` + BS `WAIT_RETEST` as terminal `SKIP / INVALID` due to substring matching. Now only explicit terminal INVALID tokens grant SKIP, independent WATCH classification remains observational and READY unchanged.
