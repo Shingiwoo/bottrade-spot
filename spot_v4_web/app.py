@@ -2519,6 +2519,78 @@ def _p4_history_project(symbol: str, research_root: str, fingerprint: tuple):
     return tuple(results), tuple(source_coverage)
 
 
+def _p4_recent_observed_status_timeline(events, max_days=5, max_events=15):
+    """Small cross-day *historical* source excerpt, not a priority/READY engine.
+
+    The UI's main summary previously selected 3 records from only the latest
+    paginated 40-event window. Repetitive minute Sonar/FAST journal rows could
+    hide earlier reclaim/WAIT transitions. This projection selects up to three
+    source events per WIB day from the existing bounded retained journal
+    projection, without combining identities, computing prices, or authorizing
+    trading. The full original history stays paginated and unchanged.
+    """
+    from collections import defaultdict
+    from datetime import datetime, timedelta, timezone
+
+    WIB = timezone(timedelta(hours=7))
+    now = datetime.now(timezone.utc)
+    valid = []
+    for row in events:
+        if not isinstance(row, dict):
+            continue
+        try:
+            at = datetime.fromisoformat(str(row.get("observed_at", "")).replace("Z", "+00:00"))
+            if at.tzinfo is None or at > now + timedelta(minutes=1):
+                continue
+        except (ValueError, TypeError, OverflowError):
+            continue
+        valid.append((at.astimezone(timezone.utc), row))
+    if not valid:
+        return []
+
+    last_day = max(at for at, _ in valid).astimezone(WIB).date()
+    first_day = last_day - timedelta(days=max_days-1)
+    groups = defaultdict(list)
+    for at, row in valid:
+        day = at.astimezone(WIB).date()
+        if first_day <= day <= last_day:
+            groups[day].append((at, row))
+
+    chosen = []
+    for day in sorted(groups):
+        items = sorted(groups[day], key=lambda pair: pair[0])
+        sonar = [r for _, r in items if r.get("source") == "SONAR_DECISION"
+                 and r.get("event") == "ENTRY_DECISION_CHANGED" and r.get("to")]
+        non_sonar = [
+            r for _, r in items
+            if (r.get("source") == "FAST_STRENGTH" and "OPENED" in str(r.get("event")))
+            or (r.get("source") == "UNIFIED_OPPORTUNITY" and r.get("event") == "OPPORTUNITY_CREATED")
+            or (r.get("source") == "GENERATION" and r.get("event") == "GENERATION_LIFECYCLE_INITIALIZED")
+        ]
+        daily = []
+        def add(row):
+            if row is not None and not any(row is already for already in daily):
+                daily.append(row)
+
+        if sonar:
+            add(sonar[0])
+            changed = next((r for r in sonar[1:]
+                            if r.get("to") != sonar[0].get("to")
+                            and r.get("from") != r.get("to")), None)
+            add(changed or (non_sonar[0] if non_sonar else None))
+            add(sonar[-1])
+        else:
+            add(non_sonar[0] if non_sonar else items[0][1])
+            add(non_sonar[-1] if len(non_sonar) > 1 else None)
+            add(items[-1][1])
+        chosen.extend(daily[:3])
+
+    # Source-labeled, timestamped events only. No invented market price,
+    # reconstructed lineage, inferred MEDIUM lane or BUY/READY status.
+    chosen.sort(key=lambda row: str(row["observed_at"]))
+    return chosen[-max_events:]
+
+
 def _p4_reconciliation_current_membership(snapshot: dict, symbol: str):
     """Current reconciliation membership is NOT equivalent to READY/admission.
 
@@ -2534,7 +2606,7 @@ def _p4_reconciliation_current_membership(snapshot: dict, symbol: str):
 
 
 @app.get("/api/v2/candidate-workspace/{symbol}/history")
-def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: int = 40, source: str = "ALL"):
+def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: int = 40, source: str = "ALL", day: str = ""):
     try:
         normalized = _normalize_workspace_symbol(symbol)
     except ValueError:
@@ -2543,18 +2615,39 @@ def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: i
         return JSONResponse(status_code=400, content={"detail": "INVALID_BOUNDED_PAGE"})
     if source not in ("ALL", *_P4_HISTORY_SOURCES.keys()):
         return JSONResponse(status_code=400, content={"detail": "INVALID_SOURCE_FILTER"})
+    if day:
+        from datetime import date
+        try:
+            if len(day) != 10 or date.fromisoformat(day).isoformat() != day:
+                raise ValueError("INVALID_DAY")
+        except (ValueError, TypeError):
+            return JSONResponse(status_code=400, content={"detail": "INVALID_WIB_DAY"})
     fingerprint = _p4_history_fingerprint(RESEARCH)
     events, coverage = _p4_history_project(normalized, str(RESEARCH), fingerprint)
+    historical_timeline = _p4_recent_observed_status_timeline(events)
     if source != "ALL":
         events = tuple(row for row in events if row["source"] == source)
         coverage = tuple(row for row in coverage if row["source"] == source)
-    matches = sum(row["events_for_symbol_in_inspected_bytes"] for row in coverage)
+    if day:
+        from datetime import datetime, timedelta, timezone
+        WIB = timezone(timedelta(hours=7))
+        def in_wib_day(row):
+            try:
+                t = datetime.fromisoformat(str(row["observed_at"]).replace("Z", "+00:00"))
+                return t.tzinfo is not None and t.astimezone(WIB).date().isoformat() == day
+            except (ValueError, TypeError, OverflowError, KeyError):
+                return False
+        events = tuple(row for row in events if in_wib_day(row))
+    matches = len(events) if day else sum(row["events_for_symbol_in_inspected_bytes"] for row in coverage)
     any_truncated = any(x["scan_truncated_or_limited"] for x in coverage)
     return {
         "model": "SPOT_V4_CANDIDATE_WORKSPACE_DISCOVERY_HISTORY_P4_V1",
         "symbol": normalized,
         "scope": "RETAINED_EVENT_JOURNALS_ONLY",
         "history_status": "EVIDENCE_UNAVAILABLE" if not matches else "PARTIAL" if any_truncated else "AVAILABLE_WITHIN_RETAINED_JOURNALS",
+        "historical_timeline": historical_timeline,
+        "historical_timeline_scope": "SOURCE_EVENT_EXCERPT_LAST_5_WIB_DAYS",
+        "historical_timeline_authority": "OBSERVATION_ONLY",
         "cross_source_identity_join": "UNLINKED_UNLESS_EXACT_SOURCE_IDS",
         "historical_price_status": "HISTORICAL_PRICE_UNAVAILABLE",
         "current_ready_authority": "NONE",
@@ -2562,6 +2655,7 @@ def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: i
         "read_only": True,
         "coverage": coverage,
         "selected_source": source,
+        "selected_wib_day": day or None,
         "events": events[offset:offset+limit],
         "returned": len(events[offset:offset+limit]),
         "total_retained_in_projection": len(events),
