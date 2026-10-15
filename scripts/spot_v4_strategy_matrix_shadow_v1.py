@@ -535,6 +535,15 @@ def _run_unified_opportunity_stage_receipt_sidecar(
     """
     if upstream_status != "PASS":
         return {"status":"SKIP_UPSTREAM_NOT_PASS","execution_effect":"NONE"}
+    # The active canonical BS uses its own current four source packets.
+    # This is the SAME existing Stage sidecar slot, not an S8 candidate,
+    # second scanner or promotion to READY. Default Stage-only unchanged.
+    active_native_mode=os.environ.get("SPOT_V4_ACTIVE_NATIVE_WATCH_MODE", "")
+    if active_native_mode:
+        from screener_v33.spot_v4.native_watch_active_bs_bridge_v1 import (
+            emit_from_existing_active_bs_owner,
+        )
+        return emit_from_existing_active_bs_owner(app_root)
     script=_s8_unified_code_app(app_root) / "scripts" / "spot_v4_unified_opportunity_v1.py"
     root=app_root / "research" / "spot_v4_unified_opportunity_v1"
     if not script.is_file():
