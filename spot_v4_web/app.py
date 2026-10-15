@@ -2771,7 +2771,9 @@ def candidate_workspace_context(symbol: str):
         if not isinstance(producer_movers, dict):
             producer_movers = {}
         MARKET_MOVER_STREAM.ensure_started(producer_movers)
-        symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
+        # Background mover stream already fetches Binance exchangeInfo.
+        # Empty validated universe stays fail-closed (503), no slow sync duplicate.
+        symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=False)
 
         if not symbol_status.get("universe_ready"):
             return JSONResponse(

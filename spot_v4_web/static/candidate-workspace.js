@@ -587,7 +587,7 @@ function renderCandidateDetail(payload) {
   const sourceVerified = lifecycle.status === "EXACT_CURRENT_BS_OBSERVATIONAL";
   const native = sourceVerified && lifecycle.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY"
     ? lifecycle.native_pattern_lane_watch : null;
-  const nativePatterns = Array.isArray(native?.pattern_evidence) ? native.pattern_evidence : [];
+  const nativePatterns = Array.isArray(native?.pattern_evidence) ? native.pattern_evidence.filter(p => p?.status === "CONFIRMED") : [];
   const detectionRows = [
     ["BS Source", sourceVerified ? "EXACT CURRENT OPPORTUNITY · WATCH ONLY" : "UNAVAILABLE · exact BS source unverified"],
     ["First Seen (BS)", sourceVerified && lifecycle.first_seen_at ? historyTimeWib(lifecycle.first_seen_at) : "UNAVAILABLE"],
@@ -597,8 +597,7 @@ function renderCandidateDetail(payload) {
     ["Stage History", sourceVerified && Array.isArray(lifecycle.movement_stage_history) && lifecycle.movement_stage_history.length
       ? lifecycle.movement_stage_history.map(row => row.stage).join(" → ") + " · HISTORY ONLY, not current"
       : "UNAVAILABLE · no verified transition"],
-    ["Native Pattern / Lane", native ? "EXACT CURRENT OWNER · WATCH ONLY · NOT READY" : "UNAVAILABLE · no matching current Native receipt"],
-    ["Pattern Evidence", nativePatterns.length ? nativePatterns.length + " non-UNAVAILABLE statuses (not confirmed entries)" : "UNAVAILABLE · no current detected pattern"],
+    ["Native Pattern", native ? "WATCH" : "—"],
     ["Native Candle As-of", native?.market_data_as_of ? historyTimeWib(native.market_data_as_of) : "UNAVAILABLE"],
     ["Evidence Episode / Generation", native ? String(native.episode_index) + " / " + String(native.generation_id) : "UNAVAILABLE"],
     ["BS Evaluated", sourceVerified && lifecycle.source_evaluated_at ? historyTimeWib(lifecycle.source_evaluated_at) : "UNAVAILABLE"],
@@ -606,14 +605,8 @@ function renderCandidateDetail(payload) {
     ["Entry Plan", "NOT VERIFIED HERE · canonical READY required"],
   ];
   const patternHtml = nativePatterns.length
-    ? '<ul>' + nativePatterns.slice(0, 24).map(row => '<li>'
-      + escapeHtml(row.label) + ' · ' + escapeHtml(row.timeframe)
-      + ' · ' + escapeHtml(row.status) + ' · candle closed '
-      + escapeHtml(row.source_close_time ? historyTimeWib(row.source_close_time) : 'UNAVAILABLE')
-      + (row.confirmation_close_time ? ' · confirmed ' + escapeHtml(historyTimeWib(row.confirmation_close_time)) : '')
-      + '</li>').join('') + '</ul>'
-      + (nativePatterns.length > 24 ? '<p class="muted">+' + (nativePatterns.length - 24) + ' evidence labels not listed</p>' : '')
-    : '<p class="muted">No currently verified Native Pattern label. All UNAVAILABLE labels are suppressed.</p>';
+    ? '<ul>' + nativePatterns.map(p => '<li>' + escapeHtml(p.timeframe) + ' · ' + escapeHtml(p.label) + '</li>').join('') + '</ul>'
+    : '<p class="muted">—</p>';
 
   $("candidateDetailSummary").textContent = "Candidate Detail / BS Context — " + (payload?.symbol || "—");
 
