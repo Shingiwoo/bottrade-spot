@@ -137,7 +137,7 @@ def test_edited_prior_receipt_cannot_continue():
     assert run(prior=prior)["blockers"]==["PREVIOUS_RECEIPT_TAMPERED"]
 
 
-def test_context_rotation_forbids_stage_carryover():
+def test_context_rotation_with_same_closed_bar_is_not_duplicate_event():
     prior=run();s=fixture()
     fresh_time=NOW+timedelta(seconds=1)
     s[1]["observed_at"]=fresh_time.isoformat()
@@ -147,11 +147,11 @@ def test_context_rotation_forbids_stage_carryover():
     s[2]["market_context_id"]=s[1]["market_context_id"]
     s[4]["market_data_as_of"]=fresh_time.isoformat()
     r=run(s,prior=prior)
-    assert r["blockers"]==["EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER"]
+    assert r["blockers"]==["DUPLICATE_OR_NON_MONOTONIC_CLOSED_BAR"]
 
 
-def test_fresh_next_hour_snapshot_cannot_continue_pre_gainer_without_new_continuity_contract():
-    """Proves P1.4 runtime blocker; no synthetic Stage when snapshot ID rotates."""
+def test_fresh_next_hour_snapshot_requires_real_new_native_event_for_continuity():
+    """Snapshot rotation alone cannot fake an actual new Stage transition."""
     old=run()
     assert old["stage"]=="PRE_GAINER"
     state=fixture()
@@ -172,9 +172,70 @@ def test_fresh_next_hour_snapshot_cannot_continue_pre_gainer_without_new_continu
     state[4]["timeframes"]["1h"]["closed_bar_cutoff"]=(CURRENT_CLOSE+timedelta(hours=1)).isoformat()
     result=run(state,prior=old,now=next_asof+timedelta(seconds=10))
     assert result["status"]=="WAIT_CAUSAL_STAGE_PROVENANCE"
-    assert result["blockers"]==["EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER"]
+    assert result["blockers"]==["NO_CAUSAL_NEW_STAGE_EVENT:WAIT_VERIFIED_NATIVE_EVIDENCE"]
     assert result["ready_mutation"] is False
     assert "stage" not in result
+
+
+
+
+def _next_hour_confirmed_snapshot():
+    state=fixture()
+    asof=NOW+timedelta(hours=1)
+    closed=CURRENT_CLOSE+timedelta(hours=1)
+    oid=state[0]["opportunity_id"]
+    mcid=_snapshot_id(oid,asof)
+    context=state[1]
+    context["market_context_id"]=mcid
+    context["observed_at"]=asof.isoformat()
+    context["market_data_as_of"]=asof.isoformat()
+    context["source_opportunity_evaluated_at"]=(asof-timedelta(seconds=1)).isoformat()
+    context["source_cutoffs"]["coin_closed_bar_cutoff_at"]=(asof-timedelta(minutes=2)).isoformat()
+    context["source_cutoffs"]["btc_closed_bar_cutoff_at"]=(asof-timedelta(minutes=2)).isoformat()
+    phase,gen,native=state[2:]
+    phase["market_context_id"]=gen["market_context_id"]=mcid
+    phase["market_data_as_of"]=(asof+timedelta(seconds=1)).isoformat()
+    gen["evaluated_at"]=(asof+timedelta(seconds=2)).isoformat()
+    native["market_data_as_of"]=asof.isoformat()
+    native["timeframes"]["1h"]["closed_bar_cutoff"]=closed.isoformat()
+    native["closed_bar_cutoffs"]["1h"]=closed.isoformat()
+    for shape in native["timeframes"]["1h"]["pattern_evidence"].values():
+        shape["source_close_time"]=closed.isoformat()
+    shape=native["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_BOTTOM"]
+    shape["pattern_status"]="CONFIRMED"
+    shape["confirmation_close_time"]=closed.isoformat()
+    return state,asof
+
+
+def test_signed_same_episode_new_context_and_new_closed_bar_advances_stage():
+    first=run()
+    state,asof=_next_hour_confirmed_snapshot()
+    advanced=run(state,prior=first,now=asof+timedelta(seconds=10))
+    assert advanced["status"]=="PASS_CAUSAL_STAGE_RECEIPT_WATCH_ONLY",advanced
+    assert advanced["previous_stage"]=="PRE_GAINER"
+    assert advanced["stage"]=="EARLY_IGNITION"
+    assert advanced["event_kind"]=="FIRST_RECLAIM_ACCEPTED"
+    assert advanced["context_snapshot_rollover_verified"] is True
+    assert advanced["stage_carryover_authorized"] is True
+    assert advanced["previous_market_context_id"]==first["market_context_id"]
+    assert advanced["previous_receipt_id"]==first["receipt_id"]
+    assert advanced["market_context_id"]!=first["market_context_id"]
+    for key in ("ready_mutation","paper_mutation","be_mutation","live_order_change"):
+        assert advanced[key] is False
+    body=dict(advanced);rid=body.pop("receipt_id")
+    assert rid==hashlib.sha256(json.dumps(body,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+
+def test_cross_snapshot_false_history_hash_or_episode_rejected():
+    first=run()
+    state,asof=_next_hour_confirmed_snapshot()
+    altered=deepcopy(first)
+    altered["source_as_of"]=(NOW+timedelta(hours=20)).isoformat()
+    assert run(state,prior=altered,now=asof+timedelta(seconds=10))["blockers"]==["PREVIOUS_RECEIPT_TAMPERED"]
+    state[0]["episode_index"]+=1
+    result=run(state,prior=first,now=asof+timedelta(seconds=10))
+    assert result["status"]=="WAIT_CAUSAL_STAGE_PROVENANCE"
+    assert result["blockers"]==["EPISODE_OR_SNAPSHOT_ROTATED_NO_CARRYOVER"]
 
 
 def test_no_confirmed_source_fact_means_no_stage():

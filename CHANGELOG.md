@@ -1,3 +1,8 @@
+## 2026-10-15 — R2 source-only signed Stage snapshot rollover, no trading cutover
+
+- Fix existing Unified Opportunity Stage receipt writer: rotate per-cycle Market Context snapshots without resetting a signed same-opportunity/same-episode observational Stage; exact owner ID, new closed 1H, prior hash, chronological as-of, 24h freshness and root-safe provenance remain required. Link old/new source IDs in signed receipt, continue only Stage WATCH. All READY/PAPER/BE/LIVE mutations remain false.
+- Regression 432/432 PASS (344 lifecycle + 88 S8/Phase3 security), including original owner and 14-Pattern/three-Lane tests. **Not merged/deployed** to active BS. Details: `docs/operations/SPOT_V4_R2_CAUSAL_STAGE_CONTEXT_ROLLOVER_20261015.md`.
+
 ## 2026-10-13 — P1.4 natural Stage progression blocker proven (NO GO)
 
 - Review found Market Context ID is SHA-derived from Opportunity ID + observed_at; new natural snapshots create new Market Context identities by design. Stage receipt writer and builder reject reuse of prior PRE_GAINER across different Market Context IDs, so the existing V1 cannot provide the requested cross-cycle PRE_GAINER→later Stage timeline. This is an integrity/safety protection that must not be bypassed.

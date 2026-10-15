@@ -9,7 +9,7 @@ import os
 
 import pytest
 
-from test_spot_v4_l3_stage_provenance_owner_receipt_v1 import fixture,NOW
+from test_spot_v4_l3_stage_provenance_owner_receipt_v1 import fixture,NOW,_next_hour_confirmed_snapshot
 ROOT=Path(__file__).resolve().parents[1]
 
 
@@ -71,6 +71,50 @@ def test_first_write_then_retry_is_durable_idempotent(tmp_path,monkeypatch,capsy
     out=json.loads(capsys.readouterr().out)
     assert out["receipts_appended"]==0
     assert p.read_bytes()==first
+
+
+def test_existing_writer_advances_signed_same_episode_across_new_context(tmp_path,monkeypatch,capsys):
+    import screener_v33.spot_v4.native_htf_structure_v1 as native_mod
+
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    ledger=args.state_root/"stage_provenance_receipts.jsonl"
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    assert json.loads(capsys.readouterr().out)["receipts_appended"]==1
+    first=json.loads(ledger.read_text().splitlines()[0])
+    state,asof=_next_hour_confirmed_snapshot()
+    new_snapshot={
+        "spot_v4_unified_opportunity_v1":("opportunities",state[0]),
+        "spot_v4_unified_market_context_v1":("contexts",state[1]),
+        "spot_v4_unified_invalidation_research_v1":("contexts",state[2]),
+        "spot_v4_unified_generation_requalification_v1":("contexts",state[3]),
+    }
+    for name,(key,data) in new_snapshot.items():
+        path=args.state_root.parent/name/"latest.json"
+        old=json.loads(path.read_text())
+        old[key]=[data]
+        if name=="spot_v4_unified_generation_requalification_v1":
+            old["evaluated_at"]=state[3]["evaluated_at"]
+        path.write_text(json.dumps(old))
+    monkeypatch.setattr(native_mod,"build_native_htf_structure",
+                        lambda *,client,symbol,as_of:deepcopy(state[4]))
+    assert m._record_stage_receipts(args,_test_evaluated_at=asof+timedelta(seconds=10))==0
+    second_cycle=json.loads(capsys.readouterr().out)
+    assert second_cycle["receipts_appended"]==1,second_cycle
+    assert second_cycle["context_snapshot_rollovers_verified"]==1
+    rows=[json.loads(s) for s in ledger.read_text().splitlines()]
+    assert len(rows)==2
+    assert rows[0]["receipt_id"]==first["receipt_id"]
+    assert rows[1]["previous_receipt_id"]==first["receipt_id"]
+    assert rows[1]["previous_market_context_id"]==first["market_context_id"]
+    assert rows[1]["stage"]=="EARLY_IGNITION"
+    assert rows[1]["stage_carryover_authorized"] is True
+    assert rows[1]["ready_mutation"] is False
+    assert rows[1]["paper_mutation"] is False
+    assert rows[1]["live_order_change"] is False
+    # Existing owner idempotence and chronology reject replay of same 1h bar.
+    assert m._record_stage_receipts(args,_test_evaluated_at=asof+timedelta(seconds=11))==0
+    assert json.loads(capsys.readouterr().out)["receipts_appended"]==0
+    assert len(ledger.read_text().splitlines())==2
 
 
 def test_broken_support_mints_no_receipt(tmp_path,monkeypatch,capsys):
