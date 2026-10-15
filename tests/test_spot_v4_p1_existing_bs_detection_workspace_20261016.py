@@ -76,7 +76,7 @@ def test_current_native_requires_exact_opportunity_and_no_new_ready():
     native={'opportunity_id':'UO-exact','generation_id':'UG-exact','episode_index':7,
             'market_data_as_of':ISO,'pattern_evidence':[{'label':'DOUBLE_BOTTOM','status':'FORMING','timeframe':'1h'}],
             'canonical_ready':False}
-    row.update(generation_id='UG-exact',native_watch_status='EXACT_CURRENT_OWNER_WATCH_ONLY',native_pattern_lane_watch=native)
+    row.update(generation_id='UG-exact',episode_index=7,native_watch_status='EXACT_CURRENT_OWNER_WATCH_ONLY',native_pattern_lane_watch=native)
     d['identity']['generation_id']='UG-exact'
     got=_p1_workspace_detection_from_reconciliation(s,d,'TESTUSDT')
     assert got['native_pattern_lane_watch']==native and got['canonical_ready'] is False

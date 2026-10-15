@@ -2689,26 +2689,48 @@ def _p1_workspace_detection_from_reconciliation(snapshot: dict, detail: dict, sy
     except (ValueError, TypeError, OverflowError):
         return unavailable
     identity = detail.get("identity") or {}
-    oid = identity.get("opportunity_id") if isinstance(identity, dict) else None
-    if not isinstance(oid, str) or not oid:
+    if not isinstance(identity, dict):
         return unavailable
+    detail_oid = identity.get("opportunity_id")
     rows = root.get("rows") or []
     if not isinstance(rows, list):
         return unavailable
-    matching = [row for row in rows if isinstance(row, dict)
-                and row.get("symbol") == symbol and row.get("opportunity_id") == oid]
-    # Reject ambiguity and any conflicting symbol current owner; no opportunistic join.
-    if len(matching) != 1 or sum(isinstance(row, dict) and row.get("symbol") == symbol
-                                 for row in rows) != 1:
+    # Select exactly ONE *already-reconciled current BS row* for browsing.
+    # This is not a cross-source symbol join: original Unified BS binds its
+    # own Opportunity + episode in candidate_reconciliation before this point.
+    matching = [row for row in rows if isinstance(row, dict) and row.get("symbol") == symbol]
+    if len(matching) != 1:
         return unavailable
     row = matching[0]
+    oid = row.get("opportunity_id")
+    if not isinstance(oid, str) or not oid:
+        return unavailable
+    if detail_oid:
+        # A claimed deep-detail identity must match, never silently fall back.
+        if detail_oid != oid:
+            return unavailable
+    else:
+        # Non-Primary may lack a deep-detail identity even while original BS
+        # current Opportunity and native receipt are fully verified. Only use
+        # this scoped fallback with exact Unified BS owner + positive episode.
+        # Refuse orphaned plan identity, rotation-only, or shadow/symbol-only.
+        if (identity.get("signal_id") or identity.get("plan_hash") or
+            row.get("identity_quality") != "EXACT_OPPORTUNITY" or
+            "PURE_BS" not in (row.get("source_membership") or []) or
+            type(row.get("episode_index")) is not int or row["episode_index"] < 1 or
+            row.get("first_seen_scope") != "UNIFIED_BS_OBSERVED_WINDOW"):
+            return unavailable
     detail_gen = identity.get("generation_id")
     if detail_gen is not None and row.get("generation_id") != detail_gen:
         return unavailable
     native = row.get("native_pattern_lane_watch") if (
         row.get("native_watch_status") == "EXACT_CURRENT_OWNER_WATCH_ONLY") else None
-    if not isinstance(native, dict) or native.get("opportunity_id") != oid or (
-        detail_gen is not None and native.get("generation_id") != detail_gen):
+    if (not isinstance(native, dict) or native.get("opportunity_id") != oid or
+        type(row.get("episode_index")) is not int or
+        native.get("episode_index") != row.get("episode_index") or
+        (row.get("generation_id") is not None and
+         native.get("generation_id") != row.get("generation_id")) or
+        (detail_gen is not None and native.get("generation_id") != detail_gen)):
         native = None
     valid_first = (row.get("first_seen_scope") == "UNIFIED_BS_OBSERVED_WINDOW"
                    and isinstance(row.get("first_seen_at"), str))
@@ -2717,6 +2739,9 @@ def _p1_workspace_detection_from_reconciliation(snapshot: dict, detail: dict, sy
     next_evidence = explanation.get("next") if isinstance(explanation, dict) else {}
     return {"status": "EXACT_CURRENT_BS_OBSERVATIONAL",
             "opportunity_id": oid, "generation_id": row.get("generation_id"),
+            "episode_index": row.get("episode_index"),
+            "identity_source": ("CURRENT_DEEP_DETAIL_EXACT_BS" if detail_oid
+                                else "CURRENT_UNIFIED_BS_EXACT_OPPORTUNITY_EPISODE"),
             "source_evaluated_at": asof,
             "first_seen_at": row.get("first_seen_at") if valid_first else None,
             "first_seen_scope": row.get("first_seen_scope"),
