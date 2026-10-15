@@ -1,0 +1,24 @@
+# R2 Native 14 Pattern / 3 Lane WATCH — immutable source stage and new one-shot acceptance
+
+**Date:** 2026-10-15. **Status:** new immutable release STAGED INERT; natural producer acceptance still pending before execution. No BE, PAPER, Telegram, LIVE, canonical READY, production BS timer or Web cutover.
+
+## Completed exact immutable source staging
+
+- Exact reviewed GitHub `main` SHA: **`5c00ee928b8f192b8d4e5c483c0c8b45c965eb6f`**, PR #1212. Immutable root release `/opt/bottrade-spot/releases/5c00ee928b8f192b8d4e5c483c0c8b45c965eb6f/{app,venv}` has **2944/2944** Git source-file SHA1, byte/mode/root-owner parity after `git archive` extraction and exact current remote SHA verification.
+- Reviewed source delta from prior immutable R2 `f74074a079e48e030215a083952f208f042dfcf1`: **17/17** allowlisted files, not any unknown code. Ten protected S8 public client/UDS/market broker/Phase78/PAPER source blobs preserved exact. Prior **2933** Git source trees and previous root release remain intact; **5285/5285 venv files** copied from the original trusted root-owned Python 3.14 wheel-lock install with SHA256 parity (no symlinks). Separate venv import and BS/PAPER `--help` no-network smoke PASS. No activated release pointers or service process changed.
+- Preflight protected state: original BS, PAPER and housekeeping timers active/enabled; five S8 candidate units inactive/disabled; PAPER cutover marker absent; original immutable code/venv and R1/R2 Web retained. New Git review/stage operator did not modify any original research ledger or credential.
+- Binance current official Spot REST documentation uses unauthenticated market-data `GET /api/v3/klines`, with public market-data host `https://data-api.binance.vision` (see https://developers.binance.com/en/docs/products/spot/rest-api). This integration reuses the reviewed GET-only S8 UDS broker; no order, balance, account, or API-key request.
+
+## New unique scoped nontrading natural acceptance operator
+
+- `scripts/ops/spot_v4_r2_native_pattern_lane_oneshot_v1.py`, **distinct from consumed original Phase78/G3/P1 operators**, is pinned to the above exact immutable source SHA. Its logic inherits existing source snapshot 4-way Opportunity/Market Context/Phase3/Generation identity, Episode and Generation freshness checks from prior P1 operator, with no copy of mutable historical producer state.
+- The operator launches a distinct nonroot spotv4market public Binance GET-only UDS broker for this run and an isolated UID979 spotv4bs Stage owner cgroup, `PrivateNetwork=yes`, `IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ReadWritePaths` unique root-scoped snapshot. The original Stage subprocess is run using `--stage-receipts-only --emit-native-lane-watch`; the existing BS producer and timers are not restarted. One run checks at most **five natural candidates**; it does not make synthetic eligibility or force any price condition.
+- In the newly created run-scope Stage directory only, validate signed `stage_provenance_receipts.jsonl` and optional `native_pattern_lane_watch_receipts.jsonl` records. For positive WATCH, require `PASS_NATIVE_PATTERN_LANE_WATCH_ONLY`, model version, hash, exact proof of 14 Pattern labels on each accepted closed timeframe and each of FAST/MEDIUM/SWING with no READY, PAPER, BE, LIVE, Telegram, or Stage history promotion. Zero receipts is an accepted factual result if market evidence does not qualify; never claim production current Stage/Pattern as a result. All transient broker units are stopped and original timers/candidates checked before final success.
+- The market-tested source is **immutable `5c00ee9…`**, even though after this runbook/runner PR merges the Git main commit necessarily changes. No unauthorized in-place app/venv modifications, no service enable/restart, no cutover to PAPER or BE.
+
+## Tests and truthful completion boundary
+
+- Existing P1 Stage, native 14 Pattern, all three Lane WATCH, UDS and Web checks from PR #1212: **420 + 140 targeted suites PASS** (some overlapping). New standalone one-shot operator plus original P1 Stage and existing-owner tests: **39/39 PASS**, including no-live env, UID/network boundary, invalid native diagnostics, zero-observation return, no default opt-in and exact pinned source SHA.
+- Pending at this source checkpoint: run exact merged Git one-shot root source file after checksum verification and fresh exact source/legacy state preflight. Store sanitized natural counts, provenance and state comparison in Git. If zero current packets, report `UNOBSERVED`; do not backfill from synthetic tests. Next product milestone: source-truth current-native Web GET adapter and four breakpoint browser QA, without implying canonical READY.
+
+**Project acceptance:** `R2_2944_IMMUTABLE_STAGE_PASS / NATIVE_ONESHOT_OPERATOR_SOURCE_TESTS_PASS / NATURAL_NATIVE_CURRENT_PENDING / FULL_THREE_UI_OBJECTIVES_NOT_DONE`.
