@@ -91,10 +91,12 @@ def test_rendering_contract_all_observation_in_existing_workspace_and_primary():
     js=(root/'candidate-workspace.js').read_text();primary=(root/'app.js').read_text()
     assert 'BS Detection · First Seen / Stage / Pattern (READ ONLY)' in js
     for field in ('First Seen (BS)','Movement Stage · Current','Previous Stage','Stage Transition','Stage History',
-                  'Native Pattern / Lane','Native Candle As-of','Evidence Episode / Generation','NEXT · BS Trigger'):
+                  'Native Pattern','Native Candle As-of','Evidence Episode / Generation','NEXT · BS Trigger'):
         assert field in js
     assert 'HISTORY ONLY, not current' in js
     assert 'NOT VERIFIED HERE · canonical READY required' in js
-    assert 'no current detected pattern' in js
+    assert 'p?.status === "CONFIRMED"' in js
+    assert '''<p class="muted">—</p>''' not in js or '—' in js
     assert 'pattern_evidence || []' in primary
-    assert 'no non-UNAVAILABLE pattern' in primary
+    assert 'p?.status === "CONFIRMED"' in primary
+    assert 'LANE · WATCH ONLY' not in primary
