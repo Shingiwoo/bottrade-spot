@@ -20,3 +20,9 @@
 - Binance Spot public market reference verified against official docs: https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market (GET `/api/v3/klines`, UTC-based closed candle close-time field index 6). No account or order API request is added.
 
 **Runtime status at source design:** `R2_P1_NATURAL_OPERATOR_SOURCE_QA_PASS / R2_NATURAL_EXECUTION_NOT_YET_RUN / NO_TRADING_CUTOVER / FULL_3_OBJECTIVES_NOT_DONE`. Before production Stage or 14 Pattern, the owner requires a separate current-generation exact-identity read packet and producer-cycle validation; no false READY.
+
+## 2026-10-15: first root natural cycle safe failure and isolated scope traversal repair
+
+- Git exact SHA `3fd4d8bd58107cd22c99ff40a1a4437594eb1df2`: root-private code SHA256 verified, 71 current IDs preflight PASS, then new one-shot returned `BLOCKED_R2_NATURAL_SOURCE_FAIL_CLOSED` / `NO_NATURAL_CYCLE_DIAGNOSTICS`. Only new scope `r2p1-20261015-612c635fa2` was created; no ledger or original state changed; temporary market broker stopped and five S8 services remained inactive.
+- Root launch intentionally used `umask 0077`; `mkdir(mode=0750)` returned actual root-group directory mode **0700**. The original owner `spotv4bs` UID 979 / GID 973 therefore could not traverse the isolated source parent despite correctly group-readable inner snapshot files.
+- New source explicitly sets and validates **0750 root:spotv4bs** *only* on that unique parent. Nonroot cannot write it; scoped original owner research folder stays UID979 0700, and input JSON stays root:spotv4bs 0440. Added negative/positive actual umask mode regression. No original permissions, service units, source directories, S8 pins or security policies relaxed. Retry requires a distinct fresh run token and exact new merged SHA.

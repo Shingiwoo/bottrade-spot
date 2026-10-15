@@ -159,6 +159,13 @@ def clone_into_once_only_scope(raw: dict, token: str) -> tuple[Path, dict]:
     parent = STATE_ROOT / token
     parent.mkdir(mode=0o750,parents=False,exist_ok=False)
     os.chown(parent,0,973)
+    # Root launch uses umask 0077: mkdir(mode=0750) produces 0700.
+    # Explicitly restore 0750 so nonroot spotv4bs (gid 973) may traverse
+    # only this unique source scope; files and other directories stay 0440.
+    parent.chmod(0o750)
+    require(stat.S_IMODE(parent.stat().st_mode)==0o750 and
+            parent.stat().st_uid==0 and parent.stat().st_gid==973,
+            'STAGE_SCOPE_PARENT_MODE_INVALID')
     digests = {}
     for directory, (source,contents) in raw.items():
         location=parent/directory
