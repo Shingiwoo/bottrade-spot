@@ -110,3 +110,23 @@ def test_operator_has_no_default_live_execution(monkeypatch,capsys):
     assert '--execute-once' in SOURCE.read_text()
     assert 'systemctl\',\'restart' not in SOURCE.read_text()
     assert 'spot_v4_canonical_signal_dev_paper_v1.py' not in SOURCE.read_text()
+
+
+def test_root_private_umask_still_allows_only_spotv4bs_traverse(tmp_path,monkeypatch):
+    import os,stat
+    m,now,_=fixtures(tmp_path,monkeypatch)
+    raw,count,_=m.snapshot_sources(now)
+    monkeypatch.setattr(m,'STATE_ROOT',tmp_path)
+    old=os.umask(0o077)
+    try:
+        parent,hashes=m.clone_into_once_only_scope(raw,'r2p1-20261015-testscope01')
+    finally:
+        os.umask(old)
+    parent_mode=stat.S_IMODE(parent.stat().st_mode)
+    assert parent_mode==0o750
+    assert parent.stat().st_gid==973
+    assert len(hashes)==4
+    for name in m.SOURCES:
+        p=parent/name/'latest.json'
+        assert stat.S_IMODE(p.stat().st_mode)==0o440
+    assert stat.S_IMODE((parent/'spot_v4_unified_opportunity_v1').stat().st_mode)==0o700

@@ -1,3 +1,7 @@
+## 2026-10-15 — R2 Stage one-shot scoped root umask traversal fix
+
+- First signed one-shot after PR #1209 failed closed without original state mutation: root private `umask=0077` masked the unique parent folder from requested 0750 to 0700, blocking UID979 Stage worker. New one-shot operator explicitly reattests root:spotv4bs parent 0750, preserves root-owned 0440 sources and UID979 only-scoped ledger write root; adds regression proving exact modes. See Stage P1 bounded natural source runbook.
+
 ## 2026-10-15 — R2 P1 bounded BS-only Stage natural one-shot source
 
 - Added a distinct once-only, fail-closed, original-owner `--stage-receipts-only` observation operator with root-verified coherent Opportunity/Market Context/Phase3/Generation snapshot, private scoped write root, `spotv4bs` AF_UNIX-only/PrivateNetwork systemd-run and separate limited public Binance market broker; no other BS scanner, active systemd unit, PAPER, BE, LIVE, Telegram or READY mutation. Root read-only upstream preflight 71/71 PASS; 101/101 root Stage/Native/S8 tests plus 106/106 nonroot public-market/broker contract tests PASS. Exact source and release specification: `docs/operations/SPOT_V4_R2_P1_BOUNDED_NATURAL_STAGE_OWNER_20261015.md`. **Natural one-shot runtime not yet executed, native producer Stage/Pattern current not yet live.**
