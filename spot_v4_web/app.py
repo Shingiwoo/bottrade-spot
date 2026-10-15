@@ -2666,6 +2666,71 @@ def candidate_workspace_detection_history(symbol: str, offset: int = 0, limit: i
     }
 
 
+def _p1_workspace_detection_from_reconciliation(snapshot: dict, detail: dict, symbol: str) -> dict:
+    """Read one already-validated BS reconciliation owner, never a symbol-only join."""
+    unavailable = {"status": "UNAVAILABLE_EXACT_CURRENT_OWNER", "first_seen_at": None,
+                   "movement_stage_current": None, "movement_stage_previous": None,
+                   "movement_stage_as_of": None, "movement_stage_history": [],
+                   "native_pattern_lane_watch": None, "next_trigger": None,
+                   "decision_authority": "NONE", "canonical_ready": False}
+    root = snapshot.get("candidate_reconciliation") or {}
+    if not isinstance(root, dict) or (snapshot.get("ui") or {}).get("status") != "FRESH":
+        return unavailable
+    # Source freshness is independent from the older genuine first-seen time.
+    asof = root.get("evaluated_at")
+    try:
+        from datetime import datetime, timezone
+        parsed = datetime.fromisoformat(str(asof).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            return unavailable
+        elapsed = (datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds()
+        if not 0 <= elapsed <= 900:
+            return unavailable
+    except (ValueError, TypeError, OverflowError):
+        return unavailable
+    identity = detail.get("identity") or {}
+    oid = identity.get("opportunity_id") if isinstance(identity, dict) else None
+    if not isinstance(oid, str) or not oid:
+        return unavailable
+    rows = root.get("rows") or []
+    if not isinstance(rows, list):
+        return unavailable
+    matching = [row for row in rows if isinstance(row, dict)
+                and row.get("symbol") == symbol and row.get("opportunity_id") == oid]
+    # Reject ambiguity and any conflicting symbol current owner; no opportunistic join.
+    if len(matching) != 1 or sum(isinstance(row, dict) and row.get("symbol") == symbol
+                                 for row in rows) != 1:
+        return unavailable
+    row = matching[0]
+    detail_gen = identity.get("generation_id")
+    if detail_gen is not None and row.get("generation_id") != detail_gen:
+        return unavailable
+    native = row.get("native_pattern_lane_watch") if (
+        row.get("native_watch_status") == "EXACT_CURRENT_OWNER_WATCH_ONLY") else None
+    if not isinstance(native, dict) or native.get("opportunity_id") != oid or (
+        detail_gen is not None and native.get("generation_id") != detail_gen):
+        native = None
+    valid_first = (row.get("first_seen_scope") == "UNIFIED_BS_OBSERVED_WINDOW"
+                   and isinstance(row.get("first_seen_at"), str))
+    history = row.get("movement_stage_history")
+    explanation = row.get("operational_explanation") or {}
+    next_evidence = explanation.get("next") if isinstance(explanation, dict) else {}
+    return {"status": "EXACT_CURRENT_BS_OBSERVATIONAL",
+            "opportunity_id": oid, "generation_id": row.get("generation_id"),
+            "source_evaluated_at": asof,
+            "first_seen_at": row.get("first_seen_at") if valid_first else None,
+            "first_seen_scope": row.get("first_seen_scope"),
+            "movement_stage_current": row.get("movement_stage_current"),
+            "movement_stage_previous": row.get("movement_stage_previous"),
+            "movement_stage_as_of": row.get("movement_stage_as_of"),
+            "movement_stage_history": history[-6:] if isinstance(history, list) else [],
+            "movement_stage_history_scope": "HISTORY_ONLY_NOT_CURRENT",
+            "native_pattern_lane_watch": native, "native_watch_status": (
+                "EXACT_CURRENT_OWNER_WATCH_ONLY" if native else "UNAVAILABLE"),
+            "next_trigger": next_evidence.get("text") if isinstance(next_evidence, dict) else None,
+            "decision_authority": "NONE", "canonical_ready": False}
+
+
 @app.get("/api/v2/candidate-workspace/{symbol}")
 def candidate_workspace_context(symbol: str):
     model = "SPOT_V4_CANDIDATE_WORKSPACE_SHELL_V1"
@@ -2734,6 +2799,9 @@ def candidate_workspace_context(symbol: str):
             if isinstance(reconciliation_root, dict)
             else None
         )
+        detection_lifecycle = _p1_workspace_detection_from_reconciliation(
+            payload, detail, normalized
+        )
         return {
             "model": model,
             "schema_version": "1.0.0",
@@ -2751,6 +2819,7 @@ def candidate_workspace_context(symbol: str):
                     payload, normalized
                 ),
                 "current_reconciliation_evaluated_at": reconciliation_asof,
+                "detection_lifecycle": detection_lifecycle,
                 "current_plan": "AVAILABLE" if plan_available else "NONE",
                 "source_status": (payload.get("ui") or {}).get("status"),
                 "source_evaluated_at": (payload.get("ui") or {}).get("source_evaluated_at"),
