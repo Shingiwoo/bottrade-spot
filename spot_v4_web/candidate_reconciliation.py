@@ -430,6 +430,9 @@ def _opportunity_rows(unified_opportunities: list[dict], rows: dict, now: dateti
         if not symbol or not opportunity_id:
             continue
         row = _ensure(rows, symbol, opportunity_id)
+        episode = raw.get("episode_index")
+        if type(episode) is int and episode >= 1:
+            row["episode_index"] = episode
         # Unified BS first_seen is an observed-window anchor, NOT all-time history.
         # Copy only from this exact opportunity; reject invalid/future timestamps.
         first_seen = _utc(raw.get("first_seen_at"))
@@ -623,10 +626,20 @@ def build_candidate_reconciliation(
     evaluated_at: Any,
     recent_ready_seconds: int = 86400,
     enable_primary4: bool = False,
+    stage_history: list[dict] | None = None,
 ) -> dict:
     """Build candidate reconciliation; K2 selector is opt-in for runtime cutover."""
 
     now = _utc(evaluated_at) or datetime.now(timezone.utc)
+    # WATCH history is never a current Stage/Pattern or trade authority.
+    history_index = defaultdict(list)
+    for item in _as_list(stage_history):
+        if not isinstance(item, dict) or item.get("history_scope") != "SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY":
+            continue
+        if type(item.get("episode_index")) is not int:
+            continue
+        key = (_symbol(item.get("symbol")), str(item.get("opportunity_id") or ""), item["episode_index"])
+        history_index[key].append(item)
     rows: dict[tuple[str, str], dict] = {}
     by_symbol = _opportunity_rows(_as_list(unified_opportunities), rows, now)
     active_opportunity_ids = {
@@ -859,6 +872,8 @@ def build_candidate_reconciliation(
             "movement_stage_previous": None,
             "movement_stage_as_of": None,
             "movement_stage_status": "UNAVAILABLE_SOURCE_NOT_PUBLISHED",
+            "movement_stage_history": history_index.get((row["symbol"], str(row.get("opportunity_id") or ""), row.get("episode_index")), [])[-6:],
+            "movement_stage_history_scope": "SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY",
             "patterns": [],
             "patterns_status": "UNAVAILABLE_SOURCE_NOT_PUBLISHED",
             "source_membership": sorted(row["source_membership"]),
@@ -914,6 +929,8 @@ def build_candidate_reconciliation(
         "schema_version": SCHEMA_VERSION,
         "evaluated_at": now.isoformat().replace("+00:00", "Z"),
         "rows": rendered,
+        "historical_stage_events": _as_list(stage_history)[-32:],
+        "historical_stage_authority": "WATCH_HISTORY_ONLY_NOT_CURRENT_STAGE_OR_READY",
         "counts": {
             "protected_candidate_count": len(rendered),
             "by_disposition": dict(sorted(disposition_counts.items())),

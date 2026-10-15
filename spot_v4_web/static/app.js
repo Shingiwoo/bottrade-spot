@@ -1390,6 +1390,7 @@ function renderPrimary4(payload) {
       <dl class="primary-facts operational-facts">
         <div><dt>FIRST SEEN (BS)</dt><dd>${safeText(row.first_seen_scope === "UNIFIED_BS_OBSERVED_WINDOW" && row.first_seen_at ? localTime(row.first_seen_at) : "UNAVAILABLE")}</dd></div>
         <div><dt>MOVEMENT STAGE</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
+        ${Array.isArray(row.movement_stage_history) && row.movement_stage_history.length ? `<div><dt>STAGE HISTORY · WATCH ONLY</dt><dd>${safeText(row.movement_stage_history.map(e => e.stage).join(" → "))} · historical, not current</dd></div>` : ""}
         <div><dt>SMC PATTERN</dt><dd>${safeText(row.patterns_status === "AVAILABLE" && Array.isArray(row.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published")}</dd></div>
         <div><dt>LANE</dt><dd>${safeText(row.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION" && row.canonical_lane ? row.canonical_lane : "UNCLASSIFIED")}</dd></div>
         <div><dt>WHY</dt><dd>${safeText(op.why)}</dd></div>

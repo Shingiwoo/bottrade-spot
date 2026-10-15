@@ -1,3 +1,7 @@
+## 2026-10-15 — R2 original Stage WATCH historical read model (Web source only)
+
+- Added bounded root-owned, SHA-verified original Unified BS Stage historical receipt projection to Candidate Reconciliation, never current Stage/Pattern/READY. Exact symbol+opportunity+episode required for candidate history. 36/36 actual VPS receipts hash-valid, 17 focused tests PASS; future/tampered/untrusted history fails closed. No active Web deployment. Details: `docs/operations/SPOT_V4_R2_SIGNED_WATCH_STAGE_HISTORY_WEB_READONLY_20261015.md`.
+
 ## 2026-10-15 — R2 P1 integrated immutable source staging PASS (runtime still untouched)
 
 - PR #1153 source merged and PR #1205 strict old/new blob count operator repair merged to main. Root executed exact signed S8 P1 inert operator on Git SHA `f74074a079e48e030215a083952f208f042dfcf1`: **2933/2933 root immutable release Git blobs PASS, candidate BS/PAPER help-smoke PASS**, original 2888-blob source retained. Five S8 candidates remain inactive/disabled; no PAPER, Telegram, BE, LIVE, order, or Web R1 restart.
