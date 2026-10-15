@@ -1,3 +1,7 @@
+## 2026-10-15 — R2 direct original-active-BS native 14 Pattern/3 Lane WATCH source bridge
+
+- Do **not** extend the stale S8-to-Web research path. Wire the existing live Unified BS parent Stage child slot directly to exact reviewed immutable original Stage+Native owner source under an explicit `SPOT_V4_ACTIVE_NATIVE_WATCH_MODE=WATCH_ONLY` flag. Stage-only when off; root-owned source SHA pins, current active BS research root, no credentials, public-market-only and all trading-authority flags false. Existing Web GET rejects stale/forged/other-episode Native receipts. Real private snapshot of **74 current BS opportunities/33 active generations** generated **one HAEDALUSDT 4-timeframe/14 Pattern/three-Lane signed Native WATCH** accepted in-memory by the existing live Web read model. No live owner or Web mutation in compatibility test. 74 focused tests PASS. Runbook: `docs/operations/SPOT_V4_R2_NATIVE_ACTIVE_BS_TO_WEB_DIRECT_20261015.md`.
+
 ## 2026-10-15 — R1 WAL history timeline deployed to Web (PR #1203)
 
 - PR #1203 merged main `38fa38f8da52e68a5bb4c142e83e34db993c7db5`; deployed root-owned Web source `3dd943e25c188d0944a4aaa26f1914fd3c894fa8` at PID `4004030`. 55/55 exact Web source files passed SHA parity and 14/14 focused local tests PASS, governance/docs PASS.
