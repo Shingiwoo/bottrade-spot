@@ -1,3 +1,7 @@
+## 2026-10-15 — R2 Native WATCH Web-only production exact-SHA cutover PASS
+
+- Merged PR #1217 SHA `00f66adb...` root-staged 55/55 Git Web source blobs; Chromium 4/4 viewport PASS; restarted **only** fresh-rotation-web PID 3951865 with FRESH HTTP 200. Original owner Native ledger absent means 0 current Native signals (correct) and no current Stage/READY fabrication. Previous Web source kept for rollback, no BS/PAPER/BE/LIVE mutation. Receipt `docs/operations/SPOT_V4_R2_EXACT_NATIVE_WATCH_WEB_READMODEL_20261015.md`.
+
 ## 2026-10-15 — R2 exact-current Native 14 Pattern/three-Lane Web WATCH source bridge (source only)
 
 - Added a strict GET-only read model for original-owner Native Pattern/Lane WATCH receipts: canonical JSON hash, source packet SHA256 binding to exact current Opportunity/MarketContext/Phase3/active Generation+episode, <=900 sec freshness, 14 canonical SMC labels for each independently verified 15m/1h/4h/1d with mandatory `fast_15m` evidence hash, and all trade authority flags false. Candidate Reconciliation API and Primary4 cards show a clearly separated observational WATCH only if true; canonical READY/Stage/current Pattern fields untouched. Default production original-owner native ledger absent: zero live native current results, no fabricated UI signals. 73/73 Web/API/source tests PASS. Details: `docs/operations/SPOT_V4_R2_EXACT_NATIVE_WATCH_WEB_READMODEL_20261015.md`.
