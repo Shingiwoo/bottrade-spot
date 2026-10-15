@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -131,7 +132,12 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
     from datetime import datetime, timezone
     from contextlib import contextmanager
     from screener_v33.client import BinancePublicClient
-    from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
+    from screener_v33.spot_v4.native_htf_structure_v1 import (
+        build_native_htf_structure, build_fast_15m_pattern_evidence_v1,
+    )
+    from screener_v33.spot_v4.native_pattern_lane_watch_source_v1 import (
+        build_native_pattern_lane_watch_source_v1,
+    )
     from screener_v33.spot_v4.unified_opportunity_v1 import build_stage_provenance_receipt_v1
 
     root = args.state_root
@@ -240,6 +246,23 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
             context_rollover_verified=0
             checked=0
             blockers={}
+            emit_native=bool(getattr(args,"emit_native_lane_watch",False))
+            native_rows=[]
+            native_blockers={}
+            native_ledger=root / "native_pattern_lane_watch_receipts.jsonl"
+            known_native=set()
+            if emit_native and native_ledger.exists():
+                if (native_ledger.is_symlink() or not native_ledger.is_file()
+                    or native_ledger.stat().st_size>8_000_000):
+                    raise ValueError("NATIVE_WATCH_LEDGER_UNTRUSTED")
+                for line in native_ledger.read_text(encoding="utf-8").splitlines():
+                    item=json.loads(line)
+                    body=dict(item);signed=body.pop("receipt_id",None)
+                    actual=hashlib.sha256(json.dumps(body,sort_keys=True,
+                        separators=(",",":"),allow_nan=False).encode()).hexdigest()
+                    if not signed or signed!=actual:
+                        raise ValueError("NATIVE_WATCH_LEDGER_TAMPERED")
+                    known_native.add(signed)
             # Bounded per cycle; no separate scanner, no new scheduler.
             eligible=[
                 (oid,row) for oid,row in sorted(
@@ -263,6 +286,27 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                     native=build_native_htf_structure(
                         client=client,symbol=row["symbol"],as_of=context_asof,
                     )
+                    if emit_native:
+                        fast=None
+                        if (native.get("status")=="PASS"
+                            and gen[oid].get("generation_alive") is True
+                            and isinstance(gen[oid].get("generation"),dict)):
+                            fast=build_fast_15m_pattern_evidence_v1(
+                                client=client,symbol=row["symbol"],
+                                opportunity_id=oid,
+                                market_context_id=current.get("market_context_id"),
+                                episode_index=row.get("episode_index"),as_of=context_asof,
+                            )
+                        watch=build_native_pattern_lane_watch_source_v1(
+                            opportunity=row,market_context=current,
+                            phase3=p3[oid],generation=gen[oid],
+                            native_htf=native,fast_15m=fast,evaluated_at=now,
+                        )
+                        if watch["status"]=="PASS_NATIVE_PATTERN_LANE_WATCH_ONLY":
+                            native_rows.append(watch)
+                        else:
+                            code=watch.get("reason") or watch["status"]
+                            native_blockers[code]=native_blockers.get(code,0)+1
                     old=previous.get(row["symbol"])
                     # An episode reset discards the prior Stage. A normal
                     # rotating Market Context snapshot is NOT an episode
@@ -306,12 +350,37 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 appended+=1
                 if rec.get("context_snapshot_rollover_verified") is True:
                     context_rollover_verified+=1
+            native_appended=0
+            if emit_native:
+                for watch in native_rows:
+                    if watch["receipt_id"] in known_native:
+                        continue
+                    payload=(json.dumps(watch,sort_keys=True,
+                        separators=(",",":"),allow_nan=False)+chr(10)).encode()
+                    fd=os.open(native_ledger,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NOFOLLOW,0o600)
+                    try:
+                        if os.fstat(fd).st_size+len(payload)>8_000_000:
+                            raise ValueError("NATIVE_LEDGER_MAX_BYTES")
+                        sent=0
+                        while sent<len(payload):
+                            written=os.write(fd,payload[sent:])
+                            if written<=0:raise OSError("NATIVE_LEDGER_SHORT_APPEND")
+                            sent+=written
+                        os.fsync(fd)
+                    finally:
+                        os.close(fd)
+                    known_native.add(watch["receipt_id"])
+                    native_appended+=1
             cycle_status={
                 "evaluated_at":now.isoformat(),
                 "status":"PASS_RESEARCH_STAGE_RECEIPT_CYCLE",
                 "checked":checked,"receipts_appended":appended,
                 "context_snapshot_rollovers_verified":context_rollover_verified,
                 "blocker_counts":blockers,
+                "native_watch_enabled":emit_native,
+                "native_watch_checked":checked if emit_native else 0,
+                "native_watch_appended":native_appended,
+                "native_watch_blocker_counts":native_blockers,
                 "stage_carryover_authorized":False,
                 "decision_authority":"NONE","execution_effect":"NONE",
                 "ready_mutation":False,"paper_mutation":False,
@@ -340,7 +409,10 @@ def main() -> int:
     parser.add_argument("--fast-strength-max-age-minutes", type=float, default=10.0)
     parser.add_argument("--reentry-reset-hours", type=float, default=DEFAULT_REENTRY_RESET_HOURS)
     parser.add_argument("--stage-receipts-only", action="store_true")
+    parser.add_argument("--emit-native-lane-watch", action="store_true")
     args = parser.parse_args()
+    if args.emit_native_lane_watch and not args.stage_receipts_only:
+        parser.error("--emit-native-lane-watch requires --stage-receipts-only")
     if args.stage_receipts_only:
         return _record_stage_receipts(args)
 

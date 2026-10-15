@@ -192,3 +192,94 @@ def test_symlink_state_owner_root_fail_closed(tmp_path,monkeypatch,capsys):
         args,_test_evaluated_at=NOW+timedelta(seconds=10)
     )==2
     assert not (alternate/"stage_provenance_receipts.jsonl").exists()
+
+
+def test_native_pattern_lane_watch_same_owner_opt_in_idempotent(tmp_path,monkeypatch,capsys):
+    """Optional native WATCH is captured on same Stage owner market fetch/lock."""
+    import hashlib
+    import screener_v33.spot_v4.native_pattern_lane_watch_source_v1 as watch_mod
+    import screener_v33.spot_v4.native_htf_structure_v1 as native_mod
+
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    args.emit_native_lane_watch=True
+    calls=[]
+    native_calls=[]
+    def fake_fast(**kw):
+        native_calls.append(kw['symbol'])
+        return {'status':'WAIT_FAST_15M_CAUSAL_SOURCE'}
+    monkeypatch.setattr(native_mod,'build_fast_15m_pattern_evidence_v1',fake_fast)
+    def fake_watch(**kw):
+        calls.append(kw['opportunity']['opportunity_id'])
+        payload={'model':'SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1',
+                 'status':'PASS_NATIVE_PATTERN_LANE_WATCH_ONLY',
+                 'opportunity_id':kw['opportunity']['opportunity_id'],
+                 'market_context_id':kw['market_context']['market_context_id'],
+                 'episode_index':kw['opportunity']['episode_index'],
+                 'lanes':{'FAST':{},'MEDIUM':{},'SWING':{}},
+                 'decision_authority':'NONE','ready_mutation':False,
+                 'paper_mutation':False,'be_mutation':False,'live_order_change':False}
+        payload['receipt_id']=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+        return payload
+    monkeypatch.setattr(watch_mod,'build_native_pattern_lane_watch_source_v1',fake_watch)
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    first=json.loads(capsys.readouterr().out)
+    assert first['native_watch_enabled'] is True
+    assert first['native_watch_appended']==1
+    assert calls==[fixture()[0]['opportunity_id']]
+    assert native_calls==[] # inactive generation cannot trigger 15m request
+    ledger=args.state_root/'native_pattern_lane_watch_receipts.jsonl'
+    bytes_before=ledger.read_bytes()
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    second=json.loads(capsys.readouterr().out)
+    assert second['native_watch_appended']==0
+    assert ledger.read_bytes()==bytes_before
+    assert second['ready_mutation'] is False
+
+
+def test_no_native_output_without_explicit_opt_in(tmp_path,monkeypatch,capsys):
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    assert not hasattr(args,'emit_native_lane_watch')
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    cycle=json.loads(capsys.readouterr().out)
+    assert cycle['native_watch_enabled'] is False
+    assert cycle['native_watch_appended']==0
+    assert not (args.state_root/'native_pattern_lane_watch_receipts.jsonl').exists()
+
+
+def test_original_owner_writes_real_native_14_pattern_three_lane_packet_only_on_opt_in(tmp_path,monkeypatch,capsys):
+    """Real native geometry detectors with synthetic closed bars, no HTTP."""
+    import hashlib
+    import screener_v33.client as clientmod
+    import screener_v33.spot_v4.native_htf_structure_v1 as native_mod
+    from test_spot_v4_native_htf_structure_v1 import HTFClient
+    actual_native=native_mod.build_native_htf_structure
+    m=runner();args=prepare(tmp_path,monkeypatch)
+    args.emit_native_lane_watch=True
+    genfile=args.state_root.parent/'spot_v4_unified_generation_requalification_v1/latest.json'
+    doc=json.loads(genfile.read_text())
+    doc['contexts'][0]['generation_alive']=True
+    doc['contexts'][0]['generation']={'status':'ACTIVE_RESEARCH','generation_id':'UG-current-confirmed'}
+    genfile.write_text(json.dumps(doc))
+    monkeypatch.setattr(clientmod,'BinancePublicClient',HTFClient)
+    monkeypatch.setattr(native_mod,'build_native_htf_structure',actual_native)
+    monkeypatch.setattr(native_mod,'build_fast_15m_pattern_evidence_v1',
+                        lambda **kw: {'status':'WAIT_FAST_15M_SOURCE'})
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    first=json.loads(capsys.readouterr().out)
+    assert first['native_watch_appended']==1,first
+    receipts=(args.state_root/'native_pattern_lane_watch_receipts.jsonl').read_text().splitlines()
+    assert len(receipts)==1
+    source=json.loads(receipts[0])
+    assert source['status']=='PASS_NATIVE_PATTERN_LANE_WATCH_ONLY'
+    assert set(source['pattern_timeframes'])=={'1h','4h','1d'}
+    assert all(len(v['patterns'])==14 for v in source['pattern_timeframes'].values())
+    assert set(source['lanes'])=={'FAST','MEDIUM','SWING'}
+    assert source['lanes']['FAST']['status']=='PARTIAL'
+    assert source['canonical_ready_authorized'] is False
+    assert source['paper_mutation'] is False
+    assert source['live_order_change'] is False
+    signed=source.pop('receipt_id')
+    assert hashlib.sha256(json.dumps(source,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()==signed
+    assert m._record_stage_receipts(args,_test_evaluated_at=NOW+timedelta(seconds=10))==0
+    assert json.loads(capsys.readouterr().out)['native_watch_appended']==0
+    assert len((args.state_root/'native_pattern_lane_watch_receipts.jsonl').read_text().splitlines())==1

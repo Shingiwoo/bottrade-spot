@@ -1,3 +1,7 @@
+## 2026-10-15 — R2 14 Native Pattern + 3 Lane source-truth WATCH capture (not deployed)
+
+- Added optional `--stage-receipts-only --emit-native-lane-watch` to the existing Unified BS Opportunity owner: capture its already-fetched 1H/4H/D1 real native evidence, optionally independently retrieve 15M only for active Generation, validate 14 SMC Pattern types per verified timeframe and independent FAST/MEDIUM/SWING observational Lane statuses, and SHA256-link a bounded WATCH packet to exact Opportunity/MarketContext/Generation/episode identity. No Stage transition, READY or trading authority inferred. Default Stage owner unchanged; current runtime not switched. Regression 420/420 Stage/native/Lane and 140/140 S8/Web boundary PASS (partly overlapping suites). Source and tests: `docs/operations/SPOT_V4_R2_NATIVE_14PATTERN_THREE_LANE_WATCH_SOURCE_20261015.md`.
+
 ## 2026-10-15 — R2 natural BS-only closed-bar source cycle observed, no Stage event
 
 - Git exact operator SHA e8261f90002326723d1a54f924255c687df6942a after scoped umask fix successfully ran once in isolated nonroot BS and separate nonroot public market broker. 71 exact current 4-way Opportunity identities, 5 coins examined, 0 Stage receipts, five truthful `NO_CAUSAL_NEW_STAGE_EVENT` blockers. Both transient processes stopped; original producer/timers/PAPER/BE/LIVE/Web source unchanged. This is successful *execution*, not an observed Stage transition. Record: `docs/operations/SPOT_V4_R2_P1_BOUNDED_NATURAL_STAGE_OWNER_20261015.md`.
