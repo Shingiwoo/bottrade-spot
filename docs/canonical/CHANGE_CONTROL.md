@@ -3,6 +3,12 @@
 Status: **CANONICAL_ACTIVE**
 Version: **1.0.0**
 
+## 2026-10-15 — SOLO OWNER: LOCAL QA PASS → RELEASE; NO SECOND REVIEW OR REPEAT APPROVAL
+
+**OWNER DIRECTIVE, EFFECTIVE NOW:** [Single-Operator QA-to-Release Policy V1](SINGLE_OPERATOR_QA_RELEASE_POLICY_V1_20261015.md), change ID `SPOT_SINGLE_OPERATOR_QA_TO_RELEASE_20261015`, supersedes all older administrative clauses requiring independent GitHub reviewer, additional human approval, named collaborator, inter-chat sign-off or new exact-SHA approval for a proven isolated Web-only release. The user is the sole owner/operator and authorizes controlled R1 Web-only release **upon passing scoped local QA, negative identity/authority tests, dependency isolation, exact SHA trust, backup/rollback and HTTP/runtime acceptance**. Do not block R1 because the repository has only one collaborator or browser software is not installed while layout assets are identical and DOM/CSS and API tests passed. Do not invent new research gates.
+
+Existing GitHub branch rules, if genuinely enforced, must be honored; inability to query them is not proof they exist or do not exist. This directive authorizes no force-push, fake review or bypass. **Never mark staging as deployed**. R2 BS/PAPER writer safety and LIVE/order hard block remain mandatory; no access to secrets. Working period: owner permits up to 60 minutes with 3 independently closed <=20-minute repair sub-sessions. Detailed procedure and GO/NO-GO criteria are in the linked policy.
+
 ## 2026-10-11 — ZERO-PAID GitHub CI policy (canonical, repository-wide)
 
 **OWNER DIRECTIVE — NO NEW PAID GITHUB ACTIONS COST.** Applies to every branch, PR, Chat A/B/C, AI agent, release, and deployment review. Do **not** request GitHub Pro/Team upgrades, spending-limit increases, billing/payment fixes, extra hosted runner minutes, or paid/self-hosted runner infrastructure as a prerequisite to finishing BOTTRADE-SPOT.
