@@ -1,3 +1,7 @@
+## 2026-10-18 — P2-A source-exact comparison LIVE baseline acceptance
+
+- PR #1243 exact merged Git 66b1f9ae source Web release deployed with 56/56 read-only Git blob parity; Web PID 501258 → 635001 FRESH, original BS/Signal Dev timers active. Existing /api/v3/live-root now exposes source-based P2A comparison (78 rows, 60 exact identity, 0 exact READY at snapshot) with WHY/BLOCKER/NEXT and no fake best winner. Existing Primary4 and candidate UI checked in sequential Chrome GET-only 390/768/1200/1440 with no errors/overflow/nonGET; previous Web release preserved rollback. Full receipt appended to docs/operations/SPOT_V4_P2A_COMPARATIVE_COIN_SOURCE_EVIDENCE_20261018.md. Multi-horizon RS/flow/risk/macro comparable owner joins remain pending.
+
 ## 2026-10-18 — P2-A BS evidence-based comparison baseline
 
 - Added read-only exact original BS candidate comparative evidence to existing Web reconciliation; no fake best coin, score, new endpoint/panel or authority. Primary4 and current canonical READY unchanged. Source/test and SOP V2.1 guard details: docs/operations/SPOT_V4_P2A_COMPARATIVE_COIN_SOURCE_EVIDENCE_20261018.md.
