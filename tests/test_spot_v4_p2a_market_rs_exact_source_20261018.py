@@ -1,8 +1,9 @@
 """Adversarial original BS Market Context RS observational source binding tests."""
 from copy import deepcopy
 import math
+from datetime import datetime,timezone
 
-from spot_v4_web.comparative_market_rs import verified_opportunity_market_rs
+from spot_v4_web.comparative_market_rs import verified_opportunity_market_rs, _context_id
 from spot_v4_web.comparative_selection import compare_current_candidates
 from spot_v4_web.candidate_reconciliation import build_candidate_reconciliation
 
@@ -27,7 +28,7 @@ def sample():
                                     'next':{'condition':'ACCEPTED_RETEST'}}}
     context={
         'model':'SPOT_V4_UNIFIED_MARKET_CONTEXT_V1',
-        'market_context_id':'MC-UO-EXACT-CYCLE',
+        'market_context_id':_context_id('UO-EXACT',datetime.fromisoformat(OBS.replace('Z','+00:00'))),
         'opportunity_id':'UO-EXACT','symbol':'ETHFIUSDT',
         'opportunity_first_seen_at':FIRST,'source_opportunity_evaluated_at':SRC,
         'observed_at':OBS,'market_data_as_of':OBS,'causal_boundary_verified':True,
@@ -131,7 +132,7 @@ def test_equivalent_utc_timestamp_encodings_are_not_false_negative():
     m['upstream']['evaluated_at']='2026-10-17T22:26:00+00:00'
     m['contexts'][0]['source_opportunity_evaluated_at']='2026-10-17T22:26:00+00:00'
     m['contexts'][0]['opportunity_first_seen_at']='2026-10-17T22:05:00+00:00'
-    assert projection(m,o,rows)['UO-EXACT']['market_context_id']=='MC-UO-EXACT-CYCLE'
+    assert projection(m,o,rows)['UO-EXACT']['market_context_id']==_context_id('UO-EXACT',datetime.fromisoformat(OBS.replace('Z','+00:00')))
 
 def test_both_same_symbol_different_opportunity_rejected_for_comparison_source():
     m,o,rows=sample()
@@ -155,3 +156,16 @@ def test_existing_candidate_reconciliation_integrates_verified_source_without_ra
     assert result['rows'][0]['canonical_ready'] is False
     assert cmp['best_coin_now'] is None
     assert cmp['ready_mutation'] is False and cmp['paper_mutation'] is False
+
+
+def test_market_context_id_must_match_original_producer_snapshot_digest():
+    m,o,rows=sample()
+    m['contexts'][0]['market_context_id']='MC-FAKE-FROM-OTHER-CYCLE'
+    assert projection(m,o,rows)=={}
+
+def test_market_context_id_independent_of_timestamp_spelling_but_bound_to_instant():
+    m,o,rows=sample()
+    m['contexts'][0]['observed_at']=OBS.replace('Z','+00:00')
+    assert projection(m,o,rows)['UO-EXACT']['opportunity_id']=='UO-EXACT'
+    m['contexts'][0]['observed_at']='2026-10-17T22:29:00Z'
+    assert projection(m,o,rows)=={}

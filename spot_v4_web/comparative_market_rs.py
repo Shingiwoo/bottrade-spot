@@ -5,6 +5,7 @@ Never infer Generation or episode from a market context packet lacking them.
 from __future__ import annotations
 
 from collections import Counter
+from hashlib import sha256
 from datetime import datetime, timezone
 from math import isfinite
 
@@ -25,6 +26,13 @@ def _time(v):
         return None
     if t.tzinfo is None: return None
     return t.astimezone(timezone.utc)
+
+
+def _context_id(opportunity_id: str, observed: datetime) -> str:
+    # Match the original producer's _snapshot_id, not a symbol-only join.
+    utc_iso = observed.isoformat().replace('+00:00', 'Z')
+    raw = f'{EXPECTED_MODEL}|{opportunity_id}|{utc_iso}'.encode('utf-8')
+    return 'MC-' + sha256(raw).hexdigest()[:20]
 
 
 def _number(v):
@@ -89,7 +97,7 @@ def verified_opportunity_market_rs(*, market_state, opportunity_state,
             str(c.get('symbol') or '')!=str(src.get('symbol') or '') or
             str(row.get('symbol') or '')!=str(src.get('symbol') or '') or
             not isinstance(c.get('market_context_id'),str) or
-            not c.get('market_context_id') or
+            c.get('market_context_id') != _context_id(key,observed) or
             not _time(c.get('opportunity_first_seen_at')) or
             _time(c.get('opportunity_first_seen_at'))!=_time(src.get('first_seen_at')) or
             _time(c.get('opportunity_first_seen_at'))!=_time(row.get('first_seen_at')) or
