@@ -1,8 +1,8 @@
 # BS S3 — Pine v6 HHLL 5/5 causal research comparator (2026-10-18 WIB)
 
-**Status:** RESEARCH_COMPARATOR_GREEN_ON_SYNTHETIC_FIXTURES / NOT_TV_EXPORT_CERTIFIED / NOT_CANONICAL / NO_DEPLOY.  
-**Change ID:** `BS_STRUCTURE_HHLL_S3_GREEN_CAUSAL_COMPARATOR_20261018`.  
-**Owner:** existing BS Structure / Entry research only (`DECISION_AUTHORITY=NONE`); NOT a new strategy, scheduler, READY owner, shadow service or exchange order source.  
+**Status:** RESEARCH_COMPARATOR_GREEN_ON_SYNTHETIC_FIXTURES / NOT_TV_EXPORT_CERTIFIED / NOT_CANONICAL / NO_DEPLOY.
+**Change ID:** `BS_STRUCTURE_HHLL_S3_GREEN_CAUSAL_COMPARATOR_20261018`.
+**Owner:** existing BS Structure / Entry research only (`DECISION_AUTHORITY=NONE`); NOT a new strategy, scheduler, READY owner, shadow service or exchange order source.
 **Stacked base:** S2 draft PR #1244 head `5e8c3794ddc08c1e35afc9a113ed6b03e84a135b`; **PR S2 is not merged**. New S3 changes are only its two research/test files and this Git documentation/changelog. Current standalone `main` advanced independently for Web P2-A; no runtime files are pulled/promoted.
 
 ## 1. Actual S2 RED → S3 isolated research GREEN
