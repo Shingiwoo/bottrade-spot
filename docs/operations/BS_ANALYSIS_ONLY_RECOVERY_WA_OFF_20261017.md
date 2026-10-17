@@ -1,0 +1,33 @@
+# BS ANALYSIS-ONLY RECOVERY — WEBANALISA STOPPED — 2026-10-17
+
+Status: `OPERATIONAL_RESTORED_WITH_BLOCKERS` (VPS actual runtime), documentation and operational service toggle only; **not** a Git source deploy, trading cutover, or evidence of profitable signals.
+
+## Operator request and scope
+
+On 2026-10-17 WIB, the owner directed: stop `webanalisa`, restore `bottrade-spot`. BS is an **analysis and trade-signal decision system**, not an exchange-order executor. Do not conflate BS with `Bottrade-execute`. No exchange orders or BE changes were requested or made. Do not re-enable legacy parallel schedulers, extra macro publishers, or obsolete Fresh Rotation owners.
+
+## Verified action log (2026-10-17, approximate 17:02–17:18 WIB)
+
+1. VPS host `control-plane` / `vmi3305168`: `webanalisa.service` and `webanalisa-macro-automation.timer`, `webanalisa-macro-fred-daily.timer`, `webanalisa-macro-weekly-source-probe.timer` were **disabled and stopped**. No WebAnalisa state or Git code was deleted.
+2. Existing BS read-only presentation `fresh-rotation-web.service` was **enabled/started**, using trusted Web venv and immutable presentation symlink `presentation/current` to release `659715e4a4b0c05b105dc624245ffaac47712e9c`; port `127.0.0.1:8877`.
+3. Ran one existing root-owned canonical pipeline `spot-v4-unified-bs-v1.service` cycle through systemd; unit completed `Result=success`, `ExecMainStatus=0`. Afterwards **enabled/started only** `spot-v4-unified-bs-v1.timer` (5-minute calendar). The **duplicate legacy** `spot-v4-strategy-matrix-shadow-v1.timer`, independent Fresh Rotation timer, and S8 writer remain disabled.
+4. First restored cycle: Native Discovery `PASS`, completed `2026-10-17T10:07:16Z`; internal Fresh Rotation `PASS`; Unified Opportunity `PASS`, union **67** candidates from Pure BS **60** and Fresh Rotation Top-10 **10** (deduplicated). Generation active **34**; research entryable **9**; Final Qualification accepted **0**, Phase-7 accepted **0**, newly current Canonical READY **0**, existing historical immutable registry retained. Historical READY is **not** presented as a new entry signal.
+5. The Web `/health` and `/api/v3/live-root` initially returned HTTP503 `SOURCE_STALE` even with fresh READY because the existing Web adapter also **requires the current Signal Dev PAPER consumer status**. `/` and `/candidate` rendered HTTP200.
+6. Because Signal Dev is a simulated/read-model consumer **not an exchange executor**, verified that its original `--telegram-mode` supports `disabled`. Before restoring this consumer, took a restricted root-owned checkpoint of `research/spot_v4_signal_dev_paper_v1` at `/var/backups/bottrade-spot-recovery-20261017/paper_state_pre_restore.tar.gz`. The checkpoint includes **16 files**, and **isolated extraction + file-set / JSON SHA-256 comparisons passed**. Do not expose or publish the snapshot; it may contain private presentation/dedup state.
+7. Added VPS-only systemd drop-in `/etc/systemd/system/spot-v4-canonical-signal-dev-paper-v1.service.d/99-recovery-telegram-disabled.conf` overriding the existing executable to run `spot_v4_canonical_signal_dev_paper_v1.py --telegram-mode disabled`; daemon reloaded. One consumer cycle completed `Result=success`, `ExecMainStatus=0`, status `PASS_WITH_BLOCKED_ROWS`, `telegram_mode=disabled`, **0 admitted / 114 rejected / 0 active signals**. This does not relax entry/admission policy. **Enabled/started** its **original** one-minute timer `spot-v4-canonical-signal-dev-paper-v1.timer` only after the successful test.
+8. With the PAPER read model refreshed, **actual loopback HTTP** checks for BS `/`, `/health`, `/api/v3/live-root` returned **200**. No WebAnalisa, external/live order, or Telegram notifications were activated.
+
+## Remaining factual blockers and limits
+
+- **Macro not recovered to desired quality:** First new cycle classified all **67** Market Context rows as `BTC_NEUTRAL_USDTD_FLAT_OR_UNKNOWN`, with USDT.D quality `IMMATURE`. Do not claim WebAnalisa's improved macro source was integrated, or interpret unknown as confirmed risk-on. The original local BS macro-automation sidecar is present but its auto-publication defaults disabled. Restoring the newer WA macro into BS is a **separate evidence/source-contract task**; do not run both macro producers or copy WA output into canonical decisions without causal validation.
+- **Signal entry quality/conversion remains unresolved.** Research Final Qualification cycle: **58 WAIT_ENTRY_POLICY, 7 WAIT_LANE_EVIDENCE, 1 WAIT_ACTIVE_RESISTANCE, 1 WAIT_EXECUTION_READINESS**. It is not valid to loosen these gates blindly. First new cycle produced **0** current READY. Consumer's existing FAST-first / Sonar enforcement still rejected **114** ready-feed records including historical generation records; **no admitted simulated trade signal**. Future work: exact-identity active-generation causality and independent QA against SOP V2.1 and V2.2, with shadow tests, before promotion.
+- Root runtime source manifest `/home/coin_screener_v4_0_0_rc1_1/SOURCE_GIT_SHA` remains `851e6ed825f59e2dd470e81956a220a84fe9269d`, older than Git main's latest 2026-10-16 Web docs commits; **no source reconciliation or code deploy was performed**. Trust/version migration belongs to a separate R2 session with the relevant original writer and state gate.
+- The Web UI is the **existing old layout**; the proposed 3-source / 4-sensor + Early Evidence Bridge Opportunity-card design **was not implemented** in this operational recovery. Capital Rotation remains research and is not promoted.
+
+## Boundaries, verification, rollback
+
+Effective enabled services/timers at recovery end: `fresh-rotation-web.service`, `spot-v4-unified-bs-v1.timer`, `spot-v4-canonical-signal-dev-paper-v1.timer`. WebAnalisa service and all three macro timers: `inactive/disabled`. Legacy parallel BS scheduler: `inactive/disabled`. S8 PAPER cutover and BE untouched. Maintenance kill-guard timer remains disabled; **do not re-enable it** as it kills BS processes.
+
+If the operator elects to revert just the service switch, stop/disable the two restored BS timers and BS Web, then explicitly re-enable WebAnalisa and its three original macro timers. Do **not** remove PAPER state or restore a stale archive over a running writer. The checkpoint is for a separately coordinated recovery of a quiescent PAPER consumer; restore verification was isolated, **not** a production restore.
+
+No Binance API contract or market order code was altered; no external exchange execution authorization was requested. This note documents actual operational actions, not strategy acceptance or a new canonical source of trading authority.
