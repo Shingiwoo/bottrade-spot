@@ -1,3 +1,24 @@
+## 2026-10-18 — Original BS P0 exact source/runtime inventory (SOURCE ONLY — NO DEPLOY)
+
+CHANGE_ID=BS_P0_SOURCE_RUNTIME_PARITY_INVENTORY_20261018
+SOURCE_BASE_GIT_MAIN=09e08918a6faae68997198bee314a7a48d9fcf57
+SCRIPT=scripts/ops/spot_v4_p0_runtime_source_inventory_v1.py
+SCOPE=EXACT_EIGHT_ORIGINAL_BS_FILES_READONLY_HASHES
+ACTIVE_RUNTIME_BASELINE_MARKER=851e6ed825f59e2dd470e81956a220a84fe9269d
+ACTIVE_FAST_ADMISSION_BLOB=014cbf46478d4ab997b99eaaee30a38e7d350c16
+EXACT_PARITY=4
+REVIEW_REQUIRED_SOURCE_DRIFT=4
+DRIFT_ACCEPTED_AS_DEPLOYMENT=NO
+SOURCE_PROMOTION=NONE
+NEW_SERVICES_SCHEDULERS=NONE
+VPS_SOURCE_WRITES=NONE
+GIT_SOURCE_ONLY=YES
+READY_PAPER_BE_LIVE_TRADING_MUTATION=NONE
+GOVERNANCE=docs/operations/BS_P0_RUNTIME_SOURCE_PARITY_INVENTORY_20261018.md
+ROLLBACK=NOT_NEEDED_SOURCE_READONLY_AUDIT_ONLY
+
+The source Git test tool is **not a runtime release manifest** and cannot authorize automatic Source SHA restamping or opt-in S8 promotion. A full original BS source cutover still requires separate reviewed dependency/state/owner tests and rollback. Never present source-only audit as production parity.
+
 ## 2026-10-12 — PAPER epoch and LIVE release governance (DOCS ONLY)
 
 CHANGE_ID=SPOT_V4_PAPER_EPOCH_LIVE_DEPLOY_POLICY_V1_20261012
