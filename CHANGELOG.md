@@ -1,3 +1,9 @@
+## 2026-10-18 — BS HHLL 5/5 S2 reproducible RED fixture (research-only)
+
+- S2 adds `tests/test_bs_hhll_tv5x5_red_20261018.py`: 3 passing controls, 1 strict-xfail proving the user Pine v6 `a–e` HL formula rejects separated equal prior highs (`b == d`), while existing BS 5/5 last-low comparison labels HL; `pytest --runxfail` reproduces 1 real assertion failure.
+- Evidence and limitations: `docs/research/BS_HHLL_S2_RED_PARITY_20261018.md`. **TradingView event/pixel parity not certified**; full swing-sequence parity and independent replay remain pending S3.
+- R0 tests/docs only; no changes to BS canonical structure, READY, risk/SL, PAPER, Telegram, BE, LIVE, runtime code or timers. No hosted GitHub CI.
+
 ## 2026-10-18 — P2-A BS evidence-based comparison baseline
 
 - Added read-only exact original BS candidate comparative evidence to existing Web reconciliation; no fake best coin, score, new endpoint/panel or authority. Primary4 and current canonical READY unchanged. Source/test and SOP V2.1 guard details: docs/operations/SPOT_V4_P2A_COMPARATIVE_COIN_SOURCE_EVIDENCE_20261018.md.
