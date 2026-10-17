@@ -87,3 +87,10 @@ Do not begin S3 production rewrite until S2 fixtures reproduce a meaningful base
 - `TESTS`: NOT_RUN (S1 reconnaissance, documentation-only). This is **not** a green test receipt.
 - `RELEASE`: R0 documentation only, no runtime deploy, rollback = discard audit branch/document.
 - `NEXT`: S2 parity RED fixture construction on exact source, independent 20-minute session.
+
+
+## 8. Concurrent-main update discovered before S1 close
+
+After the initial pinned S1 read, `main` advanced to **`9f64f0c9546a8a34a8d92c7d8e0c7b3c8a047414`** via merged PR #1241, which added `docs/operations/BS_P0_RUNTIME_SOURCE_PARITY_INVENTORY_20261018.md` and a bounded eight-file source inventory. Its verified result is **4/8 exact parity; 4/8 scoped drift/review holds**, explicitly including the Native HTF source. No runtime promotion/deployment accompanied that PR.
+
+This does **not** invalidate the previously recorded S1 snapshot `09e08918...` or its independently checked one-file blob match, but `09e08918...` must not be described as the ongoing latest HEAD. **At the beginning of S2 re-pin current `main`; reuse PR #1241's inventory instead of duplicating source-parity audits.** Confirm the already documented Native HTF mismatch and its decision relevance before tests or any change. This S1 branch has not rebased or merged; local CI/governance checks remain pending.
