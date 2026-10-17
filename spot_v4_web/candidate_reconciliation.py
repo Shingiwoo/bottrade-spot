@@ -8,6 +8,7 @@ provenance and a current presentation disposition.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from .comparative_selection import compare_current_candidates
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
@@ -965,6 +966,10 @@ def build_candidate_reconciliation(
                 len(primary4_result["selected"]) if primary4_result else 0
             ),
         },
+        "comparative_selection": compare_current_candidates(
+            rendered, evaluated_at=now.isoformat().replace("+00:00", "Z"),
+            primary4_selection=primary4_result,
+        ),
         "selection": (
             {
                 "phase": "K2_OMISSION_GUARD_PRIMARY4",

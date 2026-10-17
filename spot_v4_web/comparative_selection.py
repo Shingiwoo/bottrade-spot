@@ -1,0 +1,97 @@
+"""P2-A read-only BS candidate comparison, not a trading ranking/owner.
+
+Consumes only existing validated reconciliation rows; never fuses market data
+using symbols, derives a score, creates READY or modifies the existing Primary4.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from typing import Any
+
+MODEL = 'SPOT_V4_P2A_CURRENT_COMPARATIVE_EVIDENCE_V1'
+_TRADE_COMPARISON_GAPS = (
+    'RELATIVE_STRENGTH_1H_4H_24H_NOT_PROJECTED',
+    'FORWARD_RS_SLOPE_NOT_PROJECTED',
+    'LIQUIDITY_FLOW_NOT_PROJECTED',
+    'STRUCTURAL_ENTRY_INVALIDATION_RR_NOT_PROJECTED',
+    'BTC_USDTD_CONTEXT_ID_NOT_BOUND_TO_COMPARISON',
+)
+
+
+def _text(value: Any) -> str:
+    return value.strip() if isinstance(value, str) else ''
+
+
+def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
+                               primary4_selection: dict | None = None) -> dict:
+    """Interpret evidence from a single existing BS reconciliation snapshot.
+
+    Any duplicate symbol is ambiguous regardless of displayed shortlist order.
+    This cannot identify a best trading coin without comparable RS/flow/risk.
+    """
+    valid_rows = [x for x in rows if isinstance(x, dict) and _text(x.get('symbol'))]
+    by_symbol = Counter(_text(x.get('symbol')) for x in valid_rows)
+    items = []
+    for row in valid_rows:
+        sym = _text(row.get('symbol'))
+        identity = (_text(row.get('opportunity_id')) and
+                    row.get('identity_quality') == 'EXACT_OPPORTUNITY' and
+                    type(row.get('episode_index')) is int and row['episode_index'] > 0 and
+                    'PURE_BS' in (row.get('source_membership') or []) and
+                    by_symbol[sym] == 1)
+        exact_ready = bool(
+            identity and row.get('canonical_ready') is True and
+            row.get('current_ready_identity_source') == 'EXACT_ACTIVE_BS_AND_PAPER_READY' and
+            row.get('current_plan_available') is True and
+            _text(row.get('generation_id')) and _text(row.get('signal_id')) and
+            _text(row.get('plan_hash'))
+        )
+        explanation = row.get('operational_explanation') or {}
+        if not isinstance(explanation, dict): explanation = {}
+        blocker = explanation.get('blocker') or {}
+        nxt = explanation.get('next') or {}
+        why = explanation.get('why') or {}
+        if not isinstance(blocker, dict): blocker = {}
+        if not isinstance(nxt, dict): nxt = {}
+        if not isinstance(why, dict): why = {}
+        lane = row.get('canonical_lane') if (
+            identity and row.get('canonical_lane_source') == 'CURRENT_BS_EXACT_GENERATION'
+            and row.get('canonical_lane') in ('FAST','MEDIUM','SWING')) else 'UNCLASSIFIED'
+        items.append({
+            'symbol': sym, 'opportunity_id': row.get('opportunity_id') if identity else None,
+            'episode_index': row.get('episode_index') if identity else None,
+            'identity_verified': bool(identity),
+            'generation_id': row.get('generation_id') if identity else None,
+            'canonical_lane': lane,
+            'discovery_disposition': row.get('current_disposition'),
+            'primary4_slot': row.get('primary4_slot') if row.get('included_in_primary_4') is True else None,
+            'source_membership': sorted(row.get('source_membership') or []),
+            'why_bs': _text(why.get('text')) or None,
+            'blocker_bs': _text(blocker.get('code')) or None,
+            'next_bs': _text(nxt.get('condition')) or None,
+            'canonical_ready_identity_verified': exact_ready,
+            'comparable_rs_flow_risk_available': False,
+            'comparison_gaps': list(_TRADE_COMPARISON_GAPS),
+            'decision_authority': 'NONE', 'entry_plan_authorized': False,
+        })
+    # Preserve the original K2 primary order; do not create new rank semantics.
+    focus = sorted((x for x in items if x['primary4_slot'] is not None),
+                   key=lambda x: (x['primary4_slot'], x['symbol']))
+    eligible = [x for x in items if x['canonical_ready_identity_verified']]
+    return {
+        'model': MODEL, 'schema_version': '1.0.0',
+        'evaluated_at': evaluated_at,
+        'candidate_count': len(items),
+        'exact_current_opportunity_count': sum(x['identity_verified'] for x in items),
+        'exact_canonical_ready_count': len(eligible),
+        'primary4_discovery_not_trade_ranking': True,
+        'primary4_compared': focus,
+        'disposition_counts': dict(sorted(Counter(
+            str(x.get('current_disposition') or 'UNKNOWN') for x in valid_rows).items())),
+        'verified_ready_symbols': sorted(x['symbol'] for x in eligible),
+        'best_coin_now': None,
+        'best_coin_reason': 'INSUFFICIENT_RS_FLOW_STRUCTURE_RISK_COMPARABILITY',
+        'required_comparison_evidence_not_projected': list(_TRADE_COMPARISON_GAPS),
+        'decision_authority': 'NONE', 'ready_mutation': False,
+        'paper_mutation': False, 'be_mutation': False, 'live_order_change': False,
+    }

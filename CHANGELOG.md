@@ -1,3 +1,7 @@
+## 2026-10-18 — P2-A BS evidence-based comparison baseline
+
+- Added read-only exact original BS candidate comparative evidence to existing Web reconciliation; no fake best coin, score, new endpoint/panel or authority. Primary4 and current canonical READY unchanged. Source/test and SOP V2.1 guard details: docs/operations/SPOT_V4_P2A_COMPARATIVE_COIN_SOURCE_EVIDENCE_20261018.md.
+
 ## 2026-10-18 — P0 eight-component original BS runtime/source inventory and controlled source holds
 
 - Added standard-library read-only operator `scripts/ops/spot_v4_p0_runtime_source_inventory_v1.py` with exact Git object hash comparison for 8 reviewed original BS components and 5 negative tests. Actual active source vs merged main 09e08918: 4 exact parity (including deployed FAST gate v1.4 and READY writer) and 4 reviewed holdouts (Opportunity Stage/Native WATCH rollover, Signal Dev S8 micro/Telegram wrapper, Market Context S8 fallback, Native HTF optional FAST 15m). Original timer and Web FRESH unchanged; old root SOURCE_GIT_SHA is a baseline marker, not falsely overwritten with main. Git source contract tests 64 PASS and new parity tests 5 PASS. No source code copied to production. Runbook: `docs/operations/BS_P0_RUNTIME_SOURCE_PARITY_INVENTORY_20261018.md`.
