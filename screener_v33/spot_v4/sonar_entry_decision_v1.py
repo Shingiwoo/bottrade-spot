@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 import hashlib
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.timing_recheck_advisory_v22 import timing_recheck
+
 MODEL = "SPOT_V4_SONAR_ENTRY_DECISION_V1"
 SCHEMA_VERSION = "1.2.0"
 FRESH_DECISION_MAX_AGE_SECONDS = 120
@@ -210,6 +212,14 @@ def build_decision_snapshot(
         if action not in VALID_ACTIONS:
             raise ValueError("ENTRY_DECISION_ACTION_INVALID")
         lane = _decision_lane(raw)
+        # Add an observational timing decision; never replace the canonical
+        # action, decision_key, READY authority, or entry lifecycle.
+        timing_advisory = timing_recheck(
+            raw,
+            trading_lane="FAST",
+            evaluated_at=observed_at,
+            closed_bar_at=_map(raw.get("decision_snapshot")).get("verified_closed_5m_at"),
+        )
         qualification_status = str(raw.get("qualification_status") or "")
         fast_strength_context = deepcopy(_map(raw.get("fast_strength_context")))
         fast_strength_episode_id = str(fast_strength_context.get("episode_id") or "")
@@ -292,7 +302,10 @@ def build_decision_snapshot(
             "fast_strength_episode_id": fast_strength_episode_id or None,
             "action": action,
             "entry_mode": mode,
-            "decision_lane": lane,
+            "decision_lane": lane,  # legacy FRESH/REACCEL/SECOND_LEG movement mode
+            "trading_lane": "FAST",
+            "movement_stage": raw.get("candidate_stage"),
+            "timing_advisory_v22": timing_advisory,
             "calibration_version": CALIBRATION_VERSION,
             "calibration": {
                 "breakout_rs1_slope_min_pp": BREAKOUT_RS1_SLOPE_MIN_PP,
