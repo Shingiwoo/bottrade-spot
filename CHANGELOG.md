@@ -1,3 +1,9 @@
+## 2026-10-18 — BS HHLL S3 causal research comparator (not canonical)
+
+- Built existing Structure-research-only `research/tv_hhll_5x5_pine_state_comparator_v2.py` with user Pine v6 a–e formulas, 5/5 right-closed pivot clocks, preserved hl/zz event history, bounded `findprevious`, provisional plateau semantics, and fail-closed input cutoffs.
+- Regression `tests/test_bs_hhll_tv5x5_s3_green_20261018.py` against S2 source fixture: **16 PASS + 1 known S2 XFAIL** (legacy SMC mismatch deliberately persists). See `docs/research/BS_HHLL_S3_CAUSAL_COMPARATOR_20261018.md` for limitations and test receipt.
+- TradingView external event parity / plateau and `ta.valuewhen` corner-case certification **NOT DONE**. NO READY, risk/SL, PAPER, Telegram, BE, LIVE, runtime, timer or canonical source change; R0 only.
+
 ## 2026-10-18 — BS HHLL 5/5 S2 reproducible RED fixture (research-only)
 
 - S2 adds `tests/test_bs_hhll_tv5x5_red_20261018.py`: 3 passing controls, 1 strict-xfail proving the user Pine v6 `a–e` HL formula rejects separated equal prior highs (`b == d`), while existing BS 5/5 last-low comparison labels HL; `pytest --runxfail` reproduces 1 real assertion failure.
