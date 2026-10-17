@@ -1,3 +1,7 @@
+## 2026-10-18 — P2-A original producer Market Context ID deterministic proof (source-only)
+
+- Before any Web rollout, tightened source-only optional P2A market RS projection: recompute original Unified Market Context `MC-` SHA256 prefix from original Opportunity ID and UTC observed instant; reject nonempty but wrong context IDs. Additional negative test plus valid UTC spelling; now 76 source tests PASS. Production original market packet acceptance remains blocked by tool-side safety, so **NO WEB DEPLOYMENT** or trading/READY changes. See docs/operations/SPOT_V4_P2A_MARKET_RS_SOURCE_BINDING_20261018.md.
+
 ## 2026-10-18 — P2-A source-only original Market Context RS projection
 
 - Existing Web comparative reconciliation optionally projects original BS Opportunity-snapshot-bound BTC RS 1H/4H/24H and 1H slope with closed-bar provenance, without binding nonexistent Generation/episode or changing Primary4, READY and orders. 74 source regressions PASS. Production cutover HOLD pending authorized current BS source inspection. See docs/operations/SPOT_V4_P2A_MARKET_RS_SOURCE_BINDING_20261018.md.
