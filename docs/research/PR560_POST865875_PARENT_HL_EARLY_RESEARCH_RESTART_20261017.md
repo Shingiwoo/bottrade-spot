@@ -59,3 +59,22 @@ Respect actual lane ownership: #875/#916 parent thesis + entry timing are MEDIUM
 No new scanner, scheduler, source owner, lane, strategy voting or capital-rotation dependency. No WebAnalisa restart. No service/start/stop, DB/writer mutation, PAPER admission change, Telegram, user execution or trade order. Preserve original #560 negative research evidence. No paid GitHub Actions; use isolated VPS/local tests.
 
 R1 deliverables and outcomes are OPEN, NOT_DONE. This documentation-only branch records the revised hypothesis and work boundary, not a claim that corrected inference has been implemented or backtested.
+
+## 6. Operator-confirmed TradingView source separation — 2026-10-17
+
+**Evidence origin:** operator-provided `hh-script(1).md` and `smc-snr.md`, directly inspected, not a guess based on screenshots. This supersedes any claim that diagonal trendlines come from the HHLL indicator.
+
+| Use | Reference script | Selected method | Confirmation |
+|---|---|---|---|
+| HH/HL/LH/LL confirmed | `HH & LL Scalper (v6) + Toggles`, `hh-script(1).md` | `ta.pivothigh/ta.pivotlow`, `hl/zz` pivot cleanup and `findprevious()` a–e classification | Left 5 / Right 5, causal `available_at` after rightmost bar closes |
+| S/R only | `Smarter SnR (v6 fix)`, `smc-snr.md` | `snrType='Swing HiLo'`; `Period=20`; corrected `fixPh/fixPl` / `f_AA()`, `S1–S3/R1–R3` | 20 / 20; do not treat a confirmed level as known before source `available_at` |
+| Trendline only | Same `smc-snr.md` | `periodTL=20`, `srcI='Close Body'`; declining pair of close-pivot highs forms upper line, ascending pair of close-pivot lows forms lower line; `breakUpper/breakLower` and confirmed close-based events | 20 / 20; causal line anchors and generation timestamps required |
+| Early swing research | Method from #560, repaired after #865/#875/#916 | Child-TF CHoCH/BOS/reclaim/SR and parent provisional HIGH/LOW tracker | No right-side future candles; always explicitly `PROVISIONAL`, not `CONFIRMED` |
+
+**Source-scope rule:** Do NOT use HHLL indicator's optional horizontal S/R or derive the referenced diagonal trendline from that script. Do NOT import RSI, Stochastic, dashboard, quotes or other `smc-snr.md` widgets into the structure model. The operator reports the `smc-snr.md` S/R and trendline useful on TradingView; this is user experience, NOT proof of BS-ready trading uplift.
+
+**Existing PR #560 implementation reference:** `research/tv_trendline_snr_reference_v1.py` at historical head `d731c36aa4a94dfae79cb676150a42827a54a36b` already contains `TV_TRENDLINE20_CLOSE_BODY_REFERENCE` and `TV_SNR_SWING_HILO20_REFERENCE`. Reuse for exact code-level parity/comparator rather than creating a redundant third indicator engine. Check its Pine-equivalence against the operator's exact file (including pivot offset handling and `f_AA()` adjustment); do not claim equivalence merely because period=20.
+
+**Entry/SL-first research integration:** interpret `HHLL confirmed + Early Structure provisional + active S/R location + trendline trajectory/break/retest + CHoCH/BOS + room/risk` as **sequenced structural evidence**, not numeric voting and not compulsory 20/20 trendline gating. S/R 20/20 and TL 20/20 are confirmed, slow context; no-data/not-yet-confirmed != broken structure. Existing BS ATR-zone S/R remains canonical until a separate versioned evidence-based change passes tests. For early setups whose new parent slope/level cannot be confirmed yet, report provisional child-supported geometry distinctly. Protect economic stop based on exact setup invalidation, not forced tight 5m pivot to manufacture R:R.
+
+**Next test contract:** frozen identical closed candle set; full Pine-v6 HHLL 5/5 parity; full `smc-snr.md` Swing-HiLo20 and Close-Body-Trendline20 parity (separate markers for `pivot_time` and `available_at`); early parent/child provisional replay; then GMX/GTC/AMP/EDU entry-location/SL-first study and independent holdout. No production code, scheduler, writer, or WebAnalisa changes in this update.
