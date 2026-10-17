@@ -23,7 +23,8 @@ def _text(value: Any) -> str:
 
 
 def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
-                               primary4_selection: dict | None = None) -> dict:
+                               primary4_selection: dict | None = None,
+                               observational_market_rs: dict | None = None) -> dict:
     """Interpret evidence from a single existing BS reconciliation snapshot.
 
     Any duplicate symbol is ambiguous regardless of displayed shortlist order.
@@ -57,6 +58,13 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
         lane = row.get('canonical_lane') if (
             identity and row.get('canonical_lane_source') == 'CURRENT_BS_EXACT_GENERATION'
             and row.get('canonical_lane') in ('FAST','MEDIUM','SWING')) else 'UNCLASSIFIED'
+        rs_market = (observational_market_rs or {}).get(_text(row.get('opportunity_id'))) if identity else None
+        if (not isinstance(rs_market,dict) or
+            rs_market.get('opportunity_id') != row.get('opportunity_id') or
+            rs_market.get('decision_authority') != 'NONE' or
+            rs_market.get('generation_bound') is not False or
+            rs_market.get('episode_bound') is not False):
+            rs_market = None
         items.append({
             'symbol': sym, 'opportunity_id': row.get('opportunity_id') if identity else None,
             'episode_index': row.get('episode_index') if identity else None,
@@ -70,6 +78,8 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'blocker_bs': _text(blocker.get('code')) or None,
             'next_bs': _text(nxt.get('condition')) or None,
             'canonical_ready_identity_verified': exact_ready,
+            'relative_strength_vs_btc_source_observational': dict(rs_market) if rs_market else None,
+            'relative_strength_source_present': bool(rs_market),
             'comparable_rs_flow_risk_available': False,
             'comparison_gaps': list(_TRADE_COMPARISON_GAPS),
             'decision_authority': 'NONE', 'entry_plan_authorized': False,
