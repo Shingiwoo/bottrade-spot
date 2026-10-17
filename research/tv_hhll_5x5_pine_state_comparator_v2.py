@@ -187,4 +187,3 @@ def compare_hhll(
         "tie_handling": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
         "parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
     }
-
