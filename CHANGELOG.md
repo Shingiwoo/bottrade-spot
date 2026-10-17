@@ -1,3 +1,7 @@
+## 2026-10-18 — P2-A source-only original Market Context RS projection
+
+- Existing Web comparative reconciliation optionally projects original BS Opportunity-snapshot-bound BTC RS 1H/4H/24H and 1H slope with closed-bar provenance, without binding nonexistent Generation/episode or changing Primary4, READY and orders. 74 source regressions PASS. Production cutover HOLD pending authorized current BS source inspection. See docs/operations/SPOT_V4_P2A_MARKET_RS_SOURCE_BINDING_20261018.md.
+
 ## 2026-10-18 — P2-A source-exact comparison LIVE baseline acceptance
 
 - PR #1243 exact merged Git 66b1f9ae source Web release deployed with 56/56 read-only Git blob parity; Web PID 501258 → 635001 FRESH, original BS/Signal Dev timers active. Existing /api/v3/live-root now exposes source-based P2A comparison (78 rows, 60 exact identity, 0 exact READY at snapshot) with WHY/BLOCKER/NEXT and no fake best winner. Existing Primary4 and candidate UI checked in sequential Chrome GET-only 390/768/1200/1440 with no errors/overflow/nonGET; previous Web release preserved rollback. Full receipt appended to docs/operations/SPOT_V4_P2A_COMPARATIVE_COIN_SOURCE_EVIDENCE_20261018.md. Multi-horizon RS/flow/risk/macro comparable owner joins remain pending.

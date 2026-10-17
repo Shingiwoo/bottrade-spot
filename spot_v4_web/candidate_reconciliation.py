@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from .comparative_selection import compare_current_candidates
+from .comparative_market_rs import verified_opportunity_market_rs
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
@@ -629,6 +630,9 @@ def build_candidate_reconciliation(
     enable_primary4: bool = False,
     stage_history: list[dict] | None = None,
     native_watch_data: list[dict] | None = None,
+    market_context_state: dict | None = None,
+    opportunity_source_state: dict | None = None,
+    market_context_as_of: str | None = None,
 ) -> dict:
     """Build candidate reconciliation; K2 selector is opt-in for runtime cutover."""
 
@@ -924,6 +928,16 @@ def build_candidate_reconciliation(
             "evaluated_at": now.isoformat().replace("+00:00", "Z"),
         })
 
+    # Optional market RS is correlated only to an exact original BS source
+    # snapshot and opportunity; that producer has no Generation/episode.
+    # These values are never accepted as canonical-ready or trade ranking.
+    observational_rs = verified_opportunity_market_rs(
+        market_state=market_context_state,
+        opportunity_state=opportunity_source_state,
+        evaluated_at=market_context_as_of or now.isoformat(),
+        current_rows=rendered,
+    )
+
     primary4_result = None
     if enable_primary4:
         primary4_result = _apply_primary4_selection(rendered, target_slots=4)
@@ -969,6 +983,7 @@ def build_candidate_reconciliation(
         "comparative_selection": compare_current_candidates(
             rendered, evaluated_at=now.isoformat().replace("+00:00", "Z"),
             primary4_selection=primary4_result,
+            observational_market_rs=observational_rs,
         ),
         "selection": (
             {
