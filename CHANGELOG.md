@@ -1,3 +1,10 @@
+## 2026-10-19 — BS S7 read-only location/event/setup source evidence (not canonical)
+
+- Added `research/bs_location_event_setup_s7.py` for closed 15m/5m source-bound zone/location evidence, authenticated time-ordered support/closed breakout/retest, as-of S6 coin regime and S5 SNR20 reference with untouched BS ATR-zone owner.
+- Explicit role-reversal generation/source/timing required before `BREAKOUT_RETEST`; no zero-evidence touch→BUY, 5m HH+HL→READY, future source leakage, unrelated zone/BOS level, or false `INSIDE_ACTIVE_RESISTANCE` override. Observational methods include `SUPPORT_BOUNCE`, `BREAKOUT_RETEST` and FAST `SHALLOW_ACCEPTANCE` for existing qualification **recheck only**, never automatic permission.
+- Tests `tests/test_bs_location_event_setup_s7_20261019.py`: **23 PASS**. Combined S2–S7 **114 PASS / 1 S2 XFAIL**, 17,039 legacy mixed-environment deprecation warnings. Report: `docs/research/BS_HHLL_S7_LOCATION_EVENT_SETUP_20261019.md`.
+- Source-only R0 draft stacked over S6 #1252. NO TradingView TV-export parity, real market four-plan forensic or economic holdout. **No READY/SL/TP, PAPER, Telegram, BE, LIVE, production services/timers, or owner changes.**
+
 ## 2026-10-19 — BS S6 observational coin structure regime (research-only)
 
 - Added `research/bs_coin_structure_regime_s6.py`: explicit preregistered synthetic-only geometry profile (slope, anchor-fit residuals, width, independent touch separation), point-in-time 5x5 confirmed anchor clock; nine coin shape classifications plus transition and unknown. No inferred BTC/USDT.D global regime, no new owner or entry gates.
