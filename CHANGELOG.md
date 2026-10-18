@@ -1,3 +1,9 @@
+## 2026-10-18 — BS S5 Swing HiLo20 S/R + Close Body Trendline20 comparator (research-only)
+
+- Added bounded `research/bs_tv_snr_tl20_comparator_s5.py` with source-inspired Pine 20/20 wick S/R and close-body trendlines, explicit 20-right closed-bar `available_at`, synthetic intervening pivots, script-level S1/R1 recency, generation-bound ATR-zone read-only comparison, and no canonical decision authority.
+- `tests/test_bs_tv_snr_tl20_s5_20261018.py`: **22 PASS**; combined S2–S5 **62 PASS / 1 known S2 XFAIL**, with NumPy/pandas deprecation warnings. Details and incomplete TV-export parity at `docs/research/BS_HHLL_S5_SNR20_TL20_COMPARATOR_20261018.md`.
+- Pine `f_AA/f_offset/fVwSeries` reconstruction **NOT fully certified**; no historical economic proof. Existing BS ATR S/R remains canonical. No READY, SL, TP, PAPER, Telegram, BE, LIVE, scheduler or runtime mutation. S5 stacked over S4 draft (itself above S3/S2 drafts).
+
 ## 2026-10-18 — BS HHLL S4 early parent-child HL/LH state machine (research-only)
 
 - Added pure as-of 1H parent→15M closed-child→5M closed-event state tracker in `research/bs_parent_early_structure_state_v1.py` and adversarial fixtures `tests/test_bs_parent_early_structure_s4_20261018.py`.
