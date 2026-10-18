@@ -1,3 +1,10 @@
+## 2026-10-19 — BS S8 four immutable FAST READY signal-level price first-hit forensics
+
+- Source-backed read-only audit of exact frozen GMX/GTC/AMP/EDU READY IDs, generation/opportunity/plan hashes from original VPS registry. Binance Spot public historical 1m and 5m fully closed forward candles after READY confirmed **GMX TP1_FIRST, GTC/AMP/EDU SL_FIRST** as *conditional published price levels*, **NOT executed fills or realized PnL**.
+- `research/bs_four_ready_forensics_s8.py` implements exact plan identity and no-widening checks, pure conditional first-hit including same-candle AMBIGUOUS; `tests/test_bs_four_ready_forensics_s8_20261019.py` **19 PASS**. `research/fixtures/bs_four_ready_s8_public_market_receipt_20261019.json` pins 4 source identities, SHA-256 public kline arrays, first-hit summaries, as-of close anchors and horizon.
+- Per-signal analysis in `docs/research/BS_HHLL_S8_FOUR_READY_FIRST_HIT_FORENSIC_20261019.md`: GMX is no-all-AND positive control; GTC buffered stop still SL-first; AMP pivot-exact stop and target beyond archived reference resistance; EDU micro stop above archived 15m HL. **TV-export parity, original event producer receipts and actual fills NOT CERTIFIED.**
+- Combined S2–S8 **133 PASS + 1 known S2 XFAIL** on isolated research checkout; 17,039 older-suite deprecation warnings. **R0 source/tests/docs only: NO READY, SL/TP, PAPER, Telegram, BE, live orders, scheduler, market owner, or runtime deployment change.** Stacked on S7 draft #1254.
+
 ## 2026-10-19 — BS S7 read-only location/event/setup source evidence (not canonical)
 
 - Added `research/bs_location_event_setup_s7.py` for closed 15m/5m source-bound zone/location evidence, authenticated time-ordered support/closed breakout/retest, as-of S6 coin regime and S5 SNR20 reference with untouched BS ATR-zone owner.
