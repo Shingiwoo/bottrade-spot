@@ -10,6 +10,9 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, datetime
 import json
+from zoneinfo import ZoneInfo
+
+WIB = ZoneInfo("Asia/Jakarta")
 
 from screener_v33.spot_v4.macro_m9b_primary_publisher_schedule_v1 import audit_primary_week
 from screener_v33.spot_v4.macro_m9b_bea_week_discovery_v1 import audit_bea_week
@@ -64,10 +67,21 @@ def discover(*, week_id: str, at: datetime, live: bool = False) -> dict:
         if event.get("approval_status") != "DISCOVERED_NOT_M9E_APPROVED":
             continue
         sources = event.get("sources") or []
+        release_time_wib = None
+        # A verified exact UTC instant can be converted to WIB. DATE_ONLY
+        # metadata must not be assigned a fabricated clock time.
+        if event.get("time_precision") == "EXACT_RELEASE_TIME":
+            original_stamp = event.get("scheduled_at_utc")
+            try:
+                stamp = datetime.fromisoformat(str(original_stamp).replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                stamp = None
+            if stamp is not None and stamp.utcoffset() is not None:
+                release_time_wib = stamp.astimezone(WIB).isoformat()
         events.append({
             "event_name": sources[0].get("event_name") if sources else None,
             "scheduled_at_utc": event.get("scheduled_at_utc"),
-            "release_time_wib": None,
+            "release_time_wib": release_time_wib,
             "release_date_us_eastern": event.get("release_date_us_eastern"),
             "source_url": sources[0].get("source_schedule") if sources else None,
             "source_kind": "ORIGINAL_BS_OFFICIAL_DISCOVERY_SUBSET",
