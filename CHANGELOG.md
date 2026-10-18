@@ -1,3 +1,7 @@
+## 2026-10-19 — P2-A SentinelX original Market Context access validated; actual missing 24H RS input isolated
+
+- Direct SentinelX file read/list/script on current original BS Opportunity and Market Context works without any permission or root ACL changes. Previous tool safety-block diagnosis is superseded (SentinelX internal diagnose inconclusive, no recorded safety refusal). Read-only actual matching Opportunity/source-cycle/provenance/MC digest **84/84**, RS vs BTC 1H/4H and 1H slope **84/84**, required 24H RS **0/84**; later rotating source 73 contexts also lacks numeric 24H coin and BTC inputs. Existing P2-A helper correctly fail-closes on missing 24H; NO Web deployment, source calculations or READY/PAPER/BE/LIVE change. Revised acceptance evidence in `docs/operations/SPOT_V4_P2A_MARKET_RS_SOURCE_BINDING_20261018.md`.
+
 ## 2026-10-18 — P2-A original producer Market Context ID deterministic proof (source-only)
 
 - Before any Web rollout, tightened source-only optional P2A market RS projection: recompute original Unified Market Context `MC-` SHA256 prefix from original Opportunity ID and UTC observed instant; reject nonempty but wrong context IDs. Additional negative test plus valid UTC spelling; now 76 source tests PASS. Production original market packet acceptance remains blocked by tool-side safety, so **NO WEB DEPLOYMENT** or trading/READY changes. See docs/operations/SPOT_V4_P2A_MARKET_RS_SOURCE_BINDING_20261018.md.
