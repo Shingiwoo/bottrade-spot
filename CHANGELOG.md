@@ -1,3 +1,10 @@
+## 2026-10-18 — BS HHLL S4 early parent-child HL/LH state machine (research-only)
+
+- Added pure as-of 1H parent→15M closed-child→5M closed-event state tracker in `research/bs_parent_early_structure_state_v1.py` and adversarial fixtures `tests/test_bs_parent_early_structure_s4_20261018.py`.
+- States cover parent confirmed anchor; provisional high/low; correction; provisional HL/LH; EARLY_SUPPORTED; failed candidate and revision by extension; externally confirmed 5x5 only. Separate execution failure vs parent thesis invalidation; support/reclaim 5M never implies READY. Source/generation/timing guards fail closed.
+- Synthetic S2+S3+S4 focused test receipt: **40 PASS / 1 known S2 XFAIL**, with pending NumPy/pandas deprecation warnings. Full findings `docs/research/BS_HHLL_S4_EARLY_PARENT_STRUCTURE_20261018.md`.
+- No TV-export parity, 4-symbol economic holdout or live proof yet. **No BS canonical code, READY, risk/SL, PAPER, Telegram, BE, LIVE, systemd or runtime deployment.** S4 stacked above S3 draft and S2 draft.
+
 ## 2026-10-18 — BS HHLL S3 causal research comparator (not canonical)
 
 - Built existing Structure-research-only `research/tv_hhll_5x5_pine_state_comparator_v2.py` with user Pine v6 a–e formulas, 5/5 right-closed pivot clocks, preserved hl/zz event history, bounded `findprevious`, provisional plateau semantics, and fail-closed input cutoffs.
