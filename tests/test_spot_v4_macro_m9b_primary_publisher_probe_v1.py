@@ -63,6 +63,7 @@ class W43SourceCrosscheckSafetyTests(unittest.TestCase):
         self.assertEqual(out["status"], "SOURCE_DISCOVERY_SUBSET_ONLY")
         self.assertEqual(out["network_call_count"], 5)
         self.assertEqual(len(out["events"]), 2)
+        self.assertEqual(out["events"][0]["release_time_wib"], "2026-10-20T19:30:00+07:00")
         self.assertFalse(out["full_us_calendar_verified"])
         self.assertFalse(out["consensus_verified"])
         self.assertFalse(out["m1_baseline_published"])
@@ -71,6 +72,26 @@ class W43SourceCrosscheckSafetyTests(unittest.TestCase):
         self.assertEqual(out["source_promotion"], "NOT_APPROVED")
         for key in ("decision_authority", "ready_effect", "execution_effect"):
             self.assertEqual(out[key], "NONE")
+
+    def test_date_only_discovery_does_not_invent_time(self):
+        base = "scripts.spot_v4_macro_m9b_primary_publisher_probe_v1."
+        primary = {"status":"PRIMARY_PUBLISHER_DISCOVERY_SUBSET",
+                   "candidate_events":[], "publishers":{}}
+        with patch(base+"audit_primary_week", return_value=primary), \
+             patch(base+"audit_bea_week", return_value={"status":"BEA_SUBSET_NO_GAPS"}), \
+             patch(base+"audit_census_fed_week", return_value={"status":"CENSUS_FED_SUBSET_AUDIT"}), \
+             patch(base+"reconcile_official_week_discovery", return_value={
+                 "status":"OFFICIAL_SUBSET_RECONCILED",
+                 "candidate_events":[{
+                     "approval_status":"DISCOVERED_NOT_M9E_APPROVED",
+                     "time_precision":"DATE_ONLY",
+                     "scheduled_at_utc":None,
+                     "sources":[{"event_name":"Date-only release"}],
+                 }],
+             }):
+            out=discover(week_id=W,at=NOW,live=True)
+        self.assertIsNone(out["events"][0]["release_time_wib"])
+        self.assertFalse(out["full_us_calendar_verified"])
 
     def test_incomplete_provider_still_waits(self):
         primary = {"status": "WAIT_PRIMARY_SCHEDULE_SOURCE",
