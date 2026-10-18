@@ -1,8 +1,8 @@
 # BS S4 — Parent 1H Early Structure HL/LH state machine (18 Oct 2026 WIB)
 
-**Change ID:** `BS_HHLL_S4_1H_EARLY_PARENT_STATE_20261018`  
-**Sector owner:** ENTRY_RESEARCH (existing BS Structure/Entry research, no new component owner).  
-**Authority:** `RESEARCH_ONLY`. **READY/SL/PAPER/Telegram/BE/LIVE/TIMER: NO MUTATION.**  
+**Change ID:** `BS_HHLL_S4_1H_EARLY_PARENT_STATE_20261018`
+**Sector owner:** ENTRY_RESEARCH (existing BS Structure/Entry research, no new component owner).
+**Authority:** `RESEARCH_ONLY`. **READY/SL/PAPER/Telegram/BE/LIVE/TIMER: NO MUTATION.**
 **Baseline:** stacked on S3 PR #1246 immutable `4844fc6dd295122a15fa8551e70f7683b3dc6fab` (S3 depends on S2 PR #1244). Both previous PRs are still draft/unmerged; S4 is separate stacked draft research. Do not cherry-pick into production.
 
 ## Goal lock and original sources
