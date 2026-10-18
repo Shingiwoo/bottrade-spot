@@ -11,6 +11,7 @@ from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     MacroWeeklySourcePublishError,
     MacroWeeklySourceValidationError,
     build_weekly_source_packet,
+    content_hash,
     publish_weekly_source_packet,
     validate_weekly_source_packet,
     weekend_blocking_gate,
@@ -161,6 +162,63 @@ def test_build_complete_packet_reuses_existing_btc_packet():
     assert packet["current_btc_state"]["btc"]["price"] == 100000.0
     assert packet["source_policy"]["duplicate_binance_full_market_collector"] is False
     assert packet["completeness"]["gate_status"] == "READY_FOR_REASONING"
+
+
+@pytest.mark.parametrize(
+    ("missing_family", "reason"),
+    [
+        ("historical_macro_series", "REASONING_CORE_HISTORICAL_MACRO_SERIES_INCOMPLETE"),
+        ("consensus_nowcast_inputs", "REASONING_CORE_CONSENSUS_NOWCAST_INPUTS_INCOMPLETE"),
+        ("macro_cluster_inputs", "REASONING_CORE_MACRO_CLUSTER_INPUTS_INCOMPLETE"),
+    ],
+)
+def test_missing_core_macro_evidence_never_grants_full_ready(missing_family, reason):
+    kwargs = complete_kwargs()
+    if missing_family == "historical_macro_series":
+        kwargs[missing_family] = {}
+    else:
+        kwargs[missing_family] = {
+            "status": "REQUIRES_EXTERNAL_VERIFICATION",
+            "items": [] if missing_family == "consensus_nowcast_inputs" else None,
+        }
+    packet = build_weekly_source_packet(**kwargs)
+    assert packet["completeness"]["gate_status"] == "PARTIAL_READY_FOR_REASONING"
+    assert reason in packet["completeness"]["required_gap_reasons"]
+    assert packet["completeness"]["section_status"][missing_family] != "COMPLETE"
+    assert validate_weekly_source_packet(packet, require_content_hash=True) == packet
+
+
+def test_stale_legacy_full_ready_packet_with_missing_consensus_is_rejected():
+    kwargs = complete_kwargs()
+    kwargs["consensus_nowcast_inputs"] = {
+        "status": "REQUIRES_EXTERNAL_VERIFICATION", "items": []
+    }
+    packet = build_weekly_source_packet(**kwargs)
+    packet["completeness"]["gate_status"] = "READY_FOR_REASONING"
+    packet["content_hash"] = content_hash(packet)
+    with pytest.raises(
+        MacroWeeklySourceValidationError,
+        match="READY_WITH_INCOMPLETE_CONSENSUS_NOWCAST_INPUTS",
+    ):
+        validate_weekly_source_packet(packet, require_content_hash=True)
+
+
+def test_partial_core_macro_packet_requires_explicit_m9c_handoff():
+    from screener_v33.spot_v4.macro_reasoning_bridge_v1 import (
+        build_reasoning_request, MacroReasoningValidationError,
+    )
+    kwargs = complete_kwargs()
+    kwargs["consensus_nowcast_inputs"] = {
+        "status": "REQUIRES_EXTERNAL_VERIFICATION", "items": []
+    }
+    packet = build_weekly_source_packet(**kwargs)
+    with pytest.raises(MacroReasoningValidationError, match="PARTIAL_REQUIRES_EXPLICIT_ALLOW"):
+        build_reasoning_request(
+            packet,
+            input_packet_path="/isolated/packet.json",
+            created_at="2026-10-04T12:02:00Z",
+            deadline_at="2026-10-04T14:00:00Z",
+        )
 
 
 def test_reasoning_outputs_are_never_filled_by_source_packet():
