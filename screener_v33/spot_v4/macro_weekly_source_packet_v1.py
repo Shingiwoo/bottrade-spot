@@ -51,6 +51,12 @@ WEEKEND_DEADLINE_POLICIES = {
 }
 WEEK_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})/(\d{4}-\d{2}-\d{2})$")
 
+REASONING_CORE_SOURCE_FAMILIES = (
+    "historical_macro_series",
+    "macro_cluster_inputs",
+    "consensus_nowcast_inputs",
+)
+
 REQUIRED_FAMILIES = (
     "btc_current_state",
     "weekly_calendar",
@@ -893,6 +899,21 @@ def build_weekly_source_packet(
         "event_clusters": "COMPLETE" if normalized_event_clusters else "UNAVAILABLE",
     }
 
+    # Full READY requires the inputs from which actual ranges, surprises,
+    # and macro-cluster narratives can be reasoned. Previously a packet could
+    # be READY with no verified consensus or historical data (e.g. W41).
+    # Keep partial reasoning explicitly opt-in via the original M9C gate.
+    incomplete_core = [
+        name for name in REASONING_CORE_SOURCE_FAMILIES
+        if section_status[name] != "COMPLETE"
+    ]
+    if incomplete_core:
+        required_gap_reasons.extend(
+            f"REASONING_CORE_{name.upper()}_INCOMPLETE" for name in incomplete_core
+        )
+        if gate_status == "READY_FOR_REASONING":
+            gate_status = "PARTIAL_READY_FOR_REASONING"
+
     reasoning_placeholders = {
         name: {
             "status": "REQUIRES_REASONING",
@@ -1081,6 +1102,16 @@ def validate_weekly_source_packet(
             errors.append("completeness.gate_status:INVALID")
         if complete.get("missing_evidence_hidden") is not False:
             errors.append("completeness.missing_evidence_hidden:MUST_BE_FALSE")
+        if complete.get("gate_status") == "READY_FOR_REASONING":
+            sections = complete.get("section_status")
+            if not isinstance(sections, Mapping):
+                errors.append("completeness.section_status:MAPPING_REQUIRED_FOR_READY")
+            else:
+                for name in REASONING_CORE_SOURCE_FAMILIES:
+                    if sections.get(name) != "COMPLETE":
+                        errors.append(
+                            f"completeness.gate_status:READY_WITH_INCOMPLETE_{name.upper()}"
+                        )
 
     weekend_gate = data.get("weekend_blocking_gate")
     if not isinstance(weekend_gate, Mapping):

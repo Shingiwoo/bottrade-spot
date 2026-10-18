@@ -227,3 +227,15 @@ Runtime receipt:
 
 M9B=COMPLETE
 NEXT=M9C_REASONING_BRIDGE
+
+## 18 October 2026 — source-only reasoning-core readiness hardening (R0, NOT DEPLOYED)
+
+Production audit W41 immutable source packet showed `gate_status=READY_FOR_REASONING` with `historical_macro_series=UNAVAILABLE`, `consensus_nowcast_inputs=REQUIRES_EXTERNAL_VERIFICATION`, and `macro_cluster_inputs=REQUIRES_EXTERNAL_VERIFICATION`. Its M9B original full-READY gate had checked BTC, calendar, US2Y/US10Y/DXY, and weekend but not those three reasoning-core families. Thus an apparently full-ready source could reach M9C without fully verified consensus/history.
+
+The narrow source fix makes **full** `READY_FOR_REASONING` require all three core families to be `COMPLETE`; any missing core is marked by `REASONING_CORE_*_INCOMPLETE` and downgrades only full READY to `PARTIAL_READY_FOR_REASONING`. Existing M9C requires separate explicit `allow_partial_source_packet` approval, so incomplete sources cannot enter normal unattended reasoning. The validator also fail-closes old immutable packets mislabeled READY despite missing core evidence, without modifying their stored bytes.
+
+Full 12-family status accounting, weekly calendar/market/BTC/weekend gates, original M9C explicit partial-approval path and Macro `NONE` authority remain intact. **This is source-only Git R0:** no W41 historical pointer edits, no W42/W43 baseline publication, no production runtime deploy, no reaction/reforecast/auto-publish flag switch, no READY/PAPER/BE/LIVE mutation. Any deployment into the shared Unified BS process requires exact-SHA pytest, canonical governance/docs checks, rollback and affected-writer safety gates.
+
+### W43 WA primary publisher reuse (Git R0 only, not deployed)
+
+Port of existing WebAnalisa **DoL/Michigan source discovery** with only local original BS `_week` import adaptation; this is independent evidence, NOT another calendar owner. `scripts/spot_v4_macro_m9b_primary_publisher_probe_v1.py` is explicit opt-in read-only, combines original BS BEA/Census/Fed official subset, and cannot upgrade original M9B full calendar or publish M1/M2. BLS selected publisher returned HTTP 403 in the genuine W43 cross-check. Full calendar, consensus and cross-market remain unverified, so W43 stays `WAIT_SOURCE`. See `docs/SPOT_V4_MACRO_W43_MONDAY_SOURCE_GAP_20261019.md` for source hashes and isolated acceptance. New parser and CLI tests are source-only; no timers/config flags modified.
