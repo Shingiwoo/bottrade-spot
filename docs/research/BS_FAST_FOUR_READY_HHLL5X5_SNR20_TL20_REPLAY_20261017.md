@@ -1,0 +1,39 @@
+# Four FAST READY signals — point-in-time HHLL 5/5 + Swing-HiLo20 + Trendline20 replay
+Date: 2026-10-17
+Status: RESEARCH_DIAGNOSTIC_ONLY. NOT a production change, not a traded PnL report and not independently TradingView-chart-parity-certified.
+
+## Motivation
+Previous live BS Phase6 records for GMX, GTC, AMP and EDU showed 15m HH/HL versus LH/HL and 5m HH+HL, derived from **BS internal 15m 3/2 and 5m 2/2 swing algorithms**, not the operator's TradingView HHLL 5/5 script. Therefore a blanket 15m-LH+HL stop-first explanation is not established. Recheck the actual state at the historical READY timestamp using the operator-selected references (in Git PR560 comparators) before implementing a gate.
+
+## Sources, cutoff and limitations
+1. Immutable signal registry at VPS /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_canonical_bs_plan_ready_v1/latest.json; exact signal IDs: GMX BSP-47384c0a662558797f5c88c8, GTC BSP-d300b5f8c744c2858d2b5b99, AMP BSP-a5d12c5d728e2790c3c5620d, EDU BSP-a8463610be2db89b46e48f7b.
+2. Binance public Spot GET data-api.binance.vision/api/v3/klines, using 1000 most recent 1h, 15m and 5m klines with endTime=READY timestamp in milliseconds; **include only rows where kline close_time <= READY**, obtaining 999 closed bars per TF/symbol. The last **unclosed bar** was not used. No forward candles were used for candidate structural classification.
+3. Executed the actual historical PR560 Python comparator modules from commit d731c36aa4a94dfae79cb676150a42827a54a36b: research/tv_hhll_5x5_reference_v1.py, research/tv_trendline_snr_reference_v1.py, with period=20 for swing-Hilo and close-body trendlines; in-memory isolated run, no source or data mutation on VPS. `tv_hhll_reference(..., left=5,right=5)` + `snr_swing_hilo20_reference(...,period=20)` + `trendline20_close_body_reference(...,period=20)`.
+4. **Comparator != proven pixel-perfect TradingView Pine v6 parity.** Swing-HiLo20 was called without an exchange tick_size, so reported levels are full-precision/truncated by source values instead of exact syminfo-mintick-decimals Pine behavior; high/low S/R values must be rechecked for exchange tick precision. The active BS ATR-zone S/R is not replaced. The TradingView HHLL 5/5 indicator has a unique pivot cleanup/classification and can show labels on origin candle via offset=-5 even though `available_at` is five right closes later. These findings only use available data.
+5. Historical price paths were previously analyzed to Oct17 18:00 WIB from READY as conditional HIGH/LOW level first-hit, not confirmed entry fills: GMX TP1-first, GTC/AMP/EDU SL-first. No actual PAPER admission for these four (SONAR_DECISION_MISSING). Do not train decisions on future first-hit outcomes.
+
+## Exact point-in-time comparative observations
+
+| Symbol | READY UTC | Old BS 15m 3/2 and 5m 2/2 at READY | PR560 TV 5/5 15m last 3 labels | PR560 TV 5/5 5m last 3 labels | Relevant structural observations |
+|---|---|---|---|---|---|
+| GMXUSDT | 2026-10-15 12:42:59 | 15m HH+HL, 5m HH+HL | LH 8.25, LH 8.25, **LL 8.13** | HL 8.16, HH 8.34, **HL 8.17** | Historical TP1-first even though 15m 5/5 last confirmed low was LL. Blanket demand '15m 5/5 HH+HL' could exclude genuine early confirmation and introduce late entries. At entry 8.22, 15m reference next resistance above 8.36 (+1.70%); GMX overcame it. |
+| GTCUSDT | 2026-10-15 19:33:34 | 15m LH+HL, 5m HH+HL | LL 0.19025, HH 0.20864, **HL 0.19553** | HL 0.19553, LH 0.1998, **HL 0.19632** | Not simply an unresolved 15m LH+HL. At entry 0.19712, next 15m R0.2086 (+5.82%); reference target TP1 0.20501 is below this. This suggests retest/reversal-quality and 5m event-state need verification rather than blanket resistance room failure. |
+| AMPUSDT | 2026-10-15 22:21:42 | 15m LH+HL, 5m HH+HL | HL 0.000655, LH 0.000668, **LH 0.000668** | HH 0.000668, HL 0.000660, **HL 0.000660** | At entry 0.000673, next 15m Swing-HiLo20 R0.000685 (+1.78%) and 1h R0.000684 (+1.63%). TP1 0.000709 (+5.35%) is beyond these reference resistances; parent trendline geometry crossed. SL 0.000655 exactly equals earlier low pivot with no below-structure buffer. Strong combined location + SL failure hypothesis. |
+| EDUUSDT | 2026-10-15 22:47:48 | 15m LH+HL, 5m HH+HL | HH 0.0751, HH 0.0751, **HL 0.0736** | HL 0.0736, LH 0.0748, **LH 0.0748** | 15m confirmed low 0.0736 is below selected economic SL 0.0743 (micro HL), while the latest 5m TV5/5 swing high remains LH. However price may have reclaimed it on the most recent 5m closed bar; event-level replay needed before declaring no micro confirmation. 1h reference resistance 0.0779 (+3.32%) sits before TP1 0.0785 (+4.11%). |
+
+**Trendline20 caution:** At the READY cutoff, 15m `trendline20_close_body_reference` reported `TRENDLINE_CROSSED` for GMX, AMP and EDU (upper/lower active anchor families geometrically crossed). GTC 15m was between noncrossing lines with `LOWER_RECLAIMED`. Do not treat crossed lines from possibly stale or mismatched anchor generations as a valid channel or a mandatory entry hard gate. Some line values are extrapolated far from current price (e.g. EDU upper 0.03923 vs entry 0.0754), so validity, age and comparable generation must be checked. This alone helps explain why mandatory trendline gates in original #560 C/D can collapse signal recall.
+
+## Diagnosis and repair contract
+
+**Facts:** 1 TP1-first and 3 SL-first on conditional READY price levels; BS and user TV5/5 label semantics not identical; three stopped setups do NOT all share the same 5/5 structural state; AMP has a concrete nearby resistance-vs-target room issue and unbuffered pivot stop; EDU micro stop is above parent 15m HL; GTC already has a buffered stop under the nearby structure yet SL-first; GMX had favorable TP-first despite 15m 5/5 latest LL.
+
+**Hypotheses to test, not yet concluded:** GTC correction-retest and confirmation timing, AMP location/room and continuation acceptance, EDU 5m child LH→BOS/reclaim timing and invalidation scope, GMX early child-supported trend recovery. Do NOT retrospectively assert WAIT or READY for any symbol; structural event chronology and original BS canonical S/R must be replayed at each T0.
+
+**Minimum viable research fix in existing BS components, no new scanner:**
+- Keep `HHLL_CONFIRMED_TV5X5` **separate** from `EARLY_PARENT_CHILD_PROVISIONAL`; confirmed HHLL should be parity-tested against operator's hh-script(1).md including a–e formulas and pivot available_at, not just left/right spans.
+- Context/state: parent thesis 1h; FAST bias 15m; 5m event and optionally 1m telemetry. Label unconfirmed child-supported HL/LH honestly rather than forcing confirmed HHHL or no-trade.
+- Determine `STRUCTURE+LOCATION+EVENT`: latest confirmed pivots, provisional pivot and support role, HH/HL, compression/range/trajectory with causal evidence; compare BS ATR-zone and Swing HiLo20 reference; trendline20 validity, anchors and breakout/retest. Never let invalid crossed/stale trendline veto valid GMX-like recovery.
+- Separate `MICRO_ENTRY_ATTEMPT_INVALIDATED` from `PARENT_THESIS_INVALIDATED`; economic stop must be below relevant trade-attempt structure and volatility/tick allowance, not fixed at pivot or artificially tightened for R:R. A 15m thesis stop may be far away; when risk/room unworkable, await improved entry **before** READY, not edit immutable historical SL.
+- Evaluate PRE/POST against same frozen cohort + independent positives/negatives with original data availability and realistic execution/fees. Include all skipped winners, not only SL-first examples. Candidate scanner recall must remain intact; guard promotion only after demonstrated improvement.
+
+**Session result:** REPLAY_COMPARATORS=PASS (point-in-time read-only); TV-PINE-PARITY=NOT_YET_CERTIFIED; EARLY_PARENT_CHILD_EVENT_REPLAY=NOT_DONE; CANONICAL_SL_PATCH=NOT_DONE; DEPLOYMENT=NOT_DONE.
