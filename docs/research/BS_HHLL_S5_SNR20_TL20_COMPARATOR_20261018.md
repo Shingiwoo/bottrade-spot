@@ -1,8 +1,8 @@
 # BS S5 — Swing HiLo20 S/R and Close Body Trendline20 (2026-10-18 WIB)
 
-**Change ID:** `BS_HHLL_S5_SNR20_TL20_SOURCE_COMPARATOR_20261018`  
-**Owner:** `ENTRY_RESEARCH` within existing BS Structure research; **not a new owner or active trading component**.  
-**Authority:** `RESEARCH_ONLY`; no READY/PAPER/SL/TP/Telegram/BE/LIVE source, service, timer, or VPS runtime change.  
+**Change ID:** `BS_HHLL_S5_SNR20_TL20_SOURCE_COMPARATOR_20261018`
+**Owner:** `ENTRY_RESEARCH` within existing BS Structure research; **not a new owner or active trading component**.
+**Authority:** `RESEARCH_ONLY`; no READY/PAPER/SL/TP/Telegram/BE/LIVE source, service, timer, or VPS runtime change.
 **Stacked branch base:** S4 draft PR #1249 head `61a5e7c0e394ad7cda2665812bd69cb58bbf832d`. Earlier S2 #1244 and S3 #1246 also unmerged. Latest Git main is independent and is **not** an authorization for source promotion.
 
 ## Sources and exact technical contract
