@@ -1,3 +1,9 @@
+## 2026-10-19 — BS S6 observational coin structure regime (research-only)
+
+- Added `research/bs_coin_structure_regime_s6.py`: explicit preregistered synthetic-only geometry profile (slope, anchor-fit residuals, width, independent touch separation), point-in-time 5x5 confirmed anchor clock; nine coin shape classifications plus transition and unknown. No inferred BTC/USDT.D global regime, no new owner or entry gates.
+- `tests/test_bs_coin_structure_regime_s6_20261019.py`: **29 S6 PASS** with strict closed-candle/5th-right time, no lookahead, independent touch, non-crossed width, finite fit, macro separation and false/stale/wick-only breakout controls. See `docs/research/BS_HHLL_S6_COIN_REGIME_GEOMETRY_20261019.md`.
+- Thresholds **not market-calibrated**. S2 TV parity still XFAIL; no real-market/holdout/economic evaluation. **R0 research/tests/docs only; no CANONICAL_READY/SL/TP/ATR-zone owner/PAPER/Telegram/BE/LIVE/systemd/runtime change.** Stacked on S5 draft #1251.
+
 ## 2026-10-18 — BS S5 Swing HiLo20 S/R + Close Body Trendline20 comparator (research-only)
 
 - Added bounded `research/bs_tv_snr_tl20_comparator_s5.py` with source-inspired Pine 20/20 wick S/R and close-body trendlines, explicit 20-right closed-bar `available_at`, synthetic intervening pivots, script-level S1/R1 recency, generation-bound ATR-zone read-only comparison, and no canonical decision authority.
