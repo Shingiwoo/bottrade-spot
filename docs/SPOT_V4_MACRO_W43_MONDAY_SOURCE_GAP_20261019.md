@@ -36,3 +36,17 @@ BEA's 2026 release calendar https://www.bea.gov/news/schedule/ has major release
 6. Until conditions pass: `W43=WAIT_SOURCE`, do not invent official figures or auto-publish. No READY/PAPER/BE/LIVE mutation.
 
 **Receipt:** Original BS active runtime and data only inspected; one public BTC W43 preview run without `--publish`/`--output`. Git source patch and tests isolated. No external provider reasoning costs incurred.
+
+## Direct WebAnalisa-to-BS source-code parity, Monday 19 Oct at 05:32 WIB (R0)
+
+Reused original WA `official_dol_um_events.py` (origin SHA/blob `29512d0a8334059eb16e941759a861b0a0ca0609`), changing only the `_week` import to original BS's existing BEA date verifier. New BS module: `screener_v33/spot_v4/macro_m9b_primary_publisher_schedule_v1.py`. No dependency on the running WA service, which intentionally remains OFF.
+
+The new **explicit opt-in, read-only** command `scripts/spot_v4_macro_m9b_primary_publisher_probe_v1.py` combines this primary DoL/Michigan evidence with existing original BS BEA/Census/Fed schedule discovery and reconciliation. Its default has `NETWORK_DISABLED`; add `--live` only to fetch official public HTTPS data, never a paid API. Usage after **code is deployed/reviewed**:
+
+~~~bash
+PYTHONPATH=. python3 scripts/spot_v4_macro_m9b_primary_publisher_probe_v1.py --week-id 2026-10-19/2026-10-25 --live
+~~~
+
+An isolated exact-Git-branch source run on current BS Python interpreter at `2026-10-18T22:32:21.015537Z` returned `SOURCE_DISCOVERY_SUBSET_ONLY`, `PRIMARY_PUBLISHER_DISCOVERY_SUBSET`, `OFFICIAL_SUBSET_RECONCILED`; five public official GETs. Official events discovered: **20 Oct 19:30 WIB Census Housing Starts; 22 Oct 19:30 WIB DoL UI Claims (original publisher weekly rule); 23 Oct 21:00 WIB U-Michigan October Final (original publisher explicitly dated)**. Original publisher raw SHA256: BEA `80b8a2023edab98f7c48c7b853639fd7512301a52342847a01a7e48ec1be876c`, Census `cf38744a1e5e8956239ec673c2ec421ca833aa98ef475d0fcf4c1a751098af47`, Fed `ff308f4cd1981ea2bd89f68d196fabe215ee06f1af4ee28f829af7be52d76bb6`, DoL `3adf9e071bc6cf1d87bfca6dd4abff253ca6c1237faada6d28b89e4aa84c4ed1`, Michigan `7b3bd9d7b990470b848fc0b214cfcc4e7f460f00d576c418aa3d67e628577a90`. BLS original WA module returned `BLS_OFFICIAL_HTTP_403`; no forged calendar from it.
+
+Important: **Full calendar verified = FALSE; source promotion = NOT_APPROVED; official actual and consensus = NOT PROVIDED.** The read-only source helper may not publish an original M9B verified calendar, M1 baseline, M2, M3, M7/M8, trigger a scheduler, or influence READY/PAPER/BE/LIVE. A legitimate W43 M1 forecast additionally requires all applicable valid sources and original M9C/M9D acceptance. No W41/W42 historical immutable state modified.
