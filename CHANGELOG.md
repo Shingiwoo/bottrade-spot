@@ -1,3 +1,7 @@
+## 2026-10-19 — BOTTRADE-SPOT Macro forecast and correction Web UI (R1 observation)
+
+- New `/macro` page linked from the BS Live Monitor displays frozen 7-day M1 BASE/BULL/BEAR, original per-event forecast range vs actual official M2, WIB times and same-week immutable M7 corrections. Refreshes via `GET /api/v3/macro-roadmap` every 30 seconds; strict baseline/actual/revision hash, week and authority guards prevent false actuals or W41 revision carryover. No Google Drive, trading orders, ready/paper mutations or other services. See `docs/SPOT_V4_MACRO_WEB_FORECAST_CORRECTIONS_R1_20261019.md`.
+
 ## 2026-10-19 — P2-A source-bound BTC/USDT.D observational comparison (Web R1 source)
 
 - Reuse the original Unified Market Context packet **only after** original source Opportunity ID, deterministic Market Context ID, same-cycle UTC and closed-bar RS 1H/4H/24H guards pass. Extend the existing pure Web helper to copy finite BTC 1H/4H/24H stress/return evidence and only fresh FULL USDT.D sample + 1H/4H telemetry under the same Market Context ID. Preserve explicit fallback source/mode; never infer a market risk gate or zero-fill unavailable evidence.
