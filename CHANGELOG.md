@@ -1,3 +1,9 @@
+## 2026-10-19 — BS P0 free TradingView Pine Logs for original HHLL 5/5 (research only)
+
+- User confirmed chart CSV export requires TradingView paid plan. Added alternative direct **Pine Logs log.info** script compiled from exact original user HH & LL Scalper v6: research/pine/bs_p0_hhll_tv5x5_pine_logs_basic_20261019.pine. Original Pine calculations/ZigZag/SR/labels are byte-identical when the marked P0 log-only block is removed. SHA source original pinned to d7e57c52b42cd1a308170702312810a2a4c89f703dbc0ba52ac12ecf4f9359b3; new logging SHA in immutable manifest.
+- Logs only historical confirmed HH/HL/LH/LL events at original GMXUSDT 15m READY as-of (default UTC start 13 Oct and cutoff 15 Oct 12:42); records original price zz, pivot origin open timestamp, five-right confirmation open/end timestamps, Binance inclusive end-ms, index, lb/rb and original a–e decision operands. Separate summary counts; no future candle or order/entry telemetry. No log.error required for normal observations.
+- Added tests/test_bs_p0_pine_logs_basic_source_20261019.py (8 source-contract tests), research/fixtures/bs_p0_hhll_tv_pine_logs_basic_manifest_20261019.json and docs/research/BS_P0_ORIGINAL_HHLL_PINE_LOGS_BASIC_20261019.md. **No independent actual TradingView Pine execution/Pine Logs capture yet**, so HHLL TV parity is NOT certified. Original S2 XFAIL, S4 early, S5 SNR/TL, R4 ranges, R5–R11 demand, READY/WAIT/SL/TP/PAPER/Telegram/BE/LIVE remain untouched. No deployment.
+
 ## 2026-10-19 — P0 recovered exact user Pine HHLL v6 and prepared six-plot source capture (research only)
 
 - Found both user Library hh-script(1).md and hh-script.md with identical text. Original Pine v6 is 6376 bytes, SHA-256 d7e57c52b42cd1a308170702312810a2a4c89f703dbc0ba52ac12ecf4f9359b3; earlier claim that original source was missing is corrected.
