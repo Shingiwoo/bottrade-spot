@@ -1,3 +1,7 @@
+## 2026-10-19 — Original BS 24H RS requires continuous closed 15m window
+
+- Added strict 97-point continuous closed 15m/96-interval 24H return validation to reviewed original causal Market Context; rejects gaps, bad prices and future/stale intervals. Current Git already includes 120-bar requests and source projection of coin/BTC 24H in causal/unified schemas; active originals have not yet been promoted. Standalone real public Binance GET BTCUSDT/ETHUSDT 15m120 produced valid as-of 24H (research only). Regression and gated cutover runbook: docs/operations/SPOT_V4_P2A_24H_ORIGINAL_BS_CLOSED_BAR_REPAIR_20261019.md. No READY/PAPER/BE/LIVE changes.
+
 ## 2026-10-19 — M9B manual calendar fallback with strict SHA and original source gate (Git only)
 
 - Existing operator-reviewed W43 calendar source input can be reloaded when automatic calendar unavailable using opt-in original M9B CLI `--operator-calendar-fallback`; matching week, SHA256, receipt, bounded JSON, provenance, timestamps and original M9B validation required. Reject tampering, future timestamps, duplicate events, wrong week, partial numeric consensus mistaken for actual. Manual mode forbids `--publish` and `--output`.
