@@ -1,0 +1,27 @@
+{
+  "model": "BS_R3_THREE_RANGING_T0_CORRIDOR_AUDIT_V1",
+  "authority": "RESEARCH_ONLY",
+  "scope": [
+    "HORIZONTAL_RANGE",
+    "ASCENDING_CHANNEL",
+    "DESCENDING_CHANNEL"
+  ],
+  "r1_receipt_sha256": "965ea10e703d6b953410900fc97cd4a63f369f71df0329c00e1e4e0c5467a0ec",
+  "original_registry_snapshot_sha256": "107515408bbef3c18d6c4e0ec7fa196a4b178ed9265b0090af58ae88129efb2c",
+  "no_s8_s9_forward_outcome_read": true,
+  "hypothetical_profiles_not_calibrated": true,
+  "no_ready_entry_stop_target_changes": true,
+  "part_files": [
+    {
+      "file": "bs_three_ranging_t0_audit_r3_part1_20261019.json",
+      "row_count": 17,
+      "sha256": "596c85fae14b569d62e9dec45e9a431025e28e6d63e7eee6e6d94755c0f40b45"
+    },
+    {
+      "file": "bs_three_ranging_t0_audit_r3_part2_20261019.json",
+      "row_count": 17,
+      "sha256": "2f10bf8eacad9acf972f7f65f9deae8f0a7597eefb67cb71326505767aa66426"
+    }
+  ],
+  "total_rows": 34
+}
