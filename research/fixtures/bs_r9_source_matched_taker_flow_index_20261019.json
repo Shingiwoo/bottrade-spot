@@ -1,0 +1,61 @@
+{
+  "model": "BS_R9_SPOT_CLOSED_DEPARTURE_TAKER_QUOTE_EVIDENCE_V1",
+  "authority": "RESEARCH_ONLY",
+  "source_R7_index_sha256": "0d7c4a1a7d30fba0843118bf681e81e6d4657efa173cc91d9f0bff74e5c8688e",
+  "source_R8_index_sha256": "12a272fd72286b7dcc7859e7a097f99a6467bd626e60e7ef05a4d87cd4af33cc",
+  "source_R8_frozen_identity_sha256": "ae7488492cdf861bd90b2564e888baf2f59d0971eaa0c9a7999e043dd963ffe8",
+  "no_trade_outcomes_read": true,
+  "same_mid_uncalibrated_candidate_selection": true,
+  "not_matched_independent_holdout": true,
+  "not_certified_demand": true,
+  "no_production_mutations": true,
+  "original_ready_count": 34,
+  "original_wait_count": 14,
+  "wait_cutoff_count": 2,
+  "observation_count": 62,
+  "verified_source_request_count": 54,
+  "summary": {
+    "ORIGINAL_READY_34/ORIGINAL_READY": {
+      "selected_cases": 34,
+      "with_candidate_departure_and_verified_volume": 32,
+      "no_departure_or_no_base": 2,
+      "taker_buy_share_above_50pct_count": 26,
+      "taker_buy_share_at_or_below_50pct_count": 6,
+      "median_departure_taker_buy_share": 0.744629,
+      "median_delta_from_prior20_taker_share": 0.162892,
+      "candidate_certified_demand_count": 0
+    },
+    "ORIGINAL_FAST_WAIT_14/SOURCE_FROZEN_EVIDENCE": {
+      "selected_cases": 14,
+      "with_candidate_departure_and_verified_volume": 12,
+      "no_departure_or_no_base": 2,
+      "taker_buy_share_above_50pct_count": 11,
+      "taker_buy_share_at_or_below_50pct_count": 1,
+      "median_departure_taker_buy_share": 0.809297,
+      "median_delta_from_prior20_taker_share": 0.129167,
+      "candidate_certified_demand_count": 0
+    },
+    "ORIGINAL_FAST_WAIT_14/WAIT_DECISION": {
+      "selected_cases": 14,
+      "with_candidate_departure_and_verified_volume": 10,
+      "no_departure_or_no_base": 4,
+      "taker_buy_share_above_50pct_count": 9,
+      "taker_buy_share_at_or_below_50pct_count": 1,
+      "median_departure_taker_buy_share": 0.744386,
+      "median_delta_from_prior20_taker_share": 0.239356,
+      "candidate_certified_demand_count": 0
+    }
+  },
+  "part_files": [
+    {
+      "file": "bs_r9_source_matched_taker_flow_part1_20261019.json",
+      "row_count": 31,
+      "sha256": "a2e22bb558558809a3b4ef9b2285a0edcacff9fda81c4799660475a48596e961"
+    },
+    {
+      "file": "bs_r9_source_matched_taker_flow_part2_20261019.json",
+      "row_count": 31,
+      "sha256": "c2105b8656b2b17f1ce35401811e0c4263a10c38388185e6b610e486b34e980d"
+    }
+  ]
+}
