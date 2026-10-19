@@ -74,8 +74,8 @@ class RecorderTests(unittest.TestCase):
         rows=m["market_movers"]["windows"]["1h"]["gainers"]
         rows[0]["event_time_ms"]=T0-50000
         rows[1]["price"]=-1
-        ranked,_=j.validated_market(m,T0)
-        self.assertTrue(all(not (x["window"]=="1h" and x["side"]=="gainers") for x in ranked))
+        with self.assertRaisesRegex(ValueError,"NO_VALID_MARKET_MOVER_ROWS"):
+            j.validated_market(m,T0)
 
     def test_macro_valid_from_does_not_backdate_publication(self):
         m=Path(self.tmp.name)/"macro"
@@ -143,7 +143,7 @@ class RecorderTests(unittest.TestCase):
         self.db.commit()
         good,bad=j.mature(self.db,T0+61*60000)
         self.assertEqual(good,0)
-        self.assertEqual(bad,3) # 15/30/60 all incomplete
+        self.assertEqual(bad,3) # 15/30 missing at horizon, 60 only one tick
         self.assertEqual(self.db.execute("SELECT outcome_status FROM outcomes WHERE horizon_min=60").fetchone()[0],"CENSORED_INCOMPLETE")
         self.assertIsNone(j.hourly_report(self.db)["recommended_hour"])
 
