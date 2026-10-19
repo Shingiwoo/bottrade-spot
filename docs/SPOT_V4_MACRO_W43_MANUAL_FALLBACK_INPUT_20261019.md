@@ -51,3 +51,21 @@ This invocation **does NOT include** `--publish` or `--output`; it prints a sour
 - General S&P Global Flash PMI release context: https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/10/us-investor-risk-appetite-tempered-as-apprehension-on-rates-october-flash-pmi-to-provide-fresh-market-guidance
 
 No passwords, private environment files or trading state were inspected.
+
+## 19 October — M9B operator fallback intake now implemented in source (NOT DEPLOYED)
+
+M9B original CLI now adds explicit `--operator-calendar-fallback`. If a verified automatic calendar is missing and an operator has already placed a **versioned JSON + SHA256 receipt** in the existing `automation/manual_inputs`, the CLI loads the *latest receipt for the requested week*, verifies its source file SHA256, bounded size, no symlink/world-writable files, receipt/event count, source cutoff, target week and original M9B packet validation. Invalid/missing evidence fails closed as `WAIT_MANUAL_SOURCE`. The manual calendar is not silently substituted when `--calendar` or the original approved overlay is supplied. No paid API.
+
+Usage **only after exact-SHA reviewed deployment** (existing VPS source was not changed by this Git PR):
+
+~~~bash
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python scripts/spot_v4_macro_weekly_source_packet_v1.py \
+ --week-id 2026-10-19/2026-10-25 \
+ --operator-calendar-fallback
+~~~
+
+`--operator-calendar-fallback` and `--publish`/`--output` are deliberately mutually forbidden: source admission does **not** authorize source publication, M9C paid reasoning, M9D activation, M1, M2, M3, READY, PAPER or trading. Existing M9A `WEEKLY_AUTO=OFF` means this is an **operator-on-demand route**, not an automatically scheduled weekly producer. To make it unattended requires separate affected-writer R2 cutover, rollback and natural cycle verification. Do not turn weekly_auto ON because a calendar partial source exists.
+
+Focused isolated tests 9/9 PASS with real already-curated W43 VPS file: SHA `b4a4e7137c5e3d7ada49f6e6fb2822653c03507b73922dae5a27c9f8807ac989`, 6 calendar events accepted, `PARTIAL`, original M9B `WAIT_SOURCE`. Additional CLI smoke tested six real W43 events and refusal of `--publish`; legacy deployed VPS lacks some newer optional Git M9B dependencies, so that CLI smoke used throwaway stubs only for **unused** optional import modules. It is not a full exact checked-out main regression or deployment acceptance.
+
+Remaining genuine blocker for W43: canonical cross-market US2Y/US10Y/true DXY, weekend inventory verification, history/consensus and M9C/M9D original approval. The manually saved candidate-consensus values remain unadmitted.
