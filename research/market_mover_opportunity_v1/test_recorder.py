@@ -153,6 +153,42 @@ class RecorderTests(unittest.TestCase):
         self.assertIsNone(report["recommended_hour"])
         self.assertFalse(report["can_buy"])
 
+
+    def test_pre_gainer_and_post_expansion_have_distinct_stages(self):
+        btc={"status":"FRESH","regime":"MIXED_RANGE",
+             "btc_1h_pct":.25,"btc_shock":False}
+        base={"symbol":"OSMOUSDT","side":"gainers","window":"4h",
+              "change_1h_pct":2.0,"change_4h_pct":3.2,"change_24h_pct":4.5,
+              "quote_volume_24h":2_000_000,"quote_volume_4h":330_000}
+        early=j.classify_candidate(base,btc)
+        self.assertEqual(early["stage"],"PRE_GAINER_OR_EARLY_ROTATION_WATCH")
+        self.assertFalse(early["can_buy"])
+        late=j.classify_candidate({**base,"change_4h_pct":31.0},btc)
+        self.assertEqual(late["stage"],"POST_EXPANSION_ANTI_CHASE")
+        self.assertLess(late["discovery_score"],early["discovery_score"])
+
+    def test_btc_shock_reduces_ranking_but_never_emits_buy(self):
+        row={"symbol":"SENTUSDT","side":"gainers","window":"24h",
+              "change_1h_pct":2.0,"change_4h_pct":4.0,"change_24h_pct":5.0,
+              "quote_volume_24h":2_000_000,"quote_volume_4h":330_000}
+        regular=j.classify_candidate(row,{"status":"FRESH","btc_1h_pct":.2})
+        shock=j.classify_candidate(row,{"status":"FRESH","btc_1h_pct":-.8,"btc_shock":True})
+        self.assertIn("BTC_SHOCK_WAIT",shock["flags"])
+        self.assertFalse(shock["can_buy"])
+        self.assertLess(shock["discovery_score"],regular["discovery_score"])
+
+    def test_current_candidate_report_readonly_and_no_default_buys(self):
+        j.observe(self.db,market=market(T0),regime=j.btc_context(regime(T0),T0),
+                  weekly={"status":"UNAVAILABLE"},thesis={"status":"UNAVAILABLE"},
+                  quote_prices={"ALTUSDT":.011,"OSMOUSDT":.012,"BTCUSDT":82000},
+                  captured_ms=T0)
+        report=j.current_candidates(self.db,window="4h")
+        self.assertEqual(report["status"],"RESEARCH_SHADOW")
+        self.assertEqual(len(report["candidates"]),2)
+        self.assertTrue(all(x["can_buy"] is False for x in report["candidates"]))
+        self.assertIsNone(report["weekly_macro_id"])
+        self.assertEqual(report["btc_regime"],"BTC_LED_RECOVERY")
+
     def test_no_trading_authority_in_module(self):
         path=Path(j.__file__)
         source=path.read_text()
