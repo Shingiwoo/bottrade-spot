@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B external Micro Sonar runtime provenance, source-only
+
+- New source-only scripts/ops/spot_v4_p2a_g1b_micro_runtime_attestation_v1.py and 13 adversarial tests, canonical P2-A docs. Existing original BinancePublicClient, BS/Signal Dev services, Micro Sonar, Web, timers, environment and shared venv unchanged; no new IP or API requests.
+- Original Signal Dev pinned Micro Sonar HEAD 994abf0419d26959135771616f858107d65877b7; worktree clean, runner/requirements Git blob matches. But source root and executable are non-root owned and group-writable, while Signal Dev launches them as root. Existing Python 3.14.4 shared environment not lock-identical (4 versions drift; pytest missing, pip extra). Bounded snapshot provenance PASS, production trusted-code and reproducibility HOLD.
+- Root-only receipt p2a_g1b_micro_attestation_20261019T091200Z.json SHA256 f32596d8ab635d17792ad29c4bed80f9ee4dd4f5742f04c9b1d3619ca8750dc7. 125/125 related tests PASS, no deploy/canary/pilot and no trading change. Preserve current one IP.
+
 ## 2026-10-19 — P2-A G1B read-only source-root and venv audit
 
 - New source-only scripts/ops/spot_v4_p2a_g1b_owner_runtime_binding_inventory_v1.py and 11 adversarial tests. Reads existing unchanged source and protected staging with exact SHA256, fixed owner AST, and isolated venv metadata only; no original app import, service restart or API call.
