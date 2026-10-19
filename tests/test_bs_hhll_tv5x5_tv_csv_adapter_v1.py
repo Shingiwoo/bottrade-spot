@@ -81,7 +81,7 @@ class TradingViewCsvCaptureTests(unittest.TestCase):
             convert(csv_text([row]))
     def test_future_close_cannot_be_backfilled(self):
         row=BASEROW[:];row[6]=STAMP(START+timedelta(days=1))
-        with self.assertRaisesRegex(ValueError,"NONCAUSAL"):
+        with self.assertRaisesRegex(ValueError,"CLOSE_BOUNDARY_MISMATCH"):
             convert(csv_text([row]))
     def test_equal_pivot_cannot_be_double_counted(self):
         with self.assertRaisesRegex(ValueError,"DUPLICATE_TV_PIVOT"):
@@ -112,6 +112,71 @@ class TradingViewCsvCaptureTests(unittest.TestCase):
         text=csv_text([BASEROW+[",junk"]])
         with self.assertRaisesRegex(ValueError,"EXTRA_UNMAPPED"):
             convert(text)
+
+    def test_current_chart_export_future_events_are_excluded_not_mixed(self):
+        future = NEXTROW[:]
+        when = START + timedelta(hours=8)
+        future[0] = (when + timedelta(minutes=90)).isoformat()
+        future[5] = STAMP(when)
+        future[6] = STAMP(when + timedelta(minutes=90))
+        out = convert(csv_text([BASEROW, NEXTROW, future]))
+        self.assertEqual(out["csv_rows_read"], 3)
+        self.assertEqual(len(out["labeled_events"]), 2)
+        self.assertEqual(out["excluded_post_cutoff_event_count"], 1)
+        self.assertEqual(out["pre_cutoff_event_count"], 2)
+        self.assertTrue(out["historical_cutoff_filter_applied"])
+        self.assertEqual(len(out["raw_tv_csv_sha256"]), 64)
+    def test_only_future_events_does_not_establish_independent_parity(self):
+        future = BASEROW[:]
+        when = START + timedelta(days=1)
+        future[5] = STAMP(when)
+        future[6] = STAMP(when + timedelta(minutes=90))
+        out = convert(csv_text([future]))
+        self.assertEqual(out["excluded_post_cutoff_event_count"], 1)
+        self.assertEqual(out["labeled_events"], [])
+        bs = {
+            "model":"TV_HHLL_V6_5X5_CAUSAL_STATE_COMPARATOR",
+            "decision_authority":"NONE","left":5,"right":5,"max_lookback":300,
+            "decision_cutoff":M["decision_cutoff"],"points":[],
+        }
+        verdict = audit_external_pine_labels(manifest=M,bs_comparator=bs,tv_export=out)
+        self.assertEqual(verdict["status"],"INSUFFICIENT_COMPARABLE_EVENTS_FOR_PARITY")
+        self.assertFalse(verdict["pass_claim_allowed"])
+    def test_future_pivot_before_cutoff_but_confirmation_after_is_excluded(self):
+        row = NEXTROW[:]
+        when = START + timedelta(minutes=180)
+        row[5] = STAMP(when)
+        row[6] = STAMP(when + timedelta(minutes=90))
+        out = convert(csv_text([BASEROW,row]))
+        self.assertEqual(len(out["labeled_events"]),1)
+        self.assertEqual(out["excluded_post_cutoff_event_count"],1)
+    def test_bad_future_confirmation_is_not_silently_accepted(self):
+        row = NEXTROW[:]
+        row[5] = STAMP(START + timedelta(days=1))
+        row[6] = STAMP(START + timedelta(days=1,minutes=20))
+        with self.assertRaisesRegex(ValueError,"CLOSE_BOUNDARY_MISMATCH"):
+            convert(csv_text([BASEROW,row]))
+    def test_future_source_values_can_never_relabel_past_pivot(self):
+        later = BASEROW[:]
+        future = START + timedelta(days=1)
+        later[5] = STAMP(future)
+        later[6] = STAMP(future + timedelta(minutes=90))
+        later[2] = "9999"
+        out = convert(csv_text([BASEROW,later]))
+        self.assertEqual(out["labeled_events"][0]["price"],"8.22")
+        self.assertEqual(len(out["labeled_events"]),1)
+    def test_malformed_future_price_fails_even_when_cutoff_excludes_event(self):
+        future = NEXTROW[:]
+        when = START + timedelta(days=1)
+        future[5] = STAMP(when)
+        future[6] = STAMP(when + timedelta(minutes=90))
+        future[1] = "Infinity"
+        with self.assertRaisesRegex(ValueError,"NONFINITE_TV_CSV_VALUE"):
+            convert(csv_text([BASEROW,future]))
+    def test_raw_csv_digest_tracks_entire_evidence_source(self):
+        first=convert(csv_text([BASEROW]))
+        second=convert(csv_text([BASEROW,NEXTROW]))
+        self.assertNotEqual(first["raw_tv_csv_sha256"],second["raw_tv_csv_sha256"])
 
 if __name__=="__main__":
     unittest.main()
