@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B isolated multiprocess reservation sandbox (NOT DEPLOYED)
+
+- Roadmap continuation: P2-A shared Binance Spot IP-weight source feasibility G1B, not P2-B entry timing. One new research-only file-lock simulator demonstrates atomic synthetic reservation between independent processes; no Binance REST/WebSocket imports or runtime call path.
+- Simulation has strict synthetic IP scope, timestamped header freshness, per-owner caps, checked soft/hard headroom, duplicate-id idempotency and corruption/symlink/window-drift denial. Every result sets live_request_authorized=false, production_enforcement_installed=false, p2a_four_coin_pilot_authorized=false and all trading mutations false. Existing original BS/Signal Dev are NOT integrated, quota limits NOT enforced in production.
+- Synthetic concurrency adversarial tests plus previous offline owner budget tests PASS; original P2-A source/Market/RS and Macro regression results documented in P2-A runbook. G1B stays HOLD until genuine shared-IP accounting, observed busy-period load, timeout/retry behavior and an approved producer-integration path. Zero paid GitHub Actions.
+
 ## 2026-10-19 — P2-A G1B offline Binance shared-IP budget (not installed)
 
 - Source audit confirmed original BinancePublicClient is limited by per-instance requests/sec, not by shared-IP used weight; HTTP adapter retries up to 3 with backoff. Earlier root G1 samples: Binance Spot quota 6,000/min and highest observed 2,479/min; owner attribution and stress peak unknown.
