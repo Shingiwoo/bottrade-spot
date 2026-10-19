@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B same-IP original two-owner endpoint matrix, offline only
+
+- New scripts/ops/spot_v4_p2a_g1b_two_owner_egress_matrix_v1.py and 11 adversarial tests; update unified G1B architecture blueprint, canonical P2-A runbook, changelog. No original live code, systemd, API keys, endpoint requests or service deployment.
+- Unified BS 33 candidate script nodes, 8 containing central Spot client constructor; Signal Dev 9 candidate script nodes, 3 egress candidates. Major Mover direct Spot ticker/price bypasses current S8 allowlist, separate Futures source and Telegram requests cannot be silently routed into Spot-only UDS.
+- Read-only root receipt SHA256 830da0950fe4198b58f8313919009239ebe3e92d8f7f24f22b28547379e7c1d4. Focused regression 157/157 PASS. Static data classification only; no actual cross-process IP weighted budget proven. G1B real admission HOLD, no four-coin pilot, no new IP, no trading mutations.
+
 ## 2026-10-19 — P2-A G1B architecture-first single-IP integration consolidation (NO LIVE CHANGE)
 - Root-only two-owner static graph SHA256 b954ae59eb9ae05cd27ad2fc162d5b86c3a5a529aa1c33653a210e0056a08c81: Unified BS 33 literal candidate nodes/32 edges and Signal Dev 9/8, potential client calls 8/2 respectively; one Signal Dev direct-requests syntactic site. Gate A static-only PASS, dynamic reachability and global IP quota HOLD; no source change. Root-only two-owner static graph, never interpreted as real traffic.
 
