@@ -1,28 +1,44 @@
-/* P8 Quick Radar V2: scope isolated from trading UI and alert components */
-.quick-radar-v2-panel {margin: 12px 0; }
-.quick-radar-v2-controls {display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
-.quick-radar-v2-controls small {font-size: 10px; }
-.quick-radar-v2-regime {margin:10px 0; padding:10px 12px; border:1px solid var(--border);
- border-radius:8px; color:var(--text); font-size:12px; }
-.quick-radar-v2-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.quick-radar-v2-grid h3 {margin:0 0 8px; font-size:13px;}
-.quick-radar-v2-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
-.quick-radar-v2-card {padding:10px;border:1px solid var(--border);border-radius:8px;
- background:var(--panel2);display:flex;flex-direction:column;gap:5px;min-width:0;}
-.quick-radar-v2-card-head {display:flex;gap:8px;justify-content:space-between;align-items:center;}
-.quick-radar-v2-card-head a {color:var(--text);font-weight:800; font-size:13px; text-decoration:none;}
-.quick-radar-v2-card-head span {font-size:9px; color:var(--muted);}
-.quick-radar-v2-card small {color:var(--muted);font-size:10px; overflow-wrap:anywhere;}
-.quick-radar-v2-stage {font-size:10px;overflow-wrap:anywhere;}
-.quick-radar-v2-watch {border-left:3px solid var(--warn);}
-.quick-radar-v2-pending {border-left:3px solid var(--good);}
-.quick-radar-v2-footnote {margin:10px 0 0; font-size:10px; }
-@media(max-width:1250px){.quick-radar-v2-list{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:850px){.quick-radar-v2-grid{grid-template-columns:1fr;}}
-@media(max-width:540px){.quick-radar-v2-list{grid-template-columns:1fr;}}
-
-.quick-radar-v2-controls label {font-size:10px; color:var(--muted);}
-.quick-radar-v2-controls input {min-width:225px;max-width:300px; width:100%; box-sizing:border-box;
- border:1px solid var(--border); color:var(--text); background:var(--panel2);
- border-radius:8px; padding:8px; font:inherit; font-size:12px;}
-@media(max-width:540px){.quick-radar-v2-controls input{min-width:145px;max-width:200px;}}
+/* P8 Quick Radar V2 modal. All styles scoped, no shared trading component overrides. */
+.quick-radar-v2-entry{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 18px}
+.quick-radar-v2-entry small{font-size:11px}
+.quick-radar-v2-dialog{position:fixed;inset:0;margin:auto;border:1px solid var(--border,#384050);
+ border-radius:14px;background:var(--panel,#151d2b);color:var(--text,#e7eef5);
+ width:min(1100px,calc(100vw - 28px));max-width:none;
+ max-height:calc(100dvh - 28px);overflow:auto;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.quick-radar-v2-dialog::backdrop{background:rgba(0,0,0,.72)}
+.quick-radar-v2-modal-shell{padding:18px;display:grid;gap:14px;min-width:0}
+.quick-radar-v2-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.quick-radar-v2-modal-head h2{margin:3px 0 8px;font-size:20px}
+.quick-radar-v2-modal-head p{margin:0;font-size:12px}
+.quick-radar-v2-modal-head button{flex-shrink:0}
+.quick-radar-v2-regime{padding:10px 12px;border:1px solid var(--border,#384050);border-radius:8px;font-size:12px}
+.quick-radar-v2-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.quick-radar-v2-metric{padding:12px;border:1px solid var(--border,#384050);border-radius:9px;
+ background:var(--panel2,#1b2532);display:grid;gap:5px;min-width:0}
+.quick-radar-v2-metric small{color:var(--muted,#9da8b6);font-size:10px;overflow-wrap:anywhere}
+.quick-radar-v2-metric strong{font-size:18px;overflow-wrap:anywhere}
+.quick-radar-v2-metric span{font-size:11px;overflow-wrap:anywhere}
+.quick-radar-v2-toolbar{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px}
+.quick-radar-v2-toolbar small{font-size:10px}
+.quick-radar-v2-symbols{display:grid;gap:5px;flex:1;min-width:180px}
+.quick-radar-v2-symbols label{font-size:11px;color:var(--muted,#9da8b6)}
+.quick-radar-v2-symbols input{width:100%;padding:9px 11px;border:1px solid var(--border,#384050);
+ background:var(--panel2,#1b2532);color:var(--text,#e7eef5);border-radius:7px;font:inherit;box-sizing:border-box}
+.quick-radar-v2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.quick-radar-v2-grid h3{font-size:13px;margin:4px 0 9px}
+.quick-radar-v2-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quick-radar-v2-card{display:grid;gap:6px;min-width:0;border:1px solid var(--border,#384050);
+ background:var(--panel2,#1b2532);border-radius:8px;padding:11px}
+.quick-radar-v2-card-head{display:flex;justify-content:space-between;gap:8px}
+.quick-radar-v2-card-head a{font-weight:800;text-decoration:none;color:var(--text,#e7eef5)}
+.quick-radar-v2-card-head span,.quick-radar-v2-card small{font-size:10px;color:var(--muted,#9da8b6);overflow-wrap:anywhere}
+.quick-radar-v2-stage{font-size:11px}
+.quick-radar-v2-watch{border-left:3px solid #cda552}
+.quick-radar-v2-pending{border-left:3px solid #50a47a}
+.quick-radar-v2-footnote{margin:0;font-size:10px;line-height:1.6}
+@media(max-width:850px){.quick-radar-v2-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quick-radar-v2-grid{grid-template-columns:1fr}}
+@media(max-width:540px){.quick-radar-v2-modal-shell{padding:12px}
+ .quick-radar-v2-list{grid-template-columns:1fr}
+ .quick-radar-v2-modal-head h2{font-size:17px}
+ .quick-radar-v2-metric strong{font-size:15px}}
