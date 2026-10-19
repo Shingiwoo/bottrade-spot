@@ -134,7 +134,11 @@ def audit_external_pine_labels(*, manifest: Mapping[str, Any], bs_comparator: Ma
             if abs(b['price'] - t['price']) > tick / 2:
                 diff.append({'type': 'PRICE_MISMATCH', 'key': key,
                              'bs': str(b['price']), 'tv': str(t['price'])})
+    # Two empty label lists cannot establish HHLL parity: no event was compared.
     # A typed 'origin' field is NOT cryptographic proof of TradingView capture.
-    return {**baseline, 'status': 'DIFFERENCES_FOUND' if diff else 'PROVISIONAL_MATCH_ORIGIN_NOT_INDEPENDENTLY_VERIFIED',
+    status = ('DIFFERENCES_FOUND' if diff else
+              'INSUFFICIENT_COMPARABLE_EVENTS_FOR_PARITY' if not actual and not expected else
+              'PROVISIONAL_MATCH_ORIGIN_NOT_INDEPENDENTLY_VERIFIED')
+    return {**baseline, 'status': status,
             'external_labeled_events': len(expected), 'discrepancies': diff,
             'operator_export_origin_independently_verified': False}

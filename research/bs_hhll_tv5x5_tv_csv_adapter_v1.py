@@ -7,6 +7,7 @@ establish that TradingView executed the original Pine. No READY/SL authority.
 """
 import csv
 import io
+from hashlib import sha256
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
@@ -83,6 +84,7 @@ def adapt_tradingview_chart_csv(
     seen: set[tuple[str, str]] = set()
     last_available: datetime | None = None
     processed = 0
+    after_cutoff = 0
     for row in reader:
         processed += 1
         if None in row:
@@ -97,7 +99,7 @@ def adapt_tradingview_chart_csv(
         if _is_blank(pivot_raw) or _is_blank(avail_raw):
             raise ValueError("MISSING_INDEPENDENT_TV_PIVOT_OR_CLOSE_TIME")
         pivot, available = _ms(str(pivot_raw), PIVOT_COL), _ms(str(avail_raw), AVAILABLE_COL)
-        if not pivot < available <= cutoff:
+        if not pivot < available:
             raise ValueError("NONCAUSAL_PINE_EVENT_IN_CSV")
         # Right-bars 5 implies at least five full interval transitions.
         # Not exact: UTC daily/weekly, split sessions, and source differences
@@ -114,10 +116,18 @@ def adapt_tradingview_chart_csv(
         if last_available is not None and available < last_available:
             raise ValueError("UNSORTED_TV_EVENT_EXPORT")
         last_available = available
-        for tag, (label, kind), value in used:
-            price = _decimal(str(value), tag)
-            if price <= 0:
-                raise ValueError("INVALID_PLOTTED_PIVOT_PRICE")
+        validated = [(tag, label, kind, _decimal(str(value), tag))
+                     for tag, (label, kind), value in used]
+        if any(price <= 0 for _, _, _, price in validated):
+            raise ValueError("INVALID_PLOTTED_PIVOT_PRICE")
+        # A current TradingView chart export naturally includes bars AFTER a
+        # historical READY T0. Exclude their *events*, not the whole CSV.
+        # Their values and time still must be well-formed; none may become
+        # as-of evidence at the earlier decision cutoff.
+        if available > cutoff:
+            after_cutoff += len(used)
+            continue
+        for tag, label, kind, price in validated:
             key = pivot.isoformat(), kind
             if key in seen:
                 raise ValueError("DUPLICATE_TV_PIVOT")
@@ -143,5 +153,9 @@ def adapt_tradingview_chart_csv(
         "capture_verified_by_code": False,
         "time_alignment": "TV_TIME_CLOSE_EXCLUSIVE_TO_BINANCE_INCLUSIVE_LAST_MS",
         "csv_rows_read": processed,
+        "raw_tv_csv_sha256": sha256(csv_text.encode("utf-8")).hexdigest(),
+        "excluded_post_cutoff_event_count": after_cutoff,
+        "pre_cutoff_event_count": len(out),
+        "historical_cutoff_filter_applied": True,
         "labeled_events": out,
     }

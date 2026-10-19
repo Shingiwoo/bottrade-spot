@@ -1,3 +1,10 @@
+## 2026-10-19 — BS P0 TradingView HHLL CSV historical cutoff (research only)
+
+- Corrected P0 research-only CSV capture for TradingView charts exported AFTER immutable historical READY/WAIT: formerly any Pine HHLL event after T0 rejected the entire current chart CSV. Now plot times/prices are validated, post-T0 events excluded from comparison and their count recorded; pre-T0 events retain exact 5-right confirmation and Binance inclusive close-time normalization.
+- Added raw input SHA-256, included/excluded event counts, and historical_cutoff_filter_applied. Zero pre-T0 labeled events on both BS and TV returns INSUFFICIENT_COMPARABLE_EVENTS_FOR_PARITY, never a parity-pass claim or trade veto.
+- Added seven synthetic adapter scenarios, including original/future mix, future-only export, after-T0 confirmation, malformed future price, non-retroactive labels and raw CSV SHA. 23 adapter + 16 comparator tests. No actual independently captured TradingView Pine/CSV; original user Pine source is not verified in this session.
+- Docs: docs/research/BS_P0_TV_CSV_HISTORICAL_READY_CUTOFF_20261019.md. No canonical HHLL, READY/WAIT/Entry/SL/TP/PAPER/Telegram/BE/LIVE, timers, services, production changes. Draft stacked over #1301.
+
 ## 2026-10-19 — BS P0 HHLL 5/5 external Pine export parity capture (research only)
 
 - Re-centered on original 17 Oct structure/HHLL/early S/R20/TL20/entry timing specification rather than continuing R5–R11 demand-only research. Added source-manifest-bound external Pine HHLL5x5 event audit comparing exact pivot kind/label, price, origin pivot_time and **5-right fully closed available_at**; missing real TV event capture is an explicit BLOCKED status, not an invented parity pass or trading veto.
