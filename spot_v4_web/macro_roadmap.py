@@ -8,6 +8,7 @@ No Google Drive, external network, orders, or writes.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from math import isfinite
 import hashlib
 import json
 from pathlib import Path
@@ -109,7 +110,44 @@ def _event_actual(root: Path, base: Mapping[str, Any], event_id: str) -> dict[st
             "surprise_class": record.get("surprise_class") or "UNAVAILABLE",
             "source": {"publisher": str(source.get("publisher") or "")[:120],
                        "reference": str(source.get("reference") or "")[:500],
-                       "retrieved_at": source.get("retrieved_at")}}
+                       "retrieved_at": source.get("retrieved_at"),
+                       "unit": source.get("actual_unit")}}
+
+
+def _forecast_assessment(forecast: Mapping[str, Any], correction: Mapping[str, Any]) -> dict[str, Any]:
+    """Evaluate frozen predicted range vs official actual; never claim M7 correction."""
+    pending = {"status": "WAIT_OFFICIAL", "miss_from_range": None,
+               "point_forecast_error": None, "calculation_source": "FROZEN_M1_VS_VERIFIED_M2"}
+    if correction.get("actual_verified") is not True:
+        return pending
+    def numeric(value: Any) -> float | None:
+        if isinstance(value, bool):
+            return None
+        try:
+            result = float(value)
+            return result if isfinite(result) else None
+        except (ValueError, TypeError):
+            return None
+    low, high = numeric(forecast.get("low")), numeric(forecast.get("high"))
+    actual = numeric(correction.get("actual"))
+    predicted = numeric(forecast.get("point_forecast"))
+    if low is None or high is None or actual is None or low > high:
+        return {**pending, "status": "UNVERIFIED_NUMERIC_OR_RANGE"}
+    official_unit = (correction.get("source") or {}).get("unit")
+    predicted_unit = forecast.get("unit")
+    if (not official_unit or not predicted_unit or
+            str(official_unit).strip().upper() != str(predicted_unit).strip().upper()):
+        return {**pending, "status": "UNVERIFIED_UNIT_MISMATCH"}
+    if actual < low:
+        status, miss = "FORECAST_BELOW_RANGE", actual - low
+    elif actual > high:
+        status, miss = "FORECAST_ABOVE_RANGE", actual - high
+    else:
+        status, miss = "FORECAST_WITHIN_RANGE", 0.0
+    return {"status": status, "miss_from_range": round(miss, 6),
+            "point_forecast_error": round(actual - predicted, 6) if predicted is not None else None,
+            "calculation_source": "FROZEN_M1_VS_VERIFIED_M2",
+            "not_m7_revision": True}
 
 
 def _active_revision(root: Path, baseline: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -191,6 +229,7 @@ def build_macro_roadmap(research_root: Path | str,
         eid = str(e["event_id"])
         fr = forecasts.get(eid) or {}
         actual = _event_actual(root, baseline, eid)
+        actual["forecast_assessment"] = _forecast_assessment(fr, actual)
         events.append({
             "event_id": eid, "event_name": e.get("event_name"),
             "event_category": e.get("event_category"),
