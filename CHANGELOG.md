@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B isolated Micro Sonar Git source and offline pinned venv staging (NOT DEPLOYED)
+
+- Continued same-IP G1B source trust work. New root-only fixed-commit Git archive staging of 426 source files and 18 existing QA wheel copies, SHA256 per file, no symlinks or path traversal, read-only root-owned source files and dirs. Source manifest SHA256 a555e0ccaadc9cacf45946be47f729fc03fdae551af4d551a36ff617a668e84e. No app/unit/timer/venv production changes.
+- In the staged candidate, successfully built a separate Python 3.14.4 venv entirely offline with PIP_NO_INDEX=1 and --no-index --only-binary=:all: from the staged local wheels; 13/13 Micro Sonar lock pins match exactly, 18 installed distributions including 5 expected transitive/installer packages; pip check PASS. 326 staged Python files compiled without executing any original Micro Sonar routine. Read-only verifier receipt SHA256 593a8e3758ea2aa58fef789068dd52f66ad1637dd6922c5211aed119e2ec5f63.
+- Root-only staged source is protected from non-root write, NOT kernel immutable nor a verified signed wheel supply chain; Signal Dev source root, child environment, state writes, root privileges, production rollback and per-IP Binance shared quota are still HOLD. No API calls, public IP addition, execution/order authority, G1B canary or four-coin pilot.
+
 ## 2026-10-19 — P2-A G1B external Micro Sonar commit/lock/ownership attestation (no deployment)
 
 - Same-IP original VPS read-only attestation confirmed Signal Dev expected Micro Sonar Git SHA 994abf0419d26959135771616f858107d65877b7 matches detached worktree HEAD, zero tracked/untracked changes and pinned runner, requirements.txt and requirements.lock.txt Git blob equality. Git read operations are executed as non-root sentinelx, not privileged root.
