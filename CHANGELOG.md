@@ -1,3 +1,10 @@
+## 2026-10-19 — BS R8 authentic FAST WAIT base-departure controls, two source cutoffs (research only)
+
+- Corrected R7 missing non-READY comparator: exact 14 **FAST** frozen generation+opportunity source IDs from original \`spot_v4_final_qualification_inputs_v1/latest.json\` joined to original \`spot_v4_unified_final_qualification_v1/latest.json\`, selecting 13 WAIT_ENTRY_POLICY and 1 WAIT_EXECUTION_READINESS. Each source snapshot hash and status time frozen. No SKIP controls invented; WAIT is not a true-negative outcome label.
+- Replay original R6 uncalibrated TIGHT/MID/WIDE basing/departure hypotheses on Binance Spot public 5m/1m fully closed candles at **two separate as-of cutoffs** (generation evidence freeze and later WAIT decision); 14/14 completed. Candidate departure TIGHT 9→8, MID 12→10, WIDE 13→13; source age varies ~22–353 min, so snapshot times cannot be conflated.
+- R8 does **not** construct fake R5 READY/entry/SL data for WAIT; does not treat these controls as matching original READY cohort's market time, strategy-eligibility, flow, outcome, or source validity. High base candidate frequency in WAIT undermines any inference that a base candidate by itself proves a qualifying demand zone. No precision/recall/false-positive/winner metrics claimed.
+- Added \`research/bs_r8_original_fast_wait_base_diagnostic.py\`, \`research/run_bs_r8_fast_wait_two_cutoff_base.py\`, \`tests/test_bs_r8_exact_fast_wait_base_20261019.py\` (14 focused PASS), original frozen exact-ID source receipt, SHA-256 two-part 14-row replay, and \`docs/research/BS_R8_FAST_WAIT_NONREADY_TWO_CUTOFF_BASE_20261019.md\`. S10 remains NO-GO. No READY/WAIT/SL/TP/PAPER/Telegram/BE/LIVE/service/timer/production change.
+
 ## 2026-10-19 — BS R7: Original 34 READY base-departure sensitivity and negative evidence (research only)
 
 - Expanded R6 to the exact fixed 34 immutable FAST READY signals, with Binance public Spot 5m/1m candles fully closed as of original READY, no first-hit or PnL outcome inputs. All original four R6 controls have unchanged public source SHA-256.
