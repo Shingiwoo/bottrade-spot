@@ -1,3 +1,10 @@
+## 2026-10-19 — BS R2 restore original producer acceptance evidence into research as-of audit (no production)
+
+- Fixed skipped original BS event/acceptance provenance in R1 research: actual `plan.qualification.active_resistance_gate` provides `state`, `acceptance_mode`, `accepted_support`, role-reversal source lineage, `last_touch_at` and original gate timestamps. Read-only R2 replays **34 original READY** with Binance Spot public as-of 15m/5m closed candles, exact IDs/generation and clock.
+- Original producer records **21 BREAKOUT_RETEST_ACCEPTED** with **21 real last-touch candle/zone intersections**, **10 SHALLOW_BREAKOUT_HOLD_ACCEPTED** (no mature completed retest or last-touch field), **3 CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT**. Fixed early incorrect all-maturity assumption (10 legitimate shallow + 2 composite `PIVOT+ROLE_REVERSAL` retest method were initially rejected). Shallow **does not** become retest; source accepted **does not** become TradingView-certified BOS/CHoCH/BUY.
+- Added `research/bs_original_acceptance_attestation_r2.py`, `research/run_original_acceptance_attestation_r2.py`, `tests/test_bs_original_acceptance_attestation_r2_20261019.py` (**18 targeted tests PASS**), SHA-protected 2-part original public closed candle/provenance source receipt, and `docs/research/BS_HHLL_R2_ORIGINAL_BS_ACCEPTANCE_CAUSAL_20261019.md`.
+- **Known S2 Pine equation vs canonical BS label strict XFAIL unchanged; full TV plateau/valuewhen/pivot event parity and producer BOS/CHoCH chronological reconstruction not certified.** Source-only research does not reissue / veto signals, retune gates, alter original READY/SL/TP/PAPER/Telegram/BE/LIVE or deploy production/services/timers. Stacked R2 draft onto R1 #1261.
+
 ## 2026-10-19 — BS R1 correction: run S3→S6→S7 on original T0 real Spot candles (research-only)
 
 - Corrected skipped validation sequence: original S6/S7 earlier only synthetic and S9 baseline price first-hit had **never tested** 15m horizontal/ascending/descending real coin geometry or BS-owned active S/R at READY. **No S10 promotion**.
