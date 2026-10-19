@@ -216,6 +216,73 @@ def _market(btc, *, eth_btc=None, usdt_d=None):
             "alt_breadth": "UNAVAILABLE", "btc_shock": d15 <= -1.5}
 
 
+
+def _basic_market(market):
+    """Convert partial evidence to cautious Indonesian guidance, never BUY."""
+    labels = {
+        "RISK_OFF": ("Pasar berisiko", "BTC sedang melemah; perketat syarat long."),
+        "BTC_LED_RECOVERY": ("BTC sedang pulih", "Pemulihan dipimpin BTC. Pilih altcoin yang lebih kuat relatif terhadap BTC."),
+        "MIXED_RANGE": ("Pasar campuran", "Arah BTC belum konsisten. Tunggu konfirmasi masing-masing coin."),
+    }
+    label, meaning = labels.get(market["state"], ("Arah belum jelas", "Data belum cukup untuk menyimpulkan kondisi pasar."))
+    eth, usdt = market.get("eth_btc", {}), market.get("usdt_d", {})
+    if eth.get("available") is True:
+        d = eth["change_1h_pct"]
+        eth_direction = "ETH menguat terhadap BTC" if d > 0 else "ETH melemah terhadap BTC" if d < 0 else "ETH relatif stabil terhadap BTC"
+    else:
+        eth_direction = "ETH/BTC belum terverifikasi"
+    if usdt.get("available") is True:
+        d = usdt["change_1h_pp"]
+        usdt_direction = ("Porsi kapitalisasi USDT turun: sedikit mendukung aset berisiko" if d < 0
+                          else "Porsi kapitalisasi USDT naik: lebih berhati-hati" if d > 0
+                          else "Porsi kapitalisasi USDT stabil")
+    else:
+        usdt_direction = "Pangsa USDT belum terverifikasi"
+    return {"label": label, "meaning": meaning, "eth_direction": eth_direction,
+            "usdt_direction": usdt_direction, "confidence_label": "Konfirmasi pasar belum lengkap",
+            "action": "Evaluasi masing-masing coin; bukan sinyal BUY."}
+
+
+def _basic_candidate(*, status, rs3, buyer3, rvol, trigger, low12):
+    """Causal closed-candle explanation; no made-up entry, SL or targets."""
+    label = {
+        "WATCH_COMPRESSION": "Bersiap, belum kuat",
+        "WATCH_REACCEL": "Menunggu dorongan baru",
+        "WAIT_RS": "Tunggu kekuatan harga",
+        "WAIT_FLOW": "Tunggu pembeli",
+        "WAIT_VOLUME": "Tunggu volume",
+        "WAIT_MARKET": "Pasar belum mendukung",
+        "DO_NOT_CHASE": "Jangan kejar harga",
+        "RECHECK_RISK_PENDING": "Periksa ulang risiko",
+    }.get(status, "Belum ada konfirmasi")
+    rs_text = "Lebih kuat dari BTC" if rs3 > 0 else "Lebih lemah dari BTC" if rs3 < 0 else "Seimbang dengan BTC"
+    buyer_text = ("Pembeli dominan" if buyer3 is not None and buyer3 >= 55
+                  else "Penjual lebih dominan" if buyer3 is not None and buyer3 < 50
+                  else "Pembeli belum dominan")
+    volume_text = "Volume di atas rata-rata" if rvol >= 1 else "Volume di bawah rata-rata"
+    lead = {
+        "WATCH_COMPRESSION": "Harga konsolidasi di dekat area pemicu",
+        "DO_NOT_CHASE": "Harga sudah bergerak jauh dari basis sebelumnya",
+        "RECHECK_RISK_PENDING": "Dorongan awal ada, tetapi spread dan target room belum dicek",
+    }.get(status, "Sinyal entry belum lengkap")
+    next_step = ("5M close di atas pemicu → retest bertahan → RS dan buyer membaik "
+                 "serta volume mendukung → evaluasi entry")
+    if status == "DO_NOT_CHASE":
+        next_step = "Jangan mengejar; tunggu basis baru dan retest sehat dengan risiko/target layak."
+    elif status == "WAIT_MARKET":
+        next_step = "Tunggu BTC stabil; periksa ulang setelah candle 5M berikutnya."
+    return {"decision": "BELUM_ENTRY", "label": label,
+            "reason": ". ".join((lead, rs_text, buyer_text, volume_text)) + ".",
+            "relative_strength": rs_text, "buyer_pressure": buyer_text,
+            "volume_condition": volume_text, "next_step": next_step,
+            "invalid_if": "5M close kembali di bawah pemicu atau retest jebol → batalkan evaluasi breakout.",
+            "breakout_trigger_5m": _number(trigger, 8),
+            "range_low_observed": _number(low12, 8),
+            "entry": None, "stop_loss": None, "targets": [],
+            "target_reason": "Entry, SL dan TP belum tersedia karena spread, stop struktural dan target room belum diverifikasi.",
+            "can_buy": False}
+
+
 def _one(symbol, source, btc, market):
     a5, a15 = source["5m"], source["15m"]
     latest = a5[-1]
@@ -310,6 +377,8 @@ def _one(symbol, source, btc, market):
                         "preceding_4x1h_gain_pct": _number(gain4x1h, 2),
                         "preceding_2x4h_gain_pct": _number(gain2x4h, 2)},
             "levels": {"trigger_5m": high6, "range_high": base_high, "range_low": base_low},
+            "basic": _basic_candidate(status=status, rs3=rs3, buyer3=buy3,
+                                      rvol=rvol, trigger=high6, low12=base_low),
             "raw_recheck_candidate": bool(candidate),
             "risk_status": "UNVERIFIED_SPREAD_AND_ROOM",
             "can_buy": False, "canonical_ready": False,
@@ -339,6 +408,7 @@ def build_dual_radar(symbols_input, spot_kline_cache, *, now_ms=None,
     market = _market(btc,
                      eth_btc=_eth_btc_context(eth_btc_fetcher, now_ms),
                      usdt_d=_usdt_context(market_context_path, now_ms))
+    market["basic"] = _basic_market(market)
     rows = [_one(symbol, {tf: requests[symbol, tf] for tf in INTERVAL_MS}, btc, market)
             for symbol in symbols]
     sort = lambda lane: sorted((x for x in rows if x["radar_lane"] == lane),
