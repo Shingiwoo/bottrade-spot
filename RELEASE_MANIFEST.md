@@ -1,3 +1,10 @@
+## 2026-10-19 — P2-A G1B response-only metadata hook, source only / NOT deployed
+
+- New pure screener_v33/spot_v4/p2a_g1b_spot_response_telemetry_v1.py and narrow disabled-by-default source seam in screener_v33/client.py; adversarial tests and docs. Web immutable release, original BS and Signal Dev services/timers and exchange call rate unchanged.
+- Env SPOT_V4_P2A_G1B_FINAL_RESPONSE_TELEMETRY must be literal 1; existing stderr is the only output sink. No new request, service, external IP, runtime gate, quota or order permission.
+- 143/143 focused tests PASS. Separate pre-existing S8 UDS-client suite failed the same five trusted UID fixture cases on both base and patch; security checks preserved.
+- owner_declared is self-identified, the Binance header is IP-wide, urllib3 internal retries and direct callers not using the hook remain outside scope. S8 UDS broker code exists in Git but is not an active existing VPS broker. This source-only patch does not install/enable anything. G1B remains HOLD.
+
 ## 2026-10-19 — Research-only P2-A G1B cross-process reservation demonstration
 
 - ADD only research/spot_v4_p2a_g1b_shared_ip_reservation_sandbox_v1.py, its adversarial tests, CHANGELOG and canonical P2-A runbook. Sandbox accepts synthetic-only temp-directory state and uses an OS flock for atomic read/check/write. It cannot send any market or trading request and cannot authorize a live consumer.

@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B optional existing-Spot-client response metadata (DEFAULT OFF)
+
+- Existing BinancePublicClient direct public GET source has a strictly opt-in final-response observer. No extra Binance API calls, IP, proxy, process, producer, scanner or scheduler. It is OFF by default and not deployed to original live BS.
+- When enabled via SPOT_V4_P2A_G1B_FINAL_RESPONSE_TELEMETRY=1, metadata logs to existing process stderr: allowlisted declared owner or UNATTRIBUTED, PID, static endpoint class, final HTTP status, validated global used-weight header. No URL, symbol, signature, request query, API key, body or arbitrary headers; no request authority.
+- IP counter is global and cannot establish per-process consumption; internal adapter retries and legacy direct urllib remain unobserved. S8 UDS path unaffected. No pilot/READY/PAPER/BE/LIVE changes. Canonical runbook and release manifest updated.
+
 ## 2026-10-19 — Quick Analysis V2 · P8 Live Monitor Dual Radar (SHADOW ONLY; NOT DEPLOYED)
 
 - Memasukkan kandidat PRE-GAINER dan ACTIVE/SECOND LEG ke Live Monitor utama sebagai pengamatan Web GET-only, mengikuti audit ALT/OSMO/SENT. Market regime BTC tetap PARTIAL jika BTC.D/USDT.D/ETH-BTC/breadth tidak terverifikasi.

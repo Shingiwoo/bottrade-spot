@@ -92,6 +92,17 @@ class BinancePublicClient:
             params=params,
             timeout=CONFIG["TIMEOUT"],
         )
+        # Optional, disabled-by-default G1B metadata from an EXISTING final
+        # direct-HTTP response. Never makes another Binance request, never
+        # reserves quota, and never runs for the S8 UDS broker return branch.
+        if os.environ.get("SPOT_V4_P2A_G1B_FINAL_RESPONSE_TELEMETRY") == "1":
+            try:
+                from .spot_v4.p2a_g1b_spot_response_telemetry_v1 import observe_final_response
+                observe_final_response(
+                    path=path, status=response.status_code, headers=response.headers,
+                )
+            except Exception:
+                pass  # Metadata cannot change legacy market-data semantics.
         if response.status_code in (418, 429):
             retry_after = response.headers.get("Retry-After", "unknown")
             raise RuntimeError(f"Binance rate limit HTTP {response.status_code}; Retry-After={retry_after}")
