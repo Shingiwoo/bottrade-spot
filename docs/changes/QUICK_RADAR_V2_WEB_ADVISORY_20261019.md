@@ -31,3 +31,21 @@ Status: **R1 WEB OBSERVATION CANDIDATE / NOT DEPLOYED**
 - No paid GitHub Actions.
 
 Final status on authoring: **CODE_IN_GIT_BRANCH + BACKEND_QA_PASS + WEB_QA_PENDING / NOT_DEPLOYED**.
+
+## 2026-10-19 — Production R1 Web deployment receipt (supersedes pre-deploy status)
+
+**Current verified state: DEPLOYED R1 WEB_OBSERVATION_ONLY.** Statements above describing NOT_DEPLOYED or staging were accurate prior to the 19 October deployment and are now historical.
+
+- GitHub PR #1283 merged: `a13087b1dd2da9770b1c896122de78701779fa72`.
+- Production symlink `presentation/current` and running `fresh-rotation-web.service` process CWD both resolve to `presentation/releases/a13087b1dd2da9770b1c896122de78701779fa72`.
+- Rollback release preserved: `86814524231234a6c2364b81b9036e696f384198`.
+- VPS source closure: **66/66 Web files match exact Git source**. Only `app.py`, `static/index.html` updated, plus `quick_radar_v2_shadow.py` and isolated JS/CSS newly added.
+- Trusted, root-owned Web Python preserved. No shared trading root/BS, Sonar, PAPER/READY, Telegram or order deployment.
+- Scoped QA on final merge source: **15/15 PASS**, Python/JS checks PASS, canonical governance PASS, documentation sync PASS.
+- Stage import + real Binance six-coin query PASS (about 1.6 s in one sample).
+- After controlled restart, production health reported **FRESH**, main panel and assets HTTP 200, candidate page HTTP 200, six-coin radar GET HTTP 200 with `decision_authority=NONE`, `execution_effect=NONE`, `can_buy=false`; duplicate-symbol request rejected HTTP 400.
+- Independent post-deploy readback: live service process CWD == deployed SHA; active `/health` FRESH; all six candidates returned; original release still present. Atomic symlink rollback validated **in isolation**; no production rollback was required/executed.
+- Sanitized root receipt: `/mnt/spot/research/ops_audit_receipts/root/p8_quick_radar_v2_r1_20261019T061206Z.txt`.
+- Real-browser visual inspection remains **UNVERIFIED**; not a release blocker under approved R1 owner policy after DOM/API tests. The radar is operator-selected six-symbol advisory with market regime PARTIAL where independent market breadth/dominance is unavailable, not proven forward trading performance.
+
+**Deployment completed at approximately 06:12 UTC / 13:12 WIB on 19 October 2026.** Further code/documentation merges to `main` do not automatically change the pinned production Web release.
