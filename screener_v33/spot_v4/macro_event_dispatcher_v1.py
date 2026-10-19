@@ -162,6 +162,8 @@ def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
         return host in {"bls.gov", "www.bls.gov"}
     if event_id == "US-RETAIL-SALES-2026-10-15":
         return host in {"census.gov", "www.census.gov"}
+    if event_id == "CENSUS-HOUSING-2026-10-20":
+        return host in {"census.gov", "www.census.gov"} and str(event.get("event_name") or "").startswith("New Residential Construction")
     if event_id == "NAHB-HMI-2026-10-19":
         return host in {"nahb.org", "www.nahb.org"} and "Housing Market Index" in str(event.get("event_name") or "")
     if event_id in {"DOL-INITIAL-CLAIMS-2026-10-08", "DOL-INITIAL-CLAIMS-2026-10-22"}:
@@ -482,6 +484,67 @@ def _poll_nahb_hmi_october_2026(
     }}
 
 
+def _poll_census_housing_starts_september_2026(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    """One dated official NRC release. Only headline *Housing Starts* in Sep.
+
+    The W43 frozen forecast unit is THOUSAND_SAAR; the Census narrative
+    reports actual units/year. No August reuse, pre-release fetch, PDF
+    decoding, building-permit substitution, or assumed missing actual.
+    """
+    if str(event.get("event_id") or "") != "CENSUS-HOUSING-2026-10-20":
+        return {"status": "UNSUPPORTED_OFFICIAL_SOURCE", "network_call_count": 0}
+    released = _parse_ts(event["scheduled_at_utc"])
+    if released.isoformat() != "2026-10-20T12:30:00+00:00":
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "CENSUS_NRC_SCHEDULE_MISMATCH", "network_call_count": 0}
+    if now.astimezone(UTC) < released:
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
+
+    url = "https://www.census.gov/construction/nrc/current/index.html"
+    response = dict(http_get(url, timeout_seconds))
+    if int(response.get("status_code") or 0) != 200:
+        return {"status": "WAIT_OFFICIAL", "reason": response.get("error") or "CENSUS_NRC_HTTP_ERROR",
+                "reference": url, "network_call_count": 1}
+    final = urlparse(str(response.get("final_url") or ""))
+    if final.scheme != "https" or final.hostname != "www.census.gov" or final.path != "/construction/nrc/current/index.html":
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "CENSUS_NRC_REDIRECT_UNTRUSTED", "network_call_count": 1}
+    text = _plain_text(str(response.get("body") or ""))
+    if not re.search(r"FOR IMMEDIATE RELEASE\s*:\s*Tuesday,\s+October\s+20,\s+2026\b", text, re.I):
+        return {"status": "WAIT_OFFICIAL", "reason": "CENSUS_NRC_OCT20_RELEASE_NOT_ATTESTED", "network_call_count": 1}
+    if not re.search(r"MONTHLY NEW RESIDENTIAL CONSTRUCTION\s*,?\s*SEPTEMBER\s+2026\b", text, re.I):
+        return {"status": "WAIT_OFFICIAL", "reason": "CENSUS_NRC_SEPTEMBER_RELEASE_MISSING", "network_call_count": 1}
+
+    match = re.search(
+        r"\bHousing Starts\s+Privately[- ]owned housing starts in September"
+        r"\s+were\s+at\s+a\s+seasonally\s+adjusted\s+annual\s+rate\s+of\s+"
+        r"([0-9]{1,3}(?:,[0-9]{3}){2})\b",
+        text, re.I,
+    )
+    if not match:
+        return {"status": "WAIT_OFFICIAL", "reason": "CENSUS_NRC_HOUSING_STARTS_NOT_PARSEABLE", "network_call_count": 1}
+    annual_units = int(match.group(1).replace(",", ""))
+    if not 250_000 <= annual_units <= 3_500_000:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "CENSUS_NRC_STARTS_OUT_OF_RANGE", "network_call_count": 1}
+    return {"status": "OFFICIAL_ACTUAL", "network_call_count": 1, "official_actual": {
+        "source_id": "CENSUS:NRC:HOUSING_STARTS:2026-09",
+        "source_type": "CENSUS",
+        "publisher": "U.S. Census Bureau",
+        "reference": url,
+        "retrieved_at": now.astimezone(UTC).isoformat(),
+        "actual_verified": True,
+        "actual": annual_units / 1000,
+        "actual_unit": "THOUSAND_SAAR",
+        "measurement_month": "2026-09",
+        "release_date": "2026-10-20",
+        "raw_housing_starts_saar": annual_units,
+    }}
+
+
 def _poll_dol_initial_claims(
     event: Mapping[str, Any],
     *,
@@ -753,6 +816,12 @@ def poll_official_actual(
             return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "NAHB_SOURCE_HOST_MISMATCH", "network_call_count": 0}
         return _poll_nahb_hmi_october_2026(
             event, now=now, http_get=http_get, timeout_seconds=timeout_seconds
+        )
+    if eid == "CENSUS-HOUSING-2026-10-20":
+        if host not in {"census.gov", "www.census.gov"}:
+            return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "CENSUS_NRC_SOURCE_HOST_MISMATCH", "network_call_count": 0}
+        return _poll_census_housing_starts_september_2026(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds,
         )
     if eid == "US-RETAIL-SALES-2026-10-15":
         if host not in {"census.gov", "www.census.gov"}:
