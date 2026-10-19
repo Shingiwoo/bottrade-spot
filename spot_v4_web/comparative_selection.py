@@ -6,6 +6,7 @@ using symbols, derives a score, creates READY or modifies the existing Primary4.
 from __future__ import annotations
 
 from collections import Counter
+from math import isfinite
 from typing import Any
 
 MODEL = 'SPOT_V4_P2A_CURRENT_COMPARATIVE_EVIDENCE_V1'
@@ -65,6 +66,24 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             rs_market.get('generation_bound') is not False or
             rs_market.get('episode_bound') is not False):
             rs_market = None
+        market_obs = (rs_market.get('btc_usdtd_observational')
+                      if isinstance(rs_market, dict) else None)
+        if (not isinstance(market_obs,dict) or
+            market_obs.get('market_context_id') != rs_market.get('market_context_id') or
+            market_obs.get('decision_authority') != 'NONE' or
+            market_obs.get('generation_bound') is not False or
+            market_obs.get('episode_bound') is not False):
+            market_obs = None
+        missing_evidence = list(_TRADE_COMPARISON_GAPS)
+        if rs_market is not None:
+            missing_evidence.remove('RELATIVE_STRENGTH_1H_4H_24H_NOT_PROJECTED')
+            slope = rs_market.get('forward_rs_slope_1h_pp')
+            if type(slope) in (int,float) and isfinite(slope):
+                missing_evidence.remove('FORWARD_RS_SLOPE_NOT_PROJECTED')
+        if market_obs is not None:
+            missing_evidence.remove('BTC_USDTD_CONTEXT_ID_NOT_BOUND_TO_COMPARISON')
+            if market_obs.get('macro_degraded') is True:
+                missing_evidence.append('MACRO_CONTEXT_SOURCE_INCOMPLETE')
         items.append({
             'symbol': sym, 'opportunity_id': row.get('opportunity_id') if identity else None,
             'episode_index': row.get('episode_index') if identity else None,
@@ -80,8 +99,10 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'canonical_ready_identity_verified': exact_ready,
             'relative_strength_vs_btc_source_observational': dict(rs_market) if rs_market else None,
             'relative_strength_source_present': bool(rs_market),
+            'btc_usdtd_source_observational': dict(market_obs) if market_obs else None,
+            'btc_usdtd_source_present': bool(market_obs),
             'comparable_rs_flow_risk_available': False,
-            'comparison_gaps': list(_TRADE_COMPARISON_GAPS),
+            'comparison_gaps': missing_evidence,
             'decision_authority': 'NONE', 'entry_plan_authorized': False,
         })
     # Preserve the original K2 primary order; do not create new rank semantics.
@@ -101,7 +122,8 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
         'verified_ready_symbols': sorted(x['symbol'] for x in eligible),
         'best_coin_now': None,
         'best_coin_reason': 'INSUFFICIENT_RS_FLOW_STRUCTURE_RISK_COMPARABILITY',
-        'required_comparison_evidence_not_projected': list(_TRADE_COMPARISON_GAPS),
+        'required_comparison_evidence_not_projected': list(dict.fromkeys(
+            gap for item in items for gap in item['comparison_gaps'])),
         'decision_authority': 'NONE', 'ready_mutation': False,
         'paper_mutation': False, 'be_mutation': False, 'live_order_change': False,
     }

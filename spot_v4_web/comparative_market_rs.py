@@ -44,6 +44,83 @@ def _number(v):
     return f if isfinite(f) else None
 
 
+
+def _verified_btc_usdtd_observation(context, observed, cutoffs):
+    """Optional BTC/USDT.D market evidence from the *already matched* MC identity.
+
+    Missing, stale, partial or future inputs yield no market projection, not
+    invented zeroes or inferred market permission. Macro completeness is
+    explicit and does not relax BTC/USDT.D source rules.
+    """
+    btc = context.get('btc')
+    usdt = context.get('usdt_d')
+    if not isinstance(btc, dict) or not isinstance(usdt, dict):
+        return None
+    btc_time = _time(btc.get('btc_closed_bar_cutoff_at'))
+    src_btc = _time(cutoffs.get('btc_closed_bar_cutoff_at'))
+    sample = _time(usdt.get('usdt_d_sample_at'))
+    src_sample = _time(cutoffs.get('usdt_d_sample_at'))
+    if (btc.get('btc_context_complete') is not True or
+        usdt.get('usdt_d_available') is not True or
+        usdt.get('usdt_d_context_complete') is not True or
+        usdt.get('usdt_d_freshness') != 'FRESH' or
+        usdt.get('usdt_d_maturity') != 'FULL' or
+        not isinstance(usdt.get('usdt_d_source'), str) or
+        not usdt.get('usdt_d_source') or
+        not isinstance(usdt.get('usdt_d_source_mode'), str) or
+        not usdt.get('usdt_d_source_mode') or
+        not all((btc_time, src_btc, sample, src_sample)) or
+        btc_time != src_btc or sample != src_sample or
+        not (0 <= (observed - btc_time).total_seconds() <= 901) or
+        not (0 <= (observed - sample).total_seconds() <= 900)):
+        return None
+    keys = ('btc_ret_1h_pct','btc_ret_4h_pct','btc_ret_24h_pct')
+    bvalues = {k:_number(btc.get(k)) for k in keys}
+    ukeys = ('usdt_d_pct','usdt_d_delta_1h_pct_points',
+             'usdt_d_delta_4h_pct_points')
+    uvalues = {k:_number(usdt.get(k)) for k in ukeys}
+    if any(v is None for v in (*bvalues.values(), *uvalues.values())):
+        return None
+    ref = context.get('macro_context_ref')
+    macro = ref if isinstance(ref, dict) else {}
+    macro_time = _time(macro.get('macro_context_as_of'))
+    macro_identity_ok = (
+        isinstance(macro.get('macro_context_id'),str) and
+        bool(macro.get('macro_context_id')) and
+        macro_time is not None and
+        0 <= (observed - macro_time).total_seconds() <= MAX_AGE_SECONDS
+    )
+    return {
+        'source':'ORIGINAL_BS_SAME_MARKET_CONTEXT_SNAPSHOT',
+        'market_context_id':context['market_context_id'],
+        'observed_at':context['observed_at'],
+        'btc_closed_bar_cutoff_at':cutoffs['btc_closed_bar_cutoff_at'],
+        'btc_stress_state':btc.get('btc_stress_state'),
+        'btc_ret_1h_pct':bvalues['btc_ret_1h_pct'],
+        'btc_ret_4h_pct':bvalues['btc_ret_4h_pct'],
+        'btc_ret_24h_pct':bvalues['btc_ret_24h_pct'],
+        'usdt_d_sample_at':cutoffs['usdt_d_sample_at'],
+        'usdt_d_pct':uvalues['usdt_d_pct'],
+        'usdt_d_delta_1h_pp':uvalues['usdt_d_delta_1h_pct_points'],
+        'usdt_d_delta_4h_pp':uvalues['usdt_d_delta_4h_pct_points'],
+        'usdt_d_transition_state':usdt.get('usdt_d_transition_state'),
+        'usdt_d_source':usdt['usdt_d_source'],
+        'usdt_d_source_mode':usdt['usdt_d_source_mode'],
+        'macro_context_id':macro.get('macro_context_id') if macro_identity_ok else None,
+        'macro_source_complete':(macro.get('source_complete') is True
+                                 if macro_identity_ok else False),
+        'macro_reaction_source_complete':(macro.get('reaction_source_complete') is True
+                                          if macro_identity_ok else False),
+        'macro_degraded':(not macro_identity_ok or
+                          macro.get('source_complete') is not True or
+                          macro.get('reaction_source_complete') is not True),
+        'generation_bound':False,
+        'episode_bound':False,
+        'ready_authority':False,
+        'decision_authority':'NONE',
+        'execution_effect':'NONE',
+    }
+
 def verified_opportunity_market_rs(*, market_state, opportunity_state,
                                     evaluated_at, current_rows):
     """Read-only evidence index; packet must be same exact source cycle.
@@ -134,6 +211,7 @@ def verified_opportunity_market_rs(*, market_state, opportunity_state,
           'rs_vs_btc_4h_pp':vals[RS_KEYS[1]],
           'rs_vs_btc_24h_pp':vals[RS_KEYS[2]],
           'forward_rs_slope_1h_pp':vals[SLOPE_KEYS[0]],
+          'btc_usdtd_observational':_verified_btc_usdtd_observation(c, observed, cutoffs),
           'generation_bound':False,'episode_bound':False,
           'ready_authority':False,'decision_authority':'NONE',
         }
