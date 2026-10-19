@@ -1,0 +1,625 @@
+{
+  "model": "BS_R6_ORIGINAL_READY_BASE_DEPARTURE_DIAGNOSTIC_V1",
+  "authority": "RESEARCH_ONLY",
+  "original_r5_34_sha256": "7ecf1f0db5382e86aa714d358b6536de8828a837021093572df7052481f9ce13",
+  "cohort_size": 4,
+  "fixed_signal_ids": [
+    "BSP-47384c0a662558797f5c88c8",
+    "BSP-d300b5f8c744c2858d2b5b99",
+    "BSP-a5d12c5d728e2790c3c5620d",
+    "BSP-a8463610be2db89b46e48f7b"
+  ],
+  "source_endpoint": "https://data-api.binance.vision/api/v3/klines",
+  "no_future_outcome_access": true,
+  "no_stop_or_ready_changes": true,
+  "calibration_status": "THREE_UNCALIBRATED_HYPOTHESES_NO_OPTIMIZATION",
+  "rows": [
+    {
+      "symbol": "GMXUSDT",
+      "signal_id": "BSP-47384c0a662558797f5c88c8",
+      "generation_id": "UG-26134f97ec908f9a734c",
+      "opportunity_id": "UO-25c3ac33586a41690441",
+      "plan_hash": "9372a7b02d854cdcc45653da4607c1e1e5cf8af812aa9f348b5a0b2f93b6df2e",
+      "ready_at": "2026-10-15T12:42:59.164721Z",
+      "original_entry_reference": "8.22",
+      "original_execution_sl": "8.15004",
+      "original_support_zone": null,
+      "closed_market_source": {
+        "5m": {
+          "closed_bars": 999,
+          "last_closed_at": "2026-10-15T12:39:59.999000+00:00",
+          "raw_public_response_sha256": "b0262dd262f8a22078232c5040e56154112d036765dbcd02b561c678850997e6"
+        },
+        "1m": {
+          "closed_bars": 999,
+          "last_closed_at": "2026-10-15T12:41:59.999000+00:00",
+          "raw_public_response_sha256": "dbdd3f83f420b0e90eb8036050bf9bda308ca28d73156a97b17896fc1d4ff5f5"
+        }
+      },
+      "hypotheses": {
+        "HYPOTHESIS_TIGHT_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": null,
+          "minutes_since_candidate_evidence_at_t0": 142.9861,
+          "entry_position_vs_base": "ABOVE_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": true,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T09:55:00+00:00",
+            "base_end_at": "2026-10-15T10:09:59.999000+00:00",
+            "base_bottom": 8.19,
+            "base_top": 8.2,
+            "base_width_pct": 0.1221,
+            "width_vs_prior_median_true_range": 0.5,
+            "separated_low_touch_count": 3,
+            "latest_base_index": 968,
+            "departure_closed_at": "2026-10-15T10:19:59.999000+00:00",
+            "departure_close": 8.23,
+            "departure_quote_volume_ratio": 5.42535,
+            "departure_above_base_pct": 0.365854,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 1,
+              "invalidated_candidate_count": 0,
+              "base_candidate_count": 2
+            }
+          ]
+        },
+        "HYPOTHESIS_MID_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": null,
+          "minutes_since_candidate_evidence_at_t0": 142.9861,
+          "entry_position_vs_base": "ABOVE_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": true,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T09:55:00+00:00",
+            "base_end_at": "2026-10-15T10:09:59.999000+00:00",
+            "base_bottom": 8.19,
+            "base_top": 8.2,
+            "base_width_pct": 0.1221,
+            "width_vs_prior_median_true_range": 0.5,
+            "separated_low_touch_count": 3,
+            "latest_base_index": 968,
+            "departure_closed_at": "2026-10-15T10:19:59.999000+00:00",
+            "departure_close": 8.23,
+            "departure_quote_volume_ratio": 5.42535,
+            "departure_above_base_pct": 0.365854,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 3,
+              "invalidated_candidate_count": 2,
+              "base_candidate_count": 2
+            }
+          ]
+        },
+        "HYPOTHESIS_WIDE_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "1m",
+          "support_overlap": null,
+          "minutes_since_candidate_evidence_at_t0": 2.9861,
+          "entry_position_vs_base": "BELOW_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": false,
+          "selected_candidate": {
+            "base_source_tf": "1m",
+            "base_start_at": "2026-10-15T12:32:00+00:00",
+            "base_end_at": "2026-10-15T12:36:59.999000+00:00",
+            "base_bottom": 8.25,
+            "base_top": 8.27,
+            "base_width_pct": 0.242424,
+            "width_vs_prior_median_true_range": 2.0,
+            "separated_low_touch_count": 2,
+            "latest_base_index": 993,
+            "departure_closed_at": "2026-10-15T12:39:59.999000+00:00",
+            "departure_close": 8.29,
+            "departure_quote_volume_ratio": 33.34736,
+            "departure_above_base_pct": 0.241838,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "NO_BASE_EVIDENCE",
+              "closed_bars": 999,
+              "candidate_count": 1,
+              "invalidated_candidate_count": 1,
+              "base_candidate_count": 18
+            },
+            {
+              "timeframe": "1m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 2,
+              "invalidated_candidate_count": 1,
+              "base_candidate_count": 22
+            }
+          ]
+        }
+      },
+      "original_sl_modified": false,
+      "demand_certified": false,
+      "no_basing_trade_veto": true
+    },
+    {
+      "symbol": "GTCUSDT",
+      "signal_id": "BSP-d300b5f8c744c2858d2b5b99",
+      "generation_id": "UG-2723d0bea87d66113490",
+      "opportunity_id": "UO-67f4d0cc4759af1cff3a",
+      "plan_hash": "f2df799be25427103fff9040ad1b8770f8b90aaa93de641e1c580ec22395e915",
+      "ready_at": "2026-10-15T19:33:34.737932Z",
+      "original_entry_reference": "0.19712",
+      "original_execution_sl": "0.19483469",
+      "original_support_zone": {
+        "zone_id": "15m:SUPPORT:ROLE_REVERSAL:118:0.1998",
+        "source_tf": "15m",
+        "bottom": "0.19946498",
+        "top": "0.20097257",
+        "available_at": "2026-10-15T19:14:59.999000+00:00",
+        "last_touch_at": "2026-10-15T19:29:59.999000+00:00",
+        "role_reversal_source_claim": true,
+        "accepted_retest_source_claim": true
+      },
+      "closed_market_source": {
+        "5m": {
+          "closed_bars": 999,
+          "last_closed_at": "2026-10-15T19:29:59.999000+00:00",
+          "raw_public_response_sha256": "3082b180d2bc022c6daa226b7126644610b0afb2e3dc62cc68c278609c07cda3"
+        },
+        "1m": {
+          "closed_bars": 999,
+          "last_closed_at": "2026-10-15T19:32:59.999000+00:00",
+          "raw_public_response_sha256": "f451203a8e19f7746deaa60a1284fd9b4ab0a715f6efbec8c02b430139f4d9f7"
+        }
+      },
+      "hypotheses": {
+        "HYPOTHESIS_TIGHT_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "1m",
+          "support_overlap": true,
+          "minutes_since_candidate_evidence_at_t0": 0.57898,
+          "entry_position_vs_base": "BELOW_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": false,
+          "selected_candidate": {
+            "base_source_tf": "1m",
+            "base_start_at": "2026-10-15T19:27:00+00:00",
+            "base_end_at": "2026-10-15T19:29:59.999000+00:00",
+            "base_bottom": 0.20086,
+            "base_top": 0.2014,
+            "base_width_pct": 0.268844,
+            "width_vs_prior_median_true_range": 1.018868,
+            "separated_low_touch_count": 2,
+            "latest_base_index": 995,
+            "departure_closed_at": "2026-10-15T19:32:59.999000+00:00",
+            "departure_close": 0.20223,
+            "departure_quote_volume_ratio": 5.15486,
+            "departure_above_base_pct": 0.412115,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "NO_BASE_EVIDENCE",
+              "closed_bars": 999,
+              "candidate_count": 1,
+              "invalidated_candidate_count": 1,
+              "base_candidate_count": 13
+            },
+            {
+              "timeframe": "1m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 2,
+              "invalidated_candidate_count": 1,
+              "base_candidate_count": 8
+            }
+          ]
+        },
+        "HYPOTHESIS_MID_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "1m",
+          "support_overlap": true,
+          "minutes_since_candidate_evidence_at_t0": 0.57898,
+          "entry_position_vs_base": "BELOW_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": false,
+          "selected_candidate": {
+            "base_source_tf": "1m",
+            "base_start_at": "2026-10-15T19:27:00+00:00",
+            "base_end_at": "2026-10-15T19:29:59.999000+00:00",
+            "base_bottom": 0.20086,
+            "base_top": 0.2014,
+            "base_width_pct": 0.268844,
+            "width_vs_prior_median_true_range": 1.018868,
+            "separated_low_touch_count": 2,
+            "latest_base_index": 995,
+            "departure_closed_at": "2026-10-15T19:32:59.999000+00:00",
+            "departure_close": 0.20223,
+            "departure_quote_volume_ratio": 5.15486,
+            "departure_above_base_pct": 0.412115,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "NO_BASE_EVIDENCE",
+              "closed_bars": 999,
+              "candidate_count": 1,
+              "invalidated_candidate_count": 1,
+              "base_candidate_count": 19
+            },
+            {
+              "timeframe": "1m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 2,
+              "invalidated_candidate_count": 1,
+              "base_candidate_count": 11
+            }
+          ]
+        },
+        "HYPOTHESIS_WIDE_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": false,
+          "minutes_since_candidate_evidence_at_t0": 33.57898,
+          "entry_position_vs_base": "INSIDE_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": false,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T18:25:00+00:00",
+            "base_end_at": "2026-10-15T18:49:59.999000+00:00",
+            "base_bottom": 0.19668,
+            "base_top": 0.19832,
+            "base_width_pct": 0.833842,
+            "width_vs_prior_median_true_range": 1.554502,
+            "separated_low_touch_count": 3,
+            "latest_base_index": 990,
+            "departure_closed_at": "2026-10-15T18:59:59.999000+00:00",
+            "departure_close": 0.19998,
+            "departure_quote_volume_ratio": 1.20632,
+            "departure_above_base_pct": 0.837031,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 3,
+              "invalidated_candidate_count": 1,
+              "base_candidate_count": 34
+            }
+          ]
+        }
+      },
+      "original_sl_modified": false,
+      "demand_certified": false,
+      "no_basing_trade_veto": true
+    },
+    {
+      "symbol": "AMPUSDT",
+      "signal_id": "BSP-a5d12c5d728e2790c3c5620d",
+      "generation_id": "UG-e39f8e4b8c0477969155",
+      "opportunity_id": "UO-d97ba6547190f42c444f",
+      "plan_hash": "239e6c202413c56a5a9b3745c83a3b6fb0273d1de4876f717f75685d4fadf7f9",
+      "ready_at": "2026-10-15T22:21:42.616286Z",
+      "original_entry_reference": "0.000673",
+      "original_execution_sl": "0.000655",
+      "original_support_zone": {
+        "zone_id": "5m:SUPPORT:ROLE_REVERSAL:117:0.000671",
+        "source_tf": "5m",
+        "bottom": "0.000670726",
+        "top": "0.000671959",
+        "available_at": "2026-10-15T22:09:59.999000+00:00",
+        "last_touch_at": "2026-10-15T22:19:59.999000+00:00",
+        "role_reversal_source_claim": true,
+        "accepted_retest_source_claim": true
+      },
+      "closed_market_source": {
+        "5m": {
+          "closed_bars": 999,
+          "last_closed_at": "2026-10-15T22:19:59.999000+00:00",
+          "raw_public_response_sha256": "b17040637639e365a407417417b1a000cf11637ef6eec41f75fec5df8cd759aa"
+        },
+        "1m": {
+          "closed_bars": 999,
+          "last_closed_at": "2026-10-15T22:20:59.999000+00:00",
+          "raw_public_response_sha256": "9b659499425af927903d4fd36e1b088ff7d523d39edad07d9431f7e23bffdec8"
+        }
+      },
+      "hypotheses": {
+        "HYPOTHESIS_TIGHT_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": false,
+          "minutes_since_candidate_evidence_at_t0": 56.71029,
+          "entry_position_vs_base": "ABOVE_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": true,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T20:55:00+00:00",
+            "base_end_at": "2026-10-15T21:09:59.999000+00:00",
+            "base_bottom": 0.000661,
+            "base_top": 0.000662,
+            "base_width_pct": 0.151286,
+            "width_vs_prior_median_true_range": 0.5,
+            "separated_low_touch_count": 3,
+            "latest_base_index": 984,
+            "departure_closed_at": "2026-10-15T21:24:59.999000+00:00",
+            "departure_close": 0.000666,
+            "departure_quote_volume_ratio": 4.43167,
+            "departure_above_base_pct": 0.60423,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 3,
+              "invalidated_candidate_count": 0,
+              "base_candidate_count": 11
+            }
+          ]
+        },
+        "HYPOTHESIS_MID_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": false,
+          "minutes_since_candidate_evidence_at_t0": 56.71029,
+          "entry_position_vs_base": "ABOVE_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": true,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T20:55:00+00:00",
+            "base_end_at": "2026-10-15T21:09:59.999000+00:00",
+            "base_bottom": 0.000661,
+            "base_top": 0.000662,
+            "base_width_pct": 0.151286,
+            "width_vs_prior_median_true_range": 0.5,
+            "separated_low_touch_count": 3,
+            "latest_base_index": 984,
+            "departure_closed_at": "2026-10-15T21:24:59.999000+00:00",
+            "departure_close": 0.000666,
+            "departure_quote_volume_ratio": 4.43167,
+            "departure_above_base_pct": 0.60423,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 4,
+              "invalidated_candidate_count": 0,
+              "base_candidate_count": 19
+            }
+          ]
+        },
+        "HYPOTHESIS_WIDE_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": false,
+          "minutes_since_candidate_evidence_at_t0": 56.71029,
+          "entry_position_vs_base": "ABOVE_BASE",
+          "sl_position_vs_base": "BELOW_BASE",
+          "entry_sl_spans_entire_base": true,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T20:55:00+00:00",
+            "base_end_at": "2026-10-15T21:19:59.999000+00:00",
+            "base_bottom": 0.000661,
+            "base_top": 0.000664,
+            "base_width_pct": 0.453858,
+            "width_vs_prior_median_true_range": 1.5,
+            "separated_low_touch_count": 3,
+            "latest_base_index": 986,
+            "departure_closed_at": "2026-10-15T21:24:59.999000+00:00",
+            "departure_close": 0.000666,
+            "departure_quote_volume_ratio": 4.43167,
+            "departure_above_base_pct": 0.301205,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 8,
+              "invalidated_candidate_count": 0,
+              "base_candidate_count": 21
+            }
+          ]
+        }
+      },
+      "original_sl_modified": false,
+      "demand_certified": false,
+      "no_basing_trade_veto": true
+    },
+    {
+      "symbol": "EDUUSDT",
+      "signal_id": "BSP-a8463610be2db89b46e48f7b",
+      "generation_id": "UG-f0495c098f3f039461a6",
+      "opportunity_id": "UO-2ce5513ab20f11d176b0",
+      "plan_hash": "d81ca831509326c47bace8e9a15066c1f0d114777fd76592d1c40be316678c17",
+      "ready_at": "2026-10-15T22:47:48.682852Z",
+      "original_entry_reference": "0.0754",
+      "original_execution_sl": "0.0743",
+      "original_support_zone": {
+        "zone_id": "5m:SUPPORT:ROLE_REVERSAL:116:0.0751",
+        "source_tf": "5m",
+        "bottom": "0.0750632",
+        "top": "0.0752288",
+        "available_at": "2026-10-15T22:29:59.999000+00:00",
+        "last_touch_at": "2026-10-15T22:34:59.999000+00:00",
+        "role_reversal_source_claim": true,
+        "accepted_retest_source_claim": true
+      },
+      "closed_market_source": {
+        "5m": {
+          "closed_bars": 999,
+          "last_closed_at": "2026-10-15T22:44:59.999000+00:00",
+          "raw_public_response_sha256": "fee62bb559c4d8109ddbde8e465ad3693dba524c288d772c0783ee92269c5f03"
+        },
+        "1m": {
+          "closed_bars": 999,
+          "last_closed_at": "2026-10-15T22:46:59.999000+00:00",
+          "raw_public_response_sha256": "0813aba876c6baa685c028a5e944290415700b1005d7a5e83c11abda88343c4a"
+        }
+      },
+      "hypotheses": {
+        "HYPOTHESIS_TIGHT_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": false,
+          "minutes_since_candidate_evidence_at_t0": 17.8114,
+          "entry_position_vs_base": "ABOVE_BASE",
+          "sl_position_vs_base": "INSIDE_BASE",
+          "entry_sl_spans_entire_base": false,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T22:10:00+00:00",
+            "base_end_at": "2026-10-15T22:24:59.999000+00:00",
+            "base_bottom": 0.0743,
+            "base_top": 0.0747,
+            "base_width_pct": 0.538358,
+            "width_vs_prior_median_true_range": 1.0,
+            "separated_low_touch_count": 3,
+            "latest_base_index": 994,
+            "departure_closed_at": "2026-10-15T22:29:59.999000+00:00",
+            "departure_close": 0.0752,
+            "departure_quote_volume_ratio": 4.37349,
+            "departure_above_base_pct": 0.669344,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 2,
+              "invalidated_candidate_count": 0,
+              "base_candidate_count": 9
+            }
+          ]
+        },
+        "HYPOTHESIS_MID_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": false,
+          "minutes_since_candidate_evidence_at_t0": 17.8114,
+          "entry_position_vs_base": "ABOVE_BASE",
+          "sl_position_vs_base": "INSIDE_BASE",
+          "entry_sl_spans_entire_base": false,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T22:10:00+00:00",
+            "base_end_at": "2026-10-15T22:24:59.999000+00:00",
+            "base_bottom": 0.0743,
+            "base_top": 0.0747,
+            "base_width_pct": 0.538358,
+            "width_vs_prior_median_true_range": 1.0,
+            "separated_low_touch_count": 3,
+            "latest_base_index": 994,
+            "departure_closed_at": "2026-10-15T22:29:59.999000+00:00",
+            "departure_close": 0.0752,
+            "departure_quote_volume_ratio": 4.37349,
+            "departure_above_base_pct": 0.669344,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 8,
+              "invalidated_candidate_count": 3,
+              "base_candidate_count": 12
+            }
+          ]
+        },
+        "HYPOTHESIS_WIDE_UNCALIBRATED": {
+          "demand_zone_status": "UNVERIFIED_PRICE_VOLUME_DEPARTURE_ORIGIN_CANDIDATE",
+          "basing_area_status": "RESEARCH_CLOSED_BASE_CANDIDATE",
+          "candidate_tf": "5m",
+          "support_overlap": false,
+          "minutes_since_candidate_evidence_at_t0": 17.8114,
+          "entry_position_vs_base": "ABOVE_BASE",
+          "sl_position_vs_base": "INSIDE_BASE",
+          "entry_sl_spans_entire_base": false,
+          "selected_candidate": {
+            "base_source_tf": "5m",
+            "base_start_at": "2026-10-15T22:00:00+00:00",
+            "base_end_at": "2026-10-15T22:24:59.999000+00:00",
+            "base_bottom": 0.0743,
+            "base_top": 0.0748,
+            "base_width_pct": 0.672948,
+            "width_vs_prior_median_true_range": 1.25,
+            "separated_low_touch_count": 5,
+            "latest_base_index": 994,
+            "departure_closed_at": "2026-10-15T22:29:59.999000+00:00",
+            "departure_close": 0.0752,
+            "departure_quote_volume_ratio": 3.45291,
+            "departure_above_base_pct": 0.534759,
+            "invalidated_after_departure": false,
+            "first_invalidating_closed_at": null
+          },
+          "timeframes_checked": [
+            {
+              "timeframe": "5m",
+              "state": "PRICE_VOLUME_DEPARTURE_CANDIDATE",
+              "closed_bars": 999,
+              "candidate_count": 7,
+              "invalidated_candidate_count": 1,
+              "base_candidate_count": 13
+            }
+          ]
+        }
+      },
+      "original_sl_modified": false,
+      "demand_certified": false,
+      "no_basing_trade_veto": true
+    }
+  ]
+}
