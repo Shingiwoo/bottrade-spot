@@ -2,6 +2,10 @@
 
 - Allowlist official NAHB HMI October W43 event and a source-owned, exact-date, exact-URL guarded NAHB publisher adapter. Fail closed on pre-release, wrong month, wrong host/redirect, nonparsable actual. Old unsupported M9E adapter was the reason NAHB actual did not enter automatic M2; the already-verified NAHB=29 event was input on the VPS using original M2 builder+publisher. Web API now reports 1/6 official actual without M1/trading mutation. No claim this Git-only fix has been released to M9E production writer.
 
+## 2026-10-20 — BS Macro UI frozen forecast-range assessment from official M2 (R1)
+
+- Same-week, source-verified M2 actuals now get separate **FORECAST_BELOW_RANGE / FORECAST_WITHIN_RANGE / FORECAST_ABOVE_RANGE** assessment against immutable frozen M1 predicted range. Require matching units; consensus surprise remains UNAVAILABLE when M1 exact consensus source missing. Show range miss explicitly on /macro and Live Monitor modal. No fabricated M7 revision, no trading change.
+
 ## 2026-10-20 WIB — P2-A G1B existing S8 kernel peer policy for two original owners (OFFLINE)
 
 - Existing S8 public Unix broker now supports a bounded, immutable two-owner policy bound exclusively to kernel SO_PEERCRED UID. Exactly ORIGINAL_UNIFIED_BS and SIGNAL_DEV_PAPER each require a distinct positive nonroot UID; invalid, bool/string, missing, extra, duplicate and UID0 mappings are denied. The old one-peer contract remains compatible.
