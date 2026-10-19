@@ -297,3 +297,38 @@ A *combined* 4-symbol per-5s aggTrades + ≤100 depth + batch bookTicker scheme 
 - At read-only acceptance ~`03:50:27Z`, original active immutable Web remained `86814524231234a6c2364b81b9036e696f384198`, PID `94063`, `FRESH`, 74 candidates / 60 exact / Primary4 4, `decision_authority=NONE`, `best_coin_now=null`, mutation flags false; both original BS and Signal Dev timers active. No public REST or WebSocket consumer was installed or left running.
 
 **Roadmap next gate, not activated:** To close G1, take a controlled short read-only series of the IP-weight headers across *full natural BS cycles* with actual used-weight/limit values and enumerate all consumers and other possible same-IP hosts; then publish a budget with rate-limit headroom, retry/backoff and abort thresholds **before** any four-coin feed. A future **separately scoped** P2-A G3/G4/G5/G6 design must establish one owner, max 4 symbols, bounded state, failure/reconnect and exact causal source constraints; P2-B remains untouched. **Decision: `NO_NEW_COLLECTION`; `G1=HOLD_PARTIAL`; `G2=PASS_BRIEF_CONNECTIVITY_ONLY`; `G3_TO_G6=HOLD`; `P2A_TRADE_SUITABILITY=NOT_VERIFIED`.**
+
+
+## 2026-10-19 WIB — P2-A G1 natural-cycle Binance Spot shared-IP weight measurement (read-only)
+
+**Goal-locked and authority boundary:** This completes only the **measurement portion** of the G1 source-budget gate. The original Unified BS and Signal Dev owners, original P6 source/market-data requests, Web R1, source ranking, READY, PAPER, BE, LIVE, Telegram and trading remain **unchanged**. No scanner, recurring task, sustained stream, scheduler, API key, order request, or runtime modification was created. Decision: G1A natural weight/quota measurement PASS; G1B complete IP-budget attribution and safe spare capacity HOLD; G2 brief connectivity PASS only; G3–G6 not started.
+
+**Exact original VPS methodology:** From **2026-10-19T04:10:07.781734Z to 04:17:19.782192Z** (432.0 seconds, 7m12s), a finite root-only audit used exactly **36 unauthenticated Binance Spot GET /api/v3/time probes** at approximately 12-second spacing, plus **one GET /api/v3/exchangeInfo?symbol=BTCUSDT** to read the current exchange limit. No 418/429, retries, repeated network error, or high-quota abort occurred. All 36 time reads completed; no audit process was left running. The one-off agent connection reset briefly made the notification orphaned, but original PID was independently confirmed running without restart and the final complete receipt verified. Official limit rules: https://developers.binance.com/en/docs/products/spot/rest-api .
+
+**Actual live quota:** ExchangeInfo at 04:10:08Z returned HTTP 200, REQUEST_WEIGHT **6,000 per MINUTE (1-minute window)** and its own used-weight header **20**. Each subsequent GET carried X-MBX-USED-WEIGHT-1M, **total weight attributed to that IP**, not the count of calls by any named program. The audit's requests are included in the counter. These are samples, so no observed maximum is a proven true peak between probes.
+
+| UTC minute | Samples | Lowest sampled IP weight | Highest sampled IP weight |
+|---|---:|---:|---:|
+| 04:10 | 5 | 21 | 1,583 |
+| 04:11 | 5 | 983 | 1,093 |
+| 04:12 | 5 | 299 | 419 |
+| 04:13 | 5 | 981 | 1,025 |
+| 04:14 | 5 | 1 | 1,023 |
+| 04:15 | 5 | 833 | 2,439 |
+| 04:16 | 5 | 1,145 | **2,479** |
+| 04:17 | 1 | 885 | 885 |
+
+The **highest sampled utilization** was **2,479/6,000 = 41.32%** and arithmetic remaining capacity at that precise sample was **3,521 weight (58.68%)**. This is **not** proof of a minimum remaining capacity during unseen bursts or a reserved allowance for a new four-coin pilot. Per-minute sampled max-minus-min is also not the total minute's consumption.
+
+**Natural original producer evidence:** At audit start the existing source baseline Market Context was 04:06:26.046425Z and P6 04:07:14.404828Z. One **new complete original natural publication sequence** occurred during audit: Market Context **04:10:21.048114Z** (66 contexts, detected 04:10:32Z) followed by P6 **04:11:15.156096Z** (66 contexts, detected 04:11:20Z), **54.108 seconds between source publication timestamps**. The audit recorded two files per source (**baseline + one newer snapshot**), **not two complete new cycles**. The second ordinary BS service naturally started **04:15:03Z** and had not completed another MC-to-P6 publication pair by the finite monitor deadline. No source identity join/entry trading readiness was retested or inferred from timestamp-only evidence.
+
+**Consumer inventory:** A static original-VPS code scan counted **31 Spot V4 Python script files** referencing Binance client, host or relevant REST endpoints; **not 31 concurrently calling processes**. At **04:12:15Z**, one instant recorded six relevant active application processes; the longer bounded audit observed **14 distinct service/script label classes** across its process samples, including discovery/scanner, Sonar, strategy-matrix, Signal Dev and Web. Existing BinancePublicClient uses a per-instance request throttle. These snapshots cannot attribute any amount of the shared IP-weight header to one named service or exclude other tenants behind the same public IP. A separate read-only service-journal receipt includes natural BS run 04:10:07Z–04:12:38Z (~2m31s wall time) and recurring Signal Dev activity.
+
+**Immutable root-only receipts, hashes verified on the original VPS:**
+- /mnt/spot/research/ops_audit_receipts/root/p2a_g1_full_cycle_ipweight_20261019T041719Z.json — SHA256 4003953d4a68ea0b629c8c6bd89c002d38a6673f9d87dac70d569ac7239a9c76.
+- /mnt/spot/research/ops_audit_receipts/root/p2a_g1_consumer_inventory_20261019T041215Z.json — SHA256 f1f9d1edcd9d13a5f0139c780041a1cc17ebf7daa997f7a85a748e480ed7c759.
+- /mnt/spot/research/ops_audit_receipts/root/p2a_g1_natural_unit_timeline_20261019T041446Z.json — SHA256 dce94ac1aa0b366223cbbfc96e6f62c63ddc1bfc3764104e0c9cdec8b73c1e3d.
+
+**Production safety postcheck 04:18:34Z:** Active Web immutable source still **86814524231234a6c2364b81b9036e696f384198**, Web service PID 94063, FRESH, 72 candidate rows/60 exact/four Primary-4, both BS and Signal Dev timers active. Decision authority NONE, best_coin_now null, all READY/PAPER/BE/LIVE mutation flags false.
+
+**G1 outcome:** G1A_USAGE_AND_CURRENT_EXCHANGE_QUOTA=PASS_BOUNDED; G1B_SAFE_SHARED_IP_BUDGET=HOLD_ATTRIBUTION_AND_UNOBSERVED_BURSTS; G2=PASS_BRIEF_CONNECTIVITY_ONLY; G3_TO_G6=NOT_STARTED; P2A_LIVE_FLOW_AND_EXECUTABLE_DEPTH=NOT_PROVEN. Do not use 3,521 as spendable quota; no four-symbol feed is authorized. A future bounded, independently authorized P2-A session must define per-owner shared-IP budget/abort rules with representative stress, retries, routing and source freshness before proceeding, and must not drift into P2-B.
