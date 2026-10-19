@@ -1,0 +1,80 @@
+{
+  "model": "BS_R10_POST_DEPARTURE_BASE_RETEST_ASOF_V1",
+  "authority": "RESEARCH_ONLY",
+  "original_R9_index_sha256": "89c2788a0c1e776370446acd3294878e9755f112783054b739e4e07d7c4639e8",
+  "original_R7_index_sha256": "0d7c4a1a7d30fba0843118bf681e81e6d4657efa173cc91d9f0bff74e5c8688e",
+  "original_R8_index_sha256": "12a272fd72286b7dcc7859e7a097f99a6467bd626e60e7ef05a4d87cd4af33cc",
+  "cohort_ready": 34,
+  "cohort_wait": 14,
+  "wait_cutoffs": 2,
+  "observation_count": 62,
+  "verified_original_selected_departures": 54,
+  "independent_support_validation": false,
+  "preselected_no_close_below_base_tautology_acknowledged": true,
+  "no_future_outcomes": true,
+  "no_production_change": true,
+  "comparison_matched_or_outcome_blind": false,
+  "status_summary": {
+    "ORIGINAL_READY_34/ORIGINAL_READY": {
+      "original_observations": 34,
+      "original_departure_candidates_replayed": 32,
+      "no_original_departure_candidate": 2,
+      "retest_status_counts": {
+        "RETEST_NEXT_CLOSED_BAR_ABOVE_BASE": 7,
+        "BASE_NOT_RETESTED_AFTER_DEPARTURE": 23,
+        "RETEST_PENDING_NEXT_CLOSED_BAR": 2
+      },
+      "any_retest_count": 9,
+      "no_retest_count": 23,
+      "with_next_closed_bar_above_base_count": 7,
+      "with_wick_below_base_count": 2,
+      "close_below_base_count": 0,
+      "only_conditional_on_existing_R6_active_candidates": true,
+      "demand_certified_count": 0
+    },
+    "ORIGINAL_FAST_WAIT_14/SOURCE_FROZEN_EVIDENCE": {
+      "original_observations": 14,
+      "original_departure_candidates_replayed": 12,
+      "no_original_departure_candidate": 2,
+      "retest_status_counts": {
+        "BASE_NOT_RETESTED_AFTER_DEPARTURE": 8,
+        "RETEST_NEXT_CLOSED_BAR_ABOVE_BASE": 4
+      },
+      "any_retest_count": 4,
+      "no_retest_count": 8,
+      "with_next_closed_bar_above_base_count": 4,
+      "with_wick_below_base_count": 1,
+      "close_below_base_count": 0,
+      "only_conditional_on_existing_R6_active_candidates": true,
+      "demand_certified_count": 0
+    },
+    "ORIGINAL_FAST_WAIT_14/WAIT_DECISION": {
+      "original_observations": 14,
+      "original_departure_candidates_replayed": 10,
+      "no_original_departure_candidate": 4,
+      "retest_status_counts": {
+        "BASE_NOT_RETESTED_AFTER_DEPARTURE": 5,
+        "RETEST_NEXT_CLOSED_BAR_ABOVE_BASE": 5
+      },
+      "any_retest_count": 5,
+      "no_retest_count": 5,
+      "with_next_closed_bar_above_base_count": 5,
+      "with_wick_below_base_count": 1,
+      "close_below_base_count": 0,
+      "only_conditional_on_existing_R6_active_candidates": true,
+      "demand_certified_count": 0
+    }
+  },
+  "part_files": [
+    {
+      "file": "bs_r10_post_departure_retest_part1_20261019.json",
+      "row_count": 31,
+      "sha256": "84fc0dbcce1154141f631bc7bc06d23f4cef971a774b3dd62fc4a7ea9859ee00"
+    },
+    {
+      "file": "bs_r10_post_departure_retest_part2_20261019.json",
+      "row_count": 31,
+      "sha256": "4a4682ba44f41a1c5934b144e93ca07c2821deeac39ccdbcfb8227bf5c140a32"
+    }
+  ]
+}
