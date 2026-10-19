@@ -1,0 +1,32 @@
+[Unit]
+Description=BotTrade Spot Market Mover Opportunity Journal R1 (research shadow)
+After=network-online.target fresh-rotation-web.service
+Wants=network-online.target
+# This service only reads local public Web snapshots and public Binance prices.
+
+[Service]
+Type=oneshot
+User=spot-mover-journal
+Group=bottrade-data
+WorkingDirectory=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_market_mover_opportunity_journal_r1/code/@PINNED_SHA@
+Environment=PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_market_mover_opportunity_journal_r1/code/@PINNED_SHA@
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -B -m research.market_mover_opportunity_v1.recorder capture
+TimeoutStartSec=45s
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_market_mover_opportunity_journal_r1
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
