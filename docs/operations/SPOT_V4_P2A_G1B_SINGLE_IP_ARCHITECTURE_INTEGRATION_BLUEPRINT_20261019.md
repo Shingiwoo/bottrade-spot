@@ -1,0 +1,104 @@
+# G1B Integrated Architecture
+
+Date: 2026-10-19. Documentation-only architecture consolidation; do not deploy.
+
+## Normative architecture and milestone
+
+Scope: P2-A Comparative Coin Selection, G1B shared-IP Binance Spot request-weight ownership, on the existing public VPS IP. Status: ARCHITECTURE BASELINE CAPTURED; LIVE G1B HOLD. This is a **single integration milestone**, not an added scanner, broker owner, collector, strategy, scheduler, PAPER authority, READY authority or production change.
+
+Source priority: docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md, docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md, docs/operations/SPOT_V4_P2A_MARKET_RS_SOURCE_BINDING_20261018.md. SOP ANALISIS CRYPTO v2.1 is the primary decision standard; V2.2 is entry timing only. Frozen sector #1 (Market Data & Intelligence) owns acquisition; Unified Discovery > Opportunity > Market Context > Structure/Entry > Final Qualification > ONE Canonical READY remains sole trading decision path. Signal Dev PAPER, BE execution and read-only Web retain independent authorities. No thirteenth logical component or parallel trading path is permitted.
+
+Objective: coordinate **all reachable original Spot public data readers**, including relevant Unified BS and Signal Dev children, at the actual egress IP so existing work is safe without additional public IP or REST polling. This G1B prerequisite does not itself make per-coin flow, executable depth, macro, structure or entry suitable for trading. New P2-A four-coin source request budget: ZERO pending separate G1-G6 gates.
+
+## Original-VPS architecture receipt and actual running boundaries
+
+One read-only cross-owner root-only receipt: /mnt/spot/research/ops_audit_receipts/root/p2a_g1b_single_egress_architecture_20261019T103707Z.json, SHA256 2faf201fae6b233fc70bca72f6bb2407956e815f1b0e46b33397d1330f52d806. Keep original receipt private. Git main read at capture: 9869220daafeefdcd118a90af540dfaf222d0f2c. Original live screener_v33/client.py SHA256 bae1502cd10311e59a9b66bc2a0ea5e34e45c7c2639d2a8bfa994f2654a21163, **different** from Git client and without the G1B default-OFF observer module in active app. Immutable Web release separately 4af87a2647f2472617e3bd16fdf6faa46e34aed3; health FRESH, decision_authority NONE, best_coin_now null and all trading mutation flags false. Git merge is NOT deployment evidence.
+
+Original Unified BS timer, Canonical Signal Dev PAPER timer, FRED daily timer and Web service were active. Original Unified BS and Signal Dev root-run oneshots share original app/venv. An active timer is not proof of continuously running children. No S8 public-market UDS socket or broker service installation found. Existing candidate S8 Git code is marked NOT INSTALLED or ENABLED, with allowlist of /api/v3/exchangeInfo, /api/v3/ticker/24hr, /api/v3/ticker, /api/v3/klines and /api/v3/aggTrades. **There is no real shared-IP weighted admission implementation** in the current S8 broker/egress contract, and its allowlist does not yet cover eventual P2-A executable depth. The separate flock quota and header models are synthetic/offline.
+
+Static inventory across **281** original app/scripts/*.py files, including historical/inactive sources, identifies overlapping categories: **51** files with BinancePublicClient construction, **12** containing Binance Spot REST origin literal, **4** direct requests.get/post/request files, **4** urllib.request.urlopen files and **17** subprocess.run/Popen files. Counts must NEVER be summed as running clients, IP quota, active bypasses or requests. True service-to-child reachable network calls are currently UNKNOWN.
+
+Official Binance Spot contract: https://developers.binance.com/en/docs/products/spot/rest-api#limits . REQUEST_WEIGHT is IP-scoped, NOT API-key-scoped; response X-MBX-USED-WEIGHT intervals, dynamic /exchangeInfo rateLimits and endpoint-specific weight must be obeyed. 429 requires Retry-After/backoff and repeated violations may incur 418 ban. Previous bounded G1 sample measured 6000/min with sparse observed peak 2479, NOT proven spare capacity. Hypothetical 70/80% stop cutoffs in earlier G1B research are NOT implemented exchange mandates.
+
+## Architecture owner / trust / egress matrix
+
+| Existing owner | Current evidence | Gap (NOT proven) | Integration contract |
+| --- | --- | --- | --- |
+| Market Data & Intelligence #1 | Original direct Binance client; optional S8 market-only code in Git | Per-IP quota and no-fallback bypass coverage | One existing market data boundary must own all public market GET admission and observed cost |
+| Original Unified BS + MC/P6/canonical stages | Timer active; shared app; inherited child environments | Actual reachable children and retry/endpoint weight per owner | Preserve original pipeline and causality; route only public market reads through approved existing #1 |
+| Original Signal Dev PAPER + external Micro Sonar | Timer active; absolute APP_ROOT; explicit child env; external versioned Micro Sonar | Child source/effective egress/privilege across stage | Keep one PAPER owner; only its real Binance Spot public-data acquisition joins same quota |
+| Immutable Web | Separate versioned release, read-only projection, authority NONE | Not Binance budget/READY owner | Never add an independent Web REST market scanner |
+| Direct REST / same public IP tenants | requests/urllib/direct URLs present in source; others may exist on shared IP | Real reachable bypass/cost unknown | Account for every actual in-scope Spot caller; reserve unknown IP headroom, never assume zero |
+| Existing S8 UDS source | Public-only allowlist and intended non-root peer boundary; no active VPS socket | Not deployed, no weight governor, no depth allowlist | Harden existing S8 market-data capability only; no second independent broker |
+| BE/Telegram/private account API | Distinct security/authorization domain | Must not be routed through public GET-only broker | Remain separately authorized and unchanged |
+
+### One permitted logical target
+
+    Binance Spot public-only REST (existing egress IP)
+                         ^
+                         | one quota/accounted public market transport
+                         |
+        Existing Market Data & Intelligence #1
+       [existing S8-capability candidate, not live]
+       [dynamic shared-IP REQUEST_WEIGHT and retry ledger]
+                    ^                  ^
+                    |                  |
+         original Unified BS     Signal Dev market readers
+                    |                  |
+         Discovery -> Opportunity -> MC -> Qualification
+                    |
+                ONE READY
+                    |
+           Signal Dev PAPER / BE handoff
+                    |
+             Web GET projection / Research
+
+This is ONE internal integration of an existing frozen sector, not a new daemon/scheduler/decision owner by renaming. If the S8 security boundary cannot be reconciled with existing producers, stop and obtain explicit architectural authorization rather than create a second market consumer. Keep Web, Telegram and BE roles unchanged.
+
+## One coherent G1B implementation work package
+
+**Gate A: Both owners together, complete reachable egress topology.**
+Starting from actual systemd ExecStart, source SHA, service user and working dir, traverse original Unified BS and Signal Dev reachable subprocess/script/import graph, including external Micro Sonar where actually executed. Classify EVERY reachable network edge: Binance Spot public REST with endpoint+parameters/multi-symbol weight and retry/cadence, Binance public WS, macro/USDT.D non-Binance, account/trade/private API, or inactive historical code. The static 51/12/4/4/17 categories are leads only. Determine natural owner identities, same-IP external tenants, and exact deployed venv/root for both owners. No new REST probes or data collectors needed to make this source inventory. New discretionary quota remains zero until unknown consumers are bounded.
+
+**Gate B: Actual-sender one-IP weighted governor inside the existing Market Data component.**
+Use already existing S8 public-market UDS code as candidate transport, without weakening public-GET allowlist, non-root UID, credentialless TLS, peer verification, kernel isolation or no-fallback guarantees. In the real outbound sender, atomically reserve endpoint-specific REQUEST_WEIGHT from dynamic Binance /exchangeInfo intervals, including parameter/batch costs, retries, bursts, minute rollover and concurrent owners. Reconcile fresh X-MBX-USED-WEIGHT interval headers; missing/bad/stale headers, unknown owner, unknown other-IP tenants, 429/418 Retry-After and 403 WAF must block **discretionary** new work. Trusted owner derived from service/UDS peer identity, not a spoofable caller string. Do not assume a final-response-only observer sees retries or that global counter deltas identify a PID. The existing G1B flock sandbox and optional response observer are research, NOT deployable quota enforcement. Preserve original BS natural schedule pending explicit production rollout governance.
+
+**Gate C: Exact original owner/source cutover, not partial patches.**
+Stage one internally consistent, immutable-versioned original app release for BOTH original owners and all actual import/child roots, venv, config/input state, UDS security and database/output contracts. Account for Signal Dev absolute APP_ROOT, inherited/explicit child environments and separate Micro Sonar runtime. Prove public market client equivalence, MC/P6/Opportunity IDs, closed-bar source, error/backoff, Telegram/PAPER/BE isolation, whole original-cycle latency and rollback. Never copy just current Git client into old app, silently change services, activate a second scanner or double-fetch Binance. Do not install/downgrade packages into the active shared venv. Any future service cutover is separately authorized, under short finite gate, with exact rollback SHA and no trading mutation.
+
+**Gate D: Finite existing-traffic observation and zero extra API calls.**
+After A-C and separately approved cutover, observe a complete natural Unified BS and Signal Dev publication across Binance weight windows; record actual upstream weights, attempted retries, owner reservations, IP headers, failures/burst, source freshness, MC-to-P6 lineage and side-effect controls. A Binance IP header does not measure a single process's weight. Keep the current single egress IP and leave four-coin research acquisition OFF. Unattributed or ungoverned routes, cost overflow, security/UID change, 403/418/429, source identity mismatch or regression => STOP discretionary acquisition, preserve original behavior, follow verified rollback. NO optional new API consumer before full gate acceptance.
+
+**Gate E: Real G1B acceptance before P2-A pilot.**
+Require exhaustively reachable Spot public REST routes governed at ONE actual sender, no direct fallback, validated dynamic quota and endpoint weights/retries, trusted owner identity, real bounded per-owner observation with IP-wide reconciliation plus reserve for unobserved consumers, zero unauthorized 429/418, unchanged original BS/PAPER/BE/Web semantics, exact rollback rehearsal and root-only receipts. Then separately evaluate G2–G6; a G1B PASS never automatically permits depth/flow collection, READY, PAPER or LIVE.
+
+## Consolidate past results; do not restart one-file research
+
+Prior authentic G1A bounded header sampling; synthetic G1B flock and policy tests; Git default-OFF observer; original source parity, overlay, root staging; Micro Sonar pinned Git worktree, permissions, source/venv lock and root-private offline snapshot are **evidence inputs** to Gates A–D. None is a live owner, standalone service, market-signal permit or reason to generate another Micro-only audit PR. The offline Micro Sonar 13-pin venv result is helpful compatibility evidence; it does NOT by itself prevent implementation of a shared-IP market quota inside #1. Resume Micro-specific work only if an actual owner reachability or privilege cutover integration test proves a concrete blocker.
+
+**Decision authority:** P2-A Web remains observational, best_coin_now null, no new strategy, READY/PAPER/BE/LIVE, Telegram or execution permission. No new independent public market daemon, socket, collector or scheduler was deployed by this documentation change.
+
+| Cross-cutting acceptance | As of original VPS architecture audit |
+| --- | --- |
+| Frozen existing one Market Data owner and Canonical READY | PASS_DOCUMENTED |
+| Whole active owner and endpoint reachable graph | HOLD_PARTIAL_STATIC; next Gate A |
+| Existing S8 market-only transport source | GIT_PRESENT, NOT_INSTALLED |
+| Actual global IP REQUEST_WEIGHT reservation | NOT_IMPLEMENTED |
+| Original BS + Signal Dev atomic cutover/rollback | NOT_PROVEN |
+| G1A original finite IP header sampling | PASS_BOUNDED_ONLY |
+| G1B per-owner admission and shared IP coordination | HOLD |
+| G2 | PASS_BRIEF_CONNECTIVITY_ONLY, not sustained data source |
+| G3–G6 | NOT_STARTED |
+| Four-coin live P2-A source pilot | NOT_AUTHORIZED |
+| Original Web and READY/PAPER/BE/LIVE | MUST_REMAIN_UNCHANGED |
+
+**Next single work item, max 20 minutes:** Complete Gate A **in one cross-owner batch**: existing original Unified BS and Signal Dev systemd ExecStart, real reachable subprocess/Spot-client and direct-HTTP map, weights/params/retries, external egress consumers and classified no-go routes. Do not create a new audit tool for every child; the Gate A deliverable is ONE matrix and its verified original-runtime receipt. Then implement Gate B using the **existing S8 market-data source** as one scoped code integration, not another separate research process.
+
+**Rollback for this session:** Git-doc-only revert of this document and related runbook/change record. No original app, Web release, timers, Binance API, systemd, network interface, ACL, shared venv or trading artifacts changed.
+
+
+## Gate A first cross-owner result — original source static literal graph, NOT actual execution
+
+The architecture work also completed an initial two-owner graph in one read-only pass. Root-only VPS evidence: /mnt/spot/research/ops_audit_receipts/root/p2a_g1b_two_owner_static_graph_20261019T1045Z.json, SHA256 **b954ae59eb9ae05cd27ad2fc162d5b86c3a5a529aa1c33653a210e0056a08c81**. Original Unified BS entrypoint yields **33 candidate script nodes, 32 literal child edges**, with **8** source files containing BinancePublicClient construction and **0** direct requests/urllib syntactic sites within that literal-node subset. Original Signal Dev yields **9 nodes, 8 literal edges**, with **2** BinancePublicClient construction sites, **1** direct requests syntactic site and **1** explicit Spot origin literal. These numbers are syntactic reachable candidates, NOT real execution, child concurrency, source-complete import graph, or per-owner quota. Dynamic subprocess arguments, imported package functions, third-party worktrees and peers on the same IP are beyond this limited graph. There is no claim the apparent zero in any syntax category means actual direct HTTP bypass is absent. **Gate A result = PASS_STATIC_GRAPH_ONLY / HOLD_DYNAMIC_NETWORK_EDGES**.
+
+This is real architecture-first consolidation: the next unit of work is a single two-owner **actual runtime route classification**, then one existing S8-source request-weight enforcement integration, rather than another individual Micro Sonar patch or a second gateway. No original service modified.
