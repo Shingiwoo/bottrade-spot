@@ -1,3 +1,8 @@
+## 2026-10-19 — M9B manual calendar fallback with strict SHA and original source gate (Git only)
+
+- Existing operator-reviewed W43 calendar source input can be reloaded when automatic calendar unavailable using opt-in original M9B CLI `--operator-calendar-fallback`; matching week, SHA256, receipt, bounded JSON, provenance, timestamps and original M9B validation required. Reject tampering, future timestamps, duplicate events, wrong week, partial numeric consensus mistaken for actual. Manual mode forbids `--publish` and `--output`.
+- On connected VPS read-only isolated source tests 9/9 PASS plus CLI smoke using real original 6-event W43 manual input (6/6 accepted; section PARTIAL, gate WAIT_SOURCE; publish refused). No new scheduler, M9A feature-flag activation, M1 baseline, READY/PAPER/BE/LIVE or production source modification; separate R2 safety gates for deployment. See docs/SPOT_V4_MACRO_W43_MANUAL_FALLBACK_INPUT_20261019.md.
+
 ## 2026-10-19 — Macro M9B W43 source gate fail-closed (Git-only; runtime unchanged)
 
 - W41 M9B historical packet falsely labeled full `READY_FOR_REASONING` with unverified macro history, consensus and cluster inputs. Tightened the original M9B gate: those three core inputs must be COMPLETE, otherwise `PARTIAL_READY_FOR_REASONING`; old mislabeled READY packets fail validation. Original M9C still requires explicit partial approval. No original macro module owner, M1/M2/M3/M7/M8 publisher or BS trading decision altered.
