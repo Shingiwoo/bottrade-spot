@@ -1,3 +1,10 @@
+## 2026-10-19 — P2-A G1B external Micro Sonar commit/lock/ownership attestation (no deployment)
+
+- Same-IP original VPS read-only attestation confirmed Signal Dev expected Micro Sonar Git SHA 994abf0419d26959135771616f858107d65877b7 matches detached worktree HEAD, zero tracked/untracked changes and pinned runner, requirements.txt and requirements.lock.txt Git blob equality. Git read operations are executed as non-root sentinelx, not privileged root.
+- Added fail-closed offline scripts/ops/spot_v4_p2a_g1b_micro_runtime_attestation_v1.py and adversarial tests. Shared Python 3.14.4 environment does not match the Micro Sonar 13-pin lock: certifi, charset-normalizer, numpy, pytz version drifts; pytest missing, pip extra. No installation or changes to shared venv.
+- Privilege finding: external Micro Sonar runtime and runner are owned by sentinelx, with group-write access to root and runner; original Signal Dev executes the script as root. Snapshot Git correctness is NOT immutable privileged provenance. ACL/race not fully verified. No in-place permissions/service changes made.
+- Root-only receipt p2a_g1b_micro_attestation_20261019T091200Z.json SHA256 f32596d8ab635d17792ad29c4bed80f9ee4dd4f5742f04c9b1d3619ca8750dc7; 125/125 focused G1B/P2-A/Macro tests PASS. No Binance calls, new IP, observer opt-in, service restart, trading mutation or pilot. G1B remains HOLD pending immutable source/venv/owner isolation and IP budget.
+
 ## 2026-10-19 — P2-A G1B source-root/subprocess and venv identity audit (NO DEPLOY)
 
 - Continued P2-A G1B on the existing one VPS public IP: read-only AST/venv inspector checks pinned live source, previous root-only candidate, both owner entrypoints and original Python distribution metadata, without executing original project modules or adding Binance requests.
