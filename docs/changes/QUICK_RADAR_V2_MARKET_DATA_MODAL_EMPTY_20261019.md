@@ -32,3 +32,11 @@ Synthetic tests must cover: no default coin, 0 candidates with only BTC requests
 - Full interactive real-browser visual inspection remains unverified, while deterministic modal interaction, static DOM/JS, API and live HTTP smoke PASS. This is accepted within Web R1 observation scope, not a trading release.
 
 **Current status: DONE_DEPLOYED_AND_HTTP_VERIFIED on 19 Oct 2026 at approximately 06:38 UTC / 13:38 WIB.**
+
+## Extension: Basic / Advanced UI, 19 Oct 2026
+- Basic is the default presentation mode within the existing native dialog; Advanced keeps the raw RS, buyer and RVOL readings.
+- Default coin remains empty: opening the modal shows market context without selecting any coin.
+- Each Basic coin card converts relative BTC strength, weighted taker buyer, and volume into plain Indonesian, explains what still must happen for a 5M evaluation, and explicitly says BELUM ENTRY.
+- Price breakout reference is not an executable entry price. Entry, SL and TP remain unverified/null/empty if spread, structural stop and available target room are not established.
+- All existing read-only, source timestamp, market-proxy, failed input and no-order protections remain intact.
+- Before activating the Web UI: regression tests, DOM click behavior, documentation and governance checks, exact Git SHA deployment and HTTP smoke.
