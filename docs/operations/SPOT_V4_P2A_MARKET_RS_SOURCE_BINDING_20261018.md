@@ -332,3 +332,43 @@ The **highest sampled utilization** was **2,479/6,000 = 41.32%** and arithmetic 
 **Production safety postcheck 04:18:34Z:** Active Web immutable source still **86814524231234a6c2364b81b9036e696f384198**, Web service PID 94063, FRESH, 72 candidate rows/60 exact/four Primary-4, both BS and Signal Dev timers active. Decision authority NONE, best_coin_now null, all READY/PAPER/BE/LIVE mutation flags false.
 
 **G1 outcome:** G1A_USAGE_AND_CURRENT_EXCHANGE_QUOTA=PASS_BOUNDED; G1B_SAFE_SHARED_IP_BUDGET=HOLD_ATTRIBUTION_AND_UNOBSERVED_BURSTS; G2=PASS_BRIEF_CONNECTIVITY_ONLY; G3_TO_G6=NOT_STARTED; P2A_LIVE_FLOW_AND_EXECUTABLE_DEPTH=NOT_PROVEN. Do not use 3,521 as spendable quota; no four-symbol feed is authorized. A future bounded, independently authorized P2-A session must define per-owner shared-IP budget/abort rules with representative stress, retries, routing and source freshness before proceeding, and must not drift into P2-B.
+
+
+## 2026-10-19 WIB — P2-A G1B shared-IP budget: offline fail-closed proposal, NOT production allocation
+
+**Scope / source:** Main SOP V2.1 and P2-A comparative research remain authoritative. Prior authentic original VPS G1 receipt (2026-10-19 04:10:07–04:17:19 UTC) had 36 public /time requests over 432 seconds and live Binance exchangeInfo REQUEST_WEIGHT=6,000/min; highest sparsely observed IP used-weight=2,479. These are IP-wide sample facts, not per-process attribution and not a stress-test upper bound. Official Binance Spot limits, 429/418 and Retry-After: https://developers.binance.com/en/docs/products/spot/rest-api .
+
+**Source code audit:** Original screener_v33/client.py uses CONFIG REQUESTS_PER_SECOND=18.0 scoped to each BinancePublicClient instance, Retry total=3 and backoff=0.5 with respect_retry_after_header enabled. Neither the per-instance throttle nor the 31 Spot source references or 14 observed process-label classes provides globally coordinated IP-weight reservations. Static and process inventories do not prove the API cost of each producer; competing same-IP hosts remain possible.
+
+### Ledger of named source owners
+
+| Current owner | Proven status | Currently verified per-owner cap | Proposed additional P2-A quota |
+|---|---|---|---|
+| ORIGINAL_UNIFIED_BS | Existing original Unified BS and its subprocesses | UNKNOWN / unmetered (not zero) | No new weight granted |
+| SIGNAL_DEV_PAPER | Existing canonical paper-signal consumer | UNKNOWN / unmetered | No new weight granted |
+| OTHER_SPOT_AND_SHARED_EGRESS | Direct REST callers, other sidecars/hosts sharing egress | UNKNOWN / unmetered | No new weight granted |
+| P2A_OPTIONAL_RESEARCH | Hypothetical four-coin comparative flow/liquidity pilot, NOT running | No live governor/producer installed | **ZERO weight/min approved** |
+
+The UNKNOWN cells must NEVER be interpreted as a new limiter or instructions to stop the original system. P2-A zero is only the explicit additional permission cap. No per-owner paid quota or active capacity has been established.
+
+### Provisional *unactivated* fail-closed research envelope
+
+| Rule | Hypothetical percentage of current limit | If Binance limit is 6,000/min |
+|---|---:|---:|
+| Optional new research soft stop | 70% | 4,200 |
+| Optional new research hard stop | 80% | 4,800 |
+| Hypothetical retry reserve | 10% | 600 |
+| Hypothetical unseen-burst reserve | 10% | 600 |
+| Hypothetical combined reserve | 20% | 1,200 |
+
+This is a conservative engineering proposal, **not Binance-mandated thresholds and not installed**. An offline advisory assessment fails closed on HTTP 429 (respect Retry-After), 418 (ban and respect Retry-After), 403/WAF possibility, missing/unknown HTTP status, missing dynamic exchangeInfo quota, missing/invalid used-weight header, header older than 15 seconds, invalid estimated next request weight, unknown/unmetered owner, soft/hard envelope crossings, or simply the zero P2-A budget. These rules are NOT applied to existing live original BS/Signal Dev owners, which would require separately approved safe cross-process design.
+
+### Code, receipt and acceptance
+
+- Existing-file consumers and Web unchanged. New pure Python research/spot_v4_p2a_g1b_ip_weight_budget_v1.py validates a supplied *offline* original source receipt including quota, 36 UTC-ordered IP-weight headers, independently recomputed minute peaks, bounded duration, initial baseline plus at least one observed MC/P6 natural publication, and any error/abort. It prints a diagnostic only; it never connects to Binance or any live service.
+- New tests/test_spot_v4_p2a_g1b_ip_weight_budget_v1.py covers adversarial missing/malformed/tampered observation, missing/stale headers, 403/418/429, dynamic limit changes, proposed stop boundaries, unknown owners, and safety guarantees. With existing P2-A exact-source and macro Web regressions **49/49 PASS**.
+- Actual original-VPS read-only audit input: /mnt/spot/research/ops_audit_receipts/root/p2a_g1_full_cycle_ipweight_20261019T041719Z.json (SHA256 4003953d4a68ea0b629c8c6bd89c002d38a6673f9d87dac70d569ac7239a9c76). Offline evaluation generated protected root-only receipt /mnt/spot/research/ops_audit_receipts/root/p2a_g1b_offline_budget_20261019T0452Z.json, SHA256 62892244a054763b4ec6bb68f7788400c63678c486657ac8be870942efb0c8a6.
+- Direct authentic evaluation: sampled peak 2,479, dynamic quota 6,000, instantaneous arithmetic spare 3,521, proposed unactivated soft=4,200/hard=4,800, two proposed reserves 600+600. Output: status HOLD_G1B_UNATTRIBUTED_IP_USAGE; production_enforcement_installed=false; g1b_shared_ip_budget_approved=false; p2a_four_coin_pilot_authorized=false; decision_authority=NONE and trade mutation flags false.
+- No new Binance REST/WebSocket calls were made by model/tests. This commit is source research only, not deployed, not imported by any existing producer or Web. No extra timer, scanner, cron, daemon, route, startup or order path has been added.
+
+**Decision and remaining prerequisite:** G1B_OFFLINE_POLICY_CONTRACT=PASS_TESTED, G1B_REAL_IP_SHARED_RESERVATION=HOLD, G2=PASS_BRIEF_CONNECTIVITY_ONLY, G3_TO_G6=NOT_STARTED, P2A_NEW_MARKET_DATA_COLLECTION=DENIED_NOT_YET_AUTHORIZED. Before any separately approved 4-coin research pilot: quantify/enforce allocations across original owner processes, shared-IP egress and other hosts, race-free reservations, actual used-weight header freshness, 429/418 backoff across processes, retries/burst safety, event/source exact identity and disconnect handling. Do not treat observed spare capacity as spendable quota or advance to P2-B.
