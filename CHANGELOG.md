@@ -1,3 +1,10 @@
+## 2026-10-19 — P2-A G1B original-owner source dependency audit and synthetic rollback (NOT DEPLOYED)
+
+- Existing original BS and Signal Dev share one Python application root; Signal Dev hardcodes the absolute APP_ROOT and prepends it to import path. PYTHONPATH-only isolation is not sufficient for a one-owner observer. No production source, service or timer changed.
+- New read-only offline dependency audit reproduced 475 actual original .py files, adding only the already-pinned opt-in G1B observer and its minimal client hunk to yield 476 candidate source files. Static AST local import slice reached 16 Unified BS and 17 Signal Dev files with no missing local imports or parse errors. Dynamic imports, external packages, subprocess and non-Python runtime inputs are NOT proven.
+- Only within protected root-only staging, an atomic symlink pointer simulation successfully swapped revision_A -> revision_B -> revision_A; no actual service cutover or rollback. Corrected final manifest SHA256 7302c2b2b0153f4e208d94da16a4b6525166508b7f899d7eaad219e9ab7aee8b. An earlier exploratory static import false-positive was corrected before final acceptance.
+- 101/101 focused P2-A/G1B/Macro tests PASS; no new Binance calls, no IP changes, no activation or 4-coin pilot, no READY/PAPER/BE/LIVE changes. Original runtime dependency/owner accounting G1B HOLD.
+
 ## 2026-10-19 — P2-A G1B original client minimal overlay staged OFFLINE (not deployed)
 
 - Existing original BS client source is not exact Git main; line-level audit showed two unrelated Git feature families: S8 candidate UDS broker and G1B default-off telemetry. The original app has neither S8 UDS client nor observer module. Do NOT wholesale copy current Git client or perform a blind app git pull.
