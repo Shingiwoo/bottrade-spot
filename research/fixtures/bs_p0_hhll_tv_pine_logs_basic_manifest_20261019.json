@@ -1,0 +1,19 @@
+{
+  "model": "BS_P0_ORIGINAL_HHLL_LOG_CAPTURE_V1",
+  "authority": "RESEARCH_ONLY",
+  "original_source_path": "research/pine/bs_p0_original_hhll_user_source_20261019.pine",
+  "log_instrumented_path": "research/pine/bs_p0_hhll_tv5x5_pine_logs_basic_20261019.pine",
+  "original_source_sha256": "d7e57c52b42cd1a308170702312810a2a4c89f703dbc0ba52ac12ecf4f9359b3",
+  "log_source_sha256": "afb71931985e4f80c93da23449eb8d87a3e662521008d0ac6b8d20c7324cf63a",
+  "original_pine_formulas_unchanged": true,
+  "requires_independent_tradingview_execution": true,
+  "was_executed_in_tradingview": false,
+  "real_log_capture_available": false,
+  "chart_symbol": "BINANCE:GMXUSDT",
+  "chart_timeframe": "15m",
+  "original_ready_at": "2026-10-15T12:42:59.164721Z",
+  "default_cutoff_utc": "2026-10-15T12:42:00Z",
+  "start_utc": "2026-10-13T00:00:00Z",
+  "new_trading_veto": false,
+  "production_change": false
+}
