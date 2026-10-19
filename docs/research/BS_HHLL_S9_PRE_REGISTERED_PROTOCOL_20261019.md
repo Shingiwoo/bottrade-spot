@@ -1,7 +1,7 @@
 # S9 Pre-registration — Outcome-Blind FAST Holdout (2026-10-19 WIB)
 
-**Change ID:** `BS_HHLL_S9_OUTCOME_BLIND_BASELINE_HOLDOUT_20261019`.  
-**Purpose:** An *independent-of-S8-four-case, baseline-only* historical observational cohort, **not** an independent proof that the S2–S7 proposed challenger improves profit or READY recall.  
+**Change ID:** `BS_HHLL_S9_OUTCOME_BLIND_BASELINE_HOLDOUT_20261019`.
+**Purpose:** An *independent-of-S8-four-case, baseline-only* historical observational cohort, **not** an independent proof that the S2–S7 proposed challenger improves profit or READY recall.
 **Freeze order:** The outcome-blind manifest was committed **before any post-READY market candles were queried for this cohort**. Manifest first commit: `b2eed30338e46322aa1798a41ecff07c32d5a8a8`. Do not change sampled IDs based on observed results. Keep any later amendments separate and labeled.
 
 ## Sample selection (pre-registered)
