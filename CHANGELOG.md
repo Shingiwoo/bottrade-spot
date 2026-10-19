@@ -1,3 +1,11 @@
+## 2026-10-19 — BS R7: Original 34 READY base-departure sensitivity and negative evidence (research only)
+
+- Expanded R6 to the exact fixed 34 immutable FAST READY signals, with Binance public Spot 5m/1m candles fully closed as of original READY, no first-hit or PnL outcome inputs. All original four R6 controls have unchanged public source SHA-256.
+- Uncalibrated sensitivity: TIGHT 22 departure candidates, 2 base-only, 10 absent; MID 32 departure, 1 base-only, 1 absent; WIDE 33 departure, 1 base-only, none absent. These are not certified demand origins or a successful strategy.
+- MID has 9 original BS support overlaps, 21 no overlap and 3 unavailable among base candidates; only 5 simultaneously overlap BS support with entry above and stop below observed base. MID 30 historically invalidated departure observations across 13 signals, and 1 exact signal without a base candidate. Missing base/range never becomes a WAIT/SKIP blocker.
+- New research/bs_r7_base_quality_audit.py, research/run_bs_34_closed_base_r7.py, tests/test_bs_34_base_quality_r7_20261019.py (13 focused PASS), SHA-256 locked 34 original source receipts in two parts, and docs/research/BS_R7_BASE_DEPARTURE_ORIGINAL34_QUALITY_20261019.md.
+- Remaining: independently judged demand/flow, negative controls from non-READY universe, label calibration on independent market data, and actual entry/SL economic validation. No canonical READY/SL/TP/PAPER/Telegram/BE/LIVE/services/timers or production runtime change. Draft R7 stacked on R6 PR #1276.
+
 ## 2026-10-19 — BS R6 source-only CLOSED 5m→1m base/departure demand-origin candidates (no trade changes)
 
 - Continued precise R5 gap: separate immutable Entry–SL risk band, original BS support, **price-base consolidation** and subsequent **bullish price+quote-volume departure**. Built additive `research/bs_closed_base_departure_r6.py` and reproducible public Binance Spot as-of runner `research/run_bs_base_departure_r6.py`. `NO_VALID_RANGE` remains a **nonblocking** input; source demand/basing NOT inferred from existing entry stop prices.
