@@ -25,7 +25,7 @@ TradingView mendukung ekspor CSV berisi candle dan plot indikator dari seluruh r
 2. Pilih GMX, GTC, AMP, EDU sesuai exact `signal_id/generation_id/ready_at` yang sudah dibekukan di R5–R11. Jangan memilih ulang sinyal berdasarkan hasil trading. Pastikan warm-up chart dan plot tersedia sebelum T0.
 3. Ekspor **Download chart data…** dari TradingView walaupun chart sudah memiliki candle baru. Simpan CSV asli tanpa pemotongan. Adapter yang akan melakukan cutoff ke original T0. Jangan menghapus event setelah cutoff dari CSV, agar hash asli dapat ditelusuri.
 4. Bandingkan CSV melalui `audit_external_pine_labels` dengan keluaran S3 BS untuk source identitas yang sama, termasuk perubahan waktu -1ms. CSV maupun label tidak boleh diisi/diturunkan dari BS. Perbedaan label, pivot, harga dan waktu konfirmasi harus dilaporkan.
-5. `hh-script(1).md` *belum tersedia langsung sebagai file terverifikasi pada worktree/Library terindeks di sesi ini*, sehingga instrumentasi exact source Pine **tidak diklaim telah dikompilasi** pada TradingView. Plot procedure PR #1301 adalah petunjuk untuk script asli, bukan bukti eksekusi Pine.
+5. UPDATE 2026-10-19: File asli hh-script(1).md DAN hh-script.md ditemukan identik di Library dan script instrumentasi dikunci SHA dalam docs/research/BS_P0_ORIGINAL_USER_PINE_INSTRUMENTATION_20261019.md. Ini belum membuktikan kompilasi atau eksekusi di TradingView.
 
 ## Status & batasan
 
