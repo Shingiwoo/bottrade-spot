@@ -1,5 +1,12 @@
 ## 2026-10-19 — P2-A G1B optional existing-Spot-client response metadata (DEFAULT OFF)
 
+## 2026-10-19 — Quick Radar V2 R2: Market Regime sources, modal, empty default (R1 Web candidate)
+
+- Corrected first-class BTC Spot metrics, fixed ETHBTC public Binance Spot 15M klines and FULL/FRESH upstream USDT global-market-cap share with CoinGecko proxy label and source timestamp; BTC.D remains explicitly unverified.
+- Replaced full Live Monitor radar panel with accessible scrollable modal; input coin defaults to EMPTY; without selected coins show Market Regime only and no candidate requests. Fetch on open/visible refresh only.
+- Validated 20/20 synthetic tests and live Binance + unified context reads at staging; no trading authority or orders. Deployment status recorded separately after exact-SHA runtime acceptance. See `docs/changes/QUICK_RADAR_V2_MARKET_DATA_MODAL_EMPTY_20261019.md`.
+
+
 - Existing BinancePublicClient direct public GET source has a strictly opt-in final-response observer. No extra Binance API calls, IP, proxy, process, producer, scanner or scheduler. It is OFF by default and not deployed to original live BS.
 - When enabled via SPOT_V4_P2A_G1B_FINAL_RESPONSE_TELEMETRY=1, metadata logs to existing process stderr: allowlisted declared owner or UNATTRIBUTED, PID, static endpoint class, final HTTP status, validated global used-weight header. No URL, symbol, signature, request query, API key, body or arbitrary headers; no request authority.
 - IP counter is global and cannot establish per-process consumption; internal adapter retries and legacy direct urllib remain unobserved. S8 UDS path unaffected. No pilot/READY/PAPER/BE/LIVE changes. Canonical runbook and release manifest updated.

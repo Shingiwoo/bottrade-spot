@@ -5,6 +5,9 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import json
+from pathlib import Path
+from urllib.request import Request, urlopen
 from math import isfinite
 from statistics import mean
 import re
@@ -23,6 +26,8 @@ class QuickRadarUnavailable(ValueError):
 
 
 def symbols_from_input(value: str) -> tuple[str, ...]:
+    if str(value).strip() == "":
+        return ()  # Explicit market-only mode; never preselect or scan coins.
     parts = [x.strip().upper() for x in str(value).split(",")]
     if not (1 <= len(parts) <= 8) or any(not x for x in parts):
         raise QuickRadarUnavailable("SYMBOL_COUNT_OUT_OF_RANGE")
@@ -74,16 +79,140 @@ def _buyer(bars):
     return 100.0 * sum(float(x["taker_buy_quote_volume"]) for x in bars) / qty if qty > 0 else None
 
 
-def _market(btc):
+
+def fetch_eth_btc_klines():
+    """Read-only fixed Binance Spot ETHBTC pair; no secret or user-controlled URL."""
+    request = Request(
+        "https://api.binance.com/api/v3/klines?symbol=ETHBTC&interval=15m&limit=65",
+        headers={"User-Agent": "bottrade-spot-ui/1"})
+    with urlopen(request, timeout=7) as response:
+        rows = json.load(response)
+    if not isinstance(rows, list):
+        raise QuickRadarUnavailable("ETHBTC_SOURCE_INVALID")
+    out = []
+    for row in rows:
+        if not isinstance(row, list) or len(row) < 11:
+            raise QuickRadarUnavailable("ETHBTC_CANDLE_INVALID")
+        value = float(row[4])
+        if not isfinite(value) or value <= 0:
+            raise QuickRadarUnavailable("ETHBTC_PRICE_INVALID")
+        out.append({"open_time_ms": int(row[0]),
+                    "close_time_ms": int(row[6]), "close": value,
+                    "high": float(row[2]), "low": float(row[3]),
+                    "open": float(row[1]), "quote_volume": float(row[7]),
+                    "taker_buy_quote_volume": float(row[10])})
+    return out
+
+
+def _eth_btc_context(fetcher, now_ms):
+    unavailable = {"available": False, "status": "UNAVAILABLE",
+                   "source": "BINANCE_SPOT_ETHBTC_KLINES", "reason": "SOURCE_NOT_CONFIGURED"}
+    if fetcher is None:
+        return unavailable
+    try:
+        rows = _closed(fetcher(), "15m", now_ms)
+        x = rows[-1]
+        p0 = float(rows[-2]["close"])
+        p4 = float(rows[-5]["close"])
+        price = float(x["close"])
+        if min(price, p0, p4) <= 0:
+            raise QuickRadarUnavailable("ETHBTC_ZERO_PRICE")
+        return {"available": True, "status": "FRESH",
+                "price": _number(price, 8), "change_15m_pct": _number(100 * (price / p0 - 1)),
+                "change_1h_pct": _number(100 * (price / p4 - 1)),
+                "sample_at_ms": int(x["close_time_ms"]),
+                "source": "BINANCE_SPOT_ETHBTC_KLINES"}
+    except (OSError, ValueError, TypeError, KeyError, IndexError, TimeoutError) as exc:
+        return {**unavailable, "reason": "ETHBTC_SOURCE_ERROR_" + type(exc).__name__}
+
+
+def _timestamp(value):
+    if not isinstance(value, str):
+        raise ValueError("INVALID_TIMESTAMP")
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        raise ValueError("NAIVE_TIMESTAMP")
+    return int(dt.timestamp() * 1000)
+
+
+def _usdt_context(path, now_ms):
+    unavailable = {"available": False, "status": "UNAVAILABLE",
+                   "source": "UNIFIED_MARKET_CONTEXT", "reason": "SOURCE_NOT_CONFIGURED"}
+    if path is None:
+        return unavailable
+    try:
+        p = Path(path)
+        if p.stat().st_size > 2500000:
+            raise ValueError("SOURCE_TOO_LARGE")
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if data.get("model") != "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1":
+            raise ValueError("UNEXPECTED_MODEL")
+        if data.get("decision_authority") != "NONE" or data.get("execution_effect") != "NONE":
+            raise ValueError("UNEXPECTED_AUTHORITY")
+        observed = _timestamp(data.get("observed_at"))
+        if not 0 <= now_ms - observed <= 900000:
+            raise ValueError("STALE_CONTEXT")
+        for ctx in data.get("contexts", []):
+            if not isinstance(ctx, dict):
+                continue
+            btc = ctx.get("btc")
+            usdt = ctx.get("usdt_d")
+            cutoffs = ctx.get("source_cutoffs")
+            if not all(isinstance(z, dict) for z in (btc, usdt, cutoffs)):
+                continue
+            if (btc.get("btc_context_complete") is not True
+                or usdt.get("usdt_d_available") is not True
+                or usdt.get("usdt_d_context_complete") is not True
+                or usdt.get("usdt_d_freshness") != "FRESH"
+                or usdt.get("usdt_d_maturity") != "FULL"):
+                continue
+            if not usdt.get("usdt_d_source") or not usdt.get("usdt_d_source_mode"):
+                continue
+            btc_at = _timestamp(btc.get("btc_closed_bar_cutoff_at"))
+            sample = _timestamp(usdt.get("usdt_d_sample_at"))
+            if (btc_at != _timestamp(cutoffs.get("btc_closed_bar_cutoff_at"))
+                or sample != _timestamp(cutoffs.get("usdt_d_sample_at"))
+                or not 0 <= observed - btc_at <= 901000
+                or not 0 <= observed - sample <= 900000
+                or not 0 <= now_ms - sample <= 900000):
+                continue
+            pct = float(usdt["usdt_d_pct"])
+            delta = float(usdt["usdt_d_delta_1h_pct_points"])
+            if not (isfinite(pct) and 0 < pct < 100 and isfinite(delta)):
+                continue
+            source = str(usdt["usdt_d_source"])
+            # CoinGecko market-cap share is a proxy for TradingView USDT.D, not
+            # the identical time series. Never mislabel or silently substitute.
+            return {"available": True, "status": "FRESH", "pct": _number(pct, 4),
+                    "change_1h_pp": _number(delta, 4),
+                    "sample_at_ms": sample,
+                    "market_context_id": ctx.get("market_context_id"),
+                    "source": source, "source_mode": usdt["usdt_d_source_mode"],
+                    "is_proxy": "coingecko" in source.lower(),
+                    "data_definition": "USDT_GLOBAL_MARKET_CAP_SHARE"}
+        raise ValueError("VERIFIED_CONTEXT_NOT_FOUND")
+    except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+        return {**unavailable, "reason": "USDT_CONTEXT_" + type(exc).__name__}
+
+
+def _market(btc, *, eth_btc=None, usdt_d=None):
     b5, b15, b1h = (btc[x] for x in ("5m", "15m", "1h"))
     d15 = 100 * (float(b15[-1]["close"]) / float(b15[-2]["close"]) - 1)
     d1h = 100 * (float(b1h[-1]["close"]) / float(b1h[-2]["close"]) - 1)
     state = ("RISK_OFF" if d15 <= -1.5 else
              "BTC_LED_RECOVERY" if d15 > 0 and d1h > 0 else
              "RISK_OFF" if d15 < -0.5 else "MIXED_RANGE")
+    b5last = b5[-1]
     return {"state": state, "confidence": "PARTIAL",
             "btc_15m_change_pct": _number(d15), "btc_1h_change_pct": _number(d1h),
-            "eth_btc": "UNAVAILABLE", "btc_d": "UNAVAILABLE", "usdt_d": "UNAVAILABLE",
+            "btc": {"price_usdt": float(b5last["close"]),
+                    "as_of_ms": int(b5last["close_time_ms"]),
+                    "buyer_5m_pct": _number(_buyer(b5[-1:]), 1),
+                    "source": "BINANCE_SPOT_BTCUSDT_KLINES"},
+            "eth_btc": eth_btc or {"available": False, "status": "UNAVAILABLE"},
+            "usdt_d": usdt_d or {"available": False, "status": "UNAVAILABLE"},
+            "btc_d": {"available": False, "status": "UNAVAILABLE",
+                      "reason": "NO_VERIFIED_BTC_DOMINANCE_SOURCE"},
             "alt_breadth": "UNAVAILABLE", "btc_shock": d15 <= -1.5}
 
 
@@ -187,11 +316,13 @@ def _one(symbol, source, btc, market):
             "trade_execution_enabled": False, "decision_authority": "NONE"}
 
 
-def build_dual_radar(symbols_input, spot_kline_cache, *, now_ms=None):
+def build_dual_radar(symbols_input, spot_kline_cache, *, now_ms=None,
+                     eth_btc_fetcher=None, market_context_path=None):
     """GET/read-only Web observer. Never reads account, keys, user state, orders."""
     symbols = symbols_from_input(symbols_input)
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else int(now_ms)
-    key = (symbols, now_ms // 60000)
+    key = (symbols, now_ms // 60000, eth_btc_fetcher is not None,
+           str(market_context_path) if market_context_path else None)
     with _LOCK:
         if _CACHE["key"] == key and time.monotonic() - _CACHE["at"] < 55:
             return _CACHE["value"]
@@ -205,7 +336,9 @@ def build_dual_radar(symbols_input, spot_kline_cache, *, now_ms=None):
         for item, rows in executor.map(fetch, requests):
             requests[item] = rows
     btc = {tf: requests["BTCUSDT", tf] for tf in INTERVAL_MS}
-    market = _market(btc)
+    market = _market(btc,
+                     eth_btc=_eth_btc_context(eth_btc_fetcher, now_ms),
+                     usdt_d=_usdt_context(market_context_path, now_ms))
     rows = [_one(symbol, {tf: requests[symbol, tf] for tf in INTERVAL_MS}, btc, market)
             for symbol in symbols]
     sort = lambda lane: sorted((x for x in rows if x["radar_lane"] == lane),

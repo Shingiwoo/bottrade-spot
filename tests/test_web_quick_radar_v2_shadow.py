@@ -1,5 +1,9 @@
 """Bounded regression of P8 Quick Radar V2 (no trading authority, no network)."""
 import unittest
+import json
+import tempfile
+from datetime import datetime,timezone
+from pathlib import Path
 from unittest.mock import patch
 
 from spot_v4_web.quick_radar_v2_shadow import (
@@ -69,7 +73,7 @@ class QuickRadarV2Tests(unittest.TestCase):
             symbols_from_input(",".join("TOKEN"+str(i) for i in range(9)))
 
     def test_input_rejects_invalid_names(self):
-        for raw in ("@@@", "", "AMP,,ENA", "BTCUSDT/ERAUSDT"):
+        for raw in ("@@@", "AMP,,ENA", "BTCUSDT/ERAUSDT"):
             with self.subTest(raw=raw), self.assertRaises(QuickRadarUnavailable):
                 symbols_from_input(raw)
 
@@ -87,7 +91,7 @@ class QuickRadarV2Tests(unittest.TestCase):
         self.assertFalse(packet["ui"]["scheduler_change"])
         self.assertEqual(packet["ui"]["decision_authority"], "NONE")
         self.assertEqual(packet["ui"]["execution_effect"], "NONE")
-        self.assertEqual(packet["market_regime"]["usdt_d"], "UNAVAILABLE")
+        self.assertFalse(packet["market_regime"]["usdt_d"]["available"])
         for row in packet["candidates"]:
             self.assertFalse(row["can_buy"])
             self.assertFalse(row["raw_recheck_candidate"])
@@ -149,6 +153,92 @@ class QuickRadarV2Tests(unittest.TestCase):
         })
         self.assertTrue(market["btc_shock"])
         self.assertEqual(market["state"], "RISK_OFF")
+
+
+    def test_empty_input_is_market_only(self):
+        self.assertEqual(symbols_from_input(""), ())
+        self.assertEqual(symbols_from_input("   "), ())
+        cache = FakeSpotCache()
+        packet = build_dual_radar("", cache, now_ms=NOW)
+        self.assertEqual(packet["candidates"], [])
+        self.assertEqual(packet["pre_gainer_radar"], [])
+        self.assertEqual(packet["active_momentum_radar"], [])
+        self.assertEqual({call[0] for call in cache.calls}, {"BTCUSDT"})
+        self.assertEqual(len(cache.calls), 4)
+        self.assertGreater(packet["market_regime"]["btc"]["price_usdt"], 0)
+        self.assertFalse(packet["ui"]["can_buy"])
+
+    def test_ethbtc_verified_closed_spot_and_no_future_lookahead(self):
+        rows = make_bars("ETHBTC", "15m")
+        x = list(rows)
+        x.append(kline((NOW // TF_MS["15m"]) * TF_MS["15m"],"15m",9999))
+        result = build_dual_radar(
+            "", FakeSpotCache(), now_ms=NOW, eth_btc_fetcher=lambda: x)
+        eth = result["market_regime"]["eth_btc"]
+        self.assertTrue(eth["available"])
+        self.assertEqual(eth["source"], "BINANCE_SPOT_ETHBTC_KLINES")
+        self.assertLess(eth["price"], 2)
+        self.assertIsInstance(eth["change_1h_pct"], float)
+
+    def test_ethbtc_failed_source_is_optional_not_fake_value(self):
+        def bad():
+            raise OSError("offline")
+        packet = build_dual_radar("", FakeSpotCache(), now_ms=NOW,
+                                  eth_btc_fetcher=bad)
+        self.assertEqual(packet["market_regime"]["eth_btc"]["status"], "UNAVAILABLE")
+        self.assertEqual(packet["market_regime"]["btc_d"]["status"], "UNAVAILABLE")
+        self.assertEqual(packet["candidates"], [])
+
+    def _context_fixture(self, *, stale=False, bad_cutoff=False):
+        def iso(t):
+            return datetime.fromtimestamp(t / 1000, timezone.utc).isoformat()
+        observed = NOW - (1000000 if stale else 60000)
+        btc_at = observed - 120000
+        sample = observed - 110000
+        return {
+            "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+            "decision_authority": "NONE", "execution_effect": "NONE",
+            "observed_at": iso(observed),
+            "contexts": [{
+                "market_context_id": "MC-test",
+                "btc": {"btc_context_complete": True,
+                        "btc_closed_bar_cutoff_at": iso(btc_at)},
+                "usdt_d": {
+                    "usdt_d_available": True, "usdt_d_context_complete": True,
+                    "usdt_d_freshness": "FRESH", "usdt_d_maturity": "FULL",
+                    "usdt_d_source": "coingecko_global_market_cap_percentage_usdt",
+                    "usdt_d_source_mode": "FALLBACK", "usdt_d_pct": 6.6413,
+                    "usdt_d_delta_1h_pct_points": -0.0114,
+                    "usdt_d_sample_at": iso(sample)},
+                "source_cutoffs": {
+                    "btc_closed_bar_cutoff_at": iso(btc_at + (5000 if bad_cutoff else 0)),
+                    "usdt_d_sample_at": iso(sample)}
+            }]
+        }
+
+    def test_usdt_market_context_fresh_proxy_with_source(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "latest.json"
+            p.write_text(json.dumps(self._context_fixture()))
+            result = build_dual_radar(
+                "", FakeSpotCache(), now_ms=NOW, market_context_path=p)
+        usdt = result["market_regime"]["usdt_d"]
+        self.assertTrue(usdt["available"])
+        self.assertEqual(usdt["pct"], 6.6413)
+        self.assertTrue(usdt["is_proxy"])
+        self.assertEqual(usdt["source_mode"], "FALLBACK")
+        self.assertEqual(usdt["change_1h_pp"], -0.0114)
+
+    def test_usdt_stale_context_and_mismatched_cutoff_do_not_leak(self):
+        for change in ({"stale": True}, {"bad_cutoff": True}):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as td:
+                p = Path(td) / "latest.json"
+                p.write_text(json.dumps(self._context_fixture(**change)))
+                result = build_dual_radar(
+                    "", FakeSpotCache(), now_ms=NOW, market_context_path=p)
+                self.assertFalse(result["market_regime"]["usdt_d"]["available"])
+                self.assertEqual(result["market_regime"]["usdt_d"]["status"], "UNAVAILABLE")
+                self.assertFalse(result["ui"]["can_buy"])
 
     def test_no_runtime_actions_or_api_orders(self):
         import inspect
