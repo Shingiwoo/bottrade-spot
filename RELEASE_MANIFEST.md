@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A BTC/USDT.D same-context observational Web source
+
+- Scope: existing Web pure comparator only (`spot_v4_web/comparative_market_rs.py`, `spot_v4_web/comparative_selection.py`), existing adversarial source test and operations/changelog/manifest docs. Original BS Market Context source and canonical READY/PAPER/BE/LIVE are untouched.
+- New optional per-row same-context BTC/USDT.D source evidence with fail-closed freshness/maturity and explicit incomplete macro; corrected per-row gap evidence; `best_coin_now` remains null, Primary-4 order unchanged. Live original BS exact join 60/60, macro degraded 60/60; targeted+regression tests 75/75 PASS.
+- This manifest entry does not by itself certify production release. Detailed R1 source and deployment ledger: `docs/operations/SPOT_V4_P2A_MARKET_RS_SOURCE_BINDING_20261018.md`. Rollback baseline `ce8940de5a3414227ef542a1ca2dbc824f574b7e`.
+
 ## 2026-10-19 — Original BS continuous 24H candle hardening
 
 CHANGE_ID=SPOT_P2A_ORIGINAL_BS_24H_CONTIGUOUS_CLOSED_BAR_20261019

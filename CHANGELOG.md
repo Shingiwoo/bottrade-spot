@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A source-bound BTC/USDT.D observational comparison (Web R1 source)
+
+- Reuse the original Unified Market Context packet **only after** original source Opportunity ID, deterministic Market Context ID, same-cycle UTC and closed-bar RS 1H/4H/24H guards pass. Extend the existing pure Web helper to copy finite BTC 1H/4H/24H stress/return evidence and only fresh FULL USDT.D sample + 1H/4H telemetry under the same Market Context ID. Preserve explicit fallback source/mode; never infer a market risk gate or zero-fill unavailable evidence.
+- Existing comparative read model now publishes optional `btc_usdtd_source_observational` and `btc_usdtd_source_present` per exact candidate. Per-candidate evidence gaps accurately distinguish sourced RS/slope/BTC/USDT.D from missing flow, structural risk, and degraded/incomplete macro. Primary-4 order, best coin null, READY/PAPER/BE/LIVE flags and strategies are unchanged.
+- Read-only live original BS source test at 2026-10-19T01:33:57Z: **60/60 exact-source BTC/USDT.D joins**, source mode **FALLBACK**, macro degraded **60/60** (`source_complete=false`, reaction incomplete). Strict future/stale/mismatch/NaN and missing-slope tests added; local focused regression **75/75 PASS**. Release status is tracked separately in the P2-A operations runbook; this commit alone does not prove a deployed Web release.
+
 ## 2026-10-19 — W43 operator forecast actual-review M9E source-adapter handoff (source-only Git)
 
 - Current production W43 baseline `MW-2026-W43-PRE_RELEASE-OPERATOR-v2` is frozen before official release, carries six explicitly partial/LOW-confidence predicted ranges and scenario paths; original M9D natural M4/UMC/M5 verification passed with no READY/PAPER/BE/LIVE mutation.
