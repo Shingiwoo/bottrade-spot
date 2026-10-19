@@ -123,7 +123,7 @@ def test_single_5m_bullish_micro_does_not_authorize_15m_or_ready():
     for k in ("ready_mutation","canonical_structure_replacement","paper_mutation",
               "macro_regime_mutation","live_order_change"):
         assert SAFETY[k] is False
-    with pytest.raises(ValueError,match="UNSUPPORTED_STRUCTURE_TIMEFRAME"):
+    with pytest.raises(ValueError,match="GAPPED_CANDLES_NEED_EXPLICIT_EVIDENCE"):
         classify_coin_structure(
             symbol="AMPUSDT",timeframe="1m",generation_id=GEN,
             decision_cutoff=f.iloc[-1]["close_time"],closed_bars=f,
