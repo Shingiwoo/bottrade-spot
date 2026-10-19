@@ -1,3 +1,7 @@
+## 2026-10-20 — Web Macro read native immutable M2 events and cache bust (R1)
+
+- Original M2 emitter has hash-addressed MES event_state_id with immutable per-event JSON and latest pointer, not mandatory content_hash. Existing Web Macro treated those native official events as WAIT_OFFICIAL. New Web-only read model validates original baseline/event MEVT+MES identities, exact immutable pair and optional digest, release times/source provenance, while retaining frozen M1 forecast. Bumps macro page/modal cache version. No M2 writer, M7, trading or Google Drive changes. See docs/SPOT_V4_MACRO_WEB_NATIVE_M2_READER_R1_20261020.md.
+
 ## 2026-10-20 — W43 NAHB original M9E automatic official-actual source adapter (R0)
 
 - Official NAHB October 2026 event adapter with exact-date publisher validation. The missing adapter caused the 0/6 NAHB actual; a verified operator action has already published M2 actual 29. Production adapter deployment is a separately gated change; original M1/trading unaffected.

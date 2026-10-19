@@ -67,6 +67,43 @@ def _none_authority(value: Mapping[str, Any]) -> bool:
                for key in ("decision_authority", "ready_effect", "execution_effect"))
 
 
+def _legacy_m2_identity(record: Mapping[str, Any], scheduled: Mapping[str, Any]) -> bool:
+    """Validate original M2 writer's hash-addressed immutable event state.
+
+    Original build_event_state() emits a MES event_state_id rather than
+    content_hash. Some operator packets include optional content_hash. Both
+    must be bounded by the same baseline source/event and immutable copy.
+    """
+    details = {
+        "event_name": str(scheduled.get("event_name") or "").strip().upper(),
+        "event_category": str(scheduled.get("event_category") or "").strip().upper(),
+        "scheduled_at_utc": str(scheduled.get("scheduled_at_utc") or ""),
+        "source_schedule": str(scheduled.get("source_schedule") or ""),
+    }
+    event_identity = "MEVT-" + hashlib.sha256(
+        json.dumps(details, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                   default=str).encode("utf-8")
+    ).hexdigest()[:24]
+    if record.get("event_identity") != event_identity:
+        return False
+    official_source = record.get("actual_source") or {}
+    if not isinstance(official_source, Mapping) or not official_source.get("source_id"):
+        return False
+    identity = {
+        "baseline_id": record.get("baseline_id"),
+        "event_identity": event_identity,
+        "observed_at": record.get("observed_at"),
+        "actual_status": record.get("actual_status"),
+        "actual": record.get("actual"),
+        "actual_source_id": official_source.get("source_id"),
+    }
+    state_id = "MES-" + hashlib.sha256(
+        json.dumps(identity, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                   default=str).encode("utf-8")
+    ).hexdigest()[:24]
+    return record.get("event_state_id") == state_id
+
+
 def _event_actual(root: Path, base: Mapping[str, Any], event_id: str) -> dict[str, Any]:
     waiting = {"status": "WAIT_OFFICIAL", "actual": None,
                "actual_verified": False, "observed_at": None,
@@ -82,9 +119,6 @@ def _event_actual(root: Path, base: Mapping[str, Any], event_id: str) -> dict[st
             or record.get("baseline_content_hash") != base.get("content_hash")
             or not _none_authority(record)):
         return waiting
-    digest = record.get("content_hash")
-    if not isinstance(digest, str) or digest != _canonical_digest(record):
-        return waiting
     observed = _stamp(record.get("observed_at"))
     scheduled = next((row for row in base.get("scheduled_events", [])
                       if row.get("event_id") == event_id), None)
@@ -92,6 +126,26 @@ def _event_actual(root: Path, base: Mapping[str, Any], event_id: str) -> dict[st
         return waiting
     release_at = _stamp(scheduled.get("scheduled_at_utc"))
     if not release_at or observed < release_at:
+        return waiting
+    if (record.get("lifecycle") != "OFFICIAL_ACTUAL"
+            or record.get("actual_status") != "OFFICIAL_VERIFIED"
+            or not _legacy_m2_identity(record, scheduled)):
+        return waiting
+    state_id = record.get("event_state_id")
+    if not isinstance(state_id, str) or not IDENTITY.fullmatch(state_id):
+        return waiting
+    # Canonical original M2 publisher writes immutable event_state_id.json
+    # and latest.json with identical content. Reject overwritten or forged
+    # latest pointers. A content_hash is optional in original native M2.
+    immutable = _read(root / "events" / event_id / (state_id + ".json"), root=root)
+    if immutable != record:
+        return waiting
+    digest = record.get("content_hash")
+    if digest is not None and (
+            not isinstance(digest, str) or digest != _canonical_digest(record)):
+        return waiting
+    source_date = _stamp((record.get("actual_source") or {}).get("retrieved_at"))
+    if source_date is None or source_date > observed:
         return waiting
     actual = record.get("actual") if record.get("actual_verified") is True else None
     if actual is None:
