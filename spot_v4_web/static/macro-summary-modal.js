@@ -66,6 +66,14 @@
         : "Actual: WAIT_OFFICIAL";
       add(li, "small", label,
         actual.actual_verified === true ? "macro-mini-verified" : "macro-mini-pending");
+      const assessment = actual.forecast_assessment || {};
+      if (assessment.status === "FORECAST_BELOW_RANGE" || assessment.status === "FORECAST_ABOVE_RANGE") {
+        add(li, "small", "Prediksi meleset dari kisaran · " +
+          (assessment.status === "FORECAST_BELOW_RANGE" ? "di bawah" : "di atas") +
+          " · selisih batas: " + formatNumber(assessment.miss_from_range), "macro-mini-forecast-miss");
+      } else if (assessment.status === "FORECAST_WITHIN_RANGE") {
+        add(li, "small", "Prediksi masuk kisaran awal.", "macro-mini-verified");
+      }
       list.appendChild(li);
     });
   }
