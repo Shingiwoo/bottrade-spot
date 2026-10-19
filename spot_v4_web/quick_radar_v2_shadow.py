@@ -23,9 +23,12 @@ class QuickRadarUnavailable(ValueError):
 
 
 def symbols_from_input(value: str) -> tuple[str, ...]:
-    names = [x.strip().upper().replace("/", "") for x in str(value).split(",")]
-    if not (1 <= len(names) <= 8) or any(not x for x in names):
+    parts = [x.strip().upper() for x in str(value).split(",")]
+    if not (1 <= len(parts) <= 8) or any(not x for x in parts):
         raise QuickRadarUnavailable("SYMBOL_COUNT_OUT_OF_RANGE")
+    if any("/" in x and not re.fullmatch(r"[A-Z0-9]{3,18}/USDT", x) for x in parts):
+        raise QuickRadarUnavailable("INVALID_SPOT_ALT_SYMBOL")
+    names = [x.replace("/", "") for x in parts]
     names = [x if x.endswith("USDT") else x + "USDT" for x in names]
     if any(not re.fullmatch(r"[A-Z0-9]{3,18}USDT", x) or x == "BTCUSDT" for x in names):
         raise QuickRadarUnavailable("INVALID_SPOT_ALT_SYMBOL")
@@ -52,7 +55,9 @@ def _rs(alt, btc, bars):
     benchmark = {int(b["open_time_ms"]): b for b in btc}
     aligned = [(a, benchmark[int(a["open_time_ms"])]) for a in alt
                if int(a["open_time_ms"]) in benchmark]
-    if len(aligned) <= bars or int(aligned[-1][0]["open_time_ms"]) != int(btc[-1]["open_time_ms"]):
+    if (len(aligned) <= bars
+        or int(aligned[-1][0]["open_time_ms"]) != int(btc[-1]["open_time_ms"])
+        or int(aligned[-1][0]["open_time_ms"]) != int(alt[-1]["open_time_ms"])):
         raise QuickRadarUnavailable("RS_NOT_SYNCHRONIZED")
     x0, b0 = aligned[-bars-1]
     x1, b1 = aligned[-1]
