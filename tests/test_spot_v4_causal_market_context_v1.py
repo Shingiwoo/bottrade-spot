@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from screener_v33.spot_v4.causal_market_context_v1 import (
-    build_causal_market_context,
+    build_causal_market_context, _verified_closed_15m_return_24h,
 )
 from screener_v33.spot_v4.multi_strategy_paper import (
     build_continuation_decision_context,
@@ -216,3 +216,35 @@ def test_sop_legacy_continuation_has_no_retrospective_macro_fallback(tmp_path, m
     assert packet_market["join_semantics"] == "NO_RETROSPECTIVE_FALLBACK"
     assert packet_market["retrospective_join"] is False
     assert packet_market["post_decision_context_read"] is False
+
+
+# P2A original BTC/coin 24h must be a genuine 96x15m closed-bar span.
+def test_24h_closed_15m_is_contiguous_and_uses_prior_price_only():
+    now = pd.Timestamp(DECISION)
+    times = [now - pd.Timedelta(minutes=15*(97-i)) for i in range(97)]
+    frame = pd.DataFrame({'close_time':times, 'close':[100.0+i for i in range(97)]})
+    result = _verified_closed_15m_return_24h(frame, DECISION)
+    assert result == pytest.approx(96.0)
+    assert _verified_closed_15m_return_24h(frame.tail(96), DECISION) is None
+    corrupted = frame.copy()
+    corrupted.loc[40,'close_time'] += pd.Timedelta(minutes=15)
+    assert _verified_closed_15m_return_24h(corrupted, DECISION) is None
+    corrupted = frame.copy()
+    corrupted.loc[96,'close_time'] = now + pd.Timedelta(minutes=15)
+    assert _verified_closed_15m_return_24h(corrupted, DECISION) is None
+    assert _verified_closed_15m_return_24h(frame, DECISION+timedelta(minutes=17)) is None
+
+
+def test_24h_closed_15m_no_bad_prices_and_no_future_candle():
+    now=pd.Timestamp(DECISION)
+    times=[now-pd.Timedelta(minutes=15*(97-i)) for i in range(97)]
+    frame=pd.DataFrame({'close_time':times,'close':[120.0]*97})
+    assert _verified_closed_15m_return_24h(frame, DECISION)==pytest.approx(0.0)
+    frame.loc[0,'close']=0
+    assert _verified_closed_15m_return_24h(frame, DECISION) is None
+    frame.loc[0,'close']=120.0
+    frame.loc[96,'close']=float('nan')
+    assert _verified_closed_15m_return_24h(frame, DECISION) is None
+    frame.loc[96,'close']=120.0
+    frame.loc[20,'close_time']=frame.loc[19,'close_time']
+    assert _verified_closed_15m_return_24h(frame, DECISION) is None

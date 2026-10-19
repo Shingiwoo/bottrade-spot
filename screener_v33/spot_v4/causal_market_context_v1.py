@@ -93,6 +93,33 @@ def _latest_close_time(frame: Any) -> str | None:
     return _iso(value)
 
 
+def _verified_closed_15m_return_24h(frame: Any, decision_at: datetime) -> float | None:
+    """24h = 96 * 15m, strictly contiguous CLOSED exchange candles.
+
+    Never compress a missing interval into a 24h return or use an unclosed bar.
+    """
+    import pandas as pd
+
+    if frame is None or getattr(frame, 'empty', True) or len(frame) < 97:
+        return None
+    if not {'close', 'close_time'}.issubset(frame.columns):
+        return None
+    tail = frame.tail(97)
+    closes = pd.to_numeric(tail['close'], errors='coerce')
+    times = pd.to_datetime(tail['close_time'], errors='coerce', utc=True)
+    if closes.isna().any() or times.isna().any():
+        return None
+    if not all(math.isfinite(float(price)) and float(price) > 0 for price in closes):
+        return None
+    if not (times.diff().iloc[1:] == pd.Timedelta(minutes=15)).all():
+        return None
+    last = times.iloc[-1]
+    as_of = pd.Timestamp(decision_at).tz_convert('UTC')
+    if last > as_of or as_of - last > pd.Timedelta(minutes=15, seconds=1):
+        return None
+    return _pct(float(closes.iloc[-1]), float(closes.iloc[0]))
+
+
 def market_features(client: Any, symbol: str, decision_at: datetime) -> dict[str, Any]:
     """Build point-in-time coin/BTC features from closed Spot candles only."""
 
@@ -124,7 +151,7 @@ def market_features(client: Any, symbol: str, decision_at: datetime) -> dict[str
         "ret_1h_prev_pct": _horizon_return(closes5[:-1], 12),
         "ret_4h_pct": _horizon_return(closes5, 48),
         "ret_4h_prev_pct": _horizon_return(closes5[:-1], 48),
-        "ret_24h_pct": _horizon_return(closes15, 96),
+        "ret_24h_pct": _verified_closed_15m_return_24h(frame15, decision_at),
         "vs_ema13_5m_pct": _pct(latest5, ema5),
         "vs_ema13_15m_pct": _pct(latest15, ema15),
         "from_1h_high_pct": _pct(latest5, high1h),

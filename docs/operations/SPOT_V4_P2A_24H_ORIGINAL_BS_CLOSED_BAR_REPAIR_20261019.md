@@ -1,0 +1,20 @@
+# P2-A original BS 24H coin/BTC closed-bar source repair (19 October 2026 WIB)
+
+**Owner:** existing original Unified BS Market Context and its source-neutral causal candle builder; not a new scanner, strategy, Ready writer, S8 branch or signal scheduler. Original Git baseline `cee7b22caf1d0fcaecb1a1fa77d5c09ffc05eb6b`.
+
+## Proved defect and original source delta
+
+Prior production original BS `causal_market_context_v1.py` fetched **only 60 x 15m candles** and 100 x 5m candles. A genuine 24H closed-candle return using 15m bars needs **97 close-price samples spanning 96 adjacent 15m intervals**. Therefore original live Market Context `relative_strength.coin_vs_btc_24h_pct_points` was 0/84 and later 0/73, despite 1H/4H/1H-slope existing for all contexts. The active `unified_market_context_v1.py` was schema 1.6 and did not project optional 24H fields. Current Git already had the additive 15m120 request and 24H coin/BTC RS projection (schemas causal 1.3, unified 1.7), but these exact modules had **never been promoted** to original production; no source marker false synchronization.
+
+The new extra fix requires a **strictly contiguous 15m closed-bar 97-point window** in causal_market_context_v1.py, all positive finite closes, strictly 15-minute separated closing timestamps, last close not future and no older than one bar (+1 second) from as-of. On invalid/missing data it returns `None`, never estimates 24H from 4H/1H, market ticker or open candles. Existing 5m100/15m120 original public Binance GET clients and unchanged cache/freshness are reused. Actual official Binance Spot `GET /api/v3/klines` documents interval `15m`, max limit 1000, IP weight 2, opening/closing timestamp millisecond fields, and fixed UTC `endTime` [Binance Market REST API](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market). No auth/trading/order endpoints.
+
+**Public-market standalone proof on the VPS, no producer/state writes:** using the exact reviewed source market_features at current UTC as-of, Binance Spot returned 120 closed 15m rows for BTCUSDT and ETHUSDT and produced finite 24H returns (BTC ~0.7669%, ETH ~0.3117% at that instant), without a future candle. These are one-time research observations, NOT prices or signal guidance.
+
+## Safety gates before any runtime source promotion
+
+- Source changes limited to existing `screener_v33/spot_v4/causal_market_context_v1.py` strict closed-bar validation and existing regression tests. Existing upstream Git market producer already contains optional 24H projection; a production release MUST validate the exact currently merged Git blobs **of both causal and unified Market Context modules** against original active paths before any cutover.
+- Tests: source-neutral causal/Unified Market Context, USDT.D telemetry, P2A read-only RS, and historical regression; negative tests include 96 insufficient bars, missing interval, duplicate, future/stale close, zero/NaN and continuous positive span. No shift of as-of, BTC/USDT.D policy, canonical READY, old lane, Signal Dev or strategy.
+- If original BS release is attempted, pause only its existing timer; wait for original owner service **inactive and successful**; root-back up both prior files privately with original SHA, apply both exact reviewed Git blobs atomically, restore timer via trap, observe natural successive BS cycles with 24H coverage and no new errors/latency/timeouts. Roll back the two files and restart timer if parity, status, source safety, market packet identity, 24H field coverage or downstream output fails. Do not treat a source-only merge as production acceptance.
+- Web remains on immutable `66b1f9aeb8df3d9d6c3b21e4a3218b2b11e66999` until the original producer output is validated and the separately merged P2A Web RS source is accepted. Flow/risk/macro comparator still requires later source-bound integration; canonical Generation and episode are not in Market Context and must not be inferred.
+
+**Checkpoint:** P2A_24H_CLOSED_BAR_GAP_IDENTIFIED / STANDALONE_PUBLIC_SPOT_POSITIVE / STRICT_CONTINUITY_NEGATIVE_TESTS / PRODUCTION_BS_CUTOVER_SEPARATE_GATE / WEB_UNCHANGED.
