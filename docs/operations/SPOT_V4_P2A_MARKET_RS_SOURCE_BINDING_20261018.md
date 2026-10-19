@@ -171,3 +171,204 @@ This supersedes the preceding **source-only pending release gate** for the WAIT_
 - **Rollback:** previous immutable production Web `a9f95762c1263695fc314102fa9d678d1c3aa552` retained. If a subsequent separately authorized rollback is necessary, atomically restore `presentation/current` to that exact release and restart only `fresh-rotation-web.service`. Original BS P6 producer/timer, canonical READY, PAPER, BE, LIVE and any Binance order path remain unchanged.
 
 **P2A_WAIT_P6_WEB_ONLY_RELEASE=`PASS_DEPLOYED_WITH_SAFE_PENDING_STATE`; P2A_FLOW_TRADE_SUITABILITY=`HOLD_UNVERIFIED_LIVE_FLOW_EXECUTION_LIQUIDITY`; P2B/P3/P4/P5=`UNCHANGED`.**
+
+
+## 2026-10-19 WIB — P2-A honest P6 liquidity sampling coverage (source-only)
+
+**Single-roadmap-goal scope:** clarify the actual availability and quality of immediate flow and spot liquidity from the existing original BS, without creating a scanner, changing original P6 collection, spending additional Binance request budget, altering Stage/Primary4 order or granting entry permission. Source policy independently reviewed in scripts/spot_v4_final_qualification_v1.py::_liquidity_for_entryable: only source entry-policy status ENTRYABLE_RESEARCH_CANDIDATE results in BinancePublicClient.get_ticker(symbol). There is no general per-coin P6 quote request for WAIT/RETEST/GEOMETRY cohorts. Original final_qualification_research_v1.py::_liquidity_snapshot() fills the other P6 rows with null quote fields. A null P6 quote on a WAIT candidate therefore does not prove a bad spread, no market liquidity, untradability or failed public Binance API request.
+
+**Strict source-bound output:** after the existing original MC→Opportunity→P6 exact identity, timestamp, authority and stale-data checks, the existing P2-A Web verifier reads the original P6 entry_policy_status to attach optional spot_quote_collection_state and spot_quote_policy_source=ORIGINAL_P6_ENTRYABLE_ONLY. Possible statuses:
+- NOT_REQUESTED_BY_P6_ENTRY_POLICY for recognized existing source WAIT statuses with no original quote. Based on audited P6 source-code policy, not a direct exchange request log.
+- TOP_OF_BOOK_OBSERVED_EXECUTION_UNVERIFIED when an original ENTRYABLE P6 record contains a valid bounded bid/ask/quote observation. This is not a depth/slippage/execution-filter PASS.
+- ENTRYABLE_QUOTE_UNAVAILABLE when source P6 marks an ENTRYABLE candidate but no admissible original quote exists; not automatically a Binance outage.
+- P6_POLICY_QUOTE_CONFLICT for a surprising quote on a recognized nonentryable P6 status; quarantine this conflicting quote rather than treating it as verified liquidity.
+- P6_ENTRY_POLICY_UNVERIFIED if source entry-policy status is missing or unknown; do not invent why sampling did not occur.
+- P6_SOURCE_NOT_VERIFIED at comparative row level when no exact P6 observation was admitted (including correctly pending previous-cycle P6). Never infer sampling reason from unrelated/currently unjoined source rows.
+
+**Flow class:** CLOSED_BAR_TAKER_PROXY_ONLY for verified original Binance Spot kline taker/volume closed-bar proxy; CLOSED_BAR_FLOW_PROXY_UNAVAILABLE or NO_SOURCE_BOUND_FLOW_EVIDENCE otherwise. Original immediate_flow_verified=false, execution_liquidity_verified=false and primary SOP V2.1 full flow/room/risk gates remain unchanged. New row primary4_quote_collection_counts summarizes sampling evidence, not a market-wide liquidity score, not an alternative candidate ranking.
+
+**Live authentic read-only evidence at 2026-10-19T03:21:08Z:** Market Context 03:19:05.838858Z, P6 03:19:58.314900Z, 60 exact original RS/P6 evidence joins, of which 59 were source-policy not requested and 1 observed a bounded P6 top-of-book quote; all 60 had valid closed-bar taker proxy. Across the full original P6 cohort: 3/67 ENTRYABLE, and 3/67 quote observed (two outside the Web exact-joined set). At this instant Primary4 4/4 NOT_REQUESTED_BY_P6_ENTRY_POLICY. This is a naturally rotating snapshot, not a permanent source count. best_coin_now=null, decision_authority=NONE, entry authorization false and no READY/PAPER/BE/LIVE mutation.
+
+**Test and release gate:** existing P2-A K1/K2 Native/P1 macro regressions plus adversarial sampling-classification tests 91/91 PASS. Real source and official Binance docs were reviewed; Binance Spot ticker top bid/ask data is not full depth or proof of fill quality (https://developers.binance.com/en/docs/products/spot/rest-api). No new API calls, no streaming subscriptions, no new route or UI assets. This source-only record does not prove deployed Web change. Exact Git blob parity, isolated HTTP/safety, deploy receipt, rollback and docs-only followup must be recorded separately.
+
+**Remaining P2-A blocker:** If broader current liquidity evidence is desired, that is a separately authorized choice about source sampling scope, request-weight budget and actual fill-quality research, not a reason to silently fetch all 60 candidates now. SOP V2.1 immediate aggressive order flow and execution-risk facts are still not available from this P6 closed-bar-only proxy and sparse top-of-book collection. No change to P2-B timing.
+
+
+## 2026-10-19 WIB — Actual P2-A quote collection policy Web-only R1 rollout
+
+**This production receipt supersedes the immediately preceding source-only release gate for this exact increment.** It proves observational sampling-state correctness, not full immediate live flow or executable liquidity.
+
+- Source [PR #1282](https://github.com/Shingiwoo/bottrade-spot/pull/1282) merged as exact Git `86814524231234a6c2364b81b9036e696f384198`. Prior active Web immutable release at preflight was `92b1c2452e027f5830097cfb1d7d0ab017cfa7d7`. No concurrent Web pointer drift at cutover.
+- Local original-VPS source QA: **91/91 PASS** across P2-A source and sampling negatives, K1/K2, Native/P1, and Macro Web tests. Canonical governance **PASS**, documentation-sync **PASS**, no paid Actions. Real original P6 policy verified to request a public ticker only for `ENTRYABLE_RESEARCH_CANDIDATE`; no original P6 producer or Binance request budget was modified.
+- Built root-owned immutable Web release at `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/86814524231234a6c2364b81b9036e696f384198`; **63/63 exact Git Web blobs** verified. Against actual prior Web only **two** existing backend files differed: `spot_v4_web/comparative_market_rs.py` and `spot_v4_web/comparative_selection.py`. All HTML/CSS/JS/frontend/static files remained byte-identical. No new route or Web UI panel.
+- Isolated staged original VPS FastAPI process: GET `/`, `/candidate`, `/health`, `/api/v3/live-root`, `/macro`, `/api/v3/macro-roadmap` all **HTTP200**. On the staging snapshot, current P6 was not exact-source-aligned and all four Primary-4 correctly showed `P6_SOURCE_NOT_VERIFIED` without a fabricated quote sampling decision; Stage/Primary4 order, best coin null, and mutation flags remained unchanged. Browser screenshot/visual QA **UNVERIFIED**; static assets unchanged.
+- Controlled Web-only atomic pointer cutover at `2026-10-19T03:26:55Z`: Web `92b1c245…` PID `90719` → `868145242…` PID `94063` by restarting **only** `fresh-rotation-web.service`. After cutover, **72 candidate rows, 60 exact Opportunity IDs, 4 Primary-4**; all four carried `NOT_REQUESTED_BY_P6_ENTRY_POLICY`, and never accepted missing quote as evidence of measured failed liquidity. Web `FRESH`, `decision_authority=NONE`, `best_coin_now=null`, all READY/PAPER/BE/LIVE flags false. Both original BS and Signal Dev timers remained active. Rollback was not needed.
+- Protected original VPS root receipt `/mnt/spot/research/ops_audit_receipts/root/p2a_quote_coverage_web_r1_20261019T032649Z.txt`. The previous immutable Web release `92b1c2452e027f5830097cfb1d7d0ab017cfa7d7` is retained for a separately authorized atomic pointer restore plus restart of only the Web service, if necessary.
+- **Open SOP V2.1 gates unchanged:** 1H taker candle proxy is not live immediate buyer-aggression persistence; top-of-book quote without depth/slippage is not confirmed executable liquidity; Stage/Generation/episode, macro source completeness, structural entry/invalidation/RR remain incomplete. No P2-B/P3/P4/P5 or canonical-trading changes. A broader source-sampling budget is a separate explicit decision, not an implied side effect of this R1 release.
+
+**P2A_P6_QUOTE_POLICY_OBSERVATION=`PASS_DEPLOYED_WEB_R1`; P2A_EXECUTION_LIQUIDITY_AND_IMMEDIATE_FLOW=`STILL_NOT_PROVEN`; BEST_COIN_NOW=`NULL`.**
+
+
+## 2026-10-19 WIB — P2-A Spot immediate-flow and liquidity source budget DECISION (AUDIT ONLY, NO NEW COLLECTION)
+
+**Roadmap gate:** original BOTTRADE-SPOT P2-A comparative coin source evidence, not P2-B timing, P3 expected move, P4 exit, P5 forward validation or any canonical trading authority. Decision status: **KEEP_COLLECTING_UNTIL_DECLARED_GATE**. No root operations, new endpoint, API request, websocket connection, live pilot, new scanner/producer/scheduler, UI change or Web deployment in this session.
+
+### Evidence from existing original BS VPS (read-only 2026-10-19T03:36:31Z)
+
+- Git source base before docs decision: \`3ec0d824f7c4707e817c3df633094c5f546b03e1\`; active immutable Web read model source: \`86814524231234a6c2364b81b9036e696f384198\`. Original BS timer, Signal Dev timer and fresh Web service all active; Web PID 94063. Available VPS RAM ~8.6 GB; free disk ~149 GB on 387 GB disk; **these are capacity snapshots only**, not a throughput, network availability or bandwidth-cost validation.
+- Current original Market Context at \`03:33:49.878323Z\`, downstream Final Qualification P6 at \`03:34:48.762474Z\`: 68 original P6 contexts, **4 ENTRYABLE_RESEARCH_CANDIDATE and 4 quote records**, 68 closed-bar flow guards. Original P6 only asks public quote for ENTRYABLE records in \`scripts/spot_v4_final_qualification_v1.py::_liquidity_for_entryable\`. The P2-A comparator now truthfully distinguishes not sampled vs missing/invalid measured quote. Counts are dynamic and not a market-wide liquidity estimate.
+- \`screener_v33/client.py\`: \`BinancePublicClient.get_ticker\` calls Spot \`/api/v3/ticker/24hr\` per symbol after loading exchangeInfo cache (TTL configuration defaults 300 seconds); historical \`get_aggregate_trades_between_paginated\` uses Spot \`/api/v3/aggTrades\` with 1000-row pages to disambiguate bounded **past** event windows. It is **not** a live taker stream. The existing \`_wait_for_request_slot\` throttles requests **per client instance** using \`CONFIG["REQUESTS_PER_SECOND"]\`; it does not provide a process-shared/IP-wide request-weight reservation or monitor and budget headers across original service instances.
+- Scanned relevant BS/Web Python paths for active public Spot \`@aggTrade\`, \`@bookTicker\`, or synchronized \`@depth\` producer usable by P2-A; no proven current reusable, per-coin original Spot feed was found. Other websocket code must not be assumed suitable or safe to import into the original trading owner. A repository search does not prove global absence of every independent process.
+
+### Current Binance Spot specification used for planning (checked 2026-10-19, no network test from VPS)
+
+Primary official docs: [Spot REST source](https://raw.githubusercontent.com/binance/binance-spot-api-docs/master/rest-api.md), [Spot WebSocket Market Streams](https://developers.binance.com/en/docs/products/spot/web-socket-streams), and [Spot General REST limits](https://developers.binance.com/en/docs/products/spot/rest-api). Weights are **IP request-weight units**, **not USD charges**. 429 requires backoff via \`Retry-After\`; repeated violations risk 418 IP bans. Active available request quota and \`X-MBX-USED-WEIGHT-*\` headers were **not measured** during this audit; never extrapolate available capacity by subtracting arbitrary assumptions from exchangeInfo's dynamic quota.
+
+| Binance Spot source | Documented REST weight or streaming limit | What evidence it yields | What it cannot prove |
+|---|---|---|---|
+| Original P6 \`GET /api/v3/ticker/24hr?symbol=\` | 2 per symbol, plus separate exchangeInfo 20 on cache miss | Current top bid/ask and 24h quote volume for existing ENTRYABLE cohort | Full depth, price impact, or unsampled WAIT-cohort liquidity |
+| \`GET /api/v3/ticker/bookTicker\` | Single symbol 2; \`symbols\` batch 4 | Top-of-book bid/ask and size for nominated symbols | Multi-level depth, durable displayed liquidity or fill |
+| \`GET /api/v3/depth\` | Limit 1–100: 5; 101–500: 25; 501–1000: 50; 1001–5000: 250 | A bounded exchange order-book snapshot with \`lastUpdateId\` | Future fill, hidden liquidity, spoof-free depth, continuous book validity without sequence updates |
+| \`GET /api/v3/aggTrades\` | 4 per request; up to 1000 aggregate fills per page | Historical aggregated taker trades, side via buyer-maker flag | Continuous real-time completeness when polled/page-bound; historical snapshots ≠ immediate flow |
+| \`GET /api/v3/klines\` | 2 per request | Completed-bar volume and taker-buy proxy already covered in BS | Trade-by-trade live order aggression |
+| Public Spot \`@aggTrade\` / \`@bookTicker\` WebSocket | No per-message REST polling weight; connection/control/bandwidth limits apply | Timestamped real-time aggregate fills and best bid/ask updates | Venue-wide net capital inflow, executable order quantity from spread alone |
+| Public Spot \`@depth20\` or full diff \`@depth\` | Streams rather than fixed REST polling; for local diff order book bootstrap with REST snapshot | Limited top-20 view or sequence-linked local order book | Reliable persistent depth unless sequence gap/reconnect/rebootstrap/freshness rules are enforced |
+
+WebSocket operational limits from current docs: connection maximum 24h, ping every 20 sec with pong deadline ~1 minute; 5 **incoming control** messages/sec inclusive of ping/pong/subscription commands; 1024 streams/connection; 300 connection attempts/5 min/IP. Distinguish incoming control messages from market event throughput. Local diff depth requires buffered deltas, exact lastUpdateId join, strict U/u sequence checks and **fail-closed on gaps**; 20-level partial snapshots are not a verified full local order book. \`data-stream.binance.vision\` supports public market streams but its connectivity must be independently verified from the VPS before any assumption of availability. Original customer/order/user-data streams are not relevant to public P2-A source and must remain separate.
+
+### Incremental weight exposure scenarios — *arithmetic only, not live IP usage*
+
+For 4 or 60 independently requested candidate symbols with 12 polls/min (one every 5 sec), **additional theoretical Spot IP request weight per minute**:
+
+| Poll option | 4 symbols | 60 symbols |
+|---|---:|---:|
+| Single-symbol \`bookTicker\` weight 2 | 4 × 12 × 2 = **96** | 60 × 12 × 2 = **1,440** |
+| Batch \`bookTicker\` one request at weight 4 | 12 × 4 = **48** | 12 × 4 = **48** (larger payload) |
+| Single-symbol \`aggTrades\` weight 4 | 4 × 12 × 4 = **192** | 60 × 12 × 4 = **2,880** |
+| Single-symbol depth ≤100 weight 5 | 4 × 12 × 5 = **240** | 60 × 12 × 5 = **3,600** |
+| Single-symbol depth 500 weight 25 | 4 × 12 × 25 = **1,200** | 60 × 12 × 25 = **18,000** |
+
+A *combined* 4-symbol per-5s aggTrades + ≤100 depth + batch bookTicker scheme would consume **480 extra weight/min** *before* retries, bootstrap, historical pagination, discovery scans, original BS jobs, and any other callers sharing the public IP. These are **not recommended polling cadences**. The 60-symbol scheme is not approved; the apparent request-weight saving with a batched bookTicker still does not supply executable depth or immediate taker persistence. WebSockets reduce repeated REST market polling but may produce substantial data egress/CPU/memory and require operational reconnect/rotation infrastructure. **No cost in USD, exact bandwidth or live rate-limit headroom can be claimed** without measurements and the VPS provider network tariff.
+
+### Source-choice decision within roadmap P2-A
+
+1. **ACCEPT current existing source as baseline only:** original closed-bar taker proxy + original P6 sampled public quote, with actual availability/source age and strict MC/P6 identity. No new Binance calls are required to expose the limitations correctly. Status: **SUPPORTED_READ_ONLY_OBSERVATION**.
+2. **PREFERRED INVESTIGATION, NOT ACTIVATED:** a **4-symbol, short-lived, isolated paper/research-only** public Spot \`@aggTrade\` + \`@bookTicker\` WebSocket proof-of-feasibility (8 market streams on one combined socket; if also partial \`@depth20\`, 12 streams). Strict dynamic symbol admission from already verified Primary-4 Opportunity and original Market Context IDs, source timestamp monotonicity, deduplication of aggregate IDs, maker flag interpreted correctly (\`m=true\` means buyer maker / seller taker), stale-event quarantine, safe stream unsubscribe on rotation, queue backpressure, reconnect, non-trading-only output, and separate proof of no canonical READY effects. **No route to execution or Web P2-A inference as trade PASS.**
+3. **CONDITIONAL, DO NOT START:** order-book-depth/slippage research using small bounded \`/api/v3/depth\` snapshots only after a complete shared-IP request-weight budget and expected order-notional/slippage model is documented. Never represent top bid/ask or an unsequenced partial depth snapshot as verified fill. For the WebSocket full-diff design, bootstrap snapshots and continuity make extra requests and substantial complexity necessary.
+4. **REJECT IN THIS SESSION:** per-5s REST polling across 60 coins; unconditional all-candidate stream subscriptions; new independent scanner, scheduler, or continuous production feed; any READY, PAPER, Telegram, BE, LIVE, order or scoring authority changes. This work belongs to a future separate bounded P2-A source feasibility goal, not automatically to P2-B or a live strategy.
+
+**Hard gates before any test request/subscription:** (G1) identify/quantify **all** Binance consumers on the VPS public IP and baseline \`X-MBX-USED-WEIGHT-*\` under natural cycles without disturbing current owners; (G2) prove external Spot public streaming endpoint reachable from the actual VPS and document failures/fallback without retries storm; (G3) pin explicit four-symbol maximum, single-connection ownership, subscription cadence and bounded memory/CPU/bandwidth, symbol churn thresholds and reconnect ceiling; (G4) define causal join to original Opportunity ID, original MC ID/as-of, event sequence freshness and duplicate handling; (G5) satisfy adversarial source/telemetry/staleness tests, 429/418 backoff and invariant no READY/PAPER/BE/LIVE mutation; (G6) Git approval, QA, rollout/rollback plan, strict source isolation and separate independent forward quality review. If any gate fails, report **HOLD_SOURCE_NOT_PROVEN**, not absent market flow or buy/sell permission.
+
+**Decision:** \`P2A_BINANCE_FLOW_LIQUIDITY_SOURCE_OPTIONS=EVALUATED\`; \`P2A_NEW_COLLECTION=HOLD_GATES_G1_TO_G6\`; \`P2A_BEST_COIN_NOW=NULL\`. Main SOP V2.1 remains mandatory for trade suitability; SOP V2.2 only covers a later entry-timing addendum. This decision creates **no** new trading, Binance market data, Web or producer task.
+
+
+## 2026-10-19 WIB — P2-A G1/G2 original VPS bounded feasibility probe (NO LIVE PILOT)
+
+**Objective/roadmap lock:** This is **only** the declared G1 (shared Spot IP request-weight snapshot / original consumer inventory) and G2 (VPS-to-public-Spot-WebSocket connectivity) feasibility check authorized after the preceding source-options decision. It does **not** authorize a 4-coin continuous pilot, new background producer, polling, auto-reconnect, order-book build, additional scheduling, canonical READY, PAPER, Telegram, BE or LIVE. No files/services/active Web/trading systems were changed. The P2-A flow/liquidity selection gap remains open.
+
+**Verified official Binance rule:** the response header `X-MBX-USED-WEIGHT-1M` is the **total Spot request weight for the public IP over the active minute**, not requests made by a single client, and includes this audit's own requests. [Official REST IP limit specification](https://github.com/binance/binance-spot-api-docs/blob/master/rest-api.md#ip-limits) and [official Spot WebSocket stream event schema](https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams).
+
+**G1 precise observation on production VPS, 2026-10-19 UTC:**
+
+| Source audit sample | Result |
+|---|---|
+| `03:47:49.638Z` one unauthenticated public `GET /api/v3/time` | HTTP 200, `X-MBX-USED-WEIGHT-1M=1985`, 294 ms |
+| `03:47:56.933Z` second identical public GET | HTTP 200, `X-MBX-USED-WEIGHT-1M=2204`, 251 ms |
+| Same fixed `03:47` UTC rate window | **+219 IP weight** over ~7.3 seconds, including the probe requests themselves; not **219 request calls** |
+| Throttling/errors | Neither audit request showed 429, 418 or Retry-After |
+| Ownership inventory | During the Unified BS one-shot original runner plus Signal Dev Paper consumer, inspected active PID trees and scripts using `BinancePublicClient`/direct Spot public REST. Identified concurrent discovery scanner, Web, original BS subjobs and Signal Dev Paper. `BinancePublicClient` implements per-instance `_wait_for_request_slot`, **not** a proven machine-wide/IP-weight reservation. Other programs/hosts egressing through the same public IP were not exhaustively identified. |
+
+**G1 decision = `PARTIAL_MEASURED__HOLD_SHARED_IP_BUDGET`.** The two header samples demonstrate the combined counter rises during normal running services and justify restraint. They do **not** attribute the +219 weight to a named process, demonstrate a 5-minute-cycle maximum, quantify the shared exit IP's full cross-process/scheduled load, prove all REST hosts use the same IP, or establish safe allowance below the *live* exchangeInfo rate-limit quota. No per-minute extrapolation or allocation to future 4/60-coin pilots is permitted.
+
+**G2 one-shot short-lived evidence (no retained stream, no retries):**
+
+| Endpoint / check | Result |
+|---|---|
+| `wss://stream.binance.com:9443/ws/btcusdt@aggTrade` | TLS 1.3, HTTP 101 WebSocket upgrade, **172 initial data bytes** observed, connection closed after ~1.30 seconds |
+| `wss://data-stream.binance.vision:443/ws/btcusdt@aggTrade` | TLS 1.2, HTTP 101 WebSocket upgrade, **172 initial data bytes** observed, connection closed after ~1.28 seconds |
+| Extra independent `data-stream.binance.vision:443` check at `03:49:26Z` | RFC 6455 `Sec-WebSocket-Accept` hash matched; parsed exactly **one** JSON event with `e=aggTrade`, `s=BTCUSDT`, integer `a/E/T`, boolean `m` (buyer-is-maker), and event age ~**133 ms** at receipt; terminated after ~1.08 seconds |
+| Kinds of traffic | Only two `GET /api/v3/time` public Spot requests plus at most three finite WebSocket connections in this bounded audit; one parsed event, no historical fetch, orders, secrets, API keys, subscriptions beyond the URL-scoped brief `aggTrade` test, long-running process, write to producer, or scheduled monitoring |
+
+**G2 decision = `PASS_PUBLIC_ENDPOINT_REACHABILITY_AND_SINGLE_EVENT_SCHEMA`, `HOLD_CONNECTION_STABILITY_AND_SOURCE_COMPLETENESS`.** The one-event test establishes live public Spot reachability from this VPS, including a correctly structured maker-side field. It does **not** prove sustained connection reliability, stream capacity under simultaneous 4-symbol load, event ordering/deduplication, clock-skew stability, reconnection, dropout/recovery, or full downstream source-bound Opportunity/MarketContext causal identity. It does not measure trade-size slippage, executable book depth, or venue-wide net funds flow.
+
+**Protected original VPS receipts (not public Git datasets):**
+- `/mnt/spot/research/ops_audit_receipts/root/p2a_g1_g2_finite_probe_20261019T034759Z.json`, SHA256 `aee4bada88554343eea3596dc4dc79e47a3cfe755ce014bf46e34822ca5c6d56`.
+- `/mnt/spot/research/ops_audit_receipts/root/p2a_g2_one_event_validation_20261019T034927Z.json`, SHA256 `8fadc1d54a9ea696d19802aa3b2b113c4a183194343715ce034e596ddc4f6956`.
+- At read-only acceptance ~`03:50:27Z`, original active immutable Web remained `86814524231234a6c2364b81b9036e696f384198`, PID `94063`, `FRESH`, 74 candidates / 60 exact / Primary4 4, `decision_authority=NONE`, `best_coin_now=null`, mutation flags false; both original BS and Signal Dev timers active. No public REST or WebSocket consumer was installed or left running.
+
+**Roadmap next gate, not activated:** To close G1, take a controlled short read-only series of the IP-weight headers across *full natural BS cycles* with actual used-weight/limit values and enumerate all consumers and other possible same-IP hosts; then publish a budget with rate-limit headroom, retry/backoff and abort thresholds **before** any four-coin feed. A future **separately scoped** P2-A G3/G4/G5/G6 design must establish one owner, max 4 symbols, bounded state, failure/reconnect and exact causal source constraints; P2-B remains untouched. **Decision: `NO_NEW_COLLECTION`; `G1=HOLD_PARTIAL`; `G2=PASS_BRIEF_CONNECTIVITY_ONLY`; `G3_TO_G6=HOLD`; `P2A_TRADE_SUITABILITY=NOT_VERIFIED`.**
+
+
+## 2026-10-19 WIB — P2-A G1 natural-cycle Binance Spot shared-IP weight measurement (read-only)
+
+**Goal-locked and authority boundary:** This completes only the **measurement portion** of the G1 source-budget gate. The original Unified BS and Signal Dev owners, original P6 source/market-data requests, Web R1, source ranking, READY, PAPER, BE, LIVE, Telegram and trading remain **unchanged**. No scanner, recurring task, sustained stream, scheduler, API key, order request, or runtime modification was created. Decision: G1A natural weight/quota measurement PASS; G1B complete IP-budget attribution and safe spare capacity HOLD; G2 brief connectivity PASS only; G3–G6 not started.
+
+**Exact original VPS methodology:** From **2026-10-19T04:10:07.781734Z to 04:17:19.782192Z** (432.0 seconds, 7m12s), a finite root-only audit used exactly **36 unauthenticated Binance Spot GET /api/v3/time probes** at approximately 12-second spacing, plus **one GET /api/v3/exchangeInfo?symbol=BTCUSDT** to read the current exchange limit. No 418/429, retries, repeated network error, or high-quota abort occurred. All 36 time reads completed; no audit process was left running. The one-off agent connection reset briefly made the notification orphaned, but original PID was independently confirmed running without restart and the final complete receipt verified. Official limit rules: https://developers.binance.com/en/docs/products/spot/rest-api .
+
+**Actual live quota:** ExchangeInfo at 04:10:08Z returned HTTP 200, REQUEST_WEIGHT **6,000 per MINUTE (1-minute window)** and its own used-weight header **20**. Each subsequent GET carried X-MBX-USED-WEIGHT-1M, **total weight attributed to that IP**, not the count of calls by any named program. The audit's requests are included in the counter. These are samples, so no observed maximum is a proven true peak between probes.
+
+| UTC minute | Samples | Lowest sampled IP weight | Highest sampled IP weight |
+|---|---:|---:|---:|
+| 04:10 | 5 | 21 | 1,583 |
+| 04:11 | 5 | 983 | 1,093 |
+| 04:12 | 5 | 299 | 419 |
+| 04:13 | 5 | 981 | 1,025 |
+| 04:14 | 5 | 1 | 1,023 |
+| 04:15 | 5 | 833 | 2,439 |
+| 04:16 | 5 | 1,145 | **2,479** |
+| 04:17 | 1 | 885 | 885 |
+
+The **highest sampled utilization** was **2,479/6,000 = 41.32%** and arithmetic remaining capacity at that precise sample was **3,521 weight (58.68%)**. This is **not** proof of a minimum remaining capacity during unseen bursts or a reserved allowance for a new four-coin pilot. Per-minute sampled max-minus-min is also not the total minute's consumption.
+
+**Natural original producer evidence:** At audit start the existing source baseline Market Context was 04:06:26.046425Z and P6 04:07:14.404828Z. One **new complete original natural publication sequence** occurred during audit: Market Context **04:10:21.048114Z** (66 contexts, detected 04:10:32Z) followed by P6 **04:11:15.156096Z** (66 contexts, detected 04:11:20Z), **54.108 seconds between source publication timestamps**. The audit recorded two files per source (**baseline + one newer snapshot**), **not two complete new cycles**. The second ordinary BS service naturally started **04:15:03Z** and had not completed another MC-to-P6 publication pair by the finite monitor deadline. No source identity join/entry trading readiness was retested or inferred from timestamp-only evidence.
+
+**Consumer inventory:** A static original-VPS code scan counted **31 Spot V4 Python script files** referencing Binance client, host or relevant REST endpoints; **not 31 concurrently calling processes**. At **04:12:15Z**, one instant recorded six relevant active application processes; the longer bounded audit observed **14 distinct service/script label classes** across its process samples, including discovery/scanner, Sonar, strategy-matrix, Signal Dev and Web. Existing BinancePublicClient uses a per-instance request throttle. These snapshots cannot attribute any amount of the shared IP-weight header to one named service or exclude other tenants behind the same public IP. A separate read-only service-journal receipt includes natural BS run 04:10:07Z–04:12:38Z (~2m31s wall time) and recurring Signal Dev activity.
+
+**Immutable root-only receipts, hashes verified on the original VPS:**
+- /mnt/spot/research/ops_audit_receipts/root/p2a_g1_full_cycle_ipweight_20261019T041719Z.json — SHA256 4003953d4a68ea0b629c8c6bd89c002d38a6673f9d87dac70d569ac7239a9c76.
+- /mnt/spot/research/ops_audit_receipts/root/p2a_g1_consumer_inventory_20261019T041215Z.json — SHA256 f1f9d1edcd9d13a5f0139c780041a1cc17ebf7daa997f7a85a748e480ed7c759.
+- /mnt/spot/research/ops_audit_receipts/root/p2a_g1_natural_unit_timeline_20261019T041446Z.json — SHA256 dce94ac1aa0b366223cbbfc96e6f62c63ddc1bfc3764104e0c9cdec8b73c1e3d.
+
+**Production safety postcheck 04:18:34Z:** Active Web immutable source still **86814524231234a6c2364b81b9036e696f384198**, Web service PID 94063, FRESH, 72 candidate rows/60 exact/four Primary-4, both BS and Signal Dev timers active. Decision authority NONE, best_coin_now null, all READY/PAPER/BE/LIVE mutation flags false.
+
+**G1 outcome:** G1A_USAGE_AND_CURRENT_EXCHANGE_QUOTA=PASS_BOUNDED; G1B_SAFE_SHARED_IP_BUDGET=HOLD_ATTRIBUTION_AND_UNOBSERVED_BURSTS; G2=PASS_BRIEF_CONNECTIVITY_ONLY; G3_TO_G6=NOT_STARTED; P2A_LIVE_FLOW_AND_EXECUTABLE_DEPTH=NOT_PROVEN. Do not use 3,521 as spendable quota; no four-symbol feed is authorized. A future bounded, independently authorized P2-A session must define per-owner shared-IP budget/abort rules with representative stress, retries, routing and source freshness before proceeding, and must not drift into P2-B.
+
+
+## 2026-10-19 WIB — P2-A G1B shared-IP budget: offline fail-closed proposal, NOT production allocation
+
+**Scope / source:** Main SOP V2.1 and P2-A comparative research remain authoritative. Prior authentic original VPS G1 receipt (2026-10-19 04:10:07–04:17:19 UTC) had 36 public /time requests over 432 seconds and live Binance exchangeInfo REQUEST_WEIGHT=6,000/min; highest sparsely observed IP used-weight=2,479. These are IP-wide sample facts, not per-process attribution and not a stress-test upper bound. Official Binance Spot limits, 429/418 and Retry-After: https://developers.binance.com/en/docs/products/spot/rest-api .
+
+**Source code audit:** Original screener_v33/client.py uses CONFIG REQUESTS_PER_SECOND=18.0 scoped to each BinancePublicClient instance, Retry total=3 and backoff=0.5 with respect_retry_after_header enabled. Neither the per-instance throttle nor the 31 Spot source references or 14 observed process-label classes provides globally coordinated IP-weight reservations. Static and process inventories do not prove the API cost of each producer; competing same-IP hosts remain possible.
+
+### Ledger of named source owners
+
+| Current owner | Proven status | Currently verified per-owner cap | Proposed additional P2-A quota |
+|---|---|---|---|
+| ORIGINAL_UNIFIED_BS | Existing original Unified BS and its subprocesses | UNKNOWN / unmetered (not zero) | No new weight granted |
+| SIGNAL_DEV_PAPER | Existing canonical paper-signal consumer | UNKNOWN / unmetered | No new weight granted |
+| OTHER_SPOT_AND_SHARED_EGRESS | Direct REST callers, other sidecars/hosts sharing egress | UNKNOWN / unmetered | No new weight granted |
+| P2A_OPTIONAL_RESEARCH | Hypothetical four-coin comparative flow/liquidity pilot, NOT running | No live governor/producer installed | **ZERO weight/min approved** |
+
+The UNKNOWN cells must NEVER be interpreted as a new limiter or instructions to stop the original system. P2-A zero is only the explicit additional permission cap. No per-owner paid quota or active capacity has been established.
+
+### Provisional *unactivated* fail-closed research envelope
+
+| Rule | Hypothetical percentage of current limit | If Binance limit is 6,000/min |
+|---|---:|---:|
+| Optional new research soft stop | 70% | 4,200 |
+| Optional new research hard stop | 80% | 4,800 |
+| Hypothetical retry reserve | 10% | 600 |
+| Hypothetical unseen-burst reserve | 10% | 600 |
+| Hypothetical combined reserve | 20% | 1,200 |
+
+This is a conservative engineering proposal, **not Binance-mandated thresholds and not installed**. An offline advisory assessment fails closed on HTTP 429 (respect Retry-After), 418 (ban and respect Retry-After), 403/WAF possibility, missing/unknown HTTP status, missing dynamic exchangeInfo quota, missing/invalid used-weight header, header older than 15 seconds, invalid estimated next request weight, unknown/unmetered owner, soft/hard envelope crossings, or simply the zero P2-A budget. These rules are NOT applied to existing live original BS/Signal Dev owners, which would require separately approved safe cross-process design.
+
+### Code, receipt and acceptance
+
+- Existing-file consumers and Web unchanged. New pure Python research/spot_v4_p2a_g1b_ip_weight_budget_v1.py validates a supplied *offline* original source receipt including quota, 36 UTC-ordered IP-weight headers, independently recomputed minute peaks, bounded duration, initial baseline plus at least one observed MC/P6 natural publication, and any error/abort. It prints a diagnostic only; it never connects to Binance or any live service.
+- New tests/test_spot_v4_p2a_g1b_ip_weight_budget_v1.py covers adversarial missing/malformed/tampered observation, missing/stale headers, 403/418/429, dynamic limit changes, proposed stop boundaries, unknown owners, and safety guarantees. With existing P2-A exact-source and macro Web regressions **49/49 PASS**.
+- Actual original-VPS read-only audit input: /mnt/spot/research/ops_audit_receipts/root/p2a_g1_full_cycle_ipweight_20261019T041719Z.json (SHA256 4003953d4a68ea0b629c8c6bd89c002d38a6673f9d87dac70d569ac7239a9c76). Offline evaluation generated protected root-only receipt /mnt/spot/research/ops_audit_receipts/root/p2a_g1b_offline_budget_20261019T0452Z.json, SHA256 62892244a054763b4ec6bb68f7788400c63678c486657ac8be870942efb0c8a6.
+- Direct authentic evaluation: sampled peak 2,479, dynamic quota 6,000, instantaneous arithmetic spare 3,521, proposed unactivated soft=4,200/hard=4,800, two proposed reserves 600+600. Output: status HOLD_G1B_UNATTRIBUTED_IP_USAGE; production_enforcement_installed=false; g1b_shared_ip_budget_approved=false; p2a_four_coin_pilot_authorized=false; decision_authority=NONE and trade mutation flags false.
+- No new Binance REST/WebSocket calls were made by model/tests. This commit is source research only, not deployed, not imported by any existing producer or Web. No extra timer, scanner, cron, daemon, route, startup or order path has been added.
+
+**Decision and remaining prerequisite:** G1B_OFFLINE_POLICY_CONTRACT=PASS_TESTED, G1B_REAL_IP_SHARED_RESERVATION=HOLD, G2=PASS_BRIEF_CONNECTIVITY_ONLY, G3_TO_G6=NOT_STARTED, P2A_NEW_MARKET_DATA_COLLECTION=DENIED_NOT_YET_AUTHORIZED. Before any separately approved 4-coin research pilot: quantify/enforce allocations across original owner processes, shared-IP egress and other hosts, race-free reservations, actual used-weight header freshness, 429/418 backoff across processes, retries/burst safety, event/source exact identity and disconnect handling. Do not treat observed spare capacity as spendable quota or advance to P2-B.
