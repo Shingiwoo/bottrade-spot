@@ -240,6 +240,64 @@ class QuickRadarV2Tests(unittest.TestCase):
                 self.assertEqual(result["market_regime"]["usdt_d"]["status"], "UNAVAILABLE")
                 self.assertFalse(result["ui"]["can_buy"])
 
+
+    def test_basic_market_summary_is_evidence_bound(self):
+        btc = {"5m": make_bars("BTCUSDT", "5m"),
+               "15m": make_bars("BTCUSDT", "15m"),
+               "1h": make_bars("BTCUSDT", "1h")}
+        market = _market(btc)
+        from spot_v4_web.quick_radar_v2_shadow import _basic_market
+        result = _basic_market(market)
+        self.assertIn(result["label"], ("Pasar campuran", "BTC sedang pulih", "Pasar berisiko"))
+        self.assertIn("belum", result["eth_direction"].lower())
+        self.assertIn("belum", result["usdt_direction"].lower())
+        self.assertIn("bukan sinyal BUY", result["action"])
+
+    def test_basic_candidate_must_not_make_up_entry_sl_tp(self):
+        result = build_dual_radar("ALT,AMP", FakeSpotCache(), now_ms=NOW)
+        for row in result["candidates"]:
+            with self.subTest(symbol=row["symbol"]):
+                basic = row["basic"]
+                self.assertEqual(basic["decision"], "BELUM_ENTRY")
+                self.assertIsNone(basic["entry"])
+                self.assertIsNone(basic["stop_loss"])
+                self.assertEqual(basic["targets"], [])
+                self.assertFalse(basic["can_buy"])
+                self.assertIsInstance(basic["reason"], str)
+                self.assertIsInstance(basic["next_step"], str)
+                self.assertEqual(basic["breakout_trigger_5m"], round(row["levels"]["trigger_5m"], 8))
+                self.assertIn("belum tersedia", basic["target_reason"].lower())
+
+    def test_basic_dynamic_explanations_follow_actual_evidence(self):
+        from spot_v4_web.quick_radar_v2_shadow import _basic_candidate
+        weak = _basic_candidate(status="WATCH_COMPRESSION", rs3=-1.28,
+                                buyer3=34.9, rvol=1.59, trigger=.00895, low12=.0087)
+        self.assertEqual(weak["label"], "Bersiap, belum kuat")
+        self.assertIn("Lebih lemah dari BTC", weak["reason"])
+        self.assertIn("Penjual lebih dominan", weak["reason"])
+        self.assertIn("Volume di atas rata-rata", weak["reason"])
+        self.assertIn("5M close", weak["next_step"])
+        self.assertFalse(weak["can_buy"])
+        strength = _basic_candidate(status="RECHECK_RISK_PENDING", rs3=1.7,
+                                    buyer3=68.0, rvol=2.2, trigger=.00902, low12=.0088)
+        self.assertIn("Lebih kuat dari BTC", strength["reason"])
+        self.assertIn("Pembeli dominan", strength["reason"])
+        self.assertIsNone(strength["entry"])
+        self.assertNotEqual(strength["decision"], "BUY")
+
+    def test_basic_market_does_not_rename_proxy_as_tradingview(self):
+        from spot_v4_web.quick_radar_v2_shadow import _basic_market
+        market = _market({"5m": make_bars("BTCUSDT", "5m"),
+                          "15m": make_bars("BTCUSDT", "15m"),
+                          "1h": make_bars("BTCUSDT", "1h")},
+                          usdt_d={"available":True,"change_1h_pp":-.01,"pct":6.6,
+                                  "is_proxy":True,"source":"coingecko_global_market_cap_percentage_usdt"},
+                          eth_btc={"available":True,"change_1h_pct":-.03,"price":.029})
+        basic = _basic_market(market)
+        self.assertIn("sedikit mendukung", basic["usdt_direction"])
+        self.assertIn("ETH melemah", basic["eth_direction"])
+        self.assertNotIn("BUY", basic["meaning"])
+
     def test_no_runtime_actions_or_api_orders(self):
         import inspect
         import spot_v4_web.quick_radar_v2_shadow as module
