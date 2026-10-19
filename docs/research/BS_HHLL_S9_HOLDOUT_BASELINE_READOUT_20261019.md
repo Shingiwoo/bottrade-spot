@@ -1,8 +1,8 @@
 # BS S9 — Frozen Holdout Baseline Readout & NO-GO (2026-10-19 WIB)
 
-**Change ID:** `BS_HHLL_S9_OUTCOME_BLIND_BASELINE_HOLDOUT_20261019`  
-**Sector owner:** `ENTRY_RESEARCH`. **Authority:** HISTORICAL_BASELINE_ONLY.  
-**Freeze:** outcome-blind manifest commit `b2eed30338e46322aa1798a41ecff07c32d5a8a8`, followed by the locked protocol commit `52fe1b338ff173671644b1ae0519ea25eb36fedc`, both **before** public Spot prices were read for the selected cohort. The registry sample does not change after observation.  
+**Change ID:** `BS_HHLL_S9_OUTCOME_BLIND_BASELINE_HOLDOUT_20261019`
+**Sector owner:** `ENTRY_RESEARCH`. **Authority:** HISTORICAL_BASELINE_ONLY.
+**Freeze:** outcome-blind manifest commit `b2eed30338e46322aa1798a41ecff07c32d5a8a8`, followed by the locked protocol commit `52fe1b338ff173671644b1ae0519ea25eb36fedc`, both **before** public Spot prices were read for the selected cohort. The registry sample does not change after observation.
 **Immediate decision:** `NO_GO_FOR_CANONICAL_PROMOTION`; cannot estimate S2–S7 challenger improvement or win rate from this data.
 
 ## 1. Data, independent holdout selection and provenance
