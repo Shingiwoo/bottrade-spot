@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B original Python-source root staging and offline rollback
+
+- New read-only scripts/ops/spot_v4_p2a_g1b_original_dependency_rollback_audit_v1.py and its adversarial tests, plus current P2-A runbook. The original 475 Python-source files were independently copied and hashed, with only one existing source changed and one G1B observer added (476 files). The stage is root-only and is NOT a full deployable runtime.
+- Unified BS and Signal Dev bounded AST local import graph has 0 unresolved local imports, but hardcoded Signal Dev APP_ROOT and dynamic imports/venv/subprocess/state remain blockers. Simulated atomic pointer revert succeeded in protected stage only. No systemd, source, Web or Binance changes.
+- Final protected manifest SHA256 7302c2b2b0153f4e208d94da16a4b6525166508b7f899d7eaad219e9ab7aee8b; 101/101 related regressions PASS; real G1B single-owner observer and four-coin pilot HOLD. No new public IP or paid GitHub Actions.
+
 ## 2026-10-19 — P2-A G1B original-source exact overlay stage; not installable yet
 
 - Add a pure pinned-byte source overlay stager and adversarial tests. It reads the existing original BS client with exact pinned SHA256 bae1502cd10311e59a9b66bc2a0ea5e34e45c7c2639d2a8bfa994f2654a21163 and observer source SHA256 1a8cc5ab2cbf2be810834cb0b085408204be96f40ca02a6e2609e564f88b492f from pinned Git 4af87a2647f2472617e3bd16fdf6faa46e34aed3.
