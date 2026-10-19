@@ -1,0 +1,25 @@
+{
+  "model": "BS_STRUCTURE_T0_REAL_MARKET_REPLAY_R1",
+  "stage": "S6_TO_S9_RETROACTIVE_INTEGRATION_GAP_REPAIR",
+  "authority": "RESEARCH_ONLY",
+  "source": "BINANCE_SPOT_PUBLIC_ASOF_ONLY",
+  "no_post_ready_outcomes_read": true,
+  "s9_preregistered_cohort_sha256": "b93debb24c44fb6353c85c73e0524e42919a3b85b38e9b065698546ebd0f467c",
+  "s9_original_preoutcome_commit": "b2eed30338e46322aa1798a41ecff07c32d5a8a8",
+  "cohort_description": "4 frozen S8 cases plus all 30 exact S9 original signal IDs",
+  "excluded_downstream": "NO_S8_S9_FIRST_HIT_OUTCOMES_USED_FOR_REGIME_OR_LOCATION",
+  "profiles_not_calibrated": true,
+  "part_files": [
+    {
+      "file": "bs_t0_real_market_structure_replay_r1_part1_20261019.json",
+      "row_count": 17,
+      "sha256": "828cc371a05ac39918c4b6f923a63c64b1cd5f086d3f90e728d661be45c37435"
+    },
+    {
+      "file": "bs_t0_real_market_structure_replay_r1_part2_20261019.json",
+      "row_count": 17,
+      "sha256": "54fb034e6ac5fe685ad28b8cbb975b6864764d3e42f5264b9e1fe5a70b14aba2"
+    }
+  ],
+  "total_rows": 34
+}
