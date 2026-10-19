@@ -331,9 +331,31 @@ def verified_source_flow_liquidity(*, final_state, market_state,
                     'quote_volume_24h':vol,
                     'depth_execution_not_verified':True,
                 }
+        # Original P6 _liquidity_for_entryable() requests a public ticker
+        # only for ENTRYABLE_RESEARCH_CANDIDATE. A missing quote on a WAIT
+        # candidate therefore is *not* a measured failure of liquidity.
+        # This is a source-policy interpretation, not a ticker request log.
+        policy=row.get('entry_policy_status')
+        nonentry={'WAIT_RETEST','WAIT_GEOMETRY',
+                  'WAIT_REQUALIFICATION','WAIT_THESIS_RESET'}
+        if policy=='ENTRYABLE_RESEARCH_CANDIDATE':
+            quote_state=('TOP_OF_BOOK_OBSERVED_EXECUTION_UNVERIFIED' if book
+                         else 'ENTRYABLE_QUOTE_UNAVAILABLE')
+        elif policy in nonentry:
+            quote_state=('P6_POLICY_QUOTE_CONFLICT' if book
+                         else 'NOT_REQUESTED_BY_P6_ENTRY_POLICY')
+        else:
+            quote_state='P6_ENTRY_POLICY_UNVERIFIED'
+        if quote_state=='P6_POLICY_QUOTE_CONFLICT':
+            book=None  # never promote contradictory source metadata
         if proxy is None and book is None:
             continue
         result[key]={
+            'spot_quote_collection_state':quote_state,
+            'spot_quote_policy_source':'ORIGINAL_P6_ENTRYABLE_ONLY',
+            'closed_bar_flow_evidence_class':(
+                'CLOSED_BAR_TAKER_PROXY_ONLY' if proxy else
+                'CLOSED_BAR_FLOW_PROXY_UNAVAILABLE'),
             'source':'ORIGINAL_BS_P6_EXACT_MARKET_CONTEXT_RESEARCH',
             'opportunity_id':key,
             'market_context_id':anchor['market_context_id'],

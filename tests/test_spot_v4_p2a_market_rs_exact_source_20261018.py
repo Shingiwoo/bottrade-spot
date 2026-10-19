@@ -307,6 +307,7 @@ def flow_qualification_fixture():
         'opportunity_id':'UO-EXACT',
         'symbol':'ETHFIUSDT',
         'evaluated_at':late,
+        'entry_policy_status':'ENTRYABLE_RESEARCH_CANDIDATE',
         'decision_authority':'RESEARCH_ONLY',
         'execution_effect':'NONE','shadow_only':True,
         'ready_mutation':False,'paper_mutation':False,'live_order_change':False,
@@ -544,3 +545,88 @@ def test_p6_matched_without_valid_taker_or_spot_quote_is_unavailable_not_wait():
     assert q['primary4_compared'][0]['p6_source_alignment_status']=='P6_EVIDENCE_UNAVAILABLE'
     assert q['primary4_compared'][0]['closed_bar_flow_proxy_present'] is False
     assert q['primary4_compared'][0]['entry_plan_authorized'] is False
+
+
+def test_p6_quote_coverage_matches_original_entryable_only_sampling_policy():
+    from spot_v4_web.comparative_market_rs import verified_source_flow_liquidity
+    m,o,rows,f=flow_qualification_fixture()
+    rs=projection(m,o,rows)
+    states=[
+        ('ENTRYABLE_RESEARCH_CANDIDATE', True,
+            'TOP_OF_BOOK_OBSERVED_EXECUTION_UNVERIFIED', True),
+        ('ENTRYABLE_RESEARCH_CANDIDATE', False,
+            'ENTRYABLE_QUOTE_UNAVAILABLE', False),
+        ('WAIT_RETEST', False,
+            'NOT_REQUESTED_BY_P6_ENTRY_POLICY', False),
+        ('WAIT_GEOMETRY', False,
+            'NOT_REQUESTED_BY_P6_ENTRY_POLICY', False),
+        ('WAIT_REQUALIFICATION', False,
+            'NOT_REQUESTED_BY_P6_ENTRY_POLICY', False),
+        ('WAIT_THESIS_RESET', False,
+            'NOT_REQUESTED_BY_P6_ENTRY_POLICY', False),
+        (None, False, 'P6_ENTRY_POLICY_UNVERIFIED', False),
+        ('FUTURE_STATUS', False, 'P6_ENTRY_POLICY_UNVERIFIED', False),
+        ('WAIT_RETEST', True, 'P6_POLICY_QUOTE_CONFLICT', False),
+    ]
+    for policy,quote_present,want,accepted_quote in states:
+        x=deepcopy(f)
+        x['contexts'][0]['entry_policy_status']=policy
+        if not quote_present:x['contexts'][0]['liquidity']={}
+        out=verified_source_flow_liquidity(final_state=x,market_state=m,
+             evaluated_at=NOW,verified_rs=rs)
+        assert 'UO-EXACT' in out,(policy,quote_present)
+        e=out['UO-EXACT']
+        assert e['spot_quote_collection_state']==want
+        assert bool(e['spot_quote_liquidity']) is accepted_quote
+        assert e['spot_quote_policy_source']=='ORIGINAL_P6_ENTRYABLE_ONLY'
+        assert e['closed_bar_flow_evidence_class']=='CLOSED_BAR_TAKER_PROXY_ONLY'
+        assert e['immediate_flow_verified'] is False
+        assert e['execution_liquidity_verified'] is False
+        z=compare_current_candidates(rows,evaluated_at=NOW,
+            observational_market_rs=rs,observational_flow_liquidity=out)
+        a=z['primary4_compared'][0]
+        assert a['spot_quote_collection_state']==want
+        assert a['spot_quote_liquidity_present'] is accepted_quote
+        if want=='NOT_REQUESTED_BY_P6_ENTRY_POLICY':
+            assert 'SPOT_QUOTE_NOT_SAMPLED_BY_P6_ENTRY_POLICY' in a['comparison_gaps']
+            assert 'SPOT_QUOTE_LIQUIDITY_UNAVAILABLE' not in a['comparison_gaps']
+        if want=='ENTRYABLE_QUOTE_UNAVAILABLE':
+            assert 'SPOT_QUOTE_LIQUIDITY_UNAVAILABLE' in a['comparison_gaps']
+        if want=='TOP_OF_BOOK_OBSERVED_EXECUTION_UNVERIFIED':
+            assert 'SPOT_QUOTE_LIQUIDITY_UNAVAILABLE' not in a['comparison_gaps']
+        assert a['immediate_flow_evidence_class']=='CLOSED_BAR_TAKER_PROXY_ONLY'
+        assert z['primary4_quote_collection_counts']=={want:1}
+        assert z['best_coin_now'] is None
+        assert z['ready_mutation'] is False and z['live_order_change'] is False
+
+
+def test_quote_sample_policy_never_substitutes_missing_previous_p6():
+    m,o,rows,f,rs,evidence,pending=previous_p6_fixture()
+    q=compare_current_candidates(rows,evaluated_at=NOW,
+        observational_market_rs=rs,observational_flow_liquidity=evidence,
+        p6_previous_cycle_pending=pending)
+    x=q['primary4_compared'][0]
+    assert x['p6_source_alignment_status']=='WAIT_P6_SAME_MARKET_CONTEXT'
+    assert x['spot_quote_collection_state']=='P6_SOURCE_NOT_VERIFIED'
+    assert x['immediate_flow_evidence_class']=='NO_SOURCE_BOUND_FLOW_EVIDENCE'
+    assert x['spot_quote_liquidity_present'] is False
+    assert q['primary4_quote_collection_counts']=={'P6_SOURCE_NOT_VERIFIED':1}
+    assert q['best_coin_now'] is None
+
+
+def test_no_closed_bar_proxy_never_becomes_verified_immediate_flow():
+    from spot_v4_web.comparative_market_rs import verified_source_flow_liquidity
+    m,o,rows,f=flow_qualification_fixture()
+    rs=projection(m,o,rows)
+    f['contexts'][0]['entry_momentum_flow_guard']['flow']['available']=False
+    out=verified_source_flow_liquidity(final_state=f,market_state=m,
+                                       evaluated_at=NOW,verified_rs=rs)
+    e=out['UO-EXACT']
+    assert e['closed_bar_flow_proxy'] is None
+    assert e['closed_bar_flow_evidence_class']=='CLOSED_BAR_FLOW_PROXY_UNAVAILABLE'
+    assert e['spot_quote_liquidity'] is not None
+    z=compare_current_candidates(rows,evaluated_at=NOW,
+        observational_market_rs=rs,observational_flow_liquidity=out)
+    assert z['primary4_compared'][0]['immediate_flow_evidence_class']=='CLOSED_BAR_FLOW_PROXY_UNAVAILABLE'
+    assert 'IMMEDIATE_FLOW_AND_EXECUTION_LIQUIDITY_UNVERIFIED' in z['primary4_compared'][0]['comparison_gaps']
+    assert z['best_coin_now'] is None

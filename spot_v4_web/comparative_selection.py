@@ -112,7 +112,15 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             if flow_liq.get('closed_bar_flow_proxy') is None:
                 missing_evidence.append('CLOSED_BAR_FLOW_PROXY_UNAVAILABLE')
             if flow_liq.get('spot_quote_liquidity') is None:
-                missing_evidence.append('SPOT_QUOTE_LIQUIDITY_UNAVAILABLE')
+                qstate=flow_liq.get('spot_quote_collection_state')
+                if qstate=='NOT_REQUESTED_BY_P6_ENTRY_POLICY':
+                    missing_evidence.append('SPOT_QUOTE_NOT_SAMPLED_BY_P6_ENTRY_POLICY')
+                elif qstate=='P6_POLICY_QUOTE_CONFLICT':
+                    missing_evidence.append('P6_ENTRY_POLICY_QUOTE_CONFLICT')
+                elif qstate=='P6_ENTRY_POLICY_UNVERIFIED':
+                    missing_evidence.append('P6_ENTRY_POLICY_SOURCE_UNVERIFIED')
+                else:
+                    missing_evidence.append('SPOT_QUOTE_LIQUIDITY_UNAVAILABLE')
         items.append({
             'symbol': sym, 'opportunity_id': row.get('opportunity_id') if identity else None,
             'episode_index': row.get('episode_index') if identity else None,
@@ -135,6 +143,12 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'flow_liquidity_source_observational': dict(flow_liq) if flow_liq else None,
             'closed_bar_flow_proxy_present': bool(flow_liq and flow_liq.get('closed_bar_flow_proxy')),
             'spot_quote_liquidity_present': bool(flow_liq and flow_liq.get('spot_quote_liquidity')),
+            'spot_quote_collection_state': (
+                flow_liq.get('spot_quote_collection_state')
+                if flow_liq else 'P6_SOURCE_NOT_VERIFIED'),
+            'immediate_flow_evidence_class': (
+                flow_liq.get('closed_bar_flow_evidence_class')
+                if flow_liq else 'NO_SOURCE_BOUND_FLOW_EVIDENCE'),
             'comparable_rs_flow_risk_available': False,
             'comparison_gaps': missing_evidence,
             'decision_authority': 'NONE', 'entry_plan_authorized': False,
@@ -153,6 +167,8 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
         'primary4_compared': focus,
         'primary4_p6_source_status_counts': dict(sorted(
             Counter(x['p6_source_alignment_status'] for x in focus).items())),
+        'primary4_quote_collection_counts': dict(sorted(
+            Counter(x['spot_quote_collection_state'] for x in focus).items())),
         'disposition_counts': dict(sorted(Counter(
             str(x.get('current_disposition') or 'UNKNOWN') for x in valid_rows).items())),
         'verified_ready_symbols': sorted(x['symbol'] for x in eligible),

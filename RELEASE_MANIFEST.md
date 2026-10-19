@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A existing-P6 quote sampling coverage explanation
+
+- Source exact observational Web-only change: spot_v4_web/comparative_market_rs.py, comparative_selection.py, original P2A adversarial tests and release docs. Original BinancePublicClient, P6 sampler, API rate budgets, producer timers, Web pages, READY/PAPER/BE/LIVE untouched.
+- Only original P6 ENTRYABLE_RESEARCH_CANDIDATE candidates have a sampled ticker quote; an unsampled WAIT coin is not a failed liquidity check. Existing Web read-only candidate output now distinguishes no request under original policy, a bounded observed quote without execution-depth proof, entryable quote missing, and source-policy conflict/unverified. Existing flow proxy remains explicitly candle-based.
+- Real-source coverage: 60/60 P6 RS/evidence joins, 59 not requested / 1 top-of-book observed; full original P6 had three entryable/three quotes at that time, no trading promotion. 91 focused/regression tests PASS; actual Web release requires separate immutable SHA staging and ops receipt.
+
 ## 2026-10-19 — P2-A exact P6 pending source status; read-only Web comparator
 
 - Scope: existing comparative_market_rs.py, candidate_reconciliation.py, comparative_selection.py, P2-A source adversarial tests and docs only. Original pipeline, Market Context/P6 writers, Binance requests, HTML/CSS/JS and all trade systems are unchanged.
