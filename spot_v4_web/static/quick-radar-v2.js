@@ -6,7 +6,7 @@
     .replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
   const n = (x, digits=2) => typeof x === "number" && Number.isFinite(x) ? x.toFixed(digits) : "—";
   const state = {busy:false, stopped:false};
-  const SYMBOLS = "ALT,OSMO,SENT,ENA,ERA,AMP";
+  const DEFAULT_SYMBOLS = "ALT,OSMO,SENT,ENA,ERA,AMP";
 
   function card(row) {
     const m = row.metrics || {};
@@ -57,9 +57,10 @@
     if (state.stopped || state.busy || !byId("quickRadarPre")) return;
     state.busy = true;
     const btn = byId("quickRadarRefresh");
+    const symbols = (byId("quickRadarSymbols")?.value || DEFAULT_SYMBOLS).trim();
     if (btn) btn.disabled = true;
     try {
-      const res = await fetch("/api/v2/quick-radar?symbols=" + encodeURIComponent(SYMBOLS),
+      const res = await fetch("/api/v2/quick-radar?symbols=" + encodeURIComponent(symbols),
         {cache:"no-store", credentials:"same-origin"});
       if (!res.ok) throw new Error("HTTP " + res.status);
       render(await res.json());
