@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B source-root/subprocess and venv identity audit (NO DEPLOY)
+
+- Continued P2-A G1B on the existing one VPS public IP: read-only AST/venv inspector checks pinned live source, previous root-only candidate, both owner entrypoints and original Python distribution metadata, without executing original project modules or adding Binance requests.
+- Unified BS has 27 subprocess.run call sites without explicit env keyword (inherited baseline); Signal Dev has 9 subprocess.run call sites with explicit env, plus a hardcoded absolute original app root and out-of-tree external Micro Sonar child. The external script exists but its version/runtime semantics are not proven. These are source call sites, not 36 observed child processes.
+- Isolated interpreter CPython 3.14.4, 13 installed distribution entries hashed; not a reproducible dependency lock. Protected root receipt SHA256 b202d1e933714353c2d3a2f7cded4607346a8e884cd5ac52e1b88ad35a567805; 112/112 scoped tests PASS. G1B original source isolation, live rollback, per-owner IP budget, four-coin market-data pilot HOLD; original BS/Web/Signal Dev/READY/PAPER/BE/LIVE unchanged.
+
 ## 2026-10-19 — P2-A G1B original-owner source dependency audit and synthetic rollback (NOT DEPLOYED)
 
 - Existing original BS and Signal Dev share one Python application root; Signal Dev hardcodes the absolute APP_ROOT and prepends it to import path. PYTHONPATH-only isolation is not sufficient for a one-owner observer. No production source, service or timer changed.
