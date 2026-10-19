@@ -20,3 +20,9 @@
 @media(max-width:1250px){.quick-radar-v2-list{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:850px){.quick-radar-v2-grid{grid-template-columns:1fr;}}
 @media(max-width:540px){.quick-radar-v2-list{grid-template-columns:1fr;}}
+
+.quick-radar-v2-controls label {font-size:10px; color:var(--muted);}
+.quick-radar-v2-controls input {min-width:225px;max-width:300px; width:100%; box-sizing:border-box;
+ border:1px solid var(--border); color:var(--text); background:var(--panel2);
+ border-radius:8px; padding:8px; font:inherit; font-size:12px;}
+@media(max-width:540px){.quick-radar-v2-controls input{min-width:145px;max-width:200px;}}
