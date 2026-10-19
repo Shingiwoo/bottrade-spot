@@ -21,6 +21,10 @@ from .research_adapter import Unavailable as ResearchUnavailable, snapshot as re
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 from .market_stream import MARKET_MOVER_STREAM
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
+from .quick_radar_v2_shadow import (
+    QuickRadarUnavailable,
+    build_dual_radar,
+)
 from .alert_data import AlertPriceError, SPOT_ALERT_PRICE_CACHE
 from .custom_signal_store import (
     CustomSignalValidationError,
@@ -205,6 +209,26 @@ def capital_rotation():
 @app.get("/sonar-v2")
 def sonar_v2():
     return FileResponse(STATIC / "live-v2.html")
+
+
+@app.get("/api/v2/quick-radar")
+def quick_radar_v2_shadow(symbols: str = "ALT,OSMO,SENT,ENA,ERA,AMP"):
+    """Read-only P8 dual radar. Not a READY, PAPER or execution producer."""
+    model = "SPOT_V4_WEB_QUICK_RADAR_V2_SHADOW"
+    try:
+        return build_dual_radar(symbols, SPOT_KLINE_CACHE)
+    except QuickRadarUnavailable as exc:
+        return JSONResponse(status_code=400, content={
+            "model": model, "ui": {"status": "INVALID_INPUT",
+                "decision_authority": "NONE", "execution_effect": "NONE",
+                "presentation_only": True, "can_buy": False},
+            "detail": str(exc), "candidates": []})
+    except (ChartDataError, OSError, ValueError, TypeError, TimeoutError, KeyError):
+        return JSONResponse(status_code=503, content={
+            "model": model, "ui": {"status": "UNAVAILABLE",
+                "decision_authority": "NONE", "execution_effect": "NONE",
+                "presentation_only": True, "can_buy": False},
+            "detail": "SPOT_PUBLIC_MARKET_DATA_UNAVAILABLE", "candidates": []})
 
 
 @app.get("/live-v2")

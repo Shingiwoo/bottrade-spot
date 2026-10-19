@@ -160,6 +160,28 @@
 
     </div>
 
+    <section class="panel quick-radar-v2-panel" aria-label="Quick Analysis V2 dual radar advisory">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">P8 LIVE MONITOR · MARKET REGIME · SHADOW ONLY</div>
+          <h2>Quick Analysis V2 · Dua Radar</h2>
+          <p class="muted">PRE-GAINER / EARLY MOVER &amp; ACTIVE / SECOND LEG. Update dari closed 5M; ini bukan sinyal BUY atau perubahan READY.</p>
+        </div>
+        <div class="quick-radar-v2-controls">
+          <label for="quickRadarSymbols">Coin (maks. 8, pisahkan koma)</label>
+          <input id="quickRadarSymbols" value="ALT,OSMO,SENT,ENA,ERA,AMP" maxlength="135" autocomplete="off" aria-label="Input nama coin untuk Quick Analysis">
+          <button id="quickRadarRefresh" class="btn secondary" type="button">Recheck 5M</button>
+          <small id="quickRadarStamp" class="muted">Belum diperiksa</small>
+        </div>
+      </div>
+      <div class="quick-radar-v2-regime" id="quickRadarRegime" role="status">Market regime: menunggu data…</div>
+      <div class="quick-radar-v2-grid">
+        <div><h3>Radar A · Pre-Gainer</h3><div id="quickRadarPre" class="quick-radar-v2-list">Memuat…</div></div>
+        <div><h3>Radar B · Active / Second Leg</h3><div id="quickRadarActive" class="quick-radar-v2-list">Memuat…</div></div>
+      </div>
+      <p class="muted quick-radar-v2-footnote">Buyer = taker buy quote tertimbang. RS = return coin − BTC pada timestamp candle selaras. Spread, USDT.D, BTC.D dan risiko entry yang belum terverifikasi ditandai PARTIAL. WAIT tidak menghilangkan coin dari pemantauan.</p>
+    </section>
+
     <section class="panel live-funnel-panel" aria-label="Window-aware candidate funnel">
       <div class="panel-head live-funnel-head">
         <div>
@@ -702,6 +724,8 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
+  <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r1">
+  <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r1"></script>
   <script src="/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011-bs-gate-20261015-sonar-native-watch-20261015-p1-detection-20261016-confirmed-only-20261016"></script>
   <script defer src="/static/macro-summary-modal.js?v=w43-modal-20261019-r1"></script>
 </body>

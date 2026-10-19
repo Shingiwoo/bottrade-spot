@@ -1,3 +1,11 @@
+## 2026-10-19 — Quick Analysis V2 · P8 Live Monitor Dual Radar (SHADOW ONLY; NOT DEPLOYED)
+
+- Memasukkan kandidat PRE-GAINER dan ACTIVE/SECOND LEG ke Live Monitor utama sebagai pengamatan Web GET-only, mengikuti audit ALT/OSMO/SENT. Market regime BTC tetap PARTIAL jika BTC.D/USDT.D/ETH-BTC/breadth tidak terverifikasi.
+- RS 5M/15M dibandingkan pada candle Spot tertutup yang tersinkron dengan BTC; buyer taker quote dan RVOL prior-bar. WAIT tetap dimonitor dan RECHECK_RISK_PENDING tidak mengotorisasi BUY.
+- Scope: `spot_v4_web/quick_radar_v2_shadow.py`, GET `/api/v2/quick-radar`, Web HTML/CSS/JS, test dan change note. Tidak ada perubahan canonical READY/PAPER/BE/LIVE/Telegram atau scheduler.
+- Bukti: 15/15 scoped unit PASS di checkout exact SHA; compile Python, Node JS, GET 200/400/503 dan DOM contract PASS di QA terisolasi. Deployment R1 Web belum dilakukan; masih perlu exact-SHA trust/rollback dan pemeriksaan HTTP runtime. PR #1283.
+
+
 ## 2026-10-19 — P2-A G1B isolated multiprocess reservation sandbox (NOT DEPLOYED)
 
 - Roadmap continuation: P2-A shared Binance Spot IP-weight source feasibility G1B, not P2-B entry timing. One new research-only file-lock simulator demonstrates atomic synthetic reservation between independent processes; no Binance REST/WebSocket imports or runtime call path.
