@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B one-owner telemetry activation preflight, safely HELD
+
+- The requested continuation is P2-A G1B on the same original VPS IP, not P2-B. Reusable strictly read-only one-owner source/runtime preflight added at scripts/ops/spot_v4_p2a_g1b_one_owner_observer_preflight_v1.py. It never installs files, activates an environment flag, restarts a service, sends a Binance request or authorizes trading.
+- Actual protected VPS preflight 2026-10-19T06:37:11Z found active original Unified BS client SHA256 bae1502c... not equal Git main client SHA256 71f1f638..., observer module absent from app, and opt-in EnvironmentFile completeness unknown. Thus HOLD_EXACT_SOURCE_AND_OWNER_GATES; no canary activation or source cutover attempted.
+- Twelve fail-closed preflight tests PASS; production Web/BS/Signal Dev and READY/PAPER/BE/LIVE unchanged. Protected root-only receipt SHA256 fc6c76f117787d9ecfe590e93c6258db348aa3912d5edf8c6568fd26995926d6. G1B real shared-IP owner attribution HOLD, optional four-coin feed unauthorized.
+
 ## 2026-10-19 — P2-A G1B optional existing-Spot-client response metadata (DEFAULT OFF)
 
 ## 2026-10-19 — Quick Radar V2 R2: Market Regime sources, modal, empty default (R1 Web candidate)

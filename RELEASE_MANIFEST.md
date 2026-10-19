@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B read-only single-owner preflight on current VPS IP
+
+- Add only scripts/ops/spot_v4_p2a_g1b_one_owner_observer_preflight_v1.py, its twelve adversarial tests and canonical P2-A documentation. No production install/deploy/service override, Web/BS/PAPER/BE/LIVE code update, added IP, Binance request or order.
+- Git exact base b64646b8277b238e48123f04fa6aa7e1836ad2ba; current app client hash diverges and observer source is not installed, so opt-in cannot be activated safely by an environment switch. Unknown EnvironmentFile flag treated as HOLD, no secret values read or printed.
+- Root-only receipt p2a_g1b_one_owner_preflight_20261019T0635Z.json SHA256 fc6c76f117787d9ecfe590e93c6258db348aa3912d5edf8c6568fd26995926d6. Even exact-parity synthetic test never authorizes a live canary; actual result HOLD. Separate atomic original-app source reconciliation/rollback remains prerequisite.
+
 ## 2026-10-19 — P2-A G1B response-only metadata hook, source only / NOT deployed
 
 - New pure screener_v33/spot_v4/p2a_g1b_spot_response_telemetry_v1.py and narrow disabled-by-default source seam in screener_v33/client.py; adversarial tests and docs. Web immutable release, original BS and Signal Dev services/timers and exchange call rate unchanged.
