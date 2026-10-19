@@ -1,5 +1,13 @@
 ## 2026-10-19 — P2-A G1B offline Binance shared-IP budget (not installed)
 
+## 2026-10-19 — Quick Analysis V2 · P8 Live Monitor Dual Radar (SHADOW ONLY; NOT DEPLOYED)
+
+- Memasukkan kandidat PRE-GAINER dan ACTIVE/SECOND LEG ke Live Monitor utama sebagai pengamatan Web GET-only, mengikuti audit ALT/OSMO/SENT. Market regime BTC tetap PARTIAL jika BTC.D/USDT.D/ETH-BTC/breadth tidak terverifikasi.
+- RS 5M/15M dibandingkan pada candle Spot tertutup yang tersinkron dengan BTC; buyer taker quote dan RVOL prior-bar. WAIT tetap dimonitor dan RECHECK_RISK_PENDING tidak mengotorisasi BUY.
+- Scope: `spot_v4_web/quick_radar_v2_shadow.py`, GET `/api/v2/quick-radar`, Web HTML/CSS/JS, test dan change note. Tidak ada perubahan canonical READY/PAPER/BE/LIVE/Telegram atau scheduler.
+- Bukti: 15/15 scoped unit PASS di checkout exact SHA; compile Python, Node JS, GET 200/400/503 dan DOM contract PASS di QA terisolasi. Deployment R1 Web belum dilakukan; masih perlu exact-SHA trust/rollback dan pemeriksaan HTTP runtime. PR #1283.
+
+
 - Source audit confirmed original BinancePublicClient is limited by per-instance requests/sec, not by shared-IP used weight; HTTP adapter retries up to 3 with backoff. Earlier root G1 samples: Binance Spot quota 6,000/min and highest observed 2,479/min; owner attribution and stress peak unknown.
 - Added pure offline, deterministic research/spot_v4_p2a_g1b_ip_weight_budget_v1.py and adversarial tests. Owner ledger leaves existing BS/Signal Dev/other same-IP budgets UNKNOWN (not zero), optional P2-A new usage cap ZERO; every outcome denies a live four-coin pilot.
 - Hypothetical unactivated proposal: soft-stop new P2-A optional work at 70% quota, hard stop at 80%, 10% unknown retry plus 10% burst reserve. No new Binance requests, scanner, producer, scheduler, runtime limiter, Web or trading changes; policy remains HOLD pending true shared-IP owner accounting/enforcement. 49/49 focused+existing source regression tests PASS. Root-only offline receipt SHA256 62892244a054763b4ec6bb68f7788400c63678c486657ac8be870942efb0c8a6.
