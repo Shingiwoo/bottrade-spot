@@ -24,6 +24,7 @@ from .chart_data import ChartDataError, SPOT_KLINE_CACHE
 from .quick_radar_v2_shadow import (
     QuickRadarUnavailable,
     build_dual_radar,
+    fetch_eth_btc_klines,
 )
 from .alert_data import AlertPriceError, SPOT_ALERT_PRICE_CACHE
 from .custom_signal_store import (
@@ -212,11 +213,14 @@ def sonar_v2():
 
 
 @app.get("/api/v2/quick-radar")
-def quick_radar_v2_shadow(symbols: str = "ALT,OSMO,SENT,ENA,ERA,AMP"):
+def quick_radar_v2_shadow(symbols: str = ""):
     """Read-only P8 dual radar. Not a READY, PAPER or execution producer."""
     model = "SPOT_V4_WEB_QUICK_RADAR_V2_SHADOW"
     try:
-        return build_dual_radar(symbols, SPOT_KLINE_CACHE)
+        return build_dual_radar(
+            symbols, SPOT_KLINE_CACHE,
+            eth_btc_fetcher=fetch_eth_btc_klines,
+            market_context_path=RESEARCH / "spot_v4_unified_market_context_v1/latest.json")
     except QuickRadarUnavailable as exc:
         return JSONResponse(status_code=400, content={
             "model": model, "ui": {"status": "INVALID_INPUT",
