@@ -1,0 +1,252 @@
+"""Presentation-only weekly Macro M1/M2/M7 read model for BOTTRADE-SPOT.
+
+Original frozen baseline is the source of forecast. M2 official actual and M7
+revisions are independent immutable evidence. Never reconstruct actual from a
+calendar or apply old-week revision/actuals to this week's prediction.
+No Google Drive, external network, orders, or writes.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+from typing import Any, Mapping
+
+MODEL = "SPOT_V4_MACRO_ROADMAP_PRESENTATION_V1"
+AUTH = {"decision_authority": "NONE", "ready_effect": "NONE",
+        "execution_effect": "NONE", "presentation_only": True}
+IDENTITY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,120}$")
+MAX_JSON_BYTES = 1_500_000
+
+
+class MacroRoadmapUnavailable(ValueError):
+    pass
+
+
+def _stamp(raw: Any) -> datetime | None:
+    try:
+        point = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if point.utcoffset() is not None:
+            return point.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def _canonical_digest(raw: Mapping[str, Any]) -> str:
+    copy = dict(raw)
+    copy.pop("content_hash", None)
+    return hashlib.sha256(
+        json.dumps(copy, sort_keys=True, separators=(",", ":"),
+                   ensure_ascii=False, default=str).encode("utf-8")
+    ).hexdigest()
+
+
+def _read(path: Path, *, root: Path) -> dict[str, Any] | None:
+    if path.is_symlink() or not path.is_file():
+        return None
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise MacroRoadmapUnavailable("FOREIGN_MACRO_PATH")
+    if path.stat().st_size > MAX_JSON_BYTES:
+        raise MacroRoadmapUnavailable("MACRO_FILE_TOO_LARGE")
+    try:
+        raw = path.read_bytes()
+        value = json.loads(raw)
+    except (OSError, ValueError, UnicodeError) as exc:
+        raise MacroRoadmapUnavailable("MACRO_JSON_INVALID") from exc
+    if not isinstance(value, dict):
+        raise MacroRoadmapUnavailable("MACRO_OBJECT_REQUIRED")
+    return value
+
+
+def _none_authority(value: Mapping[str, Any]) -> bool:
+    return all(value.get(key) == "NONE"
+               for key in ("decision_authority", "ready_effect", "execution_effect"))
+
+
+def _event_actual(root: Path, base: Mapping[str, Any], event_id: str) -> dict[str, Any]:
+    waiting = {"status": "WAIT_OFFICIAL", "actual": None,
+               "actual_verified": False, "observed_at": None,
+               "surprise_class": "UNAVAILABLE", "source": None}
+    if not IDENTITY.fullmatch(event_id):
+        return waiting
+    record = _read(root / "events" / event_id / "latest.json", root=root)
+    if not record:
+        return waiting
+    if (record.get("schema") != "SPOT_V4_MACRO_EVENT_STATE_V1"
+            or record.get("event_id") != event_id
+            or record.get("baseline_id") != base.get("baseline_id")
+            or record.get("baseline_content_hash") != base.get("content_hash")
+            or not _none_authority(record)):
+        return waiting
+    digest = record.get("content_hash")
+    if not isinstance(digest, str) or digest != _canonical_digest(record):
+        return waiting
+    observed = _stamp(record.get("observed_at"))
+    scheduled = next((row for row in base.get("scheduled_events", [])
+                      if row.get("event_id") == event_id), None)
+    if not observed or not scheduled:
+        return waiting
+    release_at = _stamp(scheduled.get("scheduled_at_utc"))
+    if not release_at or observed < release_at:
+        return waiting
+    actual = record.get("actual") if record.get("actual_verified") is True else None
+    if actual is None:
+        return {**waiting, "status": "WAIT_OFFICIAL",
+                "observed_at": record.get("observed_at")}
+    source = record.get("actual_source")
+    if not isinstance(source, Mapping):
+        return waiting
+    if str(source.get("source_type") or "").upper() not in {
+        "BLS", "BEA", "CENSUS", "FEDERAL_RESERVE", "US_TREASURY",
+        "DEPARTMENT_OF_LABOR", "OFFICIAL_PUBLISHER",
+    }:
+        return waiting
+    return {"status": "OFFICIAL_ACTUAL", "actual": actual,
+            "actual_verified": True, "observed_at": record.get("observed_at"),
+            "surprise_class": record.get("surprise_class") or "UNAVAILABLE",
+            "source": {"publisher": str(source.get("publisher") or "")[:120],
+                       "reference": str(source.get("reference") or "")[:500],
+                       "retrieved_at": source.get("retrieved_at")}}
+
+
+def _active_revision(root: Path, baseline: Mapping[str, Any]) -> dict[str, Any] | None:
+    pointer = _read(root / "macro_revision_active.json", root=root)
+    if not pointer:
+        return None
+    name = pointer.get("revision_id")
+    if (not isinstance(name, str) or not IDENTITY.fullmatch(name)
+            or pointer.get("week_id") != baseline.get("week_id")
+            or pointer.get("baseline_id") != baseline.get("baseline_id")):
+        return None
+    revision = _read(root / "revisions" / (name + ".json"), root=root)
+    if (not revision or revision.get("schema") != "SPOT_V4_MACRO_REVISION_V1"
+            or revision.get("baseline_id") != baseline.get("baseline_id")
+            or revision.get("week_id") != baseline.get("week_id")
+            or revision.get("revision_id") != name
+            or revision.get("content_hash") != _canonical_digest(revision)
+            or not _none_authority(revision)):
+        return None
+    return {"revision_id": name, "revision_number": revision.get("revision_number"),
+            "path_status": revision.get("path_status"),
+            "reforecast_required": revision.get("reforecast_required"),
+            "rebase_reason": revision.get("rebase_reason"),
+            "reasoning_summary": revision.get("reasoning_summary"),
+            "generated_at": revision.get("generated_at"),
+            "overrides": {k: revision.get("overrides", {}).get(k)
+                          for k in ("btc_base_path", "btc_bull_path", "btc_bear_path",
+                                    "btc_bull_switch", "btc_bear_switch")
+                          if isinstance(revision.get("overrides"), Mapping)
+                          and k in revision.get("overrides", {})}}
+
+
+def build_macro_roadmap(research_root: Path | str,
+                        *, now: datetime | None = None) -> dict[str, Any]:
+    """Read W43 or whichever original M1 baseline is active; no mutation."""
+    moment = now or datetime.now(timezone.utc)
+    if moment.utcoffset() is None:
+        raise MacroRoadmapUnavailable("MACRO_TIMEZONE_REQUIRED")
+    root = Path(research_root) / "spot_v4_weekly_macro_context_v1"
+    safe_base = {"model": MODEL, "schema_version": "1.0.0",
+                 "status": "UNAVAILABLE", "baseline": None, "events": [],
+                 "daily_paths": [], "revision": None, "revision_status": "NONE",
+                 **AUTH}
+    if root.is_symlink() or not root.is_dir():
+        return {**safe_base, "reason": "MACRO_STATE_ROOT_MISSING"}
+    pointer = _read(root / "macro_baseline_active.json", root=root)
+    if not pointer:
+        return {**safe_base, "reason": "MACRO_ACTIVE_POINTER_MISSING"}
+    baseline_id = pointer.get("baseline_id")
+    if (not isinstance(baseline_id, str)
+            or not IDENTITY.fullmatch(baseline_id)):
+        return {**safe_base, "reason": "MACRO_POINTER_ID_INVALID"}
+    baseline = _read(root / "baselines" / (baseline_id + ".json"), root=root)
+    if (not baseline or baseline.get("schema") != "SPOT_V4_MACRO_BASELINE_V1"
+            or baseline.get("baseline_id") != baseline_id
+            or baseline.get("week_id") != pointer.get("week_id")
+            or baseline.get("content_hash") != pointer.get("content_hash")
+            or baseline.get("content_hash") != _canonical_digest(baseline)):
+        return {**safe_base, "reason": "MACRO_BASELINE_POINTER_HASH_MISMATCH"}
+    auth = baseline.get("authority") or {}
+    if not isinstance(auth, Mapping) or not _none_authority(auth):
+        return {**safe_base, "reason": "MACRO_BASELINE_AUTHORITY_INVALID"}
+    valid_from = _stamp(baseline.get("valid_from"))
+    valid_until = _stamp(baseline.get("valid_until"))
+    asof = _stamp(baseline.get("generated_at"))
+    if not valid_from or not valid_until or not asof or asof > moment.astimezone(timezone.utc):
+        return {**safe_base, "reason": "MACRO_BASELINE_TIME_INVALID"}
+    if not valid_from <= moment.astimezone(timezone.utc) < valid_until:
+        return {**safe_base, "status": "STALE", "reason": "OUTSIDE_BASELINE_WEEK",
+                "baseline_id": baseline_id, "week_id": baseline.get("week_id")}
+    forecasts = {r.get("event_id"): r for r in baseline.get("forecast_actual_ranges", [])
+                 if isinstance(r, Mapping) and r.get("event_id")}
+    scenarios = {r.get("event_id"): r for r in baseline.get("surprise_scenarios", [])
+                 if isinstance(r, Mapping) and r.get("event_id")}
+    events = []
+    for e in (baseline.get("scheduled_events") or [])[:50]:
+        if not isinstance(e, Mapping) or not e.get("event_id"):
+            continue
+        eid = str(e["event_id"])
+        fr = forecasts.get(eid) or {}
+        actual = _event_actual(root, baseline, eid)
+        events.append({
+            "event_id": eid, "event_name": e.get("event_name"),
+            "event_category": e.get("event_category"),
+            "release_time_wib": e.get("release_time_wib"),
+            "importance": e.get("importance"), "verification_status": e.get("verification_status"),
+            "forecast": {"low": fr.get("low"), "high": fr.get("high"),
+                         "point_forecast": fr.get("point_forecast"),
+                         "previous": fr.get("previous"), "unit": fr.get("unit"),
+                         "confidence": fr.get("confidence"),
+                         "method": fr.get("method"),
+                         "forecast_created_at_utc": fr.get("forecast_created_at_utc"),
+                         "consensus_reference": fr.get("public_calendar_consensus"),
+                         "consensus_source_url": fr.get("consensus_source_url"),
+                         "consensus_reference_publication_date": fr.get(
+                             "consensus_reference_publication_date"),
+                         "exact_consensus_as_of_unverified": fr.get(
+                             "exact_consensus_as_of_unverified", True)},
+            "scenario": {"bull_btc_condition": scenarios.get(eid, {}).get(
+                             "bull_btc_condition"),
+                         "bear_btc_condition": scenarios.get(eid, {}).get(
+                             "bear_btc_condition")},
+            "correction": actual,
+        })
+    events.sort(key=lambda item: str(item.get("release_time_wib") or ""))
+    labels = {"SUN_NIGHT_TO_MON": "Minggu → Senin", "MON_TO_TUE": "Senin → Selasa",
+              "TUE_TO_WED": "Selasa → Rabu", "WED_TO_THU": "Rabu → Kamis",
+              "THU_TO_FRI": "Kamis → Jumat", "FRI_TO_WEEKEND": "Jumat → Weekend"}
+    daily = []
+    for key, label in labels.items():
+        for raw in (baseline.get("daily_paths") or {}).get(key, [])[:3]:
+            if isinstance(raw, Mapping):
+                daily.append({"day": label, "base": raw.get("base"),
+                              "bull": raw.get("bull"), "bear": raw.get("bear")})
+            elif isinstance(raw, str):
+                daily.append({"day": label, "base": raw, "bull": None, "bear": None})
+    revision = _active_revision(root, baseline)
+    b = baseline.get("btc_path") or {}
+    return {
+        **safe_base, "status": "PARTIAL" if baseline.get("macro_confidence") == "LOW"
+        else "AVAILABLE", "reason": None, "read_at_utc": moment.astimezone(
+            timezone.utc).isoformat(),
+        "baseline": {"baseline_id": baseline_id, "week_id": baseline.get("week_id"),
+                     "generated_at_wib": baseline.get("generated_at_wib"),
+                     "confidence": baseline.get("macro_confidence"),
+                     "completeness": baseline.get("completeness"),
+                     "weekly_regime": baseline.get("weekly_regime"),
+                     "btc_snapshot": baseline.get("btc_current_state"),
+                     "support": baseline.get("major_support"),
+                     "resistance": baseline.get("major_resistance"),
+                     "base_path": b.get("base"), "bull_path": b.get("bull"),
+                     "bear_path": b.get("bear"), "bull_switch": b.get("bull_switch"),
+                     "bear_switch": b.get("bear_switch"),
+                     "source_complete": False if baseline.get("macro_confidence") == "LOW"
+                     else None},
+        "events": events, "daily_paths": daily, "revision": revision,
+        "revision_status": "PUBLISHED" if revision else "NONE_FOR_CURRENT_WEEK",
+        "actual_verified_count": sum(row["correction"]["actual_verified"] for row in events),
+        "event_count": len(events),
+    }
