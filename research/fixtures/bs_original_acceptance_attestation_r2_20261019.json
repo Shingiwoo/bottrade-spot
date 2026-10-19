@@ -1,0 +1,31 @@
+{
+  "model": "BS_R2_ORIGINAL_PRODUCER_ACCEPTANCE_ASOF_AUDIT_V1",
+  "authority": "RESEARCH_ONLY",
+  "original_registry_sha256": "7c087bac6881ae6ee06e76641c2523c6c8a674f7fa48fc8efa4686d8a009718d",
+  "source_frozen_r1_34_ids_sha256": "965ea10e703d6b953410900fc97cd4a63f369f71df0329c00e1e4e0c5467a0ec",
+  "cohort": 34,
+  "no_forward_outcome_data_loaded": true,
+  "trade_authority": "NONE",
+  "counts_by_original_source_state": {
+    "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT": 3,
+    "BREAKOUT_RETEST_ACCEPTED": 21,
+    "SHALLOW_BREAKOUT_HOLD_ACCEPTED": 10
+  },
+  "counts_by_candle_touch_corroboration": {
+    "NO_ACCEPTED_SUPPORT_ZONE": 3,
+    "CLOSED_CANDLE_ZONE_INTERSECTION_CORROBORATED": 21,
+    "NO_LAST_TOUCH_TIMESTAMP": 10
+  },
+  "part_files": [
+    {
+      "file": "bs_original_acceptance_attestation_r2_part1_20261019.json",
+      "row_count": 17,
+      "sha256": "adf68a2bee8c92d55a3334b4671934d903716b86db9842789a4c99a163a82d24"
+    },
+    {
+      "file": "bs_original_acceptance_attestation_r2_part2_20261019.json",
+      "row_count": 17,
+      "sha256": "a735437abd87af28e0b7d4400ad79b9406b1505501c9c41019fa60ff06c60954"
+    }
+  ]
+}
