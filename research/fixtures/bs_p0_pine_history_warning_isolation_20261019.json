@@ -1,0 +1,35 @@
+{
+  "model": "BS_P0_PINE_HISTORY_WARNING_ISOLATION_V1",
+  "authority": "RESEARCH_ONLY",
+  "source_baseline_path": "research/pine/bs_p0_hhll_tv5x5_pine_logs_basic_20261019.pine",
+  "source_baseline_sha256": "afb71931985e4f80c93da23449eb8d87a3e662521008d0ac6b8d20c7324cf63a",
+  "original_user_pine_sha256": "d7e57c52b42cd1a308170702312810a2a4c89f703dbc0ba52ac12ecf4f9359b3",
+  "original_ready_utc": "2026-10-15T12:42:59.164721Z",
+  "symbol": "BINANCE:GMXUSDT",
+  "timeframe": "15m",
+  "previous_independent_tv_baseline_event_count": 15,
+  "previous_bs_comparator_event_count": 27,
+  "historical_comparison_not_yet_repeated_with_variants": true,
+  "tradingview_compiler_not_run": true,
+  "no_canonical_mutation": true,
+  "variants": {
+    "shadow_only": {
+      "path": "research/pine/bs_p0_hhll_shadow_only_logs_20261019.pine",
+      "sha256": "9c12cd5680b4d6a6426e682105b181cc1a008793d2da507910416cead91eabd3",
+      "bytes": 8905,
+      "tag": "P0_SHADOW_ONLY"
+    },
+    "valuewhen_global": {
+      "path": "research/pine/bs_p0_hhll_valuewhen_global_logs_20261019.pine",
+      "sha256": "6fbe12076e5aa8b5a9111b3f000ff17e47683e303204321cd5fa4042a994563f",
+      "bytes": 9330,
+      "tag": "P0_VALUEWHEN_GLOBAL"
+    },
+    "full_history_global": {
+      "path": "research/pine/bs_p0_hhll_full_history_global_logs_20261019.pine",
+      "sha256": "9edf7adad00ef5280ff561c91cc233a772807a57ce49bd34614b4f2be60ddfa2",
+      "bytes": 9335,
+      "tag": "P0_FULL_HISTORY_GLOBAL"
+    }
+  }
+}
