@@ -304,7 +304,19 @@ def mature(db, now: int) -> tuple[int, int]:
         next_ticks = [(t,p) for t,p in vals if target <= t <= target+MAX_FUTURE_LAG_MS]
         observed = next_ticks[0] if next_ticks else None
         segment = before + ([observed] if observed and (not before or observed[0] != before[-1][0]) else [])
+        if not segment and now < target + MAX_FUTURE_LAG_MS:
+            # Source may still arrive within a bounded lateness window.
+            continue
         if not segment:
+            # Past the lateness deadline: never leave missing outcomes pending
+            # forever, and never convert missing data into positive outcomes.
+            db.execute("""INSERT OR IGNORE INTO outcomes(
+                discovery_id,horizon_min,observed_at_ms,outcome_status,
+                close_return_pct,mfe_sample_pct,mae_sample_pct,
+                btc_return_pct,rs_vs_btc_pp,samples,coverage_ratio)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                (did,horizon,now,"CENSORED_INCOMPLETE",None,None,None,None,None,0,0))
+            bad += 1
             continue
         gaps = [segment[0][0] - first_ms]+[b[0]-a[0] for a,b in zip(segment,segment[1:])]
         ratio = min(1.0, len(before)/max(1,horizon))
