@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A exact P6 pending source status; read-only Web comparator
+
+- Scope: existing comparative_market_rs.py, candidate_reconciliation.py, comparative_selection.py, P2-A source adversarial tests and docs only. Original pipeline, Market Context/P6 writers, Binance requests, HTML/CSS/JS and all trade systems are unchanged.
+- Exact-current-original-MC P6 source status: prior packet authenticated but older → WAIT_P6_SAME_MARKET_CONTEXT, with **no previous P6 reuse**, and explicit lack of flow/quote; aligned P6 evidence remains observational and unverified as executable liquidity.
+- Positive authentic read-only source snapshot: 60 exact RS source joins, 4/4 WAIT Primary-4, 0 P6 source reuse. 88 source/regression tests PASS. Governance/doc-sync and immutable Web R1 release must be verified separately.
+
 ## 2026-10-19 — P2A final qualification flow/liquidity source-bound Web observation
 
 - Additive R1 Web-only read, no source writer or new scheduler: `spot_v4_web/adapter.py`, `candidate_reconciliation.py`, `comparative_market_rs.py`, `comparative_selection.py` and existing P2A negative tests. No HTML, CSS, JS or trading system change.
