@@ -21,6 +21,8 @@ On 19 Oct 2026 at about 05:00–05:40 WIB, six coins (ALT, OSMO, SENT, ENA, ERA,
 ```bash
 python3 -m research.market_mover_opportunity_v1.recorder capture
 python3 -m research.market_mover_opportunity_v1.recorder status
+python3 -m research.market_mover_opportunity_v1.recorder candidates --window 4h
+python3 -m research.market_mover_opportunity_v1.recorder candidates --window 24h
 python3 -m research.market_mover_opportunity_v1.recorder report --horizon 60
 python3 -m research.market_mover_opportunity_v1.recorder report --horizon 120
 python3 -m unittest research.market_mover_opportunity_v1.test_recorder -v
@@ -37,3 +39,9 @@ Original user BTC macro analysis (context around 05:04 WIB) described BTC **NEUT
 
 ## Release boundary
 R1 should first run as an isolated **shadow research recorder**, not on the Web/engine event loop, and without access to exchange account credentials. No automatic promotion to READY, PAPER, BUY or Telegram. A later Web report can show sample counts, first-seen timeline and candidate alerts only once the causal recorder is independently validated.
+
+### Service templates
+The separate one-minute systemd `spot-market-mover-journal-r1.timer` runs as dedicated unprivileged `spot-mover-journal` (group `bottrade-data`). The unit's `@PINNED_SHA@` placeholder must be replaced with the exact audited Git merge SHA, with code stored root-owned and read-only in a dedicated `code/<sha>` directory and writable SQLite store in a separate scoped data directory. It should not share the Web/BS Python process. `journal-r1.service` remains short-lived and runs only when its timer fires. **STOP/rollback:** `systemctl disable --now spot-market-mover-journal-r1.timer` leaves all historical SQLite evidence intact. Preserve Web/READY/PAPER/Telegram services.
+
+### Reading results
+Run `candidates --window 4h` to view discovery-ranked pre-gainer/early rotation **WATCH** tags alongside the as-of BTC regime and weekly macro baseline ID. `discovery_score` is a *discovery ranking hint*, not an entry plan. The best-time report is deliberately null until sufficient *fully observed* forward samples exist. Group by BTC regime and known macro forecast at discovery; times refer to local WIB hours.
