@@ -15,7 +15,8 @@ import socket
 import socketserver
 import stat
 import threading
-from typing import Any
+from typing import Any, Mapping
+from types import MappingProxyType
 
 import requests
 
@@ -24,6 +25,23 @@ from screener_v33.spot_v4.s8_market_only_egress_contract_v1 import (
     parse_untrusted_packet, public_request_path,
 )
 from screener_v33.spot_v4.s8_market_only_weight_gate_v1 import S8SpotWeightGate
+from screener_v33.spot_v4.s8_market_only_shared_ip_ledger_v1 import OWNERS as G1B_OWNER_NAMES
+
+
+def validated_two_owner_peer_map(value: Mapping[int, str]) -> Mapping[int, str]:
+    """Nonroot SO_PEERCRED UIDs, exactly one for each original data reader.
+
+    Source-only candidate. Actual root-run services cannot pass this gate.
+    Caller JSON owner names are NEVER trusted. The production S8 CLI remains
+    legacy single UID + default OFF pending a separately gated cutover.
+    """
+    if not isinstance(value, dict) or len(value) != len(G1B_OWNER_NAMES):
+        raise MarketOnlyRejected("two-owner peer map incomplete")
+    if (set(value.values()) != G1B_OWNER_NAMES or
+        any(type(uid) is not int or uid <= 0 for uid in value) or
+        len(set(value)) != len(G1B_OWNER_NAMES)):
+        raise MarketOnlyRejected("two-owner UID identities ambiguous or root")
+    return MappingProxyType(dict(value))
 
 
 def credentialless_session() -> requests.Session:
@@ -81,7 +99,9 @@ class BrokerHandler(socketserver.StreamRequestHandler):
                 socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
             import struct
             _pid, peer_uid, _gid = struct.unpack("3i", cred)
-            if peer_uid != server.allowed_peer_uid:
+            # SO_PEERCRED is supplied by the local kernel, never by the
+            # caller's JSON; no fallback to a caller-supplied owner label.
+            if server.owner_for_peer_uid(peer_uid) is None:
                 return
             self.request.settimeout(12)
             payload = self.rfile.readline(MAX_PACKET_BYTES + 1)
@@ -121,15 +141,40 @@ class PublicMarketServer(socketserver.ThreadingMixIn, socketserver.UnixStreamSer
 
     def __init__(self, socket_path: str, allowed_peer_uid: int,
                  session: Any = None, *, max_inflight: int = MAX_INFLIGHT_REQUESTS,
-                 governor: S8SpotWeightGate | None = None):
+                 governor: S8SpotWeightGate | None = None,
+                 trusted_owner_uids: Mapping[int, str] | None = None):
         if type(max_inflight) is not int or not 1 <= max_inflight <= MAX_INFLIGHT_REQUESTS:
             raise MarketOnlyRejected("invalid broker concurrency bound")
-        self.allowed_peer_uid = allowed_peer_uid
+        if trusted_owner_uids is not None:
+            if allowed_peer_uid is not None:
+                raise MarketOnlyRejected("single peer and two-owner policy conflict")
+            # The original broker has no multi-owner real-IP quota bootstrap,
+            # no approved nonroot UID deployment and no proven no-bypass
+            # isolation. Permit socket policy trials ONLY with fake HTTP.
+            if session is None or isinstance(session, requests.Session):
+                raise MarketOnlyRejected("multi-owner UDS policy requires offline fake transport")
+            self.trusted_owner_uids = validated_two_owner_peer_map(trusted_owner_uids)
+            self.allowed_peer_uid = None
+        else:
+            if type(allowed_peer_uid) is not int or allowed_peer_uid < 0:
+                raise MarketOnlyRejected("invalid single peer UID")
+            self.allowed_peer_uid = allowed_peer_uid
+            self.trusted_owner_uids = None
         self.governor = governor
         # Non-None session is only for offline fakes; runtime passes None.
         self.session = session
         self._slots = threading.BoundedSemaphore(max_inflight)
         super().__init__(socket_path, BrokerHandler)
+
+    def owner_for_peer_uid(self, uid: int) -> str | None:
+        """Resolve trusted kernel peer identity, not packet content."""
+        if type(uid) is not int:
+            return None
+        if self.trusted_owner_uids is not None:
+            return self.trusted_owner_uids.get(uid)
+        if uid == self.allowed_peer_uid:
+            return "S8_SINGLE_PEER_LEGACY"
+        return None
 
     def process_request(self, request: Any, client_address: Any) -> None:
         if not self._slots.acquire(blocking=False):
