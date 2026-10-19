@@ -304,8 +304,9 @@ def mature(db, now: int) -> tuple[int, int]:
         next_ticks = [(t,p) for t,p in vals if target <= t <= target+MAX_FUTURE_LAG_MS]
         observed = next_ticks[0] if next_ticks else None
         segment = before + ([observed] if observed and (not before or observed[0] != before[-1][0]) else [])
-        if not segment and now < target + MAX_FUTURE_LAG_MS:
-            # Source may still arrive within a bounded lateness window.
+        if observed is None and now < target + MAX_FUTURE_LAG_MS:
+            # Await the late tick for this specific horizon; do not lock an
+            # incomplete label before the tolerance deadline has elapsed.
             continue
         if not segment:
             # Past the lateness deadline: never leave missing outcomes pending
@@ -347,6 +348,96 @@ def mature(db, now: int) -> tuple[int, int]:
         ok += status == "COMPLETE"
         bad += status != "COMPLETE"
     return ok,bad
+
+
+def classify_candidate(row: dict, btc: dict) -> dict:
+    """Causal discovery-only tag. No entry/exit permission or trading signal."""
+    def numeric(key):
+        try:
+            v=float(row.get(key))
+            return v if abs(v) < float("inf") else None
+        except (TypeError,ValueError):
+            return None
+    one,four,day=numeric("change_1h_pct"),numeric("change_4h_pct"),numeric("change_24h_pct")
+    vol24=numeric("quote_volume_24h")
+    vol4=numeric("quote_volume_4h")
+    reasons=[]
+    if one is None or four is None or day is None or vol24 is None:
+        stage="DATA_PARTIAL"
+    elif vol24 < 250000 or vol4 is not None and vol4 < 30000:
+        stage="WAIT_LIQUIDITY"
+    elif four >= 15 or day >= 30:
+        stage="POST_EXPANSION_ANTI_CHASE"
+    elif row["side"]=="gainers" and row["window"] in ("4h","24h") and (
+         -3 <= four <= 8 and -10 <= day <= 18 and one > 0):
+        stage="PRE_GAINER_OR_EARLY_ROTATION_WATCH"
+    elif row["side"]=="gainers" and row["window"]=="1h" and (
+         one >= 1 and four < 12):
+        stage="EARLY_MOMENTUM_WATCH"
+    else:
+        stage="TRACK_ONLY"
+    btc_rs=None
+    if one is not None and btc.get("status")=="FRESH":
+        btc1=btc.get("btc_1h_pct")
+        if isinstance(btc1,(int,float)):
+            btc_rs=round(one-float(btc1),3)
+    if btc.get("btc_shock") is True:
+        reasons.append("BTC_SHOCK_WAIT")
+    elif btc.get("status")!="FRESH":
+        reasons.append("BTC_CONTEXT_UNAVAILABLE")
+    if btc_rs is not None and btc_rs <= 0:
+        reasons.append("RS_1H_NOT_POSITIVE")
+    if stage=="POST_EXPANSION_ANTI_CHASE":
+        reasons.append("POST_VERTICAL_NOT_FRESH_ENTRY")
+    score=0
+    if stage=="PRE_GAINER_OR_EARLY_ROTATION_WATCH":score+=35
+    if stage=="EARLY_MOMENTUM_WATCH":score+=25
+    if stage=="POST_EXPANSION_ANTI_CHASE":score-=20
+    if vol24 is not None and vol24>1000000:score+=12
+    if vol4 is not None and vol4>100000:score+=10
+    if btc_rs is not None and btc_rs>0:score+=12
+    if four is not None and 0<=four<=8:score+=8
+    if one is not None and one>0:score+=5
+    if btc.get("btc_shock") is True:score-=30
+    return {"stage":stage,"discovery_score":max(0,min(100,score)),
+            "rs_1h_vs_btc_pp":btc_rs,"flags":reasons,
+            "decision_authority":"NONE","can_buy":False}
+
+
+def current_candidates(db, *, window: str="all") -> dict:
+    if window not in (*WINDOWS,"all"):
+        raise ValueError("INVALID_WINDOW")
+    latest=db.execute("SELECT id,captured_ms,btc_json,macro_json,user_thesis_json FROM captures ORDER BY id DESC LIMIT 1").fetchone()
+    if not latest:
+        return {"model":MODEL,"status":"NO_CAPTURE_YET","candidates":[],"can_buy":False}
+    cid,at,btc,macro,thesis=latest
+    btc=json.loads(btc);macro=json.loads(macro);thesis=json.loads(thesis)
+    params=(cid,) if window=="all" else (cid,window)
+    rows=db.execute("""SELECT r.window,r.side,r.rank,r.symbol,r.price,r.features_json,
+                    d.first_at_ms,d.bootstrap_censored FROM rankings r
+                    LEFT JOIN discoveries d ON d.symbol=r.symbol AND d.window=r.window
+                     AND d.side=r.side AND d.local_day=?
+                    WHERE r.capture_id=? """+("" if window=="all" else " AND r.window=? ")+
+                    " ORDER BY r.window,r.side,r.rank", (to_wib(at).date().isoformat(),*params)).fetchall()
+    candidates=[]
+    for w,side,rank,sym,price,raw,first_at,bootstrap in rows:
+        if side!="gainers":continue
+        feature=json.loads(raw)
+        tag=classify_candidate(feature,btc)
+        candidates.append({"symbol":sym,"window":w,"rank":rank,"price_at_snapshot":price,
+                           "observed_at_ms":at,"first_seen_at_ms":first_at,
+                           "bootstrap_censored":bool(bootstrap),
+                           "stage":tag["stage"],"discovery_score":tag["discovery_score"],
+                           "rs_1h_vs_btc_pp":tag["rs_1h_vs_btc_pp"],"flags":tag["flags"],
+                           "can_buy":False})
+    candidates.sort(key=lambda x:(-x["discovery_score"],x["window"],x["rank"]))
+    return {"model":MODEL,"status":"RESEARCH_SHADOW","observed_at_ms":at,
+            "btc_regime":btc.get("regime"),"btc_confidence":btc.get("confidence"),
+            "weekly_macro_status":macro.get("status"),
+            "weekly_macro_id":macro.get("baseline_id"),
+            "user_macro_status":thesis.get("status"),
+            "candidates":candidates,"can_buy":False,"decision_authority":"NONE"}
+
 
 
 def observe(db, *, market: dict, regime: dict, weekly: dict, thesis: dict,
@@ -466,11 +557,12 @@ def hourly_report(db, *, horizon=60, min_n=MIN_CONFIDENT_EVENTS, min_days=MIN_CO
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices=("capture","report","status"))
+    p.add_argument("action",choices=("capture","report","status","candidates"))
     p.add_argument("--database",default=str(DATA/"journal.sqlite3"))
     p.add_argument("--web-url",default=WEB)
     p.add_argument("--horizon",type=int,default=60)
     p.add_argument("--user-thesis",default="")
+    p.add_argument("--window",choices=("all",)+WINDOWS,default="all")
     a=p.parse_args()
     con=db_open(Path(a.database))
     try:
@@ -479,6 +571,8 @@ def main():
                            thesis_path=Path(a.user_thesis) if a.user_thesis else None)
         elif a.action=="report":
             result=hourly_report(con,horizon=a.horizon)
+        elif a.action=="candidates":
+            result=current_candidates(con,window=a.window)
         else:
             result={"model":MODEL,"captures":con.execute("SELECT COUNT(*) FROM captures").fetchone()[0],
                     "discoveries":con.execute("SELECT COUNT(*) FROM discoveries").fetchone()[0],
