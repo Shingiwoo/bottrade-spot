@@ -1,3 +1,10 @@
+## 2026-10-19 — P2-A G1B root-only offline Micro Sonar source and venv candidate (SOURCE RESEARCH)
+
+- New fixed-commit, non-root-Git-read archive copier scripts/ops/spot_v4_p2a_g1b_micro_offline_candidate_stage_v1.py; its tests; offline candidate verification scripts/ops/spot_v4_p2a_g1b_micro_offline_candidate_verify_v1.py and tests. Original live app/BS/Signal Dev/Web/venv/systemd files, timers, API budget, READY/PAPER/BE/LIVE remain unchanged.
+- Micro Sonar pinned SHA 994abf0419d26959135771616f858107d65877b7, tracked tree 9fc73a0671e51f981db586f308d055dfae250ca5, source files 426, wheel files 18 from preexisting local S8 QA wheelhouse. Source manifest SHA256 a555e0ccaadc9cacf45946be47f729fc03fdae551af4d551a36ff617a668e84e, stage private root 0700, sources and wheels readonly owner root. Existing external source remains untouched.
+- Separate staged offline Python3.14.4 venv installed from ONLY staged wheels, 13 pinned package versions exact, 18 total installed incl pip/pluggy/packaging/iniconfig/pygments, pip check PASS. Staged verifier compiled 326 .py files without importing or executing a market module; source/wheel SHA and root perms PASS. Protected verification SHA256 593a8e3758ea2aa58fef789068dd52f66ad1637dd6922c5211aed119e2ec5f63.
+- NOT an installed or restartable release: only root-only staged source snapshot (no filesystem immutable attribute or independent wheel signing), process root/data/child-state/privilege boundary, runtime failover/rollback and G1B shared IP budget HOLD. No production canary or four-symbol pilot. No new IP/REST/WS requests; zero paid GitHub Actions.
+
 ## 2026-10-19 — P2-A G1B external Micro Sonar runtime provenance, source-only
 
 - New source-only scripts/ops/spot_v4_p2a_g1b_micro_runtime_attestation_v1.py and 13 adversarial tests, canonical P2-A docs. Existing original BinancePublicClient, BS/Signal Dev services, Micro Sonar, Web, timers, environment and shared venv unchanged; no new IP or API requests.
