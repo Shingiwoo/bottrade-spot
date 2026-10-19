@@ -13,10 +13,10 @@ The user selected ALT, OSMO, SENT, ENA, ERA, AMP around 05:00–05:40 WIB by com
 5. Report evidence-backed *best WIB scanning hour* segmented by BTC regime and causal macro (minimum 30 completed observations across 5 distinct days) and rank current **WATCH-only** coin opportunities. Historical outcome = research, not entry permission.
 
 ## Scope and governance
-- New isolated `research/market_mover_opportunity_v1` package, tests, systemd *templates*, README and this change note, plus CHANGLELOG. No modification of existing Web, Sonar, Pure BS, READY/PAPER, BE, Telegram, exchange orders or account credentials.
+- New observation module inside existing Spot V4 Research Feed provenance; tests, README and this change note; no new timer/service. No modification of existing Web, Sonar, Pure BS, READY/PAPER, BE, Telegram, exchange orders or account credentials.
 - Existing P8 Live Monitor public GET endpoints are **upstream observations only**: `/api/v2/market-movers/live` and `/api/v2/quick-radar?symbols=`.
 - Weekly SOP `SOP-Weekly-Macro-BTC.md V1.3` governs forecasts as conditional inputs rather than actual. Canonical Crypto SOP V2.1 stage-before-magnitude, price location, forward RS, flow, and BTC context remain independent decision gates.
-- Timer `spot-market-mover-journal-r1.timer` is a new **bounded research producer** (once/minute, 1 process, read-only market/public input, DB write-only under dedicated research path). It does not grant or modify any trading rights. Root-owned source pinned to exact Git SHA; separate unprivileged service account; lock-down systemd permissions; operator-controlled activation; rollback = disable timer, preserve journal. Do not install on production until test/receipt.
+- The existing `spot-v4-research-feed-v2.timer` remains the **sole minute scheduler**. A bounded failure-isolated post-publisher observation hook may call the journal for one minute snapshot. No new timer/service, independent loop, strategy or authority. Exact root-owned SHA source; research-only SQLite store. Rollback removes the drop-in only, retains the base service/timer and history.
 - No genuine **optimal hour** can be claimed from 19 Oct alone. If `sample_status` is insufficient, `recommended_hour=null`. Avoid hindsight, survivor bias and replacing forecasts after later actuals.
 - Coin sample ranks can re-enter, but first-event de-dup prevents one coin showing up in multiple windows inflating the best-hour study.
 - This is *research-only*; `decision_authority=NONE`, `can_buy=false` everywhere. No polling account API.
@@ -28,5 +28,5 @@ The user selected ALT, OSMO, SENT, ENA, ERA, AMP around 05:00–05:40 WIB by com
 
 ## QA and staged rollout
 - Verify exact merge SHA, unit tests/causal macro, local HTTP fresh market, full quote-data integrity, candidate report, *censored* future outcomes, no loop in Web service.
-- Start minute timer with service permissions allowing only research DB path. Verify 2+ consecutive captures, no gaps, weekly macro source and BTC are nonfuture, root receipts and stop/rollback path.
+- Verify existing 1-minute research-feed schedule unchanged; install only a scoped failure-isolated post-hook. Confirm base publisher unaffected, 2+ consecutive journal captures, BTC/macro causal timestamps and drop-in-only rollback.
 - Monitor at least 24h for gaps, quota/network failures, WAL size and performance. No automatic promotion/BUY.
