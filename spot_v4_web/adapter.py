@@ -1452,6 +1452,13 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         p2a_market_state = read(research_root / "spot_v4_unified_market_context_v1/latest.json")
     except Unavailable:
         p2a_market_state = {}
+    # Existing P6 research packet: optional observation only, never a writer.
+    try:
+        p2a_final_state = read(
+            research_root / "spot_v4_unified_final_qualification_v1/latest.json"
+        )
+    except Unavailable:
+        p2a_final_state = {}
     candidate_reconciliation = build_candidate_reconciliation(
         unified_opportunities=opportunity.get("opportunities") or [],
         canonical_contexts=canonical.get("contexts") or [],
@@ -1466,6 +1473,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         market_context_state=p2a_market_state,
         opportunity_source_state=opportunity,
         market_context_as_of=now.isoformat(),
+        final_qualification_state=p2a_final_state,
     )
 
     market_reference = major_reference or resilience_reference or {}

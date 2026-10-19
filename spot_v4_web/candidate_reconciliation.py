@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from .comparative_selection import compare_current_candidates
-from .comparative_market_rs import verified_opportunity_market_rs
+from .comparative_market_rs import (verified_opportunity_market_rs, verified_source_flow_liquidity)
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
@@ -633,6 +633,7 @@ def build_candidate_reconciliation(
     market_context_state: dict | None = None,
     opportunity_source_state: dict | None = None,
     market_context_as_of: str | None = None,
+    final_qualification_state: dict | None = None,
 ) -> dict:
     """Build candidate reconciliation; K2 selector is opt-in for runtime cutover."""
 
@@ -938,6 +939,13 @@ def build_candidate_reconciliation(
         current_rows=rendered,
     )
 
+    observational_flow_liquidity = verified_source_flow_liquidity(
+        final_state=final_qualification_state,
+        market_state=market_context_state,
+        evaluated_at=market_context_as_of or now.isoformat(),
+        verified_rs=observational_rs,
+    )
+
     primary4_result = None
     if enable_primary4:
         primary4_result = _apply_primary4_selection(rendered, target_slots=4)
@@ -984,6 +992,7 @@ def build_candidate_reconciliation(
             rendered, evaluated_at=now.isoformat().replace("+00:00", "Z"),
             primary4_selection=primary4_result,
             observational_market_rs=observational_rs,
+            observational_flow_liquidity=observational_flow_liquidity,
         ),
         "selection": (
             {
