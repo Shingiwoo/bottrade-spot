@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from .comparative_selection import compare_current_candidates
-from .comparative_market_rs import (verified_opportunity_market_rs, verified_source_flow_liquidity)
+from .comparative_market_rs import (verified_opportunity_market_rs, verified_source_flow_liquidity, verified_p6_previous_cycle_pending)
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
@@ -946,6 +946,13 @@ def build_candidate_reconciliation(
         verified_rs=observational_rs,
     )
 
+    p6_previous_cycle_pending = verified_p6_previous_cycle_pending(
+        final_state=final_qualification_state,
+        market_state=market_context_state,
+        evaluated_at=market_context_as_of or now.isoformat(),
+        verified_rs=observational_rs,
+    )
+
     primary4_result = None
     if enable_primary4:
         primary4_result = _apply_primary4_selection(rendered, target_slots=4)
@@ -993,6 +1000,7 @@ def build_candidate_reconciliation(
             primary4_selection=primary4_result,
             observational_market_rs=observational_rs,
             observational_flow_liquidity=observational_flow_liquidity,
+            p6_previous_cycle_pending=p6_previous_cycle_pending,
         ),
         "selection": (
             {

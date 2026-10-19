@@ -347,3 +347,48 @@ def verified_source_flow_liquidity(*, final_state, market_state,
             'ready_authority':False,'decision_authority':'NONE',
         }
     return result
+
+
+
+def verified_p6_previous_cycle_pending(*, final_state, market_state,
+                                       evaluated_at, verified_rs):
+    """Only explain an existing P6 packet older than the verified current MC.
+
+    No cross-cycle reuse, fabricated rank, trading permission or implied live
+    processing guarantee. Absence/untrusted/future/stale P6 is NOT a WAIT.
+    """
+    if not isinstance(final_state, dict) or not isinstance(market_state, dict):
+        return False
+    if not isinstance(verified_rs,dict) or not verified_rs:
+        return False
+    if (market_state.get('model')!=EXPECTED_MODEL or
+        final_state.get('model')!='SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1' or
+        final_state.get('decision_authority')!='RESEARCH_ONLY' or
+        final_state.get('execution_effect')!='NONE' or
+        final_state.get('shadow_only') is not True or
+        final_state.get('opportunity_identity_preserved') is not True or
+        final_state.get('ready_mutation') is not False or
+        final_state.get('paper_mutation') is not False or
+        final_state.get('live_order_change') is not False):
+        return False
+    up=final_state.get('upstream')
+    rows=final_state.get('contexts')
+    if (not isinstance(up,dict) or up.get('market_model')!=EXPECTED_MODEL
+        or not isinstance(rows,list) or not rows
+        or any(not isinstance(x,dict) or
+               not isinstance(x.get('opportunity_id'),str) or
+               not isinstance(x.get('market_context_id'),str) or
+               x.get('decision_authority')!='RESEARCH_ONLY' or
+               x.get('shadow_only') is not True or
+               x.get('ready_mutation') is not False or
+               x.get('live_order_change') is not False
+               for x in rows)):
+        return False
+    observed=_time(market_state.get('observed_at'))
+    finish=_time(final_state.get('evaluated_at'))
+    now=_time(evaluated_at)
+    if not all((observed,finish,now)):
+        return False
+    return (0 < (observed-finish).total_seconds() <= MAX_AGE_SECONDS and
+            0 <= (now-observed).total_seconds() <= MAX_AGE_SECONDS and
+            0 <= (now-finish).total_seconds() <= MAX_AGE_SECONDS)

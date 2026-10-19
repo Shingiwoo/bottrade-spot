@@ -26,7 +26,8 @@ def _text(value: Any) -> str:
 def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
                                primary4_selection: dict | None = None,
                                observational_market_rs: dict | None = None,
-                               observational_flow_liquidity: dict | None = None) -> dict:
+                               observational_flow_liquidity: dict | None = None,
+                               p6_previous_cycle_pending: bool = False) -> dict:
     """Interpret evidence from a single existing BS reconciliation snapshot.
 
     Any duplicate symbol is ambiguous regardless of displayed shortlist order.
@@ -84,7 +85,18 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             flow_liq.get('generation_bound') is not False or
             flow_liq.get('episode_bound') is not False):
             flow_liq=None
+        # Source availability state only; does not alter rankings or policy.
+        if rs_market is None:
+            p6_status = 'MARKET_CONTEXT_UNVERIFIED'
+        elif flow_liq is not None:
+            p6_status = 'P6_PARTIAL_OBSERVATION'
+        elif p6_previous_cycle_pending is True:
+            p6_status = 'WAIT_P6_SAME_MARKET_CONTEXT'
+        else:
+            p6_status = 'P6_EVIDENCE_UNAVAILABLE'
         missing_evidence = list(_TRADE_COMPARISON_GAPS)
+        if p6_status == 'WAIT_P6_SAME_MARKET_CONTEXT':
+            missing_evidence.append('WAIT_P6_SAME_MARKET_CONTEXT')
         if rs_market is not None:
             missing_evidence.remove('RELATIVE_STRENGTH_1H_4H_24H_NOT_PROJECTED')
             slope = rs_market.get('forward_rs_slope_1h_pp')
@@ -118,6 +130,8 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'relative_strength_source_present': bool(rs_market),
             'btc_usdtd_source_observational': dict(market_obs) if market_obs else None,
             'btc_usdtd_source_present': bool(market_obs),
+            'p6_source_alignment_status': p6_status,
+            'p6_previous_cycle_not_admitted': p6_status == 'WAIT_P6_SAME_MARKET_CONTEXT',
             'flow_liquidity_source_observational': dict(flow_liq) if flow_liq else None,
             'closed_bar_flow_proxy_present': bool(flow_liq and flow_liq.get('closed_bar_flow_proxy')),
             'spot_quote_liquidity_present': bool(flow_liq and flow_liq.get('spot_quote_liquidity')),
@@ -137,6 +151,8 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
         'exact_canonical_ready_count': len(eligible),
         'primary4_discovery_not_trade_ranking': True,
         'primary4_compared': focus,
+        'primary4_p6_source_status_counts': dict(sorted(
+            Counter(x['p6_source_alignment_status'] for x in focus).items())),
         'disposition_counts': dict(sorted(Counter(
             str(x.get('current_disposition') or 'UNKNOWN') for x in valid_rows).items())),
         'verified_ready_symbols': sorted(x['symbol'] for x in eligible),

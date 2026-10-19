@@ -434,3 +434,113 @@ def test_p6_bad_spread_nonspot_or_future_quote_suppressed_without_false_liquidit
             evaluated_at=NOW,verified_rs=rs)
         assert out['UO-EXACT']['spot_quote_liquidity'] is None,change
         assert out['UO-EXACT']['closed_bar_flow_proxy'] is not None
+
+
+def previous_p6_fixture():
+    from spot_v4_web.comparative_market_rs import (
+        verified_p6_previous_cycle_pending, verified_source_flow_liquidity)
+    m,o,rows,f=flow_qualification_fixture()
+    f['evaluated_at']='2026-10-17T22:27:45Z'
+    f['contexts'][0]['evaluated_at']=f['evaluated_at']
+    f['contexts'][0]['market_context_id']='MC-OLDER-CYCLE'
+    rs=projection(m,o,rows)
+    evidence=verified_source_flow_liquidity(final_state=f, market_state=m,
+        evaluated_at=NOW, verified_rs=rs)
+    pending=verified_p6_previous_cycle_pending(final_state=f,market_state=m,
+        evaluated_at=NOW,verified_rs=rs)
+    return m,o,rows,f,rs,evidence,pending
+
+
+def test_p6_previous_cycle_is_wait_not_zero_flow_or_trade_signal():
+    m,o,rows,f,rs,evidence,pending=previous_p6_fixture()
+    assert set(rs)=={'UO-EXACT'}
+    assert evidence=={}  # Never recycle prior P6 against current MC
+    assert pending is True
+    q=compare_current_candidates(rows,evaluated_at=NOW,
+        observational_market_rs=rs,observational_flow_liquidity=evidence,
+        p6_previous_cycle_pending=pending)
+    z=q['primary4_compared'][0]
+    assert z['p6_source_alignment_status']=='WAIT_P6_SAME_MARKET_CONTEXT'
+    assert z['p6_previous_cycle_not_admitted'] is True
+    assert z['closed_bar_flow_proxy_present'] is False
+    assert z['spot_quote_liquidity_present'] is False
+    assert z['flow_liquidity_source_observational'] is None
+    assert 'WAIT_P6_SAME_MARKET_CONTEXT' in z['comparison_gaps']
+    assert 'LIQUIDITY_FLOW_NOT_PROJECTED' in z['comparison_gaps']
+    assert q['primary4_p6_source_status_counts']=={'WAIT_P6_SAME_MARKET_CONTEXT':1}
+    assert q['best_coin_now'] is None
+    assert z['entry_plan_authorized'] is False
+    assert all(q[k] is False for k in ('ready_mutation','paper_mutation','be_mutation','live_order_change'))
+
+
+def test_p6_current_matching_packet_is_partial_observation_not_wait():
+    from spot_v4_web.comparative_market_rs import (
+        verified_p6_previous_cycle_pending, verified_source_flow_liquidity)
+    m,o,rows,f=flow_qualification_fixture()
+    rs=projection(m,o,rows)
+    pending=verified_p6_previous_cycle_pending(final_state=f,market_state=m,
+        evaluated_at=NOW,verified_rs=rs)
+    evidence=verified_source_flow_liquidity(final_state=f,market_state=m,
+        evaluated_at=NOW,verified_rs=rs)
+    assert pending is False
+    assert evidence
+    q=compare_current_candidates(rows,evaluated_at=NOW,
+        observational_market_rs=rs,observational_flow_liquidity=evidence,
+        p6_previous_cycle_pending=pending)
+    z=q['primary4_compared'][0]
+    assert z['p6_source_alignment_status']=='P6_PARTIAL_OBSERVATION'
+    assert 'WAIT_P6_SAME_MARKET_CONTEXT' not in z['comparison_gaps']
+    assert 'IMMEDIATE_FLOW_AND_EXECUTION_LIQUIDITY_UNVERIFIED' in z['comparison_gaps']
+    assert q['best_coin_now'] is None
+
+
+def test_malformed_absent_future_or_stale_p6_never_claimed_wait():
+    from spot_v4_web.comparative_market_rs import verified_p6_previous_cycle_pending
+    mutations=[
+      lambda f:f.update(model='BOGUS'),
+      lambda f:f.update(decision_authority='READY'),
+      lambda f:f.update(live_order_change=True),
+      lambda f:f.update(shadow_only=False),
+      lambda f:f.update(contexts=[]),
+      lambda f:f['contexts'][0].update(ready_mutation=True),
+      lambda f:f['contexts'][0].update(market_context_id=None),
+      lambda f:f['upstream'].update(market_model='INVALID'),
+      lambda f:f.update(evaluated_at='2026-10-17T22:00:00Z'),
+      lambda f:f.update(evaluated_at='2026-10-17T22:31:00Z'),
+      lambda f:f.update(evaluated_at='WRONG'),
+    ]
+    for mutate in mutations:
+        m,o,rows,f,rs,evidence,pending=previous_p6_fixture()
+        mutate(f)
+        assert verified_p6_previous_cycle_pending(final_state=f,
+           market_state=m,evaluated_at=NOW,verified_rs=rs) is False,mutate
+        q=compare_current_candidates(rows,evaluated_at=NOW,
+           observational_market_rs=rs,observational_flow_liquidity={},
+           p6_previous_cycle_pending=False)
+        assert q['primary4_compared'][0]['p6_source_alignment_status']=='P6_EVIDENCE_UNAVAILABLE'
+        assert q['best_coin_now'] is None
+
+
+def test_unverified_market_identity_prevents_p6_wait_even_with_previous_packet():
+    from spot_v4_web.comparative_market_rs import verified_p6_previous_cycle_pending
+    m,o,rows,f,rs,_,_=previous_p6_fixture()
+    rows[0]['identity_quality']='SYMBOL_ONLY'
+    broken=projection(m,o,rows)
+    assert broken=={}
+    pending=verified_p6_previous_cycle_pending(final_state=f,market_state=m,
+        evaluated_at=NOW,verified_rs=broken)
+    assert pending is False
+    q=compare_current_candidates(rows,evaluated_at=NOW,
+        observational_market_rs=broken,p6_previous_cycle_pending=pending)
+    assert q['primary4_compared'][0]['p6_source_alignment_status']=='MARKET_CONTEXT_UNVERIFIED'
+    assert q['best_coin_now'] is None
+
+
+def test_p6_matched_without_valid_taker_or_spot_quote_is_unavailable_not_wait():
+    m,o,rows,f,rs,evidence,pending=previous_p6_fixture()
+    q=compare_current_candidates(rows,evaluated_at=NOW,
+        observational_market_rs=rs,observational_flow_liquidity={},
+        p6_previous_cycle_pending=False)
+    assert q['primary4_compared'][0]['p6_source_alignment_status']=='P6_EVIDENCE_UNAVAILABLE'
+    assert q['primary4_compared'][0]['closed_bar_flow_proxy_present'] is False
+    assert q['primary4_compared'][0]['entry_plan_authorized'] is False
