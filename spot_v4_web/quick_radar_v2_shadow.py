@@ -113,13 +113,22 @@ def _one(symbol, source, btc, market):
     compressed = width <= 4.5
     near_base = -1.5 <= near <= 2.2
     changed = 100 * (price / float(a5[-2]["close"]) - 1)
-    extended = changed > 4.5 or (len(a5) > 24 and
-                100 * (price / float(a5[-25]["close"]) - 1) > 11 and not compressed)
+    # A narrow 5M base after an existing 1H/4H expansion is NOT a fresh pre-gainer.
+    # These are advisory stage heuristics, not canonical execution thresholds.
+    gain4x1h = 100 * (float(source["1h"][-1]["close"]) /
+                       float(source["1h"][-5]["close"]) - 1)
+    gain2x4h = 100 * (float(source["4h"][-1]["close"]) /
+                       float(source["4h"][-3]["close"]) - 1)
+    past_expansion = gain4x1h > 8 or gain2x4h > 15
+    extended = (changed > 4.5 or
+                (len(a5) > 24 and 100 * (price / float(a5[-25]["close"]) - 1) > 11
+                 and not compressed) or
+                gain4x1h > 15 or gain2x4h > 25)
     if extended:
         stage = "POST_EXPANSION"
-    elif compressed and near_base and not breakout:
+    elif compressed and near_base and not breakout and not past_expansion:
         stage = "PRE_GAINER"
-    elif breakout and compressed:
+    elif breakout and compressed and not past_expansion:
         stage = "EARLY_IGNITION"
     elif breakout:
         stage = "SECOND_LEG_REACCELERATION"
@@ -168,7 +177,9 @@ def _one(symbol, source, btc, market):
                         "buyer_3x5m_pct": _number(buy3, 1),
                         "rvol_5m": _number(rvol, 2), "volume_quote_5m": _number(volume, 0),
                         "compression_width_pct": _number(width, 2),
-                        "distance_to_trigger_pct": _number(near, 2)},
+                        "distance_to_trigger_pct": _number(near, 2),
+                        "preceding_4x1h_gain_pct": _number(gain4x1h, 2),
+                        "preceding_2x4h_gain_pct": _number(gain2x4h, 2)},
             "levels": {"trigger_5m": high6, "range_high": base_high, "range_low": base_low},
             "raw_recheck_candidate": bool(candidate),
             "risk_status": "UNVERIFIED_SPREAD_AND_ROOM",
