@@ -1,3 +1,10 @@
+## 2026-10-19 — BS S9 preregistered 30-coin original READY baseline holdout (NO-GO)
+
+- Froze an **outcome-blind** deterministic cohort of 30 distinct FAST LONG symbols from 111 original immutable READY records in 12–15 Oct 2026; exact signal/Opportunity/Generation IDs, 3 original BS macro labels, 3 original setup modes, and 4 S8 controls excluded by signal ID. Committed preregistration first (`b2eed303`) and protocol (`52fe1b3`) **before** reading price outcomes.
+- Public Binance Spot 5m fully closed 24h conditional level paths: **19 SL_FIRST, 10 TP1_FIRST, 1 NEITHER**; in 7 cases a barrier occurred before the reference entry price was seen in a complete post-READY candle. **No entry/fill, PnL, fees, missed winners, or challenger efficacy verified.** Example hypothetical 30bps roundtrip stress = 10bps fee+5bps slippage per side, median 18.24% of frozen stop-distance risk (scenario only).
+- Added `research/fixtures/bs_s9_preregistered_holdout_20261019.json`, `research/fixtures/bs_s9_pre_registered_outcomes_20261019.json`, research-only `research/bs_s9_holdout_validator_v1.py`, `tests/test_bs_s9_holdout_validator_20261019.py` (19 S9 PASS), and detailed protocol/readout documentation.
+- Binance endTime last forming-close edge corrected strictly by filtering `close_time <= fixed_24h_horizon`; **selection/horizon unchanged**. READY-only universe cannot measure recall, missed winners or challenger delta. Explicit `NO_GO_CANONICAL_PROMOTION` until Pine/producer parity, non-READY comparator universe and fill/cost-sensitive forward validation. **No READY/SL/TP, PAPER, Telegram, BE, LIVE, systemd, service, owner or deployment modification.** S9 draft stacked on S8 #1255.
+
 ## 2026-10-19 — BS S8 four immutable FAST READY signal-level price first-hit forensics
 
 - Source-backed read-only audit of exact frozen GMX/GTC/AMP/EDU READY IDs, generation/opportunity/plan hashes from original VPS registry. Binance Spot public historical 1m and 5m fully closed forward candles after READY confirmed **GMX TP1_FIRST, GTC/AMP/EDU SL_FIRST** as *conditional published price levels*, **NOT executed fills or realized PnL**.
