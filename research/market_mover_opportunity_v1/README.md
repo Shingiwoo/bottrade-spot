@@ -40,8 +40,10 @@ Original user BTC macro analysis (context around 05:04 WIB) described BTC **NEUT
 ## Release boundary
 R1 should first run as an isolated **shadow research recorder**, not on the Web/engine event loop, and without access to exchange account credentials. No automatic promotion to READY, PAPER, BUY or Telegram. A later Web report can show sample counts, first-seen timeline and candidate alerts only once the causal recorder is independently validated.
 
-### Service templates
-The separate one-minute systemd `spot-market-mover-journal-r1.timer` runs as dedicated unprivileged `spot-mover-journal` (group `bottrade-data`). The unit's `@PINNED_SHA@` placeholder must be replaced with the exact audited Git merge SHA, with code stored root-owned and read-only in a dedicated `code/<sha>` directory and writable SQLite store in a separate scoped data directory. It should not share the Web/BS Python process. `journal-r1.service` remains short-lived and runs only when its timer fires. **STOP/rollback:** `systemctl disable --now spot-market-mover-journal-r1.timer` leaves all historical SQLite evidence intact. Preserve Web/READY/PAPER/Telegram services.
+### Existing research cadence (NO NEW TIMER)
+Architecture freeze prohibits a new independent scheduler, collector authority or timer. The research journal will use the **existing** `spot-v4-research-feed-v2.timer` every-minute cadence. A failure-isolated `ExecStartPost=-...` hook runs one bounded `capture` operation after the normal research feed publisher (without changing its ExecStart or schedule). The hook reads the local P8 public Market Movers and regime endpoints, plus verified BTC macro, and writes only its own SQLite research DB. Exact pinned Git SHA root-owned research source, no new unit/timer.
+
+To disable: remove only the research-feed drop-in, run `systemctl daemon-reload`; leave the base timer, base publisher and journal data untouched. Verify source and runtime, hook time <15 sec, no publisher regression.
 
 ### Reading results
-Run `candidates --window 4h` to view discovery-ranked pre-gainer/early rotation **WATCH** tags alongside the as-of BTC regime and weekly macro baseline ID. `discovery_score` is a *discovery ranking hint*, not an entry plan. The best-time report is deliberately null until sufficient *fully observed* forward samples exist. Group by BTC regime and known macro forecast at discovery; times refer to local WIB hours.
+Use `candidates --window 4h` or `--window 24h` to list WATCH-only leads. `report --horizon 60` calculates WIB-hour statistics, but the recommended hour is null until 30 complete observations across five days per BTC-regime and as-of-macro group. This is discovery research, never an entry command.
