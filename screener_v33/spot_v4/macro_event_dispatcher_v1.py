@@ -459,12 +459,12 @@ def _poll_nahb_hmi_october_2026(
     if parsed.scheme != "https" or (parsed.hostname or "").lower() != "www.nahb.org" or parsed.path != urlparse(reference).path:
         return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "NAHB_UNTRUSTED_REDIRECT", "network_call_count": 1}
     body = str(response.get("body") or "")
-    if not re.search(r'datetime=["\\x27]2026-10-19["\\x27]', body, re.I) or not re.search(r'datePublished["\\x27]?\\s*:\\s*["\\x27]2026-10-19', body, re.I):
+    if not re.search(r'datetime=["\x27]2026-10-19["\x27]', body, re.I) or not re.search(r'datePublished["\x27]?\s*:\s*["\x27]2026-10-19', body, re.I):
         return {"status": "WAIT_OFFICIAL", "reason": "NAHB_OCT19_RELEASE_NOT_ATTESTED", "network_call_count": 1}
     text = _plain_text(body)
     hit = re.search(
         r"Builder confidence in the market for newly built single-family homes"
-        r"\\s+fell\\s+(?:three|3)\\s+points\\s+to\\s+([0-9]{1,2})\\s+in\\s+October",
+        r"\s+fell\s+(?:three|3)\s+points\s+to\s+([0-9]{1,2})\s+in\s+October",
         text, re.I,
     )
     if not hit:
