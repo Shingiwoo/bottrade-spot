@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
   <link rel="stylesheet" href="/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011">
+  <link rel="stylesheet" href="/static/macro-summary-modal.css?v=w43-modal-20261019-r1">
 </head>
 <body>
   <div class="shell">
@@ -30,6 +31,7 @@
         </details>
         <div class="actions">
           <button id="glossaryBtn" class="btn secondary" title="Arti istilah sistem">Arti Istilah</button>
+          <button id="macroSummaryBtn" class="btn secondary" type="button" title="Ringkasan prediksi dan koreksi Weekly Macro BTC">Macro BTC</button>
           <button id="refreshBtn" class="btn secondary">Refresh</button>
           <button id="copyTopBtn" class="btn primary">Copy Top 10</button>
         </div>
@@ -641,7 +643,66 @@
     <div id="glossaryEmpty" class="glossary-empty" hidden>Tidak ada istilah yang cocok.</div>
   </dialog>
 
+  <dialog id="macroSummaryDialog" class="macro-mini-dialog" aria-labelledby="macroSummaryTitle" aria-describedby="macroSummaryDescription">
+    <div class="macro-mini-shell">
+      <header class="macro-mini-header">
+        <div>
+          <div class="macro-mini-eyebrow">M1 FORECAST · M2 ACTUAL · M7 KOREKSI</div>
+          <h2 id="macroSummaryTitle">Ringkasan Macro BTC</h2>
+        </div>
+        <button id="macroSummaryCloseBtn" class="btn secondary" type="button" aria-label="Tutup ringkasan Macro BTC">Tutup ✕</button>
+      </header>
+      <div class="macro-mini-body">
+        <p id="macroSummaryDescription" class="macro-mini-muted">Prediksi mingguan tetap dibekukan; actual resmi dan koreksi ditampilkan terpisah. Bukan sinyal trading.</p>
+        <div class="macro-mini-headline" role="status">
+          <span class="macro-mini-status" id="macroSummaryStatus">MEMUAT</span>
+          <span class="macro-mini-muted" id="macroSummaryWeek">—</span>
+          <span class="macro-mini-muted" id="macroSummaryConfidence">—</span>
+        </div>
+        <div class="macro-mini-summary">
+          <div><small>BTC saat forecast</small><strong id="macroSummaryBtc">—</strong></div>
+          <div><small>Event resmi</small><strong id="macroSummaryActualCount">—</strong></div>
+          <div><small>Update</small><strong id="macroSummaryUpdated">—</strong></div>
+        </div>
+        <section class="macro-mini-block" aria-label="Skenario mingguan Macro BTC">
+          <h3>Skenario minggu ini</h3>
+          <div class="macro-mini-cases">
+            <article class="macro-mini-case">
+              <strong>BASE</strong><p id="macroSummaryBase">—</p>
+            </article>
+            <article class="macro-mini-case macro-mini-case-bull">
+              <strong>BULL</strong><p id="macroSummaryBull">—</p>
+              <p class="macro-mini-level">Breakout: <span id="macroSummaryBullSwitch">—</span></p>
+            </article>
+            <article class="macro-mini-case macro-mini-case-bear">
+              <strong>BEAR</strong><p id="macroSummaryBear">—</p>
+              <p class="macro-mini-level">Breakdown: <span id="macroSummaryBearSwitch">—</span></p>
+            </article>
+          </div>
+        </section>
+        <section class="macro-mini-block" aria-label="Rilis ekonomi terdekat">
+          <h3>Rilis ekonomi terdekat dan terakhir</h3>
+          <ol id="macroSummaryEvents" class="macro-mini-events">
+            <li class="macro-mini-empty">Menunggu kalender…</li>
+          </ol>
+        </section>
+        <section class="macro-mini-block" aria-label="Koreksi skenario BTC">
+          <h3>Koreksi terakhir (M7)</h3>
+          <div class="macro-mini-correction" id="macroSummaryRevision">Memeriksa revisi minggu berjalan…</div>
+        </section>
+      </div>
+      <footer class="macro-mini-footer">
+        <span class="macro-mini-footnote">Sumber: state Macro bottrade-spot. Data parsial tetap ditandai PARTIAL/WAIT_OFFICIAL.</span>
+        <div class="macro-mini-actions">
+          <button id="macroSummaryRefreshBtn" class="btn secondary" type="button">Perbarui</button>
+          <a href="/macro" class="macro-mini-full-link">Buka analisis lengkap ↗</a>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status"></div>
   <script src="/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011-bs-gate-20261015-sonar-native-watch-20261015-p1-detection-20261016-confirmed-only-20261016"></script>
+  <script defer src="/static/macro-summary-modal.js?v=w43-modal-20261019-r1"></script>
 </body>
 </html>

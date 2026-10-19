@@ -1,3 +1,7 @@
+## 2026-10-19 — Live Monitor Macro BTC summary modal (R1 Web-only)
+
+- Add visible Macro BTC button to the existing Live Monitor topbar, launching a responsive native dialog with week/confidence, frozen BTC BASE/BULL/BEAR, next/recent economic releases, verified official M2 actuals vs original range, and same-week M7 revisions. It reads the existing source-guarded `GET /api/v3/macro-roadmap` on demand and every 30 seconds only when open. Link to full `/macro` remains. Separate static CSS/JS; no dashboard app.js change, no new source/writer, Google Drive, READY/PAPER/BE/LIVE changes. See `docs/SPOT_V4_MACRO_SUMMARY_MODAL_WEB_R1_20261019.md`.
+
 ## 2026-10-19 — P2-A original P6 flow proxy and quote-liquidity observation (R1 Web source)
 
 - Reused the existing source-neutral original BS P6 `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1` packet as a strictly optional Web research input. Only exact original Opportunity ID, identical original Market Context SHA identity, symbol, current producer/packet timestamps, unmodified research authority flags, causal 1H candle-derived flow source and bounded quote observation are accepted. No extra scanner or Binance requests.
