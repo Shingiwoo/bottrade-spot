@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B offline Binance shared-IP budget (not installed)
+
+- Source audit confirmed original BinancePublicClient is limited by per-instance requests/sec, not by shared-IP used weight; HTTP adapter retries up to 3 with backoff. Earlier root G1 samples: Binance Spot quota 6,000/min and highest observed 2,479/min; owner attribution and stress peak unknown.
+- Added pure offline, deterministic research/spot_v4_p2a_g1b_ip_weight_budget_v1.py and adversarial tests. Owner ledger leaves existing BS/Signal Dev/other same-IP budgets UNKNOWN (not zero), optional P2-A new usage cap ZERO; every outcome denies a live four-coin pilot.
+- Hypothetical unactivated proposal: soft-stop new P2-A optional work at 70% quota, hard stop at 80%, 10% unknown retry plus 10% burst reserve. No new Binance requests, scanner, producer, scheduler, runtime limiter, Web or trading changes; policy remains HOLD pending true shared-IP owner accounting/enforcement. 49/49 focused+existing source regression tests PASS. Root-only offline receipt SHA256 62892244a054763b4ec6bb68f7788400c63678c486657ac8be870942efb0c8a6.
+
 ## 2026-10-19 — P2-A P6 quote-sampling source coverage is not liquidity rejection (Web R1)
 
 - Audited original P6 scripts/spot_v4_final_qualification_v1.py::_liquidity_for_entryable(): Binance Spot ticker/quote is intentionally fetched only for entry-policy status ENTRYABLE_RESEARCH_CANDIDATE; WAIT/RETEST/GEOMETRY/etc. do not get a liquidity request. Retain original P6 and Binance client unchanged.
