@@ -162,9 +162,9 @@ def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
         return host in {"bls.gov", "www.bls.gov"}
     if event_id == "US-RETAIL-SALES-2026-10-15":
         return host in {"census.gov", "www.census.gov"}
-    if event_id == "DOL-INITIAL-CLAIMS-2026-10-08":
-        return host in {"dol.gov", "www.dol.gov"}
-    if event_id == "UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09":
+    if event_id in {"DOL-INITIAL-CLAIMS-2026-10-08", "DOL-INITIAL-CLAIMS-2026-10-22"}:
+        return host in {"dol.gov", "www.dol.gov", "oui.doleta.gov"}
+    if event_id in {"UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09", "UMICH-FINAL-2026-10-23"}:
         return host in {"sca.isr.umich.edu", "www.sca.isr.umich.edu"}
     if event_id.startswith("BEA-TRADE-") and str(event.get("event_name") or "").startswith("U.S. International Trade in Goods and Services"):
         return host == "bea.gov" or host.endswith(".bea.gov")
@@ -441,11 +441,18 @@ def _poll_dol_initial_claims(
     prevents publishing last week's number merely because it is still shown
     on an official landing page.
     """
-    if str(event.get("event_id") or "") != "DOL-INITIAL-CLAIMS-2026-10-08":
+    expected_days = {
+        "DOL-INITIAL-CLAIMS-2026-10-08": "2026-10-08",
+        "DOL-INITIAL-CLAIMS-2026-10-22": "2026-10-22",
+    }
+    expected = expected_days.get(str(event.get("event_id") or ""))
+    if expected is None:
         return {"status": "UNSUPPORTED_OFFICIAL_SOURCE", "network_call_count": 0}
     release = _parse_ts(event["scheduled_at_utc"])
-    if (release.year, release.month, release.day) != (2026, 10, 8):
+    if release.date().isoformat() != expected:
         return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "DOL_RELEASE_DATE_MISMATCH", "network_call_count": 0}
+    if now.astimezone(UTC) < release:
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
     release_url = f"https://www.dol.gov/newsroom/releases/eta/eta{release:%Y%m%d}"
     response = dict(http_get(release_url, timeout_seconds))
     if response.get("status_code") != 200:
@@ -486,12 +493,21 @@ def _poll_umich_sentiment(
     http_get: Callable[[str, float], Mapping[str, Any]],
     timeout_seconds: float,
 ) -> dict[str, Any]:
-    """Require the exact preliminary October 2026 release, not September final."""
-    if str(event.get("event_id") or "") != "UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09":
+    """Match the exact October release PHASE as well as event date.
+
+    Preliminary 9 Oct cannot be recycled as Final 23 Oct.
+    """
+    expected = {
+        "UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09": ("2026-10-09", "Preliminary", "PRELIMINARY"),
+        "UMICH-FINAL-2026-10-23": ("2026-10-23", "Final", "FINAL"),
+    }.get(str(event.get("event_id") or ""))
+    if expected is None:
         return {"status": "UNSUPPORTED_OFFICIAL_SOURCE", "network_call_count": 0}
     release = _parse_ts(event["scheduled_at_utc"])
-    if (release.year, release.month, release.day) != (2026, 10, 9):
+    if release.date().isoformat() != expected[0]:
         return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "UMICH_RELEASE_DATE_MISMATCH", "network_call_count": 0}
+    if now.astimezone(UTC) < release:
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
     release_url = "https://www.sca.isr.umich.edu/"
     response = dict(http_get(release_url, timeout_seconds))
     if response.get("status_code") != 200:
@@ -501,9 +517,9 @@ def _poll_umich_sentiment(
     if (parsed.hostname or "").lower() not in {"www.sca.isr.umich.edu", "sca.isr.umich.edu"}:
         return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "UMICH_REDIRECT_OUTSIDE_OFFICIAL_DOMAIN", "network_call_count": 1}
     text = _plain_text(str(response.get("body") or ""))
-    heading = re.search(r"Preliminary Results for October 2026", text, re.IGNORECASE)
+    heading = re.search(rf"{expected[1]} Results for October 2026", text, re.IGNORECASE)
     if not heading:
-        return {"status": "WAIT_OFFICIAL", "reason": "UMICH_OCT_PRELIM_NOT_RELEASED", "network_call_count": 1}
+        return {"status": "WAIT_OFFICIAL", "reason": f"UMICH_OCT_{expected[2]}_NOT_RELEASED", "network_call_count": 1}
     excerpt = text[heading.end():heading.end()+1400]
     if not re.search(r"\bOct\s+Sep\s+Oct\s+M-M\s+Y-Y\s+2026\s+2026\s+2025\b", excerpt, re.I):
         return {"status": "WAIT_OFFICIAL", "reason": "UMICH_OCT_TABLE_HEADER_NOT_MATCHED", "network_call_count": 1}
@@ -518,7 +534,7 @@ def _poll_umich_sentiment(
         "publisher": "University of Michigan Surveys of Consumers",
         "reference": release_url, "retrieved_at": now.astimezone(UTC).isoformat(),
         "actual_verified": True, "actual": actual, "actual_unit": "CONSUMER_SENTIMENT_INDEX",
-        "release_phase": "PRELIMINARY", "reference_month": "2026-10",
+        "release_phase": expected[2], "reference_month": "2026-10",
     }}
 
 
@@ -684,7 +700,7 @@ def poll_official_actual(
         return _poll_census_retail_september_2026(
             event, now=now, http_get=http_get, timeout_seconds=timeout_seconds,
         )
-    if host in {"dol.gov", "www.dol.gov"}:
+    if host in {"dol.gov", "www.dol.gov", "oui.doleta.gov"}:
         return _poll_dol_initial_claims(event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
     if host in {"www.sca.isr.umich.edu", "sca.isr.umich.edu"}:
         return _poll_umich_sentiment(event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
