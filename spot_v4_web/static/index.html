@@ -170,10 +170,15 @@
           <div>
             <div class="eyebrow">LIVE MONITOR · MARKET REGIME · READ ONLY</div>
             <h2 id="quickRadarTitle">Quick Analysis V2</h2>
-            <p id="quickRadarDescription" class="muted">Market Regime selalu tampil. Pilih coin untuk mengaktifkan radar; tidak ada default coin atau sinyal BUY.</p>
+            <p id="quickRadarDescription" class="muted">Market Regime selalu tampil. Mode Basic sebagai default. Pilih coin untuk membaca kondisi, keputusan, dan langkah berikutnya.</p>
           </div>
           <button id="quickRadarClose" class="btn secondary" type="button" aria-label="Tutup Quick Analysis">Tutup ✕</button>
         </header>
+        <div class="quick-radar-v2-mode" role="group" aria-label="Mode Quick Analysis">
+          <button id="quickRadarModeBasic" type="button" class="btn primary" aria-pressed="true">Basic · Mudah dipahami</button>
+          <button id="quickRadarModeAdvanced" type="button" class="btn secondary" aria-pressed="false">Advanced · Indikator</button>
+        </div>
+        <div id="quickRadarBasicSummary" class="quick-radar-v2-simple-summary" role="status">Memeriksa kondisi pasar…</div>
         <div class="quick-radar-v2-regime" id="quickRadarRegime" role="status">Market regime: menunggu data…</div>
         <div class="quick-radar-v2-metrics" id="quickRadarMarketMetrics" aria-label="BTC, ETH/BTC dan USDT.D">Data market sedang dimuat…</div>
         <div class="quick-radar-v2-toolbar">
@@ -188,6 +193,7 @@
           <div><h3>Radar A · Pre-Gainer</h3><div id="quickRadarPre" class="quick-radar-v2-list">Masukkan coin untuk menganalisis.</div></div>
           <div><h3>Radar B · Active / Second Leg</h3><div id="quickRadarActive" class="quick-radar-v2-list">Masukkan coin untuk menganalisis.</div></div>
         </div>
+        <p id="quickRadarBasicRiskNote" class="quick-radar-v2-risk-note">Entry, SL dan TP hanya muncul setelah risiko terverifikasi. Ini bukan sinyal BUY.</p>
         <p class="muted quick-radar-v2-footnote">Buyer = taker-buy quote tertimbang. RS = return coin − BTC pada candle tersinkron. USDT.D dari CoinGecko adalah proxy pangsa kapitalisasi pasar, bukan indeks TradingView. Kondisi tidak valid diberi status unavailable. Semua hasil advisory, tanpa BUY/READY.</p>
       </div>
     </dialog>
@@ -735,8 +741,8 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r2">
-  <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r2"></script>
+  <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r3-basic">
+  <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r3-basic"></script>
   <script src="/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011-bs-gate-20261015-sonar-native-watch-20261015-p1-detection-20261016-confirmed-only-20261016"></script>
   <script defer src="/static/macro-summary-modal.js?v=w43-modal-20261019-r1"></script>
 </body>
