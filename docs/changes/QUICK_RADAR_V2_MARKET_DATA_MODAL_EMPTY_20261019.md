@@ -18,3 +18,17 @@ Status: R1 Web observation candidate; NOT DEPLOYED until exact-SHA cutover and p
 
 ## QA / acceptance
 Synthetic tests must cover: no default coin, 0 candidates with only BTC requests, ETHBTC closed candle only, graceful ETHBTC failure, stale/future/mismatched USDT context fail closed, buyer and synchronized RS, no BUY authority. Static DOM must confirm native dialog open/close, empty value, no background fetch when closed, responsive CSS, 200/400/503 endpoints and JS parse. Real VPS source must demonstrate BTC, ETHBTC and FULL/FRESH USDT evidence with provenance. Existing 63 Web files should be unchanged outside the five authorized Web module/view files. Exact Git source pin/root trusted release, backup and rollback, fresh health and HTTP runtime parity required before DEPLOYED.
+
+## R1 Web production deployment — VERIFIED (supersedes earlier NOT DEPLOYED)
+
+- Deployed exact pinned Git SHA: `718d5ea63b9c151061dcbc9a225f87a6553e1138` (merged PR #1295).
+- Host: SentinelX `control-plane`, service `fresh-rotation-web.service`, pinned Web runtime `presentation/releases/718d5ea63b9c151061dcbc9a225f87a6553e1138`.
+- Verified service process working directory and active symlink both resolve to the exact deployed SHA. Root-owned release contains 66 Web files matching Git; five scoped Web files changed from previous release.
+- Previous Web release preserved for rollback: `a13087b1dd2da9770b1c896122de78701779fa72`. No production rollback was necessary.
+- Production checks PASS: health FRESH; modal in main HTML, blank `value=""` coin field, no old large panel; GET assets; GET market-only with `symbols=` yields zero coin candidates but has actual BTC/ETHBTC and fresh verified CoinGecko USDT share proxy; manual `AMP,ENA` returns 2 candidates; duplicate coin returns HTTP 400.
+- Independent post-deployment readback PASS: live service process CWD exact SHA, modal, 0 candidate blank mode, BTC/ETHBTC/USDT context available and `can_buy=false`.
+- Root-only audit receipt: `/mnt/spot/research/ops_audit_receipts/root/p8_quick_radar_v2_r2_20261019T063754Z.txt`.
+- No READY/PAPER/BE/LIVE execution, scheduler, strategy writer or Telegram changes. Market regime remains PARTIAL, USDT.D explicitly CoinGecko-derived global market-cap share proxy; BTC.D source remains unavailable.
+- Full interactive real-browser visual inspection remains unverified, while deterministic modal interaction, static DOM/JS, API and live HTTP smoke PASS. This is accepted within Web R1 observation scope, not a trading release.
+
+**Current status: DONE_DEPLOYED_AND_HTTP_VERIFIED on 19 Oct 2026 at approximately 06:38 UTC / 13:38 WIB.**
