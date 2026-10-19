@@ -162,6 +162,8 @@ def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
         return host in {"bls.gov", "www.bls.gov"}
     if event_id == "US-RETAIL-SALES-2026-10-15":
         return host in {"census.gov", "www.census.gov"}
+    if event_id == "NAHB-HMI-2026-10-19":
+        return host in {"nahb.org", "www.nahb.org"} and "Housing Market Index" in str(event.get("event_name") or "")
     if event_id in {"DOL-INITIAL-CLAIMS-2026-10-08", "DOL-INITIAL-CLAIMS-2026-10-22"}:
         return host in {"dol.gov", "www.dol.gov", "oui.doleta.gov"}
     if event_id in {"UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09", "UMICH-FINAL-2026-10-23"}:
@@ -426,6 +428,58 @@ def _poll_fed_minutes(
         },
     }
 
+
+
+def _poll_nahb_hmi_october_2026(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    """Verified October NAHB press release only; never reuse September HMI.
+
+    Strict event/release identity, NAHB-owned URL and published date, and
+    explicit October HMI number are required. Failure remains WAIT_OFFICIAL.
+    """
+    if event.get("event_id") != "NAHB-HMI-2026-10-19":
+        return {"status": "UNSUPPORTED_OFFICIAL_SOURCE", "network_call_count": 0}
+    released = _parse_ts(event["scheduled_at_utc"])
+    if released.date().isoformat() != "2026-10-19" or released.hour != 14:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "NAHB_SCHEDULE_MISMATCH", "network_call_count": 0}
+    if now.astimezone(UTC) < released:
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
+    reference = ("https://www.nahb.org/news-and-economics/press-releases/"
+                 "2026/10/builder-sentiment-falls-on-rising-rates")
+    response = dict(http_get(reference, timeout_seconds))
+    if response.get("status_code") != 200:
+        return {"status": "WAIT_OFFICIAL", "reason": response.get("error") or f"HTTP_{response.get('status_code')}",
+                "network_call_count": 1}
+    parsed = urlparse(str(response.get("final_url") or ""))
+    if parsed.scheme != "https" or (parsed.hostname or "").lower() != "www.nahb.org" or parsed.path != urlparse(reference).path:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "NAHB_UNTRUSTED_REDIRECT", "network_call_count": 1}
+    body = str(response.get("body") or "")
+    if not re.search(r'datetime=["\x27]2026-10-19["\x27]', body, re.I) or not re.search(r'datePublished["\x27]?\s*:\s*["\x27]2026-10-19', body, re.I):
+        return {"status": "WAIT_OFFICIAL", "reason": "NAHB_OCT19_RELEASE_NOT_ATTESTED", "network_call_count": 1}
+    text = _plain_text(body)
+    hit = re.search(
+        r"Builder confidence in the market for newly built single-family homes"
+        r"\s+fell\s+(?:three|3)\s+points\s+to\s+([0-9]{1,2})\s+in\s+October",
+        text, re.I,
+    )
+    if not hit:
+        return {"status": "WAIT_OFFICIAL", "reason": "NAHB_OCTOBER_ACTUAL_NOT_PARSEABLE", "network_call_count": 1}
+    actual = int(hit.group(1))
+    if not 0 <= actual <= 100 or actual + 3 > 100:
+        return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "NAHB_HMI_OUT_OF_RANGE", "network_call_count": 1}
+    return {"status": "OFFICIAL_ACTUAL", "network_call_count": 1, "official_actual": {
+        "source_id": "NAHB:HMI:2026-10",
+        "source_type": "OFFICIAL_PUBLISHER",
+        "publisher": "National Association of Home Builders",
+        "reference": reference, "retrieved_at": now.astimezone(UTC).isoformat(),
+        "actual_verified": True, "actual": actual, "actual_unit": "INDEX",
+        "previous_original": actual + 3, "reference_month": "2026-10",
+    }}
 
 
 def _poll_dol_initial_claims(
@@ -693,6 +747,12 @@ def poll_official_actual(
             return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "BLS_SOURCE_HOST_MISMATCH", "network_call_count": 0}
         return _poll_bls_september_2026(
             event, now=now, http_get=http_get, timeout_seconds=timeout_seconds,
+        )
+    if eid == "NAHB-HMI-2026-10-19":
+        if host not in {"nahb.org", "www.nahb.org"}:
+            return {"status": "INVALID_SOURCE_PAYLOAD", "reason": "NAHB_SOURCE_HOST_MISMATCH", "network_call_count": 0}
+        return _poll_nahb_hmi_october_2026(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds
         )
     if eid == "US-RETAIL-SALES-2026-10-15":
         if host not in {"census.gov", "www.census.gov"}:
