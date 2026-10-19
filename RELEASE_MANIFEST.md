@@ -1,3 +1,10 @@
+## 2026-10-19 — P2-A G1B original-source exact overlay stage; not installable yet
+
+- Add a pure pinned-byte source overlay stager and adversarial tests. It reads the existing original BS client with exact pinned SHA256 bae1502cd10311e59a9b66bc2a0ea5e34e45c7c2639d2a8bfa994f2654a21163 and observer source SHA256 1a8cc5ab2cbf2be810834cb0b085408204be96f40ca02a6e2609e564f88b492f from pinned Git 4af87a2647f2472617e3bd16fdf6faa46e34aed3.
+- Emits only staged client (SHA256 b6ac6689eb5b350b7b3336dc19b71db767569001be86b7c0216fb7a34218e979), observer and protected manifest SHA256 96723b537b2929a75f7521ec8e56adc421b2b9fd921df43a118ff966ea1052df; stage located outside original app, Web, systemd, timers and services.
+- Copied-original-package offline no-network fixture validated observer OFF (0 records) vs ON (1 sanitized final-response metadata record), no real HTTP, same payload, no secret leak and source untouched. Smoke SHA256 d5d55d13a7c5f32336784ef50373fe82f750cc6b90d1bb5951bd10a468298479; 92/92 focused tests PASS.
+- This is NOT whole app source parity/deploy/rollback proof and NOT a live original-BS service canary. Source Git can advance independently of active original app. G1B remains HOLD until full package validation, exact unit-bound deployment and rollback, actual one-owner header observation, and shared-IP owner attribution/coordination. No additional IP or paid GitHub Actions.
+
 ## 2026-10-19 — P2-A G1B read-only single-owner preflight on current VPS IP
 
 - Add only scripts/ops/spot_v4_p2a_g1b_one_owner_observer_preflight_v1.py, its twelve adversarial tests and canonical P2-A documentation. No production install/deploy/service override, Web/BS/PAPER/BE/LIVE code update, added IP, Binance request or order.

@@ -1,3 +1,10 @@
+## 2026-10-19 — P2-A G1B original client minimal overlay staged OFFLINE (not deployed)
+
+- Existing original BS client source is not exact Git main; line-level audit showed two unrelated Git feature families: S8 candidate UDS broker and G1B default-off telemetry. The original app has neither S8 UDS client nor observer module. Do NOT wholesale copy current Git client or perform a blind app git pull.
+- New scripts/ops/spot_v4_p2a_g1b_original_client_overlay_stage_v1.py checks pinned original live client SHA256 bae1502c... and Git observer SHA256 1a8cc5ab..., then inserts only a byte-reversible G1B disabled-by-default observation hunk into root-only protected staging. Fails closed on source drift, symlinks, ambiguous hunk, preexisting observer, S8 presence, invalid output path. No source in active app modified.
+- Staged client SHA256 b6ac6689eb5b350b7b3336dc19b71db767569001be86b7c0216fb7a34218e979; staged manifest SHA256 96723b537b2929a75f7521ec8e56adc421b2b9fd921df43a118ff966ea1052df. Offline copied original-package smoke with sockets blocked: observer OFF no record, ON exactly one sanitized record, two stub requests, ZERO live Binance requests; smoke receipt SHA256 d5d55d13a7c5f32336784ef50373fe82f750cc6b90d1bb5951bd10a468298479.
+- 92/92 focused G1B/P2A/Macro regressions PASS. Staging IS NOT a complete deployment, no unit override, no process reload, no new public IP, no four-coin pilot/READY/PAPER/BE/LIVE authority. Additional full original-app dependency/restart/rollback proof remains HOLD.
+
 ## 2026-10-19 — P2-A G1B one-owner telemetry activation preflight, safely HELD
 
 ## 2026-10-19 — P8 Quick Radar V2 Basic/Advanced (Web presentation only)
