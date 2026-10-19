@@ -13,6 +13,10 @@ from screener_v33.spot_v4.macro_weekly_source_packet_v1 import (
     build_weekly_source_packet,
     publish_weekly_source_packet,
 )
+from screener_v33.spot_v4.macro_m9b_manual_fallback_v1 import (
+    load_operator_calendar,
+    ManualFallbackError,
+)
 from screener_v33.spot_v4.macro_fred_daily_cache_v1 import load_fred_m9b_historical_records
 from screener_v33.spot_v4.macro_fred_daily_momentum_v1 import summarize_fred_daily_history
 from screener_v33.spot_v4.macro_m9b_calendar_overlay_bridge_v1 import load_m9e_calendar_subset
@@ -76,6 +80,8 @@ def main() -> int:
                         help="One-time strict BTC quality preview; never publish or write")
     calendar = parser.add_mutually_exclusive_group()
     calendar.add_argument("--calendar", type=Path)
+    parser.add_argument("--operator-calendar-fallback", action="store_true",
+        help="Use existing SHA-attested manually curated calendar if auto calendar is unavailable; READ-ONLY")
     calendar.add_argument("--calendar-overlay-root", type=Path,
         help="Read approved M9E official schedules (subset, preview only)")
     historical = parser.add_mutually_exclusive_group()
@@ -108,6 +114,11 @@ def main() -> int:
     args = parser.parse_args()
 
     # This opt-in FRED-to-M9B preview cannot publish or create packet files.
+    if args.operator_calendar_fallback:
+        if args.calendar is not None or args.calendar_overlay_root is not None:
+            parser.error("MANUAL_FALLBACK_CONFLICTS_WITH_EXPLICIT_CALENDAR")
+        if args.publish or args.output is not None:
+            parser.error("MANUAL_FALLBACK_READ_ONLY_NO_PUBLISH_OR_OUTPUT")
     # Canonical M9B publication must be approved as a separate reviewed phase.
     if args.census_fed_live_calendar_probe and args.calendar_overlay_root is None:
         parser.error("CENSUS_FED_PROBE_REQUIRES_M9E_OVERLAY")
@@ -187,6 +198,32 @@ def main() -> int:
             },sort_keys=True))
             return 2
         calendar_rows=calendar_audit["calendar_events"]
+    elif args.operator_calendar_fallback:
+        try:
+            manual_fallback = load_operator_calendar(
+                state_root=args.state_root, week_id=args.week_id,
+                as_of=datetime.fromisoformat(str(generated).replace("Z","+00:00")),
+            )
+        except ManualFallbackError as error:
+            print(json.dumps({
+                "schema":"SPOT_V4_M9B_OPERATOR_FALLBACK_ADMISSION_V1",
+                "status":"WAIT_MANUAL_SOURCE", "reason":str(error),
+                "weekly_source_packet_published":False,
+                "canonical_macro_pointer_mutation":False,
+                "decision_authority":"NONE", "execution_effect":"NONE",
+            },sort_keys=True))
+            return 2
+        if manual_fallback["status"]!="MANUAL_CALENDAR_ACCEPTED_SOURCE_ONLY":
+            print(json.dumps({
+                "schema":"SPOT_V4_M9B_OPERATOR_FALLBACK_ADMISSION_V1",
+                "status":"WAIT_MANUAL_SOURCE",
+                "reason":manual_fallback.get("reason","NO_MANUAL_SOURCE"),
+                "weekly_source_packet_published":False,
+                "canonical_macro_pointer_mutation":False,
+                "decision_authority":"NONE", "execution_effect":"NONE",
+            },sort_keys=True))
+            return 2
+        calendar_rows=manual_fallback["events"]
     else:
         calendar_rows=_read(args.calendar,[])
     bea_audit=(audit_bea_week(week_id=args.week_id,
