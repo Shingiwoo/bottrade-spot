@@ -80,3 +80,23 @@ Current tests **76/76 PASS** across existing P2-A, K1/K2, Native/P1 and new inva
 - **Rollback:** previous immutable release `ce8940de5a3414227ef542a1ca2dbc824f574b7e` retained untouched; restore the `presentation/current` symlink atomically and restart only `fresh-rotation-web.service` if needed. No original BS producer, Signal Dev, PAPER state, Telegram routing, BE or LIVE runtime mutation.
 
 **LATEST_WEB_R1_VERDICT=`PASS_DEPLOYED_EXACT_CONTEXT_BTC_USDTD_OBSERVATION`**; **FULL_P2A_TRADE_SUITABILITY=`STILL_BLOCKED_ON_MACRO_PROVENANCE_FLOW_LIQUIDITY_STRUCTURAL_ENTRY_RR_AND_CANONICAL_GENERATION_EPISODE`**.
+
+
+## 2026-10-19 WIB — P2-A partial per-coin flow/quote source binding (source-only checkpoint)
+
+**Change scope:** original read-only Web P2-A adapter consumes a **previously existing** original BS `spot_v4_unified_final_qualification_v1/latest.json` P6 research artifact with no changes to its producer, source request cadence or Binance Spot order endpoints. It is not an independent liquidity scanner. The existing Web Market Context RS verifier must first admit an original exact Opportunity ID, deterministic original `market_context_id`, matching observed/source snapshot and causality; P6 then must have the *identical* Market Context ID, symbol, Opportunity ID, unique record, research-only authority, later-than-MC but bounded/fresh evaluated timestamp, and no future/retrospective join.
+
+**Two very different evidence classes, never silently equated:**
+
+1. `closed_bar_flow_proxy` from original P6 `entry_momentum_flow_guard.flow`: admits only `source=BINANCE_SPOT_KLINE_TAKER_PROXY`, complete last three *closed* bars, finite `taker_buy_ratio_1h` in [0,1], finite nonnegative `rvol_1h_vs_prior3h`, valid complete positive/negative-bar count and explicit `literal_net_capital_flow=false`. This is not live immediate buy/sell persistence or net capital inflow.
+2. `spot_quote_liquidity` from original P6 `liquidity`: requires spot trading allowed, status TRADING, fresh and nonfuture observed timestamp, finite and consistent bid/ask/spread, positive sizes and 24H quote volume. This is quote-level context, **not verified executable slippage, deep order-book liquidity or BE execution filters**; a missing partial original quote remains absent, even if the 1H taker proxy is valid.
+
+**Real original BS read-only snapshot 2026-10-19T02:06:11Z:** 60 exact Market Context→Web RS joins; 59 matched unique final P6 observations on the same original Market Context; 58 admitted complete closed-bar taker/volume proxy records; 5 admitted spot quote liquidity records. A non-admitted row produces no fake source value. Existing Primary-4 discovery order remains original. The row's missing-evidence message remains explicit: `IMMEDIATE_FLOW_AND_EXECUTION_LIQUIDITY_UNVERIFIED` even when both partial observations exist, `CLOSED_BAR_FLOW_PROXY_UNAVAILABLE` / `SPOT_QUOTE_LIQUIDITY_UNAVAILABLE` as appropriate.
+
+**Adversarial safety QA:** original P2-A, K1/K2, Native P1, plus new P6 wrong symbol/ID/market context, duplicate, research authority mutation, future/stale timestamps, bad/fabricated volume, incomplete taker bars, NaN, non-spot trading, inverted quotes, stale/spoofed spread and negative readiness tests: **79/79 PASS** on isolated VPS worktree. No original BS, P6, Signal Dev, READY/PAPER/BE/LIVE service, order API or runtime state mutation.
+
+**Open SOP V2.1 gates:** genuine immediate aggressive buyer-flow persistence, full executable liquidity across a cohort, macro full-source verification, canonical Generation/episode binding and structural invalidation/RR remain incomplete. SOP V2.2 is only an entry-timing addendum and has not been promoted to a decision gate. `best_coin_now` must remain null. No trading score, Stage promotion or change to Primary-4.
+
+**Release boundary:** this source-only entry does **not** assert production Web deployment. Use an exact immutable Git source/57-Web-file hash audit, staged GET/API negative tests, production Web-only pointer cutover with rollback to `ad8893b3ffb71c9d879ae1838f75e4e37845b345`, followed by a separately dated real receipt to close deployment. Browser visual proof must never be invented.
+
+References: primary `SOP-ANALISIS-CRYPTO-v2.1.md`; Binance Spot [Market Data](https://developers.binance.com/en/docs/products/spot/rest-api) (no new API calls in this change).
