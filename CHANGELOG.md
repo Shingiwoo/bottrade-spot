@@ -4,7 +4,7 @@
 
 - Adds isolated source `research/market_mover_opportunity_v1`: as-of Top10 Gainer/Loser 1H/4H/24H snapshot journal, BTC Spot regime, official weekly macro forecast provenance, causal 15/30/60/120m outcome, candidate WATCH ranking and WIB best-hour report with minimum sample gates.
 - **Anti-hindsight:** generated/activated macro timestamps mandatory; later weekly baseline from 08:24 cannot be attributed to 05:40. Missing market prices and startup discoveries are censored; no artificial winning trades.
-- Separate once-a-minute research systemd service/timer templates; no Web/BS/READY/PAPER/BE/Telegram code changes, no order endpoints or secrets; decisions advisory only.
+- Reuses existing research-feed minute timer via fail-isolated post-publisher observation hook; NO NEW TIMER or service, no Web/BS/READY/PAPER/BE/Telegram source changes, no order endpoints or secrets.
 - Full rationale and ops acceptance: `docs/changes/MARKET_MOVER_OPPORTUNITY_MACRO_RECORDER_R1_20261019.md`.
 
 - Root-only two-owner static graph SHA256 b954ae59eb9ae05cd27ad2fc162d5b86c3a5a529aa1c33653a210e0056a08c81: Unified BS 33 literal candidate nodes/32 edges and Signal Dev 9/8, potential client calls 8/2 respectively; one Signal Dev direct-requests syntactic site. Gate A static-only PASS, dynamic reachability and global IP quota HOLD; no source change. Root-only two-owner static graph, never interpreted as real traffic.
