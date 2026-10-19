@@ -1,3 +1,8 @@
+## 2026-10-19 — P2-A G1B source-only S8 weighted request gate (NOT DEPLOYED)
+
+- Existing S8 broker and public egress now support an optional in-process atomic weighted Spot admission callback before HTTP and upstream X-MBX-USED-WEIGHT-1M reconciliation, with fail-closed error, untrusted peer, stale header and rollover handling. Normal production CLI has no trusted quota bootstrap and stays blocked.
+- New 18 offline tests; 110 S8 root-safe plus 21 non-root UDS tests PASS (131/131). No IP-wide tenant proof, live canary, new IP, Binance request, source allowlist expansion, service, READY/PAPER/BE/LIVE or trading change. G1B remains HOLD.
+
 ## 2026-10-19 — P2-A G1B both-owner Spot/Futures/Telegram egress source matrix (NO DEPLOY)
 
 - Architecture-first Gate A original Unified BS+Signal Dev audit: added offline source analyzer scripts/ops/spot_v4_p2a_g1b_two_owner_egress_matrix_v1.py and 11 tests. Traverses source literal child links for both service entrypoints; 33/9 candidate script nodes, 8/3 possible egress scripts. The graph is static, NOT actual runtime executed request counts, retry weights or complete source-import closure.

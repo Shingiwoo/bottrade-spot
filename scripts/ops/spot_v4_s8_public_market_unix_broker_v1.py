@@ -21,8 +21,9 @@ import requests
 
 from screener_v33.spot_v4.s8_market_only_egress_contract_v1 import (
     MAX_PACKET_BYTES, MAX_RESPONSE_BYTES, MarketOnlyRejected, fetch_public_json,
-    parse_untrusted_packet,
+    parse_untrusted_packet, public_request_path,
 )
+from screener_v33.spot_v4.s8_market_only_weight_gate_v1 import S8SpotWeightGate
 
 
 def credentialless_session() -> requests.Session:
@@ -38,11 +39,29 @@ def credentialless_session() -> requests.Session:
     return s
 
 
-def handle_untrusted_payload(payload: bytes, session: Any) -> dict:
-    """Pure request handling entrypoint, also used by synthetic offline tests."""
+def handle_untrusted_payload(payload: bytes, session: Any, *,
+                             governor: S8SpotWeightGate | None = None,
+                             peer_uid: int | None = None) -> dict:
+    """Offline fakes may omit governor; actual broker runtime MUST supply it."""
     try:
         req = parse_untrusted_packet(payload)
-        return {"ok": True, "data": fetch_public_json(req, session=session)}
+        if governor is None:
+            # Existing offline fake-session tests retain their behavior.
+            # A genuine requests.Session must NEVER bypass admission.
+            if isinstance(session, requests.Session):
+                raise MarketOnlyRejected("trusted upstream quota gate missing")
+            return {"ok": True, "data": fetch_public_json(req, session=session)}
+        path, params = public_request_path(req)
+        governor.reserve(path, params, peer_uid=peer_uid)
+        try:
+            result = fetch_public_json(
+                req, session=session,
+                on_response=lambda status, headers: governor.observe(status, headers),
+            )
+        except BaseException:
+            governor.poison()
+            raise
+        return {"ok": True, "data": result}
     except MarketOnlyRejected:
         return {"ok": False, "reason": "MARKET_ONLY_DENIED"}
     except (requests.RequestException, OSError, ValueError, TypeError):
@@ -68,7 +87,10 @@ class BrokerHandler(socketserver.StreamRequestHandler):
                 # independent credentialless session for each bounded handler.
                 session = server.session if server.session is not None else credentialless_session()
                 try:
-                    answer = handle_untrusted_payload(payload.rstrip(b"\n"), session)
+                    answer = handle_untrusted_payload(
+                        payload.rstrip(b"\n"), session,
+                        governor=server.governor, peer_uid=peer_uid,
+                    )
                 finally:
                     if server.session is None:
                         session.close()
@@ -93,10 +115,12 @@ class PublicMarketServer(socketserver.ThreadingMixIn, socketserver.UnixStreamSer
     request_queue_size = 32
 
     def __init__(self, socket_path: str, allowed_peer_uid: int,
-                 session: Any = None, *, max_inflight: int = MAX_INFLIGHT_REQUESTS):
+                 session: Any = None, *, max_inflight: int = MAX_INFLIGHT_REQUESTS,
+                 governor: S8SpotWeightGate | None = None):
         if type(max_inflight) is not int or not 1 <= max_inflight <= MAX_INFLIGHT_REQUESTS:
             raise MarketOnlyRejected("invalid broker concurrency bound")
         self.allowed_peer_uid = allowed_peer_uid
+        self.governor = governor
         # Non-None session is only for offline fakes; runtime passes None.
         self.session = session
         self._slots = threading.BoundedSemaphore(max_inflight)
@@ -119,7 +143,8 @@ class PublicMarketServer(socketserver.ThreadingMixIn, socketserver.UnixStreamSer
             self._slots.release()
 
 
-def run(socket_path: Path, allowed_peer_uid: int) -> None:
+def run(socket_path: Path, allowed_peer_uid: int, *,
+        governor: S8SpotWeightGate | None = None) -> None:
     if os.geteuid() == 0 or allowed_peer_uid <= 0:
         raise MarketOnlyRejected("root or unsigned peer not permitted")
     if not socket_path.is_absolute() or ".." in socket_path.parts:
@@ -130,7 +155,12 @@ def run(socket_path: Path, allowed_peer_uid: int) -> None:
             or (meta.st_mode & 0o007) or socket_path.exists() or
             socket_path.is_symlink()):
         raise MarketOnlyRejected("socket directory unsafe or socket already exists")
-    with PublicMarketServer(str(socket_path), allowed_peer_uid) as server:
+    # CLI has NO production quota bootstrap, so default service cannot start.
+    # Only separately reviewed owner-scoped rollout can supply this gate.
+    if governor is None:
+        raise MarketOnlyRejected("S8 weighted sender NOT approved for activation")
+    with PublicMarketServer(str(socket_path), allowed_peer_uid,
+                            governor=governor) as server:
         try:
             os.chmod(socket_path, 0o660)  # group must be separately vetted
             server.serve_forever(poll_interval=0.2)

@@ -1,3 +1,8 @@
+## 2026-10-19 — P2-A G1B source-only existing S8 sender weight integration (NOT DEPLOYED)
+
+- New screener_v33/spot_v4/s8_market_only_weight_gate_v1.py with 18 negative and positive tests. Optional quota reservation wired before existing S8 sender GET, verified upstream weight header callback and fail-closed no-governor genuine HTTP. Existing S8 CLI has no trusted real bootstrap and remains default OFF.
+- S8 tests 110 root-safe and 21 non-root UDS PASS, total 131. No per-IP tenant provenance, retry accounting, original BS/Signal Dev cutover or rollback proof, no new requests/IP, no additional service, no READY/PAPER/BE/LIVE change; operational G1B HOLD.
+
 ## 2026-10-19 — P2-A G1B same-IP original two-owner endpoint matrix, offline only
 
 - New scripts/ops/spot_v4_p2a_g1b_two_owner_egress_matrix_v1.py and 11 adversarial tests; update unified G1B architecture blueprint, canonical P2-A runbook, changelog. No original live code, systemd, API keys, endpoint requests or service deployment.

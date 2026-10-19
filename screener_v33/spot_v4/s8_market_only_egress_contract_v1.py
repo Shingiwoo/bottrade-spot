@@ -78,7 +78,7 @@ def public_request_path(packet: Mapping[str, Any]) -> tuple[str, dict[str, str]]
     return path, out
 
 
-def fetch_public_json(packet: Mapping[str, Any], *, session: Any) -> Any:
+def fetch_public_json(packet: Mapping[str, Any], *, session: Any, on_response: Any = None) -> Any:
     """Bounded GET, no auth or proxies, no redirect; session must be isolated.
 
     External caller must ensure session.trust_env=False, no credentials, TLS
@@ -112,6 +112,10 @@ def fetch_public_json(packet: Mapping[str, Any], *, session: Any) -> Any:
         stream=True,
     )
     try:
+        # The actual outbound sender reconciles every upstream attempt before
+        # interpreting the payload. No caller-supplied response headers.
+        if on_response is not None:
+            on_response(response.status_code, response.headers)
         if not isinstance(response.status_code, int) or response.status_code != 200:
             raise MarketOnlyRejected("upstream status not 200, redirects forbidden")
         content_type = str(response.headers.get("Content-Type", "")).lower().split(";", 1)[0]
