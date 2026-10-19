@@ -92,6 +92,20 @@ class QuickRadarV2Tests(unittest.TestCase):
             self.assertFalse(row["can_buy"])
             self.assertFalse(row["raw_recheck_candidate"])
 
+    def test_post_expansion_htf_does_not_rebrand_as_pre_gainer(self):
+        class RecentlyPumpedCache(FakeSpotCache):
+            def snapshot(self, symbol, *, interval, limit):
+                packet = super().snapshot(symbol, interval=interval, limit=limit)
+                if symbol == "ALTUSDT" and interval == "1h":
+                    for bar in packet["candles"][-4:]:
+                        bar["close"] *= 1.11
+                return packet
+        packet = build_dual_radar("ALT", RecentlyPumpedCache(), now_ms=NOW)
+        row = packet["candidates"][0]
+        self.assertNotEqual(row["stage"], "PRE_GAINER")
+        self.assertEqual(row["radar_lane"], "ACTIVE_SECOND_LEG")
+        self.assertFalse(row["can_buy"])
+
     def test_future_open_candle_must_not_change_decision(self):
         baseline = build_dual_radar("ALT", FakeSpotCache(), now_ms=NOW)
         _CACHE.update(key=None, at=0.0, value=None)
