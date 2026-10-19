@@ -1,0 +1,169 @@
+/* BOTTRADE-SPOT: read-only M1/M2/M7 macro roadmap presentation. */
+const $ = id => document.getElementById(id);
+const fmt = v => {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v === "number" && Number.isFinite(v)) return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 }).format(v);
+  return String(v);
+};
+const numberOrDash = v => typeof v === "number" && Number.isFinite(v) ? fmt(v) : "—";
+const dateWib = v => {
+  const stamp = new Date(v || "");
+  return Number.isFinite(stamp.getTime())
+    ? new Intl.DateTimeFormat("id-ID", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", timeZone:"Asia/Jakarta" }).format(stamp) + " WIB"
+    : "—";
+};
+function fill(id, value) { const e = $(id); if (e) e.textContent = value === null || value === undefined ? "—" : String(value); }
+function appendText(parent, tag, text, cls="") {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.textContent = String(text === null || text === undefined ? "—" : text);
+  parent.appendChild(node);
+  return node;
+}
+function asText(value) {
+  if (Array.isArray(value)) return value.map(asText).filter(x => x !== "—").join(" · ") || "—";
+  if (value && typeof value === "object") return Object.values(value).map(asText).join(" · ");
+  return value === null || value === undefined || value === "" ? "—" : String(value);
+}
+function renderEvents(rows) {
+  const table = $("macroEventRows");
+  table.replaceChildren();
+  if (!Array.isArray(rows) || !rows.length) {
+    const tr = document.createElement("tr");
+    const td = appendText(tr, "td", "Kalender Macro belum tersedia.");
+    td.colSpan = 7;
+    table.appendChild(tr);
+    return;
+  }
+  rows.forEach(row => {
+    const tr = document.createElement("tr");
+    const f = row.forecast || {};
+    const correction = row.correction || {};
+    appendText(tr, "td", dateWib(row.release_time_wib));
+    const name = document.createElement("td");
+    appendText(name, "strong", row.event_name || row.event_id);
+    appendText(name, "small", row.verification_status || "—");
+    tr.appendChild(name);
+    appendText(tr, "td", numberOrDash(f.previous));
+    const consensus = document.createElement("td");
+    appendText(consensus, "span", numberOrDash(f.consensus_reference));
+    appendText(consensus, "small", f.exact_consensus_as_of_unverified ? "Referensi bertanggal · waktu tepat belum terverifikasi" : "Consensus terverifikasi");
+    tr.appendChild(consensus);
+    const forecast = document.createElement("td");
+    appendText(forecast, "strong", numberOrDash(f.low) + " – " + numberOrDash(f.high) + (f.unit ? " " + f.unit : ""));
+    appendText(forecast, "small", "Forecast awal · " + String(f.confidence || "UNAVAILABLE"));
+    tr.appendChild(forecast);
+    appendText(tr, "td", correction.actual_verified === true ? fmt(correction.actual) : "WAIT_OFFICIAL",
+      correction.actual_verified === true ? "good" : "warn");
+    const status = document.createElement("td");
+    appendText(status, "strong", correction.actual_verified === true ? "OFFICIAL ACTUAL" : "Belum terbit / belum valid",
+      correction.actual_verified === true ? "good" : "warn");
+    if (correction.actual_verified === true) {
+      appendText(status, "small", "Surprise: " + (correction.surprise_class || "UNAVAILABLE"));
+      appendText(status, "small", "Sumber: " + (correction.source?.publisher || "—"));
+      appendText(status, "small", "Diterima: " + dateWib(correction.observed_at));
+    } else {
+      appendText(status, "small", "Prediksi awal tidak diubah.");
+    }
+    tr.appendChild(status);
+    table.appendChild(tr);
+  });
+}
+function renderDaily(rows) {
+  const div = $("macroDaily");
+  div.replaceChildren();
+  if (!rows?.length) { appendText(div, "p", "Roadmap harian belum tersedia."); return; }
+  rows.forEach(row => {
+    const card = document.createElement("article");
+    card.className = "day";
+    appendText(card, "h3", row.day || "Hari");
+    [["BASE", row.base], ["BULL", row.bull], ["BEAR", row.bear]].forEach(([label, value]) => {
+      if (value == null) return;
+      const p = document.createElement("p");
+      appendText(p, "b", label + " → ");
+      p.appendChild(document.createTextNode(asText(value)));
+      card.appendChild(p);
+    });
+    div.appendChild(card);
+  });
+}
+function renderRevision(data) {
+  const el = $("macroRevision");
+  el.replaceChildren();
+  const revision = data.revision;
+  if (!revision) {
+    appendText(el, "strong", "Belum ada revisi M7 untuk minggu ini.");
+    appendText(el, "p", "Actual resmi yang masuk akan tampil di tabel. Evaluasi KEEP / MINOR_REVISE / REBASE / FAILED membutuhkan bukti rilis dan reaksi pasar.");
+    return;
+  }
+  appendText(el, "strong", "M7 " + revision.path_status + " · revisi #" + revision.revision_number);
+  appendText(el, "p", asText(revision.reasoning_summary));
+  appendText(el, "p", "Waktu: " + dateWib(revision.generated_at) + " · Alasan: " + fmt(revision.rebase_reason));
+  if (revision.overrides && Object.keys(revision.overrides).length) {
+    appendText(el, "p", "Koreksi jalur: " + Object.entries(revision.overrides).map(([key,val]) => key + " " + asText(val)).join(" · "));
+  }
+}
+function render(data) {
+  if (!data || data.model !== "SPOT_V4_MACRO_ROADMAP_PRESENTATION_V1"
+      || data.decision_authority !== "NONE" || data.execution_effect !== "NONE"
+      || data.ready_effect !== "NONE" || data.presentation_only !== true) {
+    throw new Error("MACRO_READ_MODEL_INVALID");
+  }
+  fill("macroStatus", data.status);
+  const base = data.baseline;
+  if (!base) {
+    fill("macroMessage", "Macro belum tersedia: " + (data.reason || "Tidak ada baseline untuk minggu ini."));
+    fill("macroWeek", data.week_id || "—");
+    fill("macroConfidence", "—");
+    fill("baselineId", "—");
+    fill("btcAtForecast", "—");
+    fill("actualCount", "0");
+    fill("eventsCount", "0 event");
+    renderEvents([]);
+    renderDaily([]);
+    renderRevision({revision:null});
+    return;
+  }
+  fill("macroWeek", base.week_id);
+  fill("macroConfidence", "Confidence " + (base.confidence || "UNAVAILABLE"));
+  fill("baselineId", base.baseline_id);
+  const price = base.btc_snapshot?.btc_usdt_as_of_snapshot ?? base.btc_snapshot?.btc_usdt ?? base.btc_snapshot?.price;
+  fill("btcAtForecast", price == null ? "—" : "$" + fmt(price));
+  fill("actualCount", String(data.actual_verified_count || 0) + " / " + String(data.event_count || 0));
+  fill("eventsCount", (data.event_count || 0) + " event");
+  fill("macroMessage", base.confidence === "LOW"
+    ? "Baseline aktif, tetapi sumber masih PARTIAL. Forecast awal tetap berlaku sebagai skenario, bukan actual atau sinyal trading."
+    : "Baseline aktif · sumber: " + data.status);
+  fill("basePaths", asText(base.base_path));
+  fill("bullPaths", asText(base.bull_path));
+  fill("bearPaths", asText(base.bear_path));
+  fill("bullSwitch", base.bull_switch == null ? "—" : "$" + fmt(base.bull_switch));
+  fill("bearSwitch", base.bear_switch == null ? "—" : "$" + fmt(base.bear_switch));
+  fill("supportResistance", "Support: " + asText(base.support) + " · Resistance: " + asText(base.resistance));
+  renderEvents(data.events);
+  renderDaily(data.daily_paths);
+  renderRevision(data);
+}
+let fetching = false;
+async function refresh() {
+  if (fetching) return;
+  fetching = true;
+  const button = $("refreshMacro");
+  if (button) button.disabled = true;
+  try {
+    const response = await fetch("/api/v3/macro-roadmap", {cache:"no-store"});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.reason || "HTTP_" + response.status);
+    render(data);
+    fill("refreshTime", dateWib(data.read_at_utc || new Date().toISOString()));
+  } catch (error) {
+    fill("macroStatus", "UNAVAILABLE");
+    fill("macroMessage", "Gagal membaca forecast Macro dari VPS: " + String(error?.message || error));
+  } finally {
+    fetching = false;
+    if (button) button.disabled = false;
+  }
+}
+$("refreshMacro")?.addEventListener("click", refresh);
+refresh();
+setInterval(refresh, 30000);

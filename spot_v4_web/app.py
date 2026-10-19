@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
 from .adapter import Unavailable, snapshot
+from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 from .market_stream import MARKET_MOVER_STREAM
@@ -142,6 +143,28 @@ async def response_headers(request, call_next):
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/macro")
+def macro_forecast_page():
+    """Standalone BS weekly forecast / official actual / correction view."""
+    return FileResponse(STATIC / "macro.html")
+
+
+@app.get("/api/v3/macro-roadmap")
+def macro_roadmap_view():
+    try:
+        return build_macro_roadmap(RESEARCH)
+    except (MacroRoadmapUnavailable, OSError, TypeError, ValueError):
+        return JSONResponse(status_code=503, content={
+            "model": "SPOT_V4_MACRO_ROADMAP_PRESENTATION_V1",
+            "status": "UNAVAILABLE",
+            "reason": "MACRO_PRESENTATION_SOURCE_INVALID",
+            "baseline": None, "events": [], "daily_paths": [],
+            "revision": None, "revision_status": "NONE",
+            "decision_authority": "NONE", "ready_effect": "NONE",
+            "execution_effect": "NONE", "presentation_only": True,
+        })
 
 
 @app.get("/candidate")
