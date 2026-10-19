@@ -1,3 +1,7 @@
+## 2026-10-20 — W43 NAHB original M9E automatic official-actual source adapter (R0)
+
+- Allowlist official NAHB HMI October W43 event and a source-owned, exact-date, exact-URL guarded NAHB publisher adapter. Fail closed on pre-release, wrong month, wrong host/redirect, nonparsable actual. Old unsupported M9E adapter was the reason NAHB actual did not enter automatic M2; the already-verified NAHB=29 event was input on the VPS using original M2 builder+publisher. Web API now reports 1/6 official actual without M1/trading mutation. No claim this Git-only fix has been released to M9E production writer.
+
 ## 2026-10-20 WIB — P2-A G1B existing S8 kernel peer policy for two original owners (OFFLINE)
 
 - Existing S8 public Unix broker now supports a bounded, immutable two-owner policy bound exclusively to kernel SO_PEERCRED UID. Exactly ORIGINAL_UNIFIED_BS and SIGNAL_DEV_PAPER each require a distinct positive nonroot UID; invalid, bool/string, missing, extra, duplicate and UID0 mappings are denied. The old one-peer contract remains compatible.
