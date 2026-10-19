@@ -1,3 +1,9 @@
+## 2026-10-19 — W43 operator forecast actual-review M9E source-adapter handoff (source-only Git)
+
+- Current production W43 baseline `MW-2026-W43-PRE_RELEASE-OPERATOR-v2` is frozen before official release, carries six explicitly partial/LOW-confidence predicted ranges and scenario paths; original M9D natural M4/UMC/M5 verification passed with no READY/PAPER/BE/LIVE mutation.
+- Fix W43 M9E gaps: admit **2026-10-22** DoL claims schedule from genuine `oui.doleta.gov` schedule but fetch only exact dated `www.dol.gov/newsroom/releases/eta/eta20261022` official bulletin, match the week ending Oct 17 and reject stale weeks. Admit **2026-10-23** final University of Michigan sentiment only when official HTML has `Final Results for October 2026`; October preliminary cannot be reused as final. Preserve existing 2026-10-08/09 adapters and other unsupported events.
+- Four isolated exact branch-source targeted negative/source-phase/date tests **4/4 PASS**. No application deployment or automation-flag changes included in Git PR; wider producer M9A and remaining NAHB/Census Housing/PMI official adapters are still incomplete. Operator hourly conditional release review is separate, and no forecast or actual is overwritten.
+
 ## 2026-10-19 — P2A original BS 24H source promotion safely blocked by active owner
 
 - PR #1259 reviewed exact original BS causal/unified Market Context modules staged with root-only original backups, Git hashes checked. One bounded original BS timer pause/wait 72s could not acquire quiescent owner (`spot-v4-unified-bs-v1.service` continuously `activating`; PID58733 running ~3m45s). Deployment **ABORTED WITHOUT CHANGING EITHER LIVE FILE**, timer automatically restored active/enabled, Signal Dev and Web FRESH. Next step is read-only analysis of long original owner cycle, not forced restart or bypass. Full production HOLD receipt in `docs/operations/SPOT_V4_P2A_24H_ORIGINAL_BS_CLOSED_BAR_REPAIR_20261019.md`.
