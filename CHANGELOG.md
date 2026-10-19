@@ -1,3 +1,7 @@
+## 2026-10-19 — P2A original BS 24H source promotion safely blocked by active owner
+
+- PR #1259 reviewed exact original BS causal/unified Market Context modules staged with root-only original backups, Git hashes checked. One bounded original BS timer pause/wait 72s could not acquire quiescent owner (`spot-v4-unified-bs-v1.service` continuously `activating`; PID58733 running ~3m45s). Deployment **ABORTED WITHOUT CHANGING EITHER LIVE FILE**, timer automatically restored active/enabled, Signal Dev and Web FRESH. Next step is read-only analysis of long original owner cycle, not forced restart or bypass. Full production HOLD receipt in `docs/operations/SPOT_V4_P2A_24H_ORIGINAL_BS_CLOSED_BAR_REPAIR_20261019.md`.
+
 ## 2026-10-19 — Original BS 24H RS requires continuous closed 15m window
 
 - Added strict 97-point continuous closed 15m/96-interval 24H return validation to reviewed original causal Market Context; rejects gaps, bad prices and future/stale intervals. Current Git already includes 120-bar requests and source projection of coin/BTC 24H in causal/unified schemas; active originals have not yet been promoted. Standalone real public Binance GET BTCUSDT/ETHUSDT 15m120 produced valid as-of 24H (research only). Regression and gated cutover runbook: docs/operations/SPOT_V4_P2A_24H_ORIGINAL_BS_CLOSED_BAR_REPAIR_20261019.md. No READY/PAPER/BE/LIVE changes.
