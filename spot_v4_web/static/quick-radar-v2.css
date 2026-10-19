@@ -42,3 +42,27 @@
  .quick-radar-v2-list{grid-template-columns:1fr}
  .quick-radar-v2-modal-head h2{font-size:17px}
  .quick-radar-v2-metric strong{font-size:15px}}
+
+
+/* R3 Basic/Advanced: mode controls, explanation and readable cards */
+.quick-radar-v2-mode{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.quick-radar-v2-mode .btn[aria-pressed="true"]{font-weight:750}
+.quick-radar-v2-simple-summary{padding:12px 14px;border-radius:9px;border:1px solid var(--border,#384050);
+ background:var(--panel2,#1b2532);font-size:13px;line-height:1.6}
+.quick-radar-v2-simple-summary[hidden],.quick-radar-v2-risk-note[hidden]{display:none!important}
+.quick-radar-v2-basic-metric span{font-size:12px;line-height:1.5}
+.quick-radar-v2-basic-card{gap:10px;line-height:1.5}
+.quick-radar-v2-basic-card p{margin:0;font-size:12px}
+.quick-radar-v2-basic-card .quick-radar-v2-card-head{align-items:flex-start}
+.quick-radar-v2-decision{padding:3px 7px;border-radius:6px;background:var(--panel,#151d2b);
+ color:var(--text,#e7eef5)!important;font-weight:650}
+.quick-radar-v2-trigger{background:var(--panel,#151d2b);border-radius:7px;padding:8px}
+.quick-radar-v2-basic-card details{font-size:11px;color:var(--muted,#9da8b6)}
+.quick-radar-v2-basic-card details p{margin-top:5px}
+.quick-radar-v2-basic-card summary{cursor:pointer}
+.quick-radar-v2-risk-note{padding:10px 12px;border-left:3px solid #cda552;
+ background:var(--panel2,#1b2532);font-size:11px;line-height:1.6}
+.quick-radar-v2-dialog:focus-visible{outline:2px solid var(--text,#e7eef5)}
+@media(min-width:851px){.quick-radar-v2-list:has(.quick-radar-v2-basic-card){grid-template-columns:1fr}}
+@media(max-width:540px){.quick-radar-v2-mode{display:grid;grid-template-columns:1fr 1fr}
+ .quick-radar-v2-mode .btn{white-space:normal;text-align:center;font-size:11px}}
