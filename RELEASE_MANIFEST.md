@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B read-only source-root and venv audit
+
+- New source-only scripts/ops/spot_v4_p2a_g1b_owner_runtime_binding_inventory_v1.py and 11 adversarial tests. Reads existing unchanged source and protected staging with exact SHA256, fixed owner AST, and isolated venv metadata only; no original app import, service restart or API call.
+- Original Unified BS 27 subprocess call sites (all omit env argument); Signal Dev 9 (all explicit env), absolute APP_ROOT and out-of-tree Micro Sonar observer. External child file exists and is intentionally outside candidate source. Python 3.14.4, 13 distribution entries fingerprinted. No runtime import/recovery/version lock claimed.
+- Root-only original VPS receipt p2a_g1b_binding_20261019T084200Z.json SHA256 b202d1e933714353c2d3a2f7cded4607346a8e884cd5ac52e1b88ad35a567805. 112/112 tests PASS. No activation, new IP, Binance calls, READY/PAPER/BE/LIVE mutation or four-coin pilot. G1B remains HOLD.
+
 ## 2026-10-19 — P2-A G1B original Python-source root staging and offline rollback
 
 - New read-only scripts/ops/spot_v4_p2a_g1b_original_dependency_rollback_audit_v1.py and its adversarial tests, plus current P2-A runbook. The original 475 Python-source files were independently copied and hashed, with only one existing source changed and one G1B observer added (476 files). The stage is root-only and is NOT a full deployable runtime.
