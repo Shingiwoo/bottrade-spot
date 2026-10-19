@@ -294,3 +294,143 @@ def test_missing_slope_remains_explicit_comparison_gap():
     assert 'FORWARD_RS_SLOPE_NOT_PROJECTED' in x['comparison_gaps']
     assert 'RELATIVE_STRENGTH_1H_4H_24H_NOT_PROJECTED' not in x['comparison_gaps']
     assert q['best_coin_now'] is None
+
+
+def flow_qualification_fixture():
+    """Existing original P6 research fixture, not live balance or execution."""
+    m,o,rows=sample()
+    observed=OBS
+    late='2026-10-17T22:28:50Z'
+    ctx={
+        'model':'SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1',
+        'market_context_id':m['contexts'][0]['market_context_id'],
+        'opportunity_id':'UO-EXACT',
+        'symbol':'ETHFIUSDT',
+        'evaluated_at':late,
+        'decision_authority':'RESEARCH_ONLY',
+        'execution_effect':'NONE','shadow_only':True,
+        'ready_mutation':False,'paper_mutation':False,'live_order_change':False,
+        'future_source_read':False,'outcome_source_read':False,
+        'retrospective_join':False,
+        'entry_momentum_flow_guard':{
+            'closed_bar_only':True,
+            'flow':{'available':True,
+                    'closed_bar_only':True,'literal_net_capital_flow':False,
+                    'source':'BINANCE_SPOT_KLINE_TAKER_PROXY',
+                    'taker_last3_complete':True,
+                    'taker_buy_ratio_1h':0.57,
+                    'rvol_1h_vs_prior3h':1.75,
+                    'taker_positive_bars_last3':2,
+                    'taker_negative_bars_last3':1}},
+        'liquidity':{
+            'observed_at':'2026-10-17T22:28:30Z',
+            'bid_price':10.,'ask_price':10.01,
+            'bid_qty':100.,'ask_qty':90.,
+            'quote_volume_24h':900000.,
+            'spread_pct':(10.01-10)/10.005*100,
+            'exchange_status':'TRADING','is_spot_trading_allowed':True,
+            'execution_filters_deferred_to_be':True},
+    }
+    f={
+        'model':'SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1',
+        'evaluated_at':late,'contexts':[ctx],
+        'upstream':{'market_model':'SPOT_V4_UNIFIED_MARKET_CONTEXT_V1'},
+        'decision_authority':'RESEARCH_ONLY','execution_effect':'NONE',
+        'shadow_only':True,'opportunity_identity_preserved':True,
+        'ready_mutation':False,'paper_mutation':False,'live_order_change':False,
+    }
+    return m,o,rows,f
+
+
+def test_p6_verified_flow_and_quote_remain_observational_and_nontrading():
+    from spot_v4_web.comparative_market_rs import verified_source_flow_liquidity
+    m,o,rows,f=flow_qualification_fixture()
+    rs=projection(m,o,rows)
+    out=verified_source_flow_liquidity(final_state=f,market_state=m,
+            evaluated_at=NOW,verified_rs=rs)
+    assert set(out)=={'UO-EXACT'}
+    e=out['UO-EXACT']
+    assert e['market_context_id']==rs['UO-EXACT']['market_context_id']
+    assert e['closed_bar_flow_proxy']['source']=='BINANCE_SPOT_KLINE_TAKER_PROXY'
+    assert e['closed_bar_flow_proxy']['literal_net_capital_flow'] is False
+    assert e['spot_quote_liquidity']['spread_pct']>0
+    assert e['spot_quote_liquidity']['depth_execution_not_verified'] is True
+    assert e['immediate_flow_verified'] is False
+    assert e['execution_liquidity_verified'] is False
+    cmp=compare_current_candidates(rows,evaluated_at=NOW,
+           observational_market_rs=rs,observational_flow_liquidity=out)
+    z=cmp['primary4_compared'][0]
+    assert z['closed_bar_flow_proxy_present'] is True
+    assert z['spot_quote_liquidity_present'] is True
+    assert 'IMMEDIATE_FLOW_AND_EXECUTION_LIQUIDITY_UNVERIFIED' in z['comparison_gaps']
+    assert z['entry_plan_authorized'] is False
+    assert cmp['best_coin_now'] is None
+    assert all(cmp[k] is False for k in ('ready_mutation','paper_mutation','be_mutation','live_order_change'))
+
+
+def test_p6_context_identity_authority_and_time_fail_closed():
+    from spot_v4_web.comparative_market_rs import verified_source_flow_liquidity
+    mutations=[
+        lambda f:f.update(model='WRONG'),
+        lambda f:f.update(decision_authority='READY'),
+        lambda f:f.update(live_order_change=True),
+        lambda f:f.update(evaluated_at='2026-10-17T22:27:00Z'),
+        lambda f:f.update(evaluated_at='2026-10-17T22:32:00Z'),
+        lambda f:f['upstream'].update(market_model='WRONG'),
+        lambda f:f['contexts'][0].update(market_context_id='MC-FORGED'),
+        lambda f:f['contexts'][0].update(opportunity_id='UO-OTHER'),
+        lambda f:f['contexts'][0].update(symbol='BTCUSDT'),
+        lambda f:f['contexts'][0].update(retrospective_join=True),
+        lambda f:f['contexts'][0].update(future_source_read=True),
+        lambda f:f['contexts'][0].update(paper_mutation=True),
+        lambda f:f['contexts'].append(deepcopy(f['contexts'][0])),
+    ]
+    for change in mutations:
+        m,o,rows,f=flow_qualification_fixture()
+        change(f)
+        rs=projection(m,o,rows)
+        assert verified_source_flow_liquidity(final_state=f,market_state=m,
+            evaluated_at=NOW,verified_rs=rs)=={},change
+
+
+def test_p6_invalid_flow_suppressed_without_inventing_live_taker():
+    from spot_v4_web.comparative_market_rs import verified_source_flow_liquidity
+    mutations=[
+      lambda g:g['flow'].update(source='BINANCE_LIVE_TAKER'),
+      lambda g:g['flow'].update(taker_buy_ratio_1h=float('nan')),
+      lambda g:g['flow'].update(rvol_1h_vs_prior3h=-1),
+      lambda g:g['flow'].update(taker_buy_ratio_1h=2),
+      lambda g:g['flow'].update(taker_last3_complete=False),
+      lambda g:g['flow'].update(literal_net_capital_flow=True),
+      lambda g:g['flow'].update(taker_positive_bars_last3=3,taker_negative_bars_last3=1),
+    ]
+    for change in mutations:
+        m,o,rows,f=flow_qualification_fixture()
+        change(f['contexts'][0]['entry_momentum_flow_guard'])
+        rs=projection(m,o,rows)
+        out=verified_source_flow_liquidity(final_state=f,market_state=m,
+            evaluated_at=NOW,verified_rs=rs)
+        assert out['UO-EXACT']['closed_bar_flow_proxy'] is None,change
+        assert out['UO-EXACT']['spot_quote_liquidity'] is not None
+
+
+def test_p6_bad_spread_nonspot_or_future_quote_suppressed_without_false_liquidity():
+    from spot_v4_web.comparative_market_rs import verified_source_flow_liquidity
+    mutations=[
+       lambda l:l.update(ask_price=9.),
+       lambda l:l.update(spread_pct=float('inf')),
+       lambda l:l.update(spread_pct=5),
+       lambda l:l.update(quote_volume_24h=None),
+       lambda l:l.update(exchange_status='HALT'),
+       lambda l:l.update(is_spot_trading_allowed=False),
+       lambda l:l.update(observed_at='2026-10-17T22:29:50Z'),
+       lambda l:l.update(observed_at='2026-10-17T22:24:00Z'),
+    ]
+    for change in mutations:
+        m,o,rows,f=flow_qualification_fixture()
+        change(f['contexts'][0]['liquidity'])
+        rs=projection(m,o,rows)
+        out=verified_source_flow_liquidity(final_state=f,market_state=m,
+            evaluated_at=NOW,verified_rs=rs)
+        assert out['UO-EXACT']['spot_quote_liquidity'] is None,change
+        assert out['UO-EXACT']['closed_bar_flow_proxy'] is not None

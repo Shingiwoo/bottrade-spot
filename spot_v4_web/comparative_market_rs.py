@@ -216,3 +216,134 @@ def verified_opportunity_market_rs(*, market_state, opportunity_state,
           'ready_authority':False,'decision_authority':'NONE',
         }
     return result
+
+
+
+def verified_source_flow_liquidity(*, final_state, market_state,
+                                   evaluated_at, verified_rs):
+    """Read-only Stage P6 source evidence; never authorize trade or infer live flow.
+
+    Market Context identity was independently validated by verified_rs.
+    The later P6 packet is allowed only when its provenance binds that same
+    MC ID and its observations are causal, non-future and currently fresh.
+    """
+    if not isinstance(final_state, dict) or not isinstance(market_state, dict):
+        return {}
+    if (final_state.get('model') != 'SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1'
+        or final_state.get('decision_authority') != 'RESEARCH_ONLY'
+        or final_state.get('execution_effect') != 'NONE'
+        or final_state.get('shadow_only') is not True
+        or final_state.get('opportunity_identity_preserved') is not True
+        or final_state.get('ready_mutation') is not False
+        or final_state.get('paper_mutation') is not False
+        or final_state.get('live_order_change') is not False):
+        return {}
+    up=final_state.get('upstream')
+    if not isinstance(up,dict) or up.get('market_model') != EXPECTED_MODEL:
+        return {}
+    observed=_time(market_state.get('observed_at'))
+    finish=_time(final_state.get('evaluated_at'))
+    now=_time(evaluated_at)
+    if (not all((observed,finish,now)) or
+        not (observed <= finish <= now) or
+        (now-finish).total_seconds()>MAX_AGE_SECONDS or
+        (finish-observed).total_seconds()>MAX_AGE_SECONDS):
+        return {}
+    rows=final_state.get('contexts')
+    contexts=market_state.get('contexts')
+    if not isinstance(rows,list) or not isinstance(contexts,list):
+        return {}
+    source_count=Counter(x.get('opportunity_id') for x in rows if isinstance(x,dict))
+    market_map={x.get('opportunity_id'):x for x in contexts if isinstance(x,dict)}
+    result={}
+    for row in rows:
+        if not isinstance(row,dict):
+            continue
+        key=row.get('opportunity_id')
+        anchor=verified_rs.get(key) if isinstance(verified_rs,dict) else None
+        original=market_map.get(key)
+        if (not isinstance(anchor,dict) or not isinstance(original,dict)
+            or source_count[key]!=1
+            or row.get('symbol')!=original.get('symbol')
+            or row.get('market_context_id')!=anchor.get('market_context_id')
+            or row.get('market_context_id')!=original.get('market_context_id')
+            or _time(row.get('evaluated_at'))!=finish
+            or row.get('decision_authority')!='RESEARCH_ONLY'
+            or row.get('execution_effect')!='NONE'
+            or row.get('shadow_only') is not True
+            or row.get('ready_mutation') is not False
+            or row.get('paper_mutation') is not False
+            or row.get('live_order_change') is not False
+            or row.get('retrospective_join') is not False
+            or row.get('future_source_read') is not False
+            or row.get('outcome_source_read') is not False):
+            continue
+        guard=row.get('entry_momentum_flow_guard')
+        flow=guard.get('flow') if isinstance(guard,dict) else None
+        proxy=None
+        if (isinstance(flow,dict) and
+            guard.get('closed_bar_only') is True and
+            flow.get('available') is True and
+            flow.get('closed_bar_only') is True and
+            flow.get('literal_net_capital_flow') is False and
+            flow.get('source')=='BINANCE_SPOT_KLINE_TAKER_PROXY' and
+            flow.get('taker_last3_complete') is True):
+            ratio=_number(flow.get('taker_buy_ratio_1h'))
+            rvol=_number(flow.get('rvol_1h_vs_prior3h'))
+            pos=flow.get('taker_positive_bars_last3')
+            neg=flow.get('taker_negative_bars_last3')
+            if (ratio is not None and 0<=ratio<=1 and
+                rvol is not None and rvol>=0 and
+                type(pos) is int and type(neg) is int and
+                0<=pos<=3 and 0<=neg<=3 and pos+neg==3):
+                proxy={
+                    'source':'BINANCE_SPOT_KLINE_TAKER_PROXY',
+                    'kind':'CLOSED_BAR_FLOW_PROXY_NOT_LIVE_NET_CAPITAL',
+                    'taker_buy_ratio_1h':ratio,
+                    'rvol_1h_vs_prior3h':rvol,
+                    'taker_positive_bars_last3':pos,
+                    'taker_negative_bars_last3':neg,
+                    'closed_bar_only':True,
+                    'literal_net_capital_flow':False,
+                }
+        liq=row.get('liquidity')
+        book=None
+        if isinstance(liq,dict):
+            t=_time(liq.get('observed_at'))
+            bid=_number(liq.get('bid_price'))
+            ask=_number(liq.get('ask_price'))
+            bq=_number(liq.get('bid_qty'))
+            aq=_number(liq.get('ask_qty'))
+            spread=_number(liq.get('spread_pct'))
+            vol=_number(liq.get('quote_volume_24h'))
+            if (t and 0<=(finish-t).total_seconds()<=180 and
+                liq.get('exchange_status')=='TRADING' and
+                liq.get('is_spot_trading_allowed') is True and
+                liq.get('execution_filters_deferred_to_be') is True and
+                all(v is not None for v in (bid,ask,bq,aq,spread,vol)) and
+                0<bid<=ask and bq>0 and aq>0 and vol>0 and 0<=spread<=100 and
+                abs(spread-(ask-bid)/((ask+bid)/2)*100)<=0.05):
+                book={
+                    'source':'ORIGINAL_BS_FINAL_QUALIFICATION_SPOT_QUOTE',
+                    'observed_at':liq['observed_at'],
+                    'bid_price':bid,'ask_price':ask,
+                    'spread_pct':spread,
+                    'quote_volume_24h':vol,
+                    'depth_execution_not_verified':True,
+                }
+        if proxy is None and book is None:
+            continue
+        result[key]={
+            'source':'ORIGINAL_BS_P6_EXACT_MARKET_CONTEXT_RESEARCH',
+            'opportunity_id':key,
+            'market_context_id':anchor['market_context_id'],
+            'market_context_observed_at':anchor['observed_at'],
+            'final_qualification_evaluated_at':final_state['evaluated_at'],
+            'closed_bar_flow_proxy':proxy,
+            'spot_quote_liquidity':book,
+            'immediate_flow_verified':False,
+            'execution_liquidity_verified':False,
+            'generation_bound':False,'episode_bound':False,
+            'ready_authority':False,'decision_authority':'NONE',
+        }
+    return result

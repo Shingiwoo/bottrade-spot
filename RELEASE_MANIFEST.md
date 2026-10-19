@@ -1,3 +1,9 @@
+## 2026-10-19 — P2A final qualification flow/liquidity source-bound Web observation
+
+- Additive R1 Web-only read, no source writer or new scheduler: `spot_v4_web/adapter.py`, `candidate_reconciliation.py`, `comparative_market_rs.py`, `comparative_selection.py` and existing P2A negative tests. No HTML, CSS, JS or trading system change.
+- Exact original P6/MC identity-bound `closed_bar_flow_proxy` and `spot_quote_liquidity` preserve source coverage and unavailable conditions. 60 RS exact, 59 source-joined P6, 58 proxy-complete, 5 quote-complete at one observed natural cycle; 79 focused tests PASS.
+- `best_coin_now=null` and all research, READY/PAPER/BE/LIVE hard boundaries preserved. The source merge is distinct from production Web cutover. Procedure and release receipt belong in `docs/operations/SPOT_V4_P2A_MARKET_RS_SOURCE_BINDING_20261018.md`.
+
 ## 2026-10-19 — P2-A BTC/USDT.D same-context observational Web source
 
 - Scope: existing Web pure comparator only (`spot_v4_web/comparative_market_rs.py`, `spot_v4_web/comparative_selection.py`), existing adversarial source test and operations/changelog/manifest docs. Original BS Market Context source and canonical READY/PAPER/BE/LIVE are untouched.

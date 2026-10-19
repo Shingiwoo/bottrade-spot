@@ -25,7 +25,8 @@ def _text(value: Any) -> str:
 
 def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
                                primary4_selection: dict | None = None,
-                               observational_market_rs: dict | None = None) -> dict:
+                               observational_market_rs: dict | None = None,
+                               observational_flow_liquidity: dict | None = None) -> dict:
     """Interpret evidence from a single existing BS reconciliation snapshot.
 
     Any duplicate symbol is ambiguous regardless of displayed shortlist order.
@@ -74,6 +75,15 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             market_obs.get('generation_bound') is not False or
             market_obs.get('episode_bound') is not False):
             market_obs = None
+        flow_liq = ((observational_flow_liquidity or {}).get(_text(row.get('opportunity_id')))
+                    if isinstance(rs_market,dict) else None)
+        if (not isinstance(flow_liq,dict) or
+            flow_liq.get('opportunity_id')!=row.get('opportunity_id') or
+            flow_liq.get('market_context_id')!=rs_market.get('market_context_id') or
+            flow_liq.get('decision_authority')!='NONE' or
+            flow_liq.get('generation_bound') is not False or
+            flow_liq.get('episode_bound') is not False):
+            flow_liq=None
         missing_evidence = list(_TRADE_COMPARISON_GAPS)
         if rs_market is not None:
             missing_evidence.remove('RELATIVE_STRENGTH_1H_4H_24H_NOT_PROJECTED')
@@ -84,6 +94,13 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             missing_evidence.remove('BTC_USDTD_CONTEXT_ID_NOT_BOUND_TO_COMPARISON')
             if market_obs.get('macro_degraded') is True:
                 missing_evidence.append('MACRO_CONTEXT_SOURCE_INCOMPLETE')
+        if flow_liq is not None:
+            missing_evidence.remove('LIQUIDITY_FLOW_NOT_PROJECTED')
+            missing_evidence.append('IMMEDIATE_FLOW_AND_EXECUTION_LIQUIDITY_UNVERIFIED')
+            if flow_liq.get('closed_bar_flow_proxy') is None:
+                missing_evidence.append('CLOSED_BAR_FLOW_PROXY_UNAVAILABLE')
+            if flow_liq.get('spot_quote_liquidity') is None:
+                missing_evidence.append('SPOT_QUOTE_LIQUIDITY_UNAVAILABLE')
         items.append({
             'symbol': sym, 'opportunity_id': row.get('opportunity_id') if identity else None,
             'episode_index': row.get('episode_index') if identity else None,
@@ -101,6 +118,9 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'relative_strength_source_present': bool(rs_market),
             'btc_usdtd_source_observational': dict(market_obs) if market_obs else None,
             'btc_usdtd_source_present': bool(market_obs),
+            'flow_liquidity_source_observational': dict(flow_liq) if flow_liq else None,
+            'closed_bar_flow_proxy_present': bool(flow_liq and flow_liq.get('closed_bar_flow_proxy')),
+            'spot_quote_liquidity_present': bool(flow_liq and flow_liq.get('spot_quote_liquidity')),
             'comparable_rs_flow_risk_available': False,
             'comparison_gaps': missing_evidence,
             'decision_authority': 'NONE', 'entry_plan_authorized': False,
