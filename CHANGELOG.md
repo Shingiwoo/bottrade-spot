@@ -1,5 +1,13 @@
 ## 2026-10-19 — P2-A G1B one-owner telemetry activation preflight, safely HELD
 
+## 2026-10-19 — P8 Quick Radar V2 Basic/Advanced (Web presentation only)
+
+- Set Basic as the default mode in the existing Quick Analysis modal; Advanced retains numeric RS, taker-buyer, RVOL and provenance. Empty coin field remains empty and market-only.
+- Translate per-coin data into Indonesian condition, reason, waiting conditions, failure and BELUM ENTRY. BTC regime summary source-bound, confidence remains PARTIAL. No invented entry, stop loss or TP when spread/structural-risk evidence is incomplete.
+- Scope is Web observer, modal JS/CSS/HTML, scoped unit tests and docs; no READY, PAPER, Telegram or live order mutation. R1 Web deploy only after pinned-SHA and rollback checks.
+- Detail: `docs/changes/QUICK_RADAR_V2_MARKET_DATA_MODAL_EMPTY_20261019.md`.
+
+
 - The requested continuation is P2-A G1B on the same original VPS IP, not P2-B. Reusable strictly read-only one-owner source/runtime preflight added at scripts/ops/spot_v4_p2a_g1b_one_owner_observer_preflight_v1.py. It never installs files, activates an environment flag, restarts a service, sends a Binance request or authorizes trading.
 - Actual protected VPS preflight 2026-10-19T06:37:11Z found active original Unified BS client SHA256 bae1502c... not equal Git main client SHA256 71f1f638..., observer module absent from app, and opt-in EnvironmentFile completeness unknown. Thus HOLD_EXACT_SOURCE_AND_OWNER_GATES; no canary activation or source cutover attempted.
 - Twelve fail-closed preflight tests PASS; production Web/BS/Signal Dev and READY/PAPER/BE/LIVE unchanged. Protected root-only receipt SHA256 fc6c76f117787d9ecfe590e93c6258db348aa3912d5edf8c6568fd26995926d6. G1B real shared-IP owner attribution HOLD, optional four-coin feed unauthorized.
