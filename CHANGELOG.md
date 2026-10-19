@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B S8 synthetic cross-process two-owner IP ledger (NO DEPLOY)
+
+- Consolidated G1B inside existing frozen Market Data & Intelligence sector #1: new screener_v33/spot_v4/s8_market_only_shared_ip_ledger_v1.py uses owner-private 0700 local storage, atomic POSIX flock, root-owned or process-owner 0600 JSON snapshots, explicit separate nonroot peer UID mapping to ORIGINAL_UNIFIED_BS and SIGNAL_DEV_PAPER, per-owner cumulative weight caps and one conservative shared IP window. No extra broker, IP, Binance request, signal owner or source stream.
+- Ledger accepts SYNTHETIC_SINGLE_IP_ONLY bootstrap, refuses root UID/ambiguous owner, stale/unknown header, unknown window, symlink/corrupt state, cap overflow, and poisoned 429. Existing S8 sender explicitly rejects real requests.Session when fed a synthetic ledger. No production bootstrap or deploy, no original BS/Signal Dev unit changes.
+- 9 new adversarial tests including 120 multiprocess reservations; 203 root-safe S8/G1B regressions plus 21 nonroot S8 UDS PASS (224 total). Entire-IP external tenants, real trusted initial header, UID separation of original root services, actual request/retry cost and cutover/rollback still HOLD; G1B and four-coin pilot not authorized.
+
 ## 2026-10-19 — P2-A G1B source-only S8 weighted request gate (NOT DEPLOYED)
 
 - Existing S8 broker and public egress now support an optional in-process atomic weighted Spot admission callback before HTTP and upstream X-MBX-USED-WEIGHT-1M reconciliation, with fail-closed error, untrusted peer, stale header and rollover handling. Normal production CLI has no trusted quota bootstrap and stays blocked.
