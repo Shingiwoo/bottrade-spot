@@ -1,0 +1,43 @@
+{
+  "model": "BS_R5_ENTRY_SL_STRUCTURE_CONTEXT_V1",
+  "authority": "RESEARCH_ONLY",
+  "cohort": 34,
+  "source_original_R2_receipt_index_sha256": "6993b3da99801b12c198959366b6369fff84349eca1440611a1f08e40170332d",
+  "source_original_registry_sha256_at_R2": "7c087bac6881ae6ee06e76641c2523c6c8a674f7fa48fc8efa4686d8a009718d",
+  "source_original_registry_sha256_at_R5": "f9f4edba57109def37dbe3f1ea334506ca7478395a6ae6f66d80ba0ec8884fae",
+  "whole_registry_hash_changed_since_R2": true,
+  "frozen_34_records_exact_R2_identity_and_gate_checked": true,
+  "source_optional_R4_three_range_receipt_sha256": "de858c15636b9239ea95cb56e48e4d685c3bf9e90f2f70e29797c413005632fa",
+  "asof_time_policy": "SOURCE_R2_ATTESTED_AND_ORIGINAL_READY_EXACT_T0",
+  "no_market_first_hit_outcome_read": true,
+  "no_production_mutation": true,
+  "counts_by_support_state": {
+    "NO_ACCEPTED_SUPPORT_IN_THIS_BS_GATE": 3,
+    "ORIGINAL_BS_ACTIVE_SUPPORT_ATTESTED": 31
+  },
+  "counts_by_entry_sl_relation": {
+    "NO_SOURCE_SUPPORT_COMPARISON": 3,
+    "ENTRY_AND_SL_BOTH_BELOW_SOURCE_SUPPORT": 12,
+    "RISK_BAND_SPANS_SOURCE_SUPPORT_ZONE": 11,
+    "RISK_BAND_PARTIALLY_OVERLAPS_SOURCE_SUPPORT": 7,
+    "RISK_BAND_OUTSIDE_SOURCE_SUPPORT": 1
+  },
+  "counts_by_local_range_state": {
+    "NO_VALID_RANGE": 2,
+    "NOT_PROVIDED": 30,
+    "VALID": 2
+  },
+  "part_files": [
+    {
+      "file": "bs_entry_sl_support_demand_base_r5_part1_20261019.json",
+      "row_count": 17,
+      "sha256": "fa05bb14ca86bb129ba3cd26fcc396c0cb728a22431786fd294927fc549d3900"
+    },
+    {
+      "file": "bs_entry_sl_support_demand_base_r5_part2_20261019.json",
+      "row_count": 17,
+      "sha256": "c44722af15b051997342cca8041127c603cbf19993ae0f1f09d3c841df9b3db3"
+    }
+  ],
+  "total_rows": 34
+}
