@@ -1,0 +1,282 @@
+{
+  "model": "BS_R8_EXACT_QUALIFICATION_WAIT_NONREADY_SNAPSHOT_V1",
+  "authority": "RESEARCH_ONLY",
+  "selected_from": "original_read_only_final_qualification_inputs_frozen_FAST_identity_JOIN_unified_final_qualification_latest",
+  "source_frozen_inputs_sha256": "8fa7920d45e0c81e601baf2be5e709a59aeb2efba584dff657609711ae771452",
+  "source_qualification_snapshot_sha256": "e861a39ef44ef3037ea3e2ce35fd20dffbfceacac91275ac1fdfd75f84804263",
+  "source_input_record_count": 16,
+  "source_qualification_record_count": 67,
+  "source_qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+  "no_status_fabrication": true,
+  "only_exact_FAST_nonREADY_WAIT": true,
+  "no_paper_or_trade_outcome_read": true,
+  "excluded_candidates": [],
+  "records": [
+    {
+      "symbol": "ARBUSDT",
+      "generation_id": "UG-44bb0e520ac0c1962c82",
+      "opportunity_id": "UO-33274c93527814f10658",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-19T02:21:43.601264Z",
+      "identity_evidence_as_of": "2026-10-19T02:21:43.601264Z",
+      "closed_source_5m_as_of": "2026-10-19T02:19:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-19T02:14:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "DUSKUSDT",
+      "generation_id": "UG-6c70086a0a10ddb2d8ae",
+      "opportunity_id": "UO-38f95214c7bee8d9ab5d",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-18T22:03:36.473740Z",
+      "identity_evidence_as_of": "2026-10-18T22:03:36.473740Z",
+      "closed_source_5m_as_of": "2026-10-18T21:59:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-18T21:59:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "PROMUSDT",
+      "generation_id": "UG-f4b0723cf121fa813355",
+      "opportunity_id": "UO-3c29d74e3d97eb22ba10",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-19T00:40:22.035801Z",
+      "identity_evidence_as_of": "2026-10-19T00:40:22.035801Z",
+      "closed_source_5m_as_of": "2026-10-19T00:39:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-19T00:29:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "EDUUSDT",
+      "generation_id": "UG-131015c7a037bc9a1ccf",
+      "opportunity_id": "UO-408eafab69356ed5a6bd",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-18T22:03:36.473740Z",
+      "identity_evidence_as_of": "2026-10-18T22:03:36.473740Z",
+      "closed_source_5m_as_of": "2026-10-18T21:59:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-18T21:59:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "QIUSDT",
+      "generation_id": "UG-c8865ca154d5a131a634",
+      "opportunity_id": "UO-42796016c793fa5e9855",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-19T02:49:02.193531Z",
+      "identity_evidence_as_of": "2026-10-19T02:49:02.193531Z",
+      "closed_source_5m_as_of": "2026-10-19T02:44:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-19T02:44:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "SYNUSDT",
+      "generation_id": "UG-b0aa37cf2e6ff4a1b560",
+      "opportunity_id": "UO-4612a23b602adf1c90f6",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-18T21:40:15.718623Z",
+      "identity_evidence_as_of": "2026-10-18T21:40:15.718623Z",
+      "closed_source_5m_as_of": "2026-10-18T21:39:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-18T21:29:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "HBARUSDT",
+      "generation_id": "UG-cd339d584ae083cfd9d0",
+      "opportunity_id": "UO-6d0e7842dcdd2e15d730",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-18T21:18:30.669534Z",
+      "identity_evidence_as_of": "2026-10-18T21:18:30.669534Z",
+      "closed_source_5m_as_of": "2026-10-18T21:14:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-18T21:14:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "AXLUSDT",
+      "generation_id": "UG-a54b7bba8857339a288b",
+      "opportunity_id": "UO-a603177f5d8e2358e50d",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-19T00:03:45.132771Z",
+      "identity_evidence_as_of": "2026-10-19T00:03:45.132771Z",
+      "closed_source_5m_as_of": "2026-10-18T23:59:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-18T23:59:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "MANTRAUSDT",
+      "generation_id": "UG-6d90f997a3612f7c9a65",
+      "opportunity_id": "UO-a670fd0edaf64137dbc3",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_EXECUTION_READINESS",
+      "qualification_reason_codes": [
+        "WAIT_5M_BEARISH_STRUCTURE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-19T02:06:46.801788Z",
+      "identity_evidence_as_of": "2026-10-19T02:06:46.801788Z",
+      "closed_source_5m_as_of": "2026-10-19T02:04:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-19T01:59:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "LDOUSDT",
+      "generation_id": "UG-ab7458d099436252acc3",
+      "opportunity_id": "UO-c159b7e126fc79030eaa",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-19T01:25:15.815640Z",
+      "identity_evidence_as_of": "2026-10-19T01:25:15.815640Z",
+      "closed_source_5m_as_of": "2026-10-19T01:24:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-19T01:14:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "METUSDT",
+      "generation_id": "UG-be9979e8b6bcd6fd5f37",
+      "opportunity_id": "UO-db7e1f3dab556d32cf9c",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-19T02:34:03.666348Z",
+      "identity_evidence_as_of": "2026-10-19T02:34:03.666348Z",
+      "closed_source_5m_as_of": "2026-10-19T02:29:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-19T02:29:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "SANDUSDT",
+      "generation_id": "UG-45613561d11df90feef1",
+      "opportunity_id": "UO-e8effa6f774f20a4bd36",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-18T22:21:18.507444Z",
+      "identity_evidence_as_of": "2026-10-18T22:21:18.507444Z",
+      "closed_source_5m_as_of": "2026-10-18T22:19:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-18T22:14:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "INJUSDT",
+      "generation_id": "UG-a20350ad829c85a6c716",
+      "opportunity_id": "UO-f21c6d12418c3190fd39",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-18T22:03:36.473740Z",
+      "identity_evidence_as_of": "2026-10-18T22:03:36.473740Z",
+      "closed_source_5m_as_of": "2026-10-18T21:59:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-18T21:59:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    },
+    {
+      "symbol": "GLMRUSDT",
+      "generation_id": "UG-34da44cf6d5dc66ae495",
+      "opportunity_id": "UO-fe412c1b972591fb0df0",
+      "lane": "FAST",
+      "source_type": "ORIGINAL_UNIFIED_FINAL_QUALIFICATION_WAIT",
+      "qualification_status": "WAIT_ENTRY_POLICY",
+      "qualification_reason_codes": [
+        "PHASE5_NOT_ENTRYABLE"
+      ],
+      "qualification_evaluated_at": "2026-10-19T03:11:22.511491Z",
+      "identity_frozen_at": "2026-10-19T02:25:25.543865Z",
+      "identity_evidence_as_of": "2026-10-19T02:25:25.543865Z",
+      "closed_source_5m_as_of": "2026-10-19T02:24:59.999000Z",
+      "closed_source_15m_as_of": "2026-10-19T02:14:59.999000Z",
+      "source_feature_status": "PASS",
+      "source_frozen_lane": "FAST",
+      "source_generation_seq": 1
+    }
+  ]
+}
