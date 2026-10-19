@@ -1,0 +1,83 @@
+{
+  "model": "BS_R8_EXACT_FAST_WAIT_TWO_CUTOFF_BASE_DIAGNOSTIC_V1",
+  "original_status_snapshot_model": "BS_R8_EXACT_QUALIFICATION_WAIT_NONREADY_SNAPSHOT_V1",
+  "authority": "RESEARCH_ONLY",
+  "sample_selected_n": 14,
+  "selected_from_original_frozen_fast_wait_status_only": true,
+  "original_source_freeze_sha256": "ae7488492cdf861bd90b2564e888baf2f59d0971eaa0c9a7999e043dd963ffe8",
+  "no_true_negative_label": true,
+  "not_comparable_cohort_timing_with_R7_READY_34": true,
+  "all_samples_FAST_with_exact_generation_opportunity": true,
+  "no_entry_stop_or_support_comparisons": true,
+  "no_future_trade_outcomes_accessed": true,
+  "no_production_mutations": true,
+  "replayed_success_n": 14,
+  "unavailable_n": 0,
+  "profiles_summary": {
+    "HYPOTHESIS_TIGHT_UNCALIBRATED": {
+      "status_at_source_frozen_evidence": {
+        "UNVERIFIED_DEPARTURE_CANDIDATE": 9,
+        "NO_BASE_CANDIDATE": 4,
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE": 1
+      },
+      "status_at_wait_decision": {
+        "UNVERIFIED_DEPARTURE_CANDIDATE": 8,
+        "NO_BASE_CANDIDATE": 4,
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE": 2
+      },
+      "changes_between_cutoffs": {
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE -> NO_BASE_CANDIDATE": 1,
+        "NO_BASE_CANDIDATE -> BASE_WITHOUT_DEPARTURE_CANDIDATE": 1,
+        "NO_BASE_CANDIDATE -> NO_BASE_CANDIDATE": 2,
+        "NO_BASE_CANDIDATE -> UNVERIFIED_DEPARTURE_CANDIDATE": 1,
+        "UNVERIFIED_DEPARTURE_CANDIDATE -> BASE_WITHOUT_DEPARTURE_CANDIDATE": 1,
+        "UNVERIFIED_DEPARTURE_CANDIDATE -> NO_BASE_CANDIDATE": 1,
+        "UNVERIFIED_DEPARTURE_CANDIDATE -> UNVERIFIED_DEPARTURE_CANDIDATE": 7
+      }
+    },
+    "HYPOTHESIS_MID_UNCALIBRATED": {
+      "status_at_source_frozen_evidence": {
+        "UNVERIFIED_DEPARTURE_CANDIDATE": 12,
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE": 2
+      },
+      "status_at_wait_decision": {
+        "UNVERIFIED_DEPARTURE_CANDIDATE": 10,
+        "NO_BASE_CANDIDATE": 2,
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE": 2
+      },
+      "changes_between_cutoffs": {
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE -> BASE_WITHOUT_DEPARTURE_CANDIDATE": 1,
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE -> UNVERIFIED_DEPARTURE_CANDIDATE": 1,
+        "UNVERIFIED_DEPARTURE_CANDIDATE -> BASE_WITHOUT_DEPARTURE_CANDIDATE": 1,
+        "UNVERIFIED_DEPARTURE_CANDIDATE -> NO_BASE_CANDIDATE": 2,
+        "UNVERIFIED_DEPARTURE_CANDIDATE -> UNVERIFIED_DEPARTURE_CANDIDATE": 9
+      }
+    },
+    "HYPOTHESIS_WIDE_UNCALIBRATED": {
+      "status_at_source_frozen_evidence": {
+        "UNVERIFIED_DEPARTURE_CANDIDATE": 13,
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE": 1
+      },
+      "status_at_wait_decision": {
+        "UNVERIFIED_DEPARTURE_CANDIDATE": 13,
+        "NO_BASE_CANDIDATE": 1
+      },
+      "changes_between_cutoffs": {
+        "BASE_WITHOUT_DEPARTURE_CANDIDATE -> NO_BASE_CANDIDATE": 1,
+        "UNVERIFIED_DEPARTURE_CANDIDATE -> UNVERIFIED_DEPARTURE_CANDIDATE": 13
+      }
+    }
+  },
+  "part_files": [
+    {
+      "file": "bs_r8_nonready_fast_wait_base_part1_20261019.json",
+      "row_count": 7,
+      "sha256": "cec57fa08b8485d30b60195f6cf3fa9e932a0add412a8ba60bffae1dd419960a"
+    },
+    {
+      "file": "bs_r8_nonready_fast_wait_base_part2_20261019.json",
+      "row_count": 7,
+      "sha256": "fd0bff04e62c47bc35ff5709690e1cdb728803055aac1bfa8b65ecc8a3651606"
+    }
+  ]
+}
