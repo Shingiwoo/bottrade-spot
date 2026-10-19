@@ -59,7 +59,22 @@ function renderEvents(rows) {
     appendText(status, "strong", correction.actual_verified === true ? "OFFICIAL ACTUAL" : "Belum terbit / belum valid",
       correction.actual_verified === true ? "good" : "warn");
     if (correction.actual_verified === true) {
-      appendText(status, "small", "Surprise: " + (correction.surprise_class || "UNAVAILABLE"));
+      const assessment = correction.forecast_assessment || {};
+      const assessmentLabels = {
+        FORECAST_BELOW_RANGE: "Prediksi meleset: actual di bawah kisaran",
+        FORECAST_ABOVE_RANGE: "Prediksi meleset: actual di atas kisaran",
+        FORECAST_WITHIN_RANGE: "Prediksi masuk kisaran",
+        UNVERIFIED_UNIT_MISMATCH: "Evaluasi ditunda: satuan angka berbeda",
+        UNVERIFIED_NUMERIC_OR_RANGE: "Evaluasi ditunda: kisaran tidak valid"
+      };
+      if (assessmentLabels[assessment.status]) {
+        appendText(status, "small", assessmentLabels[assessment.status] +
+          (typeof assessment.miss_from_range === "number" && assessment.miss_from_range !== 0
+            ? " · Selisih batas " + fmt(assessment.miss_from_range) : ""),
+          assessment.status.startsWith("FORECAST_") && assessment.status !== "FORECAST_WITHIN_RANGE"
+            ? "warn" : "good");
+      }
+      appendText(status, "small", "Surprise consensus M2: " + (correction.surprise_class || "UNAVAILABLE"));
       appendText(status, "small", "Sumber: " + (correction.source?.publisher || "—"));
       appendText(status, "small", "Diterima: " + dateWib(correction.observed_at));
     } else {
