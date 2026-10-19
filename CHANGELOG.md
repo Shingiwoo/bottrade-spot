@@ -1,3 +1,7 @@
+## 2026-10-20 — W43 NAHB original M9E automatic official-actual source adapter (R0)
+
+- Official NAHB October 2026 event adapter with exact-date publisher validation. The missing adapter caused the 0/6 NAHB actual; a verified operator action has already published M2 actual 29. Production adapter deployment is a separately gated change; original M1/trading unaffected.
+
 ## 2026-10-20 — BS Macro UI frozen forecast-range assessment from official M2 (R1)
 
 - Same-week, source-verified M2 actuals now get separate **FORECAST_BELOW_RANGE / FORECAST_WITHIN_RANGE / FORECAST_ABOVE_RANGE** assessment against immutable frozen M1 predicted range. Require matching units; consensus surprise remains UNAVAILABLE when M1 exact consensus source missing. Show range miss explicitly on /macro and Live Monitor modal. No fabricated M7 revision, no trading change.
