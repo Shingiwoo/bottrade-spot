@@ -1,3 +1,9 @@
+## 2026-10-20 WIB — P2-A G1B existing S8 kernel peer policy for two original owners (OFFLINE)
+
+- Existing S8 public Unix broker now supports a bounded, immutable two-owner policy bound exclusively to kernel SO_PEERCRED UID. Exactly ORIGINAL_UNIFIED_BS and SIGNAL_DEV_PAPER each require a distinct positive nonroot UID; invalid, bool/string, missing, extra, duplicate and UID0 mappings are denied. The old one-peer contract remains compatible.
+- Two-owner mode is OFFLINE fake-session-only, with real requests.Session forbidden before socket creation and the CLI production broker still default-OFF. Source, timers, root original jobs, market requests, trading flags and IP unchanged. Root S8/G1B focused suite 194 PASS / 1 expected kernel-nonroot skip; nonroot S8/peer suite 37 PASS.
+- Root-only VPS provenance p2a_g1b_s8_multi_uid_feasibility_20261019T220618Z.json SHA256 f4f998d9804341120b28df890f905aea55cb363be534f157310affbcef6a89a2 confirms original BS and Signal Dev both run as root. Real owner separation, tenant quota, Binance bootstrap and cutover/rollback HOLD.
+
 ## 2026-10-19 — P2-A G1B S8 synthetic cross-process two-owner IP ledger (NO DEPLOY)
 
 - Consolidated G1B inside existing frozen Market Data & Intelligence sector #1: new screener_v33/spot_v4/s8_market_only_shared_ip_ledger_v1.py uses owner-private 0700 local storage, atomic POSIX flock, root-owned or process-owner 0600 JSON snapshots, explicit separate nonroot peer UID mapping to ORIGINAL_UNIFIED_BS and SIGNAL_DEV_PAPER, per-owner cumulative weight caps and one conservative shared IP window. No extra broker, IP, Binance request, signal owner or source stream.
