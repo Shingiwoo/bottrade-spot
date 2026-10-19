@@ -1,3 +1,9 @@
+## 2026-10-19 — P2-A G1B both-owner Spot/Futures/Telegram egress source matrix (NO DEPLOY)
+
+- Architecture-first Gate A original Unified BS+Signal Dev audit: added offline source analyzer scripts/ops/spot_v4_p2a_g1b_two_owner_egress_matrix_v1.py and 11 tests. Traverses source literal child links for both service entrypoints; 33/9 candidate script nodes, 8/3 possible egress scripts. The graph is static, NOT actual runtime executed request counts, retry weights or complete source-import closure.
+- Found Signal Dev Major Mover Context direct urllib Spot /api/v3/ticker/price?symbol=BTCUSDT, not in existing source-only S8 broker allowlist. Its derivatives calls use Binance Futures and distinct limits; Signal Dev direct requests.post calls are Telegram send/edit rather than Binance Spot. Original central client five public GET routes remain ungoverned cross-process.
+- Protected original VPS receipt p2a_g1b_two_owner_egress_20261019T121300Z.json SHA256 830da0950fe4198b58f8313919009239ebe3e92d8f7f24f22b28547379e7c1d4. 157/157 G1B/P2-A/Macro tests PASS. Single Market Data #1 integration plan updated. G1B real owner weight and one-owner cutover HOLD; no new IP, API calls, market producer, systemd or trading changes.
+
 ## 2026-10-19 — P2-A G1B architecture-first single-IP integration consolidation (NO LIVE CHANGE)
 
 ## 2026-10-19 — R1 Market Mover Opportunity Journal with BTC macro (shadow research)
