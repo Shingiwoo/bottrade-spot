@@ -1,3 +1,9 @@
+## 2026-10-19 — Research-only P2-A G1B cross-process reservation demonstration
+
+- ADD only research/spot_v4_p2a_g1b_shared_ip_reservation_sandbox_v1.py, its adversarial tests, CHANGELOG and canonical P2-A runbook. Sandbox accepts synthetic-only temp-directory state and uses an OS flock for atomic read/check/write. It cannot send any market or trading request and cannot authorize a live consumer.
+- Original source/methods BinancePublicClient, Unified BS/P6, Signal Dev, Web service, timer, API surface, admission, READY/PAPER/BE/LIVE and deployed release unchanged. Existing unmetered owners NOT throttled. Any synthetic success expressly means NOT A LIVE REQUEST GRANT.
+- G1B real shared-IP enforcement remains HOLD despite passing isolated multiprocess tests. Live caller attribution, shared egress and 429/418 Retry-After coordination remain prerequisites for any four-symbol research pilot.
+
 ## 2026-10-19 — G1B P2-A shared-IP offline research budget contract
 
 - Pure read-only/offline research model and tests only, plus CHANGELOG and P2A operations runbook. Original Unified BS/Signal Dev/binance client and source P6, Web immutable package, scheduling, READY/PAPER/BE/LIVE all unchanged.
