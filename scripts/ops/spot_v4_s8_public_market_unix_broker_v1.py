@@ -45,6 +45,11 @@ def handle_untrusted_payload(payload: bytes, session: Any, *,
     """Offline fakes may omit governor; actual broker runtime MUST supply it."""
     try:
         req = parse_untrusted_packet(payload)
+        if governor is not None and getattr(governor, "synthetic_only", False):
+            # Synthetic cross-process reservations must NEVER authorize actual
+            # upstream HTTP, even when injected into the sender source.
+            if isinstance(session, requests.Session):
+                raise MarketOnlyRejected("synthetic shared-IP ledger is not real HTTP permission")
         if governor is None:
             # Existing offline fake-session tests retain their behavior.
             # A genuine requests.Session must NEVER bypass admission.
