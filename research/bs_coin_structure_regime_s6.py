@@ -21,7 +21,7 @@ SAFETY = {
     "canonical_structure_replacement": False,
     "selection_uses_outcome": False,
 }
-TF_MINUTES = {"5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440, "1w": 10080}
+TF_MINUTES = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440, "1w": 10080}
 TRANSITION_EVENTS = {"RESISTANCE_BREAK", "SUPPORT_BREAK", "BOS", "CHOCH"}
 
 
