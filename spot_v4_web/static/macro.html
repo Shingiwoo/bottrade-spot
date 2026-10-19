@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Macro BTC · Prediksi & Koreksi | BOTTRADE-SPOT</title>
+  <link rel="stylesheet" href="/static/macro.css?v=w43-20261019-r1">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <div class="overline">BOTTRADE-SPOT · WEEKLY MACRO · READ-ONLY</div>
+      <h1>Prediksi BTC & Koreksi Macro</h1>
+      <p>Prediksi 7 hari dibekukan sebelum rilis. Setelah data resmi keluar, actual dan koreksi tampil tanpa menghapus prediksi awal.</p>
+    </div>
+    <div class="actions"><a href="/" class="button ghost">← Live Monitor</a><button type="button" id="refreshMacro" class="button">Perbarui</button></div>
+  </header>
+  <section class="summary" aria-live="polite">
+    <div class="status-line"><strong id="macroStatus">Memuat data…</strong><span id="macroWeek">—</span><span id="macroConfidence">—</span></div>
+    <div id="macroMessage" class="notice" role="status">Memeriksa baseline M1 asli.</div>
+    <div class="metrics">
+      <div><small>Baseline M1</small><strong id="baselineId">—</strong></div>
+      <div><small>BTC saat prediksi</small><strong id="btcAtForecast">—</strong></div>
+      <div><small>Rilis actual terverifikasi</small><strong id="actualCount">—</strong></div>
+      <div><small>Terakhir diperbarui</small><strong id="refreshTime">—</strong></div>
+    </div>
+    <p class="note">Macro adalah konteks, bukan sinyal entry. Confidence rendah berarti masih ada sumber yang belum terverifikasi.</p>
+  </section>
+  <section class="section" aria-labelledby="scenarioTitle">
+    <h2 id="scenarioTitle">Skenario mingguan · BASE / BULL / BEAR</h2>
+    <div class="scenario-grid">
+      <article class="scenario"><h3>BASE</h3><div id="basePaths">—</div></article>
+      <article class="scenario"><h3>BULL</h3><div id="bullPaths">—</div><p class="level">Breakout: <strong id="bullSwitch">—</strong></p></article>
+      <article class="scenario"><h3>BEAR</h3><div id="bearPaths">—</div><p class="level">Breakdown: <strong id="bearSwitch">—</strong></p></article>
+    </div>
+    <p class="note" id="supportResistance">Support dan resistance: —</p>
+  </section>
+  <section class="section" aria-labelledby="eventsTitle">
+    <div class="heading"><div><h2 id="eventsTitle">Forecast vs actual resmi</h2><p>Forecast awal tetap terlihat setelah rilis. Angka sumber berlabel parsial tidak disulap menjadi data final.</p></div><span id="eventsCount">—</span></div>
+    <div class="table-scroll">
+      <table><thead><tr><th>Rilis WIB</th><th>Event</th><th>Previous</th><th>Consensus referensi</th><th>Kisaran prediksi</th><th>Official actual</th><th>Koreksi / status</th></tr></thead>
+      <tbody id="macroEventRows"><tr><td colspan="7">Memuat…</td></tr></tbody></table>
+    </div>
+    <p class="note">Consensus yang hanya memiliki tanggal publikasi ditampilkan sebagai <b>referensi</b>; bukan snapshot consensus dengan waktu verifikasi tepat.</p>
+  </section>
+  <section class="section" aria-labelledby="dailyTitle">
+    <h2 id="dailyTitle">Roadmap BTC harian</h2>
+    <div id="macroDaily" class="daily-grid">Menunggu baseline…</div>
+  </section>
+  <section class="section" aria-labelledby="revisionTitle">
+    <h2 id="revisionTitle">Koreksi setelah data keluar (M2 → M7)</h2>
+    <div id="macroRevision" class="notice">Menunggu source M2/M7.</div>
+    <p class="note">Setelah actual resmi dan reaksi BTC/yield/DXY diverifikasi, koreksi diberi status KEEP, MINOR_REVISE, REBASE, atau FAILED. Prediksi awal tetap immutable.</p>
+  </section>
+  <footer>Data dari state asli Macro BOTTRADE-SPOT VPS · Tidak memakai Google Drive · Tidak mengubah trading/READY/PAPER/BE/LIVE.</footer>
+</main>
+<script defer src="/static/macro.js?v=w43-20261019-r1"></script>
+</body>
+</html>
