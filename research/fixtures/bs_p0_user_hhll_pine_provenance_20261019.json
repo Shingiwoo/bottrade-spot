@@ -1,0 +1,27 @@
+{
+  "model": "BS_P0_EXACT_USER_HHLL_V6_SOURCE_PROVENANCE_V1",
+  "authority": "RESEARCH_ONLY",
+  "original_library_names": [
+    "hh-script(1).md",
+    "hh-script.md"
+  ],
+  "original_source_file": "research/pine/bs_p0_original_hhll_user_source_20261019.pine",
+  "instrumented_source_file": "research/pine/bs_p0_hhll_tv5x5_export_20261019.pine",
+  "source_sha256": "d7e57c52b42cd1a308170702312810a2a4c89f703dbc0ba52ac12ecf4f9359b3",
+  "instrumented_sha256": "f486233eb6c77df40a9f2290e1d5770d9977fb2ab74635d3864dddf76ff915d4",
+  "original_default_lb": 5,
+  "original_default_rb": 5,
+  "original_max_lookback_default": 300,
+  "plot_export_columns": [
+    "BS_P0_EXPORT_HH",
+    "BS_P0_EXPORT_HL",
+    "BS_P0_EXPORT_LH",
+    "BS_P0_EXPORT_LL",
+    "BS_P0_EXPORT_PIVOT_MS",
+    "BS_P0_EXPORT_AVAILABLE_MS"
+  ],
+  "independently_executed_on_tradingview": false,
+  "real_tradingview_csv_available": false,
+  "canonical_behavior_change": false,
+  "ready_or_stop_mutation": false
+}

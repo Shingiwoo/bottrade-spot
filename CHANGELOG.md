@@ -1,3 +1,9 @@
+## 2026-10-19 — P0 recovered exact user Pine HHLL v6 and prepared six-plot source capture (research only)
+
+- Found both user Library hh-script(1).md and hh-script.md with identical text. Original Pine v6 is 6376 bytes, SHA-256 d7e57c52b42cd1a308170702312810a2a4c89f703dbc0ba52ac12ecf4f9359b3; earlier claim that original source was missing is corrected.
+- Added exact original under research/pine/bs_p0_original_hhll_user_source_20261019.pine and research/pine/bs_p0_hhll_tv5x5_export_20261019.pine, SHA-256 f486233eb6c77df40a9f2290e1d5770d9977fb2ab74635d3864dddf76ff915d4 (7537 bytes), with only six Data Window event plots after original HHLL booleans. Removing appended block reproduces original script byte-by-byte; original code/strategy unchanged.
+- Added immutable-source provenance manifest research/fixtures/bs_p0_user_hhll_pine_provenance_20261019.json, source/instrumentation tests, docs/research/BS_P0_ORIGINAL_USER_PINE_INSTRUMENTATION_20261019.md, and corrected #1303 documentation. Actual independent TradingView execution/CSV remain MISSING, so Pine5x5 parity remains uncertified. Research-only stacked on PR #1303; no READY/WAIT/SL/TP/PAPER/Telegram/BE/LIVE/service/production edits.
+
 ## 2026-10-19 — BS P0 TradingView HHLL CSV historical cutoff (research only)
 
 - Corrected P0 research-only CSV capture for TradingView charts exported AFTER immutable historical READY/WAIT: formerly any Pine HHLL event after T0 rejected the entire current chart CSV. Now plot times/prices are validated, post-T0 events excluded from comparison and their count recorded; pre-T0 events retain exact 5-right confirmation and Binance inclusive close-time normalization.
