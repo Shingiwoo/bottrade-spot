@@ -1,0 +1,290 @@
+//@version=6
+indicator("HH & LL Scalper (v6) P0_C_GTC15_TIE", overlay=true, max_lines_count=500)
+
+//===========================
+// Inputs
+//===========================
+lb  = input.int(5,  "Left Bars",  minval=1)
+rb  = input.int(5,  "Right Bars", minval=1)
+
+// --- Label toggles
+showLabels = input.bool(true, "Tampilkan Label HH/HL/LL/LH", inline="lbl")
+showHH     = input.bool(true, "HH", inline="lbls")
+showHL     = input.bool(true, "HL", inline="lbls")
+showLL     = input.bool(true, "LL", inline="lbls")
+showLH     = input.bool(true, "LH", inline="lbls")
+
+// --- Support/Resistance
+showsupres  = input.bool(true, "Support/Resistance", inline="srcol")
+supcol      = input.color(color.lime, "", inline="srcol")
+rescol      = input.color(color.red,  "", inline="srcol")
+
+// --- Line style/width
+styleStr    = input.string("Dotted", "Line Style", options=["Solid","Dashed","Dotted"], inline="style")
+srlinewidth = input.int(3, "", minval=1, maxval=5, inline="style")
+srlinestyle = styleStr == "Solid"  ? line.style_solid  :
+              styleStr == "Dashed" ? line.style_dashed :
+                                     line.style_dotted
+
+// --- Bar color
+changebarcol = input.bool(true, "Change Bar Color", inline="bcol")
+bcolup       = input.color(color.blue,  "", inline="bcol")
+bcoldn       = input.color(color.black, "", inline="bcol")
+
+// --- Performa: batasi loop
+max_lookback = input.int(300, "Max lookback (loop)", minval=50, maxval=2000)
+
+//===========================
+// Pivots & ZigZag-like series (pakai tipe eksplisit untuk yang bisa na)
+//===========================
+float ph = na
+float pl = na
+ph := ta.pivothigh(high, lb, rb)
+pl := ta.pivotlow (low,  lb, rb)
+
+float hl = na
+hl := not na(ph) ? 1.0 : not na(pl) ? -1.0 : na
+
+float zz = na
+zz := not na(ph) ? ph : not na(pl) ? pl : na
+
+// P0 isolated stage: same sequential zz/hl assignments, but each
+// valuewhen call now executes globally once per bar (consistent history).
+// Distinct snapshots intentionally retain their ORIGINAL call-site order.
+// filter pivot tak valid
+float p0vwHl1 = ta.valuewhen(hl != 0, hl, 1)
+float p0vwZz1 = ta.valuewhen(not na(zz), zz, 1)
+zz := (not na(pl) and hl == -1 and p0vwHl1 == -1 and pl > p0vwZz1) ? na : zz
+
+float p0vwHl2 = ta.valuewhen(hl != 0, hl, 1)
+float p0vwZz2 = ta.valuewhen(not na(zz), zz, 1)
+zz := (not na(ph) and hl ==  1 and p0vwHl2 ==  1 and ph < p0vwZz2) ? na : zz
+
+// bersihkan perubahan arah tak konsisten
+float p0vwHl3 = ta.valuewhen(hl != 0, hl, 1)
+float p0vwZz3 = ta.valuewhen(not na(zz), zz, 1)
+hl := (hl == -1 and p0vwHl3 ==  1 and zz > p0vwZz3) ? na : hl
+
+float p0vwHl4 = ta.valuewhen(hl != 0, hl, 1)
+float p0vwZz4 = ta.valuewhen(not na(zz), zz, 1)
+hl := (hl ==  1 and p0vwHl4 == -1 and zz < p0vwZz4) ? na : hl
+zz := na(hl) ? na : zz
+
+//===========================
+// Fungsi cari 4 titik sebelumnya (b, c, d, e)
+//===========================
+findprevious() =>
+    float ehl  = hl == 1 ? -1.0 : 1.0
+    float loc1 = na
+    float loc2 = na
+    float loc3 = na
+    float loc4 = na
+    int   xx   = 0
+
+    // titik 1 (kebalikan arah)
+    for x = 1 to max_lookback
+        if hl[x] == ehl and not na(zz[x])
+            loc1 := zz[x]
+            xx   := x + 1
+            break
+
+    // titik 2 (arah sekarang)
+    ehl := hl
+    for x = xx to max_lookback
+        if hl[x] == ehl and not na(zz[x])
+            loc2 := zz[x]
+            xx   := x + 1
+            break
+
+    // titik 3 (kebalikan arah)
+    ehl := hl == 1 ? -1.0 : 1.0
+    for x = xx to max_lookback
+        if hl[x] == ehl and not na(zz[x])
+            loc3 := zz[x]
+            xx   := x + 1
+            break
+
+    // titik 4 (arah sekarang)
+    ehl := hl
+    for x = xx to max_lookback
+        if hl[x] == ehl and not na(zz[x])
+            loc4 := zz[x]
+            break
+
+    [loc1, loc2, loc3, loc4]
+
+//===========================
+// Simpan titik a..e (DECLARE terpisah, satu-satu!)
+//===========================
+float a = na
+float b = na
+float c = na
+float d = na
+float e = na
+
+[p0loc1, p0loc2, p0loc3, p0loc4] = findprevious()
+if not na(hl)
+    a := zz
+    b := p0loc1
+    c := p0loc2
+    d := p0loc3
+    e := p0loc4
+
+//===========================
+// Deteksi HH/LL/HL/LH
+//===========================
+bool _hh = not na(zz) and (a > b and a > c and c > b and c > d)
+bool _ll = not na(zz) and (a < b and a < c and c < b and c < d)
+bool _hl = not na(zz) and ((a >= c and (b > c and b > d and d > c and d > e)) or (a < b and a > c and b < d))
+bool _lh = not na(zz) and ((a <= c and (b < c and b < d and d < c and d < e)) or (a > b and a < c and b > d))
+
+// =====================================================================
+// P0 Pine Logs — NO CHANGES to the original HHLL v6 calculations.
+// Configure UTC cutoff for each original READY event (GMX default 15m).
+// Logs are on confirmation bars; pivot is rb bars earlier.
+// Historical-only window; no realtime/forming bar or post-READY usage.
+// =====================================================================
+p0LogEnabled = input.bool(true, "P0 log HHLL events", group="P0 HHLL forensic")
+p0LogStart = input.time(timestamp("13 Oct 2026 00:00 +0000"), "P0 log start UTC", group="P0 HHLL forensic")
+p0LogCutoff = input.time(timestamp("15 Oct 2026 19:33 +0000"), "P0 T0 cutoff UTC (GMX 15m)", group="P0 HHLL forensic")
+p0LogBar = p0LogEnabled and barstate.ishistory and barstate.isconfirmed and not na(zz) and time_close >= p0LogStart and time_close <= p0LogCutoff
+
+// P0: equality candidate telemetry independent of HHLL classification.
+// Valid on only closed 15m historical bars at the original READY cutoff.
+// Global highest/lowest run every bar to preserve Pine series consistency.
+// tie_candidate means a centered extreme shares its price with at least one
+// neighbor inside the original [5 left + center + 5 right] window.
+// It is not a proven Pine pivot unless the original ph/pl is non-na.
+float p0windowHigh = ta.highest(high, lb + rb + 1)
+float p0windowLow = ta.lowest(low, lb + rb + 1)
+int p0dupHigh = 0
+int p0dupLow = 0
+for p0k = 0 to lb + rb
+    if p0k != rb
+        if high[p0k] == high[rb]
+            p0dupHigh += 1
+        if low[p0k] == low[rb]
+            p0dupLow += 1
+
+bool p0RangeForTie = p0LogEnabled and barstate.ishistory and barstate.isconfirmed and time_close >= p0LogStart and time_close <= p0LogCutoff
+bool p0IsTieHigh = p0RangeForTie and not na(high[rb]) and high[rb] == p0windowHigh and p0dupHigh > 0
+bool p0IsTieLow = p0RangeForTie and not na(low[rb]) and low[rb] == p0windowLow and p0dupLow > 0
+
+p0_tie_log(string p0Kind, float p0Price, int p0Neighbors, bool p0Selected) =>
+    log.info("BS_P0_TIE" +
+         "|variant=P0_FULL_HISTORY_GLOBAL" +
+         "|symbol=" + syminfo.tickerid +
+         "|tf=" + timeframe.period +
+         "|kind=" + p0Kind +
+         "|price=" + str.tostring(p0Price, format.mintick) +
+         "|pivot_open_ms=" + str.tostring(time[rb]) +
+         "|confirm_close_ms=" + str.tostring(time_close) +
+         "|equal_neighbor_count=" + str.tostring(p0Neighbors) +
+         "|raw_pivot_selected=" + str.tostring(p0Selected) +
+         "|lb=" + str.tostring(lb) +
+         "|rb=" + str.tostring(rb))
+if p0IsTieHigh
+    p0_tie_log("HIGH", high[rb], p0dupHigh, not na(ph))
+if p0IsTieLow
+    p0_tie_log("LOW", low[rb], p0dupLow, not na(pl))
+
+p0_emit(string p0Kind) =>
+    log.info("BS_P0_HHLL" +
+         "|variant=P0_FULL_HISTORY_GLOBAL" +
+         "|label=" + p0Kind +
+         "|symbol=" + syminfo.tickerid +
+         "|tf=" + timeframe.period +
+         "|price=" + str.tostring(zz, format.mintick) +
+         "|pivot_open_ms=" + str.tostring(time[rb]) +
+         "|confirm_open_ms=" + str.tostring(time) +
+         "|confirm_close_ms=" + str.tostring(time_close) +
+         "|binance_close_ms=" + str.tostring(time_close - 1) +
+         "|pivot_index=" + str.tostring(bar_index - rb) +
+         "|confirm_index=" + str.tostring(bar_index) +
+         "|lb=" + str.tostring(lb) +
+         "|rb=" + str.tostring(rb) +
+         "|a=" + str.tostring(a) +
+         "|b=" + str.tostring(b) +
+         "|c=" + str.tostring(c) +
+         "|d=" + str.tostring(d) +
+         "|e=" + str.tostring(e))
+
+var int p0LoggedCount = 0
+if p0LogBar
+    if _hh
+        p0_emit("HH")
+        p0LoggedCount += 1
+    if _hl
+        p0_emit("HL")
+        p0LoggedCount += 1
+    if _lh
+        p0_emit("LH")
+        p0LoggedCount += 1
+    if _ll
+        p0_emit("LL")
+        p0LoggedCount += 1
+
+if p0LogEnabled and barstate.islastconfirmedhistory
+    log.info("BS_P0_SUMMARY" +
+         "|variant=P0_FULL_HISTORY_GLOBAL" +
+         "|symbol=" + syminfo.tickerid +
+         "|tf=" + timeframe.period +
+         "|lb=" + str.tostring(lb) +
+         "|rb=" + str.tostring(rb) +
+         "|start_ms=" + str.tostring(p0LogStart) +
+         "|cutoff_ms=" + str.tostring(p0LogCutoff) +
+         "|event_count=" + str.tostring(p0LoggedCount) +
+         "|last_loaded_ms=" + str.tostring(time_close))
+// =====================================================================
+
+//===========================
+// Plot label (dengan toggles)
+//===========================
+plotshape(showLabels and showHL and _hl, title="Higher Low",  text="HL",
+     style=shape.labelup,   color=color.lime, textcolor=color.black, location=location.belowbar, offset=-rb)
+plotshape(showLabels and showHH and _hh, title="Higher High", text="HH",
+     style=shape.labeldown, color=color.lime, textcolor=color.black, location=location.abovebar, offset=-rb)
+plotshape(showLabels and showLL and _ll, title="Lower Low",   text="LL",
+     style=shape.labelup,   color=color.red,  textcolor=color.white, location=location.belowbar, offset=-rb)
+plotshape(showLabels and showLH and _lh, title="Lower High",  text="LH",
+     style=shape.labeldown, color=color.red,  textcolor=color.white, location=location.abovebar, offset=-rb)
+
+//===========================
+// Support / Resistance tracking
+//===========================
+float res = na
+float sup = na
+res := _lh ? zz : res[1]
+sup := _hl ? zz : sup[1]
+
+var int trend = 0
+trend := close > res ? 1 : close < sup ? -1 : nz(trend[1], 0)
+
+res := ((trend == 1 and _hh) or (trend == -1 and _lh)) ? zz : res
+sup := ((trend == 1 and _hl) or (trend == -1 and _ll)) ? zz : sup
+
+bool rechange = not na(res) and not na(res[1]) and (res != res[1])
+bool suchange = not na(sup) and not na(sup[1]) and (sup != sup[1])
+
+//===========================
+// Garis S/R (extend ke kanan)
+//===========================
+var line resline = na
+var line supline = na
+
+if showsupres
+    if rechange
+        if not na(resline)
+            line.set_x2(resline, bar_index)
+            line.set_extend(resline, extend.none)
+        resline := line.new(x1=bar_index - rb, y1=res, x2=bar_index, y2=res, color=rescol, extend=extend.right, style=srlinestyle, width=srlinewidth)
+    if suchange
+        if not na(supline)
+            line.set_x2(supline, bar_index)
+            line.set_extend(supline, extend.none)
+        supline := line.new(x1=bar_index - rb, y1=sup, x2=bar_index, y2=sup, color=supcol, extend=extend.right, style=srlinestyle, width=srlinewidth)
+
+//===========================
+// Warna candle opsional
+//===========================
+barcolor(changebarcol ? (trend == 1 ? bcolup : bcoldn) : na)
