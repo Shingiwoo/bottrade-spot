@@ -160,27 +160,38 @@
 
     </div>
 
-    <section class="panel quick-radar-v2-panel" aria-label="Quick Analysis V2 dual radar advisory">
-      <div class="panel-head">
-        <div>
-          <div class="eyebrow">P8 LIVE MONITOR · MARKET REGIME · SHADOW ONLY</div>
-          <h2>Quick Analysis V2 · Dua Radar</h2>
-          <p class="muted">PRE-GAINER / EARLY MOVER &amp; ACTIVE / SECOND LEG. Update dari closed 5M; ini bukan sinyal BUY atau perubahan READY.</p>
-        </div>
-        <div class="quick-radar-v2-controls">
-          <label for="quickRadarSymbols">Coin (maks. 8, pisahkan koma)</label>
-          <input id="quickRadarSymbols" value="ALT,OSMO,SENT,ENA,ERA,AMP" maxlength="135" autocomplete="off" aria-label="Input nama coin untuk Quick Analysis">
-          <button id="quickRadarRefresh" class="btn secondary" type="button">Recheck 5M</button>
+    <div class="quick-radar-v2-entry">
+      <button id="quickRadarOpen" type="button" class="btn secondary" aria-haspopup="dialog" aria-controls="quickRadarDialog">Quick Analysis V2 · Buka Radar</button>
+      <small class="muted">Market Regime dan Radar Coin · advisory only</small>
+    </div>
+    <dialog id="quickRadarDialog" class="quick-radar-v2-dialog" aria-labelledby="quickRadarTitle" aria-describedby="quickRadarDescription">
+      <div class="quick-radar-v2-modal-shell">
+        <header class="quick-radar-v2-modal-head">
+          <div>
+            <div class="eyebrow">LIVE MONITOR · MARKET REGIME · READ ONLY</div>
+            <h2 id="quickRadarTitle">Quick Analysis V2</h2>
+            <p id="quickRadarDescription" class="muted">Market Regime selalu tampil. Pilih coin untuk mengaktifkan radar; tidak ada default coin atau sinyal BUY.</p>
+          </div>
+          <button id="quickRadarClose" class="btn secondary" type="button" aria-label="Tutup Quick Analysis">Tutup ✕</button>
+        </header>
+        <div class="quick-radar-v2-regime" id="quickRadarRegime" role="status">Market regime: menunggu data…</div>
+        <div class="quick-radar-v2-metrics" id="quickRadarMarketMetrics" aria-label="BTC, ETH/BTC dan USDT.D">Data market sedang dimuat…</div>
+        <div class="quick-radar-v2-toolbar">
+          <div class="quick-radar-v2-symbols">
+            <label for="quickRadarSymbols">Coin yang ingin dianalisis (maksimal 8, pisahkan koma)</label>
+            <input id="quickRadarSymbols" value="" placeholder="Contoh: ALT,OSMO,SENT" maxlength="135" autocomplete="off" aria-label="Coin untuk Quick Analysis; default kosong">
+          </div>
+          <button id="quickRadarRefresh" class="btn primary" type="button">Analisis / Recheck</button>
           <small id="quickRadarStamp" class="muted">Belum diperiksa</small>
         </div>
+        <div class="quick-radar-v2-grid">
+          <div><h3>Radar A · Pre-Gainer</h3><div id="quickRadarPre" class="quick-radar-v2-list">Masukkan coin untuk menganalisis.</div></div>
+          <div><h3>Radar B · Active / Second Leg</h3><div id="quickRadarActive" class="quick-radar-v2-list">Masukkan coin untuk menganalisis.</div></div>
+        </div>
+        <p class="muted quick-radar-v2-footnote">Buyer = taker-buy quote tertimbang. RS = return coin − BTC pada candle tersinkron. USDT.D dari CoinGecko adalah proxy pangsa kapitalisasi pasar, bukan indeks TradingView. Kondisi tidak valid diberi status unavailable. Semua hasil advisory, tanpa BUY/READY.</p>
       </div>
-      <div class="quick-radar-v2-regime" id="quickRadarRegime" role="status">Market regime: menunggu data…</div>
-      <div class="quick-radar-v2-grid">
-        <div><h3>Radar A · Pre-Gainer</h3><div id="quickRadarPre" class="quick-radar-v2-list">Memuat…</div></div>
-        <div><h3>Radar B · Active / Second Leg</h3><div id="quickRadarActive" class="quick-radar-v2-list">Memuat…</div></div>
-      </div>
-      <p class="muted quick-radar-v2-footnote">Buyer = taker buy quote tertimbang. RS = return coin − BTC pada timestamp candle selaras. Spread, USDT.D, BTC.D dan risiko entry yang belum terverifikasi ditandai PARTIAL. WAIT tidak menghilangkan coin dari pemantauan.</p>
-    </section>
+    </dialog>
+
 
     <section class="panel live-funnel-panel" aria-label="Window-aware candidate funnel">
       <div class="panel-head live-funnel-head">
@@ -724,8 +735,8 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r1">
-  <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r1"></script>
+  <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r2">
+  <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r2"></script>
   <script src="/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011-bs-gate-20261015-sonar-native-watch-20261015-p1-detection-20261016-confirmed-only-20261016"></script>
   <script defer src="/static/macro-summary-modal.js?v=w43-modal-20261019-r1"></script>
 </body>
