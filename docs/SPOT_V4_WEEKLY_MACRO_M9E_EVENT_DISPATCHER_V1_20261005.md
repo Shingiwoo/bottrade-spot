@@ -89,3 +89,11 @@ the W41 BEA/FOMC T0 jobs to exist with zero pre-T0 network calls.
 
 After activation M9E remains ACTIVE_CANARY_PENDING_REAL_EVENT until one real
 scheduled official event proves the T0 path.
+
+## W43 19–25 October 2026 official actual repair (Git-only, not deployed)
+
+Problem: official actual adapter allowlist and parsers were hard-coded to DoL 8 October claims and 9 October Michigan preliminary. After valid W43 M1 was activated, M9A EVENT_AUTO could not verify the new claims/final events, even if data were later published. The original M9E cannot repurpose older actual as a forecast correction.
+
+W43 source additions are strictly **date/phase-aware**: 22 October DoL claims from original `oui.doleta.gov` calendar → official dated `www.dol.gov/newsroom/releases/eta/eta20261022` and exact **week ending 17 October** marker; 23 October University of Michigan `Final Results for October 2026`, not 9 October preliminary. Both fail closed before T0 and when official page is stale; no guessed numbers or fallback previous. Original Oct 8/9 branches remain supported. NAHB, Census new residential construction and flash S&P PMI **remain unsupported** by M9E actual parser; ChatGPT operator source review must verify those from publisher before M2/M7, not infer from consensus.
+
+The original M9B/M9C/M1/M9D/M4 path successfully published W43 from an operator provisional pre-release candidate on 19 Oct and verified natural UMC/M5, `source_complete=false`, `macro_confidence=LOW`, original AUTO_PUBLISH OFF. Code PR does not deploy M9E to shared BS runtime or switch scheduler flags; an independent scoped controlled release is required before native M2 auto follows W43. Four targeted source-date/phase tests PASS.
