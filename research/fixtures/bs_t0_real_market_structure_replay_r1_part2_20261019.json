@@ -1,0 +1,1043 @@
+{
+  "model": "BS_STRUCTURE_T0_REAL_MARKET_REPLAY_R1",
+  "part_index": 2,
+  "rows": [
+    {
+      "signal_id": "BSP-1fba35a768fd705895c86d69",
+      "symbol": "XTZUSDT",
+      "generation_id": "UG-38b89dfa338b5cd9591a",
+      "opportunity_id": "UO-17ef00f44b35ce3c4792",
+      "plan_hash": "a5f715ecb66cd8725b56066c82115eb727a81489f92af2f4485a184715a26984",
+      "ready_at": "2026-10-13T08:31:37.476272Z",
+      "original_entry_mode": "NORMAL_RETEST",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_RISING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-13T08:29:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-13T08:29:59.999000+00:00",
+      "hhll_accepted_points": 108,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "DESCENDING_TREND",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "upper_touches": 58,
+          "lower_touches": 50,
+          "geometry_valid": true,
+          "width_now_pct": 6.76824,
+          "upper_slope_pct_per_15m_bar": -0.109804,
+          "lower_slope_pct_per_15m_bar": -0.170474,
+          "fit_max_residual_pct": 0.77236,
+          "upper_confirmed_at": "2026-10-12T22:14:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-13T02:14:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "DESCENDING_TREND",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "geometry_valid": true
+        }
+      },
+      "profile_consensus": false,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "MID_RANGE",
+        "price_at_t0_closed_5m": 0.3372,
+        "original_bs_support_top": 0.3341507,
+        "original_bs_resistance_bottom": 0.3413749,
+        "resistance_room_pct": 1.2381079478054557,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "LONG_COUNTERTREND_NOT_AUTHORIZED",
+        "event_receipt_count": 0,
+        "source_generation": "UG-38b89dfa338b5cd9591a"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "90ddc2803ac3a8c9f6bb1b25e403664df5091618392c0af793f8d0440f50b2f7",
+      "5m_raw_kline_sha256": "b7765edae464aa7e399130cb31875ff1ea4cccc99bec527c64b9289e70d93c57"
+    },
+    {
+      "signal_id": "BSP-633e165adabbe6468b4c9fe2",
+      "symbol": "WINUSDT",
+      "generation_id": "UG-2a62d59a61c0f464f6c5",
+      "opportunity_id": "UO-e38ecccaffec366c181d",
+      "plan_hash": "50ad831c896a01235984103515fd4798c2a5159cb87891f66c60fe9608da433f",
+      "ready_at": "2026-10-13T12:42:34.654642Z",
+      "original_entry_mode": "REACCELERATION",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-13T12:29:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-13T12:39:59.999000+00:00",
+      "hhll_accepted_points": 113,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "DESCENDING_TREND",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "upper_touches": 56,
+          "lower_touches": 57,
+          "geometry_valid": true,
+          "width_now_pct": 5.06356,
+          "upper_slope_pct_per_15m_bar": -0.056277,
+          "lower_slope_pct_per_15m_bar": -0.105565,
+          "fit_max_residual_pct": 0.75144,
+          "upper_confirmed_at": "2026-10-13T12:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-13T11:44:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "DESCENDING_CHANNEL",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "geometry_valid": true
+        }
+      },
+      "profile_consensus": false,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "MID_RANGE",
+        "price_at_t0_closed_5m": 5.764e-05,
+        "original_bs_support_top": 5.71254e-05,
+        "original_bs_resistance_bottom": 5.79853e-05,
+        "resistance_room_pct": 0.5990631505898847,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "LONG_COUNTERTREND_NOT_AUTHORIZED",
+        "event_receipt_count": 0,
+        "source_generation": "UG-2a62d59a61c0f464f6c5"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "02a6a890bd32d61c7bcff931fd02348e0c4a1603a7098a20e87c4d24388865a1",
+      "5m_raw_kline_sha256": "1ded745de7055151b97f1ba0da3af201785f67f7b3f473137398674841e05205"
+    },
+    {
+      "signal_id": "BSP-5c1dabd97bd877ec985adea5",
+      "symbol": "PDDBUSDT",
+      "generation_id": "UG-9768b1805a9f6374aaae",
+      "opportunity_id": "UO-e5a947a0408a9f32cf03",
+      "plan_hash": "cf24ba3f8ad0b7dfff85217bfd48554c4ad311333cad400aad3215fded4f7266",
+      "ready_at": "2026-10-13T14:40:12.847320Z",
+      "original_entry_mode": "SHALLOW_ACCEPTANCE",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-13T14:29:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-13T14:39:59.999000+00:00",
+      "hhll_accepted_points": 114,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "HORIZONTAL_RANGE",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "upper_touches": 57,
+          "lower_touches": 57,
+          "geometry_valid": true,
+          "width_now_pct": 2.88514,
+          "upper_slope_pct_per_15m_bar": 0.011497,
+          "lower_slope_pct_per_15m_bar": -0.027693,
+          "fit_max_residual_pct": 0.61096,
+          "upper_confirmed_at": "2026-10-13T12:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-13T07:44:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "HORIZONTAL_RANGE",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "geometry_valid": true
+        }
+      },
+      "profile_consensus": false,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "UNCONFIRMED",
+        "price_at_t0_closed_5m": 83.4,
+        "original_bs_support_top": 82.15738,
+        "original_bs_resistance_bottom": null,
+        "resistance_room_pct": null,
+        "tp1_barrier_diagnostic": "UNKNOWN_NO_ACTIVE_RESISTANCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-9768b1805a9f6374aaae"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "5a67f0f36e9c1e9f70d4f3ee4e425dd8312cbe5fadf725e28b73f9f2cfeca378",
+      "5m_raw_kline_sha256": "2bd11506866fdb2beb2b2b655650167516242413b206581b21deef7b3e8c72a4"
+    },
+    {
+      "signal_id": "BSP-f506bfbf689e399b8146c23f",
+      "symbol": "SYRUPUSDT",
+      "generation_id": "UG-582fc9db22b590632f12",
+      "opportunity_id": "UO-c5b6f9eccdcb43f93700",
+      "plan_hash": "0e0fb11cd1aca084c383a284fc8256467b96d72718e1e234f945ea85c85e1fe6",
+      "ready_at": "2026-10-13T14:40:12.847320Z",
+      "original_entry_mode": "NORMAL_RETEST",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-13T14:29:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-13T14:39:59.999000+00:00",
+      "hhll_accepted_points": 103,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 50,
+          "lower_touches": 53,
+          "geometry_valid": false,
+          "width_now_pct": 19.04138,
+          "upper_slope_pct_per_15m_bar": 0.104727,
+          "lower_slope_pct_per_15m_bar": -0.066816,
+          "fit_max_residual_pct": 3.26073,
+          "upper_confirmed_at": "2026-10-13T10:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-13T02:14:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "MID_RANGE",
+        "price_at_t0_closed_5m": 0.2546,
+        "original_bs_support_top": 0.2522202,
+        "original_bs_resistance_bottom": 0.2578123333,
+        "resistance_room_pct": 1.2617177140612723,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-582fc9db22b590632f12"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "0fff88f67b45bea2970b84188c54d08c807f95aa3684a89c7b5793c710a7c003",
+      "5m_raw_kline_sha256": "f7382d5d642f2adfa854323f08e7b7371fb93a01a52ba7b48528a67edb0e168d"
+    },
+    {
+      "signal_id": "BSP-bfb934c87d34cc34dc43aba0",
+      "symbol": "ZROUSDT",
+      "generation_id": "UG-7436c3e727f8e5d894fc",
+      "opportunity_id": "UO-6a462fed54f7b7aff6e4",
+      "plan_hash": "d235b513afae8262634d9a4035d37fa2e60ee861646fe363bf401552a2ba2625",
+      "ready_at": "2026-10-13T18:57:33.119561Z",
+      "original_entry_mode": "REACCELERATION",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_RISING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-13T18:44:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-13T18:54:59.999000+00:00",
+      "hhll_accepted_points": 111,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "DESCENDING_CHANNEL",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "upper_touches": 57,
+          "lower_touches": 54,
+          "geometry_valid": true,
+          "width_now_pct": 5.21775,
+          "upper_slope_pct_per_15m_bar": -0.097554,
+          "lower_slope_pct_per_15m_bar": -0.132492,
+          "fit_max_residual_pct": 0.73873,
+          "upper_confirmed_at": "2026-10-13T11:44:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-13T17:14:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "DESCENDING_CHANNEL",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "geometry_valid": true
+        }
+      },
+      "profile_consensus": false,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_RESISTANCE",
+        "price_at_t0_closed_5m": 2.048,
+        "original_bs_support_top": 2.0326313333,
+        "original_bs_resistance_bottom": 2.053604878,
+        "resistance_room_pct": 0.2736756835937326,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "LONG_COUNTERTREND_NOT_AUTHORIZED",
+        "event_receipt_count": 0,
+        "source_generation": "UG-7436c3e727f8e5d894fc"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "5e4f9d6fd8be17a92d90d13ad34b8eeefdf26e396054359004d8310f31757f35",
+      "5m_raw_kline_sha256": "f75501680e721078ef46c4e5d0685211d0690cc47e70a2b28a4e8e6aa36ce977"
+    },
+    {
+      "signal_id": "BSP-bba4d2b2491b72957e4118fa",
+      "symbol": "METISUSDT",
+      "generation_id": "UG-fc09378110ec00741c67",
+      "opportunity_id": "UO-366d173e86e428153323",
+      "plan_hash": "e6b6bcdf14a383355bc326b4f24f66b1213bf34345bc367a9ad65898117258ac",
+      "ready_at": "2026-10-13T23:54:40.907090Z",
+      "original_entry_mode": "REACCELERATION",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_RISING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-13T23:44:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-13T23:49:59.999000+00:00",
+      "hhll_accepted_points": 109,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "INVALID_CROSSED_OR_DEGENERATE_GEOMETRY",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "INVALID_CROSSED_OR_DEGENERATE_GEOMETRY",
+          "upper_touches": 55,
+          "lower_touches": 54,
+          "geometry_valid": false,
+          "width_now_pct": 0.24176,
+          "upper_slope_pct_per_15m_bar": -0.029667,
+          "lower_slope_pct_per_15m_bar": 0.118009,
+          "fit_max_residual_pct": 0.59219,
+          "upper_confirmed_at": "2026-10-13T21:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-13T18:59:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "INVALID_CROSSED_OR_DEGENERATE_GEOMETRY",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_SUPPORT",
+        "price_at_t0_closed_5m": 3.75,
+        "original_bs_support_top": 3.75462,
+        "original_bs_resistance_bottom": 3.7676896552,
+        "resistance_room_pct": 0.47172413866667373,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-fc09378110ec00741c67"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "912144d2b20f820f3179e85f6a1b36dd3a3a4c795847dcae794bdab5d9f91121",
+      "5m_raw_kline_sha256": "7bd6900a8d13c4133dacdf8d2eecfab9c8bbdcd9151f9dbbd9705efb851650ab"
+    },
+    {
+      "signal_id": "BSP-35560ecd6ec9c622518a9b5d",
+      "symbol": "BEAMXUSDT",
+      "generation_id": "UG-70526cc3e859b9759143",
+      "opportunity_id": "UO-bcf150b1bce27a244b2e",
+      "plan_hash": "0308bcf59872b41935f87b3211427f1c5412e110eab835322ab530bd6b1f12ac",
+      "ready_at": "2026-10-14T01:01:42.505225Z",
+      "original_entry_mode": "SHALLOW_ACCEPTANCE",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-14T00:59:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-14T00:59:59.999000+00:00",
+      "hhll_accepted_points": 113,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 57,
+          "lower_touches": 56,
+          "geometry_valid": false,
+          "width_now_pct": 6.16316,
+          "upper_slope_pct_per_15m_bar": 0.284148,
+          "lower_slope_pct_per_15m_bar": 0.270991,
+          "fit_max_residual_pct": 1.98781,
+          "upper_confirmed_at": "2026-10-13T23:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-14T00:29:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "NEAR_SUPPORT",
+        "price_at_t0_closed_5m": 0.003024,
+        "original_bs_support_top": 0.003021288,
+        "original_bs_resistance_bottom": 0.003037337,
+        "resistance_room_pct": 0.44103835978834827,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-70526cc3e859b9759143"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "5d6516e69fb2d69723968cb47402daad0e24e1e65b9c98ac2dbe76e01997af60",
+      "5m_raw_kline_sha256": "bb71098181614dfb277c85f9e0999779a1d3750190b9cd90e39f32f87153ca08"
+    },
+    {
+      "signal_id": "BSP-e8c31931d9a42266f0448b21",
+      "symbol": "KITEUSDT",
+      "generation_id": "UG-addc1a987c7c13653a66",
+      "opportunity_id": "UO-a4382f6232c1a30732c9",
+      "plan_hash": "6dc4b3f70a5dd698829413a826ba5ace790532e72dc0b9ed5462f1273a0c9e63",
+      "ready_at": "2026-10-14T03:31:34.980950Z",
+      "original_entry_mode": "NORMAL_RETEST",
+      "original_macro_label": "BTC_STRONG_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-14T03:29:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-14T03:29:59.999000+00:00",
+      "hhll_accepted_points": 96,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "ASCENDING_CHANNEL",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "upper_touches": 48,
+          "lower_touches": 48,
+          "geometry_valid": true,
+          "width_now_pct": 2.39005,
+          "upper_slope_pct_per_15m_bar": 0.083209,
+          "lower_slope_pct_per_15m_bar": 0.05101,
+          "fit_max_residual_pct": 0.76091,
+          "upper_confirmed_at": "2026-10-14T01:59:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-13T22:59:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "ASCENDING_CHANNEL",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "geometry_valid": true
+        }
+      },
+      "profile_consensus": false,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_SUPPORT",
+        "price_at_t0_closed_5m": 0.1311,
+        "original_bs_support_top": 0.1311547,
+        "original_bs_resistance_bottom": 0.1313446,
+        "resistance_room_pct": 0.18657513348590005,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-addc1a987c7c13653a66"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "0bdd5bac2f2dc7e1dc1b14fc8c8e7ecd4e817b956faa12c28d1d7200d5bde8e7",
+      "5m_raw_kline_sha256": "698e9bbf106b9c1db75da0f139830d0cd385ba6fb21925286697df3755b64c8b"
+    },
+    {
+      "signal_id": "BSP-df1d368ac9d95a57cdf06182",
+      "symbol": "CTKUSDT",
+      "generation_id": "UG-b0f00a385d17e761388e",
+      "opportunity_id": "UO-c2db19c23ace660acc0a",
+      "plan_hash": "9b68e1e2723e970766a091e95f7899f298b17e8433dfb313868b92370fd55d10",
+      "ready_at": "2026-10-14T04:46:34.652377Z",
+      "original_entry_mode": "REACCELERATION",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-14T04:44:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-14T04:44:59.999000+00:00",
+      "hhll_accepted_points": 98,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 52,
+          "lower_touches": 46,
+          "geometry_valid": false,
+          "width_now_pct": 6.71915,
+          "upper_slope_pct_per_15m_bar": 0.339588,
+          "lower_slope_pct_per_15m_bar": 0.11891,
+          "fit_max_residual_pct": 1.03084,
+          "upper_confirmed_at": "2026-10-14T04:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-14T00:29:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "ASCENDING_TREND",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "geometry_valid": true
+        }
+      },
+      "profile_consensus": false,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_RESISTANCE",
+        "price_at_t0_closed_5m": 0.1281,
+        "original_bs_support_top": 0.1271122,
+        "original_bs_resistance_bottom": 0.1282815,
+        "resistance_room_pct": 0.14168618266978683,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-b0f00a385d17e761388e"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "c027ad609673d4ddf5dc3816e216ed169ed424b320132bd9cc05ab2383293f48",
+      "5m_raw_kline_sha256": "4e43968f6cc8d379c717eaa87d6fc07491ab61a2b102f9dd38109a24bf4c3624"
+    },
+    {
+      "signal_id": "BSP-e4eb9e0bcc3a997d3da27527",
+      "symbol": "AEROUSDT",
+      "generation_id": "UG-d0390c240ff4609a2ba2",
+      "opportunity_id": "UO-3d82b07bcd4b4e72c57c",
+      "plan_hash": "d1ad06659fd2f856516e1d40200643e93b07bfe8f41890506298d652154b69d9",
+      "ready_at": "2026-10-14T19:27:10.233693Z",
+      "original_entry_mode": "NORMAL_RETEST",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_RISING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-14T19:14:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-14T19:24:59.999000+00:00",
+      "hhll_accepted_points": 101,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 49,
+          "lower_touches": 52,
+          "geometry_valid": false,
+          "width_now_pct": 2.84185,
+          "upper_slope_pct_per_15m_bar": -0.133353,
+          "lower_slope_pct_per_15m_bar": -0.109878,
+          "fit_max_residual_pct": 1.62506,
+          "upper_confirmed_at": "2026-10-14T18:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-14T17:14:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "MID_RANGE",
+        "price_at_t0_closed_5m": 0.8881,
+        "original_bs_support_top": 0.8784608667,
+        "original_bs_resistance_bottom": 0.8920068,
+        "resistance_room_pct": 0.4399054160567406,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-d0390c240ff4609a2ba2"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "139fcb25afb0046c24eb2d40e4ad95f5beb1e9cbcd7d983bfa0c5a0d457e570e",
+      "5m_raw_kline_sha256": "7d8472318d3abc31e9d06fbb4080f71ecb802bed3251108e70b880aef7d9266f"
+    },
+    {
+      "signal_id": "BSP-5f41a129e0c056b7ed77700a",
+      "symbol": "WUSDT",
+      "generation_id": "UG-76d8a027628f29f7aab5",
+      "opportunity_id": "UO-64ab1916830481353bf0",
+      "plan_hash": "7cd1b0c6bae4e4fc1beadfc716417aae19ae5fd22bbab47c92a192404e9af82d",
+      "ready_at": "2026-10-14T20:40:23.834203Z",
+      "original_entry_mode": "NORMAL_RETEST",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-14T20:29:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-14T20:39:59.999000+00:00",
+      "hhll_accepted_points": 102,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "INVALID_CROSSED_OR_DEGENERATE_GEOMETRY",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "INVALID_CROSSED_OR_DEGENERATE_GEOMETRY",
+          "upper_touches": 46,
+          "lower_touches": 56,
+          "geometry_valid": false,
+          "width_now_pct": 0.04943,
+          "upper_slope_pct_per_15m_bar": -0.229266,
+          "lower_slope_pct_per_15m_bar": -0.01021,
+          "fit_max_residual_pct": 1.29028,
+          "upper_confirmed_at": "2026-10-14T18:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-14T19:59:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "INVALID_CROSSED_OR_DEGENERATE_GEOMETRY",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_RESISTANCE",
+        "price_at_t0_closed_5m": 0.0154,
+        "original_bs_support_top": 0.01527832,
+        "original_bs_resistance_bottom": 0.01542122,
+        "resistance_room_pct": 0.1377922077921978,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-76d8a027628f29f7aab5"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "7a763a37e9c638c1adb583f88ce474dc41783de3868954dc458b892b525110c4",
+      "5m_raw_kline_sha256": "e90283d5ac00722109f4fbfcb39518227572faff7e1c26d130c553f5b0f25738"
+    },
+    {
+      "signal_id": "BSP-7bbb95bb215be0941f1bd0d5",
+      "symbol": "RSRUSDT",
+      "generation_id": "UG-699876a7ee1997bdd0a3",
+      "opportunity_id": "UO-3ec085c4e6add34153e1",
+      "plan_hash": "49abcd541b4656813cbcf198eb6b010863a1b5c1acf61215d0684ee2b893b0b8",
+      "ready_at": "2026-10-15T00:31:31.479147Z",
+      "original_entry_mode": "SHALLOW_ACCEPTANCE",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-15T00:29:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-15T00:29:59.999000+00:00",
+      "hhll_accepted_points": 103,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 51,
+          "lower_touches": 52,
+          "geometry_valid": false,
+          "width_now_pct": 6.83147,
+          "upper_slope_pct_per_15m_bar": -0.019607,
+          "lower_slope_pct_per_15m_bar": -0.071623,
+          "fit_max_residual_pct": 0.88416,
+          "upper_confirmed_at": "2026-10-14T22:59:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-14T20:29:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "VALID_ANCHORS_UNRESOLVED_GEOMETRIC_CLASS",
+          "geometry_valid": true
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_RESISTANCE",
+        "price_at_t0_closed_5m": 0.001999,
+        "original_bs_support_top": 0.001992005,
+        "original_bs_resistance_bottom": 0.002000125,
+        "resistance_room_pct": 0.056278139069543265,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-699876a7ee1997bdd0a3"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "6241df4f0ed841451635d384099c83d1f8bbe40d59b36ebcf1571022c815adb3",
+      "5m_raw_kline_sha256": "7ee61e91a7b0db5468b1dd6121dc1fabe15b2ee3fd0602d9abbf63d68c87b7a2"
+    },
+    {
+      "signal_id": "BSP-683cf4a1b25aa7a7749135ff",
+      "symbol": "EPICUSDT",
+      "generation_id": "UG-c75b37488e84bf500998",
+      "opportunity_id": "UO-cb428fb1a66e82ed2311",
+      "plan_hash": "c2d78bd6508742d54886d075bef0907b0f959738b7e82b84df4c0be4b59a4f53",
+      "ready_at": "2026-10-15T05:24:57.487505Z",
+      "original_entry_mode": "NORMAL_RETEST",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-15T05:14:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-15T05:19:59.999000+00:00",
+      "hhll_accepted_points": 113,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 55,
+          "lower_touches": 58,
+          "geometry_valid": false,
+          "width_now_pct": 4.72721,
+          "upper_slope_pct_per_15m_bar": -0.36289,
+          "lower_slope_pct_per_15m_bar": 0.177025,
+          "fit_max_residual_pct": 6.52324,
+          "upper_confirmed_at": "2026-10-15T04:44:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-15T03:44:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_RESISTANCE",
+        "price_at_t0_closed_5m": 0.3161,
+        "original_bs_support_top": 0.28212625,
+        "original_bs_resistance_bottom": 0.3167318,
+        "resistance_room_pct": 0.19987345776653065,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-c75b37488e84bf500998"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "ddae5489574f7ca171964369166d84742ac919feb0dc9bae41f0db7fc19d6224",
+      "5m_raw_kline_sha256": "ac71f940d865fecdca10cd32bf507057f86d42a07039bf6d217b778a3ccd2646"
+    },
+    {
+      "signal_id": "BSP-9fcd01e2bc7c2712291c099b",
+      "symbol": "LINEAUSDT",
+      "generation_id": "UG-cc649a8d1692b825b189",
+      "opportunity_id": "UO-580016556122972b5251",
+      "plan_hash": "567cf71aa37f9cde0f0fd77cc7a4fd335977df3b982ce050c1a6cb65ac069868",
+      "ready_at": "2026-10-15T06:57:36.048916Z",
+      "original_entry_mode": "REACCELERATION",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_RISING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-15T06:44:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-15T06:54:59.999000+00:00",
+      "hhll_accepted_points": 111,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 57,
+          "lower_touches": 54,
+          "geometry_valid": false,
+          "width_now_pct": 5.55855,
+          "upper_slope_pct_per_15m_bar": -0.01002,
+          "lower_slope_pct_per_15m_bar": -0.083185,
+          "fit_max_residual_pct": 1.69609,
+          "upper_confirmed_at": "2026-10-15T06:14:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-15T03:44:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "UNCONFIRMED",
+        "price_at_t0_closed_5m": 0.002853,
+        "original_bs_support_top": null,
+        "original_bs_resistance_bottom": 0.002864986,
+        "resistance_room_pct": 0.4201191728005593,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-cc649a8d1692b825b189"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "dc7147a2a125baf9db2d030e629bc02a6ff91ec3ef41e2231797514323d2dd7b",
+      "5m_raw_kline_sha256": "e09829225930f27ef5f0c343ee9080246e5d596a630eab80d1089777866cdc16"
+    },
+    {
+      "signal_id": "BSP-ee3a7260a410f3f122bfbf0b",
+      "symbol": "METUSDT",
+      "generation_id": "UG-0a820c784ed9848a325d",
+      "opportunity_id": "UO-10cbd2c4c57aa7bdc399",
+      "plan_hash": "3ff32b2490112f8f1d41ea0ab5a0f54190bb53bda04321eef9d2d59c9632acd6",
+      "ready_at": "2026-10-15T08:28:21.302393Z",
+      "original_entry_mode": "REACCELERATION",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-15T08:14:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-15T08:24:59.999000+00:00",
+      "hhll_accepted_points": 107,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 52,
+          "lower_touches": 55,
+          "geometry_valid": false,
+          "width_now_pct": 6.6105,
+          "upper_slope_pct_per_15m_bar": 0.027092,
+          "lower_slope_pct_per_15m_bar": -0.040099,
+          "fit_max_residual_pct": 2.44267,
+          "upper_confirmed_at": "2026-10-15T06:14:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-15T03:44:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_RESISTANCE",
+        "price_at_t0_closed_5m": 0.3669,
+        "original_bs_support_top": 0.3602873,
+        "original_bs_resistance_bottom": 0.3674336,
+        "resistance_room_pct": 0.14543472335786234,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-0a820c784ed9848a325d"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "4cd8ebdde0b2548802e685edf42aae9299765767d97f67ee9ccd8a784ee445c2",
+      "5m_raw_kline_sha256": "6ca7cb7cf9a484d899276e5b9e4e3369b79de743bc8449153e04b2622d3ac2f8"
+    },
+    {
+      "signal_id": "BSP-53995309eca46cb1c8187505",
+      "symbol": "RADUSDT",
+      "generation_id": "UG-2c4eb3fbfb7444ce7213",
+      "opportunity_id": "UO-b0d6fb14ef96c7f57c67",
+      "plan_hash": "8398b0f779cf7f61c89a818e7d258c279daa48f2c904795eae367bcb00cfdaa6",
+      "ready_at": "2026-10-15T10:12:35.410255Z",
+      "original_entry_mode": "NORMAL_RETEST",
+      "original_macro_label": "BTC_NEUTRAL_USDTD_RISING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-15T09:59:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-15T10:09:59.999000+00:00",
+      "hhll_accepted_points": 116,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 57,
+          "lower_touches": 59,
+          "geometry_valid": false,
+          "width_now_pct": 2.67206,
+          "upper_slope_pct_per_15m_bar": -0.04473,
+          "lower_slope_pct_per_15m_bar": -0.044662,
+          "fit_max_residual_pct": 1.17411,
+          "upper_confirmed_at": "2026-10-15T06:44:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-15T07:44:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "DESCENDING_CHANNEL",
+          "confidence": "OBSERVATIONAL_GEOMETRY_FIT_VALID_NOT_WIN_PROBABILITY",
+          "geometry_valid": true
+        }
+      },
+      "profile_consensus": false,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_RESISTANCE",
+        "price_at_t0_closed_5m": 0.277,
+        "original_bs_support_top": 0.276392,
+        "original_bs_resistance_bottom": 0.277251,
+        "resistance_room_pct": 0.09061371841154742,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-2c4eb3fbfb7444ce7213"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "761694ad349b10a4f851ac8ddc5350f119630c8de2af3baf70d5f28d78d12baf",
+      "5m_raw_kline_sha256": "fe5549530ce4c1b91a5baa0a1044f9931cd5a09b9ec8bc84c1ba200ac2203815"
+    },
+    {
+      "signal_id": "BSP-7620af25592c9a8c6307592c",
+      "symbol": "SYNUSDT",
+      "generation_id": "UG-9b8bbe7553a0ac22f46a",
+      "opportunity_id": "UO-a5ace995f2c1de6000c7",
+      "plan_hash": "062d374ec972fff201ffee717db3e9d3126966c2f7d1b598857dd18e1edc8edf",
+      "ready_at": "2026-10-15T19:30:56.953655Z",
+      "original_entry_mode": "NORMAL_RETEST",
+      "original_macro_label": "BTC_STRONG_USDTD_FALLING",
+      "closed_15m_count": 999,
+      "closed_5m_count": 999,
+      "last_15m_closed_at": "2026-10-15T19:29:59.999000+00:00",
+      "last_5m_closed_at": "2026-10-15T19:29:59.999000+00:00",
+      "hhll_accepted_points": 118,
+      "hhll_tie_semantics": "ASSUMED_LAST_IN_PLATEAU_NOT_TV_VERIFIED",
+      "hhll_parity_status": "PARTIAL_SOURCE_SEMANTIC_NOT_TV_EXPORT_CERTIFIED",
+      "profiles": {
+        "EXPERIMENTAL_R1_TIGHT_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        },
+        "EXPERIMENTAL_R1_MID_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "upper_touches": 58,
+          "lower_touches": 60,
+          "geometry_valid": false,
+          "width_now_pct": 0.98631,
+          "upper_slope_pct_per_15m_bar": -0.108662,
+          "lower_slope_pct_per_15m_bar": 0.008139,
+          "fit_max_residual_pct": 1.88828,
+          "upper_confirmed_at": "2026-10-15T16:29:59.999000+00:00",
+          "lower_confirmed_at": "2026-10-15T14:29:59.999000+00:00"
+        },
+        "EXPERIMENTAL_R1_WIDE_NOT_CALIBRATED": {
+          "regime": "UNKNOWN",
+          "confidence": "POOR_ANCHOR_FIT",
+          "geometry_valid": false
+        }
+      },
+      "profile_consensus": true,
+      "bs_active_zone_source_status": "ORIGINAL_BS_ACTIVE_ZONE_CAUSAL_ASOF",
+      "s7_location": {
+        "state": "AT_SUPPORT",
+        "price_at_t0_closed_5m": 0.17321,
+        "original_bs_support_top": 0.1735439,
+        "original_bs_resistance_bottom": 0.17490009,
+        "resistance_room_pct": 0.9757462040298037,
+        "tp1_barrier_diagnostic": "TP1_BEYOND_NEAREST_RESISTANCE_NEEDS_ACCEPTANCE_EVIDENCE",
+        "setup_family_observed": null,
+        "research_status": "WAIT_SOURCE_EVIDENCE_RESEARCH_ONLY",
+        "event_receipt_count": 0,
+        "source_generation": "UG-9b8bbe7553a0ac22f46a"
+      },
+      "s7_bos_choch_event_status": "NOT_RECONSTRUCTED_NO_CAUSAL_EVENT_RECEIPTS",
+      "s4_early_parent_source_status": "NOT_RECONSTRUCTED_NO_CANONICAL_PARENT_EVENT_RECEIPTS",
+      "canonical_entry_requalification": "NOT_PERFORMED",
+      "15m_raw_kline_sha256": "016680e0479b2f97e123a79a94f7b737239de9c7663c864549821f617c1a2dcc",
+      "5m_raw_kline_sha256": "188795b2f5fe64125564aaaace4fac1b7144a33c601533ca77c0c41bf02a5e28"
+    }
+  ]
+}
