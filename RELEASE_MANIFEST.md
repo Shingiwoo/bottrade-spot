@@ -1,3 +1,9 @@
+## 2026-10-20 — P1 Sonar S4 +4 anchor target vs post-entry remaining-room (read-only source repair)
+
+- Original live S4 240 tracked generation records, 123 entryable and 55 anchor +4 observed; causal as-of classification reveals 52 already above anchor +4 at the first entryable snapshot, only 3 later observed with positive prior room, 0 unknown. Thus 55 does NOT mean 55 capturable +4% post-entry trades; three also do not establish realized +4% from entry. Median residual room among 55 = -5.888357 percentage points. Six retained historical identity failures, zero current.
+- Existing S4 module only: additive schema 1.2.0 summary with separate consumed / later-with-room / unclassified counters, explicit realized_capture_proven=false, no historical event/entry/READY/PAPER/BE/LIVE or source request behavior change. New adversarial and integration tests; existing S2/S3/S4/P1.5 regression. Main SOP v2.1 with V2.2 experimental timing shadow unchanged.
+- Source-of-truth root-only original runtime proof: p1_s4_plus4_room_reclassification_20261020T015737Z.json SHA256 fc17b66f51db885de79ef8f59f188c0a6fd824d33cd4fb97d552200e30ed4d64. Detailed exact owner rollout/rollback: docs/releases/SPOT_V4_P1_S4_PLUS4_ENTRY_ROOM_CLASSIFICATION_20261020.md. No new market IP, request, scanner or authority; deployment requires natural-cycle exact-SHA acceptance.
+
 ## 2026-10-20 — P0–P5 evidence-backed incremental release sequencing (DOC ONLY)
 
 - Reconciled active canonical Primary Objective P0 with original roadmap P1–P5 historical deployed engineering versus separate trading promotion gates. Recorded a one-capability release protocol: causal source/forward evidence → safety tests and canonical governance → immutable exact-SHA scoped deploy+rollback → original healthy natural cycle → next capability; HOLD/REPAIR rather than open-ended shadow/new collectors.

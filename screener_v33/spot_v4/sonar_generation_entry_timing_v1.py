@@ -19,7 +19,7 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.early_evidence_bridge_v1 import _generation_instance_id
 
 MODEL = "SPOT_V4_SONAR_GENERATION_ENTRY_TIMING_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 S3_MODEL = "SPOT_V4_SONAR_PERSISTENT_GENERATION_REQUALIFICATION_V1"
 S2_MODEL = "SPOT_V4_SONAR_EVIDENCE_LINEAGE_V1"
 PHASE4_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
@@ -50,6 +50,7 @@ POLICY = {
     "outcome_source_read": False,
     "primary_objective_pct": PRIMARY_OBJECTIVE_PCT,
     "plus4_observation_semantics": "PHASE5_SNAPSHOT_BASED_NOT_INTRABAR_EXTREME",
+    "plus4_capture_semantics": "NOT_POST_ENTRY_PROFIT_OR_REALIZED_TRADE",
 }
 
 
@@ -91,6 +92,29 @@ def _pct(anchor: float | None, price: float | None) -> float | None:
     if anchor in (None, 0) or price is None:
         return None
     return (price / anchor - 1.0) * 100.0
+
+
+def classify_plus4_snapshot_context(row: Mapping[str, Any]) -> str:
+    """Explain existing S4 +4 anchor observations without inventing capture.
+
+    The old cumulative +4 count is unchanged. Target +4 is relative to the
+    frozen SONAR anchor, NOT +4 gain after a proposed entry or trade fill.
+    Historic tracked rows may have identity errors and are not repaired here.
+    """
+    if not row.get("primary_objective_plus4_first_observed_at"):
+        return "NOT_OBSERVED"
+    if row.get("identity_failures"):
+        return "UNCLASSIFIED_IDENTITY"
+    entry = _parse(row.get("entryable_first_observed_at"))
+    hit = _parse(row.get("primary_objective_plus4_first_observed_at"))
+    room = _num(row.get("remaining_capture_room_to_plus4_pct"))
+    if entry is None or hit is None or room is None or hit < entry:
+        return "UNCLASSIFIED_EVIDENCE"
+    if room <= 0:
+        return "TARGET_ALREADY_CONSUMED_AT_ENTRYABLE"
+    if hit > entry:
+        return "TARGET_LATER_OBSERVED_WITH_POSITIVE_ENTRY_ROOM"
+    return "UNCLASSIFIED_SAME_SNAPSHOT_POSITIVE_ROOM"
 
 
 def _seconds(start: Any, end: Any) -> float | None:
@@ -657,6 +681,18 @@ def build_s4_snapshot(
     retained_identity_count = max(0, identity_count - current_identity_count)
     entryable_count = sum(bool(x.get("entryable_first_observed_at")) for x in rows)
     plus4_count = sum(bool(x.get("primary_objective_plus4_first_observed_at")) for x in rows)
+    plus4_context = [
+        classify_plus4_snapshot_context(x) for x in rows
+    ]
+    already_consumed_count = plus4_context.count(
+        "TARGET_ALREADY_CONSUMED_AT_ENTRYABLE"
+    )
+    later_with_room_count = plus4_context.count(
+        "TARGET_LATER_OBSERVED_WITH_POSITIVE_ENTRY_ROOM"
+    )
+    unclassified_plus4_count = (
+        plus4_count - already_consumed_count - later_with_room_count
+    )
 
     summary = {
         "activation_status": "ACTIVE",
@@ -667,6 +703,10 @@ def build_s4_snapshot(
         "canonical_comparison_generation_count": len(canonical_rows),
         "entryable_forward_count": entryable_count,
         "plus4_objective_observed_count": plus4_count,
+        "plus4_target_already_consumed_at_entryable_count": already_consumed_count,
+        "plus4_target_later_observed_with_positive_room_count": later_with_room_count,
+        "plus4_target_observation_unclassified_count": unclassified_plus4_count,
+        "plus4_realized_post_entry_capture_proven": False,
         "identity_failure_count": identity_count,
         "current_identity_failure_count": current_identity_count,
         "retained_identity_failure_count": retained_identity_count,
