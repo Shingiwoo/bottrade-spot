@@ -975,3 +975,9 @@ The candidate's private notifier server, state/socket DACL, nonroot principal, e
 No canonical READY, strategy, lane, TP/SL, lifecycle state, research promotion, economic PAPER ledger or BE/live-order authority is changed by this source-only contract.
 
 Implementation/reference: `docs/operations/SPOT_V4_S8_TELEGRAM_DURABLE_UNIX_BROKER_SOURCE_ONLY_20261012.md`. All production switch gates remain fail-closed.
+
+## 2026-10-20 — P0/P2-A Web candidate READY identity wording guard
+
+The existing Web Candidate Reconciliation is a read-only operator-facing surface under the Presentation sector. For a `PRIORITY_NOW` discovery slot, Web text may claim **"Canonical READY aktif"** only after the exact current BS opportunity, generation, Signal ID and immutable plan hash agree with the active READY identity source. A discovery `canonical_ready` hint without that complete proof is presented as `CURRENT_READY_IDENTITY_UNVERIFIED` / `WAIT_EXACT_CURRENT_READY`, not an entry instruction.
+
+The ordinal Primary-4 discovery shortlist and upstream evidence flags remain unchanged. This correction **does not alter Telegram card routing, recipient/thread, publication dedup, Signal Dev admission, READY authority, risk, entry/SL/TP, BE or LIVE**. Web does not manufacture a trading instruction when the current exact identity is absent. See `docs/operations/SPOT_V4_P0_P2A_CURRENT_READY_EXPLANATION_GATE_20261020.md`.

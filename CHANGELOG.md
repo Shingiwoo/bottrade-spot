@@ -1,3 +1,9 @@
+## 2026-10-20 — P0/P2-A prevent unverified current READY claims in candidate explanations
+
+- Audited canonical READY→Signal Dev: 181 FAST admission rejects largely comprise 173 inactive historical generations, 4 suppressed episodes and 4 temporary waits; active Sonar decision coverage 4/4. No permission to bypass protective PAPER admission. Live P2-A comparison has 67 protected candidates, 4 Primary4 discovery slots and zero exact current READY identities.
+- Fixed existing read-only Candidate Reconciliation wording: `PRIORITY_NOW` without an exact opportunity/generation/signal/plan-hash READY identity is explicitly a discovery priority with `CURRENT_READY_IDENTITY_UNVERIFIED` / `WAIT_EXACT_CURRENT_READY`, not a claimed actionable canonical READY. Verified READY text retains its exact existing semantics. No change to shortlist, canonical authority, entry/SL/TP, Binance requests, Signal Dev/PAPER/BE/LIVE.
+- Isolated, source-pinned presentation patch SHA256 `15af6c9b30793e9134884ca402f94b33013668207e2f64226c4a03cb4687a5c1`; four hermetic regressions PASS. Deployment requires separate release, safe pointer cutover and current Web/identity verification. Research Web A2 STALE is deferred as non-authoritative, not repaired for a green dashboard. See `docs/operations/SPOT_V4_P0_P2A_CURRENT_READY_EXPLANATION_GATE_20261020.md`.
+
 ## 2026-10-20 — L3.3 independent functional Native rollback release: source and private-copy PASS
 
 - Produced an independent, pinned 205MB functional Native rollback release from the original prior writer and venv, instead of reusing the primary L3.2 writer. A separate archive-aware recovery adapter implements signed-history read, immutable segment rollover, idempotent append, and ENOSPC/partial write/fsync crash handling; original Stage/Opportunity decision logic remains the old known-good release. Pinned 5-file bridge/source verification PASS with unchanged original production bridge.
