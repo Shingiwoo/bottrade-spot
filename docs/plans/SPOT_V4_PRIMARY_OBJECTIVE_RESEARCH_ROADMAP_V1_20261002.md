@@ -1,5 +1,27 @@
 # Spot V4 — Primary Objective Research Roadmap V1
 
+## 2026-10-20 — Incremental PASS → deploy → observe release policy for P0–P5
+
+**Source truth, not a new system:** PRIMARY_SYSTEM_OBJECTIVE_V1.md defines P0 as the overall primary objective, NOT a standalone source artifact. P1–P5 are research/engineering phases with historical exact-SHA deployments and separately gated promotion. Do not redeploy prior phases or repeat closed reviews due to outdated intermediate PENDING paragraphs in this long-running roadmap.
+
+**One small accepted change per release:** existing owner and causal decision target → actual source/forward evidence and negative controls → automated tests and canonical governance/documentation-sync PASS → immutable exact-SHA staged release with explicit previous pointer and rollback → authorized deployment of ONLY the affected owner → healthy natural-cycle/source-lineage/READY/PAPER/BE/LIVE regression → mark capability DEPLOYED_ACCEPTED → proceed to the next bounded decision. When an input/holdout or rollback gate fails, record HOLD or REPAIR, not more open-ended collectors or synthetic infrastructure. A research PASS never grants Canonical READY or BE execution automatically.
+
+| Canonical scope | Latest verified closure | What actually may ship next |
+| --- | --- | --- |
+| P0 overall system objective | Seven causal market-to-outcome questions; Web comparative still decision authority NONE | Overall P0 is NOT globally PASS; do not label it a binary deployable program |
+| P1 review and SONAR | P1.1R/P1.2R active (historical SHA 85c4dc75); P1.3 forensic complete with separate holdout; P1.4 39 resolved-6h manually reviewed KEEP_SHADOW with roadmap blocker CLOSED; P1.5 60/60 forward reviewed; S2/S3 and S4 evidence runtimes activated | KEEP existing deploys. Next: bounded S3/S4 generation→entryable timing and remaining-move evidence review, with identity and negative controls |
+| P2 Strategy/Profile and P2-A | A4 V2 research integration COMPLETE, historic SHA 2963a24c; Web P2-A exact source comparison read-only deployed | KEEP existing code; P2-A additional live Spot flow/depth remains G1B HOLD, no new IP/request or pilot |
+| P3 Expected Move/Capture | Engineering integrated historical SHA 91bcb914; calibration and supported-cell forward holdout are separate | KEEP research-only; HOLD unsupported rule promotion |
+| P4 repair/promotion | FAST_PULLBACK forensic and research integration historic SHA f38b7abe; independent promotion holdout not established by old engineering PASS | HOLD canonical promotion/risk/RS/anti-chase relaxation |
+| P5 bounded MI | Existing limited read-only Market Intelligence historic SHA 0b142fd4; Dynamic Market Window/density deferred | KEEP deployed approved read-only capability; no legacy MI activation or new scheduler |
+
+**Original VPS bounded verification, 2026-10-20 01:33 UTC:** Web immutable release 44e459b08ee1daf69878d58deb3bd1a8e67a7761, FRESH, 69 candidates, 60 exact original Opportunity joins, four Primary4, best_coin_now null, authority NONE, all READY/PAPER/BE/LIVE mutations false. Original P1.5 cohort 60/60 matured and manually reviewed. S3 current-cycle state WAIT_GENUINE_CHALLENGER, zero current identity collisions; S4 ACTIVE with 240 cumulative tracked generation records, 123 entryable observations and 55 observed +4 objectives; zero current identity failures and six retained historical failures. These observations do NOT validate an entry rule or 240 independent winning trades. Protected original VPS read-only receipt: /mnt/spot/research/ops_audit_receipts/root/spot_v4_p0_p5_release_gate_reality_20261020T013300Z.json SHA256 1710e3194290aba8ac8c8c1a66445b78acad6c7c0459af7c8a0b8d869a40b991.
+
+**Next single bounded milestone:** review the already-deployed P1 S3/S4 data for exact episode→Opportunity→Generation identity, remaining move when entryable, negative controls, and historical-versus-current identity failures. Terminal decision MUST be one of PASS_RESEARCH_KEEP_DEPLOYED, REPAIR_ONE_VERIFIED_CONVERSION_DEFECT, or HOLD_UNTIL_DECLARED_FORWARD_GATE. Only a genuinely new independently safe read-only capability with verified source and rollback can move straight to exact-SHA deployment and natural-cycle acceptance. No repeat G1B synthetic code, no root service UID migration, no new Binance source pilot, no READY/PAPER/BE/LIVE mutation as a side effect.
+
+**This milestone:** documentation and original-live-read-only source-status correction only. No new runtime deploy, service restart, additional network IP, market request or trading change.
+
+
 Status: **ACTIVE PROGRAM ROADMAP**
 Date: **2026-10-02**
 Primary objective: `docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md`
