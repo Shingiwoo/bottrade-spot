@@ -495,6 +495,42 @@ def verified_source_p6_entry_context(*, final_state, market_state,
             or geometry.get('causal_boundary_verified') is not True
             or _time(geometry.get('market_data_as_of'))!=observed):
             continue
+        # Original P6-qualified risk is source context, NOT a canonical stop or
+        # executable plan. Do not fill it from P7/P8, an unrelated generation,
+        # geometry inference, or later quote source.
+        risk_observation=None
+        if (row.get('qualification_pass') is True
+            and row.get('qualification_status')=='QUALIFIED_RESEARCH_CANDIDATE'):
+            invalidation=row.get('candidate_invalidation')
+            risk_policy=row.get('risk_policy')
+            entry=row.get('candidate_entry_reference')
+            invalid_anchor=invalidation.get('anchor') if isinstance(invalidation,dict) else None
+            stop=invalid_anchor.get('price') if isinstance(invalid_anchor,dict) else None
+            risk=(risk_policy.get('selected_structural_risk_pct')
+                  if isinstance(risk_policy,dict) else None)
+            if (type(entry) in (int,float) and type(stop) in (int,float)
+                and type(risk) in (int,float)
+                and all(isfinite(v) for v in (entry,stop,risk))
+                and 0<stop<entry and 0<risk<100
+                and invalidation.get('causal_boundary_verified') is True
+                and invalidation.get('stop_widening')=='FORBIDDEN'
+                and invalidation.get('canonical_sl') is False
+                and invalidation.get('role')=='EXECUTION_INVALIDATION'
+                and risk_policy.get('stop_widening')=='FORBIDDEN'
+                and abs((entry-stop)/entry*100-risk)<0.02):
+                risk_observation={
+                    'source':'ORIGINAL_BS_P6_QUALIFIED_RISK_RESEARCH_ONLY',
+                    'entry_reference':entry,
+                    'invalidation_reference':stop,
+                    'selected_structural_risk_pct':risk,
+                    'structural_timeframe':invalid_anchor.get('timeframe'),
+                    'stop_widening':'FORBIDDEN',
+                    'candidate_only':True,
+                    'not_executable_sl':True,
+                    'rr_not_established_by_p6':True,
+                    'decision_authority':'NONE',
+                    'execution_effect':'NONE',
+                }
         result[key]={
             'source':'ORIGINAL_BS_P6_EXACT_GENERATION_SAME_MARKET_CONTEXT_RESEARCH',
             'opportunity_id':key,'generation_id':gen,
@@ -508,6 +544,7 @@ def verified_source_p6_entry_context(*, final_state, market_state,
             'execution_readiness_pass':execution.get('gate_pass') is True,
             'qualification_status':row.get('qualification_status'),
             'qualification_pass':row.get('qualification_pass') is True,
+            'qualified_structural_risk_source_observational':risk_observation,
             'structural_risk_not_authorized':True,
             'evidence_only':True,'decision_authority':'NONE',
             'execution_effect':'NONE','ready_authority':False,

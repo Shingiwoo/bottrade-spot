@@ -1,3 +1,8 @@
+## 2026-10-21 — P2-A exact qualified P6 structural risk read-model
+- Exposed optional ORIGINAL P6 qualified research structural risk reference (entry, causal 5m invalidation, selected risk) only with exact current Opportunity+Generation+MarketContext and research authority. Invalid source/stale join/nonfinite or inconsistent risk omits evidence.
+- Explicit NOT executable SL, RR not established by P6, no best coin or READY/admission change. Risk/room/flow/quote completeness remains HOLD.
+- 7 new P2-A risk regressions plus prior P6 and P0 tests; runbook docs/operations/SPOT_V4_P2A_SOURCE_EXACT_QUALIFIED_RISK_OBSERVATION_20261021.md. Web-only, no BS/BE/LIVE mutation.
+
 ## 2026-10-21 — P2-A original Sonar MISSING as-of consumer provenance
 - Added audit-only missing_sonar_asof nested on existing FAST active diagnostic: original gate Sonar snapshot age and verified current Strength episode relative to immutable READY. Later Sonar data never backfills admission.
 - No original READY/PAPER/BE/LIVE, Signal Dev runner S8, Sonar quality gate, market request or order changes. Six new and 17 previous regression tests PASS. See docs/operations/SPOT_V4_P2A_SONAR_MISSING_ASOF_CONSUMER_20261021.md.

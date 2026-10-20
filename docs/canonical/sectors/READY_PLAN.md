@@ -196,3 +196,7 @@ The original Signal Dev FAST lifecycle optionally exposes active_gate_diagnostic
 
 ## 2026-10-21 — Same-consumer Sonar missing provenance
 The original FAST lifecycle audit may add active_gate_diagnostics.missing_sonar_asof, with the gate-captured Sonar snapshot age and same-cycle FAST Strength episode start for existing active Sonar-MISSING rows. This is historical point-in-time observation, not proof of persistent Sonar outage. A later Sonar decision cannot retroactively authorize immutable READY issued before the current FAST episode. The new field has authority NONE, no admission/READY/PAPER/BE/LIVE effect, and does not change existing lifecycle counts. See docs/operations/SPOT_V4_P2A_SONAR_MISSING_ASOF_CONSUMER_20261021.md.
+
+
+## 2026-10-21 — P2-A qualified P6 risk reference is NOT executable SL
+An optional P2-A Web comparison field may display original Phase6 qualified research structural reference only with exact current Opportunity, Generation, MarketContext and causal source checks. The selected 5m invalidation and numerical structural risk are research observations, not a PAPER/BE order stop. Phase6 does not establish final executable R:R, live quote suitability or actionable Sonar. Thus the Web must retain structural RR/room/flow comparison gaps and best_coin_now=null. No new READY owner, BS promotion, historical replay, order, Telegram route or BE/LIVE change. See docs/operations/SPOT_V4_P2A_SOURCE_EXACT_QUALIFIED_RISK_OBSERVATION_20261021.md.
