@@ -27,6 +27,7 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
                                primary4_selection: dict | None = None,
                                observational_market_rs: dict | None = None,
                                observational_flow_liquidity: dict | None = None,
+                               observational_p6_entry_context: dict | None = None,
                                p6_previous_cycle_pending: bool = False) -> dict:
     """Interpret evidence from a single existing BS reconciliation snapshot.
 
@@ -85,11 +86,24 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             flow_liq.get('generation_bound') is not False or
             flow_liq.get('episode_bound') is not False):
             flow_liq=None
+        p6_entry = (observational_p6_entry_context or {}).get(
+            _text(row.get('opportunity_id'))) if identity else None
+        if (not isinstance(p6_entry,dict)
+            or p6_entry.get('decision_authority')!='NONE'
+            or p6_entry.get('evidence_only') is not True
+            or p6_entry.get('generation_id')!=row.get('generation_id')
+            or p6_entry.get('source')!='ORIGINAL_BS_P6_EXACT_GENERATION_SAME_MARKET_CONTEXT_RESEARCH'
+            or p6_entry.get('opportunity_id')!=row.get('opportunity_id')
+            or rs_market is None
+            or p6_entry.get('market_context_id')!=rs_market.get('market_context_id')):
+            p6_entry=None
         # Source availability state only; does not alter rankings or policy.
         if rs_market is None:
             p6_status = 'MARKET_CONTEXT_UNVERIFIED'
         elif flow_liq is not None:
             p6_status = 'P6_PARTIAL_OBSERVATION'
+        elif p6_entry is not None:
+            p6_status = 'P6_ENTRY_OBSERVED_FLOW_UNVERIFIED'
         elif p6_previous_cycle_pending is True:
             p6_status = 'WAIT_P6_SAME_MARKET_CONTEXT'
         else:
@@ -138,6 +152,8 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'relative_strength_source_present': bool(rs_market),
             'btc_usdtd_source_observational': dict(market_obs) if market_obs else None,
             'btc_usdtd_source_present': bool(market_obs),
+            'p6_entry_evidence_source_observational': dict(p6_entry) if p6_entry else None,
+            'p6_entry_evidence_exact_current_generation': bool(p6_entry),
             'p6_source_alignment_status': p6_status,
             'p6_previous_cycle_not_admitted': p6_status == 'WAIT_P6_SAME_MARKET_CONTEXT',
             'flow_liquidity_source_observational': dict(flow_liq) if flow_liq else None,

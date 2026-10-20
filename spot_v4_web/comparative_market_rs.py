@@ -414,3 +414,102 @@ def verified_p6_previous_cycle_pending(*, final_state, market_state,
     return (0 < (observed-finish).total_seconds() <= MAX_AGE_SECONDS and
             0 <= (now-observed).total_seconds() <= MAX_AGE_SECONDS and
             0 <= (now-finish).total_seconds() <= MAX_AGE_SECONDS)
+
+# P2-A: disclose current exact-generation P6 entry state strictly as research
+# evidence, not trading action/READY or a permission to join older market cycles.
+def verified_source_p6_entry_context(*, final_state, market_state,
+                                      evaluated_at, verified_rs, current_rows):
+    if not isinstance(final_state, dict) or not isinstance(market_state, dict):
+        return {}
+    if (final_state.get('model') != 'SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1'
+        or final_state.get('decision_authority') != 'RESEARCH_ONLY'
+        or final_state.get('execution_effect') != 'NONE'
+        or final_state.get('shadow_only') is not True
+        or final_state.get('opportunity_identity_preserved') is not True
+        or final_state.get('ready_mutation') is not False
+        or final_state.get('paper_mutation') is not False
+        or final_state.get('live_order_change') is not False
+        or not isinstance(final_state.get('upstream'),dict)
+        or final_state['upstream'].get('market_model') != EXPECTED_MODEL):
+        return {}
+    observed=_time(market_state.get('observed_at'))
+    finish=_time(final_state.get('evaluated_at'))
+    now=_time(evaluated_at)
+    if (not all((observed,finish,now))
+        or not (observed<=finish<=now)
+        or (now-finish).total_seconds()>MAX_AGE_SECONDS
+        or (finish-observed).total_seconds()>MAX_AGE_SECONDS):
+        return {}
+    rows=final_state.get('contexts')
+    mc_rows=market_state.get('contexts')
+    if not isinstance(rows,list) or not isinstance(mc_rows,list):
+        return {}
+    source_count=Counter(r.get('opportunity_id') for r in rows if isinstance(r,dict))
+    market_count=Counter(r.get('opportunity_id') for r in mc_rows if isinstance(r,dict))
+    current_count=Counter(r.get('opportunity_id') for r in current_rows if isinstance(r,dict))
+    market_map={r.get('opportunity_id'):r for r in mc_rows if isinstance(r,dict)}
+    current_map={r.get('opportunity_id'):r for r in current_rows if isinstance(r,dict)}
+    permitted={'WAIT_RETEST','WAIT_GEOMETRY','WAIT_REQUALIFICATION',
+               'WAIT_THESIS_RESET','ENTRYABLE_RESEARCH_CANDIDATE'}
+    result={}
+    for row in rows:
+        if not isinstance(row,dict):
+            continue
+        key=row.get('opportunity_id')
+        current=current_map.get(key)
+        original=market_map.get(key)
+        anchor=verified_rs.get(key) if isinstance(verified_rs,dict) else None
+        gen=row.get('generation_id')
+        policy=row.get('entry_policy_status')
+        if (not isinstance(key,str) or not key
+            or source_count[key]!=1 or market_count[key]!=1 or current_count[key]!=1
+            or not all(isinstance(v,dict) for v in (current,original,anchor))
+            or current.get('identity_quality')!='EXACT_OPPORTUNITY'
+            or not isinstance(gen,str) or not gen
+            or current.get('generation_id')!=gen
+            or current.get('symbol')!=row.get('symbol')
+            or original.get('symbol')!=row.get('symbol')
+            or row.get('market_context_id')!=anchor.get('market_context_id')
+            or _time(anchor.get('observed_at'))!=observed
+            or row.get('market_context_id')!=original.get('market_context_id')
+            or _time(row.get('evaluated_at'))!=finish
+            or row.get('decision_authority')!='RESEARCH_ONLY'
+            or row.get('execution_effect')!='NONE'
+            or row.get('shadow_only') is not True
+            or row.get('ready_mutation') is not False
+            or row.get('paper_mutation') is not False
+            or row.get('live_order_change') is not False
+            or row.get('retrospective_join') is not False
+            or row.get('future_source_read') is not False
+            or row.get('outcome_source_read') is not False
+            or policy not in permitted):
+            continue
+        execution=row.get('entry_execution_readiness')
+        if (not isinstance(execution,dict)
+            or execution.get('causal_boundary_verified') is not True
+            or not isinstance(execution.get('state'),str)
+            or not execution.get('state')):
+            continue
+        geometry=row.get('entry_support_resistance_geometry')
+        if (not isinstance(geometry,dict)
+            or geometry.get('causal_boundary_verified') is not True
+            or _time(geometry.get('market_data_as_of'))!=observed):
+            continue
+        result[key]={
+            'source':'ORIGINAL_BS_P6_EXACT_GENERATION_SAME_MARKET_CONTEXT_RESEARCH',
+            'opportunity_id':key,'generation_id':gen,
+            'market_context_id':anchor['market_context_id'],
+            'market_context_observed_at':anchor['observed_at'],
+            'p6_evaluated_at':final_state['evaluated_at'],
+            'entry_policy_status':policy,
+            'entry_execution_readiness_state':execution['state'],
+            'entry_structure_timeframe':execution.get('entry_structure_timeframe'),
+            'execution_timeframe':execution.get('execution_timeframe'),
+            'execution_readiness_pass':execution.get('gate_pass') is True,
+            'qualification_status':row.get('qualification_status'),
+            'qualification_pass':row.get('qualification_pass') is True,
+            'structural_risk_not_authorized':True,
+            'evidence_only':True,'decision_authority':'NONE',
+            'execution_effect':'NONE','ready_authority':False,
+        }
+    return result

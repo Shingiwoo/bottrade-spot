@@ -1,3 +1,8 @@
+## 2026-10-20 — P2-A exact Generation P6 entry-state read-only source
+- Audit verified P6/Market Context can be one natural cycle apart: 67/67 mismatch on asynchronous snapshots, 67/67 exact IDs when coherent. Never join P6 by symbol to force comparison.
+- Added strict P2-A optional source-only P6 entry state projection (exact Opportunity + Generation + original MC ID + as-of closed-bar geometry + research authority). Comparator surfaces verified P6 entry timing WAIT states when available but retains best_coin_now=null, no qualified trade ranking, risk/RR and flow gaps and exact READY admission rules. No new owner, fetch, scheduler, order or trade-policy mutation.
+- Seven focused negative/positive regressions plus four existing P0/P2-A READY tests. Runbook: docs/operations/SPOT_V4_P2A_EXACT_GENERATION_P6_ENTRY_EVIDENCE_20261020.md. P2-A remains PARTIAL, not full promotion.
+
 ## 2026-10-20 — P0/P2-A prevent unverified current READY claims in candidate explanations
 
 - Audited canonical READY→Signal Dev: 181 FAST admission rejects largely comprise 173 inactive historical generations, 4 suppressed episodes and 4 temporary waits; active Sonar decision coverage 4/4. No permission to bypass protective PAPER admission. Live P2-A comparison has 67 protected candidates, 4 Primary4 discovery slots and zero exact current READY identities.
