@@ -1,3 +1,8 @@
+## 2026-10-20 — P2-A original active FAST gate diagnostics
+- Added audit-only active_gate_diagnostics to existing FAST lifecycle, limited to active current-strength READY episodes; historical READY excluded and active-missing Sonar decision preserved.
+- Original rows, counts, gate, PAPER admission, READY immutability, ranking and BE/LIVE unchanged. Five new + seven original + five Phase-8 consumer regression tests PASS.
+- Runbook: docs/operations/SPOT_V4_P2A_ACTIVE_FAST_GATE_DIAGNOSTICS_20261020.md. P2-A remains PARTIAL.
+
 ## 2026-10-20 — P2-A Phase-8 immutable READY vs Signal Dev consumability audit
 - Corrected source interpretation: Phase-8 issued immutable ETHFIUSDT READY at 12:40:01Z after Phase-6/7; ten current-opportunity READY signals matched exactly to Signal Dev but were historical/inactive under the current FAST episode admission, with zero newly PAPER-admitted signals. Web exact READY 0 does not imply no original BS READY issuance.
 - Added five model-only regressions for historical immutability, active missing decision coverage, older-generation suppression, covered WAIT and newer-generation admission isolation. No trading source changes and no Binance, PAPER/BE/LIVE/threshold mutation.
