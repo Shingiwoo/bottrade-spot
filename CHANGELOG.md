@@ -1,3 +1,7 @@
+## 2026-10-21 — P2-A original Sonar MISSING as-of consumer provenance
+- Added audit-only missing_sonar_asof nested on existing FAST active diagnostic: original gate Sonar snapshot age and verified current Strength episode relative to immutable READY. Later Sonar data never backfills admission.
+- No original READY/PAPER/BE/LIVE, Signal Dev runner S8, Sonar quality gate, market request or order changes. Six new and 17 previous regression tests PASS. See docs/operations/SPOT_V4_P2A_SONAR_MISSING_ASOF_CONSUMER_20261021.md.
+
 ## 2026-10-20 — P2-A original active FAST gate diagnostics
 - Added audit-only active_gate_diagnostics to existing FAST lifecycle, limited to active current-strength READY episodes; historical READY excluded and active-missing Sonar decision preserved.
 - Original rows, counts, gate, PAPER admission, READY immutability, ranking and BE/LIVE unchanged. Five new + seven original + five Phase-8 consumer regression tests PASS.

@@ -192,3 +192,7 @@ Audited by exact signal_id, opportunity_id, generation_id: docs/operations/SPOT_
 ## 2026-10-20 — FAST active-episode admission reason observability
 
 The original Signal Dev FAST lifecycle optionally exposes active_gate_diagnostics, calculated solely from its existing active admission denominator rows. It reports original signal/Opportunity/Generation/current FAST episode and Sonar decision reason codes, grouping WAIT causes without changing any status or authority. Historical immutable READY cannot reenter admission. Missing active Sonar decisions remain visible. Cause groups overlap, and their sum is not a trade count. No new READY, order, Telegram signal, PAPER/BE/LIVE effects or ranking. See docs/operations/SPOT_V4_P2A_ACTIVE_FAST_GATE_DIAGNOSTICS_20261020.md.
+
+
+## 2026-10-21 — Same-consumer Sonar missing provenance
+The original FAST lifecycle audit may add active_gate_diagnostics.missing_sonar_asof, with the gate-captured Sonar snapshot age and same-cycle FAST Strength episode start for existing active Sonar-MISSING rows. This is historical point-in-time observation, not proof of persistent Sonar outage. A later Sonar decision cannot retroactively authorize immutable READY issued before the current FAST episode. The new field has authority NONE, no admission/READY/PAPER/BE/LIVE effect, and does not change existing lifecycle counts. See docs/operations/SPOT_V4_P2A_SONAR_MISSING_ASOF_CONSUMER_20261021.md.

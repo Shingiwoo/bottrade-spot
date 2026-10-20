@@ -57,6 +57,102 @@ def _ready_at(row: Mapping[str, Any]) -> datetime:
     return stamp or datetime.min.replace(tzinfo=UTC)
 
 
+def _missing_sonar_asof(
+    active_rows: Sequence[Mapping[str, Any]],
+    gate_by_signal: Mapping[str, Mapping[str, Any]],
+    active_strength: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Non-authoritative evidence captured at original consumer evaluation.
+
+    A later Sonar update may resolve MISSING, but never retroactively permits
+    PAPER or validates the geometry of an earlier immutable READY.
+    """
+    from math import isfinite
+
+    cases = []
+    for row in active_rows:
+        if "SONAR_DECISION_MISSING" not in row.get("gate_reason_codes", []):
+            continue
+        signal_id = str(row.get("signal_id") or "")
+        symbol = str(row.get("symbol") or "")
+        episode = str(row.get("current_fast_strength_episode_id") or "")
+        gate = _map(gate_by_signal.get(signal_id))
+        strength = _map(active_strength.get(symbol))
+        exact_gate = bool(
+            signal_id and gate.get("signal_id") == signal_id
+            and gate.get("symbol") == symbol
+            and not gate.get("decision_id")
+        )
+        exact_strength = bool(
+            episode and strength.get("episode_id") == episode
+            and strength.get("active") is True
+        )
+        try:
+            age = float(gate.get("decision_snapshot_age_seconds")) if exact_gate else None
+            maximum = float(gate.get("decision_max_age_seconds")) if exact_gate else None
+            if age is not None and not isfinite(age):
+                age = None
+            if maximum is not None and (not isfinite(maximum) or maximum <= 0):
+                maximum = None
+        except (TypeError, ValueError):
+            age, maximum = None, None
+        if age is None or maximum is None:
+            snapshot = "SNAPSHOT_AGE_UNVERIFIED"
+        elif -5 <= age <= maximum:
+            snapshot = "SNAPSHOT_FRESH_AS_OF_CONSUMER"
+        else:
+            snapshot = "SNAPSHOT_STALE_OR_FUTURE_AS_OF_CONSUMER"
+        ready_at = _parse_iso(row.get("ready_decision_at"))
+        started_at = (
+            _parse_iso(strength.get("episode_started_at"))
+            if exact_strength else None
+        )
+        if ready_at is None or started_at is None:
+            relation = "CAUSAL_TIMING_UNVERIFIED"
+        elif ready_at < started_at:
+            relation = "READY_PRECEDES_CURRENT_EPISODE"
+        else:
+            relation = "READY_NOT_EARLIER_THAN_EPISODE"
+        cases.append({
+            "symbol": symbol, "signal_id": signal_id,
+            "opportunity_id": row.get("opportunity_id"),
+            "generation_id": row.get("generation_id"),
+            "fast_strength_episode_id": episode or None,
+            "original_gate_identity_verified": exact_gate,
+            "original_strength_episode_verified": exact_strength,
+            "sonar_snapshot_age_seconds": age,
+            "sonar_decision_max_age_seconds": maximum,
+            "sonar_snapshot_status": snapshot,
+            "ready_episode_relation": relation,
+            "ready_decision_at": row.get("ready_decision_at"),
+            "fast_episode_started_at": (
+                strength.get("episode_started_at") if exact_strength else None
+            ),
+            "gate_result": "SONAR_DECISION_MISSING_AS_OF_CONSUMER",
+            "later_sonar_state_not_used": True,
+            "entry_authorized": False,
+        })
+    cases.sort(key=lambda x: (x["symbol"], x["signal_id"]))
+    return {
+        "model": "SPOT_V4_P2A_SONAR_MISSING_ASOF_V1",
+        "status": "OBSERVATION_ONLY_SAME_CONSUMER_SNAPSHOT",
+        "active_missing_count": len(cases),
+        "fresh_snapshot_missing_count": sum(
+            c["sonar_snapshot_status"] == "SNAPSHOT_FRESH_AS_OF_CONSUMER"
+            for c in cases
+        ),
+        "ready_predates_episode_count": sum(
+            c["ready_episode_relation"] == "READY_PRECEDES_CURRENT_EPISODE"
+            for c in cases
+        ),
+        "cases": cases,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "changes_admission": False, "changes_ready": False,
+        "paper_mutation": False, "be_mutation": False,
+        "live_order_change": False,
+    }
+
+
 def _active_fast_gate_diagnostics(
     active_rows: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
@@ -319,7 +415,12 @@ def build_fast_admission_lifecycle(
             if denominator
             else None
         ),
-        "active_gate_diagnostics": _active_fast_gate_diagnostics(active_rows),
+        "active_gate_diagnostics": {
+            **_active_fast_gate_diagnostics(active_rows),
+            "missing_sonar_asof": _missing_sonar_asof(
+                active_rows, gate_by_signal, active_strength
+            ),
+        },
         "coverage_contract": {
             "denominator": "LATEST_FAST_READY_GENERATION_WITH_FRESH_CURRENT_FAST_STRENGTH_EPISODE",
             "fast_strength_max_age_seconds": int(max_strength_age_seconds),
