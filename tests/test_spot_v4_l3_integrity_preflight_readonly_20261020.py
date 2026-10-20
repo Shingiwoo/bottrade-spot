@@ -10,7 +10,7 @@ class TestL3Integrity(unittest.TestCase):
         self.stage=self.root/audit.STAGE;self.native=self.root/audit.NATIVE
         self.diag=self.root/audit.DIAG
         self.diagnostic()
-    def diagnostic(self, status="PASS",reason=None):
+    def diagnostic(self, status="PASS_RESEARCH_STAGE_RECEIPT_CYCLE",reason=None):
         self.diag.write_text(json.dumps({"model":"SPOT_V4_STAGE_RECEIPT_CYCLE_DIAGNOSTICS_V1",
             "status":status,"reason":reason,"checked":1,"receipts_appended":1}))
     def add(self,path,row):
@@ -57,6 +57,23 @@ class TestL3Integrity(unittest.TestCase):
         self.init()
         with self.native.open("ab") as f:f.truncate(audit.MAX_BYTES+1)
         self.assertEqual(audit.inspect(self.root)["pattern_lane_ledger"]["reason"],"OWNER_SIZE_LIMIT_EXCEEDED")
+    def test_native_capacity_warning_without_corruption(self):
+        self.init()
+        self.native.unlink()
+        self.add(self.native,{"pattern_label":"DOUBLE_BOTTOM","timeframe":"1h","padding":"X"*4000})
+        previous=audit.MAX_BYTES
+        try:
+            audit.MAX_BYTES=self.native.stat().st_size+100
+            result=audit.inspect(self.root)
+            self.assertEqual(result["stage_ledger"]["status"],"VERIFIED")
+            self.assertEqual(result["pattern_lane_ledger"]["status"],"VERIFIED")
+            self.assertIn("NATIVE_REMAINING_SPACE_BELOW_ALL_PREVIOUS_RECEIPTS",result["reasons"])
+        finally:
+            audit.MAX_BYTES=previous
+    def test_normal_writer_status_is_accepted(self):
+        self.init()
+        result=audit.inspect(self.root)
+        self.assertEqual(result["status"],"READ_ONLY_INTEGRITY_PASS")
     def test_status_fail_despite_good_ledgers(self):
         self.init();self.diagnostic("WAIT_SOURCE_PROVENANCE","EXISTING_STAGE_LEDGER_CORRUPT_OR_WRITE_FAILED")
         v=audit.inspect(self.root)
