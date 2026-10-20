@@ -23,3 +23,7 @@ Display: BS CURRENT · P6 RESEARCH; exact source WAIT policy / structure reason;
 Deploy via a separate versioned immutable presentation release (only static/app.js delta), retain old pointer and root-only receipt, atomic symlink switch, scoped existing fresh-rotation-web restart; verify health/API FRESH and newly served JS bytes, test natural UI helper on actual current source snapshot and leave operator visual/browser QA open if not independently performed.
 
 No Binance market API, network polling, new BS owner, Telegram route, READY/PAPER/BE/LIVE or Spot execution change. P2-A remains PARTIAL pending source-verified complete SL/RR, flow and execution liquidity, macro context and full candidate selection verdict. Research Web A2 is deprioritized.
+
+
+## Immutable JS cache-busting prerequisite
+During pre-cutover inspection on 2026-10-20 12:06 UTC, /static/app.js returned Cache-Control: public, max-age=31536000, immutable. A one-file app.js release would not reliably reach browsers still using the original script URL. Therefore update only the existing script query version in static/index.html to suffix p2a-boardwait-2000ea9e-20261020; the underlying JS path and API routes are unchanged. Confirm root GET is no-cache, new script GET returns pinned updated JS bytes, and previous immutable release is preserved. Source PR #1344 merged at SHA 2000ea9e2b9ed455968c3ea78e9fcfd0032d65e2; cache version follow-up merged separately. This is an asset delivery requirement, NOT a feature or trading strategy change.

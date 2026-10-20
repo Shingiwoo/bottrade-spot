@@ -989,3 +989,7 @@ P2-A Web comparator may show original BS P6 entry policy / 15M–5M readiness as
 
 ## 2026-10-20 — P2-A Trade Decision Board research WAIT presentation
 The existing Web Board may display an exact-current original BS P6 research WAIT as additional presentation-only evidence, labeled RESEARCH with SL/RR still unapproved. No entry, READY, price, immutable plan, order, trading ranking, Telegram recipient/delivery or event routing is created. Exact active READY requires independent original BS/PAPER immutable signal/plan identity, not the discovery canonical_ready flag. No changes to Telegram, PAPER, BE or LIVE operations. See docs/operations/SPOT_V4_P2A_TRADE_DECISION_BOARD_P6_WAIT_EVIDENCE_20261020.md.
+
+
+## 2026-10-20 — P2-A static JavaScript cache version in existing Web
+Because static/app.js carries an immutable cache header, the original Web HTML script query must change when deploying the read-only P6 WAIT presentation, otherwise old browsers may retain stale JS. This modifies only presentation asset delivery, not canonical entry decisions, public Telegram messages, PAPER, BE, LIVE or order execution. See docs/operations/SPOT_V4_P2A_TRADE_DECISION_BOARD_P6_WAIT_EVIDENCE_20261020.md.
