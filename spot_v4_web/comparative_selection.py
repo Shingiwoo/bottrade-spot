@@ -154,6 +154,14 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'btc_usdtd_source_present': bool(market_obs),
             'p6_entry_evidence_source_observational': dict(p6_entry) if p6_entry else None,
             'p6_entry_evidence_exact_current_generation': bool(p6_entry),
+            'p6_qualified_structural_risk_source_observational': (
+                dict(p6_entry['qualified_structural_risk_source_observational'])
+                if p6_entry and isinstance(
+                    p6_entry.get('qualified_structural_risk_source_observational'),dict
+                ) and p6_entry['qualified_structural_risk_source_observational'].get(
+                    'decision_authority')=='NONE'
+                and p6_entry['qualified_structural_risk_source_observational'].get(
+                    'not_executable_sl') is True else None),
             'p6_source_alignment_status': p6_status,
             'p6_previous_cycle_not_admitted': p6_status == 'WAIT_P6_SAME_MARKET_CONTEXT',
             'flow_liquidity_source_observational': dict(flow_liq) if flow_liq else None,
