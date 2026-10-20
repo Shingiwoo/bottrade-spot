@@ -57,6 +57,89 @@ def _ready_at(row: Mapping[str, Any]) -> datetime:
     return stamp or datetime.min.replace(tzinfo=UTC)
 
 
+def _active_fast_gate_diagnostics(
+    active_rows: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Read-only P2-A reason attribution for *active* FAST admission rows.
+
+    Uses only the exact already-classified source rows. Never infers an entry,
+    performs cross-source joins, reclassifies gate outputs, or changes policy.
+    """
+    source_reasons: Counter[str] = Counter()
+    cause_counts: Counter[str] = Counter()
+    cases: list[dict[str, Any]] = []
+    groups = {
+        "ready_predates_current_episode": {
+            "FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN",
+            "FAST_PLAN_REQUIRES_FRESH_GENERATION",
+        },
+        "plan_target_already_passed": {"FAST_PLAN_TP1_ALREADY_REACHED_BEFORE_ADMISSION"},
+        "plan_invalidation_already_breached": {
+            "FAST_PLAN_INVALIDATION_ALREADY_BREACHED_BEFORE_ADMISSION"
+        },
+        "current_sonar_decision_missing": {"SONAR_DECISION_MISSING"},
+        "sonar_not_entry_actionable": {
+            "SONAR_ACTION_NOT_ENTRY", "SONAR_NOT_ACTIONABLE",
+            "SONAR_CURRENTLY_NOT_ACTIONABLE",
+        },
+        "immediate_flow_not_active": {"FAST_IMMEDIATE_FLOW_NOT_ACTIVE"},
+        "relative_strength_not_strong": {"FAST_RS_NOT_STRONG"},
+        "current_leader_strength_missing": {"FAST_CURRENT_LEADER_STRENGTH_MISSING"},
+    }
+    for row in active_rows:
+        reasons = sorted({
+            code for code in (row.get("gate_reason_codes") or [])
+            if isinstance(code, str) and code
+        })
+        source_reasons.update(reasons)
+        matched = sorted(
+            label for label, matched_codes in groups.items()
+            if matched_codes.intersection(reasons)
+        )
+        cause_counts.update(matched)
+        cases.append({
+            "symbol": row.get("symbol"),
+            "signal_id": row.get("signal_id"),
+            "opportunity_id": row.get("opportunity_id"),
+            "generation_id": row.get("generation_id"),
+            "current_fast_strength_episode_id": row.get("current_fast_strength_episode_id"),
+            "ready_decision_at": row.get("ready_decision_at"),
+            "lifecycle_state": row.get("lifecycle_state"),
+            "admission_evaluated": row.get("admission_evaluated") is True,
+            "decision_covered": row.get("decision_covered") is True,
+            "decision_id": row.get("decision_id"),
+            "decision_action": row.get("decision_action"),
+            "gate_admitted": row.get("gate_admitted") is True,
+            "gate_reason_codes": reasons,
+            "wait_cause_categories": matched,
+        })
+    cases.sort(key=lambda x: (
+        str(x.get("symbol") or ""), str(x.get("signal_id") or "")
+    ))
+    return {
+        "model": "SPOT_V4_P2A_ACTIVE_FAST_GATE_DIAGNOSTICS_V1",
+        "schema_version": "1.0.0",
+        "scope": "LATEST_READY_GENERATION_WITH_CURRENT_FAST_STRENGTH_EPISODE_ONLY",
+        "active_gate_rows": len(cases),
+        "active_decision_covered": sum(c["decision_covered"] for c in cases),
+        "active_decision_missing": sum(
+            "SONAR_DECISION_MISSING" in c["gate_reason_codes"] for c in cases
+        ),
+        "gate_admitted_count": sum(c["gate_admitted"] for c in cases),
+        "cause_counts_multi_label": dict(sorted(cause_counts.items())),
+        "raw_reason_code_counts": dict(sorted(source_reasons.items())),
+        "active_cases": cases,
+        "historical_ready_not_reactivated": True,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "changes_admission": False,
+        "changes_ready": False,
+        "changes_quality_thresholds": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+
+
 def build_fast_admission_lifecycle(
     candidates: Sequence[Mapping[str, Any]],
     gate_events: Sequence[Mapping[str, Any]],
@@ -236,6 +319,7 @@ def build_fast_admission_lifecycle(
             if denominator
             else None
         ),
+        "active_gate_diagnostics": _active_fast_gate_diagnostics(active_rows),
         "coverage_contract": {
             "denominator": "LATEST_FAST_READY_GENERATION_WITH_FRESH_CURRENT_FAST_STRENGTH_EPISODE",
             "fast_strength_max_age_seconds": int(max_strength_age_seconds),
