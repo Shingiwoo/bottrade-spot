@@ -1,3 +1,8 @@
+## 2026-10-20 — P2-A Phase-8 immutable READY vs Signal Dev consumability audit
+- Corrected source interpretation: Phase-8 issued immutable ETHFIUSDT READY at 12:40:01Z after Phase-6/7; ten current-opportunity READY signals matched exactly to Signal Dev but were historical/inactive under the current FAST episode admission, with zero newly PAPER-admitted signals. Web exact READY 0 does not imply no original BS READY issuance.
+- Added five model-only regressions for historical immutability, active missing decision coverage, older-generation suppression, covered WAIT and newer-generation admission isolation. No trading source changes and no Binance, PAPER/BE/LIVE/threshold mutation.
+- Root-only acceptance receipt and roadmap conclusions: docs/operations/SPOT_V4_P2A_PHASE8_SIGNAL_DEV_READY_AVAILABILITY_AUDIT_20261020.md. P2-A remains PARTIAL.
+
 ## 2026-10-20 — P2-A original Phase-6 qualification blocker telemetry
 - Source audit confirms Phase-6 zero qualified research candidates and Phase-7 WAIT_FINAL_QUALIFICATION, due to current market/Lane/entry gates rather than a proven Web SL/RR computation defect.
 - Added read-only native P6 latest_summary entryable-only funnel with qualified/blocked, per-status/reason counts and original Opportunity+Generation audit identities. No change to P6 registry, READY/PAPER/BE/LIVE, market/quote requests or owner service.
