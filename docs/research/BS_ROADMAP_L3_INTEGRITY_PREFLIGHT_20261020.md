@@ -31,3 +31,11 @@ Report only the sanitized JSON result. Do not share ledger rows or file contents
 Binance official Spot market API: https://developers.binance.com/en/docs/products/spot/rest-api (no Binance request in R3). Main SOP Library SOP-ANALISIS-CRYPTO-v2.1.md, V2.2 entry timing addendum observational.
 
 Governance: RESEARCH_ONLY=YES; LIVE_TRADING=FALSE; READY_MUTATION=NO; TP_MUTATION=NO; SL_MUTATION=NO; PAPER_MUTATION=NO; TELEGRAM_MUTATION=NO; BE_MUTATION=NO; ROOT_ACTION=NO; DEPLOY=NO; NEW_SCHEDULER=NO.
+
+## QA receipt — exact Git source through SentinelX
+
+- Exact Git blob source SHA1 `62f6e4ce1ff9dcb72e3ae1e0085c98061443f9f6`, test blob `5c9f580bd2f6e0b3ba266431528f4e118dbb26fa`.
+- Isolated stdlib unittest from the exact re-fetched Git source: **12 PASS / 0 FAIL**, ResourceWarning treated as error.
+- Same exact source executed READ ONLY via SentinelX non-root against owner active Stage root: `status=HOLD`; Stage 81/81 SHA-valid, 79 PRE_GAINER / 2 EARLY_IGNITION, 2 causal stage transitions, 2 context rollovers; private Native Pattern/Lane returned `ACCESS_REQUIRED`; latest cycle `WAIT_SOURCE_PROVENANCE / EXISTING_STAGE_LEDGER_CORRUPT_OR_WRITE_FAILED`, checked 0.
+- Root-private native receipt validation and effective production writer identity STILL NOT VERIFIED; generic latest-cycle error alone does not certify underlying ledger corruption.
+- This doc-only commit did not change source/test blobs. No runtime source, owner state, permissions, ledger, root, timers, PAPER, READY, TP, SL, Telegram or BE touched.
