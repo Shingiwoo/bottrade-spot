@@ -67,6 +67,28 @@
     if (post.status === "M7_REVISION_PUBLISHED") status += " Koreksi M7 " + asText(post.revision_status) + ".";
     write("macroSummaryDailyPost", status);
   }
+  function renderEtfFlow(data) {
+    const flow = data?.institutional_flow || {};
+    const item = flow.snapshot;
+    if (!item || !["AVAILABLE","STALE"].includes(flow.status)) {
+      write("macroSummaryEtfDate", "Data Farside belum tersedia.");
+      write("macroSummaryEtfTotal", "—");
+      write("macroSummaryEtfIbit", "—");
+      write("macroSummaryEtfOther", "—");
+      write("macroSummaryEtfStatus", "ETF UNAVAILABLE; jangan menarik kesimpulan.");
+      return;
+    }
+    const usd = v => typeof v === "number" && Number.isFinite(v)
+      ? (v > 0 ? "+" : "") + formatNumber(v) + "M" : "—";
+    write("macroSummaryEtfDate", "Data: " + item.as_of_trade_date +
+      " · Farside · " + (flow.status === "STALE" ? "STALE" : "RECENT"));
+    write("macroSummaryEtfTotal", usd(item.total_net_usdm));
+    write("macroSummaryEtfIbit", usd(item.ibit_net_usdm));
+    write("macroSummaryEtfOther", usd(item.non_ibit_net_usdm));
+    write("macroSummaryEtfStatus", (item.flow_class || "UNAVAILABLE") +
+      " · 5D " + usd(item.net_5d_usdm) + " · 15D " + usd(item.net_15d_usdm) +
+      " · Harga BTC belum konfirmasi; bukan sinyal entry.");
+  }
   function renderEvents(data) {
     const list = node("macroSummaryEvents");
     list.replaceChildren();
@@ -118,6 +140,7 @@
     write("macroSummaryStatus", data.status || "UNAVAILABLE");
     const baseline = data.baseline;
     if (!baseline) {
+      renderEtfFlow(data);
       renderToday(data);
       write("macroSummaryWeek", data.week_id || "—");
       write("macroSummaryConfidence", "—");
@@ -154,6 +177,7 @@
          asText(rev.rebase_reason || rev.reasoning_summary || "Revisi M7 tersedia"))
       : "Belum ada koreksi M7 untuk minggu ini. Forecast awal tetap disimpan.");
     renderToday(data);
+    renderEtfFlow(data);
     renderEvents(data);
   }
 

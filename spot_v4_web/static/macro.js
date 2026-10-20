@@ -60,6 +60,62 @@ function renderToday(data) {
     summary += " M7 " + (post.revision_status || "REVIEW") + " terverifikasi; detail pada bagian koreksi di bawah.";
   fill("macroTodayPost", summary);
 }
+function renderEtfFlow(data) {
+  const flow = data?.institutional_flow || {};
+  const item = flow.snapshot;
+  fill("macroEtfStatus", flow.status || "UNAVAILABLE");
+  const issuer = $("macroEtfIssuerRows"), history = $("macroEtfRecentRows");
+  issuer.replaceChildren();
+  history.replaceChildren();
+  if (!item || !["AVAILABLE","STALE"].includes(flow.status)) {
+    for (const id of ["macroEtfTotal","macroEtfIbit","macroEtfOther","macroEtfClass","macroEtf5d","macroEtf15d"])
+      fill(id, "—");
+    fill("macroEtfDate", "Data Farside belum tersedia atau bukti tidak valid; tidak mengarang angka.");
+    fill("macroEtfBtcConfirm", "Belum diverifikasi");
+    fill("macroEtfCrosscheck", "Belum diverifikasi");
+    fill("macroEtfInterpretation", "Status UNAVAILABLE: ETF flow belum dapat digunakan untuk evaluasi macro.");
+    return;
+  }
+  const usd = value => typeof value === "number" && Number.isFinite(value)
+    ? (value > 0 ? "+" : "") + fmt(value) + "M" : "—";
+  fill("macroEtfTotal", usd(item.total_net_usdm));
+  fill("macroEtfIbit", usd(item.ibit_net_usdm));
+  fill("macroEtfOther", usd(item.non_ibit_net_usdm));
+  fill("macroEtf5d", usd(item.net_5d_usdm));
+  fill("macroEtf15d", usd(item.net_15d_usdm));
+  fill("macroEtfClass", item.flow_class || "UNAVAILABLE");
+  fill("macroEtfBtcConfirm", "Belum diverifikasi");
+  fill("macroEtfCrosscheck", "Belum diverifikasi");
+  fill("macroEtfDate", "Tanggal perdagangan: " + (item.as_of_trade_date || "—") +
+    " · Source: Farside Investors · " + (item.data_age_calendar_days ?? "—") +
+    " hari kalender lalu · " + (flow.status === "STALE" ? "DATA STALE" : "DATA RECENT"));
+  let note = "";
+  if (item.flow_class === "SELECTIVE_INFLOW")
+    note = "IBIT positif tetapi ETF lain net outflow → SELECTIVE_INFLOW, belum broad accumulation.";
+  else if (item.flow_class === "BROAD_INFLOW")
+    note = "Total ETF positif dan di luar IBIT juga positif → BROAD_INFLOW (ETF only).";
+  else if (item.flow_class === "BROAD_OUTFLOW")
+    note = "ETF agregat negatif → BROAD_OUTFLOW. Belum otomatis BTC breakdown.";
+  else
+    note = "ETF aliran campuran → belum menunjukkan permintaan yang merata.";
+  if (flow.status === "STALE") note = "DATA STALE — " + note;
+  fill("macroEtfInterpretation", note + " Harga BTC, DXY/yield dan flow spot harus dikonfirmasi terpisah; tidak otomatis mengubah M1/M7.");
+  const funds = item.issuer_net_usdm || {};
+  for (const key of ["IBIT","FBTC","BITB","ARKB","BTCO","EZBC","BRRR","HODL","BTCW","MSBT","GBTC","BTC"]) {
+    const tr = document.createElement("tr");
+    appendText(tr, "td", key);
+    appendText(tr, "td", usd(funds[key]));
+    issuer.appendChild(tr);
+  }
+  const last = Array.isArray(item.history_15d) ? item.history_15d.slice(-5).reverse() : [];
+  for (const value of last) {
+    const tr = document.createElement("tr");
+    appendText(tr, "td", value.date);
+    appendText(tr, "td", usd(value.net_usdm));
+    appendText(tr, "td", usd(value.ibit_usdm));
+    history.appendChild(tr);
+  }
+}
 function renderEvents(rows) {
   const table = $("macroEventRows");
   table.replaceChildren();
@@ -170,6 +226,7 @@ function render(data) {
     fill("actualCount", "0");
     fill("eventsCount", "0 event");
     renderToday({daily_today: null});
+    renderEtfFlow({institutional_flow: null});
     renderEvents([]);
     renderDaily([]);
     renderRevision({revision:null});
@@ -192,6 +249,7 @@ function render(data) {
   fill("bearSwitch", base.bear_switch == null ? "—" : "$" + fmt(base.bear_switch));
   fill("supportResistance", "Support: " + asText(base.support) + " · Resistance: " + asText(base.resistance));
   renderToday(data);
+  renderEtfFlow(data);
   renderEvents(data.events);
   renderDaily(data.daily_paths);
   renderRevision(data);

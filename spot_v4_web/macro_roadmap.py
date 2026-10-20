@@ -346,4 +346,7 @@ def build_macro_roadmap(research_root: Path | str,
     # Separate immutable daily view. Never create data or modify M1/M2/M7 on GET.
     from .macro_daily import daily_today_view
     response["daily_today"] = daily_today_view(research_root, response, now=moment)
+    # Independent ETF evidence: never M1/M2 actual, M3 reaction or M7 authority.
+    from .etf_flow_radar import read_flow
+    response["institutional_flow"] = read_flow(research_root, now=moment)
     return response
