@@ -1,3 +1,6 @@
+## 2026-10-20 — P2-A Trade Board JS immutable-cache delivery guard
+- Original Web app.js was served with immutable one-year cache and reused an old query version. Bump only the script query version in original index.html so users load the source-verified P6 WAIT research presentation. Preserve existing JS path/route, UI semantics, READY/PAPER/BE/LIVE authority, and prior immutable releases. See docs/operations/SPOT_V4_P2A_TRADE_DECISION_BOARD_P6_WAIT_EVIDENCE_20261020.md.
+
 ## 2026-10-20 — P2-A Trade Decision Board source-exact P6 research WAIT
 - Display source-exact BS P6 entry policy/15M–5M readiness as RESEARCH WAIT explanation on existing Board only; no canonical trade SL/RR exists in current native source and no BUY, ranking, filter or action change.
 - Legacy discovery canonical_ready=true is not an exact READY identity; current source with missing independent BS/PAPER ID remains WAIT. Fail closed on stale/mismatched/forged evidence, no new market requests.
