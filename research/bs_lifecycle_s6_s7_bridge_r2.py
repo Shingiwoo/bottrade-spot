@@ -44,6 +44,11 @@ def evaluate(signal, *, s6=None, s7=None, btc_timeframes=None):
         profile = s6.get("profile")
         if not isinstance(profile, Mapping) or not str(profile.get("profile_id") or "").startswith("EXPERIMENTAL_"):
             raise ValueError("S6_EXPERIMENTAL_PROFILE_REQUIRED")
+        versions = s6.get("source_versions")
+        if not isinstance(versions, list) or not versions or any(not isinstance(v, str) or not v for v in versions):
+            raise ValueError("S6_CLOSED_BAR_SOURCE_VERSIONS_REQUIRED")
+        if s6.get("preregistration") != "SYNTHETIC_EXPERIMENT_ONLY_NOT_CALIBRATED_FOR_PRODUCTION":
+            raise ValueError("S6_PREREG_EXPERIMENT_ONLY_REQUIRED")
         if s6.get("global_market_regime_evaluated") is not False:
             raise ValueError("S6_IS_NOT_BTC_GLOBAL_CONTEXT")
         if not isinstance(s6.get("evidence"), Mapping):
