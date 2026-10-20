@@ -23,3 +23,10 @@ BE_MUTATION NO
 LIVE_ORDER_CHANGE NO
 DEPLOY NO
 TIMER_CHANGE NO
+
+## Exact-Git SentinelX QA receipt — 20 Oct 2026
+
+- Before Git push: isolated bounded R2 source-contract unittest: 15 PASS / 0 FAIL.
+- After source hardening: R2 17 PASS / 0 FAIL (S6 closed-bar source_versions required, explicit experimental preregistration, no promoted claim).
+- Full stacked R0 + R1 + R2 exact Git re-fetch under temporary Python stdlib unittest: 42 PASS / 0 FAIL, ResourceWarning configured as error. Source R2 Git blob e32f8a56d6124c04f88a9fbeec0c0da6f83ab3eb; test blob 2b9b9a9e95900369573772f89694685de368437a.
+- No full repository tests, real S6/S7 source replay, independent Binance/ERA micro 1m/3m/5m replay, post-READY state-event validation, financial holdout, or production deployment. Neither original READY nor SL/TP altered. Documentation-only follow-up after these tests.
