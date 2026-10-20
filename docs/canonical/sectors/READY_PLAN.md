@@ -187,3 +187,8 @@ unchanged.
 The Phase-8 canonical_ready_current count includes immutable READY plans already issued and still attached to Unified Opportunity contexts. It does NOT assert fresh Sonar actionable decision, current PAPER admission, open position or entry-now permission. Historical READY remains immutable when later Phase-6/7 return to WAIT. Signal Dev FAST lifecycle classifies an exact matched plan HISTORICAL_GENERATION_INACTIVE when no current FAST-strength episode exists, even if latest-generation-for-symbol is true. Historical raw SONAR_DECISION_MISSING reasons are not current active missing-coverage incidents. Web/comparison may show exact-current READY only after its stricter BS/PAPER identity contract; no symbol-only fallback.
 
 Audited by exact signal_id, opportunity_id, generation_id: docs/operations/SPOT_V4_P2A_PHASE8_SIGNAL_DEV_READY_AVAILABILITY_AUDIT_20261020.md. No changes to original READY issuance, immutable plans, Signal Dev, Sonar policy, PAPER, Telegram, BE, LIVE, or Binance orders.
+
+
+## 2026-10-20 — FAST active-episode admission reason observability
+
+The original Signal Dev FAST lifecycle optionally exposes active_gate_diagnostics, calculated solely from its existing active admission denominator rows. It reports original signal/Opportunity/Generation/current FAST episode and Sonar decision reason codes, grouping WAIT causes without changing any status or authority. Historical immutable READY cannot reenter admission. Missing active Sonar decisions remain visible. Cause groups overlap, and their sum is not a trade count. No new READY, order, Telegram signal, PAPER/BE/LIVE effects or ranking. See docs/operations/SPOT_V4_P2A_ACTIVE_FAST_GATE_DIAGNOSTICS_20261020.md.
