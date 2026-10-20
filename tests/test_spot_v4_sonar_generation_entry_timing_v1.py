@@ -411,3 +411,56 @@ def test_reuses_prior_frozen_lineage_anchor_across_new_generation_when_bridge_re
     assert challenger["sonar_anchor"]["reuse_source"] == "PRIOR_S4_FROZEN_LINEAGE"
     assert challenger["generation_instance_id"].startswith("GI-")
     assert challenger["phase5_exact_generation_instance_join"] is True
+
+
+def test_additive_plus4_summary_does_not_count_preconsumed_objective_as_later_capture():
+    _, initial, _ = build()
+    at = T0 + timedelta(minutes=5)
+    snap, _, events = build(
+        prior=initial,
+        p5=phase5(challenger_status="ENTRYABLE_RESEARCH_CANDIDATE",
+                  challenger_observed=109.0, at=at),
+        now=at + timedelta(seconds=5),
+    )
+    s = snap["summary"]
+    assert snap["schema_version"] == "1.2.0"
+    assert s["plus4_objective_observed_count"] == 1  # legacy count unchanged
+    assert s["plus4_target_already_consumed_at_entryable_count"] == 1
+    assert s["plus4_target_later_observed_with_positive_room_count"] == 0
+    assert s["plus4_target_observation_unclassified_count"] == 0
+    assert s["plus4_realized_post_entry_capture_proven"] is False
+    assert snap["policy"]["plus4_capture_semantics"] == (
+        "NOT_POST_ENTRY_PROFIT_OR_REALIZED_TRADE"
+    )
+    assert row(snap)["remaining_capture_room_to_plus4_pct"] == pytest.approx(-5.0)
+    assert [e["event"] for e in events] == [
+        "S4_ENTRYABLE_OBSERVED", "S4_PRIMARY_OBJECTIVE_PLUS4_OBSERVED",
+    ]
+
+
+def test_additive_plus4_summary_recognizes_only_later_hit_with_positive_entry_room():
+    _, state0, _ = build()
+    entry_at = T0 + timedelta(minutes=5)
+    _, state1, _ = build(
+        prior=state0,
+        p5=phase5(challenger_status="ENTRYABLE_RESEARCH_CANDIDATE",
+                  challenger_observed=103.0, at=entry_at),
+        now=entry_at + timedelta(seconds=5),
+    )
+    hit_at = T0 + timedelta(minutes=10)
+    snap, _, events = build(
+        prior=state1,
+        p5=phase5(challenger_status="ENTRYABLE_RESEARCH_CANDIDATE",
+                  challenger_observed=104.2, at=hit_at),
+        now=hit_at + timedelta(seconds=5),
+    )
+    s = snap["summary"]
+    assert s["plus4_objective_observed_count"] == 1
+    assert s["plus4_target_already_consumed_at_entryable_count"] == 0
+    assert s["plus4_target_later_observed_with_positive_room_count"] == 1
+    assert s["plus4_target_observation_unclassified_count"] == 0
+    assert row(snap)["entryable_to_plus4_latency_seconds"] == 300.0
+    assert s["plus4_realized_post_entry_capture_proven"] is False
+    assert [e["event"] for e in events] == [
+        "S4_PRIMARY_OBJECTIVE_PLUS4_OBSERVED",
+    ]

@@ -1,5 +1,9 @@
 # Spot V4 — Primary Objective Research Roadmap V1
 
+## 2026-10-20 — First actual incremental P1 S4 semantic repair: anchor objective ≠ post-entry capture
+
+Completed a bounded review of existing S4 source and its full original on-disk cohort. S4 historical snapshot of 240 capped tracked generations, 123 entryable and 55 anchor +4 observations divides into 52 already-consumed at first entryable and only 3 strictly later with positive remaining room, 0 unknown. This does NOT prove a single realized trade or +4% return from entry; its denominator is generation snapshots, not independent market episodes. Old event counts and all trading authority remain unchanged. Root-only proof SHA256 fc17b66f51db885de79ef8f59f188c0a6fd824d33cd4fb97d552200e30ed4d64. Decision REPAIR_ONE_VERIFIED_S4_REPORTING_SEMANTICS, not a threshold or entry strategy repair. Implemented an additive bounded S4 research summary classification (schema 1.2.0) and tests in the existing owner; preserve complete negative controls and historical identity flags. Reference docs/releases/SPOT_V4_P1_S4_PLUS4_ENTRY_ROOM_CLASSIFICATION_20261020.md. Only mark DEPLOYED_ACCEPTED after exact-SHA owner deployment, healthy natural-cycle, reversible rollback and no READY/PAPER/BE/LIVE changes. S3 no genuine current challenger and the capped S4 cohort limit generalization.
+
 ## 2026-10-20 — Incremental PASS → deploy → observe release policy for P0–P5
 
 **Source truth, not a new system:** PRIMARY_SYSTEM_OBJECTIVE_V1.md defines P0 as the overall primary objective, NOT a standalone source artifact. P1–P5 are research/engineering phases with historical exact-SHA deployments and separately gated promotion. Do not redeploy prior phases or repeat closed reviews due to outdated intermediate PENDING paragraphs in this long-running roadmap.
