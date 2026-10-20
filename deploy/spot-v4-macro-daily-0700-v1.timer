@@ -1,0 +1,11 @@
+[Unit]
+Description=BTC Macro immutable 07 WIB daily snapshot (runs 07:02 Asia/Jakarta)
+
+[Timer]
+OnCalendar=*-*-* 07:02:00 Asia/Jakarta
+AccuracySec=30s
+Persistent=true
+Unit=spot-v4-macro-daily-0700-v1.service
+
+[Install]
+WantedBy=timers.target
