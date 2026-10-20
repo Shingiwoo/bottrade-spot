@@ -1,6 +1,6 @@
 # P1 SONAR S4 — Anchor +4 observation versus entryable remaining room
 
-Date: 2026-10-20. Owner: existing Unified BS SONAR S4 source. Status: SOURCE REPAIR; deployment requires exact-SHA cutover and natural-cycle acceptance. No new collector, scheduler, Binance request, public IP, Canonical READY/PAPER/BE/LIVE authority.
+Date: 2026-10-20. Owner: existing Unified BS SONAR S4 source. Status: DEPLOYED_ACCEPTED — exact original S4 module cutover and natural-cycle acceptance 2026-10-20. No new collector, scheduler, Binance request, public IP, Canonical READY/PAPER/BE/LIVE authority.
 
 ## Observed defect and independent exact source proof
 
@@ -19,3 +19,17 @@ No changed entry/qualification thresholds, source reads, scheduler, trading deci
 Focused pure and existing build_s4_snapshot integration tests must PASS, including same-snapshot +4 already consumed, valid strictly later objective, timestamp/identity contradictions, zero/negative room and no false realized return. S2/S3/S4/P1.5 regression PASS required. Existing original S4 module SHA256 must be 86dcca71653af3e1e9bf079287cb7cba51616dd7cd91f5e501d2487beb4d0642 before any replacement. Validate original source/dependency parity, protected exact prior backup and reversible single-file atomic candidate replacement only after PR merged. Do not restart systemd, manually run full source producer or add Binance calls. Allow existing natural Unified BS cycle to materialize additive summary. Accept when new S4 summary shows legacy 55 = 52 + 3 + 0, remains FRESH, authority NONE and all trading flags false, Web remains FRESH, and previous source/state rollback proven. Otherwise HOLD or rollback, no claim of deployed PASS.
 
 This historic cohort is capped (240) and mostly first observed in October 3-4. It does not prove independent forward entry edge. After this narrow repair, assess separate genuinely fresh causal requalification samples and negative controls; do not add a second Sonar collector or use it to promote a trade.
+
+## 2026-10-20 WIB — Exact original S4 one-file cutover and natural-cycle acceptance
+
+**Operational result: DEPLOYED_ACCEPTED for the additive research S4 summary, NOT any trading promotion.** PR #1326 was merged at Git main ca2902e3b4a4ed4324f2b1164ba99a286c861d56. Original active S4 module SHA256 86dcca71653af3e1e9bf079287cb7cba51616dd7cd91f5e501d2487beb4d0642 was backed up root-only. Candidate new SHA256 55ca7ad06a7c066ed4c6226196c2d883543b329fec1d78c8eb67ca71697a05bc exactly matched merged Git source. Backups retained in /mnt/spot/research/ops_audit_receipts/root/staging/p1_s4_plus4_room_20261020T020656Z (0700 directory, 0600 files).
+
+**Controlled source switch:** Existing Unified BS calendar timer fires every five minutes, while its oneshot producer can overrun the interval. The timer was temporarily paused, WITHOUT interrupting the existing running producer. After the producer had finished successfully and was idle, only the S4 module was atomically replaced via os.replace, fsync and original root/0644 metadata. The original timer was immediately restarted/ACTIVE (no permanent unit or schedule change); no service restart, no new timer and no additional manual producer cycle. Signal Dev timer remained active and unchanged.
+
+**Independent natural-cycle acceptance:** Unified BS ran naturally from 2026-10-20 03:00:53 UTC (10:00:53 WIB), produced S4 schema_version 1.2.0 at 03:03:40 UTC and completed successfully at 03:04:02 UTC per systemd journal. Production summary_latest.json, latest.json and state.json all show synchronized new S4 schema/evaluation time. Existing 55 original +4 anchor observed count remains exactly 52 consumed at first entryable + 3 observed later with positive entry room + 0 unclassified. 240 historical S4 generation records, 123 entryable, zero current identity failures and six historical failures retained. None of these prove real +4% from actual entry/fill.
+
+**Safety proof:** Unified BS and Signal Dev timers active, original Binance client SHA unchanged, Web FRESH, 60 exact original Opportunity joins, Primary4 four, best_coin_now=null, decision authority NONE, READY/PAPER/BE/LIVE mutations false. No added Binance API request caused by this cutover and no extra public IP. The existing original producer continues its usual market-data cycle.
+
+**Immutable root-only ACCEPTED receipt:** /mnt/spot/research/ops_audit_receipts/root/staging/p1_s4_plus4_room_20261020T020656Z/ACCEPTED.json SHA256 8c8ae0ebafbd1f0115ec4da619a34f299ede6069cb8c7b8bcebf0e53d0c76640. Records exact Git/source hashes, pinned prior rollback, successful natural cycle, output hashes, original timers and Web guardrails. No rollback needed. If regression is subsequently proven, restore only exact previous S4 module SHA under a guarded idle atomic switch; do not overwrite S4 state or modify canonical trading.
+
+**Milestone closed:** P1 Sonar S4 reporting-semantic capability DEPLOYED_ACCEPTED. Broader generation-to-entryable strategy evidence and new forward cohorts are separate research gates. P2-A G1B original market-acquisition/shared-IP quota and Canonical READY/PAPER/BE/LIVE promotion remain HOLD.
