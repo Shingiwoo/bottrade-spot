@@ -3,7 +3,8 @@ from research.bs_lane_lifecycle_context_r1 import evaluate,LANES
 class T(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.rows={x["symbol"]:x for x in json.load(open("research/fixtures/bs_lane_lifecycle_4coin_t0_20261020.json"))["signals"]}
+  with open("research/fixtures/bs_lane_lifecycle_4coin_t0_20261020.json",encoding="utf-8") as fixture:
+   cls.rows={x["symbol"]:x for x in json.load(fixture)["signals"]}
  def rec(self,s,tf,btc=False,evt=None):
   r={"symbol":"BTCUSDT" if btc else s["symbol"],"market_context_id":s["plan"]["market_context"]["market_context_id"],
      "timeframe":tf,"source_version":"TEST_SYNTHETIC","closed_bar_at":"2026-10-15T19:29:59Z",
