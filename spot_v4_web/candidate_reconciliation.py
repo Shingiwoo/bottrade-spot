@@ -344,12 +344,22 @@ def _specific_blocker(row: dict) -> dict:
     }
 
 
-def _operational_explanation(row: dict, disposition: str) -> dict:
+def _operational_explanation(row: dict, disposition: str, *, exact_ready_identity: bool = False) -> dict:
     source_labels, source_summary = _source_summary(row)
     state = str(row.get("fast_strength_state") or "").strip()
     blocker = _specific_blocker(row)
 
-    if disposition == "PRIORITY_NOW":
+    if disposition == "PRIORITY_NOW" and not exact_ready_identity:
+        why = "Prioritas discovery BS; exact Canonical READY pada generation current belum terverifikasi."
+        blocker = {
+            "code": "CURRENT_READY_IDENTITY_UNVERIFIED",
+            "normalized_code": "CURRENT_READY_IDENTITY_UNVERIFIED",
+            "text": "Belum ada plan READY canonical dengan identitas opportunity, generation, dan hash yang terverifikasi.",
+            "next_text": "Tunggu exact current READY plan dan verifikasi ulang entry, risk, serta admission.",
+            "next_condition": "WAIT_EXACT_CURRENT_READY",
+            "specific": True,
+        }
+    elif disposition == "PRIORITY_NOW":
         why = "Canonical READY aktif pada opportunity current."
         blocker = {
             "code": None,
@@ -838,7 +848,6 @@ def build_candidate_reconciliation(
         if not row["source_membership"]:
             continue
         disposition, reason = _final_disposition(row)
-        operational_explanation = _operational_explanation(row, disposition)
         lane_verified = bool(
             row.get("_canonical_lane") in {"FAST", "MEDIUM", "SWING"}
             and row.get("_canonical_lane_opportunity_id")
@@ -872,6 +881,9 @@ def build_candidate_reconciliation(
             and str(context.get("signal_id") or "") == str(ready.get("signal_id"))
             and str(context.get("plan_hash") or "") == str(ready.get("plan_hash"))
         )
+        # Do not assert a live READY plan from an unverified discovery hint.
+        operational_explanation = _operational_explanation(
+            row, disposition, exact_ready_identity=exact_ready_identity)
         native_watch = watch_index.get(
             (row["symbol"],str(row.get("opportunity_id") or ""),row.get("episode_index"))
         )
