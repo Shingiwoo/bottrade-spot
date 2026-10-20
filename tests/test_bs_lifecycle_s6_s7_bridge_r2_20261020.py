@@ -13,6 +13,8 @@ class ContractTests(unittest.TestCase):
         a={"model":S6,"authority":"RESEARCH_ONLY","symbol":name,"generation_id":s["generation_id"],
            "decision_cutoff":"2026-10-15T19:29:59Z","timeframe":"15m","primary_regime":"HORIZONTAL_RANGE",
            "global_market_regime_evaluated":False,"profile":{"profile_id":"EXPERIMENTAL_TEST"},
+           "source_versions":["SYNTHETIC_CLOSED_15M"],
+           "preregistration":"SYNTHETIC_EXPERIMENT_ONLY_NOT_CALIBRATED_FOR_PRODUCTION",
            "evidence":{"touch_count":6},"safety":safe}
         b={"model":S7,"authority":"RESEARCH_ONLY","symbol":name,"generation_id":s["generation_id"],
            "decision_cutoff":"2026-10-15T19:29:59Z","lane":"FAST","price_source_tf":"5m",
@@ -69,6 +71,12 @@ class ContractTests(unittest.TestCase):
     def test_broken_safety(self):
         s,a,b=self.sample();b["safety"]["ready_mutation"]=True
         with self.assertRaisesRegex(ValueError,"SAFETY"):evaluate(s,s6=a,s7=b)
+    def test_missing_candle_versions_rejected(self):
+        s,a,b=self.sample();a["source_versions"]=[]
+        with self.assertRaisesRegex(ValueError,"SOURCE_VERSIONS"):evaluate(s,s6=a)
+    def test_promoted_profile_claim_rejected(self):
+        s,a,b=self.sample();a["preregistration"]="CANONICAL_ACTIVE"
+        with self.assertRaisesRegex(ValueError,"PREREG_EXPERIMENT"):evaluate(s,s6=a)
     def test_parent_failure_no_ready_mutation(self):
         s,a,b=self.sample();b["research_status"]="PARENT_INVALID_OBSERVATION_ONLY";b["parent_thesis"]="INVALIDATED_AS_OF_CLOSED_CHILD"
         out=evaluate(s,s6=a,s7=b)
