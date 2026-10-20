@@ -52,3 +52,11 @@ BE_MUTATION NO
 LIVE_ORDER_CHANGE NO
 DEPLOY NO
 TIMER_CHANGE NO
+
+## QA receipt (VPS SentinelX, source persis dari GitHub)
+
+- Sebelum commit: ephemeral four-coin source smoke **PASS 4/4**.
+- Setelah commit: fetch ulang 3 blob Git pada code SHA 48844a642e3b1a22f6018f43054c5e9df2a6d20d; run isolated Python stdlib unittest on SentinelX VPS **10 PASS / 0 FAIL**.
+- Tests: original TP1 source/provenance, GTC ask in resistance and 15M LH/5M HH-HL, AMP near zone, GMX positive control unchanged, EDU missing zone unknown, future quote/zone, identity, invalid stop, inverted zone.
+- Tidak ada comprehensive multi-owner regression, replay Binance 1M / filled trade / holdout, atau production promotion. Tidak ada klaim statistik perbaikan SL-first.
+- Subsequent documentation-only commit tidak mengubah test code atau frozen JSON fixture.
