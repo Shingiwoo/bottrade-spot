@@ -1,3 +1,8 @@
+## 2026-10-20 — R2 S6/S7 research lifecycle bridge
+
+- Bounded as-of connector for existing draft S6 15M geometry regime and S7 5M location/event into existing R1 lane lifecycle, preserving missing base/demand/supply, BTC 1M/3M and other timeframe statuses as UNKNOWN. Cross-generation and future receipts rejected. S7 child/parent failure observation is no canonical signal invalidation. No new classifier, exchange order, timer, READY/SL/TP/PAPER/Telegram/BE/LIVE mutation or deployment.
+- See docs/research/BS_LIFECYCLE_S6_S7_BRIDGE_R2_20261020.md.
+
 ## 2026-10-20 — Multi-Lane Lifecycle + BTC Micro RS Buyer R1 (RESEARCH_ONLY)
 
 - Source-bound read-only four original GMX/GTC/AMP/EDU as-of READY samples. Per-lane regime, phase, location, zones and structure kept distinct; missing BTC 1M/3M, base/demand, 1W/1D remain UNKNOWN. BTC 5M price return not a reversal confirmation.
