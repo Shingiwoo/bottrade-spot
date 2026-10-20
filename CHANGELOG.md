@@ -1,3 +1,8 @@
+## 2026-10-20 — P2-A original Phase-6 qualification blocker telemetry
+- Source audit confirms Phase-6 zero qualified research candidates and Phase-7 WAIT_FINAL_QUALIFICATION, due to current market/Lane/entry gates rather than a proven Web SL/RR computation defect.
+- Added read-only native P6 latest_summary entryable-only funnel with qualified/blocked, per-status/reason counts and original Opportunity+Generation audit identities. No change to P6 registry, READY/PAPER/BE/LIVE, market/quote requests or owner service.
+- Four source diagnostics regressions PASS. See docs/operations/SPOT_V4_P2A_PHASE6_BLOCKER_TELEMETRY_20261020.md; P2-A remains PARTIAL.
+
 ## 2026-10-20 — P2-A Trade Board JS immutable-cache delivery guard
 - Original Web app.js was served with immutable one-year cache and reused an old query version. Bump only the script query version in original index.html so users load the source-verified P6 WAIT research presentation. Preserve existing JS path/route, UI semantics, READY/PAPER/BE/LIVE authority, and prior immutable releases. See docs/operations/SPOT_V4_P2A_TRADE_DECISION_BOARD_P6_WAIT_EVIDENCE_20261020.md.
 

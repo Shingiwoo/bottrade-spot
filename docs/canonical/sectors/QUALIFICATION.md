@@ -142,3 +142,7 @@ primary/15M optional cohort can be preregistered manually from the
 existing S6 runner, but mandatory canonical 15M remains until an
 independent, no-lookahead holdout and explicit 15M closed-bar provenance
 support a separately governed policy change. No automatic policy promotion.
+
+
+## 2026-10-20 — P2-A original P6 qualification gate telemetry
+The existing Phase-6 latest_summary may add p2a_qualification_gate_diagnostics, derived only from the already-built original P6 research registry. This audit-only field reports source ENTRYABLE_RESEARCH_CANDIDATE counts, qualification status, reason codes and source identity. It is NOT a new qualification decision, trading rank, structural stop authorization, canonical READY, target/exit promotion, BE execution route or Telegram instruction. Invalid source/model/authority verification produces SOURCE_UNVERIFIED. No new scheduler, market request, order, PAPER, BE or LIVE behavior. See docs/operations/SPOT_V4_P2A_PHASE6_BLOCKER_TELEMETRY_20261020.md.

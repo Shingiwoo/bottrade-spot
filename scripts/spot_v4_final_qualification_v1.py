@@ -104,6 +104,90 @@ def _liquidity_for_entryable(
     return result
 
 
+def _p2a_qualification_gate_diagnostics(registry: dict[str, Any]) -> dict[str, Any]:
+    """Describe existing Phase-6 qualification blockers; never decide or promote.
+
+    Only reads the already-built native BS P6 registry. The fields are
+    operational telemetry, not inputs to qualification/READY/target engines.
+    """
+    if (not isinstance(registry, dict)
+        or registry.get("model") != "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
+        or registry.get("decision_authority") != "RESEARCH_ONLY"
+        or registry.get("execution_effect") != "NONE"
+        or registry.get("shadow_only") is not True
+        or registry.get("ready_mutation") is not False
+        or registry.get("paper_mutation") is not False
+        or registry.get("live_order_change") is not False
+        or not isinstance(registry.get("contexts"), list)):
+        return {
+            "status": "SOURCE_UNVERIFIED",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+
+    from collections import Counter
+
+    entryable = [
+        row for row in registry["contexts"]
+        if isinstance(row, dict)
+        and row.get("entry_policy_status") == "ENTRYABLE_RESEARCH_CANDIDATE"
+    ]
+    statuses: Counter[str] = Counter()
+    blockers: Counter[str] = Counter()
+    cases: list[dict[str, Any]] = []
+    for row in entryable:
+        status = row.get("qualification_status")
+        status_label = status if isinstance(status, str) and status else "UNKNOWN"
+        statuses[status_label] += 1
+        codes = row.get("reason_codes")
+        safe_codes = sorted({
+            code for code in codes
+            if isinstance(code, str) and code
+        }) if isinstance(codes, list) else []
+        if not safe_codes:
+            safe_codes = ["REASON_NOT_RECORDED"]
+        if row.get("qualification_pass") is not True:
+            blockers.update(safe_codes)
+        cases.append({
+            "symbol": row.get("symbol") if isinstance(row.get("symbol"), str) else None,
+            "opportunity_id": row.get("opportunity_id") if isinstance(row.get("opportunity_id"), str) else None,
+            "generation_id": row.get("generation_id") if isinstance(row.get("generation_id"), str) else None,
+            "qualification_status": status_label,
+            "qualification_pass": row.get("qualification_pass") is True,
+            "reason_codes": safe_codes,
+            "approved_structural_risk_present": (
+                row.get("selected_structural_risk_pct") is not None
+                and row.get("candidate_invalidation") is not None
+                and row.get("risk_policy") is not None
+            ),
+        })
+    cases.sort(key=lambda row: (
+        row["symbol"] or "", row["opportunity_id"] or "",
+        row["generation_id"] or ""
+    ))
+    return {
+        "status": "PASS_RESEARCH_GATE_DIAGNOSTICS",
+        "source_model": registry["model"],
+        "source_evaluated_at": registry.get("evaluated_at"),
+        "entryable_research_count": len(entryable),
+        "entryable_qualified_count": sum(x["qualification_pass"] for x in cases),
+        "entryable_blocked_count": sum(not x["qualification_pass"] for x in cases),
+        "entryable_without_approved_structural_risk_count": sum(
+            not x["approved_structural_risk_present"] for x in cases
+        ),
+        "entryable_by_qualification_status": dict(sorted(statuses.items())),
+        "blocked_reason_code_counts": dict(sorted(blockers.items())),
+        "entryable_source_cases": cases,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "live_order_change": False,
+        "trade_ranking": None,
+        "promotion_allowed": False,
+    }
+
+
 def _run_once(args) -> int:
     started = time.monotonic()
     latest_path = args.state_root / "latest.json"
@@ -140,6 +224,7 @@ def _run_once(args) -> int:
         "activation_watermark": current["activation_watermark"],
         "counts": current["counts"],
         "events_emitted": len(events),
+        "p2a_qualification_gate_diagnostics": _p2a_qualification_gate_diagnostics(current),
         "runtime_seconds": round(time.monotonic() - started, 6),
         "runner_lock": "EXCLUSIVE_FLOCK",
         "identity_strategy_join": "OPTIONAL_RESEARCH_ANNOTATION_EXACT_IDENTITY_ONLY",
