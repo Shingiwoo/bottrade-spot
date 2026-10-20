@@ -321,7 +321,7 @@ def build_macro_roadmap(research_root: Path | str,
                 daily.append({"day": label, "base": raw, "bull": None, "bear": None})
     revision = _active_revision(root, baseline)
     b = baseline.get("btc_path") or {}
-    return {
+    response = {
         **safe_base, "status": "PARTIAL" if baseline.get("macro_confidence") == "LOW"
         else "AVAILABLE", "reason": None, "read_at_utc": moment.astimezone(
             timezone.utc).isoformat(),
@@ -343,3 +343,7 @@ def build_macro_roadmap(research_root: Path | str,
         "actual_verified_count": sum(row["correction"]["actual_verified"] for row in events),
         "event_count": len(events),
     }
+    # Separate immutable daily view. Never create data or modify M1/M2/M7 on GET.
+    from .macro_daily import daily_today_view
+    response["daily_today"] = daily_today_view(research_root, response, now=moment)
+    return response

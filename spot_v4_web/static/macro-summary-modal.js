@@ -37,6 +37,36 @@
     parent.appendChild(el);
     return el;
   };
+  function renderToday(data) {
+    const day = data?.daily_today || {};
+    const snapshot = day.snapshot;
+    if (!snapshot || day.status !== "PUBLISHED") {
+      write("macroSummaryDailyStatus", "Belum tersedia · " + (day.status || "NOT_PUBLISHED"));
+      write("macroSummaryDailyBase", "Menunggu snapshot pukul 07.00 WIB.");
+      write("macroSummaryDailyBull", "Menunggu sumber.");
+      write("macroSummaryDailyBear", "Menunggu sumber.");
+      write("macroSummaryDailyMeta", "Skenario mingguan tetap berlaku sebagai peta awal.");
+      write("macroSummaryDailyPost", "Belum ada evaluasi pasca-rilis harian.");
+      return;
+    }
+    write("macroSummaryDailyStatus", snapshot.date_wib + " · " +
+      (snapshot.capture_timing === "ON_TIME" ? "Snapshot 07.00 WIB" : "Rekonstruksi dari candle 07.00 WIB"));
+    write("macroSummaryDailyBase", asText(snapshot.base));
+    write("macroSummaryDailyBull", asText(snapshot.bull));
+    write("macroSummaryDailyBear", asText(snapshot.bear));
+    write("macroSummaryDailyMeta", "BTC D1 close $" + formatNumber(snapshot.last_closed_btc) +
+      " · cutoff " + formatWib(snapshot.cutoff_utc) + " · DXY/yield/flow belum diverifikasi.");
+    const post = day.post_release || {};
+    const actuals = Array.isArray(post.events) ? post.events : [];
+    let status = "Pasca-rilis: " + asText(post.status || "NO_NEW_OFFICIAL_EVENT") + ".";
+    if (actuals.length) {
+      status += " " + actuals.map(e => (e.event_name || e.event_id || "Event") +
+        " actual " + formatNumber(e.actual)).join(" · ") + ".";
+    }
+    if (post.status === "WAIT_MARKET_REACTION") status += " Menunggu M3 dan M7 untuk revisi jalur.";
+    if (post.status === "M7_REVISION_PUBLISHED") status += " Koreksi M7 " + asText(post.revision_status) + ".";
+    write("macroSummaryDailyPost", status);
+  }
   function renderEvents(data) {
     const list = node("macroSummaryEvents");
     list.replaceChildren();
@@ -88,6 +118,7 @@
     write("macroSummaryStatus", data.status || "UNAVAILABLE");
     const baseline = data.baseline;
     if (!baseline) {
+      renderToday(data);
       write("macroSummaryWeek", data.week_id || "—");
       write("macroSummaryConfidence", "—");
       write("macroSummaryBtc", "—");
@@ -122,6 +153,7 @@
       ? (String(rev.path_status || "REVIEW") + " · " +
          asText(rev.rebase_reason || rev.reasoning_summary || "Revisi M7 tersedia"))
       : "Belum ada koreksi M7 untuk minggu ini. Forecast awal tetap disimpan.");
+    renderToday(data);
     renderEvents(data);
   }
 

@@ -25,6 +25,41 @@ function asText(value) {
   if (value && typeof value === "object") return Object.values(value).map(asText).join(" · ");
   return value === null || value === undefined || value === "" ? "—" : String(value);
 }
+function renderToday(data) {
+  const day = data?.daily_today || {};
+  const snapshot = day.snapshot;
+  fill("macroTodayStatus", day.status || "NOT_PUBLISHED");
+  if (!snapshot || day.status !== "PUBLISHED") {
+    fill("macroTodayMeta", "Snapshot harian 07.00 WIB belum terbit atau belum valid. Roadmap mingguan di atas tetap menjadi peta awal.");
+    fill("macroTodayBase", "Menunggu sumber candle BTC yang sudah close.");
+    fill("macroTodayBull", "Menunggu sumber.");
+    fill("macroTodayBear", "Menunggu sumber.");
+    fill("macroTodayPost", "Tidak ada evaluasi pasca-rilis harian yang terverifikasi.");
+    return;
+  }
+  fill("macroTodayBase", snapshot.base);
+  fill("macroTodayBull", snapshot.bull);
+  fill("macroTodayBear", snapshot.bear);
+  fill("macroTodayMeta",
+    "Tanggal " + snapshot.date_wib + " · BTC D1 close $" + fmt(snapshot.last_closed_btc) +
+    " · Cutoff: " + dateWib(snapshot.cutoff_utc) +
+    " · Disimpan: " + dateWib(snapshot.captured_at_utc) +
+    " · " + (snapshot.capture_timing === "ON_TIME" ? "Snapshot tepat waktu" : "Rekonstruksi terlambat dari candle tertutup") +
+    " · DXY/yield/flow: BELUM TERVERIFIKASI");
+  const post = day.post_release || {};
+  const events = Array.isArray(post.events) ? post.events : [];
+  let summary = "Pasca-rilis: " + (post.status || "NO_NEW_OFFICIAL_EVENT") + ".";
+  if (events.length) {
+    summary += " Actual resmi: " + events.map(e =>
+      (e.event_name || e.event_id || "Event") + " = " + fmt(e.actual) +
+      " (" + (e.forecast_assessment || "belum dievaluasi") + ")").join(" · ") + ".";
+  }
+  if (post.status === "WAIT_MARKET_REACTION")
+    summary += " Belum ada revisi M7; menunggu konfirmasi reaksi BTC, DXY, yield, dan flow.";
+  if (post.status === "M7_REVISION_PUBLISHED")
+    summary += " M7 " + (post.revision_status || "REVIEW") + " terverifikasi; detail pada bagian koreksi di bawah.";
+  fill("macroTodayPost", summary);
+}
 function renderEvents(rows) {
   const table = $("macroEventRows");
   table.replaceChildren();
@@ -134,6 +169,7 @@ function render(data) {
     fill("btcAtForecast", "—");
     fill("actualCount", "0");
     fill("eventsCount", "0 event");
+    renderToday({daily_today: null});
     renderEvents([]);
     renderDaily([]);
     renderRevision({revision:null});
@@ -155,6 +191,7 @@ function render(data) {
   fill("bullSwitch", base.bull_switch == null ? "—" : "$" + fmt(base.bull_switch));
   fill("bearSwitch", base.bear_switch == null ? "—" : "$" + fmt(base.bear_switch));
   fill("supportResistance", "Support: " + asText(base.support) + " · Resistance: " + asText(base.resistance));
+  renderToday(data);
   renderEvents(data.events);
   renderDaily(data.daily_paths);
   renderRevision(data);
