@@ -985,3 +985,7 @@ The ordinal Primary-4 discovery shortlist and upstream evidence flags remain unc
 
 ## 2026-10-20 — P2-A optional P6 exact-generation research-only Web display
 P2-A Web comparator may show original BS P6 entry policy / 15M–5M readiness as non-authoritative evidence only with exact current Opportunity, Generation, Market Context and closed-bar provenance. It may not fabricate BUY, WAIT from unrelated snapshots, risk/TP/SL plans or executable READY. Missing evidence remains unavailable, not synthesized from historical/symbol-only sources. Web and Telegram presentation authority remains NONE; no Telegram recipient, route, delivery, lifecycle, PAPER, BE or LIVE change. See docs/operations/SPOT_V4_P2A_EXACT_GENERATION_P6_ENTRY_EVIDENCE_20261020.md.
+
+
+## 2026-10-20 — P2-A Trade Decision Board research WAIT presentation
+The existing Web Board may display an exact-current original BS P6 research WAIT as additional presentation-only evidence, labeled RESEARCH with SL/RR still unapproved. No entry, READY, price, immutable plan, order, trading ranking, Telegram recipient/delivery or event routing is created. Exact active READY requires independent original BS/PAPER immutable signal/plan identity, not the discovery canonical_ready flag. No changes to Telegram, PAPER, BE or LIVE operations. See docs/operations/SPOT_V4_P2A_TRADE_DECISION_BOARD_P6_WAIT_EVIDENCE_20261020.md.

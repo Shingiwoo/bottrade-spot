@@ -1,3 +1,8 @@
+## 2026-10-20 — P2-A Trade Decision Board source-exact P6 research WAIT
+- Display source-exact BS P6 entry policy/15M–5M readiness as RESEARCH WAIT explanation on existing Board only; no canonical trade SL/RR exists in current native source and no BUY, ranking, filter or action change.
+- Legacy discovery canonical_ready=true is not an exact READY identity; current source with missing independent BS/PAPER ID remains WAIT. Fail closed on stale/mismatched/forged evidence, no new market requests.
+- 16 Node focused tests, 7 original P6 Python and 4 P0 READY regressions. Runbook: docs/operations/SPOT_V4_P2A_TRADE_DECISION_BOARD_P6_WAIT_EVIDENCE_20261020.md. P2-A remains PARTIAL.
+
 ## 2026-10-20 — P2-A exact Generation P6 entry-state read-only source
 - Audit verified P6/Market Context can be one natural cycle apart: 67/67 mismatch on asynchronous snapshots, 67/67 exact IDs when coherent. Never join P6 by symbol to force comparison.
 - Added strict P2-A optional source-only P6 entry state projection (exact Opportunity + Generation + original MC ID + as-of closed-bar geometry + research authority). Comparator surfaces verified P6 entry timing WAIT states when available but retains best_coin_now=null, no qualified trade ranking, risk/RR and flow gaps and exact READY admission rules. No new owner, fetch, scheduler, order or trade-policy mutation.
