@@ -31,10 +31,13 @@ def check_ledger(path,native=False):
     if meta.st_size>MAX_BYTES: return _empty("INVALID","OWNER_SIZE_LIMIT_EXCEEDED")
     if not meta.st_size: return _empty("EMPTY","LEDGER_EMPTY")
     stages=Counter();seen={};transitions=rollovers=0;count=0
+    minimum_record_bytes=None
     try:
         with path.open(encoding="utf-8") as handle:
             for line in handle:
                 if not line.strip(): continue
+                nbytes=len(line.encode("utf-8"))
+                minimum_record_bytes=nbytes if minimum_record_bytes is None else min(minimum_record_bytes,nbytes)
                 row=json.loads(line)
                 if not isinstance(row,dict): raise ValueError("INVALID_ROW")
                 signed=row.get("receipt_id")
@@ -70,6 +73,8 @@ def check_ledger(path,native=False):
     except (ValueError,TypeError,KeyError):
         return _empty("INVALID","LEDGER_CORRUPT_OR_INCONSISTENT")
     return {"status":"VERIFIED","reason":None,"count":count,
+            "minimum_record_bytes":minimum_record_bytes,
+            "remaining_bytes":MAX_BYTES-meta.st_size,
             "stages":dict(sorted(stages.items())),
             "transitions":transitions,"rollovers":rollovers}
 
@@ -101,12 +106,16 @@ def inspect(state_root):
     for label, ledger in (("STAGE",stage),("NATIVE",native)):
         if ledger["status"]!="VERIFIED":
             reasons.append(label+"_"+str(ledger["reason"]))
-    if current["status"]!="PASS":
+    if current["status"]!="PASS_RESEARCH_STAGE_RECEIPT_CYCLE":
         reasons.append("CYCLE_"+str(current.get("reason") or "NOT_PASS"))
+    if native["status"]=="VERIFIED" and native["remaining_bytes"]<native["minimum_record_bytes"]:
+        reasons.append("NATIVE_REMAINING_SPACE_BELOW_ALL_PREVIOUS_RECEIPTS")
     out.update({
         "status":"HOLD" if reasons else "READ_ONLY_INTEGRITY_PASS",
         "reasons":reasons,"stage_ledger":stage,
-        "pattern_lane_ledger":{"status":native["status"],"reason":native["reason"],"count":native["count"]},
+        "pattern_lane_ledger":{"status":native["status"],"reason":native["reason"],"count":native["count"],
+            "remaining_bytes":native.get("remaining_bytes"),
+            "minimum_record_bytes":native.get("minimum_record_bytes")},
         "cycle":current,"eight_stage_count":len(STAGES),
         "fourteen_pattern_count":len(PATTERNS),
         "per_lane_lifecycle_verified":False,
