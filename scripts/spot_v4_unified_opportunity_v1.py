@@ -162,6 +162,9 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
         build_native_pattern_lane_watch_source_v1,
     )
     from screener_v33.spot_v4.unified_opportunity_v1 import build_stage_provenance_receipt_v1
+    from screener_v33.spot_v4.native_watch_ledger_rotation_v1 import (
+        append_native_receipt, load_receipt_ids,
+    )
 
     root = args.state_root
     research = root.parent
@@ -274,18 +277,11 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
             native_blockers={}
             native_ledger=root / "native_pattern_lane_watch_receipts.jsonl"
             known_native=set()
-            if emit_native and native_ledger.exists():
-                if (native_ledger.is_symlink() or not native_ledger.is_file()
-                    or native_ledger.stat().st_size>8_000_000):
-                    raise ValueError("NATIVE_WATCH_LEDGER_UNTRUSTED")
-                for line in native_ledger.read_text(encoding="utf-8").splitlines():
-                    item=json.loads(line)
-                    body=dict(item);signed=body.pop("receipt_id",None)
-                    actual=hashlib.sha256(json.dumps(body,sort_keys=True,
-                        separators=(",",":"),allow_nan=False).encode()).hexdigest()
-                    if not signed or signed!=actual:
-                        raise ValueError("NATIVE_WATCH_LEDGER_TAMPERED")
-                    known_native.add(signed)
+            if emit_native:
+                # Original Opportunity owner still controls writes. Verify the
+                # complete immutable archive chain plus active ledger before
+                # admitting another Native Pattern/Lane receipt.
+                known_native, _native_archive_meta = load_receipt_ids(root)
             # Bounded per cycle; no separate scanner, no new scheduler.
             eligible=[
                 (oid,row) for oid,row in sorted(
@@ -378,22 +374,9 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 for watch in native_rows:
                     if watch["receipt_id"] in known_native:
                         continue
-                    payload=(json.dumps(watch,sort_keys=True,
-                        separators=(",",":"),allow_nan=False)+chr(10)).encode()
-                    fd=os.open(native_ledger,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NOFOLLOW,0o600)
-                    try:
-                        if os.fstat(fd).st_size+len(payload)>8_000_000:
-                            raise ValueError("NATIVE_LEDGER_MAX_BYTES")
-                        sent=0
-                        while sent<len(payload):
-                            written=os.write(fd,payload[sent:])
-                            if written<=0:raise OSError("NATIVE_LEDGER_SHORT_APPEND")
-                            sent+=written
-                        os.fsync(fd)
-                    finally:
-                        os.close(fd)
-                    known_native.add(watch["receipt_id"])
-                    native_appended+=1
+                    if append_native_receipt(root, watch):
+                        known_native.add(watch["receipt_id"])
+                        native_appended+=1
             cycle_status={
                 "evaluated_at":now.isoformat(),
                 "status":"PASS_RESEARCH_STAGE_RECEIPT_CYCLE",

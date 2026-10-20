@@ -1,3 +1,9 @@
+## 2026-10-20 — L3 Native Pattern/Lane safe signed archive rotation V1 (SOURCE ONLY)
+
+- Original Opportunity owner source now calls a bounded 8MB segmented Native WATCH receipt archive helper: hardlink-first fsynced immutable segment, atomic active rollover, full SHA/ID dedup and pending-split recovery under existing flock; no separate Stage/READY writer or trade order execution.
+- Root VPS original 287 receipts verified; 7,976,305 bytes with only 23,695 free vs smallest historical row 27,457. Full original ledger COPY in root temp produced one identical-SHA archive and new signed sandbox row; no production changes.
+- Deployment HOLD pending archive-aware preflight, full original owner regressions, S8 immutable-release approval, fault-injected durability and governed rollback. See docs/research/BS_L3_NATIVE_LEDGER_SAFE_ROTATION_V1_20261020.md.
+
 ## 2026-10-20 — Roadmap L3 existing owner Stage/Pattern integrity audit (READ_ONLY)
 
 - Found 81 SHA-valid original Stage provenance receipts on VPS (79 PRE_GAINER, 2 EARLY_IGNITION causal context rollovers) but cycle status WAIT_SOURCE_PROVENANCE / EXISTING_STAGE_LEDGER_CORRUPT_OR_WRITE_FAILED. Root-private native Pattern/Lane ledger cannot be audited as non-root. Added bounded read-only existing ops health preflight; NO writer, cron, source authority, READY, TP/SL, PAPER, BE or LIVE change. See docs/research/BS_ROADMAP_L3_INTEGRITY_PREFLIGHT_20261020.md.
