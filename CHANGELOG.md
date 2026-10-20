@@ -1,3 +1,8 @@
+## 2026-10-20 — FAST target/room R0 original four READY receipts (RESEARCH_ONLY)
+
+- Four original GMX/GTC/AMP/EDU signal identity-bound quote/SL/TP1 and resistance as-of comparator. Original TP1 uses max(4%,2R) formula; this is not a 4% resistance-room hard blocker. GTC READY quote 0.20192 already reached first 5M resistance lower boundary 0.2019094; GMX positive control also has near resistance, so no universal gate. EDU absent nearest resistance is UNKNOWN.
+- No target policy change or deployed mutation; see docs/research/BS_FAST_TARGET_ROOM_RECONCILIATION_R0_20261020.md.
+
 ## 2026-10-20 — Web Macro read native immutable M2 events and cache bust (R1)
 
 - Original M2 emitter has hash-addressed MES event_state_id with immutable per-event JSON and latest pointer, not mandatory content_hash. Existing Web Macro treated those native official events as WAIT_OFFICIAL. New Web-only read model validates original baseline/event MEVT+MES identities, exact immutable pair and optional digest, release times/source provenance, while retaining frozen M1 forecast. Bumps macro page/modal cache version. No M2 writer, M7, trading or Google Drive changes. See docs/SPOT_V4_MACRO_WEB_NATIVE_M2_READER_R1_20261020.md.
