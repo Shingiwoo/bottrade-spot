@@ -34,3 +34,11 @@ Pending: (1) R3 preflight must become archive-aware before promotion, (2) test w
 Binance official Spot market docs https://developers.binance.com/en/docs/products/spot/rest-api ; no Binance client API behavior touched. SOP primary SOP-ANALISIS-CRYPTO-v2.1.md, entry addendum V2.2 remains observational.
 
 Governance: CANONICAL_BEHAVIOR_CHANGE=NO; STAGE_CLASSIFICATION_CHANGE=NO; READY_MUTATION=NO; SL_MUTATION=NO; TP_MUTATION=NO; PAPER_MUTATION=NO; TELEGRAM_MUTATION=NO; BE_MUTATION=NO; LIVE_ORDER_CHANGE=NO; PRODUCTION_LEDGER_MUTATION=NO; DEPLOY=NO; NEW_SCHEDULER=NO.
+
+## QA final exact Git snapshot — 2026-10-20
+
+- Re-fetched all R0/R1/R2/R3 + new writer helper, original-owner integration smoke, frozen fixtures and tests from this research branch into an isolated SentinelX temp directory: **75 PASS / 0 FAIL**, Python ResourceWarning-as-error. None of these tests write to original active root ledger.
+- Exact Git blob SHAs: helper `ce1ab1ae14f2d0bc52a492bebcead6b589e5c674`, original owner writer `5bc384c3681d3db9656259224a0694d560c93292`, helper test `d7a024fc9074b1959aa11e82614bda37ab8f13fa`, owner-wiring test `8f81adc2e31c4694b94b7a0e7225424dda1fbf5c`.
+- Root SentinelX also executed exactly this helper's read-only loader on original **287 signed receipts**, with no archive at source and 287 valid IDs.
+- Isolated copy of the full original 7,976,305-byte receipt log: first new mock signed receipt triggered rotation; old copy archived byte-for-byte with matching SHA256, one new private active row, total 288 validated; original production source SHA unchanged.
+- Existing production diagnostics **NOT recovered**: source-only code not deployed. S8/P1 release gate, original owner full runtime integration, disk-failure/fault injection, archive-aware operations preflight, broader pytest, and governed rollback remain required before any release.
