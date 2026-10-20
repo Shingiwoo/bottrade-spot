@@ -1,0 +1,115 @@
+{
+  "source": "VPS original canonical READY feed exact immutable identities as-of 2026-10-15 UTC; outcomes excluded",
+  "schema": "BS_FAST_T0_4COIN_R0",
+  "snapshots": [
+    {
+      "symbol": "GMXUSDT",
+      "ready_at": "2026-10-15T12:42:59.164721Z",
+      "signal_id": "BSP-47384c0a662558797f5c88c8",
+      "generation_id": "UG-26134f97ec908f9a734c",
+      "opportunity_id": "UO-25c3ac33586a41690441",
+      "plan_hash": "9372a7b02d854cdcc45653da4607c1e1e5cf8af812aa9f348b5a0b2f93b6df2e",
+      "lane": "FAST",
+      "entry_reference": 8.22,
+      "ask_price": 8.28,
+      "quote_at": "2026-10-15T12:42:51.228898Z",
+      "structural_stop": 8.15004,
+      "canonical_tp1": 8.55,
+      "tp1_source": "MAX_4PCT_OR_2R_THEN_TICK_CEIL",
+      "nearest_resistance": {
+        "bottom": 8.32103,
+        "top": 8.34542,
+        "available_at": "2026-10-15T12:14:59.999000+00:00",
+        "state": "ACTIVE",
+        "direction": "RESISTANCE",
+        "timeframe": "15m"
+      },
+      "structure": {
+        "high_15m": "HH",
+        "low_15m": "HL",
+        "high_5m": "HH",
+        "low_5m": "HL"
+      }
+    },
+    {
+      "symbol": "GTCUSDT",
+      "ready_at": "2026-10-15T19:33:34.737932Z",
+      "signal_id": "BSP-d300b5f8c744c2858d2b5b99",
+      "generation_id": "UG-2723d0bea87d66113490",
+      "opportunity_id": "UO-67f4d0cc4759af1cff3a",
+      "plan_hash": "f2df799be25427103fff9040ad1b8770f8b90aaa93de641e1c580ec22395e915",
+      "lane": "FAST",
+      "entry_reference": 0.19712,
+      "ask_price": 0.20192,
+      "quote_at": "2026-10-15T19:33:24.086661Z",
+      "structural_stop": 0.19483469,
+      "canonical_tp1": 0.20501,
+      "tp1_source": "MAX_4PCT_OR_2R_THEN_TICK_CEIL",
+      "nearest_resistance": {
+        "bottom": 0.2019094,
+        "top": 0.2033992,
+        "available_at": "2026-10-15T15:59:59.999000+00:00",
+        "state": "ACTIVE",
+        "direction": "RESISTANCE",
+        "timeframe": "5m"
+      },
+      "structure": {
+        "high_15m": "LH",
+        "low_15m": "HL",
+        "high_5m": "HH",
+        "low_5m": "HL"
+      }
+    },
+    {
+      "symbol": "AMPUSDT",
+      "ready_at": "2026-10-15T22:21:42.616286Z",
+      "signal_id": "BSP-a5d12c5d728e2790c3c5620d",
+      "generation_id": "UG-e39f8e4b8c0477969155",
+      "opportunity_id": "UO-d97ba6547190f42c444f",
+      "plan_hash": "239e6c202413c56a5a9b3745c83a3b6fb0273d1de4876f717f75685d4fadf7f9",
+      "lane": "FAST",
+      "entry_reference": 0.000673,
+      "ask_price": 0.000675,
+      "quote_at": "2026-10-15T22:21:34.511746Z",
+      "structural_stop": 0.000655,
+      "canonical_tp1": 0.000709,
+      "tp1_source": "MAX_4PCT_OR_2R_THEN_TICK_CEIL",
+      "nearest_resistance": {
+        "bottom": 0.000676034,
+        "top": 0.000677276,
+        "available_at": "2026-10-15T22:19:59.999000+00:00",
+        "state": "ACTIVE",
+        "direction": "RESISTANCE",
+        "timeframe": "5m"
+      },
+      "structure": {
+        "high_15m": "LH",
+        "low_15m": "HL",
+        "high_5m": "HH",
+        "low_5m": "HL"
+      }
+    },
+    {
+      "symbol": "EDUUSDT",
+      "ready_at": "2026-10-15T22:47:48.682852Z",
+      "signal_id": "BSP-a8463610be2db89b46e48f7b",
+      "generation_id": "UG-f0495c098f3f039461a6",
+      "opportunity_id": "UO-2ce5513ab20f11d176b0",
+      "plan_hash": "d81ca831509326c47bace8e9a15066c1f0d114777fd76592d1c40be316678c17",
+      "lane": "FAST",
+      "entry_reference": 0.0754,
+      "ask_price": 0.0754,
+      "quote_at": "2026-10-15T22:47:41.619464Z",
+      "structural_stop": 0.0743,
+      "canonical_tp1": 0.0785,
+      "tp1_source": "MAX_4PCT_OR_2R_THEN_TICK_CEIL",
+      "nearest_resistance": null,
+      "structure": {
+        "high_15m": "LH",
+        "low_15m": "HL",
+        "high_5m": "HH",
+        "low_5m": "HL"
+      }
+    }
+  ]
+}
