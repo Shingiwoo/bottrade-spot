@@ -21,3 +21,10 @@ Official Binance Spot Market documentation: https://developers.binance.com/en/do
 Next: connect proven existing S6/S7 producer and real BTC 1m/3m/5m events; obtain signal revalidation lifecycle events; preregister replay including ERA-like positives, false rebound negatives, all four initial cases and non-READY candidates. Compare missed mover, false entry, room/risk and TP/SL ordering without tuning on these same examples.
 
 Governance: CANONICAL_BEHAVIOR_CHANGE=NO; READY_MUTATION=NO; TARGET_MUTATION=NO; STOP_MUTATION=NO; PAPER_MUTATION=NO; TELEGRAM_MUTATION=NO; BE_MUTATION=NO; LIVE_ORDER_CHANGE=NO; DEPLOY=NO; TIMER_CHANGE=NO.
+
+## QA receipt — verified exact Git content, 20 Oct 2026
+
+- Initial SentinelX isolated Python unittest: 15 PASS, 0 FAIL, no production writes.
+- Exact source re-fetched from Git after code/test commit fd5faeb8c3e3b4e789ed52fbaeaed278a7ced5ee: 15 PASS / 0 FAIL with ResourceWarning treated as error. Source blob 95b9035c7218bbd1abc3b5828df7d57d82955cd8, fixture 978d0641447058d727f0d7355ed36f0e20556463, test 364873d17a0dcdb03a2bf52e3c7be9858893f3d4.
+- Only focused isolated stdlib tests; full repo regression, independent Binance market replay, real ERA as-of 1M/3M, deployment parity and canonical admission integration remain NOT RUN / HOLD.
+- The QA documentation commit is doc-only; code blob remains unchanged.
