@@ -1,3 +1,9 @@
+## 2026-10-20 — Multi-Lane Lifecycle + BTC Micro RS Buyer R1 (RESEARCH_ONLY)
+
+- Source-bound read-only four original GMX/GTC/AMP/EDU as-of READY samples. Per-lane regime, phase, location, zones and structure kept distinct; missing BTC 1M/3M, base/demand, 1W/1D remain UNKNOWN. BTC 5M price return not a reversal confirmation.
+- Existing RS and kline buyer proxy reused, no new scanner/signal owner or exchange execution. Optional external BTC micro/coin lifecycle receipts require exact context/identity and closed-bar timestamps. Tests include synthetic BTC bearish HTF + micro rebound (not ERA real replay).
+- NO READY/TP/SL/PAPER/Telegram/BE/LIVE change, no deploy. See docs/research/BS_LANE_LIFECYCLE_CONTEXT_R1_20261020.md.
+
 ## 2026-10-20 — FAST target/room R0 original four READY receipts (RESEARCH_ONLY)
 
 - Four original GMX/GTC/AMP/EDU signal identity-bound quote/SL/TP1 and resistance as-of comparator. Original TP1 uses max(4%,2R) formula; this is not a 4% resistance-room hard blocker. GTC READY quote 0.20192 already reached first 5M resistance lower boundary 0.2019094; GMX positive control also has near resistance, so no universal gate. EDU absent nearest resistance is UNKNOWN.

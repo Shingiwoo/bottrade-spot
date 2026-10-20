@@ -1,0 +1,251 @@
+{
+  "source": "Original canonical READY immutable read-only four-coin projection from VPS; NOT outcome",
+  "signals": [
+    {
+      "symbol": "AMPUSDT",
+      "signal_id": "BSP-a5d12c5d728e2790c3c5620d",
+      "opportunity_id": "UO-d97ba6547190f42c444f",
+      "generation_id": "UG-e39f8e4b8c0477969155",
+      "plan_hash": "239e6c202413c56a5a9b3745c83a3b6fb0273d1de4876f717f75685d4fadf7f9",
+      "ready_at": "2026-10-15T22:21:42.616286Z",
+      "plan": {
+        "lane": "FAST",
+        "decision_at": "2026-10-15T22:21:42.616286Z",
+        "market_context": {
+          "market_context_id": "MC-98cbcc723176e6fbe2e5",
+          "observed_at": "2026-10-15T22:20:24.262893Z",
+          "market_data_as_of": "2026-10-15T22:20:24.262893Z",
+          "btc": {
+            "btc_closed_bar_cutoff_at": "2026-10-15T22:19:59.999000Z",
+            "btc_ret_5m_pct": -0.08452971599663961,
+            "btc_ret_1h_pct": 0.1725823787264158,
+            "btc_ret_4h_pct": 0.344319513505309
+          },
+          "relative_strength": {
+            "coin_closed_bar_cutoff_at": "2026-10-15T22:19:59.999000Z",
+            "coin_vs_btc_5m_pct_points": 0.08452971599663961,
+            "coin_vs_btc_15m_pct_points": 0.7671263507525783,
+            "coin_vs_btc_1h_pct_points": 1.1828393080205668,
+            "coin_vs_btc_4h_pct_points": 1.6253774561916678,
+            "coin_vs_btc_24h_pct_points": null,
+            "rs_slope_15m_pp": 0.5211595391114487,
+            "rs_slope_1h_pp": -0.11345457418374671,
+            "rs_slope_4h_pp": null
+          }
+        },
+        "qualification": {
+          "execution_readiness_gate": {
+            "causal_boundary_verified": true,
+            "latest_15m_high_label": "LH",
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL"
+          },
+          "momentum_flow_gate": {
+            "closed_bar_only": true,
+            "flow": {
+              "closed_bar_only": true,
+              "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+              "literal_net_capital_flow": false,
+              "taker_buy_ratio_1h": 0.661412738302269,
+              "rvol_1h_vs_prior3h": 2.412149472247805
+            }
+          },
+          "active_resistance_gate": {
+            "market_data_as_of": "2026-10-15T22:20:24.262893Z",
+            "nearest_resistance": {
+              "available_at": "2026-10-15T22:19:59.999000+00:00",
+              "bottom": 0.000676034,
+              "top": 0.000677276,
+              "state": "ACTIVE",
+              "timeframe": "5m"
+            }
+          }
+        }
+      }
+    },
+    {
+      "symbol": "EDUUSDT",
+      "signal_id": "BSP-a8463610be2db89b46e48f7b",
+      "opportunity_id": "UO-2ce5513ab20f11d176b0",
+      "generation_id": "UG-f0495c098f3f039461a6",
+      "plan_hash": "d81ca831509326c47bace8e9a15066c1f0d114777fd76592d1c40be316678c17",
+      "ready_at": "2026-10-15T22:47:48.682852Z",
+      "plan": {
+        "lane": "FAST",
+        "decision_at": "2026-10-15T22:47:48.682852Z",
+        "market_context": {
+          "market_context_id": "MC-791d21982226ef939a3b",
+          "observed_at": "2026-10-15T22:46:43.499398Z",
+          "market_data_as_of": "2026-10-15T22:46:43.499398Z",
+          "btc": {
+            "btc_closed_bar_cutoff_at": "2026-10-15T22:44:59.999000Z",
+            "btc_ret_5m_pct": -0.007661875610187607,
+            "btc_ret_1h_pct": 0.24279219409177877,
+            "btc_ret_4h_pct": 0.19001846129624855
+          },
+          "relative_strength": {
+            "coin_closed_bar_cutoff_at": "2026-10-15T22:44:59.999000Z",
+            "coin_vs_btc_5m_pct_points": 0.007661875610187607,
+            "coin_vs_btc_15m_pct_points": 0.29366557381063085,
+            "coin_vs_btc_1h_pct_points": 1.1012938274135964,
+            "coin_vs_btc_4h_pct_points": 3.523874248469916,
+            "coin_vs_btc_24h_pct_points": null,
+            "rs_slope_15m_pp": -0.7616835471719763,
+            "rs_slope_1h_pp": 0.08068851586928716,
+            "rs_slope_4h_pp": null
+          }
+        },
+        "qualification": {
+          "execution_readiness_gate": {
+            "causal_boundary_verified": true,
+            "latest_15m_high_label": "LH",
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL"
+          },
+          "momentum_flow_gate": {
+            "closed_bar_only": true,
+            "flow": {
+              "closed_bar_only": true,
+              "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+              "literal_net_capital_flow": false,
+              "taker_buy_ratio_1h": 0.6453450588270249,
+              "rvol_1h_vs_prior3h": 0.4624806607012172
+            }
+          },
+          "active_resistance_gate": {
+            "market_data_as_of": "2026-10-15T22:46:43.499398Z",
+            "nearest_resistance": null
+          }
+        }
+      }
+    },
+    {
+      "symbol": "GMXUSDT",
+      "signal_id": "BSP-47384c0a662558797f5c88c8",
+      "opportunity_id": "UO-25c3ac33586a41690441",
+      "generation_id": "UG-26134f97ec908f9a734c",
+      "plan_hash": "9372a7b02d854cdcc45653da4607c1e1e5cf8af812aa9f348b5a0b2f93b6df2e",
+      "ready_at": "2026-10-15T12:42:59.164721Z",
+      "plan": {
+        "lane": "FAST",
+        "decision_at": "2026-10-15T12:42:59.164721Z",
+        "market_context": {
+          "market_context_id": "MC-7982a1f4f1ca05c223c0",
+          "observed_at": "2026-10-15T12:41:38.542606Z",
+          "market_data_as_of": "2026-10-15T12:41:38.542606Z",
+          "btc": {
+            "btc_closed_bar_cutoff_at": "2026-10-15T12:39:59.999000Z",
+            "btc_ret_5m_pct": 0.3968915917162086,
+            "btc_ret_1h_pct": -0.12002278732780036,
+            "btc_ret_4h_pct": -0.2620580730334998
+          },
+          "relative_strength": {
+            "coin_closed_bar_cutoff_at": "2026-10-15T12:39:59.999000Z",
+            "coin_vs_btc_5m_pct_points": -0.1550536231551547,
+            "coin_vs_btc_15m_pct_points": -0.13950645663459715,
+            "coin_vs_btc_1h_pct_points": 1.0944442245994002,
+            "coin_vs_btc_4h_pct_points": 1.2364795103050996,
+            "coin_vs_btc_24h_pct_points": null,
+            "rs_slope_15m_pp": -0.20370610683781987,
+            "rs_slope_1h_pp": 1.4077269633044787,
+            "rs_slope_4h_pp": null
+          }
+        },
+        "qualification": {
+          "execution_readiness_gate": {
+            "causal_boundary_verified": true,
+            "latest_15m_high_label": "HH",
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL"
+          },
+          "momentum_flow_gate": {
+            "closed_bar_only": true,
+            "flow": {
+              "closed_bar_only": true,
+              "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+              "literal_net_capital_flow": false,
+              "taker_buy_ratio_1h": 0.3941367361984644,
+              "rvol_1h_vs_prior3h": 1.1523068470118143
+            }
+          },
+          "active_resistance_gate": {
+            "market_data_as_of": "2026-10-15T12:41:38.542606Z",
+            "nearest_resistance": {
+              "available_at": "2026-10-15T12:14:59.999000+00:00",
+              "bottom": 8.32103,
+              "top": 8.34542,
+              "state": "ACTIVE",
+              "timeframe": "15m"
+            }
+          }
+        }
+      }
+    },
+    {
+      "symbol": "GTCUSDT",
+      "signal_id": "BSP-d300b5f8c744c2858d2b5b99",
+      "opportunity_id": "UO-67f4d0cc4759af1cff3a",
+      "generation_id": "UG-2723d0bea87d66113490",
+      "plan_hash": "f2df799be25427103fff9040ad1b8770f8b90aaa93de641e1c580ec22395e915",
+      "ready_at": "2026-10-15T19:33:34.737932Z",
+      "plan": {
+        "lane": "FAST",
+        "decision_at": "2026-10-15T19:33:34.737932Z",
+        "market_context": {
+          "market_context_id": "MC-6f7b40fc628836556744",
+          "observed_at": "2026-10-15T19:32:22.225367Z",
+          "market_data_as_of": "2026-10-15T19:32:22.225367Z",
+          "btc": {
+            "btc_closed_bar_cutoff_at": "2026-10-15T19:29:59.999000Z",
+            "btc_ret_5m_pct": -0.09978154622646285,
+            "btc_ret_1h_pct": 0.36984446920158565,
+            "btc_ret_4h_pct": 0.19188729657517722
+          },
+          "relative_strength": {
+            "coin_closed_bar_cutoff_at": "2026-10-15T19:29:59.999000Z",
+            "coin_vs_btc_5m_pct_points": 0.284274191452083,
+            "coin_vs_btc_15m_pct_points": -0.6012138910759801,
+            "coin_vs_btc_1h_pct_points": 1.6200032465344405,
+            "coin_vs_btc_4h_pct_points": -0.09224600522406146,
+            "coin_vs_btc_24h_pct_points": null,
+            "rs_slope_15m_pp": -0.05377857277601983,
+            "rs_slope_1h_pp": 0.7180183050866429,
+            "rs_slope_4h_pp": null
+          }
+        },
+        "qualification": {
+          "execution_readiness_gate": {
+            "causal_boundary_verified": true,
+            "latest_15m_high_label": "LH",
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL"
+          },
+          "momentum_flow_gate": {
+            "closed_bar_only": true,
+            "flow": {
+              "closed_bar_only": true,
+              "source": "BINANCE_SPOT_KLINE_TAKER_PROXY",
+              "literal_net_capital_flow": false,
+              "taker_buy_ratio_1h": 0.64692878898354,
+              "rvol_1h_vs_prior3h": 0.8653953585714179
+            }
+          },
+          "active_resistance_gate": {
+            "market_data_as_of": "2026-10-15T19:32:22.225367Z",
+            "nearest_resistance": {
+              "available_at": "2026-10-15T15:59:59.999000+00:00",
+              "bottom": 0.2019094,
+              "top": 0.2033992,
+              "state": "ACTIVE",
+              "timeframe": "5m"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
