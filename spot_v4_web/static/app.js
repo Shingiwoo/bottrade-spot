@@ -3012,6 +3012,55 @@ function decisionBoardVerifiedPlan(row, payload, nowMs=Date.now()) {
   const fresh=t=>{const n=Date.parse(String(t||""));return Number.isFinite(n) && n<=nowMs+60000 && nowMs-n<=300000;};
   return fresh(o.evaluated_at) && fresh(payload?.ui?.source_evaluated_at);
 }
+// P2-A: show only provenance-verified P6 WAIT *explanation* on Board.
+// This has no input to decisionAction/filters/ranking, and never creates a
+// canonical plan, executable SL, RR or BUY from research geometry.
+function decisionBoardExactP6WaitEvidence(row,payload,nowMs=Date.now()) {
+  if (!["CANDIDATE","CANONICAL_WAIT"].includes(row?.kind)) return null;
+  const owner=row?.reconciliation;
+  if (!owner || owner.identity_quality!=="EXACT_OPPORTUNITY"
+      || owner.canonical_lane_source!=="CURRENT_BS_EXACT_GENERATION"
+      || !["FAST","MEDIUM","SWING"].includes(owner.canonical_lane)
+      || owner.current_ready_identity_source==="EXACT_ACTIVE_BS_AND_PAPER_READY"
+      || !Array.isArray(owner.source_membership)
+      || !owner.source_membership.includes("PURE_BS")
+      || !owner.symbol || !owner.opportunity_id || !owner.generation_id
+      || owner.symbol!==row.symbol) return null;
+  // The Python comparison producer already performs exact P6→MC→Generation
+  // causal verification. Recheck matching identity and timestamps at render.
+  const compared=payload?.candidate_reconciliation?.comparative_selection?.primary4_compared;
+  if (!Array.isArray(compared)) return null;
+  const matches=compared.filter(c=>
+    c?.symbol===owner.symbol && c?.opportunity_id===owner.opportunity_id
+    && c?.generation_id===owner.generation_id
+    && c?.identity_verified===true
+    && c?.p6_entry_evidence_exact_current_generation===true
+    && c?.canonical_ready_identity_verified===false
+    && c?.entry_plan_authorized===false
+  );
+  if(matches.length!==1) return null;
+  const p=matches[0].p6_entry_evidence_source_observational;
+  if (!p || p.source!=="ORIGINAL_BS_P6_EXACT_GENERATION_SAME_MARKET_CONTEXT_RESEARCH"
+      || p.opportunity_id!==owner.opportunity_id
+      || p.generation_id!==owner.generation_id
+      || typeof p.market_context_id!=="string" || !p.market_context_id
+      || p.evidence_only!==true || p.decision_authority!=="NONE"
+      || p.execution_effect!=="NONE" || p.ready_authority!==false
+      || p.qualification_pass!==false
+      || !["WAIT_RETEST","WAIT_GEOMETRY","WAIT_REQUALIFICATION","WAIT_THESIS_RESET"].includes(p.entry_policy_status)
+      || !["15m","5m","1h"].includes(p.entry_structure_timeframe)
+      || !["5m","15m","1h"].includes(p.execution_timeframe)
+      || !/^WAIT_[A-Z0-9_]{1,70}$/.test(p.entry_execution_readiness_state||"")
+      || p.structural_risk_not_authorized!==true) return null;
+  const t=Date.parse(String(p.p6_evaluated_at||""));
+  const mc=Date.parse(String(p.market_context_observed_at||""));
+  const ui=Date.parse(String(payload?.ui?.source_evaluated_at||""));
+  if (![t,mc,ui,nowMs].every(Number.isFinite) || mc>t
+      || t>nowMs+60000 || ui>nowMs+60000 || ui>t+60000
+      || nowMs-t>300000 || nowMs-ui>300000) return null;
+  return {policy:p.entry_policy_status,structure:p.entry_execution_readiness_state};
+}
+
 function decisionBoardCurrentEvidence(row,payload) {
   if (row.kind==="OPEN_CONTEXT") return ["OPEN PAPER","Monitoring posisi · bukan entry baru"];
   if (row.kind==="EARLY_EVIDENCE") return ["EARLY EVIDENCE","Observasional · belum READY"];
@@ -3019,6 +3068,9 @@ function decisionBoardCurrentEvidence(row,payload) {
     ? ["BS READY VERIFIED","Plan current · harga eksekusi tetap perlu verifikasi"]
     : ["BELUM DIVERIFIKASI","Identitas / freshness READY belum lengkap"];
   const o=row.reconciliation || {};
+  const p6=decisionBoardExactP6WaitEvidence(row,payload);
+  if (p6) return ["BS CURRENT · P6 RESEARCH",
+    p6.policy+" / "+p6.structure+" · WAIT saja; SL/RR belum disahkan"];
   if (row.kind==="CANONICAL_WAIT" && o.canonical_lane_source==="CURRENT_BS_EXACT_GENERATION"
       && o.opportunity_id && o.generation_id)
     return ["BS CURRENT GENERATION","WAIT · "+String(o.plan_status||"belum READY").replaceAll("_"," ")];
