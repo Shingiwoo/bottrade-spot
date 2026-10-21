@@ -109,6 +109,54 @@ class TimerGateTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertNotIn(UNSCOPED[0], result)
 
+    def _with_resume(self, state, *, others=(), timer="spot-s8-p012b-resume-20261021145004.timer"):
+        items = (*CORE, m.HOUSEKEEPING_TIMER, *others, timer)
+        listing = "\n".join(
+            "n/a n/a n/a n/a " + name + " " + name.removesuffix(".timer") + ".service"
+            for name in items
+        )
+        return exercise(others=others, overrides={timer: state}, listing=listing)
+
+    def test_live_previous_resume_timer_blocks_even_with_other_spot_timers_inactive(self):
+        _, error, calls = self._with_resume("active")
+        self.assertIn("P012B_PENDING_PRIOR_AUTO_RESUME", error)
+        self.assertIn("20261021145004.timer", error)
+        self.assertFalse(any(c[1] in ("stop", "start") for c in calls))
+
+    def test_live_previous_resume_precedes_foreign_timer_checks(self):
+        _, error, calls = self._with_resume("active", others=UNSCOPED)
+        self.assertIn("P012B_PENDING_PRIOR_AUTO_RESUME", error)
+        self.assertNotIn("OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER", error)
+        self.assertEqual(calls[-1][2], "spot-s8-p012b-resume-20261021145004.timer")
+
+    def test_previous_resume_state_transitions_block(self):
+        for state in ("activating", "deactivating", "reloading"):
+            with self.subTest(state=state):
+                _, error, _ = self._with_resume(state)
+                self.assertIn("P012B_PENDING_PRIOR_AUTO_RESUME", error)
+
+    def test_previous_resume_inactive_or_failed_can_pass_this_guard(self):
+        for state in ("inactive", "failed"):
+            with self.subTest(state=state):
+                result, error, calls = self._with_resume(state)
+                self.assertIsNone(error)
+                self.assertEqual(set(result), set(CORE) | {m.HOUSEKEEPING_TIMER})
+                self.assertTrue(all(c[1] in ("list-timers", "is-active") for c in calls))
+
+    def test_previous_resume_unknown_state_is_not_clearance(self):
+        _, error, _ = self._with_resume("unknown")
+        self.assertIn("P012B_AUTO_RESUME_STATE_UNKNOWN", error)
+
+    def test_previous_resume_suffix_requires_full_timer_token(self):
+        bogus = "spot-s8-p012b-resume-20261021145004.timer.invalid"
+        listing = "\n".join(
+            "n/a n/a n/a n/a " + name + " example.service"
+            for name in (*CORE, m.HOUSEKEEPING_TIMER, bogus)
+        )
+        result, error, _ = exercise(others=(), listing=listing)
+        self.assertIsNone(error)
+        self.assertEqual(set(result), set(CORE) | {m.HOUSEKEEPING_TIMER})
+
     def test_gate_runs_prior_to_checkpoint_or_timer_stop(self):
         body = P.read_text()
         main = body[body.index("def main() -> int:"):]

@@ -239,6 +239,22 @@ def assert_no_uncontrolled_spot_timers() -> tuple[str, ...]:
     ))
     if not set(TIMERS).issubset(found):
         raise RuntimeError("SPOT_TIMER_ENUMERATION_INCOMPLETE")
+    # A previous maintenance transaction can leave an independently armed
+    # auto-resume timer running after its three primary timers are rearmed.
+    # Starting another multi-GiB checkpoint would let that stale failsafe
+    # unexpectedly relaunch a writer while the new checkpoint is copying.
+    # This is a pre-stop read-only admission check; never cancel or steal it.
+    pending_resumes = set(re.findall(
+        r"(?<![A-Za-z0-9_.-])(spot-s8-p012b-resume-[A-Za-z0-9_.-]+\.timer)(?![A-Za-z0-9_.-])",
+        listing,
+    ))
+    for resume_timer in sorted(pending_resumes):
+        result = command("systemctl", "is-active", resume_timer, check=False)
+        state = result.stdout.strip()
+        if state in ("active", "activating", "deactivating", "reloading"):
+            raise RuntimeError("P012B_PENDING_PRIOR_AUTO_RESUME:" + resume_timer)
+        if state not in ("inactive", "failed"):
+            raise RuntimeError("P012B_AUTO_RESUME_STATE_UNKNOWN:" + resume_timer)
     extras = []
     for timer in sorted(found - set(TIMERS) - {HOUSEKEEPING_TIMER}):
         state = command("systemctl", "is-active", timer, check=False).stdout.strip()
