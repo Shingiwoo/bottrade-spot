@@ -3,6 +3,11 @@
 - Includes atomic original byte and ownership/mode rollback on write or verification failure, separate operator lock and per-tranche checkpoint requirement. Source preview on real BTC/ETH Sep/Oct files PASS; resource gate still HOLD (load1 >1.5, free disk <120GiB); no market requests or archive writes performed.
 - 51 focused tests PASS across new operator, legacy DQ1B, history and month-boundary plan. Production deployment NOT attempted. Details: docs/operations/SPOT_V4_CR_P0_GUARDED_D1_TRANCHE_OPERATOR_20261021.md.
 
+## 2026-10-21 - L0/S8 minimal inert WATCH v1.1 source-only overlay
+- Built private source-only overlay from original immutable BS Stage imported local modules, replacing ONLY reviewed WATCH v1.1 module; exact 21 original vs 21 candidate closure and one intended change. No full Git market/egress/telemetry drift.
+- Original bridge, five pins, Git HEAD, WATCH schema/hash and added-only re import attested; manifest 0600 under protected audit staging; no venv/executable release or live source change. Nine new focused hermetic tests PASS.
+- L0/S8 and L2 still HOLD/PARTIAL pending independent complete executable/S8/rollback and native Web reader-first release. Details docs/operations/SPOT_V4_L0_L2_MINIMAL_WATCH_V11_INERT_SOURCE_OVERLAY_20261021.md. No service changes or Webanalisa activation.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 transitive local Python dependency review HOLD
 - Prior five-file bridge source pin scope was insufficient for full executable parity. Original Stage static import closure has 21 local Python modules vs Git 22; three unreviewed existing transitive source drifts (client, causal market context and S8 market-only egress) and one newly imported telemetry module, beyond the planned WATCH builder v1.1.
 - Added read-only AST recursive local import closure gate, explicitly pinned original bridge/source/current Git HEAD; ten focused negative-control tests PASS. Protected actual VPS receipt mode 0600 returns HOLD_TRANSITIVE_IMPORT_CLOSURE_SET_CHANGED. Not a full venv/native extension/security attestation.

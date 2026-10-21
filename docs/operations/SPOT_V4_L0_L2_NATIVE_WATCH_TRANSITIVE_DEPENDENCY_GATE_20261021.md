@@ -36,3 +36,8 @@ Original production BS service boundary observed read-only: User=root, NoNewPriv
 4. Only after future authorized Stage v1.1 publication, observe natural original CUP_AND_HANDLE and SYMMETRICAL_PENNANT source geometry reasons. Then L3 movement stage and L4 independent FAST/MEDIUM/SWING.
 
 Status: HOLD_EXECUTABLE_FULL_IMPORT_CLOSURE; L0/S8 and L2 PARTIAL. No service stop/restart; no market request, position/order, READY/PAPER/BE/LIVE, Webanalisa toggle or active source modification.
+
+
+## 2026-10-21 - Minimal overlay without unreviewed Git dependency drift
+
+Rather than promoting the full Git checkout with new market-client/egress/telemetry changes, a private non-executable source-only overlay preserving 21/21 original imported Python modules and changing only WATCH v1.1 has passed its local source parity review (nine new focused tests). No production deployment. See docs/operations/SPOT_V4_L0_L2_MINIMAL_WATCH_V11_INERT_SOURCE_OVERLAY_20261021.md.

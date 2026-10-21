@@ -3,6 +3,10 @@
 - Default preview has zero requests/writes. Explicit execution (NOT APPROVED YET) only after original resource PASS, existing daily cutoff + 8-bar continuity, <=4 UTC closed days, <=10 symbols, exact SHA from root-only trusted release, backup/rollback, second preflight under file lock and post-write checkpoint validation.
 - BTC+ETH first-tranche preview source PASS, host resource HOLD. 51 focused regression tests PASS; no original /app, Canonical PAPER/READY, producer history, research state or Web 8877 changed. See docs/operations/SPOT_V4_CR_P0_GUARDED_D1_TRANCHE_OPERATOR_20261021.md.
 
+## 2026-10-21 - L0/S8 isolated minimal Stage WATCH v1.1 source overlay, no release
+- Change SPOT_V4_L0_L2_WATCH_V11_INERT_SOURCE_OVERLAY_20261021. Original SHA-pinned Stage active release retained; protected staging contains 21 original imported local Python modules, ONLY native WATCH v1.1 changed. Artifact has no venv or executable release, manifest mode 0600, no bridge/production changes. Nine focused tests PASS.
+- NOT DEPLOYED; no S8 release/rollback approval. Complete runtime/venv/credential/egress checks and Bottrade Web native dual-schema reader release must precede Stage. Webanalisa 8866 stays disabled. Source report docs/operations/SPOT_V4_L0_L2_MINIMAL_WATCH_V11_INERT_SOURCE_OVERLAY_20261021.md.
+
 ## 2026-10-21 — L0/S8 L2 transitive WATCH import closure HOLD, source only
 - Change SPOT_V4_L0_L2_WATCH_DEPENDENCY_CLOSURE_20261021: original five immutable Stage source pins remain verified, but original full local import closure 21 vs Git 22 with 3 unreviewed modified modules and 1 additional telemetry module. Intended WATCH v1.1 is separate from those drifts.
 - Added on-demand AST-only source comparison utility and 10 hermetic unittest cases PASS, commit-pinned protected VPS receipt HOLD_TRANSITIVE_IMPORT_CLOSURE_SET_CHANGED. No executable release, dependency replacement, original BS/Signal Dev/Web restart, Webanalisa start, market/order/READY/PAPER/BE/LIVE change.
