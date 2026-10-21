@@ -98,3 +98,42 @@ Independent root-authored receipt `/mnt/spot/research/ops_audit_receipts/root/bs
 These are directory totals, **not** proof that every byte requires the same backup or that a live copy is transactionally consistent. A nonroot scan could not traverse root mode-0700 PAPER and appeared empty; the root-only metadata census corrected that false negative. Ledger/dedup boundary and exact write-set must be scoped via the existing component owners; avoid a blind 20+GB snapshot while services write. No private payload, secret environment, order, journal contents or exchange keys were inspected.
 
 **Disposition:** Existing offline **252 PASS** and **12/12 isolated code/unit restore PASS** still hold for the previously pinned candidate only; this session added **no new code tests or production cutover**. Production writer quiescence, state/ledger consistent backup, independently proved production restore, and timer resume idempotency remain **NOT ATTESTED**. `DEPLOY=HOLD_SERVICE_POLICY_AND_REAL_STATE_RELEASE_GATE`. No reliable calendar/time-to-deploy claim is possible until these real gates pass. The next smallest authorized action is service-policy enrollment by the operator; then one bounded affected-writer quiescence and state/ledger restore rehearsal, avoiding new architectures or strategy expansion.
+
+
+## R2 operator-controls + shipped P0.12B compatibility preflight — 2026-10-21
+**Goal:** remove uncertainty in the bounded writer drain plan for staged commit `07ed9ccc7d23294a3405dc5ca3d481793b220512`. This subsection is an exact control-plane *proposal*, **not** permission to stop or restart services, skip rollback, or activate the new code.
+
+**Actual SentinelX policy, verified 2026-10-21:** `file_ops` grants `/etc/sentinelx` read-only (`r`), **not** `rw`. The `services` map has only `sentinelx-cloud-core`, `cloudflared-svpsa`, `bottrade-execute-preflight`. Both `spot-v4-unified-bs-v1.service` and `spot-v4-canonical-signal-dev-paper-v1.service` returned `service_not_allowed`. A generic SentinelX root script or file modification is **not** an acceptable way to bypass a deliberate service-management policy. Only the operator should install the following proposed entries **within the existing services map** (never replace other services or duplicate `services:`), with minimal actions:
+
+```yaml
+  spot-v4-unified-bs-v1:
+    unit: spot-v4-unified-bs-v1.service
+    actions: [status, is-active, is-enabled]
+    requires_sudo: true
+  spot-v4-unified-bs-v1-timer:
+    unit: spot-v4-unified-bs-v1.timer
+    actions: [status, is-active, is-enabled, start, stop]
+    requires_sudo: true
+  spot-v4-canonical-signal-dev-paper-v1:
+    unit: spot-v4-canonical-signal-dev-paper-v1.service
+    actions: [status, is-active, is-enabled]
+    requires_sudo: true
+  spot-v4-canonical-signal-dev-paper-v1-timer:
+    unit: spot-v4-canonical-signal-dev-paper-v1.timer
+    actions: [status, is-active, is-enabled, start, stop]
+    requires_sudo: true
+```
+
+This allows status-only observation of the two root services, and start/stop of their **timers only**, so a natural drain can be attempted after independently proving affected writer-scope and auto-resume. Do **not** allow manual service stop/kill, broad root cron stop or LIVE execution by default. Follow SentinelX's built-in `add_service` playbook for operator review, actual edit and agent restart, followed by capability/status verification. Do not use `sentinel_edit` against a read-only policy path. Declaring these units would only make maintenance possible; it is **not** itself R2 GO.
+
+**Existing shipped P0.12B preflight is currently incompatible and must NOT be executed as a freeze tool.** A read-only AST extraction of `scripts/ops/spot_v4_s8_p012b_scoped_paper_checkpoint_restore_root_v1.py` at the candidate commit and root systemd metadata showed:
+- P0.12B pins `spot_v4_strategy_matrix_shadow_v1.py` SHA256 `5ad518c9f6f713e1c44953d12947f39f5a10fa64402524c7e348fc10a84f57ea`; actual legacy runtime begins `82ad4b4d9d0327289e5f9f73b213a77c39de32c11f5975a146c95fffffb41b18`. **PIN FAIL**.
+- P0.12B pins `spot_v4_canonical_signal_dev_paper_v1.py` SHA256 `db41daaa202d18733ec2b6f7a98cf186bbcf7d221abb83c988273e65562813e3`; current active code matches. **PIN PASS**.
+- Two targeted BS/PAPER timers active+enabled (**PASS**). Its third `spot-v4-storage-housekeeping.timer` precondition is active+enabled, but actual state is **inactive+disabled** (**PINNED_BASELINE FAIL**). Do not enable it merely to pass a historical test.
+- The old checkpoint program explicitly **stops timers and arms a failsafe**, so this compatibility check was conducted **without running its `main` or maintenance functions**. No timer/state mutation was made. Its prior source-pinned backup record is historical evidence, not current cutover authorization.
+
+**Causal state-boundary update, root metadata only:** The `spot_v4_signal_dev_paper_v1` directory has approximately 1.62GB of mutable content (four `.jsonl` event journals dominate); `events/fast_strength_first.jsonl` alone was about 1.586GB during this audit, so checkpoint capacity, temporal consistency and journal/dedup identity matter. No state payloads, secrets or event data were read. Git's existing `scripts/ops/spot_v4_s8_p011_signal_dev_recovery_census_readonly_v1.py` defines journal/Telegram-domain recovery annotations and `p012b` defines an old maintenance procedure—reuse their conceptual scope, **but do not run stale source-pinned cutover logic**.
+
+**Next bounded action:** operator installs and verifies exact minimal SentinelX service/timer policy; then reconcile current writer dependencies and timer baseline in a *reviewed and independently tested* scoped recovery plan before any controlled writer drain. Production remains on old Phase6 SHA256 `df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e`; candidate retains its separate root-owned app+venv; no release activation/BE/LIVE/PAPER state change.
+
+**Audit=PASS; Repair=no production changes; Test=read-only P0.12B gates FAIL as designed; Deploy=HOLD; Verify=existing timers active, legacy Phase6 unchanged.**
