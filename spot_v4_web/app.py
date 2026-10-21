@@ -161,7 +161,7 @@ async def web_private_access_and_navigation(request: Request, call_next):
     """Global presentation boundary, independent of signal and paper authority."""
     path = request.url.path
     if path == "/robots.txt":
-        response = PlainTextResponse("User-agent: *\\nDisallow: /\\n", media_type="text/plain")
+        response = PlainTextResponse("User-agent: *\nDisallow: /\n", media_type="text/plain")
     elif web_is_html_asset(path):
         # Never let StaticFiles bypass the private HTML route gate.
         response = JSONResponse(status_code=404, content={"detail": "Not found"})
