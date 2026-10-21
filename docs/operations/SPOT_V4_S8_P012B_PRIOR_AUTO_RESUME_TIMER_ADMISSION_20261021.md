@@ -14,7 +14,9 @@ The independently protected watchdog from a maintenance attempt begun
 **2026-10-21T14:50:04Z** was observed still **active / waiting** after the
 three protected owner timers were back **active**. The attempt itself failed
 closed due `STATE_STRUCTURE_CHANGED` and produced **no successful full
-checkpoint**, as separately documented in the PR #1434 post-drain repair.
+checkpoint**, as separately documented in the PR #1434 post-drain repair. The new
+post-drain manifest logic was integrated and its regression tests PASS, but
+it does not cancel or discharge previously armed auto-resume timers.
 
 The stale watchdog is intended as a last-resort restoration measure, but
 it can trigger later during a *new* checkpoint and prematurely relaunch
@@ -54,7 +56,7 @@ the inspection and the eventual copy.
   its precedence over other active timers, transient states, unknown state,
   nonactive states, and exact-timer token matching.
 - Targeted baseline suite after the initial change:
-  **51 pytest PASS plus 12 unittest subtests**.
+  **55 pytest PASS plus 12 unittest subtests** after integrating PR #1434.
 - On the real VPS the isolated source function `assert_no_uncontrolled_spot_timers()`
   returned `P012B_PENDING_PRIOR_AUTO_RESUME:spot-s8-p012b-resume-20261021145004.timer`
   before it could attempt maintenance.

@@ -156,6 +156,22 @@ def reserve_bytes(rows: list[tuple[Path, Path]]) -> int:
     return need
 
 
+def quiescent_checkpoint_rows() -> list[tuple[Path, Path]]:
+    """Only call after all scoped services drain and writable FD check passes.
+
+    The pre-drain file set is not a stable checkpoint boundary: a finishing
+    producer may create final state files while its oneshot is still active.
+    The post-drain set, twice enumerated, is the checkpoint authority.
+    """
+    entries = safe_tree_items()
+    reserve_bytes(entries)
+    current = [(str(src), str(rel)) for src, rel in entries]
+    refreshed = [(str(src), str(rel)) for src, rel in safe_tree_items()]
+    if current != refreshed:
+        raise RuntimeError("STATE_STRUCTURE_CHANGED_DURING_QUIESCENT_WINDOW")
+    return entries
+
+
 def writable_scope_fds(roots: tuple[Path, ...]) -> tuple[int, int]:
     """Fails closed on unreadable /proc; process exit races are benign."""
     prefixes = tuple(str(r) + "/" for r in roots)
@@ -398,8 +414,10 @@ def main() -> int:
         # Guard every active Spot timer BEFORE any failsafe, pause or copy.
         # Other timer-owning components are not part of this maintenance.
         assert_no_uncontrolled_spot_timers()
-        entries = safe_tree_items()
-        reserve_bytes(entries)
+        # Inventory and capacity are provisional while writers are still
+        # active. The authoritative manifest is captured AFTER natural drain.
+        pre_drain_entries = safe_tree_items()
+        reserve_bytes(pre_drain_entries)
         if checkpoint.exists():
             raise RuntimeError("CHECKPOINT_COLLISION")
         # Keep irreversible work impossible unless independent failsafe exists.
@@ -438,10 +456,10 @@ def main() -> int:
         matches, inaccessible = writable_scope_fds(targets)
         if matches or inaccessible:
             raise RuntimeError("SCOPED_WRITER_OR_UNREADABLE_PROC")
-        # Repeat enumeration to detect structural changes across drain.
-        if [(str(p), str(r)) for p, r in entries] != [
-                (str(p), str(r)) for p, r in safe_tree_items()]:
-            raise RuntimeError("STATE_STRUCTURE_CHANGED")
+        # Files can legitimately appear during the natural drain. Rebuild the
+        # checkpoint manifest only AFTER writer quiescence, and compare two
+        # inventories taken inside that bounded quiet window.
+        entries = quiescent_checkpoint_rows()
         snapshot = checkpoint / "snapshot"
         restore = checkpoint / "restore_test"
         snapshot.mkdir(parents=True, mode=0o700)
