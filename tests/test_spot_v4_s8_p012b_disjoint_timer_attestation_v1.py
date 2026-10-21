@@ -119,8 +119,13 @@ class TestDisjointSchedulerGuard(unittest.TestCase):
         s=SCRIPT.read_text()
         pre=s.index("entries = quiescent_checkpoint_rows()")
         post=s.index("raise RuntimeError(\"POSTCOPY_WRITER_OR_UNREADABLE_PROC\")")
-        self.assertIn("assert_no_uncontrolled_spot_timers()",s[pre:post])
-        self.assertIn("assert_no_uncontrolled_spot_timers()",s[post:])
+        # After arm_failsafe(), guard must recognize ONLY this transaction's
+        # exact watchdog; otherwise it rejects its own independently armed timer.
+        self.assertIn("assert_no_uncontrolled_spot_timers(watchdog)",s[pre:post])
+        self.assertIn("assert_no_uncontrolled_spot_timers(watchdog)",s[post:])
+        self.assertEqual(s.count("assert_no_uncontrolled_spot_timers(watchdog)"),2)
+        # Initial admission must still reject a pre-existing active failsafe.
+        self.assertIn("assert_no_uncontrolled_spot_timers()\n        # Inventory",s)
 
 if __name__=="__main__":
     unittest.main()
