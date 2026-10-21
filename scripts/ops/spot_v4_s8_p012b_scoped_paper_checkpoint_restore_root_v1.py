@@ -221,6 +221,73 @@ def assert_housekeeping_dormant() -> None:
         raise RuntimeError("HOUSEKEEPING_TIMER_NOT_DISABLED")
 
 
+# Four separately-owned Spot schedulers write outside the 31 checkpoint roots.
+# This exception is SOURCE + SYSTEMD UNIT ATTESTED, never timer-name only.
+# Any drift, new timer, untrusted unit/drop-in, or symlink retarget => NO-GO.
+DISJOINT_SPOT_TIMER_FILE_PINS = {
+    "spot-v4-custom-signal-v1.timer": {
+        "/etc/systemd/system/spot-v4-custom-signal-v1.service": "088e4110dcc9b9fdf14a56bb8001af9e1c4222994f0d9ebd2694305af5515580",
+        "/etc/systemd/system/spot-v4-custom-signal-v1.timer": "f141819def18f14f14958bcd39cdbb96d8231e7fa28ca0551e0bc61fa798da87",
+        "/home/coin_screener_v4_0_0_rc1_1/custom_signal/current/scripts/spot_v4_custom_signal_tracker_v1.py": "50778daf0579b5376af7bdda7e92c99f32f7f8ab321e0cedc2d5d80000e982aa"
+    },
+    "spot-v4-custom-signal-healthcheck.timer": {
+        "/etc/systemd/system/spot-v4-custom-signal-healthcheck.service": "07e773882c169a716e9df008659db4a11570d36fdc93f994c33458dd76d04490",
+        "/etc/systemd/system/spot-v4-custom-signal-healthcheck.timer": "0db5e2e8237c97209607d1be9553b650ae42bbff7608ff26cf72cb5767a6a661",
+        "/usr/local/libexec/spot-v4-custom-signal-healthcheck.py": "017bef4c59ceb7c50b3e5e29e2c7d03352c6a114e4d1ec6873bb6934b1788859"
+    },
+    "spot-v4-etf-institutional-flow-v1.timer": {
+        "/etc/systemd/system/spot-v4-etf-institutional-flow-v1.service": "fb1db0a5075d16ead2107574d3bb8c1eecd4db12b0d8861bac98ce6fbca52043",
+        "/etc/systemd/system/spot-v4-etf-institutional-flow-v1.timer": "98f4ba5cd2ffdf6824ad542d9ae513767095e9e13c9cc5c17172c1985fbacaf4",
+        "/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_etf_flow_radar_v1.py": "6fab5252e6dc8348e2c464d6d45e099f4a1dd655e47a4f3fbc84a6d25c23dc31",
+        "/home/coin_screener_v4_0_0_rc1_1/app/spot_v4_web/etf_flow_radar.py": "efc8549318e181cf02a0b31e3af79cb001f7d715bacdc55b7db7f5993cab42be"
+    },
+    "spot-v4-fred-daily-v1.timer": {
+        "/etc/systemd/system/spot-v4-fred-daily-v1.service": "81c920080a5f92a172732efcdf5b33eb992acaf4904074707701fad14dfbe4ab",
+        "/etc/systemd/system/spot-v4-fred-daily-v1.timer": "2ca8d56f68e3e1b4df82b823d103ed27c22f296a6dca9c4e900f0607da8771c2",
+        "/opt/spot-v4-macro-fred-daily-v1/scripts/spot_v4_macro_fred_daily_refresh_v1.py": "76bc0c7f759eb2f376a547c21d2879dc3f04e8f47daa4981379a1dcd1ae8ab3e",
+        "/opt/spot-v4-macro-fred-daily-v1/screener_v33/spot_v4/macro_fred_daily_cache_v1.py": "a52696bd29bb7b48e1343f0c499bfa5684cec94f827108c5d388498c7f34f607"
+    }
+}
+CUSTOM_SIGNAL_CURRENT = Path("/home/coin_screener_v4_0_0_rc1_1/custom_signal/current")
+CUSTOM_SIGNAL_CURRENT_PIN = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/custom_signal/releases/b6d970054fa7012ebe23d7b2bb9a1a2232fb5277"
+)
+
+
+def attest_disjoint_spot_timer(timer: str) -> None:
+    """Fail closed on all unit/source changes for the four disjoint owners."""
+    pins = DISJOINT_SPOT_TIMER_FILE_PINS.get(timer)
+    if pins is None:
+        raise RuntimeError("OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER:" + timer)
+    svc = timer.removesuffix(".timer") + ".service"
+    for unit in (timer, svc):
+        fields = command(
+            "systemctl", "show", unit,
+            "-p", "FragmentPath", "-p", "DropInPaths",
+            "-p", "NeedDaemonReload", "-p", "LoadState",
+        ).stdout
+        values = dict(row.split("=", 1) for row in fields.splitlines() if "=" in row)
+        expected_fragment = "/etc/systemd/system/" + unit
+        if (values.get("FragmentPath") != expected_fragment
+                or values.get("DropInPaths") not in ("", None)
+                or values.get("NeedDaemonReload") != "no"
+                or values.get("LoadState") != "loaded"):
+            raise RuntimeError("DISJOINT_UNIT_RUNTIME_DRIFT:" + unit)
+    if timer == "spot-v4-custom-signal-v1.timer":
+        link_stat = CUSTOM_SIGNAL_CURRENT.lstat()
+        if (not stat.S_ISLNK(link_stat.st_mode) or link_stat.st_uid != 0
+                or CUSTOM_SIGNAL_CURRENT.resolve(strict=True) != CUSTOM_SIGNAL_CURRENT_PIN):
+            raise RuntimeError("DISJOINT_CUSTOM_SIGNAL_LINK_DRIFT")
+    for name, expected in pins.items():
+        path = Path(name)
+        metadata = path.lstat()
+        if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0
+                or metadata.st_mode & 0o022 or metadata.st_nlink != 1):
+            raise RuntimeError("DISJOINT_UNTRUSTED_FILE:" + path.name)
+        if sha_file(path) != expected:
+            raise RuntimeError("DISJOINT_SOURCE_OR_UNIT_DRIFT:" + path.name)
+
+
 def assert_no_uncontrolled_spot_timers() -> tuple[str, ...]:
     """Fail before maintenance side effects if other Spot schedulers remain live.
 
@@ -255,15 +322,12 @@ def assert_no_uncontrolled_spot_timers() -> tuple[str, ...]:
             raise RuntimeError("P012B_PENDING_PRIOR_AUTO_RESUME:" + resume_timer)
         if state not in ("inactive", "failed"):
             raise RuntimeError("P012B_AUTO_RESUME_STATE_UNKNOWN:" + resume_timer)
-    extras = []
     for timer in sorted(found - set(TIMERS) - {HOUSEKEEPING_TIMER}):
         state = command("systemctl", "is-active", timer, check=False).stdout.strip()
         if state in ("active", "activating", "deactivating", "reloading"):
-            extras.append(timer)
+            attest_disjoint_spot_timer(timer)
         elif state not in ("inactive", "failed"):
             raise RuntimeError("SPOT_TIMER_STATE_UNKNOWN:" + timer)
-    if extras:
-        raise RuntimeError("OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER:" + ",".join(extras))
     return tuple(sorted(found))
 
 
@@ -460,6 +524,8 @@ def main() -> int:
         # checkpoint manifest only AFTER writer quiescence, and compare two
         # inventories taken inside that bounded quiet window.
         entries = quiescent_checkpoint_rows()
+        # Verify disjoint-timer fingerprints again after potentially long drain.
+        assert_no_uncontrolled_spot_timers()
         snapshot = checkpoint / "snapshot"
         restore = checkpoint / "restore_test"
         snapshot.mkdir(parents=True, mode=0o700)
@@ -470,6 +536,8 @@ def main() -> int:
         matches, inaccessible = writable_scope_fds(targets)
         if matches or inaccessible:
             raise RuntimeError("POSTCOPY_WRITER_OR_UNREADABLE_PROC")
+        # Catch changed timer configurations during multi-GiB copying.
+        assert_no_uncontrolled_spot_timers()
         assert_housekeeping_dormant()
         isolated_restore(snapshot, restore, manifest)
         snapshot_count = len(manifest)
