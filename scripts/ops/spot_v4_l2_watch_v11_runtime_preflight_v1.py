@@ -18,6 +18,95 @@ import stat
 from typing import Any
 
 HEX = re.compile(r"[0-9a-f]{64}\Z")
+RELEASE_ID = re.compile(r"[0-9a-f]{40}\Z")
+ACTIVE_STAGE_REL = "screener_v33/spot_v4/native_pattern_lane_watch_source_v1.py"
+EXACT_BRIDGE_PINNED_REFS = frozenset({
+    ACTIVE_STAGE_REL,
+    "scripts/spot_v4_unified_opportunity_v1.py",
+    "screener_v33/spot_v4/unified_opportunity_v1.py",
+    "screener_v33/spot_v4/lane_parent_thesis_lifecycle_v1.py",
+})
+
+
+def _active_bridge_attestation(
+    bridge: Path, release_root: Path = Path("/opt/bottrade-spot/releases"),
+) -> dict[str, Any]:
+    """AST-only original active BS bridge -> immutable, sha-pinned release.
+
+    This is a source provenance check, NOT an S8 executable release authorization.
+    Never imports bridge, executes owner, reads secrets, or rewrites source.
+    """
+    report: dict[str, Any] = {
+        "status": "WAIT_ACTIVE_BRIDGE_SOURCE_UNVERIFIED",
+        "bridge_path": str(bridge),
+        "source_owner_verified": False,
+    }
+    try:
+        info = bridge.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0
+            or info.st_nlink != 1 or info.st_mode & 0o022
+            or not 0 < info.st_size <= 100000):
+            return report
+        raw = bridge.read_bytes()
+        if len(raw) != info.st_size:
+            return report
+        report["bridge_sha256"] = hashlib.sha256(raw).hexdigest()
+        tree = ast.parse(raw.decode("utf-8"))
+        assignments: dict[str, ast.AST] = {}
+        for statement in tree.body:
+            if isinstance(statement, ast.Assign):
+                for target in statement.targets:
+                    if isinstance(target, ast.Name):
+                        assignments[target.id] = statement.value
+        release_id = ast.literal_eval(assignments["RELEASE_SHA"])
+        pinned = ast.literal_eval(assignments["PINS"])
+        if (not isinstance(release_id, str) or not RELEASE_ID.fullmatch(release_id)
+            or not isinstance(pinned, dict) or
+            not EXACT_BRIDGE_PINNED_REFS.issubset(pinned)):
+            return report
+        if any(not isinstance(k, str) or not isinstance(v, str)
+               or not HEX.fullmatch(v) or k.startswith("/") or
+               ".." in Path(k).parts for k,v in pinned.items()):
+            return report
+        release = release_root / release_id
+        code = release / "app"
+        for folder in (release_root, release, code, release / "venv"):
+            st = folder.lstat()
+            if (not stat.S_ISDIR(st.st_mode) or st.st_uid != 0
+                or st.st_mode & 0o022):
+                return report
+        for rel, expected in pinned.items():
+            # A pinned Python file reached through writable/symlinked package
+            # ancestors is NOT an immutable executable path.
+            parent = code
+            for piece in Path(rel).parts[:-1]:
+                parent = parent / piece
+                ancestor = parent.lstat()
+                if (not stat.S_ISDIR(ancestor.st_mode)
+                    or ancestor.st_uid != 0 or ancestor.st_mode & 0o022):
+                    return report
+            file = code / rel
+            st = file.lstat()
+            if (not stat.S_ISREG(st.st_mode) or st.st_uid != 0
+                or st.st_nlink != 1 or st.st_mode & 0o022
+                or not 0 < st.st_size <= 1000000):
+                return report
+            if hashlib.sha256(file.read_bytes()).hexdigest() != expected:
+                report["status"] = "WAIT_ACTIVE_BRIDGE_RELEASE_PIN_MISMATCH"
+                return report
+        stage = code / ACTIVE_STAGE_REL
+        report.update({
+            "status": "PASS_ACTIVE_IMMUTABLE_STAGE_BRIDGE_PINS",
+            "source_owner_verified": True,
+            "release_id": release_id,
+            "active_stage_source": str(stage),
+            "active_stage_sha256": pinned[ACTIVE_STAGE_REL],
+            "pinned_file_count": len(pinned),
+        })
+        return report
+    except (OSError, KeyError, ValueError, SyntaxError, UnicodeError,
+            TypeError, RecursionError):
+        return report
 
 
 def _read_source(path: Path, expected_sha: str) -> dict[str, Any]:
@@ -115,6 +204,9 @@ def _latest_complete_receipt(path: Path) -> dict[str, Any]:
 def evaluate(
     stage_source: Path, web_reader: Path, receipt_ledger: Path,
     expected_stage_sha: str, expected_web_sha: str,
+    *, bridge_source: Path | None = None,
+    expected_bridge_sha: str | None = None,
+    release_root: Path = Path("/opt/bottrade-spot/releases"),
 ) -> dict[str, Any]:
     stage = _read_source(stage_source, expected_stage_sha)
     web = _read_source(web_reader, expected_web_sha)
@@ -124,9 +216,28 @@ def evaluate(
         stage["matches_expected"] = False
     stage["schema_version"] = schema
     latest = _latest_complete_receipt(receipt_ledger)
+    bridge = (
+        _active_bridge_attestation(bridge_source, release_root)
+        if bridge_source is not None else {
+            "status": "NOT_VERIFIED_NO_BRIDGE_INPUT",
+            "source_owner_verified": False,
+        }
+    )
+    if bridge_source is not None:
+        if not isinstance(expected_bridge_sha, str) or not HEX.fullmatch(expected_bridge_sha):
+            bridge["status"] = "WAIT_EXPECTED_BRIDGE_SHA_PIN_REQUIRED"
+            bridge["source_owner_verified"] = False
+        elif bridge.get("bridge_sha256") != expected_bridge_sha:
+            bridge["status"] = "WAIT_ACTIVE_BRIDGE_SHA_PIN_MISMATCH"
+            bridge["source_owner_verified"] = False
+    if bridge_source is not None and bridge.get("source_owner_verified"):
+        if stage_source != Path(bridge["active_stage_source"]):
+            stage["status"] = "WAIT_STAGE_NOT_EFFECTIVE_BRIDGE_RELEASE"
+            stage["matches_expected"] = False
     compatible = (
         stage["matches_expected"] and web["matches_expected"] and
         latest.get("status") == "PASS_EXISTING_SIGNED_NONTRADING_WATCH"
+        and (bridge_source is None or bridge.get("source_owner_verified") is True)
     )
     return {
         "model": "SPOT_V4_L2_V11_STAGE_AND_BOTTRADE_WATCH_PREFLIGHT_V1",
@@ -134,6 +245,7 @@ def evaluate(
         "result": "SOURCE_RUNTIME_PINS_PASS_L0_S8_REVIEW_ONLY"
         if compatible else "HOLD_DO_NOT_DEPLOY_WATCH_V11",
         "stage_producer": stage,
+        "active_bs_stage_bridge": bridge,
         "bottrade_native_reader": web,
         "existing_native_receipt": latest,
         "security_release_gate_satisfied": False,
@@ -151,10 +263,22 @@ def main() -> int:
     for name in ("stage-source", "web-reader", "receipt-ledger",
                  "expected-stage-sha", "expected-web-sha", "output"):
         ap.add_argument("--" + name, required=True)
+    ap.add_argument(
+        "--active-bs-bridge",
+        help="Optional active BS bridge path; verify immutable-release PINS and "
+             "require stage-source to equal the bridged source.",
+    )
+    ap.add_argument(
+        "--expected-active-bridge-sha",
+        help="Explicit reviewed SHA256 of the active bridge itself; required "
+             "for any bridge provenance claim.",
+    )
     args = ap.parse_args()
     result = evaluate(
         Path(args.stage_source), Path(args.web_reader), Path(args.receipt_ledger),
         args.expected_stage_sha, args.expected_web_sha,
+        bridge_source=Path(args.active_bs_bridge) if args.active_bs_bridge else None,
+        expected_bridge_sha=args.expected_active_bridge_sha,
     )
     report = Path(args.output)
     # Existing protected directory only, refuse path alias or overwrite.
@@ -173,6 +297,7 @@ def main() -> int:
     print(json.dumps({
         "result": result["result"],
         "stage": result["stage_producer"]["status"],
+        "bridge": result["active_bs_stage_bridge"]["status"],
         "web": result["bottrade_native_reader"]["status"],
         "receipt": result["existing_native_receipt"]["status"],
         "deployment_authorized": False,

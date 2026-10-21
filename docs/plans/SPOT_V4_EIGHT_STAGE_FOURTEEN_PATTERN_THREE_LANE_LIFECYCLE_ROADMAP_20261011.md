@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — Active immutable Stage writer identified; WATCH v1.1 still HOLD
+
+Earlier guessed app-path Stage source failure was NOT the actual execution path. Original Unified BS parent invokes a root-owned active native WATCH bridge, pinned to immutable release ae933d84a15888a24151c02f83310042b1e15a3d. Five original bridge source SHA pins match; actual Stage schema remains v1.0, and signed original WATCH continues to update. Bottrade native reader currently still accepts only v1.0. L0/S8 enhanced read-only bridge provenance preflight passes 13 tests and correctly holds v1.1 deployment because active producer AND active consumer differ from source-only v1.1 Git targets. Full independent release trust, source pins, coordinated new immutable producer/reader, rollback and natural reason receipt acceptance remain OPEN. Do not stop Bottrade, enable Webanalisa or relax geometry thresholds. Details docs/operations/SPOT_V4_L2_WATCH_V11_RUNTIME_RELEASE_PIN_GATE_20261021.md.
+
+
 ## 2026-10-21 - L0/S8 source/runtime release pin gate HOLD for L2 WATCH v1.1
 
 The merged original Stage WATCH v1.1 causal status_reason feature and Bottrade native dual-schema read model are SOURCE ONLY. Original VPS current native signed WATCH remains schema 1.0, while expected Stage v1.1 module is unresolved under the current service app Python path; find the actual Stage producer before a release. Active Bottrade Web native WATCH reader rejects schema 1.1. An 8-test offline runtime SHA pin + signed nontrading receipt audit explicitly returns HOLD_DO_NOT_DEPLOY_WATCH_V11, and passing its pins alone would not meet L0/S8 release authorization. No service restarted/stopped, no Webanalisa 8866 activation, no changes to detector thresholds, Stage writer, READY/PAPER/BE/LIVE or orders. Protected preflight receipt and detailed remaining gates: docs/operations/SPOT_V4_L2_WATCH_V11_RUNTIME_RELEASE_PIN_GATE_20261021.md. L2 natural cause-of-rejection evidence remains PARTIAL, L3/L4 later.

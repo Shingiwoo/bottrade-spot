@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 active bridge proof; source-only, no deployment
+- Change SPOT_V4_L2_ACTIVE_BRIDGE_PROVENANCE_20261021. Existing preflight tool now attests root-owned active BS immutable bridge and the exact five Stage release SHA pins through AST-only inspection, with same-Stage-path guard. Total 13 focused tests PASS.
+- Active bridge SHA256 72bebdbc852b51958e7cc8bd8be845ed2552f3e3da476cadf62c494a260eb542 resolves to immutable release ae933d84a15888a24151c02f83310042b1e15a3d, native Stage schema v1.0 SHA256 cd01a7bc1840d77dcbad3eeff99fa3e0689dfa056e5abc8e1e148112d6c36c20. Active Web native reader old v1.0 SHA256 84c4b9d0d097120f73edcaafe58c8c07d20f89839f6917ad9f836c852283d1c8. Release v1.1 remains HOLD until independent new immutable Stage plus coordinated Web consumer and S8 safety acceptance.
+- Protected natural audit mode 0600, no deployed artifact or service mutation, no READY/PAPER/BE/LIVE or order. Runbook docs/operations/SPOT_V4_L2_WATCH_V11_RUNTIME_RELEASE_PIN_GATE_20261021.md.
+
 ## 2026-10-21 — L0/S8 L2 native WATCH v1.1 preflight, SOURCE ONLY / RUNTIME HOLD
 - Change ID SPOT_V4_L2_WATCH_V11_RUNTIME_PREFLIGHT_20261021. Adds only on-demand, no-network, explicit source SHA256 pin verification for actual Stage WATCH writer and Bottrade native reader, plus last signed legacy/new WATCH receipt; source-only ops helper and eight hermetic standard-library tests PASS.
 - Production Stage writer v1.1 module unresolved at presumed active original BS package import path. Active Bottrade Web native WATCH reader SHA is old v1.0 only, while currently signed original WATCH v1.0 receipts remain valid. VPS protected preflight returns HOLD_DO_NOT_DEPLOY_WATCH_V11 (exit 2, receipt mode 0600). NO stage v1.1 or reader v1.1 release, NO original BS/Signal Dev/Web/Webanalisa service change, NO REST market call, READY/PAPER/BE/LIVE mutation or order.
@@ -123,7 +128,7 @@
 
 - New source-only scripts/ops/spot_v4_p2a_g1b_owner_runtime_binding_inventory_v1.py and 11 adversarial tests. Reads existing unchanged source and protected staging with exact SHA256, fixed owner AST, and isolated venv metadata only; no original app import, service restart or API call.
 - Original Unified BS 27 subprocess call sites (all omit env argument); Signal Dev 9 (all explicit env), absolute APP_ROOT and out-of-tree Micro Sonar observer. External child file exists and is intentionally outside candidate source. Python 3.14.4, 13 distribution entries fingerprinted. No runtime import/recovery/version lock claimed.
-- Root-only original VPS receipt p2a_g1b_binding_20261019T084200Z.json SHA256 b202d1e933714353c2d3a2f7cded4607346a8e884cd5ac52e1b88ad35a567805. 112/112 tests PASS. No activation, new IP, Binance calls, READY/PAPER/BE/LIVE mutation or four-coin pilot. G1B remains HOLD.
+- Root-only original VPS receipt p2a_g1b_binding_20261019T084200Z.json SHA256 b202d1e933714353c2d3a2f7cded4607346a8e884cd5ac52e1b88ad35a567805. 112/113 tests PASS. No activation, new IP, Binance calls, READY/PAPER/BE/LIVE mutation or four-coin pilot. G1B remains HOLD.
 
 ## 2026-10-19 — P2-A G1B original Python-source root staging and offline rollback
 

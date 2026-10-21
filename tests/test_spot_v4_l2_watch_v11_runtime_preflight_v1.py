@@ -109,6 +109,108 @@ class WatchRuntimeGateTests(unittest.TestCase):
         self.assertEqual(self.eval()["existing_native_receipt"]["status"],
                          "WAIT_NATIVE_RECEIPT_PARTIAL_TAIL")
 
+    def make_bridge_release(self):
+        releases = self.root / "releases"
+        releases.mkdir()
+        release_id = "a" * 40
+        release = releases / release_id
+        app = release / "app"
+        (release / "venv").mkdir(parents=True)
+        for relative in (
+            "screener_v33/spot_v4/native_pattern_lane_watch_source_v1.py",
+            "scripts/spot_v4_unified_opportunity_v1.py",
+            "screener_v33/spot_v4/unified_opportunity_v1.py",
+            "screener_v33/spot_v4/lane_parent_thesis_lifecycle_v1.py",
+        ):
+            destination = app / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(
+                'SCHEMA_VERSION = "1.1.0"\n' if relative.endswith(
+                    "native_pattern_lane_watch_source_v1.py"
+                ) else "NO_EXECUTION = True\n"
+            )
+        mapping = {}
+        for rel in GATE.EXACT_BRIDGE_PINNED_REFS:
+            mapping[rel] = sha(app / rel)
+        bridge = self.root / "native_watch_active_bs_bridge_v1.py"
+        bridge.write_text(
+            'RELEASE_SHA = "' + release_id + '"\n' +
+            "PINS = " + repr(mapping) + "\n" +
+            "def emit_from_existing_active_bs_owner(app_root):\n    pass\n"
+        )
+        self.stage_sha = mapping[GATE.ACTIVE_STAGE_REL]
+        self.stage = app / GATE.ACTIVE_STAGE_REL
+        return bridge, releases
+
+    def test_static_bridge_exact_immutable_release_and_not_an_s8_release(self):
+        bridge, releases = self.make_bridge_release()
+        before = sha(self.stage)
+        provenance = GATE._active_bridge_attestation(bridge, releases)
+        self.assertEqual(provenance["status"], "PASS_ACTIVE_IMMUTABLE_STAGE_BRIDGE_PINS")
+        self.assertTrue(provenance["source_owner_verified"])
+        self.assertEqual(provenance["active_stage_sha256"], before)
+        self.assertEqual(provenance["pinned_file_count"], 4)
+        out = GATE.evaluate(self.stage, self.reader, self.ledger,
+                            self.stage_sha, self.reader_sha,
+                            bridge_source=bridge, expected_bridge_sha=sha(bridge), release_root=releases)
+        self.assertEqual(out["result"], "SOURCE_RUNTIME_PINS_PASS_L0_S8_REVIEW_ONLY")
+        self.assertFalse(out["security_release_gate_satisfied"])
+        self.assertFalse(out["deployment_authorized"])
+        self.assertEqual(sha(self.stage), before)
+
+    def test_bridge_sha_pin_mandatory_and_mismatch_denied(self):
+        bridge, releases = self.make_bridge_release()
+        args = (self.stage, self.reader, self.ledger,
+                self.stage_sha, self.reader_sha)
+        missing = GATE.evaluate(
+            *args, bridge_source=bridge, release_root=releases)
+        self.assertEqual(missing["result"], "HOLD_DO_NOT_DEPLOY_WATCH_V11")
+        self.assertEqual(missing["active_bs_stage_bridge"]["status"],
+                         "WAIT_EXPECTED_BRIDGE_SHA_PIN_REQUIRED")
+        mismatch = GATE.evaluate(
+            *args, bridge_source=bridge,
+            expected_bridge_sha="0"*64, release_root=releases)
+        self.assertEqual(mismatch["result"], "HOLD_DO_NOT_DEPLOY_WATCH_V11")
+        self.assertEqual(mismatch["active_bs_stage_bridge"]["status"],
+                         "WAIT_ACTIVE_BRIDGE_SHA_PIN_MISMATCH")
+
+    def test_altered_pinned_release_source_cannot_pass_bridge(self):
+        bridge, releases = self.make_bridge_release()
+        other = releases / ("a" * 40) / "app/scripts/spot_v4_unified_opportunity_v1.py"
+        other.write_text("TRUST_BREAK=True\n")
+        bridge_state = GATE._active_bridge_attestation(bridge, releases)
+        self.assertEqual(bridge_state["status"], "WAIT_ACTIVE_BRIDGE_RELEASE_PIN_MISMATCH")
+        result = GATE.evaluate(self.stage, self.reader, self.ledger,
+                               self.stage_sha, self.reader_sha,
+                               bridge_source=bridge, expected_bridge_sha=sha(bridge), release_root=releases)
+        self.assertEqual(result["result"], "HOLD_DO_NOT_DEPLOY_WATCH_V11")
+        self.assertFalse(result["active_bs_stage_bridge"]["source_owner_verified"])
+
+    def test_trusted_bridge_must_identify_same_stage_source_as_request(self):
+        bridge, releases = self.make_bridge_release()
+        # An otherwise valid source pinned by the user is not the executing
+        # Stage writer if it is outside the active bridge's immutable release.
+        another = self.root / "outside_stage.py"
+        another.write_bytes(self.stage.read_bytes())
+        result = GATE.evaluate(another, self.reader, self.ledger,
+                               self.stage_sha, self.reader_sha,
+                               bridge_source=bridge, expected_bridge_sha=sha(bridge), release_root=releases)
+        self.assertEqual(result["result"], "HOLD_DO_NOT_DEPLOY_WATCH_V11")
+        self.assertEqual(result["stage_producer"]["status"],
+                         "WAIT_STAGE_NOT_EFFECTIVE_BRIDGE_RELEASE")
+
+    def test_broken_release_id_and_symlink_bridge_are_untrusted(self):
+        bridge, releases = self.make_bridge_release()
+        bridge.write_text('RELEASE_SHA = "../../etc"\nPINS = {}\n')
+        self.assertFalse(GATE._active_bridge_attestation(bridge, releases)[
+            "source_owner_verified"])
+        bridge.unlink()
+        redirect = self.root / "real_bridge.py"
+        redirect.write_text('RELEASE_SHA = "' + "a" * 40 + '"\nPINS = {}\n')
+        bridge.symlink_to(redirect)
+        self.assertFalse(GATE._active_bridge_attestation(bridge, releases)[
+            "source_owner_verified"])
+
     def test_invocation_creates_protected_report_and_nonzero_hold(self):
         out = self.root / "gate.json"
         self.stage.unlink()
