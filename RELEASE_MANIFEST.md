@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 PEP 508 source-only wheel dependency closure PASS
+- Change SPOT_V4_L0_S8_WATCH_V11_WHEEL_PEP508_CLOSURE_20261021. Exact source-only offline installation plan SHA + 18 wheel binary SHA/4360 RECORD checks reverified. For target CPython 3.14.4 Linux x86_64, 128 declared Requires-Dist, 13 active requirements all satisfied, 115 inactive optional/conditional. No missing or version conflicts.
+- 17 focused tests PASS and natural VPS protected 0600 receipt. No pip, venv, new executable release, service restart, original BS/Signal Dev/Web change, Binance order, READY/PAPER/BE/LIVE or Webanalisa activation. Source PASS is NOT release authorization.
+- Need new approved source-bound final-path installer, S8 OS/credential/ELF+rollback and Web 8877 native 1.0/1.1 reader FIRST. Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_PEP508_DEPENDENCY_CLOSURE_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 D1 validated producer Python (source-only)
 - Change ID SPOT_V4_CR_P0_D1_TRUSTED_PRODUCER_PYTHON_20261021; existing Market Data & Intelligence one-shot D1 operator only.
 - Replace untrusted ambient sys.executable child downloader with explicitly checked existing root-owned venv using isolated Python -I; prebackup pandas/requests/original source import sanity and sanitized subprocess environment. No new service/collector/package/purchase or active PAPER/READY/BE/LIVE runtime changes.

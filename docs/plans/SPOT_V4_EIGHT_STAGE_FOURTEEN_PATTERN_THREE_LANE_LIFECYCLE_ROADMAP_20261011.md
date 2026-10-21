@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 exact default PEP 508 wheel dependency graph PASS, executable HOLD
+
+All 18 reviewed SHA-pinned wheel binaries and 4360 internal RECORD hashes reverified in a no-install gate. 128 Requires-Dist parsed, 13 active dependency edges all satisfied on CPython 3.14.4 Linux x86_64 without extras, 115 conditional/optional inactive and no missing or version conflicts. 17 new tests PASS. No pip/release, no authority for READY/PAPER/BE/LIVE. Still require a reviewed final-path installer, native/ELF/root S8/rollback, Bottrade Web 8877 dual-reader FIRST before WATCH writer v1.1 and natural L2 pattern reason receipts, then L3/L4. Webanalisa 8866 stays OFF. Evidence docs/operations/SPOT_V4_L0_S8_WATCH_V11_PEP508_DEPENDENCY_CLOSURE_20261021.md.
+
+
 ## 2026-10-21 — Offline WATCH v1.1 executable installation PLAN, no new release
 
 New source+wheel SHA-bound offline pip plan (10 hermetic tests PASS), re-verifies 21/21 original-preserving native Stage local Python files plus all 18 original local wheel archives and 4360 inner RECORD hashes; emits private 0600 future installer lockfile and arguments and deterministic NEW candidate release ID. No /opt release, venv/pip, service, Webanalisa 8866 or trading effect. A real final-path source-pinned root installer, complete OS/S8 dependency and rollback review, and Bottrade 8877 native reader-first compatibility remain HOLD. Natural L2 two-pattern reasons then L3 and L4 only after authorized cutover. Details docs/operations/SPOT_V4_L0_S8_WATCH_V11_SOURCE_PINNED_OFFLINE_INSTALL_PLAN_20261021.md.

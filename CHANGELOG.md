@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 default PEP 508 dependency graph verified; executable HOLD
+- New no-install source-only wheel dependency gate re-verifies 18 actual wheel SHA/4360 RECORD checks, parses 128 Requires-Dist declarations for CPython 3.14.4 Linux x86_64. All 13 active required dependency edges satisfy the pinned 18-wheel set; 115 optional/conditional inactive, ZERO missing or version conflicts.
+- 17 hermetic tests PASS for markers, extras, Requires-Python, missing/wrong versions, invalid metadata and pinned install plan. Root protected 0600 report PASS_18_WHEEL_DEFAULT_PEP508_GRAPH_REVIEW_ONLY. No pip, venv, release or original production effect.
+- Full S8 native/ELF/egress, final-path installer, Web 8877 reader-first and rollback remain HOLD. Webanalisa 8866 stays disabled. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_PEP508_DEPENDENCY_CLOSURE_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 guarded D1 exact trusted Python preflight
 - Audited protected one-shot D1 operator child interpreter. System /usr/bin/python3 lacks pandas, causing canonical archive downloader import failure after resource gates open; existing root-owned venv has pandas/numpy/requests. Add root+immutable dependency tree verification, isolated prebackup original producer import probe, fixed trusted interpreter and sanitized child environment.
 - Existing Git SHA/source-trust, max 4 days/10 symbols, dual disk/load/RAM gates, all-month rollback and original PAPER/READY/BE/Telegram/LIVE remain unchanged; no source archive writes. 65 tests + 3 subtests PASS.
