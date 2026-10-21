@@ -1,3 +1,7 @@
+## 2026-10-21 — P2-A original P7 research RR vs room proxy
+- Web read-model now independently checks P7 research TP1 price/return/RR against source-qualified P6 entry/risk, exact Opportunity/Generation/MarketContext and qualification ID. Room proxy remains RESEARCH_ANNOTATION/NOT_USED_FOR_DECISION and cannot become trade veto.
+- Same original source gaps/ranking, best_coin_now, READY/PAPER/BE/LIVE, Binance calls and Telegram unchanged. 8 new + 18 prior focused tests PASS. Runbook docs/operations/SPOT_V4_P2A_P7_RR_VS_ROOM_PROXY_20261021.md. P2-A remains PARTIAL.
+
 ## 2026-10-21 — P2-A exact qualified P6 structural risk read-model
 - Exposed optional ORIGINAL P6 qualified research structural risk reference (entry, causal 5m invalidation, selected risk) only with exact current Opportunity+Generation+MarketContext and research authority. Invalid source/stale join/nonfinite or inconsistent risk omits evidence.
 - Explicit NOT executable SL, RR not established by P6, no best coin or READY/admission change. Risk/room/flow/quote completeness remains HOLD.

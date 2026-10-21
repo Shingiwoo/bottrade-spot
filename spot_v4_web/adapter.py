@@ -1459,6 +1459,11 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         )
     except Unavailable:
         p2a_final_state = {}
+    # P7 is an existing native research packet; optional read-only source.
+    try:
+        p2a_target_state = read(phase_paths["P7"])
+    except Unavailable:
+        p2a_target_state = {}
     candidate_reconciliation = build_candidate_reconciliation(
         unified_opportunities=opportunity.get("opportunities") or [],
         canonical_contexts=canonical.get("contexts") or [],
@@ -1474,6 +1479,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         opportunity_source_state=opportunity,
         market_context_as_of=now.isoformat(),
         final_qualification_state=p2a_final_state,
+        target_exit_state=p2a_target_state,
     )
 
     market_reference = major_reference or resilience_reference or {}
