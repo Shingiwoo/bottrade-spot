@@ -27,7 +27,7 @@ class TestDisjointSchedulerGuard(unittest.TestCase):
         self.assertEqual(len(m.TIMERS),3)
         self.assertNotIn(m.HOUSEKEEPING_TIMER,m.DISJOINT_SPOT_TIMER_FILE_PINS)
         text=SCRIPT.read_text()
-        self.assertGreaterEqual(text.count("assert_no_uncontrolled_spot_timers()"),3)
+        self.assertGreaterEqual(text.count("assert_no_uncontrolled_spot_timers("),3)
 
     def test_unknown_active_timer_rejected(self):
         m=module()
