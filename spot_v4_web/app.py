@@ -165,7 +165,8 @@ async def web_private_access_and_navigation(request: Request, call_next):
     elif web_is_html_asset(path):
         # Never let StaticFiles bypass the private HTML route gate.
         response = JSONResponse(status_code=404, content={"detail": "Not found"})
-    elif ((web_private_path(path) or (path.startswith("/api/") and request.method not in {"GET", "HEAD", "OPTIONS"}))\n          and not web_authenticated(request)):
+    elif ((web_private_path(path) or (path.startswith("/api/") and request.method not in {"GET", "HEAD", "OPTIONS"}))
+          and not web_authenticated(request)):
         response = web_deny_private(request)
     elif request.method in {"GET", "HEAD"} and path in WEB_PAGES:
         # The same server-generated menu is used by every page.
