@@ -69,9 +69,13 @@ _NAV_STYLE = """
 .bs-global-nav > summary { display:inline-block; cursor:pointer; padding:9px 14px; border:1px solid #66758d; border-radius:8px; background:#1c293d; color:#f3f6fd; list-style:none; }
 .bs-global-nav > summary::-webkit-details-marker { display:none; }
 .bs-global-nav[open] > summary { outline:2px solid #60a5fa; }
-.bs-global-nav-links { position:absolute; top:calc(100% + 6px); right:0; min-width:210px; background:#122034; border:1px solid #52637d; border-radius:10px; padding:6px; box-shadow:0 12px 26px #0008; display:flex; flex-direction:column; }
+.bs-global-nav-links { position:absolute; top:calc(100% + 6px); right:0; min-width:210px; max-width:calc(100vw - 24px); max-height:min(70vh,470px); overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; background:#122034; border:1px solid #52637d; border-radius:10px; padding:6px; box-shadow:0 12px 26px #0008; display:flex; flex-direction:column; }
 .bs-global-nav-links a { display:block; color:#f8fafc; padding:10px 12px; text-decoration:none; border-radius:6px; white-space:nowrap; }
 .bs-global-nav-links a:hover,.bs-global-nav-links a[aria-current="page"] { background:#304461; color:#fff; }
+@media (max-width:900px) {
+  .bs-global-nav-links { left:0; right:auto; width:min(260px,calc(100vw - 24px)); min-width:0; }
+  .bs-global-nav-links a { white-space:normal; overflow-wrap:anywhere; }
+}
 </style>
 """
 
