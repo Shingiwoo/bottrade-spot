@@ -271,6 +271,67 @@ def _default_lane_ladder_extensions(
     return output
 
 
+
+def _qualified_structural_line_targets(
+    row: Mapping[str, Any], evidence: Mapping[str, Any] | None,
+    *, entry: float, invalid: float, tick_size: float, evaluated_at: datetime,
+) -> list[dict[str, Any]]:
+    """Use observed causal resistance levels, never manufactured percentage targets.
+
+    The available point-in-time resistance zone contributes actual bottom/base/top
+    line prices. Identity-bound structural evidence may contribute further lines.
+    No FAST/MEDIUM/SWING target count cap: available real levels determine depth.
+    """
+    lines: list[dict[str, Any]] = []
+    snapshot = row.get("entry_support_resistance_geometry")
+    if isinstance(snapshot, Mapping) and snapshot.get("available") is True and snapshot.get("causal_boundary_verified") is True:
+        sampled_at = _parse_dt(snapshot.get("market_data_as_of"))
+        if sampled_at is not None and sampled_at <= evaluated_at:
+            zone = snapshot.get("nearest_resistance")
+            if isinstance(zone, Mapping) and str(zone.get("direction") or "") == "RESISTANCE" and str(zone.get("state") or "") == "ACTIVE":
+                available_at = _parse_dt(zone.get("available_at"))
+                if available_at is not None and available_at <= sampled_at:
+                    for field in ("bottom", "base_price", "top"):
+                        lines.append({
+                            "price": zone.get(field), "source": "CAUSAL_RESISTANCE_ZONE_" + field.upper(),
+                            "timeframe": zone.get("timeframe"), "known_at": zone.get("available_at"),
+                            "kind": "STRUCTURAL", "zone_id": zone.get("zone_id"),
+                        })
+    if isinstance(evidence, Mapping):
+        for item in evidence.get("structural_targets") or []:
+            if not isinstance(item, Mapping):
+                continue
+            known = _parse_dt(item.get("known_at"))
+            if known is None or known > evaluated_at:
+                continue
+            lines.append({
+                "price": item.get("price"), "source": str(item.get("source") or "IDENTITY_BOUND_STRUCTURAL_LINE"),
+                "timeframe": item.get("timeframe"), "known_at": item.get("known_at"),
+                "kind": "STRUCTURAL",
+            })
+    valid: list[dict[str, Any]] = []
+    for item in lines:
+        price = _float(item.get("price"))
+        if price is None or price <= entry:
+            continue
+        normalized = _tick_normalize(price, tick_size, mode="floor")
+        if normalized is None or normalized <= entry:
+            continue
+        valid.append({**item, "price": normalized})
+    valid.sort(key=lambda x: float(x["price"]))
+    result: list[dict[str, Any]] = []
+    for item in valid:
+        if result and float(item["price"]) <= float(result[-1]["price"]):
+            continue
+        price = float(item["price"])
+        result.append({
+            **item, "level": len(result) + 1,
+            "return_pct": round((price / entry - 1) * 100, 6),
+            "rr": round((price - entry) / (entry - invalid), 6),
+        })
+    return result
+
+
 def _exit_policy(
     evidence: Mapping[str, Any] | None,
     *,
@@ -440,79 +501,29 @@ def _classify(
     room_payload = row.get("room_evidence")
     room = _float(room_payload.get("room_pct")) if isinstance(room_payload, Mapping) else None
 
-    # Room/resistance research is annotation-only until explicitly promoted.
-    # The canonical/core target constraint remains TP1 >= max(4%, 2R).
-    min_tp1_pct = max(MIN_TP1_PCT, MIN_RR * risk_pct)
-
     if tick_size is None or tick_size <= 0:
         return _wait(base, "WAIT_TARGET_EXECUTABILITY_METADATA", "PRICE_FILTER_TICK_SIZE_MISSING")
 
-    raw_tp1 = entry * (1.0 + min_tp1_pct / 100.0)
-    tp1 = _tick_normalize(raw_tp1, tick_size, mode="ceil")
-    if tp1 is None:
-        return _wait(base, "WAIT_TARGET_EXECUTABILITY_METADATA", "TP1_TICK_NORMALIZATION_FAILED")
-
-    normalized_tp1_pct = (tp1 / entry - 1.0) * 100.0
-    if normalized_tp1_pct + 1e-9 < min_tp1_pct:
-        return _wait(base, "WAIT_TARGET_GEOMETRY", "TICK_NORMALIZATION_VIOLATED_MINIMUM_TP1")
-
-    # Exact structural-target evidence remains optional. The default ladder is
-    # deterministic and requires only the already-qualified entry/invalidation.
-    # Strategy/profile are deliberately not required. An unpromoted/unknown lane
-    # uses FAST capacity as the explicit fallback requested by the canonical policy.
-    causal_evidence: Mapping[str, Any] | None = None
-    evidence_used = False
-    lane_policy = _lane_target_policy(row.get("lane"))
-    max_targets = min(MAX_TARGETS, int(lane_policy["max_targets"]))
-
-    targets: list[dict[str, Any]] = [{
-        "level": 1,
-        "price": round(tp1, 12),
-        "return_pct": round(normalized_tp1_pct, 6),
-        "rr": round((tp1 - entry) / (entry - invalid), 6),
-        "kind": "MINIMUM_EDGE_AND_RISK_TARGET",
-        "source": "MAX_4PCT_OR_2R_THEN_TICK_CEIL",
-    }]
-
-    structural_targets = _structural_targets(
-        causal_evidence,
-        entry=entry,
-        tp1=tp1,
-        tick_size=tick_size,
-        max_targets=max_targets,
+    # Structural lines alone own TP selection; no 4%/2R TP1 floor,
+    # percentage-generated ladder or lane-specific number of TP slots.
+    causal_evidence = evidence if isinstance(evidence, Mapping) else None
+    targets = _qualified_structural_line_targets(
+        row, causal_evidence, entry=entry, invalid=invalid,
+        tick_size=tick_size, evaluated_at=now,
     )
-    for item in structural_targets:
-        price = float(item["price"])
-        targets.append({
-            **item,
-            "level": len(targets) + 1,
-            "return_pct": round((price / entry - 1.0) * 100.0, 6),
-            "rr": round((price - entry) / (entry - invalid), 6),
-        })
-
-    if len(targets) < max_targets:
-        default_extensions = _default_lane_ladder_extensions(
-            entry=entry,
-            invalid=invalid,
-            tp1=float(targets[-1]["price"]),
-            tick_size=tick_size,
-            max_targets=max_targets,
-            start_level=len(targets) + 1,
-        )
-        # Renumber defensively and preserve strict monotonicity.
-        for item in default_extensions:
-            if len(targets) >= max_targets:
-                break
-            price = float(item["price"])
-            previous = float(targets[-1]["price"])
-            if price <= previous:
-                continue
-            targets.append({
-                **item,
-                "level": len(targets) + 1,
-                "return_pct": round((price / entry - 1.0) * 100.0, 6),
-                "rr": round((price - entry) / (entry - invalid), 6),
-            })
+    if not targets:
+        return _wait(base, "WAIT_STRUCTURAL_TARGET_LEVEL", "CAUSAL_RESISTANCE_LINE_UNAVAILABLE")
+    tp1 = float(targets[0]["price"])
+    normalized_tp1_pct = float(targets[0]["return_pct"])
+    min_tp1_pct = None
+    evidence_used = True
+    lane_policy = {
+        "requested_lane": row.get("lane"),
+        "effective_lane": row.get("lane"),
+        "max_targets": None,
+        "policy_id": "ALL_CAUSAL_STRUCTURAL_LINES_NO_COUNT_CAP_V1",
+    }
+    max_targets = None
 
     exit_plan = _exit_policy(causal_evidence, target_count=len(targets))
     if abs(float(exit_plan["allocation_sum"]) - 1.0) > 1e-9:
@@ -526,35 +537,35 @@ def _classify(
             "structural_invalidation": invalid,
             "structural_invalidation_selection": dict(row.get("invalidation_selection") or {}),
             "risk_pct": round(risk_pct, 6),
-            "minimum_tp1_pct": round(min_tp1_pct, 6),
+            "minimum_tp1_pct": None,
             "room_pct": round(room, 6) if room is not None else None,
             "room_used_for_decision": False,
             "tick_size": tick_size,
             "tick_policy": {
-                "tp1": "CEIL_PRESERVE_MINIMUM",
+                "tp1": "FLOOR_OBSERVED_LINE",
                 "later_targets": "FLOOR_EXISTING_LEVEL",
             },
             "target_count": len(targets),
             "max_targets_for_lane": max_targets,
             "lane_target_policy": lane_policy,
             "default_ladder_policy": {
-                "policy_id": "DEFAULT_LANE_RISK_SPACING_LADDER_V1",
-                "formula": "TPN=max(previous*1.04,entry+(n+1)R)",
-                "tp1_contract": "max(4%,2R)",
+                "policy_id": "DISABLED_SYNTHETIC_TARGET_LADDER",
+                "formula": None,
+                "tp1_contract": "FIRST_CAUSAL_STRUCTURAL_RESISTANCE_LINE",
                 "strategy_required": False,
                 "profile_required": False,
-                "tick_rounding": "CEIL_PRESERVE_FLOOR",
+                "tick_rounding": "FLOOR_OBSERVED_LINE",
             },
             "targets": targets,
             "structural_target_evidence_used": evidence_used,
-            "default_lane_ladder_used": len(targets) > 1 and not evidence_used,
+            "default_lane_ladder_used": False,
         },
         "exit_plan": exit_plan,
         "reason_codes": [
             "PHASE6_QUALIFIED",
             "POST_PHASE7_ACTIVATION",
             "TARGET_GEOMETRY_FROM_QUALIFIED_ENTRY_AND_STRUCTURAL_INVALIDATION",
-            "TP1_AT_LEAST_MAX_4PCT_OR_2R",
+            "TP_LEVELS_FROM_CAUSAL_STRUCTURAL_LINES_ONLY",
             "RESEARCH_ROOM_RESISTANCE_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "BINANCE_PRICE_FILTER_TICK_NORMALIZED",
             "DEFAULT_LANE_TARGET_CAPACITY_APPLIED",
@@ -692,15 +703,15 @@ def build_target_exit_registry(
             ),
         },
         "target_exit_semantics": {
-            "tp1_minimum_pct": MIN_TP1_PCT,
-            "minimum_rr": MIN_RR,
-            "tp1_contract": "TP1_DISTANCE_PCT_GTE_MAX_4PCT_OR_2R",
-            "tp1_tick_rounding": "CEIL",
+            "tp1_minimum_pct": None,
+            "minimum_rr": None,
+            "tp1_contract": "FIRST_CAUSAL_STRUCTURAL_RESISTANCE_LINE",
+            "tp1_tick_rounding": "FLOOR",
             "later_target_tick_rounding": "FLOOR",
-            "target_count": "LANE_CAPACITY_FAST3_MEDIUM5_SWING10_NULL_FAST3",
+            "target_count": "ALL_AVAILABLE_DISTINCT_CAUSAL_LINES_NO_FIXED_COUNT_CAP",
             "lane_null_fallback": "FAST",
-            "default_ladder_formula": "TPN=max(previous*1.04,entry+(n+1)R)",
-            "strategy_profile_required_for_default_ladder": False,
+            "default_ladder_formula": None,
+            "strategy_profile_required_for_default_ladder": None,
             "target_evidence_join": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
             "advanced_runner_router": "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR",
             "default_exit_policy": "FULL_TP1_V1_FAIL_CLOSED",
