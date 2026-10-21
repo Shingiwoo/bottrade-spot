@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 root-owner wiring proof and 7D data gap (SOURCE ONLY)
+- Enhanced existing one-shot P0 diagnostic: SHA-256/AST attestation proves original production Capital Rotation runner does **not** pass causal Unified Market Context into Live RS; no original code execution, new producer, scheduler, API request or runtime mutation.
+- Isolated exact-source runner dry-run: 390 candidates / 20 sectors, 69 valid UMC RS, 68 scored candidate RS, research authority NONE. New source also emits breadth 1H/4H/24H with low sector denominator coverage; 7D 0/20 and all 406 cache symbols stale. Original production root PAPER sidecar remains unchanged.
+- 40 focused tests PASS; production cutover HOLD pending exact trusted release/rollback/natural-cycle proof. Source acceptance: docs/operations/SPOT_V4_CAPITAL_ROTATION_P0_PRODUCER_WIRING_SOURCE_ACCEPTANCE_20261021.md.
+
 ## 2026-10-21 — Three-lane roadmap exact current source gate, no runtime change
 - Re-focused P0–P5 L4/P2-A on the 8-stage/14-pattern/FAST-MEDIUM-SWING owner contract instead of BE execution filters. Audited original P6/P7/P8 and MEDIUM/SWING parent, timing and target source at current producer timestamps.
 - Source shows one MEDIUM APT parent WAIT for an exact child P6 `WAIT_GEOMETRY`, no current SWING parent; early Phase5 WAIT yields null Lane and is not evidence of a lane defect. Existing original 13 P8 READY payload rows have canonical BS authority but are not automatically active entry plans.

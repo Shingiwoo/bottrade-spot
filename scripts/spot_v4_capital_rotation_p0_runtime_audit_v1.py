@@ -7,7 +7,9 @@ No Binance calls, schedulers, trading signals, mutable snapshots or orders.
 from __future__ import annotations
 
 import argparse
+import ast
 from collections import Counter
+import hashlib
 from datetime import UTC, datetime
 import json
 from pathlib import Path
@@ -60,6 +62,40 @@ def _timestamp(raw: Any) -> datetime | None:
     return result.astimezone(UTC)
 
 
+def inspect_active_runner(path: Path) -> dict[str, Any]:
+    """Attest executable evidence wiring using AST, never execute production code."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return {"status": "UNREADABLE_OR_MISSING", "path": str(path)}
+    report: dict[str, Any] = {
+        "path": str(path),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "has_umc_input_wiring": False,
+        "status": "UNKNOWN",
+    }
+    try:
+        tree = ast.parse(data, filename=str(path))
+    except (SyntaxError, ValueError):
+        report["status"] = "SOURCE_PARSE_ERROR"
+        return report
+    calls = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "build_live_context"
+    ]
+    report["has_umc_input_wiring"] = any(
+        kw.arg == "unified_market_context"
+        for call in calls for kw in call.keywords
+    )
+    report["status"] = (
+        "CAUSAL_UMC_WIRED" if report["has_umc_input_wiring"]
+        else "LEGACY_NO_UMC_WIRING"
+    )
+    return report
+
+
 def audit(runtime_root: Path, *, now: datetime | None = None) -> dict[str, Any]:
     """Diagnose only; no file writes and no BUY/READY evaluation."""
     now = (now or datetime.now(UTC)).astimezone(UTC)
@@ -81,11 +117,26 @@ def audit(runtime_root: Path, *, now: datetime | None = None) -> dict[str, Any]:
             "capital_rotation_live_context": SOURCE_LIVE_SCHEMA,
         },
         "runtime": {},
+        "active_producer": {},
         "rs_join": {},
         "evidence": {},
         "storage": {},
         "issues": issues,
     }
+
+    runner = inspect_active_runner(
+        runtime_root / "app/scripts/spot_v4_capital_rotation_shadow_v1.py"
+    )
+    result["active_producer"] = runner
+    if runner["status"] == "LEGACY_NO_UMC_WIRING":
+        flag(
+            "ACTIVE_PRODUCER_MISSING_UMC_WIRING",
+            "Original runtime producer does not pass Unified Market Context "
+            "to build_live_context; deploy source only after release safety gates",
+            "BLOCKER",
+        )
+    elif runner["status"] == "SOURCE_PARSE_ERROR":
+        flag("ACTIVE_PRODUCER_SOURCE_PARSE_ERROR", "Cannot verify producer wiring", "BLOCKER")
 
     if cr is None:
         flag("CAPITAL_ROTATION_ARTIFACT_MISSING", str(cr_dir / "latest.json"), "BLOCKER")

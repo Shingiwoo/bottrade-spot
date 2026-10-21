@@ -111,3 +111,41 @@ def test_unrelated_umc_symbol_does_not_create_false_blocker(tmp_path):
     assert report["rs_join"]["causal_valid_upstream_symbols"] == 2
     assert report["rs_join"]["causal_valid_candidate_overlap"] == 1
     assert report["rs_join"]["valid_upstream_not_projected_count"] == 0
+
+
+def test_detect_legacy_producer_missing_umc_wiring(tmp_path):
+    _fixtures(tmp_path)
+    p = tmp_path / "app/scripts/spot_v4_capital_rotation_shadow_v1.py"
+    p.parent.mkdir(parents=True)
+    p.write_text("def f():\n    build_live_context(unified_sonar={})\n", encoding="utf-8")
+    report = audit(tmp_path, now=NOW)
+    assert report["active_producer"]["status"] == "LEGACY_NO_UMC_WIRING"
+    assert len(report["active_producer"]["sha256"]) == 64
+    assert "ACTIVE_PRODUCER_MISSING_UMC_WIRING" in {
+        x["code"] for x in report["issues"]
+    }
+
+
+def test_detect_source_producer_with_umc_wiring(tmp_path):
+    _fixtures(tmp_path, projected=True)
+    p = tmp_path / "app/scripts/spot_v4_capital_rotation_shadow_v1.py"
+    p.parent.mkdir(parents=True)
+    p.write_text(
+        "def f():\n"
+        "    build_live_context(unified_sonar={}, unified_market_context={})\n",
+        encoding="utf-8",
+    )
+    report = audit(tmp_path, now=NOW)
+    assert report["active_producer"]["status"] == "CAUSAL_UMC_WIRED"
+    assert "ACTIVE_PRODUCER_MISSING_UMC_WIRING" not in {
+        x["code"] for x in report["issues"]
+    }
+
+
+def test_unavailable_source_producer_does_not_falsely_claim_legacy(tmp_path):
+    _fixtures(tmp_path)
+    report = audit(tmp_path, now=NOW)
+    assert report["active_producer"]["status"] == "UNREADABLE_OR_MISSING"
+    assert "ACTIVE_PRODUCER_MISSING_UMC_WIRING" not in {
+        x["code"] for x in report["issues"]
+    }
