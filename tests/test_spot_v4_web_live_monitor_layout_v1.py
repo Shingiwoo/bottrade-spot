@@ -84,6 +84,21 @@ class LiveMonitorRearrangement(unittest.TestCase):
             else:
                 self.assertIn("secondaryWorkflowDetails", [x[1] for x in nodes[child]["ancestors"]])
 
+    def test_macro_density_and_responsive_mover_height_sync(self):
+        css = (ROOT / "live-monitor-layout.css").read_text(encoding="utf-8")
+        js = (ROOT / "live-monitor-layout.js").read_text(encoding="utf-8")
+        self.assertIn("--bs-mover-panel-height", css)
+        self.assertIn("height: var(--bs-mover-panel-height, 360px)", css)
+        self.assertIn(".macro-mini-body", css)
+        self.assertIn("overflow-y: auto", css)
+        self.assertIn("font-size: 10px", css)
+        self.assertIn('document.querySelector(".alert-focused-grid.ops-trio > .mover-panel")', js)
+        self.assertIn("ResizeObserver", js)
+        self.assertIn("getBoundingClientRect().height", js)
+        self.assertIn('window.matchMedia("(min-width: 1160px)")', js)
+        self.assertIn("live-monitor-layout.css?v=20261021-v2", self.html)
+        self.assertIn("live-monitor-layout.js?v=20261021-v2", self.html)
+
     def test_original_bindings_and_read_only_macro_preserved(self):
         for original_id in (
             "macroSummaryStatus", "macroSummaryBase", "macroSummaryDailyBull",

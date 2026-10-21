@@ -48,3 +48,14 @@ At initial inspection the active production Web release was `/home/coin_screener
 - **BROWSER_VISUAL_UNVERIFIED:** neither Chromium/Firefox/Playwright is available in the VPS environment; real browser responsive layout/interactions are not claimed tested. Native HTML dialog/details controls and source/HTTP checks passed. Operator may inspect visual on desktop/mobile; if a layout defect appears, rollback remains available.
 
 **Final server-side release status:** `WEB_DEPLOYED_PASS`, `PUBLIC_HTTPS_PASS`, `PRIVATE_SECURITY_PASS`, `STATIC_CONTRACT_PASS`, `BROWSER_VISUAL_UNVERIFIED`.
+
+## 2026-10-21 — Compact Macro height matched to Market Movers (follow-up)
+
+**User presentation correction:** the inline **Ringkasan Macro BTC** must have smaller, denser text and the **same outer height as the adjacent Market Movers on desktop**, instead of making the first row very tall.
+
+- Presentation-only CSS selectors scoped under `.macro-inline-panel` reduce title, status, body, scenario and ETF typography and padding while retaining all M1/M2/M7 data from the same read-only macro API.
+- The entire Macro body has independent vertical scrolling (`overflow-y: auto`) inside the panel: no data discarded or hardcoded, and the button **Detail Macro BTC ↗** remains visible in the fixed header and continues to link to `/macro`.
+- A read-only browser `ResizeObserver` observes the Market Movers panel. On desktop widths >=1160px, `--bs-mover-panel-height` sets Macro outer height to the current Market Movers measured height, including updates when the market tables populate. Macro cannot expand the row beyond Market Movers. At tablet/mobile widths, the Macro panel uses a bounded height `min(450px, 68vh)` with internal scroll for usability rather than stretching to match a vertically stacked Movers list.
+- Cache-bust the two edited UI assets to `v=20261021-v2`. Preserve the real production `app.js` query/version; this Git HTML may lag behind a newer active production release.
+- New focused static test verifies scoped density/scroll and the responsive, non-mutating observer rule; the previous modal/details/privacy tests continue unchanged.
+- No JS data-writer, signal gate, trading-engine API, password middleware or PAPER/Telegram/BE/LIVE source modifications.

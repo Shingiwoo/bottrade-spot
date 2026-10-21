@@ -117,3 +117,87 @@
   .bs-operator-modal-shell { max-height: 95dvh; }
   .bs-secondary-workflow-toggle span { flex-basis: 100%; }
 }
+
+/* M5 visual density: smaller text + content scroll, never truncate the M1/M2/M7 truth.
+   On desktop the adjacent Market Movers defines the exact shared panel height. */
+.macro-inline-panel.macro-mini-dialog { min-height: 0; overflow: hidden; }
+.macro-inline-panel .macro-mini-shell {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+.macro-inline-panel .macro-mini-header {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  gap: 8px;
+}
+.macro-inline-panel .macro-mini-header h2 {
+  font-size: 14px;
+  line-height: 1.2;
+}
+.macro-inline-panel .macro-mini-eyebrow {
+  font-size: 8px;
+  line-height: 1.25;
+  letter-spacing: .07em;
+}
+.macro-inline-panel .macro-mini-header .btn {
+  padding: 5px 8px;
+  font-size: 10px;
+}
+.macro-inline-panel .macro-mini-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  padding: 7px 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.macro-inline-panel .macro-mini-muted { font-size: 10px; line-height: 1.3; }
+.macro-inline-panel .macro-mini-headline { margin-bottom: 6px; gap: 5px; }
+.macro-inline-panel .macro-mini-status { font-size: 9px; padding: 2px 6px; }
+.macro-inline-panel .macro-mini-summary {
+  margin: 7px 0;
+  gap: 5px;
+}
+.macro-inline-panel .macro-mini-summary > div { padding: 6px 7px; }
+.macro-inline-panel .macro-mini-summary small { font-size: 9px; }
+.macro-inline-panel .macro-mini-summary strong { font-size: 12px; margin-top: 2px; }
+.macro-inline-panel .macro-mini-block { margin: 9px 0; }
+.macro-inline-panel .macro-mini-block h3 { font-size: 11px; margin-bottom: 5px; }
+.macro-inline-panel .macro-mini-cases { gap: 5px; }
+.macro-inline-panel .macro-mini-case { padding: 6px 8px; }
+.macro-inline-panel .macro-mini-case strong { font-size: 10px; }
+.macro-inline-panel .macro-mini-case p {
+  font-size: 10px;
+  line-height: 1.33;
+  margin: 4px 0;
+}
+.macro-inline-panel .macro-mini-case .macro-mini-level { padding-top: 4px; }
+.macro-inline-panel .macro-mini-correction {
+  font-size: 10px;
+  line-height: 1.33;
+  padding: 6px 8px;
+}
+.macro-inline-panel .macro-mini-footer {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  gap: 6px;
+}
+.macro-inline-panel .macro-mini-footer .macro-mini-footnote { font-size: 9px; }
+.macro-inline-panel .macro-mini-footer .btn { padding: 5px 8px; font-size: 10px; }
+@media (min-width: 1160px) {
+  .alert-focused-grid.ops-trio > .macro-inline-panel.macro-mini-dialog {
+    height: var(--bs-mover-panel-height, 360px) !important;
+    max-height: var(--bs-mover-panel-height, 360px);
+    align-self: start;
+  }
+}
+@media (max-width: 1159px) {
+  .alert-focused-grid.ops-trio > .macro-inline-panel.macro-mini-dialog {
+    height: min(450px, 68vh) !important;
+    max-height: min(450px, 68vh);
+  }
+}
