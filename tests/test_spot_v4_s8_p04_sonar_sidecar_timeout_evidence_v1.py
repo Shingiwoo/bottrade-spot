@@ -47,10 +47,10 @@ def test_success_preserves_status_and_contract_adds_elapsed(runner, monkeypatch,
     assert out == {
         "status":"PASS","execution_effect":"NONE","decision_authority":"NONE",
         "returncode":0,"stdout_tail":"ok","stderr_tail":"",
-        "timed_out":False,"timeout_seconds":15,"elapsed_ms":57,
+        "timed_out":False,"timeout_seconds":45,"elapsed_ms":57,
     }
     assert len(calls)==1
-    assert calls[0][1]["timeout"]==15
+    assert calls[0][1]["timeout"]==45
     assert calls[0][1]["check"] is False
     assert calls[0][1]["capture_output"] is True
     assert calls[0][1]["text"] is True
@@ -74,16 +74,16 @@ def test_nonzero_exit_preserves_fail_open(runner, monkeypatch, app):
 
 def test_timeout_error_emits_explicit_evidence_without_message_payload(runner, monkeypatch, app):
     def expire(cmd,**kw):
-        assert kw["timeout"]==15
-        raise subprocess.TimeoutExpired(cmd=cmd,timeout=15,output=b"secret bytes",
+        assert kw["timeout"]==45
+        raise subprocess.TimeoutExpired(cmd=cmd,timeout=45,output=b"secret bytes",
                                         stderr=b"synthetic secret in stderr")
     monkeypatch.setattr(runner, "subprocess", SimpleNamespace(run=expire))
-    monkeypatch.setattr(runner, "time", SimpleNamespace(monotonic=iter([1.0,16.2]).__next__))
+    monkeypatch.setattr(runner, "time", SimpleNamespace(monotonic=iter([1.0,46.2]).__next__))
     out=runner._run_unified_attention_sonar_sidecar(app)
     assert out == {
         "status":"FAIL_OPEN","execution_effect":"NONE",
         "decision_authority":"NONE","error_type":"TimeoutExpired",
-        "timed_out":True,"timeout_seconds":15,"elapsed_ms":15200,
+        "timed_out":True,"timeout_seconds":45,"elapsed_ms":45200,
     }
     assert "secret" not in str(out)
     assert "returncode" not in out
