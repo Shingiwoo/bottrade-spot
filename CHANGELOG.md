@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 root source-trust closure gate (SOURCE ONLY)
+- Extended the existing RS-only staging trust preflight beyond writable parents: now scans original PAPER Python and bytecode trees for effective SentinelX writes, non-root-owned code, group/world-writable files, symlinks and writable caches. Exact production scan: 923 Python/bytecode/extension source files; 827 directly writable, 495 non-root-owned, 760 group/world-writable (overlapping categories); seven writable source directories.
+- 50 focused Capital Rotation/RS/negative-security tests PASS. Original application, ACLs, Web 8877, service/PAPER timer, READY/Telegram/BE/live orders unchanged. Root source trust is still **HOLD**; requires independently verified root-owned protected release before scoped RS cutover.
+- Release note: docs/operations/SPOT_V4_CAPITAL_ROTATION_P0_RS_ONLY_SCOPED_RELEASE_20261021.md.
+
 ## 2026-10-21 — L2 native WATCH schema 1.1 causal geometry reason source-only
 - Original SMC already produces status_reason, but native Stage 14-pattern/three-lane receipt previously dropped it. Add source-exact individually causal bounded code to per-pattern native WATCH v1.1.0; no reinterpretation, geometry/strategy/admission change or permission for READY/PAPER/BE/LIVE.
 - Original native receipt audit now preserves immutable legacy v1.0 and validates future v1.1 diagnostics fail-closed. Five native source projection + eleven offline archive integrity + four Bottrade native WATCH read-model compatibility test methods PASS; real original source 944/944 legacy receipts PASS, while SYMMETRICAL_PENNANT still lacks natural non-UNAVAILABLE evidence and CUP_AND_HANDLE has no natural CONFIRMED.

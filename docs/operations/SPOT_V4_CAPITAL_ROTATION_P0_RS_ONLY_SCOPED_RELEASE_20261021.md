@@ -69,3 +69,22 @@ The candidate's one-shot `root_code_trust` gate therefore returns `deploy_allowe
 **No production file, directory ACL, service unit, PAPER timer or output artifact was changed.** The release has not reached Deploy/Verify; no production rollback was needed.
 
 Remediation is a **separately scoped original root-runtime trust repair**: inspect all original BS/PAPER/Web dependencies and ownerships, choose an immutable verified release path or a minimally authorized ACL transition with full compatibility/restore checks, prove nonroot cannot replace the root executable/import ancestry, then rerun this exact RS patch SHA gate. **Do not recursively chmod/chown original /app or blindly strip ACLs**, because other workflows may rely on those grants. Only then, after backup/rollback and active writer drain, can the already tested RS patch be deployed in isolation.
+
+## 2026-10-21 P0.2 — Full original Python source-trust closure audit
+
+The previous gate checked **only four writable parent directories**. That was insufficient: a root service can import an existing writable source or `__pycache__/*.pyc` even when its parent is made read-only. The corrected read-only gate inventories both existing code trees `app/scripts` and `app/screener_v33` (including `spot_v4`), plus root path ancestors, and denies source trust if any of these conditions hold: writable parent, writable `.py/.pyc/.so`, non-root-owned source file, group/world-writable source file, root execution of this non-root effective-permission audit, or symlink requiring independent trust review.
+
+**Original VPS sample (SentinelX effective UID 994, 21 October 2026):**
+
+- 923 Python / compiled Python / extension code files examined.
+- 827 were directly writable by the SentinelX account.
+- 495 had a non-root file owner.
+- 760 had group/world write bits (not necessarily the same security identity); these categories overlap and **must not be summed**.
+- 7 code ancestor/subdirectories were writable, including the four previously known parents and Python bytecode cache directories.
+- The root PAPER service uses `/app/scripts/spot_v4_canonical_signal_dev_paper_v1.py` and imports from `/app/screener_v33`. Other systemd units also consume `/app`, some as root and some as `sentinelx`. Therefore a broad recursive ACL rewrite would be an **unreviewed cross-service change**, not a narrow Capital Rotation repair.
+
+**Disposition:** original source trust is **not established**. The scoped RS repair remains staged with successful causal tests but **NO PRODUCTION DEPLOY**. Do not change the underlying root-managed timer, source tree permissions, or Web UI as a workaround.
+
+**Next safe migration step (separate existing runtime owner/impact review, not a new market scanner):** inventory exact import closure, runtime data writes and original code consumers; build a root-owned, nonroot-nonwritable, exact-hash tested immutable source release; validate existing entrypoints, writable runtime state isolation, secrets and dependencies against the original PAPER service in a controlled isolated environment; stage backup and atomic/verified rollback; only after PASS perform minimal service-path cutover with a natural cycle and release receipt. The existing two-file RS graft can then be applied to the trusted original-compatible release. No paid API is required.
+
+**PASS must be demonstrable, not assumed:** source-only tests or a successful app download do not satisfy deployed root code-source integrity, and fixing directory ACL alone would not satisfy the writable-`__init__.py` or bytecode checks.
