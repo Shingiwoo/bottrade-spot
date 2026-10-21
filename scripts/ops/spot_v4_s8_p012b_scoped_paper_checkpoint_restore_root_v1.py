@@ -339,7 +339,7 @@ def assert_no_uncontrolled_spot_timers(owned_failsafe: str | None = None) -> tup
     if owned_failsafe is not None:
         # arm_failsafe() returns this exact transient timer name. Never
         # treat caller-supplied arbitrary names as blanket exemptions.
-        if not re.fullmatch(r"spot-s8-p012b-resume-[0-9]{14}\\.timer", owned_failsafe):
+        if not re.fullmatch(r"spot-s8-p012b-resume-[0-9]{14}\.timer", owned_failsafe):
             raise RuntimeError("P012B_OWNED_FAILSAFE_INVALID_NAME")
         if owned_failsafe not in pending_resumes:
             raise RuntimeError("P012B_OWNED_FAILSAFE_NOT_LISTED")
