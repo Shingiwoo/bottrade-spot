@@ -1,3 +1,7 @@
+## 2026-10-21 — WATCH v1.1 isolated rollback simulation (L0/S8; no production cutover)
+- Added a fully ephemeral, fixture-only snapshot-and-restore rehearsal for native WATCH v1.0-style ledger plus service/timer/pointer with 13 fail-closed tests (writer drain, append preservation, corruption, and trust boundary); no live files or systemd affected.
+- VPS non-root QA 13/13 PASS; actual coherent ledger recovery, OS signed-order prevention, independent root source admission, new venv and native Web dual-reader remain HOLD. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_ISOLATED_ROLLBACK_REHEARSAL_20261021.md.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 source preapproval OS + rollback inventory (HOLD)
 - Implemented strictly read-only gate re-verifying complete 2958 source/SHA cohort and one WATCH delta, inventoried five active/disabled systemd units and Web 8877 drop-in SHA plus original bridge/writer/reader/venv/ledger. 17 new hermetic tests PASS.
 - Real root-only 0600 report: SOURCE VERIFIED and RECOVERY INVENTORY VERIFIED, but HOLD_OS_TRUST_BOUNDARY_AND_UNREHEARSED_ROLLBACK. Active Unified BS service still User=root, PrivateNetwork=no, IP egress not denied, no AF_UNIX restriction. Existing growing ledger SHA is a point-in-time observation, NOT a recoverable backup or signature verification.
