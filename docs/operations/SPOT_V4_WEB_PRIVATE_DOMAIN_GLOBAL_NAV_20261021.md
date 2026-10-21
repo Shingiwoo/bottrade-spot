@@ -129,3 +129,49 @@ sudo install -o root -g root -m 0644 /home/coin_screener_v4_0_0_rc1_1/presentati
 After the operator runs this, the agent can compare the current production app against the merged private-access patch via SentinelX read-only access, avoiding regressions to newer production Web changes. Stage an isolated root-owned release with exact reviewed diffs, verify rollback, then cut over **only** `fresh-rotation-web.service`. For tunnel publication, use the authoritative Cloudflare Zero Trust tunnel configuration UI if the integration does not expose tunnel ingress control; a DNS edit alone cannot repair a disconnected tunnel.
 
 **2026-10-21 current status:** Git PR #1374 merged; isolated HTTP validation PASS; Cloudflare DNS zone access PASS; production deploy NOT DONE; external hostname HTTP 530/1033; no DNS or active service mutation made in this session.
+
+## 2026-10-21 — Production Web-only controlled cutover and Cloudflare route check
+
+**Source PR:** #1374, merge SHA `7deea8ee02c9e0b47c3f35407dc537fc178e5cd8`.
+
+**VPS sudo is confirmed operational** using SentinelX `sentinel_script_run(sudo=true)`, effective UID=0. No operator command needed for read-only root checks, isolated staging, or the approved Web-only release. Never read `.env`, tokens, private keys or passwords.
+
+**Production baseline (actual, NOT stale Git source):**
+- Active before: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/cr-p0-d1-freshness-web-20261021-8660af7`.
+- Baseline `spot_v4_web/app.py` SHA256 `b5e4f0de5fd71a845e16afd123267834cc5ec2438619a8e330ddaafe8ccab7f2`.
+- Existing `cr_live_rs_observation_v1` and `cr_data_freshness_v1` behavior explicitly preserved. Do not replace production app with the older full Git `app.py`.
+- Source-only non-secret backup: `/mnt/spot/research/ops_audit_receipts/root/web_active_app_20261021.py`.
+
+**Staged overlay and release:**
+- Root-owned read-only release `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-private-global-nav-20261021-7deea8-b5e4`.
+- A minimal 84-line additive Web middleware/route patch was applied to the exact deployed base; `spot_v4_web/web_access.py` matches Git blob `521acc4117fc32bb4566200a65f6da3f0cb1924c`.
+- Post-patch `app.py` SHA256 `29b03c764119623cdf14ac7e7b87b388c4014a0c2cc5dd84acd7b8aa44c89896`; `web_access.py` SHA256 `87a4936a089763fd8b3b805be15e98e8f05c7441c911e0f04a65582bd2fa20da`.
+- Isolated trusted Web Uvicorn staging run on loopback 18878: six public pages/global nav/noindex PASS; four private pages/API gates PASS; robots PASS; authenticated login/no-store PASS; password rotation invalidated prior session PASS. Test verifier stored only in temporary directory and deleted.
+
+**Controlled production Web-only cutover:**
+- `fresh-rotation-web.service` restarted, existing service drop-ins and pinned venv left unchanged.
+- First automated check incorrectly interpreted followed `303` redirects as `200`. It restored baseline. Independent root check confirmed rollback link and production service/health were healthy; the earlier rollback script's immediate health result was a timing false alarm.
+- After correcting HTTP tester to refuse redirects, second cutover **PASS**:
+  - Public `/`, `/sonar`, `/sonar-v2`, `/candidate`, `/macro`, `/capital-rotation`: HTTP 200, `X-Robots-Tag: noindex`, shared menu, no private nav links.
+  - Private `/observation`, `/performance`, `/account`, `/research`: HTTP 303 to `/private/login`.
+  - Private API endpoints: HTTP 401; `/robots.txt`: HTTP 200; `/health`: HTTP 200.
+  - Symlink parity and `fresh-rotation-web.service=active` verified again independently.
+- Receipt: `/mnt/spot/research/ops_audit_receipts/root/web_private_nav_release_20261021.json`.
+- Rollback: atomically point `presentation/current` to the previous baseline release, then restart **only** `fresh-rotation-web.service`. Do not alter BS/PAPER/Telegram/BE/LIVE and do not restore any mutable ledger/state.
+
+**Password setup still required by the operator:** Private pages intentionally fail closed until a unique interactive password is set. Avoid inventing, printing, or transmitting the operator password. CLI:
+```bash
+sudo install -d -o root -g root -m 0700 /etc/bottrade-spot
+sudo python3 /home/coin_screener_v4_0_0_rc1_1/presentation/current/spot_v4_web/web_access.py set-password --file /etc/bottrade-spot/web-private-auth.json
+```
+The CLI verifies the password twice without echo; it rotates signed cookies automatically. No Web restart needed for rotating the verifier because the middleware loads the file on every validation.
+
+**Cloudflare Tunnel finding:**
+- Active zone: `frixcore.com`; hostname `bot.frixcore.com`. Existing proxied CNAME `bot.frixcore.com → frixcore.com`, apex CNAME to tunnel UUID `31826812-df77-4c4b-b500-69cc7a98dc02`. No DNS mutation during this release.
+- Existing `cloudflared-svpsa.service` was `inactive/disabled`. Root-controlled temporary start succeeded; `https://bot.frixcore.com/` returned **404** rather than prior **530/1033** after connector started. Twenty samples did not return the Web UI.
+- Root script stopped the tunnel trial again; original `inactive/disabled` state restored. Current blocker is the missing/incorrect Cloudflare **Published Application** hostname→service mapping or another tunnel ingress fallback; exact remote config not readable via current DNS-only tool. Do not blindly modify DNS CNAME.
+- Operator action in Cloudflare dashboard: **Networking → Tunnels → existing tunnel `31826812-df77-4c4b-b500-69cc7a98dc02` → Routes → Add route → Published application**. Hostname `bot.frixcore.com`; service `http://127.0.0.1:8877`. Review/reconcile existing CNAME so the dashboard does not create a conflicting duplicate.
+- After route is corrected, agent can `sudo systemctl start cloudflared-svpsa.service` and verify public HTTPS, X-Robots-Tag, GET/303/401. Only enable service permanently when public acceptance and unrelated hostname exposure review pass.
+- Latest Cloudflare docs used: https://developers.cloudflare.com/tunnel/get-started/ and https://developers.cloudflare.com/tunnel/concepts/routing/ .
+
+**Status:** WEB_PRODUCTION_DEPLOY_PASS; PRIVATE_PAGES_FAIL_CLOSED_UNTIL_PASSWORD_SET; DOMAIN_PUBLIC_ROUTE_BLOCKED_404; CLOUD_FLARE_TUNNEL_INACTIVE_RESTORED; trading state unchanged.

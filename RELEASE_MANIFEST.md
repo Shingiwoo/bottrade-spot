@@ -4,6 +4,11 @@
 - 27 focused regression/negative tests PASS, original DQ1B `MAX_MISSING_DAYS=4` and source-resource gates unchanged; live backfill/deployment **HOLD** due load1 and disk free below original limits and separate guarded chunk execution still unapproved. All active /app/PAPER/READY/Web/order sources untouched.
 - Runbook: docs/operations/SPOT_V4_CR_P0_D1_TRANCHE_PREVIEW_20261021.md.
 
+## 2026-10-21 — L0/S8 L2 WATCH v1.1 single-pinned-file delta source review only
+- Change: SPOT_V4_L2_WATCH_V11_ONE_PIN_DELTA_GATE_20261021, after actual active bridge and immutable child provenance review. Original five-file bridge SHA pin source scope: FOUR files fully unchanged by reviewed Git, only the native WATCH receipt builder differs (v1.0 SHA cd01a7bc... -> v1.1 SHA 23612687...). Candidate Bottrade dual-reader source SHA f2bfe16d... differs from current active Web SHA 84c4b9d0....
+- Exact source-only offline gate added under scripts/ops and 11 focused unittest methods PASS; legacy signed builder preserved as hash-pinned pure test fixture, no live receipt write. Protected source-delta report mode 0600. NO staged executable immutable release, NO venv copy, NO change to bridge/active release/Web 8877/Unified BS/Signal Dev/Webanalisa 8866. Source PASS is NOT S8 or deployment authorization.
+- Before deployment a separately reviewed new immutable Stage release, full security/credential/ACL/rollback checks and dual-schema Bottrade native consumer release are mandatory; L2 remains PARTIAL. Operations scope docs/operations/SPOT_V4_L2_WATCH_V11_SINGLE_PINNED_DELTA_REVIEW_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 D1 freshness Web evidence; no market ingestion
 - Change ID SPOT_V4_CR_P0_D1_DATA_QUALITY_WEB_20261021. Add pure existing Web read model `spot_v4_web/cr_data_freshness_v1.py`, modified existing GET/app read projection and same CR HTML/JS; tests/runbook. Web-only presentation, no new logical component, scheduler, collector, score, original PAPER/READY/Telegram/BE/LIVE change.
 - Archive UTC cutoffs validated on BTC/ETH latest existing D1 gzip; Oct 5 last close vs Oct 20 expected; memory 15.3-day old; 7D NOT READY, fail closed. UI cache asset v8. One-shot source QA and exact protected presentation release with rollback required before claim of PROD pass.
