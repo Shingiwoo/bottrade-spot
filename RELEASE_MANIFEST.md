@@ -1,3 +1,8 @@
+## 2026-10-21 — P0 original Capital Rotation D1 downloader dry-run write-safety
+- Change ID SPOT_V4_CR_P0_CANONICAL_BACKFILL_DRYRUN_NO_WRITE_20261021. Existing #1 Market Data & Intelligence original one-shot `scripts/spot_v4_capital_rotation_backfill_v1.py`; fix dry-run manifest write-before-check hazard only.
+- Explicit symbol dry-run now reads/plans only; no universe.json/summary.json directory creation or overwrite, no Binance fetch. Normal archive backfill semantics unchanged.
+- 60 focused tests PASS. No active root PAPER/READY/BE/Telegram/LIVE/Web/collector modified, production D1 resource HOLD unchanged. Runbook: docs/operations/SPOT_V4_CR_P0_TRUE_DRY_RUN_20261021.md.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 PEP 508 source-only wheel dependency closure PASS
 - Change SPOT_V4_L0_S8_WATCH_V11_WHEEL_PEP508_CLOSURE_20261021. Exact source-only offline installation plan SHA + 18 wheel binary SHA/4360 RECORD checks reverified. For target CPython 3.14.4 Linux x86_64, 128 declared Requires-Dist, 13 active requirements all satisfied, 115 inactive optional/conditional. No missing or version conflicts.
 - 17 focused tests PASS and natural VPS protected 0600 receipt. No pip, venv, new executable release, service restart, original BS/Signal Dev/Web change, Binance order, READY/PAPER/BE/LIVE or Webanalisa activation. Source PASS is NOT release authorization.
