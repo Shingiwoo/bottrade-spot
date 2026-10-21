@@ -15,3 +15,8 @@ Nine new hermetic stdlib unit tests PASS: positive exactly one change, protectio
 Still needed BEFORE ANY production release: full immutable candidate with pinned venv/Python native dependencies and complete app assets, independent L0/S8 ACLs/source trust, credential/egress/UDS and rollback acceptance, Bottrade Web 8877 native reader first (schema 1.0.0 + 1.1.0), then separately reviewed Stage bridge cutover. The current active Stage+reader remain on schema 1.0.0 and old source. Webanalisa.service port 8866 remains disabled. AFTER an approved cutover, observe natural CUP_AND_HANDLE and SYMMETRICAL_PENNANT geometry reasons. Roadmap L2 remains PARTIAL; L3/L4 later.
 
 Terminal: SOURCE_ONLY_CHECKPOINT_PASS; EXECUTABLE_RELEASE_HOLD; NO_RUNTIME_OR_SERVICE_CHANGE.
+
+
+## 2026-10-21 — Virtualenv trust follow-up
+
+Source-only overlay parity is NOT executable virtualenv parity. Corrected read-only venv audit of the active original immutable release found no true wheel RECORD SHA mismatches, but 12 command wrappers and pyvenv.cfg creation command still refer to an older immutable release. Never copy the original venv as-is into a new production Stage candidate. See docs/operations/SPOT_V4_L0_S8_NATIVE_WATCH_VENV_RELOCATION_AND_ROLLBACK_GATE_20261021.md for independently required S8 release and rollback gates.
