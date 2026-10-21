@@ -1,3 +1,8 @@
+## 2026-10-21 — P0 D1 default backup directory trust closure
+- CHANGE_ID SPOT_V4_CR_P0_D1_PRIVATE_BACKUP_DIRECTORY_20261021; existing Capital Rotation on-demand original-owner guarded D1 operator only.
+- Root-owned private child /var/backups/spot-v4-cr-d1-tranches/d1-operator-private-backups-v1 (0700) replaces permissive 0755 receipt parent as backup default. Fail closed for symlink, nonroot ownership or group/world access. Existing normal resource and data/canonical owners, Web 8877, PAPER/READY/BE/Telegram/LIVE unchanged.
+- Tests 70 PASS +3 subtests; no source-data mutation or background job. Runbook docs/operations/SPOT_V4_CR_P0_D1_PRIVATE_BACKUP_ROOT_20261021.md.
+
 ## 2026-10-21 — WATCH v1.1 L0/S8 OS trust and preapproval recovery inventory, no release
 - SPOT_V4_L0_S8_WATCH_V11_PREAPPROVAL_ROLLBACK_20261021: guarded read-only 2958-file source check, five original systemd effective fragment/drop-in hashes, original active bridge/writer/reader, existing venv and v1.0 ledger receipt inventory. Actual VPS receipt 0600 HOLD_OS_TRUST_BOUNDARY_AND_UNREHEARSED_ROLLBACK. 17 focused synthetic tests PASS.
 - Writer root/network access and absence of tested signed-ledger/service rollback remain blocking. A ledger hash is not an atomic backup; original release presence alone is not rehearsal. No independent promotion approval, new /opt source/venv, service cutover, orders or Webanalisa activation.
