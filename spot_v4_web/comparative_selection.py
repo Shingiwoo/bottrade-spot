@@ -28,6 +28,7 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
                                observational_market_rs: dict | None = None,
                                observational_flow_liquidity: dict | None = None,
                                observational_p6_entry_context: dict | None = None,
+                               observational_p7_rr_room: dict | None = None,
                                p6_previous_cycle_pending: bool = False) -> dict:
     """Interpret evidence from a single existing BS reconciliation snapshot.
 
@@ -97,6 +98,17 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             or rs_market is None
             or p6_entry.get('market_context_id')!=rs_market.get('market_context_id')):
             p6_entry=None
+        p7_rr_room = (observational_p7_rr_room or {}).get(
+            _text(row.get('opportunity_id'))) if p6_entry is not None else None
+        if (not isinstance(p7_rr_room,dict)
+            or p7_rr_room.get('decision_authority')!='NONE'
+            or p7_rr_room.get('entry_plan_authorized') is not False
+            or p7_rr_room.get('source')!='ORIGINAL_BS_P7_EXACT_P6_QUALIFICATION_RESEARCH_ONLY'
+            or p7_rr_room.get('opportunity_id')!=row.get('opportunity_id')
+            or p7_rr_room.get('generation_id')!=row.get('generation_id')
+            or p7_rr_room.get('market_context_id')!=p6_entry.get('market_context_id')
+            or p7_rr_room.get('room_research_annotation_only') is not True):
+            p7_rr_room=None
         # Source availability state only; does not alter rankings or policy.
         if rs_market is None:
             p6_status = 'MARKET_CONTEXT_UNVERIFIED'
@@ -153,6 +165,7 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'btc_usdtd_source_observational': dict(market_obs) if market_obs else None,
             'btc_usdtd_source_present': bool(market_obs),
             'p6_entry_evidence_source_observational': dict(p6_entry) if p6_entry else None,
+            'p7_rr_room_source_observational': dict(p7_rr_room) if p7_rr_room else None,
             'p6_entry_evidence_exact_current_generation': bool(p6_entry),
             'p6_qualified_structural_risk_source_observational': (
                 dict(p6_entry['qualified_structural_risk_source_observational'])

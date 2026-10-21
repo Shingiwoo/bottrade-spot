@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from .comparative_selection import compare_current_candidates
-from .comparative_market_rs import (verified_opportunity_market_rs, verified_source_flow_liquidity, verified_p6_previous_cycle_pending, verified_source_p6_entry_context)
+from .comparative_market_rs import (verified_opportunity_market_rs, verified_source_flow_liquidity, verified_p6_previous_cycle_pending, verified_source_p6_entry_context, verified_p7_rr_room_proxy)
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
@@ -644,6 +644,7 @@ def build_candidate_reconciliation(
     opportunity_source_state: dict | None = None,
     market_context_as_of: str | None = None,
     final_qualification_state: dict | None = None,
+    target_exit_state: dict | None = None,
 ) -> dict:
     """Build candidate reconciliation; K2 selector is opt-in for runtime cutover."""
 
@@ -966,6 +967,13 @@ def build_candidate_reconciliation(
         current_rows=rendered,
     )
 
+    observational_p7_rr_room = verified_p7_rr_room_proxy(
+        target_state=target_exit_state,
+        p6_state=final_qualification_state,
+        evaluated_at=market_context_as_of or now.isoformat(),
+        original_p6_entry=observational_p6_entry_context,
+    )
+
     p6_previous_cycle_pending = verified_p6_previous_cycle_pending(
         final_state=final_qualification_state,
         market_state=market_context_state,
@@ -1021,6 +1029,7 @@ def build_candidate_reconciliation(
             observational_market_rs=observational_rs,
             observational_flow_liquidity=observational_flow_liquidity,
             observational_p6_entry_context=observational_p6_entry_context,
+            observational_p7_rr_room=observational_p7_rr_room,
             p6_previous_cycle_pending=p6_previous_cycle_pending,
         ),
         "selection": (

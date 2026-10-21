@@ -543,10 +543,134 @@ def verified_source_p6_entry_context(*, final_state, market_state,
             'execution_timeframe':execution.get('execution_timeframe'),
             'execution_readiness_pass':execution.get('gate_pass') is True,
             'qualification_status':row.get('qualification_status'),
+            'qualification_id':row.get('qualification_id'),
             'qualification_pass':row.get('qualification_pass') is True,
             'qualified_structural_risk_source_observational':risk_observation,
             'structural_risk_not_authorized':True,
             'evidence_only':True,'decision_authority':'NONE',
             'execution_effect':'NONE','ready_authority':False,
+        }
+    return result
+
+
+def verified_p7_rr_room_proxy(*, target_state, p6_state, evaluated_at,
+                              original_p6_entry):
+    """Observational P7 TP1 RR versus Phase-2 room proxy, no decision authority.
+
+    The P6 source has already been verified against the current Opportunity,
+    Generation, original Market Context and causal geometry. P7 must also
+    demonstrate exact source lineage; no later/current symbol-only association.
+    """
+    if not isinstance(target_state, dict) or not isinstance(p6_state, dict):
+        return {}
+    if (target_state.get('model') != 'SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1'
+        or target_state.get('decision_authority') != 'RESEARCH_ONLY'
+        or target_state.get('execution_effect') != 'NONE'
+        or target_state.get('shadow_only') is not True
+        or target_state.get('opportunity_identity_preserved') is not True
+        or any(target_state.get(k) is not False for k in
+               ('ready_mutation','paper_mutation','live_order_change'))):
+        return {}
+    now, p6_at, p7_at = (_time(evaluated_at), _time(p6_state.get('evaluated_at')),
+                          _time(target_state.get('evaluated_at')))
+    if (not all((now,p6_at,p7_at)) or not p6_at<=p7_at<=now
+        or (now-p7_at).total_seconds()>MAX_AGE_SECONDS):
+        return {}
+    upstream=target_state.get('upstream')
+    if (not isinstance(upstream,dict)
+        or upstream.get('model')!='SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1'
+        or _time(upstream.get('evaluated_at'))!=p6_at):
+        return {}
+    if not isinstance(original_p6_entry,dict):
+        return {}
+    contexts=target_state.get('contexts')
+    p6_contexts=p6_state.get('contexts')
+    if not isinstance(contexts,list) or not isinstance(p6_contexts,list):
+        return {}
+    counts=Counter(x.get('opportunity_id') for x in contexts if isinstance(x,dict))
+    p6counts=Counter(x.get('opportunity_id') for x in p6_contexts if isinstance(x,dict))
+    p6map={x.get('opportunity_id'):x for x in p6_contexts if isinstance(x,dict)}
+    result={}
+    for row in contexts:
+        if not isinstance(row,dict):
+            continue
+        key=row.get('opportunity_id')
+        prev=original_p6_entry.get(key)
+        src=p6map.get(key)
+        risk=(prev.get('qualified_structural_risk_source_observational')
+              if isinstance(prev,dict) else None)
+        if (not isinstance(key,str) or not key or counts[key]!=1 or p6counts[key]!=1
+            or not isinstance(prev,dict) or not isinstance(src,dict)
+            or not isinstance(risk,dict)
+            or risk.get('source')!='ORIGINAL_BS_P6_QUALIFIED_RISK_RESEARCH_ONLY'
+            or risk.get('decision_authority')!='NONE'
+            or prev.get('generation_id')!=row.get('generation_id')
+            or prev.get('market_context_id')!=row.get('market_context_id')
+            or src.get('symbol')!=row.get('symbol')
+            or src.get('qualification_id')!=row.get('qualification_id')
+            or row.get('target_exit_status')!='TARGET_EXIT_PLAN_RESEARCH_CANDIDATE'
+            or row.get('target_exit_complete') is not True
+            or row.get('decision_authority')!='RESEARCH_ONLY'
+            or row.get('execution_effect')!='NONE'
+            or row.get('shadow_only') is not True
+            or any(row.get(k) is not False for k in
+                   ('symbol_only_join','retrospective_join','future_source_read',
+                    'outcome_source_read','ready_mutation','paper_mutation',
+                    'live_order_change'))
+            or _time(row.get('evaluated_at'))!=p7_at
+            or _time(row.get('upstream_evaluated_at'))!=p6_at):
+            continue
+        target=row.get('target_plan')
+        room=row.get('room_evidence')
+        if not isinstance(target,dict) or not isinstance(room,dict):
+            continue
+        ladder=target.get('targets')
+        if not isinstance(ladder,list) or not ladder or not isinstance(ladder[0],dict):
+            continue
+        tp=ladder[0]
+        entry=risk.get('entry_reference')
+        stop=risk.get('invalidation_reference')
+        risk_pct=risk.get('selected_structural_risk_pct')
+        price=tp.get('price')
+        rr=tp.get('rr')
+        ret=tp.get('return_pct')
+        room_pct=room.get('room_pct')
+        minimum=target.get('minimum_tp1_pct')
+        numbers=(entry,stop,risk_pct,price,rr,ret,room_pct,minimum,
+                 row.get('selected_structural_risk_pct'),
+                 row.get('candidate_entry_reference'),
+                 target.get('entry_reference'),target.get('structural_invalidation'))
+        if (any(type(x) not in (float,int) or not isfinite(x) for x in numbers)
+            or not (0<stop<entry<price and 0<risk_pct<100 and 0<=room_pct<100
+                    and 0<minimum<=ret<200 and 0<rr<1000)
+            or any(abs(v-entry)>1e-8 for v in
+                   (row['candidate_entry_reference'],target['entry_reference']))
+            or abs(target['structural_invalidation']-stop)>1e-8
+            or abs(row['selected_structural_risk_pct']-risk_pct)>0.02
+            or abs((price-entry)/entry*100-ret)>0.1
+            or abs((price-entry)/(entry-stop)-rr)>0.1
+            or tp.get('level')!=1
+            or room.get('authority')!='RESEARCH_ANNOTATION'
+            or room.get('used_for_decision') is not False
+            or target.get('room_used_for_decision') is not False
+            or room.get('phase7_target_geometry_deferred') is not True):
+            continue
+        result[key]={
+            'source':'ORIGINAL_BS_P7_EXACT_P6_QUALIFICATION_RESEARCH_ONLY',
+            'opportunity_id':key,'generation_id':row['generation_id'],
+            'market_context_id':row['market_context_id'],
+            'p7_evaluated_at':target_state['evaluated_at'],
+            'p6_evaluated_at':p6_state['evaluated_at'],
+            'qualification_id':row['qualification_id'],
+            'target_exit_plan_id':row.get('target_exit_plan_id'),
+            'tp1_research_price':price,'tp1_research_return_pct':ret,
+            'tp1_research_rr':rr,'room_proxy_pct':room_pct,
+            'room_proxy_source':room.get('room_source'),
+            'room_proxy_below_tp1':room_pct<ret,
+            'room_research_annotation_only':True,
+            'room_not_used_for_p7_decision':True,
+            'tp1_not_executable':True,'rr_not_live_net_of_fees_slippage':True,
+            'decision_authority':'NONE','execution_effect':'NONE',
+            'entry_plan_authorized':False,
         }
     return result

@@ -200,3 +200,7 @@ The original FAST lifecycle audit may add active_gate_diagnostics.missing_sonar_
 
 ## 2026-10-21 — P2-A qualified P6 risk reference is NOT executable SL
 An optional P2-A Web comparison field may display original Phase6 qualified research structural reference only with exact current Opportunity, Generation, MarketContext and causal source checks. The selected 5m invalidation and numerical structural risk are research observations, not a PAPER/BE order stop. Phase6 does not establish final executable R:R, live quote suitability or actionable Sonar. Thus the Web must retain structural RR/room/flow comparison gaps and best_coin_now=null. No new READY owner, BS promotion, historical replay, order, Telegram route or BE/LIVE change. See docs/operations/SPOT_V4_P2A_SOURCE_EXACT_QUALIFIED_RISK_OBSERVATION_20261021.md.
+
+
+## 2026-10-21 — P2-A P7 RR versus research room is not executable
+Web may show P7 source TP1 RR and separate Phase2/4h room proxy only with exact current original P6 qualification/risk, Opportunity, Generation and MarketContext. Room is RESEARCH_ANNOTATION, NOT USED FOR DECISION; proxy below TP1 is an observation, never a canonical resistance veto, BUY/SKIP, realized expected move or new RR gate. Fees/slippage, real quote, FAST episode and Sonar must be independently confirmed. Original missing risk/flow/room gaps, best_coin_now=null, READY/PAPER/Telegram/BE/LIVE unchanged. See docs/operations/SPOT_V4_P2A_P7_RR_VS_ROOM_PROXY_20261021.md.
