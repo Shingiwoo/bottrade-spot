@@ -153,6 +153,14 @@ def _verify_chain(path: Path) -> tuple[int, int]:
     return records, len(paths) - 1
 
 
+def _fsync_directory(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def _write_manifest(directory: Path, payload: dict) -> None:
     data = (json.dumps(payload, sort_keys=True, indent=2) + "\n").encode()
     out = directory / "NATIVE_ONLY_SNAPSHOT.json"
@@ -161,6 +169,7 @@ def _write_manifest(directory: Path, payload: dict) -> None:
         w.write(data)
         w.flush()
         os.fsync(w.fileno())
+    _fsync_directory(directory)
 
 
 def _lock_fd(root: Path) -> int:
@@ -191,6 +200,7 @@ def copy_native_only(root: Path = ROOT, parent: Path = DEST_PARENT) -> dict:
         files = _inventory(root)
         snapshot = Path(tempfile.mkdtemp(prefix=SNAPSHOT_PREFIX, dir=parent))
         _dir(snapshot, strict=True)
+        _fsync_directory(parent)
         deadline = started + MAX_LOCK_SECONDS
         for item in files:
             sha, length = _copy_file(item, snapshot / item.name, deadline=deadline)
