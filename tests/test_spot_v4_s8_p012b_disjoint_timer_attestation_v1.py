@@ -99,7 +99,7 @@ class TestDisjointSchedulerGuard(unittest.TestCase):
         def fake(*args,check=True):
             unit=args[2]
             extra=expected if unit==timer else ""
-            return SimpleNamespace(stdout="FragmentPath=/etc/systemd/system/"+unit+"\\nDropInPaths="+extra+"\\nNeedDaemonReload=no\\nLoadState=loaded\\n")
+            return SimpleNamespace(stdout="FragmentPath=/etc/systemd/system/"+unit+"\nDropInPaths="+extra+"\nNeedDaemonReload=no\nLoadState=loaded\n")
         with TemporaryDirectory() as tmp:
             f=Path(tmp)/"source.py";f.write_bytes(b"safe")
             digest=hashlib.sha256(f.read_bytes()).hexdigest()
