@@ -47,9 +47,16 @@ def _day_from_cutoff(cutoff: int) -> date:
 
 
 def _read_current_daily_cutoffs(root: Path, symbol: str, now: datetime) -> set[int]:
+    # Read the current and two prior calendar months. A 7/8-day
+    # contiguous check can cross a month boundary even when the original
+    # latest closed bar is in the first days of this month.
+    current_month = now.date().replace(day=1)
+    prev_month = current_month - timedelta(days=1)
+    prev2_month = prev_month.replace(day=1) - timedelta(days=1)
     month_keys = {
-        now.strftime("%Y-%m"),
-        (now - timedelta(days=MAX_MISSING_DAYS + 9)).strftime("%Y-%m"),
+        current_month.strftime("%Y-%m"),
+        prev_month.strftime("%Y-%m"),
+        prev2_month.strftime("%Y-%m"),
     }
     folder = root / "market/binance/spot/capital_rotation_v1/normalized/1d" / symbol
     timestamps: set[int] = set()
@@ -423,10 +430,12 @@ def main() -> int:
         raise SystemExit("EXECUTION_REFUSED_TEMP_ACK_WITHOUT_EXCEPTION")
     if args.temporary_load_exception and not plan["temporary_capacity"]["passed"]:
         raise SystemExit("EXECUTION_REFUSED_TEMP_CAPACITY_GUARD")
-    if not plan["eligible_to_execute"]:
-        raise SystemExit("EXECUTION_REFUSED_BLOCKED_PLAN")
+    # Validate immutable production data root before reporting time-dependent
+    # eligibility; this invariant must be explicit even with an overdue batch.
     if args.data_root.resolve() != DEFAULT_DATA_ROOT:
         raise SystemExit("EXECUTION_REFUSED_NONCANONICAL_ROOT")
+    if not plan["eligible_to_execute"]:
+        raise SystemExit("EXECUTION_REFUSED_BLOCKED_PLAN")
     if not args.ack_research_writes:
         raise SystemExit("EXECUTION_REFUSED_ACK_REQUIRED")
     if not args.approved_source_sha or not re.fullmatch(r"[0-9a-f]{40}", args.approved_source_sha):

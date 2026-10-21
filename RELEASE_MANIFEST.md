@@ -1,3 +1,9 @@
+## 2026-10-21 — Capital Rotation D1 source month-boundary repair; nonexecuting chronological batch planner
+- Change ID `SPOT_V4_CR_P0_D1_TRANCHE_PREVIEW_20261021`. Existing Capital Rotation #1 owner only: bounded DQ1B source reader correctness repair plus separate **one-shot read-only internal ops planner**, tests and release evidence docs. No separate scanner, state pipeline, scheduler, Binance ingestion, funded API or trading owner.
+- Real VPS 466 historical D1 symbol directories: 406 with Oct 5 latest UTC close; 60 without October file. BTC/ETH 8 consecutive bars across Sep/Oct after fix. 15 closed-day gap Oct 6–20 implies proposed 4,4,4,3 daily segments; planner never writes or executes. Original producer remains stale.
+- 27 focused regression/negative tests PASS, original DQ1B `MAX_MISSING_DAYS=4` and source-resource gates unchanged; live backfill/deployment **HOLD** due load1 and disk free below original limits and separate guarded chunk execution still unapproved. All active /app/PAPER/READY/Web/order sources untouched.
+- Runbook: docs/operations/SPOT_V4_CR_P0_D1_TRANCHE_PREVIEW_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 D1 freshness Web evidence; no market ingestion
 - Change ID SPOT_V4_CR_P0_D1_DATA_QUALITY_WEB_20261021. Add pure existing Web read model `spot_v4_web/cr_data_freshness_v1.py`, modified existing GET/app read projection and same CR HTML/JS; tests/runbook. Web-only presentation, no new logical component, scheduler, collector, score, original PAPER/READY/Telegram/BE/LIVE change.
 - Archive UTC cutoffs validated on BTC/ETH latest existing D1 gzip; Oct 5 last close vs Oct 20 expected; memory 15.3-day old; 7D NOT READY, fail closed. UI cache asset v8. One-shot source QA and exact protected presentation release with rollback required before claim of PROD pass.

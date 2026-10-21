@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 source-only D1 month-boundary repair and 4-day chronological plan
+- Fixed original on-demand DQ1B archive reader month-window selection: on Oct 21 it previously loaded only October despite existing Sep/Oct cross-month closed D1 candles. Read current plus prior 2 calendar months; canonical UTC close/continuity, scope and resource guards stay intact.
+- Added zero-write, zero-network Capital Rotation D1 chronological tranche preview (4+4+4+3 missing closed UTC days for Oct 6–20 BTC/ETH), with source cutoff/8-candle tests and explicit `execution_allowed=false` even on healthy input. Original 15-day DQ1B execution remains HOLD because original max total gap=4, load1 >1.5 and disk <120 GiB.
+- 27 focused tests PASS including existing guarded DQ1B regression. No producer, systemd timer, market archive, Web 8877, READY/PAPER/BE/Telegram or live order changes. Plan: docs/operations/SPOT_V4_CR_P0_D1_TRANCHE_PREVIEW_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 archive freshness truth in existing trusted Web (READ-ONLY)
 - Added bounded UTC D1 source-memory freshness read model to existing Capital Rotation Web 8877. Reads existing BTC/ETH monthly normalized D1 files and memory provenance without external requests, changes to root PAPER producer, or rerunning data collector. Displays stale memory and BTC/ETH daily gap; marks 7D breadth NOT READY while evidence stale.
 - Real VPS read-model QA at 2026-10-21: last closed BTC/ETH D1 on Oct 5, expected Oct 20, lag 15 days; memory snapshot Oct 5 (~15.3 days). 1H RS and ROT/IGN/authority remain unchanged.
