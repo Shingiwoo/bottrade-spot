@@ -27,3 +27,13 @@ The injected `.bs-global-nav-links` rule used `right:0`, a fixed minimum width a
 ## Operational safety
 
 No changes to Unified BS, Strategy Matrix, Signal Dev PAPER, READY, Telegram, BE or LIVE. Web deploy requires pinned source, root-trusted release, previous symlink/rollback, scoped local tests, service health and HTTP smoke per existing R1 runbook.
+
+
+## Isolated QA result (2026-10-21)
+
+- GitHub content blob parity: `web_access.py=815f5dec632ea7998ed439a205f9bddc2c22982e`, test blob `b90055d7ba0bb887992a98bacc2fb59dbc14f2b3`.
+- SentinelX `control-plane`: **6/6 focused test functions PASS**, invoked directly with temporary source copies and an explicit temporary monkeypatch adapter; fake credentials and temporary files only. This is **not** a `pytest` runner result (pytest is unavailable in the checked host interpreter).
+- Responsive width arithmetic/checks at 390, 691 and 768 CSS px: PASS. Desktop right alignment remains the baseline CSS path.
+- Private navigation exclusion, verifier rotation and fail-closed behavior checks: PASS.
+- Actual browser screenshot/drag test: `BROWSER_VISUAL_UNVERIFIED` (no Chromium on connected host).
+- Git merge, root-trusted Web release, service switch and public HTTP after-cutover: **PENDING**. Do not label source-only QA as deployed.
