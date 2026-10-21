@@ -80,3 +80,13 @@ Robots directives are **not** a confidentiality or access-control boundary. Priv
 7. Publish the Cloudflare hostname only once authenticated-route checks pass; verify HTTPS response on `https://bot.frexcore.com` and monitor `fresh-rotation-web.service` startup logs. Preserve old release for instant rollback.
 
 **Status when written:** source branch only; no automatic root deployment, Cloudflare DNS change, or claim of public-domain activation. Production verification must be recorded after the operator performs controlled cutover.
+
+## 2026-10-21 isolated FastAPI HTTP acceptance (source branch)
+
+- Exact tested source: `891b24737f20b8589c9d122442024e5a677ef79d`.
+- Isolated Git worktree: `/home/sentinelx-bot-worktrees/bottrade-web-private-domain-test-20261021` (not the active presentation symlink).
+- Trusted existing Web runtime interpreter used; ephemeral Uvicorn bound to `127.0.0.1:18877`, terminated after testing. No new persistent service and no production state writes.
+- PASS: six public routes, global menu, noindex response header; all four private routes redirect to login; private APIs return 401; static HTML bypass returns 404; `robots.txt` and API write gate; authenticated private page and no-store; interactive verifier rotation revokes the prior browser session.
+- No real password used: temporary test password and temporary file; Secure-cookie override limited to the loopback test process, not production.
+- `pytest` is not installed in either system Python or existing trusted Web venv. Focused Python AST/behavior tests and real FastAPI HTTP smoke PASS; conventional `pytest` invocation remains **NOT RUN**, not falsely marked PASS.
+- Cloudflare `summer-heart-e13d` API: connectivity PASS, DNS zones `[]`. Dashboard token currently has account-level permissions, but zone-level `Zone:Zone:Read` and `Zone:DNS:Edit` for `frexcore.com` are still required for API zone discovery/record writes. DNS/tunnel routing and HTTPS external acceptance remain blocked pending operator permission adjustment.
