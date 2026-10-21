@@ -6,6 +6,7 @@
   <title>Unified BS · Fresh Rotation</title>
   <link rel="stylesheet" href="/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011">
   <link rel="stylesheet" href="/static/macro-summary-modal.css?v=etf-flow-20261020-r1">
+  <link rel="stylesheet" href="/static/live-monitor-layout.css?v=20261021-v1">
 </head>
 <body>
   <div class="shell">
@@ -31,7 +32,9 @@
         </details>
         <div class="actions">
           <button id="glossaryBtn" class="btn secondary" title="Arti istilah sistem">Arti Istilah</button>
-          <button id="macroSummaryBtn" class="btn secondary" type="button" title="Ringkasan prediksi dan koreksi Weekly Macro BTC">Macro BTC</button>
+          <a id="macroSummaryBtn" class="btn secondary" href="/macro" title="Halaman detail Macro BTC">Macro BTC</a>
+          <button id="liveAlertOverviewBtn" type="button" class="btn secondary" aria-haspopup="dialog" aria-controls="liveAlertOverviewDialog">Live Alerts</button>
+          <button id="focusedPositionsOverviewBtn" type="button" class="btn secondary" aria-haspopup="dialog" aria-controls="focusedPositionsOverviewDialog">Focused Positions</button>
           <button id="refreshBtn" class="btn secondary">Refresh</button>
           <button id="copyTopBtn" class="btn primary">Copy Top 10</button>
         </div>
@@ -70,54 +73,85 @@
     </div>
 
 
-    <div class="alert-focused-grid ops-trio" aria-label="Live alerts, focused positions, and market movers">
-    <section class="panel custom-signal-panel" aria-label="Live alert and signal notifications">
-      <div class="panel-head">
+    <div class="alert-focused-grid ops-trio" aria-label="Ringkasan Macro BTC dan Market Movers">
+  <section id="macroSummaryDialog" class="panel macro-inline-panel macro-mini-dialog" aria-labelledby="macroSummaryTitle" aria-describedby="macroSummaryDescription">
+    <div class="macro-mini-shell">
+      <header class="macro-mini-header">
         <div>
-          <h2>Live Alert / Signal Notifications</h2>
-          <p class="muted">State berasal dari evaluator server P7. ARMED ditampilkan sebelum trigger; Web hanya surface delivery, dan Telegram bersifat event-only—ARMED tidak mengirim Telegram.</p>
+          <div class="macro-mini-eyebrow">M1 FORECAST · M2 ACTUAL · M7 KOREKSI</div>
+          <h2 id="macroSummaryTitle">Ringkasan Macro BTC</h2>
         </div>
-        <span id="customSignalStatus" class="performance-note">Memuat alert…</span>
-      </div>
-      <div id="liveAlertBanner" class="live-alert-banner" hidden aria-live="polite">
-        <span id="liveAlertBannerKind" class="live-alert-kind">ALERT</span>
-        <strong id="liveAlertBannerText">—</strong>
-        <small id="liveAlertBannerTime">—</small>
-      </div>
-      <div class="table-wrap custom-signal-table-wrap" role="region" aria-label="Daftar Live Alert terbaru">
-        <table class="custom-signal-table compact-ops-table">
-          <thead><tr><th>Keterangan</th></tr></thead>
-          <tbody id="customSignalRows"><tr><td class="loading">Memuat…</td></tr></tbody>
-        </table>
-      </div>
-      <nav id="liveAlertPager" class="live-alert-pagination" aria-label="Halaman Live Alert">
-        <button id="liveAlertPrevBtn" class="btn mini secondary" type="button" aria-label="Halaman alert sebelumnya" disabled>‹ Prev</button>
-        <span id="liveAlertPageStatus" role="status" aria-live="polite">Halaman 1 / 1</span>
-        <button id="liveAlertNextBtn" class="btn mini secondary" type="button" aria-label="Halaman alert selanjutnya" disabled>Next ›</button>
-      </nav>
-    </section>
-
-    <section class="panel focused-position-panel" aria-label="Focused manual positions">
-      <div class="panel-head focused-position-head">
-        <div>
-          <div class="eyebrow">MANUAL POSITION · ADVISORY ONLY</div>
-          <h2>Focused Positions</h2>
-          <p class="muted">Posisi manual operator. Terpisah dari Open PAPER Positions; root hanya memuat compact truth + current price, tanpa deep evidence.</p>
+        <a id="macroSummaryDetailLink" class="btn primary" href="/macro">Detail Macro BTC ↗</a>
+      </header>
+      <div class="macro-mini-body">
+        <p id="macroSummaryDescription" class="macro-mini-muted">Prediksi mingguan tetap dibekukan; actual resmi dan koreksi ditampilkan terpisah. Bukan sinyal trading.</p>
+        <div class="macro-mini-headline" role="status">
+          <span class="macro-mini-status" id="macroSummaryStatus">MEMUAT</span>
+          <span class="macro-mini-muted" id="macroSummaryWeek">—</span>
+          <span class="macro-mini-muted" id="macroSummaryConfidence">—</span>
         </div>
-        <div class="focused-position-head-actions">
-          <span id="focusedPositionStatus" class="performance-note">Memuat posisi…</span>
-          <button id="focusedPositionAddBtn" class="btn primary" type="button">+ Add Position</button>
+        <div class="macro-mini-summary">
+          <div><small>BTC saat forecast</small><strong id="macroSummaryBtc">—</strong></div>
+          <div><small>Event resmi</small><strong id="macroSummaryActualCount">—</strong></div>
+          <div><small>Update</small><strong id="macroSummaryUpdated">—</strong></div>
         </div>
+        <section class="macro-mini-block" aria-label="Skenario mingguan Macro BTC">
+          <h3>Skenario minggu ini</h3>
+          <div class="macro-mini-cases">
+            <article class="macro-mini-case">
+              <strong>BASE</strong><p id="macroSummaryBase">—</p>
+            </article>
+            <article class="macro-mini-case macro-mini-case-bull">
+              <strong>BULL</strong><p id="macroSummaryBull">—</p>
+              <p class="macro-mini-level">Breakout: <span id="macroSummaryBullSwitch">—</span></p>
+            </article>
+            <article class="macro-mini-case macro-mini-case-bear">
+              <strong>BEAR</strong><p id="macroSummaryBear">—</p>
+              <p class="macro-mini-level">Breakdown: <span id="macroSummaryBearSwitch">—</span></p>
+            </article>
+          </div>
+        </section>
+        <section class="macro-mini-block" aria-label="Skenario BTC harian pukul 07.00 WIB">
+          <h3>Skenario hari ini · 07.00 WIB</h3>
+          <p class="macro-mini-muted" id="macroSummaryDailyStatus">Menunggu snapshot harian.</p>
+          <div class="macro-mini-cases">
+            <article class="macro-mini-case"><strong>BASE</strong><p id="macroSummaryDailyBase">—</p></article>
+            <article class="macro-mini-case macro-mini-case-bull"><strong>BULL</strong><p id="macroSummaryDailyBull">—</p></article>
+            <article class="macro-mini-case macro-mini-case-bear"><strong>BEAR</strong><p id="macroSummaryDailyBear">—</p></article>
+          </div>
+          <p class="macro-mini-muted" id="macroSummaryDailyMeta">Sumber: candle BTC tertutup. Macro lainnya dapat parsial.</p>
+          <div class="macro-mini-correction" id="macroSummaryDailyPost">Evaluasi pasca-rilis belum tersedia.</div>
+        </section>
+        <section class="macro-mini-block" aria-label="Institutional BTC ETF Flow Radar">
+          <h3>Institutional Flow Radar · ETF BTC AS</h3>
+          <p class="macro-mini-muted" id="macroSummaryEtfDate">Menunggu data Farside.</p>
+          <div class="macro-mini-summary">
+            <div><small>Total ETF</small><strong id="macroSummaryEtfTotal">—</strong></div>
+            <div><small>BlackRock IBIT</small><strong id="macroSummaryEtfIbit">—</strong></div>
+            <div><small>Selain IBIT</small><strong id="macroSummaryEtfOther">—</strong></div>
+          </div>
+          <div id="macroSummaryEtfStatus" class="macro-mini-correction">Sumber ETF belum tersedia.</div>
+        </section>
+        <section class="macro-mini-block" aria-label="Rilis ekonomi terdekat" hidden>
+          <h3>Rilis ekonomi terdekat dan terakhir</h3>
+          <ol id="macroSummaryEvents" class="macro-mini-events">
+            <li class="macro-mini-empty">Menunggu kalender…</li>
+          </ol>
+        </section>
+        <section class="macro-mini-block" aria-label="Koreksi skenario BTC" hidden>
+          <h3>Koreksi terakhir (M7)</h3>
+          <div class="macro-mini-correction" id="macroSummaryRevision">Memeriksa revisi minggu berjalan…</div>
+        </section>
       </div>
-      <div class="table-wrap focused-position-table-wrap" role="region" aria-label="Focused Positions dan tindakan manual">
-        <table class="focused-position-table compact-ops-table">
-          <thead><tr><th>Keterangan</th><th>Action</th></tr></thead>
-          <tbody id="focusedPositionRows">
-            <tr><td colspan="2" class="loading">Memuat focused positions…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <footer class="macro-mini-footer">
+        <span class="macro-mini-footnote">Sumber: state Macro bottrade-spot. Data parsial tetap ditandai PARTIAL/WAIT_OFFICIAL.</span>
+        <div class="macro-mini-actions">
+          <button id="macroSummaryRefreshBtn" class="btn secondary" type="button">Perbarui</button>
+          
+        </div>
+      </footer>
+    </div>
+  </section>
 
     <section class="panel mover-panel" aria-label="Market Movers Top 10 Gainers and Top 10 Losers">
       <div class="panel-head">
@@ -246,6 +280,10 @@
         <div class="primary-empty">Memuat Primary-4…</div>
       </div>
 
+    </section>
+    <details id="secondaryWorkflowDetails" class="bs-secondary-workflow">
+      <summary class="bs-secondary-workflow-toggle"><strong>Analisis Lanjutan</strong><span>Watch / Reentry · Trade Decision Board · Rotation Candidates · Open PAPER Positions</span></summary>
+      <div class="bs-secondary-workflow-content">
       <div class="reconciliation-strip-head">
         <div>
           <strong>Watch / Reentry / Captured / Not Now</strong>
@@ -255,7 +293,6 @@
       </div>
       <p id="reconciliationNativeWatchStatus" class="performance-note" role="status">Native Pattern/Lane WATCH current: memeriksa exact-current owner evidence…</p>
       <div id="reconciliationGroupRows" class="reconciliation-group-rows"></div>
-    </section>
 
     <div class="comparison-row candidate-workflow-stack" aria-label="Trade decisions">
       <section class="panel comparison-panel trade-decision-panel">
@@ -385,12 +422,79 @@
         </table>
       </div>
     </section>
+      </div>
+    </details>
 
     <footer>
       <span>Access policy: SSH tunnel / loopback only</span>
       <span id="servedAt">—</span>
     </footer>
   </div>
+
+
+  <dialog id="liveAlertOverviewDialog" class="bs-operator-dialog ops-trio" aria-labelledby="liveAlertOverviewTitle">
+    <div class="bs-operator-modal-shell">
+      <div class="bs-operator-modal-header">
+        <h2 id="liveAlertOverviewTitle">Live Alert / Signal Notifications</h2>
+        <button id="liveAlertOverviewClose" type="button" class="btn secondary">Tutup ✕</button>
+      </div>
+      <section class="panel custom-signal-panel" aria-label="Live alert and signal notifications">
+      <div class="panel-head">
+        <div>
+          <h2>Live Alert / Signal Notifications</h2>
+          <p class="muted">State berasal dari evaluator server P7. ARMED ditampilkan sebelum trigger; Web hanya surface delivery, dan Telegram bersifat event-only—ARMED tidak mengirim Telegram.</p>
+        </div>
+        <span id="customSignalStatus" class="performance-note">Memuat alert…</span>
+      </div>
+      <div id="liveAlertBanner" class="live-alert-banner" hidden aria-live="polite">
+        <span id="liveAlertBannerKind" class="live-alert-kind">ALERT</span>
+        <strong id="liveAlertBannerText">—</strong>
+        <small id="liveAlertBannerTime">—</small>
+      </div>
+      <div class="table-wrap custom-signal-table-wrap" role="region" aria-label="Daftar Live Alert terbaru">
+        <table class="custom-signal-table compact-ops-table">
+          <thead><tr><th>Keterangan</th></tr></thead>
+          <tbody id="customSignalRows"><tr><td class="loading">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+      <nav id="liveAlertPager" class="live-alert-pagination" aria-label="Halaman Live Alert">
+        <button id="liveAlertPrevBtn" class="btn mini secondary" type="button" aria-label="Halaman alert sebelumnya" disabled>‹ Prev</button>
+        <span id="liveAlertPageStatus" role="status" aria-live="polite">Halaman 1 / 1</span>
+        <button id="liveAlertNextBtn" class="btn mini secondary" type="button" aria-label="Halaman alert selanjutnya" disabled>Next ›</button>
+      </nav>
+    </section>
+    </div>
+  </dialog>
+
+  <dialog id="focusedPositionsOverviewDialog" class="bs-operator-dialog ops-trio" aria-labelledby="focusedPositionsOverviewTitle">
+    <div class="bs-operator-modal-shell">
+      <div class="bs-operator-modal-header">
+        <h2 id="focusedPositionsOverviewTitle">Manual Focused Positions</h2>
+        <button id="focusedPositionsOverviewClose" type="button" class="btn secondary">Tutup ✕</button>
+      </div>
+      <section class="panel focused-position-panel" aria-label="Focused manual positions">
+      <div class="panel-head focused-position-head">
+        <div>
+          <div class="eyebrow">MANUAL POSITION · ADVISORY ONLY</div>
+          <h2>Focused Positions</h2>
+          <p class="muted">Posisi manual operator. Terpisah dari Open PAPER Positions; root hanya memuat compact truth + current price, tanpa deep evidence.</p>
+        </div>
+        <div class="focused-position-head-actions">
+          <span id="focusedPositionStatus" class="performance-note">Memuat posisi…</span>
+          <button id="focusedPositionAddBtn" class="btn primary" type="button">+ Add Position</button>
+        </div>
+      </div>
+      <div class="table-wrap focused-position-table-wrap" role="region" aria-label="Focused Positions dan tindakan manual">
+        <table class="focused-position-table compact-ops-table">
+          <thead><tr><th>Keterangan</th><th>Action</th></tr></thead>
+          <tbody id="focusedPositionRows">
+            <tr><td colspan="2" class="loading">Memuat focused positions…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    </div>
+  </dialog>
 
   <dialog id="liveAlertDetailDialog" class="live-alert-detail-dialog" aria-labelledby="liveAlertDetailTitle">
     <div class="live-alert-detail-shell">
@@ -682,89 +786,13 @@
     <div id="glossaryEmpty" class="glossary-empty" hidden>Tidak ada istilah yang cocok.</div>
   </dialog>
 
-  <dialog id="macroSummaryDialog" class="macro-mini-dialog" aria-labelledby="macroSummaryTitle" aria-describedby="macroSummaryDescription">
-    <div class="macro-mini-shell">
-      <header class="macro-mini-header">
-        <div>
-          <div class="macro-mini-eyebrow">M1 FORECAST · M2 ACTUAL · M7 KOREKSI</div>
-          <h2 id="macroSummaryTitle">Ringkasan Macro BTC</h2>
-        </div>
-        <button id="macroSummaryCloseBtn" class="btn secondary" type="button" aria-label="Tutup ringkasan Macro BTC">Tutup ✕</button>
-      </header>
-      <div class="macro-mini-body">
-        <p id="macroSummaryDescription" class="macro-mini-muted">Prediksi mingguan tetap dibekukan; actual resmi dan koreksi ditampilkan terpisah. Bukan sinyal trading.</p>
-        <div class="macro-mini-headline" role="status">
-          <span class="macro-mini-status" id="macroSummaryStatus">MEMUAT</span>
-          <span class="macro-mini-muted" id="macroSummaryWeek">—</span>
-          <span class="macro-mini-muted" id="macroSummaryConfidence">—</span>
-        </div>
-        <div class="macro-mini-summary">
-          <div><small>BTC saat forecast</small><strong id="macroSummaryBtc">—</strong></div>
-          <div><small>Event resmi</small><strong id="macroSummaryActualCount">—</strong></div>
-          <div><small>Update</small><strong id="macroSummaryUpdated">—</strong></div>
-        </div>
-        <section class="macro-mini-block" aria-label="Skenario mingguan Macro BTC">
-          <h3>Skenario minggu ini</h3>
-          <div class="macro-mini-cases">
-            <article class="macro-mini-case">
-              <strong>BASE</strong><p id="macroSummaryBase">—</p>
-            </article>
-            <article class="macro-mini-case macro-mini-case-bull">
-              <strong>BULL</strong><p id="macroSummaryBull">—</p>
-              <p class="macro-mini-level">Breakout: <span id="macroSummaryBullSwitch">—</span></p>
-            </article>
-            <article class="macro-mini-case macro-mini-case-bear">
-              <strong>BEAR</strong><p id="macroSummaryBear">—</p>
-              <p class="macro-mini-level">Breakdown: <span id="macroSummaryBearSwitch">—</span></p>
-            </article>
-          </div>
-        </section>
-        <section class="macro-mini-block" aria-label="Skenario BTC harian pukul 07.00 WIB">
-          <h3>Skenario hari ini · 07.00 WIB</h3>
-          <p class="macro-mini-muted" id="macroSummaryDailyStatus">Menunggu snapshot harian.</p>
-          <div class="macro-mini-cases">
-            <article class="macro-mini-case"><strong>BASE</strong><p id="macroSummaryDailyBase">—</p></article>
-            <article class="macro-mini-case macro-mini-case-bull"><strong>BULL</strong><p id="macroSummaryDailyBull">—</p></article>
-            <article class="macro-mini-case macro-mini-case-bear"><strong>BEAR</strong><p id="macroSummaryDailyBear">—</p></article>
-          </div>
-          <p class="macro-mini-muted" id="macroSummaryDailyMeta">Sumber: candle BTC tertutup. Macro lainnya dapat parsial.</p>
-          <div class="macro-mini-correction" id="macroSummaryDailyPost">Evaluasi pasca-rilis belum tersedia.</div>
-        </section>
-        <section class="macro-mini-block" aria-label="Institutional BTC ETF Flow Radar">
-          <h3>Institutional Flow Radar · ETF BTC AS</h3>
-          <p class="macro-mini-muted" id="macroSummaryEtfDate">Menunggu data Farside.</p>
-          <div class="macro-mini-summary">
-            <div><small>Total ETF</small><strong id="macroSummaryEtfTotal">—</strong></div>
-            <div><small>BlackRock IBIT</small><strong id="macroSummaryEtfIbit">—</strong></div>
-            <div><small>Selain IBIT</small><strong id="macroSummaryEtfOther">—</strong></div>
-          </div>
-          <div id="macroSummaryEtfStatus" class="macro-mini-correction">Sumber ETF belum tersedia.</div>
-        </section>
-        <section class="macro-mini-block" aria-label="Rilis ekonomi terdekat">
-          <h3>Rilis ekonomi terdekat dan terakhir</h3>
-          <ol id="macroSummaryEvents" class="macro-mini-events">
-            <li class="macro-mini-empty">Menunggu kalender…</li>
-          </ol>
-        </section>
-        <section class="macro-mini-block" aria-label="Koreksi skenario BTC">
-          <h3>Koreksi terakhir (M7)</h3>
-          <div class="macro-mini-correction" id="macroSummaryRevision">Memeriksa revisi minggu berjalan…</div>
-        </section>
-      </div>
-      <footer class="macro-mini-footer">
-        <span class="macro-mini-footnote">Sumber: state Macro bottrade-spot. Data parsial tetap ditandai PARTIAL/WAIT_OFFICIAL.</span>
-        <div class="macro-mini-actions">
-          <button id="macroSummaryRefreshBtn" class="btn secondary" type="button">Perbarui</button>
-          <a href="/macro" class="macro-mini-full-link">Buka analisis lengkap ↗</a>
-        </div>
-      </footer>
-    </div>
-  </dialog>
+
 
   <div id="toast" class="toast" role="status"></div>
   <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r3-basic">
   <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r3-basic"></script>
   <script src="/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011-bs-gate-20261015-sonar-native-watch-20261015-p1-detection-20261016-confirmed-only-20261016-p2a-boardwait-2000ea9e-20261020"></script>
-  <script defer src="/static/macro-summary-modal.js?v=etf-flow-20261020-r1"></script>
+  <script defer src="/static/macro-summary-modal.js?v=20261021-inline-v1"></script>
+  <script defer src="/static/live-monitor-layout.js?v=20261021-v1"></script>
 </body>
 </html>

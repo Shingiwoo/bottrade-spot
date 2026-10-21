@@ -30,3 +30,8 @@ Resource distinction: free disk observed approximately 115.4 GiB during this sou
 Official Binance Spot REST documentation checked on 2026-10-21: https://developers.binance.com/en/docs/products/spot/rest-api . No Binance API request, signed TRADE action or endpoint change was made.
 
 Roadmap remains L0/S8 executable HOLD, L2 natural geometry reasons PARTIAL, followed by L3 movement stages and L4 FAST/MEDIUM/SWING under exact canonical identity.
+
+
+## 2026-10-21 — Later real wheel binary review
+
+The earlier source-only review's zero actual wheel bytes verified has now been superseded by a separate read-only protected audit discovering existing 18 actual wheel archives. All 18 SHA256 ZIP files and 4360 internal RECORD file hashes match and pass integrity checks (11 new tests). Still no installer, pip, runtime source or Web cutover. The historical G2 installer remains bound to db637 and is NOT authorized for WATCH v1.1. Full evidence docs/operations/SPOT_V4_L0_S8_WATCH_V11_LOCAL_WHEEL_BINARY_ATTESTATION_20261021.md.
