@@ -120,7 +120,7 @@ def test_no_fixture_time_execution_or_untrusted_checkout(tmp_path):
 
 def test_rollback_restores_partition_manifest_exact_original_bytes(tmp_path):
     make_d1(tmp_path)
-    target=op._targets(tmp_path,["BTCUSDT"],date(2026,10,9))
+    target=op._targets(tmp_path,["BTCUSDT"],date(2026,10,6),date(2026,10,9))
     backup=tmp_path/"backup"
     manifest={}
     for rel,p in target.items():
@@ -139,7 +139,7 @@ def test_rollback_restores_partition_manifest_exact_original_bytes(tmp_path):
                        "original_gid":p.stat().st_gid,
                        "original_mode":p.stat().st_mode & 0o777}
         p.write_bytes(b"corrupted_partial_write")
-    op._rollback(tmp_path,date(2026,10,9),["BTCUSDT"],backup,manifest)
+    op._rollback(tmp_path,date(2026,10,6),date(2026,10,9),["BTCUSDT"],backup,manifest)
     for rel,p in target.items():
         assert p.read_bytes()==(backup/rel).read_bytes()
     assert all(p.is_file() for p in target.values())
@@ -147,7 +147,7 @@ def test_rollback_restores_partition_manifest_exact_original_bytes(tmp_path):
 
 def test_rollback_deletes_only_new_created_manifest(tmp_path):
     make_d1(tmp_path)
-    targets=op._targets(tmp_path,["BTCUSDT"],date(2026,10,9))
+    targets=op._targets(tmp_path,["BTCUSDT"],date(2026,10,6),date(2026,10,9))
     manifest={}
     backup=tmp_path/"backups"
     for rel,path in targets.items():
@@ -166,6 +166,63 @@ def test_rollback_deletes_only_new_created_manifest(tmp_path):
             manifest[rel]={"existed":False}
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_bytes(b"partial")
-    op._rollback(tmp_path,date(2026,10,9),["BTCUSDT"],backup,manifest)
+    op._rollback(tmp_path,date(2026,10,6),date(2026,10,9),["BTCUSDT"],backup,manifest)
     for rel,path in targets.items():
         assert path.exists() is manifest[rel]["existed"]
+
+
+
+def test_cross_month_target_set_contains_all_producer_partitions(tmp_path):
+    targets = op._targets(
+        tmp_path, ["BTCUSDT", "ETHUSDT"],
+        date(2026, 10, 30), date(2026, 11, 2),
+    )
+    assert len(targets) == 6  # Oct + Nov + manifest, per symbol
+    assert "normalized/1d/BTCUSDT/BTCUSDT-1d-2026-10.csv.gz" in targets
+    assert "normalized/1d/BTCUSDT/BTCUSDT-1d-2026-11.csv.gz" in targets
+    assert "manifests/1d/ETHUSDT.json" in targets
+    assert len(op._targets(tmp_path, ["BTCUSDT"],
+                           date(2026, 12, 30), date(2027, 1, 2))) == 3
+
+
+def test_cross_month_rollback_restores_old_and_removes_new_partition(tmp_path):
+    start, end = date(2026, 10, 30), date(2026, 11, 2)
+    targets = op._targets(tmp_path, ["BTCUSDT"], start, end)
+    backup = tmp_path / "protected-originals"
+    manifest = {}
+    for rel, target in targets.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if "2026-11" in rel:
+            manifest[rel] = {"existed": False}
+            target.write_bytes(b"download-created-nov-partition")
+            continue
+        initial = b"original-month" if "normalized/" in rel else b'{"sources":[]}'
+        target.write_bytes(initial)
+        target.chmod(0o640)
+        src = backup / rel
+        src.parent.mkdir(parents=True, exist_ok=True)
+        src.write_bytes(initial)
+        stat = target.stat()
+        manifest[rel] = {
+            "existed": True,
+            "sha256": hashlib.sha256(initial).hexdigest(),
+            "original_uid": stat.st_uid, "original_gid": stat.st_gid,
+            "original_mode": stat.st_mode & 0o777,
+        }
+        target.write_bytes(b"bad-partial-append")
+
+    op._rollback(tmp_path, start, end, ["BTCUSDT"], backup, manifest)
+    for rel, item in manifest.items():
+        target = targets[rel]
+        if not item["existed"]:
+            assert not target.exists()
+        else:
+            assert target.read_bytes() == (backup / rel).read_bytes()
+            assert (target.stat().st_mode & 0o777) == item["original_mode"]
+
+
+def test_out_of_bounds_backup_target_fails_before_any_backup(tmp_path):
+    with pytest.raises(ValueError, match="BACKUP_WINDOW_NOT_BOUNDED"):
+        op._targets(tmp_path, ["BTCUSDT"], date(2026, 10, 1), date(2026, 10, 5))
+    with pytest.raises(ValueError, match="BACKUP_WINDOW_NOT_BOUNDED"):
+        op._targets(tmp_path, ["BTCUSDT"], date(2026, 10, 10), date(2026, 10, 5))

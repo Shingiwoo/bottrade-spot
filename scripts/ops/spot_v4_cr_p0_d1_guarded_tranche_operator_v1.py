@@ -149,18 +149,24 @@ def _trusted_checkout(repo: Path, approved_sha: str) -> None:
         raise RuntimeError("EXECUTION_REFUSED_DIRTY_RELEASE")
 
 
-def _targets(root: Path, symbols: list[str], end: date) -> dict[str, Path]:
+def _targets(root: Path, symbols: list[str], start: date, end: date) -> dict[str, Path]:
+    """Include EVERY monthly partition the canonical D1 producer can touch."""
+    from screener_v33.spot_v4.capital_rotation_history_v1 import iter_months
+
+    if end < start or (end - start).days >= MAX_MISSING_DAYS:
+        raise ValueError("BACKUP_WINDOW_NOT_BOUNDED")
     base = root / "market/binance/spot/capital_rotation_v1"
     targets = {}
     for sym in symbols:
-        rel = f"normalized/1d/{sym}/{sym}-1d-{end:%Y-%m}.csv.gz"
-        targets[rel] = base / rel
+        for month in iter_months(start, end):
+            rel = f"normalized/1d/{sym}/{sym}-1d-{month:%Y-%m}.csv.gz"
+            targets[rel] = base / rel
         rel = f"manifests/1d/{sym}.json"
         targets[rel] = base / rel
     return targets
 
 
-def _backup(root: Path, symbols: list[str], end: date) -> tuple[Path, dict]:
+def _backup(root: Path, symbols: list[str], start: date, end: date) -> tuple[Path, dict]:
     tx = datetime.now(UTC).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:10]
     BACKUP_PREFIX.mkdir(parents=True, exist_ok=True, mode=0o700)
     if BACKUP_PREFIX.stat().st_uid != 0 or BACKUP_PREFIX.stat().st_mode & 0o077:
@@ -168,7 +174,7 @@ def _backup(root: Path, symbols: list[str], end: date) -> tuple[Path, dict]:
     folder = BACKUP_PREFIX / tx
     folder.mkdir(mode=0o700)
     manifest = {}
-    for rel, file in _targets(root, symbols, end).items():
+    for rel, file in _targets(root, symbols, start, end).items():
         if file.is_symlink():
             raise RuntimeError("SYMLINK_DATA_TARGET_BLOCKED")
         item = {"existed": file.is_file()}
@@ -189,9 +195,9 @@ def _backup(root: Path, symbols: list[str], end: date) -> tuple[Path, dict]:
     return folder, manifest
 
 
-def _rollback(root: Path, end: date, symbols: list[str],
+def _rollback(root: Path, start: date, end: date, symbols: list[str],
               backup: Path, manifest: dict) -> None:
-    for rel, target in _targets(root, symbols, end).items():
+    for rel, target in _targets(root, symbols, start, end).items():
         was = manifest[rel]
         if target.is_symlink():
             raise RuntimeError("ROLLBACK_MANUAL_SYMLINK_TARGET:" + rel)
@@ -211,7 +217,7 @@ def _rollback(root: Path, end: date, symbols: list[str],
             os.replace(temporary, target)
         elif target.exists():
             target.unlink()
-    for rel, target in _targets(root, symbols, end).items():
+    for rel, target in _targets(root, symbols, start, end).items():
         item = manifest[rel]
         if item["existed"]:
             if _sha(target) != item["sha256"]:
@@ -257,6 +263,7 @@ def _run(args: argparse.Namespace, now: datetime) -> int:
         if not final["eligible_at_preview"]:
             raise RuntimeError("EXECUTION_REFUSED_FINAL_RESOURCE_OR_SOURCE_GATE")
         backup, originals = _backup(DEFAULT_DATA_ROOT, args.symbols,
+                                    args.expected_last_date + timedelta(days=1),
                                     args.tranche_end)
         command = [
             sys.executable, str(repo / "scripts/spot_v4_capital_rotation_backfill_v1.py"),
@@ -277,7 +284,8 @@ def _run(args: argparse.Namespace, now: datetime) -> int:
             if not all(result.values()):
                 raise RuntimeError("CLOSED_BAR_CHECKPOINT_FAILED")
         except BaseException:
-            _rollback(DEFAULT_DATA_ROOT, args.tranche_end, args.symbols,
+            _rollback(DEFAULT_DATA_ROOT, args.expected_last_date + timedelta(days=1),
+                      args.tranche_end, args.symbols,
                       backup, originals)
             print("ROLLED_BACK_ORIGINAL_ARCHIVE_MANIFESTS", flush=True)
             raise
