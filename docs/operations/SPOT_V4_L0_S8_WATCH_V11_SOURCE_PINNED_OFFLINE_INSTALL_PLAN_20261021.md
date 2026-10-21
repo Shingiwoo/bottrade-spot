@@ -42,3 +42,8 @@ All original BS/Signal Dev/Web runtime files and active source ledgers remain un
 ## 2026-10-21 — Declared default wheel dependency graph PASS (not installation)
 
 A new read-only PEP 508 metadata graph gate has reattested all 18 binary wheel SHA256, 4360 internal RECORD file hashes, the existing source-only install plan SHA and all 128 Requires-Dist declarations. For CPython 3.14.4/Linux/x86_64 with no requested extras, 13 active required dependencies have no missing packages or version conflicts (17 new focused tests PASS). This does NOT upgrade the plan to an actual installer or executable release. New runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_PEP508_DEPENDENCY_CLOSURE_20261021.md.
+
+
+## 2026-10-21 — Separate VENV-only operator implementation: read-only preflight HOLD
+
+An explicit root-only new VENV operator was implemented after the source-only plan. Its default preflight verifies fully staged app source, new release ID, 18 wheel pin hashes and independent VENV-only/no-cutover operator approval. The actual new FULL app release and approval remain ABSENT, so preflight returns HOLD and did not run pip (15 synthetic tests PASS). Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_VENV_ONLY_OPERATOR_INSTALLER_20261021.md.

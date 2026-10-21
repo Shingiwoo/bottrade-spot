@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 VENV-only offline operator source and preflight HOLD
+- Added explicitly opt-in root VENV-only executable operator source with default READ-ONLY preflight. It validates pinned original offline installer plan, 18 wheel bytes/lock, exact Python binary and NEW immutable full-app 2,500+ file SHA manifest plus separate root-owned VENV-only operator approval. No automatic source staging, trading or service cutover.
+- Original VPS preflight correctly HOLDs with new complete release source absent and independent operator approval absent. No pip/venv installation; 15 synthetic unit tests PASS. Audit receipt root-only 0600. Full source, trusted native/ELF, OS S8/credential/rollback and Bottrade 8877 reader-first remain HOLD.
+- Ops docs/operations/SPOT_V4_L0_S8_WATCH_V11_VENV_ONLY_OPERATOR_INSTALLER_20261021.md. Webanalisa 8866 OFF, original BS and Signal Dev unchanged.
+
 ## 2026-10-21 — Capital Rotation P0 canonical backfill dry-run is truly read-only
 - Existing one-shot Binance archive backfill wrote universe.json before checking --dry-run, silently overwriting audit receipts even in inspection mode. Fixed ordering: dry-run prints model/plan and explicit NOT_WRITTEN status without creating or overwriting state files. Actual backfill keeps existing universe.json writer intact.
 - Two direct isolated process negative tests prove no new directories and unchanged preexisting universe/latest_summary receipts; 60 focused original history/DQ1B/operator regressions PASS. No data production writes, no new collector/scheduler/cost/order.
