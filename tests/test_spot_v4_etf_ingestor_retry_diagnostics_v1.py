@@ -34,6 +34,7 @@ def test_cli_fail_closed_nonzero_and_preserves_later_retry(monkeypatch, capsys, 
     def boom(*args, **kwargs):
         raise ingestor.SourceUnavailable("LATEST_FIFTEEN_INCOMPLETE")
     monkeypatch.setattr(ingestor, "publish", boom)
+    monkeypatch.setattr(ingestor, "RETRY_DELAY_SECONDS", 0)
     monkeypatch.setattr(sys, "argv", ["etf_cli", "--research-root", str(tmp_path)])
     assert ingestor.main() == 1
     d = json.loads(capsys.readouterr().out)
@@ -41,7 +42,10 @@ def test_cli_fail_closed_nonzero_and_preserves_later_retry(monkeypatch, capsys, 
     assert d["source_error_code"] == "LATEST_FIFTEEN_INCOMPLETE"
     assert d["retry"] == "NEXT_ETF_TIMER"
     assert d["decision_authority"] == d["ready_effect"] == d["execution_effect"] == "NONE"
-    assert list(tmp_path.iterdir()) == []
+    health = json.loads((tmp_path/"spot_v4_institutional_flow_radar_v1/last_poll.json").read_text())
+    assert health["status"] == "SOURCE_UNAVAILABLE"
+    assert health["error_code"] == "LATEST_FIFTEEN_INCOMPLETE"
+    assert not (tmp_path/"spot_v4_institutional_flow_radar_v1/latest.json").exists()
 
 
 def test_cli_success_no_changes_to_model(monkeypatch, capsys, tmp_path):
@@ -52,13 +56,14 @@ def test_cli_success_no_changes_to_model(monkeypatch, capsys, tmp_path):
     assert ingestor.main() == 0
     d = json.loads(capsys.readouterr().out)
     assert d["status"] == "ALREADY_PUBLISHED"
+    assert json.loads((tmp_path/"spot_v4_institutional_flow_radar_v1/last_poll.json").read_text())["status"] == "SUCCESS"
 
 
 def test_timer_has_midday_retry_not_hourly_scrape():
     p = Path(__file__).resolve().parents[1] / "deploy/spot-v4-etf-institutional-flow-v1.timer"
     s = p.read_text()
-    assert s.count("OnCalendar=") == 3
-    for wib in ("07:40:00", "12:40:00", "19:40:00"):
+    assert s.count("OnCalendar=") == 4
+    for wib in ("07:40:00", "12:40:00", "19:40:00", "21:40:00"):
         assert ("OnCalendar=*-*-* " + wib + " Asia/Jakarta") in s
     assert "Unit=spot-v4-etf-institutional-flow-v1.service" in s
     assert "Persistent=true" in s
