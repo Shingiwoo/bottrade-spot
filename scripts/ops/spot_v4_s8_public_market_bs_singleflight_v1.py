@@ -27,7 +27,7 @@ from screener_v33.spot_v4.s8_market_only_egress_contract_v1 import (
     fetch_public_json, parse_untrusted_packet, public_request_path,
 )
 
-MAX_ACTIVE = 8
+MAX_ACTIVE = 16
 CACHE_TTL_SECONDS = 45.0
 
 
