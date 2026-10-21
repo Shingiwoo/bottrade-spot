@@ -25,15 +25,18 @@ PROTECTED = Path("/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1")
 LEGACY = Path("/home/market-intelligence-research/fresh_rotation_signal_dev_runtime/telegram")
 VAULT = Path("/root/.spot-s8-p012b")
 SOURCES = {
-    "spot_v4_strategy_matrix_shadow_v1.py": "5ad518c9f6f713e1c44953d12947f39f5a10fa64402524c7e348fc10a84f57ea",
+    "spot_v4_strategy_matrix_shadow_v1.py": "82ad4b4d9d0327289e5f9f73b213a77c39de32c11f5975a146c95fffffb41b18",
     "spot_v4_canonical_signal_dev_paper_v1.py": "db41daaa202d18733ec2b6f7a98cf186bbcf7d221abb83c988273e65562813e3",
 }
+# Only timers currently authorized for this maintenance transaction are paused.
+# The disabled housekeeping timer/service are observed and must stay dormant.
 TIMERS = (
     "spot-v4-unified-bs-v1.timer",
     "spot-v4-canonical-signal-dev-paper-v1.timer",
-    "spot-v4-storage-housekeeping.timer",
 )
 SERVICES = tuple(x.removesuffix(".timer") + ".service" for x in TIMERS)
+HOUSEKEEPING_TIMER = "spot-v4-storage-housekeeping.timer"
+HOUSEKEEPING_SERVICE = "spot-v4-storage-housekeeping.service"
 # Explicitly scoped continuity checkpoint. NOT all 46 source-referenced
 # research names and NOT a final S8 cutover allowlist.
 DOMAINS = (
@@ -171,6 +174,16 @@ def idle() -> bool:
                for x in SERVICES)
 
 
+def assert_housekeeping_dormant() -> None:
+    """Fail closed if previously disabled housekeeping unexpectedly starts."""
+    for unit in (HOUSEKEEPING_TIMER, HOUSEKEEPING_SERVICE):
+        if command("systemctl", "is-active", unit, check=False).stdout.strip() != "inactive":
+            raise RuntimeError("HOUSEKEEPING_NOT_INACTIVE:" + unit)
+    if (command("systemctl", "is-enabled", HOUSEKEEPING_TIMER,
+                check=False).stdout.strip() != "disabled"):
+        raise RuntimeError("HOUSEKEEPING_TIMER_NOT_DISABLED")
+
+
 def timer_state() -> dict[str, dict[str, str]]:
     d = {}
     for x in TIMERS:
@@ -179,10 +192,17 @@ def timer_state() -> dict[str, dict[str, str]]:
         if state != "active" or enabled != "enabled":
             raise RuntimeError("UNEXPECTED_TIMER_BASELINE:" + x)
         d[x] = {"active_before": state, "enabled_before": enabled}
+    assert_housekeeping_dormant()
+    d[HOUSEKEEPING_TIMER] = {
+        "active_before": "inactive",
+        "enabled_before": "disabled",
+        "maintenance_action": "NONE",
+    }
     return d
 
 
 def restore_timers() -> bool:
+    """Resume only timers we paused; never activate disabled housekeeping."""
     ok = True
     for x in TIMERS:
         if command("systemctl", "start", x, check=False).returncode:
@@ -191,6 +211,10 @@ def restore_timers() -> bool:
     for x in TIMERS:
         if command("systemctl", "is-active", x, check=False).stdout.strip() != "active":
             ok = False
+    try:
+        assert_housekeeping_dormant()
+    except RuntimeError:
+        ok = False
     return ok
 
 
@@ -339,6 +363,7 @@ def main() -> int:
             time.sleep(2)
         if not idle():
             raise RuntimeError("PRODUCERS_DID_NOT_DRAIN")
+        assert_housekeeping_dormant()
         targets = tuple([R / x for x in DOMAINS] + [PROTECTED, LEGACY])
         matches, inaccessible = writable_scope_fds(targets)
         if matches or inaccessible:
@@ -357,6 +382,7 @@ def main() -> int:
         matches, inaccessible = writable_scope_fds(targets)
         if matches or inaccessible:
             raise RuntimeError("POSTCOPY_WRITER_OR_UNREADABLE_PROC")
+        assert_housekeeping_dormant()
         isolated_restore(snapshot, restore, manifest)
         snapshot_count = len(manifest)
         snapshot_bytes = sum(x["bytes"] for x in manifest.values())
