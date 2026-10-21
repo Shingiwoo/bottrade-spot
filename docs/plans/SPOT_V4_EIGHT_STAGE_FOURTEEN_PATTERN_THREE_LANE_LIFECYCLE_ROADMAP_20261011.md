@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 historical 18 SHA wheel declarations compatible but installer held
+
+Historical S8 G2 wheel hash block includes 18 exact package hashes and covers 13 original direct requirements; 10 new tests PASS. Its installer binds old release db637, NOT the one-file WATCH v1.1 source cohort, and no actual wheel artifacts were independently checked. Do not execute this installer or copy the stale-path original venv. Release remains HOLD pending new exact source-bound, binary-wheel-reviewed installer at final venv path and S8 isolation/rollback, followed by Bottrade 8877 dual-schema reader FIRST. Webanalisa 8866 remains OFF. Evidence docs/operations/SPOT_V4_L0_S8_WATCH_V11_HISTORICAL_WHEEL_LOCK_REUSE_GATE_20261021.md. L2 natural geometry and L3/L4 still pending.
+
+
 ## 2026-10-21 — L0/S8 original WATCH virtualenv relocation HOLD
 
 Original immutable Stage virtualenv direct Python works with current release prefix; read-only package audit found 13 requirement pins matched, 4843 hashed RECORD entries verified (0 true digest errors), 0 writable/symlink entries. However all 12 script wrappers and pyvenv.cfg creation command still refer to previous release 3b433d67. Eleven new focused tests PASS. Do not copy prior release venv as a production-ready new immutable v1.1 venv or change active runtime; require independently vetted correct-location wheel/venv rebuild, S8 egress/ACL/rollback and Bottrade Web 8877 reader-first acceptance. L2 natural reasons and L3/L4 remain pending. See docs/operations/SPOT_V4_L0_S8_NATIVE_WATCH_VENV_RELOCATION_AND_ROLLBACK_GATE_20261021.md.

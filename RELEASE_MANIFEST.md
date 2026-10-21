@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 historical SHA-pinned wheel declaration review, NOT DEPLOYED
+- Change SPOT_V4_L0_S8_WATCH_WHEEL_DECLARATIONS_20261021. Existing reviewed installer bound to historical db637, not new v1.1 WATCH overlay. Embedded hash declarations 18/18, direct requirements covered 13/13; actual binary wheel files verified 0. Historical script must NOT be run for v1.1.
+- New read-only no-pip no-network verifier with 10 focused tests PASS, root-protected report 0600. No new executable venv, service/bridge/production source change, market calls or orders. Release remains HOLD until independent wheel artifacts, source-repinned installer, final path venv, full S8 and reader-first Web/rollback gates.
+- Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_HISTORICAL_WHEEL_LOCK_REUSE_GATE_20261021.md; Webanalisa stays OFF.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 original venv trust source audit, NOT DEPLOYED
 - Change SPOT_V4_L0_S8_WATCH_VENV_RELOCATION_20261021: exact active immutable release direct Python and requirements SHA pinned, 19 installed distributions, 13 direct requirement lock pins match, 4843 wheel RECORD SHA entries PASS, 0 real hash mismatches, no root DAC or symlink anomalies.
 - HOLD: twelve CLI launcher shebangs and pyvenv.cfg command reference previous release 3b433d67, not active ae933d84. Six installed distributions outside direct requirements need independent provenance. No active source or venv modification, release activation or tested rollback. New executable release requires correctly located rebuilt hash-pinned venv and separate S8 trust/rollback acceptance; Bottrade 8877 dual-schema reader FIRST.
