@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 offline VENV-only operator SOURCE, NOT EXECUTED
+- Change SPOT_V4_L0_S8_WATCH_V11_OFFLINE_VENV_OPERATOR_20261021. New dual-mode default read-only preflight and separate root VENV-only operator mode bound to exact 18 wheel SHA values, source-only plan, NEW immutable release ID and Python 3.14 hash. Requires independent full source 2,500–6,000-file SHA manifest and distinct root-owned no-cutover/no-trade approval before any installation.
+- Real VPS preflight HOLD_NEW_FULL_SOURCE_OR_INDEPENDENT_OPERATOR_APPROVAL (new full release and approval absent), 15 focused tests PASS, root-protected receipt 0600. No pip installation, new venv or active runtime modifications. No S8 executable release approval.
+- Remain pending original full source trust, ELF/network/credentials/AF_UNIX and rollback, Bottrade Web 8877 native dual-reader FIRST, original L2 natural receipts. Webanalisa 8866 stays OFF. Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_VENV_ONLY_OPERATOR_INSTALLER_20261021.md.
+
 ## 2026-10-21 — P0 original Capital Rotation D1 downloader dry-run write-safety
 - Change ID SPOT_V4_CR_P0_CANONICAL_BACKFILL_DRYRUN_NO_WRITE_20261021. Existing #1 Market Data & Intelligence original one-shot `scripts/spot_v4_capital_rotation_backfill_v1.py`; fix dry-run manifest write-before-check hazard only.
 - Explicit symbol dry-run now reads/plans only; no universe.json/summary.json directory creation or overwrite, no Binance fetch. Normal archive backfill semantics unchanged.

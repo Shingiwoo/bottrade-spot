@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 VENV-only root operator implemented but PRE-FLIGHT HOLD
+
+Following the complete 18 wheel archive/record and 13-edge default PEP508 dependency review, a new VENV-only root installer source now has separate read-only preflight and explicitly authorized install modes. It does NOT create full app source, move old venv, change Unified BS/Signal Dev/Web 8877 services, activate Webanalisa 8866, or authorize READY/PAPER/BE/LIVE. Real root VPS preflight correctly HOLDs due to new immutable FULL 2,500+ source-file root manifest and separate no-trade VENV-only operator approval ABSENT. Fifteen synthetic unit tests PASS; no pip or venv execution. Next independently create/review full source release, verify credentials/OS/ELF and rollback and coordinate Web native dual-reader FIRST. L2 natural status reasons, L3 movement and L4 FAST/MEDIUM/SWING remain future gates. Details docs/operations/SPOT_V4_L0_S8_WATCH_V11_VENV_ONLY_OPERATOR_INSTALLER_20261021.md.
+
+
 ## 2026-10-21 — L0/S8 exact default PEP 508 wheel dependency graph PASS, executable HOLD
 
 All 18 reviewed SHA-pinned wheel binaries and 4360 internal RECORD hashes reverified in a no-install gate. 128 Requires-Dist parsed, 13 active dependency edges all satisfied on CPython 3.14.4 Linux x86_64 without extras, 115 conditional/optional inactive and no missing or version conflicts. 17 new tests PASS. No pip/release, no authority for READY/PAPER/BE/LIVE. Still require a reviewed final-path installer, native/ELF/root S8/rollback, Bottrade Web 8877 dual-reader FIRST before WATCH writer v1.1 and natural L2 pattern reason receipts, then L3/L4. Webanalisa 8866 stays OFF. Evidence docs/operations/SPOT_V4_L0_S8_WATCH_V11_PEP508_DEPENDENCY_CLOSURE_20261021.md.
