@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 original WATCH virtualenv relocation HOLD
+
+Original immutable Stage virtualenv direct Python works with current release prefix; read-only package audit found 13 requirement pins matched, 4843 hashed RECORD entries verified (0 true digest errors), 0 writable/symlink entries. However all 12 script wrappers and pyvenv.cfg creation command still refer to previous release 3b433d67. Eleven new focused tests PASS. Do not copy prior release venv as a production-ready new immutable v1.1 venv or change active runtime; require independently vetted correct-location wheel/venv rebuild, S8 egress/ACL/rollback and Bottrade Web 8877 reader-first acceptance. L2 natural reasons and L3/L4 remain pending. See docs/operations/SPOT_V4_L0_S8_NATIVE_WATCH_VENV_RELOCATION_AND_ROLLBACK_GATE_20261021.md.
+
+
 ## 2026-10-21 - L0/S8 minimal WATCH source overlay, NOT executable release
 
 An isolated source-only 21-file local Python import closure preserving original immutable Stage source and changing ONLY reviewed WATCH v1.1 was created with 0600 hash manifest. Nine offline unit tests PASS. Not a new venv or release; L0/S8, L2 natural confirmation and Web dual-schema release remain HOLD. This excludes unrelated latest-Git market/egress/telemetry source drift. Next independent full executable security and rollback acceptance, Web reader-first release, original v1.1 L2 reason evidence, then L3/L4 MEDIUM/SWING. See docs/operations/SPOT_V4_L0_L2_MINIMAL_WATCH_V11_INERT_SOURCE_OVERLAY_20261021.md.
