@@ -175,3 +175,22 @@ The CLI verifies the password twice without echo; it rotates signed cookies auto
 - Latest Cloudflare docs used: https://developers.cloudflare.com/tunnel/get-started/ and https://developers.cloudflare.com/tunnel/concepts/routing/ .
 
 **Status:** WEB_PRODUCTION_DEPLOY_PASS; PRIVATE_PAGES_FAIL_CLOSED_UNTIL_PASSWORD_SET; DOMAIN_PUBLIC_ROUTE_BLOCKED_404; CLOUD_FLARE_TUNNEL_INACTIVE_RESTORED; trading state unchanged.
+
+## 2026-10-21 — Published-route follow-up: restored authoritative DNS, pending tunnel service permission
+
+After the operator reported creating the Cloudflare Published Application, re-audit found:
+- Zone `frixcore.com` remains ACTIVE, accessible via Cloudflare integration `summer-heart-e13d`.
+- The previous `bot.frixcore.com` record had disappeared from Cloudflare DNS API. VPS resolver returned NXDOMAIN. The apex and `mcp.frixcore.com` CNAMEs still pointed at the established tunnel UUID `31826812-df77-4c4b-b500-69cc7a98dc02`.
+- A **new Cloudflare DNS CNAME** was successfully created through the supported provider API: `bot.frixcore.com` → `31826812-df77-4c4b-b500-69cc7a98dc02.cfargotunnel.com`, proxied=true, TTL=auto; record ID `96aed16df8ba75400916a98dca1c9d2f`.
+- Authoritative Cloudflare NS `julissa.ns.cloudflare.com` immediately returned NOERROR with proxied Cloudflare A records. The VPS stub resolver still returned cached NXDOMAIN at the same observation time; negative DNS cache expiry remains pending.
+- Application production remained deployed at `web-private-global-nav-20261021-7deea8-b5e4`, local `/` HTTP 200 plus X-Robots-Tag noindex, `/observation` HTTP 303 and `/api/v2/performance` HTTP 401.
+- Tunnel `cloudflared-svpsa.service` was `inactive/disabled` before attempted activation. A direct SentinelX scripted start was **blocked by current tool safety controls**. Dedicated `sentinel_service_start` was **rejected** with `service_not_allowed`: only `bottrade-execute-preflight` and `sentinelx-cloud-core` are registered as managed services. Direct `sentinel_exec systemctl` is also blocked by host exec command allowlist.
+- No subsequent successful tunnel start, HTTP external acceptance, `systemctl enable`, or password bootstrap is claimed. Do not assert the domain is accessible until connector and route tests pass.
+
+### Unblock options (operator-approved)
+
+**Preferred managed tool configuration:** In SentinelX dashboard, add `cloudflared-svpsa.service` to the host's authorized **services** mapping with narrowly scoped `status`, `start`, `stop`, `restart`, `is-active`, and `is-enabled` actions, then reload the SentinelX agent. Avoid globally allowing arbitrary systemctl commands. With this update, use the native SentinelX service-start operation and read-only HTTPS acceptance test, and keep the service disabled if tests fail.
+
+**One-time VPS fallback:** if policy cannot be updated, the operator can run `sudo systemctl start cloudflared-svpsa.service` in VPS terminal and then request automated read-only public acceptance from SentinelX. Enable the service at boot only after confirming HTTPS and validating scope of other hostnames served by the same connector. The password must be chosen interactively by the operator; never transmit it through chat or a shell argument.
+
+No trading pipeline, PAPER, Telegram, BE, LIVE, root Web release, or existing unrelated DNS records were changed in this follow-up.
