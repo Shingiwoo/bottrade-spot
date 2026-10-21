@@ -59,3 +59,15 @@ At initial inspection the active production Web release was `/home/coin_screener
 - Cache-bust the two edited UI assets to `v=20261021-v2`. Preserve the real production `app.js` query/version; this Git HTML may lag behind a newer active production release.
 - New focused static test verifies scoped density/scroll and the responsive, non-mutating observer rule; the previous modal/details/privacy tests continue unchanged.
 - No JS data-writer, signal gate, trading-engine API, password middleware or PAPER/Telegram/BE/LIVE source modifications.
+
+## 2026-10-21 — Production rollout receipt: compact Macro/Mover equal height
+
+**Source PR #1399 merged** at commit `4bbe122a781849fe14e6d248d41cda8e36faaba0`.
+
+- Staged exact root-owned clone of current production: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-equal-height-20261021-1a351fd`. Only `index.html`, `live-monitor-layout.css` and `live-monitor-layout.js` overlaid from Git blob-verified source. Preserved root-owned `app.py`, actual production `app.js`, `web_access.py`, macro data renderer and all services except Web restart unchanged.
+- **Tests PASS:** six HTMLParser contract tests; Node JS syntax check; headless Node VM tests for calculated heights 412→519 px and mobile unset; isolated Uvicorn HTTP checks for `/`, updated assets, Macro API, protected routes, robots and noindex. No browser screenshot available, so actual rendered pixel alignment remains `BROWSER_VISUAL_UNVERIFIED`.
+- Atomic Web-only symlink cutover **PASS**, with service `fresh-rotation-web.service` restarted and health verified. Current release is `web-macro-equal-height-20261021-1a351fd`; rollback retains `web-macro-inline-ops-modals-20261021-e51d7c2`. Receipt: `/mnt/spot/research/ops_audit_receipts/root/web_macro_compact_equal_height_20261021.json`.
+- **Live public HTTPS PASS:** `https://bot.frixcore.com/` 200 includes new `live-monitor-layout.css?v=20261021-v2`, `live-monitor-layout.js?v=20261021-v2`, Macro detail link and both operator modal openers; CSS and JS are 200 and contain height-match rule and `ResizeObserver`. `/macro` 200, `/health` 200, private `/observation` 303 to login and anonymous performance API 401. `X-Robots-Tag` noindex preserved.
+- **No trading pipeline, PAPER, BE, LIVE, Telegram, execution, private login or other DNS changes.** Actual browser visual/responsive testing remains a user-visible QA item, not silently counted as passed.
+
+**Latest: PRODUCTION_WEB_PATCH_PASS; HTTPS_ACCEPTANCE_PASS; PRIVATE_GATE_PASS; VISUAL_BROWSER_NOT_VERIFIED.**
