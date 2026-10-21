@@ -26,9 +26,9 @@ def stub(m, resume_timers, states=None):
     def command(*args,check=True):
         called.append(args)
         if args[:2]==("systemctl","list-timers"):
-            return SimpleNamespace(stdout="\\n".join(listed)+"\\n",returncode=0)
+            return SimpleNamespace(stdout="\n".join(listed)+"\n",returncode=0)
         if args[:2]==("systemctl","is-active"):
-            return SimpleNamespace(stdout=states.get(args[2],"active")+"\\n",returncode=0)
+            return SimpleNamespace(stdout=states.get(args[2],"active")+"\n",returncode=0)
         raise AssertionError("UNEXPECTED_COMMAND: "+str(args))
     return command,called
 
@@ -74,7 +74,7 @@ class TestOwnedFailSafe(unittest.TestCase):
     def test_recheck_calls_use_watchdog_not_unrestricted_allowlist(self):
         src=SCRIPT.read_text()
         self.assertIn("watchdog = arm_failsafe()",src)
-        self.assertIn("assert_no_uncontrolled_spot_timers()\\n        # Inventory",src)
+        self.assertIn("assert_no_uncontrolled_spot_timers()\n        # Inventory",src)
         self.assertEqual(src.count("assert_no_uncontrolled_spot_timers(watchdog)"),2)
         self.assertIn("original_timers_restored",src)
 
