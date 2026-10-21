@@ -11,10 +11,21 @@ import threading
 import time
 
 from fastapi import Body, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
+from .web_access import (
+    PAGES as WEB_PAGES, authenticated as web_authenticated,
+    private_path as web_private_path, is_html_asset as web_is_html_asset,
+    deny_private as web_deny_private, render_page as web_render_page,
+    noindex_headers as web_noindex_headers, login_html as web_login_html,
+    verify_password as web_verify_password, issue_session as web_issue_session,
+    safe_next as web_safe_next, blocked_by_rate_limit as web_rate_limited,
+    record_failure as web_record_failure, reset_failures as web_reset_failures,
+    COOKIE as WEB_PRIVATE_COOKIE, SESSION_SECONDS as WEB_SESSION_SECONDS,
+)
+from urllib.parse import urlsplit
 from .adapter import Unavailable, snapshot
 from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
@@ -142,6 +153,78 @@ async def response_headers(request, call_next):
     else:
         response.headers["Cache-Control"] = "no-cache"
     response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@app.middleware("http")
+async def web_private_access_and_navigation(request: Request, call_next):
+    """Global presentation boundary, independent of signal and paper authority."""
+    path = request.url.path
+    if path == "/robots.txt":
+        response = PlainTextResponse("User-agent: *\\nDisallow: /\\n", media_type="text/plain")
+    elif web_is_html_asset(path):
+        # Never let StaticFiles bypass the private HTML route gate.
+        response = JSONResponse(status_code=404, content={"detail": "Not found"})
+    elif web_private_path(path) and not web_authenticated(request):
+        response = web_deny_private(request)
+    elif request.method in {"GET", "HEAD"} and path in WEB_PAGES:
+        # The same server-generated menu is used by every page.
+        source = (STATIC / WEB_PAGES[path]).read_text(encoding="utf-8")
+        response = HTMLResponse(web_render_page(source, path))
+    else:
+        response = await call_next(request)
+    return web_noindex_headers(response, path)
+
+
+@app.get("/private/login")
+def private_login_page():
+    return HTMLResponse(web_login_html())
+
+
+@app.post("/private/login")
+async def private_login_action(request: Request):
+    """Password stays on the VPS; only a signed HTTP-only cookie reaches the browser."""
+    origin = request.headers.get("origin")
+    if origin:
+        parts = urlsplit(origin)
+        if parts.scheme not in ("http", "https") or parts.netloc != request.headers.get("host"):
+            return JSONResponse(status_code=403, content={"detail": "Origin rejected"})
+    client_id = request.headers.get("cf-connecting-ip") if request.client and request.client.host in ("127.0.0.1", "::1") else None
+    client_id = client_id or (request.client.host if request.client else "unknown")
+    if web_rate_limited(client_id):
+        return JSONResponse(status_code=429, content={"detail": "Try again later"})
+    body = await request.body()
+    if len(body) > 4096:
+        return JSONResponse(status_code=413, content={"detail": "Invalid input"})
+    try:
+        payload = json.loads(body)
+        password = payload.get("password", "")
+    except (ValueError, AttributeError, TypeError):
+        password = ""
+        payload = {}
+    if not web_verify_password(password):
+        web_record_failure(client_id)
+        return JSONResponse(status_code=401, content={"detail": "Invalid password"})
+    session = web_issue_session()
+    if not session:
+        return JSONResponse(status_code=503, content={"detail": "Private access not configured"})
+    web_reset_failures(client_id)
+    response = JSONResponse({"ok": True, "redirect": web_safe_next(payload.get("next"))})
+    response.set_cookie(
+        WEB_PRIVATE_COOKIE, session, max_age=WEB_SESSION_SECONDS,
+        httponly=True, secure=os.environ.get("BS_WEB_SECURE_COOKIES", "1") != "0",
+        samesite="strict", path="/",
+    )
+    return response
+
+
+@app.post("/private/logout")
+async def private_logout_action(request: Request):
+    origin = request.headers.get("origin")
+    if origin and (urlsplit(origin).netloc != request.headers.get("host")):
+        return JSONResponse(status_code=403, content={"detail": "Origin rejected"})
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(WEB_PRIVATE_COOKIE, path="/")
     return response
 
 
