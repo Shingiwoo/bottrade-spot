@@ -83,3 +83,18 @@ Current two service/timer SHA pins match the existing P0.5 inventory (Unified BS
 Independent root-authored receipt `/mnt/spot/research/ops_audit_receipts/root/bs_fast_sl_r2_rollback_snapshot_20261021T121815Z.json`, SHA256 `5aa6973554c680aade6935703a244496c255b66d5036879055bdb9a21a036241` independently read back from SentinelX identity.
 
 **Audit PASS / Repair source-unit backup PASS / Test isolated restore 12/12 PASS / Deploy HOLD / Verify old source and both timers unchanged PASS.**
+
+
+## R2 deploy gate recheck — 2026-10-21 (writer policy + mutable state, READ ONLY)
+**Goal lock:** determine the actual remaining operational gate to production deployment of the already-staged exact SHA `07ed9ccc7d23294a3405dc5ca3d481793b220512`; no code/strategy revision, no service stop, no state/ledger backup of live writers, no LIVE orders.
+
+**Confirmed service-control blocker:** SentinelX `sentinel_service_status` returned `service_not_allowed` for both `spot-v4-unified-bs-v1.service` and `spot-v4-canonical-signal-dev-paper-v1.service`; the service catalog currently exposes only `bottrade-execute-preflight`, `cloudflared-svpsa` and `sentinelx-cloud-core`. A previously approved, independently available SentinelX `sudo` script used for inactive root-owned staging does **not** supersede service-specific policy. No `systemctl stop/start` was attempted through a generic root script. The operator must explicitly register the **exact two services and their timers with minimum necessary control actions** in SentinelX's service policy, reload the agent via the supported path, and verify least-privilege access, before orchestration of a selective drain/restore is considered. Never grant unrestricted sudo or stop all cron as a shortcut.
+
+**Nonsecret runtime metadata:** Staged orchestrator `scripts/spot_v4_strategy_matrix_shadow_v1.py` dispatches multiple Phase1–8 `--state-root` children, including Final Qualification and canonical READY; PAPER script `scripts/spot_v4_canonical_signal_dev_paper_v1.py` points to `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_signal_dev_paper_v1`. In read-only root metadata census on 2026-10-21:
+- `spot_v4_signal_dev_paper_v1`: **17 files / 3 subdirs / 1,617,118,420 bytes**, 0 symlinks.
+- `spot_v4_canonical_bs_plan_ready_v1`: **5 files / 160,313,987 bytes**, 0 symlinks.
+- `spot_v4_unified_attention_sonar_v1`: **387 files / 18,892,064,215 bytes**, 0 symlinks.
+
+These are directory totals, **not** proof that every byte requires the same backup or that a live copy is transactionally consistent. A nonroot scan could not traverse root mode-0700 PAPER and appeared empty; the root-only metadata census corrected that false negative. Ledger/dedup boundary and exact write-set must be scoped via the existing component owners; avoid a blind 20+GB snapshot while services write. No private payload, secret environment, order, journal contents or exchange keys were inspected.
+
+**Disposition:** Existing offline **252 PASS** and **12/12 isolated code/unit restore PASS** still hold for the previously pinned candidate only; this session added **no new code tests or production cutover**. Production writer quiescence, state/ledger consistent backup, independently proved production restore, and timer resume idempotency remain **NOT ATTESTED**. `DEPLOY=HOLD_SERVICE_POLICY_AND_REAL_STATE_RELEASE_GATE`. No reliable calendar/time-to-deploy claim is possible until these real gates pass. The next smallest authorized action is service-policy enrollment by the operator; then one bounded affected-writer quiescence and state/ledger restore rehearsal, avoiding new architectures or strategy expansion.
