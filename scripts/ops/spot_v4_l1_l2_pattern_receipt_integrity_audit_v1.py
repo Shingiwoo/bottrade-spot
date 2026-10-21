@@ -10,6 +10,7 @@ from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +88,8 @@ def audit_receipts(paths: list[Path]) -> dict[str, Any]:
                         or type(row.get("episode_index")) is not int
                         or row["episode_index"] < 1):
                         raise ValueError("BAD_EXACT_LINEAGE")
+                    if row.get("schema_version") not in ("1.0.0", "1.1.0"):
+                        raise ValueError("UNSUPPORTED_NATIVE_WATCH_RECEIPT_SCHEMA")
                     if (row.get("status") != "PASS_NATIVE_PATTERN_LANE_WATCH_ONLY"
                         or row.get("decision_authority") != "NONE"
                         or row.get("execution_effect") != "NONE"
@@ -120,6 +123,15 @@ def audit_receipts(paths: list[Path]) -> dict[str, Any]:
                         for label, item in patterns.items():
                             if not isinstance(item, dict) or item.get("pattern_status") not in STATUSES:
                                 raise ValueError("BAD_PATTERN_STATE")
+                            # v1.1 adds source detector rejection/confirmation
+                            # reason, never an inferred trade instruction. v1.0
+                            # immutable historical receipts remain valid.
+                            if row.get("schema_version") == "1.1.0":
+                                reason = item.get("status_reason", "__MISSING__")
+                                if (reason is not None and
+                                    (not isinstance(reason, str) or
+                                     re.fullmatch(r"[A-Z][A-Z0-9_]{1,95}", reason) is None)):
+                                    raise ValueError("GEOMETRY_REASON_NOT_SOURCE_CODE")
                             status = item["pattern_status"]
                             source = _time(item.get("source_close_time"))
                             if source is None or source > tf_at:

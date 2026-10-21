@@ -32,6 +32,7 @@ def fixture():
     labels["DOUBLE_BOTTOM"]["pattern_status"] = "CONFIRMED"
     labels["DOUBLE_BOTTOM"]["confirmation_close_time"] = "2026-10-21T04:59:59Z"
     row = {
+        "schema_version": "1.0.0",
         "model": "SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1",
         "status": "PASS_NATIVE_PATTERN_LANE_WATCH_ONLY",
         "opportunity_id": "UO-MOCK", "generation_id": "UG-MOCK",
@@ -69,6 +70,36 @@ class ReceiptAuditTests(unittest.TestCase):
         self.assertEqual(x["labels_with_confirmed_observations"],1)
         self.assertTrue(x["observational_only_not_qualified"])
         self.assertEqual(x["ready_paper_be_live_authority"],"NONE")
+
+    def test_new_optional_v1_1_geometry_reason_and_old_v1_0_coexist(self):
+        old = fixture()
+        newest = fixture()
+        newest["schema_version"] = "1.1.0"
+        newest["generation_id"] = "UG-NEXT"
+        for frame in newest["pattern_timeframes"].values():
+            for entry in frame["patterns"].values():
+                entry["status_reason"] = None
+            frame["patterns"]["CUP_AND_HANDLE"]["status_reason"] = (
+                "NO_CONFIRMED_ROUNDED_CUP_HANDLE_GEOMETRY"
+            )
+        result = self.run_audit(old, rehash(newest))
+        self.assertEqual(result["receipts"], 2)
+        self.assertEqual(result["distinct_generations"], 2)
+        self.assertEqual(result["ready_paper_be_live_authority"], "NONE")
+
+    def test_new_reason_invalid_or_missing_fails_closed_with_valid_signature(self):
+        for reason in ("buy NOW", "TRADING_ACTION!", 23, "__MISSING__"):
+            row = fixture()
+            row["schema_version"] = "1.1.0"
+            for frame in row["pattern_timeframes"].values():
+                for item in frame["patterns"].values():
+                    item["status_reason"] = None
+                if reason == "__MISSING__":
+                    del frame["patterns"]["CUP_AND_HANDLE"]["status_reason"]
+                else:
+                    frame["patterns"]["CUP_AND_HANDLE"]["status_reason"] = reason
+            with self.assertRaisesRegex(ValueError,"GEOMETRY_REASON_NOT_SOURCE_CODE"):
+                self.run_audit(rehash(row))
 
     def test_missing_15m_is_a_legitimate_partial_watch(self):
         x=fixture()
