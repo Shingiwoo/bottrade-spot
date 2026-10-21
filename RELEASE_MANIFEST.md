@@ -1,3 +1,8 @@
+## 2026-10-21 — P0 guarded D1 operator multi-month rollback closure
+- Change ID SPOT_V4_CR_P0_D1_MULTIMONTH_ROLLBACK_CLOSURE_20261021. Existing one-shot Capital Rotation #1 owner operator only; closes partition rollback coverage for <=4-day window over month/year boundary, restores all normalized monthly partitions and manifest with byte/UID/GID/mode proof, drops only newly created failed-partition files.
+- 61 focused tests + 3 subtests PASS; original market archive source, PAPER/READY/BE/Telegram/LIVE, Web 8877, scheduler, APIs, scoring unchanged. Root-protected exact-sha release required before any future guarded write.
+- No deletion of mixed QA candidates, events or research logs. Original disk free requirement >=120 GiB and load1 <=1.5 remain, hence D1 data recovery HOLD. Runbook docs/operations/SPOT_V4_CR_P0_D1_MULTIMONTH_ROLLBACK_20261021.md.
+
 ## 2026-10-21 — L0/S8 historical SHA-pinned wheel declaration review, NOT DEPLOYED
 - Change SPOT_V4_L0_S8_WATCH_WHEEL_DECLARATIONS_20261021. Existing reviewed installer bound to historical db637, not new v1.1 WATCH overlay. Embedded hash declarations 18/18, direct requirements covered 13/13; actual binary wheel files verified 0. Historical script must NOT be run for v1.1.
 - New read-only no-pip no-network verifier with 10 focused tests PASS, root-protected report 0600. No new executable venv, service/bridge/production source change, market calls or orders. Release remains HOLD until independent wheel artifacts, source-repinned installer, final path venv, full S8 and reader-first Web/rollback gates.

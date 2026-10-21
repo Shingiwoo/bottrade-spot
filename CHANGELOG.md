@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 D1 complete multi-month backup/rollback repair (SOURCE ONLY)
+- Found a fail-open rollback coverage gap in original guarded 4-day D1 operator: a tranche across month end could alter two normalized monthly partitions, but backup previously covered only end-month. Protected every inclusive monthly partition using existing iter_months plus per-symbol manifest, preserved original bytes/mode/owner and removed newly created partitions during failure restore.
+- Explicitly bounds backup range 1–4 closed days; existing resource gate, trusted source SHA, original producer and authority unchanged. 61 focused tests + 3 subtests PASS, including Oct→Nov and Dec→Jan fixtures.
+- Current disk free (~115–116 GiB) and load (>1.5) remain BELOW resource gate; no live history write or cleanup of mixed other-team QA evidence. See docs/operations/SPOT_V4_CR_P0_D1_MULTIMONTH_ROLLBACK_20261021.md.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 historical wheel-hash source compatibility
 - Source-only G2 wheel declaration SHA audit: 18 explicit version/SHA rows, embedded LOCK_SHA verifies and all 13 active direct requirements covered; 5 added transitive/tooling pin declarations. NO wheel bytes downloaded/checked, no pip run.
 - Historical G2 installer is bound to db637 and cannot be used to install the new WATCH v1.1 source overlay. Added exact-source SHA fail-closed checker and 10 hermetic tests PASS; natural protected report mode 0600. No production runtime change.
