@@ -204,3 +204,7 @@ An optional P2-A Web comparison field may display original Phase6 qualified rese
 
 ## 2026-10-21 — P2-A P7 RR versus research room is not executable
 Web may show P7 source TP1 RR and separate Phase2/4h room proxy only with exact current original P6 qualification/risk, Opportunity, Generation and MarketContext. Room is RESEARCH_ANNOTATION, NOT USED FOR DECISION; proxy below TP1 is an observation, never a canonical resistance veto, BUY/SKIP, realized expected move or new RR gate. Fees/slippage, real quote, FAST episode and Sonar must be independently confirmed. Original missing risk/flow/room gaps, best_coin_now=null, READY/PAPER/Telegram/BE/LIVE unchanged. See docs/operations/SPOT_V4_P2A_P7_RR_VS_ROOM_PROXY_20261021.md.
+
+
+## 2026-10-21 — Original P6 causal resistance zone room as research evidence
+Web may project verified original P6 5m active resistance zone, room and original gate status only for the exact current Opportunity/Generation/MarketContext, with causal zone timestamps. Zero room/inside active resistance remains source observation; do not create a second resistance veto or assumed remaining move. A WAIT policy often has no Spot quote request, not a proven failed liquidity check. No live executable quote, approved SL/target, independent BUY, READY/PAPER/Telegram/BE/LIVE mutation or new strategy. Details: docs/operations/SPOT_V4_P2A_EXACT_P6_RESISTANCE_ROOM_20261021.md.

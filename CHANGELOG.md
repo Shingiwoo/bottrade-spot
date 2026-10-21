@@ -1,3 +1,8 @@
+## 2026-10-21 — P2-A original causal P6 resistance room observation
+- Added exact original BS source 5m active resistance zone room and original resistance-entry gate state to P2-A existing Web read model, never changing trade classification, ranking, READY/PAPER, or liquidity collection.
+- Nine new plus 26 prior focus tests PASS. Full staged adapter snapshot against natural VPS sources PASS; original source 5m room visible only with strict current identity and causal zone timestamps. Source quote absence on WAIT remains NOT_REQUESTED, not a liquidity failure.
+- See docs/operations/SPOT_V4_P2A_EXACT_P6_RESISTANCE_ROOM_20261021.md. P2-A PARTIAL.
+
 ## 2026-10-21 — P2-A original P7 research RR vs room proxy
 - Web read-model now independently checks P7 research TP1 price/return/RR against source-qualified P6 entry/risk, exact Opportunity/Generation/MarketContext and qualification ID. Room proxy remains RESEARCH_ANNOTATION/NOT_USED_FOR_DECISION and cannot become trade veto.
 - Same original source gaps/ranking, best_coin_now, READY/PAPER/BE/LIVE, Binance calls and Telegram unchanged. 8 new + 18 prior focused tests PASS. Runbook docs/operations/SPOT_V4_P2A_P7_RR_VS_ROOM_PROXY_20261021.md. P2-A remains PARTIAL.

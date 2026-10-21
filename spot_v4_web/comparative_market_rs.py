@@ -416,6 +416,81 @@ def verified_p6_previous_cycle_pending(*, final_state, market_state,
             0 <= (now-finish).total_seconds() <= MAX_AGE_SECONDS)
 
 # P2-A: disclose current exact-generation P6 entry state strictly as research
+def _p2a_original_p6_resistance_observation(geometry, observed):
+    """P6 causal resistance/room source observation, never a new gate.
+
+    The caller has already verified exact current BS Opportunity/Generation,
+    original MarketContext, and causal P6 packet age. Every zone observation
+    must itself have existed no later than its bound MarketContext snapshot.
+    """
+    if (not isinstance(geometry,dict)
+        or geometry.get('available') is not True
+        or geometry.get('causal_boundary_verified') is not True
+        or geometry.get('policy')!='SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1'
+        or geometry.get('source_policy')!='MERGED_POINT_IN_TIME_ZONE_ENGINE'
+        or _time(geometry.get('market_data_as_of'))!=observed):
+        return None
+    gate=geometry.get('resistance_entry_gate')
+    zone=geometry.get('nearest_resistance')
+    if not isinstance(gate,dict) or not isinstance(zone,dict):
+        return None
+    if (gate.get('policy')!='CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1'
+        or gate.get('gate_pass') not in (True, False)
+        or type(gate.get('gate_pass')) is not bool
+        or type(gate.get('inside_active_resistance')) is not bool
+        or type(geometry.get('inside_active_resistance')) is not bool
+        or gate['inside_active_resistance'] != geometry['inside_active_resistance']
+        or type(gate.get('accepted_breakout_or_reclaim')) is not bool
+        or type(geometry.get('room_gate_pass')) is not bool
+        or zone.get('state')!='ACTIVE'
+        or zone.get('direction')!='RESISTANCE'
+        or not isinstance(zone.get('zone_id'),str)
+        or not zone['zone_id']
+        or not isinstance(zone.get('timeframe'),str)
+        or not zone['timeframe']):
+        return None
+    entry=geometry.get('entry_reference')
+    bottom=zone.get('bottom')
+    top=zone.get('top')
+    room=geometry.get('nearest_resistance_room_pct')
+    gate_room=gate.get('nearest_resistance_room_pct')
+    nums=(entry,bottom,top,room,gate_room)
+    if (any(type(x) not in (int,float) or not isfinite(x) for x in nums)
+        or not (0<entry and 0<bottom<=top and 0<=room<=100)
+        or abs(room-gate_room)>0.001):
+        return None
+    available=_time(zone.get('available_at'))
+    origin=_time(zone.get('origin_at'))
+    touched=(_time(zone.get('last_touch_at'))
+             if zone.get('last_touch_at') is not None else None)
+    if (not available or not origin or available>observed or origin>observed
+        or (zone.get('last_touch_at') is not None
+            and (not touched or touched>observed))):
+        return None
+    return {
+        'source':'ORIGINAL_BS_P6_CAUSAL_RESISTANCE_GEOMETRY_RESEARCH_ONLY',
+        'market_data_as_of':geometry['market_data_as_of'],
+        'entry_reference':entry,
+        'nearest_resistance_zone_id':zone['zone_id'],
+        'nearest_resistance_timeframe':zone['timeframe'],
+        'nearest_resistance_bottom':bottom,
+        'nearest_resistance_top':top,
+        'nearest_resistance_room_pct':room,
+        'inside_active_resistance':geometry['inside_active_resistance'],
+        'original_resistance_gate_pass':gate['gate_pass'],
+        'original_room_gate_pass':geometry['room_gate_pass'],
+        'original_breakout_or_reclaim_accepted':gate['accepted_breakout_or_reclaim'],
+        'resistance_zone_available_at':zone['available_at'],
+        'room_scope':'5M_CAUSAL_ZONE_ROOM_OBSERVATION_NOT_EXPECTED_MOVE',
+        'room_not_realistic_capture':True,
+        'quote_liquidity_not_inferred':True,
+        'source_gate_not_recomputed':True,
+        'decision_authority':'NONE',
+        'execution_effect':'NONE',
+        'entry_plan_authorized':False,
+    }
+
+
 # evidence, not trading action/READY or a permission to join older market cycles.
 def verified_source_p6_entry_context(*, final_state, market_state,
                                       evaluated_at, verified_rs, current_rows):
@@ -495,6 +570,9 @@ def verified_source_p6_entry_context(*, final_state, market_state,
             or geometry.get('causal_boundary_verified') is not True
             or _time(geometry.get('market_data_as_of'))!=observed):
             continue
+        resistance_observation = _p2a_original_p6_resistance_observation(
+            geometry, observed
+        )
         # Original P6-qualified risk is source context, NOT a canonical stop or
         # executable plan. Do not fill it from P7/P8, an unrelated generation,
         # geometry inference, or later quote source.
@@ -546,6 +624,7 @@ def verified_source_p6_entry_context(*, final_state, market_state,
             'qualification_id':row.get('qualification_id'),
             'qualification_pass':row.get('qualification_pass') is True,
             'qualified_structural_risk_source_observational':risk_observation,
+            'resistance_geometry_source_observational':resistance_observation,
             'structural_risk_not_authorized':True,
             'evidence_only':True,'decision_authority':'NONE',
             'execution_effect':'NONE','ready_authority':False,
