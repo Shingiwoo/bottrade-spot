@@ -5,8 +5,6 @@ from datetime import UTC, datetime, timedelta
 from screener_v33.spot_v4.final_target_exit_plan_research_v1 import (
     MODEL,
     UPSTREAM_MODEL,
-    _default_lane_ladder_extensions,
-    _lane_target_policy,
     build_target_exit_registry,
 )
 
