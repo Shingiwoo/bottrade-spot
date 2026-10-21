@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 L2 WATCH v1.1 one-file immutable candidate delta source review
+- Bounded exactly-one-pinned-Stage-builder-change audit vs original root-owned immutable v1.0 WATCH active release. Four other bridge-pinned Stage files are byte-identical to current Git, and only original native WATCH source changes to bounded causal diagnostic schema v1.1. Active Bottrade native reader remains v1.0-only, so runtime release is still HOLD.
+- Added standalone fail-closed offline one-file-delta gate and 11 focused tests PASS including 3 old/new pure-builder parity cases and private mixed v1.0/v1.1 append-only receipt ledger continuity, no market orders or live sources. Pure original v1.0 source preserved in an exact SHA-pinned test fixture.
+- Protected audit (0600) PASS_ONE_PINNED_STAGE_BUILDER_DELTA_REVIEW_ONLY: no release authorization or production cutover. New immutable Stage+Web coordinated L0/S8 acceptance/rollback still OPEN. Details docs/operations/SPOT_V4_L2_WATCH_V11_SINGLE_PINNED_DELTA_REVIEW_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 archive freshness truth in existing trusted Web (READ-ONLY)
 - Added bounded UTC D1 source-memory freshness read model to existing Capital Rotation Web 8877. Reads existing BTC/ETH monthly normalized D1 files and memory provenance without external requests, changes to root PAPER producer, or rerunning data collector. Displays stale memory and BTC/ETH daily gap; marks 7D breadth NOT READY while evidence stale.
 - Real VPS read-model QA at 2026-10-21: last closed BTC/ETH D1 on Oct 5, expected Oct 20, lag 15 days; memory snapshot Oct 5 (~15.3 days). 1H RS and ROT/IGN/authority remain unchanged.

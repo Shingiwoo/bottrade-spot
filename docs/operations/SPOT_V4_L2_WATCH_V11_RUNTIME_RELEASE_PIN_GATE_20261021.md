@@ -52,3 +52,8 @@ Remaining real L0/S8 task: build and vet a NEW immutable Stage release and coord
 
 ### Additional mandatory active bridge source pin
 The enhanced bridge mode additionally **requires an explicitly reviewed SHA256 of the bridge itself** via --expected-active-bridge-sha, rather than trusting its own embedded PINS as sufficient proof. A missing or changed bridge hash fails closed even when all release files and Stage target hashes match. Intermediate Python package directory ancestors within the immutable release must be root-owned and not group/world-writable or symlinked. Five pinned release source files and the bridge source are attested separately; this is still not the full S8 trust/permission audit. A new negative-control test covers missing/mismatched bridge SHA, total 13 focused tests. Frozen active bridge source SHA256 72bebdbc852b51958e7cc8bd8be845ed2552f3e3da476cadf62c494a260eb542.
+
+
+## 2026-10-21 — One-file source-delta review follow-up
+
+Original five-file immutable Stage release pins all matched, and four source files are identical to Git; only the native WATCH builder changes for v1.1. Separate fail-closed offline single-delta test and three pure builder parity fixtures plus private v1.0/v1.1 ledger coexistence test PASS (11 new focused tests); no executable release or Web cutover occurred. New independent gate: docs/operations/SPOT_V4_L2_WATCH_V11_SINGLE_PINNED_DELTA_REVIEW_20261021.md. L0/S8 still HOLD.
