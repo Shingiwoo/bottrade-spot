@@ -1,3 +1,9 @@
+## 2026-10-21 — Capital Rotation P0 archive freshness truth in existing trusted Web (READ-ONLY)
+- Added bounded UTC D1 source-memory freshness read model to existing Capital Rotation Web 8877. Reads existing BTC/ETH monthly normalized D1 files and memory provenance without external requests, changes to root PAPER producer, or rerunning data collector. Displays stale memory and BTC/ETH daily gap; marks 7D breadth NOT READY while evidence stale.
+- Real VPS read-model QA at 2026-10-21: last closed BTC/ETH D1 on Oct 5, expected Oct 20, lag 15 days; memory snapshot Oct 5 (~15.3 days). 1H RS and ROT/IGN/authority remain unchanged.
+- Backfill **HOLD** under existing DQ1B thresholds: load1 1.83 above 1.5, disk free 116.6 GiB below 120 GiB, and 15-day backlog above max four closed days. No forced source writes or new timer/collector.
+- Source tests, static JS, protected Web release and runtime acceptance documented in docs/operations/SPOT_V4_CR_P0_D1_FRESHNESS_WEB_20261021.md.
+
 ## 2026-10-21 — Exact original immutable Stage WATCH bridge source identified
 - Corrected prior assumed app-path owner. Active Unified BS original parent invokes a pinned root-owned native WATCH bridge and immutable release ae933d84a15888a24151c02f83310042b1e15a3d; 5/5 bridge source pins PASS. Actual native Stage schema is v1.0; original signed WATCH keeps advancing.
 - Enhanced offline preflight with optional active bridge AST/release pin validation and same-executable Stage path. Four additional tests PASS, total 13 focused PASS. Real protected preflight v1.1 still HOLD because active Stage and Bottrade native reader are older than Git v1.1/dual-schema, not because effective Stage owner is unknown.

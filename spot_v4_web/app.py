@@ -27,6 +27,7 @@ from .web_access import (
 )
 from urllib.parse import urlsplit
 from .cr_live_rs_observation_v1 import project_ui_rs
+from .cr_data_freshness_v1 import project_quality
 from .adapter import Unavailable, snapshot
 from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
@@ -1726,6 +1727,8 @@ def _capital_rotation_ui(payload):
         status = "STALE"
     if isinstance(projected.get("candidates"), list):
         projected["rs_ui_observation"] = _capital_rotation_observe_rs(projected["candidates"])
+    if projected.get("model") == "SPOT_V4_CAPITAL_ROTATION_SHADOW_V1":
+        projected["data_quality"] = project_quality(projected)
     projected["ui"] = {
         "status": status,
         "source_age_seconds": age_seconds,

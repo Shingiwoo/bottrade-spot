@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 D1 freshness Web evidence; no market ingestion
+- Change ID SPOT_V4_CR_P0_D1_DATA_QUALITY_WEB_20261021. Add pure existing Web read model `spot_v4_web/cr_data_freshness_v1.py`, modified existing GET/app read projection and same CR HTML/JS; tests/runbook. Web-only presentation, no new logical component, scheduler, collector, score, original PAPER/READY/Telegram/BE/LIVE change.
+- Archive UTC cutoffs validated on BTC/ETH latest existing D1 gzip; Oct 5 last close vs Oct 20 expected; memory 15.3-day old; 7D NOT READY, fail closed. UI cache asset v8. One-shot source QA and exact protected presentation release with rollback required before claim of PROD pass.
+- DQ1B backfill blocked under source load/disk/gap limits; avoid bypass. More details: docs/operations/SPOT_V4_CR_P0_D1_FRESHNESS_WEB_20261021.md.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 active bridge proof; source-only, no deployment
 - Change SPOT_V4_L2_ACTIVE_BRIDGE_PROVENANCE_20261021. Existing preflight tool now attests root-owned active BS immutable bridge and the exact five Stage release SHA pins through AST-only inspection, with same-Stage-path guard. Total 13 focused tests PASS.
 - Active bridge SHA256 72bebdbc852b51958e7cc8bd8be845ed2552f3e3da476cadf62c494a260eb542 resolves to immutable release ae933d84a15888a24151c02f83310042b1e15a3d, native Stage schema v1.0 SHA256 cd01a7bc1840d77dcbad3eeff99fa3e0689dfa056e5abc8e1e148112d6c36c20. Active Web native reader old v1.0 SHA256 84c4b9d0d097120f73edcaafe58c8c07d20f89839f6917ad9f836c852283d1c8. Release v1.1 remains HOLD until independent new immutable Stage plus coordinated Web consumer and S8 safety acceptance.
