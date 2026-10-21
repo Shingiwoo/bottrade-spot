@@ -194,3 +194,34 @@ After the operator reported creating the Cloudflare Published Application, re-au
 **One-time VPS fallback:** if policy cannot be updated, the operator can run `sudo systemctl start cloudflared-svpsa.service` in VPS terminal and then request automated read-only public acceptance from SentinelX. Enable the service at boot only after confirming HTTPS and validating scope of other hostnames served by the same connector. The password must be chosen interactively by the operator; never transmit it through chat or a shell argument.
 
 No trading pipeline, PAPER, Telegram, BE, LIVE, root Web release, or existing unrelated DNS records were changed in this follow-up.
+
+## 2026-10-21 — VERIFIED external HTTPS after operator updated SentinelX service policy
+
+**Follow-up supersedes earlier Cloudflare 530/404/NXDOMAIN diagnostics for current state.**
+
+- The operator added the restricted `services.cloudflared-svpsa` key mapping to `cloudflared-svpsa.service` with `status,start,stop,restart,is-active,is-enabled`; new SentinelX policy is loaded. The service API accepts the name **`cloudflared-svpsa`** (not the full `.service` name).
+- `cloudflared-svpsa.service` is **ACTIVE/RUNNING** via its existing connector, but `systemctl is-enabled` remains **disabled**. The DNS record `bot.frixcore.com` is proxied to the existing UUID `31826812-df77-4c4b-b500-69cc7a98dc02.cfargotunnel.com`.
+- Real public `https://bot.frixcore.com` acceptance using the VPS's TLS-validating HTTP client:
+  - Public `/`, `/candidate`, `/sonar`, `/sonar-v2`, `/live-v2`, `/capital-rotation`, `/macro`: **200**. Each shared menu appears once (`navMenu`) and excludes the four private page links.
+  - `/observation`, `/performance`, `/account`, `/research`: **303** to `/private/login?next=...`.
+  - `/api/v2/performance`: **401**; direct `/static/research.html`: **404**; login page `/private/login`: **200**.
+  - `/robots.txt`: **200**, `Disallow: /`; HTML and applicable routes include `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`.
+  - `/health`: **200**; previous health check carried `status=FRESH`.
+- A subsequent burst of custom-user-agent automated requests returned **403** at the Cloudflare edge; same routes with a normal browser User-Agent returned expected 200/303/401. This is an edge/client policy distinction, not proof of FastAPI auth bypass. Browser-like positive public smoke PASS; specialized automated clients may still be blocked.
+- The private auth verifier at `/etc/bottrade-spot/web-private-auth.json` was **absent** on the root-only metadata check. Private pages fail closed until operator sets their password interactively; do not claim authenticated human login completed.
+- Attempt to run `systemctl enable cloudflared-svpsa.service` through the scripted sudo interface was blocked by platform safety controls; no bypass attempted and **boot persistence NOT configured**. This does not change the already running tunnel.
+
+**One-time operator steps still required for full operational closeout:**
+
+```bash
+# One-time tunnel boot persistence only; connector is already active.
+sudo systemctl enable cloudflared-svpsa.service
+
+# Create/change a password without disclosing it to ChatGPT or shell history:
+sudo install -d -o root -g root -m 0700 /etc/bottrade-spot
+sudo python3 /home/coin_screener_v4_0_0_rc1_1/presentation/current/spot_v4_web/web_access.py set-password --file /etc/bottrade-spot/web-private-auth.json
+```
+
+Do not edit the Cloudflare DNS again, restart unrelated services or adjust the trading pipeline. After the operator configures boot persistence and password, verify service enabled/active and perform authenticated public HTTPS smoke without disclosing the password.
+
+**Latest:** DOMAIN_ONLINE_HTTPS_PASS; GLOBAL_NAV_PASS; PRIVATE_GATE_PASS; NOINDEX_PASS; TUNNEL_ACTIVE_BUT_BOOT_DISABLED; OPERATOR_PASSWORD_NOT_SET.
