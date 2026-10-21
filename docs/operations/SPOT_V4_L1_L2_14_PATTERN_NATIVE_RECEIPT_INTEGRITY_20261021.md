@@ -31,3 +31,13 @@ python -B scripts/ops/spot_v4_l1_l2_pattern_receipt_integrity_audit_v1.py --sour
 L1/L2 receipt-source integrity PASS; natural pattern confirmation acceptance PARTIAL. Next focus is original causal geometry source and positive/negative actual closed-bar evidence for L2 SYMMETRICAL_PENNANT and CUP_AND_HANDLE, not retroactive symbol joins or synthetic confirmations. After that L3 causal stage transitions and L4 independent MEDIUM/SWING parent with exact child can proceed, with L0/S8 release governance before any promotion.
 
 Webanalisa (8866) remains disabled as requested, Bottrade Web (8877) and native BS/Signal Dev unchanged. All source changes here are offline research audit and tests, with no deployed runtime change.
+
+
+## 2026-10-21 — Schema-compatible geometry reason continuation
+
+Original SMC per-pattern status_reason was NOT included in the legacy signed v1.0 native WATCH receipt, so absence of natural CUP_AND_HANDLE/SYMMETRICAL_PENNANT confirmation cannot yet be decomposed by exact source rejection reason. New source-only WATCH schema v1.1.0 contains optional verified causal reason code per pattern. This ops validator now verifies both immutable v1.0 archives and future v1.1 reason-code bounds, without modifying the source shards. Natural 944/944 v1.0 compatibility verified at 2026-10-21T06:02:41Z. The Stage owner/runtime remains pinned to the prior release; no production v1.1 packets claimed. Full details docs/operations/SPOT_V4_L2_SOURCE_GEOMETRY_REASON_OBSERVABILITY_20261021.md.
+
+
+### Future v1.1 Bottrade read-only consumer release boundary
+
+The Bottrade presentation's native WATCH read model formerly supported only v1.0 immutable receipt packets. In the related source-only L2 follow-up, it was updated to accept v1.0 and v1.1, with strict v1.1 diagnostic-code validation and the same exact current original BS source identity/generation guard. This is NOT a deployed Web release. Its new source and the original Stage writer new source must pass their independent immutable SHA-pinned cutover/rollback gates before any runtime v1.1 publication; do not start Webanalisa on port 8866. No historical receipt edits. See docs/operations/SPOT_V4_L2_SOURCE_GEOMETRY_REASON_OBSERVABILITY_20261021.md.
