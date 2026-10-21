@@ -161,6 +161,7 @@ class CopyAndRestoreTests(unittest.TestCase):
                  patch.object(m, "arm_failsafe", return_value="fake.timer"), \
                  patch.object(m, "idle", return_value=True), \
                  patch.object(m, "writable_scope_fds", return_value=(0,0)), \
+                 patch.object(m, "assert_housekeeping_dormant", return_value=None), \
                  patch.object(m, "restore_timers", return_value=True) as restore, \
                  patch.object(m, "command") as control, \
                  patch.object(m, "R", root):
