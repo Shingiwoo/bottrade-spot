@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 canonical backfill dry-run is truly read-only
+- Existing one-shot Binance archive backfill wrote universe.json before checking --dry-run, silently overwriting audit receipts even in inspection mode. Fixed ordering: dry-run prints model/plan and explicit NOT_WRITTEN status without creating or overwriting state files. Actual backfill keeps existing universe.json writer intact.
+- Two direct isolated process negative tests prove no new directories and unchanged preexisting universe/latest_summary receipts; 60 focused original history/DQ1B/operator regressions PASS. No data production writes, no new collector/scheduler/cost/order.
+- Source/immutable release QA runbook: docs/operations/SPOT_V4_CR_P0_TRUE_DRY_RUN_20261021.md. Disk/load original D1 writer gate remains HOLD.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 default PEP 508 dependency graph verified; executable HOLD
 - New no-install source-only wheel dependency gate re-verifies 18 actual wheel SHA/4360 RECORD checks, parses 128 Requires-Dist declarations for CPython 3.14.4 Linux x86_64. All 13 active required dependency edges satisfy the pinned 18-wheel set; 115 optional/conditional inactive, ZERO missing or version conflicts.
 - 17 hermetic tests PASS for markers, extras, Requires-Python, missing/wrong versions, invalid metadata and pinned install plan. Root protected 0600 report PASS_18_WHEEL_DEFAULT_PEP508_GRAPH_REVIEW_ONLY. No pip, venv, release or original production effect.

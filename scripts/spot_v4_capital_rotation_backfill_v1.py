@@ -169,7 +169,10 @@ def main() -> int:
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
     }
-    atomic_json(state_root / "universe.json", universe)
+    # Dry-run must not create or overwrite any evidence, including universe.json.
+    # Keep all existing write semantics when an actual backfill is requested.
+    if not args.dry_run:
+        atomic_json(state_root / "universe.json", universe)
 
     print(f"MODEL={MODEL}")
     print(f"SCHEMA_VERSION={SCHEMA_VERSION}")
@@ -185,7 +188,8 @@ def main() -> int:
 
     if args.dry_run:
         print("DRY_RUN=YES")
-        print(f"UNIVERSE_MANIFEST={state_root / 'universe.json'}")
+        print("UNIVERSE_MANIFEST=NOT_WRITTEN_DRY_RUN")
+        print(f"UNIVERSE_MANIFEST_WOULD_BE={state_root / 'universe.json'}")
         return 0
 
     started_at = iso_now()
