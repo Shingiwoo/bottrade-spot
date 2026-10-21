@@ -45,3 +45,8 @@ Existing 13/13 Stage active bridge preflight and original L2 dual-schema reader/
 5. After a genuine approved release, analyze fresh original v1.1 geometry rejection reasons for CUP_AND_HANDLE and SYMMETRICAL_PENNANT before closing L2 natural evidence and proceeding to L3/L4 MEDIUM/SWING.
 
 **Current production status: HOLD**. Existing original BS, Signal Dev and Bottrade Web remain active and untouched. No Binance call, market replay, source receipt rewrite, service/timer action or order occurred in this source-only change.
+
+
+## 2026-10-21 — Five pins are NOT whole import-tree parity
+
+A subsequent read-only local AST dependency closure review found 21 original vs 22 candidate local Python source modules, including 3 unrelated changed modules and 1 newly imported optional telemetry module beyond the WATCH builder. The original five-file-only result remains a valid NARROW source fact but not a release-wide equivalence claim. See docs/operations/SPOT_V4_L0_L2_NATIVE_WATCH_TRANSITIVE_DEPENDENCY_GATE_20261021.md. Full Git HEAD executable cutover is HOLD.

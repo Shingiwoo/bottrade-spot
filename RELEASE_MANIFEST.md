@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 L2 transitive WATCH import closure HOLD, source only
+- Change SPOT_V4_L0_L2_WATCH_DEPENDENCY_CLOSURE_20261021: original five immutable Stage source pins remain verified, but original full local import closure 21 vs Git 22 with 3 unreviewed modified modules and 1 additional telemetry module. Intended WATCH v1.1 is separate from those drifts.
+- Added on-demand AST-only source comparison utility and 10 hermetic unittest cases PASS, commit-pinned protected VPS receipt HOLD_TRANSITIVE_IMPORT_CLOSURE_SET_CHANGED. No executable release, dependency replacement, original BS/Signal Dev/Web restart, Webanalisa start, market/order/READY/PAPER/BE/LIVE change.
+- Next approval requires reviewed full package/dependency manifest, S8 ACL/credential/venv and rollback checks plus reader-first Web dual-schema release. Runbook docs/operations/SPOT_V4_L0_L2_NATIVE_WATCH_TRANSITIVE_DEPENDENCY_GATE_20261021.md.
+
 ## 2026-10-21 — Capital Rotation D1 source month-boundary repair; nonexecuting chronological batch planner
 - Change ID `SPOT_V4_CR_P0_D1_TRANCHE_PREVIEW_20261021`. Existing Capital Rotation #1 owner only: bounded DQ1B source reader correctness repair plus separate **one-shot read-only internal ops planner**, tests and release evidence docs. No separate scanner, state pipeline, scheduler, Binance ingestion, funded API or trading owner.
 - Real VPS 466 historical D1 symbol directories: 406 with Oct 5 latest UTC close; 60 without October file. BTC/ETH 8 consecutive bars across Sep/Oct after fix. 15 closed-day gap Oct 6–20 implies proposed 4,4,4,3 daily segments; planner never writes or executes. Original producer remains stale.
