@@ -31,3 +31,20 @@ At initial inspection the active production Web release was `/home/coin_screener
 - After release cutover verify current symlink points to exact reviewed root-owned release, `fresh-rotation-web.service` is active, same critical API and private security gates; rollback via atomic symlink switch + Web-only restart if any acceptance fails.
 
 **No data-source, alert selection criteria, canonical lane, order, execution, or backtest policy changes are permitted by this UI update.**
+
+## 2026-10-21 — Production release and public HTTPS acceptance
+
+**Change PR:** #1396, merged SHA `69754507d2b6fe92e37595f3edaa0a67a46f3f4c` (source branch head `e51d7c21aac01c6863edcd4344614840c7fb5d73`).
+
+**QA and safety receipts:**
+- 5/5 stdlib HTMLParser tests PASS: unique element IDs, correct HTML nesting, modal ownership of alert/focused tables, Macro inline, `/macro` detail links, secondary details closed by default.
+- `node --check`: `live-monitor-layout.js` and `macro-summary-modal.js` both PASS.
+- Isolated, root-owned source overlay at `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-inline-ops-modals-20261021-e51d7c2`; exact source blobs verified before writing. Only four static files were overlaid: `index.html`, `macro-summary-modal.js`, and newly added `live-monitor-layout.css/js`.
+- The **newer active production `app.js`**, current `app.py`, and `web_access.py` remain byte-for-byte identical to the previous active release. The new HTML retains the actual production `app.js` cache-buster. All root-owned release trust-mode checks PASS.
+- Isolated Web Uvicorn staging HTTP PASS: root UI 200, new CSS/JS 200, `/macro` 200, macro API 200 with model `SPOT_V4_MACRO_ROADMAP_PRESENTATION_V1`, `presentation_only=true`, `decision_authority=NONE`; private pages 303 and API 401; robots 200. The Macro snapshot observed was `PARTIAL`, never hardcoded or upgraded to a trading signal.
+- Controlled Web-only atomic symlink cutover and `fresh-rotation-web.service` restart **PASS**. Active release now `web-macro-inline-ops-modals-20261021-e51d7c2`, previous release retained `web-private-global-nav-20261021-7deea8-b5e4` as rollback. Root receipt: `/mnt/spot/research/ops_audit_receipts/root/web_macro_modals_20261021_deploy.json`.
+- Public `https://bot.frixcore.com/` HTTP 200 shows the inline Macro section with button `/macro`, both operator dialogs and default-closed workflow, one centralized nav; `/macro`, new static CSS/JS and health 200. Private `/observation` 303, anonymous performance API 401; noindex retained. Cloudflare Tunnel active/enabled.
+- No trading, PAPER, Telegram, entry authority, BS scanner, strategy, data contracts, new service or scheduler altered. No secrets inspected.
+- **BROWSER_VISUAL_UNVERIFIED:** neither Chromium/Firefox/Playwright is available in the VPS environment; real browser responsive layout/interactions are not claimed tested. Native HTML dialog/details controls and source/HTTP checks passed. Operator may inspect visual on desktop/mobile; if a layout defect appears, rollback remains available.
+
+**Final server-side release status:** `WEB_DEPLOYED_PASS`, `PUBLIC_HTTPS_PASS`, `PRIVATE_SECURITY_PASS`, `STATIC_CONTRACT_PASS`, `BROWSER_VISUAL_UNVERIFIED`.
