@@ -37,3 +37,21 @@ No changes to Unified BS, Strategy Matrix, Signal Dev PAPER, READY, Telegram, BE
 - Private navigation exclusion, verifier rotation and fail-closed behavior checks: PASS.
 - Actual browser screenshot/drag test: `BROWSER_VISUAL_UNVERIFIED` (no Chromium on connected host).
 - Git merge, root-trusted Web release, service switch and public HTTP after-cutover: **PENDING**. Do not label source-only QA as deployed.
+
+
+## 2026-10-21 — Final R1 Web-only deployment receipt
+
+**Final status:** `DONE_DEPLOYED_AND_VERIFIED_R1_WEB_ONLY`. This section supersedes the earlier `PENDING` release statement above.
+
+- Source PR: [#1411](https://github.com/Shingiwoo/bottrade-spot/pull/1411), merged Git commit `7224779cc38c39976b6db90089e8cf7ab37b152a`.
+- Active release: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-mobile-nav-20261021-7224779`; `presentation/current` symlink parity verified PASS after release.
+- Previous release retained as rollback: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-equal-height-20261021-1a351fd`.
+- Root-only deploy script verified with SHA256 `d88b402d0dbd26bdf64b24e29c569d16498f600ed8f229237c0b494ac2170b5a`; staged nav source SHA256 `de3d9a4e3b2ca5e0b6ead62910170894d248761ee20978887235c855b2b69dce`. Git source blob `815f5dec632ea7998ed439a205f9bddc2c22982e` PASS and `NON_NAV_SOURCE_UNCHANGED=PASS` against the exact previous live release.
+- Controlled atomic symlink switch and restart of `fresh-rotation-web.service` only; automatic rollback configured on failure. Rollback **not needed**.
+- Loopback HTTP smoke: `/` 200, `/candidate` 200, `/health` 200, `/api/v3/live-root` 200, `/observation` 303, `/api/v2/performance` 401, `/robots.txt` 200. All PASS.
+- Independent public HTTPS acceptance with a normal mobile browser User-Agent: `https://bot.frixcore.com/`, `/candidate`, `/health` each returned **HTTP 200** with noindex response header. Root HTML contains `touch-action:pan-y` and the `@media (max-width:900px)` left-anchored menu rule, while private `/research` link remains excluded.
+- Independent root readback: active `web_access.py` SHA256 `de3d9a4e3b2ca5e0b6ead62910170894d248761ee20978887235c855b2b69dce`; current symlink points to intended release.
+- Source-focused functional regression **6/6 PASS** via direct invocation (not a `pytest` runner); browser visual manual drag/screenshot remains `BROWSER_VISUAL_UNVERIFIED` and must not be mislabeled PASS.
+- Trading scope: `PAPER=UNCHANGED`, `BE=UNCHANGED`, `LIVE=UNCHANGED`; no Binance order or Telegram changes. No secrets opened.
+
+**Final verdict:** `WEB_MOBILE_NAV_DEPLOY_PASS` and `PUBLIC_HTTPS_MOBILE_MENU_SOURCE_PASS`.
