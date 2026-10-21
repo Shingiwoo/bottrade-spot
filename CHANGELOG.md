@@ -1,3 +1,7 @@
+## 2026-10-21 — Existing SOP depth provenance one-function VPS alignment
+- One original on-demand depth source function on VPS now matches Git: local REST receipt time, lastUpdateId sequence identifier and depth GET limit. Six no-network depth parity scenarios PASS, original fields/values untouched. No additional API requests, orders, source owners or READY/PAPER/BE/LIVE effects.
+- Other Git/VPS SOP runtime differences remain OPEN; not full source sync. SHA and protected rollback/acceptance: docs/operations/SPOT_V4_P2A_EXPLICIT_BUDGET_VISIBLE_ASK_L100_20261021.md. P2-A PARTIAL.
+
 ## 2026-10-21 — P2-A existing on-demand SOP L100 budget helper runtime compatibility
 - Opt-in explicit quote-budget Decimal L100 ask research is activated on the original VPS on-demand SOP analyzer via narrow one-file compatibility graft, not whole-file Git replacement; active hash 0a22baaf1408f8cb43cc83820ffdd1ff76d1566df0af7f9cb0ced9f8b9d43b0e.
 - All 29 unrelated original functions AST-identical; default original output parity PASS; 8 compatible new and 15 prior SOP direct test case executions PASS, plus mocked original one-request/no-network acceptance.

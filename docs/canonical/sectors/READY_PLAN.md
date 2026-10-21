@@ -220,3 +220,7 @@ The original on-demand SOP data packet may compute a Decimal-based visible L100 
 
 ## 2026-10-21 — Native on-demand SOP visible-depth budget compatibility
 The existing optional, explicit quote-asset budget research flag from merged Git is now active in the older on-demand VPS SOP packet via a narrow, parity-tested compatibility graft. Default behavior is preserved; no default order size, extra depth call, live quote clock, account fee/filter verification, simulated fill guarantee, READY/PAPER/Telegram/BE/LIVE permission or BS admission mutation. Upstream Git and native VPS script remain source-divergent; future source sync may NOT overwrite this runtime blindly. Protected rollback and accepted source SHA are documented in docs/operations/SPOT_V4_P2A_EXPLICIT_BUDGET_VISIBLE_ASK_L100_20261021.md. P2-A remains PARTIAL.
+
+
+## 2026-10-21 — Original on-demand Spot depth provenance contract
+A single original on-demand SOP depth reader is now aligned on VPS with source provenance metadata, including local response time and update sequence NOT exchange event time. All previous payload values and L100 budget analysis unchanged. Neither visible depth nor this local timestamp establishes fillability, signed fees, exchange order filters, net RR, valid current FAST/Sonar or new READY/PAPER/BE/LIVE authority. Remaining unrelated Git/VPS runtime script divergence deliberately not synced. Acceptance runbook: docs/operations/SPOT_V4_P2A_EXPLICIT_BUDGET_VISIBLE_ASK_L100_20261021.md.
