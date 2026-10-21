@@ -75,7 +75,7 @@ def _trusted_producer_python(repo: Path) -> str:
 
 
 
-BACKUP_PREFIX = Path("/var/backups/spot-v4-cr-d1-tranches")
+BACKUP_PREFIX = Path("/var/backups/spot-v4-cr-d1-tranches/d1-operator-private-backups-v1")
 LOCK_PATH = Path("/run/lock/spot-v4-cr-d1-tranche.lock")
 
 
@@ -218,8 +218,14 @@ def _targets(root: Path, symbols: list[str], start: date, end: date) -> dict[str
 
 def _backup(root: Path, symbols: list[str], start: date, end: date) -> tuple[Path, dict]:
     tx = datetime.now(UTC).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:10]
+    # The shared 0755 receipt directory is not a valid backup target.
+    # Create a dedicated root-only 0700 child; NEVER relax permissions of
+    # the shared parent or silently chmod a preexisting untrusted directory.
+    if BACKUP_PREFIX.is_symlink():
+        raise RuntimeError("UNTRUSTED_BACKUP_ROOT")
     BACKUP_PREFIX.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if BACKUP_PREFIX.stat().st_uid != 0 or BACKUP_PREFIX.stat().st_mode & 0o077:
+    if (BACKUP_PREFIX.is_symlink() or BACKUP_PREFIX.stat().st_uid != 0
+            or BACKUP_PREFIX.stat().st_mode & 0o077):
         raise RuntimeError("UNTRUSTED_BACKUP_ROOT")
     folder = BACKUP_PREFIX / tx
     folder.mkdir(mode=0o700)

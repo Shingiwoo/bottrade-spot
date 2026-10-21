@@ -273,3 +273,33 @@ def test_writer_never_uses_untrusted_ambient_pythonpath():
     assert "PYTHONDONTWRITEBYTECODE" in code
     assert '"PATH": "/usr/bin:/bin"' in code
     assert "sys.executable, str(repo" not in code
+
+
+def test_backup_prefix_uses_dedicated_private_child_not_shared_parent():
+    assert op.BACKUP_PREFIX == Path(
+        "/var/backups/spot-v4-cr-d1-tranches/d1-operator-private-backups-v1"
+    )
+    assert op.BACKUP_PREFIX.name == "d1-operator-private-backups-v1"
+
+
+def test_backup_rejects_existing_permissive_directory_without_chmod(tmp_path, monkeypatch):
+    bad = tmp_path / "shared-0755"
+    bad.mkdir(mode=0o755)
+    bad.chmod(0o755)
+    monkeypatch.setattr(op, "BACKUP_PREFIX", bad)
+    with pytest.raises(RuntimeError, match="UNTRUSTED_BACKUP_ROOT"):
+        op._backup(tmp_path, ["BTCUSDT"], date(2026, 10, 6), date(2026, 10, 9))
+    assert (bad.stat().st_mode & 0o777) == 0o755
+    assert not list(bad.iterdir())
+
+
+def test_backup_rejects_symlink_directory_without_following(tmp_path, monkeypatch):
+    safe = tmp_path / "outside"
+    safe.mkdir()
+    link = tmp_path / "backup-symlink"
+    link.symlink_to(safe, target_is_directory=True)
+    monkeypatch.setattr(op, "BACKUP_PREFIX", link)
+    with pytest.raises(RuntimeError, match="UNTRUSTED_BACKUP_ROOT"):
+        op._backup(tmp_path, ["BTCUSDT"], date(2026, 10, 6), date(2026, 10, 9))
+    assert link.is_symlink()
+    assert not list(safe.iterdir())

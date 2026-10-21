@@ -137,3 +137,13 @@ This allows status-only observation of the two root services, and start/stop of 
 **Next bounded action:** operator installs and verifies exact minimal SentinelX service/timer policy; then reconcile current writer dependencies and timer baseline in a *reviewed and independently tested* scoped recovery plan before any controlled writer drain. Production remains on old Phase6 SHA256 `df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e`; candidate retains its separate root-owned app+venv; no release activation/BE/LIVE/PAPER state change.
 
 **Audit=PASS; Repair=no production changes; Test=read-only P0.12B gates FAIL as designed; Deploy=HOLD; Verify=existing timers active, legacy Phase6 unchanged.**
+
+
+## SentinelX YAML recovery and offline service policy test — 2026-10-21
+An operator attempted to add four BS/PAPER service registrations manually to `/etc/sentinelx/config.yaml`; after agent restart, the runtime reported an **empty** services/command/file-path policy. An external read-only YAML parse identified a `ScannerError` at line 46 column 1. A protected pre-edit backup was found at `/etc/sentinelx/config.yaml.bak.20261021-144453`.
+
+The operator restored the original backup directly through SSH and restarted `sentinelx-cloud-core`. Independent SentinelX readback proves **current config and backup byte-identical**, SHA256 `755bdc97c4aa9cc8605233b401bfa849752e5511b29f6d8efb93c42913369a5a`; YAML parser PASS; restored services **3**, allowlisted commands **43**, file ops paths **49**. Both BS and PAPER timers remained `active`; active Phase6 SHA256 stayed `df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e`.
+
+Current YAML has exactly one `services:` top-level anchor (line 45) and exactly 3 existing service children indented by 2 spaces. An **in-memory only** insertion of the four previously scoped units into this exact live backup was successfully validated with PyYAML: candidate SHA256 `f791719fe356b4d88833673ef80cc8012ff2005b61a2dee3d7f831762f344f7c`; candidate reduced by its four service keys equals the entire original parsed config; both service units remain status-only and only two timers gain start/stop. No config bytes were modified by the preflight.
+
+**Operator next action:** perform this exact-SHA checked, YAML-parsing, atomic config edit from an interactive VPS SSH session with independent backup and fail-closed rollback/restart. Do not grant `/etc/sentinelx` writable access to the agent, add unrestricted `sudo tee` or silently alter command allowlists. After edit+restart, independently verify the active four service keys and timer-only action set via SentinelX; do not pause any timers until writer and PAPER/Telegram snapshot/restore gates pass. **R2 DEPLOY still HOLD**.
