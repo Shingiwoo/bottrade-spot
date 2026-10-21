@@ -1,4 +1,4 @@
-"""P0.12B: no unexpected Spot timers may launch during a scoped restore."""
+"""P0.12B: permit only fingerprint-attested disjoint Spot timer owners."""
 from __future__ import annotations
 
 import importlib.util
@@ -43,7 +43,14 @@ def exercise(others=UNSCOPED, overrides=None, listing=None):
             return SimpleNamespace(stdout=state[args[2]] + "\n", returncode=0)
         raise AssertionError("UNEXPECTED_OR_MUTATING_COMMAND:" + repr(args))
 
-    with patch.object(m, "command", side_effect=fake):
+    def attest(timer):
+        calls.append(("attest", timer))
+        if timer not in m.DISJOINT_SPOT_TIMER_FILE_PINS:
+            raise RuntimeError("OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER:" + timer)
+
+    with patch.object(m, "command", side_effect=fake), patch.object(
+        m, "attest_disjoint_spot_timer", side_effect=attest
+    ):
         try:
             result = m.assert_no_uncontrolled_spot_timers()
             error = None
@@ -54,21 +61,29 @@ def exercise(others=UNSCOPED, overrides=None, listing=None):
 
 
 class TimerGateTests(unittest.TestCase):
-    def test_all_four_current_unscoped_timers_block(self):
-        _, error, calls = exercise()
-        self.assertIn("OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER", error)
-        for name in UNSCOPED:
-            self.assertIn(name, error)
-        self.assertTrue(all(c[1] in ("list-timers", "is-active") for c in calls))
+    def test_all_four_reviewed_disjoint_timers_are_attested(self):
+        result, error, calls = exercise()
+        self.assertIsNone(error)
+        self.assertEqual(set(result),set(CORE)|{m.HOUSEKEEPING_TIMER}|set(UNSCOPED))
+        self.assertEqual({c[1] for c in calls if c[0]=="attest"},set(UNSCOPED))
+        self.assertTrue(all(c[1] in ("list-timers", "is-active") for c in calls if c[0]=="systemctl"))
 
     def test_newly_scoped_macro_daily_is_not_a_foreign_timer(self):
         self.assertIn("spot-v4-macro-daily-0700-v1.timer", CORE)
 
-    def test_one_timer_active_blocks(self):
+    def test_each_reviewed_timer_active_requires_attestation(self):
         for name in UNSCOPED:
             with self.subTest(timer=name):
-                _, error, _ = exercise((name,))
-                self.assertIn(name, error)
+                result, error, calls = exercise((name,))
+                self.assertIsNone(error)
+                self.assertIn(name,result)
+                self.assertIn(("attest",name),calls)
+
+    def test_unknown_active_timer_still_blocks(self):
+        name="spot-v4-unreviewed-writer-v1.timer"
+        _,error,calls=exercise((name,))
+        self.assertEqual(error,"OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER:"+name)
+        self.assertIn(("attest",name),calls)
 
     def test_only_two_primary_timers_plus_disabled_housekeeping_pass(self):
         result, error, _ = exercise(others=())
@@ -84,11 +99,20 @@ class TimerGateTests(unittest.TestCase):
         _, error, _ = exercise((UNSCOPED[0],), overrides={UNSCOPED[0]: "failed"})
         self.assertIsNone(error)
 
-    def test_activating_or_deactivating_blocks(self):
+    def test_transitional_disjoint_timer_states_require_attestation(self):
         for state in ("activating", "deactivating", "reloading"):
             with self.subTest(state=state):
-                _, error, _ = exercise((UNSCOPED[0],), overrides={UNSCOPED[0]: state})
-                self.assertIn("OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER", error)
+                result, error, calls = exercise((UNSCOPED[0],), overrides={UNSCOPED[0]: state})
+                self.assertIsNone(error)
+                self.assertIn(UNSCOPED[0],result)
+                self.assertIn(("attest",UNSCOPED[0]),calls)
+
+    def test_unknown_transitional_timer_still_blocks(self):
+        name="spot-v4-unreviewed-writer-v1.timer"
+        for state in ("activating","deactivating","reloading"):
+            with self.subTest(state=state):
+                _,error,_=exercise((name,),overrides={name:state})
+                self.assertEqual(error,"OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER:"+name)
 
     def test_unknown_external_timer_state_blocks(self):
         _, error, _ = exercise((UNSCOPED[0],), overrides={UNSCOPED[0]: "unknown"})
