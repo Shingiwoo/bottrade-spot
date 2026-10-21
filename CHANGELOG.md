@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 actual 18 historical wheel binary hashes and RECORD verified
+- Protected P2A staging holds 18/18 actual root-owned, read-only wheel binaries with exact reviewed G2 historical SHA256 hashes; ZIP CRC, package METADATA/compatibility tags PASS, 4360 internal wheel RECORD file SHA hashes verified. Unlike prior source-only declaration check, the actual archive bytes are now inspected.
+- New fail-closed no-install wheel binary audit plus 11 synthetic negative/positive tests PASS; protected 0600 evidence PASS_18_LOCAL_WHEEL_BINARIES_SOURCE_REVIEW_ONLY, release_approved=false. Does not imply publisher signature or runnable new S8 candidate.
+- Historical db637 installer cannot be executed for WATCH v1.1. Need new release-specific source-pinned offline installer, trusted executable/venv/OS S8/rollback and Web 8877 reader-first. Original BS and Webanalisa unchanged. Details docs/operations/SPOT_V4_L0_S8_WATCH_V11_LOCAL_WHEEL_BINARY_ATTESTATION_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 D1 complete multi-month backup/rollback repair (SOURCE ONLY)
 - Found a fail-open rollback coverage gap in original guarded 4-day D1 operator: a tranche across month end could alter two normalized monthly partitions, but backup previously covered only end-month. Protected every inclusive monthly partition using existing iter_months plus per-symbol manifest, preserved original bytes/mode/owner and removed newly created partitions during failure restore.
 - Explicitly bounds backup range 1–4 closed days; existing resource gate, trusted source SHA, original producer and authority unchanged. 61 focused tests + 3 subtests PASS, including Oct→Nov and Dec→Jan fixtures.

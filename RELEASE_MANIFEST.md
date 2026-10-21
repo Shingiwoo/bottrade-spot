@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 binary wheel audit PASS / release HOLD
+- Change SPOT_V4_L0_S8_WATCH_18_LOCAL_WHEEL_BYTES_20261021. Verified 18/18 actual archived wheel SHA256 bytes in protected P2A staging against original G2 18-hash declarations; 18 ZIP/metadata/target cp314 x86_64 checks PASS and 4360 internal RECORD hashes verified. 11 focused tests PASS; receipt 0600.
+- This proves historical wheel artifacts exist, not that old G2 db637 installer is valid for new WATCH. No executable release/venv created or authorized, no service/bridge/market/order or Webanalisa change. Release_approved=false.
+- Future independent new exact source-pinned offline installer, complete S8 venv/ACL/credential/network/rollback and Bottrade Web native v1.0/v1.1 reader-first. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_LOCAL_WHEEL_BINARY_ATTESTATION_20261021.md.
+
 ## 2026-10-21 — P0 guarded D1 operator multi-month rollback closure
 - Change ID SPOT_V4_CR_P0_D1_MULTIMONTH_ROLLBACK_CLOSURE_20261021. Existing one-shot Capital Rotation #1 owner operator only; closes partition rollback coverage for <=4-day window over month/year boundary, restores all normalized monthly partitions and manifest with byte/UID/GID/mode proof, drops only newly created failed-partition files.
 - 61 focused tests + 3 subtests PASS; original market archive source, PAPER/READY/BE/Telegram/LIVE, Web 8877, scheduler, APIs, scoring unchanged. Root-protected exact-sha release required before any future guarded write.
