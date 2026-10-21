@@ -276,7 +276,8 @@ def _support_safe_invalidation(
     )
     result["support_safe_reselection"] = False
     result["support_safe_status"] = "NOT_APPLICABLE"
-    result["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(row, selected)
+    if lane == "FAST":
+        result["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(row, selected)
 
     if not geometry or not geometry.get("available"):
         result["support_safe_status"] = "NO_ACTIVE_SNR_GEOMETRY"
@@ -368,7 +369,8 @@ def _support_safe_invalidation(
         "provenance": "PHASE4_FROZEN_SNR_STRUCTURAL_BUFFER",
         "causal_boundary_verified": True,
     }
-    result["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(row, replacement)
+    if lane == "FAST":
+        result["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(row, replacement)
     result["support_safe_reselection"] = True
     result["support_safe_status"] = "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY"
     result["selected_timeframe"] = tf
