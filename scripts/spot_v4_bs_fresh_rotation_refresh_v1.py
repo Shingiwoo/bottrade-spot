@@ -14,7 +14,7 @@ MODEL = "SPOT_V4_BS_FRESH_ROTATION_REFRESH_V2"
 SCHEMA_VERSION = "2.2.0"
 EXPECTED_SCANNER_BLOB = "97a2c25e3127bb5ca6408568ba994b85a6cdf77e"
 EXPECTED_CLIENT_BLOB = "b854d9364525b095bf88fa4557958aec87af88ed"  # Legacy pin unchanged
-S8_EXPECTED_CLIENT_BLOB = "acb3eddacfddd979abfa72b2be1c02caa05044d0"
+S8_EXPECTED_CLIENT_BLOB = "2df74dc44a212f4da05dcacb6e6af69379ec031f"
 DEFAULT_SCANNER = Path(
     "/home/coin_screener_v4_0_0_rc1_1/app/scripts/"
     "spot_v4_bs_fresh_rotation_top10_v1.py"
