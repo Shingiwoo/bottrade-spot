@@ -12,7 +12,7 @@ class StructuralTargetsNoCapTest(unittest.TestCase):
         self.now = datetime.datetime(2026, 10, 22, 0, 0, tzinfo=datetime.timezone.utc)
 
     def test_evidence_more_than_ten_distinct_levels_without_lane_cap(self):
-        evidence = {"structural_targets": [
+        evidence = {"causal_identity_verified": True, "evidence_as_of": "2026-10-21T22:00:00Z", "structural_targets": [
             {"price": 110 + i, "known_at": "2026-10-21T20:00:00Z", "timeframe": "1h"}
             for i in range(16)
         ]}
@@ -50,13 +50,13 @@ class StructuralTargetsNoCapTest(unittest.TestCase):
                                    "available_at": "2026-10-21T22:00:00Z",
                                    "bottom": 101},
         }}
-        evidence = {"structural_targets": [{"price": 105, "known_at": "2026-10-22T04:00:00Z"}]}
+        evidence = {"causal_identity_verified": True, "evidence_as_of": "2026-10-21T22:00:00Z", "structural_targets": [{"price": 105, "known_at": "2026-10-22T04:00:00Z"}]}
         self.assertEqual(_qualified_structural_line_targets(
             row, evidence, entry=100, invalid=98, tick_size=0.01, evaluated_at=self.now,
         ), [])
 
     def test_price_tick_floor_and_dedup(self):
-        evidence = {"structural_targets": [
+        evidence = {"causal_identity_verified": True, "evidence_as_of": "2026-10-21T22:00:00Z", "structural_targets": [
             {"price": x, "known_at": "2026-10-21T22:00:00Z"} for x in (101.008, 101.009, 102.000)
         ]}
         got = _qualified_structural_line_targets(
