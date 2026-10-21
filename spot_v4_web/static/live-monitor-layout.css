@@ -1,0 +1,119 @@
+/* Live Monitor: Macro BTC replaces the two top operator cards.
+   The operator tables retain their native JS bindings inside accessible dialogs. */
+.alert-focused-grid.ops-trio {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 1160px) {
+  .alert-focused-grid.ops-trio { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .alert-focused-grid.ops-trio > .panel { height: auto; align-self: start; }
+}
+.macro-inline-panel.macro-mini-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border-radius: 10px;
+  border-color: var(--border);
+  box-shadow: none;
+}
+.macro-inline-panel .macro-mini-shell { width: 100%; max-height: none; }
+.macro-inline-panel .macro-mini-header { padding: 12px 14px; }
+.macro-inline-panel .macro-mini-header h2 { font-size: 17px; }
+.macro-inline-panel .macro-mini-body {
+  max-height: min(550px, 66vh);
+  overflow: auto;
+  padding: 12px 14px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.macro-inline-panel .macro-mini-cases { grid-template-columns: 1fr; gap: 6px; }
+.macro-inline-panel .macro-mini-case { padding: 9px; }
+.macro-inline-panel .macro-mini-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.macro-inline-panel .macro-mini-footer { padding: 10px 14px; }
+.macro-inline-panel .macro-mini-header a.btn { white-space: nowrap; text-decoration: none; }
+.macro-inline-panel .macro-mini-block[hidden] { display: none !important; }
+.bs-operator-dialog {
+  width: min(1050px, calc(100vw - 24px));
+  max-width: 1050px;
+  max-height: min(92dvh, 930px);
+  padding: 0;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 20px 90px rgba(0,0,0,.72);
+}
+.bs-operator-dialog::backdrop { background: rgba(2, 8, 15, .76); backdrop-filter: blur(3px); }
+.bs-operator-modal-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, 930px);
+  min-width: 0;
+  overflow: hidden;
+}
+.bs-operator-modal-header {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.bs-operator-modal-header h2 { margin: 0; font-size: 16px; }
+.bs-operator-modal-shell > .panel {
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.bs-operator-dialog .custom-signal-table-wrap,
+.bs-operator-dialog .focused-position-table-wrap { max-height: 55dvh; overflow-y: auto; }
+.bs-operator-dialog .focused-position-table-wrap { overflow-x: auto; }
+.bs-operator-dialog .focused-position-table { min-width: 620px; }
+.bs-operator-dialog .focused-position-head-actions { flex-wrap: wrap; }
+.bs-secondary-workflow {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: clip;
+  background: var(--panel);
+}
+.bs-secondary-workflow-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 16px;
+  cursor: pointer;
+  color: var(--text);
+  user-select: none;
+}
+.bs-secondary-workflow-toggle strong { font-size: 13px; }
+.bs-secondary-workflow-toggle span { color: var(--muted); font-size: 11px; }
+.bs-secondary-workflow-toggle::marker { color: var(--accent); }
+.bs-secondary-workflow-content { padding: 0 9px 9px; min-width: 0; }
+.bs-secondary-workflow-content > .comparison-row,
+.bs-secondary-workflow-content > .panel { margin-top: 8px; }
+.bs-secondary-workflow-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+@media (max-width: 1159px) {
+  .alert-focused-grid.ops-trio { grid-template-columns: minmax(0, 1fr); }
+  .macro-inline-panel .macro-mini-cases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .macro-inline-panel .macro-mini-cases { grid-template-columns: 1fr; }
+  .macro-inline-panel .macro-mini-header { flex-wrap: wrap; }
+  .macro-inline-panel .macro-mini-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bs-operator-dialog { width: calc(100vw - 12px); max-height: 95dvh; }
+  .bs-operator-modal-shell { max-height: 95dvh; }
+  .bs-secondary-workflow-toggle span { flex-basis: 100%; }
+}
