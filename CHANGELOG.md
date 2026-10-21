@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 historical wheel-hash source compatibility
+- Source-only G2 wheel declaration SHA audit: 18 explicit version/SHA rows, embedded LOCK_SHA verifies and all 13 active direct requirements covered; 5 added transitive/tooling pin declarations. NO wheel bytes downloaded/checked, no pip run.
+- Historical G2 installer is bound to db637 and cannot be used to install the new WATCH v1.1 source overlay. Added exact-source SHA fail-closed checker and 10 hermetic tests PASS; natural protected report mode 0600. No production runtime change.
+- Executable venv/rollback and dual-schema Bottrade Web 8877 reader-first release remain HOLD. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_HISTORICAL_WHEEL_LOCK_REUSE_GATE_20261021.md.
+
 ## 2026-10-21 — L0/S8 original WATCH venv shebang relocation HOLD
 - Root-only read-only immutable venv inspection: 19 installed distributions, all 13 requirement pins matched, 4843 hashed RECORD files verified, no true digest mismatches, 0 unsafe root-owned DAC/symlink venv entries. Six other installed distributions remain separately subject to dependency provenance review.
 - Twelve of twelve venv/bin command wrappers and historical pyvenv.cfg command still point to previous release 3b433d67 rather than active ae933d84. Current Stage direct Python prefix matches active; do not infer a trading fault. NO venv edits.

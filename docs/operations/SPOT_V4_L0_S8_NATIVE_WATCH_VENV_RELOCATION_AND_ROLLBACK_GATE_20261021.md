@@ -30,3 +30,8 @@ An older root-owned protected checkpoint exists at /root/.spot-s8-p012b (mode 07
 **Next release policy:** Never modify the active VENV, repair launchers in place or copy old VENV unreviewed into a new immutable executable release. A separate authorized immutable candidate requires exact final-location rebuilt venv, independently SHA-pinned wheels and complete transitive dependency provenance, correct shebangs and pyvenv.cfg, native-extension/interpreter trust checks, original BS/ledger and rollback continuity. Compatible Bottrade Web 8877 native WATCH v1.0/v1.1 reader must be governed and accepted BEFORE Stage v1.1 writer is promoted. Keep Webanalisa.service port 8866 disabled. Only future original v1.1 natural reason receipts can support closure of CUP_AND_HANDLE / SYMMETRICAL_PENNANT L2 evidence; L3/L4 remain separate.
 
 Session result: L0/S8 HOLD, L2 PARTIAL; original BS, Signal Dev, Bottrade Web runtime and Webanalisa unchanged; NO source/venv/release/bridge/systemd/order changes.
+
+
+## 2026-10-21 — Historical 18-wheel lock source audit
+
+Historical S8 G2 has 18 exact wheel hash declarations (embedded SHA verified), which cover the active 13 requirements versions. But the old installer binds db637 and does not authenticate or deploy new WATCH v1.1 source, and no real wheel binary bytes were independently verified. Ten new tests PASS; no pip or release execution. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_HISTORICAL_WHEEL_LOCK_REUSE_GATE_20261021.md.
