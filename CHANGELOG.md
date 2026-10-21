@@ -1,3 +1,8 @@
+## 2026-10-21 — L1/L2 14-pattern native receipt integrity and natural-coverage checkpoint
+- Independently audited 930 original native WATCH receipts across four current/rotated source shards. SHA256 uniqueness, Opportunity/Generation/MarketContext identifier shape, per-timeframe 14 labels, causal close/confirmation time and no READY/PAPER/BE/LIVE authorization all PASS.
+- 14/14 source labels present; only 13/14 have natural non-UNAVAILABLE statuses and 12/14 ever CONFIRMED in this repeated-observation cohort. SYMMETRICAL_PENNANT has no non-UNAVAILABLE case; CUP_AND_HANDLE has failures but no confirmations. L1/L2 source integrity PASS, full natural geometry acceptance PARTIAL.
+- Added offline ops receipt validator and 9 passing negative-control unit tests; no live source, collector, scheduler, Bottrade service or Webanalisa change. See docs/operations/SPOT_V4_L1_L2_14_PATTERN_NATIVE_RECEIPT_INTEGRITY_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 root-owner wiring proof and 7D data gap (SOURCE ONLY)
 - Enhanced existing one-shot P0 diagnostic: SHA-256/AST attestation proves original production Capital Rotation runner does **not** pass causal Unified Market Context into Live RS; no original code execution, new producer, scheduler, API request or runtime mutation.
 - Isolated exact-source runner dry-run: 390 candidates / 20 sectors, 69 valid UMC RS, 68 scored candidate RS, research authority NONE. New source also emits breadth 1H/4H/24H with low sector denominator coverage; 7D 0/20 and all 406 cache symbols stale. Original production root PAPER sidecar remains unchanged.

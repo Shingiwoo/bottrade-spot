@@ -1,6 +1,11 @@
 # BOTTRADE-SPOT — Unified Movement Lifecycle: 8 Stages × 14 Patterns × FAST/MEDIUM/SWING
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
+
+## 2026-10-21 — L1/L2 original native 14-pattern receipt evidence checkpoint
+
+Original bounded BS Opportunity WATCH source has 930 distinct historical/current receipt IDs across 4 shards (15–21 October), each with all 14 pattern labels and four 15m/1h/4h/1d timeframes for the observed cohort. Offline receipt hash, unique IDs, causal bar cutoffs and non-authority audit PASS, as do 9 new negative controls. 13/14 patterns have a natural non-UNAVAILABLE state, 12/14 have natural CONFIRMED: SYMMETRICAL_PENNANT remains all UNAVAILABLE and CUP_AND_HANDLE lacks a natural CONFIRMED. Repeat snapshots are not independent trades. L1/L2 SOURCE INTEGRITY PASS, FULL NATURAL GEOMETRY ACCEPTANCE PARTIAL. Never force confirmations or promote READY. Next assess genuine closed-bar positive/negative examples for these two L2 patterns before L3. Receipt (0600) and runbook: docs/operations/SPOT_V4_L1_L2_14_PATTERN_NATIVE_RECEIPT_INTEGRITY_20261021.md. Webanalisa 8866 stays OFF; Bottrade services stay ACTIVE.
+
 Date: 2026-10-11
 Change ID: SPOT_V4_UNIFIED_MOVEMENT_LIFECYCLE_8S_14P_3L_ROADMAP_20261011
 
