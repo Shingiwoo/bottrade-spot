@@ -32,3 +32,8 @@ These hashes prove the presence and bounded integrity of 18 matching historical 
 Future separately reviewed L0/S8: write new exact source-and-final-release-path-bound installer using preverified offline wheel artifacts (pip --no-index --find-links with --require-hashes, never a re-run of historical db637 script); verify complete installed dependency and Python 3.14 native/ELF provenance, correct shebangs and pyvenv.cfg, S8 credential and network/AF_UNIX isolation, immutable original source boundary, full rollback. Coordinate native Web 8877 dual-schema 1.0/1.1 reader FIRST; do not enable Webanalisa 8866. Only subsequently can original WATCH v1.1 produce natural causal source reasons for CUP_AND_HANDLE and SYMMETRICAL_PENNANT. L3 movement-stage and L4 FAST/MEDIUM/SWING remain independent next stages. No trading authority change.
 
 Terminal L0/S8 EXECUTABLE HOLD, L2 natural evidence PARTIAL. No production service, release, active venv, source ledger or Binance action altered.
+
+
+## 2026-10-21 — Source-pinned offline PLAN produced (not installation)
+
+The 18 verified actual wheel files and original-preserving 21 Python files now feed a reviewed Git HEAD-pinned offline installer PLAN only, with new exact 18-hash requirements file and separate deterministic candidate ID. Ten focused tests PASS; no pip/venv or active runtime mutation. Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_SOURCE_PINNED_OFFLINE_INSTALL_PLAN_20261021.md. Future actual offline installer and full S8 release gate remain separate.

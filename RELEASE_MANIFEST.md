@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 protected offline installer PLAN only
+- Change SPOT_V4_L0_S8_WATCH_V11_SOURCE_PINNED_OFFLINE_INSTALL_PLAN_20261021. Protected plan under root audit staging contains 18 exact SHA256-hashed package pin declarations and non-executed offline pip argv, verified against original-preserving 21-file source overlay and actual 18 wheel binaries/4360 RECORD hashes. Ten hermetic tests PASS.
+- New deterministic candidate ID b6834f67acda092a53fa57bb9180762a8ad8f3fa not present under /opt. NO installer executed, no venv, no pip, no original service/source/ledger/Webanalisa or trading change. Explicit release and S8 approval FALSE.
+- Next separately reviewed actual final path installer and S8 full OS/native/dependency/rollback acceptance; Bottrade Web 8877 dual-reader FIRST. Details docs/operations/SPOT_V4_L0_S8_WATCH_V11_SOURCE_PINNED_OFFLINE_INSTALL_PLAN_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 standalone monthly target inventory in original D1 operator
 - Change ID `SPOT_V4_CR_P0_D1_STDLIB_MONTH_TARGETS_20261021`. Corrected transitive market-package dependency in scoped D1 rollback file list to local bounded date arithmetic; no collector, scheduler, Binance operation, dataset mutation or paid API.
 - 62 focused source/regression tests and 3 subtests PASS, including no-site-packages bare Python. Existing source-root SHA, original DQ1B load/disk/RAM, 4-day bounds, original data owner and PAPER/READY/BE/Telegram/live unchanged. New exact trusted source must replace unusable prior staged candidate before even a resource-gated run.
