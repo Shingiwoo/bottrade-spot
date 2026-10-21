@@ -1,3 +1,7 @@
+## 2026-10-21 — S8 Sonar owned-state copy-elision benchmark (SOURCE ONLY, NOT DEPLOYED)
+- Real Sonar v1/v2 state (73,976 / 40,539 registrations): tracker compute 2.891→0.763 s (3.79x), 1.757→0.525 s (3.35x); identical summary SHA digests and 37 focused tests PASS. No state writes, no Binance request, no timeout extension or service change.
+- Default defensive deepcopy remains; only CLI-owned JSON dicts opt in. Large snapshot serialization and fixed 15s sidecar deadline still require isolated full-path evidence before release. Issue #1438 remains open; see docs/operations/SPOT_V4_S8_SONAR_OWNED_STATE_PERFORMANCE_20261021.md.
+
 ## 2026-10-21 — S8 P0.12B stale prior auto-resume admission guard (HOLD)
 - A previous real scoped maintenance trial at 14:50:04Z left an independent `spot-s8-p012b-resume-20261021145004.timer` still active even after all three BS/PAPER/Macro timers resumed. A new checkpoint started during this pending auto-resume could suffer unexpected producer reactivation during its copy. Never cancel this other session's failsafe automatically.
 - Extended P0.12B pre-stop `assert_no_uncontrolled_spot_timers()` to reject active/transitional prior P0.12B resume timers and unknown state **before** arming a new failsafe or stopping/copying. Existing foreign Spot timer gate unchanged; 55 tests + 12 subtests PASS after PR #1434 post-drain rebase, live rootless metadata-only gate returns `P012B_PENDING_PRIOR_AUTO_RESUME`. No systemd/ledger/trading change.

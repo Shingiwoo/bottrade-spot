@@ -1,3 +1,9 @@
+## 2026-10-21 — S8 Sonar owned-state performance source experiment
+- CHANGE_ID SPOT_V4_S8_SONAR_OWNED_STATE_PERFORMANCE_20261021. Existing Unified Attention Sonar observer only.
+- Optional `owned_prior_state=False` retains default deepcopy; CLI freshly loaded v1/v2 JSON dicts explicitly opt in to reuse. All consumer JSON/registration/timestamp/milestone contracts unchanged.
+- 37 tests PASS. Read-only real-size memory benchmark: v1 3.79x, v2 3.35x tracker-only speedup; summary SHA matches. Fixed 15s timeout untouched, end-to-end gate NOT CLEARED. SOURCE-ONLY, NO RUNTIME DEPLOY.
+- Operations evidence docs/operations/SPOT_V4_S8_SONAR_OWNED_STATE_PERFORMANCE_20261021.md; issue #1438.
+
 ## 2026-10-21 — P0 D1 default backup directory trust closure
 - CHANGE_ID SPOT_V4_CR_P0_D1_PRIVATE_BACKUP_DIRECTORY_20261021; existing Capital Rotation on-demand original-owner guarded D1 operator only.
 - Root-owned private child /var/backups/spot-v4-cr-d1-tranches/d1-operator-private-backups-v1 (0700) replaces permissive 0755 receipt parent as backup default. Fail closed for symlink, nonroot ownership or group/world access. Existing normal resource and data/canonical owners, Web 8877, PAPER/READY/BE/Telegram/LIVE unchanged.
