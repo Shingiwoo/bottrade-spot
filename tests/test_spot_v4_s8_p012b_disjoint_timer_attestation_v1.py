@@ -90,6 +90,31 @@ class TestDisjointSchedulerGuard(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,"DISJOINT_UNIT_RUNTIME_DRIFT"):
                     m.attest_disjoint_spot_timer(unit)
 
+
+    def test_exact_known_dropin_is_only_allowed_for_pinned_owner(self):
+        m=module()
+        timer="spot-v4-custom-signal-healthcheck.timer"
+        unit_file=Path("/etc/systemd/system/spot-v4-custom-signal-healthcheck.timer.d/fast-check.conf")
+        expected=str(unit_file)
+        def fake(*args,check=True):
+            unit=args[2]
+            extra=expected if unit==timer else ""
+            return SimpleNamespace(stdout="FragmentPath=/etc/systemd/system/"+unit+"\\nDropInPaths="+extra+"\\nNeedDaemonReload=no\\nLoadState=loaded\\n")
+        with TemporaryDirectory() as tmp:
+            f=Path(tmp)/"source.py";f.write_bytes(b"safe")
+            digest=hashlib.sha256(f.read_bytes()).hexdigest()
+            from os import stat_result
+            original=Path.lstat
+            def root_lstat(path):
+                st=list(original(path));st[4]=0
+                return stat_result(st)
+            with patch.object(m,"DISJOINT_SPOT_TIMER_FILE_PINS",{timer:{str(f):digest}}),patch.object(m,"DISJOINT_SPOT_TIMER_DROPIN_PINS",{expected:digest}),patch.object(m,"DISJOINT_SPOT_TIMER_UNIT_DROPINS",{timer:expected}),patch.object(m,"command",fake),patch.object(Path,"lstat",root_lstat):
+                # Redirect drop-in sha to a synthetic fixed file; no system file mutation.
+                def sha(path):
+                    return digest
+                with patch.object(m,"sha_file",sha):
+                    m.attest_disjoint_spot_timer(timer)
+
     def test_guard_is_invoked_at_both_copy_boundaries(self):
         s=SCRIPT.read_text()
         pre=s.index("entries = quiescent_checkpoint_rows()")
