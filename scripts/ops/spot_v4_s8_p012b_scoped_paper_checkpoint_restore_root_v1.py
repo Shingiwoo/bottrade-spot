@@ -216,7 +216,7 @@ def assert_no_uncontrolled_spot_timers() -> tuple[str, ...]:
         "--plain", "--no-pager",
     ).stdout
     found = set(re.findall(
-        r"(?<![A-Za-z0-9_.-])(spot-v4-[A-Za-z0-9_.-]+\\.timer)(?![A-Za-z0-9_.-])",
+        r"(?<![A-Za-z0-9_.-])(spot-v4-[A-Za-z0-9_.-]+\.timer)(?![A-Za-z0-9_.-])",
         listing,
     ))
     if not set(TIMERS).issubset(found):
