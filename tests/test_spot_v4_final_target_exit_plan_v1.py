@@ -46,6 +46,16 @@ def _row(**overrides):
         "generation_risk_pct": 2.0,
         "selected_structural_risk_pct": 2.0,
         "room_evidence": {"room_pct": 12.0, "room_source": "IDENTITY_EVIDENCE"},
+        "entry_support_resistance_geometry": {
+            "available": True, "causal_boundary_verified": True,
+            "market_data_as_of": QUALIFIED_AT,
+            "nearest_resistance": {
+                "direction": "RESISTANCE", "state": "ACTIVE",
+                "available_at": "2026-09-22T09:58:00Z",
+                "bottom": 101.0, "base_price": 102.0, "top": 103.0,
+                "timeframe": "15m", "zone_id": "fixture:resistance:1",
+            },
+        },
     }
     row.update(overrides)
     return row
@@ -132,19 +142,20 @@ def test_phase7_unpromoted_strategy_profile_null_do_not_block_target_exit_plan()
     assert item["profile_id"] is None
     assert item["target_plan"]["target_count"] == 3
     assert item["exit_plan"]["exit_policy_id"] == "FULL_TP1_V1"
-    assert item["target_plan"]["structural_target_evidence_used"] is False
+    assert item["target_plan"]["structural_target_evidence_used"] is True
 
 
-def test_tp1_is_at_least_four_percent_or_two_r():
+def test_tp1_is_first_causal_line_without_four_percent_floor():
     state = _build()
     item = state["contexts"][0]
     tp1 = item["target_plan"]["targets"][0]
-    assert item["target_plan"]["minimum_tp1_pct"] == pytest.approx(4.0)
-    assert tp1["price"] == pytest.approx(104.0)
-    assert tp1["rr"] == pytest.approx(2.0)
+    assert item["target_plan"]["minimum_tp1_pct"] is None
+    assert tp1["price"] == pytest.approx(101.0)
+    assert tp1["rr"] == pytest.approx(0.5)
+    assert tp1["kind"] == "STRUCTURAL"
 
 
-def test_tp1_expands_when_two_r_exceeds_four_percent():
+def test_tp1_follows_same_causal_line_even_if_risk_is_larger():
     row = _row(
         candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 97.0}},
         generation_risk_pct=3.0,
@@ -153,8 +164,8 @@ def test_tp1_expands_when_two_r_exceeds_four_percent():
     )
     state = _build(row)
     plan = state["contexts"][0]["target_plan"]
-    assert plan["minimum_tp1_pct"] == pytest.approx(6.0)
-    assert plan["targets"][0]["price"] == pytest.approx(106.0)
+    assert plan["minimum_tp1_pct"] is None
+    assert plan["targets"][0]["price"] == pytest.approx(101.0)
 
 
 def test_room_annotation_below_two_r_does_not_block_target():
@@ -167,17 +178,26 @@ def test_room_annotation_below_two_r_does_not_block_target():
     state = _build(row)
     assert state["contexts"][0]["target_exit_status"] == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
     assert state["contexts"][0]["target_plan"]["room_used_for_decision"] is False
-    assert state["contexts"][0]["target_plan"]["minimum_tp1_pct"] == pytest.approx(6.0)
+    assert state["contexts"][0]["target_plan"]["minimum_tp1_pct"] is None
     assert "ROOM_BELOW_MINIMUM_TP1_DISTANCE" not in state["contexts"][0]["reason_codes"]
 
 
-def test_tp1_ceils_to_tick_and_preserves_lower_bound():
+def test_tp1_floors_real_observed_line_to_binance_tick():
     row = _row(
         candidate_entry_reference=1.0,
         candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 0.98}},
         generation_risk_pct=2.0,
         selected_structural_risk_pct=2.0,
         room_evidence={"room_pct": 10.0},
+        entry_support_resistance_geometry={
+            "available": True, "causal_boundary_verified": True,
+            "market_data_as_of": QUALIFIED_AT,
+            "nearest_resistance": {
+                "direction": "RESISTANCE", "state": "ACTIVE",
+                "available_at": "2026-09-22T09:58:00Z",
+                "bottom": 1.052, "base_price": 1.063, "top": 1.086,
+            },
+        },
     )
     state = build_target_exit_registry(
         qualification_state=_state(row),
@@ -187,7 +207,7 @@ def test_tp1_ceils_to_tick_and_preserves_lower_bound():
     )
     tp1 = state["contexts"][0]["target_plan"]["targets"][0]
     assert tp1["price"] == pytest.approx(1.05)
-    assert tp1["return_pct"] >= 4.0
+    assert tp1["return_pct"] == pytest.approx(5.0)
 
 
 def test_missing_tick_size_fail_closed():
@@ -219,13 +239,14 @@ def test_research_structural_targets_are_annotation_only():
     state = _build(target_exit_evidence_state=evidence)
     plan = state["contexts"][0]["target_plan"]
     control_plan = control["contexts"][0]["target_plan"]
-    assert plan["target_count"] == control_plan["target_count"] == 3
-    assert plan["max_targets_for_lane"] == 3
+    assert plan["target_count"] == 3
+    assert control_plan["target_count"] == 3
+    assert plan["max_targets_for_lane"] is None
     assert [x["price"] for x in plan["targets"]] == pytest.approx(
-        [x["price"] for x in control_plan["targets"]]
+        [101.0, 102.0, 103.0]
     )
-    assert plan["structural_target_evidence_used"] is False
-    assert plan["default_lane_ladder_used"] is True
+    assert plan["structural_target_evidence_used"] is True
+    assert plan["default_lane_ladder_used"] is False
 
 
 def test_research_structural_target_spacing_does_not_change_plan():
@@ -258,7 +279,7 @@ def test_research_structural_target_spacing_does_not_change_plan():
     prices = [x["price"] for x in state["contexts"][0]["target_plan"]["targets"]]
     control_prices = [x["price"] for x in control["contexts"][0]["target_plan"]["targets"]]
     assert prices == pytest.approx(control_prices)
-    assert state["contexts"][0]["target_plan"]["structural_target_evidence_used"] is False
+    assert state["contexts"][0]["target_plan"]["structural_target_evidence_used"] is True
 
 
 def test_default_exit_policy_is_full_tp1_fail_closed():
