@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
+import re
 from typing import Any, Mapping
 
 from screener_v33.spot_v4.lane_parent_thesis_lifecycle_v1 import (
@@ -17,7 +18,7 @@ from screener_v33.spot_v4.lane_parent_thesis_lifecycle_v1 import (
 )
 
 MODEL = "SPOT_V4_NATIVE_PATTERN_LANE_WATCH_SOURCE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 
 def _ts(value: Any) -> datetime | None:
@@ -31,6 +32,28 @@ def _ts(value: Any) -> datetime | None:
 def _hash(payload: Mapping[str, Any]) -> str:
     return hashlib.sha256(json.dumps(dict(payload), sort_keys=True,
         separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
+def _verified_source_geometry_reason(
+    item: Mapping[str, Any] | Any, closed_bar_cutoff: Any,
+) -> str | None:
+    """Project a bounded original SMC causal reason, never infer WHY/BUY.
+
+    An unverified/future individual pattern cannot contribute a diagnostic
+    even if the surrounding native timeframe itself was accepted. Legacy
+    items without a detector reason are explicitly UNKNOWN (None).
+    """
+    if not isinstance(item, Mapping) or item.get("causal_boundary_verified") is not True:
+        return None
+    source_time = _ts(item.get("source_close_time"))
+    cutoff_time = _ts(closed_bar_cutoff)
+    if not source_time or not cutoff_time or source_time > cutoff_time:
+        return None
+    reason = item.get("status_reason")
+    if (isinstance(reason, str)
+        and re.fullmatch(r"[A-Z][A-Z0-9_]{1,95}", reason)):
+        return reason
+    return None
 
 
 def build_native_pattern_lane_watch_source_v1(
@@ -135,6 +158,7 @@ def build_native_pattern_lane_watch_source_v1(
         tf:{"closed_bar_cutoff":packet.get("closed_bar_cutoff"),
             "patterns":{label:{
                 "pattern_status":item.get("pattern_status"),
+                "status_reason":_verified_source_geometry_reason(item, packet.get("closed_bar_cutoff")),
                 "direction":item.get("direction"),
                 "source_close_time":item.get("source_close_time"),
                 "confirmation_close_time":item.get("confirmation_close_time"),
@@ -149,6 +173,7 @@ def build_native_pattern_lane_watch_source_v1(
             "closed_bar_cutoff":packet.get("closed_bar_cutoff"),
             "patterns":{label:{
                 "pattern_status":item.get("pattern_status"),
+                "status_reason":_verified_source_geometry_reason(item, packet.get("closed_bar_cutoff")),
                 "direction":item.get("direction"),
                 "source_close_time":item.get("source_close_time"),
                 "confirmation_close_time":item.get("confirmation_close_time"),

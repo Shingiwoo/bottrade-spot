@@ -9,6 +9,7 @@ from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 import json
+import re
 from pathlib import Path
 import stat
 
@@ -95,7 +96,7 @@ def _source_current(oid, item, sources, now):
 
 def _project_receipt(item, sources, now):
     if (not isinstance(item,dict) or item.get('model')!=MODEL or
-        item.get('schema_version')!='1.0.0' or
+        item.get('schema_version') not in ('1.0.0','1.1.0') or
         item.get('status')!='PASS_NATIVE_PATTERN_LANE_WATCH_ONLY' or
         item.get('decision_authority')!='NONE' or
         item.get('execution_effect')!='NONE' or
@@ -145,6 +146,15 @@ def _project_receipt(item, sources, now):
             not isinstance(info,dict) or info.get('pattern_status') not in STATES
             for info in rows.values()):
             return None
+        if item.get('schema_version') == '1.1.0':
+            # New signed SMC diagnostic codes have NO trading authority.
+            # Never treat a valid SHA as proof of a bounded source reason.
+            for info in rows.values():
+                reason=info.get('status_reason','__MISSING__')
+                if (reason is not None and
+                    (not isinstance(reason,str) or
+                     re.fullmatch(r'[A-Z][A-Z0-9_]{1,95}',reason) is None)):
+                    return None
         cutoff=_utc(source.get('closed_bar_cutoff'))
         observed=_utc(item['evaluated_at'])
         if cutoff is None or cutoff>observed:
