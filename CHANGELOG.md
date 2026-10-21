@@ -1,3 +1,9 @@
+## 2026-10-21 — P2-A existing on-demand SOP L100 budget helper runtime compatibility
+- Opt-in explicit quote-budget Decimal L100 ask research is activated on the original VPS on-demand SOP analyzer via narrow one-file compatibility graft, not whole-file Git replacement; active hash 0a22baaf1408f8cb43cc83820ffdd1ff76d1566df0af7f9cb0ced9f8b9d43b0e.
+- All 29 unrelated original functions AST-identical; default original output parity PASS; 8 compatible new and 15 prior SOP direct test case executions PASS, plus mocked original one-request/no-network acceptance.
+- No default nominal, live Binance call, order, scheduled component or READY/PAPER/BE/LIVE effect. Full preexisting Git/VPS script drift remains OPEN and no real depth/fee/filter/net R:R acceptance claimed.
+- Operations proof: docs/operations/SPOT_V4_P2A_EXPLICIT_BUDGET_VISIBLE_ASK_L100_20261021.md. P2-A PARTIAL.
+
 ## 2026-10-21 — P2-A optional explicit-budget Spot L100 visible ask sweep (SOURCE ONLY)
 - Extended the existing on-demand SOP analysis packet only when a human provides a positive quote-asset budget. Pure Decimal limited-L100 ask sweep reuses the already fetched depth JSON with zero additional Binance requests, fees, filters or trading mutations.
 - Gross modeled snapshot-only VWAP/impact are explicitly NOT real fill, price guarantee, exchange event-clock, slippage net of fees or actionable R:R. Uncovered L100 quote budget returns WAIT with no fictitious complete VWAP; no budget means original output unchanged.
