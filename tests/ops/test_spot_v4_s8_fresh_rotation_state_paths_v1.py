@@ -71,7 +71,7 @@ class FreshRotationIsolationTests(unittest.TestCase):
         candidate = load(candidate=True)
         legacy = load(candidate=False)
         self.assertEqual(candidate.DEFAULT_EXPECTED_CLIENT_BLOB, candidate.S8_EXPECTED_CLIENT_BLOB)
-        self.assertEqual(candidate.DEFAULT_EXPECTED_CLIENT_BLOB, "acb3eddacfddd979abfa72b2be1c02caa05044d0")
+        self.assertEqual(candidate.DEFAULT_EXPECTED_CLIENT_BLOB, "2df74dc44a212f4da05dcacb6e6af69379ec031f")
         self.assertEqual(legacy.DEFAULT_EXPECTED_CLIENT_BLOB, legacy.EXPECTED_CLIENT_BLOB)
         self.assertEqual(legacy.DEFAULT_EXPECTED_CLIENT_BLOB, "b854d9364525b095bf88fa4557958aec87af88ed")
         self.assertNotEqual(candidate.DEFAULT_EXPECTED_CLIENT_BLOB, legacy.DEFAULT_EXPECTED_CLIENT_BLOB)
