@@ -13,6 +13,7 @@ external verification rather than inferred.
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 import importlib.util
 import json
 import math
@@ -288,7 +289,118 @@ def _tf_payload(interval: str, bars: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _orderbook_summary(symbol: str) -> dict[str, Any]:
+def _positive_quote_budget(value: Any) -> Decimal:
+    """A user-supplied quote-asset budget; never assume a trade size."""
+    try:
+        if isinstance(value, bool) or value is None:
+            raise ValueError("EXPLICIT_QUOTE_BUDGET_REQUIRED")
+        budget = Decimal(str(value))
+        if not budget.is_finite() or budget <= 0 or budget > Decimal("1000000000"):
+            raise ValueError("QUOTE_BUDGET_NOT_FINITE_POSITIVE_OR_EXCEEDS_AUDIT_CAP")
+        return budget
+    except (InvalidOperation, TypeError, OverflowError) as exc:
+        raise ValueError("QUOTE_BUDGET_INVALID") from exc
+
+
+def _visible_depth_buy_budget_research(raw: Mapping[str, Any], budget: Any) -> dict[str, Any]:
+    """Bounded 100-level ASK sweep *snapshot* only, never a fill simulation.
+
+    No extra request, fees, exchange filters, user balance, order, or current
+    market assertion. The price levels are cancelable immediately after capture.
+    """
+    amount = _positive_quote_budget(budget)
+    blocked = {
+        "model": "SPOT_V4_P2A_VISIBLE_ASK_BUDGET_RESEARCH_V1",
+        "quote_budget": str(amount),
+        "market_order_execution_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "snapshot_is_not_live_event_clock": True,
+        "depth_coverage": "TOP_100_PRICE_LEVELS_PER_SIDE_MAX",
+        "visible_liquidity_is_cancelable": True,
+        "order_filters_not_verified": True,
+        "fee_rate_not_verified": True,
+        "net_rr_after_fees_slippage_not_verified": True,
+        "order_filling_not_guaranteed": True,
+    }
+    if not isinstance(raw, Mapping):
+        return {**blocked, "status": "WAIT_DEPTH_SOURCE_UNVERIFIED"}
+    uid = raw.get("lastUpdateId")
+    bids, asks = raw.get("bids"), raw.get("asks")
+    if (type(uid) is not int or uid <= 0 or not isinstance(bids, list)
+        or not isinstance(asks, list)
+        or not 1 <= len(bids) <= 100 or not 1 <= len(asks) <= 100):
+        return {**blocked, "status": "WAIT_DEPTH_SOURCE_UNVERIFIED"}
+
+    def decode(rows: list[Any], *, descending: bool) -> list[tuple[Decimal, Decimal]] | None:
+        result = []
+        prev = None
+        for level in rows:
+            if not isinstance(level, (list, tuple)) or len(level) != 2:
+                return None
+            try:
+                price, qty = Decimal(str(level[0])), Decimal(str(level[1]))
+            except (InvalidOperation, TypeError, ValueError, OverflowError):
+                return None
+            if (not price.is_finite() or not qty.is_finite()
+                or price <= 0 or qty <= 0
+                or price > Decimal("1e30") or qty > Decimal("1e30")):
+                return None
+            if prev is not None and ((price >= prev) if descending else (price <= prev)):
+                return None
+            prev = price
+            result.append((price, qty))
+        return result
+
+    b = decode(bids, descending=True)
+    a = decode(asks, descending=False)
+    if not b or not a or b[0][0] >= a[0][0]:
+        return {**blocked, "status": "WAIT_DEPTH_LEVELS_UNVERIFIED"}
+    left = amount
+    acquired = Decimal("0")
+    spent = Decimal("0")
+    levels = 0
+    for price, size in a:
+        available_quote = price * size
+        spend = min(available_quote, left)
+        if spend <= 0:
+            break
+        spent += spend
+        acquired += spend / price
+        left -= spend
+        levels += 1
+        if left <= 0:
+            break
+    covered = left <= 0
+    if not covered or acquired <= 0:
+        return {
+            **blocked, "status": "WAIT_VISIBLE_ASK_L100_INSUFFICIENT",
+            "visible_budget_covered": False,
+            "visible_ask_quote_notional": str(sum(p*q for p,q in a)),
+            "visible_ask_levels": len(a),
+            "quote_budget_not_covered": str(max(left, Decimal("0"))),
+        }
+    vwap = spent / acquired
+    gross_slippage = (vwap / a[0][0] - Decimal("1")) * Decimal("100")
+    return {
+        **blocked, "status": "VISIBLE_L100_BUDGET_COVERED_RESEARCH_ONLY",
+        "visible_budget_covered": True,
+        "best_ask_snapshot": str(a[0][0]),
+        "modeled_base_quantity_without_filters": str(acquired),
+        "modeled_buy_vwap_without_fees": str(vwap),
+        "modeled_gross_ask_sweep_pct": str(gross_slippage),
+        "visible_ask_levels_consumed": levels,
+        "visible_ask_levels": len(a),
+        "exchange_last_update_id": uid,
+        "exchange_last_update_id_is_timestamp": False,
+        "trade_authorized": False,
+    }
+
+
+def _orderbook_summary(symbol: str, *, quote_budget: Decimal | None = None) -> dict[str, Any]:
     book = _spot("/api/v3/depth", symbol=symbol, limit=100)
     # This is LOCAL retrieval time, never Binance exchange execution
     # time. lastUpdateId is a sequence number, NOT a timestamp.
@@ -297,7 +409,11 @@ def _orderbook_summary(symbol: str) -> dict[str, Any]:
     bids = [[float(x[0]), float(x[1])] for x in book.get("bids", [])]
     asks = [[float(x[0]), float(x[1])] for x in book.get("asks", [])]
     if not bids or not asks:
-        return {"status": "UNAVAILABLE", "reason": "EMPTY_ORDER_BOOK"}
+        return {
+            "status": "UNAVAILABLE", "reason": "EMPTY_ORDER_BOOK",
+            **({"visible_buy_budget_research": _visible_depth_buy_budget_research(book, quote_budget)}
+               if quote_budget is not None else {}),
+        }
     best_bid = bids[0][0]
     best_ask = asks[0][0]
     mid = (best_bid + best_ask) / 2.0
@@ -319,7 +435,12 @@ def _orderbook_summary(symbol: str) -> dict[str, Any]:
             "ask_notional": ask_n,
             "bid_share": bid_n / total if total else None,
         }
+    simulation = (
+        _visible_depth_buy_budget_research(book, quote_budget)
+        if quote_budget is not None else None
+    )
     return {
+        **({"visible_buy_budget_research": simulation} if simulation else {}),
         "status": "COMPLETE",
         "source_id": "BINANCE_SPOT_BTCUSDT_DEPTH_L100" if symbol == "BTCUSDT" else "BINANCE_SPOT_DEPTH_L100",
         "observed_at_utc": captured_utc,
@@ -547,6 +668,8 @@ def _fib_inputs(bars_15m: list[dict[str, Any]]) -> dict[str, Any]:
 def collect_live_data(
     symbol: str,
     web_snapshot: Mapping[str, Any] | None,
+    *,
+    visible_buy_quote_budget: Decimal | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     errors: list[dict[str, Any]] = []
     symbol = symbol.upper()
@@ -752,7 +875,9 @@ def collect_live_data(
     order_book = _safe(
         errors,
         f"binance.spot.orderbook.{symbol}",
-        lambda: _orderbook_summary(symbol),
+        lambda: _orderbook_summary(
+            symbol, quote_budget=visible_buy_quote_budget
+        ),
         {"status": "UNAVAILABLE"},
     )
 
@@ -1218,6 +1343,11 @@ def main() -> int:
     parser.add_argument("--web-adapter", type=Path, default=DEFAULT_WEB_ADAPTER)
     parser.add_argument("--output", type=Path)
     parser.add_argument(
+        "--visible-buy-quote-budget",
+        help="Explicit quote-asset budget for bounded current L100 ask-depth RESEARCH. "
+             "No order, fee/filter/guaranteed fill inference; omission changes nothing.",
+    )
+    parser.add_argument(
         "--no-unified-bs",
         action="store_true",
         help="Skip supplemental Unified BS/VPS context; Binance/public data still load.",
@@ -1247,7 +1377,15 @@ def main() -> int:
                 }
             )
 
-    live_data, errors = collect_live_data(args.symbol, snapshot)
+    budget = None
+    if args.visible_buy_quote_budget is not None:
+        try:
+            budget = _positive_quote_budget(args.visible_buy_quote_budget)
+        except ValueError as exc:
+            parser.error(str(exc))
+    live_data, errors = collect_live_data(
+        args.symbol, snapshot, visible_buy_quote_budget=budget
+    )
     source_errors.extend(errors)
     sonar_sources: Mapping[str, Mapping[str, Any]] | None = None
     sonar_events: Mapping[str, list[Mapping[str, Any]]] | None = None

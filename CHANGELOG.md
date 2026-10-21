@@ -1,3 +1,9 @@
+## 2026-10-21 — P2-A optional explicit-budget Spot L100 visible ask sweep (SOURCE ONLY)
+- Extended the existing on-demand SOP analysis packet only when a human provides a positive quote-asset budget. Pure Decimal limited-L100 ask sweep reuses the already fetched depth JSON with zero additional Binance requests, fees, filters or trading mutations.
+- Gross modeled snapshot-only VWAP/impact are explicitly NOT real fill, price guarantee, exchange event-clock, slippage net of fees or actionable R:R. Uncovered L100 quote budget returns WAIT with no fictitious complete VWAP; no budget means original output unchanged.
+- 9 new and 15 original SOP regression test executions PASS via minimal pytest shim (native VPS pytest unavailable), NOT full pytest.
+- **Production HOLD:** current VPS SOP packet script SHA differs materially from canonical Git and must not be overwritten. Runbook docs/operations/SPOT_V4_P2A_EXPLICIT_BUDGET_VISIBLE_ASK_L100_20261021.md. P2-A PARTIAL.
+
 ## 2026-10-21 — P2-A best-level P6 quote size and source-stamp age
 - Read-only exact original P6 quote now surfaces bid/ask base quantity, best-level quote-asset notional and delta from BS pre-request observed_at marker to P6/Web evaluation; explicitly NOT exchange event timestamp or actual quote freshness.
 - Original entryable-only quote collection and WAIT/not-requested policy unchanged; depth, size slippage, exchange filters, fee/net RR and executable order remain UNVERIFIED. No new source owner, API request, BUY, READY/PAPER/BE/LIVE or Telegram change.
