@@ -1920,8 +1920,8 @@ def run_cycle(
                 1 for event in execution_geometry_gate_events
                 if event.get("passed") is not True
             ),
-            "minimum_tp1_edge_pct": 4.0,
-            "minimum_tp1_rr": 2.0,
+            "minimum_tp1_edge_pct": 0.0,
+            "minimum_tp1_rr": 0.0,
             "price_source": "BINANCE_SPOT_TICKER_ASK_PRICE_FALLBACK_LAST_PRICE",
             "fail_closed_on_market_price_unavailable": True,
             "canonical_plan_mutation": False,
