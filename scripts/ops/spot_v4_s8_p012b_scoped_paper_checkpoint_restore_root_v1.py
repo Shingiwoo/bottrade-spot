@@ -41,6 +41,10 @@ HOUSEKEEPING_SERVICE = "spot-v4-storage-housekeeping.service"
 # research names and NOT a final S8 cutover allowlist.
 DOMAINS = (
     "spot_v4_signal_dev_paper_v1",
+    # Signal Dev PAPER invokes Capital Rotation shadow, which persists
+    # state.json and appends events.jsonl outside the canonical PAPER root.
+    # Preserve telemetry through a scoped checkpoint; never rewind live state.
+    "spot_v4_capital_rotation_v1",
     "spot_v4_multi_strategy_paper_v1",
     "spot_v4_canonical_bs_plan_ready_v1",
     "spot_v4_unified_opportunity_v1",
