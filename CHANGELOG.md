@@ -4,6 +4,11 @@
 - Backfill **HOLD** under existing DQ1B thresholds: load1 1.83 above 1.5, disk free 116.6 GiB below 120 GiB, and 15-day backlog above max four closed days. No forced source writes or new timer/collector.
 - Source tests, static JS, protected Web release and runtime acceptance documented in docs/operations/SPOT_V4_CR_P0_D1_FRESHNESS_WEB_20261021.md.
 
+## 2026-10-21 — Exact original immutable Stage WATCH bridge source identified
+- Corrected prior assumed app-path owner. Active Unified BS original parent invokes a pinned root-owned native WATCH bridge and immutable release ae933d84a15888a24151c02f83310042b1e15a3d; 5/5 bridge source pins PASS. Actual native Stage schema is v1.0; original signed WATCH keeps advancing.
+- Enhanced offline preflight with optional active bridge AST/release pin validation and same-executable Stage path. Four additional tests PASS, total 13 focused PASS. Real protected preflight v1.1 still HOLD because active Stage and Bottrade native reader are older than Git v1.1/dual-schema, not because effective Stage owner is unknown.
+- No mutable release updates, restarts, original BS/Signal Dev or Web 8877 changes, Webanalisa 8866 activation, market API or orders. Operations documentation: docs/operations/SPOT_V4_L2_WATCH_V11_RUNTIME_RELEASE_PIN_GATE_20261021.md. L2 PARTIAL.
+
 ## 2026-10-21 - L0/S8 original native WATCH v1.1 runtime pin gate: HOLD
 - Audited natural original BS and Web active runtime vs merged L2 WATCH v1.1 source. Existing Stage module unresolved at presumed BS app path while legitimate legacy v1.0 receipts continue; Bottrade Web current reader still v1.0-only. No blind writer or Web source replacement.
 - Added explicit-argument offline fail-closed Stage/reader SHA256 and signed WATCH receipt verification utility, 8 new stdlib regression tests PASS. Real VPS gate HOLD (producer unresolved, Web SHA mismatch; signed legacy v1.0 PASS). Protected audit mode 0600.
@@ -610,7 +615,7 @@ New P1 inert root stage rejects locally forged origin/main and untrusted remote,
 - Merged exact main 91c7a6f0 with Chat B late-stage S8 forensic
   operator #1174 into existing Draft PR1153; no conflicts, no
   changes to L3/L4 source or protected S8 network/trading control.
-- Postmerge targeted 112 tests PASS including new #1174, path fixes,
+- Postmerge targeted 113 tests PASS including new #1174, path fixes,
   Stage/Lane WATCH; prior full L3/L4 826 PASS + 10 subtests and
   S8 security 268 PASS remain byte-identical in existing source.
 - Natural Stage next transition and live Pattern/Lane provenance
