@@ -207,3 +207,25 @@ evaluation time are rejected, not normalized using future candles.
 Pending-source telemetry: `FAST_STRENGTH_EPISODE_REFRESHED` on the same
 OID and `OPPORTUNITY_EPISODE_RESET` on genuine identity change; both
 have no READY/PAPER/BE/live authority.
+
+
+## Unified Attention Sonar observer subprocess budget (2026-10-22)
+
+Unified BS invokes the existing Unified Attention Sonar as an **observer** of
+pre-READY opportunity pulses. This observer has `decision_authority=NONE`
+and `execution_effect=NONE`; it does not send orders or replace the
+independent BE execution boundary.
+
+A production-size, isolated no-live-write replay completed its entire Sonar
+v1/v2 output cycle in 17.993 seconds. The previously fixed 15-second subprocess
+timeout repeatedly killed otherwise processing observer jobs. The existing
+sidecar now permits **up to 45 seconds** per bounded subprocess invocation
+to finish full v1/v2 state and latest output. On subprocess timeout or failure,
+the same `FAIL_OPEN` status is returned without promotion or any change to
+READY, PAPER, Telegram, BE or live-order authority.
+
+The period of the existing Unified BS timer and service timeout remain
+unchanged. This is an observer performance repair, not a change to
+opportunity identity, registration retention, scoring, source admission or
+outcome semantics. Evidence and rollback:
+`docs/operations/SPOT_V4_S8_SONAR_MEASURED_45S_TIMEOUT_20261022.md`.

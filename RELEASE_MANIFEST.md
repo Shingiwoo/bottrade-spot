@@ -1,3 +1,8 @@
+## 2026-10-22 — S8 Sonar 45s bounded sidecar budget
+- CHANGE_ID SPOT_V4_S8_UNIFIED_SONAR_MEASURED_TIMEOUT_45S_20261022. Existing analytics-only Unified Attention Sonar child in strategy matrix orchestration.
+- Evidence 17.993s full isolated real-size replay PASS vs original 15s hard kill (four of four post-optimization real cycles timeout). 45s bounded budget, same FAIL_OPEN and decision authority NONE; no BE/market orders or service/timer changes. 37 tests PASS.
+- Runbook docs/operations/SPOT_V4_S8_SONAR_MEASURED_45S_TIMEOUT_20261022.md, rollback single file only.
+
 ## 2026-10-21 — S8 Sonar owned-state performance source experiment
 - CHANGE_ID SPOT_V4_S8_SONAR_OWNED_STATE_PERFORMANCE_20261021. Existing Unified Attention Sonar observer only.
 - Optional `owned_prior_state=False` retains default deepcopy; CLI freshly loaded v1/v2 JSON dicts explicitly opt in to reuse. All consumer JSON/registration/timestamp/milestone contracts unchanged.

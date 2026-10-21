@@ -1,3 +1,7 @@
+## 2026-10-22 — S8 Unified Attention Sonar measured observer timeout repair
+- Isolated replay of the optimized full-size Sonar CLI completed in **17.993s** with full v1/v2 outputs. Production still timed out 4/4 times under the legacy fixed 15s sidecar budget; evidence receipt root-only under scoped-override-20261021.
+- Increase only the Unified BS Sonar observer subprocess deadline to **45s**; preserve FAIL_OPEN, no BE/LIVE order authority, unchanged timer/service and all output/registration schemas. 37 focused tests PASS. See docs/operations/SPOT_V4_S8_SONAR_MEASURED_45S_TIMEOUT_20261022.md.
+
 ## 2026-10-21 — S8 Sonar owned-state copy-elision benchmark (SOURCE ONLY, NOT DEPLOYED)
 - Real Sonar v1/v2 state (73,976 / 40,539 registrations): tracker compute 2.891→0.763 s (3.79x), 1.757→0.525 s (3.35x); identical summary SHA digests and 37 focused tests PASS. No state writes, no Binance request, no timeout extension or service change.
 - Default defensive deepcopy remains; only CLI-owned JSON dicts opt in. Large snapshot serialization and fixed 15s sidecar deadline still require isolated full-path evidence before release. Issue #1438 remains open; see docs/operations/SPOT_V4_S8_SONAR_OWNED_STATE_PERFORMANCE_20261021.md.

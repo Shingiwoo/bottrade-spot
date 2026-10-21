@@ -1374,9 +1374,12 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
 
     # Deliberately omit legacy paper/events.jsonl here. The 28 MB historical
     # ledger is forensic evidence only and must not be rescanned every 5 min.
-    # Observe the fixed legacy budget without extending it: timeouts may kill
-    # the child mid-snapshot, leaving a .tmp despite Python exception cleanup.
-    timeout_seconds = 15
+    # Measured full-size isolated Sonar cycle completed in 17.993 s on
+    # 2026-10-22, so the legacy 15 s budget always killed an otherwise
+    # successful analysis run. Give this observer a bounded 45 s budget
+    # within the existing 10-minute Unified BS service envelope.
+    # Fail-open and the separate BE order-execution boundary remain intact.
+    timeout_seconds = 45
     started = time.monotonic()
     try:
         proc = subprocess.run(
@@ -1384,7 +1387,7 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
             check=False,
             capture_output=True,
             text=True,
-            timeout=15,  # Preserve the exact legacy/static governance contract.
+            timeout=timeout_seconds,  # Sonar observer only; measured and bounded.
         )
     except TimeoutExpired:
         return {

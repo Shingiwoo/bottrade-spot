@@ -154,7 +154,8 @@ def test_unified_bs_scheduler_sidecar_is_fail_open_and_lightweight():
     assert "paper/events.jsonl" in section  # comment documents the deliberate omission
     assert "--fresh-rotation-latest" in section
     assert "fresh_rotation_top10_latest.json" in section
-    assert "timeout=15" in section
+    assert "timeout=timeout_seconds" in section
+    assert "timeout_seconds = 45" in section
 
 
 def test_pulse_is_separate_from_raw_evidence_and_deduplicated():
