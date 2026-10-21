@@ -208,3 +208,7 @@ Web may show P7 source TP1 RR and separate Phase2/4h room proxy only with exact 
 
 ## 2026-10-21 — Original P6 causal resistance zone room as research evidence
 Web may project verified original P6 5m active resistance zone, room and original gate status only for the exact current Opportunity/Generation/MarketContext, with causal zone timestamps. Zero room/inside active resistance remains source observation; do not create a second resistance veto or assumed remaining move. A WAIT policy often has no Spot quote request, not a proven failed liquidity check. No live executable quote, approved SL/target, independent BUY, READY/PAPER/Telegram/BE/LIVE mutation or new strategy. Details: docs/operations/SPOT_V4_P2A_EXACT_P6_RESISTANCE_ROOM_20261021.md.
+
+
+## 2026-10-21 — P2-A top-book liquidity size and age are NOT execution authority
+The original P6 entryable-only top-of-book quote may be observed in Web with its best bid/ask base-asset quantity, one best-level quote-asset notional, and BS pre-request source-clock age. Those are NOT exchange event timestamps, true full depth, actual fillability, executable order size, validated exchange filters, fee/slippage-net RR, current Sonar entry or READY/PAPER/BE/LIVE permission. P6 WAIT normally has NO quote request by design: source quote absence cannot be called measured illiquidity. No new Binance request, market source, gate, score, Telegram or execution authority. See docs/operations/SPOT_V4_P2A_TOP_BOOK_QUOTE_AGE_BASE_QTY_20261021.md.
