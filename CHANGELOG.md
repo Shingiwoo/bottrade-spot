@@ -1,3 +1,8 @@
+## 2026-10-21 — P2-A best-level P6 quote size and source-stamp age
+- Read-only exact original P6 quote now surfaces bid/ask base quantity, best-level quote-asset notional and delta from BS pre-request observed_at marker to P6/Web evaluation; explicitly NOT exchange event timestamp or actual quote freshness.
+- Original entryable-only quote collection and WAIT/not-requested policy unchanged; depth, size slippage, exchange filters, fee/net RR and executable order remain UNVERIFIED. No new source owner, API request, BUY, READY/PAPER/BE/LIVE or Telegram change.
+- Eight new plus previous focused source/READY regressions; operational runbook docs/operations/SPOT_V4_P2A_TOP_BOOK_QUOTE_AGE_BASE_QTY_20261021.md. P2-A remains PARTIAL.
+
 ## 2026-10-21 — P2-A original causal P6 resistance room observation
 - Added exact original BS source 5m active resistance zone room and original resistance-entry gate state to P2-A existing Web read model, never changing trade classification, ranking, READY/PAPER, or liquidity collection.
 - Nine new plus 26 prior focus tests PASS. Full staged adapter snapshot against natural VPS sources PASS; original source 5m room visible only with strict current identity and causal zone timestamps. Source quote absence on WAIT remains NOT_REQUESTED, not a liquidity failure.

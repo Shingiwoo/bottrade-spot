@@ -322,13 +322,33 @@ def verified_source_flow_liquidity(*, final_state, market_state,
                 liq.get('execution_filters_deferred_to_be') is True and
                 all(v is not None for v in (bid,ask,bq,aq,spread,vol)) and
                 0<bid<=ask and bq>0 and aq>0 and vol>0 and 0<=spread<=100 and
-                abs(spread-(ask-bid)/((ask+bid)/2)*100)<=0.05):
+                abs(spread-(ask-bid)/((ask+bid)/2)*100)<=0.05
+                and isfinite(bid*bq) and isfinite(ask*aq)):
+                # P6 is a one-time 24hr-ticker top-of-book snapshot. Quote
+                # *age* and displayed best-level base quantities are useful
+                # operator evidence, but do not prove executable depth, fee,
+                # exchange filter or order-size slippage suitability.
                 book={
                     'source':'ORIGINAL_BS_FINAL_QUALIFICATION_SPOT_QUOTE',
                     'observed_at':liq['observed_at'],
+                    'quote_age_at_p6_seconds':round((finish-t).total_seconds(),3),
+                    'quote_age_at_read_model_seconds':round((now-t).total_seconds(),3),
                     'bid_price':bid,'ask_price':ask,
+                    'bid_quantity_base':bq,'ask_quantity_base':aq,
+                    'bid_best_level_notional_quote':bid*bq,
+                    'ask_best_level_notional_quote':ask*aq,
                     'spread_pct':spread,
                     'quote_volume_24h':vol,
+                    'quote_scope':'SINGLE_BEST_BID_ASK_24HR_TICKER_SNAPSHOT',
+                    'quote_age_source_clock_only':True,
+                    'exchange_quote_event_timestamp_unavailable':True,
+                    'quote_is_not_depth':True,
+                    'order_quantity_not_supplied':True,
+                    'size_dependent_slippage_not_verified':True,
+                    'fee_schedule_not_verified':True,
+                    'exchange_filters_deferred_to_be':True,
+                    'net_rr_after_costs_not_verified':True,
+                    'executable_liquidity_verified':False,
                     'depth_execution_not_verified':True,
                 }
         # Original P6 _liquidity_for_entryable() requests a public ticker
