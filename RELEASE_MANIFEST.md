@@ -1,3 +1,8 @@
+## 2026-10-21 — P0 Capital Rotation current causal Web RS observation; trusted presentation release
+- Change ID `SPOT_V4_CR_P0_WEB_RS_OBSERVATION_20261021`. Exact code scope: existing `spot_v4_web/app.py`, existing CR JS/HTML, new pure `spot_v4_web/cr_live_rs_observation_v1.py` (same Web logical component), regression tests and runbook. No changes to producer, original `/app`, canonical READY/PAPER/BE/Telegram/LIVE or scheduler.
+- Strict causal closed-bar 1H RS vs BTC pp visible read-only as-of Web request; missing data remains UNAVAILABLE; scoring and research states immutable. Web deployment only after exact trusted release and rollback proof, not inferred from Git merge.
+- Source owner Market Data & Intelligence input, Presentation Web read-only output. API budget $0. See docs/operations/SPOT_V4_CAPITAL_ROTATION_P0_WEB_RS_OBSERVATION_20261021.md.
+
 ## 2026-10-21 — P0 Capital Rotation existing root source-trust gate, NO PROD DEPLOY
 - Existing Market Data & Intelligence Capital Rotation owner. Extended on-demand original two-file RS compatibility staging guard to assess import ancestor directories, Python/bytecode/extension file direct-write access, non-root ownership, write bits and symlinks. No API additions, collectors, service/ACL/PAPER/READY/BE changes.
 - Source QA 50 focused tests PASS. Actual original code trust FAIL: UID 994 can write 827/923 surveyed source/bytecode files; seven writable dirs; 495 non-root-owned; 760 group/world write-bit files (overlapping categories). Stage candidate remains NOT_DEPLOYED; Web UI original unchanged. Requires separately reviewed root-trusted immutable release, dependency closure, backups, natural-cycle cutover and rollback.

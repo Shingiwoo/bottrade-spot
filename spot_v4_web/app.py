@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
+from .cr_live_rs_observation_v1 import project_ui_rs
 from .adapter import Unavailable, snapshot
 from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
@@ -1613,6 +1614,15 @@ def _capital_rotation_read(filename: str):
     return payload
 
 
+def _capital_rotation_observe_rs(candidates):
+    """UI-only current observation; never changes research score or historical T0."""
+    try:
+        umc = _load_json_file(RESEARCH / "spot_v4_unified_market_context_v1" / "latest.json")
+    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        umc = None
+    return project_ui_rs(candidates, umc)
+
+
 def _capital_rotation_ui(payload):
     projected = deepcopy(payload)
     evaluated_at = _parse_utc(projected.get("evaluated_at"))
@@ -1630,6 +1640,8 @@ def _capital_rotation_ui(payload):
         status = "DEGRADED"
     else:
         status = "STALE"
+    if isinstance(projected.get("candidates"), list):
+        projected["rs_ui_observation"] = _capital_rotation_observe_rs(projected["candidates"])
     projected["ui"] = {
         "status": status,
         "source_age_seconds": age_seconds,
@@ -1740,11 +1752,14 @@ def capital_rotation_candidate(symbol: str):
                     "symbol": wanted,
                 },
             )
+        row = deepcopy(row)
+        rs_ui = _capital_rotation_observe_rs([row])
         return {
             "model": model,
             "schema_version": "1.0.0",
             "evaluated_at": source.get("evaluated_at"),
             "row": row,
+            "rs_ui_observation": rs_ui,
             "ui": {
                 "status": "FRESH",
                 "presentation_only": True,

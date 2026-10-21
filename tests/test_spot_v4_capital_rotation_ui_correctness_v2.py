@@ -42,7 +42,7 @@ def test_compact_table_and_detail_replay_padding_are_present():
 def test_static_asset_version_bumped_for_correctness_release():
     html = HTML.read_text(encoding="utf-8")
     assert "/static/capital-rotation.css?v=6" in html
-    assert "/static/capital-rotation.js?v=6" in html
+    assert "/static/capital-rotation.js?v=7" in html
 
 
 def test_top_rotation_candidates_has_coin_search_and_combined_filtering():

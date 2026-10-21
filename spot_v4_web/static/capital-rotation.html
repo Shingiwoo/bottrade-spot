@@ -97,7 +97,7 @@
           <tr>
             <th>#</th><th>Coin</th><th>Sector</th><th>State</th>
             <th>ROT</th><th>IGN</th><th>Priority</th><th>Conf</th>
-            <th>RS</th><th>OI</th><th>Room</th><th>Downstream</th><th>Health</th>
+            <th>RS 1H/BTC</th><th>OI</th><th>Room</th><th>Downstream</th><th>Health</th>
           </tr>
         </thead>
         <tbody id="candidateRows"><tr><td colspan="13" class="loading">Memuat candidates…</td></tr></tbody>
@@ -158,7 +158,7 @@
           <dl>
             <div><dt>Sector Strength</dt><dd>Kekuatan agregat sector, tidak ditentukan oleh satu coin saja.</dd></div>
             <div><dt>RS30 Acceleration</dt><dd>Percepatan relative strength historis dibanding baseline market pada memory 30-hari.</dd></div>
-            <div><dt>Live RS</dt><dd>Relative strength live saat ini.</dd></div>
+            <div><dt>Live RS</dt><dd>Score berasal dari produsen; RS 1H vs BTC (pp) pada Web adalah observasi data terkini saja dan tidak mengubah ROT/IGN atau keputusan entry.</dd></div>
             <div><dt>Rank Velocity</dt><dd>Kecepatan perubahan ranking coin dalam universe pemantauan.</dd></div>
             <div><dt>Volume Acceleration</dt><dd>Percepatan aktivitas volume relatif terhadap kondisi pembanding.</dd></div>
             <div><dt>Price Persistence</dt><dd>Konsistensi harga mempertahankan arah/pergerakan, bukan satu spike sesaat.</dd></div>
@@ -192,6 +192,6 @@
     <span id="crWatermark">—</span>
   </footer>
 </div>
-<script src="/static/capital-rotation.js?v=6"></script>
+<script src="/static/capital-rotation.js?v=7"></script>
 </body>
 </html>
