@@ -1,3 +1,7 @@
+## 2026-10-21 — L0/S8 guarded Native WATCH owner-locked snapshot (SOURCE ONLY)
+- Implemented root-only, explicit opt-in WATCH native ledger-chain snapshot operator. It uses the existing Opportunity owner flock shared/nonblocking, copies the numbered archives and active JSONL into an exclusive root-private directory, releases the owner lock and then validates full SHA/receipt dedup integrity. No producer/timer, order, Web, READY or PAPER changes.
+- VPS non-root test suite 13/13 PASS and production-name preflight finds 4 archives; actual root-copy NOT EXECUTED. Coherent *full BS* state snapshot, isolated production restore, writer OS/network isolation, source/venv approval and Bottrade Web dual-reader remain HOLD. See docs/operations/SPOT_V4_L0_S8_NATIVE_WATCH_LOCKED_SNAPSHOT_V1_20261021.md.
+
 ## 2026-10-21 — WATCH v1.1 isolated rollback simulation (L0/S8; no production cutover)
 - Added a fully ephemeral, fixture-only snapshot-and-restore rehearsal for native WATCH v1.0-style ledger plus service/timer/pointer with 13 fail-closed tests (writer drain, append preservation, corruption, and trust boundary); no live files or systemd affected.
 - VPS non-root QA 13/13 PASS; actual coherent ledger recovery, OS signed-order prevention, independent root source admission, new venv and native Web dual-reader remain HOLD. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_ISOLATED_ROLLBACK_REHEARSAL_20261021.md.
