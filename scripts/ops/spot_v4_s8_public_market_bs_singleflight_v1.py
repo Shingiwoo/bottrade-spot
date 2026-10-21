@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Bounded, unauthenticated BS public-market UDS compatibility broker.
+
+The existing deployed S8 BS broker uses a GET-only, SO_PEERCRED-checked socket.
+This replacement removes concurrent duplicate exchangeInfo fetches rather
+than increasing Binance traffic. It is separate from future shared-IP broker
+work; it does not grant BE, account, Telegram or exchange-order authority.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import socket
+import socketserver
+import stat
+import struct
+import threading
+import time
+from typing import Any, Callable
+
+import requests
+
+from screener_v33.spot_v4.s8_market_only_egress_contract_v1 import (
+    MAX_PACKET_BYTES, MAX_RESPONSE_BYTES, MarketOnlyRejected,
+    fetch_public_json, parse_untrusted_packet, public_request_path,
+)
+
+MAX_ACTIVE = 8
+CACHE_TTL_SECONDS = 45.0
+
+
+def public_session() -> requests.Session:
+    s = requests.Session()
+    s.trust_env = False
+    s.auth = None
+    s.headers.clear()
+    s.headers.update({"Accept": "application/json"})
+    s.cookies.clear()
+    s.proxies.clear()
+    s.cert = None
+    s.verify = True
+    return s
+
+
+class ExchangeInfoSingleflight:
+    """One authorized upstream GET per identical full exchangeInfo request."""
+
+    def __init__(self, ttl: float = CACHE_TTL_SECONDS):
+        if not 0 < ttl <= 60:
+            raise ValueError("unsafe cache lifetime")
+        self.ttl = ttl
+        self._lock = threading.Lock()
+        self._cached: dict[str, tuple[float, Any]] = {}
+        self._pending: dict[str, threading.Event] = {}
+
+    def fetch(self, key: str, provider: Callable[[], Any]) -> Any:
+        while True:
+            with self._lock:
+                entry = self._cached.get(key)
+                now = time.monotonic()
+                if entry is not None and now < entry[0]:
+                    return entry[1]
+                event = self._pending.get(key)
+                if event is None:
+                    event = threading.Event()
+                    self._pending[key] = event
+                    leader = True
+                else:
+                    leader = False
+            if leader:
+                try:
+                    result = provider()
+                    with self._lock:
+                        self._cached[key] = (time.monotonic() + self.ttl, result)
+                    return result
+                finally:
+                    with self._lock:
+                        self._pending.pop(key, None)
+                        event.set()
+            if not event.wait(11):
+                raise MarketOnlyRejected("exchangeInfo upstream in progress too long")
+
+
+def handle_packet(payload: bytes, fetcher: ExchangeInfoSingleflight,
+                  session_factory: Callable[[], Any] = public_session) -> dict[str, Any]:
+    try:
+        request = parse_untrusted_packet(payload)
+        path, params = public_request_path(request)
+        def upstream() -> Any:
+            session = session_factory()
+            try:
+                return fetch_public_json(request, session=session)
+            finally:
+                if hasattr(session, "close"):
+                    session.close()
+        if path == "/api/v3/exchangeInfo":
+            # The same explicit request and parameters share one public snapshot.
+            key = json.dumps([path, params], sort_keys=True, separators=(",", ":"))
+            return {"ok": True, "data": fetcher.fetch(key, upstream)}
+        return {"ok": True, "data": upstream()}
+    except MarketOnlyRejected:
+        return {"ok": False, "reason": "MARKET_ONLY_DENIED"}
+    except (requests.RequestException, OSError, ValueError, TypeError):
+        return {"ok": False, "reason": "PUBLIC_DATA_UNAVAILABLE"}
+
+
+class Handler(socketserver.StreamRequestHandler):
+    def handle(self) -> None:
+        server: PublicMarketServer = self.server
+        try:
+            peer = self.request.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
+            _pid, uid, _gid = struct.unpack("3i", peer)
+            if uid != server.allowed_peer_uid:
+                return
+            self.request.settimeout(12)
+            payload = self.rfile.readline(MAX_PACKET_BYTES + 1)
+            if len(payload) > MAX_PACKET_BYTES or not payload.endswith(b"\n"):
+                answer = {"ok": False, "reason": "MARKET_ONLY_DENIED"}
+            else:
+                answer = handle_packet(payload[:-1], server.exchange_info)
+            data = json.dumps(answer, separators=(",", ":"), ensure_ascii=True).encode() + b"\n"
+            if len(data) <= MAX_RESPONSE_BYTES + 2048:
+                self.wfile.write(data)
+        except (OSError, TimeoutError):
+            return
+
+
+class PublicMarketServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    allow_reuse_address = False
+    daemon_threads = True
+    block_on_close = True
+    request_queue_size = 32
+
+    def __init__(self, path: str, uid: int):
+        if type(uid) is not int or uid <= 0:
+            raise MarketOnlyRejected("nonroot peer required")
+        self.allowed_peer_uid = uid
+        self.exchange_info = ExchangeInfoSingleflight()
+        self._slots = threading.BoundedSemaphore(MAX_ACTIVE)
+        super().__init__(path, Handler)
+
+    def process_request(self, request: Any, addr: Any) -> None:
+        if not self._slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, addr)
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request: Any, addr: Any) -> None:
+        try:
+            super().process_request_thread(request, addr)
+        finally:
+            self._slots.release()
+
+
+def run(path: Path, allowed_peer_uid: int) -> None:
+    if os.geteuid() == 0 or allowed_peer_uid <= 0:
+        raise MarketOnlyRejected("root execution or root peer denied")
+    if not path.is_absolute() or ".." in path.parts:
+        raise MarketOnlyRejected("invalid socket location")
+    if not path.is_relative_to(Path("/run/bottrade-spot-public-market/bs")):
+        raise MarketOnlyRejected("unexpected socket directory")
+    parent = path.parent
+    st = parent.lstat()
+    if (not stat.S_ISDIR(st.st_mode) or st.st_uid != os.geteuid()
+            or st.st_mode & 0o007 or path.exists() or path.is_symlink()):
+        raise MarketOnlyRejected("unsafe socket boundary")
+    with PublicMarketServer(str(path), allowed_peer_uid) as server:
+        try:
+            os.chmod(path, 0o660)
+            server.serve_forever(poll_interval=0.2)
+        finally:
+            path.unlink(missing_ok=True)
+
+
+def main() -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--socket", required=True)
+    p.add_argument("--allowed-peer-uid", required=True, type=int)
+    args = p.parse_args()
+    try:
+        run(Path(args.socket), args.allowed_peer_uid)
+    except (MarketOnlyRejected, OSError):
+        print("PUBLIC_MARKET_BROKER_BLOCKED")
+        return 4
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
