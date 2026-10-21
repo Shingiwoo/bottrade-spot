@@ -37,3 +37,19 @@ The active Unified BS `spot-v4-unified-bs-v1.service` is a **root** service and 
 - Receipt: `/mnt/spot/research/ops_audit_receipts/agent/bs_fast_sl_r2_package_20261021T1126Z.txt`, SHA256 `9199c9271dde41d00d0299fad1bb60120427b56f415e303cbdbf4d02113f02dd`.
 
 **Session final:** AUDIT=PASS; REPAIR=none needed (source frozen); TEST=151/151 PASS; DEPLOY=NO / OPERATOR ROOT-OWNED NONACTIVATING STAGE REQUIRED; VERIFY=original production source and timers unchanged. No claim of full R2 deployment or profit improvement.
+
+
+## Self-executed root staging acceptance — 2026-10-21
+**Operator request:** run the previously documented staging action directly via connected SentinelX sudo privilege. This is a source-only release staging operation, **not a live R2 cutover**.
+
+- Root staging successfully created **inactive** release:
+  `/opt/bottrade-spot/releases/07ed9ccc7d23294a3405dc5ca3d481793b220512/app`
+- Input full archive `35d2a1b80b02585fd3d60cb0fed562898bab7bd6ae69258389f2a1623579ebe3` was copied to a newly created root-side temporary stage, verified, inspected for exactly 3,313 regular-file/directory members (no symlinks), extracted without special file types, and atomically renamed into the previously absent release directory. Original agent-writable archive was **not executed as source code**; the staging operation included exact SHA validation.
+- Phase-6 staged SHA256 `32c51c1e1ebc3b89cbedc82e3ccd1b064ee4cc2d4feaf80a1d420d4f7f06d35d` verified a second time by non-root SentinelX. All examined release path ancestors through the Phase-6 file are root-owned and deny non-root write; staged file mode 0644.
+- Post-staging **151/151 tests PASS** using exact staged source with existing root-owned QA interpreter `/opt/bottrade-spot/releases/5fa1d5ee355d768b8b19e2865023fd224c0c8c87/venv/bin/python` in a no-cache, no-bytecode, isolated environment.
+- The freshly staged release **does not yet contain its own `venv`**; cross-release QA interpreter PASS is **not** approval of production runtime interpreter provenance. S8 trusted-code-root opt-in and root-owner scheduler/write-set isolation, coherent state snapshot/restore and rollback remain unproven. It is **unsafe to activate** solely based on staging.
+- Production source still SHA256 `df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e`; Unified BS and Signal Dev PAPER timers remained active throughout. No change to original mutable app, service/env/scheduler, existing positions, orders, Telegram, immutable READY, PAPER or LIVE.
+
+**AUDIT=PASS; REPAIR=prior Git SHA only; TEST=151 PASS; DEPLOY=ROOT-TRUSTED_INACTIVE_STAGE_PASS / PRODUCTION_NOT_DEPLOYED; VERIFY=SHA+ROOT_TRUST+TIMER_UNCHANGED_PASS.**
+
+**One remaining release task:** assemble and attest a **complete compatible root-owned deployment environment and writer/rollback cutover**, then test and activate only with existing R2 safeguards. Do not replace live `/home/coin_screener_v4_0_0_rc1_1/app` module directly.
