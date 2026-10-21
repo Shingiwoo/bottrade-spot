@@ -66,3 +66,19 @@ def test_safe_redirect_is_not_open_redirect():
     assert access.safe_next("/account") == "/account"
     assert access.safe_next("https://evil.test") == "/observation"
     assert access.safe_next("//evil.test") == "/observation"
+
+
+def test_mobile_global_nav_stays_in_viewport_and_supports_touch_scrolling():
+    """The injected menu, not the static root CSS, owns responsive navigation."""
+    root = '<html><head></head><body><details class="nav-menu" id="navMenu"><summary>Menu</summary><nav class="page-tabs"><a href="/">Home</a></nav></details></body></html>'
+    output = access.render_page(root, "/")
+    assert output.count('class="bs-global-nav-links"') == 1
+    assert "max-width:calc(100vw - 24px)" in output
+    assert "@media (max-width:900px)" in output
+    assert ".bs-global-nav-links { left:0; right:auto;" in output
+    assert "width:min(260px,calc(100vw - 24px)); min-width:0;" in output
+    assert "max-height:min(70vh,470px)" in output
+    assert "overflow-y:auto" in output
+    assert "-webkit-overflow-scrolling:touch" in output
+    assert "touch-action:pan-y" in output
+    assert "white-space:normal; overflow-wrap:anywhere" in output
