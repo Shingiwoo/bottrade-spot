@@ -204,7 +204,7 @@ def build_adaptive_target_ladder(
                 break
     for index in range(min(3, len(clusters))):
         mandatory.add(index)
-    selected_indices = _balanced_indices(len(clusters), int(profile["max_targets"]), mandatory)
+    selected_indices = list(range(len(clusters)))  # preserve every distinct structural cluster
     selected_clusters = [clusters[index] for index in selected_indices]
 
     targets: list[dict[str, Any]] = []
@@ -221,17 +221,7 @@ def build_adaptive_target_ladder(
             "kind": kind,
         })
 
-    # If the structural map is sparse, add bounded measurement-only continuation
-    # milestones.  They never make an otherwise invalid READY executable.
-    cap_price = entry * (1 + max(0.0, extension_cap_pct) / 100.0)
-    spacing_sequence = (4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0)
-    while len(targets) < int(profile["max_targets"]):
-        previous = targets[-1]["price"] if targets else entry
-        spacing = spacing_sequence[min(len(targets), len(spacing_sequence) - 1)]
-        candidate = max(previous * (1 + spacing / 100.0), entry + risk * max(2.0, len(targets) + 1))
-        if candidate > cap_price + EPSILON:
-            break
-        targets.append({"price": candidate, "source": f"RESEARCH_EXTENSION_{spacing:g}PCT", "kind": "RESEARCH_EXTENSION"})
+    # No artificial percentage extensions: TP levels are structural lines only.
 
     targets.sort(key=lambda item: float(item["price"]))
     deduped: list[dict[str, Any]] = []
@@ -239,7 +229,7 @@ def build_adaptive_target_ladder(
         if deduped and float(item["price"]) <= float(deduped[-1]["price"]) * (1 + EPSILON):
             continue
         deduped.append(item)
-    targets = deduped[:MAX_TARGETS]
+    targets = deduped
     for level, item in enumerate(targets, start=1):
         price = float(item["price"])
         item.update({
