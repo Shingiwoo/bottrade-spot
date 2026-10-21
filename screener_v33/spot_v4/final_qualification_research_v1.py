@@ -276,8 +276,6 @@ def _support_safe_invalidation(
     )
     result["support_safe_reselection"] = False
     result["support_safe_status"] = "NOT_APPLICABLE"
-    if lane == "FAST":
-        result["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(row, selected)
 
     if not geometry or not geometry.get("available"):
         result["support_safe_status"] = "NO_ACTIVE_SNR_GEOMETRY"
@@ -369,8 +367,6 @@ def _support_safe_invalidation(
         "provenance": "PHASE4_FROZEN_SNR_STRUCTURAL_BUFFER",
         "causal_boundary_verified": True,
     }
-    if lane == "FAST":
-        result["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(row, replacement)
     result["support_safe_reselection"] = True
     result["support_safe_status"] = "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY"
     result["selected_timeframe"] = tf
@@ -833,6 +829,12 @@ def _classify(
             base,
             "WAIT_SUPPORT_SAFE_INVALIDATION",
             "STRUCTURAL_STOP_NOT_SUPPORT_SAFE",
+        )
+    # Keep observational FAST metadata outside canonical invalidation.selection.
+    # Phase 7 and Phase 8 copy that selection into the immutable READY plan.
+    if lane == "FAST":
+        base["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(
+            row, selected_invalidation
         )
     execution_invalidation = dict(selected_invalidation)
     execution_invalidation["source_scope"] = execution_invalidation.get("scope")
