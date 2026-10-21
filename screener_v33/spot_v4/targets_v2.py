@@ -307,8 +307,6 @@ def build_adaptive_target_ladder_v2(
         "kind": "CANONICAL_TP1",
     }]
     for cluster in structural:
-        if len(targets) >= int(profile["max_targets"]):
-            break
         price = float(cluster["near"])
         if price <= float(targets[-1]["price"]) * (1.0 + EPSILON):
             continue
@@ -318,24 +316,14 @@ def build_adaptive_target_ladder_v2(
             "kind": "STRUCTURAL_CLUSTER",
         })
 
-    # Only genuinely open-room continuation/leader profiles receive synthetic
-    # measurement milestones.  Finite-room plans remain bounded by structure.
-    if open_room and profile["profile"] in {"CONTINUATION", "LEADER", "EXTREME"}:
-        _append_measurement_extensions(
-            targets,
-            entry=entry,
-            risk=risk,
-            atr_pct=atr_pct,
-            capacity=int(profile["max_targets"]),
-            extension_cap_pct=extension_cap_pct,
-        )
+    # Every actual structural cluster is retained; synthetic TP percentages disabled.
 
     deduped: list[dict[str, Any]] = []
     for item in sorted(targets, key=lambda row: float(row["price"])):
         if deduped and float(item["price"]) <= float(deduped[-1]["price"]) * (1.0 + EPSILON):
             continue
         deduped.append(dict(item))
-    targets = deduped[:MAX_TARGETS]
+    targets = deduped
     for level, item in enumerate(targets, start=1):
         price = float(item["price"])
         item.update({

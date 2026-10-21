@@ -5,8 +5,6 @@ from datetime import UTC, datetime, timedelta
 from screener_v33.spot_v4.final_target_exit_plan_research_v1 import (
     MODEL,
     UPSTREAM_MODEL,
-    _default_lane_ladder_extensions,
-    _lane_target_policy,
     build_target_exit_registry,
 )
 
@@ -48,6 +46,15 @@ def _qualification(lane=None):
                     "selected_timeframe": "5m",
                 },
                 "room_evidence": None,
+                "entry_support_resistance_geometry": {
+                    "available": True, "causal_boundary_verified": True,
+                    "market_data_as_of": (NOW - timedelta(seconds=20)).isoformat(),
+                    "nearest_resistance": {
+                        "direction": "RESISTANCE", "state": "ACTIVE",
+                        "available_at": (NOW - timedelta(minutes=2)).isoformat(),
+                        "bottom": 1.01, "base_price": 1.02, "top": 1.03,
+                    },
+                },
                 "evaluated_at": (NOW - timedelta(seconds=20)).isoformat(),
             }
         ],
@@ -140,83 +147,63 @@ def _candidate(state):
     return row
 
 
-def test_null_lane_policy_falls_back_but_target_admission_fails_closed() -> None:
-    # Capacity policy can describe an unclassified lane, but target generation
-    # MUST NOT bypass missing canonical lane admission to issue a plan.
-    policy = _lane_target_policy(None)
-    assert policy["requested_lane"] is None
-    assert policy["effective_lane"] == "FAST"
-    assert policy["fallback_applied"] is True
-    assert policy["max_targets"] == 3
-    row = _build(None)["contexts"][0]
-    assert row["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
-    assert row["target_exit_complete"] is False
-    assert row["canonical_admission"]["reason_code"] == "CANONICAL_LANE_MISSING_OR_INVALID"
+
+def test_unknown_lane_fails_closed_without_an_admission_owner():
+    for lane in (None, "UNKNOWN_FUTURE_LANE"):
+        row = _build(lane)["contexts"][0]
+        assert row["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
+        assert row["target_exit_complete"] is False
 
 
-def test_fast_lane_has_three_targets() -> None:
+def test_same_actual_line_levels_for_all_valid_lanes():
+    for lane in ("FAST", "MEDIUM", "SWING"):
+        row = _candidate(_build(lane))
+        plan = row["target_plan"]
+        assert plan["lane_target_policy"]["effective_lane"] == lane
+        assert plan["max_targets_for_lane"] is None
+        assert [x["price"] for x in plan["targets"]] == [1.01, 1.02, 1.03]
+        assert plan["default_lane_ladder_used"] is False
+        assert all(x["kind"] == "STRUCTURAL" for x in plan["targets"])
+
+
+def test_first_target_is_real_line_not_four_pct_floor():
     row = _candidate(_build("FAST"))
-    assert row["target_plan"]["lane_target_policy"]["effective_lane"] == "FAST"
-    assert row["target_plan"]["target_count"] == 3
+    plan = row["target_plan"]
+    assert plan["minimum_tp1_pct"] is None
+    assert plan["targets"][0]["return_pct"] == 1.0
+    assert plan["targets"][0]["rr"] == 0.25
 
 
-def test_medium_lane_has_five_targets() -> None:
-    row = _candidate(_build("MEDIUM"))
-    assert row["target_plan"]["lane_target_policy"]["effective_lane"] == "MEDIUM"
-    assert row["target_plan"]["target_count"] == 5
-
-
-def test_swing_lane_has_ten_targets() -> None:
-    row = _candidate(_build("SWING"))
-    assert row["target_plan"]["lane_target_policy"]["effective_lane"] == "SWING"
-    assert row["target_plan"]["target_count"] == 10
-
-
-def test_strategy_and_profile_null_do_not_block_valid_fast_ladder() -> None:
-    # Null strategy/profile are permitted ONLY after the lane itself is valid.
+def test_null_strategy_profile_no_longer_forces_ladder_size():
     row = _candidate(_build("FAST"))
     assert row["strategy_id"] is None
     assert row["profile_id"] is None
-    assert row["target_plan"]["lane_target_policy"]["strategy_required"] is False
-    assert row["target_plan"]["lane_target_policy"]["profile_required"] is False
     assert row["target_plan"]["target_count"] == 3
+    assert row["target_plan"]["lane_target_policy"]["max_targets"] is None
 
 
-def test_default_ladder_is_strictly_ascending_and_respects_4pct_or_r_floor() -> None:
+def test_exit_policy_is_not_promoted_by_structural_target_evidence():
     row = _candidate(_build("SWING"))
-    targets = row["target_plan"]["targets"]
-    entry = row["target_plan"]["entry_reference"]
-    invalid = row["target_plan"]["structural_invalidation"]
-    risk = entry - invalid
-    assert all(a["price"] < b["price"] for a, b in zip(targets, targets[1:]))
-    for target in targets[1:]:
-        level = int(target["level"])
-        prev = targets[level - 2]["price"]
-        assert target["price"] + 1e-12 >= prev * 1.04
-        assert target["price"] + 1e-12 >= entry + risk * (level + 1)
-        assert target["kind"] == "DEFAULT_LANE_RISK_SPACING_TARGET"
-
-
-def test_exit_management_remains_full_tp1_only() -> None:
-    row = _candidate(_build("SWING"))
-    assert row["target_plan"]["target_count"] == 10
     assert row["exit_plan"]["exit_policy_id"] == "FULL_TP1_V1"
     assert row["exit_plan"]["allocations"] == [{"target_level": 1, "fraction": 1.0}]
     assert row["exit_plan"]["runner_allowed"] is False
-    assert row["exit_plan"]["trailing_allowed"] is False
 
 
-def test_unknown_lane_policy_is_fast_capacity_but_admission_fails_closed() -> None:
-    policy = _lane_target_policy("UNKNOWN_FUTURE_LANE")
-    assert policy["effective_lane"] == "FAST"
-    assert policy["fallback_applied"] is True
-    row = _build("UNKNOWN_FUTURE_LANE")["contexts"][0]
-    assert row["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
+def test_missing_structural_evidence_fails_closed():
+    state = _qualification("FAST")
+    state["contexts"][0].pop("entry_support_resistance_geometry")
+    output = build_target_exit_registry(
+        qualification_state=state,
+        tick_size_by_symbol={"TESTUSDT": 0.0001},
+        prior_state=_prior(), evaluated_at=NOW,
+    )
+    row = output["contexts"][0]
+    assert row["target_exit_status"] == "WAIT_STRUCTURAL_TARGET_LEVEL"
     assert row["target_exit_complete"] is False
-    assert row["canonical_admission"]["reason_code"] == "CANONICAL_LANE_MISSING_OR_INVALID"
+    assert row["reason_codes"] == ["CAUSAL_RESISTANCE_LINE_UNAVAILABLE"]
 
 
-def test_medium_swing_without_dependency_cannot_create_targets() -> None:
+def test_medium_swing_require_their_canonical_dependencies():
     for lane in ("MEDIUM", "SWING"):
         row = build_target_exit_registry(
             qualification_state=_qualification(lane),
@@ -225,17 +212,3 @@ def test_medium_swing_without_dependency_cannot_create_targets() -> None:
         )["contexts"][0]
         assert row["target_exit_status"] == "WAIT_CANONICAL_ADMISSION_DEPENDENCY"
         assert row["target_exit_complete"] is False
-        assert row["canonical_admission"]["eligible"] is False
-
-
-def test_helper_tick_normalization_preserves_target_floor() -> None:
-    targets = _default_lane_ladder_extensions(
-        entry=1.0,
-        invalid=0.96,
-        tp1=1.08,
-        tick_size=0.01,
-        max_targets=3,
-    )
-    assert len(targets) == 2
-    assert targets[0]["price"] >= max(1.08 * 1.04, 1.0 + 0.04 * 3)
-    assert targets[1]["price"] >= max(targets[0]["price"] * 1.04, 1.0 + 0.04 * 4)

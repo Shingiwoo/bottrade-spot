@@ -508,7 +508,7 @@ def normalize_frozen_targets(
 
     result: list[dict[str, Any]] = []
     previous = entry
-    for raw in list(targets)[:MAX_TARGETS]:
+    for raw in list(targets):
         price = _target_price(raw)
         if price is None or price <= previous:
             raise ValueError("TARGET_LADDER_NOT_STRICTLY_ASCENDING")
@@ -1506,7 +1506,7 @@ def format_telegram_lifecycle(signal: Mapping[str, Any], *, rendered_at: Any) ->
         f"Invalid: {signal.get('invalid_below')}",
     ]
     hits = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
-    for item in signal.get("targets", [])[:MAX_TARGETS]:
+    for item in signal.get("targets", []):
         if not isinstance(item, Mapping):
             continue
         label = str(item.get("label") or f"TP{item.get('level')}")

@@ -926,19 +926,16 @@ def test_historical_duplicate_owner_reconciliation_closes_all_current_violations
 
 def test_execution_geometry_rejects_stale_consumed_plan(mod):
     geometry = mod.evaluate_execution_geometry(
-        execution_price=0.1701,
+        execution_price=0.1710,
         entry_reference=0.1642,
         invalid_below=0.1612,
         targets=[{"level": 1, "price": 0.1708, "return_pct": 4.02, "rr": 2.20}],
     )
     assert geometry["passed"] is False
-    assert "EXECUTION_TP1_EDGE_BELOW_MINIMUM" in geometry["reasons"]
-    assert "EXECUTION_TP1_RR_BELOW_MINIMUM" in geometry["reasons"]
-    assert round(geometry["effective_tp1_return_pct"], 3) == 0.412
-    assert round(geometry["effective_tp1_rr"], 3) == 0.079
+    assert geometry["reasons"] == ["EXECUTION_TP1_CONSUMED"]
 
 
-def test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod):
+def test_first_forward_fill_is_rejected_when_target_consumed(mod):
     row = _row("BSP-exec-reject", "2026-09-23T00:01:00Z")
     row["plan"]["entry_plan"]["entry_reference"] = 0.1642
     row["plan"]["invalidation"]["structural_price"] = 0.1612
@@ -951,17 +948,17 @@ def test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_val
     )
     rejected = mod.apply_bar(signal, {
         "open_time": "2026-09-23T00:02:00Z",
-        "open": 0.1701,
-        "high": 0.1702,
-        "low": 0.1698,
-        "close": 0.1700,
+        "open": 0.1710,
+        "high": 0.1711,
+        "low": 0.1709,
+        "close": 0.1710,
     })
     assert rejected["state"] == "EXECUTION_REJECTED"
     assert rejected["fill_at"] is None
     assert rejected["fill_price"] is None
     assert rejected["position_state"] == "CLOSED_EXECUTION_REJECTED"
-    assert rejected["execution_rejected_price"] == 0.1701
-    assert "EXECUTION_TP1_EDGE_BELOW_MINIMUM" in rejected["execution_rejection_reasons"]
+    assert rejected["execution_rejected_price"] == 0.1710
+    assert "EXECUTION_TP1_CONSUMED" in rejected["execution_rejection_reasons"]
     assert not mod.position_is_active(rejected)
 
 
@@ -990,7 +987,7 @@ def run_all(repo_root: Path):
         test_presentation_revision_refresh_is_active_only(runner_mod, mod, Path(d))
     test_signal_dev_lifecycle_headers_are_semantically_distinct(runner_mod, mod)
     test_execution_geometry_rejects_stale_consumed_plan(mod)
-    test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod)
+    test_first_forward_fill_is_rejected_when_target_consumed(mod)
     test_conservative_same_bar_invalid_first(mod)
     test_full_tp1_closes_position_but_keeps_observation(mod)
     test_economic_close_event_uses_first_causal_close(mod)
