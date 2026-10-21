@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 immutable source admission gate, root approval HOLD
+- Implemented exact root-only complete-app SOURCE admission operator with read-only default preflight. It rehashes all original 2,958 file SHA/modes, 2,958 protected private snapshot hashes and one reviewed WATCH v1.1 delta. Explicit future stage-source-only requires separate private root approval forbidding venv/service cutover/live orders and Linux atomic no-replace publication.
+- Actual VPS preflight verified source 2,958/2,958 and 2,957 unchanged, but returned HOLD_SEPARATE_ROOT_OPERATOR_APPROVAL_ABSENT. Source was NOT promoted into /opt; 19 new hermetic safety tests PASS. No pip/venv/active runtime or Webanalisa 8866 change.
+- See docs/operations/SPOT_V4_L0_S8_WATCH_V11_INERT_FULL_APP_RELEASE_ADMISSION_20261021.md; executable L0/S8/rollback and Bottrade Web native reader-first remain HOLD.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 complete root-private 2,958-file source-only snapshot
 - Added strict read-only-input, root-only inert full-app source snapshot builder that pins exact original immutable release full-tree SHA, all 2,958 file hashes/modes, and the existing 21-module source-only review. Exactly ONE file changes: native WATCH v1.1 builder; all 2,957 others retain original immutable release bytes. No newest Git market/egress drift included.
 - Created private audit staging app/ and 0600 S8_FULL_APP_FILES.sha256.json (SHA 30137c769f...), separate NO-AUTHORITY source receipt. Independently post-verified 2,958/2,958 hashes and single delta. Thirteen hermetic tests PASS. No /opt candidate release, venv, installer, bridge, service, Webanalisa or trading mutation.
