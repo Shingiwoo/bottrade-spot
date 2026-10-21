@@ -5,7 +5,7 @@
 ## Goal lock
 
 - **Problem:** ten standalone HTML views contained divergent navigation. Observation, Performance, Account and Research were directly accessible and advertised in public menus. Public indexing prevention and external-domain publication were not established.
-- **Target:** keep public views accessible at `https://bot.frexcore.com`, hide four private pages from all shared menus, require one VPS-rotatable password for their direct routes and dedicated APIs, and deliver search-engine no-index instructions on every response.
+- **Target:** keep public views accessible at `https://bot.frixcore.com`, hide four private pages from all shared menus, require one VPS-rotatable password for their direct routes and dedicated APIs, and deliver search-engine no-index instructions on every response.
 - **Allowed scope:** `spot_v4_web/app.py`, `spot_v4_web/web_access.py`, focused unit tests and this runbook.
 - **Non-goals:** new trading decision owner, modifying BS signals, new daemon/scheduler, changing Binance exchange execution, redesigning all individual page content, automatically changing DNS without identifying the authoritative Cloudflare zone.
 - **Rollback:** revert the presentation-only Git commit and deploy the previous signed release; private verifier file may remain untouched.
@@ -16,11 +16,11 @@ VPS `vmi3305168` uses `fresh-rotation-web.service`, whose trusted runtime overri
 
 `/home/coin_screener_v4_0_0_rc1_1/presentation/current`
 
-The checkout `/home/bottrade-spot-sync` is **not** the current production release and must not be copied directly over it. A Cloudflare Tunnel connector `cloudflared-svpsa.service` exists, but the available Cloudflare integration returned **zero managed DNS zones**; this session cannot safely claim that the hostname routes to port 8877.
+The checkout `/home/bottrade-spot-sync` is **not** the current production release and must not be copied directly over it. A Cloudflare Tunnel connector `cloudflared-svpsa.service` exists, and the Cloudflare integration now reads the active DNS zone `frixcore.com`. DNS has a proxied `bot.frixcore.com` CNAME pointing to `frixcore.com`; the apex has a proxied CNAME pointing to the existing `31826812-df77-4c4b-b500-69cc7a98dc02.cfargotunnel.com`. These records do **not** prove working tunnel connectivity or app ingress.
 
-In the **authoritative** Cloudflare account for `frexcore.com`, configure the existing tunnel's Published Application route:
+In the **authoritative** Cloudflare account for `frixcore.com`, configure the existing tunnel's Published Application route:
 
-- Hostname: `bot.frexcore.com`
+- Hostname: `bot.frixcore.com`
 - Service URL: `http://127.0.0.1:8877`
 - Force HTTPS at the edge.
 - If a conflicting DNS record already exists, review/replace it in that authoritative account; don't point an A record directly at the VPS or expose port 8877.
@@ -77,7 +77,7 @@ Robots directives are **not** a confidentiality or access-control boundary. Priv
 4. Set the password interactively and verify authenticated private views and APIs, then rotate it and confirm the previous session is rejected.
 5. Verify same six nav links and no private links on all ten pages, including `/macro`, `/sonar-v2`, `/candidate`.
 6. Check `/robots.txt`, X-Robots-Tag, private no-store, that `/static/research.html` cannot bypass login, and anonymous API POST is denied.
-7. Publish the Cloudflare hostname only once authenticated-route checks pass; verify HTTPS response on `https://bot.frexcore.com` and monitor `fresh-rotation-web.service` startup logs. Preserve old release for instant rollback.
+7. Publish the Cloudflare hostname only once authenticated-route checks pass; verify HTTPS response on `https://bot.frixcore.com` and monitor `fresh-rotation-web.service` startup logs. Preserve old release for instant rollback.
 
 **Status when written:** source branch only; no automatic root deployment, Cloudflare DNS change, or claim of public-domain activation. Production verification must be recorded after the operator performs controlled cutover.
 
@@ -89,4 +89,43 @@ Robots directives are **not** a confidentiality or access-control boundary. Priv
 - PASS: six public routes, global menu, noindex response header; all four private routes redirect to login; private APIs return 401; static HTML bypass returns 404; `robots.txt` and API write gate; authenticated private page and no-store; interactive verifier rotation revokes the prior browser session.
 - No real password used: temporary test password and temporary file; Secure-cookie override limited to the loopback test process, not production.
 - `pytest` is not installed in either system Python or existing trusted Web venv. Focused Python AST/behavior tests and real FastAPI HTTP smoke PASS; conventional `pytest` invocation remains **NOT RUN**, not falsely marked PASS.
-- Cloudflare `summer-heart-e13d` API: connectivity PASS, DNS zones `[]`. Dashboard token currently has account-level permissions, but zone-level `Zone:Zone:Read` and `Zone:DNS:Edit` for `frexcore.com` are still required for API zone discovery/record writes. DNS/tunnel routing and HTTPS external acceptance remain blocked pending operator permission adjustment.
+- Cloudflare `summer-heart-e13d` API originally returned DNS zones `[]` before token zone-permission update. Later current-state verification supersedes this historical limitation; see the dated follow-up below.
+
+## 2026-10-21 domain correction and actual production blocker
+
+Operator corrected the hostname: **`bot.frixcore.com`** (not `bot.frexcore.com`). The active Cloudflare zone `frixcore.com` is now listable under SentinelX integration `summer-heart-e13d` (zone ID `709c23a78442886df73b868800b8a349`).
+
+Observed **DNS**, no writes performed:
+- `bot.frixcore.com` CNAME `frixcore.com`, proxied = true.
+- `frixcore.com` CNAME `31826812-df77-4c4b-b500-69cc7a98dc02.cfargotunnel.com`, proxied = true.
+- Neither confirms a healthy connector or the required ingress hostname mapping.
+
+Observed **HTTP from VPS**:
+- `https://bot.frixcore.com/`, `/health`, `/robots.txt`, `/observation` and `/api/v2/performance` each returned HTTP **530 / Cloudflare 1033**. Public route **not functional**.
+- `http://127.0.0.1:8877/` and `/health` returned HTTP 200; health was `FRESH`. But `/robots.txt` returned 404; `/observation` and `/api/v2/performance` still returned 200 anonymously; `X-Robots-Tag` was absent. Thus the protected source merged in PR #1374 has **NOT** yet reached the active root-only release.
+- Current symlink at check: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/cr-p0-web-rs1h-readonly-20261021-7b32e04`, root-only mode `0700`. SentinelX cannot read this release's source without a narrow root operator action. Root service journals are similarly not accessible.
+
+**Safety gate:** Do NOT point DNS elsewhere, expose the loopback port publicly, or add the Cloudflare Tunnel public hostname until authenticated production UI and API gates PASS. Prioritize root-only source review / exact updated-release overlay and rollback, not replacing the active Web app wholesale from an older Git snapshot. Cloudflare error 1033 may indicate a disconnected/unavailable tunnel; verify `cloudflared-svpsa.service` connectivity and the tunnel's configured ingress hostname independently.
+
+### Narrow root operator receipt (no environment or token reads)
+
+For production source compatibility analysis, the operator may run these commands on the VPS. They copy **only** the non-secret `spot_v4_web/app.py` source, not environment files, credentials, or state, into the existing restricted-audit receipt area. Do not chmod or open the production release directory broadly.
+
+```bash
+sudo install -d -o root -g root -m 0755 /mnt/spot/research/ops_audit_receipts/root
+sudo install -o root -g root -m 0644 /home/coin_screener_v4_0_0_rc1_1/presentation/current/spot_v4_web/app.py /mnt/spot/research/ops_audit_receipts/root/web_active_app_20261021.py
+{
+  printf 'ACTIVE_RELEASE='
+  readlink -f /home/coin_screener_v4_0_0_rc1_1/presentation/current
+  printf 'WEB_SERVICE='
+  sudo systemctl is-active fresh-rotation-web.service
+  printf 'TUNNEL_SERVICE='
+  sudo systemctl is-active cloudflared-svpsa.service
+  printf 'WEB_SOURCE_SHA256='
+  sudo sha256sum /home/coin_screener_v4_0_0_rc1_1/presentation/current/spot_v4_web/app.py
+} | sudo tee /mnt/spot/research/ops_audit_receipts/root/web_domain_baseline_20261021.txt >/dev/null
+```
+
+After the operator runs this, the agent can compare the current production app against the merged private-access patch via SentinelX read-only access, avoiding regressions to newer production Web changes. Stage an isolated root-owned release with exact reviewed diffs, verify rollback, then cut over **only** `fresh-rotation-web.service`. For tunnel publication, use the authoritative Cloudflare Zero Trust tunnel configuration UI if the integration does not expose tunnel ingress control; a DNS edit alone cannot repair a disconnected tunnel.
+
+**2026-10-21 current status:** Git PR #1374 merged; isolated HTTP validation PASS; Cloudflare DNS zone access PASS; production deploy NOT DONE; external hostname HTTP 530/1033; no DNS or active service mutation made in this session.
