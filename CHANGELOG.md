@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 source-bound offline INSTALL PLAN (no install)
+- Added on-demand SOURCE-ONLY offline installer planner: rehashes the complete 21-file original-preserving native WATCH v1.1 source overlay, requires exact reviewed Git HEAD, and re-runs the actual 18-wheel binary SHA+4360 RECORD checks. Generates a protected 0600 fully hashed 18-package pip requirements file and strictly offline pip argument REVIEW plan, but NEVER executes pip or creates an executable release.
+- Deterministic new candidate ID b6834f67acda092a53fa57bb9180762a8ad8f3fa is absent under /opt. Ten new hermetic unit tests PASS; real protected VPS plan and requirements checksum verified. S8 executable/rollback, dependencies, Bottrade Web 8877 reader-first remain HOLD. Webanalisa 8866 OFF.
+- Ops: docs/operations/SPOT_V4_L0_S8_WATCH_V11_SOURCE_PINNED_OFFLINE_INSTALL_PLAN_20261021.md.
+
 ## 2026-10-21 — P0 Capital Rotation D1 protected operator standalone monthly backup inventory
 - Post-merge root-only staging of original all-month rollback code discovered an avoidable transitive `pandas` import when calculating monthly file targets via the full historical market package. Corrected to pure bounded calendar-month arithmetic local to the existing D1 operator; target set and all previous source/resource/backup controls unchanged.
 - Regression now asserts a bare `/usr/bin/python3 -S` interpreter can inventory Oct→Nov and Dec→Jan backup partitions with no third-party imports. 62 focused tests +3 subtests PASS; original Capital Rotation archives/PAPER/Web unchanged.
