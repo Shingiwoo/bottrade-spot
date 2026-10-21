@@ -159,3 +159,11 @@ Current YAML has exactly one `services:` top-level anchor (line 45) and exactly 
 - This is **Git-source repair only**. Neither active production files, systemd unit state, immutable READY, PAPER ledger, Telegram, BE nor LIVE was modified. Exact pinned candidate `07ed9ccc7d23294a3405dc5ca3d481793b220512` staged separately is still inactive.
 
 **Audit=PASS; Repair=PASS in Git; Tests=11/11 simulated PASS; Deploy=HOLD; Verify=NO production changes.** Next: exact-commit local regression and approved writer/rollback gate; do not run P0.12B live from an agent-writable checkout.
+
+
+## P0.12B post-merge local acceptance — 2026-10-21
+The scoped checkpoint repair was merged in PR [#1421](https://github.com/Shingiwoo/bottrade-spot/pull/1421), exact Git merge SHA `f163e31be9fa45e65c33ee59020223bcb73b874b`. A fresh detached checkout at that **exact merge commit** was clean, and local pytest inside the existing root-owned release QA venv passed **263/263 targeted tests** (11 new P0.12B + S7, S8, Phase6/7/8, READY and synthetic rollback suites). The merged P0.12B source SHA256 is `5db12d86123beb6e73dc89a46740b7fc99b2967f7fd3657cb0d19cf810a41f45`. No paid GitHub Actions were used.
+
+After the merge the legacy production Phase6 remained SHA256 `df64eefb73f930effe89cccf63758d4e5ee95079e150795c194c71484b36275e`, Unified BS + Signal Dev PAPER timers each active/enabled and housekeeping inactive/disabled. No timer pause, root checkpoint `main()` run, ledger copy, READY replan, Telegram change, BE/LIVE or exchange action occurred. Source is **merged Git-only**, not deployed runtime and not evidence that FAST SL economic first-hit results changed. The prior root-owned inactive release `07ed9ccc` remains a separate earlier candidate and does not automatically include this new checkpoint script.
+
+Receipt `/mnt/spot/research/ops_audit_receipts/agent/bs_fast_sl_p012b_frozen_timer_qa_20261021T1310Z.txt`, SHA256 `24acb8f9a30128209735bbf51dcdc3572a3416cb640b2cc50819bbb0bb5a866c`. **R2 CUTOVER HOLD** pending identified active-writer closure and actual coherent production state/PAPER/Telegram restore + bounded drain/resume proof. Do not switch root service source or perform LIVE orders before those gates.
