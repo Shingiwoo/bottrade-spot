@@ -68,6 +68,13 @@
   function renderEtfFlow(data) {
     const flow = data?.institutional_flow || {};
     const item = flow.snapshot;
+    const health = flow.source_check || {};
+    write("macroSummaryEtfHealth", health.status === "DEGRADED"
+      ? "Farside sedang gagal diperiksa (" + (health.error_code || "SOURCE_ERROR") +
+        "); nilai di bawah adalah data terakhir valid, bukan live."
+      : health.status === "HEALTHY"
+        ? "Pemeriksaan sumber berhasil; angka sesuai tanggal perdagangan."
+        : "Status pemeriksaan sumber belum terverifikasi; cek tanggal perdagangan.");
     if (!item || !["AVAILABLE","STALE"].includes(flow.status)) {
       write("macroSummaryEtfDate", "Data Farside belum tersedia.");
       write("macroSummaryEtfTotal", "—");
