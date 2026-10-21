@@ -111,7 +111,7 @@ class TimerGateTests(unittest.TestCase):
 
     def _with_resume(self, state, *, others=(), timer="spot-s8-p012b-resume-20261021145004.timer"):
         items = (*CORE, m.HOUSEKEEPING_TIMER, *others, timer)
-        listing = "\\n".join(
+        listing = "\n".join(
             "n/a n/a n/a n/a " + name + " " + name.removesuffix(".timer") + ".service"
             for name in items
         )
@@ -149,7 +149,7 @@ class TimerGateTests(unittest.TestCase):
 
     def test_previous_resume_suffix_requires_full_timer_token(self):
         bogus = "spot-s8-p012b-resume-20261021145004.timer.invalid"
-        listing = "\\n".join(
+        listing = "\n".join(
             "n/a n/a n/a n/a " + name + " example.service"
             for name in (*CORE, m.HOUSEKEEPING_TIMER, bogus)
         )
