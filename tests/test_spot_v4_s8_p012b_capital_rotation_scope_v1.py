@@ -23,7 +23,7 @@ class CapitalRotationRecoveryScopeTests(unittest.TestCase):
         m = module()
         self.assertEqual(m.DOMAINS.count("spot_v4_capital_rotation_v1"), 1)
         self.assertEqual(len(set(m.DOMAINS)), len(m.DOMAINS))
-        self.assertEqual(len(m.TIMERS), 2)
+        self.assertEqual(len(m.TIMERS), 3)
         self.assertNotIn(m.HOUSEKEEPING_TIMER, m.TIMERS)
 
     def test_confirm_current_git_writer_contract(self):
