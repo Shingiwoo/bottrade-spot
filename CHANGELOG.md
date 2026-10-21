@@ -1,3 +1,7 @@
+## 2026-10-21 — WATCH v1.1 isolated rollback simulation (L0/S8; no production cutover)
+- Added a fully ephemeral, fixture-only snapshot-and-restore rehearsal for native WATCH v1.0-style ledger plus service/timer/pointer with 13 fail-closed tests (writer drain, append preservation, corruption, and trust boundary); no live files or systemd affected.
+- VPS non-root QA 13/13 PASS; actual coherent ledger recovery, OS signed-order prevention, independent root source admission, new venv and native Web dual-reader remain HOLD. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_ISOLATED_ROLLBACK_REHEARSAL_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 guarded D1 private backup directory (SOURCE ONLY)
 - Audited initial BTC Oct6–9 one-shot D1 attempt: backup operation failed closed because shared receipt parent /var/backups/spot-v4-cr-d1-tranches is 0755 while writer requires private root-owned backup root. Actual approved recovery succeeded using separately protected 0700 scoped backup; the default guarded operator still had the latent error.
 - Set default backup to a NEW dedicated 0700 root-owned child, reject symlinks and preexisting untrusted backup roots without chmod or bypass. Original disk/load/RAM thresholds, exact Git SHA, 1–4-day writer/restore semantics, existing service/trading unchanged. 70 focused tests +3 subtests PASS.
