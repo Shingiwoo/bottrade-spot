@@ -39,3 +39,8 @@ Terminal: L0/S8 EXECUTABLE HOLD, L2 NATURAL EVIDENCE PARTIAL, NO ACTIVE CHANGE.
 ## 2026-10-21 — Complete SOURCE SNAPSHOT now ready in private staging, still NOT an executable release
 
 A new independently hashed 2,958-file original-preserving WATCH v1.1 FULL APP source-only snapshot has been created outside /opt, with only one changed native WATCH builder, and a protected 0600 source manifest (SHA 30137c769fdc34a525c9aa67f8fa1c74f6a22b94897cc395d624e9f3cb60e6d0). This closes the private source completeness checkpoint, but NOT the requirement for an independently admitted full application RELEASE at the planned final /opt path. Operator preflight remains HOLD, no root VENV-only approval, pip, venv or cutover. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_COMPLETE_INERT_APP_SOURCE_SNAPSHOT_20261021.md.
+
+
+## 2026-10-21 — Follow-up source admission preflight (NO promotion)
+
+Independent root-only source admission preflight PASSes exact full 2,958/2,958 source and 2,957 unchanged file hashes; original source and snapshot unchanged. New source-only atomically publishable operator has 19 synthetic tests PASS but NO separately scoped root approval is present; real stage-source-only was NOT called and no /opt release exists. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_INERT_FULL_APP_RELEASE_ADMISSION_20261021.md.

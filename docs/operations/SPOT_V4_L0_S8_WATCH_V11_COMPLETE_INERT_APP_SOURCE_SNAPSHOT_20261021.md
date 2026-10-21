@@ -44,3 +44,8 @@ Status: L0/S8 SOURCE SNAPSHOT PASS, EXECUTABLE HOLD. No service stop/restart, no
 ## Binance API safety scope
 
 The official Binance Spot REST overview was reviewed on 2026-10-21: https://developers.binance.com/en/docs/products/spot/rest-api . Its security model distinguishes public market-data access (NONE) from privileged signed TRADE endpoints. This source snapshot audit makes **NO Binance request of either kind**, changes no endpoint/signature logic and grants no trade credentials. Any future modified exchange integration requires separate current official documentation review and explicit security authorization.
+
+
+## 2026-10-21 — Follow-up source admission preflight (NO promotion)
+
+Independent root-only source admission preflight PASSes exact full 2,958/2,958 source and 2,957 unchanged file hashes; original source and snapshot unchanged. New source-only atomically publishable operator has 19 synthetic tests PASS but NO separately scoped root approval is present; real stage-source-only was NOT called and no /opt release exists. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_INERT_FULL_APP_RELEASE_ADMISSION_20261021.md.

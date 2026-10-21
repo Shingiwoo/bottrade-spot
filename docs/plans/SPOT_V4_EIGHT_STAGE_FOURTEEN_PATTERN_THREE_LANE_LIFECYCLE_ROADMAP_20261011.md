@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 READ-ONLY source admission PASS, actual /opt source staging HOLD
+
+A new fail-closed operator verifies all 2,958 original immutable app source SHA/modes and 2,958 private new source file hashes; only WATCH v1.1 differs. Nineteen new tests PASS, including synthetic Linux atomic no-overwrite and root approval/no-live-order negative controls. Real VPS source preflight PASS, but independent root SOURCE-only approval is absent; no new /opt candidate, venv or release. Do NOT execute source-only staging without separate owner review and approval. Continue separate VENV-only root review, full S8 OS/native/credential/rollback, and Bottrade Web 8877 native dual-reader FIRST before writer v1.1; L2 natural evidence PARTIAL, L3/L4 later. Webanalisa 8866 stays OFF. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_INERT_FULL_APP_RELEASE_ADMISSION_20261021.md.
+
+
 ## 2026-10-21 — L0/S8 COMPLETE source snapshot PASS, immutable executable release HOLD
 
 From the original root-owned, immutable v1.0 WATCH release 2,958-file pinned full-app fingerprint, an on-demand NONEXECUTABLE root-private source builder now preserves 2,957 identical original files and substitutes exactly one reviewed WATCH v1.1 source file. All 2,958 private copied file hashes checked against a complete 0600 manifest, thirteen synthetic tests PASS. The snapshot is intentionally restricted to audit staging and does NOT create the future /opt release b6834f67, venv, pip, root operator approval or service cutover; Webanalisa 8866 remains disabled. Next independent admission of the FULL source release and rollback/mode/OS S8 controls, then separate final-path offline VENV-only approval and native Bottrade Web 8877 dual-reader-first. L2 natural geometry PARTIAL; L3 movement/L4 lanes later. Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_COMPLETE_INERT_APP_SOURCE_SNAPSHOT_20261021.md.
