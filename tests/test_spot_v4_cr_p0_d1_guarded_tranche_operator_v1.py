@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import UTC, date, datetime, timedelta
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from scripts.ops import spot_v4_cr_p0_d1_guarded_tranche_operator_v1 as op
+
+
+NOW = datetime(2026, 10, 21, 8, 0, tzinfo=UTC)
+BASE = Path("market/binance/spot/capital_rotation_v1")
+
+
+def make_d1(root, symbol="BTCUSDT", last=date(2026, 10, 5), n=9):
+    days=[last - timedelta(days=n-i-1) for i in range(n)]
+    groups={}
+    for day in days:
+        groups.setdefault(day.strftime("%Y-%m"), []).append(day)
+    for month, group in groups.items():
+        path=root/BASE/"normalized/1d"/symbol/f"{symbol}-1d-{month}.csv.gz"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with gzip.open(path, "wt", encoding="utf-8", newline="") as f:
+            writer=csv.DictWriter(f,fieldnames=["close_time_ms","close"])
+            writer.writeheader()
+            for day in group:
+                stamp=datetime(day.year,day.month,day.day,tzinfo=UTC)
+                writer.writerow({"close_time_ms":int((stamp.timestamp()+86400)*1000)-1,"close":"2.5"})
+    return path
+
+
+def plan(root,*,symbols=None,expected=date(2026,10,5),
+         end=date(2026,10,9),resources=None,now=NOW):
+    return op.build_batch_plan(root,symbols or ["BTCUSDT"],expected,end,now,
+                               resources or {"passed":False,"reasons":["DISK_FREE_BELOW_120_GIB"]})
+
+
+def test_first_chunk_expected_closed_days_and_producer_owner(tmp_path):
+    make_d1(tmp_path)
+    report=plan(tmp_path)
+    assert report["closed_days"]==4
+    assert report["start_utc"]=="2026-10-06"
+    assert report["end_utc"]=="2026-10-09"
+    assert report["symbol_preflight"][0]["status"]=="PASS"
+    assert report["blocked_reasons"]==["RESOURCE:DISK_FREE_BELOW_120_GIB"]
+    assert not report["eligible_at_preview"]
+    assert report["execution_allowed"] is False
+    assert report["workers"]==1 and report["intervals"]==["1d"] and not report["rest_tail"]
+    assert report["trading_authority"]=="NONE"
+
+
+def test_healthy_preview_still_not_permission_to_write(tmp_path):
+    make_d1(tmp_path)
+    report=plan(tmp_path,resources={"passed":True,"reasons":[]})
+    assert report["eligible_at_preview"] is True
+    assert report["execution_allowed"] is False
+    assert not report["writes_without_explicit_execute"]
+
+
+@pytest.mark.parametrize("end,code", [
+    (date(2026,10,5),"CHUNK_DAYS"),
+    (date(2026,10,10),"CHUNK_DAYS"),
+    (date(2026,10,21),"CHUNK_DAYS"),
+])
+def test_rejects_bad_tranche_day_count(tmp_path,end,code):
+    make_d1(tmp_path)
+    with pytest.raises(ValueError,match=code):
+        plan(tmp_path,end=end)
+
+
+def test_rejects_open_future_daily_candle(tmp_path):
+    make_d1(tmp_path,last=date(2026,10,19))
+    with pytest.raises(ValueError,match="TARGET_CANDLE_MUST_BE_CLOSED"):
+        plan(tmp_path,expected=date(2026,10,19),end=date(2026,10,21))
+
+
+def test_next_tranche_requires_exact_previous_checkpoint(tmp_path):
+    make_d1(tmp_path)
+    r=plan(tmp_path,expected=date(2026,10,9),end=date(2026,10,13))
+    assert r["symbol_preflight"][0]["status"]=="CUTOFF_MISMATCH"
+    assert not r["eligible_at_preview"]
+
+
+def test_missing_history_and_noncontiguous_8_bars_fail(tmp_path):
+    r=plan(tmp_path,resources={"passed":True,"reasons":[]})
+    assert r["symbol_preflight"][0]["status"]=="CUTOFF_MISMATCH"
+    make_d1(tmp_path,n=4)
+    r=plan(tmp_path,resources={"passed":True,"reasons":[]})
+    assert r["symbol_preflight"][0]["status"]=="EIGHT_D1_HISTORY_NOT_CONTIGUOUS"
+    assert not r["eligible_at_preview"]
+
+
+@pytest.mark.parametrize("symbols",[
+    ["BTCUSDT","BTCUSDT"], ["BTCUSDT"]*11, ["lowerusdt"], ["../BTCUSDT"],
+])
+def test_symbol_guard_blocks_invalid_or_duplicate(tmp_path,symbols):
+    with pytest.raises(ValueError):
+        plan(tmp_path,symbols=symbols)
+
+
+def test_no_fixture_time_execution_or_untrusted_checkout(tmp_path):
+    script=Path(op.__file__).resolve()
+    command=[sys.executable,str(script),"--symbols","BTCUSDT",
+             "--expected-last-date","2026-10-05","--tranche-end","2026-10-09",
+             "--execute","--ack-research-writes","--approved-source-sha","a"*40,
+             "--evaluated-at","2026-10-21T08:00:00Z"]
+    result=subprocess.run(command,capture_output=True,text=True,timeout=8)
+    assert result.returncode!=0
+    assert "EXECUTION_REFUSED_FIXTURE_TIME_ON_WRITER" in result.stderr
+    with pytest.raises(RuntimeError,match="NONTRUSTED_GIT_SOURCE|ROOT_REQUIRED"):
+        op._trusted_checkout(tmp_path,"a"*40)
+
+
+def test_rollback_restores_partition_manifest_exact_original_bytes(tmp_path):
+    make_d1(tmp_path)
+    target=op._targets(tmp_path,["BTCUSDT"],date(2026,10,9))
+    backup=tmp_path/"backup"
+    manifest={}
+    for rel,p in target.items():
+        path=backup/rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if "normalized/" in rel:
+            content=p.read_bytes()
+        else:
+            content=b'{"source":"original"}\n'
+            p.parent.mkdir(parents=True,exist_ok=True)
+            p.write_bytes(content)
+        path.write_bytes(content)
+        manifest[rel]={"existed":True,
+                       "sha256":hashlib.sha256(content).hexdigest(),
+                       "original_uid":p.stat().st_uid,
+                       "original_gid":p.stat().st_gid,
+                       "original_mode":p.stat().st_mode & 0o777}
+        p.write_bytes(b"corrupted_partial_write")
+    op._rollback(tmp_path,date(2026,10,9),["BTCUSDT"],backup,manifest)
+    for rel,p in target.items():
+        assert p.read_bytes()==(backup/rel).read_bytes()
+    assert all(p.is_file() for p in target.values())
+
+
+def test_rollback_deletes_only_new_created_manifest(tmp_path):
+    make_d1(tmp_path)
+    targets=op._targets(tmp_path,["BTCUSDT"],date(2026,10,9))
+    manifest={}
+    backup=tmp_path/"backups"
+    for rel,path in targets.items():
+        if path.exists():
+            copy=backup/rel
+            copy.parent.mkdir(parents=True,exist_ok=True)
+            original=path.read_bytes()
+            copy.write_bytes(original)
+            manifest[rel]={"existed":True,
+                           "sha256":hashlib.sha256(original).hexdigest(),
+                           "original_uid":path.stat().st_uid,
+                           "original_gid":path.stat().st_gid,
+                           "original_mode":path.stat().st_mode & 0o777}
+            path.write_bytes(b"changed")
+        else:
+            manifest[rel]={"existed":False}
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b"partial")
+    op._rollback(tmp_path,date(2026,10,9),["BTCUSDT"],backup,manifest)
+    for rel,path in targets.items():
+        assert path.exists() is manifest[rel]["existed"]

@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 guarded one-tranche D1 operator (SOURCE ONLY; PROD HOLD)
+- Added a one-shot fail-closed original-owner D1 recovery operator which invokes existing Binance Spot Capital Rotation backfill with `1d`, one worker, no REST tail and at most four closed UTC days/ten symbols. It requires exact previous cutoff and eight causal closed daily bars, original CPU/RAM/disk guards, root protected immutable Git release, exact SHA, explicit acknowledgement and backup of original D1 monthly partition/manifests.
+- Includes atomic original byte and ownership/mode rollback on write or verification failure, separate operator lock and per-tranche checkpoint requirement. Source preview on real BTC/ETH Sep/Oct files PASS; resource gate still HOLD (load1 >1.5, free disk <120GiB); no market requests or archive writes performed.
+- 51 focused tests PASS across new operator, legacy DQ1B, history and month-boundary plan. Production deployment NOT attempted. Details: docs/operations/SPOT_V4_CR_P0_GUARDED_D1_TRANCHE_OPERATOR_20261021.md.
+
 ## 2026-10-21 - L0/S8 minimal inert WATCH v1.1 source-only overlay
 - Built private source-only overlay from original immutable BS Stage imported local modules, replacing ONLY reviewed WATCH v1.1 module; exact 21 original vs 21 candidate closure and one intended change. No full Git market/egress/telemetry drift.
 - Original bridge, five pins, Git HEAD, WATCH schema/hash and added-only re import attested; manifest 0600 under protected audit staging; no venv/executable release or live source change. Nine new focused hermetic tests PASS.
