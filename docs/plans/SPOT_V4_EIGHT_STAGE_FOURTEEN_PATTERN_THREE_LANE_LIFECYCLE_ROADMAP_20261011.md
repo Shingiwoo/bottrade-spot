@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 one-pinned-file v1.1 release candidate evidence, STILL HOLD
+
+Existing original Stage immutable bridge verified (five pins). Exact Git/current immutable comparison shows four source modules byte-identical; **only the native WATCH builder** changes (pure causal status_reason projection, future schema 1.1). A new offline explicit-hash single-delta tool, signed legacy v1.0 pure fixture, 11 tests and protected output demonstrate original Stage status/lane parity and private v1.0/v1.1 ledger coexistence. This is not an executable immutable release candidate, not a full S8 acceptance and no natural v1.1 reason has been published. Active Bottrade native Web reader is still legacy 1.0; preserve the original live BS, Signal Dev and Bottrade 8877, and Webanalisa 8866 stays off. Next: independently validate the full immutable Stage executable dependency/security closure, vetted reader-first compatibility release and rollback before Stage v1.1 cutover; only then collect natural L2 two-pattern reasons, then L3 and L4. Evidence docs/operations/SPOT_V4_L2_WATCH_V11_SINGLE_PINNED_DELTA_REVIEW_20261021.md.
+
+
 ## 2026-10-21 — Active immutable Stage writer identified; WATCH v1.1 still HOLD
 
 Earlier guessed app-path Stage source failure was NOT the actual execution path. Original Unified BS parent invokes a root-owned active native WATCH bridge, pinned to immutable release ae933d84a15888a24151c02f83310042b1e15a3d. Five original bridge source SHA pins match; actual Stage schema remains v1.0, and signed original WATCH continues to update. Bottrade native reader currently still accepts only v1.0. L0/S8 enhanced read-only bridge provenance preflight passes 13 tests and correctly holds v1.1 deployment because active producer AND active consumer differ from source-only v1.1 Git targets. Full independent release trust, source pins, coordinated new immutable producer/reader, rollback and natural reason receipt acceptance remain OPEN. Do not stop Bottrade, enable Webanalisa or relax geometry thresholds. Details docs/operations/SPOT_V4_L2_WATCH_V11_RUNTIME_RELEASE_PIN_GATE_20261021.md.
