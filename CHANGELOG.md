@@ -1,3 +1,8 @@
+## 2026-10-21 — P0 Capital Rotation D1 protected operator standalone monthly backup inventory
+- Post-merge root-only staging of original all-month rollback code discovered an avoidable transitive `pandas` import when calculating monthly file targets via the full historical market package. Corrected to pure bounded calendar-month arithmetic local to the existing D1 operator; target set and all previous source/resource/backup controls unchanged.
+- Regression now asserts a bare `/usr/bin/python3 -S` interpreter can inventory Oct→Nov and Dec→Jan backup partitions with no third-party imports. 62 focused tests +3 subtests PASS; original Capital Rotation archives/PAPER/Web unchanged.
+- Source-only deployment and exact protected root SHA staging require separate gate; D1 archive writes still HOLD while load/disk fail. See docs/operations/SPOT_V4_CR_P0_D1_MULTIMONTH_ROLLBACK_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 D1 complete multi-month backup/rollback repair (SOURCE ONLY)
 - Found a fail-open rollback coverage gap in original guarded 4-day D1 operator: a tranche across month end could alter two normalized monthly partitions, but backup previously covered only end-month. Protected every inclusive monthly partition using existing iter_months plus per-symbol manifest, preserved original bytes/mode/owner and removed newly created partitions during failure restore.
 - Explicitly bounds backup range 1–4 closed days; existing resource gate, trusted source SHA, original producer and authority unchanged. 61 focused tests + 3 subtests PASS, including Oct→Nov and Dec→Jan fixtures.

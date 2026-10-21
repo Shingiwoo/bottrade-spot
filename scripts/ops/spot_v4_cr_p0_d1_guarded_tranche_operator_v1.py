@@ -151,14 +151,20 @@ def _trusted_checkout(repo: Path, approved_sha: str) -> None:
 
 def _targets(root: Path, symbols: list[str], start: date, end: date) -> dict[str, Path]:
     """Include EVERY monthly partition the canonical D1 producer can touch."""
-    from screener_v33.spot_v4.capital_rotation_history_v1 import iter_months
-
     if end < start or (end - start).days >= MAX_MISSING_DAYS:
         raise ValueError("BACKUP_WINDOW_NOT_BOUNDED")
+    # Keep backup inventory independent of the market-analysis package:
+    # importing its __init__ may require pandas even though date math does not.
+    months = []
+    month = start.replace(day=1)
+    last_month = end.replace(day=1)
+    while month <= last_month:
+        months.append(month)
+        month = date(month.year + (month.month // 12), month.month % 12 + 1, 1)
     base = root / "market/binance/spot/capital_rotation_v1"
     targets = {}
     for sym in symbols:
-        for month in iter_months(start, end):
+        for month in months:
             rel = f"normalized/1d/{sym}/{sym}-1d-{month:%Y-%m}.csv.gz"
             targets[rel] = base / rel
         rel = f"manifests/1d/{sym}.json"

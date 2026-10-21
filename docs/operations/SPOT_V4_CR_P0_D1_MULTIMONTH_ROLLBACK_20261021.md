@@ -8,7 +8,7 @@ Status: AUDIT PASS / REPAIR PASS / TEST PASS / SOURCE DEPLOY PENDING / D1 DATA W
 PR #1389 introduced a protected on-demand D1 tranche writer with original source trust, data resource checks and byte/owner/mode restoration. A further audit of `backfill_symbol_interval()` found that a <=4-day window may span **two calendar months**. Its original `_targets` backed up only `tranche_end` month, leaving the prior-month partition unprotected if the writer failed after partial changes. This is a real rollback correctness gap, even though no D1 writer had run in production.
 
 ## Repair
-- Backup and rollback enumerate **all** monthly partitions in the inclusive `start_utc..end_utc` window from the existing `capital_rotation_history_v1.iter_months` helper.
+- Backup and rollback enumerate **all** monthly partitions in the inclusive `start_utc..end_utc` window using bounded pure UTC calendar-month arithmetic (no transitive market package import).
 - Keep one per-symbol manifest in backup; restore all originally existing monthly partition bytes plus UID/GID/mode; remove only newly created partitions on a failed job.
 - Fail closed if backup's date window is zero, reversed or more than 4 days, matching the existing MAX_MISSING_DAYS.
 - Pass exact start/end through both backup and rollback; no changes to the existing producer, source-data API, historical events, PAPER/READY/BE, Telegram or live orders.

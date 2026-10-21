@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 standalone monthly target inventory in original D1 operator
+- Change ID `SPOT_V4_CR_P0_D1_STDLIB_MONTH_TARGETS_20261021`. Corrected transitive market-package dependency in scoped D1 rollback file list to local bounded date arithmetic; no collector, scheduler, Binance operation, dataset mutation or paid API.
+- 62 focused source/regression tests and 3 subtests PASS, including no-site-packages bare Python. Existing source-root SHA, original DQ1B load/disk/RAM, 4-day bounds, original data owner and PAPER/READY/BE/Telegram/live unchanged. New exact trusted source must replace unusable prior staged candidate before even a resource-gated run.
+- Data deployment remains HOLD; no actual D1 source written.
+
 ## 2026-10-21 — P0 guarded D1 operator multi-month rollback closure
 - Change ID SPOT_V4_CR_P0_D1_MULTIMONTH_ROLLBACK_CLOSURE_20261021. Existing one-shot Capital Rotation #1 owner operator only; closes partition rollback coverage for <=4-day window over month/year boundary, restores all normalized monthly partitions and manifest with byte/UID/GID/mode proof, drops only newly created failed-partition files.
 - 61 focused tests + 3 subtests PASS; original market archive source, PAPER/READY/BE/Telegram/LIVE, Web 8877, scheduler, APIs, scoring unchanged. Root-protected exact-sha release required before any future guarded write.
