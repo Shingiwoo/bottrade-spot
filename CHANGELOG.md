@@ -1,3 +1,9 @@
+## 2026-10-21 — Three-lane roadmap exact current source gate, no runtime change
+- Re-focused P0–P5 L4/P2-A on the 8-stage/14-pattern/FAST-MEDIUM-SWING owner contract instead of BE execution filters. Audited original P6/P7/P8 and MEDIUM/SWING parent, timing and target source at current producer timestamps.
+- Source shows one MEDIUM APT parent WAIT for an exact child P6 `WAIT_GEOMETRY`, no current SWING parent; early Phase5 WAIT yields null Lane and is not evidence of a lane defect. Existing original 13 P8 READY payload rows have canonical BS authority but are not automatically active entry plans.
+- 80/80 existing focused Git L4 pattern, parent thesis, lane timing and native target/exit tests PASS. No source changes, no Binance requests, runtime changes, new scheduler, READY/PAPER/BE/LIVE/order mutation or Bottrade service restart. Webanalisa on 8866 remains disabled; Bottrade Web 8877 stays enabled.
+- Operations/acceptance: docs/operations/SPOT_V4_THREE_LANE_CURRENT_COHORT_GATE_20261021.md. Terminal forward gate HOLD, not P2-A completion.
+
 ## 2026-10-21 — Capital Rotation V2 P0 runtime-evidence diagnostics (SOURCE ONLY)
 - Added a one-shot, read-only Capital Rotation P0 audit that compares original persisted runtime artifacts with the inspected Git source schema, reuses the existing causal Unified Market Context RS validator, checks symbol-specific projection, missing evidence, historical-memory age and existing event-log size. No Binance request, new daemon/scheduler, independent signal engine or separate dashboard.
 - Exact VPS snapshot: 390 candidate symbols, 20 sectors, 69 causal UMC 1H RS symbols but 0 Capital Rotation Live RS projections; runtime shadow/live schemas 1.0.0 vs current source 1.8.0/1.7.0; memory anchor 2026-10-05 and events.jsonl ~3.48GB. P0 BLOCKED pending exact runtime/source reconciliation; no automated deploy or cleanup.
