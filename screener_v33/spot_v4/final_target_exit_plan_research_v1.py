@@ -31,16 +31,12 @@ EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
 
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "RESEARCH_ONLY"
-MIN_TP1_PCT = 4.0
-MIN_RR = 2.0
-MAX_TARGETS = 10
+MIN_TP1_PCT = None  # no global TP1 percentage floor
+MIN_RR = None  # no global RR-based target-distance floor
+MAX_TARGETS = None  # actual causal line count determines targets
 MIN_LATER_TARGET_SPACING_PCT = 1.0
 DEFAULT_LANE = "FAST"
-LANE_TARGET_CAPACITY = {
-    "FAST": 3,
-    "MEDIUM": 5,
-    "SWING": 10,
-}
+LANE_TARGET_CAPACITY = {"FAST": None, "MEDIUM": None, "SWING": None}
 DEFAULT_NEXT_TARGET_SPACING_PCT = 4.0
 
 OPPORTUNITY_MUTATION = False
@@ -147,129 +143,6 @@ def _evidence_index(state: Mapping[str, Any] | None) -> dict[tuple[str, str], di
         if oid and gid:
             result[(oid, gid)] = dict(row)
     return result
-
-
-def _structural_targets(
-    evidence: Mapping[str, Any] | None,
-    *,
-    entry: float,
-    tp1: float,
-    tick_size: float,
-    max_targets: int,
-    start_level: int = 2,
-) -> list[dict[str, Any]]:
-    if not isinstance(evidence, Mapping):
-        return []
-    rows = evidence.get("structural_targets")
-    if not isinstance(rows, list):
-        return []
-
-    candidates: list[dict[str, Any]] = []
-    for raw in rows:
-        if not isinstance(raw, Mapping):
-            continue
-        price = _float(raw.get("price"))
-        if price is None or price <= tp1:
-            continue
-        normalized = _tick_normalize(price, tick_size, mode="floor")
-        if normalized is None or normalized <= tp1:
-            continue
-        candidates.append({
-            "price": normalized,
-            "source": str(raw.get("source") or "IDENTITY_STRUCTURAL_TARGET"),
-            "timeframe": raw.get("timeframe"),
-            "known_at": raw.get("known_at"),
-            "kind": "STRUCTURAL",
-        })
-
-    candidates.sort(key=lambda item: float(item["price"]))
-    output: list[dict[str, Any]] = []
-    previous = tp1
-    for item in candidates:
-        spacing = (float(item["price"]) / previous - 1.0) * 100.0
-        if spacing + 1e-12 < MIN_LATER_TARGET_SPACING_PCT:
-            continue
-        if output and abs(float(item["price"]) - float(output[-1]["price"])) <= 1e-12:
-            continue
-        output.append(item)
-        previous = float(item["price"])
-        if len(output) >= max(0, max_targets - 1):
-            break
-    return output
-
-
-def _lane_target_policy(lane: str | None) -> dict[str, Any]:
-    requested = str(lane or "").upper() or None
-    effective = requested if requested in LANE_TARGET_CAPACITY else DEFAULT_LANE
-    return {
-        "requested_lane": requested,
-        "effective_lane": effective,
-        "fallback_applied": requested not in LANE_TARGET_CAPACITY,
-        "fallback_reason": (
-            "UNPROMOTED_OR_UNKNOWN_LANE_DEFAULT_FAST"
-            if requested not in LANE_TARGET_CAPACITY
-            else None
-        ),
-        "max_targets": int(LANE_TARGET_CAPACITY[effective]),
-        "strategy_required": False,
-        "profile_required": False,
-        "policy_id": "DEFAULT_LANE_TARGET_CAPACITY_V1",
-    }
-
-
-def _max_targets_for_lane(lane: str | None) -> int:
-    return int(_lane_target_policy(lane)["max_targets"])
-
-
-def _default_lane_ladder_extensions(
-    *,
-    entry: float,
-    invalid: float,
-    tp1: float,
-    tick_size: float,
-    max_targets: int,
-    start_level: int = 2,
-) -> list[dict[str, Any]]:
-    """Deterministic forward-only default ladder beyond canonical TP1.
-
-    This generalizes the historical Spot TP2/TP3 rule:
-      TP2 >= max(TP1 * 1.04, entry + 3R)
-      TP3 >= max(TP2 * 1.04, entry + 4R)
-
-    For later levels TPn uses max(previous * 1.04, entry + (n+1)R).
-    No outcome, strategy, profile, room or future source is consumed.
-    """
-    if not (0 < invalid < entry < tp1) or tick_size <= 0:
-        return []
-
-    risk = entry - invalid
-    output: list[dict[str, Any]] = []
-    previous = tp1
-    capacity = max(1, min(MAX_TARGETS, int(max_targets)))
-    first_level = max(2, int(start_level))
-    for level in range(first_level, capacity + 1):
-        rr_floor = float(level + 1)
-        spacing_floor = previous * (1.0 + DEFAULT_NEXT_TARGET_SPACING_PCT / 100.0)
-        risk_floor = entry + risk * rr_floor
-        raw = max(spacing_floor, risk_floor)
-        normalized = _tick_normalize(raw, tick_size, mode="ceil")
-        if normalized is None or normalized <= previous:
-            break
-        output.append({
-            "level": level,
-            "price": round(normalized, 12),
-            "return_pct": round((normalized / entry - 1.0) * 100.0, 6),
-            "rr": round((normalized - entry) / risk, 6),
-            "kind": "DEFAULT_LANE_RISK_SPACING_TARGET",
-            "source": (
-                f"DEFAULT_LANE_LADDER_MAX_PREV_PLUS_4PCT_OR_{level + 1}R_THEN_TICK_CEIL"
-            ),
-            "spacing_floor_pct": DEFAULT_NEXT_TARGET_SPACING_PCT,
-            "rr_floor": rr_floor,
-        })
-        previous = normalized
-    return output
-
 
 
 def _qualified_structural_line_targets(
@@ -575,7 +448,7 @@ def _classify(
             "TP_LEVELS_FROM_CAUSAL_STRUCTURAL_LINES_ONLY",
             "RESEARCH_ROOM_RESISTANCE_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "BINANCE_PRICE_FILTER_TICK_NORMALIZED",
-            "DEFAULT_LANE_TARGET_CAPACITY_APPLIED",
+            "STRUCTURAL_TARGET_DEPTH_NOT_CAPPED",
             "STRATEGY_PROFILE_NULL_DO_NOT_BLOCK_TARGET_LADDER",
             "DEFAULT_RISK_SPACING_LADDER_FORWARD_ONLY",
             "EXIT_FAIL_CLOSED_NO_UNVALIDATED_HTF_RUNNER_ROUTING",
@@ -810,8 +683,6 @@ __all__ = [
     "MODEL",
     "SCHEMA_VERSION",
     "UPSTREAM_MODEL",
-    "_default_lane_ladder_extensions",
-    "_lane_target_policy",
     "build_target_exit_registry",
     "classify_target_exit_changes",
 ]
