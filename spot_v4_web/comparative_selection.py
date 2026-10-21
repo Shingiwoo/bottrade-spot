@@ -166,6 +166,17 @@ def compare_current_candidates(rows: list[dict], *, evaluated_at: str,
             'btc_usdtd_source_present': bool(market_obs),
             'p6_entry_evidence_source_observational': dict(p6_entry) if p6_entry else None,
             'p7_rr_room_source_observational': dict(p7_rr_room) if p7_rr_room else None,
+            'p6_resistance_geometry_source_observational': (
+                dict(p6_entry['resistance_geometry_source_observational'])
+                if p6_entry
+                and isinstance(p6_entry.get('resistance_geometry_source_observational'),dict)
+                and p6_entry['resistance_geometry_source_observational'].get('source')
+                    == 'ORIGINAL_BS_P6_CAUSAL_RESISTANCE_GEOMETRY_RESEARCH_ONLY'
+                and p6_entry['resistance_geometry_source_observational'].get(
+                    'decision_authority')=='NONE'
+                and p6_entry['resistance_geometry_source_observational'].get(
+                    'entry_plan_authorized') is False
+                else None),
             'p6_entry_evidence_exact_current_generation': bool(p6_entry),
             'p6_qualified_structural_risk_source_observational': (
                 dict(p6_entry['qualified_structural_risk_source_observational'])
