@@ -43,7 +43,7 @@ class UnifiedDirectRootCoverage(unittest.TestCase):
         self.assertTrue(set(DIRECT_ROOTS).issubset(set(m.DOMAINS)))
         self.assertEqual(len(m.DOMAINS),31)
         self.assertEqual(len(set(m.DOMAINS)),len(m.DOMAINS))
-        self.assertEqual(len(m.TIMERS),2)
+        self.assertEqual(len(m.TIMERS),3)
         self.assertNotIn(m.HOUSEKEEPING_TIMER,m.TIMERS)
 
     def test_source_backing_does_not_depend_on_generated_signal_state(self):
