@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation RS-only P0 candidate (NO PRODUCTION DEPLOY)
+- Existing owner #1 Capital Rotation, same original PAPER root sidecar. Two-file targeted compatibility staging, original SHA pinning, AST unchanged-function checks, baseline/candidate isolated natural-source T0 comparison, no writer mutation. Candidate script hashes 94c41d16c68b5f15e97709e09de248f174c6a9f2321b86d621bc408b8d37f577 (live context), 736d0fa859f182de1865e321ed81d776082ebb12f50e7c2141a899860c2286c7 (runner).
+- All other live components byte/semantic-equivalent in isolated sample; 68 candidate RS values versus 0 baseline. Causal future/stale/unverified RS rejected. P0 staged PASS; **DEPLOY BLOCKED** because original root code ancestor directories are writable by nonroot SentinelX, violating exact-source trust. No timer, ACL, original /app sources, READY/PAPER/Telegram/BE/LIVE or production Web changed.
+- Runbook: docs/operations/SPOT_V4_CAPITAL_ROTATION_P0_RS_ONLY_SCOPED_RELEASE_20261021.md; requires original root source-trust repair and tested rollback before any cutover.
+
 ## 2026-10-21 — Capital Rotation P0 producer-wiring attestation, NO DEPLOY
 - Change ID SPOT_V4_CAPITAL_ROTATION_P0_PRODUCER_WIRING_PROOF_20261021; existing Market Data & Intelligence owner, on-demand CLI adjustment, three new deterministic tests, source-acceptance report, changelog/manifest only. 40 focused pytest PASS. Original root-owned PAPER+Capital Rotation sidecar intact, no order/PAPER/READY/BE/Telegram mutation.
 - Original runner SHA-256 5733295ce2f5ce9e7fe4c6222385c9ba0e167cb6858199e7de63da6be1a2a61f lacks `unified_market_context` wiring, new isolated source demonstrates RS improvement 0→68 candidate rows; multi-horizon 7D remains unavailable due 406 stale daily source rows.
