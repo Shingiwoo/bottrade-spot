@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 producer-wiring attestation, NO DEPLOY
+- Change ID SPOT_V4_CAPITAL_ROTATION_P0_PRODUCER_WIRING_PROOF_20261021; existing Market Data & Intelligence owner, on-demand CLI adjustment, three new deterministic tests, source-acceptance report, changelog/manifest only. 40 focused pytest PASS. Original root-owned PAPER+Capital Rotation sidecar intact, no order/PAPER/READY/BE/Telegram mutation.
+- Original runner SHA-256 5733295ce2f5ce9e7fe4c6222385c9ba0e167cb6858199e7de63da6be1a2a61f lacks `unified_market_context` wiring, new isolated source demonstrates RS improvement 0→68 candidate rows; multi-horizon 7D remains unavailable due 406 stale daily source rows.
+- Git source only, original runtime 8877 HTTP 200; production rollout remains HOLD until scoped root-trusted exact SHA, backup/restored rollback, PAPER owner isolation and natural-cycle acceptance. Runbook docs/operations/SPOT_V4_CAPITAL_ROTATION_P0_PRODUCER_WIRING_SOURCE_ACCEPTANCE_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 source-only evidence audit (NOT DEPLOYED)
 - Change ID SPOT_V4_CAPITAL_ROTATION_V2_P0_ROADMAP_20261021, starting Git main 12cb0a165273807ac287095cc2d681502b6c5ecb; PR #1369 (DRAFT). Scope: new read-only CLI, 6 focused P0 diagnostics tests, frozen-architecture P0–P6 roadmap; **no executable producer, UI, scheduler, market request, trading or storage mutation**.
 - P0 audit on existing VPS read-only data: 69 admissible Unified Market Context RS rows not projected into Capital Rotation, 390 coin / 20 sector, runtime schema 1.0.0 vs current source 1.8.0/1.7.0, 15-day old historical-memory anchor (policy unconfirmed), and 3.48GB event file (retention not modified).

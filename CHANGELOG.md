@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 root-owner wiring proof and 7D data gap (SOURCE ONLY)
+- Enhanced existing one-shot P0 diagnostic: SHA-256/AST attestation proves original production Capital Rotation runner does **not** pass causal Unified Market Context into Live RS; no original code execution, new producer, scheduler, API request or runtime mutation.
+- Isolated exact-source runner dry-run: 390 candidates / 20 sectors, 69 valid UMC RS, 68 scored candidate RS, research authority NONE. New source also emits breadth 1H/4H/24H with low sector denominator coverage; 7D 0/20 and all 406 cache symbols stale. Original production root PAPER sidecar remains unchanged.
+- 40 focused tests PASS; production cutover HOLD pending exact trusted release/rollback/natural-cycle proof. Source acceptance: docs/operations/SPOT_V4_CAPITAL_ROTATION_P0_PRODUCER_WIRING_SOURCE_ACCEPTANCE_20261021.md.
+
 ## 2026-10-21 — Capital Rotation V2 P0 runtime-evidence diagnostics (SOURCE ONLY)
 - Added a one-shot, read-only Capital Rotation P0 audit that compares original persisted runtime artifacts with the inspected Git source schema, reuses the existing causal Unified Market Context RS validator, checks symbol-specific projection, missing evidence, historical-memory age and existing event-log size. No Binance request, new daemon/scheduler, independent signal engine or separate dashboard.
 - Exact VPS snapshot: 390 candidate symbols, 20 sectors, 69 causal UMC 1H RS symbols but 0 Capital Rotation Live RS projections; runtime shadow/live schemas 1.0.0 vs current source 1.8.0/1.7.0; memory anchor 2026-10-05 and events.jsonl ~3.48GB. P0 BLOCKED pending exact runtime/source reconciliation; no automated deploy or cleanup.
