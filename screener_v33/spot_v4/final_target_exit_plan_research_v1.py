@@ -297,6 +297,12 @@ def _qualified_structural_line_targets(
                             "timeframe": zone.get("timeframe"), "known_at": zone.get("available_at"),
                             "kind": "STRUCTURAL", "zone_id": zone.get("zone_id"),
                         })
+    if isinstance(evidence, Mapping) and evidence.get("causal_identity_verified") is True:
+        evidence_at = _parse_dt(evidence.get("evidence_as_of"))
+        if evidence_at is None or evidence_at > evaluated_at:
+            evidence = None
+    else:
+        evidence = None
     if isinstance(evidence, Mapping):
         for item in evidence.get("structural_targets") or []:
             if not isinstance(item, Mapping):
@@ -525,7 +531,8 @@ def _classify(
     }
     max_targets = None
 
-    exit_plan = _exit_policy(causal_evidence, target_count=len(targets))
+    # Evidence can supply observed levels, not silently promote an exit-allocation policy.
+    exit_plan = _exit_policy(None, target_count=len(targets))
     if abs(float(exit_plan["allocation_sum"]) - 1.0) > 1e-9:
         return _wait(base, "WAIT_EXIT_POLICY", "EXIT_ALLOCATION_SUM_INVALID")
 
