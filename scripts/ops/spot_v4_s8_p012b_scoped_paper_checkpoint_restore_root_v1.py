@@ -303,8 +303,14 @@ def attest_disjoint_spot_timer(timer: str) -> None:
             raise RuntimeError("DISJOINT_SOURCE_OR_UNIT_DRIFT:" + path.name)
 
 
-def assert_no_uncontrolled_spot_timers() -> tuple[str, ...]:
-    """Fail before maintenance side effects if other Spot schedulers remain live.
+def assert_no_uncontrolled_spot_timers(owned_failsafe: str | None = None) -> tuple[str, ...]:
+    """Reject other active resume timers; allow only this transaction's own.
+
+    Initial admission has owned_failsafe=None. Once arm_failsafe() returns the
+    exact newly created timer, subsequent integrity checks must recognize it
+    without allowing any preexisting or second independent resume timer.
+
+    Fail before maintenance side effects if other Spot schedulers remain live.
 
     An inactive oneshot service does NOT make its active timer harmless:
     the timer can launch another writer during the multi-GiB checkpoint.
@@ -330,9 +336,20 @@ def assert_no_uncontrolled_spot_timers() -> tuple[str, ...]:
         r"(?<![A-Za-z0-9_.-])(spot-s8-p012b-resume-[A-Za-z0-9_.-]+\.timer)(?![A-Za-z0-9_.-])",
         listing,
     ))
+    if owned_failsafe is not None:
+        # arm_failsafe() returns this exact transient timer name. Never
+        # treat caller-supplied arbitrary names as blanket exemptions.
+        if not re.fullmatch(r"spot-s8-p012b-resume-[0-9]{14}\\.timer", owned_failsafe):
+            raise RuntimeError("P012B_OWNED_FAILSAFE_INVALID_NAME")
+        if owned_failsafe not in pending_resumes:
+            raise RuntimeError("P012B_OWNED_FAILSAFE_NOT_LISTED")
     for resume_timer in sorted(pending_resumes):
         result = command("systemctl", "is-active", resume_timer, check=False)
         state = result.stdout.strip()
+        if resume_timer == owned_failsafe:
+            if state != "active":
+                raise RuntimeError("P012B_OWNED_FAILSAFE_NOT_ACTIVE")
+            continue
         if state in ("active", "activating", "deactivating", "reloading"):
             raise RuntimeError("P012B_PENDING_PRIOR_AUTO_RESUME:" + resume_timer)
         if state not in ("inactive", "failed"):
@@ -540,7 +557,7 @@ def main() -> int:
         # inventories taken inside that bounded quiet window.
         entries = quiescent_checkpoint_rows()
         # Verify disjoint-timer fingerprints again after potentially long drain.
-        assert_no_uncontrolled_spot_timers()
+        assert_no_uncontrolled_spot_timers(watchdog)
         snapshot = checkpoint / "snapshot"
         restore = checkpoint / "restore_test"
         snapshot.mkdir(parents=True, mode=0o700)
@@ -551,8 +568,9 @@ def main() -> int:
         matches, inaccessible = writable_scope_fds(targets)
         if matches or inaccessible:
             raise RuntimeError("POSTCOPY_WRITER_OR_UNREADABLE_PROC")
-        # Catch changed timer configurations during multi-GiB copying.
-        assert_no_uncontrolled_spot_timers()
+        # Catch changed timer configurations and unrelated rearmed failsafes
+        # during multi-GiB copying, while allowing exactly our own timer.
+        assert_no_uncontrolled_spot_timers(watchdog)
         assert_housekeeping_dormant()
         isolated_restore(snapshot, restore, manifest)
         snapshot_count = len(manifest)
