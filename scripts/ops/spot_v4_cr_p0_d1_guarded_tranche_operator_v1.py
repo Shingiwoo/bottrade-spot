@@ -31,6 +31,50 @@ from scripts.spot_v4_capital_rotation_dq1b_bounded_resume_v1 import (
 
 MODEL = "SPOT_V4_CR_D1_GUARDED_TRANCHE_OPERATOR_V1"
 TRUSTED_PREFIX = Path("/opt/spot-v4-trusted-releases")
+TRUSTED_PRODUCER_VENV = Path("/home/coin_screener_v4_0_0_rc1_1/.venv")
+TRUSTED_PRODUCER_PYTHON = TRUSTED_PRODUCER_VENV / "bin/python"
+
+
+def _trusted_producer_python(repo: Path) -> str:
+    """Audit root-owned interpreter/site-packages before any D1 write."""
+    if os.geteuid() != 0:
+        raise RuntimeError("EXECUTION_REFUSED_ROOT_REQUIRED")
+    venv = TRUSTED_PRODUCER_VENV
+    exe = TRUSTED_PRODUCER_PYTHON
+    if not exe.exists() or not exe.resolve().is_file():
+        raise RuntimeError("EXECUTION_REFUSED_PRODUCER_INTERPRETER_MISSING")
+    # The trusted venv is root-owned and nonroot cannot replace its contents
+    # or any parent directory; python itself resolves to root-owned /usr/bin.
+    for parent in [venv, *venv.parents, exe.resolve(), *exe.resolve().parents]:
+        st = parent.stat()
+        if st.st_uid != 0 or st.st_mode & 0o022:
+            raise RuntimeError("EXECUTION_REFUSED_WRITABLE_INTERPRETER_ANCESTOR")
+    for item in venv.rglob("*"):
+        if item.is_symlink():
+            dest = item.resolve()
+            if not (dest.is_relative_to(venv) or dest.is_relative_to(Path("/usr/bin"))):
+                raise RuntimeError("EXECUTION_REFUSED_EXTERNAL_PYTHON_DEPENDENCY_LINK")
+        st = item.stat()
+        if st.st_uid != 0 or st.st_mode & 0o022:
+            raise RuntimeError("EXECUTION_REFUSED_WRITABLE_PYTHON_DEPENDENCY")
+    probe = (
+        "import sys;sys.path.insert(0,sys.argv[1]);"
+        "import pandas,requests;"
+        "from screener_v33.spot_v4.capital_rotation_history_v1 "
+        "import backfill_symbol_interval;"
+        "print('PRODUCER_IMPORT_READY')"
+    )
+    proc = subprocess.run(
+        [str(exe), "-I", "-c", probe, str(repo)],
+        capture_output=True, text=True, timeout=25,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+    )
+    if proc.returncode != 0 or "PRODUCER_IMPORT_READY" not in proc.stdout:
+        raise RuntimeError("EXECUTION_REFUSED_PRODUCER_DEPENDENCIES_NOT_READY")
+    return str(exe)
+
+
+
 BACKUP_PREFIX = Path("/var/backups/spot-v4-cr-d1-tranches")
 LOCK_PATH = Path("/run/lock/spot-v4-cr-d1-tranche.lock")
 
@@ -257,6 +301,7 @@ def _run(args: argparse.Namespace, now: datetime) -> int:
     _trusted_checkout(repo, args.approved_source_sha)
     if args.evaluated_at:
         raise SystemExit("EXECUTION_REFUSED_FIXTURE_TIME_ON_WRITER")
+    producer_python = _trusted_producer_python(repo)
     with LOCK_PATH.open("a+") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         # Natural timer and other write owners remain untouched. This shared
@@ -272,7 +317,7 @@ def _run(args: argparse.Namespace, now: datetime) -> int:
                                     args.expected_last_date + timedelta(days=1),
                                     args.tranche_end)
         command = [
-            sys.executable, str(repo / "scripts/spot_v4_capital_rotation_backfill_v1.py"),
+            producer_python, "-I", str(repo / "scripts/spot_v4_capital_rotation_backfill_v1.py"),
             "--data-root", str(DEFAULT_DATA_ROOT),
             "--state-root", str(backup / "producer_receipts"),
             "--start", final["start_utc"], "--archive-end", final["end_utc"],
@@ -282,7 +327,11 @@ def _run(args: argparse.Namespace, now: datetime) -> int:
             "--source-git-sha", args.approved_source_sha,
         ]
         try:
-            produced = subprocess.run(command, cwd=repo, check=False, timeout=150)
+            produced = subprocess.run(
+                command, cwd=repo, check=False, timeout=150,
+                env={"PATH": "/usr/bin:/bin", "HOME": "/root",
+                     "PYTHONDONTWRITEBYTECODE": "1", "LANG": "C.UTF-8"},
+            )
             if produced.returncode:
                 raise RuntimeError(f"EXISTING_PRODUCER_NONZERO:{produced.returncode}")
             result = verify_recovered(DEFAULT_DATA_ROOT, args.symbols,

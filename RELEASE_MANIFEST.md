@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 D1 validated producer Python (source-only)
+- Change ID SPOT_V4_CR_P0_D1_TRUSTED_PRODUCER_PYTHON_20261021; existing Market Data & Intelligence one-shot D1 operator only.
+- Replace untrusted ambient sys.executable child downloader with explicitly checked existing root-owned venv using isolated Python -I; prebackup pandas/requests/original source import sanity and sanitized subprocess environment. No new service/collector/package/purchase or active PAPER/READY/BE/LIVE runtime changes.
+- 65 focused tests plus 3 subtests PASS. Exact reviewed Git source staging pending and actual D1 write HOLD under original disk free >=120 GiB and load1 <=1.5. Source evidence and tests: docs/operations/SPOT_V4_CR_P0_D1_TRUSTED_PYTHON_20261021.md.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 protected offline installer PLAN only
 - Change SPOT_V4_L0_S8_WATCH_V11_SOURCE_PINNED_OFFLINE_INSTALL_PLAN_20261021. Protected plan under root audit staging contains 18 exact SHA256-hashed package pin declarations and non-executed offline pip argv, verified against original-preserving 21-file source overlay and actual 18 wheel binaries/4360 RECORD hashes. Ten hermetic tests PASS.
 - New deterministic candidate ID b6834f67acda092a53fa57bb9180762a8ad8f3fa not present under /opt. NO installer executed, no venv, no pip, no original service/source/ledger/Webanalisa or trading change. Explicit release and S8 approval FALSE.
