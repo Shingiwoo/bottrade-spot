@@ -26,21 +26,29 @@ SERVICES = {
         "user": "root",
         "writable": "/var/lib/bottrade-spot-alarm-watchdog",
         "script": "/usr/local/libexec/spot-v4-custom-signal-healthcheck.py",
+        "unit_sha256": "07e773882c169a716e9df008659db4a11570d36fdc93f994c33458dd76d04490",
+        "script_sha256": "017bef4c59ceb7c50b3e5e29e2c7d03352c6a114e4d1ec6873bb6934b1788859",
     },
     "spot-v4-custom-signal-v1": {
         "user": "root",
         "writable": str(APP / "research/spot_v4_custom_signal_v1"),
         "script": str(APP / "custom_signal/current/scripts/spot_v4_custom_signal_tracker_v1.py"),
+        "unit_sha256": "088e4110dcc9b9fdf14a56bb8001af9e1c4222994f0d9ebd2694305af5515580",
+        "script_sha256": "50778daf0579b5376af7bdda7e92c99f32f7f8ab321e0cedc2d5d80000e982aa",
     },
     "spot-v4-etf-institutional-flow-v1": {
         "user": "sentinelx",
         "writable": str(APP / "research/spot_v4_institutional_flow_radar_v1"),
         "script": str(APP / "app/scripts/spot_v4_etf_flow_radar_v1.py"),
+        "unit_sha256": "fb1db0a5075d16ead2107574d3bb8c1eecd4db12b0d8861bac98ce6fbca52043",
+        "script_sha256": "6fab5252e6dc8348e2c464d6d45e099f4a1dd655e47a4f3fbc84a6d25c23dc31",
     },
     "spot-v4-fred-daily-v1": {
         "user": "root",
         "writable": str(APP / "research/spot_v4_fred_daily_history_v1"),
         "script": "/opt/spot-v4-macro-fred-daily-v1/scripts/spot_v4_macro_fred_daily_refresh_v1.py",
+        "unit_sha256": "81c920080a5f92a172732efcdf5b33eb992acaf4904074707701fad14dfbe4ab",
+        "script_sha256": "76bc0c7f759eb2f376a547c21d2879dc3f04e8f47daa4981379a1dcd1ae8ab3e",
     },
 }
 MAX_UNIT_BYTES = 65_536
@@ -184,12 +192,15 @@ def collect_observed() -> dict[str, dict]:
             service["unit_sha256"] = _sha(contents)
             service["fragment_matches"] = (
                 b"ExecStart=" in contents and policy["script"].encode() in contents
+                and service["unit_sha256"] == policy["unit_sha256"]
             )
             st2 = script.lstat()
             if not stat.S_ISREG(st2.st_mode) or st2.st_size <= 0:
                 raise AuditHold("ENTRYPOINT_NOT_REGULAR")
             service["script_sha256"] = _sha(script.read_bytes())
-            service["script_matches"] = True
+            service["script_matches"] = (
+                service["script_sha256"] == policy["script_sha256"]
+            )
         except (OSError, AuditHold):
             service["fragment_matches"] = False
             service["script_matches"] = False
