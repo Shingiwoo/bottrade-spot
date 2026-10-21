@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 transitive local Python dependency review HOLD
+- Prior five-file bridge source pin scope was insufficient for full executable parity. Original Stage static import closure has 21 local Python modules vs Git 22; three unreviewed existing transitive source drifts (client, causal market context and S8 market-only egress) and one newly imported telemetry module, beyond the planned WATCH builder v1.1.
+- Added read-only AST recursive local import closure gate, explicitly pinned original bridge/source/current Git HEAD; ten focused negative-control tests PASS. Protected actual VPS receipt mode 0600 returns HOLD_TRANSITIVE_IMPORT_CLOSURE_SET_CHANGED. Not a full venv/native extension/security attestation.
+- No runtime release, service/timer or Webanalisa change. BS, Signal Dev, Bottrade Web continue; release needs reviewed minimal dependency manifest, S8 validation, compatible Web native reader first, rollback. See docs/operations/SPOT_V4_L0_L2_NATIVE_WATCH_TRANSITIVE_DEPENDENCY_GATE_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 source-only D1 month-boundary repair and 4-day chronological plan
 - Fixed original on-demand DQ1B archive reader month-window selection: on Oct 21 it previously loaded only October despite existing Sep/Oct cross-month closed D1 candles. Read current plus prior 2 calendar months; canonical UTC close/continuity, scope and resource guards stay intact.
 - Added zero-write, zero-network Capital Rotation D1 chronological tranche preview (4+4+4+3 missing closed UTC days for Oct 6–20 BTC/ETH), with source cutoff/8-candle tests and explicit `execution_allowed=false` even on healthy input. Original 15-day DQ1B execution remains HOLD because original max total gap=4, load1 >1.5 and disk <120 GiB.

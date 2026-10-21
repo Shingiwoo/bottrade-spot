@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 WATCH v1.1 full transitive local Python import source HOLD
+
+The five-pinned-file single WATCH source delta was narrow, NOT a proof of whole-executable source parity. Static read-only Stage dependency closure original 21 local Python files vs candidate Git 22; three unrelated changed modules (client.py, causal_market_context_v1.py, s8_market_only_egress_contract_v1.py) plus newly imported p2a_g1b_spot_response_telemetry_v1.py. Ten new hermetic tests PASS and exact local Git HEAD + original bridge SHA pinned audit returns HOLD_TRANSITIVE_IMPORT_CLOSURE_SET_CHANGED. No raw full Git release, no Stage/Web source or service mutation, no Webanalisa activation. Continue L0/S8 full dependency/venv/ACL/rollback review and native reader-first v1.1 Web cutover before natural L2 two-pattern source reasons, then L3/L4. See docs/operations/SPOT_V4_L0_L2_NATIVE_WATCH_TRANSITIVE_DEPENDENCY_GATE_20261021.md.
+
+
 ## 2026-10-21 — L0/S8 one-pinned-file v1.1 release candidate evidence, STILL HOLD
 
 Existing original Stage immutable bridge verified (five pins). Exact Git/current immutable comparison shows four source modules byte-identical; **only the native WATCH builder** changes (pure causal status_reason projection, future schema 1.1). A new offline explicit-hash single-delta tool, signed legacy v1.0 pure fixture, 11 tests and protected output demonstrate original Stage status/lane parity and private v1.0/v1.1 ledger coexistence. This is not an executable immutable release candidate, not a full S8 acceptance and no natural v1.1 reason has been published. Active Bottrade native Web reader is still legacy 1.0; preserve the original live BS, Signal Dev and Bottrade 8877, and Webanalisa 8866 stays off. Next: independently validate the full immutable Stage executable dependency/security closure, vetted reader-first compatibility release and rollback before Stage v1.1 cutover; only then collect natural L2 two-pattern reasons, then L3 and L4. Evidence docs/operations/SPOT_V4_L2_WATCH_V11_SINGLE_PINNED_DELTA_REVIEW_20261021.md.
