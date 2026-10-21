@@ -151,8 +151,8 @@ def _float(value: Any) -> float | None:
         return None
 
 
-MIN_EXECUTION_TP1_EDGE_PCT = 4.0
-MIN_EXECUTION_TP1_RR = 2.0
+MIN_EXECUTION_TP1_EDGE_PCT = 0.0
+MIN_EXECUTION_TP1_RR = 0.0
 
 
 def evaluate_execution_geometry(
