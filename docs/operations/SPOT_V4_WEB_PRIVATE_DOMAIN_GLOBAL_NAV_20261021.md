@@ -245,3 +245,19 @@ systemctl is-enabled cloudflared-svpsa.service
 Expected second output: `enabled`. If it still says `disabled` or errors, retain terminal output for targeted diagnosis. Do not run `disable` or `stop` on the active tunnel. The operator can separately sign into `https://bot.frixcore.com/private/login` and test a private view locally without exposing their password.
 
 **Latest verified:** WEB_AND_HTTPS_PASS; PRIVATE_AUTH_VERIFIER_PRESENT_MODE_0600; PRIVATE_PAGES_PROTECTED; TUNNEL_ACTIVE; TUNNEL_BOOT_DISABLED_UNRESOLVED.
+
+## 2026-10-21 — Final verification: Cloudflare Tunnel autostart enabled
+
+**This record supersedes the prior `TUNNEL_BOOT_DISABLED_UNRESOLVED` status.** The operator confirmed their final setup; SentinelX independently checked both service controls and external HTTPS:
+
+- `cloudflared-svpsa.service`: **is-active=active**, **is-enabled=enabled**; native SentinelX service-status reports `Loaded: loaded (...; enabled)`, process running. Reboot persistence is configured, but an actual VPS reboot was **not performed** during this verification.
+- `fresh-rotation-web.service`: **active and enabled**.
+- Exact current Web release: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-private-global-nav-20261021-7deea8-b5e4`.
+- Password verifier `/etc/bottrade-spot/web-private-auth.json`: exists, not a symlink, mode **0600**. Neither password nor hash contents were read; authenticated human login was **not** tested.
+- External HTTPS `https://bot.frixcore.com/`: **200** with `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`.
+- External HTTPS `/observation`: **303** redirect to `/private/login?next=/observation`; `/api/v2/performance`: **401** for anonymous request.
+- No service restart, reboot, DNS edit, Web source deployment, trading engine, PAPER, Telegram, BE, or LIVE mutation performed in this final verification.
+
+**FINAL VERIFIED STATUS: DOMAIN_ONLINE, WEB_RUNNING_AND_ENABLED, CLOUDFLARED_RUNNING_AND_ENABLED, PASSWORD_VERIFIER_PRESENT, PRIVATE_ROUTES_FAIL_CLOSED_FOR_ANONYMOUS, ANTI_INDEXING_ACTIVE.**
+
+Remaining optional browser acceptance: operator uses their own password to sign in at `/private/login` and confirms a private view renders after authentication. Never disclose the password.
