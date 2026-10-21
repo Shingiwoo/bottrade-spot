@@ -62,6 +62,21 @@ DOMAINS = (
     "spot_v4_weekly_macro_context_v1",
     "spot_v4_bs_pure_discovery_refresh_v1",
     "spot_v4_bs_fresh_rotation_refresh_v1",
+    # Direct Unified BS subprocess --state-root targets, source-backed on the
+    # pinned production orchestrator. Include their persisted latest/history
+    # in the same quiescent checkpoint; no new writer or trading authority.
+    "spot_v4_unified_invalidation_research_v1",
+    "spot_v4_final_qualification_inputs_v1",
+    "spot_v4_lane_parent_thesis_lifecycle_v1",
+    "spot_v4_lane_entry_timing_v1",
+    "spot_v4_lane_regime_remaining_move_v1",
+    "spot_v4_research_continuation_lane_v1",
+    "spot_v4_research_conversion_evidence_v1",
+    "spot_v4_blocker_taxonomy_research_v1",
+    "spot_v4_market_mover_forward_evidence_v1",
+    "spot_v4_market_pressure_resilience_evidence_v2_1",
+    "spot_v4_strategy_forward_validation_v1",
+    "spot_v4_lane_native_target_exit_v1",
 )
 # Historical Sonar temp products are NOT deleted, renamed, archived or restored.
 # They are excluded ONLY from the new isolated checkpoint.
