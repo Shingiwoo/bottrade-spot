@@ -1,12 +1,10 @@
-/* M5 read-only: small live-monitor modal. Full forecast remains at /macro.
-   Exactly the same same-origin M1/M2/M7 GET contract; no writers or trading. */
+/* M5 read-only: inline Macro BTC summary. Full roadmap remains at /macro.
+   Same-origin M1/M2/M7 GET contract; presentation only, no trading writers. */
 (() => {
   "use strict";
-  const dialog = document.getElementById("macroSummaryDialog");
-  const trigger = document.getElementById("macroSummaryBtn");
-  const close = document.getElementById("macroSummaryCloseBtn");
+  const panel = document.getElementById("macroSummaryDialog");
   const refresh = document.getElementById("macroSummaryRefreshBtn");
-  if (!dialog || !trigger || !close || !refresh) return;
+  if (!panel || !refresh) return;
 
   let timer = null;
   let revision = 0;
@@ -182,7 +180,6 @@
   }
 
   async function load() {
-    if (!dialog.open) return;
     const current = ++revision;
     refresh.disabled = true;
     write("macroSummaryUpdated", "Membaca sumber Macro…");
@@ -190,35 +187,22 @@
       const result = await fetch("/api/v3/macro-roadmap", {cache: "no-store"});
       if (!result.ok) throw new Error("HTTP_" + result.status);
       const data = await result.json();
-      if (!dialog.open || current !== revision) return;
+      if (current !== revision || !panel.isConnected) return;
       render(data);
     } catch (err) {
-      if (!dialog.open || current !== revision) return;
+      if (current !== revision || !panel.isConnected) return;
       write("macroSummaryStatus", "UNAVAILABLE");
       write("macroSummaryUpdated", "Data Macro belum dapat dibaca: " +
         String(err?.message || err));
     } finally {
-      if (dialog.open && current === revision) refresh.disabled = false;
+      if (current === revision) refresh.disabled = false;
     }
   }
-  trigger.addEventListener("click", () => {
-    if (dialog.open) return;
-    dialog.showModal();
-    void load();
-    if (timer === null) timer = setInterval(() => {
-      if (dialog.open && !document.hidden) void load();
-    }, 30000);
-  });
-  close.addEventListener("click", () => dialog.close());
+
   refresh.addEventListener("click", () => { void load(); });
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
-  });
-  dialog.addEventListener("close", () => {
-    revision++;
-    if (timer !== null) clearInterval(timer);
-    timer = null;
-    refresh.disabled = false;
-    trigger.focus();
-  });
+  // Keep data dynamic without requiring a modal trigger; avoid hidden-tab polling.
+  void load();
+  timer = setInterval(() => {
+    if (!document.hidden && panel.isConnected) void load();
+  }, 60000);
 })();
