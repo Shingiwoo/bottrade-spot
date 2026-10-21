@@ -1,3 +1,8 @@
+## 2026-10-21 — P0 Capital Rotation D1 protected operator standalone monthly backup inventory
+- Post-merge root-only staging of original all-month rollback code discovered an avoidable transitive `pandas` import when calculating monthly file targets via the full historical market package. Corrected to pure bounded calendar-month arithmetic local to the existing D1 operator; target set and all previous source/resource/backup controls unchanged.
+- Regression now asserts a bare `/usr/bin/python3 -S` interpreter can inventory Oct→Nov and Dec→Jan backup partitions with no third-party imports. 62 focused tests +3 subtests PASS; original Capital Rotation archives/PAPER/Web unchanged.
+- Source-only deployment and exact protected root SHA staging require separate gate; D1 archive writes still HOLD while load/disk fail. See docs/operations/SPOT_V4_CR_P0_D1_MULTIMONTH_ROLLBACK_20261021.md.
+
 ## 2026-10-21 — L0/S8 actual 18 historical wheel binary hashes and RECORD verified
 - Protected P2A staging holds 18/18 actual root-owned, read-only wheel binaries with exact reviewed G2 historical SHA256 hashes; ZIP CRC, package METADATA/compatibility tags PASS, 4360 internal wheel RECORD file SHA hashes verified. Unlike prior source-only declaration check, the actual archive bytes are now inspected.
 - New fail-closed no-install wheel binary audit plus 11 synthetic negative/positive tests PASS; protected 0600 evidence PASS_18_LOCAL_WHEEL_BINARIES_SOURCE_REVIEW_ONLY, release_approved=false. Does not imply publisher signature or runnable new S8 candidate.

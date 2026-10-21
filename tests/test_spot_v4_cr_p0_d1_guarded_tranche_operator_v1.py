@@ -226,3 +226,22 @@ def test_out_of_bounds_backup_target_fails_before_any_backup(tmp_path):
         op._targets(tmp_path, ["BTCUSDT"], date(2026, 10, 1), date(2026, 10, 5))
     with pytest.raises(ValueError, match="BACKUP_WINDOW_NOT_BOUNDED"):
         op._targets(tmp_path, ["BTCUSDT"], date(2026, 10, 10), date(2026, 10, 5))
+
+
+def test_month_inventory_imports_in_python_stdlib_only():
+    script = (
+        "from datetime import date; from pathlib import Path; "
+        "from scripts.ops.spot_v4_cr_p0_d1_guarded_tranche_operator_v1 import _targets; "
+        "r=_targets(Path('/tmp'), ['BTCUSDT'], date(2026,12,30), date(2027,1,2)); "
+        "assert len(r)==3; "
+        "assert any('2026-12' in x for x in r); "
+        "assert any('2027-01' in x for x in r); "
+        "print('STDLIB_MONTH_TARGETS_PASS')"
+    )
+    p = subprocess.run(
+        [sys.executable, "-S", "-c", script],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True, text=True, timeout=10,
+        check=True,
+    )
+    assert "STDLIB_MONTH_TARGETS_PASS" in p.stdout

@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 standalone monthly target inventory in original D1 operator
+- Change ID `SPOT_V4_CR_P0_D1_STDLIB_MONTH_TARGETS_20261021`. Corrected transitive market-package dependency in scoped D1 rollback file list to local bounded date arithmetic; no collector, scheduler, Binance operation, dataset mutation or paid API.
+- 62 focused source/regression tests and 3 subtests PASS, including no-site-packages bare Python. Existing source-root SHA, original DQ1B load/disk/RAM, 4-day bounds, original data owner and PAPER/READY/BE/Telegram/live unchanged. New exact trusted source must replace unusable prior staged candidate before even a resource-gated run.
+- Data deployment remains HOLD; no actual D1 source written.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 binary wheel audit PASS / release HOLD
 - Change SPOT_V4_L0_S8_WATCH_18_LOCAL_WHEEL_BYTES_20261021. Verified 18/18 actual archived wheel SHA256 bytes in protected P2A staging against original G2 18-hash declarations; 18 ZIP/metadata/target cp314 x86_64 checks PASS and 4360 internal RECORD hashes verified. 11 focused tests PASS; receipt 0600.
 - This proves historical wheel artifacts exist, not that old G2 db637 installer is valid for new WATCH. No executable release/venv created or authorized, no service/bridge/market/order or Webanalisa change. Release_approved=false.
