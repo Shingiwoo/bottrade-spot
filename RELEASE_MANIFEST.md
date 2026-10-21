@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 source-only evidence audit (NOT DEPLOYED)
+- Change ID SPOT_V4_CAPITAL_ROTATION_V2_P0_ROADMAP_20261021, starting Git main 12cb0a165273807ac287095cc2d681502b6c5ecb; PR #1369 (DRAFT). Scope: new read-only CLI, 6 focused P0 diagnostics tests, frozen-architecture P0–P6 roadmap; **no executable producer, UI, scheduler, market request, trading or storage mutation**.
+- P0 audit on existing VPS read-only data: 69 admissible Unified Market Context RS rows not projected into Capital Rotation, 390 coin / 20 sector, runtime schema 1.0.0 vs current source 1.8.0/1.7.0, 15-day old historical-memory anchor (policy unconfirmed), and 3.48GB event file (retention not modified).
+- 37 focused pytest PASS, canonical governance and documentation-sync checks must pass before PR review. **PROD RELEASE = HOLD**, rollback N/A until a separately scoped and proven deployment; exact-SHA/source parity and S7/S8 dependency boundary remain future release gates. No paid hosted CI.
+
 ## 2026-10-20 — L3.3 independent functional Native rollback release: source and private-copy PASS
 
 - Produced an independent, pinned 205MB functional Native rollback release from the original prior writer and venv, instead of reusing the primary L3.2 writer. A separate archive-aware recovery adapter implements signed-history read, immutable segment rollover, idempotent append, and ENOSPC/partial write/fsync crash handling; original Stage/Opportunity decision logic remains the old known-good release. Pinned 5-file bridge/source verification PASS with unchanged original production bridge.
