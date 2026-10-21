@@ -169,26 +169,90 @@ def patch_runner(original: str) -> str:
 
 
 def deployment_root_trust_gate(original_app: Path) -> dict[str, Any]:
-    """Check effective non-root write access to every original code parent.
+    """Conservative original root import-path audit; NEVER modify permissions.
 
-    This intentionally fails closed for the real SentinelX user; it is not a
-    root-mode check. A root-run service must not import code replaceable by a
-    less-privileged user through writable parent directories.
+    The old gate checked only four parents. A root-owned parent is still
+    unsafe if a less-privileged user may edit an existing imported .py or
+    bytecode file. Audit the original PAPER script and shared package trees,
+    not merely the two intended Capital Rotation targets.
+
+    FAIL CLOSED: this is a non-root, effective-current-user gate, not a proof
+    that other Unix accounts/groups or dynamically imported code are safe.
     """
-    if hasattr(__import__("os"), "geteuid") and __import__("os").geteuid() == 0:
-        return {"status": "UNKNOWN_MUST_RUN_AS_NONROOT", "deploy_allowed": False}
-    dirs = [
-        original_app,
-        original_app / "scripts",
-        original_app / "screener_v33",
-        original_app / "screener_v33" / "spot_v4",
+    import os
+    import stat
+
+    if os.geteuid() == 0:
+        return {
+            "status": "UNKNOWN_MUST_RUN_AS_NONROOT",
+            "deploy_allowed": False,
+            "reason": "EFFECTIVE_ROOT_CANNOT_ATTEST_NONROOT_WRITABILITY",
+        }
+    root = original_app.resolve()
+    parents = [root, root / "scripts", root / "screener_v33",
+               root / "screener_v33" / "spot_v4"]
+    ancestors = list(root.parents)
+    relevant_dirs = []
+    relevant_files = []
+    for name in ("scripts", "screener_v33"):
+        base = root / name
+        if not base.is_dir():
+            return {
+                "status": "HOLD_SOURCE_TREE_MISSING",
+                "deploy_allowed": False,
+                "reason": str(base),
+            }
+        relevant_dirs.append(base)
+        for entry in base.rglob("*"):
+            if entry.is_symlink():
+                return {
+                    "status": "HOLD_SOURCE_SYMLINK_REVIEW",
+                    "deploy_allowed": False,
+                    "reason": str(entry),
+                }
+            if entry.is_dir():
+                relevant_dirs.append(entry)
+            elif entry.suffix in (".py", ".pyc", ".so"):
+                relevant_files.append(entry)
+    paths = sorted({*ancestors, *parents, *relevant_dirs}, key=str)
+    writable_dirs = [str(p) for p in paths if os.access(p, os.W_OK)]
+    writable_sources = [str(p) for p in relevant_files if os.access(p, os.W_OK)]
+    nonroot_owned_sources = [
+        str(p) for p in relevant_files if p.stat().st_uid != 0
     ]
-    writable = [str(p) for p in dirs if __import__("os").access(p, __import__("os").W_OK)]
+    group_or_world_writable = [
+        str(p) for p in relevant_files
+        if stat.S_IMODE(p.stat().st_mode) & 0o022
+    ]
+    # Root source trust is not established by removing just the named
+    # sentinelx ACL: other nonroot identities can still edit group-writable
+    # files or files they own.
+    status = (
+        "HOLD_UNTRUSTED_ROOT_SOURCE"
+        if any((writable_dirs, writable_sources, nonroot_owned_sources,
+                group_or_world_writable))
+        else "REVIEW_OTHER_ACLS_AND_DYNAMIC_IMPORTS"
+    )
     return {
-        "status": "HOLD_UNTRUSTED_ROOT_SOURCE" if writable else "PASS",
-        "deploy_allowed": not bool(writable),
-        "nonroot_writable_code_parents": writable,
-        "reason": "CODE_DIRECTORY_WRITABLE_BY_NONROOT" if writable else None,
+        "status": status,
+        "deploy_allowed": False,
+        "checked_uid": os.geteuid(),
+        "checked_python_binary": __import__("sys").executable,
+        "nonroot_writable_code_parents": [str(p) for p in parents if str(p) in writable_dirs],
+        "writable_source_directory_count": len(writable_dirs),
+        "writable_source_directory_examples": writable_dirs[:12],
+        "python_or_bytecode_file_count": len(relevant_files),
+        "direct_writable_source_count": len(writable_sources),
+        "direct_writable_source_examples": writable_sources[:12],
+        "nonroot_owned_source_count": len(nonroot_owned_sources),
+        "nonroot_owned_source_examples": nonroot_owned_sources[:12],
+        "group_or_world_writable_source_count": len(group_or_world_writable),
+        "group_or_world_writable_source_examples": group_or_world_writable[:12],
+        "reason": (
+            "DIRECT_CODE_OR_PARENT_WRITABLE_BY_UNPRIVILEGED_USER"
+            if status == "HOLD_UNTRUSTED_ROOT_SOURCE"
+            else "INCOMPLETE_CROSS_IDENTITY_SOURCE_TRUST_PROOF"
+        ),
     }
 
 
