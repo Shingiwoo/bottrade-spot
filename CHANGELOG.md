@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation V2 P0 runtime-evidence diagnostics (SOURCE ONLY)
+- Added a one-shot, read-only Capital Rotation P0 audit that compares original persisted runtime artifacts with the inspected Git source schema, reuses the existing causal Unified Market Context RS validator, checks symbol-specific projection, missing evidence, historical-memory age and existing event-log size. No Binance request, new daemon/scheduler, independent signal engine or separate dashboard.
+- Exact VPS snapshot: 390 candidate symbols, 20 sectors, 69 causal UMC 1H RS symbols but 0 Capital Rotation Live RS projections; runtime shadow/live schemas 1.0.0 vs current source 1.8.0/1.7.0; memory anchor 2026-10-05 and events.jsonl ~3.48GB. P0 BLOCKED pending exact runtime/source reconciliation; no automated deploy or cleanup.
+- 37 focused pytest checks PASS for P0, Capital Rotation shadow, RS adapter/projection and scoring. Frozen architecture #1/#10/#12 honored; READY/PAPER/Telegram/BE/LIVE unmodified. Roadmap: docs/plans/SPOT_V4_CAPITAL_ROTATION_V2_ROADMAP_P0_P6_20261021.md.
+
 ## 2026-10-21 — Existing SOP depth provenance one-function VPS alignment
 - One original on-demand depth source function on VPS now matches Git: local REST receipt time, lastUpdateId sequence identifier and depth GET limit. Six no-network depth parity scenarios PASS, original fields/values untouched. No additional API requests, orders, source owners or READY/PAPER/BE/LIVE effects.
 - Other Git/VPS SOP runtime differences remain OPEN; not full source sync. SHA and protected rollback/acceptance: docs/operations/SPOT_V4_P2A_EXPLICIT_BUDGET_VISIBLE_ASK_L100_20261021.md. P2-A PARTIAL.
