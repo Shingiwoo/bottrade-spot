@@ -21,8 +21,11 @@ import tempfile
 import threading
 import time
 
-from fastapi import Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from fastapi import Request
+    from fastapi.responses import Response
 
 PRIVATE_PAGES = frozenset({"/observation", "/performance", "/account", "/research"})
 PRIVATE_API_PREFIXES = (
@@ -174,6 +177,7 @@ def safe_next(value: str | None) -> str:
 
 
 def deny_private(request: Request) -> Response:
+    from fastapi.responses import JSONResponse, RedirectResponse
     path = request.url.path
     if path.startswith("/api/") or path.startswith("/static/"):
         return JSONResponse(status_code=401, content={"detail": "Authentication required"})
