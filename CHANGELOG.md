@@ -1,3 +1,9 @@
+## 2026-10-21 — Capital Rotation P0 archive freshness truth in existing trusted Web (READ-ONLY)
+- Added bounded UTC D1 source-memory freshness read model to existing Capital Rotation Web 8877. Reads existing BTC/ETH monthly normalized D1 files and memory provenance without external requests, changes to root PAPER producer, or rerunning data collector. Displays stale memory and BTC/ETH daily gap; marks 7D breadth NOT READY while evidence stale.
+- Real VPS read-model QA at 2026-10-21: last closed BTC/ETH D1 on Oct 5, expected Oct 20, lag 15 days; memory snapshot Oct 5 (~15.3 days). 1H RS and ROT/IGN/authority remain unchanged.
+- Backfill **HOLD** under existing DQ1B thresholds: load1 1.83 above 1.5, disk free 116.6 GiB below 120 GiB, and 15-day backlog above max four closed days. No forced source writes or new timer/collector.
+- Source tests, static JS, protected Web release and runtime acceptance documented in docs/operations/SPOT_V4_CR_P0_D1_FRESHNESS_WEB_20261021.md.
+
 ## 2026-10-21 - L0/S8 original native WATCH v1.1 runtime pin gate: HOLD
 - Audited natural original BS and Web active runtime vs merged L2 WATCH v1.1 source. Existing Stage module unresolved at presumed BS app path while legitimate legacy v1.0 receipts continue; Bottrade Web current reader still v1.0-only. No blind writer or Web source replacement.
 - Added explicit-argument offline fail-closed Stage/reader SHA256 and signed WATCH receipt verification utility, 8 new stdlib regression tests PASS. Real VPS gate HOLD (producer unresolved, Web SHA mismatch; signed legacy v1.0 PASS). Protected audit mode 0600.

@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 D1 freshness Web evidence; no market ingestion
+- Change ID SPOT_V4_CR_P0_D1_DATA_QUALITY_WEB_20261021. Add pure existing Web read model `spot_v4_web/cr_data_freshness_v1.py`, modified existing GET/app read projection and same CR HTML/JS; tests/runbook. Web-only presentation, no new logical component, scheduler, collector, score, original PAPER/READY/Telegram/BE/LIVE change.
+- Archive UTC cutoffs validated on BTC/ETH latest existing D1 gzip; Oct 5 last close vs Oct 20 expected; memory 15.3-day old; 7D NOT READY, fail closed. UI cache asset v8. One-shot source QA and exact protected presentation release with rollback required before claim of PROD pass.
+- DQ1B backfill blocked under source load/disk/gap limits; avoid bypass. More details: docs/operations/SPOT_V4_CR_P0_D1_FRESHNESS_WEB_20261021.md.
+
 ## 2026-10-21 — L0/S8 L2 native WATCH v1.1 preflight, SOURCE ONLY / RUNTIME HOLD
 - Change ID SPOT_V4_L2_WATCH_V11_RUNTIME_PREFLIGHT_20261021. Adds only on-demand, no-network, explicit source SHA256 pin verification for actual Stage WATCH writer and Bottrade native reader, plus last signed legacy/new WATCH receipt; source-only ops helper and eight hermetic standard-library tests PASS.
 - Production Stage writer v1.1 module unresolved at presumed active original BS package import path. Active Bottrade Web native WATCH reader SHA is old v1.0 only, while currently signed original WATCH v1.0 receipts remain valid. VPS protected preflight returns HOLD_DO_NOT_DEPLOY_WATCH_V11 (exit 2, receipt mode 0600). NO stage v1.1 or reader v1.1 release, NO original BS/Signal Dev/Web/Webanalisa service change, NO REST market call, READY/PAPER/BE/LIVE mutation or order.
