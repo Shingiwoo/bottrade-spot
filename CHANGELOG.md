@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 guarded D1 exact trusted Python preflight
+- Audited protected one-shot D1 operator child interpreter. System /usr/bin/python3 lacks pandas, causing canonical archive downloader import failure after resource gates open; existing root-owned venv has pandas/numpy/requests. Add root+immutable dependency tree verification, isolated prebackup original producer import probe, fixed trusted interpreter and sanitized child environment.
+- Existing Git SHA/source-trust, max 4 days/10 symbols, dual disk/load/RAM gates, all-month rollback and original PAPER/READY/BE/Telegram/LIVE remain unchanged; no source archive writes. 65 tests + 3 subtests PASS.
+- 2026-10-21 retention: QA groups 1–5 archived/retired with byte-level comparison; group6 verified archive but source not retired due safety gate; groups7–8 pending, existing resource HOLD. See docs/operations/SPOT_V4_CR_P0_D1_TRUSTED_PYTHON_20261021.md.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 source-bound offline INSTALL PLAN (no install)
 - Added on-demand SOURCE-ONLY offline installer planner: rehashes the complete 21-file original-preserving native WATCH v1.1 source overlay, requires exact reviewed Git HEAD, and re-runs the actual 18-wheel binary SHA+4360 RECORD checks. Generates a protected 0600 fully hashed 18-package pip requirements file and strictly offline pip argument REVIEW plan, but NEVER executes pip or creates an executable release.
 - Deterministic new candidate ID b6834f67acda092a53fa57bb9180762a8ad8f3fa is absent under /opt. Ten new hermetic unit tests PASS; real protected VPS plan and requirements checksum verified. S8 executable/rollback, dependencies, Bottrade Web 8877 reader-first remain HOLD. Webanalisa 8866 OFF.

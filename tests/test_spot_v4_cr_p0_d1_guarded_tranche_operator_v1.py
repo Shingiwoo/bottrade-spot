@@ -245,3 +245,31 @@ def test_month_inventory_imports_in_python_stdlib_only():
         check=True,
     )
     assert "STDLIB_MONTH_TARGETS_PASS" in p.stdout
+
+
+def test_producer_python_gate_rejects_nonroot_before_running_producer(tmp_path, monkeypatch):
+    monkeypatch.setattr(op.os, "geteuid", lambda: 994)
+    with pytest.raises(RuntimeError, match="ROOT_REQUIRED"):
+        op._trusted_producer_python(tmp_path)
+
+
+def test_producer_python_gate_rejects_writable_or_nonroot_venv(tmp_path, monkeypatch):
+    fake_venv = tmp_path / "venv"
+    (fake_venv / "bin").mkdir(parents=True)
+    fake_python = fake_venv / "bin/python"
+    fake_python.symlink_to(sys.executable)
+    monkeypatch.setattr(op.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(op, "TRUSTED_PRODUCER_VENV", fake_venv)
+    monkeypatch.setattr(op, "TRUSTED_PRODUCER_PYTHON", fake_python)
+    with pytest.raises(RuntimeError, match="WRITABLE_INTERPRETER_ANCESTOR"):
+        op._trusted_producer_python(tmp_path)
+
+
+def test_writer_never_uses_untrusted_ambient_pythonpath():
+    import inspect
+    code=inspect.getsource(op._run)
+    assert "producer_python = _trusted_producer_python(repo)" in code
+    assert 'producer_python, "-I"' in code
+    assert "PYTHONDONTWRITEBYTECODE" in code
+    assert '"PATH": "/usr/bin:/bin"' in code
+    assert "sys.executable, str(repo" not in code
