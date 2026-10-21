@@ -205,6 +205,36 @@ def assert_housekeeping_dormant() -> None:
         raise RuntimeError("HOUSEKEEPING_TIMER_NOT_DISABLED")
 
 
+def assert_no_uncontrolled_spot_timers() -> tuple[str, ...]:
+    """Fail before maintenance side effects if other Spot schedulers remain live.
+
+    An inactive oneshot service does NOT make its active timer harmless:
+    the timer can launch another writer during the multi-GiB checkpoint.
+    This intentionally rejects unknown Spot timers rather than pausing them.
+    It cannot prove cron/at/foreign-service process closure.
+    """
+    listing = command(
+        "systemctl", "list-timers", "--all", "--no-legend",
+        "--plain", "--no-pager",
+    ).stdout
+    found = set(re.findall(
+        r"(?<![A-Za-z0-9_.-])(spot-v4-[A-Za-z0-9_.-]+\.timer)(?![A-Za-z0-9_.-])",
+        listing,
+    ))
+    if not set(TIMERS).issubset(found):
+        raise RuntimeError("SPOT_TIMER_ENUMERATION_INCOMPLETE")
+    extras = []
+    for timer in sorted(found - set(TIMERS) - {HOUSEKEEPING_TIMER}):
+        state = command("systemctl", "is-active", timer, check=False).stdout.strip()
+        if state in ("active", "activating", "deactivating", "reloading"):
+            extras.append(timer)
+        elif state not in ("inactive", "failed"):
+            raise RuntimeError("SPOT_TIMER_STATE_UNKNOWN:" + timer)
+    if extras:
+        raise RuntimeError("OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER:" + ",".join(extras))
+    return tuple(sorted(found))
+
+
 def timer_state() -> dict[str, dict[str, str]]:
     d = {}
     for x in TIMERS:
@@ -349,6 +379,9 @@ def main() -> int:
             raise RuntimeError("WEAK_VAULT_PERMISSIONS")
         src_hashes()
         before_states = timer_state()
+        # Guard every active Spot timer BEFORE any failsafe, pause or copy.
+        # Other timer-owning components are not part of this maintenance.
+        assert_no_uncontrolled_spot_timers()
         entries = safe_tree_items()
         reserve_bytes(entries)
         if checkpoint.exists():

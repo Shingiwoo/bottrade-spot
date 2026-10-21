@@ -41,7 +41,8 @@ class CopyAndRestoreTests(unittest.TestCase):
         self.assertIn("--on-active=18m", call)
         self.assertIn("spot-v4-unified-bs-v1.timer", call)
         self.assertIn("spot-v4-canonical-signal-dev-paper-v1.timer", call)
-        self.assertIn("spot-v4-storage-housekeeping.timer", call)
+        # Housekeeping is deliberately disabled and MUST NOT be resumed.
+        self.assertNotIn("spot-v4-storage-housekeeping.timer", call)
 
     def test_private_copy_exact_hash_and_permission(self):
         with tempfile.TemporaryDirectory() as root:
@@ -136,6 +137,7 @@ class CopyAndRestoreTests(unittest.TestCase):
             with patch.object(m, "VAULT", Path(root) / "vault"):
                 with patch.object(m, "src_hashes"), \
                      patch.object(m, "timer_state", return_value={x: {} for x in m.TIMERS}), \
+                     patch.object(m, "assert_no_uncontrolled_spot_timers", return_value=m.TIMERS), \
                      patch.object(m, "safe_tree_items", return_value=[(Path("x"), Path("x"))]), \
                      patch.object(m, "reserve_bytes", return_value=1), \
                      patch.object(m, "arm_failsafe", side_effect=RuntimeError("no timer")):
@@ -153,11 +155,13 @@ class CopyAndRestoreTests(unittest.TestCase):
                  patch.object(m, "VAULT", root / "vault"), \
                  patch.object(m, "src_hashes"), \
                  patch.object(m, "timer_state", return_value={x: {"active_before": "active", "enabled_before": "enabled"} for x in m.TIMERS}), \
+                 patch.object(m, "assert_no_uncontrolled_spot_timers", return_value=m.TIMERS), \
                  patch.object(m, "safe_tree_items", return_value=[(a, Path("research") / "x.json")]), \
                  patch.object(m, "reserve_bytes", return_value=7), \
                  patch.object(m, "arm_failsafe", return_value="fake.timer"), \
                  patch.object(m, "idle", return_value=True), \
                  patch.object(m, "writable_scope_fds", return_value=(0,0)), \
+                 patch.object(m, "assert_housekeeping_dormant", return_value=None), \
                  patch.object(m, "restore_timers", return_value=True) as restore, \
                  patch.object(m, "command") as control, \
                  patch.object(m, "R", root):
