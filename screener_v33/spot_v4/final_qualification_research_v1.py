@@ -201,6 +201,61 @@ def _select_lane_thesis_invalidation(
     return selected, selection
 
 
+def _sl_pivot_scope_observation(
+    row: Mapping[str, Any], selected: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Observation only: selected LONG SL versus causal 5m/15m pivots."""
+    out: dict[str, Any] = {
+        "model": "FAST_SL_PIVOT_SCOPE_OBSERVATION_V1",
+        "decision_authority": "NONE", "used_for_decision": False,
+        "stop_widening": "FORBIDDEN", "status": "UNKNOWN_CAUSAL_PIVOT",
+        "execution_pivot_relation": "UNKNOWN", "thesis_pivot_relation": "UNKNOWN",
+        "execution_pivot_price": None, "thesis_pivot_price": None,
+    }
+    if str(row.get("side") or "LONG").upper() != "LONG":
+        out["status"] = "NOT_APPLICABLE"
+        return out
+    stop = _float((selected.get("anchor") or {}).get("price"))
+    entry = _float(row.get("candidate_entry_reference"))
+    if stop is None or entry is None or not 0 < stop < entry:
+        return out
+    if selected.get("causal_boundary_verified") is not True:
+        return out
+    as_of = _parse_dt(row.get("evaluated_at"))
+    candidates: dict[str, float] = {}
+    for candidate in _invalidation_candidates(row):
+        tf = candidate.get("timeframe")
+        if tf not in ("5m", "15m") or candidate.get("causal_boundary_verified") is not True or tf in candidates:
+            continue
+        anchor = candidate.get("anchor") or {}
+        stamp = anchor.get("confirmed_at")
+        confirmed = _parse_dt(stamp)
+        if stamp not in (None, "") and confirmed is None:
+            continue
+        if confirmed is not None and (as_of is None or confirmed > as_of):
+            continue
+        candidates[tf] = float(anchor["price"])
+    for tf, key in (("5m", "execution"), ("15m", "thesis")):
+        pivot = candidates.get(tf)
+        if pivot is None:
+            continue
+        out[f"{key}_pivot_price"] = pivot
+        if stop == pivot:
+            relation = "UNBUFFERED_SWING_TOUCH" if tf == "5m" else "ON_THESIS_PIVOT"
+        elif stop < pivot:
+            relation = "BELOW_EXECUTION_PIVOT" if tf == "5m" else "BELOW_THESIS_PIVOT"
+        else:
+            relation = "ABOVE_EXECUTION_PIVOT" if tf == "5m" else "MICRO_ONLY_ABOVE_THESIS"
+        out[f"{key}_pivot_relation"] = relation
+    if out["execution_pivot_relation"] == "UNBUFFERED_SWING_TOUCH":
+        out["status"] = "REVIEW_UNBUFFERED_SWING_TOUCH"
+    elif out["thesis_pivot_relation"] == "MICRO_ONLY_ABOVE_THESIS":
+        out["status"] = "REVIEW_MICRO_ONLY_THESIS_SCOPE"
+    elif out["execution_pivot_relation"] != "UNKNOWN":
+        out["status"] = "OBSERVED_NOT_SAFETY_CERTIFICATE"
+    return out
+
+
 def _support_safe_invalidation(
     row: Mapping[str, Any],
     *,
@@ -221,6 +276,7 @@ def _support_safe_invalidation(
     )
     result["support_safe_reselection"] = False
     result["support_safe_status"] = "NOT_APPLICABLE"
+    result["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(row, selected)
 
     if not geometry or not geometry.get("available"):
         result["support_safe_status"] = "NO_ACTIVE_SNR_GEOMETRY"
@@ -312,6 +368,7 @@ def _support_safe_invalidation(
         "provenance": "PHASE4_FROZEN_SNR_STRUCTURAL_BUFFER",
         "causal_boundary_verified": True,
     }
+    result["sl_pivot_scope_observation"] = _sl_pivot_scope_observation(row, replacement)
     result["support_safe_reselection"] = True
     result["support_safe_status"] = "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY"
     result["selected_timeframe"] = tf
