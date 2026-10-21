@@ -19,7 +19,6 @@ UNSCOPED = (
     "spot-v4-custom-signal-healthcheck.timer",
     "spot-v4-etf-institutional-flow-v1.timer",
     "spot-v4-fred-daily-v1.timer",
-    "spot-v4-macro-daily-0700-v1.timer",
 )
 
 
@@ -55,12 +54,15 @@ def exercise(others=UNSCOPED, overrides=None, listing=None):
 
 
 class TimerGateTests(unittest.TestCase):
-    def test_all_five_observed_active_timers_block(self):
+    def test_all_four_current_unscoped_timers_block(self):
         _, error, calls = exercise()
         self.assertIn("OUTSIDE_SCOPE_ACTIVE_SPOT_TIMER", error)
         for name in UNSCOPED:
             self.assertIn(name, error)
         self.assertTrue(all(c[1] in ("list-timers", "is-active") for c in calls))
+
+    def test_newly_scoped_macro_daily_is_not_a_foreign_timer(self):
+        self.assertIn("spot-v4-macro-daily-0700-v1.timer", CORE)
 
     def test_one_timer_active_blocks(self):
         for name in UNSCOPED:

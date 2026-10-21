@@ -63,6 +63,14 @@ function renderToday(data) {
 function renderEtfFlow(data) {
   const flow = data?.institutional_flow || {};
   const item = flow.snapshot;
+  const health = flow.source_check || {};
+  const checkText = health.status === "DEGRADED"
+    ? "Farside gagal diperiksa (" + (health.error_code || "SOURCE_ERROR") +
+      ") · tetap menampilkan data perdagangan terakhir yang tervalidasi, BUKAN data live."
+    : health.status === "HEALTHY"
+      ? "Pemeriksaan sumber terakhir berhasil · tanggal perdagangan tetap mengikuti data Farside."
+      : "Status pemeriksaan sumber terakhir belum diketahui; perhatikan tanggal data.";
+  fill("macroEtfSourceHealth", checkText);
   fill("macroEtfStatus", flow.status || "UNAVAILABLE");
   const issuer = $("macroEtfIssuerRows"), history = $("macroEtfRecentRows");
   issuer.replaceChildren();

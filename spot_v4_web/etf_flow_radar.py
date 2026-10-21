@@ -276,10 +276,45 @@ def publish(research_root: Path | str, *, now: datetime | None = None,
             "source_hash": record["content_hash"]}
 
 
+def read_source_check(research_root: Path | str, *, now: datetime | None = None) -> dict[str, Any]:
+    """Non-authoritative last ingest result; source failure never changes evidence."""
+    moment = now or datetime.now(UTC)
+    unknown = {"status": "UNKNOWN", "checked_at_utc": None, "error_code": None, **NONE}
+    root = _root(research_root)
+    if root.is_symlink() or not root.is_dir():
+        return unknown
+    obj = _safe_read(root / "last_poll.json", root)
+    if not obj or obj.get("schema") != "SPOT_V4_ETF_INGEST_HEALTH_V1":
+        return unknown
+    if any(obj.get(k) != v for k, v in NONE.items()):
+        return unknown
+    ts = obj.get("checked_at_utc")
+    try:
+        checked = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        if checked.utcoffset() is None:
+            return unknown
+        delta = (moment.astimezone(UTC) - checked.astimezone(UTC)).total_seconds()
+    except (ValueError, TypeError, AttributeError):
+        return unknown
+    if delta < -300 or delta > 172800:
+        return unknown
+    outcome = obj.get("status")
+    error = obj.get("error_code")
+    if outcome not in {"SUCCESS", "SOURCE_UNAVAILABLE"}:
+        return unknown
+    if error is not None and (not isinstance(error, str) or re.fullmatch(r"[A-Z][A-Z0-9_]{2,79}", error) is None):
+        return unknown
+    return {"status": "HEALTHY" if outcome == "SUCCESS" else "DEGRADED",
+            "checked_at_utc": checked.astimezone(UTC).isoformat(),
+            "error_code": error if outcome != "SUCCESS" else None,
+            **NONE}
+
+
 def read_flow(research_root: Path | str, *, now: datetime | None = None) -> dict[str, Any]:
     moment = now or datetime.now(UTC)
+    source_check = read_source_check(research_root, now=moment)
     default = {"status": "UNAVAILABLE", "reason": "NO_VERIFIED_ETF_EVIDENCE",
-               "source": SOURCE_URL, "snapshot": None, **NONE}
+               "source": SOURCE_URL, "snapshot": None, "source_check": source_check, **NONE}
     if moment.utcoffset() is None:
         return default
     root = _root(research_root)
@@ -306,4 +341,5 @@ def read_flow(research_root: Path | str, *, now: datetime | None = None) -> dict
     view["source_status"] = "SOURCE_VALIDATED" if age <= 3 else "STALE_SOURCE"
     return {"status": "AVAILABLE" if age <= 3 else "STALE",
             "reason": None if age <= 3 else "SOURCE_DATE_TOO_OLD",
-            "source": SOURCE_URL, "snapshot": view, **NONE}
+            "source": SOURCE_URL, "snapshot": view,
+            "source_check": source_check, **NONE}
