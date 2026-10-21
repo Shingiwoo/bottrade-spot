@@ -248,6 +248,16 @@ DISJOINT_SPOT_TIMER_FILE_PINS = {
         "/opt/spot-v4-macro-fred-daily-v1/screener_v33/spot_v4/macro_fred_daily_cache_v1.py": "a52696bd29bb7b48e1343f0c499bfa5684cec94f827108c5d388498c7f34f607"
     }
 }
+# Two reviewed Custom Signal timers use precise, root-owned scheduling drop-ins.
+# Pin their location/content rather than blanket-allow any unit override.
+DISJOINT_SPOT_TIMER_UNIT_DROPINS = {
+    "spot-v4-custom-signal-healthcheck.timer": "/etc/systemd/system/spot-v4-custom-signal-healthcheck.timer.d/fast-check.conf",
+    "spot-v4-custom-signal-v1.timer": "/etc/systemd/system/spot-v4-custom-signal-v1.timer.d/scheduled-minute.conf",
+}
+DISJOINT_SPOT_TIMER_DROPIN_PINS = {
+    "/etc/systemd/system/spot-v4-custom-signal-healthcheck.timer.d/fast-check.conf": "5152ee658c9a42cc524274c17ce39a55f0b0fd90d603c73cab3b803c1ecf742e",
+    "/etc/systemd/system/spot-v4-custom-signal-v1.timer.d/scheduled-minute.conf": "a0a2c09aab5ec5105d4306c9e96ce8ec3a2d0301a08e68713f72a2b719df2ce7",
+}
 CUSTOM_SIGNAL_CURRENT = Path("/home/coin_screener_v4_0_0_rc1_1/custom_signal/current")
 CUSTOM_SIGNAL_CURRENT_PIN = Path(
     "/home/coin_screener_v4_0_0_rc1_1/custom_signal/releases/b6d970054fa7012ebe23d7b2bb9a1a2232fb5277"
@@ -269,7 +279,7 @@ def attest_disjoint_spot_timer(timer: str) -> None:
         values = dict(row.split("=", 1) for row in fields.splitlines() if "=" in row)
         expected_fragment = "/etc/systemd/system/" + unit
         if (values.get("FragmentPath") != expected_fragment
-                or values.get("DropInPaths") not in ("", None)
+                or values.get("DropInPaths", "") != DISJOINT_SPOT_TIMER_UNIT_DROPINS.get(unit, "")
                 or values.get("NeedDaemonReload") != "no"
                 or values.get("LoadState") != "loaded"):
             raise RuntimeError("DISJOINT_UNIT_RUNTIME_DRIFT:" + unit)
@@ -278,7 +288,12 @@ def attest_disjoint_spot_timer(timer: str) -> None:
         if (not stat.S_ISLNK(link_stat.st_mode) or link_stat.st_uid != 0
                 or CUSTOM_SIGNAL_CURRENT.resolve(strict=True) != CUSTOM_SIGNAL_CURRENT_PIN):
             raise RuntimeError("DISJOINT_CUSTOM_SIGNAL_LINK_DRIFT")
-    for name, expected in pins.items():
+    all_files = dict(pins)
+    for unit in (timer, svc):
+        dropin = DISJOINT_SPOT_TIMER_UNIT_DROPINS.get(unit)
+        if dropin:
+            all_files[dropin] = DISJOINT_SPOT_TIMER_DROPIN_PINS[dropin]
+    for name, expected in all_files.items():
         path = Path(name)
         metadata = path.lstat()
         if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0
