@@ -118,7 +118,7 @@ def _targets(signal: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     rows = signal.get("targets")
     if not isinstance(rows, list):
         return []
-    return [row for row in rows[:MAX_TARGETS] if isinstance(row, Mapping)]
+    return [row for row in rows if isinstance(row, Mapping)]
 
 
 def _display_signal_id(signal: Mapping[str, Any]) -> str:
