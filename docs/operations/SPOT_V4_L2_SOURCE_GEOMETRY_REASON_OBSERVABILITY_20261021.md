@@ -29,3 +29,8 @@ Deployment remains **SOURCE-ONLY HOLD** for BOTH the native Stage writer and the
 ## Follow-up exact gate
 
 Once v1.1.0 is separately deployed with proper authority, collect fresh original same-generation native closed-bar reasons for SYMMETRICAL_PENNANT and CUP_AND_HANDLE. Compare actual rejection reason distribution, pivot anchors, and timeframe availability. If original geometry shows a demonstrable error, fix only that detector with positive + adversarial causal tests; do NOT loosen thresholds for the sake of a nonzero CONFIRMED count. After L2 natural diagnostic acceptance, proceed L3 stages, then L4 independent MEDIUM/SWING parents and child Generation, governed by L0/S8.
+
+
+## Later current L0/S8 release gate check: 2026-10-21
+
+Immutable existing WATCH ledger continues to produce valid v1.0 receipts. The expected native Stage v1.1 app module could not be located at the presumed active BS app source path, while the active Bottrade native WATCH consumer still accepts only v1.0. An explicit hash-pinned, no-network read-only release preflight returned HOLD_DO_NOT_DEPLOY_WATCH_V11 (8 new tests PASS); it is not permission to replace the producer or Web service. Full details: docs/operations/SPOT_V4_L2_WATCH_V11_RUNTIME_RELEASE_PIN_GATE_20261021.md.

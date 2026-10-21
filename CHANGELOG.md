@@ -1,3 +1,8 @@
+## 2026-10-21 - L0/S8 original native WATCH v1.1 runtime pin gate: HOLD
+- Audited natural original BS and Web active runtime vs merged L2 WATCH v1.1 source. Existing Stage module unresolved at presumed BS app path while legitimate legacy v1.0 receipts continue; Bottrade Web current reader still v1.0-only. No blind writer or Web source replacement.
+- Added explicit-argument offline fail-closed Stage/reader SHA256 and signed WATCH receipt verification utility, 8 new stdlib regression tests PASS. Real VPS gate HOLD (producer unresolved, Web SHA mismatch; signed legacy v1.0 PASS). Protected audit mode 0600.
+- Neither S8 release authority nor actual source owner was proven; no Bottrade service restart, no Webanalisa start, no Binance orders or READY/PAPER/BE/LIVE change. Roadmap L2 still PARTIAL. Details: docs/operations/SPOT_V4_L2_WATCH_V11_RUNTIME_RELEASE_PIN_GATE_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 Web-only live RS 1H/BTC observation
 - Existing trusted presentation Web 8877 now has a source-only read model for current strict causal UMC 1H coin-vs-BTC RS (percentage points); separate from producer Live RS score, ROT/IGN, states and execution authority. No new scanner/collector/timer or paid API.
 - Available in Capital Rotation table, detail and Copy Detail with status/time/source metadata; explicit MISSING/STALE/FUTURE/UNVERIFIED; cache-busted JS v7. Source tests and isolated real VPS GET handler acceptance; root-protected presentation staged release subject to actual deployment gate.
