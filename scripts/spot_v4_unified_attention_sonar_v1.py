@@ -209,6 +209,7 @@ def main() -> int:
         snapshot,
         pulse_events,
         prior_state=prior_forward_state or None,
+        owned_prior_state=True,  # exclusively owned JSON from load_json()
         market_prices=market_prices,
         market_price_observed_at=market_price_observed_at,
     )
@@ -217,6 +218,7 @@ def main() -> int:
         snapshot,
         pulse_events,
         prior_state=prior_forward_v2_state or None,
+        owned_prior_state=True,  # exclusively owned JSON from load_json()
         micro_prices=micro_prices,
         micro_price_observed_at=micro_price_observed_at,
         market_prices=market_prices,

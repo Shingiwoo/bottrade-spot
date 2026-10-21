@@ -825,10 +825,19 @@ def update_forward_tracker(
     prior_state: Mapping[str, Any] | None = None,
     market_prices: Mapping[str, Any] | None = None,
     market_price_observed_at: str | None = None,
+    owned_prior_state: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
+    # Default callers keep the defensive deepcopy contract. The batch CLI
+    # freshly loads this JSON into a private dict, then discards the input:
+    # explicitly opt in to owning that dict to avoid copying an entire
+    # historical registration ledger on every cycle.
     observed_at = str(snapshot.get("evaluated_at") or _now_iso())
     pulse_event_rows = [dict(event) for event in pulse_events]
-    state = deepcopy(dict(prior_state or {}))
+    state = (
+        prior_state
+        if owned_prior_state and type(prior_state) is dict
+        else deepcopy(dict(prior_state or {}))
+    )
     state.setdefault("model", f"{MODEL}_FORWARD_STATE")
     state["schema_version"] = SCHEMA_VERSION
     registrations = state.setdefault("registrations", {})
@@ -1060,6 +1069,7 @@ def update_forward_tracker_v2(
     market_prices: Mapping[str, Any] | None = None,
     market_price_observed_at: str | None = None,
     activation_git_sha: str | None = None,
+    owned_prior_state: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Causal, forward-only Sonar pulse tracker.
 
@@ -1068,7 +1078,13 @@ def update_forward_tracker_v2(
     """
     evaluated_at = str(snapshot.get("evaluated_at") or _now_iso())
     pulse_rows = [dict(event) for event in pulse_events]
-    state = deepcopy(dict(prior_state or {}))
+    # CLI-owned parsed JSON has no other consumers. Avoid a second 100+ MiB
+    # object graph while preserving deepcopy by default for other callers.
+    state = (
+        prior_state
+        if owned_prior_state and type(prior_state) is dict
+        else deepcopy(dict(prior_state or {}))
+    )
     state.setdefault("model", f"{FORWARD_V2_MODEL}_STATE")
     state["schema_version"] = FORWARD_V2_SCHEMA_VERSION
     state.setdefault("activation_at", evaluated_at)
