@@ -35,3 +35,8 @@ Mode 0600. Result HOLD_SEPARATE_ROOT_OPERATOR_APPROVAL_ABSENT (expected read-onl
 Official Binance Spot REST general security docs reviewed 2026-10-21: https://developers.binance.com/en/docs/products/spot/rest-api . They distinguish public NONE from signed TRADE requests. This code neither invokes Binance nor changes authentication/order logic.
 
 Terminal: SOURCE CHECK PASS, ROOT SOURCE STAGE HOLD; EXECUTABLE L0/S8 HOLD, L2 PARTIAL. No active/runtime service changes.
+
+
+## 2026-10-21 — Additional read-only L0/S8 preapproval rollback gate
+
+New read-only original VPS inventory verifies 2958 source files, five systemd units and original native writer/bridge/Web reader/ledger/venv hash state. 16 synthetic tests PASS. Current original Unified BS is root with direct network, and neither service nor growing v1.0 ledger rollback has been rehearsed: explicit OS/TRUST/ROLLBACK HOLD, no automatic source approval, /opt stage or VENV. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_PREAPPROVAL_OS_AND_ROLLBACK_INVENTORY_20261021.md.

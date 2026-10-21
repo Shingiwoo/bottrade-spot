@@ -1,3 +1,8 @@
+## 2026-10-21 — WATCH v1.1 L0/S8 OS trust and preapproval recovery inventory, no release
+- SPOT_V4_L0_S8_WATCH_V11_PREAPPROVAL_ROLLBACK_20261021: guarded read-only 2958-file source check, five original systemd effective fragment/drop-in hashes, original active bridge/writer/reader, existing venv and v1.0 ledger receipt inventory. Actual VPS receipt 0600 HOLD_OS_TRUST_BOUNDARY_AND_UNREHEARSED_ROLLBACK. 17 focused synthetic tests PASS.
+- Writer root/network access and absence of tested signed-ledger/service rollback remain blocking. A ledger hash is not an atomic backup; original release presence alone is not rehearsal. No independent promotion approval, new /opt source/venv, service cutover, orders or Webanalisa activation.
+- Independent S8 security/AF_UNIX broker/rollback review, source approval, VENV-only operator and Bottrade native Web 8877 dual-reader-FIRST remain pending. Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_PREAPPROVAL_OS_AND_ROLLBACK_INVENTORY_20261021.md.
+
 ## 2026-10-21 — L0/S8 WATCH complete-app SOURCE admission gate, NOT STAGED
 - Change SPOT_V4_L0_S8_WATCH_V11_INERT_SOURCE_ADMISSION_20261021. Read-only actual preflight verifies exact original 2,958 file fingerprint plus 2,958 private snapshot hashes and sole WATCH v1.1 delta. New explicit source-only root stage operator requires independently issued scoped no-venv/no-cutover/no-trade approval and atomic Linux renameat2 NOREPLACE before any /opt candidate exists.
 - 16 focused hermetic tests PASS; root-private 0600 receipt HOLD_SEPARATE_ROOT_OPERATOR_APPROVAL_ABSENT. New release remains ABSENT, no staging/venv/pip, no original BS/Signal Dev/Web 8877 or Webanalisa 8866/READY/PAPER/BE/LIVE/orders touched.

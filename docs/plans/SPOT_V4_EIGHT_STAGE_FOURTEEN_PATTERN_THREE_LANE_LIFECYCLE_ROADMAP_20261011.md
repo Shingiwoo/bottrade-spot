@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 source preapproval recovery inventory PASS, OS and rollback HOLD
+
+Root-only read-only gate revalidates all 2958 original/snapshot source hashes and sole WATCH builder delta, captures original five systemd unit and Web drop-in SHA, original native bridge/writer/reader/venv and actively appended v1.0 ledger. 17 tests PASS. Live writer is still User=root PrivateNetwork=no with no IP deny or AF_UNIX restriction; no independently rehearsed signed ledger/service recovery exists. So SOURCE VERIFIED but actual stage approval, full S8 capability isolation and tested rollback remain HOLD. A ledger hash is NOT a backup. Original BS, Signal Dev and Bottrade Web 8877 unchanged, Webanalisa 8866 disabled. Next design OS public broker/rollback before source admission and final-path venv, dual-schema reader FIRST before v1.1 native writer, L2 natural status/L3/L4 later. Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_PREAPPROVAL_OS_AND_ROLLBACK_INVENTORY_20261021.md.
+
+
 ## 2026-10-21 — L0/S8 READ-ONLY source admission PASS, actual /opt source staging HOLD
 
 A new fail-closed operator verifies all 2,958 original immutable app source SHA/modes and 2,958 private new source file hashes; only WATCH v1.1 differs. Nineteen new tests PASS, including synthetic Linux atomic no-overwrite and root approval/no-live-order negative controls. Real VPS source preflight PASS, but independent root SOURCE-only approval is absent; no new /opt candidate, venv or release. Do NOT execute source-only staging without separate owner review and approval. Continue separate VENV-only root review, full S8 OS/native/credential/rollback, and Bottrade Web 8877 native dual-reader FIRST before writer v1.1; L2 natural evidence PARTIAL, L3/L4 later. Webanalisa 8866 stays OFF. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_INERT_FULL_APP_RELEASE_ADMISSION_20261021.md.

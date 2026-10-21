@@ -1,3 +1,8 @@
+## 2026-10-21 — L0/S8 WATCH v1.1 source preapproval OS + rollback inventory (HOLD)
+- Implemented strictly read-only gate re-verifying complete 2958 source/SHA cohort and one WATCH delta, inventoried five active/disabled systemd units and Web 8877 drop-in SHA plus original bridge/writer/reader/venv/ledger. 17 new hermetic tests PASS.
+- Real root-only 0600 report: SOURCE VERIFIED and RECOVERY INVENTORY VERIFIED, but HOLD_OS_TRUST_BOUNDARY_AND_UNREHEARSED_ROLLBACK. Active Unified BS service still User=root, PrivateNetwork=no, IP egress not denied, no AF_UNIX restriction. Existing growing ledger SHA is a point-in-time observation, NOT a recoverable backup or signature verification.
+- No source root approval or /opt candidate, no pip/venv/restart/trade/rollback. Webanalisa 8866 disabled, Bottrade Web 8877 FRESH. Details docs/operations/SPOT_V4_L0_S8_WATCH_V11_PREAPPROVAL_OS_AND_ROLLBACK_INVENTORY_20261021.md.
+
 ## 2026-10-21 — L0/S8 WATCH v1.1 immutable source admission gate, root approval HOLD
 - Implemented exact root-only complete-app SOURCE admission operator with read-only default preflight. It rehashes all original 2,958 file SHA/modes, 2,958 protected private snapshot hashes and one reviewed WATCH v1.1 delta. Explicit future stage-source-only requires separate private root approval forbidding venv/service cutover/live orders and Linux atomic no-replace publication.
 - Actual VPS preflight verified source 2,958/2,958 and 2,957 unchanged, but returned HOLD_SEPARATE_ROOT_OPERATOR_APPROVAL_ABSENT. Source was NOT promoted into /opt; 19 new hermetic safety tests PASS. No pip/venv/active runtime or Webanalisa 8866 change.
