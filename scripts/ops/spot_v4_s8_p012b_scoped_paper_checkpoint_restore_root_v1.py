@@ -28,11 +28,13 @@ SOURCES = {
     "spot_v4_strategy_matrix_shadow_v1.py": "82ad4b4d9d0327289e5f9f73b213a77c39de32c11f5975a146c95fffffb41b18",
     "spot_v4_canonical_signal_dev_paper_v1.py": "db41daaa202d18733ec2b6f7a98cf186bbcf7d221abb83c988273e65562813e3",
 }
-# Only timers currently authorized for this maintenance transaction are paused.
-# The disabled housekeeping timer/service are observed and must stay dormant.
+# All three observed state writers must be quiesced together: Unified BS,
+# Signal Dev PAPER, and Macro Daily (weekly macro context output owner).
+# Disabled housekeeping remains separately asserted dormant and never started.
 TIMERS = (
     "spot-v4-unified-bs-v1.timer",
     "spot-v4-canonical-signal-dev-paper-v1.timer",
+    "spot-v4-macro-daily-0700-v1.timer",
 )
 SERVICES = tuple(x.removesuffix(".timer") + ".service" for x in TIMERS)
 HOUSEKEEPING_TIMER = "spot-v4-storage-housekeeping.timer"

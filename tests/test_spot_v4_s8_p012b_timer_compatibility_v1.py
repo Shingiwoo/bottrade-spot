@@ -12,7 +12,7 @@ spec = importlib.util.spec_from_file_location("p012b_under_test", SRC)
 p012b = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p012b)
 
-PRIMARY = ("spot-v4-unified-bs-v1.timer", "spot-v4-canonical-signal-dev-paper-v1.timer")
+PRIMARY = ("spot-v4-unified-bs-v1.timer", "spot-v4-canonical-signal-dev-paper-v1.timer", "spot-v4-macro-daily-0700-v1.timer")
 HOUSEKEEPING = "spot-v4-storage-housekeeping.timer"
 HOUSEKEEPING_SERVICE = "spot-v4-storage-housekeeping.service"
 
@@ -20,6 +20,7 @@ def simulated(states=None):
     states = states or {
         PRIMARY[0]: ("active", "enabled"),
         PRIMARY[1]: ("active", "enabled"),
+        PRIMARY[2]: ("active", "enabled"),
         HOUSEKEEPING: ("inactive", "disabled"),
         HOUSEKEEPING_SERVICE: ("inactive", "static"),
     }
@@ -51,12 +52,12 @@ class TestP012BTimerCompatibility(unittest.TestCase):
         command, calls = simulated()
         with patch.object(p012b, "command", command):
             state = p012b.timer_state()
-        self.assertEqual(len(state), 3)
+        self.assertEqual(len(state), 4)
         self.assertEqual(state[HOUSEKEEPING]["maintenance_action"], "NONE")
         self.assertFalse(any(c[1] in ("start", "stop") for c in calls))
 
     def test_housekeeping_active_rejected(self):
-        states={PRIMARY[0]:("active","enabled"),PRIMARY[1]:("active","enabled"),
+        states={PRIMARY[0]:("active","enabled"),PRIMARY[1]:("active","enabled"),PRIMARY[2]:("active","enabled"),
                 HOUSEKEEPING:("active","disabled"),HOUSEKEEPING_SERVICE:("inactive","static")}
         command, _ = simulated(states)
         with patch.object(p012b,"command",command):
@@ -64,7 +65,7 @@ class TestP012BTimerCompatibility(unittest.TestCase):
                 p012b.timer_state()
 
     def test_housekeeping_enabled_rejected(self):
-        states={PRIMARY[0]:("active","enabled"),PRIMARY[1]:("active","enabled"),
+        states={PRIMARY[0]:("active","enabled"),PRIMARY[1]:("active","enabled"),PRIMARY[2]:("active","enabled"),
                 HOUSEKEEPING:("inactive","enabled"),HOUSEKEEPING_SERVICE:("inactive","static")}
         command, _ = simulated(states)
         with patch.object(p012b,"command",command):
@@ -72,7 +73,7 @@ class TestP012BTimerCompatibility(unittest.TestCase):
                 p012b.timer_state()
 
     def test_housekeeping_service_active_rejected(self):
-        states={PRIMARY[0]:("active","enabled"),PRIMARY[1]:("active","enabled"),
+        states={PRIMARY[0]:("active","enabled"),PRIMARY[1]:("active","enabled"),PRIMARY[2]:("active","enabled"),
                 HOUSEKEEPING:("inactive","disabled"),HOUSEKEEPING_SERVICE:("active","static")}
         command, _ = simulated(states)
         with patch.object(p012b,"command",command):
@@ -80,7 +81,7 @@ class TestP012BTimerCompatibility(unittest.TestCase):
                 p012b.timer_state()
 
     def test_missing_primary_timer_blocks(self):
-        states={PRIMARY[0]:("inactive","enabled"),PRIMARY[1]:("active","enabled"),
+        states={PRIMARY[0]:("inactive","enabled"),PRIMARY[1]:("active","enabled"),PRIMARY[2]:("active","enabled"),
                 HOUSEKEEPING:("inactive","disabled"),HOUSEKEEPING_SERVICE:("inactive","static")}
         command, _ = simulated(states)
         with patch.object(p012b,"command",command):
@@ -95,20 +96,20 @@ class TestP012BTimerCompatibility(unittest.TestCase):
         self.assertEqual(starts,list(PRIMARY))
 
     def test_restore_fails_on_changed_housekeeping(self):
-        states={PRIMARY[0]:("active","enabled"),PRIMARY[1]:("active","enabled"),
+        states={PRIMARY[0]:("active","enabled"),PRIMARY[1]:("active","enabled"),PRIMARY[2]:("active","enabled"),
                 HOUSEKEEPING:("active","disabled"),HOUSEKEEPING_SERVICE:("inactive","static")}
         command, calls = simulated(states)
         with patch.object(p012b,"command",command),patch.object(p012b.time,"sleep",lambda _:None):
             self.assertFalse(p012b.restore_timers())
         self.assertNotIn(HOUSEKEEPING,[a[2] for a in calls if a[:2]==("systemctl","start")])
 
-    def test_failsafe_only_two_primary_timers(self):
+    def test_failsafe_only_affected_timers(self):
         command,calls=simulated()
         with patch.object(p012b,"command",command):
             result=p012b.arm_failsafe()
         self.assertTrue(result.endswith(".timer"))
         launch=next(c for c in calls if c[0]=="systemd-run")
-        self.assertEqual(launch[-2:],PRIMARY)
+        self.assertEqual(launch[-len(PRIMARY):],PRIMARY)
         self.assertNotIn(HOUSEKEEPING,launch)
 
     def test_source_pin_exact_current_production_sha(self):
