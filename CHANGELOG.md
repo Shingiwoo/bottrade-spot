@@ -1,3 +1,8 @@
+## 2026-10-21 — Capital Rotation P0 Web-only live RS 1H/BTC observation
+- Existing trusted presentation Web 8877 now has a source-only read model for current strict causal UMC 1H coin-vs-BTC RS (percentage points); separate from producer Live RS score, ROT/IGN, states and execution authority. No new scanner/collector/timer or paid API.
+- Available in Capital Rotation table, detail and Copy Detail with status/time/source metadata; explicit MISSING/STALE/FUTURE/UNVERIFIED; cache-busted JS v7. Source tests and isolated real VPS GET handler acceptance; root-protected presentation staged release subject to actual deployment gate.
+- Original root PAPER sidecar, READY/PAPER/Telegram/BE/LIVE and historical replay unchanged; P0 producer/writable root original source trust still HOLD. Operations: docs/operations/SPOT_V4_CAPITAL_ROTATION_P0_WEB_RS_OBSERVATION_20261021.md.
+
 ## 2026-10-21 — Capital Rotation P0 root source-trust closure gate (SOURCE ONLY)
 - Extended the existing RS-only staging trust preflight beyond writable parents: now scans original PAPER Python and bytecode trees for effective SentinelX writes, non-root-owned code, group/world-writable files, symlinks and writable caches. Exact production scan: 923 Python/bytecode/extension source files; 827 directly writable, 495 non-root-owned, 760 group/world-writable (overlapping categories); seven writable source directories.
 - 50 focused Capital Rotation/RS/negative-security tests PASS. Original application, ACLs, Web 8877, service/PAPER timer, READY/Telegram/BE/live orders unchanged. Root source trust is still **HOLD**; requires independently verified root-owned protected release before scoped RS cutover.
