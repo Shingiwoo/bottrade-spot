@@ -34,3 +34,8 @@ This code does not stage the complete 2958-file original-sized app release. Full
 References: https://pip.pypa.io/en/stable/topics/secure-installs/ ; https://docs.python.org/3/library/venv.html
 
 Terminal: L0/S8 EXECUTABLE HOLD, L2 NATURAL EVIDENCE PARTIAL, NO ACTIVE CHANGE.
+
+
+## 2026-10-21 — Complete SOURCE SNAPSHOT now ready in private staging, still NOT an executable release
+
+A new independently hashed 2,958-file original-preserving WATCH v1.1 FULL APP source-only snapshot has been created outside /opt, with only one changed native WATCH builder, and a protected 0600 source manifest (SHA 30137c769fdc34a525c9aa67f8fa1c74f6a22b94897cc395d624e9f3cb60e6d0). This closes the private source completeness checkpoint, but NOT the requirement for an independently admitted full application RELEASE at the planned final /opt path. Operator preflight remains HOLD, no root VENV-only approval, pip, venv or cutover. See docs/operations/SPOT_V4_L0_S8_WATCH_V11_COMPLETE_INERT_APP_SOURCE_SNAPSHOT_20261021.md.

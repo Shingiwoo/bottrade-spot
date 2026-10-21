@@ -2,6 +2,11 @@
 
 Status: OWNER-APPROVED IMPLEMENTATION ROADMAP / NOT IMPLEMENTED / NOT DEPLOYED
 
+## 2026-10-21 — L0/S8 COMPLETE source snapshot PASS, immutable executable release HOLD
+
+From the original root-owned, immutable v1.0 WATCH release 2,958-file pinned full-app fingerprint, an on-demand NONEXECUTABLE root-private source builder now preserves 2,957 identical original files and substitutes exactly one reviewed WATCH v1.1 source file. All 2,958 private copied file hashes checked against a complete 0600 manifest, thirteen synthetic tests PASS. The snapshot is intentionally restricted to audit staging and does NOT create the future /opt release b6834f67, venv, pip, root operator approval or service cutover; Webanalisa 8866 remains disabled. Next independent admission of the FULL source release and rollback/mode/OS S8 controls, then separate final-path offline VENV-only approval and native Bottrade Web 8877 dual-reader-first. L2 natural geometry PARTIAL; L3 movement/L4 lanes later. Runbook docs/operations/SPOT_V4_L0_S8_WATCH_V11_COMPLETE_INERT_APP_SOURCE_SNAPSHOT_20261021.md.
+
+
 ## 2026-10-21 — L0/S8 VENV-only root operator implemented but PRE-FLIGHT HOLD
 
 Following the complete 18 wheel archive/record and 13-edge default PEP508 dependency review, a new VENV-only root installer source now has separate read-only preflight and explicitly authorized install modes. It does NOT create full app source, move old venv, change Unified BS/Signal Dev/Web 8877 services, activate Webanalisa 8866, or authorize READY/PAPER/BE/LIVE. Real root VPS preflight correctly HOLDs due to new immutable FULL 2,500+ source-file root manifest and separate no-trade VENV-only operator approval ABSENT. Fifteen synthetic unit tests PASS; no pip or venv execution. Next independently create/review full source release, verify credentials/OS/ELF and rollback and coordinate Web native dual-reader FIRST. L2 natural status reasons, L3 movement and L4 FAST/MEDIUM/SWING remain future gates. Details docs/operations/SPOT_V4_L0_S8_WATCH_V11_VENV_ONLY_OPERATOR_INSTALLER_20261021.md.
