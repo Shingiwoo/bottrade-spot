@@ -161,6 +161,8 @@ def plan(root: Path, *, max_bytes: int = DEFAULT_SEGMENT_BYTES,
         "available_gib": round(free / (1 << 30), 3),
         "eligible": not blocking, "blocked_reasons": blocking,
         "active_log_rotate": False, "active_log_truncate": False,
+        "reclaim_disk_bytes": 0,
+        "approved_sha_role": "AUDIT_LABEL_ONLY_EXTERNAL_TRUST_REQUIRED",
         "trading_authority": "NONE",
     }
 
@@ -175,7 +177,8 @@ def _sync_dir(path: Path) -> None:
 
 def _write_manifest_atomic(path: Path, body: dict[str, Any]) -> None:
     tmp = path.with_name(f".{MANIFEST}.{os.getpid()}.tmp")
-    with tmp.open("x", encoding="utf-8") as f:
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(body, f, sort_keys=True, indent=2)
         f.write("\n")
         f.flush()
@@ -188,7 +191,8 @@ def _stream_segment(source: Path, start: int, end: int, output: Path) -> dict[st
     digest = hashlib.sha256()
     records = 0
     limit = end - start
-    with source.open("rb") as src, output.open("xb") as raw:
+    fd = os.open(str(output), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with source.open("rb") as src, os.fdopen(fd, "wb") as raw:
         src.seek(start)
         with gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=6, mtime=0) as zipped:
             while limit:
@@ -232,6 +236,8 @@ def execute(root: Path, *, approved_sha: str, max_bytes: int = DEFAULT_SEGMENT_B
     """Copy a verifiable segment; does not touch the active append-only file."""
     if not SHA_RE.fullmatch(approved_sha):
         raise ArchiveHold("EXACT_APPROVED_SOURCE_SHA_REQUIRED")
+    # The SHA is an operator/audit identifier, NOT proof that this checkout
+    # is trusted. Release authorization and source verification are external.
     before = plan(root, max_bytes=max_bytes)
     if not before["eligible"]:
         raise ArchiveHold("PREVIEW_GATE_HOLD:" + ",".join(before["blocked_reasons"]))
