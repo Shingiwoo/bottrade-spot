@@ -100,6 +100,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--timeout", type=float, default=30.0)
     p.add_argument("--retries", type=int, default=3)
     p.add_argument("--no-rest-tail", action="store_true")
+    p.add_argument("--rest-tail-max-days", type=int, default=7,
+                   help="Default 7. Opt-in 8-30 only for explicit symbols, one worker, valid delist preflight.")
     p.add_argument("--force", action="store_true")
     p.add_argument("--source-git-sha")
     p.add_argument("--dry-run", action="store_true")
@@ -137,6 +139,15 @@ def main() -> int:
         raise SystemExit("ARCHIVE_END_BEFORE_START")
     if args.workers < 1 or args.workers > 32:
         raise SystemExit("WORKERS_MUST_BE_1_TO_32")
+    if not 1 <= args.rest_tail_max_days <= 30:
+        raise SystemExit("REST_TAIL_MAX_DAYS_MUST_BE_1_TO_30")
+    if args.rest_tail_max_days > 7 and (
+        not args.symbols or len(args.symbols) > 10
+        or len(set(args.symbols)) != len(args.symbols)
+        or args.max_symbols != 0 or args.workers != 1
+        or args.no_rest_tail or args.force
+    ):
+        raise SystemExit("EXTENDED_TAIL_REQUIRES_EXPLICIT_SYMBOLS_ONE_WORKER_NO_FORCE")
 
     intervals = tuple(
         part.strip()
@@ -206,6 +217,7 @@ def main() -> int:
     print(f"START={args.start}")
     print(f"ARCHIVE_END={args.archive_end}")
     print(f"REST_TAIL={'NO' if args.no_rest_tail else 'YES'}")
+    print(f"REST_TAIL_MAX_DAYS={args.rest_tail_max_days}")
     print(f"DECISION_AUTHORITY={DECISION_AUTHORITY}")
     print(f"EXECUTION_EFFECT={EXECUTION_EFFECT}")
 
@@ -228,6 +240,7 @@ def main() -> int:
             start=args.start,
             archive_end=args.archive_end,
             rest_tail=not args.no_rest_tail,
+            rest_tail_max_days=args.rest_tail_max_days,
             timeout=args.timeout,
             retries=args.retries,
             force=args.force,
