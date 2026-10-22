@@ -60,7 +60,7 @@ class PublicCacheTests(unittest.TestCase):
         cache=m.ExchangeInfoSingleflight()
         data={'method':'GET','path':'/api/v3/exchangeInfo','params':{}}
         seen=[]
-        def mock_fetch(req,session):
+        def mock_fetch(req,session,on_response=None):
             seen.append(req['path'])
             return {'symbols':[]}
         with patch.object(m,'fetch_public_json',mock_fetch):
