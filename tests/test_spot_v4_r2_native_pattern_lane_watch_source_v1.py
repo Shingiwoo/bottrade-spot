@@ -131,3 +131,26 @@ def test_actual_native_builder_simulated_closed_bars_gives_hashable_watch_packet
     assert set(result['pattern_timeframes'])=={'1h','4h','1d'}
     assert len(result['source_packet_sha256']['native_htf'])==64
     assert result['canonical_ready_authorized'] is False
+
+
+def test_unattested_htf_injected_15m_never_appears_in_fast_or_pattern_projection():
+    """Prevent imported HTF[15m] from bypassing FAST current Generation provenance."""
+    kw=source()
+    native=kw['native_htf']
+    forged=deepcopy(native['timeframes']['1h'])
+    forged['closed_bar_cutoff']='2026-10-12T00:45:00Z'
+    for row in forged['pattern_evidence'].values():
+        row['timeframe']='15m'
+        row['source_close_time']='2026-10-12T00:45:00Z'
+        if row['pattern_status']=='CONFIRMED':
+            row['confirmation_close_time']='2026-10-12T00:45:00Z'
+    native['timeframes']['15m']=forged
+    output=build(**kw)
+    assert output['status']=='PASS_NATIVE_PATTERN_LANE_WATCH_ONLY'
+    assert output['lane_watch_status']=='PARTIAL_LANE_PATTERN_WATCH_ONLY'
+    assert output['lanes']['FAST']['status']=='PARTIAL'
+    assert output['lanes']['FAST']['missing_or_invalid']==['15m:DATA_UNAVAILABLE']
+    assert '15m' not in output['pattern_timeframes']
+    assert output['lanes']['SWING']['confirmed_bullish']==1
+    assert output['lanes']['MEDIUM']['confirmed_bearish_risk_watch']==1
+    assert output['canonical_ready_authorized'] is False

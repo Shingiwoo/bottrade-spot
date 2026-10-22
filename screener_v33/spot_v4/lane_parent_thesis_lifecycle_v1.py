@@ -1036,7 +1036,12 @@ def build_lane_pattern_confluence_watch_v1(
 
     # A separate 15m packet must prove the same exact opportunity episode and
     # market-context identity. Never borrow 1h evidence to fill a missing 15m.
-    frames = dict(frames)
+    # The native HTF contract owns 1h/4h/1d only. FAST 15m must originate
+    # from the distinct, current-episode signed 15m packet below; accepting an
+    # embedded HTF["15m"] would bypass exact opportunity/market-context/episode
+    # matching and could mislabel a stale 15m pattern as a current FAST trigger.
+    # Missing 15m stays FAST PARTIAL; unaffected MEDIUM/SWING evidence survives.
+    frames = {tf: value for tf, value in frames.items() if tf != "15m"}
     fast_error = None
     if fast_15m is not None:
         from screener_v33.spot_v4.native_htf_structure_v1 import (
