@@ -5,6 +5,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 from screener_v33.spot_v4.capital_rotation_shadow_v1 import (
     build_shadow_snapshot,
     project_ui_files,
