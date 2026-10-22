@@ -1,3 +1,9 @@
+## 2026-10-22 — Capital Rotation S8 runtime dependency audit (NOT DEPLOYED)
+- CHANGE_ID SPOT_V4_CR_S8_DEPENDENCY_AUDIT_20261022: source-only read-only journal and effective systemd service identity observer plus synthetic tests.
+- Trusted S8 Paper runs as spotv4paper but inline Micro Sonar requires root before it can drop to spotv4micro. Upstream fail-closed gating holds Major Mover and Capital Rotation; 120/120 journal cycles confirmed. Do NOT elevate paper to root or disable sandbox.
+- Source regression 407 PASS + 39 subtests, 1 skipped. No production service, historical data, canonical order, journal or permission changes.
+- Runbook: docs/operations/SPOT_V4_CR_S8_MICRO_DEPENDENCY_AUDIT_20261022.md. Separately gated 1H/D1 history and log archive actions remain unapproved.
+
 ## 2026-10-22 — Capital Rotation bounded 1H/D1 operator release preflight (NOT DEPLOYED)
 - CHANGE_ID SPOT_V4_CR_RECOVERY_PREFLIGHT_20261022. Added scripts/spot_v4_cr_recovery_release_preflight_v1.py and independent synthetic tests; all outputs strictly read-only, execution_allowed=false.
 - 395 Capital Rotation tests PASS and 39 subtests PASS; 1 skipped. Historical Oct 5 1H daily archive ZIP HTTP404 now demoted to advisory only if normalized candle continuity independently proves it covered; any unknown/recent failure or internal hole HOLDs.
