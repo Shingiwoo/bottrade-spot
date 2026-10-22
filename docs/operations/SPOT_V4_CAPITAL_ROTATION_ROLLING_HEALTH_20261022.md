@@ -51,3 +51,23 @@ Disk free 120.252 GiB (WARN) vs critical limit 120 GiB.
 
 Preview is NOT evidence of production writer permission. Source-only.
 No normalized data, scheduler, trading authority or live pipeline changed.
+
+## 22 October source failure classification and interior hole correction
+
+The updated read-only health gate now refuses a 1H/D1 tail tranche if a
+normalized closed candle is absent at or before the latest confirmed
+normalized checkpoint, even when additional candles are missing at the tail.
+Unresolved source failure entries also hold the tranche.
+
+One strictly limited exception recognizes old 1H Binance daily ZIP HTTP 404
+(status NOT_AVAILABLE, source_key daily:YYYY-MM-DD, integer http_status 404)
+when its day is before the checkpoint day AND every preceding 120-day
+closed normalized candle is present with no duplicates/invalid rows.
+The original failure remains in manifest, reported as historical covered
+rather than deleted. Unknown or recent errors always HOLD.
+
+Live read-only at 2026-10-22T06:00:15Z: both BTCUSDT and ETHUSDT have
+one historical October 5 1H ZIP 404, classified covered=1 unresolved=0.
+Both verified 1H tails begin Oct 6 01:00Z, with 389 missing closed bars.
+Both D1 tails begin Oct 14 with 8 missing bars. No source writes performed.
+See docs/operations/SPOT_V4_CR_RECOVERY_RELEASE_PREFLIGHT_20261022.md.
