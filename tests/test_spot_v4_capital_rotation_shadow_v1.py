@@ -317,3 +317,40 @@ def test_d3_candidate_exports_hyper_armed_evidence_gate_contract():
     assert gate["min_ignition_evidence_coverage"] == 0.60
     assert gate["live_rs_required"] is True
     assert row["state_before_evidence_gate"] is not None
+
+
+def test_capital_rotation_writer_lock_prevents_second_writer(tmp_path):
+    import fcntl
+    import stat
+
+    runner = _load_shadow_runner_module()
+    payload = {"evaluated_at": "2026-10-22T01:00:00Z", "candidates": []}
+    result = runner.append_transition_events(tmp_path, payload)
+    assert result["events_appended"] == 0
+    lock_path = tmp_path / ".events-writer.lock"
+    assert lock_path.is_file()
+    assert stat.S_IMODE(lock_path.stat().st_mode) == 0o600
+    before = (tmp_path / "state.json").read_bytes()
+    with lock_path.open("r+b") as held:
+        fcntl.flock(held.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(RuntimeError, match="CAPITAL_ROTATION_EVENT_WRITER_BUSY"):
+            runner.append_transition_events(tmp_path, payload)
+        fcntl.flock(held.fileno(), fcntl.LOCK_UN)
+    assert (tmp_path / "state.json").read_bytes() == before
+    assert runner.append_transition_events(tmp_path, payload)["events_appended"] == 0
+
+
+def test_capital_rotation_writer_symlink_root_or_lock_fails_closed(tmp_path):
+    runner = _load_shadow_runner_module()
+    payload = {"evaluated_at": "2026-10-22T01:00:00Z", "candidates": []}
+    actual = tmp_path / "actual"
+    actual.mkdir()
+    linked = tmp_path / "linked"
+    linked.symlink_to(actual, target_is_directory=True)
+    with pytest.raises(ValueError, match="STATE_ROOT_SYMLINK_BLOCKED"):
+        runner.append_transition_events(linked, payload)
+    assert not (actual / "state.json").exists()
+    (actual / ".events-writer.lock").symlink_to(tmp_path / "other")
+    with pytest.raises(OSError):
+        runner.append_transition_events(actual, payload)
+    assert not (actual / "state.json").exists()
