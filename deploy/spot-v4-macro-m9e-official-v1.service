@@ -1,0 +1,26 @@
+[Unit]
+Description=BOTTRADE-SPOT M9E official Macro BTC event tick (M2 only, no trading)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/home/coin_screener_v4_0_0_rc1_1/app
+Environment=PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/app
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=SPOT_V4_MACRO_AUTOMATION_ENABLED=1
+Environment=SPOT_V4_MACRO_EVENT_AUTO=1
+Environment=SPOT_V4_MACRO_AUTO_PUBLISH=0
+Environment=SPOT_V4_MACRO_WEEKLY_AUTO=0
+Environment=SPOT_V4_MACRO_REACTION_AUTO=0
+Environment=SPOT_V4_MACRO_REFORECAST_AUTO=0
+Environment=SPOT_V4_MACRO_POSTWEEK_AUTO=0
+ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_macro_automation_v1.py --state-root /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1
+ProtectSystem=strict
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0027
+TimeoutStartSec=100

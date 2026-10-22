@@ -1,0 +1,12 @@
+[Unit]
+Description=BOTTRADE-SPOT M9E official event source checks every 5 minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/5:00
+AccuracySec=30s
+RandomizedDelaySec=0
+Persistent=true
+Unit=spot-v4-macro-m9e-official-v1.service
+
+[Install]
+WantedBy=timers.target

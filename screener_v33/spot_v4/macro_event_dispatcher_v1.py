@@ -230,6 +230,63 @@ def schedule_m2_event_jobs(
     }
 
 
+def _extract_dol_pdf_text(raw: bytes) -> str:
+    """Read a genuine bounded DOL PDF; no content when parser unavailable."""
+    if not isinstance(raw, bytes) or not raw.startswith(b"%PDF-") or len(raw) > 1_500_000:
+        raise ValueError("INVALID_DOL_PDF")
+    from io import BytesIO
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:
+        raise ValueError("DOL_PDF_READER_UNAVAILABLE") from exc
+    reader = PdfReader(BytesIO(raw), strict=True)
+    if not 1 <= len(reader.pages) <= 30:
+        raise ValueError("DOL_PDF_PAGE_COUNT")
+    return " ".join(page.extract_text() or "" for page in reader.pages[:2])
+
+
+def _poll_dol_claims_pdf(event: Mapping[str, Any], *, now: datetime,
+                         http_get: Callable[[str, float], Mapping[str, Any]],
+                         timeout_seconds: float) -> dict[str, Any]:
+    """Pinned 22 Oct official press PDF, not rolling /ui/data.pdf."""
+    import base64
+    from hashlib import sha256
+    url = "https://oui.doleta.gov/press/2026/102226.pdf"
+    response = dict(http_get(url, timeout_seconds))
+    calls = 2
+    if response.get("status_code") != 200:
+        return {"status":"WAIT_OFFICIAL","reason":"DOL_PDF_SOURCE_UNAVAILABLE",
+                "reference":url,"network_call_count":calls}
+    parsed = urlparse(str(response.get("final_url") or ""))
+    if parsed.scheme != "https" or parsed.hostname != "oui.doleta.gov" or parsed.path != "/press/2026/102226.pdf":
+        return {"status":"INVALID_SOURCE_PAYLOAD","reason":"DOL_PDF_UNTRUSTED_REDIRECT","network_call_count":calls}
+    try:
+        raw = base64.b64decode(response.get("body_base64") or "",validate=True)
+        txt = re.sub(r"\s+"," ",_extract_dol_pdf_text(raw))
+    except (ValueError, TypeError, OSError):
+        return {"status":"WAIT_OFFICIAL","reason":"DOL_PDF_UNREADABLE","network_call_count":calls}
+    if not (re.search(r"Thursday,?\s+October\s+22,?\s+2026",txt,re.I)
+            and re.search(r"UNEMPLOYMENT\s+INSURANCE\s+WEEKLY\s+CLAIMS",txt,re.I)
+            and re.search(r"in the week ending\s+October\s+17",txt,re.I)):
+        return {"status":"WAIT_OFFICIAL","reason":"DOL_PDF_WRONG_RELEASE","network_call_count":calls}
+    actual = re.search(r"in the week ending\s+October\s+17,?\s+the advance figure for seasonally adjusted\s+initial\s+claims was\s+([0-9]{1,3}(?:,[0-9]{3})+)",txt,re.I)
+    previous = re.search(r"previous week's level was revised\s+(?:up|down)\s+by\s+[0-9]{1,3}(?:,[0-9]{3})+\s+from\s+[0-9]{1,3}(?:,[0-9]{3})+\s+to\s+([0-9]{1,3}(?:,[0-9]{3})+)",txt,re.I)
+    if not actual or not previous:
+        return {"status":"WAIT_OFFICIAL","reason":"DOL_PDF_VALUE_NOT_PARSEABLE","network_call_count":calls}
+    a=int(actual.group(1).replace(",",""))
+    prev=int(previous.group(1).replace(",",""))
+    if not (50_000 <= a <= 1_000_000 and 50_000 <= prev <= 1_000_000):
+        return {"status":"INVALID_SOURCE_PAYLOAD","reason":"DOL_PDF_VALUE_OUT_OF_RANGE","network_call_count":calls}
+    return {"status":"OFFICIAL_ACTUAL","network_call_count":calls,"official_actual":{
+        "source_id":"DOL:DOL-INITIAL-CLAIMS-2026-10-22:PDF",
+        "source_type":"DEPARTMENT_OF_LABOR","publisher":"U.S. Department of Labor",
+        "reference":url,"document_sha256":sha256(raw).hexdigest(),
+        "retrieved_at":now.astimezone(UTC).isoformat(),"actual_verified":True,
+        "actual":a,"previous_revised":prev,"actual_unit":"CLAIMS_PERSONS",
+        "measurement_week_ending":"2026-10-17","release_date":"2026-10-22",
+        "source_access_mode":"OFFICIAL_PDF_DIRECT"}}
+
+
 def _http_get(url: str, timeout_seconds: float = HTTP_TIMEOUT_SECONDS) -> dict[str, Any]:
     request = Request(
         url,
@@ -240,10 +297,15 @@ def _http_get(url: str, timeout_seconds: float = HTTP_TIMEOUT_SECONDS) -> dict[s
     )
     try:
         with urlopen(request, timeout=float(timeout_seconds)) as response:
-            body = response.read(2_000_000).decode("utf-8", errors="replace")
+            raw = response.read(1_500_001 if url.endswith(".pdf") else 2_000_000)
             final_url = response.geturl()
             status = int(getattr(response, "status", 200))
-            return {"status_code": status, "body": body, "final_url": final_url}
+            if url.endswith(".pdf"):
+                import base64
+                return {"status_code":status, "final_url":final_url,
+                        "body_base64":base64.b64encode(raw).decode("ascii")}
+            return {"status_code":status,"final_url":final_url,
+                    "body":raw.decode("utf-8",errors="replace")}
     except HTTPError as exc:
         return {
             "status_code": int(exc.code),
@@ -573,8 +635,11 @@ def _poll_dol_initial_claims(
     release_url = f"https://www.dol.gov/newsroom/releases/eta/eta{release:%Y%m%d}"
     response = dict(http_get(release_url, timeout_seconds))
     if response.get("status_code") != 200:
-        return {"status": "WAIT_OFFICIAL", "reason": response.get("error") or f"HTTP_{response.get('status_code')}",
-                "reference": release_url, "network_call_count": 1}
+        if event.get("event_id") == "DOL-INITIAL-CLAIMS-2026-10-22":
+            return _poll_dol_claims_pdf(event, now=now, http_get=http_get,
+                                        timeout_seconds=timeout_seconds)
+        return {"status":"WAIT_OFFICIAL","reason":"DOL_HTML_UNAVAILABLE",
+                "reference":release_url,"network_call_count":1}
     final_url = str(response.get("final_url") or "")
     parsed = urlparse(final_url)
     if (parsed.hostname or "").lower() != "www.dol.gov" or not parsed.path.lower().endswith(f"/eta/eta{release:%Y%m%d}"):

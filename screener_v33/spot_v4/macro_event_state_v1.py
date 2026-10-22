@@ -450,6 +450,31 @@ def build_event_state(
         if errors:
             raise MacroEventValidationError(errors)
 
+    # Match the frozen forecast's comparison unit before classification and
+    # persistence. DOL publishes individual persons; W43 froze thousands.
+    if actual_payload is not None and event_id.startswith("DOL-INITIAL-CLAIMS-"):
+        forecast = next((row for row in data.get("forecast_actual_ranges") or []
+                         if row.get("event_id") == event_id), None)
+        expected_unit = forecast.get("unit") if isinstance(forecast, Mapping) else None
+        incoming_unit = str(actual_payload.get("actual_unit") or "")
+        value = actual_payload.get("actual")
+        if expected_unit == "THOUSAND_PERSONS":
+            if incoming_unit != "CLAIMS_PERSONS" or type(value) not in (int,float) or not 50_000 <= value <= 1_000_000:
+                raise MacroEventValidationError(("actual.unit:CLAIMS_PERSONS_50000_TO_1000000_REQUIRED_FOR_THOUSAND_PERSONS",))
+            actual_payload["raw_actual"] = value
+            actual_payload["raw_actual_unit"] = "CLAIMS_PERSONS"
+            actual_payload["actual"] = value / 1000
+            actual_payload["actual_unit"] = "THOUSAND_PERSONS"
+            actual_payload["unit_normalization"] = "PERSONS_DIVIDE_BY_1000"
+            previous = actual_payload.get("previous_revised")
+            if previous is not None:
+                if type(previous) not in (int,float) or not 50_000 <= previous <= 1_000_000:
+                    raise MacroEventValidationError(("actual.previous_revised:CLAIMS_PERSONS_INVALID",))
+                actual_payload["raw_previous_revised"] = previous
+                actual_payload["previous_revised"] = previous / 1000
+        elif expected_unit not in (None,"CLAIMS_PERSONS"):
+            raise MacroEventValidationError(("actual.unit:UNKNOWN_FROZEN_FORECAST_UNIT",))
+
     if actual_payload is not None:
         lifecycle = "OFFICIAL_ACTUAL"
         actual_value = actual_payload.get("actual")
