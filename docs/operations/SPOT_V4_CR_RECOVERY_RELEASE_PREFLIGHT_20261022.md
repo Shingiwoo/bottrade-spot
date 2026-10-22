@@ -78,3 +78,16 @@ eligible_at_preview true, zero blockers, execution_allowed false.
 5. Archive COPY separately only with authorization and sufficient space.
    Inventory all downstream readers before true active-log rotation.
 6. Do not change READY, PAPER, BE, Telegram, live orders, or trade authority.
+
+## Closed-candle byte-level completeness refinement
+
+Real BTC/ETH 1H and D1 monthly CSVs contain both open_time_ms and
+close_time_ms. A read-only audit of all 20,018 stored BTC/ETH rows found
+zero close-time mismatches. The rolling monitor now requires the exact
+closed UTC bar relation close_time_ms = open_time_ms + interval_ms - 1
+inside its 120-day window; a malformed close time does not count as a
+valid closed candle and contributes to invalid-data HOLD.
+
+A historical daily ZIP 404 can be deemed covered only when the date also
+lies inside the independently verified 120-day window; 404s older than
+that window are not assumed covered. The original manifest remains intact.
