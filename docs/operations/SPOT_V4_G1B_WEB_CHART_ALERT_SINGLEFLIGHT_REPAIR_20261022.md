@@ -31,3 +31,23 @@ Deployment state when this document is authored: pending QA. Do not claim deploy
 - One optional cold-exchangeInfo test collection needs FastAPI, unavailable in the pinned Unified-BS pytest venv; that selection was excluded from the 73-test run. This is **not** counted as a pass. The exact current Web production venv imported patched Web code and FastAPI application successfully and preserved **50** routes including /health, /api/latest, candidate chart and Quick Radar. Its venv has FastAPI but no pytest; no dependency modifications were made.
 - App/source variance disclosed: Web production app.py differs from Git main, so an entire Git-main application replacement is **forbidden** in this milestone; the two audited module bytes only may be overlaid onto a copy of the running release.
 - Gate A/Market Data single-IP quota coordination remains HOLD pending real shared-IP attribution; PASS here is strictly duplicate suppression for UI reads.
+
+## Production deployment and independent verification — PASS (2026-10-22)
+
+**Git source:** PR #1480 merged into main at `8fff386df3f3801eadf471efdf0a813fa1eec9b5`; tested patch parent `4ce5f564b087852952dbd7db0da5fd71b904177e`.
+
+**Predeploy:** exact current production chart/alert baselines match Git HEAD^, standalone immutable staging release compiled and imported successfully under the production trusted Web Python/venv; all 50 FastAPI routes remained registered. No library installation or git-main `app.py` replacement.
+
+**Scoped deployment:** atomically replaced the `/home/coin_screener_v4_0_0_rc1_1/presentation/current` symlink with new immutable release `releases/s8-web-singleflight-4ce5f564-20261022`, restarted **only** existing `fresh-rotation-web.service`. The previous immutable release `releases/sonar-public-private-separation-903a11d2-20261022` remains unchanged and is the exact rollback target (atomic symlink restore, restart Web). No systemd unit/drop-in, BS, PAPER, market broker or shared-IP governor was modified.
+
+**Runtime receipt** (root read-only SentinelX verification at `2026-10-22T11:14:45Z`):
+- Actual `fresh-rotation-web.service` active, PID `1307336`, effective process cwd exactly the new immutable release.
+- SHA256 `spot_v4_web/app.py` **unchanged**: `3b96b6d9794b14a6023d85227c32c52aa2fd3a50c81c77190df28567e7967d22`.
+- SHA256 deployed `spot_v4_web/chart_data.py`: `58f34ba4c5578223ef39e562e96034416c9eb3001f50d73bdfcb8dbb80120ae8`.
+- SHA256 deployed `spot_v4_web/alert_data.py`: `4be848836411262c2345e2994ac6bae9fa671ea84d4f18952417874964f55021`.
+- Loopback read-only verification: GET `/health` **HTTP200**, `/api/latest` **HTTP200**, `/api/v2/sonar` **HTTP200**, unauthenticated `/api/v2/research/evidence` **HTTP401** (private authentication not relaxed).
+- Effective service security: `ProtectSystem=strict`, `ProtectHome=read-only`, `NoNewPrivileges=yes` unchanged. No new listener, endpoint or timeout policy.
+- `spot-s8-public-market-bs.service`, `spot-s8-public-market-paper.service` and both original owner timers remained **active**. S8 natural Stage diagnostic: `PASS_RESEARCH_STAGE_RECEIPT_CYCLE`, `native_watch_appended=3`; `ready_mutation=false`, `paper_mutation=false`, `be_mutation=false`, `live_order_change=false`.
+- No live Binance call was initiated by the QA probes; GET API tests on localhost were scoped to existing read-only projection/auth routes. Exact reduction in production request weight needs forward observations, **not claimed here**.
+
+**Acceptance:** `AUDIT=PASS; REPAIR=PASS; TEST=PASS (73 + 7 subtests); DEPLOY=PASS; VERIFY=PASS` for **only the Web chart/alert duplicate-request suppression**. The separately run optional cold-exchangeInfo suite lacked FastAPI in the isolated BS pytest venv; its unexecuted cases are not included in these counts. Real same-IP G1B Gate A remains `HOLD_FULL_IP_COVERAGE`, Gate B `NOT_AUTHORIZED` because Web/other senders still have independent direct public REST paths and no cross-owner observed weight ledger. The expected no-effect boundaries are not evidence of complete quota control.
