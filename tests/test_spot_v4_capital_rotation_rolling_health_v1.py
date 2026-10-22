@@ -118,7 +118,8 @@ def test_stale_1h_and_1d_detected_even_with_120d_history(tmp_path):
         assert item["missing_since_checkpoint"] == 2
         assert item["rolling_coverage"]["missing_bars"] == 2
         assert item["source_failures"] == 1
-        assert item["catch_up_preview"]["windows"][0]["bars"] == 2
+        assert item["recovery_status"] == "HOLD_SOURCE_FAILURES"
+        assert item["catch_up_preview"]["windows"] == []
     assert report["readings"]["1h"]["counts"]["source_failures"] == 1
 
 
@@ -216,8 +217,38 @@ def test_valid_stale_manifest_matches_archive_and_proposes_bounded_tail():
         "latest_normalized_open_utc": health.iso_ms(last),
         "duplicate_bars": 0, "invalid_partitions_or_bars": 0,
         "missing_bars": 9,
+        "first_missing_open_utc": health.iso_ms(last + 86_400_000),
     }
     gate = health.anchor_recovery_gate(last, observed, target, "1d")
     assert gate["status"] == "TAIL_GAP_PREVIEW"
     assert [w["bars"] for w in gate["windows"]] == [4, 4, 1]
     assert gate["remaining_bars"] == 0
+
+
+def test_internal_hole_behind_stale_checkpoint_must_hold_tail_recovery(tmp_path):
+    root = _root(tmp_path)
+    target = health.last_closed_open_ms(NOW, "1h")
+    step = 3_600_000
+    last = target - 5 * step
+    internal = last - 12 * step
+    _put_candles(root, "BTCUSDT", "1h", 120,
+                 skip={internal, *(target - i * step for i in range(5))})
+    _put_manifest(root, "BTCUSDT", "1h", last)
+    item = health.build_report(tmp_path, NOW, anchors=("BTCUSDT",))["anchors"]["BTCUSDT"]["1h"]
+    assert item["rolling_coverage"]["latest_normalized_open_utc"] == health.iso_ms(last)
+    assert item["rolling_coverage"]["first_missing_open_utc"] == health.iso_ms(internal)
+    assert item["recovery_status"] == "HOLD_INTERNAL_GAPS"
+    assert item["catch_up_preview"]["windows"] == []
+
+
+def test_clean_tail_recovery_remains_allowed_without_earlier_hole(tmp_path):
+    root = _root(tmp_path)
+    target = health.last_closed_open_ms(NOW, "1h")
+    step = 3_600_000
+    last = target - 5 * step
+    _put_candles(root, "BTCUSDT", "1h", 120,
+                 skip={target - i * step for i in range(5)})
+    _put_manifest(root, "BTCUSDT", "1h", last)
+    item = health.build_report(tmp_path, NOW, anchors=("BTCUSDT",))["anchors"]["BTCUSDT"]["1h"]
+    assert item["recovery_status"] == "TAIL_GAP_PREVIEW"
+    assert item["catch_up_preview"]["windows"][0]["bars"] == 5
