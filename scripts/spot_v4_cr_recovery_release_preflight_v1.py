@@ -57,8 +57,12 @@ def summarize(report: dict[str, Any], archive: dict[str, Any],
             chunks = entry["catch_up_preview"].get("windows", [])
             first = chunks[0] if status == "TAIL_GAP_PREVIEW" and chunks else None
             source_failures = int(entry["source_failures"])
+            failure_review = entry.get("source_failure_review") or {
+                "covered": 0, "unresolved": source_failures,
+            }
+            unresolved = int(failure_review["unresolved"])
             if first and (first["from_utc"] != coverage["first_missing_open_utc"]
-                          or source_failures):
+                          or unresolved):
                 status = "HOLD_INCONSISTENT_FIRST_MISSING"
                 first = None
             if status not in ("CURRENT", "TAIL_GAP_PREVIEW"):
@@ -74,6 +78,8 @@ def summarize(report: dict[str, Any], archive: dict[str, Any],
                 "first_tranche": first,
                 "remaining_after_first_tranche": remaining - int(first["bars"]) if first else remaining,
                 "source_failures": source_failures,
+                "historical_failures_covered": int(failure_review["covered"]),
+                "unresolved_source_failures": unresolved,
                 "execution_allowed": False,
                 "writer": "GUARDED_D1_OPERATOR" if interval == "1d"
                           else "GUARDED_1H_OPERATOR_NOT_YET_APPROVED",
