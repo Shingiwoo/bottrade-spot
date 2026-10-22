@@ -1,5 +1,6 @@
 """UI-only fixes cannot promote Native WATCH or reset Sonar request lifetime."""
 from pathlib import Path
+import re
 S=Path(__file__).resolve().parents[1]/'spot_v4_web/static'
 JS=(S/'app.js').read_text()
 HTML=(S/'index.html').read_text()
@@ -31,7 +32,10 @@ def test_native_watch_current_not_primary_reordering_or_ready():
     assert 'current_disposition' in JS
 
 def test_browser_cache_busted_and_no_new_execution_controls():
-    assert 'sonar-native-watch-20261015' in HTML
+    # The active Web changed cache-buster versions; validate the invariant,
+    # not a retired 2026-10-15 asset revision.
+    assert re.search(r'/static/app\\.js\\?v=[A-Za-z0-9][A-Za-z0-9_-]{5,}', HTML)
+    assert 'id="reconciliationNativeWatchStatus"' in HTML
     assert 'function operationalExplanation(row)' in JS
     assert '<small><b>WHY</b> ${safeText(op.why)}</small>' in JS
     assert '<small><b>BLOCKER</b> ${safeText(op.blocker)}</small>' in JS
