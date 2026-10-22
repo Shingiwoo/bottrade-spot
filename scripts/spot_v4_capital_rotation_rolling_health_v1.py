@@ -103,7 +103,11 @@ def rolling_coverage(data_root: Path, symbol: str, interval: str, now: datetime,
                             outside += 1
             except (OSError, ValueError, KeyError, EOFError):
                 invalid += 1
+    first_missing = next((t for t in range(start, target + step, step) if t not in observed), None)
+    last_observed = max(observed) if observed else None
     return {
+        "latest_normalized_open_utc": iso_ms(last_observed),
+        "first_missing_open_utc": iso_ms(first_missing),
         "window_days": days,
         "expected_closed_bars": expected,
         "observed_unique_bars": len(observed),
@@ -115,6 +119,33 @@ def rolling_coverage(data_root: Path, symbol: str, interval: str, now: datetime,
         "window_start_utc": iso_ms(start),
         "last_expected_closed_utc": iso_ms(target),
     }
+
+
+def anchor_recovery_gate(
+    checkpoint: int | None, observed: dict[str, Any],
+    target: int, interval: str
+) -> dict[str, Any]:
+    """Never authorize a tail replay from a stale/unverified watermark."""
+    previous = observed.get("latest_normalized_open_utc")
+    archive_latest = int(datetime.fromisoformat(previous.replace("Z", "+00:00")).timestamp() * 1000) if previous else None
+    duplicate = int(observed.get("duplicate_bars") or 0)
+    invalid = int(observed.get("invalid_partitions_or_bars") or 0)
+    if checkpoint is None:
+        return {"status": "HOLD_NO_CHECKPOINT", "windows": [], "reason": "NO_CHECKPOINT_NEEDS_SOURCE_REVIEW"}
+    if checkpoint > target:
+        return {"status": "HOLD_OPEN_OR_FUTURE_CHECKPOINT", "windows": [], "reason": "CHECKPOINT_AFTER_LATEST_CLOSED"}
+    if archive_latest is None:
+        return {"status": "HOLD_NO_VALID_NORMALIZED_CANDLES", "windows": [], "reason": "NO_VALID_CANDLES_IN_ACTIVE_WINDOW"}
+    if checkpoint != archive_latest:
+        return {"status": "HOLD_MANIFEST_ARCHIVE_MISMATCH", "windows": [], "reason": "CHECKPOINT_AND_NORMALIZED_DATA_DIVERGE"}
+    if duplicate or invalid:
+        return {"status": "HOLD_NORMALIZED_DATA_QUALITY", "windows": [], "reason": "INVALID_OR_DUPLICATE_CANDLES"}
+    if observed.get("missing_bars", 0) and checkpoint == target:
+        return {"status": "HOLD_INTERNAL_GAPS", "windows": [], "reason": "INTERNAL_MISSING_CANDLES_REQUIRE_CAUSAL_REPLAY"}
+    if checkpoint < target:
+        proposal = plan_windows(checkpoint, target, interval)
+        return {"status": "TAIL_GAP_PREVIEW", **proposal}
+    return {"status": "CURRENT", "windows": [], "remaining_bars": 0, "reason": "CURRENT"}
 
 
 def storage_snapshot(data_root: Path, runtime_root: Path = DEFAULT_RUNTIME_ROOT) -> dict[str, Any]:
@@ -191,17 +222,23 @@ def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tu
             last = manifest.get("last_open_time_ms")
             last = last if isinstance(last, int) else None
             bars_behind = max(0, (target - last) // (INTERVAL_SECONDS[interval] * 1000)) if last is not None else None
+            coverage = rolling_coverage(data_root, symbol, interval, now, days)
+            gate = anchor_recovery_gate(last, coverage, target, interval)
             anchor_details.setdefault(symbol, {})[interval] = {
                 "manifest_last_utc": iso_ms(last),
                 "missing_since_checkpoint": bars_behind,
                 "source_failures": len(manifest.get("source_failures") or []),
-                "catch_up_preview": plan_windows(last, target, interval),
-                "rolling_coverage": rolling_coverage(data_root, symbol, interval, now, days),
+                "recovery_status": gate["status"],
+                "catch_up_preview": {k: v for k, v in gate.items() if k != "status"},
+                "rolling_coverage": coverage,
             }
     storage = storage_snapshot(data_root, runtime_root=runtime_root)
     anchors_current = all(
         anchor_details[s][interval]["missing_since_checkpoint"] == 0
         and anchor_details[s][interval]["rolling_coverage"]["missing_bars"] == 0
+        and anchor_details[s][interval]["rolling_coverage"]["duplicate_bars"] == 0
+        and anchor_details[s][interval]["rolling_coverage"]["invalid_partitions_or_bars"] == 0
+        and anchor_details[s][interval]["recovery_status"] == "CURRENT"
         and anchor_details[s][interval]["source_failures"] == 0
         for s in anchors for interval in ("1h", "1d")
     )
