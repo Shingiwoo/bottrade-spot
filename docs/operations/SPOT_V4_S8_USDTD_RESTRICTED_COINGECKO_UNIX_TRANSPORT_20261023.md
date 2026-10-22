@@ -26,3 +26,6 @@ Only naturally triggered original Unified Market Context may create the next fre
 Even if USDT.D becomes fresh, **G1B Gate A complete same-IP sender coverage HOLD**, **Gate B global atomic REQUEST_WEIGHT governor NOT_AUTHORIZED**. The separately scoped Web BTC last-price update PRs #1492/#1493 remains completed. This intervention changes no Binance Spot request producer, Web socket or READY/PAPER/BE/LIVE authority.
 
 Deployment status at source commit: PENDING isolated service and S8 owner safe cutover; append a Git production receipt after actual verification.
+
+## Service persistence addendum
+The restricted external transport must be enabled only after actual natural provider admission PASS; [Install] WantedBy=multi-user.target allows restart after host reboot. Socket path, peer UID979, source URL and minimum refresh cadence remain unchanged. This does not enable a separate USDT.D history-writing timer or an additional Binance market-data owner.

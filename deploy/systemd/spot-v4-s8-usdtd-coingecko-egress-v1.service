@@ -31,3 +31,6 @@ MemoryMax=128M
 TasksMax=32
 LimitNOFILE=128
 TimeoutStartSec=15
+
+[Install]
+WantedBy=multi-user.target
