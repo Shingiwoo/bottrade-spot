@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionLane: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, focusedDetailTarget: null, focusedDetailPayload: null, focusedEditTarget: null, focusedEditInitial: null, focusedStopTarget: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, macroWebEvidence: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionLane: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, focusedDetailTarget: null, focusedDetailPayload: null, focusedEditTarget: null, focusedEditInitial: null, focusedStopTarget: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const CUSTOM_SIGNAL_REFRESH_MS = 10000;
@@ -602,12 +602,36 @@ function renderMarketReference(payload) {
   const usdt = $("usdtRef");
   const usdtMove = $("usdtRefMove");
   const refTime = $("marketRefTime");
-  if (btc) btc.textContent = ref.btc_usdt_price == null ? "—" : `$${Number(ref.btc_usdt_price).toLocaleString("en-US",{maximumFractionDigits:2})}`;
+  const liveBtc = ref.btc_usdt_price == null ? null : Number(ref.btc_usdt_price);
+  const d1Close = state.macroWebEvidence?.d1Close;
+  if (btc) {
+    if (liveBtc != null && Number.isFinite(liveBtc) && liveBtc > 0) {
+      btc.textContent = "$" + liveBtc.toLocaleString("en-US",{maximumFractionDigits:2});
+      btc.title = "Canonical BTC spot price";
+    } else if (Number.isFinite(d1Close)) {
+      btc.textContent = "$" + d1Close.toLocaleString("en-US",{maximumFractionDigits:2});
+      btc.title = "Macro BTC D1 close; NOT a live BTC spot price";
+    } else {
+      btc.textContent = "NO LIVE PRICE";
+      btc.title = "Canonical BTC spot price unavailable";
+    }
+  }
   const btc1h = ref?.btc_context?.btc_ret_1h_pct;
-  if (btcMove) btcMove.textContent = btc1h == null ? "1H —" : `1H ${fmtPct(btc1h)}`;
-  if (usdt) usdt.textContent = ref.usdt_d_pct == null ? "—" : `${Number(ref.usdt_d_pct).toFixed(4)}%`;
-  const u1h = ref.usdt_d_1h_change_pct ?? ref?.usdt_d_context?.usdt_d_frames?.["1h"]?.change_pct;
-  if (usdtMove) usdtMove.textContent = u1h == null ? "1H —" : `1H ${fmtPct(u1h)}`;
+  if (btcMove) btcMove.textContent = (liveBtc == null && Number.isFinite(d1Close) ? "D1 CLOSE · " : "") +
+    (btc1h == null ? "1H —" : "1H " + fmtPct(btc1h));
+  const usdtCtx = ref?.usdt_d_context || ref?.usdt_d || {};
+  const availableUsdt = usdtCtx.usdt_d_available === true && usdtCtx.usdt_d_freshness !== "EXPIRED";
+  if (usdt) {
+    usdt.textContent = availableUsdt && ref.usdt_d_pct != null && Number.isFinite(Number(ref.usdt_d_pct))
+      ? Number(ref.usdt_d_pct).toFixed(4) + "%"
+      : usdtCtx.usdt_d_unavailable_reason === "CAUSAL_SAMPLE_STALE" ? "STALE" : "UNAVAILABLE";
+    usdt.title = availableUsdt ? "Canonical USDT.D telemetry" :
+      "Canonical USDT.D sample stale/unavailable; no live figure asserted";
+  }
+  const u1h = ref.usdt_d_1h_change_pct ?? usdtCtx?.usdt_d_frames?.["1h"]?.change_pct;
+  if (usdtMove) usdtMove.textContent = !availableUsdt
+    ? (usdtCtx.usdt_d_unavailable_reason || "NO VALID SAMPLE").replaceAll("_"," ")
+    : u1h == null ? "1H —" : "1H " + fmtPct(u1h);
   if (refTime) refTime.textContent = ref.updated_at ? `ref ${localTime(ref.updated_at)}` : "ref —";
 }
 
@@ -707,9 +731,45 @@ function renderQuickLensState() {
     : "No active lens · Primary-4 tetap terlihat.";
 }
 
+function macroWebReadOnlyEvidence(data) {
+  // The working /macro M1/M2 feed must NOT be promoted to a missing M4 authority.
+  const day = data?.daily_today || {}, snap = day.snapshot || {};
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone:"Asia/Jakarta", year:"numeric", month:"2-digit", day:"2-digit"
+  }).formatToParts(new Date());
+  const part = key => parts.find(p => p.type === key)?.value || "";
+  const today = part("year")+"-"+part("month")+"-"+part("day");
+  const close = Number(snap.last_closed_btc);
+  if (!["PARTIAL","AVAILABLE"].includes(data?.status)
+      || day.status !== "PUBLISHED" || day.date_wib !== today
+      || !Number.isFinite(close) || close <= 0
+      || data?.decision_authority !== "NONE"
+      || data?.ready_effect !== "NONE"
+      || data?.execution_effect !== "NONE") return null;
+  return {status:data.status, d1Close:close, dateWib:today};
+}
+async function refreshMacroPresentation() {
+  // Same-origin read-only UI context, never injected into live-root/BS decisions.
+  try {
+    const response = await fetch("/api/v3/macro-roadmap", {cache:"no-store"});
+    if (!response.ok) throw new Error("MACRO_WEB_SOURCE_UNAVAILABLE");
+    state.macroWebEvidence = macroWebReadOnlyEvidence(await response.json());
+  } catch (_) { state.macroWebEvidence = null; }
+}
+
 function macroPresentationContext(payload) {
   const macro = payload?.current_macro_context || {};
   const rawStatus = String(macro.status || "UNAVAILABLE").toUpperCase();
+  const web = state.macroWebEvidence;
+  if (rawStatus === "UNAVAILABLE" && web
+      && Array.isArray(macro.degraded_sources)
+      && macro.degraded_sources.includes("ACTIVE_BASELINE_MISSING")) {
+    return {macro, status:web.status,
+      label:"MACRO BTC · "+web.status+" (M1/M2)",
+      tone:"partial",
+      sourceDetail:"M1/M2 Web available; canonical M4 baseline missing",
+      hasEventMismatch:false, presentationFallback:true};
+  }
   const degraded = Array.isArray(macro.degraded_sources) ? macro.degraded_sources : [];
   const hasIncompleteEvidence = degraded.length > 0 || macro.source_complete === false;
   // AVAILABLE is baseline validity, NOT proof that event and reaction agree.
@@ -758,100 +818,12 @@ function macroFreshnessText(macro) {
   return label + " " + durationMinutesText(minutes) + " lalu";
 }
 
-function renderWindowContext(payload) {
+function renderSessionPrior(payload) {
   const prior = currentSessionPrior(payload);
-  const ref = payload?.market_reference || {};
-  const btc = ref?.btc_context || {};
-  const usdt = ref?.usdt_d_context || {};
-  const rotation = Array.isArray(payload?.rotation_candidates) ? payload.rotation_candidates : [];
-  const rotationCounts = rotation.reduce((acc, row) => {
-    const key = String(row?.status || row?.rotation_state || "UNKNOWN").toUpperCase();
-    acc[key] = (acc[key] || 0) + 1;
-    return acc;
-  }, {});
-  const strongFlow = rotation.filter(row => String(row?.flow_state || "").toUpperCase() === "STRONG").length;
-  const macroView = macroPresentationContext(payload);
-  const macro = macroView.macro || {};
-
-  const set = (id, value) => { const node = $(id); if (node) node.textContent = value; };
-  set("windowPriorLabel", prior.label);
-  set("windowPriorEvidence", prior.match
-    ? prior.evidence + " · A–D >=10% continuation 33.4% vs 27.9% other hours"
-    : prior.evidence);
-  set("windowBtcState", String(btc.btc_stress_state || "—"));
-  set("windowBtcDetail", btc.btc_ret_1h_pct == null ? "1H —" : "1H " + fmtPct(btc.btc_ret_1h_pct, 2));
-  set("windowUsdtState", String(ref.usdt_d_1h_trend || usdt?.usdt_d_frames?.["1h"]?.trend || "—"));
-  set("windowUsdtDetail", ref.usdt_d_1h_change_pct == null ? "1H —" : "1H " + fmtPct(ref.usdt_d_1h_change_pct, 3));
-  set("windowRotationState", rotation.length ? rotation.length + " CURRENT" : "—");
-  set("windowRotationDetail",
-    ["HOT_ROTATION", "EARLY_ROTATION", "DISCOVERY"]
-      .filter(key => rotationCounts[key])
-      .map(key => key.replace("_ROTATION", "") + " " + rotationCounts[key])
-      .join(" · ") || "No rotation classification");
-  set("windowFlowState", rotation.length ? `${strongFlow}/${rotation.length} STRONG` : "—");
-  set("windowFlowDetail", "Current Rotation board only");
-  set("windowVolatility", btc.btc_volatility_1h_pct == null ? "—" : fmtPct(btc.btc_volatility_1h_pct, 3));
-  set("windowMacroState", macroView.status === "PARTIAL" ? "PARTIAL DATA" : macroView.status);
-  set("windowMacroDetail", macro.weekly_regime
-    ? compactMacroRegime(macro.weekly_regime, 2) + " · " + humanizeMacroToken(macro.financial_conditions || "UNAVAILABLE")
-    : macroView.sourceDetail);
-  const eventName = String(macro.next_event_name || "").trim();
-  const minutes = macro.minutes_to_event == null || macro.minutes_to_event === ""
-    ? null : Number(macro.minutes_to_event);
-  const validCountdown = !!eventName && minutes != null && Number.isFinite(minutes) && minutes >= 0;
-  set("windowMacroNextEvent", eventName || "Tidak ada event berikutnya");
-  set("windowMacroCountdown", validCountdown
-    ? durationMinutesText(minutes) + " · " + formatWibDateTime(macro.next_event_at_wib)
-    : (eventName && macro.next_event_at_wib
-      ? formatWibDateTime(macro.next_event_at_wib)
-      : (macro.last_event_name && macro.actual_verified
-        ? "Event terakhir: " + String(macro.last_event_name) + " · actual " + String(macro.actual ?? "—")
-        : "Kalender minggu ini selesai / perlu diperbarui")));
-  set("windowMacroEventRisk", eventName
-    ? humanizeMacroToken(macro.event_risk || "UNAVAILABLE")
-    : "Tidak ada event mendatang");
-  const reactionPending = macroView.hasEventMismatch || !macro.reaction_snapshot_id;
-  set("windowMacroPrePriced", reactionPending ? "BELUM TERVERIFIKASI" : humanizeMacroToken(macro.pre_priced_state || "UNAVAILABLE"));
-  set("windowMacroReaction", reactionPending ? "reaction: event tidak cocok / belum tersedia" : "reaction " + humanizeMacroToken(macro.reaction_timing || "UNAVAILABLE"));
-  set("windowMacroCatalyst", reactionPending ? "BELUM TERKONFIRMASI" : humanizeMacroToken(macro.catalyst_state || "UNAVAILABLE"));
-  set("windowMacroConflict", reactionPending ? "transmission belum lengkap" : "transmission " + humanizeMacroToken(macro.transmission_conflict_state || "UNAVAILABLE"));
-  const pathNeedsReview = macro.macro_path_review_required === true
-    || macro.macro_path_review_status === "REVIEW_REQUIRED_NEW_OFFICIAL_ACTUAL"
-    || (
-      // Compatibility with older web/backends during a rolling cutover.
-      !macro.macro_path_review_status && macro.actual_verified === true && !macro.reaction_snapshot_id
-      && (() => {
-        const f = Array.isArray(macro.source_freshness) ? macro.source_freshness : [];
-        const ev = f.find(x => x.source === "MACRO_EVENT_STATE");
-        const rev = f.find(x => x.source === "MACRO_REVISION");
-        return !!ev?.observed_at && !!rev?.observed_at
-          && new Date(ev.observed_at).getTime() > new Date(rev.observed_at).getTime();
-      })()
-    );
-  set("windowMacroBtcPath", pathNeedsReview
-    ? "PERLU REVIEW"
-    : humanizeMacroToken(macro.btc_path_state || macro.path_status || "UNAVAILABLE"));
-  set("windowMacroAlignment", pathNeedsReview
-    ? "R1 lama · menunggu reforecast event terbaru"
-    : "alignment " + humanizeMacroToken(macro.macro_alignment || "UNAVAILABLE"));
-  set("windowMacroFreshness", macroFreshnessText(macro));
-  set("windowMacroSource", macroView.hasEventMismatch
-    ? "EVENT/REACTION MISMATCH"
-    : (macro.reaction_source_status === "PENDING_EVENT_REACTION"
-      ? "REACTION PENDING · " + String(macro.reaction_expected_event_id || "latest event")
-      : macroView.sourceDetail));
-
-  const macroCell = $("windowMacroState")?.closest(".macro-context-cell");
-  if (macroCell) {
-    macroCell.dataset.macroStatus = macroView.tone;
-    macroCell.title = "Presentation context only · no candidate/rank/READY authority";
-  }
-
-  const toggle = $("windowContextToggle");
-  if (toggle) toggle.textContent = prior.match ? `Window ${prior.match.code} · Context` : "Window Context";
-  const detail = $("windowContextDetail");
-  if (detail) detail.hidden = !state.windowDetailOpen;
-  if (toggle) toggle.setAttribute("aria-expanded", state.windowDetailOpen ? "true" : "false");
+  const label = $("windowPriorLabel");
+  const evidence = $("windowPriorEvidence");
+  if (label) label.textContent = prior.label;
+  if (evidence) { evidence.textContent = prior.evidence; evidence.title = prior.evidence; }
 }
 
 function primaryRowForSlot(payload, slot) {
@@ -1514,7 +1486,7 @@ function renderReconciliationGroups(payload) {
 }
 
 function renderLiveFunnel(payload) {
-  renderWindowContext(payload);
+  renderSessionPrior(payload);
   renderQuickLensState();
   renderPrimary4(payload);
   renderReconciliationGroups(payload);
@@ -2202,11 +2174,6 @@ function renderMarketMovers(payload) {
 }
 
 // Bind operator actions once: never from the 30s Movers re-render.
-  $("windowContextToggle")?.addEventListener("click", () => {
-  state.windowDetailOpen = !state.windowDetailOpen;
-  renderWindowContext(state.payload || {});
-});
-
 document.querySelectorAll("[data-quick-lens]").forEach((button) => {
   button.addEventListener("click", () => {
     const lens = button.dataset.quickLens;
@@ -5819,6 +5786,7 @@ async function loadData(show=false) {
     const payload = await response.json();
 
     state.payload = payload;
+    await refreshMacroPresentation();
     reconcileSelectedCurrentRow();
 
     renderMeta(state.payload);
