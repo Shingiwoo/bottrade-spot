@@ -1,3 +1,8 @@
+## 2026-10-22 — Capital Rotation event-archive COPY source (NOT DEPLOYED)
+- CHANGE_ID SPOT_V4_CR_EVENT_ARCHIVE_COPY_V1_20261022. One bounded immutable gzip snapshot of complete Capital Rotation JSONL events per approved invocation; SHA-256 and decompression verification, atomic manifest, append-safe source checks and 130 GiB free disk gate.
+- Preview is read-only. Archive COPY is not a rotation and reclaims 0 bytes; active `events.jsonl` and writer remain intact. Deployment and deletion forbidden without independent exact-source operator approval and all consumer compatibility checks.
+- No READY, PAPER, BE, live trading, market history or scheduler changes. See `docs/operations/SPOT_V4_CR_EVENT_ARCHIVE_COPY_V1_20261022.md`.
+
 ## 2026-10-22 — Capital Rotation Spot pre-download delist filter
 - CHANGE_ID SPOT_V4_CR_PRE_DOWNLOAD_SPOT_DELIST_GUARD_20261022. Source-only preflight before historical downloader; separate read-only Binance market data API key, otherwise fail closed. Trusted operator/services unaffected. 23 tests PASS. See docs/operations/SPOT_V4_CR_PRE_DOWNLOAD_DELIST_GUARD_20261022.md.
 
