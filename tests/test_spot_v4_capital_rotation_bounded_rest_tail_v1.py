@@ -125,3 +125,40 @@ def test_writer_still_requires_delisting_preflight_when_not_dry_run(tmp_path):
     assert result.returncode != 0
     assert "HOLD_DELIST_SCHEDULE_READONLY_KEY_MISSING" in result.stderr
     assert not root.exists() and not receipt.exists()
+
+
+def _rest_row(open_ms: int, *, step: int = 3_600_000, close_ms: int | None = None):
+    return [open_ms, "1", "1.2", "0.9", "1.1", "100",
+            open_ms + step - 1 if close_ms is None else close_ms,
+            "110", 10, "60", "66", "0"]
+
+
+def test_valid_rest_page_uses_exact_closed_bar_window(monkeypatch):
+    start = OPEN_MS
+    bars = [_rest_row(start), _rest_row(start + 3_600_000)]
+    monkeypatch.setattr(history, "_fetch_rest_json", lambda *a, **k: bars)
+    rows = history.fetch_rest_tail(
+        "BTCUSDT", "1h", start_ms=start,
+        end_ms=start + 3_600_000
+    )
+    assert [row["open_time_ms"] for row in rows] == [
+        start, start + 3_600_000
+    ]
+
+
+@pytest.mark.parametrize("bad_page,error", [
+    (lambda t: [_rest_row(t + 7_200_000)], "OUTSIDE_REQUESTED_WINDOW"),
+    (lambda t: [_rest_row(t, close_ms=t + 3_600_000)], "NONCANONICAL_CLOSED_CANDLE"),
+    (lambda t: [_rest_row(t + 3_600_000), _rest_row(t)], "NONMONOTONIC_PAGE"),
+])
+def test_rest_tail_rejects_invalid_source_bar_without_normalizing_away_error(
+    monkeypatch, bad_page, error
+):
+    start = OPEN_MS
+    monkeypatch.setattr(history, "_fetch_rest_json",
+                        lambda *a, **k: bad_page(start))
+    with pytest.raises(ValueError, match=error):
+        history.fetch_rest_tail(
+            "BTCUSDT", "1h", start_ms=start,
+            end_ms=start + 3_600_000,
+        )
