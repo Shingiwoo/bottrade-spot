@@ -1,3 +1,6 @@
+## 2026-10-22 — G1B actual BS public market broker sender telemetry
+- Add bounded no-secret, no-request observation at the existing BS S8 public market broker's real HTTP response callback. Logs per-IP Binance used-weight interval counters and 429/418 Retry-After before fail-closed status handling, preserves existing 45s exchangeInfo singleflight and peer-UID network sandbox. Does NOT deploy or authorize shared-IP governor (Gate A/B still HOLD). The addition and mock-only tests were scoped to immutable BS broker parity and no Web/PAPER/BE/READY/LIVE changes. See docs/operations/SPOT_V4_G1B_BS_PUBLIC_BROKER_ACTUAL_SENDER_RECEIPTS_20261022.md.
+
 ## 2026-10-22 — G1B Web exact public REST sender response telemetry
 - Observe all five existing Web presentation public Spot REST openers (chart, alert price, quick radar, exchangeInfo and macro daily) at the final urllib sender with status, validated Binance used-weight counters and Retry-After; never log query, symbol, URL, keys or response body, never send an extra request. Unknown/nonpublic routes fail closed, normal cache/response preserved. Source offline 112 PASS + seven subtests; 2 unrelated old UI layout test failures reproduced identically on base. Gate A global IP tenancy remains HOLD; not a quota governor. See docs/operations/SPOT_V4_G1B_WEB_REST_SENDER_HEADER_ATTRIBUTION_20261022.md.
 

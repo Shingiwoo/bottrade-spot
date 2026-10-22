@@ -27,6 +27,8 @@ from screener_v33.spot_v4.s8_market_only_egress_contract_v1 import (
     fetch_public_json, parse_untrusted_packet, public_request_path,
 )
 
+from screener_v33.spot_v4.s8_public_market_sender_receipts_v1 import observe_sender_response
+
 MAX_ACTIVE = 16
 CACHE_TTL_SECONDS = 45.0
 
@@ -91,7 +93,12 @@ def handle_packet(payload: bytes, fetcher: ExchangeInfoSingleflight,
         def upstream() -> Any:
             session = session_factory()
             try:
-                return fetch_public_json(request, session=session)
+                return fetch_public_json(
+                    request, session=session,
+                    on_response=lambda status, headers: observe_sender_response(
+                        path, status, headers
+                    ),
+                )
             finally:
                 if hasattr(session, "close"):
                     session.close()
