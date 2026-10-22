@@ -46,6 +46,8 @@ class SpotAlertPriceCache:
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self._rows: dict[str, dict[str, Any]] = {}
+        # Fixed lock stripes: no unbounded per-symbol lock allocation.
+        self._key_locks = tuple(threading.Lock() for _ in range(64))
 
     def _project(
         self,
@@ -75,6 +77,7 @@ class SpotAlertPriceCache:
         now_mono: float | None = None,
     ) -> dict[str, Any]:
         normalized = _normalize_symbol(symbol)
+        clock_override = now_mono is not None
         now_mono = time.monotonic() if now_mono is None else float(now_mono)
 
         with self._lock:
@@ -82,48 +85,57 @@ class SpotAlertPriceCache:
             if cached and now_mono - float(cached["fetched_mono"]) <= CACHE_TTL_SECONDS:
                 return self._project(cached, now_mono=now_mono, cache_hit=True)
 
-        url = PRICE_URL + "?" + urlencode({
-            "symbol": normalized,
-            "symbolStatus": "TRADING",
-        })
-        try:
-            raw = fetcher(url, timeout=REQUEST_TIMEOUT_SECONDS)
-            response_symbol = str(raw.get("symbol") or "").upper()
-            try:
-                price = float(raw.get("price"))
-            except (TypeError, ValueError):
-                price = 0.0
-            if response_symbol != normalized or price <= 0:
-                raise AlertPriceError("PRICE_PAYLOAD_INVALID")
-            payload = {
-                "model": MODEL,
-                "schema_version": SCHEMA_VERSION,
-                "symbol": normalized,
-                "price": price,
-                "observed_at_utc": _utc_now_iso(),
-                "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
-                "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
-                "decision_authority": "NONE",
-                "execution_effect": "NONE",
-                "browser_binance_connections": 0,
-            }
-            row = {"payload": payload, "fetched_mono": now_mono}
-            with self._lock:
-                self._rows[normalized] = row
-            return self._project(row, now_mono=now_mono, cache_hit=False)
-        except Exception as exc:
+        # Serialize only identical symbol keys (or a bounded stripe collision).
+        # A second caller must read the fresh cached first response.
+        with self._key_locks[hash(normalized) % len(self._key_locks)]:
+            checked_at = now_mono if clock_override else time.monotonic()
             with self._lock:
                 cached = self._rows.get(normalized)
-            if cached:
-                return self._project(
-                    cached,
-                    now_mono=now_mono,
-                    cache_hit=True,
-                    fetch_error=f"{type(exc).__name__}:{exc}"[:240],
-                )
-            if isinstance(exc, AlertPriceError):
-                raise
-            raise AlertPriceError(f"PRICE_SOURCE_UNAVAILABLE:{type(exc).__name__}") from exc
+                if cached and checked_at - float(cached["fetched_mono"]) <= CACHE_TTL_SECONDS:
+                    return self._project(cached, now_mono=checked_at, cache_hit=True)
+
+            url = PRICE_URL + "?" + urlencode({
+                "symbol": normalized,
+                "symbolStatus": "TRADING",
+            })
+            try:
+                raw = fetcher(url, timeout=REQUEST_TIMEOUT_SECONDS)
+                response_symbol = str(raw.get("symbol") or "").upper()
+                try:
+                    price = float(raw.get("price"))
+                except (TypeError, ValueError):
+                    price = 0.0
+                if response_symbol != normalized or price <= 0:
+                    raise AlertPriceError("PRICE_PAYLOAD_INVALID")
+                payload = {
+                    "model": MODEL,
+                    "schema_version": SCHEMA_VERSION,
+                    "symbol": normalized,
+                    "price": price,
+                    "observed_at_utc": _utc_now_iso(),
+                    "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
+                    "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "browser_binance_connections": 0,
+                }
+                row = {"payload": payload, "fetched_mono": now_mono if clock_override else time.monotonic()}
+                with self._lock:
+                    self._rows[normalized] = row
+                return self._project(row, now_mono=now_mono, cache_hit=False)
+            except Exception as exc:
+                with self._lock:
+                    cached = self._rows.get(normalized)
+                if cached:
+                    return self._project(
+                        cached,
+                        now_mono=now_mono,
+                        cache_hit=True,
+                        fetch_error=f"{type(exc).__name__}:{exc}"[:240],
+                    )
+                if isinstance(exc, AlertPriceError):
+                    raise
+                raise AlertPriceError(f"PRICE_SOURCE_UNAVAILABLE:{type(exc).__name__}") from exc
 
 
 SPOT_ALERT_PRICE_CACHE = SpotAlertPriceCache()
