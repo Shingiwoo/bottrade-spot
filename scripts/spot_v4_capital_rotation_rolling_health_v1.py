@@ -19,6 +19,7 @@ from typing import Any
 MODEL = "SPOT_V4_CAPITAL_ROTATION_ROLLING_HEALTH_V1"
 INTERVAL_SECONDS = {"1h": 3600, "1d": 86400}
 DEFAULT_ROOT = Path("/mnt/bottrade-data")
+DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
 DEFAULT_ANCHORS = ("BTCUSDT", "ETHUSDT")
 
 
@@ -116,7 +117,7 @@ def rolling_coverage(data_root: Path, symbol: str, interval: str, now: datetime,
     }
 
 
-def storage_snapshot(data_root: Path) -> dict[str, Any]:
+def storage_snapshot(data_root: Path, runtime_root: Path = DEFAULT_RUNTIME_ROOT) -> dict[str, Any]:
     base = data_root / "market/binance/spot/capital_rotation_v1"
     sizes: dict[str, int] = {}
     for name in ("normalized", "manifests", "memory", "replay", "control"):
@@ -133,18 +134,28 @@ def storage_snapshot(data_root: Path) -> dict[str, Any]:
                         continue
         sizes[name] = total
     available = shutil.disk_usage(data_root).free
+    # The 3+ GiB active event log lives outside the OHLCV storage tree.
+    # Inventory it, but never rename/truncate an open append-only event file.
+    event_path = runtime_root / "research/spot_v4_capital_rotation_v1/events.jsonl"
+    try:
+        event_bytes = event_path.stat().st_size if event_path.is_file() and not event_path.is_symlink() else None
+    except OSError:
+        event_bytes = None
     return {
         "free_gib": round(available / 2**30, 3),
         "warn_below_gib": 130,
         "critical_below_gib": 120,
         "status": "CRITICAL" if available < 120 * 2**30 else "WARN" if available < 130 * 2**30 else "OK",
         "bytes_by_component": sizes,
+        "active_events_jsonl_bytes": event_bytes,
+        "active_events_large": event_bytes >= 2 * 2**30 if event_bytes is not None else None,
+        "active_event_retention": "PRESERVE_UNTIL_READER_COMPATIBLE_ARCHIVE_AND_WRITER_LOCK",
         "archive_policy": "PRESERVE_COMPRESSED_KLINES_AND_MANIFESTS",
         "prune_mode": "DISABLED_NO_UNVERIFIED_DELETIONS",
     }
 
 
-def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tuple[str, ...] = DEFAULT_ANCHORS) -> dict[str, Any]:
+def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tuple[str, ...] = DEFAULT_ANCHORS, runtime_root: Path = DEFAULT_RUNTIME_ROOT) -> dict[str, Any]:
     if days < 120:
         raise ValueError("ACTIVE_DAYS_MUST_BE_AT_LEAST_120")
     now = now.astimezone(UTC)
@@ -187,7 +198,7 @@ def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tu
                 "catch_up_preview": plan_windows(last, target, interval),
                 "rolling_coverage": rolling_coverage(data_root, symbol, interval, now, days),
             }
-    storage = storage_snapshot(data_root)
+    storage = storage_snapshot(data_root, runtime_root=runtime_root)
     anchors_current = all(
         anchor_details[s][interval]["missing_since_checkpoint"] == 0
         and anchor_details[s][interval]["rolling_coverage"]["missing_bars"] == 0
@@ -212,12 +223,13 @@ def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tu
 def main() -> int:
     parser = argparse.ArgumentParser(description=MODEL)
     parser.add_argument("--data-root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument("--runtime-root", type=Path, default=DEFAULT_RUNTIME_ROOT)
     parser.add_argument("--active-days", type=int, default=120)
     parser.add_argument("--anchors", nargs="+", default=list(DEFAULT_ANCHORS))
     parser.add_argument("--now-utc", help="Deterministic time for test/replay, e.g. 2026-10-22T00:00:00+00:00")
     args = parser.parse_args()
     now = datetime.fromisoformat(args.now_utc.replace("Z", "+00:00")) if args.now_utc else datetime.now(UTC)
-    report = build_report(args.data_root, now, days=args.active_days, anchors=tuple(args.anchors))
+    report = build_report(args.data_root, now, days=args.active_days, anchors=tuple(args.anchors), runtime_root=args.runtime_root)
     print(json.dumps(report, separators=(",", ":"), sort_keys=True))
     return 0
 
