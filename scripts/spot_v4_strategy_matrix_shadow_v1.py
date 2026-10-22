@@ -1425,6 +1425,24 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
 
 def _run_external_intelligence_shadow_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect public external-intelligence evidence without decision authority."""
+    # In the isolated S8 BS owner, outbound public fetches are intentionally
+    # unavailable (PrivateNetwork + IPAddressDeny). This legacy child still
+    # defaults its writable state to /home/coin_screener.../research and would
+    # fail with PermissionError on every production cycle. Do not weaken the
+    # sandbox or spawn a misleading FAIL_OPEN job. A separate attested,
+    # pre-fetched ingress is required before enabling this optional shadow.
+    if (os.environ.get("SPOT_V4_S8_MUTABLE_RUNTIME_ROOT")
+            and os.environ.get("SPOT_V4_S8_PUBLIC_MARKET_SOCKET")):
+        return {
+            "status": "SKIP_S8_EXTERNAL_INGRESS_NOT_AVAILABLE",
+            "reason": "PRIVATE_NETWORK_AND_LEGACY_WRITE_ROOT_INCOMPATIBLE",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
     script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_external_intelligence_shadow_v1.py"
     if not script.is_file():
         return {
