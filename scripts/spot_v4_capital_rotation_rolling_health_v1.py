@@ -13,6 +13,7 @@ import gzip
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 from typing import Any
 
@@ -161,6 +162,50 @@ def anchor_recovery_gate(
     return {"status": "CURRENT", "windows": [], "remaining_bars": 0, "reason": "CURRENT"}
 
 
+def source_failure_review(
+    failures: Any, checkpoint: int | None, coverage: dict[str, Any],
+    interval: str,
+) -> dict[str, int]:
+    """Only demote proven historical 1H archive 404s with complete actual bars.
+
+    A previous, unavailable Binance daily ZIP is not a current data gap when
+    the normalized closed-hour archive independently proves all preceding bars.
+    Unknown/new source failures ALWAYS remain unresolved and block a tranche.
+    """
+    if not isinstance(failures, list):
+        return {"covered": 0, "unresolved": 1}
+    if not failures:
+        return {"covered": 0, "unresolved": 0}
+    valid_tail = False
+    checkpoint_day = None
+    if checkpoint is not None and interval == "1h":
+        expected_first = iso_ms(checkpoint + 3_600_000)
+        valid_tail = (
+            coverage.get("latest_normalized_open_utc") == iso_ms(checkpoint)
+            and coverage.get("first_missing_open_utc") == expected_first
+            and int(coverage.get("duplicate_bars") or 0) == 0
+            and int(coverage.get("invalid_partitions_or_bars") or 0) == 0
+        )
+        checkpoint_day = datetime.fromtimestamp(checkpoint / 1000, UTC).date()
+    covered = 0
+    for item in failures:
+        if not isinstance(item, dict) or not valid_tail:
+            continue
+        matched = re.fullmatch(r"daily:(\d{4}-\d{2}-\d{2})",
+                               str(item.get("source_key") or ""))
+        if (item.get("status") != "NOT_AVAILABLE"
+                or type(item.get("http_status")) is not int
+                or item["http_status"] != 404 or not matched):
+            continue
+        try:
+            missing_archive_day = date.fromisoformat(matched.group(1))
+        except ValueError:
+            continue
+        if missing_archive_day < checkpoint_day:
+            covered += 1
+    return {"covered": covered, "unresolved": len(failures) - covered}
+
+
 def storage_snapshot(data_root: Path, runtime_root: Path = DEFAULT_RUNTIME_ROOT) -> dict[str, Any]:
     base = data_root / "market/binance/spot/capital_rotation_v1"
     sizes: dict[str, int] = {}
@@ -237,14 +282,17 @@ def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tu
             bars_behind = max(0, (target - last) // (INTERVAL_SECONDS[interval] * 1000)) if last is not None else None
             coverage = rolling_coverage(data_root, symbol, interval, now, days)
             gate = anchor_recovery_gate(last, coverage, target, interval)
-            source_failures = len(manifest.get("source_failures") or [])
-            if source_failures:
+            failure_review = source_failure_review(
+                manifest.get("source_failures", []), last, coverage, interval
+            )
+            if failure_review["unresolved"]:
                 gate = {"status": "HOLD_SOURCE_FAILURES", "windows": [],
                         "reason": "UNRESOLVED_SOURCE_FAILURES_REQUIRE_REVIEW"}
             anchor_details.setdefault(symbol, {})[interval] = {
                 "manifest_last_utc": iso_ms(last),
                 "missing_since_checkpoint": bars_behind,
                 "source_failures": len(manifest.get("source_failures") or []),
+                "source_failure_review": failure_review,
                 "recovery_status": gate["status"],
                 "catch_up_preview": {k: v for k, v in gate.items() if k != "status"},
                 "rolling_coverage": coverage,
@@ -256,7 +304,7 @@ def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tu
         and anchor_details[s][interval]["rolling_coverage"]["duplicate_bars"] == 0
         and anchor_details[s][interval]["rolling_coverage"]["invalid_partitions_or_bars"] == 0
         and anchor_details[s][interval]["recovery_status"] == "CURRENT"
-        and anchor_details[s][interval]["source_failures"] == 0
+        and anchor_details[s][interval]["source_failure_review"]["unresolved"] == 0
         for s in anchors for interval in ("1h", "1d")
     )
     return {
