@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .g1b_spot_rest_sender_telemetry_v1 import observed_public_urlopen
+
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
@@ -155,7 +157,7 @@ class BinanceSpotMoverStream:
             ):
                 return
         req = Request(EXCHANGE_INFO_URL, headers={"User-Agent": "bottrade-spot-ui/1"})
-        with urlopen(req, timeout=10) as response:
+        with observed_public_urlopen(req, timeout=10, opener=urlopen) as response:
             payload = json.load(response)
         symbols = set()
         for info in payload.get("symbols") or []:

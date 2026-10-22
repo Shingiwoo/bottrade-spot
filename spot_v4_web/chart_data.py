@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .g1b_spot_rest_sender_telemetry_v1 import observed_public_urlopen
+
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
@@ -41,7 +43,7 @@ def _bounded_limit(value: int | str | None) -> int:
 
 def _fetch_json(url: str, *, timeout: float = 8.0):
     req = Request(url, headers={"User-Agent": "bottrade-spot-ui/1"})
-    with urlopen(req, timeout=timeout) as response:
+    with observed_public_urlopen(req, timeout=timeout, opener=urlopen) as response:
         return json.load(response)
 
 

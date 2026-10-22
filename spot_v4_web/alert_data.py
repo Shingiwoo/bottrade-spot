@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .g1b_spot_rest_sender_telemetry_v1 import observed_public_urlopen
+
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
@@ -28,7 +30,7 @@ def _utc_now_iso() -> str:
 
 def _fetch_json(url: str, timeout: float = REQUEST_TIMEOUT_SECONDS) -> dict[str, Any]:
     req = Request(url, headers={"User-Agent": "bottrade-spot-alert1/1"})
-    with urlopen(req, timeout=timeout) as response:
+    with observed_public_urlopen(req, timeout=timeout, opener=urlopen) as response:
         payload = json.load(response)
     if not isinstance(payload, dict):
         raise AlertPriceError("PRICE_PAYLOAD_INVALID")

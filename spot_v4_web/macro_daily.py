@@ -7,6 +7,8 @@ change scenario, never a fabricated post-event revision.
 """
 from __future__ import annotations
 
+from .g1b_spot_rest_sender_telemetry_v1 import observed_public_urlopen
+
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 import json
@@ -48,7 +50,7 @@ def _digest(obj: Mapping[str, Any]) -> str:
 
 def _http_get(url: str, timeout: float = 8) -> tuple[str, Any]:
     req = Request(url, headers={"User-Agent": "bottrade-spot-macro-daily-readonly/1.0"})
-    with urlopen(req, timeout=timeout) as response:
+    with observed_public_urlopen(req, timeout=timeout, opener=urlopen) as response:
         parsed = urlparse(response.geturl())
         if parsed.scheme != "https" or parsed.hostname != BINANCE_HOST or response.status != 200:
             raise ValueError("BINANCE_UNTRUSTED_SOURCE")
