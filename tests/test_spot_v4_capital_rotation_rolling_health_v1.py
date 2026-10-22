@@ -313,3 +313,51 @@ def test_recent_or_unknown_source_failure_is_never_demoted():
         [{"source_key": "daily:2026-10-05", "status": "NOT_AVAILABLE", "http_status": 404}],
         checkpoint, coverage, "1d"
     )["unresolved"] == 1
+
+
+def test_malformed_close_time_does_not_count_as_valid_closed_hour(tmp_path):
+    root = _root(tmp_path)
+    target = health.last_closed_open_ms(NOW, "1h")
+    _put_candles(root, "BTCUSDT", "1h", 120)
+    _put_manifest(root, "BTCUSDT", "1h", target)
+    file = root / "normalized/1h/BTCUSDT/BTCUSDT-1h-2026-10.csv.gz"
+    with gzip.open(file, "rt", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames
+        rows = list(reader)
+    assert fieldnames and rows
+    assert rows[-1]["open_time_ms"] == str(target)
+    rows[-1]["close_time_ms"] = str(target + 3_600_000 + 1)
+    with gzip.open(file, "wt", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+    result = health.build_report(tmp_path, NOW, anchors=("BTCUSDT",))
+    entry = result["anchors"]["BTCUSDT"]["1h"]
+    assert entry["rolling_coverage"]["invalid_partitions_or_bars"] == 1
+    assert entry["rolling_coverage"]["missing_bars"] == 1
+    assert entry["recovery_status"] == "HOLD_MANIFEST_ARCHIVE_MISMATCH"
+    assert entry["catch_up_preview"]["windows"] == []
+    assert result["health"] == "STALE"
+
+
+def test_historical_archive_404_outside_verified_120d_window_must_hold():
+    target = health.last_closed_open_ms(NOW, "1h")
+    checkpoint = target - 5 * 3_600_000
+    coverage = {
+        "window_start_utc": "2026-09-01T00:00:00Z",
+        "latest_normalized_open_utc": health.iso_ms(checkpoint),
+        "first_missing_open_utc": health.iso_ms(checkpoint + 3_600_000),
+        "missing_bars": 5, "duplicate_bars": 0,
+        "invalid_partitions_or_bars": 0,
+    }
+    result = health.source_failure_review([{
+        "source_key": "daily:2026-08-01",
+        "status": "NOT_AVAILABLE", "http_status": 404,
+    }], checkpoint, coverage, "1h")
+    assert result == {"covered": 0, "unresolved": 1}
+    coverage["window_start_utc"] = "invalid"
+    assert health.source_failure_review([{
+        "source_key": "daily:2026-10-05",
+        "status": "NOT_AVAILABLE", "http_status": 404,
+    }], checkpoint, coverage, "1h")["unresolved"] == 1
