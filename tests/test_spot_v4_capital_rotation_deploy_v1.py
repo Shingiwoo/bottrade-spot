@@ -87,7 +87,7 @@ def test_cutover_asset_regex_matches_current_capital_rotation_html():
     html = (ROOT / "spot_v4_web" / "static" / "capital-rotation.html").read_text(encoding="utf-8")
     pattern = r'(?:src|href)="(/static/capital-rotation\.(?:js|css)\?v=[^"]+)"'
     refs = re.findall(pattern, html)
-    assert "/static/capital-rotation.js?v=6" in refs
+    assert "/static/capital-rotation.js?v=8" in refs
     assert "/static/capital-rotation.css?v=6" in refs
     assert "capital-rotation\\\\." not in script
     assert "capital-rotation\\.(?:js|css)\\?v=" in script
