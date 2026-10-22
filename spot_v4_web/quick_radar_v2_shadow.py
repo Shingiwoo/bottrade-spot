@@ -3,6 +3,8 @@ Uses existing Web SpotKlineCache: no account API, new scheduler or READY owner.
 """
 from __future__ import annotations
 
+from .g1b_spot_rest_sender_telemetry_v1 import observed_public_urlopen
+
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
@@ -85,7 +87,7 @@ def fetch_eth_btc_klines():
     request = Request(
         "https://api.binance.com/api/v3/klines?symbol=ETHBTC&interval=15m&limit=65",
         headers={"User-Agent": "bottrade-spot-ui/1"})
-    with urlopen(request, timeout=7) as response:
+    with observed_public_urlopen(request, timeout=7, opener=urlopen) as response:
         rows = json.load(response)
     if not isinstance(rows, list):
         raise QuickRadarUnavailable("ETHBTC_SOURCE_INVALID")
