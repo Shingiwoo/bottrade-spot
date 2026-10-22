@@ -1,3 +1,6 @@
+## 2026-10-22 — Capital Rotation rolling data monitor
+- Added 120-day read-only hourly 1H/D1 health, bounded catch-up proposals and storage warning. No market writer, data deletion, BE or trading change.
+
 ## 2026-10-22 — S8 Unified Attention Sonar measured observer timeout repair
 - Isolated replay of the optimized full-size Sonar CLI completed in **17.993s** with full v1/v2 outputs. Production still timed out 4/4 times under the legacy fixed 15s sidecar budget; evidence receipt root-only under scoped-override-20261021.
 - Increase only the Unified BS Sonar observer subprocess deadline to **45s**; preserve FAIL_OPEN, no BE/LIVE order authority, unchanged timer/service and all output/registration schemas. 37 focused tests PASS. See docs/operations/SPOT_V4_S8_SONAR_MEASURED_45S_TIMEOUT_20261022.md.

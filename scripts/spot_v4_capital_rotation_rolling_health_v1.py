@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Capital Rotation rolling data monitor (read-only; no writers, network or pruning).
+
+The historical writer is deliberately NOT invoked here. Only the separately
+authorized operator may refresh the canonical normalized partitions.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import UTC, date, datetime, timedelta
+import gzip
+import json
+import os
+from pathlib import Path
+import shutil
+from typing import Any
+
+MODEL = "SPOT_V4_CAPITAL_ROTATION_ROLLING_HEALTH_V1"
+INTERVAL_SECONDS = {"1h": 3600, "1d": 86400}
+DEFAULT_ROOT = Path("/mnt/bottrade-data")
+DEFAULT_ANCHORS = ("BTCUSDT", "ETHUSDT")
+
+
+def last_closed_open_ms(now: datetime, interval: str) -> int:
+    if now.tzinfo is None:
+        raise ValueError("NOW_MUST_HAVE_TIMEZONE")
+    current = now.astimezone(UTC)
+    if interval == "1h":
+        boundary = current.replace(minute=0, second=0, microsecond=0)
+    elif interval == "1d":
+        boundary = current.replace(hour=0, minute=0, second=0, microsecond=0)
+    else:
+        raise ValueError("INTERVAL_UNSUPPORTED")
+    return int((boundary - timedelta(seconds=INTERVAL_SECONDS[interval])).timestamp() * 1000)
+
+
+def iso_ms(milliseconds: int | None) -> str | None:
+    if milliseconds is None:
+        return None
+    return datetime.fromtimestamp(milliseconds / 1000, UTC).isoformat().replace("+00:00", "Z")
+
+
+def safe_manifest(path: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def plan_windows(start_ms: int | None, end_ms: int, interval: str, *, max_days: int = 4, max_windows: int = 6) -> dict[str, Any]:
+    step = INTERVAL_SECONDS[interval] * 1000
+    if max_days < 1 or max_windows < 1:
+        raise ValueError("WINDOW_BOUNDS_INVALID")
+    if start_ms is None:
+        return {"windows": [], "remaining_bars": None, "reason": "NO_CHECKPOINT_NEEDS_SOURCE_REVIEW"}
+    cursor = int(start_ms) + step
+    if cursor > end_ms:
+        return {"windows": [], "remaining_bars": 0, "reason": "CURRENT"}
+    chunks = []
+    while cursor <= end_ms and len(chunks) < max_windows:
+        last = min(end_ms, cursor + (max_days * 86400 * 1000 // step - 1) * step)
+        chunks.append({
+            "from_utc": iso_ms(cursor),
+            "through_utc": iso_ms(last),
+            "bars": 1 + (last - cursor) // step,
+        })
+        cursor = last + step
+    return {
+        "windows": chunks,
+        "remaining_bars": max(0, 1 + (end_ms - cursor) // step),
+        "reason": "AUTHORIZE_EXISTING_GUARDED_WRITER" if chunks else "CURRENT",
+    }
+
+
+def rolling_coverage(data_root: Path, symbol: str, interval: str, now: datetime, days: int) -> dict[str, Any]:
+    step = INTERVAL_SECONDS[interval] * 1000
+    target = last_closed_open_ms(now, interval)
+    start = target - (days * 86400 * 1000 - step)
+    expected = (target - start) // step + 1
+    path = data_root / "market/binance/spot/capital_rotation_v1/normalized" / interval / symbol
+    observed = set()
+    outside = 0
+    duplicate = 0
+    invalid = 0
+    if path.is_dir():
+        for f in sorted(path.glob(f"{symbol}-{interval}-????-??.csv.gz")):
+            # Parse all months to avoid assuming older partitions are unnecessary.
+            try:
+                with gzip.open(f, "rt", encoding="utf-8", newline="") as stream:
+                    for row in csv.DictReader(stream):
+                        t = int(row["open_time_ms"])
+                        if start <= t <= target:
+                            if (t - start) % step != 0:
+                                invalid += 1
+                            elif t in observed:
+                                duplicate += 1
+                            else:
+                                observed.add(t)
+                        else:
+                            outside += 1
+            except (OSError, ValueError, KeyError, EOFError):
+                invalid += 1
+    return {
+        "window_days": days,
+        "expected_closed_bars": expected,
+        "observed_unique_bars": len(observed),
+        "missing_bars": int(expected - len(observed)),
+        "coverage_pct": round(100 * len(observed) / expected, 2),
+        "duplicate_bars": duplicate,
+        "invalid_partitions_or_bars": invalid,
+        "outside_window_ignored": outside,
+        "window_start_utc": iso_ms(start),
+        "last_expected_closed_utc": iso_ms(target),
+    }
+
+
+def storage_snapshot(data_root: Path) -> dict[str, Any]:
+    base = data_root / "market/binance/spot/capital_rotation_v1"
+    sizes: dict[str, int] = {}
+    for name in ("normalized", "manifests", "memory", "replay", "control"):
+        current = base / name
+        total = 0
+        if current.exists():
+            for folder, dirs, files in os.walk(current, followlinks=False):
+                for filename in files:
+                    f = Path(folder) / filename
+                    try:
+                        if not f.is_symlink():
+                            total += f.stat().st_size
+                    except OSError:
+                        continue
+        sizes[name] = total
+    available = shutil.disk_usage(data_root).free
+    return {
+        "free_gib": round(available / 2**30, 3),
+        "warn_below_gib": 130,
+        "critical_below_gib": 120,
+        "status": "CRITICAL" if available < 120 * 2**30 else "WARN" if available < 130 * 2**30 else "OK",
+        "bytes_by_component": sizes,
+        "archive_policy": "PRESERVE_COMPRESSED_KLINES_AND_MANIFESTS",
+        "prune_mode": "DISABLED_NO_UNVERIFIED_DELETIONS",
+    }
+
+
+def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tuple[str, ...] = DEFAULT_ANCHORS) -> dict[str, Any]:
+    if days < 120:
+        raise ValueError("ACTIVE_DAYS_MUST_BE_AT_LEAST_120")
+    now = now.astimezone(UTC)
+    base = data_root / "market/binance/spot/capital_rotation_v1"
+    if not base.is_dir():
+        raise FileNotFoundError(f"CAPITAL_ROTATION_DATA_ROOT_MISSING:{base}")
+    readings: dict[str, Any] = {}
+    anchor_details: dict[str, Any] = {}
+    for interval in ("1h", "1d"):
+        manifest_dir = base / "manifests" / interval
+        target = last_closed_open_ms(now, interval)
+        counts = {"total_manifests": 0, "with_checkpoint": 0, "up_to_date": 0, "missing_since_checkpoint": 0, "source_failures": 0, "no_checkpoint": 0}
+        failures: list[str] = []
+        for p in sorted(manifest_dir.glob("*.json")) if manifest_dir.is_dir() else []:
+            data = safe_manifest(p)
+            counts["total_manifests"] += 1
+            last = data.get("last_open_time_ms")
+            if not isinstance(last, int):
+                counts["no_checkpoint"] += 1
+                continue
+            counts["with_checkpoint"] += 1
+            if last >= target:
+                counts["up_to_date"] += 1
+            else:
+                counts["missing_since_checkpoint"] += 1
+            nfail = len(data.get("source_failures") or [])
+            counts["source_failures"] += nfail
+            if nfail and len(failures) < 5:
+                failures.append(p.stem)
+        readings[interval] = {"expected_last_closed_utc": iso_ms(target), "counts": counts, "failure_examples": failures}
+        for symbol in anchors:
+            manifest = safe_manifest(manifest_dir / f"{symbol}.json")
+            last = manifest.get("last_open_time_ms")
+            last = last if isinstance(last, int) else None
+            bars_behind = max(0, (target - last) // (INTERVAL_SECONDS[interval] * 1000)) if last is not None else None
+            anchor_details.setdefault(symbol, {})[interval] = {
+                "manifest_last_utc": iso_ms(last),
+                "missing_since_checkpoint": bars_behind,
+                "source_failures": len(manifest.get("source_failures") or []),
+                "catch_up_preview": plan_windows(last, target, interval),
+                "rolling_coverage": rolling_coverage(data_root, symbol, interval, now, days),
+            }
+    storage = storage_snapshot(data_root)
+    anchors_current = all(
+        anchor_details[s][interval]["missing_since_checkpoint"] == 0
+        and anchor_details[s][interval]["rolling_coverage"]["missing_bars"] == 0
+        and anchor_details[s][interval]["source_failures"] == 0
+        for s in anchors for interval in ("1h", "1d")
+    )
+    return {
+        "model": MODEL,
+        "as_of_utc": now.isoformat().replace("+00:00", "Z"),
+        "mode": "READ_ONLY_MONITOR_NO_MARKET_WRITES",
+        "decision_authority": "NONE",
+        "active_history_days": days,
+        "readings": readings,
+        "anchors": anchor_details,
+        "storage": storage,
+        "health": "FRESH" if anchors_current else "STALE",
+        "writer": "NOT_INVOKED_SECURITY_POLICY_RESPECTED",
+        "recommendation": "AUTHORIZE_CANONICAL_GUARDED_BACKFILL_AND_THEN_ENABLE_SEPARATE_UPDATER",
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=MODEL)
+    parser.add_argument("--data-root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument("--active-days", type=int, default=120)
+    parser.add_argument("--anchors", nargs="+", default=list(DEFAULT_ANCHORS))
+    parser.add_argument("--now-utc", help="Deterministic time for test/replay, e.g. 2026-10-22T00:00:00+00:00")
+    args = parser.parse_args()
+    now = datetime.fromisoformat(args.now_utc.replace("Z", "+00:00")) if args.now_utc else datetime.now(UTC)
+    report = build_report(args.data_root, now, days=args.active_days, anchors=tuple(args.anchors))
+    print(json.dumps(report, separators=(",", ":"), sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

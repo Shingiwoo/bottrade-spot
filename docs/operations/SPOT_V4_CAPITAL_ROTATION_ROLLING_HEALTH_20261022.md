@@ -1,0 +1,30 @@
+# Capital Rotation Rolling Health V1 — 2026-10-22
+
+This is the automated **read-only monitoring** part of the rolling data manager. It does not write market data, query Binance or prune storage. Historical backfill writes were rejected by external safety controls, so a new writer or indirect writer scheduler is deliberately **not** included.
+
+## What the hourly observer does
+
+- Reads normalized compressed candle files and manifests under /mnt/bottrade-data/market/binance/spot/capital_rotation_v1.
+- Checks **120 days** of closed UTC 1H and D1 candles for BTCUSDT and ETHUSDT, finds missing/duplicate bars and source failures.
+- Counts all manifest checkpoint freshness separately; 604 historical symbols may include delisted/inactive assets, so this is NOT a claim they should all have a latest live candle.
+- Generates bounded 4-day catch-up proposals from the existing manifest watermark (six windows maximum and the remaining bars), but **does not execute** them.
+- Reports exact storage bytes for normalized, manifests, control, memory and replay. Warn below 130 GiB disk free, critical below 120 GiB. No retention deletion is enabled.
+- Outputs compact JSON to stdout and journald. Its FRESH health only describes this observer's BTC/ETH 1H/D1 120-day evidence, **not** the Capital Rotation API decision authority.
+
+## Deployment
+
+Two optional systemd files in deploy/ launch the exact installed script once each hour. The unit runs under the sentinelx account and bottrade-data group, read-only system mounts, CPU 25%, memory 512 MiB, network denied, no privileges, journald only.
+
+Run focused regression tests plus existing history/backfill-dry-run regressions before install. Existing production D1 normalized files, Web, PAPER, BE, Telegram, historical backups, and timer cadence are left unchanged.
+
+## Root-cause evidence
+
+At 2026-10-21 23:57 UTC BTC/ETH 1H manifests stopped 2026-10-06 00:00 UTC, 382 1H bars behind, 120-day coverage 86.74%. BTC/ETH D1 stopped 2026-10-13, 7 D1 bars behind on Oct21 UTC, 120-day coverage 94.17%. 466 historical manifests with checkpoint in each interval were stale, while 138 have no checkpoint; caution about inactive symbols applies. The full compressed normalized directory occupies only around 161 MiB, so do not throw away valuable closed candle history as a storage measure.
+
+## Safe followup, not in this release
+
+Separately authorize the **existing** guarded writer, then install an updater that resumes checkpoint hourly/daily and catches >7-day gaps through official archive+REST source provenance. Preserve minimum 120-day active coverage; keep older closed candles compressed for backtesting and archive old replay/cache only after independent proof of unused data. Do not bypass the current control-plane denial.
+
+## Rollback
+
+Disable the newly created rolling-health timer. No writer, existing timers, market state or BE code needs rollback because none is changed.

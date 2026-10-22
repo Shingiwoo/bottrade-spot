@@ -1,3 +1,6 @@
+## 2026-10-22 — Capital Rotation read-only rolling health
+- CHANGE_ID SPOT_V4_CR_ROLLING_HEALTH_20261022. Dedicated optional hour timer with read-only sandbox and no network. Existing denied historical writer is not invoked or scheduled. Docs: docs/operations/SPOT_V4_CAPITAL_ROTATION_ROLLING_HEALTH_20261022.md.
+
 ## 2026-10-22 — S8 Sonar 45s bounded sidecar budget
 - CHANGE_ID SPOT_V4_S8_UNIFIED_SONAR_MEASURED_TIMEOUT_45S_20261022. Existing analytics-only Unified Attention Sonar child in strategy matrix orchestration.
 - Evidence 17.993s full isolated real-size replay PASS vs original 15s hard kill (four of four post-optimization real cycles timeout). 45s bounded budget, same FAIL_OPEN and decision authority NONE; no BE/market orders or service/timer changes. 37 tests PASS.
