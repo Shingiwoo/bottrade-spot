@@ -128,3 +128,66 @@ def test_absent_native_ledger_does_not_create_current_pattern(tmp_path):
     assert out['native_watch_observations']==0
     assert all(r['movement_stage_current'] is None and r['native_pattern_lane_watch'] is None
                for r in out['rows'])
+
+
+def test_native_signed_v11_current_source_readable(tmp_path):
+    if os.geteuid()!=0:pytest.skip('requires root-owned input')
+    record, packets = data()
+    record.update(schema_version='1.1.0', native_status='PASS_NATIVE_CLOSED_HTF_OBSERVATION',
+                  fast_15m_status='PASS_FAST_15M_WATCH_ONLY')
+    for f in record['pattern_timeframes'].values():
+        for row in f['patterns'].values():
+            row['status_reason']=None
+    record['receipt_id']=_sha({k:v for k,v in record.items() if k!='receipt_id'})
+    found=reader(write(tmp_path,[record]),packets)
+    assert len(found)==1
+    assert found[0]['canonical_ready'] is False
+
+
+def test_native_v11_fast_partial_retains_1h_4h_1d(tmp_path):
+    if os.geteuid()!=0:pytest.skip('requires root-owned input')
+    record, packets=data()
+    record.update(schema_version='1.1.0',native_status='PASS_NATIVE_CLOSED_HTF_OBSERVATION',
+                  fast_15m_status='PASS_FAST_15M_WATCH_ONLY',
+                  lane_watch_status='PARTIAL_LANE_PATTERN_WATCH_ONLY')
+    record['lanes']['FAST']['status']='PARTIAL'
+    del record['pattern_timeframes']['15m']
+    for f in record['pattern_timeframes'].values():
+        for row in f['patterns'].values():row['status_reason']=None
+    record['receipt_id']=_sha({k:v for k,v in record.items() if k!='receipt_id'})
+    found=reader(write(tmp_path,[record]),packets)
+    assert len(found)==1
+    assert found[0]['lane_watch_statuses']['FAST']=='PARTIAL'
+    assert set(found[0]['patterns_by_timeframe'])=={'1h','4h','1d'}
+
+
+@pytest.mark.parametrize('kind',['bad_reason','missing_native','missing_fast','fake_fast'])
+def test_native_v11_unsigned_provenance_claim_rejected(tmp_path,kind):
+    if os.geteuid()!=0:pytest.skip('requires root-owned input')
+    record,docs=data()
+    record.update(schema_version='1.1.0',native_status='PASS_NATIVE_CLOSED_HTF_OBSERVATION',
+                  fast_15m_status='PASS_FAST_15M_WATCH_ONLY')
+    for f in record['pattern_timeframes'].values():
+        for info in f['patterns'].values():info['status_reason']=None
+    if kind=='bad_reason':record['pattern_timeframes']['15m']['patterns']['DOUBLE_BOTTOM']['status_reason']='buy_now'
+    if kind=='missing_native':record['native_status']='INVALID'
+    if kind=='missing_fast':record['source_packet_sha256'].pop('fast_15m')
+    if kind=='fake_fast':record['fast_15m_status']='NOT_VALID'
+    record['receipt_id']=_sha({k:v for k,v in record.items() if k!='receipt_id'})
+    assert reader(write(tmp_path,[record]),docs)==[]
+
+
+def test_s8_uid979_private_parent_supported_without_relaxing_acl(tmp_path):
+    if os.geteuid()!=0:pytest.skip('needs root to model production UID979')
+    record,docs=data()
+    state=tmp_path/'isolated_s8_owner'
+    state.mkdir(mode=0o700)
+    path=write(state,[record])
+    os.chown(state,979,979)
+    os.chown(path,979,979)
+    assert len(reader(path,docs))==1
+    state.chmod(0o750)
+    assert reader(path,docs)==[]
+    state.chmod(0o700)
+    path.chmod(0o640)
+    assert reader(path,docs)==[]
