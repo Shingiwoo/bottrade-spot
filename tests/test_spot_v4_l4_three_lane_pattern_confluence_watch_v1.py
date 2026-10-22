@@ -75,17 +75,53 @@ def test_generation_reference_cannot_promote_old_stage():
     assert d["decision_authority"]=="NONE"
     assert d["lanes"]["SWING"]["confirmed_bullish"]==1
 
-def test_real_15m_evidence_can_complete_fast_without_claiming_ready():
-    pkt=packet()
+def fast_source(native=None, *, episode=1, context="MC-123"):
+    """Separate FAST 15m closed candle, never an HTF timeframe alias."""
+    pkt=packet() if native is None else native
     tf=deepcopy(pkt["timeframes"]["1h"])
     tf["closed_bar_cutoff"]="2026-10-12T00:45:00Z"
     for r in tf["pattern_evidence"].values():
-        r["timeframe"]="15m";r["source_close_time"]="2026-10-12T00:45:00Z"
-        if r["pattern_status"]=="CONFIRMED":r["confirmation_close_time"]="2026-10-12T00:45:00Z"
-    pkt["timeframes"]["15m"]=tf
+        r["timeframe"]="15m"
+        r["source_close_time"]="2026-10-12T00:45:00Z"
+        if r["confirmation_close_time"]:
+            r["confirmation_close_time"]="2026-10-12T00:45:00Z"
+    return {"model":"SPOT_V4_FAST_15M_PATTERN_EVIDENCE_V1",
+        "status":"PASS_FAST_15M_WATCH_ONLY","symbol":"TESTUSDT",
+        "opportunity_id":"UO-123","market_context_id":context,
+        "episode_index":episode,"market_data_as_of":"2026-10-12T01:00:00Z",
+        "snapshot":tf,"causal_boundary_verified":True,
+        "decision_authority":"NONE","execution_effect":"NONE",
+        "ready_mutation":False,"paper_mutation":False,"be_mutation":False,
+        "telegram_mutation":False,"live_order_change":False}
+
+
+def test_embedded_htf_15m_cannot_complete_fast_without_separate_source():
+    pkt=packet()
+    pkt["timeframes"]["15m"]=fast_source(pkt)["snapshot"]
     d=run(pkt)
+    assert d["status"]=="PARTIAL_LANE_PATTERN_WATCH_ONLY"
+    assert d["lanes"]["FAST"]["missing_or_invalid"]==["15m:DATA_UNAVAILABLE"]
+    assert d["lanes"]["MEDIUM"]["status"]=="PASS_OBSERVATIONAL"
+    assert d["lanes"]["SWING"]["confirmed_bullish"]==1
+    assert all(v["canonical_ready_authorized"] is False for v in d["lanes"].values())
+
+
+def test_attested_external_fast_15m_source_can_complete_watch_only():
+    pkt=packet()
+    d=run(pkt,fast_15m=fast_source(pkt))
     assert d["status"]=="PASS_ALL_LANES_WATCH_ONLY"
     assert d["lanes"]["FAST"]["status"]=="PASS_OBSERVATIONAL"
+    assert d["lanes"]["SWING"]["confirmed_bullish"]==1
+    assert all(v["canonical_ready_authorized"] is False for v in d["lanes"].values())
+
+
+def test_stale_external_fast_source_must_not_fallback_to_embedded_htf_15m():
+    pkt=packet()
+    pkt["timeframes"]["15m"]=fast_source(pkt)["snapshot"]
+    d=run(pkt,fast_15m=fast_source(pkt,episode=2))
+    assert d["lanes"]["FAST"]["status"]=="PARTIAL"
+    assert d["lanes"]["FAST"]["missing_or_invalid"]==[
+        "15m:INVALID_FAST_SOURCE_OR_EXACT_IDENTITY"]
     assert d["lanes"]["SWING"]["confirmed_bullish"]==1
 
 
@@ -142,31 +178,17 @@ def test_confirmed_pattern_without_actual_pivots_is_not_accepted():
     assert d["lanes"]["SWING"]["confirmed_bullish"]==0
 
 
-def test_fast_verified_source_does_not_infer_15m_confirmation_from_1h():
+def test_htf_1h_confirmation_does_not_become_fast_15m_confirmation():
     pkt=packet()
     first=pkt["timeframes"]["1h"]["pattern_evidence"]["DOUBLE_TOP"]
-    first.update(
-        direction="BULLISH",
-        pattern_status="CONFIRMED",
-        confirmation_close_time="2026-10-12T00:00:00Z",
-    )
-    fifteen=deepcopy(pkt["timeframes"]["1h"])
-    fifteen["closed_bar_cutoff"]="2026-10-12T00:45:00Z"
-    for item in fifteen["pattern_evidence"].values():
-        item.update(
-            timeframe="15m",
-            source_close_time="2026-10-12T00:45:00Z",
-            pattern_status="UNAVAILABLE",
-            direction="UNRESOLVED",
-            confirmation_close_time=None,
-            pivot_confirmation_time=None,
-            pivot_anchors=[],
-        )
-    pkt["timeframes"]["15m"]=fifteen
+    first.update(direction="BULLISH",pattern_status="CONFIRMED",
+        confirmation_close_time="2026-10-12T00:00:00Z")
+    pkt["timeframes"]["15m"]=fast_source(pkt)["snapshot"]
     got=run(pkt)
-    assert got["status"]=="PASS_ALL_LANES_WATCH_ONLY"
-    assert got["lanes"]["FAST"]["confirmed_bullish"]==1
+    assert got["status"]=="PARTIAL_LANE_PATTERN_WATCH_ONLY"
+    assert got["lanes"]["FAST"]["confirmed_bullish"]==1  # 1h context only
     assert got["lanes"]["FAST"]["confirmation_by_timeframe"]["1h"]["confirmed_bullish"]==1
+    assert got["lanes"]["FAST"]["confirmation_by_timeframe"]["15m"]["source_status"]=="DATA_UNAVAILABLE"
     assert got["lanes"]["FAST"]["confirmation_by_timeframe"]["15m"]["confirmed_bullish"]==0
     assert got["lanes"]["FAST"]["canonical_ready_authorized"] is False
 

@@ -1,3 +1,7 @@
+## 2026-10-22 — L4 FAST 15m source-boundary repair (WATCH-only, no deploy)
+- Corrected `build_lane_pattern_confluence_watch_v1()` to ignore untrusted `native_htf.timeframes["15m"]`: FAST 15m requires the separately attested `fast_15m` packet with exact symbol, Opportunity/Market Context/episode, closed-bar causality, and no execution authority. Embedded 15m no longer turns FAST partial into observational pass. MEDIUM/SWING context preserved.
+- Regression cases cover injected HTF 15m, valid external packet, stale episode, 1h≠15m pattern confirmation, native projection exclusion. Read `docs/operations/SPOT_V4_L4_FAST_15M_EXACT_SOURCE_GATE_20261022.md`. Git-only; no READY/PAPER/Telegram/BE/LIVE behavior change or production deployment. 184 targeted regressions PASS; forward validation pending.
+
 ## 2026-10-22 — Capital Rotation exact-Spot delist guard before download (SOURCE ONLY)
 - Filter checks Spot exchangeInfo and scheduled delist API. SKIP exact scheduled pair/nontrading pair; HOLD unverified status. No historical deletion or BE changes. 23 tests PASS.
 
