@@ -42,3 +42,38 @@ Root-run broker structural/regression suites: 40 PASS. The Unix public-market cl
 **Safe remaining cutover action** (separate bounded operator session, not an asynchronous task): first verify original BS oneshot and child tree idle with no imminent trigger, current broker active and old known-good unit; create a later-sorting reversible systemd drop-in for BS broker only overriding WorkingDirectory, PYTHONPATH to the staged immutable app and ExecStart to the pinned old Python venv with identical `--socket` and `--allowed-peer-uid 979`. Daemon reload and restart only the BS public broker, rollback the drop-in + restart original if source/UID 977/socket mode 0660/group spotv4bs/PAPER/BS-timer checks fail. Observe actual natural BS response headers after cutover before a full VERIFY PASS. Do not start extra requests. The original private BS state/READY/PAPER/BE/LIVE remains protected.
 
 **Gate summary:** AUDIT PASS; REPAIR PASS; OFFLINE TEST PASS (61 total); GIT DOC PASS; IMMUTABLE STAGING PASS; **DEPLOY HOLD / NATURAL VERIFY NOT YET DONE**. G1B Gate A full shared-IP coverage HOLD; Gate B global atomic IP-weight admission NOT IMPLEMENTED. The source telemetry is not a quota governor and does not grant P2-A pilot.
+
+
+## Actual production cutover receipt — 23 October 2026, 05:54 WIB (2026-10-22T22:54:49Z)
+
+STATUS: DEPLOY_PASS_BS_PUBLIC_BROKER_SENDER_ONLY. This entry supersedes the earlier staging-only HOLD for the narrowly scoped BS broker source. **It does not supersede full same-IP Gate A HOLD or Gate B NOT_AUTHORIZED.**
+
+### User-authorized controlled maintenance and safety
+
+The administrator-authorized maintenance script was transferred to VPS vmi3305168 via SentinelX attachment transfer. The original script was checked against its SHA256 before first execution. The procedure stopped the Unified BS **timer only**, allowed the already-running BS oneshot to complete normally without signals or forced restart, switched the BS-only broker in a genuinely idle slot, and restored the original BS timer on exit. Web and PAPER broker/timer untouched, no additional Binance REST probes. Existing current production READY/PAPER/BE/LIVE mutation policies and broker UDS ACL unchanged.
+
+There were two automatic safe rollbacks before success:
+- 2026-10-22T22:47:07Z–22:48:15Z: after the BS oneshot naturally finished at 22:48:11Z, an instantaneous socket-stat validation raced broker socket creation immediately after a systemd Type=simple restart. The rollback removed the later drop-in, restarted the known-good original BS broker and restored the BS timer. No missing socket remained after rollback.
+- 2026-10-22T22:50:52Z–22:52:40Z: the immediate broker PID/process-cwd readiness checks were still before initialization completion; original broker and timer were again restored successfully.
+- Fix applied only to the **operator maintenance procedure**: a bounded composite readiness check verifies that the service is active, PID is valid, process cwd matches the staged release, effective WorkingDirectory matches, and Unix socket exists with exact original owner, group and permissions. Allow up to 20 seconds after systemd reports Type=simple active. Security requirements were NOT relaxed. Corrected procedure SHA256: bbd73e6e3cfc59a950a1d95eb902b3b5b5d51b7ec784b4fccfc25c21eb9d1ace (operator script transferred under /mnt/spot/ext/tmp/g1b_bs_maintenance_cutover_20261023.sh, not application code).
+- 2026-10-22T22:54:48Z–22:54:49Z: original BS oneshot was already confirmed inactive, timer paused, immutable BS broker cutover succeeded, then timer restarted. Recorded FINAL_RESULT=0.
+
+### Effective production verification (SentinelX root read-only)
+
+- Production unit: spot-s8-public-market-bs.service ACTIVE; PID 1564567, effective WorkingDirectory /opt/bottrade-spot/releases/g1b-bs-sender-a8ab05a5-20261022/app; runs as spotv4market (UID977), group spotv4bs, while original UDS client allowlist remains UID979.
+- New reversible systemd drop-in active: /etc/systemd/system/spot-s8-public-market-bs.service.d/92-g1b-bs-sender-receipts-20261022.conf. Original drop-ins and immutable broker release 55d861b63c3543bae7fbc6488d8b8c77a886e318 retained for rollback. No shared/third broker was installed.
+- Unix socket /run/bottrade-spot-public-market/bs/market.sock is a real socket with **0660 spotv4market:spotv4bs**. Broker source SHA256 0195eb824911ead4b20fd9297f5db2089d1a7dc7a774db9e01c637b1a76e8b68; sender-observer SHA256 16b45c7aa7b7d510f05b3ecfcbdb15913e353d2175f82eb69616b8de31c83cde. Both match staged tested source.
+- Unchanged components confirmed ACTIVE: spot-s8-public-market-paper.service, fresh-rotation-web.service, spot-v4-unified-bs-v1.timer and spot-v4-canonical-signal-dev-paper-v1.timer. Original BS service resumed under its timer after maintenance, e.g. PID1564686 at 2026-10-22T22:56:07Z. There was no forced kill of a BS cycle.
+- Stage receipt diagnostics last seen evaluated 2026-10-22T22:51:08Z: status PASS_RESEARCH_STAGE_RECEIPT_CYCLE, native_watch_appended=3, ready_mutation=false, paper_mutation=false, be_mutation=false and live_order_change=false. This is the last completed Stage evidence then, **not** proof that the first post-cutover BS cycle itself had already completed at 22:56:41Z.
+
+### Authentic naturally occurring Binance sender responses
+
+At 2026-10-22T22:56:07Z, bounded actual broker journal parsing since cutover observed **250 authentic completed HTTP response events**: KLINES 245, TICKER_24H 4 and EXCHANGE_INFO 1. HTTP 200 250/250; valid numeric X-MBX-USED-WEIGHT-* counter(s) present in **250/250**; HTTP403/418/429 0 in that bounded sample. One authentic initial EXCHANGE_INFO counter showed X-MBX-USED-WEIGHT-1M=24. These are **IP-wide exchange-reported counters, not the isolated BS-owned quota**, and this sample cannot establish all other tenants, every retry, or future rate-limit behavior. The observed events were generated by **normal BS operations**, never a synthetic request to Binance for testing. The source handler emits exactly one callback per completed upstream response and does not log identifiers or change market decisions.
+
+### Final acceptance and remaining gates
+
+AUDIT=PASS, REPAIR=PASS, OFFLINE_TEST=PASS (40 root + 21 real UID979 IPC = 61 PASS), IMMUTABLE_STAGE=PASS, BS_BROKER_DEPLOY=PASS, RUNTIME_SECURITY_VERIFY=PASS, NATURAL_SENDER_HEADER_OBSERVATION=PASS (bounded 250). Two startup-race validation failures recovered automatically before final acceptance, and timer restarts were explicitly verified. No BE/READY/PAPER/LIVE authority was added.
+
+**Full G1B Gate A remains HOLD**: response attribution for all other same-IP actual senders and retry paths is not exhaustively proven. **G1B Gate B NOT_AUTHORIZED**: no production shared-IP atomic reserve/reconcile/backoff governor has been deployed; Web/PAPER remain independent. This cutover may not authorize new discretionary market-data acquisition or P2-A coin-source pilot.
+
+Rollback if needed: stop BS timer only for a bounded interval, wait for active original BS cycle to finish, remove the named 92-g1b drop-in, daemon-reload and restart only BS public-market broker on original immutable release; verify socket mode/UID and original broker, then restore timer. Do not interrupt BS while running.
