@@ -1,3 +1,10 @@
+## 2026-10-22 — Capital Rotation bounded gap recovery and storage visibility (SOURCE ONLY)
+
+- Added opt-in 8–30 day REST tail catch-up with explicit 1–10 unique symbols, one worker, no force/truncation, and unchanged seven-day default. Binance exact-pair delisting preflight remains fail-closed.
+- Validate every REST 1H/D1 bar stays inside requested closed-candle window, has canonical close-time alignment and monotonic ordering.
+- Report the active Capital Rotation event-log size without truncation, rotation, or market-data mutation; reconciled legacy asset assertion to existing JS v8.
+- Isolated VPS regression: 353 tests PASS, 39 subtests PASS, 1 skipped. SOURCE ONLY; original control-plane write denial, D1 guarded operator and production scheduler remain unchanged. Details: `docs/operations/SPOT_V4_CR_BOUNDED_REST_TAIL_RECOVERY_20261022.md`.
+
 ## 2026-10-22 — PR #1459 code deployed; Native WATCH writer reader-first HOLD
 - L4 FAST 15m provenance fix is installed in immutable exact-main Unified BS release `72ff0ddb728c5bdd9ee07fa121781eccffc28755` (3,241 Git source files; 208MB incl copied venv). Production UID979 `spotv4bs`: 191 targeted tests PASS; legacy bridge (not activated) 13 root tests PASS. The old release is preserved.
 - Existing Unified BS producer drop-in switched its seven release refs from 4f2a97f9 to 72ff0ddb; Stage original owner remains UID979. WATCH_ONLY was initially configured, **then withdrawn before the new process cycle** upon finding that current Bottrade Web Native WATCH reader admits schema `1.0.0` only, whereas the writer builds schema `1.1.0`. Reader-before-writer safeguard retains opt-in OFF. No new scanner, restart, PAPER/BE/LIVE/Telegram change. Code deployment and separate WATCH writer activation must not be conflated. See `docs/operations/SPOT_V4_L4_FAST15M_S8_OWNER_RUNTIME_DEPLOY_20261022.md`.
