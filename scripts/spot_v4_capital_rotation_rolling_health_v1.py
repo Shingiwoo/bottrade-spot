@@ -140,6 +140,19 @@ def anchor_recovery_gate(
         return {"status": "HOLD_MANIFEST_ARCHIVE_MISMATCH", "windows": [], "reason": "CHECKPOINT_AND_NORMALIZED_DATA_DIVERGE"}
     if duplicate or invalid:
         return {"status": "HOLD_NORMALIZED_DATA_QUALITY", "windows": [], "reason": "INVALID_OR_DUPLICATE_CANDLES"}
+    first_missing = observed.get("first_missing_open_utc")
+    if first_missing:
+        first_missing_ms = int(datetime.fromisoformat(
+            first_missing.replace("Z", "+00:00")
+        ).timestamp() * 1000)
+        # A missing bar at/before the verified latest candle is an INTERNAL
+        # hole, even if there are additional unfilled bars in the tail.
+        if first_missing_ms <= archive_latest:
+            return {"status": "HOLD_INTERNAL_GAPS", "windows": [],
+                    "reason": "INTERNAL_MISSING_CANDLES_REQUIRE_CAUSAL_REPLAY"}
+    elif observed.get("missing_bars", 0):
+        return {"status": "HOLD_COVERAGE_INCONSISTENT", "windows": [],
+                "reason": "MISSING_BARS_WITHOUT_MISSING_TIMESTAMP"}
     if observed.get("missing_bars", 0) and checkpoint == target:
         return {"status": "HOLD_INTERNAL_GAPS", "windows": [], "reason": "INTERNAL_MISSING_CANDLES_REQUIRE_CAUSAL_REPLAY"}
     if checkpoint < target:
@@ -224,6 +237,10 @@ def build_report(data_root: Path, now: datetime, *, days: int = 120, anchors: tu
             bars_behind = max(0, (target - last) // (INTERVAL_SECONDS[interval] * 1000)) if last is not None else None
             coverage = rolling_coverage(data_root, symbol, interval, now, days)
             gate = anchor_recovery_gate(last, coverage, target, interval)
+            source_failures = len(manifest.get("source_failures") or [])
+            if source_failures:
+                gate = {"status": "HOLD_SOURCE_FAILURES", "windows": [],
+                        "reason": "UNRESOLVED_SOURCE_FAILURES_REQUIRE_REVIEW"}
             anchor_details.setdefault(symbol, {})[interval] = {
                 "manifest_last_utc": iso_ms(last),
                 "missing_since_checkpoint": bars_behind,
