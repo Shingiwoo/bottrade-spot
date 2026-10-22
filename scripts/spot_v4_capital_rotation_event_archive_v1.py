@@ -7,6 +7,7 @@ Dry-run is the default. Production activation remains a separate operator gate.
 from __future__ import annotations
 
 import argparse
+import fcntl
 from datetime import UTC, datetime
 import gzip
 import hashlib
@@ -22,6 +23,8 @@ MODEL = "SPOT_V4_CR_EVENT_ARCHIVE_COPY_V1"
 DEFAULT_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_capital_rotation_v1")
 ARCHIVE_DIR = "event_archive_copy_v1"
 MANIFEST = "manifest.json"
+LOCK = ".copy.lock"
+MAX_MANIFEST_SEGMENTS = 10000
 MIN_FREE_BYTES = 130 * (1 << 30)
 MAX_SOURCE_BYTES = 1 << 40
 MAX_LINE_BYTES = 1 << 20
@@ -64,7 +67,7 @@ def _load_manifest(path: Path, source: os.stat_result) -> dict[str, Any]:
             or data.get("source_ino") != source.st_ino):
         raise ArchiveHold("SOURCE_IDENTITY_OR_MANIFEST_INVALID")
     segments = data.get("segments")
-    if not isinstance(segments, list):
+    if not isinstance(segments, list) or len(segments) > MAX_MANIFEST_SEGMENTS:
         raise ArchiveHold("MANIFEST_SEGMENTS_INVALID")
     cursor = 0
     for seg in segments:
@@ -110,6 +113,85 @@ def _verify_last(root: Path, manifest: dict[str, Any], source: Path) -> None:
         raise ArchiveHold("ARCHIVED_SOURCE_PREFIX_MUTATED")
 
 
+def _verify_inventory(folder: Path, manifest: dict[str, Any]) -> None:
+    """Refuse stray copies left by a crash instead of silently skipping them."""
+    expected = {_segment_name(x["start"], x["end"]) for x in manifest["segments"]}
+    for item in folder.iterdir():
+        if item.name in {MANIFEST, LOCK}:
+            continue
+        if (item.name.endswith(".jsonl.gz") and item.name not in expected
+                or item.name.endswith(".tmp")):
+            raise ArchiveHold("UNTRACKED_ARCHIVE_REQUIRES_OPERATOR_REVIEW")
+
+
+def _sha256_range(source: Path, start: int, end: int) -> str:
+    digest = hashlib.sha256()
+    with source.open("rb") as stream:
+        stream.seek(start)
+        remaining = end - start
+        while remaining:
+            blob = stream.read(min(1 << 20, remaining))
+            if not blob:
+                raise ArchiveHold("SOURCE_TRUNCATED_AFTER_ARCHIVING")
+            digest.update(blob)
+            remaining -= len(blob)
+    return digest.hexdigest()
+
+
+def verify_all(root: Path) -> dict[str, Any]:
+    """Read-only audit of every completed archive and original source range."""
+    if root.is_symlink() or not root.is_dir():
+        raise ArchiveHold("STATE_ROOT_NOT_REGULAR_DIRECTORY")
+    source = root / "events.jsonl"
+    original = _safe_file(source)
+    folder = root / ARCHIVE_DIR
+    _safe_archive_dir(folder)
+    manifest = _load_manifest(folder / MANIFEST, original)
+    if folder.exists():
+        _verify_inventory(folder, manifest)
+    count = 0
+    for entry in manifest["segments"]:
+        archive = folder / _segment_name(entry["start"], entry["end"])
+        _safe_file(archive)
+        digest = hashlib.sha256()
+        with archive.open("rb") as raw:
+            while True:
+                blob = raw.read(1 << 20)
+                if not blob:
+                    break
+                digest.update(blob)
+        if digest.hexdigest() != entry["archive_sha256"]:
+            raise ArchiveHold("ARCHIVE_CHAIN_COMPRESSED_CHECKSUM_MISMATCH")
+        decoded = hashlib.sha256()
+        decoded_bytes = 0
+        try:
+            with gzip.open(archive, "rb") as compressed:
+                while True:
+                    blob = compressed.read(1 << 20)
+                    if not blob:
+                        break
+                    decoded.update(blob)
+                    decoded_bytes += len(blob)
+        except (OSError, EOFError, ValueError) as exc:
+            raise ArchiveHold("ARCHIVE_CHAIN_DECOMPRESSION_INVALID") from exc
+        if (decoded_bytes != entry["end"] - entry["start"]
+                or decoded.hexdigest() != entry["sha256"]):
+            raise ArchiveHold("ARCHIVE_CHAIN_DECOMPRESSED_CHECKSUM_MISMATCH")
+        if _sha256_range(source, entry["start"], entry["end"]) != entry["sha256"]:
+            raise ArchiveHold("ARCHIVED_SOURCE_PREFIX_MUTATED")
+        count += 1
+    final = _safe_file(source)
+    if (final.st_dev != original.st_dev or final.st_ino != original.st_ino
+            or final.st_size < manifest["next_offset"]):
+        raise ArchiveHold("SOURCE_REPLACED_DURING_FULL_AUDIT")
+    return {
+        "model": MODEL, "mode": "READ_ONLY_FULL_CHAIN_AUDIT",
+        "verified_segments": count, "verified_bytes": manifest["next_offset"],
+        "source_size": final.st_size, "verified": True,
+        "trading_authority": "NONE",
+    }
+
+
 def _bounded_end(source: Path, start: int, size: int, limit: int) -> int:
     """Stop at the last complete LF before the bounded limit."""
     max_end = min(size, start + limit)
@@ -138,6 +220,7 @@ def plan(root: Path, *, max_bytes: int = DEFAULT_SEGMENT_BYTES,
     _safe_archive_dir(archives)
     manifest = _load_manifest(archives / MANIFEST, st)
     if archives.exists():
+        _verify_inventory(archives, manifest)
         _verify_last(archives, manifest, source)
     free = available_bytes if available_bytes is not None else shutil.disk_usage(root).free
     if free < 0:
@@ -232,7 +315,7 @@ def _stream_segment(source: Path, start: int, end: int, output: Path) -> dict[st
     }
 
 
-def execute(root: Path, *, approved_sha: str, max_bytes: int = DEFAULT_SEGMENT_BYTES) -> dict[str, Any]:
+def _execute_unlocked(root: Path, *, approved_sha: str, max_bytes: int = DEFAULT_SEGMENT_BYTES) -> dict[str, Any]:
     """Copy a verifiable segment; does not touch the active append-only file."""
     if not SHA_RE.fullmatch(approved_sha):
         raise ArchiveHold("EXACT_APPROVED_SOURCE_SHA_REQUIRED")
@@ -294,16 +377,44 @@ def execute(root: Path, *, approved_sha: str, max_bytes: int = DEFAULT_SEGMENT_B
             temp.unlink()
 
 
+def execute(root: Path, *, approved_sha: str,
+            max_bytes: int = DEFAULT_SEGMENT_BYTES) -> dict[str, Any]:
+    """Allow one archive copy at a time; revalidate after taking the lock."""
+    if not SHA_RE.fullmatch(approved_sha):
+        raise ArchiveHold("EXACT_APPROVED_SOURCE_SHA_REQUIRED")
+    preview = plan(root, max_bytes=max_bytes)
+    if not preview["eligible"]:
+        raise ArchiveHold("PREVIEW_GATE_HOLD:" + ",".join(preview["blocked_reasons"]))
+    folder = root / ARCHIVE_DIR
+    _safe_archive_dir(folder)
+    if not folder.exists():
+        folder.mkdir(mode=0o700)
+        _sync_dir(root)
+    lock = folder / LOCK
+    fd = os.open(str(lock), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "r+b") as handle:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ArchiveHold("ARCHIVE_COPY_ALREADY_RUNNING") from exc
+        return _execute_unlocked(root, approved_sha=approved_sha, max_bytes=max_bytes)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state-root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--max-segment-mib", type=int, default=64)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--verify-all", action="store_true", help="Read-only audit every archived segment")
     parser.add_argument("--ack-copy-only", action="store_true")
     parser.add_argument("--approved-source-sha")
     args = parser.parse_args()
     size = args.max_segment_mib * (1 << 20)
-    if args.execute:
+    if args.execute and args.verify_all:
+        raise SystemExit("EXECUTE_AND_VERIFY_ALL_MUTUALLY_EXCLUSIVE")
+    if args.verify_all:
+        result = verify_all(args.state_root)
+    elif args.execute:
         if not args.ack_copy_only or not args.approved_source_sha:
             raise SystemExit("EXECUTION_REFUSED_ACK_AND_SHA_REQUIRED")
         result = execute(args.state_root, approved_sha=args.approved_source_sha,
