@@ -63,3 +63,39 @@ Capital Rotation `events.jsonl` outside the normalized candle tree. Values are
 A 2 GiB size flag warns that future event-log archival must be designed with
 reader compatibility and exclusive-writer coordination. No file rotation,
 truncation, deletion, or additional scheduler is enabled by this change.
+
+## 22 October acceptance and runtime audit (read-only)
+
+**Repository/source validation:** isolated GitHub-branch clone on SentinelX host
+`control-plane`; application Python environment with pytest installed into
+an isolated worktree-only target directory. The complete set of 48 Capital
+Rotation/D1 test modules reports **351 passed, 1 skipped, 39 subtests passed**.
+No failing test remains. A pre-existing assertion for HTML asset JS `v=6`
+was corrected to `v=8` (already on `main`).
+
+**Runtime read-only observer at 2026-10-22 03:22 UTC:**
+
+| Evidence | BTCUSDT | ETHUSDT |
+|---|---:|---:|
+| Latest 1H manifest open | 2026-10-06 00:00Z | 2026-10-06 00:00Z |
+| Missing 1H closed bars | 386 | 386 |
+| 1H rolling coverage | 86.60% | 86.60% |
+| Latest D1 manifest open | 2026-10-13 00:00Z | 2026-10-13 00:00Z |
+| Missing D1 closed bars | 8 | 8 |
+| D1 rolling coverage | 93.33% | 93.33% |
+
+Active event log size: 3,688,678,590 bytes (≈3.44 GiB). Disk free:
+121.534 GiB, in the existing 120–130 GiB **WARN** band. Total normalized
+compressed OHLCV was 169,138,681 bytes. Retain compressed history; it is
+not the source of the disk pressure.
+
+**Official D1 operator preview:** BTC/ETH 2026-10-14–17 tranche has valid
+eight-bar continuity, no preview blockers, and resource checks passed at
+03:22:50 UTC. The operator explicitly returns `execution_allowed=false`.
+This is not write approval. Resource conditions can change between preview
+and attempted execution.
+
+**Production status:** data remains STALE. No writer, scheduler, Web API,
+PAPER, READY, BE or order state was modified in this patch. The previous
+control-plane denial still applies. The full updater/automatic log-rotation
+deployment remains pending the separate operator-authorized release gates.
