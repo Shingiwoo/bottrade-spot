@@ -1,3 +1,6 @@
+## 2026-10-22 — Web S8 /health FRESH and L4 Native WATCH same-owner reader-first deployment
+- Existing Web canonical root was stale by >4h while current S8 BS/PAPER sources were healthy. PR #1464 canonical-only split repair plus PR #1462 signed Native 1.0/1.1 reader deployed to immutable Web presentation `web-s8-canonical-native-eef9f2e8-20261022`. Web GET /health HTTP200 FRESH and / HTTP200 verified; historical root retained for other Web routes. Existing Unified BS Stage owner UID979 has WATCH_ONLY enabled for **next natural cycle**; no new timer or trade authority. Original Web/BS drop-in rollback assets kept. See `docs/operations/SPOT_V4_WEB_S8_NATIVE_READER_FIRST_DEPLOY_RECEIPT_20261022.md`. Natural-cycle WATCH emission verification still needed before full PASS.
+
 ## 2026-10-22 — Web canonical source freshness via isolated S8 BS/PAPER read model
 - Repair original Web SOURCE_STALE after BS/PAPER S8 owner cutover: canonical-only opt-in read selection for BS current state + distinct PAPER state + BS refresh discovery, with matching cache fingerprint. Preserve legacy research roots for all other Web endpoints; strict fail-closed invalid mode, no source mixing or synthetic data. Read-only integration with PR #1462 Native 1.0/1.1 Web reader; documentation at docs/operations/SPOT_V4_WEB_S8_CANONICAL_SPLIT_READONLY_20261022.md.
 
