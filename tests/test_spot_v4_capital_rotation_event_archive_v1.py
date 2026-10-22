@@ -149,3 +149,91 @@ def test_invalid_sha_is_fail_closed(tmp_path, monkeypatch):
         mod.execute(root, approved_sha="not-a-sha")
     assert (root / "events.jsonl").read_bytes() == data
     assert not (root / mod.ARCHIVE_DIR).exists()
+
+
+def test_full_archive_chain_roundtrip_and_unchanged_active_log(tmp_path, monkeypatch):
+    root, original = _events(tmp_path, 9)
+    _space(monkeypatch)
+    original_mtime = (root / "events.jsonl").stat().st_mtime_ns
+    first = mod.execute(root, approved_sha=SHA, max_bytes=90)
+    second = mod.execute(root, approved_sha=SHA, max_bytes=90)
+    result = mod.verify_all(root)
+    assert result["verified"] is True
+    assert result["verified_segments"] == 2
+    assert result["verified_bytes"] == second["end"]
+    assert second["start"] == first["end"]
+    assert (root / "events.jsonl").read_bytes() == original
+    assert (root / "events.jsonl").stat().st_mtime_ns == original_mtime
+
+
+def test_full_audit_detects_earlier_archive_corruption_not_just_latest(tmp_path, monkeypatch):
+    root, _ = _events(tmp_path, 9)
+    _space(monkeypatch)
+    first = mod.execute(root, approved_sha=SHA, max_bytes=90)
+    mod.execute(root, approved_sha=SHA, max_bytes=90)
+    archive = Path(first["archive"])
+    archive.write_bytes(b"corrupted-earlier-archive")
+    # Fast resume integrity check covers latest, but full audit must cover ALL.
+    with pytest.raises(mod.ArchiveHold, match="ARCHIVE_CHAIN_COMPRESSED_CHECKSUM"):
+        mod.verify_all(root)
+
+
+def test_full_audit_detects_earlier_source_mutation(tmp_path, monkeypatch):
+    root, original = _events(tmp_path, 9)
+    _space(monkeypatch)
+    mod.execute(root, approved_sha=SHA, max_bytes=90)
+    mod.execute(root, approved_sha=SHA, max_bytes=90)
+    updated = bytearray(original)
+    updated[updated.index(b"BTCUSDT")] = ord("X")
+    (root / "events.jsonl").write_bytes(updated)
+    with pytest.raises(mod.ArchiveHold, match="ARCHIVED_SOURCE_PREFIX_MUTATED"):
+        mod.verify_all(root)
+
+
+def test_copy_lock_contention_is_fail_closed(tmp_path, monkeypatch):
+    import fcntl
+    import os
+    root, original = _events(tmp_path, 9)
+    _space(monkeypatch)
+    mod.execute(root, approved_sha=SHA, max_bytes=90)
+    lock = root / mod.ARCHIVE_DIR / mod.LOCK
+    with lock.open("r+b") as held:
+        fcntl.flock(held.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(mod.ArchiveHold, match="ARCHIVE_COPY_ALREADY_RUNNING"):
+            mod.execute(root, approved_sha=SHA, max_bytes=90)
+        fcntl.flock(held.fileno(), fcntl.LOCK_UN)
+    assert (root / "events.jsonl").read_bytes() == original
+    assert mod.verify_all(root)["verified_segments"] == 1
+
+
+def test_untracked_orphan_gzip_blocks_future_copy(tmp_path, monkeypatch):
+    root, original = _events(tmp_path)
+    _space(monkeypatch)
+    mod.execute(root, approved_sha=SHA, max_bytes=90)
+    orphan = root / mod.ARCHIVE_DIR / "events-9999999999999-9999999999999.jsonl.gz"
+    orphan.write_bytes(b"unreviewed")
+    with pytest.raises(mod.ArchiveHold, match="UNTRACKED_ARCHIVE"):
+        mod.plan(root, max_bytes=90)
+    with pytest.raises(mod.ArchiveHold, match="UNTRACKED_ARCHIVE"):
+        mod.verify_all(root)
+    assert (root / "events.jsonl").read_bytes() == original
+
+
+def test_full_audit_safe_with_unarchived_appended_events(tmp_path, monkeypatch):
+    root, original = _events(tmp_path, 9)
+    _space(monkeypatch)
+    mod.execute(root, approved_sha=SHA, max_bytes=90)
+    with (root / "events.jsonl").open("ab") as f:
+        f.write(b'{"symbol":"ETHUSDT","sequence":999}\n')
+    audit = mod.verify_all(root)
+    assert audit["verified_segments"] == 1
+    assert audit["source_size"] > len(original)
+
+
+def test_unarchived_live_jsonl_verifies_without_writing(tmp_path):
+    root, _ = _events(tmp_path, 3)
+    before = [(p, p.stat().st_size, p.stat().st_mtime_ns) for p in root.iterdir()]
+    result = mod.verify_all(root)
+    assert result["verified"] and result["verified_segments"] == 0
+    assert not (root / mod.ARCHIVE_DIR).exists()
+    assert before == [(p, p.stat().st_size, p.stat().st_mtime_ns) for p in root.iterdir()]
