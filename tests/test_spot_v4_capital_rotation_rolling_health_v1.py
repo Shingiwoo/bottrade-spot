@@ -137,3 +137,87 @@ def test_no_write_or_network_code_paths():
                     "write_partition_atomic(", "os.replace(", "shutil.rmtree("):
         assert snippet not in source
     assert "print(json.dumps(report" in source
+
+
+def test_active_events_jsonl_is_inventoried_but_never_rotated(tmp_path):
+    _root(tmp_path)
+    runtime = tmp_path / "runtime"
+    active = runtime / "research/spot_v4_capital_rotation_v1/events.jsonl"
+    active.parent.mkdir(parents=True)
+    active.write_text('{"event":"fixture"}\n', encoding="utf-8")
+    original = (active.read_bytes(), active.stat().st_mtime_ns)
+    storage = health.storage_snapshot(tmp_path, runtime_root=runtime)
+    assert storage["active_events_jsonl_bytes"] == len(original[0])
+    assert storage["active_events_large"] is False
+    assert storage["active_event_retention"].startswith("PRESERVE_")
+    assert (active.read_bytes(), active.stat().st_mtime_ns) == original
+
+
+def test_missing_runtime_event_log_is_unknown_not_zero(tmp_path):
+    _root(tmp_path)
+    result = health.storage_snapshot(tmp_path, runtime_root=tmp_path / "does-not-exist")
+    assert result["active_events_jsonl_bytes"] is None
+    assert result["active_events_large"] is None
+
+
+def test_internal_120d_hole_with_current_manifest_is_explicit_hold(tmp_path):
+    root = _root(tmp_path)
+    target = health.last_closed_open_ms(NOW, "1h")
+    _put_candles(root, "BTCUSDT", "1h", 120, skip={target - 80 * 3_600_000})
+    _put_manifest(root, "BTCUSDT", "1h", target)
+    coverage = health.rolling_coverage(tmp_path, "BTCUSDT", "1h", NOW, 120)
+    gate = health.anchor_recovery_gate(target, coverage, target, "1h")
+    assert coverage["missing_bars"] == 1
+    assert coverage["latest_normalized_open_utc"] == health.iso_ms(target)
+    assert coverage["first_missing_open_utc"] == health.iso_ms(target - 80 * 3_600_000)
+    assert gate["status"] == "HOLD_INTERNAL_GAPS"
+    assert gate["windows"] == []
+
+
+def test_manifest_ahead_of_real_candles_must_not_propose_recovery(tmp_path):
+    root = _root(tmp_path)
+    target = health.last_closed_open_ms(NOW, "1d")
+    step = 86_400_000
+    _put_candles(root, "BTCUSDT", "1d", 120, skip={target, target-step})
+    _put_manifest(root, "BTCUSDT", "1d", target)
+    report = health.build_report(tmp_path, NOW, anchors=("BTCUSDT",))
+    item = report["anchors"]["BTCUSDT"]["1d"]
+    assert item["recovery_status"] == "HOLD_MANIFEST_ARCHIVE_MISMATCH"
+    assert item["catch_up_preview"]["windows"] == []
+    assert report["health"] == "STALE"
+
+
+def test_future_checkpoint_is_hold_even_with_complete_archive(tmp_path):
+    root = _root(tmp_path)
+    target = health.last_closed_open_ms(NOW, "1h")
+    _put_candles(root, "BTCUSDT", "1h", 120)
+    _put_manifest(root, "BTCUSDT", "1h", target + 3_600_000)
+    report = health.build_report(tmp_path, NOW, anchors=("BTCUSDT",))
+    assert report["anchors"]["BTCUSDT"]["1h"]["recovery_status"] == "HOLD_OPEN_OR_FUTURE_CHECKPOINT"
+    assert report["health"] == "STALE"
+
+
+def test_invalid_or_duplicate_normalized_bars_block_recovery_plan():
+    target = health.last_closed_open_ms(NOW, "1h")
+    observed = {
+        "latest_normalized_open_utc": health.iso_ms(target-3_600_000),
+        "duplicate_bars": 1, "invalid_partitions_or_bars": 0,
+        "missing_bars": 1,
+    }
+    gate = health.anchor_recovery_gate(target-3_600_000, observed, target, "1h")
+    assert gate["status"] == "HOLD_NORMALIZED_DATA_QUALITY"
+    assert gate["windows"] == []
+
+
+def test_valid_stale_manifest_matches_archive_and_proposes_bounded_tail():
+    target = health.last_closed_open_ms(NOW, "1d")
+    last = target - 9*86_400_000
+    observed = {
+        "latest_normalized_open_utc": health.iso_ms(last),
+        "duplicate_bars": 0, "invalid_partitions_or_bars": 0,
+        "missing_bars": 9,
+    }
+    gate = health.anchor_recovery_gate(last, observed, target, "1d")
+    assert gate["status"] == "TAIL_GAP_PREVIEW"
+    assert [w["bars"] for w in gate["windows"]] == [4, 4, 1]
+    assert gate["remaining_bars"] == 0
