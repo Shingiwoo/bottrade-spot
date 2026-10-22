@@ -1,3 +1,9 @@
+## 2026-10-22 — Capital Rotation verified event archive copy (SOURCE ONLY)
+
+- Added bounded JSONL→gzip immutable archive COPY with SHA-256/roundtrip validation, atomic sequential byte-offset manifest, source-inode checks, and default read-only preview.
+- Archive file and manifest are private; production execution is disk-gated at >=130 GiB available. The active event log is never rotated, truncated or removed; no disk is reclaimed.
+- Research/Capital Rotation-only source, no live writer, market-data, READY/PAPER/BE/Telegram/trading changes. Exact SHA owner authorization and reader-compatible rotation are still pending. Details: `docs/operations/SPOT_V4_CR_EVENT_ARCHIVE_COPY_V1_20261022.md`.
+
 ## 2026-10-22 — Web S8 /health FRESH and L4 Native WATCH same-owner reader-first deployment
 - Existing Web canonical root was stale by >4h while current S8 BS/PAPER sources were healthy. PR #1464 canonical-only split repair plus PR #1462 signed Native 1.0/1.1 reader deployed to immutable Web presentation `web-s8-canonical-native-eef9f2e8-20261022`. Web GET /health HTTP200 FRESH and / HTTP200 verified; historical root retained for other Web routes. Existing Unified BS Stage owner UID979 has WATCH_ONLY enabled for **next natural cycle**; no new timer or trade authority. Original Web/BS drop-in rollback assets kept. See `docs/operations/SPOT_V4_WEB_S8_NATIVE_READER_FIRST_DEPLOY_RECEIPT_20261022.md`. Natural-cycle WATCH emission verification still needed before full PASS.
 
