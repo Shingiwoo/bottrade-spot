@@ -28,3 +28,56 @@ Separately authorize the **existing** guarded writer, then install an updater th
 ## Rollback
 
 Disable the newly created rolling-health timer. No writer, existing timers, market state or BE code needs rollback because none is changed.
+
+## Additional manifest/archive reconciliation (source candidate 22 Oct)
+
+The read-only health scanner now reports latest_normalized_open_utc and
+first_missing_open_utc from actual compressed closed-candle partitions.
+Each BTC/ETH anchor has an explicit recovery_status independent of the
+manifest-only missing_since_checkpoint count.
+
+Catch-up preview windows are included only if the manifest checkpoint
+equals the latest normalized closed candle and there are no invalid
+partitions or duplicate bars. If checkpoint and bytes disagree, a future
+checkpoint is found, or an internal hole is present, status is HOLD_*
+and windows=[]. Such cases need causal source review, not blind tail replay.
+
+Actual read-only check at 2026-10-22 04:29:48 UTC:
+BTCUSDT and ETHUSDT both report TAIL_GAP_PREVIEW for 1H and D1.
+Normalized and manifest latest 1H: Oct 6 00:00Z; D1: Oct 13 00:00Z.
+Each anchor has 387 missing 1H and 8 missing D1 closed candles.
+First missing 1H: Oct 6 01:00Z; D1: Oct 14 00:00Z.
+Disk free 120.252 GiB (WARN) vs critical limit 120 GiB.
+
+Preview is NOT evidence of production writer permission. Source-only.
+No normalized data, scheduler, trading authority or live pipeline changed.
+
+## 22 October source failure classification and interior hole correction
+
+The updated read-only health gate now refuses a 1H/D1 tail tranche if a
+normalized closed candle is absent at or before the latest confirmed
+normalized checkpoint, even when additional candles are missing at the tail.
+Unresolved source failure entries also hold the tranche.
+
+One strictly limited exception recognizes old 1H Binance daily ZIP HTTP 404
+(status NOT_AVAILABLE, source_key daily:YYYY-MM-DD, integer http_status 404)
+when its day is before the checkpoint day AND every preceding 120-day
+closed normalized candle is present with no duplicates/invalid rows.
+The original failure remains in manifest, reported as historical covered
+rather than deleted. Unknown or recent errors always HOLD.
+
+Live read-only at 2026-10-22T06:00:15Z: both BTCUSDT and ETHUSDT have
+one historical October 5 1H ZIP 404, classified covered=1 unresolved=0.
+Both verified 1H tails begin Oct 6 01:00Z, with 389 missing closed bars.
+Both D1 tails begin Oct 14 with 8 missing bars. No source writes performed.
+See docs/operations/SPOT_V4_CR_RECOVERY_RELEASE_PREFLIGHT_20261022.md.
+
+## Exact close-time and bounded historical failure evidence
+
+Additional regression requires close_time_ms equal open_time_ms + step_ms - 1.
+Invalid close times are excluded from valid candle coverage and trigger
+normalized-data hold. Historical Binance 1H daily ZIP 404 entries may be
+treated as covered only if their day lies within the observed 120-day
+window and full normalized pre-tail continuity is proven.
+Read-only audit of 20,018 real stored BTC/ETH 1H/D1 bars found zero
+close-time mismatches. No compressed source files were changed.
