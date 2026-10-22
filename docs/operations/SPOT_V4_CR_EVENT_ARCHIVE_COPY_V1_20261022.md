@@ -102,3 +102,37 @@ writer. Capital Rotation original D1 recovery gate remains separate, with
 **Important:** no production archive copy was written; production event log,
 canonical OHLCV, research writer, Web, market decisions and service schedules
 were not modified.
+
+## Full-chain integrity audit and concurrent copy protection
+
+The copy-only module now provides `--verify-all`. This **read-only** command
+checks every manifest segment in order, recalculates SHA-256 on compressed
+bytes, decompresses every gzip, compares uncompressed lengths and hashes, and
+matches each segment to the same byte range of the active original file.
+Appending new events after an archived segment remains supported. The audit
+does not create or change data.
+
+The archive copy executor also takes an advisory `flock` on
+`event_archive_copy_v1/.copy.lock` with nonblocking acquisition. It retries
+the data-root preview inside the lock and refuses overlapping archive-copy
+runs. This lock coordinates *only new archive-copy invocations*; the **original
+Capital Rotation shadow writer has not adopted the lock**, so this must
+**not** be used to justify truncation, active-file rename, or log rotation.
+
+A crashed copy leaving an untracked gzip or temporary artifact now blocks
+new copy runs with `UNTRACKED_ARCHIVE_REQUIRES_OPERATOR_REVIEW`. Review and
+reconcile the file and manifest explicitly; do not auto-delete it. A full
+audit covers previous segments, whereas a normal incremental preview only
+checks the final manifest segment for speed.
+
+Read-only audit:
+
+```bash
+python3 -I scripts/spot_v4_capital_rotation_event_archive_v1.py \
+  --state-root /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_capital_rotation_v1 \
+  --verify-all
+```
+
+Without any archived segments, `--verify-all` reports a valid empty chain,
+**not** a successful retention/rotation deployment. Neither this command nor
+the default preview needs permission to mutate the original log.
