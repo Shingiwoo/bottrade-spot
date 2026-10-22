@@ -22,6 +22,11 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from screener_v33.spot_v4.capital_rotation_delist_preflight_v1 import (
+    DelistingPreflightError,
+    fetch_and_classify,
+)
+
 from screener_v33.spot_v4.capital_rotation_history_v1 import (
     DECISION_AUTHORITY,
     EXECUTION_EFFECT,
@@ -150,6 +155,24 @@ def main() -> int:
 
     state_root = args.state_root or (args.data_root / DEFAULT_STATE_REL)
     symbols, symbol_source = load_symbols(args)
+    # All external eligibility checks run BEFORE state-root creation, any
+    # candle download, normalized partition writes or manifest updates.
+    # --dry-run remains strictly network-free and file-free.
+    if not args.dry_run:
+        try:
+            preflight = fetch_and_classify(symbols, timeout=min(args.timeout, 15.0))
+        except DelistingPreflightError as exc:
+            raise SystemExit(str(exc)) from None
+        skipped_symbols = preflight["skipped"]
+        symbols = preflight["accepted"]
+        print(
+            f"SPOT_DELIST_PREFLIGHT=PASS accepted={len(symbols)} "
+            f"skipped={len(skipped_symbols)}"
+        )
+        for skipped in skipped_symbols:
+            print(f"SKIP_SYMBOL={skipped['symbol']} REASON={skipped['status']}")
+        if not symbols:
+            raise SystemExit("NO_ELIGIBLE_SPOT_USDT_SYMBOLS")
     source_git_sha = str(args.source_git_sha or git_head() or "").strip() or None
 
     universe = {

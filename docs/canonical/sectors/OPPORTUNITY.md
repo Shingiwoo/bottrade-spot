@@ -233,3 +233,7 @@ outcome semantics. Evidence and rollback:
 ## Capital Rotation rolling data observation (2026-10-22)
 
 An isolated, read-only hourly observer measures 120-day closed 1H/D1 continuity for BTC/ETH, broader manifest lag, checkpoint catch-up proposals and storage headroom. It has NO historical writer, network, retention deletion, READY/PAPER/BE authority or override of sector breadth/source freshness. The guarded writer remains separate and subject to its own authorization. See docs/operations/SPOT_V4_CAPITAL_ROTATION_ROLLING_HEALTH_20261022.md.
+
+## Capital Rotation exact-pair Spot delisting preflight (2026-10-22)
+
+Before a source-authorized 1H/D1 history download, filter exact USDT spot pairs through current exchangeInfo status and Binance scheduled delist endpoint. Nontrading or scheduled exact symbols are excluded; unverifiable source fails closed before any writer action. Other quote pairs do not affect the selected USDT symbol. No historical deletion, trading decision, BE, PAPER or READY authority, or bypass of the protected writer denial. See docs/operations/SPOT_V4_CR_PRE_DOWNLOAD_DELIST_GUARD_20261022.md.
