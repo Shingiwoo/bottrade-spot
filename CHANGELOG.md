@@ -1,3 +1,19 @@
+## 2026-10-22 — Capital Rotation bounded gap recovery and storage visibility (SOURCE ONLY)
+
+- Added opt-in 8–30 day REST tail catch-up with explicit 1–10 unique symbols, one worker, no force/truncation, and unchanged seven-day default. Binance exact-pair delisting preflight remains fail-closed.
+- Validate every REST 1H/D1 bar stays inside requested closed-candle window, has canonical close-time alignment and monotonic ordering.
+- Report the active Capital Rotation event-log size without truncation, rotation, or market-data mutation; reconciled legacy asset assertion to existing JS v8.
+- Isolated VPS regression: 353 tests PASS, 39 subtests PASS, 1 skipped. SOURCE ONLY; original control-plane write denial, D1 guarded operator and production scheduler remain unchanged. Details: `docs/operations/SPOT_V4_CR_BOUNDED_REST_TAIL_RECOVERY_20261022.md`.
+
+
+
+## 2026-10-22 — Capital Rotation verified event archive copy (SOURCE ONLY)
+
+- Added bounded JSONL→gzip immutable archive COPY with SHA-256/roundtrip validation, atomic sequential byte-offset manifest, source-inode checks, and default read-only preview.
+- Archive file and manifest are private; production execution is disk-gated at >=130 GiB available. The active event log is never rotated, truncated or removed; no disk is reclaimed.
+- Research/Capital Rotation-only source, no live writer, market-data, READY/PAPER/BE/Telegram/trading changes. Exact SHA owner authorization and reader-compatible rotation are still pending. Details: `docs/operations/SPOT_V4_CR_EVENT_ARCHIVE_COPY_V1_20261022.md`.
+
+
 ## 2026-10-22 — Native WATCH 1.1 first natural BS cycle and Web reader-first PASS
 - After PR #1464 Web S8 canonical source cutover and 1.0/1.1 Native reader deployment, Web `/health` and `/` both HTTP200. Existing Unified BS UID979 Stage writer WATCH_ONLY produced real same-cycle persisted diagnostic `PASS` and journal `PASS` with `native_watch_enabled=true`, `checked=5`, `native_watch_checked=5`, zero append, and five `CURRENT_GENERATION_MISSING` blockers. No synthetic signed receipt/READY claim or LIVE action; source eligibility and nonzero forward receipt verification remain pending. See docs/operations/SPOT_V4_WEB_S8_NATIVE_READER_FIRST_DEPLOY_RECEIPT_20261022.md.
 
