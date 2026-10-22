@@ -442,6 +442,7 @@ def backfill_symbol_interval(
     start: date,
     archive_end: date,
     rest_tail: bool = True,
+    rest_tail_max_days: int = 7,
     timeout: float = 30.0,
     retries: int = 3,
     force: bool = False,
@@ -455,6 +456,10 @@ def backfill_symbol_interval(
         raise ValueError(f"INTERVAL_UNSUPPORTED:{interval}")
     if start < SELF_DOWNLOAD_START:
         raise ValueError(f"START_BEFORE_CANONICAL_WINDOW:{start}")
+    # Default remains 7 days. An explicitly approved, delisting-preflighted
+    # caller may opt into a bounded extended recovery (no global unlock).
+    if not isinstance(rest_tail_max_days, int) or not 1 <= rest_tail_max_days <= 30:
+        raise ValueError("REST_TAIL_MAX_DAYS_MUST_BE_1_TO_30")
 
     mpath = manifest_path(root, symbol, interval)
     manifest = _load_json(mpath)
@@ -540,7 +545,7 @@ def backfill_symbol_interval(
         )
         recent_tail = (
             existing_last is not None
-            and 0 <= closed_ms - existing_last <= 7 * 24 * 60 * 60 * 1000
+            and 0 <= closed_ms - existing_last <= rest_tail_max_days * 24 * 60 * 60 * 1000
         )
         if existing_last is None:
             rest_tail_state = "SKIPPED_NO_ARCHIVE_HISTORY"
@@ -615,6 +620,7 @@ def backfill_symbol_interval(
         "history_mode": "CANONICAL_SELF_DOWNLOADED",
         "source_git_sha": source_git_sha,
         "rest_tail_state": rest_tail_state,
+        "rest_tail_max_days": rest_tail_max_days,
         "rows": all_rows,
         "first_open_time_ms": first_ms,
         "last_open_time_ms": last_ms,
