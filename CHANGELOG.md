@@ -1,3 +1,11 @@
+## 2026-10-22 — Capital Rotation gap integrity and archival lock hardening (SOURCE ONLY)
+
+- The rolling monitor now checks manifest watermark against actual normalized 120-day 1H/D1 candles; mismatches, future checkpoints, data-quality problems and internal holes HOLD a recovery proposal.
+- The research event writer serializes prior-state read, transition appends and state update under a nonblocking 0600 advisory lock. Active production writer remains unchanged.
+- Archive COPY adds a nonblocking copy lock, orphan detection, and full read-only chain verification of every compressed segment and its original source bytes.
+- Combined targeted test coverage: 376 PASS + 39 subtests, 1 skipped on an isolated prior branch; full regression on final docs SHA still required. Actual read-only BTC/ETH gap on Oct 22: 387 1H and 8 D1 bars each, free disk 120.252 GiB WARN.
+- Historical writer and active event-log rotation remain HOLD pending independent operator approval, signed exact-SHA release, compatible consumers, rollback and safe storage headroom.
+
 ## 2026-10-22 — Capital Rotation bounded gap recovery and storage visibility (SOURCE ONLY)
 
 - Added opt-in 8–30 day REST tail catch-up with explicit 1–10 unique symbols, one worker, no force/truncation, and unchanged seven-day default. Binance exact-pair delisting preflight remains fail-closed.
