@@ -4,6 +4,7 @@ from __future__ import annotations
 """Refresh Capital Rotation V1 shadow/UI artifacts from frozen memory + live Sonar."""
 
 import argparse
+import fcntl
 from datetime import UTC, datetime
 import json
 import os
@@ -99,7 +100,7 @@ def _append_jsonl(path: Path, payload: Mapping[str, Any]) -> None:
         os.fsync(fh.fileno())
 
 
-def append_transition_events(
+def _append_transition_events_unlocked(
     state_root: Path,
     snapshot: Mapping[str, Any],
 ) -> dict[str, Any]:
@@ -203,6 +204,23 @@ def append_transition_events(
         "events_path": str(events_path),
         "state_path": str(state_path),
     }
+
+
+def append_transition_events(
+    state_root: Path, snapshot: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Serialize research-event/state writers. No market or trade authority."""
+    if state_root.is_symlink():
+        raise ValueError("CAPITAL_ROTATION_STATE_ROOT_SYMLINK_BLOCKED")
+    state_root.mkdir(parents=True, exist_ok=True)
+    lock = state_root / ".events-writer.lock"
+    fd = os.open(str(lock), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "r+b") as handle:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError("CAPITAL_ROTATION_EVENT_WRITER_BUSY") from exc
+        return _append_transition_events_unlocked(state_root, snapshot)
 
 
 def parser() -> argparse.ArgumentParser:
