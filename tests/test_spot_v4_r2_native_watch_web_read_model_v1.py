@@ -191,3 +191,60 @@ def test_s8_uid979_private_parent_supported_without_relaxing_acl(tmp_path):
     state.chmod(0o700)
     path.chmod(0o640)
     assert reader(path,docs)==[]
+
+
+def _signed_confirmation(record,tf,label,confirm,direction):
+    data=record['pattern_timeframes'][tf]['patterns'][label]
+    data['pattern_status']='CONFIRMED'
+    data['direction']=direction
+    data['confirmation_close_time']=confirm
+    if record['schema_version']=='1.1.0':
+        data['status_reason']=None
+    record['receipt_id']=_sha({k:v for k,v in record.items() if k!='receipt_id'})
+
+
+def test_signed_1d_history_does_not_masquerade_as_recent_fast_entry(tmp_path):
+    if os.geteuid()!=0:pytest.skip('trusted owner file fixture requires uid0')
+    record,docs=data()
+    record['schema_version']='1.1.0'
+    record['native_status']='PASS_NATIVE_CLOSED_HTF_OBSERVATION'
+    record['fast_15m_status']='PASS_FAST_15M_WATCH_ONLY'
+    for frame in record['pattern_timeframes'].values():
+        for value in frame['patterns'].values():value['status_reason']=None
+    _signed_confirmation(record,'1d','DOUBLE_BOTTOM','2026-06-15T05:59:59.999+00:00','BULLISH')
+    _signed_confirmation(record,'15m','BULLISH_FLAG','2026-10-15T05:44:59.999+00:00','BULLISH')
+    got=reader(write(tmp_path,[record]),docs)
+    assert len(got)==1
+    watch=got[0]
+    evidence={(v['timeframe'],v['label']):v for v in watch['pattern_evidence']}
+    aged=evidence['1d','DOUBLE_BOTTOM'];fresh=evidence['15m','BULLISH_FLAG']
+    assert aged['confirmation_age_closed_bars'] > 100
+    assert aged['confirmation_timing_recency']=='HISTORICAL'
+    assert fresh['confirmation_age_closed_bars']==1.0
+    assert fresh['confirmation_timing_recency']=='RECENT_CLOSED_BARS'
+    assert watch['confirmation_timing_by_timeframe']['1d']=={
+        'recent_bullish':0,'recent_bearish':0,'historical_bullish':1,'historical_bearish':0}
+    assert watch['confirmation_timing_by_timeframe']['15m']['recent_bullish']==1
+    assert watch['confirmation_recency_window_closed_bars']==6
+    assert watch['canonical_ready'] is False
+
+
+def test_future_confirmation_later_than_its_own_closed_bar_rejected(tmp_path):
+    if os.geteuid()!=0:pytest.skip('trusted owner file fixture requires uid0')
+    record,docs=data()
+    _signed_confirmation(record,'4h','DOUBLE_TOP','2026-10-15T06:10:00.000+00:00','BEARISH')
+    assert reader(write(tmp_path,[record]),docs)==[]
+
+
+def test_unconfirmed_pattern_keeps_historic_status_and_no_fabricated_recency(tmp_path):
+    if os.geteuid()!=0:pytest.skip('trusted owner file fixture requires uid0')
+    record,docs=data()
+    record['pattern_timeframes']['1h']['patterns']['DOUBLE_TOP']['pattern_status']='FORMING'
+    record['receipt_id']=_sha({k:v for k,v in record.items() if k!='receipt_id'})
+    got=reader(write(tmp_path,[record]),docs)
+    assert len(got)==1
+    entry=next(x for x in got[0]['pattern_evidence'] if x['label']=='DOUBLE_TOP' and x['timeframe']=='1h')
+    assert entry['status']=='FORMING'
+    assert 'confirmation_timing_recency' not in entry
+    assert got[0]['confirmation_timing_by_timeframe']['1h']=={
+        'recent_bullish':0,'recent_bearish':0,'historical_bullish':0,'historical_bearish':0}

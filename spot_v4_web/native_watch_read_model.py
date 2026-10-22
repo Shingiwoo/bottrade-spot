@@ -30,6 +30,10 @@ LABELS = frozenset({
 MAX_BYTES = 8_000_000
 MAX_LINES = 1500
 MAX_AGE_SECONDS = 900
+# WATCH-only UI/reporting heuristic, not a BUY or structural validity gate.
+# Six completed source candles distinguish fresh timing from old geometry.
+RECENT_CONFIRMATION_CLOSED_BARS = 6
+SOURCE_TF_SECONDS = {'15m':900, '1h':3600, '4h':14400, '1d':86400}
 
 
 def _utc(v):
@@ -152,6 +156,7 @@ def _project_receipt(item, sources, now):
     # Only non-UNAVAILABLE native labels are exposed; these remain WATCH-only.
     # The source receipt and four exact owner packets were verified above.
     pattern_evidence=[]
+    timing_by_tf={}
     for tf, source in frames.items():
         if not isinstance(source,dict) or not isinstance(source.get('patterns'),dict):
             return None
@@ -181,15 +186,37 @@ def _project_receipt(item, sources, now):
             if confirmation and (_utc(confirmation) is None or _utc(confirmation)>observed):
                 return None
         patterns[tf]=dict(sorted(Counter(x['pattern_status'] for x in rows.values()).items()))
+        recency={'recent_bullish':0,'recent_bearish':0,
+                 'historical_bullish':0,'historical_bearish':0}
         for label, info in sorted(rows.items()):
             if info['pattern_status'] == 'UNAVAILABLE':
                 continue
-            pattern_evidence.append({
+            evidence={
                 'label':label,'timeframe':tf,'status':info['pattern_status'],
                 'source_close_time':info['source_close_time'],
                 'confirmation_close_time':info.get('confirmation_close_time'),
                 'closed_bar_cutoff':source['closed_bar_cutoff'],
-            })
+            }
+            # A structural CONFIRMED may persist long after its trigger candle.
+            # Never conflate historical geometry with a new entry trigger.
+            # Do not modify the signed source, pattern status, or READY.
+            if info['pattern_status']=='CONFIRMED':
+                confirm=_utc(info.get('confirmation_close_time'))
+                if confirm is None or confirm>cutoff:
+                    return None  # not confirmed by this closed candle
+                age=(cutoff-confirm).total_seconds()/SOURCE_TF_SECONDS[tf]
+                age=round(max(0.0,age),3)
+                freshness=('RECENT_CLOSED_BARS' if age<=
+                           RECENT_CONFIRMATION_CLOSED_BARS else 'HISTORICAL')
+                evidence['confirmation_age_closed_bars']=age
+                evidence['confirmation_timing_recency']=freshness
+                direction=info.get('direction')
+                if direction in ('BULLISH','BEARISH'):
+                    key=('recent_' if freshness=='RECENT_CLOSED_BARS'
+                         else 'historical_')+direction.lower()
+                    recency[key]+=1
+            pattern_evidence.append(evidence)
+        timing_by_tf[tf]=recency
     lane_status={}
     for name,entry in lanes.items():
         if (not isinstance(entry,dict) or entry.get('status') not in
@@ -206,6 +233,8 @@ def _project_receipt(item, sources, now):
         'evaluated_at':item['evaluated_at'],
         'receipt_id':digest,'native_watch_scope':SCOPE,
         'patterns_by_timeframe':patterns,'lane_watch_statuses':lane_status,
+        'confirmation_timing_by_timeframe':timing_by_tf,
+        'confirmation_recency_window_closed_bars':RECENT_CONFIRMATION_CLOSED_BARS,
         'pattern_evidence':pattern_evidence,
         'pattern_count':sum(len(x['patterns']) for x in frames.values()),
         'canonical_ready':False,
