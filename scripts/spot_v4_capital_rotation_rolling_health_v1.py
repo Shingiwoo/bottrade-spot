@@ -94,7 +94,16 @@ def rolling_coverage(data_root: Path, symbol: str, interval: str, now: datetime,
                     for row in csv.DictReader(stream):
                         t = int(row["open_time_ms"])
                         if start <= t <= target:
-                            if (t - start) % step != 0:
+                            # A correct open time alone is insufficient to
+                            # prove a complete, closed canonical candle.
+                            try:
+                                close_time = int(row["close_time_ms"])
+                            except (ValueError, TypeError, KeyError):
+                                invalid += 1
+                                continue
+                            if close_time != t + step - 1:
+                                invalid += 1
+                            elif (t - start) % step != 0:
                                 invalid += 1
                             elif t in observed:
                                 duplicate += 1
@@ -178,10 +187,20 @@ def source_failure_review(
         return {"covered": 0, "unresolved": 0}
     valid_tail = False
     checkpoint_day = None
+    window_start_day = None
     if checkpoint is not None and interval == "1h":
         expected_first = iso_ms(checkpoint + 3_600_000)
+        start_stamp = coverage.get("window_start_utc")
+        if isinstance(start_stamp, str):
+            try:
+                window_start_day = datetime.fromisoformat(
+                    start_stamp.replace("Z", "+00:00")
+                ).date()
+            except ValueError:
+                pass
         valid_tail = (
-            coverage.get("latest_normalized_open_utc") == iso_ms(checkpoint)
+            window_start_day is not None
+            and coverage.get("latest_normalized_open_utc") == iso_ms(checkpoint)
             and coverage.get("first_missing_open_utc") == expected_first
             and int(coverage.get("duplicate_bars") or 0) == 0
             and int(coverage.get("invalid_partitions_or_bars") or 0) == 0
@@ -201,7 +220,7 @@ def source_failure_review(
             missing_archive_day = date.fromisoformat(matched.group(1))
         except ValueError:
             continue
-        if missing_archive_day < checkpoint_day:
+        if window_start_day <= missing_archive_day < checkpoint_day:
             covered += 1
     return {"covered": covered, "unresolved": len(failures) - covered}
 
