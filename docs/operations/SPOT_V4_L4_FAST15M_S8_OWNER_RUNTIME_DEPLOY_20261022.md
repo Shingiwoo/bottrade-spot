@@ -22,4 +22,12 @@ A separate historical bridge `native_watch_active_bs_bridge_v1.py` still has rel
 
 DO NOT turn on old legacy bridge or bypass trust source pins. The WEB current-generation visualization, independent forward accuracy P5, and full roadmap remain separate milestones; none need to be completed before this scoped WATCH-only source cutover.
 
-Current verification status to be amended with the natural-cycle evidence before final acceptance.
+Current verification status is limited to the code cutover; observational writer admission is governed by the reader-first addendum below.
+
+## Reader-first rollback of WATCH opt-in — exact scope correction
+
+A further **live Web reader audit** on 2026-10-22T01:56Z established that `/home/coin_screener_v4_0_0_rc1_1/presentation/current/spot_v4_web/native_watch_read_model.py` rejects any `schema_version` other than `1.0.0`, while the current `native_pattern_lane_watch_source_v1.py` emits `1.1.0`. The Web adapter also resolves its legacy `research_root` instead of the scoped S8 state owner path. Turning on a 1.1 WATCH producer at this stage violates **reader-before-writer** compatibility acceptance, even though PR #1459 code itself is valid.
+
+Therefore, **before the 72ff new BS executable began a fresh cycle**, the original-owner WATCH_ONLY service environment flag was removed using an atomic drop-in replacement and `systemctl daemon-reload`. The corrected effective drop-in SHA256 is `76288af31eac51ef1fdf56a996587666fc7909a3e2f66d4df06bf9d8ee8a64a1`. This **retains the new 72ff exact-source Unified BS code**, while making the optional Native WATCH writer dormant until the Web can consume 1.1 at the exact S8 source. A root-private copy of the interim opt-in config `watch_only_before_reader_hold.conf` is retained alongside the original production rollback source.
+
+**Final release classification**: PR #1459 **code cutover configured** on active BS owner / optional Native WATCH emission **HOLD** pending dual-schema read model and current S8 owner read-root tests. Neither 14-pattern WATCH receipts nor Web evidence should be claimed produced/visible at this moment. Continue to observe the next natural full BS cycle on new executable and independently verify timer/service health. Do not restore WATCH_ONLY until reader-first QA has passed; this is a change-specific blocker, not a request to finish the full roadmap.
