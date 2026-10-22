@@ -1,6 +1,6 @@
 ## 2026-10-22 — Capital Rotation bounded 1H/D1 operator release preflight (NOT DEPLOYED)
 - CHANGE_ID SPOT_V4_CR_RECOVERY_PREFLIGHT_20261022. Added scripts/spot_v4_cr_recovery_release_preflight_v1.py and independent synthetic tests; all outputs strictly read-only, execution_allowed=false.
-- 393 Capital Rotation tests PASS and 39 subtests PASS; 1 skipped. Historical Oct 5 1H daily archive ZIP HTTP404 now demoted to advisory only if normalized candle continuity independently proves it covered; any unknown/recent failure or internal hole HOLDs.
+- 395 Capital Rotation tests PASS and 39 subtests PASS; 1 skipped. Historical Oct 5 1H daily archive ZIP HTTP404 now demoted to advisory only if normalized candle continuity independently proves it covered; any unknown/recent failure or internal hole HOLDs.
 - VPS read-only 06:00Z: BTC/ETH each 389 missing 1H and 8 missing D1; first 96-hour/4-day tranches verified. Event archive copy disk gate eligible at 130.311GiB, but writer and copy not run. Official D1 operator still requires external exact-SHA authorization; 1H equivalent is pending.
 - Runbook docs/operations/SPOT_V4_CR_RECOVERY_RELEASE_PREFLIGHT_20261022.md. Trading canonical order authority unchanged.
 
