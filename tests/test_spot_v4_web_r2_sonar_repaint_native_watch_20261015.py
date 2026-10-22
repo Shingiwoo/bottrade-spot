@@ -34,7 +34,7 @@ def test_native_watch_current_not_primary_reordering_or_ready():
 def test_browser_cache_busted_and_no_new_execution_controls():
     # The active Web changed cache-buster versions; validate the invariant,
     # not a retired 2026-10-15 asset revision.
-    assert re.search(r'/static/app\\.js\\?v=[A-Za-z0-9][A-Za-z0-9_-]{5,}', HTML)
+    assert re.search(r'/static/app\.js\?v=[A-Za-z0-9][A-Za-z0-9_-]{5,}', HTML)
     assert 'id="reconciliationNativeWatchStatus"' in HTML
     assert 'function operationalExplanation(row)' in JS
     assert '<small><b>WHY</b> ${safeText(op.why)}</small>' in JS
