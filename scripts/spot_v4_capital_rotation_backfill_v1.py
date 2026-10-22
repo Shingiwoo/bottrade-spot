@@ -142,7 +142,10 @@ def main() -> int:
     if not 1 <= args.rest_tail_max_days <= 30:
         raise SystemExit("REST_TAIL_MAX_DAYS_MUST_BE_1_TO_30")
     if args.rest_tail_max_days > 7 and (
-        not args.symbols or args.workers != 1 or args.no_rest_tail or args.force
+        not args.symbols or len(args.symbols) > 10
+        or len(set(args.symbols)) != len(args.symbols)
+        or args.max_symbols != 0 or args.workers != 1
+        or args.no_rest_tail or args.force
     ):
         raise SystemExit("EXTENDED_TAIL_REQUIRES_EXPLICIT_SYMBOLS_ONE_WORKER_NO_FORCE")
 
