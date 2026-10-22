@@ -90,6 +90,8 @@ class BinanceSpotMoverStream:
         self._exchange_info_error: str | None = None
         self._seed_captured_at: str | None = None
         self._seed_source: str | None = None
+        # Read-only BTC reference is independent of mover ranking/universe.
+        self._btc_last_price: dict[str, Any] | None = None
 
     def ensure_started(self, seed: dict[str, Any] | None = None) -> None:
         if seed:
@@ -252,6 +254,23 @@ class BinanceSpotMoverStream:
                 if not isinstance(event, dict):
                     continue
                 symbol = str(event.get("s") or "").upper()
+                # The existing 1h rolling feed already includes BTC/USDT.
+                # Capture its last trade price without adding REST or WS streams.
+                # BTC is excluded from the mover rank universe by design.
+                if window == "1h" and symbol == "BTCUSDT":
+                    ref_price = _to_float(event.get("c"))
+                    ref_event = _event_ms(event)
+                    if (
+                        ref_price is not None and 0 < ref_price < 1_000_000_000
+                        and ref_event is not None
+                        and 0 <= time.time() * 1000 - ref_event <= 15_000
+                        and (self._btc_last_price is None
+                             or ref_event > self._btc_last_price["event_ms"])
+                    ):
+                        self._btc_last_price = {
+                            "price": ref_price, "event_ms": ref_event,
+                            "received_mono": received_mono,
+                        }
                 if not self._symbol_allowed(symbol):
                     continue
                 change = _to_float(event.get("P"))
@@ -406,6 +425,28 @@ class BinanceSpotMoverStream:
         self._prior_ranks[window]["gainer"] = current_g
         self._prior_ranks[window]["loser"] = current_l
         return window_payload
+
+    def fresh_btc_usdt_price(self, *, now_mono: float | None = None,
+                             now_ms: float | None = None) -> dict[str, Any] | None:
+        """Read-only 1h rolling-WS last price; fail closed on age/disconnect."""
+        mono = time.monotonic() if now_mono is None else float(now_mono)
+        wall = time.time() * 1000 if now_ms is None else float(now_ms)
+        with self._lock:
+            row = self._btc_last_price
+            if not self._connected or not row:
+                return None
+            received_age_ms = (mono - row["received_mono"]) * 1000
+            event_age_ms = wall - row["event_ms"]
+            if (not 0 <= received_age_ms <= STALE_AFTER_MS
+                    or not 0 <= event_age_ms <= 15_000):
+                return None
+            return {
+                "btc_usdt_price": row["price"],
+                "btc_price_source": "BINANCE_SPOT_ROLLING_WS",
+                "btc_price_event_at_ms": row["event_ms"],
+                "btc_price_age_ms": int(received_age_ms),
+                "btc_price_presentation_only": True,
+            }
 
     def snapshot(self, *, top_n: int = 20) -> dict[str, Any]:
         top_n = max(1, min(int(top_n or 20), 50))

@@ -1,3 +1,6 @@
+## 2026-10-23 — Web BTC spot price from existing rolling WebSocket, USDT.D provenance hold
+- Add strictly fresh (5s receive, 15s Binance event timestamp) read-only BTCUSDT last-price projection to /api/latest using the already-running backend 1h Binance ticker stream. Preserve no additional REST/WS subscription, canonical source selection, mover ranking and trading authority. Separately identified USDT.D CoinPaprika/CoinGecko DNS failures inside AF_UNIX-only original BS; keep causal STALE, no fake fresh value or network bypass. See docs/operations/SPOT_V4_WEB_BTC_LIVE_WS_USDTD_PROVIDER_BOUNDARY_20261023.md.
+
 ## 2026-10-22 — G1B actual BS public market broker sender telemetry
 - Add bounded no-secret, no-request observation at the existing BS S8 public market broker's real HTTP response callback. Logs per-IP Binance used-weight interval counters and 429/418 Retry-After before fail-closed status handling, preserves existing 45s exchangeInfo singleflight and peer-UID network sandbox. Does NOT deploy or authorize shared-IP governor (Gate A/B still HOLD). The addition and mock-only tests were scoped to immutable BS broker parity and no Web/PAPER/BE/READY/LIVE changes. See docs/operations/SPOT_V4_G1B_BS_PUBLIC_BROKER_ACTUAL_SENDER_RECEIPTS_20261022.md.
 

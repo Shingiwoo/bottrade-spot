@@ -1092,7 +1092,19 @@ def _live_root_payload(snapshot):
 @app.get("/api/latest")
 def latest():
     try:
-        return _snapshot_cached()
+        payload = _snapshot_cached()
+        # Web-only price projection from the already-active rolling market WS.
+        # Never start or fetch a new market source from this endpoint. The
+        # absence of a fresh, connected price keeps NO LIVE PRICE unchanged.
+        quote = MARKET_MOVER_STREAM.fresh_btc_usdt_price()
+        if not quote or not isinstance(payload, dict):
+            return payload
+        result = dict(payload)
+        reference = dict(result.get("market_reference") or {})
+        if reference.get("btc_usdt_price") is None:
+            reference.update(quote)
+            result["market_reference"] = reference
+        return result
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
         return _unavailable_response(reason)
