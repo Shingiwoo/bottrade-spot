@@ -105,3 +105,19 @@ def test_no_write_or_network_code_path():
                     "shutil.rmtree("):
         assert snippet not in source
     assert "execution_allowed" in source
+
+
+def test_covered_historical_404_does_not_cancel_clean_tail_plan():
+    report, archive = sample(failures=1)
+    for interval in ("1h", "1d"):
+        report["anchors"]["BTCUSDT"][interval]["source_failure_review"] = {
+            "covered": 1, "unresolved": 0,
+        }
+    result = cr.summarize(report, archive, symbols=("BTCUSDT",))
+    first = result["anchors"]["BTCUSDT"]["1h"]
+    assert first["status"] == "TAIL_GAP_PREVIEW"
+    assert first["first_tranche"]["bars"] == 4
+    assert first["source_failures"] == 1
+    assert first["historical_failures_covered"] == 1
+    assert first["unresolved_source_failures"] == 0
+    assert result["execution_allowed"] is False
