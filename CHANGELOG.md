@@ -4,7 +4,7 @@
 - Internal missing candles before a stale checkpoint now correctly HOLD tail replay; unresolved source errors also HOLD.
 - Old Binance Oct 5 daily 1H ZIP 404s are classified historical covered only when normalized preceding 120-day candles prove no internal gaps; source failure records are preserved.
 - Oct 22 06:00 UTC real-source evidence: BTCUSDT/ETHUSDT each 389 missing 1H and 8 missing D1; first 1H slice Oct 6 01:00–Oct 10 00:00 UTC; first D1 slice Oct 14–17; no unresolved source failures; archive storage 130.311 GiB free with zero archived segments.
-- Source acceptance: 50 Capital Rotation test modules, 393 PASS, 1 skipped, 39 subtests PASS, zero failures; governance PASS. Production writing and log rotation not authorized.
+- Source acceptance: 50 Capital Rotation test modules, 395 PASS, 1 skipped, 39 subtests PASS, zero failures; governance PASS. Production writing and log rotation not authorized.
 
 ## 2026-10-22 — Capital Rotation gap integrity and archival lock hardening (SOURCE ONLY)
 
