@@ -13,6 +13,7 @@ import fcntl
 import json
 import math
 import os
+import socket
 from pathlib import Path
 import urllib.error
 import urllib.request
@@ -49,6 +50,40 @@ def _fetch_json(
     *,
     headers: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, Any] | None, str | None]:
+    # S8 original BS has AF_UNIX only. Never bypass the sandbox with TCP:
+    # a fixed-action restricted external-data transport is permitted only
+    # under the exact S8 trusted code root and known socket path. The
+    # Unified Market Context remains the sole history append owner.
+    if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT"):
+        if url != COINGECKO_GLOBAL_URL:
+            return None, "S8_EXTERNAL_PRIMARY_DISABLED"
+        sock_path = os.environ.get("SPOT_V4_S8_USDTD_UNIX_SOCKET", "")
+        if sock_path != "/run/bottrade-spot-usdtd/market.sock":
+            return None, "S8_USDTD_BROKER_NOT_CONFIGURED"
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+                client.settimeout(10)
+                client.connect(sock_path)
+                client.sendall(b"USD_TETHER_DOMINANCE_V1\n")
+                with client.makefile("rb") as response:
+                    raw = response.readline(4097)
+            if not raw or len(raw) > 4096:
+                return None, "S8_USDTD_BROKER_BAD_FRAME"
+            reply = json.loads(raw)
+            if not isinstance(reply, dict) or reply.get("ok") is not True:
+                return None, "S8_USDTD_BROKER_UNAVAILABLE"
+            payload = reply.get("data")
+            # Broker returns a CoinGecko subset; validate again at consumer.
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), dict):
+                return None, "S8_USDTD_BROKER_BAD_SCHEMA"
+            d = payload["data"]
+            updated = d.get("updated_at")
+            if type(updated) is not int or not 0 <= datetime.now(UTC).timestamp() - updated <= 600:
+                return None, "S8_USDTD_BROKER_SOURCE_STALE"
+            return payload, None
+        except (OSError, ValueError, json.JSONDecodeError, TypeError):
+            return None, "S8_USDTD_BROKER_TRANSPORT_UNAVAILABLE"
+
     request_headers = {
         "User-Agent": "bottrade-spot/4.0 unified-usdtd-context",
         "Accept": "application/json",
@@ -126,7 +161,10 @@ def _coingecko_snapshot() -> tuple[dict[str, Any] | None, str | None]:
 
 
 def fetch_usdt_d_snapshot() -> dict[str, Any]:
-    primary, primary_error = _coinpaprika_snapshot()
+    if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT"):
+        primary, primary_error = None, "S8_EXTERNAL_PRIMARY_DISABLED"
+    else:
+        primary, primary_error = _coinpaprika_snapshot()
     if primary is not None:
         return {
             "ok": True,

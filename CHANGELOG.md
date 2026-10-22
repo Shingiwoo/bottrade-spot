@@ -1,3 +1,6 @@
+## 2026-10-23 — S8 USDT.D restricted CoinGecko public-data transport
+- New single-purpose, peer-UID979-authorized AF_UNIX source transport over a separate low-privilege process resolves provider DNS barrier without relaxing the isolated Unified BS. Strictly sanitizes CoinGecko Global USDT market-cap percentage and updated_at, enforces event-age cap, 240s single cache/cooldown, never proxies Binance or calls unknown URLs. Original Unified Market Context remains sole causal history writer; no READY/PAPER/BE/LIVE mutation. Source tests 38 PASS. Deploy must update exact S8 immutable release/python contract and preserve rollback. See docs/operations/SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UNIX_TRANSPORT_20261023.md.
+
 ## 2026-10-23 — Web BTC spot price from existing rolling WebSocket, USDT.D provenance hold
 - Add strictly fresh (5s receive, 15s Binance event timestamp) read-only BTCUSDT last-price projection to /api/latest using the already-running backend 1h Binance ticker stream. Preserve no additional REST/WS subscription, canonical source selection, mover ranking and trading authority. Separately identified USDT.D CoinPaprika/CoinGecko DNS failures inside AF_UNIX-only original BS; keep causal STALE, no fake fresh value or network bypass. See docs/operations/SPOT_V4_WEB_BTC_LIVE_WS_USDTD_PROVIDER_BOUNDARY_20261023.md.
 

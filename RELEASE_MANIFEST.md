@@ -1,3 +1,8 @@
+## 2026-10-23 — S8 external USDT.D restricted CoinGecko transport (gated)
+- CHANGE_ID SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UDS_20261023. New one-purpose fixed-URL CoinGecko egress with SO_PEERCRED UID979 Unix socket, no USDT.D history writes except original Unified Market Context, no Binance REST calls and no added trading authority.
+- 38 no-network provider/causal tests PASS at source. Runtime gate requires separate restricted service user, immutable full 40-hex Git-app/venv exact S8 discovery contract, real UID979 test, root-denied socket, BS timer idle-only cutover, rollback, and actual causal refresh. Do not infer production deployment from source merge.
+- CoinPaprika returned 403; CoinGecko Global 200 from VPS host at audit. G1B Gate A/B remain HOLD. Runbook docs/operations/SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UNIX_TRANSPORT_20261023.md.
+
 ## 2026-10-22 — Capital Rotation Spot pre-download delist filter
 - CHANGE_ID SPOT_V4_CR_PRE_DOWNLOAD_SPOT_DELIST_GUARD_20261022. Source-only preflight before historical downloader; separate read-only Binance market data API key, otherwise fail closed. Trusted operator/services unaffected. 23 tests PASS. See docs/operations/SPOT_V4_CR_PRE_DOWNLOAD_DELIST_GUARD_20261022.md.
 
