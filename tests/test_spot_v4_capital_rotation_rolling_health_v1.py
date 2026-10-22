@@ -137,3 +137,24 @@ def test_no_write_or_network_code_paths():
                     "write_partition_atomic(", "os.replace(", "shutil.rmtree("):
         assert snippet not in source
     assert "print(json.dumps(report" in source
+
+
+def test_active_events_jsonl_is_inventoried_but_never_rotated(tmp_path):
+    _root(tmp_path)
+    runtime = tmp_path / "runtime"
+    active = runtime / "research/spot_v4_capital_rotation_v1/events.jsonl"
+    active.parent.mkdir(parents=True)
+    active.write_text('{"event":"fixture"}\n', encoding="utf-8")
+    original = (active.read_bytes(), active.stat().st_mtime_ns)
+    storage = health.storage_snapshot(tmp_path, runtime_root=runtime)
+    assert storage["active_events_jsonl_bytes"] == len(original[0])
+    assert storage["active_events_large"] is False
+    assert storage["active_event_retention"].startswith("PRESERVE_")
+    assert (active.read_bytes(), active.stat().st_mtime_ns) == original
+
+
+def test_missing_runtime_event_log_is_unknown_not_zero(tmp_path):
+    _root(tmp_path)
+    result = health.storage_snapshot(tmp_path, runtime_root=tmp_path / "does-not-exist")
+    assert result["active_events_jsonl_bytes"] is None
+    assert result["active_events_large"] is None
