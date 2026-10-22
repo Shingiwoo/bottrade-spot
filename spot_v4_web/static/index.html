@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011">
+  <link rel="stylesheet" href="/static/app.css?v=funnel-macro-sync-20261022-r1">
   <link rel="stylesheet" href="/static/macro-summary-modal.css?v=etf-flow-20261020-r1">
   <link rel="stylesheet" href="/static/live-monitor-layout.css?v=20261021-v2">
 </head>
@@ -69,6 +69,11 @@
         <span>Open</span>
         <strong id="activeCount">—</strong>
         <small id="marketRefTime">ref —</small>
+      </div>
+      <div class="compact-context-item compact-session-prior" aria-label="WIB Session Prior, historical operator context only">
+        <span>WIB Session Prior</span>
+        <strong id="windowPriorLabel">—</strong>
+        <small id="windowPriorEvidence">—</small>
       </div>
     </div>
 
@@ -241,26 +246,7 @@
           <h2>Four Priority Candidates</h2>
           <p class="muted">Primary-4 dari Candidate Reconciliation. Session prior hanya konteks historis; bukan hard gate dan bukan authority entry.</p>
         </div>
-        <button id="windowContextToggle" class="btn secondary" type="button" aria-expanded="false">Window Context</button>
-      </div>
-
-      <div id="windowContextDetail" class="window-context-detail" hidden>
-        <div class="window-context-grid">
-          <div><span>WIB Session Prior</span><strong id="windowPriorLabel">—</strong><small id="windowPriorEvidence">—</small></div>
-          <div><span>BTC Context</span><strong id="windowBtcState">—</strong><small id="windowBtcDetail">—</small></div>
-          <div><span>USDT.D</span><strong id="windowUsdtState">—</strong><small id="windowUsdtDetail">—</small></div>
-          <div><span>Rotation Board</span><strong id="windowRotationState">—</strong><small id="windowRotationDetail">—</small></div>
-          <div><span>Flow Board</span><strong id="windowFlowState">—</strong><small id="windowFlowDetail">—</small></div>
-          <div><span>BTC Volatility 1H</span><strong id="windowVolatility">—</strong><small>Live context · no score</small></div>
-          <div><span>Breadth</span><strong>—</strong><small>Belum ada canonical breadth field</small></div>
-          <div class="macro-context-cell"><span>Macro</span><strong id="windowMacroState">—</strong><small id="windowMacroDetail">—</small></div>
-          <div><span>Next Event</span><strong id="windowMacroNextEvent">—</strong><small id="windowMacroCountdown">—</small></div>
-          <div><span>Event Risk</span><strong id="windowMacroEventRisk">—</strong><small>Context only · no hard gate</small></div>
-          <div><span>Pre-Priced</span><strong id="windowMacroPrePriced">—</strong><small id="windowMacroReaction">reaction —</small></div>
-          <div><span>Catalyst</span><strong id="windowMacroCatalyst">—</strong><small id="windowMacroConflict">transmission —</small></div>
-          <div><span>BTC Path</span><strong id="windowMacroBtcPath">—</strong><small id="windowMacroAlignment">alignment —</small></div>
-          <div><span>Macro Freshness</span><strong id="windowMacroFreshness">—</strong><small id="windowMacroSource">source —</small></div>
-        </div>
+        
       </div>
 
       <div class="quick-lens-shell" aria-label="Quick Lens">
@@ -792,7 +778,7 @@
   <div id="toast" class="toast" role="status"></div>
   <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r3-basic">
   <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r3-basic"></script>
-  <script src="/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011-bs-gate-20261015-sonar-native-watch-20261015-p1-detection-20261016-confirmed-only-20261016-p2a-boardwait-2000ea9e-20261020"></script>
+  <script src="/static/app.js?v=funnel-macro-sync-20261022-r1"></script>
   <script defer src="/static/macro-summary-modal.js?v=20261021-inline-v1"></script>
   <script defer src="/static/live-monitor-layout.js?v=20261021-v2"></script>
 </body>
