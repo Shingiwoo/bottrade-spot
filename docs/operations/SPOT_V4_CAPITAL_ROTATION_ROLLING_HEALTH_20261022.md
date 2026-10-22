@@ -28,3 +28,26 @@ Separately authorize the **existing** guarded writer, then install an updater th
 ## Rollback
 
 Disable the newly created rolling-health timer. No writer, existing timers, market state or BE code needs rollback because none is changed.
+
+## Additional manifest/archive reconciliation (source candidate 22 Oct)
+
+The read-only health scanner now reports latest_normalized_open_utc and
+first_missing_open_utc from actual compressed closed-candle partitions.
+Each BTC/ETH anchor has an explicit recovery_status independent of the
+manifest-only missing_since_checkpoint count.
+
+Catch-up preview windows are included only if the manifest checkpoint
+equals the latest normalized closed candle and there are no invalid
+partitions or duplicate bars. If checkpoint and bytes disagree, a future
+checkpoint is found, or an internal hole is present, status is HOLD_*
+and windows=[]. Such cases need causal source review, not blind tail replay.
+
+Actual read-only check at 2026-10-22 04:29:48 UTC:
+BTCUSDT and ETHUSDT both report TAIL_GAP_PREVIEW for 1H and D1.
+Normalized and manifest latest 1H: Oct 6 00:00Z; D1: Oct 13 00:00Z.
+Each anchor has 387 missing 1H and 8 missing D1 closed candles.
+First missing 1H: Oct 6 01:00Z; D1: Oct 14 00:00Z.
+Disk free 120.252 GiB (WARN) vs critical limit 120 GiB.
+
+Preview is NOT evidence of production writer permission. Source-only.
+No normalized data, scheduler, trading authority or live pipeline changed.
