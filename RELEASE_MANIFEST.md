@@ -1,3 +1,6 @@
+## 2026-10-22 — Capital Rotation Spot pre-download delist filter
+- CHANGE_ID SPOT_V4_CR_PRE_DOWNLOAD_SPOT_DELIST_GUARD_20261022. Source-only preflight before historical downloader; separate read-only Binance market data API key, otherwise fail closed. Trusted operator/services unaffected. 23 tests PASS. See docs/operations/SPOT_V4_CR_PRE_DOWNLOAD_DELIST_GUARD_20261022.md.
+
 ## 2026-10-22 — Capital Rotation read-only rolling health
 - CHANGE_ID SPOT_V4_CR_ROLLING_HEALTH_20261022. Dedicated optional hour timer with read-only sandbox and no network. Existing denied historical writer is not invoked or scheduled. Docs: docs/operations/SPOT_V4_CAPITAL_ROTATION_ROLLING_HEALTH_20261022.md.
 

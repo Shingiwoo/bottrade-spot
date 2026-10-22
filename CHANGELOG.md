@@ -1,3 +1,6 @@
+## 2026-10-22 — Capital Rotation exact-Spot delist guard before download (SOURCE ONLY)
+- Filter checks Spot exchangeInfo and scheduled delist API. SKIP exact scheduled pair/nontrading pair; HOLD unverified status. No historical deletion or BE changes. 23 tests PASS.
+
 ## 2026-10-22 — Capital Rotation rolling data monitor
 - Added 120-day read-only hourly 1H/D1 health, bounded catch-up proposals and storage warning. No market writer, data deletion, BE or trading change.
 
