@@ -407,6 +407,19 @@ def fetch_rest_tail(
         if not isinstance(payload, list) or not payload:
             break
         page = [_row_from_csv([str(x) for x in row]) for row in payload]
+        # Validate Binance responses against the requested closed-bar window
+        # rather than trusting pagination to enforce startTime/endTime.
+        previous_open = cursor - step
+        for row in page:
+            bar_open = int(row["open_time_ms"])
+            bar_close = int(row["close_time_ms"])
+            if not cursor <= bar_open <= end_ms:
+                raise ValueError("REST_TAIL_CANDLE_OUTSIDE_REQUESTED_WINDOW")
+            if bar_open % step or bar_close != bar_open + step - 1:
+                raise ValueError("REST_TAIL_NONCANONICAL_CLOSED_CANDLE")
+            if bar_open <= previous_open:
+                raise ValueError("REST_TAIL_NONMONOTONIC_PAGE")
+            previous_open = bar_open
         out.extend(page)
         last = page[-1]["open_time_ms"]
         next_cursor = last + step
