@@ -2056,6 +2056,49 @@ def account_performance_latest():
         })
 
 
+def _sonar_fast_evidence_public_projection() -> dict[str, object]:
+    """Only publish reviewed display fields, never the private registry payload.
+
+    The backend reads producer artifacts directly, independently of Web login.
+    Private /api/v2/research/evidence and its session gate stay unchanged.
+    A broken/stale research registry may not blank the public Sonar queue.
+    """
+    unavailable = {
+        "status": "UNAVAILABLE",
+        "decision_authority": "NONE",
+        "counts": {"ready_for_review": 0},
+        "items": [],
+    }
+    try:
+        source = _evidence_snapshot_cached()
+        fields = (
+            "evidence_id", "label", "purpose", "technical_health", "maturity",
+            "sample_count", "decisive_count", "mature_count", "review_ready",
+            "promotion_ready", "next_action",
+        )
+        projected = []
+        for item in source.get("items") or []:
+            if not isinstance(item, dict):
+                continue
+            if not str(item.get("evidence_id") or "").startswith("FAST_"):
+                continue
+            projected.append({field: item.get(field) for field in fields})
+            if len(projected) >= 32:
+                break
+        return {
+            "status": "AVAILABLE",
+            "decision_authority": "NONE",
+            "counts": {
+                "ready_for_review": sum(row.get("review_ready") is True for row in projected),
+                "total": len(projected),
+                "stale": sum(row.get("technical_health") == "STALE" for row in projected),
+            },
+            "items": projected,
+        }
+    except (OSError, ValueError, TypeError, KeyError):
+        return unavailable
+
+
 @app.get("/api/v2/sonar")
 def sonar_latest(
     page: int = 1,
@@ -2100,6 +2143,7 @@ def sonar_latest(
             },
             "rows": projected,
             "pagination": pagination,
+            "fast_evidence": _sonar_fast_evidence_public_projection(),
             "ui": {
                 "status": "FRESH",
                 "decision_authority": "NONE",
