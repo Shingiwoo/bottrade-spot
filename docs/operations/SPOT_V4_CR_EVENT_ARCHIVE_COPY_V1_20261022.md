@@ -75,3 +75,30 @@ python3 -I scripts/spot_v4_capital_rotation_event_archive_v1.py \
 This tool deliberately does **not** grant permission to run a market-history
 writer. Capital Rotation original D1 recovery gate remains separate, with
 `execution_allowed=false` until independently approved.
+
+## Acceptance and production preview evidence (22 Oct 2026)
+
+- On isolated SentinelX VPS branch, `tests/test_spot_v4_capital_rotation_event_archive_v1.py`: **9 passed**.
+- All available Capital Rotation/D1 suites on this source: **340 passed,
+  39 subtests passed, 1 skipped, 0 failed**. Canonical governance PASS.
+- The unrelated existing Web asset-version test originally expected JS v6
+  while current canonical HTML points to JS v8. The regression assertion was
+  aligned to v8 in this source branch before final acceptance.
+- Actual production preview: source **3,688,678,590 bytes**, proposed first
+  completed-line segment end offset **67,108,688**, free disk **120.756 GiB**,
+  `eligible=false`, reason **DISK_FREE_BELOW_130_GIB**.
+- Later read-only disk inspection showed ~121 GiB available; all checked
+  /mnt/spot ext/backup and runtime data reside on the **same /dev/sda1**
+  filesystem. Relocating archived bytes inside this filesystem will not
+  resolve the free-space gate.
+- Inventory only (no cleanup): /mnt/spot/ext/tmp ~3.5 GiB, Spot backups
+  ~1.7 GiB, runtime research ~23 GiB, including the active event log.
+  Some subtrees are inaccessible to the SentinelX OS user. No unowned,
+  frozen, or externally referenced artifact was deleted.
+- The 130 GiB threshold would require reclaiming **at least about 9 GiB**
+  given ~121 GiB available, plus headroom for the next archive copy.
+  Cleanup, backup, and retention need separate evidence and authorization.
+
+**Important:** no production archive copy was written; production event log,
+canonical OHLCV, research writer, Web, market decisions and service schedules
+were not modified.
