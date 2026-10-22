@@ -124,6 +124,20 @@ def _project_receipt(item, sources, now):
         return None
     required={'opportunity','market_context','phase3','generation','native_htf'}
     if '15m' in frames:required.add('fast_15m')
+    if item['schema_version']=='1.1.0':
+        # The producer signs the separately inspected 15m source even when
+        # its timeframe is rejected by geometry. That is PARTIAL FAST, not
+        # an excuse to discard the whole signed 1h/4h/1d WATCH observation.
+        if item.get('fast_15m_status') is not None:
+            required.add('fast_15m')
+        if ('15m' in frames and item.get('fast_15m_status') not in
+            (None, 'PASS_FAST_15M_WATCH_ONLY')):
+            return None
+        if item.get('native_status') not in (None,'PASS_NATIVE_CLOSED_HTF_OBSERVATION'):
+            return None
+        if item.get('lane_watch_status') not in (
+            None, 'PASS_ALL_LANES_WATCH_ONLY','PARTIAL_LANE_PATTERN_WATCH_ONLY'):
+            return None
     if (not required<=set(hashes) or set(hashes)!=required or
         any(not isinstance(h,str) or len(h)!=64 or
             any(c not in '0123456789abcdef' for c in h) for h in hashes.values())):
@@ -213,9 +227,12 @@ def load_current_native_watch(path: Path, *, opportunities, market_context,
     if any(index is None for index in sources):return []
     try:
         parent=path.parent.lstat();meta=path.lstat()
-        if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid!=0 or
-            parent.st_mode & 0o002 or
-            not stat.S_ISREG(meta.st_mode) or meta.st_uid not in (0,979) or
+        if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid not in (0,979)
+            or parent.st_mode & 0o002
+            or (parent.st_uid==979 and parent.st_mode & 0o077)
+            or path.parent.is_symlink()
+            or not stat.S_ISREG(meta.st_mode) or meta.st_uid not in (0,979) or
+            (parent.st_uid==979 and meta.st_uid!=979) or
             meta.st_mode & 0o077 or meta.st_nlink!=1 or
             not 0<meta.st_size<=MAX_BYTES or path.is_symlink()):
             return []

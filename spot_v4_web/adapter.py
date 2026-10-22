@@ -5,6 +5,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from .candidate_reconciliation import build_candidate_reconciliation
@@ -1135,6 +1136,35 @@ def project_signal(signal, ready, activation, public_ids):
     return row
 
 
+# The active BS writer is now UID979 in an isolated S8 state tree.
+# This is a fixed read-only location, selected by explicit deployment opt-in:
+# NEVER redirect all other legacy Web/READY/PAPER read models to this root.
+_NATIVE_S8_RESEARCH_ROOT = Path('/var/lib/bottrade-spot-s8/bs/research')
+
+
+def _current_native_watch_evidence(research_root: Path, opportunity: dict,
+                                   now: datetime) -> list[dict]:
+    enabled = os.environ.get('SPOT_V4_WEB_NATIVE_S8_READ_ONLY', '')
+    if enabled not in ('', 'READ_ONLY'):
+        return []  # unknown config: fail closed, never a fallback writer
+    source = _NATIVE_S8_RESEARCH_ROOT if enabled=='READ_ONLY' else research_root
+    path = source / 'spot_v4_unified_opportunity_v1/native_pattern_lane_watch_receipts.jsonl'
+    if not path.exists():
+        return []
+    try:
+        return load_current_native_watch(
+            path,
+            opportunities=(read(source / 'spot_v4_unified_opportunity_v1/latest.json')
+                           if enabled=='READ_ONLY' else opportunity),
+            market_context=read(source / 'spot_v4_unified_market_context_v1/latest.json'),
+            phase3=read(source / 'spot_v4_unified_invalidation_research_v1/latest.json'),
+            generation=read(source / 'spot_v4_unified_generation_requalification_v1/latest.json'),
+            evaluated_at=now.isoformat(),
+        )
+    except Unavailable:
+        return []
+
+
 def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     now = now or datetime.now(timezone.utc)
     ready_root = research_root / "spot_v4_canonical_bs_plan_ready_v1"
@@ -1426,25 +1456,10 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             market_movers = deepcopy(raw_market_movers)
             _annotate_market_movers(market_movers, resilience_index)
 
-    # Optional *original-owner* native evidence only. A private one-shot
-    # research receipt is not a production current Stage or Pattern source.
-    native_owner_ledger = (research_root /
-        "spot_v4_unified_opportunity_v1/native_pattern_lane_watch_receipts.jsonl")
-    native_watch_evidence = []
-    if native_owner_ledger.exists():
-        try:
-            native_watch_evidence = load_current_native_watch(
-                native_owner_ledger, opportunities=opportunity,
-                market_context=read(research_root /
-                    "spot_v4_unified_market_context_v1/latest.json"),
-                phase3=read(research_root /
-                    "spot_v4_unified_invalidation_research_v1/latest.json"),
-                generation=read(research_root /
-                    "spot_v4_unified_generation_requalification_v1/latest.json"),
-                evaluated_at=now.isoformat(),
-            )
-        except Unavailable:
-            native_watch_evidence = []
+    # Only current exact-owner native evidence; do not splice S8 WATCH with
+    # legacy Market Context/Generation packets or infer missing identities.
+    native_watch_evidence = _current_native_watch_evidence(research_root,
+                                                            opportunity, now)
     # Optional read-only original market context packet. Exact snapshot, closed
     # bars and Opportunity identity are validated in the comparator; no symbol
     # join or missing Generation inference. Failure simply leaves RS absent.
