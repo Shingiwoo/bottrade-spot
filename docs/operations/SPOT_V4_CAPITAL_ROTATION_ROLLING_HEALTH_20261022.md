@@ -71,3 +71,13 @@ one historical October 5 1H ZIP 404, classified covered=1 unresolved=0.
 Both verified 1H tails begin Oct 6 01:00Z, with 389 missing closed bars.
 Both D1 tails begin Oct 14 with 8 missing bars. No source writes performed.
 See docs/operations/SPOT_V4_CR_RECOVERY_RELEASE_PREFLIGHT_20261022.md.
+
+## Exact close-time and bounded historical failure evidence
+
+Additional regression requires close_time_ms equal open_time_ms + step_ms - 1.
+Invalid close times are excluded from valid candle coverage and trigger
+normalized-data hold. Historical Binance 1H daily ZIP 404 entries may be
+treated as covered only if their day lies within the observed 120-day
+window and full normalized pre-tail continuity is proven.
+Read-only audit of 20,018 real stored BTC/ETH 1H/D1 bars found zero
+close-time mismatches. No compressed source files were changed.
