@@ -145,6 +145,54 @@ def _publish_stage_cycle_diagnostics(state_root: Path, status: dict) -> dict:
     return payload
 
 
+def _select_bounded_stage_cohort(eligible, generation_rows, now, *, emit_native):
+    """One owner, max five fetches; give active Generation some WATCH capacity.
+
+    Without Native WATCH the Stage cohort remains byte-for-byte the legacy
+    deterministic five-minute rotation. In WATCH mode a bounded portion of
+    the same five requests samples current Generation rows; remaining slots
+    rotate inactive/unknown rows so they are not permanently starved.
+    This is scheduling ONLY, not a Generation, Stage or READY admission.
+    """
+    if not eligible:
+        return []
+    tick = int(now.timestamp()) // 300
+    if not emit_native:
+        start = tick % len(eligible)
+        return (eligible[start:] + eligible[:start])[:5]
+
+    active = []
+    other = []
+    for item in eligible:
+        oid, row = item
+        parent = generation_rows.get(oid) or {}
+        child = parent.get("generation")
+        if (parent.get("generation_alive") is True
+                and isinstance(child, dict)
+                and child.get("status") == "ACTIVE_RESEARCH"
+                and isinstance(child.get("generation_id"), str)
+                and child["generation_id"].startswith("UG-")
+                and parent.get("symbol") == row.get("symbol")):
+            active.append(item)
+        else:
+            other.append(item)
+
+    # A maximum of three active + two rotating non-active rows per cycle.
+    # Use the actual number of picked rows as stride to cover each cohort;
+    # fill spare inactive slots from active rows if no other rows exist.
+    live_take = min(3, len(active))
+    other_take = min(5 - live_take, len(other))
+    live_take = min(len(active), 5 - other_take)
+
+    def rotating(pool, amount):
+        if not pool or not amount:
+            return []
+        start = (tick * amount) % len(pool)
+        return (pool[start:] + pool[:start])[:amount]
+
+    return rotating(active, live_take) + rotating(other, other_take)
+
+
 def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
     """Existing Opportunity owner research ledger, called AFTER Phase4.
 
@@ -291,10 +339,9 @@ def _record_stage_receipts(args, *, _test_evaluated_at=None) -> int:
                 and p3[oid].get("symbol")==row.get("symbol")
                 and gen[oid].get("symbol")==row.get("symbol")
             ]
-            if eligible:
-                offset=(int(now.timestamp())//300)%len(eligible)
-                eligible=eligible[offset:]+eligible[:offset]
-            for oid,row in eligible[:5]:
+            chosen = _select_bounded_stage_cohort(
+                eligible, gen, now, emit_native=emit_native)
+            for oid,row in chosen:
                 current=mc[oid]
                 checked+=1
                 context_asof=current.get("market_data_as_of")
