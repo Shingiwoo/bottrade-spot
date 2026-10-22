@@ -1,3 +1,27 @@
+## 2026-10-22 — Capital Rotation gap integrity and archival lock hardening (SOURCE ONLY)
+
+- The rolling monitor now checks manifest watermark against actual normalized 120-day 1H/D1 candles; mismatches, future checkpoints, data-quality problems and internal holes HOLD a recovery proposal.
+- The research event writer serializes prior-state read, transition appends and state update under a nonblocking 0600 advisory lock. Active production writer remains unchanged.
+- Archive COPY adds a nonblocking copy lock, orphan detection, and full read-only chain verification of every compressed segment and its original source bytes.
+- Combined targeted test coverage: 376 PASS + 39 subtests, 1 skipped on an isolated prior branch; full regression on final docs SHA still required. Actual read-only BTC/ETH gap on Oct 22: 387 1H and 8 D1 bars each, free disk 120.252 GiB WARN.
+- Historical writer and active event-log rotation remain HOLD pending independent operator approval, signed exact-SHA release, compatible consumers, rollback and safe storage headroom.
+
+## 2026-10-22 — Capital Rotation bounded gap recovery and storage visibility (SOURCE ONLY)
+
+- Added opt-in 8–30 day REST tail catch-up with explicit 1–10 unique symbols, one worker, no force/truncation, and unchanged seven-day default. Binance exact-pair delisting preflight remains fail-closed.
+- Validate every REST 1H/D1 bar stays inside requested closed-candle window, has canonical close-time alignment and monotonic ordering.
+- Report the active Capital Rotation event-log size without truncation, rotation, or market-data mutation; reconciled legacy asset assertion to existing JS v8.
+- Isolated VPS regression: 353 tests PASS, 39 subtests PASS, 1 skipped. SOURCE ONLY; original control-plane write denial, D1 guarded operator and production scheduler remain unchanged. Details: `docs/operations/SPOT_V4_CR_BOUNDED_REST_TAIL_RECOVERY_20261022.md`.
+
+
+
+## 2026-10-22 — Capital Rotation verified event archive copy (SOURCE ONLY)
+
+- Added bounded JSONL→gzip immutable archive COPY with SHA-256/roundtrip validation, atomic sequential byte-offset manifest, source-inode checks, and default read-only preview.
+- Archive file and manifest are private; production execution is disk-gated at >=130 GiB available. The active event log is never rotated, truncated or removed; no disk is reclaimed.
+- Research/Capital Rotation-only source, no live writer, market-data, READY/PAPER/BE/Telegram/trading changes. Exact SHA owner authorization and reader-compatible rotation are still pending. Details: `docs/operations/SPOT_V4_CR_EVENT_ARCHIVE_COPY_V1_20261022.md`.
+
+
 ## 2026-10-22 — L3 existing Stage Native WATCH: active Generation bounded fair sampling
 - Real deployed evidence: 69 exact S8 owner identities, 15 legitimate active Generations but last 5-row Stage WATCH sample spent all five slots on inactive rows. Existing Stage owner now uses up to 3 active + 2 nonactive Generation rows in Native WATCH opt-in cycles, deterministic fair rotation and max 5 total, preserving the exact legacy rotation when WATCH is OFF. No changes to Stage/Generation admission, readiness, Binance endpoint, READY/PAPER/BE/LIVE, or a new scanner. See docs/operations/SPOT_V4_L3_WATCH_ACTIVE_GENERATION_BOUNDED_COHORT_20261022.md.
 
