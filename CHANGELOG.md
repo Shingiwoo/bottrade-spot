@@ -1,3 +1,6 @@
+## 2026-10-22 — L4 Native WATCH Web confirmation recency runtime PASS
+- Exact Git PR #1471 reader change deployed to immutable presentation native-watch-confirm-recency-e616e75f-20261022; 53 regression tests PASS and production reader source SHA256 6a108b2a. Web health HTTP200 FRESH, original app/adapter unaffected; active current S8 Web candidate model displays 3 signed WATCH observations, **2 recent vs 11 historical** confirmed patterns, original READY authority false. Existing BS/PAPER/Macro timers active, original Web release and rollback preserved. Six-closed-bar split is observational only, not a backtested entry rule. See docs/operations/SPOT_V4_L4_WEB_NATIVE_PATTERN_CONFIRMATION_RECENCY_20261022.md.
+
 ## 2026-10-22 — L4 Native WATCH Web Pattern CONFIRMED timing recency
 - Real signed Native v1.1 receipts show historical CONFIRMED patterns up to ~119 days old alongside recent FAST 15m patterns. Web read-only Native reader now projects confirmation_age_closed_bars and separate RECENT_CLOSED_BARS/HISTORICAL counts (6 closed bars, reporting heuristic only); rejects confirmed timestamps after the timeframe cutoff. No change to structural status, signed receipt, dual 1.0/1.1 support, original BS/PAPER/BE/LIVE/Telegram/timers or market-client. See docs/operations/SPOT_V4_L4_WEB_NATIVE_PATTERN_CONFIRMATION_RECENCY_20261022.md.
 
