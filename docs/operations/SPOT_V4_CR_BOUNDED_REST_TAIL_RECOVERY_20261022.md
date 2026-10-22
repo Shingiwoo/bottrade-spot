@@ -100,3 +100,15 @@ and attempted execution.
 PAPER, READY, BE or order state was modified in this patch. The previous
 control-plane denial still applies. The full updater/automatic log-rotation
 deployment remains pending the separate operator-authorized release gates.
+
+## Read-only 1H/D1 recovery release preflight extension
+
+A separate source-only tool, scripts/spot_v4_cr_recovery_release_preflight_v1.py,
+builds a bounded initial recovery plan without importing or invoking any
+writer. 1H first tranche is at most 96 closed hours; D1 is 4 closed days.
+At Oct 22 06:00Z both BTC and ETH first 1H window is Oct 6 01:00 through
+Oct 10 00:00 UTC; D1 first window Oct 14 through Oct 17 UTC.
+The latest result reports source_failure_review covered=1 unresolved=0
+for each 1H anchor (historical Oct 5 daily ZIP 404 with complete normalized
+hourly coverage) and 0 D1 failures. Operator execution_allowed is always
+false; previous denied production write gate is unchanged.
