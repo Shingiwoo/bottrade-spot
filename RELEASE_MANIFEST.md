@@ -1,3 +1,6 @@
+## 2026-10-23 — S8 USDT.D restricted service restart persistence
+- Add explicit systemd [Install] WantedBy=multi-user.target to the isolated CoinGecko transport service template; allow enable after verified broker and original BS cutover. No extra fetch, listener, or client authority; preserves UID979-only socket and readiness. See docs/operations/SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UNIX_TRANSPORT_20261023.md.
+
 ## 2026-10-23 — S8 external USDT.D restricted CoinGecko transport (gated)
 - CHANGE_ID SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UDS_20261023. New one-purpose fixed-URL CoinGecko egress with SO_PEERCRED UID979 Unix socket, no USDT.D history writes except original Unified Market Context, no Binance REST calls and no added trading authority.
 - 38 no-network provider/causal tests PASS at source. Runtime gate requires separate restricted service user, immutable full 40-hex Git-app/venv exact S8 discovery contract, real UID979 test, root-denied socket, BS timer idle-only cutover, rollback, and actual causal refresh. Do not infer production deployment from source merge.

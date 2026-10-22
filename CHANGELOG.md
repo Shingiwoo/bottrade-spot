@@ -1,3 +1,6 @@
+## 2026-10-23 — USDT.D CoinGecko restricted egress boot availability
+- Declare multi-user.target enablement for the new fixed-URL, UID979-only S8 Unix transport after runtime validation; no extra schedule or provider producer, original history writer unchanged. See docs/operations/SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UNIX_TRANSPORT_20261023.md.
+
 ## 2026-10-23 — S8 USDT.D restricted CoinGecko public-data transport
 - New single-purpose, peer-UID979-authorized AF_UNIX source transport over a separate low-privilege process resolves provider DNS barrier without relaxing the isolated Unified BS. Strictly sanitizes CoinGecko Global USDT market-cap percentage and updated_at, enforces event-age cap, 240s single cache/cooldown, never proxies Binance or calls unknown URLs. Original Unified Market Context remains sole causal history writer; no READY/PAPER/BE/LIVE mutation. Source tests 38 PASS. Deploy must update exact S8 immutable release/python contract and preserve rollback. See docs/operations/SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UNIX_TRANSPORT_20261023.md.
 
