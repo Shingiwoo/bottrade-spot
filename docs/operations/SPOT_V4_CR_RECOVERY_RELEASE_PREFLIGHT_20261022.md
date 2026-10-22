@@ -65,7 +65,7 @@ eligible_at_preview true, zero blockers, execution_allowed false.
 
 ## Acceptance
 
-50 Capital Rotation test modules: 393 PASS, 1 skipped, 39 subtests PASS,
+50 Capital Rotation test modules: 395 PASS, 1 skipped, 39 subtests PASS,
 0 failures; canonical governance PASS. All source-only and read-only VPS probes.
 
 ## Remaining operator-dependent work
