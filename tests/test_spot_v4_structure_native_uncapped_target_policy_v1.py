@@ -3,7 +3,7 @@ import datetime
 import unittest
 
 from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _qualified_structural_line_targets
-from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import evaluate_execution_geometry
+from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import evaluate_execution_geometry, validate_ready_row
 from screener_v33.spot_v4.telegram_signal_lifecycle_v2 import _targets
 
 
@@ -82,6 +82,19 @@ class PaperUsesLineNotFourPercentTest(unittest.TestCase):
         )
         self.assertFalse(out["passed"])
         self.assertIn("EXECUTION_TP1_CONSUMED", out["reasons"])
+
+    def test_old_fixed_four_percent_ready_plan_is_quarantined(self):
+        row = {"plan": {"targets": [
+            {"level": 1, "price": 104.0, "source": "MAX_4PCT_OR_2R_THEN_TICK_CEIL"}
+        ]}}
+        _, reasons = validate_ready_row(row)
+        self.assertIn("LEGACY_SYNTHETIC_TP_PLAN_NOT_ELIGIBLE", reasons)
+        row["plan"]["targets"][0] = {
+            "level": 1, "price": 101.0,
+            "source": "CAUSAL_RESISTANCE_ZONE_BOTTOM", "kind": "STRUCTURAL",
+        }
+        _, new_reasons = validate_ready_row(row)
+        self.assertNotIn("LEGACY_SYNTHETIC_TP_PLAN_NOT_ELIGIBLE", new_reasons)
 
     def test_all_targets_reach_telegram_lifecycle(self):
         given = [{"level": i, "price": 100 + i} for i in range(1, 21)]
