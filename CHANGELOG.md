@@ -1,3 +1,11 @@
+## 2026-10-22 — Capital Rotation S8 upstream dependency audit (SOURCE ONLY)
+
+- Added strictly read-only S8 runtime diagnostic for effective paper service user and Micro Sonar / Major Mover / Capital Rotation journal statuses.
+- Trusted S8 Paper service runs as spotv4paper, while its Micro Sonar credential-drop path requires a root parent. 120/120 verified journal records SKIP_S8_MICRO_PARENT_NOT_ROOT → SKIP_MICRO_NOT_PASS → SKIP_UPSTREAM_NOT_PASS.
+- No permission change, service restart, sandbox bypass or production writer. Reviewed design requires a separate minimal-permission spotv4micro producer/broker and operator authorization.
+- Read-only historic BTC/ETH tail gaps remain (390 1H and 8 D1 each at 07:37Z); archive storage gate dropped to 129.367 GiB HOLD.
+- 51 Capital Rotation test modules: 407 passed, 1 skipped, 39 subtests passed, zero failures.
+
 ## 2026-10-22 — Capital Rotation 1H/D1 release preflight and verified historical ZIP 404 (SOURCE ONLY)
 
 - Added read-only operator preflight showing actual normalized-vs-manifest checkpoints, first 96-hour 1H or 4-day D1 tranche and archive-copy storage gate, with execution_allowed=false.
