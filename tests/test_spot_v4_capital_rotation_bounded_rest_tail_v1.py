@@ -162,3 +162,25 @@ def test_rest_tail_rejects_invalid_source_bar_without_normalizing_away_error(
             "BTCUSDT", "1h", start_ms=start,
             end_ms=start + 3_600_000,
         )
+
+
+def test_extended_tail_rejects_batch_over_ten_or_duplicate_symbols(tmp_path):
+    too_many = [f"TEST{i:02d}USDT" for i in range(11)]
+    for symbols in (too_many, ["BTCUSDT", "BTCUSDT"]):
+        result, root, receipt = _cli(
+            tmp_path, "--symbols", *symbols, "--workers", "1",
+            "--rest-tail-max-days", "30", "--dry-run"
+        )
+        assert result.returncode != 0
+        assert "EXTENDED_TAIL_REQUIRES_EXPLICIT" in result.stderr
+        assert not root.exists() and not receipt.exists()
+
+
+def test_extended_tail_rejects_max_symbols_truncation(tmp_path):
+    result, root, receipt = _cli(
+        tmp_path, "--symbols", "BTCUSDT", "--workers", "1",
+        "--max-symbols", "1", "--rest-tail-max-days", "30", "--dry-run"
+    )
+    assert result.returncode != 0
+    assert "EXTENDED_TAIL_REQUIRES_EXPLICIT" in result.stderr
+    assert not root.exists() and not receipt.exists()
