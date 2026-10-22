@@ -54,3 +54,12 @@ Required before production write activation:
 
 This source fix is not a claim that Rolling Data Manager auto-updates or
 automatic storage rotation are active.
+
+## Read-only storage visibility
+
+The existing hourly health monitor now reports the size of the active
+Capital Rotation `events.jsonl` outside the normalized candle tree. Values are
+`null` if the file is absent or unreadable; missing is not treated as zero.
+A 2 GiB size flag warns that future event-log archival must be designed with
+reader compatibility and exclusive-writer coordination. No file rotation,
+truncation, deletion, or additional scheduler is enabled by this change.
