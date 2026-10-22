@@ -2491,7 +2491,7 @@ footer {
 /* Final Live UI · FUI-1 compact operator header */
 .live-compact-summary {
   display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-template-columns:repeat(6,minmax(0,1fr));
   gap:7px;
   margin:10px 0 4px;
 }
@@ -4335,3 +4335,8 @@ footer {
  flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
  overscroll-behavior:contain;scrollbar-gutter:stable;
 }
+
+/* Six compact presentation indicators; historical Session Prior is not a trade gate. */
+.compact-session-prior > strong { font-size:10px; }
+.compact-session-prior > small { white-space:normal; overflow-wrap:anywhere; }
+@media (min-width:901px) and (max-width:1160px) { .live-compact-summary { grid-template-columns:repeat(3,minmax(0,1fr)); } }
