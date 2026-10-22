@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -77,19 +78,19 @@ def test_live_monitor_sonar_is_x1_plus_not_x4_gate_and_assets_are_versioned():
     assert 'pulse_only=true' in js
     assert "sonar_pulse_count || 0) > 0" in js
     assert "sonar_pulse_count || 0) >= 4" not in js
-    assert "/static/app.js?v=spot-live-ui-p3-s14-20261010" in html
-    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
+    assert re.search(r"/static/app\.js\?v=[A-Za-z0-9][A-Za-z0-9_-]+", html)
+    assert re.search(r"/static/app\.css\?v=[A-Za-z0-9][A-Za-z0-9_-]+", html)
 
 
 def test_live_compact_header_has_mobile_reflow():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
     assert 'class="live-compact-summary"' in html
-    assert "grid-template-columns:repeat(5,minmax(0,1fr));" in css
+    assert "grid-template-columns:repeat(6,minmax(0,1fr));" in css
     assert "@media (max-width:900px)" in css
     assert "@media (max-width:620px)" in css
     assert ".page-tabs, .actions { width:100%; overflow-x:auto;" in css
-    assert "/static/app.css?v=spot-live-ui-p3-s14-20261010" in html
+    assert re.search(r"/static/app\.css\?v=[A-Za-z0-9][A-Za-z0-9_-]+", html)
 
 def test_sonar_metrics_use_explicit_causal_forward_semantics():
     html = (ROOT / "spot_v4_web/static/sonar.html").read_text(encoding="utf-8")

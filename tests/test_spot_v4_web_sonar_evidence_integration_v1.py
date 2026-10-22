@@ -54,4 +54,4 @@ def test_sonar_pending_is_descriptive_cohort_arithmetic_only():
 def test_sonar_assets_are_versioned_for_e4():
     html = (ROOT / "spot_v4_web/static/sonar.html").read_text(encoding="utf-8")
     assert "/static/app.css?v=10a40" in html
-    assert "/static/sonar.js?v=4" in html
+    assert "/static/sonar.js?v=sonar-auth-separated-20261022" in html
