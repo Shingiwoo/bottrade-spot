@@ -1,3 +1,6 @@
+## 2026-10-22 — Attention Sonar public UI restored; private Evidence login preserved
+- PR #1475 merged and immutable frontend-only Web release sonar-public-private-separation-903a11d2-20261022 deployed. 28 pytest and 6 Node functional scenarios, Documentation Sync and Governance PASS. Public /api/v2/sonar HTTP200 with 100 saved rows; protected Evidence HTTP401 still enforced without blanking Sonar. Served JS SHA256 verified against Git. Sonar source approximately 9 hours old and explicitly labeled historical, not live. No ledger mutation, producer restart, trading or Telegram action. See docs/operations/SPOT_V4_ATTENTION_SONAR_PUBLIC_UI_PRIVATE_EVIDENCE_20261022.md.
+
 ## 2026-10-22 — Attention Sonar public data blanked by private Evidence HTTP401
 - Root cause: public Sonar API HTTP200 with saved history, while optional `/api/v2/research/evidence` correctly requires authentication (401); frontend `Promise.all` failure discarded both. Public Sonar now renders independently, gated private FAST Evidence shows login warning, old Sonar source age is marked `SNAPSHOT LAMA` instead of live. Original pulse/forward history retained, no auth relaxation, producer restart, READY/PAPER/BE/LIVE action. Six Node scenarios and 28 related Python tests PASS; see docs/operations/SPOT_V4_ATTENTION_SONAR_PUBLIC_UI_PRIVATE_EVIDENCE_20261022.md.
 
