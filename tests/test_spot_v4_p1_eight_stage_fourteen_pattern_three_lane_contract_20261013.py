@@ -158,7 +158,7 @@ def test_p1_stage_receipt_child_55s_bounded_and_research_only(monkeypatch, tmp_p
         "--stage-receipts-only",
     ]
     assert argv[1] == str(script)
-    assert kw["timeout"] == 55 and kw["check"] is False
+    assert kw["timeout"] == 70 and kw["check"] is False
     assert kw["capture_output"] is True
 
 
@@ -171,8 +171,8 @@ def test_p1_stage_timeout_fails_closed_without_fake_receipt(monkeypatch, tmp_pat
     script.write_text("# source fixture")
     monkeypatch.setattr(m, "_s8_unified_code_app", lambda root: app)
     def slow(argv, **kw):
-        assert kw["timeout"] == 55
-        raise TimeoutExpired(argv, 55)
+        assert kw["timeout"] == 70
+        raise TimeoutExpired(argv, 70)
     monkeypatch.setattr(m.subprocess, "run", slow)
     result = m._run_unified_opportunity_stage_receipt_sidecar(
         tmp_path, upstream_status="PASS")
