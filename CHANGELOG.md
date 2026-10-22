@@ -1,3 +1,6 @@
+## 2026-10-22 — L6 Native WATCH Web read-only coverage verified in production
+- PR #1473 deployed from main 0886448d as immutable Web presentation native-l6-forward-coverage-0886448d-20261022. 52 related tests, documentation and governance PASS. Live Web /health and /api/latest returned HTTP200; current S8 projected 3 WATCH observations / 3 Generations, 0 causally attested entry outcomes, and explicit missing Stage/Timing evidence. Original Web release and rollback retained. See docs/operations/SPOT_V4_L6_NATIVE_WATCH_FORWARD_COVERAGE_20261022.md.
+
 ## 2026-10-22 — L6 Web Native WATCH forward-evidence coverage guard
 - Current S8 26 signed WATCH receipts / 17 symbols are observational; latest Stage cycle appends zero true Stage transitions and current Web lacks a v2.2 timing RECHECK join. Add read-only denominator, recent/historical per-timeframe count, and explicit Stage/Timing NOT_ATTESTED; zero forward entry outcomes. A four-symbol Binance closed-bar pilot is descriptive only, not performance or READY. See docs/operations/SPOT_V4_L6_NATIVE_WATCH_FORWARD_COVERAGE_20261022.md.
 
