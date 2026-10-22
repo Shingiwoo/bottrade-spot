@@ -136,3 +136,22 @@ python3 -I scripts/spot_v4_capital_rotation_event_archive_v1.py \
 Without any archived segments, `--verify-all` reports a valid empty chain,
 **not** a successful retention/rotation deployment. Neither this command nor
 the default preview needs permission to mutate the original log.
+
+## Shadow event-writer serialization (source candidate 22 Oct)
+
+The Capital Rotation research shadow writer now creates a private 0600
+.events-writer.lock and uses a nonblocking advisory exclusive flock
+around the entire read-prior / append-transitions / atomic-state-update
+cycle. A concurrent invocation fails closed with
+CAPITAL_ROTATION_EVENT_WRITER_BUSY instead of racing event or state writes.
+Symlinked root directories and lock files are rejected.
+
+This is distinct from the archive copier's .copy.lock. Copy-only runs
+are safe under ordinary append activity due to byte-range verification,
+but neither lock constitutes a production-ready lock protocol for
+renaming/truncating the active journal. A future true rotator MUST take
+the same event-writer lock, and all active producers must first have
+the reviewed version deployed with lock acquisition verified.
+
+The new writer lock is not deployed to the original production writer.
+No active log or state has been renamed, truncated or rotated.
