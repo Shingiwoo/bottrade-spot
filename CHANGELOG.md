@@ -1,3 +1,6 @@
+## 2026-10-22 — L3 existing Stage Native WATCH: active Generation bounded fair sampling
+- Real deployed evidence: 69 exact S8 owner identities, 15 legitimate active Generations but last 5-row Stage WATCH sample spent all five slots on inactive rows. Existing Stage owner now uses up to 3 active + 2 nonactive Generation rows in Native WATCH opt-in cycles, deterministic fair rotation and max 5 total, preserving the exact legacy rotation when WATCH is OFF. No changes to Stage/Generation admission, readiness, Binance endpoint, READY/PAPER/BE/LIVE, or a new scanner. See docs/operations/SPOT_V4_L3_WATCH_ACTIVE_GENERATION_BOUNDED_COHORT_20261022.md.
+
 ## 2026-10-22 — Native WATCH 1.1 first natural BS cycle and Web reader-first PASS
 - After PR #1464 Web S8 canonical source cutover and 1.0/1.1 Native reader deployment, Web `/health` and `/` both HTTP200. Existing Unified BS UID979 Stage writer WATCH_ONLY produced real same-cycle persisted diagnostic `PASS` and journal `PASS` with `native_watch_enabled=true`, `checked=5`, `native_watch_checked=5`, zero append, and five `CURRENT_GENERATION_MISSING` blockers. No synthetic signed receipt/READY claim or LIVE action; source eligibility and nonzero forward receipt verification remain pending. See docs/operations/SPOT_V4_WEB_S8_NATIVE_READER_FIRST_DEPLOY_RECEIPT_20261022.md.
 
