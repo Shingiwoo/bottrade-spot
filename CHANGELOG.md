@@ -1,3 +1,11 @@
+## 2026-10-22 — Capital Rotation bounded gap recovery and storage visibility (SOURCE ONLY)
+
+- Added opt-in 8–30 day REST tail catch-up with explicit 1–10 unique symbols, one worker, no force/truncation, and unchanged seven-day default. Binance exact-pair delisting preflight remains fail-closed.
+- Validate every REST 1H/D1 bar stays inside requested closed-candle window, has canonical close-time alignment and monotonic ordering.
+- Report the active Capital Rotation event-log size without truncation, rotation, or market-data mutation; reconciled legacy asset assertion to existing JS v8.
+- Isolated VPS regression: 353 tests PASS, 39 subtests PASS, 1 skipped. SOURCE ONLY; original control-plane write denial, D1 guarded operator and production scheduler remain unchanged. Details: `docs/operations/SPOT_V4_CR_BOUNDED_REST_TAIL_RECOVERY_20261022.md`.
+
+
 ## 2026-10-22 — Native WATCH Web reader-first cutover aborted on SOURCE_STALE
 - PR #1462 signed dual reader and S8 UID979 read-only source gate: 80 targeted tests PASS. Root-owned candidate based on exact currently served Web presentation was staged and the Web reader-only switch attempted; new Web process started but `/health` did not PASS. Automatic rollback restored original presentation/current and removed S8 read-only flag. Independent check: original Web process active, UI `/` HTTP 200, `/health` HTTP 503 `SOURCE_STALE` even after rollback, indicating canonical snapshot freshness is unresolved. Unified BS Native WATCH writer remains OFF. Do not claim completed reader/writer deployment until scoped health/reader-first verification passes. See `docs/operations/SPOT_V4_NATIVE_WEB_READER_FIRST_CUTOVER_HOLD_20261022.md`.
 
