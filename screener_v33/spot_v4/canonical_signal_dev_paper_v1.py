@@ -308,6 +308,12 @@ def validate_ready_row(row: Mapping[str, Any]) -> tuple[bool, list[str]]:
                 failures.append("TARGET_LEVEL_SEQUENCE_INVALID")
             if price is None or price <= last:
                 failures.append("TARGET_PRICE_SEQUENCE_INVALID")
+            if str(target.get("source") or "").startswith((
+                "MAX_4PCT_OR_2R_", "DEFAULT_LANE_LADDER_",
+            )) or str(target.get("kind") or "") in (
+                "MINIMUM_EDGE_AND_RISK_TARGET", "DEFAULT_LANE_RISK_SPACING_TARGET",
+            ):
+                failures.append("LEGACY_SYNTHETIC_TP_PLAN_NOT_ELIGIBLE")
             if price is not None:
                 last = price
 
