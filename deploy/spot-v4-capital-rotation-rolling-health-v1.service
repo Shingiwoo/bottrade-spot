@@ -1,0 +1,28 @@
+[Unit]
+Description=Spot V4 Capital Rotation rolling data health (READ ONLY)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=bottrade-data
+WorkingDirectory=/home/coin_screener_v4_0_0_rc1_1/app
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -I /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_capital_rotation_rolling_health_v1.py --data-root /mnt/bottrade-data --active-days 120
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+LockPersonality=true
+SystemCallArchitectures=native
+MemoryMax=512M
+CPUQuota=25%
+TimeoutStartSec=120

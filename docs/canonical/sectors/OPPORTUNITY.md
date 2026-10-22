@@ -229,3 +229,7 @@ unchanged. This is an observer performance repair, not a change to
 opportunity identity, registration retention, scoring, source admission or
 outcome semantics. Evidence and rollback:
 `docs/operations/SPOT_V4_S8_SONAR_MEASURED_45S_TIMEOUT_20261022.md`.
+
+## Capital Rotation rolling data observation (2026-10-22)
+
+An isolated, read-only hourly observer measures 120-day closed 1H/D1 continuity for BTC/ETH, broader manifest lag, checkpoint catch-up proposals and storage headroom. It has NO historical writer, network, retention deletion, READY/PAPER/BE authority or override of sector breadth/source freshness. The guarded writer remains separate and subject to its own authorization. See docs/operations/SPOT_V4_CAPITAL_ROTATION_ROLLING_HEALTH_20261022.md.
