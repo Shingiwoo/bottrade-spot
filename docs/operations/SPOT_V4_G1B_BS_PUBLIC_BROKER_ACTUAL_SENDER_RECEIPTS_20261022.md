@@ -26,3 +26,7 @@ Authoritative source: docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_2026100
 This change can PASS independently as bounded actual-sender telemetry but full Gate A and Gate B remain HOLD until complete shared-IP tenant coverage and an atomic, source-trusted, observed-header-conservative governor for **all** live Spot market senders exists. No future source pilot/extra Binance acquisitions allowed merely because this logging change passes.
 
 SOP v2.1 remains the trading SOP and v2.2 the entry timing addendum; this is purely infrastructure.
+
+### Additional real-principal isolated acceptance
+
+Root-run broker structural/regression suites: 40 PASS. The Unix public-market client suite (21 cases) was run independently under the actual nonroot UID979 spotv4bs using a disposable standalone copy of repository modules under /tmp and the existing pinned production BS-broker venv: **21/21 PASS** (2026-10-22). No service/socket changes and zero exchange API calls were made for these test cases. The temporary nonroot QA directory was removed after the run. Total scoped tests: **61 PASS**.
