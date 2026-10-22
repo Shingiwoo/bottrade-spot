@@ -252,3 +252,64 @@ def test_clean_tail_recovery_remains_allowed_without_earlier_hole(tmp_path):
     item = health.build_report(tmp_path, NOW, anchors=("BTCUSDT",))["anchors"]["BTCUSDT"]["1h"]
     assert item["recovery_status"] == "TAIL_GAP_PREVIEW"
     assert item["catch_up_preview"]["windows"][0]["bars"] == 5
+
+
+def test_historical_daily_zip_404_only_advisory_when_normalized_pre_tail_complete(tmp_path):
+    root = _root(tmp_path)
+    target = health.last_closed_open_ms(NOW, "1h")
+    step = 3_600_000
+    last = target - 5 * step
+    _put_candles(root, "BTCUSDT", "1h", 120,
+                 skip={target - i * step for i in range(5)})
+    _put_manifest(root, "BTCUSDT", "1h", last, failures=[{
+        "source_key": "daily:2026-10-05", "status": "NOT_AVAILABLE",
+        "http_status": 404,
+    }])
+    item = health.build_report(tmp_path, NOW, anchors=("BTCUSDT",))["anchors"]["BTCUSDT"]["1h"]
+    assert item["source_failures"] == 1
+    assert item["source_failure_review"] == {"covered": 1, "unresolved": 0}
+    assert item["recovery_status"] == "TAIL_GAP_PREVIEW"
+    assert item["catch_up_preview"]["windows"][0]["bars"] == 5
+
+
+def test_historical_404_cannot_mask_internal_hole(tmp_path):
+    root = _root(tmp_path)
+    target = health.last_closed_open_ms(NOW, "1h")
+    step = 3_600_000
+    last = target - 5 * step
+    hole = last - 18 * step
+    _put_candles(root, "BTCUSDT", "1h", 120,
+                 skip={hole, *(target - i * step for i in range(5))})
+    _put_manifest(root, "BTCUSDT", "1h", last, failures=[{
+        "source_key": "daily:2026-10-05", "status": "NOT_AVAILABLE",
+        "http_status": 404,
+    }])
+    item = health.build_report(tmp_path, NOW, anchors=("BTCUSDT",))["anchors"]["BTCUSDT"]["1h"]
+    assert item["recovery_status"] != "TAIL_GAP_PREVIEW"
+    assert item["catch_up_preview"]["windows"] == []
+    assert item["source_failure_review"]["unresolved"] == 1
+
+
+def test_recent_or_unknown_source_failure_is_never_demoted():
+    target = health.last_closed_open_ms(NOW, "1h")
+    checkpoint = target - 5 * 3_600_000
+    coverage = {
+        "latest_normalized_open_utc": health.iso_ms(checkpoint),
+        "first_missing_open_utc": health.iso_ms(checkpoint + 3_600_000),
+        "missing_bars": 5, "duplicate_bars": 0,
+        "invalid_partitions_or_bars": 0,
+    }
+    for failure in (
+        {"source_key": "daily:2026-10-22", "status": "NOT_AVAILABLE", "http_status": 404},
+        {"source_key": "daily:2026-10-05", "status": "NOT_AVAILABLE", "http_status": 500},
+        {"source_key": "monthly:2026-10", "status": "NOT_AVAILABLE", "http_status": 404},
+        {"source_key": "daily:2026-10-05", "status": "RETRY", "http_status": 404},
+        {"source_key": "daily:2026-10-05", "status": "NOT_AVAILABLE", "http_status": "404"},
+        {"source_key": "daily:INVALID", "status": "NOT_AVAILABLE", "http_status": 404},
+    ):
+        result = health.source_failure_review([failure], checkpoint, coverage, "1h")
+        assert result == {"covered": 0, "unresolved": 1}, failure
+    assert health.source_failure_review(
+        [{"source_key": "daily:2026-10-05", "status": "NOT_AVAILABLE", "http_status": 404}],
+        checkpoint, coverage, "1d"
+    )["unresolved"] == 1
