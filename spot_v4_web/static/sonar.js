@@ -313,27 +313,15 @@ async function load() {
   if (refreshInFlight || document.hidden) return;
   refreshInFlight = true;
   try {
-    // Sonar is public read-only. Research Evidence is access-controlled;
-    // a denied/private endpoint must NEVER blank the public Sonar data.
-    const [sonarResponse, evidenceResponse] = await Promise.all([
-      fetch("/api/v2/sonar?" + query().toString(), {cache:"no-store"}),
-      fetch("/api/v2/research/evidence", {cache:"no-store"}).catch(() => null),
-    ]);
+    // Read the minimal, server-projected FAST metadata from public Sonar.
+    // No password, cookie proxy, or browser request to private Research API.
+    const sonarResponse = await fetch("/api/v2/sonar?" + query().toString(), {cache:"no-store"});
     if (!sonarResponse.ok) throw new Error("sonar unavailable");
     payload = await sonarResponse.json();
-    evidencePayload = null;
-    evidenceUnavailableReason = "";
-    if (evidenceResponse?.ok) {
-      try {
-        evidencePayload = await evidenceResponse.json();
-      } catch (_) {
-        evidenceUnavailableReason = "FAST evidence: respons tidak valid.";
-      }
-    } else if (evidenceResponse?.status === 401 || evidenceResponse?.status === 403) {
-      evidenceUnavailableReason = "FAST evidence memerlukan login private.";
-    } else {
-      evidenceUnavailableReason = "FAST evidence API tidak tersedia.";
-    }
+    evidencePayload = payload.fast_evidence?.status === "AVAILABLE"
+      ? payload.fast_evidence : null;
+    evidenceUnavailableReason = evidencePayload
+      ? "" : "FAST evidence internal belum tersedia.";
     $("sonarStatus").textContent =
       sonarSnapshotHealth(payload.source_evaluated_at) + " · " +
       localTime(payload.source_evaluated_at) + " · " +

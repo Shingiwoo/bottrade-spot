@@ -9,11 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_public_sonar_does_not_depend_on_private_research_api():
     js = (ROOT/'spot_v4_web/static/sonar.js').read_text()
     html = (ROOT/'spot_v4_web/static/sonar.html').read_text()
-    assert 'fetch("/api/v2/research/evidence", {cache:"no-store"}).catch(() => null)' in js
+    assert 'fetch("/api/v2/research/evidence"' not in js
+    assert 'payload.fast_evidence?.status === "AVAILABLE"' in js
     assert 'if (!evidenceResponse.ok) throw' not in js
     assert 'SNAPSHOT LAMA' in js
-    assert 'FAST evidence memerlukan login private.' in js
-    assert 'sonar-auth-separated-20261022' in html
+    assert 'FAST evidence internal belum tersedia.' in js
+    assert 'sonar-backend-fast-20261023' in html
     assert 'canonical_ready' not in js
 
 
