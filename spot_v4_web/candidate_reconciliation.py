@@ -627,6 +627,57 @@ def _apply_primary4_selection(rows: list[dict], target_slots: int = 4) -> dict:
     }
 
 
+def _native_watch_forward_quality_coverage(rows: list[dict]) -> dict:
+    """Read-only evidence denominator; never infer Stage or entry from WATCH.
+
+    A signed Native WATCH receipt is an observation, not a Stage transition,
+    a V2.2 timing RECHECK, or a canonical entry. Frame confirmation counts
+    may overlap across lanes and repeated receipt times; these are NOT trades.
+    """
+    observed = [r for r in rows if isinstance(r.get("native_pattern_lane_watch"), dict)]
+    unique_generations = {
+        (r.get("symbol"), r.get("opportunity_id"),
+         r["native_pattern_lane_watch"].get("generation_id"))
+        for r in observed
+    }
+    by_tf = {}
+    for row in observed:
+        watch = row["native_pattern_lane_watch"]
+        for tf, counts in _as_dict(watch.get("confirmation_timing_by_timeframe")).items():
+            if tf not in ("15m", "1h", "4h", "1d") or not isinstance(counts, dict):
+                continue
+            bucket = by_tf.setdefault(tf, {
+                "recent_bullish": 0, "recent_bearish": 0,
+                "historical_bullish": 0, "historical_bearish": 0,
+            })
+            for name in bucket:
+                v = counts.get(name)
+                if isinstance(v, int) and not isinstance(v, bool) and v >= 0:
+                    bucket[name] += v
+
+    # There is currently NO accepted current Stage transition producer nor
+    # exact-generation V2.2 RECHECK source in this Web read-model contract.
+    # A WATCH lane PASS_OBSERVATIONAL cannot silently establish those facts.
+    return {
+        "status": ("HOLD_NO_CAUSAL_STAGE_OR_ENTRY_TIMING"
+                   if observed else "NO_CURRENT_NATIVE_WATCH_OBSERVATIONS"),
+        "native_watch_observation_count": len(observed),
+        "distinct_exact_generation_count": len(unique_generations),
+        "signed_pattern_confirmation_by_timeframe": dict(sorted(by_tf.items())),
+        "current_movement_stage_attestation": "NOT_PUBLISHED_IN_CURRENT_MODEL",
+        "entry_timing_recheck_attestation": "NOT_JOINED_IN_CURRENT_MODEL",
+        "forward_entry_outcome_sample_count": 0,
+        "forward_entry_performance_claim_allowed": False,
+        "count_semantics": "PATTERN_OBSERVATIONS_NOT_INDEPENDENT_TRADES",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+
+
 def build_candidate_reconciliation(
     *,
     unified_opportunities: list[dict],
@@ -1015,6 +1066,7 @@ def build_candidate_reconciliation(
         "historical_stage_authority": "WATCH_HISTORY_ONLY_NOT_CURRENT_STAGE_OR_READY",
         "native_watch_authority": "EXACT_CURRENT_BS_WATCH_ONLY_NOT_READY",
         "native_watch_observations": sum(bool(x["native_pattern_lane_watch"]) for x in rendered),
+        "native_watch_forward_quality_coverage": _native_watch_forward_quality_coverage(rendered),
         "counts": {
             "protected_candidate_count": len(rendered),
             "by_disposition": dict(sorted(disposition_counts.items())),
