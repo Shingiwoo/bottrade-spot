@@ -1,3 +1,6 @@
+## 2026-10-22 — Attention Sonar public data blanked by private Evidence HTTP401
+- Root cause: public Sonar API HTTP200 with saved history, while optional `/api/v2/research/evidence` correctly requires authentication (401); frontend `Promise.all` failure discarded both. Public Sonar now renders independently, gated private FAST Evidence shows login warning, old Sonar source age is marked `SNAPSHOT LAMA` instead of live. Original pulse/forward history retained, no auth relaxation, producer restart, READY/PAPER/BE/LIVE action. Six Node scenarios and 28 related Python tests PASS; see docs/operations/SPOT_V4_ATTENTION_SONAR_PUBLIC_UI_PRIVATE_EVIDENCE_20261022.md.
+
 ## 2026-10-22 — L6 Native WATCH Web read-only coverage verified in production
 - PR #1473 deployed from main 0886448d as immutable Web presentation native-l6-forward-coverage-0886448d-20261022. 52 related tests, documentation and governance PASS. Live Web /health and /api/latest returned HTTP200; current S8 projected 3 WATCH observations / 3 Generations, 0 causally attested entry outcomes, and explicit missing Stage/Timing evidence. Original Web release and rollback retained. See docs/operations/SPOT_V4_L6_NATIVE_WATCH_FORWARD_COVERAGE_20261022.md.
 

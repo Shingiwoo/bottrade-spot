@@ -3,6 +3,7 @@
 const $ = id => document.getElementById(id);
 let payload = null;
 let evidencePayload = null;
+let evidenceUnavailableReason = "";
 let currentPage = 1;
 let selectedSymbol = null;
 let refreshInFlight = false;
@@ -51,6 +52,17 @@ function query() {
     min_score: $("scoreFilter").value || "0",
     pulse_only: $("pulseFilter").value === "pulse" ? "true" : "false"
   });
+}
+
+function sonarSnapshotHealth(sourceTime) {
+  const sourceMs = Date.parse(sourceTime || "");
+  if (!Number.isFinite(sourceMs)) return "WAKTU SUMBER TIDAK VALID";
+  const ageMin = Math.max(0, Math.floor((Date.now() - sourceMs) / 60000));
+  if (ageMin > 30) {
+    return "SNAPSHOT LAMA " + Math.floor(ageMin / 60) + "j " +
+      (ageMin % 60) + "m (bukan data live)";
+  }
+  return "SOURCE TERBARU";
 }
 
 function renderMetrics() {
@@ -138,6 +150,11 @@ function renderDecisionCoverage() {
 }
 
 function renderFastEvidence() {
+  if (!evidencePayload && evidenceUnavailableReason) {
+    $("fastEvidenceCards").innerHTML =
+      '<div class="loading">' + esc(evidenceUnavailableReason) + '</div>';
+    return;
+  }
   const rows = (evidencePayload?.items || []).filter(row =>
     String(row.evidence_id || "").startsWith("FAST_")
   );
@@ -296,23 +313,42 @@ async function load() {
   if (refreshInFlight || document.hidden) return;
   refreshInFlight = true;
   try {
+    // Sonar is public read-only. Research Evidence is access-controlled;
+    // a denied/private endpoint must NEVER blank the public Sonar data.
     const [sonarResponse, evidenceResponse] = await Promise.all([
       fetch("/api/v2/sonar?" + query().toString(), {cache:"no-store"}),
-      fetch("/api/v2/research/evidence", {cache:"no-store"}),
+      fetch("/api/v2/research/evidence", {cache:"no-store"}).catch(() => null),
     ]);
     if (!sonarResponse.ok) throw new Error("sonar unavailable");
-    if (!evidenceResponse.ok) throw new Error("evidence unavailable");
     payload = await sonarResponse.json();
-    evidencePayload = await evidenceResponse.json();
+    evidencePayload = null;
+    evidenceUnavailableReason = "";
+    if (evidenceResponse?.ok) {
+      try {
+        evidencePayload = await evidenceResponse.json();
+      } catch (_) {
+        evidenceUnavailableReason = "FAST evidence: respons tidak valid.";
+      }
+    } else if (evidenceResponse?.status === 401 || evidenceResponse?.status === 403) {
+      evidenceUnavailableReason = "FAST evidence memerlukan login private.";
+    } else {
+      evidenceUnavailableReason = "FAST evidence API tidak tersedia.";
+    }
     $("sonarStatus").textContent =
-      (payload.ui?.status || "UNKNOWN") + " · " +
-      localTime(payload.source_evaluated_at) + " · FAST evidence " +
-      (evidencePayload.counts?.ready_for_review ?? "—") + " review-ready · authority NONE";
+      sonarSnapshotHealth(payload.source_evaluated_at) + " · " +
+      localTime(payload.source_evaluated_at) + " · " +
+      (evidencePayload
+        ? "FAST evidence " + (evidencePayload.counts?.ready_for_review ?? "—") + " review-ready"
+        : evidenceUnavailableReason) + " · authority NONE";
     renderRows();
   } catch (_) {
-    payload = null;
-    evidencePayload = null;
-    $("sonarStatus").textContent = "Sonar / Evidence read model tidak tersedia.";
+    if (payload) {
+      $("sonarStatus").textContent = "SONAR API GAGAL · snapshot terakhir " +
+        localTime(payload.source_evaluated_at) + " · bukan data live";
+    } else {
+      evidenceUnavailableReason = "";
+      $("sonarStatus").textContent = "Sonar API tidak tersedia (data historis tidak dihapus).";
+    }
     renderRows();
   } finally {
     refreshInFlight = false;
