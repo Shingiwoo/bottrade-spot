@@ -10,8 +10,9 @@ This change makes the window **opt-in and bounded**:
 
 - The default remains 7 days; existing callers do not change behavior.
 - The low-level producer can accept `rest_tail_max_days` in the range 1–30.
-- The public backfill CLI only accepts 8–30 days when explicit `--symbols` are
-  provided, `--workers=1`, `--force` is absent and REST tail is enabled.
+- The public backfill CLI only accepts 8–30 days for 1–10 unique explicit
+  `--symbols`, `--workers=1`, no `--max-symbols` truncation, no `--force`, and
+  REST tail enabled.
 - A real write still requires successful **exact-pair Binance Spot delisting
   preflight** and the existing externally authorized deployment/operator path.
 - Closed UTC candles and source provenance remain unchanged; no READY, PAPER,
