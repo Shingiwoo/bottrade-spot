@@ -1165,10 +1165,27 @@ def _current_native_watch_evidence(research_root: Path, opportunity: dict,
         return []
 
 
+# Only canonical snapshot projection opts into scoped BS/PAPER owner sources.
+# The other legacy Web routes and historical research stay on their own roots.
+_CANONICAL_S8_PAPER_ROOT = Path('/var/lib/bottrade-spot-s8/paper')
+_CANONICAL_S8_DISCOVERY_REL = Path('spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json')
+
+
+def _canonical_snapshot_paths(research_root: Path, discovery_path: Path):
+    mode = os.environ.get('BS_PRESENTATION_S8_CANONICAL_READ_ONLY', '')
+    if mode not in ('', 'READ_ONLY'):
+        raise Unavailable('S8_CANONICAL_READ_MODE_INVALID')
+    if mode == 'READ_ONLY':
+        source = _NATIVE_S8_RESEARCH_ROOT
+        return source, _CANONICAL_S8_PAPER_ROOT, source / _CANONICAL_S8_DISCOVERY_REL
+    return research_root, research_root / 'spot_v4_signal_dev_paper_v1', discovery_path
+
+
 def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     now = now or datetime.now(timezone.utc)
+    research_root, paper_root, discovery_path = _canonical_snapshot_paths(
+        research_root, discovery_path)
     ready_root = research_root / "spot_v4_canonical_bs_plan_ready_v1"
-    paper_root = research_root / "spot_v4_signal_dev_paper_v1"
     opportunity = read(research_root / "spot_v4_unified_opportunity_v1/latest.json")
     canonical = read(ready_root / "latest.json")
     feed = read(ready_root / "ready_feed.json")

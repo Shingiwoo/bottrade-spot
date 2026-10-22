@@ -28,7 +28,7 @@ from .web_access import (
 from urllib.parse import urlsplit
 from .cr_live_rs_observation_v1 import project_ui_rs
 from .cr_data_freshness_v1 import project_quality
-from .adapter import Unavailable, snapshot
+from .adapter import Unavailable, snapshot, _canonical_snapshot_paths
 from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
@@ -354,10 +354,10 @@ def _stat_token(path: Path):
 
 
 def _producer_fingerprint():
-    ready_root = RESEARCH / "spot_v4_canonical_bs_plan_ready_v1"
-    paper_root = RESEARCH / "spot_v4_signal_dev_paper_v1"
+    primary, paper_root, discovery = _canonical_snapshot_paths(RESEARCH, DISCOVERY)
+    ready_root = primary / "spot_v4_canonical_bs_plan_ready_v1"
     paths = (
-        RESEARCH / "spot_v4_unified_opportunity_v1/latest.json",
+        primary / "spot_v4_unified_opportunity_v1/latest.json",
         ready_root / "latest.json",
         ready_root / "ready_feed.json",
         paper_root / "latest_status.json",
@@ -366,12 +366,12 @@ def _producer_fingerprint():
         paper_root / "activation.json",
         paper_root / "telegram/public_signal_ids_v1.json",
         paper_root / "signals",
-        RESEARCH / "spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json",
-        RESEARCH / "spot_v4_final_entry_policy_v1/latest.json",
-        RESEARCH / "spot_v4_unified_final_qualification_v1/latest.json",
-        RESEARCH / "spot_v4_final_target_exit_plan_v1/latest.json",
-        RESEARCH / "spot_v4_blocker_taxonomy_research_v1/latest.json",
-        DISCOVERY,
+        primary / "spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json",
+        primary / "spot_v4_final_entry_policy_v1/latest.json",
+        primary / "spot_v4_unified_final_qualification_v1/latest.json",
+        primary / "spot_v4_final_target_exit_plan_v1/latest.json",
+        primary / "spot_v4_blocker_taxonomy_research_v1/latest.json",
+        discovery,
     )
     return tuple(_stat_token(path) for path in paths)
 
