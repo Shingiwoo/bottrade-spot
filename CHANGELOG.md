@@ -1,3 +1,55 @@
+## 2026-10-22 — Capital Rotation S8 upstream dependency audit (SOURCE ONLY)
+
+- Added strictly read-only S8 runtime diagnostic for effective paper service user and Micro Sonar / Major Mover / Capital Rotation journal statuses.
+- Trusted S8 Paper service runs as spotv4paper, while its Micro Sonar credential-drop path requires a root parent. 120/120 verified journal records SKIP_S8_MICRO_PARENT_NOT_ROOT → SKIP_MICRO_NOT_PASS → SKIP_UPSTREAM_NOT_PASS.
+- No permission change, service restart, sandbox bypass or production writer. Reviewed design requires a separate minimal-permission spotv4micro producer/broker and operator authorization.
+- Read-only historic BTC/ETH tail gaps remain (390 1H and 8 D1 each at 07:37Z); archive storage gate dropped to 129.367 GiB HOLD.
+- 51 Capital Rotation test modules: 407 passed, 1 skipped, 39 subtests passed, zero failures.
+
+## 2026-10-22 — Capital Rotation 1H/D1 release preflight and verified historical ZIP 404 (SOURCE ONLY)
+
+- Added read-only operator preflight showing actual normalized-vs-manifest checkpoints, first 96-hour 1H or 4-day D1 tranche and archive-copy storage gate, with execution_allowed=false.
+- Internal missing candles before a stale checkpoint now correctly HOLD tail replay; unresolved source errors also HOLD.
+- Old Binance Oct 5 daily 1H ZIP 404s are classified historical covered only when normalized preceding 120-day candles prove no internal gaps; source failure records are preserved.
+- Oct 22 06:00 UTC real-source evidence: BTCUSDT/ETHUSDT each 389 missing 1H and 8 missing D1; first 1H slice Oct 6 01:00–Oct 10 00:00 UTC; first D1 slice Oct 14–17; no unresolved source failures; archive storage 130.311 GiB free with zero archived segments.
+- Source acceptance: 50 Capital Rotation test modules, 395 PASS, 1 skipped, 39 subtests PASS, zero failures; governance PASS. Production writing and log rotation not authorized.
+
+## 2026-10-22 — Capital Rotation gap integrity and archival lock hardening (SOURCE ONLY)
+
+- The rolling monitor now checks manifest watermark against actual normalized 120-day 1H/D1 candles; mismatches, future checkpoints, data-quality problems and internal holes HOLD a recovery proposal.
+- The research event writer serializes prior-state read, transition appends and state update under a nonblocking 0600 advisory lock. Active production writer remains unchanged.
+- Archive COPY adds a nonblocking copy lock, orphan detection, and full read-only chain verification of every compressed segment and its original source bytes.
+- Combined targeted test coverage: 376 PASS + 39 subtests, 1 skipped on an isolated prior branch; full regression on final docs SHA still required. Actual read-only BTC/ETH gap on Oct 22: 387 1H and 8 D1 bars each, free disk 120.252 GiB WARN.
+- Historical writer and active event-log rotation remain HOLD pending independent operator approval, signed exact-SHA release, compatible consumers, rollback and safe storage headroom.
+
+## 2026-10-22 — Capital Rotation bounded gap recovery and storage visibility (SOURCE ONLY)
+
+- Added opt-in 8–30 day REST tail catch-up with explicit 1–10 unique symbols, one worker, no force/truncation, and unchanged seven-day default. Binance exact-pair delisting preflight remains fail-closed.
+- Validate every REST 1H/D1 bar stays inside requested closed-candle window, has canonical close-time alignment and monotonic ordering.
+- Report the active Capital Rotation event-log size without truncation, rotation, or market-data mutation; reconciled legacy asset assertion to existing JS v8.
+- Isolated VPS regression: 353 tests PASS, 39 subtests PASS, 1 skipped. SOURCE ONLY; original control-plane write denial, D1 guarded operator and production scheduler remain unchanged. Details: `docs/operations/SPOT_V4_CR_BOUNDED_REST_TAIL_RECOVERY_20261022.md`.
+
+
+
+## 2026-10-22 — Capital Rotation verified event archive copy (SOURCE ONLY)
+
+- Added bounded JSONL→gzip immutable archive COPY with SHA-256/roundtrip validation, atomic sequential byte-offset manifest, source-inode checks, and default read-only preview.
+- Archive file and manifest are private; production execution is disk-gated at >=130 GiB available. The active event log is never rotated, truncated or removed; no disk is reclaimed.
+- Research/Capital Rotation-only source, no live writer, market-data, READY/PAPER/BE/Telegram/trading changes. Exact SHA owner authorization and reader-compatible rotation are still pending. Details: `docs/operations/SPOT_V4_CR_EVENT_ARCHIVE_COPY_V1_20261022.md`.
+
+
+## 2026-10-22 — L4 Native WATCH Web confirmation recency runtime PASS
+- Exact Git PR #1471 reader change deployed to immutable presentation native-watch-confirm-recency-e616e75f-20261022; 53 regression tests PASS and production reader source SHA256 6a108b2a. Web health HTTP200 FRESH, original app/adapter unaffected; active current S8 Web candidate model displays 3 signed WATCH observations, **2 recent vs 11 historical** confirmed patterns, original READY authority false. Existing BS/PAPER/Macro timers active, original Web release and rollback preserved. Six-closed-bar split is observational only, not a backtested entry rule. See docs/operations/SPOT_V4_L4_WEB_NATIVE_PATTERN_CONFIRMATION_RECENCY_20261022.md.
+
+## 2026-10-22 — L4 Native WATCH Web Pattern CONFIRMED timing recency
+- Real signed Native v1.1 receipts show historical CONFIRMED patterns up to ~119 days old alongside recent FAST 15m patterns. Web read-only Native reader now projects confirmation_age_closed_bars and separate RECENT_CLOSED_BARS/HISTORICAL counts (6 closed bars, reporting heuristic only); rejects confirmed timestamps after the timeframe cutoff. No change to structural status, signed receipt, dual 1.0/1.1 support, original BS/PAPER/BE/LIVE/Telegram/timers or market-client. See docs/operations/SPOT_V4_L4_WEB_NATIVE_PATTERN_CONFIRMATION_RECENCY_20261022.md.
+
+## 2026-10-22 — L3 Native WATCH active Generation fair cohort runtime VERIFY PASS
+- Exact new immutable BS source `aab7fe83` completed its natural UID979 Stage cycle (2026-10-22T04:41:31Z) with journal/persisted diagnostic equality: `native_watch_enabled=true`, 5 checked, **3 signed Native WATCH receipt appends** and 2 correctly blocked `CURRENT_GENERATION_MISSING`. All 3 ledger receipts independently SHA256-validated, Native v1.1 WATCH-only, 15m/1h/4h/1d evidence, no READY/PAPER/Telegram/BE/LIVE authority. Actual Web fresh read-only model consumed 3 current exact-generation WATCH observations, health HTTP200. Full A→R→T→D→V PASS; signed observations do not prove entry accuracy or READY. See `docs/operations/SPOT_V4_L3_WATCH_ACTIVE_GENERATION_RUNTIME_DEPLOY_20261022.md`.
+
+## 2026-10-22 — L3 Native WATCH bounded live-Generation cohort code deployed; next natural process verification
+- Exact merged PR #1467 source `aab7fe83` deployed as immutable Unified BS release under existing UID979 owner, original unit source paths switched seven times with WATCH_ONLY preserved. 227 root-owned tests PASS, 53 as UID979 PASS; final exact module read-only selected three current Generations and two other candidates from live 69 identities. No change to the max-five Stage cohort, PAPER/Web/Macro services, BE/LIVE or Telegram. Prior immutable release and root-private rollback unit preserved. Current old-process scan predates cutover; *actual new-process Stage PASS* remains required. See `docs/operations/SPOT_V4_L3_WATCH_ACTIVE_GENERATION_RUNTIME_DEPLOY_20261022.md`.
+
 ## 2026-10-22 — Attention Sonar public data blanked by private Evidence HTTP401
 - Root cause: public Sonar API HTTP200 with saved history, while optional `/api/v2/research/evidence` correctly requires authentication (401); frontend `Promise.all` failure discarded both. Public Sonar now renders independently, gated private FAST Evidence shows login warning, old Sonar source age is marked `SNAPSHOT LAMA` instead of live. Original pulse/forward history retained, no auth relaxation, producer restart, READY/PAPER/BE/LIVE action. Six Node scenarios and 28 related Python tests PASS; see docs/operations/SPOT_V4_ATTENTION_SONAR_PUBLIC_UI_PRIVATE_EVIDENCE_20261022.md.
 
