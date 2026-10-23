@@ -1,0 +1,202 @@
+{
+  "base_id": "MW-2026-W43-PRE_RELEASE-OPERATOR-v2",
+  "btc_snapshot": {
+    "btc_d": "UNAVAILABLE",
+    "d1_previous_closed": {
+      "bar_start_utc": "2026-10-22T00:00:00+00:00",
+      "close": 81416.09
+    },
+    "derivatives_oi_funding": "UNAVAILABLE_IN_THIS_PACKET",
+    "h1_last_closed": {
+      "bar_start_utc": "2026-10-23T22:00:00+00:00",
+      "close": 80832.13
+    },
+    "h4_last_closed": {
+      "bar_start_utc": "2026-10-23T16:00:00+00:00",
+      "close": 81282.33
+    },
+    "live_candle_low_usdt": 80513.0,
+    "observation_not_after_utc": "",
+    "observation_time_accuracy": "CAPTURE_WINDOW_NOT_EXACT_TICK_TIME",
+    "price_is_volatile": true,
+    "resistance_key": [
+      80832.13,
+      81282.33,
+      81845.09,
+      82940.81,
+      84168
+    ],
+    "source": "BINANCE_FIRST_PARTY_SPOT_PLUGIN_READ_ONLY",
+    "spot_price_usdt": 80523.76,
+    "support_80684_breakdown_status": "TOUCHED_BELOW_INTRABAR_NOT_CONFIRMED_H1_AND_H4_CLOSE",
+    "support_key": [
+      80684.36,
+      80513.0,
+      79800
+    ],
+    "symbol": "BTCUSDT",
+    "usdt_d": "UNAVAILABLE"
+  },
+  "canonical_m1_mutated": false,
+  "constraints": {
+    "calendar_is_preview_only": true,
+    "m1_forecast_immutable": true,
+    "no_auto_m7": true,
+    "onchain_accumulation_radar_remains_plan_only": true,
+    "price_reference_may_stale": "4H",
+    "reported_pmi_not_m2": true,
+    "research_binance_owner_hold_respected": true
+  },
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "institutional_flow_reference": {
+    "all_etf_net_flow_usdm": -635.6,
+    "as_of_trade_date": "2026-10-22",
+    "ibit_net_flow_usdm": -254.1,
+    "note": "INDEPENDENT_LIVE_COMPONENT_HAS_ITS_OWN_FRESHNESS",
+    "source": "FARSIDE_VERIFIED_MACRO_READ_MODEL"
+  },
+  "m7_revision_published": false,
+  "market_close_2026_10_23": {
+    "brent_future_bz_f": {
+      "close_usd": 111.66
+    },
+    "dxy": {
+      "close": 101.752
+    },
+    "nasdaq": {
+      "change_pct": -0.21,
+      "close": 25955.34
+    },
+    "source": "YAHOO_FINANCE_DAILY_HISTORY_2026-10-23_NOT_CRYPTO_LIVE",
+    "sp500": {
+      "change_pct": -0.52,
+      "close": 7623.68
+    },
+    "us10y": {
+      "yield_pct": 4.988
+    },
+    "vix": {
+      "close": 19.45
+    }
+  },
+  "next_week_preview": "2026-10-26/2026-11-01",
+  "observed_macro_gate": "W43_4_OF_6_OFFICIAL_TWO_SPGLOBAL_SECONDARY_REPORTED",
+  "presentation_only": true,
+  "ready_effect": "NONE",
+  "scenario_observation": {
+    "action": "WATCH_NO_SPOT_ENTRY_AUTHORITY",
+    "base": "BTC weak under prior 1H and 4H closes; let closed candles decide near frozen bear switch 80684.36. No forced forecast rebase.",
+    "bear": "1H close below 80684.36 then failed retest and 4H acceptance below -> next observed downside reference 79800; no early short automatically.",
+    "bull": "1H close reclaim above 81282.33 then 4H hold 81845.09 -> 82940.81 -> 84168.0; price/spot flow must confirm.",
+    "invalidation": "No valid scenario switch from wick/intrabar alone; W43 M7 cannot be manufactured from context.",
+    "regime": "RISK_OFF_PRESSURE_RECOVERY_UNCONFIRMED",
+    "w44_preview": "Fed and GDP/PCE clustered on Thursday WIB; risk of rate/yield and inflation repricing. W44 original frozen baseline not yet published."
+  },
+  "schema": "SPOT_V4_WEEKEND_MACRO_UPDATE_V1",
+  "schema_version": "1.0.0",
+  "source_urls": [
+    "https://www.federalreserve.gov/newsevents/2026-october.htm",
+    "https://www.bea.gov/news/schedule/",
+    "https://www.sca.isr.umich.edu/",
+    "https://www.reuters.com/business/us-business-activity-cools-october-strong-demand-fueling-price-pressures-2026-10-23/",
+    "https://tradingeconomics.com/calendar?article=29376&g=top&importance=2&startdate=2026-10-23",
+    "https://farside.co.uk/bitcoin-etf-flow-all-data/"
+  ],
+  "w43_macro": {
+    "consumer_sentiment": {
+      "actual": 48.0,
+      "five_year_inflation_pct": 3.5,
+      "next_yr_inflation_pct": 4.7,
+      "sep_previous": 48.1,
+      "status": "PUBLISHER_REPORTED"
+    },
+    "macro_cluster": {
+      "confidence": "LOW_UNTIL_PRIMARY_PMI_AND_RATES_REACTION",
+      "consistency": "MIXED",
+      "consumer": "WEAKENING_SENTIMENT_INFLATION_EXPECTATIONS_HIGH",
+      "financial_conditions": "RISK_OFF_EQUITIES_SOFT_HIGH_YIELD",
+      "housing": "WEAK",
+      "inflation": "RISK_ELEVATED_ENERGY_SERVICES_PRICES",
+      "labor": "MIXED_CLAIMS_LOW_CONSUMER_STRESS",
+      "manufacturing": "IMPROVING_REPORTED_PMI_56_0",
+      "services": "EXPANSION_DECELERATING_REPORTED_PMI_57_9"
+    },
+    "official_verified": [
+      "NAHB_HMI_OCT_29",
+      "CENSUS_HOUSING_STARTS_THOUSAND_SAAR_1221",
+      "DOL_INITIAL_CLAIMS_THOUSAND_194",
+      "UMICH_FINAL_CONSUMER_SENTIMENT_48"
+    ],
+    "pmis": [
+      {
+        "actual_reported": 56.0,
+        "consensus_reported": 55.5,
+        "name": "US Flash Manufacturing PMI",
+        "previous": 55.9,
+        "status": "SECONDARY_REPORTED_NOT_OFFICIAL_M2",
+        "trade_date": "2026-10-23"
+      },
+      {
+        "actual_reported": 57.9,
+        "consensus_reported": 58.0,
+        "name": "US Flash Services PMI",
+        "previous": 58.8,
+        "status": "SECONDARY_REPORTED_NOT_OFFICIAL_M2",
+        "trade_date": "2026-10-23"
+      },
+      {
+        "actual_reported": 57.6,
+        "name": "US Flash Composite PMI",
+        "previous": 58.4,
+        "status": "SUPPLEMENTAL_NOT_W43_M1_EVENT",
+        "trade_date": "2026-10-23"
+      }
+    ]
+  },
+  "w44_calendar": [
+    {
+      "event": "US Durable Goods Orders",
+      "priority": "MEDIUM",
+      "source": "PUBLIC_CALENDAR_NEEDS_OFFICIAL_CONFIRMATION",
+      "wib": "2026-10-27T19:30:00+07:00"
+    },
+    {
+      "event": "US New Home Sales",
+      "priority": "MEDIUM",
+      "source": "PUBLIC_CALENDAR_NEEDS_OFFICIAL_CONFIRMATION",
+      "wib": "2026-10-27T21:00:00+07:00"
+    },
+    {
+      "event": "FOMC Decision",
+      "priority": "CRITICAL",
+      "source": "FED_OFFICIAL_SCHEDULE",
+      "wib": "2026-10-29T01:00:00+07:00"
+    },
+    {
+      "event": "FOMC Chair Press Conference",
+      "priority": "CRITICAL",
+      "source": "FED_OFFICIAL_SCHEDULE",
+      "wib": "2026-10-29T01:30:00+07:00"
+    },
+    {
+      "event": "US GDP Q3 Advance",
+      "priority": "HIGH",
+      "source": "BEA_OFFICIAL_SCHEDULE",
+      "wib": "2026-10-29T19:30:00+07:00"
+    },
+    {
+      "event": "US Personal Income and Outlays / PCE Sep",
+      "priority": "CRITICAL",
+      "source": "BEA_OFFICIAL_SCHEDULE",
+      "wib": "2026-10-29T19:30:00+07:00"
+    },
+    {
+      "event": "US Initial Jobless Claims",
+      "priority": "HIGH",
+      "source": "PUBLIC_CALENDAR_NEEDS_OFFICIAL_CONFIRMATION",
+      "wib": "2026-10-29T19:30:00+07:00"
+    }
+  ],
+  "week_review": "2026-10-19/2026-10-25"
+}
