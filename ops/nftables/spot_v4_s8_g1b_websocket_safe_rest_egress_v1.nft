@@ -1,0 +1,16 @@
+# G1B Web socket-cgroup outbound boundary. Load before starting guarded Web.
+# Only the existing Binance rolling WebSocket stream on TCP9443 may leave.
+# Remote HTTPS 443 and all other outbound TCP denied, localhost kept.
+# DNS UDP53 allowed for WebSocket hostname resolution.
+table inet spot_v4_g1b_web_ws_safe_rest_v1 {
+ set web_rest_service {
+  type cgroupsv2
+ }
+ chain outbound {
+  type filter hook output priority -23; policy accept;
+  socket cgroupv2 level 2 @web_rest_service meta l4proto tcp tcp dport != 9443 ip daddr != 127.0.0.0/8 counter reject
+  socket cgroupv2 level 2 @web_rest_service meta l4proto tcp tcp dport != 9443 ip6 daddr != ::1 counter reject
+  socket cgroupv2 level 2 @web_rest_service meta l4proto udp udp dport != 53 ip daddr != 127.0.0.0/8 counter reject
+  socket cgroupv2 level 2 @web_rest_service meta l4proto udp udp dport != 53 ip6 daddr != ::1 counter reject
+ }
+}
