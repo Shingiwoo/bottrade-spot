@@ -1,0 +1,32 @@
+# Staged real Web reserve/send/observe broker.
+# This deploy is NO-NETWORK, NO-LEDGER-WRITE by construction.
+[Unit]
+Description=G1B Web REST governor owner-attested UDS transport (HOLD)
+[Service]
+Type=simple
+User=spotv4market
+Group=spotv4market
+Environment=PYTHONPATH=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
+WorkingDirectory=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
+ExecStart=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/venv/bin/python -m scripts.ops.spot_v4_s8_governed_web_broker_v1
+RuntimeDirectory=bottrade-spot-public-market/governor-web
+RuntimeDirectoryMode=0710
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+UMask=0117
+Restart=no
+TimeoutStartSec=15
