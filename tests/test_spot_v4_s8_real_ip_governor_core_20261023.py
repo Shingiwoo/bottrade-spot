@@ -24,8 +24,13 @@ def example_policy():
             "unknown_senders":[],
             "owner_uids":{"978":"PAPER","979":"BS","980":"MICRO"},
             "public_ip_inventory_digest":"a"*64,
-            "release_sha_by_owner":{"PAPER":"b"*40,"BS":"c"*40,"MICRO":"d"*40},
-            "owner_cap_percent":{"PAPER":25,"BS":30,"MICRO":15}}
+            "release_sha_by_owner":{"PAPER":"b"*40,"BS":"c"*40,"MICRO":"d"*40,
+                                    "WEB_REST":"e"*40},
+            "owner_cap_percent":{"PAPER":25,"BS":20,"MICRO":15,"WEB_REST":10},
+            "web_rest_egress":{"service":"fresh-rotation-web.service",
+                               "process_uid":0,
+                               "public_rest_api_covered":True,
+                               "shared_ip_admission_enforced":True}}
 
 
 @pytest.fixture
