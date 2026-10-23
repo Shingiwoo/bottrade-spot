@@ -116,6 +116,55 @@ function renderWallStreet(data) {
     " dan Nasdaq "+pct(nq.regular_session_change_pct)+
     " selama sesi AS (vs close sebelumnya). Ini urutan waktu, bukan bukti saham menyebabkan gerakan BTC.");
 }
+function renderMacroWeekend(data) {
+  const q=data?.macro_weekend_update || {};
+  const s=q.snapshot;
+  fill("macroWeekendStatus",q.status || "UNAVAILABLE");
+  const val=n => typeof n==="number" && Number.isFinite(n)?fmt(n):"—";
+  const pmi=$("macroWeekendPmiRows"),events=$("macroWeekendEventRows");
+  pmi?.replaceChildren();events?.replaceChildren();
+  if (!s || !["AVAILABLE","STALE"].includes(q.status)) {
+    for (const key of ["macroWeekendBtc","macroWeekendBear","macroWeekendBreakdown","macroWeekendActuals"])fill(key,"—");
+    fill("macroWeekendDate","W43/W44 supplemental macro packet belum tersedia.");
+    fill("macroWeekendPath","UNAVAILABLE · baseline M1 asli tidak berubah.");
+    fill("macroWeekendW43","Belum tersedia.");
+    return;
+  }
+  const b=s.btc_snapshot || {};
+  fill("macroWeekendDate","W43: "+s.week_review+" → W44 preview "+s.next_week_preview+
+    " · packet "+dateWib(s.created_at_utc)+(q.status==="STALE"?" · HARGA SNAPSHOT STALE":" · SNAPSHOT ≤4 JAM"));
+  fill("macroWeekendBtc","$"+val(b.spot_price_usdt));
+  fill("macroWeekendBear","$"+val((b.support_key||[])[0]));
+  fill("macroWeekendBreakdown",b.support_80684_breakdown_status==="TOUCHED_BELOW_INTRABAR_NOT_CONFIRMED_H1_AND_H4_CLOSE"
+    ?"BELUM CONFIRM 1H/4H" : "UNAVAILABLE");
+  fill("macroWeekendActuals",String(data.actual_verified_count||0)+"/"+String(data.event_count||0)+" official");
+  const qsc=s.scenario_observation || {};
+  fill("macroWeekendPath",(q.status==="STALE"?"DATA BTC STALE — ":"")+
+    "BASE: "+(qsc.base||"—")+"  BULL: "+(qsc.bull||"—")+
+    "  BEAR: "+(qsc.bear||"—")+
+    "  Aturan: "+(qsc.invalidation||"—"));
+  const c=s.w43_macro || {};
+  fill("macroWeekendW43","Labor: "+(c.macro_cluster?.labor||"—")+
+    " · Konsumen: "+(c.macro_cluster?.consumer||"—")+
+    " · Inflasi: "+(c.macro_cluster?.inflation||"—")+
+    " · Consistency: "+(c.macro_cluster?.consistency||"—")+
+    ". Sentimen Michigan "+val(c.consumer_sentiment?.actual)+
+    ", ekspektasi inflasi 1 tahun "+val(c.consumer_sentiment?.next_yr_inflation_pct)+"%.");
+  const addRow=(table,items) => {
+    if (!table)return;
+    for(const values of items) {
+      const tr=document.createElement("tr");
+      for(const value of values) {
+        const td=document.createElement("td");
+        td.textContent=String(value ?? "—");tr.appendChild(td);
+      }
+      table.appendChild(tr);
+    }
+  };
+  addRow(pmi,(c.pmis||[]).map(a=>[a.name,a.actual_reported,a.previous,
+    a.consensus_reported??"UNAVAILABLE",a.status]));
+  addRow(events,(s.w44_calendar||[]).map(a=>[dateWib(a.wib),a.event,a.priority,a.source]));
+}
 function renderEtfFlow(data) {
   const flow = data?.institutional_flow || {};
   const item = flow.snapshot;
@@ -496,6 +545,7 @@ function render(data) {
   fill("supportResistance", "Support: " + asText(base.support) + " · Resistance: " + asText(base.resistance));
   renderToday(data);
   renderWallStreet(data);
+  renderMacroWeekend(data);
   renderEtfFlow(data);
   renderEtfHoldings(data);
   renderEtfReaction(data);

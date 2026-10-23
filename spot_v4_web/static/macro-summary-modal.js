@@ -65,6 +65,25 @@
     if (post.status === "M7_REVISION_PUBLISHED") status += " Koreksi M7 " + asText(post.revision_status) + ".";
     write("macroSummaryDailyPost", status);
   }
+  function renderMacroWeekend(data) {
+    const w=data?.macro_weekend_update || {},s=w.snapshot;
+    const price=n=>typeof n==="number" && Number.isFinite(n)?"$"+formatNumber(n):"—";
+    if (!s || !["AVAILABLE","STALE"].includes(w.status)){
+      write("macroSummaryWeekendDate","Preview W44 belum tersedia.");
+      for (const id of ["macroSummaryWeekendBtc","macroSummaryWeekendBear",
+                        "macroSummaryWeekendActuals","macroSummaryWeekendFomc"])write(id,"—");
+      write("macroSummaryWeekendNote","UNAVAILABLE · M1 tetap asli.");
+      return;
+    }
+    write("macroSummaryWeekendDate","W43 review → W44 preview"+
+      (w.status==="STALE"?" · STALE PRICE":""));
+    write("macroSummaryWeekendBtc",price(s.btc_snapshot?.spot_price_usdt));
+    write("macroSummaryWeekendBear",price((s.btc_snapshot?.support_key||[])[0]));
+    write("macroSummaryWeekendActuals",String(data.actual_verified_count||0)+"/"+
+      String(data.event_count||0));
+    write("macroSummaryWeekendFomc","29 Okt 01.00 WIB");
+    write("macroSummaryWeekendNote","GDP/PCE: 29 Okt 19.30 WIB. PMI sekunder bukan M2 resmi. Tidak mengubah M1/M7. Detail di /macro.");
+  }
   function renderWallStreet(data) {
     const flow=data?.btc_wallstreet_session || {};
     const snap=flow.snapshot;
@@ -242,6 +261,7 @@
     write("macroSummaryStatus", data.status || "UNAVAILABLE");
     const baseline = data.baseline;
     if (!baseline) {
+      renderMacroWeekend(data);
       renderWallStreet(data);
       renderEtfFlow(data);
       renderEtfHoldings(data);
@@ -282,6 +302,7 @@
          asText(rev.rebase_reason || rev.reasoning_summary || "Revisi M7 tersedia"))
       : "Belum ada koreksi M7 untuk minggu ini. Forecast awal tetap disimpan.");
     renderToday(data);
+    renderMacroWeekend(data);
     renderWallStreet(data);
     renderEtfFlow(data);
     renderEtfHoldings(data);

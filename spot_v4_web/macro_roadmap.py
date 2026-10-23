@@ -358,4 +358,7 @@ def build_macro_roadmap(research_root: Path | str,
     # Research-only independent timing / BTC candle observation, never trading.
     from .etf_btc_reaction_v1 import read_reaction
     response["etf_btc_reaction"] = read_reaction(research_root, now=moment)
+    # W43 review/W44 preview is time-bounded research only; never M1/M2/M3/M7.
+    from .macro_weekend_update_v1 import read as read_weekend_update
+    response["macro_weekend_update"] = read_weekend_update(research_root, now=moment)
     return response
