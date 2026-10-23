@@ -234,8 +234,12 @@
       add(li, "small", "Prediksi awal: " + formatNumber(f.low) + "–" +
         formatNumber(f.high) + (f.unit ? " " + f.unit : ""), "macro-mini-event-forecast");
       const actual = row.correction || {};
+      const report=row.reported_actual?.status === "SECONDARY_REPORTED_NOT_OFFICIAL_M2"
+        && row.reported_actual?.actual_verified === false
+        && typeof row.reported_actual?.value === "number" ? row.reported_actual : null;
       const label = actual.actual_verified === true
         ? "Actual resmi: " + asText(actual.actual) + " · " + asText(actual.surprise_class)
+        : report ? "Rilis terlapor: " + asText(report.value) + " · M2 WAIT_OFFICIAL"
         : "Actual: WAIT_OFFICIAL";
       add(li, "small", label,
         actual.actual_verified === true ? "macro-mini-verified" : "macro-mini-pending");

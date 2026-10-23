@@ -361,4 +361,42 @@ def build_macro_roadmap(research_root: Path | str,
     # W43 review/W44 preview is time-bounded research only; never M1/M2/M3/M7.
     from .macro_weekend_update_v1 import read as read_weekend_update
     response["macro_weekend_update"] = read_weekend_update(research_root, now=moment)
+    # A released PMI may be widely reported before the first-party S&P Global
+    # document passes the M2 official source gate. Give the report its own
+    # explicit presentation field. Do NOT set correction.actual or count it.
+    _weekend=response["macro_weekend_update"]
+    _snap=_weekend.get("snapshot") if _weekend.get("status") in ("AVAILABLE","STALE") else None
+    _reported=(_snap or {}).get("w43_macro",{}).get("pmis",[])
+    _exact={
+       "SPGLOBAL-US-FLASH-MANUF-PMI-2026-10-23":("US Flash Manufacturing PMI",56.0,55.9),
+       "SPGLOBAL-US-FLASH-SERVICES-PMI-2026-10-23":("US Flash Services PMI",57.9,58.8),
+    }
+    if isinstance(_reported,list) and len(_reported)>=2:
+        for _event in response["events"]:
+            _rule=_exact.get(_event.get("event_id"))
+            if not _rule or (_event.get("correction") or {}).get("actual_verified") is True:
+                continue
+            _matched=next((r for r in _reported if isinstance(r,dict)
+                           and r.get("name")==_rule[0]
+                           and r.get("status")=="SECONDARY_REPORTED_NOT_OFFICIAL_M2"
+                           and type(r.get("actual_reported")) in (int,float)
+                           and r["actual_reported"]==_rule[1]
+                           and r.get("previous")==_rule[2]),None)
+            if _matched is None:continue
+            _f=_event.get("forecast") or {}
+            _within=(type(_f.get("low")) in (int,float)
+                     and type(_f.get("high")) in (int,float)
+                     and _f["low"]<=_matched["actual_reported"]<=_f["high"])
+            _event["reported_actual"]={
+                "value":_matched["actual_reported"],"unit":"INDEX",
+                "status":"SECONDARY_REPORTED_NOT_OFFICIAL_M2",
+                "as_of_release_date":"2026-10-23",
+                "sources":[
+                  "https://www.reuters.com/business/us-business-activity-cools-october-strong-demand-fueling-price-pressures-2026-10-23/",
+                  "https://tradingeconomics.com/calendar?article=29376&g=top&importance=2&startdate=2026-10-23",
+                ],
+                "forecast_range_assessment":"WITHIN_FROZEN_M1_RANGE" if _within else "OUTSIDE_FROZEN_M1_RANGE",
+                "actual_verified":False,
+                "decision_authority":"NONE",
+            }
     return response
