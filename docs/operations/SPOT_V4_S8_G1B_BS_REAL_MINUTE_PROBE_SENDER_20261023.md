@@ -26,3 +26,19 @@ Merge exact source to Git, clone current reviewed BS app tree, change ONLY guard
 4. Freeze canonical Sonar writer, restore original nine-file history and verify full registration/watermark provenance and fresh Web /api/v2/sonar.
 
 Predeploy verdict: BS_REAL_RESERVED_MINUTE_HOOK_QA_PASS / GLOBAL_IP_GOVERNOR_LIVE_HOLD / SONAR_LIVE_HOLD.
+
+## Actual scoped production rollout — 2026-10-23 16:01–16:05 WIB
+
+- PR #1541 merged at Git SHA 39e4d433c8c5612a7254545a77cccf19c4e44cbe. Source QA five new true BS decode/rollover tests plus 11 existing BS real-sender/singleflight regressions = 16 PASS.
+- Cloned the *actually running* protected BS app release /opt/bottrade-spot/releases/g1b-bs-real-ip-diagnostic-5ff3177b-20261023/app into /opt/bottrade-spot/releases/g1b-bs-rollover-hook-39e4d433-20261023/app. Exactly THREE Git-pinned files changed: actual BS broker handler (SHA256 4a3acf6585ece8663f7ff6fb0c3e78e4e8167c4c961f13653947af5625daf769), governed outgoing GET hook (SHA256 06bec43d885096632a72efb469d119b2b09ecc1336f98e541b681c98bea5659f), and durable actual-minute quota core (SHA256 6504027c1ddc475679fb000512af09a9da6f8541822dfe3b55a21d6823b888db). Whole-tree SHA comparison verified all other existing BS files unchanged; PAPER frozen SHA source remains untouched.
+- Reviewed direct-mode source parity as actual UID977, and verified the opt-in governed-mode without complete policy failed BEFORE any network send.
+- Installed ONLY systemd drop-in /etc/systemd/system/spot-s8-public-market-bs.service.d/96-g1b-bs-real-minute-probe-source-20261023.conf, with SPOT_V4_G1B_PUBLIC_SENDER_MODE=direct, original broker peer UID979 and socket path, same prior Python venv. Restarted only BS, then verified current process PID1812236 ACTIVE, socket UID977:GID973 mode0660 and no other broker restart.
+- The immediate post-restart socket stat raced process initialization; the second read-only check verified socket existed, service running, no restart and naturally flowing normal market responses. Current-PID live journal contained 165 genuine public Binance HTTP200 responses (161 KLINES, 3 TICKER_24H, 1 EXCHANGE_INFO), all with actual 1m IP weight headers. Runtime receipt correctly says live_quota_governor=false; no false claim of active governed mode.
+- PAPER, Web, inert UID980 Micro broker and separate no-network governed-Web UDS broker stayed ACTIVE. Web /health, /macro, /sonar and /api/v2/sonar HTTP200 with truthful Sonar STALE, 100 historical coins; private Research Evidence unauthenticated HTTP401. Protected Micro latest size380927, epoch mtime1791690090 and original Sonar latest size273989, epoch mtime1792623103 unchanged.
+- Root-only rollback manifest mode0600 at /opt/bottrade-spot/rollback/g1b-bs-rollover-hook-39e4d433c8c5612a7254545a77cccf19c4e44cbe/rollback_manifest.json includes live unit receipt, exact pinned hashes and scoped remove-only-new-number96-dropin/daemon-reload/restart BS instructions.
+
+## Acceptance split and next
+
+BS_REAL_RESERVED_MINUTE_SENDER_SOURCE_DEPLOY_VERIFY_PASS. LIVE_G1B_ALL_IP_GOVERNOR=HOLD because the running Web, BS, PAPER all remain direct and the complete operator-authenticated same-egress-IP owner coverage and live quota ledger do not exist. MICRO_PRODUCER=HOLD; ATTENTION_SONAR_LIVE=HOLD.
+
+Remaining stages: enforceable complete-IP REST egress attribution/no-bypass; coordinated actual Web+BS+PAPER governed mode/correct first-minute bootstrap, normal minute rollover and 429/418 acceptance with rollback; admit UID980 real market producer for fresh Micro/FAST; restore nine-file historic Sonar registry under one frozen writer, validate watermarks and naturally fresh Web UI.
