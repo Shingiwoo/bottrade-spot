@@ -3,7 +3,7 @@ import json
 from scripts.ops import spot_v4_s8_g1b_unified_market_egress_gateway_v1 as g
 from screener_v33.spot_v4.s8_real_ip_governor_core_v1 import GovernorDenied
 
-FRAME=b'{"method":"GET","path":"/api/v3/exchangeInfo","params":{}}'
+FRAME=b'{"method":"GET","path":"/api/v3/exchangeInfo","params":{"symbol":"BTCUSDT"}}'
 INFO={"rateLimits":[{"rateLimitType":"REQUEST_WEIGHT","interval":"MINUTE","intervalNum":1,"limit":6000}]}
 
 
@@ -64,3 +64,13 @@ def test_paper_cannot_claim_bs_next_minute_and_no_http(monkeypatch):
     assert answer["status"]==503
     assert "BINANCE_GET" not in events
     assert not any(isinstance(x,tuple) and x[0]=="INTENT" for x in events)
+
+
+def test_unfiltered_exchangeinfo_cannot_reserve_next_minute(monkeypatch):
+    events=[]
+    factory=setup(monkeypatch,events)
+    old=b'{"method":"GET","path":"/api/v3/exchangeInfo","params":{}}'
+    result=g.dispatch(old,pid=777,uid=977,gid=973,sender_factory=factory)
+    assert result["status"]==503
+    assert "BINANCE_GET" not in events
+    assert not any(isinstance(event,tuple) and event[0]=="INTENT" for event in events)

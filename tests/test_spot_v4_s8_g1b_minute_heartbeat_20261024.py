@@ -7,7 +7,7 @@ from scripts.ops import spot_v4_s8_g1b_singleflight_minute_heartbeat_v1 as hb
 
 def test_exact_fixed_exchangeinfo_without_private_or_arbitrary_query():
     assert hb.MAX_REPLY == 16 * 1024 * 1024 + 2048
-    assert hb.FRAME == b'{"method":"GET","path":"/api/v3/exchangeInfo","params":{}}\n'
+    assert hb.FRAME == b'{"method":"GET","path":"/api/v3/exchangeInfo","params":{"symbol":"BTCUSDT"}}\n'
     assert b"signature" not in hb.FRAME and b"apiKey" not in hb.FRAME
 
 

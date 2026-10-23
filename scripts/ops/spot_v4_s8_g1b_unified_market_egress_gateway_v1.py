@@ -35,6 +35,8 @@ OWNER_GID = 971
 MAX_FRAME = 4096
 MAX_BODY = 8 * 1024 * 1024
 MAX_THREADS = 16
+# Binance rateLimits are returned even for a single verified symbol.
+FIXED_MINUTE_BOOTSTRAP_PARAMS = {"symbol": "BTCUSDT"}
 HOLD = {"status": 503, "headers": {}, "body": ""}
 KNOWN_PEERS = {
     "BS": (977, 973, "spot-s8-public-market-bs.service", 979),
@@ -109,19 +111,19 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
             try:
                 governor.reserve(path,params,peer_uid=owner_uid,request_id=request_id)
             except FileNotFoundError:
-                # Only the fixed BS principal's real, unfiltered first
+                # Only the fixed BS principal's real, fixed-symbol first
                 # exchangeInfo GET may create a durable initial intent.
-                if owner != "BS" or path != "/api/v3/exchangeInfo" or params:
+                if owner != "BS" or path != "/api/v3/exchangeInfo" or params != FIXED_MINUTE_BOOTSTRAP_PARAMS:
                     raise
                 governor.begin_initial_probe(
                     peer_uid=owner_uid,request_id=request_id)
                 first_minute_probe = True
             except GovernorDenied:
-                # The same fixed BS unfiltered exchangeInfo send may
+                # The same fixed BS single-symbol exchangeInfo send may
                 # bootstrap NEXT minute, but ONLY after the existing core
                 # verifies real minute advancement, zero pending sends,
                 # zero other probe and no global ban. No clock-only refill.
-                if owner != "BS" or path != "/api/v3/exchangeInfo" or params:
+                if owner != "BS" or path != "/api/v3/exchangeInfo" or params != FIXED_MINUTE_BOOTSTRAP_PARAMS:
                     raise
                 governor.begin_minute_probe(
                     peer_uid=owner_uid,request_id=request_id)

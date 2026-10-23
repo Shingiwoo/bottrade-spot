@@ -85,7 +85,7 @@ def test_real_gateway_one_initial_probe_one_get_one_commit(monkeypatch):
         def get(self,*a,**kw):
             events.append("SINGLE_HTTP_GET");return Resp()
         def close(self):pass
-    packet=b'{"method":"GET","path":"/api/v3/exchangeInfo","params":{}}'
+    packet=b'{"method":"GET","path":"/api/v3/exchangeInfo","params":{"symbol":"BTCUSDT"}}'
     response=gateway.dispatch(packet,pid=123,uid=977,gid=973,
                               sender_factory=lambda:Session())
     assert response["status"]==200
