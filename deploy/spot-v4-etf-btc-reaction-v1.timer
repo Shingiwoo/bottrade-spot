@@ -1,0 +1,12 @@
+[Unit]
+Description=BTC ETF reaction research observation twice hourly
+
+[Timer]
+OnCalendar=*-*-* *:00,30:00
+AccuracySec=60s
+RandomizedDelaySec=0
+Persistent=true
+Unit=spot-v4-etf-btc-reaction-v1.service
+
+[Install]
+WantedBy=timers.target

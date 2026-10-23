@@ -116,6 +116,33 @@
       " vs semua ETF 15D " + usd(windows["15d"].all_etf_net_usdm) +
       " · BTC belum konfirmasi; bukan sinyal entry.");
   }
+  function renderEtfReaction(data) {
+    const x=data?.etf_btc_reaction || {};
+    const s=x.snapshot;
+    if (!s || !["AVAILABLE","STALE"].includes(x.status)) {
+      write("macroSummaryReactionDate","Reaksi ETF belum tersedia.");
+      write("macroSummaryReactionIbit","—");
+      write("macroSummaryReactionTotal","—");
+      write("macroSummaryReaction6h","—");
+      write("macroSummaryReactionOther","Data source-backed belum tersedia.");
+      return;
+    }
+    const fmtPct=v => typeof v==="number" && Number.isFinite(v)
+      ? (v>0?"+":"")+v.toFixed(2)+"%" : "—";
+    const outcome=n => {
+      const data=s.prospective?.horizons?.[n+"h"];
+      return data?.status==="OBSERVED_CLOSED_1H" ? fmtPct(data.return_pct)
+        : data?.status || "—";
+    };
+    write("macroSummaryReactionDate","Flow: "+s.source_trade_date+
+      " · Tracker sejak "+formatWib(s.prospective?.observation_started_utc)+
+      (x.status==="STALE"?" · STALE":""));
+    write("macroSummaryReactionIbit",s.classification_latest?.ibit || "—");
+    write("macroSummaryReactionTotal",s.classification_latest?.total || "—");
+    write("macroSummaryReaction6h",outcome(6));
+    write("macroSummaryReactionOther","24 jam: "+outcome(24)+" · 48 jam: "+outcome(48)+
+      " · 72 jam: "+outcome(72)+" · POST TRACKER OBSERVATION; bukan jam publikasi ETF.");
+  }
   function renderEvents(data) {
     const list = node("macroSummaryEvents");
     list.replaceChildren();
@@ -168,6 +195,7 @@
     const baseline = data.baseline;
     if (!baseline) {
       renderEtfFlow(data);
+      renderEtfReaction(data);
       renderToday(data);
       write("macroSummaryWeek", data.week_id || "—");
       write("macroSummaryConfidence", "—");
@@ -205,6 +233,7 @@
       : "Belum ada koreksi M7 untuk minggu ini. Forecast awal tetap disimpan.");
     renderToday(data);
     renderEtfFlow(data);
+      renderEtfReaction(data);
     renderEvents(data);
   }
 
