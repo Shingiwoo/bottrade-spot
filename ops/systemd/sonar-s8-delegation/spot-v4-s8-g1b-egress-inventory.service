@@ -9,8 +9,12 @@ Environment=PYTHONPATH=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
 WorkingDirectory=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
 ExecStart=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/venv/bin/python -m scripts.ops.spot_v4_s8_g1b_egress_inventory_v1
 NoNewPrivileges=yes
-CapabilityBoundingSet=
-AmbientCapabilities=
+# ss -p needs CAP_SYS_PTRACE to identify foreign UID socket owners via
+# procfs; grant exactly this process-visibility capability to the immutable
+# read-only unit. Explicitly block memory/process-debugging syscalls.
+CapabilityBoundingSet=CAP_SYS_PTRACE
+AmbientCapabilities=CAP_SYS_PTRACE
+SystemCallFilter=~ptrace process_vm_readv process_vm_writev
 PrivateNetwork=no
 RestrictAddressFamilies=AF_UNIX AF_NETLINK
 IPAddressDeny=any
