@@ -75,24 +75,46 @@
       : health.status === "HEALTHY"
         ? "Pemeriksaan sumber berhasil; angka sesuai tanggal perdagangan."
         : "Status pemeriksaan sumber belum terverifikasi; cek tanggal perdagangan.");
-    if (!item || !["AVAILABLE","STALE"].includes(flow.status)) {
-      write("macroSummaryEtfDate", "Data Farside belum tersedia.");
-      write("macroSummaryEtfTotal", "—");
-      write("macroSummaryEtfIbit", "—");
-      write("macroSummaryEtfOther", "—");
+    const windows = item?.period_comparison || {};
+    const comparable = ["1d","5d","15d"].every(key =>
+      windows[key] &&
+      typeof windows[key].ibit_net_usdm === "number" && Number.isFinite(windows[key].ibit_net_usdm) &&
+      typeof windows[key].all_etf_net_usdm === "number" && Number.isFinite(windows[key].all_etf_net_usdm));
+    if (!item || !["AVAILABLE","STALE"].includes(flow.status) || !comparable) {
+      write("macroSummaryEtfDate", "Data Farside belum tersedia atau perbandingan tidak lengkap.");
+      for (const id of ["macroSummaryEtfTotal","macroSummaryEtfIbit",
+                         "macroSummaryEtfTotal5d","macroSummaryEtfIbit5d",
+                         "macroSummaryEtfTotal15d","macroSummaryEtfIbit15d",
+                         "macroSummaryEtfOther"]) write(id, "—");
       write("macroSummaryEtfStatus", "ETF UNAVAILABLE; jangan menarik kesimpulan.");
       return;
     }
     const usd = v => typeof v === "number" && Number.isFinite(v)
       ? (v > 0 ? "+" : "") + formatNumber(v) + "M" : "—";
     write("macroSummaryEtfDate", "Data: " + item.as_of_trade_date +
-      " · Farside · " + (flow.status === "STALE" ? "STALE" : "RECENT"));
-    write("macroSummaryEtfTotal", usd(item.total_net_usdm));
-    write("macroSummaryEtfIbit", usd(item.ibit_net_usdm));
-    write("macroSummaryEtfOther", usd(item.non_ibit_net_usdm));
-    write("macroSummaryEtfStatus", (item.flow_class || "UNAVAILABLE") +
-      " · 5D " + usd(item.net_5d_usdm) + " · 15D " + usd(item.net_15d_usdm) +
-      " · Harga BTC belum konfirmasi; bukan sinyal entry.");
+      " · Farside · " + (flow.status === "STALE" ? "STALE" : "RECENT") +
+      " · 15D: " + windows["15d"].start_trade_date + "–" + windows["15d"].end_trade_date);
+    const signed = (id, amount) => {
+      write(id, usd(amount));
+      const cell = node(id);
+      if (cell) {
+        cell.classList.remove("etf-positive", "etf-negative");
+        if (amount > 0) cell.classList.add("etf-positive");
+        if (amount < 0) cell.classList.add("etf-negative");
+      }
+    };
+    signed("macroSummaryEtfTotal", windows["1d"].all_etf_net_usdm);
+    signed("macroSummaryEtfIbit", windows["1d"].ibit_net_usdm);
+    signed("macroSummaryEtfTotal5d", windows["5d"].all_etf_net_usdm);
+    signed("macroSummaryEtfIbit5d", windows["5d"].ibit_net_usdm);
+    signed("macroSummaryEtfTotal15d", windows["15d"].all_etf_net_usdm);
+    signed("macroSummaryEtfIbit15d", windows["15d"].ibit_net_usdm);
+    signed("macroSummaryEtfOther", windows["1d"].non_ibit_net_usdm);
+    write("macroSummaryEtfStatus", (flow.status === "STALE" ? "STALE · " : "") +
+      (item.flow_class || "UNAVAILABLE") +
+      " · BlackRock 15D " + usd(windows["15d"].ibit_net_usdm) +
+      " vs semua ETF 15D " + usd(windows["15d"].all_etf_net_usdm) +
+      " · BTC belum konfirmasi; bukan sinyal entry.");
   }
   function renderEvents(data) {
     const list = node("macroSummaryEvents");

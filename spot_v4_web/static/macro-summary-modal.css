@@ -33,4 +33,14 @@
 
 /* Daily Macro v1 is display-only; keep weekly panels unchanged. */
 #macroSummaryDailyPost{margin-top:10px}
-\n#macroSummaryEtfStatus{margin-top:10px}#macroSummaryEtfDate{overflow-wrap:anywhere}\n
+\n#macroSummaryEtfStatus{margin-top:10px}#macroSummaryEtfDate{overflow-wrap:anywhere}\n\n/* Institutional flow comparison: compact and readable in Live Monitor. */
+.macro-etf-dual-wrap{max-width:100%;overflow-x:auto;margin:10px 0;border:1px solid #334a61;border-radius:9px}
+.macro-etf-dual-table{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed}
+.macro-etf-dual-table th,.macro-etf-dual-table td{padding:10px 9px;border-bottom:1px solid #334a61;overflow-wrap:anywhere;text-align:right;font-size:12px}
+.macro-etf-dual-table th:first-child{text-align:left;width:19%}
+.macro-etf-dual-table thead th{background:#21364b;color:#bcd7ea}
+.macro-etf-dual-table tbody th{font-weight:700;color:#b0c1cf}
+.macro-etf-dual-table td strong{font-variant-numeric:tabular-nums;font-size:clamp(12px,1.7vw,16px)}
+.macro-etf-dual-table tbody tr:last-child td,.macro-etf-dual-table tbody tr:last-child th{border-bottom:0}
+@media(max-width:420px){.macro-etf-dual-table th,.macro-etf-dual-table td{padding:9px 4px;font-size:11px}.macro-etf-dual-table td strong{font-size:12px}}
+\n.etf-positive{color:#70d7b3}.etf-negative{color:#f59b95}\n

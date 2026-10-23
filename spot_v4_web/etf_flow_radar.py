@@ -310,6 +310,45 @@ def read_source_check(research_root: Path | str, *, now: datetime | None = None)
             **NONE}
 
 
+def _period_comparison(evidence: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Derive IBIT vs all-ETF 1D/5D/15D from verified immutable 15-day rows.
+
+    Never alter evidence or hash. Reject inconsistent snapshots rather than
+    showing different date windows or silently filling missing fund values.
+    """
+    rows = evidence.get("history_15d")
+    if not isinstance(rows, list) or len(rows) != 15:
+        raise SourceUnavailable("ETF_COMPARISON_REQUIRES_15_TRADING_DAYS")
+    days = [row.get("date") for row in rows if isinstance(row, dict)]
+    if len(days) != 15 or days != sorted(set(days)) or days[-1] != evidence.get("as_of_trade_date"):
+        raise SourceUnavailable("ETF_COMPARISON_INVALID_TRADE_DATES")
+    for row in rows:
+        if not all(type(row.get(key)) in (int, float) and math.isfinite(row[key])
+                   for key in ("net_usdm", "ibit_usdm")):
+            raise SourceUnavailable("ETF_COMPARISON_MISSING_NUMBER")
+    if (abs(rows[-1]["net_usdm"] - evidence.get("total_net_usdm", float("inf"))) > 0.11 or
+            abs(rows[-1]["ibit_usdm"] - evidence.get("ibit_net_usdm", float("inf"))) > 0.11):
+        raise SourceUnavailable("ETF_COMPARISON_LATEST_MISMATCH")
+    out: dict[str, dict[str, Any]] = {}
+    for days_count in (1, 5, 15):
+        selected = rows[-days_count:]
+        total = round(sum(x["net_usdm"] for x in selected), 1)
+        ibit = round(sum(x["ibit_usdm"] for x in selected), 1)
+        if days_count in (5, 15):
+            saved_total = evidence.get(f"net_{days_count}d_usdm")
+            if type(saved_total) not in (int, float) or abs(total-saved_total) > 0.11:
+                raise SourceUnavailable("ETF_COMPARISON_PERIOD_TOTAL_MISMATCH")
+        out[f"{days_count}d"] = {
+            "trading_days": days_count,
+            "start_trade_date": selected[0]["date"],
+            "end_trade_date": selected[-1]["date"],
+            "ibit_net_usdm": ibit,
+            "all_etf_net_usdm": total,
+            "non_ibit_net_usdm": round(total - ibit, 1),
+        }
+    return out
+
+
 def read_flow(research_root: Path | str, *, now: datetime | None = None) -> dict[str, Any]:
     moment = now or datetime.now(UTC)
     source_check = read_source_check(research_root, now=moment)
@@ -335,7 +374,14 @@ def read_flow(research_root: Path | str, *, now: datetime | None = None) -> dict
     if date.fromisoformat(evidence["as_of_trade_date"]) > moment.astimezone(UTC).date():
         return default
     age = (moment.astimezone(UTC).date() - date.fromisoformat(evidence["as_of_trade_date"])).days
+    # Read-model only: add comparison to already hash-verified historical
+    # evidence. Existing immutable records and active pointer stay unchanged.
+    try:
+        comparison = _period_comparison(evidence)
+    except (SourceUnavailable, TypeError, ValueError):
+        return {**default, "reason": "ETF_COMPARISON_EVIDENCE_INCONSISTENT"}
     view = dict(evidence)
+    view["period_comparison"] = comparison
     view["data_age_calendar_days"] = age
     view["freshness"] = "RECENT" if age <= 3 else "STALE"
     view["source_status"] = "SOURCE_VALIDATED" if age <= 3 else "STALE_SOURCE"
