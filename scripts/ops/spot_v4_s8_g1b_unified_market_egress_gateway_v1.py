@@ -94,6 +94,7 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
         return dict(HOLD)
     owner, owner_uid=identity
     first_minute_probe = False
+    next_minute_probe = False
     try:
         path, params = validate_frame(raw, owner)
         governor=LockedIPGovernor(ROOT,ATTESTATION,owner_uid=OWNER_UID)
@@ -115,6 +116,16 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
                 governor.begin_initial_probe(
                     peer_uid=owner_uid,request_id=request_id)
                 first_minute_probe = True
+            except GovernorDenied:
+                # The same fixed BS unfiltered exchangeInfo send may
+                # bootstrap NEXT minute, but ONLY after the existing core
+                # verifies real minute advancement, zero pending sends,
+                # zero other probe and no global ban. No clock-only refill.
+                if owner != "BS" or path != "/api/v3/exchangeInfo" or params:
+                    raise
+                governor.begin_minute_probe(
+                    peer_uid=owner_uid,request_id=request_id)
+                next_minute_probe = True
     except (OSError,ValueError,TypeError,MarketOnlyRejected,GovernorDenied):
         return dict(HOLD)
 
@@ -140,11 +151,13 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
         status=response.status_code
         headers=response.headers
         try:
-            if first_minute_probe:
-                # First-minute admission stays impossible until the same
-                # response body has been fully received and JSON decoded.
+            if first_minute_probe or next_minute_probe:
+                # No new-minute state exists until SAME upstream body
+                # and actual used-weight header have passed verification.
                 if status != 200:
-                    raise GovernorDenied("first minute HTTP failure: persistent HOLD")
+                    if next_minute_probe:
+                        governor.poison(headers=headers)
+                    raise GovernorDenied("reserved minute probe HTTP failure")
             else:
                 governor.observe(request_id,status,headers)
         except GovernorDenied:
@@ -168,6 +181,9 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
         decoded=json.loads(body)
         if first_minute_probe:
             governor.complete_initial_probe(
+                request_id,decoded,headers,status=status)
+        if next_minute_probe:
+            governor.complete_minute_probe(
                 request_id,decoded,headers,status=status)
         safe={"Content-Type":"application/json"}
         weight=headers.get("X-MBX-USED-WEIGHT-1M")
