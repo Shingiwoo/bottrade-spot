@@ -1,0 +1,271 @@
+//@version=6
+indicator(title="Supertrend + EMA Cross + Bollinger Bands + HH/HL/LL/LH (v6) — by Shin", shorttitle="ST + EMAx + BB + HHLL",overlay=true, max_lines_count=500, max_labels_count=500)
+
+// ==============================
+// MASTER TOGGLES
+// ==============================
+groupMods   = "🧩 Modules"
+showST      = input.bool(true,  "Tampilkan Supertrend",      group=groupMods)
+showEMA     = input.bool(true,  "Tampilkan EMA Lines",       group=groupMods)
+showCross   = input.bool(true,  "Tampilkan Tanda Cross",     group=groupMods)
+showBB      = input.bool(true,  "Tampilkan Bollinger Bands", group=groupMods)
+showHHLL    = input.bool(true,  "Tampilkan HH/HL/LL/LH", group=groupMods)
+
+// ==============================
+// ➊ Supertrend (dengan toggle sendiri)
+// ==============================
+groupST = "➊ Supertrend"
+st_Periods      = input.int(10, title="ATR Period", minval=1, group=groupST)
+st_src          = input.source(hl2, title="Source", group=groupST)
+st_Multiplier   = input.float(3.0, title="ATR Multiplier", step=0.1, minval=0.1, group=groupST)
+st_changeATR    = input.bool(true, title="Change ATR Calculation Method ?", group=groupST)
+st_showSignals  = input.bool(true, title="Show Buy/Sell Signals ?", group=groupST)
+st_highlighting = input.bool(true, title="Highlighter On/Off ?", group=groupST)
+
+// ATR
+st_tr   = ta.tr(true)
+st_atr2 = ta.sma(st_tr, st_Periods)
+st_atr  = st_changeATR ? ta.atr(st_Periods) : st_atr2
+
+// Perhitungan Supertrend
+st_up  = st_src - (st_Multiplier * st_atr)
+st_up1 = nz(st_up[1], st_up)
+st_up  := close[1] > st_up1 ? math.max(st_up, st_up1) : st_up
+
+st_dn  = st_src + (st_Multiplier * st_atr)
+st_dn1 = nz(st_dn[1], st_dn)
+st_dn  := close[1] < st_dn1 ? math.min(st_dn, st_dn1) : st_dn
+
+// Arah tren
+var st_trend = 1
+st_trend := nz(st_trend[1], st_trend)
+st_trend := st_trend == -1 and close > st_dn1 ? 1 : st_trend == 1 and close < st_up1 ? -1 : st_trend
+
+// Plot Supertrend (hanya jika showST)
+st_upPlot = plot(showST and st_trend == 1 ? st_up : na, title="ST Up Trend", style=plot.style_linebr, linewidth=2, color=color.new(color.green, 0))
+st_dnPlot = plot(showST and st_trend == -1 ? st_dn : na, title="ST Down Trend", style=plot.style_linebr, linewidth=2, color=color.new(color.red, 0))
+
+// Sinyal Buy/Sell
+st_buy  = showST and (st_trend == 1 and st_trend[1] == -1)
+st_sell = showST and (st_trend == -1 and st_trend[1] == 1)
+
+// Marker sinyal
+plotshape(st_buy  ? st_up : na,  title="ST UpTrend Begins",   style=shape.circle,    location=location.absolute, size=size.tiny, color=color.new(color.green, 0))
+plotshape(st_buy  and st_showSignals ? st_up  : na, title="ST Buy",  style=shape.labelup,   location=location.absolute, text="BUY",  size=size.small, color=color.new(color.green, 0), textcolor=color.white)
+plotshape(st_sell ? st_dn : na,  title="ST DownTrend Begins", style=shape.circle,    location=location.absolute, size=size.tiny, color=color.new(color.red, 0))
+plotshape(st_sell and st_showSignals ? st_dn : na, title="ST Sell", style=shape.labeldown, location=location.absolute, text="SELL", size=size.small, color=color.new(color.red, 0),   textcolor=color.white)
+
+// Highlight background (hanya saat showST & highlighting)
+mPlot = plot(ohlc4, title="", style=plot.style_line, linewidth=1, color=color.new(color.white, 100))
+st_longFillColor  = showST and st_highlighting ? (st_trend == 1  ? color.new(color.green, 80) : color.new(color.white, 100)) : color.new(color.white, 100)
+st_shortFillColor = showST and st_highlighting ? (st_trend == -1 ? color.new(color.red,   80) : color.new(color.white, 100)) : color.new(color.white, 100)
+fill(st_upPlot, st_dnPlot, color=st_shortFillColor, title="ST Downtrend Highlight")
+fill(st_dnPlot, st_upPlot, color=st_longFillColor,  title="ST Uptrend Highlight")
+
+// Alerts Supertrend
+alertcondition(st_buy,  title="SuperTrend Buy",  message="SuperTrend Buy!")
+alertcondition(st_sell, title="SuperTrend Sell", message="SuperTrend Sell!")
+st_changeCond = showST and (st_trend != st_trend[1])
+alertcondition(st_changeCond, title="SuperTrend Direction Change", message="SuperTrend has changed direction!")
+
+// ==============================
+// ➋ EMA Cross 5/22/50/100/200
+// ==============================
+groupEMA = "➋ EMA"
+EMA13   = input.int(13,   minval=1, title="EMA 13 (Early Short)",   group=groupEMA)
+EMA21  = input.int(21,  minval=1, title="EMA 21 (Short)",        group=groupEMA)
+EMA50  = input.int(50,  minval=1, title="EMA 50 (Medium)",       group=groupEMA)
+EMA100 = input.int(100, minval=1, title="EMA 100 (Early Long)",  group=groupEMA)
+EMA200 = input.int(200, minval=1, title="EMA 200 (Long)",        group=groupEMA)
+
+ema13    = ta.ema(close, EMA13)
+ema21   = ta.ema(close, EMA21)
+ema50   = ta.ema(close, EMA50)
+ema100  = ta.ema(close, EMA100)
+ema200  = ta.ema(close, EMA200)
+
+// Plot EMA Lines
+plot(showEMA ? ema13   : na, color=color.new(color.orange, 0), linewidth=1, title="EMA 13")
+plot(showEMA ? ema21  : na, color=color.new(color.purple, 0), linewidth=1, title="EMA 21")
+plot(showEMA ? ema50  : na, color=color.new(color.red, 0),    linewidth=2, title="EMA 50")
+plot(showEMA ? ema100 : na, color=color.new(color.green, 0),  linewidth=3, title="EMA 100")
+plot(showEMA ? ema200 : na, color=color.new(color.blue, 0),   linewidth=4, title="EMA 200")
+
+// Tanda Cross
+c1 = showCross and ta.cross(ema13, ema50)
+c2 = showCross and ta.cross(ema21, ema200)
+c3 = showCross and ta.cross(ema21, ema50)
+c4 = showCross and ta.cross(ema100, ema200)
+c5 = showCross and ta.cross(ema50, ema200)
+
+plot(c1 ? ema13   : na, style=plot.style_cross, color=color.new(color.yellow, 0), linewidth=2, title="Cross EMA13-EMA50")
+plot(c2 ? ema21  : na, style=plot.style_cross, color=color.new(color.white, 0),  linewidth=2, title="Cross EMA21-EMA200")
+plot(c3 ? ema21  : na, style=plot.style_cross, color=color.new(color.orange, 0), linewidth=2, title="Cross EMA21-EMA50")
+plot(c4 ? ema100 : na, style=plot.style_cross, color=color.new(color.red, 0),    linewidth=2, title="Cross EMA100-EMA200")
+plot(c5 ? ema50  : na, style=plot.style_cross, color=color.new(color.teal, 0),   linewidth=2, title="Cross EMA50-EMA200")
+
+alertcondition(c1, title="Cross EMA13-EMA50",  message="EMA13 cross EMA50")
+alertcondition(c3, title="Cross EMA21-EMA50", message="EMA21 cross EMA50")
+alertcondition(c5, title="Cross EMA50-EMA200",message="EMA50 cross EMA200")
+
+// ==============================
+// ➌ Bollinger Bands
+// ==============================
+groupBB = "➌ Bollinger Bands"
+bb_length = input.int(20, minval=1, title="Length", group=groupBB)
+bb_maType = input.string("SMA", "Basis MA Type", options=["SMA","EMA","SMMA (RMA)","WMA","VWMA"], group=groupBB)
+bb_src    = input.source(close, title="Source", group=groupBB)
+bb_mult   = input.float(2.0, minval=0.001, maxval=50, title="StdDev", group=groupBB)
+bb_offset = input.int(0, "Offset", minval=-500, maxval=500, display=display.data_window, group=groupBB)
+
+ma(source, length, _type) =>
+    switch _type
+        "SMA"        => ta.sma(source, length)
+        "EMA"        => ta.ema(source, length)
+        "SMMA (RMA)" => ta.rma(source, length)
+        "WMA"        => ta.wma(source, length)
+        "VWMA"       => ta.vwma(source, length)
+
+bb_basis = ma(bb_src, bb_length, bb_maType)
+bb_dev   = bb_mult * ta.stdev(bb_src, bb_length)
+bb_upper = bb_basis + bb_dev
+bb_lower = bb_basis - bb_dev
+
+pBasis = plot(showBB ? bb_basis : na, "BB Basis", color=#2962FF, offset=bb_offset)
+pUp    = plot(showBB ? bb_upper : na, "BB Upper", color=#F23645, offset=bb_offset)
+pDn    = plot(showBB ? bb_lower : na, "BB Lower", color=#089981, offset=bb_offset)
+
+// Fill BB — transparan saat OFF
+bbFillColor = showBB ? color.rgb(33, 150, 243, 95) : color.new(color.rgb(33, 150, 243), 100)
+fill(pUp, pDn, title="BB Background", color=bbFillColor)
+
+// ==============================
+// ➍ HH/HL/LL/LH — mengikuti HHLL.md (P0 full-history global)
+// Tidak mengaktifkan fitur Bar Color atau Support/Resistance dari modul ini.
+// ==============================
+groupHH = "➍ HH/HL/LL/LH"
+lb  = input.int(5,  "Left Bars", minval=1, group=groupHH)
+rb  = input.int(5,  "Right Bars", minval=1, group=groupHH)
+
+showLabels = input.bool(true, "Tampilkan Label HH/HL/LL/LH", group=groupHH)
+showHH = input.bool(true, "HH", inline="lbls", group=groupHH)
+showHL = input.bool(true, "HL", inline="lbls", group=groupHH)
+showLL = input.bool(true, "LL", inline="lbls", group=groupHH)
+showLH = input.bool(true, "LH", inline="lbls", group=groupHH)
+max_lookback = input.int(300, "Max lookback (loop)", minval=50, maxval=2000, group=groupHH)
+
+//===========================
+// Pivots & ZigZag-like series (pakai tipe eksplisit untuk yang bisa na)
+//===========================
+float ph = na
+float pl = na
+ph := ta.pivothigh(high, lb, rb)
+pl := ta.pivotlow (low,  lb, rb)
+
+float hl = na
+hl := not na(ph) ? 1.0 : not na(pl) ? -1.0 : na
+
+float zz = na
+zz := not na(ph) ? ph : not na(pl) ? pl : na
+
+// P0 isolated stage: same sequential zz/hl assignments, but each
+// valuewhen call now executes globally once per bar (consistent history).
+// Distinct snapshots intentionally retain their ORIGINAL call-site order.
+// filter pivot tak valid
+float p0vwHl1 = ta.valuewhen(hl != 0, hl, 1)
+float p0vwZz1 = ta.valuewhen(not na(zz), zz, 1)
+zz := (not na(pl) and hl == -1 and p0vwHl1 == -1 and pl > p0vwZz1) ? na : zz
+
+float p0vwHl2 = ta.valuewhen(hl != 0, hl, 1)
+float p0vwZz2 = ta.valuewhen(not na(zz), zz, 1)
+zz := (not na(ph) and hl ==  1 and p0vwHl2 ==  1 and ph < p0vwZz2) ? na : zz
+
+// bersihkan perubahan arah tak konsisten
+float p0vwHl3 = ta.valuewhen(hl != 0, hl, 1)
+float p0vwZz3 = ta.valuewhen(not na(zz), zz, 1)
+hl := (hl == -1 and p0vwHl3 ==  1 and zz > p0vwZz3) ? na : hl
+
+float p0vwHl4 = ta.valuewhen(hl != 0, hl, 1)
+float p0vwZz4 = ta.valuewhen(not na(zz), zz, 1)
+hl := (hl ==  1 and p0vwHl4 == -1 and zz < p0vwZz4) ? na : hl
+zz := na(hl) ? na : zz
+
+//===========================
+// Fungsi cari 4 titik sebelumnya (b, c, d, e)
+//===========================
+findprevious() =>
+    float ehl  = hl == 1 ? -1.0 : 1.0
+    float loc1 = na
+    float loc2 = na
+    float loc3 = na
+    float loc4 = na
+    int   xx   = 0
+
+    // titik 1 (kebalikan arah)
+    for x = 1 to max_lookback
+        if hl[x] == ehl and not na(zz[x])
+            loc1 := zz[x]
+            xx   := x + 1
+            break
+
+    // titik 2 (arah sekarang)
+    ehl := hl
+    for x = xx to max_lookback
+        if hl[x] == ehl and not na(zz[x])
+            loc2 := zz[x]
+            xx   := x + 1
+            break
+
+    // titik 3 (kebalikan arah)
+    ehl := hl == 1 ? -1.0 : 1.0
+    for x = xx to max_lookback
+        if hl[x] == ehl and not na(zz[x])
+            loc3 := zz[x]
+            xx   := x + 1
+            break
+
+    // titik 4 (arah sekarang)
+    ehl := hl
+    for x = xx to max_lookback
+        if hl[x] == ehl and not na(zz[x])
+            loc4 := zz[x]
+            break
+
+    [loc1, loc2, loc3, loc4]
+
+//===========================
+// Simpan titik a..e (DECLARE terpisah, satu-satu!)
+//===========================
+float a = na
+float b = na
+float c = na
+float d = na
+float e = na
+
+[p0loc1, p0loc2, p0loc3, p0loc4] = findprevious()
+if not na(hl)
+    a := zz
+    b := p0loc1
+    c := p0loc2
+    d := p0loc3
+    e := p0loc4
+
+//===========================
+// Deteksi HH/LL/HL/LH
+//===========================
+bool _hh = not na(zz) and (a > b and a > c and c > b and c > d)
+bool _ll = not na(zz) and (a < b and a < c and c < b and c < d)
+bool _hl = not na(zz) and ((a >= c and (b > c and b > d and d > c and d > e)) or (a < b and a > c and b < d))
+bool _lh = not na(zz) and ((a <= c and (b < c and b < d and d < c and d < e)) or (a > b and a < c and b > d))
+
+//===========================
+// Label HH/HL/LL/LH — pivot terkonfirmasi rb bar kemudian
+//===========================
+plotshape(showHHLL and showLabels and showHL and _hl, title="Higher Low", text="HL",
+     style=shape.labelup, color=color.lime, textcolor=color.black, location=location.belowbar, offset=-rb)
+plotshape(showHHLL and showLabels and showHH and _hh, title="Higher High", text="HH",
+     style=shape.labeldown, color=color.lime, textcolor=color.black, location=location.abovebar, offset=-rb)
+plotshape(showHHLL and showLabels and showLL and _ll, title="Lower Low", text="LL",
+     style=shape.labelup, color=color.red, textcolor=color.white, location=location.belowbar, offset=-rb)
+plotshape(showHHLL and showLabels and showLH and _lh, title="Lower High", text="LH",
+     style=shape.labeldown, color=color.red, textcolor=color.white, location=location.abovebar, offset=-rb)
