@@ -142,6 +142,71 @@ function renderEtfFlow(data) {
     history.appendChild(tr);
   }
 }
+function renderEtfReaction(data) {
+  const flow = data?.etf_btc_reaction || {};
+  const snap = flow.snapshot;
+  const table = $("macroReactionHistoricalRows");
+  table.replaceChildren();
+  fill("macroReactionStatus", flow.status || "UNAVAILABLE");
+  const textValue = (id, value) => fill(id, value == null ? "—" : String(value));
+  const pct = (v) => typeof v === "number" && Number.isFinite(v)
+    ? (v > 0 ? "+" : "") + v.toFixed(2) + "%" : "—";
+  const dollars = (v) => typeof v === "number" && Number.isFinite(v)
+    ? "$" + fmt(v) : "—";
+  const usd = (v) => typeof v === "number" && Number.isFinite(v)
+    ? (v > 0 ? "+" : "") + fmt(v) : "—";
+  for (const id of ["macroReactionIbitPattern","macroReactionTotalPattern",
+    "macroReactionReference","macroReactionStart","macroReaction6h",
+    "macroReaction24h","macroReaction48h","macroReaction72h"])
+    textValue(id,"—");
+  if (!snap || !["AVAILABLE","STALE"].includes(flow.status)) {
+    fill("macroReactionTime","Belum tersedia bukti observasi reaksi BTC.");
+    fill("macroReactionNote","UNAVAILABLE: belum ada perbandingan source-backed; tidak ada sinyal.");
+    const tr = document.createElement("tr"); const td = document.createElement("td");
+    td.colSpan = 11; td.textContent = "Belum tersedia.";
+    tr.appendChild(td); table.appendChild(tr);
+    return;
+  }
+  textValue("macroReactionIbitPattern",snap.classification_latest?.ibit || "—");
+  textValue("macroReactionTotalPattern",snap.classification_latest?.total || "—");
+  textValue("macroReactionReference",dollars(snap.prospective?.reference_price_usdt));
+  textValue("macroReactionStart",snap.prospective?.observation_started_utc
+    ? dateWib(snap.prospective.observation_started_utc) : "—");
+  fill("macroReactionTime","ETF tanggal perdagangan " + (snap.source_trade_date || "—") +
+    " · BTC Binance spot · diperbarui " + dateWib(snap.computed_at_utc) +
+    " · " + (flow.status === "STALE" ? "DATA STALE" : "VALIDATED"));
+  for (const n of [6,24,48,72]) {
+    const outcome=snap.prospective?.horizons?.[n+"h"];
+    textValue("macroReaction"+n+"h",outcome?.status === "OBSERVED_CLOSED_1H"
+      ? pct(outcome.return_pct) : outcome?.status || "—");
+  }
+  const history = Array.isArray(snap.historical_descriptive)
+    ? snap.historical_descriptive.slice().reverse() : [];
+  if (!history.length) {
+    const tr=document.createElement("tr");const td=document.createElement("td");
+    td.colSpan=11;td.textContent="BTC daily belum tersedia.";
+    tr.appendChild(td);table.appendChild(tr);
+  }
+  for (const value of history) {
+    const tr=document.createElement("tr");
+    const cells=[
+      value.trade_date,usd(value.ibit_usdm),value.ibit_pattern,
+      usd(value.total_usdm),value.total_pattern,dollars(value.btc_close_utc),
+      pct(value.btc_change_next?.["24h"]),pct(value.btc_change_next?.["48h"]),
+      pct(value.btc_change_next?.["72h"]),pct(value.next_72h_high_pct),
+      pct(value.next_72h_low_pct)
+    ];
+    for (const content of cells) {
+      const td=document.createElement("td");
+      td.textContent=content == null ? "—" : String(content);
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  }
+  fill("macroReactionNote", "RETROSPECTIVE ≠ POST-PUBLICATION: tanggal perdagangan ETF berbeda dari timestamp laporan tersedia. " +
+    "Pola agresif (>= US$250M/1 dari 2 hari) vs bertahap (3 dari 5 hari positif, tanpa hari >= US$250M) adalah heuristik riset, " +
+    "bukan metode X Subs yang sudah diverifikasi. Tidak memberi authority trading.");
+}
 function renderEvents(rows) {
   const table = $("macroEventRows");
   table.replaceChildren();
@@ -276,6 +341,7 @@ function render(data) {
   fill("supportResistance", "Support: " + asText(base.support) + " · Resistance: " + asText(base.resistance));
   renderToday(data);
   renderEtfFlow(data);
+  renderEtfReaction(data);
   renderEvents(data.events);
   renderDaily(data.daily_paths);
   renderRevision(data);
