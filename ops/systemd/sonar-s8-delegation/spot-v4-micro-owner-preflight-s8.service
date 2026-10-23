@@ -1,0 +1,30 @@
+# Root-owned SOURCE TEMPLATE; explicitly manually triggered (no timer).
+# A HOLD status is an accepted negative observation; NOT producer health.
+[Unit]
+Description=Read-only S8 Micro UID980 broker and quota readiness preflight
+
+[Service]
+Type=oneshot
+User=spotv4micro
+Group=spotv4micro
+Environment=SPOT_V4_S8_TRUSTED_CODE_ROOT=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
+WorkingDirectory=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
+ExecStart=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/venv/bin/python -m scripts.ops.spot_v4_s8_micro_owner_preflight_v1
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+UMask=0077
+TimeoutStartSec=15
