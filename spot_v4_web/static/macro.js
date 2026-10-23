@@ -160,6 +160,12 @@ function renderEtfReaction(data) {
     "macroReaction24h","macroReaction48h","macroReaction72h"])
     textValue(id,"—");
   if (!snap || !["AVAILABLE","STALE"].includes(flow.status)) {
+    for (const id of ["macroReactionCaseDate","macroReactionCaseFlow",
+      "macroReactionCaseClose","macroReactionCaseHigh","macroReactionCaseLow",
+      "macroReactionCaseDrawdown"]) fill(id,"—");
+    fill("macroReactionCaseNote","Arsip belum tersedia.");
+    fill("macroReactionArchiveSummary","Lihat arsip historis tersimpan (0 kasus)");
+    $("macroReactionArchiveRows")?.replaceChildren();
     fill("macroReactionTime","Belum tersedia bukti observasi reaksi BTC.");
     fill("macroReactionNote","UNAVAILABLE: belum ada perbandingan source-backed; tidak ada sinyal.");
     const tr = document.createElement("tr"); const td = document.createElement("td");
@@ -202,6 +208,45 @@ function renderEtfReaction(data) {
       tr.appendChild(td);
     }
     table.appendChild(tr);
+  }
+  // Completed historical cases are retained independently from rolling 15D.
+  const archive=Array.isArray(snap.historical_archive) ? snap.historical_archive : [];
+  const featured=snap.featured_historical_case?.metrics || null;
+  const baseFlow=featured ? usd(featured.ibit_usdm) + " / " + usd(featured.total_usdm) : "—";
+  const highLabel=featured?.next_72h_high_usdt == null ? "—" :
+    dollars(featured.next_72h_high_usdt) + " ("+pct(featured.next_72h_high_pct)+")";
+  const lowLabel=featured?.next_72h_low_usdt == null ? "—" :
+    dollars(featured.next_72h_low_usdt) + " ("+pct(featured.next_72h_low_pct)+")";
+  textValue("macroReactionCaseDate",featured?.trade_date || "—");
+  textValue("macroReactionCaseFlow",baseFlow);
+  textValue("macroReactionCaseClose",dollars(featured?.btc_close_utc));
+  textValue("macroReactionCaseHigh",highLabel);
+  textValue("macroReactionCaseLow",lowLabel);
+  textValue("macroReactionCaseDrawdown",pct(featured?.peak_to_later_trough_pct));
+  fill("macroReactionCaseNote",featured
+    ? "High: "+(featured.next_72h_high_day_utc || "—")+" UTC · Low: "+
+      (featured.next_72h_low_day_utc || "—")+" UTC · perbandingan harga BTC dari penutupan UTC tanggal ETF. "+
+      "Waktu publikasi Farside historis tidak tersedia; bukan return sesudah publikasi."
+    : "Belum ada kejadian dengan 3 candle harian berikutnya yang selesai.");
+  fill("macroReactionArchiveSummary","Lihat arsip historis tersimpan ("+archive.length+" kasus selesai)");
+  const archiveTable=$("macroReactionArchiveRows");
+  archiveTable?.replaceChildren();
+  if (archiveTable && !archive.length) {
+    const tr=document.createElement("tr"), td=document.createElement("td");
+    td.colSpan=8;td.textContent="Belum ada kasus historis lengkap yang tersimpan.";
+    tr.appendChild(td);archiveTable.appendChild(tr);
+  }
+  for (const record of archive) {
+    if (!archiveTable || !record?.metrics) continue;
+    const v=record.metrics,tr=document.createElement("tr");
+    for (const val of [
+      v.trade_date,usd(v.ibit_usdm),usd(v.total_usdm),dollars(v.btc_close_utc),
+      dollars(v.next_72h_high_usdt),dollars(v.next_72h_low_usdt),
+      pct(v.next_72h_high_pct),pct(v.next_72h_low_pct)
+    ]) {
+      const cell=document.createElement("td");cell.textContent=val ?? "—";tr.appendChild(cell);
+    }
+    archiveTable.appendChild(tr);
   }
   fill("macroReactionNote", "RETROSPECTIVE ≠ POST-PUBLICATION: tanggal perdagangan ETF berbeda dari timestamp laporan tersedia. " +
     "Pola agresif (>= US$250M/1 dari 2 hari) vs bertahap (3 dari 5 hari positif, tanpa hari >= US$250M) adalah heuristik riset, " +
