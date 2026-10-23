@@ -41,6 +41,30 @@ def guarded_public_session(session: Any, *, fixed_owner_uid: int) -> Any:
     except (OSError, ValueError, GovernorDenied) as exc:
         raise MarketOnlyRejected("G1B_REAL_IP_ADMISSION_NOT_ATTESTED") from exc
     original_get = session.get
+    original_close = session.close
+    pending_probe: dict[str, Any] = {}
+
+    def complete_exchange_info(data: Any) -> None:
+        if not pending_probe:
+            return
+        try:
+            governor.complete_minute_probe(
+                pending_probe["request_id"], data,
+                pending_probe["headers"], status=pending_probe["status"],
+            )
+        finally:
+            pending_probe.clear()
+
+    def guarded_close() -> None:
+        try:
+            if pending_probe:
+                governor.poison()
+                pending_probe.clear()
+        finally:
+            original_close()
+
+    session.close = guarded_close
+    session._g1b_complete_exchangeinfo = complete_exchange_info
 
     def governed_get(url: str, *args: Any, **kwargs: Any) -> Any:
         # Fixed market-data origin; never admit caller-provided URL or signed
@@ -65,7 +89,14 @@ def guarded_public_session(session: Any, *, fixed_owner_uid: int) -> Any:
             "method": "GET", "path": p.path, "params": kwargs["params"],
         })
         request_id = "g1b-" + uuid.uuid4().hex
-        governor.reserve(path, params, peer_uid=fixed_owner_uid, request_id=request_id)
+        is_probe = False
+        try:
+            governor.reserve(path, params, peer_uid=fixed_owner_uid, request_id=request_id)
+        except GovernorDenied:
+            if fixed_owner_uid != 979 or path != "/api/v3/exchangeInfo":
+                raise
+            governor.begin_minute_probe(peer_uid=979, request_id=request_id)
+            is_probe = True
         response = None
         try:
             response = original_get(url, *args, **kwargs)
@@ -75,7 +106,17 @@ def guarded_public_session(session: Any, *, fixed_owner_uid: int) -> Any:
             finally:
                 raise
         try:
-            governor.observe(request_id, response.status_code, response.headers)
+            if is_probe:
+                if response.status_code != 200:
+                    governor.poison(headers=response.headers)
+                    raise GovernorDenied("minute probe HTTP status rejected")
+                pending_probe.update({
+                    "request_id": request_id,
+                    "status": response.status_code,
+                    "headers": dict(response.headers),
+                })
+            else:
+                governor.observe(request_id, response.status_code, response.headers)
         except BaseException:
             try:
                 response.close()
