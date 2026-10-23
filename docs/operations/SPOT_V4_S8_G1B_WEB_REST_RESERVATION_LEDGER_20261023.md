@@ -23,3 +23,15 @@ Date: 2026-10-23 WIB. Scope: S8 public Binance REST only, no trading.
 - Next separately reviewed stages: Web REST credentialless adapter + no direct HTTP bypass; simultaneous BS/PAPER broker atomic quota cutover with attested real IP headers and safe 429/418 response handling; then live Micro UID980 market broker and fresh worker cycles; then consistent nine-file historical Attention Sonar cohort migration with single-writer/provenance and registration watermark checks.
 
 Predeploy verdict: WEB_REST_FOUR_OWNER_LEDGER_QA_PASS / LIVE_IP_ENFORCEMENT_HOLD / SONAR_PRODUCER_HOLD.
+
+## Production acceptance and rollback — 13:08 WIB, 2026-10-23
+
+- Source PR #1525 merged at SHA f45326820e5c52b7fa3df3e066eda0727de07f7c. Four new focused Web cases plus legacy G1B core regression: **39 PASS**.
+- The isolated G1B core (not live market broker) deployed as root-owned immutable exact Git archive at /opt/bottrade-spot/releases/f45326820e5c52b7fa3df3e066eda0727de07f7c. Both the core source and the Web-specific endpoint weight source were verified SHA256-exact against merged Git.
+- Only static/manual spot-v4-s8-global-ip-governor-readiness.service was repointed. It is not enabled/scheduled. The old unit was retained for rollback. Manual systemd run as UID977 spotv4market with PrivateNetwork=yes returned Result=success, HTTP requests=0, writes=0, and actual journal status HOLD_COMPLETE_OWNER_ATTESTATION_MISSING; live_ip_admission=false, all_senders_wired=false.
+- Scratch-only UID977 real OS runtime acceptance tested one actual Web PID/cgroup/UID0 attestation and Web REST ticker/price weight2, plus a BS KLINES weight2 against **one lock-protected synthetic 6000/min ledger**. Both reservations and both fake response reconciliations completed, reserved_total=4 with WEB_REST=2 and BS=2, no live Binance request. The sandbox was automatically removed; this does not prove live IP quota admission.
+- Web, BS, PAPER, inert UID980 Micro broker, BS/PAPER timers all continued ACTIVE. Protected Micro latest and legacy Attention Sonar latest size/mtime unchanged; Web Sonar HTTP200 with 100 historic coins and truthful STALE. No account/trading/READY/PAPER/BE/LIVE/Telegram mutation.
+- Root-only rollback manifest mode0600: /opt/bottrade-spot/rollback/g1b-web-four-owner-ledger-f45326820e5c52b7fa3df3e066eda0727de07f7c/rollback_manifest.json. Core SHA256 49ad80b912ccd4344bc0b546478f92b3c7b78f92c5c46669294915b356ec32d9 and Web weight SHA256 bfc05dfd8aa5ef7cd27893ac35c0bc692acb6a7036d41ebec20b19a1d0c74140.
+- Remaining explicit blocker: active Web REST still bypasses this core, and active BS/PAPER broker sends do not call reserve/observe; no trustworthy all-IP operator inventory or live dynamic bootstrap exists. No safe real Micro fetch or Sonar publication yet.
+
+Runtime verdict: FOUR_OWNER_LEDGER_DEPLOY_VERIFY_PASS / LIVE_ALL_IP_GOVERNOR_HOLD / MICRO_AND_SONAR_PRODUCER_HOLD.
