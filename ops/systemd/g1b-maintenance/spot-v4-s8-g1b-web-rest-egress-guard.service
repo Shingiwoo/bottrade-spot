@@ -1,0 +1,22 @@
+[Unit]
+Description=G1B Web direct REST egress kernel guard, keep rolling WS TCP9443
+Before=fresh-rotation-web.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /opt/bottrade-spot/releases/RELEASE_SHA/ops/nftables/spot_v4_s8_g1b_websocket_safe_rest_egress_v1.nft
+ExecStop=/usr/sbin/nft delete table inet spot_v4_g1b_web_ws_safe_rest_v1
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+RestrictAddressFamilies=AF_NETLINK AF_UNIX
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+Restart=no
+TimeoutStartSec=10
+TimeoutStopSec=10
