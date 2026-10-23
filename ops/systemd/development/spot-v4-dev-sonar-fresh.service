@@ -1,0 +1,24 @@
+[Unit]
+Description=Development read-only-source Sonar historical continuation after BS success
+After=spot-v4-unified-bs-v1.service
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/bottrade-spot/releases/RELEASE_SHA/app
+Environment=PYTHONPATH=/opt/bottrade-spot/releases/RELEASE_SHA/app
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecCondition=/opt/bottrade-spot/releases/RELEASE_SHA/venv/bin/python -m scripts.ops.spot_v4_dev_sonar_freshness_preflight_v1
+ExecStart=/usr/bin/flock -n /opt/bottrade-spot/rollback/dev-sonar-recovery-20261024/continuity.lock /opt/bottrade-spot/releases/RELEASE_SHA/venv/bin/python /opt/bottrade-spot/releases/RELEASE_SHA/app/scripts/spot_v4_unified_attention_sonar_v1.py --unified-latest /var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1/latest.json --state /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/state.json --latest /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/latest.json --events /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/events.jsonl --pulse-events /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/pulse_events.jsonl --forward-state /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/forward_state.json --forward-latest /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/forward_latest.json --forward-v2-state /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/forward_v2_state.json --forward-v2-latest /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/forward_v2_latest.json --fresh-rotation-latest /var/lib/bottrade-spot-s8/bs/research/spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json --audit-output /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1/audit.json --disable-independent-leader-shadow
+TimeoutStartSec=100
+NoNewPrivileges=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1 /opt/bottrade-spot/rollback/dev-sonar-recovery-20261024
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+Restart=no
