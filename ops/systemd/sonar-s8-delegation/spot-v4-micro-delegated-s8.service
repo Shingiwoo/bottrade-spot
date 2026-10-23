@@ -1,0 +1,33 @@
+# SOURCE-ONLY CANDIDATE — NOT INSTALLABLE until RELEASE_SHA is pinned,
+# market-only UID980 broker + shared-IP quota gate are independently approved.
+[Unit]
+Description=Spot V4 S8 protected Micro Sonar (UID980, no new timer)
+After=spot-v4-canonical-signal-dev-paper-v1.service
+ConditionPathExists=/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1/latest.json
+
+[Service]
+Type=oneshot
+User=spotv4micro
+Group=spotv4micro
+Environment=SPOT_V4_S8_TRUSTED_CODE_ROOT=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
+WorkingDirectory=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
+ExecStart=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/venv/bin/python -m scripts.ops.spot_v4_s8_micro_delegated_worker_v1
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+UMask=0077
+ReadWritePaths=/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1
+TimeoutStartSec=65
