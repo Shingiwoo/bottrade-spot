@@ -24,3 +24,15 @@ Date 2026-10-23 WIB. Scope: kernel-attested shared market-only Unix broker, not 
 4. Admit guarded UID980 Micro requests under same proven quota; resume natural fresh Micro cycles; certify single Sonar writer/watermarks and publish fresh Attention Sonar using the intact historic cohort.
 
 Predeploy: SINGLE_EGRESS_UNIFIED_GATEWAY_SOURCE_QA_PASS / LIVE_ALL_IP_ATTESTATION_HOLD / MICRO_AND_SONAR_FRESHNESS_HOLD.
+
+## Actual isolated VPS deployment/verification — 2026-10-23 18:13–18:15 WIB
+
+- Code PR #1548 MERGED SHA 7f20dd310c6c2d36c073d4b4426f488356dc9536. Five new test cases plus five existing sender-hook regressions: 10 PASS, entirely offline.
+- Root-owned exact Git archive installed immutable at /opt/bottrade-spot/releases/7f20dd310c6c2d36c073d4b4426f488356dc9536/app with trusted Python venv. SHA256 pinned to Git: gateway a1e5cdec25bb3978c51a769896feafcd176ed4a1e2ee3bddce6ca186b8516a56; BS/PAPER gateway client 6beaca0702f52064da6bf5ee1a64038e047c2b5ddc067581ef85fb733a2d6863; reviewed existing wrapper fba2a848f527b9c0d4d322f8fa2b61088dc3fc8a98bbad77ac37c993eb1ee6e4.
+- New static, nonscheduled spot-v4-s8-global-market-egress-hold.service was installed and manually started. Actual MainPID 1861093, ActiveState active, UID977/GID971, PrivateNetwork=yes, RestrictAddressFamilies=AF_UNIX, IPAddressDeny=any, no capabilities, no write path to ledger. Source logs G1B_SINGLE_EGRESS_GATEWAY_STATIC_NO_NETWORK. Service directory mode0710 and market.sock owner977:GID971 mode0660.
+- Immediate socket stat after start initially raced server binding; read-only recheck found the correct socket and stable active PID, without reinstall/restart. Actual unauthorized root process whose PID is not the Web systemd MainPID was rejected (closed/reset socket, no public GET). Scanner UIDs978/979/980 were all denied Unix socket access by DAC. These are genuine unauthorized-peer tests; an authorized BS/PAPER broker connection has NOT been activated in running mode.
+- Existing Web, BS, PAPER, original isolated Web-only governor, Micro HOLD broker all remain active; original BS/PAPER modes still direct and unchanged. Web Sonar HTTP200, 100 historic coins and STALE status, Research Evidence unauthenticated HTTP401. No market/trading/READY/PAPER/BE/LIVE action or protected Sonar history mutation.
+- Protected rollback at /opt/bottrade-spot/rollback/g1b-single-market-gateway-7f20dd310c6c2d36c073d4b4426f488356dc9536/rollback_manifest.json, mode0600, contains actual runtime status, source hashes, scope and stop/remove-only-new-unit instructions.
+- Missing root-attested complete shared public IP policy and protected live quota ledger persist. Gateway has no network, while Web/BS/PAPER continue original direct requests. Thus **LIVE_GOVERNOR_IS_NOT_PASS**. Also FIRST-minute reserved Binance exchangeInfo bootstrap for this new single gateway remains to be engineered; the previously reviewed core only handles next-minute intent against an existing initialized ledger.
+
+Postdeploy: SINGLE_PUBLIC_EGRESS_GATEWAY_UDS_DEPLOY_VERIFY_PASS / REAL_NO_BYPASS_CUTOVER_HOLD / MICRO_AND_SONAR_FRESH_HOLD.
