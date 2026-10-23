@@ -29,6 +29,7 @@ from screener_v33.spot_v4.s8_market_only_egress_contract_v1 import (
 
 from screener_v33.spot_v4.s8_public_market_sender_receipts_v1 import observe_sender_response
 from scripts.ops.spot_v4_s8_g1b_governed_session_v1 import guarded_public_session
+from scripts.ops.spot_v4_s8_g1b_real_quota_evidence_v1 import emit_passive_evidence
 
 MAX_ACTIVE = 16
 CACHE_TTL_SECONDS = 45.0
@@ -95,12 +96,23 @@ def handle_packet(payload: bytes, fetcher: ExchangeInfoSingleflight,
         def upstream() -> Any:
             session = session_factory()
             try:
-                return fetch_public_json(
-                    request, session=session,
-                    on_response=lambda status, headers: observe_sender_response(
-                        path, status, headers
-                    ),
+                # Retain the ORIGINAL data and market-only HTTP outcome.
+                # For exchangeInfo only, bind the actual response header to
+                # its own decoded rateLimits body. No extra Binance fetch.
+                same_response = {}
+                def received(status, headers):
+                    observe_sender_response(path, status, headers)
+                    if path == "/api/v3/exchangeInfo":
+                        same_response["status"] = status
+                        same_response["headers"] = headers
+                result = fetch_public_json(
+                    request, session=session, on_response=received,
                 )
+                if path == "/api/v3/exchangeInfo" and same_response:
+                    emit_passive_evidence(
+                        result, same_response["headers"], same_response["status"],
+                    )
+                return result
             finally:
                 if hasattr(session, "close"):
                     session.close()
