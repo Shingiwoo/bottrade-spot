@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from typing import Any
 
 from scripts.ops import spot_v4_s8_public_market_unix_broker_v1 as frozen
+from scripts.ops.spot_v4_s8_g1b_governed_session_v1 import guarded_public_session
 
 MODEL = "SPOT_V4_G1B_S8_PAPER_ACTUAL_SENDER_RESPONSE_V1"
 BROKER_FROZEN_SHA = "74f741e7a19f2c6c9029e78431593be9c97f4234550d968ac3f4ded5cfbd8230"
@@ -87,6 +88,8 @@ def observe(url: str, response: Any) -> None:
 
 
 def instrument_session(session: Any) -> Any:
+    # Keep the frozen PAPER broker intact; enforce at its final HTTP GET.
+    session = guarded_public_session(session, fixed_owner_uid=978)
     get = session.get
 
     def observed_get(url: str, *args: Any, **kwargs: Any) -> Any:

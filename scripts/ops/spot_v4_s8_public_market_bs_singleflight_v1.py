@@ -28,6 +28,7 @@ from screener_v33.spot_v4.s8_market_only_egress_contract_v1 import (
 )
 
 from screener_v33.spot_v4.s8_public_market_sender_receipts_v1 import observe_sender_response
+from scripts.ops.spot_v4_s8_g1b_governed_session_v1 import guarded_public_session
 
 MAX_ACTIVE = 16
 CACHE_TTL_SECONDS = 45.0
@@ -43,7 +44,8 @@ def public_session() -> requests.Session:
     s.proxies.clear()
     s.cert = None
     s.verify = True
-    return s
+    # Fixed BS peer UID979 from source, never from request packet.
+    return guarded_public_session(s, fixed_owner_uid=979)
 
 
 class ExchangeInfoSingleflight:
