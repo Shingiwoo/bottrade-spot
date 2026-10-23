@@ -1,0 +1,15 @@
+[Unit]
+Description=BTC vs Wall Street research polls by Jakarta time
+
+[Timer]
+OnCalendar=*-*-* 07:15:00 Asia/Jakarta
+OnCalendar=*-*-* 12:15:00 Asia/Jakarta
+OnCalendar=*-*-* 18:15:00 Asia/Jakarta
+OnCalendar=*-*-* 21:15:00 Asia/Jakarta
+OnCalendar=*-*-* 23:15:00 Asia/Jakarta
+AccuracySec=60s
+Persistent=true
+Unit=spot-v4-btc-wallstreet-session-v1.service
+
+[Install]
+WantedBy=timers.target

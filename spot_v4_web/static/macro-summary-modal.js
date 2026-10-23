@@ -65,6 +65,29 @@
     if (post.status === "M7_REVISION_PUBLISHED") status += " Koreksi M7 " + asText(post.revision_status) + ".";
     write("macroSummaryDailyPost", status);
   }
+  function renderWallStreet(data) {
+    const flow=data?.btc_wallstreet_session || {};
+    const snap=flow.snapshot;
+    const pct=v => typeof v==="number" && Number.isFinite(v)
+      ? (v>0?"+":"")+v.toFixed(2)+"%" : "—";
+    if (!snap || !["AVAILABLE","STALE"].includes(flow.status)) {
+      for (const id of ["macroSummaryUsBtcPre","macroSummaryUsSp",
+                        "macroSummaryUsNq","macroSummaryUsBtcAfter"]) write(id,"—");
+      write("macroSummaryUsSession","Data sesi saham AS belum lengkap.");
+      write("macroSummaryUsNote","UNAVAILABLE · tidak dapat menyimpulkan urutan pergerakan.");
+      return;
+    }
+    write("macroSummaryUsSession","Sesi "+snap.us_session_date+
+      " · buka "+formatWib(snap.wallstreet_open_utc)+
+      (flow.status==="STALE"?" · STALE":""));
+    write("macroSummaryUsBtcPre",pct(snap.btc_preopen_change_pct));
+    write("macroSummaryUsSp",pct(snap.index_session?.sp500?.regular_session_change_pct));
+    write("macroSummaryUsNq",pct(snap.index_session?.nasdaq?.regular_session_change_pct));
+    write("macroSummaryUsBtcAfter",pct(snap.btc_after_open_min?.from_us_open_pct));
+    write("macroSummaryUsNote",snap.btc_weak_before_us_open
+      ? "BTC melemah sebelum cash open AS; saham/futures lain mungkin sudah bergerak. Bukan sinyal entry."
+      : "Belum ada pelemahan BTC pra-pembukaan AS sesuai ambang riset. Bukan sinyal entry.");
+  }
   function renderEtfFlow(data) {
     const flow = data?.institutional_flow || {};
     const item = flow.snapshot;
@@ -219,6 +242,7 @@
     write("macroSummaryStatus", data.status || "UNAVAILABLE");
     const baseline = data.baseline;
     if (!baseline) {
+      renderWallStreet(data);
       renderEtfFlow(data);
       renderEtfHoldings(data);
       renderEtfReaction(data);
@@ -258,6 +282,7 @@
          asText(rev.rebase_reason || rev.reasoning_summary || "Revisi M7 tersedia"))
       : "Belum ada koreksi M7 untuk minggu ini. Forecast awal tetap disimpan.");
     renderToday(data);
+    renderWallStreet(data);
     renderEtfFlow(data);
     renderEtfHoldings(data);
     renderEtfReaction(data);

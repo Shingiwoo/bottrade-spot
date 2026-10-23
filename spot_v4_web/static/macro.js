@@ -60,6 +60,62 @@ function renderToday(data) {
     summary += " M7 " + (post.revision_status || "REVIEW") + " terverifikasi; detail pada bagian koreksi di bawah.";
   fill("macroTodayPost", summary);
 }
+function renderWallStreet(data) {
+  const wrapper=data?.btc_wallstreet_session || {};
+  const snap=wrapper.snapshot;
+  fill("macroUsStatus",wrapper.status || "UNAVAILABLE");
+  const num=n => typeof n==="number" && Number.isFinite(n) ? fmt(n) : "—";
+  const usd=n => typeof n==="number" && Number.isFinite(n) ? "$"+fmt(n) : "—";
+  const pct=n => typeof n==="number" && Number.isFinite(n)
+    ? (n>0?"+":"")+n.toFixed(2)+"%" : "—";
+  const ids=["macroUsBtcMorning","macroUsBtcOpen","macroUsBtcBefore","macroUsBtcLow",
+    "macroUsBtcAtOpen","macroUsBtcClose","macroUsBtcSessionPct",
+    "macroUsSpOpen","macroUsSpClose","macroUsSpPct",
+    "macroUsNqOpen","macroUsNqClose","macroUsNqPct",
+    "macroUsDxyOpen","macroUs10yOpen"];
+  if (!snap || !["AVAILABLE","STALE"].includes(wrapper.status)) {
+    for (const id of ids) fill(id,"—");
+    fill("macroUsSession","Sesi pasar AS belum terverifikasi lengkap; tidak mengarang angka.");
+    fill("macroUsInterpretation","UNAVAILABLE · tidak ada analisis pergerakan sebelum pembukaan AS.");
+    return;
+  }
+  const session=snap.index_session || {};
+  const sp=session.sp500 || {}, nq=session.nasdaq || {};
+  fill("macroUsSession","Sesi: "+(snap.us_session_date || "—")+
+    " · pembukaan "+dateWib(snap.wallstreet_open_utc)+
+    " · penutupan "+dateWib(snap.wallstreet_close_utc)+
+    (wrapper.status==="STALE"?" · STALE":" · VERIFIED HISTORICAL"));
+  fill("macroUsBtcMorning",usd(snap.btc_04wib?.price_usdt));
+  fill("macroUsBtcOpen",usd(snap.btc_at_us_open?.price_usdt));
+  fill("macroUsBtcBefore",pct(snap.btc_preopen_change_pct));
+  fill("macroUsBtcLow",usd(snap.btc_after_open_min?.price_usdt)+
+    " ("+pct(snap.btc_after_open_min?.from_us_open_pct)+") · "+
+    (snap.btc_after_open_min?.time_window_start_utc
+      ? dateWib(snap.btc_after_open_min.time_window_start_utc) : "—"));
+  fill("macroUsBtcAtOpen",usd(snap.btc_at_us_open?.price_usdt));
+  fill("macroUsBtcClose",usd(snap.btc_at_us_close?.price_usdt));
+  fill("macroUsBtcSessionPct",pct(snap.btc_cash_session_change_pct));
+  fill("macroUsSpOpen",num(sp.market_open));
+  fill("macroUsSpClose",num(sp.regular_close));
+  fill("macroUsSpPct",pct(sp.regular_session_change_pct));
+  fill("macroUsNqOpen",num(nq.market_open));
+  fill("macroUsNqClose",num(nq.regular_close));
+  fill("macroUsNqPct",pct(nq.regular_session_change_pct));
+  fill("macroUsDxyOpen",snap.macro_at_open?.dxy?.status==="OPEN_SNAPSHOT_ONLY"
+    ? num(snap.macro_at_open.dxy.value_at_us_open) : "UNAVAILABLE");
+  fill("macroUs10yOpen",snap.macro_at_open?.us10y?.status==="OPEN_SNAPSHOT_ONLY"
+    ? num(snap.macro_at_open.us10y.value_at_us_open)+"%" : "UNAVAILABLE");
+  const weak=snap.btc_weak_before_us_open===true;
+  const text=weak
+    ? "BTC sudah turun "+pct(snap.btc_preopen_change_pct)+
+      " sebelum pasar saham AS dibuka → setelah buka, low tambahan "+
+      pct(snap.btc_after_open_min?.from_us_open_pct)+" dari BTC saat buka."
+    : "BTC tidak menunjukkan penurunan sebelum pembukaan AS melebihi ambang observasi 0,5%.";
+  fill("macroUsInterpretation",(wrapper.status==="STALE"?"DATA STALE · ":"")+
+    text+" S&P 500 "+pct(sp.regular_session_change_pct)+
+    " dan Nasdaq "+pct(nq.regular_session_change_pct)+
+    " selama sesi AS (vs close sebelumnya). Ini urutan waktu, bukan bukti saham menyebabkan gerakan BTC.");
+}
 function renderEtfFlow(data) {
   const flow = data?.institutional_flow || {};
   const item = flow.snapshot;
@@ -439,6 +495,7 @@ function render(data) {
   fill("bearSwitch", base.bear_switch == null ? "—" : "$" + fmt(base.bear_switch));
   fill("supportResistance", "Support: " + asText(base.support) + " · Resistance: " + asText(base.resistance));
   renderToday(data);
+  renderWallStreet(data);
   renderEtfFlow(data);
   renderEtfHoldings(data);
   renderEtfReaction(data);
