@@ -1,3 +1,6 @@
+## 2026-10-23 — S8 P1 Stage bounded timeout test/source parity
+- Correct two stale 55-second test expectations to actual 70-second bounded production Stage subprocess timeout. No runtime code, execution cadence, causal state, trading authority, or API request changed. Full natural Stage/Pattern coverage still HOLD. See docs/operations/SPOT_V4_S8_P1_STAGE_TIMEOUT_CONTRACT_PARITY_20261023.md.
+
 ## 2026-10-23 — G1B Custom Signal direct 1m Klines final sender receipt
 - Source-only response/transport telemetry wrapper captures actual Binance IP weight/Retry-After without more calls, altering lifecycle, Telegram or quota authority. Original runtime code differs from main; exact-pinned overlay required. 33 tests PASS; Gate A/B and full 8/14 causal join HOLD. See docs/operations/SPOT_V4_S8_G1B_CUSTOM_SIGNAL_FINAL_SENDER_AND_STAGE_CAUSAL_AUDIT_20261023.md.
 
