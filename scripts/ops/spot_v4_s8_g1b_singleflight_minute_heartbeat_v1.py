@@ -17,7 +17,8 @@ SOCKET = "/run/bottrade-spot-public-market/bs/market.sock"
 UNIT = "spot-s8-public-market-bs.service"
 MODE_ENV = "SPOT_V4_G1B_MINUTE_HEARTBEAT"
 FRAME = b'{"method":"GET","path":"/api/v3/exchangeInfo","params":{}}\n'
-MAX_REPLY = 4 * 1024 * 1024
+# Original BS market-only UDS accepts MAX_RESPONSE_BYTES=16 MiB plus JSON envelope.
+MAX_REPLY = 16 * 1024 * 1024 + 2048
 MAX_CHUNK = 65536
 
 
