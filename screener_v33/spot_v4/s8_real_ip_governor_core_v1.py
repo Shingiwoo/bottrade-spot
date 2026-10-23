@@ -15,12 +15,15 @@ import stat
 import tempfile
 import math
 import time
+import subprocess
 from typing import Any, Mapping
 
 from screener_v33.spot_v4.s8_market_only_egress_contract_v1 import MarketOnlyRejected
 from screener_v33.spot_v4.s8_market_only_weight_gate_v1 import (
     dynamic_minute_limit, endpoint_weight, used_header,
 )
+
+from screener_v33.spot_v4.s8_web_rest_ip_weight_v1 import web_rest_weight
 
 MODEL = "SPOT_V4_S8_G1B_CROSS_PROCESS_IP_GOVERNOR_CORE_V1"
 OWNERS = {978: "PAPER", 979: "BS", 980: "MICRO"}
@@ -111,6 +114,30 @@ def load_policy(path: Path, *, expected_uid: int = 0) -> dict:
         raise GovernorDenied("missing or corrupt all-owner attestation") from exc
 
 
+def _is_verified_web_process(pid: int, uid: int) -> bool:
+    """Kernel procfs + exact service MainPID; never accept a JSON claimed UID."""
+    if type(pid) is not int or pid <= 1 or type(uid) is not int or uid != 0:
+        return False
+    try:
+        result = subprocess.run(
+            ["/usr/bin/systemctl", "show", WEB_REST_SERVICE,
+             "-p", "MainPID", "-p", "ActiveState", "--no-pager"],
+            capture_output=True, text=True, timeout=3, check=True,
+            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
+        )
+        fields = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+        if fields.get("ActiveState") != "active" or fields.get("MainPID") != str(pid):
+            return False
+        lines = (Path("/proc") / str(pid) / "status").read_text()
+        matches = re.findall(r"^Uid:\s+(\d+)\s+", lines, re.M)
+        if len(matches) != 1 or int(matches[0]) != uid:
+            return False
+        cg = (Path("/proc") / str(pid) / "cgroup").read_text()
+        return any(part == WEB_REST_SERVICE for part in cg.replace("\n", "/").split("/"))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 class LockedIPGovernor:
     """Durable conservative IP admissions, never unverified default permits.
 
@@ -175,7 +202,7 @@ class LockedIPGovernor:
                 not math.isfinite(state["blocked_until"]) or
                 state["blocked_until"] < 0 or
                 not isinstance(state.get("owner_reserved"), dict) or
-                set(state["owner_reserved"]) != set(OWNERS.values()) or
+                set(state["owner_reserved"]) != REQUIRED_INVENTORY_OWNERS or
                 any(not _int(x) for x in state["owner_reserved"].values()) or
                 sum(state["owner_reserved"].values()) != state["reserved_total"] or
                 not isinstance(state.get("seen_ids"), list) or
@@ -191,7 +218,7 @@ class LockedIPGovernor:
         for request, details in state["inflight"].items():
             if (not isinstance(request, str) or not REQUEST_ID.fullmatch(request)
                     or not isinstance(details, dict)
-                    or details.get("owner") not in OWNERS.values()
+                    or details.get("owner") not in REQUIRED_INVENTORY_OWNERS
                     or not _int(details.get("weight"), 1)
                     or type(details.get("reserved_at")) not in (int, float)
                     or not math.isfinite(details["reserved_at"])):
@@ -251,7 +278,7 @@ class LockedIPGovernor:
                 "limit": limit, "used": used, "bootstrap_used": used,
                 "observed_at": t, "reserved_total": 0,
                 "inflight": {}, "seen_ids": [],
-                "owner_reserved": {owner: 0 for owner in OWNERS.values()},
+                "owner_reserved": {owner: 0 for owner in REQUIRED_INVENTORY_OWNERS},
                 "blocked": False, "blocked_until": 0,
             })
         self._locked(start)
@@ -264,6 +291,31 @@ class LockedIPGovernor:
         if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
             raise GovernorDenied("request identifier not valid")
         cost = endpoint_weight(path, params)
+        return self._reserve_owner(
+            OWNERS[peer_uid], cost, request_id=request_id, now=now
+        )
+
+    def reserve_web(
+        self, url: str, *, peer_pid: int, peer_uid: int,
+        request_id: str, now: float | None = None,
+    ) -> int:
+        """For a FUTURE trusted UDS SO_PEERCRED handler; not live-wired.
+
+        UID0 is NOT an approved BS/PAPER/Micro peer. For root Web, require
+        the current systemd MainPID AND kernel procfs UID/cgroup match.
+        """
+        if not _is_verified_web_process(peer_pid, peer_uid):
+            raise GovernorDenied("untrusted Web REST service identity")
+        _path, cost = web_rest_weight(url)
+        if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
+            raise GovernorDenied("Web request ID untrusted")
+        return self._reserve_owner("WEB_REST", cost, request_id=request_id, now=now)
+
+    def _reserve_owner(
+        self, owner: str, cost: int, *, request_id: str, now: float | None = None
+    ) -> int:
+        if owner not in REQUIRED_INVENTORY_OWNERS or type(cost) is not int or cost <= 0:
+            raise GovernorDenied("invalid owner weight")
         t = time.time() if now is None else now
         if type(t) not in (int, float) or not math.isfinite(t):
             raise GovernorDenied("invalid admission time")
@@ -282,7 +334,6 @@ class LockedIPGovernor:
                 raise GovernorDenied("request ID ledger full")
             # Preserve existing PAPER/BS capacity; a future Micro sender
             # cannot consume the full IP budget merely because it's free.
-            owner = OWNERS[peer_uid]
             owner_cap = state["limit"] * self._policy()["owner_cap_percent"][owner] // 100
             if state["owner_reserved"][owner] + cost > owner_cap:
                 raise GovernorDenied("owner-specific budget exhausted")
@@ -295,7 +346,7 @@ class LockedIPGovernor:
             state["owner_reserved"][owner] += cost
             state["seen_ids"].append(request_id)
             state["inflight"][request_id] = {
-                "owner": OWNERS[peer_uid], "weight": cost, "reserved_at": t}
+                "owner": owner, "weight": cost, "reserved_at": t}
             self._write(state)
             return cost
         return self._locked(add)
