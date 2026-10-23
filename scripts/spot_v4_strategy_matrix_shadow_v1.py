@@ -1346,6 +1346,29 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
             "decision_authority": "NONE",
         }
 
+    # New S8 state paths must never silently bootstrap a second historical
+    # pulse/forward ledger. A separately attested one-owner migration must
+    # restore the full original cohort before the first candidate write.
+    if _S8_UNIFIED_CODE_ROOT is not None:
+        required = ("state.json", "latest.json",
+                    "forward_state.json", "forward_v2_state.json")
+        try:
+            continuity_ready = all(
+                (state_root / name).is_file()
+                and not (state_root / name).is_symlink()
+                and (state_root / name).stat().st_size > 0
+                for name in required
+            )
+        except OSError:
+            continuity_ready = False
+        if not continuity_ready:
+            return {
+                "status": "SKIP_S8_SONAR_STATE_NOT_RESTORED",
+                "execution_effect": "NONE",
+                "decision_authority": "NONE",
+                "history_reset": False,
+            }
+
     command = [
         sys.executable,
         str(script),
