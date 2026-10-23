@@ -30,3 +30,18 @@ PREDEPLOY: SOURCE_BS_PAPER_UNIX_ONLY_READY / LIVE_GLOBAL_IP_GOVERNOR_HOLD / MICR
 - Read-only actual TCP sample immediately preceding rollout showed BS and PAPER on 443, Web on 9443, and separate services SentinelX (UID994), Shingiwoo Telegram adapter (UID991), and CoinGecko USDtD provider (UID974, intermittently) on 443. These are distinct service identities, NOT evidence that any made Binance Spot REST calls. Original G1B inventory model counts every outbound 443 socket from any unrelated service as an unadmitted owner; it also reports UNKNOWN_PROCESS if ss has a transient fd without PID. The root sample cannot prove complete same-IP owner attestation, and no policy has been created or falsely approved.
 
 POSTDEPLOY verdict: BS_KERNEL_UNIX_ONLY_PASS / PAPER_KERNEL_UNIX_ONLY_PASS / WEB_HTTPS_NO_BYPASS_AND_WSS_FRESH_PASS / BS_PAPER_MARKET_TIMERS_INTENTIONALLY_PAUSED / FULL_IP_OWNER_ATTESTATION_HOLD / LIVE_QUOTA_LEDGER_HOLD / MICRO_SONAR_LIVE_HOLD.
+
+## Actual root six-snapshot HTTPS owner census — 2026-10-24 06:23 WIB
+
+The VPS read-only root inventory sampled six established TCP snapshots in about three seconds, attributing cgroups from procfs and omitting all remote addresses. Root-only mode0600 record:
+ /opt/bottrade-spot/rollback/g1b-bs-paper-unix-only-e47ea07d-20261024/last_preflight_egress_census.json
+
+Canonical SHA256: 4e2a7f052f98f144cbd32ec6441dfc754d767ac1a5cdaa7734ecba3d04e30f40.
+
+All six snapshots observed Web UID0 market WebSocket remote port9443; SentinelX UID994 remote HTTPS port443; Shingiwoo Telegram UID991 remote HTTPS port443. No unknown PID appeared in these samples, and kernel Unix-only BS/PAPER had no established TCP. An intermittent separately verified CoinGecko UID974 transport has fixed source URL https://api.coingecko.com/api/v3/global, not Binance. The SentinelX core unit pins its hub to https://mcp.sentinelx.app. Telegram's exact upstream authorization and future sender scope remain not independently attested.
+
+Crucial interpretation: the previous generic G1B inventory flags every HTTPS/WebSocket socket outside BS/PAPER as an unadmitted owner even when it belongs to a named non-Binance provider or the real Binance WebSocket at 9443. These are NOT automatically Spot REST REQUEST_WEIGHT consumers. Conversely, the current sample does NOT prove absence of all future unauthorized Binance clients. Complete public-IP attestation and live quota ledger therefore remain absent. Do NOT mark entire_public_ip_inventory_verified or all_senders_admission_enforced as true from this socket sample.
+
+Remaining operator admission blocker is enforceable host-wide non-G1B Binance REST prevention while allowing essential SentinelX/Telegram/CoinGecko network transports, and verifying intermittent timer or root jobs. Only then root-sign the genuine complete-IP policy, bootstrap and reconcile real first/next-minute headers through the existing shared gateway, reopen S8 timers, then Micro UID980 and Sonar fresh writer. No fake quota, trading or historical-state mutations.
+
+POSTDEPLOY: BS_PAPER_UNIX_ONLY_PASS / WEB_WS_FRESH_AND_REST_GUARDED_PASS / SIX_SNAPSHOT_CGROUP_CLASSIFICATION_PASS / FULL_IP_ATTESTATION_HOLD / LIVE_GOVERNOR_HOLD / MICRO_SONAR_LIVE_HOLD.
