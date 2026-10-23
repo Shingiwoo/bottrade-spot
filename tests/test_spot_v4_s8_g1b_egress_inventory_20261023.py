@@ -57,5 +57,8 @@ def test_systemd_manually_triggered_readonly():
     assert "Type=oneshot" in unit and "PrivateNetwork=no" in unit
     assert "NoNewPrivileges=yes" in unit and "ProtectSystem=strict" in unit
     assert "RestrictAddressFamilies=AF_UNIX AF_NETLINK" in unit
+    assert "CapabilityBoundingSet=CAP_SYS_PTRACE" in unit
+    assert "AmbientCapabilities=CAP_SYS_PTRACE" in unit
+    assert "SystemCallFilter=~ptrace process_vm_readv process_vm_writev" in unit
     assert "ReadWritePaths=" not in unit and "[Timer]" not in unit
     assert "OnSuccess=" not in unit
