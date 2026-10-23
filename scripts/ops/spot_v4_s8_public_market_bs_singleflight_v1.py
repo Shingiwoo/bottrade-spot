@@ -108,6 +108,10 @@ def handle_packet(payload: bytes, fetcher: ExchangeInfoSingleflight,
                 result = fetch_public_json(
                     request, session=session, on_response=received,
                 )
+                if path == "/api/v3/exchangeInfo":
+                    complete = getattr(session, "_g1b_complete_exchangeinfo", None)
+                    if complete is not None:
+                        complete(result)
                 if path == "/api/v3/exchangeInfo" and same_response:
                     emit_passive_evidence(
                         result, same_response["headers"], same_response["status"],
