@@ -2111,6 +2111,27 @@ def _sonar_fast_evidence_public_projection() -> dict[str, object]:
         return unavailable
 
 
+def _sonar_source_freshness(source_timestamp, *, now=None):
+    """Read-model freshness is an age check, not an HTTP success status."""
+    reference = now if now is not None else datetime.now(timezone.utc)
+    if reference.tzinfo is None:
+        raise ValueError("timezone-aware reference required")
+    try:
+        stamp = datetime.fromisoformat(str(source_timestamp).replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            raise ValueError("timezone-less source")
+        age = (reference.astimezone(timezone.utc) -
+               stamp.astimezone(timezone.utc)).total_seconds()
+        if age < -120:
+            raise ValueError("source timestamp in future")
+    except (TypeError, ValueError, OverflowError):
+        return {"status": "SOURCE_TIME_INVALID", "source_age_seconds": None}
+    return {
+        "status": "STALE" if age > 1800 else "FRESH",
+        "source_age_seconds": max(0, round(age)),
+    }
+
+
 @app.get("/api/v2/sonar")
 def sonar_latest(
     page: int = 1,
@@ -2157,7 +2178,7 @@ def sonar_latest(
             "pagination": pagination,
             "fast_evidence": _sonar_fast_evidence_public_projection(),
             "ui": {
-                "status": "FRESH",
+                **_sonar_source_freshness(source.get("evaluated_at")),
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
                 "presentation_only": True,
