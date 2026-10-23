@@ -18,3 +18,13 @@ Date: 2026-10-23 18:02 WIB. Scope: protected historic Sonar cohort, READ-ONLY. D
 4. Reuse the intact nine historical files in place after provenance/watermark and single-writer checks; then run natural Sonar producer and verify Web source freshness.
 
 Verdict: NINE_ORIGINAL_FILES_AND_114642_REGISTRATIONS_PARITY_PASS / ORIGINAL_BACKUP_COPY_UNNECESSARY / WRITER_FREEZE_NOT_YET_PROVEN / SONAR_LIVE_HOLD.
+
+## Git-pinned actual VPS read-only audit acceptance — 2026-10-23 18:04 WIB
+
+- Source PR #1546 merged Git SHA d44c3c00fe3be4654e52f746307bcf42ac14bb4a. Three focused fixture regressions PASS.
+- Root-owned immutable standalone reviewed script at /opt/bottrade-spot/releases/d44c3c00fe3be4654e52f746307bcf42ac14bb4a/app/scripts/ops/spot_v4_s8_sonar_original_nine_file_parity_v1.py matched merged Git SHA256 bb7634a453454ff80bbd94a95d8ca91f2616a4db06c61e13bd4fd46689f8dfc8.
+- Actual root VPS execution of that PINNED script returned ORIGINAL_NINE_FILE_BACKUP_LIVE_PARITY_PASS, nine files and 954546364 bytes, v1-registration IDs matched=74081, v2-registration IDs matched=40561, and all market_requests/state_mutations/trading_mutations=0. It explicitly returned original_backup_migration_required=false, single_writer_frozen=false, micro_source_fresh=false and sonar_live_producer_pass=false. The result is genuine historic integrity acceptance, not fresh producer acceptance.
+- Root-only 0600 evidence and rollback: /opt/bottrade-spot/rollback/sonar-original-historical-parity-d44c3c00fe3be4654e52f746307bcf42ac14bb4a/{actual_runtime_receipt.json,rollback_manifest.json}. No systemd unit, cron, S8 Web/BS/PAPER/Micro runtime, live Sonar file, or historic registration was mutated.
+- **Operational consequence:** Historical file copying/restoration is already unnecessary. Do not overwrite the byte-identical historical cohort; wait for frozen single writer, fresh Micro and governor acceptance before enabling publications.
+
+Postdeploy verdict: ORIGINAL_SONAR_HISTORIC_COHORT_AND_ROW_ID_CONTINUITY_PASS / HISTORIC_RESTORE_COPY_NOT_NEEDED / LIVE_GOVERNOR_HOLD / MICRO_AND_SONAR_FRESHNESS_HOLD.
