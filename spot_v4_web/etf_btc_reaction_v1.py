@@ -14,6 +14,7 @@ import json, math, os, re
 from typing import Any, Callable
 
 from .etf_flow_radar import read_flow
+from .g1b_spot_rest_sender_telemetry_v1 import observed_public_urlopen
 MODEL="SPOT_V4_ETF_BTC_REACTION_V1"
 ROOT_NAME="spot_v4_etf_btc_reaction_v1"
 PRICE_URL="https://api.binance.com/api/v3"
@@ -59,7 +60,7 @@ def _binance(path:str, params:dict[str,Any])->Any:
         raise ReactionError("BINANCE_ENDPOINT_UNSUPPORTED")
     url=PRICE_URL+"/"+path+"?"+urlencode(params)
     req=Request(url,headers={"User-Agent":"BOTTRADE-Macro-Research-ReadOnly/1.0"})
-    with urlopen(req,timeout=9) as r:
+    with observed_public_urlopen(req,timeout=9,opener=urlopen) as r:
         parsed=urlparse(r.geturl())
         if r.status!=200 or parsed.scheme!="https" or parsed.netloc!="api.binance.com" or parsed.path!="/api/v3/"+path:
             raise ReactionError("BINANCE_UNTRUSTED_SOURCE")
