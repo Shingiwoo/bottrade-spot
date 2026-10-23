@@ -27,3 +27,17 @@ Date: 2026-10-23 WIB. Scope: a narrow security/correctness patch to existing G1B
 Implement cross-process live admission including Web REST and both running BS/PAPER senders, attest all same-IP tenants and dynamic Binance headers. Only then replace the Micro UID980 HOLD socket with quota-governed forwarding, activate Micro producer, and restore 9-file Sonar history with source continuity.
 
 Predeploy verdict: OWNER_COMPLETENESS_SOURCE_QA_PASS / GLOBAL_IP_LIVE_HOLD / SONAR_LIVE_HOLD.
+
+## Actual VPS release and verification — 12:40 WIB 2026-10-23
+
+- Code PR #1523 merged at SHA 3b6b0618070b24fc91c08c4d2031ddb872a823f5.
+- Source and focused regression: 18 PASS; includes rejection of pre-Web three-owner attestation, requirement for a Web REST owner cap/release and coverage metadata, and prohibition of UID0 in public broker peer identity list. No market requests were made in tests.
+- New exact-source Git-archive root-controlled G1B release created at /opt/bottrade-spot/releases/3b6b0618070b24fc91c08c4d2031ddb872a823f5; Python venv copied from the previous verified G1B isolated release. Core code SHA256 b73ec29f4464a111a7e8d2315b44451e9ac65175103b58744d0e46471946c85c exactly matches Git.
+- Only the static, manually triggered spot-v4-s8-global-ip-governor-readiness.service was repointed to that release; original service file backed up. The unit remains non-enabled, rootless User=spotv4market UID977, PrivateNetwork=yes and no network activity.
+- Actual systemd manual run returned Result=success and ExecMainStatus=0; journald at 2026-10-23T05:40:04Z emitted HOLD_COMPLETE_OWNER_ATTESTATION_MISSING, live_ip_admission=false, all_senders_wired=false, market_requests=0, state_mutations=0, trading_mutations=0, decision_authority=NONE. This is **negative safety-gate PASS**, not live shared-IP admission.
+- BS market broker, PAPER market broker, inert Micro HOLD socket broker, Web and both S8 timers remained active. Protected Micro latest and legacy Sonar latest size/mtime unchanged. Web /api/v2/sonar returned HTTP200, 100 historical coins, truthful STALE. No READY/PAPER/BE/LIVE/Telegram modification, new Binance client or Sonar writer activation.
+- Root-only mode 0600 rollback manifest /opt/bottrade-spot/rollback/g1b-web-rest-owner-3b6b0618070b24fc91c08c4d2031ddb872a823f5/rollback_manifest.json includes source/unit hashes, prior static unit path and real journal evidence.
+
+Next milestone: actually integrate Web REST + BS/PAPER across one trusted all-IP reservation mechanism with current dynamic Binance limits and used-weight response headers; verify no direct REST bypass, rate-limit backoff and an operator-authenticated inventory. Only after cross-sender live acceptance, migrate Micro UID980 from deny-only UDS to quota-governed forwarding, then restore Sonar history under a single-writer freeze.
+
+Final: FOUR_OWNER_G1B_CORE_DEPLOY_VERIFY_PASS / WHOLE_IP_SENDER_CUTOVER_HOLD / MICRO_SONAR_PRODUCER_HOLD.
