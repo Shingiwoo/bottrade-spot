@@ -1,0 +1,15 @@
+# G1B persistent Web REST kernel guard and WebSocket continuity
+
+Date 2026-10-24 WIB. This is a carefully scoped fail-closed Web-only hardening change. Does not certify global Binance IP governor or Micro/Sonar freshness.
+
+Previously, a temporary Web nftables socket-cgroup boundary was proven on the root VPS: nine Web direct HTTPS packets were rejected by kernel, its Binance WSS TCP9443 remained FRESH, and all three Web/BS/PAPER services passed simultaneous Unix-only cutover rehearsal with policy absent. Source and receipts in SPOT_V4_G1B_WEBSOCKET_SAFE_KERNEL_REST_CGROUP_20261024.md, merged PR #1571.
+
+For persistent Web no-bypass, deploy three source-pinned artifacts together: the nft table source; one reviewed static root-only guard service spot-v4-s8-g1b-web-rest-egress-guard.service; and the two Web systemd drop-ins 96 lifetime dependency and 97 Web guarded REST. The guard loads its single isolated nft table before guarded Web starts and removes only that table when stopped. Its one-shot process needs CAP_NET_ADMIN for nftables through AF_NETLINK but no AF_INET network. Web BindsTo the guard so a stopped/failing guard cannot leave Web running by design. The Web service registers its current cgroup ID dynamically via systemd259 NFTSet, uses the exact shared governed_uds_unified Web REST socket (NO direct URL fallback), and loses CAP_NET_ADMIN, CAP_NET_RAW, CAP_SYS_ADMIN, CAP_BPF while retaining rolling WSS TCP9443 and localhost HTTP 8877.
+
+Deployment acceptance: immutable source parity to merged Git, root-only previous-unit and firewall backup, guard unit systemd-analyze verify and start, dynamic service set exact Web cgroup, Web /health /macro /sonar 200, Binance rolling-window stream connected and FRESH, direct external TCP from Web only port9443, root Web no forbidden capabilities, no real unauthorized ledger or order. With global root attestation still absent, Web direct REST fetches must fail closed (HTTP503), and some Web REST-dependent market/macro views will intentionally be stale/limited until LIVE governor is authorized. Do NOT synthesize quota or start a new market producer as a workaround. A site serving its UI with stale market data is HOLD for market-readiness.
+
+Rollback: stop Web before stopping scoped nft guard, remove only the two new Web drop-ins, daemon-reload, stop static guard (deletes only its table), restore prior Web unit and restart; verify no nft table remains and the original WebSocket/REST behavior is restored. If the source guard fails, do not claim network isolation until operator verification.
+
+Five narrow source tests confirm guard lifecycle, scoped table removal, capability isolation, exact Web cgroup registration and no fabricated attestation. Later LIVE sequence remains complete public IP sender attribution, original BS/PAPER AF_UNIX only cutover, honest root policy, original real Binance header-backed first+subsequent minute quota and 429/418 behavior, then Micro UID980 and fresh Sonar writer/watermarks.
+
+STATUS BEFORE LIVE: WEB_GUARD_SOURCE_READY / ALL_OWNER_QUOTA_LIVE_HOLD / MICRO_SONAR_LIVE_HOLD.
