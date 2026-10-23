@@ -785,10 +785,12 @@ def _evaluate_pretrigger(
 
 
 def _fetch_1m(symbol: str, *, start_ms: int, end_ms: int, max_pages: int = 6) -> list[dict[str, Any]]:
+    from scripts.spot_v4_g1b_custom_signal_sender_receipt_v1 import observed_klines_get
+
     rows: list[dict[str, Any]] = []
     cursor = int(start_ms)
     for _ in range(max_pages):
-        response = requests.get(
+        response = observed_klines_get(
             BINANCE_KLINES,
             params={"symbol":symbol,"interval":"1m","startTime":cursor,"endTime":end_ms,"limit":1000},
             timeout=15,
