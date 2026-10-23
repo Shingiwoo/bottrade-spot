@@ -13,6 +13,7 @@ import sys
 from typing import Any
 
 import requests
+import os
 
 MODEL = "SPOT_V4_G1B_CUSTOM_SIGNAL_ACTUAL_SENDER_V1"
 ENDPOINT = "https://api.binance.com/api/v3/klines"
@@ -62,6 +63,21 @@ def observed_klines_get(url: str, **kwargs: Any) -> requests.Response:
     """One original synchronous GET. Never request twice or retry here."""
     if url != ENDPOINT:
         raise ValueError("NONCANONICAL_CUSTOM_SIGNAL_BINANCE_ENDPOINT")
+    mode = os.environ.get("SPOT_V4_G1B_CUSTOM_SIGNAL_BINANCE_EGRESS", "direct")
+    if mode not in ("direct", "hold"):
+        raise ValueError("UNREVIEWED_CUSTOM_SIGNAL_BINANCE_EGRESS_MODE")
+    if mode == "hold":
+        # The lifecycle timer may still run in development, but must not
+        # make a direct Binance REST request while a shared-IP governor
+        # owner is missing. No HTTP fallback or retry.
+        _emit({
+            "model": MODEL, "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+            "owner": "CUSTOM_SIGNAL_1M_LIFECYCLE",
+            "outcome": "CUTOVER_UNGOVERNED_DIRECT_HOLD",
+            "endpoint_class": "KLINES_1M",
+            "global_ip_admission_enabled": False, "execution_effect": "NONE",
+        })
+        raise requests.ConnectionError("CUSTOM_SIGNAL_DIRECT_BINANCE_EGRESS_HOLD")
     try:
         response = requests.get(url, **kwargs)
     except requests.RequestException as exc:
