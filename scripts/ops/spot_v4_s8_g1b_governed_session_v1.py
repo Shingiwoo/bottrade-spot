@@ -27,12 +27,17 @@ FIXED_OWNER_UIDS = frozenset((978, 979))
 def guarded_public_session(session: Any, *, fixed_owner_uid: int) -> Any:
     """Direct mode is byte-for-byte transport-equivalent; governed never falls back."""
     mode = os.environ.get(MODE_ENV, "direct")
-    if mode not in ("direct", "governed"):
+    if mode not in ("direct", "governed", "governed_uds"):
         raise MarketOnlyRejected("UNRECOGNIZED_G1B_SENDER_MODE")
     if type(fixed_owner_uid) is not int or fixed_owner_uid not in FIXED_OWNER_UIDS:
         raise MarketOnlyRejected("G1B_FIXED_OWNER_IDENTITY_NOT_APPROVED")
     if mode == "direct":
         return session
+    if mode == "governed_uds":
+        # Network-isolated senders use the single kernel-authenticated
+        # market egress gateway. No local requests.get remains available.
+        from scripts.ops.spot_v4_s8_g1b_unified_uds_session_v1 import attach
+        return attach(session, fixed_owner_uid=fixed_owner_uid)
 
     # Fail before any network call if policy, ownership or initialization
     # is absent. No test fixture or synthetic source may authorize a send.
