@@ -261,6 +261,103 @@ class LockedIPGovernor:
             if os.path.lexists(tmp):
                 os.unlink(tmp)
 
+    def begin_initial_probe(
+        self, *, peer_uid: int, request_id: str, now: float | None = None,
+    ) -> None:
+        """Durably authorize exactly ONE first-minute public BS exchangeInfo.
+
+        NO HTTP here. Actual egress must be the reviewed fixed-owner gateway.
+        A persistent marker prevents retries after process crashes or lost
+        responses, and is retained even after a successful bootstrap.
+        """
+        if type(peer_uid) is not int or peer_uid != 979:
+            raise GovernorDenied("first bootstrap reserved for fixed BS principal")
+        if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
+            raise GovernorDenied("first bootstrap request ID invalid")
+        t = time.time() if now is None else now
+        if type(t) not in (int,float) or not math.isfinite(t) or t < 0:
+            raise GovernorDenied("first bootstrap timestamp invalid")
+        def make():
+            quota=self.root/"quota.json"
+            marker=self.root/"initial-probe.intent"
+            if quota.exists() or quota.is_symlink() or marker.exists() or marker.is_symlink():
+                raise GovernorDenied("initial bootstrap already spent or uncertain")
+            packet={
+                "model":"G1B_REAL_FIRST_MINUTE_PROBE_INTENT_V1",
+                "request_id":request_id, "minute":int(t//60),
+                "reserved_at":t, "peer_uid":peer_uid,
+                "policy_digest":self._policy()["public_ip_inventory_digest"],
+            }
+            fd=os.open(marker,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+            try:
+                with os.fdopen(fd,"wb") as out:
+                    out.write(json.dumps(packet,sort_keys=True).encode())
+                    out.flush()
+                    os.fsync(out.fileno())
+                dfd=os.open(self.root,os.O_RDONLY|os.O_DIRECTORY)
+                try:os.fsync(dfd)
+                finally:os.close(dfd)
+            except BaseException:
+                # The intent must remain poisoned even if fsync fails.
+                raise
+        self._locked(make)
+
+    def complete_initial_probe(
+        self, request_id: str, info: Mapping[str, Any],
+        headers: Mapping[str, Any], *, status: int, now: float | None = None,
+    ) -> None:
+        """Commit only SAME upstream 200 body + IP header of reserved send.
+
+        On any invalid reply the persistent intent remains: no automatic
+        second bootstrap, no invented remaining quota, no retries.
+        """
+        if type(status) is not int or status != 200:
+            raise GovernorDenied("initial Binance bootstrap failed: operator hold")
+        limit=dynamic_minute_limit(info)
+        used=used_header(headers)
+        t=time.time() if now is None else now
+        if (type(t) not in (int,float) or not math.isfinite(t)
+                or not 0 <= used <= limit
+                or not isinstance(request_id,str) or not REQUEST_ID.fullmatch(request_id)):
+            raise GovernorDenied("invalid initial Binance proof: operator hold")
+        def commit():
+            marker=self.root/"initial-probe.intent"
+            meta=marker.lstat()
+            if (not stat.S_ISREG(meta.st_mode) or meta.st_uid!=self.owner_uid
+                    or meta.st_mode&0o077 or meta.st_nlink!=1
+                    or not 1<=meta.st_size<=1024):
+                raise GovernorDenied("initial intent file untrusted")
+            fd=os.open(marker,os.O_RDONLY|os.O_NOFOLLOW)
+            try:
+                proof=json.loads(os.read(fd,1025))
+            finally:os.close(fd)
+            if (proof.get("model")!="G1B_REAL_FIRST_MINUTE_PROBE_INTENT_V1"
+                    or proof.get("request_id")!=request_id
+                    or proof.get("peer_uid")!=979
+                    or proof.get("policy_digest")!=self._policy()["public_ip_inventory_digest"]
+                    or proof.get("minute")!=int(t//60)
+                    or type(proof.get("reserved_at")) not in (int,float)
+                    or t<proof["reserved_at"]
+                    or t-proof["reserved_at"]>MAX_INFLIGHT_AGE
+                    or (self.root/"quota.json").exists()
+                    or (self.root/"quota.json").is_symlink()
+                    or ROLLOVER_PROBE_WEIGHT > limit *
+                        self._policy()["owner_cap_percent"]["BS"]//100):
+                raise GovernorDenied("initial proof replay, stale or unexpected")
+            owners={owner:0 for owner in REQUIRED_INVENTORY_OWNERS}
+            owners["BS"]=ROLLOVER_PROBE_WEIGHT
+            self._write({
+                "model":MODEL,
+                "policy_digest":proof["policy_digest"],
+                "minute":int(t//60),
+                "limit":limit,"used":used,"bootstrap_used":used,
+                "observed_at":t,"reserved_total":ROLLOVER_PROBE_WEIGHT,
+                "inflight":{},"seen_ids":[request_id],
+                "owner_reserved":owners,"blocked":False,"blocked_until":0,
+            })
+            # Keep first-probe intent on disk forever as a replay tombstone.
+        self._locked(commit)
+
     def bootstrap(self, info: Mapping[str, Any], headers: Mapping[str, Any],
                   *, now: float | None = None) -> None:
         """Trusted response bootstrap; not callable from untrusted UDS frames."""
@@ -274,6 +371,11 @@ class LockedIPGovernor:
             # Never quietly replenish budget in the same minute or on
             # process restart. Explicit new-minute response is mandatory.
             p = self.root / "quota.json"
+            # New live senders must not circumvent an outstanding (or once
+            # successful) first-minute intent via legacy bootstrap().
+            if (self.root / "initial-probe.intent").exists() or (
+                    self.root / "initial-probe.intent").is_symlink():
+                raise GovernorDenied("initial probe already reserved; no legacy bootstrap")
             if p.exists() or p.is_symlink():
                 old = self._read()
                 if int(t // 60) <= old["minute"]:

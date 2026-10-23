@@ -93,6 +93,7 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
     if identity is None:
         return dict(HOLD)
     owner, owner_uid=identity
+    first_minute_probe = False
     try:
         path, params = validate_frame(raw, owner)
         governor=LockedIPGovernor(ROOT,ATTESTATION,owner_uid=OWNER_UID)
@@ -104,7 +105,16 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
                 peer_pid=pid,peer_uid=uid,request_id=request_id,
             )
         else:
-            governor.reserve(path,params,peer_uid=owner_uid,request_id=request_id)
+            try:
+                governor.reserve(path,params,peer_uid=owner_uid,request_id=request_id)
+            except FileNotFoundError:
+                # Only the fixed BS principal's real, unfiltered first
+                # exchangeInfo GET may create a durable initial intent.
+                if owner != "BS" or path != "/api/v3/exchangeInfo" or params:
+                    raise
+                governor.begin_initial_probe(
+                    peer_uid=owner_uid,request_id=request_id)
+                first_minute_probe = True
     except (OSError,ValueError,TypeError,MarketOnlyRejected,GovernorDenied):
         return dict(HOLD)
 
@@ -130,7 +140,13 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
         status=response.status_code
         headers=response.headers
         try:
-            governor.observe(request_id,status,headers)
+            if first_minute_probe:
+                # First-minute admission stays impossible until the same
+                # response body has been fully received and JSON decoded.
+                if status != 200:
+                    raise GovernorDenied("first minute HTTP failure: persistent HOLD")
+            else:
+                governor.observe(request_id,status,headers)
         except GovernorDenied:
             if status in (429,418):
                 wait=str(headers.get("Retry-After",""))
@@ -149,7 +165,10 @@ def dispatch(raw: bytes, *, pid: int, uid: int, gid: int,
                 raise ValueError("upstream response overrun")
             chunks.append(chunk)
         body=b"".join(chunks)
-        json.loads(body)
+        decoded=json.loads(body)
+        if first_minute_probe:
+            governor.complete_initial_probe(
+                request_id,decoded,headers,status=status)
         safe={"Content-Type":"application/json"}
         weight=headers.get("X-MBX-USED-WEIGHT-1M")
         if weight is not None:
