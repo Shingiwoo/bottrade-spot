@@ -1,0 +1,29 @@
+# Read-only one-shot; manual only. Not a real quota authorizer.
+[Unit]
+Description=Read-only S8 G1B egress process inventory (no packet sending)
+[Service]
+Type=oneshot
+User=root
+Group=root
+Environment=PYTHONPATH=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
+WorkingDirectory=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/app
+ExecStart=/opt/bottrade-spot/releases/REVIEWED_RELEASE_SHA/venv/bin/python -m scripts.ops.spot_v4_s8_g1b_egress_inventory_v1
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateNetwork=no
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+IPAddressDeny=any
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+UMask=0077
+TimeoutStartSec=15
