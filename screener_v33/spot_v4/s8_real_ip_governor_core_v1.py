@@ -38,6 +38,8 @@ MAX_STATE = 32768
 MAX_HEADER_AGE = 8.0
 MAX_INFLIGHT_AGE = 15.0
 MAX_RETRY = 259200
+ROLLOVER_PROBE_WEIGHT = 20
+ROLLOVER_MAX_MINUTE_GAP = 2
 REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,80}$")
 
 
@@ -202,6 +204,15 @@ class LockedIPGovernor:
                 not math.isfinite(state["blocked_until"]) or
                 state["blocked_until"] < 0 or
                 not isinstance(state.get("owner_reserved"), dict) or
+                ("rollover_probe" in state and state["rollover_probe"] is not None
+                 and (not isinstance(state["rollover_probe"], dict) or
+                      set(state["rollover_probe"]) != {"request_id", "minute", "reserved_at"} or
+                      not isinstance(state["rollover_probe"]["request_id"], str) or
+                      not REQUEST_ID.fullmatch(state["rollover_probe"]["request_id"]) or
+                      not _int(state["rollover_probe"]["minute"], 1) or
+                      type(state["rollover_probe"]["reserved_at"]) not in (int, float) or
+                      not math.isfinite(state["rollover_probe"]["reserved_at"]) or
+                      state["rollover_probe"]["minute"] <= state["minute"])) or
                 set(state["owner_reserved"]) != REQUIRED_INVENTORY_OWNERS or
                 any(not _int(x) for x in state["owner_reserved"].values()) or
                 sum(state["owner_reserved"].values()) != state["reserved_total"] or
@@ -267,8 +278,8 @@ class LockedIPGovernor:
                 old = self._read()
                 if int(t // 60) <= old["minute"]:
                     raise GovernorDenied("quota cannot be reseeded or replayed")
-                if old["inflight"]:
-                    raise GovernorDenied("unreconciled send prevents rollover")
+                if old["inflight"] or old.get("rollover_probe") is not None:
+                    raise GovernorDenied("unreconciled send/probe prevents rollover")
                 if old["blocked"]:
                     raise GovernorDenied("blocked ledger requires operator recovery")
             self._write({
@@ -282,6 +293,94 @@ class LockedIPGovernor:
                 "blocked": False, "blocked_until": 0,
             })
         self._locked(start)
+
+    def begin_minute_probe(
+        self, *, peer_uid: int, request_id: str, now: float | None = None
+    ) -> None:
+        """Reserve ONLY one real next-minute exchangeInfo control-plane GET.
+
+        This method sends NOTHING. Only a trusted UID979 BS market-only
+        broker may use its permit to issue exactly one real exchangeInfo GET.
+        An arbitrary peer packet, Web/root caller or simulated time cannot
+        acquire a normal Spot market permit from this method.
+        """
+        if type(peer_uid) is not int or peer_uid != 979:
+            raise GovernorDenied("only reviewed BS bootstrap sender admitted")
+        if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
+            raise GovernorDenied("minute probe identifier invalid")
+        t = time.time() if now is None else now
+        if type(t) not in (int, float) or not math.isfinite(t) or t < 0:
+            raise GovernorDenied("minute probe timestamp invalid")
+        def record():
+            state = self._read()
+            minute = int(t // 60)
+            if (state["blocked"] or t < state["blocked_until"] or
+                    minute <= state["minute"] or
+                    minute - state["minute"] > ROLLOVER_MAX_MINUTE_GAP or
+                    state["inflight"] or state.get("rollover_probe") is not None or
+                    request_id in state["seen_ids"] or
+                    state["limit"] < ROLLOVER_PROBE_WEIGHT):
+                raise GovernorDenied("rollover probe unsafe or already in progress")
+            # Cannot issue a SECOND probe while first is uncertain; WAL-like
+            # fsync of intent happens before network permission is returned.
+            state["rollover_probe"] = {
+                "request_id": request_id, "minute": minute, "reserved_at": t,
+            }
+            self._write(state)
+        self._locked(record)
+
+    def complete_minute_probe(
+        self, request_id: str, info: Mapping[str, Any],
+        headers: Mapping[str, Any], *, status: int, now: float | None = None,
+    ) -> None:
+        """Commit actual new-minute rateLimits+header from ONE original GET.
+
+        A timeout, 429/418, malformed/missing header or untrusted body
+        permanently holds the old ledger for operator review.
+        """
+        t = time.time() if now is None else now
+        try:
+            if type(status) is not int or status != 200:
+                raise GovernorDenied("bootstrap response not successful")
+            limit = dynamic_minute_limit(info)
+            used = used_header(headers)
+            if (type(t) not in (int, float) or not math.isfinite(t) or
+                    not 0 <= used <= limit or
+                    not isinstance(request_id, str) or
+                    not REQUEST_ID.fullmatch(request_id)):
+                raise GovernorDenied("bootstrap response invalid")
+            def finish():
+                old = self._read()
+                probe = old.get("rollover_probe")
+                if (old["blocked"] or old["inflight"] or
+                        not isinstance(probe, dict) or
+                        probe["request_id"] != request_id or
+                        probe["minute"] != int(t // 60) or
+                        t < probe["reserved_at"] or
+                        t - probe["reserved_at"] > MAX_INFLIGHT_AGE):
+                    raise GovernorDenied("bootstrap probe mismatch, uncertain")
+                # The authorized exchangeInfo cost is retained as spent for
+                # the new minute (no free control-plane market calls).
+                owners = {name: 0 for name in REQUIRED_INVENTORY_OWNERS}
+                owners["BS"] = ROLLOVER_PROBE_WEIGHT
+                if ROLLOVER_PROBE_WEIGHT > limit * self._policy()["owner_cap_percent"]["BS"] // 100:
+                    raise GovernorDenied("bootstrap outside BS cap")
+                self._write({
+                    "model": MODEL,
+                    "policy_digest": self._policy()["public_ip_inventory_digest"],
+                    "minute": int(t // 60),
+                    "limit": limit, "used": used, "bootstrap_used": used,
+                    "observed_at": t, "reserved_total": ROLLOVER_PROBE_WEIGHT,
+                    "inflight": {}, "seen_ids": [request_id],
+                    "owner_reserved": owners, "blocked": False,
+                    "blocked_until": 0, "rollover_probe": None,
+                })
+            self._locked(finish)
+        except (OSError, ValueError, TypeError, MarketOnlyRejected):
+            # On any uncertain send or receipt, maintain explicit operator
+            # recovery gate. No automatic retry, no fresh budget invented.
+            self.poison(headers=headers if isinstance(headers, Mapping) else None)
+            raise
 
     def reserve(self, path: str, params: Mapping[str, str],
                 *, peer_uid: int, request_id: str,
