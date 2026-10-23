@@ -63,10 +63,39 @@ def owner_info(pid: int, *, proc: Path = Path("/proc")) -> tuple[int, str]:
     return uid, units[0]
 
 
+def attested_active_broker_units() -> list[str]:
+    """Independent service activity attestation; NOT a market send receipt."""
+    confirmed = []
+    for unit, expected_uid in APPROVED:
+        outcome = subprocess.run(
+            ["/usr/bin/systemctl", "show", unit,
+             "-p", "MainPID", "-p", "ActiveState", "--no-pager"],
+            check=True, capture_output=True, text=True, timeout=4,
+            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
+        )
+        fields = dict(
+            line.split("=", 1) for line in outcome.stdout.splitlines()
+            if "=" in line
+        )
+        if fields.get("ActiveState") != "active":
+            continue
+        try:
+            pid = int(fields.get("MainPID", "0"))
+            if pid <= 0:
+                continue
+            uid, cgroup = owner_info(pid)
+            if uid == expected_uid and cgroup == unit:
+                confirmed.append(unit)
+        except (OSError, ValueError):
+            continue
+    return sorted(confirmed)
+
+
 def assess(
     *,
     collect: Callable[[], str] | None = None,
     identify: Callable[[int], tuple[int, str]] = owner_info,
+    attest: Callable[[], list[str]] = attested_active_broker_units,
 ) -> dict:
     result = {
         "model": MODEL,
@@ -84,6 +113,8 @@ def assess(
         "outbound_socket_count": 0,
         "attributed_broker_socket_count": 0,
         "unattributed_socket_count": 0,
+        "active_broker_services_attested": [],
+        "active_broker_service_count": 0,
         "owner_groups": [],
     }
     if os.geteuid() != 0:
@@ -102,6 +133,13 @@ def assess(
             return observed.stdout
 
     try:
+        attested = attest()
+        if (not isinstance(attested, list)
+                or any(u not in [unit for unit, _uid in APPROVED] for u in attested)
+                or len(set(attested)) != len(attested)):
+            raise ValueError("invalid broker attestation")
+        result["active_broker_services_attested"] = attested
+        result["active_broker_service_count"] = len(attested)
         records = parse_outbound_pids(collect())
         groups: dict[tuple[str, int | None], int] = {}
         attributed = 0
@@ -126,8 +164,11 @@ def assess(
             for key, count in sorted(groups.items())
         ]
         result["status"] = (
-            "HOLD_ADDITIONAL_EGRESS_OWNERS_OBSERVED"
-            if len(records) - attributed else "HOLD_SNAPSHOT_CANNOT_ATTEST_ALL_TENANTS"
+            "HOLD_BROKER_SERVICE_ATTESTATION_INCOMPLETE"
+            if len(attested) != len(APPROVED)
+            else ("HOLD_ADDITIONAL_EGRESS_OWNERS_OBSERVED"
+                  if len(records) - attributed
+                  else "HOLD_SNAPSHOT_CANNOT_ATTEST_ALL_TENANTS")
         )
     except (subprocess.SubprocessError, OSError, ValueError):
         result["status"] = "BLOCK_EGRESS_INVENTORY_UNAVAILABLE"
