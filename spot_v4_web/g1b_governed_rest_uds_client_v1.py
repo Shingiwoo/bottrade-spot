@@ -13,11 +13,14 @@ import json
 import os
 import socket
 import struct
+import subprocess
 from urllib.error import HTTPError
 from urllib.parse import parse_qsl, urlsplit
 from urllib.request import Request
 
 UDS_SOCKET = "/run/bottrade-spot-public-market/governor-web/market.sock"
+UNIFIED_SOCKET = "/run/bottrade-spot-public-market/governor-all/market.sock"
+UNIFIED_SERVICE = "spot-v4-s8-global-market-egress-hold.service"
 BROKER_UID = 977
 MAX_QUERY_BYTES = 3000
 MAX_RESPONSE_BYTES = 12 * 1024 * 1024
@@ -92,7 +95,24 @@ def approved_public_request(request: Request) -> tuple[str, dict[str, str]]:
     return parsed.path, params
 
 
-def open_governed(request: Request, *, timeout: float) -> GovernedResponse:
+def _unified_gateway_pid_verified(pid: int) -> bool:
+    if type(pid) is not int or pid <= 1:
+        return False
+    try:
+        result = subprocess.run(
+            ["/usr/bin/systemctl","show",UNIFIED_SERVICE,
+             "-p","MainPID","-p","ActiveState","--no-pager"],
+            capture_output=True,text=True,timeout=3,check=True,
+            env={"PATH":"/usr/bin:/bin","LC_ALL":"C"},
+        )
+        fields=dict(row.split("=",1) for row in result.stdout.splitlines() if "=" in row)
+        return fields.get("ActiveState")=="active" and fields.get("MainPID")==str(pid)
+    except (OSError,ValueError,subprocess.SubprocessError):
+        return False
+
+
+def open_governed(request: Request, *, timeout: float,
+                  unified: bool = False) -> GovernedResponse:
     """Request exactly once via kernel-verified local market-only egress."""
     path, params = approved_public_request(request)
     if type(timeout) not in (int, float) or not 0 < timeout <= 15:
@@ -105,11 +125,12 @@ def open_governed(request: Request, *, timeout: float) -> GovernedResponse:
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
             conn.settimeout(timeout)
-            conn.connect(UDS_SOCKET)
+            conn.connect(UNIFIED_SOCKET if unified else UDS_SOCKET)
             creds = conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
-            _pid, uid, _gid = struct.unpack("3i", creds)
-            if uid != BROKER_UID:
-                raise WebGovernorUnavailable("WEB_GOVERNOR_SERVER_UID_MISMATCH")
+            pid, uid, gid = struct.unpack("3i", creds)
+            if uid != BROKER_UID or (unified and (
+                    gid != 971 or not _unified_gateway_pid_verified(pid))):
+                raise WebGovernorUnavailable("WEB_GOVERNOR_SERVER_IDENTITY_MISMATCH")
             conn.sendall(packet)
             chunks = bytearray()
             while len(chunks) <= MAX_FRAME_BYTES:
