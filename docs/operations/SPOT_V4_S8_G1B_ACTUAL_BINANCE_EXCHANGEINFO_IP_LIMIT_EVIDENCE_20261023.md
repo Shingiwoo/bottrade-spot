@@ -20,3 +20,11 @@ Four focused tests cover same-response body/header proof, negative/missing evide
 Next: independent full same-IP sender inventory, actual dynamic quota bootstrap and coordinated reserve-send-observe cutover of Web, BS, PAPER with no direct bypass and safe rollover/429/418 handling. Only then activate UID980 Micro and original nine-file Sonar history restore, writer continuity and fresh Web signal verification.
 
 Predeploy: SOURCE_TEST_PASS / VPS_DYNAMIC_RATE_PROOF_PENDING / LIVE_GOVERNOR_HOLD / SONAR_HOLD.
+
+## Follow-up source correction: explicit negative evidence (15:04 WIB)
+
+The initial BS source-only probe was deployed and produced normal HTTP200 Binance market receipts after restart. However, one exchangeInfo HTTP200 observation did not result in a valid quota proof. A read-only BS UDS request attempted for diagnosis timed out after 12 seconds; the response body and its rateLimits cannot be independently confirmed from this attempt. No additional repeated probes authorized.
+
+The sanitizing emitter now produces a fixed negative-only HOLD_REAL_IP_QUOTA_EVIDENCE_UNTRUSTED receipt when the body is missing rateLimits, minute REQUEST_WEIGHT rule is ambiguous, header is malformed, used-weight exceeds the limit or HTTP is not 200. It must never print raw exchangeInfo symbols, a request URL, credential or header contents; even a HOLD does not authorize policy or live governor. Four focused negative/success tests PASS. Deploy source correction as an isolated immutable BS source overlay and inspect actual natural journal evidence; if no valid fresh limit receipt, retain LIVE GOVERNOR HOLD and do not claim bootstrap acceptance.
+
+The original Web, PAPER, Micro and historic Sonar services/ACLs must remain unchanged; complete per-IP sender attestation and protected live ledger absent until independently approved.
