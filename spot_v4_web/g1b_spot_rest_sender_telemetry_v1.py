@@ -144,9 +144,18 @@ def observed_public_urlopen(
     # all wrapper users in this Web process, independently of logging settings.
     # Already-in-flight calls are not cancelled; whole-IP governor is separate.
     _check_local_rest_admission()
+    # Explicitly exclusive: when the reviewed governed UDS mode is enabled,
+    # an absent or denied socket MUST NOT fall back to the direct opener.
+    uds_mode = os.environ.get("SPOT_V4_G1B_WEB_REST_TRANSPORT", "direct")
+    if uds_mode not in ("direct", "governed_uds"):
+        raise ValueError("WEB_G1B_REST_TRANSPORT_CONFIG_INVALID")
     started = time.monotonic()
     try:
-        response = opener(request, timeout=timeout)
+        if uds_mode == "governed_uds":
+            from .g1b_governed_rest_uds_client_v1 import open_governed
+            response = open_governed(request, timeout=timeout)
+        else:
+            response = opener(request, timeout=timeout)
     except HTTPError as exc:
         cooldown = _apply_local_rest_backoff(exc)
         observation = _event(endpoint, time.monotonic() - started, exc)
