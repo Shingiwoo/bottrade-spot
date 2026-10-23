@@ -32,7 +32,13 @@ def test_missing_mismatched_or_error_sources_emit_no_observation(capsys):
     ):
         assert evidence.compact_evidence(body,header,status) is None
         evidence.emit_passive_evidence(body,header,status)
-    assert not capsys.readouterr().err
+    lines=capsys.readouterr().err.splitlines()
+    assert len(lines)==4
+    assert all('"status":"HOLD_REAL_IP_QUOTA_EVIDENCE_UNTRUSTED"' in l for l in lines)
+    assert '"reason":"MISSING_RATE_LIMITS"' in lines[0]
+    assert '"reason":"USED_WEIGHT_HEADER_INVALID"' in lines[1]
+    assert '"reason":"USED_WEIGHT_EXCEEDS_RATE_LIMIT"' in lines[2]
+    assert '"reason":"UPSTREAM_NOT_HTTP200"' in lines[3]
 
 
 def test_real_bs_exchangeinfo_same_packet_with_no_extra_fetch(monkeypatch,capsys):
