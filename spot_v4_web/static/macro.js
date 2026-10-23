@@ -439,10 +439,16 @@ function renderEvents(rows) {
     appendText(forecast, "strong", numberOrDash(f.low) + " – " + numberOrDash(f.high) + (f.unit ? " " + f.unit : ""));
     appendText(forecast, "small", "Forecast awal · " + String(f.confidence || "UNAVAILABLE"));
     tr.appendChild(forecast);
-    appendText(tr, "td", correction.actual_verified === true ? fmt(correction.actual) : "WAIT_OFFICIAL",
+    const reported = row.reported_actual?.status === "SECONDARY_REPORTED_NOT_OFFICIAL_M2"
+      && row.reported_actual?.actual_verified === false
+      && typeof row.reported_actual?.value === "number"
+      ? row.reported_actual : null;
+    appendText(tr, "td", correction.actual_verified === true ? fmt(correction.actual)
+      : reported ? fmt(reported.value) + " · TERLAPOR" : "WAIT_OFFICIAL",
       correction.actual_verified === true ? "good" : "warn");
     const status = document.createElement("td");
-    appendText(status, "strong", correction.actual_verified === true ? "OFFICIAL ACTUAL" : "Belum terbit / belum valid",
+    appendText(status, "strong", correction.actual_verified === true ? "OFFICIAL ACTUAL"
+      : reported ? "HASIL RILIS TERLAPOR · M2 BELUM VERIFIED" : "Menunggu hasil terverifikasi",
       correction.actual_verified === true ? "good" : "warn");
     if (correction.actual_verified === true) {
       const assessment = correction.forecast_assessment || {};
@@ -463,6 +469,12 @@ function renderEvents(rows) {
       appendText(status, "small", "Surprise consensus M2: " + (correction.surprise_class || "UNAVAILABLE"));
       appendText(status, "small", "Sumber: " + (correction.source?.publisher || "—"));
       appendText(status, "small", "Diterima: " + dateWib(correction.observed_at));
+    } else if (reported) {
+      appendText(status, "small", "Sumber sekunder: Reuters & Trading Economics · 23 Okt 2026.");
+      appendText(status, "small", reported.forecast_range_assessment === "WITHIN_FROZEN_M1_RANGE"
+        ? "Hasil terlapor masuk kisaran forecast awal." : "Hasil terlapor di luar kisaran forecast awal.");
+      appendText(status, "small", "Belum terverifikasi langsung dari penerbit S&P Global. M2 tetap WAIT_OFFICIAL (4/6).");
+      appendText(status, "small", "Forecast awal tidak diubah. Belum dihitung sebagai surprise M2.");
     } else {
       appendText(status, "small", "Prediksi awal tidak diubah.");
     }
