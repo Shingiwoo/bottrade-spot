@@ -24,3 +24,26 @@ After real IP governor cutover, arm service flag=governed and timer together, ve
 24 Oct audit: VPS has one directly assigned globally routable IPv4, no private IPv4 and ip_forward=0. Three separate Macro Binance jobs have been safely paused/guarded (PR #1563 and #1564), Custom Signal 1m held, current Web/BS/PAPER direct until reviewed governed cutover. Ten root cron jobs point to paths of a separate Futures Paper Trading V3 distribution that do not exist on this VPS; do not interpret their names as actual active Spot REST transactions. Must still verify each running Binance Spot REST owner and unknown/non-Spot egress before signing all_senders_admission_enforced. All original nine Sonar history files remain intact.
 
 PREDEPLOY: REAL_MINUTE_SINGLEFLIGHT_HEARTBEAT_SOURCE_PASS / LIVE_GOVERNOR_HOLD / MICRO_SONAR_HOLD.
+
+## Actual VPS source deployment and maintenance acceptance — 2026-10-24 05:06–05:12 WIB
+
+- Source PR #1565 MERGED 0ef00e4454fb8d805fae8e5d41ec5dc9b748a6c6; four focused offline tests PASS. Root-owned immutable standalone source under /opt/bottrade-spot/releases/0ef00e4454fb8d805fae8e5d41ec5dc9b748a6c6/app and symlink to pinned reviewed S8 Python venv. New named service and timer installed and passed systemd-analyze verify. Timer explicitly DISABLED and INACTIVE; service default HOLD and no Internet access (PrivateNetwork=yes, AF_UNIX only, IPAddressDeny=any).
+- Source execution under real spotv4bs UID979 default HOLD rejected before even opening a socket (rc3 PASS). One explicit one-shot diagnostic through original BS UDS (still direct mode, NOT a shared-IP governor request) returned HOLD after approximately 10s; no success claim or uncontrolled repeats.
+- Independent read-only kernel peer validation confirmed original BS market.sock server UID977, GID973 and exact current systemd MainPID. Actual BS current-PID journal in preceding 20-minute window showed 3788 natural KLINES HTTP200, 39 24h tickers, 6 exchangeInfo HTTP200 and no proof of a persistent governor quota ledger. These real receipts are existing original BS direct transport, not heartbeat/governor PASS.
+
+## Source-bound follow-up
+
+- PR #1566 MERGED 0f8b2f49c5efd4f264cb9f70a06eab078838c016; four focused no-network checks PASS. Original BS UDS protocol permits MAX_RESPONSE_BYTES=16MiB plus 2048 envelope, whereas initial heartbeat capped JSON frame at 4MiB. Aligned bound in a new exact Git-pinned immutable heartbeat source /opt/bottrade-spot/releases/0f8b2f49c5efd4f264cb9f70a06eab078838c016/app. Installed ONLY one source-pin numbered 98 override for the original inactive heartbeat service. Security remains PrivateNetwork=yes, default HOLD, minute timer disabled.
+- One additional (only) one-shot explicitly flagged diagnostic from current pinned code returned an authentic original BS MARKET_ONLY_DENIED response in approximately 10s. Therefore source-only 4 tests and actual kernel peer checks pass, but genuine exchangeInfo heartbeat transport / fresh Binance proof has NOT passed. Cause of original BS denial is not proven. Do NOT activate minute timer or claim a successful real next-minute proof until source/broker negative reason is investigated without extra Binance request bursts.
+- Root-only mode0600 rollback manifests:
+  /opt/bottrade-spot/rollback/g1b-authentic-minute-heartbeat-0ef00e4454fb8d805fae8e5d41ec5dc9b748a6c6/rollback_manifest.json
+  /opt/bottrade-spot/rollback/g1b-heartbeat-frame-safe-0f8b2f49c5efd4f264cb9f70a06eab078838c016/rollback_manifest.json
+  Both preserve exact source hash, actual inactive/disabled state, and revert-only-new-heartbeat unit/source actions. No baseline BS/PAPER/Web/Micro original unit, history or trading change.
+
+## Whole-public-IP owner inventory clarification
+
+One globally assigned IPv4 directly on VPS network interface; kernel default route uses this same address as source. No private IPv4 on host and ip_forward=0. This materially reduces likelihood of shared NAT co-tenants, but DOES NOT prove that every live application sender is controlled by kernel no-bypass. Twelve Spot/S8-related timers were enumerated on VPS. Three separately packaged Binance research sender timers are actively PAUSED and their public REST code guarded in a root-owned overlay by PR #1563/#1564. Custom Signal one-minute Binance sender remains source-guarded HOLD, while active Web/BS/PAPER still DIRECT.
+
+Root user crontab contains ten historical Binance Futures Paper V3 scanner/guard/executor jobs, all referencing a Futures distribution directory and runner paths that are absent on this host at audit time. Therefore they are not evidence of actual successful Binance Futures or Spot IP requests; preserve crontab untouched since it belongs to another project. Official USD-M Futures API uses fapi.binance.com; do NOT automatically debit fapi traffic against the Spot REST quota or falsely classify it as a verified Spot owner.
+
+Scope acceptance: HEARTBEAT_SOURCE_STAGED_AND_DISABLED_PASS / THREE_NONWEB_RESEARCH_BINANCE_DIRECT_OWNERS_PAUSED_PASS / COMPLETE_IP_NO_BYPASS_STILL_HOLD / REAL_GOVERNED_MINUTE_RECEIPT_HOLD / MICRO_SONAR_LIVE_HOLD.
