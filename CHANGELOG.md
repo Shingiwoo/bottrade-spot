@@ -1,3 +1,6 @@
+## 2026-10-23 — G1B S8 PAPER actual final-sender receipts
+- New frozen SHA-pinned PAPER-only launcher observes actual completed Binance Spot public GET status, numeric X-MBX-USED-WEIGHT, and Retry-After in existing broker journal without extra HTTP calls, UDS auth changes, trading authority or synthetic governor promotion. See docs/operations/SPOT_V4_G1B_GATE_A_PAPER_ACTUAL_SENDER_ATTRIBUTION_20261023.md.
+
 ## 2026-10-23 — USDT.D CoinGecko restricted egress boot availability
 - Declare multi-user.target enablement for the new fixed-URL, UID979-only S8 Unix transport after runtime validation; no extra schedule or provider producer, original history writer unchanged. See docs/operations/SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UNIX_TRANSPORT_20261023.md.
 
