@@ -375,11 +375,17 @@ class LockedIPGovernor:
                     t < state["observed_at"] or
                     t < reserved["reserved_at"] or
                     t - reserved["reserved_at"] > MAX_INFLIGHT_AGE or
-                    actual < state["used"] or actual > state["limit"]):
+                    actual > state["limit"]):
                 state["blocked"] = True
                 self._write(state)
                 raise GovernorDenied("unreconciled IP response")
-            state["used"] = actual
+            # Binance's used-weight response header is an IP-wide sample.
+            # With multiple concurrent real upstream GETs, an older response
+            # may arrive *after* a newer response with a larger 1m counter.
+            # A smaller observation must NEVER reduce the accounted budget,
+            # but is not itself an IP ban or proof of response corruption.
+            # Our durable reserved_total remains spent for the minute.
+            state["used"] = max(state["used"], actual)
             state["observed_at"] = t
             state["inflight"].pop(request_id)
             self._write(state)
