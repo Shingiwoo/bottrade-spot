@@ -24,6 +24,12 @@ from screener_v33.spot_v4.s8_market_only_weight_gate_v1 import (
 
 MODEL = "SPOT_V4_S8_G1B_CROSS_PROCESS_IP_GOVERNOR_CORE_V1"
 OWNERS = {978: "PAPER", 979: "BS", 980: "MICRO"}
+# Observed live Web REST is a fourth same-IP owner, but UID0 Web MUST NOT
+# become an authorized broker peer: process UID0 alone cannot distinguish
+# fresh-rotation-web from unrelated root-owned programs.
+WEB_REST_INVENTORY_OWNER = "WEB_REST"
+REQUIRED_INVENTORY_OWNERS = frozenset((*OWNERS.values(), WEB_REST_INVENTORY_OWNER))
+WEB_REST_SERVICE = "fresh-rotation-web.service"
 PCT = 70
 MAX_STATE = 32768
 MAX_HEADER_AGE = 8.0
@@ -56,14 +62,23 @@ def trusted_policy(policy: Mapping[str, Any]) -> bool:
         and isinstance(policy.get("public_ip_inventory_digest"), str)
         and bool(re.fullmatch(r"[0-9a-f]{64}", policy["public_ip_inventory_digest"]))
         and isinstance(policy.get("release_sha_by_owner"), dict)
-        and set(policy["release_sha_by_owner"]) == set(OWNERS.values())
+        and set(policy["release_sha_by_owner"]) == REQUIRED_INVENTORY_OWNERS
         and all(isinstance(x, str) and re.fullmatch(r"[0-9a-f]{40}", x)
                 for x in policy["release_sha_by_owner"].values())
         and isinstance(policy.get("owner_cap_percent"), dict)
-        and set(policy["owner_cap_percent"]) == set(OWNERS.values())
+        and set(policy["owner_cap_percent"]) == REQUIRED_INVENTORY_OWNERS
         and all(type(x) is int and 0 < x <= PCT
                 for x in policy["owner_cap_percent"].values())
         and sum(policy["owner_cap_percent"].values()) <= PCT
+        # An attested declaration MUST refer to the actual Web service and
+        # an independently reviewed Web REST quota hook. This metadata is
+        # not a runtime proof: only a later verified cutover can set it true.
+        and isinstance(policy.get("web_rest_egress"), dict)
+        and policy["web_rest_egress"].get("service") == WEB_REST_SERVICE
+        and type(policy["web_rest_egress"].get("process_uid")) is int
+        and policy["web_rest_egress"]["process_uid"] == 0
+        and policy["web_rest_egress"].get("public_rest_api_covered") is True
+        and policy["web_rest_egress"].get("shared_ip_admission_enforced") is True
     )
 
 
