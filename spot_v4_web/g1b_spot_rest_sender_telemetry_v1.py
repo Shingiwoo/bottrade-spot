@@ -147,13 +147,16 @@ def observed_public_urlopen(
     # Explicitly exclusive: when the reviewed governed UDS mode is enabled,
     # an absent or denied socket MUST NOT fall back to the direct opener.
     uds_mode = os.environ.get("SPOT_V4_G1B_WEB_REST_TRANSPORT", "direct")
-    if uds_mode not in ("direct", "governed_uds"):
+    if uds_mode not in ("direct", "governed_uds", "governed_uds_unified"):
         raise ValueError("WEB_G1B_REST_TRANSPORT_CONFIG_INVALID")
     started = time.monotonic()
     try:
-        if uds_mode == "governed_uds":
+        if uds_mode in ("governed_uds", "governed_uds_unified"):
             from .g1b_governed_rest_uds_client_v1 import open_governed
-            response = open_governed(request, timeout=timeout)
+            response = open_governed(
+                request, timeout=timeout,
+                unified=(uds_mode == "governed_uds_unified"),
+            )
         else:
             response = opener(request, timeout=timeout)
     except HTTPError as exc:
