@@ -116,6 +116,31 @@
       " vs semua ETF 15D " + usd(windows["15d"].all_etf_net_usdm) +
       " · BTC belum konfirmasi; bukan sinyal entry.");
   }
+  function renderEtfHoldings(data) {
+    const view=data?.etf_btc_holdings || {};
+    const snap=view.snapshot;
+    const btc=n => typeof n==="number" && Number.isFinite(n)
+      ? formatNumber(n)+" BTC" : "—";
+    if (!snap || !["AVAILABLE","PARTIAL","STALE"].includes(view.status)) {
+      write("macroSummaryHoldingsDate","BTC Holdings belum tersedia.");
+      for (const id of ["macroSummaryHoldingsIbit","macroSummaryHoldingsFbtc",
+                        "macroSummaryHoldingsCoverage"]) write(id,"—");
+      write("macroSummaryHoldingsStatus","UNAVAILABLE · tidak sama dengan net flow USD.");
+      return;
+    }
+    const rows=Array.isArray(snap.rows)?snap.rows:[];
+    const find=t=>rows.find(x=>x.ticker===t && typeof x.holdings_btc==="number");
+    const ibit=find("IBIT"),fbtc=find("FBTC");
+    write("macroSummaryHoldingsIbit",ibit?btc(ibit.holdings_btc):"—");
+    write("macroSummaryHoldingsFbtc",fbtc?btc(fbtc.holdings_btc):"—");
+    write("macroSummaryHoldingsCoverage",snap.coverage_count+"/"+snap.universe_count);
+    write("macroSummaryHoldingsDate","Holdings tanggal: "+
+      (snap.date_range?.earliest || "—")+" – "+(snap.date_range?.latest || "—")+
+      (view.status==="STALE"?" · STALE":""));
+    write("macroSummaryHoldingsStatus",snap.total_status==="COMPLETE_SAME_DATE"
+      ? "Total ETF AS: "+btc(snap.total_holdings_btc)
+      : "Total ETF AS: UNAVAILABLE (penerbit/tanggal belum lengkap). Rincian di /macro.");
+  }
   function renderEtfReaction(data) {
     const x=data?.etf_btc_reaction || {};
     const s=x.snapshot;
@@ -195,6 +220,7 @@
     const baseline = data.baseline;
     if (!baseline) {
       renderEtfFlow(data);
+      renderEtfHoldings(data);
       renderEtfReaction(data);
       renderToday(data);
       write("macroSummaryWeek", data.week_id || "—");
@@ -233,7 +259,8 @@
       : "Belum ada koreksi M7 untuk minggu ini. Forecast awal tetap disimpan.");
     renderToday(data);
     renderEtfFlow(data);
-      renderEtfReaction(data);
+    renderEtfHoldings(data);
+    renderEtfReaction(data);
     renderEvents(data);
   }
 

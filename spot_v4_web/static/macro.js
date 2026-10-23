@@ -142,6 +142,60 @@ function renderEtfFlow(data) {
     history.appendChild(tr);
   }
 }
+function renderEtfHoldings(data) {
+  const view=data?.etf_btc_holdings || {};
+  const snap=view.snapshot;
+  const rows=$("macroHoldingsRows");
+  rows?.replaceChildren();
+  fill("macroHoldingsStatus",view.status || "UNAVAILABLE");
+  const btc=n => typeof n==="number" && Number.isFinite(n)
+    ? fmt(n)+" BTC" : "—";
+  const change=n => typeof n==="number" && Number.isFinite(n)
+    ? (n>0?"+":"")+fmt(n)+" BTC" : "—";
+  if (!snap || !["AVAILABLE","PARTIAL","STALE"].includes(view.status)) {
+    for (const k of ["macroHoldingsIbit","macroHoldingsFbtc","macroHoldingsCoverage",
+                      "macroHoldingsAll"]) fill(k,"—");
+    fill("macroHoldingsFreshness","Belum tersedia sumber data holdings yang valid.");
+    fill("macroHoldingsNotice","UNAVAILABLE — jangan menyalin angka screenshot sebagai data live.");
+    if (rows) {const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=5;td.textContent="Data holdings belum tersedia.";
+      tr.appendChild(td);rows.appendChild(tr);}
+    return;
+  }
+  const items=Array.isArray(snap.rows)?snap.rows:[];
+  const byTicker=key=>items.find(x=>x.ticker===key && typeof x.holdings_btc==="number");
+  const ibit=byTicker("IBIT"),fbtc=byTicker("FBTC");
+  fill("macroHoldingsIbit",ibit?btc(ibit.holdings_btc)+" · "+ibit.date:"—");
+  fill("macroHoldingsFbtc",fbtc?btc(fbtc.holdings_btc)+" · "+fbtc.date:"—");
+  fill("macroHoldingsCoverage",snap.coverage_count+"/"+snap.universe_count+" ETF AS");
+  fill("macroHoldingsAll",snap.total_status==="COMPLETE_SAME_DATE"
+    ? btc(snap.total_holdings_btc) : "UNAVAILABLE");
+  fill("macroHoldingsFreshness","Sumber: kompilasi data penerbit · dibaca "+
+    dateWib(snap.fetched_at_utc)+" · holdings bertanggal "+
+    (snap.date_range?.earliest || "—")+" s.d. "+(snap.date_range?.latest || "—")+
+    (view.status==="STALE"?" · STALE":""));
+  if (rows && !items.length) {
+    const tr=document.createElement("tr"),td=document.createElement("td");
+    td.colSpan=5;td.textContent="Tidak ada ETF yang tervalidasi.";
+    tr.appendChild(td);rows.appendChild(tr);
+  }
+  for (const item of items) {
+    if (!rows)break;
+    const tr=document.createElement("tr");
+    for (const label of [item.ticker,btc(item.holdings_btc),
+                         change(item.change_1d_btc),item.date,
+                         item.crosscheck || "NOT_CROSSCHECKED"]) {
+      const td=document.createElement("td");td.textContent=label??"—";tr.appendChild(td);
+    }
+    rows.appendChild(tr);
+  }
+  const warning=snap.total_status!=="COMPLETE_SAME_DATE"
+    ? "PARTIAL COVERAGE / MIXED DATES: hanya "+snap.coverage_count+" dari "+
+      snap.universe_count+" ETF AS, tanggal penerbit berbeda. Total seluruh ETF tidak dihitung."
+    : "Total seluruh ETF AS tersedia dari penerbit pada tanggal seragam.";
+  fill("macroHoldingsNotice",(view.status==="STALE"?"DATA STALE — ":"")+warning+
+    " Δ BTC 1D adalah perubahan holdings dari penyedia, BUKAN net flow USD / transaksi beli BTC. Tidak mengubah M1/M7 maupun sinyal trading.");
+}
 function renderEtfReaction(data) {
   const flow = data?.etf_btc_reaction || {};
   const snap = flow.snapshot;
@@ -386,6 +440,7 @@ function render(data) {
   fill("supportResistance", "Support: " + asText(base.support) + " · Resistance: " + asText(base.resistance));
   renderToday(data);
   renderEtfFlow(data);
+  renderEtfHoldings(data);
   renderEtfReaction(data);
   renderEvents(data.events);
   renderDaily(data.daily_paths);
