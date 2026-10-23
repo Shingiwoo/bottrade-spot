@@ -142,6 +142,18 @@ def _descriptive(history:list[dict[str,Any]],daily:list[dict[str,Any]],*,now:dat
             nxt=close_by_date.get((date.fromisoformat(day)+timedelta(days=step)).isoformat())
             if nxt:prices.append(nxt)
         prev5=history[max(0,i-4):i+1]
+        high_bar=max(prices,key=lambda candle:candle["high"]) if prices else None
+        low_bar=min(prices,key=lambda candle:candle["low"]) if prices else None
+        high_day=(datetime.fromtimestamp(high_bar["start_ms"]/1000,UTC).date().isoformat()
+                  if high_bar else None)
+        low_day=(datetime.fromtimestamp(low_bar["start_ms"]/1000,UTC).date().isoformat()
+                 if low_bar else None)
+        # A high before a later low is provable from separate UTC daily bars.
+        # Same-day extremes have unknown intraday ordering; do not invent a drawdown.
+        after_peak_pct=(
+            _pct(high_bar["high"],low_bar["low"])
+            if high_bar and low_bar and high_day<low_day else None
+        )
         results.append({
             "trade_date":day,
             "ibit_usdm":flow["ibit_usdm"],"total_usdm":flow["net_usdm"],
@@ -151,9 +163,75 @@ def _descriptive(history:list[dict[str,Any]],daily:list[dict[str,Any]],*,now:dat
             "btc_change_next":future,
             "next_72h_high_pct":round(max(_pct(current["close"],p["high"]) for p in prices),3) if prices else None,
             "next_72h_low_pct":round(min(_pct(current["close"],p["low"]) for p in prices),3) if prices else None,
+            "next_72h_high_usdt":high_bar["high"] if high_bar else None,
+            "next_72h_low_usdt":low_bar["low"] if low_bar else None,
+            "next_72h_high_day_utc":high_day,
+            "next_72h_low_day_utc":low_day,
+            "peak_to_later_trough_pct":after_peak_pct,
+            "completed_72h":all(future.get(f"{x*24}h") is not None for x in HIST_DAYS),
             "status":"RETROSPECTIVE_DESCRIPTIVE_NOT_PUBLICATION_ANCHORED",
         })
     return results
+
+def _archive_historical_cases(home:Path, snap:dict[str,Any])->int:
+    """Immutable case-by-case archive, only after 3 future UTC daily closes.
+
+    Never assigns a historical Farside publication time. Storing immutable
+    descriptive rows prevents the rolling 15-trading-day window from erasing
+    past comparisons. First validated snapshot per case wins; no hindsight edits.
+    """
+    folder=home/"cases"
+    if folder.is_symlink():raise ReactionError("ARCHIVED_CASE_PATH_SYMLINK")
+    folder.mkdir(parents=True,exist_ok=True)
+    committed=0
+    for row in snap["historical_descriptive"]:
+        if not row.get("completed_72h"):
+            continue
+        trade_day=row["trade_date"]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",trade_day):
+            raise ReactionError("BAD_ARCHIVED_CASE_DATE")
+        record={
+            "schema":"SPOT_V4_ETF_BTC_HISTORICAL_CASE_V1",
+            "trade_date":trade_day,
+            "etf_evidence_hash":snap["etf_source_hash"],
+            "etf_source":"FARSIDE_INVESTORS_USD_MILLIONS",
+            "btc_source":"BINANCE_SPOT_BTCUSDT_UTC_CLOSED_1D",
+            "publication_timestamp_verified":False,
+            "case_type":"RETROSPECTIVE_DESCRIPTIVE_NOT_CAUSAL",
+            "metrics":row,
+            **NONE,
+        }
+        record["content_hash"]=_hash(record)
+        file=folder/(trade_day+".json")
+        try:
+            with file.open("x",encoding="utf-8") as h:
+                json.dump(record,h,sort_keys=True,ensure_ascii=False)
+                h.write("\n");h.flush();os.fsync(h.fileno())
+            committed+=1
+        except FileExistsError:
+            previous=_read(file,home)
+            if not previous or previous.get("schema")!=record["schema"] or previous.get("trade_date")!=trade_day or _hash(previous)!=previous.get("content_hash"):
+                raise ReactionError("ARCHIVED_CASE_INTEGRITY_FAILURE")
+    return committed
+
+
+def _read_case_archive(home:Path,*,max_items:int=120)->list[dict[str,Any]]:
+    folder=home/"cases"
+    if folder.is_symlink() or not folder.is_dir():return []
+    output=[]
+    for path in sorted(folder.glob("*.json"),reverse=True)[:max_items]:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.json",path.name) is None:continue
+        row=_read(path,home)
+        if not row or row.get("schema")!="SPOT_V4_ETF_BTC_HISTORICAL_CASE_V1" or row.get("trade_date")+".json"!=path.name:
+            continue
+        if _hash(row)!=row.get("content_hash") or row.get("case_type")!="RETROSPECTIVE_DESCRIPTIVE_NOT_CAUSAL" or row.get("publication_timestamp_verified") is not False:
+            continue
+        if any(row.get(k)!=v for k,v in NONE.items()):continue
+        details=row.get("metrics")
+        if not isinstance(details,dict) or not details.get("completed_72h"):continue
+        output.append(row)
+    return output
+
 
 def _first_record(flow:dict[str,Any],btc:float,now:datetime)->dict[str,Any]:
     snap=flow["snapshot"]
@@ -284,6 +362,9 @@ def publish(research_root:Path|str,*,now:datetime|None=None,
                 "endTime":int(t.timestamp()*1000),"limit":160})
         hourly=_klines(h_raw,now=t,interval="1h")
     output=assemble(flow,first,daily,hourly,t)
+    # Persist completed historical comparisons separately from the rolling
+    # latest ETF data. Does not mutate any earlier evidence snapshots.
+    _archive_historical_cases(home,output)
     evid=home/"evidence"/(output["content_hash"]+".json")
     if not evid.exists():
         try:
@@ -320,14 +401,23 @@ def read_reaction(research_root:Path|str,*,now:datetime|None=None)->dict[str,Any
         return default
     if any(record.get(k)!=v for k,v in NONE.items()):
         return default
+    # Derived presentation only; underlying hash-verified snapshot is immutable.
+    archive=_read_case_archive(root)
+    view=dict(record)
+    view["historical_archive"]=archive
+    candidates=[x for x in archive if
+                isinstance(x.get("metrics"),dict)
+                and x["metrics"].get("ibit_usdm",0)>=BURST_THRESHOLD_USDM
+                and x["metrics"].get("total_usdm",0)>0]
+    view["featured_historical_case"]=candidates[0] if candidates else (archive[0] if archive else None)
     try:
         generated=datetime.fromisoformat(record["computed_at_utc"])
         if generated>t or (t-generated).total_seconds()>7200:
             return {**default,"status":"STALE","reason":"REACTION_REFRESH_OVERDUE",
-                         "snapshot":record}
+                         "snapshot":view}
         flow=read_flow(research_root,now=t)
         if flow.get("status")!="AVAILABLE" or (flow.get("snapshot") or {}).get("content_hash")!=record.get("etf_source_hash"):
-            return {**default,"status":"STALE","reason":"ETF_EVIDENCE_CHANGED_OR_STALE","snapshot":record}
+            return {**default,"status":"STALE","reason":"ETF_EVIDENCE_CHANGED_OR_STALE","snapshot":view}
     except (ValueError,TypeError):
         return default
-    return {"status":"AVAILABLE","reason":None,"snapshot":record,**NONE}
+    return {"status":"AVAILABLE","reason":None,"snapshot":view,**NONE}
