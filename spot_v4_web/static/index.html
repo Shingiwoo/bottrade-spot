@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
   <link rel="stylesheet" href="/static/app.css?v=funnel-macro-sync-20261022-r1">
-  <link rel="stylesheet" href="/static/macro-summary-modal.css?v=etf-flow-20261020-r1">
+  <link rel="stylesheet" href="/static/macro-summary-modal.css?v=etf-dual-20261023-r1">
   <link rel="stylesheet" href="/static/live-monitor-layout.css?v=20261021-v2">
 </head>
 <body>
@@ -70,7 +70,7 @@
         <strong id="activeCount">—</strong>
         <small id="marketRefTime">ref —</small>
       </div>
-      <div class="compact-context-item compact-session-prior" aria-label="WIB Session Prior, historical operator context only">
+      <div class="compact-context-item compact-session-prior" aria-label="WIB Session Prior historical context only">
         <span>WIB Session Prior</span>
         <strong id="windowPriorLabel">—</strong>
         <small id="windowPriorEvidence">—</small>
@@ -131,11 +131,18 @@
           <h3>Institutional Flow Radar · ETF BTC AS</h3>
           <p class="macro-mini-muted" id="macroSummaryEtfDate">Menunggu data Farside.</p>
           <p class="macro-mini-muted" id="macroSummaryEtfHealth">Status pengambilan sumber belum diperiksa.</p>
-          <div class="macro-mini-summary">
-            <div><small>Total ETF</small><strong id="macroSummaryEtfTotal">—</strong></div>
-            <div><small>BlackRock IBIT</small><strong id="macroSummaryEtfIbit">—</strong></div>
-            <div><small>Selain IBIT</small><strong id="macroSummaryEtfOther">—</strong></div>
+          <div class="macro-etf-dual-wrap" role="region" aria-label="Perbandingan net flow ETF berdasarkan periode">
+            <table class="macro-etf-dual-table">
+              <thead><tr><th scope="col">Periode</th><th scope="col">BlackRock IBIT</th><th scope="col">Total Semua ETF</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">1D</th><td><strong id="macroSummaryEtfIbit">—</strong></td><td><strong id="macroSummaryEtfTotal">—</strong></td></tr>
+                <tr><th scope="row">5D</th><td><strong id="macroSummaryEtfIbit5d">—</strong></td><td><strong id="macroSummaryEtfTotal5d">—</strong></td></tr>
+                <tr><th scope="row">15D</th><td><strong id="macroSummaryEtfIbit15d">—</strong></td><td><strong id="macroSummaryEtfTotal15d">—</strong></td></tr>
+              </tbody>
+            </table>
           </div>
+          <p class="macro-mini-muted">US$ juta (M) · 1D/5D/15D = hari perdagangan. Sumber kedua kolom: Farside.</p>
+          <div class="macro-mini-muted">ETF selain IBIT (1D): <strong id="macroSummaryEtfOther">—</strong></div>
           <div id="macroSummaryEtfStatus" class="macro-mini-correction">Sumber ETF belum tersedia.</div>
         </section>
         <section class="macro-mini-block" aria-label="Rilis ekonomi terdekat" hidden>
@@ -779,7 +786,7 @@
   <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r3-basic">
   <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r3-basic"></script>
   <script src="/static/app.js?v=funnel-macro-sync-20261022-r1"></script>
-  <script defer src="/static/macro-summary-modal.js?v=20261021-inline-v1"></script>
+  <script defer src="/static/macro-summary-modal.js?v=etf-dual-20261023-r1"></script>
   <script defer src="/static/live-monitor-layout.js?v=20261021-v2"></script>
 </body>
 </html>

@@ -75,8 +75,14 @@ function renderEtfFlow(data) {
   const issuer = $("macroEtfIssuerRows"), history = $("macroEtfRecentRows");
   issuer.replaceChildren();
   history.replaceChildren();
-  if (!item || !["AVAILABLE","STALE"].includes(flow.status)) {
-    for (const id of ["macroEtfTotal","macroEtfIbit","macroEtfOther","macroEtfClass","macroEtf5d","macroEtf15d"])
+  const windows = item?.period_comparison || {};
+  const comparable = ["1d","5d","15d"].every(key =>
+    windows[key] &&
+    typeof windows[key].ibit_net_usdm === "number" && Number.isFinite(windows[key].ibit_net_usdm) &&
+    typeof windows[key].all_etf_net_usdm === "number" && Number.isFinite(windows[key].all_etf_net_usdm));
+  if (!item || !["AVAILABLE","STALE"].includes(flow.status) || !comparable) {
+    for (const id of ["macroEtfTotal","macroEtfIbit","macroEtfOther","macroEtfClass",
+                       "macroEtf5d","macroEtf15d","macroEtfIbit5d","macroEtfIbit15d"])
       fill(id, "—");
     fill("macroEtfDate", "Data Farside belum tersedia atau bukti tidak valid; tidak mengarang angka.");
     fill("macroEtfBtcConfirm", "Belum diverifikasi");
@@ -86,17 +92,29 @@ function renderEtfFlow(data) {
   }
   const usd = value => typeof value === "number" && Number.isFinite(value)
     ? (value > 0 ? "+" : "") + fmt(value) + "M" : "—";
-  fill("macroEtfTotal", usd(item.total_net_usdm));
-  fill("macroEtfIbit", usd(item.ibit_net_usdm));
-  fill("macroEtfOther", usd(item.non_ibit_net_usdm));
-  fill("macroEtf5d", usd(item.net_5d_usdm));
-  fill("macroEtf15d", usd(item.net_15d_usdm));
+  const signed = (id, amount) => {
+    fill(id, usd(amount));
+    const cell = $(id);
+    if (cell) {
+      cell.classList.remove("etf-positive", "etf-negative");
+      if (amount > 0) cell.classList.add("etf-positive");
+      if (amount < 0) cell.classList.add("etf-negative");
+    }
+  };
+  signed("macroEtfTotal", windows["1d"].all_etf_net_usdm);
+  signed("macroEtfIbit", windows["1d"].ibit_net_usdm);
+  signed("macroEtfOther", windows["1d"].non_ibit_net_usdm);
+  signed("macroEtf5d", windows["5d"].all_etf_net_usdm);
+  signed("macroEtfIbit5d", windows["5d"].ibit_net_usdm);
+  signed("macroEtf15d", windows["15d"].all_etf_net_usdm);
+  signed("macroEtfIbit15d", windows["15d"].ibit_net_usdm);
   fill("macroEtfClass", item.flow_class || "UNAVAILABLE");
   fill("macroEtfBtcConfirm", "Belum diverifikasi");
   fill("macroEtfCrosscheck", "Belum diverifikasi");
   fill("macroEtfDate", "Tanggal perdagangan: " + (item.as_of_trade_date || "—") +
     " · Source: Farside Investors · " + (item.data_age_calendar_days ?? "—") +
-    " hari kalender lalu · " + (flow.status === "STALE" ? "DATA STALE" : "DATA RECENT"));
+    " hari kalender lalu · " + (flow.status === "STALE" ? "DATA STALE" : "DATA RECENT") +
+    " · Periode 15D: " + windows["15d"].start_trade_date + " s.d. " + windows["15d"].end_trade_date);
   let note = "";
   if (item.flow_class === "SELECTIVE_INFLOW")
     note = "IBIT positif tetapi ETF lain net outflow → SELECTIVE_INFLOW, belum broad accumulation.";

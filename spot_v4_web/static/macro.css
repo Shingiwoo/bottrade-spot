@@ -9,4 +9,14 @@
 @media(max-width:900px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.scenario-grid{grid-template-columns:1fr}.daily-grid{grid-template-columns:1fr}.top{flex-direction:column}.wrap{padding:12px}.summary,.section{padding:14px}}
 /* Daily Macro v1 is display-only; keep weekly panels unchanged. */
 #macroTodayPost{margin-top:14px}#macroTodayMeta{overflow-wrap:anywhere}
-\n.etf-detail{margin-top:14px}.etf-detail summary{cursor:pointer;font-weight:700;padding:8px 0}.etf-detail table{margin:10px 0}.etf-detail a{color:var(--accent)}\n
+\n.etf-detail{margin-top:14px}.etf-detail summary{cursor:pointer;font-weight:700;padding:8px 0}.etf-detail table{margin:10px 0}.etf-detail a{color:var(--accent)}\n\n/* ETF dual-view: same trading-day ranges, two separate USD flow scopes. */
+.etf-dual-wrap{margin-top:14px;max-width:100%;overflow-x:auto;border:1px solid var(--stroke);border-radius:10px;background:var(--surface2)}
+.etf-dual-table{min-width:0;width:100%;table-layout:fixed;border-collapse:collapse}
+.etf-dual-table th,.etf-dual-table td{padding:13px 12px;text-align:right;overflow-wrap:anywhere}
+.etf-dual-table th:first-child,.etf-dual-table td:first-child{text-align:left;width:20%}
+.etf-dual-table thead th{font-size:13px;color:var(--text);background:#203149}
+.etf-dual-table tbody th{color:var(--muted);font-weight:700}
+.etf-dual-table td strong{font-variant-numeric:tabular-nums;font-size:clamp(13px,1.5vw,19px)}
+.etf-dual-table tbody tr:last-child td,.etf-dual-table tbody tr:last-child th{border-bottom:0}
+@media(max-width:480px){.etf-dual-table th,.etf-dual-table td{padding:11px 5px;font-size:12px}.etf-dual-table td strong{font-size:13px}}
+\n.etf-positive{color:#70d7b3}.etf-negative{color:#f59b95}\n
