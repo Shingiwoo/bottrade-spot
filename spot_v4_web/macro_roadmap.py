@@ -349,6 +349,9 @@ def build_macro_roadmap(research_root: Path | str,
     # Independent ETF evidence: never M1/M2 actual, M3 reaction or M7 authority.
     from .etf_flow_radar import read_flow
     response["institutional_flow"] = read_flow(research_root, now=moment)
+    # BTC units from issuer-derived holdings, independent of Farside USD flow.
+    from .etf_btc_holdings_v1 import read as read_btc_holdings
+    response["etf_btc_holdings"] = read_btc_holdings(research_root, now=moment)
     # Research-only independent timing / BTC candle observation, never trading.
     from .etf_btc_reaction_v1 import read_reaction
     response["etf_btc_reaction"] = read_reaction(research_root, now=moment)

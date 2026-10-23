@@ -1,0 +1,14 @@
+[Unit]
+Description=Read-only BTC ETF holdings checks in Asia/Jakarta
+
+[Timer]
+OnCalendar=*-*-* 07:50:00 Asia/Jakarta
+OnCalendar=*-*-* 13:50:00 Asia/Jakarta
+OnCalendar=*-*-* 20:50:00 Asia/Jakarta
+OnCalendar=*-*-* 23:50:00 Asia/Jakarta
+AccuracySec=60s
+Persistent=true
+Unit=spot-v4-etf-btc-holdings-v1.service
+
+[Install]
+WantedBy=timers.target
