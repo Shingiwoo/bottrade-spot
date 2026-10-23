@@ -1,0 +1,32 @@
+# G1B coordinated Web / BS / PAPER market UDS cutover rehearsal — actual VPS closeout
+
+Date 2026-10-23, 19:52–20:18 WIB. Status: **transport readiness PASS, real shared IP quota LIVE HOLD**. This was a bounded test-and-restore maintenance session on a development-stage bot, with no active trading.
+
+## Verified blockers removed
+
+- Source PR #1554 MERGED SHA 93d2062482f50c094dad54558a79cd7c1f3e4b38: the original UID977 unified market-only gateway could not issue HTTPS or write its quota state because PrivateNetwork=yes, AF_UNIX only, IPAddressDeny=any and ProtectSystem=strict lacking ReadWritePaths. The existing policy directory /etc/bottrade-spot root 0700 also denied UID977 traverse.
+- Exactly one new systemd override 98 opens AF_INET/AF_INET6 and scopes quota writes to /var/lib/bottrade-spot-s8/g1b-real-ip-governor-v1. Provisioned empty UID977/GID971 mode0700 quota directory, and a POSIX ACL granting only UID977 execute/traverse on /etc/bottrade-spot. Existing files remain root-only 0600 and its secrets subdirectory 0700, verified unreadable to UID977. Original gateway source still checks complete root operator policy BEFORE outbound HTTP; NO policy was created or forged. Four focused tests PASS.
+- The existing BS and frozen PAPER broker apps were cloned into reviewed root-owned source releases /opt/bottrade-spot/releases/g1b-bs-unified-uds-93d20624-20261023/app and /opt/bottrade-spot/releases/g1b-paper-unified-uds-93d20624-20261023/app. In each, exactly one current Git guarded-session wrapper was updated and one exact current Git unified Unix client added; ALL other broker files remained SHA-identical, including PAPER frozen modules. Each actual systemd broker got only its own new number97 source path drop-in, with explicit mode=direct. No original trade/READY/PAPER/BE/LIVE state changed.
+- UID977 real Python smoke: direct session unchanged for fixed owner BS UID979 and PAPER UID978, while opt-in Unix-only with missing policy yielded fail-closed and no direct HTTP fallback.
+- NATURAL real Binance source receipts from the new broker PIDs before rehearsal: BS 221 genuine HTTP200 with actual one-minute IP header, PAPER 8 genuine HTTP200 with the same class of header. This demonstrates source overlay backward compatibility, **not** governed-mode market success.
+- During a short deliberate two-broker maintenance rehearsal, both original S8 market timers were stopped and each broker used a temporary number99 override: governed_uds mode, PrivateNetwork=yes, AF_UNIX only, IPAddressDeny=any. One actual UID979 and one UID978 kernel-authorized public klines request through each original broker was denied MARKET_ONLY_DENIED by the missing-policy gateway, with ZERO direct external TLS sockets from either new process. **Both temporary overrides were removed automatically; original direct mode and timers were restarted.**
+- Web similarly used a temporary exclusive governed_uds_unified mode override; /health, /macro and /api/v2/sonar stayed HTTP200 and candidate chart returned controlled HTTP503 with no trusted quota policy. The temporary Web override was removed and Web restarted in original direct mode. WebSockets and other Web source files unchanged.
+- Source PR #1555 MERGED SHA d1f7d62bc35cb220642175b73cfa33cc314f4d4a: discovered the single unified gateway had first-minute bootstrap but did NOT use its durable NEXT-minute control method. The single original gateway sender now permits ONLY fixed BS UID979 unfiltered public exchangeInfo to reserve a next-minute probe after a real boundary, executes exactly ONE public GET, and reconciles the SAME decoded response with genuine weight header before atomic ledger commit. 429/418 poison and no automatic retry; Web/PAPER cannot trigger a new quota minute. Three new + four existing critical tests = **7 PASS**.
+- The new gateway source was deployed as root-owned immutable /opt/bottrade-spot/releases/g1b-unified-rollover-d1f7d62b-20261023/app by replacing exactly the single original shared gateway module (Git SHA256 305335d19da5a46ad8900e25ec25c9f65cd6a4e5ec81e4a310e17c42e7f7b83e). Existing gateway override number99 points to this reviewed app using the original trusted Python venv; override number98 retains network and ledger write sandbox. Actual UID977 source import and no-policy fail-closed PASS; new gateway PID1909208 active with socket owner977:GID971 mode0660.
+
+## Actual remaining LIVE proof
+
+The root policy /etc/bottrade-spot/spot_v4_s8_global_ip_owners_attestation_v1.json is ABSENT, and the protected ledger directory is intentionally EMPTY. Hence **no market request has been admitted through the governed gateway**. Do not infer LIVE from 4+7 synthetic tests or the rehearsed negative responses. Original BS/PAPER/Web have been restored to direct mode to preserve market data until an honest full-IP owner inventory and policy cutover exist.
+
+To attain LIVE GOVERNOR PASS: independently identify and prove all same-public-IP Binance REST senders including intermittent timers and Web, eliminate direct bypass while keeping WebSocket, prepare root-reviewed owner attestation, then freeze original senders and switch Web+BS+PAPER together to exclusive UDS with a legitimate initial exchangeInfo header, two observed minute boundaries, ban handling and rollback. Only then admit UID980 Micro market-only refresh and restart real Attention Sonar writer using the nine original already-intact historical files and 114642 matched pulse registration IDs. Binance official REST source: https://developers.binance.com/en/docs/products/spot/rest-api .
+
+## Safety/rollback
+
+Real services, sockets, timers, Web/health and Sonar remain active after the test; Web Sonar HTTP200 still truthful STALE with 100 historical coins. Protected Micro latest size380927/mtime1791690090 and historical Sonar latest size273989/mtime1792623103 unchanged.
+
+Root-only mode0600 rollback manifests:
+- /opt/bottrade-spot/rollback/g1b-gateway-egress-ready-93d2062482f50c094dad54558a79cd7c1f3e4b38/rollback_manifest.json
+- /opt/bottrade-spot/rollback/g1b-bs-paper-unified-uds-93d20624-20261023/rollback_manifest.json
+- /opt/bottrade-spot/rollback/g1b-unified-rollover-d1f7d62b-20261023/rollback_manifest.json
+
+FINAL: GATEWAY_NETWORK_LEDGER_CONFIG_PASS / BOTH_CLIENT_SOURCE_DEPLOY_PASS / THREE_OWNER_UNIX_NEGATIVE_CUTOVER_REHEARSAL_PASS / UNIFIED_NEXT_MINUTE_GATEWAY_SOURCE_DEPLOY_PASS / REAL_SHARED_IP_GOVERNOR_LIVE_HOLD / MICRO_SONAR_LIVE_HOLD.
