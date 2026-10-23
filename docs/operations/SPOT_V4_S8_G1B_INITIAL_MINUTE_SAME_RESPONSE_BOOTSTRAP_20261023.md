@@ -22,3 +22,18 @@ Deploy source pinned to merged Git only as replacement static UID977 no-network 
 Operator attestation of ALL Binance REST senders behind public IP; enforce no direct Binance REST bypass with network protections preserving Web UI/WebSocket; guarded all-owner shared ledger cutover and real multi-minute traffic/429/418 acceptance. Only then activate UID980 Micro for fresh FAST inputs and certify single Sonar writer/watermarks and fresh Web. Nine historical Sonar files are already intact, so no historic copy is required.
 
 Predeploy: FIRST_MINUTE_SOURCE_PASS / LIVE_GOVERNOR_HOLD / MICRO_SONAR_LIVE_HOLD.
+
+## Actual VPS isolated deploy and verification — 2026-10-23 18:32–18:36 WIB
+
+- Source PR #1550 MERGED SHA 818d71c7c690eadbdb86045b1ccaac46a9643191. Exactly FOUR targeted offline tests PASS. No Binance requests performed by the tests.
+- New root-owned Git-pinned immutable app /opt/bottrade-spot/releases/818d71c7c690eadbdb86045b1ccaac46a9643191/app with trusted existing Python venv. Exact merged source hashes: real shared-IP core 75a311526a360794d2f3dd74ffae3bf041d2188733d770cee9ea759a4922544a; unified gateway d8699b949b96f26ace3dd597d63f6f50997dd2c980a1f42394f3471da272cd20.
+- Only the existing static/manual spot-v4-s8-global-market-egress-hold.service was repointed to the new reviewed release; unit verified with systemd-analyze and restarted. Actual ACTIVE PID1868671, owner UID977, PrivateNetwork=yes, RestrictAddressFamilies=AF_UNIX, IPAddressDeny=all. Gateway cannot issue any external Binance requests in this release.
+- Actual socket ownership UID977:GID971 and mode0660 preserved; an unauthorized root client not matching exact Web systemd MainPID was rejected by kernel-attested dispatcher. A UID977 unit-specific import check using its PINNED venv confirmed missing full-IP policy and ledger still fails closed. An initial manual import used the OS Python interpreter without application dependencies; corrected to pinned venv, and the correct actual UID977 test PASS. Existing BS/PAPER/Web services remained active and unchanged, with their original direct traffic modes.
+- Operator whole-IP attestation and actual protected live quota ledger remain absent. No actual initial-minute Binance GET was sent through the gateway. The script provides an egress-path implementation that is READY FOR A FUTURE REVIEWED CUTOVER, not live actual IP admission.
+- Root-only rollback mode0600: /opt/bottrade-spot/rollback/g1b-initial-minute-818d71c7c690eadbdb86045b1ccaac46a9643191/rollback_manifest.json. Previous pinned isolated gateway unit saved at same location. Rollback affects only the new static gateway unit; does not change BS/PAPER/Web/Micro, trades or historical Sonar.
+- Previous real original nine-file Sonar parity remains certified at 954546364 bytes and 114642 unique registrations, but Micro data is not fresh and /api/v2/sonar remains STALE.
+
+Postdeploy: FIRST_MINUTE_BOOTSTRAP_GATEWAY_SOURCE_AND_ISOLATED_RUNTIME_PASS / REAL_SHARED_IP_CUTOVER_HOLD / MICRO_SONAR_LIVE_HOLD.
+
+## Next concrete cutover
+Independently attest every Binance REST egress tenant and enforce no-bypass for Web/BS/PAPER while preserving WebSockets. Establish trusted complete operator policy, live protected ledger, and real gateway network sender; switch all three services to reviewed UDS with atomic rollback. Confirm real Binance first-minute exchangeInfo+header, subsequent reserved rollover across multiple minute boundaries, 429/418 handling and that old direct connections stop. Only then admit UID980 Micro guarded requests and resume natural fresh Sonar producer under a frozen single writer. Do not re-copy intact original historical files.
