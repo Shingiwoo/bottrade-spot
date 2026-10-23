@@ -1,3 +1,6 @@
+## 2026-10-23 — G1B Custom Signal direct 1m Klines final sender receipt
+- Source-only response/transport telemetry wrapper captures actual Binance IP weight/Retry-After without more calls, altering lifecycle, Telegram or quota authority. Original runtime code differs from main; exact-pinned overlay required. 33 tests PASS; Gate A/B and full 8/14 causal join HOLD. See docs/operations/SPOT_V4_S8_G1B_CUSTOM_SIGNAL_FINAL_SENDER_AND_STAGE_CAUSAL_AUDIT_20261023.md.
+
 ## 2026-10-23 — G1B S8 PAPER actual final-sender receipts
 - New frozen SHA-pinned PAPER-only launcher observes actual completed Binance Spot public GET status, numeric X-MBX-USED-WEIGHT, and Retry-After in existing broker journal without extra HTTP calls, UDS auth changes, trading authority or synthetic governor promotion. See docs/operations/SPOT_V4_G1B_GATE_A_PAPER_ACTUAL_SENDER_ATTRIBUTION_20261023.md.
 

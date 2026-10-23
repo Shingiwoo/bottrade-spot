@@ -1,3 +1,6 @@
+## 2026-10-23 — G1B Custom Signal final sender fixed endpoint source
+- CHANGE_ID S8_G1B_CUSTOM_SIGNAL_KLINES_SENDER_20261023. Read-only 1m Klines HTTP response headers, no discretionary API source or quota permission. Never overwrite divergent pinned tracker wholesale. Safe immutable current release overlay and natural receipt required. See docs/operations/SPOT_V4_S8_G1B_CUSTOM_SIGNAL_FINAL_SENDER_AND_STAGE_CAUSAL_AUDIT_20261023.md.
+
 ## 2026-10-23 — G1B PAPER frozen sender read-only receipts
 - CHANGE_ID SPOT_V4_S8_G1B_GATE_A_PAPER_ACTUAL_HTTP_RESPONSE_20261023; new bounded telemetry-only launcher verifies exact frozen PAPER broker and egress SHA before sending any live request, keeps UID978 trusted UDS and old app/venv unchanged. Immutable cutover and natural response validation separately gated; no shared-IP quota governor. Runbook docs/operations/SPOT_V4_G1B_GATE_A_PAPER_ACTUAL_SENDER_ATTRIBUTION_20261023.md.
 
