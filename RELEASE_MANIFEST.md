@@ -1,3 +1,6 @@
+## 2026-10-23 — G1B PAPER frozen sender read-only receipts
+- CHANGE_ID SPOT_V4_S8_G1B_GATE_A_PAPER_ACTUAL_HTTP_RESPONSE_20261023; new bounded telemetry-only launcher verifies exact frozen PAPER broker and egress SHA before sending any live request, keeps UID978 trusted UDS and old app/venv unchanged. Immutable cutover and natural response validation separately gated; no shared-IP quota governor. Runbook docs/operations/SPOT_V4_G1B_GATE_A_PAPER_ACTUAL_SENDER_ATTRIBUTION_20261023.md.
+
 ## 2026-10-23 — S8 USDT.D restricted service restart persistence
 - Add explicit systemd [Install] WantedBy=multi-user.target to the isolated CoinGecko transport service template; allow enable after verified broker and original BS cutover. No extra fetch, listener, or client authority; preserves UID979-only socket and readiness. See docs/operations/SPOT_V4_S8_USDTD_RESTRICTED_COINGECKO_UNIX_TRANSPORT_20261023.md.
 
