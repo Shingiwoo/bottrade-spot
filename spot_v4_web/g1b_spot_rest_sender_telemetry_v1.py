@@ -13,6 +13,7 @@ from urllib.request import Request
 import json
 import os
 import re
+import threading
 import time
 from typing import Any, Callable
 
@@ -24,6 +25,47 @@ ALLOWED_PATHS = frozenset((
 USED_WEIGHT = re.compile(r"^x-mbx-used-weight-([1-9][0-9]{0,2}[smhd])$", re.I)
 NUMERIC = re.compile(r"^[0-9]{1,9}$")
 MAX_WEIGHT_HEADERS = 8
+MAX_RETRY_AFTER_SECONDS = 259200  # Binance longest documented IP ban: 3 days
+_local_lock = threading.RLock()
+_local_blocked_until_mono = 0.0
+
+
+class WebRESTLocalCooldown(OSError):
+    """No HTTP request was sent: local shared REST retry-after is active."""
+
+
+def _local_protection_enabled() -> bool:
+    return os.environ.get("SPOT_V4_G1B_WEB_REST_BACKOFF", "0") == "1"
+
+
+def _check_local_rest_admission() -> None:
+    if not _local_protection_enabled():
+        return
+    with _local_lock:
+        if time.monotonic() < _local_blocked_until_mono:
+            raise WebRESTLocalCooldown("WEB_G1B_REST_LOCAL_RETRY_AFTER_HOLD")
+
+
+def _apply_local_rest_backoff(response: Any) -> int | None:
+    """Share Binance backoff across Web REST callers, not other IP senders."""
+    if not _local_protection_enabled():
+        return None
+    status = getattr(response, "status", getattr(response, "code", None))
+    if status not in (403, 418, 429):
+        return None
+    headers = getattr(response, "headers", None)
+    retry = None
+    try:
+        retry = _numeric(headers.get("Retry-After")) if headers else None
+    except (AttributeError, TypeError, ValueError):
+        retry = None
+    # No or malformed retry-after: conservative fallback; never busy-retry.
+    fallback = 3600 if status == 418 else (300 if status == 403 else 120)
+    seconds = max(1, min(MAX_RETRY_AFTER_SECONDS, retry if retry is not None else fallback))
+    global _local_blocked_until_mono
+    with _local_lock:
+        _local_blocked_until_mono = max(_local_blocked_until_mono, time.monotonic() + seconds)
+    return seconds
 
 
 def _numeric(value: Any) -> int | None:
@@ -98,14 +140,26 @@ def observed_public_urlopen(
     ):
         raise ValueError("WEB_G1B_PUBLIC_ROUTE_DENIED")
     endpoint = parsed.path.removeprefix("/api/v3/").replace("/", "_").upper()
+    # A 429/418 in any public Web REST caller suppresses later calls from
+    # all wrapper users in this Web process, independently of logging settings.
+    # Already-in-flight calls are not cancelled; whole-IP governor is separate.
+    _check_local_rest_admission()
     started = time.monotonic()
     try:
         response = opener(request, timeout=timeout)
     except HTTPError as exc:
-        _safe_emit(_event(endpoint, time.monotonic() - started, exc))
+        cooldown = _apply_local_rest_backoff(exc)
+        observation = _event(endpoint, time.monotonic() - started, exc)
+        if cooldown is not None:
+            observation["local_backoff_seconds"] = cooldown
+        _safe_emit(observation)
         raise
     except (OSError, TimeoutError, ValueError):
         _safe_emit(_event(endpoint, time.monotonic() - started, error=True))
         raise
-    _safe_emit(_event(endpoint, time.monotonic() - started, response))
+    cooldown = _apply_local_rest_backoff(response)
+    observation = _event(endpoint, time.monotonic() - started, response)
+    if cooldown is not None:
+        observation["local_backoff_seconds"] = cooldown
+    _safe_emit(observation)
     return response
