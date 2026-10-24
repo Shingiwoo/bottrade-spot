@@ -39,3 +39,24 @@ Deployment at original source commit: pending; append separate production receip
 **Safety/other services:** spot-s8-public-market-bs.service, spot-s8-public-market-paper.service, spot-v4-unified-bs-v1.timer and spot-v4-canonical-signal-dev-paper-v1.timer remained active; original active canonical signal, PAPER, BE and LIVE pipelines were not changed. This is not a G1B global quota governor. Gate A full shared-IP coverage and Gate B admission continue to HOLD.
 
 **Acceptance:** AUDIT=PASS, REPAIR=PASS, SOURCE_TEST=PASS (23), DOC_SYNC=PASS, IMMUTABLE_WEB_DEPLOY=PASS, HTTP_SECURITY_VERIFY=PASS, REAL_FRESH_BTC_UI_PROJECTION=PASS. USDT.D EXTERNAL_PROVIDER_REPAIR=HOLD; G1B SHARED_IP_GATE_B=HOLD.
+
+## 2026-10-25 — Route-parity follow-up candidate
+
+Production diagnosis found the pre-existing rolling BTC stream healthy while route
+projection was inconsistent. At the same observation point `/api/latest` exposed
+`btc_usdt_price` from `BINANCE_SPOT_ROLLING_WS`, but `/api/v3/live-root` and
+Candidate Workspace returned the same market reference without an absolute BTC
+price. This is a Web read-model projection gap, not a Binance or Unified BS
+source outage.
+
+The scoped follow-up reuses the existing strict `fresh_btc_usdt_price()` reader
+for all three Web GET read-models. It does not create a new subscription or REST
+request. Existing rules remain authoritative: connected stream, bounded receive
+age, bounded Binance event age, positive finite price, strictly increasing event
+time, no overwrite of a canonical absolute price, and no publication when the
+quote is stale or disconnected.
+
+Candidate Workspace identity matching is explicitly unchanged. A stale Board
+selection may continue to show `SELECTED BS PLAN STALE` even when a fresh manual
+symbol search can load the current workspace; stale opportunity/generation tuples
+must remain fail-closed.
