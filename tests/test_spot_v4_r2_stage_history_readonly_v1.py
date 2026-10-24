@@ -107,11 +107,17 @@ def test_explicit_trusted_owner_uid_allows_s8_style_owner_without_relaxing_ident
 
 
 def test_current_lifecycle_can_retain_valid_stage_older_than_legacy_global_64(tmp_path):
-    rows = [receipt(symbol="KEEPUSDT", opportunity_id="UO-KEEP")]
+    rows = [receipt(
+        symbol="KEEPUSDT",
+        opportunity_id="UO-KEEP",
+        evaluated_at="2026-10-15T02:00:00+00:00",
+    )]
+    base = datetime(2026, 10, 15, 2, 10, tzinfo=timezone.utc)
     for index in range(70):
         rows.append(receipt(
             symbol=f"C{index:02d}USDT",
             opportunity_id=f"UO-{index:02d}",
+            evaluated_at=(base + timedelta(seconds=index)).isoformat(),
         ))
     path = write(tmp_path, rows)
     owner_uid = path.stat().st_uid
