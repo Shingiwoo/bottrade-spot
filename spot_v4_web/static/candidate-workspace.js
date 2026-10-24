@@ -606,6 +606,10 @@ function renderCandidateDetail(payload) {
     ["Native Candle As-of", native?.market_data_as_of ? historyTimeWib(native.market_data_as_of) : "UNAVAILABLE"],
     ["Evidence Episode / Generation", native ? String(native.episode_index) + " / " + String(native.generation_id) : "UNAVAILABLE"],
     ["BS Evaluated", sourceVerified && lifecycle.source_evaluated_at ? historyTimeWib(lifecycle.source_evaluated_at) : "UNAVAILABLE"],
+    ["Pure BS Move · Current / Peak", sourceVerified && (lifecycle.pure_bs_current_move_pct != null || lifecycle.pure_bs_peak_move_pct != null)
+      ? fmtPct(lifecycle.pure_bs_current_move_pct) + " / " + fmtPct(lifecycle.pure_bs_peak_move_pct)
+      : "UNAVAILABLE"],
+    ["Current Blocker", sourceVerified && lifecycle.current_blocker || "NONE / UNAVAILABLE"],
     ["NEXT · BS Trigger", sourceVerified && lifecycle.next_trigger || "UNAVAILABLE · recheck original BS"],
     ["Entry Plan", "NOT VERIFIED HERE · canonical READY required"],
   ];
