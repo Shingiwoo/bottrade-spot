@@ -50,11 +50,15 @@ price. This is a Web read-model projection gap, not a Binance or Unified BS
 source outage.
 
 The scoped follow-up reuses the existing strict `fresh_btc_usdt_price()` reader
-for all three Web GET read-models. It does not create a new subscription or REST
-request. Existing rules remain authoritative: connected stream, bounded receive
-age, bounded Binance event age, positive finite price, strictly increasing event
-time, no overwrite of a canonical absolute price, and no publication when the
-quote is stale or disconnected.
+for all three Web GET read-models. `/api/latest` and `/api/v3/live-root` now
+idempotently call the existing singleton stream's `ensure_started()` so a cold Web
+restart no longer depends on another UI route to activate the stream. This does
+not create a second subscription/feed; it uses the stream's existing bootstrap
+behavior, including its normal exchangeInfo refresh when cold. Existing rules
+remain authoritative: connected stream, bounded receive age, bounded Binance
+event age, positive finite price, strictly increasing event time, no overwrite of
+a canonical absolute price, and no publication when the quote is stale or
+disconnected.
 
 Candidate Workspace identity matching is explicitly unchanged. A stale Board
 selection may continue to show `SELECTED BS PLAN STALE` even when a fresh manual

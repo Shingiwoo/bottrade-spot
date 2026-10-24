@@ -136,7 +136,13 @@ def test_live_root_projects_existing_fresh_btc_quote(monkeypatch):
         "open_positions": [],
         "market_movers": {},
     }
+    calls = []
     monkeypatch.setattr(web, "_snapshot_cached", lambda: source)
+    monkeypatch.setattr(
+        web.MARKET_MOVER_STREAM,
+        "ensure_started",
+        lambda seed: calls.append(seed),
+    )
     monkeypatch.setattr(
         web.MARKET_MOVER_STREAM,
         "fresh_btc_usdt_price",
@@ -153,6 +159,39 @@ def test_live_root_projects_existing_fresh_btc_quote(monkeypatch):
     assert payload["market_reference"]["btc_usdt_price"] == 80521.02
     assert payload["market_reference"]["btc_price_source"] == "BINANCE_SPOT_ROLLING_WS"
     assert payload["ui"]["decision_authority"] == "NONE"
+    assert calls == [{}]
+
+
+def test_latest_starts_existing_singleton_stream_and_projects(monkeypatch):
+    from spot_v4_web import app as web
+
+    source = {
+        "market_reference": {},
+        "market_movers": {"captured_at_utc": "2026-10-24T22:30:49Z"},
+    }
+    calls = []
+    monkeypatch.setattr(web, "_snapshot_cached", lambda: source)
+    monkeypatch.setattr(
+        web.MARKET_MOVER_STREAM,
+        "ensure_started",
+        lambda seed: calls.append(seed),
+    )
+    monkeypatch.setattr(
+        web.MARKET_MOVER_STREAM,
+        "fresh_btc_usdt_price",
+        lambda: {
+            "btc_usdt_price": 80521.02,
+            "btc_price_source": "BINANCE_SPOT_ROLLING_WS",
+            "btc_price_age_ms": 424,
+            "btc_price_presentation_only": True,
+        },
+    )
+
+    payload = web.latest()
+
+    assert calls == [source["market_movers"]]
+    assert payload["market_reference"]["btc_usdt_price"] == 80521.02
+    assert payload["market_reference"]["btc_price_source"] == "BINANCE_SPOT_ROLLING_WS"
 
 
 def test_candidate_workspace_projects_existing_fresh_btc_quote(monkeypatch):

@@ -1174,6 +1174,16 @@ def _live_root_payload(snapshot):
     }
 
 
+def _ensure_market_mover_stream_started(payload) -> None:
+    """Idempotently start the existing singleton Web market stream."""
+    if not isinstance(payload, dict):
+        return
+    producer_movers = payload.get("market_movers") or {}
+    if not isinstance(producer_movers, dict):
+        producer_movers = {}
+    MARKET_MOVER_STREAM.ensure_started(producer_movers)
+
+
 def _project_fresh_btc_usdt_price(payload):
     """Add presentation-only BTC spot price from the existing rolling WS."""
     if not isinstance(payload, dict):
@@ -1193,10 +1203,11 @@ def _project_fresh_btc_usdt_price(payload):
 @app.get("/api/latest")
 def latest():
     try:
-        # Web-only price projection from the already-active rolling market WS.
-        # Never start or fetch a new market source from this endpoint. The
-        # absence of a fresh, connected price keeps NO LIVE PRICE unchanged.
-        return _project_fresh_btc_usdt_price(_snapshot_cached())
+        # Web-only price projection from the existing singleton rolling market
+        # stream. Starting it is idempotent and does not create a second feed.
+        payload = _snapshot_cached()
+        _ensure_market_mover_stream_started(payload)
+        return _project_fresh_btc_usdt_price(payload)
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
         return _unavailable_response(reason)
@@ -1205,8 +1216,10 @@ def latest():
 @app.get("/api/v3/live-root")
 def live_root():
     try:
+        payload = _snapshot_cached()
+        _ensure_market_mover_stream_started(payload)
         return _live_root_payload(
-            _project_fresh_btc_usdt_price(_snapshot_cached())
+            _project_fresh_btc_usdt_price(payload)
         )
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "ROOT_SOURCE_SCHEMA_INVALID"
@@ -3103,10 +3116,7 @@ def candidate_workspace_context(symbol: str):
     try:
         normalized = _normalize_workspace_symbol(symbol)
         payload = _snapshot_cached()
-        producer_movers = payload.get("market_movers") or {}
-        if not isinstance(producer_movers, dict):
-            producer_movers = {}
-        MARKET_MOVER_STREAM.ensure_started(producer_movers)
+        _ensure_market_mover_stream_started(payload)
         payload = _project_fresh_btc_usdt_price(payload)
         # Background mover stream already fetches Binance exchangeInfo.
         # Empty validated universe stays fail-closed (503), no slow sync duplicate.
