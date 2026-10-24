@@ -3003,6 +3003,12 @@ def _p1_workspace_detection_from_reconciliation(snapshot: dict, detail: dict, sy
             "movement_stage_history_scope": row.get("movement_stage_history_scope"),
             "current_structure": deepcopy(row.get("current_structure") or {}),
             "current_qualification": deepcopy(row.get("current_qualification") or {}),
+            "current_disposition": row.get("current_disposition"),
+            "current_blocker": row.get("current_blocker"),
+            "current_blockers": list(row.get("current_blockers") or []),
+            "pure_bs_current_move_pct": row.get("pure_bs_current_move_pct"),
+            "pure_bs_peak_move_pct": row.get("pure_bs_peak_move_pct"),
+            "pure_bs_move_as_of": row.get("pure_bs_move_as_of"),
             "native_pattern_lane_watch": native, "native_watch_status": (
                 "EXACT_CURRENT_OWNER_WATCH_ONLY" if native else "UNAVAILABLE"),
             "next_trigger": next_evidence.get("text") if isinstance(next_evidence, dict) else None,
