@@ -34,6 +34,19 @@ SONAR_MAX_AGE_SECONDS = 10 * 60
 MICRO_MAX_AGE_SECONDS = 3 * 60
 FRESH_ROTATION_MAX_AGE_SECONDS = 30 * 60
 
+# Rank-only research calibration from deduplicated forward-v2 first-pulse cohorts.
+# NEVER changes attention_score, states, episode admission, READY/PAPER or LIVE.
+# Selection/deployment is restricted to observational ordering of active rows.
+RANKING_PROFILE = "SONAR_FORWARD_V2_RISK_AWARE_TOP5_20261024"
+SONAR_RANK_WEIGHTS = {
+    "SOURCE_OVERLAP": 15,
+    "WINDOW_ALIGNED_UP": 10,
+    "MICRO_PERSISTENCE_UP_5M": 10,
+    "MICRO_RANK_ACCEL_1M": 5,
+    "EARLY_RANK_ACCELERATION": -5,
+}
+
+
 
 def _map(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
@@ -140,6 +153,16 @@ def _candidate_evidence(
         or ""
     ).upper()
     attention_score = _i(sonar.get("attention_score")) or 0
+    # Empty/stale Sonar is already represented by an empty mapping upstream.
+    # No historical outcome or future price enters this live ranking.
+    evidence_flags = {
+        str(flag) for flag in (sonar.get("evidence_flags") or [])
+        if isinstance(flag, str)
+    }
+    calibrated_rank_score = attention_score + sum(
+        weight for flag, weight in SONAR_RANK_WEIGHTS.items()
+        if flag in evidence_flags
+    )
 
     gainer_rank_1h = _i(mover.get("gainer_rank_1h"))
     gainer_rank_4h = _i(mover.get("gainer_rank_4h"))
@@ -199,6 +222,7 @@ def _candidate_evidence(
         "activity_state": activity_state or None,
         "major_mover_state": major_state or None,
         "attention_score": attention_score,
+        "calibrated_rank_score": calibrated_rank_score,
         "gainer_rank_1h": gainer_rank_1h,
         "gainer_rank_4h": gainer_rank_4h,
         "change_1h_pct": change_1h,
@@ -375,6 +399,7 @@ def build_fast_strength_ingress(
 
     rows.sort(
         key=lambda row: (
+            -int(_map(row.get("current_strength")).get("calibrated_rank_score") or 0),
             -int(_map(row.get("current_strength")).get("attention_score") or 0),
             str(row.get("symbol") or ""),
         )
@@ -384,6 +409,9 @@ def build_fast_strength_ingress(
         "schema_version": SCHEMA_VERSION,
         "evaluated_at": _iso(now),
         "source": SOURCE,
+        "ranking_profile": RANKING_PROFILE,
+        "ranking_weights": SONAR_RANK_WEIGHTS,
+        "ranking_affects_admission": False,
         "counts": {
             "active": len(rows),
             "episodes_opened": sum(e.get("event") == "FAST_STRENGTH_EPISODE_OPENED" for e in events),
