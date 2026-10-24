@@ -273,7 +273,7 @@ def _verified_native_pre_pump_candidates(
         observed = _ts(row.get("snapshot_as_of"))
         if (not symbol or is_excluded_spot_symbol(symbol)
                 or row.get("best_mode") != "PRE_PUMP_STRUCTURE_ARMED"
-                or row.get("status") not in ("ARMED", "PRE_PUMP_WATCH")
+                or row.get("status") not in ("ARMED", "WAIT_TRIGGER", "PRE_PUMP_WATCH")
                 or row.get("closed_candle_only") is not True
                 or not isinstance(row.get("market_guard"), Mapping)
                 or row["market_guard"].get("passed") is not True
@@ -364,7 +364,9 @@ def _selection_snapshot(
     ]
     native_priority.sort(
         key=lambda row: (
-            native_current[row["symbol"]]["status"] == "ARMED",
+            {"ARMED": 2, "WAIT_TRIGGER": 1, "PRE_PUMP_WATCH": 0}[
+                native_current[row["symbol"]]["status"]
+            ],
             native_current[row["symbol"]]["score"],
             row["priority"][3],
         ),
