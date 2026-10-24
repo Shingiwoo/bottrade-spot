@@ -106,6 +106,11 @@ class FreshRotationIsolationTests(unittest.TestCase):
             self.assertEqual(argv[argv.index("--json-out")+1], str(snapshot))
             self.assertEqual(argv[argv.index("--evidence-jsonl")+1], str(m._S8_FRESH_EVIDENCE))
             self.assertEqual(argv[argv.index("--spot-root")+1], str(APP))
+            self.assertEqual(
+                argv[argv.index("--workers")+1],
+                str(m.S8_FRESH_ROTATION_WORKERS),
+            )
+            self.assertEqual(m.S8_FRESH_ROTATION_WORKERS, 14)
             self.assertTrue(str(m._S8_FRESH_EVIDENCE).startswith(str(BS_ROOT)))
             self.assertEqual(kw["env"]["SPOT_V4_S8_TRUSTED_CODE_ROOT"], str(APP))
             self.assertNotIn("API_SECRET",kw["env"])
@@ -132,6 +137,7 @@ class FreshRotationIsolationTests(unittest.TestCase):
             self.assertEqual(result["status"],"PASS")
             self.assertNotIn("--evidence-jsonl",seen[0])
             self.assertNotIn("--spot-root",seen[0])
+            self.assertNotIn("--workers",seen[0])
 
 
 if __name__ == "__main__":

@@ -1,3 +1,44 @@
+## 2026-10-25 — Fresh Rotation S8 bounded worker candidate
+
+S8 Fresh Rotation may use an explicit **14 scanner workers** while preserving
+the scanner's legacy/default **12-worker** behavior outside S8.
+
+This is runtime-only bounded concurrency. It does not change:
+
+```text
+crypto-only universe
+Stage-1 universe/admission
+Stage-2 capacity/admission
+Early Expansion rules
+score/ranking
+Top-10 semantics
+Market Mover semantics
+refresh TTL
+READY / PAPER / Telegram / BE / LIVE authority
+Binance request pacing
+public-market broker capacity
+```
+
+Controlled exact-release full-path evidence:
+
+```text
+workers 12 = 159.557s
+workers 14 = 130.647s
+reduction  = 18.12%
+speedup    = 1.221x
+
+Stage-1 selected   247 / 247
+Stage-1 qualified  214 / 214
+Stage-2 selected    90 / 90
+final candidates    38 / 38
+Top-10               10 / 10
+HTTP 429/418          0 / 0
+```
+
+The existing broker remains bounded at 16 active requests and the shared client
+remains paced at 18 requests/s. Cross-stage kline reuse/dedup is explicitly
+outside this change.
+
 ## 2026-10-25 — S8 worker-12 production acceptance
 
 The S8-only 12-worker Pure Discovery policy from PR #1622
