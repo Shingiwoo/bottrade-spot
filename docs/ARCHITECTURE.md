@@ -29,6 +29,8 @@ Status: **CURRENT ARCHITECTURE MAP — NON-DUPLICATING**
 
 Normative sector semantics are defined only in `docs/canonical/`. This file shows topology and active-vs-research separation; it does not redefine trading rules.
 
+**Klarifikasi arsitektur aktif — 24 Oktober 2026:** Eksperimen pengaturan kuota shared-IP dan dua service HOLD yang telah dihentikan **bukan komponen, owner, ataupun dependency wajib** dari arsitektur BOTTRADE-SPOT. S8 tetap berada dalam Market Data & Intelligence yang sudah ada; broker BS/PAPER yang aktif menggunakan mode `direct`. Unified BS, Canonical Signal Dev Paper, Macro Daily, dan Web UI tetap independen. Rancangan historis tetap tersimpan hanya untuk audit/rollback dan tidak boleh dianggap sebagai roadmap atau syarat promosi production. Ini klarifikasi dokumen, bukan klaim semua kode/drop-in eksperimen sudah dihapus dari VPS.
+
 ## Final Unified BS architecture — FROZEN (2026-10-09)
 
 **This is the normative target topology, not a claim of completed runtime integration.** The permitted components and no-new-component/no-parallel-owner rule are frozen in [Final Unified BS Architecture Freeze V1](canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md). Current owner/promotion status is defined by [Sector Registry](canonical/SECTOR_REGISTRY.md) and exact deployed runtime receipts.
