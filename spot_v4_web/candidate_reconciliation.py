@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 
 DISPOSITIONS = {
     "PRIORITY_NOW",
@@ -702,13 +702,6 @@ def _mtf_presentation(market_evidence: Any) -> dict:
     }
 
 
-PRIMARY4_ELIGIBLE_DISPOSITIONS = {
-    "PRIORITY_NOW",
-    "NEAR_ENTRY",
-    "REENTRY_WATCH",
-    "WATCH_BUILDING",
-}
-
 PRIMARY4_DISCOVERY_SOURCES = {
     "PURE_BS",
     "FRESH_ROTATION",
@@ -716,6 +709,124 @@ PRIMARY4_DISCOVERY_SOURCES = {
     "EARLY_EVIDENCE",
     "CURRENT_CANONICAL_READY",
 }
+
+PRIMARY4_ELIGIBLE_TRADEABILITY = {"READY", "NEAR_ENTRY", "REENTRY"}
+PRIMARY4_NEAR_RECLAIM_STATES = {"WAIT_5M_RECLAIM_OR_HL", "WAIT_15M_RECLAIM"}
+PRIMARY4_NOT_NOW_QUALIFICATION = {
+    "WAIT_ACTIVE_RESISTANCE",
+    "WAIT_BETTER_ENTRY",
+    "WAIT_RISK_POLICY",
+    "WAIT_INVALIDATION_AUTHORITY",
+    "WAIT_SUPPORT_SAFE_INVALIDATION",
+    "WAIT_THESIS_INVALIDATION",
+    "WAIT_THESIS_RESET",
+    "WAIT_LIQUIDITY",
+    "WAIT_OWNER_CONFLICT",
+    "REJECT_RESEARCH_CANDIDATE",
+}
+
+
+def _primary4_tradeability(row: dict) -> dict:
+    """Read-only trade-review proximity from exact existing BS/M19 evidence.
+
+    This does not create READY, BUY, risk or entry authority. It only decides
+    whether an already-protected candidate deserves one of four operator
+    review slots. Generic discovery/WATCH evidence is intentionally
+    insufficient.
+    """
+    disposition = str(row.get("current_disposition") or "")
+    identity_quality = str(row.get("identity_quality") or "")
+
+    def result(state: str, reason: str, exclusion: str | None) -> dict:
+        return {
+            "state": state,
+            "reason": reason,
+            "eligible": state in PRIMARY4_ELIGIBLE_TRADEABILITY,
+            "exclusion_reason": exclusion,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+
+    if identity_quality == "AMBIGUOUS_SYMBOL_MULTIPLE_CURRENT_OPPORTUNITIES":
+        return result("NOT_NOW", "EXACT_OPPORTUNITY_IDENTITY_AMBIGUOUS",
+                      "EXCLUDED_IDENTITY_AMBIGUOUS")
+
+    if row.get("canonical_ready") is True:
+        return result("READY", "CURRENT_CANONICAL_READY", None)
+
+    if disposition == "CAPTURED_BUT_EXTENDED" or row.get("extension_flag"):
+        return result("CAPTURED", "CURRENT_EXTENSION_OR_ANTI_CHASE_CONTEXT",
+                      "EXCLUDED_PRIMARY4_CAPTURED_EXTENDED")
+    if disposition in {"CURRENTLY_INVALID", "STALE_OR_SUPERSEDED", "HISTORY_ONLY"}:
+        return result("NOT_NOW", f"CURRENT_DISPOSITION_{disposition}",
+                      f"EXCLUDED_DISPOSITION_{disposition}")
+    if not row.get("opportunity_id"):
+        return result("WATCH", "CURRENT_EXACT_OPPORTUNITY_REQUIRED",
+                      "EXCLUDED_WATCH_NO_CURRENT_OPPORTUNITY")
+
+    qualification = _as_dict(row.get("current_qualification"))
+    if qualification.get("status") != "EXACT_CURRENT_M19_QUALIFICATION":
+        return result("WATCH", "EXACT_CURRENT_M19_QUALIFICATION_REQUIRED",
+                      "EXCLUDED_PRIMARY4_QUALIFICATION_UNAVAILABLE")
+
+    anti_chase = str(qualification.get("anti_chase_state") or "")
+    if anti_chase == "CHASE_PREMIUM_WITHOUT_REBASE":
+        return result("CAPTURED", "M19_ANTI_CHASE_REBASE_REQUIRED",
+                      "EXCLUDED_PRIMARY4_ANTI_CHASE")
+
+    qualification_status = str(qualification.get("qualification_status") or "")
+    entry_policy_status = str(qualification.get("entry_policy_status") or "")
+    lane = str(qualification.get("lane") or "").upper()
+    readiness = _as_dict(qualification.get("entry_execution_readiness"))
+    execution_state = str(readiness.get("state") or "")
+    execution_gate = readiness.get("gate_pass")
+    reason_codes = set(_codes(qualification.get("reason_codes")))
+
+    if (
+        qualification_status == "QUALIFIED_RESEARCH_CANDIDATE"
+        and qualification.get("qualification_pass") is True
+        and entry_policy_status == "ENTRYABLE_RESEARCH_CANDIDATE"
+        and lane in {"FAST", "MEDIUM", "SWING"}
+    ):
+        return result("NEAR_ENTRY", "M19_QUALIFIED_RESEARCH_CANDIDATE", None)
+
+    if qualification_status == "WAIT_EXECUTION_READINESS":
+        if entry_policy_status != "ENTRYABLE_RESEARCH_CANDIDATE" or lane not in {"FAST", "MEDIUM", "SWING"}:
+            return result("NOT_NOW", "M19_EXECUTION_WAIT_WITHOUT_ENTRYABLE_LANE",
+                          "EXCLUDED_PRIMARY4_EXECUTION_IDENTITY_INCOMPLETE")
+        if qualification.get("inside_active_resistance") is True:
+            return result("NOT_NOW", "M19_ACTIVE_RESISTANCE_CONFLICT",
+                          "EXCLUDED_PRIMARY4_ACTIVE_RESISTANCE")
+        if (
+            execution_gate is False
+            and execution_state in PRIMARY4_NEAR_RECLAIM_STATES
+            and execution_state in reason_codes
+        ):
+            return result("REENTRY", f"M19_{execution_state}", None)
+        if execution_state == "WAIT_15M_STRUCTURE_RESET":
+            return result("NOT_NOW", "M19_WAIT_15M_STRUCTURE_RESET",
+                          "EXCLUDED_PRIMARY4_STRUCTURAL_RESET")
+        if execution_state == "WAIT_5M_BEARISH_STRUCTURE":
+            return result("NOT_NOW", "M19_WAIT_5M_BEARISH_STRUCTURE",
+                          "EXCLUDED_PRIMARY4_BEARISH_STRUCTURE")
+        return result("WATCH", f"M19_{execution_state or 'EXECUTION_NOT_READY'}",
+                      "EXCLUDED_PRIMARY4_EXECUTION_NOT_NEAR_TRIGGER")
+
+    if qualification_status == "WAIT_ACTIVE_RESISTANCE":
+        return result("NOT_NOW", "M19_WAIT_ACTIVE_RESISTANCE",
+                      "EXCLUDED_PRIMARY4_ACTIVE_RESISTANCE")
+    if qualification_status in PRIMARY4_NOT_NOW_QUALIFICATION:
+        return result("NOT_NOW", f"M19_{qualification_status}",
+                      f"EXCLUDED_PRIMARY4_{qualification_status}")
+    if qualification_status == "WAIT_ENTRY_POLICY":
+        return result("WATCH", f"M19_WAIT_ENTRY_POLICY_{entry_policy_status or 'UNKNOWN'}",
+                      "EXCLUDED_PRIMARY4_ENTRY_POLICY_NOT_ENTRYABLE")
+    if qualification_status == "WAIT_LANE_EVIDENCE":
+        return result("WATCH", "M19_WAIT_LANE_EVIDENCE",
+                      "EXCLUDED_PRIMARY4_LANE_EVIDENCE_UNAVAILABLE")
+
+    return result("WATCH", f"M19_{qualification_status or 'QUALIFICATION_WAIT'}",
+                  "EXCLUDED_PRIMARY4_NOT_TRADE_REVIEWABLE")
 
 
 def _rank_or_inf(value: Any) -> int:
@@ -726,43 +837,23 @@ def _rank_or_inf(value: Any) -> int:
 
 
 def _primary4_eligibility(row: dict) -> tuple[bool, str | None]:
-    disposition = str(row.get("current_disposition") or "")
-    identity_quality = str(row.get("identity_quality") or "")
-    sources = set(row.get("source_membership") or [])
-
-    if identity_quality == "AMBIGUOUS_SYMBOL_MULTIPLE_CURRENT_OPPORTUNITIES":
-        return False, "EXCLUDED_IDENTITY_AMBIGUOUS"
-
-    if disposition not in PRIMARY4_ELIGIBLE_DISPOSITIONS:
-        return False, f"EXCLUDED_DISPOSITION_{disposition or 'UNKNOWN'}"
-
-    if disposition == "WATCH_BUILDING":
-        if not row.get("opportunity_id"):
-            return False, "EXCLUDED_WATCH_NO_CURRENT_OPPORTUNITY"
-        if "CURRENT_CANONICAL_PLAN" not in sources:
-            return False, "EXCLUDED_WATCH_NO_CURRENT_CANONICAL_PLAN"
-        if not (sources & PRIMARY4_DISCOVERY_SOURCES):
-            return False, "EXCLUDED_WATCH_WEAK_EVIDENCE"
-
-    if not row.get("opportunity_id") and disposition != "PRIORITY_NOW":
-        return False, "EXCLUDED_NO_EXACT_OPPORTUNITY_IDENTITY"
-
-    return True, None
+    tradeability = _primary4_tradeability(row)
+    if tradeability["eligible"]:
+        return True, None
+    return False, str(tradeability.get("exclusion_reason") or "EXCLUDED_PRIMARY4_NOT_TRADE_REVIEWABLE")
 
 
 def _primary4_sort_key(row: dict) -> tuple:
-    """Deterministic semantic ordering. This is not a trade/confidence score."""
+    """Exact-current M19 tradeability first; discovery rank is tie-break only."""
 
-    disposition_order = {
-        "PRIORITY_NOW": 0,
-        "NEAR_ENTRY": 1,
-        "REENTRY_WATCH": 2,
-        "WATCH_BUILDING": 3,
-    }
+    tradeability_order = {"READY": 0, "NEAR_ENTRY": 1, "REENTRY": 2}
+    reclaim_order = {"WAIT_5M_RECLAIM_OR_HL": 0, "WAIT_15M_RECLAIM": 1}
+    qualification = _as_dict(row.get("current_qualification"))
+    readiness = _as_dict(qualification.get("entry_execution_readiness"))
     sources = set(row.get("source_membership") or [])
     return (
-        disposition_order.get(str(row.get("current_disposition") or ""), 99),
-        0 if row.get("canonical_ready") else 1,
+        tradeability_order.get(str(row.get("primary4_tradeability_state") or ""), 99),
+        reclaim_order.get(str(readiness.get("state") or ""), 99),
         0 if "FAST_STRENGTH" in sources else 1,
         0 if "FRESH_ROTATION" in sources else 1,
         0 if "PURE_BS" in sources else 1,
@@ -778,6 +869,10 @@ def _primary4_sort_key(row: dict) -> tuple:
 def _apply_primary4_selection(rows: list[dict], target_slots: int = 4) -> dict:
     eligible = []
     for row in rows:
+        tradeability = _primary4_tradeability(row)
+        row["primary4_tradeability_state"] = tradeability["state"]
+        row["primary4_tradeability_reason"] = tradeability["reason"]
+        row["primary4_tradeability_authority"] = "M37_READ_ONLY_FROM_EXACT_M19"
         ok, exclusion = _primary4_eligibility(row)
         row["primary4_slot"] = None
         if ok:
@@ -808,6 +903,8 @@ def _apply_primary4_selection(rows: list[dict], target_slots: int = 4) -> dict:
                 "symbol": row.get("symbol"),
                 "opportunity_id": row.get("opportunity_id"),
                 "current_disposition": row.get("current_disposition"),
+                "tradeability_state": row.get("primary4_tradeability_state"),
+                "tradeability_reason": row.get("primary4_tradeability_reason"),
             })
         else:
             slots.append({
@@ -1347,7 +1444,7 @@ def build_candidate_reconciliation(
         ),
         "selection": (
             {
-                "phase": "K2_OMISSION_GUARD_PRIMARY4",
+                "phase": "M37_PRIMARY4_TRADEABILITY_V1",
                 "primary4_active": True,
                 "target_slots": 4,
                 "selected_count": len(primary4_result["selected"]),
@@ -1355,7 +1452,7 @@ def build_candidate_reconciliation(
                 "empty_slot_count": 4 - len(primary4_result["selected"]),
                 "omitted_without_reason_count": primary4_result["omitted_without_reason_count"],
                 "slots": primary4_result["slots"],
-                "selection_method": "SEMANTIC_LEXICOGRAPHIC_NO_SCORE",
+                "selection_method": "EXACT_CURRENT_M19_TRADEABILITY_LEXICOGRAPHIC_NO_SCORE",
                 "padding_weak_candidates": False,
                 "omission_guard_active": True,
             }

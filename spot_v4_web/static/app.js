@@ -703,6 +703,20 @@ function operatorReconciliationDisposition(row, payload) {
   };
 }
 
+function primaryTradeabilityPresentation(row, payload) {
+  const state = String(row?.primary4_tradeability_state || "");
+  if (state === "READY") {
+    return {label:"READY · CANONICAL", className:"priority_now", verified:true};
+  }
+  if (state === "NEAR_ENTRY") {
+    return {label:"NEAR ENTRY · M19 QUALIFIED", className:"near_entry", verified:true};
+  }
+  if (state === "REENTRY") {
+    return {label:"REENTRY · M19 RECLAIM", className:"reentry_watch", verified:true};
+  }
+  return operatorReconciliationDisposition(row, payload);
+}
+
 function quickLensMatches(row, payload) {
   if (!state.quickLenses.size) return true;
   const disposition = String(row?.current_disposition || "");
@@ -710,7 +724,7 @@ function quickLensMatches(row, payload) {
   const blockers = Array.isArray(row?.current_blockers) ? row.current_blockers : [];
   for (const lens of state.quickLenses) {
     if (lens === "BEST_NOW" && row?.included_in_primary_4 !== true) return false;
-    if (lens === "NEAR_ENTRY" && !verifiedNearForPresentation(row, payload)) return false;
+    if (lens === "NEAR_ENTRY" && !["NEAR_ENTRY","REENTRY"].includes(String(row?.primary4_tradeability_state || ""))) return false;
     if (lens === "ONE_BLOCKER" && blockers.length !== 1) return false;
     if (lens === "MULTI_SOURCE" && sources.size < 2) return false;
     if (lens === "NON_CHASE" && (disposition === "CAPTURED_BUT_EXTENDED" || row?.extension_flag)) return false;
@@ -1387,7 +1401,7 @@ function renderPrimary4(payload) {
     }
 
     if (!quickLensMatches(row, payload)) card.classList.add("lens-dim");
-    const presentation = operatorReconciliationDisposition(row, payload);
+    const presentation = primaryTradeabilityPresentation(row, payload);
     const disposition = presentation.label;
     const op = operationalExplanation(row);
     card.innerHTML = `

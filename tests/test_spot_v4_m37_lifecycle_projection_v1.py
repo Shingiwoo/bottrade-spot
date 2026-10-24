@@ -211,10 +211,12 @@ def test_m37_identity_mismatch_fails_closed_but_pure_bs_candidate_remains_visibl
     assert row["canonical_ready"] is False
 
 
-def test_m37_session2_does_not_change_primary4_eligibility_semantics():
+def test_m37_session3_generic_wait_entry_policy_does_not_fill_primary4():
     result = _build(enable_primary4=True)
     row = result["rows"][0]
-    # Existing K2 semantics still allow a protected WATCH candidate when
-    # current opportunity/context rules permit it. Sesi 3 owns that change.
     assert result["selection"]["primary4_active"] is True
+    assert result["selection"]["selected_count"] == 0
     assert row["current_disposition"] == "WATCH_BUILDING"
+    assert row["primary4_tradeability_state"] == "WATCH"
+    assert row["primary4_tradeability_reason"] == "M19_WAIT_ENTRY_POLICY_WAIT_RETEST"
+    assert row["exclusion_reason"] == "EXCLUDED_PRIMARY4_ENTRY_POLICY_NOT_ENTRYABLE"
