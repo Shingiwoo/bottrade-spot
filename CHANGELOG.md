@@ -1,3 +1,10 @@
+## 2026-10-24 — Final Qualification Evidence bounded-parallel repair candidate
+- **Incident:** Unified BS cycles can exceed 10 minutes; `FINAL_QUALIFICATION_EVIDENCE_SIDECAR` has already failed open with `TimeoutExpired` at 90 seconds when 14 entryable candidates reached the stage, causing downstream Final Qualification / Parent Thesis / Entry Timing / Target-Exit / READY stages to skip.
+- **Root cause:** Phase-6 evidence computed every entryable candidate serially. Each candidate reads closed 5M/15M frames plus causal native 1H/4H/D1 structure, so wall-clock latency scaled roughly linearly with candidate count even though the shared `BinancePublicClient` already provides a thread-safe global rate gate and exact-as-of kline cache.
+- **Repair candidate:** only per-candidate `_evidence_for_row()` is evaluated with bounded parallelism (default 6, hard cap 8) using the same shared market-data client. Exact-identity validation occurs before workers start. Identity freeze, retained-generation semantics, deterministic result ordering and canonical publication remain serial.
+- **Safety:** no change to candidate eligibility, Strategy Matrix, Lane/Profile, room/risk, entry rule, invalidation, READY authority, PAPER, Telegram, BE/LIVE or order execution. Invalid worker configuration fails closed.
+- **QA before merge:** Python compile PASS; 54 focused qualification/runner/causal tests PASS; synthetic 14-candidate and 20-candidate serial-vs-parallel outputs were identical, with bounded max concurrency 6 and latency-fixture speedups 3.79x and 4.16x respectively. Production timing verification pending.
+
 ## 2026-10-24 — Architecture sync after atomic Web read repair
 - Synchronized `docs/ARCHITECTURE.md`, canonical runtime inventory, README and the M01–M40 operational runbook after PR #1615/#1616.
 - Corrected the operational runbook so all 40 modules now carry their actual function, input, output, source and authority details from the maintained per-module architecture map; removed the generic placeholders.

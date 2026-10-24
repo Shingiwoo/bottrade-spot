@@ -1,3 +1,21 @@
+## 2026-10-24 — Phase-6 evidence bounded parallelism
+
+Phase-6 Final Qualification Evidence may evaluate independent current-generation
+candidate evidence concurrently with a bounded worker pool. This is a runtime
+latency repair only.
+
+The concurrency boundary is deliberately before identity freeze: exact
+`opportunity_id + generation_id` validation happens first; each worker computes
+only the same causal closed-candle evidence previously computed serially; then
+identity freeze, retained-generation handling, deterministic sorting, event
+classification and state publication remain serial.
+
+The default worker count is 6 and the hard maximum is 8. A shared
+`BinancePublicClient` remains authoritative for request pacing and exact-as-of
+cache behavior. This change grants no READY, PAPER, Telegram, BE or LIVE
+authority and does not alter Strategy Matrix, Lane/Profile, room/risk,
+invalidation or entry semantics.
+
 # Qualification Contract
 
 PRE-CUTOVER LEGACY OWNER: `V4 canonical PAPER qualification owner`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-6 core qualification
