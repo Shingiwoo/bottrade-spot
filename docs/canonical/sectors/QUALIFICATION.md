@@ -1,3 +1,20 @@
+## 2026-10-24 — Production acceptance for bounded Phase-6 evidence
+
+PR #1618 (`f56f86f582727c1281263211f477ea8f8a24a070`) is deployed on the
+existing Unified BS owner. During the controlled production smoke cycle,
+11 entryable candidates completed Final Qualification Evidence in
+`38.114453s`, with the existing 90-second sidecar timeout unchanged.
+
+The same cycle continued successfully through Final Qualification, Parent
+Thesis Lifecycle, Lane Entry Timing, Remaining Move, Final Target/Exit and
+Canonical BS Plan READY. Broker/service journals for the smoke window contained
+no Binance HTTP 429/418 and no `TimeoutExpired`.
+
+This acceptance verifies runtime latency only. Qualification semantics,
+identity freeze, Strategy Matrix/Lane/Profile decisions, room/risk,
+invalidation, READY ownership, PAPER, Telegram, BE and LIVE boundaries remain
+unchanged.
+
 ## 2026-10-24 — Phase-6 evidence bounded parallelism
 
 Phase-6 Final Qualification Evidence may evaluate independent current-generation
