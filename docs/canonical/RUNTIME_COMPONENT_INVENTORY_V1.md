@@ -6,15 +6,17 @@ Change: `P0_RUNTIME_COMPONENT_CONSOLIDATION_V1`
 
 Purpose: operational inventory only. Canonical trading authority remains defined by `SECTOR_REGISTRY.md`.
 
-> **CURRENT DELTA — 24 Oktober 2026.** Bagian P0 di bawah dipertahankan sebagai baseline historis dan **bukan daftar lengkap current units**. Current repair/operational lookup wajib memakai exact systemd runtime + [BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md](../operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md). Runtime snapshot audit terbaru:
+> **CURRENT DELTA — 25 Oktober 2026.** Bagian P0 di bawah dipertahankan sebagai baseline historis dan **bukan daftar lengkap current units**. Current repair/operational lookup wajib memakai exact systemd runtime + [BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md](../operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md). Runtime snapshot audit terbaru:
 >
-> - Unified BS: `spot-v4-unified-bs-v1.timer` active; service runs as `spotv4bs` UID979 from immutable release `a5ce67a...`, writable root `/var/lib/bottrade-spot-s8/bs`.
+> - Unified BS: `spot-v4-unified-bs-v1.timer` active; service runs as `spotv4bs` UID979/GID973 from immutable release `f56f86f582727c1281263211f477ea8f8a24a070`, writable root `/var/lib/bottrade-spot-s8/bs`. Current drop-in `zzzzzzz-final-qualification-bounded-parallel-20261024.conf` pins that release. M19 Final Qualification Evidence uses bounded workers (default 6, hard max 8) only for independent evidence calculation; exact identity validation and identity freeze/publication remain serial.
 > - Canonical PAPER: 1-minute timer active; service user `spotv4paper` UID978, state `/var/lib/bottrade-spot-s8/paper` mode 0700; current network private/AF_UNIX.
 > - Web: `fresh-rotation-web.service/socket` active; current process root, active presentation release `web-canonical-snapshot-stability-a34f32a0-20261024`. Existing M37 read boundary is atomic against producer-generation changes: stable fingerprint required to commit a new cache; bounded `UPDATING / LAST_COMPLETED_CANONICAL` reuse is allowed only <=600s by canonical source age, otherwise fail-closed. Manual write paths remain limited to Custom Signal and Focused Position namespaces.
 > - M37 Primary-4: `M37_PRIMARY4_TRADEABILITY_V1`, no weak padding; READY > exact-M19 NEAR_ENTRY > reclaim-only REENTRY.
 > - External Intelligence: existing BS sidecar production-verified fresh after scoped `t.me` egress repair; all non-approved IP egress remains denied.
 > - `spot-v4-dev-micro-uid980.service` and `spot-v4-etf-institutional-flow-v1.service` were FAILED at the latest audit and must be treated as source-specific runtime issues.
+> - Current External Intelligence collection still reports fresh sources, but a recent Unified BS cycle logged `PermissionError` in `spot_v4_early_evidence_bridge_v1.py` while writing its atomic temp file under the S8 research namespace. Forward validation / Sonar lineage for that cycle skipped. Treat as a separate permission/owner issue; do not generalize the collector itself as failed.
 > - Atomic-Web production verification also observed Unified BS remaining `activating` beyond the nominal 5-minute timer interval. This is a separate M36 producer-performance observation, not part of the M37 read-model repair and not evidence to weaken snapshot freshness/fail-closed rules.
+> - External operator Cloudflare config publishes existing read-only `/api/v3/macro-roadmap` on `btc-context.frixcore.com` for Bottrade Futures context consumption. The hostname/WAF/API-key/IP allowlist are external edge controls, not a new BOTTRADE-SPOT application component or authority. Unauthorized BS-VPS smoke is 403; documented authorized BF IPv4 smoke is 200.
 >
 > Do not infer current enabled/healthy status from the historical 12-timer list below.
 
