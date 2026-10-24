@@ -1,0 +1,212 @@
+from spot_v4_web.candidate_reconciliation import build_candidate_reconciliation
+
+
+NOW = "2026-10-24T12:00:00Z"
+OID = "UO-LIFECYCLE"
+SYMBOL = "LIFEUSDT"
+MCID = "MC-LIFECYCLE"
+GEN = "UG-LIFECYCLE"
+ASOF = "2026-10-24T11:54:59Z"
+
+
+def _sources(*, qualification_generation=GEN, structure_market_context=MCID):
+    opportunity = [{
+        "symbol": SYMBOL,
+        "opportunity_id": OID,
+        "episode_index": 1,
+        "sources": ["PURE_BS"],
+        "pure_bs_selected": True,
+        "pure_bs_rank": 4,
+        "first_seen_at": "2026-10-24T09:00:00Z",
+    }]
+    stage_history = [{
+        "symbol": SYMBOL,
+        "opportunity_id": OID,
+        "episode_index": 1,
+        "stage": "EARLY_IGNITION",
+        "previous_stage": "PRE_GAINER",
+        "event_kind": "EARLY_IGNITION_CONFIRMED",
+        "pattern_label_at_event": "ASCENDING_TRIANGLE",
+        "observed_at": "2026-10-24T11:20:00+00:00",
+        "source_close_time": "2026-10-24T10:59:59+00:00",
+        "receipt_id": "a" * 64,
+        "history_scope": "SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY",
+        "canonical_ready": False,
+    }]
+    market = {
+        "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+        "execution_effect": "NONE",
+        "contexts": [{
+            "symbol": SYMBOL,
+            "opportunity_id": OID,
+            "market_context_id": MCID,
+            "market_data_as_of": ASOF,
+            "causal_boundary_verified": True,
+        }],
+    }
+    structure = {
+        "model": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
+        "execution_effect": "NONE",
+        "contexts": [{
+            "symbol": SYMBOL,
+            "opportunity_id": OID,
+            "market_context_id": structure_market_context,
+            "market_data_as_of": ASOF,
+            "causal_boundary_verified": True,
+            "retrospective_join": False,
+            "future_source_read": False,
+            "outcome_source_read": False,
+            "execution_readiness": {
+                "state": "WAIT_5M_RECLAIM_OR_HL",
+                "gate_pass": False,
+                "entry_structure_timeframe": "15m",
+                "execution_timeframe": "5m",
+                "resistance_breakout_accepted": True,
+                "latest_15m_high_label": "HH",
+                "latest_15m_low_label": "HL",
+                "last_15m_event_direction": "BULLISH",
+                "latest_5m_high_label": "LH",
+                "latest_5m_low_label": "HL",
+                "last_5m_event_direction": "BEARISH",
+            },
+            "support_resistance_geometry": {
+                "inside_active_resistance": False,
+                "nearest_resistance_room_pct": 2.5,
+                "room_gate_pass": True,
+                "resistance_entry_gate": {"state": "BREAKOUT_RETEST_ACCEPTED", "gate_pass": True},
+            },
+            "momentum_flow_guard": {"state": "WAIT_COOLING", "gate_pass": False},
+        }],
+    }
+    generation = {
+        "model": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
+        "execution_effect": "NONE",
+        "contexts": [{
+            "symbol": SYMBOL,
+            "opportunity_id": OID,
+            "market_context_id": MCID,
+            "generation_alive": True,
+            "generation_seq": 2,
+            "generation": {"generation_id": GEN, "generation_seq": 2},
+            "retrospective_join": False,
+        }],
+    }
+    qualification = {
+        "model": "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1",
+        "execution_effect": "NONE",
+        "contexts": [{
+            "symbol": SYMBOL,
+            "opportunity_id": OID,
+            "market_context_id": MCID,
+            "generation_id": qualification_generation,
+            "evaluated_at": "2026-10-24T11:59:00Z",
+            "qualification_status": "WAIT_ENTRY_POLICY",
+            "qualification_pass": False,
+            "entry_policy_status": "WAIT_RETEST",
+            "entry_execution_readiness": {
+                "state": "WAIT_5M_RECLAIM_OR_HL",
+                "gate_pass": False,
+                "latest_15m_high_label": "HH",
+                "latest_15m_low_label": "HL",
+                "latest_5m_high_label": "LH",
+                "latest_5m_low_label": "HL",
+                "last_15m_event_direction": "BULLISH",
+                "last_5m_event_direction": "BEARISH",
+            },
+            "support_resistance_geometry": {
+                "inside_active_resistance": False,
+                "nearest_resistance_room_pct": 2.0,
+            },
+            "anti_chase": {"state": "NOT_EVALUATED"},
+            "reason_codes": ["PHASE5_NOT_ENTRYABLE"],
+            "retrospective_join": False,
+            "symbol_only_strategy_join": False,
+            "future_source_read": False,
+            "outcome_source_read": False,
+        }],
+    }
+    return opportunity, stage_history, market, structure, generation, qualification
+
+
+def _build(*, qualification_generation=GEN, structure_market_context=MCID, enable_primary4=False):
+    opp, history, market, structure, generation, qualification = _sources(
+        qualification_generation=qualification_generation,
+        structure_market_context=structure_market_context,
+    )
+    return build_candidate_reconciliation(
+        unified_opportunities=opp,
+        canonical_contexts=[],
+        ready_pending_positions=[],
+        early_evidence_candidates=[],
+        signal_history=[],
+        market_movers={},
+        evaluated_at=NOW,
+        enable_primary4=enable_primary4,
+        stage_history=history,
+        stage_current_enabled=True,
+        stage_source_evaluated_at="2026-10-24T11:58:00Z",
+        market_context_state=market,
+        structure_state=structure,
+        generation_state=generation,
+        final_qualification_state=qualification,
+    )
+
+
+def test_m37_projects_exact_current_stage_structure_qualification_without_losing_pure_bs():
+    result = _build()
+    row = result["rows"][0]
+
+    assert row["source_membership"] == ["PURE_BS"]
+    assert row["first_seen_at"] == "2026-10-24T09:00:00Z"
+    assert row["movement_stage_current"] == "EARLY_IGNITION"
+    assert row["movement_stage_previous"] == "PRE_GAINER"
+    assert row["movement_stage_status"] == "EXACT_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11"
+
+    structure = row["current_structure"]
+    assert structure["status"] == "EXACT_CURRENT_M10_STRUCTURE"
+    assert structure["timeframes"]["15m"] == {
+        "status": "EXACT_CURRENT",
+        "latest_high_label": "HH",
+        "latest_low_label": "HL",
+        "last_event_direction": "BULLISH",
+    }
+    assert structure["timeframes"]["5m"]["latest_high_label"] == "LH"
+    assert structure["timeframes"]["4h"]["status"] == "UNAVAILABLE_NOT_PUBLISHED_BY_M10"
+    assert structure["execution_readiness"]["state"] == "WAIT_5M_RECLAIM_OR_HL"
+
+    qualification = row["current_qualification"]
+    assert qualification["status"] == "EXACT_CURRENT_M19_QUALIFICATION"
+    assert qualification["generation_id"] == GEN
+    assert qualification["qualification_status"] == "WAIT_ENTRY_POLICY"
+    assert qualification["qualification_pass"] is False
+    assert qualification["entry_execution_readiness"]["state"] == "WAIT_5M_RECLAIM_OR_HL"
+
+    assert row["current_disposition"] == "WATCH_BUILDING"
+    assert row["canonical_ready"] is False
+    assert result["safety"]["decision_authority"] == "NONE"
+    assert result["safety"]["execution_effect"] == "NONE"
+
+
+def test_m37_identity_mismatch_fails_closed_but_pure_bs_candidate_remains_visible():
+    result = _build(
+        qualification_generation="UG-WRONG",
+        structure_market_context="MC-WRONG",
+    )
+    row = result["rows"][0]
+
+    assert row["symbol"] == SYMBOL
+    assert "PURE_BS" in row["source_membership"]
+    assert row["first_seen_at"] == "2026-10-24T09:00:00Z"
+    assert row["movement_stage_current"] == "EARLY_IGNITION"
+    assert row["current_structure"]["status"] == "UNAVAILABLE_EXACT_CURRENT_M10"
+    assert row["current_qualification"]["status"] == "UNAVAILABLE_EXACT_CURRENT_M19"
+    assert row["canonical_ready"] is False
+
+
+def test_m37_session2_does_not_change_primary4_eligibility_semantics():
+    result = _build(enable_primary4=True)
+    row = result["rows"][0]
+    # Existing K2 semantics still allow a protected WATCH candidate when
+    # current opportunity/context rules permit it. Sesi 3 owns that change.
+    assert result["selection"]["primary4_active"] is True
+    assert row["current_disposition"] == "WATCH_BUILDING"
