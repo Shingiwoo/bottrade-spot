@@ -1,4 +1,6 @@
-# G1B Integrated Architecture
+# HISTORICAL ONLY — withdrawn G1B integration proposal
+
+> **ARSIP / SUPERSEDED — keputusan operator 24 Oktober 2026. BUKAN arsitektur aktif.** Rancangan integrasi G1B di bawah ditarik dari *current active architecture* dan tidak boleh digunakan sebagai persyaratan production S8, jalur READY, pipeline Spot, Web UI, atau sebagai instruksi deploy. Dua service HOLD (`spot-v4-s8-global-market-egress-hold.service` dan `spot-v4-s8-governor-web-hold.service`) telah dihentikan dan terverifikasi `inactive` di VPS. Broker S8 BS/PAPER tetap aktif dalam mode `direct`, Unified BS, Canonical Signal Dev Paper, Macro Daily, serta Web UI tetap aktif (Web `/health`, `/macro`, `/sonar` HTTP 200). **Tidak menghapus S8 atau data trading.** Dokumen ini dipertahankan hanya sebagai riwayat teknis dan rujukan rollback, bukan mandat untuk menghidupkan kembali governor. Masih terdapat kode dan drop-in historis di VPS; penghentian dua service bukan pembersihan total seluruh referensi runtime. Arsitektur otoritatif: [FINAL_SYSTEM_ARCHITECTURE_FREEZE](../canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md), [peta aktif](../ARCHITECTURE.md). Bukti rollback: [G1B scope freeze](../G1B_SCOPE_FREEZE_NO_EXPANSION_20261024.md).
 
 Date: 2026-10-19. Documentation-only architecture consolidation; do not deploy.
 
