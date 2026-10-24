@@ -1142,6 +1142,41 @@ def project_signal(signal, ready, activation, public_ids):
 _NATIVE_S8_RESEARCH_ROOT = Path('/var/lib/bottrade-spot-s8/bs/research')
 
 
+def _current_stage_lifecycle_evidence(research_root: Path, now: datetime):
+    """Return signed M11 lifecycle only when the current Stage owner is healthy."""
+    stage_root = research_root / "spot_v4_unified_opportunity_v1"
+    ledger = stage_root / "stage_provenance_receipts.jsonl"
+    diagnostics = stage_root / "stage_provenance_cycle_diagnostics.json"
+    try:
+        diag = read(diagnostics)
+        fresh(diag, now)
+        require(
+            diag.get("model") == "SPOT_V4_STAGE_RECEIPT_CYCLE_DIAGNOSTICS_V1"
+            and diag.get("status") == "PASS_RESEARCH_STAGE_RECEIPT_CYCLE"
+            and int(diag.get("checked") or 0) > 0
+            and diag.get("decision_authority") == "NONE"
+            and diag.get("execution_effect") == "NONE"
+            and diag.get("ready_mutation") is False
+            and diag.get("paper_mutation") is False
+            and diag.get("be_mutation") is False
+            and diag.get("live_order_change") is False,
+            "M11_STAGE_OWNER_NOT_CURRENT_PASS",
+        )
+        owner_uid = 979 if research_root == _NATIVE_S8_RESEARCH_ROOT else 0
+        history = load_stage_history(
+            ledger,
+            evaluated_at=now.isoformat(),
+            limit=64,
+            trusted_owner_uid=owner_uid,
+        )
+        # Non-empty signed ledger that cannot be validated must fail closed.
+        if ledger.exists() and ledger.stat().st_size > 0 and not history:
+            raise Unavailable("M11_SIGNED_STAGE_LEDGER_INVALID")
+        return history, True, diag.get("evaluated_at")
+    except (Unavailable, OSError):
+        return [], False, None
+
+
 def _current_native_watch_evidence(research_root: Path, opportunity: dict,
                                    now: datetime) -> list[dict]:
     enabled = os.environ.get('SPOT_V4_WEB_NATIVE_S8_READ_ONLY', '')
@@ -1473,6 +1508,11 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             market_movers = deepcopy(raw_market_movers)
             _annotate_market_movers(market_movers, resilience_index)
 
+    # Current Stage is enabled only after the signed M11 owner reports a
+    # healthy current cycle. Legacy/root-owned history stays history-only.
+    stage_history_rows, stage_current_enabled, stage_source_evaluated_at = (
+        _current_stage_lifecycle_evidence(research_root, now)
+    )
     # Only current exact-owner native evidence; do not splice S8 WATCH with
     # legacy Market Context/Generation packets or infer missing identities.
     native_watch_evidence = _current_native_watch_evidence(research_root,
@@ -1484,11 +1524,28 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         p2a_market_state = read(research_root / "spot_v4_unified_market_context_v1/latest.json")
     except Unavailable:
         p2a_market_state = {}
-    # Existing P6 research packet: optional observation only, never a writer.
+    # Existing M10/M14/M19 packets are read-only current lifecycle evidence.
+    # Each remains fail-closed when stale or unavailable.
+    try:
+        p2a_structure_state = read(
+            research_root / "spot_v4_unified_invalidation_research_v1/latest.json"
+        )
+        fresh(p2a_structure_state, now)
+    except Unavailable:
+        p2a_structure_state = {}
+    try:
+        p2a_generation_state = read(
+            research_root / "spot_v4_unified_generation_requalification_v1/latest.json"
+        )
+        fresh(p2a_generation_state, now)
+    except Unavailable:
+        p2a_generation_state = {}
+    # Existing P6/M19 research packet: optional observation only, never a writer.
     try:
         p2a_final_state = read(
             research_root / "spot_v4_unified_final_qualification_v1/latest.json"
         )
+        fresh(p2a_final_state, now)
     except Unavailable:
         p2a_final_state = {}
     # P7 is an existing native research packet; optional read-only source.
@@ -1505,9 +1562,13 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         market_movers=market_movers,
         evaluated_at=status.get("evaluated_at") or now.isoformat(),
         enable_primary4=True,
-        stage_history=load_stage_history(research_root / "spot_v4_unified_opportunity_v1/stage_provenance_receipts.jsonl", evaluated_at=now.isoformat(), limit=64),
+        stage_history=stage_history_rows,
+        stage_current_enabled=stage_current_enabled,
+        stage_source_evaluated_at=stage_source_evaluated_at,
         native_watch_data=native_watch_evidence,
         market_context_state=p2a_market_state,
+        structure_state=p2a_structure_state,
+        generation_state=p2a_generation_state,
         opportunity_source_state=opportunity,
         market_context_as_of=now.isoformat(),
         final_qualification_state=p2a_final_state,
