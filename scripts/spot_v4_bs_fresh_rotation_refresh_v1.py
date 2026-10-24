@@ -38,6 +38,7 @@ MODEL_PREFIX = "FRESH_ROTATION_TOP10_"
 # Optional, branch-only S8R-4L release wiring. Without the opt-in env flag
 # all default paths and execution behavior remain unchanged.
 _S8_CODE_ROOT_OPT_IN = bool(os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip())
+S8_FRESH_ROTATION_WORKERS = 14
 # In candidate mode, pin the reviewed immutable-release UDS client, not the
 # legacy HTTP client. Both modes still fail closed on any unpinned blob.
 DEFAULT_EXPECTED_CLIENT_BLOB = (
@@ -269,7 +270,12 @@ def run(
             "--json-out",
             str(snapshot_path),
             *(
-                ["--spot-root", str(_S8_ROOTS["code_root"])]
+                [
+                    "--workers",
+                    str(S8_FRESH_ROTATION_WORKERS),
+                    "--spot-root",
+                    str(_S8_ROOTS["code_root"]),
+                ]
                 if _S8_CODE_ROOT_OPT_IN else []
             ),
             *(
