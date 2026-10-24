@@ -15,7 +15,7 @@ def test_real_timestamps_are_qualified_only_when_fresh():
  assert qualified(u,r,now=NOW)
 
 def test_old_evidence_never_gets_fake_now_stamp():
- u,r=_data(901)
+ u,r=_data(1801)
  assert not qualified(u,r,now=NOW)
 
 def test_invalid_timestamps_or_exec_change_rejected():
@@ -25,6 +25,23 @@ def test_invalid_timestamps_or_exec_change_rejected():
  u['execution_effect']='NONE'
  r['metadata']['captured_at_utc']='not-a-date'
  assert not qualified(u,r,now=NOW)
+
+def test_real_serial_bs_stages_and_long_pipeline_succeed():
+    u,r=_data(age=750)
+    r['metadata']['captured_at_utc']=(NOW-datetime.timedelta(seconds=925)).isoformat()
+    assert qualified(u,r,now=NOW)
+
+def test_reverse_stage_timestamps_rejected():
+    u,r=_data(age=400)
+    r['metadata']['captured_at_utc']=(NOW-datetime.timedelta(seconds=390)).isoformat()
+    assert not qualified(u,r,now=NOW)
+
+def test_over_30_minute_source_and_long_serial_gap_rejected():
+    u,r=_data(age=1801)
+    assert not qualified(u,r,now=NOW)
+    u,r=_data(age=60)
+    r['metadata']['captured_at_utc']=(NOW-datetime.timedelta(seconds=680)).isoformat()
+    assert not qualified(u,r,now=NOW)
 
 def test_trigger_only_on_original_success_and_network_denied():
  root=Path(__file__).resolve().parents[1]/'ops/systemd/development'
