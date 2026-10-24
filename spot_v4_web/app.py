@@ -148,7 +148,12 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 async def response_headers(request, call_next):
     response = await call_next(request)
     path = request.url.path
-    if path.startswith("/static/"):
+    if path in ("/static/macro.js", "/static/macro-summary-modal.js"):
+        # These JavaScript modules are updated with every Macro UI release.
+        # A stale immutable cache previously hid published PMI values even
+        # when /api/v3/macro-roadmap already contained the correct data.
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    elif path.startswith("/static/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
