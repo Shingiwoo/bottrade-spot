@@ -1,3 +1,13 @@
+## 2026-10-24 — Web canonical snapshot atomic-read repair impact
+
+The Web-only repair `SPOT_V4_WEB_ATOMIC_CANONICAL_READ_20261024` does **not**
+change this Telegram contract. It only stabilizes the existing Web
+presentation/read boundary while Unified BS writes a new canonical generation.
+
+Telegram inputs, routing, public IDs, lifecycle edits, READY authority and
+execution boundaries are unchanged. No Telegram service, timer, sender,
+message schema, deduplication rule or publication ownership is modified.
+
 # Telegram Presentation Contract
 
 OWNER: `V4 Telegram presentation adapter`

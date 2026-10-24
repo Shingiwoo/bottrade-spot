@@ -465,6 +465,169 @@ def test_health_reports_updating_for_transient_snapshot_window(monkeypatch):
     assert response.json()["detail"] == "CONSUMER_SNAPSHOT_IN_PROGRESS"
 
 
+def test_snapshot_cache_serves_last_completed_generation_during_writer_update(monkeypatch):
+    import spot_v4_web.app as module
+
+    cached = {
+        "fingerprint": ("generation-old",),
+        "value": {
+            "metadata": {"candidate_pool_n": 7},
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+            },
+            "marker": "last-completed",
+        },
+    }
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", cached)
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: ("generation-new",))
+
+    def source_stale_during_commit():
+        raise Unavailable("SOURCE_STALE")
+
+    monkeypatch.setattr(module, "_snapshot_with_transient_retry", source_stale_during_commit)
+
+    result = module._snapshot_cached()
+
+    assert result["marker"] == "last-completed"
+    assert result["ui"]["status"] == "UPDATING"
+    assert result["ui"]["presentation_snapshot_mode"] == "LAST_COMPLETED_CANONICAL"
+    assert result["ui"]["update_reason"] == "SOURCE_STALE"
+    assert result["ui"]["decision_authority"] == "NONE"
+    assert result["ui"]["execution_effect"] == "NONE"
+    assert cached["value"]["ui"]["status"] == "FRESH"
+
+
+def test_snapshot_cache_absorbs_schema_race_only_when_generation_changed(monkeypatch):
+    import spot_v4_web.app as module
+
+    cached = {
+        "fingerprint": ("generation-old",),
+        "value": {
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            "marker": "last-completed",
+        },
+    }
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", cached)
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: ("generation-new",))
+    monkeypatch.setattr(
+        module,
+        "_snapshot_with_transient_retry",
+        lambda: (_ for _ in ()).throw(KeyError("partial-generation")),
+    )
+
+    result = module._snapshot_cached()
+
+    assert result["marker"] == "last-completed"
+    assert result["ui"]["status"] == "UPDATING"
+    assert result["ui"]["update_reason"] == "SOURCE_SCHEMA_INVALID:KeyError"
+
+
+def test_snapshot_cache_fails_closed_after_commit_grace(monkeypatch):
+    import spot_v4_web.app as module
+
+    cached = {
+        "fingerprint": ("generation-old",),
+        "value": {
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": (
+                    datetime.now(timezone.utc)
+                    - timedelta(seconds=module.SNAPSHOT_COMMIT_GRACE_SECONDS + 1)
+                ).isoformat(),
+            },
+        },
+    }
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", cached)
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: ("generation-new",))
+
+    def source_stale_during_commit():
+        raise Unavailable("SOURCE_STALE")
+
+    monkeypatch.setattr(module, "_snapshot_with_transient_retry", source_stale_during_commit)
+
+    with pytest.raises(Unavailable, match="SOURCE_STALE"):
+        module._snapshot_cached()
+
+
+def test_snapshot_cache_does_not_commit_value_if_fingerprint_changes_during_read(monkeypatch):
+    import spot_v4_web.app as module
+
+    cached = {
+        "fingerprint": ("generation-old",),
+        "value": {
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            "marker": "last-completed",
+        },
+    }
+    fingerprints = iter([
+        ("generation-new-a",),
+        ("generation-new-a",),
+        ("generation-new-b",),
+    ])
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", cached)
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: next(fingerprints))
+    monkeypatch.setattr(
+        module,
+        "_snapshot_with_transient_retry",
+        lambda: {
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            "marker": "mixed-read-candidate",
+        },
+    )
+
+    result = module._snapshot_cached()
+
+    assert result["marker"] == "last-completed"
+    assert result["ui"]["status"] == "UPDATING"
+    assert result["ui"]["update_reason"] == module.SNAPSHOT_CHANGED_DURING_READ_REASON
+    assert cached["value"]["marker"] == "last-completed"
+    assert cached["fingerprint"] == ("generation-old",)
+
+
+def test_snapshot_cache_commits_stable_new_generation(monkeypatch):
+    import spot_v4_web.app as module
+
+    cached = {
+        "fingerprint": ("generation-old",),
+        "value": {
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            "marker": "last-completed",
+        },
+    }
+    fresh = {
+        "ui": {
+            "status": "FRESH",
+            "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+        },
+        "marker": "new-completed",
+    }
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", cached)
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: ("generation-new",))
+    monkeypatch.setattr(module, "_snapshot_with_transient_retry", lambda: fresh)
+
+    result = module._snapshot_cached()
+
+    assert result is fresh
+    assert cached["value"] is fresh
+    assert cached["fingerprint"] == ("generation-new",)
+
+
 def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
     from fastapi.testclient import TestClient
     import spot_v4_web.app as module
