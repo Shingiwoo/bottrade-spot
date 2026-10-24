@@ -1,6 +1,6 @@
 # Sonar otomatis — pemulihan izin baca BS dan tulis output (24 Oktober 2026)
 
-Status: **DEPLOYED**, acceptance service dan HTTP Web **PASS**; pemicu otomatis `OnSuccess` tetap aktif, menunggu verifikasi siklus alami berikutnya. Klasifikasi: perubahan konfigurasi **service Sonar observasional** saja, tanpa perubahan BS / PAPER / READY / LIVE.
+Status: **DONE_DEPLOYED_AND_VERIFIED** — controlled run, natural BS `OnSuccess` -> Sonar, dan HTTP Web **PASS**. Klasifikasi: perubahan konfigurasi **service Sonar observasional** saja, tanpa perubahan BS / PAPER / READY / LIVE.
 
 ## Goal lock dan penyebab terbukti
 
@@ -50,9 +50,11 @@ Maksimum enam percobaan dalam kira-kira 25 detik; jika seluruh percobaan gagal, 
 - Web `GET http://127.0.0.1:8877/api/v2/sonar`: HTTP `200`, `source_evaluated_at=2026-10-24T01:25:57.639980+00:00`; `/api/v2/sonar/recent-strong` HTTP `200` dengan stamp identik.
 - Runtime preflight dipin pada `bd1edc21a35cee7f7b822aff1755f4be1895618f`, Sonar writer existing unit pada `0af68c459f8c621e946e74bd2e69850380f6c4eb`; keduanya tidak diubah.
 
-## Verifikasi lanjutan yang relevan
+## Verifikasi otomatis setelah produksi
 
-Cek satu siklus BS alami selesai dan `OnSuccess` otomatis menjalankan Sonar; `journalctl -u spot-v4-dev-sonar-fresh.service -n 15 --no-pager`, `systemctl show spot-v4-dev-sonar-fresh.service -p Result -p ExecMainStatus`, dan timestamp `latest.json` harus maju. Jangan mengklaim siklus otomatis PASS hanya berdasarkan start manual.
+**Siklus alami PASS:** BS selesai pada `2026-10-24T01:28:37Z` dan memicu `OnSuccess=spot-v4-dev-sonar-fresh.service` tanpa pemanggilan manual. Sonar mencetak `DEV_SONAR_CURRENT_BS_INPUT_ACCEPTED`, selesai sukses pada `01:28:53Z`. Hasil berikutnya pada controlled rerun dengan override retry: `Result=success` dan timestamp output maju ke `01:29:03Z`. API Web telah diuji HTTP 200 dengan sumber baru.
+
+Untuk operasi selanjutnya, `journalctl -u spot-v4-dev-sonar-fresh.service -n 15 --no-pager`, `systemctl show spot-v4-dev-sonar-fresh.service -p Result -p ExecMainStatus`, dan timestamp `latest.json` harus maju. Jangan mengklaim siklus otomatis PASS hanya berdasarkan start manual.
 
 Rollback spesifik, tidak menyentuh BS/PAPER/LIVE:
 
