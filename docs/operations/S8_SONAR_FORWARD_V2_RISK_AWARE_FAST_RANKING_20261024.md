@@ -43,7 +43,7 @@ calibrated_rank_score = attention_score
 ```
 Evidence flags are read *only from the currently freshness-approved Sonar snapshot*; stale/missing Sonar maps to empty flags. Row ordering is `(-calibrated_rank_score, -attention_score, symbol)`. Additive output properties: `ranking_profile=SONAR_FORWARD_V2_RISK_AWARE_TOP5_20261024`, `ranking_weights`, `ranking_affects_admission=false`, and `current_strength.calibrated_rank_score`. **No mutation to `attention_score`, Sonar states/pulses, active boolean, events, episode IDs, or any READY/PAPER/LIVE gates.** Existing Fresh Rotation and protected Micro sources unchanged.
 
-No new Binance API calls and no change to Binance Spot API contracts.
+No new Binance API calls and no change to Binance Spot API contracts. Official Binance Spot API [CHANGELOG](https://github.com/binance/binance-spot-api-docs/blob/master/CHANGELOG.md) was checked (last dated update shown: 2026-09-18); its REST/WebSocket/SBE notices do not require changes to this purely local rank-ordering code.
 
 ## 4. Acceptance and production evidence (VPS vmi3305168)
 
