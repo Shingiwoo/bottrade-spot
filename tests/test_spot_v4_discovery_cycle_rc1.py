@@ -58,6 +58,9 @@ def test_native_discovery_owns_fresh_v4_state(tmp_path, monkeypatch):
     assert status["live_order_change"] == "NO"
     assert captured["cwd"] == git.resolve()
     assert captured["command"][0] == str(python.absolute())
+    assert captured["command"][captured["command"].index("--workers") + 1] == str(
+        mod.DEFAULT_DISCOVERY_WORKERS
+    )
     assert captured["env"]["SCREENER_FORWARD_TRACKER_STORE"] == str(runtime.resolve() / "state" / "forward_high_mover_v4.json")
     assert "forward_runtime_v3335" not in captured["env"]["SCREENER_FORWARD_TRACKER_STORE"]
     assert captured["env"]["LIVE_TRADING"] == "false"
@@ -160,6 +163,23 @@ def test_discovery_refuses_missing_cutover(tmp_path):
         assert "CUTOVER_REQUIRED" in str(exc)
     else:
         raise AssertionError("missing CUTOVER_AT must fail closed")
+
+
+def test_discovery_worker_default_remains_legacy_safe_outside_s8(monkeypatch):
+    monkeypatch.delenv("SPOT_V4_S8_TRUSTED_CODE_ROOT", raising=False)
+    mod = load_script()
+    assert mod.LEGACY_DISCOVERY_WORKERS == 8
+    assert mod.S8_DISCOVERY_WORKERS == 12
+    assert mod.DEFAULT_DISCOVERY_WORKERS == 8
+
+
+def test_s8_discovery_worker_default_is_12(monkeypatch):
+    monkeypatch.setenv(
+        "SPOT_V4_S8_TRUSTED_CODE_ROOT",
+        "/opt/bottrade-spot/releases/test/app",
+    )
+    mod = load_script()
+    assert mod.DEFAULT_DISCOVERY_WORKERS == 12
 
 
 def test_discovery_contract_version_is_rc1():

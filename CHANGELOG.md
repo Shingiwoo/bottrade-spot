@@ -10,6 +10,15 @@
 - Recorded current unresolved runtime observations separately: Early Evidence Bridge atomic temp-write permission failure causing downstream Sonar lineage skip, Micro UID980 failed, ETF institutional-flow failed, and long Unified BS cycles.
 - Documentation/architecture only; this sync changes no runtime, systemd, network, ACL, qualification semantics, READY, PAPER, Telegram, BE or LIVE state.
 
+## 2026-10-24 — Pure Discovery S8 worker-bound runtime repair candidate
+- **Incident:** Unified BS full Pure Discovery repeatedly exceeded the nominal 5-minute scheduler interval. Across the latest 20 production full scans before this repair, Pure Discovery elapsed time was 347.6–414.4s, median **379.2s**, average **379.4s**.
+- **Root cause:** the scanner already uses bounded symbol-level concurrency, but S8 production inherited the legacy 8-worker default while its existing public-market broker supports up to 16 active requests. Each symbol loads the same 1D/4H/1H/15M causal frames serially; with network-bound public-market reads, 8 workers left broker concurrency unused.
+- **Repair candidate:** S8-only native discovery default increases from **8 → 12 workers**. Non-S8/legacy discovery remains at 8. Binance request pacing remains capped by the existing shared client at 18 requests/s; revalidation remains 6 workers; broker hard cap remains 16. No universe, timeframe, filter, score, ranking, candidate, READY, PAPER, Telegram, BE/LIVE, or timer/cadence rule changes.
+- **Benchmark:** controlled S8 broker benchmark at a single fixed `as_of`, 40 symbols × 4 causal kline intervals (160 expected kline reads per pass): 8 workers = **30.882s**, 12 workers = **23.964s**, a **22.4% wall-clock reduction / 1.289x speedup**. Both completed 40/40 with zero request errors; exact broker journal check found no HTTP 429/418.
+- **Source integrity:** Pure Discovery exact source-parity table updated only for `scripts/spot_v4_discovery_cycle_rc1.py`; scanner and launcher blobs remain unchanged. Focused QA: 49 tests PASS; source parity PASS; Python compile PASS; `git diff --check` PASS.
+- **Production validation:** pending exact-release natural full-scan verification.
+
+
 ## 2026-10-24 — Final Qualification Evidence bounded-parallel production closeout
 - **Implementation:** PR #1618 merged as `f56f86f582727c1281263211f477ea8f8a24a070`. Production exact immutable release is `/opt/bottrade-spot/releases/f56f86f582727c1281263211f477ea8f8a24a070`; rollback is the prior release `/opt/bottrade-spot/releases/a5ce67a3995ba555c8dd113470c0a82358d1acd1` by removing the final qualification drop-in and daemon-reloading systemd.
 - **Production acceptance:** a controlled timer-paused natural Unified BS smoke cycle completed with service result `success`. Phase-6 received **11 entryable candidates** and completed in **38.114453s**, below the unchanged 90s sidecar timeout. This compares favorably with the pre-repair evidence of 5 candidates taking 40.344761s and a 14-candidate cycle reaching `TimeoutExpired` at 90s.
