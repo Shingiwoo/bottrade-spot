@@ -255,15 +255,143 @@ class PublicCacheTests(unittest.TestCase):
         from_fresh=klines_to_frame(fresh_raw,later_as_of,5)
         self.assertTrue(from_cache.equals(from_fresh))
 
+    def test_long_tf_cache_survives_pure_refresh_horizon(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=3600)
+        calls=[]
+        interval_ms=m.KLINE_INTERVAL_MS["1h"]
+        end=50*interval_ms + 5*60_000
+        now=[1000.0]
+
+        def mock_fetch(req,session,on_response=None):
+            calls.append(dict(req["params"]))
+            n=int(req["params"]["limit"])
+            return [[i] for i in range(n)]
+
+        first={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":262,"endTime":end},
+        }
+        later={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":262,
+                      "endTime":end+20*60_000},
+        }
+        with patch.object(m.time,"monotonic",side_effect=lambda:now[0]), \
+             patch.object(m,"fetch_public_json",mock_fetch):
+            a=m.handle_packet(json.dumps(first).encode(),cache,lambda:FakeSession(calls))
+            now[0]+=20*60
+            b=m.handle_packet(json.dumps(later).encode(),cache,lambda:FakeSession(calls))
+        self.assertEqual(len(calls),1)
+        self.assertEqual(a["data"],b["data"])
+
+    def test_15m_cache_remains_short_lived(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=3600)
+        calls=[]
+        interval_ms=m.KLINE_INTERVAL_MS["15m"]
+        end=60*interval_ms + 60_000
+        now=[2000.0]
+
+        def mock_fetch(req,session,on_response=None):
+            calls.append(dict(req["params"]))
+            n=int(req["params"]["limit"])
+            return [[len(calls),i] for i in range(n)]
+
+        packet={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"15m","limit":122,"endTime":end},
+        }
+        later=dict(packet)
+        later["params"]=dict(packet["params"],endTime=end+10*60_000)
+        with patch.object(m.time,"monotonic",side_effect=lambda:now[0]), \
+             patch.object(m,"fetch_public_json",mock_fetch):
+            m.handle_packet(json.dumps(packet).encode(),cache,lambda:FakeSession(calls))
+            now[0]+=601
+            m.handle_packet(json.dumps(later).encode(),cache,lambda:FakeSession(calls))
+        self.assertEqual(len(calls),2)
+
+    def test_new_bucket_replaces_previous_symbol_interval_bucket(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=3600)
+        calls=[]
+        interval_ms=m.KLINE_INTERVAL_MS["1h"]
+
+        def mock_fetch(req,session,on_response=None):
+            calls.append(dict(req["params"]))
+            n=int(req["params"]["limit"])
+            return [[i] for i in range(n)]
+
+        one={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":262,
+                      "endTime":70*interval_ms+1000},
+        }
+        two={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":262,
+                      "endTime":71*interval_ms+1000},
+        }
+        with patch.object(m,"fetch_public_json",mock_fetch):
+            m.handle_packet(json.dumps(one).encode(),cache,lambda:FakeSession(calls))
+            m.handle_packet(json.dumps(two).encode(),cache,lambda:FakeSession(calls))
+        keys=[k for k in cache._kline_cached if k[:2]==("AAAUSDT","1h")]
+        self.assertEqual(keys,[("AAAUSDT","1h",71)])
+        self.assertEqual(len(calls),2)
+
+    def test_steady_heavy_cycle_reuses_three_long_timeframes(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=3600)
+        calls=[]
+        now=[3000.0]
+        base={
+            "15m":80*m.KLINE_INTERVAL_MS["15m"]+60_000,
+            "1h":80*m.KLINE_INTERVAL_MS["1h"]+5*60_000,
+            "4h":80*m.KLINE_INTERVAL_MS["4h"]+5*60_000,
+            "1d":80*m.KLINE_INTERVAL_MS["1d"]+5*60_000,
+        }
+        limits={"15m":162,"1h":262,"4h":262,"1d":262}
+
+        def mock_fetch(req,session,on_response=None):
+            calls.append((req["params"]["interval"],int(req["params"]["limit"])))
+            n=int(req["params"]["limit"])
+            return [[i] for i in range(n)]
+
+        def packet(interval,end):
+            return {
+                "method":"GET","path":"/api/v3/klines",
+                "params":{"symbol":"AAAUSDT","interval":interval,
+                          "limit":limits[interval],"endTime":end},
+            }
+
+        with patch.object(m.time,"monotonic",side_effect=lambda:now[0]), \
+             patch.object(m,"fetch_public_json",mock_fetch):
+            for interval in ("15m","1h","4h","1d"):
+                m.handle_packet(
+                    json.dumps(packet(interval,base[interval])).encode(),
+                    cache,lambda:FakeSession(calls),
+                )
+            now[0]+=20*60
+            for interval in ("15m","1h","4h","1d"):
+                end=base[interval]+20*60_000
+                m.handle_packet(
+                    json.dumps(packet(interval,end)).encode(),
+                    cache,lambda:FakeSession(calls),
+                )
+        self.assertEqual(
+            calls,
+            [("15m",162),("1h",262),("4h",262),("1d",262),("15m",162)],
+        )
+
     def test_kline_cache_limits_are_bounded(self):
-        self.assertLessEqual(m.KLINE_CACHE_TTL_SECONDS,600)
+        self.assertLessEqual(m.KLINE_CACHE_TTL_SECONDS,3600)
         self.assertLessEqual(m.KLINE_CACHE_MAX_ENTRIES,2048)
         self.assertEqual(
+            m.KLINE_CACHE_TTL_BY_INTERVAL_SECONDS,
+            {"15m":600.0,"1h":3600.0,"4h":3600.0,"1d":3600.0},
+        )
+        self.assertEqual(
             m.KLINE_CACHE_STORE_LIMIT,
-            {"15m":122,"1h":122,"4h":92,"1d":72},
+            {"15m":122,"1h":262,"4h":262,"1d":262},
         )
         with self.assertRaises(ValueError):
-            m.ExchangeInfoSingleflight(kline_ttl=601)
+            m.ExchangeInfoSingleflight(kline_ttl=3601)
 
 if __name__ == '__main__':
     unittest.main()
