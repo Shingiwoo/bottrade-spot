@@ -33,6 +33,22 @@ from scripts.ops.spot_v4_s8_g1b_real_quota_evidence_v1 import emit_passive_evide
 
 MAX_ACTIVE = 16
 CACHE_TTL_SECONDS = 45.0
+KLINE_CACHE_TTL_SECONDS = 600.0
+KLINE_CACHE_MAX_ENTRIES = 2048
+KLINE_INTERVAL_MS = {
+    "15m": 15 * 60_000,
+    "1h": 60 * 60_000,
+    "4h": 4 * 60 * 60_000,
+    "1d": 24 * 60 * 60_000,
+}
+# Store only the tail needed by downstream Fresh Rotation. Pure Discovery may
+# request deeper history; retaining the full raw response would waste memory.
+KLINE_CACHE_STORE_LIMIT = {
+    "15m": 122,
+    "1h": 122,
+    "4h": 92,
+    "1d": 72,
+}
 
 
 def public_session() -> requests.Session:
@@ -52,13 +68,25 @@ def public_session() -> requests.Session:
 class ExchangeInfoSingleflight:
     """One authorized upstream GET per identical full exchangeInfo request."""
 
-    def __init__(self, ttl: float = CACHE_TTL_SECONDS):
+    def __init__(
+        self,
+        ttl: float = CACHE_TTL_SECONDS,
+        *,
+        kline_ttl: float = KLINE_CACHE_TTL_SECONDS,
+    ):
         if not 0 < ttl <= 60:
             raise ValueError("unsafe cache lifetime")
+        if not 0 < kline_ttl <= 600:
+            raise ValueError("unsafe kline cache lifetime")
         self.ttl = ttl
+        self.kline_ttl = kline_ttl
         self._lock = threading.Lock()
         self._cached: dict[str, tuple[float, Any]] = {}
         self._pending: dict[str, threading.Event] = {}
+        self._kline_cached: dict[
+            tuple[str, str, int], tuple[float, int, list[Any]]
+        ] = {}
+        self._kline_pending: dict[tuple[str, str, int], threading.Event] = {}
 
     def fetch(self, key: str, provider: Callable[[], Any]) -> Any:
         while True:
@@ -86,6 +114,95 @@ class ExchangeInfoSingleflight:
                         event.set()
             if not event.wait(11):
                 raise MarketOnlyRejected("exchangeInfo upstream in progress too long")
+
+    @staticmethod
+    def _kline_request_key(
+        params: dict[str, str],
+    ) -> tuple[tuple[str, str, int], int, int] | None:
+        if set(params) != {"symbol", "interval", "limit", "endTime"}:
+            return None
+        interval = str(params.get("interval") or "")
+        interval_ms = KLINE_INTERVAL_MS.get(interval)
+        store_limit = KLINE_CACHE_STORE_LIMIT.get(interval)
+        if interval_ms is None or store_limit is None:
+            return None
+        try:
+            requested_limit = int(params["limit"])
+            end_time_ms = int(params["endTime"])
+        except (TypeError, ValueError):
+            return None
+        if not 1 <= requested_limit <= 1000 or end_time_ms <= 0:
+            return None
+        symbol = str(params.get("symbol") or "")
+        if not symbol:
+            return None
+        candle_bucket = end_time_ms // interval_ms
+        return (symbol, interval, candle_bucket), requested_limit, store_limit
+
+    def _prune_kline_cache_locked(self, now: float) -> None:
+        if len(self._kline_cached) < KLINE_CACHE_MAX_ENTRIES:
+            return
+        expired = [
+            key for key, (expires, _limit, _data) in self._kline_cached.items()
+            if now >= expires
+        ]
+        for key in expired:
+            self._kline_cached.pop(key, None)
+        if len(self._kline_cached) < KLINE_CACHE_MAX_ENTRIES:
+            return
+        oldest = min(
+            self._kline_cached,
+            key=lambda key: self._kline_cached[key][0],
+        )
+        self._kline_cached.pop(oldest, None)
+
+    def fetch_klines(
+        self,
+        params: dict[str, str],
+        provider: Callable[[], Any],
+    ) -> Any:
+        parsed = self._kline_request_key(params)
+        if parsed is None:
+            return provider()
+        key, requested_limit, store_limit = parsed
+        while True:
+            with self._lock:
+                now = time.monotonic()
+                entry = self._kline_cached.get(key)
+                if entry is not None:
+                    expires, cached_limit, cached_data = entry
+                    if now < expires and requested_limit <= cached_limit:
+                        return cached_data[-requested_limit:]
+                    if now >= expires:
+                        self._kline_cached.pop(key, None)
+                event = self._kline_pending.get(key)
+                if event is None:
+                    event = threading.Event()
+                    self._kline_pending[key] = event
+                    leader = True
+                else:
+                    leader = False
+            if leader:
+                try:
+                    result = provider()
+                    if isinstance(result, list):
+                        cached_limit = min(requested_limit, store_limit)
+                        cached_data = list(result[-cached_limit:])
+                        with self._lock:
+                            now = time.monotonic()
+                            self._prune_kline_cache_locked(now)
+                            self._kline_cached[key] = (
+                                now + self.kline_ttl,
+                                cached_limit,
+                                cached_data,
+                            )
+                    return result
+                finally:
+                    with self._lock:
+                        self._kline_pending.pop(key, None)
+                        event.set()
+            if not event.wait(11):
+                raise MarketOnlyRejected("kline upstream in progress too long")
 
 
 def handle_packet(payload: bytes, fetcher: ExchangeInfoSingleflight,
@@ -124,6 +241,8 @@ def handle_packet(payload: bytes, fetcher: ExchangeInfoSingleflight,
             # The same explicit request and parameters share one public snapshot.
             key = json.dumps([path, params], sort_keys=True, separators=(",", ":"))
             return {"ok": True, "data": fetcher.fetch(key, upstream)}
+        if path == "/api/v3/klines":
+            return {"ok": True, "data": fetcher.fetch_klines(params, upstream)}
         return {"ok": True, "data": upstream()}
     except MarketOnlyRejected:
         return {"ok": False, "reason": "MARKET_ONLY_DENIED"}
