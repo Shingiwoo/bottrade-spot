@@ -19,3 +19,17 @@ All other Web routes continue to use the existing RESEARCH root. Native WATCH ev
 5. VERIFY: only then activate existing BS Stage-owner WATCH_ONLY and observe natural Native WATCH cycle receipt+ledger and matching current-generation Web read. On failure restore Web symlink/drop-in and keep writer OFF.
 
 This repair addresses actual deployed state-root mismatch, not research strategy logic or any requirement to finish the full roadmap.
+
+
+## 2026-10-24 — SentinelX S8 read-only runtime access verification
+
+Scope: operator-authorized **access repair only** for SentinelX; no new product component, source-code change, Web login bypass, READY mutation, order, PAPER, BE, LIVE, or application service restart.
+
+- **Initial symptom:** SentinelX `sentinel_list` on current `/var/lib/bottrade-spot-s8/bs/research` returned `path_not_allowed`; CLI `ls` against S8 research also returned `Permission denied` because `bs` and `research` are owned by `spotv4bs` with restrictive Unix modes. Existing older roots in the SentinelX policy did not cover active S8 state.
+- **Operator repair:** backed up `/etc/sentinelx/config.yaml` and added only `/var/lib/bottrade-spot-s8/bs/research` and `/var/lib/bottrade-spot-s8/bs/discovery` as `file_ops.paths` entries with `access: r`. Added named-user SentinelX read/traverse ACLs to existing relevant directories/files, excluding secret-like filenames/directories in the operator script. Restarted **SentinelX agent only**. Note: this existing-file ACL operation is not a general guarantee of ACL inheritance for future files, and filename-based exclusion alone is not a secret-content audit.
+- **VPS positive verification:** `sentinel_ping` returned `ok=true`, `pong=true`, version 0.23.28; `sentinel_capabilities(detail=full)` listed both new S8 prefixes as `access: r`; `sentinel_list` on `bs/research` succeeded with 28 stage/evidence directories and on `bs/discovery` succeeded with 159 historical run directories. `getfacl -p /var/lib/bottrade-spot-s8/bs/research` showed `user:sentinelx:r-x`. SentinelX `sentinel_read` returned S8 BS opportunity and market-context latest summaries.
+- **VPS negative verification:** `sentinel_list` remained `path_not_allowed` for `/var/lib/bottrade-spot-s8/bs/state`, `/var/lib/bottrade-spot-s8/bs/logs`, `/var/lib/bottrade-spot-s8/paper`, and `/opt/bottrade-spot/releases`. These were **not** added to file_ops. Web UI localhost endpoint `/api/latest` on port 8790 previously returned `401 Unauthorized`; this access repair does not alter Web authentication.
+- **S8 evidence check (not an entry recommendation):** `spot_v4_unified_opportunity_v1/latest_summary.json` at `2026-10-24T02:52:13Z` reported 64 union opportunities (60 pure BS selected, 10 Fresh Rotation top-10 with 6 overlap) and 0 active FAST Strength; `spot_v4_unified_market_context_v1/latest_summary.json` reported 64 complete context rows. This proves data access, **not** Priority-4 Web selection correctness or READY eligibility.
+- **Rollback:** restore the operator's timestamped `config.yaml.bak.*` corresponding to this change, review/reverse only the named-user ACL additions on the two S8 evidence trees and parent traversal, then restart SentinelX and reverify; preserve application runtime data, existing BS/PAPER ownership, and trading guards.
+
+**Access-scope acceptance: PASS on VPS. Priority-4 ranking repair: NOT PERFORMED in this session.**
