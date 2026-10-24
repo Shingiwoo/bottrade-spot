@@ -6,6 +6,17 @@ Change: `P0_RUNTIME_COMPONENT_CONSOLIDATION_V1`
 
 Purpose: operational inventory only. Canonical trading authority remains defined by `SECTOR_REGISTRY.md`.
 
+> **CURRENT DELTA — 24 Oktober 2026.** Bagian P0 di bawah dipertahankan sebagai baseline historis dan **bukan daftar lengkap current units**. Current repair/operational lookup wajib memakai exact systemd runtime + [BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md](../operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md). Runtime snapshot audit terbaru:
+>
+> - Unified BS: `spot-v4-unified-bs-v1.timer` active; service runs as `spotv4bs` UID979 from immutable release `a5ce67a...`, writable root `/var/lib/bottrade-spot-s8/bs`.
+> - Canonical PAPER: 1-minute timer active; service user `spotv4paper` UID978, state `/var/lib/bottrade-spot-s8/paper` mode 0700; current network private/AF_UNIX.
+> - Web: `fresh-rotation-web.service/socket` active; current process root, active presentation release `aef0558...`; manual write paths limited to Custom Signal and Focused Position namespaces.
+> - M37 Primary-4: `M37_PRIMARY4_TRADEABILITY_V1`, no weak padding; READY > exact-M19 NEAR_ENTRY > reclaim-only REENTRY.
+> - External Intelligence: existing BS sidecar production-verified fresh after scoped `t.me` egress repair; all non-approved IP egress remains denied.
+> - `spot-v4-dev-micro-uid980.service` and `spot-v4-etf-institutional-flow-v1.service` were FAILED at the latest audit and must be treated as source-specific runtime issues.
+>
+> Do not infer current enabled/healthy status from the historical 12-timer list below.
+
 ## Current enabled Spot timers — 12
 
 ```text
