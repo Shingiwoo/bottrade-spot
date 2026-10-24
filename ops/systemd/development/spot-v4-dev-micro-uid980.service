@@ -1,0 +1,25 @@
+[Unit]
+Description=DEV Spot S8 Micro read-only UID980 rolling price observer
+After=spot-s8-public-market-micro-hold.service
+Requires=spot-s8-public-market-micro-hold.service
+[Service]
+Type=oneshot
+User=spotv4micro
+Group=spotv4micro
+WorkingDirectory=/opt/bottrade-spot/releases/RELEASE_SHA/app
+Environment=SPOT_V4_S8_TRUSTED_CODE_ROOT=/opt/bottrade-spot/releases/RELEASE_SHA/app
+Environment=PYTHONPATH=/opt/bottrade-spot/releases/RELEASE_SHA/app
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/bottrade-spot/releases/RELEASE_SHA/venv/bin/python -m scripts.ops.spot_v4_s8_micro_delegated_worker_v1
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1
+PrivateTmp=yes
+TimeoutStartSec=65
+Restart=no
