@@ -123,6 +123,8 @@ CAPITAL_ROTATION_REPLAY_ROOT = Path(os.environ.get(
 TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
 TRANSIENT_SNAPSHOT_ATTEMPTS = 10
 TRANSIENT_SNAPSHOT_DELAY_SECONDS = 2.0
+SNAPSHOT_COMMIT_GRACE_SECONDS = 600
+SNAPSHOT_CHANGED_DURING_READ_REASON = "PRODUCER_SNAPSHOT_CHANGED_DURING_READ"
 
 @asynccontextmanager
 async def _app_lifespan(_app: FastAPI):
@@ -388,17 +390,88 @@ def _producer_fingerprint():
     return tuple(_stat_token(path) for path in paths)
 
 
+def _snapshot_source_age_seconds(value, *, now=None):
+    if not isinstance(value, dict):
+        return None
+    ui = value.get("ui")
+    if not isinstance(ui, dict):
+        return None
+    raw = ui.get("source_evaluated_at")
+    if not raw:
+        return None
+    try:
+        source_at = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if source_at.tzinfo is None:
+        return None
+    current = now or datetime.now(timezone.utc)
+    return (current - source_at.astimezone(timezone.utc)).total_seconds()
+
+
+def _last_completed_snapshot_during_update(cached, reason, *, now=None):
+    value = cached.get("value") if isinstance(cached, dict) else None
+    age_seconds = _snapshot_source_age_seconds(value, now=now)
+    if age_seconds is None or age_seconds < -60:
+        return None
+    if age_seconds > SNAPSHOT_COMMIT_GRACE_SECONDS:
+        return None
+
+    result = deepcopy(value)
+    ui = dict(result.get("ui") or {})
+    ui.update({
+        "status": "UPDATING",
+        "message": (
+            "Canonical producer sedang memperbarui generation; "
+            "menampilkan last completed canonical snapshot sementara."
+        ),
+        "canonical_update_in_progress": True,
+        "presentation_snapshot_mode": "LAST_COMPLETED_CANONICAL",
+        "update_reason": str(reason),
+        "last_completed_snapshot_age_seconds": round(max(0.0, age_seconds), 3),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    })
+    result["ui"] = ui
+    return result
+
+
 def _snapshot_cached():
     fingerprint = _producer_fingerprint()
     cached = _SNAPSHOT_CACHE
     if cached["value"] is not None and cached["fingerprint"] == fingerprint:
         return cached["value"]
+
     with _SNAPSHOT_CACHE_LOCK:
         fingerprint = _producer_fingerprint()
         if cached["value"] is not None and cached["fingerprint"] == fingerprint:
             return cached["value"]
-        value = _snapshot_with_transient_retry()
-        cached["fingerprint"] = _producer_fingerprint()
+
+        try:
+            value = _snapshot_with_transient_retry()
+        except (Unavailable, KeyError, TypeError, ValueError) as exc:
+            if isinstance(exc, Unavailable):
+                reason = str(exc)
+            else:
+                reason = f"SOURCE_SCHEMA_INVALID:{type(exc).__name__}"
+            if cached["value"] is not None and cached["fingerprint"] != fingerprint:
+                stable = _last_completed_snapshot_during_update(cached, reason)
+                if stable is not None:
+                    return stable
+            raise
+
+        completed_fingerprint = _producer_fingerprint()
+        if completed_fingerprint != fingerprint:
+            if cached["value"] is not None and cached["fingerprint"] != completed_fingerprint:
+                stable = _last_completed_snapshot_during_update(
+                    cached, SNAPSHOT_CHANGED_DURING_READ_REASON
+                )
+                if stable is not None:
+                    return stable
+            raise Unavailable(SNAPSHOT_CHANGED_DURING_READ_REASON)
+
+        cached["fingerprint"] = completed_fingerprint
         cached["value"] = value
         return value
 
@@ -4354,7 +4427,7 @@ def health():
         result = _snapshot_cached()
     except Unavailable as exc:
         reason = str(exc)
-        if reason == TRANSIENT_SNAPSHOT_REASON:
+        if reason in {TRANSIENT_SNAPSHOT_REASON, SNAPSHOT_CHANGED_DURING_READ_REASON}:
             return {
                 "ok": True,
                 "service": "spot-v4-canonical-presentation",
