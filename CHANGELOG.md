@@ -1,3 +1,8 @@
+## 2026-10-25 — Runtime scheduler-state documentation correction
+- Final read-only verification after the architecture sync found `spot-v4-unified-bs-v1.timer` still enabled but currently `inactive/dead` (stopped 2026-10-24 19:38:19 CEST; last trigger 19:36:36 CEST).
+- The last triggered Unified BS service cycle completed successfully with exit status 0 at 19:39:25 CEST on release `f56f86f582727c1281263211f477ea8f8a24a070`.
+- This is recorded as an open M36 scheduler-state issue and is not attributed to the completed M19 bounded-concurrency repair. Documentation session did not start/restart/enable/disable any service or timer.
+
 ## 2026-10-25 — Architecture sync after bounded M19 qualification repair
 - Updated architecture/runtime maps after PR #1618/#1619: Unified BS now runs immutable release `f56f86f582727c1281263211f477ea8f8a24a070`; M19 Final Qualification Evidence uses bounded parallelism only for independent evidence calculation (default 6, hard max 8) while identity validation/freeze/publication remain serial.
 - Added `docs/operations/SPOT_V4_FINAL_QUALIFICATION_BOUNDED_CONCURRENCY_20261025.md` with owner, access, drop-in, runtime limits, production acceptance and no-authority-change boundaries.
