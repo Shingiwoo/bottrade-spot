@@ -1,3 +1,9 @@
+## 2026-10-24 — Architecture sync after atomic Web read repair
+- Synchronized `docs/ARCHITECTURE.md`, canonical runtime inventory, README and the M01–M40 operational runbook after PR #1615/#1616.
+- Corrected the operational runbook so all 40 modules now carry their actual function, input, output, source and authority details from the maintained per-module architecture map; removed the generic placeholders.
+- Added `docs/operations/SPOT_V4_WEB_ATOMIC_CANONICAL_READ_20261024.md` with the current atomic read contract, active release/rollback, access boundary, natural-cycle acceptance and the separate M36 long-cycle observation.
+- Documentation only: no service/timer/network/ACL/trading/READY/PAPER/Telegram/BE/LIVE runtime change in this sync.
+
 ## 2026-10-24 — Web canonical snapshot atomic-read production closeout
 - **Incident:** around 14:24 UTC / 21:24 WIB Unified BS Web again showed `API unavailable` while the Web process stayed alive, cloudflared logged no event in the exact window, and Web→Binance requests remained HTTP 200. Exact UTC evidence showed Unified BS running a long producer cycle (14:21:47→14:27:08 UTC) while canonical files changed incrementally.
 - **Root cause:** existing Web `_snapshot_cached()` invalidated the last valid cache as soon as the producer fingerprint changed, then rebuilt from several producer-owned files. During an in-progress generation that could observe mixed state and return 503 even though the prior generation had already passed canonical validation.

@@ -1,928 +1,835 @@
 # BOTTRADE-SPOT — Modul, Arsitektur, Akses & Repair Runbook — 24 Oktober 2026
 
 Status: **CURRENT OPERATIONAL MAP / DOCUMENTATION ONLY**  
-Git baseline saat audit: `952979d5940f92c1e744f3d568fe669b43ebef2e`  
+Latest repair baseline yang diaudit: `a12ca178aa93383db69538aa366800bd374c4381`
 Repo: `Shingiwoo/bottrade-spot`
 
-Dokumen ini adalah indeks operasional untuk **M01–M40 existing**. Ia tidak membuat modul, service, timer, owner, strategy, READY, PAPER, BE atau jalur baru. Semantik canonical tetap di `docs/canonical/`; untuk apa yang benar-benar berjalan, exact deployed runtime/receipt menang atas dokumentasi.
+Dokumen ini adalah indeks operasional untuk **M01–M40 existing**. Semantik canonical tetap di `docs/canonical/`; exact deployed runtime/receipt menang untuk status yang berjalan. Repair terbaru Web atomic canonical read didokumentasikan di `docs/operations/SPOT_V4_WEB_ATOMIC_CANONICAL_READ_20261024.md`.
 
 ## 1. Aturan sebelum repair
 
 1. Satu masalah per sesi: **Audit → Repair → focused Test → Deploy → VPS Verify → Git Docs**.
-2. Maksimum 20–30 menit; jika belum selesai, berhenti dan tulis blocker nyata.
-3. Urutan source of truth: **exact deployed runtime + receipt/hash → current runtime state → canonical contract → Git main → Library/handoff historical**.
-4. Jangan edit protected JSON/JSONL/SQLite secara manual untuk “memperbaiki” hasil. Perbaiki owner/writer existing.
+2. Maksimum 20–30 menit; jika belum selesai, laporkan blocker nyata.
+3. Source of truth: exact deployed runtime/receipt/hash → current state → canonical contract → Git main → Library/historical.
+4. Jangan edit protected JSON/JSONL/SQLite manual. Perbaiki owner/writer existing.
 5. Jangan membuat scanner/module/service/timer/gateway/READY owner baru.
-6. Setiap join trading harus exact identity: symbol + opportunity + episode/generation + context/plan identifiers sesuai kontrak; symbol-only cross-generation dilarang.
-7. Root hanya untuk operasi yang memang perlu privilege. Jika tidak tersedia, siapkan command minimum untuk operator; jangan mengganti dengan chmod/chown/network bypass.
+6. Trading join wajib exact identity; symbol-only cross-generation dilarang.
+7. Root hanya untuk langkah privileged yang memang diperlukan; jangan mengganti dengan chmod/chown/network bypass.
 
-## 2. Runtime identity & permission snapshot
+## 2. Runtime identity & access snapshot
 
-| Area | Current owner / mode | Path / unit | Catatan akses |
+| Area | Owner/current boundary | Path/unit | Akses |
 |---|---|---|---|
-| Unified BS | `spotv4bs` UID979/GID973 | `spot-v4-unified-bs-v1.service/timer`; state `/var/lib/bottrade-spot-s8/bs` | BS root 0710; research 0750; SentinelX punya ACL read/traverse, bukan write |
-| PAPER | `spotv4paper` UID978/GID972 | `spot-v4-canonical-signal-dev-paper-v1.*`; `/var/lib/bottrade-spot-s8/paper` | PAPER 0700; audit biasanya perlu sudo/root |
-| Micro | `spotv4micro` UID980/GID974 | `spot-v4-dev-micro-uid980.*` | private AF_UNIX; service FAILED pada snapshot audit |
-| USDT.D transport | `spotv4usdtd` UID974, group spotv4bs | `spot-v4-s8-usdtd-coingecko-egress-v1.service` | existing restricted transport; bukan data owner/READY |
-| Web | current process **root** | `fresh-rotation-web.service/socket`; `presentation/current` | immutable release root-owned; manual write hanya Custom/Focused paths |
-| SentinelX | UID994/GID982; member `bottrade-data` | agent/worktrees/selected research paths | Git read/write via branch; S8 research read ACL; no implicit protected-state write |
-| Receipts | root:bottrade-data 2750 | `/mnt/spot/research/ops_audit_receipts` | SentinelX group read where file modes allow |
-| Git | authenticated CLI/SSH | `Shingiwoo/bottrade-spot` | use branch → PR → merge; Git main ≠ deployed runtime |
+| Unified BS | `spotv4bs` UID979/GID973 | `spot-v4-unified-bs-v1.*`; `/var/lib/bottrade-spot-s8/bs` | research via SentinelX r-x ACL; write owner only |
+| PAPER | `spotv4paper` UID978/GID972 | `spot-v4-canonical-signal-dev-paper-v1.*`; `/var/lib/bottrade-spot-s8/paper` 0700 | protected audit sudo/root |
+| Micro | `spotv4micro` UID980/GID974 | `spot-v4-dev-micro-uid980.*` | latest audit FAILED |
+| USDT.D transport | `spotv4usdtd` UID974 | existing restricted transport | transport only, no data/READY ownership |
+| Web | current process root | `fresh-rotation-web.service/socket`; immutable presentation | API read non-root; cutover root |
+| SentinelX | UID994/GID982, bottrade-data member | worktrees / selected research / receipts | no implicit protected write |
+| Git | authenticated CLI/SSH | `Shingiwoo/bottrade-spot` | branch → PR → merge |
 
-## 3. Network & secret boundaries yang wajib diingat
+## 3. Current Web atomic-read boundary
 
-- Unified BS current External Intelligence exception is **narrow**: DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; all other IPv4/IPv6 denied by systemd cgroup filter. If t.me IP changes, source must fail closed until revalidated.
-- PAPER is currently private-network / AF_UNIX with no general IP egress.
-- Web process has network access but must use existing read/cached/guarded paths; browser never receives exchange credentials.
-- FRED/account env/secret files are privileged. Document path/requirement only; never print secret contents.
-- BE/exchange credentials are outside BS scope.
+Active release:
+`/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-canonical-snapshot-stability-a34f32a0-20261024`
+
+Rollback:
+`/home/coin_screener_v4_0_0_rc1_1/presentation/releases/aef0558081b821191c0db83218807a048d490f3f`
+
+M37 only commits a rebuilt canonical snapshot when producer fingerprint is stable before/after read. During an in-progress producer generation, a previously completed validated canonical snapshot may be shown as `UPDATING / LAST_COMPLETED_CANONICAL` only while `ui.source_evaluated_at` age <=600s. It is a bounded atomicity bridge, **not stale fallback**. Missing valid cache, invalid timestamp, or grace expiry remains fail-closed.
 
 ## 4. Access profiles
 
 ### GOV — Governance / Git / documentation
+- **Runtime/path:** Git worktree + GitHub auth; canonical semantics under `docs/canonical/`.
+- **Normal access:** Git/docs read+patch non-root; PR/merge via authenticated GitHub.
+- **Root:** Root hanya untuk runtime evidence protected/systemd, bukan untuk docs.
+- **Network/secrets:** Tidak perlu trading secret.
+- **Verify:** `git diff --check`, canonical precedence, PR/merge SHA, docs sync.
+- **Do-not-do:** Dokumentasi tidak boleh memindahkan trading authority.
 
-- **Runtime/owner:** GitHub repo + SentinelX worktree; tidak ada daemon khusus.
-- **Paths:** Git: `docs/canonical/`, `AGENTS.md`, `README.md`, `docs/operations/`, `docs/releases/`.
-- **Normal access:** Read/patch Git cukup lewat worktree SentinelX + GitHub auth. Root tidak dibutuhkan untuk perubahan dokumen.
-- **Kapan root dibutuhkan:** Root hanya jika verifikasi menyentuh `/etc/systemd`, root-owned release/receipt, atau runtime protected path; jangan mengubah runtime dari sesi docs.
-- **Network/secrets:** GitHub SSH/CLI existing. Tidak ada credential trading yang diperlukan.
-- **Verifikasi minimum:** `git diff --check`, review canonical precedence, commit/PR/merge, lalu fetch `origin/main`.
-- **Larangan:** Jangan mengubah authority/semantik trading lewat dokumentasi saja.
+### S8 — Unified BS protected runtime UID979
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Normal access:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Verify:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
-### S8 — Unified BS protected runtime (UID979)
+### PAPER — Canonical Signal Dev PAPER UID978
+- **Runtime/path:** `spot-v4-canonical-signal-dev-paper-v1.*`; `spotv4paper` UID978/GID972; `/var/lib/bottrade-spot-s8/paper` mode 0700.
+- **Normal access:** Audit protected PAPER biasanya sudo/root; Git tests non-root.
+- **Root:** Root untuk state inspection, deploy, systemd, backup/restore; jangan edit ledger manual.
+- **Network/secrets:** Current unit private network/AF_UNIX/IP deny; Telegram mode disabled by recovery config; never print env secret.
+- **Verify:** Timer/result, exact READY identity, ledger integrity, no LIVE order.
+- **Do-not-do:** PAPER != realized Binance PnL; no LIVE/Telegram enablement outside scope.
 
-- **Runtime/owner:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`.
-- **Paths:** State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Normal access:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Kapan root dibutuhkan:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Verifikasi minimum:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Larangan:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+### BE — BE handoff boundary
+- **Runtime/path:** Execution owner berada di project Bottrade-execute; BS hanya immutable contract/feed references.
+- **Normal access:** Read contract in Git; BE access only on explicit handoff/execution scope.
+- **Root:** No BE service/order mutation from ordinary BS repair.
+- **Network/secrets:** Exchange credentials/order API outside BS scope.
+- **Verify:** Immutable plan hash/identity + separate BE cutover authorization.
+- **Do-not-do:** BS/Web may not invent execution mechanics/order.
 
-### PAPER — Canonical Signal Dev PAPER protected runtime (UID978)
+### SONAR — Attention Sonar / Micro
+- **Runtime/path:** Sonar continuation `spot-v4-dev-sonar-fresh.service`; Micro `spot-v4-dev-micro-uid980.service/timer` user `spotv4micro` UID980; Sonar state `/home/.../spot_v4_unified_attention_sonar_v1`; Micro `/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1`.
+- **Normal access:** Web/API and ordinary state read; protected FAST input via S8 ACL.
+- **Root:** Root for unit/drop-in/release/DAC/ACL repair.
+- **Network/secrets:** Sonar/Micro network follows existing delegated/private transports; latest audit Micro service FAILED.
+- **Verify:** source_evaluated_at/TTL, OnSuccess result, FAST publish, Micro source status, no READY authority.
+- **Do-not-do:** No old independent scheduler; no pulse/forward statistic promotion to READY.
 
-- **Runtime/owner:** `spot-v4-canonical-signal-dev-paper-v1.service/timer`; user `spotv4paper` UID978/GID972; current ExecStart release `4f2a97f...`.
-- **Paths:** State `/var/lib/bottrade-spot-s8/paper` mode 0700 owner spotv4paper; ready feed `/var/lib/bottrade-spot-s8/paper/ready_feed.json`.
-- **Normal access:** Normal SentinelX non-root tidak dapat membaca 0700 PAPER root. Audit memerlukan SentinelX sudo/root read-only.
-- **Kapan root dibutuhkan:** Wajib untuk protected-state inspection bila ACL tidak tersedia, systemd/drop-in change, release deploy, restart, backup/restore. Jangan edit ledger manual.
-- **Network/secrets:** Current PAPER unit `PrivateNetwork=yes`, AF_UNIX, `IPAddressDeny=any`; Telegram mode disabled by recovery drop-in. Secret/env files tidak boleh dicetak.
-- **Verifikasi minimum:** Timer/service exit 0, exact READY identity, paper ledger integrity, no LIVE order, mutation flags, rollback/epoch rules.
-- **Larangan:** Tidak boleh menganggap PAPER PnL sebagai Binance realized PnL atau menghidupkan LIVE/Telegram tanpa scope resmi.
+### ROT — Capital Rotation
+- **Runtime/path:** `spot-v4-capital-rotation-rolling-health-v1.*`; user sentinelx group bottrade-data; `/mnt/bottrade-data` + rotation research/read-model.
+- **Normal access:** SentinelX/group read sufficient for health.
+- **Root:** Root only for unit/mount/ownership issues.
+- **Network/secrets:** Read-only/local health; no trading credentials.
+- **Verify:** Memory/D1/1H source age, 7D readiness, UI status; HTTP200 alone insufficient.
+- **Do-not-do:** No fabricated freshness; rotation score != entry authority.
 
-### BE — BE handoff boundary / external project
+### MACRO — Macro / calendar / ETF
+- **Runtime/path:** Existing macro/FRED/ETF services/timers; mixed sentinelx/root owners; weekly macro/FRED/ETF research namespaces.
+- **Normal access:** SentinelX ordinary research; provider secret/config only privileged.
+- **Root:** Root for `/etc/bottrade-spot/secrets/*`, unit/timer/provider config.
+- **Network/secrets:** Provider-specific Internet only; no order authority. Latest audit ETF institutional-flow service FAILED.
+- **Verify:** Per-provider timestamp/error, official-vs-forecast, service result, UI freshness.
+- **Do-not-do:** One passing source != all Macro fresh; no broad egress workaround.
 
-- **Runtime/owner:** Execution owner berada di project `Bottrade-execute`, bukan BOTTRADE-SPOT.
-- **Paths:** Di BOTTRADE-SPOT hanya immutable handoff/feed/contract references.
-- **Normal access:** Read contract cukup Git. Akses BE terpisah hanya jika task memang handoff/execution dan harus memakai connector/project yang sesuai.
-- **Kapan root dibutuhkan:** Tidak boleh menyentuh service/order BE dari sesi BS tanpa explicit scope/cutover.
-- **Network/secrets:** Exchange credentials/order API di luar scope BS.
-- **Verifikasi minimum:** Plan hash/identity immutable, authorization/cutover separately verified.
-- **Larangan:** BS/Web tidak boleh mengubah mechanics order atau membuat order exchange.
+### RESEARCH — Research / shadow / replay
+- **Runtime/path:** Existing in-process sidecars/timers; Git `screener_v33/spot_v4`, `scripts/`, owner-specific research roots.
+- **Normal access:** Read Git/SentinelX; write only via original owner service.
+- **Root:** Root only for existing owner deploy/permissions.
+- **Network/secrets:** No credentials/order access by default.
+- **Verify:** Schema/model, causal watermark, holdout/forward status, no-promotion flags.
+- **Do-not-do:** Research PASS is not canonical promotion; no causal backfill fraud.
 
-### SONAR — Attention Sonar / Micro observation
+### ACCOUNT — Binance Account Performance V2
+- **Runtime/path:** Existing account-performance services/read model; `/home/.../research/spot_v4_binance_account_performance_v2/latest.json`; env `/data/binance/account-intelligence.env`.
+- **Normal access:** Web reads normalized output; refresh/reconcile privileged.
+- **Root:** Root for secret/env, service/timer, reconcile, protected backup.
+- **Network/secrets:** Signed account API may be used by backend; browser never direct; keys are secret.
+- **Verify:** Reconciliation, opening basis/cashflow separation, freshness, route auth, no secret leak.
+- **Do-not-do:** Deposit/withdrawal != PnL; do not casually enable disabled timers.
 
-- **Runtime/owner:** Sonar continuation `spot-v4-dev-sonar-fresh.service` (root, OnSuccess/continuation); Micro `spot-v4-dev-micro-uid980.service/timer` user `spotv4micro` UID980/GID974.
-- **Paths:** Sonar state `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1`; Micro state `/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1`; FAST ingress protected under S8 research.
-- **Normal access:** Read public/legacy Sonar via Web/API or filesystem; protected FAST source via S8 ACL. Micro state/root/unit inspection may require sudo depending path.
-- **Kapan root dibutuhkan:** Root required for unit/drop-in/release changes, service restart, DAC/ACL repair, or cross-owner state permissions.
-- **Network/secrets:** Sonar continuation itself AF_UNIX/private network. Micro is AF_UNIX/private and uses delegated market transport; current audit shows Micro service FAILED and must be treated as source issue, not hidden.
-- **Verifikasi minimum:** Source evaluated_at/TTL, OnSuccess receipt, FAST source join, micro source status, no READY authority.
-- **Larangan:** Do not restart old independent Sonar schedulers or promote pulse/forward stats into READY.
+### EXT — External/Social Intelligence
+- **Runtime/path:** Existing fail-open sidecar inside Unified BS `spotv4bs`; writer `/var/lib/bottrade-spot-s8/bs/research/spot_v4_external_intelligence_shadow_v1`; Web read-only bind.
+- **Normal access:** SentinelX read via S8 ACL; Web read-only.
+- **Root:** Root for network allowlist/drop-in/bind/restart.
+- **Network/secrets:** Only DNS `127.0.0.53/32` + t.me `149.154.167.99/32`; all other IP denied. IP change must fail closed/revalidate.
+- **Verify:** `/api/v2/external-intel`, sources_fresh/error, source age, natural BS sidecar receipt.
+- **Do-not-do:** Evidence-only; no arbitrary URL proxy or BUY/READY.
 
-### ROT — Capital Rotation read-only intelligence
+### SOP — SOP v2.1 / entry timing v2.2
+- **Runtime/path:** No standalone daemon; Git adapters + Library SOP v2.1/v2.2.
+- **Normal access:** Library/Git read non-root.
+- **Root:** Root only to validate protected evidence.
+- **Network/secrets:** No intrinsic network/secret.
+- **Verify:** Every field source/as-of/provenance; missing evidence remains unavailable.
+- **Do-not-do:** Do not infer missing structure from returns/model guess.
 
-- **Runtime/owner:** `spot-v4-capital-rotation-rolling-health-v1.service/timer`, user `sentinelx`, group `bottrade-data`.
-- **Paths:** Historical data `/mnt/bottrade-data`; research/read-model under project research roots.
-- **Normal access:** SentinelX/group read is sufficient for health/audit. No market fetch/write in rolling-health service.
-- **Kapan root dibutuhkan:** Only for unit/timer edits or filesystem ownership/mount issues.
-- **Network/secrets:** Service is read-only/local; no trading credentials.
-- **Verifikasi minimum:** Per-source age, D1/1H coverage, 7D readiness, UI status; HTTP 200 alone is insufficient.
-- **Larangan:** Never fabricate fresh 7D breadth or use rotation score as entry authority.
+### MANUAL — Custom Signal / Focused Position
+- **Runtime/path:** Web process + existing tracker; Custom intake `/home/.../spot_v4_custom_signal_v1/intake`; Focused `/home/.../spot_v4_focused_position_intelligence_v1`; Web RW limited to these namespaces.
+- **Normal access:** Authorized Web POST/PATCH for operator action; SentinelX mostly read.
+- **Root:** Root for unit/write-path/ACL/tracker deploy.
+- **Network/secrets:** No exchange order authority.
+- **Verify:** Auth/session + namespace ledger/event continuity + no canonical READY mutation.
+- **Do-not-do:** Manual alert/FPI is not Canonical READY or BE order.
 
-### MACRO — Macro / calendar / ETF evidence
+### WATCH — Native WATCH / signed S8 boundary
+- **Runtime/path:** Writer existing Unified BS; receipts under S8 Opportunity namespace; Web reader `native_watch_read_model.py`.
+- **Normal access:** SentinelX read via S8 ACL; Web read-only.
+- **Root:** Root only for trusted ACL/source/deploy/bind changes.
+- **Network/secrets:** No independent egress.
+- **Verify:** Signature/hash + exact opportunity/generation/context + causal cutoff/recency.
+- **Do-not-do:** No cross-root mixing, unsigned promotion, WATCH=BUY.
 
-- **Runtime/owner:** Several existing timers/services, mostly `sentinelx`; FRED service runs root and uses a secret file. Some sources may be intentionally held or failed.
-- **Paths:** `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1`, FRED history, ETF holdings/flow namespaces.
-- **Normal access:** SentinelX can inspect ordinary research files/services it owns; FRED secret and root-owned configuration require root. Never read secret contents unless strictly necessary.
-- **Kapan root dibutuhkan:** Required for `/etc/bottrade-spot/secrets/*`, unit/drop-in changes, enable/disable timers, and root-run FRED adjustments.
-- **Network/secrets:** External macro providers may need Internet; maintain source-specific egress/hold policy. No Binance order authority.
-- **Verifikasi minimum:** Source timestamp, official-vs-forecast semantics, service result, provider error, UI freshness.
-- **Larangan:** Do not infer all Macro is fresh because one source passes; do not bypass egress hold by broadening network.
+### EGRESS — Public market/restricted egress
+- **Runtime/path:** Existing systemd transports/UDS; USDT.D transport user `spotv4usdtd` UID974 group spotv4bs.
+- **Normal access:** Read configs/receipts; privileged network config only root.
+- **Root:** Root always for systemd network/allowlist/socket ownership/cgroup/nft.
+- **Network/secrets:** Do not generalize historical G1B HOLD into accepted global governor; only current explicit transports/exceptions.
+- **Verify:** Final sender/headers where applicable, endpoint allowlist, no extra requests, unit sandbox, rollback.
+- **Do-not-do:** No arbitrary proxy, broad Internet, secret-bearing endpoint, new gateway/service.
 
-### RESEARCH — Research / shadow / replay / evaluator
-
-- **Runtime/owner:** Mixed in-process sidecars and existing timers; no independent authority.
-- **Paths:** Git `screener_v33/spot_v4`, `scripts/`, research namespaces under `/home/.../research` or S8 research depending owner.
-- **Normal access:** Read via SentinelX/Git; writes only by the original owner service. Root only when owner/systemd/protected path requires it.
-- **Kapan root dibutuhkan:** No new service/timer. Root only for existing owner deploy/permissions.
-- **Network/secrets:** No credential/order access by default.
-- **Verifikasi minimum:** Model/schema, causal watermark, holdout/forward status, no promotion flags.
-- **Larangan:** Research PASS is not canonical promotion; no backfill that changes causal claims.
-
-### ACCOUNT — Binance Account Performance V2 read model
-
-- **Runtime/owner:** Existing `spot-v4-account-performance-v2*` services/timers; current timers disabled. Service has no explicit User => root when run.
-- **Paths:** `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/latest.json` plus account intelligence ledgers; env file `/data/binance/account-intelligence.env`.
-- **Normal access:** Web reads normalized latest file. Account reconciliation/refresh needs privileged service context; never expose env contents.
-- **Kapan root dibutuhkan:** Root required for secret/env access, service/timer changes, reconcile operations, protected backup.
-- **Network/secrets:** May use signed Binance account API when service runs; browser never calls Binance directly. Treat keys as secrets.
-- **Verifikasi minimum:** Ledger reconciliation, opening basis/cashflow separation, snapshot freshness, auth route, no secret leakage.
-- **Larangan:** Do not treat deposits/withdrawals as PnL or enable account timers casually.
-
-### EXT — External/Social Intelligence inside Unified BS
-
-- **Runtime/owner:** Collector runs as fail-open sidecar of `spot-v4-unified-bs-v1.service` user `spotv4bs`.
-- **Paths:** Writer `/var/lib/bottrade-spot-s8/bs/research/spot_v4_external_intelligence_shadow_v1`; Web gets read-only bind to legacy path.
-- **Normal access:** SentinelX can inspect S8 research via ACL; Web is read-only. Writer changes follow S8 profile.
-- **Kapan root dibutuhkan:** Root required for systemd network allowlist/drop-in, IP update, bind-mount config, restart/daemon-reload.
-- **Network/secrets:** Narrow current egress: DNS stub `127.0.0.53/32` + `t.me` IPv4 `149.154.167.99/32`, all other IPs denied. If Telegram IP changes, fail closed and revalidate; never broaden to arbitrary Internet.
-- **Verifikasi minimum:** `/api/v2/external-intel`, `sources_fresh/error`, source age, natural BS sidecar receipt PASS; current audit observed 7/9 fresh, 0 errors.
-- **Larangan:** External events are evidence-only; no BUY/READY or unrestricted URL proxy.
-
-### SOP — SOP analysis packet / documentation
-
-- **Runtime/owner:** No standalone daemon; adapters consume existing evidence.
-- **Paths:** Git adapters plus Library SOP v2.1 and entry timing addendum v2.2.
-- **Normal access:** Read Library + Git. No root for analysis/doc review.
-- **Kapan root dibutuhkan:** Only if validating protected runtime evidence used by packet.
-- **Network/secrets:** None required by SOP itself.
-- **Verifikasi minimum:** Every field must have source/as-of/provenance; missing evidence remains unavailable.
-- **Larangan:** Do not fill missing structural state from returns or model guess.
-
-### MANUAL — Manual Custom/Focused namespaces
-
-- **Runtime/owner:** Web process currently root; Custom tracker also root. Manual namespaces are separate from canonical trading authority.
-- **Paths:** Custom intake `/home/.../research/spot_v4_custom_signal_v1/intake`; Focused `/home/.../research/spot_v4_focused_position_intelligence_v1`; Web `ReadWritePaths` limited to these.
-- **Normal access:** Authorized Web write methods only for operator actions; SentinelX ACL may be read-effective only despite named rw due mask.
-- **Kapan root dibutuhkan:** Root required for unit/write-path/ACL changes or tracker deployment; not for normal authorized UI action.
-- **Network/secrets:** Custom tracker network policy depends existing unit/drop-ins; no exchange order authority.
-- **Verifikasi minimum:** Auth/session, namespace-specific ledger, no canonical READY mutation, event continuity.
-- **Larangan:** Never treat manual alerts/FPI state as Canonical READY or BE order.
-
-### WATCH — Native WATCH / signed S8 reader boundary
-
-- **Runtime/owner:** Writer is existing Unified BS owner; Web reader read-only.
-- **Paths:** S8 native watch receipts under `/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1`; Web reader in `spot_v4_web/native_watch_read_model.py`.
-- **Normal access:** SentinelX read via S8 ACL; no write. Web opt-in read-only.
-- **Kapan root dibutuhkan:** Only for trusted owner ACL, systemd source root, release or Web bind changes.
-- **Network/secrets:** No independent egress; evidence produced from existing market paths.
-- **Verifikasi minimum:** Signature/hash, exact opportunity/generation/context, source cutoff, recent-vs-historical closed bars.
-- **Larangan:** No cross-root mixing, no unsigned promotion, no WATCH=BUY.
-
-### EGRESS — Public market / restricted egress boundary
-
-- **Runtime/owner:** Existing S8 public transports and network sandbox; separate USDT.D transport user `spotv4usdtd` UID974 group spotv4bs.
-- **Paths:** Systemd units/drop-ins, UDS sockets under `/run`, shared ledgers/state under protected roots.
-- **Normal access:** Read configs with sudo where required. Changes require root and explicit bounded scope.
-- **Kapan root dibutuhkan:** Always required for network policy, systemd, nft/cgroup, socket ownership, allowlists, service restarts.
-- **Network/secrets:** Do not generalize historical G1B HOLD into an active global governor. Current specific exceptions/transports only.
-- **Verifikasi minimum:** Final sender/headers if applicable, no extra requests, endpoint allowlist, unit sandbox, rollback.
-- **Larangan:** No arbitrary proxy, broad Internet, secret-bearing endpoints, or new gateway/service.
-
-### SYSTEMD — Systemd / scheduler / storage / immutable releases
-
-- **Runtime/owner:** Owns existing timers/services and release roots.
-- **Paths:** `/etc/systemd/system/spot-v4-*`, `/opt/bottrade-spot/releases`, `/var/lib/bottrade-spot-s8`, Web presentation root.
-- **Normal access:** Metadata read can be nonroot; edits/deploy/restart require root.
-- **Kapan root dibutuhkan:** Required for daemon-reload, unit/drop-in edits, enable/disable, restart, release ownership, protected backup/restore.
-- **Network/secrets:** Inherited from each unit; never widen as a generic fix.
-- **Verifikasi minimum:** `systemctl show/cat`, exact ExecStart/WorkingDirectory/drop-ins, timer result, immutable SHA, state path owner, rollback.
-- **Larangan:** No new timer/service; oneshot inactive after success is normal.
+### SYSTEMD — Systemd / scheduler / storage
+- **Runtime/path:** `/etc/systemd/system/spot-v4-*`, `/opt/bottrade-spot/releases`, `/var/lib/bottrade-spot-s8`, Web presentation root.
+- **Normal access:** Metadata read non-root; edits/deploy/restart root.
+- **Root:** Root for daemon-reload, drop-ins, enable/disable/restart, release ownership, protected backup/restore.
+- **Network/secrets:** Per-unit policy only; never widen network generically.
+- **Verify:** `systemctl show/cat`, exact ExecStart/CWD/drop-ins, timer result, immutable SHA, owner/mode, rollback.
+- **Do-not-do:** No new service/timer; oneshot inactive after success is normal.
 
 ### WEB — FastAPI Web/read model
-
-- **Runtime/owner:** `fresh-rotation-web.service` + socket; no explicit User => current process root. WorkingDirectory is immutable `presentation/current`.
-- **Paths:** `/home/coin_screener_v4_0_0_rc1_1/presentation/current`; trusted venv; source reads from project research and S8 read-only binds; manual writes only Custom/Focused.
-- **Normal access:** HTTP/API read via loopback; code in Git/worktree. Production source/symlink root-owned.
-- **Kapan root dibutuhkan:** Required for immutable release cutover, symlink, service restart, drop-ins/binds/write-paths. Web-only repair must not restart BS/PAPER.
-- **Network/secrets:** Web has normal network namespace; public market calls must obey existing guarded/cached paths. Never add browser exchange credentials.
-- **Verifikasi minimum:** `/health`, `/api/latest`, `/api/v3/live-root`, page endpoints, served asset hash, runtime CWD, no READY mutation.
-- **Larangan:** UI cannot recompute/promote trading decisions; stale source stays explicit.
+- **Runtime/path:** `fresh-rotation-web.service/socket`; current process root; immutable `presentation/current`; reads project/S8 read-only sources; manual writes only Custom/Focused.
+- **Normal access:** Loopback/API read + Git/worktree non-root.
+- **Root:** Root for immutable release, symlink, restart, drop-ins/binds/write paths; Web-only repair must not restart BS/PAPER.
+- **Network/secrets:** No browser credentials. Existing guarded/cached market paths only.
+- **Verify:** `/health`, `/api/latest`, `/api/v3/live-root`, page routes, `ui.status`, asset hash, CWD, authority flags.
+- **Do-not-do:** No decision recomputation/promotion. Atomic last-completed snapshot is bounded producer-update handling, not generic stale fallback.
 
 ### AUTH — Web access/privacy
+- **Runtime/path:** Existing `web_access.py` / app auth middleware.
+- **Normal access:** Public GET vs private endpoints; manual writes require configured authorization.
+- **Root:** Root only deploy/config.
+- **Network/secrets:** No new privileges/secrets.
+- **Verify:** Expected 200/401/403, origin/session/write-method guard, public Sonar independence.
+- **Do-not-do:** No auth bypass/private endpoint exposure.
 
-- **Runtime/owner:** Implemented in existing Web process.
-- **Paths:** `spot_v4_web/web_access.py`, auth/session handling in `app.py`.
-- **Normal access:** Public GET vs private Evidence/Account; manual POST/PATCH requires configured authorization.
-- **Kapan root dibutuhkan:** Only for deployment/config changes; never make private endpoint public as workaround.
-- **Network/secrets:** No new privileges.
-- **Verifikasi minimum:** Expected 200/401/403, CSRF/origin/session method guard, public Sonar independence.
-- **Larangan:** No auth bypass or secret exposure.
+### WEBDEP — Immutable Web deploy
+- **Runtime/path:** Root-owned `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/*`, atomic `presentation/current`, trusted venv.
+- **Normal access:** Git review non-root; production stage/cutover root.
+- **Root:** Root for release creation/ownership/symlink/restart/rollback.
+- **Network/secrets:** No network change unless separately scoped.
+- **Verify:** Source/hash parity, syntax/focused tests, health/API/page checks, exact active release + rollback.
+- **Do-not-do:** Never copy arbitrary HEAD; preserve live-only parity.
 
-### WEBDEP — Immutable Web deployment
-
-- **Runtime/owner:** Root-owned release directories, atomic `presentation/current`, restart only `fresh-rotation-web.service` for Web-only changes.
-- **Paths:** `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/*`, `/home/.../presentation/current`, deployment receipts.
-- **Normal access:** Git review nonroot; production staging/cutover root.
-- **Kapan root dibutuhkan:** Required for release creation, ownership, symlink switch, systemctl restart, rollback.
-- **Network/secrets:** No network policy change unless the scoped Web repair is specifically egress-related.
-- **Verifikasi minimum:** Source/file hash parity, JS/Python checks, health/API/page checks, rollback path, exact active release.
-- **Larangan:** Never copy arbitrary Git HEAD over live; preserve live-only parity before cutover.
-
-### OPS — Tests / receipts / backup / release governance
-
-- **Runtime/owner:** No single daemon; applies to all modules.
-- **Paths:** `tests/`, `docs/operations/`, `docs/releases/`, `/mnt/spot/research/ops_audit_receipts` (2750 root:bottrade-data; sentinelx in group).
-- **Normal access:** SentinelX can read group-accessible receipts; root required for root-private backups/systemd/protected state.
-- **Kapan root dibutuhkan:** Use only minimum required privileged step; prepare exact command when tool cannot perform it.
-- **Network/secrets:** No added network.
-- **Verifikasi minimum:** Focused tests, diff check, deployed SHA/hash, natural runtime acceptance, docs merge.
-- **Larangan:** Do not claim DONE without REPAIR/TEST/DEPLOY/VPS VERIFY/GIT DOCS.
+### OPS — Tests / receipts / release governance
+- **Runtime/path:** `tests/`, `docs/operations/`, `docs/releases/`, `/mnt/spot/research/ops_audit_receipts`.
+- **Normal access:** SentinelX reads group-accessible receipts; local focused tests.
+- **Root:** Root only root-private backups/protected state/systemd.
+- **Network/secrets:** No added network/secrets in receipts.
+- **Verify:** Focused tests, diff check, exact deployed SHA/hash, natural runtime acceptance, docs merge.
+- **Do-not-do:** No DONE without REPAIR/TEST/DEPLOY/VPS VERIFY/GIT DOCS.
 
 ## 5. Dossier M01–M40
 
 ### M01 — Canonical Governance / Sector Authority
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** menetapkan satu owner per sektor, kebijakan change control, schema dan freeze topologi.
+- **Input:** perubahan Git, policy S0–S8, bukti QA, deployment receipt, approval cutover.
+- **Output:** registry authority/sector contract dan gate review; bukan signal pasar.
+- **Source/code utama:** `docs/canonical/SYSTEM_CONTRACT.md`, `SECTOR_REGISTRY.md`, `GLOBAL_INVARIANTS.md`, `DATA_CONTRACTS.md`, `CHANGE_CONTROL.md`, `FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md`, `canonical_registry.json`.
+- **Relasi/authority:** melintasi semua modul M02–M40; tidak memiliki jalur order. **CANONICAL GOVERNANCE**.
 - **Status/delta terbaru:** Governance hard-freeze diperketat menjadi larangan absolut komponen/fitur/scheduler/gateway baru, dan aturan satu perbaikan selesai Git+VPS sebelum tugas lain. Source: docs/canonical/CHANGE_CONTROL.md & AGENTS.md.
-- **Access profile:** **GOV — Governance / Git / documentation**.
-- **Runtime/service/path yang dicek pertama:** GitHub repo + SentinelX worktree; tidak ada daemon khusus. Git: `docs/canonical/`, `AGENTS.md`, `README.md`, `docs/operations/`, `docs/releases/`.
-- **Akses normal:** Read/patch Git cukup lewat worktree SentinelX + GitHub auth. Root tidak dibutuhkan untuk perubahan dokumen.
-- **Root/privileged action:** Root hanya jika verifikasi menyentuh `/etc/systemd`, root-owned release/receipt, atau runtime protected path; jangan mengubah runtime dari sesi docs.
-- **Network/secrets:** GitHub SSH/CLI existing. Tidak ada credential trading yang diperlukan.
-- **Acceptance repair:** `git diff --check`, review canonical precedence, commit/PR/merge, lalu fetch `origin/main`.
-- **Do-not-do:** Jangan mengubah authority/semantik trading lewat dokumentasi saja.
+- **Access profile:** **GOV — Governance / Git / documentation**
+- **Runtime/path:** Git worktree + GitHub auth; canonical semantics under `docs/canonical/`.
+- **Akses normal:** Git/docs read+patch non-root; PR/merge via authenticated GitHub.
+- **Kapan root:** Root hanya untuk runtime evidence protected/systemd, bukan untuk docs.
+- **Network/secrets:** Tidak perlu trading secret.
+- **Acceptance repair:** `git diff --check`, canonical precedence, PR/merge SHA, docs sync.
+- **Do-not-do:** Dokumentasi tidak boleh memindahkan trading authority.
 
 ### M02 — Exact Crypto Universe Gate
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** membatasi universe eligible ke aset Spot crypto (menghindari pseudo-asset/non-crypto), listing dan data exchange yang layak.
+- **Input:** Binance exchange symbol metadata + membership/eligibility filter.
+- **Output:** eligible symbol universe untuk scanner/ticker/mover/rotation.
+- **Source/code utama:** `docs/canonical/SECTOR_REGISTRY.md` (Universe), `docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY.md`, modul native discovery di `screener_v33/`.
+- **Relasi/authority:** M03/M04/M05/M06; tidak memutuskan BUY. **CANONICAL UNIVERSE**.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M03 — Binance Public Market Data Client / OHLCV
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Current network boundary must be read from exact systemd state; Unified BS currently has only the scoped Telegram/DNS exception in addition to existing approved market-data transports. Do not describe this as unrestricted Internet or a globally accepted G1B governor.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** akuisisi public Spot ticker, klines, aggregate trades, exchange metadata dan normalisasi closed bars/volume.
+- **Input:** Binance Spot public endpoints, symbol/timeframe/as-of.
+- **Output:** data bar dengan `open_time/close_time`, cutoff, price/volume serta error/freshness flags.
+- **Source/code utama:** `screener_v33/client.py` (public client), `screener_v33/spot_v4/binance_spot_taker_flow_evidence_v1.py`, `live_hot_path.py`, `causal_feature_snapshot_v1.py`.
+- **Relasi/authority:** memberi evidence M04–M21 dan M25–M31; data belum tentu siap jika incomplete/stale. **EVIDENCE ONLY**.
+- **Status/delta terbaru:** G1B public GET memiliki original broker UDS BS/PAPER dan DEV-only direct public-sender recovery; kernel network isolation pada analytic child tetap; exact global same-IP quota enforcement masih HOLD. Jangan memakai root SOURCE_GIT_SHA sebagai versi semua S8 child.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M04 — Pure BS Native Discovery
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** scanner utama untuk candidate awal, tracker/recency dan pre-READY selection.
+- **Input:** M02/M03, native checkpoints/pivots/volume.
+- **Output:** candidate Pure BS + `first_discovered_at/last_observed_at`, price anchor, rank.
+- **Source/code utama:** `docs/canonical/sectors/DISCOVERY.md`, native discovery dan tracker pada `screener_v33` / runtime `discovery/`.
+- **Relasi/authority:** ke M08 Unified Opportunity; shadow M27/M28 boleh membaca tetapi tidak mengambil ownership. **CANONICAL DISCOVERY SOURCE**.
 - **Status/delta terbaru:** setelah development recovery, full original 400-symbol scan + BS pipeline sudah terekam sukses 24 Okt, tetapi tidak menjamin setiap cycle berhasil.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M05 — Fresh Rotation Top-10 / Early Spot Expansion
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** deteksi relative leader/rotator dan pre-expansion yang dapat muncul sebelum gainer matang.
+- **Input:** M02/M03, D1/4H qualification, 1H flow, movers.
+- **Output:** Fresh Rotation candidates + funnel/reject evidence; `fresh_rotation_top10`, `early_spot_expansion`.
+- **Source/code utama:** `scripts/spot_v4_bs_fresh_rotation_top10_v1.py`, `scripts/spot_v4_bs_fresh_rotation_refresh_v1.py`; docs `DISCOVERY.md`.
+- **Relasi/authority:** internal discovery yang **dipanggil Unified BS scheduler**, menuju M08, tidak mempunyai READY sendiri. Standalone Fresh Rotation Discovery timer retired setelah cutover.
 - **Status/delta terbaru:** Fresh Rotation tetap internal source. S8 FAST Strength memakai exact protected Fresh Rotation snapshot; source freshness harus lolos TTL.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M06 — Market Mover 1H/4H/24H Telemetry
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** ranking gainers/losers, rank delta, acceleration/deceleration lintas window.
+- **Input:** eligible universe M02, ticker M03.
+- **Output:** market-mover board dan rank-change telemetry (`NEW_GAINER`, `GAINER_ACCELERATING`, dll.).
+- **Source/code utama:** `docs/SPOT_V4_MARKET_MOVER_ROTATION_V1.md`, Discovery Contract, `spot_v4_web/market_stream.py` dan Web read model.
+- **Relasi/authority:** M05/M08 observasi + M37 Web; **bukan** admission, bonus score, READY, target atau order.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M07 — FAST Strength / Major Mover / Early Evidence Sensors
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** mengawasi kekuatan dini, potential major mover, precursor dan perubahan yang belum tentu memenuhi ready.
+- **Input:** public data M03 + existing context/episodes.
+- **Output:** candidate/observation untuk source union, sonar atau riset.
+- **Source/code utama:** `fast_strength_ingress_v1.py`, `fast_strength_first_admission_v1.py`, `major_mover_precursor_v1.py`, `early_evidence_bridge_v1.py`, `initial_detection_structure_snapshot_v1.py`.
+- **Relasi/authority:** M08/M27/M28/M34; beberapa output **SHADOW/OBSERVATION**. Jangan otomatis menganggap semua source naik menjadi canonical scanner.
 - **Status/delta terbaru:** S8 ingress source repair #1595 dan ranking calibration #1598 telah dideploy terverifikasi. Priority `attention +15 overlap +10 aligned +10 persistence +5 micro acceleration -5 early rank` mengurutkan active rows saja; `ranking_affects_admission=false`, tidak menciptakan opportunity di luar existing eligibility.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M08 — Unified Opportunity Registry
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** gabungkan Pure BS/Fresh Rotation/source-accepted dengan **source-preserving union**; menetapkan episode/lineage.
+- **Input:** candidates M04/M05 dan source eligible M07; prior registry state.
+- **Output:** `opportunity_id`, `episode_index`, `source_class`, `pure_bs_first_seen_at`, `fresh_rotation_first_seen_at`, continuity ledger.
+- **Source/code utama:** `screener_v33/spot_v4/unified_opportunity_v1.py` (schema ditemukan 1.4.0), `docs/canonical/sectors/OPPORTUNITY.md`.
+- **Relasi/authority:** M09 Market Context, M11 Stage, M14 Generation, M37 Web. **CANONICAL IDENTITY**, tidak memutuskan trade.
 - **Status/delta terbaru:** Unified Opportunity union menerima FAST Strength source-identified rows; receipt 11:30 WIB memperlihatkan 72 opportunities (7 FAST Strength only). Exact record timestamps dipakai, no symbol-only join.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M09 — Unified Market Context / BTC / RS / USDT.D
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** snapshot causal BTC + coin closed bars + RS vs BTC; observasi market pressure/resilience. USDT.D hanya telemetry dalam policy berlaku.
+- **Input:** M03 data BTC/coin, local USDT.D history, macro M31 optional.
+- **Output:** `market_context_id`, point-in-time context, RS, regime/resilience, completeness flags.
+- **Source/code utama:** `unified_market_context_v1.py` (schema ditemukan 1.7.0), `causal_market_context_v1.py`, `usdt_d_provider_v1.py`, `current_macro_context_v1.py`.
+- **Relasi/authority:** M10, M12, M15, M18, M19, M28, M37. Missing required BTC/coin/RS → fail closed; unavailable optional USDT.D → eksplisit, tidak memblokir readiness dengan sendirinya. **CANONICAL MARKET CONTEXT**.
 - **Status/delta terbaru:** required BTC/coin closed-bar/RS tidak berubah; USDT.D telemetry-only sesuai policy. G1B restricted CoinGecko transport merupakan source path, tidak mengubah decision authority.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M10 — Structural/SMC Engine & Signed Native Pattern
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** HH/HL/LH/LL, confirmed pivots, BOS/CHoCH, swing, EMA13, support-resistance, retest/acceptance, MTF pattern geometry.
+- **Input:** M03 closed-candle/volume + M08/M09 exact episode & context.
+- **Output:** structure snapshots, legal support/invalid levels, native 14-pattern evidence dan signed recency provenance.
+- **Source/code utama:** `native_htf_structure_v1.py`, `native_pattern_lane_watch_source_v1.py`, `initial_detection_structure_snapshot_v1.py`, `structure_provenance_observability_v1.py`.
+- **Relasi/authority:** M11/M12/M13/M14/M15/M18/M19/M35; **patterns WATCH tidak otomatis BUY**. S8 signed 1.0/1.1 read-model punya pelacakan current generation.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M11 — Unified Movement Stage Lifecycle
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** M11 Stage provenance repair is production-verified. Signed Stage current may be projected only on exact Opportunity+episode with current diagnostics PASS.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** menggambarkan fase peluang, bukan memilih strategi/TF sendiri.
+- **Input:** M08 opportunity, M10 price/structure evidence, event causal progression.
+- **Output:** `PRE_GAINER`, `EARLY_IGNITION`, `ACTIVE_MOVER`, `HEALTHY_PULLBACK`, `SECOND_LEG_REACCELERATION`, `POST_EXPANSION`, `POST_EXPANSION_REJECTION`, `FAILED_IGNITION` sebagai stage evidence bila valid.
+- **Source/code utama:** `unified_opportunity_v1.py` memiliki `replay_movement_stages_v1`, `derive_movement_stage_facts_v1`; Library SOP V2.1; latest stage/Pattern native docs.
+- **Relasi/authority:** M12 lane hypotheses, M13 strategy/profile evidence, M14 requalification, M35 WATCH, M37 UI. **Integrasi penuh 8×14×3 tidak terbukti sebagai canonical trading authority.**
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M12 — Canonical Lane / Strategy Matrix 14 Cells
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** menentukan horizon Lane `FAST|MEDIUM|SWING` dari exact-generation Phase-6; Strategy Matrix sebagai riset keluarga setup yang tervalidasi secara terpisah.
+- **Input:** M08 ID + M09 context + M10 structure + generation M14.
+- **Output:** canonical lane, strategy matrix hypothesis, arbitrator/evidence dan authority metadata.
+- **Source/code utama:** `strategy_matrix_shadow.py`, `strategy_forward_validation_v1.py`, `lane_native_compatibility_v1.py`, `docs/canonical/sectors/LANE_STRATEGY.md`.
+- **Relasi/authority:** M13/M15/M17/M18/M20. **Lane CANONICAL**; **Strategy Unified BS UNPROMOTED, canonical `null`** walaupun shadow cell berisi klasifikasi.
 - **Status/delta terbaru:** Lane FAST/MEDIUM/SWING canonical, Strategy Matrix masih UNPROMOTED menurut docs/canonical/SECTOR_REGISTRY.md; penelitian 14 cells tidak otomatis keputusan trading.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M13 — Rise/Movement Profile Classification
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** mengenali karakter price path (fast explosive, continuation, pullback, reacceleration, failed/no-edge, counter-BTC, dsb.) sebagai riset; berbeda dari lane/stage.
+- **Input:** M09/M10 market state, M11 stage, M12 matrix/evidence, point-in-time feature snapshot.
+- **Output:** profile labels + confidence + negative-control annotation.
+- **Source/code utama:** `expected_move_research_v1.py`, `early_setup_profile_forward_v1.py`, `research_continuation_lane_v1.py`, `strategy_matrix_shadow.py`, dokumen Profile Contract.
+- **Relasi/authority:** M15/M17/M20 dan riset M28; current Unified canonical **profile = null/UNPROMOTED**. Negative profile bukan blacklist permanen.
 - **Status/delta terbaru:** Rise/Profile canonical masih UNPROMOTED/null; retrospective evidence/observational labels tidak bisa mengisi field READY.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M14 — Generation, Persistent Episode, Requalification, Rearm
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** kesempatan lama tetap menjadi lineage sementara attempt/plan baru butuh generation baru, dengan causal fresh evidence.
+- **Input:** M08 opportunity, M10 structure/invalidation, M09 regime, M12 lane, prior generation state.
+- **Output:** `generation_id`, fresh-generation/parent-thesis continuation/rearm states, setup life cycle.
+- **Source/code utama:** `unified_generation_requalification_v1.py`, `generation_rearm_v2.py`, `incremental_generation_owner.py`, `incremental_generation_state.py`, `lane_parent_thesis_lifecycle_v1.py`.
+- **Relasi/authority:** M15–M21 dan M35 WATCH, exact cross-link ke M08. **Satu `STOP_FIRST` tidak otomatis menutup seluruh opportunity**, tetapi generation rearm tidak boleh bypass guard duplicate.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M15 — Parent Thesis / HTF Context / Lane Timing
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** MEDIUM/SWING menjaga struktur induk/thesis HTF dan timing window, bukan menyimpulkan SWING dari 5M.
+- **Input:** M10 1H/4H/D1 evidence, M12 lane, M14 generation.
+- **Output:** `parent_thesis_id`, `lane_entry_timing_id`, parent alive/degraded, valid timing tuple.
+- **Source/code utama:** `lane_parent_thesis_lifecycle_v1.py`, `lane_entry_timing_v1.py`, `native_htf_structure_v1.py`.
+- **Relasi/authority:** M18/M19/M21. Current new MEDIUM/SWING READY memerlukan exact-current tuple recheck; FAST punya bypass eksplisit.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M16 — Causal Provenance / Data Packet
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** pengikat event first CHoCH/BOS/trigger pada episode, TF, time/price, signed closed-candle source, tanpa lookahead.
+- **Input:** M08/M10/M14, raw source timestamps.
+- **Output:** event IDs, cutoff, observation vs trigger differentiation, potential causal analysis packet.
+- **Source/code utama:** `structure_provenance_observability_v1.py`, `causal_feature_snapshot_v1.py`, `sop_analysis_data_packet_v2.py`, `sop_analysis_packet_v2.py`.
+- **Relasi/authority:** M18/M19/M21/M27/M28 dan UI. SOP Packet memberi data untuk reasoning, **bukan** keputusan READY.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M17 — Expected Remaining Move / Capture/Rotation Intelligence
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** meriset expected move base/primary/stretch, remaining edge, realistic capture, time-to-move dan volatility.
+- **Input:** M03/M09/M10/M11/M13 + prior outcomes tanpa bocor ke freeze point-in-time.
+- **Output:** predicted scenario, magnitude/target analysis dan paired forward evidence.
+- **Source/code utama:** `expected_move_research_v1.py`, `lane_regime_remaining_move_v1.py`, `p3_expected_move_capture_alignment_v1.py`, `a4_exact_strategy_profile_integration_v2.py`.
+- **Relasi/authority:** M18/M20/M28/M34/M37. Sebagian masih research/precalibration; **tidak otomatis menimpa current target owner**.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M18 — Entry Planner & Timing Adapter
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** membuat mode entry yang disesuaikan stage/lane, mis. NORMAL_RETEST, SHALLOW_ACCEPTANCE, REACCELERATION, WAIT/SKIP; mencari entry dekat struktur bukan chase.
+- **Input:** M09 Context, M10 Structure, M12 Lane, M14 Generation, M15 Parent, M16 Provenance, M17 predictive evidence sesuai authority.
+- **Output:** `entry_plan`, execution mode, trigger, entry zone/reference, planned stop kandidat, blockers.
+- **Source/code utama:** `final_entry_policy_research_v1.py`, `mtf_entry_requalification_bridge_v1.py`, `lane_entry_timing_v1.py`, `docs/canonical/sectors/ENTRY.md`.
+- **Relasi/authority:** ke M19; tidak bisa menyatakan READY sendiri. SOP V2.1 utama, addendum V2.2 **experimental observation**, bukan override gate.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M19 — Final Qualification / Risk / Room / Anti-Chase
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** M19 remains the current qualification source used by M37 tradeability. M37 reads it; M37 does not recompute M19 rules.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Fungsi:** menegakkan ready eligibility, causal freshness, active resistance gate, support-safe invalidation, volume/flow/momentum, no stale trigger, lane-specific acceptance.
+- **Input:** M18 exact plan + M09 M10 M12 M14 M15 M16.
+- **Output:** QUALIFIED vs WAIT/SKIP alasan yang dapat ditelusuri; selected structural invalidation.
+- **Source/code utama:** `final_qualification_evidence_v1.py`, `canonical_medium_swing_admission_v1.py`, `docs/canonical/sectors/QUALIFICATION.md`.
+- **Relasi/authority:** M20/M21; **CANONICAL QUALIFICATION**, tidak memakai TP1 sebagai minimum room-to-prior-high. Fail closed jika missing exact owner dependency.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M20 — Canonical Target Ladder / Exit Policy
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** membekukan TP legal, exchange tick-aware targets, exit policy dan hold/runner semantics berdasarkan **current authoritative plan**, bukan research-only target hypotheses.
+- **Input:** M19 qualified entry/invalidation/risk, M12 Lane, structural target evidence yang dipromosikan.
+- **Output:** lane default TP1..TP3 FAST; TP1..TP5 MEDIUM; TP1..TP10 SWING; TP1 floor ≥`max(4%,2R)` plus tick normalization sesuai kontrak; exit `FULL_TP1_V1`.
+- **Source/code utama:** `targets.py`, `targets_v2.py`, `lane_native_target_exit_v1.py`, `docs/canonical/sectors/TARGET_EXIT.md`.
+- **Relasi/authority:** ke M21 M22 M23 M24. **CURRENT** `FULL_TP1_V1`: 100% economic exit TP1, runner=false/trailing=false; TP2+ dapat tetap dicatat sebagai market observation milestones. Rancangan exit profile 60/20/20 / trailing bukan kontrak aktif default Unified BS.
 - **Status/delta terbaru:** baseline target/exit belum dipromosikan menjadi runner; `FULL_TP1_V1`, TP2+ milestone informational. Jangan menyamakan objective FAST/MEDIUM/SWING dengan target otomatis.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M21 — READY Authority Cutover + Immutable Canonical Plan
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** satu final compiler/registry READY; freeze hash dan exact generation, tak boleh retroaktif maupun dua owner.
+- **Input:** exact verified M08–M20, cutover gate dan previous ready registry.
+- **Output:** `signal_id`, `opportunity_id`, `generation_id`, `entry_plan`, invalidation, targets, exit_profile, `sector_authority`, `plan_hash`, `canonical_ready=true`, `immutable=true`, READY feed.
+- **Source/code utama:** `canonical_bs_plan_ready_v1.py` (schema ditemukan 2.7.0), `ready_authority_cutover_v1.py`, `docs/canonical/sectors/READY_PLAN.md`.
+- **Relasi/authority:** M22/M23/M24/M37. **CANONICAL READY** setelah valid owner switch; `ACTIVE_OWNER.json` awal Agustus bukan otoritas final untuk post-cutover generation.
 - **Status/delta terbaru:** one READY authority exact generation; no change from Sonar/G1B/Micro ranking. Git SHA terbaru tidak otomatis mengganti active S8 plan owner.
-- **Access profile:** **S8 — Unified BS protected runtime (UID979)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-unified-bs-v1.service/timer`; process user `spotv4bs` UID979/GID973; code release root-owned under `/opt/bottrade-spot/releases/<sha>`. State `/var/lib/bottrade-spot-s8/bs` (0710 spotv4bs); research `/var/lib/bottrade-spot-s8/bs/research` (0750) dengan ACL `sentinelx:r-x`; exact module namespaces di bawah `research/`.
-- **Akses normal:** SentinelX non-root dapat traverse/read research via named ACL; tidak punya write. Code Git/worktree dapat dibaca/edit di branch terpisah.
-- **Root/privileged action:** Wajib root untuk install immutable release, mengubah `/etc/systemd/...`, ACL, owner/mode, restart service/timer, atau mengubah protected state. Jangan chmod/chown state hanya agar mudah dibaca.
-- **Network/secrets:** Default fail-closed. Current BS exception hanya DNS `127.0.0.53/32` + verified `t.me` IPv4 `149.154.167.99/32`; `IPAddressDeny=any`, AF_UNIX+AF_INET. Public Binance/USDT.D memakai existing approved transport paths. Tidak ada order credential.
-- **Acceptance repair:** Exact Opportunity/Context/Generation IDs, source freshness, current service result, receipt/hash, mutation flags, then natural timer cycle.
-- **Do-not-do:** Tidak boleh synthetic READY, symbol-only cross-generation join, direct manual edits ke canonical JSON/ledger, atau broad Internet egress.
+- **Access profile:** **S8 — Unified BS protected runtime UID979**
+- **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
+- **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
+- **Kapan root:** Root untuk immutable release, `/etc/systemd`, ACL/owner/mode, restart, protected backup/restore.
+- **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
+- **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
+- **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
 
 ### M22 — Canonical Signal Dev PAPER + Market Outcome
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** mengubah READY legal menjadi paper admission, memantau posisi simulasi, TP/SL, partial/economic close, exposure state berbeda dari observation state.
+- **Input:** M21 READY feed, 1M public bars, policy dan active-position owner guard.
+- **Output:** PAPER signal lifecycle, `position_state`, `observation_state`, TP/invalid/milestone updates, paper outcome store.
+- **Source/code utama:** `canonical_signal_dev_paper_v1.py` (schema 1.6.0), `multi_strategy_paper.py`, `scripts/spot_v4_canonical_signal_dev_paper_v1.py`.
+- **Relasi/authority:** M23 Telegram, M28 performance, M37 Web; external BE/M24 bukan wajib untuk paper.
 - **Status/delta terbaru:** PAPER consumer beroperasi terpisah; development evidence menyebut 1 menit timer aktif kembali setelah valid BS cycle; tidak pernah berarti Binance actual order. Gunakan fresh feed/hashes, bukan stale root baseline.
-- **Access profile:** **PAPER — Canonical Signal Dev PAPER protected runtime (UID978)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-canonical-signal-dev-paper-v1.service/timer`; user `spotv4paper` UID978/GID972; current ExecStart release `4f2a97f...`. State `/var/lib/bottrade-spot-s8/paper` mode 0700 owner spotv4paper; ready feed `/var/lib/bottrade-spot-s8/paper/ready_feed.json`.
-- **Akses normal:** Normal SentinelX non-root tidak dapat membaca 0700 PAPER root. Audit memerlukan SentinelX sudo/root read-only.
-- **Root/privileged action:** Wajib untuk protected-state inspection bila ACL tidak tersedia, systemd/drop-in change, release deploy, restart, backup/restore. Jangan edit ledger manual.
-- **Network/secrets:** Current PAPER unit `PrivateNetwork=yes`, AF_UNIX, `IPAddressDeny=any`; Telegram mode disabled by recovery drop-in. Secret/env files tidak boleh dicetak.
-- **Acceptance repair:** Timer/service exit 0, exact READY identity, paper ledger integrity, no LIVE order, mutation flags, rollback/epoch rules.
-- **Do-not-do:** Tidak boleh menganggap PAPER PnL sebagai Binance realized PnL atau menghidupkan LIVE/Telegram tanpa scope resmi.
+- **Access profile:** **PAPER — Canonical Signal Dev PAPER UID978**
+- **Runtime/path:** `spot-v4-canonical-signal-dev-paper-v1.*`; `spotv4paper` UID978/GID972; `/var/lib/bottrade-spot-s8/paper` mode 0700.
+- **Akses normal:** Audit protected PAPER biasanya sudo/root; Git tests non-root.
+- **Kapan root:** Root untuk state inspection, deploy, systemd, backup/restore; jangan edit ledger manual.
+- **Network/secrets:** Current unit private network/AF_UNIX/IP deny; Telegram mode disabled by recovery config; never print env secret.
+- **Acceptance repair:** Timer/result, exact READY identity, ledger integrity, no LIVE order.
+- **Do-not-do:** PAPER != realized Binance PnL; no LIVE/Telegram enablement outside scope.
 
 ### M23 — Telegram Presentation / Episode / Delivery Queue
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **PAPER — Canonical Signal Dev PAPER protected runtime (UID978)**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-canonical-signal-dev-paper-v1.service/timer`; user `spotv4paper` UID978/GID972; current ExecStart release `4f2a97f...`. State `/var/lib/bottrade-spot-s8/paper` mode 0700 owner spotv4paper; ready feed `/var/lib/bottrade-spot-s8/paper/ready_feed.json`.
-- **Akses normal:** Normal SentinelX non-root tidak dapat membaca 0700 PAPER root. Audit memerlukan SentinelX sudo/root read-only.
-- **Root/privileged action:** Wajib untuk protected-state inspection bila ACL tidak tersedia, systemd/drop-in change, release deploy, restart, backup/restore. Jangan edit ledger manual.
-- **Network/secrets:** Current PAPER unit `PrivateNetwork=yes`, AF_UNIX, `IPAddressDeny=any`; Telegram mode disabled by recovery drop-in. Secret/env files tidak boleh dicetak.
-- **Acceptance repair:** Timer/service exit 0, exact READY identity, paper ledger integrity, no LIVE order, mutation flags, rollback/epoch rules.
-- **Do-not-do:** Tidak boleh menganggap PAPER PnL sebagai Binance realized PnL atau menghidupkan LIVE/Telegram tanpa scope resmi.
+- **Fungsi:** DETEKSI (early), PEMANTAUAN, SIAP ENTRY, LAPORAN, SISTEM; satu public episode card, edit lifecycle, short public ID `BS#...`.
+- **Input:** M21 canonical plan + M22 lifecycle + explicit topic/thread, causal snapshot.
+- **Output:** human-readable Telegram post/edit, delivery ledger, dedup.
+- **Source/code utama:** `telegram_presentation_v2.py`, `telegram_signal_lifecycle_v3.py`, `telegram_public_episode_gate_v1.py`, `telegram_public_signal_id_v1.py`, `telegram_delivery_queue.py`.
+- **Relasi/authority:** M37 Web punya independent view; Telegram **PRESENTATION ONLY** tidak membuat plan/mengambil live price untuk backfill old READY.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **PAPER — Canonical Signal Dev PAPER UID978**
+- **Runtime/path:** `spot-v4-canonical-signal-dev-paper-v1.*`; `spotv4paper` UID978/GID972; `/var/lib/bottrade-spot-s8/paper` mode 0700.
+- **Akses normal:** Audit protected PAPER biasanya sudo/root; Git tests non-root.
+- **Kapan root:** Root untuk state inspection, deploy, systemd, backup/restore; jangan edit ledger manual.
+- **Network/secrets:** Current unit private network/AF_UNIX/IP deny; Telegram mode disabled by recovery config; never print env secret.
+- **Acceptance repair:** Timer/result, exact READY identity, ledger integrity, no LIVE order.
+- **Do-not-do:** PAPER != realized Binance PnL; no LIVE/Telegram enablement outside scope.
 
 ### M24 — Immutable READY Feed / BE Handoff Boundary
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **BE — BE handoff boundary / external project**.
-- **Runtime/service/path yang dicek pertama:** Execution owner berada di project `Bottrade-execute`, bukan BOTTRADE-SPOT. Di BOTTRADE-SPOT hanya immutable handoff/feed/contract references.
-- **Akses normal:** Read contract cukup Git. Akses BE terpisah hanya jika task memang handoff/execution dan harus memakai connector/project yang sesuai.
-- **Root/privileged action:** Tidak boleh menyentuh service/order BE dari sesi BS tanpa explicit scope/cutover.
-- **Network/secrets:** Exchange credentials/order API di luar scope BS.
-- **Acceptance repair:** Plan hash/identity immutable, authorization/cutover separately verified.
-- **Do-not-do:** BS/Web tidak boleh mengubah mechanics order atau membuat order exchange.
+- **Fungsi:** mengirim immutable plan, tanpa peran BS dalam order mechanics atau reset posisi.
+- **Input:** M21 legal immutable READY.
+- **Output:** feed/contract yang dapat dibaca `Bottrade-execute`; research feed adalah SIMULATE-only.
+- **Source/code utama:** `docs/canonical/sectors/BE_HANDOFF.md`, `docs/SPOT_V4_SIGNAL_PLANES_V1.md`, `scripts/spot_v4_ready_feed_adapter_p4_v1.py` (dokumen), `/home/.../paper/ready_feed.json`.
+- **Relasi/authority:** ke BE eksternal. **Transport dan live authorization harus diverifikasi terpisah**: tersedianya file feed ≠ order sent. No order permission from research or Web.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **BE — BE handoff boundary**
+- **Runtime/path:** Execution owner berada di project Bottrade-execute; BS hanya immutable contract/feed references.
+- **Akses normal:** Read contract in Git; BE access only on explicit handoff/execution scope.
+- **Kapan root:** No BE service/order mutation from ordinary BS repair.
+- **Network/secrets:** Exchange credentials/order API outside BS scope.
+- **Acceptance repair:** Immutable plan hash/identity + separate BE cutover authorization.
+- **Do-not-do:** BS/Web may not invent execution mechanics/order.
 
 ### M25 — Sonar / Micro Sonar / Attention Sonar
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Current Sonar API is fresh in this audit, but `spot-v4-dev-micro-uid980.service` is FAILED. Treat Micro as a source-specific failure while Sonar may still run from remaining evidence; never hide the failure.
-- **Access profile:** **SONAR — Attention Sonar / Micro observation**.
-- **Runtime/service/path yang dicek pertama:** Sonar continuation `spot-v4-dev-sonar-fresh.service` (root, OnSuccess/continuation); Micro `spot-v4-dev-micro-uid980.service/timer` user `spotv4micro` UID980/GID974. Sonar state `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_attention_sonar_v1`; Micro state `/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1`; FAST ingress protected under S8 research.
-- **Akses normal:** Read public/legacy Sonar via Web/API or filesystem; protected FAST source via S8 ACL. Micro state/root/unit inspection may require sudo depending path.
-- **Root/privileged action:** Root required for unit/drop-in/release changes, service restart, DAC/ACL repair, or cross-owner state permissions.
-- **Network/secrets:** Sonar continuation itself AF_UNIX/private network. Micro is AF_UNIX/private and uses delegated market transport; current audit shows Micro service FAILED and must be treated as source issue, not hidden.
-- **Acceptance repair:** Source evaluated_at/TTL, OnSuccess receipt, FAST source join, micro source status, no READY authority.
-- **Do-not-do:** Do not restart old independent Sonar schedulers or promote pulse/forward stats into READY.
+- **Fungsi:** prioritas pulse, strength, WATCH/BUILDING, fast recheck dan early detection evidence.
+- **Input:** market/public, opportunity/current state, structure and room context.
+- **Output:** sonar latest/pulse/forward decision, evidence lineage dan decision advisor; **bukan** READY.
+- **Source/code utama:** `micro_sonar_observer_v1.py`, `unified_attention_sonar_v1.py`, `sonar_entry_decision_v1.py`, `sonar_fast_qualification_v1.py`, `sonar_evidence_lineage_v1.py`, `sonar_persistent_generation_requalification_v1.py`.
+- **Relasi/authority:** M14/M18/M28/M37; current public Sonar UI repaired on 22 Oct, producer snapshot stale/refresh owner HOLD.
+- **Status/delta terbaru:** Sonar original 9 historical artifacts retained. DEV Sonar writer berjalan lewat BS OnSuccess, strict freshness preflight, retry overlap bounded, CAP_DAC_OVERRIDE dengan sandbox terbatas. API snapshot 04:47 UTC saat audit adalah FRESH, 96 rows, 39 WATCH, 10 BUILDING; bukan real-time permanen. Micro UID980 market observer 5-minute DEV data path juga telah diuji real.
+- **Access profile:** **SONAR — Attention Sonar / Micro**
+- **Runtime/path:** Sonar continuation `spot-v4-dev-sonar-fresh.service`; Micro `spot-v4-dev-micro-uid980.service/timer` user `spotv4micro` UID980; Sonar state `/home/.../spot_v4_unified_attention_sonar_v1`; Micro `/opt/bottrade-spot/state/spot_v4_micro_sonar_observer_v1`.
+- **Akses normal:** Web/API and ordinary state read; protected FAST input via S8 ACL.
+- **Kapan root:** Root for unit/drop-in/release/DAC/ACL repair.
+- **Network/secrets:** Sonar/Micro network follows existing delegated/private transports; latest audit Micro service FAILED.
+- **Acceptance repair:** source_evaluated_at/TTL, OnSuccess result, FAST publish, Micro source status, no READY authority.
+- **Do-not-do:** No old independent scheduler; no pulse/forward statistic promotion to READY.
 
 ### M26 — Capital Rotation / Sector-Follower Intelligence
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** sector taxonomy, multi-window rotation, leader/follower, 1H RS, flow/OI overlays, candidate priority, historical replay.
+- **Input:** M02 M03 M09, 120d normalized memory, sector map.
+- **Output:** `rotation_state`, sector breadth, relative-strength map, candidate scores & confidence, data-quality flags.
+- **Source/code utama:** `capital_rotation_v1.py`, `capital_rotation_live_context_v1.py`, `capital_rotation_scoring_v1.py`, `capital_rotation_sector_map_v1.py`, `capital_rotation_history_v1.py`, `capital_rotation_shadow_v1.py`, `scripts/spot_v4_capital_rotation_rolling_health_v1.py`.
+- **Relasi/authority:** M07/M25 observation + M28/M37; **rotation score ≠ BUY**, old memory 1H/D1 needs catch-up; rolling-health is read-only. Do not mark stale 7D breadth current.
 - **Status/delta terbaru:** Capital Rotation `/api/v2/capital-rotation/health` pada audit menunjukkan UI `STALE` walau parent status bisa FRESH; evaluated_at 21 Okt 23:03 UTC; memory 5 Okt. 7D sector intelligence belum valid.
-- **Access profile:** **ROT — Capital Rotation read-only intelligence**.
-- **Runtime/service/path yang dicek pertama:** `spot-v4-capital-rotation-rolling-health-v1.service/timer`, user `sentinelx`, group `bottrade-data`. Historical data `/mnt/bottrade-data`; research/read-model under project research roots.
-- **Akses normal:** SentinelX/group read is sufficient for health/audit. No market fetch/write in rolling-health service.
-- **Root/privileged action:** Only for unit/timer edits or filesystem ownership/mount issues.
-- **Network/secrets:** Service is read-only/local; no trading credentials.
-- **Acceptance repair:** Per-source age, D1/1H coverage, 7D readiness, UI status; HTTP 200 alone is insufficient.
-- **Do-not-do:** Never fabricate fresh 7D breadth or use rotation score as entry authority.
+- **Access profile:** **ROT — Capital Rotation**
+- **Runtime/path:** `spot-v4-capital-rotation-rolling-health-v1.*`; user sentinelx group bottrade-data; `/mnt/bottrade-data` + rotation research/read-model.
+- **Akses normal:** SentinelX/group read sufficient for health.
+- **Kapan root:** Root only for unit/mount/ownership issues.
+- **Network/secrets:** Read-only/local health; no trading credentials.
+- **Acceptance repair:** Memory/D1/1H source age, 7D readiness, UI status; HTTP200 alone insufficient.
+- **Do-not-do:** No fabricated freshness; rotation score != entry authority.
 
 ### M27 — Weekly/Daily Macro & Calendar / Reaction
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** fundamental macro release schedule, week baseline, event reaction, reforecast/revision, auto scheduler/orchestrator control, daily view.
+- **Input:** public calendar/FRED/ETF official data, M03 BTC bars, state manifest.
+- **Output:** M1 baseline, M2 event state, M3 reaction, M4 context, M5 presentation, M6 alert context, M7 revision, M8 accuracy audit, M9 due-job/snapshot and 07WIB daily context.
+- **Source/code utama:** `macro_baseline_v1.py`, `macro_event_state_v1.py`, `macro_reaction_snapshot_v1.py`, `macro_reasoning_bridge_v1.py`, `macro_revision_v1.py`, `macro_accuracy_audit_v1.py`, `macro_automation_v1.py`, `macro_weekly_source_packet_v1.py`.
+- **Relasi/authority:** M09 evidence, M28 research, M37 `/macro`; not an independent READY gate. Submodules have separate feature-flag/availability and may be HOLD.
 - **Status/delta terbaru:** G1B menghentikan tiga independent Binance REST macro senders (ETF Reaction, Macro Daily 07 WIB, BTC Wallstreet) saat owner full-IP belum benar-benar siap. M9 event/daily research lain punya jadwal/gate sendiri; PMI Web fix tidak berarti official actual M2 promoted.
-- **Access profile:** **MACRO — Macro / calendar / ETF evidence**.
-- **Runtime/service/path yang dicek pertama:** Several existing timers/services, mostly `sentinelx`; FRED service runs root and uses a secret file. Some sources may be intentionally held or failed. `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1`, FRED history, ETF holdings/flow namespaces.
-- **Akses normal:** SentinelX can inspect ordinary research files/services it owns; FRED secret and root-owned configuration require root. Never read secret contents unless strictly necessary.
-- **Root/privileged action:** Required for `/etc/bottrade-spot/secrets/*`, unit/drop-in changes, enable/disable timers, and root-run FRED adjustments.
-- **Network/secrets:** External macro providers may need Internet; maintain source-specific egress/hold policy. No Binance order authority.
-- **Acceptance repair:** Source timestamp, official-vs-forecast semantics, service result, provider error, UI freshness.
-- **Do-not-do:** Do not infer all Macro is fresh because one source passes; do not bypass egress hold by broadening network.
+- **Access profile:** **MACRO — Macro / calendar / ETF**
+- **Runtime/path:** Existing macro/FRED/ETF services/timers; mixed sentinelx/root owners; weekly macro/FRED/ETF research namespaces.
+- **Akses normal:** SentinelX ordinary research; provider secret/config only privileged.
+- **Kapan root:** Root for `/etc/bottrade-spot/secrets/*`, unit/timer/provider config.
+- **Network/secrets:** Provider-specific Internet only; no order authority. Latest audit ETF institutional-flow service FAILED.
+- **Acceptance repair:** Per-provider timestamp/error, official-vs-forecast, service result, UI freshness.
+- **Do-not-do:** One passing source != all Macro fresh; no broad egress workaround.
 
 ### M28 — Research / Shadow / Replay / Evidence & Evaluator
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** immutable causal cohorts, forward validation, P1 failure decomposition, entry timing comparison, missed opportunity, target/capture replay, outcome accountability.
+- **Input:** M08–M23 snapshots + history M03 + observed outcomes.
+- **Output:** experiment ledgers, positive and negative controls, summary, holdout, gate decisions for M01 review.
+- **Source/code utama:** `forward_shadow.py`, `forward_shadow_v2.py`, `canonical_generation_full_replay.py`, `p4_fast_pullback_repair_shadow_v1.py`, `signal_performance_report_v1.py`, `research_conversion_evidence_v1.py`, `scripts/spot_v4_research_signal_feed_v2.py`.
+- **Relasi/authority:** feedback M01/M12/M13/M17/M18/M20; **tidak write-through ke READY**; historical descriptive +4% ≠ executable trade win rate.
 - **Status/delta terbaru:** Sonar Forward V2 ranking adalah exploratory (later sparse period bukan untouched holdout); tidak ada bukti meningkatkan PnL, win rate atau canonical READY conversion.
-- **Access profile:** **RESEARCH — Research / shadow / replay / evaluator**.
-- **Runtime/service/path yang dicek pertama:** Mixed in-process sidecars and existing timers; no independent authority. Git `screener_v33/spot_v4`, `scripts/`, research namespaces under `/home/.../research` or S8 research depending owner.
-- **Akses normal:** Read via SentinelX/Git; writes only by the original owner service. Root only when owner/systemd/protected path requires it.
-- **Root/privileged action:** No new service/timer. Root only for existing owner deploy/permissions.
-- **Network/secrets:** No credential/order access by default.
-- **Acceptance repair:** Model/schema, causal watermark, holdout/forward status, no promotion flags.
-- **Do-not-do:** Research PASS is not canonical promotion; no backfill that changes causal claims.
+- **Access profile:** **RESEARCH — Research / shadow / replay**
+- **Runtime/path:** Existing in-process sidecars/timers; Git `screener_v33/spot_v4`, `scripts/`, owner-specific research roots.
+- **Akses normal:** Read Git/SentinelX; write only via original owner service.
+- **Kapan root:** Root only for existing owner deploy/permissions.
+- **Network/secrets:** No credentials/order access by default.
+- **Acceptance repair:** Schema/model, causal watermark, holdout/forward status, no-promotion flags.
+- **Do-not-do:** Research PASS is not canonical promotion; no causal backfill fraud.
 
 ### M29 — Binance Account Performance V2 (Read Model)
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** actual fills, cashflow, current balance/NAV, fees, realized trading result, reconcile/read model.
+- **Input:** authorized Binance account data (backend), trade ledger, local SQLite.
+- **Output:** daily trade series, weekly/monthly statistics, cash-versus-held allocation, equity/PnL snapshots.
+- **Source/code utama:** `binance_account_performance_v2_*.py`, `binance_account_cashflow_ledger_v1.py`, `binance_account_trade_fill_ledger_v1.py`, `binance_account_accounting_reconciliation_gate_v1.py`.
+- **Relasi/authority:** M28 real outcome and M37 `/account`, not independent READY/BE order authority. Browser tidak memanggil Binance langsung.
 - **Status/delta terbaru:** Actual Binance account performance read model tetap terpisah dari PAPER PnL; browser tidak langsung signed Binance REST. Jangan menyimpulkan freshness tanpa service/API audit.
-- **Access profile:** **ACCOUNT — Binance Account Performance V2 read model**.
-- **Runtime/service/path yang dicek pertama:** Existing `spot-v4-account-performance-v2*` services/timers; current timers disabled. Service has no explicit User => root when run. `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/latest.json` plus account intelligence ledgers; env file `/data/binance/account-intelligence.env`.
-- **Akses normal:** Web reads normalized latest file. Account reconciliation/refresh needs privileged service context; never expose env contents.
-- **Root/privileged action:** Root required for secret/env access, service/timer changes, reconcile operations, protected backup.
-- **Network/secrets:** May use signed Binance account API when service runs; browser never calls Binance directly. Treat keys as secrets.
-- **Acceptance repair:** Ledger reconciliation, opening basis/cashflow separation, snapshot freshness, auth route, no secret leakage.
-- **Do-not-do:** Do not treat deposits/withdrawals as PnL or enable account timers casually.
+- **Access profile:** **ACCOUNT — Binance Account Performance V2**
+- **Runtime/path:** Existing account-performance services/read model; `/home/.../research/spot_v4_binance_account_performance_v2/latest.json`; env `/data/binance/account-intelligence.env`.
+- **Akses normal:** Web reads normalized output; refresh/reconcile privileged.
+- **Kapan root:** Root for secret/env, service/timer, reconcile, protected backup.
+- **Network/secrets:** Signed account API may be used by backend; browser never direct; keys are secret.
+- **Acceptance repair:** Reconciliation, opening basis/cashflow separation, freshness, route auth, no secret leak.
+- **Do-not-do:** Deposit/withdrawal != PnL; do not casually enable disabled timers.
 
 ### M30 — External/Social Intelligence Radar
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** S8 External Intelligence egress repair is production-verified over natural cycles. Current API sample is FRESH, 7/9 fresh sources, 0 source errors. Egress is restricted to t.me/DNS only.
-- **Access profile:** **EXT — External/Social Intelligence inside Unified BS**.
-- **Runtime/service/path yang dicek pertama:** Collector runs as fail-open sidecar of `spot-v4-unified-bs-v1.service` user `spotv4bs`. Writer `/var/lib/bottrade-spot-s8/bs/research/spot_v4_external_intelligence_shadow_v1`; Web gets read-only bind to legacy path.
-- **Akses normal:** SentinelX can inspect S8 research via ACL; Web is read-only. Writer changes follow S8 profile.
-- **Root/privileged action:** Root required for systemd network allowlist/drop-in, IP update, bind-mount config, restart/daemon-reload.
-- **Network/secrets:** Narrow current egress: DNS stub `127.0.0.53/32` + `t.me` IPv4 `149.154.167.99/32`, all other IPs denied. If Telegram IP changes, fail closed and revalidate; never broaden to arbitrary Internet.
-- **Acceptance repair:** `/api/v2/external-intel`, `sources_fresh/error`, source age, natural BS sidecar receipt PASS; current audit observed 7/9 fresh, 0 errors.
-- **Do-not-do:** External events are evidence-only; no BUY/READY or unrestricted URL proxy.
+- **Fungsi:** optional catalyst/news/social/public market context, signal source credibility/availability.
+- **Input:** public sources, exact external timestamps.
+- **Output:** external intelligence observation, catalyst annotations, optional score context.
+- **Source/code utama:** `external_intelligence_shadow_v1.py`, `public_social_source_radar_v1.py`, Web `/api/v2/external-intel`.
+- **Relasi/authority:** M09/M27/M28/M37; **SHADOW/OBSERVATION**; no order authority.
+- **Status/delta terbaru:** External Intelligence production repair tetap verified; current audit API source fresh 7/9, sources_error=0. Web consumes read-only bind; no authority transfer.
+- **Access profile:** **EXT — External/Social Intelligence**
+- **Runtime/path:** Existing fail-open sidecar inside Unified BS `spotv4bs`; writer `/var/lib/bottrade-spot-s8/bs/research/spot_v4_external_intelligence_shadow_v1`; Web read-only bind.
+- **Akses normal:** SentinelX read via S8 ACL; Web read-only.
+- **Kapan root:** Root for network allowlist/drop-in/bind/restart.
+- **Network/secrets:** Only DNS `127.0.0.53/32` + t.me `149.154.167.99/32`; all other IP denied. IP change must fail closed/revalidate.
+- **Acceptance repair:** `/api/v2/external-intel`, sources_fresh/error, source age, natural BS sidecar receipt.
+- **Do-not-do:** Evidence-only; no arbitrary URL proxy or BUY/READY.
 
 ### M31 — SOP V2.1 Data Requirements Packet / Entry Timing V2.2
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **SOP — SOP analysis packet / documentation**.
-- **Runtime/service/path yang dicek pertama:** No standalone daemon; adapters consume existing evidence. Git adapters plus Library SOP v2.1 and entry timing addendum v2.2.
-- **Akses normal:** Read Library + Git. No root for analysis/doc review.
-- **Root/privileged action:** Only if validating protected runtime evidence used by packet.
-- **Network/secrets:** None required by SOP itself.
-- **Acceptance repair:** Every field must have source/as-of/provenance; missing evidence remains unavailable.
-- **Do-not-do:** Do not fill missing structural state from returns or model guess.
+- **Fungsi:** menstandardisasi data untuk analisa manual/intelligence: regime, catalyst, SMC, RS, flow, entry, magnitude, invalidation dan optional timing.
+- **Input:** M03 M09 M10 M17 M27; SOP dari personal Library.
+- **Output:** packet causal yang dapat dipakai UI/analyst/riset, bukan keputusan mandiri.
+- **Source/code utama:** `sop_analysis_data_packet_v2.py`, `sop_analysis_packet_v2.py`, `sop_v2_analytical_adapter_v1.py`; Library `SOP-ANALISIS-CRYPTO-v2.1.md`, `SOP-ENTRY-TIMING-RECHECK-v2.2-2026-10-09.md`.
+- **Relasi/authority:** M18/M28/M37 (evidence). SOP V2.2 **experimental/shadow**, tidak mengurangi gate FULL QUALIFICATION canonical.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **SOP — SOP v2.1 / entry timing v2.2**
+- **Runtime/path:** No standalone daemon; Git adapters + Library SOP v2.1/v2.2.
+- **Akses normal:** Library/Git read non-root.
+- **Kapan root:** Root only to validate protected evidence.
+- **Network/secrets:** No intrinsic network/secret.
+- **Acceptance repair:** Every field source/as-of/provenance; missing evidence remains unavailable.
+- **Do-not-do:** Do not infer missing structure from returns/model guess.
 
 ### M32 — Custom Signal (Operator Manual)
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **MANUAL — Manual Custom/Focused namespaces**.
-- **Runtime/service/path yang dicek pertama:** Web process currently root; Custom tracker also root. Manual namespaces are separate from canonical trading authority. Custom intake `/home/.../research/spot_v4_custom_signal_v1/intake`; Focused `/home/.../research/spot_v4_focused_position_intelligence_v1`; Web `ReadWritePaths` limited to these.
-- **Akses normal:** Authorized Web write methods only for operator actions; SentinelX ACL may be read-effective only despite named rw due mask.
-- **Root/privileged action:** Root required for unit/write-path/ACL changes or tracker deployment; not for normal authorized UI action.
-- **Network/secrets:** Custom tracker network policy depends existing unit/drop-ins; no exchange order authority.
-- **Acceptance repair:** Auth/session, namespace-specific ledger, no canonical READY mutation, event continuity.
-- **Do-not-do:** Never treat manual alerts/FPI state as Canonical READY or BE order.
+- **Fungsi:** membuat/memproses alert custom dan manual event berdasarkan operator action.
+- **Input:** POST/PATCH Web authorized operator, provided custom rules, observed market price.
+- **Output:** custom-signal feed, revalidation and operator notification; existing custom alert lifecycle.
+- **Source/code utama:** `spot_v4_web/custom_signal_store.py`, `spot_v4_web/custom_focused_handoff_v1.py`, `scripts/spot_v4_custom_signal_tracker_v1.py`.
+- **Relasi/authority:** M33 Focused Position / M37 Web. **Tidak menjadi Canonical READY maupun Binance LIVE order**; mutasi data manual bukan mutasi trading authority.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **MANUAL — Custom Signal / Focused Position**
+- **Runtime/path:** Web process + existing tracker; Custom intake `/home/.../spot_v4_custom_signal_v1/intake`; Focused `/home/.../spot_v4_focused_position_intelligence_v1`; Web RW limited to these namespaces.
+- **Akses normal:** Authorized Web POST/PATCH for operator action; SentinelX mostly read.
+- **Kapan root:** Root for unit/write-path/ACL/tracker deploy.
+- **Network/secrets:** No exchange order authority.
+- **Acceptance repair:** Auth/session + namespace ledger/event continuity + no canonical READY mutation.
+- **Do-not-do:** Manual alert/FPI is not Canonical READY or BE order.
 
 ### M33 — Focused Position / WATCH_ONLY / Alert Event Read Model
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Tidak ada delta khusus; gunakan source/runtime exact saat repair.
-- **Access profile:** **MANUAL — Manual Custom/Focused namespaces**.
-- **Runtime/service/path yang dicek pertama:** Web process currently root; Custom tracker also root. Manual namespaces are separate from canonical trading authority. Custom intake `/home/.../research/spot_v4_custom_signal_v1/intake`; Focused `/home/.../research/spot_v4_focused_position_intelligence_v1`; Web `ReadWritePaths` limited to these.
-- **Akses normal:** Authorized Web write methods only for operator actions; SentinelX ACL may be read-effective only despite named rw due mask.
-- **Root/privileged action:** Root required for unit/write-path/ACL changes or tracker deployment; not for normal authorized UI action.
-- **Network/secrets:** Custom tracker network policy depends existing unit/drop-ins; no exchange order authority.
-- **Acceptance repair:** Auth/session, namespace-specific ledger, no canonical READY mutation, event continuity.
-- **Do-not-do:** Never treat manual alerts/FPI state as Canonical READY or BE order.
+- **Fungsi:** operator memantau posisi manual/holder dan WATCH_ONLY candidates; event SECOND IGNITION / PROTECT / EXIT WARN / EXIT / STALE (position) serta IGNITION_READY/ACTIVE/SETUP_DEGRADED (WATCH).
+- **Input:** manual record M32, market/sonar/native observations M03 M10 M25.
+- **Output:** focused-position state/detail/live alerts, bounded event ledger.
+- **Source/code utama:** `spot_v4_web/focused_position_*.py`, `focused_position_events.py`, `focused_position_watch_state.py`.
+- **Relasi/authority:** M37 Web and manual actions. **UI/SHADOW**; no READY/PAPER/BE/LIVE mutation.
+- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Access profile:** **MANUAL — Custom Signal / Focused Position**
+- **Runtime/path:** Web process + existing tracker; Custom intake `/home/.../spot_v4_custom_signal_v1/intake`; Focused `/home/.../spot_v4_focused_position_intelligence_v1`; Web RW limited to these namespaces.
+- **Akses normal:** Authorized Web POST/PATCH for operator action; SentinelX mostly read.
+- **Kapan root:** Root for unit/write-path/ACL/tracker deploy.
+- **Network/secrets:** No exchange order authority.
+- **Acceptance repair:** Auth/session + namespace ledger/event continuity + no canonical READY mutation.
+- **Do-not-do:** Manual alert/FPI is not Canonical READY or BE order.
 
 ### M34 — Native WATCH & S8 Source/Reader Boundary
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** signed pattern-lane WATCH, 15m/1h/4h/1d causal receipts, dual readers legacy vs native private root; enforce exact-identity and signed source integrity.
+- **Input:** M08 M09 M10 M14 verified generation and signed S8 packets.
+- **Output:** current Native WATCH read projection, `confirmation_timing_recency` (recent <=6 closed bars/historical), explicit observation-only state.
+- **Source/code utama:** `native_pattern_lane_watch_source_v1.py`, `native_watch_active_bs_bridge_v1.py`, `spot_v4_web/native_watch_read_model.py`, `docs/operations/SPOT_V4_L4_WEB_NATIVE_PATTERN_CONFIRMATION_RECENCY_20261022.md`.
+- **Relasi/authority:** M33/M37 UI. S8 web opt-in and source permissions must be verified; current source availability does not grant entry authority. No speculative new service.
 - **Status/delta terbaru:** S8 signed Native WATCH dan source roots tetap protected; no cross-root joins; Micro UID980 terbaru berjalan via public-only DEV broker, bukan production API governor.
-- **Access profile:** **WATCH — Native WATCH / signed S8 reader boundary**.
-- **Runtime/service/path yang dicek pertama:** Writer is existing Unified BS owner; Web reader read-only. S8 native watch receipts under `/var/lib/bottrade-spot-s8/bs/research/spot_v4_unified_opportunity_v1`; Web reader in `spot_v4_web/native_watch_read_model.py`.
-- **Akses normal:** SentinelX read via S8 ACL; no write. Web opt-in read-only.
-- **Root/privileged action:** Only for trusted owner ACL, systemd source root, release or Web bind changes.
-- **Network/secrets:** No independent egress; evidence produced from existing market paths.
-- **Acceptance repair:** Signature/hash, exact opportunity/generation/context, source cutoff, recent-vs-historical closed bars.
-- **Do-not-do:** No cross-root mixing, no unsigned promotion, no WATCH=BUY.
+- **Access profile:** **WATCH — Native WATCH / signed S8 boundary**
+- **Runtime/path:** Writer existing Unified BS; receipts under S8 Opportunity namespace; Web reader `native_watch_read_model.py`.
+- **Akses normal:** SentinelX read via S8 ACL; Web read-only.
+- **Kapan root:** Root only for trusted ACL/source/deploy/bind changes.
+- **Network/secrets:** No independent egress.
+- **Acceptance repair:** Signature/hash + exact opportunity/generation/context + causal cutoff/recency.
+- **Do-not-do:** No cross-root mixing, unsigned promotion, WATCH=BUY.
 
 ### M35 — Public-Market Shared Egress / S8 Broker Guard
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Current production exception: Unified BS `spotv4bs` has `PrivateNetwork=no`, AF_UNIX+AF_INET, `IPAddressDeny=any`, `IPAddressAllow=127.0.0.53/32 149.154.167.99/32` solely for existing Telegram HTML evidence. Separate USDT.D restricted transport remains existing. No broad gateway.
-- **Access profile:** **EGRESS — Public market / restricted egress boundary**.
-- **Runtime/service/path yang dicek pertama:** Existing S8 public transports and network sandbox; separate USDT.D transport user `spotv4usdtd` UID974 group spotv4bs. Systemd units/drop-ins, UDS sockets under `/run`, shared ledgers/state under protected roots.
-- **Akses normal:** Read configs with sudo where required. Changes require root and explicit bounded scope.
-- **Root/privileged action:** Always required for network policy, systemd, nft/cgroup, socket ownership, allowlists, service restarts.
-- **Network/secrets:** Do not generalize historical G1B HOLD into an active global governor. Current specific exceptions/transports only.
-- **Acceptance repair:** Final sender/headers if applicable, no extra requests, endpoint allowlist, unit sandbox, rollback.
-- **Do-not-do:** No arbitrary proxy, broad Internet, secret-bearing endpoints, or new gateway/service.
+- **Fungsi:** request allowlisting, market-data broker boundary, shared-IP rate/weight investigation, UDS transport.
+- **Input:** authorized read-only market requests from BS/PAPER, Binance endpoint metadata.
+- **Output:** bounded public data transport/telemetry, no strategy execution.
+- **Source/code utama:** `s8_public_market_uds_client_v1.py`, `s8_market_only_weight_gate_v1.py`, `s8_market_only_shared_ip_ledger_v1.py`, G1B blueprint 19 Oktober.
+- **Relasi/authority:** supports M03; **service running tidak membuktikan full G1B weighted admission implemented**. No credential/order privileges.
+- **Status/delta terbaru:** Ada beberapa tahap G1B: original BS/PAPER Unix-only kernel negative gate, Web cgroup nft REST guard WSS preserve, singleflight shared gateway held, DEV re-enable read-only market direct brokers untuk memulihkan source. **Keadaan DEV terakhir bukan full-IP no-bypass PROD**. `spot-v4-s8-global-market-egress-hold` aktif tidak berarti live send enabled.
+- **Access profile:** **EGRESS — Public market/restricted egress**
+- **Runtime/path:** Existing systemd transports/UDS; USDT.D transport user `spotv4usdtd` UID974 group spotv4bs.
+- **Akses normal:** Read configs/receipts; privileged network config only root.
+- **Kapan root:** Root always for systemd network/allowlist/socket ownership/cgroup/nft.
+- **Network/secrets:** Do not generalize historical G1B HOLD into accepted global governor; only current explicit transports/exceptions.
+- **Acceptance repair:** Final sender/headers where applicable, endpoint allowlist, no extra requests, unit sandbox, rollback.
+- **Do-not-do:** No arbitrary proxy, broad Internet, secret-bearing endpoint, new gateway/service.
 
 ### M36 — Unified BS Scheduler / Systemd / Storage & Release
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Current audit: Unified BS timer active; PAPER timer active; Web active. Micro UID980 service and ETF institutional-flow service are FAILED and must be tracked separately. One-shot services may be inactive after a successful run.
-- **Access profile:** **SYSTEMD — Systemd / scheduler / storage / immutable releases**.
-- **Runtime/service/path yang dicek pertama:** Owns existing timers/services and release roots. `/etc/systemd/system/spot-v4-*`, `/opt/bottrade-spot/releases`, `/var/lib/bottrade-spot-s8`, Web presentation root.
-- **Akses normal:** Metadata read can be nonroot; edits/deploy/restart require root.
-- **Root/privileged action:** Required for daemon-reload, unit/drop-in edits, enable/disable, restart, release ownership, protected backup/restore.
-- **Network/secrets:** Inherited from each unit; never widen as a generic fix.
-- **Acceptance repair:** `systemctl show/cat`, exact ExecStart/WorkingDirectory/drop-ins, timer result, immutable SHA, state path owner, rollback.
-- **Do-not-do:** No new timer/service; oneshot inactive after success is normal.
+- **Fungsi:** mengatur cadence Unified Stage, one-shot lifecycle, atomic snapshots, fallback/fail-close, immutable Web release; housekeeping.
+- **Input:** timer, exact deployed source, stage state, input checkpoint.
+- **Output:** refreshed main stage snapshots, paper consumer wake-up and receipts; Web uses isolated immutable `presentation/current` symlink.
+- **Source/code utama:** systemd `spot-v4-unified-bs-v1.timer/service`, `spot-v4-canonical-signal-dev-paper-v1.timer`, `ops/systemd/`, `deploy/`, `scripts/ops/`.
+- **Relasi/authority:** mengorkestrasi M04–M24 dan M37, tidak mempromosikan shadow otomatis. Git commit tidak sama dengan deployment; root commands milik operator.
+- **Status/delta terbaru:** Unified BS/PAPER/Web core timers/services remain active. Atomic-Web natural verification observed Unified BS `activating` beyond nominal 5-minute interval; treat as separate M36 producer-performance observation. Micro UID980 and ETF institutional-flow services remain FAILED at latest audit and are source-specific issues.
+- **Access profile:** **SYSTEMD — Systemd / scheduler / storage**
+- **Runtime/path:** `/etc/systemd/system/spot-v4-*`, `/opt/bottrade-spot/releases`, `/var/lib/bottrade-spot-s8`, Web presentation root.
+- **Akses normal:** Metadata read non-root; edits/deploy/restart root.
+- **Kapan root:** Root for daemon-reload, drop-ins, enable/disable/restart, release ownership, protected backup/restore.
+- **Network/secrets:** Per-unit policy only; never widen network generically.
+- **Acceptance repair:** `systemctl show/cat`, exact ExecStart/CWD/drop-ins, timer result, immutable SHA, owner/mode, rollback.
+- **Do-not-do:** No new service/timer; oneshot inactive after success is normal.
 
 ### M37 — FastAPI Read Model + Web UI Router
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Sesi 3 active: Primary-4 phase `M37_PRIMARY4_TRADEABILITY_V1`, selection `EXACT_CURRENT_M19_TRADEABILITY_LEXICOGRAPHIC_NO_SCORE`, weak padding false. Current Web release `aef0558081b821191c0db83218807a048d490f3f`.
-- **Access profile:** **WEB — FastAPI Web/read model**.
-- **Runtime/service/path yang dicek pertama:** `fresh-rotation-web.service` + socket; no explicit User => current process root. WorkingDirectory is immutable `presentation/current`. `/home/coin_screener_v4_0_0_rc1_1/presentation/current`; trusted venv; source reads from project research and S8 read-only binds; manual writes only Custom/Focused.
-- **Akses normal:** HTTP/API read via loopback; code in Git/worktree. Production source/symlink root-owned.
-- **Root/privileged action:** Required for immutable release cutover, symlink, service restart, drop-ins/binds/write-paths. Web-only repair must not restart BS/PAPER.
-- **Network/secrets:** Web has normal network namespace; public market calls must obey existing guarded/cached paths. Never add browser exchange credentials.
-- **Acceptance repair:** `/health`, `/api/latest`, `/api/v3/live-root`, page endpoints, served asset hash, runtime CWD, no READY mutation.
-- **Do-not-do:** UI cannot recompute/promote trading decisions; stale source stays explicit.
+- **Fungsi:** menggabungkan exact-current file/SQLite/journal ke satu operator dashboard; menyajikan API read-only dan **endpoint manual write yang terpisah**.
+- **Input:** M06/M08–M10/M21–M34 local sources via verified readers.
+- **Output:** HTML/JS UI, `/api/latest`, `/api/v3/live-root`, `/api/v2/...`, health, page-specific read models.
+- **Source/code utama:** `spot_v4_web/app.py` (FastAPI), `adapter.py`, `research_adapter.py`, `web_access.py`, `candidate_reconciliation.py`, `native_watch_read_model.py`, `static/*`.
+- **Relasi/authority:** user/browser, M32 manual action; no Binance order/BS READY mutation. Detail UI dan rute di dokumen 04.
+- **Status/delta terbaru:** Primary-4 remains `M37_PRIMARY4_TRADEABILITY_V1` / `EXACT_CURRENT_M19_TRADEABILITY_LEXICOGRAPHIC_NO_SCORE`, weak padding=false. PR #1615 (`a34f32a0f1a3e481710e45469140aa7d753d207f`) adds atomic canonical reads: commit only stable before/after producer fingerprint; during bounded producer update, last completed validated snapshot may render `UPDATING / LAST_COMPLETED_CANONICAL` for <=600s by source age; otherwise fail closed. Active Web release `web-canonical-snapshot-stability-a34f32a0-20261024`.
+- **Access profile:** **WEB — FastAPI Web/read model**
+- **Runtime/path:** `fresh-rotation-web.service/socket`; current process root; immutable `presentation/current`; reads project/S8 read-only sources; manual writes only Custom/Focused.
+- **Akses normal:** Loopback/API read + Git/worktree non-root.
+- **Kapan root:** Root for immutable release, symlink, restart, drop-ins/binds/write paths; Web-only repair must not restart BS/PAPER.
+- **Network/secrets:** No browser credentials. Existing guarded/cached market paths only.
+- **Acceptance repair:** `/health`, `/api/latest`, `/api/v3/live-root`, page routes, `ui.status`, asset hash, CWD, authority flags.
+- **Do-not-do:** No decision recomputation/promotion. Atomic last-completed snapshot is bounded producer-update handling, not generic stale fallback.
 
 ### M38 — Presentation Access & Privacy Boundary
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
+- **Fungsi:** memisahkan public pages/API vs private Research/Evidence/Account dan membatasi write methods; stale/corrupt response tidak membuat data palsu.
+- **Input:** auth session, route/method, provider read model validity.
+- **Output:** HTTP 200/401/403 and explicitly labelled data state.
+- **Source/code utama:** `spot_v4_web/web_access.py`, middleware di `app.py`, `docs/operations/SPOT_V4_ATTENTION_SONAR_PUBLIC_UI_PRIVATE_EVIDENCE_20261022.md`.
+- **Relasi/authority:** M37 and browser. Sonar public harus tetap render ketika private `/api/v2/research/evidence` 401; jangan bypass private auth.
 - **Status/delta terbaru:** public Sonar and authenticated `/api/v2/research/evidence` tetap dibedakan (401 tanpa login); Web manual write endpoint milik Custom/Focused tidak punya READY authority.
-- **Access profile:** **AUTH — Web access/privacy**.
-- **Runtime/service/path yang dicek pertama:** Implemented in existing Web process. `spot_v4_web/web_access.py`, auth/session handling in `app.py`.
-- **Akses normal:** Public GET vs private Evidence/Account; manual POST/PATCH requires configured authorization.
-- **Root/privileged action:** Only for deployment/config changes; never make private endpoint public as workaround.
-- **Network/secrets:** No new privileges.
-- **Acceptance repair:** Expected 200/401/403, CSRF/origin/session method guard, public Sonar independence.
-- **Do-not-do:** No auth bypass or secret exposure.
+- **Access profile:** **AUTH — Web access/privacy**
+- **Runtime/path:** Existing `web_access.py` / app auth middleware.
+- **Akses normal:** Public GET vs private endpoints; manual writes require configured authorization.
+- **Kapan root:** Root only deploy/config.
+- **Network/secrets:** No new privileges/secrets.
+- **Acceptance repair:** Expected 200/401/403, origin/session/write-method guard, public Sonar independence.
+- **Do-not-do:** No auth bypass/private endpoint exposure.
 
 ### M39 — Presentation Deployment / Immutable Web Release
-
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Current active Web presentation is `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/aef0558081b821191c0db83218807a048d490f3f`; production process runs as root via systemd and trusted venv.
-- **Access profile:** **WEBDEP — Immutable Web deployment**.
-- **Runtime/service/path yang dicek pertama:** Root-owned release directories, atomic `presentation/current`, restart only `fresh-rotation-web.service` for Web-only changes. `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/*`, `/home/.../presentation/current`, deployment receipts.
-- **Akses normal:** Git review nonroot; production staging/cutover root.
-- **Root/privileged action:** Required for release creation, ownership, symlink switch, systemctl restart, rollback.
-- **Network/secrets:** No network policy change unless the scoped Web repair is specifically egress-related.
-- **Acceptance repair:** Source/file hash parity, JS/Python checks, health/API/page checks, rollback path, exact active release.
-- **Do-not-do:** Never copy arbitrary Git HEAD over live; preserve live-only parity before cutover.
+- **Fungsi:** isolated Web source version; symlink atomik, QA, SHA/parity, rollback, hanya restart Web bila scope frontend-only.
+- **Input:** reviewed Git SHA, exact file hash, safe cutover script, original release.
+- **Output:** active `/home/.../presentation/current`, Web service runtime.
+- **Source/code utama:** `deploy/final_live_ui_v3_fui8/`, `deploy/live_ui_*/`, `deploy/sonar_v2_coinsonar_v1/`, Web operation receipts.
+- **Relasi/authority:** deploy M37/M38 tanpa mengubah scheduler M36, PAPER M22 atau external BE. Exact active release/rollback selalu diverifikasi dari `presentation/current` + deployment receipt; historical release names hanya audit trail.
+- **Status/delta terbaru:** Active release `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-canonical-snapshot-stability-a34f32a0-20261024`; rollback `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/aef0558081b821191c0db83218807a048d490f3f`; only Web service restarted for this repair.
+- **Access profile:** **WEBDEP — Immutable Web deploy**
+- **Runtime/path:** Root-owned `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/*`, atomic `presentation/current`, trusted venv.
+- **Akses normal:** Git review non-root; production stage/cutover root.
+- **Kapan root:** Root for release creation/ownership/symlink/restart/rollback.
+- **Network/secrets:** No network change unless separately scoped.
+- **Acceptance repair:** Source/hash parity, syntax/focused tests, health/API/page checks, exact active release + rollback.
+- **Do-not-do:** Never copy arbitrary HEAD; preserve live-only parity.
 
 ### M40 — Tests, Receipts, Backups, Release Governance
+- **Fungsi:** pytest governance, source parity, bounded audit, deploy receipts, rollback, frozen evidence.
+- **Input:** reviewed source/tree hash, exact expected behavior, runtime.
+- **Output:** pass/fail receipts, permanent docs/commit under Git when modifications are done.
+- **Source/code utama:** `tests/`, `docs/releases/`, `docs/operations/`, `/mnt/spot/research/ops_audit_receipts` (root/agent, sanitized), `README.md`.
+- **Relasi/authority:** gating seluruh module changes; zero-paid GitHub CI policy; focused/local VPS tests + exact runtime receipt. Dokumentasi boleh mengubah Git docs tetapi tidak memberi trading/runtime authority.
+- **Status/delta terbaru:** Latest repair baseline audited: main `a12ca178aa93383db69538aa366800bd374c4381` (PR #1615/#1616). Atomic Web receipt `/mnt/spot/research/ops_audit_receipts/root/web_atomic_snapshot_a34f32a0_20261024.txt`; natural verification 155/155 localhost + 155/155 domain HTTP200 and natural `UPDATING -> FRESH` transition.
+- **Access profile:** **OPS — Tests / receipts / release governance**
+- **Runtime/path:** `tests/`, `docs/operations/`, `docs/releases/`, `/mnt/spot/research/ops_audit_receipts`.
+- **Akses normal:** SentinelX reads group-accessible receipts; local focused tests.
+- **Kapan root:** Root only root-private backups/protected state/systemd.
+- **Network/secrets:** No added network/secrets in receipts.
+- **Acceptance repair:** Focused tests, diff check, exact deployed SHA/hash, natural runtime acceptance, docs merge.
+- **Do-not-do:** No DONE without REPAIR/TEST/DEPLOY/VPS VERIFY/GIT DOCS.
 
-- **Fungsi:** Lihat source module/current canonical docs.
-- **Input:** Sesuai current contract.
-- **Output:** Sesuai current contract.
-- **Source/code utama:** Cari owner existing di Git sebelum edit.
-- **Relasi/authority:** Tidak boleh mengambil authority sektor lain.
-- **Status/delta terbaru:** Git authoritative main at this audit is `952979d5940f92c1e744f3d568fe669b43ebef2e`. Latest docs include M37 tradeability and S8 External Intelligence egress verification.
-- **Access profile:** **OPS — Tests / receipts / backup / release governance**.
-- **Runtime/service/path yang dicek pertama:** No single daemon; applies to all modules. `tests/`, `docs/operations/`, `docs/releases/`, `/mnt/spot/research/ops_audit_receipts` (2750 root:bottrade-data; sentinelx in group).
-- **Akses normal:** SentinelX can read group-accessible receipts; root required for root-private backups/systemd/protected state.
-- **Root/privileged action:** Use only minimum required privileged step; prepare exact command when tool cannot perform it.
-- **Network/secrets:** No added network.
-- **Acceptance repair:** Focused tests, diff check, deployed SHA/hash, natural runtime acceptance, docs merge.
-- **Do-not-do:** Do not claim DONE without REPAIR/TEST/DEPLOY/VPS VERIFY/GIT DOCS.
+## 6. Quick routing
 
-## 6. Quick routing — mulai dari mana ketika ada masalah
-
-| Gejala | Mulai dari modul | Cek pertama | Access |
+| Gejala | Mulai dari | Cek pertama | Akses |
 |---|---|---|---|
-| Coin terlambat/tidak ditemukan | M02→M07→M08 | universe, Pure BS/Fresh/FAST source timestamp & union identity | S8 read ACL; root hanya jika writer/service rusak |
-| Coin dianggap baru lagi | M08→M11→M14 | opportunity_id, episode_index, first_seen, signed stage history, generation | S8 read ACL |
-| Stage kosong/salah | M10→M11 | exact context + signed Stage cycle diagnostics/receipt | S8 read; root only ACL/service repair |
-| Struktur 15M/5M salah | M09→M10 | exact market_context_id/as_of, closed bars, HH/HL/LH/LL source | S8 read |
-| Entry/qualification tidak masuk akal | M18→M19 | current generation, exact M19 reason_codes/gates | S8 read |
-| Four Priority salah | M37 + M19 | phase/method, exact M19 tradeability, exclusion reason | Web API + S8 read |
-| Web blank/API unavailable | M37→M39 | /health, /api/v3/live-root, service journal, active release/hash | read first; root only Web restart/cutover |
-| External Intel stale | M30→M35→M36 | sources_error/fresh, BS sidecar receipt, t.me allowlist/DNS | S8 read; root for network drop-in |
-| Sonar stale | M25→M07 | source_evaluated_at, continuation result, micro source, FAST publish | mixed; root for service/drop-in |
-| PAPER tidak bergerak | M21→M22 | ready_feed identity, PAPER timer/result, state integrity | sudo/root for 0700 PAPER |
-| Macro stale | M27 | individual provider/service/timestamp; do not assume whole Macro | sentinelx or root depending provider |
-| Rotation stale | M26 | memory/D1/1H timestamps and health UI status | sentinelx/bottrade-data read |
-| Account page stale | M29 | latest.json freshness, timers, reconcile status | root for account service/secrets |
-| Manual alert/focused write gagal | M32/M33/M38 | auth, Web ReadWritePaths, namespace ACL/ledger | Web/API; root for path/unit repair |
-| Permission denied | M34/M36/M39 | owner, mode, getfacl, systemd ReadWrite/BindReadOnly | root only to repair exact ACL/path |
-| Network failure | M35 | unit sandbox, allowed IPs/AFs, approved transport, source receipt | root; never broad bypass |
+| Coin terlambat/tidak ditemukan | M02→M07→M08 | universe + Pure BS/Fresh/FAST timestamp + opportunity lineage | S8 read ACL |
+| Coin dianggap baru lagi | M08→M11→M14 | opportunity_id/episode/first_seen/stage/generation | S8 read ACL |
+| Stage/struktur salah | M09→M11 | exact context/as-of + signed Stage + M10 structure | S8 read |
+| Entry/qualification salah | M18→M19 | exact current generation, reason_codes/gates | S8 read |
+| Four Priority salah | M19→M37 | exact M19 + tradeability state/exclusion | Web API + S8 read |
+| Web API unavailable saat BS update | M37→M39 | ui.status/mode/reason, source age, fingerprint race, active release | read first; bounded UPDATING valid, deploy/restart root |
+| Web blank bukan saat update | M37→M39 | /health, /api/v3/live-root, journal, source error, asset hash | read first |
+| External Intel stale | M30→M35→M36 | source age/fresh/error + BS sidecar + t.me/DNS policy | S8 read; network config root |
+| Sonar stale | M25→M07 | source_evaluated_at + continuation + Micro + FAST publish | mixed |
+| PAPER macet | M21→M22 | ready_feed exact identity + PAPER timer/state | sudo/root PAPER |
+| Macro stale | M27 | provider-specific source/service | owner-specific |
+| Rotation stale | M26 | memory/D1/1H age + UI status | sentinelx/bottrade-data |
+| Account stale | M29 | latest.json + timers/reconcile | root for service/secrets |
+| Manual write gagal | M32/M33/M38 | auth + Web RW paths + ledger | Web/root if config |
+| Permission denied | M34/M36/M39 | owner/mode/getfacl/systemd paths | root exact repair |
+| Network failure | M35 | sandbox/AF/IP allowlist/UDS/receipt | root; no broad bypass |
 
-## 7. Root access checklist
+## 7. Root operations yang sah
 
-Root is normally required only for:
-- `/etc/systemd/system/*` unit/drop-in edits, daemon-reload, enable/disable, restart;
-- immutable release install under `/opt/bottrade-spot/releases/*`;
-- Web release/symlink cutover and rollback;
-- ACL/owner/mode changes on protected S8/PAPER paths;
-- PAPER 0700 state inspection when no delegated read exists;
-- network/IP allowlist/cgroup/nft/UDS ownership;
-- privileged backup/restore;
-- account/FRED secret/env access when explicitly in scope.
+Root umumnya hanya untuk systemd/drop-in/daemon-reload/restart, immutable release install/cutover/rollback, protected S8/PAPER ACL/owner/mode/backup, network allowlist/UDS/cgroup, serta privileged account/FRED secret access bila memang in-scope. Root tidak dibutuhkan untuk Git docs, Web public API, S8 research yang sudah memiliki SentinelX read ACL, atau source/static tests di worktree.
 
-Root is **not** required merely to:
-- read Git/canonical docs;
-- inspect Web public APIs;
-- read S8 research through the existing SentinelX ACL;
-- run source/static tests in a worktree;
-- review Library SOP/architecture.
+## 8. Current critical notes
 
-## 8. Current critical operational notes
+1. M11/M37 lifecycle continuity + Primary-4 tradeability tetap active.
+2. M37 atomic canonical read sekarang mencegah mixed-generation commit; bounded last-completed snapshot <=600s hanya untuk producer update.
+3. External Intelligence tetap source-specific FRESH pada audit terbaru; scoped t.me/DNS egress tidak boleh diperlebar.
+4. Micro UID980 dan ETF institutional-flow services masih FAILED pada audit terbaru; keduanya bukan whole-BS outage.
+5. Unified BS cycle yang lebih panjang dari interval timer adalah observasi M36 terpisah.
+6. Strategy/Profile canonical tetap UNPROMOTED.
+7. LIVE exchange execution tetap di luar BS.
 
-1. **M37 Sesi 3 is active.** Primary-4 uses exact-current tradeability; generic WATCH does not fill slots; weak padding is false.
-2. **M11/M37 lifecycle continuity is active.** Current signed Stage, M10 15M/5M structure, exact M19 chain, and Pure BS continuity are projected without return-based fake structure.
-3. **External Intelligence egress repair is active.** API is currently fresh; narrow t.me/DNS exception only.
-4. **Micro UID980 is currently FAILED** in the audit snapshot. This is a source-specific issue and must not be silently interpreted as healthy.
-5. **ETF institutional-flow service is currently FAILED** in the audit snapshot; treat separately from BS core.
-6. **Capital Rotation UI remains stale by source age** even if parent health object has other PASS fields.
-7. **Canonical Strategy/Profile remain UNPROMOTED**; no research field may fill them just to complete a plan.
-8. **LIVE exchange execution remains outside BS** and requires separate BE authorization.
-
-## 9. Required closeout template for any future repair
+## 9. Required repair closeout
 
 ```text
 ISSUE:
@@ -954,5 +861,3 @@ LIVE_ORDER_CHANGE:
 DOCS_UPDATED:
 REMAINING_BLOCKER:
 ```
-
-A repair is not DONE until the relevant runtime evidence is verified and Git documentation is updated.
