@@ -1189,11 +1189,18 @@ def build_candidate_reconciliation(
             "movement_stage_source_close_time": current_stage.get("source_close_time") if current_stage else None,
             "movement_stage_status": (
                 "EXACT_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11"
-                if current_stage else "UNAVAILABLE_EXACT_CURRENT_M11"
+                if current_stage else
+                "UNAVAILABLE_EXACT_CURRENT_M11"
+                if stage_current_enabled else
+                "UNAVAILABLE_SOURCE_NOT_PUBLISHED"
             ),
             "movement_stage_source_evaluated_at": stage_source_evaluated_at if current_stage else None,
             "movement_stage_history": row_stage_history[-6:],
-            "movement_stage_history_scope": "SIGNED_M11_STAGE_LIFECYCLE",
+            "movement_stage_history_scope": (
+                "SIGNED_M11_STAGE_LIFECYCLE"
+                if stage_current_enabled else
+                "SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY"
+            ),
             "current_structure": current_structure,
             "current_qualification": current_qualification,
             "patterns": [],
