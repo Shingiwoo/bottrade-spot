@@ -30,7 +30,7 @@ from screener_v33.high_mover_continuation import (
 MODEL = "SPOT_V4_BS_PURE_DISCOVERY_REFRESH_V1"
 SCHEMA_VERSION = "1.0.0"
 SNAPSHOT_MODEL = "SPOT_V4_SCHEDULER_POINT_IN_TIME_LEDGER_V1"
-SELECTION_POLICY = "PURE_BS_TWO_PASS_PRE_EXPANSION_PROXY_THEN_EXISTING_ACTIVE"
+SELECTION_POLICY = "SAME_NATIVE_CYCLE_PRE_PUMP_ARMED_THEN_EXISTING_RANKING"
 DISCOVERY_OWNER = "SPOT_V4_UNIFIED_BS"
 
 DEFAULT_APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
@@ -45,9 +45,6 @@ S8_CODE_ROOT_ENABLED = bool(os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").s
 DEFAULT_REFRESH_TIMEOUT_SECONDS = 450 if S8_CODE_ROOT_ENABLED else 300
 DEFAULT_ACTIVE_HOURS = 8.0
 DEFAULT_MAX_SYMBOLS = 60
-# The existing 4% first-move benchmark defines only a discovery proxy,
-# never a verified market stage, READY assertion or new entry gate.
-PRE_EXPANSION_PROXY_BOUND_PCT = 4.0
 
 EXPECTED_BLOBS = {
     "coin_screener_v3_3.py": "83d845e737862e173bac270751604452397fb50f",
@@ -225,6 +222,75 @@ def _refresh_native_discovery(
     )
 
 
+
+def _verified_native_pre_pump_candidates(
+    runtime_root: Path, *, now: datetime
+) -> dict[str, dict[str, Any]]:
+    """Reuse the same completed native scanner cycle, never a historic ARMED flag.
+
+    No new scan, network read or scheduler. If source provenance or freshness
+    is not independently verified, retain the original priority ordering.
+    """
+    status = _json(runtime_root / "state" / "discovery_status.json", {})
+    if not isinstance(status, Mapping) or status.get("cycle_status") != "PASS":
+        return {}
+    completed = _ts(status.get("completed_at"))
+    if not completed or not (0 <= (now - completed).total_seconds() <=
+                             DEFAULT_MAX_AGE_MINUTES * 60):
+        return {}
+    path_text = status.get("output_dir")
+    if not isinstance(path_text, str) or not path_text:
+        return {}
+    directory = Path(path_text)
+    # Existing native owner publishes runs directly below discovery, never an
+    # arbitrary path; prevent crossing the S8 discovery source trust boundary.
+    root = runtime_root / "discovery"
+    if (not directory.is_absolute()
+            or directory.parent != root
+            or directory.is_symlink()
+            or not directory.name.startswith("run_")
+            or not directory.is_dir()):
+        return {}
+    snapshot = directory / "hasil_screener_v3_3.json"
+    try:
+        if (snapshot.is_symlink() or not snapshot.is_file()
+                or snapshot.stat().st_size > 12_000_000):
+            return {}
+    except OSError:
+        return {}
+    rows = _json(snapshot)
+    if not isinstance(rows, list):
+        return {}
+    output: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, Mapping):
+            continue
+        symbol = str(row.get("symbol") or "").upper()
+        observed = _ts(row.get("snapshot_as_of"))
+        if (not symbol or is_excluded_spot_symbol(symbol)
+                or row.get("best_mode") != "PRE_PUMP_STRUCTURE_ARMED"
+                or row.get("status") not in ("ARMED", "PRE_PUMP_WATCH")
+                or row.get("closed_candle_only") is not True
+                or not isinstance(row.get("market_guard"), Mapping)
+                or row["market_guard"].get("passed") is not True
+                or not isinstance(row.get("market_data_freshness"), Mapping)
+                or row["market_data_freshness"].get("passed") is not True
+                or not observed
+                or not (0 <= (completed - observed).total_seconds()
+                        <= DEFAULT_MAX_AGE_MINUTES * 60)
+                or not (0 <= (now - observed).total_seconds()
+                        <= DEFAULT_MAX_AGE_MINUTES * 60)):
+            continue
+        score = _float(row.get("score"))
+        if score is None or score <= 0 or symbol in output:
+            continue
+        output[symbol] = {
+            "status": row["status"],
+            "score": score,
+        }
+    return output
+
+
 def _selection_snapshot(
     *,
     runtime_root: Path,
@@ -279,36 +345,34 @@ def _selection_snapshot(
             }
         )
 
-    # Fix the existing pre-cap selection bias: previously high historical peak
-    # return dominated the 60 available slots, excluding even ARMED candidates
-    # with <4% peak move. Preserve the existing armed/watch ownership priority
-    # and the historical active selection as a fallback; no new scanner,
-    # strategy, score, READY authority, or processing-capacity expansion.
+    # The existing native scanner already computes current closed-bar
+    # PRE_PUMP_STRUCTURE_ARMED evidence with market and freshness guards.
+    # Before this repair, stale historical max-forward-return dominated all
+    # 60 Pure BS slots and excluded most CURRENT native ARMED candidates.
     ranked.sort(key=lambda row: row["priority"], reverse=True)
     limit = max(1, int(max_symbols))
-    early_capacity = max(1, limit // 3)
-    pre_expansion = [
-        row for row in ranked
-        if row["priority"][0] >= 1
-        and max(
-            _float(row["observation"].get("last_forward_return_pct")) or 0.0,
-            _float(row["observation"].get("max_forward_return_pct")) or 0.0,
-            0.0,
-        ) < PRE_EXPANSION_PROXY_BOUND_PCT
+    native_current = _verified_native_pre_pump_candidates(
+        runtime_root, now=now
+    )
+    native_priority = [
+        row for row in ranked if row["symbol"] in native_current
     ]
-    # Newer first observations first within the same existing WATCH/ARMED
-    # state. This is only a pool-admission heuristic; exact Phase 3/4/5
-    # structure, flow, price location and trade gates still decide entry.
-    pre_expansion.sort(
-        key=lambda row: (row["priority"][0], row["priority"][2], row["priority"][3]),
+    native_priority.sort(
+        key=lambda row: (
+            native_current[row["symbol"]]["status"] == "ARMED",
+            native_current[row["symbol"]]["score"],
+            row["priority"][3],
+        ),
         reverse=True,
     )
-    selected_early = pre_expansion[:min(limit, early_capacity)]
-    already = {row["symbol"] for row in selected_early}
+    # Bounded portion of the EXISTING capacity; never allow unverified
+    # historical first_armed_at or checkpoint-relative <4% alone to displace.
+    selected_native = native_priority[:max(1, limit // 3)]
+    already = {row["symbol"] for row in selected_native}
     selected_active = [
         row for row in ranked if row["symbol"] not in already
-    ][:max(0, limit - len(selected_early))]
-    selected_rows = selected_early + selected_active
+    ][:max(0, limit - len(selected_native))]
+    selected_rows = selected_native + selected_active
     selected_symbols = {row["symbol"] for row in selected_rows}
     ordered = selected_rows + [
         row for row in ranked if row["symbol"] not in selected_symbols
@@ -361,7 +425,7 @@ def _selection_snapshot(
         "selected_count": min(len(ranked), limit),
         "selection_policy": SELECTION_POLICY,
         "ranking_policy": (
-            "PASS_A_EXISTING_WATCH_ARMED_UNEXPANDED_LT4PCT_RECENCY,"
+            "PASS_A_CURRENT_VERIFIED_NATIVE_PRE_PUMP_ARMED,"
             "CAPACITY_ONE_THIRD_MAX,"
             "PASS_B_EXISTING_WATCH_RANK_AND_HISTORICAL_PRIORITY,"
             "PHASE3_PLUS_DECIDES_STRUCTURE_NOT_DISCOVERY"
