@@ -186,16 +186,21 @@ class ExchangeInfoSingleflight:
                 try:
                     result = provider()
                     if isinstance(result, list):
-                        cached_limit = min(requested_limit, store_limit)
-                        cached_data = list(result[-cached_limit:])
-                        with self._lock:
-                            now = time.monotonic()
-                            self._prune_kline_cache_locked(now)
-                            self._kline_cached[key] = (
-                                now + self.kline_ttl,
-                                cached_limit,
-                                cached_data,
-                            )
+                        cached_limit = min(
+                            requested_limit,
+                            store_limit,
+                            len(result),
+                        )
+                        if cached_limit > 0:
+                            cached_data = list(result[-cached_limit:])
+                            with self._lock:
+                                now = time.monotonic()
+                                self._prune_kline_cache_locked(now)
+                                self._kline_cached[key] = (
+                                    now + self.kline_ttl,
+                                    cached_limit,
+                                    cached_data,
+                                )
                     return result
                 finally:
                     with self._lock:

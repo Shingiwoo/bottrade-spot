@@ -166,6 +166,33 @@ class PublicCacheTests(unittest.TestCase):
         self.assertEqual(calls,[122,260])
         self.assertEqual(len(out["data"]),260)
 
+
+    def test_kline_cache_uses_actual_returned_row_count_for_reuse(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=60)
+        calls=[]
+        end=31*m.KLINE_INTERVAL_MS["1h"]+1000
+
+        def mock_fetch(req,session,on_response=None):
+            requested=int(req["params"]["limit"])
+            calls.append(requested)
+            n=30 if len(calls)==1 else requested
+            return [[i] for i in range(n)]
+
+        first={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"NEWUSDT","interval":"1h","limit":122,"endTime":end},
+        }
+        later={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"NEWUSDT","interval":"1h","limit":90,"endTime":end+1000},
+        }
+        with patch.object(m,"fetch_public_json",mock_fetch):
+            a=m.handle_packet(json.dumps(first).encode(),cache,lambda:FakeSession(calls))
+            b=m.handle_packet(json.dumps(later).encode(),cache,lambda:FakeSession(calls))
+        self.assertEqual(calls,[122,90])
+        self.assertEqual(len(a["data"]),30)
+        self.assertEqual(len(b["data"]),90)
+
     def test_kline_cache_does_not_touch_unsupported_interval_or_shape(self):
         cache=m.ExchangeInfoSingleflight(kline_ttl=60)
         calls=[]
@@ -202,7 +229,7 @@ class PublicCacheTests(unittest.TestCase):
                 "1", "1", "0",
             ]
 
-        closed=[row((bucket-i)*interval_ms,100+i) for i in range(5,0,-1)]
+        closed=[row((bucket-i)*interval_ms,100+i) for i in range(121,0,-1)]
         old_raw=closed+[row(current_open,111)]
         fresh_raw=closed+[row(current_open,999)]
         cache=m.ExchangeInfoSingleflight(kline_ttl=60)
