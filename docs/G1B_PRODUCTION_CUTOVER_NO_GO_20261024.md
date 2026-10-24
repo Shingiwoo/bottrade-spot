@@ -23,3 +23,7 @@
 5. Periksa Macro Daily, Unified BS, Canonical Dev Paper, Web UI; dokumentasikan hasil PASS/FAIL dan SHA konfigurasi yang dipakai.
 
 **Yang dilakukan pada sesi ini:** audit read-only, identifikasi drop-in dev override sebagai blocker utama, dokumentasi keputusan NO-GO. **Belum dilakukan:** cutover/activation; alasan: bukti full-IP attestation, ledger, dan uji governed path belum tersedia. Tidak ada perubahan runtime.
+
+## Verifikasi tambahan 2026-10-24 13:04 WIB
+
+Readiness preflight **dijalankan menggunakan UID 977 (spotv4market)**, bukan root, pada kode release yang tersedia. Hasil persis: `status=HOLD_COMPLETE_OWNER_ATTESTATION_MISSING`, `all_senders_wired=false`, `live_ip_admission=false`, `market_requests=0`, `state_mutations=0`, `trading_mutations=0`. File `/etc/bottrade-spot/spot_v4_s8_global_ip_owners_attestation_v1.json` **tidak ada**. Ledger directory `/var/lib/bottrade-spot-s8/g1b-real-ip-governor-v1` masih kosong. Status unit broker, Macro Daily timer, dan Web UI terverifikasi `active`. Karena full-IP owner attestation wajib dan belum ada, cutover tidak dapat dinyatakan aman/selesai; jangan membuat attestation atau angka kuota fiktif. Pengguna mengizinkan gangguan sementara, tetapi izin tersebut tidak menggantikan attestation yang valid. Tidak ada runtime mutation pada verifikasi ini.
