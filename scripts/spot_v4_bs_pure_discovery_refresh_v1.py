@@ -30,7 +30,7 @@ from screener_v33.high_mover_continuation import (
 MODEL = "SPOT_V4_BS_PURE_DISCOVERY_REFRESH_V1"
 SCHEMA_VERSION = "1.0.0"
 SNAPSHOT_MODEL = "SPOT_V4_SCHEDULER_POINT_IN_TIME_LEDGER_V1"
-SELECTION_POLICY = "EXACT_RC1_PRE_CAP_PRIORITY_RANKING"
+SELECTION_POLICY = "PURE_BS_TWO_PASS_PRE_EXPANSION_PROXY_THEN_EXISTING_ACTIVE"
 DISCOVERY_OWNER = "SPOT_V4_UNIFIED_BS"
 
 DEFAULT_APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
@@ -45,6 +45,9 @@ S8_CODE_ROOT_ENABLED = bool(os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").s
 DEFAULT_REFRESH_TIMEOUT_SECONDS = 450 if S8_CODE_ROOT_ENABLED else 300
 DEFAULT_ACTIVE_HOURS = 8.0
 DEFAULT_MAX_SYMBOLS = 60
+# The existing 4% first-move benchmark defines only a discovery proxy,
+# never a verified market stage, READY assertion or new entry gate.
+PRE_EXPANSION_PROXY_BOUND_PCT = 4.0
 
 EXPECTED_BLOBS = {
     "coin_screener_v3_3.py": "83d845e737862e173bac270751604452397fb50f",
@@ -276,10 +279,42 @@ def _selection_snapshot(
             }
         )
 
+    # Fix the existing pre-cap selection bias: previously high historical peak
+    # return dominated the 60 available slots, excluding even ARMED candidates
+    # with <4% peak move. Preserve the existing armed/watch ownership priority
+    # and the historical active selection as a fallback; no new scanner,
+    # strategy, score, READY authority, or processing-capacity expansion.
     ranked.sort(key=lambda row: row["priority"], reverse=True)
     limit = max(1, int(max_symbols))
+    early_capacity = max(1, limit // 3)
+    pre_expansion = [
+        row for row in ranked
+        if row["priority"][0] >= 1
+        and max(
+            _float(row["observation"].get("last_forward_return_pct")) or 0.0,
+            _float(row["observation"].get("max_forward_return_pct")) or 0.0,
+            0.0,
+        ) < PRE_EXPANSION_PROXY_BOUND_PCT
+    ]
+    # Newer first observations first within the same existing WATCH/ARMED
+    # state. This is only a pool-admission heuristic; exact Phase 3/4/5
+    # structure, flow, price location and trade gates still decide entry.
+    pre_expansion.sort(
+        key=lambda row: (row["priority"][0], row["priority"][2], row["priority"][3]),
+        reverse=True,
+    )
+    selected_early = pre_expansion[:min(limit, early_capacity)]
+    already = {row["symbol"] for row in selected_early}
+    selected_active = [
+        row for row in ranked if row["symbol"] not in already
+    ][:max(0, limit - len(selected_early))]
+    selected_rows = selected_early + selected_active
+    selected_symbols = {row["symbol"] for row in selected_rows}
+    ordered = selected_rows + [
+        row for row in ranked if row["symbol"] not in selected_symbols
+    ]
     candidates = []
-    for rank, row in enumerate(ranked, start=1):
+    for rank, row in enumerate(ordered, start=1):
         observation = row["observation"]
         priority = row["priority"]
         candidates.append(
@@ -326,10 +361,10 @@ def _selection_snapshot(
         "selected_count": min(len(ranked), limit),
         "selection_policy": SELECTION_POLICY,
         "ranking_policy": (
-            "WATCH_RANK_DESC,"
-            "MAX_CURRENT_OR_PEAK_MOVE_DESC,"
-            "DISCOVERED_AT_DESC,"
-            "LAST_SEEN_DESC"
+            "PASS_A_EXISTING_WATCH_ARMED_UNEXPANDED_LT4PCT_RECENCY,"
+            "CAPACITY_ONE_THIRD_MAX,"
+            "PASS_B_EXISTING_WATCH_RANK_AND_HISTORICAL_PRIORITY,"
+            "PHASE3_PLUS_DECIDES_STRUCTURE_NOT_DISCOVERY"
         ),
         "discovery_owner": DISCOVERY_OWNER,
         "legacy_generation_overlay_imported": False,
