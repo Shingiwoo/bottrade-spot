@@ -1,5 +1,32 @@
 # Canonical Change Control
 
+## S8 Telegram evidence egress production exception — 2026-10-24
+
+Owner-directed existing-only correction: do not treat the general S8 network
+airgap as authority to leave an **already-approved Market Data & Intelligence
+collector** unusable. The existing External Intelligence shadow sidecar needs
+public `https://t.me/s/*` HTML evidence. On `spot-v4-unified-bs-v1.service`
+only, the production configuration has a narrowly scoped IPv4 exception for
+the verified `t.me` address `149.154.167.99/32` and the local systemd DNS
+stub `127.0.0.53/32`; `IPAddressDeny=any` stays in effect and
+`RestrictAddressFamilies` permits only `AF_UNIX AF_INET`. The user remains
+`spotv4bs` with `ProtectHome=yes` and `ProtectSystem=strict`.
+
+This is an **explicit exception** to earlier unqualified statements that all
+Unified BS processes are `PrivateNetwork=yes` / AF_UNIX-only. It does not
+permit unrestricted HTTPS, arbitrary host/URL egress, account credentials,
+orders, relaxation of PAPER or BE LIVE isolation, or enabling old schedulers.
+If `t.me` DNS changes, the collector must fail closed on sources and report
+source errors; an operator must validate any proposed IP update. In particular,
+a fresh collector timestamp with `sources_error>0` is not healthy evidence.
+
+Evidence and rollback: see
+[SonarV2 / CoinSonar V2 integration — 24 Oct production repair]
+(../releases/SPOT_V4_SONAR_V2_COINSONAR_V1.md#2026-10-24--production-repair-s8-telegram-collector-egressfreshness).
+The immutable BS Git-code SHA was not changed by this systemd configuration
+patch. No new subsystem, daemon, timer, READY or PAPER/BE owner is introduced.
+
+
 ## PRINSIP UTAMA OWNER — SATU PERBAIKAN TUNTAS DI PRODUKSI (24 Oktober 2026)
 
 **WAJIB bagi Codex, semua AI/agen, operator, dan pengerjaan VPS; prioritas tertinggi bersama larangan absolut fitur/sistem baru.**
