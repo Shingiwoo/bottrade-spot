@@ -19,15 +19,17 @@ def _utc(raw):
         return None
 
 
-def load_stage_history(path: Path, *, evaluated_at, limit=32):
+def load_stage_history(path: Path, *, evaluated_at, limit=32, trusted_owner_uid=None):
     now = _utc(evaluated_at)
     if now is None:
         return []
     try:
         parent, meta = path.parent.lstat(), path.lstat()
-        if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid != 0 or
+        owner_uid = 0 if trusted_owner_uid is None else trusted_owner_uid
+        if (type(owner_uid) is not int or owner_uid < 0 or
+            not stat.S_ISDIR(parent.st_mode) or parent.st_uid != owner_uid or
             parent.st_mode & 0o002 or not stat.S_ISREG(meta.st_mode) or
-            meta.st_uid != 0 or meta.st_mode & 0o022 or meta.st_nlink != 1 or
+            meta.st_uid != owner_uid or meta.st_mode & 0o022 or meta.st_nlink != 1 or
             not 0 < meta.st_size <= 8_000_000):
             return []
         rows = path.read_text(encoding='utf-8').splitlines()
