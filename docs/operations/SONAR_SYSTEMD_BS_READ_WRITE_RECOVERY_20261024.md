@@ -1,6 +1,6 @@
 # Sonar otomatis — pemulihan izin baca BS dan tulis output (24 Oktober 2026)
 
-Status: **DEPLOYED**, acceptance service dan HTTP Web **PASS**; auto `OnSuccess` dipantau melalui siklus BS alami. Klasifikasi: perubahan konfigurasi **service Sonar observasional** saja, tanpa perubahan BS / PAPER / READY / LIVE.
+Status: **DEPLOYED**, acceptance service dan HTTP Web **PASS**; pemicu otomatis `OnSuccess` tetap aktif, menunggu verifikasi siklus alami berikutnya. Klasifikasi: perubahan konfigurasi **service Sonar observasional** saja, tanpa perubahan BS / PAPER / READY / LIVE.
 
 ## Goal lock dan penyebab terbukti
 
@@ -25,6 +25,22 @@ CapabilityBoundingSet=CAP_DAC_OVERRIDE
 
 **Operasi**: `systemctl daemon-reload`; pemicu otomatis tetap `OnSuccess=spot-v4-dev-sonar-fresh.service` dari `spot-v4-unified-bs-v1.service`. Tidak ada timer/job baru atau source-code change.
 
+## Penanganan race pada OnSuccess tanpa melonggarkan filter
+
+Pada `2026-10-24T01:25:40Z`, BS `OnSuccess` memicu Sonar bersamaan awal siklus BS berikutnya; preflight langsung mendeteksi pasangan snapshot tidak konsisten dan menolak dengan benar. Pada `01:25:56Z` preflight sama PASS ketika kedua sumber selesai ditulis. Solusi minimal: **retry terbatas pada ExecCondition**, bukan menghapus guard, menambah timer, atau menerima data stale.
+
+File `/etc/systemd/system/spot-v4-dev-sonar-fresh.service.d/zz-sonar-preflight-race-retry-20261024.conf`:
+
+```ini
+[Service]
+# Wait only for transient overlap between the current BS source producer stages.
+# Each try still requires the unchanged strict source freshness predicate to PASS.
+ExecCondition=
+ExecCondition=/usr/bin/bash -c 'for n in 1 2 3 4 5 6; do /opt/bottrade-spot/releases/bd1edc21a35cee7f7b822aff1755f4be1895618f/venv/bin/python -m scripts.ops.spot_v4_dev_sonar_freshness_preflight_v1 && exit 0; sleep 5; done; exit 1'
+```
+
+Maksimum enam percobaan dalam kira-kira 25 detik; jika seluruh percobaan gagal, service tetap fail-closed. Tidak ada perubahan preflight Python atau kewenangan perdagangan. `systemd-analyze verify` berhasil; controlled service acceptance `2026-10-24T01:28:57Z–01:29:13Z` PASS, `latest.json` maju ke `01:29:03Z`, `Result=success`.
+
 ## Receipt real VPS — 24 Oktober 2026 UTC
 
 - Kondisi lama: preflight root biasa `DEV_SONAR_CURRENT_BS_INPUT_ACCEPTED`; root tanpa capabilities `DEV_SONAR_SOURCE_FRESHNESS_HOLD`; `systemctl start` tanpa perbaikan menghasilkan `Result=exec-condition`.
@@ -41,7 +57,7 @@ Cek satu siklus BS alami selesai dan `OnSuccess` otomatis menjalankan Sonar; `jo
 Rollback spesifik, tidak menyentuh BS/PAPER/LIVE:
 
 ```bash
-sudo rm -f /etc/systemd/system/spot-v4-dev-sonar-fresh.service.d/98-sonar-observation-dac-with-writepath-20261024.conf
+sudo rm -f /etc/systemd/system/spot-v4-dev-sonar-fresh.service.d/98-sonar-observation-dac-with-writepath-20261024.conf /etc/systemd/system/spot-v4-dev-sonar-fresh.service.d/zz-sonar-preflight-race-retry-20261024.conf
 sudo systemctl daemon-reload
 ```
 
