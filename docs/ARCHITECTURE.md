@@ -29,6 +29,10 @@ Status: **CURRENT ARCHITECTURE MAP — NON-DUPLICATING**
 
 Normative sector semantics are defined only in `docs/canonical/`. This file shows topology and active-vs-research separation; it does not redefine trading rules.
 
+**Operational repair map:** detail M01–M40, owner OS, code/runtime path, service/timer, ACL/read-write boundary, network/secret boundary, root requirement, verification, dan larangan tersedia di [BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md](operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md). Gunakan runbook itu sebagai titik awal repair; canonical docs tetap pemilik semantik.
+
+**Latest verified runtime delta — 24 Oktober 2026:** Git `main=952979d5940f92c1e744f3d568fe669b43ebef2e`. Sesi M37 Primary-4 tradeability tetap active pada Web release `aef0558081b821191c0db83218807a048d490f3f`. Unified BS External Intelligence existing collector sudah production-verified kembali fresh melalui scoped systemd egress: `spotv4bs` hanya diberi DNS `127.0.0.53/32` dan verified `t.me` IPv4 `149.154.167.99/32`, dengan `IPAddressDeny=any`; ini bukan unrestricted Internet dan bukan global G1B governor. Web membaca namespace External Intelligence melalui bind read-only. Pada audit yang sama Micro UID980 dan ETF institutional-flow service sedang FAILED dan harus dianggap source-specific blocker, bukan kegagalan seluruh BS.
+
 **Klarifikasi arsitektur aktif — 24 Oktober 2026:** Eksperimen pengaturan kuota shared-IP dan dua service HOLD yang telah dihentikan **bukan komponen, owner, ataupun dependency wajib** dari arsitektur BOTTRADE-SPOT. S8 tetap berada dalam Market Data & Intelligence yang sudah ada; broker BS/PAPER yang aktif menggunakan mode `direct`. Unified BS, Canonical Signal Dev Paper, Macro Daily, dan Web UI tetap independen. Rancangan historis tetap tersimpan hanya untuk audit/rollback dan tidak boleh dianggap sebagai roadmap atau syarat promosi production. Ini klarifikasi dokumen, bukan klaim semua kode/drop-in eksperimen sudah dihapus dari VPS.
 
 ### Status Web UI / lifecycle projection terbaru — 24 Oktober 2026
