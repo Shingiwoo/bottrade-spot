@@ -1,0 +1,9 @@
+# DEV Micro rolling 1m unsupported Binance Unicode batch isolation
+
+Root VPS actual original UID980 Micro observer, using verified public-only Binance GET broker, failed first because UDS strict ASCII scalar rejected a 100-symbol batch containing six non-ASCII characters. Encoding valid Unicode escapes fixed that contract issue, but authentic Binance responses then rejected the same Unicode-containing fourth batch with HTTP400 (while preceding market requests returned HTTP200), causing MICRO_CHILD_FAILED and leaving all rows stale.
+
+Recovery intentionally filters unsupported non-ASCII ticker names ONLY from the 1m rolling-monitor request list. Keep the original eligible 24hr market universe count and report rolling_nonascii_excluded_count in original Micro evidence. No fabricated 1m price, signal or trigger for unsupported markets; the other ASCII spot markets continue to use original Binance market-only GET /api/v3/ticker without signed keys. This is narrower and safer than loosening the existing protected source allowlist or silently treating rejected batches as success.
+
+Three focused no-network tests PASS: mixed cohort processed honestly, normal ASCII cohort unchanged, unsupported-only cohort remains empty with correct exclusion counter. Deploy only the immutable Git-pinned one Micro implementation module into the UID980 worker release; original root-protected state and source file backup preserved. Run exactly one real UID980 observer and validate actual evaluated_at fresh and execution_effect NONE before arming the 300-second timer. Never enable trading or label unobserved unsupported symbols READY.
+
+Binance API reference (GET /api/v3/ticker, max 100 symbols and per-IP request weight): https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market . Global governor production still HOLD.
