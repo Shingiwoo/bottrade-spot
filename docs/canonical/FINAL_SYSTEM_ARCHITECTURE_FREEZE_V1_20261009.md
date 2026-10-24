@@ -1,5 +1,10 @@
 # BOTTRADE-SPOT — FINAL UNIFIED SYSTEM ARCHITECTURE FREEZE V1
 
+## Pembatasan tambahan dari owner — 24 Oktober 2026
+
+**Absolute existing-only rule:** Tidak ada sistem baru, fitur baru, modul fungsional baru, service/timer/feeder/gateway/pipeline baru, meskipun dengan persetujuan atau dibungkus sebagai perbaikan. Semua permintaan di luar sistem dan modul yang telah ada harus DITOLAK. Prioritaskan perbaikan existing, informasi akurat, dan READY valid sesuai kontrol trading yang sudah ada. Klausul lebih longgar di bawah tentang amendment dan "internal module/file additions" tidak memberi pengecualian terhadap larangan keras ini. Rincian wajib: \`AGENTS.md\` dan \`docs/canonical/CHANGE_CONTROL.md\`.
+
+
 **Status:** FINAL_ARCHITECTURE_FROZEN / CANONICAL_DESIGN (documentation only)  
 **Date:** 2026-10-09  
 **Scope:** Shingiwoo/bottrade-spot (BS); boundary with Shingiwoo/Bottrade-execute (BE)  

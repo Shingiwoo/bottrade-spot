@@ -29,6 +29,38 @@ def changed_files(base: str, head: str) -> list[str]:
     )
     return [x.strip() for x in p.stdout.splitlines() if x.strip()]
 
+def validate_owner_existing_only(base: str, head: str) -> None:
+    """Owner hard freeze 2026-10-24: no new runtime files or sub-systems.
+
+    Even a new feature approved by a user is outside the existing-only
+    engineering scope. Fail closed for newly added or renamed executable,
+    configuration, UI or component files. Tests/documents in their established
+    trees remain permitted. In-place changes still require human functional
+    review for new behavior smuggled into existing files.
+    """
+    result = subprocess.run(
+        ["git", "diff", "--no-renames", "--diff-filter=A", "--name-only",
+         f"{base}...{head}"],
+        check=True, capture_output=True, text=True,
+    )
+    allowed_documentation = ("docs/", ".github/", "tests/")
+    allowed_existing_root_docs = {
+        "AGENTS.md", "README.md", "CHANGELOG.md",
+        "RELEASE_MANIFEST.md", "CONTRIBUTING.md",
+    }
+    newly_added = [name.strip() for name in result.stdout.splitlines()
+                   if name.strip()]
+    new_components = sorted(
+        name for name in newly_added
+        if not name.startswith(allowed_documentation)
+        and name not in allowed_existing_root_docs
+    )
+    if new_components:
+        fail("OWNER_20261024_NO_NEW_SYSTEM_MODULE_FEATURE_SERVICE_TIMER:"
+             + ",".join(new_components))
+    print("OWNER_20261024_EXISTING_ONLY_ADDED_FILE_CHECK=PASS")
+
+
 def is_material(path: str) -> bool:
     if path.startswith(("docs/", ".github/", "ops/governance/")):
         return False
@@ -215,6 +247,8 @@ def main() -> int:
     validate_zero_paid_github_actions()
 
     changed = changed_files(args.base,args.head) if args.base else []
+    if args.base:
+        validate_owner_existing_only(args.base, args.head)
     validate_pr_contract(changed,args.require_pr_body)
 
     print("SPOT_CANONICAL_GOVERNANCE_V1")

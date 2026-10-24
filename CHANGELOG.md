@@ -1,3 +1,7 @@
+## 2026-10-24 — Owner hard freeze: NO new systems, features, or workaround modules
+- Permanent existing-only directive applies to Codex, all AI agents and operator tasks even when a proposed out-of-system change has explicit approval. Repair existing components until timely market information and correctly gated READY are restored; forbid additional services, timers, feeders, gateways, pipelines, dashboards or alternate architectures. Update AGENTS.md, canonical CHANGE_CONTROL and architecture freeze, README and PR template.
+- Tighten existing canonical governance checker to reject additions of runtime files and services in diffs, while retaining existing controls and docs/tests. No trading/runtime/network changes. The newly introduced G1B offline inbox timer is separately disabled pending correction of existing data sourcing.
+
 ## 2026-10-23 — S8 P1 Stage bounded timeout test/source parity
 - Correct two stale 55-second test expectations to actual 70-second bounded production Stage subprocess timeout. No runtime code, execution cadence, causal state, trading authority, or API request changed. Full natural Stage/Pattern coverage still HOLD. See docs/operations/SPOT_V4_S8_P1_STAGE_TIMEOUT_CONTRACT_PARITY_20261023.md.
 

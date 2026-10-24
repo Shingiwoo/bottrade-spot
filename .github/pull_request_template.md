@@ -1,3 +1,13 @@
+## HARD STOP — OWNER BAN ON NEW SYSTEMS, FEATURES AND WORKAROUNDS (24 OCT 2026)
+
+- [ ] **EXISTING-ONLY:** Every changed runtime component, feature, service, timer, provider, storage and data path already existed before the change. Name each exact existing component and current operational failure below.
+- [ ] **NO NEW ANYTHING:** No new feature/module/service/timer/feeder/gateway/pipeline/DB/dashboard/signal owner, parallel read-model or alternate workflow is proposed or deployed, even with approval. If any is needed, **REJECT / NO-GO**.
+- [ ] **FIX ROOT CAUSE:** Existing log/API/market-data/READY blocker identified, minimum in-place patch demonstrated, negative tests and production verification included.
+- [ ] **READY INTEGRITY:** Do not fake READY or relax entry/risk guardrails to improve signal counts; preserve LIVE/OMS/S7/S8 safety.
+- [ ] **NO EXCEPTION VIA APPROVAL:** Operator approval of a new out-of-system feature is NOT an exemption. Do not offer it. Fix existing modules first.
+
+**Missing/failed checkbox above = PR must not merge or deploy.** Policy source: \`AGENTS.md\` and \`docs/canonical/CHANGE_CONTROL.md\`.
+
 ## Scope
 
 Describe the exact change and why it is needed.
