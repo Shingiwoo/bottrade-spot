@@ -246,6 +246,7 @@ P7  presentation refinement that helps the operator use the above
 - Machine registry: [docs/canonical/canonical_registry.json](docs/canonical/canonical_registry.json)
 - Architecture map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Module access/repair runbook M01–M40: [docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md](docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md)
+- Current Web atomic canonical-read repair: [docs/operations/SPOT_V4_WEB_ATOMIC_CANONICAL_READ_20261024.md](docs/operations/SPOT_V4_WEB_ATOMIC_CANONICAL_READ_20261024.md)
 - **Primary-objective research roadmap:** [docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md](docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md)
 - Active engineering handoff: [docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md](docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md)
 - Current release state: [RELEASE_MANIFEST.md](RELEASE_MANIFEST.md)
