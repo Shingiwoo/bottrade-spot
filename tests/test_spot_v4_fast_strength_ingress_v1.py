@@ -266,3 +266,69 @@ def test_fast_strength_episode_forces_fresh_unified_opportunity_identity():
     assert row2["episode_index"] == row1["episode_index"] + 1
     assert row2["identity_reason"] == "FAST_STRENGTH_EPISODE_CHANGED"
     assert row2["source_class"] == "FAST_STRENGTH_ONLY"
+
+
+def test_sonar_forward_rank_prioritizes_evidence_without_changing_admission():
+    now = NOW
+    sonar_payload = {
+        "evaluated_at": now.isoformat(),
+        "rows": [
+            {
+                "symbol": "AAAAUSDT",
+                "sonar_state": "BUILDING",
+                "activity_state": "ACTIVE",
+                "attention_score": 40,
+                "major_mover_state": "NONE",
+                "evidence_flags": [
+                    "SOURCE_OVERLAP", "WINDOW_ALIGNED_UP",
+                    "MICRO_PERSISTENCE_UP_5M", "MICRO_RANK_ACCEL_1M",
+                ],
+            },
+            {
+                "symbol": "BBBBUSDT",
+                "sonar_state": "BUILDING",
+                "activity_state": "ACTIVE",
+                "attention_score": 50,
+                "major_mover_state": "NONE",
+                "evidence_flags": [],
+            },
+        ],
+    }
+    micro_payload = {
+        "evaluated_at": now.isoformat(),
+        "rows": [
+            {"symbol": s, "micro_state": "EARLY_ARMED", "price": 1.0}
+            for s in ("AAAAUSDT", "BBBBUSDT")
+        ],
+    }
+    fresh_payload = {
+        "metadata": {"captured_at_utc": now.isoformat()},
+        "market_movers": {"rank_index": {}},
+    }
+    snap, state, events = build_fast_strength_ingress(
+        sonar_payload=sonar_payload,
+        micro_payload=micro_payload,
+        fresh_rotation=fresh_payload,
+        evaluated_at=now,
+    )
+    assert snap["counts"]["active"] == 2
+    assert len(events) == 2
+    assert set(state["contexts"]) == {"AAAAUSDT", "BBBBUSDT"}
+    assert [r["symbol"] for r in snap["rows"]] == ["AAAAUSDT", "BBBBUSDT"]
+    assert snap["rows"][0]["current_strength"]["attention_score"] == 40
+    assert snap["rows"][1]["current_strength"]["attention_score"] == 50
+    assert snap["rows"][0]["current_strength"]["calibrated_rank_score"] == 70
+    assert snap["rows"][1]["current_strength"]["calibrated_rank_score"] == 50
+    assert snap["ranking_affects_admission"] is False
+    assert all(r["ready_mutation"] is False and r["paper_mutation"] is False for r in snap["rows"])
+    assert all(r["live_order_change"] is False for r in snap["rows"])
+
+    stale_payload = {**sonar_payload, "evaluated_at": (now - timedelta(minutes=11)).isoformat()}
+    stale, _, _ = build_fast_strength_ingress(
+        sonar_payload=stale_payload,
+        micro_payload=micro_payload,
+        fresh_rotation=fresh_payload,
+        evaluated_at=now,
+    )
+    assert stale["counts"]["active"] == 0
+    assert stale["source_freshness"]["sonar"]["status"] == "STALE"
