@@ -1,5 +1,7 @@
 # BOTTRADE-SPOT
 
+**OWNER ONE-FIX POLICY (24 Oktober 2026):** Audit → Repair → Test → Deploy → Verify untuk SATU masalah pada komponen existing, lalu dokumentasi Git diperbarui sesudah VPS verifikasi. PR merged / test PASS bukan pekerjaan selesai. Deploy segera setelah acceptance, tes minimal relevan, rollback jika gagal, maksimal 20–30 menit/sesi; jika belum tuntas status BLOCKED. Larangan komponen/fitur baru tetap absolut. Baca [AGENTS.md](AGENTS.md) dan [Change Control](docs/canonical/CHANGE_CONTROL.md).
+
 **OWNER HARD FREEZE (24 Oktober 2026):** Dilarang keras menambah atau menawarkan sistem, fitur, modul, service, timer, feeder, gateway, pipeline atau jalur data baru — **bahkan dengan persetujuan** bila keluar dari sistem yang sudah ada. Tolak permintaan tersebut. Prioritas tunggal: perbaiki modul existing agar data/analisis akurat dan menghasilkan sinyal READY valid, tanpa melemahkan risk guardrails. Aturan wajib berlaku untuk Codex dan semua AI; baca [AGENTS.md](AGENTS.md) dan [Canonical Change Control](docs/canonical/CHANGE_CONTROL.md).
 
 

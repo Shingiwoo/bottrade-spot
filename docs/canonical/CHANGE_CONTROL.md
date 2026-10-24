@@ -1,5 +1,28 @@
 # Canonical Change Control
 
+## PRINSIP UTAMA OWNER — SATU PERBAIKAN TUNTAS DI PRODUKSI (24 Oktober 2026)
+
+**WAJIB bagi Codex, semua AI/agen, operator, dan pengerjaan VPS; prioritas tertinggi bersama larangan absolut fitur/sistem baru.**
+
+**SATU MASALAH, SATU PENYELESAIAN TUNTAS:** Audit → Repair → Test → Deploy → Verify. Tidak boleh memulai masalah atau audit berikutnya sebelum satu masalah yang sedang dikerjakan terverifikasi di produksi. Aturan keras:
+1. **AUDIT:** identifikasi satu gejala konkret dan akar masalah melalui API/UI/log/source/service existing; tentukan acceptance yang dapat diperiksa.
+2. **REPAIR:** modifikasi minimal pada komponen existing. DILARANG menambah atau menawarkan fitur, sistem, modul, feeder, service, timer, pipeline atau jalur baru, bahkan dengan persetujuan jika keluar dari sistem yang ada. Tidak memperluas pekerjaan.
+3. **TEST:** uji positif dan negatif/regresi minimal yang relevan dengan perbaikan tersebut. Jangan mengulang ratusan tes yang tidak terkait.
+4. **DEPLOY:** segera deploy setelah acceptance perbaikan terpenuhi, lewat release/rollback existing. Jangan menunggu roadmap lain. PR merged dan test PASS bukan deploy.
+5. **VERIFY:** cocokkan hasil aktual di VPS produksi melalui UI/API/service/data/log terhadap gejala awal. Jika gagal, perbaiki masalah yang sama atau rollback. Jangan mengklaim PASS atas staging atau test lokal.
+6. **GIT DOCS:** setelah VPS VERIFY PASS, perbarui dokumentasi Git existing dengan akar masalah, patch, tes, versi/deploy, bukti verifikasi VPS dan rollback. Untuk perubahan policy/dokumentasi murni, deploy berarti perubahan sudah merged ke Git authoritative yang digunakan Codex/operator dan diverifikasi pada checkout nyata di VPS; tidak perlu restart service aplikasi.
+
+**DEFINISI SELESAI (semuanya wajib):** REPAIR PASS → TEST PASS → DEPLOY PASS → VPS VERIFY PASS → GIT DOCS UPDATED. Jika satu tahap belum lulus, hasil wajib BLOCKED / BELUM SELESAI, bukan PASS.
+
+**BATAS SESI:** maksimal 20–30 menit per sesi. Bila belum selesai, laporkan akar blocker aktual, tahap terakhir yang lulus, dan status rollback/aman; jangan mengaku pekerjaan selesai atau menjanjikan proses latar belakang.
+
+**TUJUAN TUNGGAL:** perbaiki data/info pasar dan scanner/strategi yang sudah ada sampai informasi fresh dan sinyal READY SIAP TRADE valid sesuai SOP/konfirmasi BTC–USDT.D/R:R/anti-chase/risk guard existing. Jangan memalsukan READY atau membuka LIVE tanpa gate yang berlaku.
+
+**JANGAN MEMPERSULIT:** hindari rencana paralel, penambahan audit, persyaratan, approval baru, pekerjaan baru, sistem cadangan, atau pekerjaan di luar masalah yang sedang diperbaiki. Pilih solusi sederhana pada kode/konfigurasi existing.
+
+---
+
+
 ## INSTRUKSI OWNER — HARD FREEZE, PERBAIKAN EXISTING SAJA (24 Oktober 2026)
 
 **WAJIB / TIDAK ADA PENGECUALIAN BERDASARKAN PERSETUJUAN / BERLAKU UNTUK SEMUA AI, CODEX, AGEN, PR, DAN PEKERJAAN VPS.**
