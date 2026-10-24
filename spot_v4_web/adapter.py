@@ -1166,8 +1166,9 @@ def _current_stage_lifecycle_evidence(research_root: Path, now: datetime):
         history = load_stage_history(
             ledger,
             evaluated_at=now.isoformat(),
-            limit=64,
+            limit=1500,
             trusted_owner_uid=owner_uid,
+            current_lifecycle=True,
         )
         # Non-empty signed ledger that cannot be validated must fail closed.
         if ledger.exists() and ledger.stat().st_size > 0 and not history:
