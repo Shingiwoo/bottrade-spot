@@ -113,6 +113,14 @@ def test_current_native_pre_pump_is_promoted_over_historical_peak(mod, tmp_path:
             "market_data_freshness": {"passed": True},
         } for i in range(11)
     ] + [{
+        "symbol": "EARLY12USDT",
+        "best_mode": "PRE_PUMP_STRUCTURE_ARMED",
+        "status": "WAIT_TRIGGER", "score": 99,
+        "closed_candle_only": True,
+        "snapshot_as_of": (now - timedelta(minutes=6)).isoformat(),
+        "market_guard": {"passed": True},
+        "market_data_freshness": {"passed": True},
+    }, {
         "symbol": "EARLY11USDT",
         "best_mode": "PRE_PUMP_STRUCTURE_ARMED",
         "status": "AVOID_CHASE", "score": 99,
@@ -144,8 +152,9 @@ def test_current_native_pre_pump_is_promoted_over_historical_peak(mod, tmp_path:
     assert len(selected) == len(set(selected)) == 60
     assert selected[:11] == [f"EARLY{i:02d}USDT" for i in range(11)]
     assert "EARLY11USDT" not in selected
-    assert "EARLY12USDT" not in selected
-    assert sum(s.startswith("ACTIVE") for s in selected) == 49
+    assert selected[11] == "EARLY12USDT"
+    assert "EARLY13USDT" not in selected
+    assert sum(s.startswith("ACTIVE") for s in selected) == 48
     assert snap["max_symbols"] == snap["selected_count"] == 60
     assert snap["production_gate_change"] == "NO"
     assert all(x["generation_episode_id"] is None for x in snap["candidates"])
