@@ -138,7 +138,7 @@ restarted or mutated by this presentation cutover.
 
 ## 2026-10-24 — Production repair: S8 Telegram collector egress/freshness
 
-Status: **PRODUCTION VERIFIED (first natural cycle)**. Existing-only operational
+Status: **PRODUCTION VERIFIED (two natural cycles)**. Existing-only operational
 repair to the deployed `a5ce67a3995ba555c8dd113470c0a82358d1acd1`
 immutable code release; no source code or strategy changes and no added
 service, timer, gateway, feeder, or READY/PAPER/BE/LIVE authority.
@@ -209,6 +209,15 @@ only reads the existing API source. No old scheduler was enabled and
   `sources_error=0`, `events_15m=20`.
 - Existing `GET /api/v2/external-intel`: `status=FRESH`,
   source age ~46 seconds at `2026-10-24T13:42:35Z`.
+- Second natural Unified BS cycle, `2026-10-24T13:47:18.572178Z`:
+  existing sidecar receipt `PASS/0`; S8 snapshot
+  `2026-10-24T13:47:16.895056Z` has 7/9 fresh sources,
+  0 source errors, 12 events in the last 15m. Between first and second
+  verified snapshots the refresh gap is ~328 seconds (under the Web
+  420-second freshness threshold). At `2026-10-24T13:48:22Z`,
+  `/api/v2/external-intel` remains `FRESH` (age ~65 s),
+  `/sonar-v2` is HTTP 200, BS/Web/PAPER timers or services remain active,
+  and all evidence-only authority/mutation flags remain unchanged.
 - No alteration to canonical READY, PAPER, Telegram delivery,
   BE, or LIVE orders.
 - Runtime code SHA remains `a5ce67a3995ba555c8dd113470c0a82358d1acd1`;
