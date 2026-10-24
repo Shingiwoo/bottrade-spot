@@ -86,5 +86,157 @@ class PublicCacheTests(unittest.TestCase):
         self.assertLessEqual(m.CACHE_TTL_SECONDS,60)
         with self.assertRaises(ValueError):m.ExchangeInfoSingleflight(ttl=120)
 
+    def test_kline_larger_pure_frame_serves_smaller_fresh_same_candle(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=60)
+        seen=[]
+        base_end=10 * m.KLINE_INTERVAL_MS["4h"] + 1234
+
+        def mock_fetch(req,session,on_response=None):
+            params=req["params"]
+            seen.append(dict(params))
+            limit=int(params["limit"])
+            return [[i, f"row-{i}"] for i in range(limit)]
+
+        pure={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"4h","limit":262,"endTime":base_end},
+        }
+        fresh={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"4h","limit":92,"endTime":base_end+5000},
+        }
+        with patch.object(m,"fetch_public_json",mock_fetch):
+            first=m.handle_packet(json.dumps(pure).encode(),cache,lambda:FakeSession(seen))
+            second=m.handle_packet(json.dumps(fresh).encode(),cache,lambda:FakeSession(seen))
+
+        self.assertTrue(first["ok"])
+        self.assertTrue(second["ok"])
+        self.assertEqual(len(seen),1)
+        self.assertEqual(len(first["data"]),262)
+        self.assertEqual(len(second["data"]),92)
+        self.assertEqual(second["data"],first["data"][-92:])
+
+    def test_kline_cache_refetches_after_closed_candle_boundary(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=60)
+        calls=[]
+        interval_ms=m.KLINE_INTERVAL_MS["1h"]
+
+        def mock_fetch(req,session,on_response=None):
+            calls.append(dict(req["params"]))
+            return [[len(calls)]]
+
+        p1={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":122,
+                      "endTime":20*interval_ms+1000},
+        }
+        p2={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":122,
+                      "endTime":21*interval_ms+1},
+        }
+        with patch.object(m,"fetch_public_json",mock_fetch):
+            a=m.handle_packet(json.dumps(p1).encode(),cache,lambda:FakeSession(calls))
+            b=m.handle_packet(json.dumps(p2).encode(),cache,lambda:FakeSession(calls))
+        self.assertEqual(len(calls),2)
+        self.assertEqual(a["data"],[[1]])
+        self.assertEqual(b["data"],[[2]])
+
+    def test_kline_cache_never_serves_request_larger_than_stored_tail(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=60)
+        calls=[]
+        end=30*m.KLINE_INTERVAL_MS["1h"]+1000
+
+        def mock_fetch(req,session,on_response=None):
+            calls.append(int(req["params"]["limit"]))
+            n=int(req["params"]["limit"])
+            return [[i] for i in range(n)]
+
+        small={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":122,"endTime":end},
+        }
+        large={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":260,"endTime":end+1000},
+        }
+        with patch.object(m,"fetch_public_json",mock_fetch):
+            m.handle_packet(json.dumps(small).encode(),cache,lambda:FakeSession(calls))
+            out=m.handle_packet(json.dumps(large).encode(),cache,lambda:FakeSession(calls))
+        self.assertEqual(calls,[122,260])
+        self.assertEqual(len(out["data"]),260)
+
+    def test_kline_cache_does_not_touch_unsupported_interval_or_shape(self):
+        cache=m.ExchangeInfoSingleflight(kline_ttl=60)
+        calls=[]
+
+        def mock_fetch(req,session,on_response=None):
+            calls.append(dict(req["params"]))
+            return [[len(calls)]]
+
+        packets=[
+            {"method":"GET","path":"/api/v3/klines",
+             "params":{"symbol":"AAAUSDT","interval":"5m","limit":102,"endTime":123456789}},
+            {"method":"GET","path":"/api/v3/klines",
+             "params":{"symbol":"AAAUSDT","interval":"1h","limit":122}},
+        ]
+        with patch.object(m,"fetch_public_json",mock_fetch):
+            for packet in packets:
+                m.handle_packet(json.dumps(packet).encode(),cache,lambda:FakeSession(calls))
+                m.handle_packet(json.dumps(packet).encode(),cache,lambda:FakeSession(calls))
+        self.assertEqual(len(calls),4)
+
+    def test_kline_cached_open_bar_is_irrelevant_to_closed_frame_consumer(self):
+        import pandas as pd
+        from screener_v33.client import klines_to_frame
+
+        interval_ms=m.KLINE_INTERVAL_MS["1h"]
+        bucket=40
+        current_open=bucket*interval_ms
+        later_as_of=pd.Timestamp(current_open+20*60_000,unit="ms",tz="UTC")
+
+        def row(open_ms, close_price):
+            return [
+                open_ms, str(close_price), str(close_price), str(close_price),
+                str(close_price), "1", open_ms+interval_ms-1, "1", 1,
+                "1", "1", "0",
+            ]
+
+        closed=[row((bucket-i)*interval_ms,100+i) for i in range(5,0,-1)]
+        old_raw=closed+[row(current_open,111)]
+        fresh_raw=closed+[row(current_open,999)]
+        cache=m.ExchangeInfoSingleflight(kline_ttl=60)
+        calls=[]
+
+        def mock_fetch(req,session,on_response=None):
+            calls.append(1)
+            return old_raw
+
+        packet={
+            "method":"GET","path":"/api/v3/klines",
+            "params":{"symbol":"AAAUSDT","interval":"1h","limit":122,
+                      "endTime":current_open+5*60_000},
+        }
+        later=dict(packet)
+        later["params"]=dict(packet["params"],endTime=current_open+20*60_000)
+        with patch.object(m,"fetch_public_json",mock_fetch):
+            m.handle_packet(json.dumps(packet).encode(),cache,lambda:FakeSession(calls))
+            cached=m.handle_packet(json.dumps(later).encode(),cache,lambda:FakeSession(calls))
+
+        self.assertEqual(len(calls),1)
+        from_cache=klines_to_frame(cached["data"],later_as_of,5)
+        from_fresh=klines_to_frame(fresh_raw,later_as_of,5)
+        self.assertTrue(from_cache.equals(from_fresh))
+
+    def test_kline_cache_limits_are_bounded(self):
+        self.assertLessEqual(m.KLINE_CACHE_TTL_SECONDS,600)
+        self.assertLessEqual(m.KLINE_CACHE_MAX_ENTRIES,2048)
+        self.assertEqual(
+            m.KLINE_CACHE_STORE_LIMIT,
+            {"15m":122,"1h":122,"4h":92,"1d":72},
+        )
+        with self.assertRaises(ValueError):
+            m.ExchangeInfoSingleflight(kline_ttl=601)
+
 if __name__ == '__main__':
     unittest.main()
