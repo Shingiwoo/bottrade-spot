@@ -181,7 +181,14 @@ async def web_private_access_and_navigation(request: Request, call_next):
         response = HTMLResponse(web_render_page(source, path))
     else:
         response = await call_next(request)
-    return web_noindex_headers(response, path)
+    response = web_noindex_headers(response, path)
+    if path in ("/", "/macro") and request.method in {"GET", "HEAD"}:
+        # The navigation middleware serves these HTML pages directly, bypassing
+        # the inner response_headers middleware. Keep the entry page fresh so
+        # browsers discover the latest SHA-versioned Macro JS asset URLs.
+        response.headers["Cache-Control"] = "private, no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @app.get("/private/login")
