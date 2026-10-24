@@ -61,3 +61,164 @@ def test_other_streams_do_not_provide_btc_ui_last_price():
     stream._connected=True
     stream.feed_combined_message(_event(name="!ticker_4h@arr"))
     assert stream.fresh_btc_usdt_price() is None
+
+
+def test_projection_adds_fresh_quote_without_mutating_snapshot(monkeypatch):
+    from spot_v4_web import app as web
+
+    source = {"market_reference": {"btc_context": {"btc_ret_1h_pct": 1.25}}}
+    quote = {
+        "btc_usdt_price": 80521.02,
+        "btc_price_source": "BINANCE_SPOT_ROLLING_WS",
+        "btc_price_age_ms": 424,
+        "btc_price_presentation_only": True,
+    }
+    monkeypatch.setattr(web.MARKET_MOVER_STREAM, "fresh_btc_usdt_price", lambda: quote)
+
+    projected = web._project_fresh_btc_usdt_price(source)
+
+    assert projected is not source
+    assert "btc_usdt_price" not in source["market_reference"]
+    assert projected["market_reference"]["btc_usdt_price"] == 80521.02
+    assert projected["market_reference"]["btc_price_source"] == "BINANCE_SPOT_ROLLING_WS"
+    assert projected["market_reference"]["btc_context"]["btc_ret_1h_pct"] == 1.25
+
+
+def test_projection_never_overwrites_existing_canonical_price(monkeypatch):
+    from spot_v4_web import app as web
+
+    source = {
+        "market_reference": {
+            "btc_usdt_price": 79999.0,
+            "btc_price_source": "CANONICAL_EXISTING",
+        }
+    }
+    monkeypatch.setattr(
+        web.MARKET_MOVER_STREAM,
+        "fresh_btc_usdt_price",
+        lambda: {
+            "btc_usdt_price": 80521.02,
+            "btc_price_source": "BINANCE_SPOT_ROLLING_WS",
+        },
+    )
+
+    projected = web._project_fresh_btc_usdt_price(source)
+
+    assert projected is source
+    assert projected["market_reference"]["btc_usdt_price"] == 79999.0
+    assert projected["market_reference"]["btc_price_source"] == "CANONICAL_EXISTING"
+
+
+def test_projection_stays_fail_closed_when_stream_quote_unavailable(monkeypatch):
+    from spot_v4_web import app as web
+
+    source = {"market_reference": {"btc_context": {"btc_ret_1h_pct": -0.2}}}
+    monkeypatch.setattr(web.MARKET_MOVER_STREAM, "fresh_btc_usdt_price", lambda: None)
+
+    assert web._project_fresh_btc_usdt_price(source) is source
+    assert "btc_usdt_price" not in source["market_reference"]
+
+
+def test_live_root_projects_existing_fresh_btc_quote(monkeypatch):
+    from spot_v4_web import app as web
+
+    source = {
+        "metadata": {},
+        "ui": {"status": "FRESH"},
+        "market_reference": {"btc_context": {"btc_ret_1h_pct": 0.1}},
+        "market_pressure": {},
+        "current_macro_context": {},
+        "candidate_reconciliation": {},
+        "unified_counts": {},
+        "rotation_candidates": [],
+        "early_evidence_candidates": [],
+        "ready_pending_positions": [],
+        "open_positions": [],
+        "market_movers": {},
+    }
+    monkeypatch.setattr(web, "_snapshot_cached", lambda: source)
+    monkeypatch.setattr(
+        web.MARKET_MOVER_STREAM,
+        "fresh_btc_usdt_price",
+        lambda: {
+            "btc_usdt_price": 80521.02,
+            "btc_price_source": "BINANCE_SPOT_ROLLING_WS",
+            "btc_price_age_ms": 424,
+            "btc_price_presentation_only": True,
+        },
+    )
+
+    payload = web.live_root()
+
+    assert payload["market_reference"]["btc_usdt_price"] == 80521.02
+    assert payload["market_reference"]["btc_price_source"] == "BINANCE_SPOT_ROLLING_WS"
+    assert payload["ui"]["decision_authority"] == "NONE"
+
+
+def test_candidate_workspace_projects_existing_fresh_btc_quote(monkeypatch):
+    from spot_v4_web import app as web
+
+    source = {
+        "metadata": {},
+        "ui": {
+            "status": "FRESH",
+            "source_evaluated_at": "2026-10-24T22:30:49Z",
+        },
+        "market_reference": {"btc_context": {"btc_ret_1h_pct": 0.1}},
+        "market_movers": {},
+        "candidate_reconciliation": {"evaluated_at": "2026-10-24T22:30:49Z"},
+        "open_positions": [],
+    }
+    monkeypatch.setattr(web, "_snapshot_cached", lambda: source)
+    monkeypatch.setattr(web.MARKET_MOVER_STREAM, "ensure_started", lambda seed: None)
+    monkeypatch.setattr(
+        web.MARKET_MOVER_STREAM,
+        "symbol_status",
+        lambda symbol, refresh_if_empty=False: {
+            "symbol": symbol,
+            "universe_ready": True,
+            "supported": True,
+        },
+    )
+    monkeypatch.setattr(
+        web.MARKET_MOVER_STREAM,
+        "fresh_btc_usdt_price",
+        lambda: {
+            "btc_usdt_price": 80521.02,
+            "btc_price_source": "BINANCE_SPOT_ROLLING_WS",
+            "btc_price_age_ms": 424,
+            "btc_price_presentation_only": True,
+        },
+    )
+    monkeypatch.setattr(
+        web.MARKET_MOVER_STREAM,
+        "snapshot",
+        lambda top_n=1: {"freshness": {"ready": True, "stale": False}},
+    )
+    monkeypatch.setattr(
+        web,
+        "_candidate_deep_detail_payload",
+        lambda symbol: {
+            "symbol": symbol,
+            "source_evaluated_at": "2026-10-24T22:30:49Z",
+            "detection_evidence": {},
+            "extended_targets": {},
+            "identity": {},
+        },
+    )
+    monkeypatch.setattr(
+        web,
+        "_p1_workspace_detection_from_reconciliation",
+        lambda payload, detail, normalized: {},
+    )
+    monkeypatch.setattr(
+        web,
+        "_p4_reconciliation_current_membership",
+        lambda payload, normalized: True,
+    )
+
+    payload = web.candidate_workspace_context("GMXUSDT")
+
+    assert payload["market_reference"]["btc_usdt_price"] == 80521.02
+    assert payload["market_reference"]["btc_price_source"] == "BINANCE_SPOT_ROLLING_WS"
+    assert payload["ui"]["decision_authority"] == "NONE"
