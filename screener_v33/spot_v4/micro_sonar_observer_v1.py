@@ -394,12 +394,19 @@ def fetch_live_rolling_1m(client: Any = None) -> tuple[dict[str, dict[str, Any]]
         for row in tickers
         if str(row.get("symbol") or "").upper().endswith("USDT")
     ]
-    rolling = client.get_rolling_tickers(symbols, "1m")
+    # Binance rolling /ticker rejects complete 100-symbol batches with
+    # unsupported Unicode market symbols (HTTP 400 observed in DEV).
+    # Do not make up 1m observations for skipped symbols, and do not let
+    # one unsupported symbol invalidate the rest of the genuine cohort.
+    rolling_symbols = [symbol for symbol in symbols if symbol.isascii()]
+    excluded_nonascii_count = len(symbols) - len(rolling_symbols)
+    rolling = client.get_rolling_tickers(rolling_symbols, "1m")
     telemetry = {
         "spot_universe_count": len(symbols),
+        "rolling_nonascii_excluded_count": excluded_nonascii_count,
         "rolling_1m_count": len(rolling),
         "rolling_batch_size": 100,
-        "rolling_batch_count": ceil(len(symbols) / 100) if symbols else 0,
+        "rolling_batch_count": ceil(len(rolling_symbols) / 100) if rolling_symbols else 0,
         "deep_symbol_fetch_count": 0,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
