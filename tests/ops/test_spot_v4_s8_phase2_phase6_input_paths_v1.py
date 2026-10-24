@@ -52,6 +52,14 @@ def test_candidate_passes_all_explicit_bs_owned_inputs(stage, fn, script_name, t
     for flag, relative in expected:
         assert argv.count(flag) == 1
         assert argv[argv.index(flag) + 1] == str(BS / relative)
+    # Existing M1/M2/M3/M7 source is mounted read-only into this S8-local path.
+    if stage == "market":
+        assert argv[argv.index("--macro-state-root") + 1] == str(
+            BS / "research/spot_v4_weekly_macro_context_v1_official_ro"
+        )
+        assert argv[argv.index("--macro-state-root") + 1] != str(
+            BS / "research/spot_v4_weekly_macro_context_v1"
+        )  # M9A mutable state is a separate namespace.
     # Do not let S8 candidate read from protected PAPER runtime.
     assert not any(str(a).startswith("/var/lib/bottrade-spot-s8/paper") for a in argv)
 

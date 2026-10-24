@@ -606,7 +606,7 @@ _S8_PHASE_INPUTS: dict[str, tuple[tuple[str, str], ...]] = {
     "market": (
         ("--unified-opportunity-state", "research/spot_v4_unified_opportunity_v1/latest.json"),
         ("--usdt-d-history", "research/spot_v4_macro_context_v1/usdt_d_history.jsonl"),
-        ("--macro-state-root", "research/spot_v4_weekly_macro_context_v1"),
+        ("--macro-state-root", "research/spot_v4_weekly_macro_context_v1_official_ro"),
     ),
     "invalidation": (
         ("--market-context-state", "research/spot_v4_unified_market_context_v1/latest.json"),
