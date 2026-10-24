@@ -19,7 +19,7 @@ def _utc(raw):
         return None
 
 
-def load_stage_history(path: Path, *, evaluated_at, limit=32, trusted_owner_uid=None):
+def load_stage_history(path: Path, *, evaluated_at, limit=32, trusted_owner_uid=None, current_lifecycle=False):
     now = _utc(evaluated_at)
     if now is None:
         return []
@@ -80,6 +80,7 @@ def load_stage_history(path: Path, *, evaluated_at, limit=32, trusted_owner_uid=
                 'receipt_id':rid, 'history_scope':SCOPE, 'canonical_ready':False,
             })
         out.sort(key=lambda r:(r['observed_at'],r['receipt_id']))
-        return out[-min(max(limit,0),64):] if limit > 0 else []
+        cap = 1500 if current_lifecycle is True else 64
+        return out[-min(max(limit,0),cap):] if limit > 0 else []
     except (OSError, UnicodeError, ValueError, TypeError, OverflowError):
         return []
