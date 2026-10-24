@@ -235,8 +235,12 @@ def _verified_native_pre_pump_candidates(
     if not isinstance(status, Mapping) or status.get("cycle_status") != "PASS":
         return {}
     completed = _ts(status.get("completed_at"))
+    started = _ts(status.get("started_at"))
     if not completed or not (0 <= (now - completed).total_seconds() <=
                              DEFAULT_MAX_AGE_MINUTES * 60):
+        return {}
+    if started is not None and (started > completed or
+                                (completed - started).total_seconds() > 450):
         return {}
     path_text = status.get("output_dir")
     if not isinstance(path_text, str) or not path_text:
@@ -278,8 +282,9 @@ def _verified_native_pre_pump_candidates(
                 or not observed
                 or not (0 <= (completed - observed).total_seconds()
                         <= DEFAULT_MAX_AGE_MINUTES * 60)
+                or (started is not None and observed < started)
                 or not (0 <= (now - observed).total_seconds()
-                        <= DEFAULT_MAX_AGE_MINUTES * 60)):
+                        <= (DEFAULT_MAX_AGE_MINUTES * 60 + 450))):
             continue
         score = _float(row.get("score"))
         if score is None or score <= 0 or symbol in output:
