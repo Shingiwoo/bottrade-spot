@@ -15,6 +15,7 @@ live-order authority.
 """
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from datetime import UTC, datetime
 import math
@@ -33,6 +34,8 @@ MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "RESEARCH_EVIDENCE_ONLY"
 MIN_ROOM_PCT = 4.0
+DEFAULT_EVIDENCE_WORKERS = 6
+MAX_EVIDENCE_WORKERS = 8
 
 # Research-reviewable Strategy Matrix coverage. The three reversal cells remain
 # fail-closed because the current matrix contract marks their causal evidence
@@ -760,11 +763,14 @@ def build_qualification_evidence_registry(
     prior_state: Mapping[str, Any] | None = None,
     evaluated_at: Any = None,
     upstream_max_age_minutes: float = 15.0,
+    max_workers: int = DEFAULT_EVIDENCE_WORKERS,
 ) -> dict[str, Any]:
     if str(entry_policy_state.get("model") or "") != ENTRY_MODEL:
         raise ValueError("PHASE6_EVIDENCE_ENTRY_MODEL_MISMATCH")
     if str(market_context_state.get("model") or "") != MARKET_MODEL:
         raise ValueError("PHASE6_EVIDENCE_MARKET_MODEL_MISMATCH")
+    if type(max_workers) is not int or not 1 <= max_workers <= MAX_EVIDENCE_WORKERS:
+        raise ValueError("PHASE6_EVIDENCE_MAX_WORKERS_OUT_OF_RANGE")
 
     now = _parse_dt(evaluated_at) or datetime.now(UTC)
     entry_time = _parse_dt(entry_policy_state.get("evaluated_at"))
@@ -807,7 +813,7 @@ def build_qualification_evidence_registry(
     ]
     frozen_index = _retained_identities(prior_state, active_keys)
     exact_keys: set[tuple[str, str]] = set()
-    contexts: list[dict[str, Any]] = []
+    prepared: list[tuple[Mapping[str, Any], tuple[str, str], Mapping[str, Any] | None]] = []
     for row in entryable:
         oid = str(row.get("opportunity_id") or "")
         gid = str(row.get("generation_id") or "")
@@ -817,11 +823,27 @@ def build_qualification_evidence_registry(
         if key in exact_keys:
             raise ValueError("PHASE6_EVIDENCE_ENTRYABLE_EXACT_IDENTITY_DUPLICATE")
         exact_keys.add(key)
-        fresh = _evidence_for_row(
-            row,
-            market=market_index.get(oid),
-            client=client,
-        )
+        prepared.append((row, key, market_index.get(oid)))
+
+    def _build_fresh(
+        item: tuple[Mapping[str, Any], tuple[str, str], Mapping[str, Any] | None],
+    ) -> dict[str, Any]:
+        row, _key, market = item
+        return _evidence_for_row(row, market=market, client=client)
+
+    worker_count = min(max_workers, len(prepared))
+    if worker_count <= 1:
+        fresh_rows = [_build_fresh(item) for item in prepared]
+    else:
+        with ThreadPoolExecutor(
+            max_workers=worker_count,
+            thread_name_prefix="spot-v4-fq-evidence",
+        ) as pool:
+            fresh_rows = list(pool.map(_build_fresh, prepared))
+
+    # Identity freeze and publication order remain serial/deterministic.
+    contexts: list[dict[str, Any]] = []
+    for (_row, key, _market), fresh in zip(prepared, fresh_rows, strict=True):
         current = _freeze_verified_identity(fresh, frozen_index.get(key))
         contexts.append(current)
         if current.get("causal_identity_verified") is True and key not in frozen_index:

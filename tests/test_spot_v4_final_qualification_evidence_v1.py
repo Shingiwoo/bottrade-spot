@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+import threading
+import time
 from unittest.mock import patch
 
 import pandas as pd
@@ -45,6 +47,51 @@ class FakeClient:
             "low": lows,
             "close_time": pd.to_datetime(times, utc=True),
         })
+
+
+class SlowConcurrentClient(FakeClient):
+    def __init__(self, *, delay: float = 0.004):
+        super().__init__()
+        self.delay = delay
+        self._lock = threading.Lock()
+        self.active = 0
+        self.max_active = 0
+
+    def get_klines(self, symbol, interval, limit, as_of=None):
+        with self._lock:
+            self.active += 1
+            self.max_active = max(self.max_active, self.active)
+        try:
+            time.sleep(self.delay)
+            return super().get_klines(symbol, interval, limit, as_of=as_of)
+        finally:
+            with self._lock:
+                self.active -= 1
+
+
+def _multi_candidate_states(count: int):
+    entry = _entry_state()
+    market = _market_state()
+    entry_template = entry["contexts"][0]
+    market_template = market["contexts"][0]
+    entry["contexts"] = []
+    market["contexts"] = []
+    for index in range(count):
+        suffix = str(index + 1)
+        entry_row = deepcopy(entry_template)
+        entry_row["entry_policy_id"] = f"EP-{suffix}"
+        entry_row["opportunity_id"] = f"UO-{suffix}"
+        entry_row["generation_id"] = f"UG-{suffix}"
+        entry_row["market_context_id"] = f"MC-{suffix}"
+        entry_row["symbol"] = f"TEST{suffix}USDT"
+        entry["contexts"].append(entry_row)
+
+        market_row = deepcopy(market_template)
+        market_row["opportunity_id"] = f"UO-{suffix}"
+        market_row["market_context_id"] = f"MC-{suffix}"
+        market_row["symbol"] = f"TEST{suffix}USDT"
+        market["contexts"].append(market_row)
+    return entry, market
 
 
 def _entry_state():
@@ -118,6 +165,44 @@ def _build(*, client=None, entry=None, market=None, now="2026-09-22T11:50:10Z"):
         client=client or FakeClient(),
         evaluated_at=now,
     )
+
+
+def test_parallel_evidence_is_bounded_and_decision_equivalent():
+    entry, market = _multi_candidate_states(6)
+
+    sequential_client = SlowConcurrentClient()
+    sequential = build_qualification_evidence_registry(
+        entry_policy_state=deepcopy(entry),
+        market_context_state=deepcopy(market),
+        client=sequential_client,
+        evaluated_at="2026-09-22T11:50:10Z",
+        max_workers=1,
+    )
+
+    parallel_client = SlowConcurrentClient()
+    parallel = build_qualification_evidence_registry(
+        entry_policy_state=deepcopy(entry),
+        market_context_state=deepcopy(market),
+        client=parallel_client,
+        evaluated_at="2026-09-22T11:50:10Z",
+        max_workers=6,
+    )
+
+    assert parallel == sequential
+    assert sequential_client.max_active == 1
+    assert 2 <= parallel_client.max_active <= 6
+
+
+@pytest.mark.parametrize("workers", [0, 9, True])
+def test_parallel_evidence_worker_bound_fails_closed(workers):
+    with pytest.raises(ValueError, match="PHASE6_EVIDENCE_MAX_WORKERS_OUT_OF_RANGE"):
+        build_qualification_evidence_registry(
+            entry_policy_state=_entry_state(),
+            market_context_state=_market_state(),
+            client=FakeClient(),
+            evaluated_at="2026-09-22T11:50:10Z",
+            max_workers=workers,
+        )
 
 
 def test_exact_generation_evidence_is_verified_without_symbol_join():
