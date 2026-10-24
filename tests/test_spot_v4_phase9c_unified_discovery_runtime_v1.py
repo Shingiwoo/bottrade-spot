@@ -200,7 +200,7 @@ def test_unarmed_nonmover_does_not_displace_existing_watch(mod, tmp_path: Path):
         mod.canonical_continuation_observations = original_obs
         mod.is_excluded_spot_symbol = original_excluded
     assert [r["symbol"] for r in snap["candidates"] if r["selected"]] == [
-        "WATCHUSDT", "ARMEDUSDT",
+        "ARMEDUSDT", "WATCHUSDT",
     ]
     assert all(r["symbol"] != "UNARMEDUSDT" or not r["selected"]
                for r in snap["candidates"])
