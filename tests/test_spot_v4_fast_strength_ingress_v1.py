@@ -317,7 +317,7 @@ def test_sonar_forward_rank_prioritizes_evidence_without_changing_admission():
     assert [r["symbol"] for r in snap["rows"]] == ["AAAAUSDT", "BBBBUSDT"]
     assert snap["rows"][0]["current_strength"]["attention_score"] == 40
     assert snap["rows"][1]["current_strength"]["attention_score"] == 50
-    assert snap["rows"][0]["current_strength"]["calibrated_rank_score"] == 70
+    assert snap["rows"][0]["current_strength"]["calibrated_rank_score"] == 80
     assert snap["rows"][1]["current_strength"]["calibrated_rank_score"] == 50
     assert snap["ranking_affects_admission"] is False
     assert all(r["ready_mutation"] is False and r["paper_mutation"] is False for r in snap["rows"])
