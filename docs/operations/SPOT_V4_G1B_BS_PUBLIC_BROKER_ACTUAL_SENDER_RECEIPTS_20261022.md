@@ -105,3 +105,13 @@ Predeploy runtime source SHA256 is `4a3acf6585ece8663f7ff6fb0c3e78e4e8167c4c961f
 **Safety and rollback:** UID977 broker / UID979 client, `0660 spotv4market:spotv4bs` Unix socket, public-only GET allowlist, Binance origin, existing sender mode, MAX_ACTIVE=16, exchangeInfo singleflight, READY/PAPER/Telegram/BE/LIVE/order boundaries and strategy semantics were unchanged. Immediate PR #1631 rollback target is `bs-cross-stage-kline-3ed55162-20261025`. Full Session-4 rollback removes `/etc/systemd/system/spot-s8-public-market-bs.service.d/zzzzz-cross-stage-kline-reuse-20261025.conf` only while the BS timer is paused and BS oneshot idle, daemon-reloads, restarts the existing broker, verifies socket/UID/source, then restores the timer.
 
 **Final state:** broker active on the final immutable release; existing Unified BS timer active/enabled. Receipt: `/mnt/spot/research/ops_audit_receipts/root/bs_cross_stage_kline_3ed55162_20261025.txt`. Full G1B Gate A/B remains unchanged/HOLD; this reuse repair does not grant additional market-data budget.
+
+## 2026-10-25 — Session 5 cadence repair candidate
+
+The Session-4 heavy acceptance cycle was 499.454s. Exact broker telemetry for the Pure→Fresh interval recorded 1,935 KLINES upstream calls over roughly 282s. The existing closed-kline cache cannot materially help the next heavy Pure refresh because its universal 600s TTL is shorter than the Pure 12-minute tracker horizon and its stored long-TF tails are smaller than Pure's raw 262-row requests.
+
+Session 5 changes only the existing BS public-market broker cache. The 15m policy remains 600s / 122 rows. 1h, 4h and 1d may retain up to 3600s and 262 raw rows. Cache identity remains symbol + interval + candle bucket; therefore crossing the interval boundary cannot hit an older candle bucket. A newly stored bucket removes the prior bucket for that exact symbol/timeframe before the 2048-entry global bound is applied.
+
+This specifically targets two duplicate classes without changing scanner semantics: (1) main-scan long-TF frames can satisfy later smaller revalidation requests in the same Pure cycle; (2) later tracker-stale heavy Pure refreshes can reuse 1h/4h/1d only when those exact UTC candle buckets remain current. 15m is intentionally kept short because it rolls frequently and remains the primary short-TF freshness boundary.
+
+Acceptance requires a full-universe production cycle after a priming cycle, no 429/418, unchanged counts/coverage semantics, exact source/socket/UID checks, and explicit memory measurement. A cold broker/bootstrap cycle is tracked separately from steady-state cadence; no claim of sub-5-minute heavy cadence is allowed until a natural/controlled stale-Pure cycle proves it.

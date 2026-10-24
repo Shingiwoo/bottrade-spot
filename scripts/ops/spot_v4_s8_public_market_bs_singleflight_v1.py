@@ -33,7 +33,7 @@ from scripts.ops.spot_v4_s8_g1b_real_quota_evidence_v1 import emit_passive_evide
 
 MAX_ACTIVE = 16
 CACHE_TTL_SECONDS = 45.0
-KLINE_CACHE_TTL_SECONDS = 600.0
+KLINE_CACHE_TTL_SECONDS = 3600.0
 KLINE_CACHE_MAX_ENTRIES = 2048
 KLINE_INTERVAL_MS = {
     "15m": 15 * 60_000,
@@ -41,13 +41,22 @@ KLINE_INTERVAL_MS = {
     "4h": 4 * 60 * 60_000,
     "1d": 24 * 60 * 60_000,
 }
-# Store only the tail needed by downstream Fresh Rotation. Pure Discovery may
-# request deeper history; retaining the full raw response would waste memory.
+# The candle bucket is the freshness authority. Keep 15m short-lived, while
+# long-TF closed-candle tails may survive the 12-minute Pure refresh horizon.
+KLINE_CACHE_TTL_BY_INTERVAL_SECONDS = {
+    "15m": 600.0,
+    "1h": 3600.0,
+    "4h": 3600.0,
+    "1d": 3600.0,
+}
+# Raw requests include two extra rows so the canonical client can discard the
+# still-open candle. Preserve full Pure depth for long TFs; keep 15m bounded to
+# the downstream Fresh requirement because a new 15m bucket arrives quickly.
 KLINE_CACHE_STORE_LIMIT = {
     "15m": 122,
-    "1h": 122,
-    "4h": 92,
-    "1d": 72,
+    "1h": 262,
+    "4h": 262,
+    "1d": 262,
 }
 
 
@@ -76,7 +85,7 @@ class ExchangeInfoSingleflight:
     ):
         if not 0 < ttl <= 60:
             raise ValueError("unsafe cache lifetime")
-        if not 0 < kline_ttl <= 600:
+        if not 0 < kline_ttl <= 3600:
             raise ValueError("unsafe kline cache lifetime")
         self.ttl = ttl
         self.kline_ttl = kline_ttl
@@ -139,6 +148,21 @@ class ExchangeInfoSingleflight:
         candle_bucket = end_time_ms // interval_ms
         return (symbol, interval, candle_bucket), requested_limit, store_limit
 
+    def _drop_superseded_kline_bucket_locked(
+        self,
+        key: tuple[str, str, int],
+    ) -> None:
+        symbol, interval, bucket = key
+        stale_keys = [
+            cached_key
+            for cached_key in self._kline_cached
+            if cached_key[0] == symbol
+            and cached_key[1] == interval
+            and cached_key[2] != bucket
+        ]
+        for cached_key in stale_keys:
+            self._kline_cached.pop(cached_key, None)
+
     def _prune_kline_cache_locked(self, now: float) -> None:
         if len(self._kline_cached) < KLINE_CACHE_MAX_ENTRIES:
             return
@@ -195,9 +219,14 @@ class ExchangeInfoSingleflight:
                             cached_data = list(result[-cached_limit:])
                             with self._lock:
                                 now = time.monotonic()
+                                self._drop_superseded_kline_bucket_locked(key)
                                 self._prune_kline_cache_locked(now)
+                                interval_ttl = KLINE_CACHE_TTL_BY_INTERVAL_SECONDS[
+                                    key[1]
+                                ]
+                                effective_ttl = min(self.kline_ttl, interval_ttl)
                                 self._kline_cached[key] = (
-                                    now + self.kline_ttl,
+                                    now + effective_ttl,
                                     cached_limit,
                                     cached_data,
                                 )
