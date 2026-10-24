@@ -27,3 +27,29 @@
 - Laporkan yang terverifikasi dan yang belum; dokumentasikan setiap perbaikan berikutnya di Git.
 
 **Status dokumen:** scope freeze operator, bukan klaim bahwa konfigurasi runtime sudah diperbaiki.
+## Rollback operasional G1B HOLD — 24 Oktober 2026
+
+**Keputusan operator:** hentikan dua service G1B HOLD yang tidak menjadi dependency aktif sistem utama; **jangan menghapus S8, data trading, broker, pipeline, service atau timer lainnya**. Tujuan: mengurangi komponen G1B yang berjalan sambil mempertahankan jalur data original dan arsitektur beku. Ini bukan aktivasi G1B production.
+
+**Aksi di VPS melalui SentinelX (root, sudah terlaksana):**
+
+- `systemctl stop spot-v4-s8-global-market-egress-hold.service spot-v4-s8-governor-web-hold.service` — **berhasil**, kedua service terverifikasi `inactive` pada pemeriksaan ulang.
+- Tidak ada file, direktori state, systemd drop-in, service S8, timer, konfigurasi Binance, atau data trading yang dihapus/diubah. Tidak ada penghapusan kode G1B dari repository.
+- Kedua unit merupakan service `static`, bukan timer yang perlu di-enable. Pemetaan `systemctl list-dependencies --reverse` sebelumnya tidak memperlihatkan broker BS/PAPER maupun Web bergantung pada service HOLD tersebut.
+
+**Verifikasi pasca-stop di VPS:**
+
+| Komponen | Status |
+| --- | --- |
+| `spot-v4-s8-global-market-egress-hold.service` | inactive |
+| `spot-v4-s8-governor-web-hold.service` | inactive |
+| `spot-s8-public-market-bs.service` | active; direct mode (sebelum stop) |
+| `spot-s8-public-market-paper.service` | active; direct mode (sebelum stop) |
+| `fresh-rotation-web.service` | active |
+| `spot-v4-unified-bs-v1.timer` | active |
+| `spot-v4-canonical-signal-dev-paper-v1.timer` | active |
+| `spot-v4-macro-daily-0700-v1.timer` | active |
+| `spot-v4-s8-g1b-minute-heartbeat.timer` | inactive |
+| Web `/health`, `/macro`, `/sonar` | HTTP 200, masing-masing |
+
+**Batas klaim:** ini hanya rollback dua service HOLD, **bukan** pencabutan seluruh kode dan drop-in G1B yang masih terpasang, bukan sertifikasi kesegaran data Sonar/READY, dan bukan jaminan bahwa semua jalur G1B lama tidak memiliki efek. Jangan menghapus S8 atau menyalakan kembali dua service tersebut tanpa kebutuhan dan pemeriksaan dampak yang spesifik. Arsitektur utama tetap `docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md`.
