@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import struct
 import tempfile
 from typing import Mapping
 
@@ -30,13 +31,62 @@ def _digest(body):
     ).encode("utf-8")).hexdigest()
 
 
+_POSIX_ACL_XATTR_VERSION = 0x0002
+_ACL_USER_OBJ = 0x01
+_ACL_USER = 0x02
+_ACL_GROUP_OBJ = 0x04
+_ACL_GROUP = 0x08
+_ACL_MASK = 0x10
+_ACL_OTHER = 0x20
+
+
+def _named_readonly_acl(path: Path) -> bool:
+    """Accept operator-approved named-user read-only observability, nothing wider."""
+    try:
+        raw = os.getxattr(path, "system.posix_acl_access", follow_symlinks=False)
+    except (AttributeError, OSError):
+        return False
+    if len(raw) < 4 or (len(raw) - 4) % 8:
+        return False
+    if struct.unpack_from("<I", raw, 0)[0] != _POSIX_ACL_XATTR_VERSION:
+        return False
+
+    fixed = {}
+    named_users = 0
+    for offset in range(4, len(raw), 8):
+        tag, perm, ident = struct.unpack_from("<HHI", raw, offset)
+        if tag in (_ACL_USER_OBJ, _ACL_GROUP_OBJ, _ACL_MASK, _ACL_OTHER):
+            if tag in fixed:
+                return False
+            fixed[tag] = perm
+            continue
+        if tag == _ACL_USER:
+            if ident == 0xFFFFFFFF or perm != 0o4:
+                return False
+            named_users += 1
+            continue
+        # Named groups or unknown ACL tags are broader than this ledger permits.
+        if tag == _ACL_GROUP:
+            return False
+        return False
+
+    return (
+        named_users >= 1
+        and fixed.get(_ACL_USER_OBJ) == 0o6
+        and fixed.get(_ACL_GROUP_OBJ) == 0o0
+        and fixed.get(_ACL_MASK) == 0o4
+        and fixed.get(_ACL_OTHER) == 0o0
+    )
+
+
 def _regular(path: Path):
     meta = path.lstat()
     if not stat.S_ISREG(meta.st_mode) or stat.S_ISLNK(meta.st_mode):
         raise ValueError("NATIVE_LEDGER_UNTRUSTED_FILE")
     if meta.st_size > MAX_BYTES:
         raise ValueError("NATIVE_LEDGER_SIZE_OVER_CAP")
-    if stat.S_IMODE(meta.st_mode) & 0o077:
+    mode = stat.S_IMODE(meta.st_mode)
+    if mode != 0o600 and not (mode == 0o640 and _named_readonly_acl(path)):
         raise ValueError("NATIVE_LEDGER_PRIVATE_MODE_REQUIRED")
     return meta
 

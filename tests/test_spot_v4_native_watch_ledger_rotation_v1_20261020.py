@@ -154,6 +154,30 @@ class NativeReceiptRotation(unittest.TestCase):
                 rotation.load_receipt_ids(self.root)
             p.chmod(0o600)
 
+    def test_named_user_readonly_acl_is_accepted_without_broad_group_access(self):
+        row = self.receipt(1)
+        rotation.append_native_receipt(self.root, row)
+        self.active.chmod(0o640)
+        acl = b"".join([
+            rotation.struct.pack("<I", rotation._POSIX_ACL_XATTR_VERSION),
+            rotation.struct.pack("<HHI", rotation._ACL_USER_OBJ, 0o6, 0xFFFFFFFF),
+            rotation.struct.pack("<HHI", rotation._ACL_USER, 0o4, 994),
+            rotation.struct.pack("<HHI", rotation._ACL_GROUP_OBJ, 0o0, 0xFFFFFFFF),
+            rotation.struct.pack("<HHI", rotation._ACL_MASK, 0o4, 0xFFFFFFFF),
+            rotation.struct.pack("<HHI", rotation._ACL_OTHER, 0o0, 0xFFFFFFFF),
+        ])
+        with patch.object(rotation.os, "getxattr", return_value=acl):
+            ids, meta = rotation.load_receipt_ids(self.root)
+        self.assertEqual(ids, {row["receipt_id"]})
+        self.assertEqual(meta["active_count"], 1)
+
+    def test_plain_0640_without_verified_named_acl_still_fails_closed(self):
+        rotation.append_native_receipt(self.root, self.receipt(1))
+        self.active.chmod(0o640)
+        with patch.object(rotation.os, "getxattr", side_effect=OSError("NO_ACL")):
+            with self.assertRaisesRegex(ValueError, "PRIVATE_MODE_REQUIRED"):
+                rotation.load_receipt_ids(self.root)
+
     def test_live_state_is_not_read_from_arbitrary_archive_name(self):
         fake = self.root / f"{rotation.PREFIX}000001{rotation.SUFFIX}"
         fake.symlink_to("/etc/passwd")
