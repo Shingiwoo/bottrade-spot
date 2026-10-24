@@ -16,7 +16,7 @@ def _build(**overrides):
     return build_candidate_reconciliation(**base)
 
 
-def test_k2_selects_four_semantically_and_never_pads_fifth_candidate():
+def test_k2_generic_watch_no_longer_fills_primary4_without_exact_m19():
     result = _build(
         unified_opportunities=[
             {"symbol": "READYUSDT", "opportunity_id": "UO-R", "sources": ["PURE_BS"], "pure_bs_selected": True},
@@ -36,15 +36,17 @@ def test_k2_selects_four_semantically_and_never_pads_fifth_candidate():
         ],
     )
     assert result["selection"]["primary4_active"] is True
-    assert result["selection"]["selected_count"] == 4
-    assert result["selection"]["empty_slot_count"] == 0
-    assert result["selection"]["selection_method"] == "SEMANTIC_LEXICOGRAPHIC_NO_SCORE"
-    selected = [slot["symbol"] for slot in result["selection"]["slots"]]
-    assert selected == ["READYUSDT", "NEARFASTUSDT", "NEARPUREUSDT", "REENTRYUSDT"]
-    watch = next(row for row in result["rows"] if row["symbol"] == "WATCHUSDT")
-    assert watch["included_in_primary_4"] is False
-    assert watch["exclusion_reason"] == "EXCLUDED_PRIMARY4_CAPACITY"
-
+    assert result["selection"]["selected_count"] == 1
+    assert result["selection"]["empty_slot_count"] == 3
+    assert result["selection"]["selection_method"] == "EXACT_CURRENT_M19_TRADEABILITY_LEXICOGRAPHIC_NO_SCORE"
+    assert result["selection"]["slots"][0]["symbol"] == "READYUSDT"
+    assert result["selection"]["slots"][0]["tradeability_state"] == "READY"
+    assert [slot["state"] for slot in result["selection"]["slots"][1:]] == ["EMPTY", "EMPTY", "EMPTY"]
+    for symbol in ("NEARFASTUSDT", "NEARPUREUSDT", "REENTRYUSDT", "WATCHUSDT"):
+        row = next(row for row in result["rows"] if row["symbol"] == symbol)
+        assert row["included_in_primary_4"] is False
+        assert row["primary4_tradeability_state"] == "WATCH"
+        assert row["exclusion_reason"] == "EXCLUDED_PRIMARY4_QUALIFICATION_UNAVAILABLE"
 
 def test_k2_one_sand_glmr_ai_regression_uses_empty_slots_not_weak_padding():
     result = _build(
@@ -59,41 +61,26 @@ def test_k2_one_sand_glmr_ai_regression_uses_empty_slots_not_weak_padding():
             {"symbol": "GLMRUSDT", "opportunity_id": "UO-GLMR", "plan_status": "WAIT_RECLAIM"},
         ],
         early_evidence_candidates=[
-            {
-                "symbol": "SANDUSDT",
-                "current_opportunity_id": "UO-SAND",
-                "freshness_state": "FRESH",
-                "current_bs_status": "WAIT_REQUALIFICATION",
-                "internal_current_state": {"extension_flag": "HIGH_24H_EXTENSION"},
-            },
-            {
-                "symbol": "GLMRUSDT",
-                "current_opportunity_id": "UO-GLMR",
-                "freshness_state": "FRESH",
-                "current_bs_status": "WAIT_RECLAIM",
-                "current_blockers": ["WAIT_RECLAIM"],
-                "internal_current_state": {"activity_state": "ACTIVE"},
-            },
+            {"symbol": "SANDUSDT", "current_opportunity_id": "UO-SAND", "freshness_state": "FRESH",
+             "current_bs_status": "WAIT_REQUALIFICATION", "internal_current_state": {"extension_flag": "HIGH_24H_EXTENSION"}},
+            {"symbol": "GLMRUSDT", "current_opportunity_id": "UO-GLMR", "freshness_state": "FRESH",
+             "current_bs_status": "WAIT_RECLAIM", "current_blockers": ["WAIT_RECLAIM"],
+             "internal_current_state": {"activity_state": "ACTIVE"}},
         ],
-        signal_history=[
-            {"symbol": "AIUSDT", "opportunity_id": "OLD-AI", "decision_at": "2026-10-03T11:30:00Z"},
-        ],
+        signal_history=[{"symbol": "AIUSDT", "opportunity_id": "OLD-AI", "decision_at": "2026-10-03T11:30:00Z"}],
     )
     rows = {row["symbol"]: row for row in result["rows"]}
     assert rows["ONEUSDT"]["current_disposition"] == "CURRENTLY_INVALID"
     assert rows["SANDUSDT"]["current_disposition"] == "CAPTURED_BUT_EXTENDED"
     assert rows["GLMRUSDT"]["current_disposition"] == "REENTRY_WATCH"
     assert rows["AIUSDT"]["current_disposition"] == "HISTORY_ONLY"
-
-    assert result["selection"]["selected_count"] == 1
-    assert result["selection"]["slots"][0]["symbol"] == "GLMRUSDT"
-    assert [slot["state"] for slot in result["selection"]["slots"][1:]] == ["EMPTY", "EMPTY", "EMPTY"]
-    assert all(slot["reason"] == "NO_QUALIFIED_CURRENT_CANDIDATE" for slot in result["selection"]["slots"][1:])
-
+    assert result["selection"]["selected_count"] == 0
+    assert result["selection"]["empty_slot_count"] == 4
+    assert all(slot["state"] == "EMPTY" for slot in result["selection"]["slots"])
     assert rows["ONEUSDT"]["exclusion_reason"] == "EXCLUDED_DISPOSITION_CURRENTLY_INVALID"
-    assert rows["SANDUSDT"]["exclusion_reason"] == "EXCLUDED_DISPOSITION_CAPTURED_BUT_EXTENDED"
+    assert rows["SANDUSDT"]["exclusion_reason"] == "EXCLUDED_PRIMARY4_CAPTURED_EXTENDED"
+    assert rows["GLMRUSDT"]["exclusion_reason"] == "EXCLUDED_PRIMARY4_QUALIFICATION_UNAVAILABLE"
     assert rows["AIUSDT"]["exclusion_reason"] == "EXCLUDED_DISPOSITION_HISTORY_ONLY"
-
 
 def test_k2_market_mover_only_watch_cannot_fill_primary_slot():
     result = _build(
@@ -136,7 +123,7 @@ def test_k2_remains_presentation_only_and_emits_no_trade_score():
     assert result["safety"]["decision_authority"] == "NONE"
     assert result["safety"]["execution_effect"] == "NONE"
     assert result["safety"]["canonical_ready_mutation"] is False
-    assert result["selection"]["selection_method"] == "SEMANTIC_LEXICOGRAPHIC_NO_SCORE"
+    assert result["selection"]["selection_method"] == "EXACT_CURRENT_M19_TRADEABILITY_LEXICOGRAPHIC_NO_SCORE"
     assert not any("score" in key.lower() for row in result["rows"] for key in row)
 
 

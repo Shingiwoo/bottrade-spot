@@ -18,16 +18,13 @@ def test_p3_primary4_operator_status_consistent_with_board_near_gate():
     assert "matches.length !== 1" in guard
 
 
-def test_p3_primary4_and_quick_lens_fail_closed_on_unverified_near():
+def test_p3_primary4_and_quick_lens_use_m37_tradeability_without_forging_ready():
     source = JS.read_text(encoding="utf-8")
-    guard = source.split("function operatorReconciliationDisposition(", 1)[1].split(
-        "function renderQuickLensState()", 1
-    )[0]
-    assert "verifiedNearForPresentation(row, payload)" in guard
-    assert '"WATCH · BS NEAR UNVERIFIED"' in guard
-    assert 'if (lens === "NEAR_ENTRY" && !verifiedNearForPresentation(row, payload)) return false;' in guard
+    assert "function primaryTradeabilityPresentation(row, payload)" in source
+    assert '"READY · CANONICAL"' in source
+    assert '"NEAR ENTRY · M19 QUALIFIED"' in source
+    assert '"REENTRY · M19 RECLAIM"' in source
+    assert '["NEAR_ENTRY","REENTRY"].includes(String(row?.primary4_tradeability_state || ""))' in source
     assert 'if (!quickLensMatches(row, payload)) card.classList.add("lens-dim");' in source
-    assert ".filter(row => quickLensMatches(row, payload))" in source
-    assert 'const presentation = operatorReconciliationDisposition(row, payload);' in source
-    assert 'Reconciliation proximity only · no entry authority' in source
+    assert 'const presentation = primaryTradeabilityPresentation(row, payload);' in source
     assert "primaryRowForSlot(payload, slot)" in source
