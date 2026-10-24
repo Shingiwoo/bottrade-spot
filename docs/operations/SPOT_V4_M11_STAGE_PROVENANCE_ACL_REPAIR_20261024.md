@@ -83,21 +83,60 @@ logic M11.
 
 ## Production acceptance
 
-**Status: PENDING_VPS_VERIFY**
+**Status: DONE / VPS VERIFIED**
 
-Acceptance final wajib:
+Natural production timer cycle pada exact merged release menghasilkan:
 
 ```text
-PASS_RESEARCH_STAGE_RECEIPT_CYCLE
-checked > 0
-native_watch_enabled = true
-ready_mutation = false
-paper_mutation = false
-be_mutation = false
-live_order_change = false
-timer = active/enabled
-ExecStart = exact merged release a5ce67a3...
+evaluated_at          = 2026-10-24T11:49:44.350388+00:00
+status                = PASS_RESEARCH_STAGE_RECEIPT_CYCLE
+checked               = 5
+receipts_appended     = 0
+native_watch_enabled  = true
+native_watch_checked  = 5
+native_watch_appended = 3
+ready_mutation        = false
+paper_mutation        = false
+be_mutation           = false
+live_order_change     = false
+telegram_mutation     = false
 ```
 
-Dokumen ini tidak boleh dipromosikan menjadi DONE sampai natural timer cycle production
-memenuhi acceptance di atas.
+`receipts_appended=0` bukan kegagalan dan tidak diubah menjadi synthetic Stage.
+Current causal cohort memang menghasilkan satu `BROKEN_SUPPORT_OR_INVALIDATION`
+dan empat `NO_CAUSAL_NEW_STAGE_EVENT`; owner tetap memproses lima kandidat secara
+natural. Tiga Native WATCH receipts yang valid dipersist, tanpa promosi READY.
+
+Journal service cycle yang sama mencatat:
+
+```text
+UNIFIED_OPPORTUNITY_STAGE_RECEIPT_SIDECAR status = PASS
+returncode                                      = 0
+service completion                              = Deactivated successfully / Finished
+wall clock                                      = 11m36.863s
+timer                                           = active / enabled
+ExecStart                                       = exact release a5ce67a3...
+```
+
+Production receipt:
+
+```text
+/var/lib/bottrade-spot-s8/bs/research/m11_stage_provenance_fix_20261024/deploy.receipt.txt
+FINAL_VERDICT = PASS_CONTROLLED_DEPLOY
+VPS_VERIFY    = PASS
+```
+
+Module parity SHA256:
+`d2b4f6ae6588594c2c0fe8ce456345357145468fb7e56bd7bd7b6fc4d15c25fb`.
+
+## Final verdict
+
+```text
+REPAIR PASS
+TEST PASS
+DEPLOY PASS
+VPS VERIFY PASS
+GIT DOCS UPDATED
+```
+
+M11 Stage provenance selesai. M37/Web/Primary-4 tetap di luar scope sesi ini.
