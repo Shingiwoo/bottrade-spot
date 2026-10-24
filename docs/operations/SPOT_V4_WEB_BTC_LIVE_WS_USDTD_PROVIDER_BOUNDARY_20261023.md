@@ -64,3 +64,13 @@ Candidate Workspace identity matching is explicitly unchanged. A stale Board
 selection may continue to show `SELECTED BS PLAN STALE` even when a fresh manual
 symbol search can load the current workspace; stale opportunity/generation tuples
 must remain fail-closed.
+
+## 2026-10-25 — Production closeout
+
+Final source is PR #1627 merge `884a5802cb095dc577d60343a0ba5178dc43ff4c`, deployed as immutable Web release `web-btc-route-projection-884a5802-20261025` with rollback `web-canonical-snapshot-stability-a34f32a0-20261024`.
+
+Cold-start acceptance passed: requesting current live-root starts only the existing singleton market stream, then strict `fresh_btc_usdt_price()` projection becomes available. Production localhost and public-domain verification showed HTTP 200/FRESH and matching `BINANCE_SPOT_ROLLING_WS` BTC prices on live-root and Candidate Workspace. `/api/latest` retained the same projection behavior.
+
+No frontend asset was replaced. Existing `market_stream.py`, `static/app.js`, and `static/candidate-workspace.js` hashes were preserved. Candidate Workspace exact-selection identity checks remain fail-closed; the repair does not make an old opportunity/generation tuple current.
+
+Two guarded deployment attempts of PR #1626 rolled back automatically and are retained as negative acceptance evidence: one caught cold exchangeInfo cache bootstrap on Candidate Workspace, and one proved root reads did not yet activate the singleton stream. PR #1627 repaired that activation dependency without adding a second stream, endpoint, service, trading authority, or order path.

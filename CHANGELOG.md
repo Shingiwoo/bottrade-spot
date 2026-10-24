@@ -1,3 +1,13 @@
+## 2026-10-25 — Web BTC route-projection production closeout
+- **Implementation:** PR #1626 added shared BTC quote projection; PR #1627 added cold-start activation of the existing singleton market stream. Final production source merge is `884a5802cb095dc577d60343a0ba5178dc43ff4c`.
+- **Deployment:** immutable Web release `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-btc-route-projection-884a5802-20261025`; rollback remains `web-canonical-snapshot-stability-a34f32a0-20261024`.
+- **Acceptance:** cold `/api/v3/live-root` activated the existing singleton stream and projected fresh `BINANCE_SPOT_ROLLING_WS` BTC price to `/api/latest`, live-root, and Candidate Workspace. Production verify observed the same BTC price across all three read-models with sub-2s quote age.
+- **Domain parity:** three localhost and three `https://bot.frixcore.com` verification rounds returned HTTP 200/FRESH; live-root and GMX Candidate Workspace consistently exposed the same rolling BTC quote source.
+- **Preserved bytes:** `market_stream.py`, `static/app.js`, and `static/candidate-workspace.js` are unchanged from the prior release. Candidate exact identity/generation fail-closed logic is unchanged; a stale Board selection may still correctly show `SELECTED BS PLAN STALE`.
+- **Safety:** Web-only presentation/read-model repair. No new service/feed, no second WebSocket stream, no BS/PAPER/READY/Telegram/BE/LIVE/order/timer change. Existing singleton stream performs its normal cold bootstrap exchangeInfo refresh.
+- **Deploy history:** two earlier PR #1626 cutover attempts were automatically rolled back by guards (first: cold exchangeInfo workspace 503 before cache warm-up; second: singleton stream not activated by root read). Neither failed attempt remained active.
+- **Receipt:** `/mnt/spot/research/ops_audit_receipts/root/web_btc_route_projection_884a5802_20261025.txt`.
+
 ## 2026-10-25 — Web BTC live projection parity repair candidate
 - **Incident:** production Binance rolling WebSocket was healthy and `/api/latest` exposed a fresh BTC/USDT presentation quote, while the current homepage `/api/v3/live-root` and `/api/v2/candidate-workspace/{symbol}` returned no `market_reference.btc_usdt_price`. The UI therefore showed `NO LIVE PRICE` / `—` even though the existing Web stream had a valid quote.
 - **Root cause:** the 2026-10-23 BTC rolling-WS patch projected the existing stream quote only inside `/api/latest`. The homepage subsequently uses `/api/v3/live-root`, and Candidate Workspace has its own GET read-model, so those routes never received the same presentation-only projection.
