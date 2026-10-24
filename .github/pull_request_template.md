@@ -1,3 +1,19 @@
+## ATURAN UTAMA: SATU PERBAIKAN SAMPAI PRODUKSI (OWNER 24 OCT 2026)
+- [ ] AUDIT: satu gejala aktual, bukti awal, akar masalah, acceptance.
+- [ ] REPAIR: perubahan terkecil di komponen existing; tanpa sistem, fitur atau syarat baru.
+- [ ] TEST: hasil tes minimal positif dan negatif terkait perbaikan.
+- [ ] DEPLOY: acceptance lulus → langsung deploy melalui jalur existing; sertakan versi produksi.
+- [ ] VPS VERIFY: buktikan dari VPS aktual masalah awal sudah teratasi; jika gagal, perbaiki lingkup sama atau rollback.
+- [ ] GIT DOCS UPDATED: perbarui berkas dokumentasi Git existing setelah hasil VPS terverifikasi.
+- [ ] BATAS SESI 20–30 MENIT: jika belum tuntas, nyatakan BLOCKED dan gate terakhir yang lulus.
+
+DONE hanya jika REPAIR PASS → TEST PASS → DEPLOY PASS → VPS VERIFY PASS → GIT DOCS UPDATED.
+PR merged atau tes lulus saja BUKAN selesai. Tidak boleh beralih ke masalah lain sebelum tuntas.
+**Bukti:** satu gejala awal; file/perbaikan; hasil tes; commit/release produksi; verifikasi VPS; rollback; tautan dokumentasi Git.
+**Pengecualian hanya untuk policy/docs murni:** deploy = aturan merged ke Git authoritative dan terbaca di checkout VPS; tidak perlu restart aplikasi.
+**NO-GO:** fitur/sistem/modul/service/timer/gateway/feeder baru tetap dilarang, meskipun dengan persetujuan.
+
+---
 ## HARD STOP — OWNER BAN ON NEW SYSTEMS, FEATURES AND WORKAROUNDS (24 OCT 2026)
 
 - [ ] **EXISTING-ONLY:** Every changed runtime component, feature, service, timer, provider, storage and data path already existed before the change. Name each exact existing component and current operational failure below.

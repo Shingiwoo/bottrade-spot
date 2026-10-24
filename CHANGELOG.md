@@ -1,3 +1,7 @@
+## 2026-10-24 — Owner one-repair production-verification principle
+- Bind Codex and operator to one existing issue at a time: Audit → Repair → minimal relevant Test → immediate Deploy → real VPS Verify; update existing Git documentation only after production verification.
+- DONE requires REPAIR PASS / TEST PASS / DEPLOY PASS / VPS VERIFY PASS / GIT DOCS UPDATED. If unresolved within 20–30 minutes, report blocker, not PASS. This is policy only; no new services or trading changes.
+
 ## 2026-10-24 — Owner hard freeze: NO new systems, features, or workaround modules
 - Permanent existing-only directive applies to Codex, all AI agents and operator tasks even when a proposed out-of-system change has explicit approval. Repair existing components until timely market information and correctly gated READY are restored; forbid additional services, timers, feeders, gateways, pipelines, dashboards or alternate architectures. Update AGENTS.md, canonical CHANGE_CONTROL and architecture freeze, README and PR template.
 - Tighten existing canonical governance checker to reject additions of runtime files and services in diffs, while retaining existing controls and docs/tests. No trading/runtime/network changes. The newly introduced G1B offline inbox timer is separately disabled pending correction of existing data sourcing.
