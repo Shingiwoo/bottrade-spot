@@ -1441,3 +1441,25 @@ MARKET_MOVERS_REMAIN_DISCOVERY_ONLY = YES
 CANDIDATE_WORKSPACE_DEEP_INSPECTION_OWNER = YES
 ```
 
+
+
+## 2026-10-24 — S8 Pure BS pre-expansion selection repair (NOT DEPLOYED)
+
+**Operator requirement:** prioritize *all* eligible coins showing early precursors before a major price expansion, not BMT specifically, while preserving FAST/MEDIUM/SWING canonical decision gates and monitoring after corrections. This is an in-place repair to an existing selector, **not** a new screener, score, READY path, service, or time-based alert.
+
+### Verified cause and bounded remedy
+
+- S8 native Pure-BS `spot_v4_bs_pure_discovery_refresh_v1/latest.json` snapshot contained **358 eligible**, capped to **60 selected**. Its existing sort ordered WATCH/ARMED provenance first and **maximum current-or-historical peak forward return descending** next. All 60 selected had a previous peak >5%; **80 ARMED candidates below a 4% previous peak were entirely omitted** from the selected cohort. This structurally biases the downstream Phase 1–8 universe toward already expanded coins. The source retained BMTUSDT at Pure-BS rank 1, while BMT remained Phase5 `WAIT_THESIS_RESET` after Phase4 thesis invalidation; the failure of READY is distinct from early detection.
+- Existing script `scripts/spot_v4_bs_pure_discovery_refresh_v1.py` was minimally adjusted **within the same cap of 60**: PASS A reserves at most one-third of available slots for existing ARMED/WATCH observations with **both** current and past peak checkpoint-relative movement <4%, sorted by original WATCH/ARMED membership then earliest-observed recency; PASS B fills the remaining slots from the original legacy priority order. Unarmed observations cannot displace WATCH/ARMED. The <4% value is an **admission proxy only, not a verified stage, entry signal, or market suitability score**.
+- The new cohort must pass **unchanged** Phase3 structural analysis → Phase4 generation/requalification → Phase5 entry guard → Phase6 market/risk qualification → Phase7 target geometry → canonical Phase8 READY, with BTC/USDT.D, 4% minimum room, and anti-chase preserved. No earlier `READY` is fabricated; Peak/current move remains visible for explanation, but historical peak alone no longer consumes all 60 slots.
+- Existing no-new-system/no-extra-cap/source-parity contracts preserved: script and two existing Phase9C tests only. No new scan, job, table, endpoint, Web selection schema, strategy or executor.
+
+### Source and test evidence
+
+- New branch: `fix/s8-pure-bs-preexpansion-priority-20261024`. Prior incorrect READY-only draft PR **#1596 closed without merge**; it would have hidden pre-pump WATCH/NEAR candidates instead of repairing upstream selection.
+- Isolated **3/3 regression functions PASS** using the real patched Python source on VPS with module imports stubbed, no production mutation: original selection semantics; early-armed coexistence with active candidates; unarmed must not displace an existing watch. Exact downstream source inspection found no strict consumer check on the selection_policy string: Unified Opportunity consumes only `selected` opportunities.
+- **Snapshot-only, non-executable counterfactual:** 20 PRE-EXPANSION **PROXY** + 40 original active candidates = 60; **11/11 active canonical READY names were still inside** selected simulated universe at evaluation time. This is **not** evidence that 20 early candidates satisfy market structure, room, volume or fresh-entry policy. Validation on multi-day as-of snapshots, full integration, next-cycle READY parity and actual Web response is still required before production release.
+
+### Deployment / rollback status
+
+**REPAIR CODE COMMITTED TO REVIEW BRANCH; DEPLOY NOT PERFORMED; VPS PRODUCTION NOT MODIFIED.** No merge, promotion or restart. MUST use existing immutable-release + rollback procedure. Record exact SHA, service health, candidate-cohort before/after, ready-owner parity, no LIVE/PAPER/BE change, and Web Priority-4 evidence before declaring PASS. If any canonical READY candidate is lost or early selected evidence cannot be processed safely, do not deploy or rollback. The bounded quota may need adjustment against measured false positives before production use. This document records a scoped work-in-progress, **not completed acceptance**.
