@@ -91,6 +91,9 @@ def _base_row(symbol: str, opportunity_id: Any = None) -> dict:
         "extension_flag": None,
         "market_rank": None,
         "pure_bs_rank": None,
+        "pure_bs_current_move_pct": None,
+        "pure_bs_peak_move_pct": None,
+        "pure_bs_move_as_of": None,
         "fresh_rotation_rank": None,
         "identity_quality": "EXACT_OPPORTUNITY" if opportunity_id else "SYMBOL_ONLY",
         "_flags": {
@@ -464,6 +467,16 @@ def _opportunity_rows(unified_opportunities: list[dict], rows: dict, now: dateti
             if source:
                 sources.add(source)
                 _mark_source(row, source, freshness=prov.get("observed_at"))
+                if source == "PURE_BS":
+                    payload = _as_dict(prov.get("payload"))
+                    current_move = payload.get("current_move_pct")
+                    peak_move = payload.get("peak_move_pct")
+                    if type(current_move) in (int, float):
+                        row["pure_bs_current_move_pct"] = float(current_move)
+                    if type(peak_move) in (int, float):
+                        row["pure_bs_peak_move_pct"] = float(peak_move)
+                    if row.get("pure_bs_current_move_pct") is not None or row.get("pure_bs_peak_move_pct") is not None:
+                        row["pure_bs_move_as_of"] = prov.get("observed_at")
         if raw.get("pure_bs_selected") is True:
             sources.add("PURE_BS")
             row["pure_bs_rank"] = raw.get("pure_bs_rank")
@@ -1225,6 +1238,9 @@ def build_candidate_reconciliation(
             "fast_strength_state": row.get("fast_strength_state"),
             "extension_flag": row.get("extension_flag"),
             "pure_bs_rank": row.get("pure_bs_rank"),
+            "pure_bs_current_move_pct": row.get("pure_bs_current_move_pct"),
+            "pure_bs_peak_move_pct": row.get("pure_bs_peak_move_pct"),
+            "pure_bs_move_as_of": row.get("pure_bs_move_as_of"),
             "fresh_rotation_rank": row.get("fresh_rotation_rank"),
             "market_rank": row.get("market_rank"),
             "identity_quality": row.get("identity_quality"),
