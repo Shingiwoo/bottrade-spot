@@ -51,8 +51,29 @@ def get_public_market_json(path: str, params: Mapping[str, Any] | None,
     if not uid_text.isdecimal() or int(uid_text) == 0:
         raise MarketOnlyRejected("dedicated nonroot broker UID not configured")
     uid = int(uid_text)
+    requested_params = {} if params is None else dict(params)
+    # Binance includes symbols with Unicode characters in legitimate USDT
+    # markets. The UDS contract deliberately requires ASCII query scalars:
+    # re-encode ONLY the fixed public rolling-ticker symbols JSON using
+    # RFC 8259 Unicode escapes, without changing its meaning or GET allowlist.
+    if path == "/api/v3/ticker" and "symbols" in requested_params:
+        raw_symbols = requested_params["symbols"]
+        if not isinstance(raw_symbols, str):
+            raise MarketOnlyRejected("rolling symbols must be JSON string")
+        try:
+            parsed_symbols = json.loads(raw_symbols)
+        except (ValueError, TypeError) as exc:
+            raise MarketOnlyRejected("rolling symbols JSON invalid") from exc
+        if (not isinstance(parsed_symbols, list)
+                or not 1 <= len(parsed_symbols) <= 100
+                or any(not isinstance(v, str) or not v or len(v) > 64
+                       for v in parsed_symbols)):
+            raise MarketOnlyRejected("rolling symbols list invalid")
+        requested_params["symbols"] = json.dumps(
+            parsed_symbols, separators=(",", ":"), ensure_ascii=True,
+        )
     permitted_path, permitted_params = public_request_path({
-        "method": "GET", "path": path, "params": {} if params is None else dict(params),
+        "method": "GET", "path": path, "params": requested_params,
     })
     # Binance includes permissionSets by default. The complete exchangeInfo
     # reply now exceeds our intentional 16 MiB broker cap. Only the isolated S8
