@@ -1,3 +1,52 @@
+## 2026-10-25 — Fresh Rotation worker-14 production acceptance
+
+The S8-only bounded worker policy from PR #1624
+(`a17aa759be3bd48733fe149a91f225ef84281d39`) is production verified.
+
+The scanner source remains unchanged and the protected S8 wrapper invokes the
+existing scanner with:
+
+```text
+--workers 14
+```
+
+while non-S8/default scanner behavior remains 12 workers.
+
+Controlled full-path benchmark evidence:
+
+```text
+worker 12 = 159.557s
+worker 14 = 130.647s
+reduction = 18.12%
+speedup   = 1.221x
+```
+
+Natural production validation on a genuinely stale Fresh snapshot completed in
+**116.397s** with returncode 0 and refresh status PASS. Core discovery counts
+remained aligned with the benchmark:
+
+```text
+Stage-1 selected   = 247
+Stage-1 qualified  = 214
+Stage-2 selected   = 90
+final candidates   = 38
+Top-10             = 10
+```
+
+The exact Fresh window emitted 963 public-market sender receipts: 961 HTTP 200
+and two HTTP 400 TICKER responses, with no HTTP 429/418. The same two TICKER
+400 responses were present under both benchmark worker settings, so they are not
+a worker-14 regression. Public-market broker capacity remains 16 active requests
+and shared client pacing remains 18 requests/s.
+
+Scanner/client blobs are unchanged. No discovery threshold, score, ranking,
+Market Mover semantic, TTL, candidate authority, READY, PAPER, Telegram,
+BE/LIVE or order behavior changed.
+
+The complete controlled Unified BS cycle still required about **541 seconds
+(9m01s)**, so this repair closes Fresh Rotation runtime only. End-to-end cadence
+and cross-stage market-data reuse remain separate ONE-FIX scopes.
+
 ## 2026-10-25 — Fresh Rotation S8 bounded worker candidate
 
 S8 Fresh Rotation may use an explicit **14 scanner workers** while preserving
