@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT — Modul, Arsitektur, Akses & Repair Runbook — 24 Oktober 2026
 
 Status: **CURRENT OPERATIONAL MAP / DOCUMENTATION ONLY**  
-Latest repair baseline yang diaudit: `a12ca178aa93383db69538aa366800bd374c4381`
+Latest repair baseline yang diaudit: `a96a3d75c65fe04454c97855e0672e150e81b9ee`
 Repo: `Shingiwoo/bottrade-spot`
 
 Dokumen ini adalah indeks operasional untuk **M01–M40 existing**. Semantik canonical tetap di `docs/canonical/`; exact deployed runtime/receipt menang untuk status yang berjalan. Repair terbaru Web atomic canonical read didokumentasikan di `docs/operations/SPOT_V4_WEB_ATOMIC_CANONICAL_READ_20261024.md`.
@@ -215,7 +215,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** eligible symbol universe untuk scanner/ticker/mover/rotation.
 - **Source/code utama:** `docs/canonical/SECTOR_REGISTRY.md` (Universe), `docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY.md`, modul native discovery di `screener_v33/`.
 - **Relasi/authority:** M03/M04/M05/M06; tidak memutuskan BUY. **CANONICAL UNIVERSE**.
-- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Status/delta terbaru:** PR #1618/#1619 deployed pada Unified BS release `f56f86f582727c1281263211f477ea8f8a24a070`. M19 Final Qualification Evidence memakai bounded `ThreadPoolExecutor` hanya setelah exact `opportunity_id + generation_id` validation: default 6 worker, hard max 8; shared `BinancePublicClient` tetap owner pacing/exact-as-of cache. Identity freeze, retained-generation handling, deterministic sort/event classification dan publication tetap serial. Controlled production smoke 11 entryable candidates = 38.114453s; latest audit 8 candidates = 30.410317s. Semantik qualification/READY tidak berubah.
 - **Access profile:** **S8 — Unified BS protected runtime UID979**
 - **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
 - **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
@@ -635,7 +635,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** external intelligence observation, catalyst annotations, optional score context.
 - **Source/code utama:** `external_intelligence_shadow_v1.py`, `public_social_source_radar_v1.py`, Web `/api/v2/external-intel`.
 - **Relasi/authority:** M09/M27/M28/M37; **SHADOW/OBSERVATION**; no order authority.
-- **Status/delta terbaru:** External Intelligence production repair tetap verified; current audit API source fresh 7/9, sources_error=0. Web consumes read-only bind; no authority transfer.
+- **Status/delta terbaru:** External Intelligence collector sendiri tetap fresh pada audit current (`sources_fresh=7`, `sources_error=0`) dan Web tetap read-only. Namun cycle terbaru menunjukkan downstream `spot_v4_early_evidence_bridge_v1.py` gagal atomic temp-write dengan `PermissionError` pada `/var/lib/bottrade-spot-s8/bs/research/spot_v4_early_evidence_bridge_v1/.latest.json.<pid>.tmp`; akibatnya Early Evidence Forward Validation dan Sonar attribution/lineage/requalification pada cycle tersebut SKIP. Ini blocker permission/owner M30/M36 terpisah, bukan alasan mengubah discovery/READY.
 - **Access profile:** **EXT — External/Social Intelligence**
 - **Runtime/path:** Existing fail-open sidecar inside Unified BS `spotv4bs`; writer `/var/lib/bottrade-spot-s8/bs/research/spot_v4_external_intelligence_shadow_v1`; Web read-only bind.
 - **Akses normal:** SentinelX read via S8 ACL; Web read-only.
@@ -725,7 +725,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** refreshed main stage snapshots, paper consumer wake-up and receipts; Web uses isolated immutable `presentation/current` symlink.
 - **Source/code utama:** systemd `spot-v4-unified-bs-v1.timer/service`, `spot-v4-canonical-signal-dev-paper-v1.timer`, `ops/systemd/`, `deploy/`, `scripts/ops/`.
 - **Relasi/authority:** mengorkestrasi M04–M24 dan M37, tidak mempromosikan shadow otomatis. Git commit tidak sama dengan deployment; root commands milik operator.
-- **Status/delta terbaru:** Unified BS/PAPER/Web core timers/services remain active. Atomic-Web natural verification observed Unified BS `activating` beyond nominal 5-minute interval; treat as separate M36 producer-performance observation. Micro UID980 and ETF institutional-flow services remain FAILED at latest audit and are source-specific issues.
+- **Status/delta terbaru:** Unified BS/PAPER/Web core tetap active. Unified BS ExecStart kini pinned ke release `f56f86f582727c1281263211f477ea8f8a24a070` melalui `zzzzzzz-final-qualification-bounded-parallel-20261024.conf`. M19 Phase-6 latency membaik tetapi service masih dapat `activating` lebih lama dari nominal interval 5 menit; audit current juga menemukan Early Evidence Bridge permission failure downstream M30. Micro UID980 dan ETF institutional-flow tetap source-specific FAILED. Semua isu tersebut harus dipisahkan per owner/session.
 - **Access profile:** **SYSTEMD — Systemd / scheduler / storage**
 - **Runtime/path:** `/etc/systemd/system/spot-v4-*`, `/opt/bottrade-spot/releases`, `/var/lib/bottrade-spot-s8`, Web presentation root.
 - **Akses normal:** Metadata read non-root; edits/deploy/restart root.
@@ -755,7 +755,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** HTTP 200/401/403 and explicitly labelled data state.
 - **Source/code utama:** `spot_v4_web/web_access.py`, middleware di `app.py`, `docs/operations/SPOT_V4_ATTENTION_SONAR_PUBLIC_UI_PRIVATE_EVIDENCE_20261022.md`.
 - **Relasi/authority:** M37 and browser. Sonar public harus tetap render ketika private `/api/v2/research/evidence` 401; jangan bypass private auth.
-- **Status/delta terbaru:** public Sonar and authenticated `/api/v2/research/evidence` tetap dibedakan (401 tanpa login); Web manual write endpoint milik Custom/Focused tidak punya READY authority.
+- **Status/delta terbaru:** public Sonar dan authenticated `/api/v2/research/evidence` tetap dipisahkan. External operator juga telah membuat hostname `btc-context.frixcore.com` untuk existing read-only GET `/api/v3/macro-roadmap`: Cloudflare WAF membatasi source IPv4 BF `217.216.109.127`, method GET, exact path dan secret `X-API-Key`; unauthorized VPS smoke = 403 dan authorized BF IPv4 smoke tercatat 200. Ini external Cloudflare routing/security config, bukan endpoint/service/authority baru; secret tidak boleh masuk Git/chat/log.
 - **Access profile:** **AUTH — Web access/privacy**
 - **Runtime/path:** Existing `web_access.py` / app auth middleware.
 - **Akses normal:** Public GET vs private endpoints; manual writes require configured authorization.
@@ -785,7 +785,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** pass/fail receipts, permanent docs/commit under Git when modifications are done.
 - **Source/code utama:** `tests/`, `docs/releases/`, `docs/operations/`, `/mnt/spot/research/ops_audit_receipts` (root/agent, sanitized), `README.md`.
 - **Relasi/authority:** gating seluruh module changes; zero-paid GitHub CI policy; focused/local VPS tests + exact runtime receipt. Dokumentasi boleh mengubah Git docs tetapi tidak memberi trading/runtime authority.
-- **Status/delta terbaru:** Latest repair baseline audited: main `a12ca178aa93383db69538aa366800bd374c4381` (PR #1615/#1616). Atomic Web receipt `/mnt/spot/research/ops_audit_receipts/root/web_atomic_snapshot_a34f32a0_20261024.txt`; natural verification 155/155 localhost + 155/155 domain HTTP200 and natural `UPDATING -> FRESH` transition.
+- **Status/delta terbaru:** Latest repair baseline audited: main `a96a3d75c65fe04454c97855e0672e150e81b9ee`. M19 bounded-concurrency production acceptance is recorded in canonical Qualification + `SPOT_V4_FINAL_QUALIFICATION_BOUNDED_CONCURRENCY_20261025.md`; Web atomic receipt remains valid. BTC-context external Cloudflare connectivity receipt is in `SPOT_V4_WEB_PRIVATE_DOMAIN_GLOBAL_NAV_20261021.md`. Current unresolved runtime observations (M30 bridge permission, Micro, ETF, long BS cycle) remain separate and are not closed by documentation.
 - **Access profile:** **OPS — Tests / receipts / release governance**
 - **Runtime/path:** `tests/`, `docs/operations/`, `docs/releases/`, `/mnt/spot/research/ops_audit_receipts`.
 - **Akses normal:** SentinelX reads group-accessible receipts; local focused tests.
@@ -825,7 +825,7 @@ Root umumnya hanya untuk systemd/drop-in/daemon-reload/restart, immutable releas
 2. M37 atomic canonical read sekarang mencegah mixed-generation commit; bounded last-completed snapshot <=600s hanya untuk producer update.
 3. External Intelligence tetap source-specific FRESH pada audit terbaru; scoped t.me/DNS egress tidak boleh diperlebar.
 4. Micro UID980 dan ETF institutional-flow services masih FAILED pada audit terbaru; keduanya bukan whole-BS outage.
-5. Unified BS cycle yang lebih panjang dari interval timer adalah observasi M36 terpisah.
+5. Unified BS cycle yang lebih panjang dari interval timer tetap observasi M36 terpisah; M19 bounded concurrency sudah memperbaiki Phase-6 latency tetapi tidak membuktikan seluruh cycle selalu <5 menit.
 6. Strategy/Profile canonical tetap UNPROMOTED.
 7. LIVE exchange execution tetap di luar BS.
 

@@ -1,3 +1,10 @@
+## 2026-10-25 — Architecture sync after bounded M19 qualification repair
+- Updated architecture/runtime maps after PR #1618/#1619: Unified BS now runs immutable release `f56f86f582727c1281263211f477ea8f8a24a070`; M19 Final Qualification Evidence uses bounded parallelism only for independent evidence calculation (default 6, hard max 8) while identity validation/freeze/publication remain serial.
+- Added `docs/operations/SPOT_V4_FINAL_QUALIFICATION_BOUNDED_CONCURRENCY_20261025.md` with owner, access, drop-in, runtime limits, production acceptance and no-authority-change boundaries.
+- Recorded the operator-managed `btc-context.frixcore.com` Cloudflare consumer boundary for existing read-only `/api/v3/macro-roadmap`; this is external edge routing/security configuration, not a new BOTTRADE-SPOT component.
+- Recorded current unresolved runtime observations separately: Early Evidence Bridge atomic temp-write permission failure causing downstream Sonar lineage skip, Micro UID980 failed, ETF institutional-flow failed, and long Unified BS cycles.
+- Documentation/architecture only; this sync changes no runtime, systemd, network, ACL, qualification semantics, READY, PAPER, Telegram, BE or LIVE state.
+
 ## 2026-10-24 — Final Qualification Evidence bounded-parallel production closeout
 - **Implementation:** PR #1618 merged as `f56f86f582727c1281263211f477ea8f8a24a070`. Production exact immutable release is `/opt/bottrade-spot/releases/f56f86f582727c1281263211f477ea8f8a24a070`; rollback is the prior release `/opt/bottrade-spot/releases/a5ce67a3995ba555c8dd113470c0a82358d1acd1` by removing the final qualification drop-in and daemon-reloading systemd.
 - **Production acceptance:** a controlled timer-paused natural Unified BS smoke cycle completed with service result `success`. Phase-6 received **11 entryable candidates** and completed in **38.114453s**, below the unchanged 90s sidecar timeout. This compares favorably with the pre-repair evidence of 5 candidates taking 40.344761s and a 14-candidate cycle reaching `TimeoutExpired` at 90s.
