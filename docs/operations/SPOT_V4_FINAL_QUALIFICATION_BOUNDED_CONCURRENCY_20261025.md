@@ -76,7 +76,7 @@ These runtime numbers are observations, not guaranteed latency SLAs.
 ## Current separate runtime observations
 
 Do not mix these with this completed repair:
-- Unified BS can still be `activating` for a long cycle; M36 performance observation remains separate.
+- Unified BS can still be `activating` for a long cycle; M36 performance observation remains separate. Latest post-closeout audit additionally found `spot-v4-unified-bs-v1.timer` enabled but `inactive/dead` after being stopped at 19:38:19 CEST; last triggered service completed successfully at 19:39:25 CEST. Do not attribute this scheduler state to the completed M19 concurrency repair.
 - External Intelligence collector reports fresh source coverage, but a current cycle showed `PermissionError` while `spot_v4_early_evidence_bridge_v1.py` attempted an atomic temp write under its S8 research namespace; downstream forward-validation/Sonar lineage skipped. That is a separate M30/M36 ownership/permission issue.
 - Micro UID980 and ETF institutional-flow services remain source-specific failed services in the latest audit.
 
