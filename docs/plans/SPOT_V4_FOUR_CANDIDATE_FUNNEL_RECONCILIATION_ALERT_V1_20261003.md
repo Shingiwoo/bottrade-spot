@@ -1441,3 +1441,43 @@ MARKET_MOVERS_REMAIN_DISCOVERY_ONLY = YES
 CANDIDATE_WORKSPACE_DEEP_INSPECTION_OWNER = YES
 ```
 
+
+
+## 2026-10-24 — S8 Pure BS pre-expansion selection repair (NOT DEPLOYED)
+
+**Operator requirement:** prioritize *all* eligible coins showing early precursors before a major price expansion, not BMT specifically, while preserving FAST/MEDIUM/SWING canonical decision gates and monitoring after corrections. This is an in-place repair to an existing selector, **not** a new screener, score, READY path, service, or time-based alert.
+
+### Verified cause and bounded remedy
+
+- S8 native Pure-BS `spot_v4_bs_pure_discovery_refresh_v1/latest.json` snapshot contained **358 eligible**, capped to **60 selected**. Its existing sort ordered WATCH/ARMED provenance first and **maximum current-or-historical peak forward return descending** next. All 60 selected had a previous peak >5%; **80 ARMED candidates below a 4% previous peak were entirely omitted** from the selected cohort. This structurally biases the downstream Phase 1–8 universe toward already expanded coins. The source retained BMTUSDT at Pure-BS rank 1, while BMT remained Phase5 `WAIT_THESIS_RESET` after Phase4 thesis invalidation; the failure of READY is distinct from early detection.
+- Existing script `scripts/spot_v4_bs_pure_discovery_refresh_v1.py` was minimally adjusted **within the same cap of 60**: PASS A reserves at most one-third of available slots for existing ARMED/WATCH observations with **both** current and past peak checkpoint-relative movement <4%, sorted by original WATCH/ARMED membership then earliest-observed recency; PASS B fills the remaining slots from the original legacy priority order. Unarmed observations cannot displace WATCH/ARMED. The <4% value is an **admission proxy only, not a verified stage, entry signal, or market suitability score**.
+- The new cohort must pass **unchanged** Phase3 structural analysis → Phase4 generation/requalification → Phase5 entry guard → Phase6 market/risk qualification → Phase7 target geometry → canonical Phase8 READY, with BTC/USDT.D, 4% minimum room, and anti-chase preserved. No earlier `READY` is fabricated; Peak/current move remains visible for explanation, but historical peak alone no longer consumes all 60 slots.
+- Existing no-new-system/no-extra-cap/source-parity contracts preserved: script and two existing Phase9C tests only. No new scan, job, table, endpoint, Web selection schema, strategy or executor.
+
+### Source and test evidence
+
+- New branch: `fix/s8-pure-bs-preexpansion-priority-20261024`. Prior incorrect READY-only draft PR **#1596 closed without merge**; it would have hidden pre-pump WATCH/NEAR candidates instead of repairing upstream selection.
+- Isolated **3/3 regression functions PASS** using the real patched Python source on VPS with module imports stubbed, no production mutation: original selection semantics; early-armed coexistence with active candidates; unarmed must not displace an existing watch. Exact downstream source inspection found no strict consumer check on the selection_policy string: Unified Opportunity consumes only `selected` opportunities.
+- **Executable read-only VPS snapshot replay of the exact patched Python source:** baseline main-branch source reproduced the production selected 60/60 **exactly**; patched source selected 60/60 consisting of **20 newly admitted early observational proxies** and **40 retained historical leaders** (20 displaced), preserved **11/11 current Canonical READY symbols**, introduced no duplicate symbols or generation identity. This is **not** evidence that the 20 new candidates satisfy market structure, room, volume, or entry policy. Validation on multi-day as-of snapshots, full integration, next-cycle READY parity, and actual Web response is still required before production release.
+
+### Deployment / rollback status
+
+**REPAIR CODE COMMITTED TO REVIEW BRANCH; DEPLOY NOT PERFORMED; VPS PRODUCTION NOT MODIFIED.** No merge, promotion or restart. MUST use existing immutable-release + rollback procedure. Record exact SHA, service health, candidate-cohort before/after, ready-owner parity, no LIVE/PAPER/BE change, and Web Priority-4 evidence before declaring PASS. If any canonical READY candidate is lost or early selected evidence cannot be processed safely, do not deploy or rollback. The bounded quota may need adjustment against measured false positives before production use. This document records a scoped work-in-progress, **not completed acceptance**.
+
+
+### 2026-10-24 revision — REAL native pre-pump status, regression found: NO-GO
+
+This supersedes the earlier **20 candidate <4% proxy** description above. That earlier variant was rejected after inspecting the same-cycle scanner `scan_incremental_v3_3.jsonl`: **19/20 proxy picks had no current main/pump setup** and `first_armed_at` was historical, not current. Never merge that earlier heuristic.
+
+The branch now reads only the existing native scanner artifact `discovery_status.json.output_dir/hasil_screener_v3_3.json` from the **same completed scan cycle**. Validity requires a PASS run, an authorized direct child of the existing discovery run folder, no symlink, bounded size, observed/started/completed times within scanner/cycle age bounds, closed candle, market guard, data freshness, the scanner's existing `best_mode=PRE_PUMP_STRUCTURE_ARMED`, and current `status` in `ARMED`, `WAIT_TRIGGER`, or `PRE_PUMP_WATCH`. `AVOID_CHASE`, missing, inconsistent, or stale evidence cannot be promoted. This remains a Phase 1 discovery/watch priority only, not READY or a trade instruction.
+
+**VPS current-data isolated test (snapshot 2026-10-24 03:41 UTC):**
+- Four focused stdlib regression functions **4/4 PASS**.
+- Exact main-branch baseline reproduced existing Pure BS selection **60/60**.
+- Patched replay using real 03:35 UTC native scanner artifact selected **12/12** current pre-pump status names versus **2/12** in existing baseline; **10 promoted** and **10 displaced**, retaining original 60-slot cap.
+- Existing canonical **12/12 READY** names remained selected.
+- The replay staged a synthetic, time-consistent discovery-status metadata file because SentinelX is **not** authorized to read protected `bs/state`; this is **not live in-place production validation**.
+
+**Blocking downstream regression — DEPLOY REJECTED:** Phase 5 current data shows **ATMUSDT** and **SHELLUSDT** among the ten displaced symbols are `ENTRYABLE_RESEARCH_CANDIDATE` with active generations; Phase 6 still reports `WAIT_LANE_EVIDENCE`, so neither is READY, but neither should lose monitoring by merely changing the Phase 1 cap. Therefore this PR **FAILS coverage preservation** despite 4/4 isolated tests and preserving READY 12/12. Do **not merge/deploy** until the existing selector's bounded admission preserves already-entryable plans **without introducing a cross-phase causal loop**, passes negative tests, and is verified with the exact production release/rollback gate. No application code has been deployed or restarted.
+
+**Current status: BLOCKED / NO-GO; same issue remains open for repair in the existing owner, not a new system.**
