@@ -1463,3 +1463,21 @@ CANDIDATE_WORKSPACE_DEEP_INSPECTION_OWNER = YES
 ### Deployment / rollback status
 
 **REPAIR CODE COMMITTED TO REVIEW BRANCH; DEPLOY NOT PERFORMED; VPS PRODUCTION NOT MODIFIED.** No merge, promotion or restart. MUST use existing immutable-release + rollback procedure. Record exact SHA, service health, candidate-cohort before/after, ready-owner parity, no LIVE/PAPER/BE change, and Web Priority-4 evidence before declaring PASS. If any canonical READY candidate is lost or early selected evidence cannot be processed safely, do not deploy or rollback. The bounded quota may need adjustment against measured false positives before production use. This document records a scoped work-in-progress, **not completed acceptance**.
+
+
+### 2026-10-24 revision — REAL native pre-pump status, regression found: NO-GO
+
+This supersedes the earlier **20 candidate <4% proxy** description above. That earlier variant was rejected after inspecting the same-cycle scanner `scan_incremental_v3_3.jsonl`: **19/20 proxy picks had no current main/pump setup** and `first_armed_at` was historical, not current. Never merge that earlier heuristic.
+
+The branch now reads only the existing native scanner artifact `discovery_status.json.output_dir/hasil_screener_v3_3.json` from the **same completed scan cycle**. Validity requires a PASS run, an authorized direct child of the existing discovery run folder, no symlink, bounded size, observed/started/completed times within scanner/cycle age bounds, closed candle, market guard, data freshness, the scanner's existing `best_mode=PRE_PUMP_STRUCTURE_ARMED`, and current `status` in `ARMED`, `WAIT_TRIGGER`, or `PRE_PUMP_WATCH`. `AVOID_CHASE`, missing, inconsistent, or stale evidence cannot be promoted. This remains a Phase 1 discovery/watch priority only, not READY or a trade instruction.
+
+**VPS current-data isolated test (snapshot 2026-10-24 03:41 UTC):**
+- Four focused stdlib regression functions **4/4 PASS**.
+- Exact main-branch baseline reproduced existing Pure BS selection **60/60**.
+- Patched replay using real 03:35 UTC native scanner artifact selected **12/12** current pre-pump status names versus **2/12** in existing baseline; **10 promoted** and **10 displaced**, retaining original 60-slot cap.
+- Existing canonical **12/12 READY** names remained selected.
+- The replay staged a synthetic, time-consistent discovery-status metadata file because SentinelX is **not** authorized to read protected `bs/state`; this is **not live in-place production validation**.
+
+**Blocking downstream regression — DEPLOY REJECTED:** Phase 5 current data shows **ATMUSDT** and **SHELLUSDT** among the ten displaced symbols are `ENTRYABLE_RESEARCH_CANDIDATE` with active generations; Phase 6 still reports `WAIT_LANE_EVIDENCE`, so neither is READY, but neither should lose monitoring by merely changing the Phase 1 cap. Therefore this PR **FAILS coverage preservation** despite 4/4 isolated tests and preserving READY 12/12. Do **not merge/deploy** until the existing selector's bounded admission preserves already-entryable plans **without introducing a cross-phase causal loop**, passes negative tests, and is verified with the exact production release/rollback gate. No application code has been deployed or restarted.
+
+**Current status: BLOCKED / NO-GO; same issue remains open for repair in the existing owner, not a new system.**
