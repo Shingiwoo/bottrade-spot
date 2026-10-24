@@ -16,7 +16,7 @@ def _build(**overrides):
     return build_candidate_reconciliation(**base)
 
 
-def test_k2_selects_four_semantically_and_never_pads_fifth_candidate():
+def test_k2_never_fills_priority_with_unverified_ready_near_or_watch():
     result = _build(
         unified_opportunities=[
             {"symbol": "READYUSDT", "opportunity_id": "UO-R", "sources": ["PURE_BS"], "pure_bs_selected": True},
@@ -36,15 +36,66 @@ def test_k2_selects_four_semantically_and_never_pads_fifth_candidate():
         ],
     )
     assert result["selection"]["primary4_active"] is True
-    assert result["selection"]["selected_count"] == 4
-    assert result["selection"]["empty_slot_count"] == 0
+    assert result["selection"]["selected_count"] == 0
+    assert result["selection"]["empty_slot_count"] == 4
     assert result["selection"]["selection_method"] == "SEMANTIC_LEXICOGRAPHIC_NO_SCORE"
     selected = [slot["symbol"] for slot in result["selection"]["slots"]]
-    assert selected == ["READYUSDT", "NEARFASTUSDT", "NEARPUREUSDT", "REENTRYUSDT"]
+    assert selected == [None, None, None, None]
+    assert [slot["state"] for slot in result["selection"]["slots"]] == ["EMPTY"] * 4
+    # A PAPER READY flag alone is not an exact BS+PAPER immutable plan.
+    hinted = next(row for row in result["rows"] if row["symbol"] == "READYUSDT")
+    assert hinted["current_disposition"] == "PRIORITY_NOW"
+    assert hinted["exclusion_reason"] == "EXCLUDED_NOT_VERIFIED_CURRENT_READY"
     watch = next(row for row in result["rows"] if row["symbol"] == "WATCHUSDT")
     assert watch["included_in_primary_4"] is False
-    assert watch["exclusion_reason"] == "EXCLUDED_PRIMARY4_CAPACITY"
+    assert watch["exclusion_reason"] == "EXCLUDED_NOT_VERIFIED_CURRENT_READY"
 
+
+
+def test_k2_selects_only_exact_current_bs_and_paper_ready():
+    owner = {
+        "symbol": "READYUSDT", "opportunity_id": "UO-R",
+        "sources": ["PURE_BS"], "pure_bs_selected": True,
+    }
+    context = {
+        "symbol": "READYUSDT", "opportunity_id": "UO-R",
+        "generation_id": "G-R", "lane": "FAST", "entry_reference": 1.0,
+        "plan_status": "CANONICAL_READY", "canonical_ready": True,
+        "authority_mode": "CANONICAL_ACTIVE",
+        "decision_authority": "SPOT_V4_CANONICAL_BS_PLAN_READY_V1",
+        "shadow_only": False, "symbol_only_join": False,
+        "retrospective_join": False,
+        "signal_id": "BSP-1", "plan_hash": "IMMUTABLE-HASH",
+    }
+    paper_ready = {
+        "symbol": "READYUSDT", "opportunity_id": "UO-R",
+        "generation_id": "G-R", "position_state": "READY",
+        "signal_id": "BSP-1", "plan_hash": "IMMUTABLE-HASH",
+    }
+    result = _build(
+        unified_opportunities=[owner],
+        canonical_contexts=[context],
+        ready_pending_positions=[paper_ready],
+    )
+    row = next(x for x in result["rows"] if x["symbol"] == "READYUSDT")
+    assert row["current_ready_identity_source"] == "EXACT_ACTIVE_BS_AND_PAPER_READY"
+    assert row["included_in_primary_4"] is True
+    assert result["selection"]["selected_count"] == 1
+    assert result["selection"]["slots"][0]["symbol"] == "READYUSDT"
+    assert result["selection"]["empty_slot_count"] == 3
+
+    # A mismatched consumer signal hash must not be promoted to the four slots.
+    mismatch = _build(
+        unified_opportunities=[owner],
+        canonical_contexts=[context],
+        ready_pending_positions=[dict(paper_ready, plan_hash="OTHER-HASH")],
+    )
+    wrong = next(x for x in mismatch["rows"] if x["symbol"] == "READYUSDT")
+    assert wrong["canonical_ready"] is True
+    assert wrong["current_ready_identity_source"] is None
+    assert wrong["included_in_primary_4"] is False
+    assert wrong["exclusion_reason"] == "EXCLUDED_NOT_VERIFIED_CURRENT_READY"
+    assert mismatch["selection"]["selected_count"] == 0
 
 def test_k2_one_sand_glmr_ai_regression_uses_empty_slots_not_weak_padding():
     result = _build(
@@ -85,10 +136,9 @@ def test_k2_one_sand_glmr_ai_regression_uses_empty_slots_not_weak_padding():
     assert rows["GLMRUSDT"]["current_disposition"] == "REENTRY_WATCH"
     assert rows["AIUSDT"]["current_disposition"] == "HISTORY_ONLY"
 
-    assert result["selection"]["selected_count"] == 1
-    assert result["selection"]["slots"][0]["symbol"] == "GLMRUSDT"
-    assert [slot["state"] for slot in result["selection"]["slots"][1:]] == ["EMPTY", "EMPTY", "EMPTY"]
-    assert all(slot["reason"] == "NO_QUALIFIED_CURRENT_CANDIDATE" for slot in result["selection"]["slots"][1:])
+    assert result["selection"]["selected_count"] == 0
+    assert all(slot["state"] == "EMPTY" for slot in result["selection"]["slots"])
+    assert all(slot["reason"] == "NO_QUALIFIED_CURRENT_CANDIDATE" for slot in result["selection"]["slots"])
 
     assert rows["ONEUSDT"]["exclusion_reason"] == "EXCLUDED_DISPOSITION_CURRENTLY_INVALID"
     assert rows["SANDUSDT"]["exclusion_reason"] == "EXCLUDED_DISPOSITION_CAPTURED_BUT_EXTENDED"
