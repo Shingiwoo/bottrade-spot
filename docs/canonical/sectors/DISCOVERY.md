@@ -1,3 +1,28 @@
+## 2026-10-24 — S8 Pure Discovery bounded worker runtime policy
+
+The S8 Unified BS native discovery owner may use **12 symbol workers** for its
+existing full-market scan. The legacy/non-S8 discovery default remains **8**.
+
+This is a runtime-only concurrency calibration. It does not change the crypto
+universe, the 400-symbol cap, Pump/Main admission, indicator or strategy rules,
+candidate ranking, revalidation semantics, or any downstream authority.
+
+Safety boundaries remain unchanged:
+
+```text
+S8 discovery workers        = 12
+legacy discovery workers    = 8
+Binance client request cap  = 18 requests/second
+revalidation workers        = 6
+public-market broker cap    = 16 active requests
+```
+
+The change was selected from a controlled S8 broker benchmark using one fixed
+`as_of`: 40 symbols × 1D/4H/1H/15M completed in 30.882s with 8 workers and
+23.964s with 12 workers, with zero request errors and no HTTP 429/418. The
+worker increase therefore uses existing broker headroom without increasing the
+configured request-rate cap.
+
 # Discovery Contract
 
 OWNER: `V4 native discovery`

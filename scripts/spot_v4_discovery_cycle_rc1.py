@@ -31,6 +31,13 @@ LEGACY_RUNTIME_FRAGMENT = "/home/coin_screener_v3_3_35_package"
 # legitimately point at the old interpreter while tests/deploy commands are
 # launched explicitly. All other environment keys remain fail-closed.
 INERT_PARENT_ENV_KEYS = frozenset({"_"})
+LEGACY_DISCOVERY_WORKERS = 8
+S8_DISCOVERY_WORKERS = 12
+DEFAULT_DISCOVERY_WORKERS = (
+    S8_DISCOVERY_WORKERS
+    if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
+    else LEGACY_DISCOVERY_WORKERS
+)
 
 
 def atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
@@ -92,7 +99,7 @@ def run_cycle(
     runtime_root: Path,
     python_path: Path | None = None,
     max_symbols: int = 400,
-    workers: int = 8,
+    workers: int = DEFAULT_DISCOVERY_WORKERS,
     revalidation_workers: int = 6,
     observed_at: datetime | None = None,
     runner: Callable[..., Any] = subprocess.run,
@@ -245,7 +252,7 @@ def main() -> int:
     parser.add_argument("--runtime-root", type=Path, default=Path("/home/coin_screener_v4_0_0_rc1"))
     parser.add_argument("--python", type=Path, default=None)
     parser.add_argument("--max-symbols", type=int, default=400)
-    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--workers", type=int, default=DEFAULT_DISCOVERY_WORKERS)
     parser.add_argument("--revalidation-workers", type=int, default=6)
     args = parser.parse_args()
     try:
