@@ -494,6 +494,67 @@ def _opportunity_rows(unified_opportunities: list[dict], rows: dict, now: dateti
 
 
 
+def _mtf_presentation(market_evidence: Any) -> dict:
+    """Read-only MTF interpretation of exact-opportunity closed-candle RETURNS.
+
+    Percentage changes do not certify bullish/bearish HTF structure or
+    confirm a 15M/5M CHoCH. Keep that uncertainty visible to the operator.
+    """
+    evidence = _as_dict(_as_dict(market_evidence).get('coin_momentum'))
+    returns = _as_dict(evidence.get('returns_pct'))
+    expected = ('24h', '4h', '1h', '15m', '5m')
+    if (evidence.get('source') != 'ORIGINAL_BS_VERIFIED_CLOSED_CANDLE_RETURNS'
+        or evidence.get('structural_trend_verified') is not False
+        or any(type(returns.get(tf)) not in (float,int) for tf in expected)):
+        return {
+            'status':'UNAVAILABLE',
+            'setup':'UNCLASSIFIED',
+            'intraday_relevance':'UNVERIFIED',
+            'reason':'Closed-candle source/identity unavailable; no inferred trend or entry.',
+            'structural_trend_verified':False,
+        }
+    values = {tf:float(returns[tf]) for tf in expected}
+    htf = ('HTF_POSITIVE_MOMENTUM' if
+           all(values[tf]>0 for tf in ('24h','4h','1h')) else
+           'HTF_NEGATIVE_MOMENTUM' if
+           all(values[tf]<0 for tf in ('24h','4h','1h')) else
+           'HTF_MIXED')
+    if values['5m']>0 and values['15m']>0:
+        ltf='15M_AND_5M_RISING'
+        relevance='INTRADAY_MOMENTUM_ACTIVE'
+    elif values['5m']>0 and values['15m']<=0:
+        ltf='5M_REBOUND_15M_NOT_CONFIRMED'
+        relevance='WATCH_15M_CONFIRMATION'
+    elif values['15m']>0 and values['5m']<=0:
+        ltf='15M_RISING_5M_PULLBACK'
+        relevance='WAIT_5M_REVERSAL'
+    else:
+        ltf='15M_AND_5M_NOT_RISING'
+        relevance='WAIT_BOTH'
+    if htf=='HTF_NEGATIVE_MOMENTUM' and values['5m']>0:
+        setup='BEARISH_HTF_SHORT_TERM_REBOUND'
+    elif htf=='HTF_POSITIVE_MOMENTUM' and ltf=='15M_AND_5M_RISING':
+        setup='BULLISH_HTF_CONTINUATION_POTENTIAL'
+    elif htf=='HTF_POSITIVE_MOMENTUM' and ltf=='5M_REBOUND_15M_NOT_CONFIRMED':
+        setup='BULLISH_HTF_PULLBACK_EARLY_RECOVERY'
+    elif htf=='HTF_POSITIVE_MOMENTUM':
+        setup='BULLISH_HTF_LTF_CORRECTION'
+    else:
+        setup='MIXED_OR_WAIT_CONFIRMATION'
+    return {
+        'status':'VERIFIED_RETURNS_ONLY',
+        'setup':setup,
+        'htf_momentum':htf,
+        'ltf_momentum':ltf,
+        'intraday_relevance':relevance,
+        'returns_pct':{tf:round(v,3) for tf,v in values.items()},
+        'as_of':evidence.get('as_of'),
+        'reason':'24H is not a D1 structural trend; no closed-candle BOS/CHoCH proof.',
+        'structural_trend_verified':False,
+        'ready_authority':False,
+    }
+
+
 PRIMARY4_ELIGIBLE_DISPOSITIONS = {
     "PRIORITY_NOW",
     "NEAR_ENTRY",
@@ -1002,6 +1063,13 @@ def build_candidate_reconciliation(
         evaluated_at=market_context_as_of or now.isoformat(),
         current_rows=rendered,
     )
+
+    # Display-only MTF annotation from the already verified exact-opportunity
+    # P2-A market snapshot. Missing data stays explicit UNAVAILABLE; never
+    # graft a symbol-only Market Mover or a historical Native WATCH packet.
+    for row in rendered:
+        projection = observational_rs.get(str(row.get('opportunity_id') or ''))
+        row['mtf_presentation'] = _mtf_presentation(projection)
 
     observational_flow_liquidity = verified_source_flow_liquidity(
         final_state=final_qualification_state,

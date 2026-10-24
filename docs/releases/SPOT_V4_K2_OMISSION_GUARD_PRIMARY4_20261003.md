@@ -148,3 +148,21 @@ Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployme
 The selected symbols are dynamic by design. Runtime acceptance is based on the
 selector contract, omission guard, slot semantics, provenance, and safety
 boundaries rather than any frozen current-market symbol list.
+
+
+## 24 Oktober 2026 — Primary-4 MTF source clarification (Web repair)
+
+**Scope:** Perbaikan informasi di empat kartu Primary-4 existing. Tidak mengubah selector, urutan, exclusion/empty slots, READY, Telegram, S8, ataupun retired G1B.
+
+**Akar masalah:** Primary-4 hanya menunjukkan disposition, FIRST SEEN dan sumber; current MOVEMENT STAGE/SMC masih UNAVAILABLE karena canonical owner belum menerbitkan struktur current. Operator tidak dapat membedakan momentum HTF dan 15M/5M. Persentase kenaikan tidak cukup membuktikan breakdown, BOS, atau CHoCH.
+
+**Patch:**
+- Pakai Market Context original BS yang sudah exact-source validated, dengan closed-bar returns 24H/4H/1H/15M/5M dari original coin_context; tidak menambah Binance request.
+- Tampilkan rebound TF kecil ketika HTF melemah; potensi continuation ketika HTF menguat; koreksi kecil dengan pemulihan 5M; dan MIXED/WAIT dengan persentase serta as-of.
+- Jika identitas, cutoff, data atau provenance gagal: UNAVAILABLE, bukan kesimpulan karangan.
+- 24H return bukan struktur 1D. Momentum positif tidak otomatis berarti bullish market structure. Hasil ditandai VERIFIED_RETURNS_ONLY, structural_trend_verified=false, ready_authority=false.
+- MAXIMUM empat eligible; kandidat tidak dipaksa memenuhi empat slot; primary selection dan trading authority tetap tidak berubah.
+
+**Batas:** Label status intraday masih momentum-observation, bukan jaminan pump hari ini atau prediksi 1–2 hari yang terkalibrasi. Confirmation struktur BOS/CHoCH dan horizon belum tersedia di source exact yang ada; jangan menandainya confirmed.
+
+**Verifikasi:** Python compile + JS syntax dan focused positive/negative regression di worktree. Ini bukan klaim WEB PRODUCTION DEPLOY PASS. Exact source SHA, release/rollback, dan aktual GET/API verification harus tercatat setelah cutover R1 sebelum status diubah.
