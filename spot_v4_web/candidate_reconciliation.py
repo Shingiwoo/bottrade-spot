@@ -539,6 +539,23 @@ def _primary4_eligibility(row: dict) -> tuple[bool, str | None]:
     if not row.get("opportunity_id") and disposition != "PRIORITY_NOW":
         return False, "EXCLUDED_NO_EXACT_OPPORTUNITY_IDENTITY"
 
+    # The four Priority NOW slots are entry decisions, not discovery coverage.
+    # A PAPER/BS READY hint without the exact active Opportunity + Generation
+    # + Signal + immutable plan join is still WATCH, never a tradable slot.
+    # Other protected candidates remain in the reconciliation/watch groups.
+    if not (
+        disposition == "PRIORITY_NOW"
+        and row.get("identity_quality") == "EXACT_OPPORTUNITY"
+        and row.get("canonical_ready") is True
+        and row.get("plan_status") == "CANONICAL_READY"
+        and row.get("current_ready_identity_source") == "EXACT_ACTIVE_BS_AND_PAPER_READY"
+        and row.get("signal_id")
+        and row.get("plan_hash")
+        and row.get("opportunity_id")
+        and row.get("generation_id")
+    ):
+        return False, "EXCLUDED_NOT_VERIFIED_CURRENT_READY"
+
     return True, None
 
 
