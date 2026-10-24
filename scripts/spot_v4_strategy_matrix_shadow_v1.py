@@ -394,7 +394,17 @@ def _run_fast_strength_ingress_sidecar(
             micro_latest = _s8_protected_micro_latest()
         except _S8MicroPathError:
             return {"status": "SKIP_S8_MICRO_PROTECTED_STATE_UNTRUSTED", "execution_effect": "NONE"}
-        command.extend(["--micro-latest", str(micro_latest)])
+        # S8 reads only the dedicated observer handoff, never protected /home.
+        # The Sonar writer publishes this file atomically after a successful pass;
+        # FAST Strength's existing freshness gate rejects missing/stale content.
+        command.extend([
+            "--sonar-latest",
+            str(state_root / "sonar_input_latest.json"),
+            "--fresh-rotation",
+            str(app_root / "research" / "spot_v4_bs_fresh_rotation_refresh_v1" / "fresh_rotation_top10_latest.json"),
+            "--micro-latest",
+            str(micro_latest),
+        ])
     try:
         proc = subprocess.run(
             command,
