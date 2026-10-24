@@ -77,15 +77,14 @@ def test_selection_semantics(mod, tmp_path: Path):
 
     selected = [x for x in snap["candidates"] if x["selected"]]
     assert [x["symbol"] for x in selected] == ["AAAUSDT", "BBBUSDT"]
-    assert snap["selection_policy"] == "PURE_BS_TWO_PASS_PRE_EXPANSION_PROXY_THEN_EXISTING_ACTIVE"
+    assert snap["selection_policy"] == "SAME_NATIVE_CYCLE_PRE_PUMP_ARMED_THEN_EXISTING_RANKING"
     assert snap["discovery_owner"] == "SPOT_V4_UNIFIED_BS"
     assert all(x["generation_episode_id"] is None for x in snap["candidates"])
 
 
-def test_early_armed_candidates_receive_existing_slot_without_losing_active(mod, tmp_path: Path):
-    # Same 60-slot production cap: one third previously unreachable early
-    # candidates are admitted, while historical active leaders stay present.
-    now = datetime(2026, 10, 24, 3, 0, tzinfo=UTC)
+def test_current_native_pre_pump_is_promoted_over_historical_peak(mod, tmp_path: Path):
+    # Only same-cycle scanned pre-pump evidence can displace legacy leaders.
+    now = datetime(2026, 10, 24, 3, 20, tzinfo=UTC)
     tracker = tmp_path / "state" / "forward_high_mover_v4.json"
     tracker.parent.mkdir(parents=True)
     tracker.write_text("{}\\n", encoding="utf-8")
@@ -98,13 +97,39 @@ def test_early_armed_candidates_receive_existing_slot_without_losing_active(mod,
     for i in range(25):
         row = _obs(f"EARLY{i:02d}USDT", now, armed=True,
                    move=0.5, peak=1.0)
-        row["first_discovered_at"] = (
-            now - timedelta(minutes=1+i)).isoformat()
+        row["first_discovered_at"] = (now - timedelta(minutes=1+i)).isoformat()
         rows[row["symbol"]] = row
-
-    original_rows = mod.tracker_rows
-    original_obs = mod.canonical_continuation_observations
-    original_excluded = mod.is_excluded_spot_symbol
+    run_dir = tmp_path / "discovery" / "run_20261024T031500Z"
+    run_dir.mkdir(parents=True)
+    native = [
+        {
+            "symbol": f"EARLY{i:02d}USDT",
+            "best_mode": "PRE_PUMP_STRUCTURE_ARMED",
+            "status": "ARMED",
+            "score": 95-i,
+            "closed_candle_only": True,
+            "snapshot_as_of": (now - timedelta(minutes=6)).isoformat(),
+            "market_guard": {"passed": True},
+            "market_data_freshness": {"passed": True},
+        } for i in range(11)
+    ] + [{
+        "symbol": "EARLY11USDT",
+        "best_mode": "PRE_PUMP_STRUCTURE_ARMED",
+        "status": "AVOID_CHASE", "score": 99,
+        "closed_candle_only": True,
+        "snapshot_as_of": (now - timedelta(minutes=6)).isoformat(),
+        "market_guard": {"passed": True},
+        "market_data_freshness": {"passed": True},
+    }]
+    (run_dir / "hasil_screener_v3_3.json").write_text(
+        json.dumps(native), encoding="utf-8")
+    (tracker.parent / "discovery_status.json").write_text(json.dumps({
+        "cycle_status": "PASS",
+        "completed_at": (now-timedelta(seconds=30)).isoformat(),
+        "output_dir": str(run_dir),
+    }), encoding="utf-8")
+    originals = (mod.tracker_rows, mod.canonical_continuation_observations,
+                 mod.is_excluded_spot_symbol)
     try:
         mod.tracker_rows = lambda _: [{"dummy": True}]
         mod.canonical_continuation_observations = lambda _: rows
@@ -112,25 +137,44 @@ def test_early_armed_candidates_receive_existing_slot_without_losing_active(mod,
         snap = mod._selection_snapshot(
             runtime_root=tmp_path, now=now, active_hours=8, max_symbols=60)
     finally:
-        mod.tracker_rows = original_rows
-        mod.canonical_continuation_observations = original_obs
-        mod.is_excluded_spot_symbol = original_excluded
+        (mod.tracker_rows, mod.canonical_continuation_observations,
+         mod.is_excluded_spot_symbol) = originals
 
-    selected = [row for row in snap["candidates"] if row["selected"]]
-    assert len(selected) == 60
-    assert len([row for row in selected
-                if row["symbol"].startswith("EARLY")]) == 20
-    assert len([row for row in selected
-                if row["symbol"].startswith("ACTIVE")]) == 40
-    assert [row["symbol"] for row in selected[:3]] == [
-        "EARLY00USDT", "EARLY01USDT", "EARLY02USDT",
-    ]
-    assert "ACTIVE00USDT" in {row["symbol"] for row in selected}
-    assert selected[0]["ranking_move_pct"] == 1.0
-    assert all(row["generation_episode_id"] is None for row in selected)
-    assert snap["max_symbols"] == 60
-    assert snap["selected_count"] == 60
+    selected = [row["symbol"] for row in snap["candidates"] if row["selected"]]
+    assert len(selected) == len(set(selected)) == 60
+    assert selected[:11] == [f"EARLY{i:02d}USDT" for i in range(11)]
+    assert "EARLY11USDT" not in selected
+    assert "EARLY12USDT" not in selected
+    assert sum(s.startswith("ACTIVE") for s in selected) == 49
+    assert snap["max_symbols"] == snap["selected_count"] == 60
     assert snap["production_gate_change"] == "NO"
+    assert all(x["generation_episode_id"] is None for x in snap["candidates"])
+
+
+def test_historical_armed_without_native_current_is_not_promoted(mod, tmp_path: Path):
+    # ARMED is a lifetime first_armed_at, not a current trade readiness claim.
+    now = datetime(2026, 10, 24, 3, 20, tzinfo=UTC)
+    tracker = tmp_path / "state" / "forward_high_mover_v4.json"
+    tracker.parent.mkdir(parents=True)
+    tracker.write_text("{}\\n", encoding="utf-8")
+    rows = {
+        "ACTIVEUSDT": _obs("ACTIVEUSDT", now, armed=True, move=18, peak=23),
+        "EARLYUSDT": _obs("EARLYUSDT", now, armed=True, move=0, peak=1),
+    }
+    originals = (mod.tracker_rows, mod.canonical_continuation_observations,
+                 mod.is_excluded_spot_symbol)
+    try:
+        mod.tracker_rows = lambda _: [{"dummy": True}]
+        mod.canonical_continuation_observations = lambda _: rows
+        mod.is_excluded_spot_symbol = lambda _: False
+        result = mod._selection_snapshot(
+            runtime_root=tmp_path, now=now, active_hours=8, max_symbols=1)
+    finally:
+        (mod.tracker_rows, mod.canonical_continuation_observations,
+         mod.is_excluded_spot_symbol) = originals
+    assert [x["symbol"] for x in result["candidates"] if x["selected"]] == [
+        "ACTIVEUSDT",
+    ]
 
 
 def test_unarmed_nonmover_does_not_displace_existing_watch(mod, tmp_path: Path):
