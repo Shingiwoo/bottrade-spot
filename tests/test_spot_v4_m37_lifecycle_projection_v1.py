@@ -18,6 +18,11 @@ def _sources(*, qualification_generation=GEN, structure_market_context=MCID):
         "pure_bs_selected": True,
         "pure_bs_rank": 4,
         "first_seen_at": "2026-10-24T09:00:00Z",
+        "source_provenance": [{
+            "source": "PURE_BS",
+            "observed_at": "2026-10-24T11:58:00Z",
+            "payload": {"current_move_pct": 6.25, "peak_move_pct": 9.5},
+        }],
     }]
     stage_history = [{
         "symbol": SYMBOL,
@@ -158,6 +163,9 @@ def test_m37_projects_exact_current_stage_structure_qualification_without_losing
 
     assert row["source_membership"] == ["PURE_BS"]
     assert row["first_seen_at"] == "2026-10-24T09:00:00Z"
+    assert row["pure_bs_current_move_pct"] == 6.25
+    assert row["pure_bs_peak_move_pct"] == 9.5
+    assert row["pure_bs_move_as_of"] == "2026-10-24T11:58:00Z"
     assert row["movement_stage_current"] == "EARLY_IGNITION"
     assert row["movement_stage_previous"] == "PRE_GAINER"
     assert row["movement_stage_status"] == "EXACT_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11"
