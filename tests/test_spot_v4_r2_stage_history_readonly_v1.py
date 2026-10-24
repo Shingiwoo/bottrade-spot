@@ -87,3 +87,20 @@ def test_bad_link_or_replay_chronology_denied(tmp_path):
     assert load_stage_history(write(tmp_path,[first,second]),evaluated_at=NOW)==[]
     src=write(tmp_path,[first]);alias=tmp_path/'alias.jsonl';alias.symlink_to(src)
     assert load_stage_history(alias,evaluated_at=NOW)==[]
+
+
+def test_explicit_trusted_owner_uid_allows_s8_style_owner_without_relaxing_identity(tmp_path):
+    path = write(tmp_path, [receipt()])
+    owner_uid = path.stat().st_uid
+    events = load_stage_history(
+        path,
+        evaluated_at=NOW,
+        trusted_owner_uid=owner_uid,
+    )
+    assert len(events) == 1
+    assert events[0]["stage"] == "PRE_GAINER"
+    assert load_stage_history(
+        path,
+        evaluated_at=NOW,
+        trusted_owner_uid=owner_uid + 1,
+    ) == []
