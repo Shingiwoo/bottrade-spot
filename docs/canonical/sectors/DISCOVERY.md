@@ -1,3 +1,35 @@
+## 2026-10-25 — S8 worker-12 production acceptance
+
+The S8-only 12-worker Pure Discovery policy from PR #1622
+(`3ef31a6c6a414966264b17baa3233211632a9f2f`) is production verified.
+
+A natural stale-tracker refresh used the unchanged command contract:
+
+```text
+--max-symbols 400
+--workers 12
+--revalidation-workers 6
+```
+
+and completed in **276.850 seconds**. The latest 20 pre-repair production full
+scans had median **379.2s**, so the observed production comparison is a
+**26.99% reduction** in Pure Discovery wall-clock time.
+
+Coverage remained full for the current lane union: market eligible 417,
+union selected/completed **397/397**, `main_core_truncated=0`, and
+revalidation **13/13**. Pure Discovery source parity and stage receipt both
+passed.
+
+During the exact full-scan window the existing public-market broker emitted
+1,852 sender receipts, all HTTP 200; no HTTP 429/418 occurred. The configured
+18 request/s client pace, 6 revalidation workers and broker 16-active-request
+ceiling remain unchanged.
+
+This acceptance is runtime-only. The complete controlled Unified BS cycle was
+still about 9m41s, so the 5-minute end-to-end cadence is **not** considered
+repaired by this change. Fresh Rotation and cross-stage market-data work remain
+separate ONE-FIX scopes.
+
 ## 2026-10-24 — S8 Pure Discovery bounded worker runtime policy
 
 The S8 Unified BS native discovery owner may use **12 symbol workers** for its
