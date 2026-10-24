@@ -104,3 +104,33 @@ def test_explicit_trusted_owner_uid_allows_s8_style_owner_without_relaxing_ident
         evaluated_at=NOW,
         trusted_owner_uid=owner_uid + 1,
     ) == []
+
+
+def test_current_lifecycle_can_retain_valid_stage_older_than_legacy_global_64(tmp_path):
+    rows = [receipt(symbol="KEEPUSDT", opportunity_id="UO-KEEP")]
+    for index in range(70):
+        rows.append(receipt(
+            symbol=f"C{index:02d}USDT",
+            opportunity_id=f"UO-{index:02d}",
+        ))
+    path = write(tmp_path, rows)
+    owner_uid = path.stat().st_uid
+
+    legacy = load_stage_history(
+        path,
+        evaluated_at=NOW,
+        limit=1500,
+        trusted_owner_uid=owner_uid,
+    )
+    assert len(legacy) == 64
+    assert not any(row["opportunity_id"] == "UO-KEEP" for row in legacy)
+
+    current = load_stage_history(
+        path,
+        evaluated_at=NOW,
+        limit=1500,
+        trusted_owner_uid=owner_uid,
+        current_lifecycle=True,
+    )
+    assert len(current) == 71
+    assert any(row["opportunity_id"] == "UO-KEEP" for row in current)
