@@ -77,9 +77,89 @@ def test_selection_semantics(mod, tmp_path: Path):
 
     selected = [x for x in snap["candidates"] if x["selected"]]
     assert [x["symbol"] for x in selected] == ["AAAUSDT", "BBBUSDT"]
-    assert snap["selection_policy"] == "EXACT_RC1_PRE_CAP_PRIORITY_RANKING"
+    assert snap["selection_policy"] == "PURE_BS_TWO_PASS_PRE_EXPANSION_PROXY_THEN_EXISTING_ACTIVE"
     assert snap["discovery_owner"] == "SPOT_V4_UNIFIED_BS"
     assert all(x["generation_episode_id"] is None for x in snap["candidates"])
+
+
+def test_early_armed_candidates_receive_existing_slot_without_losing_active(mod, tmp_path: Path):
+    # Same 60-slot production cap: one third previously unreachable early
+    # candidates are admitted, while historical active leaders stay present.
+    now = datetime(2026, 10, 24, 3, 0, tzinfo=UTC)
+    tracker = tmp_path / "state" / "forward_high_mover_v4.json"
+    tracker.parent.mkdir(parents=True)
+    tracker.write_text("{}\\n", encoding="utf-8")
+    rows = {}
+    for i in range(60):
+        row = _obs(f"ACTIVE{i:02d}USDT", now, armed=True,
+                   move=25.0 - i * 0.15, peak=70.0 - i * 0.5)
+        row["first_discovered_at"] = (now - timedelta(days=3)).isoformat()
+        rows[row["symbol"]] = row
+    for i in range(25):
+        row = _obs(f"EARLY{i:02d}USDT", now, armed=True,
+                   move=0.5, peak=1.0)
+        row["first_discovered_at"] = (
+            now - timedelta(minutes=1+i)).isoformat()
+        rows[row["symbol"]] = row
+
+    original_rows = mod.tracker_rows
+    original_obs = mod.canonical_continuation_observations
+    original_excluded = mod.is_excluded_spot_symbol
+    try:
+        mod.tracker_rows = lambda _: [{"dummy": True}]
+        mod.canonical_continuation_observations = lambda _: rows
+        mod.is_excluded_spot_symbol = lambda _: False
+        snap = mod._selection_snapshot(
+            runtime_root=tmp_path, now=now, active_hours=8, max_symbols=60)
+    finally:
+        mod.tracker_rows = original_rows
+        mod.canonical_continuation_observations = original_obs
+        mod.is_excluded_spot_symbol = original_excluded
+
+    selected = [row for row in snap["candidates"] if row["selected"]]
+    assert len(selected) == 60
+    assert len([row for row in selected
+                if row["symbol"].startswith("EARLY")]) == 20
+    assert len([row for row in selected
+                if row["symbol"].startswith("ACTIVE")]) == 40
+    assert [row["symbol"] for row in selected[:3]] == [
+        "EARLY00USDT", "EARLY01USDT", "EARLY02USDT",
+    ]
+    assert "ACTIVE00USDT" in {row["symbol"] for row in selected}
+    assert selected[0]["ranking_move_pct"] == 1.0
+    assert all(row["generation_episode_id"] is None for row in selected)
+    assert snap["max_symbols"] == 60
+    assert snap["selected_count"] == 60
+    assert snap["production_gate_change"] == "NO"
+
+
+def test_unarmed_nonmover_does_not_displace_existing_watch(mod, tmp_path: Path):
+    now = datetime(2026, 10, 24, 3, 0, tzinfo=UTC)
+    tracker = tmp_path / "state" / "forward_high_mover_v4.json"
+    tracker.parent.mkdir(parents=True)
+    tracker.write_text("{}\\n", encoding="utf-8")
+    original_rows = mod.tracker_rows
+    original_obs = mod.canonical_continuation_observations
+    original_excluded = mod.is_excluded_spot_symbol
+    try:
+        mod.tracker_rows = lambda _: [{"dummy": True}]
+        mod.canonical_continuation_observations = lambda _: {
+            "UNARMEDUSDT": _obs("UNARMEDUSDT", now, move=0.0, peak=0.0),
+            "WATCHUSDT": _obs("WATCHUSDT", now, watch=True, move=3.0, peak=3.0),
+            "ARMEDUSDT": _obs("ARMEDUSDT", now, armed=True, move=10.0, peak=12.0),
+        }
+        mod.is_excluded_spot_symbol = lambda _: False
+        snap = mod._selection_snapshot(
+            runtime_root=tmp_path, now=now, active_hours=8, max_symbols=2)
+    finally:
+        mod.tracker_rows = original_rows
+        mod.canonical_continuation_observations = original_obs
+        mod.is_excluded_spot_symbol = original_excluded
+    assert [r["symbol"] for r in snap["candidates"] if r["selected"]] == [
+        "WATCHUSDT", "ARMEDUSDT",
+    ]
+    assert all(r["symbol"] != "UNARMEDUSDT" or not r["selected"]
+               for r in snap["candidates"])
 
 
 def test_source_mismatch_fails_closed(mod, tmp_path: Path):
