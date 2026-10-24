@@ -5810,16 +5810,65 @@ async function submitFocusedPosition(event) {
   }
 }
 
+const LIVE_ROOT_MAX_ATTEMPTS = 3;
+const LIVE_ROOT_RETRYABLE_HTTP = new Set([502, 503, 504]);
+const LIVE_ROOT_RETRY_DELAY_MS = [0, 250, 750];
+
+async function fetchLiveRootWithRetry() {
+  let lastError = null;
+  for (let attempt = 0; attempt < LIVE_ROOT_MAX_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) {
+      await new Promise((resolve) => setTimeout(resolve, LIVE_ROOT_RETRY_DELAY_MS[attempt]));
+    }
+    try {
+      const response = await fetch("/api/v3/live-root", { cache: "no-store" });
+      if (!response.ok) {
+        const detail = await response.text();
+        const error = new Error("LIVE_ROOT_HTTP_" + response.status + ": " + detail.slice(0, 200));
+        error.status = response.status;
+        lastError = error;
+        if (!LIVE_ROOT_RETRYABLE_HTTP.has(response.status)) throw error;
+      } else {
+        return await response.json();
+      }
+    } catch (err) {
+      lastError = err;
+      const status = Number(err?.status);
+      const retryable = !Number.isFinite(status) || status === 0 || LIVE_ROOT_RETRYABLE_HTTP.has(status);
+      if (!retryable || attempt === LIVE_ROOT_MAX_ATTEMPTS - 1) throw err;
+    }
+  }
+  throw lastError || new Error("LIVE_ROOT_UNAVAILABLE");
+}
+
 async function loadData(show=false) {
   void loadLiveSonarWatch();
   void loadLiveRecentStrong();
   void loadCustomSignalFeed();
-  try {
-    const response = await fetch("/api/v3/live-root", { cache: "no-store" });
-    if (!response.ok) throw new Error(await response.text());
-    const payload = await response.json();
 
-    state.payload = payload;
+  let payload;
+  try {
+    payload = await fetchLiveRootWithRetry();
+  } catch (err) {
+    console.warn("SPOT_V4_LIVE_ROOT_UNAVAILABLE", err);
+    state.payload = null;
+    invalidateSelection();
+    renderMeta({});
+    renderLiveFunnel({});
+    renderMarketMovers({});
+    renderHorizonDecisionModel({});
+    renderRotationReview({});
+    renderRows({});
+    renderDecisionBoard({});
+    renderActiveRows({});
+    renderObservationRows({});
+    $("sourceStatus").textContent = "Data canonical tidak tersedia setelah retry terbatas. Tidak memakai data lama.";
+    $("subtitle").textContent = "API unavailable";
+    return;
+  }
+
+  state.payload = payload;
+  try {
     await refreshMacroPresentation();
     reconcileSelectedCurrentRow();
 
@@ -5835,19 +5884,9 @@ async function loadData(show=false) {
     if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
     if (show) showToast("Data refreshed");
   } catch (err) {
-    state.payload = null;
-    invalidateSelection();
-    renderMeta({});
-    renderLiveFunnel({});
-    renderMarketMovers({});
-    renderHorizonDecisionModel({});
-    renderRotationReview({});
-    renderRows({});
-    renderDecisionBoard({});
-    renderActiveRows({});
-    renderObservationRows({});
-    $("sourceStatus").textContent = "Data canonical tidak tersedia. Tunggu pembaruan; tidak memakai data lama.";
-    $("subtitle").textContent = "API unavailable";
+    console.error("SPOT_V4_WEB_RENDER_ERROR", err);
+    $("sourceStatus").textContent = "Data canonical tersedia, tetapi presentasi UI gagal dirender lengkap. Jangan gunakan panel yang belum lengkap.";
+    $("subtitle").textContent = "UI render error";
   }
 }
 

@@ -14,10 +14,11 @@ def _block(text, start, end):
 
 def test_fui7_root_uses_compact_read_model_not_full_api_latest():
     js = _read("spot_v4_web/static/app.js")
+    retry = _block(js, "const LIVE_ROOT_MAX_ATTEMPTS = 3;", "async function loadData(show=false)")
     load = _block(js, "async function loadData(show=false)", "function horizonNum")
-    assert 'fetch("/api/v3/live-root"' in load
-    assert 'fetch("/api/latest"' not in load
-    assert "/api/v2/candidate-detail/" not in load
+    assert 'fetch("/api/v3/live-root"' in retry
+    assert 'fetch("/api/latest"' not in retry + load
+    assert "/api/v2/candidate-detail/" not in retry + load
 
 
 def test_fui7_compact_root_endpoint_excludes_heavy_history_and_rank_index(monkeypatch):
@@ -178,3 +179,26 @@ def test_fui7_assets_versioned():
     html = _read("spot_v4_web/static/index.html")
     assert "/static/app.js?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
     assert "/static/app.css?v=spot-p4p8-m1-sonar-scroll-loader-20261011" in html
+
+
+def test_fui7_live_root_transient_retry_and_render_error_are_separated():
+    js = _read("spot_v4_web/static/app.js")
+    retry = _block(js, "const LIVE_ROOT_MAX_ATTEMPTS = 3;", "async function loadData(show=false)")
+    load = _block(js, "async function loadData(show=false)", "function horizonNum")
+
+    assert "const LIVE_ROOT_RETRYABLE_HTTP = new Set([502, 503, 504]);" in js
+    assert "LIVE_ROOT_RETRY_DELAY_MS = [0, 250, 750]" in retry
+    assert "attempt < LIVE_ROOT_MAX_ATTEMPTS" in retry
+    assert 'fetch("/api/v3/live-root", { cache: "no-store" })' in retry
+    assert "return await response.json();" in retry
+
+    # A real exhausted API failure still fails closed: no stale canonical data.
+    assert "payload = await fetchLiveRootWithRetry();" in load
+    assert "state.payload = null;" in load
+    assert "Tidak memakai data lama." in load
+    assert '$("subtitle").textContent = "API unavailable";' in load
+
+    # Rendering failures must no longer be mislabeled as an API outage.
+    render_error = load.split('console.error("SPOT_V4_WEB_RENDER_ERROR"', 1)[1]
+    assert '$("subtitle").textContent = "UI render error";' in render_error
+    assert "state.payload = null;" not in render_error
