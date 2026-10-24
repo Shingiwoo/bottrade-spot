@@ -1,0 +1,15 @@
+[Unit]
+Description=Read-only offline BTC Macro snapshot source checks
+
+[Timer]
+OnCalendar=*-*-* 07:04:00 Asia/Jakarta
+OnCalendar=*-*-* 07:14:00 Asia/Jakarta
+OnCalendar=*-*-* 07:34:00 Asia/Jakarta
+OnCalendar=*-*-* 08:04:00 Asia/Jakarta
+OnCalendar=*-*-* 09:04:00 Asia/Jakarta
+AccuracySec=60s
+Persistent=true
+Unit=spot-v4-macro-daily-g1b-inbox-v1.service
+
+[Install]
+WantedBy=timers.target

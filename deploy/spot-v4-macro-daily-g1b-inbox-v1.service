@@ -1,0 +1,20 @@
+[Unit]
+Description=Read-only G1B Macro daily offline packet publisher
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+WorkingDirectory=/home/coin_screener_v4_0_0_rc1_1/app
+Environment=PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/app
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_macro_daily_g1b_inbox_v1.py
+ProtectSystem=strict
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1/daily_scenarios
+NoNewPrivileges=true
+PrivateTmp=true
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+UMask=0027
+TimeoutStartSec=35
