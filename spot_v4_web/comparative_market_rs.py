@@ -201,6 +201,25 @@ def verified_opportunity_market_rs(*, market_state, opportunity_state,
         if not isinstance(rs,dict):continue
         vals={k:_number(rs.get(k)) for k in RS_KEYS+SLOPE_KEYS}
         if any(vals[k] is None for k in RS_KEYS):continue
+        # Original BS closed-candle changes are observational momentum only.
+        # They are NOT D1/4H structure, CHoCH/BOS, or a READY qualification.
+        coin=c.get('coin_context')
+        coin_momentum=None
+        if (isinstance(coin,dict) and
+            _time(coin.get('closed_bar_cutoff_at'))==coin_cutoff and
+            type(coin.get('bars_5m')) is int and coin['bars_5m']>=49 and
+            type(coin.get('bars_15m')) is int and coin['bars_15m']>=97):
+            horizons=('5m','15m','1h','4h','24h')
+            returns={tf:_number(coin.get(f'ret_{tf}_pct')) for tf in horizons}
+            if all(value is not None for value in returns.values()):
+                coin_momentum={
+                    'returns_pct':returns,
+                    'as_of':cutoffs['coin_closed_bar_cutoff_at'],
+                    'source':'ORIGINAL_BS_VERIFIED_CLOSED_CANDLE_RETURNS',
+                    'structural_trend_verified':False,
+                    'daily_24h_proxy_only':True,
+                    'ready_authority':False,
+                }
         result[key]={
           'source':'ORIGINAL_BS_MARKET_CONTEXT_SAME_OPPORTUNITY_SNAPSHOT',
           'market_context_id':c['market_context_id'],
@@ -210,6 +229,7 @@ def verified_opportunity_market_rs(*, market_state, opportunity_state,
           'rs_vs_btc_1h_pp':vals[RS_KEYS[0]],
           'rs_vs_btc_4h_pp':vals[RS_KEYS[1]],
           'rs_vs_btc_24h_pp':vals[RS_KEYS[2]],
+          'coin_momentum':coin_momentum,
           'forward_rs_slope_1h_pp':vals[SLOPE_KEYS[0]],
           'btc_usdtd_observational':_verified_btc_usdtd_observation(c, observed, cutoffs),
           'generation_bound':False,'episode_bound':False,

@@ -1334,6 +1334,39 @@ function refreshPrimarySonarDialog(){
   }
  });
 }
+function primaryMtfFacts(row) {
+  const m = row?.mtf_presentation || {};
+  if (m.status !== "VERIFIED_RETURNS_ONLY") {
+    return '<div><dt>MTF 24H/4H/1H/15M/5M</dt><dd>UNAVAILABLE · data source belum terverifikasi</dd></div>'
+      + '<div><dt>JENIS PERGERAKAN</dt><dd>UNCLASSIFIED · tidak boleh diasumsikan continuation/reversal</dd></div>';
+  }
+  const change = (tf) => {
+    const n = Number(m.returns_pct?.[tf]);
+    return Number.isFinite(n) ? (n > 0 ? "+" : "") + n.toFixed(2) + "%" : "—";
+  };
+  const setup = {
+    BEARISH_HTF_SHORT_TERM_REBOUND: "Tekanan HTF turun · pantulan TF kecil, BUKAN bullish continuation",
+    BULLISH_HTF_CONTINUATION_POTENTIAL: "Momentum HTF naik · potensi continuation",
+    BULLISH_HTF_PULLBACK_EARLY_RECOVERY: "HTF menguat · 15M koreksi, 5M mulai memantul",
+    BULLISH_HTF_LTF_CORRECTION: "HTF menguat · TF kecil koreksi/belum pulih",
+    MIXED_OR_WAIT_CONFIRMATION: "HTF campuran · belum ada arah terkonfirmasi",
+  }[m.setup] || "UNCLASSIFIED";
+  const relevance = {
+    INTRADAY_MOMENTUM_ACTIVE: "Momentum 15M/5M aktif sekarang; bukan jaminan naik hari ini",
+    WATCH_15M_CONFIRMATION: "Menunggu konfirmasi pembalikan 15M",
+    WAIT_5M_REVERSAL: "Menunggu pembalikan 5M",
+    WAIT_BOTH: "Belum ada trigger kenaikan 15M/5M",
+  }[m.intraday_relevance] || "Belum terverifikasi";
+  return '<div><dt>HTF · 24H / 4H / 1H</dt><dd>'
+    + safeText(change("24h") + " / " + change("4h") + " / " + change("1h")) + '</dd></div>'
+    + '<div><dt>TF ENTRY · 15M / 5M</dt><dd>'
+    + safeText(change("15m") + " / " + change("5m")) + '</dd></div>'
+    + '<div><dt>JENIS PERGERAKAN</dt><dd>' + safeText(setup) + '</dd></div>'
+    + '<div><dt>STATUS INTRADAY</dt><dd>' + safeText(relevance) + '</dd></div>'
+    + '<div><dt>BUKTI STRUKTUR</dt><dd>Trend D1/4H, breakdown/BOS, dan CHoCH 15M/5M belum terverifikasi dari return; observasi saja · '
+    + safeText(m.as_of ? localTime(m.as_of) : "waktu tidak tersedia") + '</dd></div>';
+}
+
 function renderPrimary4(payload) {
   const target = $("primary4Grid");
   if (!target) return;
@@ -1368,6 +1401,7 @@ function renderPrimary4(payload) {
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
       <dl class="primary-facts operational-facts">
         <div><dt>FIRST SEEN (BS)</dt><dd>${safeText(row.first_seen_scope === "UNIFIED_BS_OBSERVED_WINDOW" && row.first_seen_at ? localTime(row.first_seen_at) : "UNAVAILABLE")}</dd></div>
+        ${primaryMtfFacts(row)}
         <div><dt>MOVEMENT STAGE</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
         ${Array.isArray(row.movement_stage_history) && row.movement_stage_history.length ? `<div><dt>STAGE HISTORY · WATCH ONLY</dt><dd>${safeText(row.movement_stage_history.map(e => e.stage).join(" → "))} · historical, not current</dd></div>` : ""}
         <div><dt>SMC PATTERN</dt><dd>${safeText(row.patterns_status === "AVAILABLE" && Array.isArray(row.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published")}</dd></div>

@@ -630,3 +630,24 @@ def test_no_closed_bar_proxy_never_becomes_verified_immediate_flow():
     assert z['primary4_compared'][0]['immediate_flow_evidence_class']=='CLOSED_BAR_FLOW_PROXY_UNAVAILABLE'
     assert 'IMMEDIATE_FLOW_AND_EXECUTION_LIQUIDITY_UNVERIFIED' in z['primary4_compared'][0]['comparison_gaps']
     assert z['best_coin_now'] is None
+
+
+def test_primary4_exact_coin_return_source_positive_and_negative_controls():
+    m,o,rows=sample()
+    ctx=m['contexts'][0]
+    ctx['coin_context']={
+        'closed_bar_cutoff_at':ctx['source_cutoffs']['coin_closed_bar_cutoff_at'],
+        'bars_5m':100,'bars_15m':120,
+        'ret_5m_pct':0.22,'ret_15m_pct':0.51,
+        'ret_1h_pct':-0.4,'ret_4h_pct':-1.2,'ret_24h_pct':-4.5
+    }
+    good=projection(m,o,rows)['UO-EXACT']['coin_momentum']
+    assert good['returns_pct']['5m']==0.22
+    assert good['structural_trend_verified'] is False
+    assert good['daily_24h_proxy_only'] is True
+    assert good['ready_authority'] is False
+    ctx['coin_context']['closed_bar_cutoff_at']='2026-10-17T22:10:00Z'
+    assert projection(m,o,rows)['UO-EXACT']['coin_momentum'] is None
+    ctx['coin_context']['closed_bar_cutoff_at']=ctx['source_cutoffs']['coin_closed_bar_cutoff_at']
+    ctx['coin_context']['ret_4h_pct']=float('nan')
+    assert projection(m,o,rows)['UO-EXACT']['coin_momentum'] is None
