@@ -4502,7 +4502,7 @@ function liveAlertActive(row) {
   const current = String(row?.state || "").toUpperCase();
   const type = String(row?.alert_type || "").toUpperCase();
   if (type === "FOCUSED_POSITION_EVENT") return true;
-  if (type === "CUSTOM_PLAN") return current === "OPEN" || current.startsWith("TP");
+  if (type === "CUSTOM_PLAN") return current === "ARMED" || current === "OPEN" || current.startsWith("TP");
   return current === "ARMED" || (Number(row?.trigger_count || 0) > 0 && current === "TRIGGERED");
 }
 
@@ -4522,6 +4522,21 @@ function liveAlertTelegram(row) {
   if (action === "DISABLED" || action === "TELEGRAM_DISABLED") return "DISABLED";
   if (action) return action.replaceAll("_", " ");
   return "—";
+}
+
+function liveAlertEntryDecision(row) {
+  if (String(row?.alert_type || "").toUpperCase() !== "CUSTOM_PLAN") return null;
+  const state = String(row?.state || "").toUpperCase();
+  if (state === "ARMED") return "WAIT TRIGGER";
+  if (state === "OPEN") {
+    const status = String(row?.entry_recheck?.status || "WAIT_RECHECK").toUpperCase();
+    if (status === "ENTRY_CONFIRMED") return "ENTRY CONFIRMED · cek manual";
+    if (status === "ENTRY_WINDOW_EXPIRED") return "ENTRY EXPIRED · jangan BUY";
+    if (status === "DATA_UNAVAILABLE") return "DATA UNAVAILABLE · jangan BUY";
+    return "WAIT RECHECK · jangan BUY";
+  }
+  if (state.startsWith("TP")) return "TP TRACKING · bukan fill riil";
+  return null;
 }
 
 function liveAlertWebDelivery(row) {
@@ -4609,6 +4624,19 @@ function openLiveAlertDetail(row) {
     liveAlertDetailItem("Updated", localTime(row.updated_at)),
     liveAlertDetailItem("Expires", localTime(row.expires_at))
   );
+  if (String(row?.alert_type || "").toUpperCase() === "CUSTOM_PLAN") {
+    const check = row.entry_recheck || {};
+    summary.append(liveAlertDetailItem("Entry Decision", liveAlertEntryDecision(row)));
+    if (Array.isArray(check.reason_codes) && check.reason_codes.length) {
+      summary.append(liveAlertDetailItem("Alasan recheck", check.reason_codes.join(", ").replaceAll("_", " ")));
+    }
+    if (check.coin_5m_close != null) summary.append(liveAlertDetailItem("Coin 5M closed", fmtPrice(check.coin_5m_close)));
+    if (check.btc_15m_close != null && check.btc_15m_ema21 != null) {
+      summary.append(liveAlertDetailItem("BTC 15M / EMA21", fmtPrice(check.btc_15m_close) + " / " + fmtPrice(check.btc_15m_ema21)));
+    }
+    if (check.spot_buy_share_pct != null) summary.append(liveAlertDetailItem("Spot Buyer 5M", fmtPct(check.spot_buy_share_pct)));
+    if (check.checked_at) summary.append(liveAlertDetailItem("Entry Recheck @", localTime(check.checked_at)));
+  }
   if (family === "K6") {
     summary.append(
       liveAlertDetailItem("Opportunity", row.opportunity_id),
@@ -4744,8 +4772,29 @@ function moveLiveAlertPage(delta) {
   renderCustomSignalFeed(state.customSignalPayload);
 }
 
+// Live event feed and server-armed workspace alerts are separate API lanes.
+// Join them for presentation only; never promote ARMED to an event/Telegram send.
+function liveAlertVisibleServerRows(payload) {
+  const events = Array.isArray(payload?.rows) ? payload.rows : [];
+  const eventIds = new Set(events.map(x => String(x?.custom_signal_id || x?.id || "")).filter(Boolean));
+  const armed = (Array.isArray(payload?.active_alerts) ? payload.active_alerts : [])
+    .filter(x => x?.status === "ARMED" && x?.decision_authority === "NONE"
+      && x?.execution_effect === "NONE")
+    .filter(x => String(x?.id || "") && !eventIds.has(String(x.id)))
+    .map(x => ({
+      ...x,
+      custom_signal_id: x.id,
+      state: "ARMED",
+      tracker_state: x.server_sync_state || "WAIT_TRIGGER",
+      telegram: { action: "NOOP_WAIT_EVENT" },
+      updated_at: x.last_eval_at || x.edited_at || x.armed_at || x.created_at,
+      last_event_at: x.last_eval_at || x.armed_at || x.created_at,
+    }));
+  return [...events, ...armed];
+}
+
 function renderCustomSignalFeed(payload) {
-  const rows = Array.isArray(payload?.rows) ? payload.rows : [];
+  const rows = liveAlertVisibleServerRows(payload);
   const ordered = rows.filter(liveAlertActive).sort((a, b) =>
     (Date.parse(b.updated_at || b.last_event_at || "") || 0) -
     (Date.parse(a.updated_at || a.last_event_at || "") || 0));
@@ -4828,6 +4877,8 @@ function renderCustomSignalFeed(payload) {
         ["Telegram", liveAlertTelegram(row)],
         ["Update", localTime(row.updated_at || row.last_event_at)]
       ];
+      const entryDecision = liveAlertEntryDecision(row);
+      if (entryDecision) fields.splice(3, 0, ["Entry Decision", entryDecision]);
       const td = document.createElement("td");
       const card = document.createElement("dl");
       card.className = "ops-alert-card";
@@ -4847,7 +4898,10 @@ function renderCustomSignalFeed(payload) {
   const signalCount = activeRows.filter(row => liveAlertKind(row).startsWith("SIGNAL")).length;
   const alertCount = activeRows.length - signalCount;
   const armedCount = activeRows.filter(row => String(row.state || "").toUpperCase() === "ARMED").length;
-  const telegramSent = activeRows.filter(row => String(row?.telegram?.action || "").toUpperCase() === "SENT").length;
+  const telegramSent = activeRows.filter(row =>
+    Number(row?.telegram?.message_id || 0) > 0
+    || ["SENT", "SEND_EVENT_NOTIFICATION"].includes(String(row?.telegram?.action || "").toUpperCase())
+  ).length;
   status.textContent =
     activeRows.length + " server-visible · " +
     armedCount + " armed · " +
