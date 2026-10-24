@@ -11,7 +11,10 @@ import json
 BS = Path('/var/lib/bottrade-spot-s8/bs/research')
 UNIFIED = BS/'spot_v4_unified_opportunity_v1/latest.json'
 ROTATION = BS/'spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json'
-MAX_AGE_SECONDS = 600
+# BS runs Fresh Rotation before Unified Opportunity in a long sequential job.
+# OnSuccess can fire 10+ minutes after initial source capture.
+MAX_AGE_SECONDS = 1800
+MAX_STAGE_GAP_SECONDS = 600
 
 
 def _stamp(raw: object) -> datetime:
@@ -36,7 +39,7 @@ def qualified(unified: dict,rotation: dict,*,now: datetime) -> bool:
     except (ValueError,TypeError,AttributeError):
         return False
     return (0<=age_a<=MAX_AGE_SECONDS and 0<=age_b<=MAX_AGE_SECONDS
-            and abs((a-b).total_seconds())<120)
+            and 0 <= (a-b).total_seconds() <= MAX_STAGE_GAP_SECONDS)
 
 
 def main() -> int:
