@@ -1336,35 +1336,33 @@ function refreshPrimarySonarDialog(){
 }
 function primaryMtfFacts(row) {
   const m = row?.mtf_presentation || {};
-  if (m.status !== "VERIFIED_RETURNS_ONLY") {
-    return '<div><dt>MTF 24H/4H/1H/15M/5M</dt><dd>UNAVAILABLE · data source belum terverifikasi</dd></div>'
-      + '<div><dt>JENIS PERGERAKAN</dt><dd>UNCLASSIFIED · tidak boleh diasumsikan continuation/reversal</dd></div>';
-  }
+  const s = row?.current_structure || {};
+  const q = row?.current_qualification || {};
   const change = (tf) => {
     const n = Number(m.returns_pct?.[tf]);
     return Number.isFinite(n) ? (n > 0 ? "+" : "") + n.toFixed(2) + "%" : "—";
   };
-  const setup = {
-    BEARISH_HTF_SHORT_TERM_REBOUND: "Tekanan HTF turun · pantulan TF kecil, BUKAN bullish continuation",
-    BULLISH_HTF_CONTINUATION_POTENTIAL: "Momentum HTF naik · potensi continuation",
-    BULLISH_HTF_PULLBACK_EARLY_RECOVERY: "HTF menguat · 15M koreksi, 5M mulai memantul",
-    BULLISH_HTF_LTF_CORRECTION: "HTF menguat · TF kecil koreksi/belum pulih",
-    MIXED_OR_WAIT_CONFIRMATION: "HTF campuran · belum ada arah terkonfirmasi",
-  }[m.setup] || "UNCLASSIFIED";
-  const relevance = {
-    INTRADAY_MOMENTUM_ACTIVE: "Momentum 15M/5M aktif sekarang; bukan jaminan naik hari ini",
-    WATCH_15M_CONFIRMATION: "Menunggu konfirmasi pembalikan 15M",
-    WAIT_5M_REVERSAL: "Menunggu pembalikan 5M",
-    WAIT_BOTH: "Belum ada trigger kenaikan 15M/5M",
-  }[m.intraday_relevance] || "Belum terverifikasi";
-  return '<div><dt>HTF · 24H / 4H / 1H</dt><dd>'
-    + safeText(change("24h") + " / " + change("4h") + " / " + change("1h")) + '</dd></div>'
-    + '<div><dt>TF ENTRY · 15M / 5M</dt><dd>'
-    + safeText(change("15m") + " / " + change("5m")) + '</dd></div>'
-    + '<div><dt>JENIS PERGERAKAN</dt><dd>' + safeText(setup) + '</dd></div>'
-    + '<div><dt>STATUS INTRADAY</dt><dd>' + safeText(relevance) + '</dd></div>'
-    + '<div><dt>BUKTI STRUKTUR</dt><dd>Trend D1/4H, breakdown/BOS, dan CHoCH 15M/5M belum terverifikasi dari return; observasi saja · '
-    + safeText(m.as_of ? localTime(m.as_of) : "waktu tidak tersedia") + '</dd></div>';
+  const tf = (name) => {
+    const x = s?.timeframes?.[name] || {};
+    const bits = [x.latest_high_label, x.latest_low_label, x.last_event_direction].filter(Boolean);
+    return x.status === "EXACT_CURRENT" && bits.length ? bits.join(" / ") : "UNAVAILABLE";
+  };
+  const returns = m.status === "VERIFIED_RETURNS_ONLY"
+    ? '<div><dt>RETURN OBS · 24H / 4H / 1H</dt><dd>'
+      + safeText(change("24h") + " / " + change("4h") + " / " + change("1h")) + '</dd></div>'
+      + '<div><dt>RETURN OBS · 15M / 5M</dt><dd>'
+      + safeText(change("15m") + " / " + change("5m")) + '</dd></div>'
+    : '<div><dt>RETURN OBS</dt><dd>UNAVAILABLE · verified closed-candle returns missing</dd></div>';
+  const exactStructure = s.status === "EXACT_CURRENT_M10_STRUCTURE"
+    ? '<div><dt>STRUCTURE M10 · 15M</dt><dd>' + safeText(tf("15m")) + '</dd></div>'
+      + '<div><dt>STRUCTURE M10 · 5M</dt><dd>' + safeText(tf("5m")) + '</dd></div>'
+      + '<div><dt>HTF STRUCTURE · 1D/4H/1H</dt><dd>UNAVAILABLE · current M10 does not publish HTF swing labels; returns are not structure</dd></div>'
+    : '<div><dt>STRUCTURE M10</dt><dd>UNAVAILABLE · exact-current identity not verified</dd></div>';
+  const exactQualification = q.status === "EXACT_CURRENT_M19_QUALIFICATION"
+    ? '<div><dt>QUALIFICATION M19</dt><dd>'
+      + safeText((q.qualification_status || "UNAVAILABLE") + " · execution " + (q.entry_execution_readiness?.state || "UNAVAILABLE")) + '</dd></div>'
+    : '<div><dt>QUALIFICATION M19</dt><dd>UNAVAILABLE · exact M14/M19 generation not verified</dd></div>';
+  return returns + exactStructure + exactQualification;
 }
 
 function renderPrimary4(payload) {

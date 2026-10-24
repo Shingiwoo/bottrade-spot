@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
-SCHEMA_VERSION = "1.2.1"
+SCHEMA_VERSION = "1.3.0"
 
 DISPOSITIONS = {
     "PRIORITY_NOW",
@@ -91,6 +91,9 @@ def _base_row(symbol: str, opportunity_id: Any = None) -> dict:
         "extension_flag": None,
         "market_rank": None,
         "pure_bs_rank": None,
+        "pure_bs_current_move_pct": None,
+        "pure_bs_peak_move_pct": None,
+        "pure_bs_move_as_of": None,
         "fresh_rotation_rank": None,
         "identity_quality": "EXACT_OPPORTUNITY" if opportunity_id else "SYMBOL_ONLY",
         "_flags": {
@@ -464,6 +467,16 @@ def _opportunity_rows(unified_opportunities: list[dict], rows: dict, now: dateti
             if source:
                 sources.add(source)
                 _mark_source(row, source, freshness=prov.get("observed_at"))
+                if source == "PURE_BS":
+                    payload = _as_dict(prov.get("payload"))
+                    current_move = payload.get("current_move_pct")
+                    peak_move = payload.get("peak_move_pct")
+                    if type(current_move) in (int, float):
+                        row["pure_bs_current_move_pct"] = float(current_move)
+                    if type(peak_move) in (int, float):
+                        row["pure_bs_peak_move_pct"] = float(peak_move)
+                    if row.get("pure_bs_current_move_pct") is not None or row.get("pure_bs_peak_move_pct") is not None:
+                        row["pure_bs_move_as_of"] = prov.get("observed_at")
         if raw.get("pure_bs_selected") is True:
             sources.add("PURE_BS")
             row["pure_bs_rank"] = raw.get("pure_bs_rank")
@@ -494,64 +507,198 @@ def _opportunity_rows(unified_opportunities: list[dict], rows: dict, now: dateti
 
 
 
-def _mtf_presentation(market_evidence: Any) -> dict:
-    """Read-only MTF interpretation of exact-opportunity closed-candle RETURNS.
-
-    Percentage changes do not certify bullish/bearish HTF structure or
-    confirm a 15M/5M CHoCH. Keep that uncertainty visible to the operator.
-    """
-    evidence = _as_dict(_as_dict(market_evidence).get('coin_momentum'))
-    returns = _as_dict(evidence.get('returns_pct'))
-    expected = ('24h', '4h', '1h', '15m', '5m')
-    if (evidence.get('source') != 'ORIGINAL_BS_VERIFIED_CLOSED_CANDLE_RETURNS'
-        or evidence.get('structural_trend_verified') is not False
-        or any(type(returns.get(tf)) not in (float,int) for tf in expected)):
-        return {
-            'status':'UNAVAILABLE',
-            'setup':'UNCLASSIFIED',
-            'intraday_relevance':'UNVERIFIED',
-            'reason':'Closed-candle source/identity unavailable; no inferred trend or entry.',
-            'structural_trend_verified':False,
-        }
-    values = {tf:float(returns[tf]) for tf in expected}
-    htf = ('HTF_POSITIVE_MOMENTUM' if
-           all(values[tf]>0 for tf in ('24h','4h','1h')) else
-           'HTF_NEGATIVE_MOMENTUM' if
-           all(values[tf]<0 for tf in ('24h','4h','1h')) else
-           'HTF_MIXED')
-    if values['5m']>0 and values['15m']>0:
-        ltf='15M_AND_5M_RISING'
-        relevance='INTRADAY_MOMENTUM_ACTIVE'
-    elif values['5m']>0 and values['15m']<=0:
-        ltf='5M_REBOUND_15M_NOT_CONFIRMED'
-        relevance='WATCH_15M_CONFIRMATION'
-    elif values['15m']>0 and values['5m']<=0:
-        ltf='15M_RISING_5M_PULLBACK'
-        relevance='WAIT_5M_REVERSAL'
-    else:
-        ltf='15M_AND_5M_NOT_RISING'
-        relevance='WAIT_BOTH'
-    if htf=='HTF_NEGATIVE_MOMENTUM' and values['5m']>0:
-        setup='BEARISH_HTF_SHORT_TERM_REBOUND'
-    elif htf=='HTF_POSITIVE_MOMENTUM' and ltf=='15M_AND_5M_RISING':
-        setup='BULLISH_HTF_CONTINUATION_POTENTIAL'
-    elif htf=='HTF_POSITIVE_MOMENTUM' and ltf=='5M_REBOUND_15M_NOT_CONFIRMED':
-        setup='BULLISH_HTF_PULLBACK_EARLY_RECOVERY'
-    elif htf=='HTF_POSITIVE_MOMENTUM':
-        setup='BULLISH_HTF_LTF_CORRECTION'
-    else:
-        setup='MIXED_OR_WAIT_CONFIRMATION'
+def _unique_contexts(state: Any, model: str) -> dict[str, dict]:
+    packet = _as_dict(state)
+    if packet.get("model") != model or packet.get("execution_effect") != "NONE":
+        return {}
+    rows = _as_list(packet.get("contexts"))
+    counts = Counter(
+        str(item.get("opportunity_id"))
+        for item in rows if isinstance(item, dict) and item.get("opportunity_id")
+    )
     return {
-        'status':'VERIFIED_RETURNS_ONLY',
-        'setup':setup,
-        'htf_momentum':htf,
-        'ltf_momentum':ltf,
-        'intraday_relevance':relevance,
-        'returns_pct':{tf:round(v,3) for tf,v in values.items()},
-        'as_of':evidence.get('as_of'),
-        'reason':'24H is not a D1 structural trend; no closed-candle BOS/CHoCH proof.',
-        'structural_trend_verified':False,
-        'ready_authority':False,
+        str(item["opportunity_id"]): item
+        for item in rows
+        if isinstance(item, dict)
+        and item.get("opportunity_id")
+        and counts[str(item["opportunity_id"])] == 1
+    }
+
+
+def _current_structure_projection(
+    row: dict,
+    market_contexts: dict[str, dict],
+    structure_contexts: dict[str, dict],
+) -> dict:
+    unavailable = {
+        "status": "UNAVAILABLE_EXACT_CURRENT_M10",
+        "source": "M10_UNIFIED_INVALIDATION_RESEARCH",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
+    oid = str(row.get("opportunity_id") or "")
+    current = market_contexts.get(oid)
+    source = structure_contexts.get(oid)
+    if not oid or not isinstance(current, dict) or not isinstance(source, dict):
+        return dict(unavailable, reason="EXACT_OPPORTUNITY_CONTEXT_MISSING")
+    if (
+        _symbol(current.get("symbol")) != row.get("symbol")
+        or _symbol(source.get("symbol")) != row.get("symbol")
+        or source.get("market_context_id") != current.get("market_context_id")
+        or source.get("market_data_as_of") != current.get("market_data_as_of")
+        or current.get("causal_boundary_verified") is not True
+        or source.get("causal_boundary_verified") is not True
+        or source.get("retrospective_join") is not False
+        or source.get("future_source_read") is not False
+        or source.get("outcome_source_read") is not False
+    ):
+        return dict(unavailable, reason="EXACT_CURRENT_M10_IDENTITY_OR_CAUSALITY_FAILED")
+
+    readiness = _as_dict(source.get("execution_readiness"))
+    geometry = _as_dict(source.get("support_resistance_geometry"))
+    resistance_gate = _as_dict(geometry.get("resistance_entry_gate"))
+    momentum_flow = _as_dict(source.get("momentum_flow_guard"))
+
+    def tf_projection(tf: str) -> dict:
+        if tf == "15m":
+            return {
+                "status": "EXACT_CURRENT",
+                "latest_high_label": readiness.get("latest_15m_high_label"),
+                "latest_low_label": readiness.get("latest_15m_low_label"),
+                "last_event_direction": readiness.get("last_15m_event_direction"),
+            }
+        if tf == "5m":
+            return {
+                "status": "EXACT_CURRENT",
+                "latest_high_label": readiness.get("latest_5m_high_label"),
+                "latest_low_label": readiness.get("latest_5m_low_label"),
+                "last_event_direction": readiness.get("last_5m_event_direction"),
+            }
+        return {"status": "UNAVAILABLE_NOT_PUBLISHED_BY_M10"}
+
+    return {
+        "status": "EXACT_CURRENT_M10_STRUCTURE",
+        "source": "M10_UNIFIED_INVALIDATION_RESEARCH",
+        "opportunity_id": oid,
+        "market_context_id": source.get("market_context_id"),
+        "market_data_as_of": source.get("market_data_as_of"),
+        "timeframes": {tf: tf_projection(tf) for tf in ("1d", "4h", "1h", "15m", "5m")},
+        "execution_readiness": {
+            "state": readiness.get("state"),
+            "gate_pass": readiness.get("gate_pass"),
+            "entry_structure_timeframe": readiness.get("entry_structure_timeframe"),
+            "execution_timeframe": readiness.get("execution_timeframe"),
+            "resistance_breakout_accepted": readiness.get("resistance_breakout_accepted"),
+        },
+        "support_resistance": {
+            "inside_active_resistance": geometry.get("inside_active_resistance"),
+            "nearest_resistance_room_pct": geometry.get("nearest_resistance_room_pct"),
+            "room_gate_pass": geometry.get("room_gate_pass"),
+            "resistance_gate_state": resistance_gate.get("state"),
+            "resistance_gate_pass": resistance_gate.get("gate_pass"),
+        },
+        "momentum_flow_state": momentum_flow.get("state"),
+        "momentum_flow_gate_pass": momentum_flow.get("gate_pass"),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
+
+
+def _current_qualification_projection(
+    row: dict,
+    market_contexts: dict[str, dict],
+    generation_contexts: dict[str, dict],
+    qualification_contexts: dict[str, dict],
+) -> dict:
+    unavailable = {
+        "status": "UNAVAILABLE_EXACT_CURRENT_M19",
+        "source": "M19_FINAL_QUALIFICATION",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
+    oid = str(row.get("opportunity_id") or "")
+    current = market_contexts.get(oid)
+    generation = generation_contexts.get(oid)
+    qualification = qualification_contexts.get(oid)
+    if not oid or not all(isinstance(x, dict) for x in (current, generation, qualification)):
+        return dict(unavailable, reason="EXACT_OPPORTUNITY_CONTEXT_MISSING")
+    generation_state = _as_dict(generation.get("generation"))
+    generation_id = generation_state.get("generation_id")
+    if (
+        _symbol(current.get("symbol")) != row.get("symbol")
+        or _symbol(generation.get("symbol")) != row.get("symbol")
+        or _symbol(qualification.get("symbol")) != row.get("symbol")
+        or not generation_id
+        or generation.get("generation_alive") is not True
+        or generation.get("market_context_id") != current.get("market_context_id")
+        or qualification.get("market_context_id") != current.get("market_context_id")
+        or qualification.get("generation_id") != generation_id
+        or generation.get("retrospective_join") is not False
+        or qualification.get("retrospective_join") is not False
+        or qualification.get("symbol_only_strategy_join") is not False
+        or qualification.get("future_source_read") is not False
+        or qualification.get("outcome_source_read") is not False
+    ):
+        return dict(unavailable, reason="EXACT_CURRENT_M14_M19_IDENTITY_OR_CAUSALITY_FAILED")
+
+    readiness = _as_dict(qualification.get("entry_execution_readiness"))
+    anti_chase = _as_dict(qualification.get("anti_chase"))
+    geometry = _as_dict(qualification.get("support_resistance_geometry"))
+    return {
+        "status": "EXACT_CURRENT_M19_QUALIFICATION",
+        "source": "M19_FINAL_QUALIFICATION",
+        "opportunity_id": oid,
+        "generation_id": generation_id,
+        "generation_seq": generation.get("generation_seq"),
+        "market_context_id": qualification.get("market_context_id"),
+        "evaluated_at": qualification.get("evaluated_at"),
+        "lane": qualification.get("lane"),
+        "qualification_status": qualification.get("qualification_status"),
+        "qualification_pass": qualification.get("qualification_pass"),
+        "entry_policy_status": qualification.get("entry_policy_status"),
+        "entry_execution_readiness": {
+            "state": readiness.get("state"),
+            "gate_pass": readiness.get("gate_pass"),
+            "latest_15m_high_label": readiness.get("latest_15m_high_label"),
+            "latest_15m_low_label": readiness.get("latest_15m_low_label"),
+            "latest_5m_high_label": readiness.get("latest_5m_high_label"),
+            "latest_5m_low_label": readiness.get("latest_5m_low_label"),
+            "last_15m_event_direction": readiness.get("last_15m_event_direction"),
+            "last_5m_event_direction": readiness.get("last_5m_event_direction"),
+        },
+        "nearest_resistance_room_pct": geometry.get("nearest_resistance_room_pct"),
+        "inside_active_resistance": geometry.get("inside_active_resistance"),
+        "anti_chase_state": anti_chase.get("state"),
+        "reason_codes": _codes(qualification.get("reason_codes")),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
+
+
+def _mtf_presentation(market_evidence: Any) -> dict:
+    """Return-only observation. Never classify structure, continuation or entry."""
+    evidence = _as_dict(_as_dict(market_evidence).get("coin_momentum"))
+    returns = _as_dict(evidence.get("returns_pct"))
+    expected = ("24h", "4h", "1h", "15m", "5m")
+    if (
+        evidence.get("source") != "ORIGINAL_BS_VERIFIED_CLOSED_CANDLE_RETURNS"
+        or evidence.get("structural_trend_verified") is not False
+        or any(type(returns.get(tf)) not in (float, int) for tf in expected)
+    ):
+        return {
+            "status": "UNAVAILABLE",
+            "reason": "Verified closed-candle returns unavailable.",
+            "structural_trend_verified": False,
+            "ready_authority": False,
+        }
+    values = {tf: float(returns[tf]) for tf in expected}
+    return {
+        "status": "VERIFIED_RETURNS_ONLY",
+        "returns_pct": {tf: round(v, 3) for tf, v in values.items()},
+        "as_of": evidence.get("as_of"),
+        "reason": "Momentum returns only; exact structure is projected from M10.",
+        "structural_trend_verified": False,
+        "ready_authority": False,
     }
 
 
@@ -751,8 +898,12 @@ def build_candidate_reconciliation(
     recent_ready_seconds: int = 86400,
     enable_primary4: bool = False,
     stage_history: list[dict] | None = None,
+    stage_current_enabled: bool = False,
+    stage_source_evaluated_at: str | None = None,
     native_watch_data: list[dict] | None = None,
     market_context_state: dict | None = None,
+    structure_state: dict | None = None,
+    generation_state: dict | None = None,
     opportunity_source_state: dict | None = None,
     market_context_as_of: str | None = None,
     final_qualification_state: dict | None = None,
@@ -947,6 +1098,19 @@ def build_candidate_reconciliation(
         row["market_rank"] = mover.get("rank") or mover.get("market_rank")
         _flag_from_text(row, mover.get("stage"), mover.get("extension_flag"))
 
+    market_context_index = _unique_contexts(
+        market_context_state, "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
+    )
+    structure_context_index = _unique_contexts(
+        structure_state, "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
+    )
+    generation_context_index = _unique_contexts(
+        generation_state, "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
+    )
+    qualification_context_index = _unique_contexts(
+        final_qualification_state, "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
+    )
+
     # P3 read-only exact plan identity projection. A PAPER READY is NOT enough
     # by itself: cross-verify its immutable signal/plan identity against the
     # current authoritative BS context and a current Unified opportunity.
@@ -1003,6 +1167,17 @@ def build_candidate_reconciliation(
         if (native_watch is not None and row.get("generation_id") not in
                 (None,native_watch.get("generation_id"))):
             native_watch = None
+        row_stage_history = history_index.get(
+            (row["symbol"], str(row.get("opportunity_id") or ""), row.get("episode_index")),
+            [],
+        )
+        current_stage = row_stage_history[-1] if stage_current_enabled and row_stage_history else None
+        current_structure = _current_structure_projection(
+            row, market_context_index, structure_context_index
+        )
+        current_qualification = _current_qualification_projection(
+            row, market_context_index, generation_context_index, qualification_context_index
+        )
         rendered.append({
             "symbol": row["symbol"],
             "opportunity_id": row.get("opportunity_id"),
@@ -1018,14 +1193,29 @@ def build_candidate_reconciliation(
             "canonical_lane_source": "CURRENT_BS_EXACT_GENERATION" if lane_verified else None,
             "first_seen_at": row.get("first_seen_at"),
             "first_seen_scope": row.get("first_seen_scope"),
-            # Stage and Pattern are deliberately not inferred from rotation,
-            # market-mover, or unmerged research producer outputs.
-            "movement_stage_current": None,
-            "movement_stage_previous": None,
-            "movement_stage_as_of": None,
-            "movement_stage_status": "UNAVAILABLE_SOURCE_NOT_PUBLISHED",
-            "movement_stage_history": history_index.get((row["symbol"], str(row.get("opportunity_id") or ""), row.get("episode_index")), [])[-6:],
-            "movement_stage_history_scope": "SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY",
+            # Current Stage is event-sourced only from the latest signed M11
+            # receipt bound to this exact active Opportunity + episode. It is
+            # never inferred from returns, Market Mover or discovery rank.
+            "movement_stage_current": current_stage.get("stage") if current_stage else None,
+            "movement_stage_previous": current_stage.get("previous_stage") if current_stage else None,
+            "movement_stage_as_of": current_stage.get("observed_at") if current_stage else None,
+            "movement_stage_source_close_time": current_stage.get("source_close_time") if current_stage else None,
+            "movement_stage_status": (
+                "EXACT_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11"
+                if current_stage else
+                "UNAVAILABLE_EXACT_CURRENT_M11"
+                if stage_current_enabled else
+                "UNAVAILABLE_SOURCE_NOT_PUBLISHED"
+            ),
+            "movement_stage_source_evaluated_at": stage_source_evaluated_at if current_stage else None,
+            "movement_stage_history": row_stage_history[-6:],
+            "movement_stage_history_scope": (
+                "SIGNED_M11_STAGE_LIFECYCLE"
+                if stage_current_enabled else
+                "SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY"
+            ),
+            "current_structure": current_structure,
+            "current_qualification": current_qualification,
             "patterns": [],
             "patterns_status": "UNAVAILABLE_SOURCE_NOT_PUBLISHED",
             "native_pattern_lane_watch": native_watch,
@@ -1048,6 +1238,9 @@ def build_candidate_reconciliation(
             "fast_strength_state": row.get("fast_strength_state"),
             "extension_flag": row.get("extension_flag"),
             "pure_bs_rank": row.get("pure_bs_rank"),
+            "pure_bs_current_move_pct": row.get("pure_bs_current_move_pct"),
+            "pure_bs_peak_move_pct": row.get("pure_bs_peak_move_pct"),
+            "pure_bs_move_as_of": row.get("pure_bs_move_as_of"),
             "fresh_rotation_rank": row.get("fresh_rotation_rank"),
             "market_rank": row.get("market_rank"),
             "identity_quality": row.get("identity_quality"),

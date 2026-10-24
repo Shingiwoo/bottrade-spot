@@ -585,22 +585,31 @@ function renderCandidateDetail(payload) {
   const targetRows = Array.isArray(targets.targets) ? targets.targets : [];
   const lifecycle = payload?.bs?.detection_lifecycle || {};
   const sourceVerified = lifecycle.status === "EXACT_CURRENT_BS_OBSERVATIONAL";
+  const lifecycleStructure = sourceVerified && lifecycle.current_structure?.status === "EXACT_CURRENT_M10_STRUCTURE"
+    ? lifecycle.current_structure : null;
+  const lifecycleQualification = sourceVerified && lifecycle.current_qualification?.status === "EXACT_CURRENT_M19_QUALIFICATION"
+    ? lifecycle.current_qualification : null;
   const native = sourceVerified && lifecycle.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY"
     ? lifecycle.native_pattern_lane_watch : null;
   const nativePatterns = Array.isArray(native?.pattern_evidence) ? native.pattern_evidence.filter(p => p?.status === "CONFIRMED") : [];
   const detectionRows = [
     ["BS Source", sourceVerified ? "EXACT CURRENT OPPORTUNITY · WATCH ONLY" : "UNAVAILABLE · exact BS source unverified"],
     ["First Seen (BS)", sourceVerified && lifecycle.first_seen_at ? historyTimeWib(lifecycle.first_seen_at) : "UNAVAILABLE"],
-    ["Movement Stage · Current", sourceVerified && lifecycle.movement_stage_current || "UNAVAILABLE · no canonical current Stage"],
+    ["Movement Stage · Current", sourceVerified && lifecycle.movement_stage_status === "EXACT_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11" && lifecycle.movement_stage_current
+      ? lifecycle.movement_stage_current + " · SIGNED M11" : "UNAVAILABLE · no exact-current signed M11 stage"],
     ["Previous Stage", sourceVerified && lifecycle.movement_stage_previous || "UNAVAILABLE"],
     ["Stage Transition", sourceVerified && lifecycle.movement_stage_as_of ? historyTimeWib(lifecycle.movement_stage_as_of) : "UNAVAILABLE"],
     ["Stage History", sourceVerified && Array.isArray(lifecycle.movement_stage_history) && lifecycle.movement_stage_history.length
-      ? lifecycle.movement_stage_history.map(row => row.stage).join(" → ") + " · HISTORY ONLY, not current"
+      ? lifecycle.movement_stage_history.map(row => row.stage).join(" → ") + " · SIGNED LIFECYCLE"
       : "UNAVAILABLE · no verified transition"],
     ["Native Pattern", native ? "WATCH" : "—"],
     ["Native Candle As-of", native?.market_data_as_of ? historyTimeWib(native.market_data_as_of) : "UNAVAILABLE"],
     ["Evidence Episode / Generation", native ? String(native.episode_index) + " / " + String(native.generation_id) : "UNAVAILABLE"],
     ["BS Evaluated", sourceVerified && lifecycle.source_evaluated_at ? historyTimeWib(lifecycle.source_evaluated_at) : "UNAVAILABLE"],
+    ["Pure BS Move · Current / Peak", sourceVerified && (lifecycle.pure_bs_current_move_pct != null || lifecycle.pure_bs_peak_move_pct != null)
+      ? fmtPct(lifecycle.pure_bs_current_move_pct) + " / " + fmtPct(lifecycle.pure_bs_peak_move_pct)
+      : "UNAVAILABLE"],
+    ["Current Blocker", sourceVerified && lifecycle.current_blocker || "NONE / UNAVAILABLE"],
     ["NEXT · BS Trigger", sourceVerified && lifecycle.next_trigger || "UNAVAILABLE · recheck original BS"],
     ["Entry Plan", "NOT VERIFIED HERE · canonical READY required"],
   ];
@@ -635,14 +644,29 @@ function renderCandidateDetail(payload) {
         ])}</dl>
       </section>
       <section class="workspace-detail-card">
-        <h3>Structure / Qualification</h3>
+        <h3>Exact Current Structure / Qualification</h3>
         <dl>${detailRows([
-          ["4H", structure.structure_4h || "—"],
-          ["1H", structure.structure_1h || "—"],
-          ["Flow", structure.flow_state || "—"],
-          ["Freshness", structure.freshness_state || "—"],
-          ["Room (obs)", structure.room_to_30d_high_pct == null ? "—" : fmtPct(structure.room_to_30d_high_pct)],
-          ["Root Blocker", blocker.code ? ("[" + (blocker.phase || "—") + "] " + blocker.code) : "NONE"],
+          ["HTF 1D / 4H / 1H", lifecycleStructure
+            ? "UNAVAILABLE · M10 current does not publish HTF swing labels; no return inference"
+            : "UNAVAILABLE · exact-current M10 not verified"],
+          ["15M Structure", lifecycleStructure
+            ? [lifecycleStructure.timeframes?.["15m"]?.latest_high_label, lifecycleStructure.timeframes?.["15m"]?.latest_low_label, lifecycleStructure.timeframes?.["15m"]?.last_event_direction].filter(Boolean).join(" / ") || "UNAVAILABLE"
+            : "UNAVAILABLE"],
+          ["5M Structure", lifecycleStructure
+            ? [lifecycleStructure.timeframes?.["5m"]?.latest_high_label, lifecycleStructure.timeframes?.["5m"]?.latest_low_label, lifecycleStructure.timeframes?.["5m"]?.last_event_direction].filter(Boolean).join(" / ") || "UNAVAILABLE"
+            : "UNAVAILABLE"],
+          ["Execution Readiness", lifecycleQualification?.entry_execution_readiness?.state
+            || lifecycleStructure?.execution_readiness?.state || "UNAVAILABLE"],
+          ["Qualification", lifecycleQualification
+            ? (lifecycleQualification.qualification_status || "UNAVAILABLE") + " · pass=" + String(lifecycleQualification.qualification_pass === true)
+            : "UNAVAILABLE · exact M14/M19 identity not verified"],
+          ["Entry Policy", lifecycleQualification?.entry_policy_status || "UNAVAILABLE"],
+          ["Anti-Chase", lifecycleQualification?.anti_chase_state || "UNAVAILABLE"],
+          ["Room to Resistance", lifecycleQualification?.nearest_resistance_room_pct == null
+            ? "UNAVAILABLE" : fmtPct(lifecycleQualification.nearest_resistance_room_pct)],
+          ["M10 Momentum / Flow", lifecycleStructure?.momentum_flow_state || "UNAVAILABLE"],
+          ["Reason Codes", Array.isArray(lifecycleQualification?.reason_codes) && lifecycleQualification.reason_codes.length
+            ? lifecycleQualification.reason_codes.join(" · ") : "NONE / UNAVAILABLE"],
         ])}</dl>
       </section>
       <section class="workspace-detail-card">

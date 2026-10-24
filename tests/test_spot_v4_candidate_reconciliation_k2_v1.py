@@ -140,30 +140,38 @@ def test_k2_remains_presentation_only_and_emits_no_trade_score():
     assert not any("score" in key.lower() for row in result["rows"] for key in row)
 
 
-def test_primary4_mtf_verified_direction_is_not_structural_trade_authority():
+def test_primary4_mtf_returns_are_observation_only_not_structure_classifier():
     from spot_v4_web.candidate_reconciliation import _mtf_presentation
-    def obs(r):
-        return {'coin_momentum': {
-            'source':'ORIGINAL_BS_VERIFIED_CLOSED_CANDLE_RETURNS',
-            'structural_trend_verified':False, 'returns_pct':r,
-            'as_of':'2026-10-24T06:00:00Z'}}
-    rebound=_mtf_presentation(obs({'24h':-4.,'4h':-2.,'1h':-.5,'15m':.8,'5m':.3}))
-    assert rebound['setup']=='BEARISH_HTF_SHORT_TERM_REBOUND'
-    assert rebound['intraday_relevance']=='INTRADAY_MOMENTUM_ACTIVE'
-    assert rebound['structural_trend_verified'] is False
-    assert rebound['ready_authority'] is False
-    continuation=_mtf_presentation(obs({'24h':3.,'4h':1.,'1h':.2,'15m':.1,'5m':.15}))
-    assert continuation['setup']=='BULLISH_HTF_CONTINUATION_POTENTIAL'
-    pullback=_mtf_presentation(obs({'24h':3.,'4h':1.,'1h':.2,'15m':-.6,'5m':.15}))
-    assert pullback['setup']=='BULLISH_HTF_PULLBACK_EARLY_RECOVERY'
-    assert pullback['intraday_relevance']=='WATCH_15M_CONFIRMATION'
-    assert _mtf_presentation({})['status']=='UNAVAILABLE'
-    assert _mtf_presentation(obs({'24h':1.}))['status']=='UNAVAILABLE'
 
-def test_primary4_mtf_operator_copy_never_forges_trend_or_ready():
+    def obs(r):
+        return {"coin_momentum": {
+            "source": "ORIGINAL_BS_VERIFIED_CLOSED_CANDLE_RETURNS",
+            "structural_trend_verified": False,
+            "returns_pct": r,
+            "as_of": "2026-10-24T06:00:00Z",
+        }}
+
+    projected = _mtf_presentation(
+        obs({"24h": 3.0, "4h": 1.0, "1h": 0.2, "15m": -0.6, "5m": 0.15})
+    )
+    assert projected["status"] == "VERIFIED_RETURNS_ONLY"
+    assert projected["returns_pct"]["24h"] == 3.0
+    assert projected["structural_trend_verified"] is False
+    assert projected["ready_authority"] is False
+    assert "setup" not in projected
+    assert "htf_momentum" not in projected
+    assert "ltf_momentum" not in projected
+    assert "intraday_relevance" not in projected
+    assert "exact structure is projected from M10" in projected["reason"]
+    assert _mtf_presentation({})["status"] == "UNAVAILABLE"
+    assert _mtf_presentation(obs({"24h": 1.0}))["status"] == "UNAVAILABLE"
+
+
+def test_primary4_operator_copy_uses_exact_m10_m19_and_never_return_structure_labels():
     from pathlib import Path
-    js=(Path(__file__).resolve().parents[1] / 'spot_v4_web/static/app.js').read_text()
-    assert 'primaryMtfFacts(row)' in js
-    assert 'BUKAN bullish continuation' in js
-    assert 'belum terverifikasi dari return' in js
-    assert 'bukan jaminan naik hari ini' in js
+    js = (Path(__file__).resolve().parents[1] / "spot_v4_web/static/app.js").read_text()
+    assert "STRUCTURE M10 · 15M" in js
+    assert "QUALIFICATION M19" in js
+    assert "returns are not structure" in js
+    assert "BULLISH_HTF_CONTINUATION_POTENTIAL" not in js
+    assert "BULLISH_HTF_PULLBACK_EARLY_RECOVERY" not in js

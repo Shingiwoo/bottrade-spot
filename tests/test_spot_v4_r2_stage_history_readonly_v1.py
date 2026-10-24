@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from spot_v4_web.stage_history import load_stage_history, SCOPE
@@ -87,3 +88,56 @@ def test_bad_link_or_replay_chronology_denied(tmp_path):
     assert load_stage_history(write(tmp_path,[first,second]),evaluated_at=NOW)==[]
     src=write(tmp_path,[first]);alias=tmp_path/'alias.jsonl';alias.symlink_to(src)
     assert load_stage_history(alias,evaluated_at=NOW)==[]
+
+
+def test_explicit_trusted_owner_uid_allows_s8_style_owner_without_relaxing_identity(tmp_path):
+    path = write(tmp_path, [receipt()])
+    owner_uid = path.stat().st_uid
+    events = load_stage_history(
+        path,
+        evaluated_at=NOW,
+        trusted_owner_uid=owner_uid,
+    )
+    assert len(events) == 1
+    assert events[0]["stage"] == "PRE_GAINER"
+    assert load_stage_history(
+        path,
+        evaluated_at=NOW,
+        trusted_owner_uid=owner_uid + 1,
+    ) == []
+
+
+def test_current_lifecycle_can_retain_valid_stage_older_than_legacy_global_64(tmp_path):
+    rows = [receipt(
+        symbol="KEEPUSDT",
+        opportunity_id="UO-KEEP",
+        evaluated_at="2026-10-15T02:00:00+00:00",
+    )]
+    base = datetime(2026, 10, 15, 2, 10, tzinfo=timezone.utc)
+    for index in range(70):
+        rows.append(receipt(
+            symbol=f"C{index:02d}USDT",
+            opportunity_id=f"UO-{index:02d}",
+            evaluated_at=(base + timedelta(seconds=index)).isoformat(),
+        ))
+    path = write(tmp_path, rows)
+    owner_uid = path.stat().st_uid
+
+    legacy = load_stage_history(
+        path,
+        evaluated_at=NOW,
+        limit=1500,
+        trusted_owner_uid=owner_uid,
+    )
+    assert len(legacy) == 64
+    assert not any(row["opportunity_id"] == "UO-KEEP" for row in legacy)
+
+    current = load_stage_history(
+        path,
+        evaluated_at=NOW,
+        limit=1500,
+        trusted_owner_uid=owner_uid,
+        current_lifecycle=True,
+    )
+    assert len(current) == 71
+    assert any(row["opportunity_id"] == "UO-KEEP" for row in current)
