@@ -196,3 +196,37 @@ Dokumen ini tetap mempertahankan kronologi repair Primary-4 MTF di atas. Status 
 - Verifikasi read-only saat sinkronisasi dokumentasi: `fresh-rotation-web.service=active`, `spot-v4-unified-bs-v1.timer=active`, dan localhost `/health`, `/api/v3/live-root`, `/candidate`, `/static/app.js` semuanya HTTP 200. M11 diagnostics current `status=PASS_RESEARCH_STAGE_RECEIPT_CYCLE`, `checked=5`, `native_watch_appended=3`, seluruh mutation flags false.
 - **Primary-4 selection contract belum berubah.** MTF return presentation tidak menjadikan selector sebagai trade-suitability rank. Current selector tetap maksimum empat eligible protected candidates dan tidak boleh dipresentasikan sebagai “empat coin pasti pump”.
 - **Unresolved objective setelah M11 repair:** exact current structural Stage + HTF/LTF structure masih perlu diproyeksikan ke existing M37 Web read-model, lalu current M18/M19 entry/qualification evidence dipakai untuk membedakan kandidat siap trade vs WATCH/REENTRY/CAPTURED/NOT NOW. Ini harus dilakukan sebagai repair existing owner; tidak membuat scanner, strategy, service, timer, atau READY owner baru.
+
+### Sesi 2 M37 lifecycle projection complete — 24 Oktober 2026
+
+**Status:** REPAIR PASS / TEST PASS / DEPLOY PASS / VPS VERIFY PASS. Implementation PR #1607 (`092fdf87ccf42307c676fdb79701f689959c1e32`), deployment-parity PR #1608 (`a056a3e88786ddb351a74ee1bc567fd119bbd6a4`), production release note `docs/operations/SPOT_V4_M37_LIFECYCLE_PROJECTION_20261024.md`.
+
+Perubahan authoritative terhadap catatan sebelumnya:
+
+- `movement_stage_current` tidak lagi selalu unavailable. M37 membaca signed M11 Stage sebagai **current** hanya bila cycle diagnostics PASS dan exact `opportunity_id + episode_index`/receipt-chain valid. Historical Stage tetap history-only.
+- Struktur current memakai existing M10 `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1` dengan exact Opportunity + symbol + Market Context + `market_data_as_of` + causal boundary. M37 sekarang dapat menampilkan actual 15M/5M HH/HL/LH/LL, last structure direction, execution readiness, S/R room/resistance gate dan momentum/flow state.
+- D1/4H/1H swing labels belum dipublikasikan oleh packet M10 exact-current tersebut; Web harus tetap menampilkan HTF itu `UNAVAILABLE`, bukan mengubah return menjadi struktur.
+- M19 qualification hanya current bila M09 Market Context = M14 alive Generation = M19 Generation + Market Context. Mid-cycle skew menghasilkan `UNAVAILABLE_EXACT_CURRENT_M19`; packet lama tidak dipakai sebagai current truth.
+- Pure BS lifecycle projection sekarang membawa current/peak move, source timestamp, current blocker dan NEXT bersama first-seen/source provenance.
+- Raw 24H/4H/1H/15M/5M return tetap presentation observation saja. Synthetic return-based structure fields `setup`, `htf_momentum`, `ltf_momentum`, `intraday_relevance` telah dihapus dari M37.
+- Primary-4 selector **sengaja tidak berubah pada Sesi 2**. `_primary4_eligibility`, `_primary4_sort_key`, `_apply_primary4_selection` terbukti byte-identical terhadap pre-repair base. Sesi 3 tetap owner perubahan trade-suitability/eligibility.
+
+Runtime verification saat documentation sync:
+
+```text
+presentation/current = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/a056a3e88786ddb351a74ee1bc567fd119bbd6a4
+fresh-rotation-web.service = active
+spot-v4-unified-bs-v1.timer = active
+/health = 200
+/api/latest = 200
+/api/v3/live-root = 200
+/candidate = 200
+M11 status = PASS_RESEARCH_STAGE_RECEIPT_CYCLE
+candidate reconciliation rows = 72
+Primary-4 selected_count = 4
+selection_method = SEMANTIC_LEXICOGRAPHIC_NO_SCORE
+```
+
+Snapshot selected symbols pada titik verifikasi adalah ZKPUSDT, BARDUSDT, SAHARAUSDT dan HYPERUSDT, seluruhnya `WATCH_BUILDING`. Daftar ini **dinamis** dan hanya menunjukkan bahwa selector K2 belum diubah; bukan rekomendasi permanen.
+
+**Next:** Sesi 3 harus menggunakan exact-current Stage/M10/M18/M19 yang sekarang sudah tersedia di M37 untuk memisahkan WATCH/REENTRY/CAPTURED/NOT NOW dan membatasi Primary-4 pada kandidat yang benar-benar siap atau tinggal menunggu trigger valid. Tidak membuat scanner, module, service, timer, score engine atau READY owner baru.
