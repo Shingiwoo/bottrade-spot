@@ -1,0 +1,11 @@
+[Unit]
+Description=DEV Micro UID980 current market-only observation every 5 minutes
+[Timer]
+OnBootSec=180s
+OnUnitActiveSec=300s
+AccuracySec=15s
+RandomizedDelaySec=0
+Persistent=false
+Unit=spot-v4-dev-micro-uid980.service
+[Install]
+WantedBy=timers.target
