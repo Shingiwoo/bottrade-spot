@@ -1,3 +1,8 @@
+## 2026-10-25 — ETF→BTC Reaction native research and timer recovery: production PASS
+- Existing service G1B HOLD drop-in was backed up and removed, restoring its pre-existing public BTC price reader; original timer is active/enabled (next natural poll 08:30 WIB).
+- 8 targeted tests PASS, controlled oneshot `Result=success` on 25 Oct 01:12:56 UTC. Web API `etf_btc_reaction=AVAILABLE`, source trade date remains 22 Oct, fresh research computed time 25 Oct, all decision effects `NONE`. **No Sunday ETF market data fabricated.**
+- Rollback state/drop-in saved root-only at `/opt/bottrade-spot/rollback/etf-btc-reaction-native-recovery-20261025`. Institutional Farside completeness remains a separate issue. Details: `docs/SPOT_V4_ETF_BTC_REACTION_V1_20261023.md`.
+
 ## 2026-10-25 — Existing BTC vs Wall Street research timer restored: PRODUCTION PASS
 - **Defect:** existing `spot-v4-btc-wallstreet-session-v1.timer` was `enabled/inactive` since 23 Oct 23:56:44 CEST; API reported `STALE/RESEARCH_POLL_OVERDUE`, last US cash session 22 Oct. Its service had the same previously installed `97-g1b-macro-independent-binance-rest-hold-20261024.conf` overriding the original native import and injecting Binance REST HOLD.
 - **One-issue existing-only repair:** backed up and removed solely this unit's named legacy HOLD drop-in, restored its original `PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/app` and existing `spot_v4_web/btc_wallstreet_session_v1.py`; no new service, timer, network source, proxy, G1B dependency, or trading authority. Original Yahoo 5m indices and Binance Spot BTC 5m reader retained with source checks. Existing timer restarted without modifying its original `OnCalendar`.
