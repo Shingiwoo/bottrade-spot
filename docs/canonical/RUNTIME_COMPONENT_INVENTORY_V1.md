@@ -1,5 +1,12 @@
 # Runtime Component Inventory V1
 
+> **CURRENT RUNTIME SNAPSHOT — 25 Oktober 2026, ~08:21 WIB.** This overrides incompatible old CURRENT-status assertions below (those older snapshots remain for history). Read-only SentinelX: Unified BS timer active/waiting; last service success/0; effective runtime release b4f0305104b93149bba590d48839b3ffd36db9a0, UID979. PAPER timer active; Web service/socket active on web-btc-route-projection-884a5802-20261025. Micro UID980 and Sonar writer last services success/0; Sonar earlier exec-condition is separately recorded. ETF institutional flow failed/exit1; Macro Daily 07 WIB, Wall Street session and ETF Reaction restored original native timers active/waiting; source health is independent of timer state.
+>
+> **Current functional changes:** existing M03 S8 broker validated closed-candle cache (15m <=600s/122 rows; 1h,4h,1d <=3600s/262 rows; max2048; exact candle bucket and actual-returned-row guard), M04 Pure 12 S8 workers, M05 Fresh Rotation 14 S8 workers, M19 evidence 6 default/max8 without READY change, M09 M4 W43 official weekly source RO-bind (67/67 macro refs AVAILABLE, source_complete=false). Heavy end-to-end BS cycle still 369.837s >300s. Macro M3 W43 reaction BLOCKED by missing historical M9F checkpoints; Farside issuer HODL latest Oct23 only 14/15, 22 Oct remains last complete; W43/W44 weekend source limitation recorded in PR #1641. Legacy global G1B HOLD blueprint services inactive, not an active dependency.
+>
+> **Presentation and provenance:** Web /health, /api/v3/live-root, /api/v2/sonar and /api/v3/macro-roadmap HTTP200; Capital Rotation ui.status=STALE from 21 Oct; Primary-4 uses exact M19 tradeability with 0–4 slots; same BTC WS singleton is shared by /api/latest, live-root, Candidate Workspace; Web has no READY or LIVE order authority. Git source SHA, deployed BS release SHA, active Web release and historical root SOURCE_GIT_SHA are distinct. For full dependencies and M01–M40 access map see ../ARCHITECTURE.md and ../operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md. This inventory correction modifies **documentation only**, never services or data.
+>
+
 Status: **CURRENT AFTER P0**
 Updated: **2026-09-19**
 Change: `P0_RUNTIME_COMPONENT_CONSOLIDATION_V1`
