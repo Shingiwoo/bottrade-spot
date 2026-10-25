@@ -1,3 +1,47 @@
+## 0.A CURRENT read-only architecture/runbook delta — 25 October 2026, 14:13 WIB
+
+**Scope:** single architecture documentation refresh, not a producer fix. Audit Git ec5b72c1edb764866e7537ddbdded332a0267735 and actual SentinelX at 07:13Z. Retain the full M01–M40 ownership/access dossiers below as historical detailed reference; this dated section supersedes their stale CURRENT-status claims. Canonical frozen authority unchanged; no source, service, timer, new connector, trader role or schema added.
+
+### Module routing and dependencies
+
+| Module | Current owner/data boundary | Latest evidence and protected disposition |
+|---|---|---|
+| M01–M03 | Canonical governance, universe and bounded Binance Spot market-only public broker | Existing-only hard freeze; no changes to request allowlist/limit/broker in this session |
+| M04–M08 | Pure (12 S8 workers), Fresh (14 S8), FAST rank, Unified Opportunity | One discovery/opportunity owner; closed-bar/episode provenance, no READY from rank |
+| M09–M11 | Required BTC+coin+RS context, signed current Stage and causal structure | W43 optional M4 current read-only Macro; preserve exact matching IDs; no W44 preview join |
+| M12–M21 | Lane FAST/MEDIUM/SWING -> exact Generation -> Entry -> Qual -> Target/Exit -> sole READY | Strategy/Profile UNPROMOTED; default M19 worker6, max8; no READY rule changed |
+| M22–M26 | PAPER, Telegram, BE handoff, Sonar/Micro, Capital Rotation | PAPER active; BE disconnected; Sonar snapshot FRESH, Rotation STALE; research not execution |
+| **M27** | **Weekly M9B source research and M1/M4 macro, existing FRED/ETF/Wallstreet** | **Only substantive post-#1644 documentation-source delta:** W44 16 partial events, 13 survey metrics over 7 events, FRED/Treasury cross-date mismatch; W44 WAIT_SOURCE / NOT_PUBLISHED |
+| M28–M36 | Research/Shadow, account read, external intelligence, SOP, manual namespace, S8 scheduler | No new authorities; current BS timer active but cycle running at sample; ETF institutional-flow failed independent of ETF Reaction |
+| M37–M40 | FastAPI/Web read-only and privacy, immutable Web release and QA | Web FRESH root, Macro route PARTIAL, 0 of 4 Primary-4, Capital Rotation STALE; no LIVE |
+
+### Exact M27/W44 source state — use prior existing M9B source handoff as authoritative detail
+
+1. **Calendar:** week 2026-10-26/2026-11-01 had 16 source-discovered partial research events via reviewed BEA/Census/Fed/BLS/NY Fed/Conference Board calendars (PR #1645, #1647, #1648); NOT complete US event inventory, NOT operator-approved source packet.
+2. **Survey:** Dow Jones/WSJ 23-Oct one-survey median source has 13 distinct forecast metrics spanning 7 of 16 events. There is no coherent fully attested consensus/nowcast or observed actual/surprise. Different private/third-party poll medians must not be averaged or asserted as the same poll cohort.
+3. **Rates:** FRED daily root-only existing cache refreshed successfully at 2026-10-25T02:13Z (PR #1646) but the last returned DGS2/DGS10 observation is still 2026-10-22 4.65%/4.96%; official U.S. Treasury XML verified 2026-10-23 2Y 4.69%, 10Y 5.00% (PR #1649). M9B native crosscheck returns WAIT_LATEST_TREASURY_DATE_NOT_ALIGNED; FRED daily != live intraday rates; broad-dollar DTWEXBGS != ICE DXY.
+4. **Gate:** CORE_CROSS_MARKET_UNAVAILABLE, WEEKEND_EVENT_INVENTORY_UNVERIFIED, REASONING_CORE_MACRO_CLUSTER_INPUTS_INCOMPLETE, REASONING_CORE_CONSENSUS_NOWCAST_INPUTS_INCOMPLETE. Overall W44_M9B_GATE=WAIT_SOURCE, no M9B packet published, W44 M1 NOT_PUBLISHED, no W44 M3 causal reaction or future lookahead, auto publish/weekly flags disabled.
+5. **Current W43:** operator frozen MW-2026-W43-PRE_RELEASE-OPERATOR-v2 feeds existing M4 via S8 official read-only bind mount. Root UI status AVAILABLE with source_complete=false (MACRO_CALENDAR_PARTIAL, REACTION_PENDING_FOR_EVENT). This source may be optional market context but cannot act as canonical entry or READY.
+6. **Operational safety:** use existing root-owned release b4f0305104b93149bba590d48839b3ffd36db9a0 and existing M9B CLI for **read-only preview**; never pass --publish/--output, broaden FRED cache root ACL or modify immutable M1/M7 pointers without a separate authorized one-fix process.
+
+### Runtime and Web checks from current VPS sample
+
+| Boundary | 25 Oct ~14:13 WIB | Meaning |
+|---|---|---|
+| S8 BS | spot-v4-unified-bs-v1.timer active/running, oneshot service activating/start | Work ongoing, **not** success receipt; long 300s cadence not proven |
+| PAPER | timer active/waiting, last service success | no BE/LIVE mutation |
+| Web | fresh-rotation-web.service active, release web-btc-route-projection-884a5802-20261025 | /health and /api/v3/live-root 200, UI FRESH |
+| M37 Primary-4 | selected_count=0, four empty slots, padding_weak_candidates=false | correct no-eligible state, not frontend failure |
+| M27 Macro | /api/v3/macro-roadmap HTTP200 PARTIAL, live-root W43 AVAILABLE incomplete | W44 preview must never replace W43 current |
+| M25 Sonar | /api/v2/sonar HTTP200 FRESH at sample; Micro/Sonar latest service success | no independent BUY authority |
+| M26 Capital Rotation | /api/v2/capital-rotation/health HTTP200 but ui.status STALE, source 21 Oct | stale telemetry |
+| ETF institutional flow | service failed/exit1 | not fixed by existing ETF Reaction timer success |
+| Web execution | be_connected=false, decision_authority=NONE, execution_effect=NONE | no automatic orders |
+
+**Repair gate:** exactly one defect Audit -> Repair -> targeted Test -> Deploy -> natural VPS Verify -> Git Docs, max 20–30min per user instructions. This PR is documentation-only and must not change the frozen 12 groups, exact M01–M40 module identities, Binance API limits or BE/PAPER isolation. Full six-document audit: Library /BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB.
+
+---
+
 ## 0. CURRENT operational mapping — 25 October 2026, 08:21 WIB
 
 > This is a new read-only Git documentation snapshot from SentinelX vmi3305168 at ~08:21 WIB, source Git baseline 6bc48335c3b8d97833c5aaf97eba1046f89ad810. It **supersedes old CURRENT-status claims**, not the per-module ACL/source ownership guidance below. No repair or deploy performed. Exact deployed runtime/receipts outrank Git default branch for operational state.
