@@ -23,3 +23,21 @@ Status: implementation R1. No effect on READY/PAPER/BE/LIVE, no trading orders.
 - The systemd daily timer is separate and can be disabled without modifying M9A's 5-minute event scheduler.
 
 Governance: SOURCE_ONLY / MACRO_DAILY_PRESENTATION / NO_TRADE_AUTHORITY.
+
+## 2026-10-25 — Recovery of existing Macro Daily 07 WIB: production acceptance PASS
+
+**Incident:** the existing `spot-v4-macro-daily-0700-v1.timer` did trigger at 2026-10-25 07:02 WIB, but its service failed `exit-code=1`; no `daily_scenarios/2026-10-25.json` existed. Logs show `ResearchBinanceRestHold: G1B_RESEARCH_BINANCE_DIRECT_HOLD`: the 24 Oct drop-in overrode PYTHONPATH to `/opt/bottrade-spot/releases/g1b-macro-three-owner-hold-4332fb18-20261024/app` and set `SPOT_V4_G1B_RESEARCH_BINANCE_REST=hold`. That effectively replaced the original Macro Daily V1 public Binance Spot candle fetcher with a held adapter. This is not a failure of the M4 Weekly Macro baseline, nor evidence that its independent snapshot must be rewritten.
+
+**Fix (existing component only):** root-admin backed up and removed just `/etc/systemd/system/spot-v4-macro-daily-0700-v1.service.d/97-g1b-macro-independent-binance-rest-hold-20261024.conf`, then ran `systemctl daemon-reload` and `systemd-analyze verify`. The original, already-installed `/home/coin_screener_v4_0_0_rc1_1/app/spot_v4_web/macro_daily.py` resumed as source under the original systemd unit and `sentinelx` user, with the existing original, bounded four `GET /api/v3/klines` BTCUSDT 1d/4h/1h/15m public-candle requests. No new API endpoint, scheduler, source provider, writer, G1B governor, global egress interception, or cross-app dependency was added. Weekly M1, M2, M3, M7, Unified BS, Web, READY, PAPER, BE and LIVE were not modified.
+
+**Validation:**
+- Actual native module import contract PASS as original `sentinelx` identity; 10 targeted Macro Daily tests PASS, including fail-closed candles, immutable publication, delayed capture, and M2/M7 authority boundaries.
+- One controlled service run at 2026-10-25T01:02:22Z completed `Result=success` / exit 0 at 01:02:24Z, publishing frozen `research/spot_v4_weekly_macro_context_v1/daily_scenarios/2026-10-25.json`.
+- Immutable snapshot `date_wib=2026-10-25`, `cutoff_utc=2026-10-25T00:00:00Z`, `captured_at_utc=2026-10-25T01:02:22.989198Z`, `capture_timing=LATE_RECONSTRUCTION_FROM_CLOSED_CANDLES`. Four source candle close_ms values all matched 1792886399999, from original Binance Spot public closed candles. `baseline_id=MW-2026-W43-PRE_RELEASE-OPERATOR-v2`; content_hash `3d1249f912ba81899c9d40533a522469a0091001b24d0c4c767efbddda0526da`. Source remains `PARTIAL_SOURCE` / `LOW`, `source_complete=false`, and all decision/READY/execution authority `NONE`.
+- Existing Web `GET /api/v3/macro-roadmap` returned HTTP 200 with `daily_today.status=PUBLISHED`, matching day, hash, baseline and LATE capture; roadmap overall still `PARTIAL` due to other independently degraded modules.
+- Idempotent second service start returned `ALREADY_PUBLISHED` with no file-byte or mtime change; hash immutability PASS.
+- Original timer remained `active/enabled`, with next scheduled trigger 2026-10-26 at 07:02 WIB (service's next **natural** unattended run not yet verified). Unified BS timer, Canonical Signal Dev PAPER timer, and existing Web service all remained active. No G1B service or new relay was started.
+
+**Rollback:** original drop-in and pre-state evidence are root-only at `/opt/bottrade-spot/rollback/macro-daily-restore-native-20261025`. If source fails later, restore just the backed-up named drop-in, `systemctl daemon-reload`, `systemd-analyze verify`, and inspect effective import/hold configuration. Never change the immutable 2026-10-25 file or rewrite historical M1 baseline. The rollback restores the prior HOLD and is **not** a repair to data-source coverage.
+
+**Limits:** this single-issue closeout does not fix Wall Street/ETF Reaction timer inactivity, Farside `LATEST_FIFTEEN_INCOMPLETE`, old M3 reaction evidence or unverified W44 weekly publications. Natural 26 Oct 07:02 output should be checked separately. No claims of complete Macro freshness or trading readiness.
