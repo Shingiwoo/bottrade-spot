@@ -1,3 +1,9 @@
+## 2026-10-25 — Macro Daily 07 WIB original-source recovery: production PASS
+- Root cause: effective legacy G1B HOLD drop-in replaced original native Macro Daily importer, failing 25 Oct 07:02 WIB with `G1B_RESEARCH_BINANCE_DIRECT_HOLD`.
+- Scope: backed up/removed only the named Macro Daily G1B HOLD drop-in; restored original pre-existing Binance Spot BTCUSDT four-interval closed-candle public fetch under the existing timer and user. No new transport, service, G1B governor or code module.
+- Acceptance: 10 focused tests PASS, unit validation PASS; controlled service 2026-10-25T01:02:22Z succeeded in 2 seconds; immutable 25 Oct snapshot `PUBLISHED_FROZEN`, correctly marked `LATE_RECONSTRUCTION_FROM_CLOSED_CANDLES`. Web Macro API returned `daily_today=PUBLISHED` and original W43 baseline. Second run `ALREADY_PUBLISHED`, original bytes/mtime unchanged. Timer active/enabled with next trigger 26 Oct 07:02 WIB, natural unattended run PENDING.
+- Backup/rollback: root-only `/opt/bottrade-spot/rollback/macro-daily-restore-native-20261025`; no Weekly M1/M7, READY/PAPER/BE/LIVE change. Other Macro cards may still be STALE/PARTIAL. Full details in `docs/SPOT_V4_MACRO_DAILY_07WIB_R1_20261020.md`.
+
 ## 2026-10-25 — Macro M4 source binding production closeout
 - **Resolved:** production S8 M4 `ACTIVE_BASELINE_MISSING` caused by lookup of a nonexistent BS-private M1 root. Original frozen Macro W43 publisher data was healthy.
 - **Merged/deployed:** PR #1629 / immutable root-owned release `b4f0305104b93149bba590d48839b3ffd36db9a0`; existing Phase-2 input points to S8-local read-only bind mount of original Weekly Macro source. No new unit/timer, no broader `/home` access, `ProtectHome=yes` preserved.
