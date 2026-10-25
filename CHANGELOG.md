@@ -1,3 +1,9 @@
+## 2026-10-25 — Macro M4 source binding production closeout
+- **Resolved:** production S8 M4 `ACTIVE_BASELINE_MISSING` caused by lookup of a nonexistent BS-private M1 root. Original frozen Macro W43 publisher data was healthy.
+- **Merged/deployed:** PR #1629 / immutable root-owned release `b4f0305104b93149bba590d48839b3ffd36db9a0`; existing Phase-2 input points to S8-local read-only bind mount of original Weekly Macro source. No new unit/timer, no broader `/home` access, `ProtectHome=yes` preserved.
+- **Checks:** 72 focused tests + 23 subtests PASS; scoped R2 backup and isolated restore PASS (root-only `/opt/bottrade-spot/rollback/m4-weekly-bind-b4f03051-20261025/precutover-20261025T004420Z`). Controlled S8 cycle finished `success` at 00:46:07Z. Existing timer restored active/enabled and natural cycle published 00:46:34Z, Macro W43 `AVAILABLE`, 67/67 coin macro refs match.
+- **Safety/limits:** M4 authority effects `NONE`, no READY/PAPER/BE/LIVE change; calendar/reaction still PARTIAL/PENDING. Rollback: remove only named M4 service drop-in and return to prior immutable release `a17aa759...` with writer-drain and existing timer recovery; no ledger rewind. Detailed receipt in `docs/SPOT_V4_WEEKLY_MACRO_M4_CURRENT_CONTEXT_V1_20261004.md`.
+
 ## 2026-10-25 — Session 5 steady-state cadence production acceptance
 - **Implementation:** PR #1633 merged as `d15c1ba4330be59fdde912b22f833898bad84efa` and deployed as immutable broker release `/opt/bottrade-spot/releases/bs-cadence-longtf-d15c1ba4-20261025`.
 - **Cold prime:** controlled full cycle after broker restart completed **458.715s**, status 0/SUCCESS, with 2,320 KLINES sender receipts and 0 HTTP 429/418. This run primed the expanded long-TF cache and is not the steady-state cadence verdict.
