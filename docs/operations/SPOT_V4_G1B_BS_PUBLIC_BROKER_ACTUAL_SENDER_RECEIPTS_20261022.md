@@ -115,3 +115,19 @@ Session 5 changes only the existing BS public-market broker cache. The 15m polic
 This specifically targets two duplicate classes without changing scanner semantics: (1) main-scan long-TF frames can satisfy later smaller revalidation requests in the same Pure cycle; (2) later tracker-stale heavy Pure refreshes can reuse 1h/4h/1d only when those exact UTC candle buckets remain current. 15m is intentionally kept short because it rolls frequently and remains the primary short-TF freshness boundary.
 
 Acceptance requires a full-universe production cycle after a priming cycle, no 429/418, unchanged counts/coverage semantics, exact source/socket/UID checks, and explicit memory measurement. A cold broker/bootstrap cycle is tracked separately from steady-state cadence; no claim of sub-5-minute heavy cadence is allowed until a natural/controlled stale-Pure cycle proves it.
+
+## 2026-10-25 — Session 5 production acceptance
+
+Final source is PR #1633 merge `d15c1ba4330be59fdde912b22f833898bad84efa`, deployed through immutable broker release `/opt/bottrade-spot/releases/bs-cadence-longtf-d15c1ba4-20261025` with source SHA256 `04a11c41d7337fd18dd86d9f5c7e321df09ef6bdd863e032ed1b54ffb9537491`.
+
+A cold-prime cycle after broker restart completed in **458.715s**, status 0/SUCCESS, with 2,320 KLINES upstream sender receipts and no HTTP 429/418. It was intentionally treated only as cache priming.
+
+The decisive steady-heavy cycle started only after Pure discovery had aged **12.220 minutes**. Its Pure sidecar independently reported tracker age 12.253 minutes, `refresh_reason=TRACKER_STALE_OR_MISSING`, `refreshed=true`, scanner returncode 0, eligible 360 and selected 60. Therefore this was a real full Pure refresh, not a snapshot-fresh bypass. The complete Unified BS cycle finished in **369.837s (~6m10s)** with status 0/SUCCESS.
+
+Steady-heavy sender telemetry recorded **1,166 KLINES**, 1,254 total sender responses, 1,252 HTTP 200 plus the existing two optional-ticker HTTP 400 responses, **zero HTTP 429/418**, and max observed IP-wide 1m used-weight telemetry 1,514. Session-4 heavy-cycle windows totalled 2,435 KLINES, so observed full-cycle KLINES fell about **52.11%**. Session-4 heavy wall-clock was 499.454s; Session 5 reduced this to 369.837s, a **25.95% improvement**.
+
+The target is nevertheless **not closed**: 369.837s remains about **69.837s above the nominal 300s cadence**. Session 5 therefore accepts the broker-cache repair but explicitly leaves cadence validation OPEN/FAIL against the 5-minute objective. Further work must identify the remaining stage-level wall-clock without reducing the full-universe denominator, changing timeframes/indicators, weakening closed-candle provenance, or bypassing canonical revalidation.
+
+Memory observed during acceptance was approximately 446,214,144 bytes current and 503,889,920 bytes peak for the broker. The cache remains in-memory only, globally capped at 2,048 entries, 15m capped at 600s/122 rows, long TFs capped at 3600s/262 rows, and superseded symbol/timeframe buckets are removed on replacement. No new service, socket, disk cache, endpoint, feeder, scheduler, or trading authority was introduced.
+
+Receipts: `/mnt/spot/research/ops_audit_receipts/root/session5_longtf_cache_d15c1ba4_20261025.txt` and `/mnt/spot/research/ops_audit_receipts/root/session5_longtf_cache_acceptance_20261025.txt`.
