@@ -297,3 +297,50 @@ Using temporary JSON files that were cleaned on exit, original M9B CLI with `--w
 - W43 active pointer is still `MW-2026-W43-PRE_RELEASE-OPERATOR-v2`; W44 M1 baseline/candidate not published, `SPOT_V4_MACRO_WEEKLY_AUTO=false`, `SPOT_V4_MACRO_AUTO_PUBLISH=false`. No READY/PAPER/BE/LIVE change.
 
 **Next steps within the existing owner workflow:** acquire/approve a full W44 operator calendar and one timestamped provider policy for consensus, verify same-instant cross-market instrument identity; finish macro-cluster input reasoning from accepted source packets; re-run M9B then M9C/M9D *only if authorized gates pass*. Until then keep the Web W44 display labeled `PREVIEW` and M1 W43 frozen. No runtime rollback needed: this change is docs-only.
+
+## 2026-10-25 — W44 one-provider median-survey policy + 16-event calendar source rehearsal: WAIT_SOURCE
+
+**Purpose:** improve the reproducibility of the existing M9B W44 `PARTIAL` consensus/event inventory without inventing event actuals, diluting source identity, using synthetic quotes, broadening the G1B scope or bypassing owner approval. Reuses original immutable release `b4f0305104b93149bba590d48839b3ffd36db9a0`; tests were run directly on the VPS. The `W44 16-event` set is **research-only and incomplete**, not an official full seven-day inventory or an approved M9E publisher overlay.
+
+### Expanded sources and correct date/clock interpretation
+
+- Previous 10 events: **5 Census**, **2 BEA**, **2 Fed policy/press**, **1 BLS Employment Cost Index**. Their publisher evidence is in the previous Oct25 handoff entry; each timestamp is America/New_York EDT converted to WIB UTC+7.
+- Six additional published-calendar observations bring the test subset to **16**:
+  1. Mon Oct26 **21:30 WIB**, Dallas Fed Manufacturing Survey (10:30 EDT), [New York Fed economic calendar](https://www.newyorkfed.org/research/calendars/i-oct26.html).
+  2. Tue Oct27 **21:00 WIB**, Conference Board Consumer Confidence for October (10:00 EDT), [Conference Board](https://www.conference-board.org/topics/consumer-confidence/). The primary publisher explicitly scheduled Oct27.
+  3. Wed Oct28 **21:00 WIB**, BLS Metropolitan Area Employment & Unemployment for September, and **21:00 WIB**, BLS Business Employment Dynamics Q1 (10:00 EDT), [BLS October 2026 full list](https://www.bls.gov/schedule/2026/10_sched_list.htm).
+  4. Thu Oct29 **19:30 WIB**, U.S. initial unemployment claims (08:30 EDT), [NY Fed economic calendar](https://www.newyorkfed.org/research/calendars/i-oct26.html) (calendar reference only, original weekly actuals not yet released).
+  5. Thu Oct29 **21:00 WIB**, BLS Consumer Expenditures Annual 2025 (10:00 EDT), [BLS schedule](https://www.bls.gov/schedule/2026/10_sched_list.htm).
+- Above are a **subset of discovered events**; low-impact events, Treasury auctions, Fed speeches, BLS releases, weekend catalysts and miscellaneous U.S. series are **not** fully inventoried or operator-approved. All 16 calendar records were presented to M9B as `verification_status=PARTIAL`, importance `UNASSESSED`; neither `full_us_calendar_verified` nor `weekend_inventory_verified` was set true. Fed FOMC meeting vs minutes distinction is preserved.
+
+### Exactly one comparable poll, not a synthetic consensus aggregate
+
+Used **one** source cohort, the Wall Street Journal / Dow Jones median U.S. economic-data survey *published October 23, 2026* and distributed in [Dow Jones Data Week Ahead](https://uk.marketscreener.com/news/3q-gdp-growth-seen-higher-data-week-ahead-ce785cdfdd81f525). Treated source's poll respondent counts as counts, not accuracy scores or surprise probabilities. For the Oct26–30 window:
+
+| Event / measure | Survey median | Units | Survey respondents |
+|---|---:|---|---:|
+| Sep Durable Goods Orders m/m | +1.2 | % m/m | 8 |
+| Sep New Home Sales | 655 | thousands | 8 |
+| Sep New Home Sales m/m | -4.2 | % m/m | not reported for secondary percent change |
+| Oct Consumer Confidence | 81.2 | index | 8 |
+| Initial Jobless Claims week Oct24 | 200 | thousands | 4 |
+| Q3 GDP first estimate | +3.2 | % annualized | 9 |
+| Sep Personal Income | +0.3 | % m/m | 9 |
+| Sep Consumer Spending | +0.6 | % m/m | 8 |
+| Sep headline PCE | +0.5 | % m/m | 7 |
+| Sep headline PCE | +3.7 | % y/y | 3 |
+| Sep core PCE | +0.3 | % m/m | 9 |
+| Sep core PCE | +3.1 | % y/y | 3 |
+| Q3 Employment Cost Index | +0.8 | % q/q | 8 |
+
+This gives **13 metric forecasts across only 7 distinct event records out of the 16** (one PCE report contains multiple measures), so `consensus_nowcast_inputs.status=PARTIAL`. Dow Jones sample medians are not a full-week canonical M9B consensus policy; original publication time is **UNVERIFIED** beyond reported Oct23 date. Alternate TD/Investing/ForexFactory figures were *not* merged/averaged into the source-specific rehearsal. Other event consensus, many previous/revised vintages, independent nowcast tracking, and user/owner approval are still absent.
+
+### Real M9B probe and refusal receipts
+
+- Ran existing original CLI with `--week-id 2026-10-26/2026-11-01`, a **temporary** 16-row calendar, temporary 13-metric one-provider poll (`status=PARTIAL`), and two **provisional-only** grouped risk-event clusters: FOMC decision/press and same-time GDP/PCE/Claims. Included preexisting root-only FRED SHA-verified cache `48b8cda9a49a077f596dc3c2201ec579f0b2c08b9d6b7678e2c6e805a355b959`, `--collect-btc --btc-quality-preview`, no `--publish` or `--output`. Ephemeral rehearsal packet ID `MWSP-bdc9e9c06ac899ea2855a370` was **not published**. Temp artifacts deleted.
+- `calendar_status=PARTIAL`; `consensus_nowcast_inputs=PARTIAL`; `macro_cluster_inputs=PARTIAL`; `event_clusters=UNAVAILABLE`. BTC current/spot-futures and historical FRED `COMPLETE`, technical `PARTIAL` due forming TF candles, no candle promotion to confirmed event geometry.
+- **M9B overall `WAIT_SOURCE`** with exact blockers `CORE_CROSS_MARKET_UNAVAILABLE`, `WEEKEND_EVENT_INVENTORY_UNVERIFIED`, `REASONING_CORE_MACRO_CLUSTER_INPUTS_INCOMPLETE`, and `REASONING_CORE_CONSENSUS_NOWCAST_INPUTS_INCOMPLETE`. Same-time cross-market US2Y/US10Y/ICE DXY still not authenticated or synchronized. Full-week calendar closure not established.
+- **104 focused tests PASS** (existing M9B, BTC quality, overlay, BEA/Census/Fed audit, official calendar reconciliation).
+- `weekly_source_packet_published=false`, `canonical_macro_pointer_mutation=false`, `decision_authority=NONE`, `execution_effect=NONE`. W43 M1 frozen; W44 M1 `NOT_PUBLISHED`; weekly-auto and auto-publish remain false. No W43 M3 reaction rewrite or READY/PAPER/BE/LIVE modification.
+
+**Disposition:** `W44_CALENDAR_PREVIEW_16_ROWS_PASS`, `W44_SINGLE_SURVEY_CONSENSUS_RESEARCH_PASS`, **`W44_M9B_GATE=WAIT_SOURCE`**. The next legitimate work is timestamp-attested weekend inventory, original-source DXY and synchronized yields, owner-approved provider scope/consensus coverage, and validated macro-cluster inputs. This documentation-only change requires no runtime rollback.
