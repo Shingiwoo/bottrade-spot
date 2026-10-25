@@ -89,3 +89,12 @@ research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M3-34be28318548dcd1b69d190aec
 
 No real production reaction snapshot was created during deployment. Smoke
 validation used only an isolated temporary event/packet/state root.
+
+## 2026-10-25 — W43 reaction publication gate: BLOCKED, no retrospective M3
+
+- Weekly M1 pointer is valid `MW-2026-W43-PRE_RELEASE-OPERATOR-v2`. Four W43 M2 actual events are officially verified; e.g., 2026-10-23 UMich final state `MES-1481bfa22228babc623672c8`.
+- Current `latest_reaction_snapshot.json` remains **W41**, `FED-FOMC-MINUTES-2026-10-07`, checkpoint `T+4H`, observed 2026-10-08T01:46:00Z. Active M7 revision is likewise W41 and must not be represented as a W43 revision.
+- Manual input inventory at the research root contains W43 forecast and partial cross-market evidence on 19 Oct, but no matching timestamped W43 event checkpoint pair of `SOP_ANALYSIS_DATA_PACKET_V2` and source-traceable US2Y/US10Y/DXY/oil data for the T0/T+5M/T+15M/T+1H/T+4H windows. W43 `SPOT_V4_MACRO_REACTION_AUTO=false`, `SPOT_V4_MACRO_AUTO_PUBLISH=false`, `SPOT_V4_MACRO_WEEKLY_AUTO=false`. M9F is intentionally `PLAN_ONLY_NOT_ACTIVATED`, without production writer/timer. Its `MISSED_NO_CAUSAL_SNAPSHOT` gate rejects windows that expired.
+- Running today's BTC price against W43 release timestamps would create hindsight/lookahead and false causal attributions. **No M3 W43 snapshot or M7 forecast revision was backfilled, fabricated, timestamp-rewritten, or published.** M4 `REACTION_PENDING_FOR_EVENT` is an accurate warning and remains observation-only with authority `NONE`.
+- **BLOCKED:** requires original, provenance-verified event-time source evidence and owner-authorized, existing-only reaction publication for a future valid checkpoint. Historic W43 elapsed windows cannot be legitimately reconstructed from today's market data. No new system, service, G1B, or READY/PAPER/BE/LIVE scope was created.
+
