@@ -1,3 +1,58 @@
+## CURRENT architecture audit — 25 October 2026, 08:21 WIB
+
+> **Newer runtime snapshot, documentation-only.** This section supersedes conflicting old CURRENT-status paragraphs below. Git baseline 6bc48335c3b8d97833c5aaf97eba1046f89ad810; VPS vmi3305168 read through SentinelX. Canonical sector authority stays in docs/canonical/SYSTEM_CONTRACT.md and SECTOR_REGISTRY.md; final frozen 12-sector topology and 24-Oct existing-only hard freeze remain in force.
+
+### Global live architecture
+
+~~~text
+Binance Spot public OHLCV / BTC / coin relative-strength / macro observations
+  -> M03 existing S8 BS public market broker + closed candle in-memory cache
+     -> M04 Pure BS native discovery, S8 worker=12
+     -> M05 Fresh Rotation Top-10, S8 worker=14
+     -> M07 FAST Strength (read-only Sonar/Micro input, freshness-gated)
+  -> M08 Unified Opportunity exact episode identity / provenance
+  -> M09 Market Context: BTC+coin+RS required, Macro M4 W43 optional RO
+  -> M12 Lane FAST/MEDIUM/SWING (Strategy/Profile still UNPROMOTED)
+  -> M10/M11/M14/M15 Structure + signed Stage + exact Generation/Parent Thesis
+  -> M18 Entry/Timing -> M19 Qualification/Risk (6 default / max8 workers)
+  -> M20 Target/Exit -> M21 SINGLE immutable canonical READY authority
+  -> M22 PAPER -> M23 Telegram and M37 Web presentation/observation
+  -> M24 BS-to-BE handoff only after separate authorized cutover (not connected)
+Web M37 reads upstream exact evidence plus M25 Sonar/M26 Rotation/M27 Macro;
+Web/Sonar/FAST/Rotation/Research cannot mint READY, mutate BS plans, or order.
+~~~
+
+The 40 operational module labels M01–M40 map onto the existing 12 frozen groups, not 40 new services. Opportunity ID, Generation ID, plan hash, PAPER signal ID and Telegram ID are distinct; symbol-only cross-generation joins forbidden. Strategy Matrix 14 cells and movement profiles remain unpromoted; current canonical rules for TP1, full exit, anti-chase, risk and Lane are unaffected by these repairs.
+
+### Verified repair deltas since 24 October
+
+| Existing area | Verified evidence | Current meaning |
+|---|---|---|
+| M04 Pure BS | PR #1622/#1623, 12 S8 workers, 276.850s natural refresh vs historical median 379.2s | Coverage/admission unchanged; observed ~26.99% less runtime |
+| M05 Fresh Rotation | PR #1624/#1625, S8 workers=14, natural refresh 116.397s | Top-10 admission unchanged; no separate READY |
+| M03 public broker | PR #1630/#1631/#1633, closed-candle KLINES reuse across Pure to Fresh; row count and candle-bucket guards | 15m TTL <=600s and 122 raw rows; 1h/4h/1d TTL <=3600s and 262 rows; max 2048 entries |
+| M36 total cycle | PR #1634 production receipt: heavy cycle 499.454s to 369.837s | Faster, but five-minute (300s) end-to-end cadence **NOT MET** |
+| M19 qualification evidence | PR #1618/#1619, default 6 workers / hard max8 for independent evidence only | Exact identity validation and final publication remain serial; no new READY authority |
+| M09/M27 M4 Macro | PR #1629/#1635, existing systemd BindReadOnlyPaths to W43 official Macro source | 67/67 macro_context_ref AVAILABLE on accepted natural cycle; source_complete=false, reaction/calendar PARTIAL |
+| M37 Web + M39 deploy | PR #1607/#1611/#1615–#1616/#1626–#1628 | Signed Stage/current M19 Primary-4; atomic Web read; BTC singleton WS projection on current root, latest and Candidate routes |
+| M27 native daily/market observers | PR #1636/#1637/#1638 | Existing Macro Daily 07 WIB, Wall Street session and ETF Reaction native timers recovered |
+| M27 incomplete source | PR #1639/#1640/#1641 | Farside 23 Oct issuer HODL only 14/15; preserve fully validated 22 Oct. M3 W43 missing strict M9F checkpoint, no retrospective lookahead. W43/W44 weekend information must remain source-truth STALE/BLOCKED |
+
+### VPS snapshot (25 October ~08:21 WIB)
+
+- Unified BS effective executable: /opt/bottrade-spot/releases/b4f0305104b93149bba590d48839b3ffd36db9a0; BS timer active/waiting and last sampled oneshot inactive/dead, success/0. Old SOURCE_GIT_SHA=851e6ed... identifies historical root RC1.1, **not** this deployed S8 release or current Git main.
+- PAPER timer active; Micro UID980 latest oneshot success/0; Sonar writer latest success/0 after earlier separate exec-condition cycle (writer status and API source freshness must be checked independently).
+- ETF institutional-flow service failed/exit1 despite ETF Reaction being restored. W43 Macro source available but partially complete; M3 reaction still blocked. Existing optional G1B global-governor HOLD blueprint services are inactive, not required production owners.
+- Web release symlink: /home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-btc-route-projection-884a5802-20261025. Loopback health, live-root, Sonar, Macro and Capital Rotation APIs returned HTTP200; Capital Rotation UI remains STALE (source dated 21 Oct). Root API FRESH does not imply each source fresh.
+- Web M37 Primary-4: **READY > exact M19 NEAR_ENTRY > reclaim-only REENTRY**, at most 4 slots, no weak padding. NEAR_ENTRY is NOT READY. M37 builds only stable fingerprint snapshots; while BS is writing, validated last completed snapshot may display UPDATING for <=600s only, else fail-closed.
+- Existing one BTC market WebSocket singleton is projected across /api/latest, /api/v3/live-root and /api/v2/candidate-workspace/{symbol}; no new stream/REST feed. Private /api/v2/research/evidence and /api/v2/observation HTTP401 unauthenticated is by design. BE live handoff still disconnected.
+
+Official Binance current public [Spot REST Market](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market) lists GET /api/v3/klines (IP request weight 2, max 1000, UTC start/end) and [Spot WebSocket Streams](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/ws-streams/~) separately. This docs-only change makes no request/endpoint or rate-limit changes.
+
+**Cross-references:** docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md (M01–M40 current delta) and docs/canonical/RUNTIME_COMPONENT_INVENTORY_V1.md (effective service snapshot). Complete six-document review is separately retained in user Library /BOTTRADE-SPOT/Arsitektur-2026-10-25. Existing Git operational closeouts remain the source for per-repair verification and rollback; the current section is a consolidated index.
+
+---
+
 ## 2026-09-20 — Global Signal Inventory + Full-Plan Integrity Audit V1
 
 - P2 V3 scope is expanded from `CONTINUATION_V4` to all current BS signal/evidence owners.

@@ -1,3 +1,76 @@
+## 0. CURRENT operational mapping — 25 October 2026, 08:21 WIB
+
+> This is a new read-only Git documentation snapshot from SentinelX vmi3305168 at ~08:21 WIB, source Git baseline 6bc48335c3b8d97833c5aaf97eba1046f89ad810. It **supersedes old CURRENT-status claims**, not the per-module ACL/source ownership guidance below. No repair or deploy performed. Exact deployed runtime/receipts outrank Git default branch for operational state.
+
+### Global inter-module pipeline
+
+~~~text
+M03 BS public-market broker closed-KLINE cache
+  -> M04 Pure Discovery (12 workers) + M05 Fresh Rotation (14 workers)
+  -> M08 unified episode registry <- M07 FAST Strength/M25 Sonar (fresh-only)
+  -> M09 BTC/coin/RS context <- M27 W43 official Macro M4 (optional read-only)
+  -> M10/M11 signed Stage+Structure + M12 Lane + M14 exact Generation
+  -> M15/M16/M17 Thesis+Provenance+Expected Move -> M18 Entry
+  -> M19 Qualification (6/8 bounded evidence worker, serial identity/publish)
+  -> M20 Target/Exit -> M21 sole READY owner -> M22 PAPER/M23 Telegram
+  -> M24 BE handoff only after independent cutover; M37 Web is read-only.
+~~~
+
+### Updated M01–M40 module audit index
+
+| Module identifiers | Existing responsibility | Oct25 verified delta / interpretation |
+|---|---|---|
+| M01–M02 | Canonical governance and crypto universe | 12 frozen sector groups; hard existing-only rule, no new owner/lane |
+| M03 | Market data and bounded public broker | Closed KLINE cache: 15m<=600s/122; 1h/4h/1d<=3600s/262; max2048, exact candle bucket/actual-row cap |
+| M04 | Pure BS discovery | S8 12 workers, 276.850s natural full scan, source/coverage unchanged |
+| M05 | Fresh Rotation Top-10 | S8 14 workers, 116.397s natural refresh; internal BS discovery |
+| M06–M07 | Market Movers / FAST Strength | Telemetry/ranking/source freshness only; no READY authority |
+| M08–M09 | Unified Opportunity and Market Context | Exact episode; required BTC+coin+RS; W43 Macro optional RO, completeness PARTIAL |
+| M10–M11 | Causal structure and signed Movement Stage | Exact current Opportunity+episode and native pattern evidence; not inferred from returns |
+| M12–M13 | Lane, Strategy Matrix, Rise Profile | Canonical Lane FAST/MEDIUM/SWING; Strategy and Profile UNPROMOTED |
+| M14–M18 | Generation, thesis, causal packet, expected move, entry/timing | Exact-generation evidence and closed-bar as-of; SOP v2.1 main / timing v2.2 shadow |
+| M19 | Final Qualification/Risk | Bounded 6 default, hard max8 workers for calculation only; serial qualification identity/freeze |
+| M20–M21 | Target/Exit, Immutable Canonical READY | Sole READY owner, existing full TP1 / risk rules unchanged |
+| M22–M24 | PAPER, Telegram, BE Handoff | PAPER timer active; no automatic LIVE or BE cutover |
+| M25–M26 | Micro, Sonar, Capital Rotation | Micro & Sonar last services success; rotation reader STALE; never infer freshness from HTTP200 |
+| M27 | Weekly/Daily Macro, ETF, Wall Street | M4 W43 AVAILABLE incomplete; restored Daily/Reaction/Wallstreet timers; ETF Farside 23 Oct incomplete (14/15), W43 M3 causal BLOCKED, W44 weekend source truth limited |
+| M28–M31 | Research, read-only Account, external intelligence, SOP | Research/telemetry, no independent canonical promotion or BE orders |
+| M32–M34 | Custom operator signals, Focused Position, Native WATCH | Bounded manual/observational namespaces, no READY mutation |
+| M35 | Existing market egress | BS/PAPER brokers active; optional historical G1B HOLD services inactive, not mandatory gateway |
+| M36 | BS scheduler, release, storage | BS timer active, effective release b4f0305104b93149bba590d48839b3ffd36db9a0; heavy cycle 369.837s, >300s |
+| M37–M39 | FastAPI Web, access/privacy, deployment | Active Web release web-btc-route-projection-884a5802-20261025; exact Primary-4/atomic 600s window and singleton BTC projection |
+| M40 | Tests, receipts, governance | One issue at a time; audit→test→deploy→VPS verify→Git docs; immutable rollback |
+
+### Runtime services, access and source freshness
+
+| Unit/boundary | Actual Oct25 sample | Access and caution |
+|---|---|---|
+| Unified BS | spot-v4-unified-bs-v1.timer=active/waiting, oneshot service=success/0 | UID979, root-owned /opt/bottrade-spot/releases/b4f0305104b93149bba590d48839b3ffd36db9a0; root needed for systemd or deployment |
+| PAPER | spot-v4-canonical-signal-dev-paper-v1.timer active | UID978, PAPER only |
+| Micro/Sonar | spot-v4-dev-micro-uid980.service latest success/0; spot-v4-dev-sonar-fresh.service latest success/0 | Prior exec-condition sample recorded; source freshness independently verified per cycle |
+| ETF institutional flow | spot-v4-etf-institutional-flow-v1.service failed/exit1 | Farside 23 Oct HODL issuer missing, retain last complete 22 Oct |
+| Macro Daily/Wallstreet/ETF Reaction | Three existing native timers active/waiting | PR #1636/#1637/#1638 restored sources; no false weekend trading-day freshness |
+| Web | fresh-rotation-web.service/socket active, presentation/current -> web-btc-route-projection-884a5802-20261025 | Loopback /health and /api/v3/live-root HTTP200; root required to switch release symlink |
+| Macro M4 | Existing weekly source under /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1 mounted RO to S8 *_official_ro | ProtectHome=yes remains; 67/67 macro refs AVAILABLE yet source_complete=false |
+| Capital Rotation | /api/v2/capital-rotation/health HTTP200 but ui.status=STALE | historical observation only |
+| Historical global governor | spot-v4-s8-global-market-egress-hold and spot-v4-s8-governor-web-hold inactive | not a required active dependency; do not invent attestation |
+
+### Existing Web page/API owner map
+
+- Home Primary-4 via /api/v3/live-root: M37 exact READY/M19 NEAR_ENTRY/reclaim-only REENTRY, up to 4 slots and no padding. LIVE/NEAR_ENTRY not equivalent to BUY.
+- /api/latest and /api/v2/candidate-workspace/{symbol}: same existing singleton BTC market-stream quote projected only when fresh; never replaces canonical BTC price or identity keys.
+- Sonar /api/v2/sonar: status FRESH in sampled reader, writer/source each must be checked; Attention Sonar does not own READY.
+- Capital Rotation /api/v2/capital-rotation/health: STALE reader from 21 Oct despite HTTP200; Quick Radar/Market Movers are shadow/telemetry, may lack 1h/4h coverage.
+- Macro /api/v3/macro-roadmap: PARTIAL; W43 Macro M4 current baseline available but M3 reaction and weekend W44 no valid current evidence.
+- /api/v2/research/evidence and /api/v2/observation: HTTP401 unauthenticated is intentional privacy boundary.
+- Web reads must be atomic across BS generation writes: accept fingerprint-stable source; allow previously completed valid snapshot UPDATING <=600s only, otherwise fail-closed. BeConnected false and decision_authority NONE.
+
+### Repair boundaries and references
+
+Use docs/canonical/SECTOR_REGISTRY.md, SYSTEM_CONTRACT.md, FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md before repairs. PR #1622–#1625 for M04/M05, #1630/#1631/#1633/#1634 for broker/latency, #1618/#1619 for M19, #1629/#1635 for M4, and #1636–#1641 for updated Macro/ETF status. Official Binance Spot Market REST documentation retains public klines IP weight 2 / max1000 and UTC start/end; no new sender is permitted. Current audit is **documentation-only**. Do not edit protected state, allowlist, rate/freshness guard, strategy/READY/BE or service timer through these docs.
+
+---
+
 # BOTTRADE-SPOT — Modul, Arsitektur, Akses & Repair Runbook — 24 Oktober 2026
 
 Status: **CURRENT OPERATIONAL MAP / DOCUMENTATION ONLY**  
