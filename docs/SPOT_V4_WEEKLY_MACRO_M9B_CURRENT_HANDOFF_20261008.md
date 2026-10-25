@@ -207,3 +207,39 @@ This document is committed in a separate Git-first documentation PR
 after the code merge, preserving the actual code merge SHA above.
 Subsequent sessions must update the handoff after new evidence and
 tests rather than overwriting the historical receipts.
+
+## 2026-10-25 W44 Sunday source-preflight — LIVE VPS READ-ONLY, NOT PUBLISHED
+
+**Scope lock:** source-evidence read only for `2026-10-26/2026-11-01`, SOP-Weekly-Macro-BTC-v1.4 (Library), existing SOP crypto v2.1 packet and M9B/M9C/M1 contracts. Does not amend any historic 2026-10-08 evidence above or switch current M1 state. The W43 M1 pointer is still `MW-2026-W43-PRE_RELEASE-OPERATOR-v2`, SHA256 of pointer bytes `c71caa5e0e221e40fe3dcac75ca2871f017caaf814573f07feb970d9bd681278`. W44 baselines and W44 operator inputs currently absent. Both `SPOT_V4_MACRO_WEEKLY_AUTO=false` and `SPOT_V4_MACRO_AUTO_PUBLISH=false` remain unchanged.
+
+### Calendared W44 events — verified source schedule SUBSET ONLY
+
+The 8 items below are explicitly **partial calendar metadata**, not a complete operator-approved inventory, consensus, or actual event data. Their source-observation timestamp belongs to the 2026-10-25 manual read-only preflight; it is **not** the original publisher announcement time.
+
+| Local time (WIB) | Scheduled release | Publisher calendar | Readiness |
+|---|---|---|---|
+| Tue Oct 27, 19:30 | US Durable Goods Orders, September | [Census calendar](https://www.census.gov/economic-indicators/calendar) + [NY Fed calendar](https://www.newyorkfed.org/research/calendars/i-oct26.html) | PARTIAL / consensus unverified |
+| Tue Oct 27, 21:00 | US New Home Sales, September | [Census construction schedule](https://www.census.gov/construction/bps/schedule.html) | PARTIAL / consensus unverified |
+| Thu Oct 29, 01:00 | Oct 28 FOMC policy decision (2 PM EDT) | [Federal Reserve](https://www.federalreserve.gov/newsevents/2026-october.htm) | PARTIAL / Fed path expectations unverified |
+| Thu Oct 29, 01:30 | FOMC chair press conference (2:30 PM EDT) | [Federal Reserve](https://www.federalreserve.gov/newsevents/2026-october.htm) | PARTIAL / no reaction yet |
+| Thu Oct 29, 19:30 | US GDP advance, Q3 2026 | [BEA release schedule](https://www.bea.gov/news/schedule/) | PARTIAL / consensus unverified |
+| Thu Oct 29, 19:30 | Personal Income and Outlays / September PCE | [BEA release schedule](https://www.bea.gov/news/schedule/) | PARTIAL / consensus unverified |
+| Thu Oct 29, 19:30 | US initial jobless claims | [NY Fed economic releases](https://www.newyorkfed.org/research/calendars/i-oct26.html) | PARTIAL / actual not released |
+| Fri Oct 30, 19:30 | Employment Cost Index, Q3 2026 | [BLS ECI schedule](https://www.bls.gov/schedule/news_release/eci.htm) | PARTIAL / consensus unverified |
+
+Schedules were checked while the U.S. was on EDT (UTC-4). All WIB conversions above use UTC+7. **No actuals, consensus, previous-revised values or surprise claims were inferred.** Calendar completeness is still PARTIAL because verified meeting/release rows do not establish the full US event inventory.
+
+### Existing M9B execution and real gate
+
+- Ran **existing** root-owned immutable code `/opt/bottrade-spot/releases/b4f0305104b93149bba590d48839b3ffd36db9a0/app/scripts/spot_v4_macro_weekly_source_packet_v1.py` with `--week-id 2026-10-26/2026-11-01`, pre-existing FRED daily cache, existing `--collect-btc --btc-quality-preview`, and eight temporary checked schedule rows under `/mnt/spot/ext/tmp`. The temporary subset was removed on exit. No `--publish`, no `--output`, no input writes in canonical protected Macro state, no new collector/service/API route/G1B.
+- 8-event rehearsal M9B packet preview ID `MWSP-21dc0f67410f74282ca244f6` (ephemeral computation, not immutable production packet); `calendar_status=PARTIAL`, `m9b_gate_status=WAIT_SOURCE`, `weekly_source_packet_published=false`.
+- FRED historical cache SHA256 `580b21b049b1273fc2d9459245b32fc7cee2919817a76cff6638a569d6fdcfc9` as of `2026-10-24T05:24:37.608029Z`; four daily historical series validated. FRED research cache directory is **root:root 0700** with latest 0600. An unprivileged read returns a misleading `CACHE_POINTER_MISSING` due to access denial; the exact root-owned existing CLI read it successfully, without opening permissions or reading its credential. Daily FRED is historical research, **not authenticated intraday US2Y/US10Y or ICE DXY**.
+- Existing Binance Spot/Futures SOP collector: BTC current and spot/futures sections COMPLETE; eight closed-bar timeframes, causal swing available on eight timeframes and 15M closed flow aligned. Technical geometry still PARTIAL because the live 5M/15M/1H/4H/D1 forming candles are **not** finalized; `btc_last_trade_verified=false`. No forming bar was upgraded to confirmed structure.
+- Remaining **exact hard blockers** from M9B: `CORE_CROSS_MARKET_UNAVAILABLE`; `WEEKEND_EVENT_INVENTORY_UNVERIFIED`; `REASONING_CORE_MACRO_CLUSTER_INPUTS_INCOMPLETE`; `REASONING_CORE_CONSENSUS_NOWCAST_INPUTS_INCOMPLETE`. Other unavailable non-core context: liquidity, institutionals and pre-pricing; current DXY true-index status UNAVAILABLE. Partial data do not authorize guessed BASE/BULL/BEAR percentages, a W44 M1 forecast or trading READY.
+- Focused existing M9B source packet/BTC quality/calendar overlay regression tests `66 passed`. The environment did not publish a W44 weekly packet, create a baseline candidate, modify an M1/M7 pointer, change READY/PAPER/BE/LIVE, or start G1B.
+
+### Disposition
+
+`W44_PREWEEK_RESEARCH_PREVIEW=PASS`; **`W44_M9B_SOURCE_GATE=WAIT_SOURCE`**; **`W44_FROZEN_M1=NOT_PUBLISHED`**. Next owner action is to feed **already-existing** M9B reviewer workflow with authenticated DXY/rates/cross-market, complete operator-attested 7-day calendar including consensus-as-of and verified macro-cluster/event inventory, followed by existing M9C/M9D validation and publication if allowed. Do not enable automatic weekly or publish flags or silently rebase W43. The active Web /macro must continue to label W44 a preview and the W43 baseline as current.
+
+Rollback: documentation-only; revert this appended section if future official schedules change. Runtime baseline/state needs **no rollback** because no production change was applied.
