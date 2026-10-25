@@ -256,3 +256,44 @@ Rollback: documentation-only; revert this appended section if future official sc
 - **Safety:** W43 active M1 pointer byte-hash `c71caa5e0e221e40fe3dcac75ca2871f017caaf814573f07feb970d9bd681278` unchanged, no W44 baseline, no M3/M7/revision writer, no operator permission broadening, no G1B activation, and no READY/PAPER/BE/LIVE mutation.
 
 **Disposition:** `FRED_CACHE_REFRESH_PRODUCTION_PASS` but `W44_CORE_CROSS_MARKET=WAIT_SOURCE` and `W44_M1=NOT_PUBLISHED`. Next eligible action is to verify comparable dates and licensed source provenance through **pre-existing approved M9B cross-market inputs**; wait for actual official FRED observation availability rather than replacing source identity or lowering required completeness. This receipt describes a bounded source refresh, not a promise of baseline publication.
+
+## 2026-10-25 — W44 source matrix: official calendars + conflicting 23 Oct consensus, read-only preflight
+
+**Scope:** follow-up source-evidence-only to the W44 preflight. Run with existing immutable release `b4f0305104b93149bba590d48839b3ffd36db9a0`; existing BEA/Census/Fed discovery and reconciliation adapters; official Federal Reserve and BLS calendar pages; public pre-week economic-consensus references. All observations are `2026-10-25` research snapshots, not claim of original publisher timestamp. No W44 M1 publication and no provider/API/schema change.
+
+### Existing adapters, official calendar discovery and known gaps
+
+Real production-host read-only official HTTPS audit for `2026-10-26/2026-11-01`:
+- BEA full schedule [official](https://www.bea.gov/news/schedule/full): `BEA_WEEK_GAPS_DETECTED`, 2 source rows at 2026-10-29 19:30 WIB (Q3 GDP Advance and September Personal Income/PCE), response SHA256 `080b07da2d945e7b66417bd3fef1e5471f9e31ab91bc42be4614ff52f13c4226`.
+- Census [official 2026 calendar](https://www.census.gov/economic-indicators/calendar-listview-2026.html): `CENSUS_OFFICIAL_SCHEDULE_SUBSET`, 5 source rows: Tue 27 Oct 19:30 WIB Durable Goods September; Tue 27 Oct 21:00 WIB New Residential Sales September **and steel import report**; Wed 28 Oct 19:30 WIB Advance Economic Indicators (trade, retail, wholesale); Wed 28 Oct 21:00 WIB Housing Vacancies/Homeownership Q3. Response SHA256 `b1744fdabf2dd50119de45d986e88d59bea31553b664c23b3b7d14bc4c2046e3`.
+- Federal Reserve [minutes discovery](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm): `FED_FOMC_MINUTES_DATE_ONLY_SUBSET`, **0 minutes release** discovered for W44. This narrow minutes parser does **not** discover FOMC meeting/statement/press event. Separately checked official [October Fed calendar](https://www.federalreserve.gov/newsevents/2026-october.htm) for FOMC 28 Oct 14:00 Eastern / Thu 29 Oct 01:00 WIB and press 14:30 / Thu 29 Oct 01:30 WIB. Do not equate 0 minutes with no FOMC decision.
+- BLS [ECI official schedule](https://www.bls.gov/schedule/news_release/eci.htm): Friday 30 Oct 08:30 Eastern / 19:30 WIB, Q3 2026. This BLS event is an external reviewed supplement; not a BLS event captured by the three existing audit adapters.
+- Reconciliation `OFFICIAL_SUBSET_RECONCILED`, `raw_unmatched_official_rows=7`, `distinct_unmatched_candidate_count=7`, `confirmed_cross_provider_duplicate_count=0`. No original overlay for W44; the 7 are *unapproved discoveries*, not certification of a complete schedule. Remaining source families explicitly out of scope: BLS full release calendar, Treasury auctions, Fed speakers and other US events. Consumer Confidence Tue 27 Oct 21:00 WIB and initial claims Thu 29 Oct 19:30 WIB still require their own calendar-source admission (the research subset did not pretend complete).
+- Total separate **M9B rehearsal subset = 10 rows**: five Census, two BEA, two Fed meeting/press and one BLS ECI. All `verification_status=PARTIAL`, all consensus/actual fields null within calendar rows, original publisher announcement time unasserted.
+
+### Consensus and macro-cluster evidence: NOT ADMITTED COMPLETE
+
+A check of dated **2026-10-23** public pre-week reports (captured 25 Oct) found *provider and methodology disagreement*. The values below are **source-specific expectations** and **never released actuals**:
+
+| Event / metric | Public source-specific projections | Decision |
+|---|---|---|
+| Sep durable goods orders m/m | [Dow Jones / WSJ survey Oct23](https://www.marketscreener.com/news/3q-gdp-growth-seen-higher-data-week-ahead-ce785cdfdd81f525) **+1.2%**; [TD Economics Oct23](https://economics.td.com/domains/economics.td.com/documents/reports/bottom-line/tables/2026-10-23/upcoming.htm) **+1.4%**; [ForexFactory view](https://www.forexfactory.com/calendar/349-us-durable-goods-orders-mm) **+1.8%** | CONFLICT, no chosen consensus |
+| Q3 real GDP advance, annualized | [Dow Jones/WSJ poll Oct23](https://www.marketscreener.com/news/3q-gdp-growth-seen-higher-data-week-ahead-ce785cdfdd81f525) **+3.2%** vs [Investing public calendar](https://www.investing.com/economic-calendar/gdp-375) **+3.0%** | CONFLICT; not comparable to Q2 actual |
+| October FOMC interest rate | [Reuters economists poll Oct20](https://www.reuters.com/business/fed-skip-october-raise-rates-again-december-nearly-all-economists-say-2026-10-20/) expects **hold at 3.75–4.00%** | POLL expectation, no outcome and no authoritative event-time probability |
+| September Core PCE m/m | [Dow Jones/WSJ poll Oct23](https://www.marketscreener.com/news/3q-gdp-growth-seen-higher-data-week-ahead-ce785cdfdd81f525) **+0.3%** | Single-source forecast, not verified full-week consensus |
+| Q3 Employment Cost Index q/q | [Dow Jones/WSJ poll Oct23](https://www.marketscreener.com/news/3q-gdp-growth-seen-higher-data-week-ahead-ce785cdfdd81f525) **+0.8%** | Single-source forecast, not actual |
+
+Not a validated as-of-locked unified consensus: providers use different poll samples, first-publication/as-of timestamps are not available for all displayed web views, and coverage omits scheduled events. Do **not** cherry-pick a value, average mismatched samples, or infer consensus from a model forecast.
+
+Provisional macro-cluster review: `OCT28_FOMC` = policy path/rate surprise risk; `OCT29_GDP_PCE_CLAIMS` = simultaneous growth/inflation/labor release, potential conflicting transmission. These are **provisional analyst groupings**, not market reaction evidence, Fed guidance or a completed W44 macro-cluster reasoning packet. Event-time DXY/US2Y/US10Y cross-market unavailable. Full weekly calendar and official late Oct data still pending.
+
+### Deterministic rehearsal and completion status
+
+Using temporary JSON files that were cleaned on exit, original M9B CLI with `--week-id 2026-10-26/2026-11-01`, existing root-only SHA-verified FRED cache (`48b8cda9a49a077f596dc3c2201ec579f0b2c08b9d6b7678e2c6e805a355b959`), and `--collect-btc --btc-quality-preview`, submitted 10 partial calendar rows and partial-source `--consensus-nowcast` / `--macro-cluster-inputs`.
+
+- Ephemeral preview packet `MWSP-4b48dfd2e59396bbeb4c49b3`; **`calendar_status=PARTIAL`**, `consensus_nowcast_inputs=PARTIAL`, `macro_cluster_inputs=PARTIAL`, BTC current/spot-futures `COMPLETE`, FRED historical `COMPLETE`, technical geometry `PARTIAL`.
+- **Gate = `WAIT_SOURCE`**. Exact blockers: `CORE_CROSS_MARKET_UNAVAILABLE`, `WEEKEND_EVENT_INVENTORY_UNVERIFIED`, `REASONING_CORE_MACRO_CLUSTER_INPUTS_INCOMPLETE`, `REASONING_CORE_CONSENSUS_NOWCAST_INPUTS_INCOMPLETE`. No unverified DXY promoted, no missing consensus filled, no historical W43 M3 reaction invented.
+- **104 focused tests PASS** for existing M9B source packet, BTC-quality, BEA/Census/Fed calendar adapters and reconciliation, and approved-overlay bridge. `weekly_source_packet_published=false`, `canonical_macro_pointer_mutation=false`, `decision_authority=NONE`, `execution_effect=NONE`; no new service, code, timer, system endpoint, permission or G1B.
+- W43 active pointer is still `MW-2026-W43-PRE_RELEASE-OPERATOR-v2`; W44 M1 baseline/candidate not published, `SPOT_V4_MACRO_WEEKLY_AUTO=false`, `SPOT_V4_MACRO_AUTO_PUBLISH=false`. No READY/PAPER/BE/LIVE change.
+
+**Next steps within the existing owner workflow:** acquire/approve a full W44 operator calendar and one timestamped provider policy for consensus, verify same-instant cross-market instrument identity; finish macro-cluster input reasoning from accepted source packets; re-run M9B then M9C/M9D *only if authorized gates pass*. Until then keep the Web W44 display labeled `PREVIEW` and M1 W43 frozen. No runtime rollback needed: this change is docs-only.
