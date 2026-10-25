@@ -1,3 +1,9 @@
+## 2026-10-25 — W44 Weekly Macro existing-source preflight: WAIT_SOURCE, no M1 publication
+- Read Library SOP Weekly Macro BTC **v1.4** and tested the original existing M9B runner with pre-existing root-only FRED cache + original BTC Spot/Futures collector. Focused M9B regression **66 PASS**.
+- Eight Oct 27–30 official calendar times in WIB checked from Fed, BEA, Census, NY Fed and BLS, marked SUBSET/PARTIAL (no operator full-inventory approval, no reliable consensus-as-of).
+- Existing live M9B read-only preview yielded BTC current/flow COMPLETE, FRED historic COMPLETE, BTC technical PARTIAL (forming candles), calendar PARTIAL and **WAIT_SOURCE**: missing true cross-market/DXY, complete weekend event inventory, macro cluster and consensus/nowcast. W44 M1 remains NOT_PUBLISHED; W43 active pointer hash unaffected; no auto-publish, G1B, READY/PAPER/BE/LIVE mutation.
+- Technical receipt and source links: `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`. No production code/service changes.
+
 ## 2026-10-25 — ETF BTC holdings total: PARTIAL by verified issuer coverage (BLOCKED)
 - Existing `spot-v4-etf-btc-holdings-v1` producer/timer ran successfully and refreshed source as of 2026-10-25T00:50:02Z; Web API returns `etf_btc_holdings.status=PARTIAL`, not an operational fetch failure.
 - Verified coverage is **6 of 12** US-listed spot BTC ETF tickers: IBIT, FBTC, GBTC, BTC, BITB, ARKB. Missing validated tickers: BRRR, BTCO, BTCW, EZBC, HODL, MSBT. Valid issuer dates are **mixed** (2026-10-22 to 2026-10-23); IBIT/ARKB match available crosschecks while other issuers have no same-date crosscheck or differing source date. Existing `TOTAL_UNAVAILABLE_INCOMPLETE_OR_MIXED_DATES` gate is working as designed.
