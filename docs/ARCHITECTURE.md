@@ -1,3 +1,55 @@
+## CURRENT architecture update — 25 October 2026, 14:13 WIB
+
+**Evidence/precedence:** Read-only SentinelX actual VPS control-plane at 2026-10-25T07:13Z + Git main ec5b72c1edb764866e7537ddbdded332a0267735, reconciled against docs/canonical/SECTOR_REGISTRY.md, CHANGE_CONTROL.md, architecture freeze and official Binance Spot API docs. Supersedes only conflicting status/date claims in the older audit paragraphs below, not existing sector contracts. All post-PR #1644 Git changes through #1649 were documentation-source evidence in two files only: CHANGELOG.md and docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md; no new trading code was merged.
+
+### Global ownership and data path (no new components)
+
+~~~text
+Existing Binance Spot closed bars -> M03 public market broker/cache
+   -> M04 Pure Discovery (12 S8 workers) and M05 Fresh Rotation (14 S8 workers)
+   -> M08 one Unified Opportunity identity/episode
+   -> M09 Market Context: core BTC + coin + RS required, optional M27 current Macro M4
+   -> M12 canonical Lane FAST/MEDIUM/SWING, Strategy/Profile UNPROMOTED
+   -> M10/M11/M14 signed structure/Stage/generation -> M18 Entry
+   -> M19 exact qualification/risk (6 workers default, 8 maximum)
+   -> M20 target/exit -> M21 sole immutable Canonical READY
+   -> M22 PAPER / M23 Telegram / M37 Web read-only presentations
+   -> M24 BE handoff only by separate operator-authorized cutover (currently disconnected)
+
+M27 weekly Macro: official calendars/WSJ poll/FRED/Treasury -> existing M9B W44 PREVIEW
+   -> M9B gate WAIT_SOURCE -> W44 M1 NOT_PUBLISHED
+   [no current M09 context edge until approved M9C/M9D/M1 publication]
+Existing W43 operator M1 baseline -> M4 official read-only source -> M09 optional context.
+~~~
+
+The M01–M40 operational map remains functions of the 12 frozen component groups; not 40 new microservices. All stage/market/generation/plan joins must be exact identity and causal closed-candle, no symbol-only join or retrospective backfill. Research/FAST/Macro/Capital Rotation/Web never grant BUY/READY authority.
+
+### Delta since previous Git architecture PR #1644 — Macro source readiness only
+
+| Existing owner | Latest verified Git receipt | Correct status and architecture effect |
+|---|---|---|
+| M27 / M9B W44 events | PR #1645–#1648, official source schedule research subset now **16 event records** for 26 Oct–1 Nov | PARTIAL, not approved full US seven-day inventory or weekend catalyst closure |
+| M27 / M9B consensus | One Dow Jones/WSJ 23-Oct survey: **13 forecast metrics for only 7 of those 16 events** | PARTIAL; not actual data, uniform nowcast, or operator-approved complete consensus |
+| M27 / FRED | PR #1646: one successful existing root-owned FRED cache refresh on 25 Oct | Cache updated; **observation dates** remain DGS2/DGS10 22 Oct, WTI 20 Oct, broad-dollar index 16 Oct; no intraday rate/DXY promotion |
+| M27 / Treasury | PR #1649: original U.S. Treasury official XML verified for 23 Oct: 2Y 4.69%, 10Y 5.00% | Historical FRED 22 Oct 2Y 4.65%, 10Y 4.96%; M9B correctly refuses misaligned source with WAIT_LATEST_TREASURY_DATE_NOT_ALIGNED |
+| M27 / M9B gate | Exact preview flags: CORE_CROSS_MARKET_UNAVAILABLE; WEEKEND_EVENT_INVENTORY_UNVERIFIED; REASONING_CORE_MACRO_CLUSTER_INPUTS_INCOMPLETE; REASONING_CORE_CONSENSUS_NOWCAST_INPUTS_INCOMPLETE | **W44_M9B_GATE=WAIT_SOURCE**, W44 frozen M1 **NOT_PUBLISHED**, auto-publish remains disabled |
+| M09/M27 current | W43 M1 pointer **MW-2026-W43-PRE_RELEASE-OPERATOR-v2** unchanged | M4 current Macro AVAILABLE but source_complete=false, MACRO_CALENDAR_PARTIAL and REACTION_PENDING_FOR_EVENT |
+| M03/M04/M05/M19/M21/M37 | No new implementations merged since #1644 | Previously verified cache/worker/canonical READY / Web architecture preserved; 300-second BS end-to-end cadence still unverified / heavy receipt 369.837s |
+
+**Source identity warning:** FRED DTWEXBGS is NOT ICE DXY, historical Treasury yields are NOT synchronized intraday US2Y/US10Y. Existing M9B CLI dry runs and test receipts in PR #1645–#1649 do not equal published W44 baseline or an actionable Macro forecast. Full current M9B source dossier: docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md.
+
+### VPS exact snapshot at 14:13 WIB
+
+- BS executable from /opt/bottrade-spot/releases/b4f0305104b93149bba590d48839b3ffd36db9a0; Unified BS timer ACTIVE and service ACTIVATING/START at sample, so the in-progress cycle was **not** yet proven to have finished successfully. PAPER timer active, latest PAPER service success.
+- Web release web-btc-route-projection-884a5802-20261025, fresh-rotation-web.service/socket active. /health and /api/v3/live-root HTTP200; root status FRESH, BE connected false, execution/decision authority NONE.
+- M37 Primary-4 tradeability read model selected **0/4 slots**, 4 EMPTY with NO_QUALIFIED_CURRENT_CANDIDATE and no weak padding. Canonical READY count 65 is aggregate view metadata, **not** 65 live BUY orders.
+- /api/v3/macro-roadmap HTTP200 status PARTIAL; /api/v3/live-root W43 current Macro AVAILABLE, source_complete=false, not W44. /api/v2/sonar source FRESH at sample but independent producer cadence applies; /api/v2/capital-rotation/health HTTP200, ui.status STALE despite old top-level FRESH.
+- ETF institutional-flow service FAILED/exit1, independent from the restored ETF Reaction timer. Micro and Sonar latest oneshots success; Macro Daily 07 WIB, ETF Reaction and Wall Street native timers active. These service results do not attest each underlying source's completeness.
+
+**No operation performed on producer code, VPS/systemd, Binance clients, W44 M1 pointer, Canonical READY, PAPER, Telegram or BE/LIVE.** Binance current market-data reference: https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market and rate-limit/429/418 rules: https://developers.binance.com/en/docs/products/spot/rest-api. This is a docs-only inventory update; detailed six-section archive in Library /BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB.
+
+---
+
 ## CURRENT architecture audit — 25 October 2026, 08:21 WIB
 
 > **Newer runtime snapshot, documentation-only.** This section supersedes conflicting old CURRENT-status paragraphs below. Git baseline 6bc48335c3b8d97833c5aaf97eba1046f89ad810; VPS vmi3305168 read through SentinelX. Canonical sector authority stays in docs/canonical/SYSTEM_CONTRACT.md and SECTOR_REGISTRY.md; final frozen 12-sector topology and 24-Oct existing-only hard freeze remain in force.
