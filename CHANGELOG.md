@@ -1,3 +1,9 @@
+## 2026-10-25 — W44 primary-calendar + single-survey preflight: WAIT_SOURCE
+- Existing original-source M9B dry run expanded read-only W44 event subset from 10 to **16** (Fed/BEA/Census + NY Fed, BLS and Conference Board schedule observations; not a verified full week).
+- Used **one** Oct23 Dow Jones/WSJ poll: **13 metrics covering 7/16 events**, preserving each sample count, metric units, and source identity, with no averaging across conflicting providers and no fabricated actual/consensus for uncovered event windows.
+- Existing CLI rehearsal `MWSP-bdc9e9c06ac899ea2855a370`: calendar/consensus/macro-cluster still PARTIAL, full M9B **WAIT_SOURCE** (cross-market, weekend inventory, consensus, macro cluster); **104 tests PASS**. No source packet/M1 publication, new service, G1B, READY/PAPER/BE/LIVE change.
+- Detailed evidence in `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-10-25 — W44 calendar and consensus evidence preflight: partial sources, WAIT_SOURCE
 - Existing official BEA/Census/Fed schedule adapters were run directly and read-only for W44: 2 BEA, 5 Census, 0 FOMC minutes, 7 distinct discovered events; separately checked Fed meeting/press and BLS ECI official schedule, making a 10-event research subset (NOT full approval). Consumer Confidence / Claims / Treasury / other events still require review.
 - Public Oct23 Dow Jones/WSJ, TD Economics and other calendar consensus expectations differ (e.g. durable goods 1.2/1.4/1.8%, Q3 GDP 3.2 vs 3.0); no provider picked as canonical and no forecast labeled actual. Draft FOMC and GDP/PCE clusters explicitly PARTIAL.
