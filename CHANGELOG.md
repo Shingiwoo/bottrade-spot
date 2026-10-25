@@ -1,3 +1,9 @@
+## 2026-10-25 — W44 FRED historical source refresh: production PASS, cross-market still WAIT_SOURCE
+- Existing `spot-v4-fred-daily-v1.service` run succeeded at 02:13:39 UTC, timer retained active/enabled; root-only 344KB cache backup/isolated restore PASS.
+- Four official FRED series retrieved; new cache hash `48b8cda9a49a077f596dc3c2201ec579f0b2c08b9d6b7678e2c6e805a355b959`; latest rate observation *still Oct22*, which is also what FRED publicly reports with next release Oct26. Retrieval refresh is not new observation.
+- 42 targeted FRED/Treasury/rate-identity regression tests PASS. M9B historical COMPLETE, but true comparable intraday US2Y/US10Y and ICE DXY absent; M9B `WAIT_SOURCE`, W44 M1 NOT_PUBLISHED, trading authority unchanged.
+- Root-only backup `/opt/bottrade-spot/rollback/w44-fred-existing-cache-refresh-20261025`; detailed evidence: `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-10-25 — W44 Weekly Macro existing-source preflight: WAIT_SOURCE, no M1 publication
 - Read Library SOP Weekly Macro BTC **v1.4** and tested the original existing M9B runner with pre-existing root-only FRED cache + original BTC Spot/Futures collector. Focused M9B regression **66 PASS**.
 - Eight Oct 27–30 official calendar times in WIB checked from Fed, BEA, Census, NY Fed and BLS, marked SUBSET/PARTIAL (no operator full-inventory approval, no reliable consensus-as-of).
