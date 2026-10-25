@@ -1,3 +1,9 @@
+## 2026-10-25 — W44 calendar and consensus evidence preflight: partial sources, WAIT_SOURCE
+- Existing official BEA/Census/Fed schedule adapters were run directly and read-only for W44: 2 BEA, 5 Census, 0 FOMC minutes, 7 distinct discovered events; separately checked Fed meeting/press and BLS ECI official schedule, making a 10-event research subset (NOT full approval). Consumer Confidence / Claims / Treasury / other events still require review.
+- Public Oct23 Dow Jones/WSJ, TD Economics and other calendar consensus expectations differ (e.g. durable goods 1.2/1.4/1.8%, Q3 GDP 3.2 vs 3.0); no provider picked as canonical and no forecast labeled actual. Draft FOMC and GDP/PCE clusters explicitly PARTIAL.
+- Existing M9B read-only CLI accepted ten partial events plus partial consensus/macro clusters; gate remained **WAIT_SOURCE** due cross-market, calendar inventory and incomplete reasoning-core families. **104 tests PASS**. No W44 M1 publication, G1B, READY/PAPER/BE/LIVE change.
+- Full source/QA details: `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`.
+
 ## 2026-10-25 — W44 FRED historical source refresh: production PASS, cross-market still WAIT_SOURCE
 - Existing `spot-v4-fred-daily-v1.service` run succeeded at 02:13:39 UTC, timer retained active/enabled; root-only 344KB cache backup/isolated restore PASS.
 - Four official FRED series retrieved; new cache hash `48b8cda9a49a077f596dc3c2201ec579f0b2c08b9d6b7678e2c6e805a355b959`; latest rate observation *still Oct22*, which is also what FRED publicly reports with next release Oct26. Retrieval refresh is not new observation.
