@@ -2981,41 +2981,51 @@ footer {
   font-size: 7.8px;
 }
 
-.reconciliation-group-rows {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  padding: 5px 11px 10px;
-}
-
-.reconciliation-row-group {
+/* Two-level Analisis Lanjutan: one outer collapse, four inner workflow sections.
+   No extra collapses are created for individual reconciliation candidates. */
+.bs-secondary-workflow-content > .bs-secondary-section {
   min-width: 0;
+  margin-top: 8px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 9px;
   overflow: hidden;
   background: var(--panel2);
 }
-
-.reconciliation-row-group > summary {
-  cursor: pointer;
-  padding: 10px 12px;
-  font-size: 10px;
+.bs-secondary-section > .bs-secondary-section-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  padding: 11px 12px;
+  font-size: 11px;
   font-weight: 700;
+  cursor: pointer;
   color: var(--text);
 }
-
-.reconciliation-row-group > summary:focus-visible {
+.bs-secondary-section > .bs-secondary-section-toggle span {
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.bs-secondary-section > .bs-secondary-section-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-
-.reconciliation-mini-group-grid {
+.bs-secondary-section > .bs-secondary-section-body {
+  min-width: 0;
+  padding: 0 7px 7px;
+}
+.bs-secondary-section-body > .comparison-row,
+.bs-secondary-section-body > .panel {
+  min-width: 0;
+  margin-top: 3px;
+}
+.reconciliation-group-rows {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
-  padding: 0 8px 8px;
+  padding: 5px 11px 10px;
 }
-
 .reconciliation-mini-row {
   appearance: none;
   width: 100%;
@@ -3073,14 +3083,14 @@ footer {
 @media (max-width: 1180px) {
   .window-context-grid,
   .primary4-grid,
-  .reconciliation-mini-group-grid {
+  .reconciliation-group-rows {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 680px) {
   .window-context-grid,
-  .reconciliation-mini-group-grid {
+  .reconciliation-group-rows {
     grid-template-columns: 1fr;
   }
 
