@@ -125,6 +125,8 @@ TRANSIENT_SNAPSHOT_ATTEMPTS = 10
 TRANSIENT_SNAPSHOT_DELAY_SECONDS = 2.0
 SNAPSHOT_COMMIT_GRACE_SECONDS = 600
 SNAPSHOT_CHANGED_DURING_READ_REASON = "PRODUCER_SNAPSHOT_CHANGED_DURING_READ"
+CANONICAL_CYCLE_IN_PROGRESS_REASON = "CANONICAL_CYCLE_IN_PROGRESS"
+
 
 @asynccontextmanager
 async def _app_lifespan(_app: FastAPI):
@@ -371,6 +373,9 @@ def _producer_fingerprint():
     primary, paper_root, discovery = _canonical_snapshot_paths(RESEARCH, DISCOVERY)
     ready_root = primary / "spot_v4_canonical_bs_plan_ready_v1"
     paths = (
+        primary / "spot_v4_bs_pure_discovery_refresh_v1/latest.json",
+        primary / "spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json",
+        primary / "spot_v4_fast_strength_ingress_v1/latest.json",
         primary / "spot_v4_unified_opportunity_v1/latest.json",
         ready_root / "latest.json",
         ready_root / "ready_feed.json",
@@ -381,6 +386,8 @@ def _producer_fingerprint():
         paper_root / "telegram/public_signal_ids_v1.json",
         paper_root / "signals",
         primary / "spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json",
+        primary / "spot_v4_unified_invalidation_research_v1/latest.json",
+        primary / "spot_v4_unified_generation_requalification_v1/latest.json",
         primary / "spot_v4_final_entry_policy_v1/latest.json",
         primary / "spot_v4_unified_final_qualification_v1/latest.json",
         primary / "spot_v4_final_target_exit_plan_v1/latest.json",
@@ -388,6 +395,87 @@ def _producer_fingerprint():
         discovery,
     )
     return tuple(_stat_token(path) for path in paths)
+
+
+def _canonical_cycle_coherence_state():
+    """Detect a partially published Unified BS cycle without mutating state.
+
+    Discovery inputs can advance before M08. Once M08 advances, the downstream
+    authority-bearing projections must catch up to that exact boundary before
+    presentation commits a new producer fingerprint.
+    """
+    primary, _paper_root, _discovery = _canonical_snapshot_paths(RESEARCH, DISCOVERY)
+    specs = {
+        "PURE": (
+            primary / "spot_v4_bs_pure_discovery_refresh_v1/latest.json",
+            ("observed_at",),
+        ),
+        "FRESH": (
+            primary / "spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json",
+            ("metadata", "captured_at_utc"),
+        ),
+        "FAST": (
+            primary / "spot_v4_fast_strength_ingress_v1/latest.json",
+            ("evaluated_at",),
+        ),
+        "M08": (
+            primary / "spot_v4_unified_opportunity_v1/latest.json",
+            ("evaluated_at",),
+        ),
+        "M10": (
+            primary / "spot_v4_unified_invalidation_research_v1/latest.json",
+            ("evaluated_at",),
+        ),
+        "M14": (
+            primary / "spot_v4_unified_generation_requalification_v1/latest.json",
+            ("evaluated_at",),
+        ),
+        "M18": (
+            primary / "spot_v4_final_entry_policy_v1/latest.json",
+            ("evaluated_at",),
+        ),
+        "M19": (
+            primary / "spot_v4_unified_final_qualification_v1/latest.json",
+            ("evaluated_at",),
+        ),
+        "M21": (
+            primary / "spot_v4_canonical_bs_plan_ready_v1/ready_feed.json",
+            ("evaluated_at",),
+        ),
+    }
+    stamps = {}
+    for name, (path, keys) in specs.items():
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            raw = value
+            for key in keys:
+                raw = raw.get(key) if isinstance(raw, dict) else None
+            stamp = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                return None
+            stamps[name] = stamp.astimezone(timezone.utc)
+        except (OSError, ValueError, TypeError):
+            return None
+
+    discovery_boundary = max(stamps["PURE"], stamps["FRESH"], stamps["FAST"])
+    m08 = stamps["M08"]
+    upstream_ahead = m08 < discovery_boundary
+    lagging = [
+        name
+        for name in ("M10", "M14", "M18", "M19", "M21")
+        if stamps[name] < m08
+    ]
+    blockers = (["M08"] if upstream_ahead else []) + lagging
+    return {
+        "coherent": not blockers,
+        "discovery_boundary": discovery_boundary.isoformat().replace("+00:00", "Z"),
+        "anchor": m08.isoformat().replace("+00:00", "Z"),
+        "lagging": blockers,
+        "timestamps": {
+            name: stamp.isoformat().replace("+00:00", "Z")
+            for name, stamp in stamps.items()
+        },
+    }
 
 
 def _snapshot_source_age_seconds(value, *, now=None):
@@ -447,6 +535,15 @@ def _snapshot_cached():
         fingerprint = _producer_fingerprint()
         if cached["value"] is not None and cached["fingerprint"] == fingerprint:
             return cached["value"]
+
+        coherence = _canonical_cycle_coherence_state()
+        if isinstance(coherence, dict) and coherence.get("coherent") is False:
+            reason = CANONICAL_CYCLE_IN_PROGRESS_REASON + ":" + ",".join(coherence.get("lagging") or [])
+            if cached["value"] is not None and cached["fingerprint"] != fingerprint:
+                stable = _last_completed_snapshot_during_update(cached, reason)
+                if stable is not None:
+                    return stable
+            raise Unavailable(CANONICAL_CYCLE_IN_PROGRESS_REASON)
 
         try:
             value = _snapshot_with_transient_retry()
@@ -4447,7 +4544,11 @@ def health():
         result = _snapshot_cached()
     except Unavailable as exc:
         reason = str(exc)
-        if reason in {TRANSIENT_SNAPSHOT_REASON, SNAPSHOT_CHANGED_DURING_READ_REASON}:
+        if reason in {
+            TRANSIENT_SNAPSHOT_REASON,
+            SNAPSHOT_CHANGED_DURING_READ_REASON,
+            CANONICAL_CYCLE_IN_PROGRESS_REASON,
+        }:
             return {
                 "ok": True,
                 "service": "spot-v4-canonical-presentation",
