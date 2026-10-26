@@ -84,6 +84,30 @@ class LiveMonitorRearrangement(unittest.TestCase):
             else:
                 self.assertIn("secondaryWorkflowDetails", [x[1] for x in nodes[child]["ancestors"]])
 
+    def test_four_named_nested_workflow_collapses_not_candidate_buckets(self):
+        """Outer default-closed Analisis Lanjutan owns four default-closed workflow panels."""
+        nodes = self.parser.nodes
+        sections = [
+            ("secondaryWatchDetails", "reconciliationGroupRows"),
+            ("secondaryDecisionDetails", "decisionBoardRows"),
+            ("secondaryRotationDetails", "rows"),
+            ("secondaryPaperDetails", "activeRows"),
+        ]
+        self.assertNotIn("open", nodes["secondaryWorkflowDetails"]["attrs"])
+        section_ids = {id for id, _ in sections}
+        for panel, content_id in sections:
+            self.assertEqual(nodes[panel]["tag"], "details")
+            self.assertNotIn("open", nodes[panel]["attrs"])
+            ancestors = nodes[content_id]["ancestors"]
+            self.assertIn("secondaryWorkflowDetails", [a[1] for a in ancestors])
+            self.assertEqual([a[1] for a in ancestors if a[1] in section_ids], [panel])
+        html = self.html
+        segment = html.split('id="secondaryWorkflowDetails"', 1)[1].split("    <footer>", 1)[0]
+        self.assertEqual(segment.count('class="bs-secondary-section"'), 4)
+        self.assertEqual(segment.count('class="bs-secondary-section-toggle"'), 4)
+        self.assertNotIn("Kelompok 1 · Kandidat", segment)
+        self.assertNotIn('class="reconciliation-row-group"', segment)
+
     def test_macro_density_and_responsive_mover_height_sync(self):
         css = (ROOT / "live-monitor-layout.css").read_text(encoding="utf-8")
         js = (ROOT / "live-monitor-layout.js").read_text(encoding="utf-8")
@@ -107,7 +131,7 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn('id="decisionBoardRows"', html)
         self.assertIn('role="region" aria-label="Trade Decision Board enam kolom, geser horizontal', html)
         self.assertIn('class="trade-decision-swipe-hint" role="note"', html)
-        self.assertIn('/static/app.css?v=p4-board-mobile-20261026-r1', html)
+        self.assertIn('/static/app.css?v=p3-four-sections-corrected-20261026-r1', html)
         board_html = html.split('<table class="trade-decision-table">', 1)[1].split('</table>', 1)[0]
         self.assertEqual(board_html.count('<col class="decision-col-'), 6)
         self.assertIn('<tbody id="decisionBoardRows">', board_html)
