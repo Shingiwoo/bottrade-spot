@@ -1,3 +1,68 @@
+## M36 Web Cycle Coherence — 26 October 2026
+
+FINAL STATUS: PASS_M36_PRESENTATION_CYCLE_COHERENCE_DEPLOYED.
+
+### Defect
+
+Pre-repair runtime evidence showed an internally valid but cross-cycle read window:
+- M08/M10/M14 could already point at a newer Opportunity episode;
+- M19/M21 could still belong to the previous cycle;
+- because every JSON file remained schema-valid, M37 could temporarily project UNAVAILABLE_EXACT_CURRENT_M19 and Primary-4 could change while the producer was still progressing.
+
+This was a presentation-coherence defect, not evidence that M19 or M21 authority was invalid.
+
+### Repair
+
+PR #1690 / merge 5fd40ed93f7b0b7ec0f840504972742319c02e4d.
+
+spot_v4_web/app.py now:
+1. resolves the canonical root through the existing _canonical_snapshot_paths() mapping, so S8 READ_ONLY uses /var/lib/bottrade-spot-s8/bs/research;
+2. extends the producer fingerprint with Pure Discovery, Fresh Rotation, Fast Strength, M10 and M14 files;
+3. computes a read-only cycle boundary:
+   - discovery_boundary = max(PURE, FRESH, FAST);
+   - M08 must be at or after that boundary;
+   - M10, M14, M18, M19 and M21 must each be at or after current M08;
+4. if the boundary is partial, reuses the existing LAST_COMPLETED_CANONICAL cache and marks UI UPDATING;
+5. if there is no completed cache, fails closed with CANONICAL_CYCLE_IN_PROGRESS.
+
+No producer file is mutated by the Web guard.
+
+### QA and runtime
+
+- Web-runtime direct assertion harness: PASS_M36_CYCLE_COHERENCE_V2.
+- Focused M37 / Primary-4 / S11 regression: 23 PASS.
+- Python compile + diff check PASS.
+- Post-deploy restart initially returned UPDATING during producer mutation, then naturally returned FRESH.
+- Stable post-cycle snapshot restored exact-current M19 projections rather than the all-unavailable transient seen during the pre-repair audit.
+- Web release: /home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-m36-coherence-5fd40ed9-20261026.
+- Web source SHA: 5fd40ed93f7b0b7ec0f840504972742319c02e4d.
+
+### Cadence root cause remains open
+
+The same session isolated the intermittent slow path:
+- Pure Discovery and Fresh Rotation both use a 12-minute freshness policy;
+- when both are stale they refresh serially before M08;
+- audited stale-refresh cycle: 6m15.612s;
+- following fresh-source cycle: 2m12.360s;
+- one audited stale cycle showed roughly 2m53s until Pure Discovery publish plus roughly 1m17s additional until Fresh Rotation publish.
+
+No scanner parallelization was deployed in this session. Both scanners share public-market/rate-budget infrastructure, so any concurrency change requires explicit request-weight and natural-cycle acceptance.
+
+### Safety
+
+- no new service or timer;
+- Unified BS not restarted for this repair;
+- no M19/M21 logic change;
+- no Primary-4 selector change;
+- no Telegram/BE/LIVE change;
+- presentation authority remains NONE.
+
+Receipt:
+/mnt/spot/research/ops_audit_receipts/root/m36_web_cycle_coherence_session_20261026.json
+
+SHA256:
+36c9f86ff94f3fe840ea2df01b233418b440e3c8a3a27455d1fb4ae69cb7fc85.
+
 ## Sesi 11 Regression Four-Coin + Negative Controls — 26 October 2026
 
 **FINAL STATUS: PASS_S11_FOUR_COIN_NEGATIVE_CONTROLS_NO_PRODUCTION_CHANGE.**

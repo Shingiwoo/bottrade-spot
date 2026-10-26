@@ -1,3 +1,26 @@
+## CURRENT M36 presentation cycle coherence — 26 October 2026
+
+Status: PASS_M36_PRESENTATION_CYCLE_COHERENCE_DEPLOYED.
+
+Unified BS writers remain sequential and unchanged. The Web presentation now refuses to commit a new producer fingerprint while the canonical cycle is only partially published.
+
+Coherence boundary:
+- discovery-side: Pure Discovery, Fresh Rotation, Fast Strength, then M08 Opportunity;
+- downstream: M10 Invalidation/Structure, M14 Generation, M18 Entry Policy, M19 Qualification, M21 Canonical READY.
+
+Rules:
+- if discovery inputs advance ahead of M08, Web keeps the last completed canonical snapshot;
+- if M08 advances while any M10/M14/M18/M19/M21 timestamp remains older than M08, Web keeps the last completed canonical snapshot;
+- the existing 600-second commit grace applies;
+- with no completed cache, presentation fails closed as CANONICAL_CYCLE_IN_PROGRESS;
+- this is presentation-only: decision authority and execution effect remain NONE.
+
+Implementation PR #1690, runtime Web release web-m36-coherence-5fd40ed9-20261026.
+
+Cadence itself is not declared fixed. Audit isolated the intermittent >5-minute cycles to stale-refresh cycles where Pure Discovery and Fresh Rotation both refresh serially before M08. An observed slow cycle was 6m15.612s; the following cycle with fresh discovery sources was 2m12.360s. Scanner concurrency/rate-budget optimization remains separate work.
+
+---
+
 ## CURRENT Sesi 11 four-coin regression — 26 October 2026
 
 **Status:** PASS_S11_FOUR_COIN_NEGATIVE_CONTROLS_NO_PRODUCTION_CHANGE.
