@@ -590,9 +590,18 @@ def _signal_is_post_telegram_cutover(
     signal: Mapping[str, Any],
     cutover: Mapping[str, Any],
 ) -> bool:
-    created = parse_timestamp(signal.get("admitted_at") or signal.get("execution_eligible_at"))
+    ready_at = parse_timestamp(signal.get("ready_at") or signal.get("decision_at"))
+    admitted_at = parse_timestamp(
+        signal.get("admitted_at") or signal.get("execution_eligible_at")
+    )
     activated = parse_timestamp(cutover.get("activated_at"))
-    return bool(created is not None and activated is not None and created > activated)
+    return bool(
+        ready_at is not None
+        and admitted_at is not None
+        and activated is not None
+        and ready_at > activated
+        and admitted_at > activated
+    )
 
 
 def _telegram_delivery(
