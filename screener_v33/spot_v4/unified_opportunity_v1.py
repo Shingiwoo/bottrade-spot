@@ -849,10 +849,14 @@ def build_registry(
             record["last_exit_reason_codes"] = list(current_absence)
         else:
             record["membership_transition"] = "INACTIVE_CONTINUED"
+            if "last_exit_at" not in record:
+                record["last_exit_at"] = None
             if not record.get("last_exit_reason_codes"):
                 record["last_exit_reason_codes"] = [
                     "PREPATCH_EXIT_REASON_UNAVAILABLE"
                 ]
+            if not record.get("last_sources"):
+                record["last_sources"] = _sources_from_lineage_record(record)
 
     opportunities.sort(key=lambda r: (r["first_seen_at"], r["symbol"]))
     lineage_records = sorted(lineage.values(), key=lambda r: r["symbol"])
