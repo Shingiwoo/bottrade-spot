@@ -1,3 +1,10 @@
+## 2026-10-26 — Architecture currency verification and W44 operator partial temporal correction
+- Audited Git main `10c7958ded6f57ed1080de3cb87126eb3e474248`, latest 25-Oct architecture/Library snapshot and current read-only VPS. No new trading components or authority changes after the merged repair families; PR #1651 synchronizes checkout only.
+- Current effective BS release `b4f0305`; BS timer active/enabled (prior inactive observation historical), Web `web-btc-route-projection-884a5802-20261025`, M37 0/4/no weak padding. End-to-end <=300s heavy cadence still not proven.
+- New W44 operator `MW-2026-W44-OPERATOR-PARTIAL-v1` is FROZEN/current in M09 and Macro Web, 26-Oct Macro Daily PUBLISHED; source_complete=false, LOW confidence; not evidence that original full-source M9B WAIT_SOURCE became PASS.
+- Current unresolved evidence: M30 Early Evidence Bridge permission error despite fresh External Intel collector; M27 ETF Reaction/Institutional Flow failed and holdings partial; Capital Rotation UI stale. Micro and Sonar latest writer oneshots success.
+- Added `docs/operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md`. Documentation only, no code/unit/network/ACL/trading changes.
+
 ## 2026-10-25 — W44 primary-calendar + single-survey preflight: WAIT_SOURCE
 - Existing original-source M9B dry run expanded read-only W44 event subset from 10 to **16** (Fed/BEA/Census + NY Fed, BLS and Conference Board schedule observations; not a verified full week).
 - Used **one** Oct23 Dow Jones/WSJ poll: **13 metrics covering 7/16 events**, preserving each sample count, metric units, and source identity, with no averaging across conflicting providers and no fabricated actual/consensus for uncovered event windows.

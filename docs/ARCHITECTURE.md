@@ -1,3 +1,17 @@
+## CURRENT source/runtime verification — 26 October 2026, ~07:46 WIB
+
+**Precedence:** latest read-only SentinelX VPS state > dated historical audit paragraphs. Git main at audit `10c7958ded6f57ed1080de3cb87126eb3e474248` (PR #1651 is checkout synchronization, not producer deployment); complete evidence in [26 Oct runtime verification](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md). Frozen M01–M40 component topology / READY authority remains unchanged.
+
+- **M36:** Unified BS timer **active/enabled**, effective release `b4f0305104b93149bba590d48839b3ffd36db9a0`; service `activating` during sample, not yet a completed-cycle attestation. PAPER timer active, latest oneshot success/0. The historical 24-Oct enabled-but-inactive timer observation is not current. End-to-end 300s target remains unproven (accepted heavy receipt 369.837s).
+- **M27/M09 Macro W44:** New operator-managed `MW-2026-W44-OPERATOR-PARTIAL-v1` baseline `FROZEN`, generated 26-Oct 03:43 WIB; M09 `macro_context_ref` now points to it with `status=AVAILABLE`, `source_complete=false`, `MACRO_CALENDAR_PARTIAL`. Web 26-Oct Daily is `PUBLISHED` from this partial baseline. This **does not** certify the earlier M9B full original-source `WAIT_SOURCE` gate as PASS, does not imply complete consensus/rates/DXY, and does not grant READY. Earlier statements “W44 not published” applied to their 25-Oct observation time, not this later operator partial publication.
+- **M30:** External Intelligence collector itself FRESH (7/9 fresh sources, 0 source errors), **but** the existing Early Evidence Bridge still fails temp-file write: root-owned 0755 directory with `spotv4bs` writer, repeat `PermissionError`, downstream lineage skips. Must repair independently.
+- **M27:** ETF Reaction latest service FAILED/`ReactionError`, UI `STALE`; ETF institutional flow also FAILED/STALE. ETF holdings `PARTIAL` 6/12. Exact Macro Daily systemd name is `spot-v4-macro-daily-0700-v1`, timer active, 26-Oct snapshot published. Micro and Sonar writer latest services success/0. Capital Rotation `ui.status=STALE` despite HTTP200.
+- **M37:** active Web release `web-btc-route-projection-884a5802-20261025`; health/latest/live-root/Macro/Sonar/Rotation/Candidate routes HTTP200. Primary-4 `M37_PRIMARY4_TRADEABILITY_V1` 0 selected / 4 empty, no weak padding; parent Web FRESH does not imply all cards FRESH.
+
+This is a **documentation-only** verification; no producer/service/timer/network/ACL/credential/READY/PAPER/Telegram/BE/LIVE mutation.
+
+---
+
 ## CURRENT architecture update — 25 October 2026, 14:13 WIB
 
 **Evidence/precedence:** Read-only SentinelX actual VPS control-plane at 2026-10-25T07:13Z + Git main ec5b72c1edb764866e7537ddbdded332a0267735, reconciled against docs/canonical/SECTOR_REGISTRY.md, CHANGE_CONTROL.md, architecture freeze and official Binance Spot API docs. Supersedes only conflicting status/date claims in the older audit paragraphs below, not existing sector contracts. All post-PR #1644 Git changes through #1649 were documentation-source evidence in two files only: CHANGELOG.md and docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md; no new trading code was merged.
