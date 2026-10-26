@@ -32,7 +32,7 @@ LEGACY_RUNTIME_FRAGMENT = "/home/coin_screener_v3_3_35_package"
 # launched explicitly. All other environment keys remain fail-closed.
 INERT_PARENT_ENV_KEYS = frozenset({"_"})
 LEGACY_DISCOVERY_WORKERS = 8
-S8_DISCOVERY_WORKERS = 12
+S8_DISCOVERY_WORKERS = 14
 DEFAULT_DISCOVERY_WORKERS = (
     S8_DISCOVERY_WORKERS
     if os.environ.get("SPOT_V4_S8_TRUSTED_CODE_ROOT", "").strip()
