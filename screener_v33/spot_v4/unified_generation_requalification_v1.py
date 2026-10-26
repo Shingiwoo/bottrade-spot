@@ -19,7 +19,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
 OPPORTUNITY_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 GENERATION_REQUEST_MODEL = "SPOT_V4_SONAR_CANONICAL_GENERATION_BRIDGE_V1"
@@ -304,11 +304,18 @@ def _open_generation(
     thesis_anchor: Mapping[str, Any],
     support_resistance_geometry: Mapping[str, Any] | None,
     parent_generation_id: str | None,
+    market_context_id: str | None,
+    invalidation_research_id: str | None,
+    market_data_as_of: Any,
     generation_request: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     generation = {
         "generation_id": _generation_id(opportunity_id, seq),
         "generation_seq": seq,
+        "owner_opportunity_id": opportunity_id,
+        "birth_market_context_id": market_context_id,
+        "birth_invalidation_research_id": invalidation_research_id,
+        "birth_market_data_as_of": _iso(market_data_as_of),
         "parent_generation_id": parent_generation_id,
         "started_at": _iso(now),
         "origin_reference": reference,
@@ -448,6 +455,9 @@ def _initial_row(
         thesis_anchor=ta,
         support_resistance_geometry=phase3.get("support_resistance_geometry"),
         parent_generation_id=None,
+        market_context_id=str(row.get("market_context_id") or "") or None,
+        invalidation_research_id=str(row.get("invalidation_research_id") or "") or None,
+        market_data_as_of=row.get("phase3_market_data_as_of"),
         generation_request=generation_request,
     )
     row["generation_seq"] = 1
@@ -484,6 +494,14 @@ def _transition_row(
     last_terminal = _copy_generation(prior.get("last_terminal_generation"))
     if prior_gen and prior_gen.get("status") != "ACTIVE_RESEARCH":
         last_terminal = prior_gen
+
+    current_owner = str(row.get("opportunity_id") or "")
+    for candidate in (prior_gen, last_terminal):
+        if not isinstance(candidate, Mapping):
+            continue
+        declared_owner = str(candidate.get("owner_opportunity_id") or "")
+        if declared_owner and declared_owner != current_owner:
+            raise ValueError("PHASE4_PRIOR_GENERATION_OWNER_MISMATCH")
 
     row["generation_seq"] = int(prior.get("generation_seq") or 0)
     row["generation"] = prior_gen
@@ -598,6 +616,9 @@ def _transition_row(
                 thesis_anchor=ta,
                 support_resistance_geometry=phase3.get("support_resistance_geometry"),
                 parent_generation_id=str(prior_gen.get("generation_id") or "") or None,
+                market_context_id=str(row.get("market_context_id") or "") or None,
+                invalidation_research_id=str(row.get("invalidation_research_id") or "") or None,
+                market_data_as_of=row.get("phase3_market_data_as_of"),
                 generation_request=generation_request,
             )
             row["generation_seq"] = next_seq
@@ -695,6 +716,9 @@ def _transition_row(
         thesis_anchor=ta,
         support_resistance_geometry=phase3.get("support_resistance_geometry"),
         parent_generation_id=parent_id,
+        market_context_id=str(row.get("market_context_id") or "") or None,
+        invalidation_research_id=str(row.get("invalidation_research_id") or "") or None,
+        market_data_as_of=row.get("phase3_market_data_as_of"),
         generation_request=generation_request,
     )
     row["generation_seq"] = next_seq
@@ -835,6 +859,8 @@ def build_generation_registry(
         },
         "contexts": contexts,
         "opportunity_identity_preserved": True,
+        "generation_ownership_policy": "EXACT_OPPORTUNITY_ID_V1",
+        "cross_opportunity_generation_reuse": False,
         "sonar_generation_request_consumer": True,
         "sonar_generation_request_model": GENERATION_REQUEST_MODEL,
         "stop_widening": "FORBIDDEN",
@@ -864,8 +890,59 @@ def classify_generation_changes(
         for row in ((prior_state or {}).get("contexts") or [])
         if isinstance(row, Mapping) and row.get("opportunity_id")
     }
+    current_rows = [
+        row for row in current_state.get("contexts") or []
+        if isinstance(row, Mapping)
+    ]
+    current_ids = {
+        str(row.get("opportunity_id") or "")
+        for row in current_rows
+        if row.get("opportunity_id")
+    }
     events = []
-    for row in current_state.get("contexts") or []:
+
+    # A generation cannot remain current after its owning Opportunity leaves the
+    # current registry. Historical ledgers previously had no explicit close edge
+    # for this transition, which made old ACTIVE_RESEARCH events ambiguous.
+    # Emit an additive ownership-ended event; do not mutate the archived row or
+    # infer a thesis/price invalidation that was never observed.
+    for oid, old in prior.items():
+        if oid in current_ids:
+            continue
+        old_generation = (
+            old.get("generation")
+            if isinstance(old.get("generation"), Mapping)
+            else None
+        )
+        if not old_generation or old_generation.get("status") != "ACTIVE_RESEARCH":
+            continue
+        owner = str(old_generation.get("owner_opportunity_id") or oid)
+        if owner != oid:
+            raise ValueError("PHASE4_PRIOR_GENERATION_OWNER_MISMATCH")
+        events.append({
+            "model": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "event": "GENERATION_OWNERSHIP_ENDED",
+            "observed_at": current_state.get("evaluated_at"),
+            "opportunity_id": oid,
+            "generation_owner_opportunity_id": owner,
+            "market_context_id": old.get("market_context_id"),
+            "invalidation_research_id": old.get("invalidation_research_id"),
+            "phase3_market_data_as_of": old.get("phase3_market_data_as_of"),
+            "symbol": old.get("symbol"),
+            "generation_seq": int(old.get("generation_seq") or 0),
+            "generation_id": old_generation.get("generation_id"),
+            "generation_birth_market_context_id": old_generation.get("birth_market_context_id"),
+            "generation_birth_market_data_as_of": old_generation.get("birth_market_data_as_of"),
+            "lifecycle_state": "HISTORICAL_ONLY",
+            "terminal_reason": "OPPORTUNITY_NOT_CURRENT",
+            "historical_only": True,
+            "opportunity_persistent": False,
+            "execution_effect": EXECUTION_EFFECT,
+            "decision_authority": DECISION_AUTHORITY,
+        })
+
+    for row in current_rows:
         if not isinstance(row, Mapping):
             continue
         oid = str(row.get("opportunity_id") or "")
@@ -905,6 +982,21 @@ def classify_generation_changes(
             "generation_seq": seq,
             "generation_id": (
                 row.get("generation", {}).get("generation_id")
+                if isinstance(row.get("generation"), Mapping)
+                else None
+            ),
+            "generation_owner_opportunity_id": (
+                row.get("generation", {}).get("owner_opportunity_id")
+                if isinstance(row.get("generation"), Mapping)
+                else oid
+            ),
+            "generation_birth_market_context_id": (
+                row.get("generation", {}).get("birth_market_context_id")
+                if isinstance(row.get("generation"), Mapping)
+                else None
+            ),
+            "generation_birth_market_data_as_of": (
+                row.get("generation", {}).get("birth_market_data_as_of")
                 if isinstance(row.get("generation"), Mapping)
                 else None
             ),
