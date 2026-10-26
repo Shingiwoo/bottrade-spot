@@ -739,10 +739,10 @@ function renderQuickLensState() {
   });
   const status = $("quickLensStatus");
   if (!status) return;
-  const labels = [...state.quickLenses].map(x => x.replaceAll("_", " "));
+  const labels = [...state.quickLenses].map(x => ({BEST_NOW:"Prioritas",NEAR_ENTRY:"Dekat Entry",ONE_BLOCKER:"1 Hambatan",MULTI_SOURCE:"Multi-Sumber",NON_CHASE:"Anti-Kejar",EXTERNAL_LEAD:"Sumber Eksternal"}[x] || x.replaceAll("_", " ")));
   status.textContent = labels.length
-    ? "Active lenses: " + labels.join(" · ") + " · Primary-4 dimmed, not removed."
-    : "No active lens · Primary-4 tetap terlihat.";
+    ? "Filter aktif: " + labels.join(" · ") + " · kandidat yang tidak cocok hanya diredupkan, bukan dihapus."
+    : "Tidak ada filter aktif · kandidat prioritas tetap terlihat.";
 }
 
 function macroWebReadOnlyEvidence(data) {
@@ -1413,23 +1413,23 @@ function renderPrimary4(payload) {
       <div class="primary-symbol">${safeText(row.symbol)}</div>
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
       <dl class="primary-facts operational-facts">
-        <div><dt>FIRST SEEN (BS)</dt><dd>${safeText(row.first_seen_scope === "UNIFIED_BS_OBSERVED_WINDOW" && row.first_seen_at ? localTime(row.first_seen_at) : "UNAVAILABLE")}</dd></div>
+        <div><dt>PERTAMA TERDETEKSI (BS)</dt><dd>${safeText(row.first_seen_scope === "UNIFIED_BS_OBSERVED_WINDOW" && row.first_seen_at ? localTime(row.first_seen_at) : "UNAVAILABLE")}</dd></div>
         ${primaryMtfFacts(row)}
-        <div><dt>MOVEMENT STAGE</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
-        ${Array.isArray(row.movement_stage_history) && row.movement_stage_history.length ? `<div><dt>STAGE HISTORY · WATCH ONLY</dt><dd>${safeText(row.movement_stage_history.map(e => e.stage).join(" → "))} · historical, not current</dd></div>` : ""}
-        <div><dt>SMC PATTERN</dt><dd>${safeText(row.patterns_status === "AVAILABLE" && Array.isArray(row.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published")}</dd></div>
-        ${row.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY" && row.native_pattern_lane_watch ? `<div><dt>NATIVE PATTERN · WATCH</dt><dd>${safeText((row.native_pattern_lane_watch.pattern_evidence || []).filter(p => p?.status === "CONFIRMED").map(p => p.label + " · " + p.timeframe).join(" · ") || "—")}</dd></div>` : ""}
-        <div><dt>LANE</dt><dd>${safeText(row.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION" && row.canonical_lane ? row.canonical_lane : "UNCLASSIFIED")}</dd></div>
-        <div><dt>WHY</dt><dd>${safeText(op.why)}</dd></div>
-        <div><dt>BLOCKER</dt><dd>${safeText(op.blocker)}</dd></div>
-        <div><dt>NEXT</dt><dd>${safeText(op.next)}</dd></div>
+        <div><dt>TAHAP PERGERAKAN</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
+        ${Array.isArray(row.movement_stage_history) && row.movement_stage_history.length ? `<div><dt>RIWAYAT TAHAP · PANTAU</dt><dd>${safeText(row.movement_stage_history.map(e => e.stage).join(" → "))} · historical, not current</dd></div>` : ""}
+        <div><dt>POLA SMC</dt><dd>${safeText(row.patterns_status === "AVAILABLE" && Array.isArray(row.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published")}</dd></div>
+        ${row.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY" && row.native_pattern_lane_watch ? `<div><dt>POLA NATIVE · PANTAU</dt><dd>${safeText((row.native_pattern_lane_watch.pattern_evidence || []).filter(p => p?.status === "CONFIRMED").map(p => p.label + " · " + p.timeframe).join(" · ") || "—")}</dd></div>` : ""}
+        <div><dt>GAYA</dt><dd>${safeText(row.canonical_lane_source === "CURRENT_BS_EXACT_GENERATION" && row.canonical_lane ? row.canonical_lane : "UNCLASSIFIED")}</dd></div>
+        <div><dt>ALASAN</dt><dd>${safeText(op.why)}</dd></div>
+        <div><dt>HAMBATAN</dt><dd>${safeText(op.blocker)}</dd></div>
+        <div><dt>PEMICU</dt><dd>${safeText(op.next)}</dd></div>
       </dl>
       <div class="operational-codes">${safeText(op.blockerCode)} · ${safeText(op.nextCondition)}</div>
       <div class="primary-card-footer">
-        <span class="muted">${safeText(presentation.verified ? (row.plan_status || "Presentation priority") : "Reconciliation proximity only · no entry authority")} · BS authority unchanged</span>
+        <span class="muted">${safeText(presentation.verified ? (row.plan_status || "Prioritas tampilan") : "Kandidat terdekat · belum ada izin entry")} · kewenangan BS tidak berubah</span>
         <div class="primary-card-actions">
-          <button class="btn mini primary-arm-alert" type="button">${blockerAlertSpec(row) ? "ARM ALERT" : "ALERT N/A"}</button>
-          <button class="btn mini primary-open-candidate" type="button">OPEN</button>
+          <button class="btn mini primary-arm-alert" type="button">${blockerAlertSpec(row) ? "PASANG ALARM" : "ALARM TIDAK TERSEDIA"}</button>
+          <button class="btn mini primary-open-candidate" type="button">LIHAT DETAIL</button>
         </div>
       </div>`;
     const sonarBadge = document.createElement("div");
@@ -1441,7 +1441,7 @@ function renderPrimary4(payload) {
     const macroLine = document.createElement("div");
     macroLine.className = "primary-macro-line " + macroView.tone;
     macroLine.textContent = macroView.label;
-    macroLine.title = "Macro context is presentation-only; it does not alter Primary-4, blocker, alert, or READY.";
+    macroLine.title = "Konteks macro hanya untuk tampilan; tidak mengubah prioritas, hambatan, alarm, atau READY.";
     card.querySelector(".primary-source-line")?.insertAdjacentElement("afterend", macroLine);
 
     const alertSpec = blockerAlertSpec(row);
@@ -1470,7 +1470,7 @@ function renderPrimary4(payload) {
 
   const status = $("reconciliationStripStatus");
   if (status) status.textContent =
-    `${selection.selected_count ?? 0}/4 Primary · ${selection.eligible_count ?? 0} eligible · omission guard ${selection.omitted_without_reason_count === 0 ? "PASS" : "FAIL"}`;
+    `${selection.selected_count ?? 0}/4 prioritas · ${selection.eligible_count ?? 0} memenuhi syarat · pemeriksaan kelengkapan ${selection.omitted_without_reason_count === 0 ? "PASS" : "FAIL"}`;
   const nativeStatus = $("reconciliationNativeWatchStatus");
   if (nativeStatus) {
     // Only source-validated, exact-current original-owner WATCH packets.
@@ -1529,12 +1529,12 @@ function renderReconciliationGroups(payload) {
     const op = operationalExplanation(row);
     const presentation = operatorReconciliationDisposition(row, payload);
     item.innerHTML = `
-      <span class="reconciliation-group">${safeText(reconciliationGroup(row))}</span>
+      <span class="reconciliation-group">${safeText(({WATCH:"Dipantau · WATCH",REENTRY:"Entry Ulang · REENTRY",CAPTURED:"Sudah Bergerak · CAPTURED","NOT NOW":"Belum Layak · NOT NOW"}[reconciliationGroup(row)] || reconciliationGroup(row)))}</span>
       <strong>${safeText(row.symbol)}</strong>
       <span>${safeText(presentation.label)}</span>
-      <small><b>WHY</b> ${safeText(op.why)}</small>
-      <small><b>BLOCKER</b> ${safeText(op.blocker)}</small>
-      <small><b>NEXT</b> ${safeText(op.next)}</small>`;
+      <small><b>ALASAN</b> ${safeText(op.why)}</small>
+      <small><b>HAMBATAN</b> ${safeText(op.blocker)}</small>
+      <small><b>PEMICU</b> ${safeText(op.next)}</small>`;
     item.title = `WHY: ${op.why}\nBLOCKER: ${op.blocker}\nNEXT: ${op.next}`;
     item.addEventListener("click", () => openCandidateWorkspace(row, "RECONCILIATION_" + reconciliationGroup(row).replace(" ", "_")));
       grid.appendChild(item);
@@ -1545,7 +1545,7 @@ function renderReconciliationGroups(payload) {
   if (!rows.length) {
     const empty = document.createElement("div");
     empty.className = "primary-empty";
-    empty.textContent = state.quickLenses.size ? "Tidak ada protected candidate yang cocok dengan Quick Lens." : "Tidak ada secondary reconciliation row.";
+    empty.textContent = state.quickLenses.size ? "Tidak ada kandidat lain yang cocok dengan Filter Cepat." : "Belum ada kandidat tambahan untuk ditampilkan.";
     target.appendChild(empty);
   }
 }
@@ -3146,7 +3146,10 @@ function renderDecisionBoard(payload) {
     const a=cell("decision-cell-action");
     const displayStatus=row.action?.filter==="SKIP" ? "SKIP"
       : row.action?.status==="DETECTED" ? "WATCH" : row.action.status;
-    decisionBoardAppend(a,"span","decision-status "+row.action.className,displayStatus);
+    const visibleStatus = {"WATCH":"Dipantau · WATCH","WAIT":"Menunggu · WAIT",
+      "SKIP":"Lewati · SKIP","NEAR ENTRY":"Mendekati Entry · NEAR",
+      "ENTRY NOW":"Entry Sekarang · ENTRY NOW"}[displayStatus] || displayStatus;
+    decisionBoardAppend(a,"span","decision-status "+row.action.className,visibleStatus);
     decisionBoardAppend(a,"span","decision-sub",
       row.action?.filter==="SKIP"?row.action.status:row.expectedStart);
     decisionBoardAppend(cell("decision-cell-explanation"),"span","decision-explanation",decisionBoardOperatorWhy(row));
@@ -3156,10 +3159,12 @@ function renderDecisionBoard(payload) {
     decisionBoardAppend(e,"span","decision-sub",ev[1]);
     const plan=cell("decision-cell-plan"),lines=decisionBoardPlanLines(row,payload);
     if (lines) {
-      decisionBoardAppend(plan,"span","decision-plan-badge valid","CURRENT CANONICAL PLAN");
+      const badge = decisionBoardAppend(plan,"span","decision-plan-badge valid","Rencana BS Terverifikasi");
+      badge.title = "CURRENT CANONICAL PLAN";
       lines.forEach(line=>decisionBoardAppend(plan,"span","decision-sub",line));
     } else {
-      decisionBoardAppend(plan,"span","decision-plan-badge","NO CANONICAL PLAN");
+      const badge = decisionBoardAppend(plan,"span","decision-plan-badge","Rencana Entry Belum Tersedia");
+      badge.title = "NO CANONICAL PLAN";
       decisionBoardAppend(plan,"span","decision-sub","Entry / SL / TP tidak tersedia");
     }
 
