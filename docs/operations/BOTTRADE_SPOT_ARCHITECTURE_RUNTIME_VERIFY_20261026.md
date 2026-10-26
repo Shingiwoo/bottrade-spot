@@ -1,3 +1,99 @@
+## M36 Discovery Refresh Stagger — 26 October 2026
+
+FINAL STATUS: PASS_COLLISION_REMOVED_CADENCE_TARGET_PARTIAL.
+
+### Root cause
+
+Current runtime proved that the remaining intermittent >5-minute path was dominated by two existing discovery refreshes becoming stale together and executing serially before M08.
+
+Representative evidence:
+- previous cycle: Pure age 11.545m and Fresh age 10.298m, both still fresh;
+- next collision cycle: Pure age 16.666m refreshed heavy;
+- stale Fresh then age 18.779m attempted its own heavy scan and failed closed with exchangeInfo UDS TimeoutError;
+- collision cycle wall time: 6m15.612s.
+
+The existing public-market broker already caps active upstream work at 16. Pure Discovery remains 12 workers and Fresh Rotation remains 14 workers. Parallel heavy scanners were explicitly rejected for this repair because they would compress shared-IP request weight without an accepted global-IP quota governor.
+
+### Repair
+
+Implementation PR #1693, merge c31b8a8bdf504341c3d296050abce358ef0f744d.
+
+S8-only parent policy:
+- Fresh normal max age = 12m;
+- if Pure is PASS, not refreshed, and age is within 9–12m, request Fresh with max age 8m;
+- Fresh <=8m stays snapshot-fresh;
+- Fresh >8m refreshes early;
+- if Pure itself refreshed or the evidence is unavailable/outside the trigger window, Fresh uses its original 12m rule.
+
+The policy marker is:
+PURE_NEAR_STALE_REFRESH_FRESH_EARLY_V1
+
+Legacy/unopted runtime keeps the original 12m behavior.
+
+### QA
+
+Focused source/regression suite: 73 PASS.
+
+Coverage includes:
+- M36 stagger policy;
+- Fresh Rotation wrapper;
+- S8 immutable child dispatch/hotpath;
+- Unified discovery runtime;
+- M37 lifecycle;
+- Primary-4;
+- S9 and S11 regression.
+
+No universe denominator, indicator, timeframe, revalidation, M19, M21, Primary-4, Telegram, PAPER, BE or LIVE rule changed.
+
+### Controlled bootstrap
+
+Because the release was activated after a cycle where Pure was already age 11.421m and Fresh age 8.663m, one existing Fresh wrapper invocation was used to establish the phase offset before the next heavy Pure cycle.
+
+Properties:
+- existing wrapper only;
+- UID spotv4bs;
+- existing public-market Unix broker;
+- timer paused only for the bounded bootstrap;
+- max age 8m;
+- Fresh PASS, refreshed=true;
+- wall 77s;
+- Fresh age 12.641m -> 0.0046m;
+- 409 broker responses;
+- max observed X-MBX-USED-WEIGHT-1M 2478;
+- zero HTTP 429/418.
+
+### Natural heavy-cycle acceptance
+
+The next natural heavy Pure cycle proved the intended separation:
+- Pure: refreshed=true, age 16.714m -> near zero;
+- Fresh: refreshed=false, SNAPSHOT_FRESH, age 2.774m;
+- Fresh telemetry carried cadence_stagger_policy=PURE_NEAR_STALE_REFRESH_FRESH_EARLY_V1;
+- no Fresh UDS timeout;
+- broker observation: 1053 responses, max observed used-weight-1m 2606, zero HTTP 429/418.
+
+Timing:
+- pre-repair collision cycle: 375.612s;
+- accepted heavy cycle after stagger: 309.242s;
+- improvement: 66.370s, approximately 17.67%;
+- M21 evaluated approximately 303.629s after service start.
+
+### Verdict
+
+The Pure+Fresh heavy collision is closed. The strict five-minute heavy-cycle objective is still OPEN:
+- M21 is approximately 3.629s above 300s;
+- full service wall is approximately 9.242s above 300s.
+
+No further worker/concurrency tuning was made in this session. A Pure 12->higher worker experiment, if ever attempted, requires separate focused broker/weight/coverage acceptance.
+
+Runtime release:
+/opt/bottrade-spot/releases/c31b8a8bdf504341c3d296050abce358ef0f744d
+
+Receipt:
+/mnt/spot/research/ops_audit_receipts/root/m36_discovery_refresh_stagger_session_20261026.json
+
+Receipt SHA256:
+73b888975161d1cd5e544e644965380980ea9aed3a3a74cad50015db640096a9
+
 ## M36 Web Cycle Coherence — 26 October 2026
 
 FINAL STATUS: PASS_M36_PRESENTATION_CYCLE_COHERENCE_DEPLOYED.
