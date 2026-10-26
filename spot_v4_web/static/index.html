@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=p4-board-mobile-20261026-r1">
+  <link rel="stylesheet" href="/static/app.css?v=p3-four-sections-corrected-20261026-r1">
   <link rel="stylesheet" href="/static/macro-summary-modal.css?v=etf-dual-20261023-r1">
   <link rel="stylesheet" href="/static/live-monitor-layout.css?v=20261021-v2">
 </head>
@@ -321,6 +321,9 @@
     <details id="secondaryWorkflowDetails" class="bs-secondary-workflow">
       <summary class="bs-secondary-workflow-toggle"><strong>Analisis Lanjutan</strong><span>Dipantau / Entry Ulang · Keputusan Trading · Kandidat Rotasi · Posisi Simulasi (PAPER) Aktif</span></summary>
       <div class="bs-secondary-workflow-content">
+      <details id="secondaryWatchDetails" class="bs-secondary-section">
+        <summary class="bs-secondary-section-toggle">Watch / Entry Ulang <span>Kandidat dipantau dan kondisi terkini</span></summary>
+        <div class="bs-secondary-section-body">
       <div class="reconciliation-strip-head">
         <div>
           <strong>Dipantau / Entry Ulang / Sudah Bergerak / Belum Layak</strong>
@@ -330,7 +333,12 @@
       </div>
       <p id="reconciliationNativeWatchStatus" class="performance-note" role="status">Native Pattern/Lane WATCH current: memeriksa exact-current owner evidence…</p>
       <div id="reconciliationGroupRows" class="reconciliation-group-rows"></div>
+        </div>
+      </details>
 
+      <details id="secondaryDecisionDetails" class="bs-secondary-section">
+        <summary class="bs-secondary-section-toggle">Papan Keputusan Trading <span>Tindakan, alasan, dan rencana BS</span></summary>
+        <div class="bs-secondary-section-body">
     <div class="comparison-row candidate-workflow-stack" aria-label="Trade decisions">
       <section class="panel comparison-panel trade-decision-panel">
         <div class="panel-head">
@@ -387,7 +395,12 @@
         <div id="decisionBoardFooter" class="decision-board-footer" aria-live="polite">Menunggu sumber BS terkini · tanpa order action.</div>
       </section>
     </div>
+        </div>
+      </details>
 
+      <details id="secondaryRotationDetails" class="bs-secondary-section">
+        <summary class="bs-secondary-section-toggle">Kandidat Rotasi <span>Daftar sumber dan tahap rotasi</span></summary>
+        <div class="bs-secondary-section-body">
     <div class="comparison-row candidate-workflow-stack" aria-label="Rotation candidates">
 
 
@@ -420,8 +433,12 @@
         </div>
       </section>
     </div>
+        </div>
+      </details>
 
-
+      <details id="secondaryPaperDetails" class="bs-secondary-section">
+        <summary class="bs-secondary-section-toggle">Posisi Simulasi (PAPER) Aktif <span>Posisi simulasi yang masih terbuka</span></summary>
+        <div class="bs-secondary-section-body">
     <section class="panel">
       <div class="panel-head">
         <div>
@@ -460,6 +477,8 @@
         </table>
       </div>
     </section>
+        </div>
+      </details>
       </div>
     </details>
 
@@ -829,7 +848,7 @@
   <div id="toast" class="toast" role="status"></div>
   <link rel="stylesheet" href="/static/quick-radar-v2.css?v=20261019-p8-r3-basic">
   <script defer src="/static/quick-radar-v2.js?v=20261019-p8-r3-basic"></script>
-  <script src="/static/app.js?v=p5-operator-bahasa-20261026-r1"></script>
+  <script src="/static/app.js?v=p3-four-sections-corrected-20261026-r1"></script>
   <script defer src="/static/macro-summary-modal.js?v=sha256-1f54444eed96b62a"></script>
   <script defer src="/static/live-monitor-layout.js?v=20261021-v2"></script>
 </body>
