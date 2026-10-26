@@ -1385,21 +1385,22 @@ function renderPrimary4(payload) {
   target.replaceChildren();
   const selection = payload?.candidate_reconciliation?.selection || {};
   const macroView = macroPresentationContext(payload);
-
+  // Preserve authoritative M37 slot numbers; never fill empty slots with WATCH rows.
+  const filledSlots = [];
   for (let slot = 1; slot <= 4; slot += 1) {
     const row = primaryRowForSlot(payload, slot);
+    if (row) filledSlots.push({ slot, row });
+  }
+  if (!filledSlots.length) {
+    const empty = document.createElement("div");
+    empty.className = "primary-empty";
+    empty.textContent = "Belum ada kandidat prioritas yang memenuhi syarat saat ini.";
+    target.appendChild(empty);
+  }
+
+  for (const { slot, row } of filledSlots) {
     const card = document.createElement("article");
     card.className = "primary-candidate-card";
-    if (!row) {
-      card.classList.add("empty");
-      card.innerHTML = `
-        <div class="primary-card-top"><span class="primary-slot">#${slot}</span><span class="pill low">EMPTY</span></div>
-        <strong>No qualified current candidate</strong>
-        <small>Slot tidak dipaksa terisi oleh kandidat lemah.</small>`;
-      target.appendChild(card);
-      continue;
-    }
-
     if (!quickLensMatches(row, payload)) card.classList.add("lens-dim");
     const presentation = primaryTradeabilityPresentation(row, payload);
     const disposition = presentation.label;
