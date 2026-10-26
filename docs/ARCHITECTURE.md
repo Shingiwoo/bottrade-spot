@@ -1,3 +1,18 @@
+## CURRENT M18/M19 causal qualification replay — 26 October 2026, Sesi 7
+
+**Status:** PASS_M18_M19_CAUSAL_QUALIFICATION_REPLAY_NO_CODE_CHANGE. Effective Unified BS release remains bacb0e8b3e4a94a6962af3e7d6d9beb64dde08cf; no source, service, timer, threshold, M19 or M21 authority change was made. Full evidence: [26 Oct runtime verification — Sesi 7](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-7-m18m19-qualification-replay--26-october-2026).
+
+- **ERA prior exact signal existed:** old exact episode UO-bd74... / UG-d0ec... reached M19 FAST qualification at 22:57:20 WIB 25 Oct and M21 CANONICAL_READY four seconds later. From causal price 0.0756 to the 26 Oct local 0.1001 high was +32.41%. That READY is valid history only after the later episode reset.
+- **ERA new episode did not qualify:** new UO-711ca... / UG-6ae2... initialized around 07:10:51 WIB. M18 was initially WAIT_RETEST, became briefly ENTRYABLE at 07:21:15, but M19 evidence at 07:21:16 had no reviewable lane from closed bars (5m cutoff 07:19:59, 15m cutoff 07:14:59). At 07:22:41 M19 remained WAIT_LANE_EVIDENCE / CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE.
+- **Independent resistance replay agrees with WAIT:** at 07:20, nearest 15m resistance was 0.0800989–0.0809174 with only ~1.135% room from closed-5m price 0.0792 and gate WAIT_RESISTANCE_REJECTION_RECLAIM. Around 07:29, room was ~0.1115% and the new role-reversal support was ROLE_REVERSAL_TOO_NEW; gate WAIT_BREAKOUT_ACCEPTANCE.
+- **Outcome-vs-policy distinction:** ERA's 07:22 WAIT was followed by +25.91% to local high and TREE representative WAIT by +77.35% in 24h, so they are outcome false-negatives. They are **not automatically policy defects**: both had causal blockers at decision time. No hindsight threshold relaxation was applied.
+- **Controls:** DODO retained ledger contains five M19-qualified FAST events; representative first qualification reached +4.79% in 24h. BMT retained ledger contains one M19-qualified FAST event; representative qualification reached +30.70% in 24h. TREE has 27 M18-entryable events but zero M19-qualified events; exact M19 evidence exists and progressed from no reviewable lane to later execution/resistance blockers, so an M19 availability/identity defect is not proven.
+- **Current availability:** M18 and M19 publish exact rows for ERA/DODO/TREE/BMT. Current rows are fail-closed because Phase5 is not entryable, not because M19 is missing. Historical periods with no exact Opportunity are never force-qualified.
+- **QA:** 170 focused M14/M18/M19/lane-timing tests PASS. A broader batch produced 178 PASS and six pre-existing Phase7/Phase8 target-level fixture failures; those are downstream/out of Sesi-7 scope.
+- **Authority:** M21 remains the single active READY owner SPOT_V4_CANONICAL_BS_PLAN_READY_V1, duplicate owner false. Web remains FRESH.
+
+---
+
 ## CURRENT M14 exact Generation ownership / historical closure — 26 October 2026, Sesi 6
 
 **Status:** `PASS_M14_EXACT_GENERATION_OWNERSHIP`. Source PR #1678 merged and deployed as exact immutable release `bacb0e8b3e4a94a6962af3e7d6d9beb64dde08cf`. Full evidence: [26 Oct runtime verification — Sesi 6](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-6-m14-generation--rearm-integrity--26-october-2026).
