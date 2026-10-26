@@ -193,3 +193,36 @@ Presentation-only `R1`. No API endpoint, Binance network request, new module/dep
   `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-p4-trade-board-6094d27e-20261026-receipt.json`: `PASS_WEB_P4_DEPLOYED_VERIFIED`, `served_asset_bytes=PASS`, `trading_mutation=NO`.
 - **Direct browser screenshot / real mobile swipe and sticky-column visual acceptance was NOT verified** because no Chromium/Firefox/Playwright browser is installed on the connected VPS. Do not portray static CSS/HTML verification as a live mobile-browser pass.
 - No changes to Unified BS, M19/M37, Canonical READY, source decision statuses, PAPER, Telegram, BE, LIVE, execution/credentials, external endpoints or Binance Spot API behavior. No separate worker or scheduler added.
+
+
+## 2026-10-26 — Sesi 5: Bahasa Indonesia dan konsistensi UI
+
+**FINAL_STATUS: PASS_WEB_P5_DEPLOYED_VERIFIED**, existing Web R1 presentation only. Implementation PR [#1665](https://github.com/Shingiwoo/bottrade-spot/pull/1665), exact source merge SHA `3ff56382eba9bf645cfe8c82c732b536433f51d3`.
+
+### Scope, root cause and safeguards
+
+- Previously the existing operator homepage mixed English and Indonesian headlines, filter captions, labels, statuses and plan badges, making WATCH/WAIT/NEAR harder to distinguish for general users.
+- `spot_v4_web/static/index.html` labels: `4 Kandidat Prioritas`, `Filter Cepat`, `Papan Keputusan Trading`, `Kandidat Rotasi`, `Posisi Simulasi (PAPER) Aktif`; six-column headers now `Koin / Gaya`, `Tindakan Saat Ini`, `Alasan`, `Pemicu Berikutnya`, `Bukti Terkini`, `Entry / SL / TP`. Operator action-filter names changed **only in displayed text**, not the `data-decision-action` / `data-quick-lens` keys.
+- `spot_v4_web/static/app.js` translated Primary-4 facts, WHY/BLOCKER/NEXT card terms, quick-filter status, secondary card dispositions and Board-facing statuses. Examples: `Dipantau · WATCH`, `Menunggu · WAIT`, `Mendekati Entry · NEAR`, `Lewati · SKIP`. The raw `WATCH/WAIT/NEAR/SKIP/ENTRY` codes and all eligibility/authority logic remain untouched.
+- Plan badges now show `Rencana BS Terverifikasi` or `Rencana Entry Belum Tersedia`; raw provenance labels `CURRENT CANONICAL PLAN` and `NO CANONICAL PLAN` are preserved as tooltips. They are presentation strings, never added to or used by the readiness gate.
+- Existing candidate OPEN and alert buttons display `LIHAT DETAIL` / `PASANG ALARM` where applicable; original element classes and listener behavior remain unchanged. No field is synthesized, status promoted, or order permission changed.
+- HTML JS cache pin `p5-operator-bahasa-20261026-r1` prevents clients retaining English UI code. Existing `app.css`, responsive behavior, mobile scroll and desktop 7–9px density unchanged. No new functional module, library, writer, endpoint, service or scheduler.
+
+### Test and deploy verified on VPS
+
+- Targeted QA isolated on the VPS and exact reviewed Git source: **6 PASS** (HTML nesting, default-closed advanced workflow, Sesi 4 six-column mobile table scope, localized text with preserved canonical filter codes/plan tooltips, original UI bindings, Sesi 1 zero-to-four slot renderer). `node --check` PASS. Existing historical tests that hardcode the original English headlines or obsolete cache pins were not modified or declared all PASS.
+- Reviewed Git file blobs: `index.html=f01de3b8cac603454a60a036a4245240982745b2`; `app.js=05ff8bad547fc515f1ecfe0cbcc113663069fe91`. Production `app.css=5aa8fbb4e9b512c8d488f864763146ed6860f659`, byte-identical to previous Sesi 4 release.
+- Two consecutive pre-cutover `GET /health` responses were `FRESH`; root-owned immutable Web-only release staged with **exactly two altered files**. Atomic `presentation/current` link cutover and restart **only `fresh-rotation-web.service`**.
+- Active production release:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p5-id-language-3ff56382-20261026`.
+- Rollback retained:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p4-trade-board-6094d27e-20261026`.
+- Production Web `GET /health=FRESH`, active symlink and systemd Web service verified; `GET /` displays localized headings and new JS cache pin; HTTP-served `app.js` and `app.css` byte-identical to reviewed release. `GET /api/v3/live-root`: M37 selected_count 1 and omission guard 0 at verification; dynamic counts can change naturally.
+- Root-owned deployment receipt read back through SentinelX:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-p5-language-3ff56382-20261026-receipt.json`, `status=PASS_WEB_P5_DEPLOYED_VERIFIED`, `trading_mutation=NO`, `served_js_css_bytes=PASS`.
+- **Live browser mobile screenshots have not been verified**. Connected VPS has no supported browser installation; no claim of browser visual QA. Structural/syntax/source and actual HTTP asset checks passed independently.
+- Binance official Spot API and Glossary were reviewed as references for code terminology. This task does not alter any Binance integration or interpretation of market/order enums and no trading calls were made.
+
+### Five-session UI remediation closure
+
+Completed sequentially: Sesi 1 (hide unfilled Primary-4 cards), Sesi 2 (mobile Primary-4 native swipe), Sesi 3 (native collapsible groups of up to 4 × 4 reconciliation cards), Sesi 4 (mobile six-column Board scroll, sticky Coin and readable filters), Sesi 5 (display-only language consistency). Each release used existing Web-only root-trusted atomic cutover with a retained rollback; no changes to Unified BS, M19/M37/READY selection, PAPER, Telegram, BE, LIVE or trading orders. **Remaining limitation:** real deployed browser visual tests are not verified.
