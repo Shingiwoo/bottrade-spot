@@ -156,7 +156,7 @@ def test_k3_primary4_mobile_scroll_snap_only_without_desktop_change():
     css = CSS.read_text(encoding="utf-8")
     assert 'id="primary4Grid" class="primary4-grid" role="region"' in html
     assert 'tabindex="0" aria-live="polite"' in html
-    assert "/static/app.css?v=p3-four-section-collapses-20261026-r2" in html
+    assert "/static/app.css?v=watch4-scroll-20261026-r1" in html
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
     mobile = css.split("@media (max-width: 680px) {", 1)[1].split("/* K4 WHY / BLOCKER / NEXT */", 1)[0]
@@ -188,8 +188,8 @@ def test_k3_advanced_analysis_collapses_sections_not_candidate_cards():
         assert f'id="{section}" class="bs-secondary-section"' in html
     assert html.count('class="bs-secondary-section-toggle"') == 4
     assert 'id="reconciliationGroupRows"' in html
-    assert "/static/app.js?v=p3-four-section-collapses-20261026-r2" in html
-    assert "/static/app.css?v=p3-four-section-collapses-20261026-r2" in html
+    assert "/static/app.js?v=watch4-scroll-20261026-r1" in html
+    assert "/static/app.css?v=watch4-scroll-20261026-r1" in html
     assert 'for (let offset = 0; offset < rows.length; offset += 4)' not in js
     assert ".reconciliation-row-group" not in js
     assert ".reconciliation-mini-group-grid" not in css
@@ -254,3 +254,79 @@ console.log("PASS_P3_CORRECTION_PLAIN_CARDS_0_TO_16_AND_FILTER_CLICK");
     result=subprocess.run(["node","-e",harness],input=js[start:end],
                           capture_output=True,text=True,timeout=15,check=True)
     assert "PASS_P3_CORRECTION_PLAIN_CARDS" in result.stdout
+
+
+def test_k3_watch_mobile_scroll_exactly_four_visible_cards_and_preserves_all_rows():
+    """Variable-height four-card viewport, >4 only; never .slice(0,4)."""
+    import shutil
+    import subprocess
+    html = INDEX.read_text(encoding="utf-8")
+    js = JS.read_text(encoding="utf-8")
+    css = CSS.read_text(encoding="utf-8")
+    assert 'id="reconciliationGroupRows" class="reconciliation-group-rows" role="region"' in html
+    assert 'id="watchListScrollHint" class="watch-list-scroll-hint" hidden' in html
+    assert "function updateWatchCandidateViewport() {" in js
+    assert "window.matchMedia(\"(max-width: 680px)\").matches" in js
+    assert "cards.length > 4" in js
+    assert "cards[3].getBoundingClientRect().bottom" in js
+    assert "target.getBoundingClientRect().top" in js
+    assert ".slice(0, 16)" in js
+    assert ".slice(0, 4)" not in js[js.index("function renderReconciliationGroups(payload) {"):js.index("\nfunction renderLiveFunnel(payload) {")]
+    assert 'window.addEventListener("resize"' in js
+    assert '$("secondaryWatchDetails")?.addEventListener("toggle"' in js
+    assert ".reconciliation-group-rows.watch-four-card-scroll" in css
+    assert "overflow-y: auto" in css
+    assert "overscroll-behavior-y: contain" in css
+    assert "/static/app.js?v=watch4-scroll-20261026-r1" in html
+    assert "/static/app.css?v=watch4-scroll-20261026-r1" in html
+    if not shutil.which("node"):
+        return
+    start=js.index("function updateWatchCandidateViewport() {")
+    end=js.index("\nfunction renderReconciliationGroups(payload) {",start)
+    harness=r"""
+const vm=require("node:vm"),fs=require("node:fs");
+const helper=fs.readFileSync(0,"utf8");
+let mobile=true, open=true;
+const cssClasses = new Set();
+const target={
+  children: [], style:{maxHeight:""},
+  classList:{toggle:(c,on)=>{if(on)cssClasses.add(c);else cssClasses.delete(c)}},
+  getBoundingClientRect:()=>({top:100})
+};
+const hint={hidden:true};
+const details={get open(){return open;}};
+const ctx={
+  $:id=>({reconciliationGroupRows:target,secondaryWatchDetails:details,watchListScrollHint:hint}[id]||null),
+  window:{matchMedia:()=>({matches:mobile})}
+};
+const update=vm.runInNewContext(helper+"\nupdateWatchCandidateViewport",ctx);
+function cards(n){
+  target.children=Array.from({length:n},(_,i)=>({
+    className:"reconciliation-mini-row",
+    getBoundingClientRect:()=>({bottom:100+[155,320,512,600][i]||100+(i+1)*180})
+  }));
+}
+// Four variable-height cards means 700-100=600, not fixed 4*160px.
+cards(5);update();
+if(target.style.maxHeight!=="600px" || !cssClasses.has("watch-four-card-scroll") || hint.hidden)
+ throw Error("5 rows should cap to actual four card heights");
+if(target.children.length!==5)throw Error("Cards deleted");
+cards(16);update();
+if(target.style.maxHeight!=="600px" || target.children.length!==16)throw Error("16 rows scroll");
+cards(4);update();
+if(target.style.maxHeight!=="" || cssClasses.size || !hint.hidden)throw Error("4 rows should have no scroller");
+cards(2);update();
+if(target.style.maxHeight!=="" || cssClasses.size)throw Error("2 rows should be unbounded");
+cards(0);update();
+if(target.style.maxHeight!=="" || cssClasses.size)throw Error("0 rows should be unbounded");
+cards(16);mobile=false;update();
+if(target.style.maxHeight!=="" || cssClasses.size || !hint.hidden)throw Error("Desktop must remain unbounded");
+mobile=true;open=false;update();
+if(target.style.maxHeight!=="" || !cssClasses.has("watch-four-card-scroll"))throw Error("Closed collapse incorrectly sized");
+open=true;update();
+if(target.style.maxHeight!=="600px" || hint.hidden)throw Error("Reopened collapse should cap");
+console.log("PASS_WATCH_FOUR_CARDS_VARIABLE_HEIGHT_COUNTS_0_2_4_5_16");
+"""
+    res=subprocess.run(["node","-e",harness],input=js[start:end],
+                       capture_output=True,text=True,timeout=15,check=True)
+    assert "PASS_WATCH_FOUR_CARDS" in res.stdout

@@ -114,6 +114,21 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn(".reconciliation-group-rows", css)
         self.assertNotIn(".reconciliation-mini-group-grid", css)
 
+    def test_watch_vertical_scroll_is_inside_existing_collapse(self):
+        nodes=self.parser.nodes
+        self.assertIn("secondaryWatchDetails", [x[1] for x in nodes["reconciliationGroupRows"]["ancestors"]])
+        self.assertNotIn("open", nodes["secondaryWatchDetails"]["attrs"])
+        self.assertEqual(nodes["watchListScrollHint"]["tag"], "p")
+        self.assertIn("secondaryWatchDetails", [x[1] for x in nodes["watchListScrollHint"]["ancestors"]])
+        self.assertIn("hidden", nodes["watchListScrollHint"]["attrs"])
+        self.assertEqual(nodes["reconciliationGroupRows"]["attrs"].get("tabindex"), "0")
+        self.assertEqual(nodes["reconciliationGroupRows"]["attrs"].get("role"), "region")
+        html=self.html
+        for key in ("secondaryDecisionDetails","secondaryRotationDetails","secondaryPaperDetails"):
+            self.assertIn(f'id="{key}" class="bs-secondary-section"', html)
+        css=(ROOT/"app.css").read_text(encoding="utf-8")
+        self.assertIn(".reconciliation-group-rows.watch-four-card-scroll", css)
+
     def test_macro_density_and_responsive_mover_height_sync(self):
         css = (ROOT / "live-monitor-layout.css").read_text(encoding="utf-8")
         js = (ROOT / "live-monitor-layout.js").read_text(encoding="utf-8")
@@ -137,7 +152,7 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn('id="decisionBoardRows"', html)
         self.assertIn('role="region" aria-label="Trade Decision Board enam kolom, geser horizontal', html)
         self.assertIn('class="trade-decision-swipe-hint" role="note"', html)
-        self.assertIn('/static/app.css?v=p3-four-section-collapses-20261026-r2', html)
+        self.assertIn('/static/app.css?v=watch4-scroll-20261026-r1', html)
         board_html = html.split('<table class="trade-decision-table">', 1)[1].split('</table>', 1)[0]
         self.assertEqual(board_html.count('<col class="decision-col-'), 6)
         self.assertIn('<tbody id="decisionBoardRows">', board_html)
