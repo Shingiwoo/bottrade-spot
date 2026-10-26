@@ -177,6 +177,75 @@ def _source_record(
     }
 
 
+def _sources_from_lineage_record(record: Mapping[str, Any]) -> list[str]:
+    raw = record.get("last_sources")
+    if isinstance(raw, list):
+        return sorted({str(value) for value in raw if value})
+    source_class = str(record.get("last_source_class") or "")
+    mapping = {
+        "PURE_BS_ONLY": ["PURE_BS"],
+        "FRESH_ROTATION_ONLY": ["FRESH_ROTATION"],
+        "FAST_STRENGTH_ONLY": ["FAST_STRENGTH"],
+        "BOTH": ["FRESH_ROTATION", "PURE_BS"],
+    }
+    return list(mapping.get(source_class, []))
+
+
+def _current_absence_reason_codes(
+    symbol: str,
+    record: Mapping[str, Any],
+    *,
+    pure_snapshot: Mapping[str, Any],
+    fresh_rows: Iterable[Mapping[str, Any]],
+    fast_strength_snapshot: Mapping[str, Any] | None,
+) -> list[str]:
+    """Explain why a historical lineage record is not in the current union.
+
+    These are current-membership facts only. They never reconstruct an old
+    exit timestamp or retroactively bind evidence to a different episode.
+    """
+    prior_sources = _sources_from_lineage_record(record)
+    if not prior_sources:
+        return ["SOURCE_MEMBERSHIP_HISTORY_UNAVAILABLE"]
+
+    pure_index = {
+        _symbol(row.get("symbol")): row
+        for row in pure_snapshot.get("candidates") or []
+        if isinstance(row, Mapping) and _symbol(row.get("symbol"))
+    }
+    fresh_symbols = {
+        _symbol(row.get("symbol"))
+        for row in fresh_rows
+        if isinstance(row, Mapping) and _symbol(row.get("symbol"))
+    }
+    fast_index = {
+        _symbol(row.get("symbol")): row
+        for row in ((fast_strength_snapshot or {}).get("rows") or [])
+        if isinstance(row, Mapping) and _symbol(row.get("symbol"))
+    }
+
+    reasons: list[str] = []
+    if "PURE_BS" in prior_sources:
+        pure = pure_index.get(symbol)
+        if pure is None:
+            reasons.append("PURE_BS_NOT_PRESENT_CURRENT")
+        elif pure.get("selected") is not True:
+            reasons.append("PURE_BS_NOT_SELECTED_CURRENT")
+        else:
+            reasons.append("PURE_BS_NORMALIZATION_UNAVAILABLE_CURRENT")
+    if "FRESH_ROTATION" in prior_sources and symbol not in fresh_symbols:
+        reasons.append("FRESH_ROTATION_NOT_CURRENT")
+    if "FAST_STRENGTH" in prior_sources:
+        fast = fast_index.get(symbol)
+        if fast is None:
+            reasons.append("FAST_STRENGTH_NOT_PRESENT_CURRENT")
+        elif fast.get("active") is not True:
+            reasons.append("FAST_STRENGTH_NOT_ACTIVE_CURRENT")
+        else:
+            reasons.append("FAST_STRENGTH_NORMALIZATION_UNAVAILABLE_CURRENT")
+    return reasons or ["CURRENT_UNION_MEMBERSHIP_ENDED"]
+
+
 def normalize_pure_bs(snapshot: Mapping[str, Any]) -> list[dict[str, Any]]:
     if str(snapshot.get("model") or "") != PURE_BS_MODEL:
         raise ValueError("PURE_BS_MODEL_MISMATCH")
@@ -477,6 +546,10 @@ def build_registry(
                 prior_opps[_symbol(row.get("symbol"))] = dict(row)
 
     lineage = _bootstrap_lineage(prior_state)
+    was_active_by_symbol = {
+        symbol: bool(record.get("active_last_cycle"))
+        for symbol, record in lineage.items()
+    }
     for record in lineage.values():
         record["active_last_cycle"] = False
 
@@ -687,6 +760,7 @@ def build_registry(
             "symbol": symbol,
             "side": "LONG",
             "first_seen_at": episode_anchor.isoformat(),
+            "first_seen_scope": "CURRENT_OPPORTUNITY_EPISODE",
             "episode_anchor_at": episode_anchor.isoformat(),
             "opportunity_id_created_at": created_at.isoformat(),
             "episode_index": episode_index,
@@ -741,10 +815,50 @@ def build_registry(
             "fast_strength_first_seen_at": fast_first.isoformat() if fast_first else None,
             "fast_strength_episode_id": current_fast_episode or None,
             "last_source_class": source_class,
+            "last_sources": sources,
             "last_pure_bs_rank": current_pure_rank,
             "last_fresh_rotation_rank": current_fresh_rank,
+            "membership_state": "CURRENT",
+            "membership_transition": (
+                "ENTERED_CURRENT_UNION"
+                if historical is None
+                else "REENTERED_CURRENT_UNION"
+                if not was_active_by_symbol.get(symbol, False)
+                else "CURRENT_CONTINUED"
+            ),
+            "current_absence_reason_codes": [],
+            "last_exit_at": base.get("last_exit_at"),
+            "last_exit_reason_codes": list(base.get("last_exit_reason_codes") or []),
             "active_last_cycle": True,
         }
+
+    current_symbols = set(grouped)
+    for symbol, record in lineage.items():
+        if symbol in current_symbols:
+            continue
+        current_absence = _current_absence_reason_codes(
+            symbol,
+            record,
+            pure_snapshot=pure_snapshot,
+            fresh_rows=fresh_rows,
+            fast_strength_snapshot=fast_strength_snapshot,
+        )
+        record["membership_state"] = "INACTIVE_HISTORICAL"
+        record["current_absence_reason_codes"] = current_absence
+        if was_active_by_symbol.get(symbol, False):
+            record["membership_transition"] = "LEFT_CURRENT_UNION"
+            record["last_exit_at"] = now.isoformat()
+            record["last_exit_reason_codes"] = list(current_absence)
+        else:
+            record["membership_transition"] = "INACTIVE_CONTINUED"
+            if "last_exit_at" not in record:
+                record["last_exit_at"] = None
+            if not record.get("last_exit_reason_codes"):
+                record["last_exit_reason_codes"] = [
+                    "PREPATCH_EXIT_REASON_UNAVAILABLE"
+                ]
+            if not record.get("last_sources"):
+                record["last_sources"] = _sources_from_lineage_record(record)
 
     opportunities.sort(key=lambda r: (r["first_seen_at"], r["symbol"]))
     lineage_records = sorted(lineage.values(), key=lambda r: r["symbol"])
@@ -802,6 +916,17 @@ def build_registry(
         "fast_strength_only": sum(r["source_class"] == "FAST_STRENGTH_ONLY" for r in opportunities),
         "multi_source": sum(r["source_class"] == "MULTI_SOURCE" for r in opportunities),
         "lineage_records": len(lineage_records),
+        "current_lineage_records": sum(
+            r.get("membership_state") == "CURRENT" for r in lineage_records
+        ),
+        "inactive_lineage_records": sum(
+            r.get("membership_state") == "INACTIVE_HISTORICAL"
+            for r in lineage_records
+        ),
+        "left_current_union_count": sum(
+            r.get("membership_transition") == "LEFT_CURRENT_UNION"
+            for r in lineage_records
+        ),
         "reappeared_preserved": sum(
             r["identity_event"] == "OPPORTUNITY_REAPPEARED"
             for r in opportunities
@@ -855,6 +980,8 @@ def build_registry(
             "reentry_reset_hours": float(reentry_reset_hours),
             "reentry_timeout_is_trading_timeout": False,
             "source_specific_first_seen_required": True,
+            "current_first_seen_scope": "CURRENT_OPPORTUNITY_EPISODE",
+            "inactive_lineage_reason_codes": True,
             "retroactive_history_reconstruction": False,
         },
         "identity_lineage": {
@@ -930,6 +1057,43 @@ def classify_changes(
                 "old_fast_strength_episode_id": old.get("fast_strength_episode_id") if old else None,
                 "new_fast_strength_episode_id": row.get("fast_strength_episode_id"),
                 "pure_bs_first_seen_at": row.get("pure_bs_first_seen_at"),
+                "execution_effect": "NONE",
+            }
+        )
+
+    current_lineage = current_state.get("identity_lineage")
+    lineage_records = (
+        current_lineage.get("records")
+        if isinstance(current_lineage, Mapping)
+        else []
+    )
+    for record in lineage_records or []:
+        if not isinstance(record, Mapping):
+            continue
+        if record.get("membership_transition") != "LEFT_CURRENT_UNION":
+            continue
+        symbol = _symbol(record.get("symbol"))
+        old = prior.get(symbol)
+        if old is None:
+            # Never synthesize an old current episode from symbol-only history.
+            continue
+        events.append(
+            {
+                "model": MODEL,
+                "schema_version": SCHEMA_VERSION,
+                "event": "OPPORTUNITY_LEFT_CURRENT_UNION",
+                "observed_at": observed_at,
+                "opportunity_id": record.get("opportunity_id"),
+                "previous_opportunity_id": old.get("opportunity_id"),
+                "episode_index": record.get("episode_index"),
+                "identity_reason": "CURRENT_UNION_MEMBERSHIP_ENDED",
+                "reason_codes": list(record.get("last_exit_reason_codes") or []),
+                "symbol": symbol,
+                "old_sources": sorted(old.get("sources") or []),
+                "new_sources": [],
+                "old_fast_strength_episode_id": old.get("fast_strength_episode_id"),
+                "new_fast_strength_episode_id": None,
+                "pure_bs_first_seen_at": old.get("pure_bs_first_seen_at"),
                 "execution_effect": "NONE",
             }
         )
