@@ -510,3 +510,21 @@ No systemd unit, code, runtime data, Macro baseline, source packet, credentials,
 - `docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md`: M01–M40 access ownership and quick routing.
 - `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`: M9B original-source preflight and its historical `WAIT_SOURCE`; do not silently replace with partial operator M1.
 - Library 00–05 in the dated 25-Oct folder remains a valid *25-Oct snapshot*, not continuous monitoring. A new 26-Oct delta should accompany, not overwrite, that frozen historical audit.
+
+
+### Natural partial-cycle acceptance
+
+After deployment, a real Unified BS cycle advanced M08 while downstream modules had not yet caught up. The Web response was verified as:
+
+    ui_status = UPDATING
+    presentation_snapshot_mode = LAST_COMPLETED_CANONICAL
+    canonical_update_in_progress = true
+    update_reason = CANONICAL_CYCLE_IN_PROGRESS:M10,M14,M18,M19,M21
+
+Therefore the pre-repair mixed-cycle behavior is no longer presented to the operator; the prior completed canonical snapshot is held until the downstream boundary catches up.
+
+Acceptance receipt:
+/mnt/spot/research/ops_audit_receipts/root/m36_web_cycle_coherence_natural_acceptance_20261026.json
+
+Acceptance receipt SHA256:
+810f374fe15dbc976133eed26583b219b2b6e468d24d8abbde651b1b92ed6150

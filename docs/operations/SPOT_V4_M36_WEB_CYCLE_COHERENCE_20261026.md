@@ -91,3 +91,21 @@ Receipt:
 
 Receipt SHA256:
 36c9f86ff94f3fe840ea2df01b233418b440e3c8a3a27455d1fb4ae69cb7fc85
+
+
+### Natural partial-cycle acceptance
+
+After deployment, a real Unified BS cycle advanced M08 while downstream modules had not yet caught up. The Web response was verified as:
+
+    ui_status = UPDATING
+    presentation_snapshot_mode = LAST_COMPLETED_CANONICAL
+    canonical_update_in_progress = true
+    update_reason = CANONICAL_CYCLE_IN_PROGRESS:M10,M14,M18,M19,M21
+
+Therefore the pre-repair mixed-cycle behavior is no longer presented to the operator; the prior completed canonical snapshot is held until the downstream boundary catches up.
+
+Acceptance receipt:
+/mnt/spot/research/ops_audit_receipts/root/m36_web_cycle_coherence_natural_acceptance_20261026.json
+
+Acceptance receipt SHA256:
+810f374fe15dbc976133eed26583b219b2b6e468d24d8abbde651b1b92ed6150
