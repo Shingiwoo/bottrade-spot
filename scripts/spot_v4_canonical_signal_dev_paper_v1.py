@@ -57,6 +57,7 @@ from screener_v33.client import BinancePublicClient  # noqa: E402
 from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     MODEL,
     SCHEMA_VERSION,
+    EXPECTED_READY_OWNER,
     PAPER_POSITION_MANAGEMENT_POLICY,
     PAPER_POSITION_MANAGEMENT_POLICY_ID,
     TERMINAL_STATES,
@@ -109,6 +110,7 @@ LEGACY_SIGNAL_DEV_ROOT = Path(
 )
 TOPIC_NAME = "Signal Dev"
 PRESENTATION_MODEL = "CANONICAL_BS_SIGNAL_DEV_LIFECYCLE_SEMANTICS_V3"
+TELEGRAM_CUTOVER_MODEL = "SPOT_V4_SIGNAL_DEV_TELEGRAM_CUTOVER_V1"
 PUBLIC_ID_PREFIX = "BS#"
 PUBLIC_ID_INITIAL_SEQUENCE = 900000001
 MAX_1M_CATCHUP_BARS = 1000
@@ -541,6 +543,58 @@ def _s8_telegram_post(operation: str, payload: dict[str, Any], token: str,
     )
 
 
+def _telegram_cutover_path(state_root: Path) -> Path:
+    return state_root / "telegram" / "cutover_v1.json"
+
+
+def _load_telegram_cutover(state_root: Path) -> dict[str, Any] | None:
+    row = _json(_telegram_cutover_path(state_root), None)
+    if not isinstance(row, Mapping):
+        return None
+    if (
+        str(row.get("model") or "") != TELEGRAM_CUTOVER_MODEL
+        or str(row.get("presentation_model") or "") != PRESENTATION_MODEL
+        or parse_timestamp(row.get("activated_at")) is None
+        or row.get("historical_backfill") is not False
+    ):
+        raise RuntimeError("S8_TELEGRAM_CUTOVER_STATE_INVALID")
+    return dict(row)
+
+
+def _ensure_telegram_cutover(
+    state_root: Path,
+    *,
+    activated_at: datetime,
+    baseline_signal_count: int,
+) -> dict[str, Any]:
+    prior = _load_telegram_cutover(state_root)
+    if prior is not None:
+        return prior
+    row = {
+        "model": TELEGRAM_CUTOVER_MODEL,
+        "schema_version": "1.0.0",
+        "presentation_model": PRESENTATION_MODEL,
+        "activated_at": _utc_iso(activated_at),
+        "baseline_signal_count": int(baseline_signal_count),
+        "historical_backfill": False,
+        "legacy_message_adoption": False,
+        "decision_authority": "NONE",
+        "execution_effect": "PRESENTATION_ONLY",
+        "ready_owner": EXPECTED_READY_OWNER,
+    }
+    _atomic_json(_telegram_cutover_path(state_root), row)
+    return row
+
+
+def _signal_is_post_telegram_cutover(
+    signal: Mapping[str, Any],
+    cutover: Mapping[str, Any],
+) -> bool:
+    created = parse_timestamp(signal.get("admitted_at") or signal.get("execution_eligible_at"))
+    activated = parse_timestamp(cutover.get("activated_at"))
+    return bool(created is not None and activated is not None and created > activated)
+
+
 def _telegram_delivery(
     state_root: Path,
     signal: Mapping[str, Any],
@@ -578,6 +632,25 @@ def _telegram_delivery(
     messages = state["messages"]
     prior = messages.get(signal_id)
     prior = dict(prior) if isinstance(prior, Mapping) else None
+    if _S8_TRUSTED_ROOT:
+        cutover = _load_telegram_cutover(state_root)
+        if cutover is None:
+            raise RuntimeError("S8_TELEGRAM_CUTOVER_STATE_MISSING")
+        if prior is None and not _signal_is_post_telegram_cutover(signal, cutover):
+            return {
+                "action": "NOOP_PRE_CUTOVER_NOT_BROKER_OWNED",
+                "signal_id": signal_id,
+                "public_signal_id": public_id,
+                "cutover_at": cutover.get("activated_at"),
+            }
+        if prior is not None and prior.get("broker_owned") is not True:
+            return {
+                "action": "NOOP_PRE_CUTOVER_NOT_BROKER_OWNED",
+                "signal_id": signal_id,
+                "public_signal_id": public_id,
+                "message_id": prior.get("message_id"),
+                "cutover_at": cutover.get("activated_at"),
+            }
     text = _dev_text(signal, public_id)
     signature = list(lifecycle_signature(signal))
 
@@ -613,6 +686,10 @@ def _telegram_delivery(
             "plan_hash": signal.get("plan_hash"),
             "presentation_model": PRESENTATION_MODEL,
             "lifecycle_signature": signature,
+            "broker_owned": bool(_S8_TRUSTED_ROOT),
+            "broker_cutover_at": (
+                cutover.get("activated_at") if _S8_TRUSTED_ROOT else None
+            ),
             "created_at": _utc_iso(),
         }
         _atomic_json(_messages_path(state_root), state)
@@ -1522,6 +1599,13 @@ def run_cycle(
 
     activation = _json(activation_path, {})
     signals = _all_signals(state_root)
+    telegram_cutover = None
+    if telegram_mode == "live" and _S8_TRUSTED_ROOT:
+        telegram_cutover = _ensure_telegram_cutover(
+            state_root,
+            activated_at=now,
+            baseline_signal_count=len(signals),
+        )
     signals, economic_close_reconciled = _reconcile_historical_economic_close_state(
         state_root,
         signals,
@@ -2011,6 +2095,17 @@ def run_cycle(
             "baseline_trigger_count": trigger_evaluation["baseline_trigger_count"],
         },
         "telegram_mode": telegram_mode,
+        "telegram_cutover": (
+            {
+                "model": telegram_cutover.get("model"),
+                "activated_at": telegram_cutover.get("activated_at"),
+                "baseline_signal_count": telegram_cutover.get("baseline_signal_count"),
+                "historical_backfill": telegram_cutover.get("historical_backfill"),
+                "legacy_message_adoption": telegram_cutover.get("legacy_message_adoption"),
+            }
+            if isinstance(telegram_cutover, Mapping)
+            else None
+        ),
         "telegram_route_policy": "EXPLICIT_SIGNAL_DEV_TOPIC_FAIL_CLOSED_NO_GENERAL_FALLBACK",
         "retroactive_admission": False,
         "decision_owner": "SPOT_V4_CANONICAL_BS_PLAN_READY_V1",

@@ -1019,3 +1019,163 @@ def run_all(repo_root: Path):
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
     print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=24/24 PASS")
+
+
+def test_s10_telegram_cutover_blocks_pre_cutover_unmapped_signal(
+    runner_mod, mod, tmp_path, monkeypatch
+):
+    cutover_at = datetime(2026, 10, 26, 10, 0, tzinfo=UTC)
+    cutover = runner_mod._ensure_telegram_cutover(
+        tmp_path,
+        activated_at=cutover_at,
+        baseline_signal_count=93,
+    )
+    assert cutover["historical_backfill"] is False
+    assert cutover["legacy_message_adoption"] is False
+
+    signal = mod.make_paper_signal(
+        _row("BSP-pre-cutover", "2026-10-26T09:00:00Z"),
+        admitted_at=datetime(2026, 10, 26, 9, 5, tzinfo=UTC),
+    )
+    monkeypatch.setattr(runner_mod, "_S8_TRUSTED_ROOT", Path("/trusted"))
+    monkeypatch.setattr(runner_mod, "_public_signal_id", lambda *_: "BS#900123456")
+    monkeypatch.setattr(
+        runner_mod,
+        "_explicit_route",
+        lambda *_: {"chat_id": "-1001", "message_thread_id": 77},
+    )
+
+    called = {"network": 0}
+
+    def should_not_send(*args, **kwargs):
+        called["network"] += 1
+        raise AssertionError("pre-cutover signal must not reach Telegram broker")
+
+    monkeypatch.setattr(runner_mod, "_s8_telegram_post", should_not_send)
+    out = runner_mod._telegram_delivery(
+        tmp_path, signal, telegram_mode="live"
+    )
+    assert out["action"] == "NOOP_PRE_CUTOVER_NOT_BROKER_OWNED"
+    assert called["network"] == 0
+
+
+def test_s10_telegram_cutover_allows_post_cutover_signal_with_existing_text(
+    runner_mod, mod, tmp_path, monkeypatch
+):
+    cutover_at = datetime(2026, 10, 26, 10, 0, tzinfo=UTC)
+    cutover = runner_mod._ensure_telegram_cutover(
+        tmp_path,
+        activated_at=cutover_at,
+        baseline_signal_count=93,
+    )
+    signal = mod.make_paper_signal(
+        _row("BSP-post-cutover", "2026-10-26T10:01:00Z"),
+        admitted_at=datetime(2026, 10, 26, 10, 2, tzinfo=UTC),
+    )
+    monkeypatch.setattr(runner_mod, "_S8_TRUSTED_ROOT", Path("/trusted"))
+    monkeypatch.setattr(runner_mod, "_public_signal_id", lambda *_: "BS#900123457")
+    monkeypatch.setattr(
+        runner_mod,
+        "_explicit_route",
+        lambda *_: {"chat_id": "-1001", "message_thread_id": 77},
+    )
+
+    calls = []
+
+    class Response:
+        ok = True
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"ok": True, "result": {"message_id": 888}}
+
+    def fake_post(operation, payload, token, *, delivery_key=None):
+        calls.append((operation, payload, token, delivery_key))
+        return Response()
+
+    monkeypatch.setattr(runner_mod, "_s8_telegram_post", fake_post)
+    out = runner_mod._telegram_delivery(
+        tmp_path, signal, telegram_mode="live"
+    )
+    assert out["action"] == "SEND_SIGNAL_DEV"
+    assert len(calls) == 1
+    operation, payload, token, delivery_key = calls[0]
+    assert operation == "sendMessage"
+    assert token == ""
+    assert delivery_key and len(delivery_key) == 64
+    assert payload["text"].startswith(
+        "🔥 <b>SIGNAL BARU · DEV/PAPER BS#900123457</b>"
+    )
+    assert "📘 <b>PAPER TRADE · SIAP ENTRY</b>" in payload["text"]
+    assert "Jalur: <b>N/A</b>" in payload["text"]
+    assert "Plan Authority: <b>CANONICAL BS READY</b>" in payload["text"]
+
+    messages = json.loads((tmp_path / "telegram" / "messages.json").read_text())
+    stored = messages["messages"]["BSP-post-cutover"]
+    assert stored["broker_owned"] is True
+    assert stored["broker_cutover_at"] == cutover["activated_at"]
+
+
+def test_s10_existing_lane_wording_is_preserved_fast_medium_swing(
+    runner_mod, mod
+):
+    for lane in ("FAST", "MEDIUM", "SWING"):
+        row = _row(f"BSP-{lane}", "2026-10-26T10:01:00Z")
+        row["plan"]["lane"] = lane
+        row["plan_hash"] = _sha(row["plan"])
+        signal = mod.make_paper_signal(
+            row,
+            admitted_at=datetime(2026, 10, 26, 10, 2, tzinfo=UTC),
+        )
+        text = runner_mod._dev_text(signal, f"BS#900{lane}")
+        assert f"Jalur: <b>{lane}</b>" in text
+        assert "INTRADAY" not in text
+        assert "TRIGGER TF" not in text
+        assert "ANTI-CHASE" not in text
+
+
+def test_s10_pre_cutover_legacy_mapping_is_not_adopted_by_s8_broker(
+    runner_mod, mod, tmp_path, monkeypatch
+):
+    runner_mod._ensure_telegram_cutover(
+        tmp_path,
+        activated_at=datetime(2026, 10, 26, 10, 0, tzinfo=UTC),
+        baseline_signal_count=93,
+    )
+    signal = mod.make_paper_signal(
+        _row("BSP-legacy-map", "2026-10-26T09:00:00Z"),
+        admitted_at=datetime(2026, 10, 26, 9, 5, tzinfo=UTC),
+    )
+    monkeypatch.setattr(runner_mod, "_S8_TRUSTED_ROOT", Path("/trusted"))
+    monkeypatch.setattr(runner_mod, "_public_signal_id", lambda *_: "BS#900000001")
+    monkeypatch.setattr(
+        runner_mod,
+        "_explicit_route",
+        lambda *_: {"chat_id": "-1001", "message_thread_id": 77},
+    )
+    (tmp_path / "telegram").mkdir(parents=True, exist_ok=True)
+    messages = runner_mod._messages(tmp_path)
+    messages["messages"]["BSP-legacy-map"] = {
+        "message_id": 19457,
+        "chat_id": "-1001",
+        "message_thread_id": 77,
+        "public_signal_id": "BS#900000001",
+        "presentation_model": runner_mod.PRESENTATION_MODEL,
+        "lifecycle_signature": ["READY", 0, None],
+        "plan_hash": signal["plan_hash"],
+        "created_at": "2026-10-11T17:30:49Z",
+    }
+    runner_mod._atomic_json(runner_mod._messages_path(tmp_path), messages)
+
+    monkeypatch.setattr(
+        runner_mod,
+        "_s8_telegram_post",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            AssertionError("legacy mapping must not be edited by S8 broker")
+        ),
+    )
+    out = runner_mod._telegram_delivery(
+        tmp_path, signal, telegram_mode="live", force=True
+    )
+    assert out["action"] == "NOOP_PRE_CUTOVER_NOT_BROKER_OWNED"
