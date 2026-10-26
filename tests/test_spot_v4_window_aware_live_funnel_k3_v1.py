@@ -156,7 +156,7 @@ def test_k3_primary4_mobile_scroll_snap_only_without_desktop_change():
     css = CSS.read_text(encoding="utf-8")
     assert 'id="primary4Grid" class="primary4-grid" role="region"' in html
     assert 'tabindex="0" aria-live="polite"' in html
-    assert "/static/app.css?v=p2-primary4-mobile-swipe-20261026-r1" in html
+    assert "/static/app.css?v=p3-reconciliation-nested-20261026-r1" in html
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
     mobile = css.split("@media (max-width: 680px) {", 1)[1].split("/* K4 WHY / BLOCKER / NEXT */", 1)[0]
