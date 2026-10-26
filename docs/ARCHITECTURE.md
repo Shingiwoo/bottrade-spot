@@ -1,3 +1,16 @@
+## CURRENT M37 lifecycle radar — 26 October 2026, Sesi 8
+
+**Status:** PASS_M37_LIFECYCLE_RADAR_DEPLOYED_VERIFIED. M37 remains presentation/read-model authority only (decision_authority=NONE, execution_effect=NONE). Production Web release is web-m37-lifecycle-radar-30f393db-20261026, exact implementation merge 30f393dbe483c3bccbc09d0f6cfa8af1280c28e9.
+
+- M08 first_seen_scope=CURRENT_OPPORTUNITY_EPISODE and per-source first-seen anchors are preserved instead of collapsed to a legacy label.
+- Every M37 row now carries the lifecycle radar surfaces needed by the operator: source membership, Opportunity/Episode, Swing 1W/1D/4H, Intraday 4H/1H/15M, FAST 15M/5M/1M, S/R and breakout/retest, Sonar internal/external plus freshness, exact-opportunity observational RS vs BTC, M11 Stage, M19 current qualification, READY, freshness/as-of, WHY/BLOCKER/NEXT.
+- 1W and 1M structure remain explicit UNAVAILABLE while M10 does not publish those structure owners; M37 does not synthesize them.
+- Exact M19 WAIT_ENTRY_POLICY with no active Generation is now surfaced as EXACT_CURRENT_M19_WAIT_NO_ACTIVE_GENERATION, distinct from generation-bound M19 qualification and therefore not Primary-4 eligible.
+- Historical Stage/READY evidence is placed in history_timeline with historical_only=true; old Opportunity READY cannot become current confirmation.
+- Primary-4 selector functions are byte-identical to the pre-Sesi-8 source. Production slots were identical before/after cutover: POWRUSDT READY in slot 1; slots 2–4 empty.
+
+---
+
 ## CURRENT M18/M19 causal qualification replay — 26 October 2026, Sesi 7
 
 **Status:** PASS_M18_M19_CAUSAL_QUALIFICATION_REPLAY_NO_CODE_CHANGE. Effective Unified BS release remains bacb0e8b3e4a94a6962af3e7d6d9beb64dde08cf; no source, service, timer, threshold, M19 or M21 authority change was made. Full evidence: [26 Oct runtime verification — Sesi 7](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-7-m18m19-qualification-replay--26-october-2026).

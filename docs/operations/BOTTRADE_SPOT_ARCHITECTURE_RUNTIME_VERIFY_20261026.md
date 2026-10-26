@@ -1,3 +1,21 @@
+## Sesi 8 M37 Candidate Reconciliation Lifecycle Radar — 26 October 2026
+
+**FINAL STATUS: PASS_M37_LIFECYCLE_RADAR_DEPLOYED_VERIFIED.**
+
+- **Implementation:** PR #1681, merge 30f393dbe483c3bccbc09d0f6cfa8af1280c28e9.
+- **Deploy:** Web-only immutable release /home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-m37-lifecycle-radar-30f393db-20261026; only fresh-rotation-web.service restarted. Unified BS was not restarted and no service/timer was added.
+- **Schema:** SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1/1.5.0.
+- **Root causes repaired:** legacy first-seen scope overwrite; RS existing only in comparison sidecar; Sonar state collapsed to source badges; exact current no-Generation M19 WAIT misreported as unavailable; secondary cards required opening each coin to see lifecycle.
+- **Lifecycle surface:** FIRST SEEN, source first seen/membership, Opportunity/Episode, Swing 1W/1D/4H, Intraday 4H/1H/15M, FAST 15M/5M/1M, S/R + breakout/retest, Sonar internal/external + freshness, RS vs BTC, Movement Stage, current qualification, READY, freshness/as-of, WHY/BLOCKER/NEXT. Historical timeline is separately labelled historical-only.
+- **Current four-coin verification:** TREE/BMT/ERA publish exact current M19 WAIT with no active Generation instead of false UNAVAILABLE_EXACT_CURRENT_M19; DODO publishes generation-bound EXACT_CURRENT_M19_QUALIFICATION with WAIT_LANE_EVIDENCE. BMT/ERA old READY events are present only in history timeline with same_current_opportunity=false. Stale Sonar is explicitly STALE. RS remains UNAVAILABLE when exact market-context alignment is absent.
+- **Primary-4 guard:** _primary4_tradeability, _primary4_eligibility, _primary4_sort_key, _apply_primary4_selection byte-identical to base. Before/after production slots identical: POWRUSDT READY slot 1; slots 2–4 empty.
+- **QA:** 28 focused M37/Candidate tests PASS, Python compile PASS, node --check PASS, immutable release hashes equal exact Git merge content. One old P2-A test expecting obsolete pre-tradeability Primary-4 behavior fails identically on the previous production source and is not a Sesi-8 regression. Candidate-workspace suite requiring httpx was not runnable in this production venv.
+- **Binance contract:** no Binance request behavior was changed. Existing public Spot kline evidence remains closed-candle/UTC based per the official Spot REST Kline endpoint.
+- **Safety:** Web health FRESH, decision_authority=NONE, execution_effect=NONE, canonical READY/PAPER/Telegram/BE/LIVE mutations all false.
+- **Rollback:** repoint presentation/current to web-m11-stage-ttl-562aa803-20261026, restart fresh-rotation-web.service.
+
+Receipt: /mnt/spot/research/ops_audit_receipts/root/m37_lifecycle_radar_session8_20261026.json, SHA256 bb03950e84f7ad5989468a21b871845b2e449d9ce38a601006b24f633eb4c6cf.
+
 # BOTTRADE-SPOT — Architecture currency verification, 26 October 2026
 
 **Scope:** read-only verification of latest merged repairs and current VPS; documentation-only correction.  

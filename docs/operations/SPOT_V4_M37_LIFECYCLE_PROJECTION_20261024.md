@@ -1,3 +1,15 @@
+## Sesi 8 extension — Lifecycle Radar 2026-10-26
+
+Sesi 8 extends the existing projection without turning M37 into a decision engine. Current schema is 1.5.0.
+
+The operator-facing row now exposes the full current lifecycle directly in Primary-4 and Watch/Reentry cards: first-seen/source identity, Opportunity/Episode, three requested MTF context groups, S/R + breakout/retest, Sonar internal/external, observational RS vs BTC, Stage, WHY/BLOCKER/NEXT, M19 qualification, READY, and freshness/as-of. Missing owners stay explicit UNAVAILABLE.
+
+M08 episode scope is preserved as CURRENT_OPPORTUNITY_EPISODE. A current exact M19 WAIT_ENTRY_POLICY with no active Generation is displayable as EXACT_CURRENT_M19_WAIT_NO_ACTIVE_GENERATION; this status is intentionally distinct from EXACT_CURRENT_M19_QUALIFICATION and cannot qualify Primary-4. Historical READY/Stage evidence is copied only into an explicit historical timeline and cannot mutate current confirmation.
+
+Primary-4 selection is outside this repair. Its four selector functions were byte-identical across Sesi 8 and production slots were unchanged at cutover.
+
+---
+
 # M37 Lifecycle Projection — Production Cutover 2026-10-24
 
 ## Scope
