@@ -71,3 +71,32 @@ At initial inspection the active production Web release was `/home/coin_screener
 - **No trading pipeline, PAPER, BE, LIVE, Telegram, execution, private login or other DNS changes.** Actual browser visual/responsive testing remains a user-visible QA item, not silently counted as passed.
 
 **Latest: PRODUCTION_WEB_PATCH_PASS; HTTPS_ACCEPTANCE_PASS; PRIVATE_GATE_PASS; VISUAL_BROWSER_NOT_VERIFIED.**
+
+
+## 2026-10-26 — Sesi 1: Primary-4 empty-slot presentation repair
+
+**FINAL_STATUS: PASS_WEB_P1_DEPLOYED_VERIFIED** (R1 Web-only). PR [#1653](https://github.com/Shingiwoo/bottrade-spot/pull/1653) merged source SHA `67105b9a6f40c241fa0d7c6271dc5fca1815f19b`.
+
+### Root cause
+
+Existing `spot_v4_web/static/app.js:renderPrimary4()` rendered all 4 M37 `selection.slots` regardless of candidate presence. Production GET `/api/v3/live-root` before repair reported `selected_count=0`, `empty_slot_count=4`, `omitted_without_reason_count=0`; the UI consequently showed four `EMPTY` cards.
+
+### Scoped patch
+
+- Only populated `primaryRowForSlot(payload, slot)` values render as `article.primary-candidate-card`. Original M37 slot numbers and order are preserved, including sparse positions (e.g. slots 2 and 4).
+- Zero populated slots yield exactly one `div.primary-empty` with Indonesian text `Belum ada kandidat prioritas yang memenuhi syarat saat ini.`
+- No WATCH backfill, ranking, tradeability, M19/M37, authority, READY, PAPER, Telegram, BE or LIVE changes.
+- `spot_v4_web/static/index.html` only increments `/static/app.js?v=p1-primary4-no-empty-20261026-r1` to avoid stale client caching. `app.css`, density and desktop font sizes unchanged.
+- Regression Node DOM fixture added to **existing** `tests/test_spot_v4_window_aware_live_funnel_k3_v1.py`: zero, one, two, three, four, and sparse [2,4] slots.
+
+### Acceptance and caveats
+
+- Git-reviewed app JS blob `da898c492c8209d27e628dd32015732ac7ab5419` and index HTML blob `908e9b8142ffc0230fcc6b7f0b8944ad783e3e79` matched locally verified exact source bytes; no extra release-file differences.
+- `node --check`: PASS. Isolated renderer DOM behavior `PASS_0_4_SPARSE`: PASS. The newly added Node-based K3 regression: PASS.
+- Several **pre-existing K3 static assertions** fail against current Web source because their legacy expectations reference older K3 layout/contract. They were not edited or counted as acceptance for this narrowly scoped repair.
+- Production release: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p1-primary4-67105b9a-20261026`.
+- Rollback retained: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-btc-route-projection-884a5802-20261025`.
+- Root-only atomic symlink cutover and restart of `fresh-rotation-web.service` only. Production `/health=FRESH`, `GET /` contains updated JS pin, served `/static/app.js` hash matches active release, `/api/v3/live-root` returned `selected_count=1` with omission guard 0 at verification. Counts are live, not frozen.
+- Independently read-back deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-p1-primary4-67105b9a-20261026-receipt.json`, status `PASS_WEB_P1_DEPLOYED_VERIFIED`.
+- CSS and unrelated Web assets byte-identical to rollback. Browser visual acceptance is **not claimed**; DOM regression and production GET/asset proof cover this Sesi 1 behavior.
+- Trading mutation flags: BS/READY/PAPER/Telegram/BE/LIVE **NO**. No Binance data endpoint or order request added.
