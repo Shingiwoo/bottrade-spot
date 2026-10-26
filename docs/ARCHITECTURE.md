@@ -1,3 +1,18 @@
+## CURRENT M10 HTF/LTF structure projection — 26 October 2026, ~12:36 WIB
+
+**Git repair:** PR #1670 exact merge `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`. **Effective Unified BS runtime:** the same immutable release. The first natural timer-launched cycle completed `status=0/SUCCESS`; M10 published schema `1.5.0` with 67/67 current opportunities carrying complete existing-owned 1D/4H/1H structure. Full evidence: [26 Oct runtime verification — Sesi 3](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-3-m10-htfltf-structure-projection--26-october-2026-12301236-wib).
+
+- **Root cause:** existing M10 already owned causal HTF structure through `SPOT_V4_NATIVE_HTF_STRUCTURE_V1`, but `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1` only published 15M/5M to the exact-current read model. M37 therefore displayed 1D/4H/1H as unavailable despite valid owner evidence.
+- **Current M10 contract:** 1D/4H/1H come from existing native HTF owner; 15M/5M remain existing M10 LTF; each AVAILABLE timeframe includes closed-bar cutoff, HH/HL/LH/LL, bias, BOS/CHoCH event and existing S/R provenance. 1W and 1M remain explicit `UNAVAILABLE` because M10 has no existing producer for them; returns are never promoted into structure.
+- **Lane implication:** Day Trading structure clocks 4H→1H→15M are now represented. Scalping has 15M→5M but 1M trigger structure remains an explicit owner gap. Swing has 1D→4H evidence but 1W bias remains an explicit owner gap; do not call Swing M10 coverage complete.
+- **Causality:** M37 projects HTF/LTF only after exact M09↔M10 opportunity/context/as-of checks. BMT remains symbol-only/history and all exact-current M10 timeframes remain unavailable; no symbol-only resurrection.
+- **Performance:** existing 14-pattern native HTF path measured 156.633s for the cohort and was rejected for M10. M10 reuses the same owner with pattern scan disabled for this compact structure/SR packet only; existing callers keep default pattern evaluation. HTF delta measured 33.122s; full read-only M10 dry-run 54.267s for 77 opportunities. First production M10 runtime was 36.104673s for 67 opportunities.
+- **M36 cadence observation:** the full first post-cutover BS cycle took 355.941s wall clock, above the 300s target. This is recorded as separate M36 cadence debt; Sesi 3 did not alter scheduler/timer behavior.
+- **Web:** exact M37 read model and presentation show 1D/4H/1H/15M/5M current evidence and explicit 1W/1M reasons. A later compatible Web release `web-watch4-scroll-96ad799a-20261026` preserves the same M10 candidate-reconciliation source.
+- **Safety:** M19/M21, selector authority, READY, PAPER, Telegram, BE and LIVE are unchanged; no new service, timer, scanner or state store.
+
+---
+
 ## CURRENT M08 continuity repair delta — 26 October 2026, ~11:52 WIB
 
 **Git repair:** PR #1662 exact merge `e7f2094edcb0a85d0520881d3a8d18f022eeeb98`. **Effective Unified BS runtime:** the same immutable release; one natural timer-launched full cycle completed `status=0/SUCCESS`. Full evidence: [26 Oct runtime verification — Sesi 2](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-2-m08-opportunity-continuity-repair--26-october-2026-11391152-wib).
