@@ -156,7 +156,7 @@ def test_k3_primary4_mobile_scroll_snap_only_without_desktop_change():
     css = CSS.read_text(encoding="utf-8")
     assert 'id="primary4Grid" class="primary4-grid" role="region"' in html
     assert 'tabindex="0" aria-live="polite"' in html
-    assert "/static/app.css?v=p3-four-section-collapses-20261026-r2" in html
+    assert "/static/app.css?v=watch-four-scroll-20261026-r1" in html
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
     mobile = css.split("@media (max-width: 680px) {", 1)[1].split("/* K4 WHY / BLOCKER / NEXT */", 1)[0]
@@ -170,6 +170,92 @@ def test_k3_primary4_mobile_scroll_snap_only_without_desktop_change():
     assert "overscroll-behavior-x: contain" in mobile
     assert "min-height: 36px" in mobile
     assert "font-size: 10px" in mobile
+
+
+def test_k3_watch_viewport_shows_four_cards_and_scrolls_remaining():
+    """Four real cards per visible window; never discard the remaining <=16."""
+    import shutil
+    import subprocess
+
+    html = INDEX.read_text(encoding="utf-8")
+    js = JS.read_text(encoding="utf-8")
+    css = CSS.read_text(encoding="utf-8")
+    assert 'id="secondaryWatchDetails"' in html
+    assert 'id="reconciliationGroupRows"' in html
+    assert 'id="watchScrollHelp"' in html
+    assert "/static/app.css?v=watch-four-scroll-20261026-r1" in html
+    assert "/static/app.js?v=watch-four-scroll-20261026-r1" in html
+    assert 'scrollbar-width: thin' in css
+    assert 'overflow-y: auto' in css
+    assert 'grid-auto-rows: max-content' in css
+    assert "target.style.setProperty(\"--watch-four-visible-height\", height + \"px\")" in js
+    assert "cards[3].getBoundingClientRect()" in js
+    assert "target.scrollTop = previousScrollTop" in js
+    assert 'section.addEventListener("toggle", syncReconciliationFourCardViewport)' in js
+    assert '.slice(0, 16)' in js
+    if not shutil.which("node"):
+        return
+
+    helper = js.split("// Keep the Watch/Entry Ulang viewport", 1)[1].split(
+        "\nfunction renderReconciliationGroups(payload)", 1
+    )[0]
+    harness = r"""
+const vm=require("node:vm"),fs=require("node:fs");
+const src="// Keep the Watch/Entry Ulang viewport"+fs.readFileSync(0,"utf8");
+const items=[];
+const container={scrollTop:0, dataset:{},classes:new Set(),style:{
+ vals:{},
+ setProperty(k,v){this.vals[k]=v;},
+ removeProperty(k){delete this.vals[k];}
+},classList:{toggle(k,on){container.classes[on?"add":"delete"](k)}},
+ querySelectorAll(){return items;},
+ getClientRects(){return [1];},
+ getBoundingClientRect(){return {top:20,bottom:500};}
+};
+const section={open:true,dataset:{},listeners:{},addEventListener(k,fn){this.listeners[k]=fn}};
+const help={hidden:true};
+const listeners={};
+const ctx={
+ $:id=>({reconciliationGroupRows:container,secondaryWatchDetails:section,watchScrollHelp:help})[id]||null,
+ window:{addEventListener:(k,fn)=>{listeners[k]=fn}},
+ getComputedStyle:()=>({paddingBottom:"10px"})
+};
+const update=vm.runInNewContext(src+"\nsyncReconciliationFourCardViewport",ctx);
+const bind=vm.runInNewContext(src+"\nbindReconciliationFourCardViewport",ctx);
+for(const count of [0,1,2,4,5,16]){
+ items.length=0;
+ let y=26;
+ for(let i=0;i<count;i++){
+   const rowHeight=80 + (i%4)*18;
+   const top=y; const bottom=top+rowHeight;
+   items.push({getBoundingClientRect(){return {top,bottom};}});
+   y=bottom+5;
+ }
+ container.scrollTop=0;
+ update();
+ const scroll=container.classes.has("watch-scroll-window");
+ if(scroll!==(count>4))throw Error("wrong scroll active count="+count);
+ if(help.hidden!==(count<=4))throw Error("wrong help visibility count="+count);
+ if(count>4){
+   const computed=items[3].getBoundingClientRect().bottom-20+10;
+   if(container.style.vals["--watch-four-visible-height"]!==computed+"px")
+      throw Error("four-card height mismatch "+count);
+ } else if("--watch-four-visible-height" in container.style.vals)throw Error("stale height count="+count);
+}
+bind();
+if(!section.listeners.toggle||!listeners.resize)throw Error("missing resize/toggle remeasurement");
+bind();
+if(Object.keys(listeners).length!==1)throw Error("duplicate binding");
+container.scrollTop=240;
+update();
+if(!container.style.vals["--watch-four-visible-height"])throw Error("scroll height not preserved");
+console.log("PASS_FOUR_VISIBLE_CARDS_DYNAMIC_HEIGHT_AND_SCROLL");
+"""
+    result=subprocess.run(
+        ["node","-e",harness],input=helper,
+        capture_output=True,text=True,timeout=15,check=True
+    )
+    assert "PASS_FOUR_VISIBLE_CARDS" in result.stdout
 
 
 def test_k3_advanced_analysis_collapses_sections_not_candidate_cards():
@@ -188,8 +274,8 @@ def test_k3_advanced_analysis_collapses_sections_not_candidate_cards():
         assert f'id="{section}" class="bs-secondary-section"' in html
     assert html.count('class="bs-secondary-section-toggle"') == 4
     assert 'id="reconciliationGroupRows"' in html
-    assert "/static/app.js?v=p3-four-section-collapses-20261026-r2" in html
-    assert "/static/app.css?v=p3-four-section-collapses-20261026-r2" in html
+    assert "/static/app.js?v=watch-four-scroll-20261026-r1" in html
+    assert "/static/app.css?v=watch-four-scroll-20261026-r1" in html
     assert 'for (let offset = 0; offset < rows.length; offset += 4)' not in js
     assert ".reconciliation-row-group" not in js
     assert ".reconciliation-mini-group-grid" not in css
