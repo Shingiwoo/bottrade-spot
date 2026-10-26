@@ -1,3 +1,18 @@
+## CURRENT M09 pre-breakout RS/Market Context replay — 26 October 2026, ~14:03–14:14 WIB
+
+**Status:** `PASS_M09_CAUSAL_RS_REPLAY_EVIDENCE_ONLY_NO_CODE_CHANGE`. Unified BS producer remains exact release `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`; Sesi 5 is a read-only replay/audit and documentation closeout. Full evidence: [26 Oct runtime verification — Sesi 5](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-5-m09-rsmarket-context-replay-pra-breakout--26-october-2026-14031414-wib).
+
+- **M09 causal contract verified:** `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1/1.7.0` reconstructs BTC/coin returns and RS from closed Spot candles at an explicit as-of, uses only USDT.D samples at/before that boundary, emits exact `market_context_id`, and keeps `future_source_read=false`, `outcome_source_read=false`, `retrospective_join=false`.
+- **ERA movement boundary:** Binance Spot 15m shows the expansion candle starting `2026-10-26T00:15:00Z` (07:15 WIB), O/H/L/C `0.0789/0.0849/0.0787/0.0838`. This retrospective boundary locates the move only; replay features never read future/open bars.
+- **Counter-BTC evidence existed early but was not continuous:** at 06:45 WIB ERA had BTC 1H `-0.6098%`, ERA 1H `+0.5051%`, RS1H `+1.1149pp`, RS4H `+0.4240pp`, RS24H `+1.6082pp`, USDT.D 1H UP and BTC stress WEAK. At 07:10 WIB, five minutes before expansion, the newly reset ERA episode had RS1H `-1.2693pp` and was UNDERPERFORMING. By 07:29 WIB closed-5m evidence showed RS1H `+1.4490pp`, RS4H `+3.3309pp`, and counter-market leadership again.
+- **Exact episode boundary matters:** ERA reset from `UO-c0f2860c85d3f52628dd` to `UO-711ca3ba3ee7d11ee38b` at `2026-10-26T00:10:15.373104Z`. Therefore the strong 06:30/06:45 evidence is valid historical causal evidence but cannot be symbol-only transferred into the new episode/current generation.
+- **Controls at 06:30 WIB under the same BTC_WEAK + USDT.D-rising environment:** ERA RS1H `+0.535pp`; TREE `+1.348pp`; DODO `-11.883pp`; BMT `-2.209pp`. This rejects any claim that the market regime alone mechanically creates an outperformance label.
+- **BTC structure ownership:** M09 owns BTC returns/stress, not HH/HL/BOS structure. Existing M10 owner `SPOT_V4_NATIVE_HTF_STRUCTURE_V1` was replayed separately and causally: at 07:10 WIB BTC 1H was BULLISH LH/HL with bullish CHOCH, while 4H was BEARISH LH/LL and 1D BEARISH HH/LL. No structure was synthesized inside M09.
+- **Authority:** RS/market-pressure resilience remains evidence/ranking annotation only (`decision_authority=NONE`, `hard_gate=false`, `used_for_decision=false`); USDT.D remains `NOT_APPLIED_TELEMETRY_ONLY_V1`. No BUY/READY authority was added.
+- **QA/runtime:** 48 focused M09/causal-context/USDT.D/resilience tests PASS. Current M09 sample at close had 72/72 complete contexts; Web FRESH; no code, producer, service, timer, READY, PAPER, Telegram, BE or LIVE mutation.
+
+---
+
 ## CURRENT M11 current/history lifecycle repair — 26 October 2026, ~13:00 WIB
 
 **Git repair:** PR #1675 exact merge `562aa80352506482fb2ed6aef872fdf2e2c0281d`. **Unified BS producer remains:** `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`; Sesi 4 changed only the existing M37/Web read model for M11 current-vs-history semantics.

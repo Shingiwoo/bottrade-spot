@@ -5,6 +5,28 @@
 **VPS:** `vmi3305168`, read via SentinelX; `2026-10-26T00:46:29Z` initial snapshot, with following reads within minutes.  
 **Prior Library snapshot:** `/BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB/` (historically correct at 2026-10-25 ~14:13 WIB; not a live-status guarantee).
 
+## Sesi 5 M09 RS/Market Context Replay Pra-breakout — 26 October 2026, 14:03–14:14 WIB
+
+**FINAL STATUS: PASS_M09_CAUSAL_RS_REPLAY_EVIDENCE_ONLY_NO_CODE_CHANGE.**
+
+This session audits M09 point-in-time BTC/coin returns, RS 1H/4H/24H, USDT.D context, exact `market_context_id`, source cutoffs and pre-breakout timestamps. It does not change M09 producer logic or grant any trading authority.
+
+- **Current owner:** `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1` schema `1.7.0`, exact Unified BS release `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`. Code hashes: `unified_market_context_v1.py=fa9762757a080c5ca90338541e7005b952fbef4a0832375b942f5bfb4efbec5d`; `causal_market_context_v1.py=d06719a9598ec13179f33647897bfe55c53b0f711e69b2a24b335dc05ed83f77`.
+- **Binance reference:** official Spot `/api/v3/klines` is the historical candle source; current docs define klines by open time, support 5m/15m/1h/4h intervals, `startTime`/`endTime` in UTC, max limit 1000, IP weight 2: https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market.
+- **ERA expansion boundary:** 15m candle beginning `2026-10-26T00:15:00Z` / 07:15 WIB opened 0.0789, high 0.0849, low 0.0787 and closed 0.0838 (+6.2104% close/open). This candle is used only to label the retrospective movement boundary, never as a replay input before it closes.
+- **ERA 06:30 WIB / exact old episode:** `UO-c0f2860c85d3f52628dd`, `MC-387fbcf50c76ec6bef50`, source cutoff 06:29:59 WIB. BTC 1H -0.5349%, ERA 1H 0.0000%, RS1H +0.5349pp, RS4H -0.2808pp, RS24H +1.6987pp. BTC `WEAK`, USDT.D 15m/1h/4h UP, FRESH/FULL. M09 resilience `RELATIVE_OUTPERFORMER` 59.8, annotation only.
+- **ERA 06:45 WIB / exact old episode:** `MC-cfd06dc2be26304bd202`, source cutoff 06:44:59 WIB. BTC 1H -0.6098%, ERA 1H +0.5051%, RS1H +1.1149pp, RS4H +0.4240pp, RS24H +1.6082pp, RS1H slope +0.5932pp; BTC `WEAK`, USDT.D 1H UP. This is causal pre-breakout counter-BTC evidence.
+- **Episode reset:** at 07:10:15 WIB M08 emitted `OPPORTUNITY_EPISODE_RESET / PURE_NATIVE_EPISODE_CHANGED`, previous `UO-c0f2860c85d3f52628dd`, new `UO-711ca3ba3ee7d11ee38b`, episode 12. No symbol-only evidence carry is allowed.
+- **ERA 07:10 WIB / immediate pre-breakout new episode:** exact `MC-5ebb4fe2293506cdb72f`, source cutoff 07:09:59 WIB. BTC 1H -0.3577%, ERA 1H -1.6270%, RS1H -1.2693pp, RS4H -0.2223pp, RS24H +0.4025pp, RS1H slope -0.7230pp. Therefore strength was **not continuously positive** into the immediate pre-breakout state.
+- **ERA 07:29 WIB / early move:** exact new episode `MC-26b503e44dab6c726027`, coin cutoff 07:24:59 WIB. This is still before the 07:15–07:29:59 15m expansion candle closed. Closed 5m evidence already showed ERA 1H +1.2469% vs BTC -0.2021%, RS1H +1.4490pp, RS4H +3.3309pp, RS24H +1.8556pp; resilience `COUNTER_MARKET_LEADER` 100. This is early-move confirmation, not pre-breakout proof.
+- **Cross-sectional control at 06:30 WIB:** under identical BTC_WEAK / USDT.D-rising context, TREE RS1H +1.3479pp (`COUNTER_MARKET_LEADER`), DODO -11.8829pp (`UNDERPERFORMER`), BMT -2.2085pp. ERA's positive RS is therefore coin-specific evidence rather than a regime-derived BUY label.
+- **BTC structure ownership:** M09 source has no HH/HL/LH/LL/BOS/CHoCH field. Existing M10 Native HTF replay, causal at the same boundary, supplied BTC structure separately. At 07:10 WIB: 1H BULLISH/LH-HL/CHOCH bullish; 4H BEARISH/LH-LL/CHOCH bearish; 1D BEARISH/HH-LL/CHOCH bearish. This remains M10 evidence, not a new M09 field.
+- **Tests:** 48 focused causal market context, unified M09, USDT.D telemetry and resilience tests PASS. Only existing NumPy/Pandas timedelta deprecation warnings were emitted.
+- **Current runtime close check:** M09 72 opportunities, 72 complete, 0 incomplete; all mutation flags false; `future_source_read=false`, `outcome_source_read=false`, `retrospective_join=false` on the four current fixture rows; Web health FRESH.
+- **Conclusion for Sesi 6:** ERA had genuine pre-move counter-BTC evidence, but the strongest pre-breakout observations belong to the immediately preceding exact Opportunity. M14/generation replay must respect that episode boundary and must not borrow the old RS as current-generation qualification evidence.
+
+Receipt: `/mnt/spot/research/ops_audit_receipts/root/m09_rs_market_context_replay_session5_20261026.json`, SHA256 `bb179353d7b920e832b1aa1f7f3b6b05c8bbafd8bbc4ac34006a6765385545d1`.
+
 ## Sesi 4 M11 Movement Stage Current + History — 26 October 2026, 12:47–13:00 WIB
 
 **FINAL STATUS: PASS_M11_CURRENT_STAGE_TTL_HISTORY_SEMANTICS.**
