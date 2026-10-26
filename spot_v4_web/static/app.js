@@ -1348,6 +1348,96 @@ function refreshPrimarySonarDialog(){
   }
  });
 }
+function lifecycleTfText(row, name) {
+  const x = row?.current_structure?.timeframes?.[name] || {};
+  const bits = [x.latest_high_label, x.latest_low_label, x.last_event_kind, x.last_event_direction].filter(Boolean);
+  if (x.status === "EXACT_CURRENT" && bits.length) return bits.join("/");
+  if (x.availability === "STALE") return "STALE · " + (x.reason || "M10 stale");
+  return "UNAVAILABLE · " + (x.reason || "M10 not published");
+}
+function lifecycleLaneText(row, lane) {
+  const tfs = lane === "SWING" ? ["1w","1d","4h"] : lane === "INTRADAY" ? ["4h","1h","15m"] : ["15m","5m","1m"];
+  return tfs.map(tf => tf.toUpperCase() + " " + lifecycleTfText(row, tf)).join(" · ");
+}
+function lifecycleSrText(row) {
+  const source = row?.current_structure || {};
+  const sr = source?.support_resistance || {};
+  const readiness = source?.execution_readiness || {};
+  if (source.status !== "EXACT_CURRENT_M10_STRUCTURE") return "UNAVAILABLE · exact-current M10 structure";
+  const room = Number(sr.nearest_resistance_room_pct);
+  const roomText = Number.isFinite(room) ? room.toFixed(2) + "%" : "—";
+  return ["room " + roomText,
+    sr.inside_active_resistance === true ? "inside resistance" : "outside active resistance",
+    sr.resistance_gate_state || "resistance gate —",
+    readiness.resistance_breakout_accepted === true ? "breakout/retest accepted" : "breakout/retest not accepted",
+    readiness.state || "execution —"].join(" · ");
+}
+function lifecycleSonarText(row) {
+  const sonar = row?.sonar_context || {};
+  if (!String(sonar.status || "").includes("EXACT_CURRENT_OPPORTUNITY")) return "INTERNAL UNAVAILABLE · EXTERNAL UNAVAILABLE";
+  const internal = sonar?.internal || {};
+  const external = sonar?.external || {};
+  const i = internal.state || internal.sonar_state || internal.activity_state || "UNAVAILABLE";
+  const extState = external?.state || {};
+  const e = extState.event_type
+    ? [extState.event_type, extState.dominant_side, extState.dominant_pct != null ? extState.dominant_pct + "%" : null].filter(Boolean).join("/")
+    : (Array.isArray(external.sources) && external.sources.length ? external.sources.join("+") : "UNAVAILABLE");
+  return "INTERNAL " + i + " · EXTERNAL " + e + " · " + String(sonar.freshness || "UNAVAILABLE");
+}
+function lifecycleRsText(row) {
+  const rs = row?.relative_strength_vs_btc || {};
+  if (rs.status !== "EXACT_OPPORTUNITY_OBSERVATIONAL") return "UNAVAILABLE · exact-opportunity RS";
+  const pp = (v) => Number.isFinite(Number(v)) ? (Number(v) >= 0 ? "+" : "") + Number(v).toFixed(2) + "pp" : "—";
+  return "1H " + pp(rs.rs_1h_pp) + " · 4H " + pp(rs.rs_4h_pp) + " · 24H " + pp(rs.rs_24h_pp) + " · observational";
+}
+function lifecycleQualificationText(row) {
+  const q = row?.current_qualification || {};
+  if (q.status === "EXACT_CURRENT_M19_QUALIFICATION")
+    return (q.qualification_status || "UNAVAILABLE") + " · " + (q.entry_policy_status || "entry policy —") + " · gen " + (q.generation_id || "—");
+  if (q.status === "EXACT_CURRENT_M19_WAIT_NO_ACTIVE_GENERATION")
+    return (q.qualification_status || "WAIT") + " · " + (q.entry_policy_status || "entry policy —") + " · NO ACTIVE GENERATION";
+  return "UNAVAILABLE · " + (q.reason || "exact-current M19 not verified");
+}
+function lifecycleFreshnessText(row) {
+  const f = row?.lifecycle_freshness || {};
+  const structureAt = f.structure_as_of ? localTime(f.structure_as_of) : "—";
+  const qualAt = f.qualification_as_of ? localTime(f.qualification_as_of) : "—";
+  return (f.status || "UNAVAILABLE") + " · structure " + structureAt + " · qualification " + qualAt;
+}
+function lifecycleHistoryText(row) {
+  const events = Array.isArray(row?.history_timeline) ? row.history_timeline : [];
+  if (!events.length) return "NONE";
+  return events.map(event => {
+    const when = event.observed_at ? localTime(event.observed_at) : "time —";
+    if (event.kind === "STAGE") return when + " · STAGE " + (event.previous || "—") + "→" + (event.label || "—");
+    return when + " · " + (event.label || event.kind || "HISTORY") + (event.same_current_opportunity === false ? " · OLD OPPORTUNITY" : "");
+  }).join(" | ");
+}
+function lifecycleRadarFacts(row) {
+  const sources = Array.isArray(row?.source_membership) && row.source_membership.length ? row.source_membership.join(" · ") : "UNAVAILABLE";
+  const sourceFirst = row?.source_first_seen || {};
+  const firstBySource = Object.entries(sourceFirst).map(([source, at]) => source + " " + localTime(at)).join(" · ") || "UNAVAILABLE";
+  const first = row?.first_seen_at ? localTime(row.first_seen_at) + " · " + (row.first_seen_scope || "scope unavailable") : "UNAVAILABLE";
+  const stage = row?.movement_stage_current || ("UNAVAILABLE · " + (row?.movement_stage_reason || "source not published"));
+  const ready = row?.canonical_ready === true ? "YES · CANONICAL" : "NO";
+  return '<div><dt>FIRST SEEN (BS)</dt><dd>' + safeText(first) + '</dd></div>'
+    + '<div><dt>SOURCE FIRST SEEN</dt><dd>' + safeText(firstBySource) + '</dd></div>'
+    + '<div><dt>SOURCE MEMBERSHIP</dt><dd>' + safeText(sources) + '</dd></div>'
+    + '<div><dt>OPPORTUNITY / EPISODE</dt><dd>' + safeText((row?.opportunity_id || "UNAVAILABLE") + " / " + (row?.episode_index ?? "—")) + '</dd></div>'
+    + '<div><dt>SWING · 1W / 1D / 4H</dt><dd>' + safeText(lifecycleLaneText(row, "SWING")) + '</dd></div>'
+    + '<div><dt>INTRADAY · 4H / 1H / 15M</dt><dd>' + safeText(lifecycleLaneText(row, "INTRADAY")) + '</dd></div>'
+    + '<div><dt>FAST · 15M / 5M / 1M</dt><dd>' + safeText(lifecycleLaneText(row, "FAST")) + '</dd></div>'
+    + '<div><dt>S/R · BREAKOUT / RETEST</dt><dd>' + safeText(lifecycleSrText(row)) + '</dd></div>'
+    + '<div><dt>SONAR INTERNAL / EXTERNAL</dt><dd>' + safeText(lifecycleSonarText(row)) + '</dd></div>'
+    + '<div><dt>RS VS BTC</dt><dd>' + safeText(lifecycleRsText(row)) + '</dd></div>'
+    + '<div><dt>MOVEMENT STAGE</dt><dd>' + safeText(stage) + '</dd></div>'
+    + '<div><dt>SMC PATTERN</dt><dd>' + safeText(row?.patterns_status === "AVAILABLE" && Array.isArray(row?.patterns) && row.patterns.length ? row.patterns.map(p => p.label).filter(Boolean).join(" · ") : "UNAVAILABLE · source not published") + '</dd></div>'
+    + '<div><dt>CURRENT QUALIFICATION</dt><dd>' + safeText(lifecycleQualificationText(row)) + '</dd></div>'
+    + '<div><dt>READY</dt><dd>' + safeText(ready) + '</dd></div>'
+    + '<div><dt>FRESHNESS / AS-OF</dt><dd>' + safeText(lifecycleFreshnessText(row)) + '</dd></div>'
+    + '<div class="lifecycle-history"><dt>HISTORY TIMELINE</dt><dd>' + safeText(lifecycleHistoryText(row)) + ' · historical only, not current confirmation</dd></div>';
+}
+
 function primaryMtfFacts(row) {
   const m = row?.mtf_presentation || {};
   const s = row?.current_structure || {};
@@ -1423,7 +1513,7 @@ function renderPrimary4(payload) {
       <div class="primary-symbol">${safeText(row.symbol)}</div>
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
       <dl class="primary-facts operational-facts">
-        <div><dt>PERTAMA TERDETEKSI (BS)</dt><dd>${safeText(row.first_seen_scope === "UNIFIED_BS_OBSERVED_WINDOW" && row.first_seen_at ? localTime(row.first_seen_at) : "UNAVAILABLE")}</dd></div>
+        ${lifecycleRadarFacts(row)}
         ${primaryMtfFacts(row)}
         <div><dt>TAHAP PERGERAKAN</dt><dd>${safeText(row.movement_stage_current || "UNAVAILABLE · source not published")}</dd></div>
         ${Array.isArray(row.movement_stage_history) && row.movement_stage_history.length ? `<div><dt>RIWAYAT TAHAP · PANTAU</dt><dd>${safeText(row.movement_stage_history.map(e => e.stage).join(" → "))} · historical, not current</dd></div>` : ""}
@@ -1552,9 +1642,10 @@ function renderReconciliationGroups(payload) {
       <span class="reconciliation-group">${safeText(({WATCH:"Dipantau · WATCH",REENTRY:"Entry Ulang · REENTRY",CAPTURED:"Sudah Bergerak · CAPTURED","NOT NOW":"Belum Layak · NOT NOW"}[reconciliationGroup(row)] || reconciliationGroup(row)))}</span>
       <strong>${safeText(row.symbol)}</strong>
       <span>${safeText(presentation.label)}</span>
-      <small><b>ALASAN</b> ${safeText(op.why)}</small>
-      <small><b>HAMBATAN</b> ${safeText(op.blocker)}</small>
-      <small><b>PEMICU</b> ${safeText(op.next)}</small>`;
+      <dl class="reconciliation-lifecycle-facts">${lifecycleRadarFacts(row)}</dl>
+      <small><b>ALASAN / WHY</b> ${safeText(op.why)}</small>
+      <small><b>HAMBATAN / BLOCKER</b> ${safeText(op.blocker)}</small>
+      <small><b>PEMICU / NEXT</b> ${safeText(op.next)}</small>`;
     item.title = `WHY: ${op.why}\nBLOCKER: ${op.blocker}\nNEXT: ${op.next}`;
     item.addEventListener("click", () => openCandidateWorkspace(row, "RECONCILIATION_" + reconciliationGroup(row).replace(" ", "_")));
     target.appendChild(item);

@@ -335,3 +335,209 @@ def test_m37_session3_generic_wait_entry_policy_does_not_fill_primary4():
     assert row["primary4_tradeability_state"] == "WATCH"
     assert row["primary4_tradeability_reason"] == "M19_WAIT_ENTRY_POLICY_WAIT_RETEST"
     assert row["exclusion_reason"] == "EXCLUDED_PRIMARY4_ENTRY_POLICY_NOT_ENTRYABLE"
+
+
+def test_m37_session8_preserves_m08_episode_first_seen_scope_and_source_anchor():
+    opp, history, market, structure, generation, qualification = _sources()
+    opp[0]["first_seen_scope"] = "CURRENT_OPPORTUNITY_EPISODE"
+    opp[0]["pure_bs_first_seen_at"] = "2026-10-24T08:55:00Z"
+    result = build_candidate_reconciliation(
+        unified_opportunities=opp,
+        canonical_contexts=[],
+        ready_pending_positions=[],
+        early_evidence_candidates=[],
+        signal_history=[],
+        market_movers={},
+        evaluated_at=NOW,
+        stage_history=history,
+        stage_current_enabled=True,
+        stage_source_evaluated_at="2026-10-24T11:58:00Z",
+        market_context_state=market,
+        structure_state=structure,
+        generation_state=generation,
+        final_qualification_state=qualification,
+    )
+    row = result["rows"][0]
+    assert row["first_seen_scope"] == "CURRENT_OPPORTUNITY_EPISODE"
+    assert row["source_first_seen"] == {"PURE_BS": "2026-10-24T08:55:00Z"}
+
+
+def test_m37_session8_projects_exact_m19_wait_without_active_generation_but_never_primary4():
+    opp, history, market, structure, generation, qualification = _sources()
+    g = generation["contexts"][0]
+    g["generation_alive"] = False
+    g["generation_seq"] = 0
+    g["generation"] = None
+    q = qualification["contexts"][0]
+    q["generation_id"] = None
+    q["generation_seq"] = 0
+    q["qualification_status"] = "WAIT_ENTRY_POLICY"
+    q["qualification_pass"] = False
+    q["entry_policy_status"] = "WAIT_REQUALIFICATION"
+    q["reason_codes"] = ["PHASE5_NOT_ENTRYABLE"]
+    result = build_candidate_reconciliation(
+        unified_opportunities=opp,
+        canonical_contexts=[],
+        ready_pending_positions=[],
+        early_evidence_candidates=[],
+        signal_history=[],
+        market_movers={},
+        evaluated_at=NOW,
+        enable_primary4=True,
+        stage_history=history,
+        stage_current_enabled=True,
+        stage_source_evaluated_at="2026-10-24T11:58:00Z",
+        market_context_state=market,
+        structure_state=structure,
+        generation_state=generation,
+        final_qualification_state=qualification,
+    )
+    row = result["rows"][0]
+    current = row["current_qualification"]
+    assert current["status"] == "EXACT_CURRENT_M19_WAIT_NO_ACTIVE_GENERATION"
+    assert current["no_active_generation"] is True
+    assert current["generation_id"] is None
+    assert current["entry_policy_status"] == "WAIT_REQUALIFICATION"
+    assert row["primary4_tradeability_state"] == "WATCH"
+    assert row["included_in_primary_4"] is False
+    assert row["exclusion_reason"] == "EXCLUDED_PRIMARY4_QUALIFICATION_UNAVAILABLE"
+
+
+def test_m37_session8_projects_sonar_context_only_as_exact_observation():
+    opp, history, market, structure, generation, qualification = _sources()
+    early = [{
+        "symbol": SYMBOL,
+        "current_opportunity_id": OID,
+        "current_generation_id": GEN,
+        "current_bs_present": True,
+        "current_bs_joined": True,
+        "join_relation": "EVIDENCE_WITHIN_CURRENT_OPPORTUNITY_EPISODE",
+        "freshness_state": "STALE",
+        "generation_binding_status": "EXACT_ACTIVE_GENERATION",
+        "external_sources": ["COINSONAR_V2"],
+        "external_current_state": {
+            "event_type": "MICRO_ACCELERATION",
+            "dominant_side": "BUYS",
+            "dominant_pct": 63.0,
+        },
+        "external_event_count": 4,
+        "external_event_types": ["MICRO_ACCELERATION"],
+        "external_first_seen_at": "2026-10-24T10:00:00Z",
+        "external_last_seen_at": "2026-10-24T10:30:00Z",
+        "external_persistence": {"persistent": True},
+        "internal_current_state": {
+            "activity_state": "BUILDING",
+            "sonar_state": "BUILDING",
+            "attention_score": 72,
+        },
+        "internal_detected_now": False,
+        "internal_first_seen_at": "2026-10-24T10:05:00Z",
+        "internal_peak_state": "BUILDING",
+        "current_plan_available": False,
+        "current_ready": False,
+        "current_bs_status": "WAIT_TARGET_EXIT_PLAN",
+        "current_blockers": ["WAIT_RETEST"],
+    }]
+    result = build_candidate_reconciliation(
+        unified_opportunities=opp,
+        canonical_contexts=[],
+        ready_pending_positions=[],
+        early_evidence_candidates=early,
+        signal_history=[],
+        market_movers={},
+        evaluated_at=NOW,
+        stage_history=history,
+        stage_current_enabled=True,
+        stage_source_evaluated_at="2026-10-24T11:58:00Z",
+        market_context_state=market,
+        structure_state=structure,
+        generation_state=generation,
+        final_qualification_state=qualification,
+    )
+    row = result["rows"][0]
+    sonar = row["sonar_context"]
+    assert sonar["status"] == "STALE_EXACT_CURRENT_OPPORTUNITY_EVIDENCE"
+    assert sonar["freshness"] == "STALE"
+    assert sonar["internal"]["state"] == "BUILDING"
+    assert sonar["external"]["state"]["event_type"] == "MICRO_ACCELERATION"
+    assert sonar["ready_authority"] is False
+    assert sonar["decision_authority"] == "NONE"
+
+
+def test_m37_session8_rs_is_attached_to_exact_row_as_observational_only(monkeypatch):
+    import spot_v4_web.candidate_reconciliation as cr
+
+    opp, history, market, structure, generation, qualification = _sources()
+    monkeypatch.setattr(cr, "verified_opportunity_market_rs", lambda **kwargs: {
+        OID: {
+            "source": "ORIGINAL_BS_MARKET_CONTEXT_SAME_OPPORTUNITY_SNAPSHOT",
+            "opportunity_id": OID,
+            "market_context_id": MCID,
+            "observed_at": "2026-10-24T11:55:00Z",
+            "coin_closed_bar_cutoff_at": ASOF,
+            "rs_vs_btc_1h_pp": 2.1,
+            "rs_vs_btc_4h_pp": 3.2,
+            "rs_vs_btc_24h_pp": 4.3,
+            "forward_rs_slope_1h_pp": 0.4,
+            "coin_momentum": {},
+        }
+    })
+    result = cr.build_candidate_reconciliation(
+        unified_opportunities=opp,
+        canonical_contexts=[],
+        ready_pending_positions=[],
+        early_evidence_candidates=[],
+        signal_history=[],
+        market_movers={},
+        evaluated_at=NOW,
+        stage_history=history,
+        stage_current_enabled=True,
+        stage_source_evaluated_at="2026-10-24T11:58:00Z",
+        market_context_state=market,
+        structure_state=structure,
+        generation_state=generation,
+        final_qualification_state=qualification,
+    )
+    rs = result["rows"][0]["relative_strength_vs_btc"]
+    assert rs["status"] == "EXACT_OPPORTUNITY_OBSERVATIONAL"
+    assert rs["rs_1h_pp"] == 2.1
+    assert rs["rs_4h_pp"] == 3.2
+    assert rs["rs_24h_pp"] == 4.3
+    assert rs["generation_bound"] is False
+    assert rs["episode_bound"] is False
+    assert rs["ready_authority"] is False
+    assert rs["decision_authority"] == "NONE"
+
+
+def test_m37_session8_history_timeline_is_explicitly_historical_and_separate():
+    opp, history, market, structure, generation, qualification = _sources()
+    signal_history = [{
+        "symbol": SYMBOL,
+        "opportunity_id": "UO-OLD",
+        "generation_id": "UG-OLD",
+        "decision_at": "2026-10-24T11:30:00Z",
+    }]
+    result = build_candidate_reconciliation(
+        unified_opportunities=opp,
+        canonical_contexts=[],
+        ready_pending_positions=[],
+        early_evidence_candidates=[],
+        signal_history=signal_history,
+        market_movers={},
+        evaluated_at=NOW,
+        stage_history=history,
+        stage_current_enabled=True,
+        stage_source_evaluated_at="2026-10-24T11:58:00Z",
+        market_context_state=market,
+        structure_state=structure,
+        generation_state=generation,
+        final_qualification_state=qualification,
+    )
+    current = next(row for row in result["rows"] if row.get("opportunity_id") == OID)
+    timeline = current["history_timeline"]
+    assert timeline
+    assert all(event["historical_only"] is True for event in timeline)
+    old_ready = next(event for event in timeline if event["kind"] == "CANONICAL_READY_HISTORY")
+    assert old_ready["opportunity_id"] == "UO-OLD"
+    assert old_ready["same_current_opportunity"] is False
+    assert current["canonical_ready"] is False
