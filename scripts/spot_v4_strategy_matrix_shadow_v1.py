@@ -342,15 +342,56 @@ def _run_bs_pure_discovery_sidecar(app_root: Path) -> dict[str, Any]:
     }
 
 
-def _run_bs_fresh_rotation_sidecar(app_root: Path) -> dict[str, Any]:
+S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES = 12.0
+S8_FRESH_ROTATION_STAGGER_TRIGGER_MINUTES = 9.0
+S8_FRESH_ROTATION_PROACTIVE_MAX_AGE_MINUTES = 8.0
+
+
+def _s8_fresh_rotation_stagger_max_age(app_root: Path) -> float:
+    """Conservatively phase-shift Fresh Rotation before a heavy Pure refresh."""
+    if _S8_UNIFIED_CODE_ROOT is None:
+        return S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES
+    summary = _load(
+        app_root
+        / "research"
+        / "spot_v4_bs_pure_discovery_refresh_v1"
+        / "latest_summary.json"
+    )
+    if str(summary.get("status") or "") != "PASS":
+        return S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES
+    if summary.get("refreshed") is not False:
+        return S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES
+    age = _float(summary.get("tracker_age_minutes_after"))
+    if age is None:
+        return S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES
+    if (
+        S8_FRESH_ROTATION_STAGGER_TRIGGER_MINUTES
+        <= age
+        <= S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES
+    ):
+        return S8_FRESH_ROTATION_PROACTIVE_MAX_AGE_MINUTES
+    return S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES
+
+
+def _run_bs_fresh_rotation_sidecar(
+    app_root: Path,
+    *,
+    max_age_minutes: float | None = None,
+) -> dict[str, Any]:
     """Refresh Fresh Rotation under Unified BS scheduler ownership."""
     script = _s8_unified_code_app(app_root) / "scripts" / "spot_v4_bs_fresh_rotation_refresh_v1.py"
     state_root = app_root / "research" / "spot_v4_bs_fresh_rotation_refresh_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
+        requested_max_age = (
+            12.0 if max_age_minutes is None else float(max_age_minutes)
+        )
+        command = [sys.executable, str(script), "--state-root", str(state_root)]
+        if _S8_UNIFIED_CODE_ROOT is not None:
+            command.extend(["--max-age-minutes", str(requested_max_age)])
         proc = subprocess.run(
-            [sys.executable, str(script), "--state-root", str(state_root)],
+            command,
             check=False,
             capture_output=True,
             text=True,
@@ -362,14 +403,20 @@ def _run_bs_fresh_rotation_sidecar(app_root: Path) -> dict[str, Any]:
             "execution_effect": "NONE",
             "error_type": type(exc).__name__,
         }
-    return {
+    result = {
         "status": "PASS" if proc.returncode == 0 else "FAIL_CLOSED",
         "execution_effect": "NONE",
         "returncode": int(proc.returncode),
         "stdout_tail": (proc.stdout or "")[-2000:],
         "stderr_tail": (proc.stderr or "")[-2000:],
     }
-
+    if _S8_UNIFIED_CODE_ROOT is not None:
+        result["cadence_stagger_policy"] = "PURE_NEAR_STALE_REFRESH_FRESH_EARLY_V1"
+        result["requested_max_age_minutes"] = float(requested_max_age)
+        result["proactive_refresh_requested"] = bool(
+            requested_max_age < 12.0
+        )
+    return result
 
 
 def _run_fast_strength_ingress_sidecar(
@@ -1812,7 +1859,10 @@ def main() -> int:
     _s8_emit_stage_receipt(args.app_root, "BS_PURE_DISCOVERY_SIDECAR", pure_discovery_sidecar)
     print("BS_PURE_DISCOVERY_SIDECAR=" + json.dumps(pure_discovery_sidecar, ensure_ascii=False, sort_keys=True))
     _s8_emit_stage_receipt(args.app_root, "BS_FRESH_ROTATION_SIDECAR", {"status": "RUNNING"})
-    fresh_discovery_sidecar = _run_bs_fresh_rotation_sidecar(args.app_root)
+    fresh_discovery_sidecar = _run_bs_fresh_rotation_sidecar(
+        args.app_root,
+        max_age_minutes=_s8_fresh_rotation_stagger_max_age(args.app_root),
+    )
     _s8_emit_stage_receipt(args.app_root, "BS_FRESH_ROTATION_SIDECAR", fresh_discovery_sidecar)
     print("BS_FRESH_ROTATION_SIDECAR=" + json.dumps(fresh_discovery_sidecar, ensure_ascii=False, sort_keys=True))
     discovery_status = (
