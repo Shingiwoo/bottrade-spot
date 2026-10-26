@@ -1,3 +1,75 @@
+## M36 Timer Recovery Post-Rollback — 27 October 2026
+
+FINAL STATUS: PASS_TIMER_RESTORED_STEADY_CADENCE_RECOVERED.
+
+### Context
+
+The Pure 12->14 S8 worker experiment did not improve latency and was rolled back by PR #1697 / merge 54ea2be55a93ea8ca22b1df7877690e52b760724.
+
+Post-rollback audit found:
+- spot-v4-unified-bs-v1.timer = enabled but inactive;
+- spot-v4-unified-bs-v1.service = inactive with last Result=success / ExecMainStatus=0;
+- the timer had been stopped manually during the bounded cadence experiment, not disabled by a runtime failure.
+
+### Recovery
+
+The existing timer was started without changing the unit, cadence or service definition.
+
+Current runtime:
+- timer: active/enabled;
+- service release: /opt/bottrade-spot/releases/54ea2be55a93ea8ca22b1df7877690e52b760724;
+- Pure workers: 12;
+- Fresh workers: 14;
+- broker MAX_ACTIVE: 16;
+- stagger policy: PURE_NEAR_STALE_REFRESH_FRESH_EARLY_V1.
+
+### Recovery cycle
+
+Because the timer had been stopped for roughly 49 minutes:
+- Pure tracker age before refresh = 62.446924m;
+- Fresh snapshot age before refresh = 65.861996m;
+- both required full refresh;
+- service wall = 478.431s.
+
+This is classified as operator-downtime catch-up, not steady-state cadence acceptance.
+
+### First steady cycle
+
+Immediately after catch-up:
+- Pure = TRACKER_FRESH, refreshed=false, age 3.224498m;
+- Fresh = SNAPSHOT_FRESH, refreshed=false, age 1.913428m;
+- full service wall = 127.659s;
+- M21 evaluated at 2026-10-26T18:16:13.649920Z;
+- approximate M21 latency = 121.65s.
+
+Status: PASS_LT_300_SECONDS for the recovered steady cycle.
+
+### Heavy cadence debt
+
+The accepted heavy-Pure stagger sample remains:
+- M21 about 303.629s;
+- full service 309.242s;
+- Pure+Fresh collision removed;
+- prior collision 375.612s.
+
+Strict heavy-cycle <300s remains open by about 3.629s at M21. No additional worker tuning is justified by current evidence: the 14-worker experiment increased observed Pure scanner wall from 153.854s to 203.310s and was correctly rolled back.
+
+This residual debt is no longer treated as a blocker for the main business-completeness work. Any future optimization requires a new focused acceptance and must not change universe, timeframe, qualification or READY semantics.
+
+### Safety
+
+- no new service/timer;
+- no timer file change;
+- no production source change in this recovery;
+- no M19/M21/Primary-4 change;
+- no Telegram/PAPER/BE/LIVE change.
+
+Receipt:
+/mnt/spot/research/ops_audit_receipts/root/m36_timer_recovery_postrollback_20261027.json
+
+SHA256:
+3b3b014ce2d0360be97edb32ca45d56c940a6ecd9e404127de499edd60f5475c.
+
 ## M36 Discovery Refresh Stagger — 26 October 2026
 
 FINAL STATUS: PASS_COLLISION_REMOVED_CADENCE_TARGET_PARTIAL.
