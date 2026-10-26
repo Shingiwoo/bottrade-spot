@@ -127,7 +127,6 @@ class LiveMonitorRearrangement(unittest.TestCase):
         for key in ("secondaryDecisionDetails","secondaryRotationDetails","secondaryPaperDetails"):
             self.assertIn(f'id="{key}" class="bs-secondary-section"', html)
         css=(ROOT/"app.css").read_text(encoding="utf-8")
-        self.assertIn("max-height", (ROOT/"app.js").read_text(encoding="utf-8").replace("maxHeight","max-height")) if False else None
         self.assertIn(".reconciliation-group-rows.watch-four-card-scroll", css)
 
     def test_macro_density_and_responsive_mover_height_sync(self):
