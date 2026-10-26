@@ -148,3 +148,25 @@ console.log("PASS primary4 0-4 plus sparse [2,4]");
         capture_output=True, text=True, timeout=15, check=True
     )
     assert "PASS primary4" in result.stdout
+
+
+def test_k3_primary4_mobile_scroll_snap_only_without_desktop_change():
+    """Scoped UI-only contract; no JS slider, new API, or font changes on desktop."""
+    html = INDEX.read_text(encoding="utf-8")
+    css = CSS.read_text(encoding="utf-8")
+    assert 'id="primary4Grid" class="primary4-grid" role="region"' in html
+    assert 'tabindex="0" aria-live="polite"' in html
+    assert "/static/app.css?v=p2-primary4-mobile-swipe-20261026-r1" in html
+    assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
+    mobile = css.split("@media (max-width: 680px) {", 1)[1].split("/* K4 WHY / BLOCKER / NEXT */", 1)[0]
+    assert "grid-auto-flow: column" in mobile
+    assert "grid-auto-columns: calc(100% - 34px)" in mobile
+    assert "scroll-snap-type: x mandatory" in mobile
+    assert "overflow-x: auto" in mobile
+    assert "scroll-snap-align: start" in mobile
+    assert ":has(> :only-child)" in mobile
+    assert "scroll-snap-type: none" in mobile
+    assert "overscroll-behavior-x: contain" in mobile
+    assert "min-height: 36px" in mobile
+    assert "font-size: 10px" in mobile
