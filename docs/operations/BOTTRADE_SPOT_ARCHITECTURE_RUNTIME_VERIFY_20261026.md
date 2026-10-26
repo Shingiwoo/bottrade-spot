@@ -5,6 +5,26 @@
 **VPS:** `vmi3305168`, read via SentinelX; `2026-10-26T00:46:29Z` initial snapshot, with following reads within minutes.  
 **Prior Library snapshot:** `/BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB/` (historically correct at 2026-10-25 ~14:13 WIB; not a live-status guarantee).
 
+## Sesi 1 M30/M36 Early Evidence Bridge writer ownership repair — 26 October 2026, 11:26–11:33 WIB
+
+**FINAL STATUS: PASS_M30_M36_EARLY_EVIDENCE_BRIDGE_WRITER_OWNERSHIP_REPAIRED.**
+
+This section supersedes only the M30 Early Evidence Bridge failure status below. The component topology and READY authority remain unchanged.
+
+- Root cause was runtime filesystem ownership only: `/var/lib/bottrade-spot-s8/bs/research/spot_v4_early_evidence_bridge_v1` was `root:root 0755`, while the existing Unified BS writer runs as `spotv4bs` UID 979. The bridge repeatedly failed at atomic temp creation `.latest.json.<pid>.tmp` with `PermissionError`.
+- Exact runtime remains immutable release `b4f0305104b93149bba590d48839b3ffd36db9a0`. The bridge wrapper Git blob `c2a2b6b9d62a8fa6c5d714a0aae4b1352bfdf451` and model blob `5f517b8a5421339ff4e6f25dd16f79939f5b31f6` are identical between that runtime commit and current Git main; no code fix was required.
+- Repair was limited to ownership of the existing bridge state directory: `chown spotv4bs:spotv4bs <bridge-dir>`, preserving mode `0755`. No named runtime ACL remains, no chmod-777, no service restart, timer mutation, network change or new component.
+- Positive same-writer atomic create/replace/delete probe PASS; negative SentinelX write probe remains denied. Three focused suites passed: **29 passed in 0.96s**.
+- Natural cycle 1 at `2026-10-26T04:30:55.067756Z`: bridge PASS, 498 retained episodes, 215 current-BS joins, 19 current-generation joins, no permission error.
+- Natural cycle 2 at `2026-10-26T04:32:55.543220Z`: bridge PASS again, 499 retained episodes, 215 current-BS joins, 19 current-generation joins, no permission error.
+- Final filesystem integrity: `latest.json` and `state.json` valid JSON and owned by `spotv4bs:spotv4bs`; zero temp/probe files. Web `/api/v3/live-root` is FRESH and now projects Early Evidence (`early_evidence_candidate_count=40`; compact response contains 20 rows), `early_evidence_source_error=null`, presentation remains attention-only. External Intelligence remains FRESH with 7/9 fresh sources and 0 source errors.
+- Safety unchanged: Web/bridge decision authority NONE, execution effect NONE, BE disconnected; no READY, PAPER, Telegram or LIVE mutation.
+- Rollback is the single metadata action `chown root:root <bridge-dir>` with mode unchanged; this intentionally restores the pre-repair failure state and should be used only if the ownership repair itself causes an unexpected issue.
+- Separate observed downstream issue: `EARLY_EVIDENCE_FORWARD_VALIDATION=FAIL_OPEN` with `EARLY_FORWARD_SOURCE_UNAVAILABLE`. It was recorded but **not repaired in Sesi 1** to preserve one-fix scope. It does not invalidate the writer/bridge acceptance above.
+- Sesi 2 continuity note: DODO/TREE show exact current opportunity joins in the repaired bridge; BMT preserves `NO_CURRENT_OPPORTUNITY`. ERA bridge continuity differs from the current M37 HISTORY_ONLY projection and belongs to the planned M08 continuity audit, not this repair.
+
+Sanitized root receipt: `/mnt/spot/research/ops_audit_receipts/root/early_evidence_bridge_acl_session1_20261026.json`, SHA256 `ca9012e67f363a16b739e207e1822d18f5a47edae5751a4265c1e3215f542f9a`.
+
 ## 1. Reconciliation verdict
 
 The current **structural component map** in Git `docs/ARCHITECTURE.md`, canonical frozen contracts and M01–M40 access runbook already includes the merged repair families through PR #1649:
