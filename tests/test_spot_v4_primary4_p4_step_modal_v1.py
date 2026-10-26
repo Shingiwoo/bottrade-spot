@@ -9,7 +9,8 @@ def test_priority_card_layout_unchanged_add_only_evidence_badge():
     assert "function renderPrimary4(payload)" in JS
     assert "for (let slot = 1; slot <= 4; slot += 1)" in JS
     assert "primary-candidate-card" in JS
-    for key in ["<dt>WHY</dt>","<dt>BLOCKER</dt>","<dt>NEXT</dt>"]:
+    # Sesi 8 localized the operator labels without changing semantics.
+    for key in ["<dt>ALASAN</dt>","<dt>HAMBATAN</dt>","<dt>PEMICU</dt>"]:
         assert key in JS
     assert "primary-arm-alert" in JS
     assert "armBlockerAlert(row, alertButton)" in JS
