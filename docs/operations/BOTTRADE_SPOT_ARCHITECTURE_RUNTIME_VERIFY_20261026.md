@@ -5,6 +5,31 @@
 **VPS:** `vmi3305168`, read via SentinelX; `2026-10-26T00:46:29Z` initial snapshot, with following reads within minutes.  
 **Prior Library snapshot:** `/BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB/` (historically correct at 2026-10-25 ~14:13 WIB; not a live-status guarantee).
 
+## Sesi 6 M14 Generation / Rearm Integrity — 26 October 2026
+
+**FINAL STATUS: PASS_M14_EXACT_GENERATION_OWNERSHIP.**
+
+This session repairs only M14 Generation ownership and lifecycle closure observability. It does not loosen Generation create/rearm gates, does not change M19/M21, and does not create a new READY owner.
+
+- **Pre-repair runtime:** exact Unified BS release `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`, M14 `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1/1.5.0`.
+- **Current-state audit passed before repair:** M14 already maps `prior_state` by exact `opportunity_id` and requires exact Phase3↔Opportunity ID parity. New same-symbol Opportunity rows therefore do not inherit an old Opportunity's Generation. Sonar requests also require exact current Opportunity plus FAST Strength episode binding.
+- **Actual root cause:** `classify_generation_changes()` iterated only current M14 rows. If an Opportunity disappeared while its Generation was `ACTIVE_RESEARCH`, the next current snapshot dropped that row and no event closed Generation ownership. Full ledger audit found **1,388** historical non-current Opportunities whose final pre-repair M14 event still looked `GENERATION_ACTIVE_RESEARCH` with a generation ID.
+- **Representative fixture history:** old active tails exist for DODO (including `UG-fef88023...`, `UG-3d3ce7ba...`), TREE (`UG-56b76fa...`, `UG-1989e12d...`), BMT (`UG-427014e...`, `UG-a7f50fe...`) and ERA. Critically, ERA opportunity `UO-711ca3ba3ee7d11ee38b` from the Sesi-5 pre-breakout boundary ended with `UG-6ae2b34905b55dd28ef8` active in the old ledger; this is historical ambiguity, not a valid current-generation carry.
+- **Source repair:** PR #1678 merged at exact SHA `bacb0e8b3e4a94a6962af3e7d6d9beb64dde08cf`; M14 schema is now `1.6.0`. New Generation birth freezes `owner_opportunity_id`, `birth_market_context_id`, `birth_invalidation_research_id`, and `birth_market_data_as_of`. A declared prior-owner mismatch raises `PHASE4_PRIOR_GENERATION_OWNER_MISMATCH`.
+- **Explicit contract:** current state now publishes `generation_ownership_policy=EXACT_OPPORTUNITY_ID_V1` and `cross_opportunity_generation_reuse=false`.
+- **Future closure event:** when an `ACTIVE_RESEARCH` Generation's exact Opportunity leaves current registry, M14 emits `GENERATION_OWNERSHIP_ENDED`, state `HISTORICAL_ONLY`, reason `OPPORTUNITY_NOT_CURRENT`, with exact old Opportunity/Generation provenance. The event intentionally does not claim `GENERATION_INVALIDATED_5M` or `THESIS_INVALIDATED_15M` unless those facts were actually observed.
+- **Historical policy:** no retroactive ledger rewrite/backfill. The 1,388 pre-repair ambiguous tails remain immutable and must be treated as history-only once their Opportunity is not current. No synthetic terminal timestamp/reason is invented.
+- **Tests:** M14 unit suite 25 PASS. Relevant M14/rearm/incremental-owner/parent-thesis/final-entry regression 92 PASS on exact merged release. Six unaffected Sonar/canonical-chain tests PASS. Three downstream Phase8 READY-feed expectations fail identically on untouched pre-repair `fc0fd434...`; they are baseline debt and were not repaired in Sesi 6. One Web test needs `httpx`, absent from the Unified BS venv; production Web was verified through its live API instead.
+- **Deployment:** immutable release `/opt/bottrade-spot/releases/bacb0e8b3e4a94a6962af3e7d6d9beb64dde08cf`; code SHA256 `fd0bc6b9e001c58d6f8b8a9ae1a2dcc91ec4c1382992ea8db1bcea09f52de25f`; test SHA256 `fdcd0d5972472349f5c79d07a933f14f1bdbf9c3b315ff4e9298e988a5390eb2`. Existing Unified BS service/timer only; `daemon-reload`, no forced restart.
+- **Natural production verification:** post-cutover cycle 1 ran 14:40:14–14:45:45 WIB and completed successfully (5m31.104s wall); cycle 2 ran 14:45:45–14:47:47 WIB and completed `status=0/SUCCESS`. Exact working directory was the `bacb0e8b...` release.
+- **M14 post-cutover state:** schema `1.6.0`, evaluated `2026-10-26T07:46:56.931909Z`, 66 Opportunities, 28 active and 38 inactive Generations, ownership policy exact and cross-opportunity reuse false. M08 and M14 current Opportunity ID sets were exactly equal 66/66 with zero symbol mismatch.
+- **Fixture final snapshot:** ERA `UO-cef1dad782640f04c00d` episode 14 → generation seq 0/inactive/WAIT_GEOMETRY; DODO `UO-39dc4e67111777a0691b` episode 10 → seq 1/inactive/THESIS_INVALIDATED_RESEARCH; TREE `UO-9a42c7d4602c7df919e9` episode 16 → seq 0/inactive/WAIT_GEOMETRY; BMT `UO-2aba3ec6ddf61fd4161e` episode 19 → seq 0/inactive/WAIT_GEOMETRY. Fixture rows remained `future_source_read=false`, `outcome_source_read=false`, `retrospective_join=false`.
+- **Natural closure observation:** neither sampled post-cutover cycle happened to remove an active Generation owner, so zero `GENERATION_OWNERSHIP_ENDED` events were naturally emitted. Explicit regression proves the transition and verifies inactive exits do not fabricate closure; production did not manufacture an event merely to satisfy acceptance.
+- **Web/safety:** `/health` HTTP 200/FRESH/authority NONE; `/api/v3/live-root` HTTP 200 and `spot_root` equals exact `bacb0e8b...` release. M14 mutation flags remain false and decision/execution authority NONE.
+- **Rollback:** remove `/etc/systemd/system/spot-v4-unified-bs-v1.service.d/zzzzzzzzzzzzz-m14-generation-ownership-bacb0e8b.conf` and `systemctl daemon-reload`; prior selector restores `fc0fd434...`. No state rewrite is required.
+
+Receipt: `/mnt/spot/research/ops_audit_receipts/root/m14_generation_ownership_session6_20261026.json`, SHA256 `dd5efa98029d8bb0ec3f4c3380993dbeeecd4478733a3dd82580e43fa2fb07a8`.
+
 ## Sesi 5 M09 RS/Market Context Replay Pra-breakout — 26 October 2026, 14:03–14:14 WIB
 
 **FINAL STATUS: PASS_M09_CAUSAL_RS_REPLAY_EVIDENCE_ONLY_NO_CODE_CHANGE.**

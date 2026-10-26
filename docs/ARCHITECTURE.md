@@ -1,3 +1,18 @@
+## CURRENT M14 exact Generation ownership / historical closure — 26 October 2026, Sesi 6
+
+**Status:** `PASS_M14_EXACT_GENERATION_OWNERSHIP`. Source PR #1678 merged and deployed as exact immutable release `bacb0e8b3e4a94a6962af3e7d6d9beb64dde08cf`. Full evidence: [26 Oct runtime verification — Sesi 6](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-6-m14-generation--rearm-integrity--26-october-2026).
+
+- **Root cause:** current M14 already joined prior lifecycle by exact `opportunity_id`, so no current symbol-only Generation reuse was found. The defect was historical closure: `classify_generation_changes()` only iterated current rows, so an `ACTIVE_RESEARCH` Generation could disappear together with its owning Opportunity without an explicit ownership-ended event. Audit found 1,388 pre-patch historical event tails with this ambiguous shape.
+- **Repair:** M14 schema `1.6.0`; every newly created Generation freezes `owner_opportunity_id`, birth `market_context_id`, birth invalidation ID, and birth market-data cutoff. Declared owner mismatch fails closed with `PHASE4_PRIOR_GENERATION_OWNER_MISMATCH`. Registry publishes `generation_ownership_policy=EXACT_OPPORTUNITY_ID_V1` and `cross_opportunity_generation_reuse=false`.
+- **Closure semantics:** when an active Generation's exact Opportunity leaves current state, future cycles emit additive `GENERATION_OWNERSHIP_ENDED`, `HISTORICAL_ONLY`, reason `OPPORTUNITY_NOT_CURRENT`. This records ownership end only; it does not invent thesis/price invalidation and does not rewrite the old ledger.
+- **No retroactive fabrication:** the 1,388 historical tails remain immutable historical records. They must not be interpreted as current active Generation merely because their last pre-repair event said `GENERATION_ACTIVE_RESEARCH`.
+- **QA:** M14 unit 25 PASS; relevant backend regression 92 PASS; Sonar/canonical-chain unaffected subset 6 PASS. Three downstream Phase8 READY-chain assertions fail identically on pre-patch `fc0fd434...` and remain out of Sesi 6 scope.
+- **Production:** two natural post-cutover timer cycles completed successfully from exact `bacb0e8b...`. M14 schema 1.6.0 showed 66 exact current Opportunities with M08↔M14 ID-set parity 66/66 and zero symbol mismatch. Web `/health` and `/api/v3/live-root` were HTTP 200/FRESH and live-root reports the exact `bacb0e8b...` spot root.
+- **Fixtures at acceptance:** ERA `UO-cef1...` WAIT_GEOMETRY, DODO `UO-39dc...` THESIS_INVALIDATED_RESEARCH, TREE `UO-9a42...` WAIT_GEOMETRY, BMT `UO-2aba...` WAIT_GEOMETRY; none had an active Generation at the final acceptance snapshot. No historical READY/Generation was borrowed.
+- **Authority unchanged:** no rearm threshold, retest, anti-chase, M19/M21, READY, PAPER, Telegram, BE or LIVE authority change.
+
+---
+
 ## CURRENT M09 pre-breakout RS/Market Context replay — 26 October 2026, ~14:03–14:14 WIB
 
 **Status:** `PASS_M09_CAUSAL_RS_REPLAY_EVIDENCE_ONLY_NO_CODE_CHANGE`. Unified BS producer remains exact release `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`; Sesi 5 is a read-only replay/audit and documentation closeout. Full evidence: [26 Oct runtime verification — Sesi 5](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-5-m09-rsmarket-context-replay-pra-breakout--26-october-2026-14031414-wib).
