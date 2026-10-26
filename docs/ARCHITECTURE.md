@@ -1,3 +1,19 @@
+## CURRENT Primary-4 regression — 26 October 2026, Sesi 9
+
+**Status:** PASS_PRIMARY4_REGRESSION_ONLY_NO_SELECTOR_CHANGE.
+
+Sesi 9 did not redesign or modify M37 Primary-4 selection. The deployed selector remains M37_PRIMARY4_TRADEABILITY_V1 with EXACT_CURRENT_M19_TRADEABILITY_LEXICOGRAPHIC_NO_SCORE, padding_weak_candidates=false, and maximum four slots.
+
+Regression locks the current contract:
+- generic WATCH, HISTORY_ONLY, STALE_OR_SUPERSEDED, unavailable M19 and exact no-active-generation M19 WAIT do not fill slots;
+- only canonical READY, exact M19 qualified NEAR_ENTRY, and exact reclaim REENTRY are eligible;
+- 0/4 is valid and empty slots are preserved;
+- rank/pump evidence is only a tie-breaker after tradeability and cannot promote an extended candidate.
+
+Production selector source hash remained unchanged at 6d9dd202e78b15090e14f2cfb0002cf8ffce54930e43e1874cd03835394ce1d0. Runtime verification found 68 WATCH rows with 0 selected, 20 HISTORY_ONLY with 0 selected, 28 M19-unavailable rows with 0 selected, and one eligible READY (POWRUSDT) occupying slot 1 while slots 2–4 stayed empty.
+
+---
+
 ## CURRENT M37 lifecycle radar — 26 October 2026, Sesi 8
 
 **Status:** PASS_M37_LIFECYCLE_RADAR_DEPLOYED_VERIFIED. M37 remains presentation/read-model authority only (decision_authority=NONE, execution_effect=NONE). Production Web release is web-m37-lifecycle-radar-30f393db-20261026, exact implementation merge 30f393dbe483c3bccbc09d0f6cfa8af1280c28e9.
