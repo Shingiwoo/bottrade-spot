@@ -1,3 +1,17 @@
+## CURRENT M11 current/history lifecycle repair — 26 October 2026, ~13:00 WIB
+
+**Git repair:** PR #1675 exact merge `562aa80352506482fb2ed6aef872fdf2e2c0281d`. **Unified BS producer remains:** `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`; Sesi 4 changed only the existing M37/Web read model for M11 current-vs-history semantics.
+
+- **Old provenance defect did not recur:** signed M11 ledger is `VERIFIED`, preflight is `READ_ONLY_INTEGRITY_PASS`, and current owner cycle remains `PASS_RESEARCH_STAGE_RECEIPT_CYCLE`. Final ledger: 40 signed receipts (`PRE_GAINER=37`, `EARLY_IGNITION=3`), 3 transition receipts and 3 verified context rollovers.
+- **Actual defect:** M37 could present an exact Opportunity+episode receipt as current Stage with no age bound. Existing M11 producer continuation allows a prior signed receipt for at most 24h.
+- **Repair:** valid receipts remain historical evidence, but only age `<=86400s` can attest current Stage. Older exact-episode receipts become `STALE_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11`; missing current-episode receipt becomes `UNAVAILABLE_NO_SIGNED_M11_STAGE_CURRENT_EPISODE`; no current Opportunity becomes `UNAVAILABLE_NO_CURRENT_OPPORTUNITY`.
+- **Fixtures:** TREE episode 15, DODO episode 9 and ERA episode 13 have current exact Opportunities but no signed M11 receipt for those episodes, so current Stage remains fail-closed. BMT has no current Opportunity and no signed M11 Stage receipt. DODO old episode-2 PRE_GAINER remains history only.
+- **Controls:** POWR signed PRE_GAINER older than 24h is now STALE-current with history retained; AIGENSYN recent signed PRE_GAINER remains exact-current.
+- **Lifecycle contract:** regression covers `PRE_GAINER → EARLY_IGNITION → ACTIVE_MOVER → HEALTHY_PULLBACK → SECOND_LEG_REACCELERATION → POST_EXPANSION → POST_EXPANSION_REJECTION` plus `FAILED_IGNITION`. Production ledger currently proves only PRE_GAINER/EARLY_IGNITION; other labels are regression coverage, not live claims.
+- **Safety:** no M11 producer, BS service/timer, M19/M21, Primary-4, READY, PAPER, Telegram, BE or LIVE authority change.
+
+---
+
 ## CURRENT M10 HTF/LTF structure projection — 26 October 2026, ~12:36 WIB
 
 **Git repair:** PR #1670 exact merge `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`. **Effective Unified BS runtime:** the same immutable release. The first natural timer-launched cycle completed `status=0/SUCCESS`; M10 published schema `1.5.0` with 67/67 current opportunities carrying complete existing-owned 1D/4H/1H structure. Full evidence: [26 Oct runtime verification — Sesi 3](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-3-m10-htfltf-structure-projection--26-october-2026-12301236-wib).

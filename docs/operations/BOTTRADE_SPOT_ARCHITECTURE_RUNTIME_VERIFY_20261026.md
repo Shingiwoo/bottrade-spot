@@ -5,6 +5,26 @@
 **VPS:** `vmi3305168`, read via SentinelX; `2026-10-26T00:46:29Z` initial snapshot, with following reads within minutes.  
 **Prior Library snapshot:** `/BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB/` (historically correct at 2026-10-25 ~14:13 WIB; not a live-status guarantee).
 
+## Sesi 4 M11 Movement Stage Current + History — 26 October 2026, 12:47–13:00 WIB
+
+**FINAL STATUS: PASS_M11_CURRENT_STAGE_TTL_HISTORY_SEMANTICS.**
+
+- Audit membuktikan bug provenance lama tidak kambuh: `READ_ONLY_INTEGRITY_PASS`, Stage ledger `VERIFIED`, owner cycle `PASS_RESEARCH_STAGE_RECEIPT_CYCLE`.
+- Root cause current: Web/M37 tidak membatasi umur signed receipt untuk current Stage, sedangkan owner M11 hanya mengizinkan signed cross-snapshot continuation dari receipt <=24h.
+- PR #1675 exact merge `562aa80352506482fb2ed6aef872fdf2e2c0281d` mempertahankan semua receipt valid sebagai history, tetapi current attestation dibatasi 86400 detik.
+- TREE `UO-cc6ea04b393c95cd67c4` episode 15, DODO `UO-ea120b0d0035b4212886` episode 9, dan ERA `UO-b59926aad31fe305e022` episode 13 tidak memiliki signed receipt pada episode current; Stage current tetap `UNAVAILABLE_NO_SIGNED_M11_STAGE_CURRENT_EPISODE`.
+- BMT tidak memiliki current Opportunity dan tidak memiliki signed M11 Stage receipt; status current `UNAVAILABLE_NO_CURRENT_OPPORTUNITY`, tanpa history sintetis.
+- DODO memiliki PRE_GAINER historical hanya pada old episode 2 `UO-7450f2b13cdff8d246e1`; tetap historical dan tidak direbind ke episode 9.
+- POWR membuktikan negative control: signed PRE_GAINER ~34h menjadi `STALE_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11` namun history tetap ada. AIGENSYN membuktikan positive control: fresh signed PRE_GAINER tetap exact-current.
+- Lifecycle regression mencakup PRE_GAINER → EARLY_IGNITION → ACTIVE_MOVER → HEALTHY_PULLBACK → SECOND_LEG_REACCELERATION → POST_EXPANSION → POST_EXPANSION_REJECTION dan FAILED_IGNITION menggunakan causal closed-bar events. Ledger production saat verifikasi hanya berisi PRE_GAINER=37 dan EARLY_IGNITION=3.
+- QA: 166 focused tests PASS. Satu assertion K1 lama sengaja dikecualikan karena sudah gagal pada base akibat lokalisasi label Web, bukan akibat Sesi 4.
+- Deployment Web: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-m11-stage-ttl-562aa803-20261026`; rollback `web-watch4-scroll-96ad799a-20261026`. Unified BS producer tetap `fc0fd434...`; tidak ada BS restart/timer mutation.
+- Safety tetap `decision_authority=NONE`, `execution_effect=NONE`, BE disconnected; READY/PAPER/Telegram/BE/LIVE mutation false.
+
+Receipts:
+- `/mnt/spot/research/ops_audit_receipts/root/m11_current_stage_ttl_session4_20261026.json`, SHA256 `2130f714e73461ce5b09e6408aaa18c9eaeb76c66f5c5b0d440c28ef4c7a0da1`.
+- `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-m11-stage-ttl-562aa803-20261026-receipt.json`, SHA256 `b6e8ea106aeebc353c6411640f293512931fcfafa2145456fe8800e532d9f9d0`.
+
 ## Sesi 3 M10 HTF/LTF Structure Projection — 26 October 2026, 12:30–12:36 WIB
 
 **FINAL STATUS: PASS_M10_HTF_LTF_EXACT_CURRENT_PROJECTION.**
