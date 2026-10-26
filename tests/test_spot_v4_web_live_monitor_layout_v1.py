@@ -130,6 +130,32 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn('font-size:10.5px', css)
         self.assertIn('grid-template-columns: repeat(4, minmax(0, 1fr))', css)
 
+    def test_operator_indonesian_labels_keep_canonical_filters_and_plan_guards(self):
+        """Sesi 5: language only; BS codes, filter data attributes and authority intact."""
+        html = self.html
+        js = (ROOT / "app.js").read_text(encoding="utf-8")
+        for heading in ("4 Kandidat Prioritas", "Papan Keputusan Trading", "Kandidat Rotasi",
+                        "Posisi Simulasi (PAPER) Aktif"):
+            self.assertIn(heading, html)
+        for column in ("Koin / Gaya", "Tindakan Saat Ini", "Alasan", "Pemicu Berikutnya",
+                       "Bukti Terkini", "Entry / SL / TP"):
+            self.assertIn(f'<th scope="col">{column}</th>', html)
+        for code in ("ALL", "ENTRY", "NEAR", "WATCH", "WAIT", "SKIP"):
+            self.assertIn(f'data-decision-action="{code}"', html)
+        for code in ("BEST_NOW", "NEAR_ENTRY", "ONE_BLOCKER", "MULTI_SOURCE",
+                     "NON_CHASE", "EXTERNAL_LEAD"):
+            self.assertIn(f'data-quick-lens="{code}"', html)
+        self.assertIn('id="decisionBoardRows"', html)
+        self.assertIn('id="primary4Grid"', html)
+        self.assertIn('id="reconciliationGroupRows"', html)
+        self.assertIn('row.action?.status==="DETECTED" ? "WATCH"', js)
+        self.assertIn('row.action?.filter==="SKIP" ? "SKIP"', js)
+        self.assertIn('badge.title = "NO CANONICAL PLAN"', js)
+        self.assertIn('badge.title = "CURRENT CANONICAL PLAN"', js)
+        self.assertIn('openCandidateWorkspace(row, "RECONCILIATION_"', js)
+        self.assertIn('primaryRowForSlot(payload, slot)', js)
+        self.assertIn('fetch("/api/v3/live-root"', js)
+
     def test_original_bindings_and_read_only_macro_preserved(self):
         for original_id in (
             "macroSummaryStatus", "macroSummaryBase", "macroSummaryDailyBull",
