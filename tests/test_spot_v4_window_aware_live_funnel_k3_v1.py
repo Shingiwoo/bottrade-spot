@@ -156,7 +156,7 @@ def test_k3_primary4_mobile_scroll_snap_only_without_desktop_change():
     css = CSS.read_text(encoding="utf-8")
     assert 'id="primary4Grid" class="primary4-grid" role="region"' in html
     assert 'tabindex="0" aria-live="polite"' in html
-    assert "/static/app.css?v=p3-reconciliation-nested-20261026-r1" in html
+    assert "/static/app.css?v=p3-four-section-collapses-20261026-r2" in html
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
     mobile = css.split("@media (max-width: 680px) {", 1)[1].split("/* K4 WHY / BLOCKER / NEXT */", 1)[0]
@@ -172,25 +172,29 @@ def test_k3_primary4_mobile_scroll_snap_only_without_desktop_change():
     assert "font-size: 10px" in mobile
 
 
-def test_k3_reconciliation_nested_groups_preserve_rows_buttons_and_open_state():
-    """Native details group existing <=16 visible rows into <=4 groups of <=4."""
+def test_k3_advanced_analysis_collapses_sections_not_candidate_cards():
+    """Regression: four HTML section details; up to 16 plain clickable candidate cards."""
     import shutil
     import subprocess
 
+    html = INDEX.read_text(encoding="utf-8")
     js = JS.read_text(encoding="utf-8")
     css = CSS.read_text(encoding="utf-8")
-    html = INDEX.read_text(encoding="utf-8")
     assert 'id="secondaryWorkflowDetails"' in html
+    for section in (
+        "secondaryWatchDetails", "secondaryDecisionDetails",
+        "secondaryRotationDetails", "secondaryPaperDetails"
+    ):
+        assert f'id="{section}" class="bs-secondary-section"' in html
+    assert html.count('class="bs-secondary-section-toggle"') == 4
     assert 'id="reconciliationGroupRows"' in html
-    assert "/static/app.js?v=p3-reconciliation-nested-20261026-r1" in html
-    assert "/static/app.css?v=p3-reconciliation-nested-20261026-r1" in html
-    assert ".reconciliation-row-group" in css
-    assert ".reconciliation-mini-group-grid" in css
+    assert "/static/app.js?v=p3-four-section-collapses-20261026-r2" in html
+    assert "/static/app.css?v=p3-four-section-collapses-20261026-r2" in html
+    assert 'for (let offset = 0; offset < rows.length; offset += 4)' not in js
+    assert ".reconciliation-row-group" not in js
+    assert ".reconciliation-mini-group-grid" not in css
     assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
-    assert "grid-template-columns: 1fr" in css
-    assert 'group.open = expandedGroups.has(String(groupIndex));' in js
-    assert 'rows.slice(offset, offset + 4).forEach(row => {' in js
     assert 'openCandidateWorkspace(row, "RECONCILIATION_"' in js
     if not shutil.which("node"):
         return
@@ -198,68 +202,55 @@ def test_k3_reconciliation_nested_groups_preserve_rows_buttons_and_open_state():
     start = js.index("function reconciliationGroup(row) {")
     end = js.index("\nfunction renderLiveFunnel(payload) {", start)
     harness = r"""
-const vm = require("node:vm"), fs = require("node:fs");
-const source = fs.readFileSync(0, "utf8");
-const opened = [];
+const vm=require("node:vm"), fs=require("node:fs");
+const source=fs.readFileSync(0,"utf8"), opened=[];
 function element(tag) {
-  return {
-    tagName: tag.toUpperCase(), className:"", dataset:{}, open:false, textContent:"",
-    innerHTML:"", children:[], listeners:{},
-    appendChild(el){this.children.push(el);return el;},
-    append(...els){this.children.push(...els);},
-    replaceChildren(){this.children=[];},
-    querySelectorAll(selector){
-      if(selector!==".reconciliation-row-group[open]")throw Error("Unexpected selector");
-      return this.children.filter(e=>e.className==="reconciliation-row-group" && e.open);
-    },
-    addEventListener(event, cb){this.listeners[event]=cb;}
-  };
+ return {
+  tagName:tag.toUpperCase(), className:"", textContent:"", innerHTML:"",children:[],listeners:{},
+  appendChild(x){this.children.push(x);return x},
+  replaceChildren(){this.children=[]},
+  addEventListener(e,cb){this.listeners[e]=cb}
+ }
 }
 const target=element("div");
-const quick={size:0};
-const ctx={
-  $:id=>id==="reconciliationGroupRows"?target:null,
-  document:{createElement:element},
-  reconciliationRows:p=>p.rows,
-  quickLensMatches:r=>r.keep!==false,
-  operationalExplanation:()=>({why:"why",blocker:"blocker",next:"next"}),
-  operatorReconciliationDisposition:()=>({label:"WATCH"}),
-  safeText:v=>String(v),
-  openCandidateWorkspace:(row,source)=>opened.push({symbol:row.symbol,source}),
-  state:{quickLenses:quick}
+const context={
+ $:key=>key==="reconciliationGroupRows"?target:null,
+ document:{createElement:element},
+ reconciliationRows:p=>p.rows,
+ quickLensMatches:r=>r.keep!==false,
+ operationalExplanation:()=>({why:"why",blocker:"blocker",next:"next"}),
+ operatorReconciliationDisposition:()=>({label:"WATCH"}),
+ safeText:v=>String(v),
+ openCandidateWorkspace:(row,source)=>opened.push({symbol:row.symbol,source}),
+ state:{quickLenses:{size:0}}
 };
-const render=vm.runInNewContext(source+"\nrenderReconciliationGroups",ctx);
+const render=vm.runInNewContext(source+"\nrenderReconciliationGroups",context);
 for(const n of [0,1,4,5,8,12,16,18]){
-  const inputs=Array.from({length:n},(_,i)=>({
-    symbol:"COIN"+String(i).padStart(2,"0"),
-    current_disposition:i%3===0?"REENTRY_WATCH":(i%3===1?"CAPTURED_BUT_EXTENDED":"CURRENTLY_INVALID"),
-    included_in_primary_4:false
-  }));
-  render({rows:inputs});
-  const groups=target.children.filter(e=>e.tagName==="DETAILS");
-  const expected=Math.ceil(Math.min(n,16)/4);
-  if(groups.length!==expected)throw Error("Group count "+n+" "+groups.length+" vs "+expected);
-  const cards=groups.flatMap(g=>g.children[1].children);
-  if(cards.length!==Math.min(n,16))throw Error("Card count mismatch");
-  if(groups.some(g=>g.open || g.children[0].tagName!=="SUMMARY" || g.children[1].className!=="reconciliation-mini-group-grid" || g.children[1].children.length>4))throw Error("Malformed nested group");
-  if(cards.some(c=>c.tagName!=="BUTTON" || !c.listeners.click))throw Error("Missing clickable candidate");
-  if(n){
-    const firstCard=cards[0];
-    firstCard.listeners.click();
-    if(opened.at(-1).symbol !== firstCard.innerHTML.match(/<strong>([^<]+)<\/strong>/)[1])throw Error("Wrong workspace identity");
-    groups[0].open=true;
-    render({rows:inputs});
-    if(!target.children[0].open)throw Error("Open group lost on existing refresh");
-    // Reset to closed before the next input scenario.
-    target.children[0].open=false;
-  } else if(target.children.length!==1 || !target.children[0].textContent.includes("Tidak ada secondary")){
-    throw Error("Empty state changed");
-  }
+ const all=Array.from({length:n},(_,i)=>({
+  symbol:"COIN"+String(i).padStart(2,"0"),
+  current_disposition:i%3===0?"REENTRY_WATCH":i%3===1?"CAPTURED_BUT_EXTENDED":"CURRENTLY_INVALID",
+  included_in_primary_4:false
+ }));
+ render({rows:all});
+ const cards=target.children.filter(x=>x.tagName==="BUTTON");
+ if(cards.length!==Math.min(n,16))throw Error("Wrong card count n="+n+" cards="+cards.length);
+ if(target.children.some(x=>x.tagName==="DETAILS"))throw Error("Candidate collapse must not exist");
+ if(cards.some(x=>x.className!=="reconciliation-mini-row" || !x.listeners.click))
+  throw Error("Candidate link missing");
+ if(n) {
+  cards[0].listeners.click();
+  const displayed=cards[0].innerHTML.match(/<strong>([^<]+)<\/strong>/)[1];
+  if(opened.at(-1).symbol!==displayed)throw Error("Click identity changed");
+  if(cards[0].innerHTML.indexOf("ALASAN")<0)throw Error("Operator facts lost");
+ } else if(target.children.length!==1 || !target.children[0].textContent.includes("Belum ada kandidat tambahan")) {
+  throw Error("Empty-state regression");
+ }
 }
-console.log("PASS_NESTED_GROUP_COUNTS_0_1_4_5_8_12_16_18_OPEN_STATE_AND_CLICK");
+const filtered=Array.from({length:7},(_,i)=>({symbol:"SYM"+i,keep:i%2===0, current_disposition:"REENTRY_WATCH"}));
+render({rows:filtered});
+if(target.children.length!==4)throw Error("Quick Lens filter bypass");
+console.log("PASS_P3_CORRECTION_PLAIN_CARDS_0_TO_16_AND_FILTER_CLICK");
 """
-    result = subprocess.run(
-        ["node", "-e", harness], input=js[start:end],
-        capture_output=True, text=True, timeout=15, check=True
-    )
-    assert "PASS_NESTED_GROUP_COUNTS" in result.stdout
+    result=subprocess.run(["node","-e",harness],input=js[start:end],
+                          capture_output=True,text=True,timeout=15,check=True)
+    assert "PASS_P3_CORRECTION_PLAIN_CARDS" in result.stdout
