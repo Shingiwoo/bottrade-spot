@@ -22,9 +22,10 @@ from typing import Any, Mapping
 
 from screener_v33.smc import alternating_swing_chain, structure_events
 from screener_v33 import support_resistance as snr
+from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
 
 MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -460,6 +461,223 @@ def _technical_execution_snapshot(
     }
 
 
+
+M10_MTF_TIMEFRAMES = ("1w", "1d", "4h", "1h", "15m", "5m", "1m")
+
+
+def _compact_zone(zone: Any) -> dict[str, Any] | None:
+    if not isinstance(zone, Mapping):
+        return None
+    return {
+        key: zone.get(key)
+        for key in (
+            "zone_id",
+            "timeframe",
+            "direction",
+            "state",
+            "method",
+            "base_price",
+            "bottom",
+            "top",
+            "origin_at",
+            "available_at",
+            "last_touch_at",
+            "accepted_retest",
+            "role_reversed_from",
+        )
+        if key in zone
+    }
+
+
+def _unavailable_timeframe(timeframe: str, reason: str, *, source: str) -> dict[str, Any]:
+    return {
+        "timeframe": timeframe,
+        "availability": "UNAVAILABLE",
+        "status": "UNAVAILABLE",
+        "reason": reason,
+        "source": source,
+        "causal_boundary_verified": False,
+    }
+
+
+def _multi_timeframe_structure_snapshot(
+    *,
+    technical5: Mapping[str, Any],
+    technical15: Mapping[str, Any],
+    native_htf_structure: Mapping[str, Any],
+    cutoff5: datetime | None,
+    cutoff15: datetime | None,
+    as_of: datetime,
+    ltf_causal_verified: bool,
+    ltf_error: str | None = None,
+) -> dict[str, Any]:
+    """Compact current M10 structure evidence across the project lane clocks.
+
+    Existing owners are reused only:
+    - 1D/4H/1H: SPOT_V4_NATIVE_HTF_STRUCTURE_V1
+    - 15M/5M: current M10 LTF structure
+    - 1W/1M: explicit unavailable; M10 does not currently publish them.
+
+    This packet is observational. It never promotes Lane, Generation, READY,
+    plan, PAPER, Telegram, BE or LIVE authority.
+    """
+    timeframes: dict[str, dict[str, Any]] = {}
+
+    native_tfs = (
+        native_htf_structure.get("timeframes")
+        if isinstance(native_htf_structure.get("timeframes"), Mapping)
+        else {}
+    )
+    native_status = str(native_htf_structure.get("status") or "WAIT_HTF_STRUCTURE")
+    for timeframe in ("1d", "4h", "1h"):
+        payload = (
+            native_tfs.get(timeframe)
+            if isinstance(native_tfs.get(timeframe), Mapping)
+            else {}
+        )
+        structure = (
+            payload.get("structure")
+            if isinstance(payload.get("structure"), Mapping)
+            else {}
+        )
+        event = (
+            structure.get("last_event")
+            if isinstance(structure.get("last_event"), Mapping)
+            else {}
+        )
+        support = (
+            payload.get("support_demand")
+            if isinstance(payload.get("support_demand"), Mapping)
+            else {}
+        )
+        if (
+            native_status == "PASS"
+            and payload.get("status") == "PASS"
+            and payload.get("available") is True
+            and payload.get("causal_boundary_verified") is True
+        ):
+            timeframes[timeframe] = {
+                "timeframe": timeframe,
+                "availability": "AVAILABLE",
+                "status": "AVAILABLE",
+                "source": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
+                "market_data_as_of": _iso(as_of),
+                "closed_bar_cutoff": payload.get("closed_bar_cutoff"),
+                "causal_boundary_verified": True,
+                "latest_high_label": structure.get("latest_high_label"),
+                "latest_low_label": structure.get("latest_low_label"),
+                "bias": structure.get("bias"),
+                "last_event_kind": event.get("kind"),
+                "last_event_direction": event.get("direction"),
+                "last_event_level": event.get("level"),
+                "fresh_bullish_choch_then_bos": bool(
+                    structure.get("fresh_bullish_choch_then_bos")
+                ),
+                "active_leg": dict(payload.get("active_leg") or {}),
+                "support_resistance": {
+                    "owner": "MERGED_POINT_IN_TIME_ZONE_ENGINE",
+                    "available": support.get("available"),
+                    "nearest_support": _compact_zone(support.get("nearest_support")),
+                    "nearest_resistance": _compact_zone(support.get("nearest_resistance")),
+                    "inside_active_resistance": support.get("inside_active_resistance"),
+                    "active_zone_count": support.get("active_zone_count"),
+                    "causal_boundary_verified": support.get("causal_boundary_verified"),
+                },
+            }
+        else:
+            reason = str(
+                payload.get("status")
+                or native_htf_structure.get("error")
+                or native_status
+                or "HTF_STRUCTURE_UNAVAILABLE"
+            )
+            timeframes[timeframe] = _unavailable_timeframe(
+                timeframe,
+                reason,
+                source="SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
+            )
+
+    for timeframe, technical, cutoff in (
+        ("15m", technical15, cutoff15),
+        ("5m", technical5, cutoff5),
+    ):
+        structure = (
+            technical.get("structure")
+            if isinstance(technical.get("structure"), Mapping)
+            else {}
+        )
+        event = (
+            structure.get("last_event")
+            if isinstance(structure.get("last_event"), Mapping)
+            else {}
+        )
+        if ltf_causal_verified and cutoff is not None and structure:
+            timeframes[timeframe] = {
+                "timeframe": timeframe,
+                "availability": "AVAILABLE",
+                "status": "AVAILABLE",
+                "source": MODEL,
+                "market_data_as_of": _iso(as_of),
+                "closed_bar_cutoff": _iso(cutoff),
+                "causal_boundary_verified": True,
+                "latest_high_label": _label(structure, "latest_high"),
+                "latest_low_label": _label(structure, "latest_low"),
+                "bias": structure.get("bias"),
+                "last_event_kind": event.get("kind"),
+                "last_event_direction": event.get("direction"),
+                "last_event_level": event.get("level"),
+                "last_close": technical.get("last_close"),
+                "ema13": technical.get("ema13"),
+                "ema13_hold_bars": technical.get("ema13_hold_bars"),
+                "support_resistance": {
+                    "owner": "M10_SUPPORT_RESISTANCE_GEOMETRY",
+                    "scope": "MERGED_5M_15M_AT_ROW_LEVEL",
+                },
+            }
+        else:
+            timeframes[timeframe] = _unavailable_timeframe(
+                timeframe,
+                ltf_error or "M10_LTF_STRUCTURE_UNAVAILABLE",
+                source=MODEL,
+            )
+
+    timeframes["1w"] = _unavailable_timeframe(
+        "1w",
+        "M10_OWNER_DOES_NOT_PUBLISH_1W_STRUCTURE",
+        source=MODEL,
+    )
+    timeframes["1m"] = _unavailable_timeframe(
+        "1m",
+        "M10_OWNER_DOES_NOT_PUBLISH_1M_STRUCTURE",
+        source=MODEL,
+    )
+
+    ordered = {tf: timeframes[tf] for tf in M10_MTF_TIMEFRAMES}
+    return {
+        "model": "SPOT_V4_M10_MULTI_TIMEFRAME_STRUCTURE_V1",
+        "schema_version": "1.0.0",
+        "market_data_as_of": _iso(as_of),
+        "timeframes": ordered,
+        "available_timeframes": [
+            tf for tf, payload in ordered.items()
+            if payload.get("availability") == "AVAILABLE"
+        ],
+        "unavailable_timeframes": [
+            tf for tf, payload in ordered.items()
+            if payload.get("availability") == "UNAVAILABLE"
+        ],
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "lane_mutation": False,
+        "generation_mutation": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+
+
 def _resistance_entry_gate(
     *,
     by_timeframe: Mapping[str, Mapping[str, Any]],
@@ -835,6 +1053,26 @@ def _build_one(
             chain=chain15,
             events=events15,
         )
+        cutoff5 = _latest_close_time(frame5)
+        cutoff15 = _latest_close_time(frame15)
+        try:
+            native_htf_structure = build_native_htf_structure(
+                client=client,
+                symbol=symbol,
+                as_of=as_of,
+                include_pattern_evidence=False,
+            )
+        except Exception as htf_exc:
+            native_htf_structure = {
+                "model": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
+                "status": "WAIT_HTF_STRUCTURE_BUILD_ERROR",
+                "complete": False,
+                "causal_boundary_verified": False,
+                "timeframes": {},
+                "error": f"{type(htf_exc).__name__}:{htf_exc}",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            }
         momentum5 = _momentum_snapshot(frame5)
         momentum15 = _momentum_snapshot(frame15)
         flow_snapshot = _flow_snapshot(frame5)
@@ -889,6 +1127,20 @@ def _build_one(
         chain15 = {}
         events5 = {}
         events15 = {}
+        technical5 = {}
+        technical15 = {}
+        cutoff5 = None
+        cutoff15 = None
+        native_htf_structure = {
+            "model": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
+            "status": "WAIT_M10_LTF_BUILD_FAILED",
+            "complete": False,
+            "causal_boundary_verified": False,
+            "timeframes": {},
+            "error": f"{type(exc).__name__}:{exc}",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
         execution_readiness = {
             "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
             "gate_pass": False,
@@ -916,6 +1168,17 @@ def _build_one(
         error_code = f"{type(exc).__name__}:{exc}"
         causal_verified = False
 
+    multi_timeframe_structure = _multi_timeframe_structure_snapshot(
+        technical5=technical5,
+        technical15=technical15,
+        native_htf_structure=native_htf_structure,
+        cutoff5=cutoff5,
+        cutoff15=cutoff15,
+        as_of=as_of,
+        ltf_causal_verified=causal_verified,
+        ltf_error=error_code,
+    )
+
     return {
         **base,
         "entry_reference_observed": reference,
@@ -936,6 +1199,7 @@ def _build_one(
         "support_resistance_geometry": support_resistance_geometry,
         "execution_readiness": execution_readiness,
         "momentum_flow_guard": momentum_flow_guard,
+        "multi_timeframe_structure": multi_timeframe_structure,
         "micro_invalidation_guard": {
             "state": guard,
             "research_bands_pct": [0.50, 0.75, 1.00, 1.25],
@@ -961,11 +1225,26 @@ def _build_one(
             },
         },
         "source_cutoffs": {
-            "5m_closed_bar_cutoff_at": (
-                _iso(_latest_close_time(frame5)) if causal_verified else None
+            "1d_closed_bar_cutoff_at": (
+                (native_htf_structure.get("closed_bar_cutoffs") or {}).get("1d")
+                if isinstance(native_htf_structure.get("closed_bar_cutoffs"), Mapping)
+                else None
+            ),
+            "4h_closed_bar_cutoff_at": (
+                (native_htf_structure.get("closed_bar_cutoffs") or {}).get("4h")
+                if isinstance(native_htf_structure.get("closed_bar_cutoffs"), Mapping)
+                else None
+            ),
+            "1h_closed_bar_cutoff_at": (
+                (native_htf_structure.get("closed_bar_cutoffs") or {}).get("1h")
+                if isinstance(native_htf_structure.get("closed_bar_cutoffs"), Mapping)
+                else None
             ),
             "15m_closed_bar_cutoff_at": (
-                _iso(_latest_close_time(frame15)) if causal_verified else None
+                _iso(cutoff15) if causal_verified and cutoff15 is not None else None
+            ),
+            "5m_closed_bar_cutoff_at": (
+                _iso(cutoff5) if causal_verified and cutoff5 is not None else None
             ),
         },
         "geometry_complete": geometry_complete,
@@ -1021,6 +1300,14 @@ def build_invalidation_registry(
 
     rows.sort(key=lambda row: (str(row.get("symbol") or ""), row["opportunity_id"]))
     complete = sum(bool(row.get("geometry_complete")) for row in rows)
+    htf_complete = sum(
+        all(
+            (((row.get("multi_timeframe_structure") or {}).get("timeframes") or {}).get(tf) or {}).get("availability")
+            == "AVAILABLE"
+            for tf in ("1d", "4h", "1h")
+        )
+        for row in rows
+    )
     dispositions = Counter(str(row.get("research_disposition") or "UNKNOWN") for row in rows)
     guards = Counter(
         str((row.get("micro_invalidation_guard") or {}).get("state") or "UNKNOWN")
@@ -1044,6 +1331,8 @@ def build_invalidation_registry(
             "opportunities": len(rows),
             "geometry_complete": complete,
             "geometry_incomplete": len(rows) - complete,
+            "htf_structure_complete": htf_complete,
+            "htf_structure_incomplete": len(rows) - htf_complete,
             "research_dispositions": dict(sorted(dispositions.items())),
             "micro_guard_states": dict(sorted(guards.items())),
             "errors": dict(sorted(errors.items())),

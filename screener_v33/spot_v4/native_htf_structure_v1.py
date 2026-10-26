@@ -154,6 +154,7 @@ def _timeframe_snapshot(
     left: int,
     right: int,
     as_of: datetime,
+    include_pattern_evidence: bool = True,
 ) -> dict[str, Any]:
     cutoff = _latest_close_time(frame)
     if cutoff is None:
@@ -218,7 +219,7 @@ def _timeframe_snapshot(
         "active_leg": _active_leg(chain, events, latest_close=latest_close),
         # Observational shape only: no canonical lane/strategy/READY authority.
         # Keep the result bound to this exact HTF closed-candle packet.
-        "pattern_evidence": {
+        "pattern_evidence": ({
             label: double_reversal_pattern(
                 frame, timeframe=timeframe, pattern_label=label,
                 as_of=cutoff, left=left, right=right,
@@ -261,7 +262,10 @@ def _timeframe_snapshot(
                 as_of=cutoff, left=left, right=right,
             )
             for label in ("SYMMETRICAL_TRIANGLE", "SYMMETRICAL_PENNANT")
-        },
+        } if include_pattern_evidence else {}),
+        "pattern_evidence_status": (
+            "EVALUATED" if include_pattern_evidence else "SKIPPED_BY_CALLER"
+        ),
         "support_demand": _sr_snapshot(frame, timeframe=timeframe, latest_close=latest_close),
     }
     return snapshot
@@ -294,6 +298,7 @@ def build_native_htf_structure(
     client: Any,
     symbol: str,
     as_of: Any,
+    include_pattern_evidence: bool = True,
 ) -> dict[str, Any]:
     observed_at = _parse_dt(as_of)
     normalized_symbol = str(symbol or "").upper().strip()
@@ -354,6 +359,7 @@ def build_native_htf_structure(
             left=int(spec["left"]),
             right=int(spec["right"]),
             as_of=observed_at,
+            include_pattern_evidence=include_pattern_evidence,
         )
 
     complete = all(

@@ -530,17 +530,30 @@ def _current_structure_projection(
     market_contexts: dict[str, dict],
     structure_contexts: dict[str, dict],
 ) -> dict:
-    unavailable = {
-        "status": "UNAVAILABLE_EXACT_CURRENT_M10",
-        "source": "M10_UNIFIED_INVALIDATION_RESEARCH",
-        "decision_authority": "NONE",
-        "execution_effect": "NONE",
-    }
+    expected_timeframes = ("1w", "1d", "4h", "1h", "15m", "5m", "1m")
+
+    def unavailable_projection(reason: str) -> dict:
+        return {
+            "status": "UNAVAILABLE_EXACT_CURRENT_M10",
+            "source": "M10_UNIFIED_INVALIDATION_RESEARCH",
+            "reason": reason,
+            "timeframes": {
+                tf: {
+                    "status": "UNAVAILABLE",
+                    "availability": "UNAVAILABLE",
+                    "reason": reason,
+                }
+                for tf in expected_timeframes
+            },
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+
     oid = str(row.get("opportunity_id") or "")
     current = market_contexts.get(oid)
     source = structure_contexts.get(oid)
     if not oid or not isinstance(current, dict) or not isinstance(source, dict):
-        return dict(unavailable, reason="EXACT_OPPORTUNITY_CONTEXT_MISSING")
+        return unavailable_projection("EXACT_OPPORTUNITY_CONTEXT_MISSING")
     if (
         _symbol(current.get("symbol")) != row.get("symbol")
         or _symbol(source.get("symbol")) != row.get("symbol")
@@ -552,17 +565,64 @@ def _current_structure_projection(
         or source.get("future_source_read") is not False
         or source.get("outcome_source_read") is not False
     ):
-        return dict(unavailable, reason="EXACT_CURRENT_M10_IDENTITY_OR_CAUSALITY_FAILED")
+        return unavailable_projection("EXACT_CURRENT_M10_IDENTITY_OR_CAUSALITY_FAILED")
 
     readiness = _as_dict(source.get("execution_readiness"))
     geometry = _as_dict(source.get("support_resistance_geometry"))
     resistance_gate = _as_dict(geometry.get("resistance_entry_gate"))
     momentum_flow = _as_dict(source.get("momentum_flow_guard"))
+    mtf_packet = _as_dict(source.get("multi_timeframe_structure"))
+    mtf_timeframes = _as_dict(mtf_packet.get("timeframes"))
 
     def tf_projection(tf: str) -> dict:
+        published = _as_dict(mtf_timeframes.get(tf))
+        availability = str(published.get("availability") or "").upper()
+        if (
+            availability == "AVAILABLE"
+            and published.get("causal_boundary_verified") is True
+        ):
+            return {
+                "status": "EXACT_CURRENT",
+                "availability": "AVAILABLE",
+                "source": published.get("source"),
+                "closed_bar_cutoff": published.get("closed_bar_cutoff"),
+                "latest_high_label": published.get("latest_high_label"),
+                "latest_low_label": published.get("latest_low_label"),
+                "bias": published.get("bias"),
+                "last_event_kind": published.get("last_event_kind"),
+                "last_event_direction": published.get("last_event_direction"),
+                "last_event_level": published.get("last_event_level"),
+                "support_resistance": dict(
+                    _as_dict(published.get("support_resistance"))
+                ),
+            }
+        if availability == "STALE":
+            return {
+                "status": "STALE_M10_STRUCTURE",
+                "availability": "STALE",
+                "reason": published.get("reason") or "M10_TIMEFRAME_STALE",
+                "source": published.get("source"),
+                "closed_bar_cutoff": published.get("closed_bar_cutoff"),
+            }
+        if published:
+            return {
+                "status": "UNAVAILABLE_NOT_PUBLISHED_BY_M10",
+                "availability": "UNAVAILABLE",
+                "reason": published.get("reason") or "M10_TIMEFRAME_UNAVAILABLE",
+                "source": published.get("source"),
+                "closed_bar_cutoff": published.get("closed_bar_cutoff"),
+            }
+
+        # Backward compatibility for a pre-Sesi-3 M10 producer during rolling
+        # deploy: 15M/5M remain exact from existing execution_readiness.
         if tf == "15m":
             return {
                 "status": "EXACT_CURRENT",
+                "availability": "AVAILABLE",
+                "source": "M10_UNIFIED_INVALIDATION_RESEARCH",
+                "closed_bar_cutoff": _as_dict(source.get("source_cutoffs")).get(
+                    "15m_closed_bar_cutoff_at"
+                ),
                 "latest_high_label": readiness.get("latest_15m_high_label"),
                 "latest_low_label": readiness.get("latest_15m_low_label"),
                 "last_event_direction": readiness.get("last_15m_event_direction"),
@@ -570,11 +630,20 @@ def _current_structure_projection(
         if tf == "5m":
             return {
                 "status": "EXACT_CURRENT",
+                "availability": "AVAILABLE",
+                "source": "M10_UNIFIED_INVALIDATION_RESEARCH",
+                "closed_bar_cutoff": _as_dict(source.get("source_cutoffs")).get(
+                    "5m_closed_bar_cutoff_at"
+                ),
                 "latest_high_label": readiness.get("latest_5m_high_label"),
                 "latest_low_label": readiness.get("latest_5m_low_label"),
                 "last_event_direction": readiness.get("last_5m_event_direction"),
             }
-        return {"status": "UNAVAILABLE_NOT_PUBLISHED_BY_M10"}
+        return {
+            "status": "UNAVAILABLE_NOT_PUBLISHED_BY_M10",
+            "availability": "UNAVAILABLE",
+            "reason": f"M10_TIMEFRAME_{tf.upper()}_NOT_PUBLISHED",
+        }
 
     return {
         "status": "EXACT_CURRENT_M10_STRUCTURE",
@@ -582,7 +651,7 @@ def _current_structure_projection(
         "opportunity_id": oid,
         "market_context_id": source.get("market_context_id"),
         "market_data_as_of": source.get("market_data_as_of"),
-        "timeframes": {tf: tf_projection(tf) for tf in ("1d", "4h", "1h", "15m", "5m")},
+        "timeframes": {tf: tf_projection(tf) for tf in expected_timeframes},
         "execution_readiness": {
             "state": readiness.get("state"),
             "gate_pass": readiness.get("gate_pass"),

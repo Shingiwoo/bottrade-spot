@@ -82,6 +82,7 @@ def test_native_htf_packet_is_complete_causal_and_evidence_only():
             "UP_FROM_CONFIRMED_LOW",
             "DOWN_FROM_CONFIRMED_HIGH",
         }
+        assert tf["pattern_evidence_status"] == "EVALUATED"
         assert set(tf["pattern_evidence"]) == {
             "DOUBLE_BOTTOM", "DOUBLE_TOP", "BULLISH_FLAG", "BEARISH_FLAG",
             "ASCENDING_TRIANGLE", "DESCENDING_TRIANGLE",
@@ -118,6 +119,27 @@ def test_native_htf_packet_is_complete_causal_and_evidence_only():
     assert state["thesis_roles"]["MEDIUM"]["parent_thesis"] == "1h"
     assert state["thesis_roles"]["SWING"]["regime_reference"] == "1d"
     assert state["thesis_roles"]["SWING"]["parent_thesis"] == "4h"
+
+
+def test_native_htf_can_skip_pattern_scan_without_losing_structure_or_sr():
+    state = build_native_htf_structure(
+        client=HTFClient(),
+        symbol="TESTUSDT",
+        as_of=AS_OF,
+        include_pattern_evidence=False,
+    )
+    assert state["status"] == "PASS"
+    assert state["complete"] is True
+    assert state["decision_authority"] == "NONE"
+    assert state["execution_effect"] == "NONE"
+    for timeframe in ("1h", "4h", "1d"):
+        tf = state["timeframes"][timeframe]
+        assert tf["available"] is True
+        assert tf["structure"]["latest_high_label"] in {"HH", "LH"}
+        assert tf["structure"]["latest_low_label"] in {"HL", "LL"}
+        assert tf["support_demand"]["causal_boundary_verified"] is True
+        assert tf["pattern_evidence"] == {}
+        assert tf["pattern_evidence_status"] == "SKIPPED_BY_CALLER"
 
 
 def test_future_htf_bar_fails_closed_before_structure_derivation():

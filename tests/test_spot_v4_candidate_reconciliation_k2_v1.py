@@ -157,8 +157,13 @@ def test_primary4_mtf_returns_are_observation_only_not_structure_classifier():
 def test_primary4_operator_copy_uses_exact_m10_m19_and_never_return_structure_labels():
     from pathlib import Path
     js = (Path(__file__).resolve().parents[1] / "spot_v4_web/static/app.js").read_text()
-    assert "STRUCTURE M10 · 15M" in js
+    assert "HTF M10 · 1D" in js
+    assert "HTF M10 · 4H" in js
+    assert "HTF M10 · 1H" in js
+    assert "LTF M10 · 15M" in js
+    assert "LTF M10 · 5M" in js
+    assert "LANE GAP · 1W / 1M" in js
     assert "QUALIFICATION M19" in js
-    assert "returns are not structure" in js
+    assert "RETURN OBS · 24H / 4H / 1H" in js
     assert "BULLISH_HTF_CONTINUATION_POTENTIAL" not in js
     assert "BULLISH_HTF_PULLBACK_EARLY_RECOVERY" not in js
