@@ -161,7 +161,7 @@ def test_k3_primary4_mobile_scroll_snap_only_without_desktop_change():
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
     mobile = css.split("@media (max-width: 680px) {", 1)[1].split("/* K4 WHY / BLOCKER / NEXT */", 1)[0]
     assert "grid-auto-flow: column" in mobile
-    assert "grid-auto-columns: minmax(0, calc(100% - 34px))" in mobile
+    assert "grid-auto-columns: calc(100% - 34px)" in mobile
     assert "scroll-snap-type: x mandatory" in mobile
     assert "overflow-x: auto" in mobile
     assert "scroll-snap-align: start" in mobile
