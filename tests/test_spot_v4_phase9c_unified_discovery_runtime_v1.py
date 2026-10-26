@@ -82,6 +82,13 @@ def test_selection_semantics(mod, tmp_path: Path):
     assert all(x["generation_episode_id"] is None for x in snap["candidates"])
 
 
+
+def test_current_source_blob_pins_match_repo(mod, repo_root: Path):
+    passed, rows = mod._source_parity(repo_root)
+    assert passed is True
+    assert rows["scripts/spot_v4_discovery_cycle_rc1.py"]["pass"] is True
+
+
 def test_source_mismatch_fails_closed(mod, tmp_path: Path):
     original = mod._source_parity
     try:
