@@ -81,6 +81,93 @@ def _sources(*, qualification_generation=GEN, structure_market_context=MCID):
                 "resistance_entry_gate": {"state": "BREAKOUT_RETEST_ACCEPTED", "gate_pass": True},
             },
             "momentum_flow_guard": {"state": "WAIT_COOLING", "gate_pass": False},
+            "multi_timeframe_structure": {
+                "model": "SPOT_V4_M10_MULTI_TIMEFRAME_STRUCTURE_V1",
+                "schema_version": "1.0.0",
+                "market_data_as_of": ASOF,
+                "timeframes": {
+                    "1w": {
+                        "availability": "UNAVAILABLE",
+                        "status": "UNAVAILABLE",
+                        "reason": "M10_OWNER_DOES_NOT_PUBLISH_1W_STRUCTURE",
+                        "source": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
+                        "causal_boundary_verified": False,
+                    },
+                    "1d": {
+                        "availability": "AVAILABLE",
+                        "status": "AVAILABLE",
+                        "source": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
+                        "closed_bar_cutoff": "2026-10-23T23:59:59Z",
+                        "causal_boundary_verified": True,
+                        "latest_high_label": "HH",
+                        "latest_low_label": "HL",
+                        "bias": "BULLISH",
+                        "last_event_kind": "BOS",
+                        "last_event_direction": "BULLISH",
+                        "last_event_level": 1.25,
+                        "support_resistance": {"available": True},
+                    },
+                    "4h": {
+                        "availability": "AVAILABLE",
+                        "status": "AVAILABLE",
+                        "source": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
+                        "closed_bar_cutoff": "2026-10-24T07:59:59Z",
+                        "causal_boundary_verified": True,
+                        "latest_high_label": "LH",
+                        "latest_low_label": "HL",
+                        "bias": "BULLISH",
+                        "last_event_kind": "CHOCH",
+                        "last_event_direction": "BULLISH",
+                        "last_event_level": 1.2,
+                        "support_resistance": {"available": True},
+                    },
+                    "1h": {
+                        "availability": "AVAILABLE",
+                        "status": "AVAILABLE",
+                        "source": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
+                        "closed_bar_cutoff": "2026-10-24T10:59:59Z",
+                        "causal_boundary_verified": True,
+                        "latest_high_label": "HH",
+                        "latest_low_label": "HL",
+                        "bias": "BULLISH",
+                        "last_event_kind": "BOS",
+                        "last_event_direction": "BULLISH",
+                        "last_event_level": 1.22,
+                        "support_resistance": {"available": True},
+                    },
+                    "15m": {
+                        "availability": "AVAILABLE",
+                        "status": "AVAILABLE",
+                        "source": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
+                        "closed_bar_cutoff": "2026-10-24T11:44:59Z",
+                        "causal_boundary_verified": True,
+                        "latest_high_label": "HH",
+                        "latest_low_label": "HL",
+                        "bias": "BULLISH",
+                        "last_event_kind": "BOS",
+                        "last_event_direction": "BULLISH",
+                    },
+                    "5m": {
+                        "availability": "AVAILABLE",
+                        "status": "AVAILABLE",
+                        "source": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
+                        "closed_bar_cutoff": "2026-10-24T11:49:59Z",
+                        "causal_boundary_verified": True,
+                        "latest_high_label": "LH",
+                        "latest_low_label": "HL",
+                        "bias": "BEARISH",
+                        "last_event_kind": "CHOCH",
+                        "last_event_direction": "BEARISH",
+                    },
+                    "1m": {
+                        "availability": "UNAVAILABLE",
+                        "status": "UNAVAILABLE",
+                        "reason": "M10_OWNER_DOES_NOT_PUBLISH_1M_STRUCTURE",
+                        "source": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
+                        "causal_boundary_verified": False,
+                    },
+                },
+            },
         }],
     }
     generation = {
@@ -172,14 +259,31 @@ def test_m37_projects_exact_current_stage_structure_qualification_without_losing
 
     structure = row["current_structure"]
     assert structure["status"] == "EXACT_CURRENT_M10_STRUCTURE"
-    assert structure["timeframes"]["15m"] == {
-        "status": "EXACT_CURRENT",
-        "latest_high_label": "HH",
-        "latest_low_label": "HL",
-        "last_event_direction": "BULLISH",
-    }
+    tf15 = structure["timeframes"]["15m"]
+    assert tf15["status"] == "EXACT_CURRENT"
+    assert tf15["availability"] == "AVAILABLE"
+    assert tf15["latest_high_label"] == "HH"
+    assert tf15["latest_low_label"] == "HL"
+    assert tf15["last_event_direction"] == "BULLISH"
+    assert tf15["last_event_kind"] == "BOS"
+    assert tf15["closed_bar_cutoff"] == "2026-10-24T11:44:59Z"
     assert structure["timeframes"]["5m"]["latest_high_label"] == "LH"
-    assert structure["timeframes"]["4h"]["status"] == "UNAVAILABLE_NOT_PUBLISHED_BY_M10"
+    assert structure["timeframes"]["1d"]["status"] == "EXACT_CURRENT"
+    assert structure["timeframes"]["1d"]["availability"] == "AVAILABLE"
+    assert structure["timeframes"]["1d"]["latest_high_label"] == "HH"
+    assert structure["timeframes"]["4h"]["status"] == "EXACT_CURRENT"
+    assert structure["timeframes"]["4h"]["latest_high_label"] == "LH"
+    assert structure["timeframes"]["4h"]["last_event_kind"] == "CHOCH"
+    assert structure["timeframes"]["1h"]["status"] == "EXACT_CURRENT"
+    assert structure["timeframes"]["1h"]["latest_low_label"] == "HL"
+    assert structure["timeframes"]["1w"]["availability"] == "UNAVAILABLE"
+    assert structure["timeframes"]["1w"]["reason"] == (
+        "M10_OWNER_DOES_NOT_PUBLISH_1W_STRUCTURE"
+    )
+    assert structure["timeframes"]["1m"]["availability"] == "UNAVAILABLE"
+    assert structure["timeframes"]["1m"]["reason"] == (
+        "M10_OWNER_DOES_NOT_PUBLISH_1M_STRUCTURE"
+    )
     assert structure["execution_readiness"]["state"] == "WAIT_5M_RECLAIM_OR_HL"
 
     qualification = row["current_qualification"]
@@ -207,6 +311,13 @@ def test_m37_identity_mismatch_fails_closed_but_pure_bs_candidate_remains_visibl
     assert row["first_seen_at"] == "2026-10-24T09:00:00Z"
     assert row["movement_stage_current"] == "EARLY_IGNITION"
     assert row["current_structure"]["status"] == "UNAVAILABLE_EXACT_CURRENT_M10"
+    assert row["current_structure"]["reason"] == (
+        "EXACT_CURRENT_M10_IDENTITY_OR_CAUSALITY_FAILED"
+    )
+    assert all(
+        tf["availability"] == "UNAVAILABLE"
+        for tf in row["current_structure"]["timeframes"].values()
+    )
     assert row["current_qualification"]["status"] == "UNAVAILABLE_EXACT_CURRENT_M19"
     assert row["canonical_ready"] is False
 

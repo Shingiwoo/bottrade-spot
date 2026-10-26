@@ -20,10 +20,16 @@ NOW = datetime(2026, 9, 22, 4, 0, tzinfo=UTC)
 
 
 def _zigzag_frame(as_of: pd.Timestamp, interval: str, *, future: bool = False):
-    minutes = 5 if interval == "5m" else 15
+    step = {
+        "5m": timedelta(minutes=5),
+        "15m": timedelta(minutes=15),
+        "1h": timedelta(hours=1),
+        "4h": timedelta(hours=4),
+        "1d": timedelta(days=1),
+    }[interval]
     count = 60
     close_times = [
-        as_of - pd.Timedelta(minutes=minutes * (count - index))
+        as_of - step * (count - index)
         for index in range(count)
     ]
     values = []
@@ -34,10 +40,10 @@ def _zigzag_frame(as_of: pd.Timestamp, interval: str, *, future: bool = False):
         offset = [0.0, 0.8, 1.5, 0.7, -0.3, 0.4, 1.2, 0.5][wave]
         values.append(base + index * 0.08 + offset)
     if future:
-        close_times[-1] = as_of + pd.Timedelta(minutes=1)
+        close_times[-1] = as_of + timedelta(minutes=1)
     return pd.DataFrame(
         {
-            "open_time": [stamp - pd.Timedelta(minutes=minutes) for stamp in close_times],
+            "open_time": [stamp - step for stamp in close_times],
             "close_time": close_times,
             "open": [v - 0.05 for v in values],
             "high": [v + 0.25 for v in values],
@@ -52,13 +58,23 @@ def _zigzag_frame(as_of: pd.Timestamp, interval: str, *, future: bool = False):
 
 
 class FakeClient:
-    def __init__(self, *, future: bool = False):
+    def __init__(
+        self,
+        *,
+        future: bool = False,
+        future_timeframe: str | None = None,
+    ):
         self.future = future
+        self.future_timeframe = future_timeframe
         self.calls = []
 
     def get_klines(self, symbol, interval, limit, as_of=None):
         self.calls.append((symbol, interval, limit, pd.Timestamp(as_of)))
-        return _zigzag_frame(pd.Timestamp(as_of), interval, future=self.future).tail(limit)
+        return _zigzag_frame(
+            pd.Timestamp(as_of),
+            interval,
+            future=self.future or interval == self.future_timeframe,
+        ).tail(limit)
 
 
 def _context(
@@ -161,6 +177,70 @@ def test_phase3_separates_generation_and_thesis_invalidation():
     assert mf["closed_bar_only"] is True
     assert mf["flow"]["available"] is True
     assert row["research_thesis_risk_ceiling_pct"] == pytest.approx(3.0)
+
+
+def test_phase3_projects_existing_owned_htf_and_explicit_lane_gaps():
+    state = build_invalidation_registry(
+        market_context_state=_state(_context()),
+        client=FakeClient(),
+        evaluated_at=NOW + timedelta(seconds=5),
+    )
+    row = state["contexts"][0]
+    mtf = row["multi_timeframe_structure"]
+
+    assert mtf["model"] == "SPOT_V4_M10_MULTI_TIMEFRAME_STRUCTURE_V1"
+    assert tuple(mtf["timeframes"]) == (
+        "1w", "1d", "4h", "1h", "15m", "5m", "1m"
+    )
+    assert mtf["available_timeframes"] == ["1d", "4h", "1h", "15m", "5m"]
+    assert mtf["unavailable_timeframes"] == ["1w", "1m"]
+    assert mtf["decision_authority"] == "NONE"
+    assert mtf["execution_effect"] == "NONE"
+    assert mtf["ready_mutation"] is False
+    assert state["counts"]["htf_structure_complete"] == 1
+
+    for timeframe in ("1d", "4h", "1h", "15m", "5m"):
+        payload = mtf["timeframes"][timeframe]
+        assert payload["availability"] == "AVAILABLE"
+        assert payload["status"] == "AVAILABLE"
+        assert payload["causal_boundary_verified"] is True
+        assert payload["closed_bar_cutoff"] <= row["market_data_as_of"]
+        assert payload["latest_high_label"] in {"HH", "LH"}
+        assert payload["latest_low_label"] in {"HL", "LL"}
+
+    assert mtf["timeframes"]["1w"]["availability"] == "UNAVAILABLE"
+    assert mtf["timeframes"]["1w"]["reason"] == (
+        "M10_OWNER_DOES_NOT_PUBLISH_1W_STRUCTURE"
+    )
+    assert mtf["timeframes"]["1m"]["availability"] == "UNAVAILABLE"
+    assert mtf["timeframes"]["1m"]["reason"] == (
+        "M10_OWNER_DOES_NOT_PUBLISH_1M_STRUCTURE"
+    )
+    assert row["source_cutoffs"]["1d_closed_bar_cutoff_at"]
+    assert row["source_cutoffs"]["4h_closed_bar_cutoff_at"]
+    assert row["source_cutoffs"]["1h_closed_bar_cutoff_at"]
+
+
+def test_phase3_htf_integrity_failure_does_not_destroy_existing_ltf_structure():
+    state = build_invalidation_registry(
+        market_context_state=_state(_context()),
+        client=FakeClient(future_timeframe="4h"),
+        evaluated_at=NOW + timedelta(seconds=5),
+    )
+    row = state["contexts"][0]
+    mtf = row["multi_timeframe_structure"]
+
+    assert row["geometry_complete"] is True
+    assert row["causal_boundary_verified"] is True
+    assert mtf["timeframes"]["15m"]["availability"] == "AVAILABLE"
+    assert mtf["timeframes"]["5m"]["availability"] == "AVAILABLE"
+    for timeframe in ("1d", "4h", "1h"):
+        assert mtf["timeframes"][timeframe]["availability"] == "UNAVAILABLE"
+        assert mtf["timeframes"][timeframe]["reason"] == (
+            "WAIT_INTEGRITY_FUTURE_CLOSED_BAR"
+        )
+    assert state["counts"]["htf_structure_complete"] == 0
+    assert state["ready_mutation"] is False
 
 
 def test_phase3_uses_exact_phase2_observation_boundary():

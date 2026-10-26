@@ -589,6 +589,18 @@ function renderCandidateDetail(payload) {
     ? lifecycle.current_structure : null;
   const lifecycleQualification = sourceVerified && lifecycle.current_qualification?.status === "EXACT_CURRENT_M19_QUALIFICATION"
     ? lifecycle.current_qualification : null;
+  const lifecycleTf = (name) => {
+    const x = lifecycleStructure?.timeframes?.[name] || {};
+    const bits = [
+      x.latest_high_label,
+      x.latest_low_label,
+      x.last_event_kind,
+      x.last_event_direction,
+    ].filter(Boolean);
+    if (x.status === "EXACT_CURRENT" && bits.length) return bits.join(" / ");
+    if (x.availability === "STALE") return "STALE · " + (x.reason || "M10 timeframe stale");
+    return "UNAVAILABLE · " + (x.reason || "M10 timeframe not published");
+  };
   const native = sourceVerified && lifecycle.native_watch_status === "EXACT_CURRENT_OWNER_WATCH_ONLY"
     ? lifecycle.native_pattern_lane_watch : null;
   const nativePatterns = Array.isArray(native?.pattern_evidence) ? native.pattern_evidence.filter(p => p?.status === "CONFIRMED") : [];
@@ -646,15 +658,13 @@ function renderCandidateDetail(payload) {
       <section class="workspace-detail-card">
         <h3>Exact Current Structure / Qualification</h3>
         <dl>${detailRows([
-          ["HTF 1D / 4H / 1H", lifecycleStructure
-            ? "UNAVAILABLE · M10 current does not publish HTF swing labels; no return inference"
-            : "UNAVAILABLE · exact-current M10 not verified"],
-          ["15M Structure", lifecycleStructure
-            ? [lifecycleStructure.timeframes?.["15m"]?.latest_high_label, lifecycleStructure.timeframes?.["15m"]?.latest_low_label, lifecycleStructure.timeframes?.["15m"]?.last_event_direction].filter(Boolean).join(" / ") || "UNAVAILABLE"
-            : "UNAVAILABLE"],
-          ["5M Structure", lifecycleStructure
-            ? [lifecycleStructure.timeframes?.["5m"]?.latest_high_label, lifecycleStructure.timeframes?.["5m"]?.latest_low_label, lifecycleStructure.timeframes?.["5m"]?.last_event_direction].filter(Boolean).join(" / ") || "UNAVAILABLE"
-            : "UNAVAILABLE"],
+          ["HTF 1D", lifecycleStructure ? lifecycleTf("1d") : "UNAVAILABLE · exact-current M10 not verified"],
+          ["HTF 4H", lifecycleStructure ? lifecycleTf("4h") : "UNAVAILABLE · exact-current M10 not verified"],
+          ["HTF 1H", lifecycleStructure ? lifecycleTf("1h") : "UNAVAILABLE · exact-current M10 not verified"],
+          ["15M Structure", lifecycleStructure ? lifecycleTf("15m") : "UNAVAILABLE"],
+          ["5M Structure", lifecycleStructure ? lifecycleTf("5m") : "UNAVAILABLE"],
+          ["Swing Bias 1W", lifecycleStructure ? lifecycleTf("1w") : "UNAVAILABLE"],
+          ["Scalp Trigger 1M", lifecycleStructure ? lifecycleTf("1m") : "UNAVAILABLE"],
           ["Execution Readiness", lifecycleQualification?.entry_execution_readiness?.state
             || lifecycleStructure?.execution_readiness?.state || "UNAVAILABLE"],
           ["Qualification", lifecycleQualification
