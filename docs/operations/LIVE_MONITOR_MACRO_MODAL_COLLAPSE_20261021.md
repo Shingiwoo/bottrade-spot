@@ -133,3 +133,35 @@ Existing `spot_v4_web/static/app.css` grouped `.primary4-grid` with other panels
 ### Safety and upstream authority
 
 Presentation-only `R1`. No API endpoint, Binance network request, new module/dependency/service/scheduler, Canonical BS READY, M19, M37, PAPER, Telegram, BE, LIVE or trade-order changes. Official Binance Developer documentation reviewed; the Spot API boundary is unchanged by this static CSS/HTML patch.
+
+
+## 2026-10-26 — Sesi 3: Nested reconciliation groups inside Analisis Lanjutan
+
+**FINAL_STATUS: PASS_WEB_P3_DEPLOYED_VERIFIED**, classification R1 existing Web presentation only. Implementation PR [#1657](https://github.com/Shingiwoo/bottrade-spot/pull/1657), merged SHA `5fd44136e58cbe76d4ff5c64161fb50093d70b58`.
+
+### Defect and minimal repair
+
+- `renderReconciliationGroups` previously inserted up to 16 secondary reconciliation card buttons directly into a 4-column desktop / single-column mobile grid. Expanding `#secondaryWorkflowDetails` produced a long mobile column with no internal grouping.
+- The same existing sorted/filterable maximum 16 rows remain authoritative in presentation. No reassignment of WATCH/REENTRY/CAPTURED/NOT NOW dispositions and no modification of current source eligibility, M19/M37, or Quick Lens filters.
+- The existing `#reconciliationGroupRows` now contains up to 4 native `<details class="reconciliation-row-group">` groups, each with up to 4 existing cards in original display order. Group labels show the actual positional range (e.g., 1–4, 5–8). Groups default closed.
+- Group `open` state is reconstructed from existing DOM on each read-only 30s data refresh to avoid unexpected closure while an operator is reading. No new state server, storage, timer, script module or API fetch.
+- The existing `button.reconciliation-mini-row` card and its exact `openCandidateWorkspace(row, "RECONCILIATION_" + reconciliationGroup(row).replace(" ", "_"))` handler, WHY/BLOCKER/NEXT, title, and 0-row empty-state text remain unchanged.
+- Nested group grid remains 4 columns desktop / 2 columns tablet / 1 column mobile. Four Priority slider Sesi 2 and desktop compact fonts are untouched. `#secondaryWorkflowDetails`, Trade Decision Board, Rotation Candidates, and PAPER remain unchanged.
+- Bumped `app.js` and `app.css` cache pins in existing `index.html` to `p3-reconciliation-nested-20261026-r1`.
+
+### Exact source QA and Web production receipt
+
+- Production baseline before patch: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p2-primary4-swipe-97d03b9f-20261026`.
+- Reviewed Git blobs: `app.js=609817c6c6ed697f5101d4fc4d7737232f243afc`; `app.css=4d0a9d7fa6c977617d647d28077c5e8a9bff7840`; `index.html=5a7896ecec31f74d09ed8ae01d64b66f571eda61`. Exactly these three Web runtime files differ from rollback.
+- `node --check` PASS; 4 focused repository test functions PASS on exact Git source isolated on VPS: new DOM fixture for counts 0/1/4/5/8/12/16/18, maximum 4 groups × 4 rows, native closed defaults, retained expanded state on rerender, exact candidate-button click behavior; existing Sesi 1 empty-state and Sesi 2 mobile-slider regression PASS. The existing CSS version assertion for Sesi 2 was updated to follow the intentionally changed P3 cache pin.
+- First pre-deployment `/health` was `UPDATING`; *no cutover occurred*. Follow-up 6/6 live reads were `FRESH`. Controlled retry then proved two consecutive `FRESH` baseline responses before cutover.
+- Root-owned immutable Web release staged and activated via atomic symlink and restart of **only** `fresh-rotation-web.service`:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p3-reconciliation-5fd44136-20261026`.
+- Rollback release preserved unchanged:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p2-primary4-swipe-97d03b9f-20261026`.
+- Production `/health` FRESH; `GET /` serves P3 app JS/CSS pins; served actual P3 `app.js` and `app.css` bytes match active reviewed Git release. `/api/v3/live-root` had 1 selected Primary-4 candidate, 91 reconciliation rows and M37 omission guard 0 at verification. These are time-varying observations, not hardcoded UI data.
+- Verified root production receipt read back through SentinelX:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-p3-reconciliation-5fd44136-20261026-receipt.json`.
+- **Live-browser screenshot/physical mobile swipe has not been tested for Sesi 3**, because the connected VPS lacks Chromium. Source-side DOM behavior tests and real production HTTP asset parity were separately confirmed. Do not claim full browser visual acceptance.
+- No paid GitHub Actions or other hosted CI; no Binance API/credential/trading request changes. The official Binance Spot API documentation remains the reference for existing external endpoints and is out of scope for this presentation-only patch.
+- Trading impact BS, canonical READY, PAPER, Telegram, BE, LIVE: **NO MUTATION**.
