@@ -469,7 +469,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** `PRE_GAINER`, `EARLY_IGNITION`, `ACTIVE_MOVER`, `HEALTHY_PULLBACK`, `SECOND_LEG_REACCELERATION`, `POST_EXPANSION`, `POST_EXPANSION_REJECTION`, `FAILED_IGNITION` sebagai stage evidence bila valid.
 - **Source/code utama:** `unified_opportunity_v1.py` memiliki `replay_movement_stages_v1`, `derive_movement_stage_facts_v1`; Library SOP V2.1; latest stage/Pattern native docs.
 - **Relasi/authority:** M12 lane hypotheses, M13 strategy/profile evidence, M14 requalification, M35 WATCH, M37 UI. **Integrasi penuh 8×14×3 tidak terbukti sebagai canonical trading authority.**
-- **Status/delta terbaru:** Sesi 4 PR #1675 / Web exact release `562aa80352506482fb2ed6aef872fdf2e2c0281d` menyelaraskan current Stage dengan owner continuation TTL 24h. Signed receipt <=24h pada exact Opportunity+episode dapat menjadi current; receipt lebih tua tetap history tetapi current status STALE; exact current episode tanpa signed receipt eksplisit UNAVAILABLE; tanpa current Opportunity eksplisit UNAVAILABLE. Ledger/producer M11 sendiri VERIFIED dan tidak diubah; production ledger saat verifikasi hanya membuktikan PRE_GAINER/EARLY_IGNITION. Tidak ada return/symbol-only Stage inference atau READY/PAPER/Telegram/BE/LIVE mutation.
+- **Status/delta terbaru:** PR #1699 / release 71b1c5f4f5f5d4c35106d616a27a9cec5134c208 mempertahankan Stage/TTL semantics dan memperbaiki bounded sampling: legacy tetap 5, S8 Native WATCH adaptive 5-8 dengan target revisit 12 cycle. Current proof 68/68 eligible tersentuh, latest first-visit sekitar 50 menit; natural cycle checked 7 dan tidak membuat Stage bila causal transition tidak ada. M19/M21, Primary-4, Telegram/PAPER/BE/LIVE tidak berubah.
 - **Access profile:** **S8 — Unified BS protected runtime UID979**
 - **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
 - **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
@@ -477,7 +477,6 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Network/secrets:** Current External Intel exception hanya DNS `127.0.0.53/32` + t.me `149.154.167.99/32`, `IPAddressDeny=any`; market transports harus existing-approved; no order credential.
 - **Acceptance repair:** Exact identity, timestamps, writer/service result, receipt/hash, natural timer cycle, mutation flags.
 - **Do-not-do:** No manual canonical JSON/ledger edit, no chmod shortcut, no broad egress, no synthetic READY.
-
 ### M12 — Canonical Lane / Strategy Matrix 14 Cells
 - **Fungsi:** menentukan horizon Lane `FAST|MEDIUM|SWING` dari exact-generation Phase-6; Strategy Matrix sebagai riset keluarga setup yang tervalidasi secara terpisah.
 - **Input:** M08 ID + M09 context + M10 structure + generation M14.

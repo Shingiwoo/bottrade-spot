@@ -1,3 +1,40 @@
+## M11 Adaptive Signed Current-Stage Coverage — 27 October 2026
+
+FINAL STATUS: PASS_M11_ADAPTIVE_CAUSAL_COVERAGE_DEPLOYED.
+
+Root cause: the healthy M11 owner sampled at most five exact-current Opportunities per cycle. With roughly 68-79 current Opportunities and separate active-Generation/other rotation, some rows could be revisited later than the causal 1H Stage event window.
+
+Repair PR #1699 / merge 71b1c5f4f5f5d4c35106d616a27a9cec5134c208:
+- Native WATCH minimum 5, maximum 8, target twelve five-minute cycles;
+- legacy path remains exactly 5;
+- active-Generation and other exact-current cohorts receive independently calculated slots;
+- no Stage transition rule or eight-stage taxonomy changed;
+- parent telemetry verifier only widens accepted checked count from 5 to 8.
+
+Baseline: 68 current rows, 66 without current signed M11, 1 stale, 1 exact-current; ledger 46 receipts (43 PRE_GAINER, 3 EARLY_IGNITION).
+
+QA:
+- focused M11/M37/S11: 208 PASS;
+- owner/hotpath/runtime: 118 PASS;
+- compile/diff check: PASS.
+
+Rejected 12-row prototype: approximately 41 seconds on copied state. Adaptive benchmark: checked 6 in approximately 26 seconds and found one genuine causal INITUSDT UNAVAILABLE -> PRE_GAINER / BASE_CONFIRMED receipt in the copy only. Production state was not mutated.
+
+Natural acceptance:
+- release: /opt/bottrade-spot/releases/71b1c5f4f5f5d4c35106d616a27a9cec5134c208;
+- cycle start 2026-10-26 23:35:03 CET, finish 23:38:17 CET;
+- wall 194.131s, exit 0/SUCCESS;
+- M11 checked 7, Native WATCH checked 7, observational append 4, signed receipts appended 0;
+- M21 evaluated 2026-10-26T22:38:11.869093Z, approximately 188.869s after start;
+- timer active/enabled.
+
+Coverage proof with exact deployed scheduler and current rows: eligible 68, active Generation 39, other 29, batch 7, seen 68/68 within twelve cycles, missing 0, last first-visit cycle index 9 (about 50m). Current signed Stage count intentionally did not jump; rows without causal signed events remain UNAVAILABLE.
+
+Safety: M11 decision authority NONE; no new scanner/service/timer; no synthetic Stage, symbol-only join, future/outcome inference, M19/M21 threshold change, Primary-4 change, Telegram/PAPER/BE/LIVE change. M21 remains sole READY owner and BE remains disconnected.
+
+Receipt: /mnt/spot/research/ops_audit_receipts/root/m11_stage_hourly_coverage_session_20261027.json
+SHA256: a79d86d3839accb4e10005168f982b7f35f9800a82a70537f4cc6d1173d98ef3.
+
 ## M36 Timer Recovery Post-Rollback — 27 October 2026
 
 FINAL STATUS: PASS_TIMER_RESTORED_STEADY_CADENCE_RECOVERED.
