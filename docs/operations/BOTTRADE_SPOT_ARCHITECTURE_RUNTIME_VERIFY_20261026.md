@@ -5,6 +5,27 @@
 **VPS:** `vmi3305168`, read via SentinelX; `2026-10-26T00:46:29Z` initial snapshot, with following reads within minutes.  
 **Prior Library snapshot:** `/BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB/` (historically correct at 2026-10-25 ~14:13 WIB; not a live-status guarantee).
 
+## Sesi 2 M08 Opportunity Continuity repair — 26 October 2026, 11:39–11:52 WIB
+
+**FINAL STATUS: PASS_M08_OPPORTUNITY_CONTINUITY_REASON_CODED.**
+
+This section supersedes only M08 continuity/current-history observability status. It does not loosen discovery admission, Generation, M19 qualification, Canonical READY, PAPER, Telegram, BE or LIVE.
+
+- **Root cause:** M08 retained one lineage record per symbol, but `classify_changes()` iterated only opportunities still present in the current source union. When an exact opportunity left the union, lineage could silently become `active_last_cycle=false` without an explicit departure event or reason. BMT therefore had valid historical discovery/episode evidence but no auditable answer for why the latest episode was no longer current.
+- **Repair:** PR #1662 merged as exact SHA `e7f2094edcb0a85d0520881d3a8d18f022eeeb98`. Existing M08 now publishes `first_seen_scope=CURRENT_OPPORTUNITY_EPISODE`; lineage `membership_state` / `membership_transition`; current absence reason codes; and `OPPORTUNITY_LEFT_CURRENT_UNION` only for a genuinely observed current→inactive transition.
+- **No hindsight reconstruction:** an episode already inactive before this repair keeps `last_exit_at=null` and `last_exit_reason_codes=[PREPATCH_EXIT_REASON_UNAVAILABLE]`. The repair never fabricates an old exit timestamp or rebinds history by symbol.
+- **Identity contract unchanged:** re-entry grace remains 24h and remains identity-only, not a setup/trading timeout. A real Pure-BS native `first_discovered_at` change can still mint a new opportunity episode. FAST refresh does not erase an independently anchored Pure-BS thesis.
+- **Tests:** 277 focused Opportunity / Stage / FAST-parent continuity / Early-Evidence tests PASS from the exact merged release before cutover.
+- **Deployment:** immutable release `/opt/bottrade-spot/releases/e7f2094edcb0a85d0520881d3a8d18f022eeeb98`; existing `spot-v4-unified-bs-v1.service` only. A later drop-in selects the exact merged release; no new service/timer and no forced mid-cycle restart.
+- **Natural production verify:** timer-launched invocation `f9c29aea8fbd40babcc2a5ccc7991a8a` ran the exact `e7f2094e...` release and completed `status=0/SUCCESS` at 2026-10-26 11:52:05 WIB. M08 summary status PASS, decision/execution authority unchanged.
+- **Fixtures after cutover:** DODO remains exact current `UO-ea120b0d0035b4212886` episode 9; ERA exact current `UO-b59926aad31fe305e022` episode 13; TREE exact current `UO-cc6ea04b393c95cd67c4` episode 15. All current rows state `first_seen_scope=CURRENT_OPPORTUNITY_EPISODE`.
+- **BMT remains historical/non-current:** it is not resurrected. Latest retained lineage is episode 19 `UO-2aba3ec6ddf61fd4161e`; current absence is reason-coded `FAST_STRENGTH_NOT_PRESENT_CURRENT`. Because its departure predates this patch, exact historical exit time/reason remains explicitly unavailable rather than inferred.
+- **Generation audit:** DODO/TREE exact current opportunities are `NO_ACTIVE_GENERATION / WAIT_REQUALIFICATION`; ERA is `NO_ACTIVE_GENERATION / WAIT_RETEST_CANDIDATE`; BMT has no current opportunity so generation is `NOT_EVALUATED`. No M14/M19 bypass was added.
+- **M37 safety:** current Web remained FRESH with `decision_authority=NONE`, `execution_effect=NONE`, `be_connected=false`. M37 still owns its own current/history presentation semantics; this Sesi 2 did not rewrite selector/UI.
+- **Rollback:** remove `zzzzzzzzzzz-m08-opportunity-continuity-e7f2094e.conf` and daemon-reload; the prior `b4f0305104b93149bba590d48839b3ffd36db9a0` release drop-in remains intact.
+
+Receipt: `/mnt/spot/research/ops_audit_receipts/root/m08_opportunity_continuity_session2_20261026.json`, SHA256 `24a2f785093334d02f55e34087a6ad4d53e0664a5ccaa5cc351bee38aa4969bb`.
+
 ## Sesi 1 M30/M36 Early Evidence Bridge writer ownership repair — 26 October 2026, 11:26–11:33 WIB
 
 **FINAL STATUS: PASS_M30_M36_EARLY_EVIDENCE_BRIDGE_WRITER_OWNERSHIP_REPAIRED.**

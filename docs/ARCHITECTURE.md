@@ -1,3 +1,15 @@
+## CURRENT M08 continuity repair delta — 26 October 2026, ~11:52 WIB
+
+**Git repair:** PR #1662 exact merge `e7f2094edcb0a85d0520881d3a8d18f022eeeb98`. **Effective Unified BS runtime:** the same immutable release; one natural timer-launched full cycle completed `status=0/SUCCESS`. Full evidence: [26 Oct runtime verification — Sesi 2](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md#sesi-2-m08-opportunity-continuity-repair--26-october-2026-11391152-wib).
+
+- **M08 continuity:** current rows now declare `first_seen_scope=CURRENT_OPPORTUNITY_EPISODE`. Lineage distinguishes `CURRENT` vs `INACTIVE_HISTORICAL`, records current absence reasons, and emits an exact `OPPORTUNITY_LEFT_CURRENT_UNION` only when the owner actually observes that transition.
+- **Historical safety:** pre-repair inactive episodes are not retrospectively reconstructed; unknown historical exit remains `PREPATCH_EXIT_REASON_UNAVAILABLE`. No symbol-only rebind.
+- **Fixtures:** DODO episode 9, ERA episode 13 and TREE episode 15 remain exact current opportunities. BMT remains non-current; latest historical lineage episode 19 is retained and its current absence is `FAST_STRENGTH_NOT_PRESENT_CURRENT`.
+- **Generation/READY boundary:** DODO/TREE remain WAIT_REQUALIFICATION, ERA WAIT_RETEST_CANDIDATE, BMT NOT_EVALUATED without a current opportunity. M19/M21, READY, PAPER, Telegram, BE and LIVE authority are unchanged.
+- **Rollback:** remove the M08 release-selector drop-in and daemon-reload to expose the already retained prior `b4f03051...` selector.
+
+---
+
 ## CURRENT source/runtime verification — 26 October 2026, ~07:46 WIB
 
 **Precedence:** latest read-only SentinelX VPS state > dated historical audit paragraphs. Git main at audit `10c7958ded6f57ed1080de3cb87126eb3e474248` (PR #1651 is checkout synchronization, not producer deployment); complete evidence in [26 Oct runtime verification](operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md). Frozen M01–M40 component topology / READY authority remains unchanged.
