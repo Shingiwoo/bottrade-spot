@@ -3052,9 +3052,48 @@ footer {
 
 @media (max-width: 680px) {
   .window-context-grid,
-  .primary4-grid,
   .reconciliation-group-rows {
     grid-template-columns: 1fr;
+  }
+
+  /* P2: mobile-only swipe lane for existing Primary-4 cards. */
+  .primary4-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, calc(100% - 34px));
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 11px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .primary4-grid:has(> :only-child) {
+    grid-auto-columns: minmax(0, 100%);
+    overflow-x: hidden;
+    scroll-snap-type: none;
+  }
+  .primary4-grid > .primary-candidate-card {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .primary4-grid:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .primary4-grid .primary-slot,
+  .primary4-grid .primary-disposition,
+  .primary4-grid .primary-source-line,
+  .primary4-grid .primary-facts dt,
+  .primary4-grid .primary-card-footer .muted {
+    font-size: 9px;
+  }
+  .primary4-grid .primary-facts dd {
+    font-size: 10px;
+  }
+  .primary4-grid .primary-card-actions .btn {
+    min-height: 36px;
+    font-size: 10px;
   }
 
   .reconciliation-strip-head {
