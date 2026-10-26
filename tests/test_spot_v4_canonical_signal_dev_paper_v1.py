@@ -1179,3 +1179,35 @@ def test_s10_pre_cutover_legacy_mapping_is_not_adopted_by_s8_broker(
         tmp_path, signal, telegram_mode="live", force=True
     )
     assert out["action"] == "NOOP_PRE_CUTOVER_NOT_BROKER_OWNED"
+
+
+def test_s10_old_ready_admitted_after_cutover_still_does_not_send(
+    runner_mod, mod, tmp_path, monkeypatch
+):
+    runner_mod._ensure_telegram_cutover(
+        tmp_path,
+        activated_at=datetime(2026, 10, 26, 10, 0, tzinfo=UTC),
+        baseline_signal_count=93,
+    )
+    signal = mod.make_paper_signal(
+        _row("BSP-old-ready-late-admit", "2026-10-26T09:59:00Z"),
+        admitted_at=datetime(2026, 10, 26, 10, 2, tzinfo=UTC),
+    )
+    monkeypatch.setattr(runner_mod, "_S8_TRUSTED_ROOT", Path("/trusted"))
+    monkeypatch.setattr(runner_mod, "_public_signal_id", lambda *_: "BS#900123458")
+    monkeypatch.setattr(
+        runner_mod,
+        "_explicit_route",
+        lambda *_: {"chat_id": "-1001", "message_thread_id": 77},
+    )
+    monkeypatch.setattr(
+        runner_mod,
+        "_s8_telegram_post",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            AssertionError("pre-cutover canonical READY must not be backfilled")
+        ),
+    )
+    out = runner_mod._telegram_delivery(
+        tmp_path, signal, telegram_mode="live"
+    )
+    assert out["action"] == "NOOP_PRE_CUTOVER_NOT_BROKER_OWNED"
