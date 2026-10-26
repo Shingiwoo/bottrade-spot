@@ -4522,3 +4522,40 @@ footer {
 .compact-session-prior > strong { font-size:10px; }
 .compact-session-prior > small { white-space:normal; overflow-wrap:anywhere; }
 @media (min-width:901px) and (max-width:1160px) { .live-compact-summary { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* Sesi 8: lifecycle radar facts remain presentation-only. Secondary cards
+   surface current lifecycle without requiring a per-coin modal. */
+.reconciliation-lifecycle-facts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 8px;
+  margin: 4px 0 3px;
+  padding: 6px 7px;
+  border: 1px solid rgba(37,49,64,.72);
+  border-radius: 6px;
+  background: rgba(8,14,22,.28);
+}
+.reconciliation-lifecycle-facts > div { min-width: 0; }
+.reconciliation-lifecycle-facts dt {
+  color: var(--muted);
+  font-size: 6.8px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+.reconciliation-lifecycle-facts dd {
+  margin: 1px 0 0;
+  color: var(--text);
+  font-size: 7.4px;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.reconciliation-lifecycle-facts .lifecycle-history {
+  grid-column: 1 / -1;
+  border-top: 1px dashed rgba(79,96,116,.5);
+  padding-top: 4px;
+}
+@media (max-width: 680px) {
+  .reconciliation-lifecycle-facts { grid-template-columns: 1fr; }
+  .reconciliation-lifecycle-facts .lifecycle-history { grid-column: auto; }
+}
