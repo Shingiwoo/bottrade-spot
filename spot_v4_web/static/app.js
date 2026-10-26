@@ -1503,6 +1503,30 @@ function reconciliationGroup(row) {
   return "WATCH";
 }
 
+function updateWatchCandidateViewport() {
+  // Limit the mobile Watch list to four *actual* card heights, not four records.
+  // The existing maximum of 16 cards remains available by internal scrolling.
+  const target = $("reconciliationGroupRows");
+  const panel = $("secondaryWatchDetails");
+  if (!target || !panel) return;
+  const cards = Array.from(target.children).filter(node => node.className === "reconciliation-mini-row");
+  const mobile = window.matchMedia("(max-width: 680px)").matches;
+  const scrollable = mobile && cards.length > 4;
+  target.classList.toggle("watch-four-card-scroll", scrollable);
+  const hint = $("watchListScrollHint");
+  if (hint) hint.hidden = !scrollable;
+  if (!scrollable || !panel.open) {
+    target.style.maxHeight = "";
+    return;
+  }
+  const top = target.getBoundingClientRect().top;
+  const fourthBottom = cards[3].getBoundingClientRect().bottom;
+  const exactFourCardHeight = Math.ceil(fourthBottom - top);
+  if (exactFourCardHeight > 0 && Number.isFinite(exactFourCardHeight)) {
+    target.style.maxHeight = exactFourCardHeight + "px";
+  }
+}
+
 function renderReconciliationGroups(payload) {
   const target = $("reconciliationGroupRows");
   if (!target) return;
@@ -1540,6 +1564,9 @@ function renderReconciliationGroups(payload) {
     empty.className = "primary-empty";
     empty.textContent = state.quickLenses.size ? "Tidak ada kandidat lain yang cocok dengan Filter Cepat." : "Belum ada kandidat tambahan untuk ditampilkan.";
     target.appendChild(empty);
+  }
+  if (typeof window !== "undefined") {
+    window.requestAnimationFrame(updateWatchCandidateViewport);
   }
 }
 
@@ -6618,6 +6645,13 @@ function clearCandidateSelection() {
   renderActiveRows(state.payload || {});
   renderSelectedDetail();
 }
+
+$("secondaryWatchDetails")?.addEventListener("toggle", () => {
+  window.requestAnimationFrame(updateWatchCandidateViewport);
+});
+window.addEventListener("resize", () => {
+  window.requestAnimationFrame(updateWatchCandidateViewport);
+});
 
 renderGlossary();
 $("glossarySearch")?.addEventListener("input", (ev) => renderGlossary(ev.target?.value || ""));
