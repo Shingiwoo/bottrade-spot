@@ -100,3 +100,36 @@ Existing `spot_v4_web/static/app.js:renderPrimary4()` rendered all 4 M37 `select
 - Independently read-back deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-p1-primary4-67105b9a-20261026-receipt.json`, status `PASS_WEB_P1_DEPLOYED_VERIFIED`.
 - CSS and unrelated Web assets byte-identical to rollback. Browser visual acceptance is **not claimed**; DOM regression and production GET/asset proof cover this Sesi 1 behavior.
 - Trading mutation flags: BS/READY/PAPER/Telegram/BE/LIVE **NO**. No Binance data endpoint or order request added.
+
+
+## 2026-10-26 — Sesi 2: Four Priority mobile swipe scroll-snap R1 Web
+
+**FINAL_STATUS: PASS_WEB_P2_DEPLOYED_VERIFIED** (scope: existing R1 presentation only). Implementation PR [#1655](https://github.com/Shingiwoo/bottrade-spot/pull/1655), merged source SHA `97d03b9ff1d0031057581bd577a794e0defcc3ae`.
+
+### Root cause and scope
+
+Existing `spot_v4_web/static/app.css` grouped `.primary4-grid` with other panels under `@media (max-width: 680px)`, enforcing `grid-template-columns: 1fr` and stacking candidate cards vertically on mobile. This session does not change Primary-4 selection, M37 source/slot/identity, buttons or backend.
+
+### Repair
+
+- At width **<=680 CSS px only**, Primary-4 now uses the existing grid in horizontal auto-flow with fixed track width `calc(100% - 34px)`, `overflow-x:auto`, `scroll-snap-type:x mandatory`, and per-card `scroll-snap-align:start` / `scroll-snap-stop:always`; next-card peek indicates swipe availability.
+- `:has(> :only-child)` makes zero/one existing card full width without horizontal scroll or snap. The Sesi 1 single empty-message behavior remains intact.
+- The existing desktop four-column and tablet two-column grid layout is unchanged. Font changes and minimum button height 36px are restricted to mobile `.primary4-grid`; **desktop 7–9px density is preserved**.
+- Existing `div#primary4Grid` has `role=region`, an accessible name and `tabindex=0` for keyboard access. Same card actions and existing JS listeners; **`app.js` is byte-identical to Sesi 1**. No library or JavaScript carousel added.
+- Bumped only the `app.css` cache pin in `index.html` to `p2-primary4-mobile-swipe-20261026-r1`.
+- Reused `tests/test_spot_v4_window_aware_live_funnel_k3_v1.py` for a targeted responsive CSS/semantic regression.
+
+### Tests, release and verified receipt
+
+- Early offline browser prototype identified that `minmax(0, calc(100% - 34px))` permitted tracks to shrink and fail to overflow. **Fixed** to `grid-auto-columns: calc(100% - 34px)` before final source QA/merge.
+- Offline headless Chromium + Playwright **isolated CSS-layout fixture** PASS 40/40 across viewport widths `360,390,430,680,681,768,1180,1181,1440,1920` and row counts `0,1,2,4`: 2+ cards swipe on mobile only, 0/1 full-width and no swipe, no horizontal page overflow, tablet/desktop grid preserved.
+- Three **targeted repository test functions PASS** on exact Git branch via VPS isolated test copy (mobile scroll-snap contract, existing Sesi1 0–4 render and existing CSS shell). This is not a claim that all legacy K3 static assertions pass.
+- Reviewed exact blobs: `app.css=d7c11d42e75ed1033e594c39d1fac82b689c4f54`; `index.html=d84e36e8afd60f33ee2f98b8da97140d6b9095ea`. `app.js=da898c492c8209d27e628dd32015732ac7ab5419` unchanged.
+- Trusted root-owned new release: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p2-primary4-swipe-97d03b9f-20261026`; previous release retained as rollback `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p1-primary4-67105b9a-20261026`.
+- Atomic `presentation/current` symlink cutover; restarted **only** `fresh-rotation-web.service`. Production GET `/health` returned `FRESH`, GET `/` served updated CSS pin/accessibility attributes, served `/static/app.css` hash matched exact release. GET `/api/v3/live-root`: `selected_count=1`, `omitted_without_reason_count=0` at verification (live values may change).
+- Independently read receipt `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-p2-primary4-swipe-97d03b9f-20261026-receipt.json` confirmed `PASS_WEB_P2_DEPLOYED_VERIFIED` and safe rollback path. Existing `app.js` and unrelated Web assets byte-identical to prior release.
+- **Live browser screenshot/swipe of the deployed site is not claimed**: connected VPS has no Chromium/Playwright, and the offline browser test used an isolated layout fixture. Source, real HTTP CSS, and runtime parity checks are verified independently.
+
+### Safety and upstream authority
+
+Presentation-only `R1`. No API endpoint, Binance network request, new module/dependency/service/scheduler, Canonical BS READY, M19, M37, PAPER, Telegram, BE, LIVE or trade-order changes. Official Binance Developer documentation reviewed; the Spot API boundary is unchanged by this static CSS/HTML patch.
