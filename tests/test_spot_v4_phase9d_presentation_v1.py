@@ -929,3 +929,169 @@ def test_actual_lifecycle_errors_still_mark_ui_degraded(sources):
     assert data["ui"]["blocked_signal_count"] == 0
     assert data["ui"]["lifecycle_error_count"] == 2
     assert "Lifecycle error terdeteksi (2)" in data["ui"]["message"]
+
+
+def test_m36_cycle_coherence_detects_lagging_downstream(monkeypatch, tmp_path):
+    import json
+    import spot_v4_web.app as module
+
+    monkeypatch.setattr(module, "RESEARCH", tmp_path)
+
+    rows = {
+        "spot_v4_bs_pure_discovery_refresh_v1/latest.json": ("observed_at", "2026-10-26T13:19:50Z"),
+        "spot_v4_fast_strength_ingress_v1/latest.json": ("evaluated_at", "2026-10-26T13:19:55Z"),
+        "spot_v4_unified_opportunity_v1/latest.json": ("evaluated_at", "2026-10-26T13:20:08Z"),
+        "spot_v4_unified_invalidation_research_v1/latest.json": ("evaluated_at", "2026-10-26T13:20:28Z"),
+        "spot_v4_unified_generation_requalification_v1/latest.json": ("evaluated_at", "2026-10-26T13:21:28Z"),
+        "spot_v4_final_entry_policy_v1/latest.json": ("evaluated_at", "2026-10-26T13:21:48Z"),
+        "spot_v4_unified_final_qualification_v1/latest.json": ("evaluated_at", "2026-10-26T13:12:15Z"),
+        "spot_v4_canonical_bs_plan_ready_v1/ready_feed.json": ("evaluated_at", "2026-10-26T13:12:20Z"),
+    }
+    for rel, (key, value) in rows.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({key: value}), encoding="utf-8")
+    fresh = tmp_path / "spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json"
+    fresh.parent.mkdir(parents=True, exist_ok=True)
+    fresh.write_text(
+        json.dumps({"metadata": {"captured_at_utc": "2026-10-26T13:19:52Z"}}),
+        encoding="utf-8",
+    )
+
+    state = module._canonical_cycle_coherence_state()
+    assert state["coherent"] is False
+    assert state["anchor"] == "2026-10-26T13:20:08Z"
+    assert state["lagging"] == ["M19", "M21"]
+
+
+def test_m36_cycle_coherence_accepts_completed_boundary(monkeypatch, tmp_path):
+    import json
+    import spot_v4_web.app as module
+
+    monkeypatch.setattr(module, "RESEARCH", tmp_path)
+
+    rows = {
+        "spot_v4_bs_pure_discovery_refresh_v1/latest.json": "2026-10-26T13:19:50Z",
+        "spot_v4_fast_strength_ingress_v1/latest.json": "2026-10-26T13:19:55Z",
+        "spot_v4_unified_opportunity_v1/latest.json": "2026-10-26T13:20:08Z",
+        "spot_v4_unified_invalidation_research_v1/latest.json": "2026-10-26T13:20:28Z",
+        "spot_v4_unified_generation_requalification_v1/latest.json": "2026-10-26T13:21:28Z",
+        "spot_v4_final_entry_policy_v1/latest.json": "2026-10-26T13:21:48Z",
+        "spot_v4_unified_final_qualification_v1/latest.json": "2026-10-26T13:22:13Z",
+        "spot_v4_canonical_bs_plan_ready_v1/ready_feed.json": "2026-10-26T13:22:18Z",
+    }
+    for rel, value in rows.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        key = "observed_at" if rel.endswith("spot_v4_bs_pure_discovery_refresh_v1/latest.json") else "evaluated_at"
+        path.write_text(json.dumps({key: value}), encoding="utf-8")
+    fresh = tmp_path / "spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json"
+    fresh.parent.mkdir(parents=True, exist_ok=True)
+    fresh.write_text(
+        json.dumps({"metadata": {"captured_at_utc": "2026-10-26T13:19:52Z"}}),
+        encoding="utf-8",
+    )
+
+    state = module._canonical_cycle_coherence_state()
+    assert state["coherent"] is True
+    assert state["lagging"] == []
+
+
+def test_m36_snapshot_cache_holds_last_completed_while_cycle_is_partial(monkeypatch):
+    import spot_v4_web.app as module
+
+    cached = {
+        "fingerprint": ("cycle-old",),
+        "value": {
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+            },
+            "marker": "last-completed",
+        },
+    }
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", cached)
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: ("cycle-new",))
+    monkeypatch.setattr(
+        module,
+        "_canonical_cycle_coherence_state",
+        lambda: {
+            "coherent": False,
+            "anchor": "2026-10-26T13:20:08Z",
+            "lagging": ["M19", "M21"],
+            "timestamps": {},
+        },
+    )
+    monkeypatch.setattr(
+        module,
+        "_snapshot_with_transient_retry",
+        lambda: (_ for _ in ()).throw(
+            AssertionError("partial cycle must not be rendered")
+        ),
+    )
+
+    result = module._snapshot_cached()
+    assert result["marker"] == "last-completed"
+    assert result["ui"]["status"] == "UPDATING"
+    assert result["ui"]["presentation_snapshot_mode"] == "LAST_COMPLETED_CANONICAL"
+    assert result["ui"]["canonical_update_in_progress"] is True
+    assert result["ui"]["update_reason"] == "CANONICAL_CYCLE_IN_PROGRESS:M19,M21"
+    assert cached["value"]["ui"]["status"] == "FRESH"
+
+
+def test_m36_snapshot_cache_fails_closed_if_partial_cycle_has_no_completed_cache(monkeypatch):
+    import pytest
+    import spot_v4_web.app as module
+
+    monkeypatch.setattr(module, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(module, "_producer_fingerprint", lambda: ("cycle-new",))
+    monkeypatch.setattr(
+        module,
+        "_canonical_cycle_coherence_state",
+        lambda: {
+            "coherent": False,
+            "anchor": "2026-10-26T13:20:08Z",
+            "lagging": ["M19", "M21"],
+            "timestamps": {},
+        },
+    )
+
+    with pytest.raises(module.Unavailable, match=module.CANONICAL_CYCLE_IN_PROGRESS_REASON):
+        module._snapshot_cached()
+
+
+def test_m36_cycle_coherence_detects_discovery_ahead_of_m08(monkeypatch, tmp_path):
+    import json
+    import spot_v4_web.app as module
+
+    monkeypatch.setattr(module, "RESEARCH", tmp_path)
+
+    def write(rel, payload):
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    write("spot_v4_bs_pure_discovery_refresh_v1/latest.json",
+          {"observed_at": "2026-10-26T13:31:28Z"})
+    write("spot_v4_bs_fresh_rotation_refresh_v1/fresh_rotation_top10_latest.json",
+          {"metadata": {"captured_at_utc": "2026-10-26T13:29:21Z"}})
+    write("spot_v4_fast_strength_ingress_v1/latest.json",
+          {"evaluated_at": "2026-10-26T13:29:22Z"})
+    write("spot_v4_unified_opportunity_v1/latest.json",
+          {"evaluated_at": "2026-10-26T13:29:23Z"})
+    for rel, stamp in (
+        ("spot_v4_unified_invalidation_research_v1/latest.json", "2026-10-26T13:29:40Z"),
+        ("spot_v4_unified_generation_requalification_v1/latest.json", "2026-10-26T13:30:00Z"),
+        ("spot_v4_final_entry_policy_v1/latest.json", "2026-10-26T13:30:10Z"),
+        ("spot_v4_unified_final_qualification_v1/latest.json", "2026-10-26T13:30:20Z"),
+        ("spot_v4_canonical_bs_plan_ready_v1/ready_feed.json", "2026-10-26T13:30:25Z"),
+    ):
+        write(rel, {"evaluated_at": stamp})
+
+    state = module._canonical_cycle_coherence_state()
+    assert state["coherent"] is False
+    assert state["lagging"] == ["M08"]
+    assert state["discovery_boundary"] == "2026-10-26T13:31:28Z"
