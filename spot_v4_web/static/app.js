@@ -1506,42 +1506,27 @@ function renderReconciliationGroups(payload) {
     })
     .slice(0, 16);
 
-  // Preserve expanded groups across the existing 30-second read-only refresh.
-  const expandedGroups = new Set(Array.from(
-    target.querySelectorAll(".reconciliation-row-group[open]"),
-    group => group.dataset.groupIndex
-  ));
+  // Keep all existing secondary rows in the Watch / Entry Ulang section.
+  // The four nested collapses belong to workflow sections, not candidate batches.
   target.replaceChildren();
-  for (let offset = 0; offset < rows.length; offset += 4) {
-    const groupIndex = offset / 4;
-    const group = document.createElement("details");
-    group.className = "reconciliation-row-group";
-    group.dataset.groupIndex = String(groupIndex);
-    group.open = expandedGroups.has(String(groupIndex));
-    const summary = document.createElement("summary");
-    summary.textContent = `Kelompok ${groupIndex + 1} · Kandidat ${offset + 1}–${Math.min(offset + 4, rows.length)}`;
-    const grid = document.createElement("div");
-    grid.className = "reconciliation-mini-group-grid";
-    rows.slice(offset, offset + 4).forEach(row => {
-      const item = document.createElement("button");
+  rows.forEach(row => {
+    const item = document.createElement("button");
     item.type = "button";
     item.className = "reconciliation-mini-row";
     const op = operationalExplanation(row);
     const presentation = operatorReconciliationDisposition(row, payload);
     item.innerHTML = `
-      <span class="reconciliation-group">${safeText(({WATCH:"Dipantau · WATCH",REENTRY:"Entry Ulang · REENTRY",CAPTURED:"Sudah Bergerak · CAPTURED","NOT NOW":"Belum Layak · NOT NOW"}[reconciliationGroup(row)] || reconciliationGroup(row)))}</span>
-      <strong>${safeText(row.symbol)}</strong>
-      <span>${safeText(presentation.label)}</span>
-      <small><b>ALASAN</b> ${safeText(op.why)}</small>
-      <small><b>HAMBATAN</b> ${safeText(op.blocker)}</small>
-      <small><b>PEMICU</b> ${safeText(op.next)}</small>`;
+    <span class="reconciliation-group">${safeText(({WATCH:"Dipantau · WATCH",REENTRY:"Entry Ulang · REENTRY",CAPTURED:"Sudah Bergerak · CAPTURED","NOT NOW":"Belum Layak · NOT NOW"}[reconciliationGroup(row)] || reconciliationGroup(row)))}</span>
+    <strong>${safeText(row.symbol)}</strong>
+    <span>${safeText(presentation.label)}</span>
+    <small><b>ALASAN</b> ${safeText(op.why)}</small>
+    <small><b>HAMBATAN</b> ${safeText(op.blocker)}</small>
+    <small><b>PEMICU</b> ${safeText(op.next)}</small>`;
     item.title = `WHY: ${op.why}\nBLOCKER: ${op.blocker}\nNEXT: ${op.next}`;
     item.addEventListener("click", () => openCandidateWorkspace(row, "RECONCILIATION_" + reconciliationGroup(row).replace(" ", "_")));
-      grid.appendChild(item);
-    });
-    group.append(summary, grid);
-    target.appendChild(group);
-  }
+
+    target.appendChild(item);
+  });
   if (!rows.length) {
     const empty = document.createElement("div");
     empty.className = "primary-empty";
