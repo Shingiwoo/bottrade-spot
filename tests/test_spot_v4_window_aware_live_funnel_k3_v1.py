@@ -84,3 +84,67 @@ def test_k3_mobile_cards_and_grouping_css_exist():
     assert ".primary-candidate-card" in css
     assert ".reconciliation-group-rows" in css
     assert "@media (max-width: 680px)" in css
+
+
+def test_k3_primary4_renders_only_populated_slots_node_smoke():
+    """Five count states plus sparse slots; retain authoritative slot positions."""
+    import shutil
+    import subprocess
+
+    if not shutil.which("node"):
+        # The source contract still gets a static check when Node is unavailable.
+        js = JS.read_text(encoding="utf-8")
+        assert "for (const { slot, row } of filledSlots)" in js
+        assert 'if (!filledSlots.length)' in js
+        return
+
+    js = JS.read_text(encoding="utf-8")
+    start = js.index("function renderPrimary4(payload) {")
+    end = js.index("\nfunction reconciliationGroup(", start)
+    render_function = js[start:end]
+    harness = r"""
+const vm = require("node:vm");
+const fs = require("node:fs");
+const renderSource = fs.readFileSync(0, "utf8");
+const patterns = [[], [1], [1,2], [1,2,3], [1,2,3,4], [2,4]];
+for (const slots of patterns) {
+  const container = { children: [], replaceChildren(){this.children=[];},
+    appendChild(child){this.children.push(child);} };
+  const context = {
+    $: id => id === "primary4Grid" ? container : null,
+    document: { createElement(tag) { return {
+      tagName: tag.toUpperCase(), className: "", classList: {add(){}},
+      dataset: {}, innerHTML: "", textContent: "",
+      querySelector(){return {insertAdjacentElement(){},addEventListener(){},disabled:false};}
+    }; } },
+    primaryRowForSlot: (_, slot) => slots.includes(slot) ? {symbol:"TEST"+slot+"USDT"} : null,
+    macroPresentationContext: () => ({tone:"neutral",label:"Research only"}),
+    quickLensMatches: () => true,
+    primaryTradeabilityPresentation: () => ({label:"WATCH",className:"watch",verified:false}),
+    operationalExplanation: () => ({why:"WAIT",blocker:"M19",next:"WAIT",blockerCode:"M19",nextCondition:"WAIT"}),
+    safeText: value => String(value),
+    reconciliationSources: () => "BS",
+    localTime: value => value,
+    primaryMtfFacts: () => "",
+    blockerAlertSpec: () => null,
+    attachPrimarySonarBadge: () => {},
+    openPrimarySonarSummary: () => {}
+  };
+  const render = vm.runInNewContext(renderSource+"\nrenderPrimary4", context);
+  render({candidate_reconciliation:{selection:{selected_count:slots.length}}});
+  const actual = container.children.filter(c=>c.tagName==="ARTICLE");
+  const ranks = actual.map(c=>Number((c.innerHTML.match(/class="primary-slot">#(\d+)/)||[])[1]));
+  if (JSON.stringify(ranks)!==JSON.stringify(slots)) throw Error("Unexpected slots: "+JSON.stringify({slots,ranks}));
+  if (actual.some(c=>c.className.includes("empty") || c.innerHTML.includes("No qualified current candidate"))) throw Error("Empty card shown");
+  if (!slots.length) {
+    if (container.children.length!==1 || container.children[0].tagName!=="DIV" ||
+        !container.children[0].textContent.includes("Belum ada kandidat")) throw Error("Single empty state missing");
+  } else if (container.children.length!==slots.length) throw Error("Extra placeholders rendered");
+}
+console.log("PASS primary4 0-4 plus sparse [2,4]");
+"""
+    result = subprocess.run(
+        ["node", "-e", harness], input=render_function,
+        capture_output=True, text=True, timeout=15, check=True
+    )
+    assert "PASS primary4" in result.stdout
