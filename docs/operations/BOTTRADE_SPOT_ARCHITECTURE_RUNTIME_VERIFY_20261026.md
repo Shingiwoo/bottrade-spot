@@ -1,3 +1,89 @@
+## Sesi 11 Regression Four-Coin + Negative Controls — 26 October 2026
+
+**FINAL STATUS: PASS_S11_FOUR_COIN_NEGATIVE_CONTROLS_NO_PRODUCTION_CHANGE.**
+
+### Scope and result
+
+The roadmap's final regression was executed after Sesi 1–10. No production defect requiring a repair was established, so Sesi 11 is test-only and has no runtime deployment.
+
+Regression PR #1688 merged at 8c92a2518fbd9ad2bf31fd1661ee5a201569ce97. The only Git delta is tests/test_spot_v4_session11_four_coin_negative_controls_20261026.py. Production files changed from the Sesi-10 main = 0.
+
+### Golden fixtures
+
+TREE:
+- representative retained M19 WAIT at 2026-10-23T20:17:03Z was followed by a large move;
+- historical replay classification remains OUTCOME_FALSE_NEGATIVE_POLICY_DEFECT_NOT_PROVEN;
+- later blockers included WAIT_15M_STRUCTURE_RESET, WAIT_5M_BEARISH_STRUCTURE and WAIT_INSIDE_ACTIVE_RESISTANCE;
+- Sesi 11 locks that later outcome/rank/extension cannot retroactively promote the decision or fill Primary-4.
+
+BMT:
+- representative exact UO-d61471a68dcfbfa5dd76 / UG-f64be7f869ac2e0e7fec was a historical FAST true positive;
+- Sesi 11 keeps exact current M19 qualification eligible as a positive control;
+- when only historical READY exists and no current Opportunity exists, the row remains HISTORY_ONLY and cannot be rebound by symbol.
+
+DODO:
+- representative exact UO-7450f2b13cdff8d246e1 / UG-769f23a2e991c740e733 was a historical FAST +4% true-positive control;
+- old external/Sonar evidence with an old Opportunity ID remains separated from a new same-symbol Opportunity;
+- the old evidence row cannot become current READY or enter Primary-4.
+
+ERA:
+- old exact UO-bd74b1a6b3a95dfa5ef6 / UG-d0ec861d4442fe16f574 remains a valid historical READY;
+- new UO-711ca3ba3ee7d11ee38b / UG-6ae2b34905b55dd28ef8 remains independent;
+- old READY is projected history-only for the new episode;
+- WAIT_RETEST remains fail-closed even though later market outcome was strongly positive.
+
+### Negative controls
+
+All PASS:
+
+1. Sonar BUY / dominant buy evidence plus failed or unfinished breakout cannot override M19.
+2. Transient positive RS without a qualified persistent lane cannot override M19.
+3. Stale source remains NOT_NOW.
+4. False/incomplete breakout remains WAIT rather than READY.
+5. Closed/old same-symbol Opportunity cannot donate Generation/READY to a new Opportunity.
+6. Historical READY cannot promote a current WAIT generation.
+7. Extended high-rank candidate remains CAPTURED/NOT-NOW and cannot fill Primary-4.
+8. HTF-bearish/LTF-bounce with an M19 structural-reset blocker remains NOT_NOW.
+
+### QA
+
+Merged-main focused regression:
+
+    172 passed
+
+The batch includes S11 contract plus M37 lifecycle, Primary-4, M14 Generation ownership, M19 qualification/evidence, Sonar forward-decision, Sonar lineage and Early Evidence bridge tests.
+
+Current live M37 also keeps TREE/BMT/DODO/ERA out of Primary-4. Current rows remain exact Opportunity rows; historical READY rows for ERA/BMT remain separate history-only rows.
+
+### Binance verification / causality
+
+Official Binance Spot REST documentation was rechecked. GET /api/v3/klines remains the public kline endpoint; klines are keyed by open time and the project-relevant intervals remain available.
+
+Independent Binance 5m market-data sanity checks confirmed the historical mover outcomes. Those post-decision bars were used only to validate the diagnostic outcome labels; they were not fed to M08/M09/M14/M18/M19/M21 or Primary-4 decisions.
+
+Causal safety remains:
+- future_source_read=false;
+- outcome_source_read=false;
+- retrospective_join=false;
+- symbol-only current-generation join=false;
+- M14 generation ownership = EXACT_OPPORTUNITY_ID_V1;
+- cross-opportunity generation reuse=false.
+
+### Runtime / deployment
+
+No deploy, service restart or timer mutation was performed because no production source changed.
+
+At close:
+- Web health = FRESH;
+- Unified BS timer = active;
+- Signal Dev timer = active;
+- S8 Telegram notifier = active;
+- decision authority of M37 remains NONE;
+- no BE/LIVE mutation.
+
+Receipt: /mnt/spot/research/ops_audit_receipts/root/session11_four_coin_negative_controls_20261026.json
+SHA256: f4d50b61b9df734a526ede1d742269c24f218024a0e1f7099ea98cbd03b29a8d.
+
 ## Sesi 10 Telegram Contract / Canonical Delivery Cutover — 26 October 2026
 
 **FINAL STATUS: PASS_TELEGRAM_CANONICAL_CUTOVER_ARMED_NO_BACKFILL.**

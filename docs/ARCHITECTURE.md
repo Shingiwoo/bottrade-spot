@@ -1,3 +1,20 @@
+## CURRENT Sesi 11 four-coin regression — 26 October 2026
+
+**Status:** PASS_S11_FOUR_COIN_NEGATIVE_CONTROLS_NO_PRODUCTION_CHANGE.
+
+Sesi 11 closes the roadmap regression for TREE/BMT/DODO/ERA without changing production selection, M18/M19 qualification, M21 READY, Telegram, PAPER, BE, or LIVE behavior.
+
+- TREE remains the large-move false-negative control: later price expansion does not retroactively convert causal WAIT/structural blockers into READY, and extended/rank-1 evidence cannot fill Primary-4.
+- BMT historical exact qualification remains a positive control, while a historical READY without a current Opportunity stays HISTORY_ONLY and cannot be symbol-only rebound.
+- DODO historical exact qualifications remain positive controls; old external/Sonar evidence cannot bind to a different current Opportunity.
+- ERA old exact READY remains valid only for its old Opportunity/Generation. The later exact episode remains independent and WAIT_RETEST is not bypassed because price subsequently expanded.
+- Negative controls cover Sonar BUY without valid breakout, transient RS, stale source, incomplete/false breakout, same-symbol new Opportunity, historical READY with current WAIT, extended high-rank candidate, and HTF-bearish/LTF-bounce with structural-reset blocker.
+- Exact merged regression suite: 172 PASS. PR #1688 / merge 8c92a2518fbd9ad2bf31fd1661ee5a201569ce97 adds tests only; production runtime files changed = 0.
+
+Historical outcomes are diagnostic only. Future bars/outcomes are not input to decision helpers.
+
+---
+
 ## CURRENT Sesi 10 Telegram canonical cutover — 26 October 2026
 
 **Status:** PASS_TELEGRAM_CANONICAL_CUTOVER_ARMED_NO_BACKFILL.
