@@ -293,24 +293,24 @@
       <div class="panel-head live-funnel-head">
         <div>
           <div class="eyebrow">WINDOW-AWARE LIVE FUNNEL · PRESENTATION ONLY</div>
-          <h2>Four Priority Candidates</h2>
-          <p class="muted">Primary-4 dari Candidate Reconciliation. Session prior hanya konteks historis; bukan hard gate dan bukan authority entry.</p>
+          <h2>4 Kandidat Prioritas</h2>
+          <p class="muted">Empat prioritas dari data BS. Riwayat sesi hanya konteks, bukan izin untuk entry.</p>
         </div>
         
       </div>
 
       <div class="quick-lens-shell" aria-label="Quick Lens">
         <div class="quick-lens-row">
-          <span class="decision-filter-label">Quick Lens</span>
-          <button class="btn mini quick-lens-btn" data-quick-lens="BEST_NOW">BEST NOW</button>
-          <button class="btn mini quick-lens-btn" data-quick-lens="NEAR_ENTRY">NEAR ENTRY</button>
-          <button class="btn mini quick-lens-btn" data-quick-lens="ONE_BLOCKER">ONE BLOCKER</button>
-          <button class="btn mini quick-lens-btn" data-quick-lens="MULTI_SOURCE">MULTI-SOURCE</button>
-          <button class="btn mini quick-lens-btn" data-quick-lens="NON_CHASE">NON-CHASE</button>
-          <button class="btn mini quick-lens-btn" data-quick-lens="EXTERNAL_LEAD">EXTERNAL LEAD</button>
-          <button id="quickLensReset" class="btn mini secondary" type="button">RESET</button>
+          <span class="decision-filter-label">Filter Cepat</span>
+          <button class="btn mini quick-lens-btn" data-quick-lens="BEST_NOW">PRIORITAS</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="NEAR_ENTRY">DEKAT ENTRY</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="ONE_BLOCKER">1 HAMBATAN</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="MULTI_SOURCE">MULTI-SUMBER</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="NON_CHASE">ANTI-KEJAR</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="EXTERNAL_LEAD">SUMBER EKSTERNAL</button>
+          <button id="quickLensReset" class="btn mini secondary" type="button">HAPUS FILTER</button>
         </div>
-        <div id="quickLensStatus" class="performance-note">No active lens · Primary-4 tetap terlihat.</div>
+        <div id="quickLensStatus" class="performance-note">Tidak ada filter aktif · kandidat prioritas tetap terlihat.</div>
       </div>
 
       <div id="primary4Grid" class="primary4-grid" role="region" aria-label="Kandidat prioritas" tabindex="0" aria-live="polite">
@@ -319,12 +319,12 @@
 
     </section>
     <details id="secondaryWorkflowDetails" class="bs-secondary-workflow">
-      <summary class="bs-secondary-workflow-toggle"><strong>Analisis Lanjutan</strong><span>Watch / Reentry · Trade Decision Board · Rotation Candidates · Open PAPER Positions</span></summary>
+      <summary class="bs-secondary-workflow-toggle"><strong>Analisis Lanjutan</strong><span>Dipantau / Entry Ulang · Keputusan Trading · Kandidat Rotasi · Posisi Simulasi (PAPER) Aktif</span></summary>
       <div class="bs-secondary-workflow-content">
       <div class="reconciliation-strip-head">
         <div>
-          <strong>Watch / Reentry / Captured / Not Now</strong>
-          <span class="muted">Kandidat terlindungi tidak hilang saat keluar dari Primary-4.</span>
+          <strong>Dipantau / Entry Ulang / Sudah Bergerak / Belum Layak</strong>
+          <span class="muted">Kandidat lain tetap tercatat meskipun tidak masuk empat prioritas.</span>
         </div>
         <span id="reconciliationStripStatus" class="performance-note">Memuat…</span>
       </div>
@@ -335,29 +335,29 @@
       <section class="panel comparison-panel trade-decision-panel">
         <div class="panel-head">
           <div>
-            <div class="eyebrow">MAIN OPERATOR WORKFLOW <span class="decision-readonly-label">READ ONLY</span></div>
-            <h2>Trade Decision Board <span class="decision-heading-muted">/ Trading Lane</span></h2>
+            <div class="eyebrow">PANDUAN KEPUTUSAN <span class="decision-readonly-label">HANYA BACA</span></div>
+            <h2>Papan Keputusan Trading <span class="decision-heading-muted">/ Gaya Trading</span></h2>
             <p class="muted">Pilih gaya trading, baca alasan dan kondisi berikutnya. Hanya rencana BS dengan identitas current terverifikasi yang boleh ditampilkan; tampilan ini tidak mengeksekusi order.</p>
           </div>
-          <span id="decisionBoardStatus" class="performance-note">Memuat decision board…</span>
+          <span id="decisionBoardStatus" class="performance-note">Memuat keputusan trading…</span>
         </div>
 
         <div class="decision-filter-shell" aria-label="Trade Decision Board filters">
           <div class="decision-filter-row">
-            <span class="decision-filter-label">Lane</span>
+            <span class="decision-filter-label">Gaya</span>
             <button class="btn mini active" data-decision-lane="ALL">SEMUA</button>
             <button class="btn mini" data-decision-lane="FAST" title="FAST: horizon trading, bukan profit tetap">SCALPING · FAST</button>
             <button class="btn mini" data-decision-lane="MEDIUM" title="MEDIUM: dapat melewati satu sesi">DAY TRADING · MEDIUM</button>
             <button class="btn mini" data-decision-lane="SWING">SWING · SWING</button>
           </div>
           <div class="decision-filter-row">
-            <span class="decision-filter-label">Action</span>
+            <span class="decision-filter-label">Tindakan</span>
             <button class="btn mini active" data-decision-action="ALL">SEMUA</button>
             <button class="btn mini" data-decision-action="ENTRY">ENTRY NOW</button>
-            <button class="btn mini" data-decision-action="NEAR">NEAR</button>
-            <button class="btn mini" data-decision-action="WATCH">WATCH</button>
-            <button class="btn mini" data-decision-action="WAIT">WAIT</button>
-            <button class="btn mini" data-decision-action="SKIP">SKIP</button>
+            <button class="btn mini" data-decision-action="NEAR">DEKAT ENTRY</button>
+            <button class="btn mini" data-decision-action="WATCH">PANTAU</button>
+            <button class="btn mini" data-decision-action="WAIT">TUNGGU</button>
+            <button class="btn mini" data-decision-action="SKIP">LEWATI</button>
           </div>
         </div>
 
@@ -371,16 +371,16 @@
             <colgroup><col class="decision-col-coin"><col class="decision-col-action"><col class="decision-col-why"><col class="decision-col-next"><col class="decision-col-evidence"><col class="decision-col-plan"></colgroup>
             <thead>
               <tr>
-                <th scope="col">Coin / Lane</th>
-                <th scope="col">Current Action</th>
-                <th scope="col">WHY / Alasan</th>
-                <th scope="col">NEXT / Pemicu</th>
-                <th scope="col">Current Evidence</th>
+                <th scope="col">Koin / Gaya</th>
+                <th scope="col">Tindakan Saat Ini</th>
+                <th scope="col">Alasan</th>
+                <th scope="col">Pemicu Berikutnya</th>
+                <th scope="col">Bukti Terkini</th>
                 <th scope="col">Entry / SL / TP</th>
               </tr>
             </thead>
             <tbody id="decisionBoardRows">
-              <tr><td colspan="6" class="loading">Memuat current decision evidence…</td></tr>
+              <tr><td colspan="6" class="loading">Memuat bukti keputusan terkini…</td></tr>
             </tbody>
           </table>
         </div>
@@ -394,10 +394,10 @@
       <section class="panel comparison-panel rotation-source-panel">
         <div class="panel-head">
           <div>
-            <h2>Rotation Candidates</h2>
+            <h2>Kandidat Rotasi</h2>
             <p class="muted"><strong>Full-width detailed source candidate view.</strong> Broader current BS/Fresh Rotation pool. Current PRE-SIGNAL rows tetap dalam canonical presentation order; UNIFIED dan RESERVE tetap dibedakan; bukan Trade Decision Board dan bukan READY authority.</p>
           </div>
-          <span id="rotationSourceStatus" class="performance-note">Memuat source pool…</span>
+          <span id="rotationSourceStatus" class="performance-note">Memuat kandidat dari sumber…</span>
         </div>
 
         <div class="table-wrap comparison-table-wrap">
@@ -425,7 +425,7 @@
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>Open PAPER Positions</h2>
+          <h2>Posisi Simulasi (PAPER) Aktif</h2>
           <p class="muted">Hanya economic exposure dengan position_state=OPEN. Angka ini mewakili posisi/capital slot aktif, bukan seluruh observation lifecycle.</p>
         </div>
         <button id="copyActiveBtn" class="btn secondary icon-only" title="Copy Active" aria-label="Copy Active">📋</button>
