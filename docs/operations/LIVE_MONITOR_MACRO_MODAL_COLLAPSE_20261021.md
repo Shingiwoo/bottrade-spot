@@ -253,3 +253,17 @@ Completed sequentially: Sesi 1 (hide unfilled Primary-4 cards), Sesi 2 (mobile P
 - `GET /api/v3/live-root` after deployment returned M37 selected_count 2 and omission guard 0 (observational live values; no model change).
 - **Real mobile/desktop browser screenshot and pointer/touch testing are not claimed.** Production HTTP/DOM-template, health, code behavior fixture and asset parity pass; connected VPS lacks suitable GUI browser tooling.
 - Boundary: existing R1 Web-only presentation correction; no mutation of BS/M37/M19, canonical READY, PAPER, Telegram, BE, LIVE or Binance endpoints/trade execution.
+
+## 2026-10-26 — Watch / Entry Ulang: viewport empat kartu mobile
+
+**FINAL_STATUS: PASS_WEB_WATCH4_SCROLL_DEPLOYED_VERIFIED.** Implementasi PR #1671, SHA `96ad799a853ab55ba29bc24ed0f10d070cf29877`.
+
+Masukan operator: screenshot mobile menunjukkan banyak kartu Watch tersusun memanjang. Permintaan bukan menyaring daftar hingga empat kandidat, melainkan menampilkan **empat kartu sekaligus** dalam area dengan scroll vertikal internal. Daftar sebelumnya tetap tersedia sampai 16 kandidat; tidak ada collapse tambahan pada kartu.
+
+File Web `app.js` menghitung `maxHeight` hingga batas bawah kartu keempat dengan ukuran aktual tiap kartu, saat Watch dibuka, data diperbarui, atau viewport diubah. CSS membatasi scroll pada layar maksimal 680px hanya jika kartu lebih dari empat. `index.html` menambahkan nama region dan petunjuk scroll. Dalam 0–4 kandidat tidak dipaksa scroll. Empat collapse Analisis Lanjutan dan filter Quick Lens tetap.
+
+Bukti: 9 tes terfokus PASS, JavaScript syntax PASS. File source yang berubah hanya `index.html`, `app.js`, `app.css`. Blob Git: `1570c125ef6cf5242646f246d08b3b2503a864ac`, `669e22d531f28747b8b304b6aaf33907b331f089`, `df8c59fe25169640eee0228bd7c43b3dc76955e3`.
+
+Release aktif: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-watch4-scroll-96ad799a-20261026`. Rollback: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-m10-htf-ltf-fc0fd434-20261026`. Receipt VPS: `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-watch4-scroll-96ad799a-20261026-receipt.json`.
+
+Service `fresh-rotation-web.service` ACTIVE, HTTP `/health` FRESH setelah restart Web-only, aset JS/CSS yang dilayani cocok byte-for-byte dengan source release, M37 omission guard 0 dan selected_count 2 saat verifikasi. Tidak ada perubahan pada BS/READY/PAPER/Telegram/BE/LIVE maupun integrasi Binance. Browser mobile langsung belum diuji; tidak diklaim lulus secara visual.
