@@ -574,7 +574,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** `entry_plan`, execution mode, trigger, entry zone/reference, planned stop kandidat, blockers.
 - **Source/code utama:** `final_entry_policy_research_v1.py`, `mtf_entry_requalification_bridge_v1.py`, `lane_entry_timing_v1.py`, `docs/canonical/sectors/ENTRY.md`.
 - **Relasi/authority:** ke M19; tidak bisa menyatakan READY sendiri. SOP V2.1 utama, addendum V2.2 **experimental observation**, bukan override gate.
-- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Status/delta terbaru:** Sesi 7 PASS_M18_M19_CAUSAL_QUALIFICATION_REPLAY_NO_CODE_CHANGE. Replay exact ERA menunjukkan M18 new episode UO-711ca... / UG-6ae2... WAIT_RETEST sejak ~07:10 WIB, transient ENTRYABLE 07:21 WIB, lalu kembali WAIT_RETEST ~07:30. Transient M18 entryable bukan READY dan bukan full valid-entry window; M19 tetap wajib lulus. Closed-bar replay membuktikan no future/outcome read.
 - **Access profile:** **S8 — Unified BS protected runtime UID979**
 - **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
 - **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
@@ -589,7 +589,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** QUALIFIED vs WAIT/SKIP alasan yang dapat ditelusuri; selected structural invalidation.
 - **Source/code utama:** `final_qualification_evidence_v1.py`, `canonical_medium_swing_admission_v1.py`, `docs/canonical/sectors/QUALIFICATION.md`.
 - **Relasi/authority:** M20/M21; **CANONICAL QUALIFICATION**, tidak memakai TP1 sebagai minimum room-to-prior-high. Fail closed jika missing exact owner dependency.
-- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Status/delta terbaru:** Sesi 7 replay membuktikan M19 exact availability bekerja: DODO pernah 5x qualified FAST, BMT 1x qualified FAST; TREE memiliki exact M19 rows tetapi 0 qualified karena causal lane/execution/resistance blockers; ERA new episode 07:21 tidak memiliki reviewable lane dan resistance/reclaim juga belum accepted. Outcome false-negative tidak otomatis policy defect. Current four fixtures memiliki M19 rows exact dan fail-closed dari Phase5. M21 tetap satu-satunya READY authority; no threshold/bypass change.
 - **Access profile:** **S8 — Unified BS protected runtime UID979**
 - **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
 - **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
