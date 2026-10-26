@@ -37,6 +37,10 @@ def _sources(*, qualification_generation=GEN, structure_market_context=MCID):
         "receipt_id": "a" * 64,
         "history_scope": "SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY",
         "canonical_ready": False,
+        "current_lifecycle_eligible": True,
+        "current_lifecycle_age_seconds": 2400.0,
+        "current_lifecycle_status": "CURRENT_ATTESTATION_WINDOW",
+        "current_lifecycle_reason": None,
     }]
     market = {
         "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",

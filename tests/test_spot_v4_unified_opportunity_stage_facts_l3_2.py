@@ -163,6 +163,106 @@ def assert_read_only(out):
         assert out[key] is False
 
 
+def test_full_m11_lifecycle_progression_is_event_sourced_not_return_inferred():
+    def fact(kind, at, price, **extra):
+        return {
+            "event_kind": kind,
+            "symbol": OPP["symbol"],
+            "opportunity_id": OPP["opportunity_id"],
+            "market_context_id": OPP["market_context_id"],
+            "source_close_time": iso(at),
+            "timeframe": "1h",
+            "close_price": price,
+            "closed_bar_validated": True,
+            **extra,
+        }
+
+    observations = [
+        fact("BASE_CONFIRMED", PREV, 101.0),
+        fact(
+            "FIRST_RECLAIM_ACCEPTED",
+            PREV + timedelta(minutes=15),
+            107.0,
+            generation_id="G1",
+        ),
+        fact(
+            "IMPULSE_CONTINUATION_ACCEPTED",
+            PREV + timedelta(minutes=30),
+            112.0,
+            first_leg_high=118.0,
+        ),
+        fact(
+            "PULLBACK_SUPPORT_HELD",
+            PREV + timedelta(minutes=45),
+            110.0,
+            base_support=102.0,
+        ),
+        fact(
+            "SECOND_LEG_RECLAIM_ACCEPTED",
+            PAST_CLOSE,
+            112.0,
+            generation_id="G2",
+            reclaim_level=107.0,
+        ),
+        fact(
+            "EXPANSION_EXTENDED",
+            PAST_CLOSE + timedelta(minutes=15),
+            121.0,
+        ),
+        fact(
+            "EXPANSION_REJECTED",
+            PAST_CLOSE + timedelta(minutes=30),
+            116.0,
+        ),
+    ]
+    state = replay_movement_stages_v1(
+        OPP,
+        observations,
+        evaluated_at=NOW,
+    )
+    assert [row["to"] for row in state["transitions"]] == [
+        "PRE_GAINER",
+        "EARLY_IGNITION",
+        "ACTIVE_MOVER",
+        "HEALTHY_PULLBACK",
+        "SECOND_LEG_REACCELERATION",
+        "POST_EXPANSION",
+        "POST_EXPANSION_REJECTION",
+    ]
+    assert state["stage"] == "POST_EXPANSION_REJECTION"
+    assert state["first_generation_id"] == "G1"
+    assert state["second_leg_generation_id"] == "G2"
+    assert state["decision_authority"] == "NONE"
+    assert state["ready_mutation"] is False
+
+    failed = replay_movement_stages_v1(
+        OPP,
+        [
+            fact("BASE_CONFIRMED", PREV, 101.0),
+            fact(
+                "FIRST_RECLAIM_ACCEPTED",
+                PREV + timedelta(minutes=15),
+                107.0,
+                generation_id="G1",
+            ),
+            fact(
+                "IGNITION_FAILED",
+                PREV + timedelta(minutes=30),
+                99.0,
+            ),
+        ],
+        evaluated_at=NOW,
+    )
+    assert failed["stage"] == "FAILED_IGNITION"
+    assert [row["to"] for row in failed["transitions"]] == [
+        "PRE_GAINER",
+        "EARLY_IGNITION",
+        "FAILED_IGNITION",
+    ]
+    assert failed["decision_authority"] == "NONE"
+    assert failed["ready_mutation"] is False
+
+
 def test_no_real_source_trigger_is_not_invented():
     out=bridge()
     assert out["status"] == "NO_NEW_VERIFIED_STAGE_EVENT"

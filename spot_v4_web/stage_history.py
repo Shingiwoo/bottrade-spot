@@ -9,6 +9,7 @@ from pathlib import Path
 STAGES = frozenset(('PRE_GAINER','EARLY_IGNITION','ACTIVE_MOVER','HEALTHY_PULLBACK',
  'SECOND_LEG_REACCELERATION','POST_EXPANSION','POST_EXPANSION_REJECTION','FAILED_IGNITION'))
 SCOPE = 'SIGNED_UNIFIED_BS_WATCH_HISTORY_ONLY'
+CURRENT_LIFECYCLE_MAX_AGE_SECONDS = 24 * 3600
 
 
 def _utc(raw):
@@ -71,13 +72,30 @@ def load_stage_history(path: Path, *, evaluated_at, limit=32, trusted_owner_uid=
                     raw.get('previous_market_context_id') != accepted[previous].get('market_context_id')):
                     return []
             accepted[rid] = raw
+            age_seconds = max(0.0, (now - evaluated).total_seconds())
+            current_eligible = age_seconds <= CURRENT_LIFECYCLE_MAX_AGE_SECONDS
             out.append({
                 'symbol':symbol, 'opportunity_id':oid, 'episode_index':episode,
                 'stage':raw['stage'], 'previous_stage':raw.get('previous_stage'),
                 'event_kind':raw.get('event_kind'),
                 'pattern_label_at_event':raw.get('pattern_label'),
+                'market_context_id':raw.get('market_context_id'),
                 'observed_at':evaluated.isoformat(), 'source_close_time':closed.isoformat(),
                 'receipt_id':rid, 'history_scope':SCOPE, 'canonical_ready':False,
+                # M11 producer only permits signed cross-snapshot continuation
+                # from a prior receipt no older than 24h. Keep older receipts
+                # traceable as history, but never attest them as current Stage.
+                'current_lifecycle_eligible':current_eligible,
+                'current_lifecycle_age_seconds':age_seconds,
+                'current_lifecycle_status':(
+                    'CURRENT_ATTESTATION_WINDOW'
+                    if current_eligible
+                    else 'STALE_CURRENT_ATTESTATION_WINDOW'
+                ),
+                'current_lifecycle_reason':(
+                    None if current_eligible
+                    else 'SIGNED_STAGE_RECEIPT_OVER_24H_CURRENT_ATTESTATION_WINDOW'
+                ),
             })
         out.sort(key=lambda r:(r['observed_at'],r['receipt_id']))
         cap = 1500 if current_lifecycle is True else 64

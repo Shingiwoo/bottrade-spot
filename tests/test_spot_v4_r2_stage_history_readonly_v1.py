@@ -141,3 +141,69 @@ def test_current_lifecycle_can_retain_valid_stage_older_than_legacy_global_64(tm
     )
     assert len(current) == 71
     assert any(row["opportunity_id"] == "UO-KEEP" for row in current)
+
+
+def test_current_lifecycle_marks_over_24h_receipt_stale_but_preserves_history(tmp_path):
+    stale = receipt(
+        evaluated_at='2026-10-14T02:00:00+00:00',
+        source_close_time='2026-10-14T01:59:59+00:00',
+    )
+    path = write(tmp_path, [stale])
+    owner_uid = path.stat().st_uid
+    events = load_stage_history(
+        path,
+        evaluated_at=NOW,
+        limit=1500,
+        trusted_owner_uid=owner_uid,
+        current_lifecycle=True,
+    )
+    assert len(events) == 1
+    assert events[0]['stage'] == 'PRE_GAINER'
+    assert events[0]['current_lifecycle_eligible'] is False
+    assert events[0]['current_lifecycle_status'] == 'STALE_CURRENT_ATTESTATION_WINDOW'
+    assert events[0]['current_lifecycle_reason'] == (
+        'SIGNED_STAGE_RECEIPT_OVER_24H_CURRENT_ATTESTATION_WINDOW'
+    )
+
+    out = candidate(
+        stage_history=events,
+        stage_current_enabled=True,
+        stage_source_evaluated_at=NOW,
+    )
+    row = out['rows'][0]
+    assert row['movement_stage_current'] is None
+    assert row['movement_stage_status'] == (
+        'STALE_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11'
+    )
+    assert row['movement_stage_reason'] == (
+        'SIGNED_STAGE_RECEIPT_OVER_24H_CURRENT_ATTESTATION_WINDOW'
+    )
+    assert row['movement_stage_latest_signed_at'] == events[0]['observed_at']
+    assert row['movement_stage_history'][0]['stage'] == 'PRE_GAINER'
+    assert row['canonical_ready'] is False
+
+
+def test_current_lifecycle_under_24h_receipt_can_attest_current_stage(tmp_path):
+    current = receipt()
+    path = write(tmp_path, [current])
+    owner_uid = path.stat().st_uid
+    events = load_stage_history(
+        path,
+        evaluated_at=NOW,
+        limit=1500,
+        trusted_owner_uid=owner_uid,
+        current_lifecycle=True,
+    )
+    assert events[0]['current_lifecycle_eligible'] is True
+    assert events[0]['current_lifecycle_status'] == 'CURRENT_ATTESTATION_WINDOW'
+    out = candidate(
+        stage_history=events,
+        stage_current_enabled=True,
+        stage_source_evaluated_at=NOW,
+    )
+    row = out['rows'][0]
+    assert row['movement_stage_current'] == 'PRE_GAINER'
+    assert row['movement_stage_status'] == (
+        'EXACT_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11'
+    )
+    assert row['movement_stage_reason'] is None

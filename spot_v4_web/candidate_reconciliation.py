@@ -1337,7 +1337,25 @@ def build_candidate_reconciliation(
             (row["symbol"], str(row.get("opportunity_id") or ""), row.get("episode_index")),
             [],
         )
-        current_stage = row_stage_history[-1] if stage_current_enabled and row_stage_history else None
+        latest_signed_stage = row_stage_history[-1] if row_stage_history else None
+        current_stage = (
+            latest_signed_stage
+            if (
+                stage_current_enabled
+                and latest_signed_stage is not None
+                and latest_signed_stage.get("current_lifecycle_eligible") is True
+            )
+            else None
+        )
+        stale_stage = (
+            latest_signed_stage
+            if (
+                stage_current_enabled
+                and latest_signed_stage is not None
+                and latest_signed_stage.get("current_lifecycle_eligible") is False
+            )
+            else None
+        )
         current_structure = _current_structure_projection(
             row, market_context_index, structure_context_index
         )
@@ -1369,11 +1387,33 @@ def build_candidate_reconciliation(
             "movement_stage_status": (
                 "EXACT_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11"
                 if current_stage else
-                "UNAVAILABLE_EXACT_CURRENT_M11"
+                "STALE_CURRENT_OPPORTUNITY_EPISODE_SIGNED_M11"
+                if stale_stage else
+                "UNAVAILABLE_NO_SIGNED_M11_STAGE_CURRENT_EPISODE"
+                if stage_current_enabled and row.get("opportunity_id") else
+                "UNAVAILABLE_NO_CURRENT_OPPORTUNITY"
                 if stage_current_enabled else
                 "UNAVAILABLE_SOURCE_NOT_PUBLISHED"
             ),
+            "movement_stage_reason": (
+                None
+                if current_stage else
+                stale_stage.get("current_lifecycle_reason")
+                if stale_stage else
+                "NO_SIGNED_STAGE_RECEIPT_FOR_CURRENT_OPPORTUNITY_EPISODE"
+                if stage_current_enabled and row.get("opportunity_id") else
+                "NO_CURRENT_OPPORTUNITY_ID"
+                if stage_current_enabled else
+                "M11_STAGE_SOURCE_NOT_CURRENT_PASS"
+            ),
             "movement_stage_source_evaluated_at": stage_source_evaluated_at if current_stage else None,
+            "movement_stage_latest_signed_at": (
+                latest_signed_stage.get("observed_at") if latest_signed_stage else None
+            ),
+            "movement_stage_latest_signed_status": (
+                latest_signed_stage.get("current_lifecycle_status")
+                if latest_signed_stage else None
+            ),
             "movement_stage_history": row_stage_history[-6:],
             "movement_stage_history_scope": (
                 "SIGNED_M11_STAGE_LIFECYCLE"
