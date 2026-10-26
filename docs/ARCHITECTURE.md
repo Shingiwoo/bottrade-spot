@@ -1,3 +1,17 @@
+## CURRENT M11 adaptive signed-stage coverage — 27 October 2026
+
+Status: PASS_M11_ADAPTIVE_CAUSAL_COVERAGE_DEPLOYED.
+
+PR #1699 / merge 71b1c5f4f5f5d4c35106d616a27a9cec5134c208 keeps the existing eight-stage taxonomy and M11 owner, but changes S8 Native WATCH sampling from a fixed five rows to an adaptive bounded 5-8 rows per five-minute Unified BS cycle. Legacy/non-native behavior remains exactly five.
+
+The active-Generation and other exact-current cohorts are independently sized for a twelve-cycle target revisit window. Current proof using exact deployed code covered 68/68 eligible Opportunities within twelve cycles, with the last first visit at cycle index 9, approximately 50 minutes. This is observation coverage only; Stage remains unavailable unless a causal signed transition exists.
+
+A fixed 12-row prototype was rejected after an approximately 41-second copy-state benchmark. The adaptive design checked six rows in approximately 26 seconds on copied state and found one valid INITUSDT PRE_GAINER receipt without mutating production state.
+
+Natural production acceptance on release 71b1c5f4f5f5d4c35106d616a27a9cec5134c208: 7 rows checked, 0 signed Stage receipts because no selected row had a new causal transition, Unified BS wall 194.131 seconds, M21 about 188.869 seconds, exit 0/SUCCESS, timer active/enabled. No M19/M21/Primary-4/Telegram/PAPER/BE/LIVE semantics changed.
+
+---
+
 ## CURRENT M36 timer recovery after cadence rollback — 27 October 2026
 
 Status: PASS_TIMER_RESTORED_STEADY_CADENCE_RECOVERED.
