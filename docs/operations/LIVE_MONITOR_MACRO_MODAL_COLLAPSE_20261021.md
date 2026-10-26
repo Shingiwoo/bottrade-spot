@@ -226,3 +226,30 @@ Presentation-only `R1`. No API endpoint, Binance network request, new module/dep
 ### Five-session UI remediation closure
 
 Completed sequentially: Sesi 1 (hide unfilled Primary-4 cards), Sesi 2 (mobile Primary-4 native swipe), Sesi 3 (native collapsible groups of up to 4 × 4 reconciliation cards), Sesi 4 (mobile six-column Board scroll, sticky Coin and readable filters), Sesi 5 (display-only language consistency). Each release used existing Web-only root-trusted atomic cutover with a retained rollback; no changes to Unified BS, M19/M37/READY selection, PAPER, Telegram, BE, LIVE or trading orders. **Remaining limitation:** real deployed browser visual tests are not verified.
+
+
+## 2026-10-26 — Correction — Four independent Analisis Lanjutan section collapses
+
+**FINAL_STATUS: PASS_WEB_FOUR_SECTION_COLLAPSES_DEPLOYED_VERIFIED**. Supersedes the *intended UI behavior* documented in the previous Sesi 3 paragraphs about candidate groups of 4; those entries remain in Git as historical implementation/deployment evidence only. Change PR [#1667](https://github.com/Shingiwoo/bottrade-spot/pull/1667), merged exact source SHA `c88ef7d1ca34f49e5447f5ec918eea73998b1515`.
+
+### User clarification and root cause
+
+- User explicitly clarified: the four sections *Watch / Entry Ulang*, *Papan Keputusan Trading*, *Kandidat Rotasi*, and *Posisi Simulasi (PAPER) Aktif* must EACH have their own independent collapse; all remain inside a default-closed parent *Analisis Lanjutan*. Candidate cards themselves should NOT be grouped into extra 1–4, 5–8, 9–12, 13–16 collapses.
+- Previous Sesi 3 implementation mistakenly inserted `details.reconciliation-row-group` under `#reconciliationGroupRows`, leaving the other three sections uncollapsed inside the outer workflow.
+- Corrective patch wraps existing sections in exactly four default-closed native `details.bs-secondary-section` nodes with IDs `secondaryWatchDetails`, `secondaryDecisionDetails`, `secondaryRotationDetails`, `secondaryPaperDetails`. No nested details around individual cards.
+- Reconciliation renderer remains read-only and keeps existing source rows, grouping/category sort, Quick Lens gating, `.slice(0,16)` upper bound, presentation labels, existing exact `openCandidateWorkspace` click handlers, empty message. Candidate cards are direct `button.reconciliation-mini-row` children of `#reconciliationGroupRows` within the Watch section.
+- Restored responsive cards as 4 columns on desktop, 2 columns tablet, 1 column mobile. Desktop compact typography and Sesi 2 Four Priority slider and Sesi 4 six-column Decision Board scroll remain as before. No fresh API, script module, custom timer, order action or dependency.
+- Existing HTML `index.html`, `app.js`, `app.css` pins move to `p3-four-section-collapses-20261026-r2` for updated JS and CSS. Outer `#secondaryWorkflowDetails` remains unchanged and default-closed.
+
+### Tests, production evidence and rollback
+
+- Exact Git VPS isolated QA: `node --check` PASS, **10 targeted tests PASS**: strict HTML nesting; default-closed four nested sections with existing table/body IDs; simple candidate buttons 0/1/4/5/8/12/16/18 with exact click identity and Quick Lens; and Sesi 1, 2, 4, 5 regressions. The former candidate-accordion test was correctly replaced to assert the user-requested behavior.
+- Reviewed blobs: `index.html=a6a1668b59ce32670544035a0515071442589058`; `app.js=e15742ebbc3c83f058b55c0ab73fe9cd17372b02`; `app.css=3981486f63d6a83a01ba3ce2714d9e9d90c96a5c`. Immutable release differs from former active release in these **three reviewed files only**.
+- Initial deployment was **safely auto-rolled-back** after an overly strict verification asserted that the HTTP root HTML must equal source index bytes. Existing FastAPI runtime injects additional navigation/shell content, so byte equality of rendered HTML is not a valid contract. Active rollback returned to Sesi 5 with `/health=FRESH`.
+- Retry reused and reverified the same immutable staged source, required two consecutive FRESH preflight checks, and verified rendered HTML using all four section IDs, 4 summary toggles and both cache pins, while requiring **exact byte equality** for the served JS and CSS assets. Health after Web-only restart was FRESH; no unrelated service touched.
+- Production release: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p3-four-sections-c88ef7d1-20261026`.
+- Retained rollback: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p5-id-language-3ff56382-20261026`.
+- Root deployment receipt read back: `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-p3-four-sections-c88ef7d1-20261026-receipt.json`, `PASS_WEB_FOUR_SECTION_COLLAPSES_DEPLOYED_VERIFIED`, `nested_section_count=4`, `nested_candidate_group_count=0`, `js_css_source_parity=PASS`, `trading_mutation=NO`.
+- `GET /api/v3/live-root` after deployment returned M37 selected_count 2 and omission guard 0 (observational live values; no model change).
+- **Real mobile/desktop browser screenshot and pointer/touch testing are not claimed.** Production HTTP/DOM-template, health, code behavior fixture and asset parity pass; connected VPS lacks suitable GUI browser tooling.
+- Boundary: existing R1 Web-only presentation correction; no mutation of BS/M37/M19, canonical READY, PAPER, Telegram, BE, LIVE or Binance endpoints/trade execution.
