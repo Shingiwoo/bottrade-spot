@@ -820,8 +820,10 @@ def build_registry(
             "last_fresh_rotation_rank": current_fresh_rank,
             "membership_state": "CURRENT",
             "membership_transition": (
-                "REENTERED_CURRENT_UNION"
-                if historical is not None and not was_active_by_symbol.get(symbol, False)
+                "ENTERED_CURRENT_UNION"
+                if historical is None
+                else "REENTERED_CURRENT_UNION"
+                if not was_active_by_symbol.get(symbol, False)
                 else "CURRENT_CONTINUED"
             ),
             "current_absence_reason_codes": [],
