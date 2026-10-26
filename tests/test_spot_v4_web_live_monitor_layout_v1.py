@@ -84,6 +84,36 @@ class LiveMonitorRearrangement(unittest.TestCase):
             else:
                 self.assertIn("secondaryWorkflowDetails", [x[1] for x in nodes[child]["ancestors"]])
 
+    def test_advanced_analysis_has_four_independent_section_collapses(self):
+        """Exactly four default-closed inner details, not a nested candidate accordion."""
+        nodes = self.parser.nodes
+        ids = (
+            ("secondaryWatchDetails", "reconciliationGroupRows"),
+            ("secondaryDecisionDetails", "decisionBoardRows"),
+            ("secondaryRotationDetails", "rows"),
+            ("secondaryPaperDetails", "activeRows"),
+        )
+        outer = nodes["secondaryWorkflowDetails"]
+        self.assertEqual(outer["tag"], "details")
+        self.assertNotIn("open", outer["attrs"])
+        summary_count = self.html.count('class="bs-secondary-section-toggle"')
+        self.assertEqual(summary_count, 4)
+        for section_id, child_id in ids:
+            detail = nodes[section_id]
+            self.assertEqual(detail["tag"], "details")
+            self.assertNotIn("open", detail["attrs"])
+            self.assertIn("secondaryWorkflowDetails", [x[1] for x in detail["ancestors"]])
+            self.assertIn(section_id, [x[1] for x in nodes[child_id]["ancestors"]])
+            self.assertEqual(sum(x[0] == "details" for x in nodes[child_id]["ancestors"]), 2)
+        self.assertLess(self.html.index('id="secondaryWatchDetails"'), self.html.index('id="secondaryDecisionDetails"'))
+        self.assertLess(self.html.index('id="secondaryDecisionDetails"'), self.html.index('id="secondaryRotationDetails"'))
+        self.assertLess(self.html.index('id="secondaryRotationDetails"'), self.html.index('id="secondaryPaperDetails"'))
+        self.assertNotIn('class="reconciliation-row-group"', self.html)
+        css = (ROOT / "app.css").read_text(encoding="utf-8")
+        self.assertIn(".bs-secondary-section-toggle", css)
+        self.assertIn(".reconciliation-group-rows", css)
+        self.assertNotIn(".reconciliation-mini-group-grid", css)
+
     def test_macro_density_and_responsive_mover_height_sync(self):
         css = (ROOT / "live-monitor-layout.css").read_text(encoding="utf-8")
         js = (ROOT / "live-monitor-layout.js").read_text(encoding="utf-8")
@@ -107,7 +137,7 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn('id="decisionBoardRows"', html)
         self.assertIn('role="region" aria-label="Trade Decision Board enam kolom, geser horizontal', html)
         self.assertIn('class="trade-decision-swipe-hint" role="note"', html)
-        self.assertIn('/static/app.css?v=p4-board-mobile-20261026-r1', html)
+        self.assertIn('/static/app.css?v=p3-four-section-collapses-20261026-r2', html)
         board_html = html.split('<table class="trade-decision-table">', 1)[1].split('</table>', 1)[0]
         self.assertEqual(board_html.count('<col class="decision-col-'), 6)
         self.assertIn('<tbody id="decisionBoardRows">', board_html)
