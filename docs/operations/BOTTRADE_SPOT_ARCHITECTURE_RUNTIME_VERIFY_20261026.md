@@ -1,0 +1,89 @@
+# BOTTRADE-SPOT — Architecture currency verification, 26 October 2026
+
+**Scope:** read-only verification of latest merged repairs and current VPS; documentation-only correction.  
+**Git main at audit:** `10c7958ded6f57ed1080de3cb87126eb3e474248` (PR #1651, checkout synchronization only).  
+**VPS:** `vmi3305168`, read via SentinelX; `2026-10-26T00:46:29Z` initial snapshot, with following reads within minutes.  
+**Prior Library snapshot:** `/BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB/` (historically correct at 2026-10-25 ~14:13 WIB; not a live-status guarantee).
+
+## 1. Reconciliation verdict
+
+The current **structural component map** in Git `docs/ARCHITECTURE.md`, canonical frozen contracts and M01–M40 access runbook already includes the merged repair families through PR #1649:
+- M03 bounded closed-candle cross-stage KLINE cache;
+- M04 Pure BS S8 worker=12;
+- M05 Fresh Rotation S8 worker=14;
+- M09/M27 official read-only W43 Macro M4 integration;
+- M19 bounded evidence worker default 6 / max 8;
+- M36 immutable release and 300s cadence acceptance limitation;
+- M37/M39 atomic canonical Web read and BTC live quote projection;
+- native Macro Daily, Wall Street session, ETF Reaction timers and source-specific caveats;
+- W44 partial-source M9B source preflight, not falsely labeled COMPLETE.
+
+PR #1650 changes architecture/runbook/inventory documentation, and PR #1651 records VPS checkout synchronization only; neither constitutes a new trading module/READY authority.
+
+**The prior snapshot is not fully current operationally:** the 26-Oct W44 operator partial baseline is now on the active M09/Web path, and multiple runtime source-health conditions changed. These are documented below without rewriting prior dated historical receipts.
+
+## 2. Exact current execution boundary
+
+| Owner | Verified effective runtime | Interpretation |
+|---|---|---|
+| Git | `main=10c7958ded6f57ed1080de3cb87126eb3e474248` and `/home/bottrade-spot-sync` HEAD matches | VPS preparation checkout is synchronized; Git HEAD is not automatically deployed producer release |
+| M36 BS | `spot-v4-unified-bs-v1.timer` active/enabled, service `activating/start` during sampled cycle; effective immutable release `b4f0305104b93149bba590d48839b3ffd36db9a0`, user `spotv4bs` | Prior Oct24 enabled-but-inactive timer record is superseded for the latest observed point; sampled in-flight cycle not yet guaranteed complete |
+| M22 PAPER | timer active/enabled; latest oneshot inactive/dead with result success/0 | One-shot inactive after completion is normal |
+| M37 Web | `fresh-rotation-web.service/socket` active; release `web-btc-route-projection-884a5802-20261025` | Existing Web read model / BTC quote path remains active |
+| HTTP | loopback `/health`, `/api/latest`, `/api/v3/live-root`, `/api/v3/macro-roadmap`, `/api/v2/sonar`, `/api/v2/capital-rotation/health`, `/candidate` all HTTP 200 | Transport success does not imply complete/fresh per-source data |
+| M37 Primary-4 | `M37_PRIMARY4_TRADEABILITY_V1`, 0 selected / 4 empty, `padding_weak_candidates=false` | No weak candidate padding; not proof upstream source completeness |
+| BE | no new BE/LIVE activation from any verified repair | Web and research still have no order authority |
+
+Known unclosed heavy-cycle acceptance from PR #1634: 369.837s >300s nominal timer; later fast cycles do not prove an end-to-end 300s guarantee.
+
+## 3. W44 operator partial publication — critical current delta
+
+An existing W44 operator-managed baseline now exists and is used:
+
+- File: `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1/baselines/MW-2026-W44-OPERATOR-PARTIAL-v1.json`
+- `baseline_id=MW-2026-W44-OPERATOR-PARTIAL-v1`
+- `generated_at=2026-10-25T20:43:10.736993Z` = **2026-10-26 03:43:10 WIB**
+- `week_id=2026-10-26/2026-11-01`, `status=FROZEN`
+- `macro_confidence=LOW`
+- `completeness.source_gate=PARTIAL_READY_FOR_REASONING`
+- Verified evidence limitations include `CALENDAR_PARTIAL`, `consensus=UNVERIFIED`, `event_actuals=WAIT_OFFICIAL`, `historical_macro_series=UNAVAILABLE`, `institutional_flow=UNAVAILABLE`, `liquidity=UNAVAILABLE`, `rates_dxy=PARTIAL_LAST_FRIDAY_CLOSE`, `weekend=UNVERIFIED`. Source manifest explicitly retains timestamps and origin; no missing evidence hidden.
+- `authority.decision_authority=NONE`, `execution_effect=NONE`, `ready_effect=NONE`.
+
+Current read-only `GET /api/v3/macro-roadmap` reports this W44 baseline with `source_complete=false`; `daily_today.status=PUBLISHED`, `date_wib=2026-10-26`, with the same partial baseline ID. Current M09 `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1` had 69 contexts; sampled `macro_context_ref` has W44 baseline ID, `status=AVAILABLE`, `source_complete=false`, `degraded_sources=[MACRO_CALENDAR_PARTIAL]`, with `reaction_source_status=NO_SNAPSHOT`.
+
+**Critical source-authority distinction:** previous 25-Oct M9B W44 *full original-source completeness* rehearsal stayed `WAIT_SOURCE`, and W44 M1 was not yet published *at that earlier time*. A **newer** operator `FROZEN` partial baseline now exists and is being observed by M09/Web. This is **not** proof that the full M9B original-source gate became PASS, consensus is complete, or automatic Macro/READY publication was enabled. Do not overwrite historical preflight results or describe the current partial operator baseline as complete.
+
+## 4. Current component source-health divergences
+
+| Existing owner | Latest observed state | Next scoped verification |
+|---|---|---|
+| M30 → M36 Early Evidence Bridge | `latest.json` mtime still 2026-10-24; directory `/var/lib/bottrade-spot-s8/bs/research/spot_v4_early_evidence_bridge_v1` owner `root:root` mode 0755; BS writer is `spotv4bs`. Oct26 BS journal repeats `PermissionError` on `.latest.json.<pid>.tmp`, downstream Sonar lineage/forward validation skips | Owner/ACL or write-path repair only after dedicated permission audit; root required if changing protected ownership; never broad chmod |
+| M30 External Intelligence collector | `/api/v2/external-intel ui.status=FRESH`, `sources_fresh=7/9`, `sources_error=0` | Healthy collector does **not** make the failed Early Evidence Bridge healthy |
+| M25 Micro / Sonar | Micro and Sonar writer latest oneshots success/0; Sonar API `ui.status=FRESH` | Do not propagate historical service FAILED as latest condition; verify future scheduled cycles independently |
+| M27 ETF Reaction | `spot-v4-etf-btc-reaction-v1.timer` active, but service FAILED status1 on Oct26 01:00 and 01:30 CET, journal `ReactionError`; Macro API `etf_btc_reaction.status=STALE`, reason `ETF_EVIDENCE_CHANGED_OR_STALE` | Separate service/source repair; successful prior Oct25 recovery does not guarantee current producer PASS |
+| M27 ETF institutional flow | latest service `FAILED`, `ExecMainStatus=1`; Macro API `institutional_flow.status=STALE`, `SOURCE_DATE_TOO_OLD` | Source-specific blocker separate from ETF Reaction |
+| M27 ETF holdings | issuer coverage remains 6/12, `PARTIAL`, no valid cross-date total | Do not synthesize holdings total |
+| M27 Macro Daily | exact unit `spot-v4-macro-daily-0700-v1.timer` active/enabled; daily service last success/0; 2026-10-26 daily snapshot `PUBLISHED` | Correct unit name uses **0700**, not `07wib`; data source-complete gate still separate |
+| M27 Wall Street | native timer active; last service success/0, Macro API `btc_wallstreet_session.status=AVAILABLE` | Last verified US session, not fabricated weekend trading |
+| M26 Capital Rotation | HTTP 200 but `ui.status=STALE`; latest `evaluated_at=2026-10-21T23:03:13.452268Z` | Presentation needs explicit stale label; no inferred live sector signals |
+| M37 Web macro weekend | `macro_weekend_update.status=STALE` / `BTC_PRICE_SNAPSHOT_OVER_4H` | No fake weekend fresh snapshot |
+| M37 | `/api/v3/live-root ui.status=FRESH` and `/api/latest` FRESH | Does **not** override any STALE/PARTIAL source card |
+
+## 5. Required repair routing / privilege
+
+- **M36 scheduling/cadence:** inspect `systemctl show`, actual timer firing/completion and 300s wall-clock acceptance. Read-only via SentinelX; root for unit/drop-in/restart changes.
+- **M30/M36 Early Evidence Bridge:** audit exact directory owner/mode/getfacl and intended writer `spotv4bs`; root for narrow ACL/ownership remediation; preserve existing protected writer/state.
+- **M27 ETF Reaction vs institutional-flow:** separate each service result and true source availability; root for existing unit changes; no arbitrary Binance egress or fabricated ETF row.
+- **M27 Macro W44:** respect separately governed M9B source-complete gate and operator partial M1 publication; never use partial availability as READY authority. Root for protected FRED/source state only if separately authorized.
+- **M26 Rotation:** source age and native worker cadence before any code change.
+- **M37 Web:** current M19 identity and 0–4 selection; do not inject WATCH/RETURN-only candidates.
+
+No systemd unit, code, runtime data, Macro baseline, source packet, credentials, PAPER/Telegram/BE/LIVE or trading authority was changed during this verification.
+
+## 6. Relationship to older documentation
+
+- `docs/ARCHITECTURE.md`: current topology and latest effective runtime delta.
+- `docs/canonical/RUNTIME_COMPONENT_INVENTORY_V1.md`: dated current-state addendum; older 24/25-Oct entries remain historical evidence.
+- `docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md`: M01–M40 access ownership and quick routing.
+- `docs/SPOT_V4_WEEKLY_MACRO_M9B_CURRENT_HANDOFF_20261008.md`: M9B original-source preflight and its historical `WAIT_SOURCE`; do not silently replace with partial operator M1.
+- Library 00–05 in the dated 25-Oct folder remains a valid *25-Oct snapshot*, not continuous monitoring. A new 26-Oct delta should accompany, not overwrite, that frozen historical audit.

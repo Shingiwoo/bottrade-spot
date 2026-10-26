@@ -1,3 +1,11 @@
+## 26-Oct-2026 temporal clarification — operator W44 PARTIAL baseline is now current (not full M9B approval)
+
+The **25-Oct W44 M9B original-source readiness preflight** recorded `WAIT_SOURCE` and “W44 M1 not published” **at that historical audit cutoff**. These were correct point-in-time findings. A later **existing operator-managed** baseline was generated `2026-10-25T20:43:10.736993Z` (26-Oct 03:43:10 WIB): `MW-2026-W44-OPERATOR-PARTIAL-v1`, `status=FROZEN`, `macro_confidence=LOW`, `completeness.source_gate=PARTIAL_READY_FOR_REASONING`. Its source manifest explicitly carries incomplete calendar, unverified consensus, absent institution/liquidity data and PARTIAL_LAST_FRIDAY_CLOSE rates/DXY. It has `decision_authority=NONE`, `execution_effect=NONE`, `ready_effect=NONE`.
+
+26-Oct read-only VPS verification: existing `/api/v3/macro-roadmap` baseline now names the operator W44 PARTIAL, and `daily_today.status=PUBLISHED` with that baseline. Current S8 M09 Market Context `macro_context_ref` also names this W44 operator baseline (`status=AVAILABLE`, `source_complete=false`, `degraded_sources=[MACRO_CALENDAR_PARTIAL]`). Thus the blanket current-state phrase “no W44 baseline” is now outdated. **Do not interpret this operator partial publication as a retroactive M9B full-source PASS, approved complete 16-event consensus, official rates/DXY alignment, M9B auto-publish, or READY authority.** M9B's earlier `WAIT_SOURCE` research receipts remain immutable historical facts.
+
+Full source/runtime evidence: `docs/operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md`. This edit is documentation only; no Macro pointer/source data or protected runtime was mutated.
+
 # BOTTRADE Spot V4 — Weekly Macro BTC M9B Source Readiness Handoff
 **Updated:** 2026-10-08 (WIB)  
 **Scope:** source-evidence research only, Git-first, production trading unchanged  
