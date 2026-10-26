@@ -303,7 +303,7 @@ const update=vm.runInNewContext(helper+"\nupdateWatchCandidateViewport",ctx);
 function cards(n){
   target.children=Array.from({length:n},(_,i)=>({
     className:"reconciliation-mini-row",
-    getBoundingClientRect:()=>({bottom:100+[155,320,512,700][i]||100+(i+1)*180})
+    getBoundingClientRect:()=>({bottom:100+[155,320,512,600][i]||100+(i+1)*180})
   }));
 }
 // Four variable-height cards means 700-100=600, not fixed 4*160px.
