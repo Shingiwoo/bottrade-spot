@@ -165,3 +165,31 @@ Presentation-only `R1`. No API endpoint, Binance network request, new module/dep
 - **Live-browser screenshot/physical mobile swipe has not been tested for Sesi 3**, because the connected VPS lacks Chromium. Source-side DOM behavior tests and real production HTTP asset parity were separately confirmed. Do not claim full browser visual acceptance.
 - No paid GitHub Actions or other hosted CI; no Binance API/credential/trading request changes. The official Binance Spot API documentation remains the reference for existing external endpoints and is out of scope for this presentation-only patch.
 - Trading impact BS, canonical READY, PAPER, Telegram, BE, LIVE: **NO MUTATION**.
+
+
+## 2026-10-26 — Sesi 4: Trade Decision Board mobile usability
+
+**FINAL_STATUS: PASS_WEB_P4_DEPLOYED_VERIFIED**, classification R1 existing Web-only presentation. Implementation PR [#1661](https://github.com/Shingiwoo/bottrade-spot/pull/1661), source merge SHA `6094d27ec1640a223cbed5b75e43f1fd76be1bbc`.
+
+### Audit and repair scope
+
+- Defect: the existing Trade Decision Board already retained six evidence columns and a horizontal scroll area, but mobile filter chips could wrap, the trading pair disappeared as the table scrolled, and evidence/decision text was difficult to read on narrow screens. No backend or entry authority issue was claimed.
+- The existing `spot_v4_web/static/app.css` now scopes mobile-only changes to `@media (max-width: 680px)` and `.trade-decision-panel`: independent horizontal scroll for six-column table (`980px` internal width), `overflow-x:auto; overflow-y:hidden`, touch/overscroll containment, sticky Coin/Lane first column, independently scrollable no-wrap Lane/Action filter rows, 36px minimum filter button height, and 10–11px mobile type.
+- Desktop font density and table layout remain unchanged. On mobile a visible, factual scroll hint accompanies the existing table; its six `col` elements, `tbody#decisionBoardRows`, current plan WAIT/READY statuses and six source fields are intact.
+- `spot_v4_web/static/index.html` only contains that hint, a more descriptive existing table-region `aria-label`, and the new CSS version pin `p4-board-mobile-20261026-r1`.
+- **`spot_v4_web/static/app.js` unchanged**, verified as Git blob `609817c6c6ed697f5101d4fc4d7737232f243afc`, byte-identical to Sesi 3 production. No new JavaScript, dependency, Web API, source or trading rule.
+
+### QA, production and rollback
+
+- Focused exact-source VPS QA: 4 PASS — mobile six-column/scroll/desktop CSS contract, HTML nesting, existing Sesi 3 secondary-collapse structure, and untouched macro/operator bindings. `node --check` PASS for unchanged JS. Scope diff verified as **only** `app.css` and `index.html`.
+- Reviewed blobs: `app.css=5aa8fbb4e9b512c8d488f864763146ed6860f659`; `index.html=56137bfa3b62310de80a260befdb42de7b39e2d0`.
+- Root-trusted deployment safety preflight initially BLOCKED: eight consecutive `/health=UPDATING` readings, **no cutover occurred**. Further probes recovered to four consecutive FRESH; deployment retry required two consecutive FRESH before switching, allowing transient UPDATING but never skipping the health gate.
+- Immutable active release:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p4-trade-board-6094d27e-20261026`.
+- Existing rollback release preserved:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-p3-reconciliation-5fd44136-20261026`.
+- Root-owned controlled symlink cutover, restart **only** `fresh-rotation-web.service`. After cutover GET `/health=FRESH`, GET `/` serves the new CSS pin/hint, HTTP-served `app.css` and unchanged `app.js` bytes match the trusted release; `/api/v3/live-root` M37 omission guard remained 0, selected_count=1 at verification.
+- Read-back receipt via SentinelX:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-p4-trade-board-6094d27e-20261026-receipt.json`: `PASS_WEB_P4_DEPLOYED_VERIFIED`, `served_asset_bytes=PASS`, `trading_mutation=NO`.
+- **Direct browser screenshot / real mobile swipe and sticky-column visual acceptance was NOT verified** because no Chromium/Firefox/Playwright browser is installed on the connected VPS. Do not portray static CSS/HTML verification as a live mobile-browser pass.
+- No changes to Unified BS, M19/M37, Canonical READY, source decision statuses, PAPER, Telegram, BE, LIVE, execution/credentials, external endpoints or Binance Spot API behavior. No separate worker or scheduler added.
