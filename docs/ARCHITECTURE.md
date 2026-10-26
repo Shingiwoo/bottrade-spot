@@ -1,3 +1,31 @@
+## CURRENT M36 discovery refresh stagger — 26 October 2026
+
+Status: PASS_COLLISION_REMOVED_CADENCE_TARGET_PARTIAL.
+
+PR #1693 / merge c31b8a8bdf504341c3d296050abce358ef0f744d changes only the existing Unified BS parent scheduler behavior. No service, timer, scanner, worker count, market broker, READY owner or trading authority was added.
+
+Runtime evidence identified a repeatable heavy-cycle collision: Pure Discovery and Fresh Rotation each use a 12-minute freshness window and were executed serially before M08. One collision cycle took 6m15.612s. In another observed cycle Pure refreshed from age 16.666m, then stale Fresh at age 18.779m attempted a second heavy scan and failed closed on an exchangeInfo UDS timeout.
+
+The S8-only repair phase-shifts the existing Fresh Rotation refresh:
+- normal Fresh maximum age remains 12 minutes;
+- when Pure is PASS, was not refreshed in the current cycle, and is age 9–12 minutes, Fresh is invoked with a temporary conservative maximum age of 8 minutes;
+- Fresh at <=8 minutes performs no scan;
+- Fresh >8 minutes refreshes one cycle before Pure is expected to become heavy;
+- after Pure refreshes, Fresh returns to the normal 12-minute maximum age.
+
+This tightens freshness only. It never extends accepted source age, never changes coverage/admission semantics, and does not parallelize the two heavy scanners.
+
+Natural acceptance after a one-time existing-wrapper bootstrap:
+- Pure heavy refresh: PASS, age 16.714m -> near zero;
+- Fresh in the same heavy cycle: PASS / SNAPSHOT_FRESH at age 2.774m, no second heavy scan;
+- no HTTP 429/418 observed;
+- full heavy cycle improved from 375.612s to 309.242s (66.370s / about 17.67%);
+- M21 evaluated at approximately 303.629s from service start.
+
+Therefore the serial heavy-refresh collision is fixed, but strict sub-300-second heavy-cycle cadence is NOT yet closed. Residual debt is approximately 3.6s at M21 / 9.2s at full service wall time. Pure remains 12 workers and the public-market broker remains MAX_ACTIVE=16.
+
+---
+
 ## CURRENT M36 presentation cycle coherence — 26 October 2026
 
 Status: PASS_M36_PRESENTATION_CYCLE_COHERENCE_DEPLOYED.
