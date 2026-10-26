@@ -1,3 +1,19 @@
+## Sesi 9 Primary-4 Regression Only — 26 October 2026
+
+**FINAL STATUS: PASS_PRIMARY4_REGRESSION_ONLY_NO_SELECTOR_CHANGE.**
+
+- **Regression PR:** #1683, merge 750971eec9ff3ad90713e920dea6d81890ad512e.
+- **Production code change:** none. Only regression tests plus one stale UI-test assertion were updated.
+- **Selector hash:** 6d9dd202e78b15090e14f2cfb0002cf8ffce54930e43e1874cd03835394ce1d0, identical to Sesi 8 production.
+- **Tests:** 38 focused Primary-4/M37 tests PASS.
+- **Acceptance:** generic WATCH blocked; HISTORY_ONLY blocked; stale/unavailable blocked; READY/qualified NEAR_ENTRY/reclaim REENTRY eligible; 0/4 valid; no weak padding; extended rank-1 candidate cannot displace valid tradeability.
+- **Natural VPS snapshot:** 93 rows; 68 WATCH selected 0; 20 HISTORY_ONLY selected 0; 28 M19-unavailable selected 0; only POWRUSDT READY selected at slot 1; slots 2–4 empty.
+- **Safety:** decision_authority=NONE, execution_effect=NONE, READY/PAPER/Telegram/BE/LIVE mutation flags false.
+- **Deployment:** not required. Web production release remains /home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-m37-lifecycle-radar-30f393db-20261026; no service restart and no timer/service addition.
+- **Binance documentation check:** official Spot REST market docs still expose GET /api/v3/klines and the project-relevant intervals; no Binance API behavior was changed in Sesi 9.
+
+Receipt: /mnt/spot/research/ops_audit_receipts/root/primary4_regression_session9_20261026.json, SHA256 d8b0645a2b7cadea8b4897d01cc363f53059520b72644508e31697889a2c8cf4.
+
 ## Sesi 8 M37 Candidate Reconciliation Lifecycle Radar — 26 October 2026
 
 **FINAL STATUS: PASS_M37_LIFECYCLE_RADAR_DEPLOYED_VERIFIED.**

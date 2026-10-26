@@ -1,3 +1,39 @@
+## Sesi 9 regression closeout — 2026-10-26
+
+Sesi 9 is regression-only. No selector code or runtime release was changed.
+
+Regression PR #1683 (750971eec9ff3ad90713e920dea6d81890ad512e) adds an explicit matrix for the current selector contract and refreshes one stale UI assertion from the pre-Sesi-8 English labels to the current Indonesian operator labels.
+
+Verified:
+- generic WATCH -> excluded;
+- HISTORY_ONLY -> excluded;
+- STALE_OR_SUPERSEDED -> excluded;
+- UNAVAILABLE_EXACT_CURRENT_M19 -> excluded;
+- EXACT_CURRENT_M19_WAIT_NO_ACTIVE_GENERATION -> excluded;
+- canonical READY -> eligible;
+- exact M19 QUALIFIED -> NEAR_ENTRY eligible;
+- exact M19 reclaim-only wait -> REENTRY eligible;
+- 0/4 -> valid;
+- weak padding -> absent;
+- extended rank-1/pump candidate -> cannot displace lower-ranked valid tradeability.
+
+Focused suite: **38 PASS**. Production selector SHA256 remains 6d9dd202e78b15090e14f2cfb0002cf8ffce54930e43e1874cd03835394ce1d0.
+
+Natural VPS evidence at closeout:
+
+    rows                    = 93
+    WATCH                   = 68, selected 0
+    HISTORY_ONLY            = 20, selected 0
+    M19 unavailable         = 28, selected 0
+    eligible/current        = POWRUSDT READY
+    selected_count          = 1
+    empty_slot_count        = 3
+    padding_weak_candidates = false
+
+No deployment was required because runtime code was unchanged.
+
+---
+
 # M37 Primary-4 Tradeability Eligibility — Production Cutover 2026-10-24
 
 ## Scope
