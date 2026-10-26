@@ -454,7 +454,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** structure snapshots, legal support/invalid levels, native 14-pattern evidence dan signed recency provenance.
 - **Source/code utama:** `native_htf_structure_v1.py`, `native_pattern_lane_watch_source_v1.py`, `initial_detection_structure_snapshot_v1.py`, `structure_provenance_observability_v1.py`.
 - **Relasi/authority:** M11/M12/M13/M14/M15/M18/M19/M35; **patterns WATCH tidak otomatis BUY**. S8 signed 1.0/1.1 read-model punya pelacakan current generation.
-- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Status/delta terbaru:** Sesi 3 PR #1670 / exact runtime `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124` mengaktifkan M10 schema 1.5.0 compact MTF projection: existing `native_htf_structure_v1` → 1D/4H/1H, existing M10 LTF → 15M/5M, sedangkan 1W dan 1M tetap eksplisit `UNAVAILABLE` karena owner M10 belum menerbitkannya. M37 hanya memproyeksikan exact-current identity/as-of causal evidence. Pattern scan default existing caller tetap aktif; M10 compact structure/SR caller melewatinya untuk bounded runtime. Natural cycle: 67/67 HTF complete, M10 36.104673s, full BS 355.941s >300s sehingga M36 cadence tetap debt terpisah. Tidak ada READY/PAPER/Telegram/BE/LIVE authority change.
 - **Access profile:** **S8 — Unified BS protected runtime UID979**
 - **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
 - **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
