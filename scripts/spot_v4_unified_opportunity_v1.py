@@ -145,14 +145,19 @@ def _publish_stage_cycle_diagnostics(state_root: Path, status: dict) -> dict:
     return payload
 
 
-def _select_bounded_stage_cohort(eligible, generation_rows, now, *, emit_native):
-    """One owner, max five fetches; give active Generation some WATCH capacity.
+S8_NATIVE_STAGE_COHORT_MIN = 5
+S8_NATIVE_STAGE_COHORT_MAX = 8
+S8_NATIVE_STAGE_TARGET_CYCLES = 12
 
-    Without Native WATCH the Stage cohort remains byte-for-byte the legacy
-    deterministic five-minute rotation. In WATCH mode a bounded portion of
-    the same five requests samples current Generation rows; remaining slots
-    rotate inactive/unknown rows so they are not permanently starved.
-    This is scheduling ONLY, not a Generation, Stage or READY admission.
+
+def _select_bounded_stage_cohort(eligible, generation_rows, now, *, emit_native):
+    """Bounded existing-owner Stage sampling sized to the 1H event window.
+
+    Legacy Stage-only behavior remains exactly five rows. S8 Native WATCH uses
+    the minimum 5-8 rows needed to revisit active-Generation and other current
+    Opportunities within roughly twelve five-minute cycles when the cohort
+    size permits. This changes scheduling only; no Stage/Generation/READY
+    admission rule changes and no second scanner/service/timer is introduced.
     """
     if not eligible:
         return []
@@ -177,12 +182,44 @@ def _select_bounded_stage_cohort(eligible, generation_rows, now, *, emit_native)
         else:
             other.append(item)
 
-    # A maximum of three active + two rotating non-active rows per cycle.
-    # Use the actual number of picked rows as stride to cover each cohort;
-    # fill spare inactive slots from active rows if no other rows exist.
-    live_take = min(3, len(active))
-    other_take = min(5 - live_take, len(other))
-    live_take = min(len(active), 5 - other_take)
+    def needed(size):
+        if size <= 0:
+            return 0
+        return (size + S8_NATIVE_STAGE_TARGET_CYCLES - 1) // S8_NATIVE_STAGE_TARGET_CYCLES
+
+    if active and other:
+        live_take = max(1, needed(len(active)))
+        other_take = max(1, needed(len(other)))
+        cap = min(
+            S8_NATIVE_STAGE_COHORT_MAX,
+            max(S8_NATIVE_STAGE_COHORT_MIN, live_take + other_take),
+        )
+        # Fill spare slots where they reduce the longest revisit interval.
+        while live_take + other_take < cap:
+            live_ratio = len(active) / live_take if live_take < len(active) else -1
+            other_ratio = len(other) / other_take if other_take < len(other) else -1
+            if live_ratio >= other_ratio and live_take < len(active):
+                live_take += 1
+            elif other_take < len(other):
+                other_take += 1
+            elif live_take < len(active):
+                live_take += 1
+            else:
+                break
+    elif active:
+        cap = min(
+            S8_NATIVE_STAGE_COHORT_MAX,
+            max(S8_NATIVE_STAGE_COHORT_MIN, needed(len(active))),
+        )
+        live_take = min(cap, len(active))
+        other_take = 0
+    else:
+        cap = min(
+            S8_NATIVE_STAGE_COHORT_MAX,
+            max(S8_NATIVE_STAGE_COHORT_MIN, needed(len(other))),
+        )
+        live_take = 0
+        other_take = min(cap, len(other))
 
     def rotating(pool, amount):
         if not pool or not amount:

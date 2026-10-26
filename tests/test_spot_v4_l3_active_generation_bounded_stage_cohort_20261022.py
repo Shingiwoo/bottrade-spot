@@ -20,21 +20,21 @@ def cohort(active=15,inactive=54):
     return candidates,g
 
 
-def test_15_active_54_inactive_get_three_valid_and_two_research_slots():
+def test_15_active_54_inactive_get_hourly_sized_two_active_five_other_slots():
     f=runner()._select_bounded_stage_cohort
     items,g=cohort()
     for n in range(20):
         batch=f(items,g,BASE+timedelta(minutes=5*n),emit_native=True)
-        assert len(batch)==5 and len({row[0] for row in batch})==5
-        assert sum(g[oid]['generation_alive'] is True for oid,row in batch)==3
-        assert sum(g[oid]['generation_alive'] is False for oid,row in batch)==2
+        assert len(batch)==7 and len({row[0] for row in batch})==7
+        assert sum(g[oid]['generation_alive'] is True for oid,row in batch)==2
+        assert sum(g[oid]['generation_alive'] is False for oid,row in batch)==5
 
 
 def test_active_cohort_rotation_covers_all_15_and_inactive_all_54():
     f=runner()._select_bounded_stage_cohort
     rows,g=cohort()
     visited=set();ordinary=set()
-    for n in range(27):
+    for n in range(12):
         batch=f(rows,g,BASE+timedelta(minutes=5*n),emit_native=True)
         visited.update(x[0] for x in batch if g[x[0]]['generation_alive'])
         ordinary.update(x[0] for x in batch if not g[x[0]]['generation_alive'])
@@ -57,7 +57,17 @@ def test_all_inactive_and_all_active_still_bounded_and_progressive():
         seen=set()
         for step in range(max(1,len(rows))):
             batch=f(rows,g,BASE+timedelta(minutes=5*step),emit_native=True)
-            assert len(batch)==min(5,len(rows))
+            if not rows:
+                expected = 0
+            elif n_live and n_dead:
+                need_live = (n_live + 11) // 12
+                need_dead = (n_dead + 11) // 12
+                expected = min(len(rows), min(8, max(5, need_live + need_dead)))
+            else:
+                expected = min(
+                    len(rows), min(8, max(5, (len(rows) + 11) // 12))
+                )
+            assert len(batch)==expected
             assert len(set(x[0] for x in batch))==len(batch)
             seen.update(x[0] for x in batch)
         assert len(seen)==len(rows)

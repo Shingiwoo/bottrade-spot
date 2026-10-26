@@ -560,7 +560,7 @@ def _native_watch_cycle_telemetry_verified(state_root: Path, stdout: str) -> boo
         checked=out.get("checked")
         native=out.get("native_watch_checked")
         appended=out.get("native_watch_appended")
-        if (type(checked) is not int or not 0<=checked<=5
+        if (type(checked) is not int or not 0<=checked<=8
             or type(native) is not int or native!=checked
             or type(appended) is not int or not 0<=appended<=native
             or out.get("native_watch_enabled") is not True):
