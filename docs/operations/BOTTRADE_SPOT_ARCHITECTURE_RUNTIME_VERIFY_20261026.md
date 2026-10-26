@@ -1,3 +1,86 @@
+## Sesi 10 Telegram Contract / Canonical Delivery Cutover — 26 October 2026
+
+**FINAL STATUS: PASS_TELEGRAM_CANONICAL_CUTOVER_ARMED_NO_BACKFILL.**
+
+### Scope
+
+Telegram presentation was not redesigned. User-facing Signal Dev wording/layout remains exactly the existing Lifecycle V3 contract. No extra trigger-TF/risk/anti-chase fields were added and MEDIUM was not renamed to INTRADAY.
+
+### Implementation
+
+- PR #1685 -> merge a9b1f81dae92f96e6aaba25d41c32cae43547951: S8 Telegram cutover watermark and legacy-message ownership guard.
+- PR #1686 -> merge/runtime 7b4630fb10839b8288270e72a276db5aa777138b: first-time send additionally requires canonical READY itself to be post-cutover, preventing old READY from being backfilled after a later PAPER admission.
+- Exact runner SHA256: 9d2c8100caa967f84829071a9ee29f6753c0ae88cc673c05726108dee38710c2.
+- Existing renderer SHA256 remains 1db35a639c6308b2683090be756bf1bdb26c81509901cad83fd5ab6e73b2b7f2.
+
+Formatter function parity:
+- _dev_lifecycle_labels: 69035cfd82c1c3b2904e42b2d0848fee6966ca3d97c355026d2e8011da7065da unchanged.
+- _apply_dev_lifecycle_labels: 6b5e32dcccab1215fe4d3bba1fc8c59df1c0bcb8fe00e9532b21c67a73d78372 unchanged.
+- _dev_text: 3d5597d9daec87dc6ceca01a745061911014579a3b4a436f61bc6fadad4150a9 unchanged.
+
+### Existing S8 notifier activation
+
+The already provisioned spot-s8-telegram-notifier.service was enabled; no new service/timer was created.
+
+- dedicated notifier user: spotv4notify UID976;
+- allowed Signal Dev peer: spotv4paper UID978;
+- explicit Signal Dev chat/thread only;
+- private notifier policy mode 0600;
+- socket /run/bottrade-spot-telegram/notify.sock;
+- delivery journal uses PREPARED -> CONFIRMED durable at-most-once semantics;
+- UNCERTAIN outcome is never automatically resent;
+- negative route test was denied before network preparation; journal remained zero bytes.
+
+Signal Dev remains PrivateNetwork=yes, RestrictAddressFamilies=AF_UNIX, and communicates only through the existing Unix broker.
+
+### Phase9 consumer-state migration into S8
+
+The authoritative Phase9C consumer state was byte-copied from the previous canonical root into the S8 BS protected root; source and destination SHA256 both equal 1d03feb571140a66d86128df375e3a79fd4880a6a3d2a403d372928375641fb8.
+
+A natural M21 refresh subsequently published:
+- paper_consumer_connected=true;
+- paper_consumer_owner=SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1;
+- telegram_consumer_connected=true;
+- telegram_consumer_owner=SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1;
+- be_consumer_connected=false.
+
+### Natural Signal Dev acceptance
+
+Existing timer ran naturally from exact release 7b4630fb... with telegram_mode=live.
+
+Cutover:
+- activated at 2026-10-26T10:31:47.210940Z;
+- baseline PAPER signals = 93;
+- historical_backfill=false;
+- legacy_message_adoption=false.
+
+Second natural cycle with refreshed M21 feed completed successfully:
+- ExecMainStatus=0;
+- lifecycle errors = 0;
+- admitted new signals = 0;
+- historical mappings = 703;
+- broker-owned new mappings = 0;
+- notifier journal = 0 bytes.
+
+No synthetic Telegram message was sent. No post-cutover canonical READY arrived during the acceptance window, so the first real send remains naturally pending; this is intentional and avoids polluting the Signal Dev topic with test traffic.
+
+### Safety
+
+- existing FAST/MEDIUM/SWING wording unchanged;
+- one public episode -> one Telegram message/edit lifecycle unchanged;
+- legacy senders remain retired;
+- Custom Signal contract unchanged;
+- no READY mutation;
+- no BE mutation;
+- no LIVE order change.
+
+Official references rechecked:
+- Telegram Bot API still supports sendMessage, editMessageText, and message_thread_id;
+- Binance Spot market-data behavior was not changed by Sesi 10.
+
+Receipt: /mnt/spot/research/ops_audit_receipts/root/telegram_canonical_cutover_session10_20261026.json
+SHA256: f62714c395bc18546c9d02a0f79a2840fa52bdf70fc6e2b6f3b05628c50ace47.
+
 ## Sesi 9 Primary-4 Regression Only — 26 October 2026
 
 **FINAL STATUS: PASS_PRIMARY4_REGRESSION_ONLY_NO_SELECTOR_CHANGE.**

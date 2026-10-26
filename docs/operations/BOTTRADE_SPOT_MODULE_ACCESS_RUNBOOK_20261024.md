@@ -179,7 +179,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Runtime/path:** `spot-v4-canonical-signal-dev-paper-v1.*`; `spotv4paper` UID978/GID972; `/var/lib/bottrade-spot-s8/paper` mode 0700.
 - **Normal access:** Audit protected PAPER biasanya sudo/root; Git tests non-root.
 - **Root:** Root untuk state inspection, deploy, systemd, backup/restore; jangan edit ledger manual.
-- **Network/secrets:** Current unit private network/AF_UNIX/IP deny; Telegram mode disabled by recovery config; never print env secret.
+- **Network/secrets:** Sesi 10: Signal Dev remains PrivateNetwork/AF_UNIX-only and tokenless; existing spot-s8-telegram-notifier.service UID976 is the sole Telegram HTTPS egress through /run/bottrade-spot-telegram/notify.sock. Never print env secret.
 - **Verify:** Timer/result, exact READY identity, ledger integrity, no LIVE order.
 - **Do-not-do:** PAPER != realized Binance PnL; no LIVE/Telegram enablement outside scope.
 
@@ -394,7 +394,7 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** market-mover board dan rank-change telemetry (`NEW_GAINER`, `GAINER_ACCELERATING`, dll.).
 - **Source/code utama:** `docs/SPOT_V4_MARKET_MOVER_ROTATION_V1.md`, Discovery Contract, `spot_v4_web/market_stream.py` dan Web read model.
 - **Relasi/authority:** M05/M08 observasi + M37 Web; **bukan** admission, bonus score, READY, target atau order.
-- **Status/delta terbaru:** Tidak ada delta current khusus pada source module map; verifikasi runtime exact sebelum repair.
+- **Status/delta terbaru:** Sesi 10 PASS_TELEGRAM_CANONICAL_CUTOVER_ARMED_NO_BACKFILL, PR #1685 + #1686, exact runtime 7b4630fb.... Existing Lifecycle V3 presentation, BS# identity, FAST/MEDIUM/SWING, Entry/SL/TP/Pasar/PAPER wording unchanged. First-time S8 send requires READY+PAPER admission after cutover; old/unowned mappings fail closed. Existing notifier broker active/enabled; 703 historical mappings untouched; no synthetic Telegram test message.
 - **Access profile:** **S8 — Unified BS protected runtime UID979**
 - **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
 - **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.
@@ -634,12 +634,12 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 - **Output:** PAPER signal lifecycle, `position_state`, `observation_state`, TP/invalid/milestone updates, paper outcome store.
 - **Source/code utama:** `canonical_signal_dev_paper_v1.py` (schema 1.6.0), `multi_strategy_paper.py`, `scripts/spot_v4_canonical_signal_dev_paper_v1.py`.
 - **Relasi/authority:** M23 Telegram, M28 performance, M37 Web; external BE/M24 bukan wajib untuk paper.
-- **Status/delta terbaru:** PAPER consumer beroperasi terpisah; development evidence menyebut 1 menit timer aktif kembali setelah valid BS cycle; tidak pernah berarti Binance actual order. Gunakan fresh feed/hashes, bukan stale root baseline.
+- **Status/delta terbaru:** Sesi 10 runtime 7b4630fb...: existing Signal Dev timer tetap PAPER owner dan sekarang telegram_mode=live lewat restricted S8 Unix notifier. Cutover baseline 93 signals, historical backfill=false, legacy adoption=false; M21 feed publishes PAPER/Telegram consumer connected while BE remains false. Telegram presentation text/layout tidak berubah.
 - **Access profile:** **PAPER — Canonical Signal Dev PAPER UID978**
 - **Runtime/path:** `spot-v4-canonical-signal-dev-paper-v1.*`; `spotv4paper` UID978/GID972; `/var/lib/bottrade-spot-s8/paper` mode 0700.
 - **Akses normal:** Audit protected PAPER biasanya sudo/root; Git tests non-root.
 - **Kapan root:** Root untuk state inspection, deploy, systemd, backup/restore; jangan edit ledger manual.
-- **Network/secrets:** Current unit private network/AF_UNIX/IP deny; Telegram mode disabled by recovery config; never print env secret.
+- **Network/secrets:** Sesi 10: Signal Dev remains PrivateNetwork/AF_UNIX-only and tokenless; existing spot-s8-telegram-notifier.service UID976 is the sole Telegram HTTPS egress through /run/bottrade-spot-telegram/notify.sock. Never print env secret.
 - **Acceptance repair:** Timer/result, exact READY identity, ledger integrity, no LIVE order.
 - **Do-not-do:** PAPER != realized Binance PnL; no LIVE/Telegram enablement outside scope.
 

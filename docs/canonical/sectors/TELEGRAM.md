@@ -1,3 +1,49 @@
+## 2026-10-26 — S8 canonical Signal Dev Telegram cutover
+
+Status: **ACTIVE_ARMED_NO_BACKFILL**
+
+Sesi 10 reconnects the existing canonical Signal Dev presentation to Telegram through the already designed S8 Unix notifier broker. It does not replace or redesign the Telegram presentation.
+
+Presentation invariants remain:
+
+    READY                     -> SIGNAL BARU / DEV-PAPER
+    OPEN pre-TP1              -> SIGNAL AKTIF / MENUNGGU TP1
+    CLOSED_PRE_TP1_FAILURE    -> PRE-TP1 FAILURE / DITUTUP
+    CLOSED_TP1                -> UPDATE TP1 / POSISI DITUTUP
+    post-exit TP2+            -> OBSERVASI PASCA-EXIT / TPn
+    CLOSED_INVALID            -> SIGNAL DITUTUP / INVALID
+
+The existing fields/order, BS# public identity, FAST/MEDIUM/SWING lane wording, Entry/Invalid/TP geometry, BTC/USDT.D/RS context block, PAPER mode and Plan Authority: CANONICAL BS READY remain unchanged.
+
+### S8 cutover firewall
+
+New first-time Telegram delivery in S8 is allowed only when:
+1. the message has no prior S8 broker-owned mapping;
+2. canonical READY timestamp is later than the Telegram cutover watermark;
+3. PAPER admission/execution-eligible timestamp is later than the same watermark;
+4. explicit Signal Dev chat/thread matches notifier policy;
+5. delivery uses a stable S8 delivery key through the restricted Unix broker.
+
+Otherwise the first-time send is fail-closed as NOOP_PRE_CUTOVER_NOT_BROKER_OWNED.
+
+Legacy mappings are not adopted for S8 edits. Historical terminal cards are not mass-refreshed.
+
+### Runtime cutover
+
+Implementation:
+- PR #1685 / merge a9b1f81dae92f96e6aaba25d41c32cae43547951;
+- hardening PR #1686 / runtime merge 7b4630fb10839b8288270e72a276db5aa777138b.
+
+Runtime:
+- Signal Dev --telegram-mode live;
+- notifier spot-s8-telegram-notifier.service active/enabled;
+- Signal Dev has AF_UNIX-only network surface and no bot token;
+- notifier is the only HTTPS Telegram egress;
+- M21 reports canonical Signal Dev as PAPER and Telegram consumer;
+- BE remains disconnected.
+
+Natural cutover baseline was 93 PAPER signals. Existing 703 historical mappings were untouched and the notifier journal remained empty because no new canonical READY occurred during acceptance. No synthetic public Telegram message was sent for validation.
+
 ## 2026-10-24 — Web canonical snapshot atomic-read repair impact
 
 The Web-only repair `SPOT_V4_WEB_ATOMIC_CANONICAL_READ_20261024` does **not**

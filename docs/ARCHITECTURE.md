@@ -1,3 +1,21 @@
+## CURRENT Sesi 10 Telegram canonical cutover — 26 October 2026
+
+**Status:** PASS_TELEGRAM_CANONICAL_CUTOVER_ARMED_NO_BACKFILL.
+
+Sesi 10 restores canonical Signal Dev Telegram delivery in S8 while preserving the already deployed Telegram presentation contract byte-for-byte.
+
+- READY authority remains SPOT_V4_CANONICAL_BS_PLAN_READY_V1.
+- Telegram consumer remains SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1; no new READY owner, sender plane, service, or timer was introduced.
+- Existing presentation remains CANONICAL_BS_SIGNAL_DEV_LIFECYCLE_SEMANTICS_V3: Indonesian Signal Dev wording, BS#..., FAST/MEDIUM/SWING lane labels, Entry plan, Invalid/SL, targets, BTC/USDT.D/RS block, PAPER status, and lifecycle edit-in-place.
+- _dev_lifecycle_labels, _apply_dev_lifecycle_labels, _dev_text, and telegram_presentation_v2.py were not changed.
+- Existing S8 notifier broker is enabled as the only Telegram network egress. Signal Dev stays private-network/AF_UNIX and does not receive the bot token.
+- Cutover watermark blocks historical backfill. A first-time S8 send requires both canonical READY timestamp and PAPER admission timestamp after cutover. Legacy Telegram mappings are not adopted by the new broker.
+- Natural cutover created baseline 93 PAPER signals with historical_backfill=false; existing 703 historical message mappings remained untouched; notifier journal remained zero bytes during acceptance because no new post-cutover canonical READY appeared.
+- M21 consumer state now publishes PAPER/Telegram connected to the canonical Signal Dev owner; BE remains disconnected.
+- Runtime release: 7b4630fb10839b8288270e72a276db5aa777138b.
+
+---
+
 ## CURRENT Primary-4 regression — 26 October 2026, Sesi 9
 
 **Status:** PASS_PRIMARY4_REGRESSION_ONLY_NO_SELECTOR_CHANGE.
