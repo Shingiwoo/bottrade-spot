@@ -1503,6 +1503,39 @@ function reconciliationGroup(row) {
   return "WATCH";
 }
 
+// Keep the Watch/Entry Ulang viewport as tall as its first four actual cards.
+// This is presentation-only: never remove, re-rank or page the candidate rows.
+function syncReconciliationFourCardViewport() {
+  const target = $("reconciliationGroupRows");
+  const section = $("secondaryWatchDetails");
+  if (!target || !section) return;
+  const cards = Array.from(target.querySelectorAll(":scope > .reconciliation-mini-row"));
+  const overFour = cards.length > 4;
+  target.classList.toggle("watch-scroll-window", overFour);
+  const help = $("watchScrollHelp");
+  if (help) help.hidden = !overFour;
+  if (!overFour) {
+    target.style.removeProperty("--watch-four-visible-height");
+    return;
+  }
+  if (!section.open || !target.getClientRects().length) return;
+  const containerRect = target.getBoundingClientRect();
+  const cardRect = cards[3].getBoundingClientRect();
+  const bottomPadding = parseFloat(getComputedStyle(target).paddingBottom) || 0;
+  const height = Math.ceil(cardRect.bottom - containerRect.top + target.scrollTop + bottomPadding);
+  if (Number.isFinite(height) && height > 0) {
+    target.style.setProperty("--watch-four-visible-height", height + "px");
+  }
+}
+
+function bindReconciliationFourCardViewport() {
+  const section = $("secondaryWatchDetails");
+  if (!section || section.dataset.watchScrollBound === "true") return;
+  section.dataset.watchScrollBound = "true";
+  section.addEventListener("toggle", syncReconciliationFourCardViewport);
+  window.addEventListener("resize", syncReconciliationFourCardViewport);
+}
+
 function renderReconciliationGroups(payload) {
   const target = $("reconciliationGroupRows");
   if (!target) return;
@@ -1517,6 +1550,7 @@ function renderReconciliationGroups(payload) {
     .slice(0, 16);
 
   // Candidate cards stay directly visible. Four outer sections own the collapses.
+  const previousScrollTop = target.scrollTop || 0;
   target.replaceChildren();
   rows.forEach(row => {
     const item = document.createElement("button");
@@ -1540,6 +1574,12 @@ function renderReconciliationGroups(payload) {
     empty.className = "primary-empty";
     empty.textContent = state.quickLenses.size ? "Tidak ada kandidat lain yang cocok dengan Filter Cepat." : "Belum ada kandidat tambahan untuk ditampilkan.";
     target.appendChild(empty);
+  }
+  // Existing read-only refresh keeps the operator's scroll position.
+  if (previousScrollTop > 0) target.scrollTop = previousScrollTop;
+  if ($("secondaryWatchDetails")) {
+    bindReconciliationFourCardViewport();
+    syncReconciliationFourCardViewport();
   }
 }
 
