@@ -399,3 +399,165 @@ def test_pure_refresh_age_gap_is_explicit_tolerance_not_setup_age():
     assert freshness["pure_tracker_refresh_max_age_minutes"] == 12.0
     assert freshness["pure_refresh_to_registry_tolerance_minutes"] == 8.0
     assert freshness["pure_age_semantics"] == "REGISTRY_ACCEPTANCE_ENVELOPE_AFTER_REFRESH"
+
+
+def test_current_first_seen_scope_is_explicit_episode_not_historical_discovery():
+    first_seen = NOW - timedelta(hours=4)
+    state = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "TREEUSDT",
+                "selected": True,
+                "rank": 1,
+                "first_discovered_at": first_seen.isoformat(),
+            }
+        ),
+        fresh_snapshot=fresh_snapshot(),
+        evaluated_at=NOW,
+    )
+    row = state["opportunities"][0]
+    assert row["first_seen_at"] == first_seen.isoformat()
+    assert row["first_seen_scope"] == "CURRENT_OPPORTUNITY_EPISODE"
+    assert state["identity_policy"]["current_first_seen_scope"] == (
+        "CURRENT_OPPORTUNITY_EPISODE"
+    )
+    assert state["identity_policy"]["retroactive_history_reconstruction"] is False
+
+
+def test_leaving_current_union_is_reason_coded_and_emits_exact_episode_exit_event():
+    first_seen = NOW - timedelta(hours=4)
+    first = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "BMTUSDT",
+                "selected": True,
+                "rank": 2,
+                "first_discovered_at": first_seen.isoformat(),
+            }
+        ),
+        fresh_snapshot=fresh_snapshot(),
+        evaluated_at=NOW,
+    )
+    later = NOW + timedelta(minutes=5)
+    second = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "BMTUSDT",
+                "selected": False,
+                "rank": 99,
+                "first_discovered_at": first_seen.isoformat(),
+            },
+            observed_at=later - timedelta(minutes=1),
+        ),
+        fresh_snapshot=fresh_snapshot(captured_at=later - timedelta(minutes=1)),
+        prior_state=first,
+        evaluated_at=later,
+    )
+
+    assert second["opportunities"] == []
+    record = next(
+        row
+        for row in second["identity_lineage"]["records"]
+        if row["symbol"] == "BMTUSDT"
+    )
+    assert record["membership_state"] == "INACTIVE_HISTORICAL"
+    assert record["membership_transition"] == "LEFT_CURRENT_UNION"
+    assert record["opportunity_id"] == first["opportunities"][0]["opportunity_id"]
+    assert record["last_exit_at"] == later.isoformat()
+    assert record["last_exit_reason_codes"] == ["PURE_BS_NOT_SELECTED_CURRENT"]
+    assert record["current_absence_reason_codes"] == [
+        "PURE_BS_NOT_SELECTED_CURRENT"
+    ]
+    assert second["counts"]["left_current_union_count"] == 1
+
+    events = classify_changes(first, second)
+    assert len(events) == 1
+    assert events[0]["event"] == "OPPORTUNITY_LEFT_CURRENT_UNION"
+    assert events[0]["opportunity_id"] == first["opportunities"][0]["opportunity_id"]
+    assert events[0]["previous_opportunity_id"] == events[0]["opportunity_id"]
+    assert events[0]["new_sources"] == []
+    assert events[0]["reason_codes"] == ["PURE_BS_NOT_SELECTED_CURRENT"]
+
+
+def test_inactive_lineage_does_not_repeat_exit_event_or_reconstruct_old_exit():
+    first = build_registry(
+        pure_snapshot=pure_snapshot(),
+        fresh_snapshot=fresh_snapshot({"symbol": "OLDUSDT", "price": 1.0}),
+        evaluated_at=NOW,
+    )
+    absent_at = NOW + timedelta(hours=1)
+    absent = build_registry(
+        pure_snapshot=pure_snapshot(observed_at=absent_at - timedelta(minutes=1)),
+        fresh_snapshot=fresh_snapshot(captured_at=absent_at - timedelta(minutes=1)),
+        prior_state=first,
+        evaluated_at=absent_at,
+    )
+    assert classify_changes(first, absent)[0]["event"] == (
+        "OPPORTUNITY_LEFT_CURRENT_UNION"
+    )
+
+    still_absent_at = absent_at + timedelta(hours=1)
+    still_absent = build_registry(
+        pure_snapshot=pure_snapshot(
+            observed_at=still_absent_at - timedelta(minutes=1)
+        ),
+        fresh_snapshot=fresh_snapshot(
+            captured_at=still_absent_at - timedelta(minutes=1)
+        ),
+        prior_state=absent,
+        evaluated_at=still_absent_at,
+    )
+    record = next(
+        row
+        for row in still_absent["identity_lineage"]["records"]
+        if row["symbol"] == "OLDUSDT"
+    )
+    assert record["membership_transition"] == "INACTIVE_CONTINUED"
+    assert record["last_exit_at"] == absent_at.isoformat()
+    assert classify_changes(absent, still_absent) == []
+
+
+def test_prepatch_inactive_lineage_marks_historical_exit_reason_unavailable():
+    first = build_registry(
+        pure_snapshot=pure_snapshot(),
+        fresh_snapshot=fresh_snapshot({"symbol": "LEGACYUSDT", "price": 1.0}),
+        evaluated_at=NOW,
+    )
+    legacy = dict(first)
+    legacy["opportunities"] = []
+    legacy_lineage = dict(first["identity_lineage"])
+    legacy_records = [dict(row) for row in legacy_lineage["records"]]
+    legacy_lineage["records"] = legacy_records
+    legacy["identity_lineage"] = legacy_lineage
+    record = legacy_records[0]
+    record["active_last_cycle"] = False
+    for key in (
+        "membership_state",
+        "membership_transition",
+        "current_absence_reason_codes",
+        "last_exit_at",
+        "last_exit_reason_codes",
+        "last_sources",
+    ):
+        record.pop(key, None)
+
+    later = NOW + timedelta(hours=2)
+    current = build_registry(
+        pure_snapshot=pure_snapshot(observed_at=later - timedelta(minutes=1)),
+        fresh_snapshot=fresh_snapshot(captured_at=later - timedelta(minutes=1)),
+        prior_state=legacy,
+        evaluated_at=later,
+    )
+    record = next(
+        row
+        for row in current["identity_lineage"]["records"]
+        if row["symbol"] == "LEGACYUSDT"
+    )
+    assert record["membership_state"] == "INACTIVE_HISTORICAL"
+    assert record["membership_transition"] == "INACTIVE_CONTINUED"
+    assert record["last_exit_at"] is None
+    assert record["last_exit_reason_codes"] == ["PREPATCH_EXIT_REASON_UNAVAILABLE"]
+    assert record["current_absence_reason_codes"] == [
+        "FRESH_ROTATION_NOT_CURRENT"
+    ]
+    assert classify_changes(legacy, current) == []
