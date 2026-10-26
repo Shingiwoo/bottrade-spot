@@ -99,6 +99,37 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn("live-monitor-layout.css?v=20261021-v2", self.html)
         self.assertIn("live-monitor-layout.js?v=20261021-v2", self.html)
 
+    def test_trade_decision_board_mobile_six_column_scroll_is_isolated(self):
+        """Sesi 4: six columns, keyboard/touch navigation and desktop untouched."""
+        html = self.html
+        css = (ROOT / "app.css").read_text(encoding="utf-8")
+        self.assertIn('id="secondaryWorkflowDetails"', html)
+        self.assertIn('id="decisionBoardRows"', html)
+        self.assertIn('role="region" aria-label="Trade Decision Board enam kolom, geser horizontal', html)
+        self.assertIn('class="trade-decision-swipe-hint" role="note"', html)
+        self.assertIn('/static/app.css?v=p4-board-mobile-20261026-r1', html)
+        board_html = html.split('<table class="trade-decision-table">', 1)[1].split('</table>', 1)[0]
+        self.assertEqual(board_html.count('<col class="decision-col-'), 6)
+        self.assertIn('<tbody id="decisionBoardRows">', board_html)
+        mobile = css.split('/* Sesi 4: preserve six decision columns', 1)[1].split('/* P4/P8 S6:', 1)[0]
+        self.assertIn('@media (max-width: 680px)', mobile)
+        self.assertIn('.trade-decision-panel .comparison-table-wrap', mobile)
+        self.assertIn('overflow-x: auto', mobile)
+        self.assertIn('overflow-y: hidden', mobile)
+        self.assertIn('overscroll-behavior-x: contain', mobile)
+        self.assertIn('width: 980px !important', mobile)
+        self.assertIn('position: sticky', mobile)
+        self.assertIn('left: 0', mobile)
+        self.assertIn('min-height: 36px', mobile)
+        self.assertIn('.trade-decision-swipe-hint', mobile)
+        self.assertIn('font-size: 11px', mobile)
+        self.assertIn('font-size: 10px', mobile)
+        self.assertIn('.trade-decision-panel .trade-decision-table th:first-child', mobile)
+        # Desktop base remains the six-column table with its current density.
+        self.assertIn('min-width:980px!important', css)
+        self.assertIn('font-size:10.5px', css)
+        self.assertIn('grid-template-columns: repeat(4, minmax(0, 1fr))', css)
+
     def test_original_bindings_and_read_only_macro_preserved(self):
         for original_id in (
             "macroSummaryStatus", "macroSummaryBase", "macroSummaryDailyBull",
