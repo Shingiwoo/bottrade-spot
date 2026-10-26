@@ -137,7 +137,7 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn('id="decisionBoardRows"', html)
         self.assertIn('role="region" aria-label="Trade Decision Board enam kolom, geser horizontal', html)
         self.assertIn('class="trade-decision-swipe-hint" role="note"', html)
-        self.assertIn('/static/app.css?v=p3-four-section-collapses-20261026-r2', html)
+        self.assertIn('/static/app.css?v=watch-four-scroll-20261026-r1', html)
         board_html = html.split('<table class="trade-decision-table">', 1)[1].split('</table>', 1)[0]
         self.assertEqual(board_html.count('<col class="decision-col-'), 6)
         self.assertIn('<tbody id="decisionBoardRows">', board_html)
