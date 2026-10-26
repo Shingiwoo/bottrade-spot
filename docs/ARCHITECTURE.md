@@ -1,3 +1,27 @@
+## CURRENT M36 timer recovery after cadence rollback — 27 October 2026
+
+Status: PASS_TIMER_RESTORED_STEADY_CADENCE_RECOVERED.
+
+After the bounded Pure 12->14 worker experiment was rolled back at merge 54ea2be55a93ea8ca22b1df7877690e52b760724, the existing Unified BS timer remained enabled but had been manually stopped during the acceptance workflow. The service itself had last exited 0/SUCCESS.
+
+Operational recovery:
+- no unit file or schedule change;
+- existing spot-v4-unified-bs-v1.timer was started again;
+- timer state is active/enabled;
+- runtime remains exact rollback release 54ea2be55a93ea8ca22b1df7877690e52b760724;
+- Pure workers remain 12, Fresh workers 14, public broker MAX_ACTIVE 16;
+- cadence stagger policy PURE_NEAR_STALE_REFRESH_FRESH_EARLY_V1 remains active.
+
+The first catch-up cycle after roughly 49 minutes of timer downtime was intentionally not treated as steady-state cadence acceptance: both Pure and Fresh were more than one freshness horizon stale and both required full refresh. It completed in 478.431s.
+
+The immediately following natural cycle completed in 127.659s, with M21 evaluated about 121.65s after service start. Pure was TRACKER_FRESH at 3.224m and Fresh was SNAPSHOT_FRESH at 1.913m.
+
+The previously accepted heavy-Pure stagger cycle remains the strict worst-case reference: M21 about 303.629s / full service 309.242s. This leaves a small strict <300s heavy-cycle debt, but the operational blocker and Pure+Fresh collision are closed. The 14-worker experiment is not to be repeated without new evidence; it worsened observed Pure scanner wall time from 153.854s to 203.310s.
+
+Next business focus returns to M11 signed current-stage coverage, then M10 1W structural coverage, then conditional closed-1m FAST micro-trigger work.
+
+---
+
 ## CURRENT M36 discovery refresh stagger — 26 October 2026
 
 Status: PASS_COLLISION_REMOVED_CADENCE_TARGET_PARTIAL.

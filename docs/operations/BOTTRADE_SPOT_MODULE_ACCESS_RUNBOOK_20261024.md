@@ -83,7 +83,7 @@ M03 BS public-market broker closed-KLINE cache
 | M28–M31 | Research, read-only Account, external intelligence, SOP | Research/telemetry, no independent canonical promotion or BE orders |
 | M32–M34 | Custom operator signals, Focused Position, Native WATCH | Bounded manual/observational namespaces, no READY mutation |
 | M35 | Existing market egress | BS/PAPER brokers active; optional historical G1B HOLD services inactive, not mandatory gateway |
-| M36 | BS scheduler, release, storage | BS timer active; PR #1693 / release c31b8a8bdf504341c3d296050abce358ef0f744d phase-shifts Fresh before heavy Pure. Natural heavy cycle 309.242s, M21 ~303.629s; collision fixed but strict <300s remains OPEN |
+| M36 | BS scheduler, release, storage | Timer restored active/enabled after PR #1697 rollback release 54ea2be55a93ea8ca22b1df7877690e52b760724. Stagger remains active; first steady post-recovery cycle 127.659s / M21 ~121.65s. Accepted heavy reference remains 309.242s / M21 ~303.629s; collision fixed, strict heavy <300s residual debt retained but not a business-work blocker |
 | M37–M39 | FastAPI Web, access/privacy, deployment | Active Web release web-btc-route-projection-884a5802-20261025; exact Primary-4/atomic 600s window and singleton BTC projection |
 | M40 | Tests, receipts, governance | One issue at a time; audit→test→deploy→VPS verify→Git docs; immutable rollback |
 
