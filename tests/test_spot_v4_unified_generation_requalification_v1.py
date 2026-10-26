@@ -598,3 +598,109 @@ def test_phase4_runner_serializes_state_writers(tmp_path):
         with lock_path.open("a+", encoding="utf-8") as second:
             with pytest.raises(BlockingIOError):
                 fcntl.flock(second.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def test_s6_generation_freezes_exact_owner_and_birth_causal_binding():
+    state = _build()
+    row = state["contexts"][0]
+    generation = row["generation"]
+    assert generation["owner_opportunity_id"] == "UO-A"
+    assert generation["birth_market_context_id"] == "MC-UO-A"
+    assert generation["birth_invalidation_research_id"] == "INV-UO-A"
+    assert generation["birth_market_data_as_of"] == NOW.isoformat().replace("+00:00", "Z")
+    assert state["generation_ownership_policy"] == "EXACT_OPPORTUNITY_ID_V1"
+    assert state["cross_opportunity_generation_reuse"] is False
+
+
+def test_s6_new_opportunity_same_symbol_does_not_inherit_old_generation():
+    first = _build(
+        row=_phase3_row(oid="UO-A", symbol="AAAUSDT"),
+        opportunity=_opp(oid="UO-A", symbol="AAAUSDT"),
+    )
+    old_generation_id = first["contexts"][0]["generation"]["generation_id"]
+    later = NOW + timedelta(minutes=5)
+    second = build_generation_registry(
+        invalidation_state=_phase3_state(
+            _phase3_row(oid="UO-B", symbol="AAAUSDT", observed=later),
+            observed=later,
+        ),
+        opportunity_state=_opp_state(
+            _opp(oid="UO-B", symbol="AAAUSDT", first_seen=later)
+        ),
+        prior_state=first,
+        evaluated_at=later + timedelta(seconds=5),
+    )
+    row = second["contexts"][0]
+    assert row["opportunity_id"] == "UO-B"
+    assert row["generation_seq"] == 1
+    assert row["generation"]["generation_id"] != old_generation_id
+    assert row["generation"]["owner_opportunity_id"] == "UO-B"
+    assert row["generation"]["parent_generation_id"] is None
+
+
+def test_s6_prior_generation_owner_mismatch_fails_closed():
+    first = _build()
+    corrupted = deepcopy(first)
+    corrupted["contexts"][0]["generation"]["owner_opportunity_id"] = "UO-WRONG"
+    later = NOW + timedelta(minutes=5)
+    with pytest.raises(ValueError, match="PHASE4_PRIOR_GENERATION_OWNER_MISMATCH"):
+        _build(
+            row=_phase3_row(observed=later),
+            prior=corrupted,
+            now=later + timedelta(seconds=5),
+        )
+
+
+def test_s6_active_generation_gets_explicit_historical_close_when_opportunity_leaves():
+    first = _build()
+    later = NOW + timedelta(minutes=5)
+    second = build_generation_registry(
+        invalidation_state=_phase3_state(
+            _phase3_row(oid="UO-B", symbol="AAAUSDT", observed=later),
+            observed=later,
+        ),
+        opportunity_state=_opp_state(
+            _opp(oid="UO-B", symbol="AAAUSDT", first_seen=later)
+        ),
+        prior_state=first,
+        evaluated_at=later + timedelta(seconds=5),
+    )
+    events = classify_generation_changes(first, second)
+    assert [event["event"] for event in events] == [
+        "GENERATION_OWNERSHIP_ENDED",
+        "GENERATION_LIFECYCLE_INITIALIZED",
+    ]
+    closed = events[0]
+    assert closed["opportunity_id"] == "UO-A"
+    assert closed["generation_owner_opportunity_id"] == "UO-A"
+    assert closed["generation_id"] == first["contexts"][0]["generation"]["generation_id"]
+    assert closed["generation_birth_market_context_id"] == "MC-UO-A"
+    assert closed["lifecycle_state"] == "HISTORICAL_ONLY"
+    assert closed["terminal_reason"] == "OPPORTUNITY_NOT_CURRENT"
+    assert closed["historical_only"] is True
+    assert closed["decision_authority"] == "NONE"
+    assert closed["execution_effect"] == "NONE"
+
+
+def test_s6_inactive_context_exit_does_not_invent_generation_close():
+    prior = _wait_requalification_state()
+    later = NOW + timedelta(minutes=5)
+    current = build_generation_registry(
+        invalidation_state=_phase3_state(
+            _phase3_row(oid="UO-B", symbol="AAAUSDT", observed=later),
+            observed=later,
+        ),
+        opportunity_state=_opp_state(
+            _opp(oid="UO-B", symbol="AAAUSDT", first_seen=later)
+        ),
+        prior_state=prior,
+        evaluated_at=later + timedelta(seconds=5),
+    )
+    events = classify_generation_changes(prior, current)
+    assert all(
+        not (
+            event["event"] == "GENERATION_OWNERSHIP_ENDED"
+            and event["opportunity_id"] == "UO-A"
+        )
+        for event in events
+    )
