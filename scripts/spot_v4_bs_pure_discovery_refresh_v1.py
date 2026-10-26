@@ -48,7 +48,7 @@ DEFAULT_MAX_SYMBOLS = 60
 
 EXPECTED_BLOBS = {
     "coin_screener_v3_3.py": "83d845e737862e173bac270751604452397fb50f",
-    "scripts/spot_v4_discovery_cycle_rc1.py": "d14f98fa34223e1934dc273e6067de62f084b23b",
+    "scripts/spot_v4_discovery_cycle_rc1.py": "95204693be64f28fbe65c658019edec8d4607444",
     "scripts/run_spot_v4_discovery_rc1.sh": "e634eb42ceca9220bc0c2caaa9ca8b48f69801ea",
 }
 
