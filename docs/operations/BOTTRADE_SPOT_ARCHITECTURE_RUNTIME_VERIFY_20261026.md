@@ -5,6 +5,29 @@
 **VPS:** `vmi3305168`, read via SentinelX; `2026-10-26T00:46:29Z` initial snapshot, with following reads within minutes.  
 **Prior Library snapshot:** `/BOTTRADE-SPOT/Arsitektur-2026-10-25-1412-WIB/` (historically correct at 2026-10-25 ~14:13 WIB; not a live-status guarantee).
 
+## Sesi 3 M10 HTF/LTF Structure Projection — 26 October 2026, 12:30–12:36 WIB
+
+**FINAL STATUS: PASS_M10_HTF_LTF_EXACT_CURRENT_PROJECTION.**
+
+This section repairs only the existing M10→M37 structure projection gap. It does not alter M19 qualification, M21 Canonical READY, selector admission, PAPER, Telegram, BE or LIVE authority.
+
+- **Root cause:** `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1` published current 15M/5M structure only, while the existing M10-owned `SPOT_V4_NATIVE_HTF_STRUCTURE_V1` already generated causal closed-candle 1D/4H/1H HH/HL/LH/LL, BOS/CHoCH, active leg and support/resistance. M37 therefore hardcoded those HTF clocks as unavailable.
+- **Exact repair:** PR #1670 merged at `fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`. M10 schema `1.5.0` now publishes compact `SPOT_V4_M10_MULTI_TIMEFRAME_STRUCTURE_V1`: 1D/4H/1H from the existing native HTF owner and 15M/5M from existing M10 LTF. M37 consumes it only when exact opportunity ID, market-context ID, `market_data_as_of`, and causal guards agree.
+- **No invented lane evidence:** 1W is `UNAVAILABLE / M10_OWNER_DOES_NOT_PUBLISH_1W_STRUCTURE`; 1M is `UNAVAILABLE / M10_OWNER_DOES_NOT_PUBLISH_1M_STRUCTURE`. Return observations remain separate and are not treated as structure.
+- **Closed-bar provenance:** each AVAILABLE timeframe carries its owner, exact closed-bar cutoff, HH/HL/LH/LL, bias and latest BOS/CHoCH event; HTF also carries existing S/R/active-leg evidence.
+- **Performance design:** the existing full native HTF path with 14-pattern evaluation measured 156.633s for the cohort and was not accepted for this caller. An additive optional `include_pattern_evidence=False` is used by M10 only; default remains `True` for existing pattern consumers. Governed S8 UDS benchmark: 77/77 HTF complete in 33.122s; full M10 read-only dry-run: 77 opportunities, 77 HTF complete / 0 incomplete, 54.267s.
+- **Regression:** 170 focused M10/native-HTF/M14/M19/lane/M37/Web tests PASS on exact merged release; JS syntax checks PASS.
+- **Controlled deployment:** immutable BS release `/opt/bottrade-spot/releases/fc0fd4346e7f7e1e0b02c395687b2f163fc2b124`; existing service only, no forced BS restart. Initial Web release `web-m10-htf-ltf-fc0fd434-20261026` was verified and later superseded by compatible `web-watch4-scroll-96ad799a-20261026`, which retains the same M10 read-model change.
+- **Natural production acceptance:** timer invocation `07052a09ff494cbc9aaa477c7945e301` started 12:30:14 WIB and completed 12:36:10 WIB with `status=0/SUCCESS`. M10 evaluated at `2026-10-26T05:34:21.835253Z`, runtime 36.104673s, 67 opportunities, `htf_structure_complete=67`, incomplete 0, errors 0. Mutation flags remained false and decision/execution authority NONE.
+- **Natural per-TF coverage:** all 67 exact M10 contexts report AVAILABLE for 1D/4H/1H/15M/5M, and UNAVAILABLE with explicit owner-gap reasons for 1W/1M.
+- **Fixtures:** DODO `UO-ea120b0d0035b4212886`, ERA `UO-b59926aad31fe305e022`, and TREE `UO-cc6ea04b393c95cd67c4` now project exact 1D/4H/1H/15M/5M in M37. BMT remains without current opportunity/context and all exact-current M10 TFs correctly fail closed with `EXACT_OPPORTUNITY_CONTEXT_MISSING`.
+- **Cadence caveat:** the full Unified BS cycle took 355.941s wall clock, above the nominal 300s target. M10 itself rose from prior observed 16.236988s to 36.104673s (+19.867685s). The broader >300s condition remains a separate M36 cadence issue and was not repaired in this session.
+- **Rollback:** remove `zzzzzzzzzzzz-m10-htf-ltf-fc0fd434.conf` and daemon-reload to restore the retained M08 release selector; Web rollback target recorded in the deployment receipt. No data-state rewrite is required.
+
+Receipts:
+- `/mnt/spot/research/ops_audit_receipts/root/m10_htf_ltf_projection_session3_20261026.json`, SHA256 `f1df6499f8c9fcf50ad3639c6a2adc84dd1067067cfe4da02d3c7a64cbf4ef49`.
+- `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-m10-htf-ltf-fc0fd434-20261026-receipt.json`, SHA256 `1e81210f43064ab4f06ffbe2baf716d6018c358dd86a12aa1b9ef3b572b537a3`.
+
 ## Sesi 2 M08 Opportunity Continuity repair — 26 October 2026, 11:39–11:52 WIB
 
 **FINAL STATUS: PASS_M08_OPPORTUNITY_CONTINUITY_REASON_CODED.**
