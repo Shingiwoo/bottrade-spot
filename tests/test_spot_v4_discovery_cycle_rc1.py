@@ -169,17 +169,17 @@ def test_discovery_worker_default_remains_legacy_safe_outside_s8(monkeypatch):
     monkeypatch.delenv("SPOT_V4_S8_TRUSTED_CODE_ROOT", raising=False)
     mod = load_script()
     assert mod.LEGACY_DISCOVERY_WORKERS == 8
-    assert mod.S8_DISCOVERY_WORKERS == 12
+    assert mod.S8_DISCOVERY_WORKERS == 14
     assert mod.DEFAULT_DISCOVERY_WORKERS == 8
 
 
-def test_s8_discovery_worker_default_is_12(monkeypatch):
+def test_s8_discovery_worker_default_is_14(monkeypatch):
     monkeypatch.setenv(
         "SPOT_V4_S8_TRUSTED_CODE_ROOT",
         "/opt/bottrade-spot/releases/test/app",
     )
     mod = load_script()
-    assert mod.DEFAULT_DISCOVERY_WORKERS == 12
+    assert mod.DEFAULT_DISCOVERY_WORKERS == 14
 
 
 def test_discovery_contract_version_is_rc1():
