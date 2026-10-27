@@ -4,6 +4,8 @@
 - Password remains transient in the browser input and is never stored in localStorage/sessionStorage; the existing VPS-only verifier, HttpOnly signed session cookie, rate limiting, and middleware authorization boundary are unchanged.
 - Presentation-only repair: no Discovery/Strategy/READY/PAPER/Telegram/BE/Binance-order/live-order authority change.
 - Runbook: docs/operations/SPOT_V4_WEB_PRIVATE_MUTATION_AUTH_UI_20261027.md.
+- Production: PR #1714 merged at c2081e4479759d02038043ef4a9de6a268a3bd28 and deployed as immutable Web release web-private-auth-ui-c2081e44-20261027; health/root/candidate asset checks PASS and unauthenticated mutation remains HTTP 401.
+- VPS receipt: /home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-private-auth-ui-c2081e44-20261027-receipt.json; final verdict PASS_CONTROLLED_DEPLOY.
 
 ## 2026-10-26 — Architecture currency verification and W44 operator partial temporal correction
 - Audited Git main `10c7958ded6f57ed1080de3cb87126eb3e474248`, latest 25-Oct architecture/Library snapshot and current read-only VPS. No new trading components or authority changes after the merged repair families; PR #1651 synchronizes checkout only.
