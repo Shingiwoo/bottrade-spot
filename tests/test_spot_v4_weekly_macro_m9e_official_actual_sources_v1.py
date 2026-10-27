@@ -203,3 +203,119 @@ def test_w44_dol_frozen_identity_host_schedule_negative_guards():
                         url="https://www.dol.gov/newsroom/releases/eta/eta20261022"))
     assert redirect["status"]=="INVALID_SOURCE_PAYLOAD"
     assert "official_actual" not in redirect
+
+
+CENSUS_NRS_W44 = {
+    "event_id": "CENSUS-NEW-HOME-2026-10-27",
+    "event_name": "New Residential Sales September",
+    "source_schedule": "https://www.newyorkfed.org/research/calendars/i-oct26.html",
+    "scheduled_at_utc": "2026-10-27T14:00:00Z",
+}
+CENSUS_NRS_URL="https://www.census.gov/construction/nrs/current/index.html"
+
+
+def _nrs_sep_html(headline="676,000", month="SEPTEMBER", date="October 27", marker="CB26-174"):
+    return (f"<h1>FOR IMMEDIATE RELEASE: Tuesday, {date}, 2026</h1>"
+      f"<h2>MONTHLY NEW RESIDENTIAL SALES, {month} 2026</h2>"
+      f"<p>{date}, 2026</p> {marker}"
+      "<h3>New Home Sales</h3><p>Sales of new single-family houses in September 2026"
+      f" were at a seasonally-adjusted annual rate of {headline},"
+      " according to estimates released jointly today by the U.S. Census Bureau and HUD.</p>"
+      "<h3>For Sale Inventory</h3> The seasonally adjusted stock was 476,000."
+    )
+
+
+def test_w44_nrs_source_available_for_exact_frozen_calendar():
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import _approved_m2_adapter
+    assert _approved_m2_adapter(CENSUS_NRS_W44) is True
+    for k,value in (
+       ("event_id","CENSUS-NEW-HOME-2026-10-26"),
+       ("event_name","Housing Starts September"),
+       ("source_schedule","https://www.census.gov/construction/nrs/current/index.html"),
+       ("scheduled_at_utc","2026-10-27T13:00:00Z"),
+    ):
+        row={**CENSUS_NRS_W44,k:value}
+        assert _approved_m2_adapter(row) is False
+
+
+def test_w44_nrs_never_accesses_source_before_t0():
+    from datetime import timedelta
+    now=datetime(2026,10,27,14,0,tzinfo=UTC)-timedelta(seconds=1)
+    calls=[]
+    r=poll_official_actual(CENSUS_NRS_W44,now=now,
+      http_get=lambda u,t:(calls.append(u) or {}))
+    assert r["status"]=="WAIT_OFFICIAL" and r["network_call_count"]==0
+    assert calls==[]
+
+
+def test_w44_nrs_exact_official_actual_not_inventory_or_previous_month():
+    calls=[]
+    def handler(u,t):
+        calls.append(u)
+        return {"status_code":200,"final_url":u,"body":_nrs_sep_html()}
+    now=datetime(2026,10,27,14,5,tzinfo=UTC)
+    r=poll_official_actual(CENSUS_NRS_W44,now=now,http_get=handler)
+    assert calls==[CENSUS_NRS_URL]
+    assert r["status"]=="OFFICIAL_ACTUAL"
+    a=r["official_actual"]
+    assert a["actual"]==676000 and a["actual_unit"]=="HOUSES_SAAR"
+    assert a["release_date"]=="2026-10-27" and a["measurement_month"]=="2026-09"
+    assert a["reference"]==CENSUS_NRS_URL and a["actual_verified"] is True
+    for html in (
+      _nrs_sep_html(month="AUGUST"),
+      _nrs_sep_html(date="September 24",marker="CB26-155"),
+      _nrs_sep_html(marker="CB26-155"),
+      _nrs_sep_html(headline="999"),
+      _nrs_sep_html(headline="4,760,000"),
+      _nrs_sep_html().replace("New Home Sales","For Sale Inventory"),
+    ):
+        bad=poll_official_actual(CENSUS_NRS_W44,now=now,http_get=_reply(html))
+        assert bad["status"] != "OFFICIAL_ACTUAL"
+        assert "official_actual" not in bad
+
+
+def test_w44_nrs_redirect_http_and_bad_calendar_fail_closed():
+    now=datetime(2026,10,27,14,1,tzinfo=UTC)
+    for url in ("https://www.census.gov/construction/nrc/current/index.html",
+                "https://evil.example/construction/nrs/current/index.html",
+                "http://www.census.gov/construction/nrs/current/index.html",
+                "https://www.census.gov/construction/nrs/current/index.html?cache=old"):
+        x=poll_official_actual(CENSUS_NRS_W44,now=now,
+            http_get=_reply(_nrs_sep_html(),url=url))
+        assert x["status"]=="INVALID_SOURCE_PAYLOAD" and "official_actual" not in x
+    bad={**CENSUS_NRS_W44,"source_schedule":"https://notofficial.test"}
+    calls=[]
+    out=poll_official_actual(bad,now=now,http_get=lambda u,t:(calls.append(u) or {}))
+    assert out["status"]=="INVALID_SOURCE_PAYLOAD" and calls==[]
+    gone=poll_official_actual(CENSUS_NRS_W44,now=now,
+                             http_get=_reply("",status=404))
+    assert gone["status"]=="WAIT_OFFICIAL" and "official_actual" not in gone
+
+
+def test_w44_nrs_late_recovery_expiry_is_bounded_to_exact_event():
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from unittest.mock import patch
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import schedule_m2_event_jobs
+    import json
+    dol={"event_id":"DOL-CLAIMS-2026-10-29",
+         "event_name":"US Initial Jobless Claims",
+         "source_schedule":"https://www.newyorkfed.org/research/calendars/i-oct26.html",
+         "scheduled_at_utc":"2026-10-29T12:30:00Z"}
+    baseline={"baseline_id":"MW-M9E-W44-NRS-TEST-v1",
+              "week_id":"2026-10-26/2026-11-01",
+              "scheduled_events":[CENSUS_NRS_W44,dol]}
+    # The test covers only expiry scheduling; baseline integrity is verified
+    # separately via real frozen W44 isolate replay.
+    with TemporaryDirectory() as d:
+        with patch("screener_v33.spot_v4.macro_event_dispatcher_v1.validate_baseline",
+                   return_value=baseline):
+            result=schedule_m2_event_jobs(state_root=d,baseline=baseline)
+        assert result["jobs_created"]==2
+        assert result["unsupported_event_ids"]==[]
+        jobs=[json.loads(p.read_text()) for p in (Path(d)/"automation/due_jobs").glob("*.json")]
+        sales=next(j for j in jobs if j["event_id"]=="CENSUS-NEW-HOME-2026-10-27")
+        claims=next(j for j in jobs if j["event_id"]=="DOL-CLAIMS-2026-10-29")
+        assert sales["due_at"]=="2026-10-27T14:00:00Z"
+        assert sales["expires_at"]=="2026-10-28T14:00:00Z"
+        assert claims["expires_at"]=="2026-10-29T18:30:00Z"
