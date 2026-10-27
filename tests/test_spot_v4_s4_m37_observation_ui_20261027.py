@@ -31,3 +31,10 @@ def test_optional_1m_1w_shadow_flags_are_off_without_opt_in():
     assert 'SPOT_V4_FAST_1M_SHADOW_ENABLED", "0"' in parent
     assert 'SPOT_V4_SWING_1W_SHADOW_ENABLED", "0"' in parent
     assert 'default=False' in child
+
+
+def test_m37_observational_renderer_browser_asset_versions_are_new():
+    index = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    candidate = (ROOT / "spot_v4_web/static/candidate.html").read_text(encoding="utf-8")
+    assert "/static/app.js?v=m37-s4-observational-20261027" in index
+    assert "/static/candidate-workspace.js?v=m37-lifecycle-projection-20261024-r1-s4-obs-20261027" in candidate
