@@ -1305,3 +1305,47 @@ Di bawah ini ada event last-at-or-before dan first-within-20m-after untuk *exact
 - [ ] QA source/Git docs, merged-published commit, dan checkout VPS receipt perlu dicatat setelah commit bila ada.
 
 **Safety:** no runtime mutation, no new service/timer/module, no LIVE or BE cutover, no backfill and no reclassification of historical READY. `S0_CAPTURED` **bukan** `S0_ALL_EVIDENCE_COMPLETE`.
+
+---
+
+## Sesi 1 — M08 HUMA continuity: forensic NO-GO (27 Oktober 2026)
+
+**Status:** `AUDIT_PASS_NO_CODE_CHANGE / REPAIR_NO_GO_UNPROVEN_THESIS_CONTINUITY`. Audit read-only atas satu masalah sesuai roadmap V2. **Tidak ada klaim M08 entry-recall telah membaik.**
+
+### Gejala dan ledger production
+
+Host `vmi3305168` via SentinelX, aktif release S8 BS `/opt/bottrade-spot/releases/8e5ad3e782005fdac351fb6912be377aabf8eb12`; source **yang benar-benar dibaca dari release ini**, `app/screener_v33/spot_v4/unified_opportunity_v1.py`, SHA256 `1f0e1af7c238566b15ccd51af900b42242da97a083e13e01a01fa34d7deb80a4`. Workspace lama `/home/coin_screener_v4_0_0_rc1_1/app/.../unified_opportunity_v1.py` **berbeda** (SHA256 `4da5e5c7488f5923515a3826a20a7ec88aaf52b0838450dffdb9848f0b0af0ac`); replay awal workspace lama **tidak dipakai sebagai sign-off**.
+
+| HUMA time UTC / WIB | M08 event | Exact opportunity | Evidence |
+|---|---|---|---|
+| 2026-10-27 03:43:27Z / 10:43:27 WIB | `OPPORTUNITY_CREATED` | `UO-fc092dc0eb6662c35764` (#17) | `FAST_STRENGTH_EPISODE_CHANGED`, source `[FAST_STRENGTH]`, FSI `FSI-1cb9f10e8efb1af3e69d`, Pure anchor absent |
+| 03:51:38Z / 10:51:38 WIB | `OPPORTUNITY_LEFT_CURRENT_UNION` | same #17 | `CURRENT_UNION_MEMBERSHIP_ENDED`, FAST episode CLOSED |
+| 03:56:21Z / 10:56:21 WIB | `OPPORTUNITY_CREATED` | `UO-e7620f214c3b8b3fa250` (#18) | `FAST_STRENGTH_EPISODE_CHANGED`, new FSI `FSI-e5085a659b691677c5a9`, Pure absent |
+| 04:03:59Z / 11:03:59 WIB | `OPPORTUNITY_LEFT_CURRENT_UNION` | same #18 | FAST episode CLOSED |
+| 04:11:16Z / 11:11:16 WIB | `OPPORTUNITY_CREATED` | `UO-78cdd146f7d4ff3d296f` (#19) | `FAST_STRENGTH_EPISODE_CHANGED`, new FSI `FSI-2a7c100e600c430f4839`, Pure absent |
+| 04:23:13Z / 11:23:13 WIB | `OPPORTUNITY_LEFT_CURRENT_UNION` | same #19 | FAST episode CLOSED |
+
+These are **natural-production records**, not historical entry reconstructions. The reason for leaving the union is the source pulse closing, **not a 24-hour opportunity timeout**. Historical HUMA M21 READY from other episodes cannot be joined to these HUMA-27 episodes.
+
+### Code/contract comparison
+
+Exact production `build_registry()` sets `fast_episode_changed` from the current versus historical FAST episode ID; `identity_reset = pure_episode_changed or (fast_episode_changed and not fast_refresh_on_pure)`. The protection `fast_refresh_on_pure` requires the **prior active PURE_BS source** with the **same native Pure anchor**. For HUMA #17–19 the current and prior sources are FAST-only, so this protection does not apply. This behavior matches `docs/canonical/sectors/OPPORTUNITY.md` (FAST-only/new Pure/changed native anchors keep prior reset behavior). A return in under 24h alone is **not** permission to merge distinct FAST native episodes. At 2026-10-27 10:51:38Z a later FAST pulse on HUMA accompanied **stable active Pure BS**, and M08 naturally emitted `FAST_EPISODE_REFRESH_PURE_BS_THESIS_CONTINUES` on the **same** `UO-ac6a1607c792d13deded` (episode #21), demonstrating this protection actually works.
+
+### Reproduction/QA (read-only, exact active release code)
+
+A short synthetic sequence was executed by direct in-memory import of `/opt/bottrade-spot/releases/8e5ad3e.../app/screener_v33/spot_v4/unified_opportunity_v1.py` (no writes): **5/5 checks PASS**:
+- FAST-only new episode after source disappearance => new OID with `FAST_STRENGTH_EPISODE_CHANGED`;
+- source disappeared => current union empty;
+- existing Pure anchor stable across FAST ID rotation => same OID, `FAST_EPISODE_REFRESH_PURE_BS_THESIS_CONTINUES`;
+- genuine Pure native anchor changed => OID reset, `PURE_NATIVE_EPISODE_CHANGED`;
+- all cases `ready_mutation=false`.
+
+This proves deterministic contract behavior, **not** that FAST-only pulses were the same market thesis, not a repaired recall result and not a production deploy.
+
+### Decision, acceptance and safety
+
+**NO-GO for code repair in this session.** Root of *observed OID churn* identified (FAST-only native episode changes and source union exits), but there is **no as-of causal evidence** that #17–19 were the same valid persistent structural thesis. Preserving identities by merely lengthening TTL, ignoring FAST episode ID, or reusing prior Generation risks stale-identity or phantom-READY violations. No broadening of Pure selected eligibility and no new system/service/canonical authority is authorized.
+
+Further evidence needed **within this one issue** before considering a minimal existing-owner patch: frozen as-of Pure selected/not-selected provenance, M10/M11 causal structural reset/reclaim for each gap, closed-candle 15M/5M point-in-time, FAST episode close conditions, and a negative control where independent thesis must reset. If unable to prove same thesis, preserve current behavior and stop. Do not claim Sesi 1 repair PASS, do not proceed to code mutation on inference from future +8.8% HUMA move.
+
+**Git/source vs runtime:** source Git main docs update is not BS deployment; no BS/PAPER/M21/Web/Telegram service/timer restart, no LIVE/BE activity, no historical ledger mutation. Binance Spot public API reference/changelog was checked; this audit makes **no** requests and changes **no** Spot endpoint, weight, candle or order behavior.
