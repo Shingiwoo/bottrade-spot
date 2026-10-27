@@ -137,3 +137,41 @@ def test_bad_hash_or_wrong_week_or_future_day_is_not_accepted(tmp_path, monkeypa
     assert d.daily_today_view(tmp_path, different, now=NOW)["status"] == "INVALID_SNAPSHOT"
     assert d.daily_today_view(tmp_path, roadmap(),
                               now=datetime(2026, 10, 21, 0, 1, tzinfo=UTC))["status"] == "NOT_PUBLISHED"
+
+
+def test_daily_web_publication_not_source_complete():
+    """Published 07 WIB scenario with missing macro evidence stays partial in UI."""
+    import subprocess
+    from pathlib import Path
+    source=(Path(__file__).resolve().parents[1]/"spot_v4_web/static/macro.js").read_text()
+    start=source.index("function renderToday(data) {")
+    end=source.index("function renderWallStreet(data) {",start)
+    function=source[start:end]
+    harness=r"""
+const assert=require("node:assert/strict");
+const visible={};
+const fill=(key,val)=>visible[key]=String(val);
+const fmt=x=>String(x);
+const dateWib=x=>String(x);
+const snapshot={
+  schema:"SPOT_V4_MACRO_DAILY_SNAPSHOT_V1",
+  status:"PARTIAL_SOURCE",source_complete:false,confidence:"LOW",
+  source_limitations:["DXY_UNAVAILABLE","US2Y_US10Y_UNAVAILABLE","OI_FUNDING_TAKER_UNAVAILABLE"],
+  date_wib:"2026-10-27",cutoff_utc:"2026-10-27T00:00:00Z",
+  captured_at_utc:"2026-10-27T00:02:00Z",capture_timing:"ON_TIME",
+  last_closed_btc:80150.56,base:"BASE",bull:"BULL",bear:"BEAR"};
+renderToday({daily_today:{status:"PUBLISHED",snapshot}});
+assert.equal(visible.macroTodayStatus,"PUBLISHED · PARTIAL_SOURCE");
+assert.match(visible.macroTodayMeta,/DXY_UNAVAILABLE/);
+assert.match(visible.macroTodayMeta,/PUBLISHED bukan verifikasi semua faktor macro/);
+assert.equal(visible.macroTodayBase,"BASE");
+snapshot.source_complete=true;
+renderToday({daily_today:{status:"PUBLISHED",snapshot}});
+assert.equal(visible.macroTodayStatus,"PUBLISHED · SOURCE_COMPLETE");
+snapshot.source_complete=false;
+renderToday({daily_today:{status:"NOT_PUBLISHED",snapshot:null}});
+assert.equal(visible.macroTodayStatus,"NOT_PUBLISHED");
+assert.match(visible.macroTodayBase,/Menunggu sumber/);
+console.log("DAILY_UI_PARTIAL_SOURCE_TEST_PASS");
+"""
+    subprocess.run(["node","-e",function+"\n"+harness],check=True)
