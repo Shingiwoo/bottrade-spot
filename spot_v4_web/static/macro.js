@@ -288,17 +288,21 @@ function renderEtfHoldings(data) {
     dateWib(snap.fetched_at_utc)+" · holdings bertanggal "+
     (snap.date_range?.earliest || "—")+" s.d. "+(snap.date_range?.latest || "—")+
     (view.status==="STALE"?" · STALE":""));
-  if (rows && !items.length) {
-    const tr=document.createElement("tr"),td=document.createElement("td");
-    td.colSpan=5;td.textContent="Tidak ada ETF yang tervalidasi.";
-    tr.appendChild(td);rows.appendChild(tr);
-  }
-  for (const item of items) {
+  // Present the existing immutable ETF universe, including unavailable
+  // issuers. Missing evidence is never zero holdings or verified coverage.
+  const universe=Array.isArray(snap.ticker_universe) && snap.ticker_universe.length===12
+    && new Set(snap.ticker_universe).size===12
+    ? snap.ticker_universe : items.map(item=>item.ticker);
+  const indexed=new Map(items.filter(item=>item && typeof item.ticker==="string")
+    .map(item=>[item.ticker,item]));
+  for (const ticker of universe) {
     if (!rows)break;
+    const item=indexed.get(ticker);
     const tr=document.createElement("tr");
-    for (const label of [item.ticker,btc(item.holdings_btc),
-                         change(item.change_1d_btc),item.date,
-                         item.crosscheck || "NOT_CROSSCHECKED"]) {
+    for (const label of [ticker,item?btc(item.holdings_btc):"—",
+                         item?change(item.change_1d_btc):"—",
+                         item?.date || "—",
+                         item?(item.crosscheck || "NOT_CROSSCHECKED"):"SOURCE_UNAVAILABLE"]) {
       const td=document.createElement("td");td.textContent=label??"—";tr.appendChild(td);
     }
     rows.appendChild(tr);
