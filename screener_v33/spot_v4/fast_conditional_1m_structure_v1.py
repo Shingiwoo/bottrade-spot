@@ -165,6 +165,7 @@ def _shortlist(
             "generation_id": gid,
             "market_context_id": mcid,
             "symbol": symbol,
+            "generation_seq": row.get("generation_seq"),
             "lane": "FAST",
             "entry_policy_id": p.get("entry_policy_id"),
             "qualification_id": row.get("qualification_id"),
