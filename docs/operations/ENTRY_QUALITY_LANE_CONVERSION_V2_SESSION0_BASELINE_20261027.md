@@ -1,0 +1,1307 @@
+# BOTTRADE-SPOT — Sesi 0: Frozen Baseline Entry Quality & Lane Conversion V2
+
+**Status:** S0_CAPTURED_GIT_DOC_ONLY / REPLAY_AND_MISSING_FIELDS_OPEN  
+**Tanggal capture VPS:** 2026-10-27T15:32:29.383718+00:00 (UTC) / 27 Oct, 22:32 WIB  
+**Git parent source:** `3b638a88b328a43ae6c469fedf517a33d39764b3`, `Shingiwoo/bottrade-spot` `main` saat pembekuan branch  
+**VPS:** `vmi3305168`, SentinelX `control-plane`, script Python **READ-ONLY** (hanya membaca tujuh event ledger existing).  
+**BS executable saat pemeriksaan status service:** `/opt/bottrade-spot/releases/8e5ad3e782005fdac351fb6912be377aabf8eb12` (jangan disamakan dengan source Git).  
+**PAPER executable:** `/opt/bottrade-spot/releases/7b4630fb10839b8288270e72a276db5aa777138b` (observasi dari systemd).  
+**Operator evidence:** `kendala-saat-ini.md`, audit 27 Okt 2026, ~3.593 baris, diberikan owner; klaim hasil future candle / MFE/MAE/realized dalam berkas **belum direplay ulang di S0**.
+
+## Batas arsitektur dan keputusan
+
+Ini pembekuan evidence dan regression fixtures, **bukan** perubahan trading logic, threshold, signal, ready owner, timers, atau PAPER/LIVE authority. Berlaku `docs/canonical/CHANGE_CONTROL.md`, hard-freeze 24 Okt (existing-only), `SECTOR_REGISTRY.md`, SOP Library V2.1 canonical, addendum entry timing V2.2 **SHADOW/NOT CANONICAL**. Satu M21 sole READY authority; `LIVE_TRADING=false`, `BLOCK_LIVE_ORDER=true`. FAST 1M observational post-M19, SWING 1W shadow OFF; keduanya **bukan** trigger READY saat capture.
+
+**Hypothesis taxonomy dari operator audit:** HUMA=M08/M14 continuity; NIL-27=QIN lane; OSMO=M19 resistance; ANIME-26=negative-control valid veto; DODO=execution drift; MEDIUM/SWING=underproduction dan arbitration review. *Hipotesis tidak berarti root cause final atau otorisasi melonggarkan gate.* Outcome setelah anchor adalah **label outcome-only**, tidak boleh memasuki causal input.
+
+## Fixture cohort (14 symbol, 11 anchor cases langsung dibekukan)
+
+Case ID: TREE, BMT, DODO-A/B/27, ERA-25, NIL-25/27, OSMO-26, HUMA-27, ANIME-26/27, HAEDAL, ONT, REZ, DASH, AVA, FF. TREE/HAEDAL/ONT/REZ/DASH/AVA/FF dan initial BMT/ERA yang belum memiliki **window point-in-time tunggal** dari operator audit dicatat sebagai `WINDOW_TO_BE_PINNED`, tidak dibuat-buat anchor-nya. NIL-25 dan NIL-27 harus tetap dua fixture terpisah, demikian pula dua fase ANIME.
+
+| Fixture (anchor) | Exact Opportunity ID | M14 generation (near anchor) | M18 | QIN | M19 | M21 |
+|---|---|---|---|---|---|---|
+| DODO-22-A (22 Oct, 14:40 WIB) | `UO-7450f2b13cdff8d246e1` | `UG-769f23a2e991c740e733` | 22 Oct, 14:42 WIB WAIT_RETEST | 22 Oct, 14:39 WIB IDENTITY_EVIDENCE_VERIFIED FAST_BREAKOUT [EXACT_OPPORTUNITY_GENERATION_IDENTITY,EXACT_MARKET_CONTEXT_ID] | 22 Oct, 14:40 WIB QUALIFIED_RESEARCH_CANDIDATE [PHASE5_ENTRYABLE,POST_PHASE6_ACTIVATION_CANDIDATE] | 22 Oct, 14:40 WIB CANONICAL_READY |
+| DODO-22-B (23 Oct, 00:10 WIB) | `UO-7450f2b13cdff8d246e1` | `UG-5742b719cfaa6d499711` | 23 Oct, 00:16 WIB WAIT_RETEST | 23 Oct, 00:09 WIB IDENTITY_EVIDENCE_VERIFIED FAST_BREAKOUT [EXACT_OPPORTUNITY_GENERATION_IDENTITY,EXACT_MARKET_CONTEXT_ID] | 23 Oct, 00:10 WIB QUALIFIED_RESEARCH_CANDIDATE [PHASE5_ENTRYABLE,POST_PHASE6_ACTIVATION_CANDIDATE] | 23 Oct, 00:10 WIB CANONICAL_READY |
+| DODO-27 (27 Oct, 08:12 WIB) | `UO-57f5e0d28981da004822` | `UG-30678b28df3598e26ed6` | 27 Oct, 08:21 WIB WAIT_RETEST | 27 Oct, 07:41 WIB IDENTITY_EVIDENCE_VERIFIED FAST_PULLBACK [EXACT_OPPORTUNITY_GENERATION_IDENTITY,EXACT_MARKET_CONTEXT_ID] | 27 Oct, 08:12 WIB QUALIFIED_RESEARCH_CANDIDATE [PHASE5_ENTRYABLE,POST_PHASE6_ACTIVATION_CANDIDATE] | 27 Oct, 08:12 WIB CANONICAL_READY |
+| BMT-25 (25 Oct, 23:02 WIB) | `UO-d61471a68dcfbfa5dd76` | `UG-f64be7f869ac2e0e7fec` | 25 Oct, 22:56 WIB ENTRYABLE_RESEARCH_CANDIDATE @0.02992 | 25 Oct, 22:56 WIB IDENTITY_EVIDENCE_VERIFIED FAST_PULLBACK [EXACT_OPPORTUNITY_GENERATION_IDENTITY,EXACT_MARKET_CONTEXT_ID] | 25 Oct, 23:02 WIB QUALIFIED_RESEARCH_CANDIDATE [PHASE5_ENTRYABLE,POST_PHASE6_ACTIVATION_CANDIDATE] | 25 Oct, 23:02 WIB CANONICAL_READY |
+| ERA-25 (25 Oct, 22:57 WIB) | `UO-bd74b1a6b3a95dfa5ef6` | `UG-d0ec861d4442fe16f574` | 25 Oct, 22:32 WIB ENTRYABLE_RESEARCH_CANDIDATE @0.0747 | 25 Oct, 22:50 WIB IDENTITY_EVIDENCE_VERIFIED FAST_PULLBACK [EXACT_OPPORTUNITY_GENERATION_IDENTITY,EXACT_MARKET_CONTEXT_ID] | 25 Oct, 22:57 WIB QUALIFIED_RESEARCH_CANDIDATE [PHASE5_ENTRYABLE,POST_PHASE6_ACTIVATION_CANDIDATE] | 25 Oct, 22:57 WIB CANONICAL_READY |
+| NIL-25 (25 Oct, 22:42 WIB) | `UO-0c1852673dd5057f3820` | `UG-76eeea354d160719c391` | 25 Oct, 22:50 WIB WAIT_RETEST | 25 Oct, 22:41 WIB IDENTITY_EVIDENCE_VERIFIED FAST_BREAKOUT [EXACT_OPPORTUNITY_GENERATION_IDENTITY,EXACT_MARKET_CONTEXT_ID] | 25 Oct, 22:42 WIB QUALIFIED_RESEARCH_CANDIDATE [PHASE5_ENTRYABLE,POST_PHASE6_ACTIVATION_CANDIDATE] | 25 Oct, 22:42 WIB CANONICAL_READY |
+| NIL-27 (27 Oct, 11:12 WIB) | `UO-56e6d197be08b7bd5525` | `UG-8cfcc31c85d6e9781b6e` | 27 Oct, 11:12 WIB ENTRYABLE_RESEARCH_CANDIDATE @0.08834 | 27 Oct, 11:12 WIB WAIT_STRATEGY_PROFILE [NO_REVIEWABLE_MATCH] | 27 Oct, 11:13 WIB WAIT_LANE_EVIDENCE [CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE] | 27 Oct, 11:05 WIB WAIT_TARGET_EXIT_PLAN |
+| OSMO-26 (26 Oct, 12:18 WIB) | `UO-8536483c261229ef7faa` | `UG-12f9790951868d6b84c1` | 26 Oct, 12:21 WIB WAIT_RETEST | 26 Oct, 12:17 WIB IDENTITY_EVIDENCE_VERIFIED FAST_PULLBACK [EXACT_OPPORTUNITY_GENERATION_IDENTITY,EXACT_MARKET_CONTEXT_ID] | 26 Oct, 12:18 WIB WAIT_ACTIVE_RESISTANCE [WAIT_INSIDE_ACTIVE_RESISTANCE] | 26 Oct, 11:11 WIB WAIT_TARGET_EXIT_PLAN |
+| HUMA-27 (27 Oct, 10:44 WIB) | `UO-fc092dc0eb6662c35764` | `NULL / belum tercatat` | 27 Oct, 10:44 WIB WAIT_RETEST | — | 27 Oct, 10:45 WIB WAIT_ENTRY_POLICY [PHASE5_NOT_ENTRYABLE] | 27 Oct, 10:45 WIB WAIT_TARGET_EXIT_PLAN |
+| ANIME-26 (26 Oct, 02:17 WIB) | `UO-48eafa93113956c122bb` | `UG-2b4c6eee19a6ddb15ceb` | 26 Oct, 02:16 WIB ENTRYABLE_RESEARCH_CANDIDATE @0.00292 | 26 Oct, 02:16 WIB IDENTITY_EVIDENCE_VERIFIED FAST_PULLBACK [EXACT_OPPORTUNITY_GENERATION_IDENTITY,EXACT_MARKET_CONTEXT_ID] | 26 Oct, 02:17 WIB WAIT_ACTIVE_RESISTANCE [WAIT_INSIDE_ACTIVE_RESISTANCE] | 25 Oct, 23:34 WIB WAIT_TARGET_EXIT_PLAN |
+| ANIME-27 (27 Oct, 07:22 WIB) | `UO-88e2b0f68d420f9458f7` | `UG-31c69fc42ab8dcdc0b4d` | 27 Oct, 07:22 WIB WAIT_RETEST | — | 27 Oct, 07:24 WIB WAIT_ENTRY_POLICY [PHASE5_NOT_ENTRYABLE] | 27 Oct, 07:24 WIB WAIT_TARGET_EXIT_PLAN |
+
+**Cara membaca tabel:** untuk tiap owner diambil event **exact opportunity_id yang sama**; kolom memilih event pertama hingga 20 menit sesudah anchor bila ada, jika tidak event terakhir tepat/sebelum anchor. Ini *bukan* satu snapshot transaksional semua owner karena proses asynchronous; verifikasi urutan serta closed-candle cutoff wajib pada replay. Dokumen tidak melakukan symbol-only join untuk menetapkan keputusan. Beberapa field kosong berarti `NOT_CAPTURED`, bukan dianggap PASS.
+
+## Bukti kekinian M21: event `CANONICAL_READY_EMITTED`, bukan keuntungan/PAPER
+
+| Symbol | Emitted READY (ledger saat capture) | ID signal / waktu pertama (jika ada) |
+|---|---:|---|
+| TREEUSDT | 0 | Tidak tercatat dalam file yang dibaca |
+| BMTUSDT | 1 | `BSP-784223946dbfde80abeaa17a` 25 Oct, 23:02 WIB |
+| DODOUSDT | 3 | `BSP-d766f0af64c48db2c06e4ff2` 22 Oct, 14:40 WIB |
+| ERAUSDT | 1 | `BSP-5f10ed1d3c205a0efd93737e` 25 Oct, 22:57 WIB |
+| NILUSDT | 1 | `BSP-3795abe5f0cdc50e08712dcc` 25 Oct, 22:42 WIB |
+| OSMOUSDT | 0 | Tidak tercatat dalam file yang dibaca |
+| HUMAUSDT | 2 | `BSP-8b63bc8aee36aa74a7a5578d` 23 Oct, 16:50 WIB |
+| ANIMEUSDT | 0 | Tidak tercatat dalam file yang dibaca |
+| HAEDALUSDT | 0 | Tidak tercatat dalam file yang dibaca |
+| ONTUSDT | 0 | Tidak tercatat dalam file yang dibaca |
+| REZUSDT | 2 | `BSP-9147b5dcd9057437ecbcc5ec` 25 Oct, 11:32 WIB |
+| DASHUSDT | 3 | `BSP-d37e419a82797c1880aebade` 22 Oct, 23:42 WIB |
+| AVAUSDT | 1 | `BSP-34d083a2dcc8263a671d6cd3` 23 Oct, 19:51 WIB |
+| FFUSDT | 0 | Tidak tercatat dalam file yang dibaca |
+
+Jumlah merupakan **event yang ada di file saat diambil**, bukan jumlah trade yang actionable sekarang, bukan PAPER fill, bukan jumlah alert Telegram, dan bukan sample profit/win-rate. `M21 latest_summary` saat pemeriksaan awal S0 melaporkan `canonical_ready_registry=127`, `canonical_ready_current=5` pada 2026-10-27T15:22:07Z; snapshot ringkasan ini berasal dari siklus yang berbeda dari manifest event hash di bawah.
+
+## Frozen provenance manifest — exact source event ledgers
+
+| Owner | Size bytes | SHA-256 (ledger event pada saat baca) | mtime UTC |
+|---|---:|---|---|
+| M08 | 4010534 | `1458c474ccc9f2c13c8429d9fd41670ea08590b5432c1bf3fece75af4f6df130` | 2026-10-27T15:31:44.121114+00:00 |
+| M14 | 8070426 | `623d4f10309bf6f4ba93d7b0d0407bf9a0012066e6380060209b0b3d3841b16f` | 2026-10-27T15:27:54.009355+00:00 |
+| M18 | 8825937 | `11ac94f9e91008084c26e0dafca77be1c548acdef18a3d8219516986927e3cfc` | 2026-10-27T15:28:27.650174+00:00 |
+| QIN | 9006700 | `1de969226c5a375a3070c5a185e627e82dfd85a1f532cc8fc658cbefff6881d3` | 2026-10-27T15:29:02.350986+00:00 |
+| M19 | 8186029 | `de1785a4aed6fa688ff8745ac67124425c4d263ff7f7ba610a56bc230b92a85c` | 2026-10-27T15:29:23.628872+00:00 |
+| M20 | 2811196 | `911b9b026953971f965ef76d28abe0aaab7020811d43425a7df298124cdf8d59` | 2026-10-27T15:29:29.503840+00:00 |
+| M21 | 3540044 | `6f1ee2002de74f18a1485b00c16e56d89f28c098f182d120df89ecd48ee1e0a8` | 2026-10-27T15:29:30.959832+00:00 |
+
+File dibaca secara read-only dari prefix `/var/lib/bottrade-spot-s8/bs/research/<owner>/events.jsonl`. Karena writer live, **file on-disk dapat terus bertambah/rotasi setelah capture**. SHA di sini mengikat bytes tepat saat dibaca; evidence mini-fixture tersalin secara statis di bawah. Jangan memperlakukan hash hari esok berbeda sebagai bukti korupsi tanpa memeriksa event append/rotation. Tidak dilakukan penyalinan/penulisan file ke BS atau perubahan hak akses.
+
+## Frozen exact event slices (point-in-time audit fixtures)
+
+Di bawah ini ada event last-at-or-before dan first-within-20m-after untuk *exact opportunity ID*, termasuk UTC dan reason code maksimum tujuh item per event. Jika reason code dipotong dalam slice ditandai `reason_codes_partial=true`; **event lengkap tetap harus dibaca dari ledger yang di-hash sebelum replay**. Slice sebelum/sesudah adalah *audit evidence*, bukan legal future input untuk keputusan historis.
+
+```json
+[
+ {
+  "case": "DODO-22-A",
+  "symbol": "DODOUSDT",
+  "anchor_utc": "2026-10-22T07:40:00Z",
+  "opportunity_id": "UO-7450f2b13cdff8d246e1",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-22T07:38:20.949683+00:00",
+     "event": "SOURCE_PROVENANCE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "episode_index": 2
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-21T22:39:02.386566Z",
+     "event": "GENERATION_LIFECYCLE_INITIALIZED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-22T07:39:47.173631Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.02132
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-22T07:42:05.987696Z",
+     "event": "ENTRY_POLICY_STATE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "entry_policy_status": "WAIT_RETEST"
+    }
+   },
+   "QIN": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-22T07:39:47.776156Z",
+     "event_type": "QUALIFICATION_EVIDENCE_INITIALIZED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "evidence_status": "IDENTITY_EVIDENCE_VERIFIED",
+     "primary_cell": "FAST_BREAKOUT",
+     "lane": "FAST",
+     "reason_codes": [
+      "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+      "EXACT_MARKET_CONTEXT_ID",
+      "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+      "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+      "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
+      "POINT_IN_TIME_PROFILE_RECOMPUTE",
+      "OUTCOME_FEEDBACK_FORBIDDEN"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-22T07:20:26.188351Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "qualification_status": "WAIT_ENTRY_POLICY",
+     "reason_codes": [
+      "PHASE5_NOT_ENTRYABLE"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-22T07:40:31.520394Z",
+     "event": "QUALIFIED_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "lane": "FAST",
+     "qualification_status": "QUALIFIED_RESEARCH_CANDIDATE",
+     "reason_codes": [
+      "PHASE5_ENTRYABLE",
+      "POST_PHASE6_ACTIVATION_CANDIDATE",
+      "MARKET_CONTEXT_CAUSAL_COMPLETE",
+      "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+      "DUAL_INVALIDATION_MODEL_ACTIVE",
+      "EXECUTION_INVALIDATION_SELECTED",
+      "FAST_THESIS_INVALIDATION_NON_BLOCKING",
+      "…"
+     ],
+     "reason_codes_partial": true
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-21T22:40:42.230784Z",
+     "event_type": "FINAL_TARGET_EXIT_INITIALIZED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-22T07:40:33.874807Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "target_exit_status": "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-21T22:40:45.948213Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-d766f0af64c48db2c06e4ff2"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-22T07:40:34.824938Z",
+     "event_type": "CANONICAL_READY_EMITTED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-769f23a2e991c740e733",
+     "plan_status": "CANONICAL_READY",
+     "signal_id": "BSP-d766f0af64c48db2c06e4ff2"
+    }
+   }
+  }
+ },
+ {
+  "case": "DODO-22-B",
+  "symbol": "DODOUSDT",
+  "anchor_utc": "2026-10-22T17:10:00Z",
+  "opportunity_id": "UO-7450f2b13cdff8d246e1",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-22T10:38:24.911658+00:00",
+     "event": "SOURCE_PROVENANCE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "episode_index": 2
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-22T17:28:36.468543+00:00",
+     "event": "SOURCE_PROVENANCE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "episode_index": 2
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-22T17:08:50.523749Z",
+     "event": "FRESH_GENERATION_OPENED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-5742b719cfaa6d499711",
+     "generation_seq": 2,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-22T17:09:25.260209Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-5742b719cfaa6d499711",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.02189
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-22T17:16:38.563801Z",
+     "event": "ENTRY_POLICY_STATE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-5742b719cfaa6d499711",
+     "entry_policy_status": "WAIT_RETEST"
+    }
+   },
+   "QIN": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-22T17:09:25.946936Z",
+     "event_type": "QUALIFICATION_EVIDENCE_INITIALIZED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-5742b719cfaa6d499711",
+     "evidence_status": "IDENTITY_EVIDENCE_VERIFIED",
+     "primary_cell": "FAST_BREAKOUT",
+     "lane": "FAST",
+     "reason_codes": [
+      "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+      "EXACT_MARKET_CONTEXT_ID",
+      "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+      "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+      "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
+      "POINT_IN_TIME_PROFILE_RECOMPUTE",
+      "OUTCOME_FEEDBACK_FORBIDDEN"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-22T08:20:25.474066Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "qualification_status": "WAIT_ENTRY_POLICY",
+     "reason_codes": [
+      "PHASE5_NOT_ENTRYABLE"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-22T17:10:28.556779Z",
+     "event": "QUALIFIED_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-5742b719cfaa6d499711",
+     "lane": "FAST",
+     "qualification_status": "QUALIFIED_RESEARCH_CANDIDATE",
+     "reason_codes": [
+      "PHASE5_ENTRYABLE",
+      "POST_PHASE6_ACTIVATION_CANDIDATE",
+      "MARKET_CONTEXT_CAUSAL_COMPLETE",
+      "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+      "DUAL_INVALIDATION_MODEL_ACTIVE",
+      "EXECUTION_INVALIDATION_SELECTED",
+      "FAST_THESIS_INVALIDATION_NON_BLOCKING",
+      "…"
+     ],
+     "reason_codes_partial": true
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-22T08:20:28.235019Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-22T17:10:36.577551Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-5742b719cfaa6d499711",
+     "target_exit_status": "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-22T08:20:29.437425Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-c527e512942ff701e6a29920"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-22T17:10:37.638862Z",
+     "event_type": "CANONICAL_READY_EMITTED",
+     "opportunity_id": "UO-7450f2b13cdff8d246e1",
+     "generation_id": "UG-5742b719cfaa6d499711",
+     "plan_status": "CANONICAL_READY",
+     "signal_id": "BSP-3d3f92f0c21ba5783ee8afac"
+    }
+   }
+  }
+ },
+ {
+  "case": "DODO-27",
+  "symbol": "DODOUSDT",
+  "anchor_utc": "2026-10-27T01:12:00Z",
+  "opportunity_id": "UO-57f5e0d28981da004822",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-27T00:24:14.408477+00:00",
+     "event": "SOURCE_PROVENANCE_CHANGED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "episode_index": 15
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-26T20:10:16.243443Z",
+     "event": "GENERATION_LIFECYCLE_INITIALIZED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-27T00:41:45.855160Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.02379
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T01:21:57.506049Z",
+     "event": "ENTRY_POLICY_STATE_CHANGED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "entry_policy_status": "WAIT_RETEST"
+    }
+   },
+   "QIN": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-27T00:41:46.614656Z",
+     "event_type": "QUALIFICATION_EVIDENCE_INITIALIZED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "evidence_status": "IDENTITY_EVIDENCE_VERIFIED",
+     "primary_cell": "FAST_PULLBACK",
+     "lane": "FAST",
+     "reason_codes": [
+      "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+      "EXACT_MARKET_CONTEXT_ID",
+      "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+      "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+      "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
+      "POINT_IN_TIME_PROFILE_RECOMPUTE",
+      "OUTCOME_FEEDBACK_FORBIDDEN"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-27T00:48:47.497058Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "lane": "FAST",
+     "qualification_status": "WAIT_EXECUTION_READINESS",
+     "reason_codes": [
+      "WAIT_5M_RECLAIM_OR_HL"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T01:12:06.485751Z",
+     "event": "QUALIFIED_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "lane": "FAST",
+     "qualification_status": "QUALIFIED_RESEARCH_CANDIDATE",
+     "reason_codes": [
+      "PHASE5_ENTRYABLE",
+      "POST_PHASE6_ACTIVATION_CANDIDATE",
+      "MARKET_CONTEXT_CAUSAL_COMPLETE",
+      "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+      "DUAL_INVALIDATION_MODEL_ACTIVE",
+      "EXECUTION_INVALIDATION_SELECTED",
+      "FAST_THESIS_INVALIDATION_NON_BLOCKING",
+      "…"
+     ],
+     "reason_codes_partial": true
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-26T20:11:21.893771Z",
+     "event_type": "FINAL_TARGET_EXIT_INITIALIZED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T01:12:11.064090Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "target_exit_status": "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-26T20:11:23.054623Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-95acfd0df303033d2d0db7c0"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T01:12:12.225505Z",
+     "event_type": "CANONICAL_READY_EMITTED",
+     "opportunity_id": "UO-57f5e0d28981da004822",
+     "generation_id": "UG-30678b28df3598e26ed6",
+     "plan_status": "CANONICAL_READY",
+     "signal_id": "BSP-95acfd0df303033d2d0db7c0"
+    }
+   }
+  }
+ },
+ {
+  "case": "BMT-25",
+  "symbol": "BMTUSDT",
+  "anchor_utc": "2026-10-25T16:02:00Z",
+  "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T16:00:13.959169+00:00",
+     "event": "SOURCE_PROVENANCE_CHANGED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "episode_index": 10
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T15:55:49.875152Z",
+     "event": "FRESH_GENERATION_OPENED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:56:10.326283Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.02992
+    }
+   },
+   "QIN": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:56:11.202032Z",
+     "event_type": "QUALIFICATION_EVIDENCE_INITIALIZED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "evidence_status": "IDENTITY_EVIDENCE_VERIFIED",
+     "primary_cell": "FAST_PULLBACK",
+     "lane": "FAST",
+     "reason_codes": [
+      "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+      "EXACT_MARKET_CONTEXT_ID",
+      "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+      "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+      "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
+      "POINT_IN_TIME_PROFILE_RECOMPUTE",
+      "OUTCOME_FEEDBACK_FORBIDDEN"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:57:20.036757Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "lane": "FAST",
+     "qualification_status": "REJECT_RESEARCH_CANDIDATE",
+     "reason_codes": [
+      "SPOT_SYMBOL_NOT_TRADING"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-25T16:02:40.683448Z",
+     "event": "QUALIFIED_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "lane": "FAST",
+     "qualification_status": "QUALIFIED_RESEARCH_CANDIDATE",
+     "reason_codes": [
+      "PHASE5_ENTRYABLE",
+      "POST_PHASE6_ACTIVATION_CANDIDATE",
+      "MARKET_CONTEXT_CAUSAL_COMPLETE",
+      "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+      "DUAL_INVALIDATION_MODEL_ACTIVE",
+      "EXECUTION_INVALIDATION_SELECTED",
+      "FAST_THESIS_INVALIDATION_NON_BLOCKING",
+      "…"
+     ],
+     "reason_codes_partial": true
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T15:57:23.409719Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-25T16:02:44.108506Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "target_exit_status": "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T15:57:24.695091Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-784223946dbfde80abeaa17a"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-25T16:02:45.681911Z",
+     "event_type": "CANONICAL_READY_EMITTED",
+     "opportunity_id": "UO-d61471a68dcfbfa5dd76",
+     "generation_id": "UG-f64be7f869ac2e0e7fec",
+     "plan_status": "CANONICAL_READY",
+     "signal_id": "BSP-784223946dbfde80abeaa17a"
+    }
+   }
+  }
+ },
+ {
+  "case": "ERA-25",
+  "symbol": "ERAUSDT",
+  "anchor_utc": "2026-10-25T15:57:00Z",
+  "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T14:09:33.830763+00:00",
+     "event": "OPPORTUNITY_EPISODE_RESET",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "episode_index": 7
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-25T16:00:13.959169+00:00",
+     "event": "SOURCE_PROVENANCE_CHANGED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "episode_index": 7
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T14:10:09.899061Z",
+     "event": "GENERATION_LIFECYCLE_INITIALIZED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:32:56.582742Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.0747
+    }
+   },
+   "QIN": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:50:55.191012Z",
+     "event_type": "QUALIFICATION_EVIDENCE_STATE_CHANGED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "evidence_status": "IDENTITY_EVIDENCE_VERIFIED",
+     "primary_cell": "FAST_PULLBACK",
+     "lane": "FAST",
+     "reason_codes": [
+      "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+      "EXACT_MARKET_CONTEXT_ID",
+      "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+      "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+      "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
+      "POINT_IN_TIME_PROFILE_RECOMPUTE",
+      "OUTCOME_FEEDBACK_FORBIDDEN"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:51:12.813334Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "lane": "FAST",
+     "qualification_status": "WAIT_ACTIVE_RESISTANCE",
+     "reason_codes": [
+      "WAIT_BREAKOUT_ACCEPTANCE"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-25T15:57:20.036757Z",
+     "event": "QUALIFIED_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "lane": "FAST",
+     "qualification_status": "QUALIFIED_RESEARCH_CANDIDATE",
+     "reason_codes": [
+      "PHASE5_ENTRYABLE",
+      "POST_PHASE6_ACTIVATION_CANDIDATE",
+      "MARKET_CONTEXT_CAUSAL_COMPLETE",
+      "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+      "DUAL_INVALIDATION_MODEL_ACTIVE",
+      "EXECUTION_INVALIDATION_SELECTED",
+      "FAST_THESIS_INVALIDATION_NON_BLOCKING",
+      "…"
+     ],
+     "reason_codes_partial": true
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T14:11:26.853808Z",
+     "event_type": "FINAL_TARGET_EXIT_INITIALIZED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-25T15:57:23.409719Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "target_exit_status": "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T14:11:28.556174Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-5f10ed1d3c205a0efd93737e"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-25T15:57:24.695091Z",
+     "event_type": "CANONICAL_READY_EMITTED",
+     "opportunity_id": "UO-bd74b1a6b3a95dfa5ef6",
+     "generation_id": "UG-d0ec861d4442fe16f574",
+     "plan_status": "CANONICAL_READY",
+     "signal_id": "BSP-5f10ed1d3c205a0efd93737e"
+    }
+   }
+  }
+ },
+ {
+  "case": "NIL-25",
+  "symbol": "NILUSDT",
+  "anchor_utc": "2026-10-25T15:42:00Z",
+  "opportunity_id": "UO-0c1852673dd5057f3820",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T14:09:33.830763+00:00",
+     "event": "OPPORTUNITY_EPISODE_RESET",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "episode_index": 8
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T14:10:09.899061Z",
+     "event": "GENERATION_LIFECYCLE_INITIALIZED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:41:28.254529Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.08511
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-25T15:50:54.415156Z",
+     "event": "ENTRY_POLICY_STATE_CHANGED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "entry_policy_status": "WAIT_RETEST"
+    }
+   },
+   "QIN": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:41:29.075123Z",
+     "event_type": "QUALIFICATION_EVIDENCE_INITIALIZED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "evidence_status": "IDENTITY_EVIDENCE_VERIFIED",
+     "primary_cell": "FAST_BREAKOUT",
+     "lane": "FAST",
+     "reason_codes": [
+      "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+      "EXACT_MARKET_CONTEXT_ID",
+      "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+      "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+      "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
+      "POINT_IN_TIME_PROFILE_RECOMPUTE",
+      "OUTCOME_FEEDBACK_FORBIDDEN"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T15:37:20.648279Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "qualification_status": "WAIT_ENTRY_POLICY",
+     "reason_codes": [
+      "PHASE5_NOT_ENTRYABLE"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-25T15:42:33.524344Z",
+     "event": "QUALIFIED_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "lane": "FAST",
+     "qualification_status": "QUALIFIED_RESEARCH_CANDIDATE",
+     "reason_codes": [
+      "PHASE5_ENTRYABLE",
+      "POST_PHASE6_ACTIVATION_CANDIDATE",
+      "MARKET_CONTEXT_CAUSAL_COMPLETE",
+      "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+      "DUAL_INVALIDATION_MODEL_ACTIVE",
+      "EXECUTION_INVALIDATION_SELECTED",
+      "FAST_THESIS_INVALIDATION_NON_BLOCKING",
+      "…"
+     ],
+     "reason_codes_partial": true
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T14:11:26.853808Z",
+     "event_type": "FINAL_TARGET_EXIT_INITIALIZED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-25T15:42:36.723573Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "target_exit_status": "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T14:11:28.556174Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-3795abe5f0cdc50e08712dcc"
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-25T15:42:38.067367Z",
+     "event_type": "CANONICAL_READY_EMITTED",
+     "opportunity_id": "UO-0c1852673dd5057f3820",
+     "generation_id": "UG-76eeea354d160719c391",
+     "plan_status": "CANONICAL_READY",
+     "signal_id": "BSP-3795abe5f0cdc50e08712dcc"
+    }
+   }
+  }
+ },
+ {
+  "case": "NIL-27",
+  "symbol": "NILUSDT",
+  "anchor_utc": "2026-10-27T04:12:00Z",
+  "opportunity_id": "UO-56e6d197be08b7bd5525",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-27T04:03:59.923935+00:00",
+     "event": "OPPORTUNITY_EPISODE_RESET",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "episode_index": 21
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T04:16:32.071356+00:00",
+     "event": "SOURCE_PROVENANCE_CHANGED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "episode_index": 21
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-27T04:05:04.263375Z",
+     "event": "GENERATION_LIFECYCLE_INITIALIZED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "generation_id": "UG-8cfcc31c85d6e9781b6e",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-27T04:05:27.855885Z",
+     "event": "ENTRY_POLICY_INITIALIZED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "generation_id": "UG-8cfcc31c85d6e9781b6e",
+     "entry_policy_status": "WAIT_RETEST"
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T04:12:49.422425Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "generation_id": "UG-8cfcc31c85d6e9781b6e",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.08834
+    }
+   },
+   "QIN": {
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T04:12:50.157082Z",
+     "event_type": "QUALIFICATION_EVIDENCE_INITIALIZED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "generation_id": "UG-8cfcc31c85d6e9781b6e",
+     "evidence_status": "WAIT_STRATEGY_PROFILE",
+     "reason_codes": [
+      "NO_REVIEWABLE_MATCH"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-27T04:05:54.104637Z",
+     "event": "FINAL_QUALIFICATION_INITIALIZED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "generation_id": "UG-8cfcc31c85d6e9781b6e",
+     "qualification_status": "WAIT_ENTRY_POLICY",
+     "reason_codes": [
+      "PHASE5_NOT_ENTRYABLE"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T04:13:13.379289Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "generation_id": "UG-8cfcc31c85d6e9781b6e",
+     "qualification_status": "WAIT_LANE_EVIDENCE",
+     "reason_codes": [
+      "CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE"
+     ]
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-27T04:05:57.036982Z",
+     "event_type": "FINAL_TARGET_EXIT_INITIALIZED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "generation_id": "UG-8cfcc31c85d6e9781b6e",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-27T04:05:58.386056Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-56e6d197be08b7bd5525",
+     "generation_id": "UG-8cfcc31c85d6e9781b6e",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-33b689e28acee83aa1badea2"
+    }
+   }
+  }
+ },
+ {
+  "case": "OSMO-26",
+  "symbol": "OSMOUSDT",
+  "anchor_utc": "2026-10-26T05:18:00Z",
+  "opportunity_id": "UO-8536483c261229ef7faa",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-26T04:09:25.667149+00:00",
+     "event": "OPPORTUNITY_EPISODE_RESET",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "episode_index": 9
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-26T04:09:57.621074Z",
+     "event": "GENERATION_LIFECYCLE_INITIALIZED",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "generation_id": "UG-12f9790951868d6b84c1",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-26T04:21:14.091249Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "generation_id": "UG-12f9790951868d6b84c1",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.0496
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-26T05:21:20.303613Z",
+     "event": "ENTRY_POLICY_STATE_CHANGED",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "generation_id": "UG-12f9790951868d6b84c1",
+     "entry_policy_status": "WAIT_RETEST"
+    }
+   },
+   "QIN": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-26T05:17:42.067589Z",
+     "event_type": "QUALIFICATION_EVIDENCE_STATE_CHANGED",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "generation_id": "UG-12f9790951868d6b84c1",
+     "evidence_status": "IDENTITY_EVIDENCE_VERIFIED",
+     "primary_cell": "FAST_PULLBACK",
+     "lane": "FAST",
+     "reason_codes": [
+      "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+      "EXACT_MARKET_CONTEXT_ID",
+      "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+      "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+      "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
+      "POINT_IN_TIME_PROFILE_RECOMPUTE",
+      "OUTCOME_FEEDBACK_FORBIDDEN"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-26T04:22:05.873196Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "generation_id": "UG-12f9790951868d6b84c1",
+     "qualification_status": "WAIT_LANE_EVIDENCE",
+     "reason_codes": [
+      "CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-26T05:18:29.842885Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "generation_id": "UG-12f9790951868d6b84c1",
+     "lane": "FAST",
+     "qualification_status": "WAIT_ACTIVE_RESISTANCE",
+     "reason_codes": [
+      "WAIT_INSIDE_ACTIVE_RESISTANCE"
+     ]
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-26T04:11:00.480556Z",
+     "event_type": "FINAL_TARGET_EXIT_INITIALIZED",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "generation_id": "UG-12f9790951868d6b84c1",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-26T04:11:01.835467Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-8536483c261229ef7faa",
+     "generation_id": "UG-12f9790951868d6b84c1",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-b2e8975433e607175f77e10a"
+    }
+   }
+  }
+ },
+ {
+  "case": "HUMA-27",
+  "symbol": "HUMAUSDT",
+  "anchor_utc": "2026-10-27T03:44:00Z",
+  "opportunity_id": "UO-fc092dc0eb6662c35764",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-27T03:43:27.683890+00:00",
+     "event": "OPPORTUNITY_CREATED",
+     "opportunity_id": "UO-fc092dc0eb6662c35764",
+     "episode_index": 17
+    },
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T03:51:38.889978+00:00",
+     "event": "OPPORTUNITY_LEFT_CURRENT_UNION",
+     "opportunity_id": "UO-fc092dc0eb6662c35764",
+     "episode_index": 17,
+     "reason_codes": [
+      "FAST_STRENGTH_NOT_PRESENT_CURRENT"
+     ]
+    }
+   },
+   "M14": {
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T03:44:36.246530Z",
+     "event": "GENERATION_LIFECYCLE_INITIALIZED",
+     "opportunity_id": "UO-fc092dc0eb6662c35764",
+     "generation_seq": 0,
+     "lifecycle_state": "WAIT_RETEST_CANDIDATE"
+    }
+   },
+   "M18": {
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T03:44:56.085308Z",
+     "event": "ENTRY_POLICY_INITIALIZED",
+     "opportunity_id": "UO-fc092dc0eb6662c35764",
+     "entry_policy_status": "WAIT_RETEST"
+    }
+   },
+   "QIN": {},
+   "M19": {
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T03:45:06.847354Z",
+     "event": "FINAL_QUALIFICATION_INITIALIZED",
+     "opportunity_id": "UO-fc092dc0eb6662c35764",
+     "qualification_status": "WAIT_ENTRY_POLICY",
+     "reason_codes": [
+      "PHASE5_NOT_ENTRYABLE"
+     ]
+    }
+   },
+   "M20": {
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T03:45:11.124379Z",
+     "event_type": "FINAL_TARGET_EXIT_INITIALIZED",
+     "opportunity_id": "UO-fc092dc0eb6662c35764",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    }
+   },
+   "M21": {
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T03:45:12.334920Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-fc092dc0eb6662c35764",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-771e14e8a8d095d6e0caa727"
+    }
+   }
+  }
+ },
+ {
+  "case": "ANIME-26",
+  "symbol": "ANIMEUSDT",
+  "anchor_utc": "2026-10-25T19:17:00Z",
+  "opportunity_id": "UO-48eafa93113956c122bb",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T07:55:06.982823+00:00",
+     "event": "SOURCE_PROVENANCE_CHANGED",
+     "opportunity_id": "UO-48eafa93113956c122bb",
+     "episode_index": 6
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T16:33:46.362297Z",
+     "event": "FRESH_GENERATION_OPENED",
+     "opportunity_id": "UO-48eafa93113956c122bb",
+     "generation_id": "UG-2b4c6eee19a6ddb15ceb",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T19:16:36.952820Z",
+     "event": "ENTRYABLE_RESEARCH_CANDIDATE_OPENED",
+     "opportunity_id": "UO-48eafa93113956c122bb",
+     "generation_id": "UG-2b4c6eee19a6ddb15ceb",
+     "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+     "candidate_entry_reference": 0.00292
+    }
+   },
+   "QIN": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T19:16:37.731863Z",
+     "event_type": "QUALIFICATION_EVIDENCE_INITIALIZED",
+     "opportunity_id": "UO-48eafa93113956c122bb",
+     "generation_id": "UG-2b4c6eee19a6ddb15ceb",
+     "evidence_status": "IDENTITY_EVIDENCE_VERIFIED",
+     "primary_cell": "FAST_PULLBACK",
+     "lane": "FAST",
+     "reason_codes": [
+      "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+      "EXACT_MARKET_CONTEXT_ID",
+      "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+      "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+      "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
+      "POINT_IN_TIME_PROFILE_RECOMPUTE",
+      "OUTCOME_FEEDBACK_FORBIDDEN"
+     ]
+    }
+   },
+   "M19": {
+    "last_at_or_before_anchor": {
+     "evaluated_at": "2026-10-25T19:03:27.121149Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-48eafa93113956c122bb",
+     "generation_id": "UG-2b4c6eee19a6ddb15ceb",
+     "qualification_status": "WAIT_ENTRY_POLICY",
+     "reason_codes": [
+      "PHASE5_NOT_ENTRYABLE"
+     ]
+    },
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-25T19:17:02.769491Z",
+     "event": "FINAL_QUALIFICATION_STATE_CHANGED",
+     "opportunity_id": "UO-48eafa93113956c122bb",
+     "generation_id": "UG-2b4c6eee19a6ddb15ceb",
+     "lane": "FAST",
+     "qualification_status": "WAIT_ACTIVE_RESISTANCE",
+     "reason_codes": [
+      "WAIT_INSIDE_ACTIVE_RESISTANCE"
+     ]
+    }
+   },
+   "M20": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T16:34:45.160367Z",
+     "event_type": "FINAL_TARGET_EXIT_STATE_CHANGED",
+     "opportunity_id": "UO-48eafa93113956c122bb",
+     "generation_id": "UG-2b4c6eee19a6ddb15ceb",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    }
+   },
+   "M21": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-25T16:34:46.465309Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-48eafa93113956c122bb",
+     "generation_id": "UG-2b4c6eee19a6ddb15ceb",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-f87812ed3095dddf4df67e52"
+    }
+   }
+  }
+ },
+ {
+  "case": "ANIME-27",
+  "symbol": "ANIMEUSDT",
+  "anchor_utc": "2026-10-27T00:22:00Z",
+  "opportunity_id": "UO-88e2b0f68d420f9458f7",
+  "streams": {
+   "M08": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-27T00:20:39.698983+00:00",
+     "event": "OPPORTUNITY_EPISODE_RESET",
+     "opportunity_id": "UO-88e2b0f68d420f9458f7",
+     "episode_index": 8
+    }
+   },
+   "M14": {
+    "last_at_or_before_anchor": {
+     "observed_at": "2026-10-27T00:21:59.803454Z",
+     "event": "GENERATION_LIFECYCLE_INITIALIZED",
+     "opportunity_id": "UO-88e2b0f68d420f9458f7",
+     "generation_id": "UG-31c69fc42ab8dcdc0b4d",
+     "generation_seq": 1,
+     "lifecycle_state": "GENERATION_ACTIVE_RESEARCH"
+    }
+   },
+   "M18": {
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T00:22:35.073378Z",
+     "event": "ENTRY_POLICY_INITIALIZED",
+     "opportunity_id": "UO-88e2b0f68d420f9458f7",
+     "generation_id": "UG-31c69fc42ab8dcdc0b4d",
+     "entry_policy_status": "WAIT_RETEST"
+    }
+   },
+   "QIN": {},
+   "M19": {
+    "first_within_20m_after_anchor": {
+     "evaluated_at": "2026-10-27T00:24:01.212083Z",
+     "event": "FINAL_QUALIFICATION_INITIALIZED",
+     "opportunity_id": "UO-88e2b0f68d420f9458f7",
+     "generation_id": "UG-31c69fc42ab8dcdc0b4d",
+     "qualification_status": "WAIT_ENTRY_POLICY",
+     "reason_codes": [
+      "PHASE5_NOT_ENTRYABLE"
+     ]
+    }
+   },
+   "M20": {
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T00:24:03.988966Z",
+     "event_type": "FINAL_TARGET_EXIT_INITIALIZED",
+     "opportunity_id": "UO-88e2b0f68d420f9458f7",
+     "generation_id": "UG-31c69fc42ab8dcdc0b4d",
+     "target_exit_status": "WAIT_FINAL_QUALIFICATION"
+    }
+   },
+   "M21": {
+    "first_within_20m_after_anchor": {
+     "observed_at": "2026-10-27T00:24:05.208827Z",
+     "event_type": "CANONICAL_PLAN_PENDING_INITIALIZED",
+     "opportunity_id": "UO-88e2b0f68d420f9458f7",
+     "generation_id": "UG-31c69fc42ab8dcdc0b4d",
+     "plan_status": "WAIT_TARGET_EXIT_PLAN",
+     "signal_id": "BSP-3c35c90a13c0268f2b830ddd"
+    }
+   }
+  }
+ }
+]
+```
+
+## Pembatasan coverage dan kebutuhan saat sesi berikut
+
+- Source yang benar-benar di-hash di S0: M08, M14, M18, QIN, M19, M20, M21. Tidak ada hash/raw export historic untuk Sonar V1, external Sonar, Binance Spot klines per anchor, market context M09, M11, atau Telegram/PAPER ledger (akses yang tersedia saat ini belum menghasilkan forensic frozen evidence lengkap).
+- Maka timestamp `first_detected`, `first_sonar`, `first_fast_strength`, `market_context_id`, `M20 full completion`, `Telegram message_id`, `PAPER fill`, `+4/+8/+10`, first actionable 1M price, MFE, MAE, stop/TP event order, fee/slippage, dan realized PnL adalah `NOT_INDEPENDENTLY_VERIFIED_IN_S0` kecuali terlihat eksplisit dalam slice.
+- Metodologi replay berikutnya: historical as-of join `opportunity_id + generation_id + market_context_id`, prior closed bars only; first forward 1M **proxy** terpisah dari actual PAPER admission/fill; horizon 6H FAST, hingga 48H MEDIUM dan 7D SWING (right-censor yang belum matang). Outcome digunakan setelah keputusan untuk scoring, **tidak** digunakan memilih setup/gate. Jangan tunjukkan total current READY sebagai sinyal perdagangan.
+- Untuk Sesi 1 fokus **M08 opportunity continuity HUMA**, bandingkan natural valid recovery vs invalid episode, gunakan frozen exact fixture ini. Sesi 0 **tidak** membenarkan langsung mengubah threshold RS, resistance gate, global TTL, lane primary arbitration, 1M/1W authority, atau M20 FULL_TP1.
+
+## Kriteria S0 dan keadaan pekerjaan
+
+- [x] Git parent SHA dan service executable SHA dipisahkan.
+- [x] Ledger M08/M14/M18/QIN/M19/M20/M21 dibaca read-only, bytes + SHA-256 direkam.
+- [x] Fixture NIL-25/27, OSMO-26, HUMA-27, ANIME-26/27, DODO-27, BMT-25, ERA-25 dan DODO-22 A/B dipisah pada exact OID & anchor UTC.
+- [x] Positive/negative control didefinisikan tanpa mengubah keputusan historis.
+- [ ] Bukti Sonar, Binance after-candle, MFE/MAE, PAPER & Telegram end-to-end exact per fixture belum dibekukan; **BLOCKED / NEXT EVIDENCE** (bukan PASS penuh).
+- [ ] Tree/other unscoped anchor time harus dipin ke sumber alami, bukan ditebak.
+- [ ] QA source/Git docs, merged-published commit, dan checkout VPS receipt perlu dicatat setelah commit bila ada.
+
+**Safety:** no runtime mutation, no new service/timer/module, no LIVE or BE cutover, no backfill and no reclassification of historical READY. `S0_CAPTURED` **bukan** `S0_ALL_EVIDENCE_COMPLETE`.
