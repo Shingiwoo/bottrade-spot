@@ -1,0 +1,122 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import UTC, datetime
+
+from screener_v33.spot_v4.swing_conditional_1w_structure_v1 import (
+    build_conditional_swing_1w_shadow,
+)
+
+
+NOW = "2026-10-27T12:00:00Z"
+
+
+def states(*, lane="SWING"):
+    p = {
+        "symbol": "TREEUSDT", "opportunity_id": "UO-TREE",
+        "generation_id": "UG-TREE", "market_context_id": "MC-TREE",
+        "entry_policy_id": "P-TREE", "generation_seq": 2, "side": "LONG",
+        "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+        "evaluated_at": NOW,
+    }
+    q = {
+        **p, "lane": lane, "qualification_id": "Q-TREE",
+        "qualification_status": "WAIT_EXECUTION_READINESS", "qualification_pass": False,
+    }
+    return (
+        {"model":"SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1", "evaluated_at": NOW,
+         "execution_effect": "NONE", "ready_mutation": False, "contexts":[p]},
+        {"model":"SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1", "evaluated_at": NOW,
+         "execution_effect": "NONE", "ready_mutation": False, "contexts":[q]},
+    )
+
+
+def owner_weekly(*, failed=False):
+    return {
+        "model":"SPOT_V4_NATIVE_WEEKLY_STRUCTURE_V1", "timeframe":"1w",
+        "status": "WAIT_WEEKLY_STALE_CLOSED_BAR" if failed else "PASS",
+        "available": not failed, "causal_boundary_verified": not failed,
+        "closed_bar_cutoff":"2026-10-25T23:59:59Z",
+        "structure": {
+            "latest_high_label":"HH", "latest_low_label":"HL", "bias":"BULLISH",
+            "last_event":{"kind":"BOS", "direction":"BULLISH", "level":1.05}
+        },
+        "support_demand":{"available":True,"causal_boundary_verified":True},
+    }
+
+
+def test_post_m19_swing_is_exact_and_observation_only(monkeypatch):
+    import screener_v33.spot_v4.swing_conditional_1w_structure_v1 as mod
+    calls=[]
+    def owner(*, client, symbol, as_of):
+        calls.append((symbol, as_of))
+        return owner_weekly()
+    monkeypatch.setattr(mod, "build_native_weekly_structure_v1", owner)
+    p,q=states()
+    prior=deepcopy((p,q))
+    result=build_conditional_swing_1w_shadow(
+        entry_policy_state=p, qualification_state=q, client=object(), evaluated_at=NOW,
+    )
+    assert result["status"]=="PASS_OBSERVATION_ONLY"
+    assert result["fetch_count"]==1 and len(calls)==1
+    assert result["contexts"][0]["available"] is True
+    assert result["contexts"][0]["status"]=="EXACT_1W_OBSERVATION"
+    assert result["contexts"][0]["event_id"].startswith("SW1-")
+    assert result["contexts"][0]["qualification_pass"] is False
+    assert result["ready_mutation"] is False and result["m21_ready_mutated"] is False
+    assert (p,q)==prior
+
+
+def test_wrong_lane_wrong_generation_and_future_state_never_fetch(monkeypatch):
+    import screener_v33.spot_v4.swing_conditional_1w_structure_v1 as mod
+    def forbidden(**kwargs):
+        raise AssertionError("SHOULD_NOT_FETCH")
+    monkeypatch.setattr(mod, "build_native_weekly_structure_v1", forbidden)
+    for modifier in (
+        lambda p,q:q["contexts"][0].update(lane="FAST"),
+        lambda p,q:q["contexts"][0].update(generation_id="UG-OLD"),
+        lambda p,q:q.update(evaluated_at="2026-10-27T11:50:00Z"),
+        lambda p,q:p["contexts"][0].update(entry_policy_id="P-OLD"),
+    ):
+        p,q=states()
+        modifier(p,q)
+        result=build_conditional_swing_1w_shadow(
+            entry_policy_state=p, qualification_state=q, client=object(), evaluated_at=NOW,
+        )
+        assert result["fetch_count"]==0
+        assert result["ready_mutation"] is False
+
+
+def test_weekly_unavailable_never_fabricates_structure(monkeypatch):
+    import screener_v33.spot_v4.swing_conditional_1w_structure_v1 as mod
+    monkeypatch.setattr(mod, "build_native_weekly_structure_v1", lambda **kw:owner_weekly(failed=True))
+    p,q=states()
+    r=build_conditional_swing_1w_shadow(
+        entry_policy_state=p,qualification_state=q,client=object(),evaluated_at=NOW,
+    )
+    assert r["fetch_count"]==1
+    assert r["contexts"][0]["available"] is False
+    assert r["contexts"][0]["structure"] is None
+    assert r["contexts"][0]["event_id"] is None
+
+
+def test_swing_symbol_dedup_and_two_request_cap(monkeypatch):
+    import screener_v33.spot_v4.swing_conditional_1w_structure_v1 as mod
+    calls=[]
+    monkeypatch.setattr(mod, "build_native_weekly_structure_v1",
+                        lambda **kw: calls.append(kw["symbol"]) or owner_weekly())
+    p,q=states()
+    for n in range(2,6):
+        pp=deepcopy(p["contexts"][0])
+        qq=deepcopy(q["contexts"][0])
+        pp.update(symbol=f"C{n}USDT",opportunity_id=f"UO-{n}",generation_id=f"UG-{n}",
+                  market_context_id=f"MC-{n}",entry_policy_id=f"P-{n}")
+        qq.update(symbol=f"C{n}USDT",opportunity_id=f"UO-{n}",generation_id=f"UG-{n}",
+                  market_context_id=f"MC-{n}",entry_policy_id=f"P-{n}")
+        p["contexts"].append(pp)
+        q["contexts"].append(qq)
+    r=build_conditional_swing_1w_shadow(
+        entry_policy_state=p,qualification_state=q,client=object(),evaluated_at=NOW,
+    )
+    assert len(calls)==2 and r["fetch_count"]==2
+    assert r["skip_reasons"]["CAP_NOT_FETCHED"]==3
