@@ -1,3 +1,58 @@
+## CURRENT architecture and VPS verification — 27 October 2026, 11:57 WIB
+
+**Scope:** documentation-only consolidation after PR #1650. Source Git main baseline `81c70711c6cc4864547927cae33d457753b82375` (140 commits / 60 changed files since `11e66f8cb9...`); exact active service code and Web symlink verified with SentinelX on `vmi3305168` at 2026-10-27T04:57Z. Read this section ahead of earlier point-in-time CURRENT snapshots. Canonical sector owner and owner hard freeze remain unchanged.
+
+### End-to-end current dependency topology
+
+~~~text
+M03 existing Binance public/UDS closed-candle market-data broker
+  -> M04 Pure BS discovery (S8 workers 12) + M05 Fresh Rotation Top-10 (14)
+  -> M07 FAST Strength / M25 Sonar-Micro freshness evidence (not READY)
+  -> M08 persistent Unified Opportunity: exact Opportunity/Episode identity
+  -> M09 Market Context: required BTC+coin+relative-strength
+       <- M27 optional existing W44 operator Macro M4 PARTIAL read-only source
+  -> M10 real closed 1D/4H/1H + 15m/5m structure
+  -> M11 signed current Stage (24-hour current-vs-history bound)
+  -> M12 canonical Lane FAST/MEDIUM/SWING; Strategy/Profile UNPROMOTED
+  -> M14 Generation exact owner identity + history closure
+  -> M18 Entry policy -> M19 exact qualification/risk
+       -> optional post-M19 FAST closed 1m observation ON / SWING closed 1W OFF
+  -> M20 Target/Exit -> M21 single canonical immutable READY
+  -> M22 Signal Dev PAPER -> existing M23 Telegram notifier and M37 Web read models
+  -> M24 BE handoff only after separate authorized cutover (still disconnected)
+~~~
+
+**Timestamps/identity:** `opportunity_id`, episode, `market_context_id`, `generation_id`, birth cutoff, plan hash, PAPER signal and Telegram public ID are distinct. No symbol-only binding, current Stage from expired signed receipt, future candle, outcome promotion, strategy/profile auto-promotion, duplicate READY/PAPER owner or LIVE order.
+
+### Latest deployed changes and acceptance boundaries (26–27 Oct)
+
+| Existing owner | Accepted change/receipt | Limitation |
+|---|---|---|
+| M08/M09/M10 | Exact current opportunity first-seen and lifecycle projection, causal BTC/coin/RS, real 1D/4H/1H HTF structure; historical Stage/READY kept separate | M10 universal 1m/1W structure remains unavailable; do not derive HH/HL from returns |
+| M11 | PR #1699/#1700 adaptive Native WATCH Stage sampling 5–8 current Opportunities per cycle, old legacy=5; verified 68/68 seen within twelve cycles, sample 194.131s | Sampling is coverage, not a signed Stage transition or READY |
+| M14 | PR #1678 exact Opportunity-owned Generation schema 1.6 and `GENERATION_OWNERSHIP_ENDED` history-only when Opportunity exits | Historical Generations and READY are never resurrected |
+| M36 | PR #1693 stagger V1; attempted Pure 14-worker experiment rolled back #1697; timer recovered #1698; PR #1709 stagger **V2** on same parent | V2 Pure pre-heavy trigger 5.5m, Fresh proactive 3m; normal 12m; Pure12/Fresh14. Natural heavy 284.238s PASS, subsequent FAST-enabled heavy 321.632s: universal strict <300s not proven |
+| M19/M37 | PR #1703 reverted #1704 for violating existing-only governance (new runtime modules); PR #1705 refolded into existing M19/M10/M37 files, PR #1707 budget and #1709 cadence accepted | Combined optional <=3 GET klines (FAST1m max2, SWING1W max1); 429/418 fail closed; no M19 timeout increase |
+| M19 FAST1m | PR #1711 observed SOLVUSDT with exact FAST lane, closed 1m, status `PASS_OBSERVATION_ONLY`, `WAIT_1M_MICRO_BREAKOUT`, projected M37 `EXACT_CURRENT_OBSERVATIONAL` | Effective `SPOT_V4_FAST_1M_SHADOW_ENABLED=1` DEV only; does not change Entry, Qualification or READY |
+| M19 SWING1W | PR #1712 audit: historic SWING 42 M19 events (OSMO), one old research-qualified; current natural M19 sample FAST2/SWING0, no lane-rule regression | Effective `SPOT_V4_SWING_1W_SHADOW_ENABLED=0`; wait natural exact current SWING before optional observer, no synthetic lane |
+| M22/M23 Telegram | PR #1685–#1687 existing S8 Canonical Signal Dev PAPER→notifier activation, cutover watermark forbids historic backfill; old 703 mappings untouched | Notifier armed/active, no claim historical messages were sent, no BE |
+| M37/M39 | M37 lifecycle radar exact Stage/current Generation, Web coherence PR #1690 against M08/M10/M14/M18/M19/M21 and <=600s last-completed grace | Web reads `UPDATING` during BS writer cycle; Primary-4 current 0/4 with weak padding false; Web has no decision authority |
+| M09/M27 Macro | Current W44 operator partial baseline `MW-2026-W44-OPERATOR-PARTIAL-v1` now observed via live-root | `AVAILABLE` but `source_complete=false`, `MACRO_CALENDAR_PARTIAL`; historical M9B W44 full-source WAIT_SOURCE should not be confused with this authorized partial operator M1 |
+
+### Actual runtime/API snapshot at 27 Oct 11:57 WIB
+
+- Git main `81c70711c6cc4864547927cae33d457753b82375`; **deployed BS executable** `/opt/bottrade-spot/releases/8e5ad3e782005fdac351fb6912be377aabf8eb12/`; **Web release** `web-m37-inplace-4ae15ca3-20261027`; **PAPER executable** `7b4630fb10839b8288270e72a276db5aa777138b`. Historical RC1.1 `SOURCE_GIT_SHA=851e6ed...` is not the active BS SHA.
+- BS timer active, service `activating/start` at sample; PAPER timer active, latest PAPER service successful. Existing `spot-s8-telegram-notifier.service` active/running (Signal Dev retains private/AF_UNIX boundary).
+- `/health` HTTP200 **UPDATING**; `/api/v3/live-root` HTTP200 `ui.status=UPDATING`, `decision_authority=NONE`, `execution_effect=NONE`, `be_connected=false`; Primary-4 `selected_count=0`/four EMPTY without padding. Root `canonical_ready_count=112` is aggregate read-model count, NOT 112 orderable trades.
+- Sonar API HTTP200/FRESH sample, source 66 rows; Micro writer was still `activating` at sample. Capital Rotation API HTTP200 but **ui.status=STALE** from Oct21. ETF institutional-flow oneshot still **failed/exit1**; Macro roadmap API PARTIAL, W44 M4 operator baseline AVAILABLE/incomplete.
+- Runtime direct-dev UDS broker != complete hostwide G1B production IP attestation. Historical global governor HOLD services inactive and not mandatory active architecture.
+
+### Binance/SOP and historical-state safety
+
+Official [Spot REST documentation](https://developers.binance.com/en/docs/products/spot/rest-api) confirms IP-wide weight tracking, 429/418 and Retry-After behavior. Existing Spot public klines remain documented in [Spot Market API](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market). This audit does **not** modify an endpoint, request weight, rate pacing, credentials, or any runtime file. SOP-ANALISIS-CRYPTO-v2.1 remains main; timing addendum v2.2 observational. Detailed source receipts: `docs/operations/SPOT_V4_M37_S5_GOVERNANCE_ROLLBACK_20261027.md`, `...S6_INPLACE_EXISTING_OWNER...`, `...S7_BROKER_BUDGET...`, `...S8_FAST_ACTIVATION_STAGGER_REPAIR...`, `...S9_FAST_1M_ACCEPTANCE...`, `...S10_SWING_LANE_AUDIT...`. Full six-part audit in user Library `/BOTTRADE-SPOT/Arsitektur-2026-10-27/`.
+
+---
+
 ## CURRENT M11 adaptive signed-stage coverage — 27 October 2026
 
 Status: PASS_M11_ADAPTIVE_CAUSAL_COVERAGE_DEPLOYED.
