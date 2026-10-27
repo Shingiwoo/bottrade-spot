@@ -71,6 +71,10 @@ def test_weekend_ui_labels_follow_validated_packet_not_static_week():
     html=(root/"macro.html").read_text()
     js=(root/"macro.js").read_text()
     modal=(root/"macro-summary-modal.js").read_text()
+    index=(root/"index.html").read_text()
+    assert "Macro Update · Review → Preview" in index
+    assert "W43 → W44" not in index
+    assert "FOMC pekan preview" in index
     assert "Macro Update · Review → Preview" in html
     assert "Agenda pekan preview" in html
     assert "Support BTC saat snapshot" in html
