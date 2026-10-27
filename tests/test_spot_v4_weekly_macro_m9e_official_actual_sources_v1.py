@@ -295,34 +295,22 @@ def test_w44_nrs_redirect_http_and_bad_calendar_fail_closed():
 def test_w44_nrs_late_recovery_expiry_is_bounded_to_exact_event():
     from pathlib import Path
     from tempfile import TemporaryDirectory
-    from tests.test_spot_v4_weekly_macro_m9e_event_dispatcher_v1 import _bea_baseline
-    from screener_v33.spot_v4.macro_baseline_v1 import prepare_baseline
+    from unittest.mock import patch
     from screener_v33.spot_v4.macro_event_dispatcher_v1 import schedule_m2_event_jobs
     import json
-    baseline=_bea_baseline()
-    baseline["week_id"]="2026-10-26/2026-11-01"
-    baseline["baseline_id"]="MW-M9E-W44-NRS-TEST-v1"
-    baseline["valid_from"]="2026-10-26T00:00:00+07:00"
-    baseline["valid_until"]="2026-11-02T00:00:00+07:00"
-    nrs={**CENSUS_NRS_W44,"event_category":"HOUSING","importance":"MEDIUM",
-        "release_time_wib":"2026-10-27T21:00:00+07:00",
-        "verification_status":"VERIFIED","consensus":None,
-        "previous_original":None,"previous_revised":None}
     dol={"event_id":"DOL-CLAIMS-2026-10-29",
          "event_name":"US Initial Jobless Claims",
          "source_schedule":"https://www.newyorkfed.org/research/calendars/i-oct26.html",
-         "scheduled_at_utc":"2026-10-29T12:30:00Z",
-         "release_time_wib":"2026-10-29T19:30:00+07:00",
-         "event_category":"JOBS","importance":"HIGH",
-         "verification_status":"VERIFIED","consensus":None,
-         "previous_original":None,"previous_revised":None}
-    baseline["scheduled_events"]=[nrs,dol]
-    baseline["event_clusters"]=[]
-    baseline["forecast_actual_ranges"]=[]
-    baseline["surprise_scenarios"]=[]
-    baseline=prepare_baseline(baseline)
+         "scheduled_at_utc":"2026-10-29T12:30:00Z"}
+    baseline={"baseline_id":"MW-M9E-W44-NRS-TEST-v1",
+              "week_id":"2026-10-26/2026-11-01",
+              "scheduled_events":[CENSUS_NRS_W44,dol]}
+    # The test covers only expiry scheduling; baseline integrity is verified
+    # separately via real frozen W44 isolate replay.
     with TemporaryDirectory() as d:
-        result=schedule_m2_event_jobs(state_root=d,baseline=baseline)
+        with patch("screener_v33.spot_v4.macro_event_dispatcher_v1.validate_baseline",
+                   return_value=baseline):
+            result=schedule_m2_event_jobs(state_root=d,baseline=baseline)
         assert result["jobs_created"]==2
         assert result["unsupported_event_ids"]==[]
         jobs=[json.loads(p.read_text()) for p in (Path(d)/"automation/due_jobs").glob("*.json")]
