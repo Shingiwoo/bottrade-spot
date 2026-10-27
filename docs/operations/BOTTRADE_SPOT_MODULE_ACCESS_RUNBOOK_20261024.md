@@ -1,3 +1,17 @@
+## M27/M37 P0-3 BTC Holdings coverage: source remains PARTIAL, missing issuers now visible — 27 Oct 2026
+
+**One issue verified on VPS (Web presentation repair only):** GitHub PR #1721 source HEAD `9108ca732ead95339d98bddeba8ee1ed3a4f9622`, merged into main `d9b50f27bce980a893513c8b8c942184ee475302`. Existing read-only `spot_v4_web/static/macro.js::renderEtfHoldings` only; classification R1. No new source/endpoint, feeder, service, timer, schema, M1/M2/M3/M7, READY, PAPER, notifier, BE or LIVE effect.
+
+- **Observed symptom/source reality:** Existing BTC holdings reader returns 6/12 US fund ticker rows; prior Web table omitted the other 6 completely. The primary approved BTCETFData endpoint covers six valid US tickers plus unrelated Canadian BTCC; approved Xoomar check covers only IBIT/ARKB/BITB. Missing eligible BTC holdings: `BRRR, BTCO, BTCW, EZBC, HODL, MSBT`. Issuer observation dates can differ; no valid all-fund same-date aggregate.
+- **Minimal repair:** Web table iterates the existing immutable `ticker_universe` in the same trusted holdings record; absent ticker row shows holdings/date/delta as em dash and `SOURCE_UNAVAILABLE` crosscheck marker. Existing verified rows, freshness timestamp, partial coverage `6/12`, combined holdings `UNAVAILABLE`, hashed evidence, source/collector contract and authority unchanged. No synthetic 0 or inferred total from USD flows.
+- **Exact-SHA scoped testing:** Node syntax PASS. Focused DOM simulation partial 1/12 and complete 12/12 PASS without fabricated values; targeted positive and negative assertions retained in existing `tests/test_spot_v4_etf_btc_holdings_v1.py`. Real production Web asset and Macro API roundtrip rendered 12 rows, exactly 6 `SOURCE_UNAVAILABLE` (the six tickers above), retained displayed coverage `6/12`, total `UNAVAILABLE`. All four GETs `/health`, `/api/v3/macro-roadmap`, `/macro`, `/static/macro.js` HTTP200.
+- **Deployment:** exact source SHA guarded; immutable Web release `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-holdings-issuers-9108ca73-20261027`. Copied previous release and changed only macro.js, switched `presentation/current` atomically, restarted only `fresh-rotation-web.service`; no protected source state modified.
+- **Rollback:** prior intact Web release `web-macro-completeness-946f7951-20261027`; operator re-points `presentation/current` to prior release atomically and restarts only fresh-rotation-web; verify GET /health and /macro.
+- **Residual P0-3 source blocker remains:** Missing issuer holdings cannot be recovered from either existing approved free source. Strict no-new-source hard-freeze applies; do not claim 12/12, change statuses, or scrape/add a third provider. Source recovery remains `BLOCKED_BY_PROVIDER_COVERAGE`, not production PASS. Existing holdings poll service and timer were successful/active at audit.
+
+---
+
+
 ## M27/M37 Macro source completeness/freshness reconciliation — 27 October 2026
 
 **P0-2 production VERIFIED:** PR #1719 merged `b68be7b2181bc0eb65c1e19e92f09ff22c4f2659`, patch/source SHA `946f79511018e5195b9b0864f90128a0b683b92f`. Scope R1 existing read-only `spot_v4_web/macro_roadmap.py`, `spot_v4_web/static/macro.js` and `macro.html`; no new producer, M1/M2/M3/M7, service/timer, BS, PAPER, Telegram, BE/LIVE action.
