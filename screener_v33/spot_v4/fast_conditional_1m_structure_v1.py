@@ -304,6 +304,7 @@ def build_conditional_fast_1m_shadow(
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
         "evaluated_at": _iso(now) if now else None,
+        "source_qualification_evaluated_at": qualification_state.get("evaluated_at"),
         "status": "WAIT_SOURCE",
         "opt_in_only": True,
         "max_requests_per_run": MAX_CANDIDATES,
