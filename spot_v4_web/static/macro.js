@@ -125,25 +125,32 @@ function renderMacroWeekend(data) {
   pmi?.replaceChildren();events?.replaceChildren();
   if (!s || !["AVAILABLE","STALE"].includes(q.status)) {
     for (const key of ["macroWeekendBtc","macroWeekendBear","macroWeekendBreakdown","macroWeekendActuals"])fill(key,"—");
-    fill("macroWeekendDate","W43/W44 supplemental macro packet belum tersedia.");
+    fill("macroWeekendDate","Paket review/preview yang terverifikasi belum tersedia.");
     fill("macroWeekendPath","UNAVAILABLE · baseline M1 asli tidak berubah.");
     fill("macroWeekendW43","Belum tersedia.");
     return;
   }
   const b=s.btc_snapshot || {};
-  fill("macroWeekendDate","W43: "+s.week_review+" → W44 preview "+s.next_week_preview+
-    " · packet "+dateWib(s.created_at_utc)+(q.status==="STALE"?" · HARGA SNAPSHOT STALE":" · SNAPSHOT ≤4 JAM"));
+  fill("macroWeekendDate","Review "+(s.week_review||"—")+" → Preview "+(s.next_week_preview||"—")+
+    " · sumber BTC "+dateWib(b.observation_not_after_utc)+
+    " · paket "+dateWib(s.created_at_utc)+
+    (q.status==="STALE"?" · DATA HISTORIS / STALE ("+(q.reason||"SOURCE_OLD")+")":" · OBSERVASI BERLAKU"));
   fill("macroWeekendBtc","$"+val(b.spot_price_usdt));
   fill("macroWeekendBear","$"+val((b.support_key||[])[0]));
-  fill("macroWeekendBreakdown",b.support_80684_breakdown_status==="TOUCHED_BELOW_INTRABAR_NOT_CONFIRMED_H1_AND_H4_CLOSE"
-    ?"BELUM CONFIRM 1H/4H" : "UNAVAILABLE");
-  fill("macroWeekendActuals",String(data.actual_verified_count||0)+"/"+String(data.event_count||0)+" official");
+  const breakdown=b.breakdown_status||b.support_80684_breakdown_status||"";
+  fill("macroWeekendBreakdown",
+    ["TOUCHED_BELOW_INTRABAR_NOT_CONFIRMED_H1_AND_H4_CLOSE",
+     "INTRABAR_BELOW_NOT_H1_AND_H4_CONFIRMED"].includes(breakdown)
+      ? "BELUM CONFIRM 1H/4H" : breakdown||"UNAVAILABLE");
+  fill("macroWeekendActuals",data?.baseline?.week_id===s.week_review
+    ? String(data.actual_verified_count||0)+"/"+String(data.event_count||0)+" official"
+    : "— · baseline pekan berbeda");
   const qsc=s.scenario_observation || {};
   fill("macroWeekendPath",(q.status==="STALE"?"DATA BTC STALE — ":"")+
     "BASE: "+(qsc.base||"—")+"  BULL: "+(qsc.bull||"—")+
     "  BEAR: "+(qsc.bear||"—")+
     "  Aturan: "+(qsc.invalidation||"—"));
-  const c=s.w43_macro || {};
+  const c=s.review_macro || (s.week_review==="2026-10-19/2026-10-25" ? s.w43_macro : null) || {};
   fill("macroWeekendW43","Labor: "+(c.macro_cluster?.labor||"—")+
     " · Konsumen: "+(c.macro_cluster?.consumer||"—")+
     " · Inflasi: "+(c.macro_cluster?.inflation||"—")+
@@ -163,7 +170,9 @@ function renderMacroWeekend(data) {
   };
   addRow(pmi,(c.pmis||[]).map(a=>[a.name,a.actual_reported,a.previous,
     a.consensus_reported??"UNAVAILABLE",a.status]));
-  addRow(events,(s.w44_calendar||[]).map(a=>[dateWib(a.wib),a.event,a.priority,a.source]));
+  const calendar=s.preview_calendar ||
+    (s.next_week_preview==="2026-10-26/2026-11-01" ? s.w44_calendar : null) || [];
+  addRow(events,calendar.map(a=>[dateWib(a.wib),a.event,a.priority,a.source]));
 }
 function renderEtfFlow(data) {
   const flow = data?.institutional_flow || {};
