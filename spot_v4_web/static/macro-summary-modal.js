@@ -69,20 +69,31 @@
     const w=data?.macro_weekend_update || {},s=w.snapshot;
     const price=n=>typeof n==="number" && Number.isFinite(n)?"$"+formatNumber(n):"—";
     if (!s || !["AVAILABLE","STALE"].includes(w.status)){
-      write("macroSummaryWeekendDate","Preview W44 belum tersedia.");
+      write("macroSummaryWeekendDate","Paket review/preview belum tersedia.");
       for (const id of ["macroSummaryWeekendBtc","macroSummaryWeekendBear",
                         "macroSummaryWeekendActuals","macroSummaryWeekendFomc"])write(id,"—");
       write("macroSummaryWeekendNote","UNAVAILABLE · M1 tetap asli.");
       return;
     }
-    write("macroSummaryWeekendDate","W43 review → W44 preview"+
-      (w.status==="STALE"?" · STALE PRICE":""));
+    write("macroSummaryWeekendDate","Review "+(s.week_review||"—")+
+      " → Preview "+(s.next_week_preview||"—")+
+      (w.status==="STALE"?" · DATA HISTORIS / STALE":""));
     write("macroSummaryWeekendBtc",price(s.btc_snapshot?.spot_price_usdt));
     write("macroSummaryWeekendBear",price((s.btc_snapshot?.support_key||[])[0]));
-    write("macroSummaryWeekendActuals",String(data.actual_verified_count||0)+"/"+
-      String(data.event_count||0));
-    write("macroSummaryWeekendFomc","29 Okt 01.00 WIB");
-    write("macroSummaryWeekendNote","GDP/PCE: 29 Okt 19.30 WIB. PMI sekunder bukan M2 resmi. Tidak mengubah M1/M7. Detail di /macro.");
+    write("macroSummaryWeekendActuals",data?.baseline?.week_id===s.week_review
+      ? String(data.actual_verified_count||0)+"/"+String(data.event_count||0)
+      : "— · beda pekan");
+    const calendar=s.preview_calendar ||
+      (s.next_week_preview==="2026-10-26/2026-11-01" ? s.w44_calendar : null) || [];
+    const fomc=calendar.find(event=>/FOMC/i.test(event.event||""));
+    const high=calendar.filter(event=>/GDP|PCE/i.test(event.event||""));
+    write("macroSummaryWeekendFomc",fomc?formatWib(fomc.wib):"—");
+    write("macroSummaryWeekendNote",
+      (high.length?high.map(event=>event.event+": "+formatWib(event.wib)).join(" · ")
+        :"Kalender GDP/PCE belum terverifikasi")+
+      ". PMI sekunder bukan M2 resmi. "+
+      (w.status==="STALE"?"Ini arsip, bukan informasi live. ":"")+
+      "Tidak mengubah M1/M7. Detail di /macro.");
   }
   function renderWallStreet(data) {
     const flow=data?.btc_wallstreet_session || {};
