@@ -319,3 +319,88 @@ def test_w44_nrs_late_recovery_expiry_is_bounded_to_exact_event():
         assert sales["due_at"]=="2026-10-27T14:00:00Z"
         assert sales["expires_at"]=="2026-10-28T14:00:00Z"
         assert claims["expires_at"]=="2026-10-29T18:30:00Z"
+
+
+DURABLE_W44 = {
+    "event_id":"CENSUS-DURABLE-2026-10-27",
+    "event_name":"US Durable Goods Orders September",
+    "source_schedule":"https://www.newyorkfed.org/research/calendars/i-oct26.html",
+    "scheduled_at_utc":"2026-10-27T12:30:00Z",
+}
+DURABLE_URL="https://www.census.gov/manufacturing/m3/adv/current/index.html"
+
+
+def _durable_html(month="September",date="October 27",bulletin="CB 26-169",
+                  direction="increased",delta="1.8",amount="345.4"):
+    return (f"<h1>FOR IMMEDIATE RELEASE: Tuesday, {date}, 2026</h1>"
+      "<h2>Monthly Advance Report on Durable Goods Manufacturers' Shipments Inventories and Orders</h2>"
+      f"<div>{date}, 2026 {bulletin}</div><p>New orders for manufactured durable goods in {month}, "
+      f"up six of the last seven months, {direction} $6.3 billion or {delta} percent to $"
+      f"{amount} billion, the U.S. Census Bureau announced today."
+      " Excluding transportation, orders increased 0.5 percent.</p>")
+
+
+def test_w44_durable_exact_census_identity_and_prerelease_guard():
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import _approved_m2_adapter
+    assert _approved_m2_adapter(DURABLE_W44) is True
+    for key,value in (
+      ("event_id","CENSUS-DURABLE-2026-10-26"),
+      ("event_name","US Industrial Production September"),
+      ("scheduled_at_utc","2026-10-27T14:00:00Z"),
+      ("source_schedule","https://fake.example/research/calendars/i-oct26.html"),
+    ):
+      assert _approved_m2_adapter({**DURABLE_W44,key:value}) is False
+    calls=[]
+    result=poll_official_actual(
+      DURABLE_W44,now=datetime(2026,10,27,12,29,59,tzinfo=UTC),
+      http_get=lambda u,t:(calls.append(u) or {}))
+    assert result["status"]=="WAIT_OFFICIAL" and result["network_call_count"]==0
+    assert calls==[]
+
+
+def test_w44_durable_exact_official_headline_and_source():
+    now=datetime(2026,10,27,12,45,tzinfo=UTC)
+    calls=[]
+    def handler(u,t):
+        calls.append(u)
+        return {"status_code":200,"final_url":u,"body":_durable_html()}
+    got=poll_official_actual(DURABLE_W44,now=now,http_get=handler)
+    assert calls==[DURABLE_URL]
+    assert got["status"]=="OFFICIAL_ACTUAL",got
+    a=got["official_actual"]
+    assert a["actual"]==1.8 and a["actual_unit"]=="PCT_MOM"
+    assert a["headline_new_orders_usd_billion"]==345.4
+    assert a["measurement_month"]=="2026-09" and a["release_date"]=="2026-10-27"
+    assert a["reference"]==DURABLE_URL and a["source_type"]=="CENSUS"
+
+
+def test_w44_durable_stale_wrong_data_cannot_publish():
+    now=datetime(2026,10,27,12,45,tzinfo=UTC)
+    for body in (
+        _durable_html(month="August"),
+        _durable_html(date="September 25",bulletin="CB 26-149"),
+        _durable_html(bulletin="CB 26-149"),
+        _durable_html(delta="99.8"),
+        _durable_html(amount="9999"),
+        _durable_html().replace("New orders for manufactured durable goods",
+                                "Shipments of manufactured durable goods"),
+        "",
+    ):
+        got=poll_official_actual(DURABLE_W44,now=now,http_get=_reply(body))
+        assert got["status"]!="OFFICIAL_ACTUAL" and "official_actual" not in got
+
+
+def test_w44_durable_untrusted_redirect_and_wrong_calendar_fail_closed():
+    now=datetime(2026,10,27,12,45,tzinfo=UTC)
+    for target in ("https://evil.example/manufacturing/m3/adv/current/index.html",
+                   "https://www.census.gov/manufacturing/m3/current/index.html",
+                   "http://www.census.gov/manufacturing/m3/adv/current/index.html",
+                   "https://www.census.gov/manufacturing/m3/adv/current/index.html?stale=1"):
+        got=poll_official_actual(DURABLE_W44,now=now,
+           http_get=_reply(_durable_html(),url=target))
+        assert got["status"]=="INVALID_SOURCE_PAYLOAD"
+        assert "official_actual" not in got
+    calls=[]
+    bad={**DURABLE_W44,"source_schedule":"https://www.census.gov/"}
+    result=poll_official_actual(bad,now=now,http_get=lambda u,t:(calls.append(u) or {}))
+    assert result["status"]=="INVALID_SOURCE_PAYLOAD" and calls==[]
