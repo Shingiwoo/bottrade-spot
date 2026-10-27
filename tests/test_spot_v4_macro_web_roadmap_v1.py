@@ -155,7 +155,7 @@ class MacroRoadmapPresentationTests(unittest.TestCase):
     def test_complete_attested_source_high_confidence_available(self):
         self.base["macro_confidence"]="HIGH"
         self.base["completeness"]={
-            "source_complete":True,"source_gate":"READY_FOR_REASONING",
+            "source_gate":"READY_FOR_REASONING",
             "calendar":"CALENDAR_VERIFIED",
             "consensus":"VERIFIED","historical_macro_series":"AVAILABLE",
             "rates_dxy":"AVAILABLE","liquidity":"AVAILABLE",
