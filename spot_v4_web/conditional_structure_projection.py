@@ -55,6 +55,9 @@ def project_conditional_tf(
         or state.get("decision_authority") != "NONE"
         or state.get("execution_effect") != "NONE"
         or state.get("ready_mutation") is not False
+        or state.get("paper_mutation") is not False
+        or state.get("telegram_mutation") is not False
+        or state.get("be_mutation") is not False
         or state.get("live_order_change") is not False
         or qual.get("status") != "EXACT_CURRENT_M19_QUALIFICATION"
         or struct.get("status") != "EXACT_CURRENT_M10_STRUCTURE"
@@ -87,6 +90,12 @@ def project_conditional_tf(
         or str(evidence.get("generation_id") or "") != gid
         or str(evidence.get("market_context_id") or "") != mcid
         or evidence.get("generation_seq") != qual.get("generation_seq")
+        or not qual.get("entry_policy_id")
+        or evidence.get("entry_policy_id") != qual.get("entry_policy_id")
+        or not qual.get("qualification_id")
+        or evidence.get("qualification_id") != qual.get("qualification_id")
+        or evidence.get("qualification_status") != qual.get("qualification_status")
+        or evidence.get("qualification_pass") is not (qual.get("qualification_pass") is True)
         or str(evidence.get("lane") or "").upper() != expected_lane
         or evidence.get("timeframe") != timeframe
         or evidence.get("causal_boundary_verified") is not True
