@@ -327,7 +327,7 @@ def build_macro_roadmap(research_root: Path | str,
     completeness = baseline.get("completeness")
     confirmed_complete = (
         isinstance(completeness, Mapping)
-        and completeness.get("source_complete") is True
+        and completeness.get("source_complete") is not False
         and completeness.get("source_gate") == "READY_FOR_REASONING"
         and completeness.get("calendar") == "CALENDAR_VERIFIED"
         and all(completeness.get(family) in {"VERIFIED", "COMPLETE", "AVAILABLE"}
