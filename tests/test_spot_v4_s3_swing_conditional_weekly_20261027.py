@@ -120,3 +120,40 @@ def test_swing_symbol_dedup_and_two_request_cap(monkeypatch):
     )
     assert len(calls)==2 and r["fetch_count"]==2
     assert r["skip_reasons"]["CAP_NOT_FETCHED"]==3
+
+
+def test_native_weekly_closed_bar_positive_structure_is_causal():
+    from datetime import timedelta
+    import pandas as pd
+    from screener_v33.spot_v4.native_htf_structure_v1 import (
+        build_native_weekly_structure_v1,
+    )
+
+    class ClosedWeekly:
+        def get_klines(self, symbol, interval, limit, as_of=None):
+            assert symbol == "TREEUSDT" and interval == "1w" and limit == 160
+            end = datetime(2026, 10, 25, 23, 59, 59, tzinfo=UTC)
+            count = 90
+            times = [end - timedelta(days=7*(count-1-i)) for i in range(count)]
+            wave = [0.0,0.1,0.23,0.1,-0.09,-0.22,-0.07,0.06]
+            close = [1 + 0.003*(i//8) + wave[i%8] for i in range(count)]
+            return pd.DataFrame({
+                "close_time":pd.to_datetime(times,utc=True),
+                "open":[c-0.01 for c in close],
+                "high":[c+0.025 for c in close],
+                "low":[c-0.025 for c in close],
+                "close":close,
+                "volume":[1000.0+i for i in range(count)],
+            })
+
+    obs=build_native_weekly_structure_v1(
+        client=ClosedWeekly(),symbol="TREEUSDT",as_of=NOW,
+    )
+    assert obs["status"]=="PASS"
+    assert obs["available"] is True
+    assert obs["causal_boundary_verified"] is True
+    assert obs["closed_bar_cutoff"]=="2026-10-25T23:59:59Z"
+    assert obs["structure"]["latest_high_label"] in {"HH","LH"}
+    assert obs["structure"]["latest_low_label"] in {"HL","LL"}
+    assert obs["decision_authority"]=="NONE"
+    assert obs["ready_mutation"] is False
