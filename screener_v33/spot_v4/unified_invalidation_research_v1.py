@@ -22,7 +22,7 @@ from typing import Any, Mapping
 
 from screener_v33.smc import alternating_swing_chain, structure_events
 from screener_v33 import support_resistance as snr
-from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
+from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure, build_native_weekly_structure_v1
 
 MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
 SCHEMA_VERSION = "1.5.0"
@@ -505,6 +505,7 @@ def _multi_timeframe_structure_snapshot(
     technical5: Mapping[str, Any],
     technical15: Mapping[str, Any],
     native_htf_structure: Mapping[str, Any],
+    weekly_structure: Mapping[str, Any] | None = None,
     cutoff5: datetime | None,
     cutoff15: datetime | None,
     as_of: datetime,
@@ -516,7 +517,7 @@ def _multi_timeframe_structure_snapshot(
     Existing owners are reused only:
     - 1D/4H/1H: SPOT_V4_NATIVE_HTF_STRUCTURE_V1
     - 15M/5M: current M10 LTF structure
-    - 1W/1M: explicit unavailable; M10 does not currently publish them.
+    - 1W: opt-in SWING-only causal native structure; else explicit unavailable.\n    - 1M: explicit unavailable; M10 never fetches global 1m structure.
 
     This packet is observational. It never promotes Lane, Generation, READY,
     plan, PAPER, Telegram, BE or LIVE authority.
@@ -641,11 +642,48 @@ def _multi_timeframe_structure_snapshot(
                 source=MODEL,
             )
 
-    timeframes["1w"] = _unavailable_timeframe(
-        "1w",
-        "M10_OWNER_DOES_NOT_PUBLISH_1W_STRUCTURE",
-        source=MODEL,
-    )
+    weekly = weekly_structure if isinstance(weekly_structure, Mapping) else {}
+    weekly_source = str(weekly.get("model") or "SPOT_V4_NATIVE_WEEKLY_STRUCTURE_V1")
+    if (
+        weekly.get("timeframe") == "1w"
+        and weekly.get("status") == "PASS"
+        and weekly.get("available") is True
+        and weekly.get("causal_boundary_verified") is True
+        and _parse_dt(weekly.get("closed_bar_cutoff")) is not None
+        and _parse_dt(weekly.get("closed_bar_cutoff")) <= as_of
+    ):
+        weekly_struct = weekly.get("structure") if isinstance(weekly.get("structure"), Mapping) else {}
+        weekly_event = weekly_struct.get("last_event") if isinstance(weekly_struct.get("last_event"), Mapping) else {}
+        weekly_snr = weekly.get("support_demand") if isinstance(weekly.get("support_demand"), Mapping) else {}
+        timeframes["1w"] = {
+            "timeframe": "1w",
+            "availability": "AVAILABLE",
+            "status": "AVAILABLE",
+            "source": weekly_source,
+            "market_data_as_of": _iso(as_of),
+            "closed_bar_cutoff": weekly.get("closed_bar_cutoff"),
+            "causal_boundary_verified": True,
+            "latest_high_label": weekly_struct.get("latest_high_label"),
+            "latest_low_label": weekly_struct.get("latest_low_label"),
+            "bias": weekly_struct.get("bias"),
+            "last_event_kind": weekly_event.get("kind"),
+            "last_event_direction": weekly_event.get("direction"),
+            "last_event_level": weekly_event.get("level"),
+            "active_leg": dict(weekly.get("active_leg") or {}),
+            "support_resistance": {
+                "owner": "MERGED_POINT_IN_TIME_ZONE_ENGINE",
+                "available": weekly_snr.get("available"),
+                "nearest_support": _compact_zone(weekly_snr.get("nearest_support")),
+                "nearest_resistance": _compact_zone(weekly_snr.get("nearest_resistance")),
+                "causal_boundary_verified": weekly_snr.get("causal_boundary_verified"),
+            },
+        }
+    else:
+        timeframes["1w"] = _unavailable_timeframe(
+            "1w",
+            str(weekly.get("status") or "M10_SWING_WEEKLY_NOT_REQUESTED"),
+            source=weekly_source,
+        )
     timeframes["1m"] = _unavailable_timeframe(
         "1m",
         "M10_OWNER_DOES_NOT_PUBLISH_1M_STRUCTURE",
@@ -1168,10 +1206,20 @@ def _build_one(
         error_code = f"{type(exc).__name__}:{exc}"
         causal_verified = False
 
+    # M10 has no authority to infer a SWING lane from 24h returns or rank.
+    # Only an explicitly provided current lane may opt in to the 1W request.
+    current_lane = str(context.get("canonical_lane") or context.get("lane") or "").upper()
+    weekly_structure = None
+    if current_lane == "SWING":
+        weekly_structure = build_native_weekly_structure_v1(
+            client=client, symbol=symbol, as_of=as_of,
+        )
+
     multi_timeframe_structure = _multi_timeframe_structure_snapshot(
         technical5=technical5,
         technical15=technical15,
         native_htf_structure=native_htf_structure,
+        weekly_structure=weekly_structure,
         cutoff5=cutoff5,
         cutoff15=cutoff15,
         as_of=as_of,
