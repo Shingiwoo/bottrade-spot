@@ -1986,7 +1986,7 @@ function markExpiredAlerts(nowMs=Date.now()) {
 async function syncManualAlertServer(row, action) {
   if (!row || !["UPSERT","EDIT","BROWSER_TRIGGER","CANCEL","DELETE"].includes(action)) return false;
   try {
-    const response = await fetch("/api/v2/custom-signal/manual-event", {
+    const response = await bsPrivateFetch("/api/v2/custom-signal/manual-event", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
       cache:"no-store",
