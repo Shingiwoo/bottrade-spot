@@ -157,3 +157,28 @@ def test_native_weekly_closed_bar_positive_structure_is_causal():
     assert obs["structure"]["latest_low_label"] in {"HL","LL"}
     assert obs["decision_authority"]=="NONE"
     assert obs["ready_mutation"] is False
+
+
+def test_weekly_broker_429_fails_closed_per_candidate_without_m19_effect(monkeypatch):
+    import screener_v33.spot_v4.swing_conditional_1w_structure_v1 as mod
+
+    def blocked(**kwargs):
+        raise RuntimeError("BROKER_429_RETRY_AFTER")
+
+    monkeypatch.setattr(mod, "build_native_weekly_structure_v1", blocked)
+    p, q = states()
+    result = build_conditional_swing_1w_shadow(
+        entry_policy_state=p, qualification_state=q,
+        client=object(), evaluated_at=NOW,
+    )
+    assert result["status"] == "PASS_OBSERVATION_ONLY"
+    assert result["fetch_count"] == 1
+    observed = result["contexts"][0]
+    assert observed["status"] == "WAIT_WEEKLY_BROKER_FAILURE"
+    assert observed["available"] is False
+    assert observed["structure"] is None
+    assert observed["causal_boundary_verified"] is False
+    assert observed["event_id"] is None
+    assert observed["ready_mutation"] is False
+    assert result["m19_qualification_recalculated"] is False
+    assert result["m21_ready_mutated"] is False
