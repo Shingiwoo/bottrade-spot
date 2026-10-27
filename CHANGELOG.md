@@ -8675,3 +8675,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Attempted inert deployment was rolled back after one successful natural cycle; BS returned to `71b1c5f4f5f5d4c35106d616a27a9cec5134c208`, Web to `web-m36-coherence-5fd40ed9-20261026`.
 - FAST 1m / SWING 1W observational flags were never enabled. PAPER/Telegram/BE/LIVE authority unchanged.
 - Future repair must reuse existing module files in-place and pass governance + documentation-sync before merge/deploy.
+
+## 2026-10-27 — M37 1m/1W existing-owner in-place repair
+- Reimplements the reverted PR #1703 observation logic only inside existing runtime files; no new runtime module, service, timer, scheduler, or sidecar state owner.
+- Optional FAST 1m and SWING 1W observations attach to the existing M19 packet and project read-only through existing M37 Candidate Reconciliation.
+- Both runtime opt-ins remain OFF by default; READY/PAPER/Telegram/BE/LIVE authority is unchanged.
+- Focused S1-S4/M19/M37/S11 regression and canonical governance are required before release.
