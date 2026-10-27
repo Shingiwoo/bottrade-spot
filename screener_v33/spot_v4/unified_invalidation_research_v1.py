@@ -22,7 +22,7 @@ from typing import Any, Mapping
 
 from screener_v33.smc import alternating_swing_chain, structure_events
 from screener_v33 import support_resistance as snr
-from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure, build_native_weekly_structure_v1
+from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
 
 MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
 SCHEMA_VERSION = "1.5.0"
@@ -1206,14 +1206,11 @@ def _build_one(
         error_code = f"{type(exc).__name__}:{exc}"
         causal_verified = False
 
-    # M10 has no authority to infer a SWING lane from 24h returns or rank.
-    # Only an explicitly provided current lane may opt in to the 1W request.
-    current_lane = str(context.get("canonical_lane") or context.get("lane") or "").upper()
+    # The M10 upstream context has no canonical trading lane (proven on
+    # active S8 snapshots). Never infer SWING from gainers/market movement,
+    # and never issue unconditional weekly klines here. A separate bounded
+    # post-M19 owner can publish exact-lane weekly observation to M37.
     weekly_structure = None
-    if current_lane == "SWING":
-        weekly_structure = build_native_weekly_structure_v1(
-            client=client, symbol=symbol, as_of=as_of,
-        )
 
     multi_timeframe_structure = _multi_timeframe_structure_snapshot(
         technical5=technical5,
