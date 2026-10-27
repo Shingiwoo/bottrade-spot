@@ -1,3 +1,50 @@
+## CURRENT M01–M40 repair/access architecture delta — 27 October 2026, 11:57 WIB
+
+> Read-only verification source: Git main `81c70711c6cc4864547927cae33d457753b82375`; SentinelX control-plane VPS sampled at 2026-10-27T04:57Z. This overrides prior point-in-time unit/release/data-state assertions below, not the established M01–M40 root/UID/access requirements or canonical 12-sector freeze. No code/systemd/source-state mutation in this documentation session.
+
+### Updated owner map (existing components only)
+
+| Module groups | Canonical/current function | What changed or must stay fail-closed |
+|---|---|---|
+| M01–M03 | Governance, crypto Universe, public-market UDS broker | No new modules/feeder/READY owner; public GET/429/418/IP budgeting remains enforced |
+| M04–M07 | Pure/Fresh scanners, Major Mover and FAST sensor evidence | Pure12, Fresh14, stagger V2 refresh before Pure heavy; no ranking-to-BUY promotion |
+| M08–M11 | One Opportunity, Market Context, native structure, signed Movement Stage | Per-source first seen and current Episode; real M10 1D/4H/1H + 15m/5m structure; M11 current signed receipt age <=24h, adaptive Native WATCH 5–8 |
+| M12–M14 | Lane FAST/MEDIUM/SWING, Strategy/Profile research, Generation | Strategy/Profile UNPROMOTED; M14 schema1.6 owns exact Opportunity birth and additive historical ownership-ended event |
+| M15–M18 | Causal Thesis/Provenance/Remaining Move, Entry Policy | No future candle, symbol-only requal, or 1m shadow BUY |
+| M19–M21 | Exact Qualification, Target/Exit, sole immutable READY | Existing bounded qualification evidence workers, optional post-M19 1m FAST **ON observation-only** and 1W SWING **OFF**, no READY authority for overlays |
+| M22–M24 | Canonical PAPER, Telegram V3, BE separate handoff | Existing notifier active; post-cutover only new canonical READY eligible; no 703 historic mapping backfill, BE disconnected |
+| M25–M27 | Sonar/Micro, Capital Rotation, Macro/ETF | Sonar sampled FRESH, Micro service in progress; Capital Rotation STALE; ETF institutional-flow FAILED; W44 M4 available but source incomplete |
+| M28–M35 | Research/replay, Account read, Social/External, SOP, Custom/Focused, Native WATCH, egress | No research authority or new network component; SOP v2.1 main, V2.2 shadow |
+| M36 | Unified BS scheduler, immutable release, freshness | Pure14 trial reverted; current phase shift V2 Pure>=5.5m→Fresh maxage3m; strict <300s heavy cadence not guaranteed |
+| M37–M39 | FastAPI Web read model, privacy, immutable presentation | UI observed HTTP200 UPDATING during producer cycle; exact Primary-4 0/4/no padding, M37 optional `OBS ONLY` 1m/1W labels |
+| M40 | QA, receipts, backup, deploy verification | PR #1703 new module gate rejected/rolled back; #1705 in-place governance PASS; one defect per production repair |
+
+### Exact live release/service/access status
+
+| Area | Actual runtime evidence and location | Avoid |
+|---|---|---|
+| S8 BS UID979 | `spot-v4-unified-bs-v1.service`: release `/opt/bottrade-spot/releases/8e5ad3e782005fdac351fb6912be377aabf8eb12`, service `activating/start`; timer active | Never label running cycle as completed SUCCESS; root only for immutable deploy/ACL/systemd |
+| PAPER UID978 | `spot-v4-canonical-signal-dev-paper-v1.service`: `7b4630fb10839b8288270e72a276db5aa777138b`; timer active | No orders, no Telegram token in PAPER private namespace |
+| Telegram notifier | `spot-s8-telegram-notifier.service` active/running; watermark blocks old READY | Do not bulk-backfill old public messages |
+| Web | `fresh-rotation-web.service/socket` active; `presentation/current` -> `web-m37-inplace-4ae15ca3-20261027` | Only read-model, no READY/BE mutation; root for release symlink |
+| Native Micro/Sonar | Micro service activating, Sonar last service success; Sonar API FRESH at sampling | Check actual source-asof separately, not timer only |
+| Capital Rotation | `/api/v2/capital-rotation/health` HTTP200, `ui.status=STALE` from Oct21 | Do not infer FRESH from top-level old status or scheduler active |
+| Institutional ETF Flow | `spot-v4-etf-institutional-flow-v1.service` FAILED/exit1 | Independent data-source repair, do not disguise as Macro health |
+| Macro W44 | `MW-2026-W44-OPERATOR-PARTIAL-v1` current, M4 API AVAILABLE, `source_complete=false` | Full W44 M9B source completeness still not proved by partial operator baseline |
+| Optional G1B global HOLD | inactive/dead | No claim that public-IP-wide governor attestation exists |
+
+### 1m/1W observational safety and Web routes
+
+- Effective BS service flags **FAST 1m shadow=1, SWING 1W shadow=0**, read from filtered systemd environment names only (no secret dump). M19 optional UDS budget FAST max2 symbols + SWING max1 = max3 requests, nominal total weight6, HTTP429/418 fail-close, no M19 timeout expansion.
+- PR #1711 accepted genuine FAST SOLVUSDT exact 1m `WAIT_1M_MICRO_BREAKOUT`/OBS ONLY; PR #1712 saw historic OSMO SWING evidence but **zero current exact SWING** and no lane-rule regression. SWING observer OFF until natural current SWING appears.
+- Existing M37 read-model route `/api/v3/live-root` currently HTTP200 `UPDATING` with `be_connected=false`, 0 of 4 Primary-4 qualified slots, `decision_authority=NONE`. `/api/latest` same updating snapshot; Sonar /api/v2/sonar FRESH; /api/v3/macro-roadmap PARTIAL; Capital Rotation UI STALE; `/api/v2/quick-radar` PARTIAL_RISK_SHADOW.
+- Web coherent publication requires Pure/Fresh/FAST→M08 then M10/M14/M18/M19/M21 finished; during skew it serves bounded <=600s last-completed validated snapshot as UPDATING, otherwise fail-closed. REST200 ≠ all sources FRESH.
+- Previous PR #1703 introduced new source modules and failed strict owner governance; #1704 reverted and #1705 moved into existing files only. Do not reintroduce standalone sidecar directories, new services, new READY owner, or shadow-to-trade promotions.
+
+**Operational process:** one specific issue: Audit (exact source+release)→ minimal existing repair→ focused tests→ deploy with rollback→ natural VPS verify→ update existing Git docs, bounded user 20–30 minute repair window. This **documentation-only** commit requires Git merge plus remote verifier, not production restart. For file/UID ACL dossier M01–M40 see maintained sections below; detailed fresh six-document audit: user Library `/BOTTRADE-SPOT/Arsitektur-2026-10-27/`.
+
+---
+
 > **CURRENT OPERATIONAL DELTA — 26-Oct-2026 ~07:46 WIB.** Git main `10c7958ded6f57ed1080de3cb87126eb3e474248`. Existing M01–M40 functions/access profiles remain valid, but source/timer statuses are point-in-time. M36 Unified BS timer is currently **active/enabled** from release `b4f0305104b93149bba590d48839b3ffd36db9a0` (service in-progress at sample). M09/M27 now refer to operator W44 **PARTIAL** `MW-2026-W44-OPERATOR-PARTIAL-v1` with `source_complete=false`; this is distinct from original full-source M9B WAIT_SOURCE. M30 Early Evidence Bridge still cannot write under root-owned 0755 research path as `spotv4bs`, requiring narrow root-owned ACL/owner repair after audit; External Intelligence collector itself FRESH. M27 ETF Reaction service FAILED/ReactionError and institutional flow FAILED, holdings 6/12 PARTIAL; Macro Daily actual unit `spot-v4-macro-daily-0700-v1.timer` active with Oct26 PUBLISHED snapshot. M25 Micro/Sonar latest writer oneshots success; M26 Rotation UI STALE; M37 Web active, 0/4 Primary-4 without weak padding. Full read-only verification and owner/access routing: [BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md](BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md). Older delta paragraphs remain historical, not live status.
 >
 ## 0.A CURRENT read-only architecture/runbook delta — 25 October 2026, 14:13 WIB
