@@ -8668,3 +8668,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Exact root-staged Git code cee42cc16e7e41e54b0a9df23cf5c53f38c09354 is now active Web production (rollback S6 d664c3428b4a3a5be096d33f5d6ea4ae2ae645be preserved). Operator PASS_P4_P8_M1B_CONTROLLED_WEB_CUTOVER and TRADING_MUTATION=NO, followed by independent active/FRESH Web PID 1495469, source 53/6 root parity, same backend app.py/pyc, two health checks.
 - Live production read-only browser four widths 1440/1200/768/390 PASS for Current Manual Entry Review, historical 80-row pagination, modal single-scroll and failclosed 16s badge, Priority-4 STEP/OPEN, P2/P3 six-column Board, S4 Live Alert/Focused/Movers (Edit/Stop dialogs inspected no submit); MBL/STRK/CHIP 3/3; no fabricated READY, BUY, SL/TP. Source regression 354/354 PASS and 4/4 controlled cutover guards.
 - Full canonical runtime evidence, source limitations and private screenshot paths: docs/operations/P4_P8_M1B_PRODUCTION_POSTCUTOVER_FINAL_VERIFIED_20261011.md. FINAL_STATUS=PASS_P4_HISTORICAL_TIMELINE_CURRENT_MANUAL_REVIEW. PR #1065 remains Draft/unmerged; frozen S7 unwaived, no BS/Sonar producer/Generation/PAPER/BE/LIVE changes.
+
+## 2026-10-27 — Revert PR #1703 after owner existing-only governance gate
+- Revert merged PR #1703 / `8aa468daec6e193314f8c9e68340c3a1a57e3dd4`.
+- Mandatory canonical governance rejects three newly added runtime modules under the 24-Oct owner hard freeze.
+- Attempted inert deployment was rolled back after one successful natural cycle; BS returned to `71b1c5f4f5f5d4c35106d616a27a9cec5134c208`, Web to `web-m36-coherence-5fd40ed9-20261026`.
+- FAST 1m / SWING 1W observational flags were never enabled. PAPER/Telegram/BE/LIVE authority unchanged.
+- Future repair must reuse existing module files in-place and pass governance + documentation-sync before merge/deploy.
