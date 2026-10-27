@@ -1553,3 +1553,88 @@ Natural current-cycle control at 2026-10-27T23:07Z: M18 had 3 entryable candidat
 Roadmap next action: **Sesi 5 — numeric RS verification for NIL-27**. Verify the exact 1H/4H relative-strength values and their BTC comparison at the QIN cutoffs against the existing market-context calculation/source. Only if those numbers are wrong may the existing RS owner be repaired in place. Do not weaken Strategy Matrix thresholds merely because NIL later moved.
 
 **Runtime/deploy boundary:** no application code deployment, service restart or trading authority mutation occurred in S4. This Git change is documentation only. After merge, update the clean detached VPS documentation checkout to the merge SHA and verify clean status; active immutable BS release remains unchanged.
+
+---
+
+## Sesi 5 — Numeric RS Verification NIL-27 (28 October 2026)
+
+**Status:** \`S5_AUDIT_PASS_RS_CORRECT / NO_RS_CODE_REPAIR\`. One bounded session. Scope was the exact NIL-27 QIN rejection from S4, with one question only: whether 1H/4H \`coin_vs_btc\` values were numerically wrong. Result: **they were correct**. No threshold, formula, Lane, Strategy, READY, PAPER, BE or LIVE behavior changed.
+
+### Exact identity / cutoff
+
+Target:
+- Opportunity \`UO-56e6d197be08b7bd5525\`
+- Generation \`UG-8cfcc31c85d6e9781b6e\`
+- QIN market context \`MC-de69ea7169bf2fc2ec3c\`
+- Market context / evidence boundary \`2026-10-27T04:11:17.722876Z\`
+- last eligible 5M close \`2026-10-27T04:09:59.999Z\`
+- last eligible 15M close \`2026-10-27T03:59:59.999Z\`
+
+Production client semantics are explicit: Binance \`/api/v3/klines\` is requested with \`endTime=as_of\`; \`klines_to_frame()\` then removes every row whose \`close_time > as_of\`. The causal market-context module computes 1H from 12 closed 5M bars and 4H from 48 closed 5M bars:
+
+\`return = (latest_close / close_(bars+1) - 1) * 100\`
+
+and relative strength is:
+
+\`coin_vs_btc_Xh_pct_points = coin_return_Xh - btc_return_Xh\`.
+
+### Independent Binance Spot reconstruction
+
+Using official Binance Spot klines for NILUSDT and BTCUSDT at the exact as-of boundary:
+
+| Metric | NILUSDT | BTCUSDT | NIL minus BTC |
+|---|---:|---:|---:|
+| 1H return | +1.0531083682% | +0.1187583350% | **+0.9343500332 pp** |
+| 4H return | -2.7568922306% | -0.5664674869% | **-2.1904247437 pp** |
+| prior 1H RS | — | — | -0.1895410083 pp |
+| prior 4H RS | — | — | -2.6336936555 pp |
+| RS slope 1H | — | — | +1.1238910415 pp |
+| RS slope 4H | — | — | +0.4432689119 pp |
+
+NIL was improving sharply on 1H, but the exact RS level remained **0.0656499668 pp below** the FAST_PULLBACK minimum \`1.0 pp\`. 4H RS was still materially negative. This is a legitimate distinction between *improving* and *already meeting the frozen owner threshold*.
+
+### Exact deployed-code replay with official Binance rows
+
+The exact active release modules were loaded with the official historical Spot kline rows supplied as frozen in-memory frames. The runtime itself produced:
+- \`market_context_id = MC-de69ea7169bf2fc2ec3c\` — exact production identity match;
+- \`closed_bar_cutoff_at = 04:09:59.999Z\`;
+- NIL \`ret_1h_pct = 1.0531083682482123\`;
+- BTC \`ret_1h_pct = 0.11875833500487598\`;
+- \`coin_vs_btc_1h_pct_points = 0.9343500332433363\`;
+- NIL \`ret_4h_pct = -2.7568922305764465\`;
+- BTC \`ret_4h_pct = -0.5664674869240938\`;
+- \`coin_vs_btc_4h_pct_points = -2.1904247436523527\`;
+- \`relative_strength_complete=true\`.
+
+The exact QIN feature reconstruction also reproduced **all 11 reviewable-cell rejection reason arrays byte-for-byte in meaning** with the production event, including:
+- FAST_BREAKOUT: 1H RS < 2.0;
+- FAST_PULLBACK: EMA5 hold <4 and 1H RS <1.0;
+- FAST_MOMENTUM: 1H RS <3.0 and 4H RS <3.0;
+- MEDIUM/SWING variants: 4H RS and/or persistence/position requirements not met.
+
+Checks: **6/6 PASS** for exact 5M cutoff, exact 15M cutoff, exact Strategy Matrix rejection parity, no matched reviewable cell, 1H RS below FAST_PULLBACK threshold, and negative 4H RS.
+
+### Source parity / regression
+
+Git-versus-runtime SHA256 parity:
+- \`screener_v33/client.py\`: \`71f1f6385b9aac006f0941ad8484779d359936e65532eca9be17c024289eb235\` — same.
+- \`causal_market_context_v1.py\`: \`d06719a9598ec13179f33647897bfe55c53b0f711e69b2a24b335dc05ed83f77\` — same.
+- \`unified_market_context_v1.py\`: \`fa9762757a080c5ca90338541e7005b952fbef4a0832375b942f5bfb4efbec5d\` — same.
+
+Exact active-release regression:
+\`27 passed\` across causal market context, unified market context and USDT.D telemetry-gate tests. Pytest emitted NumPy/Pandas timedelta deprecation warnings from existing tests/source; they do not change pass/fail or the reconstructed NIL values and are **not** repaired in this session because they are unrelated to the RS question.
+
+Official Binance Spot API changelog was checked at session time; latest published update remains **2026-09-18**. No kline response/close-time change relevant to this calculation was found.
+
+### S5 disposition
+
+**NO code repair.** NIL-27 was correctly blocked by its exact causal data at 04:11Z. Lowering or bypassing the RS thresholds because NIL later moved would be hindsight tuning and would violate the frozen Strategy Matrix owner contract.
+
+The S4 conclusion is strengthened:
+- QIN/M19 owner continuity was correct;
+- the underlying NIL RS numbers were also correct;
+- the missed later movement is therefore **not attributable to a numeric RS bug**.
+
+Roadmap next: **Sesi 6 — M19 contextual active-resistance behavior**, using OSMO/TREE and ANIME as negative control. Test whether resistance veto/reclaim timing is too conservative or stale while preserving causal S/R and anti-chase. Do not revisit NIL RS unless a different data-source integrity defect is independently proven.
+
+**Runtime/deploy boundary:** documentation-only Git update. No app deploy, restart, data rewrite, READY/PAPER/Telegram/BE/LIVE mutation.
