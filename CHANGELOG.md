@@ -8681,3 +8681,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Optional FAST 1m and SWING 1W observations attach to the existing M19 packet and project read-only through existing M37 Candidate Reconciliation.
 - Both runtime opt-ins remain OFF by default; READY/PAPER/Telegram/BE/LIVE authority is unchanged.
 - Focused S1-S4/M19/M37/S11 regression and canonical governance are required before release.
+
+
+### 2026-10-27 — M37 S6 inert production acceptance
+- PR #1705 merged as `4ae15ca3d6e7310005ad114c8eab4fc5303f2459` and deployed through the existing Unified BS release pin plus existing Web pointer.
+- Natural timer cycle completed success/0 in about 128s; Web FRESH; M21 retained canonical authority and live_order_change=false.
+- FAST 1m and SWING 1W switches remain OFF, so no conditional observer request ran in the accepted cycle.
+- Rollback receipt: `/opt/bottrade-spot/rollback/m37-inplace-4ae15ca3-20261027T020211Z`.
