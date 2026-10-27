@@ -110,9 +110,19 @@ def build_conditional_swing_1w_shadow(
         })
 
     for candidate in selected:
-        weekly = build_native_weekly_structure_v1(
-            client=client, symbol=candidate["symbol"], as_of=now,
-        )
+        # A broker 429 / timeout / unavailable market frame cannot interrupt
+        # M19 or promote a partial WEEKLY packet. Preserve the next candidate.
+        try:
+            weekly = build_native_weekly_structure_v1(
+                client=client, symbol=candidate["symbol"], as_of=now,
+            )
+        except Exception as exc:
+            weekly = {
+                "status": "WAIT_WEEKLY_BROKER_FAILURE",
+                "available": False,
+                "causal_boundary_verified": False,
+                "error_type": type(exc).__name__,
+            }
         success = (
             weekly.get("available") is True
             and weekly.get("causal_boundary_verified") is True
