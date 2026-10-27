@@ -1,3 +1,18 @@
+## M27/M37 Macro source completeness/freshness reconciliation — 27 October 2026
+
+**P0-2 production VERIFIED:** PR #1719 merged `b68be7b2181bc0eb65c1e19e92f09ff22c4f2659`, patch/source SHA `946f79511018e5195b9b0864f90128a0b683b92f`. Scope R1 existing read-only `spot_v4_web/macro_roadmap.py`, `spot_v4_web/static/macro.js` and `macro.html`; no new producer, M1/M2/M3/M7, service/timer, BS, PAPER, Telegram, BE/LIVE action.
+
+- **Real failing rule:** old M4 presentation status based solely on `macro_confidence == LOW`, returning `AVAILABLE` for other confidence values even when frozen source evidence remained partial/unattested. `source_complete` was falsely inferred from confidence. `Terakhir diperbarui` on Web was just `read_at_utc` GET time.
+- **Source evidence:** W44 `MW-2026-W44-OPERATOR-PARTIAL-v1`, calendar `CALENDAR_PARTIAL`, consensus `UNVERIFIED`, historical macro `UNAVAILABLE`, rates `PARTIAL_LAST_FRIDAY_CLOSE`, liquidity/institutional `UNAVAILABLE`, source gate `PARTIAL_READY_FOR_REASONING`. No new source value or timestamp was fabricated.
+- **Repair:** M4 derives `source_complete` from explicit frozen source gate `READY_FOR_REASONING`, `CALENDAR_VERIFIED`, complete verified family statuses, missing-evidence guard, and explicit false veto. Forecast confidence is independently applied to overall status. UI shows true baseline creation time/source gaps, and labels Web-check time, not source freshness. M1 snapshot and actuals remain immutable.
+- **QA exact source SHA:** 7 focused unittest cases PASS (positive and negative completeness, low-confidence separation, tamper/identity controls), Python compile and Node syntax PASS. One unrelated `test_only_same_baseline_verified_official_actual` legacy M2 fixture fails identically on unmodified predecessor source, not introduced by P0-2. Dry-run with actual W44 root returned PARTIAL/source_complete=false/decision_authority NONE.
+- **Deployed Web:** root guarded exact source SHA, old pointer `web-macro-period-cf132f1a-20261027`, new immutable `web-macro-completeness-946f7951-20261027`. Three existing read-only files overlaid onto copied immutable prior Web release; only `fresh-rotation-web.service` restarted, no BS/PAPER restart.
+- **VPS VERIFIED:** `/health`, `/api/v3/macro-roadmap`, `/macro`, `/static/macro.js` HTTP200; W44 source `PARTIAL`, `source_complete=false`, reason `BASELINE_SOURCE_INCOMPLETE_OR_UNATTESTED`, decision/execution effects NONE; Web label verified via loopback.
+- **Rollback preserved:** root operator atomically repoints `presentation/current` to existing release `web-macro-period-cf132f1a-20261027` and restarts only `fresh-rotation-web.service`; verify health/API/UI. No immutable evidence/pointer modification needed.
+
+---
+
+
 ## M27/M37 Macro Weekend W43/W44 presentation repair — 27 October 2026
 
 **P0-1 CLOSED on VPS:** GitHub PR #1717 merged as `6dafaea2ce9a5753c4fa1e0951c62a0d33f997b8` (reviewed patch HEAD `cf132f1a270ff079351bb66503a1a376aef4fa5d`). Scope R1 isolated presentation-only, exactly existing `spot_v4_web/static/{macro.html,macro.js,macro-summary-modal.js,index.html}`. No publisher, M1/M2/M3/M7, READY, PAPER, BE, LIVE or scheduler edits.
