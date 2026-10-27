@@ -8708,3 +8708,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Existing stagger trigger tightened from Pure age 9m to 5.5m and proactive Fresh max-age from 8m to 3m; normal 12m freshness remains unchanged.
 - Corrected S7 documentation: G1B production attestation is not a blocker for the current DEV public-market UDS observer path.
 - FAST/SWING runtime flags remain OFF pending natural cadence acceptance.
+
+
+### 2026-10-27 — M37 S8 stagger V2 first natural acceptance
+- PR #1709 merged/deployed as `8e5ad3e782005fdac351fb6912be377aabf8eb12`.
+- First natural V2 cycle completed success/0 in ~188s; Pure stayed fresh at age 11.244m while Fresh proactively refreshed at max-age 3m from 10.081m to ~0m.
+- FAST/SWING flags remain OFF. FAST activation is waiting only for the next natural heavy-Pure cycle to prove no repeat Pure+Fresh collision.
+- Corrected boundary retained: G1B production attestation is not a blocker for DEV observer activation.
