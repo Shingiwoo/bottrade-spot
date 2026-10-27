@@ -64,3 +64,24 @@ def test_ui_w43_w44_hooks_present():
         assert name in modal
     assert js.count("renderMacroWeekend(data);")==1
     assert modal.count("renderMacroWeekend(data);")==2
+
+
+def test_weekend_ui_labels_follow_validated_packet_not_static_week():
+    root=Path(__file__).resolve().parents[1]/"spot_v4_web/static"
+    html=(root/"macro.html").read_text()
+    js=(root/"macro.js").read_text()
+    modal=(root/"macro-summary-modal.js").read_text()
+    assert "Macro Update · Review → Preview" in html
+    assert "Agenda pekan preview" in html
+    assert "Support BTC saat snapshot" in html
+    assert "W43 Review → W44 Preview" not in html
+    assert "Agenda W44 · 26 Okt–1 Nov" not in html
+    assert '"Review "+(s.week_review||"—")' in js
+    assert '" → Preview "+(s.next_week_preview||"—")' in js
+    assert 'b.observation_not_after_utc' in js
+    assert "data?.baseline?.week_id===s.week_review" in js
+    assert 'W43/W44 supplemental macro packet' not in js
+    assert '"29 Okt 01.00 WIB"' not in modal
+    assert '"Review "+(s.week_review||"—")' in modal
+    assert 'fomc?formatWib(fomc.wib)' in modal
+    assert 'DATA HISTORIS / STALE' in modal
