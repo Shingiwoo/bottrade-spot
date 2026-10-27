@@ -293,28 +293,41 @@ def test_w44_nrs_redirect_http_and_bad_calendar_fail_closed():
 
 
 def test_w44_nrs_late_recovery_expiry_is_bounded_to_exact_event():
-    from datetime import timedelta
     from pathlib import Path
     from tempfile import TemporaryDirectory
+    from tests.test_spot_v4_weekly_macro_m9e_event_dispatcher_v1 import _bea_baseline
+    from screener_v33.spot_v4.macro_baseline_v1 import prepare_baseline
     from screener_v33.spot_v4.macro_event_dispatcher_v1 import schedule_m2_event_jobs
-    from screener_v33.spot_v4.macro_baseline_v1 import validate_baseline
     import json
-    root=Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1")
-    pointer=json.loads((root/"macro_baseline_active.json").read_text())
-    original=json.loads((root/"baselines"/(pointer["baseline_id"]+".json")).read_text())
-    baseline=validate_baseline(original,require_content_hash=True)
+    baseline=_bea_baseline()
+    baseline["week_id"]="2026-10-26/2026-11-01"
+    baseline["baseline_id"]="MW-M9E-W44-NRS-TEST-v1"
+    baseline["valid_from"]="2026-10-26T00:00:00+07:00"
+    baseline["valid_until"]="2026-11-02T00:00:00+07:00"
+    nrs={**CENSUS_NRS_W44,"event_category":"HOUSING","importance":"MEDIUM",
+        "release_time_wib":"2026-10-27T21:00:00+07:00",
+        "verification_status":"VERIFIED","consensus":None,
+        "previous_original":None,"previous_revised":None}
+    dol={"event_id":"DOL-CLAIMS-2026-10-29",
+         "event_name":"US Initial Jobless Claims",
+         "source_schedule":"https://www.newyorkfed.org/research/calendars/i-oct26.html",
+         "scheduled_at_utc":"2026-10-29T12:30:00Z",
+         "release_time_wib":"2026-10-29T19:30:00+07:00",
+         "event_category":"JOBS","importance":"HIGH",
+         "verification_status":"VERIFIED","consensus":None,
+         "previous_original":None,"previous_revised":None}
+    baseline["scheduled_events"]=[nrs,dol]
+    baseline["event_clusters"]=[]
+    baseline["forecast_actual_ranges"]=[]
+    baseline["surprise_scenarios"]=[]
+    baseline=prepare_baseline(baseline)
     with TemporaryDirectory() as d:
         result=schedule_m2_event_jobs(state_root=d,baseline=baseline)
         assert result["jobs_created"]==2
-        assert set(result["unsupported_event_ids"])=={
-            "DALLAS-MFG-2026-10-26","CENSUS-DURABLE-2026-10-27",
-            "CB-CONF-2026-10-27","FED-FOMC-2026-10-28",
-            "FED-FOMC-PRESS-2026-10-28","BEA-GDP-Q3-2026-10-29",
-            "BEA-PCE-2026-10-29","BLS-ECI-2026-10-30",
-        }
+        assert result["unsupported_event_ids"]==[]
         jobs=[json.loads(p.read_text()) for p in (Path(d)/"automation/due_jobs").glob("*.json")]
-        nrs=next(j for j in jobs if j["event_id"]=="CENSUS-NEW-HOME-2026-10-27")
-        dol=next(j for j in jobs if j["event_id"]=="DOL-CLAIMS-2026-10-29")
-        assert nrs["due_at"]=="2026-10-27T14:00:00Z"
-        assert nrs["expires_at"]=="2026-10-28T14:00:00Z"
-        assert dol["expires_at"]=="2026-10-29T18:30:00Z"
+        sales=next(j for j in jobs if j["event_id"]=="CENSUS-NEW-HOME-2026-10-27")
+        claims=next(j for j in jobs if j["event_id"]=="DOL-CLAIMS-2026-10-29")
+        assert sales["due_at"]=="2026-10-27T14:00:00Z"
+        assert sales["expires_at"]=="2026-10-28T14:00:00Z"
+        assert claims["expires_at"]=="2026-10-29T18:30:00Z"
