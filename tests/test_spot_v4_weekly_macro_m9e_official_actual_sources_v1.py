@@ -132,3 +132,74 @@ def test_official_m2_actual_builder_reuses_immutable_approved_overlay():
     assert event["baseline_content_hash"] == baseline["content_hash"]
     assert any(x["source_type"] == "OPERATOR_APPROVED_CALENDAR" for x in event["source_manifest"])
     assert event["decision_authority"] == "NONE"
+
+# W44 rollover of the same existing DoL initial-claims source family.
+# NY Fed is calendar evidence only; the actual must be a date-pinned DoL release.
+DOL_W44 = {
+    "event_id": "DOL-CLAIMS-2026-10-29",
+    "event_name": "US Initial Jobless Claims",
+    "source_schedule": "https://www.newyorkfed.org/research/calendars/i-oct26.html",
+    "scheduled_at_utc": "2026-10-29T12:30:00Z",
+}
+W44_T0 = datetime(2026, 10, 29, 12, 30, tzinfo=UTC)
+
+
+def test_w44_dol_pre_t0_never_fetches_official_source():
+    from datetime import timedelta
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import _approved_m2_adapter
+    assert _approved_m2_adapter(DOL_W44) is True
+    calls=[]
+    def forbid(url, timeout):
+        calls.append(url)
+        raise AssertionError("No public HTTP before T0")
+    result=poll_official_actual(DOL_W44,now=W44_T0-timedelta(seconds=1),http_get=forbid)
+    assert result["status"]=="WAIT_OFFICIAL" and result["reason"]=="PRE_RELEASE"
+    assert result["network_call_count"]==0 and calls==[]
+
+
+def test_w44_dol_date_specific_official_report_and_stale_rejected():
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import _approved_m2_adapter
+    approved="https://www.dol.gov/newsroom/releases/eta/eta20261029"
+    calls=[]
+    def fresh(url, timeout):
+        calls.append(url)
+        return {
+          "status_code":200,"final_url":url,
+          "body":_claims_body("205,000","October 24"),
+        }
+    assert _approved_m2_adapter(DOL_W44)
+    got=poll_official_actual(DOL_W44,now=W44_T0,http_get=fresh)
+    assert got["status"]=="OFFICIAL_ACTUAL"
+    assert calls==[approved]
+    actual=got["official_actual"]
+    assert actual["measurement_week_ending"]=="2026-10-24"
+    assert actual["actual"]==205000
+    assert actual["reference"]==approved
+    assert actual["source_type"]=="DEPARTMENT_OF_LABOR"
+    assert actual["actual_verified"] is True
+    stale=poll_official_actual(DOL_W44,now=W44_T0,http_get=_reply(_claims_body("194,000","October 17")))
+    assert stale["status"]=="WAIT_OFFICIAL" and "official_actual" not in stale
+    absent=poll_official_actual(DOL_W44,now=W44_T0,http_get=_reply("",status=404))
+    assert absent["status"]=="WAIT_OFFICIAL" and "official_actual" not in absent
+
+
+def test_w44_dol_frozen_identity_host_schedule_negative_guards():
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import _approved_m2_adapter
+    bad_events=[
+        {**DOL_W44,"event_id":"DOL-CLAIMS-2026-10-28"},
+        {**DOL_W44,"event_name":"US Initial Jobless Claims 2025"},
+        {**DOL_W44,"scheduled_at_utc":"2026-10-22T12:30:00Z"},
+        {**DOL_W44,"source_schedule":"https://fake.example/research/calendars/i-oct26.html"},
+    ]
+    for bad in bad_events:
+        assert not _approved_m2_adapter(bad)
+        calls=[]
+        outcome=poll_official_actual(bad,now=W44_T0,http_get=lambda u,t:(calls.append(u) or {}))
+        assert outcome["status"] in {"INVALID_SOURCE_PAYLOAD","UNSUPPORTED_OFFICIAL_SOURCE"}
+        assert calls==[]
+    redirect=poll_official_actual(
+        DOL_W44,now=W44_T0,
+        http_get=_reply(_claims_body("205,000","October 24"),
+                        url="https://www.dol.gov/newsroom/releases/eta/eta20261022"))
+    assert redirect["status"]=="INVALID_SOURCE_PAYLOAD"
+    assert "official_actual" not in redirect
