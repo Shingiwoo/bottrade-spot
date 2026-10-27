@@ -178,7 +178,7 @@ def test_future_inverted_stale_and_short_1m_candles_fail_closed():
         assert r["contexts"][0]["ready_mutation"] is False
 
 
-def test_max_three_exact_candidates_and_no_symbol_only_rebind():
+def test_max_two_exact_candidates_and_no_symbol_only_rebind():
     pairs = [source_pair(symbol=f"COIN{i}USDT", suffix=str(i)) for i in range(6)]
     pairs[0][0]["entry_reference_observed"] = 1.0
     pairs[1][0]["entry_reference_observed"] = 1.001
@@ -187,10 +187,10 @@ def test_max_three_exact_candidates_and_no_symbol_only_rebind():
     r = build_conditional_fast_1m_shadow(
         entry_policy_state=p, qualification_state=q, client=c, evaluated_at=NOW,
     )
-    assert MAX_CANDIDATES == 3
-    assert r["fetch_count"] == 3
-    assert len(c.calls) == 3
-    assert r["skip_reasons"]["CAP_NOT_FETCHED"] == 3
+    assert MAX_CANDIDATES == 2
+    assert r["fetch_count"] == 2
+    assert len(c.calls) == 2
+    assert r["skip_reasons"]["CAP_NOT_FETCHED"] == 4
     p0, q0 = source_pair("SAMEUSDT", suffix="1")
     p1, q1 = source_pair("SAMEUSDT", suffix="2")
     p, q = states((p0, q0), (p1, q1))

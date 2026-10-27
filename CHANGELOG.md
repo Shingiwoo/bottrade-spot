@@ -8688,3 +8688,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Natural timer cycle completed success/0 in about 128s; Web FRESH; M21 retained canonical authority and live_order_change=false.
 - FAST 1m and SWING 1W switches remain OFF, so no conditional observer request ran in the accepted cycle.
 - Rollback receipt: `/opt/bottrade-spot/rollback/m37-inplace-4ae15ca3-20261027T020211Z`.
+
+
+## 2026-10-27 — Bound M37 optional broker work below M19 parent timeout
+- FAST 1m observer cap reduced from 3 to 2 and SWING 1W from 2 to 1.
+- Combined optional UDS kline maximum is now 3 requests; with the existing 12s UDS timeout this is 36s worst-case broker wait by count, below the existing 60s M19 parent timeout.
+- Both production observer flags remain OFF; no READY/PAPER/Telegram/BE/LIVE semantics changed.
