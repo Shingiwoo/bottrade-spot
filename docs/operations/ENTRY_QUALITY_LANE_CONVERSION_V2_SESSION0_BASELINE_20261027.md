@@ -1349,3 +1349,57 @@ This proves deterministic contract behavior, **not** that FAST-only pulses were 
 Further evidence needed **within this one issue** before considering a minimal existing-owner patch: frozen as-of Pure selected/not-selected provenance, M10/M11 causal structural reset/reclaim for each gap, closed-candle 15M/5M point-in-time, FAST episode close conditions, and a negative control where independent thesis must reset. If unable to prove same thesis, preserve current behavior and stop. Do not claim Sesi 1 repair PASS, do not proceed to code mutation on inference from future +8.8% HUMA move.
 
 **Git/source vs runtime:** source Git main docs update is not BS deployment; no BS/PAPER/M21/Web/Telegram service/timer restart, no LIVE/BE activity, no historical ledger mutation. Binance Spot public API reference/changelog was checked; this audit makes **no** requests and changes **no** Spot endpoint, weight, candle or order behavior.
+
+---
+
+## Sesi 2 — M14 Generation/Rearm HUMA–ANIME–REZ (27 Oktober 2026)
+
+**Status:** \`AUDIT_PASS_NO_M14_CODE_REPAIR\`; \`CONVERSION_OUTCOME_STILL_OPEN\`. Read-only investigation in one bounded session. M14 was not changed because the investigated *HUMA generation_seq=0* followed the upstream M13 disposition. No target/threshold/gate adjustments, restart or production code deployment.
+
+**Sources and authority:** Git main at session start \`eeed561fb67dc20cd443a6d65fa8137f7b7300a7\`, \`docs/canonical/CHANGE_CONTROL.md\`, \`docs/canonical/sectors/OPPORTUNITY.md\`, Library SOP \`SOP-ANALISIS-CRYPTO-v2.1.md\` (canonical) and V2.2 timing (shadow only). SentinelX \`control-plane\` on VPS \`vmi3305168\` inspected actual active BS release \`/opt/bottrade-spot/releases/8e5ad3e782005fdac351fb6912be377aabf8eb12\`, not detached legacy workspace. Production M14 \`app/screener_v33/spot_v4/unified_generation_requalification_v1.py\` SHA256 \`fd0bc6b9e001c58d6f8b8a9ae1a2dcc91ec4c1382992ea8db1bcea09f52de25f\`; legacy app SHA256 \`a0a2996fc6cb9533346db24e11f04105670b9eae0f47827db7109d18d9a13e43\` differs and **must not** be used as proof of deployed behavior. Exact M13 production SHA256 \`af721b1b55eec0a05d300ec9b728efc56dff73b6b11591c7be22c6c3a11345a6\`.
+
+Official Binance Spot market-data documentation \`https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market\`, generic rate/429/418 \`https://developers.binance.com/en/docs/products/spot/rest-api\`, and Spot changelog \`https://github.com/binance/binance-spot-api-docs/blob/master/CHANGELOG.md\` reviewed for source currency. Public changelog page reported last updated 2026-09-18 at audit; **no Binance network requests made from production, no market-data transport modified**.
+
+### Natural ledger evidence — UTC is authoritative
+
+| Case | M08 exact opportunity | M13 natural event | M14 natural event | M18 natural event | Assessment |
+|---|---|---|---|---|---|
+| HUMA #17, Oct27 03:43–03:45Z (10:43–10:45 WIB) | \`UO-fc092dc0eb6662c35764\` | 03:43:46, \`WAIT_RETEST_CANDIDATE\`, \`geometry_complete=true\`, \`micro_guard_state=CLEAR\` | 03:44:36, \`WAIT_RETEST_CANDIDATE\`, \`generation_seq=0\` | 03:44:56 \`WAIT_RETEST\` | Correct M14 response to upstream M13 wait |
+| HUMA #18, Oct27 03:56–03:58Z | \`UO-e7620f214c3b8b3fa250\` | 03:56:48 \`WAIT_RETEST_CANDIDATE\` | 03:57:40 \`generation_seq=0\`, wait | 03:58:07 wait | Separate native FAST-only episode; no illicit Generation reuse |
+| HUMA #19, Oct27 04:11–04:13Z | \`UO-78cdd146f7d4ff3d296f\` | 04:11:37 wait | 04:12:25 \`generation_seq=0\`, wait | 04:12:49 wait | Same ownership/phase order |
+| ANIME Oct27 #8 | \`UO-88e2b0f68d420f9458f7\` | 00:20:59 \`DEEPER_STRUCTURAL_ANCHOR_CANDIDATE\`, \`micro_guard_state=HIGH_MICRO\` | 00:21:59 \`UG-31c69fc42ab8dcdc0b4d\` \`generation_seq=1\` ACTIVE; 01:36:10 invalidated | 00:22:35 WAIT_RETEST, 01:36:35 WAIT_REQUALIFICATION | Generation did form; neither claim that it was READY nor that it missed move at that point |
+| REZ Oct27 | \`UO-aced6b224a6ef9fbb6a3\` | 04:04:18 \`DEEPER_STRUCTURAL_ANCHOR_CANDIDATE\`, \`micro_guard_state=ELEVATED_MICRO\` | 04:05:04 \`UG-e0f5077f3107c3a62c81\` ACTIVE | 04:07:35 \`ENTRYABLE_RESEARCH_CANDIDATE\`; 05:03:20 WAIT_RETEST | M14 did not globally suppress Generation or M18 conversion |
+
+These are asynchronous **natural** events and exact opportunity identity, not a single atomic snapshot. M08 Sesi 1 explains why HUMA #17–19 are different FAST-only episodes; they cannot be joined by symbol to historical HUMA READY. Old and new Generation IDs cannot be spliced across Opportunity resets.
+
+### Causal root within the scoped observation
+
+Deployed M14 \`_initial_row\` validates geometry and positive reference above both 5M generation / 15M thesis anchor, but **explicitly blocks Generation opening** when M13 \`research_disposition == WAIT_RETEST_CANDIDATE\`. For an already open Generation, \`_transition_row\` holds frozen anchors until genuine 5M/15M invalidation or valid requalification; it does not casually widen stops or borrow another OID's Generation.
+
+Deployed M13 \`_research_disposition\` has a **3.0% research thesis-risk ceiling** (\`RESEARCH_THESIS_RISK_CEILING_PCT=3.0\`), separate from the M14 *3% anti-chase premium research watch*. For the **03:43:46Z HUMA event**, M13 recorded complete geometry, CLEAR micro guard and WAIT_RETEST. Following that M13 decision tree, the 15M thesis risk exceeded its 3% research ceiling; the event did **not** include the exact historical risk value. A **later** 15:51Z M13 current snapshot for a **different HUMA opportunity** reported 15M risk approximately 8.453%, not valid for backfilling the 03:43 historical value. Do not claim a numeric 03:43 risk without replaying that exact input cutoff.
+
+Notable research distinction: M14 opens a *research* Generation on the \`DEEPER_STRUCTURAL_ANCHOR_CANDIDATE\` M13 disposition if geometry is valid (ANIME/REZ natural cases). This is not canonical READY, and downstream M18/M19 must still reject unqualified timing/risk. Treat its precision/false-positive economics as a **separate evidence question** before changing eligibility in either module.
+
+### Scoped replay — exactly deployed M14 code
+
+An ephemeral Python script loaded the exact production \`unified_generation_requalification_v1.py\` via \`importlib\` and fed six synthetic in-memory cycles; **10/10 deterministic assertions passed**:
+1. M13 WAIT_RETEST with valid geometry -> M14 \`generation_seq=0\`, \`WAIT_RETEST_CANDIDATE\`.
+2. Valid initial M13 candidate -> active Generation seq1 with correct owner.
+3. Generation ID is stable for same exact OID and seq.
+4. M13 DEEPER structural candidate -> research Generation, but no READY authority.
+5. Already-active Generation remains immutable even if current M13 transitions to WAIT_RETEST; M18 can independently wait.
+6. Reference crosses frozen 5M generation anchor -> terminal Generation / WAIT_REQUALIFICATION.
+7. Reference crosses frozen 15M thesis anchor -> THESIS_INVALIDATED_RESEARCH.
+8. Different OID creates a different Generation, not reuse.
+9. Future-dated M13 upstream rejected (\`PHASE4_UPSTREAM_FROM_FUTURE\`).
+10. All cases preserve \`ready_mutation=paper_mutation=telegram_mutation=live_order_change=false\`.
+
+Replay used fabricated test fixtures only **in memory**. No generated READY is a production signal; the PASS figure measures code contract consistency, not hit-rate, early entry recall, an improvement in MFE, or deployment acceptance.
+
+### Decision and next owner
+
+**NO-GO for speculative M14 repair**: no evidence that its \`generation_seq=0\` on HUMA is a defect. Root of the observed wait comes from M13 risk/retest disposition, while ANIME and REZ demonstrate M14 Generation activation works. Altering M14 to ignore M13 \`WAIT_RETEST_CANDIDATE\`, weakening the 3% ceiling, reusing stale Generation, or suppressing the negative control is not justified by this dataset and violates the existing risk boundaries. Sesi 2 intentionally ships **documentation only**.
+
+For **Sesi 3**, per original roadmap, examine M18 \`WAIT_RETEST\`→\`ENTRYABLE\` timing on the same exact OID+Generation with contemporaneous M13 evidence; start ANIME Oct27 \`UG-31c69f...\`, REZ Oct27 \`UG-e0f507...\`, HUMA #17–19 with \`generation_seq=0\` as **upstream-blocked controls**, plus ONT. Avoid claiming M18 can fix HUMA with no current Generation. Need actual as-of closed-candle replay and economic positive/negative controls before any change. Correct any current-state claims only from fresh VPS receipts.
+
+**Deploy/rollback:** source code and live services/timers **not changed**. Documentation-only Git merge means source-of-record update, not BS deployment; on VPS \`/home/bottrade-spot-sync\` was detached at \`cf68150209bd...\`, not silently synced. Rollback this section by reverting its documentation-only commit. Status stays \`AUDIT_PASS_NO_M14_CODE_REPAIR\`; entry-conversion repair and economic impact \`NOT_VERIFIED\`.
