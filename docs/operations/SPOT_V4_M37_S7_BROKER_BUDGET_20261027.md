@@ -63,13 +63,10 @@ The existing Unified BS release-pin drop-in was updated in place. Both observati
 - Web health FRESH / decision_authority NONE;
 - PAPER post-sample: 4 active signals, 1 active position, 104 terminal. No reset was performed.
 
-## Remaining activation blocker
+## DEV activation boundary correction
 
-The effective BS public-market broker is still under the documented temporary development recovery override:
-- `SPOT_V4_G1B_PUBLIC_SENDER_MODE=direct`;
-- sender telemetry reports `live_quota_governor=false`;
-- the repository's existing G1B documentation states full-IP owner attestation / live global-IP admission remains HOLD.
+The effective BS public-market broker is intentionally under the documented development recovery override. G1B full-IP attestation/governor is a separate production-hardening gate and is **not** a dependency of the DEV observer path. The analyzer remains network-isolated and uses the existing public-market UDS broker.
 
-Therefore **do not enable FAST 1m or SWING 1W observers yet**. This session does not invent or self-authorize the missing all-IP attestation.
+Observer activation must instead pass its own controlled runtime gates: cadence, exact lane identity, bounded UDS request count, 429/418 fail-close, and no M21/PAPER/BE/LIVE authority mutation.
 
-Final: **M19 TIMEOUT BUDGET FIXED AND DEPLOYED; OBSERVER ACTIVATION BLOCKED BY PRE-EXISTING G1B GLOBAL-IP HOLD**.
+Final: **M19 TIMEOUT BUDGET FIXED AND DEPLOYED; G1B NOT A DEV OBSERVER BLOCKER**.

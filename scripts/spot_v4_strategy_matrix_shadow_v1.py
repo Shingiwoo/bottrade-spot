@@ -343,12 +343,18 @@ def _run_bs_pure_discovery_sidecar(app_root: Path) -> dict[str, Any]:
 
 
 S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES = 12.0
-S8_FRESH_ROTATION_STAGGER_TRIGGER_MINUTES = 9.0
-S8_FRESH_ROTATION_PROACTIVE_MAX_AGE_MINUTES = 8.0
+S8_FRESH_ROTATION_STAGGER_TRIGGER_MINUTES = 5.5
+S8_FRESH_ROTATION_PROACTIVE_MAX_AGE_MINUTES = 3.0
 
 
 def _s8_fresh_rotation_stagger_max_age(app_root: Path) -> float:
-    """Conservatively phase-shift Fresh Rotation before a heavy Pure refresh."""
+    """Phase-shift Fresh before the next 5-minute cadence can make Pure heavy.
+
+The previous 9m trigger can be skipped when a natural timer step moves Pure
+from roughly 7m to >12m. A 5.5m trigger plus a strict 3m Fresh max-age moves
+Fresh heavy work into the prior non-Pure-heavy cycle without accepting older
+evidence.
+"""
     if _S8_UNIFIED_CODE_ROOT is None:
         return S8_FRESH_ROTATION_DEFAULT_MAX_AGE_MINUTES
     summary = _load(
@@ -411,7 +417,7 @@ def _run_bs_fresh_rotation_sidecar(
         "stderr_tail": (proc.stderr or "")[-2000:],
     }
     if _S8_UNIFIED_CODE_ROOT is not None:
-        result["cadence_stagger_policy"] = "PURE_NEAR_STALE_REFRESH_FRESH_EARLY_V1"
+        result["cadence_stagger_policy"] = "PURE_PREHEAVY_REFRESH_FRESH_EARLY_V2"
         result["requested_max_age_minutes"] = float(requested_max_age)
         result["proactive_refresh_requested"] = bool(
             requested_max_age < 12.0
