@@ -1463,3 +1463,93 @@ A temporary **in-memory, no-write** Python replay dynamically loaded the exact d
 Then the already-authorized SentinelX `sudo` capability was used **only for an existing Git checkout refresh** under `/home/bottrade-spot-sync`. Preconditions: `git status --porcelain` empty; current HEAD exact `cf68150209bd5ad13b84b1d4dffde7d8ed79d464`; `origin/main` exact `5973435255f6a18f17762f2154100a34c081990e`. Command `git -C /home/bottrade-spot-sync checkout --detach 5973435255f6a18f17762f2154100a34c081990e` **PASS**, then verify `HEAD` SHA, S3 heading in actual checked-out documentation and clean Git working tree **PASS**. Rechecked BS timer and PAPER timer **active/enabled**; Unified BS was within its normal running cycle. **No deployment from checkout to active immutable release path, service restart, LIVE order or PAPER mutation.** The later Git doc verification commit will require a corresponding clean checkout refresh; final Git SHA/VPS state should be checked together before claiming docs closure.
 
 Sesi 3 **documentation-delivery status** now includes actual VPS checkout evidence; **entry-conversion CODE REPAIR remains OPEN**. Rollback for docs only: clean detached checkout to prior SHA; do not roll back BS release because it was never redeployed in S3.
+
+---
+
+## Sesi 4 — QIN/M19 Lane Review Continuity: ONT + NIL-27 (28 October 2026)
+
+**Status:** \`S4_AUDIT_PASS / NO_QIN_M19_CODE_REPAIR / LANE_WAIT_PROVEN_CAUSAL\`. One bounded session. Existing QIN Final Qualification Evidence and M19 Final Qualification were inspected against exact OID+Generation production ledgers, canonical qualification contract, exact deployed source, and targeted regression tests. **No Lane, Strategy, Profile, READY, PAPER, Telegram, BE, LIVE, threshold, service or timer behavior was changed.**
+
+### Source/runtime parity and current contract
+
+Git \`main\` and VPS checkout started at \`7b825dc78286a838841ad8094628488a341afda6\`, clean detached. Active Unified BS release remains \`8e5ad3e782005fdac351fb6912be377aabf8eb12\`.
+
+Exact Git-vs-runtime SHA256 parity:
+
+- QIN \`final_qualification_evidence_v1.py\`: \`16a8588348b48fbe855490b3d0451f5b14562e7b5e0a4edfe7c60f1c4de8406f\` — **same Git/runtime**.
+- M19 \`final_qualification_research_v1.py\`: \`32c51c1e1ebc3b89cbedc82e3ccd1b064ee4cc2d4feaf80a1d420d4f7f06d35d\` — **same**.
+- Strategy Matrix \`strategy_matrix_shadow.py\`: \`f1f261e15b4b7326bd3c2164d6e124145302f0089a73429e0ecef9c47c3e8e2c\` — **same**.
+- Lane-native compatibility \`lane_native_compatibility_v1.py\`: \`e731443d9989807ea22c51caf6f4952a52e007a22b66a52a86181763be3ba3e6\` — **same**.
+
+Canonical \`docs/canonical/sectors/QUALIFICATION.md\` explicitly requires exact-generation Lane evidence for READY. \`WAIT_STRATEGY_PROFILE / NO_REVIEWABLE_MATCH\` or \`INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES\` maps to M19 \`WAIT_LANE_EVIDENCE / CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE\`; this is normal fail-closed research continuation, not permission to infer a Lane. The prior production repair \`docs/releases/SPOT_V4_LANE_NO_REVIEWABLE_FALSE_HARD_REPAIR_V1.md\` confirms that forcing \`FAST\` when no reviewable owner exists is forbidden.
+
+The canonical SOP V2.1 minimum-sufficient-confirmation rule does **not** remove RS, market regime, anti-chase, room or structural validation. V2.2 remains SHADOW/NOT CANONICAL. Official Binance Spot API changelog checked at session time: last published update 2026-09-18; no relevant Spot market-data contract change requires code adjustment here. No Binance API request behavior was modified.
+
+### Exact ONT evidence
+
+Exact identity:
+\`UO-ea1db2bffa243473a793 / UG-3116ebf36a2fc6623d9a\`.
+
+Natural sequence:
+- M14 2026-10-27T10:53:09Z: \`GENERATION_ACTIVE_RESEARCH\`, seq1.
+- M18 10:53:43Z: \`ENTRYABLE_RESEARCH_CANDIDATE\`, frozen entry 0.0484.
+- QIN 10:53:43.886625Z: \`WAIT_STRATEGY_PROFILE\`, \`NO_REVIEWABLE_MATCH\`, lane null.
+- M19 10:55:07Z: \`WAIT_LANE_EVIDENCE\`, \`CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE\`.
+
+QIN causal trace is decisive:
+- \`lane_ingress_scope=FAST_STRENGTH_ONLY_FAST_CELLS\`;
+- \`all_matched_cells_before_ingress=[]\`;
+- \`matched_cells_after_ingress=[]\`;
+- \`suppressed_by_fast_only_ingress=[]\`.
+
+Therefore the FAST-only source filter did **not** discard a valid MEDIUM/SWING or FAST owner. There was no matched Strategy Matrix cell before ingress filtering. The exact FAST failures were real threshold failures, not missing fields: FAST_BREAKOUT failed \`rs_1h_vs_btc_pp >= 2.0\`; FAST_PULLBACK failed \`rs_1h_vs_btc_pp >= 1.0\`; FAST_MOMENTUM failed 1H and 4H RS thresholds. Closed-bar cutoffs were 10:49:59.999Z (5M) and 10:44:59.999Z (15M), both before evidence timestamp.
+
+**Decision:** ONT's M19 wait is a valid exact-generation Lane evidence wait. Do not inject FAST from source class, M18 status, future price outcome, or symbol identity.
+
+### Exact NIL-27 evidence
+
+Exact identity:
+\`UO-56e6d197be08b7bd5525 / UG-8cfcc31c85d6e9781b6e\`.
+
+Natural sequence:
+- M14 initial active Generation at 04:05:04Z.
+- M18 04:12:49Z: \`ENTRYABLE_RESEARCH_CANDIDATE\`, frozen entry 0.08834.
+- QIN 04:12:50Z: \`WAIT_STRATEGY_PROFILE / NO_REVIEWABLE_MATCH\`.
+- M19 04:13:13Z: \`WAIT_LANE_EVIDENCE / CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE\`.
+- M18 returned to WAIT_RETEST at 04:24:48Z.
+
+At first QIN event:
+- \`lane_ingress_scope=NON_FAST_STRENGTH_FULL_MATRIX\`;
+- \`all_matched_cells_before_ingress=[]\`;
+- \`matched_cells_after_ingress=[]\`;
+- no Lane was suppressed.
+- FAST_BREAKOUT failed 1H RS; FAST_PULLBACK failed EMA5 hold and 1H RS; FAST_MOMENTUM failed 1H/4H RS.
+- MEDIUM/SWING cells separately failed their own 15M persistence / 4H RS / position-to-high requirements.
+- Closed-bar cutoffs: 04:09:59.999Z (5M), 03:59:59.999Z (15M).
+
+At 04:18:12Z, NIL became multi-source full-matrix but still had \`matched_cells=[]\`; source expansion did not create a reviewable Lane. This isolates the remaining NIL question to **whether the numeric RS/feature values themselves are correct**, not to QIN/M19 owner continuity. Per roadmap that is **Sesi 5 numeric RS verification**; do not change QIN thresholds before that verification.
+
+### Per-lane owner behavior / regression
+
+Exact deployed test suite subset:
+\`17 passed, 61 deselected\` in 0.83s, covering FAST-strength cannot promote MEDIUM/SWING, lane evidence exact binding, stale/future evidence fail-closed, no-reviewable WAIT semantics, lane promotion exact evidence, and resolved Lane persistence without Strategy/Profile authority.
+
+Direct exact-runtime \`_reviewable_owner()\` assertions: **6/6 PASS**:
+- no matched cell -> \`NO_REVIEWABLE_MATCH\`, lane null;
+- one FAST cell -> FAST owner;
+- one MEDIUM cell -> MEDIUM owner;
+- one SWING cell -> SWING owner;
+- same strategy family across lanes follows the frozen static priority owner;
+- incompatible strategy families -> \`INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES\`, fail closed.
+
+This confirms the current system has **one frozen canonical Lane owner**, not three simultaneously authoritative lane owners. Per-lane Strategy Matrix cells are evaluated independently, but ownership arbitration intentionally resolves one owner or waits. Changing this to multi-owner lane promotion would be a policy/architecture change and is prohibited in this repair session.
+
+Natural current-cycle control at 2026-10-27T23:07Z: M18 had 3 entryable candidates; QIN verified exact identity for all 3 and resolved all 3 to FAST. M19 then blocked them only at later existing gates (active resistance/execution readiness), demonstrating that QIN→M19 Lane handoff is operational when a reviewable owner exists.
+
+### S4 disposition
+
+**NO code repair is justified for ONT or NIL-27 QIN/M19 continuity.** The observed waits are contract-consistent and causally explained. A forced Lane would create false READY risk and violate exact-generation qualification rules.
+
+Roadmap next action: **Sesi 5 — numeric RS verification for NIL-27**. Verify the exact 1H/4H relative-strength values and their BTC comparison at the QIN cutoffs against the existing market-context calculation/source. Only if those numbers are wrong may the existing RS owner be repaired in place. Do not weaken Strategy Matrix thresholds merely because NIL later moved.
+
+**Runtime/deploy boundary:** no application code deployment, service restart or trading authority mutation occurred in S4. This Git change is documentation only. After merge, update the clean detached VPS documentation checkout to the merge SHA and verify clean status; active immutable BS release remains unchanged.
