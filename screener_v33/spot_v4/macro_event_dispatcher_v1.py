@@ -166,6 +166,12 @@ def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
         return host in {"census.gov", "www.census.gov"} and str(event.get("event_name") or "").startswith("New Residential Construction")
     if event_id == "NAHB-HMI-2026-10-19":
         return host in {"nahb.org", "www.nahb.org"} and "Housing Market Index" in str(event.get("event_name") or "")
+    if event_id == "DOL-CLAIMS-2026-10-29":
+        # W44 M1 freezes a NY Fed public calendar reference. This approves
+        # the calendar identity only; actual MUST come from dated DOL HTML.
+        return (source == "https://www.newyorkfed.org/research/calendars/i-oct26.html"
+                and event.get("event_name") == "US Initial Jobless Claims"
+                and event.get("scheduled_at_utc") == "2026-10-29T12:30:00Z")
     if event_id in {"DOL-INITIAL-CLAIMS-2026-10-08", "DOL-INITIAL-CLAIMS-2026-10-22"}:
         return host in {"dol.gov", "www.dol.gov", "oui.doleta.gov"}
     if event_id in {"UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09", "UMICH-FINAL-2026-10-23"}:
@@ -623,6 +629,7 @@ def _poll_dol_initial_claims(
     expected_days = {
         "DOL-INITIAL-CLAIMS-2026-10-08": "2026-10-08",
         "DOL-INITIAL-CLAIMS-2026-10-22": "2026-10-22",
+        "DOL-CLAIMS-2026-10-29": "2026-10-29",
     }
     expected = expected_days.get(str(event.get("event_id") or ""))
     if expected is None:
@@ -894,6 +901,12 @@ def poll_official_actual(
         return _poll_census_retail_september_2026(
             event, now=now, http_get=http_get, timeout_seconds=timeout_seconds,
         )
+    if eid == "DOL-CLAIMS-2026-10-29":
+        if not _approved_m2_adapter(event):
+            return {"status": "INVALID_SOURCE_PAYLOAD",
+                    "reason": "W44_DOL_CALENDAR_IDENTITY_INVALID", "network_call_count": 0}
+        return _poll_dol_initial_claims(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
     if host in {"dol.gov", "www.dol.gov", "oui.doleta.gov"}:
         return _poll_dol_initial_claims(event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
     if host in {"www.sca.isr.umich.edu", "sca.isr.umich.edu"}:
