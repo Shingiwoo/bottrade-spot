@@ -681,7 +681,7 @@ def _multi_timeframe_structure_snapshot(
     else:
         timeframes["1w"] = _unavailable_timeframe(
             "1w",
-            str(weekly.get("status") or "M10_SWING_WEEKLY_NOT_REQUESTED"),
+            str(weekly.get("status") or "M10_OWNER_DOES_NOT_PUBLISH_1W_STRUCTURE"),
             source=weekly_source,
         )
     timeframes["1m"] = _unavailable_timeframe(
