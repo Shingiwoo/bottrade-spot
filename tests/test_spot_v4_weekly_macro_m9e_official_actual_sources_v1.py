@@ -290,3 +290,31 @@ def test_w44_nrs_redirect_http_and_bad_calendar_fail_closed():
     gone=poll_official_actual(CENSUS_NRS_W44,now=now,
                              http_get=_reply("",status=404))
     assert gone["status"]=="WAIT_OFFICIAL" and "official_actual" not in gone
+
+
+def test_w44_nrs_late_recovery_expiry_is_bounded_to_exact_event():
+    from datetime import timedelta
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import schedule_m2_event_jobs
+    from screener_v33.spot_v4.macro_baseline_v1 import validate_baseline
+    import json
+    root=Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1")
+    pointer=json.loads((root/"macro_baseline_active.json").read_text())
+    original=json.loads((root/"baselines"/(pointer["baseline_id"]+".json")).read_text())
+    baseline=validate_baseline(original,require_content_hash=True)
+    with TemporaryDirectory() as d:
+        result=schedule_m2_event_jobs(state_root=d,baseline=baseline)
+        assert result["jobs_created"]==2
+        assert set(result["unsupported_event_ids"])=={
+            "DALLAS-MFG-2026-10-26","CENSUS-DURABLE-2026-10-27",
+            "CB-CONF-2026-10-27","FED-FOMC-2026-10-28",
+            "FED-FOMC-PRESS-2026-10-28","BEA-GDP-Q3-2026-10-29",
+            "BEA-PCE-2026-10-29","BLS-ECI-2026-10-30",
+        }
+        jobs=[json.loads(p.read_text()) for p in (Path(d)/"automation/due_jobs").glob("*.json")]
+        nrs=next(j for j in jobs if j["event_id"]=="CENSUS-NEW-HOME-2026-10-27")
+        dol=next(j for j in jobs if j["event_id"]=="DOL-CLAIMS-2026-10-29")
+        assert nrs["due_at"]=="2026-10-27T14:00:00Z"
+        assert nrs["expires_at"]=="2026-10-28T14:00:00Z"
+        assert dol["expires_at"]=="2026-10-29T18:30:00Z"
