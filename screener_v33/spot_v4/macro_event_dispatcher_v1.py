@@ -162,6 +162,10 @@ def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
         return host in {"bls.gov", "www.bls.gov"}
     if event_id == "US-RETAIL-SALES-2026-10-15":
         return host in {"census.gov", "www.census.gov"}
+    if event_id == "CENSUS-DURABLE-2026-10-27":
+        return (source == "https://www.newyorkfed.org/research/calendars/i-oct26.html"
+                and event.get("event_name") == "US Durable Goods Orders September"
+                and event.get("scheduled_at_utc") == "2026-10-27T12:30:00Z")
     if event_id == "CENSUS-NEW-HOME-2026-10-27":
         # Approved existing Census source family; frozen W44 NY Fed schedule
         # is calendar evidence only, NEVER a publisher of actuals.
@@ -223,7 +227,9 @@ def schedule_m2_event_jobs(
             # existing adapter was repaired. Keep the 6h default elsewhere.
             # Observation/publish timestamps are NEVER backdated to T0.
             expires_at=due_at + timedelta(hours=(
-                24 if str(event["event_id"]) == "CENSUS-NEW-HOME-2026-10-27"
+                24 if str(event["event_id"]) in {
+                    "CENSUS-NEW-HOME-2026-10-27", "CENSUS-DURABLE-2026-10-27"
+                }
                 else max(1, int(expiry_hours)))),
             event_id=str(event["event_id"]),
             checkpoint="T0",
@@ -624,6 +630,70 @@ def _poll_census_housing_starts_september_2026(
     }}
 
 
+def _poll_census_durable_september_2026(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    """M9E existing Census official source family, dated Sep 2026 M3 advance.
+
+    Reject a newer rolling current report, August, full M3 report and
+    transportation-only orders. Actual is headline durable orders MoM percent.
+    """
+    if (event.get("event_id") != "CENSUS-DURABLE-2026-10-27"
+            or not _approved_m2_adapter(event)):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "CENSUS_DURABLE_W44_IDENTITY_INVALID", "network_call_count": 0}
+    due = _parse_ts(event["scheduled_at_utc"])
+    if now.astimezone(UTC) < due:
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
+    url = "https://www.census.gov/manufacturing/m3/adv/current/index.html"
+    response = dict(http_get(url, timeout_seconds))
+    if int(response.get("status_code") or 0) != 200:
+        return {"status": "WAIT_OFFICIAL", "reason": "CENSUS_M3_ADV_HTTP_ERROR",
+                "network_call_count": 1, "reference": url}
+    final = urlparse(str(response.get("final_url") or ""))
+    if (final.scheme != "https" or final.hostname != "www.census.gov"
+            or final.path != "/manufacturing/m3/adv/current/index.html"
+            or final.query or final.fragment):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "CENSUS_M3_ADV_REDIRECT_UNTRUSTED", "network_call_count": 1}
+    text = _plain_text(str(response.get("body") or ""))
+    if not (re.search(r"FOR IMMEDIATE RELEASE\s*:\s*Tuesday,\s+October\s+27,\s+2026\b", text, re.I)
+            and re.search(r"Monthly Advance Report on Durable Goods Manufacturers", text, re.I)
+            and re.search(r"\bCB\s*26-169\b", text, re.I)):
+        return {"status": "WAIT_OFFICIAL",
+                "reason": "CENSUS_M3_ADV_SEPT2026_RELEASE_NOT_ATTESTED", "network_call_count": 1}
+    m = re.search(
+        r"New orders for manufactured durable goods in September,?[^.]{0,220}?"
+        r"\b(increased|decreased)\s+\$([0-9]+(?:\.[0-9]+)?)\s+billion"
+        r"\s+or\s+([0-9]+(?:\.[0-9]+)?)\s+percent"
+        r"\s+to\s+\$([0-9]+(?:\.[0-9]+)?)\s+billion\b", text, re.I)
+    if not m:
+        return {"status": "WAIT_OFFICIAL",
+                "reason": "CENSUS_M3_ADV_HEADLINE_UNPARSEABLE", "network_call_count": 1}
+    change = float(m.group(3)) * (1 if m.group(1).lower() == "increased" else -1)
+    amount = float(m.group(4))
+    if not (-20 <= change <= 20 and 100 <= amount <= 1000):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "CENSUS_M3_ADV_VALUE_OUT_OF_RANGE", "network_call_count": 1}
+    return {"status": "OFFICIAL_ACTUAL", "network_call_count": 1, "official_actual": {
+        "source_id": "CENSUS:M3:DURABLE_ORDERS:2026-09",
+        "source_type": "CENSUS",
+        "publisher": "U.S. Census Bureau",
+        "reference": url,
+        "retrieved_at": now.astimezone(UTC).isoformat(),
+        "actual_verified": True,
+        "actual": change,
+        "actual_unit": "PCT_MOM",
+        "headline_new_orders_usd_billion": amount,
+        "measurement_month": "2026-09",
+        "release_date": "2026-10-27",
+    }}
+
+
 def _poll_census_new_sales_september_2026(
     event: Mapping[str, Any],
     *,
@@ -961,6 +1031,12 @@ def poll_official_actual(
         return _poll_nahb_hmi_october_2026(
             event, now=now, http_get=http_get, timeout_seconds=timeout_seconds
         )
+    if eid == "CENSUS-DURABLE-2026-10-27":
+        if not _approved_m2_adapter(event):
+            return {"status": "INVALID_SOURCE_PAYLOAD",
+                    "reason": "CENSUS_M3_ADV_CALENDAR_IDENTITY_INVALID", "network_call_count": 0}
+        return _poll_census_durable_september_2026(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
     if eid == "CENSUS-NEW-HOME-2026-10-27":
         if not _approved_m2_adapter(event):
             return {"status": "INVALID_SOURCE_PAYLOAD",
