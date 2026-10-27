@@ -1,3 +1,18 @@
+## M27/M37 Macro Daily 07 WIB: PUBLISHED does not mean source COMPLETE — 27 Oct 2026
+
+**Production-verified R1 Web presentation repair:** GitHub PR #1723 (source HEAD `2ee8b6f147da9549b6cf4cb2ca539a7a22d51bbb`, merged `087d093a3a938ed27a57e3e2366353294390b634`). Scope only existing `spot_v4_web/static/macro.js::renderToday` and targeted test added in existing `tests/test_spot_v4_macro_daily_v1.py`; no new source, module, timer, engine, data ingress or trading authority.
+
+- **VPS symptom:** Macro API `daily_today.status=PUBLISHED` correctly indicates a frozen 07:00 WIB snapshot, but immutable `snapshot.status=PARTIAL_SOURCE`, `snapshot.source_complete=false`, `confidence=LOW`, `source_limitations` including DXY, yield, OI/funding/taker and macro consensus missing. Prior UI displayed only `PUBLISHED`, implying more complete evidence than the record supported.
+- **Minimal correction:** Keep canonical `daily_today.status` and all immutable source JSON untouched. Display `PUBLISHED · PARTIAL_SOURCE` for non-attested evidence or `PUBLISHED · SOURCE_COMPLETE` only when `snapshot.source_complete === true`, preserving `NOT_PUBLISHED`. Details present original immutable `snapshot.source_limitations` and distinguish freeze from evidence.
+- **Exact-SHA targeted QA:** Node static syntax, Python test compilation, focused Node UI simulation for published-partial/published-complete/unpublished PASS; no paid CI. No trading/M1/M2/M3/M7 writer tests needed for isolated Web-only asset.
+- **Immutable Web deploy:** guarded source HEAD `2ee8b6f147da9549b6cf4cb2ca539a7a22d51bbb`; copy root-owned prior Web release, replace only macro.js, atomic symlink switch to `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-daily-partial-2ee8b6f1-20261027`, restart `fresh-rotation-web.service` only. No BS/PAPER/notifier service touched.
+- **Live acceptance:** `/health`, `/api/v3/macro-roadmap`, `/macro`, `/static/macro.js` HTTP200. Real W44 Macro Daily 2026-10-27 API still `PUBLISHED` and `PARTIAL_SOURCE`, `source_complete=false`. Running served JS against real JSON rendered `PUBLISHED · PARTIAL_SOURCE` with DXY/Yield reason codes; decision/execution effects NONE.
+- **Rollback:** previous unchanged `web-macro-holdings-issuers-9108ca73-20261027` release remains. Operator atomically re-points `presentation/current` to this previous release then restarts only fresh-rotation-web; verify /health and /macro.
+- **Limits:** This fixes misleading UI status only; it does not restore missing DXY/yield/flow data, infer actual M2/reforecast M7 or turn the 6/12 ETF holdings source into complete.
+
+---
+
+
 ## M27/M37 P0-3 BTC Holdings coverage: source remains PARTIAL, missing issuers now visible — 27 Oct 2026
 
 **One issue verified on VPS (Web presentation repair only):** GitHub PR #1721 source HEAD `9108ca732ead95339d98bddeba8ee1ed3a4f9622`, merged into main `d9b50f27bce980a893513c8b8c942184ee475302`. Existing read-only `spot_v4_web/static/macro.js::renderEtfHoldings` only; classification R1. No new source/endpoint, feeder, service, timer, schema, M1/M2/M3/M7, READY, PAPER, notifier, BE or LIVE effect.
