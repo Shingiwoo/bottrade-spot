@@ -1638,3 +1638,192 @@ The S4 conclusion is strengthened:
 Roadmap next: **Sesi 6 — M19 contextual active-resistance behavior**, using OSMO/TREE and ANIME as negative control. Test whether resistance veto/reclaim timing is too conservative or stale while preserving causal S/R and anti-chase. Do not revisit NIL RS unless a different data-source integrity defect is independently proven.
 
 **Runtime/deploy boundary:** documentation-only Git update. No app deploy, restart, data rewrite, READY/PAPER/Telegram/BE/LIVE mutation.
+
+---
+
+## Sesi 6 — M19 Contextual Qualification: OSMO, TREE, HAEDAL + ANIME negative control (28 October 2026)
+
+**Status:** \`S6_AUDIT_PASS_CONTEXTUAL_RESISTANCE_NO_CODE_REPAIR / OUTCOME_FALSE_NEGATIVES_RETAINED / ROOM_ECONOMIC_CHECK_OPEN\`.
+
+Scope sesi ini sengaja mencakup semua kasus utama yang sudah dipin: **OSMO, TREE, HAEDAL**, dengan **ANIME sebagai negative control**. Yang diuji adalah causal active-resistance/reclaim behavior pada M19 beserta interaksinya dengan Lane dan execution-readiness. Tidak ada threshold, Lane, Strategy, READY, PAPER, Telegram, BE atau LIVE authority yang diubah.
+
+### Source/runtime parity
+
+Active Unified BS release tetap:
+\`/opt/bottrade-spot/releases/8e5ad3e782005fdac351fb6912be377aabf8eb12\`.
+
+SHA256 Git-versus-runtime:
+- \`screener_v33/support_resistance.py\`: \`87cb18559d04e0c723487332e4af83f54ef140603ff9fdd040e5fc9e2fb23188\` — same.
+- \`screener_v33/spot_v4/unified_invalidation_research_v1.py\`: \`af721b1b55eec0a05d300ec9b728efc56dff73b6b11591c7be22c6c3a11345a6\` — same.
+- \`screener_v33/spot_v4/final_qualification_research_v1.py\`: \`32c51c1e1ebc3b89cbedc82e3ccd1b064ee4cc2d4feaf80a1d420d4f7f06d35d\` — same.
+
+Canonical behavior remains:
+- current causal containment inside active resistance -> \`WAIT_ACTIVE_RESISTANCE\`;
+- latest touch/wick rejection below resistance -> \`WAIT_RESISTANCE_REJECTION_RECLAIM\`;
+- accepted role-reversal retest -> \`BREAKOUT_RETEST_ACCEPTED\`;
+- one completed shallow hold above role-reversal support -> \`SHALLOW_BREAKOUT_HOLD_ACCEPTED\`;
+- once resistance passes, M19 still independently requires execution-readiness and momentum/flow.
+
+Official Binance Spot API/changelog was checked during the session. Changelog still reports last update 2026-09-18; no current kline contract change invalidates the point-in-time closed-candle reconstruction.
+
+### OSMO — exact target case
+
+Identity:
+\`UO-8536483c261229ef7faa / UG-12f9790951868d6b84c1\`.
+
+Historical chain:
+- M18 exact generation produced \`ENTRYABLE_RESEARCH_CANDIDATE\` at frozen candidate entry \`0.0496\`.
+- QIN later resolved FAST / FAST_PULLBACK.
+- M19 2026-10-26T05:18:29.842885Z: \`WAIT_ACTIVE_RESISTANCE / WAIT_INSIDE_ACTIVE_RESISTANCE\`.
+
+Independent exact runtime replay at source market-context boundary \`2026-10-26T05:16:45.157962Z\`:
+- last closed 5M/15M = 05:14:59.999Z;
+- current reference = \`0.0502\`;
+- exact M19-relevant gate = \`WAIT_INSIDE_ACTIVE_RESISTANCE\`;
+- reason = \`ROLE_REVERSAL_RESISTANCE\`;
+- nearest 15M zone = \`0.0500423–0.0507042\`;
+- zone strength \`83.15\`, touch episodes \`3\`, sweep episodes \`2\`, mature=true.
+
+Outcome-only diagnostic from the same causal close:
+- first +4% high: 05:50 UTC;
+- first +8% high: 05:55 UTC;
+- 24h max high: \`+15.1394%\`;
+- 24h min low: \`-2.7888%\`.
+
+This is a real **outcome false-negative**, but M19 staleness is not reproduced. At exact later M13 market boundaries:
+- 05:51:21Z: resistance gate recomputes to **PASS / SHALLOW_BREAKOUT_HOLD_ACCEPTED**, reference 0.0512, next resistance room 1.0924%;
+- 05:55:14Z: gate recomputes again to **WAIT_INSIDE_ACTIVE_RESISTANCE** at a new 15M resistance \`0.0520472–0.0530022\`.
+
+At both later boundaries M13 itself remained \`WAIT_RETEST_CANDIDATE\`; M18 was no longer entryable. Therefore the missed continuation cannot be attributed to a stale M19 resistance gate. Any repair candidate must be evaluated at M13/M18 requalification/anti-chase/economic-entry layers, not by disabling active resistance.
+
+### TREE — exact target case
+
+Identity:
+\`UO-194b60eb0c1816747db2 / UG-56b76fa724c5bd615960\`.
+
+Retained exact episode has:
+- M18 \`ENTRYABLE_RESEARCH_CANDIDATE\` events: 16;
+- M19 exact rows: 33;
+- M19 \`WAIT_ACTIVE_RESISTANCE\`: 7;
+- M19 \`WAIT_EXECUTION_READINESS\`: 10;
+- M19 \`QUALIFIED_RESEARCH_CANDIDATE\`: **0**.
+
+Three sequential causal resistance snapshots prove live recomputation rather than a frozen veto:
+
+1. \`2026-10-23T22:10:19.665739Z\`, reference 0.0412:
+   - nearest 5M resistance \`0.0413138–0.0417518\`;
+   - room 0.2762%;
+   - latest bar touched the zone and closed below it;
+   - gate = \`WAIT_RESISTANCE_REJECTION_RECLAIM / TOUCH_REJECTION\`.
+
+2. \`2026-10-23T22:15:14.732103Z\`, reference 0.0414:
+   - same causal resistance band;
+   - current price now lies inside it;
+   - gate = \`WAIT_INSIDE_ACTIVE_RESISTANCE\`.
+
+3. \`2026-10-23T22:27:28.808098Z\`, reference 0.0413:
+   - gate = **PASS / SHALLOW_BREAKOUT_HOLD_ACCEPTED**;
+   - accepted mode = \`ROLE_REVERSAL_SHALLOW_HOLD\`;
+   - M19 then moved to the next owner gate and returned \`WAIT_EXECUTION_READINESS / WAIT_5M_RECLAIM_OR_HL\` at 22:29:54Z.
+
+Outcome-only diagnostic from the 22:15 causal close:
+- first +4%: 2026-10-24T00:35Z;
+- first +8%: 01:15Z;
+- 24h max high: \`+77.7778%\`;
+- 24h min low: \`-1.9324%\`.
+
+TREE is therefore another outcome false-negative, but the exact transition **rejection → containment → accepted shallow hold → execution wait** disproves a permanent/stale resistance veto. The remaining miss spans execution-readiness/momentum and later episode state, not one static M19 resistance condition.
+
+### HAEDAL — exact target case
+
+Identity pinned in this session:
+\`UO-5f78f605645863392823 / UG-34487834dbaaa6aff5d3\`.
+
+Relevant exact sequence:
+- M18 entryable episodes exist on the same Generation, frozen candidate entry \`0.0189\`.
+- QIN at 10:24:10Z resolved exact FAST / FAST_PULLBACK.
+- M19 10:25:27Z first waited on \`WAIT_5M_RECLAIM_OR_HL\`.
+- M19 10:32:35Z then waited on \`WAIT_INSIDE_ACTIVE_RESISTANCE\`.
+
+Exact causal replay at source market-context boundary \`2026-10-24T10:30:18.556790Z\`:
+- reference \`0.01999\`;
+- 5M and 15M closed cutoff = 10:29:59.999Z;
+- nearest resistance is a 5M pivot zone \`0.0199634–0.0199976\`;
+- current price is inside the zone;
+- strength 34.232, touch episodes 1, sweep episodes 1;
+- exact gate = \`WAIT_INSIDE_ACTIVE_RESISTANCE / ACTIVE_RESISTANCE_CONTAINMENT\`.
+
+24h outcome diagnostic:
+- max high only \`+1.3507%\`;
+- min low \`-3.7019%\`;
+- +4%: not reached;
+- +8%: not reached.
+
+HAEDAL is therefore a **protective control** for the same policy family. Removing the containment gate to recover OSMO/TREE would also admit this weaker case without evidence that doing so improves expectancy.
+
+### ANIME — negative control
+
+Exact identity:
+\`UO-48eafa93113956c122bb / UG-2b4c6eee19a6ddb15ceb\`.
+
+At source boundary \`2026-10-25T19:15:19.529526Z\`:
+- reference \`0.00297\`;
+- 5M/15M cutoff = 19:14:59.999Z;
+- exact gate = \`WAIT_INSIDE_ACTIVE_RESISTANCE\`;
+- reason = \`ROLE_REVERSAL_RESISTANCE\`;
+- nearest 15M resistance \`0.00294786–0.0030288\`;
+- strength 81.9, touches 3, sweeps 2, mature=true.
+
+24h outcome:
+- max high \`+0.3367%\`;
+- min low \`-7.4074%\`;
+- neither +4% nor +8% reached.
+
+ANIME remains a valid **negative control**: the same gate that missed later expansion on OSMO/TREE prevented admission directly into a strong causal resistance zone before a material downside move.
+
+### Exact replay / regression
+
+The exact deployed S/R + M19 code was run against official Binance historical Spot klines with the original point-in-time boundaries.
+
+Resistance-state parity: **6/6 PASS**:
+- OSMO inside role-reversal resistance;
+- ANIME inside role-reversal resistance;
+- HAEDAL inside active 5M pivot resistance;
+- TREE touch rejection;
+- TREE inside resistance;
+- TREE shallow breakout hold accepted.
+
+Full active-release regression for M13/M19 scope:
+\`61 passed\` across \`test_spot_v4_final_qualification_v1.py\` and \`test_spot_v4_unified_invalidation_research_v1.py\`.
+A narrower resistance/causal subset also passed \`6/6\`.
+
+### Important found issue retained for later roadmap — economic room after resistance acceptance
+
+Do **not** lose this observation:
+
+- OSMO at 05:51:21Z could pass resistance as \`SHALLOW_BREAKOUT_HOLD_ACCEPTED\` while nearest next resistance room was only **1.0924%**.
+- TREE at 22:27:28Z could pass resistance with nearest next resistance room only **0.0334%**.
+
+This is **not a hidden M19 implementation bug** under the current canonical contract: \`support_resistance.py\` explicitly marks room distance as observational (\`room_distance_hard_gate=false\`) and M19 records room proxy as research-only while target/exit authority is deferred. However SOP V2.1 requires sufficient remaining room and forbids chase/stale entry.
+
+Therefore this is retained as an **OPEN economic-quality check**, not silently discarded:
+- evaluate with S8 execution anti-chase/effective R:R and S11 M20 target/exit;
+- prove whether PAPER/plan admission can actually proceed when next causal resistance leaves economically insufficient room;
+- repair the existing execution/target owner only if harmful admission is demonstrated.
+No 4% room threshold is promoted into M19 in S6.
+
+### S6 disposition
+
+**NO M19/S/R code repair.**
+
+Evidence supports all four cases simultaneously:
+- OSMO: missed strong continuation, but resistance gate later cleared dynamically while upstream M13/M18 no longer allowed entry;
+- TREE: missed very large continuation, but M19 resistance gate cleared and execution-readiness became the blocker;
+- HAEDAL: resistance/execution waits protected against a weak/non-continuing setup;
+- ANIME: negative control strongly validates the protective veto.
+
+A blanket relaxation of \`WAIT_INSIDE_ACTIVE_RESISTANCE\` or reclaim requirements would be hindsight tuning and would fail the HAEDAL/ANIME controls. The causal engine is demonstrably dynamic rather than stale.
+
+Roadmap next remains **Sesi 7 — FAST 1m shadow timing**, while the newly retained economic-room observation must be revisited in **Sesi 8 execution anti-chase/effective R:R** and **Sesi 11 M20 exits**.
+
+**Runtime/deploy boundary:** documentation-only Git update. No app deploy, service restart, data rewrite, READY/PAPER/Telegram/BE/LIVE mutation.
