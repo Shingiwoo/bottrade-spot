@@ -935,7 +935,7 @@ async function armBlockerAlert(row, button) {
       decision_authority: "NONE",
       execution_effect: "NONE",
     };
-    const response = await fetch("/api/v2/custom-signal/manual-event", {
+    const response = await bsPrivateFetch("/api/v2/custom-signal/manual-event", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
       cache:"no-store",
@@ -5327,7 +5327,7 @@ async function linkFocusedManualSignal(row) {
       "\nTidak ada order, BE, TP/SL otomatis, atau transaksi baru."
     );
     if (!confirmed) return;
-    const response = await fetch("/api/v2/custom-signal/focused-link", {
+    const response = await bsPrivateFetch("/api/v2/custom-signal/focused-link", {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
@@ -5767,7 +5767,7 @@ async function submitFocusedPositionEdit(event) {
     if (!Object.keys(payload).length) throw new Error("EDIT_NO_CHANGE");
     if (submit) submit.disabled = true;
 
-    const response = await fetch(
+    const response = await bsPrivateFetch(
       "/api/v2/focused-positions/" + encodeURIComponent(target.focused_position_id),
       {
         method: "PATCH",
@@ -5843,7 +5843,7 @@ async function submitFocusedPositionStop(event) {
     if (note) payload.note = note;
 
     if (submit) submit.disabled = true;
-    const response = await fetch(
+    const response = await bsPrivateFetch(
       "/api/v2/focused-positions/" + encodeURIComponent(target.focused_position_id) + "/stop",
       {
         method: "POST",
@@ -5986,7 +5986,7 @@ async function submitFocusedPosition(event) {
 
     if (!payload.symbol) throw new Error("SYMBOL_REQUIRED");
     if (submit) submit.disabled = true;
-    const response = await fetch("/api/v2/focused-positions", {
+    const response = await bsPrivateFetch("/api/v2/focused-positions", {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
