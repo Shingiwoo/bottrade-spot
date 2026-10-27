@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from .comparative_selection import compare_current_candidates
+from .conditional_structure_projection import project_conditional_tf
 from .comparative_market_rs import (verified_opportunity_market_rs, verified_source_flow_liquidity, verified_p6_previous_cycle_pending, verified_source_p6_entry_context, verified_p7_rr_room_proxy)
 from datetime import datetime, timezone
 from typing import Any, Iterable
@@ -801,6 +802,8 @@ def _current_qualification_projection(
         "opportunity_id": oid,
         "generation_id": generation_id,
         "generation_seq": generation.get("generation_seq"),
+        "entry_policy_id": qualification.get("entry_policy_id"),
+        "qualification_id": qualification.get("qualification_id"),
         "no_active_generation": False,
         "market_context_id": qualification.get("market_context_id"),
         "evaluated_at": qualification.get("evaluated_at"),
@@ -1157,6 +1160,8 @@ def build_candidate_reconciliation(
     market_context_as_of: str | None = None,
     final_qualification_state: dict | None = None,
     target_exit_state: dict | None = None,
+    fast_1m_shadow_state: dict | None = None,
+    swing_1w_shadow_state: dict | None = None,
 ) -> dict:
     """Build candidate reconciliation; K2 selector is opt-in for runtime cutover."""
 
@@ -1494,6 +1499,23 @@ def build_candidate_reconciliation(
         current_qualification = _current_qualification_projection(
             row, market_context_index, generation_context_index, qualification_context_index
         )
+        # Only surface new timeframe evidence after *exact-current* M10
+        # and M14/M19 checks; never upgrade the original M10 producer's
+        # unavailable timeframe on a symbol-only or historic join.
+        sidecar_tfs = {}
+        for tf, state in (("1w", swing_1w_shadow_state), ("1m", fast_1m_shadow_state)):
+            observed_tf = project_conditional_tf(
+                timeframe=tf, packet=state, row=row,
+                current_qualification=current_qualification,
+                current_structure=current_structure, evaluated_at=now,
+            )
+            if observed_tf:
+                sidecar_tfs[tf] = observed_tf
+        if sidecar_tfs:
+            current_structure = dict(current_structure)
+            current_structure["timeframes"] = dict(current_structure["timeframes"])
+            current_structure["timeframes"].update(sidecar_tfs)
+            current_structure["conditional_timeframes_observation_only"] = sorted(sidecar_tfs)
         rendered.append({
             "symbol": row["symbol"],
             "opportunity_id": row.get("opportunity_id"),
