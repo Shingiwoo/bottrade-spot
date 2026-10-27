@@ -8715,3 +8715,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - First natural V2 cycle completed success/0 in ~188s; Pure stayed fresh at age 11.244m while Fresh proactively refreshed at max-age 3m from 10.081m to ~0m.
 - FAST/SWING flags remain OFF. FAST activation is waiting only for the next natural heavy-Pure cycle to prove no repeat Pure+Fresh collision.
 - Corrected boundary retained: G1B production attestation is not a blocker for DEV observer activation.
+
+
+### 2026-10-27 — M37 S9 FAST 1m controlled DEV activation accepted
+- FAST 1m observer enabled on existing release `8e5ad3e782005fdac351fb6912be377aabf8eb12`; natural M19 evidence for SOLVUSDT projected to M37 as exact observation-only with no READY/PAPER/Telegram/BE/LIVE mutation.
+- Steady FAST cycles completed success/0; latest sampled post-session cycle was 115.102s.
+- SWING 1W was restored OFF because no exact SWING candidate existed and its attempted acceptance cycle failed upstream in Fresh Rotation before M19.
+- Current boundary: FAST ON; SWING OFF / WAIT_NATURAL_EVIDENCE_SWING.
