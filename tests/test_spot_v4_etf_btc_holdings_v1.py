@@ -147,4 +147,4 @@ assert.equal(table.children.length,12);
 assert.equal(table.children.filter(row=>row.children[4].textContent==="SOURCE_UNAVAILABLE").length,0);
 assert.equal(values.macroHoldingsAll,"1200 BTC");
 """
-    subprocess.run(["node","-e",func+"\\n"+harness],check=True)
+    subprocess.run(["node","-e",func+"\n"+harness],check=True)
