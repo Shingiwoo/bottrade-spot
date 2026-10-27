@@ -1827,3 +1827,196 @@ A blanket relaxation of \`WAIT_INSIDE_ACTIVE_RESISTANCE\` or reclaim requirement
 Roadmap next remains **Sesi 7 — FAST 1m shadow timing**, while the newly retained economic-room observation must be revisited in **Sesi 8 execution anti-chase/effective R:R** and **Sesi 11 M20 exits**.
 
 **Runtime/deploy boundary:** documentation-only Git update. No app deploy, service restart, data rewrite, READY/PAPER/Telegram/BE/LIVE mutation.
+
+---
+
+## Sesi 7 — FAST 1m Shadow Timing (28 October 2026)
+
+**Status:** S7_AUDIT_PASS_OBSERVER_SAFE / TIMING_GAIN_NOT_PROVEN / NO_CODE_REPAIR / SPARSE_1M_COVERAGE_LIMIT_RETAINED.
+
+Scope sesi ini hanya existing post-M19 FAST 1m observer. Tidak ada perubahan ke M18 Entry, M19 Qualification, M21 READY, PAPER, Telegram, BE atau LIVE. Canonical execution authority tetap 5M/15M sesuai SOP V2.1; 1M tetap observer/shadow. Addendum V2.2 tetap EXPERIMENTAL / SHADOW / NOT CANONICAL.
+
+### Existing owner / production state
+
+Existing in-place owner:
+- runner: 'scripts/spot_v4_final_qualification_v1.py';
+- model: 'SPOT_V4_FAST_CONDITIONAL_CLOSED_1M_STRUCTURE_V1';
+- schema 1.0.0;
+- optional output hanya di M19 'conditional_timeframe_observations.fast_1m';
+- tidak ada separate runtime state owner/service/timer;
+- decision_authority=NONE dan execution_effect=NONE;
+- READY/PAPER/Telegram/BE/LIVE mutation flags false.
+
+Effective service flags sampled:
+- SPOT_V4_FAST_1M_SHADOW_ENABLED=1;
+- SPOT_V4_SWING_1W_SHADOW_ENABLED=0.
+
+Observer shortlist contract:
+- exact M18/M19 Opportunity + Generation + Market Context + Entry Policy binding;
+- FAST LONG only;
+- M18 masih ENTRYABLE_RESEARCH_CANDIDATE;
+- M19 hanya QUALIFIED_RESEARCH_CANDIDATE atau WAIT_EXECUTION_READINESS;
+- explicit anti-chase block dikeluarkan;
+- observed/frozen entry deviation <= 1.25%;
+- maksimum 2 FAST symbol/cycle;
+- closed 1M only, <=120s old, minimum 40 bars;
+- observation tidak menghitung ulang M19 atau memutasi M21.
+
+Artinya 1M adalah post-M19 near-entry telemetry, bukan bypass resistance/lane/risk qualification.
+
+### Natural production controls
+
+Prior accepted S9 runtime receipt mencatat natural SOLVUSDT exact FAST:
+- PASS_OBSERVATION_ONLY;
+- WAIT_1M_MICRO_BREAKOUT;
+- causal closed-bar cutoff;
+- decision authority NONE;
+- no READY/PAPER/Telegram/BE/LIVE mutation.
+
+Point-in-time current sample pada S7:
+- KATUSDT;
+- OID UO-ba536e1f9343add7accf;
+- Generation UG-23288bc745b2f6865ffa;
+- M19 WAIT_EXECUTION_READINESS;
+- frozen entry 0.00422 / observed 0.00422 / deviation 0.0%;
+- closed 1M cutoff 2026-10-27T23:37:59.999Z;
+- latest closed 1M 0.00421 vs prior-five high 0.00422;
+- WAIT_1M_MICRO_BREAKOUT;
+- causal_boundary_verified=true;
+- authority NONE / READY mutation false.
+
+Tidak ada durable historical observer ledger selain current M19 state. Karena itu S7 tidak mengklaim historical natural CLOSED_1M_BREAKOUT_OBSERVED jika evidence tersebut memang tidak tersimpan.
+
+### Scoped exact case replay
+
+Exact deployed observer direplay memakai official Binance Spot historical 1M/5M closed candles pada original M19 evaluation boundary. Untuk row yang natural shortlist akan tolak, direct '_observe_one()' hanya dicatat sebagai raw diagnostic, bukan production fetch.
+
+#### TREE — near-entry case dan sparse-1M limitation
+
+Identity:
+UO-194b60eb0c1816747db2 / UG-56b76fa724c5bd615960.
+
+M19 2026-10-23T22:09:55.068458Z:
+- WAIT_EXECUTION_READINESS / WAIT_5M_RECLAIM_OR_HL;
+- frozen entry 0.0407;
+- latest closed 5M 0.0411 at 22:04:59.999Z;
+- deviation 0.982801%, masih di dalam 1.25%;
+- exact shortlist semantics = SELECT.
+
+Closed-1M packet berisi 80 causal bars sampai 22:08:59.999Z. Tetapi alternating_swing_chain dan structure_events sama-sama belum memiliki confirmed 1M structure pada window tick-flat tersebut. '_timeframe_snapshot()' menghasilkan status PASS, available=false, causal=true, zero confirmed swing/event. Observer kemudian menghasilkan WAIT_1M_STRUCTURE_UNVERIFIED.
+
+Ini real coverage limitation, tetapi belum terbukti menyebabkan missed move. Pada boundary yang sama:
+- latest 1M close 0.0413;
+- prior-five closed 1M maximum high 0.0414;
+- raw condition close > prior_5_high = false.
+
+M19 berikutnya pada 22:29:54.686150Z:
+- closed 5M 0.0413;
+- deviation 1.474201%;
+- shortlist = FAR_FROM_FROZEN_ENTRY;
+- raw 1M diagnostic juga belum breakout dan belum memiliki confirmed 1M swing structure.
+
+Jadi menghapus structure-availability guard tidak akan menghasilkan trigger valid pada dua boundary TREE yang diperiksa.
+
+#### HAEDAL — protective timing control
+
+Identity:
+UO-5f78f605645863392823 / UG-34487834dbaaa6aff5d3.
+
+M19 2026-10-24T10:25:27.634645Z:
+- WAIT_EXECUTION_READINESS / WAIT_5M_RECLAIM_OR_HL;
+- frozen 0.0189;
+- closed 5M 0.01988;
+- deviation 5.185185%;
+- shortlist = FAR_FROM_FROZEN_ENTRY.
+
+Raw 1M diagnostic:
+- cutoff 10:24:59.999Z;
+- close 0.01988;
+- prior-five high 0.01994;
+- WAIT_1M_MICRO_BREAKOUT.
+
+S6 sudah menunjukkan episode ini tidak mencapai +4% dalam 24h dan mengalami downside material. Near-entry exclusion bertindak sebagai protective anti-chase boundary pada control ini.
+
+#### DODO-27 — positive READY control tetapi sudah jauh dari frozen origin
+
+Identity:
+UO-57f5e0d28981da004822 / UG-30678b28df3598e26ed6.
+
+M19 WAIT_EXECUTION_READINESS pada 2026-10-27T00:48:47.497058Z:
+- frozen 0.02379;
+- closed 5M 0.02487;
+- deviation 4.539723%;
+- natural shortlist = FAR_FROM_FROZEN_ENTRY;
+- raw 1M = WAIT_1M_MICRO_BREAKOUT, 0.02493 vs prior-five high 0.02498.
+
+M19 QUALIFIED_RESEARCH_CANDIDATE pada 2026-10-27T01:12:06.485751Z:
+- M21 CANONICAL_READY beberapa detik kemudian;
+- frozen tetap 0.02379;
+- closed 5M 0.02505;
+- deviation 5.296343%;
+- observer shortlist tetap FAR_FROM_FROZEN_ENTRY;
+- raw 1M = WAIT_1M_MICRO_BREAKOUT, 0.02495 vs prior-five high 0.02505.
+
+Ini penting untuk S8 execution anti-chase/effective R:R, bukan alasan melemahkan S7 1.25% observer boundary. Canonical chain dapat menjadi READY ketika observer secara benar menolak mengejar frozen origin yang sudah jauh.
+
+#### OSMO / ANIME — resistance tidak boleh dibypass 1M
+
+OSMO:
+UO-8536483c261229ef7faa / UG-12f9790951868d6b84c1.
+
+ANIME:
+UO-48eafa93113956c122bb / UG-2b4c6eee19a6ddb15ceb.
+
+Pada scoped M19 boundary keduanya WAIT_ACTIVE_RESISTANCE. Exact shortlist replay menghasilkan NOT_NEAR_QUALIFICATION sebelum fetch 1M, termasuk OSMO walaupun deviation hanya sekitar 1.21%.
+
+Ini authority separation yang benar: 1M micro breakout tidak boleh override active resistance. ANIME negative-control outcome dari S6 memperkuat boundary ini.
+
+### Shortlist semantics / regression
+
+Exact deployed shortlist replay:
+1. TREE early -> SELECT;
+2. TREE later -> FAR_FROM_FROZEN_ENTRY;
+3. HAEDAL -> FAR_FROM_FROZEN_ENTRY;
+4. DODO READY -> FAR_FROM_FROZEN_ENTRY;
+5. OSMO WAIT_ACTIVE_RESISTANCE -> NOT_NEAR_QUALIFICATION;
+6. ANIME WAIT_ACTIVE_RESISTANCE -> NOT_NEAR_QUALIFICATION.
+
+Result: **6/6 PASS**.
+
+Focused active-release observer + M37 projection regression:
+**11 passed**.
+
+Git/runtime SHA256 parity:
+- scripts/spot_v4_final_qualification_v1.py = b449c420680d7973d7fbb9814389f903849659e9a5b3086b2593d60f9e563c8f;
+- screener_v33/spot_v4/native_htf_structure_v1.py = 0b8bd2c31ae5cc09407dfee2baeaff409bd010997706a0babfe2d729d2c9f464;
+- screener_v33/client.py = 71f1f6385b9aac006f0941ad8484779d359936e65532eca9be17c024289eb235.
+
+Semua Git/runtime sama.
+
+Official Binance API documentation direcheck pada sesi ini. Spot API changelog tetap last-updated 2026-09-18; tidak ditemukan perubahan Kline close-time contract yang relevan. Existing client tetap memfilter close_time <= as_of.
+
+### S7 disposition
+
+**NO code repair / NO threshold change.**
+
+Terbukti:
+- exact identity, closed candle, bounded, no authority, fail closed;
+- observer tidak dapat bypass Lane/resistance/M19;
+- near-entry filter mencegah chase pada HAEDAL/DODO-like extended candidates;
+- current KAT dan prior SOLV bekerja observation-only;
+- TREE menunjukkan real sparse-1M structure-availability limitation.
+
+Belum terbukti:
+- belum ada retained natural CLOSED_1M_BREAKOUT_OBSERVED yang menunjukkan timing improvement;
+- belum ada scoped case raw valid 1M breakout=true yang ditekan oleh sparse-structure limitation pada actual eligible boundary;
+- maka perubahan structure guard atau 1.25% boundary masih spekulatif.
+
+Retain untuk sesi berikut:
+- SPARSE_1M_STRUCTURE_COVERAGE_LIMIT hanya direpair bila ada causal near-entry case dengan raw micro-breakout=true tetapi observer WAIT_1M_STRUCTURE_UNVERIFIED;
+- DODO READY pada +5.296% dari frozen entry memperkuat pertanyaan anti-chase S3/S8;
+- current S8 anchor: MTL UO-6cc55e3b3f1ebef8266f / UG-adf5fea04702fe0da841, frozen 0.2616 vs observed 0.2705 (+3.4021%), anti-chase NOT_EVALUATED, M19 WAIT_EXECUTION_READINESS setelah BREAKOUT_RETEST_ACCEPTED.
+
+Roadmap next: **Sesi 8 — execution anti-chase + effective R:R**, membawa DODO, MTL, SYN, LSK dan S6 economic-room OSMO/TREE. Wajib membuktikan actual admission/fillability terhadap immutable plan sebelum mengubah owner.
+
+**Runtime/deploy boundary:** documentation-only Git update. FAST 1M tetap ON DEV observation-only; SWING 1W tetap OFF. Tidak ada app deploy, restart, state rewrite atau mutation READY/PAPER/Telegram/BE/LIVE.
