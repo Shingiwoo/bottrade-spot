@@ -1,3 +1,17 @@
+## M27/M37 Macro Weekend W43/W44 presentation repair — 27 October 2026
+
+**P0-1 CLOSED on VPS:** GitHub PR #1717 merged as `6dafaea2ce9a5753c4fa1e0951c62a0d33f997b8` (reviewed patch HEAD `cf132f1a270ff079351bb66503a1a376aef4fa5d`). Scope R1 isolated presentation-only, exactly existing `spot_v4_web/static/{macro.html,macro.js,macro-summary-modal.js,index.html}`. No publisher, M1/M2/M3/M7, READY, PAPER, BE, LIVE or scheduler edits.
+
+- **Root symptom:** static W43/W44 labels in /macro and Live Monitor, hardcoded 29 Oct FOMC and GDP/PCE values; comparison of unrelated baseline actual counts. Source weekend reviewed packet was dated 24 Oct and necessarily STALE by the original 4h source age gate.
+- **Repair:** dynamic validated `week_review`/`next_week_preview`, FOMC/GDP/PCE event time from the exact weekend packet; historical/stale warning and actual-week identity guard. Frozen hash evidence and existing 4h stale contract unchanged.
+- **Tests:** exact patch SHA `cf132f1a270ff079351bb66503a1a376aef4fa5d` checked via local Python publisher/read positive, stale >4h, tampered hash fail-closed, UI/static assertions, Node syntax and Python compile. No paid CI.
+- **Runtime deployment:** immutable Web release `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-period-cf132f1a-20261027`; previous immutable rollback release `web-private-auth-ui-c2081e44-20261027` preserved. Root guarded exact source SHA and original `presentation/current` target, installed four Web assets in new release, switched current symlink and restarted only `fresh-rotation-web.service`. No BS/PAPER restart.
+- **Production verification:** loopback GET `/health`, `/api/v3/macro-roadmap`, `/macro`, `/`, `/static/macro.js`, `/static/macro-summary-modal.js` all HTTP200; assertions for updated labels/asset content PASS. API Macro remains PARTIAL with baseline `MW-2026-W44-OPERATOR-PARTIAL-v1`; no fabricated source-freshness claim.
+- **Rollback:** root operator atomically switches `presentation/current` back to preserved `web-private-auth-ui-c2081e44-20261027` then restarts only `fresh-rotation-web.service`; verify /health and /macro. Never delete previous immutable release.
+
+---
+
+
 ## CURRENT M01–M40 repair/access architecture delta — 27 October 2026, 11:57 WIB
 
 > Read-only verification source: Git main `81c70711c6cc4864547927cae33d457753b82375`; SentinelX control-plane VPS sampled at 2026-10-27T04:57Z. This overrides prior point-in-time unit/release/data-state assertions below, not the established M01–M40 root/UID/access requirements or canonical 12-sector freeze. No code/systemd/source-state mutation in this documentation session.
