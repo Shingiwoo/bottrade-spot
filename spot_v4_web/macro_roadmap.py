@@ -283,6 +283,14 @@ def build_macro_roadmap(research_root: Path | str,
         eid = str(e["event_id"])
         fr = forecasts.get(eid) or {}
         actual = _event_actual(root, baseline, eid)
+        # M2's own lifecycle distinguishes pre-T0 SCHEDULED from
+        # post-T0 WAIT_OFFICIAL. A Web read must never claim an official
+        # actual is delayed before its source release time.
+        scheduled_at = _stamp(e.get("scheduled_at_utc"))
+        if (actual.get("actual_verified") is not True
+                and scheduled_at is not None
+                and scheduled_at > moment.astimezone(timezone.utc)):
+            actual["status"] = "SCHEDULED"
         actual["forecast_assessment"] = _forecast_assessment(fr, actual)
         events.append({
             "event_id": eid, "event_name": e.get("event_name"),
