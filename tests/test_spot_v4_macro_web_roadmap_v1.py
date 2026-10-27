@@ -175,5 +175,56 @@ class MacroRoadmapPresentationTests(unittest.TestCase):
 
 
 
+    def test_prerelease_event_scheduled_then_waits_official_after_t0(self):
+        before=datetime(2026,10,19,13,55,tzinfo=timezone.utc)
+        row=build_macro_roadmap(self.research,now=before)["events"][0]
+        self.assertEqual(row["correction"]["status"],"SCHEDULED")
+        self.assertIsNone(row["correction"]["actual"])
+        self.assertIs(row["correction"]["actual_verified"],False)
+        self.assertEqual(row["correction"]["forecast_assessment"]["status"],"WAIT_OFFICIAL")
+        after=build_macro_roadmap(self.research,now=self.when)["events"][0]
+        self.assertEqual(after["correction"]["status"],"WAIT_OFFICIAL")
+        self.assertIsNone(after["correction"]["actual"])
+
+    def test_web_m2_renders_scheduled_distinct_from_wait_official(self):
+        import subprocess
+        root=Path(__file__).resolve().parents[1]
+        code=(root/"spot_v4_web/static/macro.js").read_text()
+        beg=code.index("function renderEvents(rows) {")
+        end=code.index("function renderDaily(rows) {",beg)
+        script=r"""
+const assert=require("node:assert/strict");
+const holder={children:[],replaceChildren(){this.children=[]},
+ appendChild(n){this.children.push(n)}};
+const $=key=>key==="macroEventRows"?holder:null;
+const document={createElement:tag=>({tag,children:[],textContent:"",
+ appendChild(n){this.children.push(n)}})};
+const appendText=(parent,tag,txt)=>{
+ const node=document.createElement(tag);node.textContent=String(txt??"—");
+ parent.appendChild(node);return node;
+};
+const dateWib=x=>x;
+const numberOrDash=x=>String(x??"—");
+const fmt=x=>String(x??"—");
+const make=status=>[{
+ event_id:"FED-FOMC-2026-10-28",
+ event_name:"Federal Reserve FOMC Policy Decision",
+ release_time_wib:"2026-10-29T01:00:00+07:00",
+ forecast:{low:null,high:null,exact_consensus_as_of_unverified:true},
+ correction:{status,actual_verified:false,actual:null}
+}];
+renderEvents(make("SCHEDULED"));
+assert.equal(holder.children.length,1);
+assert.equal(holder.children[0].children[5].textContent,"BELUM RILIS");
+assert.equal(holder.children[0].children[6].children[0].textContent,"BELUM JADWAL RILIS");
+renderEvents(make("WAIT_OFFICIAL"));
+assert.equal(holder.children[0].children[5].textContent,"WAIT_OFFICIAL");
+assert.equal(holder.children[0].children[6].children[0].textContent,"Menunggu hasil terverifikasi");
+console.log("M2_SCHEDULED_WAIT_OFFICIAL_UI_PASS");
+"""
+        subprocess.run(["node","-e",code[beg:end]+"\n"+script],check=True)
+
+
+
 if __name__ == "__main__":
     unittest.main()
