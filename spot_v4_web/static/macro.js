@@ -469,11 +469,13 @@ function renderEvents(rows) {
       && typeof row.reported_actual?.value === "number"
       ? row.reported_actual : null;
     appendText(tr, "td", correction.actual_verified === true ? fmt(correction.actual)
-      : reported ? fmt(reported.value) + " · TERLAPOR" : "WAIT_OFFICIAL",
+      : reported ? fmt(reported.value) + " · TERLAPOR"
+      : correction.status === "SCHEDULED" ? "BELUM RILIS" : "WAIT_OFFICIAL",
       correction.actual_verified === true ? "good" : "warn");
     const status = document.createElement("td");
     appendText(status, "strong", correction.actual_verified === true ? "OFFICIAL ACTUAL"
-      : reported ? "HASIL RILIS TERLAPOR · M2 BELUM VERIFIED" : "Menunggu hasil terverifikasi",
+      : reported ? "HASIL RILIS TERLAPOR · M2 BELUM VERIFIED"
+      : correction.status === "SCHEDULED" ? "BELUM JADWAL RILIS" : "Menunggu hasil terverifikasi",
       correction.actual_verified === true ? "good" : "warn");
     if (correction.actual_verified === true) {
       const assessment = correction.forecast_assessment || {};
