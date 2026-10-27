@@ -100,7 +100,7 @@ def test_weekly_unavailable_never_fabricates_structure(monkeypatch):
     assert r["contexts"][0]["event_id"] is None
 
 
-def test_swing_symbol_dedup_and_two_request_cap(monkeypatch):
+def test_swing_symbol_dedup_and_one_request_cap(monkeypatch):
     import scripts.spot_v4_final_qualification_v1 as mod
     calls=[]
     monkeypatch.setattr(mod, "build_native_weekly_structure_v1",
@@ -118,8 +118,8 @@ def test_swing_symbol_dedup_and_two_request_cap(monkeypatch):
     r=build_conditional_swing_1w_shadow(
         entry_policy_state=p,qualification_state=q,client=object(),evaluated_at=NOW,
     )
-    assert len(calls)==2 and r["fetch_count"]==2
-    assert r["skip_reasons"]["CAP_NOT_FETCHED"]==3
+    assert len(calls)==1 and r["fetch_count"]==1
+    assert r["skip_reasons"]["CAP_NOT_FETCHED"]==4
 
 
 def test_native_weekly_closed_bar_positive_structure_is_causal():

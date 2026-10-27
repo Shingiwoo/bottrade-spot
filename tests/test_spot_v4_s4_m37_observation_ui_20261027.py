@@ -53,3 +53,15 @@ def test_existing_only_inplace_owner_contract_has_no_new_runtime_modules():
         "spot_v4_web/conditional_structure_projection.py",
     ):
         assert not (ROOT / rel).exists()
+
+
+def test_observer_request_cap_cannot_consume_entire_parent_timeout():
+    child = (ROOT / "scripts/spot_v4_final_qualification_v1.py").read_text(encoding="utf-8")
+    parent = (ROOT / "scripts/spot_v4_strategy_matrix_shadow_v1.py").read_text(encoding="utf-8")
+    uds = (ROOT / "screener_v33/spot_v4/s8_public_market_uds_client_v1.py").read_text(encoding="utf-8")
+    assert "MAX_CANDIDATES = 2" in child
+    assert "MAX_SWING_PER_RUN = 1" in child
+    assert "MAX_COMBINED_CONDITIONAL_REQUESTS = 3" in child
+    assert "sock.settimeout(12)" in uds
+    assert "timeout=60" in parent
+    assert 3 * 12 < 60
