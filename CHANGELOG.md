@@ -8722,3 +8722,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Steady FAST cycles completed success/0; latest sampled post-session cycle was 115.102s.
 - SWING 1W was restored OFF because no exact SWING candidate existed and its attempted acceptance cycle failed upstream in Fresh Rotation before M19.
 - Current boundary: FAST ON; SWING OFF / WAIT_NATURAL_EVIDENCE_SWING.
+
+
+### 2026-10-27 — M37 S10 SWING lane natural-evidence audit
+- Historical M19 ledger confirms 42 real SWING events (OSMOUSDT), including one QUALIFIED event on 24 Oct; the SWING path is not architecturally dead.
+- No post-24-Oct lane-rule regression was found; the only relevant evidence-owner change was bounded concurrency with serial identity publication.
+- Current OSMOUSDT returned under a new exact generation classified FAST/PULLBACK/PULLBACK_EXPANSION, proving lane ownership remains generation-specific rather than stale.
+- No SWING rule was loosened. FAST remains ON; SWING remains OFF / WAIT_NATURAL_EVIDENCE_SWING.
