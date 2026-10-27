@@ -555,9 +555,25 @@ function render(data) {
   fill("btcAtForecast", price == null ? "—" : "$" + fmt(price));
   fill("actualCount", String(data.actual_verified_count || 0) + " / " + String(data.event_count || 0));
   fill("eventsCount", (data.event_count || 0) + " event");
-  fill("macroMessage", base.confidence === "LOW"
-    ? "Baseline aktif, tetapi sumber masih PARTIAL. Forecast awal tetap berlaku sebagai skenario, bukan actual atau sinyal trading."
-    : "Baseline aktif · sumber: " + data.status);
+  const evidence=base.completeness || {};
+  const sourceGaps=[
+    ["calendar","kalender"],["consensus","consensus"],
+    ["historical_macro_series","seri historis"],["rates_dxy","rates/DXY"],
+    ["liquidity","likuiditas"],["institutional_flow","ETF/institusi"],
+    ["weekend","event akhir pekan"]
+  ].filter(([key])=>!["VERIFIED","COMPLETE","AVAILABLE","CALENDAR_VERIFIED"].includes(evidence[key]));
+  const missingText=sourceGaps.length
+    ? " · Bukti belum lengkap: "+sourceGaps.slice(0,4).map(([key,label])=>label+"="+(evidence[key]||"UNAVAILABLE")).join("; ")+
+      (sourceGaps.length>4?"; +"+(sourceGaps.length-4)+" lain":"")
+    : "";
+  fill("macroMessage",
+    (base.source_complete===true
+      ? "Sumber baseline M1 terverifikasi lengkap saat dibekukan."
+      : "Sumber baseline M1 PARTIAL/UNATTESTED (bukan data live).")+
+    " Gate: "+(evidence.source_gate||"UNVERIFIED")+
+    " · Confidence: "+(base.confidence||"UNAVAILABLE")+
+    " · Snapshot dibuat "+dateWib(base.generated_at_wib)+missingText+
+    ". Refresh Web tidak memperbarui data pasar atau baseline M1.");
   fill("basePaths", asText(base.base_path));
   fill("bullPaths", asText(base.bull_path));
   fill("bearPaths", asText(base.bear_path));

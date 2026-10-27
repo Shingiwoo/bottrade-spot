@@ -321,9 +321,25 @@ def build_macro_roadmap(research_root: Path | str,
                 daily.append({"day": label, "base": raw, "bull": None, "bear": None})
     revision = _active_revision(root, baseline)
     b = baseline.get("btc_path") or {}
+    # M1 confidence is about forecast uncertainty, NOT source completeness.
+    # A frozen M1 snapshot cannot be called source-complete from confidence
+    # or from a fresh /api GET. Require explicit source evidence at freeze.
+    completeness = baseline.get("completeness")
+    confirmed_complete = (
+        isinstance(completeness, Mapping)
+        and completeness.get("source_complete") is not False
+        and completeness.get("source_gate") == "READY_FOR_REASONING"
+        and completeness.get("calendar") == "CALENDAR_VERIFIED"
+        and all(completeness.get(family) in {"VERIFIED", "COMPLETE", "AVAILABLE"}
+                for family in ("consensus", "historical_macro_series",
+                               "rates_dxy", "liquidity", "institutional_flow", "weekend"))
+        and completeness.get("missing_evidence_hidden") is False
+    )
+    is_partial = baseline.get("macro_confidence") == "LOW" or not confirmed_complete
     response = {
-        **safe_base, "status": "PARTIAL" if baseline.get("macro_confidence") == "LOW"
-        else "AVAILABLE", "reason": None, "read_at_utc": moment.astimezone(
+        **safe_base, "status": "PARTIAL" if is_partial else "AVAILABLE",
+        "reason": "BASELINE_SOURCE_INCOMPLETE_OR_UNATTESTED" if not confirmed_complete else None,
+        "read_at_utc": moment.astimezone(
             timezone.utc).isoformat(),
         "baseline": {"baseline_id": baseline_id, "week_id": baseline.get("week_id"),
                      "generated_at_wib": baseline.get("generated_at_wib"),
@@ -336,8 +352,7 @@ def build_macro_roadmap(research_root: Path | str,
                      "base_path": b.get("base"), "bull_path": b.get("bull"),
                      "bear_path": b.get("bear"), "bull_switch": b.get("bull_switch"),
                      "bear_switch": b.get("bear_switch"),
-                     "source_complete": False if baseline.get("macro_confidence") == "LOW"
-                     else None},
+                     "source_complete": confirmed_complete},
         "events": events, "daily_paths": daily, "revision": revision,
         "revision_status": "PUBLISHED" if revision else "NONE_FOR_CURRENT_WEEK",
         "actual_verified_count": sum(row["correction"]["actual_verified"] for row in events),
