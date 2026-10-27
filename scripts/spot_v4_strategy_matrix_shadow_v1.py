@@ -984,8 +984,29 @@ def _run_final_qualification_sidecar(
     state_root = app_root / "research" / "spot_v4_unified_final_qualification_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    # Shadow-only post-M19 observation. OFF unless explicitly opted in by
+    # the Unified BS operator; no new service and no default kline requests.
+    fast_1m_args: list[str] = []
+    if os.environ.get("SPOT_V4_FAST_1M_SHADOW_ENABLED", "0") == "1":
+        fast_1m_args = [
+            "--fast-1m-shadow",
+            "--fast-1m-state-root",
+            str(app_root / "research" / "spot_v4_fast_conditional_1m_v1"),
+        ]
+    swing_1w_args: list[str] = []
+    if os.environ.get("SPOT_V4_SWING_1W_SHADOW_ENABLED", "0") == "1":
+        swing_1w_args = [
+            "--swing-1w-shadow",
+            "--swing-1w-state-root",
+            str(app_root / "research" / "spot_v4_swing_conditional_1w_v1"),
+        ]
     try:
-        proc = subprocess.run([sys.executable, str(script), "--state-root", str(state_root), *_s8_phase_input_args(app_root, "qualification")], check=False, capture_output=True, text=True, timeout=60)
+        proc = subprocess.run(
+            [sys.executable, str(script), "--state-root", str(state_root),
+             *fast_1m_args, *swing_1w_args,
+             *_s8_phase_input_args(app_root, "qualification")],
+            check=False, capture_output=True, text=True, timeout=60,
+        )
     except Exception as exc:
         return {"status": "FAIL_OPEN", "execution_effect": "NONE", "error_type": type(exc).__name__}
     return {"status": "PASS" if proc.returncode == 0 else "FAIL_OPEN", "execution_effect": "NONE", "returncode": int(proc.returncode), "stdout_tail": (proc.stdout or "")[-2000:], "stderr_tail": (proc.stderr or "")[-2000:]}

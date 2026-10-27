@@ -1549,6 +1549,22 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         fresh(p2a_final_state, now)
     except Unavailable:
         p2a_final_state = {}
+    # Optional post-M19 TF sidecars: exact current and causal match is checked
+    # by the read model; missing/stale packets NEVER invent 1m/1w evidence.
+    try:
+        fast_1m_shadow_state = read(
+            research_root / "spot_v4_fast_conditional_1m_v1/latest.json"
+        )
+        fresh(fast_1m_shadow_state, now)
+    except Unavailable:
+        fast_1m_shadow_state = {}
+    try:
+        swing_1w_shadow_state = read(
+            research_root / "spot_v4_swing_conditional_1w_v1/latest.json"
+        )
+        fresh(swing_1w_shadow_state, now)
+    except Unavailable:
+        swing_1w_shadow_state = {}
     # P7 is an existing native research packet; optional read-only source.
     try:
         p2a_target_state = read(phase_paths["P7"])
@@ -1574,6 +1590,8 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         market_context_as_of=now.isoformat(),
         final_qualification_state=p2a_final_state,
         target_exit_state=p2a_target_state,
+        fast_1m_shadow_state=fast_1m_shadow_state,
+        swing_1w_shadow_state=swing_1w_shadow_state,
     )
 
     market_reference = major_reference or resilience_reference or {}

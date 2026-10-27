@@ -22,6 +22,8 @@ DEFAULT_MARKET_STATE = APP_ROOT / "research" / "spot_v4_unified_market_context_v
 DEFAULT_EVIDENCE_STATE = APP_ROOT / "research" / "spot_v4_final_qualification_inputs_v1" / "latest.json"
 DEFAULT_OWNER_STATE = APP_ROOT / "paper" / "latest_states.json"
 DEFAULT_STATE_ROOT = APP_ROOT / "research" / "spot_v4_unified_final_qualification_v1"
+DEFAULT_FAST_1M_SHADOW_ROOT = APP_ROOT / "research" / "spot_v4_fast_conditional_1m_v1"
+DEFAULT_SWING_1W_SHADOW_ROOT = APP_ROOT / "research" / "spot_v4_swing_conditional_1w_v1"
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -249,6 +251,93 @@ def _run_once(args) -> int:
         "be_mutation": False,
         "live_order_change": False,
     }
+    # Post-M19 observation only. Explicit CLI opt-in; existing deployment keeps
+    # identical fetch count, runtime, and M19/M21/Primary-4 behavior.
+    if getattr(args, "fast_1m_shadow", False):
+        from screener_v33.spot_v4.fast_conditional_1m_structure_v1 import (
+            build_conditional_fast_1m_shadow,
+        )
+        try:
+            micro = build_conditional_fast_1m_shadow(
+                entry_policy_state=entry_state,
+                qualification_state=current,
+                client=client,
+                evaluated_at=current["evaluated_at"],
+            )
+        except Exception as exc:
+            micro = {
+                "model": "SPOT_V4_FAST_CONDITIONAL_CLOSED_1M_STRUCTURE_V1",
+                "status": "WAIT_OBSERVER_ERROR",
+                "evaluated_at": current.get("evaluated_at"),
+                "error_type": type(exc).__name__,
+                "contexts": [],
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+                "telegram_mutation": False,
+                "be_mutation": False,
+                "live_order_change": False,
+            }
+        try:
+            shadow_root = getattr(args, "fast_1m_state_root", DEFAULT_FAST_1M_SHADOW_ROOT)
+            _atomic_json(shadow_root / "latest.json", micro)
+            summary["fast_1m_shadow"] = {
+                "status": micro.get("status"),
+                "fetch_count": micro.get("fetch_count", 0),
+                "contexts": len(micro.get("contexts") or []),
+                "decision_authority": "NONE",
+            }
+        except OSError as exc:
+            summary["fast_1m_shadow"] = {
+                "status": "WAIT_SHADOW_WRITE_ERROR",
+                "error_type": type(exc).__name__,
+                "decision_authority": "NONE",
+            }
+
+    if getattr(args, "swing_1w_shadow", False):
+        from screener_v33.spot_v4.swing_conditional_1w_structure_v1 import (
+            build_conditional_swing_1w_shadow,
+        )
+        try:
+            weekly = build_conditional_swing_1w_shadow(
+                entry_policy_state=entry_state,
+                qualification_state=current,
+                client=client,
+                evaluated_at=current["evaluated_at"],
+            )
+        except Exception as exc:
+            weekly = {
+                "model": "SPOT_V4_SWING_CONDITIONAL_CLOSED_1W_STRUCTURE_V1",
+                "status": "WAIT_OBSERVER_ERROR",
+                "evaluated_at": current.get("evaluated_at"),
+                "source_qualification_evaluated_at": current.get("evaluated_at"),
+                "error_type": type(exc).__name__,
+                "contexts": [],
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+                "telegram_mutation": False,
+                "be_mutation": False,
+                "live_order_change": False,
+            }
+        try:
+            weekly_root = getattr(args, "swing_1w_state_root", DEFAULT_SWING_1W_SHADOW_ROOT)
+            _atomic_json(weekly_root / "latest.json", weekly)
+            summary["swing_1w_shadow"] = {
+                "status": weekly.get("status"),
+                "fetch_count": weekly.get("fetch_count", 0),
+                "contexts": len(weekly.get("contexts") or []),
+                "decision_authority": "NONE",
+            }
+        except OSError as exc:
+            summary["swing_1w_shadow"] = {
+                "status": "WAIT_SHADOW_WRITE_ERROR",
+                "error_type": type(exc).__name__,
+                "decision_authority": "NONE",
+            }
+
     _atomic_json(summary_path, summary)
     print(json.dumps(summary, sort_keys=True))
     return 0
@@ -263,6 +352,20 @@ def main() -> int:
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     parser.add_argument("--upstream-max-age-min", type=float, default=15.0)
     parser.add_argument("--evidence-max-age-min", type=float, default=15.0)
+    parser.add_argument(
+        "--fast-1m-shadow", action="store_true", default=False,
+        help="Opt-in read-only closed-1m FAST observation, never a READY gate",
+    )
+    parser.add_argument(
+        "--fast-1m-state-root", type=Path, default=DEFAULT_FAST_1M_SHADOW_ROOT,
+    )
+    parser.add_argument(
+        "--swing-1w-shadow", action="store_true", default=False,
+        help="Opt-in observational 1W SWING structure after exact M19",
+    )
+    parser.add_argument(
+        "--swing-1w-state-root", type=Path, default=DEFAULT_SWING_1W_SHADOW_ROOT,
+    )
     args = parser.parse_args()
     with _exclusive_state_lock(args.state_root):
         return _run_once(args)

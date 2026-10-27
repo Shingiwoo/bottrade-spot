@@ -597,6 +597,7 @@ function renderCandidateDetail(payload) {
       x.last_event_kind,
       x.last_event_direction,
     ].filter(Boolean);
+    if (x.status === "EXACT_CURRENT_OBSERVATIONAL" && x.observation_only === true && x.decision_authority === "NONE") return (bits.join(" / ") || "closed candle verified") + " · OBS ONLY";
     if (x.status === "EXACT_CURRENT" && bits.length) return bits.join(" / ");
     if (x.availability === "STALE") return "STALE · " + (x.reason || "M10 timeframe stale");
     return "UNAVAILABLE · " + (x.reason || "M10 timeframe not published");
