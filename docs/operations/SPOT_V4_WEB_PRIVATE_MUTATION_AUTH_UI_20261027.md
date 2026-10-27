@@ -65,3 +65,19 @@ Required checks:
 - Wider Focused Position / Candidate suite on patched tree: 50 PASS, 6 FAIL.
 - The same wider suite on an untouched clone of the exact same main: 45 PASS, the exact same 6 FAIL. Therefore novel failures from this repair: 0. The six pre-existing failures are stale historical UI/asset-version assertions.
 - No backend authentication rule was changed.
+
+## Production deployment
+
+- Merged source PR: #1714.
+- Exact merged Git SHA: c2081e4479759d02038043ef4a9de6a268a3bd28.
+- Previous Web release: /home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-m37-inplace-4ae15ca3-20261027.
+- Active Web release: /home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-private-auth-ui-c2081e44-20261027.
+- VPS receipt: /home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-private-auth-ui-c2081e44-20261027-receipt.json.
+- Web health after restart: PASS.
+- Root page helper/version projection: PASS.
+- Candidate page helper/version projection: PASS.
+- Unauthenticated mutation probe before deploy: HTTP 401.
+- Unauthenticated mutation probe after deploy: HTTP 401.
+- Backend auth boundary changed: false.
+- READY/PAPER/BE/live-order mutation: false.
+- Final verdict: PASS_CONTROLLED_DEPLOY.
