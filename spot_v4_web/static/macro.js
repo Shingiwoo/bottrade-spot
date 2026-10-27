@@ -28,8 +28,14 @@ function asText(value) {
 function renderToday(data) {
   const day = data?.daily_today || {};
   const snapshot = day.snapshot;
-  fill("macroTodayStatus", day.status || "NOT_PUBLISHED");
-  if (!snapshot || day.status !== "PUBLISHED") {
+  // Publication is not evidence completeness: M1/Macro Daily can publish
+  // a valid immutable 07 WIB snapshot with explicitly partial macro sources.
+  const published=day.status==="PUBLISHED" && snapshot;
+  const evidenceComplete=published && snapshot.source_complete===true;
+  fill("macroTodayStatus",published
+    ? "PUBLISHED · "+(evidenceComplete?"SOURCE_COMPLETE":"PARTIAL_SOURCE")
+    : (day.status || "NOT_PUBLISHED"));
+  if (!published) {
     fill("macroTodayMeta", "Snapshot harian 07.00 WIB belum terbit atau belum valid. Roadmap mingguan di atas tetap menjadi peta awal.");
     fill("macroTodayBase", "Menunggu sumber candle BTC yang sudah close.");
     fill("macroTodayBull", "Menunggu sumber.");
@@ -45,7 +51,13 @@ function renderToday(data) {
     " · Cutoff: " + dateWib(snapshot.cutoff_utc) +
     " · Disimpan: " + dateWib(snapshot.captured_at_utc) +
     " · " + (snapshot.capture_timing === "ON_TIME" ? "Snapshot tepat waktu" : "Rekonstruksi terlambat dari candle tertutup") +
-    " · DXY/yield/flow: BELUM TERVERIFIKASI");
+    (evidenceComplete
+      ? " · Bukti sumber ditandai lengkap pada snapshot"
+      : " · SUMBER PARSIAL: "+(
+          Array.isArray(snapshot.source_limitations) && snapshot.source_limitations.length
+            ? snapshot.source_limitations.join(", ")
+            : "kelengkapan sumber tidak terattestasi"))+
+      " · PUBLISHED bukan verifikasi semua faktor macro");
   const post = day.post_release || {};
   const events = Array.isArray(post.events) ? post.events : [];
   let summary = "Pasca-rilis: " + (post.status || "NO_NEW_OFFICIAL_EVENT") + ".";
