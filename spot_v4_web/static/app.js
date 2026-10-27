@@ -1351,7 +1351,6 @@ function refreshPrimarySonarDialog(){
 function lifecycleTfText(row, name) {
   const x = row?.current_structure?.timeframes?.[name] || {};
   const bits = [x.latest_high_label, x.latest_low_label, x.last_event_kind, x.last_event_direction].filter(Boolean);
-  if (x.status === "EXACT_CURRENT_OBSERVATIONAL" && x.observation_only === true && x.decision_authority === "NONE") return (bits.join("/") || "closed candle verified") + " · OBS ONLY";
   if (x.status === "EXACT_CURRENT" && bits.length) return bits.join("/");
   if (x.availability === "STALE") return "STALE · " + (x.reason || "M10 stale");
   return "UNAVAILABLE · " + (x.reason || "M10 not published");
@@ -1455,7 +1454,6 @@ function primaryMtfFacts(row) {
       x.last_event_kind,
       x.last_event_direction,
     ].filter(Boolean);
-    if (x.status === "EXACT_CURRENT_OBSERVATIONAL" && x.observation_only === true && x.decision_authority === "NONE") return (bits.join(" / ") || "closed candle verified") + " · OBS ONLY";
     if (x.status === "EXACT_CURRENT" && bits.length) return bits.join(" / ");
     if (x.availability === "STALE") return "STALE · " + (x.reason || "M10 timeframe stale");
     return "UNAVAILABLE · " + (x.reason || "M10 timeframe not published");
@@ -1472,7 +1470,7 @@ function primaryMtfFacts(row) {
       + '<div><dt>HTF M10 · 1H</dt><dd>' + safeText(tf("1h")) + '</dd></div>'
       + '<div><dt>LTF M10 · 15M</dt><dd>' + safeText(tf("15m")) + '</dd></div>'
       + '<div><dt>LTF M10 · 5M</dt><dd>' + safeText(tf("5m")) + '</dd></div>'
-      + '<div><dt>' + safeText(["1w","1m"].some(k => s?.timeframes?.[k]?.status === "EXACT_CURRENT_OBSERVATIONAL") ? "LANE OBS · 1W / 1M" : "LANE GAP · 1W / 1M") + '</dt><dd>' + safeText(tf("1w") + " · " + tf("1m")) + '</dd></div>'
+      + '<div><dt>LANE GAP · 1W / 1M</dt><dd>' + safeText(tf("1w") + " · " + tf("1m")) + '</dd></div>'
     : '<div><dt>STRUCTURE M10</dt><dd>UNAVAILABLE · exact-current identity not verified</dd></div>';
   const exactQualification = q.status === "EXACT_CURRENT_M19_QUALIFICATION"
     ? '<div><dt>QUALIFICATION M19</dt><dd>'
