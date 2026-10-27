@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from .comparative_selection import compare_current_candidates
 from .comparative_market_rs import (verified_opportunity_market_rs, verified_source_flow_liquidity, verified_p6_previous_cycle_pending, verified_source_p6_entry_context, verified_p7_rr_room_proxy)
 from datetime import datetime, timezone
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
 SCHEMA_VERSION = "1.5.0"
@@ -44,6 +44,161 @@ def _utc(value: Any) -> datetime | None:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc)
+
+
+
+# Existing M37 read-model helper; exact-current observation only, no READY authority.
+_CONDITIONAL_TF_SOURCES = {
+    "1w": ("SWING", "SPOT_V4_SWING_CONDITIONAL_CLOSED_1W_STRUCTURE_V1"),
+    "1m": ("FAST", "SPOT_V4_FAST_CONDITIONAL_CLOSED_1M_STRUCTURE_V1"),
+}
+
+
+def _conditional_utc(value: Any) -> datetime | None:
+    try:
+        if isinstance(value, datetime):
+            stamp = value
+        else:
+            stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if stamp.tzinfo is None or stamp.utcoffset() is None:
+            return None
+        return stamp.astimezone(timezone.utc)
+    except (ValueError, TypeError):
+        return None
+
+
+def _project_conditional_tf(
+    *,
+    timeframe: str,
+    packet: Mapping[str, Any] | None,
+    row: Mapping[str, Any],
+    current_qualification: Mapping[str, Any],
+    current_structure: Mapping[str, Any],
+    evaluated_at: Any,
+) -> dict[str, Any] | None:
+    if timeframe not in _CONDITIONAL_TF_SOURCES:
+        return None
+    expected_lane, expected_model = _CONDITIONAL_TF_SOURCES[timeframe]
+    state = packet if isinstance(packet, Mapping) else {}
+    qual = current_qualification if isinstance(current_qualification, Mapping) else {}
+    struct = current_structure if isinstance(current_structure, Mapping) else {}
+    q_at = _conditional_utc(qual.get("evaluated_at"))
+    at = _conditional_utc(evaluated_at)
+    observed = _conditional_utc(state.get("evaluated_at"))
+    source_at = _conditional_utc(state.get("source_qualification_evaluated_at"))
+    if not (q_at and at and observed and source_at):
+        return None
+    if (
+        state.get("model") != expected_model
+        or state.get("status") != "PASS_OBSERVATION_ONLY"
+        or state.get("decision_authority") != "NONE"
+        or state.get("execution_effect") != "NONE"
+        or state.get("ready_mutation") is not False
+        or state.get("paper_mutation") is not False
+        or state.get("telegram_mutation") is not False
+        or state.get("be_mutation") is not False
+        or state.get("live_order_change") is not False
+        or qual.get("status") != "EXACT_CURRENT_M19_QUALIFICATION"
+        or struct.get("status") != "EXACT_CURRENT_M10_STRUCTURE"
+        or str(qual.get("lane") or "").upper() != expected_lane
+        or q_at != source_at
+        or observed != source_at
+        or observed > at
+        or (at-observed).total_seconds() > 600
+    ):
+        return None
+    oid = str(row.get("opportunity_id") or "")
+    gid = str(qual.get("generation_id") or "")
+    mcid = str(qual.get("market_context_id") or "")
+    symbol = str(row.get("symbol") or "").upper()
+    if not all((oid, gid, mcid, symbol)):
+        return None
+    if row.get("generation_id") and str(row.get("generation_id")) != gid:
+        return None
+    if (str(struct.get("market_context_id") or "") != mcid
+            or str(qual.get("opportunity_id") or "") != oid):
+        return None
+    contexts = state.get("contexts") if isinstance(state.get("contexts"), list) else []
+    matches = [r for r in contexts if isinstance(r, Mapping)
+               and str(r.get("opportunity_id") or "") == oid]
+    if len(matches) != 1:
+        return None
+    evidence = matches[0]
+    if (
+        str(evidence.get("symbol") or "").upper() != symbol
+        or str(evidence.get("generation_id") or "") != gid
+        or str(evidence.get("market_context_id") or "") != mcid
+        or evidence.get("generation_seq") != qual.get("generation_seq")
+        or not qual.get("entry_policy_id")
+        or evidence.get("entry_policy_id") != qual.get("entry_policy_id")
+        or not qual.get("qualification_id")
+        or evidence.get("qualification_id") != qual.get("qualification_id")
+        or evidence.get("qualification_status") != qual.get("qualification_status")
+        or evidence.get("qualification_pass") is not (qual.get("qualification_pass") is True)
+        or str(evidence.get("lane") or "").upper() != expected_lane
+        or evidence.get("timeframe") != timeframe
+        or evidence.get("causal_boundary_verified") is not True
+        or evidence.get("decision_authority") != "NONE"
+        or evidence.get("execution_effect") != "NONE"
+        or evidence.get("ready_mutation") is not False
+        or evidence.get("live_order_change") is not False
+        or not evidence.get("event_id")
+    ):
+        return None
+    closed = _conditional_utc(evidence.get("closed_bar_cutoff"))
+    if not closed or closed > observed or closed > at:
+        return None
+    limit = 120 if timeframe == "1m" else 14*86400
+    if (at-closed).total_seconds() > limit:
+        return None
+
+    if timeframe == "1m":
+        if (evidence.get("status") not in
+                {"CLOSED_1M_BREAKOUT_OBSERVED", "WAIT_1M_MICRO_BREAKOUT"}):
+            return None
+        structure = evidence.get("structure") if isinstance(evidence.get("structure"), Mapping) else {}
+        return {
+            "status": "EXACT_CURRENT_OBSERVATIONAL",
+            "availability": "AVAILABLE",
+            "source": expected_model, "timeframe": "1m",
+            "closed_bar_cutoff": evidence.get("closed_bar_cutoff"),
+            "causal_boundary_verified": True,
+            "latest_high_label": structure.get("latest_high_label"),
+            "latest_low_label": structure.get("latest_low_label"),
+            "bias": structure.get("bias"),
+            "last_event_kind": evidence.get("last_1m_event_kind"),
+            "last_event_direction": evidence.get("last_1m_event_direction"),
+            "micro_breakout_observed": evidence.get("trigger_observed") is True,
+            "observation_only": True, "ready_authority": False,
+            "decision_authority": "NONE", "execution_effect": "NONE",
+        }
+
+    if evidence.get("status") != "EXACT_1W_OBSERVATION" or evidence.get("available") is not True:
+        return None
+    structure = evidence.get("structure") if isinstance(evidence.get("structure"), Mapping) else {}
+    event = structure.get("last_event") if isinstance(structure.get("last_event"), Mapping) else {}
+    snr = evidence.get("support_resistance") if isinstance(evidence.get("support_resistance"), Mapping) else {}
+    return {
+        "status": "EXACT_CURRENT_OBSERVATIONAL",
+        "availability": "AVAILABLE", "source": expected_model,
+        "timeframe": "1w",
+        "closed_bar_cutoff": evidence.get("closed_bar_cutoff"),
+        "causal_boundary_verified": True,
+        "latest_high_label": structure.get("latest_high_label"),
+        "latest_low_label": structure.get("latest_low_label"),
+        "bias": structure.get("bias"),
+        "last_event_kind": event.get("kind"),
+        "last_event_direction": event.get("direction"),
+        "last_event_level": event.get("level"),
+        "support_resistance": {
+            "available": snr.get("available"),
+            "nearest_support": snr.get("nearest_support"),
+            "nearest_resistance": snr.get("nearest_resistance"),
+            "causal_boundary_verified": snr.get("causal_boundary_verified"),
+        },
+        "observation_only": True, "ready_authority": False,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+    }
 
 
 def _symbol(value: Any) -> str:
@@ -801,6 +956,8 @@ def _current_qualification_projection(
         "opportunity_id": oid,
         "generation_id": generation_id,
         "generation_seq": generation.get("generation_seq"),
+        "entry_policy_id": qualification.get("entry_policy_id"),
+        "qualification_id": qualification.get("qualification_id"),
         "no_active_generation": False,
         "market_context_id": qualification.get("market_context_id"),
         "evaluated_at": qualification.get("evaluated_at"),
@@ -1408,6 +1565,9 @@ def build_candidate_reconciliation(
     qualification_context_index = _unique_contexts(
         final_qualification_state, "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
     )
+    conditional_timeframe_packets = _as_dict(
+        _as_dict(final_qualification_state).get("conditional_timeframe_observations")
+    )
 
     # P3 read-only exact plan identity projection. A PAPER READY is NOT enough
     # by itself: cross-verify its immutable signal/plan identity against the
@@ -1494,6 +1654,23 @@ def build_candidate_reconciliation(
         current_qualification = _current_qualification_projection(
             row, market_context_index, generation_context_index, qualification_context_index
         )
+        observed_timeframes = {}
+        for tf, packet_name in (("1w", "swing_1w"), ("1m", "fast_1m")):
+            observed_tf = _project_conditional_tf(
+                timeframe=tf,
+                packet=_as_dict(conditional_timeframe_packets.get(packet_name)),
+                row=row,
+                current_qualification=current_qualification,
+                current_structure=current_structure,
+                evaluated_at=now,
+            )
+            if observed_tf:
+                observed_timeframes[tf] = observed_tf
+        if observed_timeframes:
+            current_structure = dict(current_structure)
+            current_structure["timeframes"] = dict(current_structure.get("timeframes") or {})
+            current_structure["timeframes"].update(observed_timeframes)
+            current_structure["conditional_timeframes_observation_only"] = sorted(observed_timeframes)
         rendered.append({
             "symbol": row["symbol"],
             "opportunity_id": row.get("opportunity_id"),

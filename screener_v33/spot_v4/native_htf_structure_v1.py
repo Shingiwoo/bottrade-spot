@@ -508,11 +508,108 @@ def build_fast_15m_pattern_evidence_v1(
     return result
 
 
+WEEKLY_STRUCTURE_MODEL_V1 = "SPOT_V4_NATIVE_WEEKLY_STRUCTURE_V1"
+WEEKLY_STRUCTURE_SPEC_V1 = {"limit": 160, "left": 3, "right": 2}
+
+
+def build_native_weekly_structure_v1(
+    *,
+    client: Any,
+    symbol: str,
+    as_of: Any,
+) -> dict[str, Any]:
+    """Opt-in 1W closed-candle structural evidence, without decision authority.
+
+    This function is deliberately NOT included in the global HTF fetch loop:
+    it must only be called for an explicitly selected SWING opportunity.
+    """
+    observed = _parse_dt(as_of)
+    sym = str(symbol or "").upper().strip()
+    result: dict[str, Any] = {
+        "model": WEEKLY_STRUCTURE_MODEL_V1,
+        "schema_version": "1.0.0",
+        "timeframe": "1w",
+        "symbol": sym or None,
+        "market_data_as_of": _iso(observed),
+        "status": "WAIT_WEEKLY_STRUCTURE",
+        "available": False,
+        "causal_boundary_verified": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    if not sym or observed is None:
+        result["status"] = "WAIT_WEEKLY_IDENTITY"
+        return result
+    try:
+        import pandas as pd
+
+        frame = client.get_klines(
+            sym, "1w", WEEKLY_STRUCTURE_SPEC_V1["limit"],
+            as_of=pd.Timestamp(observed),
+        )
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        result["status"] = "WAIT_WEEKLY_FETCH"
+        result["error_type"] = type(exc).__name__
+        return result
+
+    if frame is None or getattr(frame, "empty", True) or "close_time" not in frame:
+        result["status"] = "WAIT_WEEKLY_CLOSED_BARS"
+        return result
+    closes = [_parse_dt(value) for value in frame["close_time"]]
+    if any(value is None for value in closes):
+        result["status"] = "WAIT_WEEKLY_CLOSED_BAR_CHRONOLOGY"
+        return result
+    if any(value >= other for value, other in zip(closes, closes[1:])):
+        result["status"] = "WAIT_WEEKLY_CLOSED_BAR_CHRONOLOGY"
+        return result
+    if closes[-1] > observed or any(value > observed for value in closes):
+        result["status"] = "WAIT_WEEKLY_FUTURE_CLOSED_BAR"
+        return result
+    if observed - closes[-1] > timedelta(days=14):
+        result["status"] = "WAIT_WEEKLY_STALE_CLOSED_BAR"
+        return result
+
+    try:
+        snapshot = _timeframe_snapshot(
+            frame,
+            timeframe="1w",
+            left=WEEKLY_STRUCTURE_SPEC_V1["left"],
+            right=WEEKLY_STRUCTURE_SPEC_V1["right"],
+            as_of=observed,
+            include_pattern_evidence=False,
+        )
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        result["status"] = "WAIT_WEEKLY_STRUCTURE_BUILD"
+        result["error_type"] = type(exc).__name__
+        return result
+
+    result.update(snapshot)
+    result["model"] = WEEKLY_STRUCTURE_MODEL_V1
+    result["schema_version"] = "1.0.0"
+    result["symbol"] = sym
+    result["market_data_as_of"] = _iso(observed)
+    result["decision_authority"] = "NONE"
+    result["execution_effect"] = "NONE"
+    result["ready_mutation"] = False
+    result["paper_mutation"] = False
+    result["telegram_mutation"] = False
+    result["be_mutation"] = False
+    result["live_order_change"] = False
+    return result
+
+
 __all__ = [
     "MODEL",
     "SCHEMA_VERSION",
     "HTF_SPECS",
     "build_native_htf_structure",
+    "WEEKLY_STRUCTURE_MODEL_V1",
+    "build_native_weekly_structure_v1",
     "FAST_15M_PATTERN_MODEL_V1",
     "build_fast_15m_pattern_evidence_v1",
 ]
