@@ -8694,3 +8694,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - FAST 1m observer cap reduced from 3 to 2 and SWING 1W from 2 to 1.
 - Combined optional UDS kline maximum is now 3 requests; with the existing 12s UDS timeout this is 36s worst-case broker wait by count, below the existing 60s M19 parent timeout.
 - Both production observer flags remain OFF; no READY/PAPER/Telegram/BE/LIVE semantics changed.
+
+
+### 2026-10-27 — M37 S7 broker-budget deployment acceptance
+- PR #1707 merged/deployed as `0fbe6f5e19e4ea983833e40c9e4504fa4413578c`; natural Unified BS cycle completed success/0 in about 139s.
+- FAST/SWING observer request cap is 2+1; both runtime flags remain OFF.
+- Real UDS transport probe completed 5 requests in 6024.734ms with HTTP200; production G1B sender remains direct-mode / live_quota_governor=false, so observer activation remains HOLD.
+- Rollback receipt: `/opt/bottrade-spot/rollback/m37-s7-budget-0fbe6f5e-20261027T022816Z`.
