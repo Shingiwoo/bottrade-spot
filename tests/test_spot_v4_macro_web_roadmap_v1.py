@@ -98,5 +98,82 @@ class MacroRoadmapPresentationTests(unittest.TestCase):
         self.assertEqual(original,self.base["content_hash"])
 
 
+    def test_high_confidence_never_overrides_partial_source_gate(self):
+        self.base["macro_confidence"]="HIGH"
+        self.base["completeness"]={
+            "calendar":"CALENDAR_PARTIAL",
+            "source_gate":"PARTIAL_READY_FOR_REASONING",
+            "source_complete":False,
+            "consensus":"UNVERIFIED",
+        }
+        self.base["content_hash"]=_canonical_digest(self.base)
+        self._write("baselines/"+self.base["baseline_id"]+".json",self.base)
+        self._write("macro_baseline_active.json",{
+            "baseline_id":self.base["baseline_id"],"week_id":self.base["week_id"],
+            "content_hash":self.base["content_hash"],
+        })
+        data=build_macro_roadmap(self.research,now=self.when)
+        self.assertEqual(data["status"],"PARTIAL")
+        self.assertIs(data["baseline"]["source_complete"],False)
+        self.assertEqual(data["reason"],"BASELINE_SOURCE_INCOMPLETE_OR_UNATTESTED")
+        self.assertEqual(data["baseline"]["completeness"]["calendar"],"CALENDAR_PARTIAL")
+
+    def test_high_confidence_and_missing_source_attestation_fail_closed(self):
+        self.base["macro_confidence"]="HIGH"
+        self.base["completeness"]={"calendar":"CALENDAR_VERIFIED"}
+        self.base["content_hash"]=_canonical_digest(self.base)
+        self._write("baselines/"+self.base["baseline_id"]+".json",self.base)
+        self._write("macro_baseline_active.json",{
+            "baseline_id":self.base["baseline_id"],"week_id":self.base["week_id"],
+            "content_hash":self.base["content_hash"],
+        })
+        result=build_macro_roadmap(self.research,now=self.when)
+        self.assertEqual(result["status"],"PARTIAL")
+        self.assertIs(result["baseline"]["source_complete"],False)
+
+    def test_explicit_complete_evidence_does_not_upgrade_low_confidence(self):
+        self.base["macro_confidence"]="LOW"
+        self.base["completeness"]={
+            "source_complete":True,"source_gate":"READY_FOR_REASONING",
+            "calendar":"CALENDAR_VERIFIED",
+            "consensus":"VERIFIED","historical_macro_series":"AVAILABLE",
+            "rates_dxy":"AVAILABLE","liquidity":"AVAILABLE",
+            "institutional_flow":"AVAILABLE","weekend":"VERIFIED",
+            "missing_evidence_hidden":False,
+        }
+        self.base["content_hash"]=_canonical_digest(self.base)
+        self._write("baselines/"+self.base["baseline_id"]+".json",self.base)
+        self._write("macro_baseline_active.json",{
+            "baseline_id":self.base["baseline_id"],"week_id":self.base["week_id"],
+            "content_hash":self.base["content_hash"],
+        })
+        data=build_macro_roadmap(self.research,now=self.when)
+        self.assertEqual(data["status"],"PARTIAL")
+        self.assertIs(data["baseline"]["source_complete"],True)
+        self.assertIsNone(data["reason"])
+
+    def test_complete_attested_source_high_confidence_available(self):
+        self.base["macro_confidence"]="HIGH"
+        self.base["completeness"]={
+            "source_complete":True,"source_gate":"READY_FOR_REASONING",
+            "calendar":"CALENDAR_VERIFIED",
+            "consensus":"VERIFIED","historical_macro_series":"AVAILABLE",
+            "rates_dxy":"AVAILABLE","liquidity":"AVAILABLE",
+            "institutional_flow":"AVAILABLE","weekend":"VERIFIED",
+            "missing_evidence_hidden":False,
+        }
+        self.base["content_hash"]=_canonical_digest(self.base)
+        self._write("baselines/"+self.base["baseline_id"]+".json",self.base)
+        self._write("macro_baseline_active.json",{
+            "baseline_id":self.base["baseline_id"],"week_id":self.base["week_id"],
+            "content_hash":self.base["content_hash"],
+        })
+        data=build_macro_roadmap(self.research,now=self.when)
+        self.assertEqual(data["status"],"AVAILABLE")
+        self.assertIs(data["baseline"]["source_complete"],True)
+        self.assertEqual(data["execution_effect"],"NONE")
+
+
+
 if __name__ == "__main__":
     unittest.main()
