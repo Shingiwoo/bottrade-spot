@@ -8701,3 +8701,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - FAST/SWING observer request cap is 2+1; both runtime flags remain OFF.
 - Real UDS transport probe completed 5 requests in 6024.734ms with HTTP200; production G1B sender remains direct-mode / live_quota_governor=false, so observer activation remains HOLD.
 - Rollback receipt: `/opt/bottrade-spot/rollback/m37-s7-budget-0fbe6f5e-20261027T022816Z`.
+
+
+## 2026-10-27 — M36 discovery stagger V2 before FAST observer activation
+- Natural baseline cycle with both observers OFF reproduced a 404.232s Pure+Fresh heavy collision.
+- Existing stagger trigger tightened from Pure age 9m to 5.5m and proactive Fresh max-age from 8m to 3m; normal 12m freshness remains unchanged.
+- Corrected S7 documentation: G1B production attestation is not a blocker for the current DEV public-market UDS observer path.
+- FAST/SWING runtime flags remain OFF pending natural cadence acceptance.

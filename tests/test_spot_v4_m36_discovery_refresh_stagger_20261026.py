@@ -28,7 +28,7 @@ def test_legacy_runtime_keeps_default_fresh_age(monkeypatch, tmp_path):
 
 def test_s8_proactively_tightens_fresh_age_when_pure_is_near_stale(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "_S8_UNIFIED_CODE_ROOT", Path("/release/app"))
-    for age in (9.0, 10.5, 11.999):
+    for age in (5.5, 6.983728, 7.198568, 10.5, 11.999):
         _write_pure_summary(tmp_path, tracker_age_minutes_after=age)
         assert (
             mod._s8_fresh_rotation_stagger_max_age(tmp_path)
@@ -42,7 +42,7 @@ def test_s8_does_not_stagger_after_pure_refresh_or_outside_window(monkeypatch, t
     _write_pure_summary(tmp_path, refreshed=True, tracker_age_minutes_after=0.0)
     assert mod._s8_fresh_rotation_stagger_max_age(tmp_path) == 12.0
 
-    _write_pure_summary(tmp_path, refreshed=False, tracker_age_minutes_after=8.99)
+    _write_pure_summary(tmp_path, refreshed=False, tracker_age_minutes_after=5.49)
     assert mod._s8_fresh_rotation_stagger_max_age(tmp_path) == 12.0
 
     _write_pure_summary(tmp_path, refreshed=False, tracker_age_minutes_after=12.01)
@@ -60,7 +60,7 @@ def test_s8_fresh_dispatch_adds_only_conservative_age_override(monkeypatch, tmp_
 
     monkeypatch.setattr(mod, "_S8_UNIFIED_CODE_ROOT", release)
     monkeypatch.setattr(mod, "_s8_unified_code_app", lambda _root: release)
-    monkeypatch.setattr(mod, "_s8_fresh_rotation_stagger_max_age", lambda _root: 8.0)
+    monkeypatch.setattr(mod, "_s8_fresh_rotation_stagger_max_age", lambda _root: 3.0)
 
     calls = []
 
@@ -70,13 +70,13 @@ def test_s8_fresh_dispatch_adds_only_conservative_age_override(monkeypatch, tmp_
 
     monkeypatch.setattr(mod.subprocess, "run", fake_run)
 
-    result = mod._run_bs_fresh_rotation_sidecar(tmp_path, max_age_minutes=8.0)
+    result = mod._run_bs_fresh_rotation_sidecar(tmp_path, max_age_minutes=3.0)
 
     assert result["status"] == "PASS"
     assert result["proactive_refresh_requested"] is True
-    assert result["requested_max_age_minutes"] == 8.0
+    assert result["requested_max_age_minutes"] == 3.0
     command = calls[0][0]
-    assert command[command.index("--max-age-minutes") + 1] == "8.0"
+    assert command[command.index("--max-age-minutes") + 1] == "3.0"
     assert "--state-root" in command
 
 
