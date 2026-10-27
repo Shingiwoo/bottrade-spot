@@ -188,6 +188,10 @@ def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
         return host in {"sca.isr.umich.edu", "www.sca.isr.umich.edu"}
     if event_id.startswith("BEA-TRADE-") and str(event.get("event_name") or "").startswith("U.S. International Trade in Goods and Services"):
         return host == "bea.gov" or host.endswith(".bea.gov")
+    if event_id == "FED-FOMC-2026-10-28":
+        return (source == "https://www.federalreserve.gov/newsevents/2026-october.htm"
+                and event.get("event_name") == "Federal Reserve FOMC Policy Decision"
+                and event.get("scheduled_at_utc") == "2026-10-28T18:00:00Z")
     if event_id.startswith("FED-FOMC-MINUTES-"):
         return (host == "www.federalreserve.gov" or host.endswith(".federalreserve.gov")) and _fed_minutes_url(str(event.get("event_name") or "")) is not None
     return False
@@ -461,6 +465,95 @@ def _fed_minutes_url(event_name: str) -> str | None:
     end_day = int(match.group(3) or match.group(2))
     year = int(match.group(4))
     return f"https://www.federalreserve.gov/monetarypolicy/fomcminutes{year:04d}{month:02d}{end_day:02d}.htm"
+
+
+def _poll_fed_fomc_statement_october_2026(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    """Existing Fed official source: 28-Oct statement and target range ONLY.
+
+    The official Fed calendar is a T0 reference, not an actual. Previous
+    September press releases and unrelated implementation notes fail closed.
+    """
+    if (event.get("event_id") != "FED-FOMC-2026-10-28"
+            or not _approved_m2_adapter(event)):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "FED_FOMC_W44_IDENTITY_INVALID", "network_call_count": 0}
+    due = _parse_ts(event["scheduled_at_utc"])
+    if now.astimezone(UTC) < due:
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
+    url = "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm"
+    response = dict(http_get(url, timeout_seconds))
+    if int(response.get("status_code") or 0) != 200:
+        return {"status": "WAIT_OFFICIAL",
+                "reason": response.get("error") or "FED_FOMC_STATEMENT_UNAVAILABLE",
+                "reference": url, "network_call_count": 1}
+    final = urlparse(str(response.get("final_url") or ""))
+    if (final.scheme != "https" or final.hostname != "www.federalreserve.gov"
+            or final.path != "/newsevents/pressreleases/monetary20261028a.htm"
+            or final.query or final.fragment):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "FED_FOMC_STATEMENT_UNTRUSTED_REDIRECT", "network_call_count": 1}
+    text = _plain_text(str(response.get("body") or ""))
+    if not (re.search(r"\bOctober\s+28,\s+2026\b", text, re.I)
+            and re.search(r"Federal Reserve issues FOMC statement", text, re.I)
+            and re.search(r"For release at 2:00 p\.m\.\s+EDT\b", text, re.I)
+            and re.search(r"The Federal Open Market Committee approved the following statement", text, re.I)):
+        return {"status": "WAIT_OFFICIAL",
+                "reason": "FED_FOMC_OCT28_RELEASE_NOT_ATTESTED", "network_call_count": 1}
+    # Extract the *decision sentence*, not a historical or speculative range
+    # elsewhere on the page. Rates are percentages, not percentage points.
+    decision = re.search(
+        r"\bThe Committee decided to\s+(maintain|raise|increase|reduce|lower|keep|leave|hold)"
+        r"\s+the target range for the federal funds rate\b([^.]*)\.",
+        text, re.I,
+    )
+    if not decision:
+        return {"status": "WAIT_OFFICIAL",
+                "reason": "FED_FOMC_DECISION_NOT_PARSEABLE", "network_call_count": 1}
+    rate = re.search(
+        r"\b(?:to|at)\s+(\d{1,2}(?:-\d{1,2}/\d{1,2}|\.\d{1,3})?)"
+        r"\s+to\s+(\d{1,2}(?:-\d{1,2}/\d{1,2}|\.\d{1,3})?)"
+        r"\s+percent\b", decision.group(2), re.I,
+    )
+    if not rate:
+        return {"status": "WAIT_OFFICIAL",
+                "reason": "FED_FOMC_TARGET_RANGE_NOT_PARSEABLE", "network_call_count": 1}
+
+    def pct(raw: str) -> float:
+        if "-" in raw and "/" in raw:
+            whole, fraction = raw.split("-", 1)
+            numerator, denominator = fraction.split("/", 1)
+            if int(denominator) not in {2, 4, 8}:
+                raise ValueError("UNSUPPORTED_FED_RATE_FRACTION")
+            return int(whole) + int(numerator) / int(denominator)
+        return float(raw)
+
+    try:
+        lower, upper = pct(rate.group(1)), pct(rate.group(2))
+    except (ValueError, ZeroDivisionError):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "FED_FOMC_RATE_FRACTION_INVALID", "network_call_count": 1}
+    if not (0.0 <= lower < upper <= 20.0 and round(upper - lower, 4) in {0.25, 0.5}):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "FED_FOMC_TARGET_RANGE_INVALID", "network_call_count": 1}
+    return {"status": "OFFICIAL_ACTUAL", "network_call_count": 1, "official_actual": {
+        "source_id": "FED:FOMC:POLICY_DECISION:2026-10-28",
+        "source_type": "OFFICIAL_PUBLISHER",
+        "publisher": "Board of Governors of the Federal Reserve System",
+        "reference": url, "retrieved_at": now.astimezone(UTC).isoformat(),
+        "actual_verified": True,
+        "actual": upper,
+        "actual_unit": "PCT_TARGET_UPPER_BOUND",
+        "target_lower_pct": lower,
+        "target_upper_pct": upper,
+        "policy_action": decision.group(1).upper(),
+        "release_date": "2026-10-28",
+    }}
 
 
 def _poll_fed_minutes(
@@ -1069,6 +1162,9 @@ def poll_official_actual(
         return _poll_bea_trade(
             event, now=now, http_get=http_get, timeout_seconds=timeout_seconds
         )
+    if eid == "FED-FOMC-2026-10-28":
+        return _poll_fed_fomc_statement_october_2026(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
     if host == "www.federalreserve.gov" or host.endswith(".federalreserve.gov"):
         return _poll_fed_minutes(
             event, now=now, http_get=http_get, timeout_seconds=timeout_seconds
