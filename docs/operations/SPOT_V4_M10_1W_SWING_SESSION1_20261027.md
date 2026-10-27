@@ -19,3 +19,7 @@ This weekly evidence is **observational** and does not gain authority to mutate 
 4. Exact SHA controlled runtime deploy (only after acceptance), verify M37 weekly availability for eligible SWING, match Git source hash, record receipt and postdeploy Git documentation.
 
 The current main and production runtime remain unchanged until all acceptance gates pass.
+
+## Sesi 3 correction — 27 October 2026
+
+Runtime evidence proves the upstream M10 market-context and invalidation producer do **not** contain a verified FAST/MEDIUM/SWING trading lane. The initial Sesi 1 attempt to read `context.lane` inside M10 therefore cannot issue a production 1W request. Sesi 3 explicitly removes that unreachable branch. Do not infer SWING from return/rank or issue a global weekly fetch. The *same native weekly builder* is instead invoked by an opt-in **post-M19 exact SWING-lane observational owner**, maximum 2 symbols, with M37 read-only cross-cycle/Generation match. M10's baseline 1W remains marked unavailable until verified sidecar evidence exists. No changes to M19/M21/Primary-4 authority. All changes remain integration-branch source-only, not deployed.
