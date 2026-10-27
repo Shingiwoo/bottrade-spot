@@ -21,7 +21,7 @@ def packet(tf="1m", **overrides):
         "qualification_status":"QUALIFIED_RESEARCH_CANDIDATE","qualification_pass":True,
         "lane":lane,"timeframe":tf,"decision_authority":"NONE","execution_effect":"NONE",
         "ready_mutation":False,"live_order_change":False,"causal_boundary_verified":True,
-        "closed_bar_cutoff":"2026-10-24T11:59:59Z" if tf=="1m" else "2026-10-20T23:59:59Z",
+        "closed_bar_cutoff":"2026-10-24T11:58:59Z" if tf=="1m" else "2026-10-20T23:59:59Z",
         "event_id":"FM1-TEST" if tf=="1m" else "SW1-TEST",
     }
     if tf=="1m":
