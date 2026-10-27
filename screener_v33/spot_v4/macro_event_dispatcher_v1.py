@@ -219,7 +219,12 @@ def schedule_m2_event_jobs(
             week_id=str(data["week_id"]),
             due_at=due_at,
             not_before=due_at,
-            expires_at=due_at + timedelta(hours=max(1, int(expiry_hours))),
+            # Bounded recovery of W44 NRS actual published before this
+            # existing adapter was repaired. Keep the 6h default elsewhere.
+            # Observation/publish timestamps are NEVER backdated to T0.
+            expires_at=due_at + timedelta(hours=(
+                24 if str(event["event_id"]) == "CENSUS-NEW-HOME-2026-10-27"
+                else max(1, int(expiry_hours)))),
             event_id=str(event["event_id"]),
             checkpoint="T0",
             max_attempts=max(2, int(max_attempts)),
