@@ -43,6 +43,148 @@
 
 ---
 
+## START HERE — BOOTSTRAP WAJIB AI AGENT, CURRENT ARCHITECTURE & TOOL/ACCESS POLICY (27 Oktober 2026)
+
+**Berlaku sebelum setiap AUDIT, REPAIR, TEST, DEPLOY, atau dokumentasi Git.** Bagian ini menerjemahkan owner hard freeze di atas ke prosedur teknis. **Tidak mengganti, melemahkan, atau memberi pengecualian** terhadap aturan 24 Oktober, sector authority, atau safety gate. Snapshot bertanggal adalah petunjuk audit, **bukan jaminan status real-time**. Baca dokumen normatif untuk aturan; baca exact Git dan VPS untuk fakta yang berjalan.
+
+### A. Mandatory first-read / source-of-truth precedence
+
+Lakukan pemeriksaan terarah berikut **sebelum membuat proposal patch atau menyentuh VPS**. Jika dokumentasi historis berbeda dengan current source/runtime, jangan diam-diam menyatukannya; catat perbedaannya dan gunakan pemilik kanonis yang tepat.
+
+1. **Repository / owner rules:** baca \`AGENTS.md\` ini, \`README.md\` (Goal Lock, zero-paid CI, exact SHA dan deployment) serta \`docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md\` (12 frozen logical groups; larangan penambahan).
+2. **Canonical authority:** baca \`docs/canonical/SYSTEM_CONTRACT.md\`, \`docs/canonical/SECTOR_REGISTRY.md\`, \`docs/canonical/CHANGE_CONTROL.md\` dan \`docs/canonical/EVIDENCE_DEPTH_AND_CAUSAL_REPLAY_RULES_V1_20261011.md\`. Periksa per-sector owner dan status promoted/unpromoted **sebelum** mengusulkan perubahan.
+3. **Current system topology:** baca \`docs/ARCHITECTURE.md\`, \`docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md\`, \`docs/canonical/RUNTIME_COMPONENT_INVENTORY_V1.md\`, serta \`docs/operations/BOTTRADE_SPOT_ARCHITECTURE_RUNTIME_VERIFY_20261026.md\`. Baca dossier khusus modul yang bermasalah dan commit/PR/receipt terbaru. Banyak bagian CURRENT lama adalah snapshot historis: **yang bertanggal paling baru dan yang sesuai deployed SHA** harus dibedakan.
+4. **Trading SOP:** baca user Library \`SOP-ANALISIS-CRYPTO-v2.1.md\` sebagai SOP analisis utama dan addendum **v2.2 khusus entry timing**. Jika file belum dapat diakses, laporkan \`SOP_SOURCE_UNAVAILABLE\`; jangan mengarang isinya atau menggantinya dengan asumsi generik.
+5. **Runtime truth:** gunakan GitHub Connector untuk \`main\` HEAD, file/diff dan merged PR; **SentinelX** untuk service, release symlink, timer, timestamp source, API lokal, owner/ACL metadata dan receipt tersanitasi. Bandingkan **Git HEAD vs checkout VPS vs effective immutable BS/PAPER/Web releases** — empat hal itu bisa berbeda.
+6. **External dependency docs ketika relevan:** verifikasi dokumentasi resmi [Binance Spot REST](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/general-api-information), [Market Data](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints) dan [WebSocket Streams](https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams) sebelum memperbaiki OHLCV, interval/closed bar, rate/weight, 429/418/Retry-After, precision atau broker. Dokumen resmi **tidak mengizinkan** penambahan client, endpoint, koneksi order atau akses jaringan baru. Untuk Macro, cek jadwal/data official publisher per sumber dan as-of, bukan sekadar tanggal file/cache.
+7. **Gate pra-kerja:** tulis satu gejala terukur; modul OWNER; input→writer→consumer; identity dan closed-bar cutoff; source/data freshness; **exact deployed SHA**; ruang lingkup file/transitive dependencies; class R0/R1/R2; tes sukses dan negatif; dampak PAPER/Telegram/BE/LIVE; rollback. Jika belum cukup bukti, lanjutkan pembacaan *read-only* yang relevan saja, bukan membuat subsistem/audit paralel.
+
+**Hierarki kebenaran:** instruksi owner hard-freeze/keamanan → canonical contract & sector registry → reviewed implementation/exact production release dan current signed receipts → API/observed source freshness → docs terbaru → archived snapshot/research. **Git merge ≠ deployed, HTTP200 ≠ FRESH, service active ≠ successful complete cycle, historical READY ≠ current READY, research QUALIFIED ≠ canonical READY.** Bila ada konflik nyata antara dokumen canonical dan runtime, fail-closed dan eskalasi satu masalah tersebut; jangan memilih status yang mempermudah sinyal.
+
+### B. Current global topology and ownership — existing-only, one BS
+
+~~~text
+Existing Binance public Spot data / closed OHLCV / BTC / macro / USDT.D
+  -> M03 existing governed Spot market-only UDS broker and closed-bar cache
+  -> M04 Pure Discovery + M05 Fresh Rotation Top-10 + M07 FAST Strength sensors
+  -> M08 one Unified Opportunity (exact opportunity_id, episode, first_seen)
+  -> M09 Market Context (BTC + coin + RS required; macro optional/freshness-gated)
+  -> M10 causal S/R + closed-bar structure; M11 signed current Stage
+  -> M12 canonical Lane FAST|MEDIUM|SWING; Strategy/Profile UNPROMOTED
+  -> M14 exact Generation owner + parent thesis/invalidation provenance
+  -> M18 Entry Policy -> M19 Qualification/Risk (exact ID and causal cutoff)
+       -> opt-in post-M19 closed-1m FAST / closed-1W SWING OBS ONLY
+  -> M20 Target/Exit -> M21 sole immutable canonical READY plan authority
+      -> M22 Signal Dev PAPER -> M23 Telegram notifier + M37 Web (read models)
+      -> M24 separate BS->BE handoff ONLY after authorized cutover (disconnected)
+Research/Sonar/Micro/Macro/Capital Rotation/Web evidence cannot mint READY.
+~~~
+
+\`M01–M40\` are **operational labels for existing responsibilities**, not permission to run 40 independent services. No new lane, 13th component, new strategy cell, separate decision engine, pipeline, observer daemon, HTTP feeder, scheduler or gateway.
+
+| Existing IDs | Owner and responsibility | May / must NOT do |
+|---|---|---|
+| M01–M03 | Governance, Universe, authorized public Spot broker | source membership, market data, network quotas; NOT orders/new egress |
+| M04–M07 | Pure, Fresh, Mover and FAST Strength ingress | find/dedup evidence, no READY from ranking |
+| M08–M11 | Opportunity, Market Context, native Structure, signed Movement Stage | exact current episode/market context; Stage receipt age/birth guard; no retroactive Stage |
+| M12–M18 | Lane, unpromoted Strategy/Profile, Generation, Thesis, Expected Move, Entry | exact owner + causal cutoff; no symbol-only join, future data or v2.2 shadow auto-promotion |
+| M19–M21 | Final Qualification/Risk, Target/Exit, **sole canonical READY** | only current qualified generation can become immutable READY; observation cannot override it |
+| M22–M24 | PAPER lifecycle, Telegram presentation, separate BE handoff | PAPER != LIVE/realized PnL; Telegram cannot qualify; BE executes only approved immutable plan |
+| M25–M27 | Sonar/Micro, Capital Rotation, Macro/ETF/Wall Street | source-specific freshness; no synthesized BUY or stale-data promotion |
+| M28–M35 | Research, account read, external/social, SOP, manual Custom/Focused, Native WATCH, market egress | evidence, scoped operator actions and research only; no new authority |
+| M36–M40 | Existing scheduler/release, Web/read-model, privacy/access, QA/rollback | Web is presentation; no direct writer to protected canonical ledgers |
+
+**Causal keys:** Opportunity/Episode, Market Context ID, Generation ID and sequence, original source cutoff, M18 Entry ID, M19 qualification identity, immutable plan hash, PAPER signal ID, and public Telegram \`BS#...\` are **different identities**. A current symbol cannot inherit past same-symbol READY/Stage/Generation. No tentative observation, historical outcome, unverified RSI/RS, or future forming candle may fill a missing qualified field.
+
+**User's trading analysis TF reference (not a silent change to canonical Lane):**
+
+| Trading style | Analisa/bias | Konfirmasi | Entry/trigger |
+|---|---|---|---|
+| Scalping | 15m | 5m | 1m |
+| Day Trading | 4H | 1H | 15m |
+| Swing Trading | 1W | 1D | 4H |
+
+Do **not** infer Scalping/Day/Swing is a 1:1 automatic mapping of canonical FAST/MEDIUM/SWING, or turn a reference TF into an already-promoted producer. Verify exact currently deployed owner fields and SOP. Current M10 production structure does not globally provide trade-authoritative 1m/1W; conditional M19/M37 observation is distinct.
+
+### C. Approved tools — responsibility and least privilege
+
+**Use the tools that are actually connected/available to the executing agent.** Tool availability and ability to READ do **not** confer WRITE, sudo, deployment or trading authorization.
+
+| Tool / interface | Approved use | Strict boundary |
+|---|---|---|
+| **GitHub Connector** | inspect repository, \`main\` SHA, source history, PR, diff, issues, docs; scoped branch/PR/merge when task explicitly authorizes writing | no direct force push/main bypass; no merge via alternate identity after explicit tool/platform safety denial; merge is NOT deploy |
+| **SentinelX** (VPS \`control-plane\` / \`vmi3305168\`) | non-secret read-only service/timer/systemd status, exact release, worktree SHA, API health, source age, curated logs, ACL/mode and sanitized receipts; targeted approved tests/maintenance only if capability + scope allow | no blanket root privilege, protected state edits, \`.env\`/token reads or arbitrary system changes; use safe \`sudo\` operator handoff if necessary |
+| **Git CLI / \`gh\` / Git SSH** | existing authenticated VPS worktree: \`git status\`, \`rev-parse\`, \`log\`, \`diff --check\`, \`fetch\`, authorized PR/Git sync | verify clean worktree/branch and expected SHA; do NOT silently change detached production checkout, force push, or bypass safety denial |
+| **Files / Library** | owner SOP v2.1, v2.2, prior 6-part architecture, evidence and source docs | Library narrative supplements but never overrides exact runtime / canonical authority |
+| **Existing VPS local QA** | focused \`pytest\`, compile, syntax, negative/causal/exact-ID fixtures, repo governance + docs-sync scripts, checked receipts | no paid hosted GitHub Actions/runner, no unrestricted full-suite ritual or new CI service; distinguish known baseline failures |
+| **Official docs + vetted public read-only sources** | Binance current REST/WS weights, symbols/filter/precision, macro original calendars, dates/consensus provenance | public-read only, no API keys, no trading orders; connected Binance market-data tool if available is public/read-only, not authority to alter broker |
+| **Other existing operator tools, e.g. Frix Ops if connected** | same already-approved read-only/least-privilege operator workflow when available | do not assume installed; no new agent/service/plugin required to complete a narrow fix |
+
+**Never read or output secrets:** \`.env\`, \`EnvironmentFile\` values, API keys/secrets, Telegram token/chat routing, auth cookie/passwords, SSH private key, protected private Telegram/PAPER data, \`/proc/*/environ\`. Inspect only specific non-secret metadata/filtered fields; do not dump whole \`systemctl show -p Environment\`, \`systemctl cat\`, full command line, or broad journal if they may contain credentials. Root must be task-bound and operator-authorized; if the agent lacks root, supply a narrow reviewed **operator-executed** command with expected result, guard and rollback. Never \`chmod 777\` or relax existing secret ACL for convenience.
+
+**Safe investigation examples** (read-only; check output does not contain secrets before sharing):
+
+~~~bash
+git -C /home/bottrade-spot-sync status --short
+git -C /home/bottrade-spot-sync rev-parse HEAD
+git -C /home/bottrade-spot-sync remote -v
+systemctl show spot-v4-unified-bs-v1.timer -p ActiveState -p SubState -p Result
+systemctl show spot-v4-unified-bs-v1.service -p ActiveState -p SubState -p Result -p ExecMainStatus
+readlink -f /home/coin_screener_v4_0_0_rc1_1/presentation/current
+curl --fail --max-time 5 -sS http://127.0.0.1:8877/health
+~~~
+
+\`systemctl show\` metadata, process ownership and file modes are observations, not general approval to change a unit. Verify actual **GitHub remote SHA** separately; an outdated \`/home/bottrade-spot-sync\` checkout or legacy RC1.1 \`SOURCE_GIT_SHA\` is not the currently deployed S8 executable hash.
+
+### D. Existing VPS units, owners and allowed scope
+
+**Authoritative inventory:** \`docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md\` (access profiles GOV/S8/PAPER/BE/SONAR/ROT/MACRO/RESEARCH/ACCOUNT/EXT/SOP/MANUAL/WATCH/EGRESS/SYSTEMD/WEB/AUTH/WEBDEP/OPS) plus exact \`docs/canonical/RUNTIME_COMPONENT_INVENTORY_V1.md\`. Verify these names **in VPS before actions**, never auto-start/enable everything listed.
+
+| Existing unit/scope | Owner/path or role | Default permitted agent operation | Mutating gate |
+|---|---|---|---|
+| \`spot-v4-unified-bs-v1.service/.timer\` | \`spotv4bs\` UID979, immutable \`/opt/bottrade-spot/releases/<sha>\`, state \`/var/lib/bottrade-spot-s8/bs\` | read status, exact process/release SHA, source/freshness and sanitized receipt | R2 source/writer impact review, protected backup, root-operated exact SHA cutover and natural cycle verification |
+| \`spot-v4-canonical-signal-dev-paper-v1.service/.timer\` | \`spotv4paper\` UID978, PAPER protected \`/var/lib/bottrade-spot-s8/paper\` | read sanitized ledger counts, continuity, timer/success | PAPER_CONTINUOUS vs PAPER_NEW_EPOCH policy, root-owned backup and zero-active check before any epoch reset |
+| \`spot-s8-telegram-notifier.service\` | existing notifier UID976 and Unix broker, sole Telegram HTTPS egress | service/queue/receipt only | never extract token, mass backfill or send synthetic public message; require post-cutover canonical READY + PAPER timestamps |
+| \`fresh-rotation-web.service/.socket\` | existing Web FastAPI, root-owned \`/home/coin_screener_v4_0_0_rc1_1/presentation/current\` | read GET, /health, exact release/asset hashes; private mutation auth negative tests | R1 only if dependency isolation proven; root for symlink/restart, **do not restart BS/PAPER for Web-only patch** |
+| \`spot-v4-dev-sonar-fresh.service\`, \`spot-v4-dev-micro-uid980.service/.timer\` | Sonar sensor / Micro UID980 | source-asof/health/timer metadata and causal observational output | relevant existing owner only, no independent READY or extra sensor |
+| \`spot-v4-capital-rotation-rolling-health-v1.timer\` | existing Capital Rotation | per-source \`ui.status\` and 7D/1H/D1 source freshness | repair existing reader/source only, no source timestamp fabrication |
+| Existing FRED/Macro Daily/Weekly/ETF Reaction/Institutional Flow/Wall Street units | separate original-source publishers, protected research roots | verify individual source dates, missingness, FAILED/PARTIAL, timers | existing respective owner, source truth, scope-limited root actions only; do not mark whole Macro healthy on one unit PASS |
+| Existing External/Social Intelligence under S8 | original S8 sidecar, narrowly approved DNS/t.me exception | read per-source error/freshness | no generic Internet allowance; \`IPAddressDeny=any\` policy and documented exception remain mandatory |
+| Existing BE/execution integration | **separate** \`Shingiwoo/Bottrade-execute\` project and authorized boundary | read immutable contract only | no BE/LIVE order, OMS, fund or exchange mutation without a separately explicit BE/LIVE request and protections |
+| Existing manual Web Custom Signal / Focused Position | authorized private Web mutation namespaces | read GET or authenticated functional regression only | existing private login/authorization; manual alerts never become canonical READY |
+
+**Network reality:** S8 typically uses governed market-only UDS broker, **but** the approved narrow External Intel \`t.me\`/local DNS exception documented in \`CHANGE_CONTROL.md\` means agents must not claim every S8 process is literally AF_UNIX-only. Signal Dev PAPER itself stays private-network/tokenless; notifier alone handles Telegram HTTPS. Retired/inactive optional G1B global-HOLD governor blueprints must not be promoted as production dependencies or used to demand new services.
+
+### E. Current implementation deltas (verify again, never copy as timeless runtime truth)
+
+**Observed 27 Oct 2026**, Git baseline \`93236c38bd925bd578047185b3c64a86f0bb7f9b\` and VPS \`vmi3305168\`. These snapshots can be superseded by the next release.
+
+- **Unified BS release:** \`8e5ad3e782005fdac351fb6912be377aabf8eb12\`, BS timer active. **PAPER release:** \`7b4630fb10839b8288270e72a276db5aa777138b\`, timer active. **Web release:** \`web-private-auth-ui-c2081e44-20261027\`; active Web private-auth fix PR #1714/#1715 uses existing \`/private/login\` UI prompt for authorized non-GET manual actions, retains HTTP401 unauthenticated; does not weaken auth or create order authority.
+- **M08/M10/M11/M14:** exact current Episode/current-vs-history Stage, 1D/4H/1H and 15m/5m causal structure, adaptive M11 Native WATCH 5–8/current opportunity batch with 12-cycle coverage, M14 Generation exact owner/end-of-ownership history; **none** authorizes future/historical READY promotion.
+- **M36:** Pure12/Fresh14 workers, accepted existing-parent **Fresh pre-heavy stagger V2** (Pure trigger 5.5m; proactive Fresh max age 3m; normal age12m). One heavy source run 284.238s, later FAST-enabled heavy 321.632s: do **not** claim all end-to-end cycles <300s. No reintroducing failed Pure14 optimization.
+- **M19/M37 1m/1W:** Existing M19 child and M37 read model contain optional closed-candle evidence only. Directly observed effective flags \`SPOT_V4_FAST_1M_SHADOW_ENABLED=1\` (FAST 1m accepted **OBS ONLY**), \`SPOT_V4_SWING_1W_SHADOW_ENABLED=0\` (wait natural exact SWING); total <=3 optional UDS kline fetches per cycle (FAST<=2, SWING<=1). HTTP429/418 fail closed. PR #1703 standalone new modules **reverted**; PR #1705 in-place existing owners accepted. This is NOT an entry/READY rule.
+- **M22/M23:** existing Canonical Signal Dev PAPER and Telegram notifier active, cutover watermark blocks historical delivery/backfill. Legacy mappings/past public IDs preserved. Sending a test Telegram message to real users is not an acceptance shortcut.
+- **M27 Macro:** Web current **\`MW-2026-W44-OPERATOR-PARTIAL-v1\`** available but \`source_complete=false\`. Earlier M9B full-source \`WAIT_SOURCE\` is historic full-packet gate and does not invalidate the separate *operator partial* baseline; never turn partial events/consensus into verified actuals.
+- **M37 Web:** \`/api/v3/live-root\` HTTP200 and \`ui.status=UPDATING\` during natural writer overlap, canonical last-completed bounded grace <=600s; Primary-4 \`0/4\` is legitimate when no exact current READY/NEAR_ENTRY/reclaim REENTRY candidate. Observed \`be_connected=false\`, \`decision_authority=NONE\`, \`execution_effect=NONE\`. Count of historic/cumulative canonical READY rows is NOT count of current buy orders.
+- **Known observations:** Sonar sampled FRESH; Capital Rotation \`ui.status=STALE\` despite HTTP200/top-level legacy FRESH; Macro roadmap PARTIAL. Institutional ETF Flow latest service result success observed in later audit; **do not** infer source completeness or retain an older FAILED label without rechecking its writer, dataset and timestamp.
+
+### F. Single-issue audit → repair → test → deploy → verify → Git docs
+
+**Mandatory issue receipt** (one task, no new module):
+
+1. **AUDIT:** exact symptom/reproducer, request/route, failing source, current versus historical identities, owner Mxx, snapshot time, repo HEAD, deployed BS/Web/PAPER SHA, source age, tests/gates. Source of truth must include actual runtime; no "unit active" => "data fine".
+2. **REPAIR:** smallest edit **inside existing module/file/service**; no additive feature/system/service/timer/gateway/flow. Guard against policy mutation (no READY threshold lowering to increase signal count). For unrepairable source/provider absence, return \`BLOCKED: <specific root cause>\` with fail-closed state.
+3. **TEST:** isolate exact-SHA VPS/source, targeted positive and negative/causal ID/freshness/error gates, static compile/JS syntax, required governance + documentation-sync checks. Classify pre-existing unrelated failures separately using known baseline; no paid GitHub Actions.
+4. **DEPLOY:** classify **R0 offline**, **R1 truly isolated Web/read-only**, **R2 shared BS/PAPER/root writer** per \`docs/operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md\` and \`docs/canonical/DEPLOYMENT_POLICY_PAPER_EPOCH_AND_LIVE_V1_20261012.md\`. Exact reviewed SHA, scoped backups, owner/permissions, unaffected writer safety, rollback and operator gates. No LIVE deployment under ordinary BS approval.
+5. **VERIFY:** one natural/controlled live VPS cycle, actual observable outcome (UI/API/source age/service Result, READY policy, PAPER state, Telegram egress and 429/418 as relevant), hash parity and rollback availability. **PR merged/test PASS is not runtime PASS**. If failure, rollback or continue same issue within bounded session; no new project.
+6. **GIT DOCS:** after successful runtime verification update **existing** \`docs/ARCHITECTURE.md\` and/or affected owner runbook/runtime inventory + \`CHANGELOG.md\` as appropriate; record root cause, tested exact SHA, production release, receipts, remaining blocker and rollback. For **docs-only** tasks, merge to Git authoritative, verify GitHub HEAD and remote **and** whether actual operating checkout is synced; do not label a stale detached checkout up-to-date. No application restart for docs-only work.
+
+**Bounded time:** target <=20 minutes per implementation session, absolute owner cap 20–30 minutes; stop, report exact stage and rollback status when budget reached. Do not silently continue in background. An R1/isolated author-approved release does not require a Chat A/B/C mutual signoff; **merge access and root/BE/LIVE authorizations** remain independent. A GitHub connector/platform *safety denial* cannot be evaded by local \`gh\`, SSH or another account; hand off for human PR review.
+
+**Required final human-facing summary:** \`ISSUE / OWNER / EXACT BASE SHA / RUNTIME SHA / AUDIT ROOT CAUSE / PATCH FILES / TEST PASS-FAIL / DEPLOY AND VPS VERIFY / GIT PR-SHA / BLOCKERS / ROLLBACK\`. Distinguish **DONE**, **PARTIAL**, and **BLOCKED**, rather than treating a plan, review, green suite or docs alone as production repair completion.
+
+---
+
 Read README.md, docs/canonical/FINAL_SYSTEM_ARCHITECTURE_FREEZE_V1_20261009.md, docs/canonical/SECTOR_REGISTRY.md, docs/canonical/CHANGE_CONTROL.md, and docs/canonical/EVIDENCE_DEPTH_AND_CAUSAL_REPLAY_RULES_V1_20261011.md.
 
 Inside the already approved project goal, proactively seek deeper relevant NON-SECRET read-only Git, VPS, source history, public market data and existing causal replay. Do not stop at a shallow audit or LUMIA-only generalization when multi-coin proof is needed. Distinguish T0-known evidence, later outcomes and synthetic fixtures.
