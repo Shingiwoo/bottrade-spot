@@ -404,3 +404,95 @@ def test_w44_durable_untrusted_redirect_and_wrong_calendar_fail_closed():
     bad={**DURABLE_W44,"source_schedule":"https://www.census.gov/"}
     result=poll_official_actual(bad,now=now,http_get=lambda u,t:(calls.append(u) or {}))
     assert result["status"]=="INVALID_SOURCE_PAYLOAD" and calls==[]
+
+
+FOMC_W44 = {
+    "event_id": "FED-FOMC-2026-10-28",
+    "event_name": "Federal Reserve FOMC Policy Decision",
+    "source_schedule": "https://www.federalreserve.gov/newsevents/2026-october.htm",
+    "scheduled_at_utc": "2026-10-28T18:00:00Z",
+}
+FOMC_W44_URL = "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm"
+
+
+def _fomc_w44_html(*, date="October 28, 2026",
+                    decision="The Committee decided to maintain the target range for the federal funds rate at 3-3/4 to 4 percent, in support of the Federal Reserve's dual mandate."):
+    return (
+        "<html><h1>Federal Reserve issues FOMC statement</h1>"
+        f"<div>{date}</div><p>For release at 2:00 p.m. EDT</p>"
+        "<p>The Federal Open Market Committee approved the following statement for release by a 12 – 0 vote:</p>"
+        f"<p>{decision}</p></html>"
+    )
+
+
+def test_w44_fomc_exact_frozen_calendar_and_pre_t0():
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import _approved_m2_adapter
+    assert _approved_m2_adapter(FOMC_W44)
+    for key,value in (
+        ("event_id","FED-FOMC-2026-09-16"),
+        ("event_id","FED-FOMC-PRESS-2026-10-28"),
+        ("event_name","Federal Reserve FOMC Press Conference"),
+        ("scheduled_at_utc","2026-10-28T18:30:00Z"),
+        ("source_schedule","https://bad.example/newsevents/2026-october.htm"),
+    ):
+        assert not _approved_m2_adapter({**FOMC_W44,key:value})
+    calls=[]
+    result=poll_official_actual(FOMC_W44,now=datetime(2026,10,28,17,59,59,tzinfo=UTC),
+         http_get=lambda url,t:(calls.append(url) or {}))
+    assert result["status"]=="WAIT_OFFICIAL" and result["reason"]=="PRE_RELEASE"
+    assert result["network_call_count"]==0 and calls==[]
+
+
+def test_w44_fomc_official_statement_hold_and_cut_parse():
+    t=datetime(2026,10,28,18,1,tzinfo=UTC)
+    urls=[]
+    def fetch(u,timeout):
+        urls.append(u)
+        return {"status_code":200,"final_url":u,"body":_fomc_w44_html()}
+    res=poll_official_actual(FOMC_W44,now=t,http_get=fetch)
+    assert urls==[FOMC_W44_URL]
+    assert res["status"]=="OFFICIAL_ACTUAL",res
+    a=res["official_actual"]
+    assert a["actual"]==4.0 and a["target_lower_pct"]==3.75
+    assert a["target_upper_pct"]==4.0 and a["actual_unit"]=="PCT_TARGET_UPPER_BOUND"
+    assert a["release_date"]=="2026-10-28" and a["policy_action"]=="MAINTAIN"
+    lowered=_fomc_w44_html(decision=("The Committee decided to reduce the target range for the federal funds rate "
+        "by 1/4 percentage point to 3-1/2 to 3-3/4 percent, in support of its dual mandate."))
+    changed=poll_official_actual(FOMC_W44,now=t,http_get=_reply(lowered))
+    assert changed["status"]=="OFFICIAL_ACTUAL"
+    assert changed["official_actual"]["target_lower_pct"]==3.5
+    assert changed["official_actual"]["target_upper_pct"]==3.75
+    assert changed["official_actual"]["policy_action"]=="REDUCE"
+
+
+def test_w44_fomc_stale_statement_and_other_content_fail_closed():
+    t=datetime(2026,10,28,18,1,tzinfo=UTC)
+    for html in (
+        _fomc_w44_html(date="September 16, 2026"),
+        _fomc_w44_html().replace("FOMC statement","FOMC minutes"),
+        _fomc_w44_html().replace("October 28, 2026","October 07, 2026"),
+        _fomc_w44_html().replace("For release at 2:00 p.m. EDT","For release at 2:30 p.m. EDT"),
+        _fomc_w44_html().replace("decided to maintain","said it may maintain"),
+        _fomc_w44_html().replace("3-3/4 to 4 percent","4 to 3-3/4 percent"),
+        _fomc_w44_html().replace("3-3/4 to 4 percent","3 to 19 percent"),
+    ):
+        got=poll_official_actual(FOMC_W44,now=t,http_get=_reply(html))
+        assert got["status"]!="OFFICIAL_ACTUAL" and "official_actual" not in got
+
+
+def test_w44_fomc_untrusted_redirect_http_missing_calendar_guard():
+    t=datetime(2026,10,28,18,1,tzinfo=UTC)
+    for url in (
+        "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm",
+        "https://federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
+        "http://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
+        "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm?foo=1",
+    ):
+        x=poll_official_actual(FOMC_W44,now=t,http_get=_reply(_fomc_w44_html(),url=url))
+        assert x["status"]=="INVALID_SOURCE_PAYLOAD" and "official_actual" not in x
+    missing=poll_official_actual(FOMC_W44,now=t,http_get=_reply("",status=404))
+    assert missing["status"]=="WAIT_OFFICIAL" and "official_actual" not in missing
+    calls=[]
+    bad={**FOMC_W44,"source_schedule":"https://evil.test/calendar"}
+    x=poll_official_actual(bad,now=t,http_get=lambda u,timeout:(calls.append(u) or {}))
+    assert x["status"]=="INVALID_SOURCE_PAYLOAD" and calls==[]
