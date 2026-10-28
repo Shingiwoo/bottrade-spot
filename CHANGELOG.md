@@ -8778,3 +8778,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - No post-24-Oct lane-rule regression was found; the only relevant evidence-owner change was bounded concurrency with serial identity publication.
 - Current OSMOUSDT returned under a new exact generation classified FAST/PULLBACK/PULLBACK_EXPANSION, proving lane ownership remains generation-specific rather than stale.
 - No SWING rule was loosened. FAST remains ON; SWING remains OFF / WAIT_NATURAL_EVIDENCE_SWING.
+
+
+## 2026-10-28 — ISSUE-OSMO closed with no code change
+
+- Replayed exact OSMO `UO-8536483c261229ef7faa / UG-12f9790951868d6b84c1` on production release `eca183a9...`.
+- Resistance did clear, but no exact causal boundary combined resistance PASS with valid execution structure. The closest sub-3% drift boundary still had 5M HH/LL and 15M LH/LL.
+- Later 5M improvement occurred with 15M still LL and drift already >=3%; R1 anti-chase remains the correct independent blocker.
+- ANIME initial-resistance negative control remained blocked.
+- Outcome: `BLOCKED / NO CODE CHANGE`; no executable deploy or authority mutation.

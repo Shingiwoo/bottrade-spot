@@ -2960,3 +2960,35 @@ PAPER stayed on its prior R1 release and BE/LIVE remained untouched.
 
 Rollback receipt:
 /opt/bottrade-spot/rollback/issue-huma-m13-eca183a9ba8f452f1cfba94a38641cb1c550a4ac-20261028T055418Z
+
+
+## 2026-10-28 — ISSUE-OSMO post-resistance replay — BLOCKED / NO CODE CHANGE
+
+Exact production replay of OSMOUSDT
+`UO-8536483c261229ef7faa / UG-12f9790951868d6b84c1` against deployed
+release `eca183a9ba8f452f1cfba94a38641cb1c550a4ac` found no executable
+owner defect.
+
+The resistance gate did become causal PASS, including
+`SHALLOW_BREAKOUT_HOLD_ACCEPTED`, but no same-boundary row retained a valid
+execution structure. At the closest sub-3% drift point (12:45 WIB), resistance
+and momentum passed while S5 remained `WAIT_15M_STRUCTURE_RESET` with
+5M `HH/LL` and 15M `LH/LL`. Remaining room to the nearest current causal
+resistance bottom was only +1.6882%, with counterfactual effective R:R about
+0.5055R to the frozen 0.0492 stop.
+
+At 12:50 WIB 5M improved to HH/HL, but 15M remained LL, micro risk was
+ELEVATED, drift was +3.2258% and existing R1 anti-chase would independently
+block the stale frozen plan.
+
+The old Opportunity identity ended when M08 changed OSMO to
+`UO-08459bd859fc515b378e` at 13:04:16 WIB. Later evidence cannot be joined
+back to the old identity.
+
+ANIME negative-control replay kept
+`WAIT_INSIDE_ACTIVE_RESISTANCE` and `WAIT_15M_STRUCTURE_RESET`.
+
+No code/config/runtime mutation is authorized from this issue. The executable
+release remains `eca183a9ba8f452f1cfba94a38641cb1c550a4ac`; R1 anti-chase,
+M13 recovery, M18 adaptive admission, M19 qualification and M21 READY
+authority remain unchanged.
