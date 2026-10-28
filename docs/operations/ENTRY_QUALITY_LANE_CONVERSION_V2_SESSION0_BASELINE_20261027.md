@@ -2763,3 +2763,63 @@ SHA256 `a790ece3abf2bcce2e4da17a05a60101ba520afc1c05a1035c3737bd2e1a33ce` (read 
 ### Decision and operational closure
 
 No demonstrated implementation defect and no cohort-level evidence sufficient to override the frozen static `1.0 pp` requirement; the independent EMA5 hold and M13 15m LL also prevent actionable NIL entry. **Do not change Strategy Matrix, RS threshold, slope authority, QIN, M13, M18, M19, M20, M21 or trading risk guards.** This exact NIL missed move is an **outcome false-negative with legitimate causal WAIT**, not an executable bug. Existing ANIME/HAEDAL protective gate behavior and positive READY paths are untouched. No application deployment, restart, PAPER, Telegram, BE, LIVE, READY or order mutation required. Git documentation only; verify merged main / clean VPS checkout and unchanged executable SHA. Close ISSUE-NIL as `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`; ONT remains pending and **was not investigated in this session**.
+
+
+---
+
+## ISSUE-ONT — two exact-episode M18 versus Strategy Matrix/QIN replay — 28 October 2026
+
+**Status:** `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`; ISSUE-ONT only. No ONT threshold relaxation, no new authority, no READY/PAPER/Telegram/BE/LIVE mutation. `MEDIUM`, `SWING`, and `EXIT` remain pending and were not investigated. SOP ANALISIS CRYPTO v2.1 is canonical; Entry Timing v2.2 remains SHADOW / NOT CANONICAL.
+
+### Exact sources and identities
+
+Current Git/checkout initial SHA `bc711fc9f4bdf68bb2f8583637d04c01b76628d4`. Effective Unified BS source release `eca183a9ba8f452f1cfba94a38641cb1c550a4ac` with M13 HUMA repair. Six existing source owners (M13, M14, M18, Strategy Matrix, QIN, M19) have byte-identical SHA256 between current Git checkout and effective production release.
+
+The existing S8 BS root historical journals of M09, M13, M14, M18, QIN, M19 and M21 were matched by **exact immutable Opportunity + Generation ID**, never symbol-only. In-memory replays of current deployed M13 S4/S5/S6 and existing Strategy Matrix used historical official Binance Spot 5m/15m closed bars as of each **historical M09 market-data timestamp**, without future outcomes or unclosed bars. The modern source is deliberately applied to the earlier October 26 fixture to distinguish legitimate historical WAIT from repaired eligibility; we do not claim an old historical live binary already contained HUMA.
+
+**Primary 27 Oct ONT:** `UO-ea1db2bffa243473a793 / UG-3116ebf36a2fc6623d9a`, M09 `MC-32e19541d801c470ac35`; M09 as-of `2026-10-27T10:51:39.040191Z`; closed 5m `10:49:59.999Z`, closed 15m `10:44:59.999Z`.
+
+**Old comparison 26 Oct ONT:** `UO-651380710ae21dbee52b / UG-63279aab26d3b2891789`, M09 `MC-bfbd7f34d9ed6866b824`; as-of `2026-10-26T12:05:05.096823Z`; closed 5m `12:04:59.999Z`, closed 15m `11:59:59.999Z`.
+
+### Exact-stage causal outcomes
+
+| Evidence | 26 Oct OLD | 27 Oct PRIMARY |
+|---|---|---|
+| BTC context, macro | NEUTRAL, BTC_NEUTRAL_USDTD_RISING | NEUTRAL, BTC_NEUTRAL_USDTD_RISING |
+| RS 1h / RS 4h against BTC | `+0.340662 / -0.000883 pp` | `+0.191932 / -0.799922 pp` |
+| RS 1h slope | `-0.005410 pp` | `+0.554147 pp` |
+| 5m closed observed | `0.04973` | `0.0484` |
+| M13 disposition, micro | `DEEPER_STRUCTURAL_ANCHOR_CANDIDATE / HIGH_MICRO` | `GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE / CLEAR` |
+| 15m / 5m confirmed high-low | `LH/HL` / `LH/LL` | **`LH/LL` / `LH/LL`** |
+| S4 active resistance | `CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT / PASS` | **`WAIT_INSIDE_ACTIVE_RESISTANCE / FAIL`** |
+| S5 execution readiness | `WAIT_5M_BEARISH_STRUCTURE / FAIL` | **`WAIT_15M_STRUCTURE_RESET / FAIL`** |
+| S6 momentum-flow | `MOMENTUM_FLOW_HEALTHY / PASS` | `MIXED_CONFIRMATION_CAUTION / PASS` |
+| M14 natural event | `GENERATION_ACTIVE_RESEARCH` 12:06:15Z | `GENERATION_ACTIVE_RESEARCH` 10:53:09Z |
+| M18 actual event | **`WAIT_RETEST`** 12:06:34Z | **`ENTRYABLE_RESEARCH_CANDIDATE`** 10:53:43Z; origin `0.0484` |
+| QIN actual event | None; upstream M18 WAIT | `WAIT_STRATEGY_PROFILE/NO_REVIEWABLE_MATCH` 10:53:43.886625Z |
+| M19 actual event | `WAIT_ENTRY_POLICY/PHASE5_NOT_ENTRYABLE` | `WAIT_LANE_EVIDENCE/CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE` 10:55:07Z |
+| M21 actual event | `WAIT_TARGET_EXIT_PLAN` | `WAIT_TARGET_EXIT_PLAN` |
+
+At the **primary** cutoff, the active code reconstructs 5m EMA13 hold = **4**, 15m EMA13 hold = **0**, coin 1h return `+0.623701%`, BTC 1h return `+0.431768%`, RS 1h `+0.191932 pp`, 4h RS `-0.799922 pp`. The full **11 Strategy Matrix reviewable-cell failure arrays match the exact natural QIN journal**; no cell matched before FAST-only ingress, none was suppressed, and no reviewable owner was lost during arbitration. `FAST_PULLBACK` failed only its **1h RS >= 1.0 pp** rule; `FAST_BREAKOUT` failed 1h RS >= 2.0; `FAST_MOMENTUM` failed 1h and 4h RS >= 3.0; MEDIUM/SWING cells failed separate 4h RS and 15m EMA hold/persistence criteria. **Do not weaken thresholds based on later motion.**
+
+Primary observed = frozen origin `0.0484` (drift **0%**). Next causal resistance-zone bottom at `0.04839662` gives **-0.00698% first-zone room** (price already inside active resistance). An effective first-zone R:R is **not positive/actionable**; diagnostic numerical proxy `-0.00528R` must not be interpreted as a canonical M20 plan. Primary 5m micro high reclaim is true, but 15m remains `LL` and active resistance rejects the setup. **M18 ENTRYABLE is not M19 QUALIFIED and never automatically authorizes READY.**
+
+At the **old** cutoff, nearest resistance-zone bottom `0.04992077` gives only **+0.3836% first-zone room** with `0.6813R` structural-risk proxy, not an M20 target. Current code confirms 5m `LH/LL`, no micro-high reclaim, and `HIGH_MICRO`, so pre-HUMA M18 `WAIT_RETEST` was not a missed valid admission. Historical M14 ended this old Generation's ownership at `12:11:15Z`; the new one ended at `10:57:44Z`. Later bars cannot be joined back to either expired Generation.
+
+### Positive controls and verification
+
+**Same exact QIN evaluation cycle (27 Oct 10:53:43.886625Z)** independently resolved `CVCUSDT` FAST_BREAKOUT, `ETHFIUSDT` FAST_PULLBACK, and `ZECUSDT` MEDIUM_PULLBACK through the existing Strategy Matrix/QIN owner. This is a local positive control that classification and lane arbitration actually work without opening a new owner. Negative protection is reproduced by old ONT HIGH_MICRO + 5m LL, and primary ONT resistance FAIL + 15m LL. Existing S4 resistance veto/Strategy Matrix negative-control tests were executed unchanged.
+
+**Exact effective-release pytest on VPS:** `164 passed` across M13, M14, M18, QIN, M19, resistance and Strategy Matrix arbitration. Six Git-vs-runtime source-file SHA256 checks **PASS**. Direct ONT full 11-cell failure-array comparison **PASS**. No external hosted or paid GitHub CI.
+
+Full sanitized receipt (root-controlled; JSON, mode 0644) with exact identities, event timestamps, archived natural-state changes, structural and numeric replays, eleven rejection reason arrays, positive controls, source parity and limitations:
+
+`/mnt/spot/research/ops_audit_receipts/root/issue_ont_exact_episode_replay_20261028.json`
+
+SHA256 `e2f519be132b42829b7f3c7329ed9dd82288d6ef361531601753c9a8b41900ce`.
+
+### Acceptance decision and scope boundary
+
+**Outcome A: TRUE.** Old ONT is legitimately WAIT because M13 micro/5m structural gates fail; new ONT legitimately reaches M18 ENTRYABLE but **QIN/Strategy Matrix has no valid reviewable cell**, and M13 entry-readiness would independently fail 15m LL and active resistance. No M18 or Matrix/QIN implementation defect proven. The newer M18 admission demonstrates the owner **can** convert eligible geometry; it does **not** prove that a positive future return is actionable. Historical M14/M18 were cross-checked against exact journal events rather than fully rehydrating archived complete registry snapshots; this is a scoped closed-bar reconstruction, not a claim that the entire historical service graph was executed atomically.
+
+**No patch, no runtime deployment, no threshold/policy change, no service restart, no PAPER/Telegram/BE/LIVE/READY or order mutation.** For docs-only change, merge in authoritative Git and verify clean VPS documentation checkout at the merged SHA. `ISSUE-ONT CLOSED — BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`.
