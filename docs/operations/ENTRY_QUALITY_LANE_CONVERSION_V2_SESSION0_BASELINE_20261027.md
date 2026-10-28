@@ -2709,3 +2709,57 @@ The unchanged active code retains the previously verified **ANIME** initial-resi
 Current observed VPS: Unified BS timer active/enabled and service Result=success; live-order changes=false for replay; no code or configuration changes, no restart, no PAPER/Telegram/BE/LIVE/READY mutation. Existing production release remains `eca183a9ba8f452f1cfba94a38641cb1c550a4ac` and rollback policy remains unchanged.
 
 **Decision:** Close this exact ISSUE-TREE as `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`. Executable S5 is able to identify the recovered 5m structure; the successful S4+S5 boundaries do not establish adequate economic room, and later accepted boundaries breach anti-chase. The +77% later outcome must not be used as a decision-time qualifier. No patch, additional owner, service, timer or forced READY is authorized.
+
+---
+
+## ISSUE-NIL — Strategy Matrix recall / causal threshold boundary — 28 October 2026
+
+**Final disposition:** `BLOCKED / NO IMPLEMENTATION OR COHORT POLICY DEFECT PROVEN / NO CODE CHANGE`. This closes only ISSUE-NIL; ONT is a separate pending issue.
+
+**Exact fixture:** NILUSDT, Opportunity `UO-56e6d197be08b7bd5525`, Generation `UG-8cfcc31c85d6e9781b6e`, market context `MC-de69ea7169bf2fc2ec3c`. Frozen M18 entry `0.08834`. Effective immutable BS executable production release `eca183a9ba8f452f1cfba94a38641cb1c550a4ac`; Git/docs starting point `75ff53428086c373083443aa7628d6e586be53bb`. SOP v2.1 canonical and entry-timing addendum v2.2 SHADOW/non-canonical; no new owner, lane/strategy, RS-slope override, future-outcome feedback or threshold tuning.
+
+### Exact point-in-time parity
+
+NIL QIN at `2026-10-27T04:12:50.157082Z` used existing M9 market-context as-of `04:11:17.722876Z`, closed Binance Spot 5m `04:09:59.999Z`, closed 15m `03:59:59.999Z`. Existing production historical events show M13 `GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE/CLEAR` at 04:11:37Z, M18 `ENTRYABLE_RESEARCH_CANDIDATE` at 04:12:49Z, QIN `WAIT_STRATEGY_PROFILE/NO_REVIEWABLE_MATCH` at 04:12:50Z, and M19 `WAIT_LANE_EVIDENCE` at 04:13:13Z.
+
+Independent in-memory replay with official Binance Spot historical klines and **deployed M13 existing functions** found:
+
+| Causal measure | Value |
+|---|---:|
+| RS 1H vs BTC | `+0.9343500332433363 pp` |
+| FAST_PULLBACK RS 1H threshold | `>= +1.0 pp` |
+| RS 1H rolling 5m slope | `+1.1238910415202197 pp` |
+| RS 15M rolling 5m slope | `+0.7600747680911124 pp` |
+| RS 4H | `-2.1904247436523527 pp` |
+| M13 current closed reference / frozen entry | `0.08924 / 0.08834` |
+| Drift from frozen | `+1.018791%` |
+| S4 resistance | `CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT / PASS` |
+| S5 execution | `WAIT_15M_STRUCTURE_RESET / FAIL` |
+| 15m latest confirmed structure | `LH/LL` |
+| 5m confirmed structure | `LH/HL`; micro-high reclaim=true |
+| S6 momentum-flow | `MIXED_CONFIRMATION_CAUTION / PASS` |
+| Next causal resistance bottom | `0.09006279` |
+| First-zone remaining room | `+0.921997%` |
+| Effective structural risk proxy | `1.467952%` |
+| Effective R:R to first-zone proxy | `0.628084R` |
+
+The first-zone geometry and R:R are **counterfactual diagnostics**, not an M20-issued TP/SL plan. Crucially, Strategy Matrix `FAST_PULLBACK` rejected NIL on **two independent conjunctive rules**: `FAIL:ema5_hold:>=:4` AND `FAIL:rs_1h_vs_btc_pp:>=:1.0`. Changing RS alone could not make the original QIN cell match, and changing QIN alone would not fix the real closed-bar 15m LL execution gate. The strong RS slope is known causally but is not a promoted Strategy Matrix override. No QIN/M19 implementation mismatch has been demonstrated.
+
+### Bounded cross-sectional control: not sufficient to change policy
+
+Reused the **existing M18-entryable → QIN exact-generation event ledger**, including actual FAST_PULLBACK match/rejection arrays, and fetched public Binance Spot closed 5m bars at the **QIN-recorded M9 evidence_as_of**, not the QIN evaluation clock. For RS slope, the production calculation compares current 1h excess-return with the previous **5m-shifted rolling 1h excess-return**; it does *not* compare one 1h window with the previous disjoint hour.
+
+- 20 deliberately selected exact-generation QIN events (2026-10-27 02:00–07:00 UTC): seven FAST_PULLBACK `only RS 1H fail`, seven matched FAST_PULLBACK, six RS+EMA5 or additional failure controls. After excluding 2 records with materially old M9 context (IOTX 222m, WIN more than one day), 18 are comparable for this short-window sample.
+- Define *near boundary* **descriptively** as RS 1H in `[+0.7,+1.3] pp`: nine valid sampled records. Among five `RS-only below 1.0`, 2/5 reached +4% sometime over the following 24h. Two `FAST_PULLBACK matched` cases reached +4% in 0/2. Both multi-gate failures (NIL, LSK) reached +4% in 2/2. These are **future high labels only**, NOT fillable opportunities, NOT time-ordered TP-before-SL evidence, NOT a statistical estimate of win rate or proof that a weaker threshold improves strategy expectancy.
+- Near-boundary controls: CHIP RS `0.829`/RS slope `+0.404`, future 24h high `+7.58%`, low `-2.86%` (RS-only rejection); PARTI RS `0.713`, future high `+4.95%`, low `-5.47%` (risk counterexample); BEAMX passed at RS `1.297` but future high `+2.25%`, low `-5.15%` (matched does not guarantee success); ENA passed at RS `1.014` but future high `+3.69%`, low `-5.46%`; NIL near boundary was a multi-gate structural failure. Separate DODO control failed multiple criteria, future high only `+2.08%`, low `-8.52%`.
+- This is **purposive small-sample screening, not a population-wide exhaustive cohort**, with unequal sample sizes and no price-path/fee/SL/R:R controls. Results can identify false negatives as future outcome labels but **cannot prove a systematic threshold policy defect**. Do not promote Sonar, RSI/RS-slope, or outcome into Strategy Matrix authority.
+
+Receipt stored with sanitized full 20-case exact identity, timestamps, values and control labels:
+
+`/mnt/spot/research/ops_audit_receipts/root/issue_nil_cohort_20261028.json`
+
+SHA256 `a790ece3abf2bcce2e4da17a05a60101ba520afc1c05a1035c3737bd2e1a33ce` (read back after final receipt write). Exact source regression on production release: **98/98 passed** across QIN, M13 and M19 tests; eight focused in-memory positive/negative Strategy Matrix assertions **8/8 PASS**. No paid/hosted CI. Binance public REST/market data contract checked without changing client, endpoint, rate budget or data path.
+
+### Decision and operational closure
+
+No demonstrated implementation defect and no cohort-level evidence sufficient to override the frozen static `1.0 pp` requirement; the independent EMA5 hold and M13 15m LL also prevent actionable NIL entry. **Do not change Strategy Matrix, RS threshold, slope authority, QIN, M13, M18, M19, M20, M21 or trading risk guards.** This exact NIL missed move is an **outcome false-negative with legitimate causal WAIT**, not an executable bug. Existing ANIME/HAEDAL protective gate behavior and positive READY paths are untouched. No application deployment, restart, PAPER, Telegram, BE, LIVE, READY or order mutation required. Git documentation only; verify merged main / clean VPS checkout and unchanged executable SHA. Close ISSUE-NIL as `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`; ONT remains pending and **was not investigated in this session**.

@@ -8795,3 +8795,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Contrary to the old persistent-WAIT hypothesis, S5 correctly identified HH/HL `EXECUTION_READY_NORMAL_RETEST` at 22:45Z, 22:50Z and later points after resistance PASS, still below the 3% drift ceiling.
 - Six S4+S5 PASS/sub-3% boundaries retained only +0.220–1.151% remaining first-zone room; micro risk/independent M13 and M18 gates remained unqualified. When both gates later recovered at 00:35Z, drift was already +5.160% (R1 anti-chase).
 - Numeric historic RS slopes were not in the old M9 event journal; S6 diagnostic is not asserted as exact full-chain replay. Production-source regression: **81 PASS**. No code patch/deploy, no READY/PAPER/Telegram/BE/LIVE mutation. `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`.
+
+
+## 2026-10-28 — ISSUE-NIL threshold-boundary replay closed (no code change)
+
+- Exact NIL generation QIN `NO_REVIEWABLE_MATCH` is contract-consistent: 1H RS +0.93435 below FAST_PULLBACK +1.0 pp AND 5m EMA13 hold <4; 1H RS acceleration is evidence, not promoted Strategy Matrix authority.
+- Production M13 replay confirms independent 15m LH/LL `WAIT_15M_STRUCTURE_RESET`; first-zone room +0.922% and effective R:R proxy 0.628R at 0.08924 reference.
+- 20 selected QIN exact-generation cases, 18 valid same-window market-context, nine near 0.7–1.3pp RS: 24h outcome labels mixed both sides of rule; no systematic policy defect proven. Two stale M9 contexts excluded.
+- Production-source VPS regression **98 PASS**, direct Strategy Matrix controls **8/8 PASS**. Receipt in stable ops audit root with SHA256 documented in Entry Quality closeout. No source/deploy/timer/READY/PAPER/Telegram/BE/LIVE change. Status `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`. ONT pending, not started.
