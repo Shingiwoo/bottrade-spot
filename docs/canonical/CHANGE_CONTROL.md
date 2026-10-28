@@ -2834,3 +2834,74 @@ Receipt:
 
 Three prior root cutover attempts failed only in deployment/acceptance tooling
 and were automatically rolled back. None was counted as an active deployment.
+
+
+## 2026-10-28 — R2 M18 adaptive current-admission bridge production acceptance
+
+**Status: DEPLOYED / ACCEPTED**
+
+Merged source SHA:
+
+`455d8a3ad899ccc9a33d7e400de30ca4846cece9`
+
+Scope is limited to the existing M18 Entry owner. No new module, service,
+timer, READY authority, PAPER authority, BE path or LIVE execution path was
+introduced.
+
+Accepted policy:
+`M18_ADAPTIVE_CURRENT_ADMISSION_BRIDGE_V1`.
+
+The bridge can convert an already-active Generation from generic M13
+`WAIT_RETEST_CANDIDATE` to an M18 entryable research candidate only when
+current causal S4 resistance, current S5 execution readiness and current
+closed-bar S6 momentum/flow all pass with micro guard CLEAR. Frozen entry and
+invalidation geometry remain immutable; anti-chase and M19 remain mandatory.
+
+Production acceptance evidence:
+
+```text
+first new-release process: 2026-10-28T03:38:55Z
+
+M18:
+  2026-10-28T03:40:24.416560Z
+  schema 1.7.0
+  ALT UO-bc073d1d7f599cea3e70 / UG-c5ab585714dc75517b8d
+  bridge PASS
+  frozen entry 0.0066
+  observed 0.00668
+  drift +1.212121%
+  current_price_reanchor=false
+  frozen_generation_mutation=false
+
+QIN:
+  WAIT_LANE_STRUCTURE
+  MEDIUM_NATIVE_HTF_THESIS_OPPOSED
+  OPPOSED_4H
+
+M19:
+  WAIT_LANE_EVIDENCE
+  CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED
+
+M21:
+  canonical_plan_candidates=0
+  canonical_ready_current=4
+  canonical_ready_registry=145
+  live_order_change=false
+```
+
+No READY count increase occurred on the acceptance cycle. Exact ALT signal
+`BSP-7e6ba1bedfb8f8cd46278332` has no PAPER state record.
+
+The in-flight old-release Unified BS cycle was allowed to finish normally; no
+forced restart or state rewrite was used. The existing Unified BS timer remains
+active/enabled and the service reports successful completed cycles.
+
+Rollback receipt:
+`/opt/bottrade-spot/rollback/r2-m18-adaptive-455d8a3ad899ccc9a33d7e400de30ca4846cece9-20261028T033102Z`.
+
+Validation before cutover:
+**191 PASS**, compile PASS, 3500/3500 tracked-byte parity, 66/66 frozen replay
+identity parity with one expected conversion.
+
+R2 is therefore accepted as a **reachability repair**, not a relaxation of
+HTF/lane/final qualification.

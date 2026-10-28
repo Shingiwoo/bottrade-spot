@@ -1,3 +1,11 @@
+## 2026-10-28 — R2 M18 production acceptance
+
+- Production accepted merge `455d8a3ad899ccc9a33d7e400de30ca4846cece9` for Unified BS.
+- First natural M18 1.7.0 cycle produced one bridge-pass ALT candidate while preserving frozen entry 0.0066; QIN blocked it on `OPPOSED_4H`, M19 remained `WAIT_LANE_EVIDENCE`, and M21 created no new READY.
+- Unified BS timer remained active/enabled; no in-flight cycle was killed during cutover.
+- PAPER stayed on the R1 binary and has no record of the exact ALT bridge signal.
+- R2 status: `DEPLOYED / ACCEPTED`.
+
 ## 2026-10-28 — Entry Quality R2 M18 adaptive current-admission repair
 
 - Fixed a Phase-5 reachability defect for already-active Generations: M18 no longer treats generic M13 `WAIT_RETEST_CANDIDATE` as terminal when current causal S4 resistance, S5 execution-readiness and S6 closed-bar momentum/flow all independently pass with micro guard CLEAR.

@@ -2241,3 +2241,108 @@ No M13 threshold is deleted. No M14 Generation rule is weakened. No
 no-Generation HUMA/HAEDAL case is promoted. No 1M observer promotion, target
 change, stop widening, symbol-only join, outcome feedback, BE mutation or LIVE
 order change is introduced.
+
+
+### R2 production acceptance — 28 October 2026
+
+**Status:** `R2_PRODUCTION_ACCEPTED`.
+
+Exact deployed merge SHA:
+`455d8a3ad899ccc9a33d7e400de30ca4846cece9`.
+
+Unified BS cutover was performed by repinning the existing
+`spot-v4-unified-bs-v1.service` to:
+
+`/opt/bottrade-spot/releases/455d8a3ad899ccc9a33d7e400de30ca4846cece9`
+
+The in-flight pre-R2 cycle on `3ccb559b8dd3fe2dde2859841225300392c1115e`
+was **not interrupted**. It finished cleanly, and the first natural R2 process
+started at **2026-10-28T03:38:55Z**.
+
+First full natural R2 cycle:
+
+```text
+M18 2026-10-28T03:40:24.416560Z
+schema 1.7.0
+66 opportunities
+5 ENTRYABLE_RESEARCH_CANDIDATE
+live_order_change=false
+```
+
+Natural bridge-pass row:
+
+```text
+ALTUSDT
+OID UO-bc073d1d7f599cea3e70
+Generation UG-c5ab585714dc75517b8d
+frozen candidate entry 0.0066
+observed entry reference 0.00668
+drift from frozen origin +1.212121%
+
+M18:
+  M18_ADAPTIVE_CURRENT_ADMISSION_BRIDGE_V1 = PASS
+  execution = EXECUTION_READY_NORMAL_RETEST
+  resistance = SHALLOW_BREAKOUT_HOLD_ACCEPTED
+  momentum = MIXED_CONFIRMATION_CAUTION
+  current_price_reanchor = false
+  frozen_generation_mutation = false
+```
+
+The downstream chain then **correctly blocked** the candidate:
+
+```text
+QIN 2026-10-28T03:40:25.162456Z
+  WAIT_LANE_STRUCTURE
+  MEDIUM_NATIVE_HTF_THESIS_OPPOSED
+  OPPOSED_4H
+
+M19 2026-10-28T03:40:51.092038Z
+  WAIT_LANE_EVIDENCE
+  CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED
+
+M21 2026-10-28T03:40:57.089502Z
+  canonical_plan_candidates = 0
+  canonical_ready_current = 4
+  canonical_ready_registry = 145
+  live_order_change = false
+```
+
+Those M21 READY counts were unchanged across the R2 acceptance boundary, so
+R2 created **no new READY plan** in the first natural cycle.
+
+Exact ALT signal identity
+`BSP-7e6ba1bedfb8f8cd46278332` was searched under the PAPER JSON/JSONL state
+and was not present. PAPER therefore has no admission record for this R2
+bridge candidate.
+
+PAPER binary was deliberately **not repinned** by R2 and remained on the R1
+release `3ccb559b8dd3fe2dde2859841225300392c1115e`.
+At acceptance verification, PAPER service `Result=success` and
+`live_order_change=false`.
+
+Unified BS runtime checks after acceptance:
+
+```text
+ExecStart release = 455d8a3ad899ccc9a33d7e400de30ca4846cece9
+spot-v4-unified-bs-v1.timer = active / enabled
+service Result = success
+M18 schema = 1.7.0
+M19 schema = 1.12.0
+M21 schema = 2.7.0
+```
+
+Rollback receipt:
+
+`/opt/bottrade-spot/rollback/r2-m18-adaptive-455d8a3ad899ccc9a33d7e400de30ca4846cece9-20261028T033102Z`
+
+Predeploy evidence retained:
+- Git-byte parity: **3500/3500**;
+- targeted M13→M21 regression: **191 passed**;
+- merged-release compile: PASS;
+- frozen replay: **66/66 identities retained**, exactly **1 expected conversion**
+  (`SOLVUSDT` WAIT_RETEST → ENTRYABLE) with frozen entry preserved.
+
+**Acceptance conclusion:** R2 repairs only the M18 reachability defect. Current
+causal S4/S5/S6 evidence can now reach QIN/M19 for an already-active exact
+Generation, while HTF/lane/resistance/anti-chase/final-qualification and
+PAPER admission remain independently fail-closed.
