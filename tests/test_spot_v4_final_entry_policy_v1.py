@@ -181,6 +181,77 @@ def test_phase5_micro_invalidation_requires_retest_not_stop_widening():
     assert "MICRO_INVALIDATION_NOT_ACCEPTED_AS_FINAL_ENTRY_STOP" in cur["reason_codes"]
 
 
+def test_phase5_active_generation_wait_retest_can_bridge_current_causal_admission():
+    row = _row(disposition="WAIT_RETEST_CANDIDATE", guard="CLEAR")
+    cur = _build(row)["contexts"][0]
+    assert cur["entry_policy_status"] == "ENTRYABLE_RESEARCH_CANDIDATE"
+    assert cur["candidate_entry_reference"] == pytest.approx(105.0)
+    assert cur["entry_reference_observed"] == pytest.approx(105.1)
+    assert cur["adaptive_current_admission_bridge"]["gate_pass"] is True
+    assert cur["adaptive_current_admission_bridge"]["execution_mode"] == "NORMAL_RETEST"
+    assert cur["adaptive_current_admission_bridge"]["current_price_reanchor"] is False
+    assert "ADAPTIVE_CURRENT_ADMISSION_BRIDGE_PASS" in cur["reason_codes"]
+    assert cur["requires_final_qualification"] is True
+
+
+def test_phase5_wait_retest_bridge_requires_execution_readiness():
+    row = _row(disposition="WAIT_RETEST_CANDIDATE", guard="CLEAR")
+    row["current_execution_readiness"]["gate_pass"] = False
+    row["current_execution_readiness"]["state"] = "WAIT_5M_RECLAIM_OR_HL"
+    row["current_execution_readiness"]["mode"] = None
+    cur = _build(row)["contexts"][0]
+    assert cur["entry_policy_status"] == "WAIT_RETEST"
+    assert cur["adaptive_current_admission_bridge"]["gate_pass"] is False
+    assert "EXECUTION_READINESS_NOT_READY" in cur["adaptive_current_admission_bridge"]["failure_reasons"]
+
+
+def test_phase5_wait_retest_bridge_requires_resistance_clearance():
+    row = _row(disposition="WAIT_RETEST_CANDIDATE", guard="CLEAR")
+    gate = row["current_support_resistance_geometry"]["resistance_entry_gate"]
+    gate["gate_pass"] = False
+    gate["state"] = "WAIT_INSIDE_ACTIVE_RESISTANCE"
+    cur = _build(row)["contexts"][0]
+    assert cur["entry_policy_status"] == "WAIT_RETEST"
+    assert cur["adaptive_current_admission_bridge"]["gate_pass"] is False
+    assert "ACTIVE_RESISTANCE_NOT_CLEARED" in cur["adaptive_current_admission_bridge"]["failure_reasons"]
+
+
+def test_phase5_wait_retest_bridge_requires_closed_bar_momentum_flow_pass():
+    row = _row(disposition="WAIT_RETEST_CANDIDATE", guard="CLEAR")
+    row["current_momentum_flow_guard"]["gate_pass"] = False
+    row["current_momentum_flow_guard"]["state"] = "WAIT_COOLING"
+    cur = _build(row)["contexts"][0]
+    assert cur["entry_policy_status"] == "WAIT_RETEST"
+    assert cur["adaptive_current_admission_bridge"]["gate_pass"] is False
+    assert "MOMENTUM_FLOW_NOT_READY" in cur["adaptive_current_admission_bridge"]["failure_reasons"]
+
+
+def test_phase5_wait_retest_bridge_does_not_override_micro_guard():
+    row = _row(disposition="WAIT_RETEST_CANDIDATE", guard="ELEVATED_MICRO")
+    cur = _build(row)["contexts"][0]
+    assert cur["entry_policy_status"] == "WAIT_RETEST"
+    assert cur["candidate_entry_reference"] is None
+    assert "MICRO_GUARD_NOT_CLEAR" in cur["adaptive_current_admission_bridge"]["failure_reasons"]
+
+
+def test_phase5_wait_retest_without_generation_still_maps_phase4_wait():
+    row = _row(lifecycle="WAIT_RETEST_CANDIDATE", generation=None, disposition="WAIT_RETEST_CANDIDATE")
+    cur = _build(row)["contexts"][0]
+    assert cur["entry_policy_status"] == "WAIT_RETEST"
+    assert cur["candidate_entry_reference"] is None
+    assert cur["adaptive_current_admission_bridge"] is None
+
+
+def test_phase5_wait_retest_bridge_never_overrides_anti_chase():
+    row = _row(disposition="WAIT_RETEST_CANDIDATE", guard="CLEAR")
+    row["anti_chase"] = {"state": "CHASE_PREMIUM_WITHOUT_REBASE", "canonical_threshold": False}
+    cur = _build(row)["contexts"][0]
+    assert cur["entry_policy_status"] == "WAIT_REBASE"
+    assert cur["candidate_entry_reference"] is None
+    assert cur["adaptive_current_admission_bridge"]["gate_pass"] is True
+    assert cur["reason_codes"] == ["ANTI_CHASE_REBASE_REQUIRED"]
+
+
 @pytest.mark.parametrize("lifecycle,status", [
     ("WAIT_REQUALIFICATION", "WAIT_REQUALIFICATION"),
     ("WAIT_RETEST_CANDIDATE", "WAIT_RETEST"),
