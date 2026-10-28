@@ -206,13 +206,13 @@ def evaluate_execution_geometry(
             planned_edge_pct = (tp1 / entry - 1.0) * 100.0
             planned_risk_pct = (entry - invalid) / entry * 100.0
             planned_rr = (tp1 - entry) / (entry - invalid)
-        if drift_pct >= float(max_entry_drift_pct) - 1e-9:
-            reasons.append("EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED")
         if price <= invalid:
             reasons.append("EXECUTION_INVALIDATION_ALREADY_BREACHED")
         if price >= tp1:
             reasons.append("EXECUTION_TP1_CONSUMED")
         if price > invalid and price < tp1:
+            if drift_pct >= float(max_entry_drift_pct) - 1e-9:
+                reasons.append("EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED")
             edge_pct = (tp1 / price - 1.0) * 100.0
             risk_pct = (price - invalid) / price * 100.0
             rr = (tp1 - price) / (price - invalid)
