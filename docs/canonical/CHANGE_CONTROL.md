@@ -2905,3 +2905,58 @@ identity parity with one expected conversion.
 
 R2 is therefore accepted as a **reachability repair**, not a relaxation of
 HTF/lane/final qualification.
+
+
+## 2026-10-28 — ISSUE-HUMA M13 recovery-to-Generation production acceptance
+
+**Status: DEPLOYED / ACCEPTED**
+
+Repair PR: #1750
+
+Exact deployed source SHA:
+
+eca183a9ba8f452f1cfba94a38641cb1c550a4ac
+
+Existing owner changed:
+SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1, schema 1.6.0.
+
+Accepted policy:
+M13_RECOVERY_TO_GENERATION_V1.
+
+The policy corrects one reachability defect: the M13 3% thesis-risk research
+ceiling may no longer keep WAIT_RETEST_CANDIDATE terminal after current causal
+S4 resistance, S5 execution readiness and S6 closed-bar momentum/flow all pass
+with micro guard CLEAR. The original base research disposition is retained for
+audit.
+
+Generation creation remains owned by M14. Its existing fresh-5M
+requalification, thesis-reset and anti-chase requirements are unchanged.
+M18/M19/M21/PAPER authorities are unchanged.
+
+Validation:
+
+~~~text
+M13/M14/M18 tests = 63 PASS
+QIN/M19/M21 tests = 115 PASS
+compile = PASS
+tracked-byte parity = 3500/3500
+
+deployed exact HUMA replay:
+  09:25Z resistance -> seq0
+  10:10Z full recovery -> seq1 / UG-1567e3dcff47cdf54ddd / origin 0.0264
+  12:00Z 15M LL -> seq0
+~~~
+
+Natural production cycle:
+- M13 1.6.0 wrote successfully at 05:58:43Z;
+- natural recovery gate PASS was observed without automatic M14 bypass;
+- current HUMA remained blocked by WAIT_5M_RECLAIM_OR_HL plus
+  WAIT_INSIDE_ACTIVE_RESISTANCE;
+- full cycle completed at 06:00:23Z with service Result=success;
+- M21 had 0 canonical plan candidates, 4 current READY, and
+  live_order_change=false.
+
+PAPER stayed on its prior R1 release and BE/LIVE remained untouched.
+
+Rollback receipt:
+/opt/bottrade-spot/rollback/issue-huma-m13-eca183a9ba8f452f1cfba94a38641cb1c550a4ac-20261028T055418Z
