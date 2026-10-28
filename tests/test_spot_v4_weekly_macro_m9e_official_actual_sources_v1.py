@@ -496,3 +496,96 @@ def test_w44_fomc_untrusted_redirect_http_missing_calendar_guard():
     bad={**FOMC_W44,"source_schedule":"https://evil.test/calendar"}
     x=poll_official_actual(bad,now=t,http_get=lambda u,timeout:(calls.append(u) or {}))
     assert x["status"]=="INVALID_SOURCE_PAYLOAD" and calls==[]
+
+
+BEA_GDP_W44 = {
+    "event_id": "BEA-GDP-Q3-2026-10-29",
+    "event_name": "US GDP Advance Estimate 2026 Q3",
+    "source_schedule": "https://www.bea.gov/news/schedule/",
+    "scheduled_at_utc": "2026-10-29T12:30:00Z",
+}
+BEA_GDP_W44_URL="https://www.bea.gov/news/2026/gdp-advance-estimate-3rd-quarter-2026"
+
+
+def _gdp_q3_html(*, quarter="3rd",date="October 29, 2026",
+                  phase="Advance Estimate",direction="increased",rate="2.4"):
+    return (f"<html><h1>GDP ({phase}), {quarter} Quarter 2026</h1>"
+        f"<time>{date}</time><p>U.S. Bureau of Economic Analysis</p>"
+        f"<p>Real gross domestic product (GDP) {direction} at an annual rate of "
+        f"{rate} percent in the third quarter of 2026 (July, August, and September), "
+        "according to the advance estimate released today by the "
+        "U.S. Bureau of Economic Analysis (BEA).</p>"
+        "<p>In the second quarter, real GDP increased 2.2 percent.</p>"
+        "<p>The PCE price index rose 4.2 percent.</p></html>"
+    )
+
+
+def test_w44_gdp_frozen_identity_and_before_t0_no_http():
+    from screener_v33.spot_v4.macro_event_dispatcher_v1 import _approved_m2_adapter
+    assert _approved_m2_adapter(BEA_GDP_W44) is True
+    for key,value in (
+        ("event_id","BEA-GDP-Q2-2026-10-29"),
+        ("event_name","US GDP Second Estimate 2026 Q3"),
+        ("source_schedule","https://fake.example/news/schedule/"),
+        ("scheduled_at_utc","2026-10-29T13:30:00Z"),
+    ):
+        assert _approved_m2_adapter({**BEA_GDP_W44,key:value}) is False
+    calls=[]
+    a=poll_official_actual(BEA_GDP_W44,now=datetime(2026,10,29,12,29,59,tzinfo=UTC),
+                          http_get=lambda u,t:(calls.append(u) or {}))
+    assert a["status"]=="WAIT_OFFICIAL" and a["reason"]=="PRE_RELEASE"
+    assert a["network_call_count"]==0 and calls==[]
+
+
+def test_w44_gdp_advance_real_q3_saar_positive_negative():
+    now=datetime(2026,10,29,12,35,tzinfo=UTC)
+    calls=[]
+    def response(url,timeout):
+        calls.append(url)
+        return {"status_code":200,"final_url":url,"body":_gdp_q3_html()}
+    result=poll_official_actual(BEA_GDP_W44,now=now,http_get=response)
+    assert calls==[BEA_GDP_W44_URL]
+    assert result["status"]=="OFFICIAL_ACTUAL",result
+    a=result["official_actual"]
+    assert a["actual"]==2.4 and a["actual_unit"]=="PCT_REAL_GDP_SAAR"
+    assert a["reference_quarter"]=="2026-Q3" and a["estimate_phase"]=="ADVANCE"
+    assert a["release_date"]=="2026-10-29" and a["source_type"]=="BEA"
+    negative=poll_official_actual(
+        BEA_GDP_W44,now=now,http_get=_reply(_gdp_q3_html(direction="decreased",rate="1.3")))
+    assert negative["status"]=="OFFICIAL_ACTUAL" and negative["official_actual"]["actual"]==-1.3
+
+
+def test_w44_gdp_other_quarter_phase_headline_and_range_fail_closed():
+    now=datetime(2026,10,29,12,35,tzinfo=UTC)
+    for body in (
+        _gdp_q3_html(quarter="2nd"),
+        _gdp_q3_html(phase="Second Estimate"),
+        _gdp_q3_html(date="July 30, 2026"),
+        _gdp_q3_html(rate="35.4"),
+        _gdp_q3_html().replace(
+            "Real gross domestic product (GDP) increased at an annual rate",
+            "Current-dollar gross domestic product (GDP) increased at an annual rate"),
+        _gdp_q3_html().replace("third quarter of 2026","second quarter of 2026"),
+        "",
+    ):
+        row=poll_official_actual(BEA_GDP_W44,now=now,http_get=_reply(body))
+        assert row["status"]!="OFFICIAL_ACTUAL" and "official_actual" not in row,row
+
+
+def test_w44_gdp_redirect_http_error_and_bad_calendar_fail_closed():
+    now=datetime(2026,10,29,12,35,tzinfo=UTC)
+    for target in (
+        "https://www.bea.gov/news/2026/gdp-advance-estimate-2nd-quarter-2026",
+        "https://bad.site/news/2026/gdp-advance-estimate-3rd-quarter-2026",
+        "http://www.bea.gov/news/2026/gdp-advance-estimate-3rd-quarter-2026",
+        "https://www.bea.gov/news/2026/gdp-advance-estimate-3rd-quarter-2026?old=1",
+    ):
+        res=poll_official_actual(BEA_GDP_W44,now=now,
+             http_get=_reply(_gdp_q3_html(),url=target))
+        assert res["status"]=="INVALID_SOURCE_PAYLOAD" and "official_actual" not in res
+    missing=poll_official_actual(BEA_GDP_W44,now=now,http_get=_reply("",status=404))
+    assert missing["status"]=="WAIT_OFFICIAL" and "official_actual" not in missing
+    bad={**BEA_GDP_W44,"source_schedule":"https://fake.example/"}
+    calls=[]
+    res=poll_official_actual(bad,now=now,http_get=lambda u,t:(calls.append(u) or {}))
+    assert res["status"]=="INVALID_SOURCE_PAYLOAD" and calls==[]

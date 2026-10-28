@@ -186,6 +186,12 @@ def _approved_m2_adapter(event: Mapping[str, Any]) -> bool:
         return host in {"dol.gov", "www.dol.gov", "oui.doleta.gov"}
     if event_id in {"UMICH-CONSUMER-SENTIMENT-PREL-2026-10-09", "UMICH-FINAL-2026-10-23"}:
         return host in {"sca.isr.umich.edu", "www.sca.isr.umich.edu"}
+    if event_id == "BEA-GDP-Q3-2026-10-29":
+        # BEA is an existing M9E official-source owner. Only the frozen W44
+        # release identity is approved; scheduled release is not GDP actual.
+        return (source == "https://www.bea.gov/news/schedule/"
+                and event.get("event_name") == "US GDP Advance Estimate 2026 Q3"
+                and event.get("scheduled_at_utc") == "2026-10-29T12:30:00Z")
     if event_id.startswith("BEA-TRADE-") and str(event.get("event_name") or "").startswith("U.S. International Trade in Goods and Services"):
         return host == "bea.gov" or host.endswith(".bea.gov")
     if event_id == "FED-FOMC-2026-10-28":
@@ -465,6 +471,70 @@ def _fed_minutes_url(event_name: str) -> str | None:
     end_day = int(match.group(3) or match.group(2))
     year = int(match.group(4))
     return f"https://www.federalreserve.gov/monetarypolicy/fomcminutes{year:04d}{month:02d}{end_day:02d}.htm"
+
+
+def _poll_bea_gdp_advance_q3_2026(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    """Existing BEA M9E official release: advance real GDP Q3-2026 SAAR.
+
+    Rate comes ONLY from the headline real-GDP annual-rate sentence, not
+    nominal GDP, GDP prices, prior quarter, third estimate or consensus.
+    """
+    if (event.get("event_id") != "BEA-GDP-Q3-2026-10-29"
+            or not _approved_m2_adapter(event)):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "BEA_GDP_W44_IDENTITY_INVALID", "network_call_count": 0}
+    due = _parse_ts(event["scheduled_at_utc"])
+    if now.astimezone(UTC) < due:
+        return {"status": "WAIT_OFFICIAL", "reason": "PRE_RELEASE", "network_call_count": 0}
+    url = "https://www.bea.gov/news/2026/gdp-advance-estimate-3rd-quarter-2026"
+    response = dict(http_get(url, timeout_seconds))
+    if int(response.get("status_code") or 0) != 200:
+        return {"status": "WAIT_OFFICIAL",
+                "reason": response.get("error") or "BEA_GDP_Q3_NOT_RELEASED",
+                "reference": url, "network_call_count": 1}
+    final = urlparse(str(response.get("final_url") or ""))
+    if (final.scheme != "https" or final.hostname != "www.bea.gov"
+            or final.path != "/news/2026/gdp-advance-estimate-3rd-quarter-2026"
+            or final.query or final.fragment):
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "BEA_GDP_UNTRUSTED_REDIRECT", "network_call_count": 1}
+    text = _plain_text(str(response.get("body") or ""))
+    if not (re.search(r"\bGDP\s*\(Advance Estimate\),\s*3rd Quarter 2026\b", text, re.I)
+            and re.search(r"\bOctober\s+29,\s+2026\b", text, re.I)
+            and re.search(r"\bU\.S\. Bureau of Economic Analysis\b", text, re.I)):
+        return {"status": "WAIT_OFFICIAL",
+                "reason": "BEA_GDP_Q3_RELEASE_NOT_ATTESTED", "network_call_count": 1}
+    match = re.search(
+        r"\bReal gross domestic product\s*\(GDP\)\s*"
+        r"(increased|decreased)\s+at\s+an\s+annual\s+rate\s+of\s+"
+        r"([0-9]{1,2}(?:\.[0-9]{1,2})?)\s+percent\s+"
+        r"in\s+the\s+third\s+quarter\s+of\s+2026\b", text, re.I)
+    if not match:
+        return {"status": "WAIT_OFFICIAL",
+                "reason": "BEA_REAL_GDP_Q3_HEADLINE_NOT_PARSEABLE", "network_call_count": 1}
+    actual = float(match.group(2)) * (1 if match.group(1).lower() == "increased" else -1)
+    if not -30.0 <= actual <= 30.0:
+        return {"status": "INVALID_SOURCE_PAYLOAD",
+                "reason": "BEA_GDP_Q3_SAAR_OUT_OF_RANGE", "network_call_count": 1}
+    return {"status": "OFFICIAL_ACTUAL", "network_call_count": 1, "official_actual": {
+        "source_id": "BEA:GDP:ADVANCE:2026-Q3",
+        "source_type": "BEA",
+        "publisher": "U.S. Bureau of Economic Analysis",
+        "reference": url,
+        "retrieved_at": now.astimezone(UTC).isoformat(),
+        "actual_verified": True,
+        "actual": actual,
+        "actual_unit": "PCT_REAL_GDP_SAAR",
+        "reference_quarter": "2026-Q3",
+        "estimate_phase": "ADVANCE",
+        "release_date": "2026-10-29",
+    }}
 
 
 def _poll_fed_fomc_statement_october_2026(
@@ -1158,6 +1228,9 @@ def poll_official_actual(
         return _poll_dol_initial_claims(event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
     if host in {"www.sca.isr.umich.edu", "sca.isr.umich.edu"}:
         return _poll_umich_sentiment(event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
+    if eid == "BEA-GDP-Q3-2026-10-29":
+        return _poll_bea_gdp_advance_q3_2026(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds)
     if host == "bea.gov" or host.endswith(".bea.gov"):
         return _poll_bea_trade(
             event, now=now, http_get=http_get, timeout_seconds=timeout_seconds
