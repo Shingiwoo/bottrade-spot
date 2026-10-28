@@ -2026,7 +2026,7 @@ Roadmap next: **Sesi 8 — execution anti-chase + effective R:R**, membawa DODO,
 
 ## Repair R1 — Executable Anti-Chase + Effective R:R (28 October 2026)
 
-**Status before deploy:** `CODE_REPAIR_IMPLEMENTED_AND_TESTED / DEPLOY_PENDING`.
+**Status:** `R1_REPAIR_DONE / CODE_MERGED / DEPLOYED / NATURAL_ACCEPTANCE_PASS`.
 
 This is the first Entry Quality V2 session that changes trading-path code. S0-S7 remain diagnostic/audit work; they are not retroactively relabeled as repairs.
 
@@ -2103,4 +2103,37 @@ Economic telemetry also quantifies degradation:
 - no READY authority change;
 - no BE/LIVE connection.
 
-Deployment/natural acceptance is intentionally recorded only after exact merged SHA is installed and observed on the existing BS/PAPER services.
+### Deployment and natural acceptance
+
+Merged repair SHA: `3ccb559b8dd3fe2dde2859841225300392c1115e` (PR #1744).
+
+Immutable release:
+`/opt/bottrade-spot/releases/3ccb559b8dd3fe2dde2859841225300392c1115e`.
+
+Release construction and trust:
+- exact Git archive tracked-byte parity: **3500/3500**;
+- root-owned source, nonroot-unwritable;
+- release root mode corrected to `0755` before activation after the initial private staging directory inherited `0700`; both `spotv4bs` and `spotv4paper` then imported M19 1.12.0 / PAPER 1.7.0 successfully;
+- trusted Python SHA256 remained `52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41`;
+- M19 source SHA256 `cd41c8e4bb8a502ced132c8467eee6e3ae9c26c6b4dcfa22aa8e9cdac2c7ad8d`;
+- PAPER source SHA256 `e09ba21a8a7cdda6eae9f6f0584c9f33ffab9a640ba914a65cd7f5e38bd7be44`.
+
+Existing release-pin drop-ins only were repointed. No service/timer/authority was created. The already-running old Unified BS cycle was not killed; it finished successfully at 00:25:21Z, and the natural next cycle started from the new release at 00:25:22Z.
+
+Natural new-release acceptance:
+- M19 evaluated 2026-10-28T00:27:21.033571Z, schema **1.12.0**, 66 Opportunities, 0 qualified, `live_order_change=false`;
+- six M18 ENTRYABLE rows naturally carried `ACTIVE_GENERATION_EXECUTION_REBASE_V1`; all were below 3% and recorded `PASS_ENTRY_DRIFT_WITHIN_REBASE_LIMIT`;
+- no synthetic >=3% candidate was created to manufacture a natural block;
+- M21 evaluated 00:27:26.725627Z, schema 2.7.0, service path continuous, `live_order_change=false`;
+- Unified BS service cycle ended `Result=success`; timer remains active/enabled;
+- Signal Dev PAPER naturally evaluated on the same deployed release with schema **1.7.0**, `Result=success`, `live_order_change=false`; timer remains active/enabled.
+
+Rollback/acceptance receipt:
+`/opt/bottrade-spot/rollback/r1-entry-quality-3ccb559b8dd3fe2dde2859841225300392c1115e-20261028T002153Z`.
+
+**R1 is therefore the first Entry Quality V2 item that satisfies the full repair lifecycle: code diff -> tests -> positive/negative replay -> merge -> exact-SHA deploy -> natural runtime acceptance -> documentation update.**
+
+Remaining work is separate:
+- R2 M13 -> M14/M18 conversion for HUMA / reclaim cases;
+- S6 economic-room question for OSMO/TREE remains open and is not silently solved by R1;
+- Strategy Matrix/RS threshold optimization remains a cohort/policy task, not a bug repair.
