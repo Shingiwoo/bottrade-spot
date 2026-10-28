@@ -1,3 +1,13 @@
+## 2026-10-28 — ISSUE-HUMA M13 recovery → Generation repair accepted
+
+- Fixed the HUMA reachability defect in existing M13: the 3% thesis-risk research ceiling no longer keeps WAIT_RETEST_CANDIDATE terminal after causal S4 resistance, S5 execution-readiness and closed-bar S6 momentum/flow have all recovered with micro guard CLEAR.
+- Added M13_RECOVERY_TO_GENERATION_V1; M13 schema is 1.6.0. M14 remains the sole Generation owner and still requires existing fresh-5M requalification/anti-chase.
+- Exact deployed HUMA replay: 10:10Z now opens UG-1567e3dcff47cdf54ddd at origin 0.0264; 09:25 active-resistance and 12:00 15M-LL controls remain generation_seq=0.
+- Targeted tests: 63 PASS + 115 PASS; compile PASS; immutable release tracked-byte parity 3500/3500.
+- Deployed SHA eca183a9ba8f452f1cfba94a38641cb1c550a4ac; first natural M13 1.6.0 cycle completed successfully through M21 with no new canonical plan candidate and live_order_change=false.
+- Current natural HUMA remained correctly blocked by incomplete 5M reclaim and active resistance. PAPER/BE/LIVE code and authority were unchanged.
+- ISSUE-HUMA status: PRODUCTION_ACCEPTED.
+
 ## 2026-10-28 — R2 M18 production acceptance
 
 - Production accepted merge `455d8a3ad899ccc9a33d7e400de30ca4846cece9` for Unified BS.
