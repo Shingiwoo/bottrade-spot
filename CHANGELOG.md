@@ -8803,3 +8803,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Production M13 replay confirms independent 15m LH/LL `WAIT_15M_STRUCTURE_RESET`; first-zone room +0.922% and effective R:R proxy 0.628R at 0.08924 reference.
 - 20 selected QIN exact-generation cases, 18 valid same-window market-context, nine near 0.7–1.3pp RS: 24h outcome labels mixed both sides of rule; no systematic policy defect proven. Two stale M9 contexts excluded.
 - Production-source VPS regression **98 PASS**, direct Strategy Matrix controls **8/8 PASS**. Receipt in stable ops audit root with SHA256 documented in Entry Quality closeout. No source/deploy/timer/READY/PAPER/Telegram/BE/LIVE change. Status `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`. ONT pending, not started.
+
+
+## 2026-10-28 — ISSUE-ONT exact-episode replay closed (no code change)
+
+- New ONT `UO-ea1db2bffa243473a793 / UG-3116ebf36a2fc6623d9a`: M18 correctly becomes ENTRYABLE at 0.0484; exact QIN matrix 11/11 rejection arrays replayed without any matching cell (1h RS +0.191932 pp <1.0 FAST_PULLBACK). M19 correctly WAIT_LANE_EVIDENCE; 15m LH/LL and active resistance independently fail entry timing.
+- Old ONT `UO-651380710ae21dbee52b / UG-63279aab26d3b2891789`: current M13 closed-bar replay still DEEPER_STRUCTURAL_ANCHOR_CANDIDATE/HIGH_MICRO and 5m LH/LL; historical M18 WAIT_RETEST legitimate. No cross-episode identity join or retrospective READY.
+- Same QIN cycle positive owners CVC FAST_BREAKOUT, ETHFI FAST_PULLBACK and ZEC MEDIUM_PULLBACK. Production-source VPS targeted tests **164 PASS**, six exact source parity PASS. Full receipt SHA in Entry Quality closeout.
+- **Decision: BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE.** No policy/threshold adjustment, executable redeploy, PAPER, Telegram, BE, LIVE or READY mutation. MEDIUM/SWING/EXIT pending.
