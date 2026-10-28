@@ -8787,3 +8787,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Later 5M improvement occurred with 15M still LL and drift already >=3%; R1 anti-chase remains the correct independent blocker.
 - ANIME initial-resistance negative control remained blocked.
 - Outcome: `BLOCKED / NO CODE CHANGE`; no executable deploy or authority mutation.
+
+
+## 2026-10-28 — ISSUE-TREE closed without trading code change
+
+- Exact TREE `UO-194b60eb0c1816747db2 / UG-56b76fa724c5bd615960` reconstructed across 29 closed Binance Spot 5m boundaries using the deployed `eca183a9...` M13 owner.
+- Contrary to the old persistent-WAIT hypothesis, S5 correctly identified HH/HL `EXECUTION_READY_NORMAL_RETEST` at 22:45Z, 22:50Z and later points after resistance PASS, still below the 3% drift ceiling.
+- Six S4+S5 PASS/sub-3% boundaries retained only +0.220–1.151% remaining first-zone room; micro risk/independent M13 and M18 gates remained unqualified. When both gates later recovered at 00:35Z, drift was already +5.160% (R1 anti-chase).
+- Numeric historic RS slopes were not in the old M9 event journal; S6 diagnostic is not asserted as exact full-chain replay. Production-source regression: **81 PASS**. No code patch/deploy, no READY/PAPER/Telegram/BE/LIVE mutation. `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`.
