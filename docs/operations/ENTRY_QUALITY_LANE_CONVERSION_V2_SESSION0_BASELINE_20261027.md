@@ -2656,3 +2656,56 @@ violate the SOP, exact-causal replay rules and the no-outcome-feedback rule.
 
 **Decision:** no source patch, no service/timer change, no deploy, no READY
 mutation. ISSUE-OSMO is closed as `BLOCKED / NO CODE CHANGE`.
+
+
+---
+
+## ISSUE-TREE — post-resistance execution-readiness causal replay — 28 October 2026
+
+**Disposition:** `BLOCKED / NO EXECUTION-READINESS DEFECT PROVEN / NO CODE CHANGE`.
+**Exact historical identity:** `TREEUSDT`, Opportunity `UO-194b60eb0c1816747db2`, Generation `UG-56b76fa724c5bd615960`, FAST, frozen entry `0.0407`.
+**Effective production source:** `eca183a9ba8f452f1cfba94a38641cb1c550a4ac` (M13 schema 1.6.0, HUMA repair included); Git source/docs baseline `1a3d035aff5e26cefe7be2855a40a98f3afaa765`.
+
+### Evidence and scope
+
+The old production journals were read directly from the existing S8 BS root, without mutation. M13, M18, QIN/M19, and M21 exact identity were checked. The same *deployed* M13 functions for causal swing structure, S4 resistance, S5 adaptive execution-readiness, S6 momentum/flow and M13 recovery-to-generation were invoked on historical Binance **Spot** 5m/15m OHLCV with closed-bar cutoff (165 5m, 135 15m source rows; each evaluation used only the last 120 closed bars). 29 five-minute boundaries were reconstructed from 2026-10-23 22:20 UTC through 2026-10-24 00:40 UTC. This is an independent point-in-time **reconstruction**, NOT a claim that all 29 boundaries were natural historical M13/M19 service evaluations.
+
+Preserved sanitized root receipt:
+
+`/mnt/spot/research/ops_audit_receipts/root/issue_tree_s5_causal_replay_20261028.json`
+
+SHA256: `a578b77ec134700dfd86ae45139994d0dcb9c7eeebae614d5e0e652f9d3ce809`.
+
+| Closed 5m boundary (UTC) | Current | Frozen drift | 15m high/low | 5m high/low | S4 resistance | M13/S5 | First-zone room* |
+|---|---:|---:|---|---|---|---|---:|
+| 22:25 | 0.0413 | +1.474% | LH/HL | HH/LL | PASS shallow hold | WAIT_5M_RECLAIM_OR_HL | +0.033% |
+| 22:45 | 0.0410 | +0.737% | LH/HL | HH/HL | PASS shallow hold | **EXECUTION_READY_NORMAL_RETEST** | +0.658% |
+| 22:50 | 0.0408 | +0.246% | LH/HL | HH/HL | PASS shallow hold | **EXECUTION_READY_NORMAL_RETEST** | +1.151% |
+| 23:05 | 0.0409 | +0.491% | LH/HL | HH/HL | PASS shallow hold | **EXECUTION_READY_NORMAL_RETEST** | +0.904% |
+| 23:15 | 0.0410 | +0.737% | LH/HL | LH/HL | PASS shallow hold | **EXECUTION_READY_SHALLOW_ACCEPTANCE** | +0.220% |
+| 23:55 | 0.0416 | +2.211% | LH/HL | LH/HL | WAIT inside resistance | EXECUTION_READY_REACCELERATION | -0.794% |
+| 00:25 | 0.0419 | +2.948% | LH/HL | LH/HL | WAIT rejection/reclaim | EXECUTION_READY_REACCELERATION | +0.091% |
+| 00:35 | 0.0428 | **+5.160%** | LH/HL | LH/HL | PASS shallow hold | EXECUTION_READY_SHALLOW_ACCEPTANCE | +2.843% |
+
+*First-zone room is a counterfactual `(nearest causal resistance bottom / observed close - 1)`, not an M20-issued TP, not a complete economic plan, and not an independent M19 readiness claim. Risk and effective R:R proxies in receipt use the latest confirmed 5m structural low at the same closed-bar boundary, not a historical M20 final stop.
+
+**Six** reconstructed boundaries met `resistance PASS + S5 PASS + drift < 3%`: 22:45, 22:50, 22:55, 23:00, 23:05, 23:15 UTC. Their nearest first-zone room was only **+0.220% to +1.151%**. At 22:45 the effective first-zone R:R proxy was 0.899R. At 22:50/22:55 it was 4.697R solely because the 5m structural-risk proxy shrank to 0.245%; the remaining first-zone room was still only 1.151%. **None proves an economically actionable complete entry plan.** Do not substitute a historical outcome or presumed distant TP for this causal room.
+
+### Distinguish S5 recognition from M13 recovery and M18 admission
+
+S5 **does** correctly recognize confirmed HH/HL after resistance acceptance on the new deployed release. The old claim that execution-readiness remained permanently unaware of TREE's post-resistance 5m HL is disproved. M13 recovery remains constrained independently:
+
+- At 22:45 the reconstruction has base `DEEPER_STRUCTURAL_ANCHOR_CANDIDATE` and `HIGH_MICRO`; at 22:50 `DEEPER_STRUCTURAL_ANCHOR_CANDIDATE` / `CRITICAL_MICRO`. M13's narrow HUMA bridge does not override these states. This is not an S5 false negative.
+- Actual historical M13 event at 22:48:09 recorded `DEEPER_STRUCTURAL_ANCHOR_CANDIDATE / HIGH_MICRO`; at 22:50:32 it recorded `DEEPER_STRUCTURAL_ANCHOR_CANDIDATE / CRITICAL_MICRO`, in agreement with reconstructed classification.
+- Actual M18 event changed from `ENTRYABLE_RESEARCH_CANDIDATE` to `WAIT_RETEST` at 22:49:05, briefly reopened at 23:54:02 and returned to WAIT at 00:24:01. M19 exact historical state changes were 22:29:54 `WAIT_EXECUTION_READINESS`, 22:49:44 `WAIT_ENTRY_POLICY`, 23:55:48 `WAIT_ACTIVE_RESISTANCE`, 00:25:12 `WAIT_ENTRY_POLICY`. No historical canonical M21 READY was minted for the exact generation.
+- At 00:35 reconstructed resistance and execution were both PASS, but drift from the frozen entry was **+5.160%**, independently violating R1's existing 3% active-generation anti-chase ceiling. Do not rebase old entry to force READY.
+
+M9 historical journal shows 1h RS **OUTPERFORMING** at the relevant 22:47–22:55Z contexts, but its full numeric RS slopes are not preserved in those event rows. S6 computations in the detailed reconstruction use empty numeric-RS input and are **diagnostic only**, not full historical market-context parity. The record therefore does not claim complete production M13→M21 replay for each five-minute synthetic boundary.
+
+### Negative controls, tests and safety
+
+The unchanged active code retains the previously verified **ANIME** initial-resistance veto and **HAEDAL** active-resistance protective control; neither is promoted by any TREE analysis. Relevant production-source regression on the exact active release: `test_spot_v4_unified_invalidation_research_v1.py` + `test_spot_v4_final_qualification_v1.py` + `test_spot_v4_resistance_break_rearm_v1.py`: **81/81 PASS** (local VPS pytest, no GitHub paid/hosted CI).
+
+Current observed VPS: Unified BS timer active/enabled and service Result=success; live-order changes=false for replay; no code or configuration changes, no restart, no PAPER/Telegram/BE/LIVE/READY mutation. Existing production release remains `eca183a9ba8f452f1cfba94a38641cb1c550a4ac` and rollback policy remains unchanged.
+
+**Decision:** Close this exact ISSUE-TREE as `BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`. Executable S5 is able to identify the recovered 5m structure; the successful S4+S5 boundaries do not establish adequate economic room, and later accepted boundaries breach anti-chase. The +77% later outcome must not be used as a decision-time qualifier. No patch, additional owner, service, timer or forced READY is authorized.
