@@ -2823,3 +2823,66 @@ SHA256 `e2f519be132b42829b7f3c7329ed9dd82288d6ef361531601753c9a8b41900ce`.
 **Outcome A: TRUE.** Old ONT is legitimately WAIT because M13 micro/5m structural gates fail; new ONT legitimately reaches M18 ENTRYABLE but **QIN/Strategy Matrix has no valid reviewable cell**, and M13 entry-readiness would independently fail 15m LL and active resistance. No M18 or Matrix/QIN implementation defect proven. The newer M18 admission demonstrates the owner **can** convert eligible geometry; it does **not** prove that a positive future return is actionable. Historical M14/M18 were cross-checked against exact journal events rather than fully rehydrating archived complete registry snapshots; this is a scoped closed-bar reconstruction, not a claim that the entire historical service graph was executed atomically.
 
 **No patch, no runtime deployment, no threshold/policy change, no service restart, no PAPER/Telegram/BE/LIVE/READY or order mutation.** For docs-only change, merge in authoritative Git and verify clean VPS documentation checkout at the merged SHA. `ISSUE-ONT CLOSED — BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE`.
+
+
+---
+
+## ISSUE-MEDIUM — Single-owner Lane Arbitration & Signal Quality — 28 October 2026
+
+**Final status:** `BLOCKED / POLICY HARM NOT PROVEN / NO CODE CHANGE`. This is an audit of **MEDIUM quality under the existing frozen single-owner Arbitrator V2**, not an investigation into whether MEDIUM can ever produce READY, and not an authorization to create a parallel MEDIUM owner or rewrite the strategy priority.
+
+**Contract/source:** Git baseline `ac4d125e08ed2d14ee79e4f1a29e7b991e64dfbb`, effective Unified BS release `eca183a9ba8f452f1cfba94a38641cb1c550a4ac` (checked against VPS production). Six owner modules byte-identical between Git and running release: `final_qualification_evidence_v1`, `strategy_matrix_shadow`, `native_htf_structure_v1`, `lane_native_compatibility_v1`, `unified_invalidation_research_v1`, `final_qualification_research_v1`. Read `AGENTS.md`, canonical qualification/change-control documentation, Library SOP-ANALISIS-CRYPTO v2.1 (canonical), entry timing addendum v2.2 (SHADOW). Official Binance Spot REST kline handling checked: https://developers.binance.com/en/docs/products/spot/rest-api (milliseconds, historical candle ordering; request budget respected).
+
+### Fixed existing Ledger cohort, exact Generation lineage
+
+For reproducibility, population freezes **22 Oct 00:00 UTC–28 Oct 09:00 UTC** (= 28 Oct 16:00 WIB), before any later cycles are counted. QIN has **95 MEDIUM-lane events across 15 distinct OID+Generation pairs**. M19 has **91 MEDIUM events, nine `QUALIFIED_RESEARCH_CANDIDATE` events across four pairs**. Four M21 `CANONICAL_READY` can be attributed to a MEDIUM M19 qualification using the *same immutable OID+Generation*, despite M21 not storing `lane`:
+
+| Native positive control | Exact Opportunity / Generation | QIN cell | M19 MEDIUM qualified → M21 READY (UTC) |
+|---|---|---|---|
+| INIT | `UO-9d073bc852812be1c79b / UG-280bd10c76943b5d9efd` | MEDIUM_BREAKOUT | 22 Oct 18:37:15 → 18:37:28 |
+| BARD | `UO-913c2a5cbb2ce16943ba / UG-443790438a64c8aec531` | MEDIUM_PULLBACK | 24 Oct 21:58:03 → 21:58:29 |
+| SCR | `UO-8153c00cef9a309a4e41 / UG-d1788ee54a8c198ec600` | MEDIUM_PULLBACK | 27 Oct 12:55:24 → 12:55:32 |
+| SYN | `UO-0385d1e02ff87c7f3e37 / UG-fc37d512ccea33985d53` | MEDIUM_PULLBACK | 27 Oct 18:43:36 → 18:43:45 |
+
+The BARD QIN MEDIUM record is 21:51:32Z but M19 qualified later with a **different** `market_context_id` at 21:58:03Z. This is exact Generation lineage, **not atomic same-market-context parity**. The other three controls have same-context lineage. M21 READY remains a plan signal; **not proof of a Spot fill, fill price, realized PnL, position close or hold duration**.
+
+The frozen QIN population contains **374 FAST+MEDIUM multi-match events across 103 exact Generation pairs**. Results after ingress/owner selection: **346 FAST**, **28 no Lane** due `INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES`; not 374 lost MEDIUM trades. Re-evaluation of every event's `matched_cells_after_ingress` via **the active `_reviewable_owner()` policy matched the natural primary owner in all 374/374 cases**. This is deterministic implementation parity, not economic validation. Static priority is `FAST_MOMENTUM=10, FAST_BREAKOUT=11, FAST_PULLBACK=12`, preceding `MEDIUM_MOMENTUM=20, MEDIUM_BREAKOUT=21, MEDIUM_PULLBACK=22, MEDIUM_TREND_FOLLOWING=23`. MEDIUM native structure is checked only for its chosen MEDIUM owner; a FAST primary does not create a second independent MEDIUM admission.
+
+### Bounded exact-causal quality control — 12 immutable Generation fixtures
+
+From the frozen population, purposively selected **four native controls** (above) and **eight collision Generations**: BANK, QI, SOLV, HUMA-22, HUMA-28, DODO-25, NIL-25, ERA-23. HUMA-22 and HUMA-28 are *different exact Generations*, never one symbol-only history. Full 12 rows with OID, GID, QIN/M19/M21 timestamps, matched cells, owner, market as-of, closed 1D/4H/1H/15m/5m bars, numeric RS, frozen drift, S4/S5/S6, structural-risk/room proxies, full 4h/24h MFE/MAE labels and censor flags are in the receipt.
+
+Use the **deployed** `build_native_htf_structure()` and `evaluate_lane_native_compatibility()` on the official Binance Spot point-in-time 1D/4H/1H frames. Existing M13 S4/S5/S6 was recomputed on historical closed 5m/15m and BTC 5m as-of each QIN M9 reference. The production `MEDIUM` native thesis checks **4H bias + 1H confirmation**; 15m is entry structure and 5m precision. A MEDIUM Matrix match alone is **not** full 4H→1H→15m admission.
+
+| Exact fixture, chosen owner | MEDIUM 4H/1H native | S4 resistance / S5 timing at causal as-of | M19 outcome on recorded owner | 4h MFE / MAE only from post-as-of 5m bars |
+|---|---|---|---|---|
+| INIT / MEDIUM_BREAKOUT | PASS | S4 WAIT / S5 PASS | QUALIFIED; M21 READY | +1.10% / −0.80% |
+| BARD / MEDIUM_PULLBACK | PASS | S4 WAIT / S5 PASS | qualified at later context; M21 READY | +2.43% / −2.95% |
+| SCR / MEDIUM_PULLBACK | PASS | S4 PASS / S5 PASS | QUALIFIED; M21 READY | +4.78% / −0.92% |
+| SYN / MEDIUM_PULLBACK | PASS | S4 PASS / S5 PASS | QUALIFIED; M21 READY | +1.52% / −1.48% |
+| BANK / FAST_PULLBACK + MEDIUM_PULLBACK → FAST | PASS | **S4 FAIL** inside resistance / S5 PASS | WAIT_ACTIVE_RESISTANCE | **+11.71%** / +0.33% |
+| QI / FAST_PULLBACK + MEDIUM_PULLBACK → FAST | **FAIL** 4H bearish LH/LL | S4 FAIL / S5 FAIL | WAIT_ACTIVE_RESISTANCE | +2.35% / −2.92% |
+| SOLV / FAST_BREAKOUT + MEDIUM + SWING → FAST | PASS | S4 PASS / S5 PASS | **FAST QUALIFIED; M21 READY** | **+7.72%** / −0.20% |
+| HUMA-22 / FAST_BREAKOUT + MEDIUM → FAST | PASS | S4 FAIL / S5 FAIL | WAIT_ACTIVE_RESISTANCE | +0.56% / −5.79% |
+| HUMA-28 / FAST_BREAKOUT + MEDIUM + SWING → FAST | PASS | S4 PASS / S5 PASS | **FAST QUALIFIED** (no M21 READY at sampled cycle) | +3.61% / −2.73%, **censored** |
+| DODO-25 / FAST_PULLBACK + MEDIUM_PULLBACK → FAST | PASS | S4 PASS / **S5 FAIL** reclaim/HL | WAIT_EXECUTION_READINESS | **+25.28%** / −1.54% |
+| NIL-25 / FAST_BREAKOUT + MEDIUM_MOMENTUM → FAST | PASS | **S4 FAIL** / S5 FAIL | WAIT_ACTIVE_RESISTANCE | +1.32% / −1.78% |
+| ERA-23 / FAST_BREAKOUT + MEDIUM + SWING → FAST | **FAIL** 4H/1H opposed/conflicted | **S4 FAIL** / S5 FAIL | WAIT_ACTIVE_RESISTANCE | +5.96% / −3.20% |
+
+**Summary:** all four MEDIUM-native controls pass 4H/1H compatibility; **6/8** collisions also pass MEDIUM native HTF, but only **2/8** collision fixtures (SOLV and HUMA-28) pass HTF **and** S4 **and** S5 at the sampled cutoff. Both already reached M19 `QUALIFIED_RESEARCH_CANDIDATE` with the **existing FAST owner**. QI and ERA fail native 4H/1H. BANK is blocked by active resistance; DODO fails 5m confirmation. Therefore selection of FAST is **not proven to have removed an economically qualified MEDIUM trade** on these fixtures.
+
+**Confront the strongest outcome counterexamples without hindsight tuning:** DODO went as high as **+25.28% in 4h** after a closed-bar `WAIT_5M_RECLAIM_OR_HL`; BANK +11.71% after `WAIT_INSIDE_ACTIVE_RESISTANCE`. These are *outcome false-negative labels*, not accepted alternative MEDIUM entries. They do not establish a pre-decision MEDIUM target/SL, actual fill, stop-before-TP sequencing, fees, or expectancy. Conversely MEDIUM-native READY is not proof the entry was economical. First-zone room/R:R diagnostics are **not M20-issued exit plans**; some sampled READY references have tight next resistance. For example, INIT closed reference vs frozen entry gives **+3.27765% drift**, SYN **+3.00992% drift**; research drift alone is not a canonical anti-chase order rejection or evidence of a filled chase.
+
+**Censoring and as-of discipline:** all but HUMA-28 (**11/12**) have a complete subsequent 4h price-label window; only **6/12** have a complete 24h window as of 28 Oct 09:00 UTC. Price extremes of incomplete windows are *right-censored*, never counted as complete 24h returns. INIT's historical QIN evidence_as_of is **21.37 min** before QIN evaluation, HUMA-28's is **52.22 min** older. They are strictly replayed at their recorded causal market context, but excluded from any claim about a fresh contemporaneous alternate entry. BARD changes market context between QIN and eventual M19 qualified. No actual historical Spot entry/exit fills and **no measured position hold duration** were available in the inspected S8 research evidence. No true FAST vs MEDIUM paired performance experiment can be computed without promoting a parallel owner, which the architecture forbids.
+
+### Acceptance and verification
+
+- **Implementation:** `374/374` exact-generation QIN owner results equal deployed frozen Arbitrator-V2 code, with **3/3** positive/negative direct owner assertions. `136/136` deployed-source targeted pytest PASS for Matrix, native HTF, Lane, M19 and M21; six code file SHA256 Git/runtime PASS. No user-paid GitHub CI.
+- **Policy:** Static FAST preference and 28 family-conflict no-owner cases are observable by contract, but no same-cutoff, economically actionable **MEDIUM alternative with a verifiable superior fill/hold/exit** is established. A causal treatment-effect or expectancy difference is **not identifiable** from 12 purposively selected Generations or 374 diagnostic events. Do **not** change frozen single-owner architecture, promote extra MEDIUM owner, edit priority or tune thresholds. Any such change would be out of scope of a bugfix and requires a separately authorized canonical change-control decision (subject to owner hard freeze).
+- **Decision:** `ISSUE-MEDIUM CLOSED — BLOCKED / NO IMPLEMENTATION OR POLICY DEFECT PROVEN / NO CODE CHANGE`. No source edit, deploy, service/timer restart, historical READY mutation, PAPER, Telegram, BE, LIVE or order changes. Verify docs-only merged SHA on actual clean VPS Git checkout. SWING and EXIT still pending, not started.
+
+Audit evidence receipt (root-controlled, mode 0644):
+
+`/mnt/spot/research/ops_audit_receipts/root/issue_medium_arbitration_cohort_20261028.json`
+
+**SHA256:** `df67681a9e0132ba7314db317bd50dbb4266d2f4b1c6d86867cfcf382ebc5691`. This receipt is a finite read-only audit, not a new pipeline, scheduler or alternative Lane producer.
