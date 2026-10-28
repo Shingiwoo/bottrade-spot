@@ -19,7 +19,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "1.7.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -145,6 +145,7 @@ def _base(row: Mapping[str, Any], *, evaluated_at: datetime) -> dict[str, Any]:
         "entry_momentum_flow_guard": dict(
             row.get("current_momentum_flow_guard") or {}
         ),
+        "adaptive_current_admission_bridge": None,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
@@ -181,6 +182,77 @@ def _wait_policy(base: dict[str, Any], status: str, reason: str) -> dict[str, An
         "reason_codes": [reason],
     })
     return base
+
+
+def _adaptive_current_admission_bridge(row: Mapping[str, Any]) -> dict[str, Any]:
+    """Allow current causal S4/S5/S6 evidence to supersede a generic retest wait.
+
+    This bridge is intentionally narrow.  It never opens a Generation, changes
+    the frozen entry/anchors, or bypasses M19.  It only prevents the M13
+    research-only thesis-risk disposition from making the current admission
+    gates unreachable after an already-active Generation has formed.
+    """
+    disposition = str(row.get("phase3_research_disposition") or "")
+    micro = str(row.get("phase3_micro_guard_state") or "")
+    execution = (
+        row.get("current_execution_readiness")
+        if isinstance(row.get("current_execution_readiness"), Mapping)
+        else {}
+    )
+    geometry = (
+        row.get("current_support_resistance_geometry")
+        if isinstance(row.get("current_support_resistance_geometry"), Mapping)
+        else {}
+    )
+    resistance = (
+        geometry.get("resistance_entry_gate")
+        if isinstance(geometry.get("resistance_entry_gate"), Mapping)
+        else {}
+    )
+    momentum = (
+        row.get("current_momentum_flow_guard")
+        if isinstance(row.get("current_momentum_flow_guard"), Mapping)
+        else {}
+    )
+    allowed_modes = {"NORMAL_RETEST", "SHALLOW_ACCEPTANCE", "REACCELERATION"}
+    failures: list[str] = []
+    if disposition != "WAIT_RETEST_CANDIDATE":
+        failures.append("PHASE3_DISPOSITION_NOT_WAIT_RETEST")
+    if micro != "CLEAR":
+        failures.append("MICRO_GUARD_NOT_CLEAR")
+    if execution.get("causal_boundary_verified") is not True:
+        failures.append("EXECUTION_READINESS_NONCAUSAL")
+    if execution.get("gate_pass") is not True:
+        failures.append("EXECUTION_READINESS_NOT_READY")
+    if str(execution.get("mode") or "") not in allowed_modes:
+        failures.append("EXECUTION_MODE_NOT_ADAPTIVE_ENTRY_MODE")
+    if geometry.get("causal_boundary_verified") is not True:
+        failures.append("CURRENT_SNR_NONCAUSAL")
+    if resistance.get("gate_pass") is not True:
+        failures.append("ACTIVE_RESISTANCE_NOT_CLEARED")
+    if momentum.get("closed_bar_only") is not True:
+        failures.append("MOMENTUM_FLOW_NONCLOSED_BAR")
+    if momentum.get("gate_pass") is not True:
+        failures.append("MOMENTUM_FLOW_NOT_READY")
+    return {
+        "policy": "M18_ADAPTIVE_CURRENT_ADMISSION_BRIDGE_V1",
+        "gate_pass": not failures,
+        "state": (
+            "CURRENT_CAUSAL_ENTRY_EVIDENCE_ACCEPTED"
+            if not failures
+            else "CURRENT_CAUSAL_ENTRY_EVIDENCE_NOT_SUFFICIENT"
+        ),
+        "phase3_research_disposition": disposition,
+        "phase3_micro_guard_state": micro,
+        "execution_state": execution.get("state"),
+        "execution_mode": execution.get("mode"),
+        "resistance_state": resistance.get("state"),
+        "momentum_flow_state": momentum.get("state"),
+        "failure_reasons": failures,
+        "frozen_generation_mutation": False,
+        "current_price_reanchor": False,
+        "final_qualification_still_required": True,
+    }
 
 
 def _classify(
@@ -229,7 +301,14 @@ def _classify(
     anti = row.get("anti_chase") if isinstance(row.get("anti_chase"), Mapping) else {}
     anti_state = str(anti.get("state") or "NOT_EVALUATED")
 
-    if disposition == "WAIT_RETEST_CANDIDATE":
+    adaptive_bridge = _adaptive_current_admission_bridge(row)
+    base["adaptive_current_admission_bridge"] = adaptive_bridge
+    bridged_wait_retest = bool(
+        disposition == "WAIT_RETEST_CANDIDATE"
+        and adaptive_bridge.get("gate_pass") is True
+    )
+
+    if disposition == "WAIT_RETEST_CANDIDATE" and not bridged_wait_retest:
         return _wait_policy(base, "WAIT_RETEST", "PHASE3_RETEST_REQUIRED")
     if disposition == "DEEPER_STRUCTURAL_ANCHOR_CANDIDATE" or micro not in ("CLEAR",):
         return _wait_policy(
@@ -237,7 +316,7 @@ def _classify(
             "WAIT_RETEST",
             "MICRO_INVALIDATION_NOT_ACCEPTED_AS_FINAL_ENTRY_STOP",
         )
-    if disposition != "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE":
+    if disposition != "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE" and not bridged_wait_retest:
         return _wait_policy(base, "WAIT_GEOMETRY", "PHASE3_ENTRY_GEOMETRY_NOT_ACCEPTED")
     if anti_state == "CHASE_PREMIUM_WITHOUT_REBASE":
         return _wait_policy(base, "WAIT_REBASE", "ANTI_CHASE_REBASE_REQUIRED")
@@ -310,6 +389,11 @@ def _classify(
             "THESIS_ALIVE",
             "FROZEN_5M_INVALIDATION_ACCEPTED",
             "MICRO_GUARD_CLEAR",
+            *(
+                ["ADAPTIVE_CURRENT_ADMISSION_BRIDGE_PASS"]
+                if bridged_wait_retest
+                else []
+            ),
             "ANTI_CHASE_NOT_BLOCKING",
         ],
     })
