@@ -2137,3 +2137,107 @@ Remaining work is separate:
 - R2 M13 -> M14/M18 conversion for HUMA / reclaim cases;
 - S6 economic-room question for OSMO/TREE remains open and is not silently solved by R1;
 - Strategy Matrix/RS threshold optimization remains a cohort/policy task, not a bug repair.
+
+
+---
+
+## Repair R2 — M13 → M14/M18 adaptive conversion (28 October 2026)
+
+**Predeploy status:** `R2_CODE_REPAIR_TESTED / DEPLOY_PENDING`.
+
+### Root cause
+
+R2 rechecked HUMA, OSMO, TREE, ANIME and HAEDAL with exact identity and
+point-in-time closed 5M/15M Binance Spot data. The historical misses do **not**
+justify bypassing M13:
+
+- HUMA #17/#18/#19 all had 15M `LL` at their exact cutoffs. #17 was also
+  inside active role-reversal resistance. Their M14 `generation_seq=0` waits
+  remain valid.
+- OSMO at 05:51Z had S4 shallow-breakout acceptance, but S5 remained
+  `WAIT_15M_STRUCTURE_RESET` with 15M `LL`; no entry bridge is allowed.
+- TREE at 22:27Z had resistance acceptance but S5
+  `WAIT_5M_RECLAIM_OR_HL` because the latest 5M low was `LL`.
+- HAEDAL and ANIME preserve the protective resistance/structure controls.
+
+The deterministic integration defect appeared instead in an **already-active
+Generation** cohort. M13 publishes S4 current S/R, S5 current execution
+readiness and S6 current momentum/flow as admission evidence, but M18 returned
+immediately on `phase3_research_disposition=WAIT_RETEST_CANDIDATE` before any
+of those current admission gates could reach QIN/M19.
+
+One natural example before repair:
+
+```text
+ALTUSDT
+OID UO-bc073d1d7f599cea3e70
+Generation UG-c5ab585714dc75517b8d
+frozen origin 0.0066
+
+M13 current:
+  disposition = WAIT_RETEST_CANDIDATE
+  micro = CLEAR
+  execution = EXECUTION_READY_NORMAL_RETEST
+  15M = HL
+  5M = HH/HL
+  resistance = SHALLOW_BREAKOUT_HOLD_ACCEPTED
+  momentum = MOMENTUM_FLOW_HEALTHY
+
+M14:
+  Generation ACTIVE
+
+M18:
+  WAIT_RETEST / PHASE3_RETEST_REQUIRED
+```
+
+The wait was therefore not a lack of retest evidence; it was an ordering /
+reachability defect caused by the generic M13 research disposition.
+
+### Repair
+
+Existing M18 owner only:
+`screener_v33/spot_v4/final_entry_policy_research_v1.py`.
+
+Schema `1.6.0 -> 1.7.0`.
+
+New policy:
+`M18_ADAPTIVE_CURRENT_ADMISSION_BRIDGE_V1`.
+
+It applies only to an already-active Generation and only when:
+- M13 disposition is `WAIT_RETEST_CANDIDATE`;
+- micro guard is `CLEAR`;
+- current causal S5 execution readiness passes with a supported adaptive mode;
+- current causal S4 resistance gate passes;
+- current closed-bar S6 momentum/flow passes.
+
+The candidate remains anchored to the frozen Generation origin. Anti-chase is
+evaluated after the bridge and still wins. QIN/M19 remain mandatory and may
+still reject Lane, resistance, execution-readiness, momentum, structural
+invalidation, market compatibility or R1 current/frozen entry drift.
+
+### Predeploy validation
+
+Targeted M13/M14/M18/QIN/M19/M20/M21 regression: **191 passed**.
+
+Frozen production snapshot:
+`/var/lib/bottrade-spot-s8/audit/r2-m18-adaptive-bridge-20261028T0310Z`.
+
+Snapshot replay using the patched M18:
+- exact row identity: **66/66** retained;
+- status/entry changes: **1/66** only;
+- changed row: `SOLVUSDT UO-cfc44a65f9da40c9777b / UG-58b0ce22be2200ac9962`;
+- historical M18 `WAIT_RETEST` -> patched `ENTRYABLE_RESEARCH_CANDIDATE`;
+- candidate entry remains frozen Generation origin **0.00494**;
+- current bridge evidence: `EXECUTION_READY_NORMAL_RETEST`,
+  `BREAKOUT_RETEST_ACCEPTED`, `MIXED_CONFIRMATION_CAUTION`, all gate-pass;
+- `frozen_generation_mutation=false`, `current_price_reanchor=false`.
+
+This replay measures deterministic policy reachability only. It does not
+declare SOLV READY or profitable; QIN/M19 remain downstream authorities.
+
+### Safety boundaries
+
+No M13 threshold is deleted. No M14 Generation rule is weakened. No
+no-Generation HUMA/HAEDAL case is promoted. No 1M observer promotion, target
+change, stop widening, symbol-only join, outcome feedback, BE mutation or LIVE
+order change is introduced.
