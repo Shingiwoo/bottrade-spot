@@ -2020,3 +2020,87 @@ Retain untuk sesi berikut:
 Roadmap next: **Sesi 8 — execution anti-chase + effective R:R**, membawa DODO, MTL, SYN, LSK dan S6 economic-room OSMO/TREE. Wajib membuktikan actual admission/fillability terhadap immutable plan sebelum mengubah owner.
 
 **Runtime/deploy boundary:** documentation-only Git update. FAST 1M tetap ON DEV observation-only; SWING 1W tetap OFF. Tidak ada app deploy, restart, state rewrite atau mutation READY/PAPER/Telegram/BE/LIVE.
+
+
+---
+
+## Repair R1 — Executable Anti-Chase + Effective R:R (28 October 2026)
+
+**Status before deploy:** `CODE_REPAIR_IMPLEMENTED_AND_TESTED / DEPLOY_PENDING`.
+
+This is the first Entry Quality V2 session that changes trading-path code. S0-S7 remain diagnostic/audit work; they are not retroactively relabeled as repairs.
+
+### Proven production defect
+
+Natural persisted Signal Dev PAPER evidence showed that current execution geometry computed effective edge and effective R:R but both hard minimums were zero. Therefore a stale immutable entry could still be admitted/fill when its structural TP1 had almost no edge left.
+
+Exact examples from production PAPER:
+
+| Case | Frozen entry | Paper fill | Drift | Effective TP1 edge | Effective R:R | Historical gate |
+|---|---:|---:|---:|---:|---:|---|
+| DODO `BSP-95acfd0df303033d2d0db7c0` | 0.02379 | 0.02491 | +4.707860% | 0.802890% | 0.095434R | PASS |
+| SYN `BSP-a82ddf1affd899606b96ca84` | 0.17542 | 0.18075 | +3.038422% | 0.437068% | 0.086718R | PASS |
+| LSK `BSP-4f6fafa800b7f8234f3f9e2a` | 0.16000 | 0.17010 | +6.312500% | 1.704879% | 0.226562R | PASS |
+| MTL control `BSP-5e23c2df99c66aaf6e494d24` | 0.26160 | 0.26440 | +1.070336% | 0.075643% | 0.048780R | PASS |
+
+This proves an **executable anti-chase evaluability gap**. It does not prove that a global minimum R:R predicts winners: the post-structural-target cohort contains many TP1 winners at low effective R:R, so R1 deliberately does not resurrect the retired global 4%/2R target-distance floors.
+
+### Repair owner and rule
+
+Existing owners only; no new module/service/state owner:
+
+1. `final_qualification_research_v1.py` (M19):
+   - schema 1.11.0 -> 1.12.0;
+   - imports existing M14 `REENTRY_PREMIUM_WATCH_PCT=3.0`;
+   - evaluates current observed/frozen entry drift for every Phase-5 ENTRYABLE candidate;
+   - >=3% -> `WAIT_ANTI_CHASE / EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED`;
+   - missing current drift evidence -> fail closed;
+   - <3% preserves the existing qualification path.
+
+2. `canonical_signal_dev_paper_v1.py`:
+   - schema 1.6.0 -> 1.7.0;
+   - independent current-price failsafe rejects admission/fill at >=3% drift while price is still between invalidation and TP1;
+   - consumed TP1 / breached invalidation retain their existing reason precedence;
+   - records planned/effective edge, risk, R:R, reward retention and risk expansion;
+   - `MIN_EXECUTION_TP1_EDGE_PCT=0.0` and `MIN_EXECUTION_TP1_RR=0.0` remain unchanged under the current structural-target policy.
+
+R1 does **not** mutate immutable M21 plans. It forces WAIT/rebase before new READY or rejects stale PAPER execution if market movement occurs after READY.
+
+### Test evidence
+
+Targeted owner chain:
+- M14 + M19 + M20 + M21 + Signal Dev PAPER: **168 passed**.
+
+Additional evidence / consumer regression:
+- QIN evidence + evidence runner + Lane Timing + M21 runner + FAST 1M/M37 projection: **81 passed**.
+- Python compile for both modified runtime files: PASS.
+
+Total across the two non-overlapping targeted suites: **249 passed**.
+
+### Exact persisted historical replay with patched PAPER geometry
+
+Result: **5/5 PASS**.
+
+- DODO-27 +4.707860% -> now REJECT `EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED`.
+- SYN +3.038422% -> now REJECT same.
+- LSK +6.312500% -> now REJECT same.
+- MTL +1.070336% -> remains PASS despite 0.048780R; proves R1 is not an arbitrary R:R hard floor.
+- earlier DODO +2.157598% -> remains PASS.
+
+Economic telemetry also quantifies degradation:
+- DODO reward retention 14.4703%, risk expansion 2.0513x;
+- SYN reward retention 12.5278%, risk expansion 2.3390x;
+- LSK reward retention 20.9831%, risk expansion 4.4593x.
+
+### Boundaries preserved
+
+- exact Opportunity + Generation + Market Context identity remains mandatory;
+- no symbol-only rebind;
+- no stop widening;
+- no target synthesis;
+- dynamic structural TP policy remains active;
+- no 1M observer promotion;
+- no READY authority change;
+- no BE/LIVE connection.
+
+Deployment/natural acceptance is intentionally recorded only after exact merged SHA is installed and observed on the existing BS/PAPER services.
