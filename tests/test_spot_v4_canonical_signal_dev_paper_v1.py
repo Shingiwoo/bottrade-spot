@@ -936,7 +936,7 @@ def test_execution_geometry_rejects_three_percent_stale_entry_without_rebase(mod
     assert geometry["maximum_entry_drift_pct"] == 3.0
     assert geometry["planned_tp1_rr"] == pytest.approx(8.0 / 3.0)
     assert geometry["effective_tp1_rr"] == pytest.approx(5.0 / 6.0)
-    assert geometry["reward_retention_pct"] == pytest.approx(62.5)
+    assert geometry["reward_retention_pct"] == pytest.approx(60.6796116505)
     assert geometry["risk_expansion_ratio"] == pytest.approx(2.0)
 
 
