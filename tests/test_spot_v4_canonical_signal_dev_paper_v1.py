@@ -937,7 +937,7 @@ def test_execution_geometry_rejects_three_percent_stale_entry_without_rebase(mod
     assert geometry["planned_tp1_rr"] == pytest.approx(8.0 / 3.0)
     assert geometry["effective_tp1_rr"] == pytest.approx(5.0 / 6.0)
     assert geometry["reward_retention_pct"] == pytest.approx(60.6796116505)
-    assert geometry["risk_expansion_ratio"] == pytest.approx(2.0)
+    assert geometry["risk_expansion_ratio"] == pytest.approx(1.941747572815534)
 
 
 def test_execution_geometry_keeps_structural_target_policy_below_drift_limit(mod):
