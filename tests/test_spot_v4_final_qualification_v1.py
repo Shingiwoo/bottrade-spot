@@ -40,6 +40,8 @@ def _entry_row(status="ENTRYABLE_RESEARCH_CANDIDATE", started=None):
         "side": "LONG",
         "entry_policy_status": status,
         "candidate_entry_reference": 100.0,
+        "entry_reference_observed": 100.0,
+        "entry_drift_pct_from_origin": 0.0,
         "candidate_invalidation": {
             "scope": "GENERATION",
             "timeframe": "5m",
@@ -387,6 +389,37 @@ def test_phase6_non_trading_symbol_rejects_current_candidate_only():
     cur = _build(liq=_liq(exchange_status="BREAK"))["contexts"][0]
     assert cur["qualification_status"] == "REJECT_RESEARCH_CANDIDATE"
     assert cur["opportunity_mutation"] is False
+
+
+def test_phase6_active_generation_drift_at_rebase_threshold_waits():
+    row = _entry_row()
+    row["entry_reference_observed"] = 103.0
+    row["entry_drift_pct_from_origin"] = 3.0
+    row["anti_chase"] = {"state": "NOT_EVALUATED"}
+    cur = _build(entry=row)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ANTI_CHASE"
+    assert cur["reason_codes"] == ["EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED"]
+    assert cur["execution_anti_chase_gate"]["gate_pass"] is False
+    assert cur["execution_anti_chase_gate"]["threshold_pct"] == pytest.approx(3.0)
+
+
+def test_phase6_active_generation_drift_below_threshold_remains_eligible():
+    row = _entry_row()
+    row["entry_reference_observed"] = 102.99
+    row["entry_drift_pct_from_origin"] = 2.99
+    row["anti_chase"] = {"state": "NOT_EVALUATED"}
+    cur = _build(entry=row)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["execution_anti_chase_gate"]["gate_pass"] is True
+
+
+def test_phase6_missing_active_generation_drift_evidence_fails_closed():
+    row = _entry_row()
+    row["entry_reference_observed"] = None
+    row["entry_drift_pct_from_origin"] = None
+    cur = _build(entry=row)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ANTI_CHASE"
+    assert cur["reason_codes"] == ["EXECUTION_ENTRY_DRIFT_EVIDENCE_MISSING"]
 
 
 def test_phase6_anti_chase_block_waits():
