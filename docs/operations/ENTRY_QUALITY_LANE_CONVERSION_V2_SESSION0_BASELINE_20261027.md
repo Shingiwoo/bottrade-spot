@@ -2346,3 +2346,132 @@ Predeploy evidence retained:
 causal S4/S5/S6 evidence can now reach QIN/M19 for an already-active exact
 Generation, while HTF/lane/resistance/anti-chase/final-qualification and
 PAPER admission remain independently fail-closed.
+
+
+---
+
+## ISSUE-HUMA — M13 recovery → Generation production closeout (28 October 2026)
+
+**Status:** ISSUE_HUMA_PRODUCTION_ACCEPTED.
+
+This closes the original unresolved HUMA issue rather than treating M08, M14
+or M18 audits as separate completion milestones.
+
+### Symptom and exact root cause
+
+Exact opportunity: UO-ac6a1607c792d13deded.
+
+M14 wait boundary: 2026-10-27T06:32:50.267374Z.
+
+The deployed pre-repair M13 classified HUMA as WAIT_RETEST_CANDIDATE whenever
+current 15M thesis risk exceeded the 3% research-only ceiling. At later causal
+boundaries, existing current entry evidence had already recovered, but that
+research disposition still prevented M14 from reaching its own fresh-5M
+requalification logic.
+
+At 2026-10-27T10:10:00Z the exact closed-bar replay was:
+
+~~~text
+entry reference       = 0.0264
+generation risk       = 1.287879%
+thesis risk           = 6.628788%
+base M13 disposition  = WAIT_RETEST_CANDIDATE
+micro guard           = CLEAR
+S5                    = EXECUTION_READY_NORMAL_RETEST
+15M / 5M structure    = HL / HH+HL
+S4 resistance         = BREAKOUT_RETEST_ACCEPTED
+S6 momentum/flow      = MIXED_CONFIRMATION_CAUTION / gate-pass
+fresh 5M low→HH       = confirmed
+~~~
+
+The 3% M13 ceiling is documented as research telemetry rather than a canonical
+risk mutation, so allowing it to remain terminal after all existing recovery
+evidence converged was the defect.
+
+### Repair
+
+PR #1750, merge SHA:
+
+eca183a9ba8f452f1cfba94a38641cb1c550a4ac
+
+Existing owner only:
+screener_v33/spot_v4/unified_invalidation_research_v1.py.
+
+M13 schema: 1.5.0 -> 1.6.0.
+
+New in-place policy: M13_RECOVERY_TO_GENERATION_V1.
+
+The gate may supersede only the effective M13 research disposition when base
+state is WAIT_RETEST_CANDIDATE and current S4/S5/S6 + micro evidence all pass.
+M14 freshness and anti-chase remain unchanged.
+
+### Test and causal replay
+
+- M13/M14/M18: **63 PASS**
+- QIN/M19/M21: **115 PASS**
+- total targeted: **178 PASS**
+- compile: PASS
+- exact HUMA predeploy replay: **5/5 PASS**
+- exact deployed-release replay: **3/3 PASS**
+
+~~~text
+09:25Z resistance control -> WAIT / generation_seq=0
+10:10Z HUMA positive       -> GENERATION_ACTIVE_RESEARCH
+                              generation_seq=1
+                              UG-1567e3dcff47cdf54ddd
+                              origin=0.0264
+12:00Z 15M-LL control      -> WAIT / generation_seq=0
+~~~
+
+### Production deployment and natural verification
+
+Unified BS exact release:
+
+/opt/bottrade-spot/releases/eca183a9ba8f452f1cfba94a38641cb1c550a4ac
+
+Tracked Git-byte parity: **3500/3500**.
+
+The first natural M13 state was written at
+2026-10-28T05:58:43.086525Z with schema **1.6.0**. Natural recovery-gate PASS
+was observed for ALT and KAT, proving the path was active in the real writer.
+
+The gate still did not bypass M14 freshness: first-cycle KAT remained
+WAIT_REQUALIFICATION / generation_seq=0 because fresh 5M requalification was
+still required.
+
+Current natural HUMA UO-c1d776d21e37f956055a also remained correctly blocked:
+
+~~~text
+M13 = WAIT_RETEST_CANDIDATE
+S5  = WAIT_5M_RECLAIM_OR_HL
+S4  = WAIT_INSIDE_ACTIVE_RESISTANCE
+~~~
+
+Thus production does not manufacture a HUMA Generation when recovery is not
+complete.
+
+First full cycle completed successfully:
+
+~~~text
+M13 05:58:43Z schema 1.6.0
+M14 05:59:24Z schema 1.6.0
+M18 05:59:49Z schema 1.7.0
+M19 06:00:09Z schema 1.12.0
+M21 06:00:17Z schema 2.7.0
+service finished 06:00:23Z / Result=success
+
+M21 canonical_plan_candidates = 0
+M21 canonical_ready_current   = 4
+M21 live_order_change         = false
+~~~
+
+PAPER remained pinned to
+3ccb559b8dd3fe2dde2859841225300392c1115e; no PAPER code was changed.
+
+Rollback / acceptance receipt:
+
+/opt/bottrade-spot/rollback/issue-huma-m13-eca183a9ba8f452f1cfba94a38641cb1c550a4ac-20261028T055418Z/acceptance-final.txt
+
+**Conclusion:** ISSUE-HUMA is repaired. A fully recovered causal HUMA boundary
+can now reach M14 and open a Generation, while incomplete reclaim, active
+resistance, bearish 5M, cooling and 15M-LL controls remain fail-closed.
