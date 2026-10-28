@@ -2900,3 +2900,39 @@ Audit evidence receipt (root-controlled, mode 0644):
 **Post-T0 4H MFE/MAE labels only, not executions:** PEPE +0.82%/-3.48%, HAEDAL +42.17%/-1.06%, OSMO +2.08%/-5.30%, BMT +1.07%/-9.42%, INIT +5.34%/-2.78% (window incomplete), ERA 0.00%/-4.96%. At cutoff 28 Oct 09:30 UTC only OSMO/BMT 24H outcomes complete. HAEDAL's strong later rise despite bearish 1W is an explicit counterexample to claiming weekly hard-veto superiority from this sample. No actual fill/hold duration or weekly shadow natural receipts established.
 
 **Decision:** Old canonical source/docs deliberately implement 1D/4H; owner business requirement conflicts. **PARTIAL, not NO DEFECT, not REPAIR DONE.** Next same ISSUE: verify effective weekly flag/wiring, run actual existing `build_native_weekly_structure_v1` on causal fixtures with negative controls, reconstruct PEPE selected numeric thesis stop/risk/resistance room, validate 4H trigger and holding suitability, then bounded opt-in observer-only 1W natural shadow with separately governed canonical promotion. Do not create new owner, change timer/service, waive 5M/15M safeguards, or alter M21 READY. EXIT pending. Official Binance API: https://developers.binance.com/en/docs/products/spot/rest-api.
+
+
+## 2026-10-28 — ISSUE-SWING Session 2: existing 1W observer controlled activation
+
+**Status: PARTIAL / SHADOW ON / WIRING VERIFIED / WAIT_NATURAL_EXACT_SWING / NO CANONICAL PROMOTION.**
+
+The VPS documentation checkout was first synchronized cleanly from `87e683d84d30b3a63b78ae0934bc49bc4c7bac12` to the Session-1 merge `a827d045b6f036acb45f7addd4f04b8796c1aaff`. The executable Unified BS release remains `eca183a9ba8f452f1cfba94a38641cb1c550a4ac`.
+
+Preflight on the exact active release:
+- focused weekly observer tests: **14 PASS**;
+- direct `build_native_weekly_structure_v1()` replay for PEPE `UO-6df2db6fbb605c2fcbbc / UG-97cbca535d5389066a51` at QIN cutoff `2026-10-28T04:07:38.642376Z` succeeds when executed as the production `spotv4bs` user through the existing public-market UDS broker;
+- the packet contains 160 closed weekly rows, cutoff `2026-10-25T23:59:59.999Z`, `status=PASS`, `causal_boundary_verified=true`, `decision_authority=NONE`, `execution_effect=NONE`;
+- the same root-shell probe is intentionally rejected/reset by the peer-credential-protected broker; this is not a weekly-builder defect.
+
+Official Binance Spot REST documentation was rechecked: `GET /api/v3/klines` supports case-sensitive `1w`, request weight 2, and publishes explicit close-time provenance. No exchange contract change blocks the existing weekly observer.
+
+Controlled runtime activation used only the existing service and existing observer:
+`/etc/systemd/system/spot-v4-unified-bs-v1.service.d/zzzzzzzzzzzzzzzzzzzzzzzz-swing-1w-shadow-on-20261028.conf`
+with `SPOT_V4_SWING_1W_SHADOW_ENABLED=1`, followed by `systemctl daemon-reload`. No executable release, service definition, timer cadence, READY/PAPER/Telegram/BE/LIVE authority or order path changed.
+
+First natural post-activation Unified BS cycle:
+- start `2026-10-28 10:57:24 CET`;
+- end `2026-10-28 10:59:41 CET`;
+- service `Result=success`;
+- observer model `SPOT_V4_SWING_CONDITIONAL_CLOSED_1W_STRUCTURE_V1`;
+- `status=WAIT_NO_EXACT_SWING`;
+- `fetch_count=0`, `max_requests_per_run=1`, contexts empty;
+- `decision_authority=NONE`, `execution_effect=NONE`;
+- `m19_qualification_recalculated=false`, `m21_ready_mutated=false`;
+- READY/PAPER/Telegram/BE/LIVE mutation flags all false.
+
+This proves the opt-in wiring can remain enabled safely, but **does not yet provide a natural exact-current SWING 1W observation** because no exact current SWING Long candidate existed in that cycle. Canonical SWING remains on the old contract and MUST NOT be promoted to 1W→1D→4H from this receipt alone.
+
+Rollback for the observer flag is bounded to removing the above drop-in and running `systemctl daemon-reload`; no state rewrite is required.
+
+Next bounded session remains the same ISSUE-SWING: wait for/capture a natural exact-current SWING candidate with the observer ON, verify its closed-weekly packet and 4H target-trigger proxy against negative controls, then decide whether a separately governed canonical policy promotion is justified. EXIT remains pending.
