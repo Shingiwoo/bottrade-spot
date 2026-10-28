@@ -9,6 +9,8 @@
 - Exact persisted replay: DODO/SYN/LSK stale fills now reject; MTL and earlier DODO below 3% remain eligible.
 - Targeted regressions: 168 PASS + 81 PASS; compile PASS.
 - Existing owners only; no new service, timer, runtime module, READY owner, BE or LIVE path.
+- PR #1744 merged as `3ccb559b8dd3fe2dde2859841225300392c1115e`; exact Git tree staged under `/opt/bottrade-spot/releases/3ccb559b8dd3fe2dde2859841225300392c1115e` and both existing Unified BS and Signal Dev PAPER release pins moved to it without killing the active BS cycle.
+- Natural acceptance PASS: M19 schema 1.12.0 at 2026-10-28T00:27:21.033571Z, M21 schema 2.7.0 with `live_order_change=false`, PAPER schema 1.7.0 with service Result=success; BS/PAPER timers active/enabled.
 ## 2026-10-27 — Web private mutation password prompt repair
 - Fixed public Web mutation controls that could return Authentication required without presenting a password input.
 - Added shared 401 -> private-login -> one-time retry flow for Focused Position Add/Edit/Stop, Custom Signal focused-link, root alert arm, and Candidate Workspace manual-alert mutations.
