@@ -181,3 +181,39 @@ support a separately governed policy change. No automatic policy promotion.
 
 ## 2026-10-20 — P2-A original P6 qualification gate telemetry
 The existing Phase-6 latest_summary may add p2a_qualification_gate_diagnostics, derived only from the already-built original P6 research registry. This audit-only field reports source ENTRYABLE_RESEARCH_CANDIDATE counts, qualification status, reason codes and source identity. It is NOT a new qualification decision, trading rank, structural stop authorization, canonical READY, target/exit promotion, BE execution route or Telegram instruction. Invalid source/model/authority verification produces SOURCE_UNVERIFIED. No new scheduler, market request, order, PAPER, BE or LIVE behavior. See docs/operations/SPOT_V4_P2A_PHASE6_BLOCKER_TELEMETRY_20261020.md.
+
+
+## 2026-10-28 — R1 active-generation executable anti-chase repair
+
+Final Qualification now fails closed when an already-active frozen Generation has moved materially away from its immutable candidate entry before READY.
+
+The repair reuses the existing Phase-4 re-entry premium boundary rather than introducing a second threshold:
+
+```text
+REENTRY_PREMIUM_WATCH_PCT = 3.0
+```
+
+For an exact current Phase-5 entry candidate, M19 requires:
+
+```text
+candidate_entry_reference
++ current entry_reference_observed
++ entry_drift_pct_from_origin
+```
+
+and records `ACTIVE_GENERATION_EXECUTION_REBASE_V1`.
+
+If current LONG price drift from the frozen origin is at or above the existing 3% rebase boundary:
+
+```text
+qualification_status = WAIT_ANTI_CHASE
+reason                = EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED
+```
+
+Missing current drift evidence also fails closed as `EXECUTION_ENTRY_DRIFT_EVIDENCE_MISSING`.
+
+This closes the prior evaluability gap where Phase 4 could leave an active generation with `anti_chase=NOT_EVALUATED`, Phase 5 could remain ENTRYABLE, and M19 could qualify the stale frozen origin after a 3%+ expansion. The repair does not mutate the frozen plan, widen a stop, synthesize a new entry, or infer a fresh generation. A valid rebase/requalification must arrive through the existing upstream generation lifecycle.
+
+Signal Dev PAPER retains an independent first-actionable-price safety check. Admission/fill at >=3% premium to the immutable entry is rejected as `EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED`; target-consumed and stop-breached reasons retain precedence. PAPER also records planned-vs-effective edge/risk/RR degradation for audit without restoring retired global 4%/2R target floors.
+
+The 2026-10-22 dynamic structural-target policy remains unchanged: causal structural price lines own TP levels. R1 is a stale-entry/rebase safety rule, not a fixed reward-distance target rule.
