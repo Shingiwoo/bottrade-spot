@@ -25,7 +25,7 @@ from screener_v33 import support_resistance as snr
 from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
 
 MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -939,6 +939,80 @@ def _research_disposition(
     return "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE"
 
 
+def _recovery_to_generation_gate(
+    *,
+    base_disposition: str,
+    micro_guard_state: str,
+    execution_readiness: Mapping[str, Any],
+    support_resistance_geometry: Mapping[str, Any],
+    momentum_flow_guard: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Bridge a proven current recovery without converting the 3% research ceiling into authority.
+
+    The 3% thesis-risk ceiling is documented as research telemetry only.  Before
+    this repair it could nevertheless make WAIT_RETEST_CANDIDATE terminal for
+    M14 even after S4/S5/S6 had all recovered.  This gate is deliberately
+    narrow: only already-causal current admission evidence may supersede that
+    research-only wait.  M14 freshness, anti-chase, M18/M19 and READY gates
+    remain downstream and unchanged.
+    """
+    execution = dict(execution_readiness or {})
+    geometry = dict(support_resistance_geometry or {})
+    resistance = (
+        dict(geometry.get("resistance_entry_gate") or {})
+        if isinstance(geometry.get("resistance_entry_gate"), Mapping)
+        else {}
+    )
+    momentum = dict(momentum_flow_guard or {})
+    failures: list[str] = []
+    allowed_modes = {"NORMAL_RETEST", "SHALLOW_ACCEPTANCE", "REACCELERATION"}
+
+    if base_disposition != "WAIT_RETEST_CANDIDATE":
+        failures.append("BASE_DISPOSITION_NOT_WAIT_RETEST")
+    if micro_guard_state != "CLEAR":
+        failures.append("MICRO_GUARD_NOT_CLEAR")
+    if execution.get("causal_boundary_verified") is not True:
+        failures.append("EXECUTION_EVIDENCE_NONCAUSAL")
+    if execution.get("gate_pass") is not True:
+        failures.append("EXECUTION_READINESS_NOT_READY")
+    if str(execution.get("mode") or "") not in allowed_modes:
+        failures.append("EXECUTION_MODE_NOT_RECOVERY_MODE")
+    if geometry.get("causal_boundary_verified") is not True:
+        failures.append("CURRENT_SNR_NONCAUSAL")
+    if resistance.get("gate_pass") is not True:
+        failures.append("ACTIVE_RESISTANCE_NOT_CLEARED")
+    if momentum.get("closed_bar_only") is not True:
+        failures.append("MOMENTUM_FLOW_NONCLOSED_BAR")
+    if momentum.get("gate_pass") is not True:
+        failures.append("MOMENTUM_FLOW_NOT_READY")
+
+    gate_pass = not failures
+    return {
+        "policy": "M13_RECOVERY_TO_GENERATION_V1",
+        "gate_pass": gate_pass,
+        "state": (
+            "RECOVERY_CONFIRMED_FOR_GENERATION"
+            if gate_pass
+            else "RECOVERY_NOT_CONFIRMED_FOR_GENERATION"
+        ),
+        "base_research_disposition": base_disposition,
+        "effective_research_disposition": (
+            "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE"
+            if gate_pass
+            else base_disposition
+        ),
+        "micro_guard_state": micro_guard_state,
+        "execution_state": execution.get("state"),
+        "execution_mode": execution.get("mode"),
+        "resistance_state": resistance.get("state"),
+        "momentum_flow_state": momentum.get("state"),
+        "failure_reasons": failures,
+        "research_thesis_ceiling_override_only": True,
+        "generation_freshness_still_owned_by_m14": True,
+        "final_entry_and_ready_gates_unchanged": True,
+    }
+
+
 def _compact_points(chain: Mapping[str, Any], limit: int = 8) -> list[dict[str, Any]]:
     points = chain.get("points")
     if not isinstance(points, list):
@@ -1103,13 +1177,23 @@ def _build_one(
             _float(thesis_anchor.get("price")) if thesis_anchor else None,
         )
         guard = _guard_band(generation_risk)
-        disposition = _research_disposition(
+        base_disposition = _research_disposition(
             context_complete=context_complete,
             generation_anchor=generation_anchor,
             thesis_anchor=thesis_anchor,
             reference=reference,
             generation_risk=generation_risk,
             thesis_risk=thesis_risk,
+        )
+        recovery_to_generation_gate = _recovery_to_generation_gate(
+            base_disposition=base_disposition,
+            micro_guard_state=guard,
+            execution_readiness=execution_readiness,
+            support_resistance_geometry=support_resistance_geometry,
+            momentum_flow_guard=momentum_flow_guard,
+        )
+        disposition = str(
+            recovery_to_generation_gate["effective_research_disposition"]
         )
         geometry_complete = bool(
             reference is not None
@@ -1163,7 +1247,24 @@ def _build_one(
         generation_risk = None
         thesis_risk = None
         guard = "NOT_EVALUABLE"
-        disposition = "WAIT_STRUCTURE"
+        base_disposition = "WAIT_STRUCTURE"
+        recovery_to_generation_gate = {
+            "policy": "M13_RECOVERY_TO_GENERATION_V1",
+            "gate_pass": False,
+            "state": "RECOVERY_NOT_CONFIRMED_FOR_GENERATION",
+            "base_research_disposition": base_disposition,
+            "effective_research_disposition": base_disposition,
+            "micro_guard_state": guard,
+            "execution_state": execution_readiness.get("state"),
+            "execution_mode": None,
+            "resistance_state": None,
+            "momentum_flow_state": momentum_flow_guard.get("state"),
+            "failure_reasons": ["PHASE3_BUILD_ERROR"],
+            "research_thesis_ceiling_override_only": True,
+            "generation_freshness_still_owned_by_m14": True,
+            "final_entry_and_ready_gates_unchanged": True,
+        }
+        disposition = base_disposition
         geometry_complete = False
         error_code = f"{type(exc).__name__}:{exc}"
         causal_verified = False
@@ -1211,6 +1312,8 @@ def _build_one(
             disposition == "DEEPER_STRUCTURAL_ANCHOR_CANDIDATE"
         ),
         "research_thesis_risk_ceiling_pct": RESEARCH_THESIS_RISK_CEILING_PCT,
+        "base_research_disposition": base_disposition,
+        "recovery_to_generation_gate": recovery_to_generation_gate,
         "research_disposition": disposition,
         "structure": {
             "5m": {

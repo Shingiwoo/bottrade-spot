@@ -12,6 +12,7 @@ import pytest
 
 from screener_v33.spot_v4.unified_invalidation_research_v1 import (
     MODEL,
+    _recovery_to_generation_gate,
     build_invalidation_registry,
     classify_invalidation_changes,
 )
@@ -120,6 +121,89 @@ def _state(*contexts, observed_at=NOW):
         "contexts": list(contexts),
     }
 
+
+
+
+def _recovery_gate_inputs():
+    return {
+        "base_disposition": "WAIT_RETEST_CANDIDATE",
+        "micro_guard_state": "CLEAR",
+        "execution_readiness": {
+            "causal_boundary_verified": True,
+            "gate_pass": True,
+            "state": "EXECUTION_READY_NORMAL_RETEST",
+            "mode": "NORMAL_RETEST",
+        },
+        "support_resistance_geometry": {
+            "causal_boundary_verified": True,
+            "resistance_entry_gate": {
+                "gate_pass": True,
+                "state": "BREAKOUT_RETEST_ACCEPTED",
+            },
+        },
+        "momentum_flow_guard": {
+            "closed_bar_only": True,
+            "gate_pass": True,
+            "state": "MOMENTUM_FLOW_HEALTHY",
+        },
+    }
+
+
+def test_phase3_recovery_gate_allows_recovered_wait_retest_to_reach_generation():
+    gate = _recovery_to_generation_gate(**_recovery_gate_inputs())
+    assert gate["gate_pass"] is True
+    assert gate["state"] == "RECOVERY_CONFIRMED_FOR_GENERATION"
+    assert gate["base_research_disposition"] == "WAIT_RETEST_CANDIDATE"
+    assert gate["effective_research_disposition"] == "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE"
+    assert gate["research_thesis_ceiling_override_only"] is True
+    assert gate["generation_freshness_still_owned_by_m14"] is True
+    assert gate["final_entry_and_ready_gates_unchanged"] is True
+
+
+@pytest.mark.parametrize(
+    ("mutator", "expected_reason"),
+    [
+        (
+            lambda x: x["support_resistance_geometry"]["resistance_entry_gate"].update(
+                gate_pass=False, state="WAIT_INSIDE_ACTIVE_RESISTANCE"
+            ),
+            "ACTIVE_RESISTANCE_NOT_CLEARED",
+        ),
+        (
+            lambda x: x["execution_readiness"].update(
+                gate_pass=False, state="WAIT_5M_BEARISH_STRUCTURE", mode=None
+            ),
+            "EXECUTION_READINESS_NOT_READY",
+        ),
+        (
+            lambda x: x["momentum_flow_guard"].update(
+                gate_pass=False, state="WAIT_COOLING"
+            ),
+            "MOMENTUM_FLOW_NOT_READY",
+        ),
+        (
+            lambda x: x.update(micro_guard_state="HIGH_MICRO"),
+            "MICRO_GUARD_NOT_CLEAR",
+        ),
+        (
+            lambda x: x["execution_readiness"].update(
+                causal_boundary_verified=False
+            ),
+            "EXECUTION_EVIDENCE_NONCAUSAL",
+        ),
+        (
+            lambda x: x.update(base_disposition="GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE"),
+            "BASE_DISPOSITION_NOT_WAIT_RETEST",
+        ),
+    ],
+)
+def test_phase3_recovery_gate_preserves_negative_controls(mutator, expected_reason):
+    data = _recovery_gate_inputs()
+    mutator(data)
+    gate = _recovery_to_generation_gate(**data)
+    assert gate["gate_pass"] is False
+    assert gate["effective_research_disposition"] == data["base_disposition"]
+    assert expected_reason in gate["failure_reasons"]
 
 def test_phase3_preserves_identity_and_has_no_authority():
     state = build_invalidation_registry(
