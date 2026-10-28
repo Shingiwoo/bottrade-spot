@@ -16,6 +16,10 @@ import hashlib
 import math
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.unified_generation_requalification_v1 import (
+    REENTRY_PREMIUM_WATCH_PCT,
+)
+
 from screener_v33.spot_v4.dual_invalidation_v1 import (
     LANE_EXECUTION_TIMEFRAMES,
     LANE_THESIS_TIMEFRAMES,
@@ -23,7 +27,7 @@ from screener_v33.spot_v4.dual_invalidation_v1 import (
 )
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.11.0"
+SCHEMA_VERSION = "1.12.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -666,6 +670,9 @@ def _classify(
         "upstream_evaluated_at": row.get("evaluated_at"),
         "entry_policy_status": row.get("entry_policy_status"),
         "candidate_entry_reference": row.get("candidate_entry_reference"),
+        "entry_reference_observed": row.get("entry_reference_observed"),
+        "entry_drift_pct_from_origin": row.get("entry_drift_pct_from_origin"),
+        "execution_anti_chase_gate": None,
         "candidate_invalidation": None,
         "execution_invalidation": None,
         "thesis_invalidation": None,
@@ -774,6 +781,47 @@ def _classify(
     anti_state = str((row.get("anti_chase") or {}).get("state") or "NOT_EVALUATED")
     if anti_state == "CHASE_PREMIUM_WITHOUT_REBASE":
         return _wait(base, "WAIT_ANTI_CHASE", "ANTI_CHASE_REBASE_REQUIRED")
+
+    # Repair R1: Phase 4's existing 3% re-entry premium is also the bounded
+    # stale-plan ceiling for an already-active generation. Phase 4 previously
+    # evaluated that premium only on re-entry/new-episode paths, allowing an
+    # active frozen origin to remain ENTRYABLE after price had expanded far
+    # beyond it. Final Qualification owns the last causal closed-price check
+    # before READY, so fail closed here and require a fresh rebase/generation.
+    entry_reference = _float(row.get("candidate_entry_reference"))
+    observed_reference = _float(row.get("entry_reference_observed"))
+    entry_drift_pct = _float(row.get("entry_drift_pct_from_origin"))
+    if (
+        entry_drift_pct is None
+        and entry_reference not in (None, 0)
+        and observed_reference is not None
+        and observed_reference > 0
+    ):
+        entry_drift_pct = (observed_reference / entry_reference - 1.0) * 100.0
+    drift_gate = {
+        "policy": "ACTIVE_GENERATION_EXECUTION_REBASE_V1",
+        "threshold_pct": float(REENTRY_PREMIUM_WATCH_PCT),
+        "entry_reference": entry_reference,
+        "observed_reference": observed_reference,
+        "entry_drift_pct": entry_drift_pct,
+        "gate_pass": None,
+        "state": "WAIT_ENTRY_DRIFT_EVIDENCE",
+        "source_threshold": "PHASE4_REENTRY_PREMIUM_WATCH_PCT",
+        "canonical_qualification_gate": True,
+    }
+    if entry_reference is None or entry_reference <= 0 or observed_reference is None or observed_reference <= 0 or entry_drift_pct is None:
+        base["execution_anti_chase_gate"] = drift_gate
+        return _wait(base, "WAIT_ANTI_CHASE", "EXECUTION_ENTRY_DRIFT_EVIDENCE_MISSING")
+    drift_gate["gate_pass"] = entry_drift_pct < float(REENTRY_PREMIUM_WATCH_PCT)
+    drift_gate["state"] = (
+        "PASS_ENTRY_DRIFT_WITHIN_REBASE_LIMIT"
+        if drift_gate["gate_pass"]
+        else "WAIT_ENTRY_DRIFT_REBASE_REQUIRED"
+    )
+    base["execution_anti_chase_gate"] = drift_gate
+    base["entry_drift_pct_from_origin"] = entry_drift_pct
+    if drift_gate["gate_pass"] is not True:
+        return _wait(base, "WAIT_ANTI_CHASE", "EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED")
 
     # Lane is now a canonical required sector. Strategy/Profile and the
     # lane-specific research risk cap remain non-authoritative annotations.
@@ -1016,6 +1064,7 @@ def _classify(
             "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "PHASE5_STRUCTURAL_RISK_VALID",
             "ANTI_CHASE_CLEAR_OR_NOT_APPLICABLE",
+            "EXECUTION_ENTRY_DRIFT_WITHIN_REBASE_LIMIT",
             "NO_ACTIVE_CANONICAL_SYMBOL_CONFLICT",
             "SPOT_MARKET_EXECUTABILITY_VISIBLE",
         ],
