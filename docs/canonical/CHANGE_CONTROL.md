@@ -2992,3 +2992,8 @@ No code/config/runtime mutation is authorized from this issue. The executable
 release remains `eca183a9ba8f452f1cfba94a38641cb1c550a4ac`; R1 anti-chase,
 M13 recovery, M18 adaptive admission, M19 qualification and M21 READY
 authority remain unchanged.
+
+
+## 2026-10-28 — ISSUE-TREE after-resistance S5 replay — BLOCKED / NO CODE CHANGE
+
+Exact TREE `UO-194b60eb0c1816747db2 / UG-56b76fa724c5bd615960` was reconstructed with production M13 release `eca183a9...` and 29 closed-bar boundaries; the active S5 correctly recognized 5m HH/HL after resistance cleared. Six boundaries met S4 PASS + S5 PASS + drift <3%, but first-zone room remained only +0.220–1.151%. M13 micro structural guard remained non-clear; M18/M19 historical events confirm downstream WAIT states. At 00:35Z combined S4/S5 PASS occurred only after +5.160% drift, independently violating R1 anti-chase. No exact actionable defect proven; no change to M13/M18/M19/M20/M21, PAPER, Telegram, BE or LIVE. Negative ANIME/HAEDAL controls remain protected. Production-source targeted regression: 81 PASS. Read full evidence, limitations and receipt SHA in `docs/operations/ENTRY_QUALITY_LANE_CONVERSION_V2_SESSION0_BASELINE_20261027.md` (ISSUE-TREE section). Docs-only closeout; no executable deployment required.
