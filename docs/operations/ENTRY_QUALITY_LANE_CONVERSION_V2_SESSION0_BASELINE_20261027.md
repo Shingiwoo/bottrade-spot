@@ -2475,3 +2475,184 @@ Rollback / acceptance receipt:
 **Conclusion:** ISSUE-HUMA is repaired. A fully recovered causal HUMA boundary
 can now reach M14 and open a Generation, while incomplete reclaim, active
 resistance, bearish 5M, cooling and 15M-LL controls remain fail-closed.
+
+
+---
+
+## ISSUE-OSMO — post-resistance requalification / entry recovery — 28 October 2026
+
+**Final status:** `BLOCKED / NO CODE CHANGE`.
+
+This issue was replayed independently after ISSUE-HUMA using the exact
+production code release:
+
+`eca183a9ba8f452f1cfba94a38641cb1c550a4ac`
+
+Exact identity:
+
+```text
+OSMOUSDT
+Opportunity UO-8536483c261229ef7faa
+Generation  UG-12f9790951868d6b84c1
+frozen Generation origin 0.0496
+frozen 5M Generation anchor 0.0492
+frozen 15M Thesis anchor 0.0491
+```
+
+### Question tested
+
+After the causal active resistance became accepted, can the current M13/M18
+path requalify this exact setup while it is still economically actionable?
+
+The acceptance test was deliberately not "OSMO must become READY". A valid
+requalification required, at the same closed-bar boundary:
+
+1. active resistance accepted;
+2. valid current recovery / execution structure;
+3. momentum-flow still valid;
+4. exact Opportunity + Generation identity;
+5. R1 anti-chase still respected;
+6. downstream QIN/M19/M20/M21 still fail closed when later gates fail.
+
+### Current-production causal replay
+
+Historical Binance Spot 5M/15M bars for OSMOUSDT and BTCUSDT were replayed
+through the production implementations of BTC context, relative strength,
+M13 structure/SR/execution/momentum, M14, M18 and the downstream qualification
+chain.
+
+Operational times below are WIB.
+
+#### 12:35 WIB — resistance first accepted, but already at anti-chase boundary
+
+```text
+current price                     0.0511
+frozen entry                      0.0496
+drift from frozen entry           +3.0242%
+
+S4 resistance                     BREAKOUT_RETEST_ACCEPTED / PASS
+S5 execution                      WAIT_15M_STRUCTURE_RESET
+5M structure                      HH / LL
+15M structure                     LH / LL
+S6 momentum-flow                  MOMENTUM_FLOW_HEALTHY / PASS
+M13 recovery gate                 FAIL
+next resistance bottom            0.051804
+remaining first-zone room         +1.3777%
+effective risk to frozen stop     3.7182%
+effective R:R to first-zone line  0.3705R
+```
+
+Even if entry-policy reachability were forced here, R1's existing >=3%
+current-vs-frozen drift gate would correctly reject the stale frozen plan.
+
+#### 12:45 WIB — closest economically actionable shallow-hold point
+
+```text
+current price                     0.0509
+frozen entry                      0.0496
+drift from frozen entry           +2.6210%
+
+S4 resistance                     SHALLOW_BREAKOUT_HOLD_ACCEPTED / PASS
+S5 execution                      WAIT_15M_STRUCTURE_RESET
+5M structure                      HH / LL
+15M structure                     LH / LL
+S6 momentum-flow                  MOMENTUM_FLOW_HEALTHY / PASS
+M13 base/effective disposition    WAIT_RETEST_CANDIDATE
+M13 recovery gate                 FAIL
+
+next resistance bottom            0.0517593
+remaining first-zone room         +1.6882%
+effective risk to frozen stop     3.3399%
+effective R:R to first-zone line  0.5055R
+```
+
+This is the decisive boundary. Resistance has cleared and drift remains below
+3%, but the required recovery structure has **not** cleared: both the latest
+15M low and the latest 5M low are still `LL`. Under SOP v2.1, 15M remains the
+entry-structure timeframe and 5M is execution precision; shallow acceptance
+does not authorize ignoring a broken 15M entry structure.
+
+The HUMA repair therefore correctly does not bridge this row.
+
+For reference only, the current structural target engine would see the
+nearest causal resistance line as the first target candidate. From the
+original frozen entry, that line represented about +4.3534% and 5.3983R.
+By 12:45 WIB, only +1.6882% / 0.5055R remained to the same line. This is
+counterfactual economic telemetry, **not a historical M20 plan**, because
+M19 never qualified OSMO and M20 never minted a target plan.
+
+#### 12:50 WIB — micro structure improves, but economics and anti-chase fail
+
+```text
+current price                     0.0512
+drift from frozen entry           +3.2258%
+S4 resistance                     SHALLOW_BREAKOUT_HOLD_ACCEPTED / PASS
+5M structure                      HH / HL
+15M structure                     LH / LL
+micro guard                       ELEVATED_MICRO
+next resistance room              +1.0924%
+effective R:R to first-zone line  0.27965R
+```
+
+This remains invalid for requalification and is independently blocked by R1
+anti-chase.
+
+### Exact downstream chain at accepted-resistance boundaries
+
+At both 12:45 WIB and 12:50 WIB:
+
+```text
+M13  WAIT_RETEST_CANDIDATE
+  ↓
+M14  exact UG-12f9790951868d6b84c1 remains active
+  ↓
+M18  WAIT_RETEST / PHASE3_RETEST_REQUIRED
+  ↓
+QIN  WAIT_ENTRY_POLICY / PHASE5_NOT_ENTRYABLE
+  ↓
+M19  WAIT_ENTRY_POLICY / PHASE5_NOT_ENTRYABLE
+  ↓
+M20  WAIT_FINAL_QUALIFICATION / PHASE6_NOT_QUALIFIED
+  ↓
+M21  WAIT_TARGET_EXIT_PLAN / PHASE7_NOT_COMPLETE
+```
+
+No exact closed-bar boundary from 12:05–13:05 WIB produced the required
+combination `resistance PASS + execution PASS + momentum PASS`.
+
+At 13:04:16 WIB the OSMO source episode changed and M08 created a **new**
+Opportunity ID `UO-08459bd859fc515b378e`. Evidence after that boundary
+cannot be retroactively attached to `UO-8536483c261229ef7faa`.
+
+### Negative control — ANIME
+
+Exact ANIME control `UO-48eafa93113956c122bb` at 26 October 02:15 WIB
+(19:15 UTC) remains protected on the same production code:
+
+```text
+M13 disposition    GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE
+micro              CLEAR
+resistance         WAIT_INSIDE_ACTIVE_RESISTANCE / FAIL
+execution          WAIT_15M_STRUCTURE_RESET / FAIL
+momentum-flow      PASS
+HUMA recovery gate FAIL
+```
+
+The HUMA repair therefore does not weaken the initial resistance veto.
+
+### Conclusion
+
+No executable defect is proven for this exact OSMO issue.
+
+The old diagnosis "resistance later passed but entry did not recover" is
+incomplete. On the current production code, resistance does pass, but the
+same exact causal boundaries do **not** have valid 15M/5M recovery structure.
+When 5M improves later, 15M is still LL and the plan is already at or beyond
+the existing anti-chase boundary with little first-zone room remaining.
+
+Changing M13/S5/M18 to promote OSMO here would require weakening a valid
+structure gate based on knowledge that price subsequently rose. That would
+violate the SOP, exact-causal replay rules and the no-outcome-feedback rule.
+
+**Decision:** no source patch, no service/timer change, no deploy, no READY
+mutation. ISSUE-OSMO is closed as `BLOCKED / NO CODE CHANGE`.
