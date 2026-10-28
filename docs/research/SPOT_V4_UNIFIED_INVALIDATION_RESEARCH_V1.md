@@ -180,3 +180,49 @@ Phase 3 is complete only after:
 8. a natural forward cycle creates a complete Phase-3 state;
 9. no execution-effect event appears;
 10. Git documentation and VPS deployment receipt are finalized.
+
+
+## 2026-10-28 — ISSUE-HUMA recovery-to-Generation repair
+
+M13 schema 1.6.0 adds the in-place policy
+M13_RECOVERY_TO_GENERATION_V1.
+
+The existing RESEARCH_THESIS_RISK_CEILING_PCT=3.0 remains descriptive
+research telemetry. It is not deleted and does not become a canonical risk/SL
+threshold. The defect was that WAIT_RETEST_CANDIDATE from that research-only
+ceiling could remain terminal for M14 even after the existing current
+admission evidence had fully recovered.
+
+For base WAIT_RETEST_CANDIDATE only, M13 now changes the effective research
+disposition to GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE when all existing
+evidence below agrees:
+
+- micro guard is CLEAR;
+- S5 execution readiness is causal, gate-pass and in an existing recovery mode
+  (NORMAL_RETEST, SHALLOW_ACCEPTANCE, or REACCELERATION);
+- current S4 active-resistance gate is causal and pass;
+- S6 momentum/flow is closed-bar-only and gate-pass.
+
+The original research result remains available as base_research_disposition;
+the detailed decision is recorded under recovery_to_generation_gate.
+
+This does not open a Generation by itself. M14 remains the exact Generation
+owner and still requires its existing fresh requalification / anti-chase
+conditions. Entry, final qualification, READY and PAPER authorities are
+unchanged.
+
+Exact HUMA causal replay on deployed code:
+
+~~~text
+UO-ac6a1607c792d13deded
+wait boundary 2026-10-27T06:32:50.267374Z
+
+09:25Z  active resistance still blocks -> M14 generation_seq=0
+10:10Z  full recovery converged        -> M14 generation_seq=1
+          Generation UG-1567e3dcff47cdf54ddd
+          origin 0.0264
+12:00Z  15M LL reset required          -> M14 generation_seq=0
+~~~
+
+No current-price re-anchor, stop widening, Lane override, READY mutation, or
+LIVE authority is created by this repair.
