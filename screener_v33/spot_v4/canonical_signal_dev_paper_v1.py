@@ -14,10 +14,14 @@ import hashlib
 import json
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.unified_generation_requalification_v1 import (
+    REENTRY_PREMIUM_WATCH_PCT,
+)
+
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "1.7.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
@@ -153,6 +157,7 @@ def _float(value: Any) -> float | None:
 
 MIN_EXECUTION_TP1_EDGE_PCT = 0.0
 MIN_EXECUTION_TP1_RR = 0.0
+MAX_EXECUTION_ENTRY_DRIFT_PCT = float(REENTRY_PREMIUM_WATCH_PCT)
 
 
 def evaluate_execution_geometry(
@@ -163,6 +168,7 @@ def evaluate_execution_geometry(
     targets: Any,
     min_tp1_edge_pct: float = MIN_EXECUTION_TP1_EDGE_PCT,
     min_tp1_rr: float = MIN_EXECUTION_TP1_RR,
+    max_entry_drift_pct: float = MAX_EXECUTION_ENTRY_DRIFT_PCT,
 ) -> dict[str, Any]:
     """Fail-closed PAPER execution geometry from the price actually actionable now.
 
@@ -189,8 +195,19 @@ def evaluate_execution_geometry(
     risk_pct = None
     rr = None
     drift_pct = None
+    planned_edge_pct = None
+    planned_risk_pct = None
+    planned_rr = None
+    reward_retention_pct = None
+    risk_expansion_ratio = None
     if not reasons and price is not None and entry is not None and invalid is not None and tp1 is not None:
         drift_pct = (price / entry - 1.0) * 100.0
+        if entry > invalid and tp1 > entry:
+            planned_edge_pct = (tp1 / entry - 1.0) * 100.0
+            planned_risk_pct = (entry - invalid) / entry * 100.0
+            planned_rr = (tp1 - entry) / (entry - invalid)
+        if drift_pct >= float(max_entry_drift_pct) - 1e-9:
+            reasons.append("EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED")
         if price <= invalid:
             reasons.append("EXECUTION_INVALIDATION_ALREADY_BREACHED")
         if price >= tp1:
@@ -203,6 +220,10 @@ def evaluate_execution_geometry(
                 reasons.append("EXECUTION_TP1_EDGE_BELOW_MINIMUM")
             if rr + 1e-9 < float(min_tp1_rr):
                 reasons.append("EXECUTION_TP1_RR_BELOW_MINIMUM")
+            if planned_edge_pct not in (None, 0):
+                reward_retention_pct = edge_pct / planned_edge_pct * 100.0
+            if planned_risk_pct not in (None, 0):
+                risk_expansion_ratio = risk_pct / planned_risk_pct
 
     return {
         "passed": not reasons,
@@ -212,9 +233,15 @@ def evaluate_execution_geometry(
         "invalidation": invalid,
         "tp1": tp1,
         "entry_drift_pct": drift_pct,
+        "planned_tp1_return_pct": planned_edge_pct,
+        "planned_risk_pct": planned_risk_pct,
+        "planned_tp1_rr": planned_rr,
         "effective_tp1_return_pct": edge_pct,
         "effective_risk_pct": risk_pct,
         "effective_tp1_rr": rr,
+        "reward_retention_pct": reward_retention_pct,
+        "risk_expansion_ratio": risk_expansion_ratio,
+        "maximum_entry_drift_pct": float(max_entry_drift_pct),
         "minimum_tp1_edge_pct": float(min_tp1_edge_pct),
         "minimum_tp1_rr": float(min_tp1_rr),
         "authority": "PAPER_EXECUTION",
