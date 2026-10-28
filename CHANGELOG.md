@@ -8811,3 +8811,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Old ONT `UO-651380710ae21dbee52b / UG-63279aab26d3b2891789`: current M13 closed-bar replay still DEEPER_STRUCTURAL_ANCHOR_CANDIDATE/HIGH_MICRO and 5m LH/LL; historical M18 WAIT_RETEST legitimate. No cross-episode identity join or retrospective READY.
 - Same QIN cycle positive owners CVC FAST_BREAKOUT, ETHFI FAST_PULLBACK and ZEC MEDIUM_PULLBACK. Production-source VPS targeted tests **164 PASS**, six exact source parity PASS. Full receipt SHA in Entry Quality closeout.
 - **Decision: BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE.** No policy/threshold adjustment, executable redeploy, PAPER, Telegram, BE, LIVE or READY mutation. MEDIUM/SWING/EXIT pending.
+
+
+## 2026-10-28 — ISSUE-MEDIUM single-owner arbitration/quality closeout
+
+- Corrected premise: MEDIUM does produce qualified and canonical READY signals; four exact OID+Generation chains INIT/BARD/SCR/SYN verified from 22–28 Oct, without relying on an M21 lane field.
+- Frozen 09:00 UTC historical QIN: 374 FAST+MEDIUM collision events / 103 Generations. Existing V2 Arbitrator: 346 FAST owner, 28 incompatible-family no-owner; **374/374 exact replay PASS**. In 12 sampled Generations, 6/8 collision cases had supportive MEDIUM 4H/1H but only 2/8 jointly passed S4+S5; both were already FAST M19 qualified.
+- DODO +25.28% and BANK +11.71% subsequent 4h highs are outcome labels, not proof of executable superior MEDIUM entry. 11/12 four-hour and 6/12 24-hour windows complete; no actual fill, close, hold-duration or paired lane expectancy established. INIT/HUMA latest market-context lag and BARD cross-context handoff explicitly recorded.
+- Active-release relevant pytest **136 PASS**, 6/6 source parity, 3/3 direct owner controls; receipt and SHA256 in Entry Quality doc. **BLOCKED / NO DEFECT PROVEN / NO CODE CHANGE**. No threshold, priority, new owner, source deployment, READY/PAPER/Telegram/BE/LIVE effect. SWING/EXIT pending.
