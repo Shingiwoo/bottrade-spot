@@ -258,3 +258,52 @@ Phase 3 now adds closed-candle 5M/15M RSI14, MACD(12,26,9), histogram slope, pri
 `FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1` is additive to S4/S5 location and structure gates. It does not turn one MACD cross, one RSI level, one taker print, OI reservoir, or funding into standalone entry authority. OI/funding are not hard gates in S6 because same-cut decision impulse is not yet available on this canonical path.
 
 The guard is intentionally asymmetric against over-confirmation: convergent 15M+5M deterioration can pause a fresh entry, while isolated/mixed warnings remain `MIXED_CONFIRMATION_CAUTION` and do not automatically block an otherwise valid structural entry.
+
+
+## 2026-10-28 — R2 active-Generation adaptive current-admission bridge
+
+Phase 5 (M18) now distinguishes two different concepts that were previously coupled:
+
+```text
+M13 research_disposition
+!=
+current entry-admission evidence
+```
+
+The M13 `WAIT_RETEST_CANDIDATE` disposition can be produced solely because the
+**current** 15M thesis-risk observation exceeds the M13 research ceiling even
+though an existing Generation already has immutable origin/anchors and the
+current S4/S5/S6 admission evidence has subsequently recovered.
+
+For an **already-active exact Generation only**, M18 may bridge that generic
+retest disposition when all current causal admission evidence converges:
+
+```text
+phase3 disposition = WAIT_RETEST_CANDIDATE
+micro guard        = CLEAR
+current S5         = execution_readiness.gate_pass=true
+S5 mode            = NORMAL_RETEST / SHALLOW_ACCEPTANCE / REACCELERATION
+current S4         = resistance_entry_gate.gate_pass=true
+current S6         = momentum_flow_guard.gate_pass=true
+S4/S5 causal       = true
+S6 closed-bar      = true
+```
+
+The bridge is `M18_ADAPTIVE_CURRENT_ADMISSION_BRIDGE_V1`.
+
+It **does not**:
+- open a Generation when M14 has none;
+- convert `DEEPER_STRUCTURAL_ANCHOR_CANDIDATE` or non-CLEAR micro risk;
+- re-anchor entry to current price;
+- move/widen frozen Generation or Thesis invalidation;
+- bypass anti-chase/rebase;
+- supply Lane/Strategy evidence;
+- bypass M19 S/R, execution-readiness, momentum, market, lane, invalidation, or R1 drift gates;
+- create READY/PAPER/Telegram/BE/LIVE authority.
+
+A bridged M18 candidate keeps the immutable Generation origin as
+`candidate_entry_reference` and remains `requires_final_qualification=true`.
+
+This closes a reachability defect: S4/S5/S6 were already defined as **current
+admission evidence**, but under the old Phase-5 order they were unreachable
+whenever the generic M13 research disposition was `WAIT_RETEST_CANDIDATE`.
