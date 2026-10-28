@@ -1,3 +1,14 @@
+
+
+## 2026-10-28 — Entry Quality R1 executable anti-chase repair
+
+- Fixed the active-generation anti-chase evaluability gap: M19 now fails closed when current observed price is >= the existing Phase-4 3% rebase boundary above the immutable frozen entry, returning `WAIT_ANTI_CHASE / EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED`.
+- Added missing-drift fail-closed behavior; no active frozen plan may qualify by silently carrying `anti_chase=NOT_EVALUATED`.
+- Signal Dev PAPER independently enforces the same 3% stale-entry/rebase ceiling at current admission/fill price and records planned-vs-effective edge/risk/R:R degradation.
+- Preserved current dynamic structural-target policy: no global 4% edge or 2R execution floor was restored; consumed TP1 and breached invalidation retain precedence.
+- Exact persisted replay: DODO/SYN/LSK stale fills now reject; MTL and earlier DODO below 3% remain eligible.
+- Targeted regressions: 168 PASS + 81 PASS; compile PASS.
+- Existing owners only; no new service, timer, runtime module, READY owner, BE or LIVE path.
 ## 2026-10-27 — Web private mutation password prompt repair
 - Fixed public Web mutation controls that could return Authentication required without presenting a password input.
 - Added shared 401 -> private-login -> one-time retry flow for Focused Position Add/Edit/Stop, Custom Signal focused-link, root alert arm, and Candidate Workspace manual-alert mutations.
