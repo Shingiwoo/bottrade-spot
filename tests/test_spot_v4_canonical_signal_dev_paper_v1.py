@@ -924,6 +924,51 @@ def test_historical_duplicate_owner_reconciliation_closes_all_current_violations
 
 
 
+def test_execution_geometry_rejects_three_percent_stale_entry_without_rebase(mod):
+    geometry = mod.evaluate_execution_geometry(
+        execution_price=1.03,
+        entry_reference=1.0,
+        invalid_below=0.97,
+        targets=[{"level": 1, "price": 1.08}],
+    )
+    assert geometry["passed"] is False
+    assert geometry["reasons"] == ["EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED"]
+    assert geometry["maximum_entry_drift_pct"] == 3.0
+    assert geometry["planned_tp1_rr"] == pytest.approx(8.0 / 3.0)
+    assert geometry["effective_tp1_rr"] == pytest.approx(5.0 / 6.0)
+    assert geometry["reward_retention_pct"] == pytest.approx(60.6796116505)
+    assert geometry["risk_expansion_ratio"] == pytest.approx(1.941747572815534)
+
+
+def test_execution_geometry_keeps_structural_target_policy_below_drift_limit(mod):
+    geometry = mod.evaluate_execution_geometry(
+        execution_price=1.01,
+        entry_reference=1.0,
+        invalid_below=0.95,
+        targets=[{"level": 1, "price": 1.015}],
+    )
+    assert geometry["passed"] is True
+    assert geometry["effective_tp1_return_pct"] < 4.0
+    assert geometry["effective_tp1_rr"] < 2.0
+    assert geometry["entry_drift_pct"] == pytest.approx(1.0)
+
+
+def test_first_forward_fill_is_rejected_when_entry_drift_requires_rebase(mod):
+    row = _row("BSP-exec-drift-reject", "2026-09-23T00:01:00Z")
+    row["plan"]["entry_plan"]["entry_reference"] = 1.0
+    row["plan"]["invalidation"]["structural_price"] = 0.97
+    row["plan"]["targets"] = [{"level": 1, "price": 1.08, "return_pct": 8.0, "rr": 2.6666667}]
+    row["plan_hash"] = _sha(row["plan"])
+    signal = mod.make_paper_signal(row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC))
+    rejected = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.031, "high": 1.04, "low": 1.03, "close": 1.035,
+    })
+    assert rejected["state"] == "EXECUTION_REJECTED"
+    assert rejected["fill_at"] is None
+    assert "EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED" in rejected["execution_rejection_reasons"]
+
+
 def test_execution_geometry_rejects_stale_consumed_plan(mod):
     geometry = mod.evaluate_execution_geometry(
         execution_price=0.1710,
