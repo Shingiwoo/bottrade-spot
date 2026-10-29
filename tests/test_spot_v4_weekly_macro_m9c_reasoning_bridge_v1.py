@@ -88,7 +88,7 @@ def calendar(verification="VERIFIED"):
         "event_category": "INFLATION",
         "importance": "HIGH",
         "previous_original": 3.0,
-        "source_schedule": "calendar-provider://cpi"
+        "source_schedule": "calendar-provider://cpi",
         "schedule_publisher": "Calendar Provider",
         "scheduled_at_utc": "2026-10-08T12:30:00+00:00",
         "release_time_wib": "2026-10-08T19:30:00+07:00",
