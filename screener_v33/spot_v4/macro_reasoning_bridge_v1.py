@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 import hashlib
 import json
 import os
+from math import isfinite
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -559,6 +560,118 @@ def _verify_baseline_events(
                 errors.append(f"{prefix}.consensus_as_of:AFTER_SOURCE_CUTOFF")
 
 
+
+def _verify_forecast_first(
+    baseline: Mapping[str, Any],
+    source_packet: Mapping[str, Any],
+    *,
+    cutoff: datetime | None,
+    completed: datetime | None,
+    errors: list[str],
+) -> None:
+    """M9C candidate quality gate; never changes legacy frozen M1 snapshots.
+
+    A provider's M1-shaped calendar-only output is not a weekly prediction.
+    Forecast direction and range must be causal, independently sourced, and
+    consistent with the same pre-release comparison period.
+    """
+    rows = baseline.get("forecast_actual_ranges")
+    events = _calendar_index(source_packet)
+    required = {eid for eid, ev in events.items()
+                if str(ev.get("importance") or "").upper() == "HIGH"}
+    if not isinstance(rows, list) or not rows:
+        errors.append("baseline.forecast_actual_ranges:FORECAST_FIRST_REQUIRED")
+        return
+    forecasts: dict[str, Mapping[str, Any]] = {}
+    for i, row in enumerate(rows):
+        prefix = f"baseline.forecast_actual_ranges[{i}]"
+        if not isinstance(row, Mapping):
+            errors.append(f"{prefix}:MAPPING_REQUIRED")
+            continue
+        eid = str(row.get("event_id") or "")
+        if eid not in events:
+            errors.append(f"{prefix}.event_id:NOT_IN_SOURCE_PACKET:{eid}")
+            continue
+        if eid in forecasts:
+            errors.append(f"{prefix}.event_id:DUPLICATE:{eid}")
+        forecasts[eid] = row
+        ev = events[eid]
+        direction = str(row.get("expected_direction") or "").upper()
+        if direction not in {"UP", "DOWN", "FLAT"}:
+            errors.append(f"{prefix}.expected_direction:UP_DOWN_FLAT_REQUIRED")
+        if not str(row.get("unit") or "").strip():
+            errors.append(f"{prefix}.unit:REQUIRED")
+        if str(row.get("confidence") or "").upper() not in {"LOW", "MEDIUM", "HIGH"}:
+            errors.append(f"{prefix}.confidence:LOW_MEDIUM_HIGH_REQUIRED")
+        for label in ("rationale", "method"):
+            if not str(row.get(label) or "").strip():
+                errors.append(f"{prefix}.{label}:REQUIRED")
+        values: dict[str, float] = {}
+        for label in ("low", "high", "point_forecast", "previous"):
+            raw = row.get(label)
+            try:
+                if isinstance(raw, bool) or raw is None:
+                    raise ValueError("not a number")
+                n = float(raw)
+                if not isfinite(n):
+                    raise ValueError("nonfinite")
+                values[label] = n
+            except (TypeError, ValueError, OverflowError):
+                errors.append(f"{prefix}.{label}:FINITE_NUMBER_REQUIRED")
+        if {"low", "high", "point_forecast"}.issubset(values):
+            if not values["low"] <= values["point_forecast"] <= values["high"]:
+                errors.append(f"{prefix}.point_forecast:OUTSIDE_RANGE")
+        if {"point_forecast", "previous"}.issubset(values):
+            diff = values["point_forecast"] - values["previous"]
+            expected = "UP" if diff > 1e-9 else ("DOWN" if diff < -1e-9 else "FLAT")
+            if direction in {"UP", "DOWN", "FLAT"} and direction != expected:
+                errors.append(f"{prefix}.expected_direction:CONTRADICTS_PREVIOUS")
+        previous = ev.get("previous_revised")
+        if previous is None:
+            previous = ev.get("previous_original")
+        if previous is None or "previous" not in values:
+            errors.append(f"{prefix}.previous:VERIFIED_SOURCE_PREVIOUS_REQUIRED")
+        else:
+            try:
+                if isinstance(previous, bool) or float(previous) != values["previous"]:
+                    errors.append(f"{prefix}.previous:SOURCE_PACKET_MISMATCH")
+            except (ValueError, TypeError, OverflowError):
+                errors.append(f"{prefix}.previous:SOURCE_PACKET_INVALID")
+        consensus = ev.get("consensus")
+        if consensus is None or not ev.get("source_consensus") or not ev.get("consensus_as_of"):
+            errors.append(f"{prefix}.consensus:POINT_IN_TIME_SOURCE_REQUIRED")
+        else:
+            try:
+                proposed = row.get("public_calendar_consensus")
+                if isinstance(proposed, bool) or float(proposed) != float(consensus):
+                    errors.append(f"{prefix}.consensus:SOURCE_PACKET_MISMATCH")
+            except (ValueError, TypeError, OverflowError):
+                errors.append(f"{prefix}.consensus:FINITE_SOURCE_VALUE_REQUIRED")
+        forecast_at = _parse_ts(
+            row.get("forecast_created_at_utc"),
+            f"{prefix}.forecast_created_at_utc", errors)
+        t0 = _parse_ts(ev.get("scheduled_at_utc"), f"{prefix}.source_event_t0", errors)
+        if forecast_at is not None:
+            if cutoff is not None and forecast_at < cutoff:
+                errors.append(f"{prefix}.forecast_created_at_utc:BEFORE_SOURCE_CUTOFF")
+            if completed is not None and forecast_at > completed:
+                errors.append(f"{prefix}.forecast_created_at_utc:AFTER_RESULT_COMPLETED")
+            if t0 is not None and forecast_at >= t0:
+                errors.append(f"{prefix}.forecast_created_at_utc:NOT_PRE_RELEASE")
+    for eid in sorted(required - set(forecasts)):
+        errors.append(f"baseline.forecast_actual_ranges:HIGH_IMPACT_MISSING:{eid}")
+    if required and not required.issubset(forecasts):
+        return
+    btc = baseline.get("btc_path")
+    if not isinstance(btc, Mapping) or str(btc.get("base_direction") or "").upper() not in {"UP", "DOWN", "SIDEWAYS"}:
+        errors.append("baseline.btc_path.base_direction:UP_DOWN_SIDEWAYS_REQUIRED")
+    elif any(not isinstance(btc.get(k), list) or not btc[k] for k in ("base", "bull", "bear")):
+        errors.append("baseline.btc_path:BASE_BULL_BEAR_NONEMPTY_REQUIRED")
+    generated = _parse_ts(baseline.get("generated_at"), "baseline.generated_at", errors)
+    valid_from = _parse_ts(baseline.get("valid_from"), "baseline.valid_from", errors)
+    if generated is not None and valid_from is not None and generated >= valid_from:
+        errors.append("baseline.generated_at:NOT_PREWEEK")
+
 def extract_weekly_baseline_candidate(
     *,
     request: Mapping[str, Any],
@@ -612,6 +725,7 @@ def extract_weekly_baseline_candidate(
     if cutoff:
         _verify_baseline_sources(baseline, packet, cutoff=cutoff, errors=errors)
         _verify_baseline_events(baseline, packet, cutoff=cutoff, errors=errors)
+    _verify_forecast_first(baseline, packet, cutoff=cutoff, completed=completed, errors=errors)
 
     if errors:
         raise MacroReasoningValidationError(errors)
