@@ -3090,3 +3090,23 @@ This proves the opt-in wiring can remain enabled safely, but **does not yet prov
 Rollback for the observer flag is bounded to removing the above drop-in and running `systemctl daemon-reload`; no state rewrite is required.
 
 Next bounded session remains the same ISSUE-SWING: wait for/capture a natural exact-current SWING candidate with the observer ON, verify its closed-weekly packet and 4H target-trigger proxy against negative controls, then decide whether a separately governed canonical policy promotion is justified. EXIT remains pending.
+
+
+## 2026-10-30 — MASTER PLAN V3 P1.3 SWING canonical role promotion — PASS_DEPLOY_VERIFIED
+
+CHANGE_ID: `MASTER_V3_P1_3_SWING_ROLE_RECONCILIATION_20261030`
+SCOPE: Existing Unified BS owners only; SWING timeframe authority reconciliation.
+BEFORE: SWING canonical lane used 1D+4H uniform native compatibility, then 1H confirmation and 15M acceptance / optional 5M precision.
+AFTER: SWING canonical roles are **1W Bias/Regime → 1D closed-candle Confirmation → fresh 4H Entry Trigger**. Bias is not an all-timeframes directional gate: a bearish 1W may permit LONG transition/reversal when fresh downside LL extension has stopped. An aligned intact bullish 1W is `TREND_REINFORCEMENT`, additional strength only.
+CROSS_LANE_COMPATIBILITY: Generic role mapping records FAST 15M/5M/1M and MEDIUM 4H/1H/15M, but their authority is unchanged in P1.3. MEDIUM retains existing 4H/1H → 15M + optional 5M.
+RISK_COMPATIBILITY: SWING thesis invalidation remains existing 4H→1D; 1W is never a stop. Existing risk cap, resistance, anti-chase, BTC/USDT.D/RS, momentum, liquidity and target/exit gates remain. GTC-style 13.8826% structural risk versus 5% cap remains WAIT_BETTER_ENTRY; no stop widening.
+REQUEST_BUDGET: Existing exact-candidate weekly source only, max one 1W request/cycle; observer reuses packet; no second 1W request or universe-wide weekly fetch.
+SCHEMA_VERSION_AFTER: native HTF 1.1.0; lane-native compatibility 2.0.0; QIN 2.0.0; M19 2.0.0; lane entry timing 2.0.0. This is an atomic MAJOR authority promotion for the changed canonical contracts under the semantic-version rule.
+HISTORICAL_ACCEPTANCE: BTCUSDT 1W through 16 Aug 2026 remains bearish LH/LL but no longer extends the confirmed 57,800.19 LL; 1D 17 Aug close confirms; 4H 18 Aug 15:59 UTC triggers. GTC 1W bullish HH/HL produces trend reinforcement while M19 risk veto remains.
+TESTS: 225 focused/connected PASS; compile/diff checks PASS. Six M20 target/exit fixture failures reproduced identically on clean unmodified main and remain separate pre-existing scope.
+MERGE_SHA: `05bd1565f3cbe8c60abf63186bb6c53ee545eb1d`.
+DEPLOY_SHA: `05bd1565f3cbe8c60abf63186bb6c53ee545eb1d`.
+RUNTIME_PARITY: first natural release cycle QIN/M19/lane-timing PASS/0, schemas 2.0.0, full Unified BS systemd success/0 at 2026-10-29T23:52:57Z; BS and PAPER timers active. No exact SWING occurred in that cycle, so post-deploy natural SWING is `NATURAL_PENDING` but not a completion blocker under the owner-approved historical replay rule.
+ROLLBACK_TARGET: restore prior exact pin `53cc0a33aa5aaa225c7cf01ba2945f20031a0207` from root-private backup `/mnt/spot/backup/master-v3-p13-swing-role-05bd1565f3cbe8c60abf63186bb6c53ee545eb1d-20261029T234014Z/original-bs-pin.conf` after pausing/draining Unified BS; never restore stale journals.
+DOCUMENTATION_UPDATED: CHANGELOG.md; canonical CHANGE_CONTROL.md; Entry Quality operations evidence.
+RETIRED_COMPONENTS: none. No new service/timer/module/feeder/database/owner/flag.

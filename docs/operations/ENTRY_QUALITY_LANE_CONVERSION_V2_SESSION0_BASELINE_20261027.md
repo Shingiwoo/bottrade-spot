@@ -3114,3 +3114,77 @@ The historical replay is sufficient to compare the owner target `1W bias → 1D 
 P1.2 deliberately does **not** define a new 4H trigger rule. That belongs to P1.3 contract reconciliation across the existing owners named by the Master Plan: native HTF structure, Lane compatibility, Parent Thesis, Invalidation selection, Lane Entry Timing, Qualification and Target/Exit dependency.
 
 **Next locked step: P1.3 Contract Reconciliation. P2 is not started.**
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P1.3 canonical SWING role reconciliation — DEPLOY VERIFIED
+
+**Status: P1.3 COMPLETE / P1 DECISION GATE PASS_DEPLOY_VERIFIED / NATURAL_EXACT_SWING_POST-DEPLOY PENDING (non-blocking).** This closes the P1 SWING timeframe-contract issue under the owner's explicit rule that deployed historical causal replay is sufficient; a new natural SWING market event is not required before proceeding to the next Master Plan issue.
+
+### Final canonical role semantics
+
+The old “all required timeframes must already be directionally SUPPORTIVE” interpretation is **not** the SWING contract. P1.3 reconciles the existing owners to three distinct roles:
+
+- **1W = Bias / Regime.** It is not required to turn bullish before a LONG swing can progress. A persisted bearish LH/LL label is allowed when closed bars are no longer extending the confirmed LL. Fresh adverse downside continuation remains fail-closed.
+- **1D = Confirmation.** Confirmation is based on closed-candle evidence and must occur in the intended trade direction.
+- **4H = Entry Trigger.** Trigger must be a closed 4H event after the 1D confirmation cutoff. Sub-4H 15M/5M evidence remains observable but is not canonical entry authority for SWING.
+- If the **1W is already aligned and structurally intact** (LONG: bullish HH/HL with its confirmed higher low not broken; SHORT mirrored), the bias role returns **TREND_REINFORCEMENT**. This is additional trend strength, not a shortcut around 1D confirmation, 4H trigger, risk or resistance gates.
+
+The same role vocabulary and lane mapping are defined in the existing Lane compatibility owner for later Master Plan use: FAST 15M→5M→1M, MEDIUM 4H→1H→15M, SWING 1W→1D→4H. **Only SWING authority is changed in P1.3.** FAST and MEDIUM remain on their current canonical contracts until their own Master Plan phases.
+
+### Existing-owner implementation only
+
+Merged code PR #1775, merge SHA **05bd1565f3cbe8c60abf63186bb6c53ee545eb1d**. No new module/service/timer/feeder/database/owner/flag.
+
+Changed existing owners:
+1. `native_htf_structure_v1`: adds latest/previous closed-bar facts and current continuation facts, so a stale LL/HH label is not treated as proof of ongoing extension.
+2. `lane_native_compatibility_v1`: adds generic Bias/Confirmation/Trigger role evaluators. SWING QIN owner now requires current 1D closed-candle confirmation instead of requiring both 1D+4H to be uniformly supportive; 4H is delegated to entry timing.
+3. `final_qualification_evidence_v1`: reuses the existing exact-candidate weekly builder as the canonical SWING bias source, with **max one exact SWING 1W request/cycle**. No universe-wide 1W fetch; additional SWING candidates fail closed on request budget. Existing observer reuses the same packet with no second fetch.
+4. `final_qualification_research_v1`: M19 requires the current SWING 1W bias regime, but preserves structural risk, invalidation, active resistance, momentum/flow, anti-chase, market context and liquidity gates. Legacy 15M/5M readiness is retained as non-blocking observation for SWING.
+5. `lane_entry_timing_v1`: canonical SWING timing becomes 1W bias → 1D confirmation → 4H trigger. MEDIUM remains 4H/1H → 15M + optional 5M.
+6. `dual_invalidation_v1` is intentionally unchanged: SWING thesis invalidation stays **4H then 1D**. 1W is regime context, never an economic stop; no stop widening.
+
+Semantic contract versions per canonical CHANGE_CONTROL:
+- Native HTF structure: 1.0.0 → **1.1.0** (backward-compatible evidence capability).
+- Lane-native compatibility: 1.0.0 → **2.0.0** (authority behavior).
+- QIN final qualification evidence: 1.6.0 → **2.0.0**.
+- M19 final qualification: 1.12.0 → **2.0.0**.
+- Lane entry timing: 1.1.0 → **2.0.0**.
+
+### Causal historical acceptance
+
+**BTCUSDT owner example, Binance Spot closed candles + merged code:**
+- 1W cutoff 2026-08-16 23:59:59.999Z: structure remains LH/LL, bias BEARISH, but confirmed LL 57,800.19 is not broken by later closed weekly bars. New role result: `PASS / REVERSAL_OR_TRANSITION_REGIME_ALLOWED`, not a false all-TF bearish veto.
+- 1D close 2026-08-17: O 62,900 / H 64,610.01 / L 62,751.10 / C 64,532.10; close breaks the previous daily high and role result is **CONFIRMATION PASS**.
+- 4H close 2026-08-18 15:59:59.999Z: O 64,351.18 / H 65,058.81 / L 64,027.85 / C 64,855.06; occurs after the 1D confirmation and closes above the preceding 4H high. Role result is **ENTRY_TRIGGER PASS**.
+This proves the contract does not wait for 1W to turn bullish before a valid reversal swing can become eligible.
+
+**GTCUSDT strengthening + risk negative control:**
+- Natural historical GTC weekly HH/HL/BULLISH with the confirmed higher low intact evaluates **TREND_REINFORCEMENT**.
+- Existing GTC-style M19 structural risk remains authoritative: 13.8826% against the 5% SWING cap returns `WAIT_BETTER_ENTRY / THESIS_STRUCTURAL_RISK_EXCEEDS_LANE_CAP`, even when legacy sub-4H execution readiness is forced WAIT in the regression. Stop widening remains FORBIDDEN.
+
+### Regression and known separate baseline
+
+Focused/connected source and runner regression: **225/225 PASS**. Includes BTC reversal contract, bearish-but-no-new-LL bias, fresh adverse LL negative control, 1W trend reinforcement, one-request budget, future/stale cutoff guards, no duplicate 1W fetch, LONG/SHORT role symmetry, MEDIUM unchanged, parent/invalidation continuity and GTC-style risk veto.
+
+`test_spot_v4_medium_swing_canonical_admission_s4_v1.py` still has **six pre-existing M20 structural-target fixture failures** (`WAIT_STRUCTURAL_TARGET_LEVEL` versus older expected target candidate); the exact six failures were reproduced on a clean unmodified `origin/main` worktree before deployment. They are not a P1.3 regression and were not “fixed” by weakening M20/target/exit policy.
+
+### Production release and acceptance
+
+Immutable executable release: **/opt/bottrade-spot/releases/05bd1565f3cbe8c60abf63186bb6c53ee545eb1d**. It was assembled from the prior executable baseline with only the five reviewed runtime source files overlaid from the exact merge SHA; each changed blob was SHA256-matched to Git. Candidate release regression: **225/225 PASS** plus real `spotv4bs` S8 entrypoint preflight.
+
+Cutover paused only `spot-v4-unified-bs-v1.timer`, allowed every already-started old-release one-shot to finish success/0, then atomically replaced the seven-reference exact release pin and reactivated the same timer. PAPER was not restarted or repinned.
+
+Rollback/audit backup:
+`/mnt/spot/backup/master-v3-p13-swing-role-05bd1565f3cbe8c60abf63186bb6c53ee545eb1d-20261029T234014Z/`.
+Rollback must pause BS timer, drain its one-shot, restore `original-bs-pin.conf`, run daemon-reload, and reactivate the timer. **Do not restore stale JSONL/latest snapshots over newer journals.**
+
+First natural new-release cycle:
+- Unified BS start 2026-10-29 23:50:02Z; full one-shot completed **2026-10-29 23:52:57Z**, systemd `Result=success / ExecMainStatus=0`.
+- QIN receipt 23:52:42.125470Z: PASS/0 from exact release 05bd1565…, latest schema **2.0.0**. Two entryable candidates; no exact SWING, therefore 1W fetch_count=0.
+- M19 receipt 23:52:48.349854Z: PASS/0 from the same release, schema **2.0.0**, no qualified candidate, mutation flags READY/PAPER/BE/LIVE false.
+- Lane timing receipt 23:52:49.498184Z: PASS/0, schema **2.0.0**. Runtime authority contract advertises SWING `1W_REGIME_NOT_ALL_TF_DIRECTIONAL_GATE → 1D_CLOSED_CANDLE → 4H_FRESH_TRIGGER_AFTER_1D`; MEDIUM remains 4H/1H → 15M/5M. No timing context because no exact SWING this cycle.
+- Unified BS timer ACTIVE; Signal Dev PAPER timer ACTIVE.
+
+**P1 disposition:** P1.1 natural 1W proof CLOSED, P1.2 target-contract replay CLOSED, P1.3 canonical reconciliation DEPLOY VERIFIED. The post-deploy absence of a new exact SWING is `NATURAL_PENDING` observational evidence only and does not reopen P1. Under Master Plan V3 the next issue is P2; no P2 implementation is included in this change.
