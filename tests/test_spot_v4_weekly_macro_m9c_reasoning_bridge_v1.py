@@ -87,6 +87,7 @@ def calendar(verification="VERIFIED"):
         "event_name": "US CPI",
         "event_category": "INFLATION",
         "importance": "HIGH",
+        "previous_original": 3.0,
         "source_schedule": "calendar-provider://cpi",
         "schedule_publisher": "Calendar Provider",
         "scheduled_at_utc": "2026-10-08T12:30:00+00:00",
@@ -184,6 +185,7 @@ def baseline(packet=None):
             "bear": ["LOSE_BEAR_SWITCH"],
             "bull_switch": 102000,
             "bear_switch": 98000,
+            "base_direction": "SIDEWAYS",
         },
         "major_support": [98000],
         "major_resistance": [102000],
@@ -197,7 +199,7 @@ def baseline(packet=None):
             "scheduled_at_utc": ev["scheduled_at_utc"],
             "release_time_wib": ev["release_time_wib"],
             "verification_status": ev["verification_status"],
-            "previous_original": None,
+            "previous_original": ev["previous_original"],
             "previous_revised": None,
             "consensus": ev["consensus"],
             "consensus_as_of": ev["consensus_as_of"],
@@ -212,7 +214,20 @@ def baseline(packet=None):
             "FRI_TO_WEEKEND": [],
         },
         "main_high_risk_windows_wib": ["2026-10-08T19:00:00+07:00/2026-10-08T21:00:00+07:00"],
-        "forecast_actual_ranges": [],
+        "forecast_actual_ranges": [{
+            "event_id": "EV-CPI",
+            "expected_direction": "DOWN",
+            "previous": 3.0,
+            "public_calendar_consensus": 2.9,
+            "low": 2.7,
+            "high": 2.9,
+            "point_forecast": 2.8,
+            "unit": "PCT_YOY",
+            "confidence": "MEDIUM",
+            "rationale": "HISTORICAL_CPI_DOWNTREND_FROM_SOURCE_PACKET",
+            "method": "PRE_RELEASE_HISTORICAL_CLUSTER_NOWCAST",
+            "forecast_created_at_utc": "2026-10-04T12:08:00Z",
+        }],
         "surprise_scenarios": [],
         "priced_in_risk": {"state": "MIXED"},
         "invalidation": {"macro": [], "btc": []},
@@ -675,3 +690,97 @@ def test_provider_cannot_upgrade_partial_calendar_to_verified():
     res = result(req=req, packet=packet, output=out)
     with pytest.raises(MacroReasoningValidationError, match="verification_status:SOURCE_PACKET_MISMATCH|CANNOT_EXCEED_SOURCE_PACKET"):
         extract_weekly_baseline_candidate(request=req, source_packet=packet, result=res)
+
+
+# M9C is a strict forecast-first bridge. Tests must not accidentally pass a
+# calendar-only M1 as a complete weekly reasoning result.
+def test_forecast_first_rejects_empty_m1_weekly_ranges():
+    out = baseline()
+    out["forecast_actual_ranges"] = []
+    with pytest.raises(MacroReasoningValidationError, match="FORECAST_FIRST_REQUIRED"):
+        extract_weekly_baseline_candidate(
+            request=request(), source_packet=source_packet(),
+            result=result(output=out),
+        )
+
+
+def test_forecast_first_rejects_missing_or_false_direction():
+    for direction in (None, "NA", "UP", "FLAT"):
+        out = baseline()
+        if direction is None:
+            out["forecast_actual_ranges"][0].pop("expected_direction")
+        else:
+            out["forecast_actual_ranges"][0]["expected_direction"] = direction
+        with pytest.raises(MacroReasoningValidationError, match="expected_direction:"):
+            extract_weekly_baseline_candidate(
+                request=request(), source_packet=source_packet(),
+                result=result(output=out),
+            )
+
+
+def test_forecast_first_rejects_out_of_range_or_missing_previous_consensus():
+    for label, value, error in (
+        ("point_forecast", 5.0, "point_forecast:OUTSIDE_RANGE"),
+        ("low", None, "low:FINITE_NUMBER_REQUIRED"),
+        ("previous", 2.0, "previous:SOURCE_PACKET_MISMATCH"),
+        ("public_calendar_consensus", None, "consensus:FINITE_SOURCE_VALUE_REQUIRED"),
+        ("unit", None, "unit:REQUIRED"),
+        ("rationale", "", "rationale:REQUIRED"),
+    ):
+        out=baseline()
+        out["forecast_actual_ranges"][0][label]=value
+        with pytest.raises(MacroReasoningValidationError, match=error):
+            extract_weekly_baseline_candidate(
+                request=request(), source_packet=source_packet(),
+                result=result(output=out),
+            )
+
+
+def test_forecast_first_requires_pre_release_and_preweek_timestamps():
+    for t in ("2026-10-08T12:30:00Z", "2026-10-08T13:00:00Z"):
+        out=baseline()
+        out["forecast_actual_ranges"][0]["forecast_created_at_utc"]=t
+        with pytest.raises(MacroReasoningValidationError, match="NOT_PRE_RELEASE"):
+            extract_weekly_baseline_candidate(
+                request=request(), source_packet=source_packet(),
+                result=result(output=out),
+            )
+    out=baseline()
+    out["generated_at"]="2026-10-05T00:00:00+07:00"
+    out["generated_at_wib"]="2026-10-05T00:00:00+07:00"
+    with pytest.raises(MacroReasoningValidationError, match="NOT_PREWEEK"):
+        extract_weekly_baseline_candidate(
+            request=request(), source_packet=source_packet(),
+            result=result(output=out),
+        )
+
+
+def test_forecast_first_requires_btc_base_direction_and_scenarios():
+    for key,value,error in (
+        ("base_direction", None, "base_direction:UP_DOWN_SIDEWAYS_REQUIRED"),
+        ("bull", [], "BASE_BULL_BEAR_NONEMPTY_REQUIRED"),
+    ):
+        out=baseline()
+        out["btc_path"][key]=value
+        with pytest.raises(MacroReasoningValidationError, match=error):
+            extract_weekly_baseline_candidate(
+                request=request(), source_packet=source_packet(),
+                result=result(output=out),
+            )
+
+
+def test_forecast_first_rejects_forecast_for_unknown_or_duplicate_event():
+    for change,error in (
+        ("unknown", "event_id:NOT_IN_SOURCE_PACKET"),
+        ("duplicate", "event_id:DUPLICATE"),
+    ):
+        out=baseline()
+        if change=="unknown":
+            out["forecast_actual_ranges"][0]["event_id"]="OTHER-UNKNOWN"
+        else:
+            out["forecast_actual_ranges"].append(dict(out["forecast_actual_ranges"][0]))
+        with pytest.raises(MacroReasoningValidationError, match=error):
+            extract_weekly_baseline_candidate(
+                request=request(), source_packet=source_packet(),
+                result=result(output=out),
+            )
