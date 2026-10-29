@@ -2957,3 +2957,30 @@ Next bounded session remains the same ISSUE-SWING: wait for/capture a natural ex
 **Rollback:** root-private original M19 state and original source-pin copy: /mnt/spot/backup/issue-swing-1w-evidence-76f2-exact-20261029T102844Z/. To revert, pause ONLY Unified BS timer, drain its one-shot, restore original-bs-pin.conf into /etc/systemd/system/spot-v4-unified-bs-v1.service.d/zzzzzzzzzzzzzzzzzzzz-m11-stage-coverage-71b1c5f4.conf, systemctl daemon-reload and restore the timer; confirm old eca183a9... ExecStart. Do NOT restore stale M19 event journals, replay historical generations or mutate PAPER.
 
 **P1 next gate:** await a new natural exact OID+GID+MCID SWING 1W observer journal row, verify Binance closed weekly packet, 1D confirmation, 4H trigger, numeric structural risk/room and negative controls before any separately governed canonical SWING promotion. No P2 FAST or EXIT work began.
+
+
+---
+
+## 2026-10-29 — ISSUE-SWING Session 4: exact-current availability and historical 1W/1D/4H replay
+
+**Status: PARTIAL / WAIT_NATURAL_EXACT_SWING / HISTORICAL_CAUSAL_REPLAY_PASS / NO CANONICAL PROMOTION / NO CODE CHANGE.** This session is read-only for production market/trading logic; it does not claim the new 1W journal writer has been naturally exercised for a SWING candidate.
+
+**Real post-deployment census:** At about 2026-10-29 11:44 UTC, production BS still used the merged exact release 76f2a71aa32b6b7f5e16e645285a7bc617284839 with timer active. M19 observer summary: WAIT_NO_EXACT_SWING / fetch_count=0 / contexts=0; READY/PAPER/BE/LIVE mutation flags false. From 2026-10-29 10:30 UTC onward, existing M19 events.jsonl contained 223 qualification events, of which **0** had canonical lane SWING; existing M18 events contained **34** ENTRYABLE_RESEARCH_CANDIDATE_OPENED events; M19 existing journal contained **0** SWING_1W_SHADOW_OBSERVATION records. The absence of observed SWING is an eligibility gap, not a failed observer call or an excuse to fabricate a sample.
+
+**Current GTC identity is NOT the old GTC opportunity:** New GTCUSDT UO-a66aec506533619a79b4 / UG-ef7c3e4da48609499aad was M18 ENTRYABLE, but M19 reported WAIT_LANE_EVIDENCE / CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE, with canonical lane null. Existing QIN row had six coincident matrix matches: MEDIUM_BREAKOUT/PULLBACK/TREND_FOLLOWING and SWING_BREAKOUT/PULLBACK/TREND_FOLLOWING, but candidate_lane=null and lane native compatibility WAIT_LANE_OWNER. This does not authorize arbitrarily selecting SWING, weakening the owner gate, or fetching 1W merely because a raw matrix cell matched. Only a single exact canonical lane owner can satisfy the current post-M19 observer selector.
+
+**Frozen historical natural GTC:** On 2026-10-28 11:43:09–11:43:30 UTC, GTCUSDT UO-9106435a59c2adff46d3 / UG-92d023f4db1db554f72f / MC-9c295e9481f9eba684bb had a unique QIN SWING_MOMENTUM match, M18 ENTRYABLE, QIN IDENTITY_EVIDENCE_VERIFIED with old 1D/4H lane-native compatibility PASS, and M19 SWING WAIT_BETTER_ENTRY / THESIS_STRUCTURAL_RISK_EXCEEDS_LANE_CAP. M19 veto stands. Compact historical event data does not substantiate a numeric risk/R:R/room reconciliation, so no numerical risk claim is made.
+
+**Separate offline point-in-time native structural replay, NOT a natural observer receipt:** Retrieved Binance Spot GTCUSDT 1W/1D/4H klines with endTime=2026-10-28T11:43:30.368459Z using read-only public Binance connector; filtered out all unfinished candles, retained 160 closed 1W, 180 closed 1D, 180 closed 4H. Executed the exact deployed native HTF source (via existing production release Python interpreter), using an in-memory replay client for 1W and existing _timeframe_snapshot for 1D/4H, without writing production files or trading state. Structural evidence:
+
+| TF | Last closed UTC | Native structure | Latest high/low | Latest event | Causal |
+| --- | --- | --- | --- | --- | --- |
+| 1W | 2026-10-25 23:59:59.999 | BULLISH | HH / HL | BULLISH BOS (event at 2026-10-04) | PASS |
+| 1D | 2026-10-27 23:59:59.999 | BULLISH | LH / HL | BULLISH BOS (event at 2026-10-12) | PASS |
+| 4H | 2026-10-28 07:59:59.999 | BULLISH | LH / HL | BULLISH CHOCH (event at 2026-10-28 07:59) | PASS |
+
+Replay status=PASS and causal_boundary_verified=true on each TF. **4H fresh_bullish_choch_then_bos=false**; a bullish structural snapshot or CHOCH alone does not establish a canonical final 4H entry trigger, and neither a 1W nor 1D bias can cancel the original M19 structural-risk veto. Negative control mutated the weekly close time into the future and correctly produced WAIT_WEEKLY_FUTURE_CLOSED_BAR / available=false / causal_boundary_verified=false / ready_mutation=false.
+
+**Interpretation:** Offline native structure replay is useful historical evidence and confirms closed-candle causal handling, but does not prove the actual post-M19 opt-in observer emitted an exact-current 1W event, does not establish 4H entry acceptance, and does not prove strategy profitability. The current standard still requires natural exact OID+GID+MCID 1W observer evidence and whole-lane 1W/1D/4H acceptance with M18/M19 numeric stop, room, R:R and anti-chase controls before canonical SWING change. No trading code, systemd, timer, PAPER, BE, or LIVE modification occurred in this session.
+
+Reference: https://developers.binance.com/en/docs/products/spot/rest-api (public market-data chronological/endTime semantics and timestamp units). No additional Binance sender, collector, feeder, service, or decision owner was added.
