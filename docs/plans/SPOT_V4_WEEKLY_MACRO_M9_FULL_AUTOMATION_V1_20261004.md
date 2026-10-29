@@ -1,3 +1,32 @@
+
+## OWNER ADDENDUM — FORECAST-FIRST DAN PREDIKSI ARAH (29 Oktober 2026)
+
+**Normative:** Library `SOP-Weekly-Macro-BTC-v1.4.md`, addendum 29 Oktober 2026, dan `AGENTS.md` berlaku untuk modul existing M1–M9 / M27 / M37. Dokumen plan lama yang menyebut `M1–M8 DONE` adalah status kapabilitas kode pada tanggalnya, **bukan bukti weekly forecast lengkap telah diterbitkan**. Tidak mengganti arsitektur, tidak membuat source/timer baru.
+
+### Kewajiban sebelum rilis (M9A/B/C/D → M1)
+- **Deadline target:** source preflight Minggu 17.00 WIB; reasoning sejak 19.00; target publikasi 19.00–22.00; retry terakhir 23.30. Emergency Senin 05.30 adalah **LATE**, bukan sukses Minggu. Jika gate gagal, tandai `PARTIAL`/`WAIT_SOURCE`/`FAIL_CLOSED`; tidak boleh menyatakan prediksi mingguan lengkap.
+- **M9B** kumpulkan event schedule berikutnya, previous original/revised, consensus beserta sumber dan `as_of`, sejarah, clusters, kondisi BTC, DXY/yields, liquidity, flow, weekend/global catalysts beserta completeness/freshness.
+- **M9C** hasilkan prediksi **arah setiap high-impact indicator NAIK / TURUN / STABIL terhadap previous**, **arah surprise** DI_ATAS / DI_BAWAH / DEKAT consensus secara terpisah, **kisaran low–high dengan unit/confidence dan alasan**. Jika arah tidak dapat dipertanggungjawabkan, status `ARAH_BELUM_TERKONFIRMASI` menjadi blocker forecast, bukan diam-diam diganti `STABIL`.
+- **BTC weekly path** wajib menyebut bias arah **BASE NAIK/TURUN/SIDEWAYS**, skenario BULL/BEAR bersyarat, path harian berurutan, confirmation US2Y/US10Y/DXY/technical close-retest/flow, path switch, invalidation, area target dan % dari harga referensi.
+- **M1/M9D** validasi dan publish hash-verified immutable baseline **sebelum T0**. `PUBLISHED` atau kalender lengkap tanpa arah forecast tidak berarti weekly prediction lengkap. `forecast_generated_before_release=true` dengan 0 row tidak dapat diterima sebagai klaim sukses prediksi.
+
+### Tabel pre-release → post-release wajib di M37
+| Previous (original/revised) | Consensus referensi, source/as-of | Prediksi **ARAH + kisaran/unit/confidence** | Official actual + source | Evaluasi **arah + kisaran** |
+| --- | --- | --- | --- | --- |
+| 40 | 39, verified before T0 | **TURUN**, 33–38 poin, MEDIUM | 35 poin official verified | **SESUAI** arah & kisaran |
+| — | UNVERIFIED | ARAH & RANGE BELUM TERSEDIA | actual resmi tersedia | **BELUM BISA DINILAI** |
+
+**Tabel hanya ilustrasi dan angkanya bukan data pasar.** Tampilkan release WIB, indikator, status revisi, surprise, dan penjelasan confirmation BTC. Consensus adalah baseline ekspektasi publik, bukan forecast model. Range saja tidak memenuhi kriteria prediksi. Makro NAIK tidak berarti BTC harus NAIK.
+
+### Verification dan integrity
+- Setelah T0, **M2 official** hanya dari publisher yang diverifikasi. Hitung akurasi arah terhadap previous yang dibekukan dan akurasi range terhadap actual secara **terpisah**, beserta surprise vs point-in-time consensus. Jangan beri `SESUAI` hanya dari range tanpa prediksi arah sah.
+- **M3** ukur transmisi DXY/yields/flow, BTC closed-bar reaction dan timing; **M7** KEEP/MINOR_REVISE/REBASE/FAILED berdasarkan evidence baru, tidak mengubah frozen forecast; **M8** audit terpisah DATA DIRECTION, RANGE, SURPRISE, TRANSMISSION, BTC DIRECTION/TIMING/MAGNITUDE.
+- **No hindsight:** actual yang terbit setelah baseline kosong tidak boleh digunakan untuk mengisi forecast W41–W44. Revisi ke depan harus immutable, diberi timestamp dan tidak mengklaim dibuat sebelum rilis lama.
+- **Precedence:** SOP owner + `AGENTS.md` → canonical contract → exact runtime → documented plans. M2 coverage adalah pekerjaan bawahan forecast-first; `M9E PASS` saja tidak boleh menandai M9 weekly COMPLETE.
+- **Status W44 yang diaudit:** baseline Senin 26 Oktober 03.43 WIB, `forecast_actual_ranges=[]`, tidak ada reasoning M9C W44; actual M2 bisa masuk namun score forecast `BELUM BISA DINILAI`. Ini **catatan kegagalan** untuk pemulihan proses minggu berikutnya; dokumentasi ini bukan perbaikan fungsi runtime.
+
+---
+
 # Spot V4 — Weekly Macro M9 Full Automation V1
 
 Status: **IMPLEMENTATION-READY PLAN / DOCUMENTATION ONLY / NO RUNTIME CHANGE**
