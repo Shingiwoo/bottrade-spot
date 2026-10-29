@@ -22,7 +22,7 @@ import math
 from typing import Any, Mapping
 
 from screener_v33.spot_v4.dual_invalidation_v1 import build_native_htf_invalidation_candidates
-from screener_v33.spot_v4.lane_native_compatibility_v1 import evaluate_lane_native_compatibility
+from screener_v33.spot_v4.lane_native_compatibility_v1 import evaluate_lane_native_compatibility, _structure_state
 from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure, build_native_weekly_structure_v1
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
@@ -755,6 +755,98 @@ def _retained_identities(
     return retained
 
 
+def _assess_swing_1w_1d_4h_shadow(
+    *, weekly: Mapping[str, Any], native: Mapping[str, Any],
+    symbol: str, source_as_of: Any,
+) -> dict[str, Any]:
+    """Exact-as-of 1W bias / 1D confirm / 4H structural trigger, OBS ONLY.
+
+    This does not change the historical QIN lane gate, parent, invalidation,
+    M19 risk, timing, admission or READY. A BOS without a freshly established
+    CHOCH->BOS transition is not a 4H trigger in this conservative read model.
+    """
+    as_of = _parse_dt(source_as_of)
+    out: dict[str, Any] = {
+        "model": "SPOT_V4_SWING_1W_1D_4H_REFERENCE_SHADOW_V1",
+        "roles": {"bias": "1w", "confirmation": "1d", "entry_trigger": "4h"},
+        "status": "WAIT_SOURCE", "structure_observed": False,
+        "source_as_of": _iso(as_of), "timeframe_states": {},
+        "canonical_entry_authority": False,
+        "risk_gates_checked": False, "trade_ready": False,
+        "decision_authority": "NONE", "execution_effect": "NONE",
+        "ready_mutation": False, "paper_mutation": False,
+        "telegram_mutation": False, "be_mutation": False,
+        "live_order_change": False,
+    }
+    if as_of is None or not symbol:
+        return out
+    if (
+        weekly.get("model") != "SPOT_V4_NATIVE_WEEKLY_STRUCTURE_V1"
+        or weekly.get("timeframe") != "1w"
+        or weekly.get("symbol") != symbol
+        or weekly.get("market_data_as_of") != _iso(as_of)
+        or weekly.get("status") != "PASS"
+        or weekly.get("available") is not True
+        or weekly.get("causal_boundary_verified") is not True
+    ):
+        out["status"] = "WAIT_1W_SOURCE"
+        return out
+    if (
+        native.get("model") != "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
+        or native.get("status") != "PASS"
+        or native.get("complete") is not True
+        or native.get("causal_boundary_verified") is not True
+        or native.get("symbol") != symbol
+        or native.get("market_data_as_of") != _iso(as_of)
+    ):
+        out["status"] = "WAIT_NATIVE_HTF_SOURCE"
+        return out
+    frames = native.get("timeframes") if isinstance(native.get("timeframes"), Mapping) else {}
+    cutoffs = native.get("closed_bar_cutoffs") if isinstance(native.get("closed_bar_cutoffs"), Mapping) else {}
+    pairs = (("1w", weekly), ("1d", frames.get("1d")), ("4h", frames.get("4h")))
+    for tf, snapshot in pairs:
+        if not isinstance(snapshot, Mapping):
+            out["status"] = f"WAIT_{tf.upper()}_MISSING"
+            return out
+        cutoff = _parse_dt(snapshot.get("closed_bar_cutoff"))
+        native_cutoff = _parse_dt(cutoffs.get(tf)) if tf != "1w" else cutoff
+        if (
+            snapshot.get("status") != "PASS"
+            or str(snapshot.get("timeframe") or "").lower() != tf
+            or snapshot.get("available") is not True
+            or snapshot.get("causal_boundary_verified") is not True
+            or cutoff is None or cutoff > as_of
+            or native_cutoff != cutoff
+        ):
+            out["status"] = f"WAIT_{tf.upper()}_CAUSAL"
+            return out
+        state = _structure_state(snapshot, side="LONG")
+        out["timeframe_states"][tf] = {
+            "closed_bar_cutoff": _iso(cutoff),
+            "state": state["state"], "supportive": state["supportive"],
+            "bias": state["bias"],
+            "last_event_kind": state["last_event_kind"],
+            "last_event_direction": state["last_event_direction"],
+        }
+        if state["supportive"] is not True:
+            out["status"] = f"WAIT_{tf.upper()}_STRUCTURE"
+            return out
+    four_h = frames["4h"].get("structure")
+    event = four_h.get("last_event") if isinstance(four_h, Mapping) else None
+    if (
+        not isinstance(four_h, Mapping)
+        or not isinstance(event, Mapping)
+        or event.get("kind") != "BOS"
+        or event.get("direction") != "BULLISH"
+        or four_h.get("fresh_bullish_choch_then_bos") is not True
+    ):
+        out["status"] = "WAIT_4H_TRIGGER"
+        return out
+    out["status"] = "OBSERVED_STRUCTURE_ONLY"
+    out["structure_observed"] = True
+    return out
+
+
 def build_qualification_evidence_registry(
     *,
     entry_policy_state: Mapping[str, Any],
@@ -906,11 +998,18 @@ def build_qualification_evidence_registry(
                     "available": False,
                     "causal_boundary_verified": False,
                 }
+            alignment = _assess_swing_1w_1d_4h_shadow(
+                weekly=weekly,
+                native=row.get("native_htf_structure") or {},
+                symbol=str(row["symbol"]),
+                source_as_of=source_asof,
+            )
             weekly_shadow["contexts"] = [{
                 **{k: row[k] for k in identity_keys},
                 "generation_seq": row.get("generation_seq"),
                 "source_evidence_as_of": _iso(source_asof),
                 "weekly": dict(weekly),
+                "reference_timeframe_alignment_v1": alignment,
             }]
             weekly_shadow["fetch_count"] = 1
             weekly_shadow["status"] = "PASS_OBSERVATION_ONLY"

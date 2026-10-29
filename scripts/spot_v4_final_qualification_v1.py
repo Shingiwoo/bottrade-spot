@@ -699,6 +699,16 @@ def build_conditional_swing_1w_shadow(
                     ) if source_valid else False
                     if positive_valid or negative_valid:
                         weekly = dict(packet)
+                        alignment = row.get("reference_timeframe_alignment_v1")
+                        if (isinstance(alignment, Mapping)
+                                and alignment.get("decision_authority") == "NONE"
+                                and alignment.get("execution_effect") == "NONE"
+                                and alignment.get("ready_mutation") is False
+                                and alignment.get("paper_mutation") is False
+                                and alignment.get("be_mutation") is False
+                                and alignment.get("live_order_change") is False
+                                and alignment.get("canonical_entry_authority") is False):
+                            weekly["reference_timeframe_alignment_v1"] = dict(alignment)
                         output["reused_from_qin_count"] += 1
                     else:
                         weekly["status"] = "WAIT_QIN_1W_CAUSAL_INTEGRITY"
@@ -736,6 +746,9 @@ def build_conditional_swing_1w_shadow(
             "causal_boundary_verified": success,
             "structure": weekly.get("structure") if success else None,
             "support_resistance": weekly.get("support_demand") if success else None,
+            "reference_timeframe_alignment_v1": weekly.get(
+                "reference_timeframe_alignment_v1"
+            ) if success else None,
             "event_id": (
                 "SW1-" + sha256((
                     "|".join((candidate["opportunity_id"], candidate["generation_id"],
@@ -815,6 +828,9 @@ def _swing_1w_observation_events(packet: Mapping[str, Any] | None) -> list[dict[
             "causal_boundary_verified": verified,
             "structure": dict(row["structure"]) if verified else None,
             "support_resistance": row.get("support_resistance") if verified else None,
+            "reference_timeframe_alignment_v1": (
+                row.get("reference_timeframe_alignment_v1") if verified else None
+            ),
             "decision_authority": "NONE", "execution_effect": "NONE",
             "ready_mutation": False, "paper_mutation": False,
             "telegram_mutation": False, "be_mutation": False,
