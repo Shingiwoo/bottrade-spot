@@ -14,19 +14,52 @@ from screener_v33.spot_v4.lane_entry_timing_v1 import (
 NOW = datetime(2026, 10, 6, 14, 0, tzinfo=UTC)
 
 
-def _tf(*, high="HH", low="HL", bias="BULLISH", direction="BULLISH"):
+def _tf(
+    *,
+    high="HH",
+    low="HL",
+    bias="BULLISH",
+    direction="BULLISH",
+    kind="BOS",
+    cutoff="2026-10-05T23:59:59Z",
+    latest_open=99.0,
+    latest_close=102.0,
+    previous_high=101.0,
+    previous_low=98.0,
+    downside_extension=False,
+    upside_extension=False,
+):
     return {
         "status": "PASS",
         "available": True,
         "causal_boundary_verified": True,
-        "latest_close": 100.0,
+        "closed_bar_cutoff": cutoff,
+        "latest_close": latest_close,
+        "latest_closed_bar": {
+            "open": latest_open, "high": max(latest_open, latest_close)+0.5,
+            "low": min(latest_open, latest_close)-0.5,
+            "close": latest_close, "close_time": cutoff,
+        },
+        "previous_closed_bar": {
+            "open": 99.0, "high": previous_high, "low": previous_low,
+            "close": 99.5, "close_time": "2026-10-05T19:59:59Z",
+        },
+        "structure_continuation": {
+            "available": True,
+            "latest_swing_kind": "HIGH" if not downside_extension else "LOW",
+            "latest_confirmed_high_broken_after": False,
+            "latest_confirmed_low_broken_after": False,
+            "upside_extension_active": upside_extension,
+            "downside_extension_active": downside_extension,
+        },
         "structure": {
             "latest_high_label": high,
             "latest_low_label": low,
             "bias": bias,
             "last_event": {
                 "direction": direction,
-                "kind": "BOS",
+                "kind": kind,
+                "event_at": "2026-10-05T12:00:00Z",
             },
         },
     }
@@ -118,8 +151,27 @@ def _evidence(
     lane="MEDIUM",
     side="LONG",
     one_h=None,
+    one_d=None,
+    four_h=None,
+    swing_bias=None,
 ):
-    return {
+    if side in {"SHORT", "SELL"}:
+        default_d1 = _tf(
+            high="LH", low="LL", bias="BEARISH", direction="BEARISH",
+            cutoff="2026-10-05T23:59:59Z",
+            latest_open=101.0, latest_close=98.0,
+            previous_high=102.0, previous_low=99.0,
+        )
+        default_h4 = _tf(
+            high="LH", low="LL", bias="BEARISH", direction="BEARISH",
+            cutoff="2026-10-06T03:59:59Z",
+            latest_open=100.0, latest_close=97.0,
+            previous_high=101.0, previous_low=98.0,
+        )
+    else:
+        default_d1 = _tf(cutoff="2026-10-05T23:59:59Z")
+        default_h4 = _tf(cutoff="2026-10-06T03:59:59Z")
+    row = {
         "opportunity_id": "UO-1",
         "generation_id": generation_id,
         "market_context_id": market_context_id,
@@ -136,11 +188,20 @@ def _evidence(
             "causal_boundary_verified": True,
             "timeframes": {
                 "1h": one_h or _tf(),
-                "4h": _tf(),
-                "1d": _tf(),
+                "4h": four_h or default_h4,
+                "1d": one_d or default_d1,
             },
         },
     }
+    if lane == "SWING":
+        row["swing_bias_regime"] = swing_bias or {
+            "role": "BIAS", "gate_pass": True, "status": "PASS",
+            "mode": "REVERSAL_OR_TRANSITION_REGIME_ALLOWED",
+            "trend_reinforcement": False,
+            "adverse_continuation_active": False,
+            "timeframe": "1w",
+        }
+    return row
 
 
 def _evidence_state(row=None, *, at=NOW):
@@ -276,29 +337,39 @@ def test_medium_15m_ll_requires_reset_even_when_parent_is_healthy():
     assert row["entry_window_open"] is False
 
 
-def test_swing_requires_1h_confirmation_before_15m_entry_acceptance():
-    mixed_1h = _tf(high="HH", low="LL", bias="NEUTRAL", direction="")
+def test_swing_requires_1d_confirmation_before_4h_trigger():
+    bad_d1 = _tf(
+        high="LH", low="LL", bias="BEARISH", direction="BEARISH",
+        latest_open=100.0, latest_close=99.0,
+        downside_extension=True,
+    )
     q = _qualification(lane="SWING")
-    e = _evidence(lane="SWING", one_h=mixed_1h)
+    e = _evidence(lane="SWING", one_d=bad_d1)
     p = _parent(lane="SWING")
     row = _build(q=q, e=e, p=p)["contexts"][0]
 
-    assert row["timing_status"] == "WAIT_1H_CONFIRMATION"
-    assert row["setup_authority"]["timeframe"] == "1d+4h"
-    assert row["thesis_authority"]["timeframe"] == "4h"
-    assert row["confirmation_authority"]["timeframe"] == "1h"
+    assert row["timing_status"] == "WAIT_1D_CONFIRMATION"
+    assert row["setup_authority"]["timeframe"] == "1w"
+    assert row["confirmation_authority"]["timeframe"] == "1d"
     assert row["entry_window_open"] is False
 
 
-def test_swing_1h_support_plus_15m_acceptance_opens_entry_window():
-    q = _qualification(lane="SWING")
-    e = _evidence(lane="SWING", one_h=_tf())
+def test_swing_1w_bias_1d_confirmation_and_fresh_4h_trigger_open_entry_window():
+    q = _qualification(
+        lane="SWING",
+        execution={"causal_boundary_verified": False, "gate_pass": False},
+    )
+    e = _evidence(lane="SWING", one_h=_tf(high="LH", low="LL", bias="BEARISH", direction="BEARISH"))
     p = _parent(lane="SWING")
     row = _build(q=q, e=e, p=p)["contexts"][0]
 
     assert row["timing_status"] == ENTRY_READY
-    assert row["confirmation_authority"]["supportive"] is True
-    assert row["entry_structure_authority"]["accepted"] is True
+    assert row["setup_authority"]["timeframe"] == "1w"
+    assert row["confirmation_authority"]["timeframe"] == "1d"
+    assert row["entry_structure_authority"]["timeframe"] == "4h"
+    assert row["entry_structure_authority"]["triggered"] is True
+    assert row["execution_precision_authority"]["sub_4h_canonical"] is False
+    assert row["entry_timing_mode"] == "1W_BIAS_1D_CONFIRMATION_4H_TRIGGER"
     assert row["entry_window_open"] is True
 
 
@@ -359,8 +430,9 @@ def test_registry_exposes_lane_authority_contract_without_execution_effect():
     state = _build()
     assert state["authority_contract"]["MEDIUM"]["entry_structure"] == "15M"
     assert state["authority_contract"]["MEDIUM"]["execution_precision"].startswith("5M_OPTIONAL")
-    assert state["authority_contract"]["SWING"]["confirmation"] == "1H"
-    assert state["authority_contract"]["SWING"]["entry_structure"] == "15M"
+    assert state["authority_contract"]["SWING"]["confirmation"] == "1D_CLOSED_CANDLE"
+    assert state["authority_contract"]["SWING"]["entry_structure"] == "4H_FRESH_TRIGGER_AFTER_1D"
+    assert state["authority_contract"]["SWING"]["execution_precision"] == "SUB_4H_NOT_CANONICAL"
     assert state["decision_authority"] == "CANONICAL_MEDIUM_SWING_LANE_ENTRY_TIMING"
     assert state["canonical_dependency"] == "MEDIUM_SWING_LANE_ENTRY_TIMING"
     assert state["canonical_consumer_gate"] == "PHASE7_PHASE8_CANONICAL_ADMISSION"
@@ -446,49 +518,33 @@ def test_noncanonical_parent_registry_fails_closed():
         raise AssertionError("noncanonical parent authority must fail closed")
 
 
-def test_c1_swing_supportive_1h_without_15m_acceptance_stays_wait_under_current_contract():
-    """V2 counterfactual control: 1H confirmation is not yet sufficient in S6."""
+def test_c1_swing_legacy_15m_wait_no_longer_blocks_valid_1w_1d_4h_contract():
     execution = _execution(
-        high15="HH",
-        low15="HL",
-        event15="",
-        above15=False,
-        hold15=0,
-        breakout=False,
+        high15="HH", low15="HL", event15="",
+        above15=False, hold15=0, breakout=False,
     )
     row = _build(
         q=_qualification(lane="SWING", execution=execution),
-        e=_evidence(lane="SWING", one_h=_tf()),
+        e=_evidence(lane="SWING", one_h=_tf(high="LH", low="LL", bias="BEARISH", direction="BEARISH")),
         p=_parent(lane="SWING"),
     )["contexts"][0]
-    assert row["confirmation_authority"]["supportive"] is True
-    assert row["entry_structure_authority"]["accepted"] is False
-    assert row["entry_structure_authority"]["hard_reset"] is False
-    assert row["timing_status"] == "WAIT_15M_ACCEPTANCE"
-    assert row["entry_window_open"] is False
-    assert row["canonical_timing_eligible"] is False
-    assert row["parent_thesis_state"] == "ACTIVE"
+    assert row["timing_status"] == ENTRY_READY
+    assert row["entry_structure_authority"]["timeframe"] == "4h"
+    assert row["canonical_timing_eligible"] is True
 
 
-def test_c1_swing_15m_structure_reset_blocks_even_with_supportive_1h():
-    """No 1H-only override of 15M structural failure before causal holdout."""
+def test_c1_swing_legacy_15m_reset_is_sub_4h_noncanonical():
     execution = _execution(
-        high15="LH",
-        low15="LL",
-        event15="BEARISH",
-        above15=False,
-        hold15=0,
+        high15="LH", low15="LL", event15="BEARISH",
+        above15=False, hold15=0,
     )
     row = _build(
         q=_qualification(lane="SWING", execution=execution),
-        e=_evidence(lane="SWING", one_h=_tf()),
+        e=_evidence(lane="SWING"),
         p=_parent(lane="SWING"),
     )["contexts"][0]
-    assert row["confirmation_authority"]["supportive"] is True
-    assert row["entry_structure_authority"]["hard_reset"] is True
-    assert row["timing_status"] == "WAIT_15M_RESET"
-    assert row["entry_window_open"] is False
-    assert row["parent_thesis_state"] == "ACTIVE"
+    assert row["timing_status"] == ENTRY_READY
+    assert row["execution_precision_authority"]["sub_4h_canonical"] is False
 
 
 def test_c1_medium_15m_primary_stays_required_as_positive_lane_control():
@@ -509,98 +565,67 @@ def _c1_short_swing(q_execution):
         lane="SWING",
         side="SHORT",
         one_h=_tf(high="LH", low="LL", bias="BEARISH", direction="BEARISH"),
+        swing_bias={
+            "role": "BIAS", "gate_pass": True, "status": "PASS",
+            "mode": "TREND_REINFORCEMENT", "trend_reinforcement": True,
+            "adverse_continuation_active": False, "timeframe": "1w",
+        },
     )
     return _build(q=q, e=e, p=_parent(lane="SWING"))["contexts"][0]
 
 
-def test_c1_short_missing_all_15m_is_not_ema_acceptance():
-    """Bug regression: missing 15M EMA must not be interpreted as below EMA."""
+def test_c1_short_missing_all_15m_does_not_block_swing_4h_trigger():
     observed = _acceptance_15m({}, "SHORT")
     assert observed["accepted"] is False
-    assert observed["mode"] is None
-    assert observed["close_15m_above_ema13"] is None
-
-    # Even with valid 1H and fabricated Phase-6 pass, S6 must fail closed.
-    row = _c1_short_swing({
-        "causal_boundary_verified": True,
-        "gate_pass": True,
-    })
-    assert row["confirmation_authority"]["supportive"] is True
-    assert row["timing_status"] == "WAIT_15M_ACCEPTANCE"
-    assert row["entry_window_open"] is False
-    assert row["canonical_timing_eligible"] is False
+    row = _c1_short_swing({"causal_boundary_verified": False, "gate_pass": False})
+    assert row["timing_status"] == ENTRY_READY
+    assert row["confirmation_authority"]["timeframe"] == "1d"
+    assert row["entry_structure_authority"]["timeframe"] == "4h"
 
 
-def test_c1_short_explicit_below_ema_positive_and_missing_ema_negative():
-    """Same 1H/15M geometry: only explicitly observed EMA-below can pass."""
+def test_c1_short_15m_ema_presence_is_noncanonical_for_swing():
     geometry = _execution(
-        high15="LH", low15="LL", event15="",
-        above15=False, hold15=0, high5="LH", low5="LL",
-        event5="BEARISH", above5=False,
+        high15="LH", low15="LL", event15="", above15=False, hold15=0,
     )
     positive = _c1_short_swing(geometry)
-    assert positive["confirmation_authority"]["supportive"] is True
-    assert positive["timing_status"] == ENTRY_READY
-    assert positive["canonical_timing_eligible"] is True
-    assert positive["entry_structure_authority"]["close_15m_above_ema13"] is False
-
     from copy import deepcopy
     missing = deepcopy(geometry)
     missing.pop("close_15m_above_ema13")
     negative = _c1_short_swing(missing)
-    assert negative["timing_status"] == "WAIT_15M_ACCEPTANCE"
-    assert negative["entry_window_open"] is False
-    assert negative["entry_structure_authority"]["close_15m_above_ema13"] is None
-
-    # Missing the 15M EMA-hold observation must also fail closed for EMA-only.
-    missing_hold = deepcopy(geometry)
-    missing_hold.pop("ema13_hold_bars_15m")
-    missing_hold["latest_15m_high_label"] = None
-    missing_hold["last_15m_event_direction"] = ""
-    assert _c1_short_swing(missing_hold)["timing_status"] == "WAIT_15M_ACCEPTANCE"
+    assert positive["timing_status"] == ENTRY_READY
+    assert negative["timing_status"] == ENTRY_READY
+    assert positive["entry_structure_authority"]["timeframe"] == "4h"
+    assert negative["entry_structure_authority"]["timeframe"] == "4h"
 
 
-def test_c1_short_bearish_structural_event_can_replace_missing_ema():
-    """A causal directional structure is independently sufficient without EMA."""
+def test_c1_short_bearish_4h_trigger_is_canonical_without_15m_ema():
     geometry = _execution(
         high15="LH", low15="LL", event15="BEARISH", above15=False,
-        high5="LH", low5="LL", event5="BEARISH", above5=False,
     )
     geometry.pop("close_15m_above_ema13")
     row = _c1_short_swing(geometry)
     assert row["timing_status"] == ENTRY_READY
-    assert row["entry_structure_authority"]["mode"] == "15M_STRUCTURE_ACCEPTANCE"
-    assert row["entry_structure_authority"]["close_15m_above_ema13"] is None
+    assert row["entry_structure_authority"]["triggered"] is True
 
 
-def test_c1_short_missing_5m_ema_does_not_fake_precision():
+def test_c1_short_5m_precision_is_not_canonical_for_swing():
     geometry = _execution(
-        high15="LH",low15="LL",event15="BEARISH",above15=False,
-        high5="LH",low5="HL",event5="BEARISH",above5=False,
+        high15="LH", low15="LL", event15="BEARISH", above15=False,
+        high5="LH", low5="HL", event5="BEARISH", above5=False,
     )
     geometry.pop("close_5m_above_ema13")
     row = _c1_short_swing(geometry)
-    assert row["timing_status"] == ENTRY_READY  # 5M is optional.
-    precision = row["execution_precision_authority"]
-    assert precision["precision_confirmed"] is False
-    assert precision["close_5m_above_ema13"] is None
-    assert row["entry_timing_mode"] == "15M_PRIMARY_5M_OPTIONAL"
-
-    explicit = dict(geometry, close_5m_above_ema13=False)
-    confirmed = _c1_short_swing(explicit)
-    assert confirmed["execution_precision_authority"]["precision_confirmed"] is True
+    assert row["timing_status"] == ENTRY_READY
+    assert row["execution_precision_authority"]["sub_4h_canonical"] is False
 
 
-def test_c1_short_15m_hh_reset_blocks_despite_1h_bearish_and_explicit_below():
+def test_c1_short_15m_reset_does_not_override_valid_swing_4h_trigger():
     geometry = _execution(
-        high15="HH",low15="HL",event15="BEARISH",above15=False,
-        hold15=0,
+        high15="HH", low15="HL", event15="BEARISH", above15=False, hold15=0,
     )
     row = _c1_short_swing(geometry)
-    assert row["confirmation_authority"]["supportive"] is True
-    assert row["timing_status"] == "WAIT_15M_RESET"
-    assert row["canonical_timing_eligible"] is False
-
+    assert row["timing_status"] == ENTRY_READY
+    assert row["canonical_timing_eligible"] is True
 
 
 def _c1_swing_holdout_states():

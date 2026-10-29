@@ -117,8 +117,10 @@ def test_native_htf_packet_is_complete_causal_and_evidence_only():
 
     assert state["thesis_roles"]["MEDIUM"]["setup"] == "4h"
     assert state["thesis_roles"]["MEDIUM"]["parent_thesis"] == "1h"
-    assert state["thesis_roles"]["SWING"]["regime_reference"] == "1d"
-    assert state["thesis_roles"]["SWING"]["parent_thesis"] == "4h"
+    assert state["thesis_roles"]["SWING"]["bias"] == "1w_existing_conditional_source"
+    assert state["thesis_roles"]["SWING"]["confirmation"] == "1d"
+    assert state["thesis_roles"]["SWING"]["entry_trigger"] == "4h"
+    assert state["thesis_roles"]["SWING"]["sub_4h_precision"] == "NOT_CANONICAL"
 
 
 def test_native_htf_can_skip_pattern_scan_without_losing_structure_or_sr():
