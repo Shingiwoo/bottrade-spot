@@ -1,3 +1,27 @@
+## Production repair — Forecast-first candidate acceptance (29 October 2026)
+
+**Owner/user rule:** Library `SOP-Weekly-Macro-BTC-v1.4.md` addendum 29 Oct and `AGENTS.md`: predicted macro actual MUST contain both a directional claim **NAIK/TURUN/STABIL vs prior period** and numeric low–high range with confidence, plus separate BTC BASE direction and BULL/BEAR scenarios. Calendar-only M1 is not successful weekly prediction.
+
+**One verified issue:** Original existing `macro_reasoning_bridge_v1.py::extract_weekly_baseline_candidate` accepted provider baseline with `forecast_actual_ranges=[]` and no BTC directional field so M9C `m1_validation=PASS` could be misread as a complete pre-release forecast. W44 real M1 `MW-2026-W44-OPERATOR-PARTIAL-v1`, published 26 Oct 03:43 WIB, has 0 forecast rows; M9E official actual continued even though no W44 reasoning result exists. **Frozen historic W44 stays immutable.**
+
+**Repair / Git:** Code PR <https://github.com/Shingiwoo/bottrade-spot/pull/1760>, source commit `fa2dbcd3f586f3f8f3df5ce1634a48874e4ff5e1`, merged main `f8ed7f6e42c04627f76e53998057d41b7effda18`. One existing M9C module and existing M9C tests only, no schema/collector/provider/service/timer added and no writer authority. New deterministic acceptance gate requires:
+
+- nonempty `forecast_actual_ranges`, with one row for every **HIGH** impact event in M9B calendar; matching IDs, no duplicates/unknown events;
+- explicit `expected_direction=UP/DOWN/FLAT` consistent with finite `point_forecast` compared to sourced `previous_original` or `previous_revised`, plus finite `low<=point<=high`, unit, confidence, method and evidence rationale;
+- `previous` and `public_calendar_consensus` match the M9B source packet, with verified `source_consensus` and `consensus_as_of`; missing evidence fails closed rather than inventing consensus;
+- `forecast_created_at_utc` between source cutoff and provider completed_at and strictly earlier than official event T0; baseline generated strictly before target week's `valid_from`;
+- existing BTC path `base_direction=UP/DOWN/SIDEWAYS`, and nonempty BASE/BULL/BEAR scenario paths.
+
+**Tests:** 37/37 existing M9C tests (including new positive/negative direction/range/timestamps/cross-source tests) PASS via exact VPS application Python environment; `pytest` not installed there, so ran functions against a small in-process `pytest.raises` compatibility shim and real temporary directories, **not** a claim of official pytest test runner. Existing CLI request/import/immutable candidate tests also PASS. Python compile PASS; current source worktree clean.
+
+**Production deploy:** Installed the exact M9C existing file by SHA256-guarded atomic one-file overlay, no process restart, without changing active W44 baseline, M9E/BS/PAPER services/timers, M2 data or authority. Previous runtime file SHA256 `462577edf087869d9a282a4b721054a0f6f7e368564fb5d382adb8438ee2dbb4`; new SHA256 `b206f2812e3eea7427139e781bef833a5fa3856e272447f86c48c0acefd42306`. Real runtime Python import from deployed app verified the **synthetic fixture-only** test forecast `DOWN 2.7–2.9` accepted and empty W44-style forecast rejected with `FORECAST_FIRST_REQUIRED`. Real W44 frozen M1, supplied to validator read-only, also fails this gate, as intended. Web `/api/v3/macro-roadmap` HTTP200, authority/effects NONE; original W44 data remains untouched.
+
+**Receipt/rollback:** `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_MACRO_M9C_FORECAST_FIRST_fa2dbcd3_20261029/deploy.verify.receipt.txt` SHA256 `3e6661eb1999ce7d626b42a9077e14b537d94a0807eba22cd804b373fb3283f4`; original file backup `backup/screener_v33/spot_v4/macro_reasoning_bridge_v1.py`. Rollback only this M9C file to original hash, re-run runtime smoke; do not delete historical M1 or M2.
+
+**Known blocker, NOT repaired by this scoped change:** M9C is a restricted external provider bridge and **does not itself run a language model**. Production has zero `reasoning_results`, no W45 packet as of 29 Oct 14:xx WIB, and M9A `SPOT_V4_MACRO_WEEKLY_AUTO=false`, `SPOT_V4_MACRO_AUTO_PUBLISH=false`. This patch prevents false success only, **does not produce W45 predictions** and must not be represented as the complete restoration of Sunday forecast publication. A separate one-issue audit must verify the original M9B→M9C external provider interface and flags; hard-freeze forbids adding a new executor/service/timer or any fabricated prediction.
+
+---
+
 # Spot V4 Weekly Macro — M9C Reasoning Bridge V1
 
 Status: COMPLETE / CONTROLLED-DEPLOYED / DARK
