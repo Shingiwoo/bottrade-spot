@@ -1,5 +1,21 @@
 # BOTTRADE-SPOT AI Agent Instructions
 
+
+## OWNER MACRO BTC SOP — FORECAST-FIRST + ARAH WAJIB (29 Oktober 2026)
+
+**WAJIB untuk semua AI/Codex/operator yang mengerjakan M27 Weekly Macro BTC dan M9A–M9E, M1–M8 atau Web M37.** Baca Library `SOP-Weekly-Macro-BTC-v1.4.md` beserta **ADDENDUM WAJIB V1.4 — FORECAST-FIRST DAN PREDIKSI ARAH (29 OKTOBER 2026)**, dan dokumen arsitektur existing `docs/plans/SPOT_V4_WEEKLY_MACRO_CONTEXT_V1_20261003.md` sebelum mengubah modul Macro.
+
+1. **Forecast dahulu, actual kemudian.** Sabtu/Minggu WIB: M9B source/historical/previous/consensus → M9C reasoning arah **NAIK/TURUN/STABIL** setiap indikator high-impact (atau blocker eksplisit), rentang numerik/unit, surprise vs consensus, confidence, dan BTC BASE/BULL/BEAR berarah → validasi dan freeze M1/M9D **sebelum rilis resmi**. Target publikasi existing Minggu 19.00–22.00 WIB, retry 23.30; Senin 05.30 adalah emergency/recovery **TERLAMBAT** dan tidak boleh dihitung memenuhi deadline Minggu.
+2. **Rentang saja bukan forecast lengkap.** Arah indikator harus jelas basisnya terhadap `previous_original`/`previous_revised`; arah surprise terhadap consensus disimpan **terpisah**; arah BTC BASE/BULL/BEAR tidak boleh disimpulkan mekanis dari arah indikator. Cantumkan alasan historical/cluster, rates/DXY, technical/flow, trigger, invalidation, target % dari harga referensi.
+3. **Tabel wajib** `Previous | Consensus referensi+source/as_of | Prediksi NAIK/TURUN/STABIL + rentang/unit/confidence | Official actual | Evaluasi arah + kisaran`. Jika previous/consensus/forecast tak terverifikasi, tampilkan UNAVAILABLE/WAIT_SOURCE/BELUM BISA DINILAI; jangan mengarang angka atau menganggap konsensus sebagai model forecast.
+4. **Freeze/no hindsight:** actual M2 hanya sesudah source T0 dan bukti penerbit resmi; bandingkan arah terhadap previous **dan** nilai terhadap frozen range (dua evaluasi independen). Jika prediksi awal kosong, actual boleh verified tetapi **akurasi tidak bisa dinilai**. DILARANG backfill W41–W44 yang sudah dibekukan. Perubahan berikutnya hanya melalui revisi immutable M7 dengan timestamp baru dan bukan klaim pre-release forecast lama.
+5. **Urutan sistem tetap:** M9A/M9B/M9C/M9D → M1 frozen forecast → M2 official actual → M3 BTC/DXY/yields/flow → M7 KEEP/MINOR_REVISE/REBASE/FAILED → M8 accuracy. **M9E actual PASS saja tidak membuat roadmap weekly COMPLETE**. Publikasi tanpa arah forecast + evidence wajib dinyatakan PARTIAL/FAIL_CLOSED, bukan prediksi selesai.
+6. **Acceptance review:** cek jam WIB, cutoff/forecast-created-at vs T0, validated source and unit, direction + numeric range + BTC scenarios, immutable hash, status WEEKLY_AUTO/AUTO_PUBLISH, dan read-only Web. Tidak boleh menambah sumber/feeder/timer/pipeline atau memberikan READY/PAPER/BE/LIVE authority; owner hard-freeze 24 Oktober tetap tertinggi.
+
+**Historical proof of gap, not an instruction to rewrite data:** W44 published 26 Oct 03.43 WIB, `forecast_actual_ranges=[]`, M9C reasoning W44 absent while event polling M2 worked. Restore original weekly forecast-first process **for the next eligible week**, never fabricate W44. This documentation is policy only; it does **not** assert weekly automation has been repaired.
+
+---
+
 ## PRINSIP UTAMA OWNER — SATU PERBAIKAN TUNTAS DI PRODUKSI (24 Oktober 2026)
 
 **WAJIB bagi Codex, semua AI/agen, operator, dan pengerjaan VPS; prioritas tertinggi bersama larangan absolut fitur/sistem baru.**
