@@ -81,6 +81,7 @@ def _run_once(args) -> int:
         client=BinancePublicClient(),
         prior_state=prior,
         upstream_max_age_minutes=args.upstream_max_age_min,
+        swing_1w_shadow=os.environ.get("SPOT_V4_SWING_1W_SHADOW_ENABLED", "0") == "1",
     )
     events = classify_evidence_changes(prior, current)
 

@@ -315,3 +315,160 @@ def test_swing_observer_archive_wired_after_m19_qualification_without_count_chan
     assert 'conditional_timeframe_observations.get("swing_1w")' in source
     assert "_append_events(events_path, events + swing_observation_events)" in source
     assert '"events_emitted": len(events)' in source
+
+def _qin_weekly_shadow_fixture(monkeypatch, *, extra=0, bad_weekly=False):
+    import screener_v33.spot_v4.final_qualification_evidence_v1 as qin
+    entry, qualification = states()
+    entry["contexts"][0]["side"] = "LONG"
+    for n in range(extra):
+        x = deepcopy(entry["contexts"][0])
+        x.update(symbol=f"T{n}USDT", opportunity_id=f"UO-T{n}",
+                 generation_id=f"UG-T{n}", market_context_id=f"MC-T{n}",
+                 entry_policy_id=f"EP-T{n}")
+        entry["contexts"].append(x)
+    market = {
+        "model": qin.MARKET_MODEL,
+        "evaluated_at": NOW,
+        "contexts": [
+            {"opportunity_id":r["opportunity_id"],"market_context_id":r["market_context_id"],
+             "market_data_as_of":NOW}
+            for r in entry["contexts"]
+        ],
+    }
+    calls = []
+    def fake_evidence(row, *, market, client):
+        return {
+            **row, "lane":"SWING", "evidence_status":"IDENTITY_EVIDENCE_VERIFIED",
+            "causal_identity_verified":True, "evidence_as_of":NOW,
+            "feature_status":{"status":"PASS"},
+        }
+    def weekly_fetch(*, client, symbol, as_of):
+        calls.append((symbol,as_of))
+        weekly = owner_weekly(failed=bad_weekly)
+        weekly["symbol"]=symbol
+        return weekly
+    monkeypatch.setattr(qin, "_evidence_for_row", fake_evidence)
+    monkeypatch.setattr(qin, "build_native_weekly_structure_v1",weekly_fetch)
+    packet=qin.build_qualification_evidence_registry(
+        entry_policy_state=entry,market_context_state=market,
+        client=object(),evaluated_at=NOW,swing_1w_shadow=True,
+    )
+    return entry, qualification, packet, calls
+
+
+def test_qin_rehomes_single_weekly_fetch_and_m19_reuses_without_second_network_request(monkeypatch):
+    import scripts.spot_v4_final_qualification_v1 as m19
+    entry,qual,packet,calls=_qin_weekly_shadow_fixture(monkeypatch,extra=0)
+    proof=packet["conditional_swing_1w"]
+    assert proof["status"]=="PASS_OBSERVATION_ONLY"
+    assert proof["fetch_count"]==1 and len(calls)==1
+    assert len(proof["contexts"])==1
+    assert proof["decision_authority"]=="NONE"
+    assert packet["ready_mutation"] is False
+    assert all(row["causal_identity_verified"] for row in packet["contexts"])
+
+    def forbidden(**kwargs):
+        raise AssertionError("M19_SECOND_WEEKLY_REQUEST_NOT_ALLOWED")
+    monkeypatch.setattr(m19, "build_native_weekly_structure_v1", forbidden)
+    result=m19.build_conditional_swing_1w_shadow(
+        entry_policy_state=entry,qualification_state=qual,
+        client=object(),evaluated_at=NOW,qualification_evidence_state=packet,
+    )
+    assert result["fetch_count"]==0
+    assert result["reused_from_qin_count"]==1
+    assert result["contexts"][0]["status"]=="EXACT_1W_OBSERVATION"
+    assert result["contexts"][0]["event_id"].startswith("SW1-")
+    assert result["contexts"][0]["decision_authority"]=="NONE"
+    assert result["ready_mutation"] is False
+    assert result["m19_qualification_recalculated"] is False
+    assert result["m21_ready_mutated"] is False
+
+
+def test_qin_weekly_request_cap_with_multiple_exact_swing_owners(monkeypatch):
+    _,_,packet,calls=_qin_weekly_shadow_fixture(monkeypatch,extra=4)
+    assert packet["conditional_swing_1w"]["fetch_count"]==1
+    assert len(packet["conditional_swing_1w"]["contexts"])==1
+    assert len(calls)==1
+    assert len(packet["contexts"])==5
+
+
+def test_qin_no_swing_does_not_fetch_weekly(monkeypatch):
+    import screener_v33.spot_v4.final_qualification_evidence_v1 as qin
+    _,_,packet,calls=_qin_weekly_shadow_fixture(monkeypatch)
+    baseline=deepcopy(packet)
+    # Eligible owner is not permitted to be inferred from raw cell hypotheses.
+    # Monkeypatch existing owner result to FAST for the second exact QIN pass.
+    def fast_evidence(row, *, market, client):
+        return {**row,"lane":"FAST","causal_identity_verified":True,
+                "evidence_status":"IDENTITY_EVIDENCE_VERIFIED","evidence_as_of":NOW,
+                "feature_status":{"status":"PASS"}}
+    monkeypatch.setattr(qin,"_evidence_for_row",fast_evidence)
+    entry,_=states()
+    market={"model":qin.MARKET_MODEL,"evaluated_at":NOW,
+            "contexts":[{"opportunity_id":"UO-TREE",
+                         "market_context_id":"MC-TREE","market_data_as_of":NOW}]}
+    packet=qin.build_qualification_evidence_registry(
+        entry_policy_state=entry,market_context_state=market,
+        client=object(),evaluated_at=NOW,swing_1w_shadow=True,
+    )
+    assert packet["conditional_swing_1w"]["fetch_count"]==0
+    assert packet["conditional_swing_1w"]["status"]=="WAIT_NO_EXACT_SWING"
+    assert len(calls)==1 # The first fixture-only reference fetch; none added by FAST.
+    assert baseline["conditional_swing_1w"]["fetch_count"]==1
+
+
+def test_qin_negative_weekly_wait_preserves_m19_veto_and_zero_second_fetch(monkeypatch):
+    import scripts.spot_v4_final_qualification_v1 as m19
+    entry,qual,packet,calls=_qin_weekly_shadow_fixture(monkeypatch,bad_weekly=True)
+    monkeypatch.setattr(m19, "build_native_weekly_structure_v1",
+                        lambda **kwargs: (_ for _ in ()).throw(AssertionError("NO_SECOND_FETCH")))
+    result=m19.build_conditional_swing_1w_shadow(
+        entry_policy_state=entry, qualification_state=qual,
+        client=object(), evaluated_at=NOW, qualification_evidence_state=packet,
+    )
+    assert len(calls)==1
+    assert result["fetch_count"]==0
+    assert result["reused_from_qin_count"]==1
+    assert result["contexts"][0]["status"]=="WAIT_WEEKLY_STALE_CLOSED_BAR"
+    assert result["contexts"][0]["available"] is False
+    assert result["contexts"][0]["structure"] is None
+    assert result["contexts"][0]["event_id"] is None
+    assert result["m19_qualification_recalculated"] is False
+
+
+def test_qin_weekly_identity_mismatch_future_cutoff_and_bad_source_fail_closed(monkeypatch):
+    import scripts.spot_v4_final_qualification_v1 as m19
+    entry,qual,packet,_=_qin_weekly_shadow_fixture(monkeypatch)
+    monkeypatch.setattr(m19, "build_native_weekly_structure_v1",
+                        lambda **kwargs: (_ for _ in ()).throw(AssertionError("NO_FALLBACK_FETCH")))
+    for mutation,wait in (
+        (lambda x:x["conditional_swing_1w"]["contexts"][0].update(market_context_id="MC-OLD"),
+         "WAIT_QIN_1W_EXACT_IDENTITY"),
+        (lambda x:x["conditional_swing_1w"]["contexts"][0]["weekly"].update(
+             closed_bar_cutoff="2026-10-30T23:59:59Z"),"WAIT_QIN_1W_CAUSAL_INTEGRITY"),
+        (lambda x:x.update(evaluated_at="2026-10-29T12:00:00Z"),
+         "WAIT_QIN_1W_MISSING_OR_STALE"),
+    ):
+        changed=deepcopy(packet)
+        mutation(changed)
+        output=m19.build_conditional_swing_1w_shadow(
+            entry_policy_state=entry,qualification_state=qual,
+            client=object(),evaluated_at=NOW,qualification_evidence_state=changed,
+        )
+        assert output["fetch_count"]==0
+        assert output["reused_from_qin_count"]==0
+        assert output["contexts"][0]["status"]==wait
+        assert output["contexts"][0]["event_id"] is None
+        assert output["contexts"][0]["available"] is False
+
+
+def test_qin_m19_production_runner_wires_existing_opt_in_and_qin_binding():
+    import inspect
+    import scripts.spot_v4_final_qualification_evidence_v1 as qin_runner
+    import scripts.spot_v4_final_qualification_v1 as m19
+    source=inspect.getsource(qin_runner._run_once)
+    assert 'SPOT_V4_SWING_1W_SHADOW_ENABLED' in source
+    assert 'swing_1w_shadow=' in source
+    source=inspect.getsource(m19._run_once)
+    assert 'qualification_evidence_state=(' in source
+    assert 'evidence_state if isinstance(evidence_state, Mapping) else {}' in source

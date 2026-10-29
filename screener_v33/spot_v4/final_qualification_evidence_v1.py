@@ -23,7 +23,7 @@ from typing import Any, Mapping
 
 from screener_v33.spot_v4.dual_invalidation_v1 import build_native_htf_invalidation_candidates
 from screener_v33.spot_v4.lane_native_compatibility_v1 import evaluate_lane_native_compatibility
-from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
+from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure, build_native_weekly_structure_v1
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -764,6 +764,7 @@ def build_qualification_evidence_registry(
     evaluated_at: Any = None,
     upstream_max_age_minutes: float = 15.0,
     max_workers: int = DEFAULT_EVIDENCE_WORKERS,
+    swing_1w_shadow: bool = False,
 ) -> dict[str, Any]:
     if str(entry_policy_state.get("model") or "") != ENTRY_MODEL:
         raise ValueError("PHASE6_EVIDENCE_ENTRY_MODEL_MISMATCH")
@@ -854,10 +855,72 @@ def build_qualification_evidence_registry(
         str(row.get("opportunity_id") or ""),
         str(row.get("generation_id") or ""),
     ))
+    # Rehome the existing ONE optional 1W request before the M19 sidecar.
+    # Only an exact, already resolved SWING owner is eligible; never probe
+    # raw matrix matches, FAST/MEDIUM, or the whole candidate universe.
+    # No 1W result participates in canonical lane/qualification/READY decisions.
+    weekly_shadow = None
+    if swing_1w_shadow:
+        weekly_shadow = {
+            "model": "SPOT_V4_SWING_CONDITIONAL_CLOSED_1W_STRUCTURE_V1",
+            "status": "WAIT_NO_EXACT_SWING",
+            "source_evidence_evaluated_at": _iso(now),
+            "fetch_count": 0,
+            "max_requests_per_run": 1,
+            "contexts": [],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+        for row in contexts:
+            identity_keys = ("opportunity_id", "generation_id",
+                             "market_context_id", "entry_policy_id", "symbol")
+            if (
+                row.get("lane") != "SWING"
+                or row.get("side") not in ("BUY", "LONG")
+                or row.get("causal_identity_verified") is not True
+                or row.get("evidence_status") != "IDENTITY_EVIDENCE_VERIFIED"
+                or any(not row.get(k) for k in identity_keys)
+            ):
+                continue
+            source_asof = _parse_dt(row.get("evidence_as_of"))
+            if source_asof is None or source_asof > now:
+                continue
+            try:
+                weekly = build_native_weekly_structure_v1(
+                    client=client, symbol=str(row["symbol"]), as_of=source_asof,
+                )
+            except Exception as exc:
+                weekly = {
+                    "status": "WAIT_WEEKLY_BROKER_FAILURE",
+                    "available": False,
+                    "causal_boundary_verified": False,
+                    "error_type": type(exc).__name__,
+                }
+            if not isinstance(weekly, Mapping):
+                weekly = {
+                    "status": "WAIT_WEEKLY_INVALID_PACKET",
+                    "available": False,
+                    "causal_boundary_verified": False,
+                }
+            weekly_shadow["contexts"] = [{
+                **{k: row[k] for k in identity_keys},
+                "generation_seq": row.get("generation_seq"),
+                "source_evidence_as_of": _iso(source_asof),
+                "weekly": dict(weekly),
+            }]
+            weekly_shadow["fetch_count"] = 1
+            weekly_shadow["status"] = "PASS_OBSERVATION_ONLY"
+            break
+
     statuses = Counter(str(row.get("evidence_status") or "UNKNOWN") for row in contexts)
     verified = sum(row.get("causal_identity_verified") is True for row in contexts)
 
     return {
+        **({"conditional_swing_1w": weekly_shadow} if weekly_shadow is not None else {}),
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
         "evaluated_at": _iso(now),
