@@ -3069,3 +3069,48 @@ On exact merged source release **53cc0a33aa5aaa225c7cf01ba2945f20031a0207**:
 - Existing BS and Signal Dev PAPER timers remained ACTIVE; no new service or canonical owner. Source pin remains 53cc0a33...; the old c9ab99... release and rollback snapshot remain retained.
 
 **Acceptance established:** new code executes a natural full pipeline and fails closed without SWING candidate; no extra 1W Binance request or READY/order mutation. **Still not established:** natural exact SWING 1W QIN fetch and valid 1D/4H shadow read model, matching M19 journal, or complete canonical SWING admission migration. P1 stays PARTIAL; do not promote READY/PAPER/BE/LIVE or weaken M20/exit safeguards based on this no-candidate PASS.
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P1.1/P1.2 closure by deployed natural proof + historical causal replay
+
+**Scope:** MASTER PLAN — ENTRY QUALITY & 3-LANE COMPLETION V3 only. No new rule, owner, module, observer, service, timer, flag, READY authority or trading mutation.
+
+### P1.1 — CLOSED
+
+P1.1 does **not** need another post-release natural sample. The required natural exact-current proof already exists from production after the 1W observer deployment: GTCUSDT on 2026-10-29 11:48:57.818971Z, exact OID `UO-a66aec506533619a79b4`, GID `UG-ef7c3e4da48609499aad`, MCID `MC-2e7261e1fbab648269bd`, EP `EP-b100f16a58ccc510b797`, lane SWING, `EXACT_1W_OBSERVATION`, closed 1W cutoff `2026-10-25T23:59:59.999Z`, causal boundary true, decision/execution authority NONE and all READY/PAPER/BE/LIVE mutation flags false. This satisfies the Master Plan P1.1 natural-evidence acceptance. Do not add a requirement that the same evidence must recur on every later release.
+
+### P1.2 — historical replay method
+
+Owner explicitly permits historical replay after the observer path has been deployed. Replay is read-only: historical Binance Spot candles were requested through the existing public market-data interface, unfinished bars were removed with `close_time <= exact QIN/as-of`, and the existing deployed production structure implementation from release `53cc0a33aa5aaa225c7cf01ba2945f20031a0207` (`native_htf_structure_v1._timeframe_snapshot`) was executed against the frozen data. No BS/PAPER state was written. Existing `lane_native_compatibility_v1._structure_state` semantics were used only to summarize SUPPORTIVE/OPPOSING/CONFLICT; no new compatibility threshold was invented.
+
+Required Master Plan controls were all replayed: PEPE, HAEDAL, OSMO, BMT, INIT, ERA plus natural SWING GTC.
+
+| Fixture / exact anchor | Existing old-lane result near anchor | 1W | 1D | 4H structure event | 4H structural risk from frozen entry | Existing BTC/RS context |
+|---|---|---|---|---|---:|---|
+| OSMO 2026-10-24 08:42:40Z, exact old SWING generation | SWING QUALIFIED at 08:43:57Z; anti-chase clear | OPPOSING; bearish CHOCH; weekly active resistance | SUPPORTIVE | bullish BOS; fresh CHOCH→BOS true | 4.9070% | BTC NEUTRAL; USDT.D flat/unknown; RS OUTPERFORMING |
+| BMT 2026-10-25 15:56:11Z | FAST; later QUALIFIED; anti-chase clear | SUPPORTIVE | CONFLICT | bullish BOS; fresh CHOCH→BOS true | 2.5453% | BTC NEUTRAL; USDT.D FALLING; RS OUTPERFORMING |
+| ERA 2026-10-25 15:50:55Z | FAST WAIT_BREAKOUT_ACCEPTANCE, then QUALIFIED; anti-chase clear | OPPOSING | OPPOSING | bullish CHOCH; fresh flag false | 17.4673% | BTC NEUTRAL; USDT.D FALLING; RS OUTPERFORMING |
+| PEPE 2026-10-28 22:06:15Z | FAST identity existed; entry/anti-chase lifecycle later WAIT | SUPPORTIVE; weekly active resistance | SUPPORTIVE | bullish CHOCH; fresh flag false | 7.1402% | BTC NEUTRAL; USDT.D FALLING; RS OUTPERFORMING |
+| HAEDAL 2026-10-28 14:23:07Z | FAST identity; M19 WAIT_ANTI_CHASE / entry drift | OPPOSING; weekly active resistance | SUPPORTIVE | bullish BOS; fresh CHOCH→BOS true | 16.9464% | BTC NEUTRAL; USDT.D RISING; RS UNDERPERFORMING |
+| INIT 2026-10-29 11:40:43Z | FAST had natural QUALIFIED states; anti-chase clear before later lifecycle change | CONFLICT; weekly active resistance | SUPPORTIVE | bullish BOS; fresh CHOCH→BOS true | 30.4042% | BTC NEUTRAL; USDT.D RISING; RS OUTPERFORMING |
+| GTC 2026-10-29 11:48:17Z exact natural SWING | SWING WAIT_BETTER_ENTRY / THESIS_STRUCTURAL_RISK_EXCEEDS_LANE_CAP | SUPPORTIVE; bullish BOS; weekly active resistance | SUPPORTIVE; bullish BOS | bullish CHOCH; fresh flag false | **13.8826%** | BTC NEUTRAL; USDT.D RISING; RS OUTPERFORMING |
+
+Additional causal observations from the same replay:
+- every 1W/1D/4H snapshot was PASS and its closed-bar cutoff was <= exact replay as-of;
+- OSMO demonstrates that the **old production SWING contract could qualify while 1W was opposing**, because old SWING semantics were D1/4H thesis plus 1H/15M/5M execution;
+- PEPE and GTC are the key target-contract controls: both have 1W and 1D SUPPORTIVE under existing structure semantics, while their last 4H structural event is CHOCH rather than a completed fresh CHOCH→BOS sequence;
+- the Master Plan only says **4H = trigger**. It does not define “BOS-only”, “CHOCH-only”, or a new threshold. Therefore P1.2 must not invent that rule;
+- GTC remains the decisive risk negative-control: even with supportive 1W/1D and bullish 4H CHOCH, exact 4H structural risk from the frozen entry is 13.8826% and existing M19 correctly vetoed it. Weekly active resistance also remained present;
+- OSMO/HAEDAL/INIT and other controls show why timeframe alignment cannot replace BTC/RS/resistance/anti-chase/structural-risk gates.
+
+### P1.2 decision
+
+**P1.2 VALIDATION COMPLETE / NO CODE CHANGE.**
+
+The historical replay is sufficient to compare the owner target `1W bias → 1D confirmation → 4H trigger` against the old production contract. It proves a real semantic mismatch (old OSMO SWING could qualify with opposing 1W), while also proving that target timeframe alignment alone cannot authorize a trade (GTC risk veto and PEPE/HAEDAL anti-chase/entry blockers remain required).
+
+P1.2 deliberately does **not** define a new 4H trigger rule. That belongs to P1.3 contract reconciliation across the existing owners named by the Master Plan: native HTF structure, Lane compatibility, Parent Thesis, Invalidation selection, Lane Entry Timing, Qualification and Target/Exit dependency.
+
+**Next locked step: P1.3 Contract Reconciliation. P2 is not started.**
