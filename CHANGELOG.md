@@ -1,3 +1,13 @@
+## 2026-10-30 — Arsitektur terkini + klarifikasi completion gate AI agent
+
+- Documentation-only: audited Git main at `5f2b7c9a1d8dd4527ca5623599211c0d0ebce34e` and non-secret production VPS, synced existing AGENTS, canonical change control, architecture, M01–M40 runbook and runtime inventory; preserved previous historical snapshots.
+- Effective BS `53cc0a33aa5aaa225c7cf01ba2945f20031a0207`; PAPER `3ccb559b8dd3fe2dde2859841225300392c1115e`; Web `web-macro-m2-t0-9d123b52-20261027`. FAST 1m=ON observational; SWING 1W=ON observational; BE disconnected. Source-status/freshness separately audited; no source/runtime mutation in this change.
+- Latest owner deltas: M19/PAPER anti-chase R1 >=3%, M18 causal current-retest bridge R2, M13 HUMA recovery, M9C forecast-first pre-T0 directional guard, QIN/M19 single exact weekly fetch and 1W/1D/4H OBS ONLY reference, PR #1773 P1.1 GTC natural prior receipt CLOSED and P1.2 causal historical replay CLOSED; P1.3 SWING canonical contract remains OPEN.
+- Clarified **PASS_DEPLOY_VERIFIED** requires issue repair, relevant historical/current causal negative regression, exact prod SHA deploy, current real VPS install/function/safety/rollback acceptance, and Git docs. Distinct **NATURAL_PENDING** applies only to not-yet-occurred market/outcome event, without blocking independent work or requiring invented shadow/services; mandatory LIVE/order safety gates remain strict BLOCKED if unmet. TEST-only is not a deploy PASS.
+- New Library six-part archive: `/BOTTRADE-SPOT/Arsitektur-2026-10-30`. No new service/timer, source code, request, order, unit restart, BE/PAPER authority, or legacy ledger modifications.
+
+---
+
 ## 2026-10-28 — ISSUE-HUMA M13 recovery → Generation repair accepted
 
 - Fixed the HUMA reachability defect in existing M13: the 3% thesis-risk research ceiling no longer keeps WAIT_RETEST_CANDIDATE terminal after causal S4 resistance, S5 execution-readiness and closed-bar S6 momentum/flow have all recovered with micro guard CLEAR.

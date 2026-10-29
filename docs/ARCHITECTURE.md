@@ -1,3 +1,45 @@
+## CURRENT — 30 October 2026 05:47 WIB, audited latest production and entry/lane/macro repairs
+
+**Source distinction:** Git current main at start of change-control transaction `5f2b7c9a1d8dd4527ca5623599211c0d0ebce34e` (PR #1773), read-only SentinelX on VPS `vmi3305168` at 2026-10-29T22:47Z. Archived 27-Oct CURRENT paragraphs below are superseded for release, observer flags and outcome status, not rewritten. Sector ownership remains exactly one canonical decision owner (M21); 12 frozen groups, Strategy/Profile UNPROMOTED, BE disconnected.
+
+### Current data/decision architecture
+
+~~~text
+Existing Binance Spot public-market broker/cache M03; source BTC, coin, USDT.D/Macro
+ -> M04 Pure + M05 Fresh + M07 FAST sensors -> M08 one exact Opportunity/Episode
+ -> M09 causal BTC+coin+RS Market Context (Macro M4 W44 optional/read-only PARTIAL)
+ -> M10 native S/R + M11 signed Stage + M12 Lane and M13 thesis/invalidation
+ -> M14 exact Generation -> M18 Entry -> existing QIN exact lane/compatibility
+ -> M19 Qualification/risk -> M20 Target/Exit -> M21 only canonical READY
+ -> M22 PAPER / M23 Telegram and M37 Web; BE M24 NOT CONNECTED
+                 optional QIN/M19 research:
+    FAST closed 1m OBS ONLY; SWING single closed 1W fetch at QIN,
+    exact M19 packet reuse, 1W bias/1D confirmation/4H structure OBS ONLY.
+~~~
+
+**Never** turn reference 1W/1D/4H or 1m shadow evidence into entry/READY authority by documentation alone. Native risk, 15m/5m timing, actual frozen entry, M19 veto, anti-chase, BTC/RS and causal identity still required.
+
+### Material 28–30 October repairs and status
+
+| Owner/issue | Merged/source-backed evidence | Current scope/limit |
+|---|---|---|
+| M19/PAPER Entry Quality R1 #1744, #1745 | existing active-generation drift >=3% triggers WAIT_ANTI_CHASE; PAPER fill/admission independent failsafe; negative controls and historical actual DODO/SYN/LSK vs MTL replay | real market profit / future entry opportunity NOT claimed |
+| M18 Entry Quality R2 #1748, #1749 | causal S4 resistance, S5 execution, S6 momentum bridge permits active Generation WAIT_RETEST only when all existing checks pass; previous immutable entry and downstream anti-chase retained | do not bypass wrong 15m/5m structure or M19 |
+| M13 HUMA #1750, #1751 | fully recovered earlier M13 WAIT can reach new M14 Generation only with current closed-bar evidence; HUMA exact historical cases 5/5 PASS | never force M21 READY |
+| M27/M9C forecast-first #1759–#1761 | candidate must include pre-T0 directions UP/DOWN/FLAT + numeric ranges, previous/consensus provenance and BTC BASE/BULL/BEAR; calendar-only invalid | W44 M1 frozen operator partial, source_complete=false; cannot backfill historical forecast or claim W45 provider complete |
+| QIN/M19 SWING #1762–#1772 | 1W optional fetch moved to QIN (<=1 per cycle), exact M19 reuse without another fetch; 1W/1D/4H reference alignment in existing owner, local tests passed, BS runtime release `53cc0a33aa5aaa225c7cf01ba2945f20031a0207` | reference structure OBS ONLY, canonical SWING 1W bias/1D confirm/4H trigger NOT fully promoted. Risk veto remains in M19 |
+| P1.1/P1.2 PR #1773 | exact natural 1W GTCUSDT source receipt **2026-10-29T11:48:57.819Z** already meets P1.1 (do not demand repeat each release); read-only point-in-time replay P1.2 PEPE/HAEDAL/OSMO/BMT/INIT/ERA/GTC complete | P1.3 contract reconciliation remains open. GTC 4H risk 13.8826% vs SWING cap remained WAIT, no forced signal |
+
+**Active VPS:** BS SHA `53cc0a33aa5aaa225c7cf01ba2945f20031a0207`, BS timer active/service **activating at sample**; PAPER SHA `3ccb559b8dd3fe2dde2859841225300392c1115e` timer active/latest oneshot SUCCESS; Telegram notifier active. FAST 1m and SWING 1W effective flags **both ON as observational**. Existing Web symlink `web-macro-m2-t0-9d123b52-20261027`, /health and /api/v3/live-root HTTP200/FRESH, valid empty Primary-4 0/4, cumulative READY counter 221 *not* orderable live trades; `be_connected=false`. Sonar FRESH; Capital Rotation `ui.status=STALE` from 21 Oct despite old top-level FRESH; Macro roadmap PARTIAL and W44 current M1 `MW-2026-W44-OPERATOR-PARTIAL-v1` source incomplete. Institutional ETF Flow latest service success/0 but source completeness must be checked separately. **No code deploy or service restart in this documentation update.**
+
+### Engineering completion definition — current owner directive
+
+**PASS_DEPLOY_VERIFIED** for a repair: affected existing owner patch + focused current/historical causal + negative tests PASS, exact tested SHA installed on PROD, direct VPS source/service/function/safety and rollback acceptance PASS, existing Git docs updated. **Future natural event/outcome** may remain `NATURAL_PENDING` and is monitored through existing production services/ledgers **without delaying unrelated next issue**. Don't demand a new SWING candidate for each release if exact valid natural evidence (e.g. P1.1 GTC) already proves observation. But do not claim natural performance/strategy success until real evidence. A failed deploy, SHA parity, presently testable behavior or mandatory LIVE safety gate stays BLOCKED/ROLLBACK. Read AGENTS.md and docs/canonical/CHANGE_CONTROL.md for full conditions.
+
+**Canonical SOP:** Library SOP-ANALISIS-CRYPTO-v2.1 (primary), v2.2 timing addendum; Weekly Macro SOP v1.4 forecast-first addendum for M27. [Official Binance Spot REST docs](https://developers.binance.com/en/docs/products/spot/rest-api): IP-weight, 429/418 and Retry-After; existing broker remains mandatory. Detailed 6-part Library snapshot: /BOTTRADE-SPOT/Arsitektur-2026-10-30.
+
+---
+
 ## CURRENT architecture and VPS verification — 27 October 2026, 11:57 WIB
 
 **Scope:** documentation-only consolidation after PR #1650. Source Git main baseline `81c70711c6cc4864547927cae33d457753b82375` (140 commits / 60 changed files since `11e66f8cb9...`); exact active service code and Web symlink verified with SentinelX on `vmi3305168` at 2026-10-27T04:57Z. Read this section ahead of earlier point-in-time CURRENT snapshots. Canonical sector owner and owner hard freeze remain unchanged.

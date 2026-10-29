@@ -1,3 +1,35 @@
+## CURRENT M01–M40 operational routing / acceptance — 30 October 2026 05:47 WIB
+
+**Scope:** documentation-only; Git base `5f2b7c9a1d8dd4527ca5623599211c0d0ebce34e`, VPS read-only SentinelX 2026-10-29T22:47Z. Supersedes older runbook point-in-time status, not UID/ACL/frozen owner contract. Latest Library six-part audit: /BOTTRADE-SPOT/Arsitektur-2026-10-30.
+
+| Module | Latest existing component ownership and current repair |
+|---|---|
+| M01–M03 | Governance/Universe/Spot UDS public-market broker; no new network, service, credential, 429/418 bypass |
+| M04–M12 | Pure/Fresh/FAST evidence→M08 episode→M09 BTC/coin/RS→M10 native structure→M11 signed Stage→M12 canonical lane; rank/Stage/weekly info not READY |
+| M13/M14 | Existing M13 HUMA recovery-to-generation #1750/#1751, exact M14 owner; no symbol-only reentry |
+| M18/M19 | Entry R2 #1748/#1749 causal S4/S5/S6 bridge; Entry R1 #1744/#1745 >=3% active-generation anti-chase protection and PAPER independent failsafe |
+| QIN/M19 weekly reference | #1768 single exact QIN 1W fetch (<=1), #1770 M19 packet reuse, 1W bias/1D confirm/4H reference OBS ONLY; #1773 P1.1 GTC natural already PASS and P1.2 six-control+GTC historical replay PASS; **P1.3 canonical contract reconciliation open** |
+| M20/M21 | Existing target/exit and sole immutable READY; cannot borrow SWING shadow/old M19 or bypass GTC 13.8826% structural risk veto |
+| M22–M24 | PAPER release `3ccb559b8dd3fe2dde2859841225300392c1115e` and Telegram notifier active; BE handoff disconnected |
+| M25–M27 | Sonar FRESH; Capital Rotation STALE; Macro M9C forecast-first new completeness gate; W44 operator partial available/incomplete; ETF institutional latest service SUCCESS not equivalent to complete source |
+| M28–M35 | Research/account/manual/sensors; no new authority or permission, v2.1 SOP primary v2.2 timing only |
+| M36–M40 | BS release `53cc0a33aa5aaa225c7cf01ba2945f20031a0207`, timer active; Web `web-macro-m2-t0-9d123b52-20261027`, HTTP200/FRESH with Primary-4 0/4, BE false; Web private action auth unchanged |
+
+### Fast, exact closure SOP — applies to all agent work
+
+1. Read AGENTS.md, final freeze, registry, affected existing runbook, current Git HEAD, deployed SHA; identify one defect+one owner.
+2. Audit same causal ID and actual source cutoff; replay existing history/frozen cases and negative controls; no separate shadow, new service or broad re-audit.
+3. Patch existing file(s) only; tests locally/exact source PASS, code/permission/governance PASS; no paid CI.
+4. Classify R0/R1/R2 and deploy exact SHA via existing rollback-capable owner transaction; root operations require existing authorization/operator command.
+5. Verify **now**: installed source/hash, service runtime/last result, touched function with available current/historical evidence, fail-closed/safety, PAPER/READY/Telegram/BE/LIVE unchanged and rollback safe. If these PASS, status **PASS_DEPLOY_VERIFIED** after docs merged.
+6. Only if a market event required for long-term outcome has not occurred: report **NATURAL_PENDING**, watch existing native observations and stop. May proceed to an independent next issue; never invent extra shadow/timer/test feed or force an order. Previously valid exact P1.1 GTC natural observation is reusable, not recertified every release.
+7. If patch not deployed, status TEST_PASS_NOT_DEPLOYED. If installation/function/safety wrong, BLOCKED/ROLLBACK. LIVE/BE cutover still requires dedicated safe gates; no generic PASS exemption.
+8. Update existing Git architecture/changelog/owner runbook after prod technical acceptance. Docs-only merge/remote verify; no runtime restart. Report 1 issue, one outcome, pending natural separately, 20–30min max.
+
+**Service snapshot:** BS timer active (service activating at audit), PAPER service SUCCESS last, notifier active, fresh-rotation-web service/socket active; Micro/Sonar last service SUCCESS; ETF institutional flow SUCCESS last; source freshness separately checked. FAST1m=1, SWING1W=1 observed via named flags only. Web /api/v3/live-root 200/FRESH, M37 selection 0/4, no LIVE. Root Git checkout was detached/clean at `95610f32...`, not identical to Git main `5f2b7c9a1d8dd4527ca5623599211c0d0ebce34e` or active BS executable. Do not conflate.
+
+---
+
 ## M27 M9E W44 BEA GDP Q3 advance M2 — pre-release production verified 28 October 2026
 
 **Issue/source:** frozen active W44 baseline `MW-2026-W44-OPERATOR-PARTIAL-v1` has `BEA-GDP-Q3-2026-10-29`, event `US GDP Advance Estimate 2026 Q3`, T0 **29 Oct 2026 12:30 UTC / 19:30 WIB**, schedule `https://www.bea.gov/news/schedule/`; existing M9E previously supported BEA trade but not this frozen GDP event, leaving it UNSUPPORTED. Official BEA calendar confirms GDP (Advance Estimate), third quarter, due Oct29 8:30am EDT. Future official BEA GDP URL `https://www.bea.gov/news/2026/gdp-advance-estimate-3rd-quarter-2026` returned **404 prior to release**; preceding Q2 official article validated source format only. **No actual GDP data exists in this 28-Oct production receipt.**

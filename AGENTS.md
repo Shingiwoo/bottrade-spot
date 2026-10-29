@@ -20,15 +20,15 @@
 
 **WAJIB bagi Codex, semua AI/agen, operator, dan pengerjaan VPS; prioritas tertinggi bersama larangan absolut fitur/sistem baru.**
 
-**SATU MASALAH, SATU PENYELESAIAN TUNTAS:** Audit → Repair → Test → Deploy → Verify. Tidak boleh memulai masalah atau audit berikutnya sebelum satu masalah yang sedang dikerjakan terverifikasi di produksi. Aturan keras:
+**SATU MASALAH, SATU PENYELESAIAN TUNTAS:** Audit → Repair → Test → Deploy → Verify. Selesaikan satu perbaikan hingga instalasi dan fungsi/safety terverifikasi di produksi sebelum pindah masalah; menunggu outcome pasar natural yang tidak menjadi mandatory safety gate tidak memblokir pekerjaan berikutnya. Aturan keras:
 1. **AUDIT:** identifikasi satu gejala konkret dan akar masalah melalui API/UI/log/source/service existing; tentukan acceptance yang dapat diperiksa.
 2. **REPAIR:** modifikasi minimal pada komponen existing. DILARANG menambah atau menawarkan fitur, sistem, modul, feeder, service, timer, pipeline atau jalur baru, bahkan dengan persetujuan jika keluar dari sistem yang ada. Tidak memperluas pekerjaan.
 3. **TEST:** uji positif dan negatif/regresi minimal yang relevan dengan perbaikan tersebut. Jangan mengulang ratusan tes yang tidak terkait.
 4. **DEPLOY:** segera deploy setelah acceptance perbaikan terpenuhi, lewat release/rollback existing. Jangan menunggu roadmap lain. PR merged dan test PASS bukan deploy.
-5. **VERIFY:** cocokkan hasil aktual di VPS produksi melalui UI/API/service/data/log terhadap gejala awal. Jika gagal, perbaiki masalah yang sama atau rollback. Jangan mengklaim PASS atas staging atau test lokal.
+5. **VERIFY:** verifikasi pemasangan exact reviewed SHA dan hasil fungsi/guard dengan data current, historical causal replay, API/service/ledger produksi yang tersedia; validasi safety dan rollback. Tidak memerlukan kejadian harga/entry natural baru untuk menyatakan implementasi PASS jika semua yang dapat diuji telah lulus. Bila event natural belum muncul, tandai NATURAL_PENDING untuk outcome tersebut, bukan otomatis BLOCKED. Jika fungsi saat ini gagal, perbaiki masalah sama atau rollback; staging/tes lokal saja tidak cukup.
 6. **GIT DOCS:** setelah VPS VERIFY PASS, perbarui dokumentasi Git existing dengan akar masalah, patch, tes, versi/deploy, bukti verifikasi VPS dan rollback. Untuk perubahan policy/dokumentasi murni, deploy berarti perubahan sudah merged ke Git authoritative yang digunakan Codex/operator dan diverifikasi pada checkout nyata di VPS; tidak perlu restart service aplikasi.
 
-**DEFINISI SELESAI (semuanya wajib):** REPAIR PASS → TEST PASS → DEPLOY PASS → VPS VERIFY PASS → GIT DOCS UPDATED. Jika satu tahap belum lulus, hasil wajib BLOCKED / BELUM SELESAI, bukan PASS.
+**DEFINISI SELESAI TEKNIS (semuanya wajib):** REPAIR PASS → TEST CAUSAL/HISTORICAL/NEGATIVE PASS → EXACT-SHA PROD DEPLOY PASS → VPS INSTALL/FUNCTION/SAFETY VERIFY PASS → GIT DOCS UPDATED = **PASS_DEPLOY_VERIFIED**. Bila pasar belum menghasilkan event natural spesifik, catat **NATURAL_PENDING** secara terpisah: bukan otomatis BLOCKED dan tidak menghalangi lanjut issue lain. Jika deploy, fungsi yang dapat diuji, atau safety guard gagal, status **BLOCKED / BELUM SELESAI**. Jangan pernah menyatakan natural outcome atau profit PASS tanpa bukti real.
 
 **BATAS SESI:** maksimal 20–30 menit per sesi. Bila belum selesai, laporkan akar blocker aktual, tahap terakhir yang lulus, dan status rollback/aman; jangan mengaku pekerjaan selesai atau menjanjikan proses latar belakang.
 
@@ -58,6 +58,28 @@
 **PRESEDENSI:** Instruksi owner ini memperketat arsitektur freeze 2026-10-09 dan menggantikan klausul/perilaku terdahulu yang memperbolehkan fitur baru melalui izin operator atau penambahan internal module pada komponen existing. Approval/deployment gate keamanan yang sah tetap berlaku untuk *perbaikan existing*; approval bukan celah untuk memperluas produk.
 
 ---
+
+### KLARIFIKASI OWNER 30 OKTOBER 2026 — PASS IMPLEMENTASI VS HASIL NATURAL
+
+**Tujuan:** membuat pengerjaan cepat dan presisi, tanpa mengorbankan keselamatan. Jangan membiarkan ketiadaan event pasar natural menghalangi penutupan teknis perbaikan yang sudah lulus tes historis/point-in-time dan benar-benar terpasang serta diverifikasi di produksi. Jangan pernah mengarang hasil natural atau membuat shadow/service/timer/feeder/route baru untuk memaksakan penerimaan.
+
+**DEFINISI SELESAI TEKNIS:** AUDIT akar masalah + REPAIR di owner existing + TEST relevan/causal/history/negative controls PASS + DEPLOY exact reviewed SHA ke runtime produksi PASS + VPS VERIFY instalasi/fungsi/safety PASS + GIT DOCS UPDATED = **PASS_DEPLOY_VERIFIED / DONE IMPLEMENTASI**.
+
+**VPS VERIFY dua bagian terpisah:**
+- **Wajib sekarang (menentukan PASS implementasi):** produksi memakai source/konfigurasi exact SHA yang diuji; hash/source parity dan service/timer sesuai; tidak ada startup/import/error yang relevan; gejala bisa direproduksi/diperiksa dengan input saat ini atau data historis/frozen replay; keluaran fungsi, negative/fail-closed guards, identitas/causal cutoff, izin, READY/PAPER/Telegram/BE/LIVE non-mutation, dan rollback semuanya valid. Gunakan API/ledger/siklus normal yang memang tersedia. Boleh controlled read-only replay/existing tests; tidak boleh melakukan synthetic live order/Telegram.
+- **Bisa setelahnya (bukan otomatis blocker):** kondisi pasar spesifik belum muncul, mis. exact SWING candidate, TP, event breakout atau perubahan harga masa depan. Laporkan **NATURAL_PENDING** untuk hasil/outcome tersebut dan gunakan monitor/log/event existing; JANGAN klaim NATURAL_BEHAVIOR_PASS atau keberhasilan ekonomi sampai evidence nyata tersedia. Bukti natural lama yang sah dan masih exact-relevant tidak harus dipaksa terulang tiap rilis.
+
+**Status yang wajib dibedakan:**
+1. **PASS_DEPLOY_VERIFIED:** perbaikan telah diuji dan di-deploy/verified; natural outcome yang belum ada dilabel NATURAL_PENDING, **boleh tutup sesi dan lanjut masalah lain** tanpa audit ulang/release ulang hanya untuk menunggu.
+2. **TEST_PASS_NOT_DEPLOYED / PARTIAL:** tes lulus tetapi belum terpasang/terbukti aktif di produksi; BUKAN PASS produksi.
+3. **BLOCKED / FAIL / ROLLBACK:** exact SHA tidak cocok, patch tidak terpasang, tes relevan gagal, bug masih terjadi pada data yang tersedia, fungsi production gagal, atau mandatory safety/rollback/auth/R2-PAPER-BE guard gagal. **Tidak** boleh mengklaim PASS atau lanjut menutup issue sebagai selesai teknis.
+4. **NO_CODE_CHANGE_VALIDATED:** audit/replay menemukan tidak ada defect pada owner yang sedang diuji, dengan bukti exact source dan negative controls; bukan klaim repair/deploy baru atau strategi sukses.
+
+**Pengecualian keselamatan:** jika event natural adalah satu-satunya cara memverifikasi fungsi yang berdampak langsung pada uang/order/BE LIVE dan kontrol itu diwajibkan oleh kontrak release, approval/live cutover tetap BLOCKED hingga bukti pengaman yang dipersyaratkan tersedia. Jangan melonggarkan proteksi demi mempercepat label PASS. Untuk pemantauan research/dev atau kondisi pasar yang bukan syarat keselamatan, hasil natural bukan gate wajib untuk menutup patch.
+
+**Alur efisien:** (1) satu root cause dan source owner; (2) freeze exact current+historical data relevan; (3) perbaiki fungsi/file existing minimal; (4) focused tests dan negative controls, tidak perlu ulang suite ratusan jika tidak relevan; (5) deploy one transaction dengan rollback; (6) verifikasi real code+unit+data/guard pada VPS; (7) dokumentasi Git; (8) catat natural outcome pending jika ada. STOP setelah satu perbaikan dan laporan ringkas. Maksimal 20–30 menit sesi. Dilarang membuat shadow baru untuk menyelesaikan acceptance, menggabungkan unrelated PR/audit atau menunggu kondisi pasar tanpa batas.
+
+**Scope:** kebijakan ini memperjelas (bukan menghapus) kewajiban audit, test, deploy, verified prod, Git docs, 12-sector freeze, unique M21 READY, SOP v2.1/v2.2, risk controls, dan pemisahan BE/LIVE. Berlaku untuk Codex/AI/operator. Jika dokumen lama menyebut 'harus satu natural event per release', tafsirkan sebagai target observasi **kecuali** dinyatakan eksplisit mandatory safety gate untuk cutover yang terkait.
 
 ## START HERE — BOOTSTRAP WAJIB AI AGENT, CURRENT ARCHITECTURE & TOOL/ACCESS POLICY (27 Oktober 2026)
 
@@ -192,8 +214,8 @@ curl --fail --max-time 5 -sS http://127.0.0.1:8877/health
 2. **REPAIR:** smallest edit **inside existing module/file/service**; no additive feature/system/service/timer/gateway/flow. Guard against policy mutation (no READY threshold lowering to increase signal count). For unrepairable source/provider absence, return `BLOCKED: <specific root cause>` with fail-closed state.
 3. **TEST:** isolate exact-SHA VPS/source, targeted positive and negative/causal ID/freshness/error gates, static compile/JS syntax, required governance + documentation-sync checks. Classify pre-existing unrelated failures separately using known baseline; no paid GitHub Actions.
 4. **DEPLOY:** classify **R0 offline**, **R1 truly isolated Web/read-only**, **R2 shared BS/PAPER/root writer** per `docs/operations/SPOT_V4_FAST_DEPLOYMENT_PATH_RUNBOOK_20261012.md` and `docs/canonical/DEPLOYMENT_POLICY_PAPER_EPOCH_AND_LIVE_V1_20261012.md`. Exact reviewed SHA, scoped backups, owner/permissions, unaffected writer safety, rollback and operator gates. No LIVE deployment under ordinary BS approval.
-5. **VERIFY:** one natural/controlled live VPS cycle, actual observable outcome (UI/API/source age/service Result, READY policy, PAPER state, Telegram egress and 429/418 as relevant), hash parity and rollback availability. **PR merged/test PASS is not runtime PASS**. If failure, rollback or continue same issue within bounded session; no new project.
-6. **GIT DOCS:** after successful runtime verification update **existing** `docs/ARCHITECTURE.md` and/or affected owner runbook/runtime inventory + `CHANGELOG.md` as appropriate; record root cause, tested exact SHA, production release, receipts, remaining blocker and rollback. For **docs-only** tasks, merge to Git authoritative, verify GitHub HEAD and remote **and** whether actual operating checkout is synced; do not label a stale detached checkout up-to-date. No application restart for docs-only work.
+5. **VERIFY:** verify exact reviewed SHA installed in production, scoped service/config/source parity, present/historical causal behavior and negative safety guards, API/ledger receipt and rollback. A specific future market event is **NATURAL_PENDING** and may be observed later on the existing timer; do not demand that event every release. **Merged/test PASS alone is not deployed PASS.** If current verification or mandatory safety fails, BLOCKED/rollback; no new project.
+6. **GIT DOCS:** after successful production install/function/safety verification (not gated on unrelated future market event), update **existing** `docs/ARCHITECTURE.md` and/or affected owner runbook/runtime inventory + `CHANGELOG.md` as appropriate; record root cause, tested exact SHA, production release, receipts, remaining blocker and rollback. For **docs-only** tasks, merge to Git authoritative, verify GitHub HEAD and remote **and** whether actual operating checkout is synced; do not label a stale detached checkout up-to-date. No application restart for docs-only work.
 
 **Bounded time:** target <=20 minutes per implementation session, absolute owner cap 20–30 minutes; stop, report exact stage and rollback status when budget reached. Do not silently continue in background. An R1/isolated author-approved release does not require a Chat A/B/C mutual signoff; **merge access and root/BE/LIVE authorizations** remain independent. A GitHub connector/platform *safety denial* cannot be evaded by local `gh`, SSH or another account; hand off for human PR review.
 
