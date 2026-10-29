@@ -182,3 +182,136 @@ def test_weekly_broker_429_fails_closed_per_candidate_without_m19_effect(monkeyp
     assert observed["ready_mutation"] is False
     assert result["m19_qualification_recalculated"] is False
     assert result["m21_ready_mutated"] is False
+
+
+def test_swing_observer_persists_exact_weekly_packet_in_existing_m19_journal(
+    monkeypatch, tmp_path,
+):
+    import json
+    import scripts.spot_v4_final_qualification_v1 as mod
+
+    monkeypatch.setattr(
+        mod, "build_native_weekly_structure_v1",
+        lambda **kwargs: owner_weekly(),
+    )
+    entry, qualification = states()
+    prior = deepcopy((entry, qualification))
+    packet = mod.build_conditional_swing_1w_shadow(
+        entry_policy_state=entry, qualification_state=qualification,
+        client=object(), evaluated_at=NOW,
+    )
+    archived = mod._swing_1w_observation_events(packet)
+    assert len(archived) == 1
+    row = archived[0]
+    assert row["event"] == "SWING_1W_SHADOW_OBSERVATION"
+    assert (row["opportunity_id"], row["generation_id"], row["market_context_id"]) == (
+        "UO-TREE", "UG-TREE", "MC-TREE",
+    )
+    assert row["entry_policy_id"] == "P-TREE"
+    assert row["closed_bar_cutoff"] == "2026-10-25T23:59:59Z"
+    assert row["event_id"].startswith("SW1-")
+    assert row["structure"]["bias"] == "BULLISH"
+    assert row["qualification_pass"] is False
+    assert row["decision_authority"] == "NONE"
+    for key in ("ready_mutation", "paper_mutation", "be_mutation",
+                "telegram_mutation", "live_order_change"):
+        assert row[key] is False
+    assert (entry, qualification) == prior
+
+    # Reuse the existing M19 events journal and preserve normal events unchanged.
+    existing = {"event": "FINAL_QUALIFICATION_STATE_CHANGED", "status": "WAIT"}
+    path = tmp_path / "events.jsonl"
+    mod._append_events(path, [existing] + archived)
+    assert [json.loads(line)["event"] for line in path.read_text().splitlines()] == [
+        "FINAL_QUALIFICATION_STATE_CHANGED", "SWING_1W_SHADOW_OBSERVATION",
+    ]
+
+
+def test_swing_observer_negative_weekly_packet_is_archived_as_wait(monkeypatch):
+    import scripts.spot_v4_final_qualification_v1 as mod
+
+    monkeypatch.setattr(
+        mod, "build_native_weekly_structure_v1",
+        lambda **kwargs: owner_weekly(failed=True),
+    )
+    entry, qualification = states()
+    packet = mod.build_conditional_swing_1w_shadow(
+        entry_policy_state=entry, qualification_state=qualification,
+        client=object(), evaluated_at=NOW,
+    )
+    archived = mod._swing_1w_observation_events(packet)
+    assert len(archived) == 1
+    assert archived[0]["status"] == "WAIT_WEEKLY_STALE_CLOSED_BAR"
+    assert archived[0]["structure"] is None
+    assert archived[0]["event_id"] is None
+    assert archived[0]["causal_boundary_verified"] is False
+
+
+def test_swing_observer_rejects_future_cutoff_and_missing_identity(monkeypatch):
+    import scripts.spot_v4_final_qualification_v1 as mod
+
+    monkeypatch.setattr(
+        mod, "build_native_weekly_structure_v1",
+        lambda **kwargs: owner_weekly(),
+    )
+    entry, qualification = states()
+    packet = mod.build_conditional_swing_1w_shadow(
+        entry_policy_state=entry, qualification_state=qualification,
+        client=object(), evaluated_at=NOW,
+    )
+    future = deepcopy(packet)
+    future["contexts"][0]["closed_bar_cutoff"] = "2026-10-28T12:01:00Z"
+    events = mod._swing_1w_observation_events(future)
+    assert len(events) == 1
+    assert events[0]["status"] == "WAIT_OBSERVATION_INTEGRITY"
+    assert events[0]["event_id"] is None
+    assert events[0]["structure"] is None
+
+    missing = deepcopy(packet)
+    missing["contexts"][0]["generation_id"] = None
+    assert mod._swing_1w_observation_events(missing) == []
+
+    wrong_tf = deepcopy(packet)
+    wrong_tf["contexts"][0]["timeframe"] = "4h"
+    assert mod._swing_1w_observation_events(wrong_tf) == []
+
+
+def test_swing_observer_disabled_empty_or_mutating_packet_never_appends(monkeypatch):
+    import scripts.spot_v4_final_qualification_v1 as mod
+
+    assert mod._swing_1w_observation_events(None) == []
+    monkeypatch.setattr(
+        mod, "build_native_weekly_structure_v1",
+        lambda **kwargs: owner_weekly(),
+    )
+    entry, qualification = states()
+    qualification["contexts"][0]["lane"] = "MEDIUM"
+    empty = mod.build_conditional_swing_1w_shadow(
+        entry_policy_state=entry, qualification_state=qualification,
+        client=object(), evaluated_at=NOW,
+    )
+    assert empty["status"] == "WAIT_NO_EXACT_SWING"
+    assert mod._swing_1w_observation_events(empty) == []
+
+    qualification["contexts"][0]["lane"] = "SWING"
+    packet = mod.build_conditional_swing_1w_shadow(
+        entry_policy_state=entry, qualification_state=qualification,
+        client=object(), evaluated_at=NOW,
+    )
+    mutating = deepcopy(packet)
+    mutating["ready_mutation"] = True
+    assert mod._swing_1w_observation_events(mutating) == []
+    mutating = deepcopy(packet)
+    mutating["decision_authority"] = "CANONICAL_READY"
+    assert mod._swing_1w_observation_events(mutating) == []
+
+
+def test_swing_observer_archive_wired_after_m19_qualification_without_count_change():
+    # Static source guard: this is the only writer of M19's existing event journal.
+    import inspect
+    import scripts.spot_v4_final_qualification_v1 as mod
+    source = inspect.getsource(mod._run_once)
+    assert "events = classify_qualification_changes(prior, current)" in source
+    assert 'conditional_timeframe_observations.get("swing_1w")' in source
+    assert "_append_events(events_path, events + swing_observation_events)" in source
+    assert '"events_emitted": len(events)' in source

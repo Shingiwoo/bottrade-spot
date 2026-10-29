@@ -671,6 +671,76 @@ def build_conditional_swing_1w_shadow(
     return output
 
 
+def _swing_1w_observation_events(packet: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Archive exact shadow-only weekly packets in M19's existing event journal.
+
+    No qualification status, lane owner, READY, or order authority is derived here.
+    A no-candidate cycle emits no event to avoid growing the journal with noise.
+    """
+    if not isinstance(packet, Mapping) or (
+        packet.get("model") != SWING_1W_MODEL
+        or packet.get("status") != "PASS_OBSERVATION_ONLY"
+        or packet.get("decision_authority") != "NONE"
+        or packet.get("execution_effect") != "NONE"
+        or any(packet.get(key) is not False for key in (
+            "ready_mutation", "paper_mutation", "telegram_mutation",
+            "be_mutation", "live_order_change", "m19_qualification_recalculated",
+            "m21_ready_mutated",
+        ))
+    ):
+        return []
+    as_of = _dt(packet.get("evaluated_at"))
+    if as_of is None:
+        return []
+    observations: list[dict[str, Any]] = []
+    for row in (packet.get("contexts") or [])[:MAX_SWING_PER_RUN]:
+        if (not isinstance(row, Mapping) or row.get("lane") != "SWING"
+                or row.get("timeframe") != "1w"):
+            continue
+        keys = ("opportunity_id", "generation_id", "market_context_id",
+                "entry_policy_id", "qualification_id", "symbol")
+        if any(not isinstance(row.get(key), str) or not row.get(key) for key in keys):
+            continue
+        status = str(row.get("status") or "")
+        if status != "EXACT_1W_OBSERVATION" and not status.startswith("WAIT_"):
+            continue
+        cutoff = _dt(row.get("closed_bar_cutoff"))
+        verified = (
+            status == "EXACT_1W_OBSERVATION"
+            and row.get("available") is True
+            and row.get("causal_boundary_verified") is True
+            and cutoff is not None and cutoff <= as_of
+            and isinstance(row.get("structure"), Mapping)
+            and isinstance(row.get("event_id"), str)
+            and row["event_id"].startswith("SW1-")
+        )
+        # Never persist an invalid claimed PASS as positive closed-candle evidence.
+        if status == "EXACT_1W_OBSERVATION" and not verified:
+            status = "WAIT_OBSERVATION_INTEGRITY"
+        observations.append({
+            "model": SWING_1W_MODEL, "schema_version": "1.0.0",
+            "event": "SWING_1W_SHADOW_OBSERVATION",
+            "evaluated_at": packet["evaluated_at"],
+            **{key: row[key] for key in keys},
+            "generation_seq": row.get("generation_seq"),
+            "lane": "SWING",
+            "qualification_status": row.get("qualification_status"),
+            "qualification_pass": row.get("qualification_pass") is True,
+            "status": status,
+            "timeframe": "1w",
+            "event_id": row.get("event_id") if verified else None,
+            "closed_bar_cutoff": row.get("closed_bar_cutoff") if verified else None,
+            "causal_boundary_verified": verified,
+            "structure": dict(row["structure"]) if verified else None,
+            "support_resistance": row.get("support_resistance") if verified else None,
+            "decision_authority": "NONE", "execution_effect": "NONE",
+            "ready_mutation": False, "paper_mutation": False,
+            "telegram_mutation": False, "be_mutation": False,
+            "live_order_change": False,
+        })
+    return observations
+
+
 def _run_once(args) -> int:
     started = time.monotonic()
     latest_path = args.state_root / "latest.json"
@@ -756,7 +826,13 @@ def _run_once(args) -> int:
 
     events = classify_qualification_changes(prior, current)
     _atomic_json(latest_path, current)
-    _append_events(events_path, events)
+    # Keep the qualification event count/semantics unchanged. Archive the
+    # existing 1W shadow packet only after M19 has completed its normal decision.
+    # No candidate or disabled observer => no additional journal entry.
+    swing_observation_events = _swing_1w_observation_events(
+        conditional_timeframe_observations.get("swing_1w")
+    )
+    _append_events(events_path, events + swing_observation_events)
 
     summary = {
         "model": current["model"],
