@@ -1,3 +1,14 @@
+## 2026-10-30 — P1.3 SWING canonical 1W/1D/4H role reconciliation deployed
+
+- Master Plan V3 P1 SWING contract is production-reconciled: **1W Bias/Regime → 1D closed-candle Confirmation → 4H Entry Trigger**. SWING no longer waits for every timeframe to turn bullish.
+- Bearish 1W is permitted for LONG when fresh downside continuation has stopped; an intact bullish HH/HL 1W is explicit **TREND_REINFORCEMENT**, not an entry shortcut.
+- SWING 15M/5M is no longer canonical timing authority; MEDIUM remains unchanged. 1W is not an economic stop; 4H→1D thesis invalidation, 5% SWING risk cap, resistance, anti-chase, BTC/USDT.D/RS and target/exit protections remain.
+- BTC 16–18 Aug 2026 causal replay validates bearish-1W transition → 1D confirmation → 4H trigger. GTC replay validates trend reinforcement and preserves the 13.8826% > 5% structural-risk veto.
+- PR #1775 merged/deployed exact SHA `05bd1565f3cbe8c60abf63186bb6c53ee545eb1d`; candidate and connected regression **225 PASS**. First natural new-release Unified BS cycle QIN/M19/timing PASS/0 and full systemd success/0; no exact SWING occurred, so new natural SWING evidence is non-blocking `NATURAL_PENDING`.
+- P1.1/P1.2/P1.3 are closed; P1 Decision Gate is **PASS_DEPLOY_VERIFIED**. Next Master Plan issue is P2; no P2 code is part of this release.
+
+---
+
 ## 2026-10-30 — Arsitektur terkini + klarifikasi completion gate AI agent
 
 - Documentation-only: audited Git main at `5f2b7c9a1d8dd4527ca5623599211c0d0ebce34e` and non-secret production VPS, synced existing AGENTS, canonical change control, architecture, M01–M40 runbook and runtime inventory; preserved previous historical snapshots.
