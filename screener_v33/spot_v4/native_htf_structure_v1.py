@@ -15,7 +15,7 @@ from screener_v33.smc import alternating_swing_chain, double_reversal_pattern, f
 
 
 MODEL = "SPOT_V4_NATIVE_HTF_STRUCTURE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -106,6 +106,86 @@ def _active_leg(
         "latest_close": latest_close,
         "move_pct_from_origin": round(move_pct, 6) if move_pct is not None else None,
         "last_structure_event": dict(last_event) if isinstance(last_event, Mapping) else None,
+    }
+
+
+def _closed_bar_snapshot(frame: Any, index: int) -> dict[str, Any] | None:
+    if frame is None or getattr(frame, "empty", True) or len(frame) <= abs(index):
+        return None
+    row = frame.iloc[index]
+    return {
+        "open": _float(row.get("open")),
+        "high": _float(row.get("high")),
+        "low": _float(row.get("low")),
+        "close": _float(row.get("close")),
+        "close_time": _iso(row.get("close_time")),
+    }
+
+
+def _continuation_state(frame: Any, chain: Mapping[str, Any]) -> dict[str, Any]:
+    """Direction-neutral structure continuation facts, no Lane authority."""
+    high = chain.get("latest_high") if isinstance(chain.get("latest_high"), Mapping) else None
+    low = chain.get("latest_low") if isinstance(chain.get("latest_low"), Mapping) else None
+    base = {
+        "available": False,
+        "latest_swing_kind": None,
+        "latest_confirmed_high_broken_after": None,
+        "latest_confirmed_low_broken_after": None,
+        "upside_extension_active": None,
+        "downside_extension_active": None,
+    }
+    if not isinstance(high, Mapping) or not isinstance(low, Mapping):
+        return base
+    try:
+        hi_idx = int(high.get("index"))
+        lo_idx = int(low.get("index"))
+    except (TypeError, ValueError):
+        return base
+    hi_price = _float(high.get("price"))
+    lo_price = _float(low.get("price"))
+    if hi_price is None or lo_price is None or hi_idx < 0 or lo_idx < 0:
+        return base
+
+    highs_after = [
+        _float(v) for v in frame["high"].iloc[hi_idx + 1:].tolist()
+    ] if "high" in frame else []
+    lows_after = [
+        _float(v) for v in frame["low"].iloc[lo_idx + 1:].tolist()
+    ] if "low" in frame else []
+    high_broken = any(v is not None and v > hi_price for v in highs_after)
+    low_broken = any(v is not None and v < lo_price for v in lows_after)
+    high_label = _label(high)
+    low_label = _label(low)
+    latest_kind = "HIGH" if hi_idx > lo_idx else "LOW" if lo_idx > hi_idx else "SAME_INDEX"
+
+    # A persisted LL/HH label is not by itself proof that the trend is still
+    # extending now. Use the closed bars after the confirmed pivot plus the
+    # latest closed-bar extreme. If price has stopped pressing the old LL/HH,
+    # that higher-timeframe trend can remain labelled bearish/bullish while
+    # its continuation is no longer active.
+    latest_bar_low = _float(frame["low"].iloc[-1]) if "low" in frame else None
+    latest_bar_high = _float(frame["high"].iloc[-1]) if "high" in frame else None
+    downside_extension = bool(
+        low_label == "LL"
+        and (
+            low_broken
+            or (latest_bar_low is not None and latest_bar_low <= lo_price)
+        )
+    )
+    upside_extension = bool(
+        high_label == "HH"
+        and (
+            high_broken
+            or (latest_bar_high is not None and latest_bar_high >= hi_price)
+        )
+    )
+    return {
+        "available": True,
+        "latest_swing_kind": latest_kind,
+        "latest_confirmed_high_broken_after": high_broken,
+        "latest_confirmed_low_broken_after": low_broken,
+        "upside_extension_active": upside_extension,
+        "downside_extension_active": downside_extension,
     }
 
 
@@ -206,6 +286,9 @@ def _timeframe_snapshot(
         "closed_bar_cutoff": _iso(cutoff),
         "causal_boundary_verified": True,
         "latest_close": latest_close,
+        "latest_closed_bar": _closed_bar_snapshot(frame, -1),
+        "previous_closed_bar": _closed_bar_snapshot(frame, -2),
+        "structure_continuation": _continuation_state(frame, chain),
         "structure": {
             "policy": chain.get("policy"),
             "latest_high": dict(latest_high) if latest_high else None,
@@ -387,11 +470,11 @@ def build_native_htf_structure(
                 "execution_precision": "5m",
             },
             "SWING": {
-                "regime_reference": "1d",
-                "parent_thesis": "4h",
-                "confirmation": "1h",
-                "entry_precision": "15m",
-                "fill_precision": "5m",
+                "bias": "1w_existing_conditional_source",
+                "confirmation": "1d",
+                "entry_trigger": "4h",
+                "parent_thesis_invalidation": "4h_then_1d",
+                "sub_4h_precision": "NOT_CANONICAL",
             },
         },
     })

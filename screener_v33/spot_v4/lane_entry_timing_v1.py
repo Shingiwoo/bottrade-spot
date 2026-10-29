@@ -12,11 +12,11 @@ MEDIUM timing:
     -> optional 5M precision -> entry window.
 
 SWING timing:
-    D1/4H parent compatible -> 1H confirmation/reacceleration
-    -> 15M acceptance -> optional 5M precision -> entry window.
+    1W bias/regime -> 1D closed-candle confirmation -> fresh 4H trigger
+    -> entry window. 1W need not flip bullish first; an intact bullish 1W is
+    additional trend reinforcement. Sub-4H evidence is non-canonical for SWING.
 
-5M precision is optional, but explicit 5M LH+LL remains a child-execution
-blocker. It never invalidates the parent thesis by itself.
+MEDIUM retains its existing 15M primary / optional 5M precision contract.
 """
 
 from collections import Counter
@@ -26,9 +26,14 @@ import json
 import math
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.lane_native_compatibility_v1 import (
+    evaluate_confirmation_role,
+    evaluate_trigger_role,
+)
+
 
 MODEL = "SPOT_V4_LANE_ENTRY_TIMING_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "2.0.0"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
 PARENT_MODEL = "SPOT_V4_LANE_PARENT_THESIS_LIFECYCLE_V1"
@@ -422,42 +427,111 @@ def _classify(
         if isinstance(q.get("execution_readiness_gate"), Mapping)
         else {}
     )
-    if execution.get("causal_boundary_verified") is not True:
+    if lane != "SWING" and execution.get("causal_boundary_verified") is not True:
         return _wait(base, "WAIT_EXECUTION_EVIDENCE", "NONCAUSAL_15M_5M_EXECUTION_EVIDENCE")
 
     native = ev.get("native_htf_structure") if isinstance(ev.get("native_htf_structure"), Mapping) else {}
     timeframes = native.get("timeframes") if isinstance(native.get("timeframes"), Mapping) else {}
 
+    if lane == "SWING":
+        bias = (
+            ev.get("swing_bias_regime")
+            if isinstance(ev.get("swing_bias_regime"), Mapping)
+            else {}
+        )
+        base["setup_authority"] = {
+            "timeframe": "1w",
+            "source": "S3_EXACT_SWING_WEEKLY_BIAS",
+            **dict(bias),
+        }
+        if bias.get("gate_pass") is not True:
+            return _wait(
+                base,
+                "WAIT_1W_BIAS",
+                str(bias.get("status") or "SWING_1W_BIAS_REGIME_NOT_ALLOWED"),
+            )
+
+        confirmation = evaluate_confirmation_role(
+            timeframes.get("1d") if isinstance(timeframes.get("1d"), Mapping) else None,
+            side=side,
+        )
+        base["thesis_authority"] = {
+            **confirmation,
+            "timeframe": "1d",
+            "source": "S2_NATIVE_HTF_STRUCTURE_PLUS_S5_PARENT_THESIS",
+            "thesis_id": p.get("thesis_id"),
+            "parent_status": p.get("thesis_state"),
+        }
+        base["confirmation_authority"] = {
+            **confirmation,
+            "timeframe": "1d",
+            "source": "S2_NATIVE_HTF_STRUCTURE",
+        }
+        if confirmation.get("confirmed") is not True:
+            return _wait(
+                base,
+                "WAIT_1D_CONFIRMATION",
+                "SWING_1D_CLOSED_CANDLE_CONFIRMATION_REQUIRED",
+            )
+
+        trigger = evaluate_trigger_role(
+            timeframes.get("4h") if isinstance(timeframes.get("4h"), Mapping) else None,
+            side=side,
+            after=confirmation.get("confirmed_at"),
+        )
+        base["entry_structure_authority"] = {
+            **trigger,
+            "timeframe": "4h",
+            "source": "S2_NATIVE_HTF_STRUCTURE",
+        }
+        if trigger.get("triggered") is not True:
+            return _wait(
+                base,
+                "WAIT_4H_TRIGGER",
+                str(trigger.get("status") or "SWING_4H_TRIGGER_REQUIRED"),
+            )
+
+        base["execution_precision_authority"] = {
+            "timeframe": None,
+            "source": "SWING_4H_TRIGGER_IS_CANONICAL_ENTRY_AUTHORITY",
+            "required": False,
+            "sub_4h_canonical": False,
+        }
+        base["entry_window_open"] = True
+        base["timing_status"] = ENTRY_READY
+        base["entry_timing_mode"] = "1W_BIAS_1D_CONFIRMATION_4H_TRIGGER"
+        base["reason_codes"] = [
+            "SWING_1W_BIAS_REGIME_ALLOWED",
+            (
+                "SWING_1W_TREND_REINFORCEMENT"
+                if bias.get("trend_reinforcement") is True
+                else "SWING_1W_REVERSAL_OR_TRANSITION_REGIME_ALLOWED"
+            ),
+            "SWING_1D_CLOSED_CANDLE_CONFIRMATION_PASS",
+            "SWING_4H_FRESH_TRIGGER_PASS",
+            "PARENT_THESIS_HEALTHY",
+            "SUPPORT_SAFE_EXECUTION_INVALIDATION_PRESERVED",
+            "ACTIVE_RESISTANCE_GATE_PRESERVED",
+            "MOMENTUM_FLOW_GATE_PRESERVED",
+        ]
+        return _finalize_canonical_dependency(base)
+
     base["setup_authority"] = {
-        "timeframe": "4h" if lane == "MEDIUM" else "1d+4h",
+        "timeframe": "4h",
         "source": "S2_NATIVE_HTF_STRUCTURE",
         "status": "INTACT",
     }
     base["thesis_authority"] = {
-        "timeframe": "1h" if lane == "MEDIUM" else "4h",
+        "timeframe": "1h",
         "source": "S5_PARENT_THESIS",
         "thesis_id": p.get("thesis_id"),
         "status": p.get("thesis_state"),
     }
-
-    if lane == "SWING":
-        one_h = _structure(
-            timeframes.get("1h") if isinstance(timeframes.get("1h"), Mapping) else None,
-            side,
-        )
-        base["confirmation_authority"] = {
-            "timeframe": "1h",
-            "source": "S2_NATIVE_HTF_STRUCTURE",
-            **one_h,
-        }
-        if one_h.get("supportive") is not True:
-            return _wait(base, "WAIT_1H_CONFIRMATION", "SWING_1H_REACCELERATION_NOT_CONFIRMED")
-    else:
-        base["confirmation_authority"] = {
-            "timeframe": "1h",
-            "source": "S3_MEDIUM_NATIVE_HTF_COMPATIBILITY",
-            "status": "CONFIRMED",
-        }
+    base["confirmation_authority"] = {
+        "timeframe": "1h",
+        "source": "S3_MEDIUM_NATIVE_HTF_COMPATIBILITY",
+        "status": "CONFIRMED",
+    }
 
     acceptance = _acceptance_15m(execution, side)
     base["entry_structure_authority"] = {
@@ -589,15 +663,15 @@ def build_lane_entry_timing_registry(
                 "execution_precision": "5M_OPTIONAL_EXPLICIT_OPPOSITION_BLOCKS_CHILD",
             },
             "SWING": {
-                "setup": "D1_4H",
-                "thesis": "4H",
-                "confirmation": "1H",
-                "entry_structure": "15M",
-                "execution_precision": "5M_OPTIONAL_EXPLICIT_OPPOSITION_BLOCKS_CHILD",
+                "bias": "1W_REGIME_NOT_ALL_TF_DIRECTIONAL_GATE",
+                "confirmation": "1D_CLOSED_CANDLE",
+                "entry_structure": "4H_FRESH_TRIGGER_AFTER_1D",
+                "execution_precision": "SUB_4H_NOT_CANONICAL",
+                "trend_reinforcement": "1W_DIRECTIONAL_AND_INTACT_ADDS_STRENGTH",
             },
         },
         "parent_contract": "CANONICAL_ACTIVE_EXACT_PARENT_REQUIRED_FOR_CHILD_ENTRY",
-        "legacy_timing_contract": "15M_PRIMARY_5M_REFINEMENT_PRESERVED_AND_LANE_SPECIALIZED",
+        "legacy_timing_contract": "MEDIUM_15M_5M_PRESERVED_SWING_RECONCILED_TO_1W_1D_4H",
         "canonical_dependency": CANONICAL_DEPENDENCY,
         "canonical_consumer_gate": CANONICAL_CONSUMER_GATE,
         "decision_authority": DECISION_AUTHORITY,

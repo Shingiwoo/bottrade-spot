@@ -144,6 +144,14 @@ def _evidence(**updates):
         "risk_max_pct": 3.0,
     }
     row.update(updates)
+    if str(row.get("lane") or "").upper() == "SWING" and "swing_bias_regime" not in updates:
+        row["swing_bias_regime"] = {
+            "role": "BIAS", "gate_pass": True, "status": "PASS",
+            "mode": "REVERSAL_OR_TRANSITION_REGIME_ALLOWED",
+            "trend_reinforcement": False,
+            "adverse_continuation_active": False,
+            "timeframe": "1w",
+        }
     if "risk_max_pct" not in updates:
         row["risk_max_pct"] = {
             "FAST": 3.0,
@@ -1059,3 +1067,33 @@ def test_s6_mixed_single_family_warning_is_caution_not_hard_block() -> None:
     cur = _build(entry=entry)["contexts"][0]
     assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
     assert cur["momentum_flow_gate"]["state"] == "MIXED_CONFIRMATION_CAUTION"
+
+
+def test_p13_swing_gtc_style_thesis_risk_veto_precedes_legacy_sub4h_execution_wait() -> None:
+    entry = _entry_row()
+    entry["candidate_entry_reference"] = 100.0
+    entry["entry_reference_observed"] = 100.0
+    entry["generation_risk_pct"] = 1.0
+    entry["entry_execution_readiness"] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": False,
+        "state": "WAIT_15M_STRUCTURE_RESET",
+        "causal_boundary_verified": True,
+    }
+    # 13.8826% from entry, mirroring the natural GTC structural-risk veto.
+    evidence = _evidence(
+        lane="SWING",
+        risk_max_pct=5.0,
+        lane_native_invalidation_candidates=[
+            _native_invalidation_candidate("4h", 86.1174),
+            _native_invalidation_candidate("1d", 82.0),
+        ],
+    )
+    cur = _build(entry=entry, evidence=evidence)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_BETTER_ENTRY"
+    assert cur["qualification_pass"] is False
+    assert cur["thesis_invalidation"]["timeframe"] == "4h"
+    assert cur["thesis_structural_risk_pct"] == pytest.approx(13.8826, abs=1e-7)
+    assert cur["risk_policy"]["risk_max_pct"] == pytest.approx(5.0)
+    assert cur["risk_policy"]["stop_widening"] == "FORBIDDEN"
+    assert cur["reason_codes"] == ["THESIS_STRUCTURAL_RISK_EXCEEDS_LANE_CAP"]

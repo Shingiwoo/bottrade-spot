@@ -41,6 +41,22 @@ def owner_weekly(*, failed=False):
             "latest_high_label":"HH", "latest_low_label":"HL", "bias":"BULLISH",
             "last_event":{"kind":"BOS", "direction":"BULLISH", "level":1.05}
         },
+        "structure_continuation": {
+            "available": True,
+            "latest_swing_kind": "HIGH",
+            "latest_confirmed_high_broken_after": False,
+            "latest_confirmed_low_broken_after": False,
+            "upside_extension_active": False,
+            "downside_extension_active": False,
+        },
+        "latest_closed_bar": {
+            "open": 1.0, "high": 1.1, "low": 0.99, "close": 1.08,
+            "close_time": "2026-10-25T23:59:59Z",
+        },
+        "previous_closed_bar": {
+            "open": 1.0, "high": 1.05, "low": 0.98, "close": 1.01,
+            "close_time": "2026-10-18T23:59:59Z",
+        },
         "support_demand":{"available":True,"causal_boundary_verified":True},
     }
 
@@ -390,6 +406,12 @@ def test_qin_weekly_request_cap_with_multiple_exact_swing_owners(monkeypatch):
     assert len(packet["conditional_swing_1w"]["contexts"])==1
     assert len(calls)==1
     assert len(packet["contexts"])==5
+    biases = [row["swing_bias_regime"] for row in packet["contexts"]]
+    assert sum(item.get("gate_pass") is True for item in biases) == 1
+    assert sum(
+        item.get("status") == "WAIT_1W_BOUNDED_REQUEST_BUDGET"
+        for item in biases
+    ) == 4
 
 
 def test_qin_no_swing_does_not_fetch_weekly(monkeypatch):
@@ -476,15 +498,42 @@ def test_qin_m19_production_runner_wires_existing_opt_in_and_qin_binding():
 
 def _swing_reference_packets():
     now = NOW
-    def snap(tf, cutoff, *, fresh=True, bias="BULLISH"):
+    def snap(
+        tf, cutoff, *, bias="BULLISH", high="HH", low="HL",
+        kind="BOS", direction="BULLISH", latest_open=100.0,
+        latest_close=102.0, previous_high=101.0, previous_low=98.0,
+        downside_extension=False,
+    ):
         return {
             "timeframe": tf, "status": "PASS", "available": True,
             "causal_boundary_verified": True, "closed_bar_cutoff": cutoff,
+            "latest_closed_bar": {
+                "open": latest_open,
+                "high": max(latest_open, latest_close) + 0.5,
+                "low": min(latest_open, latest_close) - 0.5,
+                "close": latest_close,
+                "close_time": cutoff,
+            },
+            "previous_closed_bar": {
+                "open": 99.0, "high": previous_high, "low": previous_low,
+                "close": 99.5, "close_time": "2026-10-25T19:59:59Z",
+            },
+            "structure_continuation": {
+                "available": True,
+                "latest_swing_kind": "LOW" if downside_extension else "HIGH",
+                "latest_confirmed_high_broken_after": False,
+                "latest_confirmed_low_broken_after": False,
+                "upside_extension_active": False,
+                "downside_extension_active": downside_extension,
+            },
             "structure": {
                 "bias": bias,
-                "latest_high_label": "HH", "latest_low_label": "HL",
-                "last_event": {"kind": "BOS", "direction": "BULLISH"},
-                "fresh_bullish_choch_then_bos": fresh,
+                "latest_high_label": high, "latest_low_label": low,
+                "last_event": {
+                    "kind": kind, "direction": direction,
+                    "event_at": "2026-10-20T00:00:00Z",
+                },
+                "fresh_bullish_choch_then_bos": kind == "BOS" and direction == "BULLISH",
             },
         }
     weekly = {
@@ -492,8 +541,14 @@ def _swing_reference_packets():
         "model": "SPOT_V4_NATIVE_WEEKLY_STRUCTURE_V1",
         "symbol": "TREEUSDT", "market_data_as_of": now,
     }
-    d1 = snap("1d", "2026-10-26T23:59:59Z")
-    h4 = snap("4h", "2026-10-27T11:59:59Z")
+    d1 = snap(
+        "1d", "2026-10-26T23:59:59Z",
+        latest_open=100.0, latest_close=102.0, previous_high=101.0,
+    )
+    h4 = snap(
+        "4h", "2026-10-27T11:59:59Z",
+        latest_open=101.0, latest_close=103.0, previous_high=102.0,
+    )
     native = {
         "model": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
         "status": "PASS", "complete": True,
@@ -521,9 +576,10 @@ def test_swing_reference_roles_closed_asof_and_4h_bos_are_observational():
     }
     assert result["status"] == "OBSERVED_STRUCTURE_ONLY"
     assert result["structure_observed"] is True
-    assert result["timeframe_states"]["1w"]["state"] == "SUPPORTIVE"
-    assert result["timeframe_states"]["1d"]["state"] == "SUPPORTIVE"
-    assert result["timeframe_states"]["4h"]["last_event_kind"] == "BOS"
+    assert result["timeframe_states"]["1w"]["gate_pass"] is True
+    assert result["timeframe_states"]["1w"]["trend_reinforcement"] is True
+    assert result["timeframe_states"]["1d"]["confirmed"] is True
+    assert result["timeframe_states"]["4h"]["triggered"] is True
     assert result["decision_authority"] == "NONE"
     assert result["canonical_entry_authority"] is False
     for key in ("ready_mutation", "paper_mutation", "telegram_mutation",
@@ -537,7 +593,10 @@ def test_swing_reference_4h_choch_is_not_entry_trigger():
     )
     weekly, native = _swing_reference_packets()
     native["timeframes"]["4h"]["structure"]["last_event"]["kind"] = "CHOCH"
+    native["timeframes"]["4h"]["structure"]["last_event"]["event_at"] = "2026-10-26T12:00:00Z"
     native["timeframes"]["4h"]["structure"]["fresh_bullish_choch_then_bos"] = False
+    native["timeframes"]["4h"]["latest_closed_bar"]["close"] = 101.5
+    native["timeframes"]["4h"]["previous_closed_bar"]["high"] = 102.0
     result = _assess_swing_1w_1d_4h_shadow(
         weekly=weekly, native=native, symbol="TREEUSDT", source_as_of=NOW,
     )
@@ -552,10 +611,16 @@ def test_swing_reference_future_weekly_conflicting_daily_and_wrong_identity_fail
     for change, expected in (
         (lambda w,n: w.update(closed_bar_cutoff="2026-10-30T23:59:59Z"),
          "WAIT_1W_CAUSAL"),
-        (lambda w,n: n["timeframes"]["1d"]["structure"].update(
-            bias="BEARISH", latest_high_label="LH", latest_low_label="LL",
-            last_event={"kind": "BOS", "direction": "BEARISH"}),
-         "WAIT_1D_STRUCTURE"),
+        (lambda w,n: (
+            n["timeframes"]["1d"]["structure"].update(
+                bias="BEARISH", latest_high_label="LH", latest_low_label="LL",
+                last_event={"kind": "BOS", "direction": "BEARISH"}),
+            n["timeframes"]["1d"]["structure_continuation"].update(
+                downside_extension_active=True, latest_swing_kind="LOW"),
+            n["timeframes"]["1d"]["latest_closed_bar"].update(
+                open=102.0, close=99.0),
+            n["timeframes"]["1d"]["previous_closed_bar"].update(high=101.0)
+        ), "WAIT_1D_CONFIRMATION"),
         (lambda w,n: n.update(symbol="WRONGUSDT"), "WAIT_NATIVE_HTF_SOURCE"),
         (lambda w,n: n["closed_bar_cutoffs"].update(
             **{"4h": "2026-10-30T23:59:59Z"}), "WAIT_4H_CAUSAL"),

@@ -27,7 +27,7 @@ from screener_v33.spot_v4.dual_invalidation_v1 import (
 )
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.12.0"
+SCHEMA_VERSION = "2.0.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -853,6 +853,21 @@ def _classify(
     lane_annotation["lane_used_for_decision"] = True
     lane_annotation["lane_authority"] = "CANONICAL_INPUT"
 
+    if lane == "SWING":
+        swing_bias = (
+            evidence.get("swing_bias_regime")
+            if isinstance(evidence, Mapping)
+            and isinstance(evidence.get("swing_bias_regime"), Mapping)
+            else {}
+        )
+        base["swing_bias_regime"] = dict(swing_bias)
+        if swing_bias.get("gate_pass") is not True:
+            return _wait(
+                base,
+                "WAIT_LANE_EVIDENCE",
+                str(swing_bias.get("status") or "SWING_1W_BIAS_REGIME_NOT_ALLOWED"),
+            )
+
     selected_invalidation, invalidation_selection = _select_lane_invalidation(
         row,
         lane=lane,
@@ -965,11 +980,16 @@ def _classify(
     # gate is still waiting. Compute both first, but preserve the existing #865
     # decision precedence: execution-readiness WAIT still wins before momentum.
     execution_gate = _execution_readiness_gate(row)
+    if lane == "SWING":
+        execution_gate = dict(execution_gate)
+        execution_gate["canonical_blocking"] = False
+        execution_gate["canonical_role"] = "NON_BLOCKING_SUB_4H_OBSERVATION"
+        execution_gate["delegated_entry_authority"] = "LANE_ENTRY_TIMING_4H_TRIGGER"
     base["execution_readiness_gate"] = execution_gate
     momentum_flow = _momentum_flow_gate(row)
     base["momentum_flow_gate"] = momentum_flow
 
-    if execution_gate.get("gate_pass") is not True:
+    if lane != "SWING" and execution_gate.get("gate_pass") is not True:
         return _wait(
             base,
             "WAIT_EXECUTION_READINESS",
@@ -1058,7 +1078,11 @@ def _classify(
             "LANE_NATIVE_THESIS_INVALIDATION_SELECTED" if lane in {"MEDIUM", "SWING"} else "FAST_THESIS_INVALIDATION_NON_BLOCKING",
             "SUPPORT_SAFE_STRUCTURAL_INVALIDATION_VALIDATED",
             "ACTIVE_RESISTANCE_ENTRY_GATE_CLEAR_OR_ACCEPTED",
-            "ADAPTIVE_15M_5M_EXECUTION_READINESS_CONFIRMED",
+            (
+                "SWING_4H_ENTRY_TRIGGER_DELEGATED_TO_CANONICAL_LANE_TIMING"
+                if lane == "SWING"
+                else "ADAPTIVE_15M_5M_EXECUTION_READINESS_CONFIRMED"
+            ),
             "FRESH_ENTRY_MOMENTUM_FLOW_CONFIRMED_OR_CAUTION",
             "STRATEGY_PROFILE_RESEARCH_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
@@ -1172,7 +1196,7 @@ def build_qualification_registry(
             "invalidation_policy": LANE_INVALIDATION_POLICY_ID,
             "thesis_invalidation_policy": LANE_THESIS_INVALIDATION_POLICY_ID,
             "active_resistance_policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
-            "execution_readiness_policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "execution_readiness_policy": "LANE_SPECIALIZED_SWING_4H_TRIGGER_MEDIUM_FAST_ADAPTIVE_15M_5M_V1",
             "momentum_flow_policy": "FRESH_ENTRY_MOMENTUM_FLOW_GUARD_V1",
             "symbol_only_strategy_join": "FORBIDDEN",
             "liquidity": "CURRENT_PUBLIC_EXECUTABILITY_TELEMETRY_ONLY",

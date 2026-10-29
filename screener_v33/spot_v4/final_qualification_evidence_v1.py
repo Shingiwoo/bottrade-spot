@@ -22,12 +22,12 @@ import math
 from typing import Any, Mapping
 
 from screener_v33.spot_v4.dual_invalidation_v1 import build_native_htf_invalidation_candidates
-from screener_v33.spot_v4.lane_native_compatibility_v1 import evaluate_lane_native_compatibility, _structure_state
+from screener_v33.spot_v4.lane_native_compatibility_v1 import evaluate_lane_native_compatibility, evaluate_bias_regime, evaluate_confirmation_role, evaluate_trigger_role
 from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure, build_native_weekly_structure_v1
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "2.0.0"
 ENTRY_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 
@@ -759,12 +759,7 @@ def _assess_swing_1w_1d_4h_shadow(
     *, weekly: Mapping[str, Any], native: Mapping[str, Any],
     symbol: str, source_as_of: Any,
 ) -> dict[str, Any]:
-    """Exact-as-of 1W bias / 1D confirm / 4H structural trigger, OBS ONLY.
-
-    This does not change the historical QIN lane gate, parent, invalidation,
-    M19 risk, timing, admission or READY. A BOS without a freshly established
-    CHOCH->BOS transition is not a 4H trigger in this conservative read model.
-    """
+    """Exact-as-of SWING roles using the same canonical role semantics."""
     as_of = _parse_dt(source_as_of)
     out: dict[str, Any] = {
         "model": "SPOT_V4_SWING_1W_1D_4H_REFERENCE_SHADOW_V1",
@@ -802,50 +797,61 @@ def _assess_swing_1w_1d_4h_shadow(
         out["status"] = "WAIT_NATIVE_HTF_SOURCE"
         return out
     frames = native.get("timeframes") if isinstance(native.get("timeframes"), Mapping) else {}
-    cutoffs = native.get("closed_bar_cutoffs") if isinstance(native.get("closed_bar_cutoffs"), Mapping) else {}
-    pairs = (("1w", weekly), ("1d", frames.get("1d")), ("4h", frames.get("4h")))
-    for tf, snapshot in pairs:
+    cutoffs = (
+        native.get("closed_bar_cutoffs")
+        if isinstance(native.get("closed_bar_cutoffs"), Mapping)
+        else {}
+    )
+    weekly_cutoff = _parse_dt(weekly.get("closed_bar_cutoff"))
+    if weekly_cutoff is None or weekly_cutoff > as_of:
+        out["status"] = "WAIT_1W_CAUSAL"
+        return out
+    for tf in ("1d", "4h"):
+        snapshot = frames.get(tf)
         if not isinstance(snapshot, Mapping):
             out["status"] = f"WAIT_{tf.upper()}_MISSING"
             return out
         cutoff = _parse_dt(snapshot.get("closed_bar_cutoff"))
-        native_cutoff = _parse_dt(cutoffs.get(tf)) if tf != "1w" else cutoff
+        declared = _parse_dt(cutoffs.get(tf)) if cutoffs.get(tf) else cutoff
         if (
-            snapshot.get("status") != "PASS"
-            or str(snapshot.get("timeframe") or "").lower() != tf
+            str(snapshot.get("timeframe") or tf).lower() != tf
+            or snapshot.get("status") != "PASS"
             or snapshot.get("available") is not True
             or snapshot.get("causal_boundary_verified") is not True
-            or cutoff is None or cutoff > as_of
-            or native_cutoff != cutoff
+            or cutoff is None
+            or cutoff > as_of
+            or declared != cutoff
         ):
             out["status"] = f"WAIT_{tf.upper()}_CAUSAL"
             return out
-        state = _structure_state(snapshot, side="LONG")
-        out["timeframe_states"][tf] = {
-            "closed_bar_cutoff": _iso(cutoff),
-            "state": state["state"], "supportive": state["supportive"],
-            "bias": state["bias"],
-            "last_event_kind": state["last_event_kind"],
-            "last_event_direction": state["last_event_direction"],
-        }
-        if state["supportive"] is not True:
-            out["status"] = f"WAIT_{tf.upper()}_STRUCTURE"
-            return out
-    four_h = frames["4h"].get("structure")
-    event = four_h.get("last_event") if isinstance(four_h, Mapping) else None
-    if (
-        not isinstance(four_h, Mapping)
-        or not isinstance(event, Mapping)
-        or event.get("kind") != "BOS"
-        or event.get("direction") != "BULLISH"
-        or four_h.get("fresh_bullish_choch_then_bos") is not True
-    ):
+
+    bias = evaluate_bias_regime(weekly, side="LONG")
+    confirmation = evaluate_confirmation_role(
+        frames.get("1d") if isinstance(frames.get("1d"), Mapping) else None,
+        side="LONG",
+    )
+    trigger = evaluate_trigger_role(
+        frames.get("4h") if isinstance(frames.get("4h"), Mapping) else None,
+        side="LONG",
+        after=confirmation.get("confirmed_at"),
+    )
+    out["timeframe_states"] = {
+        "1w": bias,
+        "1d": confirmation,
+        "4h": trigger,
+    }
+    if bias.get("gate_pass") is not True:
+        out["status"] = "WAIT_1W_BIAS_REGIME"
+        return out
+    if confirmation.get("confirmed") is not True:
+        out["status"] = "WAIT_1D_CONFIRMATION"
+        return out
+    if trigger.get("triggered") is not True:
         out["status"] = "WAIT_4H_TRIGGER"
         return out
     out["status"] = "OBSERVED_STRUCTURE_ONLY"
     out["structure_observed"] = True
     return out
-
 
 def build_qualification_evidence_registry(
     *,
@@ -947,10 +953,79 @@ def build_qualification_evidence_registry(
         str(row.get("opportunity_id") or ""),
         str(row.get("generation_id") or ""),
     ))
-    # Rehome the existing ONE optional 1W request before the M19 sidecar.
-    # Only an exact, already resolved SWING owner is eligible; never probe
-    # raw matrix matches, FAST/MEDIUM, or the whole candidate universe.
-    # No 1W result participates in canonical lane/qualification/READY decisions.
+    # P1.3 canonical SWING bias role. Reuse the existing bounded weekly source:
+    # one exact SWING candidate per cycle, never the full universe. The weekly
+    # timeframe is regime/bias only and never becomes an economic stop.
+    swing_weekly_context: dict[str, Any] | None = None
+    for row in contexts:
+        identity_keys = ("opportunity_id", "generation_id",
+                         "market_context_id", "entry_policy_id", "symbol")
+        if (
+            row.get("lane") != "SWING"
+            or str(row.get("side") or "").upper() not in {"BUY", "LONG", "SELL", "SHORT"}
+            or row.get("causal_identity_verified") is not True
+            or row.get("evidence_status") != "IDENTITY_EVIDENCE_VERIFIED"
+            or any(not row.get(k) for k in identity_keys)
+        ):
+            continue
+        source_asof = _parse_dt(row.get("evidence_as_of"))
+        if source_asof is None or source_asof > now:
+            row["swing_weekly_structure"] = None
+            row["swing_bias_regime"] = {
+                "role": "BIAS",
+                "gate_pass": False,
+                "status": "WAIT_1W_SOURCE_ASOF",
+                "mode": None,
+                "trend_reinforcement": False,
+                "adverse_continuation_active": None,
+                "side": row.get("side"),
+                "timeframe": "1w",
+            }
+            break
+        try:
+            weekly = build_native_weekly_structure_v1(
+                client=client, symbol=str(row["symbol"]), as_of=source_asof,
+            )
+        except Exception as exc:
+            weekly = {
+                "status": "WAIT_WEEKLY_BROKER_FAILURE",
+                "available": False,
+                "causal_boundary_verified": False,
+                "error_type": type(exc).__name__,
+            }
+        if not isinstance(weekly, Mapping):
+            weekly = {
+                "status": "WAIT_WEEKLY_INVALID_PACKET",
+                "available": False,
+                "causal_boundary_verified": False,
+            }
+        bias = evaluate_bias_regime(weekly, side=row.get("side"))
+        row["swing_weekly_structure"] = dict(weekly)
+        row["swing_bias_regime"] = dict(bias)
+        swing_weekly_context = {
+            **{k: row[k] for k in identity_keys},
+            "generation_seq": row.get("generation_seq"),
+            "source_evidence_as_of": _iso(source_asof),
+            "weekly": dict(weekly),
+            "bias_regime": dict(bias),
+        }
+        break
+
+    for row in contexts:
+        if row.get("lane") == "SWING" and "swing_bias_regime" not in row:
+            row["swing_bias_regime"] = {
+                "role": "BIAS",
+                "gate_pass": False,
+                "status": "WAIT_1W_BOUNDED_REQUEST_BUDGET",
+                "mode": None,
+                "trend_reinforcement": False,
+                "adverse_continuation_active": None,
+                "side": row.get("side"),
+                "timeframe": "1w",
+            }
+
+    # Existing observer output reuses the same canonical exact weekly packet.
+    # No second Binance request is permitted.
     weekly_shadow = None
     if swing_1w_shadow:
         weekly_shadow = {
@@ -967,53 +1042,29 @@ def build_qualification_evidence_registry(
             "be_mutation": False,
             "live_order_change": False,
         }
-        for row in contexts:
-            identity_keys = ("opportunity_id", "generation_id",
-                             "market_context_id", "entry_policy_id", "symbol")
-            if (
-                row.get("lane") != "SWING"
-                or row.get("side") not in ("BUY", "LONG")
-                or row.get("causal_identity_verified") is not True
-                or row.get("evidence_status") != "IDENTITY_EVIDENCE_VERIFIED"
-                or any(not row.get(k) for k in identity_keys)
-            ):
-                continue
-            source_asof = _parse_dt(row.get("evidence_as_of"))
-            if source_asof is None or source_asof > now:
-                continue
-            try:
-                weekly = build_native_weekly_structure_v1(
-                    client=client, symbol=str(row["symbol"]), as_of=source_asof,
-                )
-            except Exception as exc:
-                weekly = {
-                    "status": "WAIT_WEEKLY_BROKER_FAILURE",
-                    "available": False,
-                    "causal_boundary_verified": False,
-                    "error_type": type(exc).__name__,
-                }
-            if not isinstance(weekly, Mapping):
-                weekly = {
-                    "status": "WAIT_WEEKLY_INVALID_PACKET",
-                    "available": False,
-                    "causal_boundary_verified": False,
-                }
+        if swing_weekly_context is not None:
+            row = next(
+                (
+                    item for item in contexts
+                    if item.get("opportunity_id") == swing_weekly_context.get("opportunity_id")
+                    and item.get("generation_id") == swing_weekly_context.get("generation_id")
+                    and item.get("market_context_id") == swing_weekly_context.get("market_context_id")
+                ),
+                None,
+            )
+            weekly = swing_weekly_context["weekly"]
             alignment = _assess_swing_1w_1d_4h_shadow(
                 weekly=weekly,
-                native=row.get("native_htf_structure") or {},
-                symbol=str(row["symbol"]),
-                source_as_of=source_asof,
+                native=(row or {}).get("native_htf_structure") or {},
+                symbol=str(swing_weekly_context["symbol"]),
+                source_as_of=swing_weekly_context["source_evidence_as_of"],
             )
             weekly_shadow["contexts"] = [{
-                **{k: row[k] for k in identity_keys},
-                "generation_seq": row.get("generation_seq"),
-                "source_evidence_as_of": _iso(source_asof),
-                "weekly": dict(weekly),
+                **swing_weekly_context,
                 "reference_timeframe_alignment_v1": alignment,
             }]
             weekly_shadow["fetch_count"] = 1
             weekly_shadow["status"] = "PASS_OBSERVATION_ONLY"
-            break
 
     statuses = Counter(str(row.get("evidence_status") or "UNKNOWN") for row in contexts)
     verified = sum(row.get("causal_identity_verified") is True for row in contexts)
@@ -1039,7 +1090,7 @@ def build_qualification_evidence_registry(
         "identity_contract": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
         "identity_freeze_contract": "FIRST_VERIFIED_LANE_STRATEGY_PROFILE_AND_NATIVE_HTF_GATE_PER_GENERATION_IMMUTABLE",
         "market_join_contract": "EXACT_OPPORTUNITY_ID_PLUS_MARKET_CONTEXT_ID",
-        "lane_policy": "STATIC_PRIORITY_OWNER_V2_PLUS_NATIVE_HTF_THESIS_GATE_V1",
+        "lane_policy": "STATIC_PRIORITY_OWNER_V2_PLUS_LANE_ROLE_GATE_V2",
         "strategy_policy": "STRATEGY_MATRIX_REVIEWABLE_OWNER_RESEARCH_V1",
         "profile_policy": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
         "room_policy": "CAUSAL_ROOM_TO_CURRENT_4H_HIGH_V1",
