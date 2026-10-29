@@ -472,3 +472,124 @@ def test_qin_m19_production_runner_wires_existing_opt_in_and_qin_binding():
     source=inspect.getsource(m19._run_once)
     assert 'qualification_evidence_state=(' in source
     assert 'evidence_state if isinstance(evidence_state, Mapping) else {}' in source
+
+
+def _swing_reference_packets():
+    now = NOW
+    def snap(tf, cutoff, *, fresh=True, bias="BULLISH"):
+        return {
+            "timeframe": tf, "status": "PASS", "available": True,
+            "causal_boundary_verified": True, "closed_bar_cutoff": cutoff,
+            "structure": {
+                "bias": bias,
+                "latest_high_label": "HH", "latest_low_label": "HL",
+                "last_event": {"kind": "BOS", "direction": "BULLISH"},
+                "fresh_bullish_choch_then_bos": fresh,
+            },
+        }
+    weekly = {
+        **snap("1w", "2026-10-25T23:59:59Z"),
+        "model": "SPOT_V4_NATIVE_WEEKLY_STRUCTURE_V1",
+        "symbol": "TREEUSDT", "market_data_as_of": now,
+    }
+    d1 = snap("1d", "2026-10-26T23:59:59Z")
+    h4 = snap("4h", "2026-10-27T11:59:59Z")
+    native = {
+        "model": "SPOT_V4_NATIVE_HTF_STRUCTURE_V1",
+        "status": "PASS", "complete": True,
+        "causal_boundary_verified": True, "symbol": "TREEUSDT",
+        "market_data_as_of": now,
+        "timeframes": {"1d": d1, "4h": h4},
+        "closed_bar_cutoffs": {
+            "1d": d1["closed_bar_cutoff"],
+            "4h": h4["closed_bar_cutoff"],
+        },
+    }
+    return weekly, native
+
+
+def test_swing_reference_roles_closed_asof_and_4h_bos_are_observational():
+    from screener_v33.spot_v4.final_qualification_evidence_v1 import (
+        _assess_swing_1w_1d_4h_shadow,
+    )
+    weekly, native = _swing_reference_packets()
+    result = _assess_swing_1w_1d_4h_shadow(
+        weekly=weekly, native=native, symbol="TREEUSDT", source_as_of=NOW,
+    )
+    assert result["roles"] == {
+        "bias": "1w", "confirmation": "1d", "entry_trigger": "4h",
+    }
+    assert result["status"] == "OBSERVED_STRUCTURE_ONLY"
+    assert result["structure_observed"] is True
+    assert result["timeframe_states"]["1w"]["state"] == "SUPPORTIVE"
+    assert result["timeframe_states"]["1d"]["state"] == "SUPPORTIVE"
+    assert result["timeframe_states"]["4h"]["last_event_kind"] == "BOS"
+    assert result["decision_authority"] == "NONE"
+    assert result["canonical_entry_authority"] is False
+    for key in ("ready_mutation", "paper_mutation", "telegram_mutation",
+                "be_mutation", "live_order_change"):
+        assert result[key] is False
+
+
+def test_swing_reference_4h_choch_is_not_entry_trigger():
+    from screener_v33.spot_v4.final_qualification_evidence_v1 import (
+        _assess_swing_1w_1d_4h_shadow,
+    )
+    weekly, native = _swing_reference_packets()
+    native["timeframes"]["4h"]["structure"]["last_event"]["kind"] = "CHOCH"
+    native["timeframes"]["4h"]["structure"]["fresh_bullish_choch_then_bos"] = False
+    result = _assess_swing_1w_1d_4h_shadow(
+        weekly=weekly, native=native, symbol="TREEUSDT", source_as_of=NOW,
+    )
+    assert result["status"] == "WAIT_4H_TRIGGER"
+    assert result["structure_observed"] is False
+
+
+def test_swing_reference_future_weekly_conflicting_daily_and_wrong_identity_fail():
+    from screener_v33.spot_v4.final_qualification_evidence_v1 import (
+        _assess_swing_1w_1d_4h_shadow,
+    )
+    for change, expected in (
+        (lambda w,n: w.update(closed_bar_cutoff="2026-10-30T23:59:59Z"),
+         "WAIT_1W_CAUSAL"),
+        (lambda w,n: n["timeframes"]["1d"]["structure"].update(
+            bias="BEARISH", latest_high_label="LH", latest_low_label="LL",
+            last_event={"kind": "BOS", "direction": "BEARISH"}),
+         "WAIT_1D_STRUCTURE"),
+        (lambda w,n: n.update(symbol="WRONGUSDT"), "WAIT_NATIVE_HTF_SOURCE"),
+        (lambda w,n: n["closed_bar_cutoffs"].update(
+            **{"4h": "2026-10-30T23:59:59Z"}), "WAIT_4H_CAUSAL"),
+    ):
+        weekly, native = _swing_reference_packets()
+        change(weekly, native)
+        result = _assess_swing_1w_1d_4h_shadow(
+            weekly=weekly, native=native, symbol="TREEUSDT", source_as_of=NOW,
+        )
+        assert result["status"] == expected
+        assert result["structure_observed"] is False
+        assert result["canonical_entry_authority"] is False
+
+
+def test_swing_reference_qin_m19_preserves_exact_read_model_in_event_journal(monkeypatch):
+    import scripts.spot_v4_final_qualification_v1 as m19
+    entry, qualification, qin, calls = _qin_weekly_shadow_fixture(monkeypatch)
+    source = qin["conditional_swing_1w"]["contexts"][0]
+    assert source["reference_timeframe_alignment_v1"]["status"] == "WAIT_1W_SOURCE"
+    monkeypatch.setattr(
+        m19, "build_native_weekly_structure_v1",
+        lambda **kw: (_ for _ in ()).throw(AssertionError("NO_DOUBLE_1W_FETCH")),
+    )
+    packet = m19.build_conditional_swing_1w_shadow(
+        entry_policy_state=entry, qualification_state=qualification,
+        qualification_evidence_state=qin, client=object(), evaluated_at=NOW,
+    )
+    assert len(calls) == 1
+    assert packet["reused_from_qin_count"] == 1
+    assert packet["fetch_count"] == 0
+    observed = packet["contexts"][0]
+    assert observed["reference_timeframe_alignment_v1"]["canonical_entry_authority"] is False
+    records = m19._swing_1w_observation_events(packet)
+    assert len(records) == 1
+    assert records[0]["market_context_id"] == "MC-TREE"
+    assert records[0]["reference_timeframe_alignment_v1"]["status"] == "WAIT_1W_SOURCE"
+    assert records[0]["ready_mutation"] is False
