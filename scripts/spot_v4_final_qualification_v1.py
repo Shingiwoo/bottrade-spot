@@ -534,6 +534,7 @@ def build_conditional_swing_1w_shadow(
     *, entry_policy_state: Mapping[str, Any],
     qualification_state: Mapping[str, Any],
     client: Any, evaluated_at: Any,
+    qualification_evidence_state: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     now = _dt(evaluated_at)
     output = {
@@ -542,6 +543,7 @@ def build_conditional_swing_1w_shadow(
         "source_qualification_evaluated_at": qualification_state.get("evaluated_at"),
         "status": "WAIT_SOURCE", "opt_in_only": True,
         "max_requests_per_run": MAX_SWING_PER_RUN, "fetch_count": 0,
+        "reused_from_qin_count": 0,
         "contexts": [], "skip_reasons": {},
         "decision_authority": "NONE", "execution_effect": "NONE",
         "ready_mutation": False, "paper_mutation": False,
@@ -623,20 +625,101 @@ def build_conditional_swing_1w_shadow(
             "qualification_pass": q.get("qualification_pass") is True,
         })
 
+    # With the existing QIN upstream state wired, M19 NEVER performs a second
+    # 1W request. Exact identity mismatch, stale evidence or missing packet
+    # stays WAIT, not a fallback network fetch or symbol-only rebinding.
+    qin = qualification_evidence_state
+    qin_weekly = qin.get("conditional_swing_1w") if isinstance(qin, Mapping) else None
+    qin_fresh = (
+        isinstance(qin, Mapping)
+        and qin.get("model") == "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
+        and qin.get("execution_effect") == "NONE"
+        and qin.get("ready_mutation") is False
+        and _source_fresh(qin, now)
+        and isinstance(qin_weekly, Mapping)
+        and qin_weekly.get("model") == SWING_1W_MODEL
+        and qin_weekly.get("source_evidence_evaluated_at") == qin.get("evaluated_at")
+        and qin_weekly.get("fetch_count") in (0, 1)
+        and len(qin_weekly.get("contexts") or []) <= 1
+        and qin_weekly.get("execution_effect") == "NONE"
+        and qin_weekly.get("decision_authority") == "NONE"
+        and qin_weekly.get("ready_mutation") is False
+        and qin_weekly.get("paper_mutation") is False
+        and qin_weekly.get("be_mutation") is False
+        and qin_weekly.get("live_order_change") is False
+    )
     for candidate in selected:
-        # A broker 429 / timeout / unavailable market frame cannot interrupt
-        # M19 or promote a partial WEEKLY packet. Preserve the next candidate.
-        try:
-            weekly = build_native_weekly_structure_v1(
-                client=client, symbol=candidate["symbol"], as_of=now,
-            )
-        except Exception as exc:
+        weekly = {}
+        if qin is not None:
             weekly = {
-                "status": "WAIT_WEEKLY_BROKER_FAILURE",
-                "available": False,
-                "causal_boundary_verified": False,
-                "error_type": type(exc).__name__,
+                "status": "WAIT_QIN_1W_MISSING_OR_STALE",
+                "available": False, "causal_boundary_verified": False,
             }
+            if qin_fresh:
+                records = qin_weekly.get("contexts") or []
+                exact = [
+                    r for r in records if isinstance(r, Mapping)
+                    and all(r.get(k) == candidate.get(k) for k in (
+                        "symbol", "opportunity_id", "generation_id",
+                        "market_context_id", "entry_policy_id", "generation_seq",
+                    ))
+                ]
+                exact_qin = [
+                    r for r in (qin.get("contexts") or [])
+                    if isinstance(r, Mapping)
+                    and all(r.get(k) == candidate.get(k) for k in (
+                        "symbol", "opportunity_id", "generation_id",
+                        "market_context_id", "entry_policy_id", "generation_seq",
+                    ))
+                    and r.get("lane") == "SWING"
+                    and r.get("causal_identity_verified") is True
+                ]
+                if len(exact) == 1 and len(exact_qin) == 1:
+                    row = exact[0]
+                    src_asof = _dt(row.get("source_evidence_as_of"))
+                    packet = row.get("weekly")
+                    cutoff = _dt(packet.get("closed_bar_cutoff")) if isinstance(packet, Mapping) else None
+                    source_valid = src_asof is not None and src_asof <= now
+                    positive_valid = (
+                        isinstance(packet, Mapping)
+                        and packet.get("status") == "PASS"
+                        and packet.get("model") == "SPOT_V4_NATIVE_WEEKLY_STRUCTURE_V1"
+                        and packet.get("symbol") == candidate["symbol"]
+                        and packet.get("timeframe") == "1w"
+                        and packet.get("available") is True
+                        and packet.get("causal_boundary_verified") is True
+                        and cutoff is not None and cutoff <= src_asof
+                    ) if source_valid else False
+                    negative_valid = (
+                        isinstance(packet, Mapping)
+                        and str(packet.get("status") or "").startswith("WAIT_")
+                        and packet.get("available") is False
+                        and packet.get("causal_boundary_verified") is False
+                        and (cutoff is None or cutoff <= src_asof)
+                    ) if source_valid else False
+                    if positive_valid or negative_valid:
+                        weekly = dict(packet)
+                        output["reused_from_qin_count"] += 1
+                    else:
+                        weekly["status"] = "WAIT_QIN_1W_CAUSAL_INTEGRITY"
+                else:
+                    weekly["status"] = "WAIT_QIN_1W_EXACT_IDENTITY"
+        else:
+            # Legacy direct-call testing path without an upstream QIN binding.
+            # Unified BS always supplies an explicit QIN state (or empty state).
+            try:
+                weekly = build_native_weekly_structure_v1(
+                    client=client, symbol=candidate["symbol"], as_of=now,
+                )
+                output["fetch_count"] += 1
+            except Exception as exc:
+                output["fetch_count"] += 1
+                weekly = {
+                    "status": "WAIT_WEEKLY_BROKER_FAILURE",
+                    "available": False,
+                    "causal_boundary_verified": False,
+                    "error_type": type(exc).__name__,
+                }
         success = (
             weekly.get("available") is True
             and weekly.get("causal_boundary_verified") is True
@@ -666,7 +749,6 @@ def build_conditional_swing_1w_shadow(
             "live_order_change": False,
         })
     output["skip_reasons"] = dict(sorted(reasons.items()))
-    output["fetch_count"] = len(selected)
     output["status"] = "PASS_OBSERVATION_ONLY" if selected else "WAIT_NO_EXACT_SWING"
     return output
 
@@ -801,6 +883,9 @@ def _run_once(args) -> int:
                 qualification_state=current,
                 client=client,
                 evaluated_at=current["evaluated_at"],
+                qualification_evidence_state=(
+                    evidence_state if isinstance(evidence_state, Mapping) else {}
+                ),
             )
         except Exception as exc:
             conditional_timeframe_observations["swing_1w"] = {
