@@ -1,3 +1,13 @@
+## ChatGPT operator automation schedule and provenance audit — 29 Oct 2026
+
+The existing weekly ChatGPT task was updated and re-read successfully: Sunday **19:00 Asia/Jakarta**, weekly from 1 Nov 2026. It now requires M9B packet verification BEFORE generating an M9C provider result, exact source hash/cutoff binding, explicit macro NAIK/TURUN/STABIL + numeric range, BTC BASE/BULL/BEAR, and M9D authorization before any M1 publication. `SPOT_V4_MACRO_AUTO_PUBLISH=0` remains mandatory. This is **not** proof that W45 completed; no additional service or timer was created.
+
+Forensic correction: the previous task **did run** Sunday 25 Oct at 17:00 WIB and produced an immutable W44 **operator PARTIAL** forecast at 17:52 WIB with genuine evidence and receipts, but **not canonical M1**. The original W44 M9B packet was created later, with source cutoff 25 Oct 20:41 UTC, while the operator cutoff was 10:50 UTC. The operator output has a different schema from M9C reasoning results; its receipt has M9C called=false, M9D activated=false, M1 published=false. No existing M9C reasoning result was found. Never import this older independent operator forecast as though it had been produced from the newer M9B packet, or rewrite frozen W44.
+
+At audit time, W45 M9B packet/results are absent and `WEEKLY_AUTO=false`; W45 end-to-end production status remains **BLOCKED / NOT VERIFIED**. Sunday execution and exact M9B→M9C→M9D artifacts must be verified separately. Rollback only through editing the existing ChatGPT task; do not change VPS flags, historical state, or trading.
+
+---
+
 ## Production repair — Forecast-first candidate acceptance (29 October 2026)
 
 **Owner/user rule:** Library `SOP-Weekly-Macro-BTC-v1.4.md` addendum 29 Oct and `AGENTS.md`: predicted macro actual MUST contain both a directional claim **NAIK/TURUN/STABIL vs prior period** and numeric low–high range with confidence, plus separate BTC BASE direction and BULL/BEAR scenarios. Calendar-only M1 is not successful weekly prediction.
