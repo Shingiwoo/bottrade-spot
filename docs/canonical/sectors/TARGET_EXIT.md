@@ -1,3 +1,40 @@
+# 2026-10-30 P5-B CURRENT CANONICAL SUPERSESSION
+
+For **new Canonical READY plans compiled after the P5-B promotion**, the active exit contract is:
+
+```text
+exit_policy_id = STANDARD_60_20_20_REFERENCE_V1
+
+TP1 allocation = 60% of ORIGINAL filled quantity
+TP2 allocation = 20% of ORIGINAL filled quantity
+RUNNER          = 20% of ORIGINAL filled quantity
+
+runner activation = after TP2
+runner exit       = existing structural invalidation only
+auto trailing     = false
+auto break-even   = false
+stop widening     = forbidden
+TP3+              = structural runner objectives / observations, not extra allocation
+```
+
+This supersedes older sections below that describe `FULL_TP1_V1` as the current default. Those sections remain historical contract records. Already-published READY/PAPER plans are immutable and are **not retroactively rewritten**; historical `FULL_TP1_V1` plans retain 100% TP1 economic-close semantics.
+
+P5-A remains active: the first causal structural line with NET >=1% after the existing BUY 0.10% + SELL 0.10% fee baseline becomes TP1, lower too-close structural lines remain skipped evidence, and higher causal lines remain TP2+ without a percentage/count cap.
+
+PAPER accounting for the promoted policy is normalized to original filled quantity = 1.0 because the current PAPER runtime does not own an actual capital or quantity field. For any realized fraction `f` at exit price `X` and fill price `E`:
+
+```text
+leg_net_return_pct =
+  ((X / E) * (1 - sell_fee) - 1 - buy_fee) * 100
+
+leg_contribution_pct_on_initial_notional =
+  f * leg_net_return_pct
+```
+
+Thus TP1 realizes 0.60 of original exposure, TP2 realizes 0.20, and the 0.20 runner remains economically active until structural invalidation. TP3+ hits do not consume runner inventory.
+
+---
+
 # Target + Exit Contract
 
 PRE-CUTOVER LEGACY OWNER: `current V4 target/paper-management authority`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-7 core target/exit plan

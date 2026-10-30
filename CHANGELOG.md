@@ -1,3 +1,17 @@
+## 2026-10-30 — Master Plan V3 P5-B 60/20/runner20 naturally verified
+
+- Promoted existing `STANDARD_60_20_20_REFERENCE_V1` for new plans as 60% TP1, 20% TP2, 20% runner, all fractions relative to original fill.
+- Runner activates after TP2; TP3+ remain structural objectives/observations and do not consume runner inventory.
+- Runner exits only on existing structural invalidation; auto trailing/BE remain disabled and stop widening forbidden.
+- PAPER schema 4.0.0 records normalized original-fill accounting with fee-aware per-leg contribution, realized fraction, remaining fraction, and runner unrealized contribution.
+- Natural SHELLUSDT `BSP-57916ab8c175a344cdf9d232` reached TP1 -> `PARTIAL_TP1_60`, TP2 -> `RUNNER_ACTIVE_20`, then TP3 while the 20% runner remained active.
+- Natural SHELL snapshot: 80% realized, 20% runner, realized contribution +1.168719212%, runner contribution +0.542339901%, economic contribution +1.711059113%.
+- 122/122 focused regression PASS, including structural invalidation closing residual 20%/40% correctly and duplicate-owner prevention.
+- PR #1787 / production release `54085c49d215f78fc253cf1271556c59698bc2a3`.
+- P5-A and P5-B are both CLOSED; P5 overall CLOSED. Next: P6 presentation parity.
+
+---
+
 ## 2026-10-30 — Master Plan V3 P5-A M20 net-valid structural TP1
 
 - M20 no longer promotes the nearest structural resistance automatically when it is economically too close.

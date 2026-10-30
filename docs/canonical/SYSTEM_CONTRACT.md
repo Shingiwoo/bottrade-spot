@@ -1,3 +1,5 @@
+> **2026-10-30 P5-B active contract supersession:** for new plans, Target/Exit now uses structural TP selection from P5-A plus `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60% of original fill, TP2 20%, and 20% remains runner. Runner activates after TP2 and exits only on existing structural invalidation; auto trailing/BE are disabled and stop widening remains forbidden. Historical immutable `FULL_TP1_V1` plans retain their original semantics. Older 4%/2R/default-ladder/FULL_TP1 text below is historical and is superseded for new plans by P5-A/P5-B.
+
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**

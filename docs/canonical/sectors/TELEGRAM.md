@@ -1049,3 +1049,30 @@ The existing Web Board may display an exact-current original BS P6 research WAIT
 
 ## 2026-10-20 — P2-A static JavaScript cache version in existing Web
 Because static/app.js carries an immutable cache header, the original Web HTML script query must change when deploying the read-only P6 WAIT presentation, otherwise old browsers may retain stale JS. This modifies only presentation asset delivery, not canonical entry decisions, public Telegram messages, PAPER, BE, LIVE or order execution. See docs/operations/SPOT_V4_P2A_TRADE_DECISION_BOARD_P6_WAIT_EVIDENCE_20261020.md.
+
+
+## 2026-10-30 — P5-B partial-exit / runner presentation semantics
+
+Status: **ACTIVE_DEPLOYED_VALIDATED FOR NEW PLANS**
+
+For `STANDARD_60_20_20_REFERENCE_V1`, Signal Dev presentation follows actual PAPER capital state:
+
+```text
+READY              -> SIGNAL BARU / SIAP ENTRY
+OPEN               -> MENUNGGU TP1
+PARTIAL_TP1_60     -> TP1 TERCAPAI / 60% JUAL / SISA 40%
+RUNNER_ACTIVE_20   -> TP2 TERCAPAI / 20% JUAL / RUNNER 20% AKTIF
+terminal invalid   -> residual 20% or 40% closes at structural invalidation
+```
+
+The card reports normalized PAPER accounting:
+
+- realized fraction;
+- remaining fraction;
+- realized net contribution to initial notional;
+- current economic net contribution;
+- runner net return while the 20% runner is active.
+
+TP3+ may be shown as structural milestones while runner remains active; they must not be rendered as another automatic 20% sale. Historical `FULL_TP1_V1` cards retain the older `CLOSED_TP1` semantics and are not mass-rewritten.
+
+Runner does not authorize auto trailing or auto break-even. Structural invalidation remains the runner's economic close rule.
