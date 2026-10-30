@@ -436,6 +436,7 @@ function renderEtfReaction(data) {
     "Pola agresif (>= US$250M/1 dari 2 hari) vs bertahap (3 dari 5 hari positif, tanpa hari >= US$250M) adalah heuristik riset, " +
     "bukan metode X Subs yang sudah diverifikasi. Tidak memberi authority trading.");
 }
+function renderEvents(rows) {
 function macroDirectionLabel(value) {
   return {UP:"NAIK", DOWN:"TURUN", FLAT:"STABIL"}[String(value || "").toUpperCase()]
     || "ARAH BELUM TERSEDIA";
@@ -449,7 +450,7 @@ function macroEvaluationLabel(status) {
     WAIT_OFFICIAL:"MENUNGGU ACTUAL",
   }[status] || "BELUM BISA DINILAI";
 }
-function renderEvents(rows) {
+
   const table = $("macroEventRows");
   table.replaceChildren();
   if (!Array.isArray(rows) || !rows.length) {
