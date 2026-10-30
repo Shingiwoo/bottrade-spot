@@ -150,7 +150,7 @@ const GLOSSARY_SECTORS = [
       ["SWING", "Lane capture horizon paling panjang; bukan jumlah TP atau fixed-profit bucket."],
       ["Strategy", "Strategy family. Pada contract canonical saat ini value dapat tetap null/unpromoted sampai promotion terpisah."],
       ["Capture Horizon", "Jendela pengelolaan/capture terpisah dari Expected Start. Expected Start ≠ Expected Move ≠ Capture Horizon."],
-      ["Rotation Review", "Opportunity-cost review antara OPEN position dan kandidat baru. HIGH/MEDIUM/LOW bukan instruksi SELL/BUY."],
+      ["Rotation Review", "Opportunity-cost review antara economic active position dan kandidat baru. HIGH/MEDIUM/LOW bukan instruksi SELL/BUY."],
       ["HOLD_STALLED", "Posisi belum invalid tetapi belum membuat TP progress setelah melewati setengah capture budget lane."],
       ["HOLD_DEGRADED", "Posisi belum invalid tetapi belum membuat TP progress setelah melewati capture budget lane; perlu review."]
     ]
@@ -393,6 +393,25 @@ function sortPinnedFirst(rows) {
   });
 }
 
+function isCapitalActiveState(value) {
+  return ["OPEN", "PARTIAL_TP1_60", "RUNNER_ACTIVE_20"]
+    .includes(String(value || "").toUpperCase());
+}
+
+function economicPositionLabel(row) {
+  const position = String(row?.position_state || "").toUpperCase();
+  const accounting = row?.paper_position_accounting || {};
+  if (position === "PARTIAL_TP1_60") {
+    const remaining = Number(accounting.remaining_fraction);
+    return "TP1 60% REALIZED · SISA " + (Number.isFinite(remaining) ? Math.round(remaining * 100) : 40) + "%";
+  }
+  if (position === "RUNNER_ACTIVE_20") {
+    const remaining = Number(accounting.remaining_fraction);
+    return "RUNNER " + (Number.isFinite(remaining) ? Math.round(remaining * 100) : 20) + "% AKTIF";
+  }
+  return statusLabel(row?.ui_status || row?.position_state || "UNKNOWN");
+}
+
 function openPositionRows(payload) {
   const rows = Array.isArray(payload.open_positions) ? payload.open_positions : [];
   return sortPinnedFirst(rows);
@@ -416,7 +435,7 @@ function observationRows(payload) {
   history.forEach(row => {
     const id = String(row.signal_id || "");
     if (!id || !pins.has(id) || byId.has(id)) return;
-    if (String(row.position_state || "").toUpperCase() === "OPEN") return;
+    if (isCapitalActiveState(row.position_state)) return;
     byId.set(id, row);
   });
 
@@ -1853,8 +1872,9 @@ function activeSignalText(s, index=null) {
     index ? `#${index}` : null,
     `Coin: ${s.symbol}`,
     `Lane: ${canonicalLane(s)}`,
-    `Status: ${statusLabel(s.ui_status)}`,
+    `Status: ${economicPositionLabel(s)}`,
     `Lifecycle: ${statusLabel(s.lifecycle_state)}`,
+    `Exposure: realized ${Math.round(Number(s.paper_position_accounting?.realized_fraction || 0) * 100)}% · remaining ${Math.round(Number(s.paper_position_accounting?.remaining_fraction ?? 1) * 100)}%`,
     `Trigger: ${triggerLabel(s)}${s.last_trigger_at ? ` · terakhir ${localTime(s.last_trigger_at)}` : ""}`,
     `Signal ID: ${s.signal_id}`,
     `Decision: ${localTime(s.decision_at)}`,
@@ -1877,12 +1897,12 @@ function activeSignalsText() {
   if (!state.payload) return "";
   const rows = openPositionRows(state.payload);
   const lines = [
-    "SIGNAL DEV — ECONOMIC OPEN POSITIONS",
+    "SIGNAL DEV — ECONOMIC ACTIVE POSITIONS",
     `Rows: ${rows.length}`,
     ""
   ];
   rows.forEach((s, i) => lines.push(activeSignalText(s, i + 1), ""));
-  if (!rows.length) lines.push("Tidak ada economic OPEN position.");
+  if (!rows.length) lines.push("Tidak ada economic active position.");
   return lines.join("\n").trim();
 }
 
@@ -2023,8 +2043,8 @@ let recentSonarRefreshInFlight = false;
 
 function recentStrongGate(row) {
   const plan = activePlanForSymbol(row?.symbol);
-  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
-    return { label: "OPEN POSITION · NO DUPLICATE ENTRY", className: "open-position" };
+  if (planHasValidGeometry(plan) && isCapitalActiveState(plan.position_state)) {
+    return { label: "ACTIVE POSITION · NO DUPLICATE ENTRY", className: "open-position" };
   }
 
   const candidate = rotationCandidateForSymbol(row?.symbol);
@@ -3284,7 +3304,7 @@ function renderDecisionBoard(payload) {
     tr.title = row.kind === "CANONICAL_WAIT"
       ? "Exact current BS generation, pre-READY · WAIT only"
       : row.kind === "OPEN_CONTEXT"
-      ? "Current OPEN position · rotation context only"
+      ? "Current economic active position · rotation context only"
       : row.kind === "READY"
         ? "Current canonical READY plan · manual decision only"
         : row.kind === "EARLY_EVIDENCE"
@@ -3362,7 +3382,7 @@ function renderActiveRows(payload) {
       </td>
       <td class="coin">${isPinned ? "📌 " : ""}${s.symbol}</td>
       <td><span class="lane-badge ${laneClass(s)}">${canonicalLane(s)}</span></td>
-      <td><span class="pill ${statusClassName}">${statusLabel(s.ui_status)}</span></td>
+      <td><span class="pill ${statusClassName}">${economicPositionLabel(s)}</span></td>
       <td><strong>${statusLabel(s.lifecycle_state)}</strong></td>
       <td>
         <span
@@ -3402,7 +3422,7 @@ function renderActiveRows(payload) {
   });
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="17" class="loading">Tidak ada economic OPEN position.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" class="loading">Tidak ada economic active position.</td></tr>';
   }
 }
 
@@ -3446,7 +3466,7 @@ function renderObservationRows(payload) {
   });
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="10" class="loading">Tidak ada observation-active signal di luar economic OPEN position.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="loading">Tidak ada observation-active signal di luar economic active position.</td></tr>';
   }
 }
 
@@ -3459,7 +3479,7 @@ function currentRealPlan(plan) {
   if (!plan) return false;
   const positionState = String(plan.position_state || "").toUpperCase();
   const hasIdentity = Boolean(plan.signal_id || plan.plan_hash || plan.generation_id || plan.opportunity_id);
-  return ["READY", "OPEN"].includes(positionState) && hasIdentity;
+  return (positionState === "READY" || isCapitalActiveState(positionState)) && hasIdentity;
 }
 
 function currentRealPlanForSymbol(symbol) {
@@ -3554,7 +3574,7 @@ function detailConsumerReason(consumer) {
 }
 
 function detailEarlyActionability(early, plan) {
-  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
+  if (planHasValidGeometry(plan) && isCapitalActiveState(plan.position_state)) {
     return detailActionability(null, plan);
   }
   if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
@@ -3613,11 +3633,11 @@ function detailEarlyActionability(early, plan) {
         reason: "Exact PAPER READY consumer state exists, tetapi ENTRY NOW tetap membutuhkan current real ready_pending_positions geometry."
       };
     }
-    if (admission === "ADMITTED" && position === "OPEN") {
+    if (admission === "ADMITTED" && isCapitalActiveState(position)) {
       return {
-        entryNow: "NO · POSITION ALREADY OPEN",
-        status: "OPEN",
-        reason: "Exact PAPER consumer menunjukkan posisi sudah OPEN."
+        entryNow: "NO · POSITION ALREADY ACTIVE",
+        status: statusLabel(position),
+        reason: "Exact PAPER consumer menunjukkan economic exposure masih aktif."
       };
     }
     return {
@@ -3740,7 +3760,7 @@ function detailSonarDetectionStatus(c, plan, sonar, peak) {
   if (!sonar && !peak?.state) return "SONAR MISSED · NO DETECTION IN CURRENT 24H MEMORY";
   if (currentTop) return "SONAR DETECTED · CURRENT TOP";
   if (c && rootBlocker(c)?.code) return "SONAR DETECTED · CURRENT ENTRY GATE BLOCKED";
-  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
+  if (planHasValidGeometry(plan) && isCapitalActiveState(plan.position_state)) {
     return "SONAR DETECTED · CURRENT POSITION";
   }
   return "SONAR DETECTED · NO LONGER CURRENT TOP";
@@ -3769,11 +3789,11 @@ function detailHorizonContext(c, plan, source) {
 }
 
 function detailActionability(c, plan) {
-  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
+  if (planHasValidGeometry(plan) && isCapitalActiveState(plan.position_state)) {
     return {
-      entryNow: "NO · POSITION ALREADY OPEN",
-      status: statusLabel(plan.ui_status || plan.lifecycle_state || "OPEN"),
-      reason: "Canonical plan sudah memiliki economic OPEN position; jangan membuat duplicate entry."
+      entryNow: "NO · POSITION ALREADY ACTIVE",
+      status: economicPositionLabel(plan),
+      reason: "Canonical plan masih memiliki economic exposure aktif; jangan membuat duplicate entry."
     };
   }
 
@@ -3805,12 +3825,12 @@ function detailActionability(c, plan) {
 }
 
 function detailNextConditions(c, plan) {
-  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
-    const next = plan.next_target || (plan.targets || [])[0] || {};
+  if (planHasValidGeometry(plan) && isCapitalActiveState(plan.position_state)) {
+    const next = plan.next_target || {};
     return [
-      next.price != null ? `Manage existing plan menuju ${next.label || "next target"} ${fmtPrice(next.price)}` : "Manage existing canonical plan",
+      next.price != null ? `Manage existing plan menuju ${next.label || "next target"} ${fmtPrice(next.price)}` : "Manage existing canonical exposure",
       `Invalidation tetap ${fmtPrice(plan.invalid_below)}`,
-      "No duplicate entry while current economic position remains OPEN"
+      `No duplicate entry while economic exposure remains ${String(plan.position_state || "ACTIVE")}`
     ];
   }
 
@@ -3857,12 +3877,12 @@ function detailAntiChaseText(c) {
 }
 
 // Do not copy/render a READY plan as an entry instruction while its current
-// owner, executable price, or entry zone remains unverified. OPEN position
+// owner, executable price, or entry zone remains unverified. Economic active position
 // management retains historic plan geometry for risk supervision.
 function detailPlanEvidenceSafe(plan, payload=state.payload || {}) {
   if (!currentRealPlan(plan)) return false;
   const position = String(plan.position_state || "").toUpperCase();
-  if (position === "OPEN") return true;
+  if (isCapitalActiveState(position)) return true;
   if (position !== "READY") return false;
   return decisionActionForReady(plan, payload).filter === "ENTRY";
 }

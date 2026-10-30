@@ -1095,3 +1095,120 @@ def test_m36_cycle_coherence_detects_discovery_ahead_of_m08(monkeypatch, tmp_pat
     assert state["coherent"] is False
     assert state["lagging"] == ["M08"]
     assert state["discovery_boundary"] == "2026-10-26T13:31:28Z"
+
+
+def _set_standard_60_20_runner_state(
+    root: Path,
+    *,
+    position_state: str,
+    state: str,
+    highest_tp_hit: int,
+    first_hit_at: dict,
+    accounting: dict,
+) -> None:
+    ready_path = root / "spot_v4_canonical_bs_plan_ready_v1/ready_feed.json"
+    ready_feed = json.loads(ready_path.read_text())
+    ready = ready_feed["signals"][0]
+    plan = ready["plan"]
+    plan["targets"] = [
+        {"level": 1, "price": 10.2},
+        {"level": 2, "price": 10.5},
+        {"level": 3, "price": 11.0},
+    ]
+    plan["exit_profile"] = "STANDARD_60_20_20_REFERENCE_V1"
+    plan["exit_plan"] = {
+        "exit_policy_id": "STANDARD_60_20_20_REFERENCE_V1",
+        "allocations": [
+            {"fraction": 0.6, "target_level": 1},
+            {"fraction": 0.2, "target_level": 2},
+        ],
+        "target_allocation_sum": 0.8,
+        "runner_fraction": 0.2,
+        "allocation_sum": 1.0,
+        "runner_allowed": True,
+        "runner_activation_after_target_level": 2,
+        "runner_exit_policy_id": "STRUCTURAL_INVALIDATION_ONLY_V1",
+        "trailing_allowed": False,
+        "break_even_auto_move_allowed": False,
+        "forbidden_auto_stop_widening": True,
+    }
+    ready["plan_hash"] = digest(plan)
+    write(ready_path, ready_feed)
+
+    signal_path = root / "spot_v4_signal_dev_paper_v1/signals/BSP-test.json"
+    signal = json.loads(signal_path.read_text())
+    signal["canonical_plan"] = deepcopy(plan)
+    signal["plan_hash"] = ready["plan_hash"]
+    signal["exit_profile"] = plan["exit_profile"]
+    signal["exit_plan"] = deepcopy(plan["exit_plan"])
+    signal["targets"] = [
+        dict(target, label=f"TP{target['level']}")
+        for target in plan["targets"]
+    ]
+    signal["targets_sha256"] = digest(signal["targets"])
+    signal["fill_at"] = TS
+    signal["fill_price"] = 10.0
+    signal["position_state"] = position_state
+    signal["position_closed_at"] = None
+    signal["state"] = state
+    signal["highest_tp_hit"] = highest_tp_hit
+    signal["first_hit_at"] = first_hit_at
+    signal["paper_position_accounting"] = accounting
+    signal["execution_geometry_at_fill"] = {
+        "passed": True,
+        "acceptance_checks": {"TP1_NET_OK": True},
+    }
+    write(signal_path, signal)
+
+
+def test_p5b_partial_and_runner_remain_web_capital_active(sources):
+    root, discovery, _ = sources
+    partial_accounting = {
+        "realized_fraction": 0.6,
+        "remaining_fraction": 0.4,
+        "runner_active": False,
+        "realized_net_return_pct_on_initial_notional": 0.7,
+    }
+    _set_standard_60_20_runner_state(
+        root,
+        position_state="PARTIAL_TP1_60",
+        state="TP1_HIT",
+        highest_tp_hit=1,
+        first_hit_at={"TP1": TS},
+        accounting=partial_accounting,
+    )
+    data = snapshot(root, discovery, now=NOW)
+    assert len(data["open_positions"]) == 1
+    row = data["open_positions"][0]
+    assert row["position_state"] == "PARTIAL_TP1_60"
+    assert row["economic_position_state"] == "PARTIAL_TP1_60"
+    assert row["paper_position_accounting"] == partial_accounting
+    assert row["execution_tp1_qualified"] is True
+    assert data["observation_monitoring"] == []
+    assert data["ui"]["open_position_scope"] == "ECONOMIC_CAPITAL_ACTIVE_OPEN_PARTIAL_RUNNER"
+    assert data["ui"]["open_position_count"] == 1
+
+    runner_accounting = {
+        "realized_fraction": 0.8,
+        "remaining_fraction": 0.2,
+        "runner_active": True,
+        "realized_net_return_pct_on_initial_notional": 1.2,
+        "runner_unrealized_net_return_pct": 3.0,
+    }
+    _set_standard_60_20_runner_state(
+        root,
+        position_state="RUNNER_ACTIVE_20",
+        state="RUNNER_ACTIVE",
+        highest_tp_hit=3,
+        first_hit_at={"TP1": TS, "TP2": TS, "TP3": TS},
+        accounting=runner_accounting,
+    )
+    data = snapshot(root, discovery, now=NOW)
+    assert len(data["open_positions"]) == 1
+    row = data["open_positions"][0]
+    assert row["position_state"] == "RUNNER_ACTIVE_20"
+    assert row["economic_position_state"] == "RUNNER_ACTIVE_20"
+    assert row["paper_position_accounting"] == runner_accounting
+    assert row["economic_terminal"] is False
+    assert data["observation_monitoring"] == []
+    assert data["ui"]["open_position_count"] == 1
