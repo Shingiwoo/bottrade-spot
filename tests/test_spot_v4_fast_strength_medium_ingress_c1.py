@@ -305,3 +305,73 @@ def test_c3_first_asof_event_keeps_matrix_failures_without_duplicate_journal():
     assert events[0]["feature_closed_bar_cutoff_5m"] == "2026-10-09T17:24:59Z"
     assert events[0]["feature_closed_bar_cutoff_15m"] == "2026-10-09T17:14:59Z"
     assert classify_evidence_changes(state, state) == []
+
+
+def test_p3_pre_arbitration_keeps_all_lane_hypotheses_before_global_owner():
+    row = _replay(
+        ["PURE_BS", "FAST_STRENGTH"],
+        ["FAST_MOMENTUM", "MEDIUM_MOMENTUM", "SWING_MOMENTUM"],
+    )
+    diag = row["lane_conversion_diagnostics"]["pre_arbitration_lane_native_diagnostics"]
+    assert diag["evaluated_before_global_arbitration"] is True
+    assert diag["single_canonical_owner_preserved"] is True
+    assert diag["decision_authority"] == "NONE"
+    assert diag["ready_mutation"] is False
+    assert row["candidate_lane"] == "FAST"
+    assert row["lane"] == "FAST"
+
+    assert diag["lanes"]["FAST"]["matched_cells"] == ["FAST_MOMENTUM"]
+    assert diag["lanes"]["FAST"]["verdict"] == "MATRIX_HYPOTHESIS_VALID_NATIVE_GATE_NOT_REQUIRED"
+    assert diag["lanes"]["MEDIUM"]["matched_cells"] == ["MEDIUM_MOMENTUM"]
+    assert diag["lanes"]["MEDIUM"]["verdict"] == "NATIVE_COMPATIBLE"
+    assert diag["lanes"]["SWING"]["matched_cells"] == ["SWING_MOMENTUM"]
+    assert diag["lanes"]["SWING"]["verdict"] == "NATIVE_COMPATIBLE"
+    assert diag["lanes"]["SWING"]["complete_swing_contract"] is False
+    assert diag["lanes"]["SWING"]["weekly_bias_evaluated_here"] is False
+    assert diag["lanes"]["SWING"]["entry_trigger_4h_evaluated_here"] is False
+
+
+def test_p3_global_family_conflict_does_not_erase_lane_local_fast_diagnostic():
+    row = _replay(
+        ["PURE_BS", "FAST_STRENGTH"],
+        ["FAST_MOMENTUM", "MEDIUM_PULLBACK"],
+    )
+    assert row["candidate_lane"] is None
+    assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
+    diag = row["lane_conversion_diagnostics"]["pre_arbitration_lane_native_diagnostics"]
+    assert diag["lanes"]["FAST"]["matched"] is True
+    assert diag["lanes"]["FAST"]["lane_local_primary_cell"] == "FAST_MOMENTUM"
+    assert diag["lanes"]["MEDIUM"]["matched"] is True
+    assert diag["lanes"]["MEDIUM"]["lane_local_primary_cell"] == "MEDIUM_PULLBACK"
+    assert diag["canonical_owner_mutation"] is False
+
+
+def test_p3_fast_strength_only_ingress_still_suppresses_nonfast_before_diagnostic():
+    row = _replay(
+        ["FAST_STRENGTH"],
+        ["FAST_MOMENTUM", "MEDIUM_MOMENTUM", "SWING_MOMENTUM"],
+    )
+    diag = row["lane_conversion_diagnostics"]["pre_arbitration_lane_native_diagnostics"]
+    assert row["lane_ingress_scope"] == "FAST_STRENGTH_ONLY_FAST_CELLS"
+    assert diag["lanes"]["FAST"]["matched"] is True
+    assert diag["lanes"]["MEDIUM"]["verdict"] == "NOT_MATCHED"
+    assert diag["lanes"]["SWING"]["verdict"] == "NOT_MATCHED"
+    assert set(row["lane_conversion_diagnostics"]["suppressed_by_fast_only_ingress"]) == {
+        "MEDIUM_MOMENTUM", "SWING_MOMENTUM"
+    }
+
+
+def test_p3_event_carries_pre_arbitration_lane_diagnostics_without_authority():
+    row = _replay(
+        ["PURE_BS", "FAST_STRENGTH"],
+        ["FAST_MOMENTUM", "MEDIUM_MOMENTUM", "SWING_MOMENTUM"],
+    )
+    event = classify_evidence_changes(
+        None, {"evaluated_at": "2026-10-09T17:28:46Z", "contexts": [row]}
+    )[0]
+    diag = event["lane_conversion_diagnostics"]["pre_arbitration_lane_native_diagnostics"]
+    assert diag["decision_authority"] == "NONE"
+    assert diag["execution_effect"] == "NONE"
+    assert diag["paper_mutation"] is False
+    assert diag["be_mutation"] is False
+    assert diag["live_order_change"] is False

@@ -297,6 +297,99 @@ def _reviewable_owner(matched_cells: list[str]) -> dict[str, Any]:
     return base
 
 
+def _pre_arbitration_lane_native_diagnostics(
+    *,
+    matched_cells: list[str],
+    side: Any,
+    native_htf_structure: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Evaluate every matched Lane before global arbitration, research-only.
+
+    This preserves each causal Lane hypothesis long enough to receive its
+    existing native compatibility verdict.  It never creates a second owner,
+    never selects READY, and does not extend SWING beyond the currently owned
+    native gate: 1W bias and 4H trigger remain downstream selected-lane roles.
+    """
+    lanes: dict[str, Any] = {}
+    for lane in ("FAST", "MEDIUM", "SWING"):
+        lane_cells = sorted(
+            cell for cell in matched_cells
+            if cell in REVIEWABLE_CELLS and _split_cell(cell)[0] == lane
+        )
+        if not lane_cells:
+            lanes[lane] = {
+                "matched": False,
+                "matched_cells": [],
+                "lane_local_primary_cell": None,
+                "lane_local_strategy_id": None,
+                "lane_local_owner_conflict": "NO_REVIEWABLE_MATCH",
+                "native_compatibility": None,
+                "verdict": "NOT_MATCHED",
+                "decision_authority": "NONE",
+                "canonical_owner_mutation": False,
+                "ready_mutation": False,
+            }
+            continue
+
+        lane_owner = _reviewable_owner(lane_cells)
+        compatibility = evaluate_lane_native_compatibility(
+            candidate_lane=lane,
+            side=side,
+            native_htf_structure=native_htf_structure,
+        )
+        owner_conflict = str(lane_owner.get("owner_conflict") or "")
+        if owner_conflict != "NONE":
+            verdict = "WAIT_STRATEGY_FAMILY"
+        elif compatibility.get("compatible") is True:
+            verdict = (
+                "MATRIX_HYPOTHESIS_VALID_NATIVE_GATE_NOT_REQUIRED"
+                if lane == "FAST"
+                else "NATIVE_COMPATIBLE"
+            )
+        else:
+            verdict = str(compatibility.get("status") or "WAIT_LANE_STRUCTURE")
+
+        row = {
+            "matched": True,
+            "matched_cells": lane_cells,
+            "lane_local_primary_cell": lane_owner.get("primary_cell"),
+            "lane_local_strategy_id": lane_owner.get("strategy_id"),
+            "lane_local_owner_conflict": owner_conflict,
+            "native_compatibility": compatibility,
+            "verdict": verdict,
+            "complete_trade_qualification": False,
+            "decision_authority": "NONE",
+            "canonical_owner_mutation": False,
+            "ready_mutation": False,
+        }
+        if lane == "SWING":
+            row.update({
+                "weekly_bias_evaluated_here": False,
+                "entry_trigger_4h_evaluated_here": False,
+                "complete_swing_contract": False,
+                "downstream_roles": ["1w_bias", "4h_entry_trigger"],
+            })
+        lanes[lane] = row
+
+    return {
+        "model": "SPOT_V4_PRE_ARBITRATION_LANE_NATIVE_DIAGNOSTICS_V1",
+        "schema_version": "1.0.0",
+        "scope": "QIN_EXISTING_OWNER_RESEARCH_DIAGNOSTIC_ONLY",
+        "evaluated_before_global_arbitration": True,
+        "full_lane_trade_qualification": False,
+        "single_canonical_owner_preserved": True,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "canonical_owner_mutation": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "lanes": lanes,
+    }
+
+
 def _context_compatible(market: Mapping[str, Any]) -> tuple[bool, list[str]]:
     reasons: list[str] = []
     if market.get("context_complete") is not True or market.get("causal_boundary_verified") is not True:
@@ -574,6 +667,13 @@ def _evidence_for_row(
         "canonical_owner_mutation": False,
         "ready_mutation": False,
     }
+    lane_conversion_diagnostics["pre_arbitration_lane_native_diagnostics"] = (
+        _pre_arbitration_lane_native_diagnostics(
+            matched_cells=matched,
+            side=row.get("side"),
+            native_htf_structure=native_htf_structure,
+        )
+    )
     owner = _reviewable_owner(matched)
     profile = _classify_profile(matched, facts)
     profile_id = str(profile.get("primary_profile") or "")
