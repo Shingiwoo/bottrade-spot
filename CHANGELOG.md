@@ -1,3 +1,13 @@
+## 2026-10-30 — Master Plan V3 P2 FAST 1M promotion review blocked
+
+- Completed exact causal P2 replay for FAST 15M bias -> 5M confirmation -> 1M trigger using existing M19/M18 identities and the deployed closed-1M observer.
+- Of seven rows with valid existing 15M/5M parents, the exact 1M observer trigger appeared in only three; every trigger was later/more expensive than the M19 anchor (+0.5983%, +0.4409%, +0.3650%). BMT/NIL/HUMA had no trigger in the same confirmed-5M child window.
+- OSMO produced a raw 1M breakout while still blocked by active resistance, confirming that 1M cannot be independent entry authority. TREE/HAEDAL invalid 5M and DODO/LSK chase controls remain protected.
+- Focused regressions: 76 PASS. No source/runtime change or deployment.
+- P2 status: **BLOCKED / EVIDENCE INSUFFICIENT FOR CANONICAL 1M PROMOTION**. Existing FAST 1M observer remains observation-only.
+
+---
+
 ## 2026-10-30 — P1.3 SWING canonical 1W/1D/4H role reconciliation deployed
 
 - Master Plan V3 P1 SWING contract is production-reconciled: **1W Bias/Regime → 1D closed-candle Confirmation → 4H Entry Trigger**. SWING no longer waits for every timeframe to turn bullish.

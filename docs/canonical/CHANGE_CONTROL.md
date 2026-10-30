@@ -3110,3 +3110,17 @@ RUNTIME_PARITY: first natural release cycle QIN/M19/lane-timing PASS/0, schemas 
 ROLLBACK_TARGET: restore prior exact pin `53cc0a33aa5aaa225c7cf01ba2945f20031a0207` from root-private backup `/mnt/spot/backup/master-v3-p13-swing-role-05bd1565f3cbe8c60abf63186bb6c53ee545eb1d-20261029T234014Z/original-bs-pin.conf` after pausing/draining Unified BS; never restore stale journals.
 DOCUMENTATION_UPDATED: CHANGELOG.md; canonical CHANGE_CONTROL.md; Entry Quality operations evidence.
 RETIRED_COMPONENTS: none. No new service/timer/module/feeder/database/owner/flag.
+
+## 2026-10-30 — MASTER PLAN V3 P2 FAST 1M promotion review — BLOCKED / NO CODE CHANGE
+
+CHANGE_ID: MASTER_V3_P2_FAST_1M_PROMOTION_REVIEW_20261030
+SCOPE: Existing M19 FAST closed-1M observer and historical causal replay only.
+TARGET_CONTRACT: FAST 15M Bias/Regime -> 5M Confirmation -> 1M Trigger/Precision; 1M never independent BUY authority.
+EVIDENCE: exact OID/GID replay over DODO good/bad, BMT-25, NIL-25, TREE, OSMO-26, HUMA, SYN, LSK, ANIME-26 and HAEDAL plus current natural availability check.
+RESULT: seven sampled rows had existing valid 15M/5M parents; exact current observer trigger appeared in only three and all three entered later/higher than the M19 anchor (+0.5983%, +0.4409%, +0.3650%). BMT/NIL/HUMA had no trigger inside the same confirmed-5M child window. OSMO showed raw 1M breakout while blocked by active resistance, proving 1M cannot bypass parent gates.
+SAFETY: TREE/HAEDAL invalid 5M remain invalid; DODO-27/LSK chase geometry remains blocked; risk/room/resistance/anti-chase/M19/M20/M21/READY unchanged.
+OUTCOME_DISCIPLINE: post-cutoff MFE/MAE are labels only; missing exact stop/fill sequencing is not fabricated.
+TESTS: 76 focused current-source tests PASS.
+CODE_CHANGE: NONE.
+DEPLOY: NONE. Production BS release remains 05bd1565f3cbe8c60abf63186bb6c53ee545eb1d.
+DECISION: P2 BLOCKED / EVIDENCE INSUFFICIENT FOR CANONICAL 1M PROMOTION; retain observer decision_authority=NONE, execution_effect=NONE.
