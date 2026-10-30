@@ -3193,3 +3193,49 @@ DEPLOY_SESSION_2: NONE.
 PRODUCTION_EXECUTABLE remains `9024044a6b0bba7f1ab0f45f88d38db05f2230eb`.
 
 NEXT: P4 — S8 Final Executable Entry Economics.
+
+
+## 2026-10-30 — MASTER PLAN V3 P4 Final Executable Entry Economics
+
+CHANGE_ID: `MASTER_V3_P4_PAPER_EXECUTION_ECONOMICS_20261030`
+
+DEFECT:
+M22 PAPER computed current entry drift / remaining TP1 edge / effective R:R but had `MIN_EXECUTION_TP1_EDGE_PCT=0.0` and `MIN_EXECUTION_TP1_RR=0.0`. Current TRX natural READY was admitted at +2.3918% drift with only 1.2236% remaining TP1 edge and 0.2135R effective R:R.
+
+REPAIR:
+- restore PAPER minimum remaining TP1 edge = 4.0%;
+- restore PAPER minimum effective R:R = 2.0R;
+- retain existing <3% positive drift anti-chase gate;
+- prefer Binance Spot ask as execution price, lastPrice fallback only;
+- emit explicit ENTRY_DISTANCE_OK / TP1_EDGE_OK / EFFECTIVE_RR_OK / ANTI_CHASE_OK / CURRENT_RESISTANCE_OK;
+- record current resistance room and remaining slippage/drift allowance.
+
+INVARIANTS:
+M21 plan immutable; no entry re-anchor; no stop widening; no TP movement; no M20 rewrite; no BE/LIVE change.
+
+POSITIVE CONTROL:
+DODO good +2.2983% drift / 5.7772% edge / 2.1739R remains PASS.
+
+NEGATIVE CONTROLS:
+WLD, TRX, BMT, NIL and low-edge SYN/DODO reject; stale DODO/SYN/LSK reject on drift plus economics.
+
+TESTS:
+190 connected P4 tests PASS on source and 190 PASS on immutable candidate release.
+
+CODE_PR:
+#1781
+
+MERGE_SHA / PAPER_RELEASE:
+`2f65f75d4c01bafd979f0614ccb056edf5830b6b`
+
+ROLLBACK:
+`/mnt/spot/backup/master-v3-p4-paper-economics-2f65f75d4c01bafd979f0614ccb056edf5830b6b-20261030T033332Z`
+
+RUNTIME:
+first scheduled PAPER cycle on schema 2.0.0 success/0, lifecycle errors zero, PAPER and BS timers active. No new structural READY occurred in that first post-cutover cycle; no natural economics event was fabricated.
+
+DECISION:
+`P4 CLOSED / REPAIR DONE / DEPLOY VERIFIED`.
+
+NEXT:
+P5 — S11 M20 Target / Exit Quality.
