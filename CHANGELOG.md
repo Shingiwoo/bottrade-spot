@@ -1,3 +1,17 @@
+## 2026-10-30 — Master Plan V3 P5-A M20 net-valid structural TP1
+
+- M20 no longer promotes the nearest structural resistance automatically when it is economically too close.
+- After causal validation and Binance tick flooring, the first structural line with NET TP1 >=1.0% after BUY 0.10% + SELL 0.10% fee baseline becomes TP1.
+- Lower real structural lines remain preserved as skipped evidence; higher real lines remain TP2+ with no percentage/count cap.
+- If no real structural line meets the net floor, M20 returns WAIT_TARGET_ECONOMICS and does not fabricate a farther target.
+- FULL_TP1_V1 remains unchanged; exit/capture policy is deferred to P5-B.
+- 144 expanded source tests and 95 immutable BS candidate tests PASS.
+- PR #1785 merged/deployed exact BS release `c3d1d7063e0b3b799445c2bd6502b131a1ac738a`.
+- Natural QNTUSDT exact Generation had all three 5m resistance lines below net 1% and correctly returned WAIT_TARGET_ECONOMICS.
+- P5-A CLOSED; P5 overall remains PARTIAL pending exit/capture audit.
+
+---
+
 ## 2026-10-30 — P4 corrected to TP1 NET 1% after two market fees
 
 - Corrected the interim P4 rule: TP1 is not a fixed gross 4% target and TP1 R:R is not universally required to be >=2R.
