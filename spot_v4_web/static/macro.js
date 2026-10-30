@@ -625,7 +625,10 @@ function render(data) {
     " · Confidence: "+(base.confidence||"UNAVAILABLE")+
     " · Snapshot dibuat "+dateWib(base.generated_at_wib)+missingText+
     ". Refresh Web tidak memperbarui data pasar atau baseline M1.");
-  fill("basePaths", asText(base.base_path));
+  // Show the frozen BTC BASE direction as declared, never infer it from price.
+  const baseDirection = {UP:"NAIK", DOWN:"TURUN", SIDEWAYS:"SIDEWAYS"}[
+    String(base.base_direction || "").toUpperCase()] || "UNAVAILABLE";
+  fill("basePaths", "Arah BASE: " + baseDirection + " · " + asText(base.base_path));
   fill("bullPaths", asText(base.bull_path));
   fill("bearPaths", asText(base.bear_path));
   fill("bullSwitch", base.bull_switch == null ? "—" : "$" + fmt(base.bull_switch));
