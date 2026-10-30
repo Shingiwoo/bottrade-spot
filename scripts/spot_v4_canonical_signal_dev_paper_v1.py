@@ -342,6 +342,24 @@ def _fmt_exec_price(value: Any) -> str:
     return f"{number:.12f}".rstrip("0").rstrip(".")
 
 
+def _execution_price_from_ticker(ticker: Mapping[str, Any]) -> tuple[float, str]:
+    ask_raw = ticker.get("askPrice")
+    last_raw = ticker.get("lastPrice")
+    try:
+        ask_price = float(ask_raw) if ask_raw not in (None, "") else 0.0
+    except (TypeError, ValueError):
+        ask_price = 0.0
+    try:
+        last_price = float(last_raw) if last_raw not in (None, "") else 0.0
+    except (TypeError, ValueError):
+        last_price = 0.0
+    if ask_price > 0:
+        return ask_price, "BINANCE_SPOT_TICKER_ASK_PRICE"
+    if last_price > 0:
+        return last_price, "BINANCE_SPOT_TICKER_LAST_PRICE_FALLBACK"
+    raise ValueError("EXECUTION_GEOMETRY_MARKET_PRICE_INVALID")
+
+
 def _ready_row_execution_geometry(
     row: Mapping[str, Any],
     *,
@@ -1799,16 +1817,18 @@ def run_cycle(
         symbol = str(row.get("symbol") or "").upper()
         try:
             ticker = client.get_ticker(symbol)
-            admission_price = float(ticker.get("askPrice") or ticker.get("lastPrice"))
+            admission_price, execution_price_source = _execution_price_from_ticker(ticker)
             execution_geometry = _ready_row_execution_geometry(
                 row,
                 execution_price=admission_price,
             )
+            execution_geometry["execution_price_source"] = execution_price_source
         except Exception as exc:
             execution_geometry = {
                 "passed": False,
                 "reasons": ["EXECUTION_GEOMETRY_MARKET_PRICE_UNAVAILABLE"],
                 "execution_price": None,
+                "execution_price_source": None,
                 "error": f"{type(exc).__name__}:{exc}",
                 "authority": "PAPER_EXECUTION",
                 "canonical_plan_mutation": False,

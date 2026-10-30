@@ -21,7 +21,7 @@ from screener_v33.spot_v4.unified_generation_requalification_v1 import (
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "1.7.0"
+SCHEMA_VERSION = "2.0.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
@@ -155,8 +155,8 @@ def _float(value: Any) -> float | None:
         return None
 
 
-MIN_EXECUTION_TP1_EDGE_PCT = 0.0
-MIN_EXECUTION_TP1_RR = 0.0
+MIN_EXECUTION_TP1_EDGE_PCT = 4.0
+MIN_EXECUTION_TP1_RR = 2.0
 MAX_EXECUTION_ENTRY_DRIFT_PCT = float(REENTRY_PREMIUM_WATCH_PCT)
 
 
@@ -225,6 +225,35 @@ def evaluate_execution_geometry(
             if planned_risk_pct not in (None, 0):
                 risk_expansion_ratio = risk_pct / planned_risk_pct
 
+    entry_distance_ok = bool(
+        drift_pct is not None
+        and drift_pct < float(max_entry_drift_pct) - 1e-9
+        and price is not None
+        and invalid is not None
+        and price > invalid
+    )
+    tp1_edge_ok = bool(
+        edge_pct is not None
+        and edge_pct + 1e-9 >= float(min_tp1_edge_pct)
+    )
+    effective_rr_ok = bool(
+        rr is not None
+        and rr + 1e-9 >= float(min_tp1_rr)
+    )
+    anti_chase_ok = entry_distance_ok
+    current_resistance_ok = bool(
+        price is not None
+        and tp1 is not None
+        and price < tp1
+        and tp1_edge_ok
+    )
+    slippage_allowance_pct = None
+    if drift_pct is not None:
+        slippage_allowance_pct = max(
+            0.0,
+            float(max_entry_drift_pct) - max(0.0, drift_pct),
+        )
+
     return {
         "passed": not reasons,
         "reasons": sorted(set(reasons)),
@@ -233,17 +262,27 @@ def evaluate_execution_geometry(
         "invalidation": invalid,
         "tp1": tp1,
         "entry_drift_pct": drift_pct,
+        "entry_distance_pct": drift_pct,
         "planned_tp1_return_pct": planned_edge_pct,
         "planned_risk_pct": planned_risk_pct,
         "planned_tp1_rr": planned_rr,
         "effective_tp1_return_pct": edge_pct,
         "effective_risk_pct": risk_pct,
         "effective_tp1_rr": rr,
+        "current_resistance_room_pct": edge_pct,
         "reward_retention_pct": reward_retention_pct,
         "risk_expansion_ratio": risk_expansion_ratio,
         "maximum_entry_drift_pct": float(max_entry_drift_pct),
         "minimum_tp1_edge_pct": float(min_tp1_edge_pct),
         "minimum_tp1_rr": float(min_tp1_rr),
+        "slippage_allowance_pct": slippage_allowance_pct,
+        "acceptance_checks": {
+            "ENTRY_DISTANCE_OK": entry_distance_ok,
+            "TP1_EDGE_OK": tp1_edge_ok,
+            "EFFECTIVE_RR_OK": effective_rr_ok,
+            "ANTI_CHASE_OK": anti_chase_ok,
+            "CURRENT_RESISTANCE_OK": current_resistance_ok,
+        },
         "authority": "PAPER_EXECUTION",
         "canonical_plan_mutation": False,
         "live_order_change": False,
