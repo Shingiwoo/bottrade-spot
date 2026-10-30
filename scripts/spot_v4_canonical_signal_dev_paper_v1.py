@@ -54,6 +54,7 @@ def _spot_s8_child_env(external_code_root: Path | None = None) -> dict[str, str]
 
 
 from screener_v33.client import BinancePublicClient  # noqa: E402
+from screener_v33 import support_resistance as snr  # noqa: E402
 from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     MODEL,
     SCHEMA_VERSION,
@@ -78,6 +79,7 @@ from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     validate_ready_feed,
     validate_ready_row,
     apply_bar,
+    apply_runner_structure,
 )
 from screener_v33.spot_v4.multi_strategy_paper import parse_timestamp  # noqa: E402
 from screener_v33.spot_v4.fast_strength_first_admission_v1 import (  # noqa: E402
@@ -1550,6 +1552,80 @@ def _settlement_anchor(signal: Mapping[str, Any]) -> datetime | None:
     )
 
 
+def _runner_structure_evidence(
+    *,
+    client: BinancePublicClient,
+    signal: Mapping[str, Any],
+    now: datetime,
+) -> dict[str, Any] | None:
+    timeframe = str(signal.get("runner_structure_timeframe") or "")
+    if timeframe not in {"5m", "1h", "4h"}:
+        return None
+
+    import pandas as pd
+
+    limits = {"5m": 160, "1h": 160, "4h": 220}
+    frame = client.get_klines(
+        str(signal["symbol"]),
+        timeframe,
+        limits[timeframe],
+        as_of=pd.Timestamp(now),
+    )
+    if frame is None or frame.empty:
+        return None
+
+    latest = frame.iloc[-1]
+    latest_close = float(latest["close"])
+    close_time = latest.get("close_time")
+    if close_time is None:
+        return None
+
+    zones = snr.build_zones_for_frame(
+        frame,
+        timeframe=timeframe,
+        include_pivots=True,
+        include_donchian=False,
+    )
+    merged = snr.recompute_support_resistance(
+        {timeframe: zones},
+        entry_reference=latest_close,
+    )
+    support = (
+        merged.get("nearest_support")
+        if isinstance(merged.get("nearest_support"), Mapping)
+        else {}
+    )
+    evidence: dict[str, Any] = {
+        "timeframe": timeframe,
+        "closed_bar_at": pd.Timestamp(close_time).isoformat(),
+        "close": latest_close,
+        "structural_invalid_long": merged.get("structural_invalid"),
+        "support_available_at": support.get("available_at"),
+        "support_origin_at": support.get("origin_at"),
+        "support_method": support.get("method"),
+        "source": "EXISTING_SNR_CONFIRMED_STRUCTURE",
+    }
+
+    guard_tf = str(signal.get("runner_higher_timeframe_guard") or "")
+    if guard_tf == "1d":
+        guard = client.get_klines(
+            str(signal["symbol"]),
+            "1d",
+            40,
+            as_of=pd.Timestamp(now),
+        )
+        if guard is not None and not guard.empty:
+            row = guard.iloc[-1]
+            guard_close_time = row.get("close_time")
+            if guard_close_time is not None:
+                evidence["higher_timeframe_guard"] = {
+                    "timeframe": "1d",
+                    "closed_bar_at": pd.Timestamp(guard_close_time).isoformat(),
+                    "close": float(row["close"]),
+                }
+    return evidence
+
+
 def _settle_one(
     state_root: Path,
     signal: Mapping[str, Any],
@@ -1585,6 +1661,16 @@ def _settle_one(
         if stamp is None or stamp <= anchor:
             continue
         current = apply_bar(current, row)
+
+    if position_state(current) == "RUNNER_ACTIVE_20":
+        evidence = _runner_structure_evidence(
+            client=client,
+            signal=current,
+            now=now,
+        )
+        if evidence is not None:
+            current = apply_runner_structure(current, evidence)
+            current["paper_position_accounting"] = paper_position_accounting(current)
     _save_signal(state_root, current)
 
     telegram = None

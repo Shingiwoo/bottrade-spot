@@ -714,3 +714,40 @@ def test_s5_canonical_ready_freezes_exact_sonar_lineage_without_ready_authority(
     assert lineage["decision_authority"] == "NONE"
     assert lineage["used_for_ready_decision"] is False
 
+
+
+def _target_state_runner_v2():
+    state = _target_state()
+    plan = state["contexts"][0]["exit_plan"]
+    plan.update({
+        "runner_exit_policy_id": "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2",
+        "runner_structure_timeframe": "5m",
+        "runner_higher_timeframe_guard": None,
+        "runner_invalidation_floor_target_level": 2,
+        "runner_invalidation_fresh_after_activation": True,
+        "runner_invalidation_ratchet": "NON_DECREASING_LONG",
+        "runner_close_confirmation": "CLOSED_RUNNER_TIMEFRAME_BAR",
+        "runner_max_hold_mode": "ELAPSED",
+        "runner_max_hold_seconds": 4 * 60 * 60,
+        "runner_timezone": "Asia/Jakarta",
+        "stop_management_policy_id": "RUNNER_FRESH_STRUCTURE_RATCHET_V2",
+    })
+    return state
+
+
+def test_runner_v2_contract_reaches_canonical_plan_candidate():
+    state = _build(target=_target_state_runner_v2())
+    row = state["contexts"][0]
+    assert row["plan_status"] == "CANONICAL_PLAN_CANDIDATE"
+    assert row["plan_complete"] is True
+    assert row["plan"]["exit_plan"]["runner_exit_policy_id"] == "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2"
+    assert row["plan"]["exit_plan"]["runner_structure_timeframe"] == "5m"
+
+
+def test_runner_v2_wrong_lane_timeframe_fails_closed():
+    target = _target_state_runner_v2()
+    target["contexts"][0]["exit_plan"]["runner_structure_timeframe"] = "1h"
+    state = _build(target=target)
+    row = state["contexts"][0]
+    assert row["plan_complete"] is False
+    assert "STANDARD_RUNNER_STRUCTURE_TIMEFRAME_INVALID" in row["reason_codes"]

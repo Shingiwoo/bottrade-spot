@@ -9,10 +9,11 @@ decision/update packets.
 """
 
 from copy import deepcopy
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import hashlib
 import json
 from typing import Any, Mapping
+from zoneinfo import ZoneInfo
 
 from screener_v33.spot_v4.unified_generation_requalification_v1 import (
     REENTRY_PREMIUM_WATCH_PCT,
@@ -21,10 +22,10 @@ from screener_v33.spot_v4.unified_generation_requalification_v1 import (
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "4.0.0"
+SCHEMA_VERSION = "4.1.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1", "STANDARD_60_20_20_REFERENCE_V1"}
-TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
+TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "RUNNER_CLOSED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
 POSITION_TERMINAL_STATES = {
     "CLOSED_TP1",
     "CLOSED_INVALID",
@@ -32,6 +33,7 @@ POSITION_TERMINAL_STATES = {
     "CLOSED_PRE_TP1_FAILURE",
     "CLOSED_DUPLICATE_OWNER_RECONCILIATION",
     "CLOSED_EXECUTION_REJECTED",
+    "CLOSED_RUNNER",
 }
 
 PAPER_POSITION_MANAGEMENT_POLICY_ID = "PRE_TP1_FAILURE_V2"
@@ -91,6 +93,12 @@ def economic_close_event(signal: Mapping[str, Any]) -> dict[str, Any] | None:
         "PRE_TP1_FAILURE_EXIT",
     )
     add(signal.get("invalid_at"), 3, "CLOSED_INVALID", "STRUCTURAL_INVALIDATION")
+    add(
+        signal.get("runner_closed_at"),
+        4,
+        "CLOSED_RUNNER",
+        str(signal.get("runner_exit_reason") or "RUNNER_EXIT"),
+    )
     state = str(signal.get("state") or "")
     if state == "EXECUTION_REJECTED" and not signal.get("execution_rejected_at"):
         add(signal.get("observed_at"), 0, "CLOSED_EXECUTION_REJECTED", "EXECUTION_REJECTED_STATE_FALLBACK")
@@ -174,7 +182,33 @@ STANDARD_TP1_FRACTION = 0.60
 STANDARD_TP2_FRACTION = 0.20
 STANDARD_RUNNER_FRACTION = 0.20
 STANDARD_RUNNER_ACTIVATION_LEVEL = 2
-STANDARD_RUNNER_EXIT_POLICY_ID = "STRUCTURAL_INVALIDATION_ONLY_V1"
+LEGACY_STANDARD_RUNNER_EXIT_POLICY_ID = "STRUCTURAL_INVALIDATION_ONLY_V1"
+STANDARD_RUNNER_EXIT_POLICY_ID = "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2"
+SUPPORTED_STANDARD_RUNNER_EXIT_POLICIES = {
+    LEGACY_STANDARD_RUNNER_EXIT_POLICY_ID,
+    STANDARD_RUNNER_EXIT_POLICY_ID,
+}
+RUNNER_TIMEZONE = ZoneInfo("Asia/Jakarta")
+RUNNER_LANE_DEFAULTS = {
+    "FAST": {
+        "structure_timeframe": "5m",
+        "higher_timeframe_guard": None,
+        "max_hold_mode": "ELAPSED",
+        "max_hold_seconds": 4 * 60 * 60,
+    },
+    "MEDIUM": {
+        "structure_timeframe": "1h",
+        "higher_timeframe_guard": None,
+        "max_hold_mode": "SAME_WIB_DAY",
+        "max_hold_seconds": None,
+    },
+    "SWING": {
+        "structure_timeframe": "4h",
+        "higher_timeframe_guard": "1d",
+        "max_hold_mode": "ELAPSED",
+        "max_hold_seconds": 30 * 24 * 60 * 60,
+    },
+}
 MAX_EXECUTION_ENTRY_DRIFT_PCT = float(REENTRY_PREMIUM_WATCH_PCT)
 
 
@@ -494,6 +528,8 @@ def paper_position_accounting(signal: Mapping[str, Any]) -> dict[str, Any]:
                 _float(signal.get("invalidation_exit_price"))
                 or _float(signal.get("invalid_below"))
             )
+        elif reason.startswith("RUNNER_"):
+            residual_price = _float(signal.get("runner_exit_price"))
         else:
             residual_price = _float(signal.get("current_price")) or fill
         if residual_price is not None and residual_price > 0:
@@ -663,8 +699,33 @@ def validate_ready_row(row: Mapping[str, Any]) -> tuple[bool, list[str]]:
             failures.append("STANDARD_RUNNER_FRACTION_INVALID")
         if int(exit_plan.get("runner_activation_after_target_level") or 0) != STANDARD_RUNNER_ACTIVATION_LEVEL:
             failures.append("STANDARD_RUNNER_ACTIVATION_INVALID")
-        if str(exit_plan.get("runner_exit_policy_id") or "") != STANDARD_RUNNER_EXIT_POLICY_ID:
+        runner_exit_policy = str(exit_plan.get("runner_exit_policy_id") or "")
+        if runner_exit_policy not in SUPPORTED_STANDARD_RUNNER_EXIT_POLICIES:
             failures.append("STANDARD_RUNNER_EXIT_POLICY_INVALID")
+        if runner_exit_policy == STANDARD_RUNNER_EXIT_POLICY_ID:
+            lane = str(plan.get("lane") or "").upper()
+            expected_rule = RUNNER_LANE_DEFAULTS.get(lane)
+            if expected_rule is None:
+                failures.append("STANDARD_RUNNER_LANE_INVALID")
+            else:
+                if str(exit_plan.get("runner_structure_timeframe") or "") != expected_rule["structure_timeframe"]:
+                    failures.append("STANDARD_RUNNER_STRUCTURE_TIMEFRAME_INVALID")
+                if exit_plan.get("runner_higher_timeframe_guard") != expected_rule["higher_timeframe_guard"]:
+                    failures.append("STANDARD_RUNNER_HTF_GUARD_INVALID")
+                if int(exit_plan.get("runner_invalidation_floor_target_level") or 0) != 2:
+                    failures.append("STANDARD_RUNNER_FLOOR_INVALID")
+                if exit_plan.get("runner_invalidation_fresh_after_activation") is not True:
+                    failures.append("STANDARD_RUNNER_FRESHNESS_GUARD_MISSING")
+                if str(exit_plan.get("runner_invalidation_ratchet") or "") != "NON_DECREASING_LONG":
+                    failures.append("STANDARD_RUNNER_RATCHET_INVALID")
+                if str(exit_plan.get("runner_close_confirmation") or "") != "CLOSED_RUNNER_TIMEFRAME_BAR":
+                    failures.append("STANDARD_RUNNER_CLOSE_CONFIRMATION_INVALID")
+                if str(exit_plan.get("runner_max_hold_mode") or "") != expected_rule["max_hold_mode"]:
+                    failures.append("STANDARD_RUNNER_MAX_HOLD_MODE_INVALID")
+                if exit_plan.get("runner_max_hold_seconds") != expected_rule["max_hold_seconds"]:
+                    failures.append("STANDARD_RUNNER_MAX_HOLD_INVALID")
+                if str(exit_plan.get("runner_timezone") or "") != "Asia/Jakarta":
+                    failures.append("STANDARD_RUNNER_TIMEZONE_INVALID")
         if exit_plan.get("break_even_auto_move_allowed") is not False:
             failures.append("STANDARD_BREAK_EVEN_AUTO_MOVE_FORBIDDEN")
     if exit_plan.get("trailing_allowed") is not False:
@@ -817,6 +878,21 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         "duplicate_owner_reconciliation_at": None,
         "duplicate_owner_reconciliation_reason": None,
         "duplicate_owner_signal_ids": [],
+        "runner_management_policy_id": None,
+        "runner_activated_at": None,
+        "runner_invalidation_price": None,
+        "runner_invalidation_previous_price": None,
+        "runner_invalidation_source": None,
+        "runner_invalidation_source_available_at": None,
+        "runner_structure_timeframe": None,
+        "runner_higher_timeframe_guard": None,
+        "runner_structure_last_closed_at": None,
+        "runner_max_hold_mode": None,
+        "runner_max_hold_until": None,
+        "runner_closed_at": None,
+        "runner_exit_price": None,
+        "runner_exit_reason": None,
+        "runner_exit_source_timeframe": None,
         "observed_at": str(row["ready_at"]),
         "exit_profile": plan.get("exit_profile"),
         "exit_plan": deepcopy(plan.get("exit_plan") or {}),
@@ -937,6 +1013,203 @@ def _apply_pre_tp1_failure_policy(
     return updated
 
 
+def _runner_rule(signal: Mapping[str, Any]) -> dict[str, Any] | None:
+    exit_plan = signal.get("exit_plan") if isinstance(signal.get("exit_plan"), Mapping) else {}
+    if str(exit_plan.get("exit_policy_id") or "") != STANDARD_EXIT_POLICY_ID:
+        return None
+    lane = str(signal.get("lane") or "").upper()
+    default = RUNNER_LANE_DEFAULTS.get(lane)
+    if default is None:
+        return None
+
+    policy_id = str(exit_plan.get("runner_exit_policy_id") or "")
+    if policy_id == STANDARD_RUNNER_EXIT_POLICY_ID:
+        return {
+            "policy_id": STANDARD_RUNNER_EXIT_POLICY_ID,
+            "structure_timeframe": str(exit_plan.get("runner_structure_timeframe") or default["structure_timeframe"]),
+            "higher_timeframe_guard": exit_plan.get("runner_higher_timeframe_guard"),
+            "max_hold_mode": str(exit_plan.get("runner_max_hold_mode") or default["max_hold_mode"]),
+            "max_hold_seconds": exit_plan.get("runner_max_hold_seconds"),
+        }
+    if policy_id == LEGACY_STANDARD_RUNNER_EXIT_POLICY_ID:
+        # Forward-only PAPER management upgrade. The immutable M21 plan/hash is
+        # not rewritten; only post-TP2 execution management uses the V2 rule.
+        return {
+            "policy_id": STANDARD_RUNNER_EXIT_POLICY_ID,
+            "structure_timeframe": default["structure_timeframe"],
+            "higher_timeframe_guard": default["higher_timeframe_guard"],
+            "max_hold_mode": default["max_hold_mode"],
+            "max_hold_seconds": default["max_hold_seconds"],
+        }
+    return None
+
+
+def _runner_deadline(*, activated_at: datetime, rule: Mapping[str, Any]) -> datetime:
+    mode = str(rule.get("max_hold_mode") or "")
+    if mode == "SAME_WIB_DAY":
+        local = activated_at.astimezone(RUNNER_TIMEZONE)
+        next_midnight = (local + timedelta(days=1)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        return next_midnight.astimezone(UTC)
+    seconds = int(rule.get("max_hold_seconds") or 0)
+    if seconds <= 0:
+        raise ValueError("RUNNER_MAX_HOLD_INVALID")
+    return activated_at + timedelta(seconds=seconds)
+
+
+def initialize_runner_management(signal: Mapping[str, Any]) -> dict[str, Any]:
+    updated = deepcopy(dict(signal))
+    rule = _runner_rule(updated)
+    first_hit = updated.get("first_hit_at") if isinstance(updated.get("first_hit_at"), Mapping) else {}
+    activated_at = _parse_ts(first_hit.get("TP2"))
+    if rule is None or activated_at is None:
+        return updated
+
+    tp2 = _target_price(updated, 2)
+    if tp2 is None or tp2 <= 0:
+        raise ValueError("RUNNER_TP2_FLOOR_MISSING")
+
+    existing = _float(updated.get("runner_invalidation_price"))
+    floor = float(tp2)
+    current = max(floor, existing or floor)
+    deadline = _parse_ts(updated.get("runner_max_hold_until"))
+    if deadline is None:
+        deadline = _runner_deadline(activated_at=activated_at, rule=rule)
+
+    updated["runner_management_policy_id"] = STANDARD_RUNNER_EXIT_POLICY_ID
+    updated["runner_activated_at"] = activated_at.isoformat().replace("+00:00", "Z")
+    updated["runner_invalidation_price"] = current
+    updated["runner_invalidation_source"] = (
+        updated.get("runner_invalidation_source") or "TP2_LOCK"
+    )
+    updated["runner_invalidation_source_available_at"] = (
+        updated.get("runner_invalidation_source_available_at")
+        or updated["runner_activated_at"]
+    )
+    updated["runner_structure_timeframe"] = rule["structure_timeframe"]
+    updated["runner_higher_timeframe_guard"] = rule["higher_timeframe_guard"]
+    updated["runner_max_hold_mode"] = rule["max_hold_mode"]
+    updated["runner_max_hold_until"] = deadline.isoformat().replace("+00:00", "Z")
+    return updated
+
+
+def apply_runner_structure(
+    signal: Mapping[str, Any],
+    evidence: Mapping[str, Any],
+) -> dict[str, Any]:
+    updated = initialize_runner_management(signal)
+    if position_state(updated) != "RUNNER_ACTIVE_20":
+        return updated
+    if updated.get("runner_closed_at"):
+        return updated
+
+    activated_at = _parse_ts(updated.get("runner_activated_at"))
+    if activated_at is None:
+        return updated
+    expected_tf = str(updated.get("runner_structure_timeframe") or "")
+    timeframe = str(evidence.get("timeframe") or "")
+    if timeframe != expected_tf:
+        return updated
+
+    closed_at = _parse_ts(evidence.get("closed_bar_at"))
+    latest_close = _float(evidence.get("close"))
+    if closed_at is None or latest_close is None or closed_at <= activated_at:
+        return updated
+
+    tp2 = _target_price(updated, 2)
+    if tp2 is None:
+        return updated
+    previous = _float(updated.get("runner_invalidation_price")) or float(tp2)
+    candidate = float(tp2)
+    source = "TP2_LOCK"
+    source_available_at = updated.get("runner_activated_at")
+
+    structural = _float(evidence.get("structural_invalid_long"))
+    support_available_at = _parse_ts(evidence.get("support_available_at"))
+    if (
+        structural is not None
+        and structural > candidate
+        and support_available_at is not None
+        and support_available_at > activated_at
+    ):
+        candidate = structural
+        source = "FRESH_CONFIRMED_STRUCTURE"
+        source_available_at = support_available_at.isoformat().replace("+00:00", "Z")
+
+    ratcheted = max(previous, candidate)
+    if ratcheted > previous + 1e-12:
+        updated["runner_invalidation_previous_price"] = previous
+        updated["runner_invalidation_price"] = ratcheted
+        updated["runner_invalidation_source"] = source
+        updated["runner_invalidation_source_available_at"] = source_available_at
+    else:
+        updated["runner_invalidation_price"] = previous
+
+    updated["runner_structure_last_closed_at"] = closed_at.isoformat().replace("+00:00", "Z")
+
+    if latest_close <= float(updated["runner_invalidation_price"]):
+        updated["runner_closed_at"] = updated["runner_structure_last_closed_at"]
+        updated["runner_exit_price"] = latest_close
+        updated["runner_exit_reason"] = "RUNNER_STRUCTURAL_INVALIDATION"
+        updated["runner_exit_source_timeframe"] = expected_tf
+        updated["state"] = "RUNNER_CLOSED"
+        updated["observation_state"] = "RUNNER_CLOSED"
+        updated["position_state"] = "CLOSED_RUNNER"
+        updated["position_closed_at"] = updated["runner_closed_at"]
+        updated["paper_position_accounting"] = paper_position_accounting(updated)
+        return updated
+
+    guard = evidence.get("higher_timeframe_guard")
+    expected_guard = str(updated.get("runner_higher_timeframe_guard") or "")
+    if expected_guard and isinstance(guard, Mapping):
+        guard_tf = str(guard.get("timeframe") or "")
+        guard_at = _parse_ts(guard.get("closed_bar_at"))
+        guard_close = _float(guard.get("close"))
+        if (
+            guard_tf == expected_guard
+            and guard_at is not None
+            and guard_at > activated_at
+            and guard_close is not None
+            and guard_close <= float(updated["runner_invalidation_price"])
+        ):
+            updated["runner_closed_at"] = guard_at.isoformat().replace("+00:00", "Z")
+            updated["runner_exit_price"] = guard_close
+            updated["runner_exit_reason"] = "RUNNER_HTF_GUARD_INVALIDATION"
+            updated["runner_exit_source_timeframe"] = expected_guard
+            updated["state"] = "RUNNER_CLOSED"
+            updated["observation_state"] = "RUNNER_CLOSED"
+            updated["position_state"] = "CLOSED_RUNNER"
+            updated["position_closed_at"] = updated["runner_closed_at"]
+            updated["paper_position_accounting"] = paper_position_accounting(updated)
+    return updated
+
+
+def _apply_runner_max_hold(
+    signal: Mapping[str, Any],
+    bar: Mapping[str, Any],
+) -> dict[str, Any]:
+    updated = initialize_runner_management(signal)
+    if position_state(updated) != "RUNNER_ACTIVE_20" or updated.get("runner_closed_at"):
+        return updated
+    deadline = _parse_ts(updated.get("runner_max_hold_until"))
+    bar_at = _parse_ts(
+        bar.get("open_time") or bar.get("timestamp") or bar.get("time") or bar.get("close_time")
+    )
+    if deadline is None or bar_at is None or bar_at < deadline:
+        return updated
+    close = _float(bar.get("close")) or _float(updated.get("current_price"))
+    if close is None:
+        return updated
+    updated["runner_closed_at"] = bar_at.isoformat().replace("+00:00", "Z")
+    updated["runner_exit_price"] = close
+    updated["runner_exit_reason"] = "RUNNER_MAX_HOLD_EXPIRED"
+    updated["runner_exit_source_timeframe"] = "1m"
+    updated["state"] = "RUNNER_CLOSED"
+    updated["observation_state"] = "RUNNER_CLOSED"
+    return updated
+
+
 def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, Any]:
     before_plan_hash = str(signal.get("plan_hash") or "")
     before_targets_hash = str(signal.get("targets_sha256") or "")
@@ -994,14 +1267,24 @@ def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, An
             return updated
 
     working_signal = signal
-    if (
-        str(signal.get("state") or "") == "TARGETS_REACHED"
-        and position_state(signal) == "RUNNER_ACTIVE_20"
-    ):
-        working_signal = deepcopy(dict(signal))
-        working_signal["state"] = "RUNNER_ACTIVE"
+    runner_was_active = (
+        str((signal.get("exit_plan") or {}).get("exit_policy_id") or "")
+        == STANDARD_EXIT_POLICY_ID
+        and bool((signal.get("first_hit_at") or {}).get("TP2"))
+        and _runner_rule(signal) is not None
+    )
+    if runner_was_active:
+        working_signal = initialize_runner_management(signal)
+        if str(working_signal.get("state") or "") == "TARGETS_REACHED":
+            working_signal["state"] = "RUNNER_ACTIVE"
+        # The immutable entry invalidation remains stored in invalid_below and
+        # the M21 plan. It is not an active runner stop after TP2.
+        working_signal = deepcopy(dict(working_signal))
+        working_signal["invalid_below"] = -1.0
     prior_invalid_at = signal.get("invalid_at")
     updated = apply_1m_bar(working_signal, bar)
+    if runner_was_active:
+        updated["invalid_below"] = signal.get("invalid_below")
     raw_observation_state = str(updated.get("state") or "")
     if prior_fill_at is None and updated.get("fill_at") is not None:
         updated["paper_fill_model"] = "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_PAPER_ADMISSION"
@@ -1029,6 +1312,14 @@ def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, An
                 "MIN_STRUCTURAL_INVALIDATION_AND_CLOSED_1M_CLOSE_CONSERVATIVE_V1"
             )
     updated = _apply_pre_tp1_failure_policy(updated, bar)
+    if (
+        str((updated.get("exit_plan") or {}).get("exit_policy_id") or "")
+        == STANDARD_EXIT_POLICY_ID
+        and (updated.get("first_hit_at") or {}).get("TP2")
+        and economic_close_event(updated) is None
+    ):
+        updated = initialize_runner_management(updated)
+        updated = _apply_runner_max_hold(updated, bar)
     close_event = economic_close_event(updated)
     if (
         close_event is None
