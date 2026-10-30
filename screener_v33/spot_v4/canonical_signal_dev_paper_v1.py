@@ -21,7 +21,7 @@ from screener_v33.spot_v4.unified_generation_requalification_v1 import (
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "2.0.0"
+SCHEMA_VERSION = "3.0.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
@@ -155,8 +155,11 @@ def _float(value: Any) -> float | None:
         return None
 
 
-MIN_EXECUTION_TP1_EDGE_PCT = 4.0
-MIN_EXECUTION_TP1_RR = 2.0
+MIN_EXECUTION_TP1_EDGE_PCT = 0.0
+MIN_EXECUTION_TP1_RR = 0.0
+MIN_EXECUTION_NET_TP1_RETURN_PCT = 1.0
+MARKET_BUY_TAKER_FEE_RATE = 0.001
+MARKET_SELL_TAKER_FEE_RATE = 0.001
 MAX_EXECUTION_ENTRY_DRIFT_PCT = float(REENTRY_PREMIUM_WATCH_PCT)
 
 
@@ -168,6 +171,9 @@ def evaluate_execution_geometry(
     targets: Any,
     min_tp1_edge_pct: float = MIN_EXECUTION_TP1_EDGE_PCT,
     min_tp1_rr: float = MIN_EXECUTION_TP1_RR,
+    min_net_tp1_return_pct: float = MIN_EXECUTION_NET_TP1_RETURN_PCT,
+    market_buy_fee_rate: float = MARKET_BUY_TAKER_FEE_RATE,
+    market_sell_fee_rate: float = MARKET_SELL_TAKER_FEE_RATE,
     max_entry_drift_pct: float = MAX_EXECUTION_ENTRY_DRIFT_PCT,
 ) -> dict[str, Any]:
     """Fail-closed PAPER execution geometry from the price actually actionable now.
@@ -200,6 +206,17 @@ def evaluate_execution_geometry(
     planned_rr = None
     reward_retention_pct = None
     risk_expansion_ratio = None
+    net_tp1_return_pct = None
+    estimated_total_market_fee_pct = None
+    buy_fee = _float(market_buy_fee_rate)
+    sell_fee = _float(market_sell_fee_rate)
+    min_net = _float(min_net_tp1_return_pct)
+    if (
+        buy_fee is None or buy_fee < 0 or buy_fee >= 1
+        or sell_fee is None or sell_fee < 0 or sell_fee >= 1
+        or min_net is None or min_net < 0
+    ):
+        reasons.append("EXECUTION_FEE_POLICY_INVALID")
     if not reasons and price is not None and entry is not None and invalid is not None and tp1 is not None:
         drift_pct = (price / entry - 1.0) * 100.0
         if entry > invalid and tp1 > entry:
@@ -213,13 +230,26 @@ def evaluate_execution_geometry(
         if price > invalid and price < tp1:
             if drift_pct >= float(max_entry_drift_pct) - 1e-9:
                 reasons.append("EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED")
-            edge_pct = (tp1 / price - 1.0) * 100.0
+            gross_ratio = tp1 / price
+            edge_pct = (gross_ratio - 1.0) * 100.0
             risk_pct = (price - invalid) / price * 100.0
             rr = (tp1 - price) / (price - invalid)
+            # Existing Spot V4 fee semantics: market BUY incurs taker fee on
+            # entry notional and market SELL incurs taker fee on TP proceeds.
+            # This intentionally uses the existing conservative 0.1%/side
+            # policy rather than inventing a new authenticated commission path.
+            net_tp1_return_pct = (
+                gross_ratio * (1.0 - sell_fee) - 1.0 - buy_fee
+            ) * 100.0
+            estimated_total_market_fee_pct = (
+                buy_fee + gross_ratio * sell_fee
+            ) * 100.0
             if edge_pct + 1e-9 < float(min_tp1_edge_pct):
                 reasons.append("EXECUTION_TP1_EDGE_BELOW_MINIMUM")
             if rr + 1e-9 < float(min_tp1_rr):
                 reasons.append("EXECUTION_TP1_RR_BELOW_MINIMUM")
+            if net_tp1_return_pct + 1e-9 < float(min_net):
+                reasons.append("EXECUTION_TP1_NET_BELOW_MINIMUM")
             if planned_edge_pct not in (None, 0):
                 reward_retention_pct = edge_pct / planned_edge_pct * 100.0
             if planned_risk_pct not in (None, 0):
@@ -240,12 +270,16 @@ def evaluate_execution_geometry(
         rr is not None
         and rr + 1e-9 >= float(min_tp1_rr)
     )
+    tp1_net_ok = bool(
+        net_tp1_return_pct is not None
+        and net_tp1_return_pct + 1e-9 >= float(min_net or 0.0)
+    )
     anti_chase_ok = entry_distance_ok
     current_resistance_ok = bool(
         price is not None
         and tp1 is not None
         and price < tp1
-        and tp1_edge_ok
+        and tp1_net_ok
     )
     slippage_allowance_pct = None
     if drift_pct is not None:
@@ -267,17 +301,27 @@ def evaluate_execution_geometry(
         "planned_risk_pct": planned_risk_pct,
         "planned_tp1_rr": planned_rr,
         "effective_tp1_return_pct": edge_pct,
+        "gross_tp1_return_pct": edge_pct,
+        "net_tp1_return_pct": net_tp1_return_pct,
         "effective_risk_pct": risk_pct,
         "effective_tp1_rr": rr,
         "current_resistance_room_pct": edge_pct,
+        "estimated_total_market_fee_pct": estimated_total_market_fee_pct,
+        "market_buy_fee_rate": buy_fee,
+        "market_sell_fee_rate": sell_fee,
+        "fee_policy": "EXISTING_CONSERVATIVE_MARKET_TAKER_0_1PCT_PER_SIDE_V1",
         "reward_retention_pct": reward_retention_pct,
         "risk_expansion_ratio": risk_expansion_ratio,
         "maximum_entry_drift_pct": float(max_entry_drift_pct),
         "minimum_tp1_edge_pct": float(min_tp1_edge_pct),
         "minimum_tp1_rr": float(min_tp1_rr),
+        "minimum_net_tp1_return_pct": float(min_net or 0.0),
+        "gross_edge_hard_gate": bool(float(min_tp1_edge_pct) > 0),
+        "effective_rr_hard_gate": bool(float(min_tp1_rr) > 0),
         "slippage_allowance_pct": slippage_allowance_pct,
         "acceptance_checks": {
             "ENTRY_DISTANCE_OK": entry_distance_ok,
+            "TP1_NET_OK": tp1_net_ok,
             "TP1_EDGE_OK": tp1_edge_ok,
             "EFFECTIVE_RR_OK": effective_rr_ok,
             "ANTI_CHASE_OK": anti_chase_ok,

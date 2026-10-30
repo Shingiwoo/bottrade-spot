@@ -58,6 +58,9 @@ from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     MODEL,
     SCHEMA_VERSION,
     EXPECTED_READY_OWNER,
+    MARKET_BUY_TAKER_FEE_RATE,
+    MARKET_SELL_TAKER_FEE_RATE,
+    MIN_EXECUTION_NET_TP1_RETURN_PCT,
     PAPER_POSITION_MANAGEMENT_POLICY,
     PAPER_POSITION_MANAGEMENT_POLICY_ID,
     TERMINAL_STATES,
@@ -474,7 +477,8 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
     geometry = fill_geometry or admission_geometry
     execution_note = ""
     if geometry:
-        effective_edge = geometry.get("effective_tp1_return_pct")
+        gross_edge = geometry.get("gross_tp1_return_pct")
+        net_edge = geometry.get("net_tp1_return_pct")
         effective_rr = geometry.get("effective_tp1_rr")
         price_label = (
             "Paper fill" if signal.get("fill_price") is not None else "Harga saat sinyal"
@@ -488,12 +492,17 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
             "\n\nEksekusi"
             + f"\n{price_label}: <code>{_fmt_exec_price(price_value)}</code>"
             + (
-                f"\nEdge efektif ke TP1: <b>{float(effective_edge):+.2f}%</b>"
-                if effective_edge is not None
+                f"\nGross ke TP1: <b>{float(gross_edge):+.2f}%</b>"
+                if gross_edge is not None
                 else ""
             )
             + (
-                f" | RR efektif: <b>{float(effective_rr):.2f}R</b>"
+                f" | Net setelah fee: <b>{float(net_edge):+.2f}%</b>"
+                if net_edge is not None
+                else ""
+            )
+            + (
+                f" | RR observasi: <b>{float(effective_rr):.2f}R</b>"
                 if effective_rr is not None
                 else ""
             )
@@ -2035,7 +2044,12 @@ def run_cycle(
             ),
             "minimum_tp1_edge_pct": 0.0,
             "minimum_tp1_rr": 0.0,
-            "price_source": "BINANCE_SPOT_TICKER_ASK_PRICE_FALLBACK_LAST_PRICE",
+            "minimum_net_tp1_return_pct": MIN_EXECUTION_NET_TP1_RETURN_PCT,
+            "market_buy_fee_rate": MARKET_BUY_TAKER_FEE_RATE,
+            "market_sell_fee_rate": MARKET_SELL_TAKER_FEE_RATE,
+            "gross_edge_hard_gate": False,
+            "effective_rr_hard_gate": False,
+            "price_source": "BINANCE_SPOT_TICKER_ASK_PRICE_WITH_LAST_PRICE_FALLBACK",
             "fail_closed_on_market_price_unavailable": True,
             "canonical_plan_mutation": False,
             "live_order_change": False,
