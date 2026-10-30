@@ -66,18 +66,18 @@ class StructuralTargetsNoCapTest(unittest.TestCase):
 
 
 class PaperUsesLineNotFourPercentTest(unittest.TestCase):
-    def test_wld_remains_execution_negative_control_under_master_p4(self):
+    def test_wld_structural_target_passes_when_net_after_two_market_fees_exceeds_one_percent(self):
         out = evaluate_execution_geometry(
             execution_price=.5812, entry_reference=.5773, invalid_below=.5726761,
             targets=[{"price": .6004}],
         )
-        self.assertFalse(out["passed"])
-        self.assertIn("EXECUTION_TP1_EDGE_BELOW_MINIMUM", out["reasons"])
-        self.assertAlmostEqual(out["effective_tp1_return_pct"], 3.30350997935307, places=5)
-        self.assertEqual(out["minimum_tp1_edge_pct"], 4.0)
-        self.assertEqual(out["minimum_tp1_rr"], 2.0)
-        self.assertFalse(out["acceptance_checks"]["TP1_EDGE_OK"])
-        self.assertTrue(out["acceptance_checks"]["EFFECTIVE_RR_OK"])
+        self.assertTrue(out["passed"], out["reasons"])
+        self.assertAlmostEqual(out["gross_tp1_return_pct"], 3.30350997935307, places=5)
+        self.assertAlmostEqual(out["net_tp1_return_pct"], 3.100206469373712, places=5)
+        self.assertEqual(out["minimum_tp1_edge_pct"], 0.0)
+        self.assertEqual(out["minimum_tp1_rr"], 0.0)
+        self.assertEqual(out["minimum_net_tp1_return_pct"], 1.0)
+        self.assertTrue(out["acceptance_checks"]["TP1_NET_OK"])
 
     def test_target_consumed_still_rejected(self):
         out = evaluate_execution_geometry(

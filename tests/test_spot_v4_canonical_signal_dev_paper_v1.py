@@ -952,8 +952,7 @@ def test_execution_geometry_rejects_three_percent_stale_entry_without_rebase(mod
         targets=[{"level": 1, "price": 1.08}],
     )
     assert geometry["passed"] is False
-    assert "EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED" in geometry["reasons"]
-    assert "EXECUTION_TP1_RR_BELOW_MINIMUM" in geometry["reasons"]
+    assert geometry["reasons"] == ["EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED"]
     assert geometry["maximum_entry_drift_pct"] == 3.0
     assert geometry["acceptance_checks"]["ENTRY_DISTANCE_OK"] is False
     assert geometry["acceptance_checks"]["ANTI_CHASE_OK"] is False
@@ -963,7 +962,7 @@ def test_execution_geometry_rejects_three_percent_stale_entry_without_rebase(mod
     assert geometry["risk_expansion_ratio"] == pytest.approx(1.941747572815534)
 
 
-def test_execution_geometry_rejects_positive_but_economically_consumed_geometry(mod):
+def test_execution_geometry_rejects_when_tp1_net_after_two_market_fees_is_below_one_percent(mod):
     geometry = mod.evaluate_execution_geometry(
         execution_price=1.01,
         entry_reference=1.0,
@@ -971,16 +970,24 @@ def test_execution_geometry_rejects_positive_but_economically_consumed_geometry(
         targets=[{"level": 1, "price": 1.015}],
     )
     assert geometry["passed"] is False
-    assert "EXECUTION_TP1_EDGE_BELOW_MINIMUM" in geometry["reasons"]
-    assert "EXECUTION_TP1_RR_BELOW_MINIMUM" in geometry["reasons"]
+    assert geometry["reasons"] == ["EXECUTION_TP1_NET_BELOW_MINIMUM"]
     assert geometry["entry_drift_pct"] == pytest.approx(1.0)
+    assert geometry["gross_tp1_return_pct"] == pytest.approx(0.4950495049504955)
+    assert geometry["net_tp1_return_pct"] == pytest.approx(0.2945544554455497)
+    assert geometry["estimated_total_market_fee_pct"] == pytest.approx(0.2004950495049505)
+    assert geometry["market_buy_fee_rate"] == pytest.approx(0.001)
+    assert geometry["market_sell_fee_rate"] == pytest.approx(0.001)
     assert geometry["acceptance_checks"] == {
         "ENTRY_DISTANCE_OK": True,
-        "TP1_EDGE_OK": False,
-        "EFFECTIVE_RR_OK": False,
+        "TP1_NET_OK": False,
+        "TP1_EDGE_OK": True,
+        "EFFECTIVE_RR_OK": True,
         "ANTI_CHASE_OK": True,
         "CURRENT_RESISTANCE_OK": False,
     }
+    assert geometry["minimum_net_tp1_return_pct"] == pytest.approx(1.0)
+    assert geometry["gross_edge_hard_gate"] is False
+    assert geometry["effective_rr_hard_gate"] is False
     assert geometry["slippage_allowance_pct"] == pytest.approx(2.0)
 
 
@@ -994,15 +1001,17 @@ def test_p4_dodo_good_execution_geometry_stays_actionable(mod):
         targets=[{"level": 1, "price": 0.02307}],
     )
     assert geometry["passed"] is True
-    assert geometry["effective_tp1_return_pct"] == pytest.approx(5.777166437414039)
+    assert geometry["gross_tp1_return_pct"] == pytest.approx(5.777166437414039)
+    assert geometry["net_tp1_return_pct"] == pytest.approx(5.571389270976635)
     assert geometry["effective_tp1_rr"] == pytest.approx(2.173875536999013)
     assert all(geometry["acceptance_checks"].values())
-    assert geometry["minimum_tp1_edge_pct"] == 4.0
-    assert geometry["minimum_tp1_rr"] == 2.0
+    assert geometry["minimum_tp1_edge_pct"] == 0.0
+    assert geometry["minimum_tp1_rr"] == 0.0
+    assert geometry["minimum_net_tp1_return_pct"] == 1.0
     assert geometry["slippage_allowance_pct"] == pytest.approx(0.701688555347088)
 
 
-def test_p4_current_trx_is_rejected_even_below_three_percent_drift(mod):
+def test_p4_current_trx_passes_when_net_tp1_is_above_one_percent_despite_low_rr(mod):
     geometry = mod.evaluate_execution_geometry(
         execution_price=0.3596,
         entry_reference=0.3512,
@@ -1010,33 +1019,63 @@ def test_p4_current_trx_is_rejected_even_below_three_percent_drift(mod):
         targets=[{"level": 1, "price": 0.364}],
     )
     assert geometry["entry_drift_pct"] == pytest.approx(2.3917995444191265)
+    assert geometry["gross_tp1_return_pct"] == pytest.approx(1.2235817575083408)
+    assert geometry["net_tp1_return_pct"] == pytest.approx(1.022358175750837)
+    assert geometry["effective_tp1_rr"] == pytest.approx(0.2134616871549563)
     assert geometry["acceptance_checks"]["ENTRY_DISTANCE_OK"] is True
     assert geometry["acceptance_checks"]["ANTI_CHASE_OK"] is True
-    assert geometry["acceptance_checks"]["TP1_EDGE_OK"] is False
-    assert geometry["acceptance_checks"]["EFFECTIVE_RR_OK"] is False
-    assert geometry["acceptance_checks"]["CURRENT_RESISTANCE_OK"] is False
-    assert geometry["passed"] is False
-    assert geometry["reasons"] == [
-        "EXECUTION_TP1_EDGE_BELOW_MINIMUM",
-        "EXECUTION_TP1_RR_BELOW_MINIMUM",
-    ]
+    assert geometry["acceptance_checks"]["TP1_NET_OK"] is True
+    assert geometry["acceptance_checks"]["EFFECTIVE_RR_OK"] is True
+    assert geometry["acceptance_checks"]["CURRENT_RESISTANCE_OK"] is True
+    assert geometry["effective_rr_hard_gate"] is False
+    assert geometry["passed"] is True
+    assert geometry["reasons"] == []
 
 
-def test_p4_bmt_and_nil_low_remaining_edge_are_rejected(mod):
-    fixtures = [
-        (0.03004, 0.02992, 0.0292, 0.03023),
-        (0.08726, 0.08511, 0.08438879, 0.08843),
-    ]
-    for execution, entry, invalid, tp1 in fixtures:
-        geometry = mod.evaluate_execution_geometry(
-            execution_price=execution,
-            entry_reference=entry,
-            invalid_below=invalid,
-            targets=[{"level": 1, "price": tp1}],
-        )
-        assert geometry["passed"] is False
-        assert geometry["acceptance_checks"]["TP1_EDGE_OK"] is False
-        assert geometry["acceptance_checks"]["EFFECTIVE_RR_OK"] is False
+def test_p4_bmt_fails_net_one_percent_but_nil_passes(mod):
+    bmt = mod.evaluate_execution_geometry(
+        execution_price=0.03004,
+        entry_reference=0.02992,
+        invalid_below=0.0292,
+        targets=[{"level": 1, "price": 0.03023}],
+    )
+    assert bmt["net_tp1_return_pct"] == pytest.approx(0.43185752330227045)
+    assert bmt["passed"] is False
+    assert bmt["reasons"] == ["EXECUTION_TP1_NET_BELOW_MINIMUM"]
+
+    nil = mod.evaluate_execution_geometry(
+        execution_price=0.08726,
+        entry_reference=0.08511,
+        invalid_below=0.08438879,
+        targets=[{"level": 1, "price": 0.08843}],
+    )
+    assert nil["net_tp1_return_pct"] == pytest.approx(1.1394797157918801)
+    assert nil["effective_tp1_rr"] < 2.0
+    assert nil["effective_rr_hard_gate"] is False
+    assert nil["passed"] is True
+
+
+def test_p4_exact_net_one_percent_boundary_uses_two_market_fees(mod):
+    # Solve gross ratio from net = gross*(1-sell_fee) - 1 - buy_fee.
+    gross_ratio_for_net_1pct = (1.0 + 0.001 + 0.01) / (1.0 - 0.001)
+    passing = mod.evaluate_execution_geometry(
+        execution_price=100.0,
+        entry_reference=100.0,
+        invalid_below=95.0,
+        targets=[{"level": 1, "price": 100.0 * gross_ratio_for_net_1pct}],
+    )
+    assert passing["net_tp1_return_pct"] == pytest.approx(1.0)
+    assert passing["passed"] is True
+
+    failing = mod.evaluate_execution_geometry(
+        execution_price=100.0,
+        entry_reference=100.0,
+        invalid_below=95.0,
+        targets=[{"level": 1, "price": 100.0 * (gross_ratio_for_net_1pct - 0.00001)}],
+    )
+    assert failing["net_tp1_return_pct"] < 1.0
+    assert failing["passed"] is False
+    assert failing["reasons"] == ["EXECUTION_TP1_NET_BELOW_MINIMUM"]
 
 
 def test_first_forward_fill_is_rejected_when_entry_drift_requires_rebase(mod):
