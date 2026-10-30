@@ -67,8 +67,34 @@ class MacroRoadmapPresentationTests(unittest.TestCase):
                              "publisher":"NAHB", "reference":"https://www.nahb.org/"},
             "decision_authority":"NONE","ready_effect":"NONE","execution_effect":"NONE",
         }
-        event["content_hash"]=_canonical_digest(event)
+        # Preserve the real M2 immutable identity/source/time contract.
+        import hashlib
+        event["lifecycle"] = "OFFICIAL_ACTUAL"
+        event["actual_status"] = "OFFICIAL_VERIFIED"
+        event["actual_source"]["source_id"] = "NAHB-OFFICIAL-TEST"
+        event["actual_source"]["retrieved_at"] = "2026-10-19T14:20:00Z"
+        scheduled = self.base["scheduled_events"][0]
+        details = {"event_name": "NAHB INDEX", "event_category": "",
+                   "scheduled_at_utc": scheduled["scheduled_at_utc"],
+                   "source_schedule": ""}
+        def short_hash(data):
+            return hashlib.sha256(json.dumps(
+                data, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=False, default=str).encode()).hexdigest()[:24]
+        event["event_identity"] = "MEVT-" + short_hash(details)
+        identity = {
+            "baseline_id": event["baseline_id"],
+            "event_identity": event["event_identity"],
+            "observed_at": event["observed_at"],
+            "actual_status": event["actual_status"],
+            "actual": event["actual"],
+            "actual_source_id": event["actual_source"]["source_id"],
+        }
+        event["event_state_id"] = "MES-" + short_hash(identity)
+        event["content_hash"] = _canonical_digest(event)
         path="events/NAHB-HMI-2026-10-19/latest.json"
+        self._write("events/NAHB-HMI-2026-10-19/" +
+                    event["event_state_id"] + ".json", event)
         self._write(path,event)
         got=build_macro_roadmap(self.research,now=self.when)
         self.assertEqual(got["events"][0]["correction"]["actual"],32)
