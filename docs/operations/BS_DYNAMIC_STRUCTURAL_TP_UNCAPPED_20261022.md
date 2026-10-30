@@ -1,3 +1,5 @@
+> **2026-10-30 Master Plan V3 P4 supersession note:** this document remains authoritative for **structural target sourcing** (M20 must use observed structural lines and must not invent percentage-spaced targets), but its statement that PAPER has no 4% / 2R execution-distance gate is superseded for **M22 admission only**. Master Plan V3 P4 requires the immutable READY geometry to remain economically executable at the current ask: remaining TP1 edge >= 4% and effective R:R >= 2R, alongside the existing <3% entry-drift anti-chase guard. This does not change or move the structural TP/SL; it only rejects execution when the current market has consumed too much of the frozen plan. M20 target correctness remains a separate P5 audit.
+
 # BS Dynamic Structural TP Policy — 2026-10-22
 
 ## Operator rule (supersedes archived fixed 4% research)

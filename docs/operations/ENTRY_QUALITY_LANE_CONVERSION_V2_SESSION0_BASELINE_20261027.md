@@ -3490,3 +3490,168 @@ P3 does **not** authorize three READY plans, parallel M19 rows, multi-parent the
 This is the intended closure under the Master Plan's feasibility branch: preserve causal hypotheses in the existing owner where feasible; stop when further expansion requires new lifecycle/authority architecture.
 
 **Next Master Plan issue: P4 — S8 Final Executable Entry Economics.**
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P4 Final Executable Entry Economics — REPAIR DONE / DEPLOY VERIFIED
+
+**Status: P4 CLOSED / HARMFUL PAPER ADMISSION DEFECT REPAIRED.**
+
+### Proven defect
+
+Master Plan V3 requires PAPER admission to evaluate the immutable decision plan against the currently executable price:
+
+`M18 frozen entry -> M19 qualification -> M20 TP1/SL -> M21 immutable READY -> M22 PAPER -> current executable price`.
+
+The active M22 owner already recalculated current entry drift, remaining TP1 edge and effective R:R, but its hard minimums had been set to zero:
+
+- `MIN_EXECUTION_TP1_EDGE_PCT=0.0`
+- `MIN_EXECUTION_TP1_RR=0.0`
+
+That allowed READY plans to be admitted while their current ask had economically consumed most of the original reward, as long as positive entry drift stayed below the independent 3% anti-chase ceiling.
+
+Natural current example:
+
+- TRXUSDT `BSP-965a70ae4ef38f266aeb6fdc`
+- frozen entry 0.3512
+- PAPER ask 0.3596
+- entry drift +2.3917995%
+- structural stop 0.3389874
+- TP1 0.3640
+- remaining TP1 edge 1.2235818%
+- effective R:R 0.2134617R
+- reward retention 33.5720%
+- risk expansion 1.6484x
+- historical PAPER decision: PASS / admitted
+
+This is harmful admission evidence: anti-chase alone was not sufficient to prove final executable economics.
+
+### Repair
+
+Existing owner only:
+
+- `screener_v33/spot_v4/canonical_signal_dev_paper_v1.py`
+- `scripts/spot_v4_canonical_signal_dev_paper_v1.py`
+
+Signal Dev PAPER schema: **1.7.0 -> 2.0.0**.
+
+Execution admission now requires, at current executable price:
+
+- remaining TP1 edge >= **4.0%**;
+- effective TP1 R:R >= **2.0R**;
+- positive entry drift remains < **3.0%**;
+- price remains above structural invalidation;
+- price remains below TP1.
+
+The gate emits explicit Master Plan P4 checks:
+
+- `ENTRY_DISTANCE_OK`
+- `TP1_EDGE_OK`
+- `EFFECTIVE_RR_OK`
+- `ANTI_CHASE_OK`
+- `CURRENT_RESISTANCE_OK`
+
+It also records:
+
+- `entry_distance_pct`
+- `current_resistance_room_pct`
+- `slippage_allowance_pct`
+- planned/effective edge
+- planned/effective risk
+- planned/effective R:R
+- reward retention
+- risk expansion.
+
+For LONG PAPER admission the existing Binance Spot ticker response is still used. Ask is explicitly preferred as the executable reference; `lastPrice` is fallback only when ask is unavailable/invalid. The source is persisted as either `BINANCE_SPOT_TICKER_ASK_PRICE` or `BINANCE_SPOT_TICKER_LAST_PRICE_FALLBACK`.
+
+No extra Binance request, service, timer, state owner, execution engine or READY authority was added.
+
+### Invariants preserved
+
+The repair never:
+
+- reanchors the M21 entry;
+- widens the stop;
+- moves TP1;
+- rewrites M20 targets;
+- mutates the immutable M21 plan;
+- changes BE or LIVE.
+
+P4 is an admission-time economic validity gate only.
+
+### Fixture replay
+
+Exact historical/current PAPER geometry replay with the patched owner:
+
+| Fixture | Drift | Remaining TP1 edge | Effective R:R | Patched result |
+|---|---:|---:|---:|---|
+| DODO good | +2.2983% | 5.7772% | 2.1739R | PASS |
+| DODO low-edge | -0.4111% | 0.9633% | 0.3683R | REJECT |
+| NIL | +2.5261% | 1.3408% | 0.4075R | REJECT |
+| BMT | +0.4011% | 0.6325% | 0.2262R | REJECT |
+| SYN low-edge | +2.2904% | 0.8982% | 0.2318R | REJECT |
+| DODO stale | +4.7499% | 0.7624% | 0.0902R | REJECT drift + economics |
+| SYN stale | +3.0213% | 0.4537% | 0.0903R | REJECT drift + economics |
+| LSK stale | +6.2500% | 1.7647% | 0.2362R | REJECT drift + economics |
+| WLD current-structural control | +0.4362% | 1.2571% | 0.5612R | REJECT |
+| TRX natural current | +2.3918% | 1.2236% | 0.2135R | REJECT |
+
+DODO-good proves the repair is not a blanket rejection. WLD remains the required negative control. TRX proves the defect existed on a current natural READY/PAPER admission.
+
+### Tests
+
+Connected M19 -> M20 -> M21 -> PAPER regression: **190 passed**.
+
+A broader run produced **206 passed plus 3 unrelated legacy SWING holdout runner import/path failures**. Those three import `/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_lane_entry_timing_v1.py` and are outside P4; they were not changed or weakened.
+
+### Git and deployment
+
+Code PR: **#1781**
+
+Merge SHA / exact PAPER executable release:
+
+`2f65f75d4c01bafd979f0614ccb056edf5830b6b`
+
+Changed runtime file SHA256 parity:
+
+- canonical PAPER core: `98befe20f3af0cc2320763677f01dbc5077a3612cb57f1143c99866b1b69beb3`
+- PAPER runner: `c71e2e899fb4a833993158d089419e090fe0718ab6673c614b1ed450df3d57e5`
+
+Candidate immutable release: **190 passed**.
+
+Rollback backup:
+
+`/mnt/spot/backup/master-v3-p4-paper-economics-2f65f75d4c01bafd979f0614ccb056edf5830b6b-20261030T033332Z`
+
+Only the PAPER timer/service pin was changed. BS remains on exact release `9024044a6b0bba7f1ab0f45f88d38db05f2230eb`.
+
+### Natural post-cutover verification
+
+Scheduled PAPER cycle at `2026-10-30T03:34:47.690958Z`:
+
+- model `SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1`;
+- schema `2.0.0`;
+- service `Result=success / ExecMainStatus=0`;
+- PAPER timer active;
+- BS timer active;
+- lifecycle_error_count = 0;
+- admitted_count = 0.
+
+The cycle had no new structural READY row requiring the new geometry gate. Two historical synthetic WLD/CRV rows were blocked earlier by `LEGACY_SYNTHETIC_TP_PLAN_NOT_ELIGIBLE`. Therefore no natural post-cutover economics event is fabricated. Historical exact replay plus immutable candidate tests establish functional acceptance, consistent with the owner-approved replay rule.
+
+The prior TRX signal remains historical PAPER state and is not retroactively rewritten; its position had already reached `CLOSED_PRE_TP1_FAILURE`.
+
+### P4 disposition
+
+**P4 CLOSED / REPAIR DONE / DEPLOY VERIFIED.**
+
+Every new PAPER geometry decision can now explicitly answer:
+
+- ENTRY_DISTANCE_OK?
+- TP1_EDGE_OK?
+- EFFECTIVE_RR_OK?
+- ANTI_CHASE_OK?
+- CURRENT_RESISTANCE_OK?
+
+Next Master Plan issue: **P5 — S11 M20 Target / Exit Quality**.

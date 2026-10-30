@@ -1,3 +1,17 @@
+## 2026-10-30 — Master Plan V3 P4 final executable entry economics deployed
+
+- Proven harmful PAPER admission: natural TRX READY was admitted at +2.3918% drift while only 1.2236% remained to TP1 and effective R:R had fallen to 0.2135R.
+- M22 PAPER now requires remaining TP1 edge >=4%, effective R:R >=2R, existing positive entry drift <3%, stop not breached and TP1 not consumed.
+- Admission records explicit ENTRY_DISTANCE_OK, TP1_EDGE_OK, EFFECTIVE_RR_OK, ANTI_CHASE_OK, CURRENT_RESISTANCE_OK plus resistance room and slippage/drift allowance.
+- Binance Spot ask is explicitly preferred as executable BUY reference; lastPrice is fallback only.
+- DODO-good remains PASS; WLD/TRX/BMT/NIL/low-edge SYN-DODO reject; stale DODO/SYN/LSK reject.
+- M21 plan remains immutable: no re-anchor, stop widening or TP movement.
+- Connected regression 190/190 PASS; immutable candidate 190/190 PASS.
+- PR #1781 merged/deployed exact PAPER release `2f65f75d4c01bafd979f0614ccb056edf5830b6b`; first scheduled PAPER cycle schema 2.0.0 SUCCESS/0.
+- P4 CLOSED. Next: P5 M20 Target / Exit Quality.
+
+---
+
 ## 2026-10-30 — Master Plan V3 P3 Lane Independence closed at bounded scope
 
 - Natural post-deploy TRX receipt persisted simultaneous MEDIUM and SWING pre-arbitration native diagnostics; MEDIUM 4H/1H PASS and SWING 1D confirmation PASS, with no authority/mutation.
