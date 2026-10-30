@@ -3259,3 +3259,156 @@ No source changed, so there is no executable release or runtime cutover for P2. 
 Retain FAST 1M observer ON with decision authority NONE and execution effect NONE; retain 15M bias and 5M confirmation authority; retain existing risk, room, resistance, anti-chase, M19, M20/M21 and READY boundaries.
 
 Do not promote CLOSED_1M_BREAKOUT_OBSERVED, FAST_1M_HOLD4_W15, or any universal 1M EMA/price rule from this evidence. A future P2 reopen requires new causal evidence showing that a 1M rule improves entry location/false-entry behavior on already-valid 15M+5M parents without winner regression, chase expansion or gate bypass.
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P3 Lane Independence, Session 1 — PRE-ARBITRATION NATIVE VERDICTS DEPLOYED / P3 PARTIAL
+
+**Status: P3.1 SUPPRESSION AUDIT COMPLETE / EXISTING-QIN OBSERVABILITY REPAIRED / P3 FULL LANE VERDICT STILL PARTIAL.**
+
+P3 remains constrained by the frozen single-owner architecture. This session does **not** create three BS instances, three lifecycle owners, a second M21, a second READY writer, another service/timer, or a parallel signal engine.
+
+### Exact suppression audit
+
+The inspected existing QIN event ledger contains the following multi-lane Strategy Matrix collision population:
+
+| Collision set | QIN events | distinct exact OID+GID pairs | natural global owner result |
+|---|---:|---:|---|
+| FAST + MEDIUM | 388 | 100 | FAST 383 / NONE 5 |
+| FAST + MEDIUM + SWING | 136 | 68 | FAST 96 / NONE 40 |
+| MEDIUM + SWING | 122 | 86 | MEDIUM 10 / NONE 112 |
+| FAST + SWING only | 0 | 0 | none observed |
+
+Source audit proved the suppression order structurally: QIN computed all closed-candle Matrix matches, then called the frozen global _reviewable_owner(), and only after that evaluated evaluate_lane_native_compatibility() for the single selected owner. Therefore a non-winning lane hypothesis could exist in the same exact causal Matrix packet but receive no native-lane verdict.
+
+This is an observability defect, not evidence that the static owner policy itself is economically wrong.
+
+### Natural current proof before cutover
+
+A current exact QIN row for TRXUSDT, Opportunity UO-5d3a8860a4ccdd85805a, Generation UG-f9f101dc7848f689d67d, was selected globally as FAST / FAST_MOMENTUM.
+
+Using that same persisted current native-HTF packet in memory, without a later market fetch:
+
+- FAST local Matrix hypothesis remained valid; FAST has no separate native HTF blocker at this stage.
+- MEDIUM local owner resolved MEDIUM_MOMENTUM; 4H and 1H native compatibility both passed.
+- SWING local owner resolved SWING_MOMENTUM; exact 1D closed-candle confirmation passed.
+- SWING 1W bias and 4H entry trigger were **not** synthesized for the unselected lane.
+
+This proves a real P3 premise: a valid MEDIUM native hypothesis and a valid SWING 1D confirmation can coexist in the exact same current Generation while global arbitration selects FAST.
+
+It does **not** prove that MEDIUM or SWING would have passed resistance, invalidation, risk, target/exit, or READY.
+
+### Existing-owner repair
+
+Code PR #1778 adds SPOT_V4_PRE_ARBITRATION_LANE_NATIVE_DIAGNOSTICS_V1 **inside the existing QIN owner**.
+
+For every reviewable lane represented in matched_cells_after_ingress, QIN now computes before global arbitration:
+
+- lane-local matched cells;
+- lane-local primary Strategy Matrix cell using the already frozen owner rule on that lane only;
+- lane-local strategy-family conflict state;
+- the existing lane-native compatibility verdict;
+- explicit no-authority/no-mutation metadata.
+
+The resulting packet is nested under lane_conversion_diagnostics.pre_arbitration_lane_native_diagnostics.
+
+Canonical arbitration still executes afterward using the unchanged global _reviewable_owner() over the unchanged matched-cell set.
+
+All diagnostic rows declare decision_authority=NONE, execution_effect=NONE, canonical_owner_mutation=false, ready_mutation=false, paper_mutation=false, telegram_mutation=false, be_mutation=false, live_order_change=false, and single_canonical_owner_preserved=true.
+
+### Explicit scope limit
+
+This diagnostic is **not full trade qualification**.
+
+FAST:
+- Matrix hypothesis is retained;
+- existing QIN native gate remains PASS_NOT_REQUIRED_FAST;
+- 15M/5M/1M timing authority is not duplicated here.
+
+MEDIUM:
+- existing 4H/1H native compatibility is evaluated independently;
+- downstream 15M entry timing, structural invalidation, resistance, risk, target/exit and READY remain under the existing selected-owner chain.
+
+SWING:
+- existing 1D native confirmation is evaluated independently;
+- weekly_bias_evaluated_here=false;
+- entry_trigger_4h_evaluated_here=false;
+- complete_swing_contract=false;
+- exact 1W bias remains the bounded selected-SWING QIN path from P1;
+- 4H trigger remains the existing canonical SWING entry-timing owner.
+
+No unselected SWING weekly request was added. This avoids multiplying Binance requests or inventing a new weekly source path merely to satisfy P3.
+
+### Regression
+
+Focused current-source regression: **200 passed**.
+
+Coverage includes FAST-strength ingress rules, QIN evidence builder and runner, lane native compatibility, lane entry timing, parent thesis lifecycle, final qualification, Phase-6 provenance, and SWING conditional weekly path.
+
+New controls prove:
+- FAST + MEDIUM + SWING can all retain lane-local native diagnostics while global owner remains FAST;
+- a global incompatible-family wait does not erase lane-local hypotheses;
+- FAST_STRENGTH_ONLY still suppresses non-FAST cells before diagnostics;
+- event payload can carry the diagnostic with all authority/mutation flags disabled.
+
+### Merge and immutable production release
+
+Code commit: ead2ab99cf700b6a6844640ab9b6598db3d378af
+
+Code PR: #1778
+
+Merged Git SHA / production release: 9024044a6b0bba7f1ab0f45f88d38db05f2230eb
+
+The immutable release was assembled from previous production 05bd1565f3cbe8c60abf63186bb6c53ee545eb1d with only the changed QIN source overlaid. SHA256 of worktree, merged Git file and release file all matched:
+
+781e90dbd7d5e449190c5e6b20d7a97461a596151a0060e4c77ce48b212f8ade
+
+Candidate release regression: **200 passed**.
+
+Rollback backup:
+/mnt/spot/backup/p3-lane-independence-9024044a6b0bba7f1ab0f45f88d38db05f2230eb-20261030T021525Z
+
+Rollback must restore the old BS pin only after stopping the BS timer and draining the one-shot. Do **not** restore stale QIN journals over newer production journals.
+
+### Natural production verification
+
+After exact-SHA cutover:
+
+- BS executable pin: 9024044a6b0bba7f1ab0f45f88d38db05f2230eb;
+- first natural one-shot finished Result=success, ExecMainStatus=0;
+- BS timer active;
+- Signal Dev PAPER timer active and was not restarted/touched for the cutover.
+
+Natural QIN at 2026-10-30T02:17:34.723421Z:
+
+- 8 entryable candidates;
+- 1 IDENTITY_EVIDENCE_VERIFIED;
+- 7 WAIT_STRATEGY_PROFILE;
+- the seven newly evaluated WAIT rows carried pre_arbitration_lane_native_diagnostics;
+- all diagnostic authority/mutation flags remained disabled.
+
+The one verified GNSUSDT row was already frozen before this release and therefore retained its prior frozen lane_conversion_diagnostics without the new additive field. This is intentional: the repair does not rewrite an already verified historical Generation merely to backfill new telemetry.
+
+No natural post-cutover multi-lane row was present in that first cycle, so the TRX multi-lane proof remains the immediately preceding exact current in-memory replay rather than a post-cutover persisted natural multi-lane receipt.
+
+### P3 decision after Session 1
+
+**P3 remains PARTIAL.**
+
+Completed:
+- exact multi-lane suppression population audit;
+- proof that valid non-winning lane-native hypotheses can be lost before native qualification;
+- existing-owner feasibility for pre-arbitration native diagnostics;
+- source repair, regression, Git merge, immutable deploy and VPS verification;
+- one global canonical Lane owner remains intact.
+
+Not completed:
+- full independent downstream causal verdict for each lane;
+- unselected SWING exact 1W bias + 4H trigger evaluation;
+- lane-specific independent resistance/risk/target/exit verdicts for all three lanes;
+- any policy decision to choose a different canonical owner after comparing complete lane verdicts.
+
+Do not create a parallel M19/M21/READY path to close those gaps. The next P3 session must first determine whether complete per-lane downstream verdicts can be represented through the existing owners without duplicating lifecycle or request ownership. If that requires a new service, new Generation owner, second M21 or parallel READY engine, P3 must stop as NO-GO.
+
+Binance Spot documentation was rechecked on the same session; no exchange API change relevant to this in-owner diagnostic was required. The change adds no new Binance endpoint or request.

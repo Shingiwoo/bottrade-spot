@@ -1,3 +1,15 @@
+## 2026-10-30 — Master Plan V3 P3 pre-arbitration Lane diagnostics
+
+- Audited QIN multi-lane collisions: FAST+MEDIUM 388 events/100 exact pairs; FAST+MEDIUM+SWING 136/68; MEDIUM+SWING 122/86; no FAST+SWING-only event observed.
+- Proved source-order suppression: global Arbitrator-V2 ran before native-lane compatibility, so non-winning hypotheses did not receive native verdicts.
+- Current TRXUSDT exact Generation was globally FAST while the same native packet independently passed MEDIUM 4H/1H and SWING 1D confirmation.
+- PR #1778 adds research-only pre-arbitration native verdict diagnostics inside existing QIN; global canonical owner remains unchanged and SWING 1W/4H downstream roles are not fabricated.
+- 200/200 source tests and 200/200 immutable candidate tests PASS.
+- Deployed exact release 9024044a6b0bba7f1ab0f45f88d38db05f2230eb; first natural one-shot SUCCESS/0; BS/PAPER timers active.
+- P3 remains PARTIAL: full independent downstream lane qualification is not yet proven feasible without duplicating ownership.
+
+---
+
 ## 2026-10-30 — Master Plan V3 P2 FAST 1M promotion review blocked
 
 - Completed exact causal P2 replay for FAST 15M bias -> 5M confirmation -> 1M trigger using existing M19/M18 identities and the deployed closed-1M observer.

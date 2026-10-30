@@ -3124,3 +3124,41 @@ TESTS: 76 focused current-source tests PASS.
 CODE_CHANGE: NONE.
 DEPLOY: NONE. Production BS release remains 05bd1565f3cbe8c60abf63186bb6c53ee545eb1d.
 DECISION: P2 BLOCKED / EVIDENCE INSUFFICIENT FOR CANONICAL 1M PROMOTION; retain observer decision_authority=NONE, execution_effect=NONE.
+
+
+## 2026-10-30 — MASTER PLAN V3 P3 Lane Independence Session 1
+
+CHANGE_ID: MASTER_V3_P3_PRE_ARBITRATION_LANE_NATIVE_DIAGNOSTICS_20261030
+
+Problem:
+QIN retained all Matrix matches but global Arbitrator-V2 selected one owner before native-lane compatibility, so non-winning lane hypotheses had no independent native verdict.
+
+Population:
+- FAST+MEDIUM: 388 events / 100 exact OID+GID pairs;
+- FAST+MEDIUM+SWING: 136 / 68;
+- MEDIUM+SWING: 122 / 86;
+- FAST+SWING-only: zero observed in inspected ledger.
+
+Natural proof:
+TRXUSDT UO-5d3a8860a4ccdd85805a / UG-f9f101dc7848f689d67d selected FAST globally, while the same exact current native packet gave MEDIUM 4H/1H PASS and SWING 1D confirmation PASS.
+
+Repair:
+existing QIN now stores research-only pre_arbitration_lane_native_diagnostics for each matched lane before unchanged global arbitration.
+
+Safety:
+single canonical owner preserved; no new service/timer/owner/pipeline; no unselected SWING 1W request; no READY/PAPER/Telegram/BE/LIVE mutation. SWING diagnostic explicitly remains incomplete without selected-lane 1W bias and 4H trigger.
+
+Tests:
+200 focused PASS on source and 200 PASS on immutable candidate release.
+
+Git:
+PR #1778, merged SHA 9024044a6b0bba7f1ab0f45f88d38db05f2230eb.
+
+Deploy:
+production BS exact release 9024044a6b0bba7f1ab0f45f88d38db05f2230eb; first natural one-shot success/0. BS and PAPER timers active.
+
+Rollback backup:
+/mnt/spot/backup/p3-lane-independence-9024044a6b0bba7f1ab0f45f88d38db05f2230eb-20261030T021525Z
+
+Decision:
+P3 PARTIAL — suppression observability repaired; complete downstream independent per-lane verdict remains unresolved and must not be implemented by creating parallel READY/lifecycle ownership.
