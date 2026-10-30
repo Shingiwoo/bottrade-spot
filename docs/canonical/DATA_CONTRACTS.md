@@ -1,3 +1,34 @@
+## 2026-10-30 — Active Target/Exit + PAPER allocation contract (P5-B)
+
+For newly compiled plans:
+
+```json
+{
+  "exit_policy_id": "STANDARD_60_20_20_REFERENCE_V1",
+  "allocations": [
+    {"target_level": 1, "fraction": 0.60},
+    {"target_level": 2, "fraction": 0.20}
+  ],
+  "target_allocation_sum": 0.80,
+  "runner_fraction": 0.20,
+  "allocation_sum": 1.00,
+  "runner_allowed": true,
+  "runner_activation_after_target_level": 2,
+  "runner_exit_policy_id": "STRUCTURAL_INVALIDATION_ONLY_V1",
+  "trailing_allowed": false,
+  "break_even_auto_move_allowed": false,
+  "forbidden_auto_stop_widening": true
+}
+```
+
+Allocation fractions are always relative to the **original filled quantity**, not to the remaining position. TP3+ structural targets are runner objectives/observations and carry no additional allocation.
+
+PAPER `paper_position_accounting` is normalized to original quantity 1.0 and contains realized/remaining fractions, per-leg fee-aware net return, realized/economic net contribution to initial notional, and runner unrealized return/contribution. Historical immutable `FULL_TP1_V1` rows remain valid and retain their original 100%-TP1 semantics.
+
+This section supersedes older default-target/FULL_TP1 contract text below for new plans only.
+
+---
+
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**

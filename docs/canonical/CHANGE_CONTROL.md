@@ -3340,3 +3340,92 @@ M20 schema 1.6.0; BS success/0; BS/PAPER timers active; PAPER lifecycle errors 0
 DECISION:
 `P5-A CLOSED / REPAIR DONE / DEPLOY VERIFIED`.
 P5 overall remains PARTIAL pending P5-B exit/capture quality.
+
+
+## 2026-10-30 — MASTER PLAN V3 P5-B Exit/Capture — 60% TP1 / 20% TP2 / 20% runner
+
+CHANGE_ID: `MASTER_V3_P5B_60_20_RUNNER20_20261030`
+
+STATUS:
+`CLOSED / DEPLOYED / NATURAL RUNNER ACTIVATION PROOF PASS`
+
+OWNER COMPONENTS:
+- M20 existing Target/Exit owner;
+- M21 sole Canonical READY owner;
+- M22 existing Signal Dev PAPER owner.
+
+No new service, timer, database, lifecycle owner, execution engine, or READY authority was added.
+
+PROMOTED EXIT CONTRACT FOR NEW PLANS:
+- `exit_policy_id=STANDARD_60_20_20_REFERENCE_V1`;
+- TP1 sells 0.60 of original filled quantity;
+- TP2 sells 0.20 of original filled quantity;
+- runner keeps 0.20 of original filled quantity;
+- runner activates only after TP2;
+- runner exit = existing structural invalidation only;
+- TP3+ remain structural runner objectives/observations and never consume extra inventory;
+- auto trailing disabled;
+- auto break-even disabled;
+- stop widening forbidden.
+
+HISTORICAL IMMUTABILITY:
+Existing `FULL_TP1_V1` READY/PAPER plans are not rewritten. Their original full-close-at-TP1 semantics remain historical truth.
+
+PAPER ACCOUNTING:
+`NORMALIZED_ORIGINAL_FILLED_QUANTITY_V1`, original filled quantity normalized to 1.0. Each realized leg receives proportional BUY fee basis and its own SELL market fee. PnL is expressed as contribution to initial notional because current PAPER does not own an actual capital/quantity field.
+
+Formula for a fraction `f` exited at price `X`, fill `E`:
+
+`leg_net_return_pct = ((X/E)*(1-sell_fee)-1-buy_fee)*100`
+
+`leg_contribution_pct = f * leg_net_return_pct`
+
+Existing fee baseline remains BUY 0.001 / SELL 0.001.
+
+NATURAL PROOF:
+SHELLUSDT:
+- signal `BSP-57916ab8c175a344cdf9d232`;
+- OID `UO-9c5a82f028e07dbe173a`;
+- GID `UG-d83d641455ccaa77ba12`;
+- exact upstream QIN MCID nearest to plan decision `MC-3fe6f6bf7bb3927b0562`, evaluated at `2026-10-30T08:49:16.229252Z`;
+- PAPER fill `2026-10-30T08:58:00Z` at 0.02436;
+- TP1 at `2026-10-30T09:12:00Z` -> `PARTIAL_TP1_60`;
+- TP2 at `2026-10-30T09:34:00Z` -> `RUNNER_ACTIVE_20`;
+- TP3 observed at `2026-10-30T09:42:00Z`;
+- TP3 did not consume the runner;
+- current runner remained 20%, structural invalidation not yet hit.
+
+Natural accounting snapshot:
+- realized fraction 0.80;
+- remaining fraction 0.20;
+- realized net contribution +1.168719212%;
+- runner net return +2.711699507%;
+- runner contribution +0.542339901%;
+- economic net contribution +1.711059113%.
+
+TEST ACCEPTANCE:
+122 focused tests PASS across M20, lane-native target/exit, M21, M22 PAPER and runners. Tests explicitly prove:
+- TP1 -> 60% realized / 40% remaining;
+- TP2 -> 80% realized / 20% runner;
+- TP3+ milestone does not close runner;
+- structural invalidation closes only residual 20% after TP2;
+- invalidation after TP1 closes remaining 40%;
+- partial/runner exposure remains same-symbol capital owner.
+
+CODE_PR:
+`#1787`
+
+MERGE_SHA / PRODUCTION_RELEASE:
+`54085c49d215f78fc253cf1271556c59698bc2a3`
+
+RUNTIME:
+BS and PAPER both pinned to exact release above; both timers active; last completed services success/0; PAPER schema 4.0.0 and lifecycle errors zero.
+
+DECISION:
+`P5-B CLOSED`.
+With P5-A already closed, `P5 OVERALL CLOSED`.
+
+NEXT:
+P6 — S12 Telegram / Web / PAPER parity.
+
+P5-B rollback backup: `/mnt/spot/backup/master-v3-p5b-60-20-runner20-54085c49d215f78fc253cf1271556c59698bc2a3-20261030T072352Z`

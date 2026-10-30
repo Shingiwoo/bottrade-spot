@@ -1,3 +1,5 @@
+> **2026-10-30 P5-B in-freeze promotion:** Target/Exit and PAPER semantics were explicitly validated/promoted inside existing M20/M21/M22 components: 60% TP1, 20% TP2, 20% runner for new plans. This does not add a component, service, timer, database, lifecycle owner, or READY authority. Historical immutable plans remain unchanged.
+
 # BOTTRADE-SPOT — FINAL UNIFIED SYSTEM ARCHITECTURE FREEZE V1
 
 ## Pembatasan tambahan dari owner — 24 Oktober 2026

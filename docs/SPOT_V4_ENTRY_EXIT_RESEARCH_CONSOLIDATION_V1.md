@@ -1,3 +1,5 @@
+> **2026-10-30 P5-B promotion note:** the documented `STANDARD_60_20_20` reference policy below has now been explicitly promoted for **new canonical plans** as 60% TP1 / 20% TP2 / 20% runner. This is a forward-only promotion; historical immutable FULL_TP1 plans are not rewritten. Runner exits only on existing structural invalidation; auto trailing and auto BE remain disabled.
+
 # SPOT V4 Entry-to-Exit Research Consolidation V1
 
 **Status:** `RESEARCH SPEC / IMPLEMENTATION PENDING STRUCTURE AUDIT`

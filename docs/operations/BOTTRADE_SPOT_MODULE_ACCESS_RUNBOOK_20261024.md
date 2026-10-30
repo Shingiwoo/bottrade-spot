@@ -831,10 +831,10 @@ M37 only commits a rebuilt canonical snapshot when producer fingerprint is stabl
 ### M20 — Canonical Target Ladder / Exit Policy
 - **Fungsi:** membekukan TP legal, exchange tick-aware targets, exit policy dan hold/runner semantics berdasarkan **current authoritative plan**, bukan research-only target hypotheses.
 - **Input:** M19 qualified entry/invalidation/risk, M12 Lane, structural target evidence yang dipromosikan.
-- **Output:** lane default TP1..TP3 FAST; TP1..TP5 MEDIUM; TP1..TP10 SWING; TP1 floor ≥`max(4%,2R)` plus tick normalization sesuai kontrak; exit `FULL_TP1_V1`.
+- **Output:** causal structural target ladder P5-A: line pertama dengan NET ≥1% setelah baseline fee BUY 0.10% + SELL 0.10% menjadi TP1; line lebih rendah tetap skipped evidence; line lebih tinggi tetap TP2+ tanpa cap persentase/count. P5-B exit untuk plan baru: `STANDARD_60_20_20_REFERENCE_V1` = 60% TP1, 20% TP2, 20% runner.
 - **Source/code utama:** `targets.py`, `targets_v2.py`, `lane_native_target_exit_v1.py`, `docs/canonical/sectors/TARGET_EXIT.md`.
-- **Relasi/authority:** ke M21 M22 M23 M24. **CURRENT** `FULL_TP1_V1`: 100% economic exit TP1, runner=false/trailing=false; TP2+ dapat tetap dicatat sebagai market observation milestones. Rancangan exit profile 60/20/20 / trailing bukan kontrak aktif default Unified BS.
-- **Status/delta terbaru:** baseline target/exit belum dipromosikan menjadi runner; `FULL_TP1_V1`, TP2+ milestone informational. Jangan menyamakan objective FAST/MEDIUM/SWING dengan target otomatis.
+- **Relasi/authority:** ke M21 M22 M23 M24. **CURRENT NEW-PLAN POLICY** `STANDARD_60_20_20_REFERENCE_V1`: 60% original fill di TP1, 20% di TP2, 20% runner; runner aktif setelah TP2 dan keluar hanya pada structural invalidation existing. Auto trailing/BE tetap false; stop widening forbidden. Historical immutable `FULL_TP1_V1` tetap berlaku untuk plan lama.
+- **Status/delta terbaru:** P5-A + P5-B promoted in-place pada owner existing. TP3+ adalah structural runner objectives/observations dan tidak menambah allocation. PAPER accounting dinormalisasi ke original filled quantity=1.0; same-symbol partial/runner exposure tetap capital owner. Tidak ada service/engine/READY authority baru.
 - **Access profile:** **S8 — Unified BS protected runtime UID979**
 - **Runtime/path:** `spot-v4-unified-bs-v1.service/timer`; `spotv4bs` UID979/GID973; code root-owned `/opt/bottrade-spot/releases/<sha>`; state `/var/lib/bottrade-spot-s8/bs`; research 0750 dengan SentinelX r-x ACL.
 - **Akses normal:** SentinelX dapat read/traverse research dan Git; tidak write protected state.

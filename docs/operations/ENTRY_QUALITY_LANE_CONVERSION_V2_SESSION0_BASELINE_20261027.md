@@ -4020,3 +4020,81 @@ No synthetic TP was created, no target price was shifted, and no bad plan was fo
 **P5 overall: PARTIAL — CONTINUE SAME PHASE.**
 
 Next P5 issue is **P5-B Exit/Capture Quality**: compare existing `FULL_TP1_V1` economic close against actual PAPER post-TP1 continuation per lane using lifecycle evidence. No runner or partial-exit policy may be promoted merely because price later traded higher.
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P5-B Exit/Capture closure
+
+**P5-B CLOSED / P5 OVERALL CLOSED.**
+
+The existing `STANDARD_60_20_20_REFERENCE_V1` has been promoted in-place for new plans with corrected semantics:
+
+`TP1 60% of original fill -> TP2 20% of original fill -> runner 20% of original fill`.
+
+Runner activates after TP2 and remains active through TP3+ structural objective hits. TP3+ do not trigger an additional sale. Runner exits only on the existing structural invalidation. Auto trailing and auto break-even remain disabled; stop widening remains forbidden.
+
+### Natural production proof
+
+SHELLUSDT exact lineage:
+
+- Signal ID: `BSP-57916ab8c175a344cdf9d232`;
+- Opportunity: `UO-9c5a82f028e07dbe173a`;
+- Generation: `UG-d83d641455ccaa77ba12`;
+- nearest exact upstream QIN Market Context before plan decision: `MC-3fe6f6bf7bb3927b0562` at `2026-10-30T08:49:16.229252Z`;
+- decision_at: `2026-10-30T08:49:52.219737Z`;
+- admitted_at: `2026-10-30T08:57:47.417269Z`;
+- fill_at: `2026-10-30T08:58:00Z`;
+- fill_price: 0.02436.
+
+Lifecycle:
+
+| Event | Time | PAPER economic state |
+|---|---|---|
+| TP1 | 2026-10-30T09:12:00Z | `PARTIAL_TP1_60` |
+| TP2 | 2026-10-30T09:34:00Z | `RUNNER_ACTIVE_20` |
+| TP3 | 2026-10-30T09:42:00Z | runner remains `RUNNER_ACTIVE_20` |
+
+Targets:
+- TP1 0.02466;
+- TP2 0.02508;
+- TP3 0.02526.
+
+At the recorded acceptance snapshot:
+- realized fraction = 0.80;
+- remaining runner fraction = 0.20;
+- realized net contribution = +1.168719212% of normalized initial notional;
+- runner current net return = +2.711699507%;
+- runner current contribution = +0.542339901%;
+- economic net contribution = +1.711059113%.
+
+This proves the new policy naturally progresses through TP1 and TP2 without closing all exposure and that TP3 is observational for the runner.
+
+The persisted PAPER/M21 signal does not carry a Market Context ID itself; the MCID above is taken only from the exact same OID+GID upstream QIN row immediately preceding plan decision. No symbol-only join was used.
+
+### Runner-close acceptance
+
+Natural structural invalidation of the SHELL runner had not occurred at closure time. No invalidation event was fabricated.
+
+Focused regression covers the remaining exit branch and passed:
+- structural invalidation after TP2 closes only the residual 20%;
+- structural invalidation after TP1 closes the residual 40%;
+- TP1/TP2 realized legs remain frozen;
+- partial and runner states remain same-symbol capital owner and prevent duplicate ownership.
+
+Focused regression: **122 passed**.
+
+### Production
+
+Code PR #1787 merged.
+
+Exact production release:
+`54085c49d215f78fc253cf1271556c59698bc2a3`
+
+BS and PAPER are both pinned to this exact release. PAPER schema is 4.0.0. No new service/timer/database/READY authority was introduced.
+
+**P5 final: CLOSED.**
+
+Next Master Plan phase: **P6 — S12 Telegram/Web/PAPER parity**.
+
+P5-B rollback backup: `/mnt/spot/backup/master-v3-p5b-60-20-runner20-54085c49d215f78fc253cf1271556c59698bc2a3-20261030T072352Z`
