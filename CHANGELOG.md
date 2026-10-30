@@ -1,3 +1,19 @@
+## 2026-10-30 — Master Plan V3 P6 Telegram/Web/PAPER parity closed
+
+- Proven Web presentation defect after P5-B: producer PAPER states `PARTIAL_TP1_60` / `RUNNER_ACTIVE_20` caused old Web projection to fail `PAPER_ECONOMIC_STATE_MISMATCH` and OPEN-only logic misclassified residual exposure.
+- Web now treats OPEN / partial-TP1 / runner-20 as economic-capital-active and keeps them out of post-exit observation monitoring.
+- Web projects producer-owned normalized PAPER accounting and consumes persisted `TP1_NET_OK` instead of re-deriving the superseded 4%/2R rule.
+- Browser duplicate-entry/actionability/current-position guards now preserve partial/runner capital ownership; cache-buster updated.
+- Telegram required no source change: natural SHELL `BS#900001051` used one message ID 19762 for SEND then TP1/TP2/TP3 EDIT updates.
+- Exact SHELL parity across M21/PAPER/Telegram/Web PASS for identity, plan hash, lane, entry, SL, target ladder, decision timestamp, public ID and runner state.
+- 63/63 focused P6 positive/negative tests PASS.
+- PR #1791 merged SHA `71aff9167fe6e001ac9aaab2da71abb9f24520f5`.
+- Web-only immutable release `presentation/releases/master-v3-p6-71aff916-20261030`; only `fresh-rotation-web.service` restarted. BS/PAPER remain `54085c49d...`.
+- Runtime Web replay FRESH with SHELL `RUNNER_ACTIVE_20`, remaining 20%, NET TP1 qualified, not observation.
+- P6 CLOSED. Next: P7 S13 full regression / production acceptance.
+
+---
+
 ## 2026-10-30 — Master Plan V3 P5-B 60/20/runner20 naturally verified
 
 - Promoted existing `STANDARD_60_20_20_REFERENCE_V1` for new plans as 60% TP1, 20% TP2, 20% runner, all fractions relative to original fill.

@@ -1,3 +1,17 @@
+## 2026-10-30 — P6 Web consumer projection of P5-B PAPER states
+
+For presentation/read-model purposes, `economic-capital-active` is the exact set:
+
+`OPEN | PARTIAL_TP1_60 | RUNNER_ACTIVE_20`
+
+The backward-compatible Web collection name `open_positions` contains all three states. `observation_monitoring` must exclude all three while exposure remains economically active.
+
+Web must project producer-owned `paper_position_accounting` without recomputing allocations. P4 execution qualification is read from persisted PAPER execution geometry: `passed=true` and `acceptance_checks.TP1_NET_OK=true`. Web must not independently restore the superseded gross-4%/2R rule.
+
+Historical terminal `FULL_TP1_V1` and other `CLOSED_*` states remain observation/history rows. This projection is presentation-only and cannot mutate M21 READY or M22 PAPER.
+
+---
+
 ## 2026-10-30 — Active Target/Exit + PAPER allocation contract (P5-B)
 
 For newly compiled plans:

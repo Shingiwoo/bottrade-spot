@@ -3429,3 +3429,88 @@ NEXT:
 P6 — S12 Telegram / Web / PAPER parity.
 
 P5-B rollback backup: `/mnt/spot/backup/master-v3-p5b-60-20-runner20-54085c49d215f78fc253cf1271556c59698bc2a3-20261030T072352Z`
+
+
+## 2026-10-30 — MASTER PLAN V3 P6 S12 Telegram / Web / PAPER parity
+
+CHANGE_ID: `MASTER_V3_P6_DISTRIBUTION_CONSUMER_PARITY_20261030`
+
+STATUS:
+`CLOSED / WEB REPAIR DEPLOYED / EXACT NATURAL PARITY PASS`
+
+SCOPE:
+Presentation/read-model only. M20/M21/M22 lifecycle, READY authority, PAPER settlement, Telegram routing, BE and LIVE order behavior were not changed.
+
+ROOT_CAUSE:
+After P5-B, canonical PAPER introduced economic states `PARTIAL_TP1_60` and `RUNNER_ACTIVE_20`. The existing Web read model still understood only READY/OPEN/CLOSED_* and therefore failed closed with `PAPER_ECONOMIC_STATE_MISMATCH`. Web also treated only OPEN as capital-active and independently recomputed the obsolete TP1 >=4% plus >=2R rule.
+
+REPAIR:
+- Web economic projection accepts `OPEN`, `PARTIAL_TP1_60`, `RUNNER_ACTIVE_20` as active capital states.
+- Existing `open_positions` API name is retained for compatibility, but now means all economic-capital-active positions.
+- Partial/runner states are excluded from observation monitoring.
+- Producer-owned `paper_position_accounting` is projected read-only.
+- Web TP1 execution qualification consumes persisted PAPER geometry `passed=true` plus `TP1_NET_OK=true`; it no longer re-derives 4%/2R.
+- Browser duplicate-entry/current-position/actionability guards treat partial and runner exposure as active capital.
+- Active Web presentation exposes realized/remaining fraction and runner status.
+- Static app cache version changed to `master-v3-p6-paper-parity-20261030`.
+
+TELEGRAM_NON_CHANGE:
+Natural SHELLUSDT lifecycle already proved one public episode only. Admission created public ID `BS#900001051`, Telegram message ID `19762`; TP1, TP2 and TP3 updates edited the same message. No second Telegram signal was created, so no Telegram producer/runtime change was required.
+
+EXACT_NATURAL_PARITY:
+SHELLUSDT `BSP-57916ab8c175a344cdf9d232`
+- OID `UO-9c5a82f028e07dbe173a`
+- GID `UG-d83d641455ccaa77ba12`
+- plan hash `0a158c0a35145fca18fb1ad65131229645b1d67b1baa18f422fceff6a7c69a35`
+- lane FAST
+- entry 0.02418
+- structural invalidation 0.02377
+- targets 0.02466 / 0.02508 / 0.02526
+- public ID `BS#900001051`
+- Telegram message ID `19762`
+- PAPER/Web state `RUNNER_ACTIVE_20`
+- remaining fraction 0.20.
+
+Patched live-source replay required exact equality across M21 READY, PAPER persisted signal and Web for symbol/OID/GID/plan hash/lane/entry/SL/targets/decision timestamp. Telegram mapping supplied the same public ID and message. No symbol-only join was used.
+
+NEGATIVE_CONTROLS:
+Focused P6 regression `63 passed` covers wrong generation/identity fail-closed, WAIT/non-actionable evidence not becoming entry, historical/current opportunity separation, public-ID copy/Telegram lifecycle uniqueness, route retirement, partial/runner capital ownership and Web no obsolete 4%/2R gate.
+
+CODE_PR:
+`#1791`
+
+MERGE_SHA:
+`71aff9167fe6e001ac9aaab2da71abb9f24520f5`
+
+WEB_RELEASE:
+`/home/coin_screener_v4_0_0_rc1_1/presentation/releases/master-v3-p6-71aff916-20261030`
+
+DEPLOY_SCOPE:
+Only `fresh-rotation-web.service` restarted. Unified BS and canonical PAPER remained pinned to `54085c49d215f78fc253cf1271556c59698bc2a3`; their timers were not restarted.
+
+DEPLOYED_FILE_SHA256:
+- adapter.py `1e7429ae1717620723e21137215af4f4dc030f99b61daaa702532c6731c8bd67`
+- app.py `29c3b1915ce55ef3a4c1bb79f7e63446331908905a8c85d163ef4269c6ec16cc`
+- static/app.js `5008683ddcc7c4bb87b4a0badbd239858039f6a706e90c75c30e386f80b75d08`
+- static/index.html `9dae76d34f7c631810bba02531194d3c14c92c472fe6e74d59ab6d0798ef1d7d`
+
+ROLLBACK:
+`/mnt/spot/backup/master-v3-p6-web-parity-71aff916-20261030T103127Z`
+
+RUNTIME_ACCEPTANCE:
+- `presentation/current` resolves to the P6 immutable Web release;
+- Web process CWD resolves to that same release;
+- service active/success;
+- runtime adapter exact SHELL replay returns Web `FRESH`;
+- SHELL is in `open_positions`, not `observation_monitoring`;
+- Web state `RUNNER_ACTIVE_20`, public ID `BS#900001051`, remaining 0.20, `execution_tp1_qualified=true`;
+- BS/PAPER timers remain active and executable SHA unchanged.
+
+BINANCE_RECHECK:
+Current Binance Spot REST/filter documentation was rechecked. P6 adds no Binance request, filter, commission, order or execution behavior; existing P4/P5 exchange semantics are unchanged.
+
+DECISION:
+`P6 CLOSED`.
+
+NEXT:
+P7 — S13 full regression + production acceptance.
