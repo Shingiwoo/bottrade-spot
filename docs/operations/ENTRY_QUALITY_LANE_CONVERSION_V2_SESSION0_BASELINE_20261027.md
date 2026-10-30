@@ -3188,3 +3188,74 @@ First natural new-release cycle:
 - Unified BS timer ACTIVE; Signal Dev PAPER timer ACTIVE.
 
 **P1 disposition:** P1.1 natural 1W proof CLOSED, P1.2 target-contract replay CLOSED, P1.3 canonical reconciliation DEPLOY VERIFIED. The post-deploy absence of a new exact SWING is `NATURAL_PENDING` observational evidence only and does not reopen P1. Under Master Plan V3 the next issue is P2; no P2 implementation is included in this change.
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P2 FAST canonical 1M timing — BLOCKED / EVIDENCE INSUFFICIENT
+
+**Status: P2 CAUSAL REPLAY COMPLETE / NO CODE CHANGE / FAST 1M REMAINS OBSERVER.**
+
+P2 was evaluated only after the P1 SWING Decision Gate reached PASS_DEPLOY_VERIFIED. Scope is the existing in-place M19 FAST closed-1M observer SPOT_V4_FAST_CONDITIONAL_CLOSED_1M_STRUCTURE_V1; no service, timer, feeder, state store, database, owner, READY authority or execution path was added.
+
+### Contract tested
+
+Owner target for FAST remains:
+
+    15M Bias / Regime
+      -> 5M Confirmation
+      -> 1M Trigger / Precision
+
+The test explicitly rejects the shortcut "1M rises -> BUY". The role semantics follow the owner-approved P1 rule that the bias timeframe need not already be bullish: a transition regime can remain eligible if adverse continuation has stopped. The 5M confirmation remains mandatory and 1M cannot repair an invalid 5M, bypass active resistance, bypass M19 risk/anti-chase, or mint READY.
+
+The currently deployed observer itself remains more conservative and post-M19: exact OID/GID/MCID/EP binding, FAST LONG only, M18 still entryable, M19 only near qualification, <=1.25% observer near-entry deviation, maximum two FAST 1M requests per cycle, closed bars only and no mutation.
+
+### Official exchange contract
+
+Binance Spot REST market documentation was rechecked on 2026-10-30. /api/v3/klines still supports case-sensitive 1m, 5m, and 15m; request weight remains 2; response field [6] remains explicit close time. Historical replay used the existing VPS public-market broker/client and discarded bars beyond each exact historical as-of boundary for decision inputs.
+
+### Exact causal cohort
+
+The replay uses the exact production release 05bd1565f3cbe8c60abf63186bb6c53ee545eb1d, exact historical M19 OID/GID rows, existing M18 frozen entry origins, and Binance Spot closed bars. Existing M19 execution_readiness_gate is the authority for whether the 15M/5M parent was already valid at that exact boundary. The exact observer primitive was then replayed only inside the immediately following child 1M window of that confirmed 5M parent: causal 1M structure available and closed 1M close above the prior-five closed-1M high. Once the next 5M candle closes, 5M must be re-evaluated; a stale 5M parent is not extended to manufacture a later 1M trigger.
+
+| Case | M19 at anchor | Existing 15M/5M | Drift vs frozen origin | Exact 1M trigger in same 5M child window | Trigger price vs anchor | 60m outcome label from trigger |
+|---|---|---|---:|---|---:|---:|
+| DODO-22-A | QUALIFIED | HH/HL + HH/HL | +1.9231% | 07:41:59Z | **+0.5983% worse** | MFE 0.0000% / MAE -3.4309% |
+| DODO-27 | QUALIFIED | HH/HL + HH/HL | **+4.8760%** | 01:14:59Z | **+0.4409% worse** | MFE +0.7582% / MAE -1.5563% |
+| BMT-25 | QUALIFIED | HH/HL + HH/HL | -0.2674% | none | n/a | n/a |
+| NIL-25 | QUALIFIED | HH/HL + HH/HL | +2.4556% | none | n/a | n/a |
+| HUMA exact G1 | QUALIFIED | HH/HL + HH/HL | +0.8130% | none | n/a | n/a |
+| SYN exact G | QUALIFIED | HH/HL + HH/HL | +1.9177% | 03:21:59Z | **+0.3650% worse** | MFE +0.3323% / MAE -2.3826% |
+| LSK exact G | QUALIFIED | 15M LH/HL transition + 5M HH/HL | **+6.3750%** | none | n/a | n/a |
+| TREE | WAIT_EXECUTION | 15M LH/HL + **5M HH/LL invalid** | +1.4742% | not eligible | n/a | n/a |
+| OSMO-26 | **WAIT_ACTIVE_RESISTANCE** | canonical parent not admitted | +1.8145% | not eligible; raw 1M breakout=true at anchor in diagnostic | n/a | outcome-only +10.89% later does not legalize entry |
+| ANIME-26 | **WAIT_ACTIVE_RESISTANCE** | canonical parent not admitted | +1.3699% | not eligible | n/a | n/a |
+| HAEDAL | WAIT_EXECUTION | 15M HH/HL + **5M HH/LL invalid** | **+5.1852%** | not eligible | n/a | n/a |
+
+Outcome numbers are labels after the cutoff only. They never participate in trigger selection. Exact historical order/fill sequence and a uniform exact stop-first label are not available for every row and therefore are not invented.
+
+### Decision evidence
+
+Among the seven rows whose existing 15M/5M gate was valid at the anchor (DODO-22-A, DODO-27, BMT-25, NIL-25, HUMA, SYN, LSK):
+
+- only 3/7 produced the exact current 1M observer trigger inside the same confirmed-5M child window;
+- all 3/3 triggered at a higher LONG price than the M19 anchor, by +0.5983%, +0.4409%, and +0.3650%;
+- BMT, NIL and HUMA would become false-negative waits if that exact 1M primitive were made mandatory at the sampled parent window;
+- DODO-27 and LSK were already far beyond the frozen origin (+4.8760% and +6.3750%), so 1M cannot be used to rescue chase geometry;
+- OSMO provides the decisive authority-separation control: a raw 1M breakout existed while M19 was WAIT_INSIDE_ACTIVE_RESISTANCE; therefore micro breakout is not independently trustworthy and must remain subordinate to resistance/5M/M19;
+- TREE and HAEDAL retain invalid 5M structures and cannot be legalized by any later 1M movement.
+
+The previous S7 conclusion is therefore strengthened rather than overturned: **the currently defined closed-1M breakout primitive does not demonstrate improved FAST entry precision**. In the positive rows where it fired, it was later/more expensive; in several already-valid controls it did not fire in the valid child window; in an invalid/resistance control raw 1M breakout could occur anyway.
+
+Current natural production check at 2026-10-30T00:08:03Z had no exact FAST M19 lane row and the observer had no new natural candidate. This is recorded as ordinary natural availability, not a reason to invent a signal.
+
+### Regression and disposition
+
+Focused current-source observer/forensic/M19 regression: **76 passed**.
+
+No source changed, so there is no executable release or runtime cutover for P2. Production remains exact BS release 05bd1565f3cbe8c60abf63186bb6c53ee545eb1d; existing BS and PAPER timers are not changed.
+
+**P2 final status: BLOCKED / EVIDENCE INSUFFICIENT FOR CANONICAL 1M PROMOTION.**
+
+Retain FAST 1M observer ON with decision authority NONE and execution effect NONE; retain 15M bias and 5M confirmation authority; retain existing risk, room, resistance, anti-chase, M19, M20/M21 and READY boundaries.
+
+Do not promote CLOSED_1M_BREAKOUT_OBSERVED, FAST_1M_HOLD4_W15, or any universal 1M EMA/price rule from this evidence. A future P2 reopen requires new causal evidence showing that a 1M rule improves entry location/false-entry behavior on already-valid 15M+5M parents without winner regression, chase expansion or gate bypass.
