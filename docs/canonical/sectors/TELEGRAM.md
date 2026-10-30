@@ -1076,3 +1076,19 @@ The card reports normalized PAPER accounting:
 TP3+ may be shown as structural milestones while runner remains active; they must not be rendered as another automatic 20% sale. Historical `FULL_TP1_V1` cards retain the older `CLOSED_TP1` semantics and are not mass-rewritten.
 
 Runner does not authorize auto trailing or auto break-even. Structural invalidation remains the runner's economic close rule.
+
+
+## 2026-10-30 — Master Plan V3 P6 exact Telegram/Web/PAPER parity
+
+Status: **ACTIVE DEPLOYED / PRESENTATION ONLY**.
+
+P6 does not introduce a new Telegram route or message episode. The exact natural SHELLUSDT signal `BSP-57916ab8c175a344cdf9d232` retained public ID `BS#900001051` and Telegram message ID `19762`: admission sent once, then TP1 `PARTIAL_TP1_60`, TP2 `RUNNER_ACTIVE_20`, and TP3 observation edited the same message.
+
+Web now projects those producer-owned PAPER states without reinterpreting them:
+- `OPEN`;
+- `PARTIAL_TP1_60`;
+- `RUNNER_ACTIVE_20`.
+
+All three are economic-capital-active for presentation and duplicate-entry prevention. Partial/runner are not post-exit observations. Web reads `paper_position_accounting` and persisted P4 `TP1_NET_OK`; it does not recreate the obsolete 4%/2R execution rule.
+
+M21 remains sole READY authority. Telegram and Web remain presentation/read-only consumers; Web does not write READY, PAPER, Telegram, BE or LIVE state.

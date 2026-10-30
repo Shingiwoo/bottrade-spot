@@ -4098,3 +4098,124 @@ BS and PAPER are both pinned to this exact release. PAPER schema is 4.0.0. No ne
 Next Master Plan phase: **P6 — S12 Telegram/Web/PAPER parity**.
 
 P5-B rollback backup: `/mnt/spot/backup/master-v3-p5b-60-20-runner20-54085c49d215f78fc253cf1271556c59698bc2a3-20261030T072352Z`
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P6 Distribution / Consumer Parity closure
+
+**P6 CLOSED / WEB REPAIR DEPLOYED / EXACT NATURAL PARITY PASS.**
+
+### Proven defect
+
+After P5-B deployment, Signal Dev PAPER correctly persisted `PARTIAL_TP1_60` and `RUNNER_ACTIVE_20`, while the existing Web economic projection still derived only READY / OPEN / CLOSED states. Direct production-source replay failed with:
+
+`PAPER_ECONOMIC_STATE_MISMATCH`
+
+The Web read model also:
+- treated only OPEN as capital-active;
+- placed partial/runner exposure on the observation side;
+- re-derived the superseded TP1 >=4% and >=2R hard rule instead of consuming P4 `TP1_NET_OK`;
+- had multiple browser duplicate-entry/actionability guards that recognized only OPEN.
+
+Telegram had no corresponding defect: the same natural public signal episode was already being edited in place.
+
+### Repair
+
+Web-only files:
+- `spot_v4_web/adapter.py`;
+- `spot_v4_web/app.py`;
+- `spot_v4_web/static/app.js`;
+- `spot_v4_web/static/index.html`.
+
+Web now treats `OPEN | PARTIAL_TP1_60 | RUNNER_ACTIVE_20` as economic-capital-active. The existing `open_positions` name is retained for compatibility. Partial and runner exposure remain duplicate-entry blockers and are excluded from post-exit observation monitoring.
+
+Web projects `paper_position_accounting` directly. TP1 execution qualification consumes producer-owned execution geometry `passed=true` plus `TP1_NET_OK=true`.
+
+Browser presentation distinguishes:
+- OPEN;
+- TP1 60% realized / 40% remaining;
+- TP2 reached / 20% runner active.
+
+The immutable app.js cache query was bumped to `master-v3-p6-paper-parity-20261030`.
+
+### Exact natural parity fixture
+
+SHELLUSDT:
+- Signal ID `BSP-57916ab8c175a344cdf9d232`;
+- OID `UO-9c5a82f028e07dbe173a`;
+- GID `UG-d83d641455ccaa77ba12`;
+- plan hash `0a158c0a35145fca18fb1ad65131229645b1d67b1baa18f422fceff6a7c69a35`;
+- lane FAST;
+- entry 0.02418;
+- invalidation 0.02377;
+- TP ladder 0.02466 / 0.02508 / 0.02526;
+- public ID `BS#900001051`;
+- Telegram message ID `19762`;
+- PAPER/Web state `RUNNER_ACTIVE_20`;
+- remaining 0.20.
+
+Exact replay required equality across M21 READY / M22 PAPER / Web for symbol, OID, GID, plan hash, lane, entry, SL, targets and decision timestamp. Telegram mapping supplied the same public ID and same existing message. No symbol-only join was used.
+
+### Telegram natural receipt
+
+- admission: one `SEND_SIGNAL_DEV`;
+- TP1: `EDIT_SIGNAL_DEV`, same message 19762;
+- TP2: `EDIT_SIGNAL_DEV`, same message 19762;
+- TP3: `EDIT_SIGNAL_DEV`, same message 19762.
+
+No duplicate public signal episode was created.
+
+### Tests
+
+Focused P6 positive/negative regression: **63 passed**.
+
+Coverage includes:
+- wrong OID/GID/generation/plan identity fail-closed;
+- current vs historical opportunity separation;
+- WAIT/research observation cannot become actionable entry;
+- public signal ID copy/lifecycle uniqueness;
+- retired alternate Telegram route remains off;
+- partial/runner remain capital owner;
+- partial/runner never enter post-exit observation while active;
+- Web reads P4 NET gate rather than reintroducing 4%/2R.
+
+Node syntax and Web app import on the trusted production Web venv also PASS.
+
+### Git and production
+
+Code PR: **#1791**
+
+Merge SHA:
+`71aff9167fe6e001ac9aaab2da71abb9f24520f5`
+
+Immutable Web release:
+`/home/coin_screener_v4_0_0_rc1_1/presentation/releases/master-v3-p6-71aff916-20261030`
+
+Rollback:
+`/mnt/spot/backup/master-v3-p6-web-parity-71aff916-20261030T103127Z`
+
+Only `fresh-rotation-web.service` was restarted.
+
+Unified BS and PAPER stayed on:
+`54085c49d215f78fc253cf1271556c59698bc2a3`
+
+### Runtime acceptance
+
+Active `presentation/current` and the Web process CWD both resolve to the immutable P6 release.
+
+Exact runtime read-model replay:
+- `WEB_RUNTIME_PARITY_PASS`;
+- Web source status FRESH;
+- SHELL `RUNNER_ACTIVE_20`;
+- public ID `BS#900001051`;
+- remaining 0.20;
+- `execution_tp1_qualified=true`;
+- SHELL in capital-active `open_positions`;
+- SHELL absent from `observation_monitoring`.
+
+Public `/health` returned HTTP 200. During one verification it reported `UPDATING / CANONICAL_CYCLE_IN_PROGRESS`, which is the existing bounded snapshot behavior while BS writes the next generation; direct completed-source replay was FRESH.
+
+No BS/PAPER/Telegram/BE/LIVE mutation occurred.
+
+**P6 CLOSED. Next: P7 S13 full regression + final production acceptance.**
