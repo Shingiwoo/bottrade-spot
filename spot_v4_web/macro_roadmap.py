@@ -168,40 +168,96 @@ def _event_actual(root: Path, base: Mapping[str, Any], event_id: str) -> dict[st
                        "unit": source.get("actual_unit")}}
 
 
-def _forecast_assessment(forecast: Mapping[str, Any], correction: Mapping[str, Any]) -> dict[str, Any]:
-    """Evaluate frozen predicted range vs official actual; never claim M7 correction."""
-    pending = {"status": "WAIT_OFFICIAL", "miss_from_range": None,
-               "point_forecast_error": None, "calculation_source": "FROZEN_M1_VS_VERIFIED_M2"}
+def _forecast_assessment(
+    forecast: Mapping[str, Any],
+    correction: Mapping[str, Any],
+    *,
+    event_t0: Any = None,
+) -> dict[str, Any]:
+    """Compare frozen pre-release direction and range independently with M2.
+
+    No source timestamp, original forecast or official actual means no score.
+    Never infer an expected direction from the range after the release.
+    """
+    pending = {
+        "status": "WAIT_OFFICIAL", "range_status": "WAIT_OFFICIAL",
+        "direction_status": "WAIT_OFFICIAL", "actual_direction": None,
+        "miss_from_range": None, "point_forecast_error": None,
+        "calculation_source": "FROZEN_M1_VS_VERIFIED_M2",
+        "not_m7_revision": True,
+    }
     if correction.get("actual_verified") is not True:
         return pending
+    unassessable = {
+        **pending, "status": "BELUM_BISA_DINILAI",
+        "range_status": "BELUM_BISA_DINILAI",
+        "direction_status": "BELUM_BISA_DINILAI",
+    }
+    # Missing event-specific immutable pre-T0 evidence cannot be scored,
+    # including W44's empty forecast_actual_ranges (even if M2 is verified).
+    forecast_at = _stamp(forecast.get("forecast_created_at_utc"))
+    release_at = _stamp(event_t0)
+    if not forecast or not forecast_at or not release_at or forecast_at >= release_at:
+        return {**unassessable, "reason": "PRE_RELEASE_FORECAST_NOT_VERIFIED"}
+
     def numeric(value: Any) -> float | None:
         if isinstance(value, bool):
             return None
         try:
             result = float(value)
             return result if isfinite(result) else None
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, OverflowError):
             return None
-    low, high = numeric(forecast.get("low")), numeric(forecast.get("high"))
+
     actual = numeric(correction.get("actual"))
+    low, high = numeric(forecast.get("low")), numeric(forecast.get("high"))
     predicted = numeric(forecast.get("point_forecast"))
-    if low is None or high is None or actual is None or low > high:
-        return {**pending, "status": "UNVERIFIED_NUMERIC_OR_RANGE"}
+    previous = numeric(forecast.get("previous"))
     official_unit = (correction.get("source") or {}).get("unit")
     predicted_unit = forecast.get("unit")
-    if (not official_unit or not predicted_unit or
-            str(official_unit).strip().upper() != str(predicted_unit).strip().upper()):
-        return {**pending, "status": "UNVERIFIED_UNIT_MISMATCH"}
-    if actual < low:
-        status, miss = "FORECAST_BELOW_RANGE", actual - low
-    elif actual > high:
-        status, miss = "FORECAST_ABOVE_RANGE", actual - high
+    units_match = bool(official_unit and predicted_unit and
+                       str(official_unit).strip().upper() ==
+                       str(predicted_unit).strip().upper())
+    result = dict(unassessable)
+    if not units_match or actual is None:
+        return {**result, "reason": "ACTUAL_OR_UNIT_NOT_VERIFIED"}
+
+    # Range and direction are separate scores. One cannot prove the other.
+    if low is not None and high is not None and low <= high:
+        if actual < low:
+            range_status, miss = "FORECAST_BELOW_RANGE", actual - low
+        elif actual > high:
+            range_status, miss = "FORECAST_ABOVE_RANGE", actual - high
+        else:
+            range_status, miss = "FORECAST_WITHIN_RANGE", 0.0
+        result.update(
+            status=range_status, range_status=range_status,
+            miss_from_range=round(miss, 6),
+            point_forecast_error=(round(actual - predicted, 6)
+                                  if predicted is not None else None),
+        )
+
+    expected = str(forecast.get("expected_direction") or "").upper()
+    if expected not in {"UP", "DOWN", "FLAT"} or previous is None:
+        return result
+    if actual > previous:
+        observed = "UP"
+    elif actual < previous:
+        observed = "DOWN"
     else:
-        status, miss = "FORECAST_WITHIN_RANGE", 0.0
-    return {"status": status, "miss_from_range": round(miss, 6),
-            "point_forecast_error": round(actual - predicted, 6) if predicted is not None else None,
-            "calculation_source": "FROZEN_M1_VS_VERIFIED_M2",
-            "not_m7_revision": True}
+        observed = "FLAT"
+    result["actual_direction"] = observed
+    if expected == "FLAT":
+        # A stable forecast is meaningful only with a frozen neutral band.
+        tolerance = numeric(forecast.get("stability_tolerance"))
+        if tolerance is None or tolerance < 0:
+            return result
+        direction_matches = abs(actual - previous) <= tolerance
+    else:
+        direction_matches = observed == expected
+    result["direction_status"] = ("DIRECTION_MATCH" if direction_matches
+                                  else "DIRECTION_MISMATCH")
+    return result
 
 
 def _active_revision(root: Path, baseline: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -291,7 +347,8 @@ def build_macro_roadmap(research_root: Path | str,
                 and scheduled_at is not None
                 and scheduled_at > moment.astimezone(timezone.utc)):
             actual["status"] = "SCHEDULED"
-        actual["forecast_assessment"] = _forecast_assessment(fr, actual)
+        actual["forecast_assessment"] = _forecast_assessment(
+            fr, actual, event_t0=e.get("scheduled_at_utc"))
         events.append({
             "event_id": eid, "event_name": e.get("event_name"),
             "event_category": e.get("event_category"),
@@ -300,6 +357,8 @@ def build_macro_roadmap(research_root: Path | str,
             "forecast": {"low": fr.get("low"), "high": fr.get("high"),
                          "point_forecast": fr.get("point_forecast"),
                          "previous": fr.get("previous"), "unit": fr.get("unit"),
+                         "expected_direction": fr.get("expected_direction"),
+                         "stability_tolerance": fr.get("stability_tolerance"),
                          "confidence": fr.get("confidence"),
                          "method": fr.get("method"),
                          "forecast_created_at_utc": fr.get("forecast_created_at_utc"),
@@ -358,6 +417,7 @@ def build_macro_roadmap(research_root: Path | str,
                      "support": baseline.get("major_support"),
                      "resistance": baseline.get("major_resistance"),
                      "base_path": b.get("base"), "bull_path": b.get("bull"),
+                     "base_direction": b.get("base_direction"),
                      "bear_path": b.get("bear"), "bull_switch": b.get("bull_switch"),
                      "bear_switch": b.get("bear_switch"),
                      "source_complete": confirmed_complete},

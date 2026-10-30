@@ -437,6 +437,20 @@ function renderEtfReaction(data) {
     "bukan metode X Subs yang sudah diverifikasi. Tidak memberi authority trading.");
 }
 function renderEvents(rows) {
+function macroDirectionLabel(value) {
+  return {UP:"NAIK", DOWN:"TURUN", FLAT:"STABIL"}[String(value || "").toUpperCase()]
+    || "ARAH BELUM TERSEDIA";
+}
+function macroEvaluationLabel(status) {
+  return {
+    DIRECTION_MATCH:"SESUAI", DIRECTION_MISMATCH:"MELESET",
+    FORECAST_WITHIN_RANGE:"SESUAI", FORECAST_ABOVE_RANGE:"MELESET · di atas kisaran",
+    FORECAST_BELOW_RANGE:"MELESET · di bawah kisaran",
+    BELUM_BISA_DINILAI:"BELUM BISA DINILAI",
+    WAIT_OFFICIAL:"MENUNGGU ACTUAL",
+  }[status] || "BELUM BISA DINILAI";
+}
+
   const table = $("macroEventRows");
   table.replaceChildren();
   if (!Array.isArray(rows) || !rows.length) {
@@ -458,11 +472,23 @@ function renderEvents(rows) {
     appendText(tr, "td", numberOrDash(f.previous));
     const consensus = document.createElement("td");
     appendText(consensus, "span", numberOrDash(f.consensus_reference));
-    appendText(consensus, "small", f.exact_consensus_as_of_unverified ? "Referensi bertanggal · waktu tepat belum terverifikasi" : "Consensus terverifikasi");
+    appendText(consensus, "small", f.exact_consensus_as_of_unverified
+      ? "UNVERIFIED · waktu referensi belum terbukti sebelum rilis"
+      : "Consensus terverifikasi");
+    if (f.consensus_reference_publication_date) {
+      appendText(consensus, "small", "As-of: " + String(f.consensus_reference_publication_date));
+    }
     tr.appendChild(consensus);
     const forecast = document.createElement("td");
-    appendText(forecast, "strong", numberOrDash(f.low) + " – " + numberOrDash(f.high) + (f.unit ? " " + f.unit : ""));
-    appendText(forecast, "small", "Forecast awal · " + String(f.confidence || "UNAVAILABLE"));
+    const hasRange = f.low != null && f.high != null;
+    appendText(forecast, "strong", macroDirectionLabel(f.expected_direction));
+    appendText(forecast, "small", hasRange
+      ? "Rentang: " + numberOrDash(f.low) + " – " + numberOrDash(f.high) + (f.unit ? " " + f.unit : "")
+      : "Rentang: UNAVAILABLE");
+    appendText(forecast, "small", "Confidence: " + String(f.confidence || "UNAVAILABLE"));
+    if (f.forecast_created_at_utc) {
+      appendText(forecast, "small", "Dibuat: " + dateWib(f.forecast_created_at_utc));
+    }
     tr.appendChild(forecast);
     const reported = row.reported_actual?.status === "SECONDARY_REPORTED_NOT_OFFICIAL_M2"
       && row.reported_actual?.actual_verified === false
@@ -479,12 +505,19 @@ function renderEvents(rows) {
       correction.actual_verified === true ? "good" : "warn");
     if (correction.actual_verified === true) {
       const assessment = correction.forecast_assessment || {};
+      appendText(status, "small", "Akurasi arah: " +
+        macroEvaluationLabel(assessment.direction_status) +
+        (assessment.actual_direction ? " · actual " +
+         macroDirectionLabel(assessment.actual_direction) : ""));
+      appendText(status, "small", "Akurasi rentang: " +
+        macroEvaluationLabel(assessment.range_status || assessment.status));
       const assessmentLabels = {
         FORECAST_BELOW_RANGE: "Prediksi meleset: actual di bawah kisaran",
         FORECAST_ABOVE_RANGE: "Prediksi meleset: actual di atas kisaran",
         FORECAST_WITHIN_RANGE: "Prediksi masuk kisaran",
         UNVERIFIED_UNIT_MISMATCH: "Evaluasi ditunda: satuan angka berbeda",
-        UNVERIFIED_NUMERIC_OR_RANGE: "Evaluasi ditunda: kisaran tidak valid"
+        UNVERIFIED_NUMERIC_OR_RANGE: "Evaluasi ditunda: kisaran tidak valid",
+        BELUM_BISA_DINILAI: "Forecast awal tidak tersedia/terverifikasi sebelum rilis"
       };
       if (assessmentLabels[assessment.status]) {
         appendText(status, "small", assessmentLabels[assessment.status] +
@@ -501,7 +534,7 @@ function renderEvents(rows) {
       appendText(status, "small", reported.forecast_range_assessment === "WITHIN_FROZEN_M1_RANGE"
         ? "Hasil terlapor masuk kisaran forecast awal." : "Hasil terlapor di luar kisaran forecast awal.");
       appendText(status, "small", "Belum terverifikasi langsung dari penerbit S&P Global. M2 tetap WAIT_OFFICIAL (4/6).");
-      appendText(status, "small", "Forecast awal tidak diubah. Belum dihitung sebagai surprise M2.");
+      appendText(status, "small", "Bukan official actual; akurasi arah dan rentang belum bisa dinilai.");
     } else {
       appendText(status, "small", "Prediksi awal tidak diubah.");
     }

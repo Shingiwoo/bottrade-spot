@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import json
 import unittest
 
-from spot_v4_web.macro_roadmap import build_macro_roadmap, _canonical_digest
+from spot_v4_web.macro_roadmap import build_macro_roadmap, _canonical_digest, _forecast_assessment
 
 
 class MacroRoadmapPresentationTests(unittest.TestCase):
@@ -67,8 +67,34 @@ class MacroRoadmapPresentationTests(unittest.TestCase):
                              "publisher":"NAHB", "reference":"https://www.nahb.org/"},
             "decision_authority":"NONE","ready_effect":"NONE","execution_effect":"NONE",
         }
-        event["content_hash"]=_canonical_digest(event)
+        # Preserve the real M2 immutable identity/source/time contract.
+        import hashlib
+        event["lifecycle"] = "OFFICIAL_ACTUAL"
+        event["actual_status"] = "OFFICIAL_VERIFIED"
+        event["actual_source"]["source_id"] = "NAHB-OFFICIAL-TEST"
+        event["actual_source"]["retrieved_at"] = "2026-10-19T14:20:00Z"
+        scheduled = self.base["scheduled_events"][0]
+        details = {"event_name": "NAHB INDEX", "event_category": "",
+                   "scheduled_at_utc": scheduled["scheduled_at_utc"],
+                   "source_schedule": ""}
+        def short_hash(data):
+            return hashlib.sha256(json.dumps(
+                data, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=False, default=str).encode()).hexdigest()[:24]
+        event["event_identity"] = "MEVT-" + short_hash(details)
+        identity = {
+            "baseline_id": event["baseline_id"],
+            "event_identity": event["event_identity"],
+            "observed_at": event["observed_at"],
+            "actual_status": event["actual_status"],
+            "actual": event["actual"],
+            "actual_source_id": event["actual_source"]["source_id"],
+        }
+        event["event_state_id"] = "MES-" + short_hash(identity)
+        event["content_hash"] = _canonical_digest(event)
         path="events/NAHB-HMI-2026-10-19/latest.json"
+        self._write("events/NAHB-HMI-2026-10-19/" +
+                    event["event_state_id"] + ".json", event)
         self._write(path,event)
         got=build_macro_roadmap(self.research,now=self.when)
         self.assertEqual(got["events"][0]["correction"]["actual"],32)
@@ -223,6 +249,118 @@ assert.equal(holder.children[0].children[6].children[0].textContent,"Menunggu ha
 console.log("M2_SCHEDULED_WAIT_OFFICIAL_UI_PASS");
 """
         subprocess.run(["node","-e",code[beg:end]+"\n"+script],check=True)
+
+
+    def test_verified_actual_without_frozen_forecast_cannot_be_scored(self):
+        official = {"actual_verified": True, "actual": 42,
+                    "source": {"unit": "INDEX"}}
+        result = _forecast_assessment(
+            {}, official, event_t0="2026-10-28T12:00:00Z")
+        self.assertEqual(result["status"], "BELUM_BISA_DINILAI")
+        self.assertEqual(result["direction_status"], "BELUM_BISA_DINILAI")
+        self.assertEqual(result["range_status"], "BELUM_BISA_DINILAI")
+
+    def test_direction_and_range_independent_causal_scores(self):
+        base = {"expected_direction": "UP", "previous": 40,
+                "low": 41, "high": 45, "point_forecast": 43,
+                "unit": "INDEX",
+                "forecast_created_at_utc": "2026-10-27T10:00:00Z"}
+        actual = {"actual_verified": True, "actual": 42,
+                  "source": {"unit": "INDEX"}}
+        t0 = "2026-10-28T12:00:00Z"
+        good = _forecast_assessment(base, actual, event_t0=t0)
+        self.assertEqual(good["direction_status"], "DIRECTION_MATCH")
+        self.assertEqual(good["range_status"], "FORECAST_WITHIN_RANGE")
+        self.assertEqual(good["actual_direction"], "UP")
+        # Direction correct, range wrong: do not conflate the scores.
+        actual["actual"] = 47
+        outside = _forecast_assessment(base, actual, event_t0=t0)
+        self.assertEqual(outside["direction_status"], "DIRECTION_MATCH")
+        self.assertEqual(outside["range_status"], "FORECAST_ABOVE_RANGE")
+        # Range correct, direction wrong: independently evaluated.
+        base.update({"expected_direction": "DOWN", "previous": 44})
+        actual["actual"] = 42
+        different = _forecast_assessment(base, actual, event_t0=t0)
+        self.assertEqual(different["direction_status"], "DIRECTION_MATCH")
+        base["expected_direction"] = "UP"
+        wrong = _forecast_assessment(base, actual, event_t0=t0)
+        self.assertEqual(wrong["direction_status"], "DIRECTION_MISMATCH")
+        self.assertEqual(wrong["range_status"], "FORECAST_WITHIN_RANGE")
+
+    def test_forecast_post_t0_and_missing_source_evidence_fail_closed(self):
+        valid = {"expected_direction": "UP", "previous": 40,
+                 "low": 41, "high": 45, "unit": "INDEX",
+                 "forecast_created_at_utc": "2026-10-28T14:00:00Z"}
+        actual = {"actual_verified": True, "actual": 43,
+                  "source": {"unit": "INDEX"}}
+        after = _forecast_assessment(
+            valid, actual, event_t0="2026-10-28T12:00:00Z")
+        self.assertEqual(after["direction_status"], "BELUM_BISA_DINILAI")
+        self.assertEqual(after["range_status"], "BELUM_BISA_DINILAI")
+        valid["forecast_created_at_utc"] = "2026-10-27T14:00:00Z"
+        actual["source"]["unit"] = "PERCENT"
+        mismatch = _forecast_assessment(
+            valid, actual, event_t0="2026-10-28T12:00:00Z")
+        self.assertEqual(mismatch["direction_status"], "BELUM_BISA_DINILAI")
+        self.assertEqual(mismatch["range_status"], "BELUM_BISA_DINILAI")
+
+    def test_stable_direction_needs_frozen_tolerance(self):
+        baseline = {"expected_direction": "FLAT", "previous": 40,
+                    "low": 39, "high": 41, "unit": "INDEX",
+                    "forecast_created_at_utc": "2026-10-27T10:00:00Z"}
+        actual = {"actual_verified": True, "actual": 40.1,
+                  "source": {"unit": "INDEX"}}
+        without = _forecast_assessment(
+            baseline, actual, event_t0="2026-10-28T12:00:00Z")
+        self.assertEqual(without["direction_status"], "BELUM_BISA_DINILAI")
+        baseline["stability_tolerance"] = 0.2
+        with_band = _forecast_assessment(
+            baseline, actual, event_t0="2026-10-28T12:00:00Z")
+        self.assertEqual(with_band["direction_status"], "DIRECTION_MATCH")
+
+    def test_web_direction_and_separate_accuracy_render(self):
+        import subprocess
+        source = (Path(__file__).resolve().parents[1] /
+                  "spot_v4_web/static/macro.js").read_text()
+        beg = source.index("function renderEvents(rows) {")
+        end = source.index("function renderDaily(rows) {", beg)
+        script = r"""
+const assert=require("node:assert/strict");
+const holder={children:[],replaceChildren(){this.children=[]},
+  appendChild(n){this.children.push(n)}};
+const $=key=>key==="macroEventRows"?holder:null;
+const document={createElement:tag=>({tag,children:[],textContent:"",
+  appendChild(n){this.children.push(n)}})};
+const appendText=(parent,tag,txt)=>{
+  const node=document.createElement(tag);node.textContent=String(txt??"—");
+  parent.appendChild(node);return node;
+};
+const dateWib=x=>x;
+const numberOrDash=x=>String(x??"—");
+const fmt=x=>String(x??"—");
+renderEvents([{event_id:"TEST",event_name:"Example",release_time_wib:"T0",
+ forecast:{expected_direction:"UP",previous:40,low:41,high:45,
+   confidence:"MEDIUM",unit:"INDEX",exact_consensus_as_of_unverified:true},
+ correction:{actual_verified:true,actual:42,status:"OFFICIAL_ACTUAL",
+   forecast_assessment:{direction_status:"DIRECTION_MATCH",
+     range_status:"FORECAST_WITHIN_RANGE",status:"FORECAST_WITHIN_RANGE",
+     actual_direction:"UP"}}}]);
+const cells=holder.children[0].children;
+assert.equal(cells[4].children[0].textContent,"NAIK");
+assert.match(cells[6].children.map(x=>x.textContent).join(" " ),/Akurasi arah: SESUAI/);
+assert.match(cells[6].children.map(x=>x.textContent).join(" " ),/Akurasi rentang: SESUAI/);
+renderEvents([{event_id:"W44",event_name:"Empty freeze",release_time_wib:"T0",
+ forecast:{low:null,high:null},correction:{status:"OFFICIAL_ACTUAL",
+ actual_verified:true,actual:42,
+ forecast_assessment:{direction_status:"BELUM_BISA_DINILAI",
+ range_status:"BELUM_BISA_DINILAI",status:"BELUM_BISA_DINILAI"}}}]);
+const empty=holder.children[0].children;
+assert.equal(empty[4].children[0].textContent,"ARAH BELUM TERSEDIA");
+assert.match(empty[6].children.map(x=>x.textContent).join(" " ),/BELUM BISA DINILAI/);
+console.log("MACRO_DIRECTION_RANGE_UI_PASS");
+"""
+        subprocess.run(["node", "-e", source[beg:end] + "\n" + script],
+                       check=True)
 
 
 
