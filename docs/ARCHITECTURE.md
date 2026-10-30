@@ -1,3 +1,59 @@
+## CURRENT VERIFIED ARCHITECTURE — 31 Oktober 2026, 05:33 WIB (Master Plan V3 P1–P6)
+
+**Verified baseline:** GitHub `main` `d153a4a3748ea3452b628206cbb3e469a3afdc36` (PR #1792). Read-only SentinelX VPS `vmi3305168` at **2026-10-30T22:33:26Z**. This section **supersedes the 30 October 05:47 WIB and older CURRENT snapshots** for effective release versions, canonical SWING roles, P2/P3 gate status, TP1 economics, exit lifecycle and Web presentation. Older snapshots are historical receipts; do not promote their superseded 4% gross/2R/FULL_TP1 defaults as present-day policy.
+
+### Frozen system data flow / exact authority
+
+~~~text
+M03 existing Binance Spot public broker / closed-candle source (+ BTC/USDT.D)
+ -> M04 Pure / M05 Fresh / M07 FAST -> M08 exact Opportunity+Episode
+ -> M09 BTC+coin+RS context (M27 Macro optional/freshness gated)
+ -> M10 closed-bar causal native structure -> M11 signed Stage
+ -> M12 single current Lane -> M13 Thesis/Invalidation -> M14 Generation
+ -> M18 Entry -> QIN existing lane-native roles + global arbitration
+ -> M19 Final Qualification and execution/risk veto
+ -> M20 causal structural line targets (first net >= 1% is TP1)
+ -> M21 sole immutable canonical READY authority, new-plan 60/20/runner20
+ -> M22 Signal Dev PAPER exact-price/fee/exposure lifecycle
+ -> M23 Telegram single public ID SEND then EDIT + M37 Web read-only consumer
+ -> M24 BE/live connection DISCONNECTED
+~~~
+
+**Identity/invariants:** exact OID+GID+MCID, causal candle cutoff, frozen entry/SL, immutable M21 plan hash, PAPER signal ID, Telegram public ID; no symbol-only reuse, hindsight, forced READY, new owner/service/timer/feeder/database, unauthorized order or cross-episode state. Strategy/Profile remain unpromoted. Every transfer fails closed on invalid identity/source age. **BE/LIVE remains explicitly separate**.
+
+### Latest P1–P6 changes / status — no guesswork
+
+| Phase / existing owner | Actual new contract and proof | Do not infer |
+|---|---|---|
+| **P1 SWING canonical** #1775/#1776 | **1W bias/regime -> 1D closed confirmation -> fresh 4H entry trigger after 1D**, inside existing native QIN/structure owner; 1W persisted bearish LH/LL may permit transition only after downside LL stops extending, no 1W economic stop. 4H then 1D structural invalidation remains; 225/225 targeted tests + natural new-release QIN/M19 PASS, original GTC structural risk 13.8826% remains veto. **P1 PASS_DEPLOY_VERIFIED** | Not “1W only OBS” for SWING anymore; no independent new signal owner. Exact next natural SWING not needed to repeat prior GTC acceptance on every release |
+| **P2 FAST 1m** #1777 | Existing conditional 1m observation audited against DODO/BMT/NIL/TREE/OSMO/HUMA/SYN/LSK/ANIME/HAEDAL; valid 15m/5m parent rows 7; only 3/7 exact same-child 1m triggers, all later/more expensive than M19 anchor; negative OSMO resistance preserved. **P2 BLOCKED for canonical 1m promotion** | FAST 1m effective flag ON is **OBS ONLY**, no entry/READY override |
+| **P3 multi-lane** #1778–#1780 | QIN stores non-authoritative FAST/MEDIUM/SWING native compatibility before existing global arbitration; TRX exact collision, 200 focused+134 downstream tests; bounded evidence independence **PASS**. | Three simultaneous downstream M19/READY independent owners are NO-GO under freeze/identity design. Global chosen lane remains single |
+| **P4 PAPER economics** #1781–#1784 | **FINAL correction** supersedes interim 4% gross/2R hard floors. Existing M22 requires **net TP1 >=1.0%**, fees assumed BUY taker 0.1% + SELL taker 0.1%; `net = (TP1/current_entry)*(1 - sell_fee) - 1 - buy_fee`. At admission prefer valid current Binance Spot ask, fallback lastPrice when ask unavailable/invalid; retain positive entry drift <3%, invalidation, consumed TP1 checks. PAPER schema 3.0.0 supersedes intermediate 2.0.0. | Not fixed TP1 price, not 4% gross, not universal 2R hard floor; no authenticated commission API/new broker |
+| **P5-A M20 targets** #1785/#1786 | Causal structural target lines, tick floor, first **net>=1%** line selected as TP1, skipped lower lines audited; higher structural lines remain TP2+ without percentage cap; no qualifying line -> `WAIT_TARGET_ECONOMICS`. M20 schema 1.6.0 | Never shift a target line to force economics |
+| **P5-B M20/M21/PAPER exit** #1787/#1788 | **New canonical plans:** TP1 sells **60% of original filled qty**, TP2 **20%**, remaining **20% runner**; state OPEN -> PARTIAL_TP1_60 -> RUNNER_ACTIVE_20 -> exit only existing structural invalidation. TP3+ remain structural observations/objectives, **cannot sell runner**. No auto BE/trailing/stop widening. PAPER normalized original-quantity accounting and fee-aware contribution; same-symbol partial/runner remains capital owner. Historical immutable FULL_TP1 plans keep original lifecycle. M20 schema 2.0, M21 3.0, PAPER 4.0.0. Natural SHELLUSDT TP1/TP2/TP3 with runner preserved, focused regression 122 PASS. **P5 CLOSED** | 60/20/20 is for new plans only, not retroactive closed trades or executable BE orders |
+| **P6 Web/Telegram parity** #1791/#1792 | Web recognizes `OPEN | PARTIAL_TP1_60 | RUNNER_ACTIVE_20` as active capital, excludes partial/runner from observation monitoring, projects persisted M22 `TP1_NET_OK` instead of obsolete Web 4%/2R, displays 60/20 residual and guards duplicate entry. Natural SHELL exact M21/PAPER/Telegram/Web parity, public `BS#900001051` Telegram message 19762 SEND + TP1/TP2/TP3 EDIT (single message). 63 focused positive/negative tests. **P6 CLOSED / WEB DEPLOYED** | Web has no READY, PAPER mutation or BE/LIVE authority |
+| **Macro Web** #1789/#1790 | Existing M37 shows frozen pre-T0 macro predicted event **direction vs previous** and numeric range separately from verified M2 actual; direction/range accuracy scored independently, BTC BASE UP/DOWN/SIDEWAYS displayed only if frozen source supplied, else UNAVAILABLE. W44 empty forecast rows remain BELUM_BISA_DINILAI | No forecast after official actual; W44 partial cannot become COMPLETE from presentation changes |
+
+**Remaining Master Plan:** P2 fast-1m canonical promotion **evidence insufficient/blocked**; P3 full concurrent multi-lane independent qualification **NO-GO** under freeze; P7 / S13 complete regression and final production acceptance **not yet evidenced** by PR #1792. Do not label whole V3 plan complete because P1/P4/P5/P6 closed. No creation of new “shadow” or service to simulate missing natural opportunity.
+
+### Actual production as observed (non-secret)
+
+| Component | Effective runtime / state |
+|---|---|
+| Unified BS | immutable `/opt/bottrade-spot/releases/54085c49d215f78fc253cf1271556c59698bc2a3`, active timer, service `activating/start` when sampled (not a completed PASS for that in-progress cycle) |
+| M22 PAPER | same release `54085c49d215f78fc253cf1271556c59698bc2a3`, active timer, last oneshot success/exit0 |
+| Telegram S8 | `spot-s8-telegram-notifier.service` active/running; no new telegram service |
+| Web | `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/master-v3-p6-71aff916-20261030`, `fresh-rotation-web.service/.socket` active |
+| Optional observers | `SPOT_V4_FAST_1M_SHADOW_ENABLED=1` observational; `SPOT_V4_SWING_1W_SHADOW_ENABLED=1` uses existing bounded QIN weekly source (SWING canonical roles now promoted, not a separate engine) |
+| Web API | `/health` and `/api/v3/live-root` HTTP200/`ui.status=UPDATING` on natural BS writer overlap; latest completed source time `2026-10-30T22:31:47.925737Z`; `primary4 selected=4 eligible=4 empty=0 padding_weak=false`; cumulative `canonical_ready_count=284` **not** 284 currently tradable/live orders |
+| Other sensors | Sonar `ui.status=FRESH`; Capital Rotation nested `ui.status=STALE`, source evaluated 2026-10-21T23:03:13Z even when top-level status says FRESH; Macro roadmap `PARTIAL`, W44 operator baseline `MW-2026-W44-OPERATOR-PARTIAL-v1` available but `source_complete=false`; ETF institutional last service success is **not** data-complete proof |
+| BE/LIVE | `be_connected=false`, `decision_authority=NONE`, `execution_effect=NONE` in Web; PAPER != live funds |
+| Git vs VPS | GitHub `main` `d153a4a3748ea3452b628206cbb3e469a3afdc36`; VPS checkout detached `f3190eec...` with six doc file local modifications (checkout NOT synchronized), remote-tracking origin/main `ff48c17e...` stale; these Git files are **not** the immutable BS or Web release. No destructive `git reset`/root repair or production restart for docs update |
+
+**Verification policy:** `PASS_DEPLOY_VERIFIED` requires tested patch + exact executable deployed SHA + real current VPS function/safety verification + Git docs. Distinguish future natural outcome `NATURAL_PENDING` without blocking already-verified implementation; don't claim a market outcome/realized trade absent evidence. For reading source, prefer GitHub main; for operations, verify *effective* immutable release not untrusted checkout. Read AGENTS.md and canonical CHANGE_CONTROL.md. Binance Spot REST: [official market klines](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market) and [rate limits](https://developers.binance.com/en/docs/products/spot/rest-api#limits); existing broker only, fail closed on 429/418.
+
+---
+
 ## CURRENT — 30 October 2026 05:47 WIB, audited latest production and entry/lane/macro repairs
 
 **Source distinction:** Git current main at start of change-control transaction `5f2b7c9a1d8dd4527ca5623599211c0d0ebce34e` (PR #1773), read-only SentinelX on VPS `vmi3305168` at 2026-10-29T22:47Z. Archived 27-Oct CURRENT paragraphs below are superseded for release, observer flags and outcome status, not rewritten. Sector ownership remains exactly one canonical decision owner (M21); 12 frozen groups, Strategy/Profile UNPROMOTED, BE disconnected.
