@@ -37,3 +37,14 @@ Current W43 baseline: `MW-2026-W43-PRE_RELEASE-OPERATOR-v2` (PARTIAL/LOW), six f
 - Runtime verification **PASS** after restart: localhost `/api/v3/macro-roadmap` HTTP 200, current baseline `MW-2026-W44-OPERATOR-PARTIAL-v1`, `PARTIAL`, ten events, no invented event directions, explicit direction statuses, and `execution_effect=NONE`. Served `/static/macro.js` is byte-identical to installed release.
 - Rollback: atomically repoint `presentation/current` to `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-m2-t0-9d123b52-20261027` and restart existing `fresh-rotation-web.service`. The deployment procedure provided an automatic rollback trap on failure; no rollback was triggered.
 - Scope limit: this is **Web presentation correctness**, not proof that W45 M9B→M9C→M9D generates/publishes automatically. W44 remains frozen and incomplete by design.
+
+
+### 30 October 2026 — BTC BASE direction presentation follow-up
+
+**PASS_DEPLOY_VERIFIED** for the same existing scenario-card surface: PR [#1790](https://github.com/Shingiwoo/bottrade-spot/pull/1790), merge SHA `6b1a0cfd91480b8f526097d5b9828868ac452678`, reviewed source HEAD `4c0aa208a3518a9f8ccf10b33d16c9ca0066c6c5`. `static/macro.js` now shows the frozen BTC BASE direction as NAIK/TURUN/SIDEWAYS, or UNAVAILABLE when absent (as on W44). It never infers a direction from price action.
+
+- QA focused macro Web unittest **16/16 PASS** and Node syntax PASS.
+- Active immutable release: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-direction-base-6b1a0cfd-20261030`.
+- Runtime `GET /api/v3/macro-roadmap` HTTP 200, W44 PARTIAL/10 events, `base_direction=None` as genuinely frozen, all event direction assessment fields present, `execution_effect=NONE`.
+- Served static Macro JS SHA256 `f11243ddc97853545991608abf68772ebebab0ad7ab66f26c3ed527624b2138c` matches current release; restart of existing Web service passed.
+- Immediate rollback: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-macro-forecast-direction-fa3db9b9-20261030`; original October 27 release remains available behind it. No change to weekly M9A flags, provider bridge, immutable W44, BS or trading authority.
