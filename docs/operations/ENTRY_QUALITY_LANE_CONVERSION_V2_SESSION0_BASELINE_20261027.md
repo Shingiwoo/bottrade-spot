@@ -3655,3 +3655,143 @@ Every new PAPER geometry decision can now explicitly answer:
 - CURRENT_RESISTANCE_OK?
 
 Next Master Plan issue: **P5 — S11 M20 Target / Exit Quality**.
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P4 CORRECTION — TP1 NET 1% AFTER TWO MARKET FEES
+
+**Status: P4 CORRECTED / REPAIR DONE / DEPLOY VERIFIED.**
+
+Owner clarification supersedes the interim P4 hard `gross TP1 >=4%` and `effective RR >=2R` admission rule deployed earlier on 2026-10-30.
+
+### Correct policy
+
+M22/PAPER must evaluate the existing immutable structural TP1 at the current executable BUY price.
+
+Hard admission rules:
+
+- positive entry drift remains below the existing 3% anti-chase ceiling;
+- current executable price remains above structural invalidation;
+- TP1 has not already been consumed;
+- **NET TP1 return after two market-side fees is at least 1.0%**.
+
+There is no universal gross-4% TP1 floor and no universal 2R TP1 hard gate.
+
+The existing Spot V4 fee baseline is retained:
+
+- market BUY taker fee rate: 0.001 (0.10%);
+- market SELL taker fee rate: 0.001 (0.10%).
+
+For current executable price `P` and immutable structural TP1 `T`:
+
+`gross_ratio = T / P`
+
+`net_tp1_return = gross_ratio * (1 - sell_fee) - 1 - buy_fee`
+
+The admission threshold is:
+
+`net_tp1_return_pct >= 1.0`
+
+R:R remains measured and persisted, but it is not a universal TP1 blocker.
+
+No authenticated Binance commission endpoint was added in this repair. The existing 0.10%/side baseline remains the PAPER policy so the repair does not introduce a new USER_DATA/auth dependency. Binance account/symbol-specific commission can be lower or otherwise differ; that remains a separate execution-account concern.
+
+### Structural ladder boundary
+
+P4 does not choose a new TP.
+
+M20's existing structural line remains immutable through M21. If the nearest structural line cannot satisfy NET 1% at execution time, M22 rejects the plan. Deciding whether the next causal structural line should become TP1 belongs to **P5 / M20 Target Ladder**, not M22.
+
+Therefore:
+
+- no target is changed in PAPER;
+- no target is fabricated from a percentage;
+- TP2+ are not capped by 4%;
+- a valid structural ladder may extend well beyond 4%, including 100%+ where causal market structure supports it.
+
+### Corrected fixture replay
+
+| Fixture | Gross TP1 | Net TP1 after fees | Drift | Result |
+|---|---:|---:|---:|---|
+| DODO good | 5.7772% | 5.5714% | +2.2983% | PASS |
+| DODO low-edge | 0.9633% | 0.7623% | -0.4111% | REJECT NET |
+| NIL | 1.3408% | 1.1395% | +2.5261% | PASS |
+| BMT | 0.6325% | 0.4319% | +0.4011% | REJECT NET |
+| SYN low-edge | 0.8982% | 0.6973% | +2.2904% | REJECT NET |
+| DODO stale | 0.7624% | 0.5617% | +4.7499% | REJECT NET + ANTI-CHASE |
+| SYN stale | 0.4537% | 0.2533% | +3.0213% | REJECT NET + ANTI-CHASE |
+| LSK stale | 1.7647% | 1.5629% | +6.2500% | REJECT ANTI-CHASE |
+| WLD | 1.2571% | 1.0559% | +0.4362% | PASS |
+| TRX natural | 1.2236% | 1.0224% | +2.3918% | PASS |
+
+This explicitly corrects the prior temporary P4 interpretation that rejected WLD/TRX solely for being below gross 4% / 2R.
+
+### Implementation
+
+PAPER schema: **2.0.0 -> 3.0.0**.
+
+New authoritative execution-economics fields:
+
+- `net_tp1_return_pct`
+- `minimum_net_tp1_return_pct=1.0`
+- `market_buy_fee_rate=0.001`
+- `market_sell_fee_rate=0.001`
+- `estimated_total_market_fee_pct`
+- `TP1_NET_OK`
+- `gross_edge_hard_gate=false`
+- `effective_rr_hard_gate=false`
+
+Compatibility telemetry remains:
+
+- gross/effective TP1 return;
+- effective R:R;
+- planned/effective risk;
+- reward retention;
+- risk expansion;
+- current resistance room.
+
+Paper/Telegram execution presentation now distinguishes:
+
+- Gross to TP1;
+- Net after fee;
+- RR observation.
+
+### Tests and deploy
+
+Connected regression: **191/191 PASS**.
+
+Code PR: **#1783**
+
+Merge SHA / exact PAPER production release:
+
+`25522a7fa91209ecb8740b861935d0184b14f31f`
+
+Candidate immutable release: **191/191 PASS**.
+
+Rollback backup:
+
+`/mnt/spot/backup/master-v3-p4-net1-fee-25522a7fa91209ecb8740b861935d0184b14f31f-20261030T040322Z`
+
+Only PAPER was repinned. BS remained untouched.
+
+### Runtime verification
+
+Scheduled PAPER cycle at `2026-10-30T04:03:46.422292Z`:
+
+- schema `3.0.0`;
+- service `Result=success / ExecMainStatus=0`;
+- lifecycle_error_count = 0;
+- `minimum_net_tp1_return_pct=1.0`;
+- `market_buy_fee_rate=0.001`;
+- `market_sell_fee_rate=0.001`;
+- `gross_edge_hard_gate=false`;
+- `effective_rr_hard_gate=false`;
+- PAPER timer active;
+- BS timer active.
+
+No new execution-geometry event occurred in the first post-cutover cycle; exact historical/current replay and immutable candidate tests provide the functional acceptance. No signal was fabricated.
+
+**P4 final corrected status: CLOSED / REPAIR DONE / DEPLOY VERIFIED.**
+
+Next: **P5 — M20 structural target ladder and exit quality**, including the owner requirement that the first economically valid structural level may become TP1 while higher structural levels remain uncapped.
