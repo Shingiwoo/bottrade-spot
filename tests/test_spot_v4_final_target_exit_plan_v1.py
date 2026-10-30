@@ -140,19 +140,96 @@ def test_phase7_unpromoted_strategy_profile_null_do_not_block_target_exit_plan()
     assert item["target_exit_complete"] is True
     assert item["strategy_id"] is None
     assert item["profile_id"] is None
-    assert item["target_plan"]["target_count"] == 3
+    assert item["target_plan"]["target_count"] == 2
     assert item["exit_plan"]["exit_policy_id"] == "FULL_TP1_V1"
     assert item["target_plan"]["structural_target_evidence_used"] is True
 
 
-def test_tp1_is_first_causal_line_without_four_percent_floor():
+def test_tp1_is_first_net_valid_causal_line_without_four_percent_floor():
     state = _build()
     item = state["contexts"][0]
     tp1 = item["target_plan"]["targets"][0]
     assert item["target_plan"]["minimum_tp1_pct"] is None
-    assert tp1["price"] == pytest.approx(101.0)
-    assert tp1["rr"] == pytest.approx(0.5)
+    assert tp1["price"] == pytest.approx(102.0)
+    assert tp1["rr"] == pytest.approx(1.0)
     assert tp1["kind"] == "STRUCTURAL"
+
+
+def test_tp1_records_skipped_structural_line_and_net_fee_economics():
+    state = _build()
+    plan = state["contexts"][0]["target_plan"]
+    assert plan["minimum_net_tp1_return_pct"] == pytest.approx(1.0)
+    assert plan["market_buy_fee_rate"] == pytest.approx(0.001)
+    assert plan["market_sell_fee_rate"] == pytest.approx(0.001)
+    assert plan["structural_line_count"] == 3
+    assert plan["skipped_pre_tp1_count"] == 1
+    skipped = plan["skipped_pre_tp1_structural_lines"][0]
+    assert skipped["price"] == pytest.approx(101.0)
+    assert skipped["net_return_pct"] == pytest.approx(0.799)
+    assert skipped["skip_reason"] == "NET_TP1_BELOW_MINIMUM"
+    assert plan["targets"][0]["price"] == pytest.approx(102.0)
+    assert plan["targets"][0]["structural_line_rank"] == 2
+    assert plan["targets"][0]["net_return_pct"] == pytest.approx(1.798)
+    assert plan["targets"][0]["economic_selection"] == "TP1_FIRST_NET_VALID_STRUCTURAL_LINE"
+
+
+def test_all_causal_structural_lines_below_net_one_percent_wait():
+    row = _row(
+        candidate_entry_reference=1.0,
+        candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 0.98}},
+        generation_risk_pct=2.0,
+        selected_structural_risk_pct=2.0,
+        entry_support_resistance_geometry={
+            "available": True,
+            "causal_boundary_verified": True,
+            "market_data_as_of": QUALIFIED_AT,
+            "nearest_resistance": {
+                "direction": "RESISTANCE",
+                "state": "ACTIVE",
+                "available_at": "2026-09-22T09:58:00Z",
+                "bottom": 1.005,
+                "base_price": 1.008,
+                "top": 1.01,
+                "timeframe": "15m",
+                "zone_id": "fixture:too-close",
+            },
+        },
+    )
+    item = _build(row)["contexts"][0]
+    assert item["target_exit_status"] == "WAIT_TARGET_ECONOMICS"
+    assert item["reason_codes"] == [
+        "NO_CAUSAL_STRUCTURAL_LINE_MEETS_MINIMUM_NET_TP1_RETURN"
+    ]
+    assert item["target_economics"]["structural_line_count"] == 1
+    assert item["target_economics"]["skipped_pre_tp1_count"] == 1
+
+
+def test_tick_floor_cannot_demote_selected_tp1_below_net_floor():
+    row = _row(
+        candidate_entry_reference=1.0,
+        candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 0.98}},
+        generation_risk_pct=2.0,
+        selected_structural_risk_pct=2.0,
+        entry_support_resistance_geometry={
+            "available": True,
+            "causal_boundary_verified": True,
+            "market_data_as_of": QUALIFIED_AT,
+            "nearest_resistance": {
+                "direction": "RESISTANCE",
+                "state": "ACTIVE",
+                "available_at": "2026-09-22T09:58:00Z",
+                "bottom": 1.019,
+                "base_price": 1.025,
+                "top": 1.041,
+                "timeframe": "15m",
+                "zone_id": "fixture:tick-economic",
+            },
+        },
+    )
+    plan = _build(row)["contexts"][0]["target_plan"]
+    assert [x["price"] for x in plan["targets"]] == pytest.approx([1.02, 1.04])
+    assert plan["skipped_pre_tp1_structural_lines"][0]["price"] == pytest.approx(1.01)
+    assert plan["targets"][0]["net_return_pct"] >= 1.0
 
 
 def test_tp1_follows_same_causal_line_even_if_risk_is_larger():
@@ -165,7 +242,7 @@ def test_tp1_follows_same_causal_line_even_if_risk_is_larger():
     state = _build(row)
     plan = state["contexts"][0]["target_plan"]
     assert plan["minimum_tp1_pct"] is None
-    assert plan["targets"][0]["price"] == pytest.approx(101.0)
+    assert plan["targets"][0]["price"] == pytest.approx(102.0)
 
 
 def test_room_annotation_below_two_r_does_not_block_target():
@@ -239,11 +316,11 @@ def test_research_structural_targets_are_annotation_only():
     state = _build(target_exit_evidence_state=evidence)
     plan = state["contexts"][0]["target_plan"]
     control_plan = control["contexts"][0]["target_plan"]
-    assert plan["target_count"] == 3
-    assert control_plan["target_count"] == 3
+    assert plan["target_count"] == 2
+    assert control_plan["target_count"] == 2
     assert plan["max_targets_for_lane"] is None
     assert [x["price"] for x in plan["targets"]] == pytest.approx(
-        [101.0, 102.0, 103.0]
+        [102.0, 103.0]
     )
     assert plan["structural_target_evidence_used"] is True
     assert plan["default_lane_ladder_used"] is False

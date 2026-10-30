@@ -25,14 +25,17 @@ from .canonical_medium_swing_admission_v1 import (
 )
 
 MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
 
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "RESEARCH_ONLY"
-MIN_TP1_PCT = None  # no global TP1 percentage floor
+MIN_TP1_PCT = None  # no global gross TP1 percentage floor
 MIN_RR = None  # no global RR-based target-distance floor
+MIN_NET_TP1_RETURN_PCT = 1.0
+MARKET_BUY_TAKER_FEE_RATE = 0.001
+MARKET_SELL_TAKER_FEE_RATE = 0.001
 MAX_TARGETS = None  # actual causal line count determines targets
 MIN_LATER_TARGET_SPACING_PCT = 1.0
 DEFAULT_LANE = "FAST"
@@ -211,6 +214,87 @@ def _qualified_structural_line_targets(
     return result
 
 
+def _select_economic_structural_target_ladder(
+    targets: list[dict[str, Any]],
+    *,
+    entry: float,
+    min_net_tp1_return_pct: float = MIN_NET_TP1_RETURN_PCT,
+    market_buy_fee_rate: float = MARKET_BUY_TAKER_FEE_RATE,
+    market_sell_fee_rate: float = MARKET_SELL_TAKER_FEE_RATE,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Promote the first causal structural line that remains net-profitable enough.
+
+    Raw structural evidence is never fabricated or moved.  Lines below the
+    execution-economics floor remain auditable as skipped pre-TP1 lines; the
+    first qualifying line becomes TP1 and every higher causal line remains in
+    the ladder with contiguous target levels.
+    """
+    if entry <= 0:
+        return [], []
+    buy_fee = float(market_buy_fee_rate)
+    sell_fee = float(market_sell_fee_rate)
+    min_net = float(min_net_tp1_return_pct)
+    if not (0 <= buy_fee < 1 and 0 <= sell_fee < 1 and min_net >= 0):
+        return [], []
+
+    enriched: list[dict[str, Any]] = []
+    raw_net_returns: list[float] = []
+    for item in targets:
+        price = _float(item.get("price"))
+        if price is None or price <= entry:
+            continue
+        gross_ratio = price / entry
+        net_pct = (gross_ratio * (1.0 - sell_fee) - 1.0 - buy_fee) * 100.0
+        total_fee_pct = (buy_fee + gross_ratio * sell_fee) * 100.0
+        raw_net_returns.append(net_pct)
+        enriched.append({
+            **item,
+            "structural_line_rank": item.get("level"),
+            "gross_return_pct": round((gross_ratio - 1.0) * 100.0, 6),
+            "net_return_pct": round(net_pct, 6),
+            "estimated_total_market_fee_pct": round(total_fee_pct, 6),
+        })
+
+    first_index = next(
+        (
+            index for index, net_pct in enumerate(raw_net_returns)
+            if net_pct + 1e-9 >= min_net
+        ),
+        None,
+    )
+    if first_index is None:
+        skipped = [
+            {
+                **item,
+                "economic_selection": "SKIPPED_PRE_TP1",
+                "skip_reason": "NET_TP1_BELOW_MINIMUM",
+            }
+            for item in enriched
+        ]
+        return [], skipped
+
+    skipped = [
+        {
+            **item,
+            "economic_selection": "SKIPPED_PRE_TP1",
+            "skip_reason": "NET_TP1_BELOW_MINIMUM",
+        }
+        for item in enriched[:first_index]
+    ]
+    selected: list[dict[str, Any]] = []
+    for level, item in enumerate(enriched[first_index:], 1):
+        selected.append({
+            **item,
+            "level": level,
+            "economic_selection": (
+                "TP1_FIRST_NET_VALID_STRUCTURAL_LINE"
+                if level == 1
+                else "HIGHER_CAUSAL_STRUCTURAL_TARGET"
+            ),
+        })
+    return selected, skipped
+
+
 def _exit_policy(
     evidence: Mapping[str, Any] | None,
     *,
@@ -383,15 +467,39 @@ def _classify(
     if tick_size is None or tick_size <= 0:
         return _wait(base, "WAIT_TARGET_EXECUTABILITY_METADATA", "PRICE_FILTER_TICK_SIZE_MISSING")
 
-    # Structural lines alone own TP selection; no 4%/2R TP1 floor,
-    # percentage-generated ladder or lane-specific number of TP slots.
+    # Structural lines alone own target prices.  P5 only chooses which
+    # existing line can serve as TP1 after the same two-market fee baseline
+    # used by PAPER; it never manufactures a percentage target.
     causal_evidence = evidence if isinstance(evidence, Mapping) else None
-    targets = _qualified_structural_line_targets(
+    structural_lines = _qualified_structural_line_targets(
         row, causal_evidence, entry=entry, invalid=invalid,
         tick_size=tick_size, evaluated_at=now,
     )
-    if not targets:
+    if not structural_lines:
         return _wait(base, "WAIT_STRUCTURAL_TARGET_LEVEL", "CAUSAL_RESISTANCE_LINE_UNAVAILABLE")
+
+    targets, skipped_pre_tp1 = _select_economic_structural_target_ladder(
+        structural_lines,
+        entry=entry,
+    )
+    base["target_economics"] = {
+        "policy_id": "FIRST_CAUSAL_STRUCTURAL_LINE_NET_1PCT_AFTER_TWO_MARKET_FEES_V1",
+        "minimum_net_tp1_return_pct": MIN_NET_TP1_RETURN_PCT,
+        "market_buy_fee_rate": MARKET_BUY_TAKER_FEE_RATE,
+        "market_sell_fee_rate": MARKET_SELL_TAKER_FEE_RATE,
+        "structural_line_count": len(structural_lines),
+        "skipped_pre_tp1_count": len(skipped_pre_tp1),
+        "skipped_pre_tp1_structural_lines": skipped_pre_tp1,
+        "target_price_mutation": False,
+        "synthetic_target_generation": False,
+    }
+    if not targets:
+        return _wait(
+            base,
+            "WAIT_TARGET_ECONOMICS",
+            "NO_CAUSAL_STRUCTURAL_LINE_MEETS_MINIMUM_NET_TP1_RETURN",
+        )
+
     tp1 = float(targets[0]["price"])
     normalized_tp1_pct = float(targets[0]["return_pct"])
     min_tp1_pct = None
@@ -418,6 +526,9 @@ def _classify(
             "structural_invalidation_selection": dict(row.get("invalidation_selection") or {}),
             "risk_pct": round(risk_pct, 6),
             "minimum_tp1_pct": None,
+            "minimum_net_tp1_return_pct": MIN_NET_TP1_RETURN_PCT,
+            "market_buy_fee_rate": MARKET_BUY_TAKER_FEE_RATE,
+            "market_sell_fee_rate": MARKET_SELL_TAKER_FEE_RATE,
             "room_pct": round(room, 6) if room is not None else None,
             "room_used_for_decision": False,
             "tick_size": tick_size,
@@ -426,12 +537,15 @@ def _classify(
                 "later_targets": "FLOOR_EXISTING_LEVEL",
             },
             "target_count": len(targets),
+            "structural_line_count": len(structural_lines),
+            "skipped_pre_tp1_count": len(skipped_pre_tp1),
+            "skipped_pre_tp1_structural_lines": skipped_pre_tp1,
             "max_targets_for_lane": max_targets,
             "lane_target_policy": lane_policy,
             "default_ladder_policy": {
                 "policy_id": "DISABLED_SYNTHETIC_TARGET_LADDER",
                 "formula": None,
-                "tp1_contract": "FIRST_CAUSAL_STRUCTURAL_RESISTANCE_LINE",
+                "tp1_contract": "FIRST_CAUSAL_STRUCTURAL_LINE_NET_1PCT_AFTER_TWO_MARKET_FEES",
                 "strategy_required": False,
                 "profile_required": False,
                 "tick_rounding": "FLOOR_OBSERVED_LINE",
@@ -446,6 +560,7 @@ def _classify(
             "POST_PHASE7_ACTIVATION",
             "TARGET_GEOMETRY_FROM_QUALIFIED_ENTRY_AND_STRUCTURAL_INVALIDATION",
             "TP_LEVELS_FROM_CAUSAL_STRUCTURAL_LINES_ONLY",
+            "TP1_FIRST_STRUCTURAL_LINE_MEETING_NET_1PCT_AFTER_TWO_MARKET_FEES",
             "RESEARCH_ROOM_RESISTANCE_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "BINANCE_PRICE_FILTER_TICK_NORMALIZED",
             "STRUCTURAL_TARGET_DEPTH_NOT_CAPPED",
@@ -585,7 +700,10 @@ def build_target_exit_registry(
         "target_exit_semantics": {
             "tp1_minimum_pct": None,
             "minimum_rr": None,
-            "tp1_contract": "FIRST_CAUSAL_STRUCTURAL_RESISTANCE_LINE",
+            "minimum_net_tp1_return_pct": MIN_NET_TP1_RETURN_PCT,
+            "market_buy_fee_rate": MARKET_BUY_TAKER_FEE_RATE,
+            "market_sell_fee_rate": MARKET_SELL_TAKER_FEE_RATE,
+            "tp1_contract": "FIRST_CAUSAL_STRUCTURAL_LINE_NET_1PCT_AFTER_TWO_MARKET_FEES",
             "tp1_tick_rounding": "FLOOR",
             "later_target_tick_rounding": "FLOOR",
             "target_count": "ALL_AVAILABLE_DISTINCT_CAUSAL_LINES_NO_FIXED_COUNT_CAP",
