@@ -3451,12 +3451,15 @@ def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None, rec
             (
                 row for row in open_rows
                 if str(row.get("symbol") or "").upper() == normalized
-                and str(row.get("position_state") or "").upper() == "OPEN"
             ),
             None,
         )
         current = opened or ready or candidate or {}
-        state = "OPEN" if opened else "READY" if ready else "CANDIDATE" if candidate else "NONE"
+        state = (
+            str((opened or {}).get("position_state") or "OPEN").upper()
+            if opened
+            else "READY" if ready else "CANDIDATE" if candidate else "NONE"
+        )
         source_ui = payload.get("ui") or {}
         source_status = str(source_ui.get("status") or "").upper()
 

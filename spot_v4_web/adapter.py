@@ -53,6 +53,17 @@ def require(condition, reason):
         raise Unavailable(reason)
 
 
+ECONOMIC_CAPITAL_ACTIVE_STATES = {
+    "OPEN",
+    "PARTIAL_TP1_60",
+    "RUNNER_ACTIVE_20",
+}
+
+
+def _economic_capital_active_state(value):
+    return str(value or "").upper() in ECONOMIC_CAPITAL_ACTIVE_STATES
+
+
 def digest(value):
     raw = json.dumps(value, ensure_ascii=False, sort_keys=True,
                      separators=(",", ":"), default=str).encode()
@@ -107,9 +118,17 @@ def _economic_position_projection(signal):
         )
         projected_closed_at = closed_at.isoformat().replace("+00:00", "Z")
     elif signal.get("fill_at"):
-        projected_state = "OPEN"
+        policy = str(exit_plan.get("exit_policy_id") or "")
+        if policy == "STANDARD_60_20_20_REFERENCE_V1" and first_hit.get("TP2"):
+            projected_state = "RUNNER_ACTIVE_20"
+            reason = "STANDARD_60_20_RUNNER_ACTIVE_AFTER_TP2"
+        elif policy == "STANDARD_60_20_20_REFERENCE_V1" and first_hit.get("TP1"):
+            projected_state = "PARTIAL_TP1_60"
+            reason = "STANDARD_60_TP1_REALIZED_REMAINING_40"
+        else:
+            projected_state = "OPEN"
+            reason = "NO_CAUSAL_CLOSE_EVENT"
         projected_closed_at = None
-        reason = "NO_CAUSAL_CLOSE_EVENT"
     else:
         projected_state = "READY"
         projected_closed_at = None
@@ -808,6 +827,10 @@ def _consumer_state_explanation(
             base["consumer_actionability_state"] = "PAPER_READY"
         elif position_state == "OPEN":
             base["consumer_actionability_state"] = "PAPER_OPEN"
+        elif position_state == "PARTIAL_TP1_60":
+            base["consumer_actionability_state"] = "PAPER_PARTIAL_TP1_60"
+        elif position_state == "RUNNER_ACTIVE_20":
+            base["consumer_actionability_state"] = "PAPER_RUNNER_ACTIVE_20"
         elif (
             bool(paper_signal.get("terminal"))
             or str(position_state or "").startswith("CLOSED_")
@@ -1080,7 +1103,7 @@ def project_signal(signal, ready, activation, public_ids):
         "plan_hash", "opportunity_id", "generation_id", "exit_profile",
         "strategy_id", "lane", "profile_id",
         "trigger_count", "trigger_signal_ids", "last_trigger_at",
-        "position_state", "position_closed_at",
+        "position_state", "position_closed_at", "paper_position_accounting",
         "pre_tp1_failure_exit_reason", "pre_tp1_failure_exit_mode",
         "duplicate_owner_reconciliation_reason",
         "execution_rejected_at", "execution_rejected_price",
@@ -1101,9 +1124,21 @@ def project_signal(signal, ready, activation, public_ids):
     tp1_execution = row["targets"][0] if row["targets"] else {}
     tp1_edge = tp1_execution.get("execution_return_pct")
     tp1_rr = tp1_execution.get("execution_rr")
+    execution_geometry = (
+        signal.get("execution_geometry_at_fill")
+        if isinstance(signal.get("execution_geometry_at_fill"), dict)
+        else signal.get("execution_geometry_at_admission")
+        if isinstance(signal.get("execution_geometry_at_admission"), dict)
+        else {}
+    )
+    execution_checks = (
+        execution_geometry.get("acceptance_checks")
+        if isinstance(execution_geometry.get("acceptance_checks"), dict)
+        else {}
+    )
     execution_tp1_qualified = bool(
-        tp1_edge is not None and tp1_edge + 1e-9 >= 4.0
-        and tp1_rr is not None and tp1_rr + 1e-9 >= 2.0
+        execution_geometry.get("passed") is True
+        and execution_checks.get("TP1_NET_OK") is True
         and signal.get("execution_rejected_at") is None
     )
     row["execution_tp1_return_pct"] = tp1_edge
@@ -1299,7 +1334,10 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     economic_closed = [row for row in signals if row.get("economic_terminal") is True]
     economic_open = [
         row for row in signals
-        if row.get("economic_position_state") in {"OPEN", "READY"}
+        if (
+            row.get("economic_position_state") == "READY"
+            or _economic_capital_active_state(row.get("economic_position_state"))
+        )
     ]
     legacy_derived = [
         row for row in signals
@@ -1332,7 +1370,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     # Web presentation should use open_positions for capital/position ownership.
     open_positions = [
         row for row in active
-        if str(row.get("position_state") or "").upper() == "OPEN"
+        if _economic_capital_active_state(row.get("position_state"))
     ]
     ready_pending_positions = [
         row for row in active
@@ -1340,7 +1378,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     ]
     observation_monitoring = [
         row for row in active
-        if str(row.get("position_state") or "").upper() != "OPEN"
+        if not _economic_capital_active_state(row.get("position_state"))
     ]
     signal_opportunity_ids = {
         s.get("opportunity_id")
@@ -1632,6 +1670,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "rotation_reserve_pool_count": reserve_pool_count,
             "rotation_reserve_backfill_count": reserve_backfill_count,
             "open_position_count": len(open_positions),
+            "open_position_scope": "ECONOMIC_CAPITAL_ACTIVE_OPEN_PARTIAL_RUNNER",
             "ready_pending_position_count": len(ready_pending_positions),
             "observation_active_count": len(active),
             "observation_monitoring_count": len(observation_monitoring),
