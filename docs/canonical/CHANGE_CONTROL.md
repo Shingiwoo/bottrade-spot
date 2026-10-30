@@ -3291,3 +3291,52 @@ DECISION:
 
 NEXT:
 P5 M20 structural target ladder / exit quality.
+
+
+## 2026-10-30 — MASTER PLAN V3 P5-A M20 structural TP1 net-valid ladder
+
+CHANGE_ID: `MASTER_V3_P5A_M20_NET1_STRUCTURAL_TP1_20261030`
+
+OWNER:
+`SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1`
+
+BASE:
+Git `c5b285aa2976c61f6f8d5c2388cc5792dd75fd51`; BS runtime `9024044a6b0bba7f1ab0f45f88d38db05f2230eb`.
+
+DEFECT:
+M20 promoted the nearest causal structural line to TP1 even if its NET return after the existing BUY+SELL market-fee baseline was below 1%.
+
+REPAIR:
+- structural prices remain the only target source;
+- PRICE_FILTER tick normalization occurs before economics;
+- first structural line with NET >=1.0% becomes TP1;
+- lower structural lines remain auditable as skipped evidence;
+- all higher structural lines remain TP2+ with no fixed percentage/count cap;
+- no valid line -> `WAIT_TARGET_ECONOMICS`;
+- no target/stop fabrication or mutation;
+- FULL_TP1_V1 unchanged in P5-A.
+
+FEE_POLICY:
+BUY 0.001 / SELL 0.001, matching P4 PAPER baseline. No new authenticated commission request.
+
+TESTS:
+144 expanded worktree PASS; 95 immutable BS decision-side PASS.
+
+CODE_PR:
+#1785
+
+MERGE_SHA / BS_RELEASE:
+`c3d1d7063e0b3b799445c2bd6502b131a1ac738a`
+
+ROLLBACK:
+`/mnt/spot/backup/master-v3-p5-m20-net1-c3d1d7063e0b3b799445c2bd6502b131a1ac738a-20261030T063415Z`
+
+NATURAL_VERIFY:
+QNTUSDT `UO-500d3f4557c564d319ec / UG-ea02d62b9174d3867ed7 / MC-9bacfdb4dd41217fbe1f`, FAST, entry 195.38, 5m structural cutoff 2026-10-30T06:29:59.999Z. Structural lines 196.27 / 196.66 / 196.77 produced NET 0.2551% / 0.4545% / 0.5107%; all were skipped and M20 returned `WAIT_TARGET_ECONOMICS`. No synthetic TP created.
+
+RUNTIME:
+M20 schema 1.6.0; BS success/0; BS/PAPER timers active; PAPER lifecycle errors 0.
+
+DECISION:
+`P5-A CLOSED / REPAIR DONE / DEPLOY VERIFIED`.
+P5 overall remains PARTIAL pending P5-B exit/capture quality.

@@ -3795,3 +3795,228 @@ No new execution-geometry event occurred in the first post-cutover cycle; exact 
 **P4 final corrected status: CLOSED / REPAIR DONE / DEPLOY VERIFIED.**
 
 Next: **P5 — M20 structural target ladder and exit quality**, including the owner requirement that the first economically valid structural level may become TP1 while higher structural levels remain uncapped.
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P5-A M20 Structural Target Geometry — REPAIR DONE / DEPLOY VERIFIED
+
+**Status: P5-A CLOSED. P5 overall remains PARTIAL pending P5-B exit/capture audit.**
+
+### Issue / owner
+
+Issue:
+M20 collected valid causal structural resistance lines, tick-normalized them, sorted them, then always promoted the nearest line to TP1. The selection did not apply the corrected P4 economic contract that TP1 must remain at least 1.0% NET after the existing two-market fee baseline.
+
+Owner:
+`screener_v33/spot_v4/final_target_exit_plan_research_v1.py`
+
+No new target service, target engine, READY authority, database, timer, feeder, or execution path was added.
+
+### Exact base / runtime
+
+Git base before repair:
+`c5b285aa2976c61f6f8d5c2388cc5792dd75fd51`
+
+BS runtime before repair:
+`9024044a6b0bba7f1ab0f45f88d38db05f2230eb`
+
+PAPER remains independently pinned to:
+`25522a7fa91209ecb8740b861935d0184b14f31f`
+
+### Root cause
+
+Before P5-A:
+
+`raw causal structural lines -> tick floor -> sort ascending -> first line = TP1`
+
+This meant a genuine but economically too-close resistance could become TP1 even when the next genuine structural line was the first level capable of yielding NET >=1%.
+
+The existing regression fixture demonstrates the defect without inventing a price target:
+
+- frozen entry = 100;
+- structural lines = 101 / 102 / 103;
+- fee baseline = BUY 0.10% + SELL 0.10%;
+- line 101 NET ~= 0.799% -> not valid TP1;
+- line 102 NET ~= 1.798% -> first valid TP1;
+- line 103 remains the next target.
+
+The correct ladder is therefore:
+
+`TP1=102, TP2=103`
+
+The skipped 101 line remains structural evidence; it is not deleted or moved.
+
+### Correct M20 contract
+
+M20 now performs:
+
+`exact causal structural lines -> PRICE_FILTER tick floor -> ascending sort -> net economics -> first net-valid line = TP1 -> all higher structural lines = TP2+`
+
+Fee/economics baseline is identical to P4 PAPER:
+
+- `minimum_net_tp1_return_pct = 1.0`;
+- `market_buy_fee_rate = 0.001`;
+- `market_sell_fee_rate = 0.001`.
+
+For entry `E` and structural line `T`:
+
+`NET = ((T / E) * (1 - sell_fee) - 1 - buy_fee) * 100`
+
+The threshold decision uses the unrounded value. Rounded values are telemetry only.
+
+M20 still has:
+
+- no gross 4% TP1 hard floor;
+- no universal 2R target-distance hard floor;
+- no FAST/MEDIUM/SWING target-count cap;
+- no percentage-generated TP ladder;
+- no target price mutation;
+- no stop mutation.
+
+### Audit trail / fail-closed behavior
+
+Structural lines below the TP1 economic floor are persisted under:
+
+`skipped_pre_tp1_structural_lines`
+
+with:
+
+- original structural rank;
+- actual normalized price;
+- source;
+- known_at;
+- gross return;
+- NET return;
+- estimated two-market fee;
+- `skip_reason=NET_TP1_BELOW_MINIMUM`.
+
+The selected ladder is reindexed contiguously as TP1/TP2/... without changing any source price.
+
+If all causal structural lines are below NET 1%:
+
+`WAIT_TARGET_ECONOMICS / NO_CAUSAL_STRUCTURAL_LINE_MEETS_MINIMUM_NET_TP1_RETURN`
+
+M20 does not manufacture a farther target.
+
+### Tick correctness
+
+Binance Spot `PRICE_FILTER.tickSize` is applied before economic selection. Therefore an observed line that becomes too close after floor normalization cannot remain TP1 merely because the pre-normalized price would have met the threshold. The next real structural line must qualify, or M20 waits.
+
+Latest Binance Spot filter documentation was rechecked on this session; `price % tickSize == 0` remains part of the PRICE_FILTER contract. Commission documentation was also rechecked; actual commission can be account/symbol-specific. P5-A intentionally reuses the existing conservative 0.10%/side policy and does not introduce a new authenticated commission dependency.
+
+### Exit policy boundary
+
+P5-A does **not** modify exit/capture policy.
+
+Still unchanged:
+
+- `exit_policy_id = FULL_TP1_V1`;
+- allocation = 100% at TP1;
+- runner = false;
+- trailing = false.
+
+TP2+ remain higher causal structural levels, uncapped by percentage, but under current FULL_TP1 policy they are still post-close observation milestones.
+
+Whether that exit contract captures lane movement appropriately is **P5-B**, not part of this repair.
+
+### Tests
+
+Source/worktree expanded regression:
+
+`144 passed`
+
+Covered:
+
+- M20 target/exit owner;
+- M20 runner;
+- P5 default structural ladder;
+- structural-line no-cap policy;
+- lane-native target/exit compatibility;
+- dynamic-target compatibility;
+- M21 canonical READY;
+- PAPER contract;
+- execution provenance.
+
+Immutable BS candidate decision-side regression:
+
+`95 passed`
+
+PAPER was not mixed into the BS immutable tree because PAPER has its own exact release. P4 PAPER remains separately deployed and healthy.
+
+Positive controls:
+
+- entry 100 / lines 101,102,103 -> TP1 102, TP2 103;
+- skipped 101 retained with NET ~=0.799%;
+- selected 102 NET ~=1.798%;
+- higher target preserved.
+
+Negative controls:
+
+- all structural lines NET<1% -> WAIT_TARGET_ECONOMICS;
+- tick floor causing nearest line to fall below NET threshold -> skip nearest, use next real line;
+- missing structural evidence still fails closed;
+- no target price fabrication.
+
+### Git / deploy
+
+Code PR:
+`#1785`
+
+Code commit:
+`faf964cc5c2d19fda38152d083809efc261cf4e0`
+
+Merge SHA / exact BS production release:
+`c3d1d7063e0b3b799445c2bd6502b131a1ac738a`
+
+Changed M20 source SHA256:
+`207efa410f947ecf087054fa907a692d85cd4ecd42bd3d47d35696e6c0488b5d`
+
+Rollback backup:
+`/mnt/spot/backup/master-v3-p5-m20-net1-c3d1d7063e0b3b799445c2bd6502b131a1ac738a-20261030T063415Z`
+
+Only BS was repinned. PAPER was not repinned.
+
+### Natural production verification
+
+First natural M20 cycle on the new release:
+
+- evaluated_at: `2026-10-30T06:36:34.927869Z`;
+- M20 schema: `1.6.0`;
+- BS service: `Result=success / ExecMainStatus=0`;
+- BS timer active;
+- PAPER timer active;
+- PAPER lifecycle errors after the cycle: 0.
+
+Natural exact negative fixture:
+
+- symbol: `QNTUSDT`;
+- Opportunity: `UO-500d3f4557c564d319ec`;
+- Generation: `UG-ea02d62b9174d3867ed7`;
+- Market Context: `MC-9bacfdb4dd41217fbe1f`;
+- lane: FAST;
+- frozen candidate entry: 195.38;
+- structural source timeframe: 5m;
+- structural known_at / causal cutoff: `2026-10-30T06:29:59.999Z`.
+
+Observed structural lines after tick normalization:
+
+| Structural line | Price | Gross | NET after fees | Decision |
+|---|---:|---:|---:|---|
+| bottom | 196.27 | 0.4555% | 0.2551% | skip |
+| base | 196.66 | 0.6551% | 0.4545% | skip |
+| top | 196.77 | 0.7114% | 0.5107% | skip |
+
+Result:
+
+`WAIT_TARGET_ECONOMICS / NO_CAUSAL_STRUCTURAL_LINE_MEETS_MINIMUM_NET_TP1_RETURN`
+
+No synthetic TP was created, no target price was shifted, and no bad plan was forwarded to M21.
+
+### P5 status
+
+**P5-A TARGET GEOMETRY: CLOSED / REPAIR DONE / DEPLOY VERIFIED.**
+
+**P5 overall: PARTIAL — CONTINUE SAME PHASE.**
+
+Next P5 issue is **P5-B Exit/Capture Quality**: compare existing `FULL_TP1_V1` economic close against actual PAPER post-TP1 continuation per lane using lifecycle evidence. No runner or partial-exit policy may be promoted merely because price later traded higher.
