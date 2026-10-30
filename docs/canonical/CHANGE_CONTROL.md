@@ -3239,3 +3239,55 @@ DECISION:
 
 NEXT:
 P5 — S11 M20 Target / Exit Quality.
+
+
+## 2026-10-30 — P4 correction: NET TP1 1% after BUY+SELL market fee baseline
+
+CHANGE_ID: `MASTER_V3_P4_NET1_FEE_CORRECTION_20261030`
+
+SUPERSEDES:
+The interim same-day P4 rule requiring gross TP1 >=4% and effective TP1 R:R >=2R as universal PAPER hard gates.
+
+CORRECT_RULE:
+- minimum gross TP1 edge hard gate: disabled;
+- minimum effective R:R hard gate: disabled;
+- minimum NET TP1 return: 1.0%;
+- market BUY fee baseline: 0.001;
+- market SELL fee baseline: 0.001;
+- existing <3% positive entry-drift anti-chase retained;
+- structural invalidation and consumed-target checks retained.
+
+NET_FORMULA:
+`((TP1 / executable_price) * (1 - sell_fee) - 1 - buy_fee) * 100`.
+
+STRUCTURAL_BOUNDARY:
+M22 never changes TP. M20/M21 structural target remains immutable. Selecting a later causal structural line when the nearest line is net<1% belongs to P5/M20, not PAPER.
+
+FIXTURE_CORRECTION:
+PASS: DODO-good, NIL, WLD, TRX.
+REJECT NET<1%: DODO low-edge, BMT, SYN low-edge.
+REJECT anti-chase: stale DODO/SYN/LSK; LSK may have net>1% but drift remains invalid.
+
+TESTS:
+191 connected PASS and 191 immutable-candidate PASS.
+
+CODE_PR:
+#1783
+
+MERGE_SHA / PAPER_RELEASE:
+`25522a7fa91209ecb8740b861935d0184b14f31f`
+
+ROLLBACK:
+`/mnt/spot/backup/master-v3-p4-net1-fee-25522a7fa91209ecb8740b861935d0184b14f31f-20261030T040322Z`
+
+RUNTIME:
+PAPER schema 3.0.0 scheduled cycle success/0, lifecycle errors zero, minimum net 1%, fee rates 0.001/0.001, gross/RR hard gates false, PAPER and BS timers active.
+
+AUTH_PATH:
+No new authenticated Binance commission endpoint was introduced. Existing PAPER fee baseline is retained to respect hard freeze.
+
+DECISION:
+`P4 CORRECTED / CLOSED / DEPLOY VERIFIED`.
+
+NEXT:
+P5 M20 structural target ladder / exit quality.

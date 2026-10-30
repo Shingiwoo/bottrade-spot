@@ -1,3 +1,16 @@
+## 2026-10-30 — P4 corrected to TP1 NET 1% after two market fees
+
+- Corrected the interim P4 rule: TP1 is not a fixed gross 4% target and TP1 R:R is not universally required to be >=2R.
+- M22 PAPER now requires **NET TP1 >=1.0%** after the existing market BUY 0.10% + market SELL 0.10% fee baseline, while retaining <3% positive entry drift, structural stop and consumed-target protection.
+- M22 does not move targets. M20/M21 structural lines stay immutable; selecting a later structural line as TP1 when the nearest line is net<1% is deferred to P5.
+- Corrected replay: DODO-good/NIL/WLD/TRX PASS; DODO-low/BMT/SYN-low reject NET; stale DODO/SYN/LSK remain rejected by anti-chase and/or NET.
+- PAPER schema 3.0.0 adds net TP1 and fee telemetry; RR remains observation only.
+- 191/191 connected tests and 191/191 immutable candidate tests PASS.
+- PR #1783 merged and deployed exact PAPER release `25522a7fa91209ecb8740b861935d0184b14f31f`.
+- First scheduled cycle SUCCESS/0 with net floor 1%, fee rates 0.001/0.001, gross/RR hard gates disabled.
+
+---
+
 ## 2026-10-30 — Master Plan V3 P4 final executable entry economics deployed
 
 - Proven harmful PAPER admission: natural TRX READY was admitted at +2.3918% drift while only 1.2236% remained to TP1 and effective R:R had fallen to 0.2135R.
