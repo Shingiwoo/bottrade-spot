@@ -1,3 +1,29 @@
+## CURRENT 31 OCT 2026 — M01–M40 technical ownership and exact active release
+
+**Primary link:** latest `docs/ARCHITECTURE.md` (31 October 05:33 WIB). Historical 30 October section below is superseded for effective semantics. Git main `d153a4a3748ea3452b628206cbb3e469a3afdc36`, read-only VPS at 2026-10-30T22:33:26Z. **No new service, identity owner, network path, scheduler, database or optional observer has been commissioned by this documentation.**
+
+| Existing owner | Effective update | Allowed / blocked |
+|---|---|---|
+| M01–M03 | Public Spot broker/closed bar + 429/418 fail-closed; symbol/tick filter and 0.1% taker baseline used for *estimated* market fee | No order route, token, direct ungoverned REST, external unrestricted egress |
+| M04–M11 | Existing discovery, episode, Market Context required BTC+coin+RS, native causal structure and signed Stage | No rankings/unsigned Stage -> READY |
+| M12–M14 and QIN | Single selected Lane; SWING 1W bias, 1D confirmation, fresh 4H trigger (#1775), 1W one conditional QIN source reused exact by M19; pre-arbitration multi-lane diagnostics research only (#1778) | P2 FAST1m remains OBS, P3 triple simultaneous independent M19/READY NO-GO, risk veto remains |
+| M18–M19 | Existing closed-bar entry/risk/anti-chase and current QIN qualification, no missing 1m promotion; GTC 13.8826% 4H risk still WAIT | No price-chasing to invent entry |
+| M20 | New schema 2.0: causal structural targets; first line net>=1% after 0.1%+0.1% fees TP1; higher structural TP2+ uncapped; 60/20/runner20 allocation required for new plans | No target fabrication, stop widen, 4% gross or hard 2R superseded rule |
+| M21 | Sole canonical immutable READY new-plan schema 3.0 validates 60/20/runner20, no auto BE/trailing; old FULL_TP1 history preserved | No independent READY writers |
+| M22 | PAPER schema 4.0: current ask/fallback fill economics, net TP1>=1%, positive drift<3%, OPEN/PARTIAL_TP1_60/RUNNER_ACTIVE_20, runner closes on structural invalidation only | No real orders, no retroactive historical upgrade, cannot treat runner as free capital |
+| M23–M24 | Telegram same public ID with SEND then EDIT; current SHELL `BS#900001051` msg19762; BE disconnected | No test mass send/order |
+| M25–M27 | Sonar FRESH; Capital Rotation UI STALE; Macro W44 operator PARTIAL and event forecast-first independent accuracy | HTTP200/service success != complete source |
+| M28–M35 | Existing research/manual/external/SOP boundary unchanged; Library v2.1 main/v2.2 timing source | No new agents/schedulers/decision owners |
+| M36–M40 | Active BS/PAPER immutable SHA `54085c49d215f78fc253cf1271556c59698bc2a3`; Web P6 `master-v3-p6-71aff916-20261030` read-only projection, 4/4 Primary4 selected, `ui.status=UPDATING` while writer cycle in progress | Web does not own plans. Only isolated Web R1 restart if authorized; no BS/PAPER restart for doc update |
+
+**Last observable units:** `spot-v4-unified-bs-v1.timer` active/running (service starting at sample), `spot-v4-canonical-signal-dev-paper-v1.timer` active/waiting (last service success), Telegram notifier active/running, `fresh-rotation-web.service/.socket` active/running. Sonar/Micro/ETF oneshots latest success; these don't automatically verify source freshness.
+
+**One-issue repair acceptance:** audit one causal owner -> in-place repair -> focused historical/current positive and negative tests -> exact tested SHA production deploy via R0/R1/R2 and rollback -> direct VPS install/function/safety verify -> Git docs; `PASS_DEPLOY_VERIFIED` allowed even when unrelated market opportunity remains `NATURAL_PENDING`, not when order/LIVE mandatory safety gate fails. Max 20–30 minutes. No new shadow/service/timer. No recurring natural event proof requirement per release if existing exact proof is already sufficient.
+
+**Read-only QA finding:** /home/bottrade-spot-sync detached checkout `f3190eec...` has six modified documentation files from prior incomplete sync; its origin/main tracking ref stale `ff48c17...`, while GitHub main has moved to `d153a4a3748ea3452b628206cbb3e469a3afdc36`. **Do not reset or chmod** protected root-owned dirs. Git docs go to authoritative main; immutable BS and Web releases stay unchanged.
+
+---
+
 ## CURRENT M01–M40 operational routing / acceptance — 30 October 2026 05:47 WIB
 
 **Scope:** documentation-only; Git base `5f2b7c9a1d8dd4527ca5623599211c0d0ebce34e`, VPS read-only SentinelX 2026-10-29T22:47Z. Supersedes older runbook point-in-time status, not UID/ACL/frozen owner contract. Latest Library six-part audit: /BOTTRADE-SPOT/Arsitektur-2026-10-30.
