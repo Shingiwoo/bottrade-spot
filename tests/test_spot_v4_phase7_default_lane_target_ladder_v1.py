@@ -161,24 +161,35 @@ def test_same_actual_line_levels_for_all_valid_lanes():
         plan = row["target_plan"]
         assert plan["lane_target_policy"]["effective_lane"] == lane
         assert plan["max_targets_for_lane"] is None
-        assert [x["price"] for x in plan["targets"]] == [1.01, 1.02, 1.03]
+        assert [x["price"] for x in plan["targets"]] == [1.02, 1.03]
         assert plan["default_lane_ladder_used"] is False
         assert all(x["kind"] == "STRUCTURAL" for x in plan["targets"])
 
 
-def test_first_target_is_real_line_not_four_pct_floor():
+def test_first_target_is_first_net_valid_real_line_not_four_pct_floor():
     row = _candidate(_build("FAST"))
     plan = row["target_plan"]
     assert plan["minimum_tp1_pct"] is None
-    assert plan["targets"][0]["return_pct"] == 1.0
-    assert plan["targets"][0]["rr"] == 0.25
+    assert plan["targets"][0]["return_pct"] == 2.0
+    assert plan["targets"][0]["rr"] == 0.5
+
+
+def test_nearest_structural_line_is_preserved_as_skipped_evidence():
+    row = _candidate(_build("FAST"))
+    plan = row["target_plan"]
+    assert plan["structural_line_count"] == 3
+    assert plan["skipped_pre_tp1_count"] == 1
+    assert plan["skipped_pre_tp1_structural_lines"][0]["price"] == 1.01
+    assert plan["skipped_pre_tp1_structural_lines"][0]["net_return_pct"] == 0.799
+    assert plan["targets"][0]["structural_line_rank"] == 2
+    assert plan["targets"][0]["level"] == 1
 
 
 def test_null_strategy_profile_no_longer_forces_ladder_size():
     row = _candidate(_build("FAST"))
     assert row["strategy_id"] is None
     assert row["profile_id"] is None
-    assert row["target_plan"]["target_count"] == 3
+    assert row["target_plan"]["target_count"] == 2
     assert row["target_plan"]["lane_target_policy"]["max_targets"] is None
 
 
