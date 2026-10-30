@@ -1,6 +1,23 @@
 # BOTTRADE-SPOT AI Agent Instructions
 
 
+## CURRENT AGENT ARCHITECTURE PRECHECK — 31 OCTOBER 2026 05:33 WIB
+
+**Latest factual override to dated 27 October example in section E below; do not delete owner rules.** GitHub source main at audit `d153a4a3748ea3452b628206cbb3e469a3afdc36`; immutable BS/PAPER deployed SHA `54085c49d215f78fc253cf1271556c59698bc2a3`; Web release `master-v3-p6-71aff916-20261030`. Verify again before any action, because source checkout, Git main and production releases are distinct. **Never act on an old snapshot as if current.**
+
+- **SWING P1 canonical roles promoted in existing QIN/structure:** 1W bias/regime -> 1D closed confirmation -> 4H fresh trigger after confirmation. Existing 4H/1D invalidation, M19 risk veto and one 1W fetch/cycle remain. This **supersedes** the 27 October SWING 1W=OFF and entirely-observational statement in section E. Current weekly flag=1.
+- **FAST P2:** 15m bias/5m confirm with conditional 1m OBS ONLY; failed evidence to promote 1m to canonical. No independent READY.
+- **P3:** research-only pre-arbitration QIN native diagnostics for all matched lanes; global owner remains exactly one. Full independent multi-lane downstream qualifications NO-GO under freeze.
+- **P4/P5:** current PAPER requires TP1 **NET>=1%** after BUY/SELL taker fee baseline 0.1%/0.1%; interim 4% gross/2R hard gates **superseded**. M20 picks first causal tick-normalized structural line meeting net floor; higher structural targets uncapped, no artificial lines. New M21/M22 plans use **TP1 60%, TP2 20%, runner 20%** of original filled quantity; runner closes only at structural invalidation; no auto BE/trailing/stop widening. Historical FULL_TP1 immutable.
+- **P6:** Web projects `OPEN | PARTIAL_TP1_60 | RUNNER_ACTIVE_20` as capital-active, reads persisted PAPER `TP1_NET_OK`, no obsolete Web TP1 >=4%/2R recompute; natural SHELL exact parity with M21/PAPER/Telegram `BS#900001051`, same Telegram message 19762 SEND+EDIT. No Web decision authority.
+- **Macro Web:** frozen pre-T0 event prediction direction vs previous, range accuracy independently evaluated only after verified M2 actual; W44 missing forecast remains BELUM_BISA_DINILAI, Macro overall PARTIAL.
+- **Operator truth:** Web API `ui.status=UPDATING` during BS cycle, Primary4 4/4 no weak padding, BE disconnected; Capital Rotation source STALE. Current /home/bottrade-spot-sync HEAD `f3190eec...` detached with six doc modifications from an interrupted past sync — **do not claim synced or reset**, read GitHub main for source and effective immutable BS/PAPER/Web release for live truth.
+- **Roadmap limit:** P1/P4/P5/P6 accepted, P2 promotion BLOCKED (insufficient evidence), P3 independent parallel READY NO-GO, P7/S13 final regression NOT yet acceptance-proven. `PASS_DEPLOY_VERIFIED` is independent of an unrelated future NATURAL_PENDING event only after exact-SHA deploy, present functional/safety proof and docs; no natural event fabrication/new shadow or new service.
+
+Read `docs/ARCHITECTURE.md`, `docs/operations/BOTTRADE_SPOT_MODULE_ACCESS_RUNBOOK_20261024.md`, latest P1–P6 receipts in `docs/operations/ENTRY_QUALITY_LANE_CONVERSION_V2_SESSION0_BASELINE_20261027.md`. Older 27 October AGENTS snapshot is archival, not current. **No new subsystem, service, scheduler, trading authority or direct Binance order access.**
+
+---
+
 ## OWNER MACRO BTC SOP — FORECAST-FIRST + ARAH WAJIB (29 Oktober 2026)
 
 **WAJIB untuk semua AI/Codex/operator yang mengerjakan M27 Weekly Macro BTC dan M9A–M9E, M1–M8 atau Web M37.** Baca Library `SOP-Weekly-Macro-BTC-v1.4.md` beserta **ADDENDUM WAJIB V1.4 — FORECAST-FIRST DAN PREDIKSI ARAH (29 OKTOBER 2026)**, dan dokumen arsitektur existing `docs/plans/SPOT_V4_WEEKLY_MACRO_CONTEXT_V1_20261003.md` sebelum mengubah modul Macro.

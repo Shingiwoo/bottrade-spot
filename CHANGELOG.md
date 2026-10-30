@@ -1,3 +1,13 @@
+## 2026-10-31 — Architecture audit / documentation refresh for Master V3 P1–P6
+
+- Documentation only. Baseline Git main `d153a4a3748ea3452b628206cbb3e469a3afdc36`, VPS SentinelX non-secret read 2026-10-30T22:33:26Z. Exact immutable production BS/PAPER release `54085c49d215f78fc253cf1271556c59698bc2a3`, Web `master-v3-p6-71aff916-20261030`; no deployment of source, root change, service restart or change to PAPER/Telegram/BE/LIVE.
+- Updated present system truth: canonical SWING 1W bias/1D confirm/4H fresh trigger after P1; FAST 1m remains OBS-only P2 insufficient evidence; QIN research-only multi-lane diagnostic P3 but single selected owner/READY; PAPER net>=1% TP1 after 0.1% BUY+0.1% SELL fees P4, overwriting prior superseded 4% gross/2R assertions; M20 first net-valid structural TP1, higher structural TP2+ uncapped P5-A; 60% TP1/20% TP2/20% runner P5-B for new plans, historical FULL_TP1 unchanged; Web P6 partial/runner capital-active and exact SHELL Telegram parity.
+- Latest Macro Web frozen pre-release direction/range and independent accuracy; no retroactive W44 forecast creation; W44 baseline still PARTIAL.
+- Runtime caveats: BS service activating during sample, Web 200/UPDATING with Primary4 4/4, Sonar FRESH, Rotation UI STALE, Macro PARTIAL, BE disconnected. Cumulative 284 READY count not live orders. VPS checkout detached/dirty 6 historical documentation paths; do not silently force synchronize or broaden root permissions.
+- P7/S13 final regression still pending evidenced completion; preserve `PASS_DEPLOY_VERIFIED` vs `NATURAL_PENDING` separation. Library new snapshot `/BOTTRADE-SPOT/Arsitektur-2026-10-31`. No hard freeze exception.
+
+---
+
 ## 2026-10-30 — Master Plan V3 P6 Telegram/Web/PAPER parity closed
 
 - Proven Web presentation defect after P5-B: producer PAPER states `PARTIAL_TP1_60` / `RUNNER_ACTIVE_20` caused old Web projection to fail `PAPER_ECONOMIC_STATE_MISMATCH` and OPEN-only logic misclassified residual exposure.
