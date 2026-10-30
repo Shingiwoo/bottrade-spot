@@ -32,7 +32,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "2.7.0"
+SCHEMA_VERSION = "3.0.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -324,6 +324,40 @@ def _validate_target_exit(
     allocation_sum = _float(exit_plan.get("allocation_sum"))
     if allocation_sum is None or abs(allocation_sum - 1.0) > 1e-9:
         return False, "EXIT_ALLOCATION_SUM_INVALID"
+
+    policy = str(exit_plan.get("exit_policy_id") or "")
+    allocations = [
+        dict(x) for x in (exit_plan.get("allocations") or [])
+        if isinstance(x, Mapping)
+    ]
+    if policy == "STANDARD_60_20_20_REFERENCE_V1":
+        if len(targets) < 2:
+            return False, "STANDARD_EXIT_TP2_MISSING"
+        if allocations != [
+            {"target_level": 1, "fraction": 0.60},
+            {"target_level": 2, "fraction": 0.20},
+        ]:
+            return False, "STANDARD_EXIT_ALLOCATION_INVALID"
+        if abs((_float(exit_plan.get("runner_fraction")) or 0.0) - 0.20) > 1e-12:
+            return False, "STANDARD_RUNNER_FRACTION_INVALID"
+        if exit_plan.get("runner_allowed") is not True:
+            return False, "STANDARD_RUNNER_NOT_ENABLED"
+        if int(exit_plan.get("runner_activation_after_target_level") or 0) != 2:
+            return False, "STANDARD_RUNNER_ACTIVATION_INVALID"
+        if str(exit_plan.get("runner_exit_policy_id") or "") != "STRUCTURAL_INVALIDATION_ONLY_V1":
+            return False, "STANDARD_RUNNER_EXIT_POLICY_INVALID"
+        if exit_plan.get("trailing_allowed") is not False:
+            return False, "STANDARD_TRAILING_MUST_REMAIN_DISABLED"
+        if exit_plan.get("break_even_auto_move_allowed") is not False:
+            return False, "STANDARD_BREAK_EVEN_AUTO_MOVE_FORBIDDEN"
+    elif policy == "FULL_TP1_V1":
+        if allocations != [{"target_level": 1, "fraction": 1.0}]:
+            return False, "FULL_TP1_ALLOCATION_INVALID"
+        if exit_plan.get("runner_allowed") is not False:
+            return False, "FULL_TP1_RUNNER_INVALID"
+    else:
+        return False, "EXIT_POLICY_UNSUPPORTED"
+
     if exit_plan.get("forbidden_auto_stop_widening") is not True:
         return False, "STOP_WIDENING_GUARD_MISSING"
     return True, None

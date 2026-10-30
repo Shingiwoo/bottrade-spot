@@ -21,9 +21,9 @@ from screener_v33.spot_v4.unified_generation_requalification_v1 import (
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "3.0.0"
+SCHEMA_VERSION = "4.0.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
+SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1", "STANDARD_60_20_20_REFERENCE_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
 POSITION_TERMINAL_STATES = {
     "CLOSED_TP1",
@@ -135,13 +135,22 @@ def economic_close_event(signal: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def position_state(signal: Mapping[str, Any]) -> str:
-    """Derive PAPER exposure from the first economic-close event only."""
+    """Derive PAPER exposure from causal economic-close and partial-exit state."""
     close_event = economic_close_event(signal)
     if close_event is not None:
         return str(close_event["position_state"])
-    if signal.get("fill_at"):
-        return "OPEN"
-    return "READY"
+    if not signal.get("fill_at"):
+        return "READY"
+
+    exit_plan = signal.get("exit_plan") if isinstance(signal.get("exit_plan"), Mapping) else {}
+    policy = str(exit_plan.get("exit_policy_id") or "")
+    first_hit = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
+    if policy == STANDARD_EXIT_POLICY_ID:
+        if first_hit.get("TP2"):
+            return "RUNNER_ACTIVE_20"
+        if first_hit.get("TP1"):
+            return "PARTIAL_TP1_60"
+    return "OPEN"
 
 
 def position_is_active(signal: Mapping[str, Any]) -> bool:
@@ -160,6 +169,12 @@ MIN_EXECUTION_TP1_RR = 0.0
 MIN_EXECUTION_NET_TP1_RETURN_PCT = 1.0
 MARKET_BUY_TAKER_FEE_RATE = 0.001
 MARKET_SELL_TAKER_FEE_RATE = 0.001
+STANDARD_EXIT_POLICY_ID = "STANDARD_60_20_20_REFERENCE_V1"
+STANDARD_TP1_FRACTION = 0.60
+STANDARD_TP2_FRACTION = 0.20
+STANDARD_RUNNER_FRACTION = 0.20
+STANDARD_RUNNER_ACTIVATION_LEVEL = 2
+STANDARD_RUNNER_EXIT_POLICY_ID = "STRUCTURAL_INVALIDATION_ONLY_V1"
 MAX_EXECUTION_ENTRY_DRIFT_PCT = float(REENTRY_PREMIUM_WATCH_PCT)
 
 
@@ -345,6 +360,203 @@ def _parse_ts(value: Any) -> datetime | None:
     return stamp.astimezone(UTC)
 
 
+def _net_return_pct(
+    *,
+    entry_price: float,
+    exit_price: float,
+    buy_fee_rate: float = MARKET_BUY_TAKER_FEE_RATE,
+    sell_fee_rate: float = MARKET_SELL_TAKER_FEE_RATE,
+) -> float:
+    return (
+        (exit_price / entry_price) * (1.0 - sell_fee_rate)
+        - 1.0
+        - buy_fee_rate
+    ) * 100.0
+
+
+def _target_price(signal: Mapping[str, Any], level: int) -> float | None:
+    for item in signal.get("targets") or []:
+        if not isinstance(item, Mapping):
+            continue
+        if int(item.get("level") or 0) == int(level):
+            return _float(item.get("price"))
+    return None
+
+
+def _hit_is_causal_before_close(
+    signal: Mapping[str, Any],
+    label: str,
+    close_at: datetime | None,
+) -> bool:
+    first_hit = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
+    hit_at = _parse_ts(first_hit.get(label))
+    if hit_at is None:
+        return False
+    return close_at is None or hit_at <= close_at
+
+
+def paper_position_accounting(signal: Mapping[str, Any]) -> dict[str, Any]:
+    """Normalized PAPER accounting from original filled quantity = 1.0.
+
+    Each partial allocation receives its proportional BUY fee basis and its own
+    SELL market fee. This yields contribution-to-initial-notional PnL without
+    inventing a paper capital amount that the current runtime does not own.
+    """
+    exit_plan = signal.get("exit_plan") if isinstance(signal.get("exit_plan"), Mapping) else {}
+    policy = str(exit_plan.get("exit_policy_id") or "")
+    fill = _float(signal.get("fill_price"))
+    current = _float(signal.get("current_price"))
+    close_event = economic_close_event(signal)
+    close_at = _parse_ts(close_event.get("position_closed_at")) if close_event else None
+
+    runner_fraction = (
+        _float(exit_plan.get("runner_fraction"))
+        if policy == STANDARD_EXIT_POLICY_ID
+        else 0.0
+    ) or 0.0
+    target_allocations = [
+        dict(x)
+        for x in (exit_plan.get("allocations") or [])
+        if isinstance(x, Mapping)
+    ]
+
+    base = {
+        "accounting_model": "NORMALIZED_ORIGINAL_FILLED_QUANTITY_V1",
+        "normalized_original_quantity": 1.0,
+        "exit_policy_id": policy or None,
+        "market_buy_fee_rate": MARKET_BUY_TAKER_FEE_RATE,
+        "market_sell_fee_rate": MARKET_SELL_TAKER_FEE_RATE,
+        "tp1_fraction": 0.0,
+        "tp2_fraction": 0.0,
+        "runner_fraction": runner_fraction,
+        "realized_fraction": 0.0,
+        "remaining_fraction": 0.0 if close_event else (1.0 if fill is not None else 0.0),
+        "realized_net_return_pct_on_initial_notional": 0.0,
+        "unrealized_remaining_net_return_pct_on_initial_notional": None,
+        "economic_net_return_pct_on_initial_notional": None,
+        "runner_active": False,
+        "runner_unrealized_net_return_pct": None,
+        "runner_unrealized_contribution_pct": None,
+        "legs": [],
+    }
+    if fill is None or fill <= 0:
+        return base
+
+    legs: list[dict[str, Any]] = []
+    realized_fraction = 0.0
+    realized_contribution = 0.0
+
+    if policy == STANDARD_EXIT_POLICY_ID:
+        for allocation in target_allocations:
+            level = int(allocation.get("target_level") or 0)
+            fraction = _float(allocation.get("fraction")) or 0.0
+            if level not in (1, 2) or fraction <= 0:
+                continue
+            if not _hit_is_causal_before_close(signal, f"TP{level}", close_at):
+                continue
+            price = _target_price(signal, level)
+            if price is None or price <= 0:
+                continue
+            leg_return = _net_return_pct(entry_price=fill, exit_price=price)
+            contribution = fraction * leg_return
+            realized_fraction += fraction
+            realized_contribution += contribution
+            base[f"tp{level}_fraction"] = fraction
+            legs.append({
+                "role": f"TP{level}",
+                "fraction_of_original": fraction,
+                "exit_price": price,
+                "net_return_pct": round(leg_return, 9),
+                "contribution_pct_on_initial_notional": round(contribution, 9),
+            })
+    elif policy == "FULL_TP1_V1" and _hit_is_causal_before_close(signal, "TP1", close_at):
+        price = _target_price(signal, 1)
+        if price is not None and price > 0:
+            leg_return = _net_return_pct(entry_price=fill, exit_price=price)
+            realized_fraction = 1.0
+            realized_contribution = leg_return
+            base["tp1_fraction"] = 1.0
+            legs.append({
+                "role": "TP1_FULL_EXIT",
+                "fraction_of_original": 1.0,
+                "exit_price": price,
+                "net_return_pct": round(leg_return, 9),
+                "contribution_pct_on_initial_notional": round(leg_return, 9),
+            })
+
+    remaining = max(0.0, 1.0 - realized_fraction)
+    if close_event is not None and remaining > 1e-12:
+        reason = str(close_event.get("reason") or "")
+        if reason == "PRE_TP1_FAILURE_EXIT":
+            residual_price = _float(signal.get("pre_tp1_failure_exit_price"))
+        elif reason in {"STRUCTURAL_INVALIDATION", "INVALID_STATE_FALLBACK"}:
+            residual_price = (
+                _float(signal.get("invalidation_exit_price"))
+                or _float(signal.get("invalid_below"))
+            )
+        else:
+            residual_price = _float(signal.get("current_price")) or fill
+        if residual_price is not None and residual_price > 0:
+            leg_return = _net_return_pct(entry_price=fill, exit_price=residual_price)
+            contribution = remaining * leg_return
+            realized_contribution += contribution
+            legs.append({
+                "role": "RESIDUAL_CLOSE",
+                "fraction_of_original": round(remaining, 12),
+                "exit_price": residual_price,
+                "net_return_pct": round(leg_return, 9),
+                "contribution_pct_on_initial_notional": round(contribution, 9),
+                "reason": reason,
+            })
+            realized_fraction += remaining
+            remaining = 0.0
+
+    runner_active = (
+        policy == STANDARD_EXIT_POLICY_ID
+        and close_event is None
+        and _hit_is_causal_before_close(signal, "TP2", None)
+        and remaining > 1e-12
+    )
+    unrealized_contribution = None
+    runner_unrealized = None
+    runner_contribution = None
+    if close_event is None and remaining > 1e-12 and current is not None and current > 0:
+        current_return = _net_return_pct(entry_price=fill, exit_price=current)
+        unrealized_contribution = remaining * current_return
+        if runner_active:
+            runner_unrealized = current_return
+            runner_contribution = remaining * current_return
+
+    base.update({
+        "realized_fraction": round(realized_fraction, 12),
+        "remaining_fraction": round(remaining, 12),
+        "realized_net_return_pct_on_initial_notional": round(realized_contribution, 9),
+        "unrealized_remaining_net_return_pct_on_initial_notional": (
+            round(unrealized_contribution, 9)
+            if unrealized_contribution is not None
+            else None
+        ),
+        "economic_net_return_pct_on_initial_notional": (
+            round(realized_contribution + (unrealized_contribution or 0.0), 9)
+            if close_event is None
+            else round(realized_contribution, 9)
+        ),
+        "runner_active": runner_active,
+        "runner_unrealized_net_return_pct": (
+            round(runner_unrealized, 9)
+            if runner_unrealized is not None
+            else None
+        ),
+        "runner_unrealized_contribution_pct": (
+            round(runner_contribution, 9)
+            if runner_contribution is not None
+            else None
+        ),
+        "legs": legs,
+    })
+    return base
+
+
 def _sha256_json(value: Any) -> str:
     encoded = json.dumps(
         value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str
@@ -430,13 +642,33 @@ def validate_ready_row(row: Mapping[str, Any]) -> tuple[bool, list[str]]:
     policy = str(exit_plan.get("exit_policy_id") or "")
     if policy not in SUPPORTED_EXIT_POLICIES:
         failures.append("UNSUPPORTED_EXIT_POLICY")
-    if exit_plan.get("runner_allowed") is not False:
-        failures.append("UNSUPPORTED_RUNNER_POLICY")
+    allocations = exit_plan.get("allocations")
+    if policy == "FULL_TP1_V1":
+        if exit_plan.get("runner_allowed") is not False:
+            failures.append("UNSUPPORTED_RUNNER_POLICY")
+        if not isinstance(allocations, list) or allocations != [{"fraction": 1.0, "target_level": 1}]:
+            failures.append("UNSUPPORTED_EXIT_ALLOCATION")
+    elif policy == STANDARD_EXIT_POLICY_ID:
+        if len(targets) < 2:
+            failures.append("STANDARD_EXIT_TP2_MISSING")
+        expected = [
+            {"target_level": 1, "fraction": STANDARD_TP1_FRACTION},
+            {"target_level": 2, "fraction": STANDARD_TP2_FRACTION},
+        ]
+        if not isinstance(allocations, list) or allocations != expected:
+            failures.append("STANDARD_EXIT_ALLOCATION_INVALID")
+        if exit_plan.get("runner_allowed") is not True:
+            failures.append("STANDARD_RUNNER_NOT_ENABLED")
+        if abs((_float(exit_plan.get("runner_fraction")) or 0.0) - STANDARD_RUNNER_FRACTION) > 1e-12:
+            failures.append("STANDARD_RUNNER_FRACTION_INVALID")
+        if int(exit_plan.get("runner_activation_after_target_level") or 0) != STANDARD_RUNNER_ACTIVATION_LEVEL:
+            failures.append("STANDARD_RUNNER_ACTIVATION_INVALID")
+        if str(exit_plan.get("runner_exit_policy_id") or "") != STANDARD_RUNNER_EXIT_POLICY_ID:
+            failures.append("STANDARD_RUNNER_EXIT_POLICY_INVALID")
+        if exit_plan.get("break_even_auto_move_allowed") is not False:
+            failures.append("STANDARD_BREAK_EVEN_AUTO_MOVE_FORBIDDEN")
     if exit_plan.get("trailing_allowed") is not False:
         failures.append("UNSUPPORTED_TRAILING_POLICY")
-    allocations = exit_plan.get("allocations")
-    if not isinstance(allocations, list) or allocations != [{"fraction": 1.0, "target_level": 1}]:
-        failures.append("UNSUPPORTED_EXIT_ALLOCATION")
     if exit_plan.get("forbidden_auto_stop_widening") is not True:
         failures.append("STOP_WIDENING_GUARD_MISSING")
 
@@ -521,7 +753,7 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         targets.append(target)
         first_hit[label] = None
 
-    return {
+    signal = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
         "environment": "DEV_PAPER_ONLY",
@@ -598,6 +830,8 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         "execution_effect": "PAPER_ONLY",
         "live_order_change": False,
     }
+    signal["paper_position_accounting"] = paper_position_accounting(signal)
+    return signal
 
 
 def _apply_pre_tp1_failure_policy(
@@ -759,7 +993,16 @@ def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, An
                 raise RuntimeError("TARGET_MUTATION_FORBIDDEN")
             return updated
 
-    updated = apply_1m_bar(signal, bar)
+    working_signal = signal
+    if (
+        str(signal.get("state") or "") == "TARGETS_REACHED"
+        and position_state(signal) == "RUNNER_ACTIVE_20"
+    ):
+        working_signal = deepcopy(dict(signal))
+        working_signal["state"] = "RUNNER_ACTIVE"
+    prior_invalid_at = signal.get("invalid_at")
+    updated = apply_1m_bar(working_signal, bar)
+    raw_observation_state = str(updated.get("state") or "")
     if prior_fill_at is None and updated.get("fill_at") is not None:
         updated["paper_fill_model"] = "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_PAPER_ADMISSION"
         updated["execution_geometry_at_fill"] = evaluate_execution_geometry(
@@ -769,13 +1012,36 @@ def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, An
             targets=updated.get("targets"),
         )
     updated["schema_version"] = SCHEMA_VERSION
-    updated["observation_state"] = str(updated.get("state") or "")
+    updated["observation_state"] = raw_observation_state
+    if (
+        prior_invalid_at is None
+        and updated.get("invalid_at") is not None
+    ):
+        close_price = _float(bar.get("close"))
+        invalid_price = _float(updated.get("invalid_below"))
+        candidates = [
+            value for value in (close_price, invalid_price)
+            if value is not None and value > 0
+        ]
+        if candidates:
+            updated["invalidation_exit_price"] = min(candidates)
+            updated["invalidation_exit_price_source"] = (
+                "MIN_STRUCTURAL_INVALIDATION_AND_CLOSED_1M_CLOSE_CONSERVATIVE_V1"
+            )
     updated = _apply_pre_tp1_failure_policy(updated, bar)
     close_event = economic_close_event(updated)
+    if (
+        close_event is None
+        and str((updated.get("exit_plan") or {}).get("exit_policy_id") or "")
+        == STANDARD_EXIT_POLICY_ID
+        and (updated.get("first_hit_at") or {}).get("TP2")
+    ):
+        updated["state"] = "RUNNER_ACTIVE"
     derived_position_state = position_state(updated)
     updated["position_state"] = derived_position_state
     if close_event is not None:
         updated["position_closed_at"] = close_event["position_closed_at"]
+    updated["paper_position_accounting"] = paper_position_accounting(updated)
     if str(updated.get("plan_hash") or "") != before_plan_hash:
         raise RuntimeError("CANONICAL_PLAN_HASH_MUTATION_FORBIDDEN")
     if str(updated.get("targets_sha256") or "") != before_targets_hash:
@@ -799,6 +1065,9 @@ def lifecycle_signature(signal: Mapping[str, Any]) -> tuple[Any, ...]:
         signal.get("duplicate_owner_reconciliation_at"),
         signal.get("execution_rejected_at"),
         tuple(signal.get("execution_rejection_reasons") or []),
+        round(float((signal.get("paper_position_accounting") or {}).get("realized_fraction") or 0.0), 12),
+        round(float((signal.get("paper_position_accounting") or {}).get("remaining_fraction") or 0.0), 12),
+        bool((signal.get("paper_position_accounting") or {}).get("runner_active")),
     )
 
 
@@ -915,6 +1184,11 @@ def update_packet(signal: Mapping[str, Any]) -> dict[str, Any]:
             "current_move_pct": signal.get("current_move_pct"),
             "position_state": position_state(signal),
             "position_closed_at": signal.get("position_closed_at"),
+            "paper_position_accounting": deepcopy(
+                dict(signal.get("paper_position_accounting"))
+                if isinstance(signal.get("paper_position_accounting"), Mapping)
+                else paper_position_accounting(signal)
+            ),
             "observation_state": state,
             "trigger_count": int(signal.get("trigger_count") or 0),
             "paper_position_management_policy_id": (

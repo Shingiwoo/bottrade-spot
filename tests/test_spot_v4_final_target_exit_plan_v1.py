@@ -141,7 +141,7 @@ def test_phase7_unpromoted_strategy_profile_null_do_not_block_target_exit_plan()
     assert item["strategy_id"] is None
     assert item["profile_id"] is None
     assert item["target_plan"]["target_count"] == 2
-    assert item["exit_plan"]["exit_policy_id"] == "FULL_TP1_V1"
+    assert item["exit_plan"]["exit_policy_id"] == "STANDARD_60_20_20_REFERENCE_V1"
     assert item["target_plan"]["structural_target_evidence_used"] is True
 
 
@@ -359,13 +359,23 @@ def test_research_structural_target_spacing_does_not_change_plan():
     assert state["contexts"][0]["target_plan"]["structural_target_evidence_used"] is True
 
 
-def test_default_exit_policy_is_full_tp1_fail_closed():
+def test_default_exit_policy_is_60_tp1_20_tp2_20_runner():
     state = _build()
     plan = state["contexts"][0]["exit_plan"]
-    assert plan["exit_policy_id"] == "FULL_TP1_V1"
-    assert plan["allocations"] == [{"target_level": 1, "fraction": 1.0}]
-    assert plan["runner_allowed"] is False
-    assert plan["advanced_runner_router"] == "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR"
+    assert plan["exit_policy_id"] == "STANDARD_60_20_20_REFERENCE_V1"
+    assert plan["allocations"] == [
+        {"target_level": 1, "fraction": 0.60},
+        {"target_level": 2, "fraction": 0.20},
+    ]
+    assert plan["target_allocation_sum"] == pytest.approx(0.80)
+    assert plan["runner_fraction"] == pytest.approx(0.20)
+    assert plan["allocation_sum"] == pytest.approx(1.0)
+    assert plan["runner_allowed"] is True
+    assert plan["runner_activation_after_target_level"] == 2
+    assert plan["runner_exit_policy_id"] == "STRUCTURAL_INVALIDATION_ONLY_V1"
+    assert plan["trailing_allowed"] is False
+    assert plan["break_even_auto_move_allowed"] is False
+    assert plan["stop_management_policy_id"] == "STRUCTURAL_INVALIDATION_UNCHANGED_UNTIL_EXIT_V1"
 
 
 def test_unsupported_major_mover_router_cannot_enable_runner():
@@ -381,8 +391,9 @@ def test_unsupported_major_mover_router_cannot_enable_runner():
     }
     state = _build(target_exit_evidence_state=evidence)
     plan = state["contexts"][0]["exit_plan"]
-    assert plan["exit_policy_id"] == "FULL_TP1_V1"
-    assert plan["runner_allowed"] is False
+    assert plan["exit_policy_id"] == "STANDARD_60_20_20_REFERENCE_V1"
+    assert plan["runner_allowed"] is True
+    assert plan["runner_fraction"] == pytest.approx(0.20)
 
 
 def test_research_partial_policy_cannot_change_exit_plan():
@@ -399,9 +410,10 @@ def test_research_partial_policy_cannot_change_exit_plan():
     }
     state = _build(target_exit_evidence_state=evidence)
     exit_plan = state["contexts"][0]["exit_plan"]
-    assert exit_plan["exit_policy_id"] == "FULL_TP1_V1"
+    assert exit_plan["exit_policy_id"] == "STANDARD_60_20_20_REFERENCE_V1"
     assert exit_plan["allocation_sum"] == pytest.approx(1.0)
-    assert exit_plan["runner_allowed"] is False
+    assert exit_plan["runner_allowed"] is True
+    assert exit_plan["runner_fraction"] == pytest.approx(0.20)
 
 
 def test_stale_or_mismatched_evidence_is_ignored_not_symbol_joined():
@@ -424,8 +436,36 @@ def test_stale_or_mismatched_evidence_is_ignored_not_symbol_joined():
     assert [x["price"] for x in item["target_plan"]["targets"]] == pytest.approx(
         [x["price"] for x in control_item["target_plan"]["targets"]]
     )
-    assert item["exit_plan"]["exit_policy_id"] == "FULL_TP1_V1"
+    assert item["exit_plan"]["exit_policy_id"] == "STANDARD_60_20_20_REFERENCE_V1"
+    assert item["exit_plan"]["runner_fraction"] == pytest.approx(0.20)
     assert item["symbol_only_join"] is False
+
+
+def test_standard_exit_policy_fails_closed_without_real_tp2():
+    row = _row(
+        candidate_entry_reference=100.0,
+        candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 98.0}},
+        generation_risk_pct=2.0,
+        selected_structural_risk_pct=2.0,
+        entry_support_resistance_geometry={
+            "available": True,
+            "causal_boundary_verified": True,
+            "market_data_as_of": QUALIFIED_AT,
+            "nearest_resistance": {
+                "direction": "RESISTANCE",
+                "state": "ACTIVE",
+                "available_at": "2026-09-22T09:58:00Z",
+                "bottom": 102.0,
+                "base_price": 102.0,
+                "top": 102.0,
+                "timeframe": "15m",
+                "zone_id": "fixture:one-line-only",
+            },
+        },
+    )
+    item = _build(row)["contexts"][0]
+    assert item["target_exit_status"] == "WAIT_EXIT_POLICY"
+    assert item["reason_codes"] == ["STANDARD_60_20_RUNNER20_REQUIRES_TP2"]
 
 
 def test_no_spurious_events_on_identical_state():

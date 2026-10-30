@@ -24,7 +24,7 @@ from typing import Any, Mapping
 
 
 MODEL = "SPOT_V4_LANE_NATIVE_TARGET_EXIT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "2.0.0"
 
 S7_MODEL = "SPOT_V4_LANE_REGIME_REMAINING_MOVE_V1"
 PHASE7_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
@@ -355,11 +355,13 @@ def _exit_semantics(
         if isinstance(x, Mapping)
     ]
     policy = str(source.get("exit_policy_id") or "")
-    residual = sum(
+    later_target_fraction = sum(
         float(x.get("fraction") or 0.0)
         for x in allocations
         if int(x.get("target_level") or 0) > 1
     )
+    runner_fraction = float(source.get("runner_fraction") or 0.0)
+    residual = later_target_fraction + runner_fraction
     tp1_fraction = sum(
         float(x.get("fraction") or 0.0)
         for x in allocations
@@ -370,23 +372,51 @@ def _exit_semantics(
         tp1_action = "FULL_EXIT_AT_TP1"
         runner = {
             "active": False,
+            "fraction": 0.0,
             "management_timeframes": [],
+            "activation_after_target_level": None,
+            "exit_policy_id": None,
             "activation_reason": "NO_RESIDUAL_POSITION_AFTER_TP1",
         }
     else:
         tp1_action = "PARTIAL_EXIT_AT_TP1"
+        explicit_runner = bool(source.get("runner_allowed")) and runner_fraction > 1e-12
+        # Preserve the legacy annotation semantics for non-canonical research
+        # policies while exposing the explicit P5-B runner contract when the
+        # canonical STANDARD policy supplies runner metadata.
+        legacy_residual_management = not explicit_runner and residual > 1e-12
+        runner_enabled = explicit_runner or legacy_residual_management
         runner = {
-            "active": True,
-            "management_timeframes": list(
-                LANE_TARGET_INTENT[lane]["runner_management_timeframes"]
+            "active": runner_enabled,
+            "fraction": round(runner_fraction, 12),
+            "management_timeframes": (
+                list(LANE_TARGET_INTENT[lane]["runner_management_timeframes"])
+                if runner_enabled
+                else []
             ),
-            "activation_reason": "EXISTING_EXIT_POLICY_LEAVES_RESIDUAL_POSITION",
+            "activation_after_target_level": (
+                source.get("runner_activation_after_target_level")
+                if explicit_runner
+                else None
+            ),
+            "exit_policy_id": (
+                source.get("runner_exit_policy_id")
+                if explicit_runner
+                else None
+            ),
+            "activation_reason": (
+                "P5B_CANONICAL_RUNNER_FRACTION_AFTER_TP2"
+                if explicit_runner
+                else "EXISTING_EXIT_POLICY_LEAVES_RESIDUAL_POSITION"
+            ),
         }
 
     return {
         "canonical_exit_policy_id": policy or None,
         "canonical_allocations": allocations,
         "tp1_fraction": round(tp1_fraction, 12),
+        "later_target_fraction": round(later_target_fraction, 12),
+        "runner_fraction": round(runner_fraction, 12),
         "residual_after_tp1_fraction": round(residual, 12),
         "tp1_action": tp1_action,
         "profile_specific_tp1_only_preserved": policy == "FULL_TP1_V1",
