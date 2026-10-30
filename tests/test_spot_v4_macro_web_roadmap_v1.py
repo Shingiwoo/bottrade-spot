@@ -364,5 +364,14 @@ console.log("MACRO_DIRECTION_RANGE_UI_PASS");
 
 
 
+    def test_btc_base_direction_is_rendered_without_guessing(self):
+        js = (Path(__file__).resolve().parents[1] /
+              "spot_v4_web/static/macro.js").read_text()
+        self.assertIn('base.base_direction', js)
+        self.assertIn('"Arah BASE: " + baseDirection', js)
+        self.assertIn('|| "UNAVAILABLE"', js)
+
+
+
 if __name__ == "__main__":
     unittest.main()
