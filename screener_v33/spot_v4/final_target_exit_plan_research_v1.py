@@ -25,7 +25,7 @@ from .canonical_medium_swing_admission_v1 import (
 )
 
 MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
-SCHEMA_VERSION = "2.0.0"
+SCHEMA_VERSION = "2.1.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
 
@@ -41,6 +41,28 @@ MIN_LATER_TARGET_SPACING_PCT = 1.0
 DEFAULT_LANE = "FAST"
 LANE_TARGET_CAPACITY = {"FAST": None, "MEDIUM": None, "SWING": None}
 DEFAULT_NEXT_TARGET_SPACING_PCT = 4.0
+
+RUNNER_EXIT_POLICY_ID = "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2"
+RUNNER_LANE_RULES: dict[str, dict[str, Any]] = {
+    "FAST": {
+        "runner_structure_timeframe": "5m",
+        "runner_higher_timeframe_guard": None,
+        "runner_max_hold_mode": "ELAPSED",
+        "runner_max_hold_seconds": 4 * 60 * 60,
+    },
+    "MEDIUM": {
+        "runner_structure_timeframe": "1h",
+        "runner_higher_timeframe_guard": None,
+        "runner_max_hold_mode": "SAME_WIB_DAY",
+        "runner_max_hold_seconds": None,
+    },
+    "SWING": {
+        "runner_structure_timeframe": "4h",
+        "runner_higher_timeframe_guard": "1d",
+        "runner_max_hold_mode": "ELAPSED",
+        "runner_max_hold_seconds": 30 * 24 * 60 * 60,
+    },
+}
 
 OPPORTUNITY_MUTATION = False
 MARKET_CONTEXT_MUTATION = False
@@ -299,9 +321,15 @@ def _exit_policy(
     evidence: Mapping[str, Any] | None,
     *,
     target_count: int,
+    lane: str,
 ) -> dict[str, Any]:
     """Return the promoted 60/20/runner20 exit intent using existing primitives."""
     del evidence  # Exit allocation is canonical owner policy, not outcome-selected evidence.
+
+    normalized_lane = str(lane or DEFAULT_LANE).upper()
+    runner_rule = RUNNER_LANE_RULES.get(normalized_lane)
+    if runner_rule is None:
+        runner_rule = RUNNER_LANE_RULES[DEFAULT_LANE]
 
     policy = "STANDARD_60_20_20_REFERENCE_V1"
     runner_fraction = 0.20
@@ -329,12 +357,21 @@ def _exit_policy(
         "allocation_sum": round(allocation_sum, 12),
         "runner_allowed": True,
         "runner_activation_after_target_level": 2,
-        "runner_exit_policy_id": "STRUCTURAL_INVALIDATION_ONLY_V1",
+        "runner_exit_policy_id": RUNNER_EXIT_POLICY_ID,
         "runner_target_role": "TP3_PLUS_STRUCTURAL_OBJECTIVES_OBSERVATION_ONLY",
+        "runner_structure_timeframe": runner_rule["runner_structure_timeframe"],
+        "runner_higher_timeframe_guard": runner_rule["runner_higher_timeframe_guard"],
+        "runner_invalidation_floor_target_level": 2,
+        "runner_invalidation_fresh_after_activation": True,
+        "runner_invalidation_ratchet": "NON_DECREASING_LONG",
+        "runner_close_confirmation": "CLOSED_RUNNER_TIMEFRAME_BAR",
+        "runner_max_hold_mode": runner_rule["runner_max_hold_mode"],
+        "runner_max_hold_seconds": runner_rule["runner_max_hold_seconds"],
+        "runner_timezone": "Asia/Jakarta",
         "trailing_allowed": False,
         "break_even_auto_move_allowed": False,
-        "advanced_runner_router": "NOT_USED_FIXED_P5B_RUNNER20",
-        "stop_management_policy_id": "STRUCTURAL_INVALIDATION_UNCHANGED_UNTIL_EXIT_V1",
+        "advanced_runner_router": "LANE_FRESH_STRUCTURE_EXISTING_SNR_V2",
+        "stop_management_policy_id": "RUNNER_FRESH_STRUCTURE_RATCHET_V2",
         "forbidden_auto_stop_widening": True,
     }
 
@@ -511,7 +548,7 @@ def _classify(
     max_targets = None
 
     # Evidence can supply observed levels, not silently promote an exit-allocation policy.
-    exit_plan = _exit_policy(None, target_count=len(targets))
+    exit_plan = _exit_policy(None, target_count=len(targets), lane=str(row.get("lane") or DEFAULT_LANE))
     if exit_plan.get("policy_complete") is not True:
         return _wait(
             base,
@@ -570,7 +607,7 @@ def _classify(
             "STRUCTURAL_TARGET_DEPTH_NOT_CAPPED",
             "STRATEGY_PROFILE_NULL_DO_NOT_BLOCK_TARGET_LADDER",
             "DEFAULT_RISK_SPACING_LADDER_FORWARD_ONLY",
-            "EXIT_STANDARD_60_TP1_20_TP2_20_RUNNER_STRUCTURAL_INVALIDATION_ONLY",
+            "EXIT_STANDARD_60_TP1_20_TP2_20_RUNNER_FRESH_STRUCTURE_RATCHET_MAX_HOLD",
             str(admission.get("reason_code") or "FAST_PARENT_TIMING_BYPASS"),
         ],
     })

@@ -123,6 +123,7 @@ def _row(signal_id="BSP-test", ready_at="2026-09-23T00:01:00Z"):
 def _standard_runner_row(signal_id="BSP-standard", ready_at="2026-09-23T00:01:00Z"):
     row = _row(signal_id, ready_at)
     plan = deepcopy(row["plan"])
+    plan["lane"] = "FAST"
     plan["targets"] = [
         {"level": 1, "price": 1.05, "return_pct": 5.0, "rr": 2.0},
         {"level": 2, "price": 1.10, "return_pct": 10.0, "rr": 4.0},
@@ -381,16 +382,28 @@ def test_p5b_60_20_runner20_lifecycle_and_normalized_pnl(mod):
     assert accounting["runner_active"] is True
     assert accounting["economic_net_return_pct_on_initial_notional"] == pytest.approx(7.792)
 
-    # Structural invalidation closes only the residual runner at a conservative
-    # paper market-exit reference. TP1/TP2 realized legs remain frozen.
+    # The original entry invalidation is retired after TP2. Even a 1m wick/close
+    # through it does not close the runner; exit is confirmed by the runner TF.
     signal = mod.apply_bar(signal, {
         "open_time": "2026-09-23T00:06:00Z",
         "open": 1.15, "high": 1.15, "low": 0.96, "close": 0.97,
     })
+    assert signal["state"] == "RUNNER_ACTIVE"
+    assert signal["position_state"] == "RUNNER_ACTIVE_20"
+    assert signal["invalid_at"] is None
+
+    signal = mod.apply_runner_structure(signal, {
+        "timeframe": "5m",
+        "closed_bar_at": "2026-09-23T00:10:00Z",
+        "close": 0.97,
+        "structural_invalid_long": None,
+        "support_available_at": None,
+    })
     accounting = signal["paper_position_accounting"]
-    assert signal["state"] == "INVALID"
-    assert signal["position_state"] == "CLOSED_INVALID"
-    assert signal["invalidation_exit_price"] == pytest.approx(0.97)
+    assert signal["state"] == "RUNNER_CLOSED"
+    assert signal["position_state"] == "CLOSED_RUNNER"
+    assert signal["runner_exit_reason"] == "RUNNER_STRUCTURAL_INVALIDATION"
+    assert signal["runner_exit_price"] == pytest.approx(0.97)
     assert accounting["realized_fraction"] == pytest.approx(1.0)
     assert accounting["remaining_fraction"] == pytest.approx(0.0)
     assert accounting["runner_active"] is False
@@ -1572,3 +1585,221 @@ def test_s10_old_ready_admitted_after_cutover_still_does_not_send(
         tmp_path, signal, telegram_mode="live"
     )
     assert out["action"] == "NOOP_PRE_CUTOVER_NOT_BROKER_OWNED"
+
+
+def _activate_fast_runner(mod, signal_id="BSP-runner-v2"):
+    signal = mod.make_paper_signal(
+        _standard_runner_row(signal_id),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:03:00Z",
+        "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:04:00Z",
+        "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10,
+    })
+    return signal
+
+
+def test_runner_v2_forward_upgrade_starts_at_tp2_floor_and_preserves_plan_hash(mod):
+    signal = _activate_fast_runner(mod)
+    original_hash = signal["plan_hash"]
+    assert mod.position_state(signal) == "RUNNER_ACTIVE_20"
+    assert signal["runner_management_policy_id"] == "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2"
+    assert signal["runner_activated_at"] == "2026-09-23T00:04:00Z"
+    assert signal["runner_invalidation_price"] == pytest.approx(1.10)
+    assert signal["runner_invalidation_source"] == "TP2_LOCK"
+    assert signal["runner_structure_timeframe"] == "5m"
+    assert signal["runner_max_hold_until"] == "2026-09-23T04:04:00Z"
+    assert signal["plan_hash"] == original_hash
+    assert signal["canonical_plan"]["exit_plan"]["runner_exit_policy_id"] == "STRUCTURAL_INVALIDATION_ONLY_V1"
+
+
+def test_runner_v2_retires_initial_invalidation_after_tp2(mod):
+    signal = _activate_fast_runner(mod)
+    # Extreme wick through the original entry invalidation must no longer close
+    # the runner. Runner exit is confirmed on its closed management timeframe.
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:05:00Z",
+        "open": 1.10, "high": 1.12, "low": 0.90, "close": 1.11,
+    })
+    assert signal["invalid_at"] is None
+    assert mod.position_state(signal) == "RUNNER_ACTIVE_20"
+    assert signal["invalid_below"] == pytest.approx(0.975)
+
+
+def test_runner_v2_fresh_structure_only_and_monotonic_ratchet(mod):
+    signal = _activate_fast_runner(mod)
+    stale = mod.apply_runner_structure(signal, {
+        "timeframe": "5m",
+        "closed_bar_at": "2026-09-23T00:10:00Z",
+        "close": 1.14,
+        "structural_invalid_long": 1.12,
+        "support_available_at": "2026-09-23T00:03:00Z",
+    })
+    assert stale["runner_invalidation_price"] == pytest.approx(1.10)
+    assert stale["runner_invalidation_source"] == "TP2_LOCK"
+
+    raised = mod.apply_runner_structure(stale, {
+        "timeframe": "5m",
+        "closed_bar_at": "2026-09-23T00:15:00Z",
+        "close": 1.15,
+        "structural_invalid_long": 1.12,
+        "support_available_at": "2026-09-23T00:09:59Z",
+    })
+    assert raised["runner_invalidation_previous_price"] == pytest.approx(1.10)
+    assert raised["runner_invalidation_price"] == pytest.approx(1.12)
+    assert raised["runner_invalidation_source"] == "FRESH_CONFIRMED_STRUCTURE"
+
+    lower = mod.apply_runner_structure(raised, {
+        "timeframe": "5m",
+        "closed_bar_at": "2026-09-23T00:20:00Z",
+        "close": 1.16,
+        "structural_invalid_long": 1.105,
+        "support_available_at": "2026-09-23T00:19:59Z",
+    })
+    assert lower["runner_invalidation_price"] == pytest.approx(1.12)
+
+
+def test_runner_v2_closed_management_bar_exits_residual_20_percent(mod):
+    signal = _activate_fast_runner(mod)
+    signal = mod.apply_runner_structure(signal, {
+        "timeframe": "5m",
+        "closed_bar_at": "2026-09-23T00:10:00Z",
+        "close": 1.11,
+        "structural_invalid_long": 1.12,
+        "support_available_at": "2026-09-23T00:09:59Z",
+    })
+    assert signal["runner_invalidation_price"] == pytest.approx(1.12)
+    assert signal["runner_exit_reason"] == "RUNNER_STRUCTURAL_INVALIDATION"
+    assert signal["position_state"] == "CLOSED_RUNNER"
+    accounting = mod.paper_position_accounting(signal)
+    assert accounting["realized_fraction"] == pytest.approx(1.0)
+    assert accounting["remaining_fraction"] == pytest.approx(0.0)
+
+
+def test_runner_v2_fast_max_hold_exits_at_four_hours(mod):
+    signal = _activate_fast_runner(mod)
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T04:04:00Z",
+        "open": 1.20, "high": 1.21, "low": 1.19, "close": 1.20,
+    })
+    assert signal["runner_exit_reason"] == "RUNNER_MAX_HOLD_EXPIRED"
+    assert signal["position_state"] == "CLOSED_RUNNER"
+    assert signal["position_closed_at"] == "2026-09-23T04:04:00Z"
+
+
+def test_runner_v2_medium_no_overnight_and_swing_30d_deadlines(mod):
+    medium_row = _standard_runner_row("BSP-medium-runner")
+    medium_row["plan"]["lane"] = "MEDIUM"
+    medium_row["plan_hash"] = _sha(medium_row["plan"])
+    medium = mod.make_paper_signal(
+        medium_row, admitted_at=datetime(2026, 9, 23, 16, 48, tzinfo=UTC)
+    )
+    medium["first_hit_at"]["TP2"] = "2026-09-23T16:50:00Z"  # 23:50 WIB
+    medium["fill_at"] = "2026-09-23T16:48:00Z"
+    medium["fill_price"] = 1.0
+    medium["state"] = "RUNNER_ACTIVE"
+    medium = mod.initialize_runner_management(medium)
+    assert medium["runner_structure_timeframe"] == "1h"
+    assert medium["runner_max_hold_until"] == "2026-09-23T17:00:00Z"
+
+    swing_row = _standard_runner_row("BSP-swing-runner")
+    swing_row["plan"]["lane"] = "SWING"
+    swing_row["plan_hash"] = _sha(swing_row["plan"])
+    swing = mod.make_paper_signal(
+        swing_row, admitted_at=datetime(2026, 9, 23, 0, 0, tzinfo=UTC)
+    )
+    swing["first_hit_at"]["TP2"] = "2026-09-23T01:00:00Z"
+    swing["fill_at"] = "2026-09-23T00:00:00Z"
+    swing["fill_price"] = 1.0
+    swing["state"] = "RUNNER_ACTIVE"
+    swing = mod.initialize_runner_management(swing)
+    assert swing["runner_structure_timeframe"] == "4h"
+    assert swing["runner_higher_timeframe_guard"] == "1d"
+    assert swing["runner_max_hold_until"] == "2026-10-23T01:00:00Z"
+
+
+def _standard_runner_v2_row(signal_id="BSP-standard-v2", ready_at="2026-09-23T00:01:00Z"):
+    row = _standard_runner_row(signal_id, ready_at)
+    plan = deepcopy(row["plan"])
+    plan["exit_plan"].update({
+        "runner_exit_policy_id": "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2",
+        "runner_structure_timeframe": "5m",
+        "runner_higher_timeframe_guard": None,
+        "runner_invalidation_floor_target_level": 2,
+        "runner_invalidation_fresh_after_activation": True,
+        "runner_invalidation_ratchet": "NON_DECREASING_LONG",
+        "runner_close_confirmation": "CLOSED_RUNNER_TIMEFRAME_BAR",
+        "runner_max_hold_mode": "ELAPSED",
+        "runner_max_hold_seconds": 4 * 60 * 60,
+        "runner_timezone": "Asia/Jakarta",
+        "stop_management_policy_id": "RUNNER_FRESH_STRUCTURE_RATCHET_V2",
+    })
+    row["plan"] = plan
+    row["plan_hash"] = _sha(plan)
+    return row
+
+
+def test_runner_v2_ready_plan_validates_in_paper(mod):
+    row = _standard_runner_v2_row()
+    ok, failures = mod.validate_ready_row(row)
+    assert ok is True
+    assert failures == []
+    signal = mod.make_paper_signal(
+        row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC)
+    )
+    assert signal["canonical_plan"]["exit_plan"]["runner_exit_policy_id"] == "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2"
+
+
+def test_runner_structure_evidence_bridge_uses_existing_snr_and_closed_frame(
+    runner_mod, mod, monkeypatch
+):
+    import pandas as pd
+
+    signal = _activate_fast_runner(mod, "BSP-evidence-bridge")
+    frame = pd.DataFrame([{
+        "open_time": pd.Timestamp("2026-09-23T00:05:00Z"),
+        "close_time": pd.Timestamp("2026-09-23T00:09:59Z"),
+        "open": 1.12, "high": 1.16, "low": 1.11, "close": 1.15,
+        "volume": 1.0, "quote_volume": 1.0,
+    }])
+
+    class FakeClient:
+        def get_klines(self, symbol, interval, limit, as_of=None):
+            assert symbol == "AAAUSDT"
+            assert interval == "5m"
+            return frame.copy()
+
+    monkeypatch.setattr(
+        runner_mod.snr,
+        "build_zones_for_frame",
+        lambda *args, **kwargs: {"available": True, "timeframe": "5m", "atr": 0.01, "zones": []},
+    )
+    monkeypatch.setattr(
+        runner_mod.snr,
+        "recompute_support_resistance",
+        lambda *args, **kwargs: {
+            "structural_invalid": 1.12,
+            "nearest_support": {
+                "available_at": "2026-09-23T00:08:00Z",
+                "origin_at": "2026-09-23T00:06:00Z",
+                "method": "PIVOT",
+            },
+        },
+    )
+    evidence = runner_mod._runner_structure_evidence(
+        client=FakeClient(),
+        signal=signal,
+        now=datetime(2026, 9, 23, 0, 10, tzinfo=UTC),
+    )
+    assert evidence["timeframe"] == "5m"
+    assert evidence["closed_bar_at"].startswith("2026-09-23T00:09:59")
+    assert evidence["structural_invalid_long"] == pytest.approx(1.12)
+    assert evidence["support_available_at"] == "2026-09-23T00:08:00Z"

@@ -32,7 +32,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "3.0.0"
+SCHEMA_VERSION = "3.1.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -344,8 +344,40 @@ def _validate_target_exit(
             return False, "STANDARD_RUNNER_NOT_ENABLED"
         if int(exit_plan.get("runner_activation_after_target_level") or 0) != 2:
             return False, "STANDARD_RUNNER_ACTIVATION_INVALID"
-        if str(exit_plan.get("runner_exit_policy_id") or "") != "STRUCTURAL_INVALIDATION_ONLY_V1":
+        runner_exit_policy = str(exit_plan.get("runner_exit_policy_id") or "")
+        if runner_exit_policy not in {
+            "STRUCTURAL_INVALIDATION_ONLY_V1",
+            "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2",
+        }:
             return False, "STANDARD_RUNNER_EXIT_POLICY_INVALID"
+        if runner_exit_policy == "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2":
+            lane = str(target_row.get("lane") or "").upper()
+            expected = {
+                "FAST": ("5m", None, "ELAPSED", 4 * 60 * 60),
+                "MEDIUM": ("1h", None, "SAME_WIB_DAY", None),
+                "SWING": ("4h", "1d", "ELAPSED", 30 * 24 * 60 * 60),
+            }.get(lane)
+            if expected is None:
+                return False, "STANDARD_RUNNER_LANE_INVALID"
+            tf, guard, hold_mode, hold_seconds = expected
+            if str(exit_plan.get("runner_structure_timeframe") or "") != tf:
+                return False, "STANDARD_RUNNER_STRUCTURE_TIMEFRAME_INVALID"
+            if exit_plan.get("runner_higher_timeframe_guard") != guard:
+                return False, "STANDARD_RUNNER_HTF_GUARD_INVALID"
+            if int(exit_plan.get("runner_invalidation_floor_target_level") or 0) != 2:
+                return False, "STANDARD_RUNNER_FLOOR_INVALID"
+            if exit_plan.get("runner_invalidation_fresh_after_activation") is not True:
+                return False, "STANDARD_RUNNER_FRESHNESS_GUARD_MISSING"
+            if str(exit_plan.get("runner_invalidation_ratchet") or "") != "NON_DECREASING_LONG":
+                return False, "STANDARD_RUNNER_RATCHET_INVALID"
+            if str(exit_plan.get("runner_close_confirmation") or "") != "CLOSED_RUNNER_TIMEFRAME_BAR":
+                return False, "STANDARD_RUNNER_CLOSE_CONFIRMATION_INVALID"
+            if str(exit_plan.get("runner_max_hold_mode") or "") != hold_mode:
+                return False, "STANDARD_RUNNER_MAX_HOLD_MODE_INVALID"
+            if exit_plan.get("runner_max_hold_seconds") != hold_seconds:
+                return False, "STANDARD_RUNNER_MAX_HOLD_INVALID"
+            if str(exit_plan.get("runner_timezone") or "") != "Asia/Jakarta":
+                return False, "STANDARD_RUNNER_TIMEZONE_INVALID"
         if exit_plan.get("trailing_allowed") is not False:
             return False, "STANDARD_TRAILING_MUST_REMAIN_DISABLED"
         if exit_plan.get("break_even_auto_move_allowed") is not False:

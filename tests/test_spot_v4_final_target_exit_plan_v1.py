@@ -372,10 +372,19 @@ def test_default_exit_policy_is_60_tp1_20_tp2_20_runner():
     assert plan["allocation_sum"] == pytest.approx(1.0)
     assert plan["runner_allowed"] is True
     assert plan["runner_activation_after_target_level"] == 2
-    assert plan["runner_exit_policy_id"] == "STRUCTURAL_INVALIDATION_ONLY_V1"
+    assert plan["runner_exit_policy_id"] == "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2"
+    assert plan["runner_structure_timeframe"] == "5m"
+    assert plan["runner_higher_timeframe_guard"] is None
+    assert plan["runner_invalidation_floor_target_level"] == 2
+    assert plan["runner_invalidation_fresh_after_activation"] is True
+    assert plan["runner_invalidation_ratchet"] == "NON_DECREASING_LONG"
+    assert plan["runner_close_confirmation"] == "CLOSED_RUNNER_TIMEFRAME_BAR"
+    assert plan["runner_max_hold_mode"] == "ELAPSED"
+    assert plan["runner_max_hold_seconds"] == 4 * 60 * 60
+    assert plan["runner_timezone"] == "Asia/Jakarta"
     assert plan["trailing_allowed"] is False
     assert plan["break_even_auto_move_allowed"] is False
-    assert plan["stop_management_policy_id"] == "STRUCTURAL_INVALIDATION_UNCHANGED_UNTIL_EXIT_V1"
+    assert plan["stop_management_policy_id"] == "RUNNER_FRESH_STRUCTURE_RATCHET_V2"
 
 
 def test_unsupported_major_mover_router_cannot_enable_runner():
@@ -528,3 +537,29 @@ def test_s5_phase7_preserves_sonar_generation_lineage_without_authority():
     assert item["sonar_lineage_decision_authority"] == "NONE"
     assert item["sonar_lineage_used_for_target_exit"] is False
 
+
+
+def test_runner_lane_policy_contracts_are_exact():
+    from screener_v33.spot_v4.final_target_exit_plan_research_v1 import _exit_policy
+
+    fast = _exit_policy(None, target_count=3, lane="FAST")
+    medium = _exit_policy(None, target_count=3, lane="MEDIUM")
+    swing = _exit_policy(None, target_count=3, lane="SWING")
+
+    assert (fast["runner_structure_timeframe"], fast["runner_max_hold_seconds"]) == ("5m", 14400)
+    assert fast["runner_higher_timeframe_guard"] is None
+
+    assert medium["runner_structure_timeframe"] == "1h"
+    assert medium["runner_max_hold_mode"] == "SAME_WIB_DAY"
+    assert medium["runner_max_hold_seconds"] is None
+    assert medium["runner_higher_timeframe_guard"] is None
+
+    assert swing["runner_structure_timeframe"] == "4h"
+    assert swing["runner_higher_timeframe_guard"] == "1d"
+    assert swing["runner_max_hold_seconds"] == 30 * 24 * 60 * 60
+
+    for plan in (fast, medium, swing):
+        assert plan["runner_invalidation_floor_target_level"] == 2
+        assert plan["runner_invalidation_fresh_after_activation"] is True
+        assert plan["runner_invalidation_ratchet"] == "NON_DECREASING_LONG"
+        assert plan["runner_exit_policy_id"] == "FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2"
