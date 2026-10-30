@@ -120,6 +120,40 @@ def _row(signal_id="BSP-test", ready_at="2026-09-23T00:01:00Z"):
     }
 
 
+def _standard_runner_row(signal_id="BSP-standard", ready_at="2026-09-23T00:01:00Z"):
+    row = _row(signal_id, ready_at)
+    plan = deepcopy(row["plan"])
+    plan["targets"] = [
+        {"level": 1, "price": 1.05, "return_pct": 5.0, "rr": 2.0},
+        {"level": 2, "price": 1.10, "return_pct": 10.0, "rr": 4.0},
+        {"level": 3, "price": 1.15, "return_pct": 15.0, "rr": 6.0},
+    ]
+    plan["exit_profile"] = "STANDARD_60_20_20_REFERENCE_V1"
+    plan["exit_plan"] = {
+        "exit_policy_id": "STANDARD_60_20_20_REFERENCE_V1",
+        "policy_source": "P5B_CANONICAL_PROMOTION_EXISTING_REFERENCE_POLICY",
+        "policy_complete": True,
+        "allocations": [
+            {"target_level": 1, "fraction": 0.60},
+            {"target_level": 2, "fraction": 0.20},
+        ],
+        "target_allocation_sum": 0.80,
+        "runner_fraction": 0.20,
+        "allocation_sum": 1.0,
+        "runner_allowed": True,
+        "runner_activation_after_target_level": 2,
+        "runner_exit_policy_id": "STRUCTURAL_INVALIDATION_ONLY_V1",
+        "runner_target_role": "TP3_PLUS_STRUCTURAL_OBJECTIVES_OBSERVATION_ONLY",
+        "trailing_allowed": False,
+        "break_even_auto_move_allowed": False,
+        "stop_management_policy_id": "STRUCTURAL_INVALIDATION_UNCHANGED_UNTIL_EXIT_V1",
+        "forbidden_auto_stop_widening": True,
+    }
+    row["plan"] = plan
+    row["plan_hash"] = _sha(plan)
+    return row
+
+
 def _feed(rows):
     return {
         "ready_owner": "SPOT_V4_CANONICAL_BS_PLAN_READY_V1",
@@ -286,6 +320,109 @@ def test_filled_signal_settlement_anchor_remains_incremental(runner_mod, mod):
     assert runner_mod._settlement_anchor(signal) == datetime(
         2026, 9, 29, 4, 10, tzinfo=UTC
     )
+
+
+def test_p5b_standard_ready_row_is_valid(mod):
+    ok, failures = mod.validate_ready_row(_standard_runner_row())
+    assert ok is True
+    assert failures == []
+
+
+def test_p5b_60_20_runner20_lifecycle_and_normalized_pnl(mod):
+    signal = mod.make_paper_signal(
+        _standard_runner_row(),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    assert signal["position_state"] == "OPEN"
+    assert signal["paper_position_accounting"]["remaining_fraction"] == pytest.approx(1.0)
+
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:03:00Z",
+        "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    accounting = signal["paper_position_accounting"]
+    assert signal["position_state"] == "PARTIAL_TP1_60"
+    assert accounting["realized_fraction"] == pytest.approx(0.60)
+    assert accounting["remaining_fraction"] == pytest.approx(0.40)
+    assert accounting["tp1_fraction"] == pytest.approx(0.60)
+    assert accounting["runner_active"] is False
+    assert accounting["realized_net_return_pct_on_initial_notional"] == pytest.approx(2.877)
+
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:04:00Z",
+        "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10,
+    })
+    accounting = signal["paper_position_accounting"]
+    assert signal["state"] == "RUNNER_ACTIVE"
+    assert signal["position_state"] == "RUNNER_ACTIVE_20"
+    assert signal["highest_tp_hit"] == 2
+    assert accounting["realized_fraction"] == pytest.approx(0.80)
+    assert accounting["remaining_fraction"] == pytest.approx(0.20)
+    assert accounting["runner_active"] is True
+    assert accounting["realized_net_return_pct_on_initial_notional"] == pytest.approx(4.835)
+    assert accounting["runner_unrealized_net_return_pct"] == pytest.approx(9.79)
+    assert accounting["runner_unrealized_contribution_pct"] == pytest.approx(1.958)
+
+    # TP3+ is an objective/milestone only. It never consumes the 20% runner.
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:05:00Z",
+        "open": 1.10, "high": 1.16, "low": 1.09, "close": 1.15,
+    })
+    accounting = signal["paper_position_accounting"]
+    assert signal["state"] == "RUNNER_ACTIVE"
+    assert signal["observation_state"] == "TARGETS_REACHED"
+    assert signal["highest_tp_hit"] == 3
+    assert signal["position_state"] == "RUNNER_ACTIVE_20"
+    assert accounting["remaining_fraction"] == pytest.approx(0.20)
+    assert accounting["runner_active"] is True
+    assert accounting["economic_net_return_pct_on_initial_notional"] == pytest.approx(7.792)
+
+    # Structural invalidation closes only the residual runner at a conservative
+    # paper market-exit reference. TP1/TP2 realized legs remain frozen.
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:06:00Z",
+        "open": 1.15, "high": 1.15, "low": 0.96, "close": 0.97,
+    })
+    accounting = signal["paper_position_accounting"]
+    assert signal["state"] == "INVALID"
+    assert signal["position_state"] == "CLOSED_INVALID"
+    assert signal["invalidation_exit_price"] == pytest.approx(0.97)
+    assert accounting["realized_fraction"] == pytest.approx(1.0)
+    assert accounting["remaining_fraction"] == pytest.approx(0.0)
+    assert accounting["runner_active"] is False
+    assert accounting["realized_net_return_pct_on_initial_notional"] == pytest.approx(4.1956)
+    assert accounting["legs"][-1]["fraction_of_original"] == pytest.approx(0.20)
+    assert accounting["legs"][-1]["role"] == "RESIDUAL_CLOSE"
+
+
+def test_p5b_invalidation_after_tp1_closes_remaining_40_percent(mod):
+    signal = mod.make_paper_signal(
+        _standard_runner_row("BSP-standard-partial"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:03:00Z",
+        "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:04:00Z",
+        "open": 1.05, "high": 1.06, "low": 0.96, "close": 0.97,
+    })
+    accounting = signal["paper_position_accounting"]
+    assert signal["position_state"] == "CLOSED_INVALID"
+    assert accounting["realized_fraction"] == pytest.approx(1.0)
+    assert accounting["legs"][0]["role"] == "TP1"
+    assert accounting["legs"][0]["fraction_of_original"] == pytest.approx(0.60)
+    assert accounting["legs"][1]["role"] == "RESIDUAL_CLOSE"
+    assert accounting["legs"][1]["fraction_of_original"] == pytest.approx(0.40)
 
 
 def test_conservative_same_bar_invalid_first(mod):
@@ -458,6 +595,60 @@ def test_historical_economic_close_reconciliation_repairs_overwritten_state(
     assert events[0]["new_position_state"] == "CLOSED_TP1"
     assert events[0]["economic_close_reason"] == "FULL_TP1_V1"
     assert events[0]["canonical_plan_mutation"] is False
+
+
+def test_p5b_partial_and_runner_exposure_remain_symbol_owner(runner_mod, mod):
+    signal = mod.make_paper_signal(
+        _standard_runner_row("BSP-standard-owner"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:03:00Z",
+        "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    assert mod.position_state(signal) == "PARTIAL_TP1_60"
+    assert runner_mod._active_position_owner([signal], "AAAUSDT")["signal_id"] == "BSP-standard-owner"
+
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:04:00Z",
+        "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10,
+    })
+    assert mod.position_state(signal) == "RUNNER_ACTIVE_20"
+    assert runner_mod._active_position_owner([signal], "AAAUSDT")["signal_id"] == "BSP-standard-owner"
+    assert runner_mod._duplicate_open_symbols([signal]) == {}
+
+
+def test_p5b_telegram_text_reports_60_20_runner_state(runner_mod, mod):
+    signal = mod.make_paper_signal(
+        _standard_runner_row("BSP-standard-text"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:03:00Z",
+        "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    text = runner_mod._dev_text(signal, "BS#900000001")
+    assert "TP1 TERCAPAI · 60% REALIZED" in text
+    assert "60% JUAL · SISA 40%" in text
+    assert "Realized: <b>60%</b> | Sisa: <b>40%</b>" in text
+
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:04:00Z",
+        "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10,
+    })
+    text = runner_mod._dev_text(signal, "BS#900000001")
+    assert "TP2 TERCAPAI · RUNNER 20%" in text
+    assert "RUNNER 20% AKTIF" in text
+    assert "Realized: <b>80%</b> | Sisa: <b>20%</b>" in text
+    assert "Runner: <b>20% AKTIF</b>" in text
 
 
 def test_active_symbol_owner_becomes_trigger_only(runner_mod, mod):

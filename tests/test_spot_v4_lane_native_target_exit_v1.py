@@ -330,6 +330,33 @@ def test_swing_partial_exit_runner_management_uses_4h_then_1h():
     ]
 
 
+def test_p5b_standard_policy_exposes_explicit_20_percent_runner_after_tp2():
+    phase7 = _phase7(
+        exit_policy="STANDARD_60_20_20_REFERENCE_V1",
+        allocations=[
+            {"target_level": 1, "fraction": 0.60},
+            {"target_level": 2, "fraction": 0.20},
+        ],
+    )
+    phase7["exit_plan"].update({
+        "runner_allowed": True,
+        "runner_fraction": 0.20,
+        "runner_activation_after_target_level": 2,
+        "runner_exit_policy_id": "STRUCTURAL_INVALIDATION_ONLY_V1",
+    })
+    row = _build(phase7=phase7)["contexts"][0]
+    semantics = row["exit_semantics"]
+    assert semantics["tp1_fraction"] == 0.60
+    assert semantics["later_target_fraction"] == 0.20
+    assert semantics["runner_fraction"] == 0.20
+    assert semantics["residual_after_tp1_fraction"] == 0.40
+    assert semantics["runner_management"]["active"] is True
+    assert semantics["runner_management"]["fraction"] == 0.20
+    assert semantics["runner_management"]["activation_after_target_level"] == 2
+    assert semantics["runner_management"]["exit_policy_id"] == "STRUCTURAL_INVALIDATION_ONLY_V1"
+    assert semantics["runner_management"]["management_timeframes"] == ["1h"]
+
+
 def test_s7_incompatible_waits_before_target_exit_semantics():
     row = _build(s7=_s7(compatible=False))["contexts"][0]
     assert row["target_exit_ready"] is False

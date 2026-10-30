@@ -25,7 +25,7 @@ from .canonical_medium_swing_admission_v1 import (
 )
 
 MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "2.0.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
 
@@ -300,42 +300,40 @@ def _exit_policy(
     *,
     target_count: int,
 ) -> dict[str, Any]:
-    """Return a complete research exit intent without unsupported runner routing."""
-    requested = None
-    if isinstance(evidence, Mapping):
-        requested = str(evidence.get("exit_policy_id") or "") or None
+    """Return the promoted 60/20/runner20 exit intent using existing primitives."""
+    del evidence  # Exit allocation is canonical owner policy, not outcome-selected evidence.
 
-    if requested in FORBIDDEN_ADVANCED_RUNNER_POLICIES:
-        requested = None
-
-    if requested == "PARTIAL_NO_RUNNER_V1" and target_count >= 2:
-        allocations = [
-            {"target_level": 1, "fraction": 0.60},
-            {"target_level": 2, "fraction": 0.40},
-        ]
-        policy = requested
-        source = "EXACT_IDENTITY_EVIDENCE"
-    elif requested == "STANDARD_60_20_20_REFERENCE_V1" and target_count >= 3:
-        allocations = [
-            {"target_level": 1, "fraction": 0.60},
-            {"target_level": 2, "fraction": 0.20},
-            {"target_level": 3, "fraction": 0.20},
-        ]
-        policy = requested
-        source = "EXACT_IDENTITY_EVIDENCE_REFERENCE_POLICY"
+    policy = "STANDARD_60_20_20_REFERENCE_V1"
+    runner_fraction = 0.20
+    allocations = [
+        {"target_level": 1, "fraction": 0.60},
+    ]
+    complete = target_count >= 2
+    reason = None
+    if complete:
+        allocations.append({"target_level": 2, "fraction": 0.20})
     else:
-        allocations = [{"target_level": 1, "fraction": 1.0}]
-        policy = "FULL_TP1_V1"
-        source = "FAIL_CLOSED_DEFAULT"
+        reason = "STANDARD_60_20_RUNNER20_REQUIRES_TP2"
+
+    target_fraction = sum(float(x["fraction"]) for x in allocations)
+    allocation_sum = target_fraction + runner_fraction
 
     return {
         "exit_policy_id": policy,
-        "policy_source": source,
+        "policy_source": "P5B_CANONICAL_PROMOTION_EXISTING_REFERENCE_POLICY",
+        "policy_complete": complete,
+        "policy_incomplete_reason": reason,
         "allocations": allocations,
-        "allocation_sum": round(sum(float(x["fraction"]) for x in allocations), 12),
-        "runner_allowed": False,
+        "target_allocation_sum": round(target_fraction, 12),
+        "runner_fraction": runner_fraction,
+        "allocation_sum": round(allocation_sum, 12),
+        "runner_allowed": True,
+        "runner_activation_after_target_level": 2,
+        "runner_exit_policy_id": "STRUCTURAL_INVALIDATION_ONLY_V1",
+        "runner_target_role": "TP3_PLUS_STRUCTURAL_OBJECTIVES_OBSERVATION_ONLY",
         "trailing_allowed": False,
-        "advanced_runner_router": "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR",
+        "break_even_auto_move_allowed": False,
+        "advanced_runner_router": "NOT_USED_FIXED_P5B_RUNNER20",
         "stop_management_policy_id": "STRUCTURAL_INVALIDATION_UNCHANGED_UNTIL_EXIT_V1",
         "forbidden_auto_stop_widening": True,
     }
@@ -514,6 +512,12 @@ def _classify(
 
     # Evidence can supply observed levels, not silently promote an exit-allocation policy.
     exit_plan = _exit_policy(None, target_count=len(targets))
+    if exit_plan.get("policy_complete") is not True:
+        return _wait(
+            base,
+            "WAIT_EXIT_POLICY",
+            str(exit_plan.get("policy_incomplete_reason") or "EXIT_POLICY_INCOMPLETE"),
+        )
     if abs(float(exit_plan["allocation_sum"]) - 1.0) > 1e-9:
         return _wait(base, "WAIT_EXIT_POLICY", "EXIT_ALLOCATION_SUM_INVALID")
 
@@ -566,7 +570,7 @@ def _classify(
             "STRUCTURAL_TARGET_DEPTH_NOT_CAPPED",
             "STRATEGY_PROFILE_NULL_DO_NOT_BLOCK_TARGET_LADDER",
             "DEFAULT_RISK_SPACING_LADDER_FORWARD_ONLY",
-            "EXIT_FAIL_CLOSED_NO_UNVALIDATED_HTF_RUNNER_ROUTING",
+            "EXIT_STANDARD_60_TP1_20_TP2_20_RUNNER_STRUCTURAL_INVALIDATION_ONLY",
             str(admission.get("reason_code") or "FAST_PARENT_TIMING_BYPASS"),
         ],
     })
@@ -712,7 +716,7 @@ def build_target_exit_registry(
             "strategy_profile_required_for_default_ladder": None,
             "target_evidence_join": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
             "advanced_runner_router": "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR",
-            "default_exit_policy": "FULL_TP1_V1_FAIL_CLOSED",
+            "default_exit_policy": "STANDARD_60_20_20_REFERENCE_V1_PROMOTED_P5B",
             "canonical_ready": "DEFER_PHASE8",
             "medium_swing_admission": "REQUIRE_CANONICAL_PARENT_PLUS_TIMING_FAST_BYPASS",
         },

@@ -71,6 +71,7 @@ from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     lifecycle_signature,
     make_paper_signal,
     post_activation_rows,
+    paper_position_accounting,
     position_is_active,
     position_state,
     update_packet,
@@ -388,9 +389,19 @@ def _dev_lifecycle_labels(signal: Mapping[str, Any], public_id: str) -> tuple[st
     if pos == "READY":
         return (f"🔥 <b>SIGNAL BARU · DEV/PAPER {public_id}</b>", "📘 <b>PAPER TRADE · SIAP ENTRY</b>", "✅ SIAP ENTRY")
     if pos == "OPEN":
-        if highest > 0:
-            return (f"✅ <b>UPDATE TP{highest} · RUNNER AKTIF {public_id}</b>", "🟢 <b>PAPER TRADE · RUNNER AKTIF</b>", f"🟢 TP{highest} TERCAPAI · RUNNER AKTIF")
         return (f"📘 <b>SIGNAL AKTIF · MENUNGGU TP1 {public_id}</b>", "📘 <b>PAPER TRADE AKTIF · PRE-TP1</b>", "⏳ MENUNGGU TP1")
+    if pos == "PARTIAL_TP1_60":
+        return (
+            f"✅ <b>TP1 TERCAPAI · 60% REALIZED {public_id}</b>",
+            "🟢 <b>PAPER TRADE · SISA 40%</b>",
+            "✅ TP1 TERCAPAI · 60% JUAL · SISA 40%",
+        )
+    if pos == "RUNNER_ACTIVE_20":
+        return (
+            f"✅ <b>TP2 TERCAPAI · RUNNER 20% {public_id}</b>",
+            "🟢 <b>PAPER TRADE · RUNNER 20% AKTIF</b>",
+            f"🟢 TP{max(highest, 2)} OBSERVED · RUNNER 20% AKTIF",
+        )
     if pos == "CLOSED_PRE_TP1_FAILURE":
         suffix = f" · OBSERVASI TP{highest}" if highest > 0 else ""
         return (f"🟠 <b>PRE-TP1 FAILURE · DITUTUP {public_id}</b>", "⛔ <b>PAPER POSITION DITUTUP — PRE-TP1 FAILURE</b>", f"🟠 DITUTUP / PRE-TP1 FAILURE{suffix}")
@@ -516,6 +527,41 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
             1,
         )
     paper_position_note = ""
+    accounting = (
+        signal.get("paper_position_accounting")
+        if isinstance(signal.get("paper_position_accounting"), Mapping)
+        else paper_position_accounting(signal)
+    )
+    if signal.get("fill_at"):
+        realized_fraction = float(accounting.get("realized_fraction") or 0.0)
+        remaining_fraction = float(accounting.get("remaining_fraction") or 0.0)
+        realized_net = accounting.get("realized_net_return_pct_on_initial_notional")
+        economic_net = accounting.get("economic_net_return_pct_on_initial_notional")
+        paper_position_note += (
+            "\n\nAlokasi PAPER"
+            + f"\nRealized: <b>{realized_fraction * 100:.0f}%</b>"
+            + f" | Sisa: <b>{remaining_fraction * 100:.0f}%</b>"
+            + (
+                f"\nRealized net contribution: <b>{float(realized_net):+.2f}%</b>"
+                if realized_net is not None
+                else ""
+            )
+            + (
+                f" | Economic net: <b>{float(economic_net):+.2f}%</b>"
+                if economic_net is not None
+                else ""
+            )
+        )
+        if accounting.get("runner_active") is True:
+            runner_net = accounting.get("runner_unrealized_net_return_pct")
+            paper_position_note += (
+                "\nRunner: <b>20% AKTIF</b>"
+                + (
+                    f" | Net runner: <b>{float(runner_net):+.2f}%</b>"
+                    if runner_net is not None
+                    else ""
+                )
+            )
     if position_state(signal) == "CLOSED_PRE_TP1_FAILURE":
         checkpoint = signal.get("pre_tp1_failure_exit_checkpoint_minutes")
         mfe = signal.get("pre_tp1_failure_exit_mfe_pct")
@@ -547,7 +593,7 @@ def _telegram_presentation_needs_refresh(
     prior = (state.get("messages") or {}).get(signal_id)
     return bool(
         isinstance(prior, Mapping)
-        and position_state(signal) in {"READY", "OPEN"}
+        and position_is_active(signal)
         and prior.get("presentation_model") != PRESENTATION_MODEL
     )
 
@@ -902,6 +948,7 @@ def _reconcile_historical_economic_close_state(
         mutable["economic_close_reconciliation_reason"] = (
             "FIRST_CAUSAL_ECONOMIC_CLOSE_EVENT_V1"
         )
+        mutable["paper_position_accounting"] = paper_position_accounting(mutable)
         _save_signal(state_root, mutable)
         event_row = {
             "event": "PAPER_ECONOMIC_CLOSE_STATE_RECONCILED",
@@ -930,6 +977,10 @@ def _reconcile_historical_economic_close_state(
         for row in signals
     ]
     return updated, reconciled
+
+
+def _position_has_capital(signal: Mapping[str, Any]) -> bool:
+    return bool(signal.get("fill_at")) and position_is_active(signal)
 
 
 def _reconcile_historical_duplicate_owners(
@@ -966,7 +1017,7 @@ def _reconcile_historical_duplicate_owners(
             ):
                 owners.append(prior)
 
-        if owners and position_state(row) == "OPEN":
+        if owners and _position_has_capital(row):
             mutable = dict(row)
             owner_ids = [str(item["signal_id"]) for item in owners]
             closed_at = _utc_iso(now)
@@ -977,6 +1028,7 @@ def _reconcile_historical_duplicate_owners(
             mutable["duplicate_owner_signal_ids"] = owner_ids
             mutable["position_closed_at"] = closed_at
             mutable["position_state"] = "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
+            mutable["paper_position_accounting"] = paper_position_accounting(mutable)
             _save_signal(state_root, mutable)
             event = {
                 "event": "PAPER_DUPLICATE_OWNER_RECONCILED",
@@ -1069,7 +1121,7 @@ def _migrate_open_position_management_policy(
 def _duplicate_open_symbols(signals: list[dict[str, Any]]) -> dict[str, list[str]]:
     by_symbol: dict[str, list[str]] = {}
     for row in signals:
-        if position_state(row) != "OPEN":
+        if not _position_has_capital(row):
             continue
         symbol = str(row.get("symbol") or "").upper()
         if not symbol:
@@ -1506,7 +1558,10 @@ def _settle_one(
     client: BinancePublicClient,
     telegram_mode: str,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    if str(signal.get("state") or "") in TERMINAL_STATES:
+    if (
+        str(signal.get("state") or "") in TERMINAL_STATES
+        and not position_is_active(signal)
+    ):
         return dict(signal), None
     anchor = _settlement_anchor(signal)
     if anchor is None:
