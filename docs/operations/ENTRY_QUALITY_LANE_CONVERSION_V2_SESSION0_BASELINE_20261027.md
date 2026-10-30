@@ -3412,3 +3412,81 @@ Not completed:
 Do not create a parallel M19/M21/READY path to close those gaps. The next P3 session must first determine whether complete per-lane downstream verdicts can be represented through the existing owners without duplicating lifecycle or request ownership. If that requires a new service, new Generation owner, second M21 or parallel READY engine, P3 must stop as NO-GO.
 
 Binance Spot documentation was rechecked on the same session; no exchange API change relevant to this in-owner diagnostic was required. The change adds no new Binance endpoint or request.
+
+
+---
+
+## 2026-10-30 — MASTER PLAN V3 P3 Lane Independence, Session 2 — BOUNDED ACCEPTANCE CLOSED / FULL PARALLEL DOWNSTREAM NO-GO
+
+**Final P3 status: CLOSED AT ALLOWED SCOPE. Evidence independence = PASS. Full three-lane downstream qualification = NO-GO UNDER HARD FREEZE.**
+
+This session continues the same P3 issue from Session 1. No source change is made here because the remaining question is data-model feasibility, not a new implementation defect.
+
+### Natural post-deploy proof
+
+The deployed P3 diagnostic release `9024044a6b0bba7f1ab0f45f88d38db05f2230eb` produced a real persisted multi-lane QIN event after cutover:
+
+- evaluated_at: `2026-10-30T02:27:55.779298Z`;
+- symbol: `TRXUSDT`;
+- Opportunity: `UO-d9848755d0aedc342e3a`;
+- Generation: `UG-7be12873ab525ed960e8`;
+- Market Context: `MC-20f63e1754548405e903`;
+- global canonical owner: none / `WAIT_STRATEGY_PROFILE`;
+- pre-arbitration matched lanes: MEDIUM + SWING;
+- MEDIUM native 4H/1H compatibility: PASS;
+- SWING 1D closed-candle confirmation: PASS;
+- all diagnostic authority/mutation fields remained NONE/false.
+
+This is a natural persisted receipt from the new release, not replay/backfill. It proves that MEDIUM and SWING evidence can coexist and remain visible before global arbitration.
+
+Session 1 also captured the exact current `TRXUSDT` Generation `UO-5d3a8860a4ccdd85805a / UG-f9f101dc7848f689d67d`, where global owner was FAST while the same exact packet independently produced MEDIUM native PASS and SWING 1D confirmation PASS. Together with source tests, this satisfies the bounded P3 evidence-independence objective: a FAST match does not erase MEDIUM/SWING evidence, and MEDIUM evidence is not conditioned on FAST failing first.
+
+### Existing-owner feasibility result
+
+A direct read-only production-code probe was run against exact release `9024044a...` using two synthetic rows with the same Opportunity/Generation but different lanes. This was not written to production state.
+
+Results:
+
+- Parent Thesis prior index: `PARENT_THESIS_PRIOR_OPPORTUNITY_DUPLICATE`.
+- Lane Entry Timing parent index: `LANE_TIMING_PARENT_OPPORTUNITY_DUPLICATE`.
+- M19 evidence index key is only `(opportunity_id, generation_id)`; two lanes with the same identity collapse to one value, with the later row replacing the earlier one.
+- M20 source enforces one qualification row per Opportunity and raises `PHASE7_OPPORTUNITY_ID_DUPLICATE`.
+- M21 exact index rejects two rows for the same `(opportunity_id, generation_id)` with identity duplicate.
+- M21 READY registry remains one immutable canonical plan per exact Opportunity/Generation identity.
+
+Therefore full simultaneous downstream verdicts for FAST/MEDIUM/SWING cannot be represented by the current M19 → Parent Thesis → Lane Timing → M20 → M21 data model without changing canonical identity/lifecycle semantics.
+
+Making full downstream lane verdicts coexist would require at least one of:
+
+- changing persistent parent-thesis identity from Opportunity-only to Opportunity+Lane;
+- changing qualification identity to include Lane;
+- changing timing parent identity/index semantics;
+- allowing multiple M20 rows per Opportunity;
+- changing M21 exact plan identity or adding a parallel non-canonical qualification lifecycle.
+
+Those are lifecycle/authority architecture changes, not an in-place diagnostic repair. Under Master Plan V3 hard-freeze rules, this is **NO-GO**.
+
+### Regression
+
+Focused downstream owner regression after the feasibility audit: **134 passed**.
+
+Covered parent thesis lifecycle, lane entry timing, final qualification, final target/exit plan, and Phase-6 execution provenance.
+
+No production source was changed in Session 2, therefore no new executable release/cutover is required. Production remains exact BS release `9024044a6b0bba7f1ab0f45f88d38db05f2230eb`, with BS and PAPER timers active and the last BS one-shot success/0.
+
+### Final P3 disposition
+
+The allowed P3 acceptance is closed as follows:
+
+- **PASS:** FAST evidence no longer erases MEDIUM/SWING pre-arbitration native evidence.
+- **PASS:** MEDIUM native evidence is evaluated independently of FAST winning/failing.
+- **PASS:** SWING retained evidence remains exact causal to the existing native packet; no symbol-only or future join is introduced.
+- **PASS:** one canonical global owner is preserved.
+- **PASS:** M21 remains sole canonical READY authority.
+- **NO-GO:** three simultaneous full downstream lane qualification lifecycles.
+
+P3 does **not** authorize three READY plans, parallel M19 rows, multi-parent thesis state, extra SWING weekly fetch ownership, or a second M21.
+
+This is the intended closure under the Master Plan's feasibility branch: preserve causal hypotheses in the existing owner where feasible; stop when further expansion requires new lifecycle/authority architecture.
+
+**Next Master Plan issue: P4 — S8 Final Executable Entry Economics.**
