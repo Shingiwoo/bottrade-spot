@@ -1,3 +1,13 @@
+# 2026-10-31 P5-B RUNNER V2 CURRENT CORE SUPERSESSION
+
+The existing Target/Exit allocation remains `STANDARD_60_20_20_REFERENCE_V1`: TP1 realizes 60%, TP2 realizes 20%, and the remaining 20% becomes Runner. Runner activates only after TP2; TP3+ remain structural objectives and do not sell Runner.
+
+Active Runner management is `FRESH_STRUCTURE_RATCHET_MAX_HOLD_V2`. The original entry invalidation is no longer the Runner stop after TP2. TP2 is the initial protection floor. A higher level may replace it only from fresh causal structure whose availability is after Runner activation; for Spot LONG the Runner protection cannot move downward. FAST uses closed 5m structure and a 4h maximum hold. MEDIUM uses closed 1h structure and must close by the next WIB day boundary. SWING uses closed 4h structure with a 1D guard and a 30d maximum hold. Exit reasons include Runner structural invalidation, 1D guard invalidation where applicable, and max-hold expiry. Auto BE/trailing remains disabled; no stop widening.
+
+M20 schema 2.1.0 owns the immutable Runner rule attached to new plans; M21 schema 3.1.0 validates it and remains the sole READY owner; M22 schema 4.1.0 owns actual PAPER lifecycle, including forward-only management of immutable legacy V1 plan hashes. Production release: `7c84e05c132cfeb35cf2680918d16299f86ae20c`. Seven legacy FAST runners were production-migrated and closed by max hold with immutable historical plan fields preserved. Web/Telegram distribution fields are a separate consumer concern and remain open until Session 2.
+
+---
+
 # 2026-10-30 P5-B CURRENT CANONICAL SUPERSESSION
 
 For **new Canonical READY plans compiled after the P5-B promotion**, the active exit contract is:
