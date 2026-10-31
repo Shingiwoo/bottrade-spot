@@ -1,3 +1,15 @@
+## P7/S13 P7.0 POINT-IN-TIME ARCHITECTURE FREEZE — 31 OCTOBER 2026 08:51 WIB
+
+P7.0 audit-only baseline is frozen at 2026-10-31T01:51:43Z. Git main `246959ad41c19d1fec326bdc86e9bc064d445b2c`; effective BS/PAPER immutable release `e82dba912c4107e4db8b9bac3881c5035c913a5d`; Web release `runner-v2-parity-2c9ca009-20261031`. Deployed M20/M21/M22/SignalDev/scheduler bytes match e82d and deployed Web adapter matches source `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`. Git main is newer because later Web/docs commits are component-specific; source/runtime identity must be evaluated per component rather than assuming one global SHA.
+
+Canonical owner chain for P7 is M03 data -> M04/M05/M07 discovery/sensors -> M08 exact Opportunity -> M09 causal context -> M10/M11 structure/stage -> M12 one canonical Lane -> M14 exact Generation -> M18 Entry -> M19 Qualification -> M20 Target/Exit -> M21 sole immutable READY -> M22 PAPER -> M23 Telegram/M37 Web read-only; M24 BE disconnected. Strategy/Profile remain UNPROMOTED; FAST1m observation is not READY; SWING remains 1W/1D/4H. Runner V2 60/20/20 and Session-2 Telegram/Web parity are current pre-P7 contracts.
+
+At freeze BS timer was active and its sampled one-shot still activating; PAPER sampled one-shot exited0; notifier/Web were active. M21 schema3.1 current READY15/registry300; PAPER schema4.1 signals281, active positions8, errors0/PAPER_ONLY/no LIVE/no BE mutation. Web returned HTTP200/UPDATING because BS was writing. Source-health exceptions remain explicit: Capital Rotation nested STALE from 21 Oct, Macro PARTIAL, USDT.D quality IMMATURE on current contexts. No P7.0 runtime mutation or hidden repair occurred.
+
+See `docs/operations/ENTRY_QUALITY_LANE_CONVERSION_V2_SESSION0_BASELINE_20261027.md` top P7.0 section for exact audit freeze and P7.1 gates. P7/S13 is still pending final regression; this section is baseline evidence only.
+
+---
+
 ## CURRENT RUNNER V2 DISTRIBUTION PRODUCTION DELTA — 31 Oktober 2026
 
 Runner core remains M20 -> M21 -> M22 with allocation TP1 60% / TP2 20% / Runner 20%; no authority moved into presentation. Current BS/PAPER executable release is `e82dba912c4107e4db8b9bac3881c5035c913a5d`. M23 Telegram remains the existing Signal Dev route and S8 broker: one public signal card, SEND once then EDIT. The Session-2 presentation revision `RUNNER_V2_PARITY_20261031` displays producer-owned Runner protection/source/TF/guard/deadline and close reason without independently deriving risk levels.
