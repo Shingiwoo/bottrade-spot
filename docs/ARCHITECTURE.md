@@ -1,3 +1,13 @@
+## P7/S13 P7.3 SAFETY ACCEPTANCE — 31 OCTOBER 2026
+
+Negative/safety regression is PASS without production runtime change. Identity/causality/risk and Runner guards, delivery ownership, Web fail-closed presentation and OS/live airgap total 123/123 PASS; critical spotlight 15/15 PASS. M21 remains sole READY owner; M22 remains PAPER_ONLY; M23/M37 remain consumers; M24/BE is disconnected.
+
+Production snapshot showed PAPER active positions9 with zero duplicate symbol owners, lifecycle errors0 and no LIVE/BE mutation. Telegram had 893 mappings and no duplicate message owner. Web was HTTP200/FRESH, open_positions9, with explicit READ_ONLY service env. All inspected bottrade-execute units were inactive and no bottrade-execute process existed.
+
+One test-only Web harness repair was needed because its isolated Node snippet did not define the existing `isCapitalActiveState()` helper now used by detail-plan safety. Production JS was already correct; no Web/runtime deploy occurred. Natural fail-closed evidence includes anti-chase entry-drift waits and TP1-consumed PAPER admission rejections without canonical plan mutation.
+
+---
+
 ## P7/S13 P7.2 LANE ACCEPTANCE — 31 OCTOBER 2026
 
 P7.2 confirms the canonical lane role map without creating new authority: FAST=15m bias/5m confirmation/1m precision, MEDIUM=4h/1h/15m, SWING=1w/1d/4h. FAST 1m cannot promote; MEDIUM requires 4h+1h; SWING requires closed 1d before fresh 4h and cannot be manufactured by strong 4h or 5m/15m precision alone.

@@ -1,3 +1,50 @@
+# P7/S13 — P7.3 NEGATIVE / SAFETY REGRESSION — 31 OCTOBER 2026
+
+**Status:** `P7_3_SAFETY_REGRESSION_PASS / TEST_HARNESS_REPAIR_ONLY / NO_RUNTIME_CHANGE`  
+**Source main at start:** `9933475e701fa6043f9472851d651ae20c774a20`  
+**BS/PAPER runtime:** immutable `e82dba912c4107e4db8b9bac3881c5035c913a5d`  
+**Web runtime at audit:** `presentation/releases/web-ux-nav-id-fe44ef18-20261031`  
+**Purpose:** prove fail-closed behavior for identity, causality, risk, Runner, Telegram/Web presentation and BE/LIVE airgap. No strategy/threshold/runtime deployment.
+
+## Regression evidence
+
+Primary P7.3 suites completed:
+
+```text
+Core negative/risk safety          61/61 PASS
+Airgap/delivery/Web fail-closed    50/50 PASS
+Telegram broker safety             12/12 PASS
+TOTAL PRIMARY SAFETY               123/123 PASS
+Critical spotlight                 15/15 PASS (subset, not additive)
+```
+
+Critical spotlight covers exact MCID mismatch, future closed-bar rejection, duplicate exact identity, wrong-generation no-symbol-join, anti-chase block, TP1 net<1% rejection, M21 authority fail-close, plan-hash fail-close, Runner fresh-only/non-decreasing ratchet, FAST4h / MEDIUM no-overnight / SWING30d deadlines, Telegram pre-cutover ownership, Web unverified READY-plan suppression, and root/live-cutover preflight refusing authorization.
+
+One Web safety test harness was stale after the production JS owner gained the shared `isCapitalActiveState()` helper and PAPER partial/Runner states. Production behavior was already correct. The Node harness omitted that helper and therefore crashed before asserting anything. The test-only repair mirrors the existing helper semantics; production JS/code is unchanged. Re-run after repair is green.
+
+## Production safety snapshot
+
+At 2026-10-31T02:54:40Z:
+
+- M21 schema3.1: `CANONICAL_ACTIVE`, sole owner `SPOT_V4_CANONICAL_BS_PLAN_READY_V1`, duplicate owner false, generation identity preserved, symbol-only/future/outcome/retrospective reads all false, no LIVE/BE mutation.
+- PAPER schema4.1: active positions9, active signals19, duplicate open symbols0, one-symbol-one-active-position=true, lifecycle errors0, `PAPER_ONLY`, live_order_change=false, be_mutation=false.
+- Active PAPER symbol-owner audit found zero duplicate symbols.
+- Telegram message map cardinality893; zero duplicate (chat,thread,message_id) owners.
+- Web current runtime reports HTTP200/FRESH with open_positions9. Its service environment includes `BS_PRESENTATION_S8_CANONICAL_READ_ONLY=READ_ONLY` and `SPOT_V4_WEB_NATIVE_S8_READ_ONLY=READ_ONLY`. Current main vs deployed Web release differs only in later CSS/HTML UX files; the safety JS functions are present in the deployed release.
+- All inspected `bottrade-execute*` units are inactive; preflight remains disabled; active bottrade-execute process count=0. M24/BE/LIVE remains disconnected.
+
+Natural fail-closed evidence is also present. Current M19 contained 2 `WAIT_ANTI_CHASE` rows caused by `EXECUTION_ENTRY_DRIFT_REBASE_REQUIRED` and 61 `WAIT_ENTRY_POLICY`. M21 held 57 rows at `WAIT_TARGET_EXIT_PLAN` while keeping only 10 READY. PAPER latest rejected six rows, including SPK/ENA/ZKP/ZEC with `EXECUTION_TP1_CONSUMED`; the gate reports `canonical_plan_mutation=false` and `live_order_change=false`. Legacy synthetic target plans are also explicitly rejected rather than adopted.
+
+## External exchange contract recheck
+
+Official Binance Spot REST documentation rechecked during P7.3. `GET /api/v3/klines` remains IP weight2 and returns explicit close-time with 1m/5m/15m/1h/4h/1d/1w intervals used by the system. Rate-limit handling remains fail-safe: HTTP429 requires backoff, continued requests can trigger HTTP418 auto-ban, and `Retry-After` is supplied. No Binance contract change required a code repair in P7.3.
+
+## Disposition
+
+**P7.3 PASS.** No production safety defect was found. Only the Web test harness was repaired; no application deploy is required. P7/S13 remains open. The stale pre-localization Web layout assertion recorded in P7.2 remains a separate Web/full-suite cleanup item and is not hidden by this safety pass.
+
+---
+
 # P7/S13 — P7.2 FAST / MEDIUM / SWING LANE REGRESSION — 31 OCTOBER 2026
 
 **Status:** `P7_2_REGRESSION_PASS_WITH_SWING_NATURAL_PENDING`  
