@@ -4784,3 +4784,104 @@ footer {
   .performance-page .performance-lane-chart-source { font-size: 11px; }
   .performance-page .performance-lane-chart-count { font-size: 12px; }
 }
+
+
+/* Performance P3: desktop keeps all canonical history table columns unchanged.
+   Mobile shows the same paginated rows as touch-friendly read-only cards. */
+.performance-page .performance-mobile-history { display: none; }
+@media (max-width: 720px) {
+  .performance-page .performance-history-desktop { display: none; }
+  .performance-page .performance-mobile-history {
+    display: grid;
+    gap: 10px;
+    padding: 10px 12px 13px;
+  }
+  .performance-page .performance-history-card {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel);
+  }
+  .performance-page .performance-history-card.is-selected {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .performance-page .performance-history-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .performance-page .performance-history-card-heading > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .performance-page .performance-history-symbol { font-size: 15px; overflow-wrap: anywhere; }
+  .performance-page .performance-history-lane { font-size: 11px; color: var(--muted); }
+  .performance-page .performance-history-status {
+    max-width: 55%;
+    padding: 4px 7px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  .performance-page .performance-history-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+  .performance-page .performance-history-facts > div { min-width: 0; }
+  .performance-page .performance-history-facts dt {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .performance-page .performance-history-facts dd {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .performance-page .performance-history-card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 13px;
+    flex-wrap: wrap;
+  }
+  .performance-page .performance-history-id {
+    flex: 1 1 110px;
+    min-width: 0;
+    font-size: 10px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .performance-page .performance-history-detail-btn {
+    min-height: 44px;
+    padding: 9px 13px;
+    font-size: 12px;
+    flex: 0 0 auto;
+  }
+  .performance-page .performance-history-empty { margin: 0; padding: 12px 0; font-size: 12px; }
+  .performance-page .performance-table-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .performance-page .performance-table-head .pagination-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .performance-page .performance-table-head .pagination-actions .btn {
+    min-height: 40px;
+  }
+}
