@@ -1,3 +1,53 @@
+# P7/S13 — P7.2 FAST / MEDIUM / SWING LANE REGRESSION — 31 OCTOBER 2026
+
+**Status:** `P7_2_REGRESSION_PASS_WITH_SWING_NATURAL_PENDING`  
+**Base main at start:** `009cd8fe1bb64017c78ab8f6bbbea11566e8dca6`  
+**Production core:** immutable `e82dba912c4107e4db8b9bac3881c5035c913a5d`  
+**Runtime mutation:** NONE  
+**Application deploy:** NONE  
+
+## Canonical lane contracts verified
+
+Exact production source declares:
+
+```text
+FAST   bias 15m | confirmation 5m | entry_trigger 1m
+MEDIUM bias 4h  | confirmation 1h | entry_trigger 15m
+SWING  bias 1w  | confirmation 1d | entry_trigger 4h
+```
+
+FAST 1m remains observational/precision only and cannot independently promote READY. MEDIUM requires supportive 4h+1h context before 15m primary timing. SWING requires closed 1D confirmation; strong 4h alone cannot manufacture SWING, and 5m/15m precision cannot replace the canonical 4h trigger. The 1W role remains the SWING bias/regime source.
+
+Runner V2 production rules were read directly from e82d:
+
+```text
+FAST   runner TF=5m | guard=none | ELAPSED 14400s (4h)
+MEDIUM runner TF=1h | guard=none | SAME_WIB_DAY
+SWING  runner TF=4h | guard=1d   | ELAPSED 2592000s (30d)
+```
+
+Deterministic deadline check for TP2 activation at 2026-10-31 10:30 WIB: FAST deadline 14:30 WIB same day; MEDIUM deadline exactly 00:00 WIB next calendar day; SWING deadline 30-Nov-2026 10:30 WIB.
+
+## Regression evidence
+
+Initial broad lane suite exposed 7 failures from 207 tests. Six were confined to `test_spot_v4_medium_swing_canonical_admission_s4_v1.py`: its old qualification fixture had no `entry_support_resistance_geometry`, while current P4/P5 target contract correctly requires real causal structural resistance and forbids manufactured percentage targets. Runtime behavior `WAIT_STRUCTURAL_TARGET_LEVEL` was correct. The test fixture was repaired only by adding causal 15m resistance lines (102/103/104 against entry100); no production module changed.
+
+After fixture repair: targeted S4 file **14/14 PASS**; cross-lane core set excluding unrelated Web UI **204/204 PASS**. A critical spotlight set covering MEDIUM 4h+1h, SWING 1d-before-4h, strong-4h-alone rejection, SWING 5m noncanonical, FAST 1m no-promotion/no-symbol-rebind, FAST Runner4h, MEDIUM no-overnight and SWING30d completed **10/10 PASS**.
+
+The original broad set then became **206 PASS / 1 FAIL**. The remaining failure is not trading-lane logic: `test_spot_v4_live_ui_p1_trading_lane_hierarchy_v1.py` still searches literal English heading `Open PAPER Positions`, while approved Web localization PR #1802 changed the owned heading to `Posisi Simulasi (PAPER) Aktif`. P7.2 does not modify the separate Web test owner; this stale assertion is carried forward for Web/full-system regression cleanup.
+
+## Natural production evidence
+
+Canonical READY history contains 300 READY: FAST289, MEDIUM11, SWING0. PAPER history contains FAST275 and MEDIUM9, SWING0. All **9 MEDIUM PAPER admissions** have exact canonical admission with non-null `parent_thesis_id` and `lane_entry_timing_id`, `execution_effect=PAPER_ONLY`, and `live_order_change=false`. Current lane-parent state also demonstrates fail-closed behavior: current KERNEL MEDIUM parent is INVALID / `canonical_parent_eligible=false`, so no timing row is emitted.
+
+No SWING READY/PAPER event exists yet, therefore **natural SWING production evidence is NATURAL_PENDING**. This is not converted into a fabricated PASS. SWING implementation acceptance is based on exact e82d runtime constants plus causal/fail-closed source tests; natural production confirmation remains pending until the market produces an eligible SWING episode.
+
+## Disposition
+
+P7.2 lane semantics PASS. Test-only fixture repair is required and documented; no application deployment is required. P7/S13 overall remains open. Next planned gate is P7.3 negative/safety regression. The unrelated localized-Web literal assertion must be handled by its Web test owner before a final broad-suite P7.5 claim.
+
+---
+
 # P7/S13 — P7.1 CANONICAL END-TO-END REGRESSION — 31 OCTOBER 2026
 
 **Status:** `P7_1_REGRESSION_PASS / NO_RUNTIME_CHANGE`  

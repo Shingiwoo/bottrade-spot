@@ -1,3 +1,14 @@
+## 2026-10-31 — P7.2 cross-lane regression and stale fixture alignment
+
+- Verified FAST 15m/5m/1m, MEDIUM 4h/1h/15m and SWING 1w/1d/4h contracts against current source and exact e82d runtime constants.
+- Verified Runner lane rules: FAST 5m/4h, MEDIUM 1h/no-overnight, SWING 4h + 1d guard/30d.
+- Cross-lane core regression 204/204 PASS; critical contract spotlight 10/10 PASS.
+- Repaired only the S4 MEDIUM/SWING admission test fixture to include causal structural resistance now mandatory under P4/P5 target construction. No production trading code/runtime changed.
+- Natural history: FAST289/MEDIUM11/SWING0 READY; FAST275/MEDIUM9/SWING0 PAPER. SWING production remains NATURAL_PENDING.
+- Recorded unrelated Web test drift: old literal `Open PAPER Positions` no longer matches approved Indonesian heading from #1802. No Web owner change in P7.2.
+
+---
+
 ## 2026-10-31 — Runner V2 Session 2 Telegram/Web parity production-verified
 
 - Scope remained presentation/distribution only; 60/20/20 Runner core, M21 READY authority, M22 PAPER decisions and BE/LIVE boundaries were not changed.

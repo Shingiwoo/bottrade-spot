@@ -1,3 +1,13 @@
+## P7/S13 P7.2 CROSS-LANE REGRESSION — 31 OCTOBER 2026
+
+P7.2 is **DONE / PASS_WITH_SWING_NATURAL_PENDING**. Canonical roles: FAST 15m/5m/1m OBS; MEDIUM 4h/1h/15m; SWING 1w/1d/4h. Exact e82d Runner rules: FAST 5m max4h, MEDIUM 1h same-WIB-day/no overnight, SWING 4h + 1d guard max30d. Cross-lane core suite 204/204 PASS; focused critical lane/Runner checks 10/10 PASS.
+
+One test-only repair updated `test_spot_v4_medium_swing_canonical_admission_s4_v1.py` with causal 15m resistance fixture data required by current structural-target P4/P5 semantics. The prior `WAIT_STRUCTURAL_TARGET_LEVEL` was correct runtime behavior, not a trading regression. No production module or runtime was changed.
+
+Natural evidence: M21 READY history FAST289, MEDIUM11, SWING0; PAPER history FAST275, MEDIUM9, SWING0. All 9 MEDIUM PAPER rows have exact eligible parent-thesis + lane-timing identities. Do not claim natural SWING production proof until one exists; use NATURAL_PENDING. One unrelated Web layout test remains stale because #1802 localized `Open PAPER Positions` to `Posisi Simulasi (PAPER) Aktif`; leave that to Web/full-system owner, not lane logic.
+
+---
+
 ## P7/S13 P7.1 CANONICAL E2E REGRESSION — 31 OCTOBER 2026
 
 P7.1 is **DONE / REGRESSION PASS / NO RUNTIME CHANGE**. Targeted canonical and consumer regression completed 375/375 PASS; focused negative identity/fail-closed controls completed 44/44 PASS. Core production code is unchanged between e82d and the P7.0 main; only current deployed M37 adapter/test plus docs differ.
