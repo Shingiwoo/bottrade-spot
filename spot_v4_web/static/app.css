@@ -4896,3 +4896,51 @@ footer {
   .performance-page .performance-table-head .pagination-actions .btn { min-height: 44px; }
   .performance-page .performance-table-head .pagination-actions { row-gap: 8px; }
 }
+
+
+/* Performance R1: overview and history precede four native closed technical
+   disclosures. Existing signal data, API, and root dashboard are untouched. */
+.performance-page .performance-note { font-size: 12px; line-height: 1.65; max-width: 125ch; }
+.performance-page .performance-filter-intro p,
+.performance-page .performance-controls > label { font-size: 12px; line-height: 1.5; }
+.performance-page .performance-controls select { font-size: 12px; }
+.performance-page .metrics span { font-size: 12px; line-height: 1.5; }
+.performance-page .metrics small { font-size: 11px; }
+.performance-page .performance-overview { margin-top: 14px; }
+.performance-page .performance-overview .performance-lane-chart { border-top: 0; padding: 15px; }
+.performance-page .performance-overview .performance-lane-chart-head h3 { font-size: 17px; margin-bottom: 6px; }
+.performance-page .performance-overview .performance-lane-chart-head p,
+.performance-page .performance-overview .performance-lane-chart-source { font-size: 11px; line-height: 1.6; }
+.performance-page .performance-overview .performance-lane-chart-item { padding: 15px; }
+.performance-page .performance-overview .performance-lane-chart-label strong { font-size: 14px; }
+.performance-page .performance-overview .performance-lane-chart-label span { font-size: 11px; }
+.performance-page .performance-overview .performance-lane-chart-count { font-size: 12px; }
+.performance-page .performance-overview .performance-lane-chart-meter { height: 21px; }
+.performance-page .performance-history-hint { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.performance-page .performance-advanced { margin: 22px 0 14px; }
+.performance-page .performance-advanced-intro { padding: 3px 3px 9px; }
+.performance-page .performance-advanced-intro h2 { font-size: 18px; margin: 0 0 5px; }
+.performance-page .performance-advanced-intro p { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; }
+.performance-page .performance-advanced-item { margin-bottom: 9px; }
+.performance-page .performance-advanced-summary {
+  display: block; position: relative; padding: 13px 42px 13px 15px;
+  cursor: pointer; list-style: none;
+}
+.performance-page .performance-advanced-summary::-webkit-details-marker { display: none; }
+.performance-page .performance-advanced-summary::after {
+  content: "⌄"; position: absolute; right: 16px; top: 50%;
+  transform: translateY(-50%); color: var(--accent); font-size: 20px;
+}
+.performance-page .performance-advanced-item[open] > .performance-advanced-summary::after { content: "⌃"; }
+.performance-page .performance-advanced-summary h3 { font-size: 13px; margin: 0 0 5px; }
+.performance-page .performance-advanced-summary p { font-size: 11px; line-height: 1.55; margin: 0; color: var(--muted); }
+.performance-page .performance-advanced-summary .pill { display: inline-block; margin-top: 7px; }
+.performance-page .performance-advanced-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 7px; }
+.performance-page .performance-advanced-item > .table-wrap,
+.performance-page .performance-advanced-item > .performance-evidence-grid { border-top: 1px solid var(--border); }
+@media (max-width: 720px) {
+  .performance-page .performance-overview .performance-lane-chart { padding: 12px; }
+  .performance-page .performance-overview .performance-lane-chart-head h3 { font-size: 15px; }
+  .performance-page .performance-overview .performance-lane-chart-item { padding: 12px; }
+  .performance-page .performance-advanced-summary { padding: 13px 40px 13px 12px; }
+}
