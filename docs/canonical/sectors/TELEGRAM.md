@@ -1,3 +1,13 @@
+## 2026-10-31 — P7.4 Telegram distribution parity audit
+
+P7.4 confirms current economic Signal Dev parity for all five capital-active PAPER positions: each has a broker-owned message, exact public ID, exact plan hash, `RUNNER_V2_PARITY_20261031` revision and current normalized lifecycle signature. Trigger-only episodes remain edits to the existing owner identity and never create a second position or card.
+
+Cutover-wide audit found 191 PAPER signals after the S8 Telegram cutover: 190 have confirmed/mapped broker ownership; one does not. HAEDAL owner `BSP-8d62c80c8921bcd682da1025` / public `BS#900001097` has notifier journal state PREPARED only, message_id=0, with no later CONFIRMED row. Its HAEDAL trigger `BSP-ffe519ef873ad2429d62fdf9` consequently recorded `TRIGGER_TELEGRAM_EDIT_ERROR`.
+
+This is not permission to resend. It is the broker's documented ambiguous-outcome case: PREPARED without CONFIRMED must be treated as OUTCOME_UNCERTAIN and reconciled by the separate operator-controlled Telegram receipt process. P7.4 does not invent ownership, infer message IDs from neighboring messages, or retry the send. Historical exact Telegram parity therefore remains pending while current parity is PASS.
+
+---
+
 ## 2026-10-31 — RUNNER V2 SIGNAL DEV PRESENTATION PARITY
 
 Current Signal Dev Runner presentation revision: `RUNNER_V2_PARITY_20261031` from PR #1797 / exact BS-PAPER release `e82dba912c4107e4db8b9bac3881c5035c913a5d`.

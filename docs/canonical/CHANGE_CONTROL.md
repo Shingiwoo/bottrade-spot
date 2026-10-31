@@ -1,3 +1,28 @@
+## 2026-10-31 — P7/S13 P7.4 DISTRIBUTION PARITY
+
+CHANGE_ID: `P7_S13_P74_DISTRIBUTION_PARITY_20261031`
+
+STATUS: `CURRENT_PARITY_PASS / HISTORICAL_TELEGRAM_OUTCOME_UNCERTAIN_BLOCKER / NO_RUNTIME_CHANGE`
+
+Method: pause existing BS timer, allow in-flight BS e82d cycle to complete exit0, verify PAPER consumed M21 feed, pause PAPER timer, query frozen Web/read models, then restore both timers. No application deployment, strategy threshold, READY owner, PAPER policy, Telegram route or BE/LIVE mutation.
+
+Evidence:
+- M21 feed 300 @ `2026-10-31T04:03:35.339956Z`; PAPER snapshot 284 @ `2026-10-31T04:03:47.856668Z`.
+- BS/PAPER feed byte SHA256 equal: `edddeb972052269821f3c7750d579afad41d99201855d18b7ed75e46f2e1049a`.
+- 300/300 route accounting: PAPER284 + rejected6 + trigger-only10; zero missing.
+- Current READY10 = PAPER8 + rejected2.
+- Frozen Web HTTP200/FRESH, canonical_ready_count300, open_positions5, ready_pending0, BE=false/authority NONE/execution NONE.
+- M22->M37 exact five-position identity/geometry/accounting parity PASS.
+- M22->M23 current economic parity PASS for 5/5 broker-owned cards.
+- Actual historical M37 Runner replay 9/9 CLOSED_RUNNER PASS.
+- Source distribution suite 96/96 PASS after test-only stale schema assertion update to existing M37 reconciliation schema1.5.0.
+
+Telegram historical exception: cutover `2026-10-26T10:31:47.210940Z` had baseline93/no backfill. Post-cutover PAPER signals191: mapped190, uncertain1. HAEDAL `BSP-8d62c80c8921bcd682da1025` / `BS#900001097` has durable notifier send state PREPARED only, message_id0, no CONFIRMED. Its subsequent trigger edit failed because no confirmed owned message exists. This is exactly the broker's `OUTCOME_UNCERTAIN_MANUAL_RECONCILIATION` safety model; blind resend or synthetic message ownership is forbidden.
+
+DECISION: P7.4 cannot be labeled full historical exact-distribution PASS until the HAEDAL Telegram receipt is reconciled by the existing operator-controlled process. Current production distribution is exact and safe; P7/S13 overall remains open.
+
+---
+
 ## 2026-10-31 — P7/S13 P7.3 NEGATIVE / SAFETY REGRESSION
 
 CHANGE_ID: `P7_S13_P73_NEGATIVE_SAFETY_REGRESSION_20261031`
