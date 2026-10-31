@@ -4652,3 +4652,55 @@ footer {
   .reconciliation-lifecycle-facts { grid-template-columns: 1fr; }
   .reconciliation-lifecycle-facts .lifecycle-history { grid-column: auto; }
 }
+
+
+/* Performance P1: readable KPI/filter shell only; no root dashboard, BS, or data CSS change. */
+.performance-page .performance-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px 14px;
+}
+.performance-page .performance-filter-intro { grid-column: 1 / -1; }
+.performance-page .performance-filter-intro h2 { margin: 0 0 4px; font-size: 15px; }
+.performance-page .performance-filter-intro p { margin: 0; font-size: 11px; line-height: 1.5; }
+.performance-page .performance-controls > label { min-width: 0; font-size: 11px; }
+.performance-page .performance-controls select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  margin-top: 5px;
+  font-size: 11px;
+}
+.performance-page .metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.performance-page .metrics article { min-width: 0; padding: 11px 13px; }
+.performance-page .metrics span {
+  font-size: 10px;
+  letter-spacing: .025em;
+  text-transform: none;
+  line-height: 1.45;
+}
+.performance-page .metrics strong { overflow-wrap: anywhere; }
+.performance-page .metrics small {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.performance-page .performance-unavailable strong { font-size: 13px; font-weight: 650; }
+@media (max-width: 720px) {
+  .performance-page .performance-controls { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .performance-page .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .performance-page .metrics article { padding: 11px; }
+  .performance-page .metrics span { font-size: 11px; }
+  .performance-page .metrics small { font-size: 10px; }
+}
+@media (max-width: 480px) {
+  .performance-page .performance-controls { grid-template-columns: minmax(0,1fr); }
+  .performance-page .performance-controls select { min-height: 42px; font-size: 12px; }
+}
