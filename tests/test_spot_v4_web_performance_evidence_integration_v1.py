@@ -196,7 +196,7 @@ def test_performance_r1_hierarchy_orders_primary_before_native_four_disclosures(
         "terminal", "tp1", "period", "filter", "laneFilter",
     ):
         assert html.count('id="' + preserved_id + '"') == 1, preserved_id
-    assert html.count('<th>') == 14 + 8 + 8 + 5  # Desktop history + evidence tables.
+    assert html.count('<th>') == 14 + 8 + 8 + 5 + 6  # Original tables + R3 daily events.
     assert 'aria-labelledby="performanceLaneChartHeading"' in html
     assert 'aria-labelledby="performanceAdvancedHeading"' in html
     assert '/static/app.css?v=performance-r3-calendar-20261031-r1' in html
