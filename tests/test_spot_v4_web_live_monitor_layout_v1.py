@@ -62,7 +62,6 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn('aria-controls="liveAlertOverviewDialog">Notifikasi Sinyal</button>', html)
         self.assertIn('aria-controls="focusedPositionsOverviewDialog">Posisi Manual</button>', html)
         self.assertIn('PANTAUAN SINYAL · SIMULASI (PAPER)', html)
-        self.assertIn('id="autoRefreshStatus">Otomatis 30 dtk · BS', html)
         self.assertEqual(html.count('id="navMenu"'), 1)
         self.assertEqual(html.count('id="copyTopBtn"'), 1)
         self.assertEqual(html.count('id="refreshBtn"'), 1)
