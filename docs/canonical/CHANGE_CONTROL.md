@@ -1,3 +1,19 @@
+## 2026-10-31 — P7/S13 P7.3 NEGATIVE / SAFETY REGRESSION
+
+CHANGE_ID: `P7_S13_P73_NEGATIVE_SAFETY_REGRESSION_20261031`
+
+STATUS: `PASS / TEST_HARNESS_REPAIR_ONLY / NO_RUNTIME_CHANGE`
+
+P7.3 executed 123 primary negative/safety checks: 61 core identity/risk/Runner checks, 50 airgap/delivery/Web fail-closed checks, and 12 Telegram broker checks; all PASS. A 15-test critical spotlight subset also PASS. Covered wrong MCID/GID, future/stale evidence, duplicate identity/owner, symbol-only join prohibition, anti-chase, TP1 net<1%, plan hash/authority, Runner monotonic protection + max-hold, Telegram ownership, Web plan-number suppression and root/live airgap refusal.
+
+Only defect found was in a test harness: the Node fixture for Web detail safety omitted the existing `isCapitalActiveState()` helper after active PAPER states expanded to partial/Runner. Production JS behavior replayed correctly; test harness was aligned. No production module or deployment changed.
+
+Runtime evidence: M21 sole owner/no future-outcome-retro join; PAPER active9, duplicate symbols0, lifecycle errors0/PAPER_ONLY/no LIVE/no BE mutation; Telegram duplicate message owners0; Web HTTP200/FRESH and READ_ONLY env; all inspected bottrade-execute units inactive and no execution process. Natural fail-closed rows include M19 anti-chase drift waits and PAPER TP1-consumed rejections with canonical_plan_mutation=false.
+
+DECISION: P7.3 closed PASS. P7/S13 remains pending P7.4 distribution parity and later production/idempotency acceptance.
+
+---
+
 ## 2026-10-31 — P7/S13 P7.2 CROSS-LANE REGRESSION
 
 CHANGE_ID: `P7_S13_P72_CROSS_LANE_REGRESSION_20261031`
