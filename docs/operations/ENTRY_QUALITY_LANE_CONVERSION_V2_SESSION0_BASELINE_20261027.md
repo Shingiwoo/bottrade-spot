@@ -1,3 +1,51 @@
+# P7/S13 — P7.4 EXACT DISTRIBUTION PARITY — 31 OCTOBER 2026
+
+**Status:** `CURRENT_PARITY_PASS / HISTORICAL_TELEGRAM_OUTCOME_UNCERTAIN_BLOCKER`
+**Runtime change:** none; existing timers only paused/drained/restored for a coherent read-only snapshot.
+**BS/PAPER source:** `e82dba912c4107e4db8b9bac3881c5035c913a5d`
+**Web runtime:** `presentation/releases/web-primary4-readable-9933475e-20261031`
+
+### Frozen producer/consumer checkpoint
+
+- BS cycle drained with exit0 before snapshot.
+- M21 feed: `2026-10-31T04:03:35.339956Z`, signal_count300.
+- PAPER: `2026-10-31T04:03:47.856668Z`, signal_count284.
+- Exact M21/PAPER ready-feed byte hash: `edddeb972052269821f3c7750d579afad41d99201855d18b7ed75e46f2e1049a`.
+- Route accounting: PAPER284 + rejected6 + trigger-only10 = 300, no missing.
+- Current M21 READY10: PAPER8 + rejected2.
+- Frozen Web: HTTP200/FRESH, canonical-ready cumulative300, open positions5, ready pending0, rotation10, BE disconnected, decision authority NONE, execution effect NONE.
+
+### Exact parity
+
+M21->M22: all 284 PAPER rows preserve signal ID, symbol, OID, GID, plan hash and complete canonical plan. Rejections are explicit and do not mutate the canonical plan. Trigger-only episodes create no second PAPER signal/message and add no capital; they bind to the existing owner signal.
+
+M22->M37: five capital-active positions match exactly across ID/OID/GID/hash/lane/entry/invalidation/exit-profile/position/accounting/target identity. Current states are OPEN4 + PARTIAL_TP1_60=1. Historical Runner replay against deployed adapter: 9/9 CLOSED_RUNNER correctly terminal, realized1.0/remaining0.0.
+
+M22->M23 current economic scope: all five positions have exact broker-owned message, public Signal ID, plan hash, current Runner-V2 presentation revision and normalized lifecycle signature. Legacy observation-active terminal cards are not required to be mass-refreshed; Session-2 contract explicitly kept historical terminal refresh disabled.
+
+### Historical Telegram exception
+
+Telegram cutover: `2026-10-26T10:31:47.210940Z`, baseline93, historical_backfill=false, legacy_message_adoption=false. PAPER totals: 93 pre-cutover + 191 post-cutover. Post-cutover broker mappings: 190 valid, 1 uncertain.
+
+Uncertain owner:
+- signal `BSP-8d62c80c8921bcd682da1025`
+- symbol HAEDALUSDT
+- public ID `BS#900001097`
+- notifier send journal state `PREPARED`, message_id=0, no `CONFIRMED`
+- later trigger `BSP-ffe519ef873ad2429d62fdf9` received `TRIGGER_TELEGRAM_EDIT_ERROR` because the notifier could not confirm an owned message ID.
+
+The durable broker's documented safety contract says PREPARED without CONFIRMED is OUTCOME_UNCERTAIN and **must not** be automatically retried. Operator-controlled Telegram receipt reconciliation is required. P7.4 intentionally does not guess a message ID, synthesize success or resend.
+
+### Regression
+
+Distribution/read-model suite after correcting one stale test-only schema assertion (`1.2.1 -> 1.5.0`) is **96/96 PASS**. Production candidate-reconciliation owner was already schema1.5.0; no application code changed.
+
+### Disposition
+
+P7.4 automated work is complete. Current production parity is exact. Full historical Telegram exactness remains blocked by one at-most-once uncertain delivery. Carry this blocker into P7.5/S13; do not declare final PASS_DEPLOY_VERIFIED until reconciled or formally closed under the operator reconciliation contract.
+
+---
+
 # P7/S13 — P7.3 NEGATIVE / SAFETY REGRESSION — 31 OCTOBER 2026
 
 **Status:** `P7_3_SAFETY_REGRESSION_PASS / TEST_HARNESS_REPAIR_ONLY / NO_RUNTIME_CHANGE`  

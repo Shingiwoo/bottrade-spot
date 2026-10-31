@@ -104,4 +104,4 @@ def test_p3_additive_read_model_keeps_original_disposition_without_ready():
 
 
 def test_p3_additive_identity_projection_schema_versioned():
-    assert SCHEMA_VERSION == "1.2.1"
+    assert SCHEMA_VERSION == "1.5.0"

@@ -1,3 +1,13 @@
+## P7/S13 P7.4 DISTRIBUTION PARITY SNAPSHOT — 31 OCTOBER 2026
+
+A writer-quiescent snapshot proves exact current consumer parity without introducing a new owner. M21 cumulative READY feed count300 is copied byte-for-byte into M22 input. Distribution routing accounts for every READY row: 284 canonical PAPER signals, 6 explicit execution rejections, 10 trigger-only repeat episodes, zero unaccounted. Trigger-only remains a mutation of the existing PAPER owner card only: no second position, no additional capital, no second Telegram identity.
+
+Current capital-active truth is five positions (4 OPEN + 1 PARTIAL_TP1_60). M37 returns exactly those five with exact signal/OID/GID/plan hash, lane, entry, invalidation, exit profile, target identity and PAPER accounting. M23 also matches those five exactly through broker-owned message/public-ID/plan-hash/lifecycle-signature parity. M37 historical replay correctly projects all nine persisted CLOSED_RUNNER rows.
+
+One historical distribution boundary remains unresolved by design: HAEDAL owner `BSP-8d62c80c8921bcd682da1025` was post-cutover and has a public ID but its notifier journal never advanced from PREPARED to CONFIRMED. The broker is at-most-once and explicitly forbids retrying an uncertain send. Therefore current live parity is PASS while full historical Telegram parity remains outcome-uncertain pending operator reconciliation. M21/M22/M37 ownership and BE/LIVE boundaries remain unchanged.
+
+---
+
 ## P7/S13 P7.3 SAFETY ACCEPTANCE — 31 OCTOBER 2026
 
 Negative/safety regression is PASS without production runtime change. Identity/causality/risk and Runner guards, delivery ownership, Web fail-closed presentation and OS/live airgap total 123/123 PASS; critical spotlight 15/15 PASS. M21 remains sole READY owner; M22 remains PAPER_ONLY; M23/M37 remain consumers; M24/BE is disconnected.

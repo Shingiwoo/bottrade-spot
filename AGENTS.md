@@ -1,3 +1,19 @@
+## P7/S13 P7.4 DISTRIBUTION PARITY — 31 OCTOBER 2026
+
+P7.4 automated verification is **CURRENT_PARITY_PASS / HISTORICAL_TELEGRAM_OUTCOME_UNCERTAIN_BLOCKER**. No production trading code/runtime was changed. A quiescent snapshot was created by pausing the existing BS trigger timer, allowing the active e82d BS cycle to drain successfully, verifying PAPER consumed the final M21 feed, then pausing the PAPER timer. Both original timers were restored after the snapshot.
+
+Frozen source truth: M21 READY feed evaluated at `2026-10-31T04:03:35.339956Z`, count 300; PAPER evaluated at `2026-10-31T04:03:47.856668Z`, count 284. BS and PAPER copies of `ready_feed.json` are byte-identical with SHA256 `edddeb972052269821f3c7750d579afad41d99201855d18b7ed75e46f2e1049a`. All 300 immutable READY feed rows are accounted exactly: 284 PAPER signals + 6 explicit PAPER rejections + 10 same-symbol trigger-only episodes, zero unaccounted. Current M21 READY set is 10 = 8 PAPER signal rows + 2 explicit rejections, zero missing.
+
+For all 284 PAPER signals, M22 preserves exact signal_id/symbol/opportunity_id/generation_id/plan_hash and exact canonical plan, with PAPER_ONLY, immutable plan and no live order mutation. Trigger-only rows do not create a second PAPER signal or Telegram card, add zero capital, remain PAPER_TRIGGER_ONLY and bind to the existing same-symbol owner.
+
+Current economic distribution parity is exact. Frozen PAPER has 5 economic positions = OPEN4 + PARTIAL_TP1_60=1; Web has exactly the same five signal IDs and exact OID/GID/plan hash/lane/entry/invalidation/exit profile/position/accounting/target identity. Frozen Web returned HTTP200/FRESH, canonical_ready_count300, open_positions5, ready_pending0, decision_authority=NONE, execution_effect=NONE, be_connected=false. Current economic Telegram parity is also exact for all five positions: broker-owned mapping, public ID, plan hash, `RUNNER_V2_PARITY_20261031` revision and normalized lifecycle signature all match M22. Historical actual Runner Web replay additionally projects 9/9 CLOSED_RUNNER rows correctly, with realized_fraction=1.0 and remaining_fraction=0.0.
+
+Strict historical Telegram parity is **not fully provable**. Telegram cutover was `2026-10-26T10:31:47.210940Z`, baseline93/no historical backfill/no legacy adoption. Of 191 PAPER signals after cutover, 190 have valid broker-owned mappings; one HAEDAL owner signal `BSP-8d62c80c8921bcd682da1025` / public `BS#900001097` has no message mapping. Its durable notifier send key is only `PREPARED` (message_id=0), never `CONFIRMED`; a later HAEDAL trigger `BSP-ffe519ef873ad2429d62fdf9` therefore recorded `TRIGGER_TELEGRAM_EDIT_ERROR`. Existing Telegram contract requires operator-controlled reconciliation for PREPARED-without-CONFIRMED and forbids blind automatic retry. Do not synthesize a message ID or resend automatically.
+
+Source parity suite after aligning one stale Web schema assertion to the already-current candidate reconciliation schema 1.5.0 is 96/96 PASS. That is test-only; production Web/source owner was already 1.5.0. P7.4 remains PARTIAL solely because of the historical Telegram uncertain record. P7.5 may run additional regression/production checks, but final full-system exact-distribution acceptance must not be declared PASS until this uncertain Telegram receipt is reconciled or explicitly closed by the operator-controlled procedure.
+
+---
+
 ## P7/S13 P7.3 NEGATIVE / SAFETY REGRESSION — 31 OCTOBER 2026
 
 P7.3 is **DONE / PASS / NO PRODUCTION RUNTIME CHANGE**. Primary safety suites: core negative 61/61, airgap/delivery/Web fail-closed 50/50, Telegram broker 12/12 = 123/123 PASS. Critical spotlight 15/15 PASS. Covered exact identity mismatch, stale/future evidence, duplicate ownership, symbol-only prohibition, anti-chase, net TP1 floor, immutable/hash/authority, Runner ratchet/max-hold, Telegram ownership, Web unverified-plan suppression and root/live airgap refusal.

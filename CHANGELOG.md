@@ -1,3 +1,17 @@
+## 2026-10-31 — P7.4 distribution parity audit
+
+- Built a quiescent M21/PAPER/Web snapshot without changing strategy or runtime ownership; both original timers restored afterward.
+- BS/PAPER `ready_feed.json` byte parity PASS, SHA256 `edddeb972052269821f3c7750d579afad41d99201855d18b7ed75e46f2e1049a`.
+- All 300 READY feed rows accounted: 284 PAPER + 6 explicit rejection + 10 trigger-only; zero dropped/unaccounted rows.
+- Current 10 READY = 8 PAPER + 2 rejection. Current economic PAPER/Web parity exact for 5 positions (OPEN4 + PARTIAL_TP1_60=1).
+- Current economic Telegram parity exact for all five broker-owned cards; exact public IDs/plan hashes/lifecycle signatures.
+- Historical Runner M37 projection: 9/9 CLOSED_RUNNER PASS, realized100%/remaining0%.
+- Telegram cutover audit: 190/191 post-cutover PAPER signals have valid broker mappings. HAEDAL `BSP-8d62c80c8921bcd682da1025` remains notifier PREPARED without CONFIRMED, so historical Telegram delivery is outcome-uncertain and must not be auto-retried.
+- Updated stale Web identity-schema test assertion from 1.2.1 to existing schema 1.5.0; distribution suite 96/96 PASS. No production code/runtime deploy.
+- P7.4 status: CURRENT_PARITY_PASS / HISTORICAL_TELEGRAM_OUTCOME_UNCERTAIN_BLOCKER.
+
+---
+
 ## 2026-10-31 — P7.3 negative/safety regression
 
 - 123/123 primary safety checks PASS: 61 core identity/risk/Runner, 50 airgap/delivery/Web, 12 Telegram broker; critical spotlight 15/15 PASS.
