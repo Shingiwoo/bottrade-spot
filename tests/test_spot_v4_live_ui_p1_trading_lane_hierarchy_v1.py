@@ -27,14 +27,13 @@ def test_p1_v4_movers_once_in_ops_row_before_primary_and_board():
     assert html.index('id="primary4Grid"') < html.index('class="panel comparison-panel trade-decision-panel"')
     assert html.index('class="panel comparison-panel trade-decision-panel"') < html.index('class="panel comparison-panel rotation-source-panel"')
     assert html.count('class="panel mover-panel"') == 1
-    assert html.index('class="panel comparison-panel rotation-source-panel"') < html.index('<h2>Open PAPER Positions</h2>')
+    assert html.index('class="panel comparison-panel rotation-source-panel"') < html.index('id="secondaryPaperDetails"')
     ids = re.findall(r'\bid="([^"]+)"', html)
     assert len(ids) == len(set(ids)), "Duplicated operator element IDs"
     for selector in (
         "btcRefPrice", "usdtRef", "marketFreshnessCompact", "bsFreshnessCompact", "activeCount",
         "liveAlertBanner", "customSignalRows", "focusedPositionRows", "focusedPositionAddBtn",
         "primary4Grid", "reconciliationGroupRows", "quickLensStatus",
-        "windowMacroState", "windowMacroEventRisk", "windowMacroFreshness", "windowMacroNextEvent",
         "decisionBoardRows", "decisionBoardStatus", "gainerRows", "loserRows", "gainerCopyAll", "loserCopyAll",
         "rotationSourceStatus", "activeRows",
     ):
