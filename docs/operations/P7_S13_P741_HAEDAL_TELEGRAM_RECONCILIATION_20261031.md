@@ -4,8 +4,6 @@
 
 Operator manually searched the configured Telegram Signal Dev route:
 
-- chat_id: `-1003911707850`
-- message_thread_id: `18708`
 - search anchors: `BS#900001097` and `HAEDALUSDT`
 - expected send window: approximately `2026-10-31 06:22–06:23 WIB`
 
