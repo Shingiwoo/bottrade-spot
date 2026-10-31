@@ -51,7 +51,7 @@ def test_filter_and_period_are_not_reset_by_auto_refresh():
 
 def test_performance_cache_key_is_bumped():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text()
-    assert "/static/performance.js?v=performance-p3-mobile-history-20261031-r1" in html
+    assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
 
 
 def test_performance_p3_mobile_history_matches_filtered_page_and_preserves_desktop():
@@ -85,8 +85,8 @@ def test_performance_p3_mobile_history_matches_filtered_page_and_preserves_deskt
     assert "performance-history-desktop" in html
     assert "Riwayat Sinyal (Canonical)" in html
     assert "Sebelumnya" in html and "Berikutnya" in html
-    assert "/static/performance.js?v=performance-p3-mobile-history-20261031-r1" in html
-    assert "/static/app.css?v=performance-p3-mobile-history-20261031-r1" in html
+    assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
+    assert "/static/app.css?v=performance-p4-focus-20261031-r1" in html
     assert "function renderMobileHistory(rows)" in js
     assert 'renderMobileHistory(visible);' in js
     assert 'renderMobileHistory([]);' in js
@@ -184,3 +184,64 @@ console.log("PASS_P3_MOBILE_SAME_ROWS_PAGE_SELECTION_REFRESH_EMPTY");
     result = subprocess.run(["node","-e",runner],input=source,text=True,
                             capture_output=True,timeout=15,check=True)
     assert "PASS_P3_MOBILE_SAME_ROWS_PAGE_SELECTION_REFRESH_EMPTY" in result.stdout
+
+
+def test_performance_p4_detail_focus_reduced_motion_and_a11y_source_contract():
+    html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
+    js = (ROOT / "spot_v4_web/static/performance.js").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+    assert html.count('id="performanceDetailHeading"') == 1
+    assert html.count('id="detail"') == 1
+    assert 'role="region" aria-labelledby="performanceDetailHeading" tabindex="-1"' in html
+    assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
+    assert "/static/app.css?v=performance-p4-focus-20261031-r1" in html
+    assert 'detail.focus({preventScroll:true});' in js
+    assert 'window.matchMedia("(prefers-reduced-motion: reduce)")' in js
+    assert 'detail.scrollIntoView({behavior:reducedMotion ? "auto" : "smooth", block:"start"});' in js
+    assert 'if (scroll) {' in js
+    assert 'renderDetail(keep);' in js
+    assert 'renderDetail(s, {scroll:true});' in js
+    scoped = css.split("/* Performance P4:", 1)[1]
+    assert '.performance-page #detail:focus' in scoped
+    assert 'outline: 2px solid var(--accent)' in scoped
+    assert 'min-height: 44px' in scoped
+    assert '@media (max-width: 720px)' in scoped
+    assert 'performance-history-desktop { display: none; }' in css
+    assert 'id="performanceMobileHistory"' in html
+    assert 'id="history"' in html
+
+
+def test_performance_p4_user_action_focus_only_and_respects_reduce_motion():
+    """Run production JS detail navigation tail in isolated Node with focus spies."""
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        return
+    js = (ROOT / "spot_v4_web/static/performance.js").read_text(encoding="utf-8")
+    start = js.index("  if (scroll) {\n    // Move focus only for a user-initiated detail action")
+    end = js.index("\n}\n\n// Mobile and desktop", start)
+    fragment = js[start:end]
+    runner = r"""
+const vm=require("node:vm"),fs=require("node:fs");
+const part=fs.readFileSync(0,"utf8");
+function simulate(scroll,reduced){
+ const events=[],detail={
+  focus:x=>events.push(["focus",x]),
+  scrollIntoView:x=>events.push(["scroll",x])
+ };
+ const context={detail,scroll,window:{matchMedia:()=>({matches:reduced})}};
+ vm.runInNewContext(part,context);
+ return events;
+}
+const noScroll=simulate(false,false);
+if(noScroll.length!==0)throw Error("refresh stole focus");
+const normal=simulate(true,false);
+if(normal.length!==2||normal[0][0]!=="focus"||normal[1][1].behavior!=="smooth"||
+ !normal[0][1].preventScroll||normal[1][1].block!=="start")throw Error("user detail focus wrong");
+const reduced=simulate(true,true);
+if(reduced.length!==2||reduced[1][1].behavior!=="auto")throw Error("reduced motion ignored");
+console.log("PASS_P4_FOCUS_USER_ONLY_REDUCED_MOTION");
+"""
+    result=subprocess.run(["node","-e",runner],input=fragment,text=True,
+                          capture_output=True,timeout=12,check=True)
+    assert "PASS_P4_FOCUS_USER_ONLY_REDUCED_MOTION" in result.stdout
