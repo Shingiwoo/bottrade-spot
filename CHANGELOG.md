@@ -1,3 +1,14 @@
+## P7/S13 P7.4.1 HAEDAL RECONCILIATION — 31 OCTOBER 2026
+
+P7.4.1 is **BLOCKED_EXTERNAL_RECEIPT_REQUIRED / SERVER_SIDE_READY / NO_PRODUCTION_MUTATION**. HAEDAL owner `BSP-8d62c80c8921bcd682da1025` / public ID `BS#900001097` is pinned to notifier send key `aecb8ca0789f7efde900c3294ad8400bb80187a822144b693d2e7c7def12a522`, packet SHA `5a768651c95cc76e82f6a9b92d6bf47453896d6865774123e689fc11018fcfad`, journal state PREPARED/message_id0 with no CONFIRMED. Root-private evidence checkpoint: `/mnt/spot/backup/p741-haedal-telegram-20261031T042947Z`.
+
+Telegram Bot API cannot provide a general outbound-history lookup after a lost `sendMessage` response, and no authenticated Telegram-history connector is available. No message ID is guessed or inferred. Existing broker reconciliation primitive was regression-tested: externally confirmed PREPARED->CONFIRMED for the identical key+packet digest replays without a network resend. Broker tests 13 PASS (+6 subtests); focused PAPER/Telegram tests18 PASS; copied HAEDAL journal dry-run PASS; production journal unchanged.
+
+Positive operator receipt is the only remaining gate: locate `BS#900001097` in the configured Signal Dev topic and obtain its real Telegram message link/message_id. Only then may existing journal ownership be imported and the verified original card force-edited to current CLOSED_INVALID state. No historical resend is allowed.
+
+Runbook: `docs/operations/P7_S13_P741_HAEDAL_TELEGRAM_RECONCILIATION_20261031.md`.
+
+---
 ## 2026-10-31 — P7.4 distribution parity audit
 
 - Built a quiescent M21/PAPER/Web snapshot without changing strategy or runtime ownership; both original timers restored afterward.
