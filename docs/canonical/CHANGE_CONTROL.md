@@ -1,3 +1,25 @@
+## 2026-10-31 — P5-B Runner V2 Session 2 — DISTRIBUTION PARITY CLOSED
+
+CHANGE_ID: `P5B_RUNNER_V2_DISTRIBUTION_PARITY_20261031`
+
+STATUS: `PASS_DEPLOY_VERIFIED`
+
+SCOPE: existing M23 Telegram and M37 Web consumers only, plus material lifecycle signature needed to trigger existing M23 EDIT behavior. No M20/M21/M22 trading semantics changed; no new service, timer, bot, route, database, cache owner, scheduler, READY owner, BE or LIVE path.
+
+TELEGRAM SOURCE/QA: PR #1797 merge `e82dba912c4107e4db8b9bac3881c5035c913a5d`; focused PAPER/Telegram/P6/Web-history regression 77/77 PASS. `PRESENTATION_REVISION=RUNNER_V2_PARITY_20261031`. READY renders 60/20/20 and lane rule; PARTIAL shows 60 realized/40 remaining; RUNNER_ACTIVE renders producer protection, source, prior protection, TF/guard, activation, max hold and deadline; CLOSED_RUNNER renders human exit reason/price/time and final allocation. Runner lifecycle fields are material to the existing signature so changes issue EDIT on the existing Telegram message.
+
+TELEGRAM PROD: BS/PAPER pins use exact e82d release. Existing broker-owned active mappings TLM=19841, ROBO=19829, BIO=19830, SOPH=19832, PENDLE=19842 kept the same IDs across first production refresh. Mapping cardinality stayed 887 -> 887. Lifecycle events explicitly record `EDIT_SIGNAL_DEV` on each. Notifier remained active/running, NRestarts=0. PAPER schema4.1.0, lifecycle_error_count=0, PAPER_ONLY, live_order_change=false, be_mutation=false. No historical terminal mass refresh was introduced. First future natural RUNNER_ACTIVE protection ratchet remains NATURAL_PENDING, not a safety/deploy blocker.
+
+WEB ROOT CAUSE/QA: old Web first failed stable snapshot with `PAPER_ECONOMIC_STATE_MISMATCH`; PR #1795 added economic `runner_closed_at -> CLOSED_RUNNER`. That exposed a second exact mismatch: producer state `RUNNER_CLOSED` was absent from the Web observation-terminal set, so 8 closed Runner rows were counted active and triggered `CONSUMER_SNAPSHOT_IN_PROGRESS`. PR #1798 merge `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41` adds only that existing producer state to terminal observation classification. 15/15 Web tests PASS. Frozen current-data snapshot PASS in 0.76s with producer/projected 278/278, active16, open6, UI FRESH.
+
+WEB PROD: immutable presentation `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/runner-v2-parity-2c9ca009-20261031`; final `/api/v3/live-root` HTTP200, ui.status=FRESH, canonical_ready_count=298, open_positions=6, rotation_candidates=10. No Web mutation/READY authority.
+
+RUNTIME/ROLLBACK: backup `/mnt/spot/backup/runner-v2-presentation-e82dba91-20261031T005853Z`; prior BS/PAPER pin release `7c84e05c132cfeb35cf2680918d16299f86ae20c`; prior Web `master-v3-p6-71aff916-20261030`. Exact e82d Unified BS cycle started 02:11:16 CET and completed successfully at 02:18:51 CET (7m34.813s wall), after which the active timer started the next cycle. Both original timers active.
+
+DECISION: Runner V2 core + Telegram/Web distribution parity `PASS_DEPLOY_VERIFIED`. P7/S13 remains separate pending work.
+
+---
+
 ## 2026-10-31 — P5-B Runner Lifecycle V2 — CORE PASS / DISTRIBUTION PARTIAL
 
 CHANGE_ID: `P5B_RUNNER_LIFECYCLE_V2_20261031`

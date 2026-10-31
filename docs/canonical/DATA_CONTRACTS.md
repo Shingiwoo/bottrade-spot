@@ -1,3 +1,13 @@
+## 2026-10-31 — Runner V2 distribution consumer contract CLOSED
+
+M23 Telegram and M37 Web are read-only consumers of the M21/M22 Runner V2 lifecycle. They must not derive an alternate protection or deadline. Telegram material lifecycle signature includes producer fields `runner_activated_at`, `runner_invalidation_price`, `runner_invalidation_previous_price`, `runner_invalidation_source`, `runner_structure_timeframe`, `runner_higher_timeframe_guard`, `runner_max_hold_until`, `runner_closed_at`, `runner_exit_price`, `runner_exit_reason`, and `runner_exit_source_timeframe` so any material Runner change edits the existing card.
+
+Web economic projection recognizes persisted `runner_closed_at` as `CLOSED_RUNNER`. Producer observation state `RUNNER_CLOSED` belongs to the existing terminal observation set and must not be included in active_signal_count. Exact current-data parity verified: signal files/status 278, Web projected 278, producer active16, Web active16, economically open positions6. The economic-capital-active set remains exactly `OPEN | PARTIAL_TP1_60 | RUNNER_ACTIVE_20`; CLOSED_RUNNER is terminal history.
+
+Production presentation sources: BS/PAPER `e82dba912c4107e4db8b9bac3881c5035c913a5d`; Web adapter merge `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`. No READY/PAPER mutation authority is granted by these consumer fields.
+
+---
+
 ## 2026-10-31 — Runner V2 M22 lifecycle fields
 
 For a STANDARD_60_20_20 position after TP2, M22 may persist Runner-management fields without rewriting the immutable M21 plan/hash: `runner_management_policy_id`, `runner_activated_at`, `runner_invalidation_price`, `runner_invalidation_previous_price`, `runner_invalidation_source`, `runner_invalidation_source_available_at`, `runner_structure_timeframe`, `runner_higher_timeframe_guard`, `runner_structure_last_closed_at`, `runner_max_hold_mode`, `runner_max_hold_until`, `runner_closed_at`, `runner_exit_price`, `runner_exit_reason`, and `runner_exit_source_timeframe`. Terminal Runner position state is `CLOSED_RUNNER`; normalized accounting must report realized_fraction=1.0 and remaining_fraction=0.0 after close. Historical `invalid_below` remains audit data and is not overwritten when Runner authority changes after TP2.

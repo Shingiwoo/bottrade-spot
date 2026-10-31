@@ -1,3 +1,21 @@
+## 2026-10-31 — RUNNER V2 SIGNAL DEV PRESENTATION PARITY
+
+Current Signal Dev Runner presentation revision: `RUNNER_V2_PARITY_20261031` from PR #1797 / exact BS-PAPER release `e82dba912c4107e4db8b9bac3881c5035c913a5d`.
+
+The existing delivery contract is unchanged: one canonical Signal Dev episode uses one public BS# identity and one Telegram message. First delivery is SEND; all material lifecycle transitions are EDIT on that same message. Runner V2 fields are now material to the existing lifecycle signature so a changed protection level/source/deadline/close triggers EDIT rather than a new card.
+
+Presentation reads M22/M21 producer values only:
+- READY: TP1 60%, TP2 20%, Runner 20%; Runner activates after TP2; show lane management TF/max-hold where available.
+- PARTIAL_TP1_60: TP1 60% sold, 40% remaining; TP2 20% and Runner 20% waiting.
+- RUNNER_ACTIVE_20: current protection, protection source, previous protection if ratcheted, management TF, optional HTF guard, activation time, max-hold rule and persisted deadline.
+- CLOSED_RUNNER: max-hold / structural / HTF-guard reason, exit price/time, realized=100%, remaining=0%.
+
+Lane wording: FAST 5M + 4 JAM SEJAK TP2; MEDIUM 1H + HARI YANG SAMA / NO OVERNIGHT; SWING 4H + Guard 1D + 30 HARI SEJAK TP2. Telegram must never calculate a different invalidation/deadline.
+
+Production acceptance: active broker-owned cards kept the same message IDs TLM19841, ROBO19829, BIO19830, SOPH19832, PENDLE19842; all were updated via `EDIT_SIGNAL_DEV`; message mapping count remained 887. Existing notifier stayed active/running, no restart. Historical terminal cards are not mass-refreshed. Future natural active-Runner ratchet is NATURAL_PENDING only.
+
+---
+
 ## 2026-10-26 — S8 canonical Signal Dev Telegram cutover
 
 Status: **ACTIVE_ARMED_NO_BACKFILL**

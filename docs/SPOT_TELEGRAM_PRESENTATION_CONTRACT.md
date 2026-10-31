@@ -1,3 +1,13 @@
+## Runner V2 Signal Dev addendum — 31 October 2026
+
+This addendum applies to the existing canonical Signal Dev Telegram route; it does not replace the monitoring-topic contract below and introduces no route/topic/bot. Source PR #1797 / production BS-PAPER SHA `e82dba912c4107e4db8b9bac3881c5035c913a5d`; presentation revision `RUNNER_V2_PARITY_20261031`.
+
+Signal Dev lifecycle keeps one public BS# card: SEND once, then EDIT the same message. READY must state 60% TP1 / 20% TP2 / 20% Runner and that Runner activates after TP2. PARTIAL_TP1_60 states 60% realized and 40% remaining. RUNNER_ACTIVE_20 renders producer-owned Runner protection/source, prior protection after ratchet, management TF/guard, activation timestamp, max-hold rule and persisted deadline. CLOSED_RUNNER renders human-readable max-hold/structural/HTF-guard reason plus exit price/time and final realized/remaining. FAST wording is 5M/4 hours; MEDIUM 1H/same day no overnight; SWING 4H + 1D guard/30 days.
+
+Runner fields are included in the existing material lifecycle signature so a protection ratchet produces EDIT on the same message. Production acceptance retained exact message IDs 19841, 19829, 19830, 19832, 19842 for five broker-owned current cards; mapping count stayed 887. No terminal-history mass refresh, no READY/risk/execution mutation, and no direct Telegram decision logic. Future natural active-Runner ratchet remains NATURAL_PENDING; causal same-message tests already PASS.
+
+---
+
 # SPOT Telegram Presentation Contract
 
 Status: **cross-version presentation contract**
