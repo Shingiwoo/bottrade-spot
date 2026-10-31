@@ -1,3 +1,97 @@
+# P7/S13 — P7.0 FINAL ACCEPTANCE BASELINE FREEZE — 31 OCTOBER 2026
+
+**Status:** `P7_0_BASELINE_FROZEN_AUDIT_ONLY_PASS`  
+**Freeze time:** 2026-10-31T01:51:43Z / 31 Oktober 2026 08:51:43 WIB  
+**VPS:** `vmi3305168`, SentinelX root-capable audit, READ-ONLY for P7.0  
+**GitHub main:** `246959ad41c19d1fec326bdc86e9bc064d445b2c` (PR #1799 closeout docs)  
+**Runtime BS/PAPER:** immutable `e82dba912c4107e4db8b9bac3881c5035c913a5d`  
+**Runtime Web:** `presentation/releases/runner-v2-parity-2c9ca009-20261031`, adapter from `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`  
+**Purpose:** authoritative point-in-time baseline for P7.1–P7.5/S13. This is an audit/freeze only: no code, service, timer, state, READY, PAPER, Telegram, BE or LIVE mutation.
+
+## Source precedence and architecture freeze
+
+When older Library snapshots differ, precedence for this P7 baseline is: **exact effective runtime/receipts > current canonical Git contracts > Git main source > dated Library/archive snapshot**. The 31-Oct Library architecture snapshot remains useful for the M01–M40 owner map, but its pre-Runner-V2 runtime SHAs and old structural-only Runner wording are historical. Current Git/runtime supersede them.
+
+Frozen end-to-end owner chain for final acceptance:
+
+```text
+M03 Binance/public governed data
+ -> M04 Pure / M05 Fresh / M07 FAST sensors
+ -> M08 exact Opportunity/Episode
+ -> M09 BTC + coin + RS + USDT.D context
+ -> M10 Structure -> M11 signed Stage
+ -> M12 one canonical Lane; Strategy/Profile remain UNPROMOTED
+ -> M13 thesis/profile research -> M14 exact Generation
+ -> M18 Entry / QIN within canonical lane
+ -> M19 Final Qualification
+ -> M20 Target/Exit
+ -> M21 sole immutable READY owner
+ -> M22 PAPER
+ -> M23 Telegram + M37 Web read-only presentation
+ -> M24 BE handoff DISCONNECTED
+```
+
+Lane invariants at freeze: FAST parent 15m/5m with 1m observational only; MEDIUM 4H/1H/15m; SWING canonical 1W bias -> 1D closed confirmation -> fresh 4H trigger. Systemd flags are `SPOT_V4_FAST_1M_SHADOW_ENABLED=1` and `SPOT_V4_SWING_1W_SHADOW_ENABLED=1`; these flags do not create a second READY owner. P3 independent parallel READY remains NO-GO.
+
+Runner V2 current contract is additive to the existing 60/20/20 allocation: TP2 floor, fresh causal ratchet only upward for Spot LONG; FAST 5m/4h, MEDIUM 1h/same-WIB-day, SWING 4h + 1d guard/30d. Telegram/Web Session-2 parity is already PASS_DEPLOY_VERIFIED and is baseline, not P7 evidence to be re-promoted.
+
+## Exact source/runtime freeze
+
+- Effective BS ExecStart and PAPER ExecStart both resolve to `/opt/bottrade-spot/releases/e82dba912c4107e4db8b9bac3881c5035c913a5d` and expose `SPOT_V4_S8_EXACT_MERGED_SHA=e82d...`.
+- Effective Web symlink resolves to `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/runner-v2-parity-2c9ca009-20261031`.
+- Byte parity against Git PASS for deployed M20, M21, M22 module, canonical Signal Dev script and Unified BS scheduler at e82d; Web adapter parity PASS against 2c9.
+- GitHub main is intentionally newer than BS/PAPER runtime because main also contains later Web-only and documentation commits. This is not an exact-SHA defect; P7 must compare each runtime component with its own reviewed immutable source.
+- Non-authoritative checkout `/home/bottrade-spot-sync` remains detached at `f3190eec848fc2adea86da6c8d7bf7315c219f04` with six pre-existing modified documentation files. Do not reset, sync or treat that checkout as production source during P7.
+
+## Runtime state at freeze
+
+- Unified BS timer: active/running/enabled. Current one-shot was **activating**, triggered 02:50:07 CET; it is not counted as a completed-cycle PASS in this freeze. A previous exact-e82d full cycle is separately documented as SUCCESS.
+- Canonical PAPER timer: active/waiting/enabled. Latest sampled PAPER one-shot 02:50:47–02:50:59 CET exited 0.
+- Telegram notifier: active/running/enabled; no new notifier path.
+- Web service/socket: active/running/enabled. During the active Unified BS writer cycle, `/health` and `/api/v3/live-root` returned HTTP200 with `UPDATING`, which is the expected atomic read contract and is not promoted to FRESH.
+- All inspected `bottrade-execute*` intake/preflight/research/shadow/spot-intake services are inactive; preflight is disabled; no active bottrade-execute process was found. M24/BE remains disconnected for P7 baseline.
+
+## Producer/data snapshot at freeze
+
+```text
+Pure Discovery       PASS  schema1.0  eligible402 selected60  @01:50:08Z
+Fresh Rotation       PASS  schema2.2                     @01:50:09Z
+M08 Opportunity      PASS  schema1.4  union67            @01:50:10Z
+M09 Market Context          schema1.7  complete67/67      @01:50:11Z
+M14 Generation              schema1.6  active36           @01:51:04Z
+M18 Entry Policy            schema1.7  entryable4         @01:51:29Z
+QIN evidence                 schema2.0  identity verified3 @01:51:30Z
+M19 Qualification           schema2.0  qualified2         @01:51:51Z
+M20 Target/Exit              schema2.1  admission pass2    @01:51:55Z
+M21 Canonical READY          schema3.1  current15 / registry300 @01:51:56Z
+```
+
+All sampled producer summaries above report `live_order_change=false`; non-owner stages report no READY/PAPER/Telegram mutation. M21 reports `active_ready_owner=SPOT_V4_CANONICAL_BS_PLAN_READY_V1`, `authority_mode=CANONICAL_ACTIVE`, and supersedes `V4_RC1_PAPER_READY_OWNER`.
+
+PAPER sampled state: schema4.1.0, `PASS_WITH_BLOCKED_ROWS`, signals281, active signals18, active positions8, lifecycle errors0, `PAPER_ONLY`, `live_order_change=false`, `be_mutation=false`. Economic position distribution: OPEN7, PARTIAL_TP1_60=1, CLOSED_RUNNER8 and other terminal histories; no active Runner happened to exist at this exact sample. Telegram mapping cardinality was 890.
+
+## Read-model/source-health freeze
+
+- Web `/api/v3/live-root`: HTTP200 / `UPDATING` during writer overlap, cumulative canonical-ready metadata299, open positions8, rotation candidates10. Do not compare this count transactionally to the concurrently advancing M21 registry while BS is writing; P7.4 will freeze a stable producer/consumer snapshot.
+- Sonar: HTTP200, nested UI `FRESH`, source as-of 2026-10-31T01:50:08.670381Z.
+- Capital Rotation: HTTP200 outer status FRESH but nested UI `STALE`; source evaluated 2026-10-21T23:03:13.452268Z. This remains a known non-green source, not hidden by top-level health.
+- Macro roadmap: HTTP200 `PARTIAL`; W44 missing valid frozen pre-T0 forecast remains historical and must not be backfilled.
+- M09 current contexts were complete 67/67 but `usdt_d_shadow_quality=IMMATURE` for all 67 at this sample. P7 must preserve the existing fail-closed/quality semantics; P7.0 does not reinterpret IMMATURE as high-quality evidence.
+
+## SOP / Binance compatibility freeze
+
+SOP `SOP-ANALISIS-CRYPTO-v2.1.md` remains CANONICAL/LATEST for analytical requirements: Binance live priority, BTC+USDT.D market filter, RS-vs-BTC mandatory. `SOP-ENTRY-TIMING-RECHECK-v2.2-2026-10-09.md` remains EXPERIMENTAL/SHADOW/NOT CANONICAL; `RECHECK_ENTRY_NOW` is observational and cannot bypass M19/M21.
+
+Official Binance Spot docs rechecked on 31 Oct: `GET /api/v3/klines` remains current, IP weight2, supports 1m/5m/15m/1h/4h/1d/1w and returns explicit close-time; REST still defines 429 for rate-limit excess, 418 auto-ban after continued requests, mandatory backoff and `Retry-After`. Official API changelog latest published entry found was 2026-09-18; no newer documented Spot change invalidates this P7 baseline.
+
+## P7.0 disposition / gates carried into P7.1
+
+**P7.0 = DONE / BASELINE FROZEN.** This is not P7/S13 final PASS and not a trading performance claim. Known non-green facts carried forward explicitly: Capital Rotation STALE, Macro PARTIAL, current USDT.D quality IMMATURE, and the sampled BS cycle still in progress. None is silently repaired in P7.0.
+
+P7.1 must start from this exact architecture/runtime baseline and perform canonical end-to-end regression without new modules/owners. Required invariants: exact OID/GID/MCID/provenance, closed-bar causality, one canonical lane, M19 risk veto, M20 current target contract, M21 sole READY, M22 PAPER-only, M23/M37 consumer-only, M24 disconnected, no hindsight/symbol-only rebind/parallel READY.
+
+---
+
 # BOTTRADE-SPOT — Sesi 0: Frozen Baseline Entry Quality & Lane Conversion V2
 
 **Status:** S0_CAPTURED_GIT_DOC_ONLY / REPLAY_AND_MISSING_FIELDS_OPEN  
