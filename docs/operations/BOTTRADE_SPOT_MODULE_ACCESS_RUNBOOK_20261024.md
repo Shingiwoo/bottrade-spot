@@ -1,3 +1,11 @@
+## 2026-10-31 17:04 WIB — VPS root-owned Git checkout sync RESOLVED
+
+**Status: verified clean checkout; documentation-only operational repair.** At `2026-10-31T10:03:56Z`, the previously detached `/home/bottrade-spot-sync` checkout was successfully reconciled using the SentinelX approved sudo execution path. The preflight required detached HEAD `f3190eec...`, remote `origin/main=48ec88ec...`, only six expected tracked Markdown differences, no staged/untracked files, and byte equality of all six files with the original pre-sync source `5f2b7c9a...`. A root-private tar backup was created before modifying those exact six files. The operator restored only the six known old worktree documents, then switched detached HEAD to `48ec88ecdc9e33a4fa4f7ab0cd77b067965c70b4`. Root read-back: `HEAD=origin/main=48ec88ec...`, `git status --porcelain` empty, six documentation file blobs match HEAD 6/6; **SYNC_PASS**. Older warnings that the VPS checkout remains dirty or inaccessible are historical and **superseded** by this verification.
+
+This correction affects the **separate source checkout only**; immutable Unified BS/PAPER release `e82dba912c4107e4db8b9bac3881c5035c913a5d` and Web `web-primary4-readable-9933475e-20261031` were unchanged. Web `/health` HTTP200. No restart, trade logic, service, unit, credential, database, Telegram delivery, BE/LIVE, ACL chmod, or `git reset --hard` occurred. For documentation commits merged **after** the verified `48ec88ec` point, re-check and fast-forward the detached checkout under the same guarded root procedure; don't treat the dated initial SHA as the permanent main SHA. Normal owner one-fix and exact active-release verification remain mandatory.
+
+---
+
 ## CURRENT OPS ROUTING — 31 OCT 2026 14:47 WIB, RUNNER V2 + P7/S13 CLOSED
 
 **Effective source:** GitHub main `9ccec7013bf04278de59b00c346dd4a66fd21bc9` and verified VPS UTC 2026-10-31 07:47:41, see latest top of `docs/ARCHITECTURE.md` and `docs/operations/P7_S13_P76_FINAL_DOCUMENTATION_CLOSEOUT_20261031.md`. This is documentation-only, supersedes 05:33/older runtime snapshots but preserves all prior evidence. **No new owner, service, timer, shadow or integration.**
