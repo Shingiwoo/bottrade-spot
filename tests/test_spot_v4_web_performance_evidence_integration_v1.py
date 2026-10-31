@@ -34,10 +34,10 @@ def test_macro_regime_breakdown_uses_persisted_signal_dev_field():
 def test_performance_page_has_lane_regime_horizon_and_registry_sections():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
     for value in (
-        "Lane Performance Evidence",
-        "BTC / USDT.D Regime Breakdown",
-        "A2 Multi-Horizon MFE / MAE",
-        "Performance Evidence Readiness",
+        "Hasil per Gaya — Data Rinci",
+        "Kondisi BTC dan USDT.D",
+        "Riset Potensi Pergerakan (MFE/MAE)",
+        "Kesiapan Bukti Analisis",
         'id="lanePerformanceRows"',
         'id="regimePerformanceRows"',
         'id="horizonPerformanceRows"',
