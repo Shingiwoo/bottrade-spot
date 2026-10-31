@@ -1,3 +1,17 @@
+## 2026-10-31 — Runner V2 Session 2 Telegram/Web parity production-verified
+
+- Scope remained presentation/distribution only; 60/20/20 Runner core, M21 READY authority, M22 PAPER decisions and BE/LIVE boundaries were not changed.
+- Telegram PR #1797 merged as `e82dba912c4107e4db8b9bac3881c5035c913a5d`. Existing Signal Dev renderer now presents READY 60/20/20 allocation, PARTIAL_TP1_60 remaining 40%, RUNNER_ACTIVE_20 producer-owned protection/source/TF/deadline, and CLOSED_RUNNER human-readable exit reason/price/time/final allocation. `PRESENTATION_REVISION=RUNNER_V2_PARITY_20261031` refreshes current broker-owned active cards once without changing the existing cutover model.
+- Runner protection/deadline/close fields were added to the existing material lifecycle signature, so a fresh structural ratchet causes `editMessageText` on the same message ID. Tests prove SEND -> EDIT activation -> EDIT ratchet with one message ID.
+- QA: 77/77 focused PAPER/Telegram/P6/Web-history tests PASS; exact release replay across current production signals PASS and all text remained <=4096 chars. Deployed renderer lane checks: FAST 5M/4h; MEDIUM 1H/no overnight; SWING 4H + 1D guard/30d.
+- Telegram production cutover updated existing BS/PAPER pins to exact `e82dba912c4107e4db8b9bac3881c5035c913a5d`. Five existing broker-owned active mappings retained IDs TLM 19841, ROBO 19829, BIO 19830, SOPH 19832, PENDLE 19842; mapping count remained 887 -> 887 and lifecycle journal recorded `EDIT_SIGNAL_DEV` for each. PAPER remained schema4.1.0, lifecycle errors0, PAPER_ONLY, no LIVE/BE mutation; notifier active/running, NRestarts0.
+- Web root cause was two-stage. PR #1795 already projected `runner_closed_at -> CLOSED_RUNNER`. Stable production then proved old observation-terminal logic omitted producer state `RUNNER_CLOSED`, causing eight closed runners to inflate active count and fail `CONSUMER_SNAPSHOT_IN_PROGRESS`. PR #1798 merged `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`, adding that existing producer state to the Web terminal set; 15/15 Web tests PASS.
+- Actual frozen Web snapshot after #1798 completed in 0.76s: producer/projected 278/278, active_signals16, open_positions6, UI FRESH. Deployed Web release `presentation/releases/runner-v2-parity-2c9ca009-20261031`; final `/api/v3/live-root` HTTP200/FRESH, canonical_ready_count298, open_positions6, rotation_candidates10.
+- Exact BS/PAPER release cycle on e82d started 02:11:16 CET and finished systemd SUCCESS at 02:18:51 CET, wall 7m34.813s. Both original timers active afterward. Backup `/mnt/spot/backup/runner-v2-presentation-e82dba91-20261031T005853Z`.
+- A future natural RUNNER_ACTIVE protection-ratchet Telegram event is `NATURAL_PENDING`; implementation/deployment is still PASS because causal tests, real presentation refresh, actual close replay and current runtime safety all passed. **Runner V2 core + distribution = PASS_DEPLOY_VERIFIED.** P7/S13 remains separate.
+
+---
+
 ## 2026-10-31 — P5-B Runner V2 core deployed; Web/Telegram parity remains open
 
 - Root cause: the existing 60/20/20 Runner continued to use the entry-era structural invalidation indefinitely after TP2 and had no lane maximum hold.
