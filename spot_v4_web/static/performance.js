@@ -309,7 +309,67 @@ function render({preserveScroll=true}={}) {
   }
 }
 
+// A read-only comparison of the server-owned decisive cohort. Do not infer
+// real PnL, classify PAPER exits or calculate a replacement win-rate.
+function renderLaneComparison() {
+  const host = $("performanceLaneChart");
+  if (!host) return;
+  host.replaceChildren();
+  const rows = performanceEvidence?.signal_dev?.lane_metrics;
+  if (!Array.isArray(rows) || !rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "performance-lane-chart-empty";
+    empty.textContent = "Belum ada data evidence per gaya untuk periode ini.";
+    host.append(empty);
+    return;
+  }
+  const sourceStatus = String(performanceEvidence?.ui?.status || "UNAVAILABLE");
+  if (sourceStatus !== "FRESH") {
+    const notice = document.createElement("p");
+    notice.className = "performance-lane-chart-warning";
+    notice.textContent = "Perhatian: bukti berstatus " + sourceStatus + ". Angka berasal dari snapshot terakhir, bukan kondisi real-time.";
+    host.append(notice);
+  }
+  const styles = [["FAST", "Scalping"], ["MEDIUM", "Day Trading"], ["SWING", "Swing Trading"]];
+  for (const [lane, name] of styles) {
+    const row = rows.find(item => String(item?.lane || "").toUpperCase() === lane);
+    const article = document.createElement("article");
+    article.className = "performance-lane-chart-item";
+    const title = document.createElement("div");
+    title.className = "performance-lane-chart-label";
+    const strong = document.createElement("strong");
+    strong.textContent = name;
+    const code = document.createElement("span");
+    code.textContent = lane;
+    title.append(strong, code);
+    const count = document.createElement("p");
+    count.className = "performance-lane-chart-count";
+    const decisive = row?.decisive == null ? NaN : Number(row.decisive);
+    const tp1 = row?.tp1_plus == null ? NaN : Number(row.tp1_plus);
+    const percent = row?.decisive_tp1_rate_pct == null ? NaN : Number(row.decisive_tp1_rate_pct);
+    const valid = Number.isFinite(decisive) && Number.isFinite(tp1) && Number.isFinite(percent)
+      && Number.isInteger(decisive) && Number.isInteger(tp1) && decisive > 0
+      && tp1 >= 0 && tp1 <= decisive && percent >= 0 && percent <= 100;
+    if (valid) {
+      const meter = document.createElement("meter");
+      meter.className = "performance-lane-chart-meter";
+      meter.min = 0;
+      meter.max = 100;
+      meter.value = percent;
+      meter.setAttribute("aria-label", name + ": " + percent.toFixed(1) + "% TP1 dari hasil decisive");
+      count.textContent = tp1 + " dari " + decisive + " hasil decisive mencapai TP1 · " + percent.toFixed(1) + "%";
+      article.append(title, meter, count);
+    } else {
+      count.textContent = row && decisive === 0 ? "Belum ada hasil decisive untuk dinilai" :
+        row ? "Angka evidence belum lengkap atau tidak valid" : "Belum ada data untuk gaya ini";
+      article.append(title, count);
+    }
+    host.append(article);
+  }
+}
+
 function renderPerformanceEvidence() {
+  renderLaneComparison();
   const laneBody = $("lanePerformanceRows");
   const regimeBody = $("regimePerformanceRows");
   const horizonBody = $("horizonPerformanceRows");
