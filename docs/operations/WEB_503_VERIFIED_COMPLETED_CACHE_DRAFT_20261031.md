@@ -26,3 +26,6 @@ Before activation: add and run unit/integration tests for path ownership, tamper
 ## API acceptance regression
 - Two actual FastAPI endpoints exercised with test client under simulated cold writer cycle. With verified private cache, live-root=HTTP200 and ui.status=UPDATING, market-movers=HTTP200. After removing the cache, both return HTTP503 fail-closed.
 - The eight cache-specific tests are PASS. Changes still require exact-SHA staging, safe service environment, private cache warming and runtime rollback gates.
+
+## Post-merge adapter field compatibility correction
+A real GET /api/latest with status FRESH had ui.decision_authority=NONE and ui.execution_effect=NONE, but omitted ui.presentation_only. The first cache implementation rejected it on write (fail closed). The Web caller now deep-copies only the already-validated FRESH read-model for persistence and marks its own saved projection as presentation_only=true, without changing the live response or canonical source. Regression test checks persisted marker and original payload immutability.
