@@ -83,7 +83,7 @@ def test_performance_p3_mobile_history_matches_filtered_page_and_preserves_deskt
     assert parsed.ids["history"] == "tbody"
     assert parsed.ids["detail"] == "div"
     assert "performance-history-desktop" in html
-    assert "Riwayat Sinyal (Canonical)" in html
+    assert "Riwayat Sinyal</h2>" in html
     assert "Sebelumnya" in html and "Berikutnya" in html
     assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
     assert "/static/app.css?v=performance-r1-hierarchy-20261031-r1" in html
