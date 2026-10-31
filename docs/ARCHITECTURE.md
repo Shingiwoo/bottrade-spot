@@ -1,3 +1,13 @@
+## CURRENT RUNNER V2 PRODUCTION DELTA — 31 Oktober 2026
+
+M20 -> M21 -> M22 Runner core is now active from exact immutable release `7c84e05c132cfeb35cf2680918d16299f86ae20c` (PR #1794). The existing `STANDARD_60_20_20_REFERENCE_V1` allocation is unchanged: TP1 60%, TP2 20%, Runner 20%. After TP2 the old entry invalidation is retired for Runner management; TP2 is the initial floor; only fresh causal post-activation structure may ratchet LONG protection upward. Lane rules: FAST 5m / 4h max; MEDIUM 1h / same-WIB-day no overnight; SWING 4h with 1D guard / 30d max. TP3+ remain objectives only.
+
+Production evidence: seven legacy FAST Runner positions were all overdue and migrated on first V2 PAPER processing to `CLOSED_RUNNER` / `RUNNER_MAX_HOLD_EXPIRED`; normalized realized fraction 1.0, remaining 0.0, immutable plan hash + TP history + original invalidation preserved. PAPER schema 4.1.0 lifecycle errors 0 and PAPER_ONLY. The exact BS cycle completed success/0; M20 2.1.0 and M21 3.1.0 produced V2 contracts, including natural RLCUSDT CANONICAL_READY with 5m/14400s Runner rule. BE/LIVE unchanged/disconnected.
+
+Presentation is intentionally a separate boundary. PR #1795 merged the minimal Web compatibility projection for `CLOSED_RUNNER`, but production Web cutover did not pass acceptance and was rolled back. Current Web remains `master-v3-p6-71aff916-20261030`. Telegram retained existing message IDs and edited the seven closes, but new detailed Runner fields/labels are not yet implemented. Thus **core Runner lifecycle is deployed; Web/Telegram parity remains Session 2 OPEN**.
+
+---
+
 ## CURRENT VERIFIED ARCHITECTURE — 31 Oktober 2026, 05:33 WIB (Master Plan V3 P1–P6)
 
 **Verified baseline:** GitHub `main` `d153a4a3748ea3452b628206cbb3e469a3afdc36` (PR #1792). Read-only SentinelX VPS `vmi3305168` at **2026-10-30T22:33:26Z**. This section **supersedes the 30 October 05:47 WIB and older CURRENT snapshots** for effective release versions, canonical SWING roles, P2/P3 gate status, TP1 economics, exit lifecycle and Web presentation. Older snapshots are historical receipts; do not promote their superseded 4% gross/2R/FULL_TP1 defaults as present-day policy.
