@@ -68,6 +68,24 @@ def test_safe_redirect_is_not_open_redirect():
     assert access.safe_next("//evil.test") == "/observation"
 
 
+def test_public_nav_is_clear_indonesian_and_preserves_access_boundaries():
+    """The injected menu owns the visible labels on both desktop and mobile."""
+    root = '<html><head></head><body><details class="nav-menu" id="navMenu"><summary>Menu</summary><nav class="page-tabs"><a href="/">Home</a></nav></details></body></html>'
+    html = access.render_page(root, "/")
+    for url, name in (
+        ("/", "Pantauan Utama"),
+        ("/candidate", "Detail Kandidat"),
+        ("/capital-rotation", "Rotasi Modal"),
+        ("/macro", "Macro BTC"),
+    ):
+        assert f'href="{url}"' in html
+        assert name in html
+    assert 'href="/observation"' not in html
+    assert 'href="/research"' not in html
+    assert html.count('id="navMenu"') == 1
+    assert 'aria-current="page"' in html
+
+
 def test_mobile_global_nav_stays_in_viewport_and_supports_touch_scrolling():
     """The injected menu, not the static root CSS, owns responsive navigation."""
     root = '<html><head></head><body><details class="nav-menu" id="navMenu"><summary>Menu</summary><nav class="page-tabs"><a href="/">Home</a></nav></details></body></html>'
