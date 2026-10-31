@@ -57,6 +57,21 @@ def _qualification(lane="MEDIUM"):
             "gate_pass": True,
             "state": "CLEAR_NO_ACTIVE_RESISTANCE_CONFLICT",
         },
+        "entry_support_resistance_geometry": {
+            "available": True,
+            "causal_boundary_verified": True,
+            "market_data_as_of": UPSTREAM_AT,
+            "nearest_resistance": {
+                "direction": "RESISTANCE",
+                "state": "ACTIVE",
+                "timeframe": "15m",
+                "zone_id": "fixture:p72:resistance:1",
+                "available_at": "2026-10-07T00:09:00Z",
+                "bottom": 102.0,
+                "base_price": 103.0,
+                "top": 104.0,
+            },
+        },
         "momentum_flow_gate": {
             "gate_pass": True,
             "state": "MOMENTUM_FLOW_HEALTHY",
