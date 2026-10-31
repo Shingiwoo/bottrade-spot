@@ -528,6 +528,14 @@ def _last_completed_snapshot_during_update(cached, reason, *, now=None):
 
 
 def _disk_completed_during_update(reason):
+    # Disk recovery is reserved for a demonstrably transient producer cycle;
+    # a schema/identity validation failure is not an updating generation.
+    if not (
+        str(reason).startswith(CANONICAL_CYCLE_IN_PROGRESS_REASON)
+        or str(reason) == SNAPSHOT_CHANGED_DURING_READ_REASON
+        or str(reason) == TRANSIENT_SNAPSHOT_REASON
+    ):
+        return None
     # Only a previous validated FRESH Web projection from this canonical root
     # can be re-presented as UPDATING. Never infer coherence from disk.
     try:
@@ -552,6 +560,16 @@ def _snapshot_cached():
             return cached["value"]
 
         coherence = _canonical_cycle_coherence_state()
+        if (coherence is None
+                and os.environ.get("BS_PRESENTATION_S8_CANONICAL_READ_ONLY") == "READ_ONLY"):
+            # In the active S8 mode, missing/unreadable producer evidence
+            # must not silently count as a coherent cycle.
+            reason = "CANONICAL_CYCLE_EVIDENCE_UNAVAILABLE"
+            if cached["value"] is not None and cached["fingerprint"] != fingerprint:
+                stable = _last_completed_snapshot_during_update(cached, reason)
+                if stable is not None:
+                    return stable
+            raise Unavailable(reason)
         if isinstance(coherence, dict) and coherence.get("coherent") is False:
             reason = CANONICAL_CYCLE_IN_PROGRESS_REASON + ":" + ",".join(coherence.get("lagging") or [])
             if cached["value"] is not None and cached["fingerprint"] != fingerprint:

@@ -121,6 +121,7 @@ def load_completed_snapshot(canonical_root):
             not stat.S_ISREG(info.st_mode)
             or info.st_uid != os.geteuid()
             or (info.st_mode & 0o077)
+            or info.st_nlink != 1
             or info.st_size > MAX_FILE_BYTES
         ):
             return None

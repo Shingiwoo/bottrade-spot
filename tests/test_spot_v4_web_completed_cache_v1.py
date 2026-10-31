@@ -19,3 +19,167 @@ def test_completed_cache_roundtrip(monkeypatch, tmp_path):
     assert lkg.load_completed_snapshot(tmp_path / "other") is None
     value["ui"]["status"] = "UPDATING"
     assert not lkg.save_completed_snapshot(tmp_path / "producer", value)
+
+
+def test_recovery_after_restart_is_updating_only(monkeypatch, tmp_path):
+    import spot_v4_web.app as web
+
+    private = tmp_path / "private"
+    private.mkdir(mode=0o700)
+    private.chmod(0o700)
+    monkeypatch.setenv(lkg.ENV_NAME, str(private / "latest.json"))
+    producer = tmp_path / "producer"
+    fresh = {"ui": {
+        "status": "FRESH",
+        "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    }, "marker": "verified"}
+    assert lkg.save_completed_snapshot(producer, fresh)
+    monkeypatch.setattr(
+        web, "_canonical_snapshot_paths",
+        lambda research, discovery: (producer, producer / "paper", producer / "fresh"),
+    )
+    monkeypatch.setattr(web, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(web, "_producer_fingerprint", lambda: ("new-writer-cycle",))
+    monkeypatch.setattr(web, "_canonical_cycle_coherence_state",
+                        lambda: {"coherent": False, "lagging": ["M21"]})
+    monkeypatch.setattr(web.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(web, "_snapshot_with_transient_retry",
+                        lambda: (_ for _ in ()).throw(AssertionError("partial-read")))
+    result = web._snapshot_cached()
+    assert result["marker"] == "verified"
+    assert result["ui"]["status"] == "UPDATING"
+    assert result["ui"]["decision_authority"] == "NONE"
+    assert result["ui"]["execution_effect"] == "NONE"
+    assert web._SNAPSHOT_CACHE["value"] is None
+
+
+def test_recovery_refuses_schema_and_bad_cache(monkeypatch, tmp_path):
+    import pytest
+    import spot_v4_web.app as web
+    folder = tmp_path / "private"
+    folder.mkdir(mode=0o700)
+    folder.chmod(0o700)
+    monkeypatch.setenv(lkg.ENV_NAME, str(folder / "latest.json"))
+    producer = tmp_path / "producer"
+    valid = {"ui": {
+        "status": "FRESH",
+        "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    }}
+    assert lkg.save_completed_snapshot(producer, valid)
+    monkeypatch.setattr(web, "_canonical_snapshot_paths",
+                        lambda r, d: (producer, producer, producer / "fresh"))
+    monkeypatch.setattr(web, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(web, "_producer_fingerprint", lambda: ("same",))
+    monkeypatch.setattr(web, "_canonical_cycle_coherence_state",
+                        lambda: {"coherent": True, "lagging": []})
+    monkeypatch.setattr(web, "_snapshot_with_transient_retry",
+                        lambda: (_ for _ in ()).throw(KeyError("invalid-schema")))
+    with pytest.raises(KeyError, match="invalid-schema"):
+        web._snapshot_cached()
+    assert web._disk_completed_during_update("SOURCE_SCHEMA_INVALID:KeyError") is None
+
+
+def test_recovery_rejects_expired_tampered_and_wrong_root(monkeypatch, tmp_path):
+    import json
+    from datetime import timedelta
+    private = tmp_path / "private"
+    private.mkdir(mode=0o700)
+    private.chmod(0o700)
+    path = private / "latest.json"
+    monkeypatch.setenv(lkg.ENV_NAME, str(path))
+    root = tmp_path / "producer"
+    good = {"ui": {
+        "status": "FRESH",
+        "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    }}
+    assert lkg.save_completed_snapshot(root, good)
+    assert lkg.load_completed_snapshot(tmp_path / "another-root") is None
+    env = json.loads(path.read_text())
+    env["snapshot"]["ui"]["status"] = "UPDATING"
+    path.write_text(json.dumps(env))
+    path.chmod(0o600)
+    assert lkg.load_completed_snapshot(root) is None
+    good["ui"]["source_evaluated_at"] = (
+        datetime.now(timezone.utc) - timedelta(seconds=601)
+    ).isoformat()
+    assert not lkg.save_completed_snapshot(root, good)
+
+
+def test_s8_missing_coherence_evidence_fails_closed(monkeypatch):
+    import pytest
+    import spot_v4_web.app as web
+    monkeypatch.setenv("BS_PRESENTATION_S8_CANONICAL_READ_ONLY", "READ_ONLY")
+    monkeypatch.delenv(lkg.ENV_NAME, raising=False)
+    monkeypatch.setattr(web, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(web, "_producer_fingerprint", lambda: ("new",))
+    monkeypatch.setattr(web, "_canonical_cycle_coherence_state", lambda: None)
+    monkeypatch.setattr(web, "_snapshot_with_transient_retry",
+                        lambda: (_ for _ in ()).throw(AssertionError("not-reached")))
+    with pytest.raises(web.Unavailable, match="CANONICAL_CYCLE_EVIDENCE_UNAVAILABLE"):
+        web._snapshot_cached()
+
+
+def test_verified_fresh_snapshot_written_then_recovered(monkeypatch, tmp_path):
+    import spot_v4_web.app as web
+
+    private = tmp_path / "private"
+    private.mkdir(mode=0o700)
+    private.chmod(0o700)
+    monkeypatch.setenv(lkg.ENV_NAME, str(private / "latest.json"))
+    root = tmp_path / "canonical"
+    monkeypatch.setattr(web, "_canonical_snapshot_paths",
+                        lambda research, discovery: (root, root / "paper", root / "fresh"))
+    monkeypatch.setattr(web, "_producer_fingerprint", lambda: ("stable",))
+    monkeypatch.setattr(web, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(web, "_canonical_cycle_coherence_state",
+                        lambda: {"coherent": True, "lagging": []})
+    original = {"ui": {
+        "status": "FRESH",
+        "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    }, "marker": "committed"}
+    monkeypatch.setattr(web, "_snapshot_with_transient_retry", lambda: original)
+    assert web._snapshot_cached() == original
+    assert lkg.load_completed_snapshot(root) == original
+    monkeypatch.setattr(web, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(web, "_producer_fingerprint", lambda: ("partial",))
+    monkeypatch.setattr(web, "_canonical_cycle_coherence_state",
+                        lambda: {"coherent": False, "lagging": ["M21"]})
+    monkeypatch.setattr(web.time, "sleep", lambda _: None)
+    value = web._snapshot_cached()
+    assert value["marker"] == "committed"
+    assert value["ui"]["status"] == "UPDATING"
+
+
+def test_private_cache_rejects_nonprivate_folder_and_symlink(monkeypatch, tmp_path):
+    directory = tmp_path / "private"
+    directory.mkdir(mode=0o700)
+    directory.chmod(0o700)
+    path = directory / "latest.json"
+    monkeypatch.setenv(lkg.ENV_NAME, str(path))
+    root = tmp_path / "canonical"
+    good = {"ui": {
+        "status": "FRESH",
+        "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    }}
+    assert lkg.save_completed_snapshot(root, good)
+    directory.chmod(0o755)
+    assert lkg.load_completed_snapshot(root) is None
+    directory.chmod(0o700)
+    path.unlink()
+    path.symlink_to(tmp_path / "absent")
+    assert lkg.load_completed_snapshot(root) is None
