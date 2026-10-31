@@ -43,6 +43,29 @@ class LiveMonitorRearrangement(unittest.TestCase):
         cls.parser = Elements()
         cls.parser.feed(cls.html)
 
+    def test_main_navigation_language_is_clear_without_changing_actions(self):
+        """Navigation/CTA microcopy only; keep the existing controls and destinations."""
+        html = self.html
+        expected = {
+            'href="/">Pantauan Utama</a>': 'home',
+            'href="/observation">Pengamatan</a>': 'observation',
+            'href="/performance">Kinerja Sinyal</a>': 'performance',
+            'href="/capital-rotation">Rotasi Modal</a>': 'capital rotation',
+            'href="/research">Riset Analisis</a>': 'research',
+            'id="liveAlertOverviewBtn"': 'live alerts trigger',
+            'id="focusedPositionsOverviewBtn"': 'manual positions trigger',
+            'id="refreshBtn" class="btn secondary">Perbarui Data</button>': 'refresh',
+            'id="copyTopBtn" class="btn primary">Salin 10 Koin</button>': 'copy'
+        }
+        for needle, purpose in expected.items():
+            self.assertIn(needle, html, purpose)
+        self.assertIn('aria-controls="liveAlertOverviewDialog">Notifikasi Sinyal</button>', html)
+        self.assertIn('aria-controls="focusedPositionsOverviewDialog">Posisi Manual</button>', html)
+        self.assertIn('PANTAUAN SINYAL · SIMULASI (PAPER)', html)
+        self.assertEqual(html.count('id="navMenu"'), 1)
+        self.assertEqual(html.count('id="copyTopBtn"'), 1)
+        self.assertEqual(html.count('id="refreshBtn"'), 1)
+
     def test_html_nesting(self):
         self.assertEqual(self.parser.bad_closing_tags, [])
         self.assertEqual(self.parser.stack, [])
