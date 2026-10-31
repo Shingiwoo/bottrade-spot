@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Kinerja Sinyal · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=performance-p2-lanes-20261031-r1">
+  <link rel="stylesheet" href="/static/app.css?v=performance-p3-mobile-history-20261031-r1">
 </head>
 <body class="performance-page"><div class="shell">
   <header class="topbar">
@@ -111,10 +111,12 @@
     <div id="performanceEvidenceCards" class="performance-evidence-grid"><div class="loading">Memuat Evidence Registry…</div></div>
   </section>
 
-  <section class="panel"><div class="panel-head performance-table-head"><div><h2>Riwayat canonical</h2>
+  <section class="panel"><div class="panel-head performance-table-head"><div><h2>Riwayat Sinyal (Canonical)</h2>
     <span id="shown" class="muted"></span></div><div class="pagination-actions">
-      <button class="btn secondary" id="perfPrev">← Prev</button><span id="perfPageLabel" class="muted">Page —</span>
-      <button class="btn secondary" id="perfNext">Next →</button></div></div><div class="table-wrap"><table class="performance-table">
+      <button class="btn secondary" id="perfPrev">← Sebelumnya</button><span id="perfPageLabel" class="muted">Halaman —</span>
+      <button class="btn secondary" id="perfNext">Berikutnya →</button></div></div><div id="performanceMobileHistory" class="performance-mobile-history" aria-label="Kartu riwayat sinyal pada halaman ini" role="region">
+      <p class="muted">Memuat riwayat sinyal…</p>
+    </div><div class="table-wrap performance-history-desktop"><table class="performance-table">
     <thead><tr><th>Coin</th><th>Lane</th><th>ID Publik</th><th>Status</th><th>Decision WIB</th><th>Entry WIB</th>
       <th>Invalid WIB</th><th>Durasi</th><th>Entry</th><th>Fill</th><th>Invalidasi</th>
       <th>TP Hit</th><th>MFE / MAE</th><th>Detail</th></tr></thead>
@@ -122,4 +124,4 @@
   <section class="panel"><div class="panel-head"><h2>Detail rencana</h2></div>
     <div id="detail" class="trade-detail-panel detail-empty">Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.</div></section>
   <footer><span>Presentation only · BE tidak tersambung</span><span id="watermark"></span></footer>
-</div><script src="/static/performance.js?v=performance-p2-lanes-20261031-r1"></script></body></html>
+</div><script src="/static/performance.js?v=performance-p3-mobile-history-20261031-r1"></script></body></html>
