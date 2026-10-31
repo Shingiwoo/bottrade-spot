@@ -223,14 +223,14 @@ function render({preserveScroll=true}={}) {
   $("terminal").textContent = summary.terminal == null ? "—" : summary.terminal;
   $("tp1").textContent = summary.filled
     ? String(summary.tp1_count || 0) + "/" + summary.filled + " (" + Number(summary.tp1_rate_pct || 0).toFixed(1) + "%)"
-    : "— (0 filled)";
+    : "— (belum ada entry terisi)";
 
   const visible = payload.rows || [];
   const p = payload.pagination || {page:1,pages:1,total:0,from:0,to:0};
   currentPage = Number(p.page || 1);
   $("shown").textContent = String(p.total || 0) + " sinyal cocok filter · " + String(p.from || 0) + "–" + String(p.to || 0);
   $("watermark").textContent = "Aktivasi: " + time(payload.activation_watermark);
-  if ($("perfPageLabel")) $("perfPageLabel").textContent = "Page " + String(p.page || 1) + " / " + String(p.pages || 1);
+  if ($("perfPageLabel")) $("perfPageLabel").textContent = "Halaman " + String(p.page || 1) + " / " + String(p.pages || 1);
   if ($("perfPrev")) $("perfPrev").disabled = Number(p.page || 1) <= 1;
   if ($("perfNext")) $("perfNext").disabled = Number(p.page || 1) >= Number(p.pages || 1);
 
@@ -426,12 +426,16 @@ async function load({manual=false}={}) {
     const ui = payload?.ui || {};
     const periodMeta = payload?.period || {};
     const cohortText = periodMeta.mode === "CALENDAR_WIB"
-      ? " · cohort " + (periodMeta.cohort_basis || "—") + " · calendar WIB"
+      ? " · cakupan " + (periodMeta.cohort_basis || "—") + " · kalender WIB"
       : "";
+    const statusLabel = code => ({
+      FRESH:"Data terbaru (FRESH)", UPDATING:"Sedang diperbarui (UPDATING)",
+      STALE:"Perlu diperbarui (STALE)", UNAVAILABLE:"Data tidak tersedia (UNAVAILABLE)"
+    }[code] || (code || "Data tidak tersedia (UNAVAILABLE)"));
     $("perfStatus").textContent =
-      (ui.status || "UNAVAILABLE") + " · " + time(ui.source_evaluated_at) +
-      " · Evidence " + (performanceEvidence?.ui?.status || "UNAVAILABLE") +
-      cohortText + " · authority NONE";
+      statusLabel(ui.status) + " · Data per " + time(ui.source_evaluated_at) +
+      " · Bukti analisis: " + statusLabel(performanceEvidence?.ui?.status) +
+      cohortText + " · Hanya laporan, bukan izin transaksi";
     render({preserveScroll:true});
     renderPerformanceEvidence();
     renderPerformanceRegistry();
