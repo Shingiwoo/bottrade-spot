@@ -22,3 +22,7 @@ Before activation: add and run unit/integration tests for path ownership, tamper
 - Other adjacent S8 root/guard suite: **16 PASS**.
 - Production-environment-matched coherence read: BS_PRESENTATION_S8_CANONICAL_READ_ONLY=READ_ONLY yielded coherent=true and no lagging stages after the completed producer cycle.
 - No new Web release was activated during these checks. 600-second expiry is not extended; a disk snapshot cannot become new canonical READY.
+
+## API acceptance regression
+- Two actual FastAPI endpoints exercised with test client under simulated cold writer cycle. With verified private cache, live-root=HTTP200 and ui.status=UPDATING, market-movers=HTTP200. After removing the cache, both return HTTP503 fail-closed.
+- The eight cache-specific tests are PASS. Changes still require exact-SHA staging, safe service environment, private cache warming and runtime rollback gates.

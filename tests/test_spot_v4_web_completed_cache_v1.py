@@ -183,3 +183,44 @@ def test_private_cache_rejects_nonprivate_folder_and_symlink(monkeypatch, tmp_pa
     path.unlink()
     path.symlink_to(tmp_path / "absent")
     assert lkg.load_completed_snapshot(root) is None
+
+
+def test_live_root_and_movers_http_during_cold_cycle(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    import spot_v4_web.app as web
+
+    private = tmp_path / "private"
+    private.mkdir(mode=0o700)
+    private.chmod(0o700)
+    path = private / "snapshot.json"
+    monkeypatch.setenv(lkg.ENV_NAME, str(path))
+    producer = tmp_path / "producer"
+    value = {"ui": {
+        "status": "FRESH",
+        "source_evaluated_at": datetime.now(timezone.utc).isoformat(),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    }, "market_movers": {"rows": []}}
+    assert lkg.save_completed_snapshot(producer, value)
+    monkeypatch.setattr(web, "_canonical_snapshot_paths",
+                        lambda r,d: (producer,producer / "paper",producer / "discovery"))
+    monkeypatch.setattr(web, "_SNAPSHOT_CACHE", {"fingerprint": None, "value": None})
+    monkeypatch.setattr(web, "_producer_fingerprint", lambda: ("partial",))
+    monkeypatch.setattr(web, "_canonical_cycle_coherence_state",
+                        lambda: {"coherent": False, "lagging": ["M21"]})
+    monkeypatch.setattr(web.time, "sleep", lambda _: None)
+    monkeypatch.setattr(web.MARKET_MOVER_STREAM, "ensure_started", lambda payload: None)
+    monkeypatch.setattr(web.MARKET_MOVER_STREAM, "fresh_btc_usdt_price", lambda: None)
+    monkeypatch.setattr(web.MARKET_MOVER_STREAM, "snapshot",
+                        lambda top_n=20: {"freshness": {"ready": False, "stale": True}, "rows": []})
+    client = TestClient(web.app)
+    root = client.get("/api/v3/live-root")
+    movers = client.get("/api/v2/market-movers/live?top_n=10")
+    assert root.status_code == 200
+    assert root.json()["ui"]["status"] == "UPDATING"
+    assert movers.status_code == 200
+    assert movers.json()["ui"]["decision_authority"] == "NONE"
+    path.unlink()
+    assert client.get("/api/v3/live-root").status_code == 503
+    assert client.get("/api/v2/market-movers/live?top_n=10").status_code == 503
