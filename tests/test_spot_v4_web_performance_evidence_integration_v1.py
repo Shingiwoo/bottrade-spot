@@ -139,7 +139,7 @@ if(articles.length!==3)throw Error("must show exactly 3 lanes");
 let meters=all("meter");
 if(meters.length!==2||meters[0].value!==25||meters[1].value!==0)throw Error("meter not producer-owned metric");
 if(meters[1].max!==100||meters[0].attributes["aria-label"].indexOf("Scalping")<0)throw Error("meter semantics absent");
-if(!articles[1].children[1].textContent.includes("0 dari 3"))throw Error("observed zero is missing");
+if(!articles[1].children[2].textContent.includes("0 dari 3"))throw Error("observed zero is missing");
 if(articles[2].children.some(x=>x.tagName==="METER"))throw Error("zero denominator faked as zero-percent");
 if(!articles[2].children.some(x=>x.textContent.includes("Belum ada hasil decisive")))throw Error("undefined denominator missing");
 articles=setup({ui:{status:"STALE"},signal_dev:{lane_metrics:[
