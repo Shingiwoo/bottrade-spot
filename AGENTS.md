@@ -1,3 +1,15 @@
+## P7/S13 P7.0 FROZEN BASELINE — 31 OCTOBER 2026 08:51 WIB
+
+P7.0 is **DONE / AUDIT-ONLY BASELINE FROZEN**. No code, service, timer, runtime state, READY, PAPER, Telegram, BE or LIVE mutation was made. GitHub main at freeze is `246959ad41c19d1fec326bdc86e9bc064d445b2c`. Effective BS/PAPER runtime is immutable `e82dba912c4107e4db8b9bac3881c5035c913a5d`; Web is `presentation/releases/runner-v2-parity-2c9ca009-20261031` with adapter source `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`. Deployed owner-file byte parity PASS. `/home/bottrade-spot-sync` remains detached `f3190eec...` with six pre-existing doc modifications and is not runtime authority.
+
+Frozen authority chain: M03 -> M04/M05/M07 -> M08 -> M09 -> M10/M11 -> M12 one Lane -> M14 exact Generation -> M18 -> M19 -> M20 -> **M21 sole READY** -> M22 PAPER -> M23 Telegram/M37 Web; M24/BE disconnected. Strategy/Profile remain UNPROMOTED. FAST 1m remains OBS only; SWING canonical remains 1W bias / 1D closed confirmation / fresh 4H trigger; flags FAST1m=1 and SWING1W=1 do not grant independent READY. Runner V2 60/20/20 + fresh post-TP2 ratchet/max-hold and Session-2 distribution parity remain the current contract.
+
+Freeze sampled at 2026-10-31T01:51:43Z: BS timer active with current cycle still activating (do not call it completed); PAPER timer active and sampled one-shot exit0; notifier and Web service/socket active. M21 schema3.1 had current READY15 / registry300 and exactly `active_ready_owner=SPOT_V4_CANONICAL_BS_PLAN_READY_V1`. PAPER schema4.1 had signals281, active positions8, lifecycle errors0, PAPER_ONLY, live_order_change=false, be_mutation=false. Web was HTTP200/UPDATING during BS writer overlap. All inspected bottrade-execute intake/preflight/research/shadow/spot-intake units were inactive and no bottrade-execute process was present.
+
+Known non-green baseline carried to P7.1, not repaired here: Capital Rotation nested UI STALE (source 21 Oct), Macro roadmap PARTIAL, M09 USDT.D quality IMMATURE in the sampled 67/67 complete contexts. SOP v2.1 remains canonical; timing v2.2 remains SHADOW/NOT CANONICAL. Official Binance kline and 429/418/backoff contracts were rechecked and remain compatible. P7.0 does **not** establish P7/S13 final acceptance; P7.1 must regress the canonical end-to-end chain from this baseline.
+
+---
+
 ## CURRENT RUNNER V2 DISTRIBUTION OVERRIDE — 31 OCTOBER 2026, SESSION 2
 
 **Latest production truth; supersedes the Session-1 statement that Web/Telegram parity is open.** Runner core semantics remain unchanged at 60/20/20. BS/PAPER now execute exact immutable release `e82dba912c4107e4db8b9bac3881c5035c913a5d` (PR #1797 includes the Session-2 Telegram presentation repair on top of core PR #1794). Existing M23 delivery remains one public signal -> one Telegram message: SEND once, then EDIT the same message for lifecycle changes. Presentation revision is `RUNNER_V2_PARITY_20261031`.
