@@ -1,3 +1,13 @@
+## 2026-10-31 — P7.3 negative/safety regression
+
+- 123/123 primary safety checks PASS: 61 core identity/risk/Runner, 50 airgap/delivery/Web, 12 Telegram broker; critical spotlight 15/15 PASS.
+- Verified exact-MCID/GID fail-close, future/stale evidence rejection, duplicate/symbol-only protections, anti-chase, TP1 net floor, immutable/hash/authority, Runner non-decreasing protection/max-hold, same-message ownership and Web unverified-plan suppression.
+- Production snapshot: M21 sole owner, PAPER active9/duplicates0/errors0/PAPER_ONLY, Telegram duplicate owners0, Web FRESH/read-only, bottrade-execute inactive/process0.
+- Natural fail-closed evidence: M19 drift-rebase waits and PAPER `EXECUTION_TP1_CONSUMED` rejections with no canonical-plan mutation.
+- Repaired one stale Web safety test harness to define the existing active-position helper; no production code/runtime deploy.
+
+---
+
 ## 2026-10-31 — P7.2 cross-lane regression and stale fixture alignment
 
 - Verified FAST 15m/5m/1m, MEDIUM 4h/1h/15m and SWING 1w/1d/4h contracts against current source and exact e82d runtime constants.
