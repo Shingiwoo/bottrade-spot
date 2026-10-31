@@ -29,6 +29,7 @@ from urllib.parse import urlsplit
 from .cr_live_rs_observation_v1 import project_ui_rs
 from .cr_data_freshness_v1 import project_quality
 from .adapter import Unavailable, snapshot, _canonical_snapshot_paths
+from .last_completed_cache import load_completed_snapshot, save_completed_snapshot
 from .performance_daily import MODEL as DAILY_PERFORMANCE_MODEL, DailyDateError, validate_wib_date, build_daily_report
 from .macro_roadmap import build_macro_roadmap, MacroRoadmapUnavailable
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
@@ -526,6 +527,19 @@ def _last_completed_snapshot_during_update(cached, reason, *, now=None):
     return result
 
 
+def _disk_completed_during_update(reason):
+    # Only a previous validated FRESH Web projection from this canonical root
+    # can be re-presented as UPDATING. Never infer coherence from disk.
+    try:
+        primary, _paper_root, _discovery = _canonical_snapshot_paths(RESEARCH, DISCOVERY)
+        recovered = load_completed_snapshot(primary)
+        if recovered is not None:
+            return _last_completed_snapshot_during_update({"value": recovered}, reason)
+    except (Unavailable, OSError, TypeError, ValueError):
+        pass
+    return None
+
+
 def _snapshot_cached():
     fingerprint = _producer_fingerprint()
     cached = _SNAPSHOT_CACHE
@@ -551,6 +565,9 @@ def _snapshot_cached():
                 time.sleep(0.25)
                 coherence = _canonical_cycle_coherence_state()
                 if not isinstance(coherence, dict) or coherence.get("coherent") is False:
+                    stable = _disk_completed_during_update(reason)
+                    if stable is not None:
+                        return stable
                     raise Unavailable(CANONICAL_CYCLE_IN_PROGRESS_REASON)
                 fingerprint = _producer_fingerprint()
             else:
@@ -567,6 +584,10 @@ def _snapshot_cached():
                 stable = _last_completed_snapshot_during_update(cached, reason)
                 if stable is not None:
                     return stable
+            if cached["value"] is None:
+                stable = _disk_completed_during_update(reason)
+                if stable is not None:
+                    return stable
             raise
 
         completed_fingerprint = _producer_fingerprint()
@@ -577,10 +598,19 @@ def _snapshot_cached():
                 )
                 if stable is not None:
                     return stable
+            if cached["value"] is None:
+                stable = _disk_completed_during_update(SNAPSHOT_CHANGED_DURING_READ_REASON)
+                if stable is not None:
+                    return stable
             raise Unavailable(SNAPSHOT_CHANGED_DURING_READ_REASON)
 
         cached["fingerprint"] = completed_fingerprint
         cached["value"] = value
+        try:
+            primary, _paper_root, _discovery = _canonical_snapshot_paths(RESEARCH, DISCOVERY)
+            save_completed_snapshot(primary, value)
+        except (Unavailable, OSError, TypeError, ValueError):
+            pass  # Persistence must never change validated live responses.
         return value
 
 
