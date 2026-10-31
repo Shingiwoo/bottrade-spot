@@ -4944,3 +4944,99 @@ footer {
   .performance-page .performance-overview .performance-lane-chart-item { padding: 12px; }
   .performance-page .performance-advanced-summary { padding: 13px 40px 13px 12px; }
 }
+
+
+/* Performance R3 — private, read-only selected-date WIB daily report. */
+.performance-page .performance-daily { margin-top: 16px; }
+.performance-page .performance-daily-header { align-items: flex-start; gap: 15px; flex-wrap: wrap; }
+.performance-page .performance-daily-header h2 { font-size: 18px; margin-bottom: 6px; }
+.performance-page .performance-daily-header p,
+.performance-page .performance-daily-note,
+.performance-page .performance-daily-footnote {
+  color: var(--muted); font-size: 12px; line-height: 1.6;
+}
+.performance-page .performance-daily-date-control {
+  display: grid; gap: 6px; max-width: 100%; min-width: min(330px, 100%);
+}
+.performance-page .performance-daily-date-control label { font-size: 12px; font-weight: 650; }
+.performance-page .performance-daily-date-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.performance-page #performanceDailyDate {
+  min-height: 44px; min-width: 0; max-width: 100%;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--panel); color: var(--text);
+  padding: 7px 9px; font: inherit; font-size: 13px;
+}
+.performance-page .performance-daily-date-actions .btn,
+.performance-page .performance-daily-pagination .btn { min-height: 44px; }
+.performance-page #performanceDailyDate:focus-visible,
+.performance-page .performance-daily-date-actions .btn:focus-visible,
+.performance-page .performance-daily-pagination .btn:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.performance-page .performance-daily-note { margin: 0 15px 11px; }
+.performance-page .performance-daily-status,
+.performance-page .performance-daily-caveat {
+  margin: 8px 15px; line-height: 1.6; font-size: 12px; overflow-wrap: anywhere;
+}
+.performance-page .performance-daily-caveat { color: var(--muted); }
+.performance-page .performance-daily-metrics {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px;
+  padding: 6px 15px;
+}
+.performance-page .performance-daily-metrics article {
+  min-width: 0; background: var(--panel); border: 1px solid var(--border);
+  padding: 13px; border-radius: 9px; display: grid; gap: 7px;
+}
+.performance-page .performance-daily-metrics span { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.performance-page .performance-daily-metrics strong { font-size: 23px; font-variant-numeric: tabular-nums; }
+.performance-page .performance-daily-metrics small { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.performance-page .performance-daily-cohort {
+  margin: 14px 15px; padding: 13px; border: 1px solid var(--border); border-radius: 9px;
+}
+.performance-page .performance-daily-cohort h3 { font-size: 14px; margin: 0 0 5px; }
+.performance-page .performance-daily-cohort > p {
+  margin: 0 0 13px; color: var(--muted); font-size: 12px; line-height: 1.6;
+}
+.performance-page .performance-daily-cohort-grid {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px;
+}
+.performance-page .performance-daily-cohort-grid > div {
+  min-width: 0; display: grid; gap: 5px; padding: 10px; background: var(--panel);
+  border-radius: 7px;
+}
+.performance-page .performance-daily-cohort-grid span { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.performance-page .performance-daily-cohort-grid strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.performance-page .performance-daily-history-head { flex-wrap: wrap; gap: 9px; }
+.performance-page .performance-daily-history-head h3 { margin: 0 0 5px; font-size: 14px; }
+.performance-page .performance-daily-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.performance-page .performance-daily-pagination span { font-size: 12px; color: var(--muted); }
+.performance-page .performance-daily-mobile-events { display: none; }
+.performance-page .performance-daily-footnote { margin: 12px 15px 15px; }
+@media (max-width: 900px) {
+  .performance-page .performance-daily-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .performance-page .performance-daily-cohort-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .performance-page .performance-daily-header { flex-direction: column; }
+  .performance-page .performance-daily-date-control { width: 100%; }
+  .performance-page .performance-daily-date-actions .btn { padding-inline: 10px; }
+  .performance-page .performance-daily-metrics { gap: 8px; padding: 5px 12px; }
+  .performance-page .performance-daily-metrics article { padding: 11px; }
+  .performance-page .performance-daily-metrics strong { font-size: 20px; }
+  .performance-page .performance-daily-cohort { margin: 12px; padding: 11px; }
+  .performance-page .performance-daily-desktop-table { display: none; }
+  .performance-page .performance-daily-mobile-events { display: grid; gap: 9px; padding: 10px 12px; }
+  .performance-page .performance-daily-event-card {
+    border: 1px solid var(--border); border-radius: 9px; background: var(--panel);
+    padding: 12px; min-width: 0; display: grid; gap: 7px;
+  }
+  .performance-page .performance-daily-event-head {
+    display: flex; gap: 9px; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  }
+  .performance-page .performance-daily-event-head strong { font-size: 14px; overflow-wrap: anywhere; }
+  .performance-page .performance-daily-event-type { font-size: 12px; text-align: right; overflow-wrap: anywhere; }
+  .performance-page .performance-daily-event-meta,
+  .performance-page .performance-daily-event-id,
+  .performance-page .performance-daily-event-current { color: var(--muted); font-size: 12px; margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
+  .performance-page .performance-daily-empty { color: var(--muted); font-size: 12px; }
+}
