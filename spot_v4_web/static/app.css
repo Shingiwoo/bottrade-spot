@@ -2962,6 +2962,99 @@ footer {
   line-height: 1.25;
 }
 
+/* Primary-4 beginner guidance. Scope exclusively BELOW the locked summary,
+   Macro BTC left, Market Movers right. Desktop baseline density is unchanged. */
+.live-funnel-panel .primary-status-guide {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 9px 11px 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(102,217,239,.22);
+  border-radius: 8px;
+  background: rgba(102,217,239,.035);
+}
+.live-funnel-panel .primary-status-guide-title {
+  color: var(--text);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.live-funnel-panel .primary-status-guide-items {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.live-funnel-panel .primary-status-guide-items b { color: var(--text); }
+@media (max-width: 680px) {
+  .live-funnel-panel .primary-status-guide {
+    display: block;
+    margin: 8px 10px 0;
+    padding: 9px 11px;
+  }
+  .live-funnel-panel .primary-status-guide-title {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .live-funnel-panel .primary-status-guide-items {
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .live-funnel-panel .primary4-grid .primary-disposition {
+    font-size: 10px;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+  .live-funnel-panel .primary4-grid .primary-source-line,
+  .live-funnel-panel .primary4-grid .primary-facts dt,
+  .live-funnel-panel .primary4-grid .primary-card-footer .muted {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .live-funnel-panel .primary4-grid .primary-facts dd {
+    font-size: 11px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .live-funnel-panel .primary4-grid .primary-facts > div {
+    grid-template-columns: minmax(72px, 30%) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .live-funnel-panel .primary4-grid .primary-card-actions .btn {
+    min-height: 40px;
+    padding: 7px 9px;
+    font-size: 11px;
+    white-space: normal;
+    flex: 1 1 auto;
+  }
+  .live-funnel-panel .primary4-grid .primary-candidate-card {
+    min-width: 0;
+    padding: 12px;
+  }
+  .live-funnel-panel .primary4-grid .primary-card-footer {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .live-funnel-panel .primary4-grid .primary-card-footer .muted { flex: 1 1 100%; }
+  .live-funnel-panel .primary4-grid .primary-card-actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .live-funnel-panel .quick-lens-btn {
+    min-height: 36px;
+    font-size: 10px;
+  }
+}
+
 /* Four native section collapses inside the existing Analisis Lanjutan.
    Candidate cards themselves remain fully visible within the Watch section. */
 .bs-secondary-workflow-content > .bs-secondary-section {

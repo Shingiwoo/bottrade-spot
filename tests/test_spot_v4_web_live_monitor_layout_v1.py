@@ -70,6 +70,34 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertEqual(self.parser.bad_closing_tags, [])
         self.assertEqual(self.parser.stack, [])
 
+    def test_primary4_beginner_guide_mobile_readability_and_locked_top(self):
+        """Existing top context/Macro/Movers layout stays in place."""
+        html = self.html
+        css = (ROOT / "app.css").read_text(encoding="utf-8")
+        self.assertEqual(html.count('class="primary-status-guide"'), 1)
+        for phrase in (
+            "Cara membaca status",
+            "Masih diamati, belum siap entry",
+            "Rencana BS terverifikasi, bukan order otomatis",
+            "Simulasi, bukan transaksi uang nyata",
+        ):
+            self.assertIn(phrase, html)
+        self.assertIn('role="note" aria-label="Panduan memahami status kandidat"', html)
+        self.assertLess(html.index('class="live-compact-summary"'), html.index('class="alert-focused-grid ops-trio"'))
+        self.assertLess(html.index('id="macroSummaryDialog"'), html.index('class="panel mover-panel"'))
+        self.assertLess(html.index('class="panel mover-panel"'), html.index('class="primary-status-guide"'))
+        self.assertLess(html.index('class="primary-status-guide"'), html.index('id="primary4Grid"'))
+        self.assertIn('/static/app.css?v=primary4-readable-20261031-r1', html)
+        section = css.split('/* Primary-4 beginner guidance.', 1)[1].split('/* Four native section collapses', 1)[0]
+        self.assertIn('@media (max-width: 680px)', section)
+        self.assertIn('.live-funnel-panel .primary4-grid .primary-facts dd', section)
+        self.assertIn('font-size: 11px', section)
+        self.assertIn('min-height: 40px', section)
+        self.assertIn('grid-template-columns: minmax(72px, 30%) minmax(0, 1fr)', section)
+        self.assertNotIn('.alert-focused-grid', section)
+        self.assertNotIn('.macro-inline-panel', section)
+        self.assertNotIn('.mover-panel', section)
+
     def test_macro_inline_in_left_panel_and_movers_right(self):
         nodes = self.parser.nodes
         macro = nodes["macroSummaryDialog"]
@@ -175,7 +203,7 @@ class LiveMonitorRearrangement(unittest.TestCase):
         self.assertIn('id="decisionBoardRows"', html)
         self.assertIn('role="region" aria-label="Trade Decision Board enam kolom, geser horizontal', html)
         self.assertIn('class="trade-decision-swipe-hint" role="note"', html)
-        self.assertIn('/static/app.css?v=watch4-scroll-20261026-r1', html)
+        self.assertIn('/static/app.css?v=primary4-readable-20261031-r1', html)
         board_html = html.split('<table class="trade-decision-table">', 1)[1].split('</table>', 1)[0]
         self.assertEqual(board_html.count('<col class="decision-col-'), 6)
         self.assertIn('<tbody id="decisionBoardRows">', board_html)
