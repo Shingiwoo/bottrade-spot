@@ -1,3 +1,13 @@
+## P7/S13 P7.1 REGRESSION STATUS — 31 OCTOBER 2026
+
+P7.1 canonical end-to-end regression is PASS without runtime change. Source/functional regression 375/375 PASS; focused identity/fail-closed negative controls 44/44 PASS. Core M03→M22 source remains identical to immutable e82d relative to the P7.0 main; the separate current M37 adapter is the already-deployed 2c9 Web release.
+
+Current authority remains M21 sole READY. Exact plan assembly is keyed by OID+GID and rejects qualification or MCID mismatch; current M21 reports no duplicate owner, no symbol-only, future, outcome or retrospective join. Production current READY sample resolved 10/10 at M22: 8 exact PAPER admissions, 2 explicit PAPER execution rejections (SPK/ENA TP1 already consumed), zero missing consumers. Admitted M22 identities preserve signal/OID/GID/plan hash. PAPER active positions8 matched Web open_positions8; Telegram existed only for admitted rows in the audited sample. No BE/LIVE path was opened.
+
+Do not interpret latest upstream WAIT after an immutable READY as identity failure. M09/QIN/M19 JSONL is state-change telemetry and can omit refreshed MCIDs when semantic state is unchanged; P7 uses frozen decision-time plan + exact-binding code/tests + transition evidence. P7.2 remains responsible for lane-specific FAST/MEDIUM/SWING acceptance because P7.1 current READY evidence was FAST-only.
+
+---
+
 ## P7/S13 P7.0 POINT-IN-TIME ARCHITECTURE FREEZE — 31 OCTOBER 2026 08:51 WIB
 
 P7.0 audit-only baseline is frozen at 2026-10-31T01:51:43Z. Git main `246959ad41c19d1fec326bdc86e9bc064d445b2c`; effective BS/PAPER immutable release `e82dba912c4107e4db8b9bac3881c5035c913a5d`; Web release `runner-v2-parity-2c9ca009-20261031`. Deployed M20/M21/M22/SignalDev/scheduler bytes match e82d and deployed Web adapter matches source `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`. Git main is newer because later Web/docs commits are component-specific; source/runtime identity must be evaluated per component rather than assuming one global SHA.
