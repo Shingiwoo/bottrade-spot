@@ -85,3 +85,33 @@ Jangan menyamakan M21 READY dengan admisi M22 PAPER atau dengan order live. Teks
 - **No staging, cutover, or production mutation** occurred: `presentation/current` still points to `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-ux-nav-id-fe44ef18-20261031`; candidate new release `web-primary4-readable-9933475e-20261031` does not exist. Previous trusted immutable release remains active.
 - **Next session:** independently diagnose persistent `UPDATING` (read-only first), require stable FRESH again; if permitted by current freeze/incident context, deploy this exact reviewed SHA with trusted separate release, atomic Web-only symlink cutover, served HTML/CSS confirmation, unchanged JS/Macro layout, M37 guard, rollback, and a new **PASS-only** deployment receipt. If this preflight cannot pass, leave current release untouched and record blocker. Do not bypass health checks or modify BS/PAPER/Telegram/LIVE.
 - No production desktop/mobile browser screenshot or visual interaction QA claimed; user screenshot is visual reference, not evidence of the new patch.
+
+
+## 2026-10-31 — Primary-4 readability — production deployment recovered
+
+**FINAL_STATUS: `PASS_PRIMARY4_MOBILE_READABILITY_DEPLOY_VERIFIED`**. This entry supersedes the earlier `CODE_MERGED / DEPLOY_BLOCKED_HEALTH_UPDATING` as the **current deployment state**, while preserving that earlier failed preflight as historical evidence. Implementation PR [#1806](https://github.com/Shingiwoo/bottrade-spot/pull/1806), reviewed production source SHA `9933475e701fa6043f9472851d651ae20c774a20`. Git main as rechecked before deploy: `9be8633643896cbecf0f9a4bbd92fd21f3e5f902`, with **identical blobs** of `index.html`, `app.css`, `app.js`, `live-monitor-layout.css`, `web_access.py` to the reviewed implementation source.
+
+### Health recovery, no unsafe bypass
+
+- Previous session's deployment remained safely blocked after 12+8 consecutive `/health=UPDATING` polls; Web unit stayed active and no cutover was attempted.
+- This session's independent read-only diagnosis observed `/health` transition from `UPDATING` to `FRESH` **without restarting the service**, then four consecutive FRESH samples. Concurrent `/api/v3/live-root` samples sometimes reported `ui.status=FRESH` while a neighbouring health call reported `UPDATING`: this is consistent with a transient snapshot-refresh window; **not proven** to be the only root cause of previous prolonged `UPDATING`.
+- Controlled deployment repeated the original safety gate, observing **two consecutive `/health=FRESH`** before immutable staging and cutover. No gate was disabled or overridden.
+- Post Web-only restart, `/health` returned `UPDATING` for three sequential checks and then `FRESH` on the fourth check. A missing FRESH or any failed HTTP/source/M37 guard would have invoked the existing atomic rollback path.
+
+### Immutable Web-only release and source parity
+
+- Changed file blobs only: `spot_v4_web/static/index.html=56684b2a9dffbba6f4d5e51c5fccc23f67d5af9b`, `spot_v4_web/static/app.css=a562d5717e135636920d8ae3a0135086ab402df8`.
+- Unmodified and verified byte-exact: `spot_v4_web/static/app.js=080010b54f200719e186438926689d6acaf1e18d`, `spot_v4_web/static/live-monitor-layout.css=d945fba267c944ff0bc98ed9d0c778c3864dfe18`, and existing `spot_v4_web/web_access.py` server navigation.
+- Production `presentation/current` now resolves to:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-primary4-readable-9933475e-20261031`.
+- Retained rollback:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/web-ux-nav-id-fe44ef18-20261031`.
+- Only `fresh-rotation-web.service` restarted. Existing six context cards remain ahead of the paired Macro BTC left / Market Movers right, which remain ahead of the new helper in existing `4 Kandidat Prioritas`. Native compact Macro/Mover CSS and JavaScript unchanged.
+- Actual production `GET /` contains `primary4-readable-20261031-r1`, `Cara membaca status`, `Rencana BS terverifikasi, bukan order otomatis`, and previous Indonesian global menu labels. Actual `/static/app.css` exactly matches immutable reviewed CSS; served `/static/app.js` exactly matches unchanged old release.
+- Actual `/api/v3/live-root` M37 selected_count=3, `primary4_active=true`, `omitted_without_reason_count=0` on post-deploy verification. Count is time-varying and not a trading performance claim.
+- Production receipt was read back through SentinelX:
+  `/home/coin_screener_v4_0_0_rc1_1/presentation/deployments/web-primary4-readable-9933475e-20261031-receipt.json`
+  with `status=PASS_PRIMARY4_MOBILE_READABILITY_DEPLOY_VERIFIED`, `source_preflight=TWO_FRESH`, `served_css_byte_parity=PASS`, `trading_mutation=NO`.
+- Pre-merge source regression **10/10 targeted PASS** (HTML nesting, locked top panel order, Macro/Mover layout sync unchanged, four independent inner collapses, decision board mobile, existing Indonesian labels and filter/authority code contract). No complete browser screenshot/mouse/touch visual test was performed: **live browser visual QA remains NOT_VERIFIED**.
+
+**Scope closure:** This session is only the previously tested beginner-readable Primary-4 presentation and its safe deployment. Broader redesign, typography on other modules, and screenshot verification remain separate future sessions. No BS/M21, PAPER/M22, Telegram/M23, M37 data selection, Binance API, BE or LIVE changes.
