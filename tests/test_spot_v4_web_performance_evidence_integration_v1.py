@@ -34,10 +34,10 @@ def test_macro_regime_breakdown_uses_persisted_signal_dev_field():
 def test_performance_page_has_lane_regime_horizon_and_registry_sections():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
     for value in (
-        "Lane Performance Evidence",
-        "BTC / USDT.D Regime Breakdown",
-        "A2 Multi-Horizon MFE / MAE",
-        "Performance Evidence Readiness",
+        "Hasil per Gaya — Data Rinci",
+        "Kondisi BTC dan USDT.D",
+        "Riset Potensi Pergerakan (MFE/MAE)",
+        "Kesiapan Bukti Analisis",
         'id="lanePerformanceRows"',
         'id="regimePerformanceRows"',
         'id="horizonPerformanceRows"',
@@ -63,7 +63,7 @@ def test_performance_ui_consumes_server_evidence_without_threshold_decisions():
 
 def test_performance_assets_are_versioned_for_e6():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
-    assert "/static/app.css?v=performance-p4-focus-20261031-r1" in html
+    assert "/static/app.css?v=performance-r1-hierarchy-20261031-r1" in html
     assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
 
 
@@ -158,3 +158,95 @@ console.log("PASS_P2_CHART_3_LANES_REAL_ZERO_NULL_STALE_INVALID");
         capture_output=True, timeout=14, check=True
     )
     assert "PASS_P2_CHART_3_LANES" in proc.stdout
+
+
+def test_performance_r1_hierarchy_orders_primary_before_native_four_disclosures():
+    """R1 is a source-layout-only change: API/JS/table IDs stay authoritative."""
+    from html.parser import HTMLParser
+
+    html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+    js = (ROOT / "spot_v4_web/static/performance.js").read_text(encoding="utf-8")
+    order = [
+        'id="period"', 'id="total"', 'id="performanceLaneChart"',
+        'id="history"', 'id="detail"',
+        'id="performanceAdvancedHeading"', 'id="lanePerformanceRows"',
+        'id="regimePerformanceRows"', 'id="horizonPerformanceRows"',
+        'id="performanceEvidenceCards"',
+    ]
+    indexes = [html.index(key) for key in order]
+    assert indexes == sorted(indexes) and len(set(indexes)) == len(indexes)
+    assert html.count('<details class="panel performance-evidence-panel performance-advanced-item">') == 4
+    assert html.count('<summary class="performance-advanced-summary">') == 4
+    assert html.count('</summary>') == 4
+    assert html.count('</details>') == 4
+    assert '<details class="panel performance-evidence-panel performance-advanced-item" open' not in html
+    for label in (
+        "Hasil per Gaya — Data Rinci",
+        "Kondisi BTC dan USDT.D",
+        "Riset Potensi Pergerakan (MFE/MAE)",
+        "Kesiapan Bukti Analisis",
+    ):
+        assert label in html
+    for preserved_id in (
+        "performanceLaneChart", "lanePerformanceRows", "regimePerformanceRows",
+        "horizonPerformanceRows", "performanceEvidenceCards", "history",
+        "performanceMobileHistory", "detail", "perfPrev", "perfNext",
+        "perfEvidenceStatus", "a2CohortBadge", "total", "filled",
+        "terminal", "tp1", "period", "filter", "laneFilter",
+    ):
+        assert html.count('id="' + preserved_id + '"') == 1, preserved_id
+    assert html.count('<th>') == 14 + 8 + 8 + 5  # Desktop history + evidence tables.
+    assert 'aria-labelledby="performanceLaneChartHeading"' in html
+    assert 'aria-labelledby="performanceAdvancedHeading"' in html
+    assert '/static/app.css?v=performance-r1-hierarchy-20261031-r1' in html
+    assert '/static/performance.js?v=performance-p4-focus-20261031-r1' in html
+    assert 'function renderLaneComparison()' in js
+    assert 'renderMobileHistory(visible);' in js
+    assert 'function performanceQuery()' in js
+    assert 'performance-page .performance-advanced-summary:focus-visible' in css
+    assert '.performance-page .performance-advanced-item[open]' in css
+    assert '.performance-page .performance-overview' in css
+
+    class DisclosureStructure(HTMLParser):
+        VOID = {"meta", "link", "br", "hr", "input", "img", "source", "area"}
+        def __init__(self):
+            super().__init__()
+            self.stack = []
+            self.direct = []
+            self.closed = 0
+        def handle_starttag(self, tag, attrs):
+            if tag in self.VOID:
+                return
+            if tag == "summary":
+                assert self.stack and self.stack[-1] == "details", self.stack
+                self.direct.append(True)
+            if tag == "details":
+                assert not dict(attrs).get("open"), attrs
+            self.stack.append(tag)
+        def handle_endtag(self, tag):
+            assert self.stack and self.stack[-1] == tag, (
+                "Unexpected close tag", tag, self.stack[-5:]
+            )
+            self.stack.pop()
+            if tag == "details":
+                self.closed += 1
+
+    parser = DisclosureStructure()
+    parser.feed(html)
+    assert not parser.stack
+    assert len(parser.direct) == parser.closed == 4
+
+
+def test_performance_r1_no_new_date_filter_or_trading_authority():
+    """Selected-date reports are R2/R3 scope, not a pretend R1 capability."""
+    html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
+    js = (ROOT / "spot_v4_web/static/performance.js").read_text(encoding="utf-8")
+    assert 'type="date"' not in html
+    assert 'id="performanceMobileHistory"' in html
+    assert 'class="table-wrap performance-history-desktop"' in html
+    assert 'page_size: "25"' in js
+    assert 'fetch("/api/v2/performance?" + performanceQuery().toString()' in js
+    assert 'fetch("/api/v2/performance/evidence?period="' in js
+    assert 'String(summary.tp1_count || 0) + "/" + summary.filled' in js
+    assert 'renderDetail(s, {scroll:true});' in js

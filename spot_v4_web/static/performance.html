@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Kinerja Sinyal · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=performance-p4-focus-20261031-r1">
+  <link rel="stylesheet" href="/static/app.css?v=performance-r1-hierarchy-20261031-r1">
 </head>
 <body class="performance-page"><div class="shell">
   <header class="topbar">
@@ -44,14 +44,7 @@
     <article><span>TP1 tercapai / entry terisi</span><strong id="tp1">—</strong><small>Bukan win rate real</small></article>
     <article class="performance-unavailable"><span>Laba/rugi terealisasi</span><strong>Belum tersedia</strong><small>Belum ada laporan transaksi real yang tervalidasi</small></article>
   </section>
-  <section class="panel performance-evidence-panel">
-    <div class="panel-head">
-      <div>
-        <h2>Lane Performance Evidence</h2>
-        <p class="muted">Canonical Signal Dev only · decisive = TP1+ atau CLOSED_INVALID sebelum TP1. PRE-TP1 failure dilaporkan terpisah.</p>
-      </div>
-      <span id="perfEvidenceStatus" class="pill low">—</span>
-    </div>
+  <section class="panel performance-overview" aria-labelledby="performanceLaneChartHeading">
     <div class="performance-lane-chart" aria-labelledby="performanceLaneChartHeading">
       <div class="performance-lane-chart-head">
         <h3 id="performanceLaneChartHeading">Perbandingan hasil per gaya trading</h3>
@@ -62,56 +55,9 @@
       </div>
       <p class="performance-lane-chart-source">Sumber: Signal Dev lane_metrics · decisive = TP1+ atau CLOSED_INVALID sebelum TP1. Kegagalan PRE-TP1 dihitung terpisah.</p>
     </div>
-    <div class="table-wrap">
-      <table class="performance-table lane-performance-table">
-        <thead><tr><th>Lane</th><th>Signals</th><th>Filled</th><th>Decisive</th><th>TP1+</th><th>Invalid &lt; TP1</th><th>PRE-TP1 Failure</th><th>TP1 / Decisive</th></tr></thead>
-        <tbody id="lanePerformanceRows"><tr><td colspan="8" class="loading">Memuat lane evidence…</td></tr></tbody>
-      </table>
-    </div>
   </section>
 
-  <section class="panel performance-evidence-panel">
-    <div class="panel-head">
-      <div>
-        <h2>BTC / USDT.D Regime Breakdown</h2>
-        <p class="muted">Regime yang tersimpan bersama Signal Dev decision. MEDIUM/SWING ditampilkan tanpa mengubah admission authority.</p>
-      </div>
-    </div>
-    <div class="table-wrap performance-regime-wrap">
-      <table class="performance-table regime-performance-table">
-        <thead><tr><th>Lane</th><th>Macro Regime</th><th>Signals</th><th>Decisive</th><th>TP1+</th><th>Invalid &lt; TP1</th><th>PRE-TP1 Failure</th><th>TP1 / Decisive</th></tr></thead>
-        <tbody id="regimePerformanceRows"><tr><td colspan="8" class="loading">Memuat regime evidence…</td></tr></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="panel performance-evidence-panel">
-    <div class="panel-head">
-      <div>
-        <h2>A2 Multi-Horizon MFE / MAE</h2>
-        <p class="muted">Cohort terpisah: canonical READY research outcome, independent of exit policy. Bukan realized Signal Dev PnL.</p>
-      </div>
-      <span id="a2CohortBadge" class="pill low">—</span>
-    </div>
-    <div class="table-wrap">
-      <table class="performance-table horizon-performance-table">
-        <thead><tr><th>Horizon</th><th>Mature Complete</th><th>Partial</th><th>Median MFE</th><th>Median MAE</th></tr></thead>
-        <tbody id="horizonPerformanceRows"><tr><td colspan="5" class="loading">Memuat A2 horizon evidence…</td></tr></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="panel performance-evidence-panel">
-    <div class="panel-head">
-      <div>
-        <h2>Performance Evidence Readiness</h2>
-        <p class="muted">Registry state only. READY_FOR_EVALUATION bukan READY_FOR_PROMOTION.</p>
-      </div>
-    </div>
-    <div id="performanceEvidenceCards" class="performance-evidence-grid"><div class="loading">Memuat Evidence Registry…</div></div>
-  </section>
-
-  <section class="panel"><div class="panel-head performance-table-head"><div><h2>Riwayat Sinyal (Canonical)</h2>
+  <section class="panel"><div class="panel-head performance-table-head"><div><h2>Riwayat Sinyal</h2><p class="performance-history-hint">Pilih sinyal untuk melihat detail. Desktop menampilkan tabel lengkap, HP menggunakan kartu.</p>
     <span id="shown" class="muted"></span></div><div class="pagination-actions">
       <button class="btn secondary" id="perfPrev">← Sebelumnya</button><span id="perfPageLabel" class="muted">Halaman —</span>
       <button class="btn secondary" id="perfNext">Berikutnya →</button></div></div><div id="performanceMobileHistory" class="performance-mobile-history" aria-label="Kartu riwayat sinyal pada halaman ini" role="region">
@@ -123,5 +69,67 @@
     <tbody id="history"></tbody></table></div></section>
   <section class="panel"><div class="panel-head"><h2 id="performanceDetailHeading">Detail rencana</h2></div>
     <div id="detail" class="trade-detail-panel detail-empty" role="region" aria-labelledby="performanceDetailHeading" tabindex="-1">Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.</div></section>
+<section class="performance-advanced" aria-labelledby="performanceAdvancedHeading">
+    <div class="performance-advanced-intro">
+      <h2 id="performanceAdvancedHeading">Analisis Lanjutan</h2>
+      <p>Empat bagian teknis dapat dibuka satu per satu. Semua tabel dan data tetap tersedia.</p>
+    </div>
+    <details class="panel performance-evidence-panel performance-advanced-item">
+    <summary class="performance-advanced-summary">
+      <div>
+        <h3>Hasil per Gaya — Data Rinci</h3>
+        <p class="muted">Canonical Signal Dev only · decisive = TP1+ atau CLOSED_INVALID sebelum TP1. PRE-TP1 failure dilaporkan terpisah.</p>
+      </div>
+      <span id="perfEvidenceStatus" class="pill low">—</span>
+    </summary>
+    <div class="table-wrap">
+      <table class="performance-table lane-performance-table">
+        <thead><tr><th>Lane</th><th>Signals</th><th>Filled</th><th>Decisive</th><th>TP1+</th><th>Invalid &lt; TP1</th><th>PRE-TP1 Failure</th><th>TP1 / Decisive</th></tr></thead>
+        <tbody id="lanePerformanceRows"><tr><td colspan="8" class="loading">Memuat lane evidence…</td></tr></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="panel performance-evidence-panel performance-advanced-item">
+    <summary class="performance-advanced-summary">
+      <div>
+        <h3>Kondisi BTC dan USDT.D</h3>
+        <p class="muted">Regime yang tersimpan bersama Signal Dev decision. MEDIUM/SWING ditampilkan tanpa mengubah admission authority.</p>
+      </div>
+    </summary>
+    <div class="table-wrap performance-regime-wrap">
+      <table class="performance-table regime-performance-table">
+        <thead><tr><th>Lane</th><th>Macro Regime</th><th>Signals</th><th>Decisive</th><th>TP1+</th><th>Invalid &lt; TP1</th><th>PRE-TP1 Failure</th><th>TP1 / Decisive</th></tr></thead>
+        <tbody id="regimePerformanceRows"><tr><td colspan="8" class="loading">Memuat regime evidence…</td></tr></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="panel performance-evidence-panel performance-advanced-item">
+    <summary class="performance-advanced-summary">
+      <div>
+        <h3>Riset Potensi Pergerakan (MFE/MAE)</h3>
+        <p class="muted">Cohort terpisah: canonical READY research outcome, independent of exit policy. Bukan realized Signal Dev PnL.</p>
+      </div>
+      <span id="a2CohortBadge" class="pill low">—</span>
+    </summary>
+    <div class="table-wrap">
+      <table class="performance-table horizon-performance-table">
+        <thead><tr><th>Horizon</th><th>Mature Complete</th><th>Partial</th><th>Median MFE</th><th>Median MAE</th></tr></thead>
+        <tbody id="horizonPerformanceRows"><tr><td colspan="5" class="loading">Memuat A2 horizon evidence…</td></tr></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="panel performance-evidence-panel performance-advanced-item">
+    <summary class="performance-advanced-summary">
+      <div>
+        <h3>Kesiapan Bukti Analisis</h3>
+        <p class="muted">Registry state only. READY_FOR_EVALUATION bukan READY_FOR_PROMOTION.</p>
+      </div>
+    </summary>
+    <div id="performanceEvidenceCards" class="performance-evidence-grid"><div class="loading">Memuat Evidence Registry…</div></div>
+  </details>
+  </section>
   <footer><span>Presentation only · BE tidak tersambung</span><span id="watermark"></span></footer>
 </div><script src="/static/performance.js?v=performance-p4-focus-20261031-r1"></script></body></html>

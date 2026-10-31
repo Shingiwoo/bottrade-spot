@@ -83,10 +83,10 @@ def test_performance_p3_mobile_history_matches_filtered_page_and_preserves_deskt
     assert parsed.ids["history"] == "tbody"
     assert parsed.ids["detail"] == "div"
     assert "performance-history-desktop" in html
-    assert "Riwayat Sinyal (Canonical)" in html
+    assert "Riwayat Sinyal</h2>" in html
     assert "Sebelumnya" in html and "Berikutnya" in html
     assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
-    assert "/static/app.css?v=performance-p4-focus-20261031-r1" in html
+    assert "/static/app.css?v=performance-r1-hierarchy-20261031-r1" in html
     assert "function renderMobileHistory(rows)" in js
     assert 'renderMobileHistory(visible);' in js
     assert 'renderMobileHistory([]);' in js
@@ -194,7 +194,7 @@ def test_performance_p4_detail_focus_reduced_motion_and_a11y_source_contract():
     assert html.count('id="detail"') == 1
     assert 'role="region" aria-labelledby="performanceDetailHeading" tabindex="-1"' in html
     assert "/static/performance.js?v=performance-p4-focus-20261031-r1" in html
-    assert "/static/app.css?v=performance-p4-focus-20261031-r1" in html
+    assert "/static/app.css?v=performance-r1-hierarchy-20261031-r1" in html
     assert 'detail.focus({preventScroll:true});' in js
     assert 'window.matchMedia("(prefers-reduced-motion: reduce)")' in js
     assert 'detail.scrollIntoView({behavior:reducedMotion ? "auto" : "smooth", block:"start"});' in js
