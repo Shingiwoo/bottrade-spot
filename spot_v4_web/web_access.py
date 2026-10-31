@@ -46,11 +46,11 @@ PAGES = {
     "/research": "research.html",
 }
 PUBLIC_NAV = (
-    ("/", "Live Monitor"),
-    ("/candidate", "Candidate"),
+    ("/", "Pantauan Utama"),
+    ("/candidate", "Detail Kandidat"),
     ("/sonar-v2", "SonarV2"),
     ("/sonar", "Sonar"),
-    ("/capital-rotation", "Capital Rotation"),
+    ("/capital-rotation", "Rotasi Modal"),
     ("/macro", "Macro BTC"),
 )
 AUTH_FILE_ENV = "BS_WEB_PRIVATE_AUTH_FILE"
