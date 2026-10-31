@@ -63,8 +63,8 @@ def test_performance_ui_consumes_server_evidence_without_threshold_decisions():
 
 def test_performance_assets_are_versioned_for_e6():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
-    assert "/static/app.css?v=performance-p2-lanes-20261031-r1" in html
-    assert "/static/performance.js?v=performance-p2-lanes-20261031-r1" in html
+    assert "/static/app.css?v=performance-p3-mobile-history-20261031-r1" in html
+    assert "/static/performance.js?v=performance-p3-mobile-history-20261031-r1" in html
 
 
 def test_performance_p2_chart_is_accessible_source_scoped_and_keeps_existing_tables():
@@ -91,7 +91,7 @@ def test_performance_p2_chart_is_accessible_source_scoped_and_keeps_existing_tab
     assert '.performance-page .performance-lane-chart' in css
     assert '@media (max-width: 760px)' in css
     assert "/* Performance P2" in css
-    assert "performance-p2-lanes-20261031-r1" in html
+    assert "performance-p3-mobile-history-20261031-r1" in html
 
 
 def test_performance_p2_chart_node_fixtures_no_zeros_or_false_win_rates():
