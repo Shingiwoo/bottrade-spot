@@ -1,3 +1,13 @@
+## P7/S13 P7.3 NEGATIVE / SAFETY REGRESSION — 31 OCTOBER 2026
+
+P7.3 is **DONE / PASS / NO PRODUCTION RUNTIME CHANGE**. Primary safety suites: core negative 61/61, airgap/delivery/Web fail-closed 50/50, Telegram broker 12/12 = 123/123 PASS. Critical spotlight 15/15 PASS. Covered exact identity mismatch, stale/future evidence, duplicate ownership, symbol-only prohibition, anti-chase, net TP1 floor, immutable/hash/authority, Runner ratchet/max-hold, Telegram ownership, Web unverified-plan suppression and root/live airgap refusal.
+
+Only repair is test-only: Web safety Node harness now includes the existing active-position helper used by production JS. Production behavior was already correct and was replayed before repair. No strategy/threshold/service/runtime changed.
+
+Runtime safety snapshot: M21 sole CANONICAL_ACTIVE owner/no future-outcome-retro join; PAPER active9, duplicate open symbols0, lifecycle errors0, PAPER_ONLY/no LIVE/no BE mutation; Telegram duplicate message owners0; Web HTTP200/FRESH + READ_ONLY env; bottrade-execute units inactive and process count0. Natural rejection evidence includes M19 anti-chase drift and PAPER `EXECUTION_TP1_CONSUMED` with no canonical plan mutation. P7.4 distribution parity is next.
+
+---
+
 ## P7/S13 P7.2 CROSS-LANE REGRESSION — 31 OCTOBER 2026
 
 P7.2 is **DONE / PASS_WITH_SWING_NATURAL_PENDING**. Canonical roles: FAST 15m/5m/1m OBS; MEDIUM 4h/1h/15m; SWING 1w/1d/4h. Exact e82d Runner rules: FAST 5m max4h, MEDIUM 1h same-WIB-day/no overnight, SWING 4h + 1d guard max30d. Cross-lane core suite 204/204 PASS; focused critical lane/Runner checks 10/10 PASS.
