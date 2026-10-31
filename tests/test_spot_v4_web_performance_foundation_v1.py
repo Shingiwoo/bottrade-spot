@@ -52,7 +52,7 @@ def test_refresh_asset_versions_are_bumped_for_immutable_cache():
     observation = (ROOT / "spot_v4_web/static/observation.html").read_text(encoding="utf-8")
     performance = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
     assert '/static/observation.js?v=10b4' in observation
-    assert '/static/performance.js?v=performance-p1-id-20261031-r1' in performance
+    assert '/static/performance.js?v=performance-p2-lanes-20261031-r1' in performance
 
 
 def test_performance_p1_indonesian_filter_kpi_and_source_safety():
@@ -109,7 +109,7 @@ def test_performance_p1_indonesian_filter_kpi_and_source_safety():
         "Statistik bukti di bawah mengikuti Periode saja",
     ):
         assert text in html, text
-    assert "performance-p1-id-20261031-r1" in html
+    assert "performance-p2-lanes-20261031-r1" in html
     assert html.count("<article") >= 6
     assert "font-size: 11px" in css.split("/* Performance P1:", 1)[1]
     assert ".performance-page .performance-controls" in css

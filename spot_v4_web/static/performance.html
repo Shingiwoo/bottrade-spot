@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Kinerja Sinyal · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=performance-p1-id-20261031-r1">
+  <link rel="stylesheet" href="/static/app.css?v=performance-p2-lanes-20261031-r1">
 </head>
 <body class="performance-page"><div class="shell">
   <header class="topbar">
@@ -51,6 +51,16 @@
         <p class="muted">Canonical Signal Dev only · decisive = TP1+ atau CLOSED_INVALID sebelum TP1. PRE-TP1 failure dilaporkan terpisah.</p>
       </div>
       <span id="perfEvidenceStatus" class="pill low">—</span>
+    </div>
+    <div class="performance-lane-chart" aria-labelledby="performanceLaneChartHeading">
+      <div class="performance-lane-chart-head">
+        <h3 id="performanceLaneChartHeading">Perbandingan hasil per gaya trading</h3>
+        <p>Proporsi hasil decisive yang mencapai TP1, bukan win rate real atau keuntungan. Evidence hanya mengikuti filter Periode, bukan Status/Gaya Trading.</p>
+      </div>
+      <div id="performanceLaneChart" class="performance-lane-chart-rows" role="group" aria-label="Grafik TP1 dari hasil decisive untuk tiga gaya trading">
+        <p class="muted">Memuat grafik evidence…</p>
+      </div>
+      <p class="performance-lane-chart-source">Sumber: Signal Dev lane_metrics · decisive = TP1+ atau CLOSED_INVALID sebelum TP1. Kegagalan PRE-TP1 dihitung terpisah.</p>
     </div>
     <div class="table-wrap">
       <table class="performance-table lane-performance-table">
@@ -112,4 +122,4 @@
   <section class="panel"><div class="panel-head"><h2>Detail rencana</h2></div>
     <div id="detail" class="trade-detail-panel detail-empty">Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.</div></section>
   <footer><span>Presentation only · BE tidak tersambung</span><span id="watermark"></span></footer>
-</div><script src="/static/performance.js?v=performance-p1-id-20261031-r1"></script></body></html>
+</div><script src="/static/performance.js?v=performance-p2-lanes-20261031-r1"></script></body></html>

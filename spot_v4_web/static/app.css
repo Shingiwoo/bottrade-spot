@@ -4704,3 +4704,83 @@ footer {
   .performance-page .performance-controls { grid-template-columns: minmax(0,1fr); }
   .performance-page .performance-controls select { min-height: 42px; font-size: 12px; }
 }
+
+
+/* Performance P2 — native accessible meters from server-owned Signal Dev
+   decisive evidence; scoped to the private Performance page only. */
+.performance-page .performance-lane-chart {
+  padding: 11px 12px 14px;
+  border-top: 1px solid var(--border);
+}
+.performance-page .performance-lane-chart-head h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.performance-page .performance-lane-chart-head p,
+.performance-page .performance-lane-chart-source {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+.performance-page .performance-lane-chart-source { margin: 10px 0 0; }
+.performance-page .performance-lane-chart-rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.performance-page .performance-lane-chart-item {
+  min-width: 0;
+  border-radius: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.performance-page .performance-lane-chart-label {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+.performance-page .performance-lane-chart-label strong { font-size: 12px; }
+.performance-page .performance-lane-chart-label span {
+  font-size: 10px;
+  color: var(--muted);
+}
+.performance-page .performance-lane-chart-meter {
+  display: block;
+  width: 100%;
+  height: 15px;
+  accent-color: var(--accent);
+}
+.performance-page .performance-lane-chart-count {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+}
+.performance-page .performance-lane-chart-empty,
+.performance-page .performance-lane-chart-warning {
+  grid-column: 1 / -1;
+  padding: 8px 10px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.performance-page .performance-lane-chart-warning {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+@media (max-width: 760px) {
+  .performance-page .performance-lane-chart-rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .performance-page .performance-lane-chart-head h3 { font-size: 14px; }
+  .performance-page .performance-lane-chart-head p,
+  .performance-page .performance-lane-chart-source { font-size: 11px; }
+  .performance-page .performance-lane-chart-count { font-size: 12px; }
+}

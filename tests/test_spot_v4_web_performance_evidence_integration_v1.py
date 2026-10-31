@@ -63,5 +63,98 @@ def test_performance_ui_consumes_server_evidence_without_threshold_decisions():
 
 def test_performance_assets_are_versioned_for_e6():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
-    assert "/static/app.css?v=performance-p1-id-20261031-r1" in html
-    assert "/static/performance.js?v=performance-p1-id-20261031-r1" in html
+    assert "/static/app.css?v=performance-p2-lanes-20261031-r1" in html
+    assert "/static/performance.js?v=performance-p2-lanes-20261031-r1" in html
+
+
+def test_performance_p2_chart_is_accessible_source_scoped_and_keeps_existing_tables():
+    html = (ROOT / "spot_v4_web/static/performance.html").read_text(encoding="utf-8")
+    js = (ROOT / "spot_v4_web/static/performance.js").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+    assert html.count('id="performanceLaneChart"') == 1
+    assert 'aria-labelledby="performanceLaneChartHeading"' in html
+    assert 'role="group" aria-label="Grafik TP1 dari hasil decisive untuk tiga gaya trading"' in html
+    assert 'Proporsi hasil decisive yang mencapai TP1, bukan win rate real atau keuntungan' in html
+    assert "Evidence hanya mengikuti filter Periode, bukan Status/Gaya Trading" in html
+    assert "Kegagalan PRE-TP1 dihitung terpisah" in html
+    assert html.index('id="performanceLaneChart"') < html.index('id="lanePerformanceRows"')
+    for preserved in ("lanePerformanceRows", "regimePerformanceRows", "horizonPerformanceRows", "performanceEvidenceCards", "history"):
+        assert 'id="' + preserved + '"' in html
+    assert 'function renderLaneComparison()' in js
+    assert 'renderLaneComparison();' in js
+    assert 'performanceEvidence?.signal_dev?.lane_metrics' in js
+    assert 'row?.decisive_tp1_rate_pct' in js
+    assert 'document.createElement("meter")' in js
+    assert "Number.isInteger(decisive)" in js
+    assert 'if (sourceStatus !== "FRESH")' in js
+    assert "fetch(\"/api/v2/performance/evidence?period=\"" in js
+    assert '.performance-page .performance-lane-chart' in css
+    assert '@media (max-width: 760px)' in css
+    assert "/* Performance P2" in css
+    assert "performance-p2-lanes-20261031-r1" in html
+
+
+def test_performance_p2_chart_node_fixtures_no_zeros_or_false_win_rates():
+    """Pure DOM stub: true zeros, missing, stale, invalid, 3 lanes; no API needed."""
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        return
+    js = (ROOT / "spot_v4_web/static/performance.js").read_text(encoding="utf-8")
+    start = js.index("// A read-only comparison of the server-owned decisive cohort.")
+    end = js.index("\nfunction renderPerformanceEvidence() {", start)
+    fragment = js[start:end]
+    harness = r"""
+const vm=require("node:vm"),fs=require("node:fs");
+const source=fs.readFileSync(0,"utf8");
+function node(tag){
+ return {tagName:tag.toUpperCase(),children:[],attributes:{},textContent:"",
+  append(...items){this.children.push(...items);},
+  replaceChildren(...items){this.children=items;},
+  setAttribute(k,v){this.attributes[k]=v;}
+ }
+}
+const host=node("div");
+const context={document:{createElement:node},$:id=>id==="performanceLaneChart"?host:null};
+const api=vm.runInNewContext("let performanceEvidence=null;\n"+source+
+ "\n({set(value){performanceEvidence=value},render:renderLaneComparison})",context);
+function all(tag,container=host){
+ let results=[];for(const el of container.children){
+  if(el.tagName===tag.toUpperCase())results.push(el);
+  results=results.concat(all(tag,el));
+ }return results;
+}
+function setup(value){api.set(value);api.render();return all("article");}
+let articles=setup(null);
+if(articles.length!==0||host.children[0].textContent!=="Belum ada data evidence per gaya untuk periode ini.")
+ throw Error("missing evidence manufactured bars");
+articles=setup({ui:{status:"FRESH"},signal_dev:{lane_metrics:[]}});
+if(articles.length!==0)throw Error("empty cohort manufactured bars");
+articles=setup({ui:{status:"FRESH"},signal_dev:{lane_metrics:[
+ {lane:"FAST",decisive:4,tp1_plus:1,decisive_tp1_rate_pct:25},
+ {lane:"MEDIUM",decisive:3,tp1_plus:0,decisive_tp1_rate_pct:0},
+ {lane:"SWING",decisive:0,tp1_plus:0,decisive_tp1_rate_pct:0}
+]}});
+if(articles.length!==3)throw Error("must show exactly 3 lanes");
+let meters=all("meter");
+if(meters.length!==2||meters[0].value!==25||meters[1].value!==0)throw Error("meter not producer-owned metric");
+if(meters[1].max!==100||meters[0].attributes["aria-label"].indexOf("Scalping")<0)throw Error("meter semantics absent");
+if(!articles[1].children[2].textContent.includes("0 dari 3"))throw Error("observed zero is missing");
+if(articles[2].children.some(x=>x.tagName==="METER"))throw Error("zero denominator faked as zero-percent");
+if(!articles[2].children.some(x=>x.textContent.includes("Belum ada hasil decisive")))throw Error("undefined denominator missing");
+articles=setup({ui:{status:"STALE"},signal_dev:{lane_metrics:[
+ {lane:"FAST",decisive:2,tp1_plus:2,decisive_tp1_rate_pct:100},
+ {lane:"MEDIUM",decisive:1,tp1_plus:3,decisive_tp1_rate_pct:300},
+ {lane:"SWING",decisive:1,tp1_plus:1,decisive_tp1_rate_pct:null}
+]}});
+meters=all("meter");
+if(meters.length!==1||meters[0].value!==100)throw Error("invalid rates must not be displayed");
+if(!host.children.some(x=>x.className==="performance-lane-chart-warning"))throw Error("stale source warning missing");
+if(!all("p").some(x=>x.textContent.includes("tidak valid")))throw Error("bad data not marked invalid");
+console.log("PASS_P2_CHART_3_LANES_REAL_ZERO_NULL_STALE_INVALID");
+"""
+    proc = subprocess.run(
+        ["node", "-e", harness], input=fragment, text=True,
+        capture_output=True, timeout=14, check=True
+    )
+    assert "PASS_P2_CHART_3_LANES" in proc.stdout
