@@ -1,3 +1,19 @@
+## 2026-10-31 — P7/S13 P7.0 BASELINE FREEZE
+
+CHANGE_ID: `P7_S13_P70_BASELINE_FREEZE_20261031`
+
+STATUS: `AUDIT_ONLY_PASS / BASELINE_FROZEN / NO_RUNTIME_CHANGE`
+
+At 2026-10-31T01:51:43Z, P7.0 froze the exact starting state for final full-system regression. Git main: `246959ad41c19d1fec326bdc86e9bc064d445b2c`; BS/PAPER runtime: `e82dba912c4107e4db8b9bac3881c5035c913a5d`; Web: `runner-v2-parity-2c9ca009-20261031` / adapter source `2c9ca009bedc6c3f0dd83d71237c65e3f490ff41`. Relevant deployed file byte parity PASS. No application code/config/state/service/timer was changed in P7.0.
+
+Authority baseline: M21 schema3.1 is `CANONICAL_ACTIVE`, sole owner `SPOT_V4_CANONICAL_BS_PLAN_READY_V1`, superseding legacy V4 owner. M22 schema4.1 remains PAPER_ONLY; Telegram/Web remain presentation consumers; inspected bottrade-execute intake/preflight/research/shadow/spot-intake units inactive and no execute process present. M24/BE therefore remains disconnected. Strategy/Profile are unpromoted; FAST1m OBS only; SWING 1W/1D/4H canonical; Runner V2 and 60/20/20 remain active.
+
+Runtime sample: BS timer active/current cycle activating, PAPER timer active/latest sampled run exit0, notifier/Web active. M21 current READY15/registry300; PAPER signals281/active positions8/lifecycle errors0/live_order_change=false/be_mutation=false; Web HTTP200/UPDATING during writer overlap. Known source exceptions intentionally frozen, not fixed: Capital Rotation nested STALE, Macro PARTIAL, M09 USDT.D quality IMMATURE. Current REST/Binance closed-bar/rate-limit contracts remain compatible.
+
+DECISION: P7.0 may close as baseline-only DONE. It is **not** `PASS_DEPLOY_VERIFIED` for P7/S13 and does not imply system profitability or final production acceptance. P7.1 must regress canonical M03->M21 plus M22/M23/M37 consumer boundaries from this state. Any defect discovered later is handled as one bounded existing-owner repair; P7.0 itself must not be retroactively rewritten to hide it.
+
+---
+
 ## 2026-10-31 — P5-B Runner V2 Session 2 — DISTRIBUTION PARITY CLOSED
 
 CHANGE_ID: `P5B_RUNNER_V2_DISTRIBUTION_PARITY_20261031`
