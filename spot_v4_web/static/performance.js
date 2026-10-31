@@ -201,7 +201,12 @@ function renderDetail(s, {scroll=false}={}) {
       </div>
     </div>
   `;
-  if (scroll) detail.scrollIntoView({behavior:"smooth", block:"start"});
+  if (scroll) {
+    // Move focus only for a user-initiated detail action, never an auto refresh.
+    detail.focus({preventScroll:true});
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    detail.scrollIntoView({behavior:reducedMotion ? "auto" : "smooth", block:"start"});
+  }
 }
 
 // Mobile and desktop read the same server-filtered page (payload.rows).

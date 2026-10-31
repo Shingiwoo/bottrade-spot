@@ -4885,3 +4885,14 @@ footer {
     min-height: 40px;
   }
 }
+
+
+/* Performance P4: explicit focus handoff and mobile pagination only. */
+.performance-page #detail:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  .performance-page .performance-table-head .pagination-actions .btn { min-height: 44px; }
+  .performance-page .performance-table-head .pagination-actions { row-gap: 8px; }
+}
