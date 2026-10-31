@@ -79,3 +79,8 @@ def test_web_projects_runner_v2_close_as_terminal_without_state_mismatch():
     assert projected["position_closed_at"] == "2026-10-31T00:18:00Z"
     assert projected["close_reason"] == "RUNNER_MAX_HOLD_EXPIRED"
     assert projected["economic_terminal"] is True
+
+
+def test_web_runner_closed_is_observation_terminal():
+    from spot_v4_web.adapter import TERMINAL
+    assert "RUNNER_CLOSED" in TERMINAL
